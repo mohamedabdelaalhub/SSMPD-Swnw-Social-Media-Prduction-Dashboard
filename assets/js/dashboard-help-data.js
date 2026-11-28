@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261128-372-contract-price-rules-ui-fixed",
+  "version": "20261128-373-contract-price-rules-ui",
   "articles": [
     {
       "id": "contract-price-rules",

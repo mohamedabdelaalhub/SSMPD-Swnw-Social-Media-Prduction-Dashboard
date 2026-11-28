@@ -1,54 +1,6 @@
 -- Rollback of 20261128230000_contract_price_rules_ui: restores contract_price_rules_command exactly as 20261127330000 left it
--- and drops the helper / read functions added here. Rules with source 'fixed' cannot exist under the old constraints: they
--- are written to clinic_prices.rule_audit (action 'rollback_fixed_rule') and deleted. Other rules and audit rows are untouched.
+-- and drops the helper / read functions added here. Rules and audit rows are untouched.
 begin;
-insert into clinic_prices.rule_audit(actor_id, action, contract_id, details)
-  select coalesce(public.my_admin_id(), r.created_by), 'rollback_fixed_rule', r.contract_id, jsonb_build_object('rule', to_jsonb(r))
-  from clinic_prices.contract_price_rules r where r.source = 'fixed';
-delete from clinic_prices.contract_price_rules where source = 'fixed';
-create or replace function clinic_prices.resolve_contract_rules(p_service uuid, p_base numeric, p_date date, p_contract uuid) returns jsonb
-language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare c public.contracting_entity_contracts%rowtype; g text; r clinic_prices.contract_price_rules%rowtype; src numeric; val numeric;
-        q jsonb; t jsonb; coverage numeric := 0; why text;
-begin
-  if p_contract is null or not exists (select 1 from clinic_prices.contract_price_rules where contract_id = p_contract) then return null; end if;
-  select * into c from public.contracting_entity_contracts where id = p_contract and status = 'active' and p_date between start_date and coalesce(end_date, '9999-12-31');
-  if not found then raise exception 'عقد الجهة غير ساري في تاريخ الخدمة'; end if;
-  select x into t from jsonb_array_elements(c.price_list_terms) x where x->>'service_id' = p_service::text;
-  if coalesce((t->>'excluded')::boolean, false) then raise exception 'الخدمة مستثناة من عقد الجهة'; end if;
-  -- a) exception: fixed item on the contract's own linked list
-  if c.price_list_id is not null and c.price_list_link_status = 'active'
-     and exists (select 1 from clinic_prices.items i where i.list_id = c.price_list_id and i.service_id = p_service) then
-    q := clinic_prices.resolve_explicit_list(p_service, p_base, p_date, c.price_list_id) || jsonb_build_object('rule', 'exception');
-  else
-    -- b) group rule
-    g := clinic_prices.service_group(p_service);
-    select * into r from clinic_prices.contract_price_rules where contract_id = p_contract and group_code = g;
-    if r.id is null then raise exception 'الخدمة مش في عقد الجهة — الاستقبال هيأكد'; end if;
-    if r.source = 'center' then
-      src := (clinic_prices.resolve_before_offer(p_service, p_base, p_date, null)->>'price')::numeric;
-      why := 'سعر سونو';
-    else
-      select i.fixed_price into src from clinic_prices.items i join clinic_prices.lists l on l.id = i.list_id
-       where i.list_id = r.source_list_id and i.service_id = p_service and l.status = 'active' and l.deleted_at is null and i.fixed_price > 0;
-      if src is null then raise exception 'الخدمة مالهاش سعر في لايحة المصدر لعقد الجهة — الاستقبال هيأكد'; end if;
-      select name into why from clinic_prices.lists where id = r.source_list_id;
-    end if;
-    val := round(src * (1 + r.adjust_percent / 100) / r.rounding) * r.rounding;
-    if val <= 0 then raise exception 'التسعير يجعل السعر صفرًا أو سالبًا'; end if;
-    q := jsonb_build_object('price', round(val, 2), 'source', 'contract_rule', 'rule', r.group_code, 'source_price', src,
-      'adjust_percent', r.adjust_percent, 'source_list_id', r.source_list_id,
-      'reason', why || case when r.adjust_percent = 0 then '' when r.adjust_percent > 0 then ' + ' || trim(to_char(r.adjust_percent, 'FM990.###')) || '%' else ' − ' || trim(to_char(-r.adjust_percent, 'FM990.###')) || '%' end);
-  end if;
-  if c.booking_billing_kind = 'insurer' then coverage := coalesce((t->>'coverage_percent')::numeric, c.booking_coverage, 0); end if;
-  return q || jsonb_build_object('contract_id', c.id, 'contract_terms', coalesce(t, '{}'), 'coverage', coverage,
-    'requires_authorization', coalesce((t->>'requires_authorization')::boolean, false), 'admin_fee_percent', c.admin_fee_percent);
-end $$;
-revoke all on function clinic_prices.resolve_contract_rules(uuid, numeric, date, uuid) from public, anon, authenticated;
-alter table clinic_prices.contract_price_rules drop constraint if exists contract_price_rules_fixed_price;
-alter table clinic_prices.contract_price_rules drop constraint if exists contract_price_rules_source_kind;
-alter table clinic_prices.contract_price_rules drop column if exists fixed_price;
-alter table clinic_prices.contract_price_rules add constraint contract_price_rules_source_check check (source in ('center','list'));
 create or replace function public.contract_price_rules_command(p_action text, p_payload jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); k uuid := nullif(p_payload->>'contract_id', '')::uuid; r clinic_prices.contract_price_rules%rowtype;
