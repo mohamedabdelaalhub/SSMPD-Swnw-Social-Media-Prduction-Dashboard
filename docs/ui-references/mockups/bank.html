@@ -1,0 +1,26 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: البنك والبطاقات</title><link rel="stylesheet" href="accounts-cards.css"><body><div class="wrap">
+ <div class="hero"><button class="x" aria-label="رجوع">→</button><div><h2>البنك والبطاقات</h2><small>الحسابات ← التسويات والمراجعة</small></div><span class="gap"></span><button class="x" aria-label="إغلاق">✕</button></div>
+ <div class="sum">
+  <div class="tile glass"><span class="ico" style="background:#EAF0FF;color:#0F369D">ك</span><small>كشوف الحساب</small><b style="color:#0F369D">4</b></div>
+  <div class="tile glass"><span class="ico" style="background:#FFF1E8;color:#F15A22">!</span><small>قيد المطابقة</small><b style="color:#F15A22">2</b></div>
+  <div class="tile glass"><span class="ico" style="background:#FBE9E5;color:#D0402A">≠</span><small>حركات غير مطابقة</small><b style="color:#D0402A">9</b></div>
+  <div class="tile glass"><span class="ico" style="background:#EEE9FB;color:#5B3FB5">ب</span><small>تسويات بطاقات تنتظر المراجعة</small><b style="color:#5B3FB5">1</b></div>
+ </div>
+ <div class="glass tools"><input placeholder="ابحث بمرجع الكشف أو الحساب أو البيان…" aria-label="بحث"><div class="chs"><button class="btn on">الكل</button><button class="btn">قيد المطابقة</button><button class="btn">معتمد</button></div><button class="btn pri">إدخال كشف حساب</button><button class="btn">طلب تسوية بطاقات</button></div>
+ <section class="grp"><div class="sec"><h3>كشوف البنك والمحفظة</h3><span class="cnt">4</span></div>
+  <div class="cards">
+   <div class="card glass o"><div class="top"><span class="av">ب</span><div class="nm"><b>كشف CIB-1125</b><small>حساب CIB الجاري · 01/11 — 25/11</small></div><div class="amt">3<small> غير مطابق</small></div></div><div class="kv"><div><small>أول الكشف</small><b>82,400</b></div><div><small>آخر الكشف</small><b>96,150</b></div></div><div class="chips"><span class="chip c-or">قيد المطابقة</span></div><div class="act"><button class="btn pri">مطابقة</button><button class="btn ok">اعتماد</button></div></div>
+   <div class="card glass g"><div class="top"><span class="av">م</span><div class="nm"><b>كشف WAL-1025</b><small>محفظة فودافون كاش · 01/10 — 31/10</small></div><div class="amt">0<small> غير مطابق</small></div></div><div class="kv"><div><small>أول الكشف</small><b>4,200</b></div><div><small>آخر الكشف</small><b>6,900</b></div></div><div class="chips"><span class="chip c-gr">معتمد</span></div></div>
+  </div></section>
+ <section class="grp"><div class="sec"><h3>حركات دفترية لم تطابق بعد</h3><span class="cnt">9</span></div>
+  <div class="glass lst">
+   <div class="row"><span dir="ltr">24/11</span><span><b>CIB الجاري</b><small>تحويل وارد — منصة حجز</small></span><b class="n">4,200</b><span>غير مطابقة</span><span><span class="chip c-rd">غير مطابق</span></span></div>
+   <div class="row"><span dir="ltr">22/11</span><span><b>CIB الجاري</b><small>سداد مورد</small></span><b class="n">−1,500</b><span>غير مطابقة</span><span><span class="chip c-rd">غير مطابق</span></span></div>
+  </div></section>
+ <section class="grp"><div class="sec"><h3>تسويات البطاقات</h3><span class="cnt">2</span></div>
+  <div class="cards">
+   <div class="card glass p"><div class="top"><span class="av">ب</span><div class="nm"><b>POS-1126</b><small>تسوية ماكينة الاستقبال</small></div><div class="amt">6,750<small> صافي البنك</small></div></div><div class="kv"><div><small>الإجمالي</small><b>6,900</b></div><div><small>العمولة</small><b>150</b></div></div><div class="chips"><span class="chip c-or">pending</span></div><div class="act one"><button class="btn pri">مراجعة</button></div></div>
+   <div class="card glass g"><div class="top"><span class="av">ب</span><div class="nm"><b>POS-1119</b><small>تسوية ماكينة الاستقبال</small></div><div class="amt">5,880<small> صافي البنك</small></div></div><div class="kv"><div><small>الإجمالي</small><b>6,000</b></div><div><small>العمولة</small><b>120</b></div></div><div class="chips"><span class="chip c-gr">approved</span></div></div>
+  </div></section>
+ <div class="note">تصور بدون تنفيذ. نفس الأعمدة والأزرار (إدخال كشف حساب، طلب تسوية بطاقات، مطابقة، اعتماد، مراجعة) بنفس شروط الصلاحية: الاعتماد لشخص غير اللي أدخل الكشف، والمطابقة ما بتنشئش إيراد أو تسوية أوتوماتيك. استيراد الكشف (finance-statement-import) والجداول الأصلية بتفضل زي ما هي. الجديد: عدّادات، بحث وفلاتر، كروت، ألوان، ✕ ورجوع.</div>
+</div></body></html>
