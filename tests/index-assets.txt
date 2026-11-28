@@ -1,5 +1,6 @@
 assets/css/accountant-workspace.css
 assets/css/accounting-shell.css
+assets/css/accounts-cards.css
 assets/css/admin-workspace.css
 assets/css/ads-roi.css
 assets/css/attendance-hub.css
@@ -121,6 +122,7 @@ assets/js/account-breakdown.js
 assets/js/accountant-workspace.js
 assets/js/accounting-overview.js
 assets/js/accounting-shell.js
+assets/js/accounts-cards.js
 assets/js/admin-workspace.js
 assets/js/ai-clips.js
 assets/js/app.js

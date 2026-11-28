@@ -112,7 +112,7 @@ function fillPlatforms(){var host=d.querySelector('[data-platform-payables]');if
    rpc('audits',{}).then(function(a){auditModal(k,p.name||k,thisMonth()+'-01',a,fillPlatforms);},function(e){toast(e.message||'تعذر','error');});};});},
   function(e){host._busy=false;host.innerHTML='<p class="fc-note">'+esc(e.message||'تعذر تحميل المنصات')+'</p>';});}
 function load(box){box.setAttribute('aria-busy','true');var m=state.month||thisMonth();
- return rpc('statement',{month:m+'-01'}).then(function(s){box.removeAttribute('aria-busy');box.innerHTML=panelHtml(s||{});box._s=s;wire(box,s||{});loadAudits(box,s||{});},
+ return rpc('statement',{month:m+'-01'}).then(function(s){box.removeAttribute('aria-busy');box.innerHTML=panelHtml(s||{});box._s=s;wire(box,s||{});if(w.SSMPDAccountsCards)w.SSMPDAccountsCards.decorate(box,'month-end');loadAudits(box,s||{}).then(function(){if(w.SSMPDAccountsCards&&box.isConnected)w.SSMPDAccountsCards.decorate(box,'month-end');});},
   function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">'+esc(e.message||'تعذر التحميل')+'</p>';});}
 function wire(box,s){
  var f=box.querySelector('[data-mea-month]');if(f)f.onsubmit=function(e){if(e&&e.preventDefault)e.preventDefault();state.month=f.elements.month.value;load(box);};

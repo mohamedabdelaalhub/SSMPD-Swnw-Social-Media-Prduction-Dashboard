@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2133,
-    "labels": 1560,
-    "files": 177,
-    "groups": 1684
+    "definitions": 2135,
+    "labels": 1562,
+    "files": 178,
+    "groups": 1685
   },
   "fields": [
     {
@@ -405,6 +405,26 @@
       "tab": "accounting",
       "article": "accounting-shell",
       "text_sha256": "40cdfe303705f481962e63a2dc3418cbe274e29c2c735e75346c839d78964ad2"
+    },
+    {
+      "file": "accounts-cards.js",
+      "label": "بحث في الصفوف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "accounts-cards",
+      "text_sha256": "9004f56001e8bbdac4300cffd16fe45094c4a476581129faa4b2ccb177ea34b2"
+    },
+    {
+      "file": "accounts-cards.js",
+      "label": "ابحث في الصفوف…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "accounts-cards",
+      "text_sha256": "9004f56001e8bbdac4300cffd16fe45094c4a476581129faa4b2ccb177ea34b2"
     },
     {
       "file": "administrative-assistant.js",

@@ -1,0 +1,79 @@
+/* Accounts screens as cards (help 375): summary tiles, search + filter chips, a card per table row, coloured statuses, back arrow.
+   A decorator over the EXISTING tables: the original table stays in the DOM (hidden), the real buttons (with their handlers) are MOVED into the cards,
+   so every action and RPC is unchanged. Config per tab; add a tab = add an entry. */
+(function (w) {
+  'use strict';
+  var d = w.document;
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(v) { return String(v || '').replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 1632); }).toLowerCase(); }
+  function num(t) { var m = String(t || '').replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 1632); }).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; }
+  function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function heads(t) { return Array.prototype.map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); }); }
+  function rows(t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr')); }
+  function colIdx(hs, name) { return hs.indexOf(name); }
+  function cellText(tr, i) { var c = tr.children[i]; return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  var GOOD = /اتسدد|معتمد|اتوافق|مسدد|اتصرف|تم|مفعل|مغلق|نشط/, WAIT = /قيد المراجعة|مستني|pending|مفتوح/, BAD = /رفض|اترفض|اتلغى|ملغي|مرفوض/;
+  function tone(t) { return BAD.test(t) ? 'bad' : WAIT.test(t) ? 'wait' : GOOD.test(t) ? 'ok' : 'info'; }
+  var CFG = {
+    payments: { title: 'سندات التحصيل', amount: 'المبلغ', chip: 'الطريقة', filter: 'الطريقة', titleCol: 'مرجع التحصيل',
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), a = colIdx(hs, 'المبلغ'), m = colIdx(hs, 'الطريقة'), by = {}, tot = 0; rows(t).forEach(function (r) { var v = num(cellText(r, a)); tot += v; var k = cellText(r, m) || '—'; by[k] = (by[k] || 0) + v; });
+        var out = [['إجمالي التحصيل', fmt(tot), 'blue']], cols = ['green', 'purple', 'orange']; Object.keys(by).slice(0, 3).forEach(function (k, i) { out.push([k, fmt(by[k]), cols[i]]); }); return out; } },
+    suppliers: { titleCols: ['المورد', 'المورد', 'النوع'], amountCols: ['المستحق / رصيد لنا بالسالب', 'قيمة المستلم', 'المبلغ'], filterTable: 0,
+      tiles: function (ts) { var t0 = ts[0], t1 = ts[1], t2 = ts[2], out = [];
+        if (t0) { var hs = heads(t0), b = colIdx(hs, 'المستحق / رصيد لنا بالسالب'), s = 0; rows(t0).forEach(function (r) { s += num(cellText(r, b)); }); out.push(['إجمالي المستحق للموردين', fmt(s), 'blue']); }
+        out.push(['فواتير توريد الموردين', t1 ? rows(t1).length : 0, 'purple']);
+        var pend = 0, ret = 0; if (t2) { var h2 = heads(t2), st = colIdx(h2, 'الحالة'), k = colIdx(h2, 'النوع'); rows(t2).forEach(function (r) { if (/قيد المراجعة/.test(cellText(r, st))) pend++; if (/مرتجع/.test(cellText(r, k))) ret++; }); }
+        out.push(['طلبات قيد المراجعة', pend, 'orange']); out.push(['مرتجعات', ret, 'green']); return out; } },
+    'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
+        rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
+        return [['المستحق', fmt(sums[0]), 'blue'], ['اتسدد', fmt(sums[1]), 'green'], ['مستني اعتماد', fmt(sums[2]), 'orange'], ['المتبقي', fmt(sums[3]), 'red']]; } }
+  };
+  function clean(root) { root.querySelectorAll('[data-ac-layer]').forEach(function (n) { n.remove(); }); root.querySelectorAll('[data-ac-hid]').forEach(function (n) { n.hidden = false; n.removeAttribute('data-ac-hid'); }); }
+  function cardFor(tr, hs, o, ti) {
+    var cells = Array.prototype.slice.call(tr.children), tIdx = Math.max(0, hs.indexOf((o.titleCols && o.titleCols[ti]) || o.titleCol || hs[0])), aName = (o.amountCols && o.amountCols[ti]) || o.amount, aIdx = aName ? hs.indexOf(aName) : -1;
+    var chipI = o.chip ? hs.indexOf(o.chip) : -1, stI = hs.indexOf('الحالة');
+    var el = d.createElement('article'); el.className = 'ac-card'; el.setAttribute('data-ac-card', '');
+    var tone0 = stI >= 0 ? tone(cellText(tr, stI)) : 'info'; el.setAttribute('data-tone', tone0);
+    var title = cellText(tr, tIdx);
+    var h = '<div class="ac-top"><span class="ac-av">' + esc(title.charAt(0) || '؟') + '</span><div class="ac-nm"><b>' + esc(title) + '</b></div>' + (aIdx >= 0 ? '<div class="ac-amt" dir="ltr">' + esc(cellText(tr, aIdx)) + '</div>' : '') + '</div>';
+    var kv = '', chips = '', acts = [];
+    cells.forEach(function (c, i) {
+      if (i === tIdx || i === aIdx) return;
+      if (c.querySelector('button,a,input,select')) { acts.push(c); return; }
+      var t = c.textContent.replace(/\s+/g, ' ').trim(); if (!t || t === '—' && !hs[i]) return;
+      if (i === chipI || i === stI) { chips += '<span class="ac-chip t-' + (i === stI ? tone(t) : 'info') + '">' + esc(t) + '</span>'; return; }
+      kv += '<div><small>' + esc(hs[i] || '') + '</small><b>' + c.innerHTML + '</b></div>';
+    });
+    el.innerHTML = h + (chips ? '<div class="ac-chips">' + chips + '</div>' : '') + (kv ? '<div class="ac-kv">' + kv + '</div>' : '') + '<div class="ac-act" data-ac-act></div>';
+    var box = el.querySelector('[data-ac-act]'); acts.forEach(function (c) { Array.prototype.slice.call(c.childNodes).forEach(function (n) { if (n.nodeType === 1 && n.matches('button,a')) box.appendChild(n); else if (n.nodeType === 1 && n.querySelector('button,a')) box.appendChild(n); }); });
+    if (!box.children.length) box.remove();
+    el.setAttribute('data-ac-q', cells.map(function (c) { return c.textContent; }).join(' ')); el.setAttribute('data-ac-f', chipI >= 0 ? cellText(tr, chipI) : '');
+    return el;
+  }
+  function decorate(root, tab) {
+    var o = CFG[tab]; if (!root || !o) return; clean(root);
+    var tables = Array.prototype.slice.call(root.querySelectorAll('table')).filter(function (t) { return t.querySelector('tbody tr') && !t.closest('[data-ac-skip],.rx-modal,.fc-modal'); });
+    if (!tables.length) return;
+    var tl = o.tiles(tables), first = tables[0];
+    var anchor = first.closest('.fc-table,.table-wrap') || first;
+    var tilesEl = d.createElement('div'); tilesEl.className = 'ac-sum'; tilesEl.setAttribute('data-ac-layer', ''); var colors = { blue: 't-blue', green: 't-green', orange: 't-orange', red: 't-red', purple: 't-purple' };
+    tilesEl.innerHTML = tl.map(function (x) { return '<div class="ac-tile"><span class="ac-dot ' + colors[x[2]] + '"></span><small>' + esc(x[0]) + '</small><b dir="ltr">' + esc(x[1]) + '</b></div>'; }).join('');
+    var filters = {}; tables.forEach(function (t, i) { if (o.filter && i === 0) { var hs = heads(t), ci = hs.indexOf(o.filter); rows(t).forEach(function (r) { var v = cellText(r, ci); if (v) filters[v] = 1; }); } });
+    var tools = d.createElement('div'); tools.className = 'ac-tools'; tools.setAttribute('data-ac-layer', '');
+    tools.innerHTML = (w.SSMPDBackNav ? '<button type="button" class="btn ac-back" data-ac-back aria-label="رجوع">→</button>' : '') + '<input type="search" data-ac-search placeholder="ابحث في الصفوف…" aria-label="بحث في الصفوف" autocomplete="off">' +
+      (Object.keys(filters).length ? '<span class="ac-fs"><button type="button" class="btn on" data-ac-f="">الكل</button>' + Object.keys(filters).map(function (k) { return '<button type="button" class="btn" data-ac-f="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</span>' : '');
+    anchor.parentNode.insertBefore(tools, anchor); anchor.parentNode.insertBefore(tilesEl, tools);
+    tables.forEach(function (t, ti) {
+      var hs = heads(t), box = d.createElement('div'); box.className = 'ac-cards'; box.setAttribute('data-ac-layer', '');
+      rows(t).forEach(function (tr) { box.appendChild(cardFor(tr, hs, o, ti)); });
+      var host = t.closest('.fc-table,.table-wrap') || t; host.parentNode.insertBefore(box, host); host.hidden = true; host.setAttribute('data-ac-hid', '');
+    });
+    function apply() { var q = norm(tools.querySelector('[data-ac-search]').value).trim(), fb = tools.querySelector('[data-ac-f].on'), f = fb ? fb.getAttribute('data-ac-f') : '';
+      root.querySelectorAll('[data-ac-card]').forEach(function (c) { var okF = !f || c.getAttribute('data-ac-f') === f || c.getAttribute('data-ac-f') === ''; var okQ = !q || norm(c.getAttribute('data-ac-q')).indexOf(q) >= 0; c.hidden = !(okF && okQ); }); }
+    tools.querySelector('[data-ac-search]').oninput = apply;
+    tools.querySelectorAll('[data-ac-f]').forEach(function (b) { b.onclick = function () { tools.querySelectorAll('[data-ac-f]').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); apply(); }; });
+    var bk = tools.querySelector('[data-ac-back]'); if (bk) bk.onclick = function () { if (w.SSMPDBackNav) w.SSMPDBackNav.back(); };
+  }
+  w.SSMPDAccountsCards = { decorate: decorate, config: CFG, _num: num };
+})(window);
