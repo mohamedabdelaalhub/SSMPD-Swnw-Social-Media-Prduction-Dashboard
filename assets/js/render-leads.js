@@ -198,6 +198,7 @@
               '<td><span class="status-pill ' + (STATUS_PILL_CLASS[l.current_status] || "draft") + '">' + (STATUS_LABELS[l.current_status] || l.current_status) + '</span></td>' +
               '<td style="font-size:11px;color:var(--c-muted);">' + fmtDate(l.created_at) + '</td></tr>';
           }).join("") + '</tbody></table>';
+        if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(box, 'leads-reception');
       }).catch(function (e) { document.getElementById("nl-recent").innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
     }
     loadRecent();
@@ -293,6 +294,7 @@
       view.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.onclick = function () { openLeadModal(view, container, btn.getAttribute("data-open"), function () { renderCsScreen(view, container); }); };
       });
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-cs');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -364,6 +366,7 @@
       if (clearBtn) clearBtn.onclick = function () { s.from = ""; s.to = ""; renderExperienceRatingsScreen(view, container); };
       document.getElementById("er-export-xlsx").onclick = function () { exportExperienceRatingsExcel(all); };
       document.getElementById("er-export-pdf").onclick = function () { exportExperienceRatingsPdf(all); };
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-ratings');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -627,6 +630,7 @@
       body.innerHTML = html;
       document.getElementById("ld-export-xlsx").onclick = function () { exportDashboardExcel(res, d); };
       document.getElementById("ld-export-pdf").onclick = function () { exportDashboardPdf(res, d); };
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(body, 'leads-dashboard');
     }).catch(function (e) { body.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 

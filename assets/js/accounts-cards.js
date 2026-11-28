@@ -85,6 +85,14 @@
       tiles: function (ts) { var all = 0, open = 0, sub2 = 0, plans = 0; ts.forEach(function (t) { var hs = heads(t), si = colIdx(hs, 'الحالة'); if (hs.indexOf('الجرد') >= 0) rows(t).forEach(function (r) { all++; var s = cellText(r, si); if (/مفتوح|open/.test(s)) open++; if (/مراجعة|مرسل|submitted/.test(s)) sub2++; }); if (hs.indexOf('الخطة') >= 0) plans += rows(t).length; });
         return [['جلسات الجرد', all, 'blue'], ['مفتوحة', open, 'orange'], ['مستنية اعتماد التسوية', sub2, 'purple'], ['خطط جرد دورية', plans, 'green']]; } },
     'inv-reports': { titleAny: ['الصنف'], amountAny: ['إجمالي الاستهلاك'], noTiles: true, tiles: function () { return []; } },
+    'leads-reception': { titleAny: ['العميل'], chip: 'المصدر', filter: 'الحالة',
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), si = colIdx(hs, 'الحالة'), c = { all: 0, nw: 0, ip: 0, bk: 0 }; rows(t).forEach(function (r) { c.all++; var s = cellText(r, si); if (/^جديد/.test(s)) c.nw++; else if (/قيد المتابعة/.test(s)) c.ip++; else if (/تم الحجز/.test(s)) c.bk++; });
+        return [['آخر الليدز المُضافة', c.all, 'blue'], ['جديد', c.nw, 'blue'], ['قيد المتابعة', c.ip, 'orange'], ['تم الحجز', c.bk, 'green']]; } },
+    'leads-cs': { titleAny: ['العميل'], chip: 'المصدر', noTools: true,
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), si = colIdx(hs, 'الحالة'), fi = colIdx(hs, 'معاد متابعة'), c = { all: 0, nw: 0, ip: 0, fu: 0 }; rows(t).forEach(function (r) { c.all++; var s = cellText(r, si); if (/^جديد/.test(s)) c.nw++; if (/قيد المتابعة/.test(s)) c.ip++; var f2 = cellText(r, fi); if (f2 && f2 !== '—') c.fu++; });
+        return [['ليدز في الصفحة', c.all, 'blue'], ['جديد', c.nw, 'blue'], ['قيد المتابعة', c.ip, 'orange'], ['ليها معاد متابعة', c.fu, 'purple']]; } },
+    'leads-ratings': { titleAny: ['المريض'], amountAny: ['متوسط التقييم'], noTiles: true, noTools: true, tiles: function () { return []; } },
+    'leads-dashboard': { titleAny: ['الحالة', 'الموظف', 'القسم'], amountAny: ['العدد', 'إجمالي الدخل', 'الدخل'], noTiles: true, noTools: true, tiles: function () { return []; } },
     'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
@@ -145,7 +153,7 @@
     var tools = d.createElement('div'); tools.className = 'ac-tools'; tools.setAttribute('data-ac-layer', '');
     tools.innerHTML = (w.SSMPDBackNav ? '<button type="button" class="btn ac-back" data-ac-back aria-label="رجوع">→</button>' : '') + '<input type="search" data-ac-search placeholder="ابحث في الصفوف…" aria-label="بحث في الصفوف" autocomplete="off">' +
       (Object.keys(filters).length ? '<span class="ac-fs"><button type="button" class="btn on" data-ac-f="">الكل</button>' + Object.keys(filters).map(function (k) { return '<button type="button" class="btn" data-ac-f="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</span>' : '');
-    anchor.parentNode.insertBefore(tools, anchor); if (!o.noTiles) anchor.parentNode.insertBefore(tilesEl, tools);
+    if (!o.noTools) anchor.parentNode.insertBefore(tools, anchor); if (!o.noTiles) anchor.parentNode.insertBefore(tilesEl, o.noTools ? anchor : tools);
     tables.forEach(function (t, ti) {
       var hs = heads(t), box = d.createElement('div'); box.className = 'ac-cards'; box.setAttribute('data-ac-layer', '');
       rows(t).forEach(function (tr) { box.appendChild(cardFor(tr, hs, o, ti)); });
