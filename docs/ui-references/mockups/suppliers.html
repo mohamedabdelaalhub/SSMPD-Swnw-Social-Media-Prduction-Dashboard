@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: الموردين</title><link rel="stylesheet" href="accounts-cards.css"><body><div class="wrap">
+ <div class="hero"><button class="x" aria-label="رجوع">→</button><div><h2>الموردين</h2><small>الحسابات ← الصرف والمستحقات</small></div><span class="gap"></span><button class="x" aria-label="إغلاق">✕</button></div>
+ <div class="sum">
+  <div class="tile glass"><span class="ico" style="background:#EAF0FF;color:#0F369D">₪</span><small>إجمالي المستحق للموردين</small><b style="color:#0F369D">38,900</b></div>
+  <div class="tile glass"><span class="ico" style="background:#EEE9FB;color:#5B3FB5">ف</span><small>فواتير توريد الشهر</small><b style="color:#5B3FB5">14</b></div>
+  <div class="tile glass"><span class="ico" style="background:#FFF1E8;color:#F15A22">!</span><small>طلبات قيد المراجعة</small><b style="color:#F15A22">3</b></div>
+  <div class="tile glass"><span class="ico" style="background:#E6F3EC;color:#2F7D5C">↩</span><small>مرتجعات الشهر</small><b style="color:#2F7D5C">2</b></div>
+ </div>
+ <div class="glass tools"><input placeholder="ابحث باسم المورد أو رقم الفاتورة…" aria-label="بحث"><div class="chs"><button class="btn on">الكل</button><button class="btn">عليهم مستحق</button><button class="btn">رصيد لنا</button></div><button class="btn pri">طلب سداد مورد</button><button class="btn">مرتجع أو تحصيل من مورد</button><button class="btn">استلام أمر شراء</button></div>
+ <section class="grp"><div class="sec"><h3>أرصدة الموردين</h3><span class="cnt">4</span></div>
+  <div class="cards">
+   <div class="card glass p"><div class="top"><span class="av">ص</span><div class="nm"><b>صيدلية النور</b><small>آخر فاتورة 24/11 · INV-5521</small></div><div class="amt">12,400<small> جنيه</small></div></div><div class="chips"><span class="chip c-or">مستحق للمورد</span></div><div class="act"><button class="btn pri">طلب سداد</button><button class="btn">مرتجع</button></div></div>
+   <div class="card glass p"><div class="top"><span class="av">ا</span><div class="nm"><b>شركة الأمل للمستلزمات</b><small>آخر فاتورة 20/11 · INV-5488</small></div><div class="amt">8,100<small> جنيه</small></div></div><div class="chips"><span class="chip c-or">مستحق للمورد</span></div><div class="act"><button class="btn pri">طلب سداد</button><button class="btn">مرتجع</button></div></div>
+   <div class="card glass g"><div class="top"><span class="av">م</span><div class="nm"><b>معمل الدلتا</b><small>آخر فاتورة 18/11</small></div><div class="amt">−1,250<small> جنيه</small></div></div><div class="chips"><span class="chip c-gr">رصيد لنا عنده</span></div><div class="act"><button class="btn">تحصيل من المورد</button><button class="btn">مرتجع</button></div></div>
+   <div class="card glass"><div class="top"><span class="av">ن</span><div class="nm"><b>نيو فارما</b><small>آخر فاتورة 10/11</small></div><div class="amt">18,650<small> جنيه</small></div></div><div class="chips"><span class="chip c-rd">متأخر</span></div><div class="act"><button class="btn pri">طلب سداد</button><button class="btn">مرتجع</button></div></div>
+  </div></section>
+ <section class="grp"><div class="sec"><h3>فواتير توريد الموردين</h3><span class="cnt">14</span></div>
+  <div class="glass lst">
+   <div class="row"><span dir="ltr">24/11</span><span><b>صيدلية النور</b><small>INV-5521</small></span><b class="n">4,200</b><span>قيمة المستلم</span><span><span class="chip c-gr">مسجلة</span></span></div>
+   <div class="row"><span dir="ltr">20/11</span><span><b>شركة الأمل</b><small>INV-5488</small></span><b class="n">—</b><span>غير مسجل</span><span><span class="chip c-or">محتاجة تسجيل</span></span></div>
+  </div></section>
+ <section class="grp"><div class="sec"><h3>الطلبات</h3><span class="cnt">3</span></div>
+  <div class="glass lst">
+   <div class="row"><span dir="ltr">26/11</span><span><b>سداد مورد</b><small>صيدلية النور · REF-120</small></span><b class="n">5,000</b><span>سداد دفعة</span><span><span class="chip c-or">قيد المراجعة</span> <button class="btn">مراجعة</button></span></div>
+   <div class="row"><span dir="ltr">22/11</span><span><b>مرتجع</b><small>شركة الأمل · REF-118</small></span><b class="n">900</b><span>تالف</span><span><span class="chip c-gr">معتمد</span></span></div>
+   <div class="row"><span dir="ltr">18/11</span><span><b>مرتجع</b><small>نيو فارما · REF-110</small></span><b class="n">300</b><span>غلط في الصنف</span><span><span class="chip c-rd">مرفوض</span></span></div>
+  </div></section>
+ <div class="note">تصور بدون تنفيذ. نفس البيانات والأزرار (طلب سداد مورد، مرتجع أو تحصيل من مورد، استلام أمر شراء، مراجعة) وجداول الأرصدة والفواتير والطلبات، والكل بنفس الدوال وبنفس شروط الصلاحية: الزرار بيظهر بس لمن يقدر ينفّذه. الجديد: عدّادات، بحث وفلاتر، كروت للأرصدة، ألوان للحالات، ✕ ورجوع.</div>
+</div></body></html>
