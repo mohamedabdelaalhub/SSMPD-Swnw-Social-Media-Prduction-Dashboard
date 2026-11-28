@@ -12,7 +12,7 @@
   function rows(t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr')); }
   function colIdx(hs, name) { return hs.indexOf(name); }
   function cellText(tr, i) { var c = tr.children[i]; return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; }
-  var GOOD = /اتسدد|معتمد|اتوافق|مسدد|اتصرف|تم|مفعل|مغلق|نشط/, WAIT = /قيد المراجعة|مستني|pending|مفتوح/, BAD = /رفض|اترفض|اتلغى|ملغي|مرفوض/;
+  var GOOD = /اتسدد|معتمد|اتوافق|مسدد|اتصرف|تم|مفعل|مغلق|موقع|نشط/, WAIT = /قيد|مستني|بانتظار|pending|مفتوح/, BAD = /رفض|اترفض|اتلغى|ملغي|ملغاة|مرفوض|موقوف/;
   function tone(t) { return BAD.test(t) ? 'bad' : WAIT.test(t) ? 'wait' : GOOD.test(t) ? 'ok' : 'info'; }
   var CFG = {
     payments: { title: 'سندات التحصيل', amount: 'المبلغ', chip: 'الطريقة', filter: 'الطريقة', titleCol: 'مرجع التحصيل',
@@ -24,6 +24,12 @@
         out.push(['فواتير توريد الموردين', t1 ? rows(t1).length : 0, 'purple']);
         var pend = 0, ret = 0; if (t2) { var h2 = heads(t2), st = colIdx(h2, 'الحالة'), k = colIdx(h2, 'النوع'); rows(t2).forEach(function (r) { if (/قيد المراجعة/.test(cellText(r, st))) pend++; if (/مرتجع/.test(cellText(r, k))) ret++; }); }
         out.push(['طلبات قيد المراجعة', pend, 'orange']); out.push(['مرتجعات', ret, 'green']); return out; } },
+    'staff-insurance': { titleCols: ['الموظف', 'المرجع'], amountCols: ['', 'المبلغ'], filter: 'النوع', noTiles: true, tiles: function () { return []; } },
+    'staff-tax': { titleCols: ['الموظف', 'المرجع'], amountCols: ['الضريبة المستقطعة', 'المبلغ'], noTiles: true, tiles: function () { return []; } },
+    'staff-settlement': { titleCols: ['الموظف'], amountCols: ['الصافي'], chip: '', filter: 'الحالة',
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), st = colIdx(hs, 'الحالة'), c = { prep: 0, wait: 0, sign: 0, done: 0 };
+        rows(t).forEach(function (r) { var s = cellText(r, st); if (/قيد إعداد/.test(s)) c.prep++; else if (/بانتظار الاعتماد/.test(s)) c.wait++; else if (/بانتظار الملف/.test(s)) c.sign++; else if (/مغلقة|موقعة/.test(s)) c.done++; });
+        return [['قيد إعداد الكشف', c.prep, 'orange'], ['بانتظار الاعتماد', c.wait, 'blue'], ['معتمدة — بانتظار الملف الموقع', c.sign, 'purple'], ['مغلقة / موقعة', c.done, 'green']]; } },
     'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
@@ -48,7 +54,7 @@
     el.innerHTML = h + (chips ? '<div class="ac-chips">' + chips + '</div>' : '') + (kv ? '<div class="ac-kv">' + kv + '</div>' : '') + '<div class="ac-act" data-ac-act></div>';
     var box = el.querySelector('[data-ac-act]'); acts.forEach(function (c) { Array.prototype.slice.call(c.childNodes).forEach(function (n) { if (n.nodeType === 1 && n.matches('button,a')) box.appendChild(n); else if (n.nodeType === 1 && n.querySelector('button,a')) box.appendChild(n); }); });
     if (!box.children.length) box.remove();
-    el.setAttribute('data-ac-q', cells.map(function (c) { return c.textContent; }).join(' ')); el.setAttribute('data-ac-f', chipI >= 0 ? cellText(tr, chipI) : '');
+    el.setAttribute('data-ac-q', cells.map(function (c) { return c.textContent; }).join(' ')); var fI = o.filter ? hs.indexOf(o.filter) : -1; el.setAttribute('data-ac-f', fI >= 0 ? cellText(tr, fI) : '');
     return el;
   }
   function decorate(root, tab) {
@@ -63,7 +69,7 @@
     var tools = d.createElement('div'); tools.className = 'ac-tools'; tools.setAttribute('data-ac-layer', '');
     tools.innerHTML = (w.SSMPDBackNav ? '<button type="button" class="btn ac-back" data-ac-back aria-label="رجوع">→</button>' : '') + '<input type="search" data-ac-search placeholder="ابحث في الصفوف…" aria-label="بحث في الصفوف" autocomplete="off">' +
       (Object.keys(filters).length ? '<span class="ac-fs"><button type="button" class="btn on" data-ac-f="">الكل</button>' + Object.keys(filters).map(function (k) { return '<button type="button" class="btn" data-ac-f="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</span>' : '');
-    anchor.parentNode.insertBefore(tools, anchor); anchor.parentNode.insertBefore(tilesEl, tools);
+    anchor.parentNode.insertBefore(tools, anchor); if (!o.noTiles) anchor.parentNode.insertBefore(tilesEl, tools);
     tables.forEach(function (t, ti) {
       var hs = heads(t), box = d.createElement('div'); box.className = 'ac-cards'; box.setAttribute('data-ac-layer', '');
       rows(t).forEach(function (tr) { box.appendChild(cardFor(tr, hs, o, ti)); });
