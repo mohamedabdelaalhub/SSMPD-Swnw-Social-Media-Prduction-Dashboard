@@ -12,7 +12,7 @@
   function rows(t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr')); }
   function colIdx(hs, name) { return hs.indexOf(name); }
   function cellText(tr, i) { var c = tr.children[i]; return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; }
-  var GOOD = /اتسدد|معتمد|اتوافق|مسدد|اتصرف|تم|مفعل|مغلق|موقع|نشط/, WAIT = /قيد|مستني|بانتظار|pending|مفتوح/, BAD = /رفض|اترفض|اتلغى|ملغي|ملغاة|مرفوض|موقوف/;
+  var GOOD = /approved|اتسدد|معتمد|اتوافق|مسدد|اتصرف|تم|مفعل|مغلق|موقع|نشط/, WAIT = /قيد|مستني|بانتظار|pending|مفتوح/, BAD = /rejected|رفض|اترفض|اتلغى|ملغي|ملغاة|مرفوض|موقوف/;
   function tone(t) { return BAD.test(t) ? 'bad' : WAIT.test(t) ? 'wait' : GOOD.test(t) ? 'ok' : 'info'; }
   var CFG = {
     payments: { title: 'سندات التحصيل', amount: 'المبلغ', chip: 'الطريقة', filter: 'الطريقة', titleCol: 'مرجع التحصيل',
@@ -30,6 +30,20 @@
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), st = colIdx(hs, 'الحالة'), c = { prep: 0, wait: 0, sign: 0, done: 0 };
         rows(t).forEach(function (r) { var s = cellText(r, st); if (/قيد إعداد/.test(s)) c.prep++; else if (/بانتظار الاعتماد/.test(s)) c.wait++; else if (/بانتظار الملف/.test(s)) c.sign++; else if (/مغلقة|موقعة/.test(s)) c.done++; });
         return [['قيد إعداد الكشف', c.prep, 'orange'], ['بانتظار الاعتماد', c.wait, 'blue'], ['معتمدة — بانتظار الملف الموقع', c.sign, 'purple'], ['مغلقة / موقعة', c.done, 'green']]; } },
+    bank: { titleAny: ['مرجع الكشف', 'المرجع', 'البيان'], amountAny: ['صافي البنك', 'القيمة', 'آخر الكشف'],
+      tiles: function (ts) { var st = 0, wait = 0, un = 0, pos = 0;
+        ts.forEach(function (t) { var hs = heads(t), si = colIdx(hs, 'الحالة');
+          if (hs.indexOf('مرجع الكشف') >= 0) rows(t).forEach(function (r) { st++; if (/قيد المطابقة/.test(cellText(r, si))) wait++; });
+          else if (hs.indexOf('البيان') >= 0 && hs.indexOf('القيمة') >= 0) un += rows(t).length;
+          else if (hs.indexOf('صافي البنك') >= 0) rows(t).forEach(function (r) { if (/pending|قيد/.test(cellText(r, si))) pos++; }); });
+        return [['كشوف الحساب', st, 'blue'], ['قيد المطابقة', wait, 'orange'], ['حركات دفترية غير مطابقة', un, 'red'], ['تسويات بطاقات تنتظر المراجعة', pos, 'purple']]; } },
+    insurance: { titleAny: ['المطالبة', 'شركة التأمين', 'المرجع'], amountAny: ['صافي القيمة', 'المبلغ', 'المستحق'],
+      tiles: function (ts) { var due = 0, late = 0, pend = 0, allow = 0;
+        ts.forEach(function (t) { var hs = heads(t), si = colIdx(hs, 'الحالة');
+          if (hs.indexOf('المستحق الإجمالي') >= 0) rows(t).forEach(function (r) { due += num(cellText(r, colIdx(hs, 'المستحق الإجمالي'))); allow += num(cellText(r, colIdx(hs, 'مخصص التعثر'))); });
+          if (hs.indexOf('التأخر') >= 0) rows(t).forEach(function (r) { if (num(cellText(r, colIdx(hs, 'التأخر'))) > 0) late++; });
+          if (hs.indexOf('التصنيف') >= 0) rows(t).forEach(function (r) { if (/قيد المراجعة/.test(cellText(r, si))) pend++; }); });
+        return [['إجمالي المستحق على الشركات', fmt(due), 'blue'], ['مطالبات متأخرة', late, 'orange'], ['طلبات معالجة قيد المراجعة', pend, 'purple'], ['مخصص التعثر', fmt(allow), 'red']]; } },
     'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
@@ -37,7 +51,8 @@
   };
   function clean(root) { root.querySelectorAll('[data-ac-layer]').forEach(function (n) { n.remove(); }); root.querySelectorAll('[data-ac-hid]').forEach(function (n) { n.hidden = false; n.removeAttribute('data-ac-hid'); }); }
   function cardFor(tr, hs, o, ti) {
-    var cells = Array.prototype.slice.call(tr.children), tIdx = Math.max(0, hs.indexOf((o.titleCols && o.titleCols[ti]) || o.titleCol || hs[0])), aName = (o.amountCols && o.amountCols[ti]) || o.amount, aIdx = aName ? hs.indexOf(aName) : -1;
+    function pick(names) { for (var k = 0; k < (names || []).length; k++) { var j = hs.indexOf(names[k]); if (j >= 0) return j; } return -1; }
+    var cells = Array.prototype.slice.call(tr.children), tIdx = o.titleAny ? Math.max(0, pick(o.titleAny)) : Math.max(0, hs.indexOf((o.titleCols && o.titleCols[ti]) || o.titleCol || hs[0])), aName = (o.amountCols && o.amountCols[ti]) || o.amount, aIdx = o.amountAny ? pick(o.amountAny) : (aName ? hs.indexOf(aName) : -1);
     var chipI = o.chip ? hs.indexOf(o.chip) : -1, stI = hs.indexOf('الحالة');
     var el = d.createElement('article'); el.className = 'ac-card'; el.setAttribute('data-ac-card', '');
     var tone0 = stI >= 0 ? tone(cellText(tr, stI)) : 'info'; el.setAttribute('data-tone', tone0);
