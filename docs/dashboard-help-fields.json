@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2133,
-    "labels": 1560,
-    "files": 177,
-    "groups": 1684
+    "definitions": 2135,
+    "labels": 1561,
+    "files": 178,
+    "groups": 1686
   },
   "fields": [
     {
@@ -1217,6 +1217,26 @@
       "tab": "contracting_entities",
       "article": "entities",
       "text_sha256": "ce5a768c74951db6efa16dca3765f0794a928e84e5e33eed4a68900ccc437a0b"
+    },
+    {
+      "file": "contract-price-rules.js",
+      "label": "نسبة من قيمة المطالبة %",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "contract-price-rules",
+      "text_sha256": "3e616076cbaefcb3db807128008123410b268e20ca6d45b47e868e98d90fdcd1"
+    },
+    {
+      "file": "contract-price-rules.js",
+      "label": "الخدمة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "booking-flow",
+      "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
     },
     {
       "file": "contract-price-workspace.js",
