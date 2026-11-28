@@ -60,6 +60,19 @@
           if (hs.indexOf('التكلفة') >= 0) rows(t).forEach(function (r) { n++; cost += num(cellText(r, colIdx(hs, 'التكلفة'))); book += num(cellText(r, colIdx(hs, 'القيمة الدفترية'))); });
           if (hs.indexOf('الأصل القديم') >= 0) rows(t).forEach(function (r) { if (/pending|قيد|مستني/.test(cellText(r, colIdx(hs, 'الحالة')))) leg++; }); });
         return [['إجمالي التكلفة', fmt(cost), 'blue'], ['القيمة الدفترية', fmt(book), 'green'], ['عدد الأصول', n, 'purple'], ['استيراد أصول مستني مراجعة', leg, 'orange']]; } },
+    audit: { light: true, anchor: '.fc-aud', items: '.fc-aud li', placeholder: 'ابحث باسم الموظف أو نوع العملية أو التفاصيل…',
+      chips: [['الكل', ''], ['الورديات', 'وردية|ورديه|خزينة'], ['التحصيل', 'تحصيل|فاتورة'], ['الصرف', 'صرف|سلفة|مورد'], ['القيود', 'قيد'], ['الاعتمادات', 'اعتماد|رفض']],
+      tiles: function (root) { var li = root.querySelectorAll('.fc-aud li'), who = {}, ap = 0, bad = 0; li.forEach(function (x) { var w2 = (x.querySelector('.fc-aud-who') || {}).textContent || ''; if (w2.trim() && w2.trim() !== '—') who[w2.trim()] = 1; var t = x.textContent; if (/اعتماد/.test(t)) ap++; if (/رفض|إلغاء|الغاء|ألغ/.test(t)) bad++; });
+        return [['عمليات في الفترة', li.length, 'blue'], ['اعتمادات', ap, 'green'], ['رفض وإلغاء', bad, 'red'], ['موظفين نفّذوا عمليات', Object.keys(who).length, 'purple']]; } },
+    'pricing-services': { titleAny: ['الخدمة'], amountAny: ['السعر النهائي'],
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), mi = colIdx(hs, 'هامش الربح'), n = 0, sum = 0, low = 0, unc = 0; rows(t).forEach(function (r) { n++; var m = num(cellText(r, mi)); sum += m; if (m < 10) low++; if (/بدون قسم/.test(cellText(r, 0))) unc++; });
+        return [['عدد الخدمات', n, 'blue'], ['متوسط هامش الربح', n ? fmt(sum / n) + '%' : '—', 'green'], ['هامش أقل من 10%', low, 'red'], ['بدون قسم', unc, 'orange']]; } },
+    'pricing-supplies': { titleAny: ['الاسم'], amountAny: ['سعر العبوة'],
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ui = colIdx(hs, 'نوع الوحدة'), ci = colIdx(hs, 'استهلاك افتراضي/مريض'), n = 0, types = {}, cons = 0; rows(t).forEach(function (r) { n++; types[cellText(r, ui)] = 1; if (num(cellText(r, ci)) > 0) cons++; });
+        return [['عدد المستلزمات', n, 'blue'], ['أنواع الوحدات', Object.keys(types).length, 'purple'], ['ليها استهلاك افتراضي', cons, 'green']]; } },
+    'pricing-packages': { titleAny: ['الباكج'], amountAny: ['الإجمالي النهائي'], filter: 'طريقة السعر',
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), pi = colIdx(hs, 'طريقة السعر'), si = colIdx(hs, 'عدد الخدمات'), n = 0, fx = 0, sv = 0; rows(t).forEach(function (r) { n++; if (/ثابت/.test(cellText(r, pi))) fx++; sv += num(cellText(r, si)); });
+        return [['عدد الباكجز', n, 'blue'], ['بسعر ثابت', fx, 'purple'], ['محسوب', n - fx, 'green'], ['إجمالي الخدمات المضمومة', sv, 'orange']]; } },
     'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
@@ -72,8 +85,9 @@
     var chipI = o.chip ? hs.indexOf(o.chip) : -1, stI = hs.indexOf('الحالة');
     var el = d.createElement('article'); el.className = 'ac-card'; el.setAttribute('data-ac-card', '');
     var tone0 = stI >= 0 ? tone(cellText(tr, stI)) : 'info'; el.setAttribute('data-tone', tone0);
-    var title = cellText(tr, tIdx);
-    var h = '<div class="ac-top"><span class="ac-av">' + esc(title.charAt(0) || '؟') + '</span><div class="ac-nm"><b>' + esc(title) + '</b></div>' + (aIdx >= 0 ? '<div class="ac-amt" dir="ltr">' + esc(cellText(tr, aIdx)) + '</div>' : '') + '</div>';
+    var title = cellText(tr, tIdx), sub = '', tc = cells[tIdx], sm = tc && tc.querySelector('small');
+    if (sm) { var cl = tc.cloneNode(true); cl.querySelectorAll('small').forEach(function (x) { x.remove(); }); title = cl.textContent.replace(/\s+/g, ' ').trim() || title; sub = sm.textContent.replace(/\s+/g, ' ').trim(); }
+    var h = '<div class="ac-top"><span class="ac-av">' + esc(title.charAt(0) || '؟') + '</span><div class="ac-nm"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' + (aIdx >= 0 ? '<div class="ac-amt" dir="ltr">' + esc(cellText(tr, aIdx)) + '</div>' : '') + '</div>';
     var kv = '', chips = '', acts = [];
     cells.forEach(function (c, i) {
       if (i === tIdx || i === aIdx) return;
@@ -95,9 +109,13 @@
     var tilesEl = d.createElement('div'); tilesEl.className = 'ac-sum'; tilesEl.setAttribute('data-ac-layer', '');
     tilesEl.innerHTML = tl.map(function (x) { return '<div class="ac-tile"><span class="ac-dot ' + colors[x[2]] + '"></span><small>' + esc(x[0]) + '</small><b dir="ltr">' + esc(x[1]) + '</b></div>'; }).join('');
     var tools = d.createElement('div'); tools.className = 'ac-tools'; tools.setAttribute('data-ac-layer', '');
-    tools.innerHTML = (w.SSMPDBackNav ? '<button type="button" class="btn ac-back" data-ac-back aria-label="رجوع">→</button>' : '') + '<input type="search" data-ac-search placeholder="ابحث بكود الحساب أو الاسم أو البيان…" aria-label="بحث في الصفوف" autocomplete="off">';
+    tools.innerHTML = (w.SSMPDBackNav ? '<button type="button" class="btn ac-back" data-ac-back aria-label="رجوع">→</button>' : '') + '<input type="search" data-ac-search placeholder="' + esc(o.placeholder || 'ابحث بكود الحساب أو الاسم أو البيان…') + '" aria-label="بحث في الصفوف" autocomplete="off">' +
+      (o.chips ? '<span class="ac-fs">' + o.chips.map(function (c, i) { return '<button type="button" class="btn' + (i ? '' : ' on') + '" data-ac-lc="' + i + '">' + esc(c[0]) + '</button>'; }).join('') + '</span>' : '');
     anchor.parentNode.insertBefore(tilesEl, anchor); anchor.parentNode.insertBefore(tools, anchor);
-    tools.querySelector('[data-ac-search]').oninput = function () { var q = norm(this.value).trim(); root.querySelectorAll(o.items).forEach(function (el) { var hide = !!q && norm(el.textContent).indexOf(q) < 0; el.hidden = hide; if (hide) el.setAttribute('data-ac-lh', ''); else el.removeAttribute('data-ac-lh'); }); };
+    function lapply() { var q = norm(tools.querySelector('[data-ac-search]').value).trim(), cb = tools.querySelector('[data-ac-lc].on'), re = cb && o.chips[+cb.getAttribute('data-ac-lc')][1] ? new RegExp(o.chips[+cb.getAttribute('data-ac-lc')][1]) : null;
+      root.querySelectorAll(o.items).forEach(function (el) { var hide = (!!q && norm(el.textContent).indexOf(q) < 0) || (!!re && !re.test(el.textContent)); el.hidden = hide; if (hide) el.setAttribute('data-ac-lh', ''); else el.removeAttribute('data-ac-lh'); }); }
+    tools.querySelector('[data-ac-search]').oninput = lapply;
+    tools.querySelectorAll('[data-ac-lc]').forEach(function (b) { b.onclick = function () { tools.querySelectorAll('[data-ac-lc]').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); lapply(); }; });
     var bk = tools.querySelector('[data-ac-back]'); if (bk) bk.onclick = function () { if (w.SSMPDBackNav) w.SSMPDBackNav.back(); };
   }
   function decorate(root, tab) {
