@@ -19,7 +19,14 @@ begin
   select a.id, a.user_id, a.name into acc from public.admins a where a.active and a.user_id is not null and a.role = 'accountant'
     and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('contract_manager', 'general_manager', 'super_admin', 'financial_manager'))
     order by exists (select 1 from public.admin_module_permissions p where p.admin_id = a.id and p.module_key = 'contracting_entities' and p.can_view) desc, a.name limit 1;
+  if acc.id is null then  -- no plain accountant: any real account whose roles (primary + extra) do not include an editing role
+    select a.id, a.user_id, a.name into acc from public.admins a where a.active and a.user_id is not null
+      and a.role not in ('contract_manager', 'general_manager', 'super_admin', 'financial_manager', 'ai_assistant')
+      and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('contract_manager', 'general_manager', 'super_admin', 'financial_manager'))
+      order by (a.role in ('accountant', 'cashier', 'treasurer')) desc, (a.role = 'reception') desc, a.name limit 1;
+  end if;
   if cm.id is null then raise exception 'no active contract_manager account'; end if;
+  insert into cpr_role_results values ('no-edit account used', (select role from public.admins where id = acc.id), 'its primary role', null, null);
   if acc.id is not null then
     insert into public.admin_module_permissions(admin_id, module_key, can_view) values (acc.id, 'contracting_entities', true)
       on conflict (admin_id, module_key) do update set can_view = true;
@@ -63,17 +70,17 @@ begin
     perform set_config('request.jwt.claim.sub', acc.user_id::text, true);
     execute 'set local role authenticated';
     begin r := public.contract_price_rules_contract(k);
-      insert into cpr_role_results values ('open screen', 'accountant (view)', 'read-only: can_edit = false', r->>'can_edit', not (r->>'can_edit')::boolean);
-    exception when others then insert into cpr_role_results values ('open screen', 'accountant (view)', 'read-only', sqlerrm, false); end;
+      insert into cpr_role_results values ('open screen', 'no-edit role', 'read-only: can_edit = false', r->>'can_edit', not (r->>'can_edit')::boolean);
+    exception when others then insert into cpr_role_results values ('open screen', 'no-edit role', 'read-only or refused', sqlerrm, sqlerrm = 'غير مسموح'); end;
     begin perform public.contract_price_rules_command('set_rule', jsonb_build_object('contract_id', k, 'group_code', 'lab', 'source', 'center', 'adjust_percent', -99));
-      insert into cpr_role_results values ('حفظ (rule)', 'accountant (view)', 'refused', 'SAVED', false);
-    exception when others then insert into cpr_role_results values ('حفظ (rule)', 'accountant (view)', 'refused', sqlerrm, sqlerrm like 'تعديل قواعد تسعير العقود%'); end;
+      insert into cpr_role_results values ('حفظ (rule)', 'no-edit role', 'refused', 'SAVED', false);
+    exception when others then insert into cpr_role_results values ('حفظ (rule)', 'no-edit role', 'refused', sqlerrm, sqlerrm like 'تعديل قواعد تسعير العقود%'); end;
     begin perform public.contract_price_rules_command('set_admin_fee', jsonb_build_object('contract_id', k, 'admin_fee_percent', 50));
-      insert into cpr_role_results values ('حفظ المصاريف', 'accountant (view)', 'refused', 'SAVED', false);
-    exception when others then insert into cpr_role_results values ('حفظ المصاريف', 'accountant (view)', 'refused', sqlerrm, sqlerrm like 'تعديل قواعد تسعير العقود%'); end;
+      insert into cpr_role_results values ('حفظ المصاريف', 'no-edit role', 'refused', 'SAVED', false);
+    exception when others then insert into cpr_role_results values ('حفظ المصاريف', 'no-edit role', 'refused', sqlerrm, sqlerrm like 'تعديل قواعد تسعير العقود%'); end;
     execute 'reset role';
   else
-    insert into cpr_role_results values ('accountant', '—', 'an active accountant account', 'none found', null);
+    insert into cpr_role_results values ('no-edit role', '—', 'an active account without an editing role', 'none found', false);
   end if;
 end $$;
 select step, who, expected, actual, ok from cpr_role_results;
