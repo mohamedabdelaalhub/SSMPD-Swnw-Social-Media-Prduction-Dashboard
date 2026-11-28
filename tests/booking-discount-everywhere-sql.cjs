@@ -2,7 +2,8 @@
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family']);
  const w=await rpc('clinic_reception_bootstrap'),date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const snap=()=>rpc('clinic_reception_snapshot',{p_workspace:w,p_from:date,p_to:date}),cmd=(a,p,t=randomUUID())=>rpc('clinic_reception_command',{p_workspace:w,p_action:a,p_payload:p,p_token:t});
+ // p_to = next day: a walk-in takes NOW rounded up to the next slot, which after ~23:45 Cairo is 00:00 tomorrow (CI red at 21:55Z)
+ const snap=()=>rpc('clinic_reception_snapshot',{p_workspace:w,p_from:date,p_to:new Date(Date.parse(date)+86400000).toISOString().slice(0,10)}),cmd=(a,p,t=randomUUID())=>rpc('clinic_reception_command',{p_workspace:w,p_action:a,p_payload:p,p_token:t});
  const fam=(a,p)=>rpc('clinic_reception_family',{p_workspace:w,p_action:a,p_payload:p});
  const q=async(sql,a)=>{await db.exec('reset role');const r=(await db.query(sql,a)).rows;await as(1);return r;};
  let s=await snap();const provider=s.providers[0].id,dept=s.providers[0].department||s.providers[0].specialty;
