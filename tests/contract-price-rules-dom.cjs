@@ -2,14 +2,14 @@
 // read-only role sees no write buttons. RPCs are mocked here; the live as-role dry run is tests/contract-price-rules-ui-live-rollback.sql.
 const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
 const tick = () => new Promise(r => setTimeout(r, 15));
-function setup(canEdit) {
+function setup(canEdit, canFixed = true) {
   const dom = new JSDOM('<body></body>', { runScripts: 'outside-only', url: 'https://test.invalid' }), w = dom.window, calls = [], toasts = [];
   let rules = [{ group_code: 'lab', source: 'list', source_list_id: 'L1', adjust_percent: 10, rounding: 5 }], fee = 0;
   w.SSMPDToast = { show: (m, k) => toasts.push([m, k]) };
   w.SSMPDDb = {
     listPricingServices: () => Promise.resolve([{ id: 'S1', name: 'CBC', code: '001', active: true }, { id: 'S2', name: 'CT Brain', active: true }]),
     client: { rpc: (name, args) => { calls.push([name, args]);
-      if (name === 'contract_price_rules_contract') return Promise.resolve({ data: { can_edit: canEdit, can_map: false, unmapped_services: 2,
+      if (name === 'contract_price_rules_contract') return Promise.resolve({ data: { can_edit: canEdit, can_map: false, can_fixed: canFixed, unmapped_services: 2,
         contract: { id: 'K1', entity_name: 'ميد نت', admin_fee_percent: fee },
         groups: [{ code: 'consult', name_ar: 'الكشف', services: 28 }, { code: 'lab', name_ar: 'المعمل', services: 879 }, { code: 'radiology', name_ar: 'الأشعة', services: 38 }],
         lists: [{ id: 'L1', name: 'نقابة الأطباء 2024', status: 'active' }], rules } });
@@ -73,5 +73,10 @@ function setup(canEdit) {
   assert(!calls.some(c => c[0] === 'contract_price_rules_command'));
   d.querySelector('[data-contract-price-rules] .modal-close').click(); assert(!d.querySelector('[data-contract-price-rules]'));
   w.close();
-  console.log('PASS contract price rules: save/delete rule, fixed group price, admin fee, preview ok/refused, ✕ close; read-only role has no write buttons.');
+  // without can_fixed (20261128240000 not applied) the «سعر ثابت» option is not offered
+  ({ w, d } = setup(true, false)); w.SSMPDContractPriceRules.open('K1'); await tick();
+  assert(!d.querySelector('tr[data-group="consult"] [data-f="source"] option[value="fixed"]'), 'no fixed option without can_fixed');
+  assert(d.querySelector('tr[data-group="consult"] [data-f="source"] option[value="center"]'));
+  w.close();
+  console.log('PASS contract price rules: save/delete rule, fixed group price, admin fee, preview ok/refused, ✕ close; read-only role has no write buttons; no fixed option without can_fixed.');
 })().catch(e => { console.error(e); process.exit(1); });

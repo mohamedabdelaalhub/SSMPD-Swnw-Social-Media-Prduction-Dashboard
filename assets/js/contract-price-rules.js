@@ -1,4 +1,5 @@
-/* SSMPD — قواعد تسعير عقد الجهة بالمجموعات + المصاريف الإدارية (RPC: contract_price_rules_contract / _command / _preview).
+/* «سعر ثابت للمجموعة» shows only when the server says can_fixed (migration 20261128240000).
+   SSMPD — قواعد تسعير عقد الجهة بالمجموعات + المصاريف الإدارية (RPC: contract_price_rules_contract / _command / _preview).
    Opened from «ملف جهة التعاقد» → «قواعد التسعير» on a contract row. Read-only for roles without can_edit (the server refuses them). */
 (function () {
   "use strict";
@@ -10,18 +11,18 @@
   }
   function toast(msg, kind) { if (T && T.show) T.show(msg, kind); }
 
-  function sourceOptions(lists, rule) {
+  function sourceOptions(lists, rule, canFixed) {
     var cur = !rule ? "" : rule.source === "center" ? "center" : rule.source === "fixed" ? "fixed" : "list:" + rule.source_list_id;
-    var opts = [["", "— مش في العقد —"], ["fixed", "سعر ثابت للمجموعة كلها"], ["center", "سعر سونو (لايحة المركز)"]].concat(lists.map(function (l) {
+    var opts = [["", "— مش في العقد —"]].concat(canFixed || cur === "fixed" ? [["fixed", "سعر ثابت للمجموعة كلها"]] : []).concat([["center", "سعر سونو (لايحة المركز)"]]).concat(lists.map(function (l) {
       return ["list:" + l.id, l.name + (l.status === "draft" ? " (مسودة)" : "")];
     }));
     return opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("");
   }
 
-  function rowHtml(g, rule, lists, canEdit) {
+  function rowHtml(g, rule, lists, canEdit, canFixed) {
     var dis = canEdit ? "" : " disabled";
     return '<tr data-group="' + esc(g.code) + '"><td><b>' + esc(g.name_ar) + '</b><div style="font-size:11px;color:var(--c-muted);">' + num(g.services) + " خدمة</div></td>" +
-      '<td><select data-f="source"' + dis + ">" + sourceOptions(lists, rule) + "</select></td>" +
+      '<td><select data-f="source"' + dis + ">" + sourceOptions(lists, rule, canFixed) + "</select></td>" +
       '<td><div data-pct-box' + (rule && rule.source === "fixed" ? " hidden" : "") + '><input data-f="pct" type="number" step="0.5" min="-100" max="1000" style="width:90px" value="' + esc(rule ? Number(rule.adjust_percent) : 0) + '"' + dis + '><div style="font-size:11px;color:var(--c-muted);">سالب = خصم</div></div>' +
       '<div data-fixed-box' + (rule && rule.source === "fixed" ? "" : " hidden") + '><input data-f="fixed" type="number" min="1" step="1" style="width:100px" aria-label="السعر الثابت (ج.م)" value="' + esc(rule && rule.fixed_price ? Number(rule.fixed_price) : "") + '"' + dis + '><div style="font-size:11px;color:var(--c-muted);">ج.م لكل خدمة في المجموعة</div></div></td>' +
       '<td><select data-f="round"' + dis + ">" + [["0.01", "من غير تقريب"], ["1", "لأقرب 1 ج"], ["5", "لأقرب 5 ج"], ["10", "لأقرب 10 ج"]].map(function (o) {
@@ -51,7 +52,7 @@
           '<p style="margin-top:0">' + esc(c.entity_name || "") + ' — كل مجموعة بتاخد سعرها من المصدر ± النسبة. الخدمة اللي ليها سعر ثابت في لايحة الجهة نفسها بتفضل بسعرها. المجموعة من غير قاعدة = «مش في العقد» والاستقبال هيأكد.</p>' +
           (d.unmapped_services ? '<p class="status-pill revision" style="display:inline-block">فيه ' + num(d.unmapped_services) + " خدمة لسه مش مربوطة بمجموعة — هتطلع «مش في العقد» لأي جهة ليها قواعد</p>" : "") +
           '<div style="overflow:auto"><table><thead><tr><th>المجموعة</th><th>مصدر السعر</th><th>النسبة %</th><th>التقريب</th>' + (canEdit ? "<th></th>" : "") + "</tr></thead><tbody>" +
-          (d.groups || []).map(function (g) { return rowHtml(g, rules[g.code], lists, canEdit); }).join("") + "</tbody></table></div>" +
+          (d.groups || []).map(function (g) { return rowHtml(g, rules[g.code], lists, canEdit, !!d.can_fixed); }).join("") + "</tbody></table></div>" +
           '<div class="section"><h4>المصاريف الإدارية</h4><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div class="field" style="margin:0"><label>نسبة من قيمة المطالبة %</label><input id="cpr-fee" type="number" min="0" max="100" step="0.5" value="' + esc(Number(c.admin_fee_percent || 0)) + '"' + (canEdit ? "" : " disabled") + "></div>" +
           (canEdit ? '<button class="btn sm" id="cpr-fee-save">حفظ المصاريف</button>' : "") + '</div><p style="font-size:12px;color:var(--c-muted)">بتتحسب في المطالبة كاقتراح في طلب التخفيض التعاقدي، ومش بتتخصم لوحدها.</p></div>' +
           '<div class="section"><h4>جرّب سعر خدمة</h4><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div class="field" style="margin:0;min-width:280px"><label>الخدمة</label><select id="cpr-service"><option value="">اختار خدمة…</option></select></div><button class="btn ghost sm" id="cpr-try">احسب</button></div><div id="cpr-result" style="margin-top:8px"></div></div>';
