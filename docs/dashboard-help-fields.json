@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2135,
-    "labels": 1562,
+    "definitions": 2136,
+    "labels": 1563,
     "files": 178,
-    "groups": 1685
+    "groups": 1686
   },
   "fields": [
     {
@@ -415,6 +415,16 @@
       "tab": "production",
       "article": "accounts-cards",
       "text_sha256": "9004f56001e8bbdac4300cffd16fe45094c4a476581129faa4b2ccb177ea34b2"
+    },
+    {
+      "file": "accounts-cards.js",
+      "label": "ابحث بكود الحساب أو الاسم أو البيان…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "accounts-cards-books",
+      "text_sha256": "1ec2f7506fbdece69c70e65276ae47c75d723bf249efbe8ed6e731d29cb92493"
     },
     {
       "file": "accounts-cards.js",
