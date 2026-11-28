@@ -521,6 +521,19 @@
       "reviewed": true
     },
     {
+      "title": "ابحث بكود الحساب أو الاسم أو البيان…",
+      "labels": [
+        "ابحث بكود الحساب أو الاسم أو البيان…"
+      ],
+      "text": "اكتب كود الحساب أو اسمه أو جزء من بيان القيد، والصفوف بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في القيود أو الشجرة.",
+      "article": "accounts-cards-books",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثال: موافق · موافق على صلاحية الحسابات لمحمود",
       "labels": [
         "مثال: موافق · موافق على صلاحية الحسابات لمحمود"
@@ -24705,9 +24718,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2135,
-    "labels": 1562,
+    "definitions": 2136,
+    "labels": 1563,
     "files": 178,
-    "groups": 1685
+    "groups": 1686
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
