@@ -93,6 +93,17 @@
         return [['ليدز في الصفحة', c.all, 'blue'], ['جديد', c.nw, 'blue'], ['قيد المتابعة', c.ip, 'orange'], ['ليها معاد متابعة', c.fu, 'purple']]; } },
     'leads-ratings': { titleAny: ['المريض'], amountAny: ['متوسط التقييم'], noTiles: true, noTools: true, tiles: function () { return []; } },
     'leads-dashboard': { titleAny: ['الحالة', 'الموظف', 'القسم'], amountAny: ['العدد', 'إجمالي الدخل', 'الدخل'], noTiles: true, noTools: true, tiles: function () { return []; } },
+    'leads-booked': { titleAny: ['العميل'], amountAny: [], noTools: true,
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ei = colIdx(hs, 'أنهى الحجز'), n = 0, who = {}; rows(t).forEach(function (r) { n++; var w2 = cellText(r, ei); if (w2) who[w2] = 1; });
+        return [['حجوزات في الصفحة', n, 'green'], ['موظفين أنهوا الحجز', Object.keys(who).length, 'purple']]; } },
+    'leads-archive': { titleAny: ['العميل'], chip: 'المصدر', noTools: true,
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), si = colIdx(hs, 'الحالة'), c = { n: 0, bk: 0, nr: 0, bad: 0 }; rows(t).forEach(function (r) { c.n++; var s = cellText(r, si); if (/تم الحجز|تم إجراء/.test(s)) c.bk++; else if (/لا يوجد رد/.test(s)) c.nr++; else if (/مرفوض|غير صحيح/.test(s)) c.bad++; });
+        return [['ليدز في الصفحة', c.n, 'blue'], ['تم الحجز', c.bk, 'green'], ['لا يوجد رد', c.nr, 'orange'], ['مرفوض / رقم غير صحيح', c.bad, 'red']]; } },
+    'leads-referrals': { titleAny: ['العميل'], noTools: true,
+      tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), si = colIdx(hs, 'الحالة'), c = { n: 0, ip: 0, bk: 0, bad: 0 }; rows(t).forEach(function (r) { c.n++; var s = cellText(r, si); if (/قيد المتابعة|^جديد/.test(s)) c.ip++; else if (/تم الحجز|تم إجراء/.test(s)) c.bk++; else if (/مرفوض|غير صحيح/.test(s)) c.bad++; });
+        return [['تحويلات في الصفحة', c.n, 'blue'], ['قيد المتابعة / جديد', c.ip, 'orange'], ['تم الحجز', c.bk, 'green'], ['مرفوض', c.bad, 'red']]; } },
+    'leads-missing': { titleAny: ['الاسم'], noTiles: true, tiles: function () { return []; } },
+    'leads-bulk-result': { titleAny: ['الصف'], amountAny: [], noTiles: true, noTools: true, tiles: function () { return []; } },
     'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
