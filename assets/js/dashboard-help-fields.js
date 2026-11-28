@@ -3367,6 +3367,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الطلبات",
+      "labels": [
+        "بحث في الطلبات",
+        "ابحث باسم الموظف أو المورد أو السبب…"
+      ],
+      "text": "اكتب أي جزء من اسم الموظف أو المورد أو السبب، والكروت والقايمة بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في الطلبات.",
+      "article": "drawer-requests-review",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب اللي مش عارف تعمله…",
       "labels": [
         "اكتب اللي مش عارف تعمله…"
@@ -24691,9 +24705,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2133,
-    "labels": 1560,
+    "definitions": 2135,
+    "labels": 1562,
     "files": 177,
-    "groups": 1684
+    "groups": 1685
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

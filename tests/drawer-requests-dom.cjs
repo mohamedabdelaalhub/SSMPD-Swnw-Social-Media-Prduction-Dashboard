@@ -52,8 +52,14 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  card().querySelector('[data-rdr-new]').click();await tick();r=await saveFn({kind:'incentive',subject:'EMP-7',amount:'50',reason:'حافز'},'k3');await onSaved(r);await tick();
  card().querySelector('[data-rdr-cancel="q3"]').click();await tick();await tick();assert.equal(reqs[2].status,'cancelled');assert.match(card().textContent,/اتلغى/);
  // ---- GM: first approval from the finance tab
+ let backed=0;w.SSMPDBackNav={back:()=>{backed++;}};
  role='gm';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('drawer-requests',{},{});await tick();await tick();let box=d.querySelector('[data-drawer-requests]');
  assert.equal(box.querySelectorAll('[data-rdr-ok]').length,1,'GM sees the advance only (supplier is the accountant\'s)');assert.match(box.textContent,/الموافقة الأولى/);
+ // UX cards (help 374): card per request, tiles, search by typing, kind filter, back arrow, nothing removed
+ assert.equal(box.querySelectorAll('[data-rdr-card]').length,1,'one card per pending request');assert.match(box.querySelector('[data-rdr-card]').textContent,/رصيد سلفه دلوقتي/);assert.ok(box.querySelector('.rdr-sum')&&box.querySelectorAll('.rdr-tile').length===4,'4 tiles');
+ const sb=box.querySelector('[data-rdr-search]');assert.ok(sb,'search box');sb.value='مفيش-زي-ده';sb.oninput();assert.ok(box.querySelector('[data-rdr-card]').hidden,'search hides non-matching');sb.value='';sb.oninput();assert.ok(!box.querySelector('[data-rdr-card]').hidden);
+ box.querySelector('[data-rdr-kindf="supplier"]').click();assert.ok(box.querySelector('[data-rdr-card]').hidden,'kind filter hides advance');box.querySelector('[data-rdr-kindf=""]').click();assert.ok(!box.querySelector('[data-rdr-card]').hidden);
+ box.querySelector('[data-rdr-back]').click();assert.equal(backed,1,'back arrow');
  box.querySelector('[data-rdr-ok]').click();await tick();await tick();assert.equal(reqs[0].status,'first_ok');
  // ---- FM: second approval
  role='fm';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('drawer-requests',{},{});await tick();await tick();box=d.querySelector('[data-drawer-requests]');

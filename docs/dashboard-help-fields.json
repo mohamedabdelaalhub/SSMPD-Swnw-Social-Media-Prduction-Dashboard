@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2133,
-    "labels": 1560,
+    "definitions": 2135,
+    "labels": 1562,
     "files": 177,
-    "groups": 1684
+    "groups": 1685
   },
   "fields": [
     {
@@ -3076,6 +3076,26 @@
       "tab": "production",
       "article": "review-before-money",
       "text_sha256": "281fb89aa2062c5c7e16f7af7169e319fbd7034554852313b0b1ae5746588371"
+    },
+    {
+      "file": "drawer-requests.js",
+      "label": "بحث في الطلبات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "drawer-requests-review",
+      "text_sha256": "09f59328ccccd16db6cb78b6740cd08455ef45c83dbc71f1e243b3f02167db22"
+    },
+    {
+      "file": "drawer-requests.js",
+      "label": "ابحث باسم الموظف أو المورد أو السبب…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "drawer-requests-review",
+      "text_sha256": "09f59328ccccd16db6cb78b6740cd08455ef45c83dbc71f1e243b3f02167db22"
     },
     {
       "file": "employee-assistant.js",
