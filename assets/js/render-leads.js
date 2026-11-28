@@ -130,7 +130,7 @@
     }
 
     var oldTabs = container.querySelector(".tabs"), keepScroll = oldTabs ? oldTabs.scrollLeft : null;
-    var html = '<div class="tabs" style="margin-bottom:16px;">' +
+    var html = '<div class="tabs ac-wraptabs" style="margin-bottom:16px;">' +
       subs.map(function (s) {
         return '<button class="tab-btn ' + (state.subTab === s.key ? "active" : "") + '" data-sub="' + s.key + '">' + s.label + '</button>';
       }).join("") + '</div>';
@@ -198,6 +198,7 @@
               '<td><span class="status-pill ' + (STATUS_PILL_CLASS[l.current_status] || "draft") + '">' + (STATUS_LABELS[l.current_status] || l.current_status) + '</span></td>' +
               '<td style="font-size:11px;color:var(--c-muted);">' + fmtDate(l.created_at) + '</td></tr>';
           }).join("") + '</tbody></table>';
+        if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(box, 'leads-reception');
       }).catch(function (e) { document.getElementById("nl-recent").innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
     }
     loadRecent();
@@ -293,6 +294,7 @@
       view.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.onclick = function () { openLeadModal(view, container, btn.getAttribute("data-open"), function () { renderCsScreen(view, container); }); };
       });
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-cs');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -364,6 +366,7 @@
       if (clearBtn) clearBtn.onclick = function () { s.from = ""; s.to = ""; renderExperienceRatingsScreen(view, container); };
       document.getElementById("er-export-xlsx").onclick = function () { exportExperienceRatingsExcel(all); };
       document.getElementById("er-export-pdf").onclick = function () { exportExperienceRatingsPdf(all); };
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-ratings');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -627,6 +630,7 @@
       body.innerHTML = html;
       document.getElementById("ld-export-xlsx").onclick = function () { exportDashboardExcel(res, d); };
       document.getElementById("ld-export-pdf").onclick = function () { exportDashboardPdf(res, d); };
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(body, 'leads-dashboard');
     }).catch(function (e) { body.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -745,6 +749,7 @@
       view.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.onclick = function () { openLeadModal(view, container, btn.getAttribute("data-open"), function () { renderBookedScreen(view, container); }); };
       });
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-booked');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -920,6 +925,7 @@
       view.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.onclick = function () { openLeadModal(view, container, btn.getAttribute("data-open"), function () { renderArchiveScreen(view, container); }); };
       });
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-archive');
       var exportBtn = document.getElementById("ar-export-xlsx");
       if (exportBtn) exportBtn.onclick = function () {
         exportBtn.disabled = true; exportBtn.textContent = "بيجهّز…";
@@ -1016,6 +1022,7 @@
       view.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.onclick = function () { openLeadModal(view, container, btn.getAttribute("data-open"), function () { renderReferralsScreen(view, container); }); };
       });
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-referrals');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -1062,6 +1069,7 @@
           openCompleteMissingDataModal(l, function () { renderMissingDataScreen(view, container); });
         };
       });
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-missing');
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
@@ -1094,7 +1102,7 @@
   function renderBulkScreen(view, container) {
     var html = '<div class="section"><h3>رفع مجموعة ليدز من ملف إكسيل</h3>' +
       '<p style="font-size:12px;color:var(--c-muted);margin-bottom:12px;">الأعمدة المتوقعة: اسم العميل، رقم الهاتف، المصدر (واتساب/ماسنجر)، الخدمة (اختياري)، ملاحظات (اختياري). أول صف لازم يكون عناوين الأعمدة.</p>' +
-      '<input type="file" id="bk-file" accept=".xlsx,.xls,.csv">' +
+      '<div class="ac-drop"><input type="file" id="bk-file" accept=".xlsx,.xls,.csv"></div>' +
       '<div id="bk-preview" style="margin-top:14px;"></div></div>';
     view.innerHTML = html;
 
@@ -1155,6 +1163,12 @@
           }
           html3 += '</div>';
           resBox.innerHTML = html3;
+          if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(resBox, 'leads-bulk-result');
+          if (window.SSMPDAccountsCards) {
+            var rt = document.createElement('div'); rt.className = 'ac-sum'; rt.setAttribute('data-ac-layer', '');
+            rt.innerHTML = [['تم إنشاء ليد', res.created_count, 't-green'], ['ناقص بيانات (اتحوّل لقائمة العملاء الناقصين)', res.missing_data_count || 0, 't-orange'], ['تم تخطي', (res.skipped || []).length, 't-red']].map(function (x) { return '<div class="ac-tile"><span class="ac-dot ' + x[2] + '"></span><small>' + x[0] + '</small><b dir="ltr">' + fmtNum(x[1]) + '</b></div>'; }).join('');
+            resBox.insertBefore(rt, resBox.firstChild);
+          }
           T.show("خلص الرفع الجماعي");
           btn.disabled = false; btn.textContent = "رفع الكل (" + fmtNum(rows.length) + " ليد)";
         }).catch(function (e) {

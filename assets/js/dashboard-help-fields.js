@@ -507,6 +507,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الصفوف",
+      "labels": [
+        "بحث في الصفوف",
+        "ابحث في الصفوف…"
+      ],
+      "text": "اكتب أي جزء من اسم أو رقم مرجع، والكروت بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في الحسابات.",
+      "article": "accounts-cards",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثال: موافق · موافق على صلاحية الحسابات لمحمود",
       "labels": [
         "مثال: موافق · موافق على صلاحية الحسابات لمحمود"
@@ -24705,9 +24719,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2135,
-    "labels": 1562,
-    "files": 177,
-    "groups": 1685
+    "definitions": 2137,
+    "labels": 1564,
+    "files": 178,
+    "groups": 1686
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

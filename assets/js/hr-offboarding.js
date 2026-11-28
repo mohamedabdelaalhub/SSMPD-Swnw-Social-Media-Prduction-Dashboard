@@ -86,6 +86,7 @@
           c.status === 'cancelled' ? '—' : money(c.status === 'approved' || c.status === 'signed' || c.status === 'completed' ? c.net_amount : n.net), esc(nextStep(c)), btn('open', 'فتح', c.id)];
       })) : '<p class="wn-empty">لا توجد إجراءات إنهاء خدمة</p>';
       detail(); bind();
+      if (window.SSMPDAccountsCards && shell.hasAttribute('data-settlement-host')) window.SSMPDAccountsCards.decorate(host, 'staff-settlement');
     }
 
     function stepList(c) {
