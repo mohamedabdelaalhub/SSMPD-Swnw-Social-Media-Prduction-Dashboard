@@ -8,8 +8,8 @@
   function norm(v) { return String(v || '').replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 1632); }).toLowerCase(); }
   function num(t) { var m = String(t || '').replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 1632); }).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; }
   function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-  function heads(t) { return Array.prototype.map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); }); }
-  function rows(t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr')); }
+  function heads(t) { var h = t.querySelectorAll('thead th'); if (!h.length) { var r0 = t.querySelector('tr'); h = r0 ? r0.querySelectorAll('th') : []; } return Array.prototype.map.call(h, function (x) { return x.textContent.trim(); }); }
+  function rows(t) { return Array.prototype.slice.call(t.querySelectorAll('tbody tr, tr')).filter(function (r, i, a) { return a.indexOf(r) === i && r.querySelector('td'); }); }
   function colIdx(hs, name) { return hs.indexOf(name); }
   function cellText(tr, i) { var c = tr.children[i]; return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; }
   var GOOD = /approved|اتسدد|معتمد|اتوافق|مسدد|اتصرف|تم|مفعل|مغلق|موقع|نشط/, WAIT = /قيد|مستني|بانتظار|معلق|pending|مفتوح/, BAD = /rejected|رفض|اترفض|اتلغى|ملغي|ملغاة|مرفوض|موقوف/;
@@ -104,6 +104,12 @@
         return [['تحويلات في الصفحة', c.n, 'blue'], ['قيد المتابعة / جديد', c.ip, 'orange'], ['تم الحجز', c.bk, 'green'], ['مرفوض', c.bad, 'red']]; } },
     'leads-missing': { titleAny: ['الاسم'], noTiles: true, tiles: function () { return []; } },
     'leads-bulk-result': { titleAny: ['الصف'], amountAny: [], noTiles: true, noTools: true, tiles: function () { return []; } },
+    'patients-dashboard': { titleAny: ['الاسم', 'الملف'], amountAny: [], noTiles: true, noTools: true, tiles: function () { return []; } },
+    'patients-browse': { titleAny: ['الاسم'], amountAny: [], noTiles: true, noTools: true, tiles: function () { return []; } },
+    'chatbot-contracts': { titleAny: ['الجهة'], amountAny: ['الخصم'], noTiles: true, noTools: true, tiles: function () { return []; } },
+    'org-legal': { light: true, anchor: '.ol-alerts, .ci-card', items: '.ol-doc', placeholder: 'ابحث في المستندات…',
+      tiles: function (root) { var docs = root.querySelectorAll('.ol-doc'), c = { ok: 0, soon: 0, exp: 0 }; docs.forEach(function (x) { var t = x.textContent; if (/منتهي/.test(t)) c.exp++; else if (/قرّب ينتهي/.test(t)) c.soon++; else if (/ساري/.test(t)) c.ok++; });
+        return [['مستندات سارية', c.ok, 'green'], ['قرّب ينتهي', c.soon, 'orange'], ['منتهي', c.exp, 'red'], ['إجمالي المستندات', docs.length, 'blue']]; } },
     'month-end': { titleCols: ['الجهة', 'الجهة', 'الفترة'], amountCols: ['المتبقي', 'المبلغ', ''], filterTable: 0,
       tiles: function (ts) { var t = ts[0]; if (!t) return []; var hs = heads(t), ix = ['المستحق', 'اتسدد', 'مستني اعتماد', 'المتبقي'].map(function (n) { return colIdx(hs, n); }), sums = [0, 0, 0, 0];
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
@@ -154,7 +160,7 @@
   function decorate(root, tab) {
     var o = CFG[tab]; if (!root || !o) return; clean(root);
     if (o.light) return light(root, o);
-    var tables = Array.prototype.slice.call(root.querySelectorAll('table')).filter(function (t) { return t.querySelector('tbody tr') && !t.closest('[data-ac-skip],.rx-modal,.fc-modal'); });
+    var tables = Array.prototype.slice.call(root.querySelectorAll('table')).filter(function (t) { return rows(t).length && !t.closest('[data-ac-skip],#ce-price-host,.rx-modal,.fc-modal'); });
     if (!tables.length) return;
     var tl = o.tiles(tables), first = tables[0];
     var anchor = first.closest('.fc-table,.table-wrap,.inv-scroll') || first; if (anchor.previousElementSibling && anchor.previousElementSibling.classList.contains('inv-scroll-hint')) anchor = anchor.previousElementSibling;
