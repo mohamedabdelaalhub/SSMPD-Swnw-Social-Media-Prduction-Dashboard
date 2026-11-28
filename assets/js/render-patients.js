@@ -221,6 +221,7 @@
       html += '</div>';
 
       view.innerHTML = html;
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'patients-dashboard');
       bindPatientLinks(view, container);
     }).catch(function (e) {
       view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>';
@@ -3177,6 +3178,7 @@
             });
           };
         });
+        if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'patients-browse');
       }).catch(function (e) {
         view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>';
       });

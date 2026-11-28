@@ -193,6 +193,7 @@
       '<p class="muted">السجل التجاري والبطاقة الضريبية والختم وبيانات كل فرع. للسوبر أدمن بس، والملفات محفوظة في مكان خاص وبتتفتح بلينك مؤقت.</p></div></div>' +
       alertsBlock(data) + '<div class="cm-tabs">' + tabs + "</div>" + body + "</div>";
     wire(container, data);
+    if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(container, 'org-legal');
   }
 
   // ===== الحفظ =====

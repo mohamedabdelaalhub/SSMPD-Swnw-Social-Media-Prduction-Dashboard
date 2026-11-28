@@ -11,3 +11,4 @@
 @media(max-width:760px){.ac-sum{grid-template-columns:1fr 1fr}.ac-cards{grid-template-columns:1fr}}
 .ac-act .btn-link{min-height:44px;padding:0 14px;border:1px solid #D5DEEE;border-radius:12px;background:#fff;cursor:pointer;font:inherit}.ac-nm small{display:block;color:#5b6b82}
 .ac-wraptabs{flex-wrap:wrap;overflow-x:visible;gap:8px}.ac-wraptabs .tab-btn{flex:0 0 auto}.ac-drop{border:2px dashed #BFCDEB;border-radius:16px;padding:20px;background:rgba(255,255,255,.5);display:grid;justify-items:start}.ac-drop input[type=file]{min-height:44px;font:inherit}
+.ci-wrap .ci-card{background:rgba(255,255,255,.66);border:1px solid rgba(15,54,157,.1);border-radius:16px;box-shadow:0 10px 30px rgba(15,54,157,.09)}.ci-wrap .cm-tabs{flex-wrap:wrap}.ci-wrap .ci-chip{min-height:44px}

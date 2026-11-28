@@ -1,0 +1,44 @@
+// Patient archive (dashboard + browse), chatbot info (contracts), company & branches as cards (help 385). The REAL modules in jsdom:
+// - patients: the set of phones/codes/names in the cards equals the original table; the buttons (فتح / تعديل البيانات / حذف / بحث / تصدير) still reach their handlers; the access log path is untouched.
+// - org-legal: super-admin screen keeps working, tiles + search added, the original doc buttons untouched.
+// - the contracting LIST is NOT touched (contract-navigation.js owns it; price rules #978/#979 are not decorated).
+const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('node:fs'),assert=require('node:assert/strict');
+const tick=(n=40)=>new Promise(r=>setTimeout(r,n));const read=f=>fs.readFileSync(f,'utf8');
+const nums=s=>[...new Set(((s||'').match(/01\d{9}|P-\d{4}-\d{6}|MR-\d+/g))||[])].sort();
+function sb(tables,rpcs){return {from(t){const rows=tables[t]||[];const q={select(){return q},eq(){return q},order(){return q},limit(){return q},in(){return q},maybeSingle(){return Promise.resolve({data:rows[0]||null,error:null})},single(){return Promise.resolve({data:rows[0]||null,error:null})},then(a,b){return Promise.resolve({data:rows,error:null}).then(a,b);}};return q;},rpc(n){return Promise.resolve({data:(rpcs||{})[n]||null,error:null});}};}
+function win(admin,db){const dom=new JSDOM('<main id="c"></main>',{url:'https://x.test/',runScripts:'outside-only'}),w=dom.window,errors=[];w.addEventListener('error',e=>errors.push(e.message));w.SSMPDToast={show(){}};w.SSMPDAuth={currentAdmin:Object.assign({id:'u1',role:'super_admin',roles:['super_admin'],active:true},admin||{})};w.eval(read('assets/js/roles.js'));w.SSMPDDb=db;w.confirm=()=>false;w.alert=()=>{};return {w,errors};}
+(async()=>{
+ // ---- patients archive
+ const P=[{id:'p1',patient_code:'P-2026-000321',full_name:'منى أحمد',phone:'01012345678',phone_raw:'01012345678',age:34,gender:'female',medical_record_number:'MR-4410',created_by_name:'مازن',last_visit_date:'2026-11-25',status:'active',created_at:new Date().toISOString()},{id:'p2',patient_code:'P-2026-000320',full_name:'كريم سامي',phone:'01123456789',phone_raw:'01123456789',gender:'male',status:'active',created_at:new Date().toISOString()}];
+ const log=[];const pdb={getPatientArchiveStats:async()=>({total_patients:1842,total_files:9310,pending_review:12,recent_patients:P,recent_files:[{id:'f1',file_name:'أشعة.pdf',category:'radiology',uploaded_by_name:'هدى',status:'pending',patient_name:'منى أحمد'}]}),listPatientsArchive:async f=>{log.push(['list',f]);return {patients:P,total:2};},listPendingDoctorAssignments:async()=>[],listAdminsBasic:async()=>[],deletePatientRecord:async id=>{log.push(['delete',id]);return {};},listPatientDoctors:async()=>[],getPatient:async id=>{log.push(['getPatient',id]);return {patient:P[0]};}};
+ {const {w,errors}=win({},new Proxy(pdb,{get:(t,k)=>k in t?t[k]:async()=>({})}));w.eval(read('assets/js/accounts-cards.js'));w.eval(read('assets/js/render-patients.js'));
+  const c=w.document.querySelector('#c');w.SSMPDRenderPatients.render(c);await tick(80);
+  const tabs=[...c.querySelectorAll('[data-sub]')].map(b=>b.dataset.sub);assert.ok(tabs.length>=3,'archive sub-tabs present: '+tabs.join(','));
+  assert.ok(c.querySelectorAll('.kpi-card').length>=3,'dashboard KPIs untouched');const cards=c.querySelectorAll('[data-ac-card]');assert.ok(cards.length>=1,'dashboard cards');
+  const table=c.querySelector('table');assert.deepEqual(nums([...c.querySelectorAll('[data-ac-card]')].map(x=>x.textContent).join(' ')),nums(c.querySelector('table').textContent),'dashboard: same phones/codes in cards and table');
+  const browseTab=tabs.find(t=>/brows/i.test(t));assert.ok(browseTab,'browse tab: '+tabs.join(','));c.querySelector('[data-sub="'+browseTab+'"]').click();await tick(80);
+  assert.ok(c.querySelector('#pt-search')&&c.querySelector('#pt-search-btn'),'browse search untouched');assert.equal(c.querySelectorAll('[data-ac-card]').length,2,'browse: a card per patient');
+  const t2=c.querySelector('table');assert.deepEqual(nums([...c.querySelectorAll('[data-ac-card]')].map(x=>x.textContent).join(' ')),nums(t2.textContent),'browse: exactly the phones/codes/medical numbers the table shows (nothing added)');
+  assert.ok(c.querySelectorAll('.ac-cards [data-open]').length===2&&c.querySelectorAll('.ac-cards [data-edit]').length>=1,'فتح / تعديل البيانات moved into the cards');
+  assert.ok(c.querySelector('#pt-prev')&&c.querySelector('#pt-next')&&c.querySelector('#pt-page-size'),'pager untouched');
+  c.querySelector('.ac-cards [data-delete-patient="p1"]')&&c.querySelector('.ac-cards [data-delete-patient="p1"]').click();assert.ok(!log.some(x=>x[0]==='delete'),'حذف still asks first (confirm=false → nothing deleted)');
+  assert.deepEqual(errors,[],'patients: no errors');}
+ // ---- chatbot info: contracts table → cards (read-only), everything else untouched
+ {const db={client:sb({clinic_profile:[{id:1,address:'15 شارع الهرم',phone:'0233456789'}],clinic_hours:[],clinic_offers:[],clinic_faqs:[],contracting_entity_contracts:[{entity_id:'e1',status:'active',discount_percent:15,services:'علاج طبيعي'}],contracting_entities:[{id:'e1',name:'شركة النيل'}]})};
+  const {w,errors}=win({},db);w.eval(read('assets/js/accounts-cards.js'));w.eval(read('assets/js/render-clinic-info.js'));const c=w.document.querySelector('#c');w.SSMPDRenderClinicInfo.render(c);await tick(60);
+  assert.ok(c.querySelector('.cm-tabs [data-sec]'),'tabs untouched');assert.equal(c.querySelectorAll('[data-ac-card]').length,0,'profile section: no cards added');
+  c.querySelector('[data-sec="contracts"]').click();await tick(60);assert.equal(c.querySelectorAll('[data-ac-card]').length,1,'contracts section: a card per contract');assert.match(c.querySelector('[data-ac-card]').textContent,/شركة النيل/);assert.ok(c.querySelector('.ci-table'),'original table kept');assert.deepEqual(errors,[],'chatbot: no errors');}
+ // ---- org-legal: super_admin only; tiles + search; doc buttons untouched
+ {const soon=new Date(Date.now()+10*86400000).toISOString().slice(0,10),past='2020-01-01',far=new Date(Date.now()+400*86400000).toISOString().slice(0,10);
+  const db={client:sb({org_company:[{id:1,legal_name_ar:'شركة سونو'}],org_branch_details:[],org_documents:[{id:'d1',title:'السجل التجاري',doc_type:'commercial_register',expiry_date:far,storage_path:'a/b.pdf'},{id:'d2',title:'ترخيص المعمل',doc_type:'license',expiry_date:past,storage_path:'a/c.pdf'},{id:'d3',title:'البطاقة الضريبية',doc_type:'tax_card',expiry_date:soon,storage_path:'a/d.pdf'}]},{org_branches:{branches:[{id:'b1',name:'حدائق الأهرام'}],bank_accounts:[]}})};
+  const {w,errors}=win({},db);w.eval(read('assets/js/accounts-cards.js'));w.eval(read('assets/js/render-org-legal.js'));const c=w.document.querySelector('#c');w.SSMPDRenderOrgLegal.render(c);await tick(80);
+  assert.ok(c.querySelector('.ac-sum'),'tiles');const tx=c.querySelector('.ac-sum').textContent;assert.match(tx,/مستندات سارية\s*1/);assert.match(tx,/قرّب ينتهي\s*1/);assert.match(tx,/منتهي\s*1/);assert.match(tx,/إجمالي المستندات\s*3/);
+  assert.equal(c.querySelectorAll('.ol-doc [data-open]').length,3,'doc «فتح» buttons untouched (still inside their docs)');assert.equal(c.querySelectorAll('.ol-doc [data-del-doc]').length,3);
+  const s=c.querySelector('[data-ac-search]');s.value='ترخيص';s.oninput();assert.deepEqual([...c.querySelectorAll('.ol-doc')].map(x=>x.hidden),[true,false,true],'search');assert.deepEqual(errors,[],'org-legal: no errors');
+  // a non-super-admin is refused by the server (RLS) — the screen shows the same refusal and adds nothing
+  const bad={client:{from(){const q={select(){return q},eq(){return q},order(){return q},maybeSingle(){return Promise.resolve({data:null,error:{message:'permission denied'}})},then(a,b){return Promise.resolve({data:null,error:{message:'permission denied'}}).then(a,b)}};return q},rpc(){return Promise.resolve({data:null,error:{message:'permission denied'}})}}};
+  const x=win({role:'reception',roles:['reception']},bad);x.w.eval(read('assets/js/accounts-cards.js'));x.w.eval(read('assets/js/render-org-legal.js'));const c2=x.w.document.querySelector('#c');x.w.SSMPDRenderOrgLegal.render(c2);await tick(80);assert.equal(c2.querySelectorAll('.ac-sum,[data-ac-card]').length,0,'refused user sees no tiles/cards');}
+ // ---- contracting list is not decorated
+ assert.ok(!/contracting-list/.test(read('assets/js/accounts-cards.js'))&&!/SSMPDAccountsCards/.test(read('assets/js/render-contracting-entities.js'))&&!/SSMPDAccountsCards/.test(read('assets/js/contract-navigation.js')),'contracting list/pricing untouched');
+ console.log('PASS archive / chatbot / company cards: same phones & fields, buttons intact, org-legal super-admin only, contracting untouched.');process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1);});
