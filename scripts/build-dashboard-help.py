@@ -1298,6 +1298,7 @@ frule('staff-assistant.js','سؤالك|اكتب سؤالك أو الصق صور�
 frule('staff-assistant.js','التوضيح|اكتب التوضيح…','التوضيح اللي المالك طلبه على طلبك. بيرجّع الطلب للمالك يراجعه تاني.','staff-assistant')
 frule('staff-assistant.js','ملاحظة المالك على الطلب|اكتب السبب أو السؤال…','للمالك: السبب لو رفضت الطلب، أو السؤال لو محتاج توضيح. إجباري، والموظف بيشوفه.','staff-assistant')
 frule('contract-price-rules.js','نسبة من قيمة المطالبة %','المصاريف الإدارية للعقد كنسبة من قيمة مطالبة الجهة (من 0 لـ 100). بتظهر على المطالبة كقيمة مقترحة في طلب التخفيض التعاقدي ومش بتتخصم لوحدها.','contract-price-rules')
+frule('contract-price-rules.js','السعر الثابت (ج.م)','سعر واحد بالجنيه لكل خدمات المجموعة دي في عقد الجهة (زي كشف 300). مبيتعملش عليه نسبة ولا تقريب، والخدمة اللي ليها سعر خاص في لايحة الجهة بتفضل بسعرها.','contract-price-rules')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'

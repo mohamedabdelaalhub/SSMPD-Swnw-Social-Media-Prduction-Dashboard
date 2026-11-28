@@ -1590,6 +1590,19 @@
       "reviewed": true
     },
     {
+      "title": "السعر الثابت (ج.م)",
+      "labels": [
+        "السعر الثابت (ج.م)"
+      ],
+      "text": "سعر واحد بالجنيه لكل خدمات المجموعة دي في عقد الجهة (زي كشف 300). مبيتعملش عليه نسبة ولا تقريب، والخدمة اللي ليها سعر خاص في لايحة الجهة بتفضل بسعرها.",
+      "article": "contract-price-rules",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "نسبة من قيمة المطالبة %",
       "labels": [
         "نسبة من قيمة المطالبة %"
@@ -24717,9 +24730,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2135,
-    "labels": 1561,
+    "definitions": 2136,
+    "labels": 1562,
     "files": 178,
-    "groups": 1686
+    "groups": 1687
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

@@ -15,7 +15,7 @@ function setup(canEdit) {
         lists: [{ id: 'L1', name: 'نقابة الأطباء 2024', status: 'active' }], rules } });
       if (name === 'contract_price_rules_command') {
         const p = args.p_payload;
-        if (args.p_action === 'set_rule') rules = rules.filter(r => r.group_code !== p.group_code).concat([{ group_code: p.group_code, source: p.source, source_list_id: p.source_list_id, adjust_percent: p.adjust_percent, rounding: p.rounding }]);
+        if (args.p_action === 'set_rule') rules = rules.filter(r => r.group_code !== p.group_code).concat([{ group_code: p.group_code, source: p.source, source_list_id: p.source_list_id, fixed_price: p.fixed_price, adjust_percent: p.adjust_percent, rounding: p.rounding }]);
         if (args.p_action === 'delete_rule') rules = rules.filter(r => r.group_code !== p.group_code);
         if (args.p_action === 'set_admin_fee') fee = p.admin_fee_percent;
         return Promise.resolve({ data: {} });
@@ -44,6 +44,14 @@ function setup(canEdit) {
   row('lab').querySelector('[data-act="delete"]').click(); await tick();
   assert(calls.some(c => c[1] && c[1].p_action === 'delete_rule' && c[1].p_payload.group_code === 'lab'));
   assert.equal(row('lab').querySelector('[data-f="source"]').value, '');
+  const c = row('consult'), cs = c.querySelector('[data-f="source"]'); cs.value = 'fixed'; cs.dispatchEvent(new w.Event('change'));
+  assert(!c.querySelector('[data-fixed-box]').hidden && c.querySelector('[data-pct-box]').hidden);
+  c.querySelector('[data-act="save"]').click(); await tick(); assert(toasts.some(t => t[0].includes('اكتب السعر الثابت')));
+  c.querySelector('[data-f="fixed"]').value = '300'; c.querySelector('[data-act="save"]').click(); await tick();
+  const fx = calls.find(x => x[1] && x[1].p_action === 'set_rule' && x[1].p_payload.source === 'fixed');
+  assert.equal(fx[1].p_payload.fixed_price, 300); assert.equal(fx[1].p_payload.group_code, 'consult');
+  assert.equal(row('consult').querySelector('[data-f="source"]').value, 'fixed', 'fixed rule reloaded');
+  assert.equal(row('consult').querySelector('[data-f="fixed"]').value, '300');
   d.querySelector('#cpr-fee').value = '5'; d.querySelector('#cpr-fee-save').click(); await tick();
   assert(calls.some(c => c[1] && c[1].p_action === 'set_admin_fee' && c[1].p_payload.admin_fee_percent === 5));
   assert.equal(d.querySelector('#cpr-fee').value, '5');
@@ -65,5 +73,5 @@ function setup(canEdit) {
   assert(!calls.some(c => c[0] === 'contract_price_rules_command'));
   d.querySelector('[data-contract-price-rules] .modal-close').click(); assert(!d.querySelector('[data-contract-price-rules]'));
   w.close();
-  console.log('PASS contract price rules: save/delete rule, admin fee, preview ok/refused, ✕ close; read-only role has no write buttons.');
+  console.log('PASS contract price rules: save/delete rule, fixed group price, admin fee, preview ok/refused, ✕ close; read-only role has no write buttons.');
 })().catch(e => { console.error(e); process.exit(1); });

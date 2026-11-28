@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2135,
-    "labels": 1561,
+    "definitions": 2136,
+    "labels": 1562,
     "files": 178,
-    "groups": 1686
+    "groups": 1687
   },
   "fields": [
     {
@@ -1217,6 +1217,16 @@
       "tab": "contracting_entities",
       "article": "entities",
       "text_sha256": "ce5a768c74951db6efa16dca3765f0794a928e84e5e33eed4a68900ccc437a0b"
+    },
+    {
+      "file": "contract-price-rules.js",
+      "label": "السعر الثابت (ج.م)",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "contract-price-rules",
+      "text_sha256": "f8a3adf5d6167771ced30d0486fae96737852cc661850b1a495edc5adc43e235"
     },
     {
       "file": "contract-price-rules.js",

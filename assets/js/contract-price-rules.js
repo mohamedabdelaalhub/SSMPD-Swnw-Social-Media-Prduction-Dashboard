@@ -11,8 +11,8 @@
   function toast(msg, kind) { if (T && T.show) T.show(msg, kind); }
 
   function sourceOptions(lists, rule) {
-    var cur = !rule ? "" : rule.source === "center" ? "center" : "list:" + rule.source_list_id;
-    var opts = [["", "— مش في العقد —"], ["center", "سعر سونو (لايحة المركز)"]].concat(lists.map(function (l) {
+    var cur = !rule ? "" : rule.source === "center" ? "center" : rule.source === "fixed" ? "fixed" : "list:" + rule.source_list_id;
+    var opts = [["", "— مش في العقد —"], ["fixed", "سعر ثابت للمجموعة كلها"], ["center", "سعر سونو (لايحة المركز)"]].concat(lists.map(function (l) {
       return ["list:" + l.id, l.name + (l.status === "draft" ? " (مسودة)" : "")];
     }));
     return opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("");
@@ -22,7 +22,8 @@
     var dis = canEdit ? "" : " disabled";
     return '<tr data-group="' + esc(g.code) + '"><td><b>' + esc(g.name_ar) + '</b><div style="font-size:11px;color:var(--c-muted);">' + num(g.services) + " خدمة</div></td>" +
       '<td><select data-f="source"' + dis + ">" + sourceOptions(lists, rule) + "</select></td>" +
-      '<td><input data-f="pct" type="number" step="0.5" min="-100" max="1000" style="width:90px" value="' + esc(rule ? Number(rule.adjust_percent) : 0) + '"' + dis + '><div style="font-size:11px;color:var(--c-muted);">سالب = خصم</div></td>' +
+      '<td><div data-pct-box' + (rule && rule.source === "fixed" ? " hidden" : "") + '><input data-f="pct" type="number" step="0.5" min="-100" max="1000" style="width:90px" value="' + esc(rule ? Number(rule.adjust_percent) : 0) + '"' + dis + '><div style="font-size:11px;color:var(--c-muted);">سالب = خصم</div></div>' +
+      '<div data-fixed-box' + (rule && rule.source === "fixed" ? "" : " hidden") + '><input data-f="fixed" type="number" min="1" step="1" style="width:100px" aria-label="السعر الثابت (ج.م)" value="' + esc(rule && rule.fixed_price ? Number(rule.fixed_price) : "") + '"' + dis + '><div style="font-size:11px;color:var(--c-muted);">ج.م لكل خدمة في المجموعة</div></div></td>' +
       '<td><select data-f="round"' + dis + ">" + [["0.01", "من غير تقريب"], ["1", "لأقرب 1 ج"], ["5", "لأقرب 5 ج"], ["10", "لأقرب 10 ج"]].map(function (o) {
         var cur = rule ? String(Number(rule.rounding)) : "5"; return '<option value="' + o[0] + '"' + (String(Number(o[0])) === cur ? " selected" : "") + ">" + o[1] + "</option>";
       }).join("") + "</select></td>" +
@@ -57,11 +58,14 @@
 
         body.querySelectorAll("tr[data-group]").forEach(function (tr) {
           var code = tr.getAttribute("data-group");
-          var save = tr.querySelector('[data-act="save"]'), del = tr.querySelector('[data-act="delete"]');
+          var save = tr.querySelector('[data-act="save"]'), del = tr.querySelector('[data-act="delete"]'), srcSel = tr.querySelector('[data-f="source"]');
+          srcSel.addEventListener("change", function () { var f = srcSel.value === "fixed"; tr.querySelector("[data-pct-box]").hidden = f; tr.querySelector("[data-fixed-box]").hidden = !f; tr.querySelector('[data-f="round"]').disabled = f || !canEdit; });
           if (save) save.onclick = function () {
-            var src = tr.querySelector('[data-f="source"]').value, pct = Number(tr.querySelector('[data-f="pct"]').value || 0), round = Number(tr.querySelector('[data-f="round"]').value);
+            var src = tr.querySelector('[data-f="source"]').value, pct = Number(tr.querySelector('[data-f="pct"]').value || 0), round = Number(tr.querySelector('[data-f="round"]').value), fixed = Number(tr.querySelector('[data-f="fixed"]').value || 0);
+            if (src === "fixed" && !(fixed > 0)) return toast("اكتب السعر الثابت للمجموعة", "error");
             var p;
             if (!src) { if (!rules[code]) return toast("المجموعة دي أصلاً مش في العقد"); p = rpc("contract_price_rules_command", { p_action: "delete_rule", p_payload: { contract_id: contractId, group_code: code } }); }
+            else if (src === "fixed") p = rpc("contract_price_rules_command", { p_action: "set_rule", p_payload: { contract_id: contractId, group_code: code, source: "fixed", source_list_id: null, fixed_price: fixed, adjust_percent: 0, rounding: 0.01 } });
             else p = rpc("contract_price_rules_command", { p_action: "set_rule", p_payload: { contract_id: contractId, group_code: code, source: src === "center" ? "center" : "list", source_list_id: src === "center" ? null : src.slice(5), adjust_percent: pct, rounding: round } });
             save.disabled = true;
             p.then(function () { toast("اتحفظت قاعدة المجموعة"); return load(); }).catch(function (e) { save.disabled = false; toast("خطأ: " + e.message, "error"); });
