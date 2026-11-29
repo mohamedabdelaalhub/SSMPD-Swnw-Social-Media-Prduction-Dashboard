@@ -156,19 +156,30 @@ begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
   select id into me from public.admins where user_id = mazen;
   insert into _r(step, ok, detail) values ('live workspace + Mazen (reception)', w is not null and me is not null and exists (select 1 from public.admins where id = me and role = 'reception'), null);
-  -- the owning customer_service account: no manager / reception role (an archive grant is allowed, it only widens reading);
-  -- prefer one without the grant so the check is the assigned_to rule itself
-  select a.id, a.user_id, coalesce(a.has_leads_archive_access, false) grant_ into cs from public.admins a
-   where a.active and a.user_id is not null and a.role = 'customer_service'
+  -- the owning customer_service account: customer_service as the main role OR in admin_extra_roles (has_role checks both), and no
+  -- manager / reception role in either; prefer one without the archive grant so the check is the assigned_to rule itself.
+  -- Fallback (none found): a reception account other than Mazen (reception reads every lead), reported in the detail.
+  select a.id, a.user_id, coalesce(a.has_leads_archive_access, false) grant_, 'customer_service' kind into cs from public.admins a
+   where a.active and a.user_id is not null
+     and (a.role = 'customer_service' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'customer_service'))
+     and a.role not in ('super_admin', 'general_manager', 'reception')
      and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception'))
    order by coalesce(a.has_leads_archive_access, false), a.name limit 1;
+  if cs.id is null then
+    select a.id, a.user_id, coalesce(a.has_leads_archive_access, false) grant_, 'reception (no customer_service account)' kind into cs from public.admins a
+     where a.active and a.user_id is not null and a.id <> me
+       and (a.role = 'reception' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'reception'))
+       and a.role not in ('super_admin', 'general_manager')
+     order by a.name limit 1;
+  end if;
   -- the refused account: another customer_service without the grant if one exists, else a role without leads (page_manager …)
   select a.id, a.user_id, a.role into cs2 from public.admins a
-   where a.active and a.user_id is not null and a.id is distinct from cs.id and coalesce(a.has_leads_archive_access, false) = false
+   where a.active and a.user_id is not null and a.id is distinct from cs.id and a.id <> me and coalesce(a.has_leads_archive_access, false) = false
      and a.role in ('customer_service', 'page_manager', 'designer', 'approver', 'nursing')
-     and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception', 'customer_service'))
+     and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception'))
+     and (a.role = 'customer_service' or not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'customer_service'))
    order by (a.role = 'customer_service') desc, (a.role = 'page_manager') desc, a.name limit 1;
-  insert into _r(step, ok, detail) values ('customer_service account (lead owner)', cs.id is not null, case when cs.grant_ then 'has the leads-archive grant' end);
+  insert into _r(step, ok, detail) values ('customer_service account (lead owner)', cs.id is not null, cs.kind || case when cs.grant_ then ' — has the leads-archive grant' else '' end);
   insert into _r(step, ok, detail) values ('refused account found', cs2.id is not null, cs2.role);
   -- a real active doctor + a service he serves + free slots in the next 14 days
   select p.id into pr from clinic_reception.providers p
