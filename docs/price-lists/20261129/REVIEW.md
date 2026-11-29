@@ -78,7 +78,7 @@ Each step's dry run must show:
 
 | # | answer | done / needed |
 |---|---|---|
-| 1 | التجاريين، ميدكارد، ميدي كونسلت = **discounts** | The converter takes a third argument listing discount companies; their positive fractions become negative (0.5 → −50 %). `contracts-dry-run.sql` and `CONTRACTS-REPORT.md` were regenerated that way: التجاريين consult −50 / rest −30, ميدكارد −25, ميدي كونسلت −30. **selektiv is still a question** (+20 % until confirmed). The sheet's rounding is 1 EGP; the owner earlier rounded Sono discounts to 5. Confirm. |
+| 1 | التجاريين، ميدكارد، ميدي كونسلت = **discounts** | The converter takes a third argument listing discount companies; their positive fractions become negative (0.5 → −50 %). `contracts-dry-run.sql` and `CONTRACTS-REPORT.md` were regenerated that way: التجاريين consult −50 / rest −30, ميدكارد −25, ميدي كونسلت −30. selektiv −20 % confirmed by the owner (main 7, 2026-11-29). The sheet's rounding is 1 EGP; the owner earlier rounded Sono discounts to 5. Kept at 1 EGP until the owner says otherwise. |
 | 2 | Mednet consultation = **170** | The sheet is right; nothing to change. 300 and dental 30 belong to مصر هيلث كير. |
 | 3 | Patient share **differs by card** (5–25 %, some cards 0), for every insurer | **Already supported per booking**: reception has to type «نسبة تحمّل الجهة» (payer_coverage_percent, 0–100) from the card/approval on every contract booking (20261123070000 + 20261127210000), and the claim and patient share follow it. Nothing goes on the contract. Gap: it is not remembered per patient card, so reception re-types it. Proposal (small PR): keep the last card no. + coverage % per patient × contract and pre-fill them. |
 | 4 | Admin fee | Mahmoud adds it to the sheet again. |
