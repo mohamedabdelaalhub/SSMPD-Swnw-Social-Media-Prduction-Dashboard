@@ -97,6 +97,7 @@
     }
     container.innerHTML = headHtml + html + "</div>";
     wire(container, data);
+    if (window.SSMPDAccountsCards && state.section === "contracts") window.SSMPDAccountsCards.decorate(container, 'chatbot-contracts');
   }
 
   function vrow(label, value) {

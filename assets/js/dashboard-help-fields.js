@@ -507,6 +507,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الصفوف",
+      "labels": [
+        "بحث في الصفوف",
+        "ابحث في الصفوف…"
+      ],
+      "text": "اكتب أي جزء من اسم أو رقم مرجع، والكروت بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في الحسابات.",
+      "article": "accounts-cards",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثال: موافق · موافق على صلاحية الحسابات لمحمود",
       "labels": [
         "مثال: موافق · موافق على صلاحية الحسابات لمحمود"
@@ -3399,6 +3413,20 @@
       ],
       "text": "ليه هتصرف أقل من المعتمد. إجباري لو المبلغ أقل، وبيتسجل مع الصرف وبيظهر في قايمة الطلبات.",
       "article": "review-before-money",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث في الطلبات",
+      "labels": [
+        "بحث في الطلبات",
+        "ابحث باسم الموظف أو المورد أو السبب…"
+      ],
+      "text": "اكتب أي جزء من اسم الموظف أو المورد أو السبب، والكروت والقايمة بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في الطلبات.",
+      "article": "drawer-requests-review",
       "tabs": [
         "production"
       ],
@@ -24730,9 +24758,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2136,
-    "labels": 1562,
-    "files": 178,
-    "groups": 1687
+    "definitions": 2140,
+    "labels": 1566,
+    "files": 179,
+    "groups": 1689
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
