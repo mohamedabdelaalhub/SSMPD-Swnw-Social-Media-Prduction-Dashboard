@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2153,
-    "labels": 1573,
-    "files": 180,
-    "groups": 1695
+    "definitions": 2156,
+    "labels": 1575,
+    "files": 181,
+    "groups": 1697
   },
   "fields": [
     {
@@ -3036,6 +3036,36 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "eec768dae27bf2de3693d2d37ba93ae01c2648aaf8c5e7b69afdb717e662d0c0"
+    },
+    {
+      "file": "doctor-grades.js",
+      "label": "اكتب اسم الطبيب أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-grades",
+      "text_sha256": "78512ff23d946d0ca61a39e520b66cbd46b24c45b0fa835c81fcae7ac4b0cfeb"
+    },
+    {
+      "file": "doctor-grades.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "doctor-grades.js",
+      "label": "الدرجة العلمية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-grades",
+      "text_sha256": "f82311a9f7dbf7873147c3c17e4d1da981e90f75f09a6838bd47dbbf879ee718"
     },
     {
       "file": "drawer-requests.js",

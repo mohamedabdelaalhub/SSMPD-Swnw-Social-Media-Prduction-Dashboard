@@ -337,6 +337,7 @@ assets/js/reception-shifts-view.js
 assets/js/reception-vezeeta-paste.js
 assets/js/reception-visit-supplies.js
 assets/js/reception-visit-usage.js
+assets/js/doctor-grades.js
 assets/js/reception-workspace.js
 assets/js/reel-cover.js
 assets/js/render-accounting.js
