@@ -1374,6 +1374,8 @@
         }).catch(adFallback);
       }
       if(window.SSMPDSharedReception)window.SSMPDSharedReception.append(backdrop.querySelector('.modal'),{context:'lead',id:lead.id});if(window.SSMPDReception&&window.SSMPDRoles.canSeeTab(window.SSMPDAuth.currentAdmin,'reception_services')){var bookingButton=document.createElement('button');bookingButton.className='btn btn-primary';bookingButton.type='button';bookingButton.textContent='احجز للمريض';backdrop.querySelector('.modal').appendChild(bookingButton);bookingButton.onclick=async function(){bookingButton.disabled=true;try{await window.SSMPDReception.openForLead(lead.id);backdrop.remove();}catch(err){T.show(err.message,'error');}finally{bookingButton.disabled=false;}};}
+      // «آخر حجز» من الاستقبال أوتوماتيك (2026-11-29) — إضافة بس، مفيش حاجة اتشالت
+      if (window.SSMPDLeadLatestBooking) window.SSMPDLeadLatestBooking.mount(backdrop.querySelector('.modal'), lead, { close: function () { backdrop.remove(); } });
       backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
       wireOpener(backdrop, lead);
 
