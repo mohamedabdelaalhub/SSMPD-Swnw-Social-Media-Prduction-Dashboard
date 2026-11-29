@@ -51,6 +51,7 @@ jobs:
           node tests/duplicate-service-dom.cjs
           node tests/approval-instant-refresh-dom.cjs
           node tests/today-review-inbox-dom.cjs
+          node tests/receipt-amount-fix-sql.cjs
           node tests/upload-unify-dom.cjs
           node tests/count-check-above-handover.cjs
           node tests/digital-team-navigation.cjs
