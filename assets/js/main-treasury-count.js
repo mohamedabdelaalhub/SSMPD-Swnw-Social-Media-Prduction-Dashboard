@@ -62,7 +62,7 @@ function wire(box,v,o){
   rpc('clinic_finance_open_shift',{p_register:v.register_id,p_token:uuid()}).then(function(){done('الخزينة الرئيسية اتفتحت.');}).catch(function(e){op.disabled=false;status.textContent=errText(e);});};
  box.querySelectorAll('[data-mc-review]').forEach(function(b){b.onclick=function(){panel.innerHTML=reviewForm(b.getAttribute('data-mc-review'));panel.hidden=false;var f=panel.querySelector('form');panel.querySelector('[data-mc-cancel]').onclick=cancel;
   f.onsubmit=function(e){e.preventDefault();var btn=f.querySelector('[type=submit]');btn.disabled=true;
-   rpc('clinic_finance_review_shift',{p_shift:f.getAttribute('data-id'),p_note:f.elements.note.value}).then(function(){done('اتسجّلت المراجعة.');}).catch(function(e){btn.disabled=false;status.textContent=errText(e);});};};});
+   rpc('clinic_finance_review_shift',{p_shift:f.getAttribute('data-id'),p_note:f.elements.note.value}).then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-count',source:'shift'}}));}catch(_){}done('اتسجّلت المراجعة.');}).catch(function(e){btn.disabled=false;status.textContent=errText(e);});};};});
 }
 
 /* «شغلي النهارده» task(s) from the same status: custodian → the count task; reviewer → counts waiting (hot after 24h) */
