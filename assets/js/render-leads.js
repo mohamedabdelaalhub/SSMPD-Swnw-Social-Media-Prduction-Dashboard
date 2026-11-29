@@ -576,8 +576,10 @@
         "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D9%81%D8%AA%D9%88%D8%AD%D8%A9-->ليدز مفتوحة</div><div class=\"value\">" + fmtNum(res.open) + '</div></div>' +
         "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D8%BA%D9%84%D9%82%D8%A9-->ليدز مغلقة</div><div class=\"value\">" + fmtNum(res.closed) + '</div></div>' +
         "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D8%AA%D9%85%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-->تم الحجز</div><div class=\"value small\">" + fmtNum(res.booked) + '</div></div>' +
-        "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%AF%D8%AE%D9%84%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->إجمالي دخل الفواتير</div><div class=\"value small\">" + fmtNum(res.total_income) + ' ج.م</div></div>' +
+        "<div class=\"kpi-card\"><div class=\"label\">فواتير مسجّلة يدويًا</div><div class=\"value small\">" + fmtNum(res.total_income) + ' ج.م</div></div>' +
         '</div>';
+      // «إيرادات العملاء المحتملين» أوتوماتيك من تحصيل الاستقبال (2026-11-29) — للمدير العام ومدير النظام فقط
+      if (isManager() && window.SSMPDLeadRevenue) html += '<div id="ld-revenue" data-ld-revenue></div>';
 
       // تصنيف مصدر الليدز: عضوي مقابل إعلان — عرض بارز زي ما طلب الفريق
       var acq = res.by_acquisition_type || {};
@@ -628,6 +630,8 @@
       html += '</div>';
 
       body.innerHTML = html;
+      var revBox = document.getElementById("ld-revenue");
+      if (revBox) window.SSMPDLeadRevenue.mount(revBox, { from: d.from, to: d.to, manual: res.total_income });
       document.getElementById("ld-export-xlsx").onclick = function () { exportDashboardExcel(res, d); };
       document.getElementById("ld-export-pdf").onclick = function () { exportDashboardPdf(res, d); };
       if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(body, 'leads-dashboard');
@@ -645,7 +649,7 @@
       ["ليدز مفتوحة", res.open || 0],
       ["ليدز مغلقة", res.closed || 0],
       ["تم الحجز", res.booked || 0],
-      ["إجمالي دخل الفواتير", res.total_income || 0],
+      ["فواتير مسجّلة يدويًا", res.total_income || 0],
       [ACQUISITION_LABELS.organic, acq.organic || 0],
       [ACQUISITION_LABELS.ad, acq.ad || 0],
       ["غير مصنّف", acq.unknown || 0]
@@ -664,6 +668,9 @@
     (res.income_by_department || []).forEach(function (r) { deptRows.push([r.department, r.invoices_count, r.total]); });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(deptRows), "الدخل حسب القسم");
 
+    var revSheet = isManager() && window.SSMPDLeadRevenue && window.SSMPDLeadRevenue.sheet();
+    if (revSheet) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(revSheet), "إيرادات العملاء المحتملين");
+
     var fname = "تقرير_الليدز" + (d.from || d.to ? "_" + (d.from || "") + "_" + (d.to || "") : "") + ".xlsx";
     XLSX.writeFile(wb, fname);
   }
@@ -681,7 +688,7 @@
     html += "<table><tr><td> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D9%81%D8%AA%D9%88%D8%AD%D8%A9-->ليدز مفتوحة</td><td>" + (res.open || 0) + '</td></tr>' +
       "<tr><td> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D8%BA%D9%84%D9%82%D8%A9-->ليدز مغلقة</td><td>" + (res.closed || 0) + '</td></tr>' +
       "<tr><td> <!--ssmpd-i18n:%D8%AA%D9%85%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-->تم الحجز</td><td>" + (res.booked || 0) + '</td></tr>' +
-      "<tr><td> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%AF%D8%AE%D9%84%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->إجمالي دخل الفواتير</td><td>" + (res.total_income || 0) + ' ج.م</td></tr>' +
+      "<tr><td>فواتير مسجّلة يدويًا</td><td>" + (res.total_income || 0) + ' ج.م</td></tr>' +
       '<tr><td>' + ACQUISITION_LABELS.organic + '</td><td>' + (acq.organic || 0) + '</td></tr>' +
       '<tr><td>' + ACQUISITION_LABELS.ad + '</td><td>' + (acq.ad || 0) + '</td></tr></table>';
 

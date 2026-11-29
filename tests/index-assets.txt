@@ -61,6 +61,7 @@ assets/css/lab-link-review.css
 assets/css/leads-archive-tiles.css
 assets/css/leads-booking-funnel.css
 assets/css/leads-latest-booking.css
+assets/css/leads-revenue.css
 assets/css/ledger-look.css
 assets/css/legal-docs.css
 assets/css/masa-archive.css
@@ -258,6 +259,7 @@ assets/js/lab-link-review.js
 assets/js/latin-digits.js
 assets/js/leads-booking-funnel.js
 assets/js/leads-latest-booking.js
+assets/js/leads-revenue.js
 assets/js/leads-edit-details.js
 assets/js/learning-brief.js
 assets/js/ledger-editor.js
