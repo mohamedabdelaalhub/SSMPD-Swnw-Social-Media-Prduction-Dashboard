@@ -121,11 +121,8 @@ def main(src, out, discounts=''):
         k = contract_sql(company)
         guard = lambda body: (f"do $$ begin if (select count(distinct e.id) {entity_where(company)}) <> 1 then raise notice 'skip: «%» — not exactly one entity with a contract', {q(company)}; "
                               f"else {body} end if; end $$;")
-        if fee not in UNKNOWN:
-            if '%' in fee and num(fee) is not None:
-                sql.append(guard(f"perform public.contract_price_rules_command('set_admin_fee', jsonb_build_object('contract_id', {k}, 'admin_fee_percent', {num(fee)}));"))
-                rep.append(f'| {company} | المصاريف الإدارية | — | {num(fee):g}% | على: {txt(get(crow, i_fee_on)) or "؟"} |')
-            else: questions.append(f'{company}: المصاريف الإدارية «{fee}» — مبلغ ولا نسبة؟ وبتتحسب على إيه؟')
+        # Admin fee: owner 2026-11-29 — a percent per contract by agreement, entered by finance on the contract screen («حفظ المصاريف»).
+        # The converter never writes it and never asks about it.
         for g_ar in GROUP_ORDER:
             g = GROUPS[g_ar]; rr = rules.get((company, g_ar)) or rules.get((company, g_ar.split(' (')[0]))
             if rr is not None:
