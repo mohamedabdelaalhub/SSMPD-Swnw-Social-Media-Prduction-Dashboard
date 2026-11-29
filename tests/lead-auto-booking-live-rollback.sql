@@ -5,9 +5,9 @@
 --   Mazen (reception, sub f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) books both with the real clinic_reception_command('book') from his
 --   own screen (no lead_id) → SET CONSTRAINTS … IMMEDIATE fires the deferred trigger like a commit would →
 --   open lead = booked_on_system + lead_status_log by Mazen + attempt + auto attribution; rejected lead unchanged;
---   lead_latest_booking: the owning customer_service ok (number/service/doctor/day/time/status/auto), another customer_service refused,
+--   lead_latest_booking: the owning customer_service ok (number/service/doctor/day/time/status/auto), another CS (or a role without leads) refused,
 --   Mazen (reception) ok; Mazen cancels ('cancel') → lead back to in_progress + attempt; the rollback body removes everything.
--- The impersonated users call the public RPCs only (like the browser). Output: one table (step, ok, detail). No patient names.
+-- The impersonated users call the public RPCs only (like the browser). Output: one table (step, ok, detail); a step that did not run = false. No patient names.
 do $g$ begin
   if to_regprocedure('clinic_reception.auto_link_lead_booking()') is not null then
     raise exception '20261129170000 already applied — this dry-run is for before the apply'; end if;
@@ -156,16 +156,20 @@ begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
   select id into me from public.admins where user_id = mazen;
   insert into _r(step, ok, detail) values ('live workspace + Mazen (reception)', w is not null and me is not null and exists (select 1 from public.admins where id = me and role = 'reception'), null);
-  -- real customer_service accounts (not manager / reception / archive grant), so the check is the assigned_to rule itself
-  select a.id, a.user_id into cs from public.admins a where a.active and a.user_id is not null and a.role = 'customer_service'
-     and coalesce(a.has_leads_archive_access, false) = false
+  -- the owning customer_service account: no manager / reception role (an archive grant is allowed, it only widens reading);
+  -- prefer one without the grant so the check is the assigned_to rule itself
+  select a.id, a.user_id, coalesce(a.has_leads_archive_access, false) grant_ into cs from public.admins a
+   where a.active and a.user_id is not null and a.role = 'customer_service'
      and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception'))
-   order by a.name limit 1;
-  select a.id, a.user_id into cs2 from public.admins a where a.active and a.user_id is not null and a.role = 'customer_service' and a.id <> cs.id
-     and coalesce(a.has_leads_archive_access, false) = false
-     and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception'))
-   order by a.name limit 1;
-  insert into _r(step, ok, detail) values ('customer_service accounts', cs.id is not null, case when cs2.id is null then 'only one CS — «other CS refused» step skipped' end);
+   order by coalesce(a.has_leads_archive_access, false), a.name limit 1;
+  -- the refused account: another customer_service without the grant if one exists, else a role without leads (page_manager …)
+  select a.id, a.user_id, a.role into cs2 from public.admins a
+   where a.active and a.user_id is not null and a.id is distinct from cs.id and coalesce(a.has_leads_archive_access, false) = false
+     and a.role in ('customer_service', 'page_manager', 'designer', 'approver', 'nursing')
+     and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception', 'customer_service'))
+   order by (a.role = 'customer_service') desc, (a.role = 'page_manager') desc, a.name limit 1;
+  insert into _r(step, ok, detail) values ('customer_service account (lead owner)', cs.id is not null, case when cs.grant_ then 'has the leads-archive grant' end);
+  insert into _r(step, ok, detail) values ('refused account found', cs2.id is not null, cs2.role);
   -- a real active doctor + a service he serves + free slots in the next 14 days
   select p.id into pr from clinic_reception.providers p
    where p.workspace_id = w and p.active
@@ -228,12 +232,14 @@ begin
   insert into _r(step, ok, detail) values ('lead_latest_booking as the owning customer_service', err is null and x->>'appointment_id' = ap1::text and (x->>'auto')::boolean
      and x->>'status' = 'booked' and x->>'number' = upper(left(ap1::text, 8)) and x->>'service' is not null and x->>'doctor' is not null and x->>'time' ~ '^[0-9]{2}:[0-9]{2}$',
      coalesce(err, (x - 'workspace_id' - 'appointment_id' - 'service' - 'doctor')::text));
-  if cs2.id is not null then
+  if cs2.id is null then
+    insert into _r(step, ok, detail) values ('another account is refused', false, 'no account to test with');
+  else
     perform set_config('request.jwt.claims', json_build_object('sub', cs2.user_id, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', cs2.user_id::text, true);
     begin execute 'set local role authenticated'; x := public.lead_latest_booking(l1); execute 'reset role'; err := 'not refused';
     exception when insufficient_privilege then execute 'reset role'; err := null; when others then execute 'reset role'; err := sqlerrm; end;
-    insert into _r(step, ok, detail) values ('another customer_service is refused', err is null, err);
+    insert into _r(step, ok, detail) values ('another account is refused', err is null, cs2.role || coalesce(' — ' || err, ''));
   end if;
   perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
@@ -250,6 +256,15 @@ begin
   insert into _r(step, ok, detail) values ('Mazen cancels → lead in_progress + attempt', err is null and st = 'in_progress'
      and exists (select 1 from public.lead_attempts where lead_id = l1 and notes like 'الحجز اتلغى من الاستقبال:%'), coalesce(err, st));
 end $t$;
+
+-- every expected step that did not run is reported as false
+insert into _r(step, ok, detail)
+  select x, false, 'did not run' from unnest(array['live workspace + Mazen (reception)', 'customer_service account (lead owner)', 'refused account found',
+    'doctor + service + free slots', 'Mazen books both patients (book RPC)', 'open lead → booked_on_system automatically', 'lead booking_reference = the booking',
+    'lead_status_log new → booked_on_system', 'lead attempt «حجز تلقائي من الاستقبال» by Mazen', 'attribution auto + lead_id', 'rejected lead NOT changed',
+    'lead_latest_booking as the owning customer_service', 'another account is refused', 'lead_latest_booking as Mazen (reception)',
+    'Mazen cancels → lead in_progress + attempt']) x
+  where not exists (select 1 from _r where step = x);
 
 -- rollback body works on top of it
 drop trigger if exists reception_auto_link_lead on clinic_reception.appointments;
