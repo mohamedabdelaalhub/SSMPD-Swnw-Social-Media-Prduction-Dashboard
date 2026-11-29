@@ -14967,8 +14967,8 @@
     {
       "file": "reception-services.js",
       "label": "الفاتورة",
-      "name": "invoice_id",
-      "kind": "helper",
+      "name": "",
+      "kind": "html",
       "forms": [],
       "tab": "reception_services",
       "article": "invoice",
