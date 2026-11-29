@@ -68,6 +68,11 @@ const fs = require('fs'), assert = require('node:assert/strict'), boot = require
     // maker ≠ checker; a reception member has no review right
     await assert.rejects(() => cmd('request_review', { id: r1.id, approve: true, note: 'تمام' }), /مراجع|صلاحية|review/i);
     await as(8); await assert.rejects(() => cmd('request_review', { id: r1.id, approve: true, note: 'تمام' }), /صلاحية|مراجع|review|access/i);
+    // even a reception member WITH the workspace 'review' capability may not decide this kind (finance reviewer only)
+    await owner("update clinic_reception.members set capabilities=array['book','collect','view','review'] where workspace_id=$1 and admin_id=$2", [ws, id(8)]);
+    await as(8); await assert.rejects(() => cmd('request_review', { id: r1.id, approve: true, note: 'تمام' }), /للمدير المالي أو الإدارة بس/);
+    await as(8); await assert.rejects(() => cmd('request_review', { id: r1.id, approve: false, note: 'لأ' }), /للمدير المالي أو الإدارة بس/, 'nor reject it');
+    await owner("update clinic_reception.members set capabilities=array['book','collect','view'] where workspace_id=$1 and admin_id=$2", [ws, id(8)]);
     await as(8); await assert.rejects(() => call('clinic_reception_receipt_fix_context', [randomUUID(), ap]));
     // financial manager approves
     await as(3); await assert.rejects(() => cmd('request_review', { id: r1.id, approve: true, note: '' }), /سبب القرار/);

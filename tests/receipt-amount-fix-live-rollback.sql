@@ -8,8 +8,10 @@
 --   → receipt 360 (same number), visit owes 240, the drawer's expected cash −240, no refund posted, entries balanced
 --   · 300→360 (+60 credit, drawer +60) · rejected request changes nothing
 --   · the lower fix leaves the «استلام فقط» drawer (narrow cash_line_guard exception)
---   · «الخدمة بسعر غلط»: on a «استلام فقط» drawer «رجّعتهم كاش» is refused and «يفضلوا رصيد» works (credit +240); on a paying drawer
---     credit_note + refund_now → FM approval = credit + approved refund, drawer −240
+--   · «الخدمة بسعر غلط + رجّعتهم كاش»: on a «استلام فقط» drawer refused when filed; on a paying drawer filed, and a reception user
+--     approving it is refused (the credit-note approval itself is the existing logic and needs a real order — not created here)
+--   · «another reception user» = the first active reception user for whom clinic_finance.allowed('review') is false; their workspace
+--     capabilities are printed (to answer whether the OLD kinds have the same gap)
 --   · rollback body restores.
 -- Reads of clinic_reception.* happen as postgres; the impersonated users call the public RPCs only. Output: (step, ok, detail). No patient names.
 do $g$ begin
@@ -148,6 +150,11 @@ begin
   select * into r from clinic_reception.requests where id = (p_payload->>'id')::uuid and workspace_id = p_workspace for update;
   if not found or r.kind not in ('receipt_amount_fix', 'credit_note') then return clinic_reception.review_operation_before_amount_fix(p_workspace, p_payload, p_me); end if;
 
+  -- money decisions of these kinds are the finance reviewer's only (financial manager with accounting update, GM, super admin) — a
+  -- workspace 'review' capability alone is NOT enough (the live dry-run showed another reception user passing access(ws,'review')).
+  if (r.kind = 'receipt_amount_fix' or (r.kind = 'credit_note' and jsonb_typeof(r.payload->'refund_now') = 'object')) and not clinic_finance.allowed('review') then
+    raise exception 'القرار ده للمدير المالي أو الإدارة بس' using errcode = '42501';
+  end if;
   if r.kind = 'credit_note' then
     -- existing credit-note logic first; then, if the cashier already handed the difference back, record that refund in the same decision
     out := clinic_reception.review_operation_before_amount_fix(p_workspace, p_payload, p_me);
@@ -273,13 +280,21 @@ end $$;
 -- ===== test =====
 do $t$
 declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; fm_sub uuid; rec2_sub uuid; me uuid; fm uuid; w uuid; pr uuid; svc uuid; person uuid; pat uuid;
-  ap uuid; v uuid; canpay boolean; i1 uuid; i2 uuid; i3 uuid; i4 uuid; freg uuid; fsh uuid; rreg uuid; rsh uuid; p record; q uuid; r jsonb; c0 numeric; c1 numeric; cr0 numeric; n int; ref text;
+  ap uuid; v uuid; canpay boolean; cand record; rec2 uuid; i1 uuid; i2 uuid; i3 uuid; i4 uuid; freg uuid; fsh uuid; rreg uuid; rsh uuid; p record; q uuid; r jsonb; c0 numeric; c1 numeric; cr0 numeric; n int; ref text;
 begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
   select id into me from public.admins where user_id = mazen;
   select id, user_id into fm, fm_sub from public.admins where role = 'financial_manager' and active and user_id is not null order by created_at limit 1;
-  select user_id into rec2_sub from public.admins a where a.role = 'reception' and a.active and a.user_id is not null and a.id <> me order by created_at limit 1;
+  -- another reception user who is NOT a finance reviewer (checked as that user: clinic_finance.allowed('review') = false)
+  for cand in select a.user_id, a.id from public.admins a where a.role = 'reception' and a.active and a.user_id is not null and a.id <> me order by a.created_at loop
+    perform set_config('request.jwt.claims', json_build_object('sub', cand.user_id, 'role', 'authenticated')::text, true);
+    if not clinic_finance.allowed('review') then rec2_sub := cand.user_id; rec2 := cand.id; exit; end if;
+  end loop;
+  perform set_config('request.jwt.claims', null, true);
   insert into _r(step, ok, detail) values ('live workspace + Mazen + a financial_manager + another reception user', w is not null and me is not null and fm is not null and rec2_sub is not null, null);
+  insert into _r(step, ok, detail) select 'the other reception user: workspace capabilities (for the old-kinds question)', true,
+    coalesce((select array_to_string(m.capabilities, ',') from clinic_reception.members m where m.workspace_id = w and m.admin_id = rec2), 'not a member')
+    || ' / owner=' || coalesce((select (owner_id = rec2)::text from clinic_reception.workspaces where id = w), '?');
   select p0.id into pr from clinic_reception.providers p0 where p0.workspace_id = w and p0.active order by p0.name limit 1;
   select s.id into svc from clinic_reception.services s where s.workspace_id = w and s.active order by s.price limit 1;
   -- rolled-back test patient (archive file linked)
@@ -409,33 +424,23 @@ begin
   if not canpay then
     begin perform public.clinic_reception_command(w, 'request', jsonb_build_object('kind', 'credit_note', 'subject_id', i4, 'amount', '240', 'reason', 'السعر الصح 360', 'evidence', 'تعاقد اختبار',
           'refund_now', jsonb_build_object('amount', '240', 'shift_id', rsh, 'reference', 'كاش من الدرج')), gen_random_uuid());
-      insert into _r(step, ok, detail) values ('«رجّعتهم كاش» on a «استلام فقط» drawer → refused', false, 'NOT refused');
-    exception when others then insert into _r(step, ok, detail) values ('«رجّعتهم كاش» on a «استلام فقط» drawer → refused', sqlerrm like '%للاستلام بس%', left(sqlerrm, 160)); end;
-    begin r := public.clinic_reception_command(w, 'request', jsonb_build_object('kind', 'credit_note', 'subject_id', i4, 'amount', '240', 'reason', 'السعر الصح 360', 'evidence', 'تعاقد اختبار'), gen_random_uuid());
-      q := coalesce((r->>'id')::uuid, (r#>>'{}')::uuid);
-    exception when others then insert into _r(step, ok, detail) values ('credit_note «يفضلوا رصيد»', false, left(sqlerrm, 200)); end;
+      insert into _r(step, ok, detail) values ('«رجّعتهم كاش» on a «استلام فقط» drawer → refused when filed', false, 'NOT refused');
+    exception when others then insert into _r(step, ok, detail) values ('«رجّعتهم كاش» on a «استلام فقط» drawer → refused when filed', sqlerrm like '%للاستلام بس%', left(sqlerrm, 160)); end;
     execute 'reset role';
-    perform set_config('request.jwt.claims', json_build_object('sub', fm_sub, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
-    begin perform public.clinic_reception_command(w, 'request_review', jsonb_build_object('id', q, 'approve', true, 'note', 'التعاقد صح'), gen_random_uuid());
-    exception when others then insert into _r(step, ok, detail) values ('FM approves credit_note', false, left(sqlerrm, 200)); end;
-    execute 'reset role';
-    insert into _r(step, ok, detail) values ('«يفضلوا رصيد»: credit +240, drawer unchanged',
-      greatest(-clinic_reception.balance(w, '2150', 'patient_id', pat::text), 0) = cr0 + 240 and clinic_finance.shift_cash(fsh) = c1,
-      'credit ' || greatest(-clinic_reception.balance(w, '2150', 'patient_id', pat::text), 0) || ' / cash Δ ' || (clinic_finance.shift_cash(fsh) - c1));
   else
     begin r := public.clinic_reception_command(w, 'request', jsonb_build_object('kind', 'credit_note', 'subject_id', i4, 'amount', '240', 'reason', 'السعر الصح 360', 'evidence', 'تعاقد اختبار',
           'refund_now', jsonb_build_object('amount', '240', 'shift_id', rsh, 'reference', 'كاش من الدرج')), gen_random_uuid());
       q := coalesce((r->>'id')::uuid, (r#>>'{}')::uuid);
-    exception when others then insert into _r(step, ok, detail) values ('credit_note + refund_now', false, left(sqlerrm, 200)); end;
+      insert into _r(step, ok, detail) values ('credit_note + refund_now filed (paying drawer)', q is not null, null);
+    exception when others then insert into _r(step, ok, detail) values ('credit_note + refund_now filed', false, left(sqlerrm, 200)); end;
     execute 'reset role';
-    perform set_config('request.jwt.claims', json_build_object('sub', fm_sub, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
-    begin perform public.clinic_reception_command(w, 'request_review', jsonb_build_object('id', q, 'approve', true, 'note', 'التعاقد صح'), gen_random_uuid());
-    exception when others then insert into _r(step, ok, detail) values ('FM approves credit_note + refund_now', false, left(sqlerrm, 200)); end;
+    perform set_config('request.jwt.claims', json_build_object('sub', rec2_sub, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
+    begin perform public.clinic_reception_command(w, 'request_review', jsonb_build_object('id', q, 'approve', true, 'note', 'تمام'), gen_random_uuid());
+      insert into _r(step, ok, detail) values ('reception user approving refund_now → refused', false, 'NOT refused');
+    exception when others then insert into _r(step, ok, detail) values ('reception user approving refund_now → refused', true, left(sqlerrm, 160)); end;
     execute 'reset role';
-    insert into _r(step, ok, detail) values ('credit + handed back: drawer −240, credit unchanged, approved refund',
-      clinic_finance.shift_cash(fsh) = c1 - 240 and greatest(-clinic_reception.balance(w, '2150', 'patient_id', pat::text), 0) = cr0
-      and exists(select 1 from clinic_reception.requests where kind = 'refund' and status = 'approved' and payload->>'from_request' = q::text), null);
   end if;
+  -- (the credit-note approval itself is the existing, unchanged logic — it needs a real completed order, which this dry-run does not create)
 end $t$;
 -- the rollback body below removes the kind from the check: drop this txn's test requests of that kind first (all rolled back anyway)
 delete from clinic_reception.requests where kind = 'receipt_amount_fix' and created_at = now();

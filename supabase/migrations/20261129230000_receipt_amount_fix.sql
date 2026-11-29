@@ -5,7 +5,8 @@
 --
 --  1) New correction kind 'receipt_amount_fix' («تصحيح مبلغ إيصال»), maker-checker like method_fix:
 --     * reception (anyone with 'collect') REQUESTS it with the receipt and the amount really paid;
---     * a reviewer (clinic_finance review — financial manager / GM / super admin, never the requester) APPROVES or REJECTS;
+--     * a reviewer APPROVES or REJECTS: clinic_finance.allowed('review') only (financial manager with accounting update / GM /
+--       super admin), never the requester — a workspace 'review' capability is not enough for this kind (nor for refund_now);
 --     * nothing changes before approval. On approval, ONE posting set, source 'receipt_amount_fix*':
 --         lower  : the difference leaves the drawer/account the receipt went to and goes back to what the patient owes —
 --                  first from this receipt's unused patient credit (Dr 2150), then by undoing its allocations on the invoices
@@ -153,6 +154,11 @@ begin
   select * into r from clinic_reception.requests where id = (p_payload->>'id')::uuid and workspace_id = p_workspace for update;
   if not found or r.kind not in ('receipt_amount_fix', 'credit_note') then return clinic_reception.review_operation_before_amount_fix(p_workspace, p_payload, p_me); end if;
 
+  -- money decisions of these kinds are the finance reviewer's only (financial manager with accounting update, GM, super admin) — a
+  -- workspace 'review' capability alone is NOT enough (the live dry-run showed another reception user passing access(ws,'review')).
+  if (r.kind = 'receipt_amount_fix' or (r.kind = 'credit_note' and jsonb_typeof(r.payload->'refund_now') = 'object')) and not clinic_finance.allowed('review') then
+    raise exception 'القرار ده للمدير المالي أو الإدارة بس' using errcode = '42501';
+  end if;
   if r.kind = 'credit_note' then
     -- existing credit-note logic first; then, if the cashier already handed the difference back, record that refund in the same decision
     out := clinic_reception.review_operation_before_amount_fix(p_workspace, p_payload, p_me);
