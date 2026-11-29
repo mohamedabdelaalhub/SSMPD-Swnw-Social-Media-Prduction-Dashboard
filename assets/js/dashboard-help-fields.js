@@ -3315,6 +3315,46 @@
       "reviewed": true
     },
     {
+      "title": "اكتب اسم الطبيب أو القسم",
+      "labels": [
+        "اكتب اسم الطبيب أو القسم"
+      ],
+      "text": "بحث في لستة الأطباء بالاسم أو القسم.",
+      "article": "doctor-grades",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث",
+      "labels": [
+        "بحث",
+        "بحث عن مادة"
+      ],
+      "text": "اكتب اسم القسم أو جزءًا من اسم السجل المطلوب. النتائج تعتمد على صلاحية حسابك والبيانات المتاحة، والبحث لا يغير السجلات.",
+      "article": "personal",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الدرجة العلمية",
+      "labels": [
+        "الدرجة العلمية"
+      ],
+      "text": "الدرجة العلمية للطبيب بنفس تقسيم نقابة الأطباء: أستاذ / استشاري، أستاذ مساعد، أو مدرس / أخصائي. بتظهر للاستقبال جنب اسم الطبيب وقت الحجز، وهتتستخدم في أسعار كشف النقابة. «— مش متسجّلة —» يشيل الدرجة.",
+      "article": "doctor-grades",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الموظف",
       "labels": [
         "الموظف"
@@ -13303,20 +13343,6 @@
       "tabs": [
         "price_lists",
         "contracting_entities"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "بحث",
-      "labels": [
-        "بحث",
-        "بحث عن مادة"
-      ],
-      "text": "اكتب اسم القسم أو جزءًا من اسم السجل المطلوب. النتائج تعتمد على صلاحية حسابك والبيانات المتاحة، والبحث لا يغير السجلات.",
-      "article": "personal",
-      "tabs": [
-        "production"
       ],
       "forms": [],
       "reviewed": true
@@ -24840,9 +24866,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2153,
-    "labels": 1573,
-    "files": 180,
-    "groups": 1695
+    "definitions": 2156,
+    "labels": 1575,
+    "files": 181,
+    "groups": 1697
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
