@@ -92,4 +92,6 @@ jobs:
             echo "Chromium install failed (attempt $attempt), retrying..."; sleep 15
           done
           exit 1
+      - name: Credit-apply list in a real browser (390 / 1440)
+        run: node tests/credit-apply-list-ui.cjs
       - run: npm test
