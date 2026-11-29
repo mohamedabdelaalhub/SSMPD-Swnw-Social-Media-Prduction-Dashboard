@@ -4,7 +4,7 @@
    discount details, collect, «الزيارة اتسجلت غلط», reopen before collection). NO new action and NO RPC: every button goes through
    SSMPDTodayOps.press, i.e. the real card handler, and a button is listed only when the card would show it to this role.
    «نسبة الدكتور» is not editable per visit (no server action) and «تعديل تفاصيل الخصم» after arrival is NOT offered (no server action
-   yet): the card itself only offers the discount edit before arrival. Entry: SSMPDFixVisit.open() ← «إجراءات سريعة» (reception-drawer.js). */
+   yet): the card itself only offers the discount edit before arrival. Entry: SSMPDFixVisit.open() ← «عايز تعمل كذا؟» (reception-drawer.js). */
 (function(w,d){'use strict';
 var STEPS=['اتحجز','وصل','اتنادى عليه','دخل يكشف','خلّص'];
 var REACHED={expected:0,on_the_way:0,waiting:1,called:2,in_service:3,on_hold:3,completed:4};
@@ -57,13 +57,11 @@ function panel(m,id){var a=T().appointments().filter(function(x){return x.id===i
  var title=m.querySelector('[data-fv-title]'),body=m.querySelector('[data-fv-body]');title.textContent=(a.patient_name||'مريض')+(a.service_name?' · '+a.service_name:'')+(a.provider_name?' · '+a.provider_name:'');
  var btns=ACTS.filter(function(r){return by[r[0]]&&!(next&&next.name===r[0]);}).map(function(r){var x=by[r[0]];return '<button type="button" class="btn fv-act" data-fv-act="'+esc(x.name)+'" data-fv-id="'+esc(x.id)+'" data-fv-v2="'+(x.v2?'1':'')+'"><span>'+esc(r[1]||x.label)+'</span><small>'+esc(r[2])+'</small></button>';}).join('');
  var canFix=!!(by.change_service||by.visit_void);
- body.innerHTML='<button type="button" class="btn fv-back" data-fv-back>← مريض تاني</button>'+'<div data-fv-money hidden></div>'+stepsHtml(a.queue_status)+'<p class="fv-why" data-fv-why>'+esc(whyHtml(a))+'</p>'+
+ body.innerHTML='<button type="button" class="btn fv-back" data-fv-back>← مريض تاني</button>'+stepsHtml(a.queue_status)+'<p class="fv-why" data-fv-why>'+esc(whyHtml(a))+'</p>'+
   (next?'<button type="button" class="btn btn-primary fv-next" data-fv-act="'+esc(next.name)+'" data-fv-id="'+esc(next.id)+'" data-fv-v2="'+(next.v2?'1':'')+'">الخطوة الجاية: '+esc(next.label)+'</button>':'')+
   (btns?'<div class="fv-acts">'+btns+'</div>':(next?'':'<p class="fv-note">مفيش إجراء متاح ليك على الزيارة دي دلوقتي.</p>'))+
   (canFix?'<p class="fv-note">نسبة الدكتور بتتحسب من عقده ومابتتعدّلش لزيارة واحدة. لو الخدمة أو السعر غلط، صلّحهم من الأزرار اللي فوق والنسبة بتتحسب تاني من العقد.</p>':'');
  body.querySelector('[data-fv-back]').onclick=function(){picker(m);};
- /* «غلط في الفلوس؟» (owner approved 2026-11-29, fix-visit-money.js): shown only when the visit has a receipt and the user may collect */
- var cx=T().context&&T().context(),mh=body.querySelector('[data-fv-money]');if(w.SSMPDFixVisitMoney&&cx&&cx.workspace&&!(T().isTrial&&T().isTrial()))w.SSMPDFixVisitMoney.mount(mh,a.id,cx.workspace);
  body.querySelectorAll('[data-fv-act]').forEach(function(b){b.onclick=function(){var name=b.getAttribute('data-fv-act'),v2=!!b.getAttribute('data-fv-v2'),aid=b.getAttribute('data-fv-id')||a.id;close();
   if(!T().press(name,aid,v2))toast('تعذر فتح الإجراء — افتح «تشغيل اليوم» وجرّب تاني.','error');};});}
 

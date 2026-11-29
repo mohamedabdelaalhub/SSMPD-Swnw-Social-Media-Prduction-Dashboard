@@ -22,7 +22,7 @@
 --  3) public.clinic_reception_receipt_fix_context(workspace, appointment): read-only — the visit's receipts, services and the
 --     patient's credit, for the screen. Needs the 'collect' right in the workspace.
 -- Rename-wrap of clinic_reception.review_operation (saved as review_operation_before_amount_fix); everything else unchanged.
--- Rollback: supabase/rollbacks/20261129210000_receipt_amount_fix.rollback.sql
+-- Rollback: supabase/rollbacks/20261129230000_receipt_amount_fix.rollback.sql
 begin;
 
 do $$

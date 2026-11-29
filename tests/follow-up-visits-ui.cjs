@@ -1,5 +1,5 @@
 // «متابعة» window (owner approved 2026-11-28; server 20261128160000, proven by tests/follow-up-visits-sql.cjs): in a REAL browser as a
-// RECEPTION user in a LIVE workspace (and a manager for approvals / settings), every button is clicked: «إجراءات سريعة ← مريض جاي متابعة»,
+// RECEPTION user in a LIVE workspace (and a manager for approvals / settings), every button is clicked: «عايز تعمل كذا؟ ← مريض جاي متابعة»,
 // patient search, the follow-up choice (same doctor), «احجز المتابعة», «اطلب مدّ الصلاحية» → «ابعت طلب المدّ», «طلبات المدّ» → «وافق» / «ارفض»,
 // «تقرير المتابعات» (dates), «إعدادات المتابعة» (search + «حفظ»), the today-board chip, ✕ — at 1280 and 390. RPC payloads checked.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
@@ -25,7 +25,7 @@ for(const width of [1280,390])for(const role of ['reception','general_manager'])
  for(const f of ['reception-drawer','reception-follow-up'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
  // board chip (MutationObserver path + direct)
  await p.evaluate(()=>window.SSMPDFollowUp.decorate(document));await p.waitForSelector('[data-fu-chip]');assert.match(await p.textContent('[data-fu-chip]'),/متابعة على زيارة 206 — من المشمول \(فاضل 2 من 3\)/);
- // entry: «إجراءات سريعة» lists it (reception) → opens the window
+ // entry: «عايز تعمل كذا؟» lists it (reception) → opens the window
  if(role==='reception'){await p.evaluate(()=>window.SSMPDReceptionDrawer.want());const it=p.locator('[data-rd-go="followup"]');assert.match(await it.textContent(),/مريض جاي متابعة/);await it.click();}
  else await p.evaluate(()=>window.SSMPDFollowUp.open());
  await p.waitForSelector('[data-fu] [data-fu-q]');assert.equal(await p.locator('[data-fu] [data-fu-close]').count(),1,'✕');

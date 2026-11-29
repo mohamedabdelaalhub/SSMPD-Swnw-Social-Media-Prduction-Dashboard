@@ -1,4 +1,4 @@
--- Rollback for 20261129210000_receipt_amount_fix.sql. Refuses if a «تصحيح مبلغ إيصال» request already exists (its postings stay;
+-- Rollback for 20261129230000_receipt_amount_fix.sql. Refuses if a «تصحيح مبلغ إيصال» request already exists (its postings stay;
 -- remove the kind only after the accounts decided what to do with them).
 begin;
 do $$ begin

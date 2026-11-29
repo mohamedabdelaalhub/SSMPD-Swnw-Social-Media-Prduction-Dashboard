@@ -1,4 +1,4 @@
-// «غلط في الفلوس» (owner approved mockup fix-visit-money-options @ afcfcba7, 2026-11-29) — migration 20261129210000.
+// «غلط في الفلوس» (owner approved mockup fix-visit-money-options @ afcfcba7, 2026-11-29) — migration 20261129230000.
 // PGlite with the REAL server functions, live workspace, real roles: reception (collect) REQUESTS, financial_manager APPROVES.
 //  * receipt 600 but the patient paid 360 → «تصحيح مبلغ إيصال»: nothing changes until approval; then the receipt = 360, the visit
 //    owes 240 again, the drawer's expected cash −240, the shift movements show the receipt at 360 and NO fake «out» row.
@@ -19,7 +19,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), boot = require
       create or replace function storage.foldername(n text) returns text[] language sql immutable as $f$select string_to_array(n,'/')$f$;`);
     for (const n of ['20261119030000', '20261115240000', '20261116130000']) await db.exec(mig(n));
     if (!(await db.query("select to_regprocedure('public.clinic_finance_shift_movements(uuid,date,date,uuid,uuid)') r")).rows[0].r) await db.exec(mig('20261116150000'));
-    const M = mig('20261129210000'); await db.exec(M);
+    const M = mig('20261129230000'); await db.exec(M);
     await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
 
     await owner("insert into admins(id,name,role) values($1,'Rec2','reception')", [id(8)]);

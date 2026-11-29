@@ -1,4 +1,4 @@
--- Live rollback test for 20261129210000_receipt_amount_fix.sql («غلط في الفلوس» / «تصحيح مبلغ إيصال», owner approved 2026-11-29).
+-- Live rollback test for 20261129230000_receipt_amount_fix.sql («غلط في الفلوس» / «تصحيح مبلغ إيصال», owner approved 2026-11-29).
 -- Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK — no receipt, request or posting is kept.
 -- Applies the migration inside the txn, then on the LIVE reception workspace with a rolled-back test patient, a rolled-back test
 -- drawer (finance register + shift with 1,000 test cash) and a test invoice of 600:
@@ -11,13 +11,13 @@
 -- Reads of clinic_reception.* happen as postgres; the impersonated users call the public RPCs only. Output: (step, ok, detail). No patient names.
 do $g$ begin
   if to_regprocedure('clinic_reception.review_operation_before_amount_fix(uuid,jsonb,uuid)') is not null then
-    raise exception '20261129210000 already applied — this dry-run is for before the apply'; end if;
+    raise exception '20261129230000 already applied — this dry-run is for before the apply'; end if;
 end $g$;
 begin;
 create temp table _r(n serial, step text, ok boolean, detail text) on commit drop;
 grant select, insert on _r to authenticated; grant usage on sequence _r_n_seq to authenticated;
 
--- ===== migration body (as in supabase/migrations/20261129210000_receipt_amount_fix.sql, without begin/commit) =====
+-- ===== migration body (as in supabase/migrations/20261129230000_receipt_amount_fix.sql, without begin/commit) =====
 
 do $$
 declare d text; nd text;
@@ -367,7 +367,7 @@ end $t$;
 -- the rollback body below removes the kind from the check: drop this txn's test requests of that kind first (all rolled back anyway)
 delete from clinic_reception.requests where kind = 'receipt_amount_fix' and created_at = now();
 
--- ===== the rollback body (as in supabase/rollbacks/20261129210000_receipt_amount_fix.rollback.sql) =====
+-- ===== the rollback body (as in supabase/rollbacks/20261129230000_receipt_amount_fix.rollback.sql) =====
 drop function if exists public.clinic_reception_receipt_fix_context(uuid, uuid);
 drop function clinic_reception.review_operation(uuid, jsonb, uuid);
 alter function clinic_reception.review_operation_before_amount_fix(uuid, jsonb, uuid) rename to review_operation;

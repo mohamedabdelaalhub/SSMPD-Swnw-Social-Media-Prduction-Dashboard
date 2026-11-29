@@ -1,5 +1,5 @@
 /* «متابعة» (owner approved 2026-11-28, mockup docs/ui-references/mockups/follow-up-visits.html, server 20261128160000).
-   One window from «إجراءات سريعة ← مريض جاي متابعة»:
+   One window from «عايز تعمل كذا؟ ← مريض جاي متابعة»:
      «احجز متابعة»  pick the patient → his open follow-ups (visit / package) with «فاضل N من M · لحد …», or a recent visit → «برسوم 100»;
                     the doctor is ALWAYS the origin visit's doctor («المتابعة لازم تبقى مع نفس الطبيب»); expired → fee + «اطلب مدّ» (1..3 days).
      «طلبات المدّ» pending extensions — approved by ANOTHER person (accounts / center manager).
