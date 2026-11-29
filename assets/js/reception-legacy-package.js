@@ -62,7 +62,7 @@ function approvals(host,c){if(!host||!c||!c.workspace)return;var a=w.SSMPDAuth&&
   sec.addEventListener('click',function(e){var art=e.target.closest('[data-rlp-req]');if(!art)return;var id=art.getAttribute('data-rlp-req'),approve=!!e.target.closest('[data-rlp-ok]'),reject=!!e.target.closest('[data-rlp-no]');if(!approve&&!reject)return;
    var note=null;if(reject){note=w.prompt('سبب الرفض');if(!note)return;}
    art.querySelectorAll('button').forEach(function(b){b.disabled=true;});
-   rpc('clinic_reception_legacy_package_review',{p_id:id,p_approve:approve,p_note:note}).then(function(){if(w.SSMPDToast)w.SSMPDToast.show(approve?'اتعتمد الباكج ✓ — جلساته جاهزة':'اترفض الطلب');art.remove();if(!sec.querySelector('[data-rlp-req]'))sec.remove();if(c.load)c.load();})
+   rpc('clinic_reception_legacy_package_review',{p_id:id,p_approve:approve,p_note:note}).then(function(){if(w.SSMPDToast)w.SSMPDToast.show(approve?'اتعتمد الباكج ✓ — جلساته جاهزة':'اترفض الطلب');art.remove();if(!sec.querySelector('[data-rlp-req]'))sec.remove();try{w.document.dispatchEvent(new w.CustomEvent('swnw:approval-decided',{detail:{from:'legacy-package',source:'legacy_package'}}));}catch(_){}if(c.load)c.load();})
     .catch(function(err){art.querySelectorAll('button').forEach(function(b){b.disabled=false;});w.alert((err&&err.message)||'تعذر الحفظ');});});
  }).catch(function(){});}
 /* 3) visit ⋯ «خصم من باكج المريض» */
