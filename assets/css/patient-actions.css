@@ -94,3 +94,15 @@
 .pa-dots i.used{background:#0F369D}
 .pa-dots i.next{border-style:dashed;border-color:#F15A22}
 .pa-pkgtip:empty{display:none}
+/* phase 3 — «إيه اللي غلط؟» */
+.pa-sheet [data-pa-win="fix"] .pa-choice{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.pa-ct{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pa-choice.is-off{cursor:default;background:#FBFBFD;color:#6B7484}
+.pa-choice.is-off:hover{border-color:#E3E7EE;background:#FBFBFD}
+.pa-tag{flex:none;font-size:11px;line-height:18px;padding:0 8px;border-radius:9px;background:#EEF1F5;color:#6B7484;white-space:nowrap}
+.pa-tag-acc{background:#FEF1EB;color:#B8410F}
+.pa-tag-now{background:#EAF4EF;color:#2F7D5C}
+.pa-auto-warn{background:#FEF1EB;color:#8A3410}
+.pa-auto-info{background:#EEF2FB;color:#16306F}
+.pa-all{justify-self:start;align-self:flex-start}
+@media (max-width:760px){.pa-sheet [data-pa-win="fix"] .pa-choice{flex-direction:column;align-items:flex-start}}

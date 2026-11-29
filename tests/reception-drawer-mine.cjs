@@ -41,12 +41,12 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  if(process.env.RD_SHOTS)await page.screenshot({path:path.join(process.env.RD_SHOTS,'rd-mine-'+width+'.png')});
  // ✕ closes the sheet (rule 10)
  await sh.locator('[data-rd-close]').click();assert.equal(await page.locator('[data-rd-mine]').count(),0);
- // «عايز تعمل كذا؟» has the sentence and opens the same sheet
+ // «إجراءات سريعة» has the sentence and opens the same sheet
  await page.click('[data-rd-home] [data-rd="want"]');await page.waitForSelector('[data-rd-want]');await page.click('[data-rd-want] [data-rd-go="mydetail"]');await page.waitForSelector('[data-rd-mine] .dm-tile');
  await page.locator('[data-rd-mine] [data-rd-close]').click();
  // «تشغيل اليوم» bar: a visible «☰ تحصيلاتي» button (owner: used fast and often during the shift)
  if(await page.evaluate(()=>!!(window.SSMPDReceptionDrawer&&SSMPDReceptionDrawer.mountBar))){await page.evaluate(()=>{const h=document.createElement('div');h.id='bar-host';document.body.appendChild(h);return SSMPDReceptionDrawer.mountBar(h);});await page.waitForSelector('#bar-host [data-rd="mydetail"]');await page.click('#bar-host [data-rd="mydetail"]');await page.waitForSelector('[data-rd-mine] .dm-tile');await page.locator('[data-rd-mine] [data-rd-close]').click();await page.evaluate(()=>document.getElementById('bar-host').remove());}
  const ov=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(ov<=1,'overflow '+width+': '+ov);
  assert.deepEqual(errors,[]);await page.close();}
- console.log('PASS «درجي» → «تحصيلاتي بالتفصيل» (reception, 1280/390): tile + «عايز تعمل كذا؟» open the approved «حركات اليوم» for the own shift in a sheet (no manager filters / switch), tabs + popup ✕, sheet ✕ closes, existing tiles kept.');
+ console.log('PASS «درجي» → «تحصيلاتي بالتفصيل» (reception, 1280/390): tile + «إجراءات سريعة» open the approved «حركات اليوم» for the own shift in a sheet (no manager filters / switch), tabs + popup ✕, sheet ✕ closes, existing tiles kept.');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

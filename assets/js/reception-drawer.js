@@ -84,7 +84,7 @@ function wire(host){host.querySelectorAll('[data-rd]').forEach(function(b){b.onc
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
- function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">عايز تعمل كذا؟</button></div>'+strip(s)+'</section>';wire(host);}
+ function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);}
  draw(cache&&cache.v);return shiftState().then(draw);}
 
 /* «تشغيل اليوم» bar */
@@ -93,20 +93,20 @@ function mountBar(host){var a=me();if(!host)return Promise.resolve();if(!eligibl
  function draw(s){if(host.__rd!==serial||!host.isConnected)return;
   if(s&&s.state==='need_open'){host.innerHTML='<div class="rd-bar is-closed" data-rd-bar><b>درجي</b><span class="rd-chip warn">مفيش وردية مفتوحة</span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';wire(host);return;}
   var chip=isOpen(s)?'<span class="rd-chip'+(s.state==='close_due'?' warn':' ok')+'">'+(s.state==='close_due'?'ميعاد القفل جه':'مفتوحة من '+esc(hhmm(s.opened_at)))+'</span>':'';
-  var more=[payoutApi()?['payout','طلب صرف من الدرج']:null,['peer','سلّم كاش لزميل'],['refund','رجّع مقدم لمريض'],['want','عايز تعمل كذا؟']].filter(Boolean);
+  var more=[payoutApi()?['payout','طلب صرف من الدرج']:null,['peer','سلّم كاش لزميل'],['refund','رجّع مقدم لمريض'],['want','إجراءات سريعة']].filter(Boolean);
   host.innerHTML='<div class="rd-bar" data-rd-bar><b>درجي</b>'+chip+'<button type="button" class="btn" data-rd="collect">＋ حصّل</button><button type="button" class="btn" data-rd="expense">− مصروف</button><button type="button" class="btn" data-rd="advance">◷ مقدم</button>'+(myDetailApi()?'<button type="button" class="btn rd-mineb" data-rd="mydetail">☰ تحصيلاتي</button>':'')+
    '<details class="rd-more"><summary class="btn" aria-label="حركات تانية">⋯</summary><div>'+more.map(function(m){return '<button type="button" class="btn" data-rd="'+m[0]+'">'+esc(m[1])+'</button>';}).join('')+'</div></details>'+
    '<button type="button" class="btn rd-endb" data-rd="end">اقفل وسلّم</button></div>';wire(host);}
  draw(cache&&cache.v);return shiftState().then(draw);}
 
-/* «عايز تعمل كذا؟» — plain sentences that open the action directly */
+/* «إجراءات سريعة» — plain sentences that open the action directly */
 var WANT=[['collect','مريض عايز يدفع','كشف، خدمة، أو باقي فاتورة'],['expense','اشتريت حاجة للعيادة من الدرج','مياه، أدوات نظافة، صيانة، إكراميات…'],['advance','مريض بيحجز ودافع عربون','مقدم حجز'],
  ['refund','مريض عايز فلوسه ترجع','استرداد مقدم الحجز'],['payout','حد طالب فلوس من الدرج','دكتور أو مورد أو سلفة'],['peer','هسلّم كاش لزميل','والوردية تفضل مفتوحة'],
  ['end','خلصت ورديتي','العد والتسليم في خطوة واحدة'],['end','الدرج فاضي وعايز أقفل','بصفر وبسبب مكتوب'],['followup','مريض جاي متابعة','على زيارة أو باقة — مشمولة أو برسوم 100'],['fixvisit','في غلط في زيارة أو حساب مريض','الخدمة، الحجز، الخصم، التحصيل اللي مش ظاهر'],['mydetail','عايز أشوف اللي حصّلته بالتفصيل','كل إيصال ومريض وخصم في ورديتي'],['open_shift','لسه ما فتحتش ورديتي','افتح وردية النهارده']];
 function wantSheet(){var old=d.querySelector('[data-rd-want]');if(old)old.remove();
- var m=d.createElement('div');m.className='rd-sheet';m.setAttribute('data-rd-want','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','عايز تعمل كذا؟');
+ var m=d.createElement('div');m.className='rd-sheet';m.setAttribute('data-rd-want','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','إجراءات سريعة');
  var rows=WANT.filter(function(x){return (x[0]!=='payout'||payoutApi())&&(x[0]!=='fixvisit'||fixVisitApi())&&(x[0]!=='followup'||(w.SSMPDFollowUp&&w.SSMPDFollowUp.open))&&(x[0]!=='mydetail'||myDetailApi());});
- m.innerHTML='<div class="rd-sheet-box"><div class="rd-sheet-h"><b>عايز تعمل كذا؟</b><button type="button" class="btn" data-rd-close aria-label="إغلاق">✕</button></div><input type="search" class="rd-sheet-q" placeholder="اكتب اللي عايزه… مثلاً: مصروف" aria-label="دوّر"><div class="rd-sheet-list">'+
+ m.innerHTML='<div class="rd-sheet-box"><div class="rd-sheet-h"><b>إجراءات سريعة</b><button type="button" class="btn" data-rd-close aria-label="إغلاق">✕</button></div><input type="search" class="rd-sheet-q" placeholder="اكتب اللي عايزه… مثلاً: مصروف" aria-label="دوّر"><div class="rd-sheet-list">'+
   rows.map(function(x){return '<button type="button" data-rd-go="'+x[0]+'"><span>'+esc(x[1])+'<small>'+esc(x[2])+'</small></span><em>←</em></button>';}).join('')+'</div></div>';
  d.body.appendChild(m);var close=function(){m.remove();};
  m.addEventListener('click',function(e){if(e.target===m)close();});m.querySelector('[data-rd-close]').onclick=close;

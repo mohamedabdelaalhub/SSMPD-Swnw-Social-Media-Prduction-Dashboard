@@ -57,10 +57,11 @@ function model(id){
  if(by.visit_void)cancels.push({k:'press',x:by.visit_void,label:'الزيارة اتسجلت غلط',hint:'طلب للحسابات'});
  var fixable=!!(w.SSMPDFixVisit&&w.SSMPDFixVisit.openFor&&(by.change_service||by.visit_void||by.visit_reopen||by.visit_discount||by.booking_discount||by.collect_due));
  var due=a.can_view_finance&&Number(a.patient_due)>0;
+ var paidVisit=!!(live()&&w.SSMPDFixVisitMoney&&a.can_view_finance&&Number(a.patient_paid)>0);
  var big=[
   {key:'book',icon:'book',label:'حجز / تسجيل',show:can('book')&&live(),on:!!r.patient_id,sub:r.patient_id?'حجز جديد لنفس الملف — من غير ملف مكرر':'افتح الحجز من «الحجز والاستقبال»'},
   {key:'collect',icon:'collect',label:'تحصيل',show:can('collect'),on:!!by.collect_due,x:by.collect_due,sub:by.collect_due?'عليه '+money(a.patient_due)+(credit(r.patient_id)>0?' · له رصيد '+money(credit(r.patient_id)):''):(due?'التحصيل بيظهر بعد «إنهاء الزيارة»':'مفيش مبلغ مستني'),hot:!!by.collect_due},
-  {key:'fix',icon:'fix',label:'تصليح خدمة أو سعر',show:can('fix'),on:fixable,sub:fixable?(Number(a.patient_paid)>0?'اتحصّل — التصليح بيروح للحسابات':'تغيير الخدمة أو الخصم'):'مفيش تصليح متاح دلوقتي'},
+  {key:'fix',icon:'fix',label:'تصليح خدمة أو سعر',show:can('fix'),on:fixable||paidVisit,hot:paidVisit,sub:paidVisit?'اتحصّل — بيروح للمدير المالي أو الإدارة':fixable?'تغيير الخدمة أو الخصم':'مفيش تصليح متاح دلوقتي'},
   {key:'resched',icon:'resched',label:'تغيير ميعاد',show:can('book'),on:!!by.reschedule,x:by.reschedule,sub:by.reschedule?'الميعاد دلوقتي '+hhmm(a.starts_at):'الميعاد بيتغيّر قبل الوصول بس'},
   {key:'cancel',icon:'cancel',label:'إلغاء أو مجاش',show:can('book'),on:cancels.length>0,sub:cancels.length?cancels.map(function(o){return o.label;}).join(' · '):'مفيش حاجة تتلغي دلوقتي'},
   {key:'pkg',icon:'pkg',label:'جلسة من الباكج',show:can('book')&&live()&&(pk||activePackage(r.patient_id)),on:pk||activePackage(r.patient_id),sub:pkgSub(r.patient_id,pk)}
@@ -72,7 +73,7 @@ function model(id){
  if(live()&&can('book')&&r.status==='booked'&&!r.confirmed_at)extra.push({label:'تأكيد الحجز',act:'confirm'});
  /* «⋯ الباقي» = the card's own «⋯» menu, unchanged (rule 11), the rarely used last */
  var rest=acts.filter(function(x){return !x.primary;}).sort(function(p,q){return (LOW[p.name]?1:0)-(LOW[q.name]?1:0);});
- return {a:a,r:r,next:next,big:big.filter(function(b){return b.show;}),cancels:cancels,extra:extra,rest:rest,pk:pk,due:due};
+ return {by:by,a:a,r:r,next:next,big:big.filter(function(b){return b.show;}),cancels:cancels,extra:extra,rest:rest,pk:pk,due:due};
 }
 
 /* ---------- panel ---------- */
@@ -108,7 +109,7 @@ function render(id){var m=model(id);if(!m){close();toast('الحجز ده مش �
   if(k==='resched')press(it.x);
   else if(k==='collect')collectWin(m,id,it.x);
   else if(k==='book'){var c=ctx();close();if(c&&c.book){c.book(m.r.patient_id);smartBooking(m.r.patient_id);}}
-  else if(k==='fix'){close();w.SSMPDFixVisit.openFor(id);}
+  else if(k==='fix')fixWin(m,id,by(m));
   else if(k==='pkg')pkgWin(m,id);
   else if(k==='cancel'){if(m.cancels.length===1)runCancel(m.cancels[0],id);else chooser(m,id);}};});
  box.querySelectorAll('[data-pa-extra]').forEach(function(b){b.onclick=function(){var x=m.extra[+b.getAttribute('data-pa-extra')];if(x.act)act(x.act,id);else press(x.x);};});
@@ -169,6 +170,47 @@ function pkgWin(m,id){var pid=m.r.patient_id,ks=packagesOf(pid),box=d.querySelec
  wireWin(box,id);
  var u=box.querySelector('[data-pa-use]');if(u)u.onclick=function(){act('use-package',id);};
  var l=box.querySelector('[data-pa-legacy]');if(l)l.onclick=function(){act('legacy-package',pid);};}
+/* ---------- phase 3: «تصليح خدمة أو سعر» → «إيه اللي غلط؟» ----------
+   Built on public.clinic_reception_receipt_fix_context (#1005, applied): what was collected, the user's own drawer (can it pay out?),
+   the patient credit, a pending fix. Choices 1–3 open the reception chat's windows (fix-visit-money.js: receipt_amount_fix /
+   credit_note [+ refund_now] or service_void / refund) — each files ONE request through clinic_reception_command('request') and waits
+   for clinic_finance review (#1007: financial manager / GM / super admin only); reception never sees approve / reject here.
+   Choice 4 has no server path yet (tagged «محتاج تنفيذ»). Before collection: the card's own «تغيير الخدمة» and «خصم على الزيارة». */
+function by(m){return m.by||{};}
+function fixWin(m,id,b){var c=ctx(),M=w.SSMPDFixVisitMoney,box=d.querySelector('[data-pa-box]');if(!box)return;
+ if(!c||!c.workspace||!M||!live()){close();if(w.SSMPDFixVisit&&w.SSMPDFixVisit.openFor)w.SSMPDFixVisit.openFor(id);return;}
+ box.innerHTML=head(m.a.patient_name,'تصليح خدمة أو سعر')+'<div class="pa-b" data-pa-win="fix">'+backTo()+'<p class="pa-note">بيجيب فلوس الزيارة…</p></div>';wireWin(box,id);
+ var again=function(){if(openId===id)fixWin(model(id)||m,id,b);};
+ M.context(id,c.workspace).then(function(x){paintFix(m,id,b,x||{},again);},function(){paintFix(m,id,b,{},again);});}
+function paintFix(m,id,b,x,again){var box=d.querySelector('[data-pa-box]');if(!box||openId!==id)return;var c=ctx(),M=w.SSMPDFixVisitMoney;
+ var rc=x.receipts||[],paid=(x.invoices||[]).filter(function(i){return Number(i.paid)>0;}),cr=Math.max(0,Number(x.credit)||0),canPay=!!(x.my_shift_id&&x.my_shift_can_pay),pend=rc.some(function(r){return r.pending;});
+ var strip=[];
+ if(rc.length)strip.push(['warn','الزيارة اتحصّل عليها — أي تصليح فلوس بيروح للمدير المالي أو الإدارة للموافقة.']);
+ else strip.push(['ok','لسه ماتحصّلش حاجة على الزيارة دي — التغيير بيتعمل علطول.']);
+ if(rc.length&&!canPay)strip.push(['info',x.my_shift_id?'درجك «استلام فقط»: لو الخدمة أو السعر غلط، الفرق هيبقى رصيد للمريض مش كاش.':'مفيش وردية مفتوحة ليك: لو الخدمة أو السعر غلط، الفرق هيبقى رصيد للمريض مش كاش.']);
+ if(pend)strip.push(['info','فيه طلب تصليح على إيصال من الزيارة دي مستني المراجعة.']);
+ var TAG='<span class="pa-tag pa-tag-acc">بيروح للمدير المالي أو الإدارة</span>';
+ var ch=[];
+ if(rc.length){
+  ch.push({k:'amount',on:true,b:'المبلغ اللي اتحصّل اتكتب غلط',s:'كتبت في الإيصال رقم غير اللي المريض دفعه — شغال حتى من درج استلام فقط',tag:TAG});
+  ch.push({k:'price',on:paid.length>0,b:'الخدمة اتسجلت غلط / بسعر غلط',s:paid.length?(canPay?'خدمة تانية أو سعر تاني — الفرق يرجع كاش أو يفضل رصيد':'خدمة تانية أو سعر تاني — الفرق يفضل رصيد للمريض'):'مفيش خدمة مدفوعة على الزيارة',tag:TAG});
+  var why=!canPay?(x.my_shift_id?'مقفول: درجك استلام فقط':'مقفول: مفيش وردية مفتوحة ليك'):cr<=0?'مقفول: مفيش رصيد للمريض':'';
+  ch.push({k:'refund',on:!why,b:'رجّعت فلوس لمريض',s:why?why+' — جرّب «الخدمة اتسجلت غلط»':'لحد رصيده '+money(cr)+' — من درجك',tag:why?'<span class="pa-tag">مقفول</span>':TAG});
+  ch.push({k:'legacy',on:false,b:'تحصيل اتسجل لفلوس اتدفعت قبل الداشبورد',s:'زي باكج اتدفع قبل السيستم واتسجل تاني النهارده',tag:'<span class="pa-tag">محتاج تنفيذ</span>'});
+ }
+ var direct=[];if(b.change_service)direct.push({x:b.change_service,b:'غيّر الخدمة',s:'قبل التحصيل — بيتعمل علطول'});
+ var disc=b.visit_discount||b.booking_discount;if(disc)direct.push({x:disc,b:'خصم على الزيارة',s:'بيقولك لو الخصم محتاج موافقة'});
+ box.innerHTML=head(m.a.patient_name,'إيه اللي غلط؟')+'<div class="pa-b" data-pa-win="fix">'+backTo()+
+  strip.map(function(t){return '<div class="pa-auto pa-auto-'+t[0]+'" data-pa-strip>'+esc(t[1])+'</div>';}).join('')+
+  ch.map(function(o){return '<button type="button" class="pa-choice'+(o.on?'':' is-off')+'" data-pa-fix="'+o.k+'"'+(o.on?'':' aria-disabled="true"')+'><span class="pa-ct"><b>'+esc(o.b)+'</b><small>'+esc(o.s)+'</small></span>'+o.tag+'</button>';}).join('')+
+  direct.map(function(o,i){return '<button type="button" class="pa-choice" data-pa-direct="'+i+'"><span class="pa-ct"><b>'+esc(o.b)+'</b><small>'+esc(o.s)+'</small></span><span class="pa-tag pa-tag-now">علطول</span></button>';}).join('')+
+  (!ch.length&&!direct.length?'<p class="pa-note">مفيش تصليح متاح على الزيارة دي دلوقتي.</p>':'')+
+  (w.SSMPDFixVisit&&w.SSMPDFixVisit.openFor?'<button type="button" class="pa-small pa-all" data-pa-fvall>كل التصليحات — «في غلط في زيارة أو حساب مريض»</button>':'')+'</div>';
+ wireWin(box,id);
+ box.querySelectorAll('[data-pa-fix]').forEach(function(el){el.onclick=function(){var k=el.getAttribute('data-pa-fix'),o=ch.filter(function(z){return z.k===k;})[0];if(!o||!o.on)return;M.choose(k,x,c.workspace,again);};});
+ box.querySelectorAll('[data-pa-direct]').forEach(function(el){el.onclick=function(){press(direct[+el.getAttribute('data-pa-direct')].x);};});
+ var all=box.querySelector('[data-pa-fvall]');if(all)all.onclick=function(){close();w.SSMPDFixVisit.openFor(id);};}
+
 /* «حجز / تسجيل»: the patient's own active package is chosen and shown next to the service (not under «خيارات متقدمة»); the field is moved, not copied. */
 function smartBooking(pid){var tries=0;(function look(){var f=null;d.querySelectorAll('.rx-modal form').forEach(function(x){if(x.elements&&x.elements.package_id)f=x;});
  if(!f){if(++tries<20)setTimeout(look,50);return;}
