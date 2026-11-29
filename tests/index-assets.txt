@@ -12,6 +12,7 @@ assets/css/child-assessment-forms.css
 assets/css/claude-controls.css
 assets/css/comments-workspace.css
 assets/css/comments-expert.css
+assets/css/mediabuyer-expert.css
 assets/css/content-proofreading.css
 assets/css/contract-marketing.css
 assets/css/contracting-partnerships.css
