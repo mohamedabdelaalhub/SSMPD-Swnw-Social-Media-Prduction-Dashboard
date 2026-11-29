@@ -72,3 +72,25 @@
 }
 @media (prefers-reduced-motion:reduce){.pa-act{transition:none}}
 @media print{.pa-bar,.pa-sheet{display:none!important}}
+/* phase 2: «تحصيل» with the previous credit, «جلسة من الباكج», package shown in «حجز / تسجيل» */
+.pa-lines{border:1px solid #E3E7EE;border-radius:10px;overflow:hidden}
+.pa-line{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #EEF1F5;font-size:13px}
+.pa-line:last-child{border-bottom:0}
+.pa-tick{width:18px;height:18px;border-radius:5px;background:#0F369D;flex:none;position:relative}
+.pa-tick::after{content:"";position:absolute;left:5px;top:4px;width:7px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg)}
+.pa-lt{flex:1;min-width:0;overflow-wrap:anywhere}
+.pa-num{font-weight:700;white-space:nowrap}
+.pa-total{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#EEF2FB;color:#0F369D;font-weight:700}
+.pa-auto{padding:10px 12px;border-radius:10px;background:#F5F6F9;color:#4B5565;font-size:13px;line-height:1.65}
+.pa-auto-ok{background:#EAF4EF;color:#1F5A41}
+.pa-choice.is-main{background:#0F369D;border-color:#0F369D;color:#fff}
+.pa-choice.is-main small{color:#D9E2F6}
+.pa-choice.is-main:hover{background:#0B2A7D}
+.pa-choice b{font-size:15px}
+.pa-pkg{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #E3E7EE;border-radius:10px}
+.pa-pkg small{font-size:12px;color:#6B7484}
+.pa-dots{display:flex;flex-wrap:wrap;gap:6px}
+.pa-dots i{width:20px;height:20px;border-radius:50%;border:2px solid #0F369D;display:block}
+.pa-dots i.used{background:#0F369D}
+.pa-dots i.next{border-style:dashed;border-color:#F15A22}
+.pa-pkgtip:empty{display:none}

@@ -59,11 +59,11 @@ function model(id){
  var due=a.can_view_finance&&Number(a.patient_due)>0;
  var big=[
   {key:'book',icon:'book',label:'حجز / تسجيل',show:can('book')&&live(),on:!!r.patient_id,sub:r.patient_id?'حجز جديد لنفس الملف — من غير ملف مكرر':'افتح الحجز من «الحجز والاستقبال»'},
-  {key:'collect',icon:'collect',label:'تحصيل',show:can('collect'),on:!!by.collect_due,x:by.collect_due,sub:by.collect_due?'عليه '+money(a.patient_due):(due?'التحصيل بيظهر بعد «إنهاء الزيارة»':'مفيش مبلغ مستني'),hot:!!by.collect_due},
+  {key:'collect',icon:'collect',label:'تحصيل',show:can('collect'),on:!!by.collect_due,x:by.collect_due,sub:by.collect_due?'عليه '+money(a.patient_due)+(credit(r.patient_id)>0?' · له رصيد '+money(credit(r.patient_id)):''):(due?'التحصيل بيظهر بعد «إنهاء الزيارة»':'مفيش مبلغ مستني'),hot:!!by.collect_due},
   {key:'fix',icon:'fix',label:'تصليح خدمة أو سعر',show:can('fix'),on:fixable,sub:fixable?(Number(a.patient_paid)>0?'اتحصّل — التصليح بيروح للحسابات':'تغيير الخدمة أو الخصم'):'مفيش تصليح متاح دلوقتي'},
   {key:'resched',icon:'resched',label:'تغيير ميعاد',show:can('book'),on:!!by.reschedule,x:by.reschedule,sub:by.reschedule?'الميعاد دلوقتي '+hhmm(a.starts_at):'الميعاد بيتغيّر قبل الوصول بس'},
   {key:'cancel',icon:'cancel',label:'إلغاء أو مجاش',show:can('book'),on:cancels.length>0,sub:cancels.length?cancels.map(function(o){return o.label;}).join(' · '):'مفيش حاجة تتلغي دلوقتي'},
-  {key:'pkg',icon:'pkg',label:'جلسة من الباكج',show:can('book')&&live()&&(pk||activePackage(r.patient_id)),on:pk,sub:pk?'خصم جلسة النهارده من الباكج':'بيتفتح بعد الوصول'}
+  {key:'pkg',icon:'pkg',label:'جلسة من الباكج',show:can('book')&&live()&&(pk||activePackage(r.patient_id)),on:pk||activePackage(r.patient_id),sub:pkgSub(r.patient_id,pk)}
  ];
  var extra=[];
  if(by.visit_detail)extra.push({label:'تفاصيل الزيارة',x:by.visit_detail});
@@ -105,10 +105,11 @@ function render(id){var m=model(id);if(!m){close();toast('الحجز ده مش �
  box.querySelector('[data-pa-close]').onclick=close;
  var nb=box.querySelector('[data-pa-next]');if(nb)nb.onclick=function(){press(m.next);};
  box.querySelectorAll('[data-pa-big]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-pa-big'),it=m.big.filter(function(x){return x.key===k;})[0];if(!it||!it.on)return;
-  if(k==='collect'||k==='resched')press(it.x);
-  else if(k==='book'){var c=ctx();close();if(c&&c.book)c.book(m.r.patient_id);}
+  if(k==='resched')press(it.x);
+  else if(k==='collect')collectWin(m,id,it.x);
+  else if(k==='book'){var c=ctx();close();if(c&&c.book){c.book(m.r.patient_id);smartBooking(m.r.patient_id);}}
   else if(k==='fix'){close();w.SSMPDFixVisit.openFor(id);}
-  else if(k==='pkg')act('use-package',id);
+  else if(k==='pkg')pkgWin(m,id);
   else if(k==='cancel'){if(m.cancels.length===1)runCancel(m.cancels[0],id);else chooser(m,id);}};});
  box.querySelectorAll('[data-pa-extra]').forEach(function(b){b.onclick=function(){var x=m.extra[+b.getAttribute('data-pa-extra')];if(x.act)act(x.act,id);else press(x.x);};});
  box.querySelectorAll('[data-pa-rest]').forEach(function(b){b.onclick=function(){press(m.rest[+b.getAttribute('data-pa-rest')]);};});
@@ -127,8 +128,61 @@ function renderPatient(p){var box=sheet().querySelector('[data-pa-box]'),ok=can(
  var b=box.querySelector('[data-pa-bookp]');if(b)b.onclick=function(){var c=ctx();if(!c)return;b.disabled=true;
   var known=(c.data.patients||[]).find(function(x){return x.archive_patient_id===p.id||x.id===p.id;});
   Promise.resolve(known?known.id:c.command('patient_attach',{patient_id:p.id},crypto.randomUUID()).then(function(linked){return Promise.resolve(c.load&&c.load()).then(function(){return linked.id;});}))
-   .then(function(pid){close();(ctx()||c).book(pid);}).catch(function(e){b.disabled=false;toast((e&&e.message)||'تعذر فتح الحجز','error');});};
+   .then(function(pid){close();(ctx()||c).book(pid);smartBooking(pid);}).catch(function(e){b.disabled=false;toast((e&&e.message)||'تعذر فتح الحجز','error');});};
  var f=box.querySelector('[data-pa-bookp]')||box.querySelector('[data-pa-close]');if(f)f.focus({preventScroll:true});}
+
+/* ---------- phase 2: «تحصيل» with the previous credit, «جلسة من الباكج», package visible in «حجز / تسجيل» ----------
+   Still no new action: «حصّل» opens the existing «تسجيل تحصيل» (every invoice of the visit ticked, «راجع قبل ما تحصّل», method,
+   the receipt image box, the excess question); «ادفع من رصيده» opens the existing «استخدام رصيد سابق للمريض» (credit_apply) for the
+   first open invoice — PR #1006 prefills that window with this invoice and min(credit, due); «اخصم جلسة» = the existing use-package
+   (order_use_package); «باكج مدفوع قبل السيستم» = the existing legacy-package request. */
+function patientOf(pid){var c=ctx();return pid&&c&&c.data?(c.data.patients||[]).find(function(x){return x.id===pid;}):null;}
+function credit(pid){var p=patientOf(pid);return p?Math.max(0,Number(p.credit)||0):0;}
+function openInvoices(pid){var c=ctx();return pid&&c&&c.data?(c.data.invoices||[]).filter(function(i){return i.patient_id===pid&&Number(i.due)>0;}):[];}
+function packagesOf(pid){var c=ctx();return pid&&c&&c.data?(c.data.packages||[]).filter(function(k){return k.patient_id===pid&&k.status==='active';}):[];}
+function pkgDone(k){var nos=[];(k.lines||[]).forEach(function(l){if(nos.indexOf(l.visit_no)<0)nos.push(l.visit_no);});
+ return nos.filter(function(n){return (k.lines||[]).filter(function(l){return l.visit_no===n;}).every(function(l){return +l.used>=+l.quantity;});}).length;}
+function pkgSub(pid,pk){var ks=packagesOf(pid),k=ks[0];if(!k)return pk?'خصم جلسة النهارده من الباكج':'بيتفتح بعد الوصول';
+ var tot=+k.visits||0,done=pkgDone(k);return (tot?'فاضل '+Math.max(0,tot-done)+' من '+tot:'باكج نشط')+(pk?' — خصم جلسة النهارده':' — الخصم بعد الوصول');}
+function backTo(){return '<button type="button" class="pa-back" data-pa-back>→ رجوع</button>';}
+function wireWin(box,id){box.querySelector('[data-pa-close]').onclick=close;var b=box.querySelector('[data-pa-back]');if(b){b.onclick=function(){render(id);};b.focus({preventScroll:true});}}
+function collectWin(m,id,x){var pid=m.r.patient_id,cr=credit(pid),inv=openInvoices(pid);
+ if(!(cr>0)||!inv.length||!can('collect')){press(x);return;}
+ var box=d.querySelector('[data-pa-box]');if(!box)return;var tot=inv.reduce(function(t,i){return t+Number(i.due);},0),use=Math.min(cr,Number(inv[0].due)||0);
+ box.innerHTML=head(m.a.patient_name,'تحصيل')+'<div class="pa-b" data-pa-win="collect">'+backTo()+
+  '<div class="pa-lines">'+inv.map(function(i){return '<div class="pa-line"><span class="pa-tick" aria-hidden="true"></span><span class="pa-lt">'+esc(i.description||'فاتورة')+'</span><b class="pa-num">'+esc(money(i.due))+'</b></div>';}).join('')+'</div>'+
+  '<div class="pa-total"><span>عليه دلوقتي</span><b>'+esc(money(tot))+'</b></div>'+
+  '<div class="pa-auto pa-auto-ok">له رصيد سابق <b>'+esc(money(cr))+'</b> — تقدر تخصم منه الأول.</div>'+
+  '<button type="button" class="pa-choice is-main" data-pa-credit><b>ادفع من رصيده — '+esc(money(use))+'</b><small>بيتخصم من رصيده على «'+esc(inv[0].description||'الفاتورة')+'»، ومفيش فلوس جديدة بتدخل الدرج</small></button>'+
+  '<button type="button" class="pa-choice" data-pa-collect><b>حصّل '+esc(money(tot))+'</b><small>«تسجيل تحصيل»: كل الفواتير متعلّمة، والمراجعة قبل الحفظ، وصورة الإيصال لغير الكاش</small></button></div>';
+ wireWin(box,id);
+ box.querySelector('[data-pa-credit]').onclick=function(){act('credit_apply',inv[0].id);};
+ box.querySelector('[data-pa-collect]').onclick=function(){press(x);};}
+function pkgWin(m,id){var pid=m.r.patient_id,ks=packagesOf(pid),box=d.querySelector('[data-pa-box]');if(!box)return;
+ var legacy=live()&&can('book')&&w.SSMPDLegacyPackage;
+ box.innerHTML=head(m.a.patient_name,'جلسة من الباكج')+'<div class="pa-b" data-pa-win="pkg">'+backTo()+
+  (ks.length?ks.map(function(k){var tot=+k.visits||0,done=pkgDone(k),dots='';for(var i=0;i<tot&&i<24;i++)dots+='<i class="'+(i<done?'used':i===done?'next':'')+'"></i>';
+   return '<div class="pa-pkg"><b>'+esc(k.name||'باكج')+'</b>'+(tot?'<span class="pa-dots" role="img" aria-label="'+done+' جلسات اتاخدت من '+tot+'">'+dots+'</span><small>اتاخد '+done+' من '+tot+' · فاضل '+Math.max(0,tot-done)+'</small>':'')+(k.expires_on?'<small>ينتهي '+esc(k.expires_on)+'</small>':'')+'</div>';}).join(''):'<p class="pa-note">مفيش باكج نشط ظاهر للمريض ده.</p>')+
+  (m.pk?'<div class="pa-auto pa-auto-ok">الخدمة اللي على الزيارة دي موجودة في باكجه — المريض مش هيدفع حاجة عنها.</div><button type="button" class="pa-choice is-main" data-pa-use><b>اخصم جلسة</b><small>بتختار الجلسة في النافذة اللي جاية</small></button>':
+   '<div class="pa-auto">الخصم من الباكج بيتفتح بعد ما المريض يوصل وتتطلب الخدمة على الزيارة.</div>')+
+  (legacy?'<button type="button" class="pa-choice" data-pa-legacy><b>باكج مدفوع قبل السيستم</b><small>اتدفع قبل الداشبورد ومش ظاهر؟ سجّله — بيروح للموافقة</small></button>':'')+'</div>';
+ wireWin(box,id);
+ var u=box.querySelector('[data-pa-use]');if(u)u.onclick=function(){act('use-package',id);};
+ var l=box.querySelector('[data-pa-legacy]');if(l)l.onclick=function(){act('legacy-package',pid);};}
+/* «حجز / تسجيل»: the patient's own active package is chosen and shown next to the service (not under «خيارات متقدمة»); the field is moved, not copied. */
+function smartBooking(pid){var tries=0;(function look(){var f=null;d.querySelectorAll('.rx-modal form').forEach(function(x){if(x.elements&&x.elements.package_id)f=x;});
+ if(!f){if(++tries<20)setTimeout(look,50);return;}
+ var sel=f.elements.package_id,all=Array.prototype.map.call(sel.options,function(o){return {v:o.value,t:o.text};}),c=ctx();
+ function owner(v){var k=c&&c.data&&(c.data.packages||[]).find(function(x){return x.id===v;});return k&&k.patient_id;}
+ function paint(){var who=f.elements.patient_id&&f.elements.patient_id.value||pid,keep=sel.value,mine=all.filter(function(o){return !o.v||owner(o.v)===who;});
+  sel.innerHTML=mine.map(function(o){return '<option value="'+esc(o.v)+'">'+esc(o.t)+'</option>';}).join('');
+  var own=mine.filter(function(o){return o.v;});sel.value=own.some(function(o){return o.v===keep;})?keep:(own.length===1?own[0].v:'');
+  var tip=f.querySelector('[data-pa-pkgtip]');if(tip)tip.textContent=own.length?'المريض عنده باكج — الحجز بيتسجّل عليه. لو الخدمة دي مش من الباكج اختار «خدمة منفردة».':'';
+  sel.dispatchEvent(new Event('change',{bubbles:true}));}
+ var lab=sel.closest('label'),adv=f.querySelector('details.rx-advanced');
+ if(lab&&adv&&adv.contains(lab)){var vno=f.elements.package_visit_no&&f.elements.package_visit_no.closest('label');var tip=d.createElement('p');tip.className='rx-guide-tip pa-pkgtip';tip.setAttribute('data-pa-pkgtip','');tip.setAttribute('data-wide','');
+  adv.before(tip);adv.before(lab);if(vno&&adv.contains(vno))adv.before(vno);}
+ if(f.elements.patient_id)f.elements.patient_id.addEventListener('change',paint);paint();})();}
 
 /* ---------- one search above «تشغيل اليوم» ---------- */
 var q='',timer=null,rev=0,archive=[];

@@ -90,7 +90,7 @@ const noOverflow=async(page,m)=>assert(await page.evaluate(()=>document.document
   // 3) called patient with a package: next = «بدأ الكشف», «جلسة من الباكج» big, «تصليح» → fix-visit panel on that patient
   await openFor(page,'1');assert.match(await page.locator('[data-pa-next]').innerText(),/بدأ الكشف/);
   if(staff){assert.equal(await big(page,'pkg').count(),1,'package button only with a package');
-   await reset(page);await big(page,'pkg').click();assert.deepEqual(await last(page,'act'),['act','use-package','1']);
+   await big(page,'pkg').click();await page.waitForSelector('[data-pa-use]');await reset(page);await page.locator('[data-pa-use]').click();assert.deepEqual(await last(page,'act'),['act','use-package','1'],'جلسة من الباكج → «اخصم جلسة» = use-package');
    await openFor(page,'1');
    if(role==='reception'){await big(page,'fix').click();await page.waitForSelector('[data-fv] .fv-steps');assert.match(await page.locator('[data-fv-title]').innerText(),/منى أحمد/,'fix = «في غلط في زيارة» on this patient');
     assert.ok(await page.locator('[data-fv-act="change_service"]').count(),'تغيير الخدمة inside');await page.locator('[data-fv-close]').click();}
