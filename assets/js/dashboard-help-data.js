@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261129-397-approval-refresh",
+  "version": "20261129-399-approval-refresh",
   "articles": [
     {
       "id": "leads-revenue",
