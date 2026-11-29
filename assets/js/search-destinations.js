@@ -48,11 +48,21 @@ var rxFeatures=[
  ['rx-followup','المتابعة والتواصل','متابعة تواصل مهمة متابعة رسالة مسودة تواصل تثبيت مصدر الحجز followup','','','followup'],
  ['rx-reports','التقارير والتحليل','تقارير تحليل اعلان انفاق مصدر الحجز reports','reports','']
 ];
-function rxOpen(r,navigate){navigate('reception_services');var tries=0;(function step(){tries++;var key=r.rx.section||'operations',host=document.getElementById('view-container')||document,sec=host.querySelector('[data-rx-section="'+key+'"]'),back=host.querySelector('[data-rx-action="back"]');
- if(!sec&&back&&tries<4)back.click();
- sec=host.querySelector('[data-rx-section="'+key+'"]');if(!sec){if(tries<40)setTimeout(step,100);return;}
- sec.click();setTimeout(function(){var t=r.rx.tab?host.querySelector('[data-rx-action="operations-tab"][data-id="'+r.rx.tab+'"]'):null;if(t)t.click();
-  if(r.rx.action)setTimeout(function(){var b=host.querySelector('[data-rx-action="'+r.rx.action+'"]');if(b)b.click();},250);},150);})();}
+function rxOpen(r,navigate){navigate('reception_services');
+ /* owner 2026-11-29: «استخدام رصيد المريض» landed on «تشغيل اليوم»: the live screen loads slower than the old fixed 150/250 ms waits.
+    Now each step waits for its own button (section → sub-tab → action, up to 10 s each); if the section list is not on screen it goes
+    back, and as a last resort opens the section directly (SSMPDReception.openSection). */
+ var key=r.rx.section||'operations',host=function(){return document.getElementById('view-container')||document;};
+ function waitFor(find,done,ms){var end=Date.now()+(ms||10000);(function tick(){var el=find();if(el){done(el);return;}if(Date.now()>end){done(null);return;}setTimeout(tick,100);})();}
+ var backs=0,ticks=0,direct=false;
+ waitFor(function(){ticks++;var sec=host().querySelector('[data-rx-section="'+key+'"]');if(sec)return sec;var back=host().querySelector('[data-rx-action="back"]');
+   if(back&&backs<4){backs++;back.click();}
+   else if(!direct&&ticks>15&&root.SSMPDReception&&root.SSMPDReception.openSection){direct=true;Promise.resolve(root.SSMPDReception.openSection(key)).catch(function(){});}
+   return null;},function(sec){if(sec)sec.click();
+  if(!r.rx.tab&&!r.rx.action)return;
+  waitFor(function(){return r.rx.tab?host().querySelector('[data-rx-action="operations-tab"][data-id="'+r.rx.tab+'"]'):host();},function(t){if(t&&r.rx.tab)t.click();
+   if(!r.rx.action)return;
+   waitFor(function(){return host().querySelector('[data-rx-action="'+r.rx.action+'"]');},function(b){if(b)b.click();});});});}
 function normal(v){return String(v||'').normalize('NFKD').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().replace(/\s+/g,' ').trim().replace(/(^| )ال/g,'$1');}
 function t(v){return root.SSMPDI18n?root.SSMPDI18n.t(v):v;}
 function catalog(admin,tabs){var R=root.SSMPDRoles,T=root.SSMPDUITitles,rows=[];Object.keys(T.tabs).forEach(function(tab){if(tabs.indexOf(tab)<0||!R.canSeeTab(admin,tab))return;var label=T.label(tab,admin);rows.push({id:'tab-'+tab,tab:tab,label:t(label),path:t('فتح القسم'),terms:label+' '+t(label)+' '+(aliases[tab]||'')});});if(tabs.indexOf('accounting')>=0&&R.canModuleAction(admin,'accounting','view'))features.forEach(function(f){if((f[0].startsWith('ledger-')||f[5]==='review')&&!(R.hasAnyRole(admin,['super_admin','general_manager'])||R.hasAnyRole(admin,['financial_manager'])&&R.canModuleAction(admin,'accounting','update')))return;rows.push({id:f[0],tab:'accounting',sub:f[3],section:f[4],label:t(shellLabel(f[4],f[1])),path:t('الحسابات')+' / '+t(shellGroup(f[4],f[3]==='pricing'?'التسعير':'الخزينة اليومية')),terms:shellLabel(f[4],f[1])+' '+f[1]+' '+t(f[1])+' '+f[2]});});var investment=root.document.querySelector('#user-dropdown a.ud-item[href*="sono-dashboard"]');if(investment&&(R.isSuperAdmin(admin)||admin.role==='general_manager'))rows.push({id:'investment',label:t('لوحة مؤشرات الاستثمار'),path:t('يفتح في تبويب آخر'),terms:'لوحة مؤشرات الاستثمار تحليل الإيراد الايرادات حاسبة فرع جديد investment revenue dashboard',external:investment});if(tabs.indexOf('reception_services')>=0&&R.canSeeTab(admin,'reception_services'))rxFeatures.forEach(function(f){rows.push({id:f[0],tab:'reception_services',rx:{tab:f[3],action:f[4],section:f[5]},label:t(f[1]),path:t('التحصيل والمستلزمات'),terms:f[1]+' '+t(f[1])+' '+f[2]});});return rows;}
