@@ -45,11 +45,18 @@ select 'sample price' part, k.entity, k.status, s.g, left(s.name, 40) service, (
        round((select i.fixed_price from clinic_prices.items i where i.list_id = r.source_list_id and i.service_id = s.id) * (1 + r.adjust_percent / 100)) expected,
        case when k.status = 'active' then pg_temp.csd_try(s.id, s.base_price, k.contract_id) else 'contract negotiating — no effect until activated' end resolver
   from csd_k k join clinic_prices.contract_price_rules r on r.contract_id = k.contract_id join csd_s s on s.g = r.group_code order by 2, 4;
--- «Sono 2027» simulation inside a savepoint: every Sono base price ×2 — the frozen list and an active contract's price must not move
+-- «Sono 2027» simulation inside a savepoint (all undone): the three contracts are activated temporarily (negotiating ones too), prices
+-- are read, then every Sono base price ×2 and the center list items ×2 — the contract prices must not move. count must be > 0.
 savepoint csd_2027;
-create temp table csd_before as select k.contract_id, s.id, pg_temp.csd_try(s.id, s.base_price, k.contract_id) p from csd_k k cross join csd_s s where k.status = 'active';
+update public.contracting_entity_contracts set status = 'active' where id in (select contract_id from csd_k) and status <> 'active';
+create temp table csd_before as select k.entity, k.contract_id, s.id, pg_temp.csd_try(s.id, s.base_price, k.contract_id) p from csd_k k cross join csd_s s;
+select 'sono 2027 simulation: prices before (must be numbers)' part, entity, count(*) n, count(*) filter (where p ~ '^[0-9.]+$') priced from csd_before group by 2 order by 2;
 update public.pricing_services set base_price = base_price * 2 where id in (select id from csd_s);
-select 'sono 2027 simulation: contract price unchanged' part, bool_and(pg_temp.csd_try(s.id, s.base_price, b.contract_id) = b.p) ok, count(*)
+update clinic_prices.items i set fixed_price = i.fixed_price * 2 from clinic_prices.lists l
+ where l.id = i.list_id and l.list_kind = 'center' and l.contract_id is null and l.status = 'active' and l.deleted_at is null and i.fixed_price is not null;
+select 'sono 2027 simulation: cash price moved (must be t)' part, bool_or(pg_temp.csd_cashp(s.id, s.base_price) is distinct from c.p) ok
+  from public.pricing_services s join csd_cash c on c.id = s.id where s.id in (select id from csd_s);
+select 'sono 2027 simulation: contract price unchanged' part, count(*) > 0 and bool_and(b.p ~ '^[0-9.]+$' and pg_temp.csd_try(s.id, s.base_price, b.contract_id) = b.p) ok, count(*)
   from csd_before b join public.pricing_services s on s.id = b.id;
 rollback to savepoint csd_2027;
 select 'other contracts'' rules changed (must be 0)' part, count(*) from (
