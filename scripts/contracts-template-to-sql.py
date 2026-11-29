@@ -46,6 +46,7 @@ def arabic_part(s): return re.sub(r'[A-Za-z][A-Za-z .&-]*', ' ', s).strip()
 NORM_SQL = "regexp_replace(lower(translate(e.name, 'أإآة', 'اااه')), '\\s+', '', 'g')"
 
 def entity_where(company):
+    company = LIVE_NAME.get(company, company)
     keys = sorted({norm(company), norm(arabic_part(company))} - {''})
     return (f"from public.contracting_entity_contracts k join public.contracting_entities e on e.id = k.entity_id "
             f"where k.status in ('active','draft') and {NORM_SQL} in ({', '.join(q(x) for x in keys)})")
@@ -60,7 +61,10 @@ def list_where(name, year):
 
 DISCOUNT_KEYS = set()
 OWNER_SAME = {'صحة وان': 'صحة وان Sehha One', 'ميدى كارد': 'ميدكارد', 'ميدي كارد': 'ميدكارد', 'ميد كارد': 'ميدكارد',
-              'ميدكونسلت': 'ميدي كونسلت MediConsult', 'Mediconsult': 'ميدي كونسلت MediConsult'}
+              'ميدكونسلت': 'ميدي كونسلت MediConsult', 'Mediconsult': 'ميدي كونسلت MediConsult',
+              'نقابة الاطباء': 'نقابة الأطباء'}
+# sheet name → the entity name on live (owner 2026-11-29: «مشروع علاج نقابة الأطباء», linked to the syndicate 2026 list)
+LIVE_NAME = {'نقابة الأطباء': 'مشروع علاج نقابة الأطباء'}
 
 def main(src, out, discounts=''):
     DISCOUNT_KEYS.update(key(x) for x in discounts.split(',') if x.strip())

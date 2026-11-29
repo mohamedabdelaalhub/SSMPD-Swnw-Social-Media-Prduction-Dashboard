@@ -88,25 +88,15 @@ Still missing: dental 2024/2025/2026, clinics 2025, المؤسسة العلاج�
 
 ## 5. Dr. Dina's notes (2026-11-29, relayed by main 7)
 
-### 5.1 Names: what Dina flagged and what the owner confirmed
-Dina's rule is that a different spelling is a different company. The owner (2026-11-29, via main 7) then confirmed **three pairs are each one company**, and the converter merges exactly these pairs (`OWNER_SAME`):
-- «صحة وان» = «صحة وان Sehha One»
-- «ميدى كارد» = «ميدكارد», which is «ميد كارد» on live
-- «ميدكونسلت» = «ميدي كونسلت MediConsult»
+### 5.1 Names: owner's decisions (2026-11-29, relayed by main 7)
+The converter merges only the pairs the owner confirmed (`OWNER_SAME`). Every other spelling stays a separate entity, per Dina's rule.
 
-Every other spelling stays a separate entity.
-
-**Where the two rows of a merged company conflict** (the owner must pick; until then the «قواعد المجموعات» row wins in the dry run):
-
-| company | row in «الشركات» | row in «قواعد المجموعات» |
+| company | decision | in the dry run |
 |---|---|---|
-| صحة وان | own list for every group; contract 2026-08-04 → **2026-08-03** (end before start); patient share 5–25 %; deferred payment | consultation 200 (consultant / professor / specialist / emergency) + dental consultation 50; lab = المؤسسة العلاجية 2021 + 10 %; radiology / clinics / emergency = syndicate 2023; physio 100 / 130 / shock wave 250 |
-| ميد كارد | Sono 0 %; **cash**; **cashback 10 %**; 2026-07-15 → 2027-07-14 | **Sono −25 %** on every group |
-| ميدي كونسلت | Sono 0 %; deferred payment; patient share 5–25 % | **Sono −30 %** on every group |
-
-Can both hold? Cashback and a discount are not exclusive, so ميد كارد could be −25 % *and* 10 % cashback. Still needs the owner's confirmation.
-
-**نقابة الأطباء / نقابة الاطباء**: no answer yet, so they are kept as two entities. Row 1: base list syndicate 2026, deferred payment, 2026-06-16 → 2027-06-15. Row 2: consultation / clinics / emergency / physio / radiology = syndicate 2026, with no lab and no dental.
+| **ميد كارد** («ميدكارد» = «ميدى كارد») | **both conditions together**: Sono −25 % on every group **and** 10 % cashback; payment in cash; 2026-07-15 → 2027-07-14 | the −25 % rules are in the dry run. Cashback, payment method and dates are contract fields, set on the contract itself (contracts screen); the rules script does not write them |
+| **ميدي كونسلت** («ميدكونسلت» = MediConsult) | payment **deferred**; the 30 % discount is **still being confirmed** with the owner | Sono −30 % stays in the dry run until the owner answers |
+| **صحة وان** (= Sehha One) | one company | the «قواعد المجموعات» rows apply (consultation 200, dental 50, …). The contract dates in «الشركات» (2026-08-04 → 2026-08-03) are inverted and need fixing |
+| **مشروع علاج نقابة الأطباء** («نقابة الأطباء» = «نقابة الاطباء») | **one entity**; the two rows were the yearly price lists, not two companies. Linked to **syndicate 2026**. The 2023 / 2024 / 2025 lists stay as **reference lists** and are not deleted | every group = syndicate 2026 (lab and dental come from the base list). On live it is matched to an entity named «مشروع علاج نقابة الأطباء» (`LIVE_NAME`). If none exists yet it must be created or renamed first; otherwise the statements skip with a NOTICE |
 
 ### 5.2 «المشروع العلاجي» for each union
 Proposal: every union becomes its own contracting entity **«المشروع العلاجي لنقابة X»** (category `unions`) with its own contract, and one of two kinds:
