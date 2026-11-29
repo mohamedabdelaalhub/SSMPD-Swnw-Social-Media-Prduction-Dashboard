@@ -3,6 +3,7 @@ assets/css/accounting-shell.css
 assets/css/accounts-cards.css
 assets/css/admin-workspace.css
 assets/css/ads-roi.css
+assets/css/metaads-expert.css
 assets/css/attendance-hub.css
 assets/css/back-nav.css
 assets/css/booking-cash-view.css
