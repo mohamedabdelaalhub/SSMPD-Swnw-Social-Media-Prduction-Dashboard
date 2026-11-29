@@ -6,6 +6,9 @@
 // Sample data only.
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..');
+// every stylesheet the real page loads, in index.html order (the screen behind the window needs its own look CSS too)
+const CSS = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/href="(assets\/css\/[^"?]+\.css)/g)].map(m => m[1])
+  .filter(f => fs.existsSync(path.join(ROOT, f))).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 const DATA = { workspace: { id: 'w', mode: 'live' },
   patients: [{ id: 'p1', file_no: 'F-101', name: 'هاجر تجريبية', phone: '01000000001', due: 360, credit: 600 },
     { id: 'p2', file_no: 'F-102', name: 'خلود تجريبية', phone: '01000000002', due: 0, credit: 0 },
@@ -26,7 +29,7 @@ const DATA = { workspace: { id: 'w', mode: 'live' },
         const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = [];
         page.on('pageerror', e => errors.push(e.message));
         const data = JSON.parse(JSON.stringify(DATA)); if (scenario === 'empty') data.patients.forEach(p => { p.credit = 0; });
-        const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + fs.readFileSync(path.join(ROOT, 'assets/css/styles.css'), 'utf8') + '</style></head><body><main id="view-container"></main></body></html>';
+        const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + CSS + '</style></head><body><main id="view-container"></main></body></html>';
         await page.route('https://reception.test/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
         await page.goto('https://reception.test/');   // a secure origin (crypto.randomUUID), like the real site
         await page.evaluate(d => {
