@@ -13,7 +13,7 @@
   if (w.__SWNWTodayReviewInbox) return; w.__SWNWTodayReviewInbox = true;
   var ROLES = ['super_admin', 'general_manager', 'financial_manager', 'accountant'];
   var LOCALE = 'ar-EG-u-nu-latn', POLL = 60000;
-  var state = { data: null, loading: false, at: 0, hidden: {}, open: {} }, timer = null, observer = null;
+  var state = { data: null, loading: false, again: false, at: 0, hidden: {}, open: {} }, timer = null, observer = null;
 
   var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
     refund: 'استرداد', doctor_payout: 'صرف أتعاب طبيب', supplier_payout: 'سداد مورد', expense: 'مصروف', fund: 'تغذية خزينة', waste: 'هالك',
@@ -240,7 +240,8 @@
       if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب سبب القرار (3 حروف على الأقل)'; return; }
       var btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
       decide(it, approve, note).then(function () {
-        m.remove(); state.hidden[key(it)] = true; paint();
+        m.remove(); state.hidden[key(it)] = Date.now(); paint();
+        decided('inbox', it.source || it.group);
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));
         load(true);
       }).catch(function (e2) { btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ'; });
@@ -254,13 +255,25 @@
     M.autoOpen = true; M.mount(m.querySelector('[data-tri-mc]'), { onDone: function () { m.remove(); load(true); } });
   }
 
+  /* ---------- one approval → every approval list on the page refreshes at once (no manual refresh) ----------
+     Event 'swnw:approval-decided' {from, source}: sent here after a decision, and by «التعاقدات والتصحيحات» (reception-workspace.js),
+     «طلبات صرف من الدرج» (drawer-requests.js), «باكجات مدفوعة قبل السيستم» (reception-legacy-package.js) and the shift review
+     (main-treasury-count.js). The inbox re-reads on any of them; the reception screen re-reads after an inbox decision. */
+  function decided(from, source) { try { d.dispatchEvent(new w.CustomEvent('swnw:approval-decided', { detail: { from: from, source: source || '' } })); } catch (_) {} }
+  d.addEventListener('swnw:approval-decided', function (e) { if (e && e.detail && e.detail.from === 'inbox') return; load(true); });
+
   /* ---------- data ---------- */
   function load(force) {
     if (!eligible() || !client()) return Promise.resolve(null);
-    if (state.loading || (!force && Date.now() - state.at < 5000)) return Promise.resolve(state.data);
-    state.loading = true;
-    return rpc('clinic_review_inbox').then(function (v) { state.data = v || null; state.at = Date.now(); state.hidden = {}; var h = host(false); if (h) h.__tri = null; paint(); return v; })
-      .catch(function () { return null; }).then(function (v) { state.loading = false; return v; });
+    if (state.loading) { if (force) state.again = true; return Promise.resolve(state.data); }   // a decision while a read is in flight → read again after it
+    if (!force && Date.now() - state.at < 5000) return Promise.resolve(state.data);
+    state.loading = true; var started = Date.now();
+    return rpc('clinic_review_inbox').then(function (v) {
+      state.data = v || null; state.at = Date.now();
+      // 2026-11-29 (financial manager: «لازم اعتمد واعمل ريفريش»): a read that STARTED before a decision must not bring the decided item back
+      Object.keys(state.hidden).forEach(function (k) { if (state.hidden[k] < started) delete state.hidden[k]; });
+      var h = host(false); if (h) h.__tri = null; paint(); return v; })
+      .catch(function () { return null; }).then(function (v) { state.loading = false; if (state.again) { state.again = false; load(true); } return v; });
   }
   function onDom() {
     if (!eligible()) return;
