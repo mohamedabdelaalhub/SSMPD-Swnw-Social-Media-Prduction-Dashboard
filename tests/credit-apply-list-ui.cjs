@@ -60,7 +60,9 @@ const DATA = { workspace: { id: 'w', mode: 'live' },
           assert.equal(await page.inputValue('.rx-modal [name="amount"]'), '360', width + ' amount = min(600, 360)');
           await q.fill(''); await page.selectOption('.rx-modal select[name="invoice_id"]', 'i4');
           assert.equal(await page.inputValue('.rx-modal [name="amount"]'), '100', width + ' amount = min(100, 500)');
-          const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert.ok(over <= 1, width + ' no page overflow (' + over + ')');
+          const over = await page.evaluate(() => { const vw = document.documentElement.clientWidth, wide = [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > vw + 0.5 || e.getBoundingClientRect().left < -0.5).slice(0, 5).map(e => e.tagName + '.' + (e.className || '') + ' ' + Math.round(e.getBoundingClientRect().left) + '..' + Math.round(e.getBoundingClientRect().right));
+            return { px: document.documentElement.scrollWidth - vw, wide }; });
+          assert.ok(over.px <= 0, width + ' no page overflow (' + over.px + 'px: ' + over.wide.join(' | ') + ')');
           if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'credit-apply-' + width + '.png') });
           await page.click('.rx-modal [type="submit"]'); await page.waitForFunction(() => window.__cmds.length === 1);
           const [a, p] = await page.evaluate(() => window.__cmds[0]); assert.equal(a, 'credit_apply'); assert.equal(p.invoice_id, 'i4'); assert.equal(p.amount, '100');

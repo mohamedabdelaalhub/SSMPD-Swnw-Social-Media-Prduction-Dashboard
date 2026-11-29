@@ -308,7 +308,7 @@ else if(a==='credit_apply'){
  elig.sort(function(x,y){return covers(x)-covers(y)||String(y.created_at||'').localeCompare(String(x.created_at||''))||(+y.invoice_no||0)-(+x.invoice_no||0);});
  if(!elig.length){c.modal('استخدام رصيد سابق للمريض','<p class="rx-guide-tip" data-rx-credit-empty>مفيش مريض عليه فلوس وليه رصيد دلوقتي.</p>',function(){return Promise.resolve({});},null,{ok:'تمام'});}
  else{
-  var opts='<label>الفاتورة<select name="invoice_id" required data-searchable><option value="">اختر الفاتورة</option>'+elig.map(function(x){var p=pts[x.patient_id]||{};
+  var opts='<label>الفاتورة<select name="invoice_id" required data-searchable style="width:100%;max-width:100%;min-width:0"><option value="">اختر الفاتورة</option>'+elig.map(function(x){var p=pts[x.patient_id]||{};
     return '<option value="'+e(x.id)+'" data-file="'+e(p.file_no||'')+'" data-phone="'+e(p.phone||'')+'" data-due="'+e(x.due)+'" data-credit="'+e(p.credit||0)+'">'+e((p.name||c.lookup('patients',x.patient_id))+' — '+(x.description||'خدمة')+' — باقي '+m(x.due)+' — رصيده '+m(p.credit))+'</option>';}).join('')+'</select></label>';
   form(c,'استخدام رصيد سابق للمريض',opts+f('amount','المبلغ','number','','required min="0.01" step="0.01"'),a);
   var cr=document.querySelector('.rx-modal form'),sel=cr&&cr.elements.invoice_id;
