@@ -51,6 +51,7 @@ jobs:
           node tests/duplicate-service-dom.cjs
           node tests/credit-use-dom.cjs
           node tests/action-destinations-dom.cjs
+          node tests/collect-review-credit-dom.cjs
           node tests/approval-instant-refresh-dom.cjs
           node tests/today-review-inbox-dom.cjs
           node tests/upload-unify-dom.cjs

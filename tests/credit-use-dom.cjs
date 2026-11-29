@@ -2,7 +2,7 @@
 //  a) top search «استخدام رصيد المريض» opens the «استخدام رصيد سابق للمريض» form itself, even when the live screen loads slowly and the
 //     user was inside another section (it used to land on «تشغيل اليوم»);
 //  b) «الحساب والفواتير»: a patient who owes AND has credit shows «استخدام الرصيد» next to «تحصيل»;
-//  c) «تسجيل تحصيل» for that invoice shows «ادفع من رصيده (360)» → the credit form for that invoice, amount = min(credit, due).
+//  c) «تسجيل تحصيل» → «استخدم الرصيد» next to «رصيد مقدم» (tests/collect-review-credit-dom.cjs, real server functions).
 // Real reception-workspace.js + reception-services.js + reception-look.js + search-destinations.js, role RECEPTION, LIVE workspace.
 // Every window has its ✕; the saved command is the existing credit_apply. Sample data only.
 const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
@@ -45,13 +45,7 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   assert.equal(cmds[0][0], 'credit_apply'); assert.equal(cmds[0][1].invoice_id, 'i1'); assert.equal(cmds[0][1].amount, '360');
   await wait(() => !q('.rx-modal'), 'modal closed after save');
 
-  // ---- c) «تسجيل تحصيل» for the invoice → «ادفع من رصيده (360)»
-  await toSummary();
-  [...host.querySelectorAll('.rv-prow')].find(r => r.textContent.includes('مريضة تجريبية')).querySelector('[data-rx-action="collect-invoice"]').click();
-  await wait(() => q('.rx-modal [data-rx-pay-credit]'), 'pay-from-credit button');
-  assert.match(q('[data-rx-pay-credit]').textContent, /ادفع من رصيده \(360/);
-  q('[data-rx-pay-credit]').click(); f = creditForm(); assert.equal(f.elements.invoice_id.value, 'i1'); assert.equal(f.elements.amount.value, '360');
-  closeModal();
+  // c) «تسجيل تحصيل» → «استخدم الرصيد» next to «رصيد مقدم»: covered with the real server in tests/collect-review-credit-dom.cjs
   // the old top button still opens the empty form
   await toSummary(); host.querySelector('.rv-top-actions [data-rx-action="credit_apply"]').click(); f = creditForm(); assert.equal(f.elements.amount.value, ''); closeModal();
 
@@ -63,6 +57,6 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   assert.equal(q('.rx-modal #rx-title').textContent, 'استخدام رصيد سابق للمريض', 'the form itself, not «تشغيل اليوم»');
   closeModal();
   assert.ok(!/[٠-٩]/.test(w.document.body.textContent), 'English digits'); assert.deepEqual(errors, []);
-  console.log('PASS credit use (reception, live): row «استخدام الرصيد» next to «تحصيل» → credit form for the invoice (360 of 600) → credit_apply; «ادفع من رصيده» in «تسجيل تحصيل»; top search opens the form even from another section on a slow screen; ✕ on every window.');
+  console.log('PASS credit use (reception, live): row «استخدام الرصيد» next to «تحصيل» → credit form for the invoice (360 of 600) → credit_apply; top search opens the form even from another section on a slow screen; ✕ on every window.');
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
