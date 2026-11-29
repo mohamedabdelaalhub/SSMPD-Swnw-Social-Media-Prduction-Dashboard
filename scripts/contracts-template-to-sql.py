@@ -64,7 +64,7 @@ OWNER_SAME = {'صحة وان': 'صحة وان Sehha One', 'ميدى كارد': '
               'ميدكونسلت': 'ميدي كونسلت MediConsult', 'Mediconsult': 'ميدي كونسلت MediConsult',
               'نقابة الاطباء': 'نقابة الأطباء'}
 # sheet name → the entity name on live (owner 2026-11-29: «مشروع علاج نقابة الأطباء», linked to the syndicate 2026 list)
-LIVE_NAME = {'نقابة الأطباء': 'مشروع علاج نقابة الأطباء', 'ميدكارد': 'ميد كارد', 'ميدي كونسلت MediConsult': 'ميدي كونسلت'}
+LIVE_NAME = {'نقابة الأطباء': 'مشروع علاج نقابة الأطباء', 'ميدكارد': 'ميد كارد', 'ميدي كونسلت MediConsult': 'ميدي كونسلت', 'ميدنت MedNet': 'شركة ميد نت'}
 
 def main(src, out, discounts=''):
     DISCOUNT_KEYS.update(key(x) for x in discounts.split(',') if x.strip())
