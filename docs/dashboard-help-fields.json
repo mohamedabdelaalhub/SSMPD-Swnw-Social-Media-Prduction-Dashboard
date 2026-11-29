@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2152,
-    "labels": 1572,
+    "definitions": 2153,
+    "labels": 1573,
     "files": 180,
-    "groups": 1694
+    "groups": 1695
   },
   "fields": [
     {
@@ -19214,6 +19214,16 @@
       "tab": "performance",
       "article": "personal",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "ترتيب حسب",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "post-performance-screen",
+      "text_sha256": "a5b19bdd852f864eb5dc060a3853ccd12b07d85d5210c45beacf2e005cd47e71"
     },
     {
       "file": "render-production.js",
