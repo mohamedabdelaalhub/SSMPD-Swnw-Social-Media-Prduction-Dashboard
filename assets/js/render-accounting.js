@@ -316,6 +316,7 @@
 
     }
     subView.innerHTML = html;
+    setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-' + state.section); }, 0);
     wirePricingScreen(subView, container);
   }
 
@@ -630,6 +631,7 @@
         : '<div class="acc-empty"><span class="acc-empty-icon">📦</span>لسه مفيش باكجات — جمّع أي مجموعة خدمات وحدد نسبة ربح الباكج نفسه</div>') +
       '</div>';
     subView.innerHTML = html;
+    setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-packages'); }, 0);
 
     var reload = function () { render(container); };
     document.getElementById("acc-add-package").onclick = function () { openPackageModal(null, reload); };

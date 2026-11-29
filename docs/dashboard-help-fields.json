@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2136,
-    "labels": 1562,
-    "files": 178,
-    "groups": 1687
+    "definitions": 2140,
+    "labels": 1566,
+    "files": 179,
+    "groups": 1689
   },
   "fields": [
     {
@@ -405,6 +405,26 @@
       "tab": "accounting",
       "article": "accounting-shell",
       "text_sha256": "40cdfe303705f481962e63a2dc3418cbe274e29c2c735e75346c839d78964ad2"
+    },
+    {
+      "file": "accounts-cards.js",
+      "label": "بحث في الصفوف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "accounts-cards",
+      "text_sha256": "9004f56001e8bbdac4300cffd16fe45094c4a476581129faa4b2ccb177ea34b2"
+    },
+    {
+      "file": "accounts-cards.js",
+      "label": "ابحث في الصفوف…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "accounts-cards",
+      "text_sha256": "9004f56001e8bbdac4300cffd16fe45094c4a476581129faa4b2ccb177ea34b2"
     },
     {
       "file": "administrative-assistant.js",
@@ -3106,6 +3126,26 @@
       "tab": "production",
       "article": "review-before-money",
       "text_sha256": "281fb89aa2062c5c7e16f7af7169e319fbd7034554852313b0b1ae5746588371"
+    },
+    {
+      "file": "drawer-requests.js",
+      "label": "بحث في الطلبات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "drawer-requests-review",
+      "text_sha256": "09f59328ccccd16db6cb78b6740cd08455ef45c83dbc71f1e243b3f02167db22"
+    },
+    {
+      "file": "drawer-requests.js",
+      "label": "ابحث باسم الموظف أو المورد أو السبب…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "drawer-requests-review",
+      "text_sha256": "09f59328ccccd16db6cb78b6740cd08455ef45c83dbc71f1e243b3f02167db22"
     },
     {
       "file": "employee-assistant.js",
