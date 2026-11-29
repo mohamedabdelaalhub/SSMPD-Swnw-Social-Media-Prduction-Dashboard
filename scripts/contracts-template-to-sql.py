@@ -14,7 +14,9 @@ Per company and group (7 outpatient groups):
   * otherwise the company's «اللايحة الأساسية» at 0%;
   * otherwise it is listed as a question for Mahmoud.
 Company → contract: entity names are compared with spaces/hamza/taa-marbuta folded, on the full name or its Arabic part only
-(«ميدنت MedNet» → «ميدنت»); exactly one entity with an active/draft contract must match, else the statement is skipped
+(«ميدنت MedNet» → «ميدنت»); exactly one entity with an active/draft contract must match — two live entities that fold to
+the same name (e.g. «صحة وان» and «صحة وان Sehha One») make the statement skip with a NOTICE, never guess.
+Sheet names are NOT merged with each other (Dina 2026-11-29): «صحة وان» and «صحة وان Sehha One» stay two entities, else the statement is skipped
 (NOTICE). Lists: name contains the list name (hamza folded) and the year; exactly one must match. Nothing is guessed.
 """
 import sys, re, openpyxl
@@ -83,14 +85,10 @@ def main(src, out, discounts=''):
     import difflib
     merged = []
     def canon(name):
-        # a rules-sheet / special-prices name → the «الشركات» row it means (same key, or a close spelling); reported in REPORT.md
-        k = key(name)
+        # Dina 2026-11-29: «كل شركة منفصلة لوحدها» — a different spelling is a different entity; only surrounding spaces are ignored
+        name = re.sub(r'\s+', ' ', name).strip()
         for c in companies:
-            if key(c) == k:
-                if c != name: merged.append((name, c))
-                return c
-        best = max(companies, key=lambda c: difflib.SequenceMatcher(None, key(c), k).ratio(), default=None)
-        if best and difflib.SequenceMatcher(None, key(best), k).ratio() >= 0.8: merged.append((name, best)); return best
+            if re.sub(r'\s+', ' ', c).strip() == name: return c
         return name
     rules = {}
     j = {k: col(rh, k) for k in ('اسم الشركة', 'المجموعة', 'اللايحة', 'سنة اللايحة', 'النسبة', 'سعر ثابت', 'ملاحظات')}
@@ -168,7 +166,7 @@ def main(src, out, discounts=''):
             n += 1; rep.append(f'| {comp} | سعر خاص | {txt(get(r, col(ph, "كود الخدمة"))) or "—"} {txt(get(r, col(ph, "اسم الخدمة")))} | {num(get(r, col(ph, "السعر الخاص"))):g} ج | بند ثابت في لايحة الجهة (استيراد اللوايح) |')
     rep.append('\n' + ' · '.join(f'{k}: {v}' for k, v in per.items()))
     rep.append(f'\nأسعار خاصة: {n} سطر')
-    rep += ['', '## أسماء اتدمجت (اتأكد إنها نفس الشركة)', ''] + [f'- «{a}» ← «{b}»' for a, b in dict(merged).items()] + ['', '## أسئلة لمحمود', ''] + [f'- {x}' for x in questions or ['مفيش']]
+    rep += ['', '## أسئلة لمحمود', ''] + [f'- {x}' for x in questions or ['مفيش']]
     sql.append("rollback;  -- swap for COMMIT only after the owner's «انشر»")
     (out / 'contracts-dry-run.sql').write_text('\n'.join(sql) + '\n', encoding='utf-8')
     (out / 'REPORT.md').write_text('\n'.join(rep) + '\n', encoding='utf-8')

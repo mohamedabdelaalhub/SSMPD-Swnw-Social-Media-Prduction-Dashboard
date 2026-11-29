@@ -85,3 +85,44 @@ Each step's dry run must show:
 | 5 | Syndicate consultation **by the doctor's academic grade** | Today the grade comes **only from each doctor's fee agreement**: 0001371 أخصائي / 0001372 استشاري (20261117130000). A doctor with no graded agreement can take both. The syndicate has **4 grades**: أستاذ/استشاري, أستاذ مساعد, مدرس/أخصائي, and «عيادة خارجية/طوارئ». Needed: (a) a grade per doctor, either (i) a «الدرجة العلمية» field on the doctor (recommended: one place, shown on booking), or (ii) completing every doctor's graded agreement; (b) a third consultation service «كشف أستاذ مساعد» (the catalog has no such service, and no «أستاذ» either; أستاذ = استشاري in the syndicate tables); (c) the doctor list with grades from HR or the owner. Then the syndicate consultation prices go in as items (by grade → service) per year. |
 
 Still missing: dental 2024/2025/2026, clinics 2025, المؤسسة العلاجية 2021, نقابة المهندسين (list + year).
+
+## 5. Dr. Dina's notes (2026-11-29, relayed by main 7)
+
+### 5.1 «كل شركة منفصلة لوحدها»: the name merge is undone
+The converter no longer merges different spellings; only surrounding spaces are ignored. The sheet therefore holds **8 entities**, not 4:
+
+| name in the sheet | where | what it says |
+|---|---|---|
+| صحة وان Sehha One | «الشركات» | Insurance, its own price list for every group, contract 2026-08-04 → **2026-08-03** (end before start; please check), patient share 5–25 % |
+| صحة وان | «قواعد المجموعات» only | Consultation 200 (consultant / professor / specialist / emergency) + dental consultation 50; lab = المؤسسة العلاجية 2021 + 10 %; radiology / clinics / emergency = syndicate 2023; physio 100 / 130 / shock wave 250 |
+| نقابة الأطباء | «الشركات» | Syndicate, base list = syndicate 2026, deferred payment, 2026-06-16 → 2027-06-15 |
+| نقابة الاطباء | «قواعد المجموعات» only | Consultation / clinics / emergency / physio / radiology = syndicate 2026 (no lab, no dental) |
+| ميدكارد | «الشركات» | Sono price list at 0 %, cash, cashback 10 %, 2026-07-15 → 2027-07-14 |
+| ميدى كارد | «قواعد المجموعات» only | Sono −25 % on every group |
+| ميدي كونسلت MediConsult | «الشركات» | Insurance, Sono at 0 %, deferred payment, patient share 5–25 % |
+| ميدكونسلت | «قواعد المجموعات» only | Sono −30 % on every group |
+
+On live, a sheet name is matched to exactly one entity; two live entities that fold to the same name make the statement skip, never guess. **Needed:** confirm that these are really 8 live entities (main 7: list the live `contracting_entities` whose names contain صحة / كونسلت / كارد / نقابة).
+
+### 5.2 «المشروع العلاجي» for each union
+Proposal: every union becomes its own contracting entity **«المشروع العلاجي لنقابة X»** (category `unions`) with its own contract, and one of two kinds:
+
+| kind | when | price | patient share |
+|---|---|---|---|
+| A: union with a treatment project + its own list (doctors, engineers, …) | contract with the project | its reference list (e.g. نقابة الأطباء 2026) via the group rules | from **the list itself**: member / family vs parents (see 5.3) |
+| B: union without a project («خصم لكل النقابات») | Sono's direct discount | Sono −N % (today the flat 30 % of «نقابات / نوادي» at booking) | the patient pays everything after the discount |
+
+**Needed:** the list of unions (name → kind A or B → list or %). A small sheet is enough: النقابة | مشروع علاجي؟ | اللايحة + السنة أو نسبة الخصم | تاريخ التعاقد.
+
+### 5.3 Patient share: unions from the list, companies from the card
+- **Companies:** the share is on the card. This is done (#1002, applied).
+- **Unions:** the share comes from the list, and it depends on the beneficiary (member / family, or parents) and on **each service**. The syndicate PDFs give amounts per item, for example 5804: total 407, member 285, parents 285. Plan:
+  - (a) import the member and parents shares as amounts per item; they are already parsed and are in the «ملاحظة» column of `normalized/*.xlsx`;
+  - (b) at booking with a union contract, reception picks «عضو / أسرة» or «والدين»;
+  - (c) the coverage is computed from the item instead of being typed.
+  - This needs a schema change (share columns on list items + a booking field). It is a separate PR after the share lists arrive («هنبعت ليك لوايح تحمّل النقابات»).
+
+### 5.4 Grades: only consultant and specialist for now
+- The syndicate consultation is priced by **two grades only**: استشاري → «كشف الاستشاري» (0001372), أخصائي → «كشف الأخصائي» (0001371).
+- **«كشف أستاذ مساعد» is not needed**; it was never built.
+- The grade screen (#1003, merged) still offers «أستاذ مساعد». Nothing is removed without the owner's order (rule 11). For syndicate pricing, a doctor marked «أستاذ مساعد» would have to be treated as consultant or specialist. Owner: should that option stay, or be hidden?
