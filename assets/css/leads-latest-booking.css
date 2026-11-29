@@ -1,0 +1,12 @@
+/* «آخر حجز» in the lead file (2026-11-29) — Swnw colors only */
+.ld-lb{border:1px solid var(--c-border,#dfe4ee);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:#f7f9fe}
+.ld-lb h4{margin:0 0 8px;font-size:15px;color:#0F369D}
+.ld-lb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px 14px;margin-bottom:10px}
+.ld-lb-row{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.ld-lb-row span{color:var(--c-muted,#5b6575);font-size:12px}
+.ld-lb-row b{color:#16212E;font-weight:600}
+.ld-lb-st{display:inline-block;width:max-content;padding:1px 10px;border-radius:999px;background:#e7ecf8;color:#0F369D}
+.ld-lb-st.st-arrived,.ld-lb-st.st-completed{background:#e4f2eb;color:#2F7D5C}
+.ld-lb-st.st-cancelled,.ld-lb-st.st-no_show{background:#fbe8e5;color:#D0402A}
+.ld-lb-note,.ld-lb-empty{margin:0 0 8px;font-size:12.5px;color:var(--c-muted,#5b6575)}
+.ld-lb-auto{display:inline-block;margin-inline-start:8px;padding:2px 10px;border-radius:999px;background:#e4f2eb;color:#2F7D5C;font-size:12px;vertical-align:middle}
