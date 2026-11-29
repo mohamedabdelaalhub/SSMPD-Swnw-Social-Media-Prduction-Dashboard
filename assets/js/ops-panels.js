@@ -49,8 +49,10 @@
     if (r.dimension === "specialty") return SPEC[r.value] || r.value;
     return r.value;
   }
-  function learningPanel(container) {
+  // opts.barSlot (optional, post performance 2026-11-29): put the «خطة الأسبوع القادم» bar in the screen's top bar instead of above the memory.
+  function learningPanel(container, opts) {
     if (!container || !window.SSMPDDb || !window.SSMPDDb.contentLearnings) return;
+    var barSlot = opts && opts.barSlot;
     var canEdit = role() === "super_admin" || role() === "general_manager";
     window.SSMPDDb.contentLearnings().then(function (rows) {
       if (!container.isConnected) return;
@@ -58,7 +60,8 @@
       var old = container.querySelector(".ops-learn"); if (old) old.remove();
       var byBrand = {}; rows.forEach(function (r) { (byBrand[r.brand] = byBrand[r.brand] || []).push(r); });
       var bar = '<div class="ops-bar"><button type="button" class="btn btn-primary sm" data-ops-weekly>📅 خطة الأسبوع القادم (Brief للوكيل)</button><span class="ops-note">بتستخدم ذاكرة الأداء وتقرير الجمعة وجدول النشر</span></div>';
-      var html = bar + (!rows.length ? "" : '<details class="ops-det"><summary>🧠 ذاكرة المحتوى — القواعد اللي اتعلّمناها <span class="ops-count">' + rows.length + '</span></summary><p class="ops-note">بتتحسب يوميًا من أداء المنشورات (3 منشورات فأكتر لكل قاعدة) وبتتقرا لمّا بنولّد أفكار جديدة. «قوي» = 5 منشورات فأكتر وفرق واضح. لو قاعدة مش منطقية، عطّلها.</p>');
+      if (barSlot && barSlot.isConnected) { barSlot.innerHTML = bar; var tb = barSlot.querySelector("[data-ops-weekly]"); if (tb) tb.onclick = function () { if (window.SSMPDWeeklyPlan) window.SSMPDWeeklyPlan.open(); }; }
+      var html = (barSlot ? "" : bar) + (!rows.length ? "" : '<details class="ops-det"><summary>🧠 ذاكرة المحتوى — القواعد اللي اتعلّمناها <span class="ops-count">' + rows.length + '</span></summary><p class="ops-note">بتتحسب يوميًا من أداء المنشورات (3 منشورات فأكتر لكل قاعدة) وبتتقرا لمّا بنولّد أفكار جديدة. «قوي» = 5 منشورات فأكتر وفرق واضح. لو قاعدة مش منطقية، عطّلها.</p>');
       Object.keys(byBrand).forEach(function (b) {
         html += '<h4>' + esc(BRANDS[b] || (b === "all" ? "كل الصفحات" : b)) + '</h4><div class="ops-rules">' + byBrand[b].map(function (r) {
           var v = VERDICT[r.verdict] || [r.verdict, "info"], ev = r.evidence || {};
