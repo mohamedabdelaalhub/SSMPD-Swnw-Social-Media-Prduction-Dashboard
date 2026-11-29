@@ -16,6 +16,8 @@ drop function if exists clinic_reception.credit_note_refund_check();
 do $$ declare d text; begin
   select def into d from clinic_reception.receipt_fix_saved_defs where sig = 'public.clinic_finance_shift_movements(uuid,date,date,uuid,uuid)';
   if d is not null then execute d; end if;
+  select def into d from clinic_reception.receipt_fix_saved_defs where sig = 'clinic_finance.cash_line_guard()';
+  if d is not null then execute d; end if;
   select pg_get_constraintdef(oid) into d from pg_constraint where conrelid = 'clinic_reception.requests'::regclass and conname = 'requests_kind_check';
   if position('receipt_amount_fix' in d) > 0 then
     execute 'alter table clinic_reception.requests drop constraint requests_kind_check';
@@ -23,5 +25,7 @@ do $$ declare d text; begin
   end if;
 end $$;
 drop table if exists clinic_reception.receipt_fix_saved_defs;
+drop function if exists clinic_finance.receipt_fix_ok(uuid, uuid, numeric);
+drop function if exists clinic_reception.shift_can_pay(uuid);
 notify pgrst, 'reload schema';
 commit;

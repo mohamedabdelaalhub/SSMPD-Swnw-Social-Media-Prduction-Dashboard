@@ -9,7 +9,7 @@
 //  * public.clinic_reception_receipt_fix_context lists the visit's receipts / services / credit for the reception member only.
 const fs = require('fs'), assert = require('node:assert/strict'), boot = require('./helpers/reception-bridge.cjs'), { randomUUID } = require('crypto');
 (async () => {
-  const b = await boot([]); const { db, as, owner, call, fin, id } = b;
+  const b = await boot([]); const { db, as, owner, call, fin, id, key } = b;
   const mig = n => fs.readFileSync('supabase/migrations/' + fs.readdirSync('supabase/migrations').find(x => x.startsWith(n)), 'utf8');
   try {
     await db.exec('reset role');
@@ -18,6 +18,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), boot = require
       create schema if not exists auth; create or replace function auth.uid() returns uuid language sql stable as $f$select public.my_admin_id()$f$;
       create or replace function storage.foldername(n text) returns text[] language sql immutable as $f$select string_to_array(n,'/')$f$;`);
     for (const n of ['20261119030000', '20261115240000', '20261116130000']) await db.exec(mig(n));
+    // the real treasury layer (main / collection registers + cash_line_guard); no main treasury yet → phase A drawers may pay
+    if (!(await db.query("select to_regprocedure('clinic_finance.cash_line_guard()') r")).rows[0].r) for (const n of ['20261017212113', '20261018205000', '20261019001000']) await db.exec(mig(n));
     if (!(await db.query("select to_regprocedure('public.clinic_finance_shift_movements(uuid,date,date,uuid,uuid)') r")).rows[0].r) await db.exec(mig('20261116150000'));
     const M = mig('20261129230000'); await db.exec(M);
     await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
@@ -117,6 +119,30 @@ const fs = require('fs'), assert = require('node:assert/strict'), boot = require
     const p5 = await payment('DRAWER-5'); await owner("update clinic_reception.shifts set status='submitted' where id=$1", [rsh]);
     await as(4); await assert.rejects(() => cmd('request', { ...req, subject_id: p5.id, amount_to: '80', evidence: 'DRAWER-5' }), /اتقفلت/);
 
-    console.log('PASS receipt_amount_fix: 600→360 after FM approval (receipt 360, visit owes 240, drawer −240, not a refund, no fake out row); 300→360 (+60 credit); reject = no change; maker≠checker + reception refused; closed shift refused; credit_note + refund_now in one approval.');
+    // ---- 6) WITH a main treasury: the reception drawer of id(8) is a «collection» register («استلام فقط»).
+    //      cash_line_guard keeps refusing cash OUT of it, except the receipt-fix lines (narrow exception) — and «رجّعتهم كاش» is refused.
+    await owner("update clinic_reception.shifts set status='open' where id=$1", [rsh]);
+    const chart = (a, p) => fin('ledger_command', [a, p, key()]), treasury = (a, p) => fin('treasury_command', [a, p, key()]);
+    await as(1); let parent = null; for (let level = 1; level <= 5; level++) { const ac = await chart('account_create', { code: '01' + '01'.repeat(level - 1), name: 'مستوى ' + level, kind: 'asset', parent_code: parent, is_postable: level === 5 }); parent = ac.code; }
+    await chart('account_create', { code: '0101010102', name: 'خزينة استقبال', kind: 'asset', parent_code: '01010101' });
+    const mainReg = await treasury('register_save', { name: 'الخزينة الرئيسية', treasury_kind: 'main', account_code: parent, assigned_to: id(3), limit: 1000 });
+    const sub = await treasury('register_save', { name: 'rec8', treasury_kind: 'collection', account_code: '0101010102', assigned_to: id(8), parent_register_id: mainReg.id });
+    assert.equal(sub.operation_mode, 'receive');
+    await as(8); const fsh8 = await call('clinic_booking_shift', ['open', { register_id: sub.id }, key()]);
+    const rreg8 = (await owner("insert into clinic_reception.registers(workspace_id,name,direction) values($1,'rec8','both') returning id", [ws]))[0].id;
+    const rsh8 = (await owner("insert into clinic_reception.shifts(workspace_id,register_id,cashier_id,status,finance_shift_id) values($1,$2,$3,'open',$4) returning id", [ws, rreg8, id(8), fsh8]))[0].id;
+    const cash8 = async () => Number((await owner('select clinic_finance.shift_cash($1) c', [fsh8]))[0].c);
+    const i6 = await inv(600); await as(8); await cmd('collect', { patient_id: pat, method: 'cash', amount: '600', reference: 'DRAWER-8', shift_id: rsh8, invoice_id: i6, confirm_duplicate: true });
+    const p6 = await payment('DRAWER-8'); const k0 = await cash8(); assert.equal(k0, 600, 'collection drawer holds the 600');
+    const ctx8 = await call('clinic_reception_receipt_fix_context', [ws, ap]); assert.equal(ctx8.my_shift_can_pay, false, 'collection drawer cannot pay');
+    const q6 = await cmd('request', { ...req, subject_id: p6.id, amount_to: '360', evidence: 'DRAWER-8' });
+    await as(3); await cmd('request_review', { id: q6.id || q6, approve: true, note: 'راجعت الدرج' });
+    assert.equal(+(await payment('DRAWER-8')).amount, 360); assert.equal(await cash8(), 360, 'the receipt fix leaves the «استلام فقط» drawer (narrow guard exception)'); await balanced();
+    // the guard still refuses any other cash out of the collection drawer
+    await as(8); await db.exec('reset role');
+    await assert.rejects(() => db.query("select clinic_finance.post('expense',gen_random_uuid(),'اختبار صرف',$1,'5299','1111',10)", [fsh8]), /للاستلام فقط|الرئيسية فقط/);
+    await as(8); await assert.rejects(() => cmd('request', { kind: 'credit_note', subject_id: i6, amount: '100', reason: 'اختبار', evidence: 'x2', refund_now: { amount: '100', shift_id: rsh8 } }), /للاستلام بس/, '«رجّعتهم كاش» refused on a collection drawer');
+
+    console.log('PASS receipt_amount_fix: 600→360 after FM approval (receipt 360, visit owes 240, drawer −240, not a refund, no fake out row); 300→360 (+60 credit); reject = no change; maker≠checker + reception refused; closed shift refused; credit_note + refund_now in one approval; with a main treasury the fix works on a «استلام فقط» drawer while other cash-out and «رجّعتهم كاش» stay refused.');
   } finally { await db.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

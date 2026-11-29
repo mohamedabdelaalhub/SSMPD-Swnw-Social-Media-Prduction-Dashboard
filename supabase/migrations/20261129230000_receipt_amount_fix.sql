@@ -21,6 +21,8 @@
 --     drawer allowed to pay, cash available, never above the patient's credit).
 --  3) public.clinic_reception_receipt_fix_context(workspace, appointment): read-only — the visit's receipts, services and the
 --     patient's credit, for the screen. Needs the 'collect' right in the workspace.
+--  4) clinic_finance.cash_line_guard: narrow exception for the receipt-fix lines only (clinic_finance.receipt_fix_ok), so a lower
+--     fix works on a «استلام فقط» collection drawer; clinic_reception.shift_can_pay() = the same rule, used for «رجّعتهم كاش».
 -- Rename-wrap of clinic_reception.review_operation (saved as review_operation_before_amount_fix); everything else unchanged.
 -- Rollback: supabase/rollbacks/20261129230000_receipt_amount_fix.rollback.sql
 begin;
@@ -40,6 +42,49 @@ begin
     execute 'alter table clinic_reception.requests add constraint requests_kind_check ' || nd;
   end if;
 end $$;
+
+-- ---------- cash leaving a collection drawer ----------
+-- clinic_finance.cash_line_guard refuses ANY cash credit on a non-main register while a main treasury exists (only whitelisted
+-- sources pass). A lower «تصحيح مبلغ إيصال» takes back cash that was only recorded, never received, so it gets the same narrow
+-- exception shape as drawer_payout / employee_debt: only these two reception sources, only when the reception journal row is
+-- the receipt fix of a PENDING receipt_amount_fix request on that very shift, and only for that amount. Old body saved for rollback.
+create table if not exists clinic_reception.receipt_fix_saved_defs(sig text primary key, def text not null);
+revoke all on clinic_reception.receipt_fix_saved_defs from public, anon, authenticated;
+
+create or replace function clinic_finance.receipt_fix_ok(p_journal uuid, p_shift uuid, p_amount numeric) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_reception.journal j
+                   join clinic_reception.journal_lines l on l.entry_id = j.id and l.credit > 0
+                   join clinic_reception.shifts rs on rs.id = nullif(j.dimensions->>'shift_id', '')::uuid
+                   join clinic_reception.requests q on q.id = nullif(j.dimensions->>'request_id', '')::uuid
+                  where j.id = p_journal and j.source in ('receipt_amount_fix', 'receipt_amount_fix_ar')
+                    and q.kind = 'receipt_amount_fix' and q.status = 'pending'
+                    and rs.finance_shift_id = p_shift and (p_amount is null or l.credit = p_amount))
+$$;
+revoke all on function clinic_finance.receipt_fix_ok(uuid, uuid, numeric) from public, anon, authenticated;
+
+do $$
+declare d text; a constant text := $a$and e.source<>'treasury_transfer_out'$a$;
+  b constant text := $b$and e.source<>'treasury_transfer_out' and not (e.source in ('reception_receipt_amount_fix','reception_receipt_amount_fix_ar') and clinic_finance.receipt_fix_ok(e.source_id,e.shift_id,new.credit))$b$;
+begin
+  if to_regprocedure('clinic_finance.cash_line_guard()') is null then raise exception 'cash_line_guard غير موجودة'; end if;
+  d := pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure);
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'نقطة الربط في cash_line_guard اتغيّرت (md5 %)', md5(d); end if;
+  insert into clinic_reception.receipt_fix_saved_defs values ('clinic_finance.cash_line_guard()', d) on conflict (sig) do update set def = excluded.def;
+  execute replace(d, a, b);
+end $$;
+
+-- may this reception shift hand cash OUT? its reception register is not «استلام» AND its finance register may pay (main, or no main
+-- treasury configured yet, or not a collection register) — the same rule cash_line_guard enforces.
+create or replace function clinic_reception.shift_can_pay(p_shift uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce((select rr.direction <> 'receive'
+      and (fr.id is null or fr.treasury_kind = 'main' or not exists (select 1 from clinic_finance.registers m where m.treasury_kind = 'main'))
+    from clinic_reception.shifts rs join clinic_reception.registers rr on rr.id = rs.register_id
+    left join clinic_finance.shifts fs on fs.id = rs.finance_shift_id left join clinic_finance.registers fr on fr.id = fs.register_id
+    where rs.id = p_shift), false)
+$$;
+revoke all on function clinic_reception.shift_can_pay(uuid) from public, anon, authenticated;
 
 -- ---------- request time: validate, take the amounts from the receipt itself ----------
 create or replace function clinic_reception.receipt_amount_fix_check() returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
@@ -88,8 +133,7 @@ begin
   if amt <= 0 or amt > new.amount then raise exception 'المبلغ اللي رجّعته أكبر من فرق السعر'; end if;
   select * into sh from clinic_reception.shifts where id = nullif(rn->>'shift_id', '')::uuid and workspace_id = new.workspace_id and status = 'open' and cashier_id = new.created_by;
   if not found then raise exception 'افتح ورديتك الأول — الفلوس اللي رجعت طلعت من درجك'; end if;
-  select * into reg from clinic_reception.registers where id = sh.register_id;
-  if reg.direction = 'receive' then raise exception 'الدرج ده للاستلام بس ومينفعش يصرف؛ اختار «يفضلوا رصيد ليه»'; end if;
+  if not clinic_reception.shift_can_pay(sh.id) then raise exception 'الدرج ده للاستلام بس ومينفعش يصرف؛ اختار «يفضلوا رصيد ليه»'; end if;
   return new;
 end $$;
 drop trigger if exists trg_credit_note_refund_check on clinic_reception.requests;
@@ -118,8 +162,7 @@ begin
       select patient_id into v_patient from clinic_reception.invoices where id = r.subject_id;
       select * into sh from clinic_reception.shifts where id = nullif(rn->>'shift_id', '')::uuid and workspace_id = p_workspace and status = 'open' and cashier_id = r.created_by;
       if not found then raise exception 'وردية الموظف اللي رجّع الفلوس اتقفلت؛ ارفض الطلب واطلب «إشعار دائن» وسجّل الفرق في مراجعة الوردية'; end if;
-      select * into reg from clinic_reception.registers where id = sh.register_id;
-      if reg.direction = 'receive' then raise exception 'الدرج ده للاستلام بس ومينفعش يصرف'; end if;
+      if not clinic_reception.shift_can_pay(sh.id) then raise exception 'الدرج ده للاستلام بس ومينفعش يصرف'; end if;
       credit := greatest(-clinic_reception.balance(p_workspace, '2150', 'patient_id', v_patient::text), 0);
       if amt <= 0 or amt > credit then raise exception 'المبلغ اللي رجع أكبر من رصيد المريض بعد الإشعار'; end if;
       insert into clinic_reception.requests(workspace_id, kind, subject_id, amount, payload, reason, evidence, status, created_by, reviewed_by, review_note)
@@ -196,7 +239,7 @@ begin
     'appointment_id', ap.id, 'visit_id', v.id, 'patient_id', ap.patient_id,
     'credit', greatest(-clinic_reception.balance(p_workspace, '2150', 'patient_id', ap.patient_id::text), 0),
     'my_shift_id', (select s.id from clinic_reception.shifts s where s.workspace_id = p_workspace and s.cashier_id = me and s.status = 'open' order by s.opened_at desc limit 1),
-    'my_shift_can_pay', coalesce((select r.direction <> 'receive' from clinic_reception.shifts s join clinic_reception.registers r on r.id = s.register_id where s.workspace_id = p_workspace and s.cashier_id = me and s.status = 'open' order by s.opened_at desc limit 1), false),
+    'my_shift_can_pay', coalesce((select clinic_reception.shift_can_pay(s.id) from clinic_reception.shifts s where s.workspace_id = p_workspace and s.cashier_id = me and s.status = 'open' order by s.opened_at desc limit 1), false),
     'invoices', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'description', i.description, 'amount', i.amount, 'payer_amount', i.payer_amount,
         'credited', i.credit_amount, 'due', clinic_reception.due(i.id), 'paid', coalesce((select sum(al.amount) from clinic_reception.allocations al where al.invoice_id = i.id), 0),
         'pending', exists(select 1 from clinic_reception.requests q where q.workspace_id = p_workspace and q.subject_id = i.id and q.kind in ('credit_note', 'service_void') and q.status = 'pending'))
@@ -219,8 +262,6 @@ grant execute on function public.clinic_reception_receipt_fix_context(uuid, uuid
 
 -- ---------- «حركة الوردية»: the receipt row already shows the corrected amount, so the correction lines are not money OUT ----------
 -- In-place anchor patch (exactly once), old body saved for rollback. Same treatment as method_fix.
-create table if not exists clinic_reception.receipt_fix_saved_defs(sig text primary key, def text not null);
-revoke all on clinic_reception.receipt_fix_saved_defs from public, anon, authenticated;
 do $$
 declare d text; n int; a constant text := $a$where j.source not in ('method_fix'))$a$;
   b constant text := $b$where j.source not in ('method_fix') and j.source not like 'receipt\_amount\_fix%')$b$;
