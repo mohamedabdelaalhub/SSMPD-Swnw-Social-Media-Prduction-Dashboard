@@ -14,7 +14,7 @@ Per company and group (7 outpatient groups):
   * otherwise the company's «اللايحة الأساسية» at 0%;
   * otherwise it is listed as a question for Mahmoud.
 Company → contract: entity names are compared with spaces/hamza/taa-marbuta folded, on the full name or its Arabic part only
-(«ميدنت MedNet» → «ميدنت»); exactly one entity with an active/draft contract must match — two live entities that fold to
+(«ميدنت MedNet» → «ميدنت»); exactly one entity with an active/negotiating contract must match — two live entities that fold to
 the same name (e.g. «صحة وان» and «صحة وان Sehha One») make the statement skip with a NOTICE, never guess.
 Sheet names are NOT merged with each other (Dina 2026-11-29): «صحة وان» and «صحة وان Sehha One» stay two entities, else the statement is skipped
 (NOTICE). Lists: name contains the list name (hamza folded) and the year; exactly one must match. Nothing is guessed.
@@ -49,7 +49,7 @@ def entity_where(company):
     company = LIVE_NAME.get(company, company)
     keys = sorted({norm(company), norm(arabic_part(company))} - {''})
     return (f"from public.contracting_entity_contracts k join public.contracting_entities e on e.id = k.entity_id "
-            f"where k.status in ('active','draft') and {NORM_SQL} in ({', '.join(q(x) for x in keys)})")
+            f"where k.status in ('active','negotiating') and {NORM_SQL} in ({', '.join(q(x) for x in keys)})")
 
 def contract_sql(company):
     return f"(select k.id {entity_where(company)} order by (k.status = 'active') desc, k.start_date desc limit 1)"
@@ -64,7 +64,7 @@ OWNER_SAME = {'صحة وان': 'صحة وان Sehha One', 'ميدى كارد': '
               'ميدكونسلت': 'ميدي كونسلت MediConsult', 'Mediconsult': 'ميدي كونسلت MediConsult',
               'نقابة الاطباء': 'نقابة الأطباء'}
 # sheet name → the entity name on live (owner 2026-11-29: «مشروع علاج نقابة الأطباء», linked to the syndicate 2026 list)
-LIVE_NAME = {'نقابة الأطباء': 'مشروع علاج نقابة الأطباء'}
+LIVE_NAME = {'نقابة الأطباء': 'مشروع علاج نقابة الأطباء', 'ميدكارد': 'ميد كارد', 'ميدي كونسلت MediConsult': 'ميدي كونسلت'}
 
 def main(src, out, discounts=''):
     DISCOUNT_KEYS.update(key(x) for x in discounts.split(',') if x.strip())
