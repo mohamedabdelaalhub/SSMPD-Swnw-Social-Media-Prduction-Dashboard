@@ -122,10 +122,13 @@ function wire(box){
  var sb=box.querySelector('[data-rdr-search]');if(sb)sb.oninput=function(){applyFilter(box);};
  box.querySelectorAll('[data-rdr-kindf]').forEach(function(b){b.onclick=function(){box.querySelectorAll('[data-rdr-kindf]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');applyFilter(box);};});
  var bk=box.querySelector('[data-rdr-back]');if(bk)bk.onclick=function(){if(w.SSMPDBackNav)w.SSMPDBackNav.back();};
- box.querySelectorAll('[data-rdr-ok]').forEach(function(b){b.onclick=function(){b.disabled=true;rpc('review',{id:b.getAttribute('data-rdr-ok'),ok:true}).then(function(){toast('اتوافق');load(box);},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
- box.querySelectorAll('[data-rdr-no]').forEach(function(b){b.onclick=function(){var n=w.prompt('سبب الرفض؟');if(!n||n.trim().length<3)return;b.disabled=true;rpc('review',{id:b.getAttribute('data-rdr-no'),ok:false,note:n.trim()}).then(function(){toast('اترفض');load(box);},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
+ box.querySelectorAll('[data-rdr-ok]').forEach(function(b){b.onclick=function(){b.disabled=true;rpc('review',{id:b.getAttribute('data-rdr-ok'),ok:true}).then(function(){toast('اتوافق ✓');load(box);decided();},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
+ box.querySelectorAll('[data-rdr-no]').forEach(function(b){b.onclick=function(){var n=w.prompt('سبب الرفض؟');if(!n||n.trim().length<3)return;b.disabled=true;rpc('review',{id:b.getAttribute('data-rdr-no'),ok:false,note:n.trim()}).then(function(){toast('اترفض');load(box);decided();},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
  box.querySelectorAll('[data-rdr-file]').forEach(function(b){b.onclick=function(){var c=client();if(!c||!c.storage)return;Promise.resolve(c.storage.from(BUCKET).createSignedUrl(b.getAttribute('data-rdr-file'),300)).then(function(r){if(r&&r.data&&r.data.signedUrl)w.open(r.data.signedUrl,'_blank','noopener');else toast('تعذر فتح الفاتورة','error');});};});}
 function fill(){var box=d.querySelector('[data-drawer-requests]');if(box)load(box);}
+/* 2026-11-29: a decision here refreshes the «طلبات مستنية موافقة» inbox; a decision there refreshes this list (no manual refresh) */
+function decided(){try{d.dispatchEvent(new w.CustomEvent('swnw:approval-decided',{detail:{from:'drawer-requests',source:'drawer_request'}}));}catch(_){}}
+d.addEventListener('swnw:approval-decided',function(e){if(e&&e.detail&&e.detail.from!=='drawer-requests')fill();});
 var prior=w.SSMPDFinanceControls;
 if(prior&&prior.panel){w.SSMPDFinanceControls=Object.assign({},prior,{panel:function(tab,dd,h){if(tab!=='drawer-requests')return prior.panel(tab,dd,h);setTimeout(fill,0);return '<div class="rse rdr" data-drawer-requests><p class="rse-note">جاري التحميل…</p></div>';}});}
 w.SSMPDDrawerRequests={decorate:decorate,load:load,state:state,_t:{cardHtml:cardHtml,inboxHtml:inboxHtml,listHtml:listHtml,payModal:payModal}};
