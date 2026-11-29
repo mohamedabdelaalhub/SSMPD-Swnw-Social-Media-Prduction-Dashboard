@@ -273,7 +273,7 @@ end $$;
 -- ===== test =====
 do $t$
 declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; fm_sub uuid; rec2_sub uuid; me uuid; fm uuid; w uuid; pr uuid; svc uuid; person uuid; pat uuid;
-  ap uuid; v uuid; i1 uuid; i2 uuid; i3 uuid; i4 uuid; freg uuid; fsh uuid; rreg uuid; rsh uuid; p record; q uuid; r jsonb; c0 numeric; c1 numeric; cr0 numeric; n int; ref text;
+  ap uuid; v uuid; canpay boolean; i1 uuid; i2 uuid; i3 uuid; i4 uuid; freg uuid; fsh uuid; rreg uuid; rsh uuid; p record; q uuid; r jsonb; c0 numeric; c1 numeric; cr0 numeric; n int; ref text;
 begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
   select id into me from public.admins where user_id = mazen;
@@ -403,8 +403,10 @@ begin
   begin perform public.clinic_reception_command(w, 'collect', jsonb_build_object('patient_id', pat, 'method', 'cash', 'amount', '600', 'reference', ref, 'shift_id', rsh, 'invoice_id', i4, 'confirm_duplicate', true), gen_random_uuid());
   exception when others then insert into _r(step, ok, detail) values ('Mazen collects 600 (2)', false, left(sqlerrm, 200)); end;
   execute 'reset role'; c1 := clinic_finance.shift_cash(fsh); cr0 := greatest(-clinic_reception.balance(w, '2150', 'patient_id', pat::text), 0);
+  canpay := clinic_reception.shift_can_pay(rsh);   -- as postgres (the helper is internal; the app reaches it only through SECURITY DEFINER functions)
+  insert into _r(step, ok, detail) values ('drawer can pay? (shift_can_pay)', true, canpay::text);
   execute 'set local role authenticated';
-  if not clinic_reception.shift_can_pay(rsh) then
+  if not canpay then
     begin perform public.clinic_reception_command(w, 'request', jsonb_build_object('kind', 'credit_note', 'subject_id', i4, 'amount', '240', 'reason', 'السعر الصح 360', 'evidence', 'تعاقد اختبار',
           'refund_now', jsonb_build_object('amount', '240', 'shift_id', rsh, 'reference', 'كاش من الدرج')), gen_random_uuid());
       insert into _r(step, ok, detail) values ('«رجّعتهم كاش» on a «استلام فقط» drawer → refused', false, 'NOT refused');
