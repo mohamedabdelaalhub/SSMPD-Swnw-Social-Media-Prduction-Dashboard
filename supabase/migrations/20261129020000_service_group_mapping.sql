@@ -11,6 +11,7 @@
 --                 الجراحة*، الكيماوي*، الخدمات المنزلية*   (* = waiting for the owner's answer; edit this list before applying)
 -- Plus per-service overrides: an active service whose name starts with «كشف» / «إعادة كشف» but sits in a specialty category
 -- goes to الكشف, so a contract's consultation rule covers every consultation (the dry run lists them by name for review).
+-- Dental consultations (dental category or «أسنان» in the name) are NOT moved: they stay in الأسنان.
 -- Category names are matched with أ/إ/آ→ا, ة→ه, ى→ي folded (the live catalog spells «الاشعة», «الاسنان»); every live spelling
 -- of a category is mapped.
 -- Safe on re-run: a category already mapped to the same group is skipped; one mapped to a DIFFERENT group stops the
@@ -49,6 +50,8 @@ begin
   end loop;
   for s in select p.id, p.name, p.category from public.pricing_services p
            where p.active and p.name ~ '^\s*(كشف|إعادة كشف|اعادة كشف)'
+             -- dental consultations stay in الأسنان (Mednet: كشف 300 but كشف الأسنان 30 → an own-list exception, not the consult rule)
+             and translate(coalesce(p.category, ''), 'أإآ', 'ااا') !~ 'اسنان' and translate(p.name, 'أإآ', 'ااا') !~ 'اسنان'
              and coalesce((select group_code from clinic_prices.service_group_categories c where c.category = p.category), '') <> 'consult'
              and not exists (select 1 from clinic_prices.service_group_services o where o.service_id = p.id)
   loop
