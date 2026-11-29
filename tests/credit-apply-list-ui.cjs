@@ -55,7 +55,7 @@ const DATA = { workspace: { id: 'w', mode: 'live' },
           assert.match(opts[0][1], /^هاجر تجريبية — كشف استشاري — باقي 360.* — رصيده 600/, width + ' line format');
           assert.ok(!opts.some(o => /خلود|باسم|كريم/.test(o[1])), width + ' paid / no-credit patients hidden');
           // «اكتب للبحث…» filters by file number and by name
-          const q = page.locator('.rx-modal [data-ss-q]'); assert.ok(await q.count(), width + ' search box');
+          await page.waitForSelector('.rx-modal [data-ss-q]', { timeout: 5000 }); const q = page.locator('.rx-modal [data-ss-q]');   // select-search adds it right after the window opens
           await q.fill('F-104'); let left = await page.$$eval('.rx-modal select[name="invoice_id"] option', o => o.filter(x => x.value).map(x => x.value));
           assert.deepEqual(left, ['i4'], width + ' file number filters'); await q.fill('هاجر');
           left = await page.$$eval('.rx-modal select[name="invoice_id"] option', o => o.filter(x => x.value).map(x => x.value)); assert.deepEqual(left, ['i1'], width + ' name filters');
