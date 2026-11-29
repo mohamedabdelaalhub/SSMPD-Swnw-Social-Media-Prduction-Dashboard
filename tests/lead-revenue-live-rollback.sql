@@ -4,8 +4,9 @@
 --   a general manager / super admin: lead_revenue_summary for agent / department / source / campaign — rows add up to the totals,
 --     net = collected − doctor − referral − platform, collected equals an independent sum of allocations − approved credit notes /
 --     voids on invoices of lead-attributed live visits;
---   a customer_service account (main role or admin_extra_roles): summary refused; lead_collected on its own assigned lead ok;
---     lead_collected AND lead_latest_booking on an UNASSIGNED lead refused (the fix);
+--   a customer_service account (main role or admin_extra_roles; one without the leads-archive grant if any, else the one WITH it):
+--     summary refused; lead_collected on its own assigned lead ok; an UNASSIGNED lead: allowed with the grant (it reads all leads by
+--     design), and refused (lead_collected AND lead_latest_booking — the fix) once the grant is switched off inside this transaction;
 --   Mazen (reception): lead_collected ok; the rollback body restores the previous lead_latest_booking.
 -- Output: one table (step, ok, detail); a step that did not run = false. No patient names.
 do $g$ begin
@@ -189,13 +190,14 @@ begin
   select a.id, a.user_id, a.role into boss from public.admins a where a.active and a.user_id is not null
      and (a.role in ('general_manager', 'super_admin') or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('general_manager', 'super_admin')))
    order by (a.role = 'general_manager') desc, a.name limit 1;
-  select a.id, a.user_id into cs from public.admins a where a.active and a.user_id is not null
+  -- prefer a customer_service account WITHOUT the leads-archive grant; fall back to one WITH it (live has only that today)
+  select a.id, a.user_id, coalesce(a.has_leads_archive_access, false) grant_ into cs from public.admins a where a.active and a.user_id is not null
      and (a.role = 'customer_service' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'customer_service'))
-     and a.role not in ('super_admin', 'general_manager', 'reception') and coalesce(a.has_leads_archive_access, false) = false
+     and a.role not in ('super_admin', 'general_manager', 'reception')
      and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'reception'))
-   order by a.name limit 1;
-  insert into _r(step, ok, detail) values ('accounts: manager / customer_service (no archive grant) / Mazen', boss.id is not null and cs.id is not null and me is not null,
-    coalesce(boss.role, '—') || case when cs.id is null then ' — no customer_service without the archive grant' else '' end);
+   order by coalesce(a.has_leads_archive_access, false), a.name limit 1;
+  insert into _r(step, ok, detail) values ('accounts: manager / customer_service / Mazen', boss.id is not null and cs.id is not null and me is not null,
+    coalesce(boss.role, '—') || case when cs.id is null then ' — no customer_service account' when cs.grant_ then ' — customer_service HAS the leads-archive grant' else ' — customer_service without grant' end);
 
   -- independent collected (as postgres)
   select coalesce(sum(greatest(coalesce((select sum(al.amount) from clinic_reception.allocations al where al.invoice_id = i.id), 0)
@@ -235,15 +237,37 @@ begin
       insert into _r(step, ok, detail) values ('customer_service: lead_collected own lead', err is null and x ? 'collected' and not x ? 'net', coalesce(err, x::text));
     end if;
     select id into free from public.leads where assigned_to is null order by created_at desc limit 1;
-    if free is null then insert into _r(step, ok, detail) values ('customer_service: unassigned lead refused (both RPCs)', false, 'no unassigned lead');
+    if free is null then
+      insert into _r(step, ok, detail) values ('customer_service: unassigned lead as is', false, 'no unassigned lead');
+      insert into _r(step, ok, detail) values ('customer_service WITHOUT grant: unassigned lead refused (both RPCs)', false, 'no unassigned lead');
     else
+      -- 1) the account as it is: with the grant it reads every lead by design (owner 2026-11-25 «الليدز تشوف كلها»), so allowed
+      err := null;
+      begin execute 'set local role authenticated'; x := public.lead_collected(free); x := public.lead_latest_booking(free); execute 'reset role'; err := 'allowed';
+      exception when insufficient_privilege then execute 'reset role'; err := 'refused'; when others then execute 'reset role'; err := sqlerrm; end;
+      insert into _r(step, ok, detail) values ('customer_service: unassigned lead as is',
+        (cs.grant_ and err = 'allowed') or (not cs.grant_ and err = 'refused'),
+        err || case when cs.grant_ then ' — expected allowed: the leads-archive grant reads all leads' else ' — expected refused: no grant, not assigned' end);
+      -- 2) the fix itself: the same account with the grant switched off INSIDE this transaction only (rolled back)
+      if cs.grant_ then
+        execute 'reset role';
+        begin update public.admins set has_leads_archive_access = false where id = cs.id; err := null;
+        exception when others then err := 'could not switch the grant off in the transaction: ' || sqlerrm; end;
+      end if;
+      if err is not null and err <> 'allowed' and err <> 'refused' then
+        insert into _r(step, ok, detail) values ('customer_service WITHOUT grant: unassigned lead refused (both RPCs)', false, err);
+      else
+      err := null;
       begin execute 'set local role authenticated'; x := public.lead_collected(free); execute 'reset role'; err := 'lead_collected not refused';
       exception when insufficient_privilege then execute 'reset role'; err := null; when others then execute 'reset role'; err := sqlerrm; end;
       if err is null then
         begin execute 'set local role authenticated'; x := public.lead_latest_booking(free); execute 'reset role'; err := 'lead_latest_booking not refused';
         exception when insufficient_privilege then execute 'reset role'; err := null; when others then execute 'reset role'; err := sqlerrm; end;
       end if;
-      insert into _r(step, ok, detail) values ('customer_service: unassigned lead refused (both RPCs)', err is null, err);
+      insert into _r(step, ok, detail) values ('customer_service WITHOUT grant: unassigned lead refused (both RPCs)', err is null,
+        coalesce(err, 'refused') || case when cs.grant_ then ' (grant switched off in this transaction only)' else '' end);
+      end if;
+      if cs.grant_ then begin update public.admins set has_leads_archive_access = true where id = cs.id; exception when others then null; end; end if;
     end if;
   end if;
 
@@ -263,9 +287,9 @@ insert into _r(step, ok, detail) values ('rollback body removes it', to_regproce
   and to_regprocedure('public.lead_revenue_summary(date,date,text)') is null and to_regprocedure('public.lead_latest_booking(uuid)') is not null, null);
 
 insert into _r(step, ok, detail)
-  select x, false, 'did not run' from unnest(array['accounts: manager / customer_service (no archive grant) / Mazen', 'manager summary by agent',
+  select x, false, 'did not run' from unnest(array['accounts: manager / customer_service / Mazen', 'manager summary by agent',
     'manager summary by department', 'manager summary by source', 'manager summary by campaign', 'collected = independent sum',
-    'customer_service: summary refused', 'customer_service: lead_collected own lead', 'customer_service: unassigned lead refused (both RPCs)',
+    'customer_service: summary refused', 'customer_service: lead_collected own lead', 'customer_service: unassigned lead as is', 'customer_service WITHOUT grant: unassigned lead refused (both RPCs)',
     'Mazen (reception): lead_collected', 'rollback body removes it']) x
   where not exists (select 1 from _r where step = x);
 select step, ok, detail from _r order by n;
