@@ -407,3 +407,5 @@ assets/js/weekly-plan.js
 assets/js/workflow.js
 assets/js/workforce-prices.js
 assets/js/business-day.js
+assets/js/fix-visit-money.js
+assets/js/quick-actions-fab.js

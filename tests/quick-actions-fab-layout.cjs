@@ -1,0 +1,28 @@
+// «⚡ إجراءات سريعة» fixed button (owner 2026-11-29): real browser at 1440 and 390 — it sits right above «✦ اسأل المساعد» (same left edge,
+// no overlap), and the page's last row is fully visible above both buttons when scrolled to the bottom (nothing covered). Real CSS of
+// the assistant button (assets/css/staff-assistant.css) + the real quick-actions-fab.js; a reception user; sample page only.
+const { chromium } = require('playwright'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
+(async () => {
+  const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--no-sandbox'] });
+  try {
+    for (const width of [1440, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      const rows = Array.from({ length: 40 }, (_, i) => '<div class="row" style="height:44px;border:1px solid #ccd;margin:4px 0">صف ' + (i + 1) + '</div>').join('');
+      await page.setContent('<!doctype html><html dir="rtl"><head><style>' + fs.readFileSync('assets/css/staff-assistant.css', 'utf8') + '</style></head><body style="margin:0;padding:16px">' + rows +
+        '<div class="row" id="last" style="height:44px;border:1px solid #ccd">آخر صف</div><button class="sa-fab" data-sa-fab>✦ اسأل المساعد</button></body></html>');
+      await page.evaluate(() => { window.SSMPDAuth = { currentAdmin: { id: 'r1', role: 'reception' } }; window.SSMPDReceptionDrawer = { eligible: () => true, want: () => { window.__want = 1; } }; });
+      await page.addScriptTag({ path: path.resolve('assets/js/quick-actions-fab.js') });
+      await page.waitForSelector('[data-qa-fab]');
+      const q = await page.locator('[data-qa-fab]').boundingBox(), a = await page.locator('[data-sa-fab]').boundingBox();
+      assert.ok(q.y + q.height <= a.y - 4, width + ': quick button is above the assistant button with a gap');
+      assert.ok(Math.abs(q.x - a.x) < 1, width + ': same left edge (' + q.x + ' / ' + a.x + ')');
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const last = await page.locator('#last').boundingBox();
+      assert.ok(last.y + last.height <= q.y, width + ': last row ends above the buttons when scrolled to the bottom (' + (last.y + last.height) + ' ≤ ' + q.y + ')');
+      await page.click('[data-qa-fab]'); assert.equal(await page.evaluate(() => window.__want), 1, 'opens the «إجراءات سريعة» sheet');
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'quick-fab-' + width + '.png') });
+      await page.close();
+    }
+    console.log('PASS quick-actions fab layout 1440/390: above «اسأل المساعد», same edge, no overlap, last row visible, click opens the sheet.');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
