@@ -195,8 +195,8 @@ begin
   insert into _r(step, ok, detail) values ('doctor + service + free slots', pr is not null and svc is not null and coalesce(array_length(slots, 1), 0) > 2, coalesce(array_length(slots, 1), 0)::text || ' slots');
   if pr is null or svc is null or cs.id is null then return; end if;
   -- rolled-back test patients with archive files + leads (as postgres)
-  insert into public.patients(full_name, phone, age, created_by) values ('مريض اختبار تراجع ليد ١', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, me) returning id into p1;
-  insert into public.patients(full_name, phone, age, created_by) values ('مريض اختبار تراجع ليد ٢', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 31, me) returning id into p2;
+  insert into public.patients(full_name, phone, age, created_by) values ('تجربة تراجع ليد أول', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, me) returning id into p1;
+  insert into public.patients(full_name, phone, age, created_by) values ('تجربة تراجع ليد تاني', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 31, me) returning id into p2;
   insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, created_by)
     select w, id, coalesce(patient_code, 'LAB-' || left(gen_random_uuid()::text, 8)), full_name, phone, me from public.patients where id = p1 returning id into rp1;
   insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, created_by)
