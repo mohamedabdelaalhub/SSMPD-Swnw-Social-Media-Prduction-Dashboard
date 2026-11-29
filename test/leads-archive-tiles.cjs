@@ -2,7 +2,10 @@
 // exactly (same calls, same definitions); «فتح» opens the lead modal; «عرض الليدز» filters; Escape/✕/backdrop close. Runs as each role that sees the archive.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const pause=(ms=25)=>new Promise(r=>setTimeout(r,ms));
-const CLOSED=['service_done','rejected','no_response','invalid_number'],H=3600000,now=Date.now();
+// Fixed clock (Cairo noon, 12:00 = 10:00Z in November): «created since Cairo midnight» counted leads made minutes ago, which
+// crossed midnight when the suite ran just after 00:00 Cairo (flake 2026-11-30 00:08: '1' !== '2'). Same instant in the test and the page.
+const FIXED=Date.parse('2026-11-15T10:00:00.000Z');
+const CLOSED=['service_done','rejected','no_response','invalid_number'],H=3600000,now=FIXED;
 const leads=[
  {id:'t1',customer_name:'جديد النهارده',phone_raw:'01000000001',current_status:'new',created_at:new Date(now-5*60000).toISOString()},
  {id:'t2',customer_name:'متابعة النهارده',phone_raw:'01000000002',current_status:'in_progress',created_at:new Date(now-20*60000).toISOString()},
@@ -13,6 +16,7 @@ const leads=[
 (async()=>{for(const role of ['super_admin','general_manager']){
  const dom=new JSDOM('<body><main id="root"></main></body>',{url:'https://example.test',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document,calls=[];
  const employees=[{id:'a',name:'زينة'}],stats={total:leads.length,registrars:employees,employees:[{employee_id:'a',employee_name:'زينة',active:true,count:6,percentage:100,last_registered_at:leads[0].created_at}]};
+ w.eval('('+function(R,F){function D(...a){if(!(this instanceof D))return new R(F).toString();return a.length?new R(...a):new R(F);}D.prototype=R.prototype;D.now=()=>F;D.UTC=R.UTC;D.parse=R.parse;window.Date=D;}+')(Date,'+FIXED+')');
  w.SSMPDAuth={currentAdmin:{id:'me',role}};w.SSMPDToast={show(){}};
  w.SSMPDRoles={hasAnyRole:(m,r)=>r.includes(role),hasRole:(m,r)=>r===role,isSuperAdmin:()=>role==='super_admin'};
  const listLeads=async p=>{calls.push(['listLeads',p]);let l=leads.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at));
