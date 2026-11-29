@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إعلانات Meta Ads — تصور</title>
+<link rel="stylesheet" href="social-expert-shell.css">
+<style>
+/* money line: spend → leads → bookings → revenue */
+.roi{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:var(--side)}
+.roi-h{display:flex;flex-direction:column;justify-content:center;gap:var(--s2);padding:var(--s4) var(--s6);border-inline-end:1px solid var(--line);min-width:260px}
+.roi-h h2{font-size:var(--t-sm);font-weight:700}
+.flow{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:center}
+.st{position:relative;padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:2px}
+.st+.st::before{content:"←";position:absolute;inset-inline-start:-8px;top:50%;margin-top:-12px;font-size:var(--t-lg);line-height:24px;color:var(--ink-3)}
+.st dt{font-size:var(--t-xs);color:var(--ink-3)}
+.st dd{font-size:var(--t-xl);font-weight:700;line-height:1.3}
+.st dd small{font-size:var(--t-xs);font-weight:400;color:var(--ink-3);margin-inline-start:2px}
+.st .sub{font-size:var(--t-xs);color:var(--ink-2)}
+.roas{padding:var(--s4) var(--s6);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.roas dt{font-size:var(--t-xs);color:var(--ink-3)}
+.roas dd{font-size:var(--t-xl);font-weight:700;color:var(--green);line-height:1.3}
+.roas .sub{font-size:var(--t-xs);color:var(--ink-2)}
+.lg-group dl>div{display:flex;flex-direction:column;justify-content:space-between}
+.side .facts div{grid-template-columns:104px minmax(0,1fr)}
+.su-tag{font-size:11px;padding:0 6px;border-radius:4px;background:var(--line-2);color:var(--ink-3)}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.main{min-width:0}
+.ad-row{cursor:pointer}
+.link{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-sm);color:var(--blue);text-decoration:none;font-weight:700}
+.side .who b{display:block;font-size:var(--t-lg);font-weight:700;line-height:1.4}
+.side .who small{font-size:var(--t-xs);color:var(--ink-3)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r-md);background:#fff}
+.mini div{padding:var(--s2) var(--s3);border-inline-start:1px solid var(--line-2)}
+.mini div:first-child{border-inline-start:0}
+.mini dt{font-size:11px;color:var(--ink-3)}
+.mini dd{font-size:var(--t-lg);font-weight:700}
+.m-list{display:none}
+@media (max-width:1100px){.body{grid-template-columns:minmax(0,1fr)}.side{display:none}.roi{flex-direction:column}.roi-h{border-inline-end:0;border-bottom:1px solid var(--line)}}
+@media (max-width:760px){
+  .roi-h{padding:var(--s3) var(--s4);min-width:0}
+  .roi-h .seg{overflow-x:auto;max-width:100%}
+  .flow{grid-template-columns:1fr 1fr}
+  .st{padding:var(--s3) var(--s4)}
+  .st+.st::before{display:none}
+  .st:nth-child(2n){border-inline-start:1px solid var(--line-2)}
+  .st:nth-child(n+3){border-top:1px solid var(--line-2)}
+  .roas{grid-column:1/-1;border-inline-start:0;border-top:1px solid var(--line);padding:var(--s3) var(--s4)}
+  .st dd,.roas dd{font-size:var(--t-lg)}
+  .ledger{grid-template-columns:1fr!important}
+  .lg-group{border-inline-start:0;border-top:1px solid var(--line-2)}
+  .lg-group:first-child{border-top:0}
+  .lg-group dl{grid-auto-flow:row;grid-template-columns:repeat(2,1fr);gap:var(--s2) var(--s4)}
+  .sh p{display:none}
+  .tw{display:none}
+  .m-list{display:block}
+  .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line-2);width:100%;text-align:right}
+  .mrow b{font-size:var(--t-sm);font-weight:700}
+  .mrow small{font-size:var(--t-xs);color:var(--ink-3)}
+  .mrow .r{grid-row:1/3;grid-column:2;text-align:left;font-size:var(--t-xs);color:var(--ink-3)}
+  .mrow .r b{display:block;font-size:var(--t-md);color:var(--ink)}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-title"><h1>إعلانات Meta Ads</h1><p>كل جنيه اتصرف على الإعلانات رجع كام ليد وكام حجز وكام إيراد</p></div>
+  <div class="bar-end">
+    <button class="icon-btn back" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</header>
+
+<section class="roi" id="ma-roi" aria-label="العائد على الصرف">
+  <div class="roi-h"><h2>العائد على الصرف</h2>
+    <div class="seg" role="tablist"><button>آخر 7 أيام</button><button class="on">آخر 28 يوم</button><button>الشهر الحالي</button><button>من البداية</button></div></div>
+  <dl class="flow">
+    <div class="st"><dt>الصرف</dt><dd><span class="num">18,420</span><small>ج</small></dd><span class="sub">من <span class="num">22</span> حملة</span></div>
+    <div class="st"><dt>الليدز</dt><dd class="num">212</dd><span class="sub"><span class="num">131</span> ماسنجر · <span class="num">81</span> فورم</span></div>
+    <div class="st"><dt>الحجوزات</dt><dd class="num">41</dd><span class="sub"><span class="num">19%</span> من الليدز · حضر <span class="num">33</span></span></div>
+    <div class="st"><dt>إيراد</dt><dd><span class="num">96,500</span><small>ج</small></dd><span class="sub">تكلفة الحجز <span class="num">449</span> ج</span></div>
+    <div class="roas"><dt>العائد على الصرف</dt><dd><span class="num">5.2</span><small>×</small></dd><span class="sub"><span class="badge b-ok">داخل الهدف</span></span></div>
+  </dl>
+</section>
+
+<nav class="tabs" role="tablist" aria-label="أقسام الإعلانات">
+  <button class="tab on" role="tab" aria-selected="true">تفاصيل الإعلانات <span class="count num">38</span></button>
+  <button class="tab" role="tab">الأداء حسب التخصص</button>
+  <button class="tab" role="tab">أداء الكرييتف (حسب Creative Group)</button>
+  <button class="tab" role="tab">إسناد الليدز لإعلانات Meta</button>
+  <button class="tab" role="tab">العائد على الصرف</button>
+  <button class="tab" role="tab">الربط بالمحتوى</button>
+  <button class="tab" role="tab">ربط قراءة Meta <span class="su-tag">للسوبر أدمن بس</span></button>
+</nav>
+
+<div class="fbar" aria-label="فلاتر الإعلانات">
+  <label class="fld">الحساب<select id="ma-f-account"><option>الكل</option><option>Swnw Clinics</option></select></label>
+  <label class="fld">الحملة<select id="ma-f-campaign"><option>الكل</option><option>علاج طبيعي — رسايل — نوفمبر</option></select></label>
+  <label class="fld">التخصص<select id="ma-f-specialty"><option>الكل</option><option>علاج طبيعي</option><option>أسنان</option></select></label>
+  <label class="fld">الهدف (Objective)<select id="ma-f-objective"><option>الكل</option><option>MESSAGES</option><option>LEAD_GENERATION</option></select></label>
+  <label class="fld">الحالة<select id="ma-f-status"><option>الكل</option><option>ACTIVE</option><option>PAUSED</option></select></label>
+  <label class="fld">من تاريخ البدء<input type="date" id="ma-f-date" value="2026-11-01"></label>
+  <div class="fbar-acts"><button class="btn btn-quiet" id="ma-f-reset">تصفير الفلاتر</button></div>
+</div>
+
+<div class="ledger" id="ma-kpis" style="grid-template-columns:1.3fr 1.5fr 1fr .8fr">
+  <div class="lg-group"><h3>الصرف</h3><dl>
+    <div><dt>إجمالي الإنفاق</dt><dd><span class="num">18,420</span> <small>ج.م</small></dd></div>
+    <div><dt>تكلفة المحادثة</dt><dd><span class="num">141</span> <small>ج.م</small></dd></div>
+    <div><dt>تكلفة الـ Lead</dt><dd><span class="num">227</span> <small>ج.م</small></dd></div></dl></div>
+  <div class="lg-group"><h3>الوصول</h3><dl>
+    <div><dt>الوصول (Reach)</dt><dd class="num">148,300</dd></div>
+    <div><dt>الظهور (Impressions)</dt><dd class="num">402,910</dd></div>
+    <div><dt>النقرات</dt><dd class="num">6,184</dd></div></dl></div>
+  <div class="lg-group"><h3>النتائج</h3><dl>
+    <div><dt>محادثات ماسنجر</dt><dd class="num">131</dd></div>
+    <div><dt>بيانات تواصل (Leads)</dt><dd class="num">81</dd></div></dl></div>
+  <div class="lg-group"><h3>الحجم</h3><dl>
+    <div><dt>عدد الحملات</dt><dd class="num">22</dd></div>
+    <div><dt>عدد الإعلانات</dt><dd class="num">38</dd></div></dl></div>
+</div>
+
+<div class="body">
+  <section class="main" aria-label="تفاصيل الإعلانات">
+    <div class="sh"><h2>تفاصيل الإعلانات</h2><p>دوس على أي إعلان علشان تشوف كل أرقامه</p></div>
+    <div class="tw" id="ma-ads-table"><table class="dt"><thead><tr>
+      <th>الإعلان</th><th>التخصص</th><th class="n">الإنفاق</th><th class="n">محادثات</th><th class="n">تكلفة المحادثة</th><th class="n">Leads</th><th class="n">CPL</th><th class="n">CTR</th><th>الحالة</th>
+    </tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="m-list" id="ml"></div>
+  </section>
+
+  <aside class="side" aria-label="تفاصيل الإعلان">
+    <div class="side-h"><h2>تفاصيل الإعلان</h2><button class="icon-btn" aria-label="إغلاق" title="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="side-b">
+      <div class="who"><b>ريل — 5 تمارين للضهر</b><small>علاج طبيعي — رسايل — نوفمبر · <span class="badge b-ok">ACTIVE</span></small></div>
+      <dl class="mini"><div><dt>الإنفاق</dt><dd class="num">4,860</dd></div><div><dt>محادثات</dt><dd class="num">47</dd></div><div><dt>Leads</dt><dd class="num">19</dd></div></dl>
+      <dl class="facts">
+        <div><dt>الحملة</dt><dd>علاج طبيعي — رسايل — نوفمبر</dd></div>
+        <div><dt>المجموعة الإعلانية</dt><dd>حدائق الأهرام 25–55 سنة</dd></div>
+        <div><dt>الإعلان</dt><dd>ريل — 5 تمارين للضهر</dd></div>
+        <div><dt>الكرييتف</dt><dd>CG-PT-HOOK-QUESTION</dd></div>
+        <div><dt>التخصص</dt><dd>علاج طبيعي</dd></div>
+        <div><dt>الهدف</dt><dd>MESSAGES</dd></div>
+        <div><dt>الوصول</dt><dd class="n">38,410</dd></div>
+        <div><dt>الظهور</dt><dd class="n">96,220</dd></div>
+        <div><dt>النقرات</dt><dd class="n">1,702</dd></div>
+        <div><dt>CTR</dt><dd class="n">1.77%</dd></div>
+        <div><dt>CPC</dt><dd><span class="num">2.86</span> ج.م</dd></div>
+        <div><dt>CPM</dt><dd><span class="num">50.51</span> ج.م</dd></div>
+        <div><dt>تكلفة المحادثة</dt><dd><span class="num">103</span> ج.م</dd></div>
+        <div><dt>CPL</dt><dd><span class="num">256</span> ج.م</dd></div>
+        <div><dt>المحتوى المرتبط</dt><dd><a class="link" href="#">5 تمارين لآلام الضهر في البيت ←</a></dd></div>
+      </dl>
+    </div>
+  </aside>
+</div>
+<script>
+var R=[
+["ريل — 5 تمارين للضهر","علاج طبيعي — رسايل — نوفمبر","علاج طبيعي",4860,47,"103",19,"256","1.77%","ACTIVE",1],
+["كاروسيل — تقويم الأطفال","أسنان — ليدز — نوفمبر","أسنان",3210,22,"146",14,"229","1.41%","ACTIVE"],
+["صورة — عرض 6 بسعر 5","علاج طبيعي — رسايل — نوفمبر","علاج طبيعي",2740,25,"110",6,"457","1.12%","ACTIVE"],
+["ريل — تبييض بالليزر","أسنان — رسايل — نوفمبر","أسنان",2390,14,"171",9,"266","1.63%","ACTIVE"],
+["فيديو — رأي مريضة الليزر","جلدية — رسايل — نوفمبر","جلدية",1980,9,"220",4,"495","0.94%","PAUSED"],
+["صورة — برنامج التغذية","تغذية — ليدز — نوفمبر","تغذية",1640,6,"273",11,"149","1.08%","ACTIVE"],
+["ريل — افتتاح الجلدية","جلدية — وعي — نوفمبر","جلدية",1210,3,"403",2,"605","0.71%","PAUSED"],
+["كاروسيل — الحشو التجميلي","أسنان — ليدز — نوفمبر","أسنان",980,5,"196",8,"123","1.29%","ACTIVE"]];
+function f(n){return typeof n==="number"?n.toLocaleString("en-US"):n}
+document.getElementById("tb").innerHTML=R.map(function(r){return '<tr class="ad-row'+(r[10]?' on':'')+'" tabindex="0"><td class="t"><b>'+r[0]+'</b><small>'+r[1]+'</small></td><td>'+r[2]+'</td><td class="n">'+f(r[3])+'</td><td class="n">'+r[4]+'</td><td class="n">'+r[5]+'</td><td class="n">'+r[6]+'</td><td class="n">'+r[7]+'</td><td class="n">'+r[8]+'</td><td><span class="badge '+(r[9]==="ACTIVE"?'b-ok':'b-mute')+'">'+r[9]+'</span></td></tr>'}).join("");
+document.getElementById("ml").innerHTML=R.map(function(r){return '<button class="mrow"><b>'+r[0]+'</b><span class="r"><b class="num">'+f(r[3])+' ج.م</b><bdi>CPL '+r[7]+'</bdi></span><small>'+r[2]+' · '+r[4]+' محادثات · <bdi>'+r[6]+' Leads</bdi> · <bdi>'+r[9]+'</bdi></small></button>'}).join("");
+</script>
+</body>
+</html>

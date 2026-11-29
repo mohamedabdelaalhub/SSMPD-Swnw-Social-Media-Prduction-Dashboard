@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وكيل الإعلانات — تصور</title>
+<link rel="stylesheet" href="social-expert-shell.css">
+<style>
+html,body{height:100%}
+.app{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr}
+.status{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap}
+.status .sep{color:var(--line)}
+.panes{display:grid;grid-template-columns:360px minmax(0,1fr) 312px;min-height:0}
+.pane{min-height:0;display:flex;flex-direction:column;overflow:auto}
+.list{border-inline-end:1px solid var(--line)}
+.lh{display:flex;align-items:center;justify-content:space-between;padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
+.row{position:relative;display:flex;flex-direction:column;gap:var(--s1);width:100%;padding:var(--s3) var(--s4);text-align:right;border-bottom:1px solid var(--line-2)}
+.row:hover{background:#FAFBFC}
+.row.on{background:var(--blue-50)}
+.row.on::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:var(--blue)}
+.row-top{display:flex;align-items:center;gap:var(--s2)}
+.row-top b{font-size:var(--t-md);font-weight:700;flex:1;min-width:0}
+.row small{font-size:var(--t-xs);color:var(--ink-3)}
+.row .money{font-size:var(--t-xs);color:var(--ink-2)}
+/* detail */
+.dh{display:flex;align-items:center;gap:var(--s3);min-height:64px;padding:var(--s3) var(--s6);border-bottom:1px solid var(--line)}
+.dh-t{display:flex;flex-direction:column;min-width:0}
+.dh-t b{font-size:var(--t-lg);font-weight:700;line-height:1.4}
+.dh-t small{font-size:var(--t-xs);color:var(--ink-3)}
+.dh .end{margin-inline-start:auto;display:flex;gap:var(--s1)}
+.db{flex:1;padding:var(--s6);display:flex;flex-direction:column;gap:var(--s6);max-width:760px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r-md)}
+.mini div{padding:var(--s3) var(--s4);border-inline-start:1px solid var(--line-2)}
+.mini div:first-child{border-inline-start:0}
+.mini dt{font-size:var(--t-xs);color:var(--ink-3)}
+.mini dd{font-size:var(--t-lg);font-weight:700}
+.prose h3{font-size:var(--t-xs);font-weight:700;color:var(--ink-3);margin-bottom:var(--s1)}
+.prose p{font-size:var(--t-md);line-height:1.75}
+.prose+.prose{margin-top:calc(-1 * var(--s2))}
+.why{border-inline-start:3px solid var(--blue-100);padding-inline-start:var(--s4)}
+.meta-line{display:flex;gap:var(--s4);font-size:var(--t-xs);color:var(--ink-3)}
+.decide{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s6);border-top:1px solid var(--line);background:#fff;position:sticky;bottom:0}
+.decide .grow{flex:1}
+.decide .note{max-width:420px}
+/* rail */
+.rail{border-inline-start:1px solid var(--line);background:var(--side)}
+.rail .blk{padding:var(--s5);border-bottom:1px solid var(--line)}
+.rail .facts div{grid-template-columns:minmax(0,1fr) auto;padding:6px 0}
+.rail .facts dd{font-weight:700;text-align:left}
+.rail .facts dd.n{font-family:"Hiragino Kaku",system-ui,sans-serif}
+.foot{padding:var(--s4) var(--s5);font-size:11px;color:var(--ink-3);line-height:1.6}
+@media (max-width:1100px){.app{height:auto;grid-template-rows:none}.pane{overflow:visible}.panes{grid-template-columns:320px minmax(0,1fr)}.rail{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border-inline-start:0;border-top:1px solid var(--line)}.rail .blk+.blk{border-inline-start:1px solid var(--line)}}
+@media (max-width:760px){
+  .app{height:auto;grid-template-rows:none}
+  .bar .status{display:none}
+  .mstatus{display:flex!important;padding:var(--s2) var(--s4);border-bottom:1px solid var(--line-2);flex-wrap:wrap;white-space:normal}
+  .panes{grid-template-columns:minmax(0,1fr)}
+  .detail{display:none}
+  .rail{grid-template-columns:minmax(0,1fr)}
+  .rail .blk+.blk{border-inline-start:0}
+  .list{border:0}
+  .pane{overflow:visible}
+}
+.mstatus{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+  <div class="bar-title"><h1>وكيل الإعلانات</h1></div>
+  <span class="status">🟢 يعمل<span class="sep">|</span>آخر تشغيل <span class="num">10:30</span> ص<span class="sep">|</span>وقت التشغيل القادم (تقديري) <span class="num">11:30</span> ص</span>
+  <div class="bar-end">
+    <button class="icon-btn back" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</header>
+<span class="status mstatus">🟢 يعمل · آخر تشغيل <span class="num">10:30</span> ص · وقت التشغيل القادم (تقديري) <span class="num">11:30</span> ص</span>
+
+<nav class="tabs" role="tablist" aria-label="أقسام وكيل الإعلانات">
+  <button class="tab on" role="tab" aria-selected="true">اقتراحات الحملات <span class="count warm num">2</span></button>
+  <button class="tab" role="tab">توصيات الوكيل (Scale / Hold / Retest / Pause) <span class="count num">5</span></button>
+  <button class="tab" role="tab">حالات تحتاج مراجعة <span class="count hot num">1</span></button>
+  <button class="tab" role="tab">المراقبة الحية</button>
+  <button class="tab" role="tab">سجل القرارات</button>
+  <button class="tab" role="tab">ربط وكيل Meta</button>
+</nav>
+
+<div class="notice info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <span>مرحلة <span class="num">1</span>: مفيش أي اتصال بـMeta API ولا تنفيذ فعلي هنا — "اعتماد" بيغيّر حالة الاعتماد في Supabase بس، وينتظر تنفيذ لاحق من backend تنفيذي منفصل (مش جزء من الباتش دي).</span></div>
+
+<div class="panes">
+  <section class="pane list" aria-label="اقتراحات الحملات">
+    <div class="lh"><div class="seg"><button class="on">بانتظار الاعتماد <span class="num">2</span></button><button>معتمدة</button><button>مرفوضة</button><button>الكل</button></div></div>
+    <button class="row on"><span class="row-top"><b>علاج طبيعي — أطفال — ديسمبر</b><span class="badge b-new">بانتظار الاعتماد</span></span>
+      <small>سونو · علاج طبيعي · MESSAGES</small><span class="money"><span class="num">350</span> ج.م يوميًا · <span class="num">10,500</span> ج.م إجمالي</span></button>
+    <button class="row"><span class="row-top"><b>تقويم الأسنان — إعادة اختبار الهوك</b><span class="badge b-new">بانتظار الاعتماد</span></span>
+      <small>د. دينا · أسنان · LEAD_GENERATION</small><span class="money"><span class="num">200</span> ج.م يوميًا · <span class="num">4,200</span> ج.م إجمالي</span></button>
+    <button class="row"><span class="row-top"><b>التغذية العلاجية — يناير</b><span class="badge b-ok">معتمدة</span></span>
+      <small>د. دينا · تغذية · MESSAGES</small><span class="money"><span class="num">150</span> ج.م يوميًا · <span class="num">4,650</span> ج.م إجمالي</span></button>
+    <button class="row"><span class="row-top"><b>الجلدية — وعي بالافتتاح</b><span class="badge b-bad">مرفوضة</span></span>
+      <small>سونو · جلدية · REACH</small><span class="money"><span class="num">300</span> ج.م يوميًا · <span class="num">6,000</span> ج.م إجمالي</span></button>
+    <button class="row"><span class="row-top"><b>العظام — كشف الخميس</b><span class="badge b-mute">مسودة</span></span>
+      <small>سونو · عظام · MESSAGES</small><span class="money"><span class="num">120</span> ج.م يوميًا · <span class="num">1,680</span> ج.م إجمالي</span></button>
+  </section>
+
+  <section class="pane detail" aria-label="تفاصيل الخطة">
+    <div class="dh">
+      <span class="dh-t"><b>علاج طبيعي — أطفال — ديسمبر</b><small>سونو · علاج طبيعي · MESSAGES</small></span>
+      <span class="badge b-new">بانتظار الاعتماد</span>
+      <span class="end"><button class="icon-btn" aria-label="إغلاق" title="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
+    </div>
+    <div class="db">
+      <dl class="mini">
+        <div><dt>الميزانية اليومية</dt><dd><span class="num">350</span> <small class="muted">ج.م</small></dd></div>
+        <div><dt>الإجمالية</dt><dd><span class="num">10,500</span> <small class="muted">ج.م (EGP)</small></dd></div>
+        <div><dt>الفترة</dt><dd class="num" style="font-size:var(--t-md)">2026-12-01 → 2026-12-30</dd></div>
+      </dl>
+      <div class="prose"><h3>المحتوى/الكرييتف</h3><p><a href="#">5 تمارين لآلام الضهر في البيت</a></p></div>
+      <div class="prose"><h3>الاستهداف</h3><p>أمهات 25–45 سنة في حدائق الأهرام و6 أكتوبر، اهتمامات: صحة الأطفال، العلاج الطبيعي.</p></div>
+      <div class="prose"><h3>الاستراتيجية</h3><p>ريل واحد بهوك سؤال + كاروسيل قبل وبعد، رسايل ماسنجر مباشرة، تقسيم الميزانية 70/30 لحد ما يبان الأحسن.</p></div>
+      <div class="prose why"><h3>ليه Claude بيرشحها</h3><p>ريلز العلاج الطبيعي اللي بتبدأ بسؤال جابت تكلفة محادثة أقل بـ <span class="num">31%</span> من متوسط الصفحة في آخر 28 يوم، وعلى 7 منشورات.</p></div>
+      <div class="meta-line"><span>الثقة: medium</span><span>مقترحة من: claude-media-buyer</span></div>
+    </div>
+    <div class="decide">
+      <button class="btn btn-quiet" data-edit-plan>تعديل</button>
+      <span class="grow"></span>
+      <button class="btn btn-danger" data-reject-plan>رفض</button>
+      <button class="btn btn-primary" data-approve-plan>اعتماد</button>
+    </div>
+  </section>
+
+  <aside class="pane rail" aria-label="ملخص">
+    <div class="blk"><h4 class="note" style="font-weight:700;margin-bottom:var(--s2)">وكيل الإعلانات — ملخص تنفيذي</h4>
+      <dl class="facts">
+        <div><dt>خطط نشطة</dt><dd class="n">3</dd></div>
+        <div><dt>بانتظار الاعتماد</dt><dd class="n" style="color:var(--orange-ink)">2</dd></div>
+        <div><dt>actions معتمدة بانتظار التنفيذ</dt><dd class="n">1</dd></div>
+        <div><dt>حملات شغّالة</dt><dd class="n">6</dd></div>
+        <div><dt>موصى بإيقافها</dt><dd class="n">2</dd></div>
+        <div><dt>موصى بتوسيعها</dt><dd class="n">1</dd></div>
+        <div><dt>إجمالي الميزانيات المخططة</dt><dd><span class="num">25,350</span> ج.م</dd></div>
+        <div><dt>آخر اتصال ناجح للـWorker</dt><dd><span class="num">10:30</span> ص</dd></div>
+        <div><dt>Ads اتفحصت (آخر تشغيل)</dt><dd class="n">38</dd></div>
+        <div><dt>توصيات جديدة (آخر تشغيل)</dt><dd class="n">2</dd></div>
+        <div><dt>تصعيدات مفتوحة</dt><dd class="n" style="color:var(--red)">1</dd></div>
+        <div><dt>حالة الـWorker</dt><dd>🟢 يعمل</dd></div>
+      </dl></div>
+    <div class="blk"><h4 class="note" style="font-weight:700;margin-bottom:var(--s2)">حالة وكيل الإعلانات</h4>
+      <dl class="facts">
+        <div><dt>آخر تشغيل</dt><dd><span class="num">10:30</span> ص</dd></div>
+        <div><dt>آخر اتصال ناجح</dt><dd><span class="num">10:30</span> ص</dd></div>
+        <div><dt>وقت التشغيل القادم (تقديري)</dt><dd><span class="num">11:30</span> ص</dd></div>
+        <div><dt>Campaigns</dt><dd class="n">22</dd></div>
+        <div><dt>Adsets</dt><dd class="n">31</dd></div>
+        <div><dt>Ads</dt><dd class="n">38</dd></div>
+        <div><dt>Insight rows</dt><dd class="n">1,140</dd></div>
+        <div><dt>توصيات جديدة</dt><dd class="n">2</dd></div>
+        <div><dt>مكرّرة (اتخطّت)</dt><dd class="n">4</dd></div>
+        <div><dt>تصعيدات</dt><dd class="n">1</dd></div>
+      </dl></div>
+  </aside>
+</div>
+</div>
+</body>
+</html>

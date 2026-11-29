@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداء البوستات — تصور</title>
+<link rel="stylesheet" href="social-expert-shell.css">
+<style>
+.body{display:flex;flex-direction:column}
+.band{order:-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--side)}
+.band .q{border-bottom:0;border-inline-start:1px solid var(--line)}
+.band .q:first-child{border-inline-start:0}
+[hidden]{display:none!important}
+.pf-table td,.pf-table th{padding-inline:10px}
+.pf-table .t{min-width:220px}
+.pf-table .d b{display:block;font-weight:400}
+.pf-table .d small{display:block;font-size:var(--t-xs);color:var(--ink-3)}
+.main{min-width:0}
+.aside{border-inline-start:1px solid var(--line);background:var(--side)}
+.q{padding:var(--s5) var(--s6);border-bottom:1px solid var(--line)}
+.q h3{font-size:var(--t-sm);font-weight:700;margin-bottom:var(--s1)}
+.q .cap{font-size:var(--t-xs);color:var(--ink-3);margin-bottom:var(--s3)}
+/* format ranking: name | bar | figures */
+.rank{display:grid;grid-template-columns:88px minmax(0,1fr) 60px 52px 40px;align-items:center;column-gap:var(--s3);row-gap:var(--s2);font-size:var(--t-sm)}
+.rank .h{font-size:11px;color:var(--ink-3)}
+.rank .h.n,.rank .n{text-align:end;font-family:"Hiragino Kaku",system-ui,sans-serif}
+.rank .best{font-weight:700}
+.rank .best-tag{font-size:11px;color:var(--blue);font-weight:700;margin-inline-start:var(--s1)}
+/* time columns: LTR box, time runs left→right */
+.cols{direction:ltr;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr)) 76px;column-gap:var(--s2);row-gap:2px;align-items:end;font-size:11px}
+.cols .bar-c{height:112px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;border-bottom:1px solid var(--line)}
+.cols .bar-c i{width:20px;border-radius:4px 4px 0 0;background:var(--blue-300)}
+.cols .bar-c.best i{background:var(--blue)}
+.cols .bar-c span{font-family:"Hiragino Kaku",system-ui,sans-serif;color:var(--ink-3)}
+.cols .bar-c.best span{color:var(--ink);font-weight:700}
+.cols .lab{text-align:center;color:var(--ink-2);direction:rtl;padding-top:var(--s1);line-height:1.35}
+.cols .lab small{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
+.cols .lab.best{color:var(--ink);font-weight:700}
+.cols .v{text-align:center;color:var(--ink-2);font-family:"Hiragino Kaku",system-ui,sans-serif}
+.cols .rl{direction:rtl;text-align:right;color:var(--ink-3);padding-inline-start:var(--s2)}
+.cols .axis{height:112px}
+.cols .first{border-top:1px solid var(--line-2);padding-top:var(--s1)}
+.mem summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);font-weight:700}
+.mem summary::-webkit-details-marker{display:none}
+.mem summary .count{margin-inline-start:var(--s1)}
+.mem summary::after{content:"";margin-inline-start:auto;width:6px;height:6px;border-left:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);transform:rotate(-45deg)}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line-2);font-size:var(--t-sm)}
+.rule:last-child{border-bottom:0}
+.rule small{grid-column:1;font-size:var(--t-xs);color:var(--ink-3)}
+.rule .btn{grid-row:1/3;grid-column:2;align-self:center}
+.ops-chip{font-size:11px;padding:0 6px;border-radius:4px;background:var(--line-2);color:var(--ink-2);margin-inline-start:var(--s1)}
+.ops-chip.good{background:var(--green-50);color:var(--green)}
+.m-sort{display:none}
+.mem-q{border-top:1px solid var(--line);border-bottom:0;margin-top:var(--s6)}
+.mem-q .rule{max-width:720px}
+.m-list{display:none}
+@media (max-width:1100px){.band{grid-template-columns:minmax(0,1fr)}.band .q{border-inline-start:0;border-top:1px solid var(--line)}.band .q:first-child{border-top:0}}
+@media (max-width:760px){
+  .ledger{grid-template-columns:1fr 1fr!important}
+  .ledger .lg:nth-child(3){border-inline-start:0}
+  .ledger .lg:nth-child(n+3){border-top:1px solid var(--line-2)}
+  .q{padding:var(--s4)}
+  .rank{grid-template-columns:80px minmax(0,1fr) 56px 48px 36px}
+  .cols{grid-template-columns:repeat(var(--k),minmax(0,1fr)) 60px;column-gap:var(--s1)}
+  .cols .bar-c i{width:14px}
+  .tw{display:none}
+  .sh p{display:none}
+  .sh h2{white-space:nowrap}
+  .m-sort{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-xs);color:var(--ink-3)}
+  .m-sort select{height:28px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;font-size:var(--t-xs);padding:0 var(--s2)}
+  .m-list{display:block}
+  .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line-2);width:100%;text-align:right}
+  .mrow b{font-size:var(--t-sm);font-weight:700}
+  .mrow small{font-size:var(--t-xs);color:var(--ink-3)}
+  .mrow .r{grid-row:1/3;grid-column:2;text-align:left;font-size:var(--t-xs);color:var(--ink-3)}
+  .mrow .r b{display:block;font-size:var(--t-md);color:var(--ink)}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-title"><h1>أداء البوستات</h1><p>إحصائيات البوستات المنشورة من الداشبورد حسب بيانات الأداء المتاحة.</p></div>
+  <div class="bar-end">
+    <span class="note hide-m">بتستخدم ذاكرة الأداء وتقرير الجمعة وجدول النشر</span>
+    <button class="btn btn-ghost" data-ops-weekly>📅 <span class="hide-m">خطة الأسبوع القادم (Brief للوكيل)</span></button>
+    <button class="icon-btn back" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</header>
+
+<form class="fbar pf-filters" aria-label="فلترة أداء البوستات" onsubmit="return false">
+  <label class="fld" for="pf-brand">الصفحة<select id="pf-brand"><option>كل الصفحات</option><option>سونو</option><option>د. دينا</option></select></label>
+  <label class="fld" for="pf-mode">نطاق العرض<select id="pf-mode"><option>كل البوستات</option><option>آخر عدد بوستات</option><option selected>فترة من تاريخ لتاريخ</option></select></label>
+  <label class="fld" for="pf-count" hidden>عدد البوستات<input id="pf-count" type="number" min="1" value="50"></label>
+  <label class="fld" for="pf-from">من تاريخ<input id="pf-from" type="date" value="2026-11-01"></label>
+  <label class="fld" for="pf-to">إلى تاريخ<input id="pf-to" type="date" value="2026-11-28"></label>
+  <div class="fbar-acts"><button class="btn btn-quiet" type="button" data-pf-reset>إلغاء الفلترة</button><button class="btn btn-primary" type="submit">عرض النتائج</button></div>
+</form>
+
+<p class="scope pf-scope" role="status">من <span class="num">2026-11-01</span> إلى <span class="num">2026-11-28</span> شامل اليومين بتوقيت القاهرة — المعروض <span class="num">24</span> بوست.</p>
+
+<dl class="ledger" style="grid-template-columns:repeat(4,1fr)">
+  <div class="lg"><dt>عدد البوستات</dt><dd class="num">24</dd></div>
+  <div class="lg"><dt>متوسط الوصول للبوست</dt><dd class="num">3,412</dd></div>
+  <div class="lg"><dt>متوسط التفاعل للبوست</dt><dd class="num">187</dd></div>
+  <div class="lg"><dt>نسبة التفاعل</dt><dd class="num">5.5%</dd></div>
+</dl>
+<div class="notice warn pf-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+  <span>النتايج دي <b>أولية</b> — مبنية على <span class="num">24</span> بوست بس. بعد <span class="num">30</span> بوست على الأقل هتبقى المقارنات دي يُعتمد عليها في تحديد المواعيد والأنواع.</span></div>
+
+<div class="body">
+  <section class="main" aria-label="كل البوستات">
+    <div class="sh"><h2>كل البوستات</h2><p>اضغط على عنوان أي عمود للترتيب</p>
+      <label class="m-sort end">ترتيب حسب<select><option>البوست</option><option>الصفحة</option><option>النوع</option><option selected>اتنشر</option><option>وصول فيسبوك</option><option>تفاعل فيسبوك</option><option>وصول انستجرام</option><option>حفظ</option><option>مشاركة</option><option>نسبة التفاعل</option></select></label></div>
+    <div class="tw"><table class="dt pf-table"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="m-list" id="ml"></div>
+    <div class="q mem-q">
+      <details class="mem" open><summary>🧠 ذاكرة المحتوى — القواعد اللي اتعلّمناها <span class="count num">3</span></summary>
+        <p class="note" style="margin:var(--s2) 0">بتتحسب يوميًا من أداء المنشورات (3 منشورات فأكتر لكل قاعدة) وبتتقرا لمّا بنولّد أفكار جديدة. «قوي» = 5 منشورات فأكتر وفرق واضح. لو قاعدة مش منطقية، عطّلها.</p>
+        <div class="rule"><span>الريلز اللي بتبدأ بسؤال بتوصل أكتر<span class="ops-chip good">قوي</span></span><button class="btn btn-quiet" title="تعطيل القاعدة">تعطيل</button><small>كل الصفحات · <span class="num">7</span> منشورات · <span class="num">1.8</span>× متوسط الصفحة</small></div>
+        <div class="rule"><span>بوستات الخميس بالليل بتتفاعل أكتر<span class="ops-chip">مبدئي</span></span><button class="btn btn-quiet" title="تعطيل القاعدة">تعطيل</button><small>سونو · <span class="num">4</span> منشورات · <span class="num">1.4</span>× متوسط الصفحة · Claude</small></div>
+        <div class="rule"><span>عروض التغذية بتتحفظ أكتر من غيرها<span class="ops-chip">مبدئي</span></span><button class="btn btn-quiet" title="تعطيل القاعدة">تعطيل</button><small>د. دينا · <span class="num">3</span> منشورات · <span class="num">1.3</span>× متوسط الصفحة</small></div>
+      </details>
+    </div>
+  </section>
+
+  <aside class="band" aria-label="المقارنات">
+    <div class="q">
+      <h3>أنهي نوع محتوى بيوصل أكتر؟</h3>
+      <div class="rank">
+        <span class="h"></span><span class="h"></span><span class="h n">متوسط الوصول</span><span class="h n">نسبة التفاعل</span><span class="h n">بوستات</span>
+        <span class="best">فيديو / ريل</span><span class="meter"><i style="width:100%"></i></span><span class="n best">5,980</span><span class="n">6.8%</span><span class="n">8</span>
+        <span>كاروسيل</span><span class="meter"><i style="width:52%;background:var(--blue-300)"></i></span><span class="n">3,110</span><span class="n">5.9%</span><span class="n">5</span>
+        <span>بوست صورة</span><span class="meter"><i style="width:34%;background:var(--blue-300)"></i></span><span class="n">2,040</span><span class="n">4.1%</span><span class="n">9</span>
+        <span>رابط</span><span class="meter"><i style="width:14%;background:var(--blue-300)"></i></span><span class="n">860</span><span class="n">1.9%</span><span class="n">2</span>
+      </div>
+    </div>
+    <div class="q">
+      <h3>أنهي وقت في اليوم أحسن؟ (توقيت القاهرة)</h3>
+      <p class="cap">طول العمود = متوسط الوصول · من بدري لآخر اليوم ←</p>
+      <div class="cols" id="slots" style="--k:5"></div>
+    </div>
+    <div class="q">
+      <h3>أنهي يوم في الأسبوع أحسن؟</h3>
+      <p class="cap">طول العمود = متوسط الوصول · من السبت للجمعة ←</p>
+      <div class="cols" id="days" style="--k:7"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+var H=["البوست","الصفحة","النوع","اتنشر","وصول فيسبوك","تفاعل فيسبوك","وصول انستجرام","حفظ","مشاركة","نسبة التفاعل"];
+document.getElementById("th").innerHTML=H.map(function(h,i){var on=i===3;return '<th'+(i>3?' class="n"':'')+(on?' aria-sort="descending"':'')+'><button type="button" class="sort'+(on?' on':'')+'" data-pf-sort="'+i+'" aria-label="ترتيب حسب '+h+'">'+h+' <span aria-hidden="true">'+(on?'▼':'↕')+'</span></button></th>';}).join("");
+var R=[
+["عرض جلسات العلاج الطبيعي — 6 بسعر 5","سونو","فيديو / ريل","الجمعة، 27 نوفمبر، 7:30 م",8420,512,3910,96,41,"7.9%"],
+["إزاي تعرف إن طفلك محتاج تقويم؟","د. دينا","كاروسيل","الخميس، 26 نوفمبر، 9:10 م",4130,268,2210,58,19,"6.2%"],
+["افتتاح عيادة الجلدية","سونو","بوست صورة","الأربع، 25 نوفمبر، 1:00 م",2950,121,1480,12,9,"3.8%"],
+["تبييض الأسنان بالليزر في جلسة واحدة","د. دينا","فيديو / ريل","الاتنين، 23 نوفمبر، 8:45 م",6210,388,2840,71,33,"6.6%"],
+["مواعيد عيادة العظام الجديدة","سونو","بوست صورة","السبت، 21 نوفمبر، 11:20 ص",1740,64,920,5,3,"2.6%"],
+["برنامج التغذية العلاجية — قبل وبعد","د. دينا","كاروسيل","الجمعة، 20 نوفمبر، 6:00 م",3380,214,1650,88,14,"7.1%"],
+["5 تمارين لآلام الضهر في البيت","سونو","فيديو / ريل","الخميس، 19 نوفمبر، 9:30 م",7050,431,3320,120,52,"7.4%"],
+["احجز كشفك أونلاين","سونو","رابط","الأربع، 18 نوفمبر، 2:15 م",860,18,0,0,1,"1.9%"],
+["رأي مريضة بعد جلسات الليزر","د. دينا","بوست صورة","التلات، 17 نوفمبر، 8:00 م",2310,140,1190,9,6,"5.0%"],
+["الفرق بين الحشو العادي والتجميلي","د. دينا","كاروسيل","الاتنين، 16 نوفمبر، 7:15 م",2640,152,1310,34,8,"5.4%"]];
+function f(n){return typeof n==="number"?n.toLocaleString("en-US"):n}
+document.getElementById("tb").innerHTML=R.map(function(r,i){return '<tr><td class="t"><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="d">'+r[3].replace(/^(.+?)، (.+?)، (.+)$/,'<b>$2</b><small>$1 · $3</small>')+'</td>'+r.slice(4).map(function(v){return '<td class="n">'+f(v)+'</td>'}).join("")+'</tr>'}).join("");
+document.getElementById("ml").innerHTML=R.map(function(r){return '<div class="mrow"><b>'+r[0]+'</b><span class="r"><b class="num">'+f(r[4]+r[6])+'</b>'+r[9]+'</span><small>'+r[1]+' · '+r[2]+' · '+r[3]+'</small></div>'}).join("");
+function cols(id,d){var max=Math.max.apply(null,d.map(function(x){return x[1]})),best=d.reduce(function(a,x){return x[1]>a[1]?x:a});
+ var h=d.map(function(x){var b=x===best;return '<div class="bar-c'+(b?' best':'')+'" title="'+x[0].replace(/<[^>]+>/g," ")+': '+f(x[1])+'"><span>'+(x[1]>=1000?(x[1]/1000).toFixed(1)+'k':x[1])+'</span><i style="height:'+Math.round(x[1]/max*88)+'px"></i></div>'}).join("")+'<div class="axis"></div>';
+ h+=d.map(function(x){return '<div class="lab'+(x===best?' best':'')+'">'+x[0]+'</div>'}).join("")+'<div></div>';
+ h+=d.map(function(x){return '<div class="v first">'+x[2]+'</div>'}).join("")+'<div class="rl first">نسبة التفاعل</div>';
+ h+=d.map(function(x){return '<div class="v">'+x[3]+'</div>'}).join("")+'<div class="rl">بوستات</div>';
+ document.getElementById(id).innerHTML=h;}
+cols("slots",[["بعد نص الليل<small class=num>12–6</small>",1210,"3.1%",2],["الصبح<small class=num>6–12</small>",1980,"3.9%",3],["الضهر<small class=num>12–5</small>",2730,"4.6%",5],["بالليل بدري<small class=num>5–9</small>",4210,"6.2%",8],["آخر الليل<small class=num>9–12</small>",5320,"7.0%",6]]);
+cols("days",[["السبت",2140,"4.0%",3],["الأحد",2600,"4.8%",2],["الاتنين",3020,"5.1%",4],["التلات",2310,"5.0%",2],["الأربع",1900,"3.4%",4],["الخميس",5480,"7.2%",5],["الجمعة",4650,"6.9%",4]]);
+</script>
+</body>
+</html>
