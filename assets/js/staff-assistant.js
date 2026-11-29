@@ -52,7 +52,7 @@
     if (m.kind === 'me') return '<div class="sa-m sa-me">' + (m.ctx ? '<span class="sa-ctx">📍 ' + esc(m.ctx) + '</span><br>' : '') + (m.shot ? '<div class="sa-shot">📷 صورة الشاشة اتحفظت مع الطلب</div>' : '') + esc(m.text) + '</div>';
     if (m.kind === 'steps') {
       return '<div class="sa-m sa-bot"><b>الخطوات:</b><ol class="sa-steps">' + m.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol><div class="sa-row">' +
-        (m.open ? '<button type="button" class="btn sa-pri" data-sa-open="' + esc(m.open) + '">ودّيني هناك ←</button>' : '') +
+        (m.open ? '<button type="button" class="btn sa-pri" data-sa-open="' + esc(m.open) + '" data-sa-art="' + esc(m.article || '') + '">ودّيني هناك ←</button>' : '') +
         (m.article ? '<button type="button" class="btn" data-sa-article="' + esc(m.article) + '">افتح الشرح</button>' : '') +
         (m.suggest ? '<button type="button" class="btn" data-sa-newreq="' + esc(m.q) + '">ده محتاج تعديل؟ افتح طلب</button>' : '') +
         '</div>' + (m.article ? '<div class="sa-src">المصدر: دليل الشرح' + (m.title ? ' — ' + esc(m.title) : '') + '</div>' : '') + (m.note ? '<div class="sa-src">' + esc(m.note) + '</div>' : '') + '<div class="sa-safe">أنا بشرح بس. مش بعدّل بيانات ومش بحرّك فلوس.</div></div>';
@@ -86,6 +86,20 @@
     }).catch(function (e) { toast('مقدرتش أفتح الطلب: ' + e.message, 'error'); });
   }
   function openScreen(id) { close(); if (w.SSMPDApp && w.SSMPDApp.switchTab) w.SSMPDApp.switchTab(id); else { var b = d.querySelector('[data-tab="' + id + '"],[data-goto="' + id + '"]'); if (b) b.click(); } }
+  /* «ودّيني هناك» (owner 2026-11-29: it opened «تشغيل اليوم» instead of the credit form): when the answer's help article links to a
+     destination of the top search (e.g. rx-credit → «استخدام رصيد سابق للمريض»), open THAT destination through the same
+     SSMPDSearchDestinations.open the search uses (role-checked there); otherwise the tab as before. */
+  function openAnswer(tab, article) {
+    var Sd = w.SSMPDSearchDestinations, H = w.SSMPDDashboardHelp, a = admin();
+    if (!article || !Sd || !Sd.open || !H || !H.loadData) { openScreen(tab); return Promise.resolve(false); }
+    close();
+    return Promise.resolve(H.loadData()).then(function () {
+      var arts = (w.SSMPDHelpData && w.SSMPDHelpData.articles) || [], art = arts.filter(function (x) { return x.id === article; })[0];
+      var links = ((art && art.links) || []).filter(function (l) { return !/^tab-/.test(l); }), tabs = Object.keys((w.SSMPDUITitles && w.SSMPDUITitles.tabs) || {});
+      for (var i = 0; i < links.length; i++) if (Sd.open(links[i], a, tabs, openScreen)) return true;
+      openScreen(tab); return false;
+    }, function () { openScreen(tab); return false; });
+  }
   function close() { if (S.panel) { S.panel.remove(); S.panel = null; d.removeEventListener('keydown', key, true); } }
   function key(e) { if (e.key === 'Escape' && S.panel) { e.stopPropagation(); close(); } }
   function open() {
@@ -99,7 +113,7 @@
     p.onclick = function (e) {
       var t = e.target.closest('button,label'); if (!t) return;
       if (t.hasAttribute('data-sa-close')) close(); else if (t.hasAttribute('data-sa-send')) send();
-      else if (t.hasAttribute('data-sa-open')) openScreen(t.getAttribute('data-sa-open'));
+      else if (t.hasAttribute('data-sa-open')) openAnswer(t.getAttribute('data-sa-open'), t.getAttribute('data-sa-art'));
       else if (t.hasAttribute('data-sa-article')) { if (w.SSMPDDashboardHelp) w.SSMPDDashboardHelp.open(t.getAttribute('data-sa-article')); }
       else if (t.hasAttribute('data-sa-reply')) { var id = t.getAttribute('data-sa-reply'), v = t.parentNode.querySelector('[data-sa-rtext]').value.trim(); if (v.length < 1) return; A.reply(id, v).then(function () { toast('اتبعت التوضيح', 'success'); return A.mine(); }).then(function (rows) { S.reqs = rows || S.reqs; S.msgs.push({ kind: 'bot', text: 'اتبعت التوضيح للمالك.' }); draw(); }).catch(function (er) { toast(er.message, 'error'); }); }
       else if (t.hasAttribute('data-sa-newreq')) newReq(t.getAttribute('data-sa-newreq'));

@@ -51,6 +51,11 @@ jobs:
           node tests/duplicate-service-sql.cjs
           node tests/doctor-grade-sql.cjs
           node tests/duplicate-service-dom.cjs
+          node tests/credit-use-dom.cjs
+          node tests/action-destinations-dom.cjs
+          node tests/collect-review-credit-dom.cjs
+          node tests/approval-instant-refresh-dom.cjs
+          node tests/today-review-inbox-dom.cjs
           node tests/receipt-amount-fix-sql.cjs
           node tests/upload-unify-dom.cjs
           node tests/count-check-above-handover.cjs
@@ -90,4 +95,6 @@ jobs:
             echo "Chromium install failed (attempt $attempt), retrying..."; sleep 15
           done
           exit 1
+      - name: Credit-apply list in a real browser (390 / 1440)
+        run: node tests/credit-apply-list-ui.cjs
       - run: npm test

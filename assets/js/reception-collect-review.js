@@ -27,6 +27,9 @@ function discountCell(s){if(s.pending)return '<span class="rbm-tag wait">خصم 
  return '—';}
 function owedCell(s){if(s.owed==null)return '<b>'+num(s.amount)+'</b><small>لسه ما اتنفذتش</small>';
  return '<b>'+num(s.owed)+'</b>'+(+s.paid>0?'<small>اتدفع '+num(s.paid)+'</small>':'')+(+s.payer_amount>0?'<small>'+esc(s.payer||'الجهة')+' '+num(s.payer_amount)+'</small>':'');}
+/* owner 2026-11-29 (photo of this window: «عايز زرار استخدام الرصيد جنب رصيد المريض في الشاشة دي»): the first invoice still owed on
+   the reviewed visits → «استخدام رصيد سابق للمريض» for it, amount = min(credit, owed). One invoice per save; repeat for the next. */
+function firstOwed(r){var out=null;((r&&r.visits)||[]).some(function(v){return (v.services||[]).some(function(s){if(s.invoice_id&&+s.owed>0){out={invoice:s.invoice_id,owed:+s.owed};return true;}return false;});});return out;}
 function html(r){var vis=(r&&r.visits)||[],tot=(r&&r.totals)||{},rc=(r&&r.my_receipts)||[],pend=false;
  var body=vis.length?vis.map(function(v){var ed=edits(v),payer=PAYER[v.payer_kind]||'';
   return '<div class="rbm-lines" data-rbm-visit="'+esc(v.id)+'"><div class="rbm-v">زيارة '+esc(v.visit_no)+(v.provider?' · '+esc(v.provider):'')+' · '+esc(day(v.at))+' '+esc(hhmm(v.at))+(payer?' · <span class="rbm-tag'+(v.payer_kind==='contract'?' ins':'')+'">'+esc(payer)+'</span>':'')+
@@ -36,7 +39,7 @@ function html(r){var vis=(r&&r.visits)||[],tot=(r&&r.totals)||{},rc=(r&&r.my_rec
    (ed.length?'<div class="rbm-v rbm-ed" data-rbm-edits>'+ed.map(function(e){return '<button type="button" class="rbm-e" data-rbm-edit="'+esc(e.name)+'" data-rbm-id="'+esc(e.id)+'" data-rbm-v2="'+(e.v2?'1':'')+'">'+esc(e.label)+'</button>';}).join('')+'</div>':'')+'</div>';}).join('')
   :'<p class="rbm-hint">مفيش زيارة عليها فلوس للمريض ده دلوقتي.</p>';
  return '<h4>راجع قبل ما تحصّل</h4>'+body+
-  (vis.length?'<div class="rbm-tot"><span>إجمالي الزيارات <b>'+num(tot.amount)+'</b></span><span>اتدفع قبل كده <b>'+num(tot.paid)+'</b></span><span>الباقي عليه <b class="big" data-rbm-owed>'+num(tot.owed)+'</b></span><span>رصيد مقدم <b>'+num(r.credit)+'</b></span></div>':'')+
+  (vis.length?'<div class="rbm-tot"><span>إجمالي الزيارات <b>'+num(tot.amount)+'</b></span><span>اتدفع قبل كده <b>'+num(tot.paid)+'</b></span><span>الباقي عليه <b class="big" data-rbm-owed>'+num(tot.owed)+'</b></span><span>رصيد مقدم <b>'+num(r.credit)+'</b>'+(+r.credit>0&&+tot.owed>0&&firstOwed(r)?' <button type="button" class="rbm-e rbm-credit" data-rbm-credit>استخدم الرصيد</button>':'')+'</span></div>':'')+
   (rc.length?'<p class="rbm-hint">إيصالاته في ورديتك: '+rc.map(function(p){return esc(p.receipt_no||'إيصال')+' · '+num(p.amount)+' '+esc(METHOD[p.method]||p.method||'')+' · '+esc(hhmm(p.at));}).join(' — ')+'</p>':'')+
   (pend?'<p class="rbm-hint w">فيه خصم مستني موافقة: تقدر تحصّل دلوقتي المبلغ من غير الخصم، أو تستنى الموافقة.</p>':'')+
   '<p class="rbm-hint">التعديل بيفتح نفس شباك كارت الزيارة وبنفس موافقته، وبعده بيرجعلك «تسجيل تحصيل» بالأرقام الجديدة.</p>';}
@@ -55,6 +58,10 @@ function attach(root,c,opts){opts=opts||{};if(!root||!c||!c.workspace)return nul
  function show(patient){var my=++serial;opts.patient=patient;if(!patient){box.hidden=true;box.innerHTML='';return Promise.resolve();}
   box.hidden=false;box.innerHTML='<h4>راجع قبل ما تحصّل</h4><p class="rbm-hint">بيحمّل تفاصيل الزيارة…</p>';
   return load(c.workspace,patient).then(function(r){if(my!==serial||!box.isConnected)return;box.innerHTML=html(r);
+    var cb=box.querySelector('[data-rbm-credit]');if(cb)cb.onclick=function(){var f=firstOwed(r),act=(c&&typeof c.act==='function')?c:(T()&&T().context&&T().context());if(!f||!act||typeof act.act!=='function'){toast('افتح «استخدام رصيد المريض» من «الحساب والفواتير»','error');return;}
+      root.remove();act.act('credit_apply',f.invoice);var cf=d.querySelector('.rx-modal form');if(cf){var amt=Math.round(Math.min(+r.credit||0,f.owed)*100)/100;
+       if(cf.elements.invoice_id&&cf.elements.invoice_id.value!==f.invoice){cf.elements.invoice_id.value=f.invoice;cf.elements.invoice_id.dispatchEvent(new Event('change',{bubbles:true}));}
+       if(cf.elements.amount&&amt>0)cf.elements.amount.value=String(amt);}};
     box.querySelectorAll('[data-rbm-edit]').forEach(function(b){b.onclick=function(){var t=T();if(!t||typeof t.press!=='function')return;
       var name=b.getAttribute('data-rbm-edit'),aid=b.getAttribute('data-rbm-id'),v2=!!b.getAttribute('data-rbm-v2');
       root.remove();var ok=false;try{ok=t.press(name,aid,v2);}catch(e){ok=false;}
