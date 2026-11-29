@@ -1,0 +1,74 @@
+/* «زراير المريض» — phase 1 (mockup docs/ui-references/mockups/patient-actions.html @4aab294e). Presentation only. */
+.pa-bar{position:relative;margin:0 0 12px}
+.pa-search{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border:2px solid #0F369D;border-radius:12px;background:#fff;color:#6B7484;box-shadow:0 0 0 4px #EEF2FB}
+.pa-search svg,.pa-sheet svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pa-search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:#16212E}
+.pa-results{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:40;background:#fff;border:1px solid #E3E7EE;border-radius:12px;box-shadow:0 12px 32px rgba(15,54,157,.14);max-height:min(60vh,420px);overflow:auto}
+.pa-res{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;border:0;border-bottom:1px solid #EEF1F5;background:none;text-align:start;font:inherit;color:#16212E;cursor:pointer}
+.pa-res:last-child{border-bottom:0}
+.pa-res:hover,.pa-res:focus-visible{background:#EEF2FB;outline:none}
+.pa-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#EEF2FB;color:#0F369D;font-weight:700;flex:none;line-height:1}
+.pa-ht{min-width:0;display:flex;flex-direction:column}
+.pa-ht b{font-weight:700;overflow-wrap:anywhere}
+.pa-ht small{font-size:12px;color:#6B7484;overflow-wrap:anywhere}
+.pa-note{margin:0;padding:12px 16px;font-size:13px;color:#4B5565}
+
+.pa-sheet{position:fixed;inset:0;z-index:70;background:rgba(22,33,46,.32);display:flex;justify-content:flex-start}
+.pa-box{width:min(560px,100%);height:100%;background:#fff;border-top-left-radius:16px;border-bottom-left-radius:16px;overflow:auto;box-shadow:-12px 0 40px rgba(15,54,157,.18);display:flex;flex-direction:column}
+.pa-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #E3E7EE;position:sticky;top:0;background:#fff;z-index:1}
+.pa-h .pa-av{width:48px;height:48px;font-size:18px}
+.pa-h .pa-ht{flex:1}
+.pa-h .pa-ht b{font-size:18px;line-height:1.35}
+.pa-x{width:40px;height:40px;border-radius:10px;border:1px solid #E3E7EE;background:#fff;color:#4B5565;font-size:16px;cursor:pointer;flex:none}
+.pa-x:hover{background:#F5F6F9}
+.pa-b{padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px}
+.pa-facts{display:flex;flex-wrap:wrap;gap:8px}
+.pa-f{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:14px;font-size:12px;background:#F5F6F9;color:#4B5565}
+.pa-f::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pa-f-ok{background:#EAF4EF;color:#2F7D5C}
+.pa-f-neutral{background:#F5F6F9;color:#4B5565}
+.pa-f-pk{background:#EEF2FB;color:#0F369D}
+.pa-f-warn{background:#FEF1EB;color:#B8410F}
+.pa-next{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:12px;background:#0F369D;color:#fff;text-align:start;font:inherit;cursor:pointer}
+.pa-next:hover{background:#0B2A7D}
+.pa-next-ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.pa-next-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pa-next-t small{font-size:12px;color:#D9E2F6}
+.pa-next-t b{font-size:20px;line-height:1.35}
+.pa-flow{font-size:12px;color:#B9C8EE;text-align:end}
+.pa-flow i{font-style:normal}
+.pa-flow em{font-style:normal;color:#fff;font-weight:700}
+.pa-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pa-act{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:104px;padding:14px 16px;border:1px solid #E3E7EE;border-radius:12px;background:#fff;text-align:start;font:inherit;color:#16212E;cursor:pointer;transition:border-color .18s,background .18s}
+.pa-act:hover{border-color:#0F369D;background:#EEF2FB}
+.pa-act .pa-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#EEF2FB;color:#0F369D}
+.pa-act b{font-size:16px;line-height:1.35}
+.pa-act small{font-size:12px;color:#6B7484;line-height:1.5}
+.pa-act.is-hot small{color:#B8410F;font-weight:700}
+.pa-act.is-off{cursor:default;background:#FBFBFD;color:#6B7484}
+.pa-act.is-off:hover{border-color:#E3E7EE;background:#FBFBFD}
+.pa-act.is-off .pa-ic{background:#F5F6F9;color:#9AA6BA}
+.pa-smalls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pa-lbl{font-size:12px;color:#6B7484}
+.pa-small{min-height:36px;padding:0 12px;border:1px solid #E3E7EE;border-radius:8px;background:#fff;font:inherit;font-size:13px;color:#16212E;cursor:pointer}
+.pa-small:hover{background:#F5F6F9}
+.pa-rest{position:relative}
+.pa-rest summary{list-style:none;min-height:36px;padding:0 12px;display:inline-flex;align-items:center;border:1px solid #E3E7EE;border-radius:8px;background:#fff;font-size:13px;color:#4B5565;cursor:pointer}
+.pa-rest summary::-webkit-details-marker{display:none}
+.pa-rest-menu{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pa-back{align-self:flex-start;min-height:36px;padding:0 12px;border:1px solid #E3E7EE;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.pa-choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 16px;border:1px solid #E3E7EE;border-radius:10px;background:#fff;font:inherit;text-align:start;cursor:pointer}
+.pa-choice:hover{border-color:#0F369D;background:#EEF2FB}
+.pa-choice small{font-size:12px;color:#6B7484}
+.pa-sheet :focus-visible,.pa-bar :focus-visible{outline:2px solid #F15A22;outline-offset:2px}
+@media (max-width:760px){
+ .pa-sheet{align-items:flex-end}
+ .pa-box{width:100%;height:auto;max-height:88vh;border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(15,54,157,.2)}
+ .pa-h{padding:12px 16px}
+ .pa-b{padding:12px 16px 20px}
+ .pa-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pa-act{min-height:96px;padding:12px}
+ .pa-flow{display:none}
+}
+@media (prefers-reduced-motion:reduce){.pa-act{transition:none}}
+@media print{.pa-bar,.pa-sheet{display:none!important}}

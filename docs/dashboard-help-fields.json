@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2156,
-    "labels": 1575,
-    "files": 181,
-    "groups": 1697
+    "definitions": 2161,
+    "labels": 1580,
+    "files": 182,
+    "groups": 1702
   },
   "fields": [
     {
@@ -11365,6 +11365,56 @@
       "tab": "production",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "لم يحضر",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "88929629b96491e0f37b5cd2f51d725b4fa8cdaaa07668d83470d6e9448b8943"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "إلغاء الحجز",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "d749a1d62041e4cd143a6c6b92eebd8c587e36715d91de9db7bdd0ab6e1e6174"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "إلغاء خدمة لسه ماتنفذتش",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "deb44e542c7acf49030db6fb9187b977a7849158f750224eb214cf6ea505bf41"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "الزيارة اتسجلت غلط",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "57f1ea3441f115a2f8239575dabccd066fd0acff74c2becea2be01c9dc58324e"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "دوّر على مريض بالاسم أو التليفون أو رقم الملف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "3bbc779499a12d9b09cffae7324b82fc2b5dc7f8e90655d328d279c09c7f22dd"
     },
     {
       "file": "patient360.js",

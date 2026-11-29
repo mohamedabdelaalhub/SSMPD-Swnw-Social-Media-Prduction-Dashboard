@@ -13064,6 +13064,81 @@
       "reviewed": true
     },
     {
+      "title": "لم يحضر",
+      "labels": [
+        "لم يحضر"
+      ],
+      "text": "نفس «لم يحضر» اللي في كارت «تشغيل اليوم»: بيسجّل إن المريض ما جاش وبيطلب السبب.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إلغاء الحجز",
+      "labels": [
+        "إلغاء الحجز"
+      ],
+      "text": "نفس «إلغاء الحجز» اللي في «الحجز والاستقبال»: الحجز بيتلغي ومش بيترجّع، وبيطلب السبب.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إلغاء خدمة لسه ماتنفذتش",
+      "labels": [
+        "إلغاء خدمة لسه ماتنفذتش"
+      ],
+      "text": "بيفتح «تفاصيل الزيارة» علشان تلغي من هناك خدمة لسه ماتنفذتش («إلغاء الطلب»).",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الزيارة اتسجلت غلط",
+      "labels": [
+        "الزيارة اتسجلت غلط"
+      ],
+      "text": "نفس «الزيارة اتسجلت غلط» اللي في الكارت: طلب للحسابات ومفيش حاجة بتتغيّر قبل الموافقة.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر على مريض بالاسم أو التليفون أو رقم الملف",
+      "labels": [
+        "دوّر على مريض بالاسم أو التليفون أو رقم الملف"
+      ],
+      "text": "بحث واحد فوق «تشغيل اليوم» في مرضى اليوم وملفات الأرشيف بالاسم أو التليفون أو رقم الملف. دوس على المريض تفتح زراير المريض.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "labels": [
         "اكتب المعلومة، ولا تفترض سببًا غير مؤكد."
@@ -24866,9 +24941,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2156,
-    "labels": 1575,
-    "files": 181,
-    "groups": 1697
+    "definitions": 2161,
+    "labels": 1580,
+    "files": 182,
+    "groups": 1702
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
