@@ -33,7 +33,10 @@ def num(v):
     t = txt(v).replace('%', '').replace('+', '').strip()
     try: return float(t)
     except ValueError: return None
-def norm(s): return re.sub(r'\s+', '', str(s).translate(str.maketrans('أإآة', 'اااه')).lower())
+def norm(s): return re.sub(r'\s+', '', str(s).translate(str.maketrans('أإآةى', 'اااهي')).lower())
+def key(s):
+    k = norm(arabic_part(s)) or norm(s)
+    return re.sub(r'(?<=[مد])ي(?=[كد])', '', k)  # ميدى كارد / ميدكارد, ميدي كونسلت / ميدكونسلت
 def arabic_part(s): return re.sub(r'[A-Za-z][A-Za-z .&-]*', ' ', s).strip()
 
 NORM_SQL = "regexp_replace(lower(translate(e.name, 'أإآة', 'اااه')), '\\s+', '', 'g')"
@@ -63,6 +66,7 @@ def main(src, out):
             for i, h in enumerate(head):
                 if h == n or h.startswith(n): return i
         return None
+    questions = []
     ch, crows = sheet('الشركات'); rh, rrows = sheet('قواعد المجموعات')
     i_name = col(ch, 'اسم الشركة'); i_base = col(ch, 'اللايحة الأساسية', 'اللايحة المرجعية'); i_year = col(ch, 'سنة اللايحة')
     i_fee = col(ch, 'المصاريف الإدارية (مبلغ'); i_fee_on = col(ch, 'المصاريف الإدارية بتتحسب'); i_round = col(ch, 'التقريب')
@@ -71,17 +75,32 @@ def main(src, out):
     for r in crows:
         name = txt(get(r, i_name))
         if name: companies[name] = r
+    import difflib
+    merged = []
+    def canon(name):
+        # a rules-sheet / special-prices name → the «الشركات» row it means (same key, or a close spelling); reported in REPORT.md
+        k = key(name)
+        for c in companies:
+            if key(c) == k:
+                if c != name: merged.append((name, c))
+                return c
+        best = max(companies, key=lambda c: difflib.SequenceMatcher(None, key(c), k).ratio(), default=None)
+        if best and difflib.SequenceMatcher(None, key(best), k).ratio() >= 0.8: merged.append((name, best)); return best
+        return name
     rules = {}
     j = {k: col(rh, k) for k in ('اسم الشركة', 'المجموعة', 'اللايحة', 'سنة اللايحة', 'النسبة', 'سعر ثابت', 'ملاحظات')}
+    last = ''
     for r in rrows:
-        name, grp = txt(get(r, j['اسم الشركة'])), txt(get(r, j['المجموعة']))
+        name, grp = txt(get(r, j['اسم الشركة'])) or last, txt(get(r, j['المجموعة']))
+        last = name
         if not name or not grp: continue
-        rules[(name, grp)] = r
-        companies.setdefault(name, None)
+        c = canon(name)
+        if (c, grp) in rules: questions.append(f'{c}: {grp} مكتوبة مرتين في «قواعد المجموعات» (آخر سطر هو اللي اتاخد)')
+        rules[(c, grp)] = r
+        companies.setdefault(c, None)
 
     sql = ['begin;', f'-- generated from {Path(src).name} — read REPORT.md first']
     rep = ['# جدول التعاقدات — مراجعة قبل التنفيذ', '', '| الشركة | المجموعة | المصدر | النسبة / السعر | ملاحظة |', '|---|---|---|---|---|']
-    questions = []
     for company, crow in companies.items():
         base, year = (txt(get(crow, i_base)), txt(get(crow, i_year))) if crow else ('', '')
         has_rules = any(k[0] == company for k in rules)
@@ -102,6 +121,9 @@ def main(src, out):
                 s_name, s_year = txt(get(rr, j['اللايحة'])), txt(get(rr, j['سنة اللايحة'])) or year
                 pct, flat, note = num(get(rr, j['النسبة'])), num(get(rr, j['سعر ثابت'])), txt(get(rr, j['ملاحظات']))
                 if txt(get(rr, j['النسبة'])) in UNKNOWN: pct = 0.0
+                if pct is not None and 0 < abs(pct) < 1:  # Excel fraction: 0.3 means 30 %
+                    questions.append(f'{company}: {g_ar} النسبة مكتوبة {pct:g} — اتقرت {pct*100:+g}%' + (' (موجبة = زيادة على المصدر؛ لو المقصود خصم لازم تبقى بالسالب)' if pct > 0 else ''))
+                    pct = pct * 100
             elif base not in UNKNOWN:
                 s_name, s_year, pct, flat, note = base, year, 0.0, None, 'من اللايحة الأساسية'
             else:
@@ -130,12 +152,15 @@ def main(src, out):
             for extra in ('الكاش باك', 'آجل/نقدي', 'نسبة تحمّل المريض', 'نسبة تحمّل الوالدين', 'شرايح', 'موافقة مسبقة', 'حد أقصى'):
                 v = txt(get(crow, col(ch, extra)))
                 if v and v not in UNKNOWN: rep.append(f'| {company} | {extra} | — | {v} | يتسجل على العقد (مش من السكريبت ده) |')
-    ph, prows = sheet('أسعار خاصة'); n = 0
+    ph, prows = sheet('أسعار خاصة'); n = 0; last = ''; per = {}
     for r in prows:
-        if txt(get(r, col(ph, 'اسم الشركة'))) and txt(get(r, col(ph, 'اسم الخدمة'))) and num(get(r, col(ph, 'السعر الخاص'))) is not None:
-            n += 1; rep.append(f'| {txt(get(r, col(ph, "اسم الشركة")))} | سعر خاص | {txt(get(r, col(ph, "كود الخدمة"))) or "—"} {txt(get(r, col(ph, "اسم الخدمة")))} | {num(get(r, col(ph, "السعر الخاص"))):g} ج | بند ثابت في لايحة الجهة (استيراد اللوايح) |')
+        comp = txt(get(r, col(ph, 'اسم الشركة'))) or last; last = comp
+        if comp and txt(get(r, col(ph, 'اسم الخدمة'))) and num(get(r, col(ph, 'السعر الخاص'))) is not None:
+            comp = canon(comp); per[comp] = per.get(comp, 0) + 1
+            n += 1; rep.append(f'| {comp} | سعر خاص | {txt(get(r, col(ph, "كود الخدمة"))) or "—"} {txt(get(r, col(ph, "اسم الخدمة")))} | {num(get(r, col(ph, "السعر الخاص"))):g} ج | بند ثابت في لايحة الجهة (استيراد اللوايح) |')
+    rep.append('\n' + ' · '.join(f'{k}: {v}' for k, v in per.items()))
     rep.append(f'\nأسعار خاصة: {n} سطر')
-    rep += ['', '## أسئلة لمحمود', ''] + [f'- {x}' for x in questions or ['مفيش']]
+    rep += ['', '## أسماء اتدمجت (اتأكد إنها نفس الشركة)', ''] + [f'- «{a}» ← «{b}»' for a, b in dict(merged).items()] + ['', '## أسئلة لمحمود', ''] + [f'- {x}' for x in questions or ['مفيش']]
     sql.append("rollback;  -- swap for COMMIT only after the owner's «انشر»")
     (out / 'contracts-dry-run.sql').write_text('\n'.join(sql) + '\n', encoding='utf-8')
     (out / 'REPORT.md').write_text('\n'.join(rep) + '\n', encoding='utf-8')
