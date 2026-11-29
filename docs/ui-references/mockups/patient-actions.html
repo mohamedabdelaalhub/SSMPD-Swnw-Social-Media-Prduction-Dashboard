@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>زراير المريض — تصور</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --ink:#16212E;--ink-2:#4B5565;--ink-3:#6B7484;
+  --line:#E3E7EE;--line-2:#EEF1F5;--canvas:#F5F6F9;
+  --blue:#0F369D;--blue-50:#EEF2FB;--blue-100:#D9E2F6;
+  --orange:#F15A22;--orange-50:#FEF1EB;--orange-ink:#B8410F;
+  --green:#2F7D5C;--green-50:#EAF4EF;--red:#D0402A;--red-50:#FBEDEA;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink);background:var(--canvas);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate;font-family:"Hiragino Kaku",system-ui,sans-serif}
+.page{max-width:1440px;margin:0 auto;padding:32px 32px 48px;display:flex;flex-direction:column;gap:32px}
+.intro h1{font-size:24px;font-weight:700;line-height:1.4}
+.intro p{margin-top:8px;color:var(--ink-2);max-width:960px}
+main>section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.sec-h h2{font-size:18px;font-weight:700}
+.sec-h p{color:var(--ink-3);font-size:13px}
+
+/* map table */
+.map{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.map table{width:100%;border-collapse:collapse;font-size:13px}
+.map th{font-size:12px;font-weight:700;color:var(--ink-3);text-align:right;padding:10px 16px;border-bottom:1px solid var(--line);background:#FBFBFD}
+.map td{padding:10px 16px;border-bottom:1px solid var(--line-2);vertical-align:top}
+.map tr:last-child td{border-bottom:0}
+.map td:first-child{font-weight:700;white-space:nowrap}
+.path{color:var(--ink-2)}
+.path i{font-style:normal;color:var(--ink-3);margin:0 4px}
+.clicks{white-space:nowrap;text-align:center}
+.clicks b{display:inline-block;min-width:28px;padding:0 8px;border-radius:12px;font-size:13px;line-height:22px}
+.c-old b{background:var(--red-50);color:var(--red)}
+.c-new b{background:var(--green-50);color:var(--green)}
+.pain{color:var(--orange-ink);font-size:12px}
+
+/* frames */
+.frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.frames.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.frame{background:#FBFBFD;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.frame-cap{padding:10px 16px;border-bottom:1px solid var(--line-2);font-size:12px;color:var(--ink-3);background:#FBFBFD}
+.frame-cap b{color:var(--ink);font-weight:700}
+.frame-body{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.note{font-size:12px;color:var(--ink-2);background:var(--canvas);border-radius:8px;padding:8px 12px;line-height:1.7}
+
+/* app bar inside a frame */
+.appbar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.appbar h3{font-size:18px;font-weight:700}
+.icon-btn{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid var(--line);color:var(--ink-2);background:#fff;flex:none}
+.icon-btn.flat{border-color:transparent}
+.grow{flex:1}
+
+/* search */
+.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border:2px solid var(--blue);border-radius:12px;background:#fff;color:var(--ink-3);box-shadow:0 0 0 4px var(--blue-50)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;color:var(--ink)}
+.results{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.res{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line-2)}
+.res:last-child{border-bottom:0}
+.res.on{background:var(--blue-50)}
+.res small{display:block;font-size:12px;color:var(--ink-3)}
+.res .grow b{font-weight:700}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--blue-50);color:var(--blue);font-weight:700;flex:none;line-height:1}
+
+/* patient strip */
+.pt{display:flex;align-items:center;gap:12px}
+.pt .av{width:48px;height:48px;font-size:18px}
+.pt h4{font-size:18px;font-weight:700;line-height:1.35}
+.pt small{font-size:12px;color:var(--ink-3)}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;background:var(--canvas);color:var(--ink-2)}
+.fact::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.f-ok{background:var(--green-50);color:var(--green)}
+.f-pk{background:var(--blue-50);color:var(--blue)}
+.f-warn{background:var(--orange-50);color:var(--orange-ink)}
+
+/* the six big buttons */
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.act{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:104px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:right;transition:border-color .18s var(--ease),background .18s var(--ease)}
+.act:hover{border-color:var(--blue);background:var(--blue-50)}
+.act .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--blue-50);color:var(--blue)}
+.act b{font-size:16px;font-weight:700;line-height:1.35}
+.act small{font-size:12px;color:var(--ink-3);line-height:1.5}
+.act.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.act.main .ic{background:rgba(255,255,255,.16);color:#fff}
+.act.main small{color:#D9E2F6}
+.act.done small{color:var(--green)}
+.act.hot small{color:var(--orange-ink);font-weight:700}
+.more{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3)}
+.more span{border:1px solid var(--line);border-radius:8px;padding:2px 10px;background:#fff;color:var(--ink-2)}
+
+/* window */
+.win{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,54,157,.08)}
+.win-h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.win-h h5{font-size:16px;font-weight:700}
+.win-h small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.win-b{padding:16px;display:flex;flex-direction:column;gap:12px}
+.win-f{padding:12px 16px;border-top:1px solid var(--line-2);display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;font-size:15px;font-weight:700;white-space:nowrap}
+.btn-p{background:var(--blue);color:#fff;flex:1}
+.btn-g{border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btn-q{color:var(--ink-2);font-weight:400}
+.lbl{font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+.field.big{font-size:20px;font-weight:700;color:var(--blue)}
+.field .caret{width:8px;height:8px;border-left:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);transform:rotate(-45deg);margin-top:-4px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;background:var(--canvas);border-radius:10px}
+.seg span{height:36px;display:grid;place-items:center;border-radius:8px;font-size:13px;color:var(--ink-2)}
+.seg span.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(22,33,46,.08),0 0 0 1px var(--line)}
+.lines{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.line{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line-2);font-size:13px}
+.line:last-child{border-bottom:0}
+.line .grow small{display:block;font-size:12px;color:var(--ink-3)}
+.line b{font-weight:700}
+.chk{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center}
+.chk.on{background:var(--blue);border-color:var(--blue)}
+.chk.on::after{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.rad{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);flex:none}
+.rad.on{border:5px solid var(--blue)}
+.total{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--blue-50);border-radius:10px;font-weight:700;color:var(--blue)}
+.auto{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.65}
+.auto svg{margin-top:2px;width:16px;height:16px}
+.a-info{background:var(--blue-50);color:#16306F}
+.a-ok{background:var(--green-50);color:#1F5A41}
+.a-warn{background:var(--orange-50);color:#8A3410}
+.a-red{background:var(--red-50);color:#8E2A1B}
+.toggle{width:36px;height:20px;border-radius:10px;background:var(--blue);position:relative;flex:none;margin-top:2px}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.choice{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.choice.on{border-color:var(--blue);background:var(--blue-50)}
+.choice .grow b{display:block;font-size:14px;font-weight:700}
+.choice .grow small{font-size:12px;color:var(--ink-3)}
+.tag{font-size:11px;line-height:18px;padding:0 8px;border-radius:9px;white-space:nowrap}
+.t-acc{background:var(--orange-50);color:var(--orange-ink)}
+.t-now{background:var(--green-50);color:var(--green)}
+.t-todo{background:var(--line-2);color:var(--ink-3)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slots span{height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.slots span.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.slots span.off{color:#B9C1CE;background:var(--canvas);border-color:var(--line-2)}
+.days{display:flex;gap:6px}
+.days span{flex:1;text-align:center;padding:6px 0;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.4}
+.days span b{display:block;font-size:15px}
+.days span.on{border-color:var(--blue);background:var(--blue-50);color:var(--blue)}
+.dots{display:flex;gap:6px}
+.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--blue);display:block}
+.dots i.used{background:var(--blue)}
+.dots i.next{border-style:dashed;border-color:var(--orange)}
+.upload{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px dashed var(--blue-100);border-radius:10px;font-size:13px;color:var(--ink-2)}
+.upload span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:#fff;font-size:12px}
+.vit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vit div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.vit small{display:block;font-size:12px;color:var(--ink-3)}
+.vit b{font-size:18px}
+.vit em{font-style:normal;font-size:11px;color:var(--green);margin-inline-start:6px}
+.step{display:flex;align-items:center;gap:8px}
+.step b{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:18px}
+.kept{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kept ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2)}
+.kept li::before{content:"✓";color:var(--green);font-weight:700;margin-inline-end:8px}
+.where{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.where div{background:#FBFBFD;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.where b{display:block;font-size:14px;margin-bottom:4px}
+.where p{font-size:12px;color:var(--ink-2)}
+
+@media (max-width:1100px){.frames{grid-template-columns:repeat(2,minmax(0,1fr))}.frames.two{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .page{padding:16px 12px 32px;gap:24px}
+  main>section{padding:16px 12px;border-radius:12px}
+  .intro h1{font-size:20px}
+  .frames,.frames.two,.kept,.where{grid-template-columns:1fr}
+  .acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .act{min-height:96px;padding:12px}
+  .map table,.map tbody,.map tr,.map td{display:block}
+  .map thead{display:none}
+  .map tr{padding:12px 16px;border-bottom:1px solid var(--line-2)}
+  .map tr:last-child{border-bottom:0}
+  .map td{padding:2px 0;border:0}
+  .map td.clicks{display:inline-block;text-align:right;margin-inline-end:8px}
+  .map td.clicks.c-old::before{content:"النهارده ";font-size:12px;color:var(--ink-3)}
+  .map td.clicks.c-new::before{content:"بعد ";font-size:12px;color:var(--ink-3)}
+  .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sec-h{flex-direction:column;gap:2px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="intro">
+  <h1>زراير المريض — كل اللي الموظف محتاجه قدامه</h1>
+  <p>دوّر على المريض بالاسم أو التليفون أو رقم الملف، أو دوس على كارته في «تشغيل اليوم»، تطلعلك ستة زراير كبيرة. كل زرار بيفتح نافذة واحدة، والسيستم بيعرف لوحده: فيه باكج؟ فيه رصيد؟ الإيصال اتحصّل؟ درجك استلام فقط؟ محتاج موافقة؟ كل الأزرار والقوايم القديمة زي ما هي (مفيش حاجة اتشالت). الأسماء والأرقام هنا أمثلة.</p>
+</header>
+
+<!-- 1. map -->
+<section>
+  <div class="sec-h"><h2>المهام اليومية — النهارده وبعد التصوّر</h2><p>عدد الضغطات من «تشغيل اليوم» لحد ما الإجراء يتحفظ</p></div>
+  <div class="map"><table>
+    <thead><tr><th>المهمة</th><th>النهارده</th><th>الضغطات</th><th>بعد التصوّر</th><th>الضغطات</th></tr></thead>
+    <tbody>
+      <tr><td>تسجيل / وصول</td><td class="path">كارت المريض <i>←</i> «وصل» <i>←</i> «تأكيد» (ولو حجز ماسا من غير خدمة: اختار الخدمة الأول)<br><span class="pain">حجز جديد: «حجز جديد» ← شاشة الحجز ← الباكج والمصدر مستخبيين في «خيارات متقدمة»</span></td><td class="clicks c-old"><b class="num">3–8</b></td><td class="path">المريض <i>←</i> «تسجيل / وصول» <i>←</i> «سجّل الوصول»</td><td class="clicks c-new"><b class="num">3</b></td></tr>
+      <tr><td>تحصيل</td><td class="path">بعد «إنهاء الزيارة» بس <i>←</i> «حصّل» <i>←</i> الطريقة والوردية <i>←</i> حفظ<br><span class="pain">الرصيد السابق مش جوه «حصّل» — لازم «الحساب والفواتير» ← «استخدام رصيد المريض»</span></td><td class="clicks c-old"><b class="num">4–9</b></td><td class="path">المريض <i>←</i> «تحصيل» <i>←</i> «حصّل 360»</td><td class="clicks c-new"><b class="num">3</b></td></tr>
+      <tr><td>تصليح خدمة أو سعر</td><td class="path">«التحصيل والمستلزمات» <i>←</i> «التعاقدات والتصحيحات» <i>←</i> «طلب مالي» <i>←</i> النوع <i>←</i> 6 خانات<br><span class="pain">مفيش «المبلغ اتكتب غلط» — بيتعمل استرداد، ومن درج «استلام فقط» بيترفض بعد الموافقة</span></td><td class="clicks c-old"><b class="num">10+</b></td><td class="path">المريض <i>←</i> «تصليح» <i>←</i> إيه الغلط؟ <i>←</i> المبلغ الصح <i>←</i> «ابعت للحسابات»</td><td class="clicks c-new"><b class="num">4</b></td></tr>
+      <tr><td>تغيير ميعاد</td><td class="path">كارت المريض <i>←</i> «⋯» <i>←</i> «تغيير اليوم والساعة» <i>←</i> الميعاد <i>←</i> حفظ (قبل الوصول بس)</td><td class="clicks c-old"><b class="num">5</b></td><td class="path">المريض <i>←</i> «تغيير ميعاد» <i>←</i> الساعة <i>←</i> «غيّر الميعاد»</td><td class="clicks c-new"><b class="num">4</b></td></tr>
+      <tr><td>إلغاء خدمة أو حجز</td><td class="path">خدمة: «تفاصيل الزيارة» <i>←</i> «⋯» الخدمة <i>←</i> «إلغاء الطلب» <i>←</i> السبب<br><span class="pain">حجز: مش موجود على كارت «تشغيل اليوم» — لازم «الحجز والاستقبال»</span></td><td class="clicks c-old"><b class="num">4–6</b></td><td class="path">المريض <i>←</i> «إلغاء» <i>←</i> اختار <i>←</i> السبب <i>←</i> «ألغِ»</td><td class="clicks c-new"><b class="num">4</b></td></tr>
+      <tr><td>جلسة من الباكج</td><td class="path">«الحجز والاستقبال» <i>←</i> كارت <i>←</i> «⋯» <i>←</i> «خصم من باكج المريض» <i>←</i> الجلسة<br><span class="pain">مش موجود في «تشغيل اليوم» ولا «في غلط في زيارة»، وفي الحجز مستخبي في «خيارات متقدمة»</span></td><td class="clicks c-old"><b class="num">4–6</b></td><td class="path">المريض <i>←</i> «جلسة من الباكج» <i>←</i> «اخصم جلسة»</td><td class="clicks c-new"><b class="num">3</b></td></tr>
+      <tr><td>التمريض: علامات حيوية</td><td class="path">«تشغيل اليوم — التمريض» <i>←</i> القسم <i>←</i> «الفحص قبل الكشف» <i>←</i> القراءات <i>←</i> «حفظ وإبلاغ الدكتور»</td><td class="clicks c-old"><b class="num">4+</b></td><td class="path">المريض <i>←</i> «العلامات الحيوية» <i>←</i> القراءات <i>←</i> «حفظ وإبلاغ الدكتور»</td><td class="clicks c-new"><b class="num">3+</b></td></tr>
+      <tr><td>التمريض: تنفيذ + عداد الليزر</td><td class="path">كارت <i>←</i> «⋯» <i>←</i> «تفاصيل الزيارة» <i>←</i> «تنفيذ الكل» <i>←</i> الدكتور والجهاز والعداد<br><span class="pain">«تفاصيل الزيارة» مش ظاهرة للي في الانتظار، والمستلزمات في شاشة تانية مفيهاش الجهاز</span></td><td class="clicks c-old"><b class="num">6–8</b></td><td class="path">المريض <i>←</i> «تنفيذ» <i>←</i> العداد والمستلزمات في نفس النافذة <i>←</i> «نفّذت ✓»</td><td class="clicks c-new"><b class="num">3+</b></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 2. patient screen -->
+<section>
+  <div class="sec-h"><h2>١) المريض والستة زراير</h2><p>نفس الشاشة من البحث أو من الكارت</p></div>
+  <div class="frames two">
+    <div class="frame">
+      <div class="frame-cap"><b>الاستقبال</b> · بحث واحد فوق «تشغيل اليوم» بيدوّر في كل الأيام</div>
+      <div class="appbar"><h3>تشغيل اليوم</h3><span class="grow"></span><span class="icon-btn" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+      <div class="frame-body">
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input value="سلمى" aria-label="دوّر على مريض بالاسم أو التليفون أو رقم الملف"></label>
+        <div class="results">
+          <div class="res on"><span class="av">س</span><span class="grow"><b>سلمى عادل</b><small>ملف <span class="num">10234</span> · <span class="num">01000000001</span> · النهارده <span class="num">11:00</span> ص · علاج طبيعي</small></span></div>
+          <div class="res"><span class="av">س</span><span class="grow"><b>سلمى حسن</b><small>ملف <span class="num">9871</span> · حجز الخميس <span class="num">6:00</span> م · جلدية</small></span></div>
+        </div>
+        <div class="pt"><span class="av">س</span><span class="grow"><h4>سلمى عادل</h4><small>ملف <span class="num">10234</span> · علاج طبيعي · د. تجريبي</small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+        <div class="facts">
+          <span class="fact f-ok">وصلت <span class="num">11:40</span></span>
+          <span class="fact f-pk">باكج: فاضل <span class="num">3</span> من <span class="num">6</span></span>
+          <span class="fact f-warn">إيصال <span class="num">600</span> — اتحصّل</span>
+          <span class="fact">درجك: استلام فقط</span>
+        </div>
+        <div class="acts">
+          <button class="act done"><span class="ic"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></span><b>تسجيل / وصول</b><small>وصلت <span class="num">11:40</span> ✓</small></button>
+          <button class="act"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><b>تحصيل</b><small>مفيش مبلغ مستني</small></button>
+          <button class="act hot"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><b>تصليح خدمة أو سعر</b><small>الإيصال اتحصّل — بيروح للحسابات</small></button>
+          <button class="act"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v3l2 1"/></svg></span><b>تغيير ميعاد</b><small>الجلسة الجاية الخميس <span class="num">6:00</span> م</small></button>
+          <button class="act"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg></span><b>إلغاء خدمة أو حجز</b><small>خدمتين النهارده · حجز جاي</small></button>
+          <button class="act main"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><b>جلسة من الباكج</b><small>فاضل <span class="num">3</span> من <span class="num">6</span> — خصم جلسة النهارده</small></button>
+        </div>
+        <div class="more"><span>⋯ كل الإجراءات</span> القايمة القديمة كاملة زي ما هي (تفاصيل الزيارة، نادي، خصم، «الزيارة اتسجلت غلط»…)</div>
+      </div>
+    </div>
+    <div class="frame">
+      <div class="frame-cap"><b>إزاي الزرار بيختار شكله</b> · السيستم بيقرا حالة المريض قبل ما الموظف يدوس</div>
+      <div class="frame-body">
+        <div class="auto a-info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span><b>الزرار الأزرق الغامق</b> = الخطوة اللي جاية للمريض ده. وصل ومعاه باكج؟ «جلسة من الباكج». خلص الكشف وعليه فلوس؟ «تحصيل». لسه ماوصلش؟ «تسجيل / وصول».</span></div>
+        <div class="auto a-ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg><span>تحت كل زرار سطر صغير بيقول الحالة بالكلام العادي: «عليها 360»، «فاضل 3 من 6»، «الإيصال اتحصّل — بيروح للحسابات».</span></div>
+        <div class="auto a-warn"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>الزرار اللي الدور ده مايقدرش يعمله (السيرفر هيرفضه) <b>مابيظهرش</b> خالص. التمريض مثلاً مابيشوفش «تحصيل».</span></div>
+        <div class="lines">
+          <div class="line"><span class="grow"><b>فيه باكج فيه جلسات؟</b><small>من باكجات المريض النشطة</small></span><span class="tag t-now">تلقائي</span></div>
+          <div class="line"><span class="grow"><b>عليه فلوس / عنده رصيد؟</b><small>من مراجعة التحصيل</small></span><span class="tag t-now">تلقائي</span></div>
+          <div class="line"><span class="grow"><b>الإيصال اتحصّل؟ في وردية مفتوحة؟</b><small>من حالة إيصالات الزيارة (PR <span class="num">#1005</span>)</small></span><span class="tag t-now">تلقائي</span></div>
+          <div class="line"><span class="grow"><b>درجي استلام فقط؟</b><small>«رجّعت كاش» بيتحوّل لوحده لـ«يفضل رصيد»</small></span><span class="tag t-now">تلقائي</span></div>
+          <div class="line"><span class="grow"><b>محتاج موافقة؟</b><small>قبل التحصيل علطول، بعده بيروح للحسابات</small></span><span class="tag t-now">تلقائي</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. windows -->
+<section>
+  <div class="sec-h"><h2>٢) كل زرار = نافذة واحدة</h2><p>فيها ✕، والتفاصيل كاملة قبل ما الفلوس تتحرك</p></div>
+  <div class="frames">
+
+    <div class="frame"><div class="frame-cap"><b>تسجيل / وصول</b> · لمريض عنده حجز النهارده</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>تسجيل وصول — كريم فتحي</h5><small>حجز <span class="num">1:00</span> م · د. تجريبي · من ماسا</small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div><div class="lbl">الخدمة</div><div class="field"><span>كشف علاج طبيعي — <span class="num">350</span> ج.م</span><span class="caret"></span></div></div>
+        <div class="auto a-ok"><span class="toggle"></span><span>الخدمة دي موجودة في باكجه (فاضل <span class="num">4</span> جلسات) — <b>هتتخصم من الباكج</b> ومش هيتحصّل منه حاجة.</span></div>
+        <div class="auto a-info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>مفيش حجز؟ نفس الزرار بيفتح «حجز جديد» بنفس الخانات دي + الدكتور والساعة. الباكج والمصدر ظاهرين، مش في «خيارات متقدمة».</span></div>
+      </div><div class="win-f"><button class="btn btn-p">سجّل الوصول</button></div></div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>تحصيل</b> · كل فواتير الزيارة متعلّمة (قرار المالك)</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>تحصيل — منى أحمد</h5><small>زيارة النهارده · ملف <span class="num">10551</span></small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="lines">
+          <div class="line"><span class="chk on"></span><span class="grow"><b>كشف استشاري</b><small>د. تجريبي</small></span><b class="num">450</b></div>
+          <div class="line"><span class="chk on"></span><span class="grow"><b>رسم قلب</b><small>اتنفذ <span class="num">12:10</span></small></span><b class="num">200</b></div>
+        </div>
+        <div class="auto a-ok"><span class="toggle"></span><span>عندها رصيد سابق <b class="num">150</b> — هيتخصم الأول.</span></div>
+        <div class="total"><span>المطلوب دلوقتي</span><span class="num">500</span></div>
+        <div class="seg"><span class="on">كاش</span><span>فيزا</span><span>إنستا باي</span><span>فودافون كاش</span></div>
+        <div class="upload"><span>📷 صوّر</span><span>🖼 اختار</span>صورة الإيصال لغير الكاش — بتتسمّى لوحدها</div>
+      </div><div class="win-f"><button class="btn btn-p">حصّل <span class="num">500</span></button></div></div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>تصليح خدمة أو سعر</b> · نفس الشاشات اللي اتوافق عليها في «غلط في الفلوس»</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>إيه اللي غلط؟</h5><small>سلمى عادل · إيصال <span class="num">RC-2026-000901</span> · <span class="num">600</span></small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="auto a-warn"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>الإيصال اتحصّل، فالتصليح بيروح للحسابات للموافقة. ودرجك «استلام فقط»: أي فرق هيبقى <b>رصيد للمريض</b> مش كاش.</span></div>
+        <div class="choice on"><span class="rad on"></span><span class="grow"><b>المبلغ اللي اتحصّل اتكتب غلط</b><small>كتبت 600 والمريض دفع 360</small></span><span class="tag t-acc">للحسابات</span></div>
+        <div class="choice"><span class="rad"></span><span class="grow"><b>الخدمة اتسجلت غلط / بسعر غلط</b><small>خدمة تانية أو سعر تاني</small></span><span class="tag t-acc">للحسابات</span></div>
+        <div class="choice"><span class="rad"></span><span class="grow"><b>رجّعت فلوس لمريض</b><small>مش متاح من درج استلام فقط</small></span><span class="tag t-todo">مقفول</span></div>
+        <div class="choice"><span class="rad"></span><span class="grow"><b>تحصيل اتسجل لفلوس اتدفعت قبل الداشبورد</b><small>زي باكج اتدفع قبل السيستم</small></span><span class="tag t-todo">محتاج تنفيذ</span></div>
+        <div class="auto a-info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>لو لسه ماتحصّلش: «غيّر الخدمة» و«غيّر السعر» بيتعملوا علطول من غير موافقة.</span></div>
+      </div><div class="win-f"><button class="btn btn-p">التالي — المبلغ الصح</button></div></div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>تغيير ميعاد</b> · بيغيّر الحجز الجاي، مش زيارة النهارده</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>تغيير ميعاد — سلمى عادل</h5><small>دلوقتي: الخميس <span class="num">3</span> ديسمبر · <span class="num">6:00</span> م</small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="days"><span>أربع<b class="num">2</b></span><span class="on">خميس<b class="num">3</b></span><span>جمعة<b class="num">4</b></span><span>سبت<b class="num">5</b></span><span>أحد<b class="num">6</b></span></div>
+        <div class="slots"><span class="num off">4:00</span><span class="num">4:30</span><span class="num">5:00</span><span class="num off">5:30</span><span class="num off">6:00</span><span class="num on">6:30</span><span class="num">7:00</span><span class="num">7:30</span></div>
+        <div class="auto a-ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg><span>نفس الدكتور ونفس الخدمة. المواعيد الرمادي محجوزة.</span></div>
+      </div><div class="win-f"><button class="btn btn-p">غيّر لـ الخميس <span class="num">6:30</span> م</button></div></div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>إلغاء خدمة أو حجز</b> · السيستم بيختار الطريق الصح</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>إلغاء — سلمى عادل</h5><small>اختار اللي عايز تلغيه</small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="choice"><span class="rad"></span><span class="grow"><b>جلسة موجات صوتية</b><small>لسه ماتنفذتش — بتتلغي علطول</small></span><span class="tag t-now">علطول</span></div>
+        <div class="choice"><span class="rad"></span><span class="grow"><b>كشف علاج طبيعي</b><small>اتنفذ واتحصّل — الفلوس بتبقى رصيد</small></span><span class="tag t-acc">للحسابات</span></div>
+        <div class="choice on"><span class="rad on"></span><span class="grow"><b>حجز الخميس <span class="num">6:00</span> م</b><small>جلسة من الباكج — الجلسة بترجع للباكج</small></span><span class="tag t-now">علطول</span></div>
+        <div><div class="lbl">السبب</div><div class="field"><span>المريض اعتذر</span><span class="caret"></span></div></div>
+      </div><div class="win-f"><button class="btn btn-p">ألغِ الحجز</button></div></div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>جلسة من الباكج</b> · مكانه الأساسي، مش «خيارات متقدمة»</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>جلسة من الباكج — سلمى عادل</h5><small>باكج علاج طبيعي · <span class="num">6</span> جلسات</small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="dots" aria-label="3 جلسات اتاخدت من 6"><i class="used"></i><i class="used"></i><i class="used"></i><i class="next"></i><i></i><i></i></div>
+        <div class="lines">
+          <div class="line"><span class="rad on"></span><span class="grow"><b>جلسة علاج طبيعي</b><small>الجلسة رقم <span class="num">4</span> من <span class="num">6</span></small></span><span class="tag t-now">النهارده</span></div>
+        </div>
+        <div class="auto a-ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg><span>مدفوعة من الباكج — مفيش تحصيل. فاضل بعدها <b class="num">2</b>.</span></div>
+        <div class="auto a-info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>الباكج اتدفع قبل الداشبورد ومش ظاهر؟ «سجّل باكج مدفوع قبل السيستم» — بيروح للموافقة.</span></div>
+      </div><div class="win-f"><button class="btn btn-p">اخصم جلسة</button></div></div>
+    </div></div>
+
+  </div>
+</section>
+
+<!-- 4. nursing -->
+<section>
+  <div class="sec-h"><h2>٣) نسخة التمريض</h2><p>نفس المريض، تلات زراير بس — من غير فلوس</p></div>
+  <div class="frames">
+    <div class="frame"><div class="frame-cap"><b>التمريض — المريض</b> · من «تشغيل اليوم — التمريض» أو البحث</div><div class="frame-body">
+      <div class="pt"><span class="av">ك</span><span class="grow"><h4>كريم فتحي</h4><small>ملف <span class="num">11020</span> · ليزر · في الانتظار من <span class="num">12:50</span></small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="facts"><span class="fact f-warn">الفحص ناقص</span><span class="fact f-pk">خدمتين مستنيين تنفيذ</span></div>
+      <div class="acts" style="grid-template-columns:1fr">
+        <button class="act main"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><b>العلامات الحيوية</b><small>الضغط والنبض والحرارة والوزن</small></button>
+        <button class="act"><span class="ic"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><b>تنفيذ</b><small>خدمتين — «تنفيذ الكل» جوه</small></button>
+        <button class="act"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/></svg></span><b>مستلزمات</b><small>اتصرف للمريض ده</small></button>
+      </div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>العلامات الحيوية</b> · نافذة واحدة</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>العلامات الحيوية — كريم فتحي</h5><small>قبل الكشف</small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="vit">
+          <div><small>الضغط</small><b class="num">120/80</b><em>اتقاس</em></div>
+          <div><small>النبض</small><b class="num">78</b><em>اتقاس</em></div>
+          <div><small>الحرارة</small><b class="num">36.8</b><em>اتقاس</em></div>
+          <div><small>الوزن</small><b class="num">82</b><em>اتقاس</em></div>
+        </div>
+        <div class="auto a-info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>كل قراءة ليها «اتقاس / رفض / متعملش» زي النهارده. مستلزمات القياس بتتخصم لوحدها.</span></div>
+      </div><div class="win-f"><button class="btn btn-g">حفظ مسودة</button><button class="btn btn-p">حفظ وإبلاغ الدكتور</button></div></div>
+    </div></div>
+
+    <div class="frame"><div class="frame-cap"><b>تنفيذ</b> · العداد والمستلزمات في نفس النافذة</div><div class="frame-body">
+      <div class="win"><div class="win-h"><span class="grow"><h5>تنفيذ — كريم فتحي</h5><small>د. تجريبي · جهاز ليزر <span class="num">2</span></small></span><span class="icon-btn flat" aria-label="إغلاق">✕</span></div>
+      <div class="win-b">
+        <div class="lines">
+          <div class="line"><span class="chk on"></span><span class="grow"><b>ليزر وجه</b></span></div>
+          <div class="line"><span class="chk on"></span><span class="grow"><b>ليزر ذراعين</b></span></div>
+        </div>
+        <div class="vit">
+          <div><small>آخر قراءة (من أي موظف)</small><b class="num">182340</b></div>
+          <div><small>قراءة بعد / عدد النبضات</small><b class="num">183020</b></div>
+        </div>
+        <div class="lines">
+          <div class="line"><span class="grow"><b>جل تبريد</b><small>من مخزن التمريض</small></span><span class="step"><b>−</b><span class="num">1</span><b>+</b></span></div>
+        </div>
+      </div><div class="win-f"><button class="btn btn-p">نفّذت الخدمتين ✓</button></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 5. where + kept -->
+<section>
+  <div class="sec-h"><h2>٤) فين بيظهر، وإيه اللي فاضل زي ما هو</h2></div>
+  <div class="where">
+    <div><b>بحث واحد فوق «تشغيل اليوم»</b><p>بالاسم أو التليفون أو رقم الملف، في كل الأيام مش النهارده بس. أول نتيجة بتفتح المريض.</p></div>
+    <div><b>الدوس على كارت المريض</b><p>بيفتح نفس اللوحة جنب الكارت (على الموبايل بتطلع من تحت وفيها ✕).</p></div>
+    <div><b>«⚡ إجراءات سريعة»</b><p>أول سطر فيها بقى «دوّر على المريض» بيوصّل لنفس الزراير. باقي القايمة زي ما هي.</p></div>
+  </div>
+  <div class="kept" style="margin-top:16px">
+    <div class="frame"><div class="frame-cap"><b>فاضل زي ما هو (قاعدة 11)</b></div><div class="frame-body"><ul>
+      <li>«تشغيل اليوم» وكروته و«⋯» بكل اختياراتها</li>
+      <li>«⚡ إجراءات سريعة» و«في غلط في زيارة أو حساب مريض»</li>
+      <li>«اسأل المساعد»</li>
+      <li>«التعاقدات والتصحيحات» و«طلب مالي» لأي حالة نادرة</li>
+      <li>«الحجز والاستقبال» و«الحساب والفواتير» و«ملفات المرضى»</li>
+    </ul></div></div>
+    <div class="frame"><div class="frame-cap"><b>نفس القواعد ونفس الصلاحيات</b></div><div class="frame-body"><ul>
+      <li>«حصّل» بيحصّل كل فواتير الزيارة، والتفاصيل كاملة قبل ما الفلوس تتحرك</li>
+      <li>أي تصليح بعد التحصيل بيروح للحسابات — مفيش حاجة بتعدّي الموافقة</li>
+      <li>تنبيه الخدمة المكررة أول ما الخدمة تتختار</li>
+      <li>نفس النداءات اللي بتتعمل النهارده — مفيش صلاحية جديدة</li>
+      <li>الأرقام إنجليزي، و✕ أو رجوع في كل نافذة، وبحث بالكتابة في القوايم الكبيرة</li>
+    </ul></div></div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
