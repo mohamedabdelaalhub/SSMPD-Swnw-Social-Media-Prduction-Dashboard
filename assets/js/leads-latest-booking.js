@@ -1,7 +1,7 @@
 /* «ربط الليدز بالحجز» (owner 2026-11-29: «رقم الحجز الاخير بتاع الليد ده يظهر له اوتوماتيك، ما يقعدش يدور عليه عند الريسبشن»).
    In the lead file: card «آخر حجز» — booking number, service, doctor, day, time, status — from public.lead_latest_booking(p_lead)
    (same visibility as the leads list: the assigned customer service employee, reception, managers, the leads-archive grant).
-   «افتح الحجز» opens the reception bookings on that day with the booking open; shown only to a role that sees «reception_services».
+   «عرض الحجز» (was «افتح الحجز»; renamed with the owner's clear-labels decision 2026-11-29) opens the reception bookings on that day with the booking open; shown only to a role that sees «reception_services».
    When the lead's «تم الحجز على سيستم المركز» came from a reception booking (no one pressed anything in the leads) a badge
    «اتسجّلت أوتوماتيك من حجز الاستقبال» sits next to the status. The manual status select and «احجز للمريض» stay as they are.
    Hook: SSMPDLeadLatestBooking.mount(modalEl, lead, {close}) from render-leads.js. All digits are Western (0-9). */
@@ -34,7 +34,8 @@
       row('اليوم', dayText(b.day)) + row('الساعة', timeText(b.time)) +
       '<div class="ld-lb-row"><span>الحالة</span><b class="ld-lb-st st-' + esc(b.status) + '">' + esc(b.status_label || b.status) + '</b></div></div>' +
       (b.auto ? '<p class="ld-lb-note">الحجز ده اتعمل في الاستقبال واتربط بالليد أوتوماتيك (نفس ملف المريض).</p>' : '') +
-      (canOpen() ? '<button type="button" class="btn btn-primary sm" data-ld-lb-open>افتح الحجز</button>' : '');
+      '<div class="ld-lb-grid" data-ld-lb-money hidden></div>' +
+      (canOpen() ? '<button type="button" class="btn btn-primary sm" data-ld-lb-open>عرض الحجز</button>' : '');
     var btn = box.querySelector('[data-ld-lb-open]');
     if (btn) btn.onclick = async function () {
       btn.disabled = true;
@@ -58,6 +59,17 @@
     s.textContent = 'اتسجّلت أوتوماتيك من حجز الاستقبال';
     sel.parentNode.appendChild(s);
   }
+  // «إجمالي المحصّل من العميل» (2026-11-29): what reception collected from this lead's visits — public.lead_collected; no doctor / net figures
+  async function money(box, client, lead) {
+    var holder = box.querySelector('[data-ld-lb-money]');
+    if (!holder) return;
+    var r = await client.rpc('lead_collected', { p_lead: lead.id });
+    if (!box.isConnected || r.error || !r.data) return;
+    var amount = Number(r.data.collected || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    holder.innerHTML = row('إجمالي المحصّل من العميل', amount + ' ج.م') + row('عدد الزيارات', String(r.data.visits || 0)) +
+      row('تاريخ آخر تحصيل', r.data.last_collected_at || '—');
+    holder.hidden = false;
+  }
   async function mount(modal, lead, opts) {
     if (!modal || !lead || !lead.id) return null;
     var client = w.SSMPDDb && w.SSMPDDb.client;
@@ -79,6 +91,7 @@
     }
     draw(box, res.data, lead, opts);
     badge(modal, res.data, lead);
+    if (res.data && res.data.found) money(box, client, lead);
     return res.data;
   }
   w.SSMPDLeadLatestBooking = { mount: mount, _dayText: dayText, _timeText: timeText };
