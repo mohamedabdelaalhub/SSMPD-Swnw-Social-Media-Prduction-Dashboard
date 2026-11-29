@@ -8,7 +8,11 @@
 const assert = require('node:assert/strict'), fs = require('fs');
 const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
 const tick = () => new Promise(r => setTimeout(r, 30));
-const cairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+// Fixed clock (Tue 10 Nov 2026, 12:00 Cairo): the fixture needs several future non-Friday days in the same month. On the real
+// last day of a month the old version built a preview row with day = undefined (a test-only bug; the server always returns 7 real days).
+const NOW = Date.parse('2026-11-10T10:00:00Z');
+function fixClock(w) { const Real = w.Date; class FixedDate extends Real { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } } w.Date = FixedDate; }
+const cairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(NOW));
 const ym = cairo.slice(0, 7), pad = n => String(n).padStart(2, '0'), day = n => ym + '-' + pad(n), last = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();
 const dowOf = s => new Date(s + 'T12:00:00Z').getUTCDay();
 // future days of this month (fall back to next month if today is near the end)
@@ -38,7 +42,7 @@ function calendar(opts) {
     }
   } };
   w.SSMPDToast = { show(m) { (w.__t = w.__t || []).push(m); } };
-  w.confirm = () => true;
+  w.confirm = () => true; fixClock(w);
   w.eval(fs.readFileSync('assets/js/hr-work-schedule.js', 'utf8'));
   return { w, d, calls, Q, DR, NW, REST };
 }
@@ -110,7 +114,7 @@ function calendar(opts) {
       if (a === 'staff_today') return { data: STAFF, error: null };
       if (a === 'notifications') return { data: { unread: 0, items: [] }, error: null };
       return { data: null, error: { message: 'مش مسموح' } }; } } };
-    nw.SSMPDReceptionModules = { sections: () => [['journey', 'x', 'y']], panel: () => '<p>j</p>' };
+    nw.SSMPDReceptionModules = { sections: () => [['journey', 'x', 'y']], panel: () => '<p>j</p>' }; fixClock(nw);
     nw.eval(fs.readFileSync('assets/js/nursing-day-ops.js', 'utf8'));
     nd.querySelector('#h').innerHTML = nw.SSMPDReceptionModules.panel('nursing', { workspace: 'w1', data: { workspace: { mode: 'live' } } });
     for (let i = 0; i < 100 && !nd.querySelector('[data-nd-nurse="u9"]'); i++) await tick();
