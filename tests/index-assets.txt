@@ -335,6 +335,7 @@ assets/js/render-archive.js
 assets/js/render-bookings.js
 assets/js/render-clinic-info.js
 assets/js/render-comments.js
+assets/js/contract-price-rules.js
 assets/js/render-contracting-entities.js
 assets/js/render-design.js
 assets/js/render-inventory.js

@@ -1590,6 +1590,45 @@
       "reviewed": true
     },
     {
+      "title": "السعر الثابت (ج.م)",
+      "labels": [
+        "السعر الثابت (ج.م)"
+      ],
+      "text": "سعر واحد بالجنيه لكل خدمات المجموعة دي في عقد الجهة (زي كشف 300). مبيتعملش عليه نسبة ولا تقريب، والخدمة اللي ليها سعر خاص في لايحة الجهة بتفضل بسعرها.",
+      "article": "contract-price-rules",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة من قيمة المطالبة %",
+      "labels": [
+        "نسبة من قيمة المطالبة %"
+      ],
+      "text": "المصاريف الإدارية للعقد كنسبة من قيمة مطالبة الجهة (من 0 لـ 100). بتظهر على المطالبة كقيمة مقترحة في طلب التخفيض التعاقدي ومش بتتخصم لوحدها.",
+      "article": "contract-price-rules",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة",
+      "labels": [
+        "الخدمة"
+      ],
+      "text": "اختار أو اكتب الخدمة التي يخصها هذا السجل، مع مطابقة كودها وقسمها. في الحجز استخدم الخدمة الجاهزة، وفي الربط اختار تعريفها الأصلي من التسعير.",
+      "article": "booking-flow",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اسم اللائحة",
       "labels": [
         "اسم اللائحة"
@@ -24691,9 +24730,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2133,
-    "labels": 1560,
-    "files": 177,
-    "groups": 1684
+    "definitions": 2136,
+    "labels": 1562,
+    "files": 178,
+    "groups": 1687
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
