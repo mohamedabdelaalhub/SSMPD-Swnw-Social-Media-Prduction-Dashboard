@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261129-403-void-credit",
+  "version": "20261129-407-void-credit",
   "articles": [
     {
       "id": "doctor-grades",

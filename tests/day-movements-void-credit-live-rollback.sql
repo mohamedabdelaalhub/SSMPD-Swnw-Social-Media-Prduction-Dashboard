@@ -4,7 +4,7 @@
 --   Mazen (reception, sub f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb): his open shift (default) — same visit count as before the patch;
 --   the financial manager (active admin passing clinic_finance.allowed('review'), preferring financial_manager), period 2026-11-28..29:
 --   visit #236 now lists its cancelled service with collected 600, void reason/who, to_credit 600, and the visit credit trail.
--- Output: one table (step, expected, actual, ok).
+-- Output: ONE result set only — the final table (step, expected, actual, ok), one row per step (no other selects).
 do $$ begin
   if to_regclass('clinic_finance.day_movements_saved_defs') is not null then raise exception '20261129250000 already applied — this dry-run is for before the apply'; end if;
   if to_regprocedure('public.clinic_finance_day_movements(uuid,date,date,uuid)') is null then raise exception 'day movements RPC missing'; end if;
@@ -17,12 +17,11 @@ create temp table dvc_before(visits int, services int);
 grant insert, select on dvc_before to authenticated;
 
 -- Mazen BEFORE the patch
-select set_config('request.jwt.claims', '{"sub":"f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb","role":"authenticated"}', true);
-select set_config('request.jwt.claim.sub', 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb', true);
-do $$ begin execute 'set local role authenticated'; end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb","role":"authenticated"}', true);
+  perform set_config('request.jwt.claim.sub', 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb', true); execute 'set local role authenticated'; end $$;
 insert into dvc_before select jsonb_array_length(d->'visits'), (select count(*) from jsonb_array_elements(d->'visits') v, jsonb_array_elements(v->'services') s where s->>'status' <> 'cancelled')
   from (select public.clinic_finance_day_movements() d) x;
-reset role;
+do $$ begin execute 'reset role'; end $$;
 
 -- >>> MIGRATION BODY: supabase/migrations/20261129250000_day_movements_void_credit.sql (between its begin; / commit;) >>>
 
@@ -80,21 +79,20 @@ grant execute on function public.clinic_finance_day_movements(uuid, date, date, 
 -- <<< END MIGRATION BODY <<<
 
 -- 1 Mazen AFTER: same visits, same non-cancelled services, works as reception
-select set_config('request.jwt.claims', '{"sub":"f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb","role":"authenticated"}', true);
-select set_config('request.jwt.claim.sub', 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb', true);
-do $$ begin execute 'set local role authenticated'; end $$;
+do $$ begin perform set_config('request.jwt.claims', '{"sub":"f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb","role":"authenticated"}', true);
+  perform set_config('request.jwt.claim.sub', 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb', true); execute 'set local role authenticated'; end $$;
 insert into dvc_live(step, expected, actual, ok)
   select '1 Mazen own shift', 'same visits + same active services as before', b.visits || '/' || b.services || ' → ' || jsonb_array_length(d->'visits') || '/' ||
          (select count(*) from jsonb_array_elements(d->'visits') v, jsonb_array_elements(v->'services') s where s->>'status' <> 'cancelled'),
          b.visits = jsonb_array_length(d->'visits') and b.services = (select count(*) from jsonb_array_elements(d->'visits') v, jsonb_array_elements(v->'services') s where s->>'status' <> 'cancelled')
     from dvc_before b, (select public.clinic_finance_day_movements() d) x;
-reset role;
+do $$ begin execute 'reset role'; end $$;
 
 -- 2..5 financial manager, period 2026-11-28..29: visit #236
 do $$ declare fm uuid; sub text; d jsonb; v jsonb; s jsonb;
 begin
   select a.id, a.user_id::text into fm, sub from public.admins a where a.active and a.user_id is not null
-    and (a.role in ('financial_manager','super_admin','general_manager')) order by (a.role = 'financial_manager') desc, a.created_at limit 1;
+    and (a.role in ('financial_manager','super_admin','general_manager')) order by (a.role = 'financial_manager') desc, a.id limit 1;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', sub, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', sub, true);
   execute 'set local role authenticated';
@@ -115,7 +113,7 @@ begin
     (v->'credit'->>'to_credit')::numeric = 600 and exists (select 1 from jsonb_array_elements(v->'credit'->'uses') u where (u->>'amount')::numeric = 360) and (v->'credit'->>'balance')::numeric >= 0);
 end $$;
 insert into dvc_live(step, expected, actual, ok)
-  select '6 provolatile + grants', 's · authenticated yes · anon no', p.provolatile || ' · ' || has_function_privilege('authenticated', p.oid, 'execute') || ' · ' || has_function_privilege('anon', p.oid, 'execute'),
+  select '6 provolatile + grants', 's · authenticated yes · anon no', p.provolatile::text || ' · ' || has_function_privilege('authenticated', p.oid, 'execute')::text || ' · ' || has_function_privilege('anon', p.oid, 'execute')::text,
          p.provolatile = 's' and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
     from pg_proc p where p.oid = 'public.clinic_finance_day_movements(uuid,date,date,uuid)'::regprocedure;
 
