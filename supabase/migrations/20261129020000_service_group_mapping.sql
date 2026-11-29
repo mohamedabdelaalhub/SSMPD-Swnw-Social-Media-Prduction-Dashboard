@@ -11,6 +11,8 @@
 --                 الجراحة*، الكيماوي*، الخدمات المنزلية*   (* = waiting for the owner's answer; edit this list before applying)
 -- Plus per-service overrides: an active service whose name starts with «كشف» / «إعادة كشف» but sits in a specialty category
 -- goes to الكشف, so a contract's consultation rule covers every consultation (the dry run lists them by name for review).
+-- Category names are matched with أ/إ/آ→ا, ة→ه, ى→ي folded (the live catalog spells «الاشعة», «الاسنان»); every live spelling
+-- of a category is mapped.
 -- Safe on re-run: a category already mapped to the same group is skipped; one mapped to a DIFFERENT group stops the
 -- migration (change it from the screen, not here). A category not in the live catalog is skipped with a NOTICE.
 -- Mapping alone changes no price: only contracts that have rules use groups. Every row is written to clinic_prices.rule_audit
@@ -19,7 +21,7 @@
 begin;
 do $$
 declare
-  m record; cur text; actor uuid; n_cat int := 0; n_svc int := 0; s record;
+  m record; cat record; cur text; actor uuid; n_cat int := 0; n_svc int := 0; s record;
 begin
   actor := coalesce(public.my_admin_id(), (select id from public.admins where active and role = 'super_admin' order by created_at limit 1));
   if actor is null then raise exception 'no actor for the audit'; end if;
@@ -30,16 +32,20 @@ begin
       ('النسا والتوليد','clinics'), ('المخ والأعصاب','clinics'), ('المسالك','clinics'),
       ('الجراحة','clinics'), ('الكيماوي','clinics'), ('الخدمات المنزلية','clinics')) v(category, group_code)
   loop
-    if not exists (select 1 from public.pricing_services where category = m.category) then
+    -- catalog spellings vary (الأشعة / الاشعة): match with hamza, taa marbuta and alef maqsura folded, map every live spelling
+    if not exists (select 1 from public.pricing_services p where translate(btrim(p.category), 'أإآةى', 'اااهي') = translate(m.category, 'أإآةى', 'اااهي')) then
       raise notice 'skip «%»: not in the catalog', m.category; continue;
     end if;
-    select group_code into cur from clinic_prices.service_group_categories where category = m.category;
-    if cur = m.group_code then continue; end if;
-    if cur is not null then raise exception '«%» is already mapped to % (this migration says %) — stop', m.category, cur, m.group_code; end if;
-    insert into clinic_prices.service_group_categories(category, group_code) values (m.category, m.group_code);
-    insert into clinic_prices.rule_audit(actor_id, action, contract_id, details)
-      values (actor, 'map_category', null, jsonb_build_object('migration', '20261129020000', 'category', m.category, 'group_code', m.group_code));
-    n_cat := n_cat + 1;
+    for cat in select distinct p.category from public.pricing_services p
+             where translate(btrim(p.category), 'أإآةى', 'اااهي') = translate(m.category, 'أإآةى', 'اااهي') loop
+      select group_code into cur from clinic_prices.service_group_categories where category = cat.category;
+      if cur = m.group_code then continue; end if;
+      if cur is not null then raise exception '«%» is already mapped to % (this migration says %) — stop', cat.category, cur, m.group_code; end if;
+      insert into clinic_prices.service_group_categories(category, group_code) values (cat.category, m.group_code);
+      insert into clinic_prices.rule_audit(actor_id, action, contract_id, details)
+        values (actor, 'map_category', null, jsonb_build_object('migration', '20261129020000', 'category', cat.category, 'group_code', m.group_code));
+      n_cat := n_cat + 1;
+    end loop;
   end loop;
   for s in select p.id, p.name, p.category from public.pricing_services p
            where p.active and p.name ~ '^\s*(كشف|إعادة كشف|اعادة كشف)'
