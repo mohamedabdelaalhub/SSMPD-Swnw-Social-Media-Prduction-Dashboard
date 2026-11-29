@@ -89,7 +89,9 @@ function facts(m){var a=m.a,out=[];out.push([a.queue_status==='expected'||a.queu
  return '<div class="pa-facts">'+out.map(function(f){return '<span class="pa-f pa-f-'+f[0]+'">'+esc(f[1])+'</span>';}).join('')+'</div>';}
 function nextBar(m){if(!m.next)return '';var i=FLOW.map(function(f){return f[0];}).indexOf(m.next.name);
  var flow=i<0?'':'<span class="pa-flow">'+FLOW.map(function(f,j){return j<i?f[1]+' ✓':j===i?'<em>'+f[1]+'</em>':f[1];}).join(' <i>←</i> ')+'</span>';
- return '<button type="button" class="pa-next" data-pa-next><span class="pa-next-ic">'+svg('next')+'</span><span class="pa-next-t"><small>الخطوة الجاية</small><b>'+esc(m.next.label)+'</b></span>'+flow+'</button>';}
+ /* «حصّل» with the panel's own amount (500 ج.م, not the card's 500.00 ج.م); every other label is the card's own */
+ var label=m.next.name==='collect_due'&&m.a.can_view_finance&&Number(m.a.patient_due)>0?'حصّل '+money(m.a.patient_due):m.next.label;
+ return '<button type="button" class="pa-next" data-pa-next><span class="pa-next-ic">'+svg('next')+'</span><span class="pa-next-t"><small>الخطوة الجاية</small><b>'+esc(label)+'</b></span>'+flow+'</button>';}
 function bigBtns(m){return m.big.length?'<div class="pa-acts">'+m.big.map(function(b){return '<button type="button" class="pa-act'+(b.hot?' is-hot':'')+(b.on?'':' is-off')+'" data-pa-big="'+b.key+'"'+(b.on?'':' aria-disabled="true"')+'><span class="pa-ic">'+svg(b.icon)+'</span><b>'+esc(b.label)+'</b><small>'+esc(b.sub)+'</small></button>';}).join('')+'</div>':'';}
 function smalls(m){var row=m.extra.map(function(x,i){return '<button type="button" class="pa-small" data-pa-extra="'+i+'">'+esc(x.label)+'</button>';}).join('');
  var rest=m.rest.length?'<details class="pa-rest"><summary>⋯ الباقي</summary><div class="pa-rest-menu">'+m.rest.map(function(x,i){return '<button type="button" class="pa-small" data-pa-rest="'+i+'">'+esc(x.label)+'</button>';}).join('')+'</div></details>':'';

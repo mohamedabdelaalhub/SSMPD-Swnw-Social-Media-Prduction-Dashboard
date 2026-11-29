@@ -32,10 +32,10 @@
 .pa-next{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:12px;background:#0F369D;color:#fff;text-align:start;font:inherit;cursor:pointer}
 .pa-next:hover{background:#0B2A7D}
 .pa-next-ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
-.pa-next-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pa-next-t{flex:0 1 auto;min-width:0;display:flex;flex-direction:column}
 .pa-next-t small{font-size:12px;color:#D9E2F6}
-.pa-next-t b{font-size:20px;line-height:1.35}
-.pa-flow{font-size:12px;color:#B9C8EE;text-align:end}
+.pa-next-t b{font-size:20px;line-height:1.35;white-space:nowrap}
+.pa-flow{flex:1 1 0;min-width:0;font-size:12px;line-height:1.7;color:#B9C8EE;text-align:end;white-space:normal;overflow-wrap:anywhere}
 .pa-flow i{font-style:normal}
 .pa-flow em{font-style:normal;color:#fff;font-weight:700}
 .pa-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}

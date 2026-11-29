@@ -99,7 +99,8 @@ const noOverflow=async(page,m)=>assert(await page.evaluate(()=>document.document
   await reset(page);await openFor(page,'1');await page.locator('[data-pa-next]').click();assert.deepEqual(await last(page,'press'),['press','consultation_start','1',false]);
   // 4) finished with money due: next = «حصّل», «تحصيل» = collect_due
   await openFor(page,'3');
-  if(staff){assert.match(await page.locator('[data-pa-next]').innerText(),/حصّل/);assert.match(await big(page,'collect').innerText(),/عليه 500/);await reset(page);await big(page,'collect').click();assert.deepEqual(await last(page,'press'),['press','collect_due','3',false]);}
+  if(staff){const nt=await page.locator('[data-pa-next] .pa-next-t b').innerText();assert.equal(nt,'حصّل 500 ج.م','whole amounts without .00 '+tag);
+   const tb=await page.locator('[data-pa-next] .pa-next-t b').evaluate(e=>{const r=e.getBoundingClientRect(),lh=parseFloat(getComputedStyle(e).lineHeight);return r.height<lh*1.5;});assert.ok(tb,'next-step title on one line '+tag);assert.match(await big(page,'collect').innerText(),/عليه 500/);await reset(page);await big(page,'collect').click();assert.deepEqual(await last(page,'press'),['press','collect_due','3',false]);}
   else assert.equal(await page.locator('[data-pa-next]').count(),0,'nursing: no collect');
   // 5) inside with an ordered service: «كمان» = تفاصيل الزيارة / تنفيذ → visit window
   await openFor(page,'5');const extra=await page.locator('[data-pa-extra]').allInnerTexts();
