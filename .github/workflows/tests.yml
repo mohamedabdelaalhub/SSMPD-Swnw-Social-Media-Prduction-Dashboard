@@ -47,6 +47,7 @@ jobs:
           node tests/staff-assistant-sql.cjs
           node tests/assistant-answer-edge.cjs
           node tests/duplicate-service-sql.cjs
+          node tests/payer-card-memory-sql.cjs
           node tests/duplicate-service-dom.cjs
           node tests/upload-unify-dom.cjs
           node tests/count-check-above-handover.cjs

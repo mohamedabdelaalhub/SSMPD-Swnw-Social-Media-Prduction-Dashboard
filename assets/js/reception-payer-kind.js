@@ -57,6 +57,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
    '<label class="rbd-row"><span class="rbd-l">رقم موافقة التغطية <small class="rpk-opt-note">(للخدمات بس — الكشف مش محتاج)</small></span><input name="payer_auth_ref" maxlength="80" dir="ltr"></label></div>'+
    '<div class="rbd-two"><label class="rbd-row"><span class="rbd-l">نسبة تحمّل الجهة ٪ <b class="rpk-req">*</b></span><span class="rbd-pctin"><input name="payer_coverage_percent" type="number" min="0" max="100" step="0.5" inputmode="decimal" required dir="ltr"> ٪</span></label>'+
    fileRow('صورة الموافقة','payer_proof_path','data-rpk-cfile','(للخدمات بس — الكشف مش محتاج)')+'</div>'+
+   '<p class="rbd-note rpk-mem" data-rpk-mem hidden></p>'+
    '<div class="rbd-sum" data-rpk-csum hidden></div>'+
    '<p class="rbd-note">نسبة التحمّل بتتكتب من الموافقة والكارت الطبي للمريض، ورقم الموافقة وصورتها إجباريين للخدمات بس — الكشف مش محتاج موافقة (المالك 2026-11-27). السعر من قايمة أسعار العقد، والمريض بيتربط بعقد الجهة لوحده.</p>'+
   '</fieldset>'+
@@ -76,6 +77,17 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  var cBox=box.querySelector('[data-rpk-contract]'),uBox=box.querySelector('[data-rpk-union]'),cSel=box.querySelector('[data-rpk-c]'),cEmpty=box.querySelector('[data-rpk-cempty]'),
      uSel=box.querySelector('[data-rpk-u]'),uOther=box.querySelector('[data-rpk-uother]'),cSum=box.querySelector('[data-rpk-csum]'),uSum=box.querySelector('[data-rpk-usum]'),cashSum=box.querySelector('[data-rpk-cash]'),
      E=form.elements,opts=null,optKey='',seq=0,entNote=box.querySelector('[data-rpk-entnote]'),entKey='',entSeq=0;
+ /* card memory (owner 2026-11-29): the patient's last card no. + coverage % for this contract, pre-filled, never over typed values */
+ var memEl=box.querySelector('[data-rpk-mem]'),memFor=null,mem={},memSeq=0,memDone={};
+ function patient(){return (E.patient_id&&E.patient_id.value)||(ap&&ap.patient_id)||'';}
+ function memLoad(){var p=patient(),c=client();if(p===memFor)return;memFor=p;mem={};memDone={};var my=++memSeq;if(!p||!c||!ws)return memFill();
+  Promise.resolve(c.rpc('clinic_reception_payer_last_cards',{p_workspace:ws,p_patient:p})).then(function(r){if(my!==memSeq)return;mem=(r&&!r.error&&r.data)||{};memFill();}).catch(function(){});}
+ function memFill(){var m=kind()==='contract'&&cSel.value?mem[cSel.value]:null;if(!m){memEl.hidden=true;return;}
+  var put=false;if(!memDone[cSel.value]){memDone[cSel.value]=1;
+   if(!E.payer_coupon_no.value&&m.coupon_no){E.payer_coupon_no.value=m.coupon_no;put=true;}
+   if(E.payer_coverage_percent.value===''&&m.coverage_percent!=null){E.payer_coverage_percent.value=String(+m.coverage_percent);put=true;}}
+  memEl.hidden=false;memEl.textContent='من آخر حجز للمريض مع الجهة دي ('+m.day+'): الكارنيه '+m.coupon_no+' — الجهة بتتحمّل '+(+m.coverage_percent)+'٪. راجعهم على الكارنيه قبل الحفظ.';
+  if(put)E.payer_coverage_percent.dispatchEvent(new Event('input',{bubbles:true}));}
  if(ctx.only)box.querySelectorAll('input[name="payer_kind"]').forEach(function(r){if(ctx.only.indexOf(r.value)<0){r.disabled=true;r.closest('label').classList.add('rpk-off');}});
  function kind(){var r=box.querySelector('input[name="payer_kind"]:checked');return r?r.value:'';}
  function pkg(){return !!(E.package_id&&E.package_id.value);}
@@ -121,7 +133,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   if(k==='union'){var nm=E.payer_union.value||E.payer_union_other.value.trim();uSum.hidden=!(base>0);
    if(base>0)uSum.innerHTML='<span>السعر</span><s>'+money(base)+'</s><span>خصم 30٪'+(nm?' — '+esc(nm):'')+'</span><span>− '+money(r2(base*UNION/100))+'</span><span>المريض يدفع</span><b>'+money(r2(base*(100-UNION)/100))+'</b>';}
   cashSum.hidden=k!=='cash'||!(base>0)||!!form.querySelector('[data-rbd-on]:checked');if(!cashSum.hidden)cashSum.innerHTML='<span>المريض يدفع</span><b>'+money(base)+'</b>';
-  var d=day();if(d)E.payer_card_expiry.min=d;entSync();}
+  var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();}
  /* prefill when editing */
  if(ap){if(ap.payer_kind==='contract'){E.payer_coupon_no.value=ap.payer_coupon_no||'';E.payer_auth_ref.value=ap.payer_auth_ref||'';E.payer_coverage_percent.value=ap.payer_coverage_percent!=null?String(+ap.payer_coverage_percent):'';
    if(ap.payer_proof_path){E.payer_proof_path.value=ap.payer_proof_path;cUp.textContent='صورة الموافقة متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}}
