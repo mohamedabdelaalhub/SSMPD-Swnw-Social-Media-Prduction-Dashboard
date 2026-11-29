@@ -12,7 +12,9 @@ do $$ declare d text; n int; begin
      or to_regprocedure('clinic_reception.today()') is null then raise exception 'طبّق ملفات الاستقبال (الخدمات، consult_kind، serves_service) الأول'; end if;
   if to_regclass('clinic_reception.visit_follow_ups') is not null then raise exception 'تم تطبيق 20261128160000 قبل كده'; end if;
   d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
-  n := (length(d) - length(replace(d, $a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$a$, ''))) / nullif(length($a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$a$), 0);
+  -- the contract line exists in two forms: «current_date» (older) or «clinic_reception.today()» (after the business-day fix); exactly one, once
+  n := (length(d) - length(replace(d, $a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$a$, ''))) / length($a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$a$)
+     + (length(d) - length(replace(d, $a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and clinic_reception.today() between valid_from and valid_to;$a$, ''))) / length($a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and clinic_reception.today() between valid_from and valid_to;$a$);
   if n is distinct from 1 then raise exception 'سطر عقد الأتعاب في service_operation مش موجود مرة واحدة (%)', n; end if;
 end $$;
 begin;
@@ -166,12 +168,13 @@ end $$;
 create trigger trg_follow_up_appt after update of status on clinic_reception.appointments for each row execute function clinic_reception.follow_up_appt_after();
 
 -- doctor fee: a follow-up order uses the doctor's «كشف» agreement (same percent as his consultation) ----------------------------
-do $$ begin
-  execute replace(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure),
-    $a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$a$,
-    $b$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and status='active' and current_date between valid_from and valid_to
+do $$ declare d text := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure); dt text; begin
+  dt := case when position($a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and clinic_reception.today() between valid_from and valid_to;$a$ in d) > 0 then 'clinic_reception.today()' else 'current_date' end;   -- keep the date the live line uses
+  execute replace(d,
+    replace($a$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$a$, 'current_date', dt),
+    replace($b$select * into agreement from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=o.provider_id and status='active' and current_date between valid_from and valid_to
       and (service_code=o.snapshot->>'code' or (o.snapshot ? 'follow_up' and service_code in (select s2.code from clinic_reception.services s2 where s2.workspace_id=p_workspace and clinic_reception.consult_kind(s2.name)='K')))
-      order by (o.snapshot ? 'follow_up' and service_code<>o.snapshot->>'code') desc, valid_from desc limit 1;$b$);
+      order by (o.snapshot ? 'follow_up' and service_code<>o.snapshot->>'code') desc, valid_from desc limit 1;$b$, 'current_date', dt));
 end $$;
 
 -- the RPC ----------------------------------------------------------------------------------------------------------------------
@@ -324,7 +327,6 @@ revoke all on function public.clinic_reception_follow_up(uuid, text, jsonb) from
 grant execute on function public.clinic_reception_follow_up(uuid, text, jsonb) to authenticated;
 revoke all on function clinic_reception.follow_up_left(uuid, uuid), clinic_reception.follow_up_can_manage(), clinic_reception.follow_up_service(uuid, uuid),
   clinic_reception.follow_up_valid_until(clinic_reception.visit_follow_ups) from public, anon, authenticated;
-
 create temp table _r(step text, ok boolean, detail text) on commit drop;
 grant all on _r to authenticated;
 do $t$

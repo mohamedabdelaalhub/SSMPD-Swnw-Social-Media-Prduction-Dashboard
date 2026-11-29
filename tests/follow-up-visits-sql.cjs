@@ -25,7 +25,12 @@ const mig=f=>fs.readFileSync('supabase/migrations/'+f,'utf8');
  // live: «if net+extra<0» (20261017051044) — a 0-priced included follow-up can be executed
  await db.exec(`alter table clinic_reception.invoices drop constraint invoices_amount_check;alter table clinic_reception.invoices add constraint invoices_amount_check check(amount>=0);`);
  await db.exec(`do $x$ begin execute replace(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure),'if net+extra<=0 then','if net+extra<0 then'); end $x$;`);
- const M=mig('20261128160000_follow_up_visits.sql');await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق/);await db.exec('rollback');
+ // live has the contract line with clinic_reception.today() (business-day fix), not current_date: test against that form
+ await db.exec(`do $x$ begin execute replace(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure),$q$service_code=o.snapshot->>'code' and status='active' and current_date between valid_from and valid_to;$q$,$q$service_code=o.snapshot->>'code' and status='active' and clinic_reception.today() between valid_from and valid_to;$q$); end $x$;`);
+ assert.match((await db.query("select pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure) d")).rows[0].d,/and status='active' and clinic_reception\.today\(\) between valid_from and valid_to;/,'simulated live form');
+ const M=mig('20261128160000_follow_up_visits.sql');await db.exec(M);
+ {const d=(await db.query("select pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure) d")).rows[0].d;
+  assert(d.includes("o.snapshot ? 'follow_up'")&&d.includes("clinic_reception.today() between valid_from and valid_to\n"),'patched, keeping today()');}await assert.rejects(()=>db.exec(M),/تم تطبيق/);await db.exec('rollback');
  const pat=async n=>(await db.query("insert into clinic_reception.patients(workspace_id,file_no,name,phone,created_by) values($1,$2,$3,'01000000000',$4) returning id",[w,'F'+n,'مريض '+n,id(1)])).rows[0].id;
  const A=await pat(1),B=await pat(2);await as(1);
  let slot=6;const at=()=>date+'T'+String(slot++).padStart(2,'0')+':00:00Z';
