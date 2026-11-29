@@ -9,7 +9,7 @@ begin;
 :body
 create temp table pcm_results(step text, ok boolean, note text);
 grant all on pcm_results to authenticated;
-do $$ declare ws uuid; ap record; k uuid; rec uuid; outsider uuid; r jsonb; begin
+do $$ declare ws uuid; ap record; k uuid; rec uuid; outsider uuid; outsider_role text; r jsonb; begin
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live'
    order by (select count(*) from clinic_reception.appointments a where a.workspace_id = w.id) desc, w.id limit 1;
   select a.id, a.patient_id into ap from clinic_reception.appointments a where a.workspace_id = ws and a.patient_id is not null
@@ -36,16 +36,16 @@ do $$ declare ws uuid; ap record; k uuid; rec uuid; outsider uuid; r jsonb; begi
     execute 'reset role';
   end if;
   -- a real account that is NOT a member of the workspace and has no super / general manager role
-  select ad.user_id into outsider from public.admins ad where ad.active and ad.user_id is not null and ad.role not in ('super_admin', 'general_manager', 'ai_assistant')
+  select ad.user_id, ad.role into outsider, outsider_role from public.admins ad where ad.active and ad.user_id is not null and ad.role not in ('super_admin', 'general_manager', 'ai_assistant')
      and not exists (select 1 from clinic_reception.members m where m.admin_id = ad.id and m.workspace_id = ws)
      and not exists (select 1 from public.admin_extra_roles x where x.admin_id = ad.id and x.role in ('super_admin', 'general_manager'))
-   order by ad.created_at limit 1;
+   order by (ad.role in ('nursing', 'head_nursing', 'sono_doctor')) desc, ad.created_at limit 1;  -- the roles that may VIEW the live workspace without membership first
   if outsider is null then insert into pcm_results values ('non-member refused', false, 'did not run: no account outside the workspace');
   else
     perform set_config('request.jwt.claims', jsonb_build_object('sub', outsider, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', outsider::text, true);
     execute 'set local role authenticated';
-    begin perform public.clinic_reception_payer_last_cards(ws, ap.patient_id); insert into pcm_results values ('non-member refused', false, 'NOT refused');
-    exception when others then insert into pcm_results values ('non-member refused', true, 'refused'); end;
+    begin perform public.clinic_reception_payer_last_cards(ws, ap.patient_id); insert into pcm_results values ('non-member refused', false, 'NOT refused (role ' || outsider_role || ')');
+    exception when others then insert into pcm_results values ('non-member refused', true, 'refused (role ' || outsider_role || ')'); end;
     execute 'reset role';
   end if;
 end $$;

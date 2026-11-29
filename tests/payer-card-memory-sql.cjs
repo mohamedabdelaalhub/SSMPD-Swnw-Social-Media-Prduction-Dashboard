@@ -119,8 +119,12 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  assert.deepEqual(JSON.parse(JSON.stringify(await rpc('clinic_reception_payer_last_cards',{p_workspace:w,p_patient:fresh}))),{},'a new patient has no card yet');
  assert.deepEqual(JSON.parse(JSON.stringify(await rpc('clinic_reception_payer_last_cards',{p_workspace:w,p_patient:null}))),{});
  await assert.rejects(()=>rpc('clinic_reception_payer_last_cards',{p_workspace:randomUUID(),p_patient:A}),'another workspace refused');
+ // a nursing account that is not a member (may view «تشغيل اليوم» on live) gets no card numbers
+ await db.exec('reset role');await db.query("insert into admins values($1,'nursing',true) on conflict do nothing",[id(7)]);await as(7);
+ await assert.rejects(()=>rpc('clinic_reception_payer_last_cards',{p_workspace:w,p_patient:A}),/لموظفي الاستقبال بس|صلاحية/,'non-member nursing refused');
+ await as(1);assert.equal((await rpc('clinic_reception_payer_last_cards',{p_workspace:w,p_patient:A}))[cIns].coupon_no,'MN-88','super admin allowed');await as(3);
  // rollback of the card memory only
  await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261129220000_payer_card_memory.rollback.sql','utf8'));
  assert.equal((await q("select to_regprocedure('public.clinic_reception_payer_last_cards(uuid,uuid)') r"))[0].r,null);
- console.log('PASS payer card memory: latest coupon + coverage per contract for the patient (newest wins), empty for a new patient, other workspace refused, re-run safe, rollback drops it');
+ console.log('PASS payer card memory: latest coupon + coverage per contract for the patient (newest wins), empty for a new patient, other workspace refused, non-member nursing refused, super admin allowed, re-run safe, rollback drops it');
 })().catch(e=>{console.error('FAIL',e);process.exit(1);});
