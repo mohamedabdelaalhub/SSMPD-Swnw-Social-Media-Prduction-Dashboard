@@ -20874,6 +20874,19 @@
       "reviewed": true
     },
     {
+      "title": "ترتيب حسب",
+      "labels": [
+        "ترتيب حسب"
+      ],
+      "text": "على الموبايل: اختار العمود اللي يترتّب بيه جدول «كل البوستات» — نفس الضغط على عنوان العمود على الكمبيوتر؛ اختياره تاني بيعكس الترتيب.",
+      "article": "post-performance-screen",
+      "tabs": [
+        "performance"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الجملة الافتتاحية",
       "labels": [
         "الجملة الافتتاحية",
@@ -24758,9 +24771,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2140,
-    "labels": 1566,
+    "definitions": 2141,
+    "labels": 1567,
     "files": 179,
-    "groups": 1689
+    "groups": 1690
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
