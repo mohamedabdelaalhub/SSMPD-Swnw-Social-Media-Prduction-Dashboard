@@ -19,6 +19,9 @@ async function open(browser, width, role, dpr) {
     }
     return r.abort();
   });
+  // Fixed clock (midday, local time): «آخر تشغيل» / «وقت التشغيل القادم» are shown as times only when they fall on the same day,
+  // so a run near midnight used to print a date and fail the time-only assertion. Timers keep running; only the start time is pinned.
+  await page.clock.install({ time: new Date('2026-11-25T12:00:00') });
   await page.goto('https://mbx.test/');
   for (const f of CSS) await page.addStyleTag({ url: '/assets/css/' + f + '.css' });
   await page.addScriptTag({ path: 'assets/js/roles.js' });
