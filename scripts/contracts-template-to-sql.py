@@ -59,6 +59,8 @@ def list_where(name, year):
             f"and name ~ {q('(^|[^0-9])' + str(year) + '([^0-9/]|$)')}")
 
 DISCOUNT_KEYS = set()
+OWNER_SAME = {'صحة وان': 'صحة وان Sehha One', 'ميدى كارد': 'ميدكارد', 'ميدي كارد': 'ميدكارد', 'ميد كارد': 'ميدكارد',
+              'ميدكونسلت': 'ميدي كونسلت MediConsult', 'Mediconsult': 'ميدي كونسلت MediConsult'}
 
 def main(src, out, discounts=''):
     DISCOUNT_KEYS.update(key(x) for x in discounts.split(',') if x.strip())
@@ -85,8 +87,10 @@ def main(src, out, discounts=''):
     import difflib
     merged = []
     def canon(name):
-        # Dina 2026-11-29: «كل شركة منفصلة لوحدها» — a different spelling is a different entity; only surrounding spaces are ignored
+        # Different spellings are different entities (Dina 2026-11-29), EXCEPT the pairs the owner confirmed are one company
+        # (2026-11-29, via main 7) — OWNER_SAME maps a sheet spelling to the «الشركات» row it belongs to.
         name = re.sub(r'\s+', ' ', name).strip()
+        if name in OWNER_SAME and OWNER_SAME[name] != name: merged.append((name, OWNER_SAME[name])); name = OWNER_SAME[name]
         for c in companies:
             if re.sub(r'\s+', ' ', c).strip() == name: return c
         return name
@@ -166,7 +170,7 @@ def main(src, out, discounts=''):
             n += 1; rep.append(f'| {comp} | سعر خاص | {txt(get(r, col(ph, "كود الخدمة"))) or "—"} {txt(get(r, col(ph, "اسم الخدمة")))} | {num(get(r, col(ph, "السعر الخاص"))):g} ج | بند ثابت في لايحة الجهة (استيراد اللوايح) |')
     rep.append('\n' + ' · '.join(f'{k}: {v}' for k, v in per.items()))
     rep.append(f'\nأسعار خاصة: {n} سطر')
-    rep += ['', '## أسئلة لمحمود', ''] + [f'- {x}' for x in questions or ['مفيش']]
+    rep += ['', '## أسماء اتدمجت بأمر المالك', ''] + [f'- «{a}» ← «{b}»' for a, b in dict(merged).items()] + ['', '## أسئلة لمحمود', ''] + [f'- {x}' for x in questions or ['مفيش']]
     sql.append("rollback;  -- swap for COMMIT only after the owner's «انشر»")
     (out / 'contracts-dry-run.sql').write_text('\n'.join(sql) + '\n', encoding='utf-8')
     (out / 'REPORT.md').write_text('\n'.join(rep) + '\n', encoding='utf-8')
