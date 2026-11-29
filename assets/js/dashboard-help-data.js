@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261129-398-patient-actions-1",
+  "version": "20261129-403-patient-actions-1",
   "articles": [
     {
       "id": "doctor-grades",
