@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261129-374-comments-expert-ui",
+  "version": "20261129-388-comments-expert-ui",
   "articles": [
     {
       "id": "contract-price-rules",
