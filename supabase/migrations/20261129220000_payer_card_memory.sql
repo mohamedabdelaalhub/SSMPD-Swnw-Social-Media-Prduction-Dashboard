@@ -5,7 +5,7 @@
 -- contract booking (the one entered last), and the booking form pre-fills them (still editable; reception confirms them against the card).
 --   public.clinic_reception_payer_last_cards(workspace, patient) → {"<contract_id>": {coupon_no, coverage_percent, day}}
 -- Same access as the payer options (clinic_reception.access(workspace,'view')); only that workspace's appointments of that patient.
--- No price, no claim and no stored value changes. Rollback: supabase/rollbacks/20261129200000_payer_card_memory.rollback.sql
+-- No price, no claim and no stored value changes. Rollback: supabase/rollbacks/20261129220000_payer_card_memory.rollback.sql
 begin;
 create or replace function public.clinic_reception_payer_last_cards(p_workspace uuid, p_patient uuid) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$

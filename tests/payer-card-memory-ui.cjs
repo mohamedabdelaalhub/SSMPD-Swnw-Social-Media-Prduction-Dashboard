@@ -1,4 +1,4 @@
-// 20261129200000 card memory on top of tests/booking-payer-kind-ui.cjs (owner 2026-11-29 «يفتكر رقم الكارنيه ونسبة التحمّل لكل مريض مع كل
+// 20261129220000 card memory on top of tests/booking-payer-kind-ui.cjs (owner 2026-11-29 «يفتكر رقم الكارنيه ونسبة التحمّل لكل مريض مع كل
 // عقد، ويملاهم لوحده»): after a contract booking, choosing the same contract again for that patient pre-fills «رقم الكوبون / الكارنيه»
 // and «نسبة تحمّل الجهة ٪» with a note; a patient with no card gets nothing pre-filled. Base test header:
 // 20261123070000 «طريقة الدفع» (owner 2026-11-23 «طبقه»): end to end in a real browser on the real reception screen and the real
@@ -36,7 +36,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  const a1=(await cmd('book',{patient_id:p1,provider_id:provider,service_id:service,starts_at:at('20:00'),payer_kind:'cash'})).id,a2=(await cmd('book',{patient_id:p2,provider_id:provider,service_id:service,starts_at:at('20:30'),payer_kind:'cash'})).id;
  const a3=(await cmd('book',{patient_id:p1,provider_id:provider,service_id:service,starts_at:at('21:00'),payer_kind:'cash'})).id;
  await as(3);await cmd('arrive',{id:a2});
- await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261129200000_payer_card_memory.sql','utf8'));await as(3);
+ await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261129220000_payer_card_memory.sql','utf8'));await as(3);
  const page=await browser.newPage({viewport:{width:1280,height:950}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('dialog: '+d.message());d.dismiss();});
  await page.exposeFunction('rxRpc',(n,a)=>rpc(n,a));
  await page.exposeFunction('rxUpload',async(bucket,path)=>{await db.exec('reset role');await db.query('insert into storage.objects values($1,$2)',[bucket,path]);await as(3);return path;});

@@ -1,6 +1,6 @@
--- Live dry run of 20261129200000_payer_card_memory. Ends in ROLLBACK: nothing is kept.
--- Run: psql -v ON_ERROR_STOP=1 -v body="$(sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261129200000_payer_card_memory.sql)" \
---        -v rb="$(sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261129200000_payer_card_memory.rollback.sql)" -f tests/payer-card-memory-live-rollback.sql
+-- Live dry run of 20261129220000_payer_card_memory. Ends in ROLLBACK: nothing is kept.
+-- Run: psql -v ON_ERROR_STOP=1 -v body="$(sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261129220000_payer_card_memory.sql)" \
+--        -v rb="$(sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261129220000_payer_card_memory.rollback.sql)" -f tests/payer-card-memory-live-rollback.sql
 -- Shows how many patients / contracts would get a pre-filled card (counts only — no names, no card numbers), runs the RPC as a real
 -- reception user for one such patient (shape only), proves nothing is written, and that the rollback drops the function.
 begin;

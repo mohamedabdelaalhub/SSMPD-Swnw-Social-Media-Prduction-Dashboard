@@ -1,4 +1,4 @@
-// 20261129200000 payer card memory (owner 2026-11-29 «يفتكر رقم الكارنيه ونسبة التحمّل لكل مريض مع كل عقد»): built on tests/booking-payer-kind-sql.cjs.
+// 20261129220000 payer card memory (owner 2026-11-29 «يفتكر رقم الكارنيه ونسبة التحمّل لكل مريض مع كل عقد»): built on tests/booking-payer-kind-sql.cjs.
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);
  const w=await rpc('clinic_reception_bootstrap'),date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -43,7 +43,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  await db.exec('update clinic_reception.settings set live_enabled=true,cutover_at=now()').catch(()=>{});
  // apply (twice refused)
  const M=fs.readFileSync('supabase/migrations/20261123070000_booking_payer_kind.sql','utf8');await db.exec(M);
- const MC=fs.readFileSync('supabase/migrations/20261129200000_payer_card_memory.sql','utf8');await db.exec(MC);await db.exec(MC);// re-run safe
+ const MC=fs.readFileSync('supabase/migrations/20261129220000_payer_card_memory.sql','utf8');await db.exec(MC);await db.exec(MC);// re-run safe
  await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');await as(3);
  let slot=4*60;const nowMin=(()=>{const d=new Date();return d.getUTCHours()*60+d.getUTCMinutes();})();
  // booked slots skip ±75 min around NOW: the walk-in below takes the current time (same fix as booking-discount-everywhere-sql, #837)
@@ -120,7 +120,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  assert.deepEqual(JSON.parse(JSON.stringify(await rpc('clinic_reception_payer_last_cards',{p_workspace:w,p_patient:null}))),{});
  await assert.rejects(()=>rpc('clinic_reception_payer_last_cards',{p_workspace:randomUUID(),p_patient:A}),'another workspace refused');
  // rollback of the card memory only
- await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261129200000_payer_card_memory.rollback.sql','utf8'));
+ await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261129220000_payer_card_memory.rollback.sql','utf8'));
  assert.equal((await q("select to_regprocedure('public.clinic_reception_payer_last_cards(uuid,uuid)') r"))[0].r,null);
  console.log('PASS payer card memory: latest coupon + coverage per contract for the patient (newest wins), empty for a new patient, other workspace refused, re-run safe, rollback drops it');
 })().catch(e=>{console.error('FAIL',e);process.exit(1);});
