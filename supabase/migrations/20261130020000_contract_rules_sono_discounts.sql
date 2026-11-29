@@ -13,7 +13,9 @@
 --        «selektiv»          −20 % (not on live yet: skipped with a NOTICE until the entity exists)
 -- Admin fees are NOT written (owner: a percent per contract by agreement, entered by finance from the contract screen).
 -- Waiting (NOT here): rules that read the syndicate reference lists; union patient shares (Dr. Dina).
--- Needs 20261130010000 first. Rules change prices only on an ACTIVE contract (clinic_prices.resolve_contract_rules); ميد كارد /
+-- Needs 20261129020000 (#993, services → groups) and 20261130010000 first: a rule only prices services that have a group, so without
+-- the mapping every service of these contracts would read «مش في العقد». The migration stops if no active service has a group.
+-- Rules change prices only on an ACTIVE contract (clinic_prices.resolve_contract_rules); ميد كارد /
 -- ميدي كونسلت stay «negotiating» until the financial manager activates them.
 -- Written directly (a migration has no logged-in admin for contract_price_rules_command); every write is recorded in
 -- clinic_prices.rule_audit (action 'rule_import', details.migration '20261130020000'). Idempotent.
@@ -31,6 +33,10 @@ declare
 begin
   if actor is null then raise exception 'no actor for the audit'; end if;
   if (select count(*) from clinic_prices.service_groups where code = any(grps) and scope = 'outpatient') <> 7 then raise exception 'service groups missing'; end if;
+  select count(*) into n from public.pricing_services ps where ps.active and clinic_prices.service_group(ps.id) = any(grps);
+  if n = 0 then raise exception 'no active service is mapped to a contract group — apply 20261129020000 (service group mapping) first'; end if;
+  raise notice 'active services with an outpatient group: %, without a group (will read «مش في العقد»): %', n,
+    (select count(*) from public.pricing_services ps where ps.active and clinic_prices.service_group(ps.id) is null);
 
   -- 1. the frozen Sono 2026 reference list
   select count(*) into n from clinic_prices.lists where name = list_name and deleted_at is null;
