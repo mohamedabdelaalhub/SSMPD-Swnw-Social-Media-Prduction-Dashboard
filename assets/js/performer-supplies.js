@@ -70,10 +70,10 @@ function mount(el,o){o=o||{};css();var st={data:null,lines:{},busy:false,open:{}
   else h+='<div class="ps-btns"><button type="button" class="ps-b pri" data-pf="exec" data-o="'+id+'">نفّذت ✓</button><button type="button" class="ps-b" data-pf="none" data-o="'+id+'">بدون مستلزمات (سبب)</button></div>';
   return h+'</article>';}
  function paint(){var D=st.data;if(!D){el.innerHTML='<div class="ps"><p class="ps-empty">جاري التحميل…</p></div>';return;}
-  var L=D.locations||[],cur=loc(),orders=D.orders||[];
+  var L=D.locations||[],cur=loc(),orders=(D.orders||[]).filter(function(x){return !o.file||String(x.file_no||'')===String(o.file);});/* o.file: «زراير المريض» shows one patient's services only */
   var h='<div class="ps" data-pf-root-in><div class="ps-bar"><div><b>تنفيذ وتسجيل المستلزمات</b><small>'+esc(D.me||'')+' · النهارده '+esc(dayLabel(D.date))+'</small></div>'+(o.back?'<button type="button" data-pf="back">رجوع</button>':'')+'</div>'+
    '<div class="ps-store"><span>بصرف من</span>'+(L.length?'<select data-pf-store aria-label="المخزن اللي بتصرف منه">'+L.map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===cur?' selected':'')+'>'+esc(l.name)+'</option>';}).join('')+'</select>':'<b>مفيش مخزن متاح لقسمك</b>')+'</div>';
-  h+=orders.length?orders.map(card).join(''):'<p class="ps-empty">مفيش خدمات مطلوبة لقسمك النهارده</p>';
+  h+=orders.length?orders.map(card).join(''):'<p class="ps-empty">'+(o.file?'مفيش خدمات مطلوبة للمريض ده في قسمك النهارده':'مفيش خدمات مطلوبة لقسمك النهارده')+'</p>';
   h+='<p class="ps-note">اللي «في سعر الخدمة» بيتخصم من المخزن تكلفة بس. اللي «بيتحاسب» بيظهر على فاتورة المريض فوراً قبل التحصيل.</p></div>';
   el.innerHTML=h;}
  function load(){return rpc('clinic_reception_performer',{p_workspace:ws,p_action:'today',p_payload:{}}).then(function(r){st.data=r;Object.keys(st.lines).forEach(function(k){if(!(r.orders||[]).some(function(x){return x.id===k&&x.status==='ordered';}))delete st.lines[k];});paint();}).catch(function(e){el.innerHTML='<div class="ps"><p class="ps-empty">'+esc(msg(e))+'</p></div>';});}

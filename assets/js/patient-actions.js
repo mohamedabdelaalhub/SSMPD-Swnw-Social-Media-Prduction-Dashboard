@@ -99,7 +99,9 @@ function smalls(m){var row=m.extra.map(function(x,i){return '<button type="butto
  return (row||rest)?'<div class="pa-smalls">'+(row?'<span class="pa-lbl">كمان</span>'+row:'')+rest+'</div>':'';}
 function press(x){close();if(!T().press(x.name,x.id,x.v2))toast('تعذر فتح الإجراء — افتح «تشغيل اليوم» وجرّب تاني.','error');}
 function act(name,id){var c=ctx();close();if(!c||!c.act){toast('افتح «الاستقبال والخدمات» وجرّب تاني.','error');return;}c.act(name,id);}
-function render(id){var m=model(id);if(!m){close();toast('الحجز ده مش ظاهر في اليوم المعروض','error');return;}openId=id;
+function render(id){/* phase 4: nursing roles get their own buttons (العلامات الحيوية / تنفيذ / صرف مستلزمات) — patient-actions-nursing.js */
+ if(w.SSMPDPatientActionsNursing&&w.SSMPDPatientActionsNursing.mine()){w.SSMPDPatientActionsNursing.open(id);return;}
+ var m=model(id);if(!m){close();toast('الحجز ده مش ظاهر في اليوم المعروض','error');return;}openId=id;
  var box=sheet().querySelector('[data-pa-box]');
  box.innerHTML=head(m.a.patient_name,[m.a.file_no?'ملف '+m.a.file_no:'',m.a.service_name].filter(Boolean).join(' · '))+'<div class="pa-b">'+facts(m)+nextBar(m)+bigBtns(m)+smalls(m)+
   (!m.next&&!m.big.some(function(b){return b.on;})&&!m.extra.length&&!m.rest.length?'<p class="pa-note">مفيش إجراء متاح ليك على المريض ده دلوقتي.</p>':'')+'</div>';
@@ -251,5 +253,7 @@ function scan(){if(!T())return;d.querySelectorAll('.journey-shell').forEach(func
 d.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest('[data-journey-open]');if(!o||!T()||T().isTrial())return;var id=o.getAttribute('data-journey-open');
  setTimeout(function(){var card=o.closest('.journey-card');if(card&&card.classList.contains('is-open'))render(id);},0);});
 if(w.MutationObserver)new MutationObserver(function(){scan();}).observe(d.documentElement,{childList:true,subtree:true});
-w.SSMPDPatientActions={open:render,openPatient:renderPatient,close:close,_t:{model:model,can:can,norm:norm}};
+w.SSMPDPatientActions={open:render,openPatient:renderPatient,close:close,_t:{model:model,can:can,norm:norm},
+ /* shared with patient-actions-nursing.js (phase 4): same sheet, header, next-step bar, «⋯ الباقي» and card press */
+ _ui:{sheet:sheet,head:head,nextBar:nextBar,press:press,esc:esc,svg:svg,hhmm:hhmm,toast:toast,status:STATUS,model:function(id){try{return T()&&T().appointments().length?model(id):null;}catch(e){return null;}},setOpen:function(id){openId=id;}}};
 })(window,document);

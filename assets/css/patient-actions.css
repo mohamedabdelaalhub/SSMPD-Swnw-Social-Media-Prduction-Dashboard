@@ -106,3 +106,12 @@
 .pa-auto-info{background:#EEF2FB;color:#16306F}
 .pa-all{justify-self:start;align-self:flex-start}
 @media (max-width:760px){.pa-sheet [data-pa-win="fix"] .pa-choice{flex-direction:column;align-items:flex-start}}
+/* phase 4 — the nursing version */
+.pa-act[hidden],.pa-sheet [hidden]{display:none!important}
+.pa-act.is-main{background:#0F369D;border-color:#0F369D;color:#fff}
+.pa-act.is-main .pa-ic{background:rgba(255,255,255,.16);color:#fff}
+.pa-act.is-main small{color:#D9E2F6}
+.pa-act.is-main:hover{background:#0B2A7D;border-color:#0B2A7D}
+.pa-sheet [data-pa-win="exec"] .ps{max-width:none;margin:0}
+.pa-sheet [data-pa-win="exec"] .ps-bar{border-radius:12px}
+@media (max-width:760px){.pa-acts-n{grid-template-columns:minmax(0,1fr)}.pa-acts-n .pa-act{min-height:0}}
