@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: غلط في فلوس زيارة — 3 اختيارات بخطوة واحدة</title>
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: «إجراءات سريعة» + غلط في الفلوس بخطوة واحدة</title>
 <!-- Mockup only (owner request via main chat 7, 2026-11-29). Test data only — no real patient. -->
 <style>*{box-sizing:border-box}body{margin:0;padding:16px;background:#f4f7fc;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
 h1{max-width:1240px;margin:0 auto 6px;font-size:20px;color:#0F369D}.lead{max-width:1240px;margin:0 auto 14px;font-size:13px;color:#5b6b82;line-height:1.8}
@@ -28,10 +28,45 @@ label{display:grid;gap:4px;font-size:12.5px;font-weight:700}
 .note{font-size:12px;color:#5b6b82;background:#F1F4F8;border-radius:8px;padding:6px 10px;line-height:1.8}
 table{width:100%;border-collapse:collapse;font-size:12px}td[dir=ltr]{text-align:right}td,th{border-bottom:1px solid #E3E9F4;padding:5px 4px;text-align:start}th{color:#5b6b82;font-weight:400}
 .tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;background:#E8EEFB;color:#0F369D}.tag.r{background:#FDECE8;color:#D0402A}
+.scr{position:relative;border:1px solid #D5DEEE;border-radius:14px;background:#F4F7FC;overflow:hidden;min-width:0}
+.scr .bar{background:#0F369D;color:#fff;font-size:12px;padding:6px 10px;font-weight:700}
+.scr .row{background:#fff;border:1px solid #E3E9F4;border-radius:8px;margin:6px 8px;height:26px}
+.scr .pad{height:112px;border-top:1px dashed #B9C6DE;margin:6px 8px 0;font-size:10.5px;color:#5b6b82;padding-top:4px}
+.fabs{position:absolute;left:10px;bottom:10px;display:grid;gap:8px;justify-items:end}
+.fab{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#0F369D;color:#fff;font:inherit;font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(15,54,157,.35);white-space:nowrap}
+.fab.q{background:#F15A22;box-shadow:0 8px 20px rgba(241,90,34,.35)}
+.nav{background:#fff;border-top:1px solid #D5DEEE;display:flex;justify-content:space-around;font-size:10.5px;color:#5b6b82;padding:6px 0}
+.scr.ph{max-width:250px;justify-self:center;width:100%}.scr.ph .fabs{bottom:44px}
+.li{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid #D5DEEE;border-radius:12px;padding:9px 12px;background:#fff;min-width:0;font-size:13.5px}
+.li small{display:block;color:#5b6b82;font-size:11.5px}.li.hi{border-color:#F15A22;background:#FFF6F0}.li em{font-style:normal;color:#0F369D}
+.old{text-decoration:line-through;color:#8a97ab}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}</style>
-<h1>غلط في فلوس زيارة — 3 اختيارات بخطوة واحدة</h1>
-<p class="lead">جوه «عايز تعمل كذا؟» ← «في غلط في زيارة أو حساب مريض» ← تختار المريض. فوق الأزرار القديمة هيظهر قسم جديد «غلط في الفلوس» فيه 3 اختيارات بس. كل اختيار شاشة واحدة، وفي الآخر زرار واحد. الأزرار القديمة كلها زي ما هي تحت (مفيش حاجة اتشالت). البيانات اللي هنا تجريبية.</p>
+<h1>«إجراءات سريعة» + غلط في الفلوس بخطوة واحدة</h1>
+<p class="lead">«عايز تعمل كذا؟» اسمها بقى <b>«إجراءات سريعة»</b> في كل مكان، وليها زرار ثابت على طول فوق «اسأل المساعد». جوه «إجراءات سريعة» ← «في غلط في زيارة أو حساب مريض» ← تختار المريض. فوق الأزرار القديمة هيظهر قسم جديد «غلط في الفلوس» فيه 3 اختيارات بس. كل اختيار شاشة واحدة، وفي الآخر زرار واحد. الأزرار القديمة كلها زي ما هي تحت (مفيش حاجة اتشالت). البيانات اللي هنا تجريبية.</p>
 <div class="wrap">
+
+<div class="card"><span class="cap">أ) زرار ثابت فوق «اسأل المساعد» — كمبيوتر</span>
+<div class="scr"><div class="bar">تشغيل اليوم</div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div>
+<div class="pad">مسافة فاضية</div>
+<div class="fabs"><button class="fab q">⚡ إجراءات سريعة</button><button class="fab">✦ اسأل المساعد</button></div></div>
+<div class="note">نفس الركن التحتاني ونفس شكل «اسأل المساعد»، بلون البرتقالي عشان يتفرّق. بيظهر في كل الشاشات للي عنده درج/استقبال.</div></div>
+
+<div class="card"><span class="cap">ب) نفس الزرار على الموبايل</span>
+<div class="scr ph"><div class="bar">تشغيل اليوم</div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div>
+<div class="pad">مسافة فاضية</div>
+<div class="fabs"><button class="fab q">⚡ إجراءات سريعة</button><button class="fab">✦ اسأل المساعد</button></div>
+<div class="nav"><span>الرئيسية</span><span>تشغيل اليوم</span><span>درجي</span><span>المزيد</span></div></div>
+<div class="note">الزرارين فوق شريط التنقل التحتاني، والصفحة بتاخد مسافة زيادة تحت عشان آخر سطر يبان كامل ومايتغطّاش.</div></div>
+
+<div class="card"><span class="cap">ج) لما تدوس «⚡ إجراءات سريعة» — نفس القايمة القديمة باسمها الجديد</span>
+<div class="head"><span>إجراءات سريعة</span><button class="x" aria-label="قفل">✕</button></div>
+<input class="in" placeholder="اكتب اللي عايزه… مثلاً: مصروف">
+<div class="li"><span>مريض عايز يدفع<small>كشف، خدمة، أو باقي فاتورة</small></span><em>←</em></div>
+<div class="li"><span>اشتريت حاجة للعيادة من الدرج<small>مياه، أدوات نظافة، صيانة…</small></span><em>←</em></div>
+<div class="li"><span>مريض جاي متابعة<small>على زيارة أو باقة</small></span><em>←</em></div>
+<div class="li hi"><span><b>في غلط في زيارة أو حساب مريض</b><small>الخدمة، الحجز، الخصم، <b>غلط في الفلوس</b></small></span><em>←</em></div>
+<div class="li"><span>خلصت ورديتي<small>العد والتسليم في خطوة واحدة</small></span><em>←</em></div>
+<div class="note">نفس كل الاختيارات اللي كانت موجودة (مفيش حاجة اتشالت). الزرار القديم جوه «درجي» بيفتح نفس القايمة واسمه بقى «إجراءات سريعة» بدل «عايز تعمل كذا؟»، وكمان في دليل الشرح.</div></div>
 
 <div class="card"><span class="cap">١) لوحة الزيارة — قسم جديد فوق الأزرار القديمة</span>
 <div class="head"><span>هالة سامي · كشف · د. تجريبي</span><button class="x" aria-label="قفل">✕</button></div>
