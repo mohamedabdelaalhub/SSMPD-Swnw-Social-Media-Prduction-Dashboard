@@ -49,13 +49,15 @@
       db().from("content_items").select("id,title"),
       db().from("social_messages").select("*").order("sent_at", { ascending: false }).limit(400),
       db().from("social_settings").select("value").eq("key", "autopilot").maybeSingle(),
-      db().from("admins").select("id,name")
+      db().from("admins").select("id,name"),
+      db().from("social_settings").select("value").eq("key", "comments_last_run").maybeSingle()
     ]).then(function (r) {
       if (r[0].error) throw r[0].error;
       return {
         comments: r[0].data || [], templates: r[1].data || [], titles: (r[2].data || []).reduce(function (m, c) { m[c.id] = c.title; return m; }, {}),
         messages: r[3].error ? [] : (r[3].data || []), autopilot: (r[4] && r[4].data && r[4].data.value) || {},
-        staff: (r[5] && !r[5].error ? (r[5].data || []) : []).reduce(function (m, a) { m[a.id] = a.name; return m; }, {})
+        staff: (r[5] && !r[5].error ? (r[5].data || []) : []).reduce(function (m, a) { m[a.id] = a.name; return m; }, {}),
+        lastRun: (r[6] && !r[6].error && r[6].data && r[6].data.value && (r[6].data.value.started_at || r[6].data.value.at)) || ""
       };
     });
   }
@@ -89,23 +91,31 @@
       return true;
     });
 
-    var html = '<div class="cm-head"><div><h2>التعليقات</h2><p class="muted">تعليقات ورسايل فيسبوك وانستجرام — بتتحدث كل دقيقتين. ' + autopilotNote(data.autopilot) + '</p></div>' +
-      '<button class="btn ghost sm" id="cm-refresh">اسحب التعليقات الجديدة دلوقتي</button></div>' +
-      '<div class="cm-tabs">' +
-      '<button class="btn sm ' + (state.section === "inbox" ? "" : "ghost") + '" data-section="inbox">التعليقات' + (pendingCount ? ' <span class="cm-count">' + pendingCount + "</span>" : "") + "</button>" +
-      '<button class="btn sm ' + (state.section === "templates" ? "" : "ghost") + '" data-section="templates">الردود المعتمدة (' + data.templates.length + ")</button>" +
-      '<button class="btn sm ' + (state.section === "messages" ? "" : "ghost") + '" data-section="messages">الرسايل (' + convs.length + ")</button>" +
-      '<button class="btn sm ' + (state.section === "alerts" ? "" : "ghost") + (alerts.length ? " danger-btn" : "") + '" data-section="alerts">🚨 تنبيهات' + (alerts.length ? ' <span class="cm-count">' + alerts.length + "</span>" : "") + "</button></div>";
-    if (alerts.length && state.section !== "alerts") html += '<div class="cm-alert danger">🚨 فيه ' + alerts.length + ' شكوى/حالة طارئة اترد عليها تلقائي ومحتاجة حد من الفريق يتواصل — <a href="#" data-section="alerts">افتح التنبيهات</a></div>';
+    // Owner 2026-11-29 («طبّق تصميم التعليقات», mockup docs/ui-references/mockups/social-comments-expert.html): one quiet top bar
+    // (title, last pull, refresh, back arrow far left), underline section tabs with counts + autopilot state, thin alert strip.
+    var count = function (n, hot) { return ' <span class="cm-count' + (hot ? " hot" : "") + '">' + n + "</span>"; };
+    var tab = function (key, label, n, extra) { return '<button type="button" role="tab" class="btn sm cm-tab' + (state.section === key ? " on" : " ghost") + (extra || "") + '" aria-selected="' + (state.section === key) + '" data-section="' + key + '">' + label + (n != null ? n : "") + "</button>"; };
+    var html = '<div class="cm-head cm-bar"><div class="cm-bar-title"><h2>التعليقات</h2><p class="muted">تعليقات ورسايل فيسبوك وانستجرام — بتتحدث كل دقيقتين.</p></div>' +
+      '<div class="cm-bar-end">' + (data.lastRun ? '<span class="cm-sync" title="آخر مرة الداشبورد سحب فيها من فيسبوك وانستجرام">' + ICON.clock + "<span>آخر سحب " + esc(dkey(data.lastRun) === dkey(new Date()) ? tm(data.lastRun) : dayName(data.lastRun) + " " + tm(data.lastRun)) + "</span></span>" : "") +
+      '<button type="button" class="btn ghost sm" id="cm-refresh" title="اسحب التعليقات الجديدة دلوقتي">' + ICON.refresh + '<span class="cm-refresh-txt">اسحب التعليقات الجديدة دلوقتي</span></button>' +
+      '<button type="button" class="cm-ibtn cm-page-back" data-cm-page-back aria-label="رجوع" title="رجوع">' + ICON.back + "</button></div></div>" +
+      '<div class="cm-tabs" role="tablist">' +
+      tab("inbox", "التعليقات", pendingCount ? count(pendingCount) : "") +
+      tab("messages", "الرسايل", count(convs.length)) +
+      tab("templates", "الردود المعتمدة", count(data.templates.length)) +
+      tab("alerts", '<span class="cm-tab-dot" aria-hidden="true"></span>تنبيهات', alerts.length ? count(alerts.length, true) : "", alerts.length ? " danger-btn" : "") +
+      '<span class="cm-autopilot' + (data.autopilot.comments || data.autopilot.messages ? " on" : "") + '">' + esc(autopilotNote(data.autopilot)) + "</span></div>";
+    if (alerts.length && state.section !== "alerts") html += '<div class="cm-alert danger">' + ICON.warn + '<span>فيه ' + alerts.length + ' شكوى/حالة طارئة اترد عليها تلقائي ومحتاجة حد من الفريق يتواصل — <a href="#" data-section="alerts">افتح التنبيهات</a></span></div>';
+    state.overdue = overdueCount;
 
-    if (overdueCount && state.section === "inbox") html += '<div class="cm-alert">⚠️ فيه ' + overdueCount + ' تعليق مستني رد من أكتر من ساعة — الرد السريع بيفرق مع الناس.</div>';
-    if (state.section === "templates") html += templatesHtml(data.templates);
-    else if (state.section === "alerts") html += alertsHtml(alerts, data);
+    if (state.section === "templates") html += '<div class="cm-section-body">' + templatesHtml(data.templates) + "</div>";
+    else if (state.section === "alerts") html += '<div class="cm-section-body">' + alertsHtml(alerts, data) + "</div>";
     // Owner 2026-11-22 («طبق شكل الرسايل مع الرد اليدوي», mockup docs/ui-references/mockups/chat-inbox.html):
     // comments and messages are conversation cards; tapping one opens a side chat pane with a reply box.
     else if (state.section === "messages") html += inboxHtml("messages", messageItems(convs, data), data);
     else html += inboxHtml("inbox", commentItems(list, byParent, data), data);
-    container.innerHTML = '<div class="cm-wrap" dir="rtl">' + html + "</div>";
+    container.innerHTML = '<div class="cm-wrap cm-shell" dir="rtl">' + html + "</div>";
+    current = { container: container, data: data };
     wire(container, data);
   }
 
@@ -224,7 +234,7 @@
       var lastAt = last && new Date(last.commented_at) > new Date(c.replied_at || 0) ? last.commented_at : (c.replied_at || c.commented_at);
       var preview = c.status === "replied" && c.final_reply && (!last || new Date(c.replied_at) >= new Date(last.commented_at)) ? "أنت: " + c.final_reply : last ? (last.author_is_page ? "أنت: " : "") + last.message : c.message;
       return { key: "c:" + c.id, kind: "comment", c: c, thread: thread, name: commenterName(c), platform: c.platform, brand: c.brand,
-        pending: isPending(c), status: c.status, at: lastAt, preview: preview, sensitive: !!c.sensitive, url: c.comment_url, post: data.titles[c.content_id] || "بوست",
+        pending: isPending(c), late: isOverdue(c), status: c.status, at: lastAt, preview: preview, sensitive: !!c.sensitive, url: c.comment_url, post: data.titles[c.content_id] || "بوست",
         search: [c.author_name, c.message, c.final_reply, data.titles[c.content_id]].concat(thread.map(function (r) { return r.message; })).join(" ").toLowerCase() };
     }).filter(function (it) {
       var q = state.q.trim().toLowerCase();
@@ -260,6 +270,9 @@
     instagram: SVG('<rect x="5" y="5" width="14" height="14" rx="4"/>'), whatsapp: SVG('<path d="M6 18l1-3a6 6 0 1 1 2 2z"/>'),
     clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), send: SVG('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
     ext: SVG('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+    refresh: SVG('<path d="M20 11a8 8 0 0 0-14.9-3.9M4 4v4h4M4 13a8 8 0 0 0 14.9 3.9M20 20v-4h-4"/>'), back: SVG('<path d="M9 6l6 6-6 6"/>'),
+    warn: SVG('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
+    spark: SVG('<path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>'), x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
     phone: SVG('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/>') };
   function windowChip(it) {
     if (it.kind !== "message" || !it.lastCust || !it.lastCust.sent_at) return "";
@@ -274,9 +287,17 @@
   function convCard(it, open) {
     return '<button type="button" class="cm-conv' + (open ? " on" : "") + (it.sensitive ? " sensitive" : "") + '" data-open-conv="' + esc(it.key) + '" aria-pressed="' + open + '"' + (it.kind === "comment" ? ' data-id="' + esc(it.c.id) + '"' : "") + ">" + avatar(it) +
       '<span class="cm-conv-mid"><span class="cm-conv-name"><b>' + esc(it.name) + '</b>' + (it.brand && it.brand !== "sono" ? '<span class="cm-conv-brand">' + esc(BRANDS[it.brand] || it.brand) + "</span>" : "") + "</span>" +
-      '<span class="cm-conv-prev">' + esc(String(it.preview || "").split("\n")[0]) + "</span></span>" +
-      '<span class="cm-conv-end"><span class="cm-conv-time">' + esc(listWhen(it.at)) + "</span>" +
+      '<span class="cm-conv-prev">' + esc(String(it.preview || "").split("\n")[0]) + "</span>" + convTags(it) + "</span>" +
+      '<span class="cm-conv-end"><span class="cm-conv-time' + (it.late ? " late" : "") + '">' + esc(listWhen(it.at)) + "</span>" +
       (it.pending ? '<span class="cm-conv-unread" title="محتاج رد">' + (it.unread || 1) + "</span>" : '<span class="cm-conv-done" aria-hidden="true"></span>') + "</span></button>";
+  }
+  // Second line under the preview: what it is and where (comments: category · post; messages: platform). Sensitive first, in red.
+  function convTags(it) {
+    var cat = it.kind === "comment" ? it.c.category : (it.lastCust || {}).category, bits = [];
+    if (it.sensitive) bits.push('<span class="cm-tag-warn">' + (it.kind === "comment" ? "حساس — راجعه بنفسك" : esc(CATEGORY[cat] || "تنبيه")) + "</span>");
+    if (cat && CATEGORY[cat] && !(it.sensitive && it.kind !== "comment")) bits.push("<span>" + esc(CATEGORY[cat]) + "</span>");
+    bits.push("<span>" + esc(it.kind === "comment" ? it.post : platLabel(it.kind, it.platform)) + "</span>");
+    return '<span class="cm-conv-tags">' + bits.join('<i aria-hidden="true">·</i>') + "</span>";
   }
   function bubble(side, text, at, who, extraCls) {
     return '<div class="cm-b ' + side + (extraCls ? " " + extraCls : "") + '"><p>' + rich(text) + '</p><span class="cm-b-meta">' + (who ? '<span class="cm-b-who">' + esc(who) + "</span> · " : "") + "<time>" + esc(tm(at)) + "</time></span></div>";
@@ -288,10 +309,15 @@
   }
   function staffName(id, data) { if (!id) return ""; var me = window.SSMPDAuth && window.SSMPDAuth.currentAdmin; return me && me.id === id ? "أنت" : (data.staff[id] || "موظف"); }
   // One bar: text + buttons; the note (and secondary buttons like «تجاهل» / «رجّع للبوت») underneath.
-  function composer(key, placeholder, value, buttons, hint, extra) {
-    return '<div class="cm-composer"><div class="cm-cbar"><textarea class="cm-input" rows="1" data-draft="' + esc(key) + '" placeholder="' + esc(placeholder) + '">' + esc(value) + "</textarea>" + buttons + "</div>" +
-      '<div class="cm-composer-row"><span class="cm-hint">' + esc(hint) + "</span>" + (extra || "") + "</div></div>";
+  // Owner 2026-11-29 (mockup social-comments-expert.html): the text box on top (the suggested reply already inside it, labelled),
+  // one action bar under it — secondary action on the right, «اقترح رد» + the main action on the left — and the note underneath.
+  function composer(key, placeholder, value, buttons, hint, extra, label) {
+    return '<div class="cm-composer"><div class="cm-cbox">' + (label ? '<div class="cm-sugg-label">' + ICON.spark + label + "</div>" : "") +
+      '<textarea class="cm-input" rows="3" data-draft="' + esc(key) + '" placeholder="' + esc(placeholder) + '" aria-label="' + esc(placeholder) + '">' + esc(value) + "</textarea>" +
+      '<div class="cm-cbar">' + (extra || "") + '<span class="cm-cbar-gap"></span>' + buttons + "</div></div>" +
+      '<div class="cm-composer-row"><span class="cm-hint">' + esc(hint) + "</span></div></div>";
   }
+  var KBD = function (k) { return '<kbd class="cm-kbd">' + k + "</kbd>"; };
   function commentChat(it, data) {
     var c = it.c, items = [{ at: c.commented_at, html: bubble("them", c.message, c.commented_at) }];
     it.thread.forEach(function (r) { items.push({ at: r.commented_at, html: r.author_is_page ? bubble("me", r.message, r.commented_at, "الصفحة") : bubble("them", r.message, r.commented_at, commenterName(r)) }); });
@@ -300,11 +326,13 @@
     items.sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
     var canAnswer = ["new", "drafted", "failed"].indexOf(c.status) !== -1;
     var foot = c.status === "failed" && c.last_error ? '<div class="err-msg">' + esc(c.last_error) + "</div>" : "";
+    var draftOwn = state.drafts[it.key] != null && state.drafts[it.key] !== (c.suggested_reply || "");
     if (canAnswer) foot += composer(it.key, "اكتب الرد على التعليق…", state.drafts[it.key] != null ? state.drafts[it.key] : (c.suggested_reply || ""),
-      '<button type="button" class="btn ghost sm cm-sug" data-suggest="' + esc(c.id) + '">✨ <span>' + (c.suggested_reply ? "اقترح رد تاني" : "اقترح رد") + "</span></button>" +
-      '<button type="button" class="btn sm cm-send" data-approve="' + esc(c.id) + '">اعتمد وانشر</button>',
+      '<button type="button" class="btn ghost sm cm-sug" data-suggest="' + esc(c.id) + '">' + ICON.spark + "<span>" + (c.suggested_reply ? "اقترح رد تاني" : "اقترح رد") + "</span></button>" +
+      '<button type="button" class="btn sm cm-send" data-approve="' + esc(c.id) + '">اعتمد وانشر' + KBD("Ctrl ↵") + "</button>",
       "بيانات الحجز (العنوان + التليفون + الواتساب) بتتضاف لوحدها في آخر الرد لو مش موجودة.",
-      '<button type="button" class="btn ghost sm" data-ignore="' + esc(c.id) + '">تجاهل</button>');
+      '<button type="button" class="btn ghost sm cm-quiet" data-ignore="' + esc(c.id) + '">تجاهل' + KBD("E") + "</button>",
+      c.suggested_reply && !draftOwn ? 'رد مقترح <span>— عدّله أو انشره زي ما هو</span>' : "");
     else if (c.status === "approved" || c.status === "sending") foot += '<div class="cm-closed">الرد في الطريق للنشر…</div>';
     else if (c.status === "ignored") foot += '<div class="cm-closed">التعليق ده اتجاهل.</div>';
     return '<div class="cm-msgs pl-' + esc(it.platform) + '" data-cm-msgs><div class="cm-post-ref"><span class="cm-post-thumb" aria-hidden="true"></span><span><small>تعليق على بوست</small><b>' + esc(it.post) + "</b></span></div>" + withDays(items) + "</div>" + foot;
@@ -434,7 +462,7 @@
   function infoHtml(it, data) {
     var isC = it.kind === "comment", stLabel = isC ? (STATUS[it.status] || it.status) : (MSTATUS[it.status] || it.status), cat = isC ? it.c.category : it.lastCust.category;
     var first = isC ? it.c.commented_at : (it.conv.list[0] || {}).sent_at;
-    var h = '<div class="cm-info">' + avatar(it) + "<h3>" + esc(it.name) + '</h3><p class="cm-info-sub">' + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</p>";
+    var h = '<div class="cm-info"><div class="cm-who">' + avatar(it) + "<span><h3>" + esc(it.name) + '</h3><p class="cm-info-sub">' + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</p></span></div>";
     var acts = "";
     if (it.url) acts += '<a class="cm-act" href="' + esc(it.url) + '" target="_blank" rel="noopener"><span>' + ICON.ext + "</span>" + (it.platform === "whatsapp" ? "فتح واتساب" : "فتح في ميتا") + "</a>";
     var wa = !isC && it.platform === "whatsapp" ? String(it.conv.id).replace(/^whatsapp:/, "") : "";
@@ -447,7 +475,15 @@
       (first ? "<div><dt>أول " + (isC ? "تعليق" : "رسالة") + "</dt><dd>" + esc(dayName(first) + " " + tm(first)) + "</dd></div>" : "") +
       (isC ? "<div><dt>البوست</dt><dd>" + esc(it.post) + "</dd></div>" : "") + "</dl>";
     if (isC && it.c.status === "replied" && it.c.final_reply) h += it.c.auto_template_id ? '<p class="muted cm-lib">✓ ضمن الردود المعتمدة</p>' : (it.c.sensitive ? "" : '<button type="button" class="btn ghost sm" data-template="' + esc(it.c.id) + '">إضافة للردود المعتمدة</button>');
-    return h + "</div>";
+    return h + shortcutsHtml(isC) + "</div>";
+  }
+  // Keyboard shortcuts (owner 2026-11-29, mockup social-comments-expert.html). Keys by physical position, so they work on an Arabic keyboard too.
+  function shortcutsHtml(isC) {
+    var rows = [[isC ? "التعليق التالي / السابق" : "المحادثة التالية / السابقة", KBD("J") + KBD("K")], ["اكتب الرد", KBD("R")], ["اقترح رد تاني", KBD("S")],
+      [isC ? "اعتمد وانشر" : "إرسال", KBD("Ctrl ↵")]];
+    if (isC) rows.push(["تجاهل", KBD("E")]);
+    rows.push(["بحث", KBD("/")]);
+    return '<div class="cm-keys"><h4>اختصارات الكيبورد</h4>' + rows.map(function (r) { return "<div><span>" + r[0] + "</span><span>" + r[1] + "</span></div>"; }).join("") + "</div>";
   }
   function inboxHtml(section, items, data) {
     var isC = section === "inbox", openKey = state.open[section];
@@ -462,19 +498,22 @@
       '<div class="cm-chips">' + plats.map(function (p) { return '<button type="button" class="cm-chip' + (state.platform === p[0] ? " on" : "") + '" data-cm-plat="' + p[0] + '">' + p[1] + "</button>"; }).join("") +
       select("cm-brand", state.brand, { "": "كل الصفحات", sono: "سونو", dr_dina: "د. دينا" }) +
       (isC ? select("cm-category", state.category, { "": "كل التصنيفات", general: "استفسار", handoff: "محتاج حد من الفريق", medical_sensitive: "سؤال طبي", complaint: "شكوى", emergency: "طوارئ", thanks: "شكر", spam: "سبام" }) + postSelect(data) : "") + "</div></div>";
-    var list = '<div class="cm-convs">' + (items.length ? items.map(function (x) { return convCard(x, x.key === openKey); }).join("") : '<p class="empty">' + (isC ? "مفيش تعليقات بالفلتر ده." : "مفيش رسايل بالفلتر ده.") + "</p>") + "</div>";
+    var overdue = isC && state.overdue ? '<div class="cm-alert cm-overdue">' + ICON.clock + "<span>فيه " + state.overdue + " تعليق مستني رد من أكتر من ساعة — الرد السريع بيفرق مع الناس.</span></div>" : "";
+    var list = overdue + '<div class="cm-convs">' + (items.length ? items.map(function (x) { return convCard(x, x.key === openKey); }).join("") : '<p class="empty">' + (isC ? "مفيش تعليقات بالفلتر ده." : "مفيش رسايل بالفلتر ده.") + "</p>") + "</div>";
     var chat = it ? '<div class="cm-chat-head"><button type="button" class="cm-ibtn cm-back" data-cm-back aria-label="رجوع للقايمة">→</button>' + avatar(it) +
       '<span class="cm-chat-title"><b>' + esc(it.name) + "</b><small>" + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</small></span>" +
       '<span class="cm-badge st-' + esc(it.status) + '">' + esc(isC ? (STATUS[it.status] || it.status) : (MSTATUS[it.status] || it.status)) + "</span>" + botChip(it) + windowChip(it) +
       (it.url ? '<a class="cm-ibtn" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="افتح على ميتا" aria-label="افتح على ميتا">↗</a>' : "") +
-      '<button type="button" class="cm-ibtn" data-cm-info aria-label="بيانات العميل" aria-pressed="' + state.info + '">ⓘ</button></div>' + (isC ? commentChat(it, data) : messageChat(it, data))
+      '<button type="button" class="cm-ibtn cm-info-btn" data-cm-info aria-label="بيانات العميل" title="بيانات العميل" aria-pressed="' + (state.sheet || state.info) + '">ⓘ</button></div>' + (isC ? commentChat(it, data) : messageChat(it, data))
       : '<div class="cm-chat-empty"><b>اختار ' + (isC ? "تعليق" : "محادثة") + " من القايمة</b><p>هتفتح هنا زي شات واتساب.</p></div>";
     var showInfo = it && (state.info || state.sheet);
     return (isC ? "" : '<p class="muted cm-messages-intro">رسايل ماسنجر وانستجرام دايركت وواتساب. تقدر ترد من هنا خلال 24 ساعة من آخر رسالة من العميل — وعلى واتساب بعد كده بقالب معتمد.</p>') +
       '<div class="cm-inbox' + (showInfo ? "" : " no-info") + (openKey ? " open" : "") + (state.sheet ? " sheet" : "") + '" data-cm-inbox="' + section + '">' +
-      '<section class="cm-pane cm-list-pane" aria-label="المحادثات">' + head + list + "</section>" +
+      '<section class="cm-pane cm-list-pane" aria-label="المحادثات">' + head + list + '<div class="cm-list-foot"><span>' + KBD("J") + KBD("K") + " التالي والسابق</span><span>" + KBD("R") + " رد</span>" + (isC ? "<span>" + KBD("E") + " تجاهل</span>" : "") + "</div></section>" +
       '<section class="cm-pane cm-chat-pane" aria-label="المحادثة">' + chat + "</section>" +
-      (showInfo ? '<aside class="cm-pane cm-info-pane" aria-label="بيانات العميل">' + (state.sheet ? '<button type="button" class="cm-ibtn cm-sheet-close" data-cm-info aria-label="إغلاق">✕</button>' : "") + infoHtml(it, data) + "</aside>" : "") + "</div>";
+      (showInfo ? '<aside class="cm-pane cm-info-pane" aria-label="بيانات العميل"><div class="cm-info-head"><h2>بيانات العميل</h2>' +
+        (state.sheet ? '<button type="button" class="cm-ibtn cm-sheet-close" data-cm-info aria-label="إغلاق" title="إغلاق">✕</button>' : '<button type="button" class="cm-ibtn cm-info-close" data-cm-info-close aria-label="إغلاق" title="إغلاق">✕</button>') +
+        "</div>" + infoHtml(it, data) + "</aside>" : "") + "</div>";
   }
   function postSelect(data) {
     var seen = {}, opts = { "": "كل البوستات" };
@@ -589,6 +628,10 @@
     var search = container.querySelector("[data-cm-q]");
     if (search) search.oninput = function () { var pos = search.selectionStart; state.q = search.value; redraw(); var again2 = container.querySelector("[data-cm-q]"); if (again2) { again2.focus(); try { again2.setSelectionRange(pos, pos); } catch (e) {} } };
     q("[data-cm-back]").forEach(function (b) { b.onclick = function () { state.open[state.section] = ""; state.sheet = false; redraw(); }; });
+    q("[data-cm-info-close]").forEach(function (b) { b.onclick = function () { state.info = false; state.sheet = false; redraw(); }; });
+    // Back arrow in the screen's top bar (owner 2026-11-26: one step back inside the screen first): info sheet → open chat on phones →
+    // another section → the dashboard's back arrow (previous main screen).
+    q("[data-cm-page-back]").forEach(function (b) { b.onclick = function () { pageBack(container, data); }; });
     q("[data-cm-info]").forEach(function (b) { b.onclick = function () { if (window.matchMedia && window.matchMedia("(max-width: 1100px)").matches) state.sheet = !state.sheet; else state.info = !state.info; redraw(); }; });
     q("[data-draft]").forEach(function (t) { t.oninput = function () { state.drafts[t.dataset.draft] = t.value; }; });
     var msgs = container.querySelector("[data-cm-msgs]"); if (msgs) msgs.scrollTop = msgs.scrollHeight;
@@ -773,6 +816,44 @@
       };
     });
   }
+
+  var current = null;
+  function phoneView() { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
+  function pageBack(container, data) {
+    var sec = state.section;
+    if (state.sheet) state.sheet = false;
+    else if ((sec === "inbox" || sec === "messages") && state.open[sec] && phoneView()) state.open[sec] = "";
+    else if (sec !== "inbox") state.section = "inbox";
+    else { if (window.SSMPDBackNav && window.SSMPDBackNav.back) window.SSMPDBackNav.back(); return; }
+    draw(container, data);
+  }
+  // Keyboard (owner 2026-11-29): J/K next/previous, R write, S suggest again, E ignore, / search, Ctrl/⌘+Enter publish/send, Esc closes the sheet.
+  // Matched by physical key (e.code) so an Arabic keyboard layout works the same; letters are ignored while typing in a field.
+  function onKey(e) {
+    if (!current || !current.container.isConnected) return;
+    var root = current.container, inbox = root.querySelector(".cm-inbox");
+    if (!inbox || e.altKey || e.defaultPrevented) return;
+    if (document.querySelector(".modal-backdrop:not([hidden]),[role=dialog]:not([hidden])")) return;
+    var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    var click = function (sel) { var b = root.querySelector(sel); if (b && !b.disabled) { e.preventDefault(); b.click(); return true; } return false; };
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { if (t && t.closest && t.closest(".cm-chat-pane")) click(".cm-chat-pane [data-approve], .cm-chat-pane [data-msend]"); return; }
+    if (e.key === "Escape") { if (state.sheet) { e.preventDefault(); state.sheet = false; draw(root, current.data); } else if (typing && t.blur) t.blur(); return; }
+    if (typing || e.ctrlKey || e.metaKey) return;
+    var code = e.code || "";
+    if (code === "Slash" || e.key === "/") { var s = root.querySelector("[data-cm-q]"); if (s) { e.preventDefault(); s.focus(); } return; }
+    if (code === "KeyJ" || code === "KeyK") {
+      var rows = Array.prototype.slice.call(root.querySelectorAll("[data-open-conv]"));
+      if (!rows.length) return;
+      var at = rows.findIndex(function (r) { return r.classList.contains("on"); }), next = rows[Math.min(rows.length - 1, Math.max(0, at < 0 ? 0 : at + (code === "KeyJ" ? 1 : -1)))];
+      e.preventDefault(); state.open[state.section] = next.dataset.openConv; state.sheet = false; draw(root, current.data);
+      var on = root.querySelector("[data-open-conv].on"); if (on) { on.focus({ preventScroll: true }); if (on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+      return;
+    }
+    if (code === "KeyR") { var box = root.querySelector(".cm-chat-pane .cm-input"); if (box) { e.preventDefault(); box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch (x) {} } return; }
+    if (code === "KeyS") { click(".cm-chat-pane [data-suggest], .cm-chat-pane [data-msuggest]"); return; }
+    if (code === "KeyE") { click(".cm-chat-pane [data-ignore]"); return; }
+  }
+  document.addEventListener("keydown", onKey);
 
   // شارة على تاب "التعليقات": عدد المستني رد، وبتبقى حمرا لو فيه تعليق متأخر.
   function updateTabBadge(pending, overdue) {

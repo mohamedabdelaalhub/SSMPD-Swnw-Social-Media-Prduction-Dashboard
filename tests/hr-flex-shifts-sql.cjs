@@ -133,7 +133,9 @@ if(T.h>=1&&T.h<=19){
 }
 // flex_stop from Z: the weekly pattern is back from Z on
 await q('flex_stop',{person_id:pN,from:Z});
-assert.equal((await rows(Z)).length,0);e=await ev(pN,Z,at(Z,'19:00'));assert.equal(e.template_name,'صباحي','weekly pattern again after the link ends');
+// a day from Z on that has a weekly shift: Friday (dow 5) is the pattern's rest day, so on Sundays Z itself is a Friday (CI red every Sunday)
+const ZW=dow(Z)===5?V:Z;
+assert.equal((await rows(Z)).length,0);assert.equal((await rows(ZW)).length,0);e=await ev(pN,ZW,at(ZW,'19:00'));assert.equal(e.template_name,'صباحي','weekly pattern again after the link ends');
 assert.equal((await rows(Y)).length,1,'days before the stop keep their doctor shift');
 
 // C) readers

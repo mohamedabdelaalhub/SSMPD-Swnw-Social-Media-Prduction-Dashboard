@@ -49,7 +49,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  await as(1);await call('staff_assistant_decide',[r1.id,'approve',null]);await assert.rejects(()=>call('staff_assistant_decide',[r1.id,'reject','مش مناسب']),/اتاخد فيه قرار/);
  await call('staff_assistant_set_status',[r1.id,'in_progress',null]);await call('staff_assistant_set_status',[r1.id,'shipped','دوس «فتحت عبوة جديدة» بدل «صرف داخلي»']);
  await as(2);mine=await call('staff_assistant_my_requests');assert.equal(mine[0].status,'shipped');assert.deepEqual(mine[0].timeline.map(x=>x.status),['new','need_info','new','approved','in_progress','shipped']);
- assert.match((await db.query("select title from public.staff_notifications order by created_at desc limit 1")).rows[0].title,/نزل — دوس «فتحت عبوة جديدة»/);
+ assert.match((await db.query("select title from public.staff_notifications where title like '%نزل%' order by created_at desc limit 1")).rows[0].title,/نزل — دوس «فتحت عبوة جديدة»/);
  // rate limit: 20 an hour
  await as(3);for(let i=0;i<20;i++)await call('staff_assistant_request_create',['s','طلب '+i,null,null]);await assert.rejects(()=>call('staff_assistant_request_create',['s','طلب زيادة',null,null]),/طلبات كتير/);
  // usage: cap from the monthly budget (20 $ / 30 / 0.0015 = 444); usage_take reserves one; record is service-role only

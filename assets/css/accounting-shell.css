@@ -4,7 +4,7 @@
 .acs{display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-areas:"rail main";gap:18px;align-items:start;direction:rtl}
 .acs-rail{grid-area:rail}.acs>.acs-main{grid-area:main;min-width:0}
 .acs-mbar{display:none}
-.acs-rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--acs-line);border-radius:18px;padding:12px;scrollbar-width:thin;box-sizing:border-box}
+.acs-rail{position:sticky;top:var(--acs-top,76px);max-height:calc(100vh - var(--acs-top,76px) - 12px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--acs-line);border-radius:18px;padding:12px 12px 56px;scrollbar-width:thin;box-sizing:border-box}
 .acs-rail-head{display:none}
 .acs-search{position:relative;display:block;margin-bottom:8px}
 .acs-search input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid var(--acs-line);background:#F6F8FB;border-radius:12px;padding:9px 34px 9px 10px;outline:0;transition:border-color .2s,background .2s}

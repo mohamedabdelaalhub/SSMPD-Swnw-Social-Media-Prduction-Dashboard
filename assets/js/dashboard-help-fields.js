@@ -507,6 +507,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الصفوف",
+      "labels": [
+        "بحث في الصفوف",
+        "ابحث في الصفوف…"
+      ],
+      "text": "اكتب أي جزء من اسم أو رقم مرجع، والكروت بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في الحسابات.",
+      "article": "accounts-cards",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثال: موافق · موافق على صلاحية الحسابات لمحمود",
       "labels": [
         "مثال: موافق · موافق على صلاحية الحسابات لمحمود"
@@ -1585,6 +1599,45 @@
       "tabs": [
         "price_lists",
         "contracting_entities"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "السعر الثابت (ج.م)",
+      "labels": [
+        "السعر الثابت (ج.م)"
+      ],
+      "text": "سعر واحد بالجنيه لكل خدمات المجموعة دي في عقد الجهة (زي كشف 300). مبيتعملش عليه نسبة ولا تقريب، والخدمة اللي ليها سعر خاص في لايحة الجهة بتفضل بسعرها.",
+      "article": "contract-price-rules",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة من قيمة المطالبة %",
+      "labels": [
+        "نسبة من قيمة المطالبة %"
+      ],
+      "text": "المصاريف الإدارية للعقد كنسبة من قيمة مطالبة الجهة (من 0 لـ 100). بتظهر على المطالبة كقيمة مقترحة في طلب التخفيض التعاقدي ومش بتتخصم لوحدها.",
+      "article": "contract-price-rules",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة",
+      "labels": [
+        "الخدمة"
+      ],
+      "text": "اختار أو اكتب الخدمة التي يخصها هذا السجل، مع مطابقة كودها وقسمها. في الحجز استخدم الخدمة الجاهزة، وفي الربط اختار تعريفها الأصلي من التسعير.",
+      "article": "booking-flow",
+      "tabs": [
+        "production"
       ],
       "forms": [],
       "reviewed": true
@@ -3360,6 +3413,20 @@
       ],
       "text": "ليه هتصرف أقل من المعتمد. إجباري لو المبلغ أقل، وبيتسجل مع الصرف وبيظهر في قايمة الطلبات.",
       "article": "review-before-money",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث في الطلبات",
+      "labels": [
+        "بحث في الطلبات",
+        "ابحث باسم الموظف أو المورد أو السبب…"
+      ],
+      "text": "اكتب أي جزء من اسم الموظف أو المورد أو السبب، والكروت والقايمة بتتصفّى فورًا. مجرد عرض: مفيش حاجة بتتغير في الطلبات.",
+      "article": "drawer-requests-review",
       "tabs": [
         "production"
       ],
@@ -24760,9 +24827,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2145,
-    "labels": 1566,
-    "files": 178,
-    "groups": 1689
+    "definitions": 2152,
+    "labels": 1572,
+    "files": 180,
+    "groups": 1694
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

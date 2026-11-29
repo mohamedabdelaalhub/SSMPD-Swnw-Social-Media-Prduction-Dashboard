@@ -1,5 +1,6 @@
 assets/css/accountant-workspace.css
 assets/css/accounting-shell.css
+assets/css/accounts-cards.css
 assets/css/admin-workspace.css
 assets/css/ads-roi.css
 assets/css/attendance-hub.css
@@ -10,6 +11,7 @@ assets/css/business-intelligence.css
 assets/css/child-assessment-forms.css
 assets/css/claude-controls.css
 assets/css/comments-workspace.css
+assets/css/comments-expert.css
 assets/css/content-proofreading.css
 assets/css/contract-marketing.css
 assets/css/contracting-partnerships.css
@@ -121,6 +123,7 @@ assets/js/account-breakdown.js
 assets/js/accountant-workspace.js
 assets/js/accounting-overview.js
 assets/js/accounting-shell.js
+assets/js/accounts-cards.js
 assets/js/admin-workspace.js
 assets/js/ai-clips.js
 assets/js/app.js
@@ -336,6 +339,7 @@ assets/js/render-archive.js
 assets/js/render-bookings.js
 assets/js/render-clinic-info.js
 assets/js/render-comments.js
+assets/js/contract-price-rules.js
 assets/js/render-contracting-entities.js
 assets/js/render-design.js
 assets/js/render-inventory.js
