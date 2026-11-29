@@ -4,7 +4,9 @@ sheets «الشركات», «قواعد المجموعات», «أسعار خا�
 public.contract_price_rules_command calls. Nothing is written anywhere live: the SQL is BEGIN … ROLLBACK; the main chat runs it
 as the approving role and only after the owner's «انشر» swaps the final ROLLBACK for COMMIT.
 
-usage: python3 -I scripts/contracts-template-to-sql.py <filled.xlsx> <out-dir>
+usage: python3 -I scripts/contracts-template-to-sql.py <filled.xlsx> <out-dir> [discount-companies]
+[discount-companies]: comma-separated company names whose positive Excel fractions are DISCOUNTS (Mahmoud 2026-11-29:
+«التجاريين، ميدكارد، ميدي كونسلت خصم»): 0.3 → −30 %. Any other positive fraction stays a question.
 
 Per company and group (7 outpatient groups):
   * a row in «قواعد المجموعات» wins: اللايحة = «سونو» / a reference list (+ سنة) with النسبة, «سعر ثابت» with the flat price,
@@ -54,7 +56,10 @@ def list_where(name, year):
     return (f"from clinic_prices.lists where deleted_at is null and contract_id is null and {f('name')} ilike {f(q('%' + name + '%'))} "
             f"and name ~ {q('(^|[^0-9])' + str(year) + '([^0-9/]|$)')}")
 
-def main(src, out):
+DISCOUNT_KEYS = set()
+
+def main(src, out, discounts=''):
+    DISCOUNT_KEYS.update(key(x) for x in discounts.split(',') if x.strip())
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     wb = openpyxl.load_workbook(src, data_only=True)
     def sheet(name):
@@ -122,8 +127,11 @@ def main(src, out):
                 pct, flat, note = num(get(rr, j['النسبة'])), num(get(rr, j['سعر ثابت'])), txt(get(rr, j['ملاحظات']))
                 if txt(get(rr, j['النسبة'])) in UNKNOWN: pct = 0.0
                 if pct is not None and 0 < abs(pct) < 1:  # Excel fraction: 0.3 means 30 %
-                    questions.append(f'{company}: {g_ar} النسبة مكتوبة {pct:g} — اتقرت {pct*100:+g}%' + (' (موجبة = زيادة على المصدر؛ لو المقصود خصم لازم تبقى بالسالب)' if pct > 0 else ''))
-                    pct = pct * 100
+                    if pct > 0 and key(company) in DISCOUNT_KEYS:
+                        pct = -pct * 100; note = (note + ' — ' if note else '') + 'خصم (محمود 2026-11-29)'
+                    else:
+                        questions.append(f'{company}: {g_ar} النسبة مكتوبة {pct:g} — اتقرت {pct*100:+g}%' + (' (موجبة = زيادة على المصدر؛ لو المقصود خصم لازم تبقى بالسالب)' if pct > 0 else ''))
+                        pct = pct * 100
             elif base not in UNKNOWN:
                 s_name, s_year, pct, flat, note = base, year, 0.0, None, 'من اللايحة الأساسية'
             else:
@@ -167,4 +175,4 @@ def main(src, out):
     print(f'{out}/contracts-dry-run.sql  {out}/REPORT.md  ({len(sql) - 3} statements, {len(questions)} questions)')
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else '')

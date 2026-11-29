@@ -73,3 +73,15 @@ Each step's dry run must show:
 - before/after for every affected service;
 - that contracts without rules and cash prices are unchanged;
 - that the rollback restores everything.
+
+## 4. Mahmoud's answers (2026-11-29, relayed by main 7) and what they mean for the system
+
+| # | answer | done / needed |
+|---|---|---|
+| 1 | التجاريين، ميدكارد، ميدي كونسلت = **discounts** | The converter takes a third argument listing discount companies; their positive fractions become negative (0.5 → −50 %). `contracts-dry-run.sql` and `CONTRACTS-REPORT.md` were regenerated that way: التجاريين consult −50 / rest −30, ميدكارد −25, ميدي كونسلت −30. **selektiv is still a question** (+20 % until confirmed). The sheet's rounding is 1 EGP; the owner earlier rounded Sono discounts to 5. Confirm. |
+| 2 | Mednet consultation = **170** | The sheet is right; nothing to change. 300 and dental 30 belong to مصر هيلث كير. |
+| 3 | Patient share **differs by card** (5–25 %, some cards 0), for every insurer | **Already supported per booking**: reception has to type «نسبة تحمّل الجهة» (payer_coverage_percent, 0–100) from the card/approval on every contract booking (20261123070000 + 20261127210000), and the claim and patient share follow it. Nothing goes on the contract. Gap: it is not remembered per patient card, so reception re-types it. Proposal (small PR): keep the last card no. + coverage % per patient × contract and pre-fill them. |
+| 4 | Admin fee | Mahmoud adds it to the sheet again. |
+| 5 | Syndicate consultation **by the doctor's academic grade** | Today the grade comes **only from each doctor's fee agreement**: 0001371 أخصائي / 0001372 استشاري (20261117130000). A doctor with no graded agreement can take both. The syndicate has **4 grades**: أستاذ/استشاري, أستاذ مساعد, مدرس/أخصائي, and «عيادة خارجية/طوارئ». Needed: (a) a grade per doctor, either (i) a «الدرجة العلمية» field on the doctor (recommended: one place, shown on booking), or (ii) completing every doctor's graded agreement; (b) a third consultation service «كشف أستاذ مساعد» (the catalog has no such service, and no «أستاذ» either; أستاذ = استشاري in the syndicate tables); (c) the doctor list with grades from HR or the owner. Then the syndicate consultation prices go in as items (by grade → service) per year. |
+
+Still missing: dental 2024/2025/2026, clinics 2025, المؤسسة العلاجية 2021, نقابة المهندسين (list + year).
