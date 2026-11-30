@@ -21,7 +21,7 @@ function put(inp,files){var zone=inp.__fdpZone;files=[].slice.call(files||[]).fi
  if(!inp.multiple)ok=ok.slice(0,1);
  try{var dt=new DataTransfer();ok.forEach(function(f){dt.items.add(named(f));});inp.files=dt.files;}catch(_){say(zone,'المتصفح ده مش بيدعم السحب أو اللصق — استخدم «اختر ملف»',true);return false;}
  last=inp;say(zone,'');inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));paint(inp);return true;}
-function limits(inp){var a=(inp.getAttribute('accept')||'').toLowerCase(),t=[];if(/image/.test(a))t.push('صور');if(/pdf/.test(a))t.push('PDF');if(/sheet|excel|xls|csv/.test(a))t.push('Excel / CSV');if(!a)t.push('أي ملف');else if(!t.length)t.push(a.replace(/,/g,' / '));
+function limits(inp){var a=(inp.getAttribute('accept')||'').toLowerCase(),t=[];if(/image|\.(png|jpe?g|webp|gif|heic)\b/.test(a))t.push('صور');if(/pdf/.test(a))t.push('PDF');if(/word|\.docx?\b/.test(a))t.push('Word');if(/sheet|excel|xls|csv/.test(a))t.push('Excel / CSV');if(/presentation|powerpoint|\.pptx?\b/.test(a))t.push('PowerPoint');if(!a)t.push('أي ملف');else if(!t.length)t.push(a.replace(/,/g,' / '));
  var mb=Number(inp.getAttribute('data-max-mb'))||0;return (mb?'أقصى حجم '+mb+' ميجا · ':'')+t.join(' أو ')+(inp.multiple?' · أكتر من ملف':'');}
 function statusEl(inp){var row=inp.parentElement,st=row&&[].filter.call(row.children,function(n){return n!==inp&&n.getAttribute&&n.getAttribute('role')==='status';})[0];return st||null;}
 function state(inp){var z=inp.__fdpZone,st=z&&z.__st;if(z&&z.__busy)return ['wait','بيترفع…'];if(!st)return ['ok','✓ جاهز — هيترفع مع الحفظ'];var t=(st.textContent||'').trim();
@@ -47,7 +47,7 @@ function enhance(inp){if(inp.__fdpZone||skipped(inp))return;if(!visible(inp)){ta
  zone.innerHTML='<div class="fdp-head"><span class="fdp-ic" aria-hidden="true">⇪</span><span><b>'+(inp.multiple?'ارفع ملفات':'ارفع ملف')+'</b><small>'+esc(limits(inp))+'</small></span></div>'+
   '<div class="fdp-drop"><button type="button" class="fdp-btn">⬆ '+(inp.multiple?'ارفع ملفات':'ارفع ملف')+'</button><p class="fdp-hint">اختار ملف أو اسحبه هنا، أو الصقه <span class="fdp-kbd">Ctrl+V</span></p>'+
   '<div class="fdp-paste" contenteditable="true" inputmode="none" role="textbox" aria-label="الصق صورة هنا" tabindex="0">الصق هنا (اضغط مطوّل)</div></div><div class="fdp-rows"></div><p class="fdp-msg" role="status" hidden></p>';
- inp.classList.add('fdp-native');inp.__fdpZone=zone;zone.__fdpInput=inp;inp.setAttribute('data-fdp','');(inp.closest('label')||inp).insertAdjacentElement('afterend',zone); // outside a <label>, or every click there would open the picker
+ inp.classList.add('fdp-native');inp.__fdpZone=zone;zone.__fdpInput=inp;inp.setAttribute('data-fdp','');var row=inp.closest('[data-fdp-before]');if(row)row.insertAdjacentElement('beforebegin',zone);else (inp.closest('label')||inp).insertAdjacentElement('afterend',zone); /* data-fdp-before: a button row (e.g. «إرسال التعليق») — the card goes above the row, not squeezed inside it (owner 2026-11-30) */ // outside a <label>, or every click there would open the picker
  ['dragenter','dragover'].forEach(function(t){zone.addEventListener(t,function(e){e.preventDefault();zone.classList.add('is-over');});});
  ['dragleave','dragend'].forEach(function(t){zone.addEventListener(t,function(){zone.classList.remove('is-over');});});
  zone.addEventListener('drop',function(e){e.preventDefault();zone.classList.remove('is-over');put(inp,e.dataTransfer&&e.dataTransfer.files);});
