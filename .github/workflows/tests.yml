@@ -49,6 +49,7 @@ jobs:
           node tests/staff-assistant-sql.cjs
           node tests/assistant-answer-edge.cjs
           node tests/duplicate-service-sql.cjs
+          node tests/payer-card-memory-sql.cjs
           node tests/doctor-grade-sql.cjs
           node tests/duplicate-service-dom.cjs
           node tests/finance-only-approvals-sql.cjs
