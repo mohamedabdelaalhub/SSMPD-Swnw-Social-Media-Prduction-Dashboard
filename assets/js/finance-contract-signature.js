@@ -48,6 +48,8 @@
 
   function paint(d) {
     var root = document.querySelector('.fc-workspace') || document;
+    /* the new «عقود الأطباء» look (doctor-contracts-v2.js, help 414) draws signature states and «إرسال للتوقيع» itself from info() */
+    if (root.querySelector('[data-dcv2]')) { [].forEach.call(root.querySelectorAll('[data-sig-templates]'), function (n) { n.remove(); }); if (info) { templates(d, root); wire(d, root); } if (window.SSMPDDoctorContractsV2) window.SSMPDDoctorContractsV2.redraw(); return; }
     var groups = root.querySelectorAll('.fc-doctor-group'), keys = order(d);
     [].forEach.call(root.querySelectorAll('.fc-sig-btn,.fc-sig-state,[data-sig-templates]'), function (n) { n.remove(); });
     if (!info || !groups.length) { if (info) { templates(d, root); wire(d, root); } return; }
@@ -188,6 +190,6 @@
     }
     return prior.act(action, id, d, h);
   }
-  window.SSMPDContractSignature = { refresh: refresh, stateText: stateText };
+  window.SSMPDContractSignature = { refresh: refresh, stateText: stateText, info: function () { return info; } };
   window.SSMPDFinanceControls = { panel: panel, act: act, due: prior.due };
 })();

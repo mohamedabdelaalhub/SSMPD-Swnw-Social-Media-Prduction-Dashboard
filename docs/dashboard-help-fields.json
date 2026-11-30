@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2180,
-    "labels": 1597,
-    "files": 183,
-    "groups": 1711
+    "definitions": 2183,
+    "labels": 1599,
+    "files": 184,
+    "groups": 1713
   },
   "fields": [
     {
@@ -3036,6 +3036,36 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "eec768dae27bf2de3693d2d37ba93ae01c2648aaf8c5e7b69afdb717e662d0c0"
+    },
+    {
+      "file": "doctor-contracts-v2.js",
+      "label": "ابحث باسم الدكتور أو الكود أو الخدمة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-contracts-look",
+      "text_sha256": "2e83408b60a9ef70de8f8a534a60b0b92bc359bbbc15031ce67900c73d8dd332"
+    },
+    {
+      "file": "doctor-contracts-v2.js",
+      "label": "ابحث باسم الدكتور أو الكود أو الخدمة…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-contracts-look",
+      "text_sha256": "2e83408b60a9ef70de8f8a534a60b0b92bc359bbbc15031ce67900c73d8dd332"
+    },
+    {
+      "file": "doctor-contracts-v2.js",
+      "label": "القسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-contracts-look",
+      "text_sha256": "b973324f22ec7bc9c1e8f1a000b71cce04c9f377a742d1c856a59fb53d803d5a"
     },
     {
       "file": "doctor-grades.js",
