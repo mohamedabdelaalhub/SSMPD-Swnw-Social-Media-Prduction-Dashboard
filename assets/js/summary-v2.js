@@ -21,7 +21,7 @@
   function ago(ms) { var h = Math.floor(ms / 36e5); if (h < 1) return 'أقل من ساعة'; if (h < 24) return h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h + ' ساعات'; var d = Math.floor(h / 24); return d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + ' أيام'; }
   function role(list) { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return !!(a && w.SSMPDRoles && w.SSMPDRoles.hasAnyRole(a, list)); }
   function canTab(tab) { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return !!(a && w.SSMPDRoles && w.SSMPDRoles.canSeeTab && w.SSMPDRoles.canSeeTab(a, tab)); }
-  function sound(k) { if (w.SSMPDMotion && w.SSMPDMotion.sound) w.SSMPDMotion.sound(k || 'tap'); }
+  function sound(k) { var S = w.SSMPDMotion && w.SSMPDMotion.sound; if (!S) return; var f = typeof S === 'function' ? S : (S[k] || S.click); try { if (typeof f === 'function') f.call(S, k); } catch (e) {} } /* SSMPDMotion.sound is an object {click,toggle,…} — calling it threw «sound is not a function» on every summary click (owner 2026-11-30) */
   function ico(n) {
     var P = {
       alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>', check: '<path d="m5 12 4 4 10-10"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
