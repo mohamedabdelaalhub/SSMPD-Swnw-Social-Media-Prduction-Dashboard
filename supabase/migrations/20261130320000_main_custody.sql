@@ -13,6 +13,8 @@
 -- Nothing existing is changed or removed.
 -- Rollback: supabase/rollbacks/20261130320000_main_custody.rollback.sql
 begin;
+-- fail fast instead of waiting / deadlocking behind live reception traffic (hub 2026-11-30)
+set local lock_timeout = '5s';
 
 do $$ begin
   if to_regprocedure('public.clinic_finance_main_custody(text,jsonb,uuid)') is not null or to_regclass('clinic_finance.main_custody_log') is not null then
@@ -22,13 +24,16 @@ do $$ begin
     raise exception 'طبّق ملفات الخزينة الرئيسية وجردها (20261019001000، 20261122200000) الأول'; end if;
 end $$;
 
+-- no foreign keys on purpose: a FK to registers / shifts / admins takes a SHARE ROW EXCLUSIVE lock on those hot tables while reception
+-- works (the first live dry-run hit a deadlock). The rows are written only by clinic_finance_main_custody, inside the same transaction that
+-- closes / opens the shifts, so the ids are always real.
 create table clinic_finance.main_custody_log(
   id uuid primary key default gen_random_uuid(),
-  register_id uuid not null references clinic_finance.registers(id),
-  from_admin uuid not null references public.admins(id),
-  to_admin uuid not null references public.admins(id),
-  closed_shift uuid not null references clinic_finance.shifts(id),
-  new_shift uuid not null references clinic_finance.shifts(id),
+  register_id uuid not null,
+  from_admin uuid not null,
+  to_admin uuid not null,
+  closed_shift uuid not null,
+  new_shift uuid not null,
   counted numeric(14,2) not null,
   expected numeric(14,2) not null,
   reason text not null check (reason in ('vacation','absent','return','other')),

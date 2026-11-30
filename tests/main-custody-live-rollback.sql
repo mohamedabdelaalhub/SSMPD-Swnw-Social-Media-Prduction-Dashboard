@@ -9,6 +9,7 @@
 --   6 the previous holder sees taken_from_me, «seen» clears it, then he takes it back («رجوع», count = his new book)
 --   7 my_collection_register for the super admin (quick actions) + grants + the rollback body
 -- Output: ONE table (step, ok, detail) — main-treasury amounts and names of roles only, no patient data.
+-- lock_timeout 5s (set inside, right after begin): if live traffic holds a lock it fails fast instead of deadlocking — run it again later.
 do $$ begin
   if to_regprocedure('public.clinic_finance_main_custody(text,jsonb,uuid)') is not null then raise exception '20261130320000 already applied — this dry-run is for before the apply'; end if;
   if not exists (select 1 from public.admins where (id::text like 'bd5a528f%' or user_id::text like 'bd5a528f%') and active) then raise exception 'super admin bd5a528f not found'; end if;
@@ -19,6 +20,8 @@ create temp table mcu_live(n serial, step text, ok boolean, detail text);
 grant insert, select on mcu_live to authenticated; grant usage on sequence mcu_live_n_seq to authenticated;
 
 -- >>> MIGRATION BODY: supabase/migrations/20261130320000_main_custody.sql (between its begin; / commit;) >>>
+-- fail fast instead of waiting / deadlocking behind live reception traffic (hub 2026-11-30)
+set local lock_timeout = '5s';
 
 do $$ begin
   if to_regprocedure('public.clinic_finance_main_custody(text,jsonb,uuid)') is not null or to_regclass('clinic_finance.main_custody_log') is not null then
@@ -28,13 +31,16 @@ do $$ begin
     raise exception 'طبّق ملفات الخزينة الرئيسية وجردها (20261019001000، 20261122200000) الأول'; end if;
 end $$;
 
+-- no foreign keys on purpose: a FK to registers / shifts / admins takes a SHARE ROW EXCLUSIVE lock on those hot tables while reception
+-- works (the first live dry-run hit a deadlock). The rows are written only by clinic_finance_main_custody, inside the same transaction that
+-- closes / opens the shifts, so the ids are always real.
 create table clinic_finance.main_custody_log(
   id uuid primary key default gen_random_uuid(),
-  register_id uuid not null references clinic_finance.registers(id),
-  from_admin uuid not null references public.admins(id),
-  to_admin uuid not null references public.admins(id),
-  closed_shift uuid not null references clinic_finance.shifts(id),
-  new_shift uuid not null references clinic_finance.shifts(id),
+  register_id uuid not null,
+  from_admin uuid not null,
+  to_admin uuid not null,
+  closed_shift uuid not null,
+  new_shift uuid not null,
   counted numeric(14,2) not null,
   expected numeric(14,2) not null,
   reason text not null check (reason in ('vacation','absent','return','other')),
@@ -225,6 +231,7 @@ begin
 end $$;
 
 -- >>> ROLLBACK BODY: supabase/rollbacks/20261130320000_main_custody.rollback.sql >>>
+set local lock_timeout = '5s';
 drop function if exists public.clinic_finance_main_custody(text, jsonb, uuid);
 drop table if exists clinic_finance.main_custody_log;
 -- <<< END ROLLBACK BODY <<<
