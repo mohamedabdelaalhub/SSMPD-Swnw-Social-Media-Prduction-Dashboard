@@ -151,7 +151,7 @@
       return '<button type="button" class="dcv2-chip' + (c[0] === 'nocontract' || c[0] === 'unsigned' || c[0] === 'soon' ? ' o' : '') + '" data-dcv2-filter="' + c[0] + '" aria-pressed="' + (state.filter === c[0]) + '">' + c[1] + ' <bdi>' + counts[c[0]] + '</bdi></button>';
     }).join('');
     var tools = '<div class="dcv2-tools"><div class="dcv2-chips" role="group" aria-label="فلتر الدكاترة">' + chips + '</div><div class="dcv2-search"><input type="search" data-dcv2-q placeholder="ابحث باسم الدكتور أو الكود أو الخدمة…" aria-label="ابحث باسم الدكتور أو الكود أو الخدمة" value="' + e(state.q) + '">' +
-      '<select data-dcv2-dept aria-label="القسم"><option value="">القسم: الكل</option>' + Object.keys(depts).sort(function (a, c) { return a.localeCompare(c, 'ar'); }).map(function (x) { return '<option value="' + e(x) + '"' + (state.dept === x ? ' selected' : '') + '>' + e(x) + '</option>'; }).join('') + '</select></div></div>';
+      '<button type="button" class="btn ghost sm" data-dcv2-openall>' + (state.allOpen ? 'قفل الكل' : 'فتح الكل') + '</button>' + '<select data-dcv2-dept aria-label="القسم"><option value="">القسم: الكل</option>' + Object.keys(depts).sort(function (a, c) { return a.localeCompare(c, 'ar'); }).map(function (x) { return '<option value="' + e(x) + '"' + (state.dept === x ? ' selected' : '') + '>' + e(x) + '</option>'; }).join('') + '</select></div></div>';
     var page = shown.slice(0, state.shown);
     var rows = page.map(function (x) {
       var open = !!state.open[x.key];
@@ -204,6 +204,7 @@
       if ((x = t.closest('[data-dcv2-howx]'))) { var hw = x.closest('details'); if (hw) hw.open = false; return; }
       if ((x = t.closest('[data-dcv2-filter],[data-dcv2-kpi]'))) { state.filter = x.getAttribute('data-dcv2-filter') || x.getAttribute('data-dcv2-kpi'); state.touched = true; state.shown = PAGE; redraw(); return; }
       if ((x = t.closest('[data-dcv2-page]'))) { state.shown += PAGE; redraw(); return; }
+      if ((x = t.closest('[data-dcv2-openall]'))) { state.allOpen = !state.allOpen; state.open = {}; if (state.allOpen && last) doctors(last.d).forEach(function (q) { state.open[q.key] = true; }); redraw(); return; }
       if ((x = t.closest('[data-dcv2-oldbtn]'))) { var tb = x.parentNode.querySelector('[data-dcv2-old]'); if (tb) { tb.hidden = !tb.hidden; x.textContent = (tb.hidden ? 'السجل القديم' : 'إخفاء السجل القديم') + ' (' + tb.rows.length + ')'; } return; }
       if (t.closest('button,a,input,select,summary,details.dcv2-more')) return;
       if ((x = t.closest('[data-dcv2-toggle]'))) toggle(x.closest('[data-dcv2-doc]').getAttribute('data-dcv2-doc'));

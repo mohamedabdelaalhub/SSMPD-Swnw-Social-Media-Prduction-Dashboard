@@ -92,6 +92,9 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   else assert.equal(await page.locator('[data-dcv2-doc="EMP-000010"] .dcv2-act > [data-fin-action="doctor-contracts-review-all"]').count(),0,'accountant: no review button');
   // «تجديد» opens the revise form
   await page.locator('[data-dcv2-doc="EMP-000011"] .dcv2-act > [data-fin-action="doctor-contract-revise"]').click();await page.waitForTimeout(120);modal=page.locator('.fc-modal');assert.ok(await modal.isVisible(),'revise modal');await modal.locator('.modal-close').click();
+  // «فتح الكل» / «قفل الكل» (kept from the old look)
+  await page.locator('[data-dcv2-openall]').click();await page.waitForTimeout(150);assert.ok((await page.locator('[data-dcv2-det]').count())>=2,'open all');assert.equal(await page.locator('[data-dcv2-openall]').innerText(),'قفل الكل');
+  await page.locator('[data-dcv2-openall]').click();await page.waitForTimeout(100);assert.equal(await page.locator('[data-dcv2-det]').count(),0,'close all');
   // «؟» explains, ✕ closes
   await page.locator('.dcv2-how > summary').click();assert.ok(await page.locator('.dcv2-howp').isVisible());await page.locator('[data-dcv2-howx]').click();assert.equal(await page.locator('.dcv2-howp').isVisible(),false);
   // top buttons
