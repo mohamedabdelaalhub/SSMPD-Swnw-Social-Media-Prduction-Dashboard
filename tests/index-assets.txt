@@ -153,6 +153,7 @@ assets/js/content-rating.js
 assets/js/content-sources.js
 assets/js/content-text.js
 assets/js/contract-marketing.js
+assets/js/doctor-contracts-v2.js
 assets/js/contract-navigation.js
 assets/js/contract-price-workspace.js
 assets/js/contracting-partnership-letterhead.js

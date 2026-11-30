@@ -3315,6 +3315,33 @@
       "reviewed": true
     },
     {
+      "title": "ابحث باسم الدكتور أو الكود أو الخدمة",
+      "labels": [
+        "ابحث باسم الدكتور أو الكود أو الخدمة",
+        "ابحث باسم الدكتور أو الكود أو الخدمة…"
+      ],
+      "text": "اكتب جزء من اسم الدكتور أو كوده أو اسم الخدمة. البحث بيتجاهل الهمزات والتاء المربوطة والتشكيل، وبيشتغل مع الفلتر اللي فوق.",
+      "article": "doctor-contracts-look",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "القسم",
+      "labels": [
+        "القسم"
+      ],
+      "text": "اختار قسم علشان تشوف دكاترته بس، أو «القسم: الكل».",
+      "article": "doctor-contracts-look",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب اسم الطبيب أو القسم",
       "labels": [
         "اكتب اسم الطبيب أو القسم"
@@ -25088,9 +25115,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2181,
-    "labels": 1599,
-    "files": 183,
-    "groups": 1713
+    "definitions": 2184,
+    "labels": 1601,
+    "files": 184,
+    "groups": 1715
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
