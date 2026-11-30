@@ -12,8 +12,8 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  const top=()=>page.locator('#back-nav-btn');
  // direction (owner): left in Arabic (rtl), right in English (ltr)
  await page.evaluate(()=>{SSMPDBackNav.record('home');});
- assert.equal(await top().evaluate(b=>getComputedStyle(b.querySelector('svg')).transform),'none','Arabic: arrow points left (no flip)');
- await page.evaluate(()=>{document.documentElement.dir='ltr';});assert.notEqual(await top().evaluate(b=>getComputedStyle(b.querySelector('svg')).transform),'none','English: flipped to point right');
+ assert.equal(await top().evaluate(b=>getComputedStyle(b.querySelector('svg')).transform),'matrix(-1, 0, 0, 1, 0, 0)','Arabic: arrow points right → (owner 2026-11-30, dock mockup)');
+ await page.evaluate(()=>{document.documentElement.dir='ltr';});assert.notEqual(await top().evaluate(b=>getComputedStyle(b.querySelector('svg')).transform),'none','English: also points right →');
  await page.evaluate(()=>{document.documentElement.dir='rtl';});
  // 1) main screens: no history → arrow present but disabled
  await page.evaluate(()=>{SSMPDBackNav.record('home');});assert.equal(await top().count(),1,'arrow is always in the top bar');assert.equal(await top().isDisabled(),true,'disabled with no history');

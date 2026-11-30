@@ -11,8 +11,6 @@
     if (d.getElementById('qa-fab-css')) return;
     var s = d.createElement('style'); s.id = 'qa-fab-css';
     s.textContent = '.qa-fab{position:fixed;left:18px;bottom:74px;z-index:90;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:#F15A22;color:#fff;font:inherit;font-weight:700;box-shadow:0 10px 28px rgba(241,90,34,.35);cursor:pointer}' +
-      'body.qa-has-fab{padding-bottom:140px!important}' +
-      '@media(max-width:760px){.qa-fab{bottom:134px}body.qa-has-fab{padding-bottom:200px!important}}' +
       '@media print{.qa-fab{display:none}}';
     d.head.appendChild(s);
   }
