@@ -221,3 +221,14 @@ button.dm-r{width:100%;border:0;border-top:1px solid #eef1f6;background:#fff;fon
 @media (max-width:760px){.cs-legend,.cs-facts{grid-template-columns:1fr 1fr}.cs-row{grid-template-columns:1fr auto;gap:6px 10px}.cs-row .cs-day,.cs-row .cs-chev{display:none}.cs-act{grid-column:1/-1}.cs-q{min-width:0;flex:1}}
 .cs-det[hidden],.cs-case[hidden],.cs-none[hidden]{display:none}
 .cs-row .cs-st{justify-self:start}
+/* «استلام عهدة الخزينة الرئيسية» (owner 2026-11-30, mockup main-custody-handover.html) */
+.mcu-take{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#F15A22,#F7864F);color:#fff}
+.mcu-take b{display:block;font-size:15px}.mcu-take small{color:#FFE7DC}
+.mcu-btn{background:#fff!important;color:#F15A22!important;border:0;font-weight:700}
+.mcu-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#FFF4EE;border:1px solid #F8C9B3}
+.mcu-banner b{color:#B8410F;display:block}.mcu-banner small{color:#5B6676}
+.mcu-pending,.mcu-log{margin:12px 0 0;display:grid;gap:8px}.mcu-log summary{cursor:pointer;font-weight:700}.mcu-rows{display:grid;gap:8px;margin-top:8px}
+.mcu-pending .mc-p small,.mcu-log .mc-p small{display:block;color:#5B6676}
+.mcu-fh{display:flex;align-items:center;justify-content:space-between;gap:8px}.mcu-x{min-width:36px}
+.mcu-reasons{border:0;padding:0;margin:8px 0;display:flex;gap:10px;flex-wrap:wrap}.mcu-reasons legend{font-size:13px;color:#5B6676;margin-bottom:4px}
+.mcu-reasons label{display:inline-flex;align-items:center;gap:6px;border:1px solid #C5CDDB;border-radius:999px;padding:4px 12px;cursor:pointer}

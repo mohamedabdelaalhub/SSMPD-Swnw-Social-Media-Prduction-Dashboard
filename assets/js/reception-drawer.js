@@ -26,12 +26,16 @@ function eligible(a){return isReception(a)&&canTab(a,'booking_cash');}
 function isManager(a){var r=R();return !!(a&&r&&(r.hasAnyRole?r.hasAnyRole(a,['super_admin','general_manager']):(a.role==='super_admin'||a.role==='general_manager')));}
 function managerOnly(a){return isManager(a)&&!isReception(a)&&canTab(a,'booking_cash');}
 function sheetEligible(a){return eligible(a)||managerOnly(a);}
-var MGR_ALWAYS={collect:1,followup:1,fixvisit:1,refund:1,want:1},MGR_SHIFT={expense:1,advance:1,payout:1,peer:1,end:1,mydetail:1},mgr={at:0,shift:null,flight:null};
+var MGR_ALWAYS={collect:1,followup:1,fixvisit:1,refund:1,want:1},MGR_SHIFT={expense:1,advance:1,payout:1,peer:1,end:1,mydetail:1},mgr={at:0,shift:null,reg:null,flight:null};
+/* owner 2026-11-30 (main custody PR): once a collection register is assigned to the manager (clinic_finance_main_custody 'status'
+   → my_collection_register, a register of his with no open shift), «لسه ما فتحتش ورديتي» is offered too — opening is the existing path
+   (clinic_finance_open_shift, proven for the super admin by tests/quick-actions-super-admin-live-rollback.sql step 7a). */
 function managerShift(force){if(!force&&mgr.at>Date.now()-CACHE_MS)return Promise.resolve(mgr.shift);if(mgr.flight)return mgr.flight;
  var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.resolve(null);
  return mgr.flight=Promise.resolve(c.rpc('clinic_finance_drawer_request',{p_action:'status',p:{}})).then(function(r){return r&&!r.error&&r.data&&r.data.shift_id||null;}).catch(function(){return null;})
-  .then(function(v){mgr={at:Date.now(),shift:v,flight:null};return v;});}
-function managerCan(k,shift){return !!(MGR_ALWAYS[k]||(shift&&MGR_SHIFT[k]));}
+  .then(function(v){if(v)return {shift:v,reg:null};return Promise.resolve(c.rpc('clinic_finance_main_custody',{p_action:'status',p:{},p_token:null})).then(function(r){return {shift:null,reg:r&&!r.error&&r.data&&r.data.my_collection_register||null};}).catch(function(){return {shift:null,reg:null};});})
+  .then(function(x){mgr={at:Date.now(),shift:x.shift,reg:x.reg,flight:null};return x.shift;});}
+function managerCan(k,shift){return !!(MGR_ALWAYS[k]||(shift&&MGR_SHIFT[k])||(k==='open_shift'&&!shift&&mgr.reg));}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'info');}
 function hhmm(v){var t=new Date(v);if(isNaN(t))return '';return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}).format(t);}
 
@@ -124,7 +128,7 @@ function wantSheet(){var a=me();if(!eligible(a)&&managerOnly(a))return managerSh
 function drawWant(only,mgrShift){var old=d.querySelector('[data-rd-want]');if(old)old.remove();
  var m=d.createElement('div');m.className='rd-sheet';m.setAttribute('data-rd-want','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','إجراءات سريعة');
  var rows=WANT.filter(function(x){return (x[0]!=='payout'||payoutApi())&&(x[0]!=='fixvisit'||fixVisitApi())&&(x[0]!=='followup'||(w.SSMPDFollowUp&&w.SSMPDFollowUp.open))&&(x[0]!=='mydetail'||myDetailApi())&&(!only||only(x));});
- m.innerHTML='<div class="rd-sheet-box"><div class="rd-sheet-h"><b>إجراءات سريعة</b><button type="button" class="btn" data-rd-close aria-label="إغلاق">✕</button></div>'+(only&&!mgrShift?'<p class="rd-sheet-note" data-rd-mgr-note>مفيش وردية مفتوحة باسمك — اللي محتاج درج (مصروف، مقدم، صرف، تسليم، قفل) بيظهر هنا لما تفتح وردية على خزينة متخصصة ليك.</p>':'')+'<input type="search" class="rd-sheet-q" placeholder="اكتب اللي عايزه… مثلاً: مصروف" aria-label="دوّر"><div class="rd-sheet-list">'+
+ m.innerHTML='<div class="rd-sheet-box"><div class="rd-sheet-h"><b>إجراءات سريعة</b><button type="button" class="btn" data-rd-close aria-label="إغلاق">✕</button></div>'+(only&&!mgrShift?'<p class="rd-sheet-note" data-rd-mgr-note>'+(mgr.reg?'عندك «'+esc(mgr.reg.name)+'» — افتح ورديتك عليها علشان يظهرلك المصروف والمقدم والصرف والتسليم والقفل.':'مفيش وردية مفتوحة باسمك — اللي محتاج درج (مصروف، مقدم، صرف، تسليم، قفل) بيظهر هنا لما تفتح وردية على خزينة متخصصة ليك.')+'</p>':'')+'<input type="search" class="rd-sheet-q" placeholder="اكتب اللي عايزه… مثلاً: مصروف" aria-label="دوّر"><div class="rd-sheet-list">'+
   rows.map(function(x){return '<button type="button" data-rd-go="'+x[0]+'"><span>'+esc(x[1])+'<small>'+esc(x[2])+'</small></span><em>←</em></button>';}).join('')+'</div></div>';
  d.body.appendChild(m);var close=function(){m.remove();};
  m.addEventListener('click',function(e){if(e.target===m)close();});m.querySelector('[data-rd-close]').onclick=close;
@@ -132,5 +136,5 @@ function drawWant(only,mgrShift){var old=d.querySelector('[data-rd-want]');if(ol
  var q=m.querySelector('.rd-sheet-q');q.oninput=function(){var v=q.value.trim();m.querySelectorAll('[data-rd-go]').forEach(function(b){b.hidden=!!v&&b.textContent.indexOf(v)<0;});};
  d.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();d.removeEventListener('keydown',k);}});}
 
-w.SSMPDReceptionDrawer={mountHome:mountHome,mountBar:mountBar,run:run,eligible:eligible,sheetEligible:sheetEligible,want:wantSheet,reset:function(){cache=null;flight=null;mgr={at:0,shift:null,flight:null};},_t:{strip:strip,ACT:ACT}};
+w.SSMPDReceptionDrawer={mountHome:mountHome,mountBar:mountBar,run:run,eligible:eligible,sheetEligible:sheetEligible,want:wantSheet,reset:function(){cache=null;flight=null;mgr={at:0,shift:null,reg:null,flight:null};},_t:{strip:strip,ACT:ACT}};
 })(window,document);
