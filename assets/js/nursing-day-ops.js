@@ -223,4 +223,6 @@ install();
 document.addEventListener('click',function(e){document.querySelectorAll('details.nd-menu[open]').forEach(function(d){if(!d.contains(e.target))d.open=false;});});
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var d=document.querySelector('details.nd-menu[open]');if(d){d.open=false;var su=d.querySelector('summary');if(su)su.focus();}});
 window.__SWNWNursingTest={refresh:refresh,setContext:function(c){ctx=c;}};
+/* «زراير المريض» phase 4 (nursing, owner 2026-11-29): open this screen's own triage form for one appointment — same openTriage → triage_get / triage_save. */
+window.SSMPDNursingDay={ready:function(){return !!(root()&&data);},has:function(id){return !!appt(id);},triage:function(id){var a=appt(id);if(!root()||!data||!a||busy)return false;if(a.section)sel=a.section;openTriage(id);return true;}};
 })();
