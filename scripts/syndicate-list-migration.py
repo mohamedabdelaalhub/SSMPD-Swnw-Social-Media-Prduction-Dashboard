@@ -38,6 +38,18 @@ def rows_for(year):
     return out, skipped
 
 
+def normfn():
+    m = (ROOT / 'tests/price-matching/01-matcher-readonly.sql').read_text(encoding='utf-8')
+    a = m.index('trim(regexp_replace', m.index('svc as ('))
+    expr = m[a:m.index(' nname', a)].replace('coalesce(s.name,', 'coalesce(t,')
+    return ("-- name normalization = the price-list matcher's (tests/price-matching/01-matcher-readonly.sql); English / Arabic parts need 3+ letters\n"
+            "create or replace function pg_temp.syn_norm(t text) returns text language sql immutable as $n$ select " + expr + " $n$;\n"
+            "create or replace function pg_temp.syn_latin(t text) returns text language sql immutable as $n$ select case when t ~ '[ء-ي]' and length(regexp_replace(t, '[^A-Za-z]', '', 'g')) >= 3 "
+            "then nullif(pg_temp.syn_norm(regexp_replace(t, '[ء-ي]+', ' ', 'g')), '') end $n$;\n"
+            "create or replace function pg_temp.syn_arabic(t text) returns text language sql immutable as $n$ select case when t ~ '[A-Za-z]' and length(regexp_replace(t, '[^ء-ي]', '', 'g')) >= 3 "
+            "then nullif(pg_temp.syn_norm(regexp_replace(t, '[A-Za-z]+', ' ', 'g')), '') end $n$;")
+
+
 def main(year, stamp):
     rows, skipped = rows_for(year)
     if not rows:
@@ -53,14 +65,17 @@ def main(year, stamp):
 -- {len(skipped)} exact duplicate line(s) skipped (same section + code + name; the first price is kept): {json.dumps(skipped, ensure_ascii=False)}
 --
 -- What it does (one transaction; needs 20261130040000 list_member_shares and 20261130050000 A0):
---   1. Creates the DRAFT reference list «{list_name}» (list_kind reference, no contract, {year}-01-01 → {year}-12-31, fixed prices,
---      fallback block). It stops if a list with that name and no contract already holds items or a batch.
+--   1. Creates the DRAFT reference list «{list_name}» (list_kind reference, no contract, issue/application year {year}, fixed prices,
+--      fallback block). valid_from {year}-01-01, valid_to 2099-12-31: a reference list is priced by its rules whatever the date, and
+--      the «مراجعة أسماء الجهات» screen hides drafts whose valid_to has passed, so 2023–2025 must not end in the past. It stops if a list with that name and no contract already holds items or a batch.
 --   2. Price-list editors = every active admin with price-list access (clinic_prices.list_editors), so Dr. Dina can finish the linking.
 --   3. One section per «القسم» and ONE import batch with every line, in the batch editor's format (code, name, price, category, sheet, row).
 --   4. Links a line to a Sono service only when exactly ONE active service is found:
 --        a) same section + syndicate code in an earlier imported «لائحة نقابة الأطباء <year>» (codes are stable across years), else
---        b) same folded name (أ/إ/آ/ٱ→ا, ة→ه, ى→ي, no diacritics / tatweel / punctuation, lower case) in any reviewed alias, in the
---           items of the live syndicate lists, or in an active service name.
+--        b) same normalized name — the normalization of the price-list matcher (tests/price-matching/01-matcher-readonly.sql, the
+--           «مراجعة أسماء الجهات» screen) — of the whole line name, or of its English part, or of its Arabic part, in any reviewed
+--           alias, in the items of the live syndicate lists, or in an active service name (each source also split the same way);
+--           every hit must be the same ONE service.
 --      A linked line becomes a list item (fixed price = the syndicate total) and its batch row is marked confirmed with
 --      review_note «ربط تلقائي — migration {stamp}». Two lines on the same service: the first is linked, the next stays open.
 --      Every other line stays OPEN in the batch for Dr. Dina (batch editor / «مراجعة الأسماء»). Nothing is guessed.
@@ -71,6 +86,7 @@ def main(year, stamp):
 -- Rollback: supabase/rollbacks/{stamp}_syndicate_reference_{year}.rollback.sql
 """
     body = f"""begin;
+NORMFN
 do $mig$
 declare
   actor uuid := coalesce(public.my_admin_id(), (select id from public.admins where active and role = 'super_admin' order by created_at limit 1));
@@ -79,8 +95,8 @@ declare
   stamp constant text := '{stamp}';
   src constant jsonb := $json${data}$json$;
   lid uuid; created boolean := false; sec record; first_sec uuid; r jsonb; i int := 0; n int;
-  nm text; fold_key text; sid uuid; how text; rows jsonb := '[]'; brow jsonb;
-  by_code int := 0; by_name int := 0; ambiguous int := 0; open_rows int := 0; dup_service int := 0; shares int := 0;
+  nm text; fold_key text; whole boolean; sid uuid; how text; rows jsonb := '[]'; brow jsonb;
+  by_code int := 0; by_name int := 0; by_part int := 0; ambiguous int := 0; open_rows int := 0; dup_service int := 0; shares int := 0;
 begin
   if actor is null then raise exception 'no actor for the audit'; end if;
   if to_regclass('clinic_prices.list_member_shares') is null then raise exception 'apply 20261130040000 (list_member_shares) first'; end if;
@@ -102,7 +118,7 @@ begin
   if lid is null then
     insert into clinic_prices.lists(name, version, contract_id, mode, fallback, valid_from, valid_to, notes, status, created_by, list_kind, issue_year, application_year)
     values (list_name, coalesce((select max(version) from clinic_prices.lists where name = list_name), 0) + 1, null, 'fixed', 'block',
-            make_date(yr, 1, 1), make_date(yr, 12, 31),
+            make_date(yr, 1, 1), date '2099-12-31',
             'لائحة نقابة الأطباء ' || yr || ' — مرجع لقواعد تسعير التعاقدات. مستوردة من ملفات النقابة (migration ' || stamp || ').',
             'draft', actor, 'reference', yr, yr)
     returning id into lid;
@@ -124,19 +140,21 @@ begin
   drop table if exists pg_temp.syn_fold;
   create temp table syn_fold(fold text, service_id uuid);
   insert into syn_fold
-  select distinct btrim(regexp_replace(regexp_replace(lower(translate(x.nm, 'أإآٱةىـ', 'اااااهي')), '[ً-ْ]', '', 'g'), '[^a-z0-9ء-ي]+', ' ', 'g')), x.sid
+  select distinct k.fold, x.sid
     from (select a.external_name nm, a.service_id sid from clinic_prices.aliases a
           union all
           select it.external_name, it.service_id from clinic_prices.items it join clinic_prices.lists l on l.id = it.list_id
            where l.deleted_at is null and translate(l.name, 'أإآة', 'اااه') like '%نقاب%' and it.external_name <> ''
           union all
           select ps.name, ps.id from public.pricing_services ps where ps.active) x
-    join public.pricing_services ps on ps.id = x.sid and ps.active;
+    join public.pricing_services ps on ps.id = x.sid and ps.active
+    cross join lateral unnest(array[pg_temp.syn_norm(x.nm), pg_temp.syn_latin(x.nm), pg_temp.syn_arabic(x.nm)]) k(fold)
+   where coalesce(k.fold, '') <> '';
   create index on syn_fold(fold);
   for r in select x from jsonb_array_elements(src) x loop
     i := i + 1; sid := null; how := null;
     nm := r->>1;
-    fold_key := btrim(regexp_replace(regexp_replace(lower(translate(nm, 'أإآٱةىـ', 'اااااهي')), '[ً-ْ]', '', 'g'), '[^a-z0-9ء-ي]+', ' ', 'g'));
+    fold_key := pg_temp.syn_norm(nm);
     -- a) same section + code in an earlier imported syndicate reference list
     if coalesce(r->>0, '') <> '' then
       select case when count(distinct it.service_id) = 1 then min(it.service_id::text)::uuid end into sid
@@ -146,11 +164,13 @@ begin
          and l.name ~ '^لائحة نقابة الأطباء [0-9]{{4}}$' and it.external_code = r->>0 and s.name = r->>3;
       if sid is not null then how := 'code'; end if;
     end if;
-    -- b) same folded name
-    if sid is null and fold_key <> '' then
-      select case when count(distinct f.service_id) = 1 then min(f.service_id::text)::uuid end, count(distinct f.service_id) into sid, n
-        from syn_fold f where f.fold = fold_key;
-      if sid is not null then how := 'name'; elsif n > 1 then ambiguous := ambiguous + 1; end if;
+    -- b) same normalized name: the whole name, or its English part, or its Arabic part (lines are often «MRI … رنين …»);
+    --    every hit must point at the same ONE service
+    if sid is null and coalesce(fold_key, '') <> '' then
+      select case when count(distinct f.service_id) = 1 then min(f.service_id::text)::uuid end, count(distinct f.service_id),
+             bool_or(f.fold = fold_key) into sid, n, whole
+        from syn_fold f where f.fold in (fold_key, pg_temp.syn_latin(nm), pg_temp.syn_arabic(nm));
+      if sid is not null then how := case when whole then 'name' else 'name_part' end; elsif n > 1 then ambiguous := ambiguous + 1; end if;
     end if;
     select id into sec from clinic_prices.sections where list_id = lid and name = r->>3;
     brow := jsonb_build_object('code', r->>0, 'name', nm, 'price', (r->>2)::numeric, 'unit', '', 'category', r->>3, 'sheet', r->>6, 'row', (r->>7)::int,
@@ -162,8 +182,8 @@ begin
       on conflict (list_id, service_id) do nothing;
       if found then
         brow := brow || jsonb_build_object('service_id', sid, 'confirmed', true, 'review_status', 'approved', 'reviewed_by', actor, 'reviewed_at', now(),
-                                           'review_note', 'ربط تلقائي — migration ' || stamp || case when how = 'code' then ' (نفس كود النقابة والقسم في سنة تانية)' else ' (نفس الاسم)' end);
-        if how = 'code' then by_code := by_code + 1; else by_name := by_name + 1; end if;
+                                           'review_note', 'ربط تلقائي — migration ' || stamp || case when how = 'code' then ' (نفس كود النقابة والقسم في سنة تانية)' when how = 'name' then ' (نفس الاسم)' else ' (نفس الجزء الإنجليزي أو العربي من الاسم)' end);
+        if how = 'code' then by_code := by_code + 1; elsif how = 'name' then by_name := by_name + 1; else by_part := by_part + 1; end if;
       else
         brow := brow || jsonb_build_object('suggested_service_id', sid, 'note', 'نفس الخدمة اتربطت بسطر تاني في اللايحة — راجعه');
         dup_service := dup_service + 1; open_rows := open_rows + 1;
@@ -186,10 +206,10 @@ begin
   values (lid, first_sec, 'syndicate-' || yr || ' (migration ' || stamp || ')', '{checksum}', 'append', true, rows,
           case when open_rows = 0 then 'applied' else 'draft' end, actor);
   insert into clinic_prices.audit(actor_id, action, list_id, details) values (actor, 'syndicate_import', lid,
-    jsonb_build_object('migration', stamp, 'list_created', created, 'lines', jsonb_array_length(src), 'linked_by_code', by_code, 'linked_by_name', by_name,
+    jsonb_build_object('migration', stamp, 'list_created', created, 'lines', jsonb_array_length(src), 'linked_by_code', by_code, 'linked_by_name', by_name, 'linked_by_name_part', by_part,
                        'open', open_rows, 'ambiguous_names', ambiguous, 'same_service_twice', dup_service, 'shares', shares));
-  raise notice '«%»: % lines — linked % (by code %, by name %), open % (ambiguous name %, same service twice %), shares %',
-    list_name, jsonb_array_length(src), by_code + by_name, by_code, by_name, open_rows, ambiguous, dup_service, shares;
+  raise notice '«%»: % lines — linked % (by code %, by name %, by English/Arabic part %), open % (ambiguous name %, same service twice %), shares %',
+    list_name, jsonb_array_length(src), by_code + by_name + by_part, by_code, by_name, by_part, open_rows, ambiguous, dup_service, shares;
 end $mig$;
 commit;
 """
@@ -226,7 +246,7 @@ commit;
 """
     mig = ROOT / f'supabase/migrations/{stamp}_syndicate_reference_{year}.sql'
     rbf = ROOT / f'supabase/rollbacks/{stamp}_syndicate_reference_{year}.rollback.sql'
-    mig.write_text(head + body, encoding='utf-8')
+    mig.write_text(head + body.replace('NORMFN', normfn()), encoding='utf-8')
     rbf.write_text(rb, encoding='utf-8')
     print(mig.relative_to(ROOT), len(rows), 'lines,', len(skipped), 'duplicates skipped')
 

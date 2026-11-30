@@ -1,14 +1,6 @@
 -- Live dry run of the syndicate reference-list imports: 20261130040000 (shares schema, no-op if applied) → 20261130050000 (A0) →
--- 2026 → 2025 → 2024 → 2023, a second run of each (must be a no-op), then every rollback in reverse. Ends in ROLLBACK: nothing is kept.
--- Run (S = sed '/^begin;$/d;/^commit;$/d'):
---   psql -v ON_ERROR_STOP=1 \
---     -v shares="$(S supabase/migrations/20261130040000_list_member_shares.sql)" -v a0="$(S supabase/migrations/20261130050000_syndicate_empty_drafts_rename.sql)" \
---     -v m26="$(S supabase/migrations/20261130060000_syndicate_reference_2026.sql)" -v m25="$(S supabase/migrations/20261130070000_syndicate_reference_2025.sql)" \
---     -v m24="$(S supabase/migrations/20261130080000_syndicate_reference_2024.sql)" -v m23="$(S supabase/migrations/20261130090000_syndicate_reference_2023.sql)" \
---     -v r26="$(S supabase/rollbacks/20261130060000_syndicate_reference_2026.rollback.sql)" -v r25="$(S supabase/rollbacks/20261130070000_syndicate_reference_2025.rollback.sql)" \
---     -v r24="$(S supabase/rollbacks/20261130080000_syndicate_reference_2024.rollback.sql)" -v r23="$(S supabase/rollbacks/20261130090000_syndicate_reference_2023.rollback.sql)" \
---     -v ra0="$(S supabase/rollbacks/20261130050000_syndicate_empty_drafts_rename.rollback.sql)" \
---     -f tests/syndicate-reference-lists-live-rollback.sql
+-- 2026 → 2025 → 2024 → 2023 → 20261130100000 (code links across years), a second run of each (must be a no-op), then every rollback in reverse. Ends in ROLLBACK: nothing is kept.
+-- Run: psql -v ON_ERROR_STOP=1 -f tests/syndicate-reference-lists-run.psql   (the wrapper \set-s every file; -v hits «Argument list too long»)
 begin;
 :shares
 create temp table srl_l0 as select id, name, notes, status from clinic_prices.lists;
@@ -24,13 +16,19 @@ select 'before: syndicate-named lists' part, name, list_kind, status, contract_i
 :m25
 :m24
 :m23
+:lk
 select 'after: imported list' part, l.name, l.status, l.list_kind, l.contract_id is null no_contract,
-       (a.details->>'lines')::int lines, (a.details->>'linked_by_code')::int by_code, (a.details->>'linked_by_name')::int by_name,
-       (a.details->>'open')::int open, (a.details->>'ambiguous_names')::int ambiguous, (a.details->>'same_service_twice')::int same_service,
+       (a.details->>'lines')::int lines, (a.details->>'linked_by_code')::int by_code, (a.details->>'linked_by_name')::int by_name, (a.details->>'linked_by_name_part')::int by_part,
+       (select (c.details->>'linked')::int from clinic_prices.audit c where c.action = 'syndicate_code_links' and c.list_id = l.id) by_code_later,
+       (select count(*) from clinic_prices.batches b, jsonb_array_elements(b.rows) x where b.list_id = l.id and not (x->>'confirmed')::boolean) open, (a.details->>'ambiguous_names')::int ambiguous, (a.details->>'same_service_twice')::int same_service,
        (select count(*) from clinic_prices.items i where i.list_id = l.id) items, (a.details->>'shares')::int shares,
        (select count(*) from clinic_prices.list_editors e where e.list_id = l.id) editors,
        (select b.status from clinic_prices.batches b where b.list_id = l.id) batch
   from clinic_prices.audit a join clinic_prices.lists l on l.id = a.list_id where a.action = 'syndicate_import' order by l.name;
+select 'total: lines / linked / open / UNIQUE open names (what «مراجعة أسماء الجهات» shows once for all four years)' part,
+       count(*) lines, count(*) filter (where (x->>'confirmed')::boolean) linked, count(*) filter (where not (x->>'confirmed')::boolean) open,
+       count(distinct pg_temp.syn_norm(x->>'name')) filter (where not (x->>'confirmed')::boolean) unique_open_names
+  from clinic_prices.audit a join clinic_prices.batches b on b.list_id = a.list_id, jsonb_array_elements(b.rows) x where a.action = 'syndicate_import';
 select 'after: A0 renamed' part, details->>'old_name' old_name, details->>'new_name' new_name from clinic_prices.audit where action = 'rename_empty_draft' and details->>'migration' = '20261130050000';
 select 'items = confirmed batch rows (must be t)' part, l.name,
        (select count(*) from clinic_prices.items i where i.list_id = l.id) = (select count(*) from clinic_prices.batches b, jsonb_array_elements(b.rows) x where b.list_id = l.id and (x->>'confirmed')::boolean) ok
@@ -40,7 +38,7 @@ select 'rule matcher: exactly one no-contract list per year (must be 1)' part, y
  group by 2 order by 2;
 select 'sample linked' part, l.name list, i.external_code code, left(i.external_name, 45) line, left(s.name, 40) service, i.fixed_price, i.source_ref->>'linked_by' how
   from clinic_prices.items i join clinic_prices.lists l on l.id = i.list_id join public.pricing_services s on s.id = i.service_id
- where i.source_ref->>'migration' in ('20261130060000') order by random() limit 12;
+ where i.source_ref->>'migration' like '2026113%' order by random() limit 15;
 select 'sample open' part, l.name list, x->>'category' section, x->>'code' code, left(x->>'name', 60) line, x->>'price' price
   from clinic_prices.batches b join clinic_prices.lists l on l.id = b.list_id, jsonb_array_elements(b.rows) x
  where b.filename like 'syndicate-2026%' and not (x->>'confirmed')::boolean order by random() limit 12;
@@ -57,7 +55,9 @@ create temp table srl_a as select count(*) n from clinic_prices.audit;
 :m25
 :m24
 :m23
+:lk
 select 're-run is a no-op (must be t)' part, (select count(*) from clinic_prices.audit) = (select n from srl_a) ok;
+:rlk
 :r23
 :r24
 :r25
