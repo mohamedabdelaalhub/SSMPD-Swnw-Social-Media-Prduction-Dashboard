@@ -272,7 +272,9 @@ function paint(c){
 }
 function bind(root,c){
  root.onclick=function(e){
-  var o=e.target.closest('[data-journey-open]');if(o){e.preventDefault();var id=o.dataset.journeyOpen;state.open=state.open===id?null:id;root.querySelectorAll('.journey-board .journey-card[data-appointment]').forEach(function(card){var on=card.dataset.appointment===state.open;card.classList.toggle('is-open',on);var chip=card.querySelector('[data-journey-open]');if(chip)chip.setAttribute('aria-expanded',String(on));var det=card.querySelector('.journey-card-detail');if(det)det.hidden=!on;});return;}
+  var o=e.target.closest('[data-journey-open]');if(o){e.preventDefault();var id=o.dataset.journeyOpen;state.open=state.open===id?null:id;root.querySelectorAll('.journey-board .journey-card[data-appointment]').forEach(function(card){var on=card.dataset.appointment===state.open;card.classList.toggle('is-open',on);var chip=card.querySelector('[data-journey-open]');if(chip)chip.setAttribute('aria-expanded',String(on));var det=card.querySelector('.journey-card-detail');if(det)det.hidden=!on;
+   /* owner 2026-11-30: the details open right under the tapped name — bring them into view */
+   if(on&&det&&det.scrollIntoView){try{det.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(_){det.scrollIntoView();}}});return;}
   var so=e.target.closest('[data-staff-open]');if(so&&state.staff){e.preventDefault();state.staff.open=state.staff.open===so.dataset.staffOpen?null:so.dataset.staffOpen;paintStaff(c);var again=root.querySelector('[data-staff-open="'+so.dataset.staffOpen+'"]');if(again)again.focus();return;}
   if(e.target.closest('[data-staff-toggle]')){e.preventDefault();if(state.staff){state.staff=null;}else{var r0=staffRange('today');state.staff={from:r0[0],to:r0[1],who:'',data:null};}paint(state.context||c);if(state.staff)staffLoad(c);return;}
   if(e.target.closest('[data-staff-close]')){e.preventDefault();state.staff=null;paint(state.context||c);return;}

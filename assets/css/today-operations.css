@@ -140,7 +140,10 @@ button.journey-metric.is-alert strong{color:#b42318}
 .journey-v3 .journey-hour-names{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .journey-v3 .journey-hour .journey-card.is-compact{flex:0 1 auto;max-width:100%}
 .journey-v3 .journey-hour .journey-card.is-compact .journey-chip{width:auto;min-height:32px;border-radius:999px}
-.journey-v3 .journey-hour .journey-card.is-open{flex-basis:100%}
+/* owner 2026-11-30 «مفروض يفتح من نجلاء نفسها»: the tapped pill stays where it is on its line; only its details take the next full line
+   (the open card no longer jumps below the other names of the same hour) */
+.journey-v3 .journey-hour .journey-card.is-open{display:contents}
+.journey-v3 .journey-hour .journey-card.is-open>.journey-card-detail{flex:0 0 100%;max-width:100%;box-sizing:border-box;border:1px solid var(--border,#e4e7ec);border-radius:14px;padding:12px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .journey-v3 .journey-hour .journey-card.is-open .journey-chip{width:auto}
 .journey-v3 .journey-layout{display:grid;gap:12px}
 @media(max-width:520px){.journey-v3 .journey-hour{grid-template-columns:52px minmax(0,1fr)}.journey-v3 .journey-top-row h2{font-size:17px}}
