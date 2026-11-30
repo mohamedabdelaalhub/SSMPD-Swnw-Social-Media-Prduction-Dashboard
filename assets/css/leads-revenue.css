@@ -1,0 +1,19 @@
+/* «إيرادات العملاء المحتملين» (2026-11-29) — approved mockup docs/ui-references/mockups/lead-revenue.html; Swnw colors only */
+.ld-rev{display:grid;gap:16px;margin:14px 0}
+.ld-rev-box{background:#fff;border-radius:16px;padding:16px;border:1px solid #D5DEEE;display:grid;gap:12px}
+.ld-rev-box h3{margin:0;color:#0F369D;font-size:16px}.ld-rev-box h3 small{color:#5b6577;font-weight:400;font-size:12px}
+.ld-rev-who{display:inline-block;padding:1px 10px;border-radius:99px;background:#EEF3FF;color:#0F369D;font-size:11px;font-weight:400;margin-inline-start:6px;vertical-align:middle}
+.ld-rev-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ld-rev-tile{border:1px solid #E1E6F0;border-radius:14px;padding:12px;display:grid;gap:4px;background:#FAFBFE}
+.ld-rev-tile span{font-size:12px;color:#5b6577}.ld-rev-tile b{font-size:22px;color:#16212E}.ld-rev-tile b small{font-size:12px;color:#5b6577;font-weight:400}
+.ld-rev-tile.net b{color:#2F7D5C}.ld-rev-tile.old{background:#F4F5F8}.ld-rev-tile.old b{color:#5b6577;font-size:18px}
+.ld-rev-note{margin:0;font-size:12px;color:#5b6577;line-height:1.8}.ld-rev-note.err{color:#D0402A}
+.ld-rev-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.ld-rev-tabs button{border:1px solid #D5DEEE;background:#fff;border-radius:99px;padding:4px 14px;font:inherit;font-size:13px;cursor:pointer;color:#16212E}
+.ld-rev-tabs button.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.ld-rev-rows{display:grid;gap:8px}
+.ld-rev-r{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:8px;align-items:center;padding:10px 12px;border:1px solid #E6E8EE;border-radius:12px;font-size:13px}
+.ld-rev-r.h{background:#F2F4F8;border-color:#F2F4F8;font-size:12px;color:#5b6577;font-weight:700}
+.ld-rev-r .n{font-weight:700}.ld-rev-r .net{color:#2F7D5C;font-weight:700}.ld-rev-r .fee{color:#5b6577}
+@media(max-width:640px){.ld-rev-tiles{grid-template-columns:1fr 1fr}.ld-rev-r{grid-template-columns:1fr 1fr}.ld-rev-r .n{grid-column:1/-1}.ld-rev-r.h{display:none}
+ .ld-rev-r>div[data-l]::before{content:attr(data-l) " ";color:#5b6577;font-size:11px;display:block}}

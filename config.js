@@ -5,9 +5,12 @@
    =========================================================== */
 window.SSMPD_CONFIG = {
 
+  // إيقاف مؤقت بأمر المالك 2026-11-28: «مساعد إنستنكت» و«مساعد الموظف» القديم. غيّر القيمة لـ false يرجعوا.
+  flags: { legacyAssistantsOff: true },
+
   updateNoticeTrial: true,
 
-  centerName: "مركز عيادات Swnw التخصصية — فرع حدائق الأهرام",
+  centerName: "مركز عيادات سونو التخصصية — فرع حدائق الأهرام",
 
   // مفاتيح Supabase — تُملأ بعد إنشاء المشروع (خطوة البنية التحتية)
   supabase: {
@@ -32,7 +35,7 @@ window.SSMPD_CONFIG = {
 (function loadSystemErrorMonitor(){
   if(window.__SWNWSystemErrorMonitor || document.querySelector('script[data-system-error-monitor]')) return;
   var script=document.createElement('script');
-  script.src='assets/js/system-error-monitor.js?v=system-errors-20261115-1';
+  script.src='assets/js/system-error-monitor.js?v=system-errors-20261120-2';
   script.async=false;
   script.dataset.systemErrorMonitor='1';
   document.head.appendChild(script);
@@ -42,7 +45,7 @@ window.SSMPD_CONFIG = {
 (function loadSystemDiagnosticsLauncher(){
   if(window.__SWNWSystemDiagnosticsLauncher || document.querySelector('script[data-system-diagnostics-launcher]')) return;
   var script=document.createElement('script');
-  script.src='assets/js/system-diagnostics-launcher.js?v=system-diagnostics-20261114-1';
+  script.src='assets/js/system-diagnostics-launcher.js?v=no-idle-loop-20261126-1';
   script.async=false;
   script.dataset.systemDiagnosticsLauncher='1';
   document.head.appendChild(script);
@@ -111,16 +114,21 @@ window.SSMPD_CONFIG = {
     loadOnce("__SSMPDPerformanceV2","assets/js/employee-performance.js?v=performance-v2-20261025-3","performance-v2");
     loadOnce("__SSMPDInsuranceContractsV1","assets/js/insurance-contracts.js?v=entity-claims-20261029-1","insurance");
     loadOnce("__SWNWTaskStageNavigation","assets/js/task-stage-navigation.js?v=task-stage-nav-20261108-1","task-stage-navigation");
-    loadOnce("__SWNWLeadsArchiveGrantRuntimeV3","assets/js/leads-archive-permission-column.js?v=leads-archive-permission-20261028-1","leads-archive-permission");
-    loadOnce("__SWNWLeadsMissingDataEnhancement","assets/js/leads-missing-data-enhancement.js?v=leads-missing-data-20261028-2","leads-missing-data");
+    loadOnce("__SWNWLeadsArchiveGrantRuntimeV3","assets/js/leads-archive-permission-column.js?v=leads-grant-all-20261125-1","leads-archive-permission");
+    loadOnce("__SWNWLeadsMissingDataEnhancement","assets/js/leads-missing-data-enhancement.js?v=english-digits-20261122-1","leads-missing-data");
     loadOnce("__SWNWContractServiceMapping","assets/js/contract-service-mapping.js?v=shared-tariffs-20261029-1","contract-service-mapping");
     loadOnce("__SWNWHRAccountLinkingFix","assets/js/hr-account-linking-fix.js?v=hr-account-link-20261102-1","hr-account-linking-fix");
     loadOnce("SWNJourneySandbox","assets/js/today-operations-sandbox.js?v=journey-sandbox-20261031-1","journey-sandbox");
-    loadOnce("__SWNWTodayOperationsV1","assets/js/today-operations.js?v=home-visit-20261119-1","today-operations");
-    loadOnce("__SWNWTodayOperationsConsistency","assets/js/today-operations-consistency.js?v=booking-gap-20261117-1","today-operations-consistency");
-    loadOnce("__SWNWTodayOperationsDisplayV1","assets/js/today-operations-display.js?v=queue-display-20261120-1","today-operations-display");
+    loadOnce("__SWNWTodayOperationsV1","assets/js/today-operations.js?v=collect-visit-20261128-1","today-operations");
+    loadOnce("__SWNWTodayOperationsConsistency","assets/js/today-operations-consistency.js?v=dup-service-20261128-1","today-operations-consistency");
+    loadOnce("__SWNWTodayOperationsDisplayV1","assets/js/today-operations-display.js?v=today-simplify-20261122-1","today-operations-display");
     loadOnce("__SWNWTodayOperationsUnifiedV1","assets/js/today-operations-unified.js?v=today-board-20261107-1","today-operations-unified");
-    loadOnce("__SWNWTodayOperationsFinalizeV1","assets/js/today-operations-finalize.js?v=today-board-20261107-1","today-operations-finalize");
-    loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today-operations-queue.js?v=queue-rooms-20261120-1","today-operations-queue");
+    loadOnce("__SWNWTodayOperationsFinalizeV1","assets/js/today-operations-finalize.js?v=doctor-assistant-20261120-1","today-operations-finalize");
+    loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today-operations-queue.js?v=room-link-20261123-1","today-operations-queue");
+    loadOnce("__SWNWNursingHomeV1","assets/js/nursing-home.js?v=patient-actions-20261129-5","nursing-home");
+    loadOnce("__SWNWNursingDayOpsV1","assets/js/nursing-day-ops.js?v=patient-actions-20261129-5","nursing-day-ops");
+    loadOnce("__SWNWPerformerSuppliesV1","assets/js/performer-supplies.js?v=patient-actions-20261129-5","performer-supplies");
+    loadOnce("__SWNWNursingTriageStripV1","assets/js/nursing-triage-strip.js?v=assistant-nursing-20261120-1","nursing-triage-strip");
+    loadOnce("__SWNWClinicalDraftsV1","assets/js/clinical-drafts.js?v=clinical-drafts-20261120-1","clinical-drafts");
   });
 })();

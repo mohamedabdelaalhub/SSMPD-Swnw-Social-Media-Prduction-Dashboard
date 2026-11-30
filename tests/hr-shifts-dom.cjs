@@ -31,7 +31,7 @@ const ws = () => ({ can_manage: true, today: '2026-11-12', templates: [
   assert.deepEqual([...root().querySelectorAll('[data-shifts-dept]')].map(x => x.textContent.trim()).length, 3, 'grouped by department (reception, nursing, none)');
   const row = id => [...root().querySelectorAll('[data-shifts-person]')].find(r => r.querySelector('[data-id=' + id + ']'));
   const cells = id => [...row(id).querySelectorAll('td')].slice(1, 8).map(x => x.textContent.trim());
-  assert.equal(cells('p1')[0], 'صباحي 09–17'); assert.equal(cells('p1')[6], 'راحة', 'Friday is the last column (Saturday first)'); assert.deepEqual(cells('p2'), ['—', '—', '—', '—', '—', '—', '—'], 'person without a pattern shows dashes');
+  assert.equal(cells('p1')[0], 'صباحي 09–17'); assert.equal(cells('p1')[6], 'إجازة أسبوعية', 'Friday is the last column (Saturday first)'); assert.deepEqual(cells('p2'), ['—', '—', '—', '—', '—', '—', '—'], 'person without a pattern shows dashes');
   assert(cells('p3')[0].includes('صباحي'), 'Saturday column holds dow 6');
   assert.equal([...row('p3').querySelectorAll('td')][2].textContent.includes('ليلي'), true, 'Sunday = night shift');
   assert(!row('p1').outerHTML.includes('evil'), 'unsafe template color never reaches markup'); assert(root().innerHTML.includes('#0F369D1f') || root().innerHTML.includes('#0f369d1f'));
@@ -59,7 +59,7 @@ const ws = () => ({ can_manage: true, today: '2026-11-12', templates: [
   f.elements.d4.value = ''; f.dispatchEvent(new w.Event('submit', { cancelable: true })); await t.tick(); await t.tick();
   assert.deepEqual(calls()[2], { p_action: 'schedule_save', p_payload: { person_id: 'p1', days: { 0: T1, 1: T1, 2: T1, 3: T1, 4: null, 5: null, 6: T1 }, valid_from: '2026-11-12' } });
   // ---- empty state, migration missing, old section key, employees
-  wsData = { can_manage: true, today: '2026-11-12', templates: [], people: [] }; await t.openHub('shifts'); assert(root().querySelector('[data-shifts-empty]').textContent.includes('أضف وردية') && root().textContent.includes('لا توجد ورديات'), 'guides first-time setup'); assert(root().querySelector('[data-shifts-ok]'), 'no conflicts'); assert(root().textContent.includes('لا يوجد موظفون'), 'empty grid is safe');
+  wsData = { can_manage: true, today: '2026-11-12', templates: [], people: [] }; await t.openHub('shifts'); assert(root().querySelector('[data-shifts-empty]').textContent.includes('أضف وردية') && root().textContent.includes('لا توجد ورديات'), 'guides first-time setup'); assert(!root().querySelector('[data-shifts-alerts]') && !root().querySelector('[data-shifts-ok]'), 'empty schedule: only the setup banner, no alerts line (owner 2026-11-23)'); assert(root().textContent.includes('لا يوجد موظفون'), 'empty grid is safe');
   mode = 'missing'; wsData = ws(); await t.openHub('shifts'); assert(root().textContent.includes('غير مفعّلة بعد'), 'clear message when the migration is not applied'); mode = 'ok';
   wsData = ws(); w.SSMPDNavState = { get: () => ({ section: 'shifts' }), set: () => {} }; w.SSMPDHumanResources.render(t.host); await t.tick(); await t.tick(); await t.tick(); assert(root(), 'a saved «shifts» section opens the hub on the shifts tab');
   const emp = await makeEnv({ manager: false }); emp.w.SSMPDHumanResources.render(emp.host); await emp.tick(); assert(!emp.d.querySelector('[data-hr-open=shifts]') && !emp.d.querySelector('[data-hr-open=presence]')); assert.equal(emp.count('hr_shifts_workspace'), 0);

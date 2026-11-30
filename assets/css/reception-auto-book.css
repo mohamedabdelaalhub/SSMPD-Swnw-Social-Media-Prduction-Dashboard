@@ -1,0 +1,69 @@
+/* الحجوزات التلقائية — قسم المواعيد (تصور docs/ui-references/mockups/booking-auto-sync.html، موافقة المالك 2026-11-19) */
+[data-rx-auto-book]{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0;min-width:0;max-width:100%}
+/* long unbroken names/phones must wrap, never widen the page (owner phone bug 2026-11-21) */
+[data-rx-auto-book] *{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-rx-auto-book] .rx-actions .btn{max-width:100%;white-space:normal}
+.rx-ab-sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid #D5DEEE;font-size:13px;color:#3B4658}
+.rx-ab-sync b{color:#2F7D5C}.rx-ab-dot{width:8px;height:8px;border-radius:50%;background:#2F7D5C;display:inline-block}
+.rx-ab-src{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.rx-ab-tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11px;font-weight:400;vertical-align:middle;white-space:nowrap;background:#F2F4F7;color:#3B4658}
+.rx-ab-masa{background:#EEF3FF;color:#0F369D}.rx-ab-whatsapp{background:#E6F2EC;color:#2F7D5C}.rx-ab-portal{background:#F1ECFB;color:#5B3FA8}
+.rx-ab-website{background:#FDEEE7;color:#C2410C}.rx-ab-new{background:#FDEEE7;color:#F15A22}
+.rx-ab-review{border-inline-start-color:#F15A22;background:#FFF8F4}.rx-ab-review h4{color:#F15A22;margin:0 0 4px}.rx-ab-card h4{margin:0 0 4px}
+.rx-ab-review>p{margin:0 0 6px;font-size:12px;color:#5b6577}
+.rx-ab-item{border-top:1px solid #E6E8EE;padding:10px 0;display:grid;gap:8px}
+.rx-ab-meta{font-size:12px;color:#5b6577}.rx-ab-why{margin:0;font-size:12px;color:#8A5A00}
+.rx-ab-none{display:inline-block;padding:1px 9px;border-radius:8px;background:#FFF6E5;color:#8A5A00;font-size:12px;font-weight:700}
+.rx-ab-vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}.rx-ab-vs div{background:#F7F8FB;border-radius:10px;padding:8px 10px;line-height:1.7}
+.rx-ab-vs b{display:block;color:#0F369D;font-size:11px}
+.rx-ab-item .rx-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rx-ab-age{display:inline-flex;gap:6px;align-items:center;font-size:12px}.rx-ab-age input{width:7em}
+.rx-ab-dismiss{color:#D0402A}
+@media(max-width:640px){.rx-ab-vs{grid-template-columns:1fr}.rx-ab-src{margin-inline-start:0}}
+/* Masa imports are booked automatically now: the old «سجّل المريض هنا لما ييجي» list is redundant */
+.rx-ab-on .rx-fb-imports{display:none}
+.rx-ab-po{display:grid;gap:6px;grid-column:1/-1;font-size:12px}.rx-ab-po b{color:#0F369D;font-size:11px}
+
+/* ملخص + نافذة القايمة الطويلة (تصور docs/ui-references/mockups/long-lists.html — موافقة المالك 2026-11-22) */
+.rx-ab-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rx-ab-tile.btn{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid #E3E9F4;border-radius:16px;background:#fff;color:#16212E;text-align:start;height:auto;min-height:0;white-space:normal;font-weight:400}
+.rx-ab-tile .rx-ab-n{font-size:30px;font-weight:800;min-width:54px}.rx-ab-tile .rx-ab-t{flex:1;min-width:0}.rx-ab-tile .rx-ab-t b{display:block;font-size:15px}.rx-ab-tile .rx-ab-t small{font-size:12px;color:#65748a;display:block;line-height:1.6}
+.rx-ab-tile .rx-ab-go{font-size:12px;color:#0F369D;font-weight:700;white-space:nowrap}
+.rx-ab-tile.warn{background:#FFF8F0;border-color:#FFD9A8}.rx-ab-tile.warn .rx-ab-n{color:#B35F00}
+.rx-ab-backdrop{position:fixed;inset:0;background:rgba(22,33,46,.45);z-index:2000;display:grid;place-items:center;padding:16px}
+.rx-ab-modal{background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(15,54,157,.25);width:min(900px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:18px;display:grid;gap:12px;align-content:start}
+.rx-ab-mh{display:flex;align-items:center;justify-content:space-between;gap:10px}.rx-ab-mh h3{margin:0;font-size:16px;font-weight:800}
+.rx-ab-x.btn{width:38px;height:38px;min-height:38px;padding:0;border-radius:11px;border:1px solid #E3E9F4;background:#fff;color:#16212E;display:grid;place-items:center}
+.rx-ab-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rx-ab-inp{flex:1 1 260px;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1.5px solid #C9D6F2;border-radius:12px;min-width:0}.rx-ab-inp input{flex:1;min-width:0;border:0;outline:0;font:inherit;background:transparent;direction:rtl}
+.rx-ab-seg{display:inline-flex;background:#F1F4F8;border-radius:12px;padding:3px;gap:2px;max-width:100%;overflow-x:auto}.rx-ab-seg .btn{border:0;background:transparent;color:#65748a;font-weight:700;min-height:36px;padding:0 14px;border-radius:9px;white-space:nowrap;box-shadow:none}.rx-ab-seg .btn.on{background:#fff;color:#0F369D;box-shadow:0 1px 3px rgba(15,54,157,.12)}
+.rx-ab-note{margin:0;font-size:12px;color:#5b6577}.rx-ab-empty{margin:0;padding:18px;text-align:center;color:#65748a;background:#F7F9FE;border-radius:12px}
+.rx-ab-modal .rx-ab-time{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.rx-ab-pg{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.rx-ab-cnt{font-size:12px;color:#65748a}
+.rx-ab-pn{display:flex;gap:6px;align-items:center}.rx-ab-pn .btn{min-width:36px;height:36px;min-height:36px;padding:0 8px;border-radius:10px;border:1px solid #E3E9F4;background:#fff;color:#16212E;font-weight:700}.rx-ab-pn .btn.on{background:#0F369D;color:#fff;border-color:#0F369D}.rx-ab-pn .btn:disabled{opacity:.4}
+@media(max-width:700px){.rx-ab-sum{grid-template-columns:minmax(0,1fr)}.rx-ab-modal .rx-ab-time{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.rx-ab-backdrop{align-items:end;padding:0}.rx-ab-modal{border-radius:22px 22px 0 0;width:100%;max-height:90dvh}.rx-ab-tile .rx-ab-go{display:none}}
+.rx-ab-time .rx-ab-nm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rx-ab-time .rx-ab-nm strong{font-size:14.5px}.rx-ab-time .rx-ab-sub{font-size:12px;color:#65748a;margin-top:2px}
+/* new / old split of «حجوزات من غير ساعة» (owner 2026-11-22; colours from the approved palette) */
+.rx-ab-kind{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.rx-ab-kn{background:#00B0BD;color:#fff}.rx-ab-ko{background:#525B6F;color:#fff}
+.rx-ab-tile.rx-ab-tn{border-color:#00B0BD}.rx-ab-tile.rx-ab-to{border-color:#525B6F}
+.rx-ab-day{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;color:#0F369D;min-width:0}.rx-ab-day b{font-size:15px}.rx-ab-day small{color:#5b6b82;font-size:12px}
+.rx-ab-seg .rx-ab-kold.on{background:#525B6F;border-color:#525B6F;color:#fff}
+.rx-ab-tools+.rx-ab-seg{margin-top:2px}
+.rx-ab-seg:empty{display:none}
+/* owner 2026-11-23: Masa day-only auto time — free-time chips, capacity, full day, told list */
+.rx-ab-pick{display:grid;gap:6px;margin-top:4px}
+.rx-ab-pl{font-size:12px;color:#5b6577;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rx-ab-slots{display:flex;gap:6px;flex-wrap:wrap}
+.rx-ab-slot{font:inherit;font-size:13px;font-weight:700;border:1px solid #BFCBE3;border-radius:99px;padding:6px 12px;min-height:36px;background:#fff;color:#0F369D;cursor:pointer}
+.rx-ab-slot.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.rx-ab-slot-d{font-weight:600}
+.rx-ab-slot:focus-visible{outline:3px solid rgba(15,54,157,.35);outline-offset:2px}
+.rx-ab-cap{font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:#E6F2EC;color:#2F7D5C}
+.rx-ab-cap.is-full{background:#FBE9E6;color:#D0402A}
+.rx-ab-item.rx-ab-full{border-color:#F3C7BF;background:#FFFBFA}
+.rx-ab-kind.rx-ab-kfull{background:#FBE9E6;color:#D0402A}
+.rx-ab-item.rx-ab-told{border-color:#CFE6D9;background:#F7FCF9}
+.rx-ab-tm{font-size:18px;color:#0F369D}
+.rx-ab-call{text-decoration:none}

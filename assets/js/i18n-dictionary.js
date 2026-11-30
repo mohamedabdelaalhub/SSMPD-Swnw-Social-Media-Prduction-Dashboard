@@ -1,4 +1,6 @@
 window.SSMPD_TRANSLATIONS = {
+  "مساعد إنستنكت": "Instinct assistant",
+  "مساعد إنستنكت (ذكاء اصطناعي)": "Instinct assistant (AI)",
   "أخصائي نفسية": "Psychology specialist",
   "الأقسام والخدمات": "Sections and services",
   "فتح القسم": "Open section",
@@ -343,6 +345,19 @@ window.SSMPD_TRANSLATIONS = {
   "ليدز مغلقة": "Closed leads",
   "تم الحجز": "Booked",
   "إجمالي دخل الفواتير": "Total invoice revenue",
+  "فواتير مسجّلة يدويًا": "Manually recorded invoices",
+  "حجوزات العملاء المحتملين": "Bookings from leads",
+  "إجمالي الإيرادات المحصّلة": "Total collected revenue",
+  "صافي ربح المركز": "Center net profit",
+  "مستحقات الأطباء": "Doctor fees",
+  "توزيع الإيرادات": "Revenue breakdown",
+  "حسب الموظف": "By employee",
+  "حسب القسم": "By department",
+  "حسب مصدر التواصل": "By contact source",
+  "حسب الحملة الإعلانية": "By ad campaign",
+  "إجمالي المحصّل من العميل": "Total collected from the client",
+  "عرض الحجز": "View booking",
+  "تاريخ آخر تحصيل": "Last collection date",
   "توزيع حسب الحالة": "Breakdown by status",
   "العدد": "Count",
   "إجمالي الدخل": "Total revenue",
@@ -850,5 +865,8 @@ window.SSMPD_TRANSLATIONS = {
   "مفيش فيديوهات ناقصة على TikTok.": "No videos are missing on TikTok.",
   "اتنسخ الكابشن.": "Caption copied.",
   "المتصفح رفض النسخ.": "The browser blocked copying.",
-  "تعذر التحميل": "Could not load"
+  "تعذر التحميل": "Could not load",
+  "ملخص الليدز": "Leads summary",
+  "ليدز جديدة النهارده": "New leads today",
+  "محتاجة متابعة عاجلة": "Need urgent follow-up"
 };

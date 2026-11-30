@@ -36,6 +36,32 @@ jobs:
       - run: npm ci
       - name: Check digital team navigation and launcher accessibility
         run: |
+          node tests/index-assets-guard.cjs
+          node tests/supplies-billable-dom.cjs
+          node tests/leads-edit-visible-dom.cjs
+          node tests/collect-open-shift-only-dom.cjs
+          node tests/follow-up-visits-sql.cjs
+          node tests/hide-supply-cost-sql.cjs
+          node tests/hide-supply-cost-screens-dom.cjs
+          node tests/collect-visit-split-sql.cjs
+          node tests/day-movements-void-credit-dom.cjs
+          node tests/day-movements-void-credit-sql.cjs
+          node tests/staff-assistant-sql.cjs
+          node tests/assistant-answer-edge.cjs
+          node tests/duplicate-service-sql.cjs
+          node tests/payer-card-memory-sql.cjs
+          node tests/doctor-grade-sql.cjs
+          node tests/duplicate-service-dom.cjs
+          node tests/finance-only-approvals-sql.cjs
+          node tests/finance-only-buttons-dom.cjs
+          node tests/credit-use-dom.cjs
+          node tests/action-destinations-dom.cjs
+          node tests/collect-review-credit-dom.cjs
+          node tests/approval-instant-refresh-dom.cjs
+          node tests/today-review-inbox-dom.cjs
+          node tests/receipt-amount-fix-sql.cjs
+          node tests/upload-unify-dom.cjs
+          node tests/count-check-above-handover.cjs
           node tests/digital-team-navigation.cjs
           node tests/patient360-navigation.cjs
           node tests/specialist-agent-reviews.cjs
@@ -54,7 +80,7 @@ jobs:
 
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +88,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Drop the runner's broken Microsoft apt source (403 / unsigned since 2026-11-26)
+        run: |
+          if [ -f /etc/apt/sources.list.d/microsoft-prod.list ]; then sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true; fi
       - name: Install Chromium (with retries, the runner apt step sometimes fails)
         run: |
           for attempt in 1 2 3; do
@@ -69,4 +98,6 @@ jobs:
             echo "Chromium install failed (attempt $attempt), retrying..."; sleep 15
           done
           exit 1
+      - name: Credit-apply list in a real browser (390 / 1440)
+        run: node tests/credit-apply-list-ui.cjs
       - run: npm test

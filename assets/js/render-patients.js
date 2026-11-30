@@ -4,6 +4,14 @@
 (function () {
   "use strict";
   var T = window.SSMPDToast;
+  /* Names pasted from WhatsApp / typed on some Arabic keyboards carry invisible marks (RLM/LRM, ZWNJ, bidi embeds, BOM),
+     tatweel and harakat; the database accepts letters and spaces only and refused them as «اسم المريض مطلوب من كلمتين». */
+  function cleanPatientName(v) {
+    return String(v == null ? "" : v)
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u061C\u0640]/g, "")
+      .replace(/[\u064B-\u065F\u0670]/g, "")
+      .replace(/[\s\u00A0]+/g, " ").trim();
+  }
 
   var CATEGORIES = [
     { key: "id_document", label: "تحقيق شخصية" },
@@ -55,7 +63,14 @@
   }
   function fmtDate(iso) {
     if (!iso) return "—";
-    try { return new Date(iso).toLocaleString("en-US", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+    // «17 أكتوبر 2026 · 4:15 م» — Arabic month names, English digits (owner rules 2026-11-21/22); no «12:00 ص» for date-only values
+    try {
+      var d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? iso + "T00:00:00" : iso);
+      if (isNaN(d)) return iso;
+      var dayPart = d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(iso)) || (d.getHours() === 0 && d.getMinutes() === 0)) return dayPart;
+      return dayPart + " · " + d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit" });
+    }
     catch (e) { return iso; }
   }
   function fmtFollowUpTime(value) {
@@ -206,6 +221,7 @@
       html += '</div>';
 
       view.innerHTML = html;
+      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'patients-dashboard');
       bindPatientLinks(view, container);
     }).catch(function (e) {
       view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>';
@@ -351,7 +367,7 @@
     backdrop.className = "modal-backdrop";
     backdrop.innerHTML = '<div class="modal"><div class="modal-head"><h3>مريض جديد</h3><button class="modal-close">×</button></div>' +
       '<div class="field"><label>الاسم بالكامل</label><input id="np-name"></div>' +
-      "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81-->رقم الهاتف</label><input id=\"np-phone\" placeholder=\"01xxxxxxxxx\"></div>" +
+      "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81-->رقم الهاتف</label><input id=\"np-phone\" placeholder=\"01xxxxxxxxx\"></div>" + phoneOwnerField("np", "", "") +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A-->البريد الإلكتروني</label><input id=\"np-email\" type=\"email\" placeholder=\"name@example.com\"></div>" +
       '<div class="field"><label>الرقم القومي (اختياري)</label><input id="np-nid" maxlength="14"></div>' +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B3%D9%86-->السن</label><input id=\"np-age\" type=\"number\" min=\"0\"></div>" +
@@ -363,8 +379,8 @@
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
 
-    var known=document.createElement('div'),lookupVersion=0;known.setAttribute('data-known-patients','');backdrop.querySelector('#np-phone').closest('.field').after(known);
-    backdrop.querySelector('#np-phone').onchange=function(){var phone=this.value,n=++lookupVersion;known.replaceChildren();if(!window.SSMPDDb.psychologyLookup||phone.replace(/[^0-9٠-٩]/g,'').length<8)return;window.SSMPDDb.psychologyLookup(phone).then(function(rows){if(n!==lookupVersion||!backdrop.isConnected)return;known.innerHTML=(rows.length?'<p>ملفات مسجلة بنفس التليفون — اختر المريض الحالي بدل إنشاء ملف آخر</p>':'')+rows.map(function(p,i){return '<button class="btn ghost" type="button" data-known="'+i+'">'+escapeHtml(p.full_name)+' — '+escapeHtml(p.patient_code)+'</button>';}).join('');known.querySelectorAll('[data-known]').forEach(function(b){b.onclick=function(){var p=rows[+b.dataset.known];backdrop.remove();if(onCreated)onCreated(p);else window.SSMPDRenderPatients.openPatientById(p.id);};});}).catch(function(){known.textContent='تعذر فحص الملفات الحالية. نراجع التكرار أيضًا عند الحفظ.';});};
+    var known=document.createElement('div'),lookupVersion=0;known.setAttribute('data-known-patients','');backdrop.querySelector('[data-phone-owner]').after(known);wirePhoneOwner(backdrop);
+    backdrop.querySelector('#np-phone').onchange=function(){var phone=this.value,n=++lookupVersion;known.replaceChildren();if(!window.SSMPDDb.psychologyLookup||phone.replace(/[^0-9٠-٩]/g,'').length<8)return;window.SSMPDDb.psychologyLookup(phone).then(function(rows){if(n!==lookupVersion||!backdrop.isConnected)return;markPhoneOwnerRequired(backdrop,rows.length>0);known.innerHTML=(rows.length?'<p>ملفات مسجلة بنفس التليفون — لو ده نفس المريض افتح ملفه، ولو شخص تاني اختار «صاحب الرقم» فوق</p>':'')+rows.map(function(p,i){return '<button class="btn ghost" type="button" data-known="'+i+'">'+escapeHtml(p.full_name)+' — '+escapeHtml(p.patient_code)+'</button>';}).join('');known.querySelectorAll('[data-known]').forEach(function(b){b.onclick=function(){var p=rows[+b.dataset.known];backdrop.remove();if(onCreated)onCreated(p);else window.SSMPDRenderPatients.openPatientById(p.id);};});}).catch(function(){known.textContent='تعذر فحص الملفات الحالية. نراجع التكرار أيضًا عند الحفظ.';});};
 
     // عقود نشطة فقط: المريض الجديد لا يُنسب لجهة منتهية أو تحت تفاوض.
     window.SSMPDDb.listActiveContracts().then(function (contracts) {
@@ -377,7 +393,7 @@
     }).catch(function () { /* المريض يبقى مباشرًا لو الموديول لم يُفعّل بعد */ });
 
     document.getElementById("np-save").onclick = function () {
-      var full_name = document.getElementById("np-name").value.trim();
+      var full_name = cleanPatientName(document.getElementById("np-name").value);
       var phone = document.getElementById("np-phone").value.trim();
       var email = document.getElementById("np-email").value.trim().toLowerCase();
       var national_id = document.getElementById("np-nid").value.trim();
@@ -388,7 +404,11 @@
       if(full_name.split(/\s+/).filter(Boolean).length<2){T.show("اكتب اسم المريض من كلمتين على الأقل","error");return;}
       if(!phone||phone.replace(/[^0-9٠-٩]/g,"").length<8){T.show("اكتب رقم تليفون المريض","error");return;}
       if(age===""||!Number.isInteger(Number(age))||Number(age)<0||Number(age)>130){T.show("اكتب السن من صفر إلى130 سنة","error");return;}
+      var po=readPhoneOwner(backdrop),poBox=backdrop.querySelector('[data-phone-owner]');
+      if(poBox&&poBox.dataset.required&&!po.phone_owner){markPhoneOwnerRequired(backdrop,true);T.show("الرقم ده عليه ملف تاني — اختار صاحب الرقم","error");return;}
+      if(po.phone_owner==="other"&&!po.phone_owner_note){T.show("اكتب صاحب الرقم مين (مثلاً: الأخ)","error");return;}
       window.SSMPDDb.createPatientArchive({
+        phone_owner: po.phone_owner || undefined, phone_owner_note: po.phone_owner_note || undefined,
         full_name: full_name, phone: phone, email: email || undefined, national_id: national_id || undefined,
         age: age || undefined, gender: gender || undefined, medical_record_no: medical_record_no || undefined,
         contract_id: contract_id
@@ -403,12 +423,48 @@
     };
   }
 
+  // «صاحب الرقم» (owner 2026-11-21): who the phone belongs to — required when the phone is already on another file.
+  var PHONE_OWNERS = [["self","نفس المريض"],["husband","الزوج"],["wife","الزوجة"],["mother","الأم"],["father","الأب"],["other","أخرى"]];
+  var PHONE_OWNER_TAG = { husband: "رقم الزوج", wife: "رقم الزوجة", mother: "رقم الأم", father: "رقم الأب" };
+  function phoneOwnerTag(p) {
+    if (!p || !p.phone_owner || p.phone_owner === "self") return "";
+    var t = p.phone_owner === "other" ? ("رقم " + (p.phone_owner_note || "قريب")) : PHONE_OWNER_TAG[p.phone_owner];
+    return ' <span class="po-tag" data-phone-owner-tag>' + escapeHtml(t || "") + "</span>";
+  }
+  function phoneOwnerField(prefix, current, note) {
+    return '<div class="field" data-phone-owner="' + prefix + '"><label>صاحب الرقم</label><div class="po-chips">' +
+      PHONE_OWNERS.map(function (o) { return '<button type="button" class="po-chip' + (current === o[0] ? " on" : "") + '" data-po="' + o[0] + '" aria-pressed="' + (current === o[0]) + '">' + o[1] + "</button>"; }).join("") +
+      '</div><input class="po-note" data-po-note maxlength="60" placeholder="مثلاً: الأخ، الجدة" value="' + escapeHtml(note || "") + '"' + (current === "other" ? "" : " hidden") + '>' +
+      '<small class="po-hint" data-po-hint hidden>الرقم ده عليه ملف تاني — لازم تختار صاحب الرقم.</small></div>';
+  }
+  function wirePhoneOwner(root) {
+    var box = root.querySelector("[data-phone-owner]"); if (!box) return;
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-po]"); if (!b) return;
+      var on = !b.classList.contains("on");
+      box.querySelectorAll("[data-po]").forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+      if (on) { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); }
+      box.querySelector("[data-po-note]").hidden = !(on && b.dataset.po === "other");
+      box.querySelector("[data-po-hint]").hidden = true;
+    });
+  }
+  function readPhoneOwner(root) {
+    var box = root.querySelector("[data-phone-owner]"), on = box && box.querySelector("[data-po].on");
+    var v = on ? on.dataset.po : "", note = v === "other" ? box.querySelector("[data-po-note]").value.trim() : "";
+    return { phone_owner: v || null, phone_owner_note: note || null };
+  }
+  function markPhoneOwnerRequired(root, required) {
+    var box = root.querySelector("[data-phone-owner]"); if (!box) return;
+    box.dataset.required = required ? "1" : "";
+    box.querySelector("[data-po-hint]").hidden = !required || !!box.querySelector("[data-po].on");
+  }
+
   function openEditPatientModal(patient, onSaved) {
     var backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
     backdrop.innerHTML = '<div class="modal"><div class="modal-head"><h3>تعديل بيانات المريض</h3><button class="modal-close">×</button></div>' +
       '<div class="field"><label>الاسم بالكامل</label><input id="ep-name" value="' + escapeHtml(patient.full_name || "") + '"></div>' +
-      "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81-->رقم الهاتف</label><input id=\"ep-phone\" value=\"" + escapeHtml(patient.phone || "") + '"></div>' +
+      "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81-->رقم الهاتف</label><input id=\"ep-phone\" value=\"" + escapeHtml(patient.phone || "") + '"></div>' + phoneOwnerField("ep", patient.phone_owner || "", patient.phone_owner_note || "") +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A-->البريد الإلكتروني</label><input id=\"ep-email\" type=\"email\" value=\"" + escapeHtml(patient.email || "") + '"></div>' +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B3%D9%86-->السن</label><input id=\"ep-age\" type=\"number\" min=\"0\" value=\"" + escapeHtml(patient.age != null ? String(patient.age) : "") + '"></div>' +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D9%86%D9%88%D8%B9-->النوع</label><select id=\"ep-gender\">" +
@@ -423,8 +479,9 @@
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
 
+    wirePhoneOwner(backdrop);
     document.getElementById("ep-save").onclick = function () {
-      var full_name = document.getElementById("ep-name").value.trim();
+      var full_name = cleanPatientName(document.getElementById("ep-name").value);
       var phone = document.getElementById("ep-phone").value.trim();
       var email = document.getElementById("ep-email").value.trim().toLowerCase();
       var age = document.getElementById("ep-age").value.trim();
@@ -441,6 +498,9 @@
         medical_record_no: medical_record_no || null,
         last_visit_date: last_visit_date || null
       };
+      var epo = readPhoneOwner(backdrop);
+      if (epo.phone_owner === "other" && !epo.phone_owner_note) { T.show("اكتب صاحب الرقم مين (مثلاً: الأخ)", "error"); return; }
+      patch.phone_owner = epo.phone_owner; patch.phone_owner_note = epo.phone_owner_note;
       window.SSMPDDb.updatePatientRecord(patient.id, patch)
         .then(function () {
           T.show("اتحدثت بيانات المريض");
@@ -2610,13 +2670,13 @@
       profile.family_history.filter(function (f) { return f.has; }) : [];
 
     var html = '<div style="page-break-after:always;padding:28px;direction:rtl;font-size:13px;line-height:1.9;">';
-    html += '<div style="text-align:center;margin-bottom:10px;"><img src="' + PRINT_LOGO_URL + '" alt="مركز عيادات Swnw" style="height:64px;"></div>';
-    html += '<h1 style="font-size:19px;margin-bottom:2px;text-align:center;">مركز عيادات Swnw التخصصية</h1>';
+    html += '<div style="text-align:center;margin-bottom:10px;"><img src="' + PRINT_LOGO_URL + '" alt="مركز عيادات سونو التخصصية" style="height:64px;"></div>';
+    html += '<h1 style="font-size:19px;margin-bottom:2px;text-align:center;">مركز عيادات سونو التخصصية</h1>';
     html += '<h2 style="font-size:15px;color:#444;margin-top:0;text-align:center;">ملف المريض — ' + escapeHtml(patient.full_name) +
       ' (' + escapeHtml(patient.patient_code || "") + ')</h2>';
 
     html += '<h3 style="font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;">البيانات الشخصية</h3>';
-    html += '<p>الهاتف: ' + escapeHtml(patient.phone || "—") + '<br>' +
+    html += '<p>الهاتف: ' + escapeHtml(patient.phone || "—") + phoneOwnerTag(patient) + '<br>' +
       'السن: ' + escapeHtml(patient.age != null ? String(patient.age) : "—") + '<br>' +
       'النوع: ' + (patient.gender === "male" ? "ذكر" : patient.gender === "female" ? "أنثى" : "—") + '<br>' +
       'الرقم الطبي: ' + escapeHtml(patient.medical_record_no || "—") + '<br>' +
@@ -3118,6 +3178,7 @@
             });
           };
         });
+        if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'patients-browse');
       }).catch(function (e) {
         view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>';
       });
@@ -3345,6 +3406,8 @@
     var currentPage = document.querySelector('.pp-page');
     if (currentPage && currentPage.dataset.ppPatientId === String(patientId)) return;
     if (currentPage && window.SSMPDPatientUI) window.SSMPDPatientUI.closePage(currentPage, false);
+    if (window.__SWNWNursingOpenLogged === String(patientId)) { window.__SWNWNursingOpenLogged = null; }
+    else if (window.SSMPDDb && window.SSMPDDb.client) { try { Promise.resolve(window.SSMPDDb.client.rpc('log_patient_file_open', { p_patient: patientId, p_source: 'archive' })).catch(function () {}); } catch (e) {} }
     var backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
     backdrop.dataset.ppLoadingPatient = String(patientId);
@@ -3480,7 +3543,7 @@
       (canBasicEdit() ? "<button class=\"btn ghost sm\" data-edit-personal=\"1\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" : '') +
       '</h3>' +
       '<p style="font-size:12px;color:var(--c-muted);line-height:1.9;">' +
-      'الهاتف: ' + escapeHtml(patient.phone || "—") + '<br>' +
+      'الهاتف: ' + escapeHtml(patient.phone || "—") + phoneOwnerTag(patient) + '<br>' +
       'السن: ' + escapeHtml(patient.age != null ? String(patient.age) : "—") + '<br>' +
       'النوع: ' + (patient.gender === "male" ? "ذكر" : patient.gender === "female" ? "أنثى" : "—") + '<br>' +
       'الرقم الطبي: ' + escapeHtml(patient.medical_record_no || "—") + '<br>' +
@@ -4278,6 +4341,8 @@
   }
 
   window.SSMPDRenderPatients = {
+    _cleanName: cleanPatientName,
+    _phoneOwnerTag: phoneOwnerTag,
     specialistForms:{speechAssessment:openSpeechProfileFormModal,psychologyAssessment:openPsychologyProfileFormModal,speechSession:openSpeechSessionFormModal,psychologySession:openPsychologySessionFormModal},
     render: render, openSearch: openSearch, openCreate: function(onCreated) { openNewPatientModal(null,onCreated); },
     openPatientById: function (id) { openPatientModal(null, null, id); },

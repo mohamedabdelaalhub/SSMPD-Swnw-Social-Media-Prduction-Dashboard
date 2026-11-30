@@ -12,12 +12,16 @@
     customer_service: "خدمة عملاء",
     nursing: "تمريض",
     head_nursing: "رئيس التمريض",
+    doctor_assistant: "مساعد طبيب",
     sono_doctor: "طبيب سونو",
     psychology_specialist: "أخصائي نفسية",
     contract_manager: "مسؤول التعاقدات",
     accountant: "محاسب",
-    financial_manager: "مدير مالي"
+    financial_manager: "مدير مالي",
+    ai_assistant: "مساعد إنستنكت (ذكاء اصطناعي)"
   };
+  // «مساعد إنستنكت» (المالك 2026-11-24): الاستقبال، خدمة العملاء، فريق المحتوى، الحسابات، الإدارة — وحساب إنستنكت نفسه
+  var INSTINCT_ROLES = ["reception", "customer_service", "page_manager", "designer", "approver", "accountant", "financial_manager", "general_manager", "super_admin", "ai_assistant"];
 
   // كل تاب: مين يشوفه — المدير العام يشوف كل حاجة زي السوبر أدمن ما عدا تاب المستخدمين
   // تاب "النشر" يشوفه الكل ما عدا المصمم (مش شغلته)
@@ -41,18 +45,19 @@
     performance: ["page_manager", "approver", "general_manager", "super_admin"],
     indicator_reports: ["general_manager", "super_admin"],
     staff_kpi: ["general_manager", "super_admin"],
-    my_kpi: ["page_manager", "designer", "approver", "reception", "customer_service", "general_manager", "nursing", "head_nursing", "sono_doctor"],
+    my_kpi: ["page_manager", "designer", "approver", "reception", "customer_service", "general_manager", "nursing", "head_nursing", "sono_doctor", "doctor_assistant"],
     archive: ["page_manager", "designer", "approver", "general_manager", "super_admin"],
     leads: ["reception", "customer_service", "general_manager", "super_admin"],
     admin: ["super_admin"],
     metaads: ["page_manager", "approver", "general_manager", "super_admin"],
     mediabuyer: ["page_manager", "approver", "general_manager", "super_admin"],
-    reception_services: ["general_manager", "super_admin", "reception", "customer_service", "nursing", "sono_doctor", "accountant", "financial_manager"],
+    reception_services: ["general_manager", "super_admin", "reception", "customer_service", "nursing", "sono_doctor", "accountant", "financial_manager", "doctor_assistant"],
     booking_cash: ["reception", "general_manager", "super_admin"],
     accounting: ["general_manager", "super_admin"],
-    tasks: ["page_manager", "designer", "approver", "general_manager", "super_admin", "reception", "customer_service", "nursing", "head_nursing", "sono_doctor", "contract_manager"],
+    tasks: ["page_manager", "designer", "approver", "general_manager", "super_admin", "reception", "customer_service", "nursing", "head_nursing", "sono_doctor", "contract_manager", "doctor_assistant"],
     contracting_entities: ["contract_manager", "general_manager", "super_admin"],
-    inventory: ["general_manager", "super_admin", "nursing", "reception", "sono_doctor"]
+    inventory: ["general_manager", "super_admin", "nursing", "reception", "sono_doctor"],
+    instinct: INSTINCT_ROLES
   };
 
   // بياخد صف admin كامل أو رول كـ string لوحده (توافق مع كود/اختبارات قديمة)
@@ -118,11 +123,17 @@
     // المالك وافق وعمّمها 2026-11-08 (بعد معاينة على حساب التجربة).
     isNursingDayOnly: function (a) {
       a = normalizeAdmin(a);
-      return Roles.hasAnyRole(a, ["nursing", "head_nursing"]) && !Roles.hasAnyRole(a, ["super_admin", "general_manager", "reception", "customer_service", "accountant", "financial_manager", "sono_doctor"]);
+      return Roles.hasAnyRole(a, ["nursing", "head_nursing", "doctor_assistant"]) && !Roles.hasAnyRole(a, ["super_admin", "general_manager", "reception", "customer_service", "accountant", "financial_manager", "sono_doctor"]);
     },
+
+    // حساب إنستنكت (برنامج ذكاء اصطناعي): تاب «مساعد إنستنكت» بس — ومفيش أي موديول تاني (السيرفر بيقفله كمان)
+    isInstinctOnly: function (a) { return Roles.hasRole(a, "ai_assistant"); },
 
     canSeeTab: function (adminOrRole, tab) {
       var admin = normalizeAdmin(adminOrRole);
+      /* Paused by owner order 2026-11-28 (flags.legacyAssistantsOff in config.js): set it to false to bring «مساعد إنستنكت» back. */
+      if (tab === "instinct" && (window.SSMPD_CONFIG&&window.SSMPD_CONFIG.flags&&window.SSMPD_CONFIG.flags.legacyAssistantsOff===true)) return false;
+      if (Roles.isInstinctOnly(admin)) return tab === "instinct" && admin.active !== false;
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
       if(tab==='human_resources')return admin.active!==false&&!!(admin.id||admin.role);
       if(tab==='training_evaluation')return admin.active!==false&&!!(admin.id||admin.role);
@@ -130,7 +141,7 @@
       if(tab==="tasks" && Roles.hasRole(admin,"psychology_specialist"))return true;
       if(tab==="accounting")return Roles.canModuleAction(admin,"accounting","view") || Roles.canSeeTab(admin,"inventory") && !(admin.inventory_assigned===false && admin.inventory_supply_access===true);
       if(tab==="booking_cash" && Roles.isControlledFinance(admin))return Roles.canModuleAction(admin,"accounting","view");
-      if(tab==='reception_services'&&Roles.isControlledFinance(admin)&&!Roles.hasAnyRole(admin,['super_admin','general_manager','reception','customer_service','nursing','sono_doctor']))return Roles.canModuleAction(admin,'accounting','view');
+      if(tab==='reception_services'&&Roles.isControlledFinance(admin)&&!Roles.hasAnyRole(admin,['super_admin','general_manager','reception','customer_service','nursing','doctor_assistant','sono_doctor']))return Roles.canModuleAction(admin,'accounting','view');
       if(tab==="home")return admin.active!==false && !!(admin.id||admin.role);
       if(tab==="inventory" && typeof admin.inventory_assigned==='boolean')return admin.inventory_assigned || admin.inventory_supply_access===true || Roles.hasAnyRole(admin,["super_admin","general_manager"]);
       if (Roles.isControlledFinance(admin) && ["accounting","contracting_entities","tasks"].includes(tab))return Roles.canModuleAction(admin,tab,'view');
@@ -144,6 +155,7 @@
 
     defaultTab: function (adminOrRole) {
       var admin = normalizeAdmin(adminOrRole);
+      if (Roles.isInstinctOnly(admin)) return "instinct";
       if(Roles.isPsychologySpecialist(admin))return "home";
       if (Roles.isControlledFinance(admin)) {
         var tabs=["accounting","contracting_entities","tasks"];
@@ -153,7 +165,8 @@
       }
       if (Roles.hasRole(admin, "contract_manager")) return "contracting_entities";
       if (Roles.hasRole(admin, "reception") || Roles.hasRole(admin, "customer_service")) return "leads";
-      if (Roles.hasAnyRole(admin, ["nursing","head_nursing"])) return "patients";
+      if (Roles.hasAnyRole(admin, ["nursing","head_nursing"])) return Roles.isNursingDayOnly(admin) ? "reception_services" : "patients";
+      if (Roles.hasRole(admin, "doctor_assistant")) return "reception_services";
       if (Roles.hasRole(admin, "sono_doctor")) return "patients";
       if (Roles.hasRole(admin, "approver")) return "review";
       if (Roles.hasRole(admin, "designer")) return "design";
@@ -186,6 +199,11 @@
     // بس (زي سياسة RLS "managers write media_buyer_plans/actions" بالظبط)
     canDeleteContractingEntity: function (adminOrRole) {
       return Roles.canModuleAction(adminOrRole,"contracting_entities","delete");
+    },
+    // تفعيل عقود الجهات واعتماد قوائم أسعارها — السوبر أدمن أو المدير المالي بس (المالك 2026-11-23)،
+    // زي public.can_approve_contracts() في القاعدة. معتمد واحد كفاية.
+    canApproveContracts: function (adminOrRole) {
+      return Roles.hasAnyRole(adminOrRole, ["super_admin", "financial_manager"]);
     },
 
     canApproveMediaBuyer: function (adminOrRole) {

@@ -4,15 +4,16 @@
 (function () {
   "use strict";
 
-  var AREAS = [["operations", "التشغيل"], ["cash", "الخزنة والإيرادات"], ["doctors", "الدكاترة"], ["insurance", "التأمين والتعاقدات"], ["statements", "القوائم المالية والضرائب"], ["stock", "المخزن والصيدلية"], ["people", "الموظفين"], ["marketing", "التسويق والتارجت"]];
+  var AREAS = [["operations", "التشغيل"], ["cash", "الخزنة والإيرادات"], ["doctors", "الدكاترة"], ["insurance", "التأمين والتعاقدات"], ["statements", "القوائم المالية والضرائب"], ["stock", "المخزن والصيدلية"], ["people", "الموظفين"], ["marketing", "التسويق والتارجت"], ["profitability", "الربحية"]];
   var ACCESS_ROLES = ["general_manager", "financial_manager", "accountant", "reception", "customer_service", "page_manager", "nursing", "head_nursing", "sono_doctor"];
   var SHIFT_STATUS = { open: "مفتوحة", submitted: "اتقفلت — مستنية مراجعة", reviewed: "اتراجعت" };
   var REQ_STATUS = { pending: "مستني موافقة", approved: "اتوافق عليه", rejected: "اترفض" };
   var PKG_STATUS = { active: "شغالة", frozen: "متجمدة", closed: "مقفولة" };
   var KIND_LABELS = { discount: "خصم", refund: "مرتجع", credit_note: "إشعار دائن", service_void: "إلغاء خدمة", package_cancel: "إلغاء باقة",
-    method_fix: "تصحيح طريقة دفع", claim_contractual: "تسوية تعاقدية (تأمين)", claim_loss: "خسارة مطالبة", finance_refund: "مرتجع (الحسابات)", finance_void: "إلغاء فاتورة (الحسابات)" };
+    method_fix: "تصحيح طريقة دفع", receipt_amount_fix: "تصحيح مبلغ إيصال", receipt_amount_fix_ar: "تصحيح مبلغ إيصال", claim_contractual: "تسوية تعاقدية (تأمين)", claim_loss: "خسارة مطالبة", finance_refund: "مرتجع (الحسابات)", finance_void: "إلغاء فاتورة (الحسابات)" };
   var SOURCE_LABELS = { doctor_fee: "استحقاق خدمة", doctor_payout: "صرف", doctor_contractual: "تسوية", doctor_credit_note: "تسوية" };
   var CLAIM_KIND = { claim_correction: "اترجعت للتصحيح", claim_contractual: "تخفيض تعاقدي", claim_loss: "إعدام (خسارة)", claim_payment: "تحصيل", claim_submit: "تقديم" };
+  var DAY_STATE = { booked: "محجوز", waiting: "وصل ومستني", in_visit: "جوه الكشف", done: "خلص", no_show: "ماجاش" };
   var ENTITY_KIND = { insurer: "تأمين / نقابة", discount: "جهة خصم", referral: "جهة تحويل" };
   var SECTION = { revenue: "الإيرادات", cost_of_services: "تكلفة الخدمات", gna: "مصروفات إدارية وعمومية", other_expense: "مصروفات أخرى",
     asset: "الأصول", liability: "الالتزامات", equity: "حقوق الملكية", operating: "تشغيلي", investing: "استثماري", financing: "تمويلي" };
@@ -502,6 +503,123 @@
           { l: "تارجت اتحقق", v: fmtNum(t.met) + " من " + fmtNum(t.targets) }];
       }
     },
+    service_margin: {
+      sub: "لكل خدمة: الإيراد وبعد التخفيض التعاقدي وحصة الدكتور ونسبة الإحالة والمستلزمات — الهامش. المصروفات العامة مش موزعة هنا.",
+      range: true, sensitive: true,
+      cols: [C("service", "الخدمة"), C("specialty", "التخصص"), C("orders", "مرات التنفيذ", "int"), C("revenue", "الإيراد", "money"), C("contractual", "تخفيض تعاقدي", "money"),
+        C("doctor_fees", "حصة الدكتور", "money"), C("referral_fees", "نسبة الإحالة", "money"), C("supplies", "مستلزمات", "money"), C("margin", "الهامش", "diff"),
+        C("margin_pct", "نسبة الهامش", "pct"), C("margin_per_order", "هامش المرة", "diff")],
+      totalKeys: { orders: 1, revenue: 1, contractual: 1, doctor_fees: 1, referral_fees: 1, supplies: 1, margin: 1, margin_pct: 1 },
+      load: function (f) { return rpc("report_service_margin", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      tiles: function (d) {
+        var t = d.totals || {};
+        return [{ l: "هامش الخدمات", v: money(t.margin), hero: true, sub: t.margin_pct == null ? "" : fmtNum(t.margin_pct) + "% من الإيراد" },
+          { l: "الإيراد", v: money(t.revenue), sub: fmtNum(t.orders) + " خدمة" }, { l: "حصص الدكاترة والإحالة", v: money(num(t.doctor_fees) + num(t.referral_fees)) },
+          { l: "خدمات هامشها سالب", v: fmtNum(t.negative_services), neg: num(t.negative_services) > 0 }];
+      },
+      notice: function (d) { var t = d.totals || {}; return num(t.orders) && !num(t.supplies) ? "تكلفة المستلزمات لسه مش بتتسجل على الخدمات، فالهامش هنا قبل المستلزمات." : ""; }
+    },
+    service_profit: {
+      sub: "لكل خدمة: الإيراد، والمستلزمات اللي داخلة في سعرها اتكلفت كام فعلاً (من «استهلاك أمس»)، والمفروض حسب التسعير، والهامش قبل وبعد أتعاب الدكتور.",
+      range: true, sensitive: true,
+      cols: [C("service", "الخدمة"), C("specialty", "القسم"), C("orders", "عدد المرات", "int"), C("revenue", "الإيراد", "money"), C("supplies", "مستلزمات فعلي", "money"),
+        C("per_visit", "للزيارة", "money"), C("bom_per_visit", "المفروض للزيارة", "money"), C("margin", "بعد المستلزمات", "diff"), C("margin_pct", "%", "pct"),
+        C("doctor_fees", "أتعاب الدكتور", "money"), C("net_margin", "بعد أتعاب الدكتور", "diff"), C("net_margin_pct", "% بعد الأتعاب", "pct"),
+        C("status", "الحالة", "status", { below: "السعر أقل من المستلزمات", missing: "ناقص استهلاك", ok: "تمام", no_supplies: "مالهاش مستلزمات" })],
+      totalKeys: { orders: 1, revenue: 1, supplies: 1, margin: 1, margin_pct: 1, doctor_fees: 1, net_margin: 1, net_margin_pct: 1 },
+      load: function (f) { return rpc("report_service_profit", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      tiles: function (d) {
+        var t = d.totals || {};
+        return [{ l: "الهامش بعد المستلزمات", v: money(t.margin), hero: true, sub: (t.margin_pct == null ? "" : fmtNum(t.margin_pct) + "% — ") + "بعد أتعاب الدكتور " + money(t.net_margin) },
+          { l: "الإيراد", v: money(t.revenue), sub: fmtNum(t.orders) + " خدمة — مستلزمات " + money(t.supplies) },
+          { l: "خدمات سعرها أقل من مستلزماتها", v: fmtNum(t.below), neg: num(t.below) > 0 },
+          { l: "زيارات من غير استهلاك متسجل", v: fmtNum(t.missing), neg: num(t.missing) > 0 }];
+      },
+      notice: function (d) {
+        var n = [], f = state.f;
+        if (f && f.from && d.costs_from && String(f.from) < String(d.costs_from)) n.push("تكلفة المستلزمات بتبدأ من " + String(d.costs_from).split("-").reverse().join("-") + " (بداية رصيد المخزن) — اللي قبلها هيبان من غير مستلزمات.");
+        if (num((d.totals || {}).missing)) n.push("«ناقص استهلاك» = زيارة اتعملت ومافيش استهلاك متسجل عليها في «استهلاك أمس»، فالهامش بتاعها أعلى من الحقيقة لحد ما يتسجل.");
+        return n.join(" ");
+      },
+      extraHtml: function (d) {
+        var sold = d.sold || [], items = d.items || {}, names = { medicines: "أدوية", nursing: "مستلزمات تمريض بتتحاسب" }, h = "";
+        if (sold.length) h += '<div class="rc-card"><div class="rc-ch"><h3>المستلزمات اللي بتتباع للمريض<small>الأدوية وباقي مستلزمات التمريض — بتتحاسب لوحدها</small></h3></div><div class="rc-tw"><table><thead><tr><th>الصنف</th><th class="rc-n">الكمية</th><th class="rc-n">اتباعت بـ</th><th class="rc-n">التكلفة</th><th class="rc-n">الربح</th><th class="rc-n">%</th></tr></thead><tbody>' +
+          sold.map(function (r) { return "<tr><td>" + esc(names[r.kind] || r.kind) + '</td><td class="rc-n">' + fmtNum(r.qty) + '</td><td class="rc-n">' + fmtNum(r.sale) + '</td><td class="rc-n">' + fmtNum(r.cost) + '</td><td class="rc-n' + (num(r.profit) < 0 ? " rc-negc" : "") + '">' + fmtNum(r.profit) + '</td><td class="rc-n">' + (r.pct == null ? "—" : fmtNum(r.pct) + "%") + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
+        var keys = Object.keys(items);
+        if (keys.length) h += '<div class="rc-card"><div class="rc-ch"><h3>المستلزمات اللي اتصرفت على كل خدمة<small>دوس على الخدمة يفتح أصنافها</small></h3></div>' +
+          keys.map(function (k) { var rows = items[k] || []; return '<details class="rc-svc"><summary>' + esc(k) + " — " + fmtNum(rows.reduce(function (a, r) { return a + num(r.cost); }, 0)) + "</summary><table><tbody>" +
+            rows.map(function (r) { return "<tr><td>" + esc(r.item) + '</td><td class="rc-n">' + fmtNum(r.qty) + " " + esc(r.unit || "") + '</td><td class="rc-n">' + fmtNum(r.cost) + "</td></tr>"; }).join("") + "</tbody></table></details>"; }).join("") + "</div>";
+        return h;
+      }
+    },
+    device_roi: {
+      sub: "لكل جهاز: عدد مرات الاستخدام والساعات والعداد، والإيراد اللي جابه بعد التكاليف المباشرة.",
+      range: true, sensitive: true,
+      cols: [C("code", "الكود"), C("device", "الجهاز"), C("uses", "مرات الاستخدام", "int"), C("uses_per_day", "في اليوم", "int"), C("hours", "ساعات", "int"),
+        C("meter", "العداد (طلقات/ساعات)", "int"), C("revenue", "الإيراد", "money"), C("direct_costs", "تكاليف مباشرة", "money"), C("contribution", "المساهمة", "diff")],
+      totalKeys: { uses: 1, hours: 1, revenue: 1, direct_costs: 1, contribution: 1 },
+      load: function (f) { return rpc("report_device_roi", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      tiles: function (d) {
+        var t = d.totals || {};
+        return [{ l: "مساهمة الأجهزة", v: money(t.contribution), hero: true, sub: fmtNum(t.devices) + " جهاز" }, { l: "مرات الاستخدام", v: fmtNum(t.uses) },
+          { l: "إيراد الأجهزة", v: money(t.revenue) }, { l: "أجهزة ماشتغلتش", v: fmtNum(t.idle_devices), neg: num(t.idle_devices) > 0 }];
+      },
+      notice: function (d) {
+        var t = d.totals || {}, n = [];
+        if (!num(t.uses)) n.push("استخدام الأجهزة لسه مش بيتسجل من الاستقبال، فالأرقام صفر لحد ما يبدأ التسجيل.");
+        if ((d.rows || []).some(function (r) { return !r.asset_linked; })) n.push("الأجهزة مش مربوطة بسجل الأصول، فالعائد على تكلفة الجهاز مش محسوب — المساهمة بس.");
+        return n.join(" ");
+      }
+    },
+    referral_efficiency: {
+      sub: "كل دكتور حوّل كام مريض لأشعة أو معمل أو إجراء جوه المركز، اتنفذ منهم كام، والإيراد ونسبة الإحالة.",
+      range: true, sensitive: true,
+      cols: [C("doctor", "الدكتور المحوِّل"), C("specialties", "اتحولوا لـ"), C("referred", "تحويلات", "int"), C("patients", "مرضى", "int"), C("executed", "اتنفذ", "int"),
+        C("cancelled", "اتلغى", "int"), C("conversion", "نسبة التنفيذ", "pct"), C("revenue", "الإيراد", "money"), C("referral_fees", "نسبة الإحالة", "money"), C("self_referrals", "لنفسه", "int")],
+      totalKeys: { referred: 1, executed: 1, cancelled: 1, revenue: 1, referral_fees: 1, self_referrals: 1 },
+      load: function (f) { return rpc("report_referral_efficiency", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      tiles: function (d) {
+        var t = d.totals || {}, r = num(t.referred);
+        return [{ l: "إيراد التحويلات", v: money(t.revenue), hero: true, sub: fmtNum(r) + " تحويل" },
+          { l: "نسبة التنفيذ", v: r ? (100 * num(t.executed) / r).toFixed(1) + "%" : "—" }, { l: "نسب الإحالة", v: money(t.referral_fees) },
+          { l: "تحويلات فيها مشكلة", v: fmtNum(d.open_issues), neg: num(d.open_issues) > 0 }];
+      },
+      notice: function (d) { return num(d.open_issues) ? "فيه " + fmtNum(d.open_issues) + " تحويل نسبة إحالته ماتسجلتش (الدكتور مش متسجل أو الفاتورة ناقصة) — راجعها مع الحسابات." : ""; }
+    },
+    waiting_time: {
+      sub: "من وصول المريض لحد ما أول خدمة تخلص، لكل دكتور — ومين اتأخر عن ميعاده.",
+      range: true,
+      cols: [C("doctor", "الدكتور"), C("specialty", "التخصص"), C("visits", "زيارات", "int"), C("avg_wait", "متوسط الانتظار (دقيقة)", "int"), C("median_wait", "الوسيط (دقيقة)", "int"),
+        C("over_30", "أكتر من 30 دقيقة", "int"), C("over_60", "أكتر من ساعة", "int"), C("avg_patient_late", "تأخير المريض (دقيقة)", "int"), C("not_finished", "مخلصتش", "int")],
+      totalKeys: { visits: 1, over_30: 1, over_60: 1, not_finished: 1 },
+      load: function (f) { return rpc("report_waiting_time", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      tiles: function (d) {
+        var t = d.totals || {};
+        return [{ l: "متوسط الانتظار", v: t.avg_wait == null ? "—" : fmtNum(t.avg_wait), u: "دقيقة", hero: true, sub: fmtNum(t.visits) + " زيارة" },
+          { l: "استنوا أكتر من 30 دقيقة", v: fmtNum(t.over_30), neg: num(t.over_30) > 0 }, { l: "أكتر من ساعة", v: fmtNum(t.over_60), neg: num(t.over_60) > 0 },
+          { l: "زيارات مخلصتش", v: fmtNum(t.not_finished) }];
+      },
+      notice: function (d) { return "الانتظار محسوب من تسجيل الوصول (أو فتح الزيارة) لحد ما أول خدمة تتقفل. لو الخدمة مش بتتقفل في وقتها الأرقام هتطلع أكبر من الحقيقة."; }
+    },
+    doctor_day: {
+      sub: "حالاتك المحجوزة اليوم ووضع كل حالة دلوقتي: مين وصل ومستني، ومين جوه، ومين خلص. من غير أي مبالغ.",
+      range: false, dayLabel: "اليوم", dayDefault: "today", doctorDay: true,
+      cols: [C("time", "الميعاد"), C("patient", "المريض"), C("state", "الحالة", "status", DAY_STATE), C("service", "الخدمة"), C("file_no", "رقم الملف"),
+        C("arrived", "وصل الساعة"), C("wait_min", "مستني من (دقيقة)")],
+      totalKeys: {},
+      load: function (f) { return rpc("report_doctor_day", { p_day: f.day || null, p_doctor_key: f.dockey || null }); },
+      tiles: function (d) {
+        var t = d.totals || {};
+        return [{ l: "حالات اليوم", v: fmtNum(t.patients), hero: true, sub: fmtNum(t.booked) + " لسه ماوصلوش" },
+          { l: "وصلوا ومستنيين", v: fmtNum(t.waiting), neg: num(t.waiting) > 0 }, { l: "جوه الكشف", v: fmtNum(t.in_visit) },
+          { l: "خلصوا", v: fmtNum(t.done) }, { l: "ماجوش", v: fmtNum(t.no_show) }];
+      },
+      notice: function (d) {
+        if (d.mode === "doctor" && !d.linked) return "حسابك لسه مش متربط باسمك كدكتور في الاستقبال. كلّم الإدارة تربطه من «الموارد البشرية» (كود الدكتور)، وبعدها هتلاقي حالاتك هنا.";
+        if (d.mode === "preview") return "إنت شايف الشاشة زي ما الدكتور بيشوفها. الدكتور نفسه بيشوف حالاته هو بس، لليوم بس.";
+        return "";
+      }
+    },
     daily_flash: {
       sub: "ملخص يوم واحد: إيراد، تحصيل، مواعيد، ليدز، وتنبيهات.",
       range: false,
@@ -536,8 +654,13 @@
       default: return v == null || v === "" ? "—" : String(v);
     }
   }
+  /* owner 2026-11-28 «سعر التكلفة يظهر فقط للمحاسب والمدير المالي، المالك، السوبر ادمن» (20261128140000): the supplies / medicines /
+     nursing-variance reports come WITHOUT cost for anyone else (can_see_cost:false) → those columns, tiles and the per-service cost table go. */
+  var COST_KEYS = { cost: 1, included_cost: 1, sold_cost: 1, margin: 1, variance_value: 1, loss_cost: 1 };
+  var COST_TILES = { "تكلفة اللي خرج": 1, "داخل في الخدمات": 1, "هالك وفروق جرد": 1, "أكتر إجراء تكلفة": 1, "أدوية داخل الخدمات (تكلفة)": 1, "تكلفة المباع": 1, "ربح البيع": 1, "قيمة الفرق": 1 };
+  function noCost(d) { return !!(d && d.can_see_cost === false); }
   function buildTable(code, d) {
-    var def = DEFS[code], cols = def.cols, head = cols.map(function (c) { return c.l; }), rows, foot = null;
+    var def = DEFS[code], cols = noCost(d) ? def.cols.filter(function (c) { return !COST_KEYS[c.k]; }) : def.cols, head = cols.map(function (c) { return c.l; }), rows, foot = null;
     if (code === "daily_flash") {
       rows = def.flatten(d);
       return { head: head, rows: rows, foot: null, cols: cols, raw: rows.length };
@@ -596,6 +719,13 @@
 
   function filterHtml(code) {
     var def = DEFS[code], f = state.f, h = '<div class="rc-card rc-filters">';
+    if (def.doctorDay) {
+      var dd = state.data || {};
+      if (dd.mode !== "preview") return h + '<div class="rc-f"><span>اليوم</span><b>' + esc(f.day) + "</b></div></div>";
+      h += '<label class="rc-f"><span>اليوم</span><input type="date" data-f="day" value="' + esc(f.day) + '"></label>';
+      h += '<label class="rc-f"><span>الدكتور</span><select data-f="dockey"><option value="">اختار دكتور</option>' + (((dd.options || {}).doctors) || []).map(function (x) { return '<option value="' + esc(x.key) + '"' + (f.dockey === x.key ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></label>";
+      return h + "</div>";
+    }
     if (def.range) {
       h += '<label class="rc-f"><span>من</span><input type="date" data-f="from" value="' + esc(f.from) + '"></label><label class="rc-f"><span>إلى</span><input type="date" data-f="to" value="' + esc(f.to) + '"></label>';
     } else {
@@ -640,6 +770,7 @@
     if (d.unallocated && (num(d.unallocated.revenue) || num(d.unallocated.expense)))
       n.push("قيود عامة مش متوزعة على فرع ومش داخلة في الأرقام دي: إيرادات " + money(d.unallocated.revenue) + " ومصروفات " + money(d.unallocated.expense) + ". اختار «كل الفروع» علشان تشوفها.");
     if (num(d.stock_unposted) > 0) n.push("فيه " + fmtNum(d.stock_unposted) + " حركة مخزن في الاستقبال ماتنقلتش لدفتر المخزن — الأرصدة والاستهلاك ناقصينها، بلّغ أمين المخزن.");
+    var dn = DEFS[state.code] && DEFS[state.code].notice ? DEFS[state.code].notice(d) : ""; if (dn) n.push(dn);
     if (d.scope === "company" && state.f.branch) n.push("التقرير ده على مستوى الشركة كلها، والفرع مش بيغيّر أرقامه.");
     return n.map(function (x) { return '<div class="rc-error rc-notice" role="note">' + esc(x) + "</div>"; }).join("");
   }
@@ -691,7 +822,7 @@
     if (!d) return "";
     var t = state.table = buildTable(code, d), h = '<div class="rc-printable"><div class="rc-print-head"><b>' + esc(meta.title) + "</b><span>الفرع: " + esc(branchName()) + " — الفترة: " + periodText(code) + "</span></div>";
     h += noticesHtml(d);
-    h += tilesHtml(def.tiles(d));
+    h += tilesHtml(noCost(d) ? def.tiles(d).filter(function (x) { return !COST_TILES[x.l]; }) : def.tiles(d));
     if (code === "revenue_by_doctor") h += chartHtml(d);
     if (code === "doctor_dues") h += linesHtml(d);
     var empty = code !== "daily_flash" && !t.raw;
@@ -699,7 +830,7 @@
     h += empty ? '<div class="rc-empty">' + EMPTY + "</div>" : tableHtml(code, t);
     if (code === "doctor_dues" && !empty) h += '<p class="rc-hint no-print">دوس على اسم دكتور علشان تشوف كشف حسابه.</p>';
     h += "</div>";
-    if (def.extraHtml) h += def.extraHtml(d);
+    if (def.extraHtml && !(noCost(d) && code === "supplies_consumption")) h += def.extraHtml(d);
     return h + "</div>";
   }
 
@@ -707,9 +838,11 @@
   function paintBody(root, code) {
     var host = q(root, "#rc-body"); if (!host) return;
     host.innerHTML = bodyHtml(code);
+    // owner 2026-11-23 (20261122390000): «عمليات تحصيل» counts receipts — say how many covered more than one visit
+    if (code === "staff_productivity" && state.data && window.SSMPDMultiPay) { var tl = q(host, ".rc-tiles") || q(host, ".rc-card"); if (tl) window.SSMPDMultiPay.explain(tl, { from: state.f.from, to: state.f.to }); }
     // الفلاتر المعتمدة على بيانات التقرير (تخصصات/دكاترة) بتتحدّث بعد أول تحميل
     var o = (state.data && state.data.options) || {};
-    if (code === "revenue_by_doctor" && state.data && !state.optsPainted) {
+    if ((code === "revenue_by_doctor" || DEFS[code].doctorDay) && state.data && !state.optsPainted) {
       state.optsPainted = true; var fcard = q(root, ".rc-filters"); if (fcard) { fcard.outerHTML = filterHtml(code); bindFilters(root, code); }
     }
     if (code === "doctor_dues" && o.doctors && state.f.provider) { var m = o.doctors.filter(function (x) { return x.id === state.f.provider; })[0]; state.provName = m ? m.name : state.provName; }
@@ -733,7 +866,7 @@
   function openReport(root, code) {
     var firstBranch = (state.catalog.branches || [])[0];
     state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = "";
-    state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: firstBranch ? firstBranch.id : "", specialty: "", provider: "", payer: "" };
+    state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: firstBranch ? firstBranch.id : "", specialty: "", provider: "", payer: "", dockey: "" };
     root.innerHTML = reportHtml(code); bindFilters(root, code); wire(root); load(root, code);
   }
   function showHome(root) {
@@ -772,7 +905,10 @@
     var root = q(container, ".rc-root");
     rpc("report_catalog").then(function (cat) {
       state.catalog = cat && cat.reports ? cat : { reports: [], branches: [] };
-      return rpc("report_target_can_propose").catch(function () { return false; }).then(function (ok) { state.canTargets = ok === true; showHome(root); wire(root); });
+      return rpc("report_target_can_propose").catch(function () { return false; }).then(function (ok) { state.canTargets = ok === true; wire(root);
+        // A doctor whose only report is «حالاتي اليوم» lands on it straight away.
+        var open = state.catalog.reports.filter(function (r) { return r.allowed; });
+        if (open.length === 1 && open[0].code === "doctor_day" && !state.canTargets) openReport(root, "doctor_day"); else showHome(root); });
     }).catch(function (e) { root.innerHTML = '<div class="rc-error" role="alert">' + esc(errMsg(e)) + "</div>"; });
   }
 

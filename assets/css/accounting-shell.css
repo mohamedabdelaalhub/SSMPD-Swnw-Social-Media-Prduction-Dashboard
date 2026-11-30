@@ -4,7 +4,7 @@
 .acs{display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-areas:"rail main";gap:18px;align-items:start;direction:rtl}
 .acs-rail{grid-area:rail}.acs>.acs-main{grid-area:main;min-width:0}
 .acs-mbar{display:none}
-.acs-rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--acs-line);border-radius:18px;padding:12px;scrollbar-width:thin;box-sizing:border-box}
+.acs-rail{position:sticky;top:var(--acs-top,76px);max-height:calc(100vh - var(--acs-top,76px) - 12px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--acs-line);border-radius:18px;padding:12px 12px 56px;scrollbar-width:thin;box-sizing:border-box}
 .acs-rail-head{display:none}
 .acs-search{position:relative;display:block;margin-bottom:8px}
 .acs-search input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid var(--acs-line);background:#F6F8FB;border-radius:12px;padding:9px 34px 9px 10px;outline:0;transition:border-color .2s,background .2s}
@@ -166,9 +166,8 @@ body.acs-drawer-open .ssmpd-ea-launch,body.acs-drawer-open .ssmpd-aa-launch,body
 @media (max-width:860px){
  .acs-main{padding-bottom:150px}
  body:has(.acs) :is(.ssmpd-ea-launch,.ssmpd-aa-launch,.shift-fab,.dp-badge){transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .25s}
- /* at rest they tuck into the screen edge (half visible, still tappable) so they don't sit on cards */
- body:has(.acs) :is(.ssmpd-ea-launch,.ssmpd-aa-launch){transform:translateX(-34px);opacity:.92}
- body:has(.acs) :is(.ssmpd-ea-launch,.ssmpd-aa-launch):is(:hover,:focus-visible,:active){transform:none;opacity:1}
+ /* owner 2026-11-20: tucking them half-way off the screen made them look cut off. They stay fully on screen; the bottom padding of .acs-main keeps them off the cards and they slide away while scrolling down */
+ body:has(.acs) :is(.ssmpd-ea-launch,.ssmpd-aa-launch){left:max(12px,env(safe-area-inset-left));transform:none;opacity:1}
  body.acs-fab-hide :is(.ssmpd-ea-launch,.ssmpd-aa-launch,.shift-fab,.dp-badge){transform:translateX(-90px);opacity:0;pointer-events:none}
 }
 /* any open dialog: the floating buttons step back instead of covering its fields */

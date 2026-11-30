@@ -9,7 +9,7 @@
   var DEFAULT_TARGETS = { "PHY1": 120, "LZF1-F": 45, "DEN1": 105 };
   var CODE_RE = /(?:^|[\s|])([A-Z]{2,4}\d(?:-[A-Z])?)(?=$|[\s|])/;
 
-  var state = { period: "7", brand: "", rows: [], limits: [], targets: DEFAULT_TARGETS, error: "" };
+  var state = { period: "7", brand: "", rows: [], limits: [], targets: DEFAULT_TARGETS, error: "", loading: true, el: null };
 
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function num(n) { return n == null || isNaN(n) ? 0 : Number(n); }
@@ -126,9 +126,12 @@
     el.querySelectorAll("[data-roi-period]").forEach(function (b) { b.onclick = function () { state.period = b.getAttribute("data-roi-period"); load(el); }; });
     el.querySelectorAll("[data-roi-brand]").forEach(function (b) { b.onclick = function () { state.brand = b.getAttribute("data-roi-brand"); paint(el); }; });
   }
-  function paint(el) { el.innerHTML = html(); wire(el); }
+  // The Meta Ads screen shows the same totals in its top line (owner 2026-11-29): tell it after every paint/load.
+  function notify() { var api = window.SSMPDAdsRoi; if (api && typeof api.onPaint === "function") { try { api.onPaint(); } catch (e) {} } }
+  function paint(el) { el.innerHTML = html(); wire(el); notify(); }
 
   function load(el) {
+    state.el = el; state.loading = true; notify();
     el.innerHTML = '<div class="loading">بيحمّل العائد على الصرف…</div>';
     var r = range(state.period), db = window.SSMPDDb;
     Promise.all([
@@ -136,14 +139,14 @@
       db.adsActualLimitsStatus().catch(function () { return []; }),
       (db.adsRoiTargets ? db.adsRoiTargets() : Promise.resolve(null)).catch(function () { return null; })
     ]).then(function (res) {
-      state.rows = res[0] || []; state.limits = res[1] || []; state.error = "";
+      state.rows = res[0] || []; state.limits = res[1] || []; state.error = ""; state.loading = false;
       var t = res[2];
       state.targets = Object.assign({}, DEFAULT_TARGETS);
       if (t && t.length) { state.targets = {}; t.forEach(function (x) { if (x && x.code && Number(x.target) > 0) state.targets[x.code] = Number(x.target); }); }
       paint(el);
     }).catch(function (e) {
       var m = String((e && e.message) || e || "");
-      state.rows = []; state.limits = [];
+      state.rows = []; state.limits = []; state.loading = false;
       state.error = /ads_roi_by_campaign|schema cache|does not exist|PGRST202|404/i.test(m)
         ? "حساب العائد على الصرف لسه مش مفعّل على السيرفر. هيشتغل بعد تطبيق التحديث بموافقة مدير المركز."
         : "تعذّر تحميل العائد على الصرف: " + m;
@@ -153,5 +156,9 @@
 
   function mount(el) { if (el && window.SSMPDDb && window.SSMPDDb.adsRoiByCampaign) load(el); }
 
-  window.SSMPDAdsRoi = { mount: mount, _html: html, _state: state, _totals: totals, _codeOf: codeOf, _targetOf: targetOf };
+  // Read-only summary + period switch for the top line of the Meta Ads screen (same rows, same RPC, same filter).
+  function summary() { var rows = visibleRows(); return { period: state.period, loading: state.loading, error: state.error, count: rows.length, totals: totals(rows) }; }
+  function setPeriod(p) { state.period = p; if (state.el) load(state.el); }
+
+  window.SSMPDAdsRoi = { mount: mount, summary: summary, setPeriod: setPeriod, onPaint: null, _html: html, _state: state, _totals: totals, _codeOf: codeOf, _targetOf: targetOf };
 })();

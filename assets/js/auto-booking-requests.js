@@ -2,7 +2,8 @@
  * واتساب / الموقع / بوابة المرضى. Each shows «محتاج إجراء» and today's total, and opens that channel's list.
  * Sources (read-only here; nothing is booked or sent from this card):
  *   واتساب  : clinic_reception_fallback list (source whatsapp, when Masa was down) + public.customer_bookings (channel whatsapp, mirror of Masa bookings)
- *   الموقع  : clinic_reception_fallback list (source website)
+ *   الموقع  : clinic_reception_fallback list (source website) + public.customer_bookings of the website form (2026-11-22):
+ *             channel 'website', or channel 'other' with a wa_id starting «web:» (the ingest has no 'website' channel, the agent sends 'other')
  *   البوابة : patient-portal-booking edge op staff_list (the existing confirm/cancel screen is reused inside the panel)
  * Actions on fallback bookings stay in المواعيد ← الحجوزات الاحتياطية (button below jumps there). */
 (function (w, d) {
@@ -10,7 +11,8 @@
   var CH = [["whatsapp", "واتساب"], ["website", "الموقع"], ["portal", "بوابة المرضى"]];
   var FB = { pending: "مستني يتسجل على ماسا", replayed: "اتسجل على ماسا", conflict: "⚠ ماسا رفض الميعاد", cancel_pending: "اتلغى — مستني ماسا", cancelled: "ملغي" };
   var CB = { confirmed: "متأكد على ماسا", rescheduled: "اتغيّر ميعاده", cancelled: "ملغي", arrived: "وصل", completed: "خلص", no_show: "محضرش" };
-  var state = { ws: null, open: "", data: null, busy: false };
+  var PAY = { insurance: "تأمين", membership: "عضوية", entity: "جهة متعاقدة", direct: "دفع مباشر" };
+  var state = { ws: null, open: "", data: null, busy: false, payFilter: "all" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function today() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
@@ -19,13 +21,42 @@
     return Promise.resolve(c.rpc("clinic_reception_fallback", { p_workspace: ws, p_action: "list", p_payload: {} }))
       .then(function (r) { return r && !r.error && r.data && r.data.bookings || []; }, function () { return []; });
   }
+  // Which card a customer_bookings mirror row belongs to. The website form's rows come as channel 'other' + wa_id 'web:…'.
+  function mirrorChannel(b) {
+    var ch = b && b.channel || "whatsapp";
+    if (ch === "website" || (ch === "other" && /^web:/.test(String(b.wa_id || "")))) return "website";
+    return ch;
+  }
+  function mirrorOf(data, key) { return (data.mirror || []).filter(function (b) { return mirrorChannel(b) === key && b.status !== "cancelled"; }); }
   function mirror() {
     var c = client(); if (!c || typeof c.from !== "function") return Promise.resolve([]);
     try {
-      return Promise.resolve(c.from("customer_bookings").select("id,channel,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference")
+      return Promise.resolve(c.from("customer_bookings").select("id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference,payment_mode,payer_entity_id,approval_no,approval_at")
         .gte("appointment_date", today()).order("appointment_date", { ascending: true }).order("appointment_time", { ascending: true }).limit(200))
         .then(function (r) { return r && !r.error && r.data || []; }, function () { return []; });
     } catch (e) { return Promise.resolve([]); }
+  }
+  // Names of the contracting entities the patients chose on the site (read-only; if the table is not readable the badge just says the kind).
+  function entities(rows) {
+    var ids = (rows || []).map(function (b) { return b.payer_entity_id; }).filter(Boolean), c = client();
+    if (!ids.length || !c || typeof c.from !== "function") return Promise.resolve({});
+    try {
+      return Promise.resolve(c.from("contracting_entities").select("id,name").in("id", ids.filter(function (x, i) { return ids.indexOf(x) === i; })))
+        .then(function (r) { var m = {}; ((r && !r.error && r.data) || []).forEach(function (e) { m[e.id] = e.name; }); return m; }, function () { return {}; });
+    } catch (e) { return Promise.resolve({}); }
+  }
+  function hm(iso) { try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)); } catch (e) { return ""; } }
+  function awaiting(b) { return b.payment_mode === "insurance" && !b.approval_no; }
+  function payBadge(b) {
+    if (!b.payment_mode) return "";
+    if (b.payment_mode === "insurance") return '<span class="ab-pay ' + (b.approval_no ? "ok" : "wait") + '">' + (b.approval_no ? "تأمين · الموافقة وصلت" : "تأمين · مستنية موافقة") + '</span>';
+    return '<span class="ab-pay">' + esc(PAY[b.payment_mode] || "") + '</span>';
+  }
+  function payLine(b, entName) {
+    if (!b.payment_mode || b.payment_mode === "direct") return "";
+    var ent = entName || (state.data && state.data.entities || {})[b.payer_entity_id] || "";
+    return '<br><small>' + esc(ent) + (b.approval_no ? ' · موافقة <b dir="ltr">' + esc(b.approval_no) + '</b>' + (b.approval_at ? " (وصلت " + esc(hm(b.approval_at)) + ")" : "") + ' <button type="button" class="btn ghost sm" data-ab-copy="' + esc(b.approval_no) + '">نسخ</button>' :
+      b.payment_mode === "insurance" ? " · لسه ما بعتتش رقم الموافقة" : (b.payment_mode === "direct" ? "" : " · السعر بيتحدد عند الحضور")) + '</small>';
   }
   function portal() {
     var c = client(); if (!c || !c.functions || typeof c.functions.invoke !== "function") return Promise.resolve(null);
@@ -35,24 +66,24 @@
   function counts(data) {
     var t = today(), live = function (b) { return b.status !== "cancelled"; };
     var fb = function (src) { return data.fallback.filter(function (b) { return b.source === src && live(b); }); };
-    var wf = fb("whatsapp"), sf = fb("website"), wm = data.mirror.filter(function (b) { return (b.channel || "whatsapp") === "whatsapp" && b.status !== "cancelled"; });
+    var wf = fb("whatsapp"), sf = fb("website"), wm = mirrorOf(data, "whatsapp"), sm = mirrorOf(data, "website");
     var need = function (list) { return list.filter(function (b) { return b.status === "conflict" || (!b.reception_confirmed && b.status !== "cancel_pending"); }).length; };
     var p = data.portal || [];
     return {
       whatsapp: { need: need(wf), today: wf.filter(function (b) { return b.appointment_date === t; }).length + wm.filter(function (b) { return b.appointment_date === t; }).length, total: wf.length + wm.length },
-      website: { need: need(sf), today: sf.filter(function (b) { return b.appointment_date === t; }).length, total: sf.length },
+      website: { need: need(sf), today: sf.filter(function (b) { return b.appointment_date === t; }).length + sm.filter(function (b) { return b.appointment_date === t; }).length, total: sf.length + sm.length },
       portal: { need: p.filter(function (r) { return r.status === "pending" || r.status === "slot_unavailable"; }).length, today: p.filter(function (r) { return r.requested_date === t && r.status !== "cancelled_by_patient" && r.status !== "cancelled_by_staff"; }).length, total: p.length, off: data.portal === null }
     };
   }
   function fbRow(b) {
     return '<article class="ab-row' + (b.status === "conflict" ? " warn" : "") + '"><div><strong>' + esc(b.customer_name) + '</strong> <span dir="ltr">' + esc(b.phone) + '</span><br>' +
-      esc(b.doctor_name) + ' — ' + esc(b.appointment_date) + ' ' + esc(b.appointment_time) + ' — ' + esc(b.needed_service || "") +
+      esc(b.doctor_name) + ' — ' + esc(b.appointment_date) + ' ' + esc(b.appointment_time) + ' — ' + esc(b.needed_service || "") + ' ' + payBadge(b) + payLine(b, b.payer_entity_name) +
       '<br><small>' + esc(FB[b.status] || b.status) + (b.reception_confirmed ? " · اتأكد مع المريض" : " · محتاج تأكيد مع المريض") + '</small></div></article>';
   }
   function cbRow(b) {
     return '<article class="ab-row"><div><strong>' + esc(b.customer_name || "—") + '</strong> <span dir="ltr">' + esc(b.phone || "") + '</span><br>' +
       esc(b.doctor_name || "") + (b.specialty_name ? " (" + esc(b.specialty_name) + ")" : "") + ' — ' + esc(b.appointment_date || "") + ' ' + esc(b.appointment_time || "") +
-      '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small></div></article>';
+      ' ' + payBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) + '</div></article>';
   }
   function panel(box, key) {
     var host = box.querySelector("[data-ab-panel]"); if (!host) return;
@@ -65,12 +96,20 @@
     }
     var data = state.data || { fallback: [], mirror: [] };
     var fb = data.fallback.filter(function (b) { return b.source === key && b.status !== "cancelled"; });
-    var cb = key === "whatsapp" ? data.mirror.filter(function (b) { return (b.channel || "whatsapp") === "whatsapp" && b.status !== "cancelled"; }) : [];
+    var cb = key === "whatsapp" || key === "website" ? mirrorOf(data, key) : [];
     var html = "";
     if (fb.length) html += '<h5>حجوزات احتياطية (اتعملت من الداشبورد لما ماسا كان واقف)</h5>' + fb.map(fbRow).join("") +
       '<button type="button" class="btn" data-ab-goto="appointments">التعامل معاها: المواعيد ← الحجوزات الاحتياطية</button>';
-    if (cb.length) html += '<h5>حجوزات اتسجلت على ماسا (للمتابعة)</h5>' + cb.map(cbRow).join("");
+    if (cb.length) {
+      var anyPay = key === "website" && cb.some(function (b) { return b.payment_mode; }), f = anyPay ? state.payFilter : "all";
+      var shown = cb.filter(function (b) { return f === "all" || (f === "wait" && awaiting(b)) || (f === "got" && b.payment_mode === "insurance" && b.approval_no) || (f === "direct" && (!b.payment_mode || b.payment_mode === "direct")); });
+      html += '<h5>حجوزات اتسجلت على ماسا (للمتابعة)</h5>' + (anyPay ? '<div class="ab-chips">' + [["all", "الكل"], ["wait", "مستنية موافقة"], ["got", "الموافقة وصلت"], ["direct", "دفع مباشر"]].map(function (c) {
+        return '<button type="button" class="ab-chip' + (f === c[0] ? " on" : "") + '" data-ab-pay="' + c[0] + '" aria-pressed="' + (f === c[0]) + '">' + c[1] + '</button>'; }).join("") + '</div>' : "") +
+        (shown.length ? shown.map(cbRow).join("") : '<p class="ab-empty">مفيش حجوزات بالفلتر ده.</p>');
+    }
     host.innerHTML = html || '<p class="ab-empty">مفيش حجوزات جاية من ' + esc(key === "whatsapp" ? "الواتساب" : "الموقع") + ' دلوقتي.</p>';
+    host.querySelectorAll("[data-ab-pay]").forEach(function (b) { b.onclick = function () { state.payFilter = b.getAttribute("data-ab-pay"); panel(box, key); }; });
+    host.querySelectorAll("[data-ab-copy]").forEach(function (b) { b.onclick = function () { try { w.navigator.clipboard.writeText(b.getAttribute("data-ab-copy")); b.textContent = "اتنسخ"; } catch (e) { /* clipboard not available */ } }; });
     var go = host.querySelector("[data-ab-goto]");
     if (go) go.onclick = function () { var b = d.querySelector('[data-rx-section="appointments"]'); if (b) b.click(); };
   }
@@ -92,8 +131,10 @@
   function refresh(box) {
     paint(box);
     return Promise.all([fallback(state.ws), mirror(), portal()]).then(function (r) {
-      state.data = { fallback: r[0] || [], mirror: r[1] || [], portal: r[2] };
-      if (box.isConnected) paint(box);
+      return entities(r[1]).then(function (ents) {
+        state.data = { fallback: r[0] || [], mirror: r[1] || [], portal: r[2], entities: ents };
+        if (box.isConnected) paint(box);
+      });
     });
   }
   function mayView() {
@@ -114,5 +155,5 @@
     state.ws = ctx.workspace;
     if (fresh) refresh(box); else if (created) paint(box);
   }
-  w.SSMPDAutoBookings = { decorate: decorate, counts: counts, refresh: refresh, state: state };
+  w.SSMPDAutoBookings = { decorate: decorate, counts: counts, refresh: refresh, state: state, mirrorChannel: mirrorChannel };
 })(window, document);

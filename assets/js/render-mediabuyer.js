@@ -30,8 +30,9 @@
   function fmtNum(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
   function fmtDateTime(d) {
     if (!d) return "—";
-    try { return new Date(d).toLocaleString("en-US", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
-    catch (e) { return d; }
+    // Isolated left-to-right so «11/29/2026, 01:04 PM» doesn't flip inside Arabic text (owner 2026-11-29 redesign).
+    try { return '<bdi dir="ltr">' + new Date(d).toLocaleString("en-US", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + "</bdi>"; }
+    catch (e) { return escapeHtml(d); }
   }
   function statusLabel(s) { return STATUS_LABELS[s] || s || "—"; }
   function kpiCard(label, value) {
@@ -195,37 +196,71 @@
   }
 
   // ---------- (B) اقتراحات الحملات ----------
-  function planCardHtml(p) {
-    var canAct = canApprove() && p.status === "pending_approval";
-    var actBtns = canAct
-      ? '<button class="btn sm" data-approve-plan="' + p.id + "\"> <!--ssmpd-i18n:%D8%A7%D8%B9%D8%AA%D9%85%D8%A7%D8%AF-->اعتماد</button> " +
-        '<button class="btn ghost sm" data-reject-plan="' + p.id + "\"> <!--ssmpd-i18n:%D8%B1%D9%81%D8%B6-->رفض</button> " +
-        '<button class="btn ghost sm" data-edit-plan="' + p.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>"
-      : (canApprove() ? '<button class="btn ghost sm" data-edit-plan="' + p.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" : "");
-    return '<div class="section" style="margin-bottom:10px;">' +
-      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
-      '<div><strong>' + escapeHtml(p.title) + '</strong> — <span style="font-size:11px;color:var(--c-muted);">' + statusLabel(p.status) + '</span></div>' +
-      '<div>' + actBtns + '</div></div>' +
-      '<div style="font-size:12px;color:var(--c-muted);margin-top:4px;">' +
-      (p.brand ? escapeHtml(p.brand) + " · " : "") + (p.specialty ? escapeHtml(p.specialty) + " · " : "") + escapeHtml(p.objective) +
-      '</div>' +
-      '<div style="margin-top:6px;font-size:13px;">' +
-      'المحتوى/الكرييتف: ' + (p.content_item_id ? contentLinkHtml(p.content_item_id) : (p.creative_group_id ? escapeHtml(p.creative_group_id) : "—")) +
-      '</div>' +
-      '<div style="margin-top:6px;font-size:13px;">الميزانية اليومية: ' + fmtMoney(p.daily_budget) + ' — الإجمالية: ' + fmtMoney(p.total_budget) +
-      ' (' + escapeHtml(p.currency || "EGP") + ')</div>' +
-      '<div style="margin-top:6px;font-size:13px;">الفترة: ' + (p.start_date || "—") + ' → ' + (p.end_date || "—") + '</div>' +
-      (p.targeting_summary ? '<div style="margin-top:6px;font-size:13px;"><b>الاستهداف:</b> ' + escapeHtml(p.targeting_summary) + '</div>' : "") +
-      (p.strategy_summary ? '<div style="margin-top:6px;font-size:13px;"><b>الاستراتيجية:</b> ' + escapeHtml(p.strategy_summary) + '</div>' : "") +
-      (p.rationale ? '<div style="margin-top:6px;font-size:13px;"><b>ليه Claude بيرشحها:</b> ' + escapeHtml(p.rationale) + '</div>' : "") +
-      '<div style="margin-top:6px;font-size:12px;color:var(--c-muted);">الثقة: ' + escapeHtml(p.agent_confidence || "—") +
-      ' — مقترحة من: ' + escapeHtml(p.proposed_by) + '</div>' +
-      (p.status === "rejected" && p.rejection_reason ? '<div style="margin-top:6px;font-size:12px;color:var(--c-negative);">سبب الرفض: ' + escapeHtml(p.rejection_reason) + '</div>' : "") +
-      '</div>';
+  // Owner 2026-11-29 («انشرها», mockup docs/ui-references/mockups/social-mediabuyer-expert.html): plans as a short list
+  // (filter by status) → the chosen plan's details with the decision bar (اعتماد / رفض / تعديل, ✕). Same fields, same
+  // buttons, same roles as the old cards.
+  var ui = { tab: "plans", filter: "", open: "", closed: false };
+  var PLAN_FILTERS = [["pending_approval", "بانتظار الاعتماد"], ["approved", "معتمدة"], ["rejected", "مرفوضة"], ["all", "الكل"]];
+  var APPROVED_LIKE = ["approved", "executing", "live", "paused", "completed"];
+  function planMatches(p, f) {
+    if (f === "all") return true;
+    if (f === "approved") return APPROVED_LIKE.indexOf(p.status) !== -1;
+    return p.status === f;
   }
+  function badgeClass(s) {
+    if (s === "pending_approval" || s === "proposed") return "b-new";
+    if (APPROVED_LIKE.indexOf(s) !== -1 || s === "executed") return "b-ok";
+    if (s === "rejected" || s === "failed" || s === "cancelled") return "b-bad";
+    return "b-mute";
+  }
+  function planBadge(p) { return '<span class="mbx-badge ' + badgeClass(p.status) + '">' + statusLabel(p.status) + "</span>"; }
+  function planSub(p) { return (p.brand ? escapeHtml(p.brand) + " · " : "") + (p.specialty ? escapeHtml(p.specialty) + " · " : "") + escapeHtml(p.objective); }
+  function planActionsHtml(p) {
+    var canAct = canApprove() && p.status === "pending_approval";
+    return canAct
+      ? '<button class="btn ghost sm mbx-quiet" data-edit-plan="' + p.id + '"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button><span class="mbx-grow"></span>' +
+        '<button class="btn ghost sm mbx-danger" data-reject-plan="' + p.id + '"> <!--ssmpd-i18n:%D8%B1%D9%81%D8%B6-->رفض</button> ' +
+        '<button class="btn sm mbx-primary" data-approve-plan="' + p.id + '"> <!--ssmpd-i18n:%D8%A7%D8%B9%D8%AA%D9%85%D8%A7%D8%AF-->اعتماد</button>'
+      : (canApprove() ? '<button class="btn ghost sm mbx-quiet" data-edit-plan="' + p.id + '"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>' : "");
+  }
+  function planRowHtml(p) {
+    return '<button type="button" class="mbx-row' + (p.id === ui.open ? " on" : "") + '" data-open-plan="' + p.id + '" aria-pressed="' + (p.id === ui.open) + '">' +
+      '<span class="mbx-row-top"><b>' + escapeHtml(p.title) + "</b>" + planBadge(p) + "</span>" +
+      "<small>" + planSub(p) + "</small>" +
+      '<span class="mbx-money">' + fmtMoney(p.daily_budget) + " يوميًا · " + fmtMoney(p.total_budget) + " إجمالي</span></button>";
+  }
+  function planDetailHtml(p) {
+    if (!p) return '<div class="mbx-empty"><b>اختار خطة من القايمة</b><p>تفاصيلها وأزرار القرار بتظهر هنا.</p></div>';
+    var acts = planActionsHtml(p);
+    return '<div class="mbx-dh"><span class="mbx-dh-t"><b>' + escapeHtml(p.title) + "</b><small>" + planSub(p) + "</small></span>" + planBadge(p) +
+      '<button type="button" class="mbx-ibtn" data-close-plan aria-label="إغلاق" title="إغلاق">✕</button></div>' +
+      '<div class="mbx-db">' +
+      '<dl class="mbx-mini"><div><dt>الميزانية اليومية</dt><dd>' + fmtMoney(p.daily_budget) + "</dd></div>" +
+      "<div><dt>الإجمالية</dt><dd>" + fmtMoney(p.total_budget) + " <small>(" + escapeHtml(p.currency || "EGP") + ")</small></dd></div>" +
+      '<div><dt>الفترة</dt><dd class="mbx-period"><bdi dir="ltr">' + (p.start_date || "—") + " → " + (p.end_date || "—") + "</bdi></dd></div></dl>" +
+      '<div class="mbx-prose"><h3>المحتوى/الكرييتف</h3><p>' + (p.content_item_id ? contentLinkHtml(p.content_item_id) : (p.creative_group_id ? escapeHtml(p.creative_group_id) : "—")) + "</p></div>" +
+      (p.targeting_summary ? '<div class="mbx-prose"><h3>الاستهداف</h3><p>' + escapeHtml(p.targeting_summary) + "</p></div>" : "") +
+      (p.strategy_summary ? '<div class="mbx-prose"><h3>الاستراتيجية</h3><p>' + escapeHtml(p.strategy_summary) + "</p></div>" : "") +
+      (p.rationale ? '<div class="mbx-prose mbx-why"><h3>ليه Claude بيرشحها</h3><p>' + escapeHtml(p.rationale) + "</p></div>" : "") +
+      '<div class="mbx-meta"><span>الثقة: ' + escapeHtml(p.agent_confidence || "—") + "</span><span>مقترحة من: " + escapeHtml(p.proposed_by) + "</span></div>" +
+      (p.status === "rejected" && p.rejection_reason ? '<div class="mbx-reject-reason">سبب الرفض: ' + escapeHtml(p.rejection_reason) + "</div>" : "") +
+      "</div>" + (acts ? '<div class="mbx-decide">' + acts + "</div>" : "");
+  }
+  function phoneView() { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
   function planProposalsHtml() {
-    if (!plans.length) return '<p style="color:var(--c-muted);font-size:13px;">لا توجد خطط مقترحة حالياً.</p>';
-    return plans.map(planCardHtml).join("");
+    if (!plans.length) return '<section class="mbx-pane mbx-main"><p class="mbx-none">لا توجد خطط مقترحة حالياً.</p></section>';
+    if (!ui.filter) ui.filter = plans.some(function (p) { return p.status === "pending_approval"; }) ? "pending_approval" : "all";
+    var list = plans.filter(function (p) { return planMatches(p, ui.filter); });
+    if (ui.open && !plans.some(function (p) { return p.id === ui.open; })) ui.open = "";
+    if (!ui.open && !ui.closed && !phoneView() && list.length) ui.open = list[0].id;
+    var open = plans.filter(function (p) { return p.id === ui.open; })[0];
+    var seg = '<div class="mbx-seg" role="tablist">' + PLAN_FILTERS.map(function (f) {
+      var n = f[0] === "pending_approval" ? plans.filter(function (p) { return p.status === "pending_approval"; }).length : 0;
+      return '<button type="button" role="tab" class="' + (ui.filter === f[0] ? "on" : "") + '" aria-selected="' + (ui.filter === f[0]) + '" data-plan-filter="' + f[0] + '">' + f[1] + (n ? ' <span class="mbx-n">' + n + "</span>" : "") + "</button>";
+    }).join("") + "</div>";
+    return '<section class="mbx-pane mbx-list" aria-label="اقتراحات الحملات"><div class="mbx-lh">' + seg + "</div>" +
+      (list.length ? list.map(planRowHtml).join("") : '<p class="mbx-none">مفيش خطط بالحالة دي.</p>') + "</section>" +
+      '<section class="mbx-pane mbx-detail" aria-label="تفاصيل الخطة">' + planDetailHtml(open) + "</section>";
   }
 
   // ---------- (C) توصيات الوكيل (Agent Recommendations) — actions على حملات/مجموعات/إعلانات قائمة ----------
@@ -306,7 +341,7 @@
   function openEditPlanModal(p) {
     var backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
-    backdrop.innerHTML = '<div class="modal"><h3>تعديل خطة</h3>' +
+    backdrop.innerHTML = '<div class="modal"><button type="button" class="modal-close" id="mb-e-x" aria-label="إغلاق" title="إغلاق">✕</button><h3>تعديل خطة</h3>' +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B9%D9%86%D9%88%D8%A7%D9%86-->العنوان</label><input id=\"mb-e-title\" value=\"" + escapeHtml(p.title) + '"></div>' +
       '<div class="field"><label>الميزانية اليومية</label><input id="mb-e-daily" type="number" value="' + (p.daily_budget || "") + '"></div>' +
       '<div class="field"><label>الميزانية الإجمالية</label><input id="mb-e-total" type="number" value="' + (p.total_budget || "") + '"></div>' +
@@ -316,6 +351,7 @@
       '</div>';
     document.body.appendChild(backdrop);
     backdrop.querySelector("#mb-e-cancel").onclick = function () { backdrop.remove(); };
+    backdrop.querySelector("#mb-e-x").onclick = function () { backdrop.remove(); };
     backdrop.querySelector("#mb-e-save").onclick = function () {
       var patch = {
         title: backdrop.querySelector("#mb-e-title").value.trim(),
@@ -449,20 +485,74 @@
     };
   }
 
+  // Owner 2026-11-29 («انشرها», mockup social-mediabuyer-expert.html): one work surface — top bar (title, agent status,
+  // back arrow far left), the six sections as tabs with counts, the phase-1 note, then the section's own pane(s) and a
+  // summary column («ملخص تنفيذي» + «حالة وكيل الإعلانات»). Every section, field, button and permission is the same as before.
+  function fmtWhen(d) {
+    if (!d) return "—";
+    var x = new Date(d), now = new Date();
+    if (x.toDateString() === now.toDateString()) { try { return '<bdi dir="ltr">' + x.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }) + "</bdi>"; } catch (e) { return fmtDateTime(d); } }
+    return fmtDateTime(d);
+  }
+  function tabsHtml() {
+    var pendingPlans = plans.filter(function (p) { return p.status === "pending_approval"; }).length;
+    var recs = actions.filter(function (a) { return a.target_type || a.recommendation_type; }).length;
+    var openEsc = escalations.filter(function (e) { return e.status === "open" || e.status === "reviewing"; }).length;
+    var tabs = [["plans", "اقتراحات الحملات", pendingPlans, "warm"], ["recs", "توصيات الوكيل (Scale / Hold / Retest / Pause)", recs, ""],
+      ["esc", "حالات تحتاج مراجعة", openEsc, "hot"], ["live", "المراقبة الحية", 0, ""], ["history", "سجل القرارات", 0, ""]];
+    if (canApprove()) tabs.push(["pair", "ربط وكيل Meta", 0, ""]);
+    if (!tabs.some(function (t) { return t[0] === ui.tab; })) ui.tab = "plans";
+    return '<div class="mbx-tabs" role="tablist" aria-label="أقسام وكيل الإعلانات">' + tabs.map(function (t) {
+      return '<button type="button" role="tab" class="mbx-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-selected="' + (ui.tab === t[0]) + '" data-mbx-tab="' + t[0] + '">' + t[1] +
+        (t[2] ? ' <span class="mbx-count' + (t[3] ? " " + t[3] : "") + '">' + t[2] + "</span>" : "") + "</button>";
+    }).join("") + "</div>";
+  }
+  function railHtml() {
+    return '<aside class="mbx-pane mbx-rail" aria-label="ملخص">' +
+      '<div class="section mbx-blk"><h3>وكيل الإعلانات — ملخص تنفيذي</h3>' + execSummaryHtml() + "</div>" +
+      workerHealthSectionHtml().replace('<div class="section">', '<div class="section mbx-blk">') + "</aside>";
+  }
+  function tabBodyHtml(adRows) {
+    var t = ui.tab;
+    if (t === "plans") return planProposalsHtml();
+    var inner = t === "recs" ? '<div class="section"><h3>توصيات الوكيل (Scale / Hold / Retest / Pause)</h3>' + agentRecommendationsHtml() + "</div>"
+      : t === "esc" ? escalationsSectionHtml()
+      : t === "live" ? '<div class="section"><h3>المراقبة الحية</h3>' + liveMonitoringHtml(adRows) + "</div>"
+      : t === "history" ? '<div class="section"><h3>سجل القرارات</h3>' + decisionHistoryHtml() + "</div>"
+      : pairingSectionHtml();
+    return '<section class="mbx-pane mbx-main">' + inner + "</section>";
+  }
   function renderAll(el, adRows) {
-    var html = workerHealthSectionHtml() +
-      escalationsSectionHtml() +
-      '<div class="section"><h3>وكيل الإعلانات — ملخص تنفيذي</h3>' + execSummaryHtml() + '</div>' +
-      '<div class="section"><h3>اقتراحات الحملات</h3>' + planProposalsHtml() + '</div>' +
-      '<div class="section"><h3>توصيات الوكيل (Scale / Hold / Retest / Pause)</h3>' + agentRecommendationsHtml() + '</div>' +
-      '<div class="section"><h3>المراقبة الحية</h3>' + liveMonitoringHtml(adRows) + '</div>' +
-      '<div class="section"><h3>سجل القرارات</h3>' + decisionHistoryHtml() + '</div>' +
-      pairingSectionHtml() +
-      '<p style="font-size:11px;color:var(--c-muted);">مرحلة ١: مفيش أي اتصال بـMeta API ولا تنفيذ فعلي هنا — "اعتماد" بيغيّر حالة الاعتماد في Supabase بس، وينتظر تنفيذ لاحق من backend تنفيذي منفصل (مش جزء من الباتش دي).</p>';
+    lastAdRows = adRows;
+    var h = workerHealth(), lr = h.lastRun;
+    var status = '<span class="mbx-status mbx-h-' + h.color + '">' + h.label + '<i aria-hidden="true">|</i>آخر تشغيل ' + fmtWhen(lr && lr.started_at) +
+      '<i aria-hidden="true">|</i>وقت التشغيل القادم (تقديري) ' + fmtWhen(h.nextEstimate) + "</span>";
+    var html = '<div class="mbx-shell" dir="rtl">' +
+      '<div class="mbx-bar"><h2>وكيل الإعلانات</h2>' + status +
+      '<button type="button" class="mbx-ibtn mbx-back" data-mbx-back aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
+      tabsHtml() +
+      '<p class="mbx-note">مرحلة ١: مفيش أي اتصال بـMeta API ولا تنفيذ فعلي هنا — "اعتماد" بيغيّر حالة الاعتماد في Supabase بس، وينتظر تنفيذ لاحق من backend تنفيذي منفصل (مش جزء من الباتش دي).</p>' +
+      '<div class="mbx-panes mbx-t-' + ui.tab + (ui.tab === "plans" && ui.open ? " open" : "") + '">' + tabBodyHtml(adRows) + railHtml() + "</div></div>";
     el.innerHTML = html;
     wireActions(el);
     wireEscalationsActions(el);
     wirePairingSection(el);
+    wireShell(el);
+  }
+  var lastAdRows = [];
+  function wireShell(el) {
+    var again = function () { renderAll(el, lastAdRows); };
+    el.querySelectorAll("[data-mbx-tab]").forEach(function (b) { b.onclick = function () { ui.tab = b.getAttribute("data-mbx-tab"); again(); }; });
+    el.querySelectorAll("[data-plan-filter]").forEach(function (b) { b.onclick = function () { ui.filter = b.getAttribute("data-plan-filter"); ui.open = ""; ui.closed = false; again(); }; });
+    el.querySelectorAll("[data-open-plan]").forEach(function (b) { b.onclick = function () { ui.open = b.getAttribute("data-open-plan"); ui.closed = false; again(); }; });
+    el.querySelectorAll("[data-close-plan]").forEach(function (b) { b.onclick = function () { ui.open = ""; ui.closed = true; again(); }; });
+    el.querySelectorAll("[data-mbx-back]").forEach(function (b) {
+      b.onclick = function () {
+        if (ui.tab === "plans" && ui.open && phoneView()) { ui.open = ""; ui.closed = true; again(); return; }
+        if (ui.tab !== "plans") { ui.tab = "plans"; again(); return; }
+        if (window.SSMPDBackNav && window.SSMPDBackNav.back) window.SSMPDBackNav.back();
+      };
+    });
   }
 
   function render(el) {

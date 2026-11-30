@@ -65,17 +65,18 @@ function boardTable(rows){
   if(!rows.length)return '<p>لا توجد طلبات.</p>';
   return '<div class="rx-table"><table><thead><tr><th>المريض</th><th>التليفون</th><th>الخدمة</th><th>المزوّد</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+rows.map(function(r){
     var acts=nextStatuses(r.status).map(function(s){return '<button type="button" class="btn" data-so-status="'+esc(s)+'" data-order="'+esc(r.order_id)+'">'+esc(STATUS[s]||s)+'</button>';}).join('');
-    if(r.status==='done')acts+='<input type="file" data-so-file="'+esc(r.order_id)+'" accept="application/pdf,image/jpeg,image/png"><button type="button" class="btn" data-so-upload="'+esc(r.order_id)+'">رفع التقرير</button>';
+    if(r.status==='done')acts+=(w.SSMPDUploadBox?w.SSMPDUploadBox.html({attr:'data-so-file="'+esc(r.order_id)+'"',accept:'application/pdf,image/jpeg,image/png',kind:'result',compact:true,take:'📷 صوّر التقرير',pick:'📄 اختار الملف',wrap:'data-ub-label="'+esc(r.service||'')+'"'+(r.file_no?' data-ub-file-no="'+esc(r.file_no)+'"':'')}):'<input type="file" data-so-file="'+esc(r.order_id)+'" accept="application/pdf,image/jpeg,image/png">')+'<button type="button" class="btn" data-so-upload="'+esc(r.order_id)+'">رفع التقرير</button>';
     if(r.status==='report_uploaded'||r.status==='patient_notified')acts+='<button type="button" class="btn" data-so-open="'+esc(r.order_id)+'">فتح التقرير</button>'+(r.status==='report_uploaded'?'<button type="button" class="btn" data-so-notify="'+esc(r.order_id)+'">إشعار المريض بالإيميل</button>':'');
     return '<tr><td>'+esc(r.patient_name)+'</td><td dir="ltr">'+esc(r.phone)+'</td><td>'+esc(r.service)+'</td><td>'+esc(r.provider)+'</td><td>'+esc(STATUS[r.status]||r.status)+'</td><td>'+acts+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 }
+function toolsBox(shell){var box=shell.querySelector(':scope > details.rx-more-tools');if(!box){box=document.createElement('details');box.className='rx-more-tools';box.innerHTML='<summary>أدوات إضافية</summary><div class="rx-more-body"></div>';shell.appendChild(box);}return box.querySelector('.rx-more-body');}
 function decorate(c,section){
   if(section!=='operations'||!c.host)return;
   var shell=c.host.querySelector('.rx-shell');if(!shell)return;
   var node=document.createElement('section');
   node.innerHTML='<div class="rx-actions">'+c.btn('so-order','','تفاصيل طلب الخدمة (إحالة / تنفيذ / مزوّد)')+c.btn('so-board','','لوحة المزوّدين الخارجيين')+c.btn('so-list','','حالة كل طلبات الخدمة')+c.btn('so-print','','طباعة مطالبة تأمينية')+(c.data.can_manage?c.btn('so-setup','','إعداد طلبات الخدمة'):'')+'</div>';
-  shell.appendChild(node);
+  toolsBox(shell).appendChild(node);
 }
 function act(a,id,c){
   if(a==='so-order'){orderForm(c);return true;}
@@ -109,12 +110,13 @@ function orderForm(c){
     ['order_id','kind','mode'].forEach(function(n){root.querySelector('[name="'+n+'"]').addEventListener('change',sync);});sync();
   }).catch(function(e){c.modal('تعذر تحميل البيانات','<p>'+esc(e&&e.message||e)+'</p>',function(){return Promise.resolve();});});
 }
-function claimOrders(orders,services,visitId,pct){
+function claimOrders(orders,services,visitId,pct,providers){
   return (orders||[]).filter(function(o){return o.visit_id===visitId&&o.status!=='cancelled';}).map(function(o){
     var sv=(services||[]).find(function(x){return x.id===o.service_id;})||{};
-    var price=Number(sv.price!=null?sv.price:(o.snapshot&&o.snapshot.price));
+    var price=Number(sv.price!=null?sv.price:(o.snapshot&&o.snapshot.price)),pr=o.provider_id&&(providers||[]).find(function(x){return x.id===o.provider_id;});
     return {id:o.id,kind:'service',service:{id:String(o.service_id||o.id),name:(o.snapshot&&o.snapshot.name)||sv.name||'خدمة',price:Number.isFinite(price)?price:0},
-      quantity:Number(o.quantity)>0?Math.floor(Number(o.quantity)):1,contract:{discountPercent:pct.discount,copayPercent:pct.copay}};
+      quantity:Number(o.quantity)>0?Math.floor(Number(o.quantity)):1,contract:{discountPercent:pct.discount,copayPercent:pct.copay},
+      performingDoctor:pr?{id:pr.id,name:pr.name,specialty:pr.department||null}:null};
   });
 }
 function printClaim(c){
@@ -127,7 +129,7 @@ function printClaim(c){
   var root=c.modal('طباعة فاتورة مطالبة',body,function(v){
     if(!R||!PR)return Promise.reject(Error('وحدة الطباعة غير محمّلة'));
     if(!v.visit_id)return Promise.reject(Error('اختر الزيارة'));
-    var list=claimOrders(d.orders,d.services,v.visit_id,{discount:Number(v.discount),copay:Number(v.copay)});
+    var list=claimOrders(d.orders,d.services,v.visit_id,{discount:Number(v.discount),copay:Number(v.copay)},d.providers);
     if(!list.length)return Promise.reject(Error('لا توجد خدمات في هذه الزيارة'));
     var visit=(d.visits||[]).find(function(x){return x.id===v.visit_id;})||{};
     var inv=R.buildInvoices(list).invoices;
@@ -157,7 +159,7 @@ function board(c,all){
       var order=t.dataset.soUpload,input=root.querySelector('[data-so-file="'+order+'"]'),file=input&&input.files&&input.files[0];
       try{validateReportFile(file);}catch(err){note(err.message);return;}
       var rand=(w.crypto&&w.crypto.randomUUID?w.crypto.randomUUID():String(Date.now())).slice(0,8);
-      var path=reportPath(c.workspace,order,file.name,file.type,rand);
+      var ukey=w.SSMPDUploadBox&&w.SSMPDUploadBox.key(file),path=ukey?c.workspace+'/'+order+'/'+ukey:reportPath(c.workspace,order,file.name,file.type,rand);
       note('جاري رفع التقرير…');
       p=sha256Hex(file).then(function(sum){return db.serviceOrderReportUpload(c.workspace,order,path,file,sum);}).then(function(){note('تم رفع التقرير وظهر للمريض في ملفه. جاري إشعار المريض…');
         return db.serviceOrderNotify(c.workspace,order).then(function(r){note('تم رفع التقرير. '+notifyMessage(r));},function(){note('تم رفع التقرير. تعذر إشعار المريض — جرّب زر الإشعار');});});
@@ -244,5 +246,5 @@ function setup(c){
   },true);
   reload().catch(function(e){root.querySelector('[data-so-body]').textContent=(e&&e.message)||'تعذر التحميل';});
 }
-w.SSMPDReceptionServiceOrders={decorate:decorate,act:act,_pure:{claimOrders:claimOrders,externalAllowed:externalAllowed,needsBillingParty:needsBillingParty,providersFor:providersFor,performersFor:performersFor,referrers:referrers,nextStatuses:nextStatuses,buildExt:buildExt,boardTable:boardTable,validateReportFile:validateReportFile,notifyMessage:notifyMessage,safeFileName:safeFileName,reportPath:reportPath,buildSetup:buildSetup,setupTab:setupTab}};
+w.SSMPDReceptionServiceOrders={toolsBox:toolsBox,decorate:decorate,act:act,_pure:{claimOrders:claimOrders,externalAllowed:externalAllowed,needsBillingParty:needsBillingParty,providersFor:providersFor,performersFor:performersFor,referrers:referrers,nextStatuses:nextStatuses,buildExt:buildExt,boardTable:boardTable,validateReportFile:validateReportFile,notifyMessage:notifyMessage,safeFileName:safeFileName,reportPath:reportPath,buildSetup:buildSetup,setupTab:setupTab}};
 })(typeof window!=='undefined'?window:globalThis);

@@ -34,13 +34,9 @@
     var hr = Number(parts.find(function (p) { return p.type === "hour"; }).value) % 24;
     return { day: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(wd), hour: hr };
   }
-  function slotLabel(h) {
-    if (h < 6) return "بعد نص الليل (١٢–٦ص)";
-    if (h < 12) return "الصبح (٦–١٢ظ)";
-    if (h < 17) return "الضهر (١٢–٥م)";
-    if (h < 21) return "بالليل بدري (٥–٩م)";
-    return "آخر الليل (٩م–١٢)";
-  }
+  // Time-of-day bands: the name and the hours (English digits, rule 8) on separate lines so the bidi order never flips.
+  var SLOTS = [["بعد نص الليل", "12–6"], ["الصبح", "6–12"], ["الضهر", "12–5"], ["بالليل بدري", "5–9"], ["آخر الليل", "9–12"]];
+  function slotLabel(h) { var s = SLOTS[slotOf(h)]; return s[0] + " (" + s[1] + ")"; }
   function slotOf(h) { return h < 6 ? 0 : h < 12 ? 1 : h < 17 ? 2 : h < 21 ? 3 : 4; }
 
   function metrics(r) {
@@ -107,8 +103,12 @@
     var bySlot = groupAvg(rows, function (r) { return r.published_at ? slotOf(cairo(r.published_at).hour) : null; });
     var byDay = groupAvg(rows, function (r) { return r.published_at ? cairo(r.published_at).day : null; });
 
-    var html = '<div class="cm-wrap pf-wrap" dir="rtl"><div class="cm-head"><div><h2>أداء البوستات</h2>' +
-      '<p class="muted">إحصائيات البوستات المنشورة من الداشبورد حسب بيانات الأداء المتاحة.</p></div></div>';
+    // Owner 2026-11-29 (mockup docs/ui-references/mockups/social-performance-expert.html): quiet top bar with the weekly-plan
+    // button (filled by SSMPDOpsPanels.learningPanel) and the back arrow at the far left.
+    var html = '<div class="cm-wrap pf-wrap pf-shell" dir="rtl"><div class="cm-head pf-bar"><div class="pf-bar-title"><h2>أداء البوستات</h2>' +
+      '<p class="muted">إحصائيات البوستات المنشورة من الداشبورد حسب بيانات الأداء المتاحة.</p></div>' +
+      '<div class="pf-bar-end"><span class="pf-weekly-slot" data-pf-weekly-slot></span>' +
+      '<button type="button" class="pf-ibtn pf-page-back" data-pf-page-back aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>';
     var defaults = dates();
     html += '<form class="pf-filters" aria-label="فلترة أداء البوستات"><label for="pf-brand">الصفحة<select id="pf-brand" name="brand" aria-label="الصفحة"><option value="">كل الصفحات</option><option value="sono"' + (state.brand === "sono" ? " selected" : "") + '>سونو</option><option value="dr_dina"' + (state.brand === "dr_dina" ? " selected" : "") + '>د. دينا</option></select></label>' +
       '<label for="pf-mode">نطاق العرض<select id="pf-mode" name="mode" aria-label="نطاق العرض"><option value="all"' + (state.mode === "all" ? " selected" : "") + '>كل البوستات</option><option value="count"' + (state.mode === "count" ? " selected" : "") + '>آخر عدد بوستات</option><option value="dates"' + (state.mode === "dates" ? " selected" : "") + '>فترة من تاريخ لتاريخ</option></select></label>' +
@@ -127,19 +127,26 @@
 
     if (!reliable) html += '<div class="pf-note">النتايج دي <b>أولية</b> — مبنية على ' + rows.length + " بوست بس. بعد " + MIN_RELIABLE + " بوست على الأقل هتبقى المقارنات دي يُعتمد عليها في تحديد المواعيد والأنواع.</div>";
 
+    // The three questions side by side (owner 2026-11-29): content type = thin ranked bars; time of day and weekday = thin columns
+    // in an LTR chart box, time running left→right (docs/ui-references/CHARTS.md). Every number of the old tables stays visible.
     html += '<div class="pf-grid">' +
-      tableCard("أنهي نوع محتوى بيوصل أكتر؟", byFormat, function (k) { return FORMATS[k] || k; }) +
-      tableCard("أنهي وقت في اليوم أحسن؟ (توقيت القاهرة)", bySlot, function (k) { return slotLabel([3, 9, 14, 19, 22][k]); }) +
-      tableCard("أنهي يوم في الأسبوع أحسن؟", byDay, function (k) { return DAYS[k]; }) + "</div>";
+      rankCard("أنهي نوع محتوى بيوصل أكتر؟", byFormat, function (k) { return FORMATS[k] || k; }) +
+      colsCard("أنهي وقت في اليوم أحسن؟ (توقيت القاهرة)", "طول العمود = متوسط الوصول · من بدري لآخر اليوم ←", [0, 1, 2, 3, 4], bySlot, function (k) { return esc(SLOTS[k][0]) + '<small class="pf-num">' + SLOTS[k][1] + "</small>"; }, function (k) { return slotLabel([3, 9, 14, 19, 22][k]); }) +
+      colsCard("أنهي يوم في الأسبوع أحسن؟", "طول العمود = متوسط الوصول · من السبت للجمعة ←", [6, 0, 1, 2, 3, 4, 5], byDay, function (k) { return esc(DAYS[k]); }, function (k) { return DAYS[k]; }) + "</div>";
 
-    html += '<h3 class="pf-h">كل البوستات</h3><div class="pf-table-wrap"><table class="pf-table"><thead><tr>' +
-      ["البوست","الصفحة","النوع","اتنشر","وصول فيسبوك","تفاعل فيسبوك","وصول انستجرام","حفظ","مشاركة","نسبة التفاعل"].map(function (h, i) { return '<th><button type="button" class="pf-sort" data-pf-sort="' + i + '" aria-label="ترتيب حسب ' + h + '">' + h + ' <span aria-hidden="true">↕</span></button></th>'; }).join("") + "</tr></thead><tbody>" +
+    var HEADS = ["البوست","الصفحة","النوع","اتنشر","وصول فيسبوك","تفاعل فيسبوك","وصول انستجرام","حفظ","مشاركة","نسبة التفاعل"];
+    html += '<div class="pf-sh"><h3 class="pf-h">كل البوستات</h3><p class="pf-hint">اضغط على عنوان أي عمود للترتيب</p>' +
+      '<label class="pf-msort">ترتيب حسب<select data-pf-sort-select aria-label="ترتيب حسب"><option value="">—</option>' + HEADS.map(function (h, i) { return '<option value="' + i + '">' + h + "</option>"; }).join("") + "</select></label></div>" +
+      '<div class="pf-table-wrap"><table class="pf-table"><thead><tr>' +
+      HEADS.map(function (h, i) { return '<th><button type="button" class="pf-sort" data-pf-sort="' + i + '" aria-label="ترتيب حسب ' + h + '">' + h + ' <span aria-hidden="true">↕</span></button></th>'; }).join("") + "</tr></thead><tbody>" +
       (rows.length ? rows.map(function (r) {
-        return "<tr><td data-v=\"" + esc(r.item.title || "") + "\">" + esc(r.item.title || "—") + "</td><td data-v=\"" + esc(BRANDS[r.brand] || r.brand || "") + "\">" + (BRANDS[r.brand] || r.brand) + "</td><td data-v=\"" + esc(FORMATS[r.item.content_format] || "") + "\">" + (FORMATS[r.item.content_format] || "—") + "</td>" +
-          "<td data-v=\"" + (r.published_at ? new Date(r.published_at).getTime() : 0) + "\">" + (r.published_at ? new Date(r.published_at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—") + "</td>" +
-          "<td data-v=\"" + num(r.fb_reach) + "\">" + n(r.fb_reach) + "</td><td data-v=\"" + (num(r.fb_reactions) + num(r.fb_comments) + num(r.fb_shares)) + "\">" + n(num(r.fb_reactions) + num(r.fb_comments) + num(r.fb_shares)) + "</td><td data-v=\"" + num(r.ig_reach) + "\">" + n(r.ig_reach) + "</td>" +
-          "<td data-v=\"" + num(r.ig_saves) + "\">" + n(r.ig_saves) + "</td><td data-v=\"" + num(r.m.shares) + "\">" + n(r.m.shares) + "</td><td data-v=\"" + (Number(r.m.rate) || 0) + "\">" + pct(r.m.rate) + "</td></tr>";
-      }).join("") : '<tr><td colspan="10">لا توجد بوستات ضمن الاختيار الحالي.</td></tr>') + "</tbody></table></div></div>";
+        var L = function (i) { return ' data-l="' + HEADS[i] + '"'; };
+        return "<tr><td" + L(0) + " data-v=\"" + esc(r.item.title || "") + "\">" + esc(r.item.title || "—") + "</td><td" + L(1) + " data-v=\"" + esc(BRANDS[r.brand] || r.brand || "") + "\">" + (BRANDS[r.brand] || r.brand) + "</td><td" + L(2) + " data-v=\"" + esc(FORMATS[r.item.content_format] || "") + "\">" + (FORMATS[r.item.content_format] || "—") + "</td>" +
+          "<td" + L(3) + " data-v=\"" + (r.published_at ? new Date(r.published_at).getTime() : 0) + "\">" + (r.published_at ? new Date(r.published_at).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—") + "</td>" +
+          "<td" + L(4) + " data-v=\"" + num(r.fb_reach) + "\">" + n(r.fb_reach) + "</td><td" + L(5) + " data-v=\"" + (num(r.fb_reactions) + num(r.fb_comments) + num(r.fb_shares)) + "\">" + n(num(r.fb_reactions) + num(r.fb_comments) + num(r.fb_shares)) + "</td><td" + L(6) + " data-v=\"" + num(r.ig_reach) + "\">" + n(r.ig_reach) + "</td>" +
+          "<td" + L(7) + " data-v=\"" + num(r.ig_saves) + "\">" + n(r.ig_saves) + "</td><td" + L(8) + " data-v=\"" + num(r.m.shares) + "\">" + n(r.m.shares) + "</td><td" + L(9) + " data-v=\"" + (Number(r.m.rate) || 0) + "\">" + pct(r.m.rate) + "</td></tr>";
+      }).join("") : '<tr><td colspan="10">لا توجد بوستات ضمن الاختيار الحالي.</td></tr>') + "</tbody></table></div>" +
+      '<div class="pf-memory" data-pf-memory></div></div>';
     container.innerHTML = html;
     // ترتيب جدول «كل البوستات» بالضغط على عنوان العمود: أول ضغطة من الأكبر/الأحدث للأصغر/الأقدم، والتانية بالعكس (المالك 2026-11-13).
     var ptable = container.querySelector(".pf-table");
@@ -156,7 +163,13 @@
       ptable.querySelectorAll("[data-pf-sort]").forEach(function (b) { b.dataset.dir = ""; b.querySelector("span").textContent = "↕"; b.removeAttribute("aria-sort"); });
       btn.dataset.dir = desc ? "desc" : "asc"; btn.querySelector("span").textContent = desc ? "▼" : "▲"; btn.closest("th").setAttribute("aria-sort", desc ? "descending" : "ascending");
     });
-    if (window.SSMPDOpsPanels) window.SSMPDOpsPanels.learningPanel(container);
+    // Phones: the table becomes a list and «ترتيب حسب» presses the same column button.
+    var msort = container.querySelector("[data-pf-sort-select]");
+    if (msort) msort.onchange = function () { var b = msort.value !== "" && container.querySelector('[data-pf-sort="' + msort.value + '"]'); if (b) b.click(); };
+    if (ptable) ptable.addEventListener("click", function (ev) { var b = ev.target.closest("[data-pf-sort]"); if (b && msort) msort.value = b.dataset.pfSort; });
+    var back = container.querySelector("[data-pf-page-back]");
+    if (back) back.onclick = function () { if (window.SSMPDBackNav && window.SSMPDBackNav.back) window.SSMPDBackNav.back(); };
+    if (window.SSMPDOpsPanels) window.SSMPDOpsPanels.learningPanel(container.querySelector("[data-pf-memory]") || container, { barSlot: container.querySelector("[data-pf-weekly-slot]") });
     var form = container.querySelector(".pf-filters"), fields = form.elements;
     function sync() {
       var count = fields.mode.value === "count", period = fields.mode.value === "dates";
@@ -180,12 +193,33 @@
   }
 
   function kpi(label, value) { return '<div class="kpi-card"><div class="label">' + label + '</div><div class="value small">' + value + "</div></div>"; }
-  function tableCard(title, groups, labelFn) {
-    if (!groups.length) return '<div class="cm-card"><h4>' + title + '</h4><p class="muted">لسه مفيش بيانات كفاية.</p></div>';
-    return '<div class="cm-card"><h4>' + title + "</h4><table class=\"pf-mini\"><thead><tr><th></th><th>متوسط الوصول</th><th>نسبة التفاعل</th><th>بوستات</th></tr></thead><tbody>" +
+  function emptyCard(title) { return '<div class="cm-card pf-q"><h4>' + title + '</h4><p class="muted">لسه مفيش بيانات كفاية.</p></div>'; }
+  function shortN(v) { v = Math.round(v); return v >= 1000 ? (v / 1000).toFixed(1) + "k" : String(v); }
+  // «أنهي نوع محتوى»: ranked thin bars + the same three numbers (متوسط الوصول / نسبة التفاعل / بوستات). groups come sorted by reach.
+  function rankCard(title, groups, labelFn) {
+    if (!groups.length) return emptyCard(title);
+    var max = groups[0].reach || 1;
+    return '<div class="cm-card pf-q"><h4>' + title + '</h4><div class="pf-rank" role="table" aria-label="' + esc(title) + '">' +
+      '<span class="h" role="columnheader"></span><span class="h" aria-hidden="true"></span><span class="h n" role="columnheader">متوسط الوصول</span><span class="h n" role="columnheader">نسبة التفاعل</span><span class="h n" role="columnheader">بوستات</span>' +
       groups.map(function (g, i) {
-        return "<tr" + (i === 0 && groups.length > 1 ? ' class="best"' : "") + "><td>" + esc(labelFn(g.key)) + "</td><td>" + n(Math.round(g.reach)) + "</td><td>" + pct(g.rate) + "</td><td>" + g.n + "</td></tr>";
-      }).join("") + "</tbody></table></div>";
+        var best = i === 0 && groups.length > 1 ? " best" : "";
+        return '<span class="lab' + best + '" role="rowheader">' + esc(labelFn(g.key)) + '</span><span class="meter' + best + '" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(g.reach / max * 100)) + '%"></i></span>' +
+          '<span class="n' + best + '" role="cell">' + n(Math.round(g.reach)) + '</span><span class="n" role="cell">' + pct(g.rate) + '</span><span class="n" role="cell">' + g.n + "</span>";
+      }).join("") + "</div></div>";
+  }
+  // Time of day / weekday: one thin column per key in a left→right chart box; reach above, rate + posts under each column.
+  function colsCard(title, cap, order, groups, labelHtml, labelText) {
+    if (!groups.length) return emptyCard(title);
+    var by = {}; groups.forEach(function (g) { by[g.key] = g; });
+    var keys = order.filter(function (k) { return by[k]; }), max = Math.max.apply(null, keys.map(function (k) { return by[k].reach; })) || 1;
+    var best = groups.length > 1 ? String(groups[0].key) : null, B = function (k) { return String(k) === best ? " best" : ""; };
+    var h = keys.map(function (k) { var g = by[k]; return '<div class="bar-c' + B(k) + '" title="' + esc(labelText(k)) + ": " + n(Math.round(g.reach)) + '"><span>' + shortN(g.reach) + '</span><i style="height:' + Math.max(2, Math.round(g.reach / max * 88)) + 'px"></i></div>'; }).join("") + '<div class="axis"></div>';
+    h += keys.map(function (k) { return '<div class="lab' + B(k) + '">' + labelHtml(k) + "</div>"; }).join("") + "<div></div>";
+    h += keys.map(function (k) { return '<div class="v first">' + pct(by[k].rate) + "</div>"; }).join("") + '<div class="rl first">نسبة التفاعل</div>';
+    h += keys.map(function (k) { return '<div class="v">' + by[k].n + "</div>"; }).join("") + '<div class="rl">بوستات</div>';
+    var table = '<div class="pf-sr"><table><caption>' + esc(title) + '</caption><thead><tr><th></th><th>متوسط الوصول</th><th>نسبة التفاعل</th><th>بوستات</th></tr></thead><tbody>' +
+      keys.map(function (k) { return "<tr><td>" + esc(labelText(k)) + "</td><td>" + n(Math.round(by[k].reach)) + "</td><td>" + pct(by[k].rate) + "</td><td>" + by[k].n + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    return '<div class="cm-card pf-q"><h4>' + title + '</h4><p class="pf-cap">' + cap + '</p><div class="pf-cols" style="--k:' + keys.length + '" aria-hidden="true">' + h + "</div>" + table + "</div>";
   }
 
   window.SSMPDRenderPerformance = { render: render };

@@ -10,6 +10,31 @@
   function shortTime(t) { return t.slice(0, 2) + (t.slice(3, 5) === '00' ? '' : ':' + t.slice(3, 5)); }
   function span(t) { var s = mins(t.start_time), e = mins(t.end_time); return (e <= s ? e + 1440 : e) - s; }
 
+  // The weekly schedule dialog, shared by the grid (below) and by the entry points elsewhere in HR (profile button, attendance cards).
+  var OFF = 'إجازة أسبوعية';
+  function scheduleModal(U, p, ws, onSaved) {
+    var opts = [['', OFF]].concat(ws.templates.filter(function (t) { return t.active; }).map(function (t) { return [t.id, t.name + ' (' + t.start_time + ' → ' + t.end_time + ')']; }));
+    var fill = U.select('fill', 'تعبئة سريعة (كل الأيام ما عدا الجمعة)', [['', '— اختر —']].concat(opts.slice(1)), '');
+    var days = DAYS.map(function (d) { return U.select('d' + d[0], d[1], opts, p.days && p.days[d[0]] || ''); }).join('');
+    U.modal('جدول ' + p.full_name, fill + days + U.field('valid_from', 'يسري من', 'date', ws.today, 'required') +
+      '<p class="wp-wide">اختار «' + OFF + '» في اليوم اللي الموظف مش بيشتغل فيه. الراحة الأسبوعية مش بتتحسب غياب ولا بتتخصم من رصيد الأجازات.</p><p class="wp-wide">الجدول الجديد يسري من هذا التاريخ ولا يغيّر حضور الأيام السابقة.</p>',
+      function (v) {
+        var map = {}; DAYS.forEach(function (d) { map[String(d[0])] = v['d' + d[0]] || null; });
+        return U.rpc('hr_shifts_command', { p_action: 'schedule_save', p_payload: { person_id: p.id, days: map, valid_from: v.valid_from } }).then(function () { return onSaved && onSaved(); });
+      });
+    var f = document.querySelector('.wp-overlay [name=fill]');
+    if (f) f.onchange = function () { if (!f.value) return; DAYS.forEach(function (d) { var s = document.querySelector('.wp-overlay [name=d' + d[0] + ']'); if (s) s.value = d[0] === 5 ? '' : f.value; }); };
+  }
+  // Entry point for the HR profile button and the attendance cards: loads the workspace itself, then opens the same dialog.
+  function editPerson(pid, onSaved) {
+    var U = w.SSMPDWorkforceUtils;
+    return U.rpc('hr_shifts_workspace').then(function (ws) {
+      var p = (ws.people || []).filter(function (x) { return x.id === pid; })[0];
+      if (!p) throw Error('الإجازة الأسبوعية بتتحدد للموظفين الإداريين المستمرين بس (مش الأطباء)');
+      scheduleModal(U, p, ws, function () { if (w.SSMPDToast) w.SSMPDToast.show('تم حفظ جدول ' + p.full_name); return onSaved && onSaved(); });
+    });
+  }
+
   function mount(shell, active, ctx) {
     if (!shell || !active) return;
     var U = w.SSMPDWorkforceUtils, owner = w.SSMPDAuth && w.SSMPDAuth.currentAdmin && w.SSMPDAuth.currentAdmin.id;
@@ -35,22 +60,31 @@
     function tpl(id) { return ws.templates.filter(function (x) { return x.id === id; })[0]; }
     function chipStyle(t) { var c = safeColor(t.color); return 'background:' + c + '1f;color:' + c; }
 
+    var shortRest = {};
     function warnChips() {
-      var out = [];
+      var out = []; shortRest = {};
       ws.people.forEach(function (p) {
         for (var i = 0; i < 6; i++) {
           var a = tpl(p.days && p.days[DAYS[i][0]]), b = tpl(p.days && p.days[DAYS[i + 1][0]]); if (!a || !b) continue;
           var endA = mins(a.end_time) <= mins(a.start_time) ? mins(a.end_time) + 1440 : mins(a.end_time);
-          if (mins(b.start_time) + 1440 - endA < MIN_REST_MINUTES) out.push('<div class="sch warn" data-shifts-conflict>' + ico('clock') + '<span><b>' + esc(p.full_name) + ':</b> ' + esc(a.name) + ' ' + esc(DAYS[i][1]) + ' ثم ' + esc(b.name) + ' ' + esc(DAYS[i + 1][1]) + ' (راحة أقل من 11 ساعة)</span></div>');
+          if (mins(b.start_time) + 1440 - endA < MIN_REST_MINUTES) { shortRest[p.id + ':' + DAYS[i + 1][0]] = 1; out.push('<div class="sch warn" data-shifts-conflict>' + ico('clock') + '<span><b>' + esc(p.full_name) + ':</b> ' + esc(a.name) + ' ' + esc(DAYS[i][1]) + ' ثم ' + esc(b.name) + ' ' + esc(DAYS[i + 1][1]) + ' (راحة أقل من 11 ساعة)</span></div>'); }
         }
       });
-      if (!out.length) out.push('<div class="sch ok" data-shifts-ok>' + ico('ok') + '<span>الجدول متوازن: لا تعارض راحة بين الورديات</span></div>');
-      return out.slice(0, 5).join('');
+      return out;
+    }
+    /* owner 2026-11-23 («طبقه», option أ): the rest-gap pills and the «بدون جدول» banner collapse into one line; details open on demand */
+    function alertsHtml() {
+      var conflicts = warnChips(), un = ws.people.filter(function (p) { return !p.flex && !(p.days && Object.keys(p.days).length); });
+      if (!ws.templates.length || un.length === ws.people.length) return '';
+      if (!conflicts.length && !un.length) return '<div class="sh-alerts ok" data-shifts-ok>' + ico('ok') + '<span>الجدول متوازن: لا تعارض راحة بين الورديات</span></div>';
+      var label = [conflicts.length ? conflicts.length + ' ' + (conflicts.length === 1 ? 'تنبيه راحة' : 'تنبيهات راحة') : '', un.length ? un.length + ' من غير جدول' : ''].filter(Boolean).join(' · ');
+      return '<details class="sh-alerts" data-shifts-alerts><summary>' + ico('warn') + '<b>' + esc(label) + '</b><span class="sh-alerts-sub">مش بتمنع الحفظ — للمراجعة بس</span><span class="sh-alerts-open">اعرض التفاصيل</span></summary><div class="sh-alerts-body">' +
+        (un.length ? '<div class="sch" data-shifts-unscheduled>' + ico('warn') + '<span><b>' + un.length + ' موظف بدون جدول ورديات:</b> ' + esc(un.map(function (p) { return p.full_name; }).join('، ')) + ' — مش بيظهروا في الغياب والتأخير لحد ما يتحدد جدولهم. اضغط على اسم الموظف في الجدول.</span></div>' : '') +
+        conflicts.join('') + '</div></details>';
     }
     function bannerHtml() {
       var scheduled = ws.people.filter(function (p) { return p.days && Object.keys(p.days).length; }).length, unscheduled = ws.people.length - scheduled;
       if (!ws.templates.length || !scheduled) return '<div class="banner" data-shifts-empty>' + ico('bulb') + '<div style="flex:1;min-width:220px"><b>الجدول هو أساس معرفة «الغايب» و«المتأخر»</b><span style="color:var(--muted);font-size:13.5px">لم تُحدَّد ورديات بعد — أضف وردية (مثلًا «صباحي» من 09:00 إلى 17:00) ثم حدّد أيام عمل كل موظف من الجدول ليظهر من وصل في ميعاده ومن تأخر.</span></div>' + btn('tpl', 'إضافة وردية', '', 'btn') + '</div>';
-      if (unscheduled) return '<div class="banner" data-shifts-unscheduled>' + ico('warn') + '<div style="flex:1;min-width:220px"><b>' + unscheduled + ' موظف بدون جدول ورديات</b><span style="color:var(--muted);font-size:13.5px">لا يظهرون في الغياب والتأخير حتى يُحدَّد جدولهم. اضغط على اسم الموظف في الجدول.</span></div></div>';
       return '';
     }
     function gridHtml() {
@@ -67,10 +101,11 @@
               var has = p.days && Object.prototype.hasOwnProperty.call(p.days, dy[0]), t = has ? tpl(p.days[dy[0]]) : null;
               if (t) hours += span(t) / 60;
               var b = t ? '<button type="button" class="sc" style="' + chipStyle(t) + '" data-shifts="sched" data-id="' + esc(p.id) + '" title="' + esc(t.name) + '">' + esc(t.name) + ' <span class="ltr">' + esc(shortTime(t.start_time) + '–' + shortTime(t.end_time)) + '</span></button>'
-                : '<button type="button" class="sc sc-off" data-shifts="sched" data-id="' + esc(p.id) + '">' + (has ? 'راحة' : '—') + '</button>';
+                : '<button type="button" class="sc sc-off" data-shifts="sched" data-id="' + esc(p.id) + '">' + (has ? OFF : '—') + '</button>';
+              if (t && shortRest[p.id + ':' + dy[0]]) b = b.replace('class="sc"', 'class="sc sc-rest"').replace('title="' + esc(t.name) + '"', 'title="' + esc(t.name) + ' — راحة أقل من 11 ساعة قبلها"');
               return '<td class="' + (i === tIdx ? 'today' : '') + '">' + b + '</td>';
             }).join('');
-            return '<tr data-shifts-person><td class="n"><button type="button" data-shifts="sched" data-id="' + esc(p.id) + '" style="border:0;background:none;padding:0;text-align:start"><b>' + esc(p.full_name) + '</b></button> <small style="color:var(--muted)">' + esc([p.code, p.job_title].filter(Boolean).join(' · ')) + '</small></td>' + cells +
+            return '<tr data-shifts-person><td class="n"><button type="button" data-shifts="sched" data-id="' + esc(p.id) + '" style="border:0;background:none;padding:0;text-align:start"><b>' + esc(p.full_name) + '</b></button> <small style="color:var(--muted)">' + esc([p.code, p.job_title].filter(Boolean).join(' · ')) + '</small>' + (p.flex ? ' <span class="pill" data-shifts-flex title="ورديتها بتتحسب كل يوم من مواعيد الطبيب — الجدول الأسبوعي مش بيتحسب" style="background:#E8EEFB;color:#0F369D">حسب تواجد الطبيب</span>' : '') + (w.SSMPDHRActions ? w.SSMPDHRActions.button(p.id, p.full_name) : '') + '</td>' + cells +
               '<td><b style="color:' + (hours > MAX_WEEK_HOURS ? 'var(--neg)' : 'var(--dark)') + '">' + Math.round(hours * 10) / 10 + '</b> <small style="color:var(--muted)">س</small>' + (hours > MAX_WEEK_HOURS ? '<br><small style="color:var(--neg)">فوق ' + MAX_WEEK_HOURS + '</small>' : '') + '</td></tr>';
           }).join('');
       }).join('');
@@ -91,8 +126,8 @@
     }
     function draw() {
       var legend = ws.templates.filter(function (t) { return t.active; }).map(function (t) { return '<span class="pill" style="' + chipStyle(t) + '">' + esc(t.name) + ' <span class="ltr">' + esc(shortTime(t.start_time) + '–' + shortTime(t.end_time)) + '</span></span>'; }).join('');
-      host.innerHTML = bannerHtml() + '<div class="strip" style="margin:0 0 14px">' + warnChips() + '</div>' +
-        '<div class="bar" style="margin-bottom:14px"><div class="legend" style="margin:0">' + legend + '<span class="pill p-out">راحة</span></div><span style="margin-inline-start:auto;color:var(--muted);font-size:13px">اضغط على أي خانة أو اسم لتعديل جدول الموظف</span></div>' + gridHtml() + templatesHtml();
+      host.innerHTML = bannerHtml() + alertsHtml() +
+        '<div class="bar" style="margin-bottom:14px"><div class="legend" style="margin:0">' + legend + '<span class="pill p-out">' + OFF + '</span></div><span style="margin-inline-start:auto;color:var(--muted);font-size:13px">اضغط على أي خانة أو اسم لتعديل جدول الموظف</span></div>' + gridHtml() + templatesHtml();
       bind();
     }
     function bind() {
@@ -122,21 +157,12 @@
 
     function openSchedule(pid) {
       var p = ws.people.filter(function (x) { return x.id === pid; })[0]; if (!p) return;
-      var opts = [['', 'راحة']].concat(ws.templates.filter(function (t) { return t.active; }).map(function (t) { return [t.id, t.name + ' (' + t.start_time + ' → ' + t.end_time + ')']; }));
-      var fill = U.select('fill', 'تعبئة سريعة (كل الأيام ما عدا الجمعة)', [['', '— اختر —']].concat(opts.slice(1)), '');
-      var days = DAYS.map(function (d) { return U.select('d' + d[0], d[1], opts, p.days && p.days[d[0]] || ''); }).join('');
-      U.modal('جدول ' + p.full_name, fill + days + U.field('valid_from', 'يسري من', 'date', ws.today, 'required') + '<p class="wp-wide">الجدول الجديد يسري من هذا التاريخ ولا يغيّر حضور الأيام السابقة.</p>',
-        function (v) {
-          var map = {}; DAYS.forEach(function (d) { map[String(d[0])] = v['d' + d[0]] || null; });
-          return U.rpc('hr_shifts_command', { p_action: 'schedule_save', p_payload: { person_id: p.id, days: map, valid_from: v.valid_from } }).then(function () { return load(true); });
-        });
-      var f = document.querySelector('.wp-overlay [name=fill]');
-      if (f) f.onchange = function () { if (!f.value) return; DAYS.forEach(function (d) { var s = document.querySelector('.wp-overlay [name=d' + d[0] + ']'); if (s) s.value = d[0] === 5 ? '' : f.value; }); };
+      scheduleModal(U, p, ws, function () { return load(true); });
     }
 
     if (ctx && ctx.onRefresh) ctx.onRefresh(function () { return load(); });
     load();
   }
 
-  w.SSMPDHRShifts = { mount: mount };
+  w.SSMPDHRShifts = { mount: mount, editPerson: editPerson };
 })(window);
