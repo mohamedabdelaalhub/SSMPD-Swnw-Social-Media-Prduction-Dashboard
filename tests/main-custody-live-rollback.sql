@@ -162,8 +162,17 @@ begin
   select id, user_id into sa, sa_sub from public.admins where (id::text like 'bd5a528f%' or user_id::text like 'bd5a528f%') and active limit 1;
   select s.cashier_id, a.user_id, s.id into holder, holder_sub, old_shift from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'main'
     join public.admins a on a.id = s.cashier_id where s.status = 'open' order by s.opened_at desc limit 1;
-  select user_id into acc_sub from public.admins where active and user_id is not null and role = 'accountant' limit 1;
-  select user_id into rx_sub from public.admins where active and user_id is not null and role = 'reception' limit 1;
+  -- pick an accountant and a reception user WITHOUT any custodian role (primary or extra): a user whose extra roles include
+  -- super_admin / general_manager / financial_manager IS a custodian by design and would (rightly) be allowed
+  select a.user_id into acc_sub from public.admins a where a.active and a.user_id is not null and a.role = 'accountant'
+     and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin','general_manager','financial_manager')) limit 1;
+  select a.user_id into rx_sub from public.admins a where a.active and a.user_id is not null and a.role = 'reception'
+     and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin','general_manager','financial_manager')) limit 1;
+  -- report reception / accountant users that DO carry a custodian extra role (they can take custody by design)
+  insert into mcu_live(step, ok, detail) select '0 users with a custodian extra role', null,
+    coalesce(string_agg(coalesce(nullif(trim(a.name), ''), '?') || ' (' || a.role || ' + ' || x.role || ')', ' · '), 'none')
+    from public.admins a join public.admin_extra_roles x on x.admin_id = a.id
+   where a.active and a.role not in ('super_admin','general_manager','financial_manager') and x.role in ('super_admin','general_manager','financial_manager');
   if holder is null then insert into mcu_live(step, ok, detail) values ('0 main treasury', false, 'no open main shift — nothing to take'); return; end if;
   if holder = sa then insert into mcu_live(step, ok, detail) values ('0 main treasury', false, 'the super admin already holds it — run when the FM holds it'); return; end if;
 
@@ -177,20 +186,22 @@ begin
   -- 2 accountant / reception refused
   if acc_sub is not null then begin perform pg_temp.mcu_as(acc_sub); execute 'set local role authenticated';
       res := public.clinic_finance_main_custody('take', jsonb_build_object('counts', jsonb_build_object('1', 1), 'reason', 'vacation'), gen_random_uuid());
-      execute 'reset role'; insert into mcu_live(step, ok, detail) values ('2a accountant take', false, 'NOT refused');
-    exception when others then insert into mcu_live(step, ok, detail) values ('2a accountant take refused', sqlerrm ~ 'للمالك|مسموح|صلاحي' or sqlstate = '42501', sqlerrm); end;
+      execute 'reset role'; raise exception 'MCU_NOT_REFUSED';
+    exception when others then insert into mcu_live(step, ok, detail) values ('2a accountant (no custodian role) take refused', sqlerrm <> 'MCU_NOT_REFUSED' and (sqlerrm ~ 'للمالك|مسموح|صلاحي' or sqlstate = '42501'),
+      case when sqlerrm = 'MCU_NOT_REFUSED' then 'NOT refused (undone)' else sqlerrm end); end;
     execute 'reset role'; end if;
   if rx_sub is not null then begin perform pg_temp.mcu_as(rx_sub); execute 'set local role authenticated';
       res := public.clinic_finance_main_custody('take', jsonb_build_object('counts', jsonb_build_object('1', 1), 'reason', 'vacation'), gen_random_uuid());
-      execute 'reset role'; insert into mcu_live(step, ok, detail) values ('2b reception take', false, 'NOT refused');
-    exception when others then insert into mcu_live(step, ok, detail) values ('2b reception take refused', true, sqlerrm); end;
+      execute 'reset role'; raise exception 'MCU_NOT_REFUSED';
+    exception when others then insert into mcu_live(step, ok, detail) values ('2b reception (no custodian role) take refused', sqlerrm <> 'MCU_NOT_REFUSED',
+      case when sqlerrm = 'MCU_NOT_REFUSED' then 'NOT refused (undone)' else sqlerrm end); end;
     execute 'reset role'; end if;
 
   -- 3 SA takes custody, count = book
   cnts := pg_temp.mcu_counts(book);
   perform pg_temp.mcu_as(sa_sub); execute 'set local role authenticated';
   res := public.clinic_finance_main_custody('take', jsonb_build_object('counts', cnts, 'reason', 'vacation', 'note', 'تجربة'), gen_random_uuid()); execute 'reset role';
-  insert into mcu_live(step, ok, detail) values ('3 SA take', (res->>'closed_shift')::uuid = old_shift,
+  insert into mcu_live(step, ok, detail) values ('3 SA take (closes the holder''s shift)', (res->>'closed_shift')::uuid = old_shift,
     'counted=' || (res->>'counted') || ' expected=' || (res->>'expected') || ' difference=' || (res->>'difference') || ' from=' || (res->>'from'));
 
   -- 4 one open main shift, his; the old one submitted
@@ -219,7 +230,7 @@ begin
   book := (st->>'expected')::numeric;
   res := public.clinic_finance_main_custody('take', jsonb_build_object('counts', pg_temp.mcu_counts(book), 'reason', 'return'), gen_random_uuid());
   st := public.clinic_finance_main_custody('status', '{}'::jsonb, null); execute 'reset role';
-  insert into mcu_live(step, ok, detail) values ('6c holder takes it back («رجوع»)', (st->'holder'->>'mine')::boolean and jsonb_array_length(st->'log') = 2,
+  insert into mcu_live(step, ok, detail) values ('6c holder takes it back («رجوع»)', (st->'holder'->>'mine')::boolean and jsonb_array_length(st->'log') = 2 + (select count(*) from clinic_finance.main_custody_log where created_at < now() - interval '1 second'),
     'counted=' || (res->>'counted') || ' difference=' || (res->>'difference') || ' · log rows=' || jsonb_array_length(st->'log'));
 
   -- 7 quick actions + grants

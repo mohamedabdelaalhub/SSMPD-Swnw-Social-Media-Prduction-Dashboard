@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261130-414-main-custody",
+  "version": "20261130-415-main-custody",
   "articles": [
     {
       "id": "main-custody-take",

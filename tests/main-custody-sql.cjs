@@ -33,6 +33,7 @@ try{
  // accountant / reception: no take
  await as(2);await assert.rejects(()=>cu('take',{counts:{'200':9},reason:'vacation'},key()),/للمالك والمدير العام والمدير المالي/);
  await as(2);assert.equal((await cu('status')).can_take,false);
+ await as(4);await assert.rejects(()=>cu('take',{counts:{'200':9},reason:'vacation'},key()),/للمالك والمدير العام والمدير المالي|صلاحية/,'reception refused');
  // validation
  await as(1);await assert.rejects(()=>cu('take',{counts:{'200':9},reason:'x'},key()),/اختار سبب/);
  await assert.rejects(()=>cu('take',{counts:{'200':9},reason:'other',note:''},key()),/اكتب السبب/);
