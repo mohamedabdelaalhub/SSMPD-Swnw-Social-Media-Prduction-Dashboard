@@ -295,6 +295,8 @@
         btn.onclick = function () { openLeadModal(view, container, btn.getAttribute("data-open"), function () { renderCsScreen(view, container); }); };
       });
       if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(view, 'leads-cs');
+      // «حجز بنفس الرقم — بانتظار التأكيد» (2026-11-30)
+      if (window.SSMPDLeadLatestBooking && window.SSMPDLeadLatestBooking.markSuggestions) window.SSMPDLeadLatestBooking.markSuggestions(view);
     }).catch(function (e) { view.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 

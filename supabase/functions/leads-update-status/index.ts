@@ -98,9 +98,8 @@ Deno.serve(async (req)=>{
   if (newStatus && !VALID_STATUSES.includes(newStatus)) return json({
     error: `current_status لازم يكون واحد من: ${VALID_STATUSES.join(", ")}`
   }, 400);
-  if (newStatus === "booked" && !bookingReference) return json({
-    error: 'رقم/مرجع الحجز مطلوب لما الحالة تبقى "تم الحجز"'
-  }, 400);
+  // «تم الحجز» no longer needs a typed booking number (owner 2026-11-30: «من غير ما الموظف يدور على رقم حجز»): the reception booking
+  // is linked automatically (patient file / phone — 20261201090000) and «آخر حجز» shows its number; a reference typed here is still saved.
   if (priority && ![
     "high",
     "medium",
