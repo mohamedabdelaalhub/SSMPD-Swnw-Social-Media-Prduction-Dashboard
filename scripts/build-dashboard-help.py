@@ -1327,6 +1327,9 @@ frule('patient-actions.js','لم يحضر','نفس «لم يحضر» اللي ف
 frule('patient-actions.js','إلغاء الحجز','نفس «إلغاء الحجز» اللي في «الحجز والاستقبال»: الحجز بيتلغي ومش بيترجّع، وبيطلب السبب.','patient-actions')
 frule('patient-actions.js','إلغاء خدمة لسه ماتنفذتش','بيفتح «تفاصيل الزيارة» علشان تلغي من هناك خدمة لسه ماتنفذتش («إلغاء الطلب»).','patient-actions')
 frule('patient-actions.js','الزيارة اتسجلت غلط','نفس «الزيارة اتسجلت غلط» اللي في الكارت: طلب للحسابات ومفيش حاجة بتتغيّر قبل الموافقة.','patient-actions')
+frule('doctor-contracts-v2.js','القسم','اختار قسم علشان تشوف دكاترته بس، أو «القسم: الكل».','doctor-contracts-look')
+frule('doctor-contracts-v2.js','ابحث باسم الدكتور أو الكود أو الخدمة…','اكتب جزء من اسم الدكتور أو كوده أو اسم الخدمة. البحث بيتجاهل الهمزات والتاء المربوطة والتشكيل، وبيشتغل مع الفلتر اللي فوق.','doctor-contracts-look')
+frule('doctor-contracts-v2.js','ابحث باسم الدكتور أو الكود أو الخدمة','اكتب جزء من اسم الدكتور أو كوده أو اسم الخدمة. البحث بيتجاهل الهمزات والتاء المربوطة والتشكيل، وبيشتغل مع الفلتر اللي فوق.','doctor-contracts-look')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'
