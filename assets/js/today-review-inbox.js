@@ -39,6 +39,10 @@
     var c = client(); if (!c) return Promise.reject(new Error('مفيش اتصال'));
     return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r ? r.data : null; });
   }
+  /* «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000): reception money requests are decided only by the finance reviewer */
+  var MONEY_KINDS = ['refund', 'service_void', 'method_fix', 'credit_note', 'package_cancel', 'receipt_amount_fix', 'doctor_payout', 'supplier_payout', 'expense', 'fund',
+    'claim_correction', 'claim_submit', 'claim_contractual', 'claim_loss', 'claim_payment'];
+  function financeReviewer() { var r = roles(); return ['super_admin', 'general_manager', 'financial_manager'].some(function (x) { return r.indexOf(x) >= 0; }); }
   function roles() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a) return []; return w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]; }
   function eligible() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
   function root() { var r = d.querySelector('[data-journey-root]'); if (!r || r.dataset.journeyMode === 'trial') return null; return r; }
@@ -117,6 +121,7 @@
   function itemHtml(it) {
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
+    else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';

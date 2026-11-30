@@ -51,6 +51,8 @@ jobs:
           node tests/duplicate-service-sql.cjs
           node tests/doctor-grade-sql.cjs
           node tests/duplicate-service-dom.cjs
+          node tests/finance-only-approvals-sql.cjs
+          node tests/finance-only-buttons-dom.cjs
           node tests/credit-use-dom.cjs
           node tests/action-destinations-dom.cjs
           node tests/collect-review-credit-dom.cjs
