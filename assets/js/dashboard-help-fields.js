@@ -12820,6 +12820,34 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: أجازة لحد الخميس",
+      "labels": [
+        "مثلاً: أجازة لحد الخميس"
+      ],
+      "text": "ملاحظة اختيارية وانت بتستلم عهدة الخزينة الرئيسية (لازمة لو السبب «سبب تاني»): مثلاً المدير المالي أجازة لحد امتى. بتظهر في «سجل عهدة الخزينة الرئيسية» ومش بتغيّر العدّ.",
+      "article": "main-custody-take",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة الاستلام",
+      "labels": [
+        "ملاحظة الاستلام"
+      ],
+      "text": "ملاحظة على استلام عهدة الخزينة الرئيسية: مثلاً المدير المالي أجازة لحد امتى. لازمة لو اخترت «سبب تاني»، وبتظهر في سجل العهدة.",
+      "article": "main-custody-take",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "رقم التليفون أو الاسم",
       "labels": [
         "رقم التليفون أو الاسم"
@@ -25115,9 +25143,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2184,
-    "labels": 1601,
+    "definitions": 2186,
+    "labels": 1603,
     "files": 184,
-    "groups": 1715
+    "groups": 1717
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
