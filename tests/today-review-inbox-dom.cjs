@@ -82,6 +82,10 @@ async function submit(t,note){const f=t.d.querySelector('.tri-modal form');f.ele
   it.querySelector('[data-tri-do="reject"]').click();assert.match(d.querySelector('.tri-modal').textContent,/الملاحظة \(إجباري\)/);
   await submit(t,'الإيصال مش واضح');
   const cc=t.calls.filter(c=>c[0]==='clinic_reception_command').pop();assert.deepEqual([cc[1].p_action,cc[1].p_payload],['cross_payment_review',{id:'cp1',approve:false,note:'الإيصال مش واضح'}]);}
+ {const v=fixture();v.shifts=[Object.assign({},v.shifts[0],{id:'g1',register:'خزنة الاستقبال',difference:0}),Object.assign({},v.shifts[0],{id:'g2',register:'خزنة الصيدلية',cashier:'هالة',difference:0})];v.requests=[];t.set(v);t.w.SSMPDReviewInbox.load(true);
+  for(let i=0;i<40&&!d.querySelector('[data-tri-item="shift:g2"]');i++)await tick(20);
+  assert.deepEqual([...d.querySelectorAll('[data-tri-shifts] .tri-reg')].map(x=>x.textContent),['خزنة الاستقبال','خزنة الصيدلية'],'several registers → small headings');
+  assert(d.querySelector('[data-tri-item="shift:g2"] [data-tri-do="approve"]'),'each line keeps its own «استلام»');}
  t.set(fixture());
  // the board repaints its root → the inbox comes back
  d.querySelector('[data-journey-root]').innerHTML='<div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div class="journey-layout"></div>';for(let i=0;i<20&&!d.querySelector('[data-tri-chip]');i++)await tick(20);

@@ -23644,6 +23644,19 @@
       "reviewed": true
     },
     {
+      "title": "دوّر باسم الموظف",
+      "labels": [
+        "دوّر باسم الموظف"
+      ],
+      "text": "جوه «💰 الخزن» ← «ورديات مستنية استلام»: اكتب جزء من اسم الموظف علشان تلاقي ورديته لما الورديات تبقى كتير.",
+      "article": "today-review-inbox",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: راجعت الفاتورة",
       "labels": [
         "مثلاً: راجعت الفاتورة"
@@ -25130,9 +25143,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2187,
-    "labels": 1602,
+    "definitions": 2188,
+    "labels": 1603,
     "files": 184,
-    "groups": 1716
+    "groups": 1717
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

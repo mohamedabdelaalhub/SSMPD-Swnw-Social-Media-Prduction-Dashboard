@@ -53,3 +53,19 @@
 .tri-chip.is-urgent{border-color:#F15A22;background:#FFF4EE;color:#C2410C}
 .tri-chip.is-urgent b{background:#F15A22}
 @media (max-width:370px){.tri-chip{padding:0 9px;font-size:13px}.tri-chip-tx{display:none}}
+/* Owner 2026-11-30 («الورديات يا عم، طويلة»): one short line per waiting shift */
+.tri-reg{margin:6px 2px 2px;font-size:12px;font-weight:700;color:#667085}
+.tri-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(15,54,157,.10);border-radius:12px;background:#fff;margin-top:6px}
+.tri-row[hidden]{display:none}
+.tri-row.is-flag{border-color:#F7B59A;background:#FFF8F4}
+.tri-row-main{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:0;min-height:38px;padding:0;border:0;background:transparent;font:inherit;color:#16212E;text-align:start;cursor:pointer}
+.tri-row-main b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1;grid-row:1}
+.tri-row-when{font-size:12px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1/-1;grid-row:2;min-width:0}
+.tri-row-amt{font-size:14px;font-weight:700;white-space:nowrap;grid-column:2;grid-row:1}
+.tri-okmark{color:#2F7D5C}
+.tri-row .tri-details{flex-basis:100%;margin:2px 0 4px}
+.tri-row .tri-mine{font-size:12px}
+.tri .btn.tri-sm{min-height:34px;height:auto;padding:0 12px;font-size:13px;flex:none}
+.tri-row-main:focus-visible{outline:3px solid #F15A22;outline-offset:2px;border-radius:8px}
+.tri-more{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tri-q{flex:1 1 160px;min-height:34px;padding:4px 12px;border:1px solid rgba(15,54,157,.18);border-radius:999px;font:inherit;font-size:13px}

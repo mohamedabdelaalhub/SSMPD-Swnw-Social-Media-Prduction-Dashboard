@@ -33,6 +33,17 @@ const css=['styles','dashboard-theme','reception-workspace','today-operations','
  const cb=await chip.boundingBox();assert(cb.x>=0&&cb.x+cb.width<=width,'chip on screen');
  await chip.click();await p.waitForTimeout(400);assert(await p.locator('[data-review-inbox]').isVisible(),'chip opens the fold');
  assert.equal(await p.evaluate(()=>localStorage.getItem('ssmpd.triFold.u1')),'1','remembered');
+ // owner «الورديات يا عم، طويلة»: one short line per shift, flagged first, 4 shown, «عرض الكل», search > 9, register once, no «استلام الكل»
+ const rows=p.locator('[data-tri-shifts] .tri-row');assert.equal(await rows.count(),10);assert.equal(await p.locator('[data-tri-shifts] .tri-row:visible').count(),4,'4 shown @'+width);
+ if(width<=420){const hs=await p.locator('[data-tri-shifts] .tri-row:visible').evaluateAll(l=>l.map(e=>e.getBoundingClientRect().height));assert(hs.every(h=>h<=64),'each shift is one short line: '+hs.join(','));}
+ const first2=await p.locator('[data-tri-shifts] .tri-row:visible').evaluateAll(l=>l.slice(0,2).map(e=>e.classList.contains('is-flag')));assert.deepEqual(first2,[true,true],'difference / older than a day come first');
+ assert.match(await p.locator('[data-tri-shifts] .tri-row.is-flag .tri-neg').first().innerText().catch(()=>''),/عجز 50|أكتر من يوم/);
+ assert.equal(await p.locator('[data-tri-shifts] .tri-reg').count(),1,'one register → written once');assert.equal(await p.locator('[data-tri-shifts] .tri-kind').count(),0,'no tag on every line');
+ assert.equal(await p.locator('[data-tri-shifts]').getByText('استلام الكل').count(),0,'no «استلام الكل»');
+ await p.locator('[data-tri-all]').click();assert.equal(await p.locator('[data-tri-shifts] .tri-row:visible').count(),10,'«عرض الكل (10)»');
+ await p.locator('[data-tri-q]').fill('منار');const vis=await p.locator('[data-tri-shifts] .tri-row:visible').count();assert(vis>=1&&vis<10,'name search narrows');await p.locator('[data-tri-q]').fill('');
+ await p.locator('[data-tri-all]').click();assert.equal(await p.locator('[data-tri-shifts] .tri-row:visible').count(),4);
+ await p.locator('[data-tri-shifts] .tri-row-main').first().click();assert.match(await p.locator('[data-tri-shifts] .tri-details').first().innerText(),/المعدود .* المتوقع/,'tap the line → counted / expected');
  await p.locator('[data-tri-do="approve"]').first().click();assert(await p.locator('.tri-modal').isVisible(),'«استلام» inside still opens its dialog');await p.locator('.tri-modal [data-tri-cancel]').first().click();
  await bar.click();assert(await p.locator('[data-review-inbox]').isHidden(),'bar closes it');
  // filters = same pills as «الحجز والاستقبال»
@@ -55,4 +66,4 @@ const css=['styles','dashboard-theme','reception-workspace','today-operations','
  if(process.env.SHOT_DIR)await p.screenshot({path:process.env.SHOT_DIR+'/today-fold-'+width+'.png'});
  assert.deepEqual(errs,[]);
  await p.close();}}finally{await b.close();}
- console.log('PASS «تشغيل اليوم» treasury fold + pills (super_admin 390/360, financial_manager 1280): treasury cards in one closed «💰 الخزن» fold below the timeline (header → first patient <400px), one-line summary, orange when urgent, header chip opens + remembers, «استلام» dialog inside, pills with searchable popover/✕/reset, status chips wrap without being cut, number cards clear of the floating shelf on phones, no sideways scroll.');})().catch(e=>{console.error(e);process.exit(1);});
+ console.log('PASS «تشغيل اليوم» treasury fold + pills (super_admin 390/360, financial_manager 1280): treasury cards in one closed «💰 الخزن» fold below the timeline (header → first patient <400px), one-line summary, orange when urgent, header chip opens + remembers, «استلام» dialog inside, shifts one short line each (flagged first, 4 + «عرض الكل», name search, register once, no «استلام الكل»), pills with searchable popover/✕/reset, status chips wrap without being cut, number cards clear of the floating shelf on phones, no sideways scroll.');})().catch(e=>{console.error(e);process.exit(1);});

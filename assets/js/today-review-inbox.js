@@ -140,6 +140,34 @@
     var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
     return '<div class="tri-item" data-tri-item="' + esc(k) + '"><div class="tri-it">' + head + '</div>' + (sub ? '<div class="tri-sub">' + sub + '</div>' : '') + why + details + '<div class="tri-acts">' + acts + '</div></div>';
   }
+  /* Owner 2026-11-30 («الورديات يا عم، طويلة»): each waiting shift is ONE short line «وردية مازن · قفلت 29 نوفمبر 16:34 · 1,000 ✓» with a
+     small «استلام» (same dialog + RPC as before; no «استلام الكل» — money is received one by one). Tapping the line shows counted /
+     expected / difference and what happens. Shifts with a difference or older than 24 h come first, then the oldest; 4 shown, then
+     «عرض الكل (N)», with a name search when there are more than 9. The register is written once (or as small headings when several). */
+  function shiftFlag(it) { return Number(it.difference || 0) !== 0 || old(it.closed_at); }
+  function shiftRow(it, showReg) {
+    var k = key(it), diff = Number(it.difference || 0), open = !!state.open[k];
+    var tail = diff ? '<span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>' : '<span class="tri-okmark">✓</span>';
+    var act = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok tri-sm" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
+    var det = open ? '<div class="tri-details">' + (showReg ? esc(it.register || 'خزنة') + ' · ' : '') + 'المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · ' + tail : ' · مظبوط ✓') + '<br>' + esc(effect(it)) + (it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
+    return '<div class="tri-row' + (shiftFlag(it) ? ' is-flag' : '') + '" data-tri-item="' + esc(k) + '" data-tri-name="' + esc((it.cashier || '') + ' ' + (it.register || '')) + '">' +
+      '<button type="button" class="tri-row-main" data-tri-details="' + esc(k) + '" aria-expanded="' + open + '"><b>وردية ' + esc(it.cashier || '') + '</b><span class="tri-row-when">قفلت ' + esc(when(it.closed_at)) + (old(it.closed_at) ? ' <span class="tri-neg">· أكتر من يوم</span>' : '') + '</span><span class="tri-row-amt">' + money(it.counted) + ' ' + tail + '</span></button>' + act + det + '</div>';
+  }
+  function shiftsHtml(shifts) {
+    var list = shifts.slice().sort(function (a, b) { var fa = shiftFlag(a) ? 0 : 1, fb = shiftFlag(b) ? 0 : 1; if (fa !== fb) return fa - fb; return new Date(a.closed_at || 0) - new Date(b.closed_at || 0); });
+    var regs = []; list.forEach(function (x) { var r = x.register || 'خزنة'; if (regs.indexOf(r) < 0) regs.push(r); });
+    var many = regs.length > 1, out = '', i = 0;
+    if (!many && list.length) out += '<div class="tri-reg">' + esc(regs[0]) + '</div>';
+    (many ? regs : [null]).forEach(function (r) {
+      var part = list.filter(function (x) { return r == null || (x.register || 'خزنة') === r; });
+      if (many) out += '<div class="tri-reg">' + esc(r) + '</div>';
+      out += part.map(function (x) { var row = shiftRow(x, many); if (i++ >= 4 && !state.allShifts) row = row.replace('class="tri-row', 'hidden class="tri-row'); return row; }).join('');
+    });
+    var tools = '';
+    if (list.length > 4) tools += '<button type="button" class="btn tri-sm" data-tri-all aria-expanded="' + !!state.allShifts + '">' + (state.allShifts ? 'اعرض أول 4 بس' : 'عرض الكل (' + list.length + ')') + '</button>';
+    if (list.length > 9) tools += '<input type="search" class="tri-q" data-tri-q placeholder="دوّر باسم الموظف" aria-label="دوّر باسم الموظف">';
+    return out + (tools ? '<div class="tri-more">' + tools + '</div>' : '');
+  }
   function treasuryHtml(t) {
     if (!t || !t.configured) return '';
     var c = t.count || {}, lc = c.last_count, sh = t.shift;
@@ -158,7 +186,7 @@
     var out = treasuryHtml(v.treasury);
     if (shifts.length || hand.length || openS.length) {
       out += '<section class="tri-card" data-tri-shifts><div class="tri-ch"><h3>ورديات مستنية استلام</h3>' + (nShift ? '<span class="tri-cnt">' + nShift + '</span>' : '') + '</div>' +
-        shifts.map(itemHtml).join('') + hand.map(itemHtml).join('') +
+        shiftsHtml(shifts) + hand.map(itemHtml).join('') +
         openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</section>';
     }
     if (reqs.length) out += '<section class="tri-card" data-tri-requests><div class="tri-ch"><h3>طلبات مستنية موافقة</h3>' + (nReq ? '<span class="tri-cnt">' + nReq + '</span>' : '') + '</div>' + reqs.map(itemHtml).join('') + '</section>';
@@ -281,6 +309,11 @@
     h.querySelectorAll('[data-tri-details]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tri-details'); state.open[k] = !state.open[k]; h.__tri = null; paint(); }; });
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
+    var all = h.querySelector('[data-tri-all]'); if (all) all.onclick = function () { state.allShifts = !state.allShifts; h.__tri = null; paint(); };
+    var q = h.querySelector('[data-tri-q]'); if (q) q.oninput = function () {
+      var f = w.SSMPDSelectSearch && w.SSMPDSelectSearch.norm, nz = function (v) { return f ? f(v) : String(v || '').toLowerCase(); }, t = nz(q.value).trim();
+      h.querySelectorAll('[data-tri-shifts] .tri-row').forEach(function (r, i) { r.hidden = t ? nz(r.getAttribute('data-tri-name')).indexOf(t) < 0 : (i >= 4 && !state.allShifts); });
+    };
   }
   function modal(inner) {
     var m = d.createElement('div'); m.className = 'tri-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('dir', 'rtl');
