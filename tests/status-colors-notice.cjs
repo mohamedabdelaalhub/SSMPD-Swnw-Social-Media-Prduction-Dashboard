@@ -1,4 +1,4 @@
-// Owner 2026-11-30 (two reports, personal home on a phone): (1) WORK-status colours use the approved palette — on time/done = #2F7D5C, late/waiting = #F15A22,
+// Owner 2026-11-30 (two reports, personal home on a phone): (1) WORK-status colours use the approved palette — on time/done = #00B0BD (--c-positive, «وحد الدرجة دي»), late/waiting = #F15A22,
 // stopped/overdue = #D0402A — instead of the attendance palette (#00B0BD / #FF8800 / #FF0000, which stays for attendance only); (2) the «وصلت تحديثات …» notice
 // (both versions) sits above the floating shelf: the shelf hides while it shows and the notice buttons are really clickable (not covered by the round buttons).
 const { chromium } = require('playwright'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
@@ -7,10 +7,10 @@ const rgb = h => { const n = parseInt(h.slice(1), 16); return 'rgb(' + (n >> 16)
 (async () => {
   /* static: the work-status rules no longer carry the attendance palette */
   const tv = css('tasks-v2.css'), sv = css('summary-v2.css'), ph = css('personal-home.css'), hc = fs.readFileSync('assets/js/home-charts.js', 'utf8');
-  assert.match(tv, /--tv2-teal:#2F7D5C;--tv2-or:#F15A22;--tv2-red:#D0402A/); assert.match(sv, /--sv-pos:#2F7D5C;--sv-neg:#D0402A;--sv-warn:#F15A22/);
+  assert.match(tv, /--tv2-teal:var\(--c-positive\);--tv2-or:#F15A22;--tv2-red:#D0402A/); assert.match(sv, /--sv-pos:var\(--c-positive\);--sv-neg:#D0402A;--sv-warn:#F15A22/);
   assert.ok(!/\.ph2-seg\.ph2-(ok|late|stop)\{background:#(00B0BD|FF8800|FF0000)/i.test(ph), 'home task bars no longer use the attendance palette');
-  assert.ok(!/3E8F68/i.test(sv + hc + css('staff-kpi.css') + fs.readFileSync('assets/js/summary-v2.js', 'utf8')), 'the off-palette green is gone');
-  assert.match(hc, /var TS = \{ ok: '#2F7D5C', late: '#F15A22', stop: '#D0402A', none: '#98A2B3' \}/); assert.match(hc, /var ST = \{ ok: '#00B0BD', late: '#FF8800', stop: '#FF0000' \}/, 'attendance palette stays for the attendance meter');
+  assert.match(css('styles.css'), /--c-positive:#00B0BD;/); assert.ok(!/3E8F68/i.test(sv + hc + css('staff-kpi.css') + fs.readFileSync('assets/js/summary-v2.js', 'utf8')), 'the off-palette green is gone');
+  assert.match(hc, /var TS = \{ ok: 'var\(--c-positive\)', late: '#F15A22', stop: '#D0402A', none: '#98A2B3' \}/); assert.match(hc, /var ST = \{ ok: '#00B0BD', late: '#FF8800', stop: '#FF0000' \}/, 'attendance palette stays for the attendance meter');
   const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--no-sandbox'] });
   try {
     for (const width of [390, 1280]) {
@@ -22,7 +22,7 @@ const rgb = h => { const n = parseInt(h.slice(1), 16); return 'rgb(' + (n >> 16)
       await page.evaluate(() => { const card = SSMPDHomeCharts.loadCard([{ assignee_name: 'محمد عبدالعال', open: 7, late: 2, blocked: 1, department: 'الإدارة' }, { assignee_name: 'Claude Creative', open: 5, late: 0, blocked: 0, department: '' }]); document.getElementById('r').appendChild(card); document.querySelectorAll('.ph2-seg').forEach(s => { s.style.transform = 'none'; s.style.transition = 'none'; }); });
       const cols = await page.evaluate(() => ({ ok: getComputedStyle(document.querySelector('.ph2-seg.ph2-ok')).backgroundColor, late: getComputedStyle(document.querySelector('.ph2-seg.ph2-late')).backgroundColor, stop: getComputedStyle(document.querySelector('.ph2-seg.ph2-stop')).backgroundColor,
         leg: [...document.querySelectorAll('.ph2-legend i')].map(i => getComputedStyle(i).backgroundColor) }));
-      assert.deepEqual([cols.ok, cols.late, cols.stop], [rgb('#2F7D5C'), rgb('#F15A22'), rgb('#D0402A')], width + ': bars use the approved palette'); assert.deepEqual(cols.leg, [rgb('#2F7D5C'), rgb('#F15A22'), rgb('#D0402A')], width + ': legend matches the bars');
+      assert.deepEqual([cols.ok, cols.late, cols.stop], [rgb('#00B0BD'), rgb('#F15A22'), rgb('#D0402A')], width + ': bars use the approved palette'); assert.deepEqual(cols.leg, [rgb('#00B0BD'), rgb('#F15A22'), rgb('#D0402A')], width + ': legend matches the bars');
       if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'colors-after-' + width + '.png') });
       /* (2) both versions of the notice */
       await page.waitForTimeout(300); const before = await page.evaluate(() => [...document.querySelectorAll('.fd-item')].filter(e => getComputedStyle(e).visibility !== 'hidden').length); assert.ok(before >= 2, width + ': shelf visible before the notice');

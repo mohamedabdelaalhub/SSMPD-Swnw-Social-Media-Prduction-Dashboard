@@ -124,11 +124,11 @@ window.SSMPD_CONFIG = {
     loadOnce("__SWNWTodayOperationsDisplayV1","assets/js/today-operations-display.js?v=today-simplify-20261122-1","today-operations-display");
     loadOnce("__SWNWTodayOperationsUnifiedV1","assets/js/today-operations-unified.js?v=today-board-20261107-1","today-operations-unified");
     loadOnce("__SWNWTodayOperationsFinalizeV1","assets/js/today-operations-finalize.js?v=doctor-assistant-20261120-1","today-operations-finalize");
-    loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today-operations-queue.js?v=room-link-20261123-1","today-operations-queue");
-    loadOnce("__SWNWNursingHomeV1","assets/js/nursing-home.js?v=patient-actions-20261129-5","nursing-home");
-    loadOnce("__SWNWNursingDayOpsV1","assets/js/nursing-day-ops.js?v=patient-actions-20261129-5","nursing-day-ops");
-    loadOnce("__SWNWPerformerSuppliesV1","assets/js/performer-supplies.js?v=patient-actions-20261129-5","performer-supplies");
+    loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today-operations-queue.js?v=positive-20261130-1","today-operations-queue");
+    loadOnce("__SWNWNursingHomeV1","assets/js/nursing-home.js?v=positive-20261130-1","nursing-home");
+    loadOnce("__SWNWNursingDayOpsV1","assets/js/nursing-day-ops.js?v=positive-20261130-1","nursing-day-ops");
+    loadOnce("__SWNWPerformerSuppliesV1","assets/js/performer-supplies.js?v=positive-20261130-1","performer-supplies");
     loadOnce("__SWNWNursingTriageStripV1","assets/js/nursing-triage-strip.js?v=assistant-nursing-20261120-1","nursing-triage-strip");
-    loadOnce("__SWNWClinicalDraftsV1","assets/js/clinical-drafts.js?v=clinical-drafts-20261120-1","clinical-drafts");
+    loadOnce("__SWNWClinicalDraftsV1","assets/js/clinical-drafts.js?v=positive-20261130-1","clinical-drafts");
   });
 })();

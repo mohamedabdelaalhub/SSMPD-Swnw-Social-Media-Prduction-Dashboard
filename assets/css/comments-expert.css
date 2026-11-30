@@ -8,7 +8,7 @@
   --cx-line:#E3E7EE; --cx-line-2:#EEF1F5; --cx-canvas:#F5F6F9;
   --cx-blue:#0F369D; --cx-blue-50:#EEF2FB; --cx-blue-100:#D9E2F6;
   --cx-orange:#F15A22; --cx-orange-50:#FEF1EB; --cx-orange-ink:#B8410F;
-  --cx-green:#2F7D5C; --cx-green-50:#EAF4EF; --cx-red:#D0402A; --cx-red-50:#FBEDEA;
+  --cx-green:var(--c-positive); --cx-green-50:var(--c-positive-tint); --cx-red:#D0402A; --cx-red-50:#FBEDEA;
   --cx-ease:cubic-bezier(.22,1,.36,1);
   max-width:none; display:flex; flex-direction:column; background:#fff; border:1px solid var(--cx-line); border-radius:12px; overflow:hidden;
   color:var(--cx-ink); font-size:14px; line-height:1.55; font-variant-numeric:tabular-nums;

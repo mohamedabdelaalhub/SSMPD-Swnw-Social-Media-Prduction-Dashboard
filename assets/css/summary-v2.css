@@ -1,6 +1,6 @@
 /* «الملخص العام» v2 — owner-approved mockup docs/ui-references/mockups/summary.html (2026-11-18).
    Same visual language as accounting overview / team performance: tiles 4/2/1, cards, one-line labels. */
-.sv{--sv-blue:#0F369D;--sv-ink:#16212E;--sv-pos:#2F7D5C;--sv-neg:#D0402A;--sv-warn:#F15A22;--sv-line:#E6E8EE;--sv-mute:#6B7483;--sv-ease:cubic-bezier(.22,1,.36,1);
+.sv{--sv-blue:#0F369D;--sv-ink:#16212E;--sv-pos:var(--c-positive);--sv-neg:#D0402A;--sv-warn:#F15A22;--sv-line:#E6E8EE;--sv-mute:#6B7483;--sv-ease:cubic-bezier(.22,1,.36,1);
  display:flex;flex-direction:column;gap:16px;container-type:inline-size;color:var(--sv-ink);font-variant-numeric:tabular-nums}
 .sv svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .sv button{font:inherit;color:inherit}

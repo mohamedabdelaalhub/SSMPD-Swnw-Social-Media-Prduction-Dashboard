@@ -118,7 +118,7 @@
       out.push({ go: 'review', c: '#B86200', bg: '#FFF1DF', ic: 'check', label: 'مستني الاعتماد', val: num(wait.length), unit: wait.length === 1 ? 'مادة' : 'مواد', sub: oldest ? 'أقدمها من ' + ago(now - oldest) : 'مفيش حاجة مستنية', cls: '' });
     }
     var L = D.snap && D.snap.leads;
-    if (D.manager && L && L.total != null) out.push({ go: canTab('leads') ? 'leads' : '', c: '#2F7D5C', bg: '#EAF6F0', ic: 'user', label: 'ليدز جديدة', val: num(L.total), unit: '', sub: 'اتحجز ' + num(L.booked) + (L.conversion != null ? ' · تحويل \u2066' + num(L.conversion) + '%\u2069' : ''), cls: '' });
+    if (D.manager && L && L.total != null) out.push({ go: canTab('leads') ? 'leads' : '', c: 'var(--c-positive)', bg: 'var(--c-positive-tint)', ic: 'user', label: 'ليدز جديدة', val: num(L.total), unit: '', sub: 'اتحجز ' + num(L.booked) + (L.conversion != null ? ' · تحويل \u2066' + num(L.conversion) + '%\u2069' : ''), cls: '' });
     var B = latestBatch(D.ads);
     if (B) out.push({ go: canTab('metaads') ? 'metaads' : '', more: !canTab('metaads'), c: '#4A6FD0', bg: '#EAF0FC', ic: 'mega', label: 'إنفاق الإعلانات', val: num(B.spent, 2), unit: 'ج', sub: 'آخر تقرير · ' + fmtDay(B.createdAt), cls: '' });
     return out;
@@ -206,7 +206,7 @@
   function otherHtml(D) {
     if (!D.manager) return '';
     var rows = [];
-    if (D.leadsStats && D.leadsStats.open) rows.push(['ليدز مفتوحة', D.leadsStats.open, '#2F7D5C', canTab('leads') ? 'leads' : '']);
+    if (D.leadsStats && D.leadsStats.open) rows.push(['ليدز مفتوحة', D.leadsStats.open, 'var(--c-positive)', canTab('leads') ? 'leads' : '']);
     if (D.patients && D.patients.pending_review) rows.push(['ملفات مرضى للمراجعة', D.patients.pending_review, '#B86200', canTab('patients') ? 'patients' : '']);
     var tk = D.snap && D.snap.tasks; if (tk && tk.review) rows.push(['مهام مستنية مراجعة', tk.review, '#0F369D', canTab('tasks') ? 'tasks' : '']);
     var op = D.snap && D.snap.operations; if (op && op.open_issues) rows.push(['مشكلات تشغيل مفتوحة', op.open_issues, '#D0402A', '']);

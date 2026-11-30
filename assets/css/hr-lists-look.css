@@ -13,10 +13,10 @@
 [data-custody-status],[data-insurance-status]{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;background:#F2F4F7;color:#475467}
 [data-custody-status]::before,[data-insurance-status]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 [data-custody-status="with_holder"],[data-insurance-status="active"]{background:#EAF0FF;color:#0F369D}
-[data-custody-status="in_store"]{background:#E6F4EC;color:#2F7D5C}
+[data-custody-status="in_store"]{background:var(--c-positive-tint);color:var(--c-positive)}
 [data-custody-status="lost"],[data-custody-status="damaged"],[data-insurance-status="stopped"]{background:#FDECEA;color:#D0402A}
 .hrl-chip{display:inline-block;margin-top:6px;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:700;font-style:normal}
-.hrl-ok{background:#E6F4EC;color:#2F7D5C}.hrl-leave{background:#FFF1E8;color:#B54708}.hrl-setup{background:#EAF0FF;color:#0F369D}.hrl-ended{background:#F2F4F7;color:#667085}
+.hrl-ok{background:var(--c-positive-tint);color:var(--c-positive)}.hrl-leave{background:#FFF1E8;color:#B54708}.hrl-setup{background:#EAF0FF;color:#0F369D}.hrl-ended{background:#F2F4F7;color:#667085}
 details.hrl-ended{margin-top:12px;border:1px dashed #D0D5DD;border-radius:16px;padding:8px 12px;background:#fff}
 details.hrl-ended>summary{cursor:pointer;color:#667085;font-weight:700}
 .hrl-banner{background:#FFF6EC;border:1px solid #FBD9B4;border-radius:16px;padding:12px 14px;margin:0 0 12px;display:grid;gap:8px}

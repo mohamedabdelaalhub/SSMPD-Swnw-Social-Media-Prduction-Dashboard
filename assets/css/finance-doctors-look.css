@@ -5,7 +5,7 @@
 .dc-how ul{margin:8px 0 0;padding-inline-start:20px;line-height:1.9;color:#344054;font-size:13px}
 .dc-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .dc-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.dc-v{background:#E6F4EC;color:#2F7D5C}.dc-o{background:#FFF1E8;color:#B54708}.dc-r{background:#FDECEA;color:#D0402A}.dc-b{background:#EAF0FF;color:#0F369D}.dc-g{background:#F2F4F7;color:#667085}
+.dc-v{background:var(--c-positive-tint);color:var(--c-positive)}.dc-o{background:#FFF1E8;color:#B54708}.dc-r{background:#FDECEA;color:#D0402A}.dc-b{background:#EAF0FF;color:#0F369D}.dc-g{background:#F2F4F7;color:#667085}
 .dc-pills{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle}
 .fc-doctor-group>summary .dc-pills{flex:0 1 auto}.fc-doctor-group>summary .dc-pills .dc-pill{flex:none;font-size:12px}
 .dc-dates{display:block;color:#667085;font-size:12px;margin-top:4px;white-space:nowrap}
@@ -77,7 +77,7 @@
 .dcv2-who b{display:block;font-size:14px}.dcv2-who small,.dcv2-sub{display:block;color:#8a94a6;font-size:12px}
 .dcv2-c{font-size:13px;color:#16212E;min-width:0;overflow-wrap:anywhere}
 .dcv2-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
-.dcv2-pill.v{background:#e6f3ec;color:#2F7D5C}.dcv2-pill.r{background:#fdeceb;color:#D0402A}.dcv2-pill.o{background:#fff1e8;color:#c2410c}.dcv2-pill.b{background:#e8eefb;color:#0F369D}.dcv2-pill.g{background:#eef1f7;color:#516079}
+.dcv2-pill.v{background:var(--c-positive-tint);color:var(--c-positive)}.dcv2-pill.r{background:#fdeceb;color:#D0402A}.dcv2-pill.o{background:#fff1e8;color:#c2410c}.dcv2-pill.b{background:#e8eefb;color:#0F369D}.dcv2-pill.g{background:#eef1f7;color:#516079}
 .dcv2-act{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dcv2-act .btn{height:34px;border-radius:9px;font-weight:700}
 .btn.dcv2-go{background:#0F369D;border-color:#0F369D;color:#fff}.btn.dcv2-go.o{background:#F15A22;border-color:#F15A22}
