@@ -189,8 +189,26 @@ function visibleApps(){var f=FILTERS[state.filter]||FILTERS.all;return scopedApp
 function toolsHtml(){
  var docs={};((state.data||{}).appointments||[]).forEach(function(a){if(a.provider_id&&!docs[a.provider_id])docs[a.provider_id]=a.provider_name||'دكتور';});
  var ids=Object.keys(docs);if(state.doctor&&!docs[state.doctor])state.doctor='';
- return '<div class="rx-tl-tools journey-tools-filters"><label class="rx-tl-search">بحث<input type="search" class="journey-search" data-journey-search aria-label="بحث" placeholder="اسم المريض أو رقم الملف أو التليفون أو الدكتور" value="'+esc(state.query||'')+'"></label><div class="rx-tl-pair"><label>الأطباء<select data-journey-doctor><option value="">كل الأطباء</option>'+ids.map(function(id){return '<option value="'+esc(id)+'"'+(state.doctor===id?' selected':'')+'>'+esc(docs[id])+'</option>';}).join('')+'</select></label><label>الحالة<select data-journey-status>'+STATUS_OPTIONS.map(function(o){return '<option value="'+o[0]+'"'+(state.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div></div>';
+ return '<div class="rx-tl-tools journey-tools-filters"><label class="rx-tl-search"><span class="rx-tl-sr">بحث</span><input type="search" class="journey-search" data-journey-search aria-label="بحث" placeholder="بحث: اسم أو ملف أو تليفون" value="'+esc(state.query||'')+'"></label><div class="rx-tl-pair">'+jPill('doctor','الطبيب')+jPill('status','الحالة')+'<span class="rx-tl-sr"><label>الأطباء<select data-journey-doctor data-ss-off tabindex="-1"><option value="">كل الأطباء</option>'+ids.map(function(id){return '<option value="'+esc(id)+'"'+(state.doctor===id?' selected':'')+'>'+esc(docs[id])+'</option>';}).join('')+'</select></label><label>الحالة<select data-journey-status data-ss-off tabindex="-1">'+STATUS_OPTIONS.map(function(o){return '<option value="'+o[0]+'"'+(state.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></span></div></div>';
 }
+/* Owner 2026-11-30: same compact filters as «الحجز والاستقبال» — «الطبيب: الكل ▾» / «الحالة: الكل ▾» open a popover with search and ✕;
+   the chosen filter turns blue with a ✕ reset. The hidden selects stay the source of truth (their onchange is unchanged). */
+function jPill(k,label){return '<span class="rx-tl-pill" data-jp-wrap="'+k+'"><button type="button" class="rx-tl-pillbtn" data-jp="'+k+'" aria-haspopup="listbox" aria-expanded="false"><span class="rx-tl-pilltx" data-label="'+label+'">'+label+': الكل</span><span aria-hidden="true">▾</span></button><button type="button" class="rx-tl-pillx" data-jp-clear="'+k+'" aria-label="شيل فلتر '+label+'" hidden>✕</button></span>';}
+function jSel(root,k){return root.querySelector(k==='doctor'?'[data-journey-doctor]':'[data-journey-status]');}
+function jPills(root){['doctor','status'].forEach(function(k){var sel=jSel(root,k),w=root.querySelector('[data-jp-wrap="'+k+'"]');if(!sel||!w)return;var v=sel.value,tx=w.querySelector('.rx-tl-pilltx'),o=v?Array.prototype.find.call(sel.options,function(x){return x.value===v;}):null;tx.textContent=tx.dataset.label+': '+(o?o.textContent:'الكل');w.classList.toggle('is-set',!!v);w.querySelector('[data-jp-clear]').hidden=!v;});}
+function jNorm(v){var f=window.SSMPDSelectSearch&&window.SSMPDSelectSearch.norm;return f?f(v):String(v||'').toLowerCase();}
+function jPopClose(root){var p=root&&root.querySelector('.rx-tl-pop');if(p){var b=root.querySelector('[data-jp="'+p.dataset.k+'"]');p.remove();if(b)b.setAttribute('aria-expanded','false');}}
+function jPick(root,k,v){var sel=jSel(root,k);if(!sel)return;jPopClose(root);sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));var r2=document.querySelector('[data-journey-root]');if(r2)jPills(r2);}
+function jPop(root,k){var open=root.querySelector('.rx-tl-pop'),same=open&&open.dataset.k===k;jPopClose(root);if(same)return;var sel=jSel(root,k),w=root.querySelector('[data-jp-wrap="'+k+'"]');if(!sel||!w)return;var title=k==='doctor'?'اختار الطبيب':'اختار الحالة',cur=sel.value;
+ var p=document.createElement('div');p.className='rx-tl-pop';p.dataset.k=k;p.setAttribute('role','dialog');p.setAttribute('aria-label',title);
+ p.innerHTML='<div class="rx-tl-pophead"><b>'+title+'</b><button type="button" class="rx-tl-popx" data-jp-close aria-label="قفل">✕</button></div><input type="search" class="rx-tl-popq" data-jp-q placeholder="اكتب للبحث" aria-label="بحث في '+title+'"><div class="rx-tl-poplist" role="listbox">'+Array.prototype.map.call(sel.options,function(o){return '<button type="button" role="option" class="rx-tl-popopt'+(o.value===cur?' on':'')+'" aria-selected="'+(o.value===cur)+'" data-jp-v="'+esc(o.value)+'">'+esc(o.value?o.textContent:'الكل')+'</button>';}).join('')+'<p class="rx-tl-popnone" hidden>مفيش نتيجة</p></div>';
+ w.parentNode.parentNode.appendChild(p);w.querySelector('[data-jp]').setAttribute('aria-expanded','true');
+ var q=p.querySelector('[data-jp-q]');q.oninput=function(){var t=jNorm(q.value).split(' ').filter(Boolean),n=0;p.querySelectorAll('[data-jp-v]').forEach(function(b){var key=jNorm(b.textContent),ok=t.every(function(x){return key.indexOf(x)>=0;});b.hidden=!ok;if(ok)n++;});p.querySelector('.rx-tl-popnone').hidden=n>0;};
+ p.querySelector('[data-jp-close]').onclick=function(e){e.stopPropagation();jPopClose(root);};
+ p.querySelectorAll('[data-jp-v]').forEach(function(b){b.onclick=function(e){e.stopPropagation();jPick(root,k,b.dataset.jpV);};});
+ p.onclick=function(e){e.stopPropagation();};
+ p.onkeydown=function(e){if(e.key==='Escape'){e.stopPropagation();jPopClose(root);var pb=root.querySelector('[data-jp="'+k+'"]');if(pb)pb.focus();}};
+ try{q.focus({preventScroll:true});}catch(e){}}
 function metricsHtml(apps){
  var n=function(f){return apps.filter(f).length;},dueSum=apps.filter(hasDue).reduce(function(t,a){return t+Number(a.patient_due||0);},0),finance=apps.some(function(a){return a.can_view_finance;});
  var done=apps.filter(FILTERS.done),noShow=done.filter(function(a){return a.queue_status==='no_show';}).length,cancelled=done.filter(function(a){return a.queue_status==='cancelled';}).length;
@@ -295,6 +313,10 @@ function bind(root,c){
  var search=root.querySelector('[data-journey-search]');if(search)search.oninput=function(){state.query=search.value;paintBoard(c);};
  var dsel=root.querySelector('[data-journey-doctor]');if(dsel)dsel.onchange=function(){state.doctor=dsel.value;paint(c);};
  var ssel=root.querySelector('[data-journey-status]');if(ssel)ssel.onchange=function(){state.status=ssel.value;paintBoard(c);};
+ root.querySelectorAll('[data-jp]').forEach(function(b){b.onclick=function(e){e.stopPropagation();jPop(root,b.dataset.jp);};});
+ root.querySelectorAll('[data-jp-clear]').forEach(function(b){b.onclick=function(e){e.stopPropagation();jPick(root,b.dataset.jpClear,'');};});
+ jPills(root);
+ if(!window.__ssmpdJpDoc){window.__ssmpdJpDoc=1;document.addEventListener('click',function(e){var r=document.querySelector('[data-journey-root]');if(r&&r.querySelector('.rx-tl-pop')&&!(e.target.closest&&e.target.closest('.rx-tl-pop,.rx-tl-pill')))jPopClose(r);});}
 }
 function openSection(c,key,after){
  var host=c&&c.host;if(!host)return;var back=host.querySelector('[data-rx-action="back"]');if(back)back.click();

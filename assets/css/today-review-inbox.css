@@ -35,3 +35,21 @@
 /* owner 2026-11-22: opening the tab with something waiting scrolls here and flashes the inbox once */
 .tri.tri-flash{box-shadow:0 0 0 3px #F15A22;border-radius:16px}
 @media (prefers-reduced-motion:no-preference){.tri{transition:box-shadow .4s}}
+/* Owner 2026-11-30: all treasury cards folded into one bar «💰 الخزن» under the timeline + a small chip in the header */
+.tri-fold{margin:14px 0;border:1px solid rgba(15,54,157,.14);border-radius:16px;background:#fff;overflow:hidden}
+.tri-fold[hidden]{display:none}
+.tri-fold-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;min-height:48px;padding:10px 14px;border:0;background:transparent;font:inherit;font-size:14px;color:#16212E;text-align:start;cursor:pointer}
+.tri-fold-bar b{font-size:15px;color:#0F369D}
+.tri-fold-part{color:#475467;font-weight:600}
+.tri-fold-part::before{content:"·";margin-inline-end:8px;color:#98A2B3}
+.tri-fold-urgent{padding:2px 9px;border-radius:999px;background:#FDEBE3;color:#C2410C;font-size:12.5px;font-weight:700}
+.tri-fold-caret{margin-inline-start:auto;color:#0F369D;font-size:14px}
+.tri-fold.is-urgent{border-color:#F15A22;box-shadow:0 0 0 1px #F15A22 inset}
+.tri-fold.is-open .tri-fold-bar{border-bottom:1px solid rgba(15,54,157,.10)}
+.tri-fold>.tri{padding:10px}
+.tri-fold-bar:focus-visible,.tri-chip:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.tri-chip{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border:1px solid rgba(15,54,157,.18);border-radius:999px;background:#fff;color:#16212E;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tri-chip b{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#0F369D;color:#fff;font-size:12px;display:inline-grid;place-items:center}
+.tri-chip.is-urgent{border-color:#F15A22;background:#FFF4EE;color:#C2410C}
+.tri-chip.is-urgent b{background:#F15A22}
+@media (max-width:370px){.tri-chip{padding:0 9px;font-size:13px}.tri-chip-tx{display:none}}

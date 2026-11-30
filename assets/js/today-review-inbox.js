@@ -176,8 +176,15 @@
     var r = root(); if (!r) return null;
     var h = r.querySelector('[data-review-inbox]'); if (h || !create) return h;
     h = d.createElement('div'); h.className = 'tri'; h.setAttribute('data-review-inbox', ''); h.setAttribute('dir', 'rtl');
-    var slot = r.querySelector('[data-review-inbox-host]'), top = r.querySelector('.journey-top');
-    if (slot) slot.appendChild(h); else if (top && top.parentNode === r) r.insertBefore(h, top.nextSibling); else r.insertBefore(h, r.firstChild);
+    /* Owner 2026-11-30 («اقفلي الخزن دي كلها في زرار انا اللي افتحه… ماتخليش الخزن تفصل بين هيدر تشغيل اليوم والتايم لاين»):
+       everything lives in one fold «💰 الخزن» BELOW the timeline, closed by default (remembered per user), opened from the bar
+       itself or from the small «💰 الخزن» chip in the header. Nothing inside changed. */
+    var fold = d.createElement('section'); fold.className = 'tri-fold'; fold.setAttribute('data-tri-fold', ''); fold.setAttribute('dir', 'rtl');
+    fold.innerHTML = '<button type="button" class="tri-fold-bar" data-tri-fold-toggle aria-expanded="false"></button>';
+    fold.appendChild(h);
+    var slot = r.querySelector('[data-review-inbox-host]'), lay = r.querySelector('.journey-layout'), top = r.querySelector('.journey-top');
+    if (slot) slot.appendChild(fold); else if (lay && lay.parentNode === r) r.insertBefore(fold, lay.nextSibling); else if (top && top.parentNode === r) r.insertBefore(fold, top.nextSibling); else r.appendChild(fold);
+    fold.querySelector('[data-tri-fold-toggle]').onclick = function () { setOpen(!isOpen(), true); };
     return h;
   }
   function paint() {
@@ -185,7 +192,60 @@
     if (!eligible()) return;
     var h = host(!!(state.data && state.data.visible)); if (!h) return;
     var markup = html();
-    if (h.__tri === markup) return; h.__tri = markup; h.innerHTML = markup; h.hidden = !markup; wire(h);
+    foldPaint(h, markup);
+    if (h.__tri === markup) return; h.__tri = markup; h.innerHTML = markup; wire(h);
+  }
+  /* ---------- the fold «💰 الخزن» + the header chip (owner 2026-11-30) ---------- */
+  function foldKey() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return 'ssmpd.triFold.' + (a && a.id || 'me'); }
+  var openNow = null;
+  function isOpen() { if (openNow == null) { try { openNow = w.localStorage.getItem(foldKey()) === '1'; } catch (_) { openNow = false; } } return openNow; }
+  function setOpen(on, remember) {
+    openNow = !!on; if (remember) { try { w.localStorage.setItem(foldKey(), on ? '1' : '0'); } catch (_) {} }
+    var h = host(false); if (h) foldPaint(h, h.__tri != null ? h.__tri : html());
+  }
+  function old(v) { var t = v ? new Date(v).getTime() : NaN; return !isNaN(t) && Date.now() - t > 24 * 3600 * 1000; }
+  function summary() {
+    var v = state.data || {}, sh = items(v.shifts, 'shift').concat(items(v.handovers, 'handover')), rq = items(v.requests, 'request');
+    var nShift = sh.filter(function (x) { return !x.mine; }).length, nReq = rq.filter(function (x) { return !x.mine; }).length;
+    var lc = v.treasury && v.treasury.count && v.treasury.count.last_count;
+    var urgent = sh.filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || old(x.closed_at || x.at)); }).length + (lc && Number(lc.difference || 0) !== 0 ? 1 : 0);
+    return { tre: v.treasury && v.treasury.configured !== false && v.treasury.balance != null ? v.treasury.balance : null, nShift: nShift, nReq: nReq, open: (v.open_shifts || []).length, urgent: urgent };
+  }
+  function foldPaint(h, markup) {
+    var fold = h.parentNode && h.parentNode.matches && h.parentNode.matches('[data-tri-fold]') ? h.parentNode : null;
+    var on = isOpen(), s = summary(), parts = [];
+    if (s.tre != null) parts.push('الرئيسية ' + money(s.tre));
+    if (s.nShift) parts.push(s.nShift + ' مستنية استلام'); else if (s.open) parts.push(s.open + ' وردية مفتوحة');
+    if (s.nReq) parts.push(s.nReq + ' ' + (s.nReq === 1 ? 'طلب' : 'طلبات'));
+    h.hidden = !markup || (fold ? !on : false);
+    if (fold) {
+      fold.hidden = !markup; fold.classList.toggle('is-open', on); fold.classList.toggle('is-urgent', !!s.urgent);
+      var bar = fold.querySelector('[data-tri-fold-toggle]');
+      var txt = '<span class="tri-fold-ic" aria-hidden="true">💰</span><b>الخزن</b>' + parts.map(function (x) { return '<span class="tri-fold-part">' + esc(x) + '</span>'; }).join('') +
+        (s.urgent ? '<span class="tri-fold-urgent">⚠ ' + s.urgent + ' محتاج انتباه</span>' : '') + '<span class="tri-fold-caret" aria-hidden="true">' + (on ? '▴' : '▾') + '</span>';
+      if (bar.__t !== txt) { bar.__t = txt; bar.innerHTML = txt; }
+      bar.setAttribute('aria-expanded', String(on)); bar.setAttribute('aria-label', (on ? 'اقفل' : 'افتح') + ' الخزن');
+    }
+    chip(markup ? s : null);
+  }
+  function chip(s) {
+    var r = root(), row = r && r.querySelector('.journey-top-row'); if (!row) return;
+    var c = row.querySelector('[data-tri-chip]');
+    if (!s) { if (c) c.remove(); return; }
+    if (!c) {
+      c = d.createElement('button'); c.type = 'button'; c.className = 'tri-chip'; c.setAttribute('data-tri-chip', '');
+      var gap = row.querySelector('.journey-top-gap'); if (gap && gap.nextSibling) row.insertBefore(c, gap.nextSibling); else row.appendChild(c);
+      c.onclick = function () { setOpen(true, true); var f = r.querySelector('[data-tri-fold]'); if (f) scrollToEl(f); };
+    }
+    var n = s.nShift + s.nReq, html2 = '<span aria-hidden="true">💰</span><span class="tri-chip-tx">الخزن</span>' + (n ? '<b>' + n + '</b>' : '');
+    if (c.__t !== html2) { c.__t = html2; c.innerHTML = html2; }
+    c.classList.toggle('is-urgent', !!s.urgent);
+    c.title = 'الخزن' + (n ? ' — ' + n + ' مستنية موافقتك' : '') + (s.urgent ? ' — فيه ' + s.urgent + ' محتاج انتباه' : '');
+    c.setAttribute('aria-label', c.title);
+  }
+  function scrollToEl(el) {
+    var r = root(), top = r && r.querySelector('.journey-top'), bar = d.querySelector('.topbar'), off = (top && getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().height : 0) + (bar ? bar.getBoundingClientRect().height : 0) + 8;
+    try { w.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + (w.pageYOffset || 0) - off), behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) { if (el.scrollIntoView) el.scrollIntoView(); }
   }
   function badge() {
     var btn = d.querySelector('#tabs-bar [data-tab="reception_services"], .tab-btn[data-tab="reception_services"]'); if (!btn) return;
@@ -203,7 +263,8 @@
     if (!jump || Date.now() - jump > 15000) { jump = 0; return; }
     var r = root();
     if (!r) { var s = d.querySelector('[data-rx-section="journey"]'); if (s && !s.__triJump) { s.__triJump = true; s.click(); } setTimeout(goInbox, 200); return; }
-    var h = r.querySelector('[data-review-inbox]'); if (!h || h.hidden || !h.innerHTML) { setTimeout(goInbox, 200); return; }
+    var h = r.querySelector('[data-review-inbox]'); if (h && h.innerHTML && !isOpen()) setOpen(true, false);
+    if (!h || h.hidden || !h.innerHTML) { setTimeout(goInbox, 200); return; }
     jump = 0;
     var top = r.querySelector('.journey-top'), bar = d.querySelector('.topbar'), off = (top && getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().height : 0) + (bar ? bar.getBoundingClientRect().height : 0) + 8;
     try { w.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + (w.pageYOffset || 0) - off), behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) { h.scrollIntoView(); }
@@ -280,7 +341,8 @@
   function onDom() {
     if (!eligible()) return;
     var r = root(); if (!r) { if (!state.loading && (!state.at || Date.now() - state.at > POLL)) load(); badge(); return; }
-    if (!r.querySelector('[data-review-inbox]')) { if (state.data) paint(); if (Date.now() - state.at > 15000) load(); } else badge();
+    var hh = r.querySelector('[data-review-inbox]');
+    if (!hh) { if (state.data) paint(); if (Date.now() - state.at > 15000) load(); } else { badge(); if (hh.innerHTML && !r.querySelector('[data-tri-chip]')) chip(summary()); }
   }
   function start() {
     if (observer) return;

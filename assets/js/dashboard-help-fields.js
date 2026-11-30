@@ -23374,19 +23374,6 @@
       "reviewed": true
     },
     {
-      "title": "اسم المريض أو رقم الملف أو التليفون أو الدكتور",
-      "labels": [
-        "اسم المريض أو رقم الملف أو التليفون أو الدكتور"
-      ],
-      "text": "اكتب جزء من اسم المريض أو رقم ملفه أو تليفونه أو اسم الدكتور علشان تلاقي الحجز.",
-      "article": "booking-flow",
-      "tabs": [
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "يوم التشغيل",
       "labels": [
         "يوم التشغيل"
@@ -25143,9 +25130,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2186,
-    "labels": 1603,
+    "definitions": 2187,
+    "labels": 1602,
     "files": 184,
-    "groups": 1717
+    "groups": 1716
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
