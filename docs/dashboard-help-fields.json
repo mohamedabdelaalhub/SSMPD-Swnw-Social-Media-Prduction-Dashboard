@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2177,
-    "labels": 1594,
+    "definitions": 2180,
+    "labels": 1597,
     "files": 183,
-    "groups": 1710
+    "groups": 1711
   },
   "fields": [
     {
@@ -20709,27 +20709,23 @@
     },
     {
       "file": "render-tasks.js",
-      "label": "اكتب تعليق، أو الصق رابط ملف (Drive مثلاً)…",
+      "label": "اكتب تعليق",
       "name": "",
-      "kind": "placeholder",
-      "forms": [
-        "التعليقات وسجل التحديثات"
-      ],
+      "kind": "aria",
+      "forms": [],
       "tab": "tasks",
-      "article": "content",
-      "text_sha256": "e79614fb796da87d60501c5ba2ebef5c044e7711461b0d08dcc4c69669efcb4a"
+      "article": "task-chat-whatsapp",
+      "text_sha256": "04243f0dc5c77c57101919f48c71693c7dec3cf52ff43a9b6acd4fb44a0aa2da"
     },
     {
       "file": "render-tasks.js",
-      "label": "📎 إرفاق ملفات",
+      "label": "اكتب تعليق، أو الصق رابط ملف (Drive مثلاً)…",
       "name": "",
-      "kind": "label",
-      "forms": [
-        "التعليقات وسجل التحديثات"
-      ],
+      "kind": "placeholder",
+      "forms": [],
       "tab": "tasks",
-      "article": "tasks-guide",
-      "text_sha256": "3c10fd9b1342e48b8fd97c2633c5978bbf956121d8ab5c365ae493833150b10b"
+      "article": "content",
+      "text_sha256": "e79614fb796da87d60501c5ba2ebef5c044e7711461b0d08dcc4c69669efcb4a"
     },
     {
       "file": "render-tasks.js",
@@ -20740,6 +20736,36 @@
       "tab": "tasks",
       "article": "tasks-guide",
       "text_sha256": "d6a19aa5cd6518b7406a2e6e9d32923c5c9417d94228d37be3c3c25749c32404"
+    },
+    {
+      "file": "render-tasks.js",
+      "label": "ابحث عن الشخص",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "tasks",
+      "article": "task-chat-whatsapp",
+      "text_sha256": "01185eb9553f1b056734372b5eb9cbd747ce616608de11725f796988e7063408"
+    },
+    {
+      "file": "render-tasks.js",
+      "label": "الشخص",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "tasks",
+      "article": "task-chat-whatsapp",
+      "text_sha256": "01185eb9553f1b056734372b5eb9cbd747ce616608de11725f796988e7063408"
+    },
+    {
+      "file": "render-tasks.js",
+      "label": "ابحث عن الشخص بالاسم…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "tasks",
+      "article": "task-chat-whatsapp",
+      "text_sha256": "01185eb9553f1b056734372b5eb9cbd747ce616608de11725f796988e7063408"
     },
     {
       "file": "render-tasks.js",
