@@ -1,0 +1,57 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اقتراح ربط حجز بنفس رقم التليفون — تصور</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<style>
+body{background:#e9edf5;margin:0;padding:24px 12px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.cap{margin:0;color:#3B4658;font-size:13px;line-height:1.8}
+.box{background:#fff;border-radius:16px;padding:16px;border:1px solid #D5DEEE;display:grid;gap:12px}
+.box h3{margin:0;color:#0F369D;font-size:16px}
+.lead{display:grid;gap:10px;border:1px solid #DFE4EE;border-radius:12px;padding:12px 14px;background:#f7f9fe}
+.lead h4{margin:0;color:#0F369D;font-size:15px}
+.empty{margin:0;font-size:12.5px;color:#5b6577}
+.sug{display:grid;gap:10px;border:1px dashed #F7B79A;border-radius:12px;padding:12px 14px;background:#FFF8F4}
+.sug h5{margin:0;color:#C2410C;font-size:14px}
+.sug p{margin:0;font-size:12.5px;color:#5b6577;line-height:1.8}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 14px}.kv div{display:grid;gap:2px;font-size:13px}.kv span{font-size:12px;color:#5b6577}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#e4f2eb;color:#2F7D5C;font-size:12px;width:max-content}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:7px 14px;background:#0F369D;color:#fff;font:inherit;font-size:13px}
+.btn.ghost{background:#fff;color:#16212E;border:1px solid #D5DEEE}
+.done{display:grid;gap:8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;background:#EEF3FF;color:#0F369D;font-size:12px;width:max-content}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #E6E8EE;border-radius:12px;font-size:13px}
+.row b{font-weight:700}.badge{padding:2px 10px;border-radius:99px;background:#FDEEE7;color:#C2410C;font-size:12px;white-space:nowrap}
+@media(max-width:640px){.kv{grid-template-columns:1fr 1fr}}
+</style></head><body><div class="wrap">
+<p class="cap">تصور مبدئي (بيانات تجريبية). لما الليد مش مربوط بملف المريض، والسيستم يلاقي حجز في الاستقبال بنفس رقم التليفون، يظهر للموظفة اقتراح تأكّده بنفسها. مفيش ربط يحصل من غير تأكيدها.</p>
+
+<div class="box"><h3>١) ملف العميل المحتمل — قبل التأكيد</h3>
+ <div class="lead"><h4>آخر حجز</h4>
+  <p class="empty">لا يوجد حجز مرتبط بهذا العميل حتى الآن.</p>
+  <div class="sug"><h5>يوجد حجز في الاستقبال بنفس رقم التليفون</h5>
+   <div class="kv"><div><span>رقم الحجز</span><b>A1B2C3D4</b></div><div><span>الخدمة</span><b>كشف جلدية</b></div><div><span>الحالة</span><b class="pill">تم التنفيذ</b></div>
+    <div><span>الدكتور</span><b>د. سامي</b></div><div><span>اليوم</span><b>الثلاثاء، 1 ديسمبر 2026</b></div><div><span>الساعة</span><b>5:30 م</b></div></div>
+   <p>اسم المريض في الاستقبال: <b>س*** ع*** ك***</b> — رقم الملف <b>P-2026-000123</b>. تأكّد إنه نفس العميل قبل الربط.</p>
+   <div class="act"><button class="btn" type="button">نعم، اربط الحجز بهذا العميل</button><button class="btn ghost" type="button">ليس هو</button></div>
+  </div>
+ </div>
+</div>
+
+<div class="box"><h3>٢) بعد «نعم، اربط الحجز بهذا العميل»</h3>
+ <div class="lead"><h4>آخر حجز</h4>
+  <div class="kv"><div><span>رقم الحجز</span><b>A1B2C3D4</b></div><div><span>الخدمة</span><b>كشف جلدية</b></div><div><span>الحالة</span><b class="pill">تم التنفيذ</b></div></div>
+  <span class="tag">تم الربط بتأكيد زينة — بنفس رقم التليفون</span>
+  <p class="empty">اتربط العميل بملف المريض P-2026-000123، والحالة اتغيرت لوحدها لـ«تم إجراء الخدمة». الحجوزات الجاية لنفس المريض هتتربط تلقائيًا من غير اقتراح.</p>
+  <button class="btn" type="button">عرض الحجز</button>
+ </div>
+</div>
+
+<div class="box"><h3>٣) قائمة «خدمة العملاء» — علامة على العميل اللي ليه اقتراح</h3>
+ <div class="row"><b>عميل تجريبي — واتساب</b><span class="badge">حجز بنفس الرقم — بانتظار التأكيد</span></div>
+ <p class="empty">«ليس هو» بيخفي الاقتراح ده للحجز ده بالذات ومايظهرش تاني، وبيتسجّل مين اختار كده.</p>
+</div>
+
+<div class="box"><h3>٤) الحالات القديمة (14 حالة من آخر أسبوع)</h3>
+ <p class="empty">بتتربط مرة واحدة وقت التطبيق بالشروط: آخر 10 أرقام متطابقة، وليد واحد مفتوح بس بالرقم ده، والليد اتسجّل قبل الحجز بـ30 يوم كحد أقصى. كل ليد بيتكتب فيه «ربط بأثر رجعي — بنفس رقم التليفون». الليدز المقفولة ما بتتغيرش، والحالات اللي فيها أكتر من ليد بنفس الرقم بتفضل اقتراح للموظفة.</p>
+</div>
+</div></body></html>
