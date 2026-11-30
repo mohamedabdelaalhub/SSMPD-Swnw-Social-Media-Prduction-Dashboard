@@ -10,3 +10,6 @@
 .rx-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.rx-sheet-head h3{margin:0;font-size:17px;color:#0F369D}
 .rx-sheet-x{border:0;background:none;font:inherit;font-size:13px;color:#5b6577;cursor:pointer}.rx-sheet-x:focus-visible{outline:2px solid #F15A22;border-radius:6px}
 .rx-sheet .rfu-card,.rx-sheet .rtr-card{border:0;box-shadow:none;padding:0;margin:0}.rx-sheet .rfu-head h4,.rx-sheet .rtr-head h4{display:none}
+
+/* owner 2026-11-30: a count of 0 is neutral grey; the colour shows only when there is something (reception-minicards.js .is-zero) */
+.rx-mini .n.is-zero,.rx-mini .n.late.is-zero,.rx-mini .n.wait.is-zero,.rx-mini .n.ok.is-zero{background:#F4F7FC;color:#8A94A6}
