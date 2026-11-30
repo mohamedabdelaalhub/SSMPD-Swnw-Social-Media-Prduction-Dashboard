@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — استلام عهدة الخزينة الرئيسية + خزينة تحصيل باسم المالك</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:#16212E;font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{margin:0;font-size:24px}.sub{color:#5B6676;margin:0}
+.tag{display:inline-block;justify-self:start;background:#FFF4EE;color:#F15A22;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card.wide{grid-column:span 2}
+.card{background:#fff;border:1px solid #E3E8F2;border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.card.hero{background:linear-gradient(135deg,#F15A22,#F7864F);color:#fff;border:0}
+.card.hero .muted{color:#FFE7DC}
+.card h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.card h2 .x{margin-inline-start:auto;width:32px;height:32px;border-radius:50%;border:1px solid #E3E8F2;background:#fff;color:#16212E;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.step{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0F369D;color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.hero .step{background:#fff;color:#F15A22}
+.muted{color:#5B6676;font-size:12px;margin:0}
+.big{font-size:22px;font-weight:700;margin:0}
+.who{display:grid;gap:2px}.who b{font-size:18px}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:10px;border:1px solid #E3E8F2;border-radius:12px;padding:9px 12px;background:#fff;color:#16212E}
+.row .n{margin-inline-start:auto;direction:ltr;font-weight:700;white-space:nowrap}
+.row small{display:block;color:#5B6676;font-size:12px}
+.btn{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;background:#0F369D;color:#fff;text-align:center}
+.btn.ghost{background:#fff;color:#0F369D;border:1px solid #0F369D}.btn.warn{background:#F15A22}.btn.white{background:#fff;color:#F15A22}.btn.sm{padding:6px 12px;font-size:13px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.den{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.den label{display:grid;gap:4px;font-size:12px;color:#5B6676}
+.den span.in{border:1px solid #C5CDDB;border-radius:10px;padding:7px 10px;color:#16212E;font-size:14px;direction:ltr;text-align:right;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 6px;border-bottom:1px solid #EEF1F6;text-align:right}th{color:#5B6676;font-weight:400;font-size:12px}
+td.n{direction:ltr;text-align:left;white-space:nowrap}
+tr.tot td{font-weight:700;font-size:15px;border-bottom:0}
+.ok{color:#2F7D5C;font-weight:700}.bad{color:#D0402A;font-weight:700}
+.field{display:grid;gap:4px;font-size:12px;color:#5B6676}.field span{border:1px solid #C5CDDB;border-radius:10px;padding:8px 10px;color:#16212E;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid #C5CDDB;border-radius:999px;padding:4px 12px;font-size:13px;background:#fff}.chip.on{background:#16212E;color:#fff;border-color:#16212E}
+.alert{background:#FFF4EE;border:1px solid #F8C9B3;border-radius:12px;padding:12px 14px;display:grid;gap:4px}.alert b{color:#B8410F}
+.good{background:#ECF8F2;border:1px solid #BFE3CF;border-radius:12px;padding:12px 14px;display:grid;gap:4px}.good b{color:#2F7D5C}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}.kv span{color:#5B6676}.kv b{font-weight:700}
+.same{background:#fff;border:1px solid #E3E8F2;border-radius:16px;padding:18px;display:grid;gap:8px}.same h2{margin:0;font-size:16px}
+.same ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.q{background:#fff;border:2px dashed #0F369D;border-radius:16px;padding:18px;display:grid;gap:10px}.q h2{margin:0;font-size:16px;color:#0F369D}
+.q ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}
+@media(max-width:900px){.grid{grid-template-columns:1fr;gap:12px}.card.wide{grid-column:auto}.wrap{padding:12px;gap:12px}.den{grid-template-columns:1fr 1fr}}
+</style></head><body><div class="wrap">
+
+<header style="display:grid;gap:6px">
+  <span class="tag">تصور للموافقة — لسه مفيش تنفيذ</span>
+  <h1>استلام عهدة الخزينة الرئيسية</h1>
+  <p class="sub">لما المدير المالي مش موجود (أجازة أو غياب)، انت أو المدير العام تستلموا الخزينة الرئيسية منه بعدّ موثّق، وتقدروا توافقوا على تسليمات الاستقبال. لما يرجع، يستلمها منكم بنفس الطريقة. الخزينة الرئيسية بتفضل واحدة بس.</p>
+</header>
+
+<section class="grid">
+  <!-- 1. the main treasury card, as the owner sees it while the financial manager holds it -->
+  <article class="card hero" data-card>
+    <h2><span class="step">1</span>الخزينة الرئيسية دلوقتي</h2>
+    <div class="who"><span class="muted">ماسكها</span><b>أ/محمود — المدير المالي</b><span class="muted">من النهارده 9:15 ص</span></div>
+    <div class="list">
+      <div class="row"><span>تسليمات مستنية استلام<small>من الاستقبال آخر الوردية</small></span><span class="n">3</span></div>
+      <div class="row"><span>آخر نشاط له على الخزينة<small>آخر استلام أو جرد</small></span><span class="n">امبارح 10:40 م</span></div>
+    </div>
+    <div class="acts"><button class="btn white">استلم العهدة منه</button></div>
+    <p class="muted">الزرار بيظهر لك وللمدير العام بس، ولما تكون الخزينة مع حد غيرك.</p>
+  </article>
+
+  <!-- 2. counting window -->
+  <article class="card" data-card>
+    <h2><span class="step">2</span>عدّ الفلوس اللي في الخزينة<button class="x" aria-label="قفل">✕</button></h2>
+    <p class="muted">عدّ الفلوس اللي قدامك فعلاً فئة فئة. العدّ ده بيقفل وردية أ/محمود ويفتح الخزينة باسمك.</p>
+    <div class="den">
+      <label>200<span class="in">60</span></label><label>100<span class="in">48</span></label><label>50<span class="in">22</span></label>
+      <label>20<span class="in">15</span></label><label>10<span class="in">12</span></label><label>5<span class="in">8</span></label>
+    </div>
+    <table>
+      <tr><td>اللي عدّيته</td><td class="n">18,320</td></tr>
+      <tr><td>المفروض في الخزينة</td><td class="n">18,450</td></tr>
+      <tr class="tot"><td>الفرق</td><td class="n bad">−130</td></tr>
+    </table>
+    <div class="field">ليه بتستلم؟<div class="chips"><span class="chip on">أجازة</span><span class="chip">مش موجود النهارده</span><span class="chip">سبب تاني</span></div></div>
+    <div class="field">ملاحظة<span>أ/محمود أجازة لحد الخميس</span></div>
+    <div class="alert"><b>فيه فرق <bdi dir="ltr">−130</bdi></b><span>هيتسجّل «فرق خزينة» على وردية أ/محمود ويتراجع زي أي فرق. مش بيتخصم من حد أوتوماتيك.</span></div>
+    <div class="acts"><button class="btn warn">استلمت العهدة</button><button class="btn ghost">رجوع</button></div>
+  </article>
+
+  <!-- 3. after taking custody -->
+  <article class="card" data-card>
+    <h2><span class="step">3</span>بعد الاستلام</h2>
+    <div class="good"><b>الخزينة الرئيسية معاك من 2:40 م</b><span>اتبعت إشعار لأ/محمود: «محمد عبدالعال استلم العهدة بعدّ <bdi dir="ltr">18,320</bdi> — فرق <bdi dir="ltr">−130</bdi>».</span></div>
+    <p class="muted" style="font-weight:700;color:#16212E">تسليمات الاستقبال المستنية</p>
+    <div class="list">
+      <div class="row"><span>هبة — آخر الوردية<small>خزينة استقبال 1 · 6:05 م</small></span><span class="n">1,250</span><button class="btn sm">استلم</button></div>
+      <div class="row"><span>مازن — جزء من الدرج<small>خزينة استقبال 2 · 4:20 م</small></span><span class="n">800</span><button class="btn sm">استلم</button></div>
+      <div class="row"><span>منة — آخر الوردية<small>خزينة استقبال 3 · 11:10 م</small></span><span class="n">2,410</span><button class="btn sm">استلم</button></div>
+    </div>
+    <p class="muted">لما أ/محمود يرجع: يدوس نفس الزرار «استلم العهدة منه»، يعدّ، والخزينة ترجع باسمه.</p>
+  </article>
+
+  <!-- 4. custody log -->
+  <article class="card wide" data-card>
+    <h2><span class="step">4</span>سجل عهدة الخزينة الرئيسية</h2>
+    <table>
+      <tr><th>من</th><th>لـ</th><th>امتى</th><th>السبب</th><th>العدّ</th><th>الفرق</th></tr>
+      <tr><td>أ/محمود</td><td>محمد عبدالعال</td><td>اليوم 2:40 م</td><td>أجازة</td><td class="n">18,320</td><td class="n bad">−130</td></tr>
+      <tr><td>محمد عبدالعال</td><td>أ/محمود</td><td>28 نوفمبر 9:05 ص</td><td>رجع من الأجازة</td><td class="n">22,940</td><td class="n ok">0</td></tr>
+      <tr><td>أ/محمود</td><td>محمد عبدالعال</td><td>25 نوفمبر 3:15 م</td><td>مش موجود النهارده</td><td class="n">15,600</td><td class="n ok">0</td></tr>
+    </table>
+    <p class="muted">بيظهر في «الحسابات ← الخزينة الرئيسية» للمدير المالي وليك وللمدير العام. مفيش سطر بيتمسح.</p>
+  </article>
+
+  <!-- 5. the owner's collection register -->
+  <article class="card" data-card>
+    <h2><span class="step">5</span>خزينة التحصيل باسمك</h2>
+    <div class="kv">
+      <span>الاسم</span><b>خزينة تحصيل — محمد عبدالعال</b>
+      <span>بتسلّم لـ</span><b>الخزينة الرئيسية (الوحيدة)</b>
+      <span>الحساب</span><b>حساب خزينة جديد مستقل</b>
+      <span>مصروفات الوردية</span><b>500 للوردية · 300 للمصروف</b>
+    </div>
+    <p class="muted">بعد ما تتعمل: في «⚡ إجراءات سريعة» هيظهرلك «لسه ما فتحتش ورديتي»، ولما تفتح وردية يظهرلك المصروف والمقدم والتسليم وقفل الوردية.</p>
+  </article>
+</section>
+
+<section class="same">
+  <h2>اللي مش هيتغير</h2>
+  <ul>
+    <li>الخزينة الرئيسية واحدة بس، وكل خزن الاستقبال بتسلّم لها زي ما هي.</li>
+    <li>جرد المدير المالي العادي وتسليمات آخر الوردية زي ما هم.</li>
+    <li>اللي بيسلّم مايقدرش يستلم من نفسه (موافقة شخص تاني) — زي النهارده.</li>
+    <li>أي فرق بيتسجّل للمراجعة، ومفيش خصم أوتوماتيك من حد.</li>
+  </ul>
+</section>
+
+<section class="q">
+  <h2>محتاج قرارك</h2>
+  <ol>
+    <li>مين يقدر يستلم العهدة: انت والمدير العام بس (مقترح)، ولا كمان أي محاسب عنده صلاحية مراجعة؟</li>
+    <li>الحدود في خزينة التحصيل بتاعتك: 500 للوردية و300 للمصروف (زي الاستقبال)، ولا رقم تاني؟</li>
+  </ol>
+</section>
+
+</div></body></html>
