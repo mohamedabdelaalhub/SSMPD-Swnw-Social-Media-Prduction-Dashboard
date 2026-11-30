@@ -6,6 +6,14 @@
   'use strict';
   var GRADES = [['consultant', 'أستاذ / استشاري'], ['assistant_professor', 'أستاذ مساعد'], ['specialist', 'مدرس / أخصائي']];
   var LABEL = {}; GRADES.forEach(function (g) { LABEL[g[0]] = g[1]; });
+  // Owner + Dr. Dina 2026-11-30: the picker offers only استشاري / أخصائي. «أستاذ مساعد» is hidden from the choice (not deleted): a doctor
+  // who already has it keeps it, it still shows everywhere, and its own row lists it (marked) so a re-save never drops it silently.
+  var HIDDEN = { assistant_professor: true };
+  function options(cur) {
+    return GRADES.filter(function (g) { return !HIDDEN[g[0]] || g[0] === cur; }).map(function (g) {
+      return '<option value="' + g[0] + '"' + (cur === g[0] ? ' selected' : '') + '>' + g[1] + (HIDDEN[g[0]] ? ' (قديمة — مش في الاختيار)' : '') + '</option>';
+    }).join('');
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function rpc(name, args) {
@@ -37,7 +45,7 @@
         '<div style="overflow:auto"><table><thead><tr><th>الطبيب</th><th>القسم</th><th>الدرجة العلمية</th>' + (can ? '<th></th>' : '') + '</tr></thead><tbody>' +
         list.map(function (x) {
           return '<tr data-dg-row="' + esc(x.provider_id) + '" data-dg-text="' + esc((x.name || '') + ' ' + (x.department || '')) + '"><td>' + esc(x.name) + '</td><td>' + esc(x.department || '') + '</td><td>' +
-            (can ? '<select data-dg-grade aria-label="الدرجة العلمية"><option value="">— مش متسجّلة —</option>' + GRADES.map(function (g) { return '<option value="' + g[0] + '"' + (x.grade === g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('') + '</select>'
+            (can ? '<select data-dg-grade aria-label="الدرجة العلمية"><option value="">— مش متسجّلة —</option>' + options(x.grade) + '</select>'
                  : esc(LABEL[x.grade] || '— مش متسجّلة —')) +
             '</td>' + (can ? '<td><button type="button" class="btn sm" data-dg-save>حفظ</button></td>' : '') + '</tr>';
         }).join('') + '</tbody></table></div>';
@@ -75,5 +83,5 @@
     new MutationObserver(show).observe(sel, { childList: true });
   }
 
-  w.SSMPDDoctorGrades = { open: open, decorate: decorate, GRADES: GRADES };
+  w.SSMPDDoctorGrades = { open: open, decorate: decorate, GRADES: GRADES, HIDDEN: HIDDEN };
 })(window);
