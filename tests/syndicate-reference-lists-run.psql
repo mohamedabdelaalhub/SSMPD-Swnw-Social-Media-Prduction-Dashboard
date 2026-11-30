@@ -1,0 +1,16 @@
+-- Wrapper for tests/syndicate-reference-lists-live-rollback.sql: loads every file with \set (too long for -v). Ends in ROLLBACK.
+-- Run from the repository root: psql -v ON_ERROR_STOP=1 -f tests/syndicate-reference-lists-run.psql
+\set shares `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130040000_list_member_shares.sql`
+\set a0 `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130050000_syndicate_empty_drafts_rename.sql`
+\set m26 `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130060000_syndicate_reference_2026.sql`
+\set m25 `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130070000_syndicate_reference_2025.sql`
+\set m24 `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130080000_syndicate_reference_2024.sql`
+\set m23 `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130090000_syndicate_reference_2023.sql`
+\set lk `sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261130100000_syndicate_reference_code_links.sql`
+\set rlk `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261130100000_syndicate_reference_code_links.rollback.sql`
+\set r26 `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261130060000_syndicate_reference_2026.rollback.sql`
+\set r25 `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261130070000_syndicate_reference_2025.rollback.sql`
+\set r24 `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261130080000_syndicate_reference_2024.rollback.sql`
+\set r23 `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261130090000_syndicate_reference_2023.rollback.sql`
+\set ra0 `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261130050000_syndicate_empty_drafts_rename.rollback.sql`
+\i tests/syndicate-reference-lists-live-rollback.sql
