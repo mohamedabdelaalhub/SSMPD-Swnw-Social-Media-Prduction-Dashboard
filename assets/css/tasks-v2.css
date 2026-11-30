@@ -1,6 +1,6 @@
 /* المهام — الشكل الجديد (owner-approved mockup docs/ui-references/mockups/tasks-v2.html, 2026-11-19).
    Loaded after tasks.css. Status colours = the owner's palette; text on teal/orange is #333333; one 16px gutter. */
-.tv{--tv2-teal:#00B0BD;--tv2-or:#FF8800;--tv2-red:#FF0000;--tv2-grey:#525B6F;--tv2-line:#E6E8EE;--tv2-num:#333333;--tv2-ease:cubic-bezier(.22,1,.36,1);--tv2-spring:cubic-bezier(.34,1.56,.64,1)}
+.tv{--tv2-teal:#2F7D5C;--tv2-or:#F15A22;--tv2-red:#D0402A;--tv2-grey:#525B6F;--tv2-line:#E6E8EE;--tv2-num:#333333;--tv2-ease:cubic-bezier(.22,1,.36,1);--tv2-spring:cubic-bezier(.34,1.56,.64,1)}
 .tv .tv-head h1{line-height:1.3;margin:0 0 6px}.tv .tv-head p{line-height:1.7}
 /* tabs → pills with counts */
 .tv .tv-tabs{background:transparent;padding:2px 0;gap:8px;width:100%;border-radius:0}
@@ -22,7 +22,7 @@
 .tw-card h2{line-height:1.5;margin:0 0 4px}.tw-card .tw-help{margin:0}
 .tw-card-top{gap:12px}.tw-card-bottom{gap:12px;padding-top:14px}
 .tw-card.s-revision{border-inline-start:0}
-.tv-pill.g-done{background:var(--tv2-teal);color:var(--tv2-num)}.tv-pill.g-review{background:var(--tv2-or);color:var(--tv2-num)}.tv-pill.g-late{background:var(--tv2-red);color:#fff}.tv-pill.g-blocked{background:var(--tv2-grey);color:#fff}.tv-pill.g-todo{background:#F1F4F8;color:var(--tv2-num)}.tv-pill.g-active{background:#E4ECFB;color:var(--tv2-num)}
+.tv-pill.g-done{background:var(--tv2-teal);color:#fff}.tv-pill.g-review{background:var(--tv2-or);color:#fff}.tv-pill.g-late{background:var(--tv2-red);color:#fff}.tv-pill.g-blocked{background:var(--tv2-grey);color:#fff}.tv-pill.g-todo{background:#F1F4F8;color:var(--tv2-num)}.tv-pill.g-active{background:#E4ECFB;color:var(--tv2-num)}
 .tw-card progress{height:6px;border-radius:6px;accent-color:var(--tv2-teal)}
 /* popup list */
 .tw-sum-modal{width:min(560px,100%)}
