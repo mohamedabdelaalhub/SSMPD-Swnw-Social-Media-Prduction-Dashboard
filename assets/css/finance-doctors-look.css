@@ -147,7 +147,7 @@
 .dav2-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .dav2-kpi{background:#fff;border:1px solid #e6eaf2;border-radius:16px;padding:12px 14px;display:grid;gap:2px}
 .dav2-kpi span{color:#6b7587;font-size:12.5px}.dav2-kpi b{font-size:26px;line-height:1.15;color:#16212E;font-variant-numeric:tabular-nums}.dav2-kpi small{color:#8a94a6;font-size:12px}
-.dav2-kpi.ok b{color:var(--c-positive,#2F7D5C)}.dav2-kpi.wait b{color:#F15A22}.dav2-kpi.n b{color:#0F369D}.dav2-kpi.zero b{color:#98A2B3}
+.dav2-kpi.ok b{color:var(--c-positive,#00B0BD)}.dav2-kpi.wait b{color:#F15A22}.dav2-kpi.n b{color:#0F369D}.dav2-kpi.zero b{color:#98A2B3}
 .dav2-tabs{display:flex;gap:4px 18px;flex-wrap:wrap;border-bottom:1px solid #e3e8f2}
 .dav2-tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 2px 10px;font:inherit;font-size:14px;color:#3B4658;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .dav2-tab bdi{font-size:11.5px;background:#eef1f7;border-radius:999px;padding:1px 8px;color:#516079}
@@ -168,9 +168,9 @@
 .dav2-name{background:none;border:0;padding:0;font:inherit;font-weight:700;font-size:14.5px;color:#16212E;text-align:start;cursor:pointer}
 .dav2-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .dav2-num{display:grid;gap:1px}.dav2-num span{display:none;color:#6b7587;font-size:12px}.dav2-num b{font-size:15px;font-weight:700;color:#16212E;font-variant-numeric:tabular-nums}.dav2-num small{color:#8a94a6;font-size:11.5px}
-.dav2-num.ok b{color:var(--c-positive,#2F7D5C)}.dav2-num.wait b{color:#F15A22}.dav2-num.zero b{color:#98A2B3;font-weight:400}
+.dav2-num.ok b{color:var(--c-positive,#00B0BD)}.dav2-num.wait b{color:#F15A22}.dav2-num.zero b{color:#98A2B3;font-weight:400}
 .dav2-acts{display:flex;gap:8px;align-items:center;justify-content:flex-start;flex-wrap:wrap}
-.dav2 .btn.btn-primary.dav2-pay,.acs-main .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#2F7D5C);border-color:var(--c-positive,#2F7D5C);color:#fff}
+.dav2 .btn.btn-primary.dav2-pay,.acs-main .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#00B0BD);border-color:var(--c-positive,#00B0BD);color:#fff}
 .dav2-foot{color:#6b7587;font-size:12.5px}
 .dav2-ph{display:flex;align-items:center;gap:10px}.dav2-ph h4{margin:0}
 @media (max-width:760px){
@@ -194,5 +194,5 @@
  .dav2-need{padding:8px 10px;font-size:12.5px;gap:8px}.dav2-need .dav2-need-b{height:32px;min-height:32px;padding:0 10px;font-size:12px}}
 .dav2-who small:not(.fc-sub){color:#8a94a6;font-size:12px}
 /* owner 2026-11-30 «استخدم الدرجة المعتمدة»: «اصرف» is the approved positive green (--c-positive) in every state; hover / focus / active only darken it */
-.dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active),.acs-main .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active),#view-container .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active){background:var(--c-positive,#2F7D5C)!important;border-color:var(--c-positive,#2F7D5C)!important;color:#fff!important;filter:brightness(.9);background-image:none!important}
-#view-container .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#2F7D5C)!important;border-color:var(--c-positive,#2F7D5C)!important;background-image:none!important}
+.dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active),.acs-main .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active),#view-container .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active){background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;color:#fff!important;filter:brightness(.9);background-image:none!important}
+#view-container .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;background-image:none!important}
