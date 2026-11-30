@@ -73,5 +73,7 @@
       : name === 'waste' ? function () { var b = d.querySelector('[data-writeoff]'); if (!b) return false; b.click(); return true; } : null;
     gotoInventory(map[name], after);
   }
-  w.SSMPDNursingHome = { html: html, act: act, _inv: invOk, _store: function () { return store; } };
+  /* «زراير المريض» phase 4: tells whether this user works in a store (same check as the buttons above) before offering «صرف مستلزمات» */
+  function whenReady(cb) { if (!invOk()) { cb(false); return; } ensure(); var n = 0; (function t() { var a = admin(); if (a && store.id === a.id && store.ok !== null && !store.busy) { cb(store.ok === true); return; } if (++n > 40) { cb(false); return; } setTimeout(t, 150); })(); }
+  w.SSMPDNursingHome = { html: html, act: act, whenReady: whenReady, _inv: invOk, _store: function () { return store; } };
 })(window, document);

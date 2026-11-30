@@ -1,7 +1,7 @@
 // «درجي» (owner «طبقه» 2026-11-26, mockup reception-drawer-actions.html): real Chromium, the real app shell + personal home + role-landing + reception-drawer.
 // Reception only (customer service: nothing), no balance anywhere, every tile opens the EXISTING screen and presses the existing button
 // (advance-receive / treasury-end / data-rse-spend / quick_collect) or calls the exported opener (openShiftOpen / PeerHandover.openSend);
-// «طلب صرف من الدرج» hidden until the finance P2 opener exists; need_open → only «افتح ورديتي»; «عايز تعمل كذا؟» sheet; «تشغيل اليوم» bar.
+// «طلب صرف من الدرج» hidden until the finance P2 opener exists; need_open → only «افتح ورديتي»; «إجراءات سريعة» sheet; «تشغيل اليوم» bar.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/role-landing.css"><link rel="stylesheet" href="/assets/css/reception-drawer.css"></head><body><div id="app-root"></div><script>
 window.calls=[];window.hits=[];window.SHIFT={show:false,state:'open',opened_at:new Date(Date.now()-3*3600e3).toISOString()};window.SSMPDToast={show(m){hits.push('toast:'+m);},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
@@ -39,7 +39,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await tap(page,'[data-rd="peer"]','peer.openSend');
  await tap(page,'[data-rd="expense"]','spend');assert.equal(await page.getAttribute('#rx-page','data-section'),'appointments');
  await tap(page,'[data-rd="collect"]','quick_collect');assert.equal(await page.getAttribute('#rx-page','data-section'),'journey');
- // «عايز تعمل كذا؟»: sheet, search, a sentence opens the action
+ // «إجراءات سريعة»: sheet, search, a sentence opens the action
  await home(page,RX,OPEN);await page.waitForSelector('[data-rd-home] [data-rd="want"]');await page.click('[data-rd-home] [data-rd="want"]');await page.waitForSelector('[data-rd-want]');
  assert.equal(await page.locator('[data-rd-want] [data-rd-go="payout"]').count(),0,'P2 sentence hidden too');
  assert.equal(await page.locator('[data-rd-want] [data-rd-go="fixvisit"]').count(),0,'«في غلط في زيارة» hidden until fix-visit.js is loaded');
@@ -63,5 +63,5 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  if(shots)await page.screenshot({path:path.join(shots,'rd-bar-'+width+'.png'),clip:{x:0,y:0,width,height:260}});
  await page.click('#jb .rd-more [data-rd="refund"]');await page.waitForSelector('#bc-page [data-bcv-advances]');
  assert.deepEqual(errors,[]);await page.close();}
- console.log('PASS reception drawer 1280/390: reception only, no balance, 5 tiles (P2 hidden until its opener), each tile presses the existing button / calls the exported opener, «عايز تعمل كذا؟» search + go, need_open → «افتح ورديتي», «تشغيل اليوم» bar + «⋯», no overflow');
+ console.log('PASS reception drawer 1280/390: reception only, no balance, 5 tiles (P2 hidden until its opener), each tile presses the existing button / calls the exported opener, «إجراءات سريعة» search + go, need_open → «افتح ورديتي», «تشغيل اليوم» bar + «⋯», no overflow');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
