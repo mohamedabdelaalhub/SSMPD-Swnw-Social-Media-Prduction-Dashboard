@@ -22436,6 +22436,19 @@
       "reviewed": true
     },
     {
+      "title": "اكتب تعليق",
+      "labels": [
+        "اكتب تعليق"
+      ],
+      "text": "اكتب تعليقك على المهمة. على الكمبيوتر Enter بيبعت وShift+Enter سطر جديد، وعلى الموبايل Enter سطر جديد وابعت بالدايرة اللي فيها السهم. ممكن تلصق صورة هنا (Ctrl+V أو اضغط مطوّل).",
+      "article": "task-chat-whatsapp",
+      "tabs": [
+        "tasks"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب تعليق، أو الصق رابط ملف (Drive مثلاً)…",
       "labels": [
         "اكتب تعليق، أو الصق رابط ملف (Drive مثلاً)…"
@@ -22445,24 +22458,22 @@
       "tabs": [
         "tasks"
       ],
-      "forms": [
-        "التعليقات وسجل التحديثات"
-      ],
+      "forms": [],
       "reviewed": true
     },
     {
-      "title": "📎 إرفاق ملفات",
+      "title": "ابحث عن الشخص",
       "labels": [
-        "📎 إرفاق ملفات"
+        "ابحث عن الشخص",
+        "الشخص",
+        "ابحث عن الشخص بالاسم…"
       ],
-      "text": "أدخل نتيجة العمل أو رابطًا يمكن للمراجع فتحه وأرفق الملفات التي تثبت التنفيذ. راجع صلاحيات الرابط والمرفق قبل إرسال المهمة للمراجعة.",
-      "article": "tasks-guide",
+      "text": "بعد ما تختار «شخص تاني» اكتب جزء من اسمه وهتظهر الأسماء المطابقة، اختار منها الشخص اللي هيوصله التعليق.",
+      "article": "task-chat-whatsapp",
       "tabs": [
         "tasks"
       ],
-      "forms": [
-        "التعليقات وسجل التحديثات"
-      ],
+      "forms": [],
       "reviewed": true
     },
     {
@@ -25051,9 +25062,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2177,
-    "labels": 1594,
+    "definitions": 2180,
+    "labels": 1597,
     "files": 183,
-    "groups": 1710
+    "groups": 1711
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

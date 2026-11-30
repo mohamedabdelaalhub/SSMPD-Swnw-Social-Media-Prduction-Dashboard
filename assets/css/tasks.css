@@ -353,3 +353,44 @@ button.tsk-chip-more{font:inherit;font-size:12px;cursor:pointer;background:#eaf1
 /* «ملغاة» (cancelled) task status — 2026-11-12 */
 .s-cancelled,.tsk-tree-status.s-cancelled{background:#eef0f3;color:#6b7684}.tsk-card.s-cancelled{border-inline-start-color:#9aa4b1;opacity:.8}.tsk-col.s-cancelled{border-top-color:#9aa4b1}
 .tv-bar i.g-cancelled,.tv-leg.g-cancelled i,.tv-row.g-cancelled .tv-dot{background:#9aa4b1}.tv-stepper .g-cancelled span{background:#9aa4b1;color:#fff}.tv-pill.g-cancelled{background:#eef0f3;color:#6b7684}.tv-row.g-cancelled .tv-row-main{opacity:.75;text-decoration:line-through;text-decoration-color:#9aa4b1}
+
+/* ===== التعليقات زي الواتساب (المالك 2026-11-30، mockup docs/ui-references/mockups/20261130/task-chat.html، help 413) ===== */
+.tsk-modal.tsk-chat{display:flex;flex-direction:column;padding:0;overflow:hidden;width:min(760px,100%);height:min(680px,calc(100dvh - 32px));max-height:none;position:relative;background:#fff}
+.tsk-modal.tsk-chat>header{margin:0;border-radius:0;align-items:center;padding:12px 16px}
+.tsk-chat>header .tsk-chat-t{flex:1;min-width:0}.tsk-chat>header h3{margin:0;line-height:1.5;font-size:17px}
+.tsk-chat>header small{display:block;color:#ffffffd9;font-size:13px;line-height:1.5;margin-top:2px;font-weight:400}
+.tsk-chat>.dh-form-help{position:absolute;top:12px;inset-inline-end:auto;left:14px;width:38px;height:38px;min-height:38px;padding:0;font-size:0;border-radius:12px;border:1px solid #ffffff59;background:#ffffff1f;color:#fff;display:grid;place-items:center;z-index:2;cursor:pointer}
+.tsk-chat>.dh-form-help::before{content:"؟";font-size:18px;font-weight:700;line-height:1}
+.tsk-chat-st{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 16px;background:#f4f6fb;border-bottom:1px solid #e3e8f2;font-size:13px}
+.tsk-chat-st .tsk-pill{display:inline-block;padding:3px 10px;border-radius:999px;background:#fff1ea;color:#F15A22;font-weight:700}
+.tsk-chat-who{margin-inline-start:auto;color:#5b6b82}
+.tsk-chat .tsk-feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7f8fc}
+.tsk-chat .tsk-feed>article{border:0;padding:0;min-width:0}.tsk-chat .tsk-feed>.tsk-msg{display:block}
+.tsk-chat .tsk-msg{max-width:82%;padding:9px 12px;border-radius:16px;line-height:1.6;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);overflow-wrap:anywhere}
+.tsk-chat .tsk-msg.them{align-self:flex-start;background:#fff;border:1px solid #e6eaf2;border-top-right-radius:4px}
+.tsk-chat .tsk-msg.me{align-self:flex-end;background:#e7eefc;border-top-left-radius:4px}
+.tsk-chat .tsk-msg.ai{align-self:flex-start;background:#fff;border:1px solid #d9e2fb;border-top-right-radius:4px}
+.tsk-chat .tsk-msg.ai .tsk-update-meta>b{color:#2F7D5C}
+.tsk-chat .tsk-msg.has-report{max-width:100%;width:100%}
+.tsk-chat .tsk-msg .tsk-update-meta{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 4px}
+.tsk-chat .tsk-msg .tsk-update-meta>b{font-size:12.5px;color:#0F369D}.tsk-chat .tsk-msg .tsk-update-meta>small{float:none;margin-inline-start:auto;font-size:12px;color:#7a8597}
+.tsk-chat .tsk-msg p{margin:0;white-space:pre-wrap}
+.tsk-chat .tsk-feed>.tsk-sys{align-self:center;display:flex;gap:8px;align-items:center;font-size:12px;color:#6b7587;background:#eef1f7;padding:4px 12px;border-radius:999px;max-width:92%}
+.tsk-chat .tsk-sys small{float:none;color:#8592a2}
+.tsk-composer{border-top:1px solid #e3e8f2;background:#fff;padding:10px 12px 12px;margin:0}
+.tsk-composer .tsk-to{margin:0 0 8px;font-size:13px}.tsk-composer .tsk-to>b{font-size:13px}
+.tsk-composer .tsk-to-hint{margin:-2px 0 8px;background:transparent;color:#2F7D5C;padding:0}
+.tsk-to-pick{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.tsk-to-pick[hidden]{display:none}
+.tsk-to-pick input[type=search]{min-height:34px;font:inherit;font-size:13px;border:1px solid #d8e0ea;border-radius:999px;padding:0 12px;min-width:150px}
+.tsk-composer .tsk-file-list{margin:0 0 8px}
+.tsk-cmp-row{display:flex;align-items:flex-end;gap:8px}
+.tsk-box{flex:1;min-width:0;display:flex;align-items:flex-end;gap:6px;border:1.5px solid #cfd8ea;border-radius:22px;padding:6px 10px 6px 8px;min-height:46px;background:#fff;transition:border-color .12s,background .12s}
+.tsk-box:focus-within{border-color:#0F369D}.tsk-box.is-drop{border:2.5px dashed #0F369D;background:rgba(15,54,157,.06)}
+.tsk-box textarea{flex:1;min-width:0;border:0!important;outline:0;resize:none;background:transparent!important;padding:7px 4px!important;font:inherit;font-size:14.5px;max-height:140px;line-height:1.5;box-shadow:none}
+.tsk-clip{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#0F369D;cursor:pointer}.tsk-clip:hover{background:#eaf1ff}.tsk-clip:focus-within{outline:2px solid #F15A22}
+.tsk-clip input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0;border:0}
+.tsk-send{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:#0F369D;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgba(15,54,157,.3)}
+.tsk-send svg{transform:scaleX(-1)}.tsk-send:disabled{opacity:.55;cursor:wait}.tsk-send:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.tsk-composer .tsk-hint{font-size:11.5px;color:#7a8597;margin:6px 0 0;line-height:1.6}
+@media(min-width:761px){.tsk-chat .tsk-msg{max-width:62%;min-width:220px}.tsk-chat .tsk-msg.has-report{max-width:100%}.tsk-chat .tsk-feed{padding:18px 22px}}
+@media(max-width:760px){.tsk-modal-backdrop:has(>.tsk-chat){padding:0}.tsk-modal.tsk-chat{width:100%;height:100dvh;border-radius:0}.tsk-chat>header{padding-inline-end:60px}}

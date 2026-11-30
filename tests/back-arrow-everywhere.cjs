@@ -20,7 +20,7 @@ const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-
       // the arrow is the OUTERMOST control: far LEFT in Arabic (beyond the profile and its menu), far RIGHT in English; at least 40px
       const xs = async () => { const out = {}; for (const id of ['#back-nav-btn', '#notif-bell-btn', '#um', '.header-account', '.brand']) { const bx = await page.locator(id).first().boundingBox(); if (bx) out[id] = bx; } return out; };
       let pos = await xs(); const others = Object.entries(pos).filter(([k]) => k !== '#back-nav-btn').map(([, v]) => v);
-      assert(others.every(o => pos['#back-nav-btn'].x + pos['#back-nav-btn'].width <= o.x + 1), 'RTL: the arrow is the LEFT-most item (beyond the profile menu): ' + JSON.stringify(pos));
+      assert(others.every(o => pos['#back-nav-btn'].x >= o.x + o.width - 1), 'RTL: the arrow is the RIGHT-most item (owner 2026-11-30, dock mockup): ' + JSON.stringify(pos));
       assert(pos['#back-nav-btn'].width >= 40 && pos['#back-nav-btn'].height >= 40, 'hit area at least 40px: ' + JSON.stringify(pos['#back-nav-btn']));
       await page.evaluate(() => { document.documentElement.dir = 'ltr'; }); await wait(); pos = await xs(); const others2 = Object.entries(pos).filter(([k]) => k !== '#back-nav-btn').map(([, v]) => v);
       assert(others2.every(o => pos['#back-nav-btn'].x >= o.x + o.width - 1), 'LTR: the arrow is the RIGHT-most item: ' + JSON.stringify(pos)); await page.evaluate(() => { document.documentElement.dir = 'rtl'; }); await wait();

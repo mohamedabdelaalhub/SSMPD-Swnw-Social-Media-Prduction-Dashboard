@@ -514,11 +514,10 @@
       }
       if(state.modal==="history"){
         var ht=state.tasks.find(function(x){return x.id===state.historyTask;})||{};
-        html+=modal("التعليقات وسجل التحديثات",(ht.title?'<p class="tsk-note-for">'+esc(ht.title)+'</p>':"")+
-          '<form data-form="comment" class="tsk-comment-form"><textarea name="comment" rows="3" maxlength="5000" placeholder="اكتب تعليق، أو الصق رابط ملف (Drive مثلاً)…"></textarea>'+recipientsHtml(ht)+'<div class="tsk-file-list" data-file-list></div><p class="tsk-field-error" role="alert" hidden></p><div class="tsk-form-actions" data-fdp-before><label class="btn tsk-file-btn">📎 إرفاق ملفات<input type="file" multiple data-comment-files accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label><button class="btn btn-primary" type="submit">إرسال التعليق</button></div><p class="tsk-hint">حتى 10 ملفات، كل ملف لحد 10 ميجا (صور، PDF، Word، Excel، PowerPoint، نص). الملفات بتتحفظ على Google Drive.</p></form>'+
-          '<div class="tsk-history">'+((state.history||[]).map(function(u){var toName=u.addressed_to?personName(u.addressed_to):"";return '<article><div class="tsk-update-meta"><b>'+esc(u.author_name||"عضو الفريق")+'</b>'+(toName?'<span class="tsk-to-tag'+(u.author_id===CLAUDE_ID?" reply":"")+'">'+esc((u.author_id===CLAUDE_ID?"رد على ":"إلى: ")+toName)+'</span>':"")+'<small>'+esc(stamp(u.created_at))+'</small>'+(u.status_to?'<span class="tsk-hist-status">'+esc((STATUS[u.status_from]||"")+(u.status_from?" ← ":"")+(STATUS[u.status_to]||u.status_to))+'</span>':"")+'</div>'+bodyHtml(u.body)+attsHtml(u.id)+'</article>';}).join("")||'<p class="tsk-empty">لا توجد تعليقات أو تحديثات بعد.</p>')+'</div>');
+        html+=chatHtml(ht);
       }
       el.innerHTML=html;
+      var feedBox=el.querySelector("[data-feed]");if(feedBox&&state.modal==="history"&&state.scrollChat){feedBox.scrollTop=feedBox.scrollHeight;state.scrollChat=false;}
       countUp(el);
       el.querySelectorAll(".tw-subtasks").forEach(function(group){group.ontoggle=function(){if(group.isConnected)state.expanded["mine:"+group.dataset.taskGroup]=group.open;};});
       el.querySelectorAll('form[data-form="task"],form[data-form="task-edit"]').forEach(syncRepeat);
@@ -529,6 +528,33 @@
       syncHistory();
       if(timingHost&&state.viewId&&window.SSMPDIndicatorReports)window.SSMPDIndicatorReports.taskContext(timingHost,state.viewId);
     }
+    // ---- التعليقات زي الواتساب (المالك 2026-11-30، help 413): الأقدم فوق والأحدث تحت، تغيير الحالة سطر رمادي، تحت: لـ + خانة كتابة فيها 📎 + ➤ ----
+    var ICON_CLIP='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 12.7 19.8a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>',
+      ICON_SEND='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3z"/><path d="M10.3 13.7 21 3"/></svg>';
+    function chatMessages(me){
+      var rows=(state.history||[]).slice().sort(function(a,b){return String(a.created_at).localeCompare(String(b.created_at));}),out="";
+      rows.forEach(function(u){
+        var who=u.author_name||personName(u.author_id)||"عضو الفريق";
+        if(u.status_to)out+='<article class="tsk-sys" data-sys><span>'+esc(who+" غيّر الحالة: "+(u.status_from?(STATUS[u.status_from]||u.status_from)+" ← ":"")+(STATUS[u.status_to]||u.status_to))+'</span><small>'+esc(stamp(u.created_at))+'</small></article>';
+        var body=String(u.body==null?"":u.body).trim(),hasAtts=(state.historyAtts[u.id]||[]).length;
+        if(!body&&!hasAtts)return;
+        var toName=u.addressed_to?personName(u.addressed_to):"",side=u.author_id===me?"me":(u.author_id===CLAUDE_ID?"ai":"them");
+        out+='<article class="tsk-msg '+side+(/^::report\b/.test(body)?" has-report":"")+'" data-msg><div class="tsk-update-meta"><b>'+esc(u.author_id===CLAUDE_ID?"Claude 🤖":who)+'</b>'+(toName?'<span class="tsk-to-tag'+(u.author_id===CLAUDE_ID?" reply":"")+'">'+esc((u.author_id===CLAUDE_ID?"رد على ":"إلى: ")+toName)+'</span>':"")+'<small>'+esc(stamp(u.created_at))+'</small></div>'+(body?bodyHtml(u.body):"")+attsHtml(u.id)+'</article>';
+      });
+      return out||'<p class="tsk-empty">لا توجد تعليقات أو تحديثات بعد.</p>';
+    }
+    function chatHtml(ht){
+      var me=(window.SSMPDAuth.currentAdmin||{}).id,who=ht.assignee_name||(ht.assignee_id?personName(ht.assignee_id):"");
+      return '<div class="tsk-modal-backdrop" data-action="close-modal"><section class="tsk-modal tsk-chat" role="dialog" aria-modal="true" aria-label="التعليقات وسجل التحديثات">'+
+        '<header><button type="button" class="tsk-x" data-action="close-modal" aria-label="إغلاق">✕</button><div class="tsk-chat-t"><h3>التعليقات وسجل التحديثات</h3>'+(ht.title?'<small class="tsk-note-for">'+esc(ht.title)+'</small>':"")+'</div></header>'+
+        '<div class="tsk-chat-st" data-chat-status><span>الحالة: <b class="tsk-pill st-'+esc(ht.status||"")+'">'+esc(STATUS[ht.status]||ht.status||"—")+'</b></span>'+(who?'<span class="tsk-chat-who">المسؤول: '+esc(who)+'</span>':"")+'</div>'+
+        '<div class="tsk-feed tsk-history" data-feed>'+chatMessages(me)+'</div>'+
+        '<form data-form="comment" class="tsk-comment-form tsk-composer">'+recipientsHtml(ht)+'<div class="tsk-file-list" data-file-list></div><p class="tsk-field-error" role="alert" hidden></p>'+
+        '<div class="tsk-cmp-row"><div class="tsk-box" data-chat-box><label class="tsk-clip" title="إرفاق ملفات" aria-label="إرفاق ملفات">'+ICON_CLIP+'<input type="file" multiple data-comment-files data-fdp-skip accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label>'+
+        '<textarea name="comment" rows="1" maxlength="5000" aria-label="اكتب تعليق" placeholder="اكتب تعليق، أو الصق رابط ملف (Drive مثلاً)…"></textarea></div>'+
+        '<button class="tsk-send" type="submit" aria-label="إرسال التعليق" title="إرسال">'+ICON_SEND+'</button></div>'+
+        '<p class="tsk-hint">اضغط على المشبك أو الصق (اضغط مطوّل) أو اسحب الملف هنا · صور، PDF، Word، Excel، PowerPoint، نص · حتى 10 ملفات، كل ملف لحد 10 ميجا · الملفات بتتحفظ على Google Drive.</p></form></section></div>';
+    }
     function stamp(v){var d=new Date(v);return isNaN(d)?"":d.toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});}
     function attsHtml(updateId){
       var list=state.historyAtts[updateId];if(!list||!list.length)return "";
@@ -537,21 +563,22 @@
     }
     function renderFiles(){
       var box=el.querySelector("[data-file-list]");if(!box)return;
-      box.innerHTML=state.pendingFiles.map(function(f,i){return '<span class="tsk-file-chip">📎 '+esc(f.name)+' <small>'+esc(fileSize(f.size))+'</small><button type="button" data-action="remove-file" data-id="'+i+'" aria-label="إزالة الملف">×</button></span>';}).join("");
+      box.innerHTML=state.pendingFiles.map(function(f,i){return '<span class="tsk-file-chip">📎 '+esc(f.name)+' <small>'+esc(fileSize(f.size))+'</small><button type="button" data-action="remove-file" data-id="'+i+'" aria-label="إزالة الملف">✕</button></span>';}).join("");
     }
-    function addFiles(input){
-      var form=input.closest("form"),err=form&&form.querySelector(".tsk-field-error"),problem="";
-      Array.prototype.slice.call(input.files||[]).forEach(function(f){
+    function addFileList(list,form){
+      var err=form&&form.querySelector(".tsk-field-error"),problem="";
+      Array.prototype.slice.call(list||[]).forEach(function(f){
         var ext=(String(f.name).match(/\.([A-Za-z0-9]+)$/)||[])[1];
+        if(!ext&&f.type&&/^image\//.test(f.type)){ext=f.type.split("/")[1].replace("jpeg","jpg");try{f=new File([f],"صورة-ملصقة-"+Date.now()+"."+ext,{type:f.type});}catch(_){}}
         if(!ext||FILE_EXT.indexOf(ext.toLowerCase())<0){problem="نوع الملف \""+f.name+"\" غير مسموح. المسموح: صور، PDF، Word، Excel، PowerPoint، نص.";return;}
         if(f.size>MAX_BYTES){problem="الملف \""+f.name+"\" أكبر من 10 ميجا.";return;}
         if(state.pendingFiles.length>=MAX_FILES){problem="الحد الأقصى "+MAX_FILES+" ملفات في التعليق.";return;}
         state.pendingFiles.push(f);
       });
-      input.value="";
       if(err){err.textContent=problem;err.hidden=!problem;}
       renderFiles();
     }
+    function addFiles(input){var form=input.closest("form");addFileList(input.files,form);input.value="";}
     function showErr(form,msg){var p=form.querySelector(".tsk-field-error");if(p){p.textContent=msg;p.hidden=false;}}
     function reloadChecklist(){return window.SSMPDDb.taskChecklistList(state.checkTask).then(function(rows){state.checklist=rows||[];var done=state.checklist.filter(function(c){return c.done;}).length;state.checkCounts[state.checkTask]={total:state.checklist.length,done:done};window.__tskCounts=state.checkCounts;draw();});}
     function openChecklist(id){state.checkTask=id;state.checklist=[];state.modal="checklist";draw();reloadChecklist().catch(function(e){state.modal="";state.error=e&&e.message||"تعذر تحميل القائمة";draw();});}
@@ -563,16 +590,22 @@
       if(t.assignee_id&&t.assignee_id!==CLAUDE_ID)add(t.assignee_id,personName(t.assignee_id)+" (المسؤول)");
       if(t.project_manager_id)add(t.project_manager_id,personName(t.project_manager_id)+" (مدير المشروع)");
       var others=state.people.filter(function(p){return p.id!==me&&!seen[p.id];});
-      return '<div class="tsk-to"><b>التعليق لـ:</b><label class="tsk-to-chip"><input type="radio" name="to" value="" checked><span>الكل</span></label>'+chips.join("")+
-        (others.length?'<label class="tsk-to-chip"><input type="radio" name="to" value="other"><span>شخص تاني</span></label><select name="to_other" hidden>'+others.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name||p.email)+'</option>';}).join("")+'</select>':"")+
+      return '<div class="tsk-to"><b>لـ:</b><label class="tsk-to-chip"><input type="radio" name="to" value="" checked><span>الكل</span></label>'+chips.join("")+
+        (others.length?'<label class="tsk-to-chip"><input type="radio" name="to" value="other"><span>شخص تاني</span></label><span class="tsk-to-pick" data-to-pick hidden><input type="search" data-to-search placeholder="ابحث عن الشخص بالاسم…" aria-label="ابحث عن الشخص" autocomplete="off"><select name="to_other" data-ss-off aria-label="الشخص">'+others.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name||p.email)+'</option>';}).join("")+'</select></span>':"")+
         '</div><p class="tsk-to-hint" data-to-hint hidden>Claude هيقرا تعليقك وينفّذه على المهمة دي في أول تشغيل (خلال ساعة تقريبًا)، ويرد عليك هنا بالنتيجة.</p>';}
+    function normAr(v){return String(v||"").toLowerCase().replace(/[ً-ٰٟـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").trim();}
+    function filterOthers(box){var sel=box.querySelector('select[name="to_other"]'),q=normAr(box.querySelector("[data-to-search]").value);if(!sel)return;var keep=sel.value;
+      if(!sel.__all)sel.__all=Array.prototype.map.call(sel.options,function(o){return {v:o.value,t:o.textContent};});
+      var list=sel.__all.filter(function(o){return !q||normAr(o.t).indexOf(q)>=0;});
+      sel.innerHTML=list.map(function(o){return '<option value="'+esc(o.v)+'">'+esc(o.t)+'</option>';}).join("")||'<option value="" disabled>مفيش حد بالاسم ده</option>';
+      if(list.some(function(o){return o.v===keep;}))sel.value=keep;else if(list.length)sel.value=list[0].v;}
     function openHistory(id){
       var rows;
       Promise.all([window.SSMPDDb.taskListUpdates(id),window.SSMPDDb.taskListAttachments?window.SSMPDDb.taskListAttachments(id).catch(function(){return [];}):Promise.resolve([])]).then(function(v){
         rows=v[0]||[];rows.forEach(function(x){var p=state.people.find(function(y){return y.id===x.author_id;});x.author_name=p&&(p.name||p.email);});
         state.historyAtts={};(v[1]||[]).forEach(function(a){(state.historyAtts[a.update_id]=state.historyAtts[a.update_id]||[]).push(a);});
         if(state.historyTask!==id)state.pendingFiles=[];
-        state.history=rows;state.historyTask=id;state.modal="history";draw();renderFiles();
+        state.history=rows;state.historyTask=id;state.modal="history";state.scrollChat=true;draw();renderFiles();
       }).catch(function(e){state.error=e&&e.message||"تعذر تحميل السجل";state.modal="";draw();});
     }
     function moveTask(task,direction){
@@ -664,14 +697,27 @@
       var text=String(fd.get("comment")||"").trim(),files=state.pendingFiles.slice();
       if(!text&&!files.length){showErr(form,"اكتب التعليق أو أرفق ملفاً أولاً.");return;}
       if(!text&&fd.get("to")===CLAUDE_ID){showErr(form,"اكتب لـ Claude المطلوب منه.");return;}
-      var btn=form.querySelector("button[type=submit]");if(btn){btn.disabled=true;if(files.length)btn.textContent="بيرفع الملفات…";}
+      var btn=form.querySelector("button[type=submit]");if(btn){btn.disabled=true;btn.classList.add("is-busy");if(files.length)btn.title="بيرفع الملفات…";}
       var db=window.SSMPDDb,taskId=state.historyTask;
-      Promise.all(files.map(function(f){return db.taskUploadAttachment(taskId,f,(state.tasks.find(function(x){return x.id===taskId;})||{}).title);})).then(function(atts){var to=fd.get("to")||"";if(to==="other")to=fd.get("to_other")||"";return db.taskAddComment(taskId,text,atts,to||null);}).then(function(){state.pendingFiles=[];openHistory(taskId);}).catch(function(e){if(btn){btn.disabled=false;btn.textContent="إرسال التعليق";}showErr(form,e&&e.message||"تعذر إرسال التعليق");});
+      Promise.all(files.map(function(f){return db.taskUploadAttachment(taskId,f,(state.tasks.find(function(x){return x.id===taskId;})||{}).title);})).then(function(atts){var to=fd.get("to")||"";if(to==="other")to=fd.get("to_other")||"";return db.taskAddComment(taskId,text,atts,to||null);}).then(function(){state.pendingFiles=[];openHistory(taskId);}).catch(function(e){if(btn){btn.disabled=false;btn.classList.remove("is-busy");btn.title="إرسال";}showErr(form,e&&e.message||"تعذر إرسال التعليق");});
     }
     function onEscape(ev){if(!el.isConnected){document.removeEventListener("keydown",onEscape);return;}if(ev.key==="Escape"&&state.modal){closeLayer();}}
     document.addEventListener("keydown",onEscape);
-    el.onkeydown=function(ev){var tile=ev.target.closest&&ev.target.closest(".tv-proj");if(tile&&ev.target===tile&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();tile.click();}};
-    el.oninput=function(ev){if(ev.target.matches&&ev.target.matches('[name="repeat_until"]'))syncRepeat(ev.target.closest("form"));if(ev.target.matches&&ev.target.matches("[data-search]")){state.q=ev.target.value;drawList();}};
+    // لصق/سحب ملف على شاشة التعليقات كلها (كارت file-drop-paste الكبير اتشال من الفورم ده بس): نفس القيود (النوع، 10 ملفات، 10 ميجا)
+    function chatActive(){if(!el.isConnected){["paste","dragenter","dragover","dragleave","drop"].forEach(function(n){document.removeEventListener(n,chatEvents,true);});return false;}return state.modal==="history"&&!!el.querySelector("form.tsk-composer");}
+    function hasFiles(dt){return !!dt&&Array.prototype.indexOf.call(dt.types||[],"Files")>=0;}
+    function chatEvents(ev){
+      if(!chatActive())return;var form=el.querySelector("form.tsk-composer"),box=el.querySelector("[data-chat-box]");
+      if(ev.type==="paste"){var cd=ev.clipboardData,files=[];if(!cd)return;Array.prototype.forEach.call(cd.items||[],function(it){if(it.kind==="file"){var f=it.getAsFile();if(f)files.push(f);}});if(!files.length&&cd.files&&cd.files.length)files=Array.prototype.slice.call(cd.files);
+        if(!files.length)return;ev.preventDefault();ev.stopPropagation();addFileList(files,form);return;}
+      if(!hasFiles(ev.dataTransfer))return;
+      if(ev.type==="dragenter"||ev.type==="dragover"){ev.preventDefault();ev.stopPropagation();if(box)box.classList.add("is-drop");return;}
+      if(ev.type==="dragleave"){if(!ev.relatedTarget&&box)box.classList.remove("is-drop");return;}
+      if(ev.type==="drop"){ev.preventDefault();ev.stopPropagation();if(box)box.classList.remove("is-drop");addFileList(ev.dataTransfer.files,form);}
+    }
+    ["paste","dragenter","dragover","dragleave","drop"].forEach(function(n){document.addEventListener(n,chatEvents,true);});
+    el.onkeydown=function(ev){var ta=ev.target.matches&&ev.target.matches('textarea[name="comment"]')&&ev.target;if(ta&&ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing&&!(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches)){ev.preventDefault();var cf=ta.closest("form");if(cf){if(cf.requestSubmit)cf.requestSubmit();else cf.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));}return;}var tile=ev.target.closest&&ev.target.closest(".tv-proj");if(tile&&ev.target===tile&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();tile.click();}};
+    el.oninput=function(ev){if(ev.target.matches&&ev.target.matches("[data-to-search]")){filterOthers(ev.target.closest("[data-to-pick]"));return;}if(ev.target.matches&&ev.target.matches('textarea[name="comment"]')){ev.target.style.height="auto";ev.target.style.height=Math.min(140,ev.target.scrollHeight)+"px";}if(ev.target.matches&&ev.target.matches('[name="repeat_until"]'))syncRepeat(ev.target.closest("form"));if(ev.target.matches&&ev.target.matches("[data-search]")){state.q=ev.target.value;drawList();}};
     el.onclick=function(ev){
       var b=ev.target.closest("[data-action]");if(!b)return;if(work.busy())return;
       if(b.dataset.action==="close-modal"&&ev.target!==b&&ev.target.closest(".tsk-modal"))return;
@@ -734,7 +780,7 @@
     el.onchange=function(ev){
       if(ev.target.matches&&ev.target.matches("[data-check-id]")){window.SSMPDDb.taskChecklistToggle(ev.target.dataset.checkId,ev.target.checked).then(reloadChecklist).catch(function(e){state.error=e.message||"تعذر الحفظ";draw();});return;}
       if(ev.target.matches&&ev.target.matches("[data-comment-files]")){addFiles(ev.target);return;}
-      if(ev.target.matches&&ev.target.matches('input[name="to"]')){var cf=ev.target.closest("form"),sel=cf.querySelector('select[name="to_other"]'),hint=cf.querySelector("[data-to-hint]");if(sel)sel.hidden=ev.target.value!=="other";if(hint)hint.hidden=ev.target.value!==CLAUDE_ID;return;}
+      if(ev.target.matches&&ev.target.matches('input[name="to"]')){var cf=ev.target.closest("form"),sel=cf.querySelector("[data-to-pick]"),hint=cf.querySelector("[data-to-hint]");if(sel){sel.hidden=ev.target.value!=="other";if(!sel.hidden){var ts=sel.querySelector("[data-to-search]");if(ts)ts.focus();}}if(hint)hint.hidden=ev.target.value!==CLAUDE_ID;return;}
       var s=ev.target.closest&&ev.target.closest("[data-sel]");
       if(s){var k=s.dataset.sel;if(k==="project")state.fProject=s.value;else if(k==="assignee")state.fAssignee=s.value;else{state.sort=s.value;store("sort",s.value);}drawList();return;}
       if(ev.target.matches('[name="repeat_active"],[name="repeat_until"]'))syncRepeat(ev.target.closest("form"));

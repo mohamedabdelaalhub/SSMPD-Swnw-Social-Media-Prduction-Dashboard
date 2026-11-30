@@ -35,3 +35,4 @@
 /* «تحصيلاتي بالتفصيل» sheet (owner 2026-11-27): wide, the movements view inside */
 .rd-mine-box{width:min(1100px,100%);max-height:94vh}.rd-mine-box .rd-sheet-h small{color:#667085;font-size:12px;margin-inline-start:6px;flex:1}
 .rd-mine-box .mv-section{box-shadow:none;border:0;padding:0;background:transparent}
+.rd-sheet-note{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#FFF4EE;color:#7A3410;font-size:13px;line-height:1.6}
