@@ -15,7 +15,7 @@
   var LOCALE = 'ar-EG-u-nu-latn', POLL = 60000;
   var state = { data: null, loading: false, again: false, at: 0, hidden: {}, open: {} }, timer = null, observer = null;
 
-  var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
+  var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', receipt_amount_fix: 'تصحيح مبلغ إيصال', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
     refund: 'استرداد', doctor_payout: 'صرف أتعاب طبيب', supplier_payout: 'سداد مورد', expense: 'مصروف', fund: 'تغذية خزينة', waste: 'هالك',
     transfer_loss: 'فقد تحويل', claim_correction: 'تصحيح مطالبة', claim_submit: 'إعادة تقديم مطالبة', claim_contractual: 'تخفيض تعاقدي',
     claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة' };
@@ -39,6 +39,10 @@
     var c = client(); if (!c) return Promise.reject(new Error('مفيش اتصال'));
     return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r ? r.data : null; });
   }
+  /* «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000): reception money requests are decided only by the finance reviewer */
+  var MONEY_KINDS = ['refund', 'service_void', 'method_fix', 'credit_note', 'package_cancel', 'receipt_amount_fix', 'doctor_payout', 'supplier_payout', 'expense', 'fund',
+    'claim_correction', 'claim_submit', 'claim_contractual', 'claim_loss', 'claim_payment'];
+  function financeReviewer() { var r = roles(); return ['super_admin', 'general_manager', 'financial_manager'].some(function (x) { return r.indexOf(x) >= 0; }); }
   function roles() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a) return []; return w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]; }
   function eligible() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
   function root() { var r = d.querySelector('[data-journey-root]'); if (!r || r.dataset.journeyMode === 'trial') return null; return r; }
@@ -81,11 +85,13 @@
     business: 'الطلب يتسجل ويترحّل في الحسابات.',
     booking_advance: 'المقدم يتأكد إنه وصل ويتسجل للمريض.',
     supplier: 'الحركة تترحّل في حساب المورد.',
+    receipt_amount_fix: 'مبلغ الإيصال يتصحح للمبلغ اللي اتدفع فعلاً (نفس رقم الإيصال): الفرق يتشال من الدرج ويرجع مطلوب على المريض، أو لو المريض دفع أكتر يتزود للدرج ويبقى رصيد للمريض. بيظهر في التقارير «تصحيح مبلغ إيصال» مش استرداد.',
+    credit_note_refund: 'سعر الخدمة يقل بالفرق، والفلوس اللي الموظف رجّعها كاش للمريض تتسجل استرداد من درجه في نفس القرار.',
     shift: 'الوردية تتقفل كمراجَعة، وأي فرق بيتسجل بسبب — من غير خصم تلقائي.',
     handover: 'المبلغ يتنقل من خزنة الوردية للخزينة الرئيسية (لازم تكون فاتح الخزينة الرئيسية باسمك).'
   };
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -115,6 +121,7 @@
   function itemHtml(it) {
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
+    else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';

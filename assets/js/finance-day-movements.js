@@ -22,19 +22,25 @@ function discountOf(v,s){if(!(n(s.discount)>0))return null;var r=s.request,k=v.d
  if(r)return {kind:'خاص',cls:'sp',pct:n(r.percent)||n(s.discount_percent),amt:n(s.discount),by:r.by||'—',ok:r.approved_by||'—',note:r.reason||''};
  var auto=k==='staff'?'تلقائي — موظف نشط في HR':k==='vezeeta'?'تلقائي — فيزيتا':k==='family'?'تلقائي — كارت العيلة':k==='syndicate'?'بالكارت':'—';
  return {kind:KIND[k]||'خصم',cls:k==='staff'?'st':k==='vezeeta'?'vz':'sp',pct:n(s.discount_percent),amt:n(s.discount),by:v.discount_by||'—',ok:auto,note:v.discount_reason||''};}
+/* a cancelled service (hub 2026-11-29, mig 20261129250000): its receipts stay «اتحصّل هنا» (the money came in this shift) but it is
+   no longer due, has no doctor share / discount; the money went to the patient's credit → mark «اتحوّل رصيد» + the credit trail */
+function off(s){return s.status==='cancelled';}
+function creditTrail(v){var c=v.credit;if(!c||!(n(c.to_credit)>0))return null;var left=n(c.to_credit),uses=[];
+ (c.uses||[]).forEach(function(u){if(left<=0.009)return;var a=Math.min(n(u.amount),left);left=Math.round((left-a)*100)/100;uses.push({amount:a,visit_no:u.visit_no,service:u.service,at:u.at});});
+ return {to:n(c.to_credit),uses:uses,left:Math.max(0,Math.min(left,n(c.balance)))};}
 function build(day,mv){var V=(day&&day.visits)||[],C=(day&&day.channels)||{},P=(day&&day.payouts)||[],rows=(mv&&mv.movements)||[];
  var visits=V.map(function(v,i){var sv=v.services||[],due=0,claim=0,got=0,here=0,disc=0,share=0,plat=0,ref=0,platName='';
-  sv.forEach(function(s){due+=n(s.due);claim+=n(s.claim);got+=n(s.collected_total);here+=n(s.collected_here);disc+=n(s.discount);share+=n(s.doctor_fee);
+  var voided=0;sv.forEach(function(s){if(off(s)){here+=n(s.collected_here);voided+=n(s.collected_total);return;}due+=n(s.due);claim+=n(s.claim);got+=n(s.collected_total);here+=n(s.collected_here);disc+=n(s.discount);share+=n(s.doctor_fee);
    var ch=s.finance_invoice_id&&C[s.finance_invoice_id];if(ch){if(ch.payable==='commission')ref+=n(ch.platform_share);else{plat+=n(ch.platform_share);platName=ch.name;}}});
   var left=Math.max(0,Math.round((due-claim-got)*100)/100),flags=[];
   if(left>0)flags.push(got>0?'متحصّل جزئي — باقي '+money(left):'مش متحصّل — '+money(left));
-  if((v.fixes||[]).length)flags.push('تصحيح طريقة دفع');
+  if((v.fixes||[]).length)flags.push('تصحيح طريقة دفع');var cr=creditTrail(v),credited=cr?cr.to:(voided>0?voided:0);
   var chAny=null;sv.some(function(s){return (chAny=s.finance_invoice_id&&C[s.finance_invoice_id]);});
-  return {i:i,v:v,src:source(v,chAny),due:due,got:got,here:here,disc:disc,share:share,plat:plat,platName:platName,ref:ref,left:left,flags:flags};});
+  return {i:i,v:v,src:source(v,chAny),due:due,got:got,here:here,disc:disc,share:share,plat:plat,platName:platName,ref:ref,left:left,flags:flags,credited:credited,cr:cr};});
  var docs={},order=[];function doc(id,name){if(!docs[id]){docs[id]={id:id,name:name||'طبيب',visits:[],here:0,disc:0,share:0,paid:0,payouts:[]};order.push(id);}return docs[id];}
- visits.forEach(function(x){var seen={};(x.v.services||[]).forEach(function(s){var d=doc(s.provider_id,s.provider);if(!seen[s.provider_id]){seen[s.provider_id]=1;d.visits.push(x.i);}d.here+=n(s.collected_here);d.disc+=n(s.discount);d.share+=n(s.doctor_fee);});});
+ visits.forEach(function(x){var seen={};(x.v.services||[]).forEach(function(s){if(off(s))return;var d=doc(s.provider_id,s.provider);if(!seen[s.provider_id]){seen[s.provider_id]=1;d.visits.push(x.i);}d.here+=n(s.collected_here);d.disc+=n(s.discount);d.share+=n(s.doctor_fee);});});
  P.forEach(function(p){var d=doc(p.provider_id||('k:'+p.doctor_key),p.doctor_name);d.paid+=n(p.amount);d.payouts.push(p);});
- var discounts=[];visits.forEach(function(x){(x.v.services||[]).forEach(function(s,si){var d=discountOf(x.v,s);if(d)discounts.push(Object.assign({vi:x.i,si:si,at:x.v.at,patient:x.v.patient,service:s.name},d));});});
+ var discounts=[];visits.forEach(function(x){(x.v.services||[]).forEach(function(s,si){var d=off(s)?null:discountOf(x.v,s);if(d)discounts.push(Object.assign({vi:x.i,si:si,at:x.v.at,patient:x.v.patient,service:s.name},d));});});
  var by={},cashIn=0,cashOut=0,outAll=0,inAll=0;rows.forEach(function(r){var a=n(r.amount);if(r.direction==='in'){inAll+=a;by[r.method]=(by[r.method]||0)+a;if(r.method==='cash')cashIn+=a;}else if(r.direction==='out'){outAll+=-a;if(r.method==='cash')cashOut+=-a;}});
  var paidDoctors=P.reduce(function(t,p){return t+n(p.amount);},0),opening=null;
  /* opening balance comes only when allowed: managers, or everyone while the blind count is OFF (owner 2026-11-26, trial) */
@@ -55,7 +61,7 @@ function summaryHtml(D,manager){var s=D.sum,cashNet=s.cashIn-s.cashOut;
 function match(q,arr){if(!q)return true;q=q.trim().toLowerCase();return arr.some(function(x){return String(x||'').toLowerCase().indexOf(q)>=0;});}
 function listHtml(tab,D,q,chip){
  if(tab==='patients'){var L=D.visits.filter(function(x){return match(q,[x.v.patient,x.v.file_no,x.v.provider])&&(chip!=='flag'||x.flags.length);});
-  return L.length?'<div class="dm-list">'+L.map(function(x){return ln('v'+x.i,'<b>'+esc(x.v.patient)+'</b>'+tag(x.src[0],x.src[1]),esc(time(x.v.at)+' · '+(x.v.provider||''))+(x.flags.length?' · <span class="neg">'+esc(x.flags[0])+'</span>':''),money(x.here),!!x.flags.length);}).join('')+'</div>':'<p class="mv-empty">مفيش زيارات هنا.</p>';}
+  return L.length?'<div class="dm-list">'+L.map(function(x){return ln('v'+x.i,'<b>'+esc(x.v.patient)+'</b>'+tag(x.src[0],x.src[1])+(x.credited>0?tag('sp','اتحوّل رصيد'):''),esc(time(x.v.at)+' · '+(x.v.provider||''))+(x.flags.length?' · <span class="neg">'+esc(x.flags[0])+'</span>':''),money(x.here),!!x.flags.length);}).join('')+'</div>':'<p class="mv-empty">مفيش زيارات هنا.</p>';}
  if(tab==='doctors'){var Ld=D.doctors.map(function(d,i){return [d,i];}).filter(function(p){var d=p[0];return match(q,[d.name].concat(d.visits.map(function(i){return D.visits[i].v.patient;})))&&(chip!=='left'||d.share-d.paid>0.009);});
   return Ld.length?'<div class="dm-list">'+Ld.map(function(p){var d=p[0],left=d.share-d.paid;return ln('d'+p[1],'<b>'+esc(d.name)+'</b>',d.visits.length+' حالة · نصيبه '+money(d.share)+' · اتصرفله '+money(d.paid),'<span class="'+(left>0.009?'warn':'pos')+'">باقي '+money(Math.max(0,left))+'</span>');}).join('')+'</div>':'<p class="mv-empty">مفيش أطباء هنا.</p>';}
  var Lx=D.discounts.map(function(x,i){return [x,i];}).filter(function(p){return match(q,[p[0].patient,p[0].kind,p[0].service]);});
@@ -66,13 +72,14 @@ function popHtml(key,D,back,manager){var m;
  if((m=/^v(\d+)$/.exec(key))){var x=D.visits[+m[1]],v=x.v;if(!x)return '';
   return head(v.patient,'ملف '+(v.file_no||'—')+' · '+time(v.at)+' · '+(v.provider||'')+' · '+x.src[1],back)+
    (x.flags.length?'<div class="dm-flags">'+x.flags.map(function(f){return tag('red','⚠ '+f);}).join('')+'</div>':'')+
-   (v.services||[]).map(function(s,si){var d=discountOf(v,s),dk=d?D.discounts.findIndex(function(z){return z.vi===x.i&&z.si===si;}):-1;
+   (v.services||[]).map(function(s,si){if(off(s))return voidHtml(s);var d=discountOf(v,s),dk=d?D.discounts.findIndex(function(z){return z.vi===x.i&&z.si===si;}):-1;
     return '<div class="dm-kv"><h4>'+esc(s.name)+(s.provider&&s.provider!==v.provider?' — '+esc(s.provider):'')+'</h4>'+r('السعر',money(s.gross))+
      (d?'<button type="button" class="dm-r" data-dm-open="x'+dk+'"><span>الخصم — '+esc(d.kind)+' '+d.pct+'٪ ‹</span><b class="neg">'+minus(d.amt)+'</b></button>':r('الخصم','—'))+
      r('المستحق',money(s.due),'tot')+(n(s.claim)>0?r('على جهة التأمين',money(s.claim)):'')+
      r('اتحصّل',(n(s.collected_total)+n(s.claim)<n(s.due)-0.009?'<span class="neg">':'<span class="pos">')+money(s.collected_total)+'</span>')+
      ((s.payments||[]).length?r('طريقة الدفع',esc(s.payments.map(function(p){return methodLabel(p.method)+' '+n(p.amount).toLocaleString('en-US')+(p.receipt_no?' · إيصال '+p.receipt_no:'');}).join(' + '))):'')+
      (n(s.collected_total)>n(s.collected_here)+0.009?r('اتحصّل في وردية تانية',money(n(s.collected_total)-n(s.collected_here))):'')+'</div>';}).join('')+
+   receiptsHtml(v)+creditHtml(x)+
    ((v.fixes||[]).length?'<div class="dm-kv"><h4>تصحيح طريقة الدفع</h4>'+v.fixes.map(function(f){return r(time(f.at)+' · '+(f.by||''),'<span class="warn">'+esc(methodLabel(f.from)+' ← '+methodLabel(f.to)+' · '+n(f.amount).toLocaleString('en-US'))+'</span>');}).join('')+'</div>':'')+
    '<div class="dm-kv"><h4>التوزيع</h4>'+r('نصيب الطبيب',money(x.share))+(x.plat?r('نصيب '+(x.platName||'المنصة'),money(x.plat)):'')+(x.ref?r('عمولة الترشيح',money(x.ref)):'')+'</div>';}
  if((m=/^d(\d+)$/.exec(key))){var d=D.doctors[+m[1]];if(!d)return '';var left=d.share-d.paid;
@@ -89,12 +96,25 @@ function popHtml(key,D,back,manager){var m;
  if(key==='sum/disc')return head(manager?'الخصومات':'الخصومات اللي عملتها','',back)+(D.discounts.length?'<div class="dm-list">'+D.discounts.map(function(z,i){return ln('x'+i,'<b>'+esc(z.patient)+'</b>',esc(z.kind+' '+z.pct+'٪'),'<span class="neg">'+minus(z.amt)+'</span>');}).join('')+'</div>':'<p class="mv-empty">مفيش خصومات.</p>');
  if(key==='sum/cash'){var op=s.opening!=null;return head(op?'المفروض في الدرج':'صافي النقدي في ورديتك','نقدي بس',back)+'<div class="dm-kv">'+(op?r('رصيد أول الوردية',money(s.opening)):'')+r('نقدي داخل',money(s.cashIn))+r('نقدي خارج',minus(s.cashOut))+r(op?'المفروض في الدرج':'الصافي',money((op?s.opening:0)+s.cashIn-s.cashOut),'tot')+'</div>'+blindHtml(D);}
  return '';}
+function payLine(p){return methodLabel(p.method)+' '+n(p.amount).toLocaleString('en-US')+(p.receipt_no?' · إيصال '+p.receipt_no:'');}
+function voidHtml(s){var q=s.void||{};
+ return '<div class="dm-kv" data-dm-void><h4><s>'+esc(s.name)+'</s> '+tag('red','اتلغت')+(s.provider?' — '+esc(s.provider):'')+'</h4>'+r('السعر','<s>'+money(s.gross)+'</s>')+
+  r('اتحصّل',money(s.collected_total))+((s.payments||[]).length?r('طريقة الدفع',esc(s.payments.map(payLine).join(' + '))):'')+
+  r('سبب الإلغاء',esc(q.reason||'—'))+r('طلب الإلغاء',esc((q.by||'—')+(q.at?' · '+time(q.at):'')))+r('اعتمده',esc(q.approved_by||'—'))+
+  (n(q.to_credit)>0?r('اتحوّل رصيد للمريض','<span class="warn">'+money(q.to_credit)+'</span>','tot'):'')+'</div>';}
+function receiptsHtml(v){var seen={},L=[];(v.services||[]).forEach(function(s){(s.payments||[]).forEach(function(p){var k=(p.receipt_no||'')+'|'+p.method+'|'+p.at;if(seen[k]){seen[k].amount+=n(p.amount);return;}seen[k]={receipt_no:p.receipt_no,method:p.method,amount:n(p.amount),at:p.at};L.push(seen[k]);});});
+ return L.length?'<div class="dm-kv" data-dm-receipts><h4>الإيصالات</h4>'+L.map(function(p){return r((p.receipt_no?'إيصال '+p.receipt_no:'بدون رقم')+' · '+methodLabel(p.method)+(p.at?' · '+time(p.at):''),money(p.amount));}).join('')+'</div>':'';}
+function creditHtml(x){var c=x.cr;if(!c&&!(x.credited>0))return '';
+ if(!c)return '<div class="dm-kv" data-dm-credit><h4>رصيد المريض</h4>'+r('اتحوّل رصيد للمريض','<span class="warn">'+money(x.credited)+'</span>','tot')+'</div>';
+ return '<div class="dm-kv" data-dm-credit><h4>رصيد المريض</h4>'+r('اتحوّل رصيد للمريض','<span class="warn">'+money(c.to)+'</span>')+
+  c.uses.map(function(u){return r('اتخصم منه على زيارة '+(u.visit_no!=null?'#'+u.visit_no:'')+' ('+(u.service||'خدمة')+')'+(u.at?' · '+time(u.at):''),'<span class="neg">'+minus(u.amount)+'</span>');}).join('')+
+  r('فاضل رصيد',money(c.left),'tot')+'</div>';}
 /* blind count switch (owner 2026-11-26 «نأجل تطبيق العد الأعمى مؤقتا»): state for managers, a button for SA / FM */
 function blindHtml(D){var b=D.blind;if(!b||!b.manager)return '';
  return '<div class="dm-kv"><h4>العدّ الأعمى للكاشير</h4>'+r('الحالة',b.on?'<span class="pos">شغّال — الكاشير مش بيشوف رصيد أول الوردية ولا المفروض في الدرج</span>':'<span class="warn">متوقف (فترة تجريبية) — الكاشير بيشوف المفروض في الدرج</span>')+
   (b.can?'<button type="button" class="dm-r" data-dm-blind="'+(b.on?'off':'on')+'"><span>'+(b.on?'وقّف العدّ الأعمى':'شغّل العدّ الأعمى')+' ‹</span><b>'+(b.on?'الكاشير هيشوف المفروض في الدرج':'الكاشير مش هيشوفه')+'</b></button>':'')+'</div>';}
 /* ---------- export ---------- */
-function table(tab,D){if(tab==='patients')return {head:['الوقت','المريض','رقم الملف','الطبيب','المصدر','المستحق','اتحصّل هنا','الخصم','نصيب الطبيب','المنصة','الترشيح','ملاحظات'],rows:D.visits.map(function(x){return [time(x.v.at),x.v.patient,x.v.file_no||'',x.v.provider||'',x.src[1],x.due,x.here,x.disc,x.share,x.plat,x.ref,x.flags.join(' · ')];})};
+function table(tab,D){if(tab==='patients')return {head:['الوقت','المريض','رقم الملف','الطبيب','المصدر','المستحق','اتحصّل هنا','الخصم','نصيب الطبيب','المنصة','الترشيح','ملاحظات'],rows:D.visits.map(function(x){return [time(x.v.at),x.v.patient,x.v.file_no||'',x.v.provider||'',x.src[1],x.due,x.here,x.disc,x.share,x.plat,x.ref,x.flags.concat(x.credited>0?['اتحوّل رصيد '+money(x.credited)]:[]).join(' · ')];})};
  if(tab==='doctors')return {head:['الطبيب','الحالات','اتحصّل من حالاته','الخصومات','نصيبه','اتصرفله','الباقي'],rows:D.doctors.map(function(d){return [d.name,d.visits.length,d.here,d.disc,d.share,d.paid,Math.max(0,d.share-d.paid)];})};
  return {head:['الوقت','المريض','الخدمة','نوع الخصم','النسبة','القيمة','عمله','اعتمده'],rows:D.discounts.map(function(z){return [time(z.at),z.patient,z.service,z.kind,z.pct+'%',z.amt,z.by,z.ok];})};}
 var TITLE={patients:'حركات اليوم — المرضى',doctors:'حركات اليوم — الأطباء',discounts:'حركات اليوم — الخصومات'};
@@ -145,5 +165,5 @@ function mount(host,opts){opts=opts||{};
  var handle=null;paint();
  handle=ORIG(orig,Object.assign({},opts,{rpc:rpc}));
  return Object.assign({},handle,{dayState:st,openDetail:open});}
-SM.mount=mount;SM.__day=true;SM.dayHelpers={build:build,discountOf:discountOf,table:table};
+SM.mount=mount;SM.__day=true;SM.dayHelpers={build:build,discountOf:discountOf,table:table,creditTrail:creditTrail};
 })();
