@@ -43,9 +43,19 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  const row=page.locator(`[data-doctor-grades] [data-dg-row="${provider}"]`);
  assert.equal(await row.locator('[data-dg-grade]').inputValue(),'');assert.equal(await page.locator('[data-doctor-grades] [data-dg-missing]').isVisible(),true);
  await page.fill('[data-doctor-grades] [data-dg-q]','لا يوجد طبيب بالاسم ده');assert.equal(await row.isHidden(),true,'search filters');await page.fill('[data-doctor-grades] [data-dg-q]','');
- await row.locator('[data-dg-grade]').selectOption('assistant_professor');await row.locator('[data-dg-save]').click();
- await page.waitForFunction(p=>{const s=document.querySelector(`[data-doctor-grades] [data-dg-row="${p}"] [data-dg-grade]`);return s&&s.value==='assistant_professor'&&!document.querySelector('[data-doctor-grades] [data-dg-missing]');},provider);
- let g=await rpc('clinic_reception_doctor_grades',{p_workspace:w});assert.equal(g.doctors.find(x=>x.provider_id===provider).grade,'assistant_professor');
+ // owner + Dr. Dina 2026-11-30: only استشاري / أخصائي are offered; «أستاذ مساعد» is hidden from the choice, not deleted
+ assert.deepEqual(await row.locator('[data-dg-grade] option').evaluateAll(o=>o.map(x=>x.value)),['','consultant','specialist'],'picker: two grades only');
+ await row.locator('[data-dg-grade]').selectOption('specialist');await row.locator('[data-dg-save]').click();
+ await page.waitForFunction(p=>{const s=document.querySelector(`[data-doctor-grades] [data-dg-row="${p}"] [data-dg-grade]`);return s&&s.value==='specialist'&&!document.querySelector('[data-doctor-grades] [data-dg-missing]');},provider);
+ let g=await rpc('clinic_reception_doctor_grades',{p_workspace:w});assert.equal(g.doctors.find(x=>x.provider_id===provider).grade,'specialist');
+ await page.locator('[data-doctor-grades] .modal-close').click();assert.equal(await page.locator('[data-doctor-grades]').count(),0,'✕ closes');
+ // a doctor who already has «أستاذ مساعد» (saved before 2026-11-30) keeps it: shown, selected, marked, and a re-save keeps it
+ await rpc('clinic_reception_set_doctor_grade',{p_workspace:w,p_provider:provider,p_grade:'assistant_professor'});
+ await gb.click();await page.waitForSelector('[data-doctor-grades] [data-dg-row]');
+ assert.equal(await row.locator('[data-dg-grade]').inputValue(),'assistant_professor','old value kept and selected');
+ assert.match(await row.locator('[data-dg-grade] option[value="assistant_professor"]').textContent(),/قديمة — مش في الاختيار/);
+ await row.locator('[data-dg-save]').click();await page.waitForFunction(()=>!document.querySelector('[data-doctor-grades] [data-dg-save][disabled]'));
+ g=await rpc('clinic_reception_doctor_grades',{p_workspace:w});assert.equal(g.doctors.find(x=>x.provider_id===provider).grade,'assistant_professor','re-save keeps it');
  await page.locator('[data-doctor-grades] .modal-close').click();assert.equal(await page.locator('[data-doctor-grades]').count(),0,'✕ closes');
  // booking form: the chosen doctor's grade under the doctor field
  await page.locator('[data-rx-action="back"]').first().click().catch(()=>{});await page.locator('[data-rx-section="patients"]').click();
@@ -64,5 +74,5 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  assert.match(await page.locator(`[data-doctor-grades] [data-dg-row="${provider}"]`).textContent(),/أستاذ مساعد/);
  await page.keyboard.press('Escape');await page.locator('[data-doctor-grades] .modal-close').click().catch(()=>{});
  assert(!errors.length,errors.join('\n'));
- console.log('PASS doctor grade UI (real reception screen + server functions): settings button → screen, search, save «أستاذ مساعد» (owner), ✕ closes, booking form shows the grade, reception user read-only without «حفظ»');
+ console.log('PASS doctor grade UI (real reception screen + server functions): settings button → screen, search, picker offers استشاري/أخصائي only, save أخصائي (owner), an existing «أستاذ مساعد» kept + marked + re-save keeps it, ✕ closes, booking form shows the grade, reception user read-only without «حفظ»');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
