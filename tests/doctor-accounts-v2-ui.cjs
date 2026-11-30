@@ -74,6 +74,9 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // «اصرف» only when payable now > 0; green; opens the dues screen
   assert.equal(await page.locator('.dav2-row[data-da-key="EMP-000003"] [data-fin-action="doctor-dues"]').count(),0);
   const pay=page.locator('.dav2-row[data-da-key="EMP-000001"] [data-fin-action="doctor-dues"]');assert.equal(await pay.evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(47, 125, 92)');
+  assert.equal(await pay.evaluate(b=>getComputedStyle(b).backgroundColor),await page.evaluate(()=>{const x=document.createElement('i');x.style.color='var(--c-positive,#2F7D5C)';document.body.appendChild(x);const c=getComputedStyle(x).color;x.remove();return c;}),'the approved green');
+  await pay.hover();await page.waitForTimeout(250);assert.equal(await pay.evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(47, 125, 92)','hover keeps the same green');assert.match(await pay.evaluate(b=>getComputedStyle(b).filter),/brightness\(0\.9\)/,'hover only darkens');
+  if(SHOTS&&width===1280){await pay.screenshot({path:SHOTS+'/pay-hover-'+role+'.png'});await page.mouse.move(0,0);await page.waitForTimeout(250);await pay.screenshot({path:SHOTS+'/pay-normal-'+role+'.png'});}
   await pay.click();await page.waitForTimeout(250);let md=page.locator('.fc-modal');assert.ok(await md.isVisible(),'«اصرف» modal');await md.locator('.modal-close').click();
   await page.locator('.dav2-row[data-da-key="EMP-000002"] .dav2-stm').click();await page.waitForTimeout(250);md=page.locator('.fc-modal');assert.match(await md.innerText(),/حساب الدكتور/);await md.locator('.modal-close').click();
   await page.locator('.dav2-row[data-da-key="EMP-000002"] .dav2-more > summary').click();await page.locator('.dav2-row[data-da-key="EMP-000002"] .dav2-more [data-fin-action="open-disbursement"]').click();await page.waitForTimeout(250);
