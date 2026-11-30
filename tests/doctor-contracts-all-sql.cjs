@@ -8,18 +8,27 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   create function my_admin_id() returns uuid language sql stable as $$select nullif(current_setting('app.me',true),'')::uuid$$;
   create function clinic_finance.allowed(p text) returns boolean language sql stable as $$select exists(select 1 from perms where admin=my_admin_id() and action=p)$$;
   create function clinic_finance.require_access(p text) returns uuid language plpgsql as $$begin if not clinic_finance.allowed(p) then raise exception 'ليس لديك صلاحية لهذه العملية المالية' using errcode='42501';end if;return my_admin_id();end $$;
-  create table clinic_finance.doctor_contracts(id uuid primary key default gen_random_uuid(),doctor_key text,doctor_name text,status text,created_by uuid,created_at timestamptz default now());`);
+  create table clinic_finance.doctor_contracts(id uuid primary key default gen_random_uuid(),doctor_key text,doctor_name text,status text,created_by uuid,created_at timestamptz default now(),valid_from date default '2026-01-01',valid_to date default '2099-12-31',ended_at timestamptz);
+  create table clinic_finance.test_flags(id uuid primary key default gen_random_uuid(),record_type text,record_key text,unflagged_at timestamptz,deleted_at timestamptz);`);
  const FM=id(),ACC=id(),REC=id();await q("insert into admins values($1,'financial_manager'),($2,'accountant'),($3,'reception')",[FM,ACC,REC]);
  await q("insert into perms values($1,'view'),($1,'review'),($2,'view'),($2,'create')",[FM,ACC]);
  await q(`insert into clinic_finance.doctor_contracts(doctor_key,doctor_name,status,created_by,created_at)
    select 'EMP-'||lpad((1+g%60)::text,3,'0'),'د. '||(1+g%60),'active',$1,timestamptz '2026-01-01'+g*interval '1 hour' from generate_series(0,539) g`,[FM]);
  await q("insert into clinic_finance.doctor_contracts(doctor_key,doctor_name,status,created_by) values('EMP-900','د. مرفوض','rejected',$1),('EMP-901','د. معلّق','pending',$2)",[FM,ACC]);
+ // ending soon / expired / ended (all on doctor EMP-001), and the owner's test doctor (flagged) + an unflagged old flag
+ await q("update clinic_finance.doctor_contracts set valid_to=(now() at time zone 'Africa/Cairo')::date+10 where id in (select id from clinic_finance.doctor_contracts where doctor_key='EMP-001' order by created_at limit 2)");
+ await q("update clinic_finance.doctor_contracts set valid_to='2026-01-31' where id in (select id from clinic_finance.doctor_contracts where doctor_key='EMP-002' order by created_at limit 1)");
+ await q("update clinic_finance.doctor_contracts set ended_at=now() where id in (select id from clinic_finance.doctor_contracts where doctor_key='EMP-003' order by created_at limit 1)");
+ await q("insert into clinic_finance.doctor_contracts(doctor_key,doctor_name,status,created_by) values('EMP-000059','اختبار - طبيب تجربة','active',$1),('EMP-777','د. علامة اتشالت','active',$1)",[FM]);
+ await q("insert into clinic_finance.test_flags(record_type,record_key) values('doctor_key','EMP-000059')");await q("insert into clinic_finance.test_flags(record_type,record_key,unflagged_at) values('doctor_key','EMP-777',now())");
  await db.exec(M);
  const as=async who=>{await q("select set_config('app.me',$1,false)",[who]);return (await one("select public.clinic_finance_doctor_contracts_all() r")).r;};
- let r=await as(FM);assert.equal(r.total,542);assert.equal(r.contracts.length,542,'no 500 cap');assert.deepEqual(r.by_status,{active:540,rejected:1,pending:1});assert.equal(r.doctors,62);assert.equal(r.truncated,false);
- r=await as(ACC);assert.equal(r.total,541,'accountant: active + own pending');assert.equal(r.contracts.length,541);assert.ok(!r.contracts.some(c=>c.status==='rejected'));
+ let r=await as(FM);assert.equal(r.total,543);assert.equal(r.contracts.length,543,'no 500 cap');assert.deepEqual(r.by_status,{active:541,rejected:1,pending:1});assert.equal(r.doctors,63);assert.equal(r.truncated,false);
+ assert.ok(!r.contracts.some(c=>c.doctor_key==='EMP-000059'),'flagged test doctor hidden');assert.deepEqual(r.test_keys,['EMP-000059']);assert.ok(r.contracts.some(c=>c.doctor_key==='EMP-777'),'unflagged → shown');
+ assert.equal(r.active_now,539,'541 active − 1 expired − 1 ended');assert.equal(r.ending_30,2);assert.equal(r.doctors_active,61,'60 + EMP-777');
+ r=await as(ACC);assert.equal(r.total,542,'accountant: active + own pending');assert.equal(r.contracts.length,542);assert.ok(!r.contracts.some(c=>c.status==='rejected'));
  await assert.rejects(as(REC),/صلاحية/,'no finance view → refused');
  await assert.rejects(db.exec(M),/تم تطبيق هذا الملف من قبل/);
  await db.exec(R);assert.equal((await one("select to_regprocedure('public.clinic_finance_doctor_contracts_all()') x")).x,null);
- console.log('PASS doctor contracts all SQL: every visible contract (542 for reviewer, 541 for accountant), server counts by status + doctors, refused without view, idempotent, rollback.');
+ console.log('PASS doctor contracts all SQL: every visible contract (543 reviewer / 542 accountant), server counts (status, doctors, active now, ending 30), test-flagged doctor hidden, refused without view, idempotent, rollback.');
 })().catch(e=>{console.error(e);process.exit(1);});
