@@ -17030,12 +17030,12 @@
       "reviewed": true
     },
     {
-      "title": "اسم المريض أو رقم الملف أو التليفون أو الدكتور",
+      "title": "بحث: اسم أو ملف أو تليفون",
       "labels": [
-        "اسم المريض أو رقم الملف أو التليفون أو الدكتور"
+        "بحث: اسم أو ملف أو تليفون"
       ],
-      "text": "اكتب جزء من اسم المريض أو رقم ملفه أو تليفونه أو اسم الدكتور علشان تلاقي الحجز.",
-      "article": "booking-flow",
+      "text": "اكتب جزء من اسم المريض أو رقم ملفه أو تليفونه أو اسم الدكتور علشان تلاقي الحجز في جدول اليوم.",
+      "article": "booking-timeline",
       "tabs": [
         "reception_services"
       ],
@@ -17062,6 +17062,19 @@
       ],
       "text": "اختار الحالة الفعلية أو فلتر العرض حسب هذه الشاشة. تغيير الفلتر لا ينقل المستند لمرحلة جديدة، والحالة التنفيذية لها إجراء وصلاحية مستقلان.",
       "article": "personal",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب للبحث",
+      "labels": [
+        "اكتب للبحث"
+      ],
+      "text": "جوه قايمة «الطبيب» أو «الحالة»: اكتب جزء من الاسم والقايمة بتصغر للي يطابق، وبعدين دوس على اختيارك أو ✕ للقفل.",
+      "article": "booking-timeline",
       "tabs": [
         "reception_services"
       ],
@@ -23306,6 +23319,19 @@
       "reviewed": true
     },
     {
+      "title": "اسم المريض أو رقم الملف أو التليفون أو الدكتور",
+      "labels": [
+        "اسم المريض أو رقم الملف أو التليفون أو الدكتور"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم ملفه أو تليفونه أو اسم الدكتور علشان تلاقي الحجز.",
+      "article": "booking-flow",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "يوم التشغيل",
       "labels": [
         "يوم التشغيل"
@@ -25062,9 +25088,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2180,
-    "labels": 1597,
+    "definitions": 2181,
+    "labels": 1599,
     "files": 183,
-    "groups": 1711
+    "groups": 1713
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

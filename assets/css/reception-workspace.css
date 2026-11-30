@@ -297,3 +297,37 @@
 .rx-collect-once-btns{display:flex;gap:8px;flex-wrap:wrap}
 .ab-pay{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#F1F4F8;color:#525B6F;white-space:nowrap}.ab-pay.ok{background:#E6F2EC;color:#2F7D5C}.ab-pay.wait{background:#FFF3E0;color:#8A4B00}
 .ab-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.ab-chip{padding:6px 12px;border-radius:999px;border:1px solid #D5DEEE;background:#F1F4F8;font:inherit;font-size:13px;min-height:44px;cursor:pointer}.ab-chip.on{background:#0F369D;color:#fff;border-color:#0F369D}
+/* Owner 2026-11-30: today orange in the week strip; compact one-line chips + filter pills with a searchable popover */
+.rx-tl-wd.today span,.rx-tl-wd.today b{color:#F15A22;font-weight:800}
+.rx-tl-wd.today{box-shadow:inset 0 0 0 2px #F15A22}
+.rx-tl-wd.on:not(.today){background:#eef2fb}
+.rx-tl-wd.on.today{background:#F15A22;box-shadow:none}
+.rx-tl-wd.on.today span,.rx-tl-wd.on.today b{color:#fff}
+.rx-tl-wd.on.today i{background:#fff}
+.rx-tl-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}
+.rx-tl-chips{flex-wrap:nowrap;gap:6px}
+.rx-tl-chips .rx-tl-stat{flex:1 1 0;min-width:0;justify-content:center;padding:5px 6px;white-space:nowrap}
+.rx-tl-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:relative}
+.rx-tl-tools .rx-tl-search{display:block;flex:1 1 140px;min-width:120px}
+.rx-tl-tools .rx-tl-search input{min-height:38px;padding:6px 12px;border-radius:999px}
+.rx-tl-pair{display:flex;gap:6px;flex:none}
+.rx-tl-pill{position:static;display:inline-flex;align-items:center;border:1px solid rgba(15,54,157,.18);border-radius:999px;background:#fff;min-height:38px}
+.rx-tl-pillbtn{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#16212E;padding:6px 12px;min-height:38px;border-radius:999px;cursor:pointer;white-space:nowrap;max-width:46vw}
+.rx-tl-pilltx{overflow:hidden;text-overflow:ellipsis}
+.rx-tl-pill.is-set{background:#0F369D;border-color:#0F369D}
+.rx-tl-pill.is-set .rx-tl-pillbtn{color:#fff;padding-inline-end:4px}
+.rx-tl-pillx{border:0;background:rgba(255,255,255,.18);color:#fff;width:26px;height:26px;border-radius:50%;margin-inline-end:6px;font-size:12px;cursor:pointer;display:grid;place-items:center}
+.rx-tl-pillx[hidden]{display:none}
+.rx-tl-pillbtn:focus-visible,.rx-tl-pillx:focus-visible,.rx-tl-popopt:focus-visible,.rx-tl-popx:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.rx-tl-pop{position:absolute;top:calc(100% + 6px);inset-inline:0;z-index:40;width:auto;max-width:420px;margin-inline-start:auto;display:grid;gap:8px;padding:10px;border-radius:16px;background:#fff;border:1px solid rgba(15,54,157,.14);box-shadow:0 18px 40px rgba(15,54,157,.18)}
+.rx-tl-pophead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rx-tl-pophead b{font-size:14px;color:#16212E}
+.rx-tl-popx{border:0;background:#f2f4f7;color:#16212E;width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer}
+.rx-tl-popq{width:100%;box-sizing:border-box;min-height:38px;padding:6px 12px;border:1px solid rgba(15,54,157,.18);border-radius:10px;font:inherit}
+.rx-tl-poplist{display:grid;gap:2px;max-height:260px;overflow:auto}
+.rx-tl-popopt{text-align:start;border:0;background:transparent;font:inherit;font-size:14px;padding:9px 10px;border-radius:10px;color:#16212E;cursor:pointer}
+.rx-tl-popopt:hover{background:#eef2fb}
+.rx-tl-popopt.on{background:#0F369D;color:#fff;font-weight:700}
+.rx-tl-popopt[hidden],.rx-tl-popnone[hidden]{display:none}
+.rx-tl-popnone{margin:4px;color:#667085;font-size:13px}
+@media (max-width:400px){.rx-tl-chips .rx-tl-stat{gap:3px;padding:5px 4px}.rx-tl-chips .rx-tl-stat span{font-size:12px}.rx-tl-chips .rx-tl-stat b{font-size:14px}.rx-tl-pillbtn{font-size:12.5px;padding:6px 9px}}
