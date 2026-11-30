@@ -1,0 +1,28 @@
+/* One shelf for every floating button (owner 2026-11-30, mockup docs/ui-references/mockups/20261130/dock2.html, help 412).
+   floating-dock.js stacks the existing buttons bottom→top in a fixed order (↑ · ⚡ · ؟ · سيا · 💬, then shift / approvals / coach) by setting
+   left+bottom inline — the buttons stay where their own scripts created them, so no handler moves. Here: ONE style (46px, translucent white,
+   thin #dbe2ef line, 2px line icon in #0F369D; ⚡ in #F15A22), hover/focus/long-press = scale 1.08 + full colour + name tooltip. */
+.fd-item{position:fixed!important;right:auto!important;top:auto!important;inset-inline-end:auto!important;width:46px!important;height:46px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;
+ border:1px solid #dbe2ef!important;border-radius:50%!important;background:rgba(255,255,255,.88)!important;color:#0F369D!important;font-size:0!important;line-height:0!important;gap:0!important;
+ box-shadow:0 2px 8px rgba(15,54,157,.10)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;touch-action:manipulation;z-index:1190!important;
+ transition:transform .15s,background .15s,color .15s,box-shadow .15s}
+.fd-item[hidden]{display:none!important}
+.fd-item svg{width:22px!important;height:22px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none}
+.fd-item>span:not(.fd-badge):not(.dc-launch-icon){display:none!important}
+.fd-item .dc-launch-icon{display:grid!important;place-items:center}
+.fd-acc{color:#F15A22!important}
+.fd-item:hover,.fd-item:focus-visible,.fd-item.fd-tip-on{background:#0F369D!important;color:#fff!important;border-color:#0F369D!important;transform:scale(1.08);box-shadow:0 10px 24px rgba(15,54,157,.30)!important;outline:none}
+.fd-acc:hover,.fd-acc:focus-visible,.fd-acc.fd-tip-on{background:#F15A22!important;border-color:#F15A22!important;box-shadow:0 10px 24px rgba(241,90,34,.35)!important}
+.fd-item:focus-visible{outline:3px solid #F15A22!important;outline-offset:3px!important}
+.fd-item::after{content:attr(data-fd-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#16212E;color:#fff;font-size:12.5px;line-height:1.4;padding:5px 10px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .12s;font-weight:400}
+.fd-item:hover::after,.fd-item:focus-visible::after,.fd-item.fd-tip-on::after{opacity:1}
+.fd-item .fd-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#F15A22;color:#fff;font-size:10.5px;line-height:14px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid #fff;box-sizing:border-box}
+.fd-item .fd-badge[hidden]{display:none}
+/* the approvals pill keeps its words (it carries a count) — it only joins the shelf */
+.fd-wide{width:auto!important;min-width:46px!important;padding:0 14px!important;border-radius:23px!important;font-size:13px!important;line-height:1.2!important;background:#0F369D!important;color:#fff!important;display:inline-flex!important;gap:6px!important}
+.fd-wide::after{display:none}
+/* the shelf hides while any modal is open */
+body.fd-modal .fd-item{visibility:hidden!important;pointer-events:none!important}
+body.fd-has-dock{padding-bottom:calc(var(--fd-h,0px) + 16px)!important}
+@media print{.fd-item{display:none!important}}
+@media(prefers-reduced-motion:reduce){.fd-item{transition:none}.fd-item:hover,.fd-item:focus-visible,.fd-item.fd-tip-on{transform:none}}

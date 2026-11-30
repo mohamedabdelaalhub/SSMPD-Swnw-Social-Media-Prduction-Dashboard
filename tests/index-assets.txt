@@ -105,6 +105,7 @@ assets/css/reports-center.css
 assets/css/review-before-money.css
 assets/css/role-landing.css
 assets/css/scroll-top.css
+assets/css/floating-dock.css
 assets/css/select-search.css
 assets/css/service-mapping-review.css
 assets/css/service-select-search.css
@@ -370,6 +371,7 @@ assets/js/role-landing.js
 assets/js/roles.js
 assets/js/schedule-history.js
 assets/js/scroll-top.js
+assets/js/floating-dock.js
 assets/js/search-destinations.js
 assets/js/section-icons.js
 assets/js/select-search.js
