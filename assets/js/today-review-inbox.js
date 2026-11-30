@@ -144,6 +144,16 @@
      small «استلام» (same dialog + RPC as before; no «استلام الكل» — money is received one by one). Tapping the line shows counted /
      expected / difference and what happens. Shifts with a difference or older than 24 h come first, then the oldest; 4 shown, then
      «عرض الكل (N)», with a name search when there are more than 9. The register is written once (or as small headings when several). */
+  /* Owner 2026-11-30 («عايز الورديات زرار برضه لما احب اشوف التفاصيل ادوس عليه يفتحهالي»): every long group inside «💰 الخزن» is ONE closed
+     button with its count (orange + «⚠ N» when something needs attention); the main treasury card stays visible. Open/closed per user. */
+  function grpOpen(g) { try { return w.localStorage.getItem(foldKey() + '.' + g) === '1'; } catch (_) { return !!state['grp_' + g]; } }
+  function grpSet(g, on) { state['grp_' + g] = on; try { w.localStorage.setItem(foldKey() + '.' + g, on ? '1' : '0'); } catch (_) {} }
+  function grpHtml(g, label, n, urg, inner) {
+    var on = grpOpen(g);
+    return '<section class="tri-card tri-grp' + (urg ? ' is-urgent' : '') + (on ? ' is-open' : '') + '" data-tri-grp-sec="' + g + '"><button type="button" class="tri-grp-bar" data-tri-grp="' + g + '" aria-expanded="' + on + '"><h3>' + label + '</h3>' +
+      (n ? '<span class="tri-cnt">' + n + '</span>' : '') + (urg ? '<span class="tri-fold-urgent">⚠ ' + urg + '</span>' : '') + '<span class="tri-fold-caret" aria-hidden="true">' + (on ? '▴' : '▾') + '</span></button>' +
+      '<div class="tri-grp-body"' + (on ? '' : ' hidden') + '>' + inner + '</div></section>';
+  }
   function shiftFlag(it) { return Number(it.difference || 0) !== 0 || old(it.closed_at); }
   function shiftRow(it, showReg) {
     var k = key(it), diff = Number(it.difference || 0), open = !!state.open[k];
@@ -185,11 +195,11 @@
     var nReq = reqs.filter(function (x) { return !x.mine; }).length;
     var out = treasuryHtml(v.treasury);
     if (shifts.length || hand.length || openS.length) {
-      out += '<section class="tri-card" data-tri-shifts><div class="tri-ch"><h3>ورديات مستنية استلام</h3>' + (nShift ? '<span class="tri-cnt">' + nShift + '</span>' : '') + '</div>' +
-        shiftsHtml(shifts) + hand.map(itemHtml).join('') +
-        openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</section>';
+      var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || old(x.closed_at || x.at)); }).length;
+      out += grpHtml('shifts', 'ورديات مستنية استلام', nShift, shUrg, '<div data-tri-shifts>' + shiftsHtml(shifts) + hand.map(itemHtml).join('') +
+        openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
     }
-    if (reqs.length) out += '<section class="tri-card" data-tri-requests><div class="tri-ch"><h3>طلبات مستنية موافقة</h3>' + (nReq ? '<span class="tri-cnt">' + nReq + '</span>' : '') + '</div>' + reqs.map(itemHtml).join('') + '</section>';
+    if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, '<div data-tri-requests>' + reqs.map(itemHtml).join('') + '</div>');
     if (!nShift && !nReq && v.can_review) out += '<div class="tri-empty" data-tri-empty>مفيش حاجة مستنياك ✓</div>';
     return out;
   }
@@ -309,6 +319,7 @@
     h.querySelectorAll('[data-tri-details]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tri-details'); state.open[k] = !state.open[k]; h.__tri = null; paint(); }; });
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
+    h.querySelectorAll('[data-tri-grp]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tri-grp'); grpSet(g, !grpOpen(g)); h.__tri = null; paint(); }; });
     var all = h.querySelector('[data-tri-all]'); if (all) all.onclick = function () { state.allShifts = !state.allShifts; h.__tri = null; paint(); };
     var q = h.querySelector('[data-tri-q]'); if (q) q.oninput = function () {
       var f = w.SSMPDSelectSearch && w.SSMPDSelectSearch.norm, nz = function (v) { return f ? f(v) : String(v || '').toLowerCase(); }, t = nz(q.value).trim();

@@ -40,7 +40,14 @@ async function submit(t,note){const f=t.d.querySelector('.tri-modal form');f.ele
  {let sc=null;t.w.scrollTo=o=>{sc=o;};chipB.click();assert(!box.hidden,'header chip opens the fold');assert(sc&&typeof sc.top==='number','and scrolls to it');}
  assert(d.querySelector('[data-tri-treasury]').textContent.includes('48,250'),'treasury balance in English digits');
  assert(d.querySelector('[data-tri-shifts]').textContent.includes('عجز 50'),'shift shows the shortage');
- const reqs=d.querySelector('[data-tri-requests]');assert(reqs.textContent.includes('طلبات مستنية موافقة'));
+ // owner «عايز الورديات زرار برضه»: each long group is one closed button with its count (orange + ⚠ when urgent), remembered per user
+ const gS=d.querySelector('[data-tri-grp="shifts"]'),gR=d.querySelector('[data-tri-grp="requests"]');
+ assert(gS&&gR,'groups are buttons');assert.equal(gS.getAttribute('aria-expanded'),'false');assert(d.querySelector('[data-tri-shifts]').closest('.tri-grp-body').hidden,'shifts closed by default');
+ assert(gS.textContent.includes('ورديات مستنية استلام')&&gS.querySelector('.tri-cnt').textContent==='1'&&/⚠ 1/.test(gS.textContent),'shifts button: count + ⚠');
+ assert(gS.closest('.tri-grp').classList.contains('is-urgent'));assert(d.querySelector('[data-tri-treasury]')&&!d.querySelector('[data-tri-treasury]').closest('.tri-grp-body'),'main treasury stays a visible card');
+ gS.click();assert(!d.querySelector('[data-tri-shifts]').closest('.tri-grp-body').hidden,'button opens the shifts');assert.equal(t.w.localStorage.getItem('ssmpd.triFold.a1.shifts'),'1','remembered');
+ d.querySelector('[data-tri-grp="requests"]').click();
+ const reqs=d.querySelector('[data-tri-grp-sec="requests"]');assert(reqs.textContent.includes('طلبات مستنية موافقة'));assert(!d.querySelector('[data-tri-requests]').closest('.tri-grp-body').hidden);
  assert.equal(reqs.querySelector('.tri-cnt').textContent,'3','count excludes own request');
  const mine=reqs.querySelector('[data-tri-item="rx_request:q4"]');assert(!mine.querySelector('[data-tri-do="approve"]')&&mine.textContent.includes('لازم حد تاني'),'own item has no approve');
  assert.equal(d.querySelector('[data-tri-badge]').textContent,'4','badge = 3 requests + 1 shift');
@@ -97,6 +104,6 @@ async function submit(t,note){const f=t.d.querySelector('.tri-modal form');f.ele
  assert(e.d.querySelector('[data-tri-empty]').textContent.includes('مفيش حاجة مستنياك'));assert(!e.d.querySelector('[data-tri-badge]'));e.w.SSMPDReviewInbox.stop();e.w.close();
  // reception: no inbox and no RPC call
  const rc=await run('reception',fixture());assert(!rc.d.querySelector('[data-review-inbox]'));assert(!rc.calls.length,'no RPC for reception');rc.w.SSMPDReviewInbox.stop();rc.w.close();
- console.log('PASS today review inbox DOM: fold «💰 الخزن» closed by default below the timeline (bar + header chip, orange when urgent, remembered per user, tab jump opens it), treasury/shifts/requests for reviewers, mandatory note, existing RPCs (reception request, desk payout, finance request, reception shift), decided item disappears, own item without approve, badge, empty state, remount, nothing for reception.');
+ console.log('PASS today review inbox DOM: groups as closed buttons with counts (remembered), fold «💰 الخزن» closed by default below the timeline (bar + header chip, orange when urgent, remembered per user, tab jump opens it), treasury/shifts/requests for reviewers, mandatory note, existing RPCs (reception request, desk payout, finance request, reception shift), decided item disappears, own item without approve, badge, empty state, remount, nothing for reception.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

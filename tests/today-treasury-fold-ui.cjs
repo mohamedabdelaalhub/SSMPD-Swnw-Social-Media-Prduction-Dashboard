@@ -34,6 +34,9 @@ const css=['styles','dashboard-theme','reception-workspace','today-operations','
  await chip.click();await p.waitForTimeout(400);assert(await p.locator('[data-review-inbox]').isVisible(),'chip opens the fold');
  assert.equal(await p.evaluate(()=>localStorage.getItem('ssmpd.triFold.u1')),'1','remembered');
  // owner «الورديات يا عم، طويلة»: one short line per shift, flagged first, 4 shown, «عرض الكل», search > 9, register once, no «استلام الكل»
+ assert(await p.locator('[data-tri-treasury]').isVisible(),'main treasury card visible');assert(await p.locator('[data-tri-shifts]').isHidden(),'shifts group closed');
+ const gb=p.locator('[data-tri-grp="shifts"]');const gt=await gb.innerText();assert(/ورديات مستنية استلام/.test(gt)&&/10/.test(gt)&&/⚠ 2/.test(gt),'shifts button: '+gt);
+ await gb.click();assert(await p.locator('[data-tri-shifts]').isVisible(),'shifts open on tap');
  const rows=p.locator('[data-tri-shifts] .tri-row');assert.equal(await rows.count(),10);assert.equal(await p.locator('[data-tri-shifts] .tri-row:visible').count(),4,'4 shown @'+width);
  if(width<=420){const hs=await p.locator('[data-tri-shifts] .tri-row:visible').evaluateAll(l=>l.map(e=>e.getBoundingClientRect().height));assert(hs.every(h=>h<=64),'each shift is one short line: '+hs.join(','));}
  const first2=await p.locator('[data-tri-shifts] .tri-row:visible').evaluateAll(l=>l.slice(0,2).map(e=>e.classList.contains('is-flag')));assert.deepEqual(first2,[true,true],'difference / older than a day come first');
@@ -66,4 +69,4 @@ const css=['styles','dashboard-theme','reception-workspace','today-operations','
  if(process.env.SHOT_DIR)await p.screenshot({path:process.env.SHOT_DIR+'/today-fold-'+width+'.png'});
  assert.deepEqual(errs,[]);
  await p.close();}}finally{await b.close();}
- console.log('PASS «تشغيل اليوم» treasury fold + pills (super_admin 390/360, financial_manager 1280): treasury cards in one closed «💰 الخزن» fold below the timeline (header → first patient <400px), one-line summary, orange when urgent, header chip opens + remembers, «استلام» dialog inside, shifts one short line each (flagged first, 4 + «عرض الكل», name search, register once, no «استلام الكل»), pills with searchable popover/✕/reset, status chips wrap without being cut, number cards clear of the floating shelf on phones, no sideways scroll.');})().catch(e=>{console.error(e);process.exit(1);});
+ console.log('PASS «تشغيل اليوم» treasury fold + pills (super_admin 390/360, financial_manager 1280): treasury cards in one closed «💰 الخزن» fold below the timeline (header → first patient <400px), one-line summary, orange when urgent, header chip opens + remembers, «استلام» dialog inside, shifts group a closed button with count/⚠ (main treasury card visible), shifts one short line each (flagged first, 4 + «عرض الكل», name search, register once, no «استلام الكل»), pills with searchable popover/✕/reset, status chips wrap without being cut, number cards clear of the floating shelf on phones, no sideways scroll.');})().catch(e=>{console.error(e);process.exit(1);});

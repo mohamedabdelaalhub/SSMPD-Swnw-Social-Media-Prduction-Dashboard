@@ -69,3 +69,14 @@
 .tri-row-main:focus-visible{outline:3px solid #F15A22;outline-offset:2px;border-radius:8px}
 .tri-more{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .tri-q{flex:1 1 160px;min-height:34px;padding:4px 12px;border:1px solid rgba(15,54,157,.18);border-radius:999px;font:inherit;font-size:13px}
+/* Owner 2026-11-30 («عايز الورديات زرار برضه»): each long group is one closed button with its count */
+.tri-grp{padding:0!important;overflow:hidden}
+.tri-grp-bar{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border:0;background:transparent;font:inherit;color:#16212E;text-align:start;cursor:pointer}
+.tri-grp-bar h3{margin:0;font-size:15px}
+.tri-grp-bar:focus-visible{outline:3px solid #F15A22;outline-offset:-3px}
+.tri-grp.is-urgent{border-color:#F15A22!important}
+.tri-grp.is-open .tri-grp-bar{border-bottom:1px solid rgba(15,54,157,.10)}
+.tri-grp-body{padding:4px 10px 10px}
+.tri-grp-body[hidden]{display:none}
+/* phones: keep «استلام» / «اعتماد» clear of the floating shelf (46px at left:12px) */
+@media (max-width:520px){body.fd-has-dock .tri-fold>.tri{padding-inline-end:52px}}
