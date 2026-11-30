@@ -188,3 +188,8 @@
 .acs-main .dav2-how>summary{width:38px;padding:0;margin:0;display:grid;place-items:center}
 .dav2-how{margin:0!important}
 @media (max-width:760px){.acs-main .fc-section-head.dav2-head-row,.fc-section-head.dav2-head-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "t" "p"}}
+/* 390: chips on one line, «اعمل عقد ←» on the warning's line (main chat review 2026-11-30) */
+.dav2 .dav2-need.fc-da-pointer,.acs-main .dav2 .dav2-need{flex-wrap:nowrap}.dav2-need>span{flex:1 1 auto;min-width:0}.dav2-need .dav2-need-b{flex:none;white-space:nowrap}
+@media (max-width:760px){.dav2-chips{flex-wrap:nowrap;gap:6px;width:100%}.dav2-chip{height:30px;padding:0 9px;font-size:12px;gap:4px;white-space:nowrap;flex:0 1 auto;min-width:0}.dav2-chip bdi{padding:0 5px;font-size:11px}
+ .dav2-need{padding:8px 10px;font-size:12.5px;gap:8px}.dav2-need .dav2-need-b{height:32px;min-height:32px;padding:0 10px;font-size:12px}}
+.dav2-who small:not(.fc-sub){color:#8a94a6;font-size:12px}
