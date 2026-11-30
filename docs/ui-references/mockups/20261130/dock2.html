@@ -1,0 +1,93 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../../assets/fonts/BigVesta-Regular.woff2);font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../../assets/fonts/BigVesta-Bold.woff2);font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../../assets/fonts/Hiragino-W3.woff2);font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../../assets/fonts/Hiragino-W6.woff2);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;background:#e9edf5;font-size:15px}
+.stage{display:flex;gap:30px;padding:28px;justify-content:center;align-items:flex-start}
+.lbl{font-weight:700;color:#0F369D;margin:0 0 10px;font-size:17px}
+.phone{width:330px;height:640px;border-radius:26px;overflow:hidden;background:#f4f6fb;box-shadow:0 20px 50px rgba(15,54,157,.16);position:relative}
+.top{height:58px;background:#fff;border-bottom:1px solid #e3e8f2;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:700}
+.card{background:#fff;border-radius:16px;margin:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card b{font-size:16px}.card .num{float:left;font-size:26px;font-weight:700;color:#0F369D}.card p{color:#7a8597;margin:4px 0 0;font-size:13px}
+.dock{position:absolute;left:14px;bottom:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.f{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.88);border:1px solid #dbe2ef;color:#0F369D;box-shadow:0 2px 8px rgba(15,54,157,.10);position:relative;backdrop-filter:blur(6px)}
+.f svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f.acc{color:#F15A22}
+.f.hov{background:#0F369D;color:#fff;border-color:#0F369D;transform:scale(1.08);box-shadow:0 10px 24px rgba(15,54,157,.30)}
+.f.acc.hov{background:#F15A22;border-color:#F15A22;color:#fff;box-shadow:0 10px 24px rgba(241,90,34,.35)}
+.f .bd{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#F15A22;color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.tip{position:absolute;left:56px;white-space:nowrap;background:#16212E;color:#fff;font-size:12.5px;padding:5px 10px;border-radius:9px}
+.legend{width:330px;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(15,54,157,.12);font-size:13.5px;line-height:1.7}
+.legend h3{margin:0 0 6px;color:#0F369D;font-size:15px}.legend ul{margin:6px 0 0;padding-right:18px}
+.row{display:flex;align-items:center;gap:10px;margin:7px 0}.row .f{position:static;flex:none}
+.pair{display:flex;gap:10px;align-items:center}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1"/><path d="M12 17.6h.01"/></symbol>
+ <symbol id="i-sia" viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.4A7.5 7.5 0 1 1 20 12.5z"/><path d="M9 12.5h.01M12.5 12.5h.01M16 12.5h.01"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+</svg>
+<div class="stage">
+ <div>
+  <p class="lbl">موظف استقبال — عادي (من غير سيا)</p>
+  <div class="phone">
+   <div class="top">الرئيسية</div>
+   <div class="card"><span class="num">13</span><b>شغلك النهارده</b><p>3 تحصيل · 2 متابعة</p></div>
+   <div class="card"><span class="num">4</span><b>وصول سريع للأقسام</b><p>آخر كارت في الصفحة</p></div>
+   <div class="dock">
+    <div class="f"><svg><use href="#i-chat"/></svg><span class="bd">3</span></div>
+    <div class="f"><svg><use href="#i-help"/></svg></div>
+    <div class="f acc"><svg><use href="#i-bolt"/></svg></div>
+    <div class="f"><svg><use href="#i-up"/></svg></div>
+   </div>
+  </div>
+ </div>
+ <div>
+  <p class="lbl">لما الماوس يقف على زرار (أو ضغط مطوّل)</p>
+  <div class="phone">
+   <div class="top">الرئيسية</div>
+   <div class="card"><span class="num">13</span><b>شغلك النهارده</b><p>3 تحصيل · 2 متابعة</p></div>
+   <div class="card"><span class="num">4</span><b>وصول سريع للأقسام</b><p>آخر كارت في الصفحة</p></div>
+   <div class="dock">
+    <div class="f"><svg><use href="#i-chat"/></svg><span class="bd">3</span></div>
+    <div class="f"><svg><use href="#i-help"/></svg></div>
+    <div class="f acc hov"><svg><use href="#i-bolt"/></svg><span class="tip">إجراءات سريعة</span></div>
+    <div class="f"><svg><use href="#i-up"/></svg></div>
+   </div>
+  </div>
+ </div>
+ <div>
+  <p class="lbl">المالك / المدير (معاهم سيا)</p>
+  <div class="phone" style="height:470px">
+   <div class="top">الرئيسية</div>
+   <div class="card"><span class="num">33</span><b>متابعة الفريق</b><p>24 مهمة متأخرة</p></div>
+   <div class="dock">
+    <div class="f"><svg><use href="#i-chat"/></svg></div>
+    <div class="f hov"><svg><use href="#i-sia"/></svg><span class="tip">سيا — المساعد الإداري</span></div>
+    <div class="f"><svg><use href="#i-help"/></svg></div>
+    <div class="f acc"><svg><use href="#i-bolt"/></svg></div>
+   </div>
+  </div>
+  <div class="legend" style="margin-top:16px">
+   <h3>ستايل واحد لكل الأيقونات</h3>
+   <div class="row"><div class="pair"><div class="f acc"><svg><use href="#i-bolt"/></svg></div><div class="f acc hov"><svg><use href="#i-bolt"/></svg></div></div>إجراءات سريعة — البرتقاني بتاعنا</div>
+   <div class="row"><div class="pair"><div class="f"><svg><use href="#i-help"/></svg></div><div class="f hov"><svg><use href="#i-help"/></svg></div></div>اسأل المساعد (دليل الشرح)</div>
+   <div class="row"><div class="pair"><div class="f"><svg><use href="#i-sia"/></svg></div><div class="f hov"><svg><use href="#i-sia"/></svg></div></div>سيا — بدل الروبوت</div>
+   <div class="row"><div class="pair"><div class="f"><svg><use href="#i-chat"/></svg></div><div class="f hov"><svg><use href="#i-chat"/></svg></div></div>شات الفريق — أزرق زي الباقي</div>
+   <div class="row"><div class="pair"><div class="f"><svg><use href="#i-up"/></svg></div><div class="f hov"><svg><use href="#i-up"/></svg></div></div>لأول الصفحة</div>
+   <ul>
+    <li>كلهم: دايرة بيضا شفافة شوية + خط رفيع + أيقونة خط بنفس السُمك (حضور خفيف).</li>
+    <li>الماوس عليها: بتكبر شوية وتتلوّن بالكامل (أزرق، أو برتقاني لإجراءات سريعة) ويظهر اسمها.</li>
+    <li>عدد الرسايل على الشات بالبرتقاني بتاعنا.</li>
+    <li>سيا للمالك والإدارة بس — مش للاستقبال.</li>
+   </ul>
+  </div>
+ </div>
+</div>
+</body></html>
