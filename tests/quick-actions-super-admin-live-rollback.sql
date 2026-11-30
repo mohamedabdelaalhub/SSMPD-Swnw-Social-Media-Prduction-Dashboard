@@ -7,13 +7,15 @@
 -- Steps:
 --   0  context: SA found (roles), workspace live + live_enabled, SA open shift now?, collection registers assigned to SA, main register exists
 --   1  capabilities: clinic_reception.access(ws, view/book/collect/execute) evaluated with the SA identity
---   2  «مريض عايز يدفع»: clinic_reception_command collect, instapay 1 ج.م, no drawer → success (undone)
---   3  «في غلط في زيارة…»: receipt_fix_context (read) + visit_void_request (undone) on today's latest visit, if any
+--   2  «مريض عايز يدفع»: proof registered (clinic_reception_payment_proof, as the form does) then clinic_reception_command collect,
+--      instapay 1 ج.م, no drawer → success (undone)
+--   3  «في غلط في زيارة…»: receipt_fix_context (read) + visit_void_request (undone) on today's latest visit; if there is none, a visit is
+--      created in this transaction (book + arrive as the SA) to try them on
 --   4  «مريض جاي متابعة»: clinic_reception_follow_up 'board' (read) + access(ws,'book')
 --   5  «مريض عايز فلوسه ترجع»: clinic_booking_command is NOT called (the row only opens the advances list); booking_access('view') checked
 --   6  drawer status: clinic_finance_drawer_request 'status' → shift_id (what the sheet uses to show the drawer rows)
 --   7  drawer chain — only if SA has (or can open) his OWN collection shift: uses an open one, else opens one on a collection register
---      assigned to him (clinic_finance_open_shift); if none is assigned, a collection register is created FOR THIS TRANSACTION ONLY to prove
+--      assigned to him (clinic_finance_open_shift); if none is assigned, a collection register (with a cloned asset account) is created FOR THIS TRANSACTION ONLY to prove
 --      the chain (detail says so). Then: advance cash 1 (kept for the chain), shift expense tips 1 (undone), drawer request status,
 --      peer handover options (+ a real request of 1 to another open shift if one exists, undone), end_shift counts 1 (undone),
 --      «تحصيلاتي بالتفصيل» clinic_finance_day_movements().
@@ -35,7 +37,7 @@ end $f$;
 
 do $$
 declare sa uuid; sub uuid; gm uuid; gm_sub uuid; ws uuid; pt uuid; ap uuid; vis uuid; s uuid; reg uuid; created_reg boolean := false; other uuid;
-  r jsonb; t text; ok boolean; ret uuid; cnt int; mainreg boolean; emp text;
+  r jsonb; t text; ok boolean; ret uuid; cnt int; mainreg boolean; emp text; srcacc text; newacc text; parentreg uuid; prov uuid; svc uuid; newap uuid; slot timestamptz;
 begin
   select id, user_id into sa, sub from public.admins where (id::text like 'bd5a528f%' or user_id::text like 'bd5a528f%') and active limit 1;
   select id into ws from clinic_reception.workspaces where id::text like 'dc6e99a1%' and mode = 'live';
@@ -60,9 +62,11 @@ begin
   -- 2 collect instapay, no drawer
   select p.id into pt from clinic_reception.patients p where p.workspace_id = ws order by p.created_at desc limit 1;
   begin
+    t := 'DRY-SA-' || substr(md5(random()::text), 1, 10);
     execute 'set local role authenticated';
-    r := public.clinic_reception_command(ws, 'collect', jsonb_build_object('patient_id', pt, 'amount', '1', 'method', 'instapay',
-           'reference', 'DRY-SA-' || substr(md5(random()::text), 1, 10)), gen_random_uuid());
+    -- same as the form: register the transfer screenshot + operation number first (clinic_reception_payment_proof), then collect
+    perform public.clinic_reception_payment_proof(ws, t, ws::text || '/' || sa::text || '/dry-run-proof.jpg');
+    r := public.clinic_reception_command(ws, 'collect', jsonb_build_object('patient_id', pt, 'amount', '1', 'method', 'instapay', 'reference', t), gen_random_uuid());
     execute 'reset role';
     raise exception 'QA_OK:%', left(coalesce(r::text, 'ok'), 60);
   exception when others then
@@ -73,7 +77,33 @@ begin
   -- 3 fix visit: receipt fix context + visit void request on today's latest visit
   select a.id, v.id into ap, vis from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id
    where v.workspace_id = ws and (v.opened_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date order by v.opened_at desc limit 1;
-  if ap is null then insert into qa_live(step, ok, detail) values ('3 «في غلط في زيارة…»', null, 'no visit today — skipped');
+  if ap is null then
+    -- no visit today: create one inside this transaction (book → arrive) with the SA identity, the same commands the screens use
+    begin
+      -- first free slot today (Cairo) inside a doctor's availability, for an active service of his department
+      select x.pid, x.sid, x.t into prov, svc, slot from (
+        select pr.id pid, sv.id sid, g.t, sv.minutes from clinic_reception.availability av
+          join clinic_reception.providers pr on pr.id = av.provider_id and pr.active
+          join clinic_reception.services sv on sv.workspace_id = ws and sv.active and sv.department = pr.department
+          cross join lateral generate_series(greatest(av.starts_at, date_trunc('hour', now())), av.ends_at - make_interval(mins => sv.minutes), make_interval(mins => sv.minutes)) g(t)
+         where av.workspace_id = ws and av.ends_at > now() and (av.starts_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+           and not exists (select 1 from clinic_reception.appointments a2 where a2.workspace_id = ws and a2.provider_id = pr.id and a2.status not in ('cancelled','no_show')
+                            and a2.starts_at < g.t + make_interval(mins => sv.minutes) and a2.ends_at > g.t)) x order by x.t limit 1;
+      if slot is null then raise exception 'no free availability slot today to book on'; end if;
+      execute 'set local role authenticated';
+      r := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pt, 'provider_id', prov, 'service_id', svc,
+             'starts_at', to_char(slot at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'payer_kind', 'cash', 'confirm_duplicate', true), gen_random_uuid());
+      execute 'reset role';
+      select a.id into newap from clinic_reception.appointments a where a.workspace_id = ws and a.patient_id = pt order by a.created_at desc limit 1;
+      execute 'set local role authenticated';
+      r := public.clinic_reception_command(ws, 'arrive', jsonb_build_object('id', newap), gen_random_uuid());
+      execute 'reset role';
+      select a.id, v.id into ap, vis from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id where a.id = newap;
+      insert into qa_live(step, ok, detail) values ('3 visit created in this txn (book + arrive as SA)', ap is not null, 'visit ' || case when vis is null then 'missing' else 'ok' end);
+    exception when others then execute 'reset role'; insert into qa_live(step, ok, detail) values ('3 visit created in this txn', false, sqlerrm); end;
+    execute 'reset role';
+  end if;
+  if ap is null then insert into qa_live(step, ok, detail) values ('3 «في غلط في زيارة…»', false, 'no visit to try on');
   else
     begin execute 'set local role authenticated'; r := public.clinic_reception_receipt_fix_context(ws, ap); execute 'reset role';
       insert into qa_live(step, ok, detail) values ('3a receipt_fix_context (read)', true, 'keys=' || (select string_agg(k, ',') from jsonb_object_keys(r) k));
@@ -83,7 +113,8 @@ begin
       r := to_jsonb(public.clinic_reception_visit_void_request(ws, ap, 'تجربة صلاحية السوبر أدمن', gen_random_uuid())); execute 'reset role';
       raise exception 'QA_OK:void request created';
     exception when others then
-      insert into qa_live(step, ok, detail) values ('3b visit_void_request (undone)', sqlerrm like 'QA_OK:%' or sqlerrm !~* 'صلاحي|permission|غير مصرح|42501', sqlerrm);
+      insert into qa_live(step, ok, detail) values ('3b visit_void_request (undone)', sqlerrm like 'QA_OK:%' or sqlstate <> '42501',
+        case when sqlerrm like 'QA_OK:%' then sqlerrm else 'sqlstate ' || sqlstate || ' (not a permission refusal unless 42501): ' || sqlerrm end);
     end;
     execute 'reset role';
   end if;
@@ -111,8 +142,23 @@ begin
       and not exists (select 1 from clinic_finance.shifts x where x.register_id = r2.id and x.status = 'open' and x.ended_at is null) limit 1;
     if reg is null then
       begin
-        insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, assigned_to)
-          values ('QA dry-run SA drawer ' || substr(md5(random()::text), 1, 6), 0, sa, 'collection', sa) returning id into reg;
+        -- a collection register needs its own active postable asset account (register_guard, unique per register): clone the account of an
+        -- existing collection register under a new code, inside this transaction only
+        select r3.account_code, r3.parent_register_id into srcacc, parentreg from clinic_finance.registers r3
+         where r3.treasury_kind = 'collection' and r3.account_code is not null order by r3.created_at desc limit 1;
+        if srcacc is null then raise exception 'no collection register on live to copy an account from'; end if;
+        newacc := srcacc || '9';
+        while exists (select 1 from clinic_finance.accounts where code = newacc) loop newacc := newacc || '9'; end loop;
+        insert into clinic_finance.accounts select (jsonb_populate_record(null::clinic_finance.accounts, to_jsonb(a) || jsonb_build_object('code', newacc, 'name', 'QA dry-run SA drawer'))).*
+          from clinic_finance.accounts a where a.code = srcacc;
+        insert into clinic_finance.account_config select (jsonb_populate_record(null::clinic_finance.account_config, to_jsonb(c) || jsonb_build_object('code', newacc, 'is_system', false))).*
+          from clinic_finance.account_config c where c.code = srcacc;
+        if to_regclass('clinic_finance.cash_accounts') is not null then
+          execute 'insert into clinic_finance.cash_accounts select (jsonb_populate_record(null::clinic_finance.cash_accounts, to_jsonb(x) || jsonb_build_object(''code'', $1))).* from clinic_finance.cash_accounts x where x.code = $2'
+            using newacc, srcacc;
+        end if;
+        insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, assigned_to, account_code, parent_register_id)
+          values ('QA dry-run SA drawer ' || substr(md5(random()::text), 1, 6), 0, sa, 'collection', sa, newacc, parentreg) returning id into reg;
         created_reg := true;
       exception when others then insert into qa_live(step, ok, detail) values ('7 temp register for SA', false, sqlerrm); end;
     end if;
@@ -179,8 +225,9 @@ begin
     begin insert into qa_live(step, ok, detail) values ('8 GM access view/book/collect/execute',
       clinic_reception.access(ws,'view') = gm and clinic_reception.access(ws,'book') = gm and clinic_reception.access(ws,'collect') = gm and clinic_reception.access(ws,'execute') = gm, 'ok');
     exception when others then insert into qa_live(step, ok, detail) values ('8 GM access', false, sqlerrm); end;
-    begin execute 'set local role authenticated';
-      r := public.clinic_reception_command(ws, 'collect', jsonb_build_object('patient_id', pt, 'amount', '1', 'method', 'instapay', 'reference', 'DRY-GM-' || substr(md5(random()::text), 1, 10)), gen_random_uuid());
+    begin t := 'DRY-GM-' || substr(md5(random()::text), 1, 10); execute 'set local role authenticated';
+      perform public.clinic_reception_payment_proof(ws, t, ws::text || '/' || gm::text || '/dry-run-proof.jpg');
+      r := public.clinic_reception_command(ws, 'collect', jsonb_build_object('patient_id', pt, 'amount', '1', 'method', 'instapay', 'reference', t), gen_random_uuid());
       execute 'reset role'; raise exception 'QA_OK:gm collected';
     exception when others then insert into qa_live(step, ok, detail) values ('8 GM collect instapay 1 (undone)', sqlerrm like 'QA_OK:%', sqlerrm); end;
     execute 'reset role';
