@@ -15,7 +15,7 @@
   var LOCALE = 'ar-EG-u-nu-latn', POLL = 60000;
   var state = { data: null, loading: false, again: false, at: 0, hidden: {}, open: {} }, timer = null, observer = null;
 
-  var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
+  var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', receipt_amount_fix: 'تصحيح مبلغ إيصال', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
     refund: 'استرداد', doctor_payout: 'صرف أتعاب طبيب', supplier_payout: 'سداد مورد', expense: 'مصروف', fund: 'تغذية خزينة', waste: 'هالك',
     transfer_loss: 'فقد تحويل', claim_correction: 'تصحيح مطالبة', claim_submit: 'إعادة تقديم مطالبة', claim_contractual: 'تخفيض تعاقدي',
     claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة' };
@@ -85,11 +85,13 @@
     business: 'الطلب يتسجل ويترحّل في الحسابات.',
     booking_advance: 'المقدم يتأكد إنه وصل ويتسجل للمريض.',
     supplier: 'الحركة تترحّل في حساب المورد.',
+    receipt_amount_fix: 'مبلغ الإيصال يتصحح للمبلغ اللي اتدفع فعلاً (نفس رقم الإيصال): الفرق يتشال من الدرج ويرجع مطلوب على المريض، أو لو المريض دفع أكتر يتزود للدرج ويبقى رصيد للمريض. بيظهر في التقارير «تصحيح مبلغ إيصال» مش استرداد.',
+    credit_note_refund: 'سعر الخدمة يقل بالفرق، والفلوس اللي الموظف رجّعها كاش للمريض تتسجل استرداد من درجه في نفس القرار.',
     shift: 'الوردية تتقفل كمراجَعة، وأي فرق بيتسجل بسبب — من غير خصم تلقائي.',
     handover: 'المبلغ يتنقل من خزنة الوردية للخزينة الرئيسية (لازم تكون فاتح الخزينة الرئيسية باسمك).'
   };
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
