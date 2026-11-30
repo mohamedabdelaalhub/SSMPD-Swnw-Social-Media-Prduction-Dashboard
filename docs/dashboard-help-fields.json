@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2183,
-    "labels": 1599,
+    "definitions": 2186,
+    "labels": 1603,
     "files": 184,
-    "groups": 1713
+    "groups": 1717
   },
   "fields": [
     {
@@ -11195,6 +11195,26 @@
       "text_sha256": "539484bf949b68a63a254e1b32371f4832050afffb6f39f326ea5d1b79078e04"
     },
     {
+      "file": "main-treasury-count.js",
+      "label": "مثلاً: أجازة لحد الخميس",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-custody-take",
+      "text_sha256": "02ae9a9134e325890c051c4035bb7cd7c4134a60af4c15d82e48c3df7d00b201"
+    },
+    {
+      "file": "main-treasury-count.js",
+      "label": "ملاحظة الاستلام",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-custody-take",
+      "text_sha256": "965965dda51b333882bf8afc455b2b4c593c542c0c46de3ecf89ecacff275ff7"
+    },
+    {
       "file": "masa-archive.js",
       "label": "رقم التليفون أو الاسم",
       "name": "",
@@ -15348,23 +15368,23 @@
     },
     {
       "file": "reception-workspace.js",
-      "label": "اسم المريض أو رقم الملف أو التليفون أو الدكتور",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "reception_services",
-      "article": "booking-flow",
-      "text_sha256": "7b8c8896bea57949b6bde77b58a6ea77185a3846daaaa9b85b4e8d8c3fb7d491"
-    },
-    {
-      "file": "reception-workspace.js",
       "label": "بحث",
       "name": "",
-      "kind": "html",
+      "kind": "aria",
       "forms": [],
       "tab": "reception_services",
       "article": "personal",
       "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "بحث: اسم أو ملف أو تليفون",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "57e2a9afdfb02cb6dca3f798dac9eca20826657265bf4c4b94e3c0260e3ccdfc"
     },
     {
       "file": "reception-workspace.js",
@@ -15385,6 +15405,16 @@
       "tab": "reception_services",
       "article": "personal",
       "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "اكتب للبحث",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "8983fbceb8ac3e24fa2924cee14ff4e4da0e92ade59bf81f1a465276625c320a"
     },
     {
       "file": "reception-workspace.js",
