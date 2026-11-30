@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261130-408-finance-approvals",
+  "version": "20261129-402-finance-approvals",
   "articles": [
     {
       "id": "money-approvals-finance-only",
