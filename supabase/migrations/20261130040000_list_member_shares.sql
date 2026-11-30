@@ -5,6 +5,7 @@
 --   (not by our service), so it is filled when the list is imported and stays valid however the names are later linked to services;
 --   the service is found through clinic_prices.items (same list_id + external_code / external_name).
 --   member_share = «العضو يدفع» (member / spouse / children), parents_share = «الوالدين يدفعوا». Both are amounts in EGP, 0..total.
+--   parents_share NULL = «مش مغطى للوالدين» (the line is not covered for parents: they pay the whole price).
 -- Schema only: nothing reads it yet. Booking (reception picks «عضو / أسرة» or «والدين») and the coverage computed from these amounts
 -- come in a later PR. No price changes. Private table (RLS on, no grants); written only by migrations / SECURITY DEFINER code.
 -- Rollback: supabase/rollbacks/20261130040000_list_member_shares.rollback.sql
@@ -26,5 +27,5 @@ create table if not exists clinic_prices.list_member_shares(
 create index if not exists list_member_shares_code on clinic_prices.list_member_shares(list_id, external_code);
 alter table clinic_prices.list_member_shares enable row level security;
 revoke all on clinic_prices.list_member_shares from public, anon, authenticated;
-comment on table clinic_prices.list_member_shares is 'Union patient share per list line, as amounts (member / parents). Owner + Dr. Dina 2026-11-30.';
+comment on table clinic_prices.list_member_shares is 'Union patient share per list line, as amounts (member / parents; parents_share NULL = not covered for parents). Owner + Dr. Dina 2026-11-30.';
 commit;
