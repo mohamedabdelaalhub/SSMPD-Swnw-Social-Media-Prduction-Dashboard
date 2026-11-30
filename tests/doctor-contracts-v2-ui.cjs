@@ -30,7 +30,8 @@ async function boot(browser,width,role){const page=await browser.newPage({viewpo
    financeDoctorAccounts:async()=>ACC,financeHrStaff:async()=>HR,financeContractServices:async()=>ALL.map(c=>({code:c.service_scope,name:'خدمة '+c.service_scope.replace('S','رقم ')})),financeContractDepartments:async()=>[],financeFixedFeeEnabled:async()=>false,financeLinesEnabled:async()=>true,
    financeDoctorCommand:async(a,p,k)=>{calls.push(['financeDoctorCommand',a,p]);return {};},financeDoctorStatement:async()=>({summary:{},invoices:[]}),
    client:{rpc:async(n,a)=>{calls.push([n,a]);if(n==='clinic_finance_contract_signature_status')return {data:SIG};return {data:{}};}}};`});
- for(const f of ['finance-cash','finance-controls','finance-doctors','finance-channels','finance-doctor-accounts','finance-contract-signature','contract-marketing','doctor-contracts-v2'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ // index.html order
+ for(const f of ['finance-controls','finance-doctors','finance-channels','finance-doctor-payout','finance-doctor-accounts','finance-doctor-dues','doctor-contracts-ui','finance-contract-signature','contract-marketing','doctor-contracts-v2','finance-cash'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(()=>{SSMPDFinanceCash.render(document.getElementById('root'));});await page.waitForTimeout(200);return {page,errors};}
 const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offsetParent!==null).length);
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{
@@ -123,7 +124,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
    assert.equal(await page.locator('.fc-da-table').evaluate(n=>n.innerText.includes('اختبار - طبيب تجربة')),false,'test doctor hidden in accounts');
    const over=await page.locator('.fc-da-table').evaluate(t=>{const box=t.querySelector('.fc-table')||t,c=box.getBoundingClientRect(),scroll=getComputedStyle(box).overflowX==='auto'&&box.scrollWidth>box.clientWidth+1;
      return {scroll,out:[...t.querySelectorAll('button,summary')].filter(b=>!(b.closest('.fc-da-more')&&b.tagName!=='SUMMARY')).filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.left<c.left-1||r.right>c.right+1);}).length,ov:getComputedStyle(box).overflowX};});
-   assert.equal(over.ov,'auto','the accounts table scrolls inside its card when it has to');
+   if(await page.locator('.fc-da-table .fc-table').count())assert.equal(over.ov,'auto','the accounts table scrolls inside its card when it has to');
    assert.ok(over.out===0||over.scroll,'«كشف الحساب» and the next button never spill out of the card at '+w2+' (inside it, or reachable by the card\'s own scroll)');
    if(w2===1000)assert.equal(over.out,0,'at 1000px every button fits without scrolling');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0,'no page overflow at '+w2);
@@ -132,7 +133,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   assert.equal(await page.locator('[data-dcv2-filter="nocontract"]').getAttribute('aria-pressed'),'true','pointer opens «من غير عقد»');
   assert.deepEqual((await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc))).sort(),['EMP-000071','EMP-000072']);
   assert.equal(await vis(page,'.fc-filters input[name="from"]'),0);
-  await page.evaluate(()=>SSMPDFinanceCash.navigate('doctor-accounts'));await page.waitForTimeout(300);assert.ok(await vis(page,'.fc-filters input[name="from"]')>0,'period back on «حساب الأطباء»');
+  await page.evaluate(()=>SSMPDFinanceCash.navigate('doctor-accounts'));await page.waitForTimeout(300);assert.ok(await vis(page,'.fc-filters input[name="from"]')>0||await page.locator('[data-da-period-btn]').isVisible(),'period back on «حساب الأطباء» (fields, or the period button of its new look)');
   assert.deepEqual(errors,[],'no page errors');await page.close();}
  console.log('PASS doctor contracts v2 1280/390 owner+accountant: 5 server numbers, period hidden here only, test doctor hidden, HR doctors first + «＋ إضافة عقد», next-step per state (review / send N / renew / statement), filters + counts, paging to every doctor, search + dept, contracts table + per-contract send (RPC) + prefilled new contract, ⋯ keeps every command, «؟» ✕, top buttons; «حساب الأطباء» pointer names + opens «من غير عقد», no overflow at 1000/390.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
