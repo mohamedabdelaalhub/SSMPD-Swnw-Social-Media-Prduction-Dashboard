@@ -1,0 +1,159 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../../assets/fonts/BigVesta-Regular.woff2);font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../../assets/fonts/BigVesta-Bold.woff2);font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../../assets/fonts/Hiragino-W3.woff2);font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../../assets/fonts/Hiragino-W6.woff2);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;background:#e9edf5;font-size:14px}
+.stage{display:flex;gap:30px;padding:26px;justify-content:center;align-items:flex-start}
+.lbl{font-weight:700;color:#0F369D;margin:0 0 10px;font-size:17px}
+.desk{width:1080px;background:#f4f6fb;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(15,54,157,.16);position:relative}
+.phone{width:390px;background:#f4f6fb;border-radius:26px;overflow:hidden;box-shadow:0 20px 50px rgba(15,54,157,.16);position:relative}
+.top{height:60px;background:#fff;border-bottom:1px solid #e3e8f2;display:flex;align-items:center;gap:10px;padding:0 18px}
+.top .bk{width:38px;height:38px;border-radius:12px;border:1px solid #dfe5f0;display:grid;place-items:center;color:#0F369D;font-size:18px}
+.top b{font-size:18px}.top small{color:#7a8597;font-size:12px;display:block}
+.main{padding:18px 22px 26px 22px;padding-left:80px}
+.ph{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ph .t{flex:1}.ph h1{margin:0;font-size:22px;color:#0F369D}.ph p{margin:4px 0 0;color:#6b7587;font-size:13.5px}
+.ph .crumb{font-size:12px;color:#8a94a6;margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:11px;border:1px solid #d6ddea;background:#fff;color:#0F369D;font-weight:700;font-size:13.5px;white-space:nowrap}
+.btn.p{background:#0F369D;color:#fff;border-color:#0F369D}
+.btn.o{background:#F15A22;color:#fff;border-color:#F15A22}
+.btn.s{height:32px;padding:0 11px;font-size:12.5px;border-radius:9px}
+.btn.q{width:38px;padding:0;justify-content:center}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.k{background:#fff;border-radius:14px;padding:12px 14px;border:1px solid #e6eaf2;position:relative}
+.k b{font-size:24px;color:#0F369D;display:block;line-height:1.1}.k span{color:#6b7587;font-size:12.5px}
+.k.warn b{color:#F15A22}.k.warn{border-color:#fbd6c7;background:#fff8f4}
+.k.on{outline:2px solid #0F369D}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #e6eaf2;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.chip{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;border:1px solid #d6ddea;background:#fff;font-size:13px;color:#16212E}
+.chip i{font-style:normal;font-size:11.5px;background:#eef1f7;border-radius:999px;padding:1px 7px;color:#516079}
+.chip.on{background:#0F369D;color:#fff;border-color:#0F369D}.chip.on i{background:rgba(255,255,255,.2);color:#fff}
+.chip.w i{background:#fde4d8;color:#c2410c}
+.srch{flex:1;min-width:200px;height:36px;border:1px solid #d6ddea;border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#8a94a6;font-size:13px}
+.sel{height:36px;border:1px solid #d6ddea;border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px}
+.list{background:#fff;border:1px solid #e6eaf2;border-radius:14px;overflow:hidden}
+.lh{display:grid;grid-template-columns:2.2fr 1fr .8fr 1fr 1.3fr 1.6fr;gap:10px;padding:9px 16px;background:#f7f8fc;color:#6b7587;font-size:12px;font-weight:700;border-bottom:1px solid #e6eaf2}
+.row{display:grid;grid-template-columns:2.2fr 1fr .8fr 1fr 1.3fr 1.6fr;gap:10px;padding:12px 16px;align-items:center;border-bottom:1px solid #eef1f6}
+.row.need{box-shadow:inset -3px 0 0 #F15A22}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:36px;height:36px;border-radius:50%;background:#e7eefc;color:#0F369D;display:grid;place-items:center;font-weight:700;flex:none}
+.who b{display:block;font-size:14px}.who small{color:#8a94a6;font-size:12px}
+.car{color:#0F369D;font-size:13px;width:14px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.g{background:#e6f3ec;color:#2F7D5C}.r{background:#fdeceb;color:#D0402A}.y{background:#fff1e8;color:#c2410c}.n{background:#eef1f7;color:#516079}
+.acts{display:flex;gap:6px;justify-content:flex-start}
+.more{width:32px;height:32px;border-radius:9px;border:1px solid #d6ddea;display:grid;place-items:center;color:#516079}
+.sub{background:#fbfcfe;padding:4px 16px 12px 16px;border-bottom:1px solid #eef1f6}
+.st{width:100%;border-collapse:collapse;font-size:12.8px;background:#fff;border:1px solid #e6eaf2;border-radius:10px;overflow:hidden}
+.st th{background:#f4f6fb;color:#6b7587;font-weight:700;text-align:right;padding:7px 10px;font-size:12px}
+.st td{padding:8px 10px;border-top:1px solid #eef1f6}
+.sel2{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+.sel2 span{color:#6b7587;font-size:12.5px}
+.dock{position:absolute;left:14px;bottom:16px;display:flex;flex-direction:column;gap:10px}
+.f{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);border:1px solid #dbe2ef;color:#0F369D}
+.f svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.f.acc{color:#F15A22}
+.n1{position:absolute;background:#F15A22;color:#fff;font-size:12px;font-weight:700;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;box-shadow:0 4px 10px rgba(241,90,34,.35)}
+.legend{width:1080px;background:#fff;border-radius:16px;padding:16px 20px;box-shadow:0 10px 30px rgba(15,54,157,.12);font-size:13.5px;line-height:1.75;margin-top:16px}
+.legend h3{margin:0 0 6px;color:#0F369D;font-size:16px}.legend ol{margin:0;padding-right:20px;columns:2;column-gap:36px}
+.legend .k2{display:inline-block;background:#F15A22;color:#fff;border-radius:999px;width:20px;height:20px;text-align:center;font-weight:700;font-size:12px;line-height:20px;margin-left:4px}
+.m .main{padding:12px 12px 170px 12px}
+.mc{background:#fff;border:1px solid #e6eaf2;border-radius:14px;padding:12px;margin-bottom:10px}
+.mc.need{box-shadow:inset -3px 0 0 #F15A22}
+.mh{display:flex;align-items:center;gap:10px}.mh .t{flex:1}
+.mrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.kscroll{display:flex;gap:8px;overflow:hidden;margin-bottom:10px}
+.kscroll .k{min-width:120px;padding:9px 11px}.kscroll .k b{font-size:20px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1"/><path d="M12 17.6h.01"/></symbol>
+ <symbol id="i-sia" viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+</svg>
+<div class="stage">
+<div>
+ <p class="lbl">الكمبيوتر — «عقود الأطباء» (الأسامي والأرقام مثال)</p>
+ <div class="desk">
+  <div class="top"><div class="bk">→</div><div><small>مركز عيادات سونو التخصصية</small><b>الحسابات</b></div></div>
+  <div class="main">
+   <div class="ph"><div class="t"><div class="crumb">الحسابات › الصرف والمستحقات</div><h1>عقود الأطباء</h1><p>نسبة كل دكتور على كل خدمة أو قسم، ومدة سريانها، وحالة توقيعها.</p></div>
+    <span class="btn q" title="إزاي بتتحسب الأتعاب؟">؟</span><span class="btn">طلب صرف مستحقات</span><span class="btn p">＋ إضافة عقد</span></div>
+   <div class="kpis">
+    <div class="k"><b>49</b><span>دكتور عليه عقود</span></div>
+    <div class="k"><b>540</b><span>عقد ساري</span></div>
+    <div class="k warn on"><b>2</b><span>دكتور من غير عقد</span></div>
+    <div class="k warn"><b>31</b><span>دكتور عقوده مش موقّعة</span></div>
+    <div class="k warn"><b>4</b><span>عقد بينتهي خلال 30 يوم</span></div>
+   </div>
+   <div class="bar">
+    <span class="chip">الكل <i>51</i></span>
+    <span class="chip on">محتاجين حاجة منك <i>35</i></span>
+    <span class="chip w">من غير عقد <i>2</i></span>
+    <span class="chip w">مش موقّع <i>31</i></span>
+    <span class="chip w">بينتهي قريب <i>4</i></span>
+    <span class="chip">منتهي / مرفوض <i>1</i></span>
+    <span class="srch">🔍 ابحث باسم الدكتور أو الكود أو الخدمة…</span>
+    <span class="sel">القسم: الكل ▾</span>
+   </div>
+   <div class="list">
+    <div class="lh"><span>الدكتور</span><span>القسم</span><span>العقود</span><span>النسبة</span><span>الحالة</span><span>الخطوة الجاية</span></div>
+    <div class="row need"><div class="who"><span class="car">‹</span><span class="av">ر</span><div><b>د. رانيا فؤاد</b><small>EMP-000071 · موارد بشرية</small></div></div><span>جلدية</span><span>—</span><span>—</span><span class="tag y">من غير عقد</span><div class="acts"><span class="btn s o">＋ إضافة عقد</span><span class="more">⋯</span></div></div>
+    <div class="row need"><div class="who"><span class="car">‹</span><span class="av">م</span><div><b>د. مصطفى عادل</b><small>EMP-000072 · موارد بشرية</small></div></div><span>عظام</span><span>—</span><span>—</span><span class="tag y">من غير عقد</span><div class="acts"><span class="btn s o">＋ إضافة عقد</span><span class="more">⋯</span></div></div>
+    <div class="row need"><div class="who"><span class="car">⌄</span><span class="av">ل</span><div><b>أ/ لينا الحسيني</b><small>EMP-000010</small></div></div><span>علاج طبيعي</span><span>12</span><span>20% – 50%</span><span class="tag r">2 مش موقّعين</span><div class="acts"><span class="btn s p">إرسال 2 للتوقيع</span><span class="more">⋯</span></div></div>
+    <div class="sub">
+     <div class="sel2"><span>12 عقد · 10 موقّعين · 2 مستنيين توقيع</span><span class="btn s">＋ عقد جديد للينا</span></div>
+     <table class="st"><tr><th>الخدمة / القسم</th><th>النسبة</th><th>من</th><th>إلى</th><th>التوقيع</th><th></th></tr>
+      <tr><td>كشف منزلي 1500</td><td>الطبيب 750 (50%)</td><td>26-11-2026</td><td>مفتوح</td><td><span class="tag r">مش موقّع</span></td><td><span class="btn s">إرسال للتوقيع</span> <span class="more" style="display:inline-grid">⋯</span></td></tr>
+      <tr><td>اتفاق أ/ لينا الحسيني</td><td>20%</td><td>15-11-2026</td><td>مفتوح</td><td><span class="tag r">مش موقّع</span></td><td><span class="btn s">إرسال للتوقيع</span> <span class="more" style="display:inline-grid">⋯</span></td></tr>
+      <tr><td>جلسة علاج طبيعي</td><td>30%</td><td>01-10-2026</td><td>30-09-2027</td><td><span class="tag g">✓ موقّع</span></td><td><span class="btn s">عرض الإقرار</span></td></tr>
+     </table>
+    </div>
+    <div class="row"><div class="who"><span class="car">‹</span><span class="av">أ</span><div><b>أحمد صابر</b><small>EMP-000005</small></div></div><span>تمريض</span><span>22</span><span>10% – 20%</span><span class="tag r">2 مش موقّعين</span><div class="acts"><span class="btn s p">إرسال 2 للتوقيع</span><span class="more">⋯</span></div></div>
+    <div class="row"><div class="who"><span class="car">‹</span><span class="av">أ</span><div><b>احمد علاء الدين</b><small>EMP-000011</small></div></div><span>باطنة</span><span>19</span><span>20%</span><span class="tag y">بينتهي خلال 12 يوم</span><div class="acts"><span class="btn s">تجديد</span><span class="more">⋯</span></div></div>
+    <div class="row"><div class="who"><span class="car">‹</span><span class="av">ش</span><div><b>د. شريف إبراهيم</b><small>EMP-000014</small></div></div><span>أسنان</span><span>8</span><span>35%</span><span class="tag g">✓ كله موقّع</span><div class="acts"><span class="btn s">كشف الحساب</span><span class="more">⋯</span></div></div>
+   </div>
+   <p style="color:#8a94a6;font-size:12px;margin:10px 2px 0">عرض 6 من 35 · كل الصفحات بتتحمّل من السيرفر بالعدد الحقيقي (مش أول 500 بس)</p>
+  </div>
+  <div class="dock"><div class="f"><svg><use href="#i-sia"/></svg></div><div class="f"><svg><use href="#i-help"/></svg></div><div class="f acc"><svg><use href="#i-bolt"/></svg></div></div>
+  <span class="n1" style="top:92px;right:240px">1</span>
+  <span class="n1" style="top:168px;right:8px">2</span>
+  <span class="n1" style="top:262px;right:8px">3</span>
+  <span class="n1" style="top:340px;right:8px">4</span>
+  <span class="n1" style="top:392px;left:150px">5</span>
+  <span class="n1" style="top:520px;right:8px">6</span>
+ </div>
+ <div class="legend">
+  <h3>اللي اتغيّر</h3>
+  <ol>
+   <li><span class="k2">1</span>فوق: العنوان وسطر شرح واحد، و«＋ إضافة عقد» زرار أساسي واضح. «إزاي بتتحسب الأتعاب؟» بقت «؟» صغيرة.</li>
+   <li><span class="k2">2</span>أرقام سريعة، وكل رقم بيتداس عليه بيفلتر: من غير عقد، مش موقّع، بينتهي قريب.</li>
+   <li><span class="k2">3</span>فلاتر بالعدد + بحث بالاسم أو الكود أو الخدمة + القسم. بتفتح على «محتاجين حاجة منك».</li>
+   <li><span class="k2">4</span>كل دكتور سطر واحد: القسم، وعدد العقود، والنسبة، والحالة بلون. الدكاترة اللي ملهمش عقد بيظهروا أول حاجة بخط برتقاني.</li>
+   <li><span class="k2">5</span>زرار واحد بس للخطوة الجاية: «إضافة عقد»، أو «إرسال 2 للتوقيع» مرة واحدة، أو «تجديد»، أو «كشف الحساب». الباقي في ⋯.</li>
+   <li><span class="k2">6</span>دوس على الدكتور تفتح عقوده في جدول مرتب (الخدمة، والنسبة، والمدة، والتوقيع). كل عقد زراره جنبه.</li>
+   <li>شريط «طبيبين ملهمش عقد» في «حساب الأطباء» بيفتح هنا على فلتر «من غير عقد» على طول.</li>
+   <li>الدكتور التجريبي متخفي من القوايم. فترة «من/إلى» بتاعة الحسابات العامة مش ظاهرة في التاب ده، وبترجع في «حساب الأطباء».</li>
+  </ol>
+ </div>
+</div>
+<div>
+ <p class="lbl">الموبايل</p>
+ <div class="phone m">
+  <div class="top"><div class="bk">→</div><div><small>الحسابات › الصرف والمستحقات</small><b>عقود الأطباء</b></div><span style="margin-right:auto" class="btn s p">＋ عقد</span></div>
+  <div class="main">
+   <div class="kscroll"><div class="k warn on"><b>2</b><span>من غير عقد</span></div><div class="k warn"><b>31</b><span>مش موقّع</span></div><div class="k warn"><b>4</b><span>بينتهي قريب</span></div></div>
+   <div class="srch" style="background:#fff;margin-bottom:8px">🔍 ابحث باسم الدكتور أو الكود…</div>
+   <div style="display:flex;gap:6px;overflow:hidden;margin-bottom:10px"><span class="chip on">محتاجين حاجة <i>35</i></span><span class="chip">الكل <i>51</i></span><span class="chip">القسم ▾</span></div>
+   <div class="mc need"><div class="mh"><span class="av">ر</span><div class="t"><b>د. رانيا فؤاد</b><br><small style="color:#8a94a6">جلدية · EMP-000071</small></div><span class="tag y">من غير عقد</span></div><div class="mrow"><span class="btn s o" style="flex:1;justify-content:center">＋ إضافة عقد</span><span class="more">⋯</span></div></div>
+   <div class="mc need"><div class="mh"><span class="av">ل</span><div class="t"><b>أ/ لينا الحسيني</b><br><small style="color:#8a94a6">علاج طبيعي · 12 عقد · 20%–50%</small></div><span class="tag r">2 مش موقّعين</span></div><div class="mrow"><span class="btn s p" style="flex:1;justify-content:center">إرسال 2 للتوقيع</span><span class="btn s">العقود ‹</span><span class="more">⋯</span></div></div>
+   <div class="mc"><div class="mh"><span class="av">أ</span><div class="t"><b>احمد علاء الدين</b><br><small style="color:#8a94a6">باطنة · 19 عقد · 20%</small></div><span class="tag y">بينتهي خلال 12 يوم</span></div><div class="mrow"><span class="btn s" style="flex:1;justify-content:center">تجديد</span><span class="btn s">العقود ‹</span><span class="more">⋯</span></div></div>
+   <div class="mc"><div class="mh"><span class="av">ش</span><div class="t"><b>د. شريف إبراهيم</b><br><small style="color:#8a94a6">أسنان · 8 عقود · 35%</small></div><span class="tag g">✓ موقّع</span></div></div>
+  </div>
+  <div class="dock"><div class="f"><svg><use href="#i-sia"/></svg></div><div class="f"><svg><use href="#i-help"/></svg></div><div class="f acc"><svg><use href="#i-bolt"/></svg></div></div>
+ </div>
+</div>
+</div>
+</body></html>
