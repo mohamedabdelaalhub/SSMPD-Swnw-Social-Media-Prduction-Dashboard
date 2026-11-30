@@ -3,6 +3,8 @@
 // as the owner (create + review) and an accountant (create only), 1280 and 390 (+1000 for «حساب الأطباء»). Every button is pressed.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const SHOTS=process.env.DCV2_SHOTS||'';
+// every stylesheet index.html loads, in its order (what the live page really has)
+const CSS=[...fs.readFileSync('index.html','utf8').matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]).filter(f=>fs.existsSync(f));
 const today='2026-11-30';
 const mk=(i,key,name,o)=>Object.assign({id:'c'+i,doctor_key:key,doctor_name:name,service_scope:'S'+i,valid_from:'2026-01-01',valid_to:'2027-06-30',rate:20+(i%4)*10,fee_kind:'percent',base_scope:'service',deduction:'none',basis:'performed',status:'active',reference:'R-'+key,created_by:'maker',created_at:new Date(Date.UTC(2026,0,1)+i*36e5).toISOString()},o||{});
 const all=[];for(let i=0;i<540;i++){const n=1+(i%49);all.push(mk(i,'EMP-'+String(n).padStart(6,'0'),'د. طبيب '+n));}
@@ -20,12 +22,12 @@ const ACC={doctors:[{doctor_key:'EMP-000001',doctor_name:'د. طبيب 1 باس�
 async function boot(browser,width,role){const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://dcv2.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><style>@media (min-width:900px){.acs{display:grid;grid-template-columns:240px minmax(0,1fr)}.acs-rail{background:#eef1f7;min-height:200px}}@media (max-width:899px){.acs-rail{display:none}}</style><main id="view-container" style="padding:12px"><div class="acs"><nav class="acs-rail" aria-hidden="true"></nav><div class="acs-main"><div id="root"></div></div></div></main></body></html>'}));
  await page.route('**/*.woff2',r=>{const f='assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
- await page.goto('https://dcv2.test/');for(const f of ['styles','finance-cash','finance-doctors-look','finance-today','accounting-shell','dashboard-theme'])if(fs.existsSync('assets/css/'+f+'.css'))await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
+ await page.goto('https://dcv2.test/');for(const f of CSS)await page.addStyleTag({content:fs.readFileSync(f,'utf8')});
  await page.addScriptTag({content:`window.calls=[];window.SSMPDToast={show(){}};window.SSMPDAuth={currentAdmin:{id:'me',role:${JSON.stringify(role==='owner'?'super_admin':'accountant')}}};
   const ALL=${JSON.stringify(all)},COUNTS=${JSON.stringify(counts)},SIG=${JSON.stringify(sig)},HR=${JSON.stringify(HR)},ACC=${JSON.stringify(ACC)};
   window.SSMPDDb={financeSnapshot:async()=>({today:'${today}',me:'me',can_create:true,can_review:${role==='owner'},doctor_contracts:ALL.slice(-500),invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],registers:[],shifts:[],doctor_allocations:[],doctor_payouts:[],doctor_balances:[],stock_catalog:[],people:[]}),
    financeDoctorContractsAll:async()=>{calls.push(['all']);return Object.assign({contracts:JSON.parse(JSON.stringify(ALL))},COUNTS);},
-   financeDoctorAccounts:async()=>ACC,financeHrStaff:async()=>HR,financeContractServices:async()=>[],financeContractDepartments:async()=>[],financeFixedFeeEnabled:async()=>false,financeLinesEnabled:async()=>true,
+   financeDoctorAccounts:async()=>ACC,financeHrStaff:async()=>HR,financeContractServices:async()=>ALL.map(c=>({code:c.service_scope,name:'خدمة '+c.service_scope.replace('S','رقم ')})),financeContractDepartments:async()=>[],financeFixedFeeEnabled:async()=>false,financeLinesEnabled:async()=>true,
    financeDoctorCommand:async(a,p,k)=>{calls.push(['financeDoctorCommand',a,p]);return {};},financeDoctorStatement:async()=>({summary:{},invoices:[]}),
    client:{rpc:async(n,a)=>{calls.push([n,a]);if(n==='clinic_finance_contract_signature_status')return {data:SIG};return {data:{}};}}};`});
  for(const f of ['finance-cash','finance-controls','finance-doctors','finance-channels','finance-doctor-accounts','finance-contract-signature','contract-marketing','doctor-contracts-v2'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
@@ -38,6 +40,14 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   assert.ok(await page.evaluate(()=>calls.some(c=>c[0]==='all')),'full list requested on the doctors tab');
   // period hidden here only
   assert.equal(await vis(page,'.fc-filters input[name="from"]'),0,'«من» hidden on «عقود الأطباء»');
+  // ONE header: «عقود الأطباء»; no period, «عرض الفترة», «آخر إقفال», pager or channel lists here
+  assert.equal((await page.locator('[data-fc-heading]').innerText()).trim(),'عقود الأطباء');
+  for(const t of ['عرض الفترة','آخر إقفال','القنوات والمنصات','السابق','ده كل اللي في الفترة'])assert.equal(await page.getByText(t,{exact:false}).evaluateAll(n=>n.filter(x=>x.offsetParent!==null).length),0,t+' not shown on «عقود الأطباء»');
+  assert.ok(await page.locator('[data-fc-reload]').isVisible(),'«تحديث» stays (icon)');
+  // the bulk review line and its button never overlap
+  if(role==='owner'){const ov=await page.locator('.dcv2 .dcu-bulk').evaluate(b=>{const a=b.querySelector('span').getBoundingClientRect(),c=b.querySelector('.btn').getBoundingClientRect();return !(a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top);});assert.equal(ov,false,'bulk text and button overlap');}
+  // service names, not codes
+  await page.waitForTimeout(150);
   // KPIs from the server (+HR / signatures)
   const k=await page.locator('[data-dcv2-kpi] b').allInnerTexts();assert.deepEqual(k,['49','540','2','2',String(counts.ending_30)],'5 numbers');
   // test doctor hidden everywhere
@@ -66,7 +76,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // open a doctor → contracts table; ✕-less row closes by tapping again / Enter; «السجل القديم»
   await page.locator('[data-dcv2-doc="EMP-000012"] .dcv2-who').click();await page.waitForTimeout(80);
   const det=page.locator('[data-dcv2-det="EMP-000012"]');assert.ok(await det.isVisible());assert.deepEqual(await det.locator('th').allInnerTexts(),['الخدمة / القسم','النسبة','من','إلى','التوقيع','الأوامر']);
-  assert.ok((await det.locator('tbody tr').count())>=1);assert.match(await det.locator('.dcv2-pill.r').first().innerText(),/مش موقّع/);
+  assert.ok((await det.locator('tbody tr').count())>=1);assert.match(await det.locator('tbody tr').first().innerText(),/خدمة رقم/,'service name shown, not only the code');assert.match(await det.locator('.dcv2-pill.r').first().innerText(),/مش موقّع/);
   // per-contract «إرسال للتوقيع» → the existing signature modal → RPC
   await det.locator('[data-fin-action="contract-signature-send"]').first().click();await page.waitForTimeout(80);
   let modal=page.locator('.fc-modal');assert.ok(await modal.isVisible(),'send modal');assert.ok(await modal.locator('.modal-close').isVisible(),'modal ✕');
@@ -107,6 +117,8 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // «حساب الأطباء»: pointer names the HR doctors and opens «من غير عقد»; test doctor hidden; table inside its card
   for(const w2 of width===1280?[1000,1280]:[390]){await page.setViewportSize({width:w2,height:1000});
    await page.evaluate(()=>SSMPDFinanceCash.navigate('doctor-accounts'));await page.waitForTimeout(400);
+   // the period lists moved here (channels, balances / invoice fees / settlements) with the period form
+   assert.ok(await page.getByText('القنوات والمنصات',{exact:false}).first().isVisible(),'channels section on «حساب الأطباء»');assert.ok(await page.locator('[data-da-period]').isVisible(),'period lists on «حساب الأطباء»');
    const ptr=page.locator('[data-da-pointer]');assert.match(await ptr.innerText(),/د\. رانيا فؤاد، د\. مصطفى عادل/);assert.doesNotMatch(await ptr.innerText(),/اختبار/);
    assert.equal(await page.locator('.fc-da-table').evaluate(n=>n.innerText.includes('اختبار - طبيب تجربة')),false,'test doctor hidden in accounts');
    const over=await page.locator('.fc-da-table').evaluate(t=>{const box=t.querySelector('.fc-table')||t,c=box.getBoundingClientRect(),scroll=getComputedStyle(box).overflowX==='auto'&&box.scrollWidth>box.clientWidth+1;

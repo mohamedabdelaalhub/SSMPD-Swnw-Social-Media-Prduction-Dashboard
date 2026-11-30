@@ -198,6 +198,8 @@
   var wired = false;
   function wire() {
     var root = document.querySelector('[data-dcv2]'); if (!root) return; bindActions(root);
+    /* the top buttons may sit in the section header (one header — finance-cash dcv2Head) */
+    [].forEach.call(document.querySelectorAll('[data-dcv2-howx]'), function (x) { x.onclick = function () { var hw = x.closest('details'); if (hw) hw.open = false; }; });
     if (root.__dcv2) return; root.__dcv2 = true;
     root.addEventListener('click', function (ev) {
       var t = ev.target, x;

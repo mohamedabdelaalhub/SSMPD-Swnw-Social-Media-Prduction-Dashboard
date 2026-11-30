@@ -49,7 +49,8 @@
 
   function panel(tab, d, h) {
     var html = prior.panel(tab, d, h);
-    return tab === 'doctors' ? html + section(d, h) : html;
+    /* «عقود الأطباء» new look: the period-bound channel lists live in «حساب الأطباء» (owner «اخفي خانة الفترة» on the contracts tab) */
+    return tab === 'doctors' && !window.SSMPDDoctorContractsV2 ? html + section(d, h) : html;   /* new look: «حساب الأطباء» shows it (finance-doctor-accounts.js) */
   }
 
   function invoiceForm(d, h) {
@@ -129,6 +130,6 @@
     return prior.act(action, id, d, h);
   }
 
-  window.SSMPDFinanceChannels = { compute: compute, activeRules: activeRules };
+  window.SSMPDFinanceChannels = { compute: compute, activeRules: activeRules, section: section };
   window.SSMPDFinanceControls = { panel: panel, act: act, due: prior.due };
 })();

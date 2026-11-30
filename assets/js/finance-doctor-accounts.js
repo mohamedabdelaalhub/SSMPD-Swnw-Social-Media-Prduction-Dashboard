@@ -164,7 +164,8 @@
   }
 
   function panel(tab, d, h) {
-    if (tab === TAB) return accountsPanel(d, h);
+    /* «عقود الأطباء» new look: the period lists (balances, invoice fees, settlements) moved here from the contracts tab */
+    if (tab === TAB) { var K = window.SSMPDDoctorContractsKit, extra = window.SSMPDDoctorContractsV2 && K && K.lowerSections ? '<section class="fc-da-period" data-da-period><h4 class="fc-da-period-h">لفترة «من / إلى» اللي فوق</h4>' + K.lowerSections(d, h) + (window.SSMPDFinanceChannels && window.SSMPDFinanceChannels.section ? window.SSMPDFinanceChannels.section(d, h) : '') + '</section>' : ''; return accountsPanel(d, h) + extra; }
     var html = prior.panel(tab, d, h);
     if (tab !== 'doctors') return html;
     ensure('doctors');
