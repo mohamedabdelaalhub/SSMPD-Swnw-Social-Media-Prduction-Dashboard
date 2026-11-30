@@ -8,6 +8,7 @@ window.SSMPDAuth={currentAdmin:{id:'rx1',name:'استقبال',role:'reception'}
 window.SSMPDDb={unsubscribe(){},subscribeTable:()=>null,receptionWorkspaces:()=>Promise.resolve([{id:'live-ws',mode:'live'}]),client:{channel:()=>({on(){return this},subscribe(){return this}}),rpc:(n,a)=>{calls.push(n);
  if(n==='clinic_reception_shift_reminder')return Promise.resolve({data:SHIFT});
  if(n==='clinic_finance_drawer_request')return Promise.resolve({data:{shift_id:window.MGR_SHIFT||null,can_request:!!window.MGR_SHIFT}});
+ if(n==='clinic_finance_main_custody')return Promise.resolve({data:{configured:true,my_collection_register:window.MGR_REG||null}});
  if(n==='clinic_reception_workspaces')return Promise.resolve({data:[{id:'live-ws',mode:'live'}]});
  if(n==='clinic_reception_journey_hub_snapshot')return Promise.resolve({data:{appointments:[]}});
  if(n==='personal_home_inbox')return Promise.resolve({data:{notices:[],unread:0,limited:false}});if(n==='personal_home_rating_queue')return Promise.resolve({data:[]});
@@ -22,7 +23,7 @@ window.SSMPDPeerHandover={openSend:()=>{hits.push('peer.openSend');}};
 (async()=>{const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];if(u==='/'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(html);}const p=path.join(root,u);if(!p.startsWith(root)||!fs.existsSync(p)){res.statusCode=404;return res.end();}res.setHeader('content-type',p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8');let s=fs.readFileSync(p,'utf8');if(u==='/assets/js/app.js')s=s.slice(0,s.indexOf('  // ---------- تشغيل ----------'))+'window.__homeApp={shell:renderShell,go:switchTab};})();';res.end(s);}).listen(0);
 const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});
 const SA={id:'sa1',name:'المالك',role:'super_admin'},GM={id:'gm1',name:'المدير العام',role:'general_manager'},ACC={id:'ac1',name:'محاسب',role:'accountant'},RX={id:'rx1',name:'استقبال',role:'reception'};
-const as=async(page,admin,shift)=>{await page.evaluate(([a,s])=>{SSMPDAuth.currentAdmin=a;window.MGR_SHIFT=s;SSMPDReceptionDrawer.reset();hits=[];calls.length=0;window.__rxSection='';document.querySelectorAll('[data-rd-want]').forEach(x=>x.remove());SSMPDQuickFab.sync();},[admin,shift]);};
+const as=async(page,admin,shift,reg)=>{await page.evaluate(([a,s,g])=>{SSMPDAuth.currentAdmin=a;window.MGR_SHIFT=s;window.MGR_REG=g||null;SSMPDReceptionDrawer.reset();hits=[];calls.length=0;window.__rxSection='';document.querySelectorAll('[data-rd-want]').forEach(x=>x.remove());SSMPDQuickFab.sync();},[admin,shift,reg]);};
 const sheet=async page=>{await page.click('[data-qa-fab]');await page.waitForSelector('[data-rd-want] [data-rd-go]');return page.$$eval('[data-rd-want] [data-rd-go]:not([hidden])',x=>x.map(e=>e.getAttribute('data-rd-go')));};
 try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:'+server.address().port);await page.waitForSelector('.personal-home');
@@ -56,6 +57,10 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await as(page,SA,'s-own');await sheet(page);await page.fill('[data-rd-want] .rd-sheet-q','عربون');
  assert.deepEqual(await page.$$eval('[data-rd-want] [data-rd-go]:not([hidden])',x=>x.map(e=>e.getAttribute('data-rd-go'))),['advance']);
  await page.keyboard.press('Escape');
+ // main custody PR: a collection register assigned to the super admin and no open shift → «لسه ما فتحتش ورديتي» offered, note names it
+ await as(page,SA,null,{id:'r-own',name:'خزينة تحصيل — المالك'});rows=await sheet(page);assert(rows.includes('open_shift'),'«افتح ورديتي» once a register is his');
+ assert.match(await page.locator('[data-rd-mgr-note]').innerText(),/خزينة تحصيل — المالك/);
+ await page.click('[data-rd-want] [data-rd-go="open_shift"]');await page.waitForFunction(()=>hits.some(h=>/^openShiftOpen/.test(h)),null,{timeout:8000});
  // general manager: same as the super admin
  await as(page,GM,null);await page.waitForSelector('[data-qa-fab]');rows=await sheet(page);assert(rows.includes('collect')&&!rows.includes('end'),'GM like SA');
  await page.click('[data-rd-want] [data-rd-close]');
@@ -65,5 +70,5 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert.equal(await page.locator('[data-rd-mgr-note]').count(),0);assert(!(await page.evaluate(()=>calls)).includes('clinic_finance_drawer_request'));
  const ov=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(ov<=1,'overflow '+width+': '+ov);
  assert.deepEqual(errors,[]);await page.close();}
- console.log('PASS quick actions for super admin / GM 1280/390: «⚡ إجراءات سريعة» shown (accountant: no), «درجي» strip stays reception-only; no own shift → only collect / refund / follow-up / fix-visit + note; own shift → drawer rows reach the existing buttons (advance / end / peer / expense); «افتح ورديتي» never for managers; ✕ + search; reception unchanged');
+ console.log('PASS quick actions for super admin / GM 1280/390: «⚡ إجراءات سريعة» shown (accountant: no), «درجي» strip stays reception-only; no own shift → only collect / refund / follow-up / fix-visit + note; own shift → drawer rows reach the existing buttons (advance / end / peer / expense); «افتح ورديتي» only once a collection register is his; ✕ + search; reception unchanged');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -18,7 +18,7 @@ function errText(e){var m=e&&(e.message||e.details)||'';return /[؀-ۿ]/.test(m)
 /* the box */
 function html(v){
  if(!v||!v.configured)return '';
- var lc=v.last_count,sh=v.open_shift,pend=Number(v.pending_reviews||0),late=Number(v.overdue_reviews||0),diff=lc?Number(lc.difference||0):0,h='';
+ var lc=v.last_count,sh=v.open_shift,pend=Number(v.pending_reviews||0),late=Number(v.overdue_reviews||0),diff=lc?Number(lc.difference||0):0,h=custodyHtml(v.custody);
  h+='<div class="mc-head"><div><b>جرد الخزينة الرئيسية</b><small>'+(sh?'الخزينة مفتوحة من '+esc(stamp(sh.opened_at))+' — المسؤول: '+esc(sh.custodian):'الخزينة الرئيسية مقفولة دلوقتي')+'</small></div>';
  if(v.can_count)h+='<button type="button" class="btn btn-primary mc-big" data-mc-count>جرد الخزينة الرئيسية</button>';
  else if(v.can_open)h+='<button type="button" class="btn btn-primary mc-big" data-mc-open>افتح الخزينة الرئيسية</button>';
@@ -40,10 +40,35 @@ function countForm(){
 function reviewForm(id){return '<form data-mc-review-form data-id="'+esc(id)+'"><label>نتيجة المراجعة<input name="note" required minlength="3" maxlength="1000" placeholder="مثلاً: مطابقة بدون فرق"></label><div class="mc-actions"><button type="submit" class="btn btn-primary">حفظ المراجعة</button><button type="button" class="btn" data-mc-cancel>إلغاء</button></div></form>';}
 function counts(form){var out={},t=0;DEN.forEach(function(c){var n=Math.max(0,Math.floor(Number(form.elements['c_'+c.replace('.','_')].value)||0));out[c]=n;t+=n*Number(c);});return {counts:out,total:Math.round(t*100)/100};}
 
+/* «استلام عهدة الخزينة الرئيسية» (owner 2026-11-30, approved mockup main-custody-handover.html; server 20261130320000
+   clinic_finance_main_custody): when the holder (usually the financial manager) is away, the owner / general manager counts the cash and
+   takes custody — the holder's main shift is closed with that count and a new one opens in the taker's name; the holder takes it back the
+   same way. The previous holder sees what happened until he presses «تمام». */
+var REASON={vacation:'أجازة',absent:'مش موجود النهارده',return:'رجوع',other:'سبب تاني'};
+function signed(n){n=Number(n||0);return '<bdi dir="ltr">'+(n<0?'−':'')+money(Math.abs(n))+'</bdi>';}
+function custodyHtml(cu){
+ if(!cu||!cu.configured)return '';var h='',ho=cu.holder,pend=cu.pending||[];
+ (cu.taken_from_me||[]).forEach(function(t){h+='<div class="mcu-banner" data-mcu-banner><span><b>'+esc(t.by)+' استلم عهدة الخزينة الرئيسية منك</b><small>'+esc(stamp(t.at))+' · '+esc(REASON[t.reason]||'')+' · معدود '+money(t.counted)+(Number(t.difference)?' · فرق '+signed(t.difference)+' (اتسجّل في فروق الخزينة)':' · مطابق')+'</small></span><button type="button" class="btn sm" data-mcu-seen>تمام</button></div>';});
+ if(cu.can_take&&ho)h+='<div class="mcu-take" data-mcu-box><div><b>الخزينة الرئيسية مع '+esc(ho.name)+'</b><small>من '+esc(stamp(ho.since))+' · آخر نشاط '+esc(stamp(ho.last_activity))+' · تسليمات مستنية استلام: '+pend.length+'</small></div><button type="button" class="btn mcu-btn" data-mcu-take>استلم العهدة منه</button></div>';
+ var mine=ho&&ho.mine?pend.filter(function(t){return !t.mine;}):[];
+ if(mine.length)h+='<div class="mcu-pending" data-mcu-pending><b>تسليمات مستنية استلامك</b>'+mine.map(function(t){return '<div class="mc-p"><span>'+esc(t.from||'موظف')+' — '+(t.end_of_shift?'آخر الوردية':'جزء من الدرج')+'<small>'+esc(t.register||'')+' · '+esc(stamp(t.at))+'</small></span><b><bdi dir="ltr">'+money(t.amount)+'</bdi></b><button type="button" class="btn sm" data-mcu-receive="'+esc(t.id)+'">استلم</button></div>';}).join('')+'</div>';
+ if((cu.log||[]).length)h+='<details class="mcu-log" data-mcu-log><summary>سجل عهدة الخزينة الرئيسية ('+cu.log.length+')</summary><div class="mcu-rows">'+cu.log.map(function(l){return '<div class="mc-p"><span>'+esc(l.from)+' ← '+esc(l.to)+'<small>'+esc(stamp(l.at))+' · '+esc(REASON[l.reason]||'')+(l.note?' · '+esc(l.note):'')+'</small></span><b><bdi dir="ltr">'+money(l.counted)+'</bdi>'+(Number(l.difference)?' <span class="mc-diff">فرق '+signed(l.difference)+'</span>':'')+'</b></div>';}).join('')+'</div></details>';
+ return h;
+}
+function takeForm(cu){var ho=cu.holder||{};
+ return '<form data-mcu-take-form><div class="mcu-fh"><b>عدّ الفلوس اللي في الخزينة</b><button type="button" class="btn sm mcu-x" data-mc-cancel aria-label="قفل">✕</button></div>'+
+  '<p>عدّ الفلوس اللي قدامك فعلاً فئة فئة. العدّ ده بيقفل وردية '+esc(ho.name||'المسؤول')+' ويفتح الخزينة باسمك.</p><div class="mc-den">'+DEN.map(function(c){return '<label>فئة '+c+' جنيه<input type="number" name="c_'+c.replace('.','_')+'" value="0" min="0" max="9999999" step="1" autocomplete="off" inputmode="numeric"></label>';}).join('')+'</div>'+
+  '<p class="mc-total">اللي عدّيته: <b data-mc-total>0.00</b> ج.م'+(cu.expected!=null?' · المفروض في الخزينة: <b>'+money(cu.expected)+'</b> · الفرق: <b data-mcu-diff>'+signed(-cu.expected)+'</b>':'')+'</p>'+
+  '<fieldset class="mcu-reasons"><legend>ليه بتستلم؟</legend>'+['vacation','absent','return','other'].map(function(k){return '<label><input type="radio" name="reason" value="'+k+'" required> '+REASON[k]+'</label>';}).join('')+'</fieldset>'+
+  '<label>ملاحظة الاستلام<input name="note" maxlength="1000" placeholder="مثلاً: أجازة لحد الخميس"></label>'+
+  '<div class="mc-actions"><button type="submit" class="btn btn-primary">استلمت العهدة</button><button type="button" class="btn" data-mc-cancel>رجوع</button></div></form>';}
+function custodyRpc(a,p,t){return rpc('clinic_finance_main_custody',{p_action:a,p:p||{},p_token:t||null});}
 function mount(box,o){
  o=o||{};if(!box)return Promise.resolve(null);
  return rpc('clinic_finance_main_count_status').then(function(v){
-  if(!box.isConnected)return v;if(!v||!v.configured||(!v.is_custodian&&!v.can_review)){box.innerHTML='';box.hidden=true;return v;}
+  return custodyRpc('status').then(function(cu){v.custody=cu;return v;},function(){return v;});
+ }).then(function(v){
+  if(!box.isConnected)return v;if(!v||!v.configured||(!v.is_custodian&&!v.can_review&&!(v.custody&&(v.custody.taken_from_me||[]).length))){box.innerHTML='';box.hidden=true;return v;}
   box.hidden=false;box.innerHTML=html(v);wire(box,v,o);if(M.autoOpen&&v.can_count){M.autoOpen=false;var b=box.querySelector('[data-mc-count]');if(b)b.click();if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'start'});}return v;
  }).catch(function(){box.innerHTML='';box.hidden=true;return null;});
 }
@@ -60,6 +85,21 @@ function wire(box,v,o){
    .catch(function(e){btn.disabled=false;status.textContent=errText(e);});};};
  var op=box.querySelector('[data-mc-open]');if(op)op.onclick=function(){op.disabled=true;status.textContent='جاري فتح الخزينة الرئيسية…';
   rpc('clinic_finance_open_shift',{p_register:v.register_id,p_token:uuid()}).then(function(){done('الخزينة الرئيسية اتفتحت.');}).catch(function(e){op.disabled=false;status.textContent=errText(e);});};
+ var cu=v.custody||{},tk=box.querySelector('[data-mcu-take]');
+ if(tk)tk.onclick=function(){panel.innerHTML=takeForm(cu);panel.hidden=false;var f=panel.querySelector('form'),tot=panel.querySelector('[data-mc-total]'),dif=panel.querySelector('[data-mcu-diff]'),key=uuid();
+  panel.querySelectorAll('[data-mc-cancel]').forEach(function(x){x.onclick=cancel;});
+  f.addEventListener('input',function(){var t=counts(f).total;tot.textContent=money(t);if(dif)dif.innerHTML=signed(t-Number(cu.expected||0));});
+  var first=f.querySelector('input[type=number]');if(first&&first.focus)first.focus();
+  f.onsubmit=function(e){e.preventDefault();var x=counts(f),rs=f.querySelector('[name=reason]:checked'),btn=f.querySelector('[type=submit]');
+   if(!rs){status.textContent='اختار سبب الاستلام.';return;}btn.disabled=true;status.textContent='جاري استلام العهدة…';
+   custodyRpc('take',{counts:x.counts,reason:rs.value,note:f.elements.note.value||''},key).then(function(r){var df=Number(r.difference||0);
+    try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-custody',source:'shift'}}));}catch(_){}
+    done('الخزينة الرئيسية بقت معاك. معدود '+money(r.counted)+' · المفروض '+money(r.expected)+(df?' · فرق '+money(df)+' (اتسجّل في فروق الخزينة)':' · مطابق')+'. وردية '+(r.from||'المسؤول')+' راحت للمراجعة.');})
+   .catch(function(e){btn.disabled=false;status.textContent=errText(e);});};};
+ box.querySelectorAll('[data-mcu-receive]').forEach(function(b){b.onclick=function(){b.disabled=true;status.textContent='جاري الاستلام…';
+  rpc('clinic_finance_treasury_command',{p_action:'transfer_review',p_payload:{id:b.getAttribute('data-mcu-receive'),approve:true,note:'استلمت المبلغ في الخزينة الرئيسية'},p_token:uuid()})
+   .then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-custody',source:'transfer'}}));}catch(_){}done('اتسجّل الاستلام.');}).catch(function(e){b.disabled=false;status.textContent=errText(e);});};});
+ var sn=box.querySelector('[data-mcu-seen]');if(sn)sn.onclick=function(){sn.disabled=true;custodyRpc('seen').then(function(){done('');}).catch(function(e){sn.disabled=false;status.textContent=errText(e);});};
  box.querySelectorAll('[data-mc-review]').forEach(function(b){b.onclick=function(){panel.innerHTML=reviewForm(b.getAttribute('data-mc-review'));panel.hidden=false;var f=panel.querySelector('form');panel.querySelector('[data-mc-cancel]').onclick=cancel;
   f.onsubmit=function(e){e.preventDefault();var btn=f.querySelector('[type=submit]');btn.disabled=true;
    rpc('clinic_finance_review_shift',{p_shift:f.getAttribute('data-id'),p_note:f.elements.note.value}).then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-count',source:'shift'}}));}catch(_){}done('اتسجّلت المراجعة.');}).catch(function(e){btn.disabled=false;status.textContent=errText(e);});};};});
@@ -69,10 +109,11 @@ function wire(box,v,o){
 function tasks(v){
  var t=[];if(!v||!v.configured)return t;var pend=Number(v.pending_reviews||0),late=Number(v.overdue_reviews||0),lc=v.last_count;
  if(v.can_count||v.can_open)t.push({title:'جرد الخزينة الرئيسية',count:0,sub:(lc?'آخر جرد '+stamp(lc.at):'لسه مفيش جرد')+(pend?' · '+pend+' مستني مراجعة':''),btn:v.can_open?'افتح الخزينة':'اعمل الجرد',attr:'data-ft-main-count'});
+ var cu=v.custody;if(cu&&cu.can_take&&(cu.pending||[]).length)t.push({title:'تسليمات مستنية والخزينة الرئيسية مع '+((cu.holder&&cu.holder.name)||'زميل'),count:cu.pending.length,sub:'لو مش موجود: «استلم العهدة منه» وبعدين استلم التسليمات.',btn:'افتح',attr:'data-ft-main-count'});
  var forMe=(v.pending||[]).filter(function(p){return v.can_review&&!p.mine;}).length;
  if(forMe&&late)t.push({title:'جرد الرئيسية مستني مراجعتك',count:late,sub:'فيه جرد مستني من أكتر من 24 ساعة — راجعه قبل قفل الشهر.',btn:'راجع',attr:'data-ft-main-count'});
  return t;
 }
-var M={mount:mount,html:html,tasks:tasks,status:function(){return rpc('clinic_finance_main_count_status');},autoOpen:false,DEN:DEN};
+var M={mount:mount,html:html,tasks:tasks,custodyHtml:custodyHtml,status:function(){return rpc('clinic_finance_main_count_status');},autoOpen:false,DEN:DEN};
 w.SSMPDMainCount=M;
 })(window,document);
