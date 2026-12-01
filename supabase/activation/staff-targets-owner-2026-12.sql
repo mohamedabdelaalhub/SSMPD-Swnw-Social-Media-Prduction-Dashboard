@@ -1,14 +1,13 @@
--- «التارجت والالتزام» — the owner's targets from his Google Sheet (1QjYd3XEVPlQame1Siw1fj78avSt4JeeqoeZ1RHt36jQ, via main chat 7,
--- 2026-12-01). Run as postgres ONLY AFTER 20261201200000 + 20261201210000 + 20261201220000 are applied. It WRITES (commits).
+-- «التارجت والالتزام» — the owner's STARTING targets, rising every month (owner 2026-12-01, via main chat 7: «حط أرقام البداية
+-- دي وتزيد كل شهر» — his sheet figures are far above the last 30 days, so they ramp up). Run as postgres ONLY AFTER
+-- 20261201200000 + 20261201210000 + 20261201220000 are applied. It WRITES (commits).
 -- Every target goes through the real RPC public.report_targets_admin('set', …) as the owner (login = admins.user_id of
--- bd5a528f-af8d-4ada-afe9-ce64e68b1d92), so it is approved at once, audited in report_access_audit, and replaces an earlier
--- target of the same metric / role / period (the old one becomes «rejected — اتستبدل», nothing is deleted).
---   * monthly targets from December 2026 (they carry forward to the following months until changed);
---   * explicit 3-month / year targets from v_explicit_from (default 2027-01-01 = Q1 2027 / year 2027, carried forward).
---     Q4 2026 and the year 2026 then use the sum of their months (only December has a target = 100 / 60,000 …), because the
---     dashboard starts on 2026-12-06. To make the explicit figures count for Q4 2026 / 2026 too, set v_explicit_from to '2026-10-01'.
+-- bd5a528f-af8d-4ada-afe9-ce64e68b1d92): approved at once, audited in report_access_audit; an earlier target of the same metric /
+-- role / month becomes «rejected — اتستبدل» (nothing is deleted).
+-- Monthly targets only (no explicit 3-month / year target now: a quarter / year = the sum of its months). A month without its own row
+-- uses the latest earlier month (staff_target_for carries forward), so the last figure («مايو وبعده» / «يونيو وبعده») needs one row.
 -- Per employee (role targets): reception, nursing, customer service. Center (whole branch): branch_visits / branch_revenue.
--- Output: one table (target, period, result).
+-- 44 rows. Output: the stored targets.
 do $g$ begin
   if to_regprocedure('public.staff_target_period_for(text,text,date,uuid,text)') is null then
     raise exception 'طبّق 20261201220000 الأول'; end if;
@@ -16,37 +15,70 @@ do $g$ begin
     raise exception 'المالك مش في report_target_approvers'; end if;
 end $g$;
 begin;
-create temp table _t(n serial, target text, period text, result text) on commit drop;
+create temp table _t(n serial, target text, month date, result text) on commit drop;
 grant select, insert on _t to authenticated; grant usage on sequence _t_n_seq to authenticated;
 do $t$
-declare owner_uid uuid := (select user_id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92');
-  v_month date := '2026-12-01'; v_explicit_from date := '2027-01-01';
-  r record; per text; r_out jsonb;
+declare owner_uid uuid := (select user_id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'); r record;
 begin
   if owner_uid is null then raise exception 'حساب المالك مالوش user_id'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', owner_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', owner_uid::text, true);
   execute 'set local role authenticated';
   for r in select * from (values
-      ('reception_arrivals', 'reception', 100, 300, 1200), ('reception_collected', 'reception', 60000, 180000, 720000),
-      ('nursing_services', 'nursing', 100, 300, 1200), ('nursing_revenue', 'nursing', 60000, 180000, 720000),
-      ('cs_lead_attempts', 'customer_service', 100, 300, 1200), ('cs_revenue', 'customer_service', 60000, 180000, 720000),
-      ('branch_visits', null, 300, 900, 4000), ('branch_revenue', null, 200000, 600000, 2500000)) v(metric, role, m, q, y)
+      ('reception_arrivals', 'reception', '2026-12-01'::date, 50),
+      ('reception_arrivals', 'reception', '2027-01-01'::date, 60),
+      ('reception_arrivals', 'reception', '2027-02-01'::date, 70),
+      ('reception_arrivals', 'reception', '2027-03-01'::date, 80),
+      ('reception_arrivals', 'reception', '2027-04-01'::date, 90),
+      ('reception_arrivals', 'reception', '2027-05-01'::date, 100),
+      ('reception_collected', 'reception', '2026-12-01'::date, 17000),
+      ('reception_collected', 'reception', '2027-01-01'::date, 25000),
+      ('reception_collected', 'reception', '2027-02-01'::date, 33000),
+      ('reception_collected', 'reception', '2027-03-01'::date, 42000),
+      ('reception_collected', 'reception', '2027-04-01'::date, 50000),
+      ('reception_collected', 'reception', '2027-05-01'::date, 60000),
+      ('nursing_services', 'nursing', '2026-12-01'::date, 30),
+      ('nursing_services', 'nursing', '2027-01-01'::date, 45),
+      ('nursing_services', 'nursing', '2027-02-01'::date, 60),
+      ('nursing_services', 'nursing', '2027-03-01'::date, 75),
+      ('nursing_services', 'nursing', '2027-04-01'::date, 90),
+      ('nursing_services', 'nursing', '2027-05-01'::date, 100),
+      ('nursing_revenue', 'nursing', '2026-12-01'::date, 17000),
+      ('nursing_revenue', 'nursing', '2027-01-01'::date, 25000),
+      ('nursing_revenue', 'nursing', '2027-02-01'::date, 33000),
+      ('nursing_revenue', 'nursing', '2027-03-01'::date, 42000),
+      ('nursing_revenue', 'nursing', '2027-04-01'::date, 50000),
+      ('nursing_revenue', 'nursing', '2027-05-01'::date, 60000),
+      ('cs_lead_attempts', 'customer_service', '2026-12-01'::date, 100),
+      ('cs_revenue', 'customer_service', '2026-12-01'::date, 10000),
+      ('cs_revenue', 'customer_service', '2027-01-01'::date, 20000),
+      ('cs_revenue', 'customer_service', '2027-02-01'::date, 30000),
+      ('cs_revenue', 'customer_service', '2027-03-01'::date, 40000),
+      ('cs_revenue', 'customer_service', '2027-04-01'::date, 50000),
+      ('cs_revenue', 'customer_service', '2027-05-01'::date, 60000),
+      ('branch_visits', null, '2026-12-01'::date, 150),
+      ('branch_visits', null, '2027-01-01'::date, 180),
+      ('branch_visits', null, '2027-02-01'::date, 210),
+      ('branch_visits', null, '2027-03-01'::date, 240),
+      ('branch_visits', null, '2027-04-01'::date, 270),
+      ('branch_visits', null, '2027-05-01'::date, 300),
+      ('branch_revenue', null, '2026-12-01'::date, 50000),
+      ('branch_revenue', null, '2027-01-01'::date, 75000),
+      ('branch_revenue', null, '2027-02-01'::date, 100000),
+      ('branch_revenue', null, '2027-03-01'::date, 125000),
+      ('branch_revenue', null, '2027-04-01'::date, 150000),
+      ('branch_revenue', null, '2027-05-01'::date, 175000),
+      ('branch_revenue', null, '2027-06-01'::date, 200000)) v(metric, role, month, target)
   loop
-    foreach per in array array['month', 'quarter', 'year'] loop
-      r_out := public.report_targets_admin('set', jsonb_strip_nulls(jsonb_build_object('metric', r.metric, 'role', r.role, 'period', per,
-        'month', case when per = 'month' then v_month else v_explicit_from end,
-        'target', case per when 'month' then r.m when 'quarter' then r.q else r.y end,
-        'note', 'فايل التارجت من المالك 2026-12-01')));
-      insert into _t(target, period, result) values (r.metric || coalesce(' / ' || r.role, ' / الفرع كله'), per, 'sent');
-    end loop;
+    perform public.report_targets_admin('set', jsonb_strip_nulls(jsonb_build_object('metric', r.metric, 'role', r.role, 'period', 'month',
+      'month', r.month, 'target', r.target, 'note', 'أرقام البداية من المالك وبتزيد كل شهر 2026-12-01')));
+    insert into _t(target, month, result) values (r.metric || coalesce(' / ' || r.role, ' / الفرع كله'), r.month, 'sent');
   end loop;
   execute 'reset role';
 end $t$;
--- what is stored now (approved, from this script)
-select t.metric || coalesce(' / ' || t.role, ' / الفرع كله') target, t.period, t.month starts, t.target, t.status, a.name approved_by
+select t.metric || coalesce(' / ' || t.role, ' / الفرع كله') target, t.month, t.target, t.status, a.name approved_by
   from public.report_targets t left join public.admins a on a.id = t.approved_by
- where t.note = 'فايل التارجت من المالك 2026-12-01' and t.status <> 'rejected'
- order by t.metric, case t.period when 'month' then 1 when 'quarter' then 2 else 3 end;
-select count(*) filter (where result = 'sent') sent from _t;
+ where t.note = 'أرقام البداية من المالك وبتزيد كل شهر 2026-12-01' and t.status <> 'rejected'
+ order by t.metric, t.month;
+select count(*) sent from _t;
 commit;
