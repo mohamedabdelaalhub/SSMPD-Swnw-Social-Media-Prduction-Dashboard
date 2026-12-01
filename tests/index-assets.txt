@@ -416,3 +416,5 @@ assets/js/patient-actions.js
 assets/js/patient-actions-nursing.js
 assets/js/fix-visit-money.js
 assets/js/quick-actions-fab.js
+assets/css/staff-targets.css
+assets/js/staff-targets.js
