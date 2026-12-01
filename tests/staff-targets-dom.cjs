@@ -63,7 +63,8 @@ const ROOT = path.resolve(__dirname, "..");
             return { data: { period: a.p_period, month: "2026-12-01", from: a.p_period === "year" ? "2026-01-01" : a.p_period === "quarter" ? "2026-10-01" : "2026-12-01", to: "2026-12-31", dept: c.role,
               days: { work: 24, scheduled: 26, leave: 2, absent: 0, quiet: 0, elapsed: 10 },
               metrics: [{ metric: "m1", label: "تسجيل وصول مرضى", unit: "count", actual: 112, target: 240, expected: 100, state: "on_track", gap: 0 },
-                { metric: "m2", label: "مبلغ التحصيل", unit: "money", actual: 38400, target: 101538, expected: 46200, state: "late", gap: 7800 }],
+                c.role === "reception" ? { metric: "m2", label: "مبلغ التحصيل", unit: "money", actual: 38400, target: 101538, expected: 46200, state: "late", gap: 7800 }
+                  : { metric: "m2", label: "إيراد الخدمات", unit: "money", state: "late", achievement: 37.8, percent_only: true, expected_pct: 45 }],
               incentives: [{ tier: 100, amount: 500, reached: false }, { tier: 110, amount: 800, reached: false }, { tier: 120, amount: 1200, reached: false }],
               commitment: { enabled: true, quarter_start: "2026-10-01", events: [{ from: "2026-11-12", to: "2026-11-14", occurrence: 1, action: "verbal_warning", days: 0, status: "notified" }] } }, error: null };
           }
@@ -92,8 +93,14 @@ const ROOT = path.resolve(__dirname, "..");
         await page.click("[data-st-open-mine]"); await page.waitForSelector(".st-mine [data-st-metric]");
         assert(await page.locator(".st-mine [data-st-close]").isVisible(), "✕ visible on the card (rule 10) " + tag);
         const t = await page.locator(".st-mine").innerText();
-        for (const s of ["التارجت بتاعي", "ديسمبر 2026", "أيام شغلك الشهر ده 24 يوم (إجازتك 2 يوم مش محسوبة)", "112 من 240", "38,400 من 101,538", "المفروض النهارده: 46,200", "ماشي في معادك", "متأخر 7,800", "500", "1,200", "تنبيه لفظي أول — 2026-11-14", "العدّاد بيبدأ من الأول كل 3 شهور"])
+        const amountLines = c.role === "reception" ? ["38,400 من 101,538", "المفروض النهارده: 46,200", "متأخر 7,800"]
+          : ["حققت 37.8% من تارجت المبلغ", "المفروض النهارده: 45%", "متأخر عن المفروض"];
+        for (const s of ["التارجت بتاعي", "ديسمبر 2026", "أيام شغلك الشهر ده 24 يوم (إجازتك 2 يوم مش محسوبة)", "112 من 240", "ماشي في معادك", "500", "1,200", "تنبيه لفظي أول — 2026-11-14", "العدّاد بيبدأ من الأول كل 3 شهور", ...amountLines])
           assert(t.includes(s), "card shows «" + s + "» " + tag);
+        if (c.role !== "reception") {  // «التارجت يبقى بالنسبة بس» (owner 2026-12-01): no money figure of the amount metric on the card
+          const amt = await page.locator(".st-mine [data-st-percent-only]").innerText();
+          assert(!/\d{1,3},\d{3}|ج\.م|جنيه/.test(amt) && !/ من \d/.test(amt), "amount as percentage only " + tag + ": " + amt);
+        } else assert.equal(await page.locator(".st-mine [data-st-percent-only]").count(), 0, "reception keeps the money amount " + tag);
         assert(!/[٠-٩]/.test(t), "English digits on the card " + tag);
         for (const p of ["quarter", "year", "month"]) {
           await page.click('.st-mine [data-st-period="' + p + '"]'); await page.waitForSelector('.st-mine [data-st-period="' + p + '"].st-on');
