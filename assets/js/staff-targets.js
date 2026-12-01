@@ -42,6 +42,16 @@
   /* ---------- «التارجت بتاعي» ---------- */
   var PERIODS = [['month', 'الشهر'], ['quarter', '3 شهور'], ['year', 'السنة']];
   function metricHtml(m, data) {
+    // nursing / customer service: the server sends the amount target as a percentage only (owner 2026-12-01) — no money here
+    if (m.percent_only) {
+      var ach = m.achievement == null ? null : Number(m.achievement), w = ach == null ? 0 : Math.min(100, ach), ep = m.expected_pct == null ? null : Math.min(100, Number(m.expected_pct));
+      var pchip = ach == null ? '<span class="st-chip st-grey">مفيش تارجت معتمد لسه</span>' : m.state === 'on_track' ? '<span class="st-chip st-ok">ماشي في معادك</span>' : '<span class="st-chip st-late">متأخر عن المفروض</span>';
+      return '<div class="st-metric" data-st-metric="' + esc(m.metric) + '" data-st-percent-only><div class="st-row"><b>' + esc(m.label) + '</b><span class="st-v">' +
+        (ach == null ? '—' : 'حققت ' + num(ach, 1) + '% من تارجت المبلغ') + '</span></div>' +
+        '<div class="st-bar"><i class="' + (m.state === 'late' ? 'st-bar-late' : 'st-bar-ok') + '" style="width:' + w.toFixed(1) + '%"></i>' +
+        (ep != null ? '<span class="st-pace" style="right:' + ep.toFixed(1) + '%" title="المفروض النهارده"></span>' : '') + '</div>' +
+        '<div class="st-row st-muted st-small"><span>' + (ep != null ? 'المفروض النهارده: ' + num(ep) + '%' : '') + '</span>' + pchip + '</div></div>';
+    }
     var target = m.target, actual = Number(m.actual || 0), money = m.unit === 'money';
     var pct = target > 0 ? Math.min(100, 100 * actual / target) : 0, pace = target > 0 && m.expected != null ? Math.min(100, 100 * m.expected / target) : null;
     var chip = m.state === 'on_track' ? '<span class="st-chip st-ok">ماشي في معادك</span>'
