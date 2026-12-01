@@ -1279,8 +1279,10 @@
     uploadLeadInvoice: function (formData) {
       return edgeFetchForm("lead-invoice-upload", formData);
     },
+    // «فصل الأرقام المالية» (2026-12-01): through public.lead_invoice_rows — same visibility as before, the amount only for
+    // money roles (super / GM / financial manager / accountant / reception); newest first like before
     listLeadInvoices: function (leadId) {
-      return handle(client.from("lead_invoices").select("*").eq("lead_id", leadId).order("uploaded_at", { ascending: false }));
+      return handle(client.rpc("lead_invoice_rows", { p_lead: leadId })).then(function (rows) { return rows || []; });
     },
 
     // ---------- لوحة الشكر (kudos) ----------

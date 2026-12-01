@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2208,
-    "labels": 1617,
+    "definitions": 2210,
+    "labels": 1619,
     "files": 186,
-    "groups": 1734
+    "groups": 1736
   },
   "fields": [
     {
@@ -21183,13 +21183,33 @@
     },
     {
       "file": "staff-targets.js",
-      "label": "حد اليوم الهادي (عدد زيارات المركز كله في اليوم — اللي تحته مش بيتحسب)",
+      "label": "اليوم الهادي — أقل عدد حالات لزميل في نفس القسم عشان يوم الصفر يتحسب",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "production",
       "article": "staff-targets-commitment",
-      "text_sha256": "41f265407454903fbcfb3305027675dbc826e60275feee96011257fab6f24a20"
+      "text_sha256": "1556504f9ec966062e6baf458d663ee364037eda4c74c9e1582746ad1d633427"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "حد اليوم الهادي القديم (زيارات المركز كله) — اتستبدل بمقارنة الزملاء ومش مستخدم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "d8d9bf5315bd6f6aaf494c722ae9750b4198756387337d760422865850367faf"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "أسبوع شغل كامل من غير حالات بيطلّع الخطوة كام درجة (0 = مفيش)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "d4ae7af09875230cdead080c808e53d33f7d9e49a893f9adc372c5c97e2ee5eb"
     },
     {
       "file": "staff-targets.js",
