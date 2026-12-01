@@ -331,3 +331,5 @@
 .rx-tl-popopt[hidden],.rx-tl-popnone[hidden]{display:none}
 .rx-tl-popnone{margin:4px;color:#667085;font-size:13px}
 @media (max-width:400px){.rx-tl-chips .rx-tl-stat{gap:3px;padding:5px 4px}.rx-tl-chips .rx-tl-stat span{font-size:12px}.rx-tl-chips .rx-tl-stat b{font-size:14px}.rx-tl-pillbtn{font-size:12.5px;padding:6px 9px}}
+/* a channel with bookings is lit up so reception notices it (owner 2026-12-01); zero stays plain */
+.ab-btn.is-live{background:#FFF4EC;border-color:#F15A22}.ab-btn.is-live .ab-total{color:#F15A22}.ab-btn.is-live.on{box-shadow:0 0 0 2px rgba(241,90,34,.28) inset}

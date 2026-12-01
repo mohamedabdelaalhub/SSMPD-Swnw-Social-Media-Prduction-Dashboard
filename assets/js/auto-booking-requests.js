@@ -124,7 +124,7 @@
     box.innerHTML = '<section class="ab-card" aria-labelledby="ab-title"><header><h3 id="ab-title">طلبات الحجز الآلية</h3><button type="button" class="btn ghost sm" data-ab-refresh>تحديث</button></header>' +
       '<div class="ab-buttons" role="tablist">' + CH.map(function (ch) {
         var k = ch[0], x = c && c[k], need = x ? x.need : 0;
-        return '<button type="button" role="tab" class="ab-btn ab-' + k + (state.open === k ? " on" : "") + '" data-ab-open="' + k + '" aria-selected="' + (state.open === k) + '">' +
+        return '<button type="button" role="tab" class="ab-btn ab-' + k + (x && x.total > 0 ? " is-live" : "") + (state.open === k ? " on" : "") + '" data-ab-open="' + k + '" aria-selected="' + (state.open === k) + '">' +
           '<span class="ab-name">' + ch[1] + '</span><strong class="ab-total">' + (x ? x.total : "…") + '</strong>' +
           '<span class="ab-sub">' + (x ? (need ? '<b class="ab-need">' + need + ' محتاج إجراء</b>' : 'مفيش حاجة مستنية') + ' · النهارده ' + x.today : "بيحمّل…") + '</span></button>';
       }).join("") + '</div><div data-ab-panel hidden></div></section>';

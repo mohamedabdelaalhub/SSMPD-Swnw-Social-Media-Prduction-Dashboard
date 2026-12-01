@@ -20,3 +20,5 @@
 .wr-msg{background:#F1F4F8;border-radius:10px;padding:10px;overflow-wrap:anywhere;white-space:pre-wrap}
 .wr-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wr-actions .btn{min-height:44px}.wr-menu{display:flex;gap:8px;flex-wrap:wrap}.wr-menu[hidden]{display:none}
 @media(max-width:600px){.wr-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-card{padding:12px}}
+/* a group with NEW requests is lit up (owner 2026-12-01) */
+.wr-tile.is-new{background:#FFF4EC;border-color:#F15A22}.wr-tile.is-new .wr-n{color:#F15A22}

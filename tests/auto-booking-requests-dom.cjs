@@ -42,6 +42,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   assert(btn('website').textContent.includes('1 محتاج إجراء') && btn('website').textContent.includes('النهارده 4'), 'conflict needs action; website-form bookings counted today');
   assert.deepEqual(cb.map(b => w.SSMPDAutoBookings.mirrorChannel(b)), ['whatsapp', 'website', 'website', 'website', 'website', 'website', 'other']);
   assert(btn('portal').textContent.includes('1 محتاج إجراء') && btn('portal').textContent.includes('النهارده 2'));
+  assert(btn('whatsapp').classList.contains('is-live') && btn('website').classList.contains('is-live') && btn('portal').classList.contains('is-live'), 'a channel with bookings is lit up');
   btn('whatsapp').click();
   const panel = () => card.querySelector('[data-ab-panel]');
   assert(!panel().hidden && panel().textContent.includes('منى') && panel().textContent.includes('سلمى') && !panel().textContent.includes('ملغي'));
