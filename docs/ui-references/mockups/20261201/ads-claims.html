@@ -1,0 +1,116 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/BigVesta-Regular.woff2);font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/BigVesta-Bold.woff2);font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/Hiragino-W3.woff2);font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/Hiragino-W6.woff2);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;background:#e9edf5;font-size:13.5px}
+.stage{display:flex;gap:24px;padding:24px;justify-content:center;align-items:flex-start}
+.lbl{font-weight:700;color:#0F369D;margin:0 0 10px;font-size:16px}
+.desk{width:900px;background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,54,157,.14);overflow:hidden}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e3e8f2}
+.dh h2{margin:0;font-size:18px}
+.x{width:34px;height:34px;border-radius:10px;border:1px solid #dfe5f0;display:grid;place-items:center;color:#0F369D;background:#fff;font-size:17px}
+.pane{background:#f4f6fb;padding:14px 18px 18px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{background:#fff;border-radius:14px;padding:12px 14px;border-top:4px solid #0F369D}
+.tile.o{border-top-color:#F15A22}.tile.t{border-top-color:#00B0BD}
+.tile span{color:#5b6678;font-size:12.5px;display:block}.tile b{font-size:22px;display:block;margin:4px 0 2px}.tile small{color:#7a8597}
+.sec{background:#fff;border-radius:14px;margin-top:12px;padding:12px 14px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sh h3{margin:0;font-size:15px;color:#0F369D}
+.chip{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700}
+.c-me{background:#eef2fa;color:#0F369D}.c-ct{background:#e0f6f8;color:#008a94}.c-late{background:#fdebe3;color:#F15A22}.c-ok{background:#e0f6f8;color:#008a94}.c-g{background:#eef1f6;color:#98A2B3}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{color:#5b6678;text-align:right;font-weight:700;padding:7px 6px;border-bottom:1px solid #e3e8f2}
+td{padding:7px 6px;border-bottom:1px solid #f0f2f7}
+.neg{color:#D0402A}.pos{color:#008a94}
+.btn{display:inline-block;padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;border:1px solid #0F369D;color:#0F369D}
+.btn.p{background:#0F369D;color:#fff}
+.filters{display:flex;gap:6px}.filters span{padding:4px 10px;border-radius:9px;border:1px solid #dfe5f0;font-size:12px;color:#5b6678}.filters span.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.ex{color:#98A2B3;font-size:11px}
+.side{width:430px;background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,54,157,.14);overflow:hidden}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px}
+.kv div{background:#f4f6fb;border-radius:10px;padding:8px 10px}.kv span{color:#7a8597;font-size:12px;display:block}.kv b{font-size:15px}
+.note{background:#fff7f3;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.8;margin:10px 16px;border-inline-start:4px solid #F15A22}
+.pay{margin:12px 16px 16px;border:1px solid #dfe5f0;border-radius:12px;padding:10px 12px}
+.pay .f{display:flex;gap:8px;margin-top:8px}.pay .f div{flex:1;border:1px solid #dfe5f0;border-radius:9px;padding:7px 9px;color:#5b6678;font-size:12px}
+.src{font-size:11.5px;color:#7a8597;padding:0 16px 12px}
+</style></head><body>
+<div class="stage">
+ <div>
+  <p class="lbl">1 — «الإعلانات والمطالبات» (المالك والحسابات)</p>
+  <div class="desk">
+   <div class="dh"><h2>الإعلانات والمطالبات</h2><span class="x">✕</span></div>
+   <div class="pane">
+    <div class="tiles">
+     <div class="tile"><span>رصيد محمد عبدالعال عند المركز</span><b>12,345.00</b><small>آخر سداد: 14,400 — أكتوبر 2026</small></div>
+     <div class="tile t"><span>بطاقة المركز 4650 — ديسمبر</span><b>0.00</b><small>من أول ما بدأت: 0.00</small></div>
+     <div class="tile o"><span>مطالبات الشركات المفتوحة</span><b>2,525.00</b><small>1 مطالبة — أقرب معاد 8 ديسمبر</small></div>
+    </div>
+
+    <div class="sec">
+     <div class="sh"><h3>السحوبات</h3>
+      <div class="filters"><span class="on">الكل</span><span>بطاقة محمد</span><span>بطاقة المركز 4650</span><span>ديسمبر 2026 ▾</span></div></div>
+     <table>
+      <tr><th>التاريخ</th><th>الجهة</th><th>البطاقة</th><th>القيمة</th><th>على مين</th></tr>
+      <tr><td>2026-12-01</td><td>فيسبوك — إعلانات <span class="ex">(مثال)</span></td><td><span class="chip c-ct">المركز 4650</span></td><td class="neg">(1,250.00)</td><td>مصروف المركز</td></tr>
+      <tr><td>2026-11-25</td><td>Claude — اشتراك</td><td><span class="chip c-me">محمد 1111</span></td><td class="neg">(1,500.00)</td><td>دين للمركز لمحمد</td></tr>
+      <tr><td>2026-11-07</td><td>Google AI Pro</td><td><span class="chip c-me">محمد 2222</span></td><td class="neg">(500.00)</td><td>دين للمركز لمحمد</td></tr>
+     </table>
+    </div>
+
+    <div class="sec">
+     <div class="sh"><h3>كشف حساب محمد عبدالعال</h3><span class="btn p">سدّد لمحمد</span></div>
+     <table>
+      <tr><th>الشهر</th><th>سحوبات فيسبوك</th><th>اشتراكات ومصروفات</th><th>المسدد</th><th>الرصيد</th></tr>
+      <tr><td>2026-09</td><td class="neg">(9,000.00)</td><td class="neg">(1,000.00)</td><td>0.00</td><td>20,500.00</td></tr>
+      <tr><td>2026-10</td><td>0.00</td><td class="neg">(2,000.00)</td><td class="pos">14,400.00</td><td>8,100.00</td></tr>
+      <tr><td>2026-11</td><td>0.00</td><td class="neg">(4,245.00)</td><td>0.00</td><td><b>12,345.00</b></td></tr>
+     </table>
+    </div>
+
+    <div class="sec">
+     <div class="sh"><h3>مطالبات الشركات علينا</h3><div class="filters"><span class="on">المفتوحة</span><span>المسددة</span><span>الكل</span></div></div>
+     <table>
+      <tr><th>الشركة</th><th>الشهر</th><th>رقم المطالبة</th><th>القيمة</th><th>الاستحقاق</th><th>الحالة</th><th></th></tr>
+      <tr><td><b>CliniDo</b></td><td>2026-11</td><td>100001</td><td>2,525.00</td><td>2026-12-08</td><td><span class="chip c-late">غير مسدد</span></td><td><span class="btn">التفاصيل</span> <span class="btn p">سدّد</span></td></tr>
+     </table>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div>
+  <p class="lbl">2 — تفاصيل المطالبة (بتتفتح من «التفاصيل»)</p>
+  <div class="side">
+   <div class="dh"><h2>CliniDo — مطالبة 100001</h2><span class="x">✕</span></div>
+   <div class="kv">
+    <div><span>قيمة المطالبة</span><b>2,525.00</b></div>
+    <div><span>الاستحقاق</span><b>2026-12-08</b></div>
+    <div><span>شهر العمليات</span><b>نوفمبر 2026</b></div>
+    <div><span>المتبقي</span><b class="neg">2,525.00</b></div>
+   </div>
+   <div class="sec" style="margin:0 16px">
+    <div class="sh"><h3>العمليات اللي عليها المطالبة</h3></div>
+    <table>
+     <tr><th>الدكتور</th><th>كشوف CliniDo عندنا</th><th>عمولة 25%</th><th>في المطالبة</th></tr>
+     <tr><td>دكتور 1</td><td>3</td><td>750</td><td>750</td></tr>
+     <tr><td>دكتور 2</td><td>4</td><td>1,500</td><td>1,500</td></tr>
+     <tr><td>دكتور 3</td><td>1</td><td>125</td><td>125</td></tr>
+     <tr><td>دكتور 4</td><td>1</td><td>150</td><td>150</td></tr>
+     <tr><td><b>الإجمالي</b></td><td><b>9</b></td><td><b>2,525</b></td><td><b>2,525</b> <span class="chip c-ok">مطابق</span></td></tr>
+    </table>
+    <div class="ex" style="margin-top:6px">أعداد الكشوف في الجدول ده مثال للشكل — هتتحسب من حجوزات CliniDo اللي اتعملت فعلًا في الاستقبال الشهر ده. كل سطر بيتفتح يوري الحجوزات نفسها (التاريخ، الدكتور، حالة الكشف).</div>
+   </div>
+   <div class="note">لو عدد الكشوف عندنا مختلف عن المطالبة، السطر بيبقى برتقاني ومكتوب الفرق — عشان تراجع قبل ما تسدّد.</div>
+   <div class="pay"><b>سدّد المطالبة</b>
+    <div class="f"><div>المبلغ: 2,525.00</div><div>من: بطاقة المركز 4650 ▾</div><div>التاريخ: 2026-12-01</div></div>
+    <div style="margin-top:9px"><span class="btn p">سجّل السداد</span> <span class="ex">بيتسجل في الحسابات وبيتكتب في الفايل في نفس اللحظة</span></div>
+   </div>
+   <div class="src">المصدر: فايل «SWNW_تقرير_فيسبوك_والسداد_نسخة_محسنة» — بيتقرا كل ساعة.</div>
+  </div>
+ </div>
+</div>
+</body></html>

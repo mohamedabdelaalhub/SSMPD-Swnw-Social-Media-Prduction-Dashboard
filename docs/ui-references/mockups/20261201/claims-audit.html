@@ -1,0 +1,76 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/BigVesta-Regular.woff2);font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/BigVesta-Bold.woff2);font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/Hiragino-W3.woff2);font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/Hiragino-W6.woff2);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;background:#e9edf5;font-size:13.5px}
+.wrap{width:1080px;margin:24px auto}
+.lbl{font-weight:700;color:#0F369D;margin:0 0 10px;font-size:16px}
+.card{background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,54,157,.14);overflow:hidden}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e3e8f2}
+.dh h2{margin:0;font-size:18px}
+.x{width:34px;height:34px;border-radius:10px;border:1px solid #dfe5f0;display:grid;place-items:center;color:#0F369D;font-size:17px}
+.pane{background:#f4f6fb;padding:14px 18px 18px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs span{padding:6px 12px;border-radius:10px;border:1px solid #dfe5f0;background:#fff;color:#5b6678;font-weight:700;font-size:13px}
+.tabs span.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.sum{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.s{background:#fff;border-radius:12px;padding:10px 12px;border-top:4px solid #98A2B3}
+.s span{display:block;color:#5b6678;font-size:12px}.s b{font-size:20px}
+.s.ok{border-top-color:#00B0BD}.s.rep{border-top-color:#F15A22}.s.no{border-top-color:#D0402A}.s.ex{border-top-color:#0F369D}
+.res{background:#fff;border-radius:12px;margin-top:10px;padding:12px 14px;display:flex;gap:26px;align-items:center}
+.res div span{display:block;color:#5b6678;font-size:12px}.res div b{font-size:18px}
+.sec{background:#fff;border-radius:14px;margin-top:12px;padding:12px 14px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sh h3{margin:0;font-size:15px;color:#0F369D}
+.filters{display:flex;gap:6px}.filters span{padding:4px 10px;border-radius:9px;border:1px solid #dfe5f0;font-size:12px;color:#5b6678}.filters span.on{background:#0F369D;color:#fff;border-color:#0F369D}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{color:#5b6678;text-align:right;font-weight:700;padding:7px 6px;border-bottom:1px solid #e3e8f2}
+td{padding:8px 6px;border-bottom:1px solid #f0f2f7;vertical-align:top}
+.chip{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+.c-ok{background:#e0f6f8;color:#008a94}.c-rep{background:#fdebe3;color:#F15A22}.c-no{background:#fbe5e1;color:#D0402A}.c-ex{background:#eef2fa;color:#0F369D}
+.muted{color:#7a8597;font-size:12px}
+.btn{display:inline-block;padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;border:1px solid #0F369D;color:#0F369D}
+.btn.p{background:#0F369D;color:#fff}
+.note{background:#fff;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.8;margin-top:12px;border-inline-start:4px solid #F15A22}
+</style></head><body>
+<div class="wrap">
+ <p class="lbl">3 — «مراجعة المطالبات» تحت شاشة الإعلانات والمطالبات (المالك والحسابات)</p>
+ <div class="card">
+  <div class="dh"><h2>مراجعة المطالبة — CliniDo · نوفمبر 2026 · مطالبة 100001</h2><span class="x">✕</span></div>
+  <div class="pane">
+   <div class="tabs"><span class="on">CliniDo</span><span>فيزيتا</span><span>اكشف</span><span>نوفمبر 2026 ▾</span></div>
+   <div class="sum">
+    <div class="s"><span>حالات في المطالبة</span><b>10</b></div>
+    <div class="s ok"><span>جت فعلًا — أول مرة</span><b>7</b></div>
+    <div class="s rep"><span>جت قبل كده (مالهاش عمولة)</span><b>2</b></div>
+    <div class="s no"><span>ما جاتش عندنا</span><b>1</b></div>
+    <div class="s ex"><span>جت من CliniDo ومش في المطالبة</span><b>1</b></div>
+   </div>
+   <div class="res">
+    <div><span>قيمة المطالبة</span><b>2,525.00</b></div>
+    <div><span>المستحق فعلًا (أول مرة بس)</span><b style="color:#008a94">1,900.00</b></div>
+    <div><span>الفرق محتاج مراجعة</span><b style="color:#F15A22">625.00</b></div>
+    <div style="margin-inline-start:auto"><span class="btn">نزّل تقرير المطابقة (Excel)</span> <span class="btn p">سدّد المستحق 1,900</span></div>
+   </div>
+
+   <div class="sec">
+    <div class="sh"><h3>تقرير المطابقة — حالة بحالة</h3><div class="filters"><span class="on">الكل</span><span>أول مرة</span><span>جت قبل كده</span><span>ما جاتش</span><span>مش في المطالبة</span></div></div>
+    <table>
+     <tr><th>المريض (في المطالبة)</th><th>الدكتور</th><th>ميعاد الحجز عندهم</th><th>جه عندنا امتى</th><th>أول زيارة للمركز</th><th>النتيجة</th><th>العمولة</th></tr>
+     <tr><td>مريض 1</td><td>دكتور 2</td><td>2026-11-04</td><td>2026-11-04 · 18:20 · اتحصّل</td><td>2026-11-04</td><td><span class="chip c-ok">أول مرة ✓</span></td><td>375</td></tr>
+     <tr><td>مريض 2</td><td>دكتور 1</td><td>2026-11-09</td><td>2026-11-09 · 12:05 · اتحصّل</td><td>2026-11-09</td><td><span class="chip c-ok">أول مرة ✓</span></td><td>250</td></tr>
+     <tr><td>مريض 3</td><td>دكتور 2</td><td>2026-11-12</td><td>2026-11-12 · 19:40 · اتحصّل</td><td>2026-06-17<div class="muted">جه قبل كده من الاستقبال مباشرة</div></td><td><span class="chip c-rep">جه قبل كده</span></td><td>0 <span class="muted">(مطلوب 375)</span></td></tr>
+     <tr><td>مريض 4</td><td>دكتور 1</td><td>2026-11-18</td><td>2026-11-18 · 13:10 · اتحصّل</td><td>2026-10-02<div class="muted">زيارة سابقة من CliniDo</div></td><td><span class="chip c-rep">جه قبل كده</span></td><td>0 <span class="muted">(مطلوب 250)</span></td></tr>
+     <tr><td>مريض 5</td><td>دكتور 4</td><td>2026-11-21</td><td><span style="color:#D0402A">مفيش زيارة</span><div class="muted">الحجز اتلغى / ما حضرش</div></td><td>—</td><td><span class="chip c-no">ما جاش</span></td><td>0 <span class="muted">(مطلوب 150)</span></td></tr>
+     <tr><td>مريض 6 <span class="muted">(عندنا بس)</span></td><td>دكتور 3</td><td>—</td><td>2026-11-26 · 17:00 · اتحصّل</td><td>2026-11-26</td><td><span class="chip c-ex">مش في المطالبة</span></td><td class="muted">ممكن تيجي في مطالبة الشهر الجاي</td></tr>
+    </table>
+    <div class="muted" style="margin-top:6px">الأسماء والأرقام هنا مثال للشكل. المطابقة بالتليفون أولًا، وبعدين الاسم + الدكتور + اليوم. كل سطر بيتفتح على الزيارة نفسها.</div>
+   </div>
+   <div class="note"><b>قاعدة العمولة:</b> العمولة على أول زيارة للمريض في المركز بس. لو المريض جه قبل كده — من أي طريق — العمولة صفر، والسطر بيبان برتقاني ومكتوب جنبه تاريخ أول زيارة ومنين. «سدّد المستحق» بيسدد الحالات الخضرا بس، والفرق بيفضل «محل اعتراض» لحد ما الشركة ترد.</div>
+  </div>
+ </div>
+</div>
+</body></html>
