@@ -7343,6 +7343,62 @@
       "reviewed": true
     },
     {
+      "title": "شهر السحوبات",
+      "labels": [
+        "شهر السحوبات"
+      ],
+      "text": "فلتر جدول السحوبات بشهر واحد من شهور الفايل، أو «كل الشهور».",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر بالجهة أو الكود أو المبلغ…",
+      "labels": [
+        "دوّر بالجهة أو الكود أو المبلغ…"
+      ],
+      "text": "اكتب جزء من اسم الجهة أو كود العملية أو آخر 4 أرقام أو المبلغ — الجدول بيتفلتر وانت بتكتب.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "هيتسدّد إزاي؟",
+      "labels": [
+        "هيتسدّد إزاي؟"
+      ],
+      "text": "تحويل بنكي، أو كاش من الخزينة الرئيسية (لازم ورديتها تكون مفتوحة). الطلب بيتسجل لما شخص تاني يعتمده.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "حساب المصروف",
+      "labels": [
+        "حساب المصروف"
+      ],
+      "text": "حساب المصروف اللي السحبة دي (وأي سحبة جاية من نفس الجهة) هتتقيد عليه.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "فئة (اختياري)",
       "labels": [
         "فئة (اختياري)"
@@ -25143,9 +25199,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2188,
-    "labels": 1603,
-    "files": 184,
-    "groups": 1717
+    "definitions": 2192,
+    "labels": 1607,
+    "files": 185,
+    "groups": 1721
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

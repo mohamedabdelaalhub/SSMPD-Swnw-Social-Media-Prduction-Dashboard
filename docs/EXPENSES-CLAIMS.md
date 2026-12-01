@@ -1,0 +1,48 @@
+# «مصروفات ومطالبات» (help 424)
+
+Accounting section `expenses-claims` for the financial manager and super admin (the owner) only. Mockups approved 2026-12-01:
+`docs/ui-references/mockups/20261201/ads-claims.html` and `claims-audit.html` (branch `claude/mockups-20261130`). Screens:
+`docs/ui-references/screens/20261201-expenses-claims/`.
+
+## Pieces
+| Piece | File |
+|---|---|
+| DB (raw rows, classification, batches, claims audit, outbox, screen API) | `supabase/migrations/20261201150000_finance_expenses_claims.sql` (+ rollback) |
+| Hourly cron + vault secret (separate, needs the owner's approval of the secret) | `supabase/migrations/20261201150100_finance_expenses_claims_cron.sql` (+ rollback) |
+| Sheet sync + write-back | `supabase/functions/ec-sync/` (uses the existing `ADS_EXPENSES_BRIDGE_URL` / `ADS_EXPENSES_BRIDGE_TOKEN`) |
+| Sheet bridge (read the claim tabs, `doPost` with two idempotent writes) | `apps-script/ads-expenses-bridge.gs` |
+| Screen | `assets/js/finance-expenses-claims.js`, `assets/css/finance-expenses-claims.css` |
+| Tests | `tests/expenses-claims-dom.cjs`, `tests/ec-sync-normalize.cjs`, `tests/finance-expenses-claims-live-rollback.sql` |
+
+## Apply order (main chat)
+1. Dry-run `tests/finance-expenses-claims-live-rollback.sql` (rolls back; prints two tables, every `ok` must be true).
+2. Apply `20261201150000`. Deploy `ec-sync`. The screen works from «↻ تحديث الآن» right away (read only).
+3. After the owner approves the vault secret: check the `net.http_post` URL in `20261201150100` against the other live crons, apply it.
+4. Writing to the sheet: the owner redeploys the bridge (steps below). Until then the outbox waits and the screen shows «لسه ما اتكتبش في الفايل».
+
+## Raw-row contract (shared by PR2 «إضافة سحبة من رسالة» and PR3 e-mails)
+`clinic_finance.ec_source_rows(source sheet|gmail|message, tab tx|oe|claims|claim_lines, row_key, match_key, payload)`.
+`row_key` never contains the card's last 4 digits. `match_key` = `date|amount|OPERATION_CODE` stops the same charge being posted twice
+from two sources (the later one is shown as a duplicate and never posted). Payload fields: see `supabase/functions/ec-sync/normalize.ts`.
+
+## The «تفاصيل المطالبات» tab (to be filled by the e-mail chat)
+One row per case, header row exactly:
+`المنصة | رقم المطالبة | شهر المطالبة | الدكتور | اسم المريض (زي الفاتورة) | تاريخ الزيارة | الخدمة | سعر الخدمة (جم) | حالة الزيارة | النسبة % | العمولة (جم) | ملف المصدر | رقم السطر في الفاتورة`
+Dates `yyyy-MM-dd`, month `yyyy-MM`, numbers Latin without «جم», «حالة الزيارة» = «ناجحة» or «لم تتم» (commission 0). No phones.
+`رقم المطالبة` must match «مطالبات المنصات». The dashboard never writes to this tab.
+
+## Known limits (reported to main chat)
+* The existing period audit posts `ours − agreed` to 4122 at once (owner decision 2026-11-26), so the disputed part of a claim becomes
+  «خصم مراجعة» income when the green part is paid. If the platform later wins the dispute it needs a new decision.
+* `month_end_lines` (ours) and the doctor-fee platform cut count every platform كشف; the owner's first-visit rule is applied only to
+  what we pay in this screen.
+* Before 2026-12-06 nothing is posted; Mohamed's 3312 opening balance goes through the accountant's general opening.
+
+## Owner steps — نشر الجسر الجديد (مرة واحدة، من الموبايل أو الكمبيوتر)
+1. افتح مشروع Apps Script بتاع «جسر مصروفات الإعلانات» (نفس اللي اتنشر قبل كده).
+2. امسح الكود اللي في `Code.gs` بتاع المشروع ده، والزق محتوى الملف `apps-script/ads-expenses-bridge.gs` كله.
+3. دوس «Deploy» ← «Manage deployments» ← القلم جنب النشر الحالي ← «Version: New version» ← «Deploy». الرابط مش هيتغيّر.
+4. لو جوجل طلب صلاحية «تعديل» على الفايل، وافق من نفس الحساب.
+5. خلاص. أول ما الشاشة تكتب سطر في الفايل، الجملة «الكتابة في الفايل لسه ما اتفعّلتش» هتختفي.
+
+لو الكتابة رجعت «unauthorized» يبقى خاصية `ADS_BRIDGE_TOKEN` مش متظبطة في المشروع. ده سر، ومحتاج موافقة المالك في الشات الرئيسي قبل أي حاجة.
