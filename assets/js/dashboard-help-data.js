@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261202-427-leads-dashboard-look",
+  "version": "20261202-429-leads-dashboard-look",
   "articles": [
     {
         "id": "money-separation",
