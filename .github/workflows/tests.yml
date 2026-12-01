@@ -46,6 +46,8 @@ jobs:
           node tests/money-scope-leads-sql.cjs
           node tests/money-scope-leads-edge.cjs
           node tests/money-scope-leads-dom.cjs
+          node tests/money-scope-contracts-flags-sql.cjs
+          node tests/money-scope-contracts-dom.cjs
           node tests/hide-supply-cost-screens-dom.cjs
           node tests/collect-visit-split-sql.cjs
           node tests/day-movements-void-credit-dom.cjs
@@ -104,4 +106,6 @@ jobs:
           exit 1
       - name: Credit-apply list in a real browser (390 / 1440)
         run: node tests/credit-apply-list-ui.cjs
+      - name: Store keeper without a finance role — no cost on the store screens (money separation PR4)
+        run: node tests/money-scope-inventory-keeper-dom.cjs
       - run: npm test
