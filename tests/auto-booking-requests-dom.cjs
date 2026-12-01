@@ -21,7 +21,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   const portal = [{ id: 'p1', status: 'pending', requested_date: today }, { id: 'p2', status: 'confirmed', requested_date: today }, { id: 'p3', status: 'cancelled_by_staff', requested_date: today }];
   let portalRendered = 0;
   const qe = { select() { return qe; }, in(c, ids) { assert.equal(c, 'id'); assert.deepEqual(ids, ['e1']); return Promise.resolve({ data: [{ id: 'e1', name: 'تأمين أ' }] }); } };
-  const q = { select() { return q; }, gte() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: cb }); } };
+  const selects = []; let refusePay = false;
+  const q = { select(cols) { selects.push(cols); q.cols = cols; return q; }, gte() { return q; }, order() { return q; }, limit() { return Promise.resolve(refusePay && /payment_mode/.test(q.cols) ? { data: null, error: { message: 'column does not exist' } } : { data: cb }); } };
   w.SSMPDDb = { client: { rpc: async (fn, a) => { assert.equal(fn, 'clinic_reception_fallback'); assert.equal(a.p_workspace, 'ws1'); return { data: { bookings: fb } }; }, from: t => { if (t === 'contracting_entities') return qe; assert.equal(t, 'customer_bookings'); return q; }, functions: { invoke: async (n, o) => { assert.equal(o.body.op, 'staff_list'); return { data: { requests: portal } }; } } } };
   w.SSMPDAuth = { currentAdmin: { id: 'a1', role: 'reception' } }; w.SSMPDRoles = { hasAnyRole: (a, rs) => rs.includes(a.role) };
   w.eval(fs.readFileSync('assets/js/portal-booking-requests.js', 'utf8'));
@@ -68,5 +69,12 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   // redraw of the reception host keeps the card without refetching
   card.remove(); w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws1', host });
   assert.equal(d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-open="whatsapp"] .ab-total').textContent, '3');
+  // the select with the payment columns is refused (schema cache / older database): the plain select keeps every booking visible
+  refusePay = true; selects.length = 0; card.remove();
+  state_reset: { w.SSMPDAutoBookings.state.data = null; }
+  w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws2', host }); await tick(); await tick(); await tick();
+  assert(selects.length >= 2 && /payment_mode/.test(selects[0]) && !/payment_mode/.test(selects[1]), 'falls back to the plain columns');
+  d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-open="website"]').click();
+  assert(d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-panel]').textContent.includes('ياسمين'), 'website bookings still listed after the fallback');
   console.log('PASS auto booking requests: website-form mirror rows (other + web:) counted under الموقع; one card, 3 channel buttons with totals / needs action / today, lists per channel, portal screen reused, old card hidden, trial ignored.');
 })().catch(e => { console.error(e); process.exit(1); });

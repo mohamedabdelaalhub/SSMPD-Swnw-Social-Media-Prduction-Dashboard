@@ -28,12 +28,18 @@
     return ch;
   }
   function mirrorOf(data, key) { return (data.mirror || []).filter(function (b) { return mirrorChannel(b) === key && b.status !== "cancelled"; }); }
+  var MIRROR_COLS = "id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference", MIRROR_PAY = ",payment_mode,payer_entity_id,approval_no,approval_at";
+  function mirrorQuery(c, cols) {
+    return Promise.resolve(c.from("customer_bookings").select(cols).gte("appointment_date", today()).order("appointment_date", { ascending: true }).order("appointment_time", { ascending: true }).limit(200));
+  }
   function mirror() {
     var c = client(); if (!c || typeof c.from !== "function") return Promise.resolve([]);
+    // If the select with the payment columns is refused (schema cache not reloaded yet, older database), fall back to the plain columns so the bookings never disappear.
     try {
-      return Promise.resolve(c.from("customer_bookings").select("id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference,payment_mode,payer_entity_id,approval_no,approval_at")
-        .gte("appointment_date", today()).order("appointment_date", { ascending: true }).order("appointment_time", { ascending: true }).limit(200))
-        .then(function (r) { return r && !r.error && r.data || []; }, function () { return []; });
+      return mirrorQuery(c, MIRROR_COLS + MIRROR_PAY).then(function (r) {
+        if (r && !r.error && Array.isArray(r.data)) return r.data;
+        return mirrorQuery(c, MIRROR_COLS).then(function (r2) { return r2 && !r2.error && r2.data || []; });
+      }).catch(function () { return mirrorQuery(c, MIRROR_COLS).then(function (r2) { return r2 && !r2.error && r2.data || []; }, function () { return []; }); });
     } catch (e) { return Promise.resolve([]); }
   }
   // Names of the contracting entities the patients chose on the site (read-only; if the table is not readable the badge just says the kind).
