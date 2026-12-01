@@ -10,7 +10,7 @@
 @font-face{font-family:"BigVesta Arabic";src:url("../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
 @font-face{font-family:"BigVesta Arabic";src:url("../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
 
-:root{--gap:16px;--blue:#0F369D;--orange:#F15A22;--ink:#16212E;--muted:#6B7483;--line:#E6E8EE;--bg:#F3F4F7;--pos:#2F7D5C;--neg:#D0402A;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--gap:16px;--blue:#0F369D;--orange:#F15A22;--ink:#16212E;--muted:#6B7483;--line:#E6E8EE;--bg:#F3F4F7;--pos:#00B0BD;--neg:#D0402A;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;font-size:14px;font-variant-numeric:tabular-nums}
 header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -83,7 +83,7 @@ main{max-width:1080px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 'use strict';
 var DEF={dept:[['التمريض','#09A0BE'],['الاستقبال','#2563EB'],['الإدارة','#6600FF'],['العلاج الطبيعي','#1AA607'],['النظافة','#4D7C0F'],['السوشيال ميديا','#D4087F'],['التجميل','#FF00DD'],['النفسية والتخاطب','#B400E6'],['خدمة العملاء','#002AFA'],['المحاسبة والمالية','#A87B00']],
  status:[['في الميعاد','#00B0BD'],['متأخر','#FF8800'],['غايب','#FF0000'],['إجازة','#525B6F'],['مش مجدول','#F1F4F8']],
- brand:[['الأزرق الأساسي','#0F369D'],['البرتقالي','#F15A22'],['النص الداكن','#16212E'],['الإيجابي','#2F7D5C'],['السلبي','#D0402A']]};
+ brand:[['الأزرق الأساسي','#0F369D'],['البرتقالي','#F15A22'],['النص الداكن','#16212E'],['الإيجابي','#00B0BD'],['السلبي','#D0402A']]};
 var KEY='swnw_color_picker_v2',S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 if(!S)S={dept:DEF.dept.map(function(x){return x[1];}),status:DEF.status.map(function(x){return x[1];})};

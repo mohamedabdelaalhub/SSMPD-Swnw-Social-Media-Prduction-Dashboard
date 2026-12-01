@@ -11,6 +11,7 @@ try{for(const width of [390,1280]){
  // ---------- (a) mini-card chips
  let p=await b.newPage({viewport:{width,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><main id="host"><section data-rse>مصاريف</section></main></body></html>');
+ await p.addStyleTag({content:fs.readFileSync('assets/css/styles.css','utf8').match(/--c-positive:[^;]+;/)[0].replace(/^/,':root{').concat('}')});
  await p.addStyleTag({content:fs.readFileSync('assets/css/reception-minicards.css','utf8')});
  await p.addScriptTag({content:fs.readFileSync('assets/js/reception-minicards.js','utf8')});
  await p.evaluate(()=>{const host=document.getElementById('host');
@@ -22,7 +23,7 @@ try{for(const width of [390,1280]){
  const grey=await col('[data-mini="fu"] .n.late');
  assert.equal(grey,'rgb(138, 148, 166)','0 متأخرة is grey, not red');assert.equal(await col('[data-mini="fu"] .n.wait'),grey,'0 النهارده is grey, not orange');
  assert.equal(await col('[data-mini="rem"] .n.ok'),grey,'0 اتبعت is grey');assert.equal(await col('[data-mini="use"] .n.wait'),grey,'0 ناقص is grey');
- assert.equal(await col('[data-mini="rem"] .n.wait'),'rgb(241, 90, 34)','2 لسه keeps its orange');assert.equal(await col('[data-mini="use"] .n.ok'),'rgb(47, 125, 92)','4 اتسجل keeps its green');
+ assert.equal(await col('[data-mini="rem"] .n.wait'),'rgb(241, 90, 34)','2 لسه keeps its orange');assert.equal(await col('[data-mini="use"] .n.ok'),'rgb(0, 176, 189)','4 اتسجل keeps its positive colour (#00B0BD, owner 2026-11-30)');
  if(S)await p.locator('[data-rx-minirow]').screenshot({path:path.join(S,'chips-after-'+width+'.png')});
  // live update: a late follow-up appears → red; back to 0 → grey
  await p.evaluate(()=>{document.querySelector('[data-mini="fu"] .n.late b').textContent='1';});await p.waitForTimeout(50);

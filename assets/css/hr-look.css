@@ -29,5 +29,5 @@ dialog.hra-sheet::backdrop{background:rgba(22,33,46,.45)}
 .sh-alerts[open] .sh-alerts-open{visibility:hidden}
 .sh-alerts>summary:focus-visible{outline:3px solid #0F369D;outline-offset:2px;border-radius:16px}
 .sh-alerts-body{display:grid;gap:8px;padding:0 14px 14px}
-.sh-alerts.ok{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#E6F4EC;border-color:#CDE9D8;color:#2F7D5C}
+.sh-alerts.ok{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--c-positive-tint);border-color:#CDE9D8;color:var(--c-positive)}
 .sc.sc-rest{outline:2px solid #FF8800;outline-offset:1px}

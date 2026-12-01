@@ -11,18 +11,18 @@
 .tri-it{display:flex;align-items:center;gap:8px;min-width:0}.tri-it b{flex:1;min-width:0;overflow-wrap:anywhere}
 .tri-amt{font-weight:700;direction:ltr;white-space:nowrap}
 .tri-kind{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#E8EEFB;color:#0F369D;white-space:nowrap}
-.tri-kind.v{background:#FDE7E3;color:#D0402A}.tri-kind.p{background:#E6F4EC;color:#2F7D5C}.tri-kind.d{background:#F1ECFA;color:#5B3FA0}.tri-kind.s{background:#FFF3E9;color:#8A3A12}
+.tri-kind.v{background:#FDE7E3;color:#D0402A}.tri-kind.p{background:var(--c-positive-tint);color:var(--c-positive)}.tri-kind.d{background:#F1ECFA;color:#5B3FA0}.tri-kind.s{background:#FFF3E9;color:#8A3A12}
 .tri-sub{font-size:12px;color:#5b6577}
-.tri-neg{color:#D0402A;font-weight:700}.tri-pos{color:#2F7D5C;font-weight:700}
+.tri-neg{color:#D0402A;font-weight:700}.tri-pos{color:var(--c-positive);font-weight:700}
 .tri-why{font-size:12px;color:#3B4658;background:#F4F7FC;border-radius:8px;padding:6px 8px}
 .tri-details{font-size:12px;color:#8A3A12;background:#FFF3E9;border-radius:8px;padding:6px 8px}
 .tri-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tri-acts .btn{padding:6px 12px;font-size:13px}
-.btn.tri-ok{background:#2F7D5C;border-color:#2F7D5C;color:#fff;font-weight:700}
+.btn.tri-ok{background:var(--c-positive);border-color:var(--c-positive);color:#fff;font-weight:700}
 .btn.tri-no{color:#D0402A;border-color:#F3C7BF;background:#fff}
 .tri-mine{font-size:12px;color:#8a93a3}
 .tri-ro{opacity:.75}
-.tri-empty{background:#fff;border:1px dashed #D5DEEE;border-radius:16px;padding:14px;text-align:center;color:#2F7D5C;font-weight:700}
+.tri-empty{background:#fff;border:1px dashed #D5DEEE;border-radius:16px;padding:14px;text-align:center;color:var(--c-positive);font-weight:700}
 .tri-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-inline-start:6px;border-radius:99px;background:#F15A22;color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
 .tri-modal{position:fixed;inset:0;background:rgba(22,33,46,.45);display:grid;place-items:center;padding:16px;z-index:9999}
 .tri-box{background:#fff;border-radius:18px;padding:16px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:10px}

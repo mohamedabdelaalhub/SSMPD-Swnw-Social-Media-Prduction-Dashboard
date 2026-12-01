@@ -23,7 +23,7 @@
 .rbp-warn{font-size:12px;color:#8A5A00;background:#FFF6E5;border-radius:10px;padding:8px 12px;margin:0;line-height:1.7}
 .rbp-na{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#FFE9DE;color:#B4400F;vertical-align:middle}
 .rbp-x{font-weight:700}
-.rbp-cont-tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11px;background:#E6F2EC;color:#2F7D5C;vertical-align:middle}
+.rbp-cont-tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11px;background:var(--c-positive-tint);color:var(--c-positive);vertical-align:middle}
 .rx-actions [data-rx-action="no_answer"]{color:#B4400F}
 @media(max-width:640px){.rbp-row{grid-template-columns:1fr}}
 /* «مين اللي هينفّذ؟» + nurse (home nursing phase 1) */

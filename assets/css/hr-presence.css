@@ -7,7 +7,7 @@
 /* ---------- top: hero + six filter tiles ---------- */
 .att-hub [data-hr-presence] .pv-top{display:grid;grid-template-columns:minmax(260px,1.3fr) 3fr;gap:var(--pv-gap);margin:var(--pv-gap) 0}
 .att-hub [data-hr-presence] .pv-hero{background:linear-gradient(135deg,#F15A22,#F7834F);color:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;box-shadow:0 10px 24px rgba(241,90,34,.22)}
-.att-hub [data-hr-presence] .pv-hero.ok{background:linear-gradient(135deg,#2F7D5C,#3E9A73);box-shadow:0 10px 24px rgba(47,125,92,.18)}
+.att-hub [data-hr-presence] .pv-hero.ok{background:linear-gradient(135deg,var(--c-positive),#3E9A73);box-shadow:0 10px 24px rgba(0,176,189,.18)}
 .att-hub [data-hr-presence] .pv-hero>small{font-size:13px;opacity:.9}
 .att-hub [data-hr-presence] .pv-hero>b{font-size:40px;line-height:1.1;margin:4px 0 10px}
 .att-hub [data-hr-presence] .pv-hero-l{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}

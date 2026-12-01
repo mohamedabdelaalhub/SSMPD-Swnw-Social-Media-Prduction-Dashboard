@@ -45,7 +45,7 @@ const run=async(role,answer)=>{
  // other roles never ask
  const o=await run('accountant',{show:true,state:'need_open'});assert.equal(o.calls.length,0);assert.equal(o.box(),null);assert.equal(o.fab(),null);
  const css=fs.readFileSync('assets/css/styles.css','utf8');
- assert(/\.shift-fab\.is-open\{--safe:#2F7D5C\}/.test(css)&&/\.shift-fab\.is-close_due\{--safe:#F2B705/.test(css)&&/\.shift-fab\{--safe:#F15A22/.test(css),'orange / green / yellow');
+ assert(/\.shift-fab\.is-open\{--safe:var\(--c-positive\)\}/.test(css)&&/\.shift-fab\.is-close_due\{--safe:#F2B705/.test(css)&&/\.shift-fab\{--safe:#F15A22/.test(css),'orange / green / yellow');
  assert(/@keyframes safe-opening/.test(css)&&/@keyframes safe-closing/.test(css)&&/prefers-reduced-motion/.test(css),'door animations with reduced-motion fallback');
  assert.equal(t.errors.length,0,t.errors.join('|'));
  console.log('PASS shift reminder: popup, «بعدين» → orange floating safe, back after 5 min, green when open, yellow closing safe when due, hidden when done, other roles none.');process.exit(0);

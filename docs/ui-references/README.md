@@ -3,7 +3,7 @@
 Every UI/UX change in this repo should cite the reference it draws from here.
 References inspire layout, density and motion. They never replace the Swnw
 identity: local WOFF2 fonts only, colours `#0F369D` / `#F15A22` / `#16212E` /
-`#2F7D5C` / `#D0402A`, the name «Swnw», Arabic RTL first.
+`#00B0BD` / `#D0402A`, the name «Swnw», Arabic RTL first.
 
 Status: **Motion & sound foundations APPROVED by the owner (2026-11-17).** Employee performance profile mockup approved; home mockup to be revised with the motion/sound/chart additions.
 
@@ -62,7 +62,7 @@ if the owner forwards a GitHub link.
 - Ember's coral accent → Swnw orange `#F15A22` (hero card, active rail item,
   primary buttons). Blue `#0F369D` stays the brand/heading colour.
 - Dark rail → `#16212E`.
-- Positive/negative chips → `#2F7D5C` / `#D0402A` tinted backgrounds.
+- Positive/negative chips → `#00B0BD` / `#D0402A` tinted backgrounds.
 - No React/Tailwind/framer-motion: the dashboard is plain HTML/CSS/JS with no
   build step, so hover lifts and transitions are done in CSS
   (`transform`, `transition`) inside `assets/css/dashboard-theme.css`.

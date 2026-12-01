@@ -26,10 +26,10 @@ function css(){if(d.getElementById('pf-style'))return;var s=d.createElement('sty
 '.ps-store{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #D5DEEE;font-size:13px}'+
 '.ps-store select{border:1px solid #BFCBE3;border-radius:10px;padding:6px 8px;font:inherit;font-weight:700;color:#0F369D;background:#fff;min-height:40px;max-width:65%}'+
 '.ps-pt{background:#fff;border-radius:14px;border:1px solid #D5DEEE;padding:12px;display:grid;gap:10px;min-width:0}.ps-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ps-h b{font-size:15px;overflow-wrap:anywhere}.ps-h span{font-size:12px;color:#5b6577}'+
-'.ps-pt.done{opacity:.6}.ps-pt.done .ps-h b::after{content:" ✓";color:#2F7D5C}'+
+'.ps-pt.done{opacity:.6}.ps-pt.done .ps-h b::after{content:" ✓";color:var(--c-positive)}'+
 '.ps-ln{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;padding:8px 10px;border-radius:10px;background:#F5F7FB}.ps-ln>span:first-child{overflow-wrap:anywhere}'+
 '.ps-q{display:flex;align-items:center;gap:6px}.ps-q button{width:32px;height:32px;border-radius:8px;border:1px solid #D5DEEE;background:#fff;font-size:16px;cursor:pointer;color:#16212E}.ps-q b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}'+
-'.ps-chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;white-space:nowrap}.ps-inc{background:#E6F2EC;color:#2F7D5C}.ps-bil{background:#FFF1E9;color:#C2410C}'+
+'.ps-chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;white-space:nowrap}.ps-inc{background:var(--c-positive-tint);color:var(--c-positive)}.ps-bil{background:#FFF1E9;color:#C2410C}'+
 '.ps-add{border:1px dashed #9DB0D9;background:#fff;color:#0F369D;border-radius:10px;padding:9px;font:inherit;font-size:13px;text-align:center;cursor:pointer;width:100%;min-height:40px}'+
 '.ps-search{display:grid;gap:6px}.ps-search input,.ps-in{width:100%;border:1px solid #BFCBE3;border-radius:10px;padding:8px 10px;font:inherit;min-height:40px}.ps-res{display:grid;gap:4px;max-height:220px;overflow:auto}'+
 '.ps-res button{display:flex;justify-content:space-between;gap:8px;border:1px solid #E6E8EE;border-radius:10px;padding:8px 10px;background:#fff;font:inherit;font-size:13px;cursor:pointer;text-align:right}'+

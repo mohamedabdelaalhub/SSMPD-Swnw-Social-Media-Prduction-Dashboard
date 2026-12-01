@@ -1,5 +1,5 @@
 /* Reception look (owner «طبقه» 2026-11-22) — الزيارات والخدمات + ملفات المرضى. Main buttons: #16212E, orange on hover (OWNER-AGREEMENTS-UI-UX §7). */
-.rv-look,.rv-modal{--rv-brand:#0F369D;--rv-accent:#F15A22;--rv-ink:#16212E;--rv-muted:#667085;--rv-line:#E6EBF3;--rv-soft:#F3F6FB;--rv-tint:#EAF0FF;--rv-teal:#00B0BD;--rv-pos:#2F7D5C;--rv-neg:#D0402A;--rv-gap:16px}
+.rv-look,.rv-modal{--rv-brand:#0F369D;--rv-accent:#F15A22;--rv-ink:#16212E;--rv-muted:#667085;--rv-line:#E6EBF3;--rv-soft:#F3F6FB;--rv-tint:#EAF0FF;--rv-teal:#00B0BD;--rv-pos:var(--c-positive);--rv-neg:#D0402A;--rv-gap:16px}
 .rv-look svg,.rv-modal svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rv-look.rv-visits .rx-period{display:none}
 .rv-look.rv-visits.rv-custom .rx-period{display:flex}
@@ -34,7 +34,7 @@
 .rv-nw{white-space:nowrap}
 .rv-svc{display:flex;gap:6px;flex-wrap:wrap}
 .rv-pill{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;max-width:100%;overflow-wrap:anywhere}
-.rv-pill.wait{background:#FFF1E0;color:#9A4E00}.rv-pill.done{background:#E6F4EC;color:var(--rv-pos)}.rv-pill.cancel{background:var(--rv-soft);color:var(--rv-muted);text-decoration:line-through}
+.rv-pill.wait{background:#FFF1E0;color:#9A4E00}.rv-pill.done{background:var(--c-positive-tint);color:var(--rv-pos)}.rv-pill.cancel{background:var(--rv-soft);color:var(--rv-muted);text-decoration:line-through}
 .rv-pill.brand{background:var(--rv-tint);color:var(--rv-brand)}.rv-pill.soft{background:var(--rv-soft);color:var(--rv-ink)}
 .rv-st{display:inline-flex;min-height:24px;align-items:center;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .rv-st.open{background:var(--rv-teal);color:#fff}.rv-st.closed{background:#525B6F;color:#fff}
