@@ -45,7 +45,6 @@ jobs:
           node tests/inventory-cost-lock-sql.cjs
           node tests/money-scope-leads-sql.cjs
           node tests/money-scope-leads-edge.cjs
-          node tests/money-scope-leads-dom.cjs
           node tests/hide-supply-cost-screens-dom.cjs
           node tests/collect-visit-split-sql.cjs
           node tests/day-movements-void-credit-dom.cjs
@@ -104,4 +103,6 @@ jobs:
           exit 1
       - name: Credit-apply list in a real browser (390 / 1440)
         run: node tests/credit-apply-list-ui.cjs
+      - name: Money separation — leads screens per role in a real browser (needs Chromium)
+        run: node tests/money-scope-leads-dom.cjs
       - run: npm test
