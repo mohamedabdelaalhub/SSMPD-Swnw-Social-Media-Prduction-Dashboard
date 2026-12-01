@@ -643,10 +643,14 @@ end $t$;
 do $t$ declare x text; v numeric; begin
   x := pg_temp.as_call(pg_temp.who('owner'), $$select (public.report_targets_admin('set', '{"metric":"reception_arrivals","admin_id":"$$ || pg_temp.who('reception2') || $$","target":9999,"month":"2026-01-15","period":"year"}'))->>'month'$$);
   insert into _r(step, ok, detail) values ('F owner sets an explicit year target (stored on 2026-01-01, approved)', x not like 'ERR%'
-    and exists (select 1 from public.report_targets where period = 'year' and month = '2026-01-01' and target = 9999 and status = 'approved'), x);
+    and exists (select 1 from public.report_targets where period = 'year' and month = '2026-01-01' and target = 9999 and status = 'approved')
+    and not exists (select 1 from public.report_targets where period = 'year' and target = 9999 and month <> '2026-01-01'),
+    'sent month 2026-01-15 → stored on ' || coalesce((select string_agg(month::text, ',') from public.report_targets where period = 'year' and target = 9999), 'nothing'));
   x := pg_temp.as_call(pg_temp.who('owner'), $$select (public.report_targets_admin('set', '{"metric":"reception_arrivals","role":"reception","target":777,"month":"2026-02-01","period":"quarter"}'))->>'month'$$);
   insert into _r(step, ok, detail) values ('F owner sets an explicit quarter target for the role (stored on 2026-01-01)', x not like 'ERR%'
-    and exists (select 1 from public.report_targets where period = 'quarter' and month = '2026-01-01' and target = 777), x);
+    and exists (select 1 from public.report_targets where period = 'quarter' and month = '2026-01-01' and target = 777)
+    and not exists (select 1 from public.report_targets where period = 'quarter' and target = 777 and month <> '2026-01-01'),
+    'sent month 2026-02-01 → stored on ' || coalesce((select string_agg(month::text, ',') from public.report_targets where period = 'quarter' and target = 777), 'nothing'));
   x := pg_temp.as_call(pg_temp.who('gm'), $$select (public.report_targets_admin('set', '{"metric":"branch_visits","target":4000,"month":"2026-01-01","period":"year"}'))->>'month'$$);
   insert into _r(step, ok, detail) values ('F GM proposes the center year target (pending)', x not like 'ERR%'
     and exists (select 1 from public.report_targets where metric = 'branch_visits' and period = 'year' and status = 'pending'), x);
