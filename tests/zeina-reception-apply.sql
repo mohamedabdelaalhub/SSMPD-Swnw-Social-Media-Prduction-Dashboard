@@ -96,7 +96,7 @@ end $$;
 -- B) the trial as Zeina — always undone
 do $$
 declare zeina uuid := current_setting('zr.zeina')::uuid; zsub uuid := current_setting('zr.zsub')::uuid; ws uuid := current_setting('zr.ws')::uuid;
-  rx uuid := current_setting('zr.rx')::uuid; fin uuid := current_setting('zr.fin')::uuid; res jsonb := '[]'::jsonb; sc text; sh uuid; pr record; svc uuid; pat uuid; st timestamptz; ap uuid; err text; snap jsonb; n int; others int;
+  rx uuid := current_setting('zr.rx')::uuid; fin uuid := current_setting('zr.fin')::uuid; res jsonb := '[]'::jsonb; sc text; sh uuid; pr record; svc uuid; pat uuid; st timestamptz; ap uuid; err text; snap jsonb; n int; others int; js jsonb; tr uuid; rcv record;
 begin
  begin  -- everything below is undone by the final raise (raise-to-undo); only the result list survives
   perform set_config('request.jwt.claims', json_build_object('sub', zsub, 'role', 'authenticated')::text, true);
@@ -148,13 +148,35 @@ begin
     err := n || ' own · ' || others || ' other open';
   exception when others then err := 'ERROR ' || sqlerrm; n := 0; others := -1; end;
   res := res || jsonb_build_array(jsonb_build_array('B5 what Zeina sees in «الحجز والاستقبال» (shifts)', n >= 1, err || ' (info: other open shifts listed)'));
+  -- B6: what «جرد وتسليم الوردية» / «خلصت ورديتي» does for a collection shift (accountant-workspace.js: booking-close on a
+  -- treasury shift → 'treasury-end'): clinic_finance_treasury_command('end_shift', {shift_id, counts, note}) as Zeina
+  -- (booking_access: reception). It freezes the shift and creates a pending handover to the main treasury.
   begin
-    -- same RPC + payload as the receptionist's «جرد وتسليم الوردية» (booking-close → clinic_booking_shift('close', {shift_id, counts, note}))
-    perform public.clinic_booking_shift('close', jsonb_build_object('shift_id', sh, 'counts', jsonb_build_object('200',0,'100',0,'50',0,'20',0,'10',0,'5',0,'1',1,'0.5',0,'0.25',0),
-            'note', 'تجربة زينة — تتلغي'), gen_random_uuid());
-    err := 'closed';
+    js := public.clinic_finance_treasury_command('end_shift', jsonb_build_object('shift_id', sh,
+            'counts', jsonb_build_object('200',0,'100',0,'50',0,'20',0,'10',0,'5',0,'1',1,'0.5',0,'0.25',0), 'note', 'تجربة زينة — تتلغي'), gen_random_uuid());
+    tr := (js->>'transfer_id')::uuid; err := 'ended · ' || coalesce(js->>'status', '?') || ' · counted ' || coalesce(js->>'counted', '?') || ' / expected ' || coalesce(js->>'expected', '?');
   exception when others then err := 'ERROR ' || sqlerrm; end;
-  res := res || jsonb_build_array(jsonb_build_array('B6 Zeina closes her shift (clinic_booking_shift close, counted 1)', err = 'closed', err));
+  res := res || jsonb_build_array(jsonb_build_array('B6 Zeina ends her shift + hands the cash to the main treasury (end_shift)', tr is not null, err));
+  -- B7: the other side — the person whose MAIN shift is open receives it, with his own identity (transfer_review needs the
+  -- receiver's open main shift + review permission; maker ≠ checker). Same RPC «📥 استلام» calls in the review inbox.
+  execute 'reset role';
+  select a.id, a.user_id, a.name into rcv from clinic_finance.shifts m join public.admins a on a.id = m.cashier_id
+   where m.is_main and m.status = 'open' and m.ended_at is null order by m.opened_at desc limit 1;
+  if tr is null then err := 'skipped — no handover';
+  elsif rcv.user_id is null then err := 'skipped — no open main shift';
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', rcv.user_id, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', rcv.user_id::text, true);
+    perform set_config('test.admin', rcv.user_id::text, true);
+    execute 'set local role authenticated';
+    begin
+      perform public.clinic_finance_treasury_command('transfer_review', jsonb_build_object('id', tr, 'approve', true, 'note', 'استلام تجربة زينة — تتلغي'), gen_random_uuid());
+      err := 'received by ' || rcv.name;
+    exception when others then err := 'ERROR (' || rcv.name || ') ' || sqlerrm; end;
+    execute 'reset role';
+    select err || ' → shift ' || x.status into err from clinic_finance.shifts x where x.id = sh;
+  end if;
+  res := res || jsonb_build_array(jsonb_build_array('B7 main-treasury holder receives it → Zeina''s shift submitted (closed)', err like 'received by % → shift submitted', err));
   execute 'reset role';
   raise exception 'zr-undo';
  exception when others then
