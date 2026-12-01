@@ -1,7 +1,8 @@
 -- Live rollback check for 20261201240000_arrive_overlap_confirm.sql («سجّل برضه»). ONE transaction ending in ROLLBACK, run as postgres.
 -- Nothing is kept: no function change, no booking, no visit, no audit row. Output is ONE table (step, expected, actual, ok), no patient data.
 -- (a) the migration body (between the markers, without begin / commit);
--- (b) as Mazen (reception, live): on a live doctor with a «الخدمة تتحدد عند الحضور» placeholder and a longer service in his department:
+-- (b) as Mazen (reception, live): on a live doctor with a «الخدمة تتحدد عند الحضور» placeholder and a longer service in his department,
+--     free for the next 4 hours, with a TEMPORARY availability window from now (fixture, rolled back — runs at any hour):
 --     book the placeholder at a free time, book a normal service right after it (inside the longer service's length);
 --     «وصل» with the longer service → refused with hint arrive_overlap (nothing changed);
 --     «وصل» with confirm_overlap → arrived with that service, reserved time kept, the next booking untouched, audit row by Mazen;
@@ -126,6 +127,8 @@ begin
    where p.active
      and exists (select 1 from clinic_reception.services s where s.workspace_id = p.workspace_id and s.placeholder and s.department = p.department)
      and exists (select 1 from clinic_reception.services s where s.workspace_id = p.workspace_id and s.active and not s.placeholder and s.department = p.department and s.minutes >= 45)
+     and not exists (select 1 from clinic_reception.appointments a where a.provider_id = p.id and a.status not in ('cancelled', 'no_show')
+                      and a.starts_at < now() + interval '4 hours' and a.ends_at > now() - interval '10 minutes')
    order by p.name limit 1;
   if pr.id is null then insert into aoc_live(step, expected, actual, ok) values ('(b) live doctor with a placeholder + a 45+ minute service', 'info', 'none found — flow not run', true); return; end if;
   select s.id into ph from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.placeholder and s.department = pr.department limit 1;
@@ -133,10 +136,15 @@ begin
   select s.id into shortsvc from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.active and not s.placeholder and s.department = pr.department and s.minutes <= 30 order by s.minutes, s.name limit 1;
   select a.patient_id into pat from clinic_reception.appointments a where a.workspace_id = pr.workspace_id and a.patient_id is not null order by a.created_at desc limit 1;
   select a.patient_id into pat2 from clinic_reception.appointments a where a.workspace_id = pr.workspace_id and a.patient_id is not null and a.patient_id <> pat order by a.created_at desc limit 1;
-  -- today only (an arrival is for today): first free start from now
-  select f into st from clinic_reception.free_starts(pr.id, clinic_reception.cairo_day(now()), 30, 1) f where f > now() order by f limit 1;
-  if st is null or pat is null or pat2 is null or shortsvc is null then
-    insert into aoc_live(step, expected, actual, ok) values ('(b) ' || pr.name || ': free time today / patients / a short service', 'info', 'missing — flow not run (try earlier in the day)', true); return; end if;
+  if pat is null or pat2 is null or shortsvc is null then
+    insert into aoc_live(step, expected, actual, ok) values ('(b) ' || pr.name || ': patients / a short service', 'info', 'missing — flow not run', true); return; end if;
+  -- FIXTURE (inside this rolled-back transaction only): a temporary availability window for this doctor from now, so the flow
+  -- runs at any hour; the doctor has no active booking in the next 4 hours (checked above)
+  st := date_trunc('minute', now()) + make_interval(mins => 10 + (5 - extract(minute from now())::int % 5) % 5);
+  insert into clinic_reception.availability(workspace_id, provider_id, starts_at, ends_at, source)
+  values (pr.workspace_id, pr.id, st - interval '5 minutes', st + interval '3 hours', 'manual');
+  insert into aoc_live(step, expected, actual, ok) values ('(b) fixture: temporary availability (rolled back)', 'info',
+    to_char(st at time zone 'Africa/Cairo', 'HH24:MI') || ' → ' || to_char((st + interval '3 hours') at time zone 'Africa/Cairo', 'HH24:MI') || ' Cairo', true);
   insert into aoc_live(step, expected, actual, ok) values ('(b) doctor / longer service', 'info', pr.name || ' · ' || lng.name || ' (' || lng.minutes || ' min)', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
@@ -150,8 +158,8 @@ begin
   insert into aoc_live(step, expected, actual, ok) values ('(b) Mazen books «الخدمة تتحدد عند الحضور»', 'booked, service_later=true', err, err = 'booked, service_later=true');
   if ap.id is null then execute 'reset role'; return; end if;
   -- the next booking right after it (inside the longer service's length)
-  select f into st2 from clinic_reception.free_starts(pr.id, clinic_reception.cairo_day(now()), 30, 1) f where f >= ap.ends_at and f < ap.starts_at + make_interval(mins => lng.minutes) order by f limit 1;
-  if st2 is null then insert into aoc_live(step, expected, actual, ok) values ('(b) a free time for the next booking inside ' || lng.minutes || ' min', 'info', 'none — flow stops', true); execute 'reset role'; return; end if;
+  st2 := ap.ends_at + coalesce(clinic_reception.provider_gap(pr.id), interval '5 minutes');
+  if st2 >= ap.starts_at + make_interval(mins => lng.minutes) then insert into aoc_live(step, expected, actual, ok) values ('(b) a free time for the next booking inside ' || lng.minutes || ' min', 'info', 'none — flow stops', true); execute 'reset role'; return; end if;
   begin
     r := public.clinic_reception_command(pr.workspace_id, 'book', jsonb_build_object('patient_id', pat2, 'provider_id', pr.id, 'service_id', shortsvc, 'starts_at', st2,
            'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
