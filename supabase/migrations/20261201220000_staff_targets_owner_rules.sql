@@ -21,7 +21,7 @@
 --    6+ «فصل مقترح». The dismissal is NEVER executed in the system: a red alert for the owner / GM / super admin / HR only, with
 --    «لازم إجراءات قانونية — راجع المستشار», recorded with «اطّلعت»; the employee's card does not show it.
 --    A whole week of zero: the streak's event goes up week_extra_steps rungs (setting, default 1 — e.g. half day → one day; the
---    owner has not confirmed it yet; 0 = off). Already decided → the difference only, as a separate «week» event.
+--    owner confirmed 2026-12-01 «بينطّ درجتين بدل درجة»; 0 = off). Already decided → the difference only, as a separate «week» event.
 -- Technique: full re-definitions of staff_targets_my / staff_person_factor / staff_commitment_scan and anchored patches of the
 -- others; every previous body is saved in staff_targets_saved_defs for the rollback.
 -- Rollback: supabase/rollbacks/20261201220000_staff_targets_owner_rules.rollback.sql
