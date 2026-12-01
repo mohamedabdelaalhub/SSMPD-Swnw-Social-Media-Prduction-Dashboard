@@ -7399,6 +7399,62 @@
       "reviewed": true
     },
     {
+      "title": "مثال: تم خصم مبلغ … من بطاقتك المنتهية بـ …",
+      "labels": [
+        "مثال: تم خصم مبلغ … من بطاقتك المنتهية بـ …"
+      ],
+      "text": "الزق نص رسالة البنك كامل زي ما هو. الشاشة بتقرا منه التاريخ والمبلغ والجهة وآخر 4 أرقام والكود، وانت بتراجعهم قبل «سجّل».",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نص الرسالة",
+      "labels": [
+        "نص الرسالة"
+      ],
+      "text": "انقل مضمون الاستفسار أو الرسالة التي تخص الليد دون تغيير معناه أو إضافة بيانات حساسة لا يحتاجها التواصل.",
+      "article": "leads-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "أو صورة الرسالة",
+      "labels": [
+        "أو صورة الرسالة"
+      ],
+      "text": "صورة رسالة البنك (JPG أو PNG أو WEBP، أقل من 8 ميجا) — تقدر تصوّر أو تختار أو تلزق أو تسحب. الصورة بتتحفظ في أرشيف خاص وبتتمسح بعد مدة الأرشيف، والبيانات والنص الكامل بيفضلوا.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نوع العملية",
+      "labels": [
+        "نوع العملية"
+      ],
+      "text": "حدد الإجراء أو نوع الحركة من خيارات النموذج، واقرأ أثره والمستند الذي يتطلبه قبل الحفظ أو الاعتماد. الاختيار لا ينفذ العملية وحده.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "فئة (اختياري)",
       "labels": [
         "فئة (اختياري)"
@@ -25199,9 +25255,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2192,
-    "labels": 1607,
+    "definitions": 2196,
+    "labels": 1610,
     "files": 185,
-    "groups": 1721
+    "groups": 1725
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

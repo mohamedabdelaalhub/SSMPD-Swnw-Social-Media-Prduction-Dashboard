@@ -41,6 +41,17 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
       { id: 'c2', party: 'vezeeta', platform: 'فيزيتا', month: '2026-10-01', claim_no: '800001', due_date: '2026-11-08', amount: 300, file_paid: 300, file_status: 'مسدد', lines: 0, our_paid: 0, our_pending: 0 }],
     claim_payments: cpays.map(z => Object.assign({}, z, { mine: z.by === me })), outbox_pending: 1 });
   const ALLOWED = ['financial_manager', 'super_admin'];
+  const caps = [], mcalls = []; let retention = 180;
+  const mserver = (a, p) => {
+    if (!ALLOWED.includes(role)) { const e = new Error('ممنوع'); e.code = '42501'; throw e; }
+    if (a === 'list') return { retention_days: retention, can_edit_retention: role === 'super_admin', captures: caps.slice() };
+    if (a === 'save') { if (!p.confirm_duplicate) return { ok: false, duplicate: [{ source: 'sheet', day: '2026-12-08', amount: '1200.5', vendor: 'Facebook', card: '6090' }] };
+      caps.unshift({ id: p.id, kind: 'text', day: p.fields.date, amount: +p.fields.amount, currency: p.fields.currency, vendor: p.fields.vendor, card_last4: p.fields.card_last4, op_code: p.fields.op_code,
+        raw_text: 'تم خصم 1200.50', sha256: 'ab'.repeat(32), has_original: true, saved_at: '2026-12-08T09:00:00Z', by: 'FM', duplicate_confirmed: true }); return { ok: true, id: p.id }; }
+    if (a === 'discard') return { ok: true };
+    if (a === 'retention') { retention = p.days; return { retention_days: retention }; }
+    throw new Error('unknown ' + a);
+  };
   const server = (a, p) => {
     if (!ALLOWED.includes(role)) { const e = new Error('مصروفات ومطالبات للمالك والمدير المالي والسوبر أدمن بس'); e.code = '42501'; throw e; }
     if (a === 'overview') return overview();
@@ -61,9 +72,15 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   const invokes = [];
   w.URL.createObjectURL = () => 'blob:x';
   w.SSMPDDb = { client: {
-    rpc: async (n, a) => { calls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); assert.equal(n, 'clinic_finance_expenses_claims');
+    rpc: async (n, a) => { if (n === 'clinic_finance_expenses_messages') { mcalls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); try { return { data: mserver(a.p_action, a.p) }; } catch (e) { return { error: e }; } }
+      calls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); assert.equal(n, 'clinic_finance_expenses_claims');
       try { return { data: server(a.p_action, a.p) }; } catch (e) { return { error: e }; } },
-    functions: { invoke: async (n, o) => { invokes.push([role, n]); assert.equal(n, 'ec-sync'); return { data: { read: { ok: true, new: 2, changed: 0 }, write: { written: 0 } } }; } } } };
+    functions: { invoke: async (n, o) => { invokes.push([role, n, o && o.body]);
+      if (n === 'ec-message') { if (!ALLOWED.includes(role)) return { data: { error: 'مفيش صلاحية' } };
+        if (o.body.action === 'original') return { data: { url: 'https://signed.example/x' } };
+        return { data: { id: 'cap' + (caps.length + 1), raw_text: o.body.text || 'OCR النص الكامل', model: 'claude-haiku-5-5', same_file_saved_before: null,
+          fields: { is_transaction: true, date: '2026-12-08', time: '11:00', amount: '1200.50', currency: 'EGP', vendor: 'FACEBK *TESTCODE', card_last4: '6090', card_type: 'ائتمان', op_code: 'TESTCODE', direction: 'charge' } } }; }
+      assert.equal(n, 'ec-sync'); return { data: { read: { ok: true, new: 2, changed: 0 }, write: { written: 0 } } }; } } } };
   w.SSMPDFinanceControls = { panel: t => 'prior:' + t };
   w.eval(fs.readFileSync('assets/js/finance-expenses-claims.js', 'utf8'));
   assert.equal(w.SSMPDFinanceControls.panel('reports'), 'prior:reports');
@@ -84,7 +101,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   assert.match(box.textContent, /مطابق ✓/, 'matches the file closing');
   assert.ok(!/[٠-٩]/.test(box.textContent), 'no Arabic-Indic digits');
   assert.match(box.textContent, /القيد الافتتاحي العام/, 'opening-balance note for the accountant');
-  box.querySelector('[data-ec-sync]').click(); await tick(); await tick(); await tick(); assert.deepEqual(invokes[0], ['financial_manager', 'ec-sync']);
+  box.querySelector('[data-ec-sync]').click(); await tick(); await tick(); await tick(); assert.deepEqual(invokes[0].slice(0, 2), ['financial_manager', 'ec-sync']);
   box = d.querySelector('[data-expenses-claims]');
   // filters + search + month + more
   assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 200, 'first 200 rows');
@@ -148,6 +165,34 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   // SA asks a payment; FM rejects it
   role = 'super_admin'; me = 'sa'; box = await open(); box.querySelector('[data-ec-pay-partner]').click(); await tick(); await submit({ amount: '10', method: 'cash', reference: '' });
   role = 'financial_manager'; me = 'fm'; box = await open(); box.querySelector('[data-ec-pp-no="m2"]').click(); await tick(); await tick(); assert.equal(moves[1].status, 'rejected');
+
+  // ---- PR2 «إضافة سحبة من رسالة»: FM pastes, reviews, a probable duplicate needs «سجّلها برضه», details + «عرض الأصل»; SA sets the retention
+  role = 'financial_manager'; me = 'fm'; box = await open(); await tick();
+  box.querySelector('[data-ec-msg]').click(); await tick(); await x();
+  box.querySelector('[data-ec-msg]').click(); await tick();
+  await submit({}); assert.match(modal().querySelector('[data-ec-status]').textContent, /الزق نص الرسالة أو اختار صورة/);
+  await submit({ text: 'تم خصم مبلغ 1200.50 جم من بطاقتك المنتهية بـ 6090 لدى FACEBK كود TESTCODE' }); await tick(); await tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(invokes.filter(i => i[1] === 'ec-message')[0][2])), { action: 'extract', kind: 'text', text: 'تم خصم مبلغ 1200.50 جم من بطاقتك المنتهية بـ 6090 لدى FACEBK كود TESTCODE' });
+  let rv = modal(); assert.match(rv.textContent, /راجع السحبة قبل ما تتسجل/); assert.equal(rv.querySelector('[name=vendor]').value, 'FACEBK *TESTCODE'); assert.equal(rv.querySelector('[name=card_last4]').value, '6090');
+  rv.querySelector('[name=amount]').value = '1200.50';
+  await rv.querySelector('form').onsubmit({ preventDefault() {} }); await tick();
+  assert.match(rv.querySelector('[data-ec-status]').textContent, /فيه سحبة شبهها متسجلة/); assert.equal(rv.querySelector('[data-ec-save]').textContent, 'سجّلها برضه');
+  await rv.querySelector('form').onsubmit({ preventDefault() {} }); await tick(); await tick(); await tick();
+  const sv = mcalls.filter(c => c[1] === 'save'); assert.equal(sv.length, 2); assert.equal(sv[1][2].confirm_duplicate, true); assert.equal(sv[1][2].fields.op_code, 'TESTCODE');
+  box = d.querySelector('[data-expenses-claims]'); await tick(); await tick(); box = d.querySelector('[data-expenses-claims]');
+  box.querySelector('[data-ec-cap="cap1"]').click(); await tick();
+  let dm = modal(); assert.match(dm.textContent, /تفاصيل السحبة/); assert.match(dm.textContent, /SHA-256/); assert.match(dm.textContent, /تم خصم 1200\.50/);
+  let opened = null; w.open = u => { opened = u; }; dm.querySelector('[data-ec-orig]').click(); await tick(); await tick(); assert.equal(opened, 'https://signed.example/x');
+  await x();
+  // a second extract closed with ✕ discards the draft
+  box.querySelector('[data-ec-msg2]').click(); await tick(); await submit({ text: 'رسالة تانية للتجربة فيها مبلغ 50 جنيه' }); await tick(); await tick();
+  await x(); await tick(); assert.deepEqual(mcalls.filter(c => c[1] === 'discard').pop()[2], { id: 'cap2' });
+  assert.ok(!box.querySelector('[data-ec-retention]'), 'only the super admin changes the retention');
+  role = 'super_admin'; me = 'sa'; box = await open(); await tick(); box = d.querySelector('[data-expenses-claims]'); w.prompt = () => '120';
+  box.querySelector('[data-ec-retention]').click(); await tick(); await tick(); assert.equal(retention, 120);
+  role = 'reception'; me = 'rc'; const rr = await w.SSMPDDb.client.functions.invoke('ec-message', { body: { action: 'extract', kind: 'text', text: 'xxxxxxxxxxxx' } }); assert.match(rr.data.error, /مفيش صلاحية/);
+  assert.equal(typeof w.SSMPDExpensesClaims.openCapture, 'function');
+  const drw = fs.readFileSync('assets/js/reception-drawer.js', 'utf8'); assert.match(drw, /\['ecmsg','إضافة سحبة من رسالة'/); assert.match(drw, /function ecOnly\(a\)/);
 
   // ---- wiring: listed only for the two roles, loads before finance-cash, cache stamps, help article
   const fc = fs.readFileSync('assets/js/finance-cash.js', 'utf8');

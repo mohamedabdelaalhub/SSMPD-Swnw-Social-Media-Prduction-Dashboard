@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2192,
-    "labels": 1607,
+    "definitions": 2196,
+    "labels": 1610,
     "files": 185,
-    "groups": 1721
+    "groups": 1725
   },
   "fields": [
     {
@@ -6432,6 +6432,46 @@
       "tab": "accounting",
       "article": "expenses-claims-424",
       "text_sha256": "9befa3666f5e7b680c5a981a75d8a39aba69f6db0dd7a6a3c1c8c988122b7537"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "مثال: تم خصم مبلغ … من بطاقتك المنتهية بـ …",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "dd3e30fb6e00cbd20440c15d19cc39f936e0aff3c7717d02292f5a59800a5fea"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "نص الرسالة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "leads-guide",
+      "text_sha256": "647c0cd644239404f326168c51b8318ec26dff44639b1629f1795d190152a7ee"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "أو صورة الرسالة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "9fd53051d180f4c38c86c1c7f8354148a34a1c0fd874e30d3ea773deb2d5b0cd"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "نوع العملية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "9085c4437e2ecfe21fc30f10293ad677c5cefac260105eb92bbf554aa886ecfb"
     },
     {
       "file": "finance-masa-net.js",
