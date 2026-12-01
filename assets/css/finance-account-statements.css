@@ -7,3 +7,6 @@
 /* long internal refs never overlap the next column (owner screenshot 2026-11-22) */
 .fas-modal .fc-table td .fas-ref,.fas-modal .fc-table td .fas-desc{display:inline-block;max-width:220px;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 @media print{.fas-ref,.fas-desc{white-space:normal;overflow-wrap:anywhere;word-break:break-word}}
+
+/* تحصيلات غير نقدية (لا تدخل رصيد الخزينة) — 2026-12-01 */
+.fas-noncash{margin-top:22px}.fas-noncash h4{margin:0 0 4px;color:var(--c-positive)}.fas-noncash>p{margin:0 0 6px;color:var(--c-muted,#5B6678);font-size:13px}.fas-noncash .fas-totals>div{background:#F4FBFC;border-color:#CDEFF2}
