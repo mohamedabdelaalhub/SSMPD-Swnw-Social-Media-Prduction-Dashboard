@@ -41,7 +41,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   await page.evaluate(()=>SSMPDFinanceCash.navigate('doctor-accounts'));await page.waitForTimeout(600);
   // ONE header + period button + ↻ + «؟»
   assert.equal((await page.locator('[data-fc-heading]').innerText()).trim(),'حساب الأطباء');
-  const pb=page.locator('[data-da-period-btn]');assert.match(await pb.innerText(),/نوفمبر 2026 \(1 – 30\) ▾/);
+  const pb=page.locator('[data-da-period-btn]');const curP=await page.evaluate(()=>{const o={timeZone:'Africa/Cairo'};const d=new Date();const f=x=>new Intl.DateTimeFormat('ar-EG-u-nu-latn',Object.assign({},o,x)).format(d);return f({month:'long'})+' '+f({year:'numeric'})+' (1 – '+f({day:'numeric'})+') ▾';});assert.ok((await pb.innerText()).includes(curP),'default period = this month so far (Cairo): '+curP);
   assert.equal(await page.locator('.fc-filters input[name="from"]').isVisible(),false,'period inputs folded into the button');
   assert.equal(await page.getByText('عرض الفترة').isVisible(),false);
   assert.equal(await page.locator('.dav2-reload:visible, [data-fc-reload]:visible').count(),1,'ONE refresh');
