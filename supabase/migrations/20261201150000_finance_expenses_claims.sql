@@ -11,7 +11,7 @@
 --     The sheet cancels each 4650 charge with a «سداد» line whose code ends in -C — that mirror is never posted.
 --     Expense account by vendor (ec_vendor_accounts, longest pattern wins): Facebook/Meta ads (whole «سجل الحركات» tab, DCC fees
 --     included) → 05050801; Claude / Google / Contabo / ElevenLabs / OpenAI / Supabase → the NEW account under 0505 «مصروفات اشتراكات
---     برامج وخدمات إلكترونية» (first free code); Uber → 050510. Unknown vendor = «محتاج تصنيف» and never posts by itself.
+--     برامج وخدمات إلكترونية» (first free code); Uber → 05051001 «م . انتقالات» (050510 is a parent, not postable). Unknown vendor = «محتاج تصنيف» and never posts by itself.
 --   * Posting starts at 2026-12-06 (owner's clean start; setting). Earlier rows are shown from the file only; م. محمد's 3312 opening
 --     balance must go through the accountant's general opening — shown as a note, never posted automatically.
 --   * «دفعة سحوبات»: a financial manager / super admin asks (all eligible new rows), ANOTHER of them approves → one entry per row
@@ -36,8 +36,8 @@ do $$ begin
   if to_regclass('clinic_finance.platform_audits') is null or to_regprocedure('public.clinic_finance_month_end(text,jsonb)') is null
     then raise exception 'طبّق مراجعة المنصات (20261126180000) أولًا'; end if;
   if to_regprocedure('clinic_finance.next_chart_code(text)') is null then raise exception 'ترقيم شجرة الحسابات غير موجود'; end if;
-  if (select count(*) from clinic_finance.accounts where code in ('0505', '05050801', '050510', '0102010304', '3312', '2112', '5233', '1111', '1112')) <> 9
-    then raise exception 'حسابات ناقصة: 0505 / 05050801 / 050510 / 0102010304 / 3312 / 2112 / 5233 / 1111 / 1112'; end if;
+  if (select count(*) from clinic_finance.accounts where code in ('0505', '05050801', '05051001', '0102010304', '3312', '2112', '5233', '1111', '1112')) <> 9
+    then raise exception 'حسابات ناقصة: 0505 / 05050801 / 05051001 / 0102010304 / 3312 / 2112 / 5233 / 1111 / 1112'; end if;
   if not exists (select 1 from clinic_finance.partners where account = '3312') then raise exception 'شريك 3312 غير موجود'; end if;
   if to_regclass('clinic_finance.ec_source_rows') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
@@ -79,7 +79,7 @@ create table clinic_finance.ec_vendor_accounts (
   account text not null references clinic_finance.accounts(code),
   created_by uuid references public.admins(id), created_at timestamptz not null default now());
 insert into clinic_finance.ec_vendor_accounts(pattern, account)
-  select x.p, case x.k when 'ads' then '05050801' when 'move' then '050510' else (select detail->>'code' from clinic_finance.ec_saved_state where name = 'subs_account') end
+  select x.p, case x.k when 'ads' then '05050801' when 'move' then '05051001' else (select detail->>'code' from clinic_finance.ec_saved_state where name = 'subs_account') end
   from (values ('facebook', 'ads'), ('facebk', 'ads'), ('meta', 'ads'), ('فيسبوك', 'ads'), ('google ads', 'ads'),
                ('claude', 'subs'), ('anthropic', 'subs'), ('google', 'subs'), ('جوجل', 'subs'), ('contabo', 'subs'),
                ('elevenlabs', 'subs'), ('openai', 'subs'), ('chatgpt', 'subs'), ('supabase', 'subs'),
@@ -223,7 +223,7 @@ do $$ declare f text; begin
 end $$;
 
 do $$ declare c text; begin
-  foreach c in array array['05050801', '050510', (select detail->>'code' from clinic_finance.ec_saved_state where name = 'subs_account')] loop
+  foreach c in array array['05050801', '05051001', (select detail->>'code' from clinic_finance.ec_saved_state where name = 'subs_account')] loop
     if not clinic_finance.ec_expense_ok(c) then raise exception 'حساب المصروف % مش متاح للقيد (نوعه / مؤرشف / مش postable)', c; end if;
   end loop;
 end $$;
