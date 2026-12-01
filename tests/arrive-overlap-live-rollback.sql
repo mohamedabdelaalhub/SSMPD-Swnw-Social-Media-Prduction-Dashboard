@@ -118,26 +118,36 @@ select '(a) wrapper installed, inner kept and not callable by authenticated', 't
         and has_function_privilege('authenticated', 'public.clinic_reception_command(uuid,text,jsonb,uuid)', 'execute')
         and not has_function_privilege('authenticated', 'clinic_reception.command_before_arrive_overlap(uuid,text,jsonb,uuid)', 'execute'));
 
-do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; pr record; ph uuid; lng record; shortsvc uuid; pat uuid; pat2 uuid;
+do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; pr record; ph record; lng record; pat uuid; pat2 uuid; made boolean := false;
   st timestamptz; st2 timestamptz; r jsonb; ap record; nxt uuid; err text; h text; tok uuid := gen_random_uuid(); v1 text; v2 text; n int;
 begin
-  -- a live doctor with a placeholder in his department and a service longer than the placeholder
+  -- a live doctor whose department has a «الخدمة تتحدد عند الحضور» placeholder, free for the next 4 hours;
+  -- prefer one who already has a REAL service longer than the placeholder (any length), else the first such doctor
   select p.id, p.workspace_id, p.name, p.department into pr
     from clinic_reception.providers p join clinic_reception.workspaces w on w.id = p.workspace_id and w.mode = 'live'
+    join clinic_reception.services phs on phs.workspace_id = p.workspace_id and phs.placeholder and phs.department = p.department
    where p.active
-     and exists (select 1 from clinic_reception.services s where s.workspace_id = p.workspace_id and s.placeholder and s.department = p.department)
-     and exists (select 1 from clinic_reception.services s where s.workspace_id = p.workspace_id and s.active and not s.placeholder and s.department = p.department and s.minutes >= 45)
      and not exists (select 1 from clinic_reception.appointments a where a.provider_id = p.id and a.status not in ('cancelled', 'no_show')
                       and a.starts_at < now() + interval '4 hours' and a.ends_at > now() - interval '10 minutes')
-   order by p.name limit 1;
-  if pr.id is null then insert into aoc_live(step, expected, actual, ok) values ('(b) live doctor with a placeholder + a 45+ minute service', 'info', 'none found — flow not run', true); return; end if;
-  select s.id into ph from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.placeholder and s.department = pr.department limit 1;
-  select s.id, s.name, s.minutes into lng from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.active and not s.placeholder and s.department = pr.department order by s.minutes desc, s.name limit 1;
-  select s.id into shortsvc from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.active and not s.placeholder and s.department = pr.department and s.minutes <= 30 order by s.minutes, s.name limit 1;
-  select a.patient_id into pat from clinic_reception.appointments a where a.workspace_id = pr.workspace_id and a.patient_id is not null order by a.created_at desc limit 1;
-  select a.patient_id into pat2 from clinic_reception.appointments a where a.workspace_id = pr.workspace_id and a.patient_id is not null and a.patient_id <> pat order by a.created_at desc limit 1;
-  if pat is null or pat2 is null or shortsvc is null then
-    insert into aoc_live(step, expected, actual, ok) values ('(b) ' || pr.name || ': patients / a short service', 'info', 'missing — flow not run', true); return; end if;
+   order by (exists (select 1 from clinic_reception.services s where s.workspace_id = p.workspace_id and s.active and not s.placeholder
+                       and s.department = p.department and s.minutes > phs.minutes)) desc, p.name
+   limit 1;
+  if pr.id is null then insert into aoc_live(step, expected, actual, ok) values ('(b) live doctor with a placeholder, free 4 h', 'info', 'none found — flow not run', true); return; end if;
+  select s.id, s.minutes into ph from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.placeholder and s.department = pr.department order by s.minutes limit 1;
+  select s.id, s.name, s.minutes into lng from clinic_reception.services s
+   where s.workspace_id = pr.workspace_id and s.active and not s.placeholder and s.department = pr.department and s.minutes > ph.minutes
+   order by s.minutes, s.name limit 1;
+  if lng.id is null then
+    -- FIXTURE: a temporary real service in the doctor's department, longer than the placeholder (rolled back)
+    insert into clinic_reception.services(workspace_id, code, name, department, price, minutes)
+    values (pr.workspace_id, 'AOC-' || substr(md5(random()::text), 1, 6), 'خدمة اختبار مؤقتة (تتراجع)', pr.department, 0, ph.minutes + 30)
+    returning id, name, minutes into lng;
+    made := true;
+  end if;
+  select x.id into pat from clinic_reception.patients x where x.workspace_id = pr.workspace_id order by x.created_at desc limit 1;
+  select x.id into pat2 from clinic_reception.patients x where x.workspace_id = pr.workspace_id and x.id <> pat order by x.created_at desc limit 1;
+  if pat is null or pat2 is null then
+    insert into aoc_live(step, expected, actual, ok) values ('(b) two patients in the live workspace', 'info', 'missing — flow not run', true); return; end if;
   -- FIXTURE (inside this rolled-back transaction only): a temporary availability window for this doctor from now, so the flow
   -- runs at any hour; the doctor has no active booking in the next 4 hours (checked above)
   st := date_trunc('minute', now()) + make_interval(mins => 10 + (5 - extract(minute from now())::int % 5) % 5);
@@ -145,12 +155,13 @@ begin
   values (pr.workspace_id, pr.id, st - interval '5 minutes', st + interval '3 hours', 'manual');
   insert into aoc_live(step, expected, actual, ok) values ('(b) fixture: temporary availability (rolled back)', 'info',
     to_char(st at time zone 'Africa/Cairo', 'HH24:MI') || ' → ' || to_char((st + interval '3 hours') at time zone 'Africa/Cairo', 'HH24:MI') || ' Cairo', true);
-  insert into aoc_live(step, expected, actual, ok) values ('(b) doctor / longer service', 'info', pr.name || ' · ' || lng.name || ' (' || lng.minutes || ' min)', true);
+  insert into aoc_live(step, expected, actual, ok) values ('(b) doctor / placeholder / longer service', 'info',
+    pr.name || ' · placeholder ' || ph.minutes || ' min · ' || lng.name || ' (' || lng.minutes || ' min' || case when made then ', temporary' else '' end || ')', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
   execute 'set local role authenticated';
   begin
-    r := public.clinic_reception_command(pr.workspace_id, 'book', jsonb_build_object('patient_id', pat, 'provider_id', pr.id, 'service_id', ph, 'starts_at', st,
+    r := public.clinic_reception_command(pr.workspace_id, 'book', jsonb_build_object('patient_id', pat, 'provider_id', pr.id, 'service_id', ph.id, 'starts_at', st,
            'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
     select * into ap from clinic_reception.appointments where id = (r->>'id')::uuid;
     err := 'booked, service_later=' || coalesce(ap.service_later::text, 'null');
@@ -161,7 +172,7 @@ begin
   st2 := ap.ends_at + coalesce(clinic_reception.provider_gap(pr.id), interval '5 minutes');
   if st2 >= ap.starts_at + make_interval(mins => lng.minutes) then insert into aoc_live(step, expected, actual, ok) values ('(b) a free time for the next booking inside ' || lng.minutes || ' min', 'info', 'none — flow stops', true); execute 'reset role'; return; end if;
   begin
-    r := public.clinic_reception_command(pr.workspace_id, 'book', jsonb_build_object('patient_id', pat2, 'provider_id', pr.id, 'service_id', shortsvc, 'starts_at', st2,
+    r := public.clinic_reception_command(pr.workspace_id, 'book', jsonb_build_object('patient_id', pat2, 'provider_id', pr.id, 'service_id', ph.id, 'starts_at', st2,
            'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
     nxt := (r->>'id')::uuid; err := 'booked';
   exception when others then err := 'ERROR ' || sqlerrm; end;
