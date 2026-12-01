@@ -69,6 +69,8 @@ begin
 end
 $probe$;
 select pg_temp.rs_probe('before');
+-- a second call before the migration: what differs between the two (a clock, a token, an unordered list) is volatile, not counted
+select pg_temp.rs_probe('before2');
 -- >>> body >>>
 do $$ begin
   if to_regprocedure('clinic_reception.snapshot_before_money_scope(uuid,date,date)') is null then raise exception 'طبّق فصل الأرقام PR2 (20261201150000) أولًا'; end if;
@@ -181,11 +183,36 @@ create or replace function pg_temp.rs_trim(c text, j jsonb) returns jsonb langua
            from jsonb_array_elements(j -> 'orders') with ordinality t(x, n)), '[]'::jsonb)) else j end
     else j end
 $t$;
+create or replace function pg_temp.rs_flat(j jsonb) returns table(p text, v jsonb) language sql as $f$
+  with recursive t(p, v) as (
+    select '', j
+    union all
+    select t.p || '/' || e.k, e.v from t, lateral (
+      select key as k, value as v from jsonb_each(case when jsonb_typeof(t.v) = 'object' then t.v end)
+      union all
+      select (n - 1)::text, x from jsonb_array_elements(case when jsonb_typeof(t.v) = 'array' then t.v end) with ordinality a(x, n)) e)
+  select p, v from t where jsonb_typeof(v) not in ('object', 'array') or v in ('{}'::jsonb, '[]'::jsonb)
+$f$;
+create temp table rs_flat_all as
+select c.phase, c.who, c.call, x.p, x.v from rs_calls c, pg_temp.rs_flat(c.val) x where c.status = 'ok' and c.phase in ('before', 'before2', 'after')
+union all
+select 'expected', c.who, c.call, x.p, x.v from rs_calls c, pg_temp.rs_flat(case when c.who = 'reception' then pg_temp.rs_trim(c.call, c.val) else c.val end) x
+ where c.status = 'ok' and c.phase = 'before';
+create temp table rs_volatile as
+select coalesce(b.who, c.who) who, coalesce(b.call, c.call) call, coalesce(b.p, c.p) p
+  from (select * from rs_flat_all where phase = 'before') b full join (select * from rs_flat_all where phase = 'before2') c on c.who = b.who and c.call = b.call and c.p = b.p
+ where b.v is distinct from c.v;
+create temp table rs_diff as
+select coalesce(a.who, b.who) who, coalesce(a.call, b.call) call, coalesce(a.p, b.p) p
+  from (select * from rs_flat_all where phase = 'after') a full join (select * from rs_flat_all where phase = 'expected') b on b.who = a.who and b.call = a.call and b.p = a.p
+ where a.v is distinct from b.v
+   and not exists (select 1 from rs_volatile o where o.who = coalesce(a.who, b.who) and o.call = coalesce(a.call, b.call) and o.p = coalesce(a.p, b.p));
 insert into rs_res(step, who, expected, actual, ok)
 select a.call, a.who,
-  case when a.who = 'reception' and a.call <> 'detail' then 'before minus the trimmed keys' else 'identical to before' end,
-  a.status || ' ' || left(coalesce(a.val::text, ''), 100),
-  a.status = b.status and (a.status <> 'ok' or a.val = case when a.who = 'reception' then pg_temp.rs_trim(a.call, b.val) else b.val end)
+  case when a.who = 'reception' and a.call <> 'detail' then 'before minus the trimmed keys (volatile fields ignored)' else 'identical to before (volatile fields ignored)' end,
+  a.status || ' | changed: ' || coalesce((select string_agg(d.p, ', ' order by d.p) from (select d.p from rs_diff d where d.who = a.who and d.call = a.call order by d.p limit 5) d), 'none')
+    || ' | volatile: ' || (select count(*) from rs_volatile o where o.who = a.who and o.call = a.call),
+  a.status = b.status and (a.status <> 'ok' or not exists (select 1 from rs_diff d where d.who = a.who and d.call = a.call))
   from rs_calls a join rs_calls b on b.who = a.who and b.call = a.call and b.phase = 'before' where a.phase = 'after';
 insert into rs_res(step, who, expected, actual, ok)
 select 'reception: nothing of the trimmed keys left', a.call, 'no doctor_fee / platform_share / payable / held / paid_today / net_revenue',
