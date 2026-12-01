@@ -268,6 +268,13 @@ notify pgrst, 'reload schema';
 select pg_temp.mr_probe('after');
 
 -- every leaf of a payload, with its path
+-- arrays are compared as sets: every array is sorted by its elements' canonical text (no fixed order on the server)
+create or replace function pg_temp.mr_canon(j jsonb) returns jsonb language sql immutable as $c$
+  select case jsonb_typeof(j)
+    when 'object' then coalesce((select jsonb_object_agg(e.key, pg_temp.mr_canon(e.value)) from jsonb_each(j) e), '{}'::jsonb)
+    when 'array' then coalesce((select jsonb_agg(c order by c::text) from (select pg_temp.mr_canon(x) c from jsonb_array_elements(j) x) t), '[]'::jsonb)
+    else j end
+$c$;
 create or replace function pg_temp.mr_flat(j jsonb) returns table(p text, v jsonb) language sql as $f$
   with recursive t(p, v) as (
     select '', j
@@ -279,7 +286,7 @@ create or replace function pg_temp.mr_flat(j jsonb) returns table(p text, v json
   select p, v from t where jsonb_typeof(v) not in ('object', 'array') or v in ('{}'::jsonb, '[]'::jsonb)
 $f$;
 create temp table mr_flat_all as
-select c.phase, c.who, c.call, x.p, x.v from mr_calls c, pg_temp.mr_flat(c.val) x where c.status = 'ok';
+select c.phase, c.who, c.call, x.p, x.v from mr_calls c, pg_temp.mr_flat(pg_temp.mr_canon(c.val)) x where c.status = 'ok';
 create temp table mr_volatile as
 select coalesce(b.who, c.who) who, coalesce(b.call, c.call) call, coalesce(b.p, c.p) p
   from (select * from mr_flat_all where phase = 'before') b
