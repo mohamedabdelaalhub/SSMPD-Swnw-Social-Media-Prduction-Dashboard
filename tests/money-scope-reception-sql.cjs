@@ -54,6 +54,9 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   const base = await snap(P.rec);
 
   const M = fs.readFileSync('supabase/migrations/20261201150000_money_scope_reception.sql', 'utf8');
+  const LIVE = fs.readFileSync('tests/money-scope-reception-live-rollback.sql', 'utf8');
+  assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
+  assert.match(LIVE, /\nrollback;\s*$/, 'live dry-run ends in rollback');
   await db.exec(M);
   await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
 

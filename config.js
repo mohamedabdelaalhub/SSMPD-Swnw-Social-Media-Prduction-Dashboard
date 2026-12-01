@@ -119,7 +119,7 @@ window.SSMPD_CONFIG = {
     loadOnce("__SWNWContractServiceMapping","assets/js/contract-service-mapping.js?v=shared-tariffs-20261029-1","contract-service-mapping");
     loadOnce("__SWNWHRAccountLinkingFix","assets/js/hr-account-linking-fix.js?v=hr-account-link-20261102-1","hr-account-linking-fix");
     loadOnce("SWNJourneySandbox","assets/js/today-operations-sandbox.js?v=journey-sandbox-20261031-1","journey-sandbox");
-    loadOnce("__SWNWTodayOperationsV1","assets/js/today-operations.js?v=treasury-fold-20261201-1","today-operations");
+    loadOnce("__SWNWTodayOperationsV1","assets/js/today-operations.js?v=money-scope-20261201-2","today-operations");
     loadOnce("__SWNWTodayOperationsConsistency","assets/js/today-operations-consistency.js?v=dup-service-20261128-1","today-operations-consistency");
     loadOnce("__SWNWTodayOperationsDisplayV1","assets/js/today-operations-display.js?v=today-simplify-20261122-1","today-operations-display");
     loadOnce("__SWNWTodayOperationsUnifiedV1","assets/js/today-operations-unified.js?v=today-board-20261107-1","today-operations-unified");
@@ -127,7 +127,7 @@ window.SSMPD_CONFIG = {
     loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today-operations-queue.js?v=positive-20261130-1","today-operations-queue");
     loadOnce("__SWNWNursingHomeV1","assets/js/nursing-home.js?v=positive-20261130-1","nursing-home");
     loadOnce("__SWNWNursingDayOpsV1","assets/js/nursing-day-ops.js?v=positive-20261130-1","nursing-day-ops");
-    loadOnce("__SWNWPerformerSuppliesV1","assets/js/performer-supplies.js?v=positive-20261130-1","performer-supplies");
+    loadOnce("__SWNWPerformerSuppliesV1","assets/js/performer-supplies.js?v=money-scope-20261201-2","performer-supplies");
     loadOnce("__SWNWNursingTriageStripV1","assets/js/nursing-triage-strip.js?v=assistant-nursing-20261120-1","nursing-triage-strip");
     loadOnce("__SWNWClinicalDraftsV1","assets/js/clinical-drafts.js?v=positive-20261130-1","clinical-drafts");
   });
