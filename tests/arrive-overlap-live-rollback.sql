@@ -119,7 +119,7 @@ select '(a) wrapper installed, inner kept and not callable by authenticated', 't
         and not has_function_privilege('authenticated', 'clinic_reception.command_before_arrive_overlap(uuid,text,jsonb,uuid)', 'execute'));
 
 do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; pr record; ph record; lng record; pat uuid; pat2 uuid; made boolean := false;
-  st timestamptz; st2 timestamptz; r jsonb; ap record; nxt uuid; err text; h text; tok uuid := gen_random_uuid(); v1 text; v2 text; n int;
+  st timestamptz; st2 timestamptz; r jsonb; ap clinic_reception.appointments%rowtype; nxt uuid; err text; h text; tok uuid := gen_random_uuid(); v1 text; v2 text; n int;
 begin
   -- a live doctor whose department has a «الخدمة تتحدد عند الحضور» placeholder, free for the next 4 hours;
   -- prefer one who already has a REAL service longer than the placeholder (any length), else the first such doctor
