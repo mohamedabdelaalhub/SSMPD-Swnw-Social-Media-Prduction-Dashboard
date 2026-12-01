@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2200,
-    "labels": 1611,
-    "files": 185,
-    "groups": 1726
+    "definitions": 2204,
+    "labels": 1615,
+    "files": 186,
+    "groups": 1730
   },
   "fields": [
     {
@@ -6392,6 +6392,46 @@
       "tab": "accounting",
       "article": "collections",
       "text_sha256": "86f699e6a6d037d190585ba6e797e12829620ca904b65369af181b61d25216b9"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "شهر السحوبات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "2db4f39a38a3ae69c5d6d48fe494c3e7138406e256ba60a176de1c40635dd442"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "دوّر بالجهة أو الكود أو المبلغ…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "7d11341419487ada311c39ac04b08abb286a2618c3694345819ea9fc45c1b41d"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "هيتسدّد إزاي؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "ad16ae5ce29c090fc8b51662b67b19a1abfca36ea0467e37007f7eee3863148a"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "حساب المصروف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "9befa3666f5e7b680c5a981a75d8a39aba69f6db0dd7a6a3c1c8c988122b7537"
     },
     {
       "file": "finance-masa-net.js",
