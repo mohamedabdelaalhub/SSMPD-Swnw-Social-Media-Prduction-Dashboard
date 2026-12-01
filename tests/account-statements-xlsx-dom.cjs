@@ -33,10 +33,14 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     if (kind === 'account-statement') { q('form.fas-filters').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick(); await tick(); }
     // screen: new columns + expense beneficiary + non-cash section (treasury only)
     const ths = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('th')].map((t) => t.textContent);
-    assert.deepEqual(ths.slice(0, 9), ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'رقم القيد', 'مرجع السند', 'طريقة الدفع', 'المريض', 'الطبيب', 'الخدمة']);
+    // compact view: entry no. + ref in one column; account / treasury / branch (same on every row) move to the head, «مين عمل الحركة»
+    const T = kind === 'treasury-statement';   // treasury: «نقدي» on every row → the method moves to the head
+    assert.deepEqual(ths, ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'القيد / السند'].concat(T ? [] : ['طريقة الدفع'], ['المريض', 'الطبيب', 'الخدمة', 'البيان / الحساب المقابل', 'مدين / قبض', 'دائن / صرف', 'الرصيد مدين / (دائن)', 'مين عمل الحركة', 'الإجراء']));
+    if (T) assert.match(q('.fas-head').textContent, /طريقة الدفع\s*نقدي/);
+    const head = q('.fas-head').textContent; assert.ok(head.includes('الحساب') && head.includes('901 — الخزينة الرئيسية') && head.includes('حدائق الأهرام'), 'repeated values in the head');
     const tr = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
-    assert.deepEqual(tr[1].slice(1, 9), ['تحصيل', '2026-11-02 09:11', '101', '=HYPERLINK("x")', 'نقدي', 'مريض تجريبي 2', 'د. أ، د. ب', 'سونار، كشف']);
-    assert.deepEqual(tr[2].slice(5, 9), [kind === 'treasury-statement' ? 'نقدي' : '—', '—', '—', '—'], 'expense: no patient'); assert.equal(tr[2][1], 'صرف مصروف'); assert.ok(tr[2][10].includes('المستفيد: محل تجريبي'));
+    assert.deepEqual(tr[1].slice(1, T ? 7 : 8), ['تحصيل', '2026-11-02 09:11', '101=HYPERLINK("x")'].concat(T ? [] : ['نقدي'], ['مريض تجريبي 2', 'د. أ، د. ب', 'سونار، كشف']));
+    assert.deepEqual(tr[2].slice(4, T ? 7 : 8), (T ? [] : ['—']).concat(['—', '—', '—']), 'expense: no patient'); assert.equal(tr[2][1], 'صرف مصروف'); assert.ok(tr[2][T ? 7 : 8].includes('المستفيد: محل تجريبي'));
     const ncs = q('.fas-noncash');
     if (kind === 'treasury-statement') { assert.ok(ncs && ncs.textContent.includes('تحصيلات غير نقدية (لا تدخل رصيد الخزينة)')); assert.ok(ncs.textContent.includes('إنستاباي') && ncs.textContent.includes('1,050.00') && ncs.textContent.includes('مريض تجريبي 4')); }
     else assert.equal(ncs, null, 'general ledger: no non-cash section');
