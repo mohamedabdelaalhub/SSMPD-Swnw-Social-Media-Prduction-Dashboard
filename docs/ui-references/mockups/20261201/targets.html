@@ -1,0 +1,96 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/BigVesta-Regular.woff2);font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/BigVesta-Bold.woff2);font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/Hiragino-W3.woff2);font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(file:///home/user/ssmpd-swnw-social-media-prduction-dashboard/assets/fonts/Hiragino-W6.woff2);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;background:#e9edf5;font-size:14px}
+.stage{display:flex;gap:28px;padding:26px;justify-content:center;align-items:flex-start}
+.lbl{font-weight:700;color:#0F369D;margin:0 0 10px;font-size:17px}
+.phone{width:390px;border-radius:28px;overflow:hidden;background:#f4f6fb;box-shadow:0 20px 50px rgba(15,54,157,.16);padding-bottom:14px}
+.top{height:58px;background:#fff;border-bottom:1px solid #e3e8f2;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700}
+.x{width:34px;height:34px;border-radius:10px;border:1px solid #dfe5f0;display:grid;place-items:center;color:#0F369D;background:#fff;font-size:18px}
+.card{background:#fff;border-radius:18px;margin:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h3{margin:0 0 4px;font-size:16px}.muted{color:#7a8597;font-size:12.5px}
+.seg{display:flex;gap:6px;margin:10px 0 12px}.seg span{flex:1;text-align:center;padding:6px 0;border-radius:10px;border:1px solid #dfe5f0;color:#5b6678;font-size:13px}
+.seg span.on{background:#0F369D;color:#fff;border-color:#0F369D;font-weight:700}
+.m{margin:12px 0}.m .row{display:flex;justify-content:space-between;align-items:baseline}
+.m b{font-size:15px}.m .v{font-weight:700;font-size:15px}
+.bar{height:10px;border-radius:6px;background:#e7ebf3;margin-top:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 0 0 auto;border-radius:6px}
+.pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:#16212E}
+.ok{color:#00B0BD}.late{color:#F15A22}.neg{color:#D0402A}
+.chip{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700}
+.chip.ok{background:#e0f6f8}.chip.late{background:#fdebe3}.chip.grey{background:#eef1f6;color:#98A2B3}.chip.neg{background:#fbe5e1}
+.tiers{display:flex;gap:6px;margin-top:8px}.tiers div{flex:1;border:1px dashed #cfd7e6;border-radius:10px;padding:6px;text-align:center;font-size:12px}
+.tiers div.got{border:1px solid #00B0BD;background:#e0f6f8}
+.warn{display:flex;gap:8px;align-items:center;margin:6px 0}.dot{width:12px;height:12px;border-radius:50%;background:#e3e8f2;flex:none}
+.dot.y{background:#F15A22}
+.desk{width:880px;background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,54,157,.14);overflow:hidden}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e3e8f2}
+.dh h2{margin:0;font-size:18px;color:#16212E}
+.tabs{display:flex;gap:6px;padding:12px 18px 0}.tabs span{padding:8px 14px;border-radius:10px 10px 0 0;color:#5b6678;font-weight:700;font-size:13.5px}
+.tabs span.on{background:#f4f6fb;color:#0F369D}
+.pane{background:#f4f6fb;padding:14px 18px 18px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:12px;overflow:hidden;font-size:13px}
+th{background:#eef2fa;color:#0F369D;text-align:right;padding:9px 10px;font-weight:700}
+td{padding:9px 10px;border-top:1px solid #edf0f6}
+.sub{margin:16px 0 8px;font-weight:700;color:#0F369D;font-size:15px}
+.btn{display:inline-block;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:700;border:1px solid #0F369D;color:#0F369D;margin-inline-start:4px}
+.btn.p{background:#0F369D;color:#fff}.btn.r{border-color:#D0402A;color:#D0402A}
+.note{background:#fff;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin-top:12px;border-inline-start:4px solid #F15A22}
+</style></head><body>
+<div class="stage">
+ <div>
+  <p class="lbl">1 — كارت «التارجت بتاعي» (موظف الاستقبال، موبايل)</p>
+  <div class="phone">
+   <div class="top"><span>التارجت بتاعي</span><span class="x">✕</span></div>
+   <div class="card">
+    <h3>ديسمبر 2026</h3><div class="muted">أيام شغلك الشهر ده 24 يوم (إجازتك يومين مش محسوبين)</div>
+    <div class="seg"><span class="on">الشهر</span><span>3 شهور</span><span>السنة</span></div>
+    <div class="m"><div class="row"><b>تسجيل وصول مرضى</b><span class="v">112 من 260</span></div>
+     <div class="bar"><i style="width:43%;background:#00B0BD"></i><span class="pace" style="right:42%"></span></div>
+     <div class="row muted" style="margin-top:4px"><span>المفروض النهارده: 108</span><span class="chip ok">ماشي في معادك</span></div></div>
+    <div class="m"><div class="row"><b>مبلغ التحصيل</b><span class="v">38,400 من 110,000</span></div>
+     <div class="bar"><i style="width:35%;background:#F15A22"></i><span class="pace" style="right:42%"></span></div>
+     <div class="row muted" style="margin-top:4px"><span>المفروض النهارده: 46,200</span><span class="chip late">متأخر 7,800</span></div></div>
+    <div class="muted" style="margin-top:6px">الحافز</div>
+    <div class="tiers"><div>100%<br><b>500</b></div><div>110%<br><b>800</b></div><div>120%<br><b>1,200</b></div></div>
+   </div>
+   <div class="card">
+    <h3>الالتزام</h3><div class="muted">3 أيام شغل ورا بعض من غير ولا تسجيل وصول = تنبيه</div>
+    <div class="warn"><span class="dot y"></span>تنبيه لفظي أول — 2026-11-14</div>
+    <div class="warn"><span class="dot"></span>تنبيه لفظي تاني</div>
+    <div class="warn"><span class="dot"></span>بعد كده: خصم يوم (أسبوع كامل = يومين)</div>
+    <div class="muted">العدّاد بيبدأ من الأول كل 3 شهور</div>
+   </div>
+  </div>
+ </div>
+ <div>
+  <p class="lbl">2 — «التارجت والالتزام» (المالك / المدير العام، كمبيوتر)</p>
+  <div class="desk">
+   <div class="dh"><h2>التارجت والالتزام</h2><span class="x">✕</span></div>
+   <div class="tabs"><span class="on">التارجت</span><span>متابعة الموظفين</span><span>التنبيهات والخصومات <span class="chip late">2</span></span></div>
+   <div class="pane">
+    <table>
+     <tr><th>القسم</th><th>العدد (شهري)</th><th>المبلغ (شهري)</th><th>3 شهور</th><th>السنة</th><th>الحافز 100% / 110% / 120%</th></tr>
+     <tr><td><b>الاستقبال</b> — لكل موظف</td><td>260 تسجيل وصول</td><td>110,000</td><td>330,000</td><td>1,320,000</td><td>500 / 800 / 1,200</td></tr>
+     <tr><td><b>التمريض</b> — لكل موظف</td><td>180 خدمة منفّذة</td><td>60,000</td><td>180,000</td><td>720,000</td><td>400 / 650 / 1,000</td></tr>
+     <tr><td><b>خدمة العملاء</b> — لكل موظف</td><td>40 ليد خدمتها تمت</td><td>45,000</td><td>135,000</td><td>540,000</td><td>500 / 800 / 1,200</td></tr>
+     <tr><td><b>إدارة المركز</b> — الفرع كله</td><td>1,400 زيارة</td><td>650,000 صافي</td><td>1,950,000</td><td>7,800,000</td><td>— تحدده إنت</td></tr>
+    </table>
+    <div class="muted" style="margin-top:6px">الأرقام دي أمثلة للشكل بس — إنت اللي بتحطها. التارجت الشخصي بيصغر على قد أيام الإجازة. أي تعديل من حد غيرك بيستنى اعتمادك.</div>
+    <div class="sub">التنبيهات والخصومات — محتاجة قرارك</div>
+    <table>
+     <tr><th>الموظف</th><th>القسم</th><th>الأيام</th><th>المرة</th><th>الإجراء</th><th></th></tr>
+     <tr><td>موظف استقبال 1</td><td>الاستقبال</td><td>27–29 نوفمبر (3 أيام شغل، 0 تسجيل وصول)</td><td>التالتة</td><td><span class="chip neg">خصم يوم</span></td><td><span class="btn p">اعتمد</span><span class="btn r">ارفض</span></td></tr>
+     <tr><td>ممرضة 2</td><td>التمريض</td><td>24–26 نوفمبر (3 أيام شغل، 0 خدمة)</td><td>الأولى</td><td><span class="chip late">تنبيه لفظي</span></td><td><span class="btn">اتبلّغ</span></td></tr>
+    </table>
+    <div class="note">مش بيتحسب: أيام الإجازة والغياب المسجّل والإجازات الرسمية، والأيام اللي المركز كله كان فيها هادي (تحت رقم إنت تحدده). الخصم ما بيتنفذش غير لما إنت أو الموارد البشرية تعتمده، وبيتسجّل في المرتب. قانون العمل حاطط سقف للخصم في الشهر — راجعه مع المستشار قبل التفعيل.</div>
+   </div>
+  </div>
+ </div>
+</div>
+</body></html>
