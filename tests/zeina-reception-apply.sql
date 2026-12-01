@@ -8,7 +8,7 @@
 --   3. finance: a new asset account beside Mazen's (0102010104 → next free code under the same parent) + a collection register
 --      «خزينة زينة» assigned to her, parent = the main treasury (055cee1f…), operation_mode 'receive', same notes / limits
 --      (500 / 300 column defaults) — through clinic_finance_ledger_command / clinic_finance_treasury_command as the owner.
---   4. reception: register «خزينة زينة» (receive) linked to that finance register (master_link), as the owner.
+--   4. reception: the drawer «خزينة زينة» (receive) mirrored from that finance register by clinic_reception.sync_native_links (as Mazen's).
 -- B) trial as Zeina (ALWAYS undone: raise-to-undo inside its block, only the result rows survive): money_scope() = 'reception'; open a shift on her register;
 --    book + «تسجيل حضور» a patient on a temporary availability window; collect 1 EGP cash on her shift; close the shift;
 --    she sees her own shift and no other employee's open shift; the other receptionists' registers are not hers.
@@ -20,7 +20,7 @@ grant insert, select on zr_out to authenticated; grant usage on sequence zr_out_
 
 do $$
 declare zeina uuid; zsub uuid; owner_id uuid := 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'; osub uuid; ws uuid; main_id uuid;
-  mazen_acc text; parent text; v_code text; acc jsonb; reg jsonb; fin_id uuid; rx jsonb; rx_id uuid; m jsonb;
+  mazen_acc text; parent text; v_code text; acc jsonb; reg jsonb; fin_id uuid; rx_id uuid; m jsonb;
 begin
   select id, user_id into zeina, zsub from public.admins where id::text like '29652669%' and active;
   select user_id into osub from public.admins where id = owner_id and active;
@@ -77,13 +77,13 @@ begin
       from clinic_finance.registers r where r.id = fin_id;
   end if;
 
+  -- the reception drawer is NOT created in the reception screen (its 'register' command refuses: «استخدم النموذج الموجود في الحسابات»):
+  -- clinic_reception.sync_native_links(workspace) mirrors every finance register into clinic_reception.registers (name, direction =
+  -- operation_mode, finance_register_id) — the same path that made Mazen's 6a38da7a from 3b39cfc5 (it runs on every snapshot / command)
   select id into rx_id from clinic_reception.registers where workspace_id = ws and finance_register_id = fin_id;
   if rx_id is null then
-    execute 'set local role authenticated';
-    rx := public.clinic_reception_command(ws, 'register', jsonb_build_object('name', 'خزينة زينة', 'direction', 'receive'), gen_random_uuid());
-    rx_id := (rx->>'id')::uuid;
-    perform public.clinic_reception_command(ws, 'master_link', jsonb_build_object('kind', 'register', 'id', rx_id, 'external_id', fin_id), gen_random_uuid());
-    execute 'reset role';
+    perform clinic_reception.sync_native_links(ws);
+    select id into rx_id from clinic_reception.registers where workspace_id = ws and finance_register_id = fin_id;
   end if;
   insert into zr_out(step, ok, detail)
   select 'A4 reception register linked', r.direction = 'receive' and r.finance_register_id = fin_id, r.name || ' · ' || r.direction
