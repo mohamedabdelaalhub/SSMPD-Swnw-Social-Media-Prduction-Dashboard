@@ -57,7 +57,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   for (const t of ['contracting_partner_transactions', 'contracting_settlements']) {
     await db.exec(`alter table public.${t} enable row level security;
       create policy contracting_security_select on public.${t} for select to authenticated using (${vRead});
-      create policy contracting_security_insert on public.${t} for insert to authenticated with check (${vRead});`);
+      create policy contracting_security_insert on public.${t} for insert to authenticated with check (${vRead});
+      create policy instinct_ai_block on public.${t} as restrictive for all to authenticated using (true) with check (true);`);
   }
   await db.exec(`create function public.contracting_create_settlement(p_entity uuid, p_month date default null) returns jsonb
       language plpgsql security definer set search_path = pg_catalog, public as $$

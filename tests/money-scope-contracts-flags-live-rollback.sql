@@ -186,8 +186,8 @@ do $p$
 declare r record;
 begin
   if exists (select 1 from pg_policy where polrelid in ('public.contracting_partner_transactions'::regclass, 'public.contracting_settlements'::regclass)
-              and polcmd = '*') then
-    raise exception 'فيه سياسة FOR ALL على جداول الشراكة — راجعها قبل التطبيق';
+              and polcmd = '*' and polpermissive) then   -- a RESTRICTIVE one (instinct_ai_block) only narrows: fine
+    raise exception 'فيه سياسة FOR ALL (permissive) على جداول الشراكة — راجعها قبل التطبيق';
   end if;
   for r in select c.relname, p.polname, pg_get_expr(p.polqual, p.polrelid) q from pg_policy p join pg_class c on c.oid = p.polrelid
             where p.polrelid in ('public.contracting_partner_transactions'::regclass, 'public.contracting_settlements'::regclass)
