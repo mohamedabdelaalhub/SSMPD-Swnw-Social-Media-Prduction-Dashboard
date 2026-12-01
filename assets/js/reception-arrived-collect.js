@@ -9,7 +9,7 @@ function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'i
 function uuid(){return w.crypto&&w.crypto.randomUUID?w.crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
 function plan(d,appointmentId){var v=(d.visits||[]).find(function(x){return x.appointment_id===appointmentId;});if(!v)return {visit:null,pending:[],due:[]};
  return {visit:v,pending:(d.orders||[]).filter(function(o){return o.visit_id===v.id&&o.status==='ordered';}),
-  due:(d.invoices||[]).filter(function(i){return i.visit_id===v.id&&Number(i.due)>0;})};}
+  due:(d.invoices||[]).filter(function(i){return i.visit_id===v.id&&(i.due!=null?Number(i.due)>0:!!i.unpaid);})};}
 function names(orders){return orders.map(function(o){return (o.snapshot&&o.snapshot.name)||'خدمة';}).join('، ');}
 async function run(appointmentId,getContext,ask){ask=ask||function(m){return w.confirm(m);};
  var c=getContext(),p=plan(c.data,appointmentId);

@@ -8,7 +8,7 @@
    Hooks: SSMPDLegacyPackage.openRequest(patientId, c), approvals(host, c), canUse(ap, data), openUse(apId, c). */
 (function(w){'use strict';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ج.م';}
+function money(n){if(window.SSMPDMoneyHidden&&!(Number(n)>0||Number(n)<0))return '—';return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ج.م';}
 function num(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});}
 function r2(n){return Math.round(n*100)/100;}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
@@ -69,7 +69,7 @@ function approvals(host,c){if(!host||!c||!c.workspace)return;var a=w.SSMPDAuth&&
 function eligibleOrders(ap,d){var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});if(!v)return [];
  var inv=d.invoices||[],disc=d.discounts||[];
  return (d.orders||[]).filter(function(o){if(o.visit_id!==v.id||o.entitlement_id)return false;if(o.status==='ordered')return !(+o.discount>0)&&!disc.some(function(r){return r.order_id===o.id&&(r.status==='pending'||r.status==='approved');});
-  if(o.status!=='completed')return false;var i=inv.find(function(x){return x.order_id===o.id;});return !!i&&+i.due>0&&+i.due===+i.amount-(+i.credit_amount||0)-(+i.payer_amount||0);});}
+  if(o.status!=='completed')return false;var i=inv.find(function(x){return x.order_id===o.id;});return !!i&&(i.due==null?!!i.unpaid:+i.due>0&&+i.due===+i.amount-(+i.credit_amount||0)-(+i.payer_amount||0));});}
 function canUse(ap,d){if(!ap||(ap.status!=='arrived'&&ap.status!=='completed'))return false;
  var pk=(d.packages||[]).some(function(k){return k.patient_id===ap.patient_id&&k.status==='active';});return pk&&eligibleOrders(ap,d).length>0;}
 function openUse(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;});if(!ap)return false;
