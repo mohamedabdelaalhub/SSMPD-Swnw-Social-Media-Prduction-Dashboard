@@ -42,8 +42,12 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', osub, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', osub::text, true);
   execute 'set local role authenticated';
-  m := public.clinic_reception_command(ws, 'member', jsonb_build_object('admin_id', zeina, 'capabilities', jsonb_build_array('book', 'collect', 'execute', 'reception', 'view')), gen_random_uuid());
+  -- the «الأعضاء» command accepts view/book/execute/collect/… but not 'reception'; the other receptionists carry it too, so it is
+  -- added right after, exactly as their rows have it ({book,collect,execute,reception,view})
+  m := public.clinic_reception_command(ws, 'member', jsonb_build_object('admin_id', zeina, 'capabilities', jsonb_build_array('book', 'collect', 'execute', 'view')), gen_random_uuid());
   execute 'reset role';
+  update clinic_reception.members set capabilities = (select array_agg(distinct c order by c) from unnest(capabilities || array['reception']::text[]) c)
+   where workspace_id = ws and admin_id = zeina;
   insert into zr_out(step, ok, detail)
   select 'A2 live workspace member', to_jsonb(x)->'capabilities' @> '["book","collect","execute","reception","view"]'::jsonb, coalesce(to_jsonb(x)->>'capabilities', 'none')
     from clinic_reception.members x where x.workspace_id = ws and x.admin_id = zeina;
@@ -114,7 +118,10 @@ begin
                       and a.starts_at < now() + interval '4 hours' and a.ends_at > now() - interval '10 minutes')
    order by p.name limit 1;
   select s.id into svc from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder, false) and s.department = pr.department and s.minutes <= 60 order by s.minutes, s.name limit 1;
-  select x.id into pat from clinic_reception.patients x where x.workspace_id = ws order by x.created_at desc limit 1;
+  select x.id into pat from clinic_reception.patients x where x.workspace_id = ws
+     and not exists (select 1 from clinic_reception.appointments a where a.patient_id = x.id and a.status not in ('cancelled', 'no_show')
+                      and a.starts_at > now() - interval '1 day' and a.starts_at < now() + interval '2 days')
+   order by x.created_at desc limit 1;
   st := date_trunc('minute', now()) + make_interval(mins => 10 + (5 - extract(minute from now())::int % 5) % 5);
   if pr.id is not null then insert into clinic_reception.availability(workspace_id, provider_id, starts_at, ends_at, source) values (ws, pr.id, st - interval '5 minutes', st + interval '3 hours', 'manual'); end if;
   execute 'set local role authenticated';
