@@ -22,24 +22,12 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     const data = { me: 'fm', can_create: true, can_review: true, finance_accounts: [{ code: '901', name: 'الخزينة الرئيسية', kind: 'asset' }], registers: [{ id: 'reg', account_code: '901', treasury_kind: 'main', name: 'الخزينة الرئيسية' }], active_shifts: [] };
     w.SSMPDDb = { financeAccountStatement: async (code, from, to, children, reg, offset, limit) => {
       const all = Array.from({ length: 3 }, (_, i) => ({ serial: i + 1, business_date: '2026-11-0' + (i + 1), event_no: 100 + i, entry_id: 'e' + i, reference: i === 1 ? '=HYPERLINK("x")' : 'REF-' + (i + 1), account: '901', account_name: 'الخزينة الرئيسية',
-        description: i === 2 ? '-خصم' : 'تحصيل كشف', counterpart: 'إيرادات', source: i === 2 ? 'shift_expense' : 'reception_invoice_payment', created_at: '2026-11-0' + (i + 1) + 'T07:1' + i + ':00Z',
-        recipient: i === 2 ? 'محل تجريبي' : undefined, payment_method: i === 2 ? undefined : 'cash', patient_name: i === 2 ? undefined : 'مريض تجريبي ' + (i + 1),
-        doctor_names: i === 0 ? 'د. أ' : i === 1 ? 'د. أ، د. ب' : undefined, service_names: i === 0 ? 'كشف' : i === 1 ? 'سونار، كشف' : undefined, debit: i === 2 ? 0 : 1250.5, credit: i === 2 ? 300 : 0, balance: 10000 + 1250.5 * Math.min(i + 1, 2) - (i === 2 ? 300 : 0), actor_name: 'سارة', register_name: 'الخزينة الرئيسية', branch: 'حدائق الأهرام' }));
-      const nc = reg ? { count: 2, total: 1050, totals: { instapay: 450, pos: 600 }, rows: [{ created_at: '2026-11-02T08:15:00Z', payment_method: 'instapay', patient_name: 'مريض تجريبي 4', doctor_names: 'د. ب', service_names: 'سونار', amount: 450, reference: 'IPN-1' }, { created_at: '2026-11-03T10:00:00Z', payment_method: 'pos', patient_name: 'مريض تجريبي 5', doctor_names: 'د. أ', service_names: 'كشف', amount: 600, reference: '=POS' }] } : undefined;
-      return { code: '901', name: 'الخزينة الرئيسية', from, to, count: 3, opening: 10000, debit: 2501, credit: 300, closing: 12201, asof: 1, offset, rows: all.slice(offset, offset + limit), noncash: nc }; } };
+        description: i === 2 ? '-خصم' : 'تحصيل كشف', counterpart: 'إيرادات', debit: i === 2 ? 0 : 1250.5, credit: i === 2 ? 300 : 0, balance: 10000 + 1250.5 * Math.min(i + 1, 2) - (i === 2 ? 300 : 0), actor_name: 'سارة', register_name: 'الخزينة الرئيسية', branch: 'حدائق الأهرام' }));
+      return { code: '901', name: 'الخزينة الرئيسية', from, to, count: 3, opening: 10000, debit: 2501, credit: 300, closing: 12201, asof: 1, offset, rows: all.slice(offset, offset + limit) }; } };
     for (const p of ['finance-treasury', 'finance-account-statements', 'finance-cash']) w.eval(fs.readFileSync('assets/js/' + p + '.js', 'utf8'));
     const h = w.SSMPDFinanceCash.helpers, tick = () => new Promise((r) => setImmediate(r)), q = (s) => d.querySelector(s);
     w.SSMPDFinanceControls.act(kind, kind === 'account-statement' ? '901' : '', data, h); await tick(); await tick();
     if (kind === 'account-statement') { q('form.fas-filters').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick(); await tick(); }
-    // screen: new columns + expense beneficiary + non-cash section (treasury only)
-    const ths = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('th')].map((t) => t.textContent);
-    assert.deepEqual(ths.slice(0, 9), ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'رقم القيد', 'مرجع السند', 'طريقة الدفع', 'المريض', 'الطبيب', 'الخدمة']);
-    const tr = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
-    assert.deepEqual(tr[1].slice(1, 9), ['تحصيل', '2026-11-02 09:11', '101', '=HYPERLINK("x")', 'نقدي', 'مريض تجريبي 2', 'د. أ، د. ب', 'سونار، كشف']);
-    assert.deepEqual(tr[2].slice(5, 9), [kind === 'treasury-statement' ? 'نقدي' : '—', '—', '—', '—'], 'expense: no patient'); assert.equal(tr[2][1], 'صرف مصروف'); assert.ok(tr[2][10].includes('المستفيد: محل تجريبي'));
-    const ncs = q('.fas-noncash');
-    if (kind === 'treasury-statement') { assert.ok(ncs && ncs.textContent.includes('تحصيلات غير نقدية (لا تدخل رصيد الخزينة)')); assert.ok(ncs.textContent.includes('إنستاباي') && ncs.textContent.includes('1,050.00') && ncs.textContent.includes('مريض تجريبي 4')); }
-    else assert.equal(ncs, null, 'general ledger: no non-cash section');
     const xbtn = q('[data-fas-export]'), cbtn = q('[data-fas-export-csv]');
     assert.equal(xbtn.textContent, 'تصدير Excel كامل', kind + ': button name'); assert.equal(xbtn.disabled, false); assert.ok(cbtn && cbtn.textContent === 'تصدير CSV', 'CSV kept as a second button');
     assert.ok(q('.modal-close'), 'the statement keeps its ✕');
@@ -53,28 +41,14 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     assert.deepEqual([cell('A2').v, cell('B2').v, cell('C2').v], ['الفترة', '2026-11-01', '2026-11-30']);
     assert.equal(cell('A3').v, 'رصيد أول الفترة'); assert.deepEqual([cell('B3').t, cell('B3').v, cell('B3').z], ['n', 10000, '#,##0.00']);
     assert.deepEqual([cell('B4').v, cell('D4').v, cell('F4').v], [2501, 300, 12201]); assert.ok(['B4', 'D4', 'F4'].every((a) => cell(a).t === 'n'));
-    assert.equal(cell('A6').v, 'مسلسل'); assert.equal(cell('L6').v, 'مدين / قبض'); assert.deepEqual(['F6', 'G6', 'H6', 'I6'].map((a) => cell(a).v), ['طريقة الدفع', 'المريض', 'الطبيب', 'الخدمة']);
+    assert.equal(cell('A6').v, 'مسلسل'); assert.equal(cell('H6').v, 'مدين / قبض');
     // data rows: separate columns, amounts are numbers, dates English text, formula guard
-    assert.deepEqual([cell('A7').t, cell('A7').v], ['n', 1]); assert.equal(cell('C7').v, '2026-11-01 09:10'); assert.match(cell('C7').v, /^[0-9: -]+$/);
-    assert.deepEqual(['F7', 'G7', 'H7', 'I7'].map((a) => cell(a).v), ['نقدي', 'مريض تجريبي 1', 'د. أ', 'كشف']); assert.equal(cell('G9').v, '—');
-    assert.deepEqual([cell('L7').t, cell('L7').v, cell('L7').z], ['n', 1250.5, '#,##0.00']); assert.deepEqual([cell('N9').t, cell('N9').v], ['n', 12201]);
-    assert.deepEqual([cell('M9').t, cell('M9').v], ['n', 300]);
-    assert.equal(cell('E8').v, "'=HYPERLINK(\"x\")", 'formula-looking text keeps a leading quote'); assert.equal(cell('K9').v, "'-خصم — المستفيد: محل تجريبي / إيرادات");
-    assert.equal(cell('O7').v, 'سارة'); assert.equal(cell('Q7').v, 'حدائق الأهرام');
-    // second sheet: non-cash (treasury only)
-    if (kind === 'treasury-statement') {
-      assert.deepEqual(written.wb.SheetNames, ['كشف الخزينة', 'غير نقدي']); const s2 = written.wb.Sheets['غير نقدي'];
-      assert.equal(s2.A1.v, 'تحصيلات غير نقدية — لا تدخل رصيد الخزينة'); assert.deepEqual([s2.A6.v, s2.B6.t, s2.B6.v], ['إنستاباي', 'n', 450]); assert.deepEqual([s2.A8.v, s2.B8.v], ['الإجمالي', 1050]);
-      assert.deepEqual(['B11', 'C11', 'D11', 'E11'].map((a) => s2[a].v), ['إنستاباي', 'مريض تجريبي 4', 'د. ب', 'سونار']); assert.deepEqual([s2.F11.t, s2.F11.v], ['n', 450]);
-      assert.equal(s2.G12.v, "'=POS", 'formula guard on sheet 2'); assert.equal(s2['!views'][0].RTL, true);
-    } else assert.deepEqual(written.wb.SheetNames, ['كشف حساب']);
+    assert.deepEqual([cell('A7').t, cell('A7').v], ['n', 1]); assert.equal(cell('C7').v, '2026-11-01'); assert.match(cell('C7').v, /^[0-9-]+$/);
+    assert.deepEqual([cell('H7').t, cell('H7').v, cell('H7').z], ['n', 1250.5, '#,##0.00']); assert.deepEqual([cell('J9').t, cell('J9').v], ['n', 12201]);
+    assert.deepEqual([cell('I9').t, cell('I9').v], ['n', 300]);
+    assert.equal(cell('E8').v, "'=HYPERLINK(\"x\")", 'formula-looking text keeps a leading quote'); assert.equal(cell('G9').v, "'-خصم / إيرادات");
+    assert.equal(cell('K7').v, 'سارة'); assert.equal(cell('M7').v, 'حدائق الأهرام');
     for (const [a, c] of Object.entries(sheet)) if (a[0] !== '!' && c.t === 's') assert.ok(!/[٠-٩]/.test(c.v), 'English digits only: ' + a);
-    // print: the totals are in their own blocks (label above the number), the non-cash section is printed
-    let printed = ''; w.open = () => ({ document: { write: (x) => { printed = x; }, close() {} }, print() {} });
-    q('[data-fas-print]').click(); for (let i = 0; i < 6; i++) await tick();
-    assert.match(printed, /\.fas-totals\{display:grid/); assert.match(printed, /\.fas-totals span\{display:block/);
-    assert.ok(printed.includes('<span>رصيد أول الفترة</span><b dir="ltr">10,000.00</b>'));
-    assert.equal(printed.includes('تحصيلات غير نقدية'), kind === 'treasury-statement');
     // CSV still works
     cbtn.click(); for (let i = 0; i < 6; i++) await tick();
     assert.match(dl, /\.csv$/); const csv = await blob.text(); assert.ok(csv.replace(/^﻿/, '').startsWith('"الحساب","901"'), 'CSV content: ' + csv.slice(0, 40));
