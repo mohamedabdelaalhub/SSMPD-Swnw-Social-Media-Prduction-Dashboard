@@ -48,7 +48,7 @@
       '<div class="rx-ab-sub">'+(r.phone?'<bdi dir="ltr">'+esc(r.phone)+'</bdi>':'')+(r.patient_code?' · <bdi dir="ltr">'+esc(r.patient_code)+'</bdi>':'')+'</div>'+
       '<div class="rx-ab-meta"><b class="rx-ab-tm"><bdi dir="ltr">'+esc(hm(r.starts_at))+'</bdi></b> · '+esc(r.doctor_name||'')+' · '+esc(dayText(r.day))+(r.needed_service?' · '+esc(r.needed_service):'')+'</div></div>'+
       '<p class="rx-ab-why">الحجز اتعمل على ماسا من غير ساعة، فاتحط في أقرب ميعاد فاضي عند الدكتور. بلّغ المريض بالساعة.</p>'+
-      '<div class="rx-actions"><button type="button" class="btn btn-primary" data-ab="told" data-id="'+esc(r.id)+'">اتبلّغ المريض ✓</button><button type="button" class="btn" data-ab="change" data-id="'+esc(r.id)+'" aria-expanded="'+open+'">غيّر الساعة</button></div>'+(open?pickBox(r,{call:false}):'')+'</article>';}
+      '<div class="rx-actions"><button type="button" class="btn btn-primary" data-ab="told" data-id="'+esc(r.id)+'">اتبلّغ المريض ✓</button><button type="button" class="btn" data-ab="change" data-id="'+esc(r.id)+'" aria-expanded="'+open+'">غيّر الساعة</button>'+(r.appointment_id&&window.SSMPDBookingActions?'<button type="button" class="btn" data-ab-appt="'+esc(r.appointment_id)+'" data-day="'+esc(r.day)+'">📂 افتح الموعد</button>':'')+'</div>'+(open?pickBox(r,{call:false}):'')+'</article>';}
   function reviewRow(r,d){var a='',body='';
     if(r.review_kind==='patient'&&r.candidate){
       body='<div class="rx-ab-vs"><div><b>الاسم في الحجز</b>'+who(r)+'</div><div><b>الملف الموجود بنفس الرقم</b>'+esc(r.candidate.full_name)+' · <bdi dir="ltr">'+esc(r.candidate.patient_code)+'</bdi>'+(r.candidate.last_visit_date?' · آخر زيارة '+esc(r.candidate.last_visit_date):'')+'</div></div>';
@@ -127,6 +127,8 @@
     if(need.length&&!modal.xbusy){modal.xbusy=true;rpc(cur.c.workspace,'extras',{ids:need}).then(function(x){((x&&x.rows)||[]).forEach(function(y){xtra[y.id]=y;});need.forEach(function(i){if(!xtra[i])xtra[i]={free:[],suggest:[]};});}).catch(function(){need.forEach(function(i){xtra[i]={free:[],suggest:[]};});}).then(function(){modal.xbusy=false;if(modal.el)renderList();});}}
   function wire(scope,box,c){
     scope.querySelectorAll('[data-ab-po]').forEach(function(pb){pb.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[data-po]');if(!c)return;pb.querySelectorAll('[data-po]').forEach(function(x){x.classList.toggle('on',x===c);x.setAttribute('aria-pressed',String(x===c));});pb.querySelector('[data-po-note]').hidden=c.getAttribute('data-po')!=='other';});});
+    /* 2026-12-02 «📂 افتح الموعد» on «بلّغ المريض بالميعاد» rows (booking-actions.js) */
+    scope.querySelectorAll('[data-ab-appt]').forEach(function(b){b.onclick=function(){closeList();window.SSMPDBookingActions.openAppointment(b.getAttribute('data-ab-appt'),b.getAttribute('data-day'));};});
     scope.querySelectorAll('[data-ab]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-ab'),item=b.closest('.rx-ab-item'),p={id:b.getAttribute('data-id')},act;
       try{
         if(a==='existing'){act='resolve_patient';p.choice='existing';}
