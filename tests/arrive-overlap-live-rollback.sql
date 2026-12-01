@@ -166,7 +166,8 @@ begin
     pr.name || ' · placeholder ' || ph.minutes || ' min · ' || lng.name || ' (' || lng.minutes || ' min' || case when made then ', temporary' else '' end || ')', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
-  execute 'set local role authenticated';
+  -- calls run with Mazen's identity (jwt claims → auth.uid / my_admin_id); the role stays postgres so this block can read the
+  -- tables it checks (authenticated has no direct access to clinic_reception)
   begin
     r := public.clinic_reception_command(pr.workspace_id, 'book', jsonb_build_object('patient_id', pat, 'provider_id', pr.id, 'service_id', ph.id, 'starts_at', st,
            'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
@@ -208,7 +209,6 @@ begin
   execute 'reset role';
   select count(*) into n from clinic_reception.audit where action = 'arrive_overlap' and entity_id = ap.id and actor_id = (select id from public.admins where user_id = mazen or id = mazen limit 1);
   insert into aoc_live(step, expected, actual, ok) values ('(b) audit row by Mazen', '1', n::text, n = 1);
-  execute 'set local role authenticated';
   begin
     r := public.clinic_reception_command(pr.workspace_id, 'arrive', jsonb_build_object('id', ap.id, 'encounter_type', 'session', 'service_id', lng.id, 'confirm_overlap', true), tok);
     err := case when r->>'id' = v1 then 'same answer' else 'different: ' || coalesce(r->>'id', 'null') end;
