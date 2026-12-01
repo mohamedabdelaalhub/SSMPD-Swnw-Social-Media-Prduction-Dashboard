@@ -41,6 +41,19 @@ begin
        and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin) and x.role <> r.role)
      order by a.created_at limit 1;
   end loop;
+  -- no contract manager without a finance role on the server: borrow an active non-finance account and make it a contract manager
+  -- inside this transaction only (rolled back with everything else)
+  if not exists (select 1 from ms_people where kind = 'cm') then
+    select a.id, a.user_id, a.role into r from public.admins a
+     where a.active and a.user_id is not null and a.role <> all(fin) and a.role not in ('reception', 'contract_manager')
+       and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin || array['reception']))
+     order by a.created_at limit 1;
+    if r.id is not null then
+      update public.admins set role = 'contract_manager' where id = r.id;
+      insert into ms_people values ('contract_manager', r.id, r.user_id, 'cm');
+      insert into ms_res(step, who, expected, actual, ok) values ('fixture contract manager', r.role || ' → contract_manager (in this transaction)', 'used because no real one exists', r.id::text, true);
+    end if;
+  end if;
   insert into ms_people select 'has_hr_access (' || a.role || ')', a.id, a.user_id, case when a.role = any(fin) then 'hr_all' else 'hr_none' end
     from public.admins a where a.active and a.user_id is not null and a.has_hr_access order by a.created_at limit 2;
   insert into ms_people select 'extra finance role (' || a.role || ' + ' || x.role || ')', a.id, a.user_id, 'all' from public.admin_extra_roles x join public.admins a on a.id = x.admin_id
