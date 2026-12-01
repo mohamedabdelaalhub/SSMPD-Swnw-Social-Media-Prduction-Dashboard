@@ -144,8 +144,15 @@ begin
     returning id, name, minutes into lng;
     made := true;
   end if;
-  select x.id into pat from clinic_reception.patients x where x.workspace_id = pr.workspace_id order by x.created_at desc limit 1;
-  select x.id into pat2 from clinic_reception.patients x where x.workspace_id = pr.workspace_id and x.id <> pat order by x.created_at desc limit 1;
+  -- patients with no active booking around today (the same-patient-same-time guard must not fire)
+  select x.id into pat from clinic_reception.patients x where x.workspace_id = pr.workspace_id
+     and not exists (select 1 from clinic_reception.appointments a where a.patient_id = x.id and a.status not in ('cancelled', 'no_show')
+                      and a.starts_at > now() - interval '1 day' and a.starts_at < now() + interval '2 days')
+   order by x.created_at desc limit 1;
+  select x.id into pat2 from clinic_reception.patients x where x.workspace_id = pr.workspace_id and x.id <> pat
+     and not exists (select 1 from clinic_reception.appointments a where a.patient_id = x.id and a.status not in ('cancelled', 'no_show')
+                      and a.starts_at > now() - interval '1 day' and a.starts_at < now() + interval '2 days')
+   order by x.created_at desc limit 1;
   if pat is null or pat2 is null then
     insert into aoc_live(step, expected, actual, ok) values ('(b) two patients in the live workspace', 'info', 'missing — flow not run', true); return; end if;
   -- FIXTURE (inside this rolled-back transaction only): a temporary availability window for this doctor from now, so the flow
