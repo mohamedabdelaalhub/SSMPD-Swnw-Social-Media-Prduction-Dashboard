@@ -5,6 +5,8 @@
 -- that output as security_backups/20261201_inventory_acl_before.txt before applying the migration, and if any object
 -- there did NOT have ALL for anon, drop it from this rollback before running it.
 -- RLS is left enabled (the migration only re-asserted it; it was already on for the tables the dashboard uses).
+-- Live snapshot saved: security_backups/20261201_inventory_acl_before.txt (all 21 objects had ALL for anon + authenticated, so this
+-- rollback is exact).
 -- WARNING: running this re-opens the cost columns and the anon grants. Use only if the lock broke a screen.
 begin;
 do $rb$
