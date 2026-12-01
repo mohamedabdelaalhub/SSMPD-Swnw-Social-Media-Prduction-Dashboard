@@ -290,7 +290,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    return json({ invoice, patient: { id: patientId, patient_code: patientCode, type: patientType } });
+    // «فصل الأرقام المالية» (owner 2026-12-01): the stored amount goes back only to money roles (public.money_scope() <> 'none')
+    const showAmount = roleIn(caller, ["super_admin", "general_manager", "financial_manager", "accountant", "reception"]);
+    const { amount: _amount, ...invoiceNoAmount } = invoice ?? {};
+    return json({ invoice: showAmount ? invoice : invoiceNoAmount, patient: { id: patientId, patient_code: patientCode, type: patientType } });
   } catch (e) {
     return json({ error: (e as Error).message }, 502);
   }
