@@ -1,4 +1,4 @@
-/* «مساعد إنستنكت» — نفس ألوان الهوية: #0F369D أساسي · #F15A22 تنبيه · #16212E نص · #2F7D5C إيجابي · #D0402A سلبي */
+/* «مساعد إنستنكت» — نفس ألوان الهوية: #0F369D أساسي · #F15A22 تنبيه · #16212E نص · var(--c-positive) إيجابي · #D0402A سلبي */
 .ins-page{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px;color:#16212E}
 .ins-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ins-head h2{margin:0;color:#0F369D;font-size:22px}
@@ -21,7 +21,7 @@ details.ins-block[open]>summary{margin-bottom:8px}
 .ins-chip{font-size:11px;border-radius:9px;padding:1px 8px;white-space:nowrap}
 .ins-chip-draft{background:#FFF1EA;color:#B8441A}
 .ins-chip-approved{background:#E8EEFB;color:#0F369D}
-.ins-chip-published{background:#E7F3ED;color:#2F7D5C}
+.ins-chip-published{background:#E7F3ED;color:var(--c-positive)}
 .ins-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ins-note-form{display:grid;gap:8px;background:#F6F8FC;border:1px solid #E2E6EF;border-radius:14px;padding:12px}
 .ins-note-form label{display:grid;gap:4px;font-size:13px;font-weight:600}

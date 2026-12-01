@@ -2792,7 +2792,7 @@
           var med = (r.patient_visit_medications && r.patient_visit_medications.medicine_name) || '—';
           var taken = r.status === 'taken';
           return '<tr><td>' + escapeHtml(med) + '</td><td>' + fmtDate(r.scheduled_date) + '</td><td>' + escapeHtml((r.scheduled_time || '').slice(0, 5)) + '</td>' +
-            '<td style="color:' + (taken ? 'var(--c-positive,#2F7D5C)' : 'var(--c-negative,#D0402A)') + ';font-weight:700;">' + (taken ? 'تم أخذها' : 'لم تؤخذ') + '</td></tr>';
+            '<td style="color:' + (taken ? 'var(--c-positive)' : 'var(--c-negative,#D0402A)') + ';font-weight:700;">' + (taken ? 'تم أخذها' : 'لم تؤخذ') + '</td></tr>';
         }).join('') + '</tbody></table>';
     }).catch(function () { if (el.isConnected) target.textContent = 'تعذر تحميل سجل الأدوية.'; });
   }

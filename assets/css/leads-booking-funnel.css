@@ -4,7 +4,7 @@
 .ld-funnel-f{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:#3B4658}.ld-funnel-f input{direction:ltr}
 .ld-funnel-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .ld-funnel-t th,.ld-funnel-t td{border-bottom:1px solid #EEF1F6;padding:7px 4px;text-align:center}.ld-funnel-t th{color:#5b6577;font-weight:400}
-.ld-funnel-t td:first-child,.ld-funnel-t th:first-child{text-align:start}.ld-funnel-t td span{display:block;font-size:11px;color:#2F7D5C}
+.ld-funnel-t td:first-child,.ld-funnel-t th:first-child{text-align:start}.ld-funnel-t td span{display:block;font-size:11px;color:var(--c-positive)}
 .ld-funnel-t tr.tot td{font-weight:700}
 .ld-funnel-note{margin:0;font-size:12px;color:#5b6577;line-height:1.8}.ld-funnel-err{margin:0;font-size:12px;color:#D0402A}
 .rx-lead-tag{display:inline-block;white-space:nowrap;font-size:11px;padding:0 6px;border-radius:99px;background:#F3E8FF;color:#6B21A8;margin-inline-start:4px}

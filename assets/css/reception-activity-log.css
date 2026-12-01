@@ -26,7 +26,7 @@
 .ral-why{display:block;font-size:11px;font-weight:400;color:#5b6577}
 .ral-name{font:inherit;font-weight:700;color:#0F369D;background:none;border:0;padding:0;cursor:pointer;text-align:start}
 .ral-act{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;background:#EEF3FF;color:#0F369D}
-.ral-act.visit{background:#E6F2EC;color:#2F7D5C}.ral-act.pay{background:#FFF6E5;color:#8A5A00}.ral-act.void{background:#FBE9E6;color:#D0402A}.ral-act.auto{background:#F1F4F8;color:#5b6577}
+.ral-act.visit{background:var(--c-positive-tint);color:var(--c-positive)}.ral-act.pay{background:#FFF6E5;color:#8A5A00}.ral-act.void{background:#FBE9E6;color:#D0402A}.ral-act.auto{background:#F1F4F8;color:#5b6577}
 .ral-log{display:grid}
 .ral-day{font-size:12px;font-weight:700;color:#5b6577;padding:8px 6px 4px}
 .ral-row{display:grid;grid-template-columns:64px 130px 120px minmax(0,1fr) 140px 90px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #EEF1F6;font-size:13px}

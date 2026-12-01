@@ -334,7 +334,7 @@ function openAgentImportModal(parentBackdrop) {
         var missing = validation.missing;
         var status = missing.length
           ? '<div style="font-size:11px;color:var(--c-negative);margin:6px 0;">⚠️ ناقص: ' + escapeHtml(missing.join("، ")) + ' — لا يمكن اعتماد الفكرة قبل اكتمالها.</div>'
-          : '<div style="font-size:11px;color:var(--c-positive,#2f7d5c);margin:6px 0;">✅ كل الحقول المطلوبة مكتملة</div>';
+          : '<div style="font-size:11px;color:var(--c-positive);margin:6px 0;">✅ كل الحقول المطلوبة مكتملة</div>';
         return '<div class="section" style="margin-bottom:10px;">' +
           '<h4 style="margin:0 0 6px;">فكرة ' + escapeHtml(h.number) + ': ' + escapeHtml(h.title) + '</h4>' +
           (h.hook ? '<div style="font-size:12px;margin-bottom:4px;"><b>Hook:</b> ' + escapeHtml(h.hook) + '</div>' : '') +

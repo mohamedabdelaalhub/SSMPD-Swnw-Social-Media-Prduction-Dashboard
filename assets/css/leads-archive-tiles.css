@@ -9,7 +9,7 @@
 .la-txt b{display:block;font-size:26px;line-height:1.1;font-weight:800}
 .la-txt span{display:block;font-size:13px;color:#475467;font-weight:600;margin-top:2px}
 .la-tile em{font-style:normal;color:#667085;font-size:20px}
-.la-today i{background:#E6F4EC;color:#2F7D5C}
+.la-today i{background:var(--c-positive-tint);color:var(--c-positive)}
 .la-open i{background:#FFF1E8;color:#F15A22}
 .la-urgent{border-color:#F4C7BF;background:#FFF8F6}.la-urgent i{background:#FDECEA;color:#D0402A}.la-urgent .la-txt b{color:#D0402A}
 /* popup: same .modal shell as the lead modal; ✕ on the top row next to «شرح النموذج» */

@@ -19,7 +19,7 @@
 .fdp-th{width:40px;height:40px;border-radius:9px;object-fit:cover;background:#EAF0FF;color:#0F369D;font-size:10px;font-weight:800;display:grid;place-items:center;grid-row:1/3}
 .fdp-th.is-pdf{background:#FDECEA;color:#D0402A}
 .fdp-nm{display:grid;min-width:0}.fdp-nm b{font-size:13px;overflow-wrap:anywhere}.fdp-nm small{font-size:12px;color:#667085}
-.is-ok .fdp-st{color:#2F7D5C;font-weight:700}.is-wait .fdp-st{color:#B54708;font-weight:700}.is-bad .fdp-st{color:#D0402A;font-weight:700}
+.is-ok .fdp-st{color:var(--c-positive);font-weight:700}.is-wait .fdp-st{color:#B54708;font-weight:700}.is-bad .fdp-st{color:#D0402A;font-weight:700}
 .fdp-x{width:34px;height:34px;border-radius:10px;border:1px solid #E6EBF3;background:#fff;color:#667085;display:grid;place-items:center;cursor:pointer;font-size:14px}
 .fdp-bar{grid-column:2/4;height:5px;border-radius:999px;background:#EEF2F8;overflow:hidden;position:relative}
 .fdp-bar i{position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,#0F369D,#4F7BEA,#F15A22)}

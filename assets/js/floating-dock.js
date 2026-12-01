@@ -21,7 +21,7 @@
     { sel: '[data-dp-badge]', tip: 'اعتمادات صرف الأطباء', wide: true },
     { sel: '.ssmpd-ea-launch', tip: 'اسأل مساعد سونو' }
   ];
-  var MODAL = '.rx-modal,.fc-modal,.mn-backdrop,.ma-backdrop,.modal-backdrop,.shift-reminder-backdrop,.sa-owner-pop,.wp-overlay,dialog[open],[aria-modal="true"]',
+  var MODAL = '#ssmpd-refresh-notice,.rx-modal,.fc-modal,.mn-backdrop,.ma-backdrop,.modal-backdrop,.shift-reminder-backdrop,.sa-owner-pop,.wp-overlay,dialog[open],[aria-modal="true"]',
     NOT_MODAL = '.sa-panel,.ssmpd-aa-panel,.ssmpd-ea-panel,.dc-window',
     GAP = 10, SIZE = 46, raf = 0, press = null, longPressed = false;
   function mobile() { return w.innerWidth <= 640; }
