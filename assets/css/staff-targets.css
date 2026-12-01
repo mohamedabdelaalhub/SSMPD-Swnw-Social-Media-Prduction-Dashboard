@@ -1,0 +1,74 @@
+/* «التارجت والالتزام» — mockup docs/ui-references/mockups/20261201/targets.html (owner 2026-12-01). */
+.st-home-btns{display:flex;flex-wrap:wrap;gap:10px}
+.st-dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 24px);background:#f4f6fb;color:#16212E;box-shadow:0 20px 50px rgba(15,54,157,.16);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.st-dialog.st-board{width:min(980px,calc(100vw - 16px))}
+.st-dialog::backdrop{background:rgba(22,33,46,.45)}
+.st-head{position:sticky;top:0;z-index:2;height:58px;background:#fff;border-bottom:1px solid #e3e8f2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px}
+.st-head h2{margin:0;font-size:18px;color:#16212E}
+.st-x{width:36px;height:36px;flex:none;border-radius:10px;border:1px solid #dfe5f0;display:grid;place-items:center;color:#0F369D;background:#fff;cursor:pointer}
+.st-body{padding:12px 14px 16px;overflow:auto}
+.st-card{background:#fff;border-radius:18px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.st-card h3{margin:0 0 4px;font-size:16px}
+.st-muted{color:#6b7587}.st-small{font-size:12.5px}
+.st-error{color:#D0402A;background:#fbe5e1;border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.st-seg{display:flex;gap:6px;margin:10px 0 12px}
+.st-seg button{flex:1;min-height:36px;border-radius:10px;border:1px solid #dfe5f0;background:#fff;color:#4a5568;font:inherit;font-size:13px;cursor:pointer}
+.st-seg button.st-on{background:#0F369D;color:#fff;border-color:#0F369D;font-weight:700}
+.st-metric{margin:12px 0}
+.st-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.st-v{font-weight:700;font-size:15px}
+.st-bar{height:10px;border-radius:6px;background:#e7ebf3;margin:6px 0 4px;position:relative;overflow:hidden}
+.st-bar i{position:absolute;top:0;bottom:0;right:0;border-radius:6px}
+.st-bar-ok{background:var(--c-positive)}.st-bar-late{background:#F15A22}
+.st-pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:#16212E}
+.st-chip{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+.st-chip.st-ok{color:var(--c-positive);background:#e0f6f8}.st-chip.st-late{color:#F15A22;background:#fdebe3}
+.st-chip.st-grey{color:#6b7587;background:#eef1f6}.st-chip.st-neg{color:#D0402A;background:#fbe5e1}
+.st-tiers{display:flex;gap:6px;margin-top:8px}
+.st-tiers div{flex:1;border:1px dashed #cfd7e6;border-radius:10px;padding:6px;text-align:center;font-size:12px}
+.st-tiers div.st-got{border:1px solid var(--c-positive);background:#e0f6f8}
+.st-warn{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.st-dot{width:12px;height:12px;border-radius:50%;background:#e3e8f2;flex:none}.st-dot.st-dot-on{background:#F15A22}
+.st-month{display:flex;justify-content:flex-start;margin:0 0 8px}
+.st-month{align-items:center;gap:10px}
+.st-month b{min-width:110px;text-align:center;font-size:15px}
+.st-month .st-btn{margin:0;min-width:40px;font-size:16px}
+.st-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e3e8f2}
+.st-tabs button{padding:9px 14px;border:0;border-radius:10px 10px 0 0;background:transparent;color:#4a5568;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.st-tabs button.st-on{background:#fff;color:#0F369D}
+.st-pane{background:#fff;border-radius:0 0 14px 14px;padding:12px}
+.st-table-wrap{overflow-x:auto;border-radius:12px;border:1px solid #edf0f6}
+.st-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;font-size:13px}
+.st-table th{background:#eef2fa;color:#0F369D;text-align:right;padding:9px 10px;font-weight:700;white-space:nowrap}
+.st-table td{padding:9px 10px;border-top:1px solid #edf0f6;vertical-align:top}
+.st-table tr.st-pending td{background:#fffaf5}
+.st-sub{margin:4px 0 8px;font-weight:700;color:#0F369D;font-size:15px}
+.st-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 12px;border-radius:9px;font:inherit;font-size:12.5px;font-weight:700;border:1px solid #0F369D;color:#0F369D;background:#fff;cursor:pointer;margin-inline-start:4px}
+.st-btn.st-p{background:#0F369D;color:#fff}.st-btn.st-r{border-color:#D0402A;color:#D0402A}
+.st-actions{white-space:nowrap}
+.st-note{background:#fff;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin-top:12px;border-inline-start:4px solid #F15A22}
+.st-adv{margin-top:12px}.st-adv summary{cursor:pointer;font-weight:700;color:#0F369D;padding:6px 0}
+.st-form{display:grid;gap:10px;margin-top:8px}
+.st-form label{display:grid;gap:4px;font-size:13px;color:#4a5568}
+.st-form input,.st-form select{font:inherit;border:1px solid #dfe5f0;border-radius:10px;padding:8px 10px;background:#fff;min-width:0}
+.st-form fieldset{border:1px solid #e3e8f2;border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:12px}
+.st-form .st-check{display:flex;align-items:center;gap:6px}
+.st-form-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st-form-head h3{margin:0}
+.st-search{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:#4a5568}
+.st-search input{flex:1;min-width:0;font:inherit;border:1px solid #dfe5f0;border-radius:10px;padding:8px 10px}
+.st-confirm{border:1px solid #F15A22;margin-top:10px}
+@media (max-width:700px){
+  .st-dialog,.st-dialog.st-board{width:calc(100vw - 8px);max-height:calc(100vh - 8px);border-radius:14px}
+  .st-body{padding:10px}
+  .st-pane{padding:8px}
+  .st-table-wrap{overflow:visible;border:0}
+  .st-table,.st-table tbody,.st-table tr,.st-table td{display:block;width:100%}
+  .st-table thead{display:none}
+  .st-table tr{border:1px solid #edf0f6;border-radius:12px;margin:0 0 8px;padding:6px 10px;background:#fff}
+  .st-table tr.st-pending{background:#fffaf5}
+  .st-table td{border:0;padding:4px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;text-align:start}
+  .st-table td[data-l]::before{content:attr(data-l);color:#6b7587;font-size:12px;font-weight:700;flex:none}
+  .st-table td:empty{display:none}
+  .st-actions{white-space:normal}
+}
