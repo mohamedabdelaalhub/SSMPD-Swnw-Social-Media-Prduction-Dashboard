@@ -340,6 +340,16 @@ end $$;
 revoke all on function clinic_finance.ec_partner_move_posted() from public, anon, authenticated;
 create trigger ec_partner_move_posted after update of status on clinic_finance.partner_moves for each row execute function clinic_finance.ec_partner_move_posted();
 
+-- the case lines of one claim: from the sheet when the sheet has any, otherwise from the other source (e-mail) — never both
+create function clinic_finance.ec_claim_line_rows(p_party text, p_claim_no text) returns setof clinic_finance.ec_source_rows
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select l.* from clinic_finance.ec_source_rows l
+   where l.tab = 'claim_lines' and l.missing_since is null and clinic_finance.ec_party(l.payload->>'platform') = p_party and l.payload->>'claim_no' = p_claim_no
+     and (l.source = 'sheet' or not exists (select 1 from clinic_finance.ec_source_rows o where o.tab = 'claim_lines' and o.source = 'sheet' and o.missing_since is null
+          and clinic_finance.ec_party(o.payload->>'platform') = p_party and o.payload->>'claim_no' = p_claim_no))
+$$;
+revoke all on function clinic_finance.ec_claim_line_rows(text, text) from public, anon, authenticated;
+
 -- ---------- claims ----------
 create function clinic_finance.ec_claims() returns table(id uuid, party text, platform text, month date, claim_no text, claim_date date, due_date date,
   amount numeric, file_paid numeric, file_remaining numeric, file_status text, details text, source_label text, lines int, our_paid numeric, our_pending numeric)
@@ -349,11 +359,12 @@ language sql stable security definer set search_path = pg_catalog, public as $$
          s.payload->>'claim_no', clinic_finance.ec_day(s.payload->>'claim_date'), clinic_finance.ec_day(s.payload->>'due_date'),
          coalesce(clinic_finance.ec_num(s.payload->>'amount'), 0), coalesce(clinic_finance.ec_num(s.payload->>'paid_amount'), 0),
          clinic_finance.ec_num(s.payload->>'remaining'), s.payload->>'status', s.payload->>'details', s.payload->>'source',
-         (select count(*)::int from clinic_finance.ec_source_rows l where l.tab = 'claim_lines' and l.missing_since is null
-            and clinic_finance.ec_party(l.payload->>'platform') = clinic_finance.ec_party(s.payload->>'platform') and l.payload->>'claim_no' = s.payload->>'claim_no'),
+         (select count(*)::int from clinic_finance.ec_claim_line_rows(clinic_finance.ec_party(s.payload->>'platform'), s.payload->>'claim_no')),
          coalesce((select sum(z.amount) from clinic_finance.ec_claim_payments z where z.claim_row_id = s.id and z.status = 'approved'), 0),
          coalesce((select sum(z.amount) from clinic_finance.ec_claim_payments z where z.claim_row_id = s.id and z.status = 'pending'), 0)
   from clinic_finance.ec_source_rows s where s.tab = 'claims' and s.missing_since is null
+    and (s.source = 'sheet' or not exists (select 1 from clinic_finance.ec_source_rows o where o.tab = 'claims' and o.source = 'sheet' and o.missing_since is null
+          and clinic_finance.ec_party(o.payload->>'platform') = clinic_finance.ec_party(s.payload->>'platform') and o.payload->>'claim_no' = s.payload->>'claim_no'))
 $$;
 revoke all on function clinic_finance.ec_claims() from public, anon, authenticated;
 
@@ -366,8 +377,7 @@ begin
   select * into cl from clinic_finance.ec_claims() c where c.id = p_claim;
   if not found then raise exception 'المطالبة مش موجودة'; end if;
   if cl.party is null then raise exception 'المنصة مش معروفة: %', cl.platform; end if;
-  for ln in select l.id, l.payload p from clinic_finance.ec_source_rows l where l.tab = 'claim_lines' and l.missing_since is null
-              and clinic_finance.ec_party(l.payload->>'platform') = cl.party and l.payload->>'claim_no' = cl.claim_no
+  for ln in select l.id, l.payload p from clinic_finance.ec_claim_line_rows(cl.party, cl.claim_no) l
               order by coalesce(nullif(l.payload->>'line_no', '')::int, 0), l.payload->>'visit_date', l.id loop
     d := clinic_finance.ec_day(ln.p->>'visit_date'); comm := coalesce(clinic_finance.ec_num(ln.p->>'commission'), 0);
     ok_line := clinic_finance.ec_norm(ln.p->>'visit_status') !~ '(لم|failed|cancel|ملغي)';
@@ -863,6 +873,7 @@ end $$;
 drop function public.clinic_finance_expenses_claims(text, jsonb);
 drop function clinic_finance.ec_claim_audit(uuid);
 drop function clinic_finance.ec_claims();
+drop function clinic_finance.ec_claim_line_rows(text, text);
 drop trigger ec_partner_move_posted on clinic_finance.partner_moves;
 drop function clinic_finance.ec_partner_move_posted();
 drop function public.ec_outbox_lease(int), public.ec_outbox_ack(uuid, boolean, text), public.ec_ingest(jsonb);
