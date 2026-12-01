@@ -7455,6 +7455,22 @@
       "reviewed": true
     },
     {
+      "title": "جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)",
+      "labels": [
+        "جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)"
+      ],
+      "text": "الراسلين اللي الداشبورد بيقرا إيميلاتهم من الحساب ده — جزء من إيميل الراسل في كل سطر. أي إيميل من حد مش في القايمة مش بيتقرا خالص.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "الجهات اللي بتتقرا — "
+      ],
+      "reviewed": true
+    },
+    {
       "title": "فئة (اختياري)",
       "labels": [
         "فئة (اختياري)"
@@ -25255,9 +25271,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2196,
-    "labels": 1610,
+    "definitions": 2197,
+    "labels": 1611,
     "files": 185,
-    "groups": 1725
+    "groups": 1726
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
