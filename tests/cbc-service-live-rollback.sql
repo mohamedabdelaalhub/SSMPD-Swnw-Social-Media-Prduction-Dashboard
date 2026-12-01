@@ -17,6 +17,7 @@ select 'after: syndicate lines linked' part, l->>'list' list, l->>'price' price 
  where a.action = 'cbc_service' and a.details->>'migration' = '20261201010000' order by 2;
 do $$
 declare ws uuid; rec uuid; rec_role text; sid uuid; price numeric; snap jsonb; svc jsonb; pat uuid; av record; res jsonb; tried int := 0; booked text; err text;
+        wins jsonb; lab_provider uuid;
 begin
   sid := (select (details->>'service_id')::uuid from clinic_prices.audit where action = 'cbc_service' and details->>'migration' = '20261201010000');
   price := (select (details->>'sono_price')::numeric from clinic_prices.audit where action = 'cbc_service' and details->>'migration' = '20261201010000');
@@ -36,11 +37,14 @@ begin
   exception when others then execute 'reset role'; insert into cbc_results values ('reception finds CBC', false, 'role ' || rec_role || ': ' || sqlerrm); return; end;
   if svc is null then insert into cbc_results values ('reception books CBC', false, 'did not run: CBC not found'); return; end if;
   select p.id into pat from clinic_reception.patients p where p.workspace_id = ws order by p.created_at desc limit 1;
-  -- book in the first open availability window (several tries), else walk_in; every try is undone (inner block raises at the end)
+  -- the open availability windows are read HERE, as the owner (reception users have no table access); the booking itself goes only
+  -- through the public RPC clinic_reception_command, exactly like the screen. Every try is undone (the inner block raises at the end).
+  select coalesce(jsonb_agg(jsonb_build_object('provider_id', a.provider_id, 't', greatest(a.starts_at, date_trunc('hour', now()) + interval '2 hours')) order by a.starts_at), '[]')
+    into wins from (select * from clinic_reception.availability a where a.workspace_id = ws and a.ends_at > now() + interval '3 hours' order by a.starts_at limit 20) a;
+  select pr.id into lab_provider from clinic_reception.providers pr where pr.workspace_id = ws and pr.active and pr.department = svc->>'department' order by pr.name limit 1;
   begin
     execute 'set local role authenticated';
-    for av in select a.provider_id, greatest(a.starts_at, date_trunc('hour', now()) + interval '2 hours') t from clinic_reception.availability a
-               where a.workspace_id = ws and a.ends_at > now() + interval '3 hours' order by a.starts_at limit 20 loop
+    for av in select (w->>'provider_id')::uuid provider_id, (w->>'t')::timestamptz t from jsonb_array_elements(wins) w loop
       tried := tried + 1;
       begin
         res := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', av.provider_id, 'service_id', svc->>'id',
@@ -50,7 +54,7 @@ begin
     end loop;
     if booked is null then
       begin
-        res := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pat, 'service_id', svc->>'id', 'payer_kind', 'cash', 'confirm_duplicate', true), gen_random_uuid());
+        res := public.clinic_reception_command(ws, 'walk_in', jsonb_strip_nulls(jsonb_build_object('patient_id', pat, 'provider_id', lab_provider, 'service_id', svc->>'id', 'payer_kind', 'cash', 'confirm_duplicate', true)), gen_random_uuid());
         booked := 'walk_in: ' || coalesce(res->>'id', res::text);
       exception when others then err := coalesce(err || ' | ', '') || 'walk_in: ' || sqlerrm; end;
     end if;
