@@ -12,7 +12,7 @@
  .proofreading-compare>div {min-width:0;border:1px solid #E4E9F2;border-radius:12px;padding:12px;background:#FAFCFF;}
  .proofreading-compare strong {font-size:12px;color:#6B7788;}
  .proofreading-compare p {white-space:pre-wrap;line-height:1.8;margin:6px 0 0;unicode-bidi:plaintext;}
- .proofreading-after p {color:#2F7D5C;}
+ .proofreading-after p {color:var(--c-positive);}
  .proofreading-actions {display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px;border-top:1px solid #E4E9F2;background:white;flex-shrink:0;}
  #proofreading-dialog .proofreading-actions .btn {min-height:44px;white-space:normal;}
  #proofreading-dialog [data-proof-apply] {background:#0F369D;border-color:#0F369D;color:white;}

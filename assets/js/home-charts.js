@@ -5,6 +5,8 @@
   var NS = 'http://www.w3.org/2000/svg';
   // Owner's status colours (2026-11-17). Light ones carry grey-80% text.
   var ST = { ok: '#00B0BD', late: '#FF8800', stop: '#FF0000' };
+  // WORK status colours (owner 2026-11-30 «الدرجة المعتمدة»): on time = approved green, late = orange, stopped = negative. ST above stays for ATTENDANCE (CHARTS.md, 2026-11-17).
+  var TS = { ok: 'var(--c-positive)', late: '#F15A22', stop: '#D0402A', none: '#98A2B3' };
   var DEPT = { 'التمريض': '#09A0BE', 'الاستقبال': '#2563EB', 'خدمة العملاء': '#002AFA', 'الإدارة': '#6600FF', 'المحاسبة والمالية': '#A87B00', 'العلاج الطبيعي': '#1AA607', 'النظافة': '#4D7C0F', 'السوشيال ميديا': '#D4087F', 'التجميل': '#FF00DD', 'النفسية والتخاطب': '#B400E6' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -73,7 +75,7 @@
         (tasks !== null ? meter('المهام في الميعاد', Math.round(tasks), '٪', tasks, '#0F369D') : '') +
         (rating !== null ? '<div class="ph2-m" style="--c:#F5A524"><div class="ph2-ml"><b>تقييم المدير</b><span>' + rating + ' من 5</span></div><div class="ph2-trk"><i data-w="' + rating * 20 + '"></i></div></div>' : '');
       var weeks = att !== null && my.weekly_commitment && my.weekly_commitment.filter(function (x) { return num(x) !== null; }).length >= 2 ? my.weekly_commitment : null;
-      var card = d.createElement('article'); card.className = 'ph-card ph2-card ph2-perf'; card.style.setProperty('--c', '#2F7D5C'); card.style.setProperty('--t', '#E7F3EE');
+      var card = d.createElement('article'); card.className = 'ph-card ph2-card ph2-perf'; card.style.setProperty('--c', 'var(--c-positive)'); card.style.setProperty('--t', 'var(--c-positive-tint)');
       card.innerHTML = '<div class="ph2-head"><span class="ph2-ic" aria-hidden="true">' + ICON.chart + '</span><div><h2>أدائي الشهر ده</h2><small>' + esc(new Date().toLocaleDateString('ar-EG-u-nu-latn', { month: 'long' })) + ' · محسوب لحد النهارده' + (perf && perf.provisional ? ' · مبدئي' : '') + '</small></div>' + (w.SSMPDEmployeeProfile ? '<button type="button" class="ph2-link" data-home-my-profile>ملف أدائي</button>' : '') + '</div>' +
         '<div class="ph2-perf-body">' + (score !== null ? '<div class="ph2-ring" role="img" aria-label="الدرجة الشاملة ' + score + ' من 100"><svg viewBox="0 0 104 104" aria-hidden="true"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" cx="52" cy="52" r="44" data-score="' + score + '"/></svg><b data-count="' + score + '">0</b><small>من 100</small></div>' : '') + '<div class="ph2-meters">' + meters + '</div></div>' +
         (weeks ? '<div class="ph2-week"><small>الالتزام الأسبوعي · آخر ' + weeks.length + ' أسابيع</small><svg data-week="' + weeks.map(function (x) { return x == null ? '' : x; }).join(',') + '" role="img" aria-label="الالتزام الأسبوعي آخر ' + weeks.length + ' أسابيع"></svg></div>' : '');
@@ -116,7 +118,7 @@
         var late = Math.max(0, r.late || 0), stop = Math.max(0, r.blocked || 0), ok = Math.max(0, r.open - late - stop), name = r.assignee_name || 'بدون مسؤول';
         var seg = [[ok, 'ok', 'في وقتها'], [late, 'late', 'متأخرة'], [stop, 'stop', 'متوقفة']].filter(function (s) { return s[0] > 0; }).map(function (s) { return '<span class="ph2-seg ph2-' + s[1] + '" style="flex:' + s[0] + '" tabindex="0" data-tip="<b>' + esc(name) + '</b><br>' + s[0] + ' ' + s[2] + ' من ' + r.open + '">' + (s[0] / max > 0.07 ? s[0] : '') + '</span>'; }).join('');
         return '<li><div class="ph2-who"><i style="background:' + deptColour(r.department) + '"></i><b title="' + esc(name) + '">' + esc(name) + '</b></div><div class="ph2-bar" role="img" aria-label="' + esc(name) + ': ' + r.open + ' مفتوحة، ' + late + ' متأخرة، ' + stop + ' متوقفة">' + seg + (r.open < max ? '<span class="ph2-gap" style="flex:' + (max - r.open) + '"></span>' : '') + '</div><em>' + r.open + '</em></li>';
-      }).join('') + '</ul><div class="ph2-legend"><span><i style="background:' + ST.ok + '"></i>في وقتها</span><span><i style="background:' + ST.late + '"></i>متأخرة</span><span><i style="background:' + ST.stop + '"></i>متوقفة</span></div>';
+      }).join('') + '</ul><div class="ph2-legend"><span><i style="background:' + TS.ok + '"></i>في وقتها</span><span><i style="background:' + TS.late + '"></i>متأخرة</span><span><i style="background:' + TS.stop + '"></i>متوقفة</span></div>';
     card.querySelectorAll('[data-tip]').forEach(function (s) {
       var on = function () { var b = s.getBoundingClientRect(); tip(s.dataset.tip, b.left + b.width / 2, b.top); };
       s.addEventListener('pointerenter', on); s.addEventListener('focus', on); s.addEventListener('pointerleave', untip); s.addEventListener('blur', untip);

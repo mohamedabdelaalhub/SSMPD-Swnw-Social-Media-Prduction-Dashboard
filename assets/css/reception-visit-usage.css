@@ -6,13 +6,13 @@
 .rvu-tabs{display:flex;gap:6px;flex-wrap:wrap}.rvu-tab{font:inherit;font-size:12px;padding:6px 12px;border-radius:999px;border:0;background:#EEF1F6;color:#3B4658;cursor:pointer}.rvu-tab.on{background:#16212E;color:#fff}
 .rvu-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.rvu-kpis.is-3{grid-template-columns:repeat(3,1fr)}
 .rvu-kpi{border-radius:14px;border:1px solid #E3E9F4;padding:12px 16px;display:grid;gap:4px}.rvu-kpi small{font-size:12px;color:#8a93a3}.rvu-kpi b{font-size:22px;font-variant-numeric:tabular-nums}
-.rvu-kpi b.ok{color:#2F7D5C}.rvu-kpi b.bad{color:#D0402A}.rvu-kpi.hero{background:linear-gradient(135deg,#0F369D,#2a55c9);color:#fff;border-color:transparent}.rvu-kpi.hero small{color:#dbe4fb}
+.rvu-kpi b.ok{color:var(--c-positive)}.rvu-kpi b.bad{color:#D0402A}.rvu-kpi.hero{background:linear-gradient(135deg,#0F369D,#2a55c9);color:#fff;border-color:transparent}.rvu-kpi.hero small{color:#dbe4fb}
 .rvu-cols{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
 .rvu-list{display:grid;gap:8px;align-content:start;max-height:65vh;overflow:auto}
 .rvu-v{display:grid;gap:6px;padding:10px 12px;border:1px solid #E3E9F4;border-radius:12px;background:#fff;font:inherit;text-align:right;cursor:pointer;color:inherit}
 .rvu-v.sel{border-color:#0F369D;box-shadow:inset -3px 0 0 #0F369D}.rvu-v:focus-visible{outline:2px solid #F15A22}
 .rvu-r{display:flex;justify-content:space-between;gap:8px;align-items:center}.rvu-svcs{justify-content:flex-start;flex-wrap:wrap;gap:6px}.rvu-m{font-size:12px;color:#5b6577}
-.rvu-chip{font-size:11px;padding:3px 8px;border-radius:999px;background:#EEF1F6;color:#3B4658;white-space:nowrap}.rvu-chip.ok{background:#E3F1EA;color:#2F7D5C}.rvu-chip.bad{background:#FDE8E2;color:#D0402A}
+.rvu-chip{font-size:11px;padding:3px 8px;border-radius:999px;background:#EEF1F6;color:#3B4658;white-space:nowrap}.rvu-chip.ok{background:#E3F1EA;color:var(--c-positive)}.rvu-chip.bad{background:#FDE8E2;color:#D0402A}
 .rvu-detail{display:grid;gap:12px;align-content:start}
 .rvu-pat{background:#F4F7FC;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
 .rvu-svc{border:1px solid #E3E9F4;border-radius:12px;padding:12px;display:grid;gap:8px}.rvu-svc.done{background:#FAFCFB}

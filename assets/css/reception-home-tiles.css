@@ -10,7 +10,7 @@
 .rht-lbl{font-size:13px;color:#5b6b82;margin-top:8px}.rht-num{font-size:30px;font-weight:800;line-height:1.1;color:#0F369D}.rht-num small{font-size:14px;font-weight:600;color:#5b6b82;margin-inline-start:4px}
 .rht-num.rht-hot{color:#F15A22}
 .rht-facts{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;font-size:12px;color:#3B4658;min-height:28px}.rht-facts b{color:#16212E}
-.rht-chip{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:#EAF0FF;color:#0F369D}.rht-chip.warn{background:#FFF1E8;color:#C2410C}.rht-chip.ok{background:#E6F3EC;color:#2F7D5C}
+.rht-chip{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:#EAF0FF;color:#0F369D}.rht-chip.warn{background:#FFF1E8;color:#C2410C}.rht-chip.ok{background:var(--c-positive-tint);color:var(--c-positive)}
 .rht-go{width:100%;min-height:44px;border:1px solid #0F369D;color:#0F369D;background:#fff;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
 .rht-go:hover{background:#EAF0FF}.rht-go:focus-visible{outline:2px solid #F15A22;outline-offset:2px}.rht-go[disabled]{opacity:.5;cursor:not-allowed}
 /* popup: real .modal-head hero; the original card sits inside without its own frame or duplicate title */

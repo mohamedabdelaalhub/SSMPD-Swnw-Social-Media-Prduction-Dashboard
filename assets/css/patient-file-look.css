@@ -73,7 +73,7 @@
 .pf-look .pf-vmore{display:none}
 .pf-look .pf-visit.open .pf-vmore{display:grid;gap:4px}
 .pf-look .pf-st{display:inline-flex;min-height:24px;align-items:center;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.pf-look .pf-st.ok{background:#E6F4EC;color:#2F7D5C}
+.pf-look .pf-st.ok{background:var(--c-positive-tint);color:var(--c-positive)}
 .pf-look .pf-st.soon{background:#FFF1E0;color:#9A4E00}
 .pf-look .pf-st.miss{background:#FDECEA;color:#D0402A}
 .pf-look .pf-vacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}

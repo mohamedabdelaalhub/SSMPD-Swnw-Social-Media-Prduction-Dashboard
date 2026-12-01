@@ -28,7 +28,7 @@
 .dp-rv-note{background:#FFF8F4;border-radius:10px;padding:8px 10px;font-size:13px}
 /* drawer «اتصرف» */
 .rdr-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;font-size:13px}.rdr-kv span{color:#667085}.rdr-kv b{color:#16212E}
-.rdr-flow{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px}.rdr-flow span{padding:3px 9px;border-radius:999px;background:#ECF8F2;color:#2F7D5C;font-weight:700}
+.rdr-flow{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px}.rdr-flow span{padding:3px 9px;border-radius:999px;background:#ECF8F2;color:var(--c-positive);font-weight:700}
 .rdr-less{background:#FFF8F4;border:1px solid #F7C9B3;border-radius:12px;padding:10px 12px;display:grid;gap:8px}
 @media(max-width:620px){
  .rbm-r{grid-template-columns:minmax(0,1fr) auto}.rbm-r.h{display:none}.rbm-r>:nth-child(2),.rbm-r>:nth-child(3){grid-column:1/-1}
