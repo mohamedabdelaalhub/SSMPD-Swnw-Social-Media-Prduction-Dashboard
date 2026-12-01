@@ -13,6 +13,17 @@ do $g$ begin
 end $g$;
 begin;
 create temp table _r(n serial, step text, ok boolean, detail text) on commit drop;
+create function pg_temp.ec_pick(p_role text, p_not uuid default null) returns table(id uuid, user_id uuid) language sql stable as $p$
+  -- a real active login with this role (primary OR extra). For a refused role: no financial_manager / super_admin anywhere on the account.
+  -- The financial manager picked is not also a super admin; the super admin is a different person than p_not.
+  select a.id, a.user_id from public.admins a
+   where a.active and a.user_id is not null and a.id is distinct from p_not
+     and (a.role = p_role or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = p_role))
+     and (p_role in ('financial_manager', 'super_admin') or not (a.role in ('financial_manager', 'super_admin')
+          or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('financial_manager', 'super_admin'))))
+     and (p_role <> 'financial_manager' or not (a.role = 'super_admin' or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = 'super_admin')))
+   order by (a.role = p_role) desc, a.created_at limit 1
+$p$;
 grant select, insert on _r to authenticated, service_role; grant usage on sequence _r_n_seq to authenticated, service_role;
 create temp table _before(admin uuid, n int) on commit drop;
 grant select, insert on _before to authenticated;
@@ -142,14 +153,14 @@ do $t$
 declare fm uuid; fmu uuid; sa uuid; sau uuid; rcu uuid; acu uuid; e text; r text; ok boolean; ok2 boolean; x jsonb; d date := (now() at time zone 'Africa/Cairo')::date;
   rid uuid; nb int; na int; fn_ int;
 begin
-  select id, user_id into fm, fmu from public.admins where active and user_id is not null and role = 'financial_manager' order by created_at limit 1;
-  select id, user_id into sa, sau from public.admins where active and user_id is not null and role = 'super_admin' order by created_at limit 1;
-  select user_id into rcu from public.admins where active and user_id is not null and role = 'reception' limit 1;
-  select user_id into acu from public.admins where active and user_id is not null and role = 'accountant' limit 1;
+  select p.id, p.user_id into fm, fmu from pg_temp.ec_pick('financial_manager') p;
+  select p.id, p.user_id into sa, sau from pg_temp.ec_pick('super_admin', fm) p;
+  select p.user_id into rcu from pg_temp.ec_pick('reception') p;
+  select p.user_id into acu from pg_temp.ec_pick('accountant') p;
   if fmu is null or sau is null then raise exception 'missing a real financial manager / super admin with a login'; end if;
   foreach r in array array['financial_manager', 'reception', 'accountant'] loop
     e := case r when 'financial_manager' then fmu::text when 'reception' then rcu::text else acu::text end;
-    if e is null then insert into _r(step, ok, detail) values ('A ' || r, true, 'no active ' || r || ' — skipped'); continue; end if;
+    if e is null then insert into _r(step, ok, detail) values ('A ' || r, false, 'no active ' || r || ' login without a finance role'); continue; end if;
     perform set_config('request.jwt.claim.sub', e, true); perform set_config('request.jwt.claims', json_build_object('sub', e, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.role', 'authenticated', true); execute 'set local role authenticated';
     ok := false; begin perform public.clinic_finance_expenses_reports('list'); exception when insufficient_privilege then ok := true; end;
