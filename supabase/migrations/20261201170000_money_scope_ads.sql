@@ -24,8 +24,9 @@ end $$;
 
 -- ---------- helpers ----------
 create function public.ads_money_key(k text) returns boolean language sql immutable parallel safe set search_path = pg_catalog as $$
-  select k ~ '^(amount_spent|spend|spent|cpc|cpm|cpl|cost|budget|daily_budget|total_budget|lifetime_budget|bid|bid_amount|revenue|roas|amount|value|committed|remaining|new_budget|old_budget|current_budget|proposed_budget)$'
-      or k ~ '^cost_per_' or k ~ '(_spend|_spent|_budget|_cost|_revenue|_amount|_value|_price|_roas)$'
+  -- rel_* (ratio-preserving cost indices, see ads_safe_rows) are not money
+  select k !~ '^rel_' and (k ~ '^(amount_spent|spend|spent|cpc|cpm|cpl|cost|budget|daily_budget|total_budget|lifetime_budget|bid|bid_amount|revenue|roas|amount|value|committed|remaining|new_budget|old_budget|current_budget|proposed_budget)$'
+      or k ~ '(^|_)cost_per_' or k ~ '(^|_)(cpc|cpm|cpl)$' or k ~ '(_spend|_spent|_budget|_cost|_revenue|_amount|_value|_price|_roas)$')
 $$;
 create function public.ads_money_strip(j jsonb, p_depth int default 3) returns jsonb
 language sql immutable parallel safe set search_path = pg_catalog, public as $$
@@ -37,13 +38,17 @@ language sql immutable parallel safe set search_path = pg_catalog, public as $$
       from jsonb_array_elements(j) with ordinality t(x, n)), '[]'::jsonb)
     else j end
 $$;
+create function public.ads_num(j jsonb) returns numeric language sql immutable parallel safe set search_path = pg_catalog as $$
+  select case when jsonb_typeof(j) = 'number' then (j #>> '{}')::numeric when jsonb_typeof(j) = 'string' and (j #>> '{}') ~ '^-?[0-9]+(\.[0-9]+)?$' then (j #>> '{}')::numeric end
+$$;
+revoke all on function public.ads_num(jsonb) from public, anon, authenticated;
 revoke all on function public.ads_money_key(text) from public, anon, authenticated;
 revoke all on function public.ads_money_strip(jsonb, int) from public, anon, authenticated;
 
 -- ---------- 3) the read path ----------
 create function public.ads_safe_rows(p_source text, p_filter jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare q text; r jsonb; cid uuid; not_ai boolean;
+declare q text; r jsonb; cid uuid; not_ai boolean; k_msg numeric; k_lead numeric; k_cpm numeric;
 begin
   if public.my_admin_id() is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
   if to_regprocedure('public.instinct_not_ai()') is not null then
@@ -65,6 +70,24 @@ begin
   cid := nullif(p_filter ->> 'content_id', '')::uuid;
   execute q into r using cid;
   if public.money_scope() = 'all' then return jsonb_build_object('money_hidden', false, 'rows', r); end if;
+  -- Content Intelligence ranks ads / patterns by cost (owner answer 3 (أ), 2026-12-01): a money-free role gets the same ranking
+  -- from ratio-preserving indices instead of the costs — every cost divided by ONE fixed number per kind (the lowest positive cost
+  -- of that kind in meta_ad_performance_lifetime), the same for ads and patterns, so «x× the best» stays right — and a spend LEVEL
+  -- (0: under 300, 1: 300+, 2: 2000+, the screen's own evidence thresholds) instead of the spend. No amount leaves the server.
+  if p_source in ('vw_meta_ad_performance', 'vw_content_intelligence_patterns') and jsonb_typeof(r) = 'array' then
+    select min(cost_per_msg_conv) filter (where cost_per_msg_conv > 0), min(cost_per_lead) filter (where cost_per_lead > 0), min(cpm) filter (where cpm > 0)
+      into k_msg, k_lead, k_cpm from public.meta_ad_performance_lifetime;
+    r := coalesce((select jsonb_agg(x || jsonb_strip_nulls(jsonb_build_object(
+           'rel_cost_per_msg_conv', round(public.ads_num(x -> 'cost_per_msg_conv') / nullif(k_msg, 0), 4),
+           'rel_cost_per_lead', round(public.ads_num(x -> 'cost_per_lead') / nullif(k_lead, 0), 4),
+           'rel_cpm', round(public.ads_num(x -> 'cpm') / nullif(k_cpm, 0), 4),
+           'rel_weighted_cost_per_message', round(public.ads_num(x -> 'weighted_cost_per_message') / nullif(k_msg, 0), 4),
+           'rel_weighted_cost_per_lead', round(public.ads_num(x -> 'weighted_cost_per_lead') / nullif(k_lead, 0), 4),
+           'rel_weighted_cpm', round(public.ads_num(x -> 'weighted_cpm') / nullif(k_cpm, 0), 4),
+           'spend_level', case when x ? 'spend' then case when coalesce(public.ads_num(x -> 'spend'), 0) >= 2000 then 2 when coalesce(public.ads_num(x -> 'spend'), 0) >= 300 then 1 else 0 end end,
+           'total_spend_level', case when x ? 'total_spend' then case when coalesce(public.ads_num(x -> 'total_spend'), 0) >= 2000 then 2 when coalesce(public.ads_num(x -> 'total_spend'), 0) >= 300 then 1 else 0 end end))
+         order by n) from jsonb_array_elements(r) with ordinality t(x, n)), '[]'::jsonb);
+  end if;
   return jsonb_build_object('money_hidden', true, 'rows', public.ads_money_strip(r, 4));
 end $$;
 revoke all on function public.ads_safe_rows(text, jsonb) from public, anon;
@@ -150,6 +173,35 @@ grant execute on function public.ads_actual_limits_status() to authenticated, se
 grant execute on function public.ads_limits_status() to authenticated, service_role;
 grant execute on function public.ads_actual_limits_status_before_money_scope() to service_role;
 grant execute on function public.ads_limits_status_before_money_scope() to service_role;
+
+-- ---------- 6) AI clip budget (owner answer 3 → «ميزانية الـAI تبقى نسبة "استخدمت X%"، من غير المبلغ») ----------
+-- designer / page manager: the same overview with the month's use and one clip as a PERCENT of the monthly limit, can_afford instead
+-- of the remaining amount, and no EGP / USD figure (settings budget / dollar rate, per-job cost); money roles unchanged.
+do $clip$ begin
+  if to_regprocedure('public.ai_clip_overview(uuid)') is not null then
+    execute 'alter function public.ai_clip_overview(uuid) rename to ai_clip_overview_before_money_scope';
+    execute 'revoke all on function public.ai_clip_overview_before_money_scope(uuid) from public, anon, authenticated';
+    execute $f$
+create function public.ai_clip_overview(p_content_id uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $b$
+declare r jsonb; b numeric; spent numeric; est numeric; remaining numeric;
+begin
+  r := public.ai_clip_overview_before_money_scope(p_content_id);
+  if public.money_scope() = 'all' then return r || jsonb_build_object('money_hidden', false); end if;
+  b := public.ads_num(r -> 'settings' -> 'monthly_budget_egp'); spent := coalesce(public.ads_num(r -> 'spent_egp'), 0);
+  est := coalesce(public.ads_num(r -> 'est_clip_egp'), 0); remaining := coalesce(public.ads_num(r -> 'remaining_egp'), 0);
+  return (r - 'spent_egp' - 'remaining_egp' - 'est_clip_egp') || jsonb_build_object(
+    'settings', coalesce(r -> 'settings', '{}'::jsonb) - 'monthly_budget_egp' - 'usd_to_egp',
+    'spent_pct', case when b > 0 then least(100, round(100 * spent / b)) end,
+    'clip_pct', case when b > 0 then round(100 * est / b, 1) end,
+    'can_afford', remaining >= est and coalesce(b, 0) > 0,
+    'jobs', coalesce((select jsonb_agg(j - 'est_cost_usd' - 'usd_to_egp_at_submit' order by n) from jsonb_array_elements(coalesce(r -> 'jobs', '[]'::jsonb)) with ordinality t(j, n)), '[]'::jsonb),
+    'money_hidden', true);
+end $b$$f$;
+    execute 'revoke all on function public.ai_clip_overview(uuid) from public, anon';
+    execute 'grant execute on function public.ai_clip_overview(uuid) to authenticated';
+  end if;
+end $clip$;
 
 -- ---------- 5) reports ----------
 create table public.money_scope_ads_removed_report_access as

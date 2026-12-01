@@ -24,6 +24,14 @@ begin
   end loop;
 end
 $rb$;
+do $clip$ begin
+  if to_regprocedure('public.ai_clip_overview_before_money_scope(uuid)') is not null then
+    execute 'drop function public.ai_clip_overview(uuid)';
+    execute 'alter function public.ai_clip_overview_before_money_scope(uuid) rename to ai_clip_overview';
+    execute 'revoke all on function public.ai_clip_overview(uuid) from public, anon';
+    execute 'grant execute on function public.ai_clip_overview(uuid) to authenticated';
+  end if;
+end $clip$;
 drop function public.ads_actual_limits_status();
 drop function public.ads_limits_status();
 alter function public.ads_actual_limits_status_before_money_scope() rename to ads_actual_limits_status;
@@ -39,5 +47,6 @@ drop function public.ads_safe_rows(text, jsonb);
 drop function public.ad_campaigns_clear();
 drop function public.ads_money_strip(jsonb, int);
 drop function public.ads_money_key(text);
+drop function public.ads_num(jsonb);
 notify pgrst, 'reload schema';
 commit;

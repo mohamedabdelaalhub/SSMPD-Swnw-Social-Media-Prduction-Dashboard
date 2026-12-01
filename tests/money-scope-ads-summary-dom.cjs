@@ -47,7 +47,12 @@ async function open(browser, width, roleName, hide) {
     const tiles = await page.$$eval('.sv-k', (k) => k.map((x) => x.textContent));
     assert.ok(tiles.some((t) => /إنفاق الإعلانات/.test(t)), 'super admin keeps the spend tile');
     assert.match(await page.textContent('[data-sv-ads]'), /الإنفاق/); assert.deepEqual(errors, []);
-    if (process.env.SHOTS) { await page.screenshot({ path: process.env.SHOTS + '/before-like-super.png' }); }
+    if (process.env.SHOTS) {
+      // before = what the page manager got before (the server sent the money to everyone) / after = what it gets now
+      for (const [name, hide] of [['before', false], ['after', true]]) {
+        const o = await open(browser, 1280, 'page_manager', hide); await o.page.locator('[data-summary-v2]').first().screenshot({ path: process.env.SHOTS + '/' + name + '-page-manager-summary-1280.png' }); await o.page.close();
+      }
+    }
   } finally { await browser.close(); }
   console.log('PASS money scope ads summary: page manager / designer / approver — no ad-spend tile, campaign cards without spend (names + results kept); super admin unchanged; 2 widths.');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -25,14 +25,14 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
         when public.has_role('super_admin') or public.has_role('general_manager') or public.has_role('financial_manager') or public.has_role('accountant') then 'all'
         when public.has_role('reception') then 'reception' else 'none' end$$;
     create table public.ad_campaigns(id uuid primary key default gen_random_uuid(), campaign_name text, amount_spent numeric, impressions bigint, reach bigint, results numeric, cost_per_result numeric, ctr numeric, link_clicks bigint, report_batch_id uuid, created_at timestamptz default now());
-    create table public.meta_ad_performance_lifetime(ad_id text primary key, spend numeric, cpc numeric, cpm numeric, cost_per_lead numeric, leads int, impressions bigint);
+    create table public.meta_ad_performance_lifetime(ad_id text primary key, spend numeric, cpc numeric, cpm numeric, cost_per_lead numeric, leads int, impressions bigint, msg_conv int, cost_per_msg_conv numeric);
     create table public.media_buyer_plans(id uuid primary key default gen_random_uuid(), title text, daily_budget numeric, total_budget numeric, status text, created_at timestamptz default now());
     create table public.media_buyer_actions(id uuid primary key default gen_random_uuid(), action_type text, proposed_payload jsonb, metrics_snapshot jsonb, status text, created_at timestamptz default now());
-    create view public.vw_meta_ad_performance as select p.ad_id, p.spend, p.cpc, p.cpm, p.cost_per_lead, p.leads, p.impressions from public.meta_ad_performance_lifetime p;
+    create view public.vw_meta_ad_performance as select p.ad_id, p.spend, p.cpc, p.cpm, p.cost_per_lead, p.leads, p.impressions, p.msg_conv, p.cost_per_msg_conv from public.meta_ad_performance_lifetime p;
     create view public.vw_meta_specialty_performance as select 'جلدية'::text specialty, sum(spend) spend, sum(leads) leads from public.meta_ad_performance_lifetime;
     create view public.vw_meta_creative_performance as select 'صورة'::text creative_type, sum(spend) spend from public.meta_ad_performance_lifetime;
     create view public.vw_content_meta_performance as select gen_random_uuid() content_id, now() linked_at, p.ad_id, p.spend from public.meta_ad_performance_lifetime p;
-    create view public.vw_content_intelligence_patterns as select 'hook'::text pattern, sum(spend) spend, sum(leads) leads from public.meta_ad_performance_lifetime;
+    create view public.vw_content_intelligence_patterns as select 'hook'::text pattern, sum(spend) total_spend, sum(leads) total_leads, avg(cost_per_msg_conv) weighted_cost_per_message, avg(cost_per_lead) weighted_cost_per_lead from public.meta_ad_performance_lifetime;
     create table public.ads_spend_limits(id uuid primary key default gen_random_uuid(), label text, brand text, period text, amount numeric, starts_on date, ends_on date, active boolean default true, created_at timestamptz default now());
     create table public.meta_ads_daily(day date, brand text, spend numeric);
     create function public.ads_plan_spend_in(q public.media_buyer_plans, a date, b date) returns numeric language sql as $$select coalesce(q.daily_budget,0)$$;
@@ -63,7 +63,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
       ('${P.acc}','accountant',true),('${P.pm_fm}','page_manager',true),('${P.cs}','customer_service',true);
     insert into public.admin_extra_roles values ('${P.pm_fm}','financial_manager');
     insert into public.ad_campaigns(campaign_name, amount_spent, reach, results, cost_per_result, ctr) values ('ليزر', 5000, 9000, 50, 100, 1.2), ('أسنان', 3000, 4000, 20, 150, 0.9);
-    insert into public.meta_ad_performance_lifetime values ('a1', 800, 2.5, 40, 60, 13, 20000);
+    insert into public.meta_ad_performance_lifetime values ('a1', 800, 2.5, 40, 60, 13, 20000, 40, 20), ('a2', 2500, 3, 50, 90, 28, 50000, 50, 50), ('a3', 100, 4, 80, 150, 1, 2000, 2, 50);
     insert into public.media_buyer_plans(title, daily_budget, total_budget, status) values ('خطة', 300, 9000, 'approved');
     insert into public.media_buyer_actions(action_type, proposed_payload, metrics_snapshot, status) values ('increase_budget', '{"new_budget": 400, "reason": "أداء كويس"}', '{"spend": 800, "leads": 13, "cost_per_lead": 60}', 'proposed');
     insert into public.ads_spend_limits(label, period, amount) values ('حد الشهر', 'month', 20000);
@@ -74,6 +74,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   assert.equal(Number((await as(P.pm, 'select * from public.ads_actual_limits_status()'))[0].spent), 700, 'before: page manager reads spend limits');
 
   const M = fs.readFileSync('supabase/migrations/20261201170000_money_scope_ads.sql', 'utf8');
+  const LIVE = fs.readFileSync('tests/money-scope-ads-live-rollback.sql', 'utf8');
+  assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
   await db.exec(M); await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
 
   for (const t of ['ad_campaigns', 'meta_ad_performance_lifetime', 'media_buyer_plans', 'media_buyer_actions']) {
@@ -97,6 +99,16 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   assert.ok(r.rows.every((x) => !('amount_spent' in x) && !('cost_per_result' in x) && x.reach > 0 && x.results > 0 && x.ctr > 0), 'counts kept, money gone');
   r = await safe(P.des, 'media_buyer_actions');
   assert.deepEqual(r.rows[0].proposed_payload, { reason: 'أداء كويس' }); assert.deepEqual(r.rows[0].metrics_snapshot, { leads: 13 }, 'money inside the jsonb payloads gone');
+  // Content Intelligence (answer 3 (أ)): ratio-preserving indices + spend levels, no amount
+  r = await safe(P.pm, 'vw_meta_ad_performance');
+  const byId = Object.fromEntries(r.rows.map((x) => [x.ad_id, x]));
+  assert.deepEqual([byId.a1.rel_cost_per_msg_conv, byId.a2.rel_cost_per_msg_conv, byId.a1.rel_cost_per_lead, byId.a3.rel_cost_per_lead, byId.a1.rel_cpm, byId.a3.rel_cpm].map(Number), [1, 2.5, 1, 2.5, 1, 2], 'cost ÷ the lowest cost of its kind');
+  assert.deepEqual([byId.a1.spend_level, byId.a2.spend_level, byId.a3.spend_level], [1, 2, 0], 'spend level 300+ / 2000+ / under');
+  assert.ok(r.rows.every((x) => !('spend' in x) && !('cost_per_msg_conv' in x) && !('cost_per_lead' in x) && !('cpm' in x)));
+  const pat = (await safe(P.des, 'vw_content_intelligence_patterns')).rows[0];
+  assert.equal(Number(pat.rel_weighted_cost_per_message), 2, 'patterns use the SAME divisor as ads (avg 40 ÷ lowest ad cost 20)');
+  assert.equal(pat.total_spend_level, 2); assert.ok(!('total_spend' in pat) && !('weighted_cost_per_message' in pat));
+  const gmAds = (await safe(P.gm, 'vw_meta_ad_performance')).rows; assert.ok(gmAds.every((x) => !('rel_cost_per_msg_conv' in x) && 'spend' in x), 'money roles: real costs, no indices');
   r = await safe(P.appr, 'media_buyer_plans'); assert.ok(!('daily_budget' in r.rows[0]) && !('total_budget' in r.rows[0]) && r.rows[0].status === 'approved');
   for (const src of ['vw_meta_ad_performance', 'vw_meta_specialty_performance', 'vw_meta_creative_performance', 'vw_content_meta_performance', 'vw_content_intelligence_patterns', 'meta_ad_performance_lifetime']) {
     const x = await safe(P.pm, src); assert.equal(x.money_hidden, true);
@@ -104,7 +116,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   }
   for (const k of ['gm', 'acc', 'pm_fm']) {
     const x = await safe(P[k], 'ad_campaigns'); assert.equal(x.money_hidden, false); assert.equal(Number(x.rows[0].amount_spent), 5000, k);
-    assert.equal(Number((await safe(P[k], 'vw_meta_ad_performance')).rows[0].spend), 800);
+    assert.equal(Number((await safe(P[k], 'vw_meta_ad_performance')).rows[0].spend), 2500, 'ordered by spend');
   }
   await assert.rejects(() => safe(P.pm, 'admins'), /مصدر غير معروف/, 'only the listed sources');
   await assert.rejects(() => as('', `select public.ads_safe_rows('ad_campaigns')`), /سجل الدخول/);
@@ -120,8 +132,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   // rollback
   await db.exec(fs.readFileSync('supabase/rollbacks/20261201170000_money_scope_ads.rollback.sql', 'utf8'));
   assert.equal(await count(P.pm, 'ad_campaigns'), 2, 'rollback: page manager reads again');
-  assert.equal(await count(P.appr, 'meta_ad_performance_lifetime'), 1, 'rollback: approver FOR ALL policy back');
-  assert.equal((await as(P.gm, 'select count(*)::int n from public.vw_meta_ad_performance'))[0].n, 1, 'rollback: view grant back');
+  assert.equal(await count(P.appr, 'meta_ad_performance_lifetime'), 3, 'rollback: approver FOR ALL policy back');
+  assert.equal((await as(P.gm, 'select count(*)::int n from public.vw_meta_ad_performance'))[0].n, 3, 'rollback: view grant back');
   assert.equal((await as(P.pm, 'select count(*)::int n from public.ads_actual_limits_status()'))[0].n, 1, 'rollback: limits open again');
   assert.equal((await db.query(`select count(*)::int n from public.report_access where role = 'page_manager'`)).rows[0].n, 3, 'rollback: report grants back');
   assert.deepEqual((await db.query(`select polname from pg_policy where polrelid = 'public.ad_campaigns'::regclass order by 1`)).rows.map((x) => x.polname),

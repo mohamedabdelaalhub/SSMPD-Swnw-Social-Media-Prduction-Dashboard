@@ -46,6 +46,10 @@ jobs:
           node tests/money-scope-leads-sql.cjs
           node tests/money-scope-leads-edge.cjs
           node tests/money-scope-leads-dom.cjs
+          node tests/money-scope-ads-sql.cjs
+          node tests/money-scope-ads-summary-dom.cjs
+          node tests/money-scope-ai-clips-dom.cjs
+          node tests/money-scope-content-intelligence.cjs
           node tests/hide-supply-cost-screens-dom.cjs
           node tests/collect-visit-split-sql.cjs
           node tests/day-movements-void-credit-dom.cjs
