@@ -655,11 +655,11 @@ insert into _r(step, ok, detail) values ('0 migration body applied', to_regclass
 
 -- run one RPC as a real admin; returns the jsonb text or 'ERR: <message>'
 create function pg_temp.as_call(p_admin uuid, p_sql text) returns text language plpgsql as $f$
-declare r text;
+declare r text; u uuid := (select a.user_id from public.admins a where a.id = p_admin);
 begin
-  if p_admin is null then return 'ERR: no such account on live'; end if;
-  perform set_config('request.jwt.claims', json_build_object('sub', p_admin, 'role', 'authenticated')::text, true);
-  perform set_config('request.jwt.claim.sub', p_admin::text, true);
+  if p_admin is null or u is null then return 'ERR: no such account (with a login) on live'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', u::text, true);
   begin
     execute 'set local role authenticated';
     execute p_sql into r;
@@ -673,24 +673,40 @@ end $f$;
 
 create table public._st_people(k text primary key, admin_id uuid, person_id uuid);
 do $p$ begin
+  -- every account has a login (admins.user_id); main role OR extra role (admin_extra_roles)
   insert into public._st_people values
-    ('owner', 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92', null),
-    ('gm', (select id from public.admins where active and role = 'general_manager' and id <> 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92' order by created_at limit 1), null),
-    ('super', (select id from public.admins where active and role = 'super_admin' and id <> 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92' order by created_at limit 1), null),
-    ('hr', (select id from public.admins where active and has_hr_access and role not in ('super_admin', 'general_manager') order by created_at limit 1), null),
-    ('other', (select a.id from public.admins a where a.active and not a.has_hr_access and public.staff_target_dept(a.id) is null
+    ('owner', (select id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92' and user_id is not null), null),
+    ('gm', (select a.id from public.admins a where a.active and a.user_id is not null and a.id <> 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'
+             and (a.role = 'general_manager' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'general_manager'))
+             and not exists (select 1 from public.report_target_approvers x where x.admin_id = a.id)
+           order by (a.role = 'general_manager') desc, a.name limit 1), null),
+    ('super', (select a.id from public.admins a where a.active and a.user_id is not null and a.id <> 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'
+             and (a.role = 'super_admin' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'super_admin'))
+             and not exists (select 1 from public.report_target_approvers x where x.admin_id = a.id)
+           order by (a.role = 'super_admin') desc, a.name limit 1), null),
+    ('hr', (select a.id from public.admins a where a.active and a.user_id is not null and a.has_hr_access
+             and a.role not in ('super_admin', 'general_manager')
+             and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager'))
+           order by a.name limit 1), null),
+    ('other', (select a.id from public.admins a where a.active and a.user_id is not null and not a.has_hr_access and public.staff_target_dept(a.id) is null
                 and a.role not in ('super_admin', 'general_manager', 'financial_manager')
-                and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin', 'general_manager'))
+                and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin', 'general_manager', 'financial_manager'))
                 and not exists (select 1 from public.report_target_approvers x where x.admin_id = a.id)
-                and not exists (select 1 from public.report_target_editors x where x.admin_id = a.id) order by a.created_at limit 1), null);
+                and not exists (select 1 from public.report_target_editors x where x.admin_id = a.id) order by a.name limit 1), null);
+  -- one real employee per department (main or extra role), with a login, without manager / HR rights; an HR person record preferred
   insert into public._st_people
-  select d, p.admin_id, p.id from unnest(array['reception', 'nursing', 'customer_service']) d
-   cross join lateral (select pp.admin_id, pp.id from clinic_people.people pp join public.admins a on a.id = pp.admin_id and a.active
-                        where pp.status <> 'ended' and pp.kind <> 'doctor' and public.staff_target_dept(pp.admin_id) = d
-                          and not a.has_hr_access and a.role = d order by pp.created_at limit 1) p;
+  select d, x.id, x.person_id from unnest(array['reception', 'nursing', 'customer_service']) d
+   cross join lateral (select a.id, pp.id person_id from public.admins a left join clinic_people.people pp on pp.admin_id = a.id and pp.status <> 'ended' and pp.kind <> 'doctor'
+                        where a.active and a.user_id is not null and public.staff_target_dept(a.id) = d and not a.has_hr_access
+                          and a.role not in ('super_admin', 'general_manager', 'financial_manager')
+                          and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin', 'general_manager', 'financial_manager'))
+                          and not exists (select 1 from public.report_target_approvers x where x.admin_id = a.id)
+                        order by (pp.id is not null) desc, (a.role = d) desc, a.name limit 1) x;
 end $p$;
-insert into _r(step, ok, detail) select '0 real accounts found', count(*) filter (where admin_id is not null) >= 6,
-  string_agg(k || '=' || coalesce(left(admin_id::text, 8), 'none'), ' ') from public._st_people;
+insert into _r(step, ok, detail) select '0 real accounts found (login + role)', count(*) filter (where admin_id is not null and k in ('owner', 'gm', 'reception', 'nursing', 'customer_service')) = 5,
+  string_agg(k || '=' || coalesce(left(admin_id::text, 8), 'none') || case when k in ('reception', 'nursing', 'customer_service') then '/person=' || coalesce(left(person_id::text, 8), 'none') else '' end, ' ') from public._st_people;
+insert into _r(step, ok, detail) select '0 the 3 employees have an HR person record (needed for days)', count(person_id) = 3,
+  string_agg(k || '=' || coalesce(left(person_id::text, 8), 'none'), ' ') from public._st_people where k in ('reception', 'nursing', 'customer_service');
 
 create function pg_temp.who(p_k text) returns uuid language sql as $f$ select admin_id from public._st_people where k = p_k $f$;
 create function pg_temp.pid(p_k text) returns uuid language sql as $f$ select person_id from public._st_people where k = p_k $f$;
@@ -769,18 +785,18 @@ do $t$ declare r text; begin
   insert into _r(step, ok, detail) values ('2 scan Q1 again = idempotent', r like '%"created": 0%' and r like '%"upgraded": 0%' and r like '%"cancelled": 0%', r);
 end $t$;
 insert into _r(step, ok, detail)
-select '2 reception: warning 1, warning 2, deduction 1 day, week = 2 days', string_agg(e.action || ':' || e.days || ':' || e.status, ' | ' order by e.from_day)
-       = 'verbal_warning:0.0:pending | verbal_warning:0.0:pending | deduction:1.0:proposed | deduction:2.0:proposed',
-       string_agg(e.from_day || '→' || e.to_day || ' #' || e.occurrence || ' ' || e.action || ' ' || e.days, ' | ' order by e.from_day)
+select '2 reception: warning 1, warning 2, deduction 1 day, week = 2 days', coalesce(string_agg(e.action || ':' || e.days || ':' || e.status, ' | ' order by e.from_day)
+       = 'verbal_warning:0.0:pending | verbal_warning:0.0:pending | deduction:1.0:proposed | deduction:2.0:proposed', false),
+       'person=' || coalesce(left(pg_temp.pid('reception')::text, 8), 'none') || ' ' || string_agg(e.from_day || '→' || e.to_day || ' #' || e.occurrence || ' ' || e.action || ' ' || e.days, ' | ' order by e.from_day)
   from public.staff_commitment_events e where e.admin_id = pg_temp.who('reception') and e.quarter_start = '2026-01-01';
 insert into _r(step, ok, detail)
-select '2 nursing: approved leave day is skipped → no event', count(*) = 0, count(*)::text
+select '2 nursing: approved leave day is skipped → no event', count(*) = 0 and pg_temp.pid('nursing') is not null, count(*)::text || ' events, person=' || coalesce(left(pg_temp.pid('nursing')::text, 8), 'none')
   from public.staff_commitment_events e where e.admin_id = pg_temp.who('nursing') and e.quarter_start = '2026-01-01';
 insert into _r(step, ok, detail)
 select '2 customer service: Q1 = 2 warnings + deduction; Q2 starts again at warning 1',
-       string_agg(e.quarter_start || ' #' || e.occurrence || ' ' || e.action, ' | ' order by e.from_day)
-       = '2026-01-01 #1 verbal_warning | 2026-01-01 #2 verbal_warning | 2026-01-01 #3 deduction | 2026-04-01 #1 verbal_warning',
-       string_agg(e.quarter_start || ' #' || e.occurrence || ' ' || e.action, ' | ' order by e.from_day)
+       coalesce(string_agg(e.quarter_start || ' #' || e.occurrence || ' ' || e.action, ' | ' order by e.from_day)
+       = '2026-01-01 #1 verbal_warning | 2026-01-01 #2 verbal_warning | 2026-01-01 #3 deduction | 2026-04-01 #1 verbal_warning', false),
+       coalesce('person=' || left(pg_temp.pid('customer_service')::text, 8) || ' ', 'no HR person record ') || string_agg(e.quarter_start || ' #' || e.occurrence || ' ' || e.action, ' | ' order by e.from_day)
   from public.staff_commitment_events e where e.admin_id = pg_temp.who('customer_service') and e.quarter_start in ('2026-01-01', '2026-04-01');
 
 -- 3) decisions
@@ -900,7 +916,7 @@ insert into _r(step, ok, detail) values ('5 rollback body: new objects gone, rep
   and pg_get_functiondef('public.report_targets_admin(text,jsonb)'::regprocedure) not like '%reception_arrivals%', null);
 
 insert into _r(step, ok, detail)
-  select x, false, 'did not run' from unnest(array['0 migration body applied', '0 real accounts found', '0 real nightly scan on the current quarter',
+  select x, false, 'did not run' from unnest(array['0 migration body applied', '0 real accounts found (login + role)', '0 real nightly scan on the current quarter',
     '2 scan Q1 2026 (test days)', '2 reception: warning 1, warning 2, deduction 1 day, week = 2 days', '2 nursing: approved leave day is skipped → no event',
     '2 customer service: Q1 = 2 warnings + deduction; Q2 starts again at warning 1', '3 GM approves the 1-day deduction → pay_adjustments pending',
     '3 week (2 days) over the cap → warning, not applied', '3 confirmed → approved, over_cap = true, 2 × absence day',
