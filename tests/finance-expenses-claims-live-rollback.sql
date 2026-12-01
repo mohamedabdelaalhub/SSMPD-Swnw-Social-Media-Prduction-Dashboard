@@ -195,13 +195,26 @@ create function clinic_finance.ec_vendor_account(p_vendor text, p_tab text) retu
     else (select v.account from clinic_finance.ec_vendor_accounts v where position(clinic_finance.ec_norm(v.pattern) in clinic_finance.ec_norm(p_vendor)) > 0
           order by length(v.pattern) desc, v.pattern limit 1) end
 $$;
+-- an expense account one can post to: kind 'expense' or anywhere under the expenses tree (05…), active, not archived, postable
+-- (accounts without an account_config row count as active / postable, like the ledger itself)
+create function clinic_finance.ec_expense_ok(p_code text) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_finance.accounts a left join clinic_finance.account_config c on c.code = a.code
+                 where a.code = p_code and (a.kind = 'expense' or a.code like '05%')
+                   and coalesce(c.active, true) and not coalesce(c.archived, false) and coalesce(c.is_postable, true))
+$$;
 create function clinic_finance.ec_can() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select public.my_admin_id() is not null and (public.has_role('financial_manager') or public.has_role('super_admin'))
 $$;
 do $$ declare f text; begin
   foreach f in array array['ec_norm(text)', 'ec_pname(text)', 'ec_dname(text)', 'ec_name_score(text,text)', 'ec_doc_match(text,text)', 'ec_party(text)',
-                           'ec_num(text)', 'ec_day(text)', 'ec_vendor_account(text,text)', 'ec_can()'] loop
+                           'ec_num(text)', 'ec_day(text)', 'ec_vendor_account(text,text)', 'ec_can()', 'ec_expense_ok(text)'] loop
     execute 'revoke all on function clinic_finance.' || f || ' from public, anon, authenticated';
+  end loop;
+end $$;
+
+do $$ declare c text; begin
+  foreach c in array array['05050801', '050510', (select detail->>'code' from clinic_finance.ec_saved_state where name = 'subs_account')] loop
+    if not clinic_finance.ec_expense_ok(c) then raise exception 'حساب المصروف % مش متاح للقيد (نوعه / مؤرشف / مش postable)', c; end if;
   end loop;
 end $$;
 
@@ -514,8 +527,7 @@ begin
                           'written', exists (select 1 from clinic_finance.ec_sheet_outbox o where o.op = 'claim_paid' and o.ref_id = z.id and o.status = 'done'))
                           order by z.created_at desc), '[]'::jsonb) from (select * from clinic_finance.ec_claim_payments order by created_at desc limit 50) z),
       'accounts', (select coalesce(jsonb_agg(jsonb_build_object('code', a.code, 'name', a.name) order by a.code), '[]'::jsonb)
-                   from clinic_finance.accounts a join clinic_finance.account_config c on c.code = a.code
-                   where a.kind = 'expense' and c.active and not c.archived and c.is_postable),
+                   from clinic_finance.accounts a where clinic_finance.ec_expense_ok(a.code)),
       'vendor_accounts', (select coalesce(jsonb_agg(jsonb_build_object('pattern', v.pattern, 'account', v.account, 'name', a.name) order by v.pattern), '[]'::jsonb)
                           from clinic_finance.ec_vendor_accounts v join clinic_finance.accounts a on a.code = v.account),
       'outbox_pending', (select count(*) from clinic_finance.ec_sheet_outbox where status = 'pending'));
@@ -523,8 +535,7 @@ begin
   elsif p_action = 'classify' then
     -- «محتاج تصنيف»: choose the expense account for a vendor; kept for the next rows of the same vendor
     if length(clinic_finance.ec_norm(p->>'vendor')) < 2 then raise exception 'اكتب اسم الجهة'; end if;
-    if not exists (select 1 from clinic_finance.accounts a join clinic_finance.account_config c on c.code = a.code
-                   where a.code = p->>'account' and a.kind = 'expense' and c.active and not c.archived and c.is_postable) then raise exception 'اختار حساب مصروف'; end if;
+    if not clinic_finance.ec_expense_ok(p->>'account') then raise exception 'اختار حساب مصروف (%)', coalesce(p->>'account', ''); end if;
     insert into clinic_finance.ec_vendor_accounts(pattern, account, created_by) values (left(clinic_finance.ec_norm(p->>'vendor'), 60), p->>'account', me)
       on conflict (pattern) do update set account = excluded.account, created_by = me, created_at = now();
     insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'ec_classify', me, jsonb_build_object('vendor', p->>'vendor', 'account', p->>'account'));
@@ -780,7 +791,10 @@ begin
     '3 entries: Dr 05050801/Cr 0102010304 200 · Dr 05050801/Cr 3312 1200.50 · Dr ' || subs || '/Cr 3312 120.25; unknown vendor waits');
   -- classify the unknown vendor (FM) → eligible again
   perform set_config('request.jwt.claims', json_build_object('sub', fmu, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fmu::text, true); execute 'set local role authenticated';
-  perform public.clinic_finance_expenses_claims('classify', jsonb_build_object('vendor', 'Dryrun Shop', 'account', '050510'));
+  begin
+    perform public.clinic_finance_expenses_claims('classify', jsonb_build_object('vendor', 'Dryrun Shop', 'account', '050510'));
+  exception when others then execute 'reset role'; insert into _r(step, ok, detail) values ('C «صنّف» error', false, sqlerrm);
+    perform set_config('request.jwt.claim.sub', fmu::text, true); execute 'set local role authenticated'; end;
   o := public.clinic_finance_expenses_claims('overview');
   execute 'reset role';
   insert into _r(step, ok, detail) values ('C «صنّف»', (o->'post'->>'eligible')::int = 1 and (o->'post'->>'unclassified')::int = 0, 'eligible ' || (o->'post'->>'eligible'));
@@ -854,7 +868,7 @@ drop function clinic_finance.ec_partner_move_posted();
 drop function public.ec_outbox_lease(int), public.ec_outbox_ack(uuid, boolean, text), public.ec_ingest(jsonb);
 drop function clinic_finance.ec_partner_file_balance();
 drop function clinic_finance.ec_movements();
-drop function clinic_finance.ec_can(), clinic_finance.ec_vendor_account(text, text), clinic_finance.ec_day(text), clinic_finance.ec_num(text),
+drop function clinic_finance.ec_expense_ok(text), clinic_finance.ec_can(), clinic_finance.ec_vendor_account(text, text), clinic_finance.ec_day(text), clinic_finance.ec_num(text),
   clinic_finance.ec_party(text), clinic_finance.ec_doc_match(text, text), clinic_finance.ec_name_score(text, text), clinic_finance.ec_dname(text),
   clinic_finance.ec_pname(text), clinic_finance.ec_norm(text);
 -- pending partner requests made from the screen stay in «حساب الشريك» as ordinary requests (nothing posted yet)
