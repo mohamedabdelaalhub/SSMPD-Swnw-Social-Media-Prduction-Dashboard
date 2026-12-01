@@ -22,7 +22,7 @@ begin
   execute 'set local role authenticated';
 end $f$;
 do $p$
-declare fin text[] := array['super_admin', 'general_manager', 'financial_manager', 'accountant']; r record;
+declare fin text[] := array['super_admin', 'general_manager', 'financial_manager', 'accountant']; r record; sc text;
 begin
   if current_setting('td_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
   if to_regprocedure('public.money_scope()') is null then raise exception 'طبّق فصل الأرقام PR1 الأول'; end if;
@@ -54,8 +54,9 @@ begin
      and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin)) order by a.created_at limit 1;
   for r in select * from td_people where kind = 'pending' loop
     perform pg_temp.td_as(r.user_id);
-    update td_people set kind = case when public.money_scope() = 'all' then 'all' else 'other' end where user_id = r.user_id and kind = 'pending';
+    sc := public.money_scope();   -- read as that user, write the temp table after reset role
     execute 'reset role';
+    update td_people set kind = case when sc = 'all' then 'all' else 'other' end where user_id = r.user_id and kind = 'pending';
   end loop;
   insert into td_res(step, who, expected, actual, ok) values
     ('cfa7a0c3 is a finance account', coalesce((select label || ' → ' || kind from td_people where label like 'cfa7a0c3%'), 'not found'), 'present with scope all',
