@@ -1,7 +1,8 @@
 -- Live dry-run for 20261201140000_money_scope_leads.sql («فصل الأرقام المالية» PR1). ONE transaction ending in ROLLBACK, run as
 -- postgres. Nothing is kept. The migration body is copied verbatim between the markers (tests/money-scope-leads-sql.cjs checks it).
 -- Real accounts, real leads:
---   «CS» = a plain customer-service account (no extra finance / reception role).
+--   «CS» = an account with customer_service (primary or extra — live it is page_manager + extra customer_service) and no finance /
+--   reception role at all.
 --   L_COL = the latest lead with collected money (lead_revenue_rows), L_INV = the latest lead with uploaded lead_invoices — both are
 --   assigned to «CS» INSIDE this transaction (fixture, rolled back).
 --   one active account per role (primary or extra) WITHOUT an extra finance role: reception, general_manager, super_admin,
@@ -25,10 +26,14 @@ declare l_col uuid; l_inv uuid; cs uuid; r record;
 begin
   if current_setting('ms_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
   -- a plain customer-service account (no extra finance role) for the fixture
+  -- live: nobody has customer_service as the PRIMARY role; the real customer-service employee is page_manager + an extra
+  -- customer_service role. Take any account with customer_service (primary or extra) and NO finance / reception role at all.
   select a.id into cs from public.admins a
-   where a.active and a.user_id is not null and a.role = 'customer_service'
+   where a.active and a.user_id is not null
+     and (a.role = 'customer_service' or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = 'customer_service'))
+     and a.role <> all(fin || array['reception'])
      and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin || array['reception']))
-   order by a.created_at limit 1;
+   order by (a.role = 'customer_service') desc, a.created_at limit 1;
   -- fixture (rolled back): the most recent lead with collected money and the most recent lead with uploaded invoices are assigned to
   -- that CS account inside this transaction (no CS-assigned collected lead exists live yet)
   select x.lead_id into l_col from clinic_reception.lead_revenue_rows(null, null) x where x.collected > 0 group by x.lead_id order by max(x.last_at) desc limit 1;
