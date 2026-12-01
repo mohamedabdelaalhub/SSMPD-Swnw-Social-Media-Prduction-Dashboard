@@ -22857,19 +22857,6 @@
       "reviewed": true
     },
     {
-      "title": "شهر التارجت",
-      "labels": [
-        "شهر التارجت"
-      ],
-      "text": "اختار الشهر اللي عايز تشوف تارجته ومتابعته.",
-      "article": "staff-targets-commitment",
-      "tabs": [
-        "production"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "الانتقالات",
       "labels": [
         "الانتقالات",
@@ -25247,9 +25234,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2199,
-    "labels": 1610,
+    "definitions": 2198,
+    "labels": 1609,
     "files": 185,
-    "groups": 1725
+    "groups": 1724
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

@@ -1340,7 +1340,6 @@ frule('staff-targets.js','بداية العدّ (أي يوم قبله مش بي�
 frule('staff-targets.js','الحافز بيتحسب على','الحافز بيتحسب من نسبة الإنجاز: العدد والمبلغ مع بعض (الأقل فيهم)، أو العدد بس، أو المبلغ بس.','staff-targets-commitment')
 frule('staff-targets.js','سبب التعديل','اكتب ليه بتغيّر إعدادات الالتزام. التعديل بيتسجّل باسمك ووقته.','staff-targets-commitment')
 frule('staff-targets.js','اكتب اسم الموظف أو القسم','اكتب جزء من اسم الموظف أو القسم. البحث بيتجاهل الهمزات والتاء المربوطة والتشكيل.','staff-targets-commitment')
-frule('staff-targets.js','شهر التارجت','اختار الشهر اللي عايز تشوف تارجته ومتابعته.','staff-targets-commitment')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'

@@ -201,13 +201,15 @@
     }
     function render() {
       var q = (data.queue || []).length;
-      body.innerHTML = '<div class="st-month"><label>شهر التارجت<input type="month" data-st-month value="' + esc(String(data.month).slice(0, 7)) + '"></label></div>' +
+      body.innerHTML = '<div class="st-month" role="group" aria-label="شهر التارجت"><button type="button" class="st-btn" data-st-month-prev aria-label="الشهر اللي فات">→</button><b data-st-month-label>' + esc(monthLabel(data.month)) + '</b><button type="button" class="st-btn" data-st-month-next aria-label="الشهر الجاي">←</button></div>' +
         '<p class="st-error" role="alert" data-st-err hidden></p><div class="st-tabs" role="tablist">' + [['targets', 'التارجت'], ['people', 'متابعة الموظفين'], ['queue', 'التنبيهات والخصومات']].map(function (t) {
           return '<button type="button" role="tab" data-st-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="st-on"' : '') + '>' + t[1] + (t[0] === 'queue' && q ? ' <span class="st-chip st-late">' + num(q) + '</span>' : '') + '</button>';
         }).join('') + '</div><div class="st-pane" data-st-pane>' + (tab === 'targets' ? targetsTab() : tab === 'people' ? peopleTab() : queueTab()) + '</div>';
       labelCells(body);
       body.querySelectorAll('[data-st-tab]').forEach(function (b) { b.onclick = function () { tab = b.getAttribute('data-st-tab'); render(); }; });
-      body.querySelector('[data-st-month]').onchange = function (e) { if (e.target.value) { month = e.target.value + '-01'; load(); } };
+      var shift = function (k) { var d = new Date(String(data.month).slice(0, 10) + 'T12:00:00'); d.setMonth(d.getMonth() + k); month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; load(); };
+      body.querySelector('[data-st-month-prev]').onclick = function () { shift(-1); };
+      body.querySelector('[data-st-month-next]').onclick = function () { shift(1); };
       body.querySelectorAll('[data-st-edit]').forEach(function (b) { b.onclick = function () { editor(b.getAttribute('data-st-edit')); }; });
       body.querySelectorAll('[data-st-approve]').forEach(function (b) {
         b.onclick = function () { var id = b.getAttribute('data-st-approve'); act(b.getAttribute('data-st-kind') === 'target' ? rpc('report_targets_admin', { p_action: 'approve', p_payload: { id: id } }) : rpc('staff_targets_admin', { p_action: 'incentive_approve', p_payload: { id: id } }), 'اتعتمد'); };

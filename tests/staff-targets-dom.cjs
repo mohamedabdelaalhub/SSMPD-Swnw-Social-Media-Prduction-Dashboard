@@ -156,9 +156,9 @@ const ROOT = path.resolve(__dirname, "..");
           await page.waitForFunction(() => calls.some((x) => x[0] === "staff_targets_admin" && x[1].p_action === "incentive_reject"));
           assert.deepEqual(await page.evaluate(() => calls.filter((x) => /approve|reject/.test(x[1].p_action || "")).map((x) => [x[0], x[1].p_action, x[1].p_payload.id])),
             [["report_targets_admin", "approve", "T9"], ["staff_targets_admin", "incentive_reject", "I2"]], "owner approves / rejects proposals " + tag);
-          await page.click('[data-st-month]').catch(() => {});
-          await page.fill("[data-st-month]", "2026-11"); await page.dispatchEvent("[data-st-month]", "change");
-          await page.waitForFunction(() => calls.some((x) => x[0] === "staff_targets_board" && x[1].p_month === "2026-11-01"));
+          assert.equal(await page.locator("[data-st-month-label]").innerText(), "ديسمبر 2026", "Arabic month name, English digits " + tag);
+          await page.click("[data-st-month-prev]"); await page.waitForFunction(() => calls.some((x) => x[0] === "staff_targets_board" && x[1].p_month === "2026-11-01"));
+          await page.click("[data-st-month-next]"); await page.waitForFunction(() => calls.some((x) => x[0] === "staff_targets_board" && x[1].p_month === "2027-01-01"));
         }
         if (c.hr) assert.equal(await page.locator("[data-st-edit]").count(), 0, "HR without target rights: no «تعديل» " + tag);
         assert(await page.locator(".st-board").evaluate((d) => d.scrollWidth <= d.clientWidth + 1), "no sideways scroll in the board " + tag);

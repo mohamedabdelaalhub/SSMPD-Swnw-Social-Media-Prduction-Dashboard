@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2199,
-    "labels": 1610,
+    "definitions": 2198,
+    "labels": 1609,
     "files": 185,
-    "groups": 1725
+    "groups": 1724
   },
   "fields": [
     {
@@ -21168,16 +21168,6 @@
       "tab": "production",
       "article": "personal",
       "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
-    },
-    {
-      "file": "staff-targets.js",
-      "label": "شهر التارجت",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "production",
-      "article": "staff-targets-commitment",
-      "text_sha256": "377e31ba56fd9eb4d57a6bbde88b3fcc589395bce3a15a6f898519f861dee786"
     },
     {
       "file": "staff-targets.js",

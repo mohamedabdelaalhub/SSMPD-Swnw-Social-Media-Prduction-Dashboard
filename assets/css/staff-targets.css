@@ -30,8 +30,9 @@
 .st-warn{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
 .st-dot{width:12px;height:12px;border-radius:50%;background:#e3e8f2;flex:none}.st-dot.st-dot-on{background:#F15A22}
 .st-month{display:flex;justify-content:flex-start;margin:0 0 8px}
-.st-month label{display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5568}
-.st-month input{font:inherit;border:1px solid #dfe5f0;border-radius:10px;padding:6px 8px;background:#fff}
+.st-month{align-items:center;gap:10px}
+.st-month b{min-width:110px;text-align:center;font-size:15px}
+.st-month .st-btn{margin:0;min-width:40px;font-size:16px}
 .st-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e3e8f2}
 .st-tabs button{padding:9px 14px;border:0;border-radius:10px 10px 0 0;background:transparent;color:#4a5568;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
 .st-tabs button.st-on{background:#fff;color:#0F369D}
