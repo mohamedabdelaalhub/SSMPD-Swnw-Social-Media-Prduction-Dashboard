@@ -22,7 +22,7 @@ drop function clinic_finance.ec_partner_move_posted();
 drop function public.ec_outbox_lease(int), public.ec_outbox_ack(uuid, boolean, text), public.ec_ingest(jsonb);
 drop function clinic_finance.ec_partner_file_balance();
 drop function clinic_finance.ec_movements();
-drop function clinic_finance.ec_can(), clinic_finance.ec_vendor_account(text, text), clinic_finance.ec_day(text), clinic_finance.ec_num(text),
+drop function clinic_finance.ec_expense_ok(text), clinic_finance.ec_can(), clinic_finance.ec_vendor_account(text, text), clinic_finance.ec_day(text), clinic_finance.ec_num(text),
   clinic_finance.ec_party(text), clinic_finance.ec_doc_match(text, text), clinic_finance.ec_name_score(text, text), clinic_finance.ec_dname(text),
   clinic_finance.ec_pname(text), clinic_finance.ec_norm(text);
 -- pending partner requests made from the screen stay in «حساب الشريك» as ordinary requests (nothing posted yet)
