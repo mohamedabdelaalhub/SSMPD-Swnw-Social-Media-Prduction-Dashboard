@@ -7471,6 +7471,20 @@
       "reviewed": true
     },
     {
+      "title": "الساعة",
+      "labels": [
+        "الساعة"
+      ],
+      "text": "هذه خانات تكرار أو توقيت بحسب النموذج. في جدول دواء انقل عدد الفواصل ووحدتها والمدة وبداية الخطة والساعة من تعليمات الطبيب. وفي تكرار مهمة انقل إعداد التكرار المطلوب، ولا تستخدم نفس القيم للسياقين.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "فئة (اختياري)",
       "labels": [
         "فئة (اختياري)"
@@ -25271,9 +25285,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2197,
+    "definitions": 2198,
     "labels": 1611,
     "files": 185,
-    "groups": 1726
+    "groups": 1727
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
