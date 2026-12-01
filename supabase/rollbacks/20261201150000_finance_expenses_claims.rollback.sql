@@ -17,6 +17,7 @@ end $$;
 drop function public.clinic_finance_expenses_claims(text, jsonb);
 drop function clinic_finance.ec_claim_audit(uuid);
 drop function clinic_finance.ec_claims();
+drop function clinic_finance.ec_claim_line_rows(text, text);
 drop trigger ec_partner_move_posted on clinic_finance.partner_moves;
 drop function clinic_finance.ec_partner_move_posted();
 drop function public.ec_outbox_lease(int), public.ec_outbox_ack(uuid, boolean, text), public.ec_ingest(jsonb);
