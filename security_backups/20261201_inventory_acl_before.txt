@@ -1,0 +1,26 @@
+-- Pre-change ACL snapshot (live server, read by the main chat 2026-12-01 with step 1 of tests/inventory-cost-lock-live-rollback.sql,
+-- dry-run d1e4f7db: VERDICT 190 checks, all ok, rolled back) — for 20261201130000_inventory_cost_columns_lock.
+-- 21 objects, all relkind r, RLS on (relrowsecurity = t), no column-level ACL, identical table ACL on every one:
+--   {postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}
+-- i.e. anon and authenticated held ALL (incl. TRUNCATE and MAINTAIN) — exactly what the rollback grants back.
+inventory_alerts
+inventory_audit_events
+inventory_branches
+inventory_count_lines
+inventory_count_schedules
+inventory_count_sessions
+inventory_import_batches
+inventory_items
+inventory_location_staff
+inventory_locations
+inventory_lots
+inventory_movements
+inventory_opening_markers
+inventory_price_history
+inventory_request_lines
+inventory_requests
+inventory_suppliers
+inventory_supply_access
+inventory_transfer_allocations
+inventory_transfer_lines
+inventory_transfers
