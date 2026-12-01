@@ -10,3 +10,9 @@
 .rx-sl-warn{margin:0;font-size:12px;background:#FFF3E9;color:#8A3A12;border-radius:10px;padding:8px 12px}
 .rx-sl-arrive select:invalid{border-color:#D0402A}
 .rx-sl-err{margin:0;font-size:12px;color:#D0402A}
+/* «سجّل برضه» — service longer than the reserved time (reception 2026-12-01, mig 20261201240000) */
+.rx-overlap-ask{position:relative;display:grid;gap:6px;margin:0 0 10px;padding:12px 14px 12px 40px;border:1.5px solid #F15A22;border-radius:12px;background:#FFF4EE;color:#16212E}
+.rx-overlap-ask p{margin:0;font-size:14px;line-height:1.6}
+.rx-overlap-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.rx-overlap-x{position:absolute;top:8px;inset-inline-end:8px;width:28px;height:28px;border:0;border-radius:50%;background:#fff;color:#16212E;font-size:13px;cursor:pointer}
+.rx-overlap-x:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
