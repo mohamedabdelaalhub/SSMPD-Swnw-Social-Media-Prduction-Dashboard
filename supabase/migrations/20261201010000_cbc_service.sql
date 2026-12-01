@@ -15,7 +15,7 @@
 begin;
 do $$
 declare
-  sono_price constant numeric := 0;   -- ← سعر سونو الكاش للـCBC (المالك). 0 = not decided yet: the migration refuses to run.
+  sono_price constant numeric := 200; -- سعر سونو الكاش للـCBC — المالك 2026-12-01 «٢٠٠ جنيه»
   actor uuid := coalesce(public.my_admin_id(), (select id from public.admins where active and role = 'super_admin' order by created_at limit 1));
   p clinic_prices.service_proposals%rowtype; sid uuid; dept text; mins int; code text; b record; x jsonb; idx int; sec uuid; nrows jsonb;
   done jsonb := '[]'; n int;
