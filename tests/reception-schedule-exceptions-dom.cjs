@@ -13,11 +13,13 @@ q('[data-rx-section="settings"]').click();await sleep(30);const b=q('[data-rx-ac
 const f=q('.rx-modal form');assert.equal(f.elements.kind.value,'off');assert(q('[data-exc-hours]').hidden,'hours hidden for off');
 assert(q('[data-exc-list]').textContent.includes('د. أحمد سمير')&&q('[data-exc-list]').textContent.includes('20:00–23:00')&&!q('[data-exc-list] b b'),'list shown, escaped');
 f.elements.kind.value='hours';f.elements.kind.dispatchEvent(new w.Event('change'));assert(!q('[data-exc-hours]').hidden);
-f.elements.provider_id.value='as';f.elements.from.value='2026-12-01';f.elements.to.value='2026-12-03';f.elements.reason.value='سفر مؤتمر';
+/* dates relative to the form's own «today» (min=today): fixed dates made this test fail once they passed (2026-12-02) */
+const D0=f.elements.from.value,D2=new Date(Date.parse(D0+'T12:00:00Z')+2*864e5).toISOString().slice(0,10);assert.match(D0,/^\d{4}-\d{2}-\d{2}$/);
+f.elements.provider_id.value='as';f.elements.from.value=D0;f.elements.to.value=D2;f.elements.reason.value='سفر مؤتمر';
 q('[data-exc-from="1"]').value='18:00';f.dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(30);
 assert(q('.rx-modal [role=alert]')?.textContent.includes('أكمل')||!rpcs.some(r=>r.p_action==='add'),'half-filled period refused');
 q('[data-exc-to="1"]').value='21:00';f.dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(120);
-const add=rpcs.find(r=>r.p_action==='add');assert.deepEqual(add.p_payload,{provider_id:'as',from:'2026-12-01',to:'2026-12-03',kind:'hours',slots:[{starts:'18:00',ends:'21:00'}],reason:'سفر مؤتمر'});
+const add=rpcs.find(r=>r.p_action==='add');assert.deepEqual(add.p_payload,{provider_id:'as',from:D0,to:D2,kind:'hours',slots:[{starts:'18:00',ends:'21:00'}],reason:'سفر مؤتمر'});
 assert(toasts.some(t=>t.includes('1 حجز')),'toast says bookings to call');const m=q('.rx-modal');assert(m&&m.textContent.includes('منى')&&m.textContent.includes('حجوزات محتاجة تتغيّر'),'affected bookings listed');
 const c=m.querySelector('[data-rx-cancel],.modal-close');if(c)c.click();await sleep(20);
 q('[data-rx-action="schedule-exception"]').click();await sleep(40);q('[data-exc-cancel="e1"]').click();await sleep(40);
