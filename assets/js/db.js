@@ -7,6 +7,12 @@
     auth: { persistSession: true, autoRefreshToken: true }
   });
 
+  function adsSafeRows(source, filter) {
+    return handle(client.rpc("ads_safe_rows", { p_source: source, p_filter: filter || {} })).then(function (r) {
+      window.SSMPDAdsMoneyHidden = !!(r && r.money_hidden);
+      return (r && r.rows) || [];
+    });
+  }
   function handle(promise) {
     return promise.then(function (res) {
       if (res.error) throw res.error;
@@ -565,12 +571,16 @@
     },
 
     // ---------- ad_campaigns (تقرير حملات إعلانات مدفوعة مستورد من CSV) ----------
+    // «فصل الأرقام المالية» (2026-12-01): every ad read goes through public.ads_safe_rows — the same rows, the money (spend, cost per …,
+    // CPC, CPM, budgets) only for the money roles; window.SSMPDAdsMoneyHidden tells the screens to show «—»
+    adsSafeRows: function (source, filter) { return adsSafeRows(source, filter); },
     listAdCampaigns: function () {
-      return handle(client.from("ad_campaigns").select("*").order("amount_spent", { ascending: false }));
+      return adsSafeRows("ad_campaigns");
     },
     // بيمسح التقرير القديم بالكامل — كل استيراد جديد بيستبدل القديم (مش تراكمي)
+    // 2026-12-01: through public.ad_campaigns_clear — the approver can no longer read the rows (money), so a filtered DELETE would see none
     clearAdCampaigns: function () {
-      return handle(client.from("ad_campaigns").delete().neq("id", "00000000-0000-0000-0000-000000000000"));
+      return handle(client.rpc("ad_campaigns_clear"));
     },
     insertAdCampaigns: function (rows) {
       return handle(client.from("ad_campaigns").insert(rows));
@@ -578,13 +588,13 @@
 
     // ---------- Meta Ads المُطبّعة (قسم ٣٥ — جداول + Views جديدة، ad_campaigns فوق فضل زي ما هو) ----------
     listMetaAdPerformance: function () {
-      return handle(client.from("vw_meta_ad_performance").select("*").order("spend", { ascending: false, nullsFirst: false }));
+      return adsSafeRows("vw_meta_ad_performance");
     },
     listMetaSpecialtyPerformance: function () {
-      return handle(client.from("vw_meta_specialty_performance").select("*").order("spend", { ascending: false, nullsFirst: false }));
+      return adsSafeRows("vw_meta_specialty_performance");
     },
     listMetaCreativePerformance: function () {
-      return handle(client.from("vw_meta_creative_performance").select("*").order("spend", { ascending: false, nullsFirst: false }));
+      return adsSafeRows("vw_meta_creative_performance");
     },
     // العائد على الصرف (دالة قراءة فقط ads_roi_by_campaign + حالة الحدود بالصرف الفعلي + أهداف تكلفة الحجز)
     adsRoiByCampaign: function (from, to) {
@@ -607,9 +617,7 @@
     // ---------- content_meta_links (قسم ٣٦ — ربط يدوي بين المحتوى وإعلانات Meta) ----------
     // من غير contentId بيرجع كل الروابط (بيُستخدم في تاب Meta Ads للربط العكسي)
     listContentMetaPerformance: function (contentId) {
-      var q = client.from("vw_content_meta_performance").select("*");
-      if (contentId) q = q.eq("content_id", contentId);
-      return handle(q.order("linked_at", { ascending: false }));
+      return adsSafeRows("vw_content_meta_performance", contentId ? { content_id: contentId } : {});
     },
     createContentMetaLink: function (row) {
       return handle(client.from("content_meta_links").insert(row));
@@ -622,12 +630,12 @@
       return handle(client.from("content_meta_specialty_map").select("*").eq("active", true));
     },
     listContentIntelligencePatterns: function () {
-      return handle(client.from("vw_content_intelligence_patterns").select("*"));
+      return adsSafeRows("vw_content_intelligence_patterns");
     },
 
     // ---------- Media Buyer Control Center (قسم ٣٨ — Phase 1، مفيش اتصال بـMeta API خالص) ----------
     listMediaBuyerPlans: function () {
-      return handle(client.from("media_buyer_plans").select("*").order("created_at", { ascending: false }));
+      return adsSafeRows("media_buyer_plans");
     },
     updateMediaBuyerPlan: function (id, patch) {
       return handle(client.from("media_buyer_plans").update(patch).eq("id", id).select().single());
@@ -643,7 +651,7 @@
         .eq("id", id).select().single());
     },
     listMediaBuyerActions: function () {
-      return handle(client.from("media_buyer_actions").select("*").order("created_at", { ascending: false }));
+      return adsSafeRows("media_buyer_actions");
     },
     approveMediaBuyerAction: function (id, adminId) {
       return handle(client.from("media_buyer_actions")
