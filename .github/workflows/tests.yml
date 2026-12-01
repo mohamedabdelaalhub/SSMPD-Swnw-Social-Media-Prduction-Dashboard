@@ -43,6 +43,9 @@ jobs:
           node tests/follow-up-visits-sql.cjs
           node tests/hide-supply-cost-sql.cjs
           node tests/inventory-cost-lock-sql.cjs
+          node tests/money-scope-leads-sql.cjs
+          node tests/money-scope-leads-edge.cjs
+          node tests/money-scope-leads-dom.cjs
           node tests/hide-supply-cost-screens-dom.cjs
           node tests/collect-visit-split-sql.cjs
           node tests/day-movements-void-credit-dom.cjs

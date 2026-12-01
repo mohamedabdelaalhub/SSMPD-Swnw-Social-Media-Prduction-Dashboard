@@ -572,11 +572,14 @@
           '</ul></div>';
       }
 
+      // «فصل الأرقام المالية» (2026-12-01): the server sends income figures only to money roles; otherwise counts only
+      var M = hasMoney(res);
       html += '<div class="kpi-grid">' +
         "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D9%81%D8%AA%D9%88%D8%AD%D8%A9-->ليدز مفتوحة</div><div class=\"value\">" + fmtNum(res.open) + '</div></div>' +
         "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D8%BA%D9%84%D9%82%D8%A9-->ليدز مغلقة</div><div class=\"value\">" + fmtNum(res.closed) + '</div></div>' +
         "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D8%AA%D9%85%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-->تم الحجز</div><div class=\"value small\">" + fmtNum(res.booked) + '</div></div>' +
-        "<div class=\"kpi-card\"><div class=\"label\">فواتير مسجّلة يدويًا</div><div class=\"value small\">" + fmtNum(res.total_income) + ' ج.م</div></div>' +
+        (M ? "<div class=\"kpi-card\"><div class=\"label\">فواتير مسجّلة يدويًا</div><div class=\"value small\">" + fmtNum(res.total_income) + ' ج.م</div></div>'
+           : '<div class="kpi-card" data-ld-money-hidden><div class="label">عدد الفواتير المسجّلة يدويًا</div><div class="value small">' + fmtNum(res.invoices_count) + '</div></div>') +
         '</div>';
       // «إيرادات العملاء المحتملين» أوتوماتيك من تحصيل الاستقبال (2026-11-29) — للمدير العام ومدير النظام فقط
       if (isManager() && window.SSMPDLeadRevenue) html += '<div id="ld-revenue" data-ld-revenue></div>';
@@ -602,28 +605,28 @@
       html += '</tbody></table></div>';
 
       // الدخل من فواتير الليدز مجمّع حسب الموظف اللي أنهى الحجز (booked_by)
-      html += '<div class="section"><h3>الدخل حسب الموظف المسؤول عن إتمام الحجز</h3>';
+      html += '<div class="section"><h3>' + (M ? 'الدخل' : 'الفواتير') + ' حسب الموظف المسؤول عن إتمام الحجز</h3>';
       var byEmp = res.income_by_employee || [];
       if (!byEmp.length) {
         html += '<p style="font-size:13px;color:var(--c-muted);">مفيش فواتير مرفوعة ' + (d.from || d.to ? "في الفترة دي" : "لسه") + '.</p>';
       } else {
-        html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81-->الموظف</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th><th> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84-->إجمالي الدخل</th></tr></thead><tbody>";
+        html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81-->الموظف</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84-->إجمالي الدخل</th>' : '') + "</tr></thead><tbody>";
         byEmp.forEach(function (e) {
-          html += '<tr><td>' + escapeHtml(e.employee_name) + '</td><td>' + fmtNum(e.invoices_count) + '</td><td>' + fmtNum(e.total) + ' ج.م</td></tr>';
+          html += '<tr><td>' + escapeHtml(e.employee_name) + '</td><td>' + fmtNum(e.invoices_count) + '</td>' + (M ? '<td>' + fmtNum(e.total) + ' ج.م</td>' : '') + '</tr>';
         });
         html += '</tbody></table>';
       }
       html += '</div>';
 
       // الدخل نفسه مجمّع حسب "القسم المطلوب" (requested_department) بدل الموظف
-      html += "<div class=\"section\"><h3> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AF%D8%AE%D9%84%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D9%82%D8%B3%D9%85-->الدخل حسب القسم</h3>";
+      html += M ? "<div class=\"section\"><h3> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AF%D8%AE%D9%84%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D9%82%D8%B3%D9%85-->الدخل حسب القسم</h3>" : '<div class="section"><h3>الفواتير حسب القسم</h3>';
       var byDept = res.income_by_department || [];
       if (!byDept.length) {
         html += '<p style="font-size:13px;color:var(--c-muted);">مفيش فواتير مرفوعة ' + (d.from || d.to ? "في الفترة دي" : "لسه") + '.</p>';
       } else {
-        html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%82%D8%B3%D9%85-->القسم</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th><th> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84-->إجمالي الدخل</th></tr></thead><tbody>";
+        html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%82%D8%B3%D9%85-->القسم</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84-->إجمالي الدخل</th>' : '') + "</tr></thead><tbody>";
         byDept.forEach(function (r) {
-          html += '<tr><td>' + escapeHtml(r.department) + '</td><td>' + fmtNum(r.invoices_count) + '</td><td>' + fmtNum(r.total) + ' ج.م</td></tr>';
+          html += '<tr><td>' + escapeHtml(r.department) + '</td><td>' + fmtNum(r.invoices_count) + '</td>' + (M ? '<td>' + fmtNum(r.total) + ' ج.م</td>' : '') + '</tr>';
         });
         html += '</tbody></table>';
       }
@@ -638,18 +641,22 @@
     }).catch(function (e) { body.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
   }
 
+  // «فصل الأرقام المالية» (owner 2026-12-01): leads-list?stats=1 carries income figures only for super / GM / financial manager /
+  // accountant; for anyone else it sends money_hidden and the screens/exports show invoice counts only
+  function hasMoney(res) { return !!res && !res.money_hidden && res.total_income != null; }
+
   // ---------- تصدير داشبورد الليدز: إكسيل (SheetJS) أو PDF (نافذة طباعة) ----------
   function exportDashboardExcel(res, d) {
     logExport("dashboard_xlsx", 0, { from: (d && d.from) || "", to: (d && d.to) || "" }).catch(function () {});
     if (typeof XLSX === "undefined") { T.show("مكتبة الإكسيل لسه مش متحمّلة — جرب ريفريش للصفحة", "error"); return; }
     var wb = XLSX.utils.book_new();
-    var acq = res.by_acquisition_type || {};
+    var acq = res.by_acquisition_type || {}, M = hasMoney(res);
     var summary = [
       ["المؤشر", "القيمة"],
       ["ليدز مفتوحة", res.open || 0],
       ["ليدز مغلقة", res.closed || 0],
       ["تم الحجز", res.booked || 0],
-      ["فواتير مسجّلة يدويًا", res.total_income || 0],
+      M ? ["فواتير مسجّلة يدويًا", res.total_income || 0] : ["عدد الفواتير المسجّلة يدويًا", res.invoices_count || 0],
       [ACQUISITION_LABELS.organic, acq.organic || 0],
       [ACQUISITION_LABELS.ad, acq.ad || 0],
       ["غير مصنّف", acq.unknown || 0]
@@ -660,13 +667,13 @@
     Object.keys(STATUS_LABELS).forEach(function (k) { statusRows.push([STATUS_LABELS[k], (res.by_status || {})[k] || 0]); });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(statusRows), "توزيع الحالة");
 
-    var empRows = [["الموظف", "عدد الفواتير", "إجمالي الدخل"]];
-    (res.income_by_employee || []).forEach(function (e) { empRows.push([e.employee_name, e.invoices_count, e.total]); });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(empRows), "الدخل حسب الموظف");
+    var empRows = [M ? ["الموظف", "عدد الفواتير", "إجمالي الدخل"] : ["الموظف", "عدد الفواتير"]];
+    (res.income_by_employee || []).forEach(function (e) { empRows.push(M ? [e.employee_name, e.invoices_count, e.total] : [e.employee_name, e.invoices_count]); });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(empRows), M ? "الدخل حسب الموظف" : "الفواتير حسب الموظف");
 
-    var deptRows = [["القسم", "عدد الفواتير", "إجمالي الدخل"]];
-    (res.income_by_department || []).forEach(function (r) { deptRows.push([r.department, r.invoices_count, r.total]); });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(deptRows), "الدخل حسب القسم");
+    var deptRows = [M ? ["القسم", "عدد الفواتير", "إجمالي الدخل"] : ["القسم", "عدد الفواتير"]];
+    (res.income_by_department || []).forEach(function (r) { deptRows.push(M ? [r.department, r.invoices_count, r.total] : [r.department, r.invoices_count]); });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(deptRows), M ? "الدخل حسب القسم" : "الفواتير حسب القسم");
 
     var revSheet = isManager() && window.SSMPDLeadRevenue && window.SSMPDLeadRevenue.sheet();
     if (revSheet) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(revSheet), "إيرادات العملاء المحتملين");
@@ -679,7 +686,7 @@
     logExport("dashboard_pdf", 0, { from: (d && d.from) || "", to: (d && d.to) || "" }).catch(function () {});
     var win = window.open("", "_blank");
     if (!win) { T.show("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "error"); return; }
-    var acq = res.by_acquisition_type || {};
+    var acq = res.by_acquisition_type || {}, M = hasMoney(res);
     var html = '<!doctype html><html><head><meta charset="utf-8"><title>تقرير الليدز</title>' +
       '<style>body{font-family:sans-serif;padding:24px;direction:rtl;}table{width:100%;border-collapse:collapse;margin:12px 0 24px;}' +
       'td,th{border:1px solid #ccc;padding:6px 10px;text-align:right;font-size:13px;}h1{font-size:20px;}h2{font-size:15px;margin-top:20px;}</style></head><body>';
@@ -688,7 +695,7 @@
     html += "<table><tr><td> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D9%81%D8%AA%D9%88%D8%AD%D8%A9-->ليدز مفتوحة</td><td>" + (res.open || 0) + '</td></tr>' +
       "<tr><td> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D8%BA%D9%84%D9%82%D8%A9-->ليدز مغلقة</td><td>" + (res.closed || 0) + '</td></tr>' +
       "<tr><td> <!--ssmpd-i18n:%D8%AA%D9%85%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-->تم الحجز</td><td>" + (res.booked || 0) + '</td></tr>' +
-      "<tr><td>فواتير مسجّلة يدويًا</td><td>" + (res.total_income || 0) + ' ج.م</td></tr>' +
+      (M ? "<tr><td>فواتير مسجّلة يدويًا</td><td>" + (res.total_income || 0) + ' ج.م</td></tr>' : '<tr><td>عدد الفواتير المسجّلة يدويًا</td><td>' + (res.invoices_count || 0) + '</td></tr>') +
       '<tr><td>' + ACQUISITION_LABELS.organic + '</td><td>' + (acq.organic || 0) + '</td></tr>' +
       '<tr><td>' + ACQUISITION_LABELS.ad + '</td><td>' + (acq.ad || 0) + '</td></tr></table>';
 
@@ -696,12 +703,12 @@
     Object.keys(STATUS_LABELS).forEach(function (k) { html += '<tr><td>' + STATUS_LABELS[k] + '</td><td>' + ((res.by_status || {})[k] || 0) + '</td></tr>'; });
     html += '</table>';
 
-    html += "<h2>الدخل حسب الموظف</h2><table><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81-->الموظف</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20(%D8%AC.%D9%85)-->الإجمالي (ج.م)</th></tr>";
-    (res.income_by_employee || []).forEach(function (e) { html += '<tr><td>' + escapeHtml(e.employee_name) + '</td><td>' + e.invoices_count + '</td><td>' + e.total + '</td></tr>'; });
+    html += "<h2>" + (M ? "الدخل" : "الفواتير") + " حسب الموظف</h2><table><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81-->الموظف</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20(%D8%AC.%D9%85)-->الإجمالي (ج.م)</th>' : '') + "</tr>";
+    (res.income_by_employee || []).forEach(function (e) { html += '<tr><td>' + escapeHtml(e.employee_name) + '</td><td>' + e.invoices_count + '</td>' + (M ? '<td>' + e.total + '</td>' : '') + '</tr>'; });
     html += '</table>';
 
-    html += "<h2> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AF%D8%AE%D9%84%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D9%82%D8%B3%D9%85-->الدخل حسب القسم</h2><table><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%82%D8%B3%D9%85-->القسم</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20(%D8%AC.%D9%85)-->الإجمالي (ج.م)</th></tr>";
-    (res.income_by_department || []).forEach(function (r) { html += '<tr><td>' + escapeHtml(r.department) + '</td><td>' + r.invoices_count + '</td><td>' + r.total + '</td></tr>'; });
+    html += (M ? "<h2> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AF%D8%AE%D9%84%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D9%82%D8%B3%D9%85-->الدخل حسب القسم</h2>" : "<h2>الفواتير حسب القسم</h2>") + "<table><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%82%D8%B3%D9%85-->القسم</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20(%D8%AC.%D9%85)-->الإجمالي (ج.م)</th>' : '') + "</tr>";
+    (res.income_by_department || []).forEach(function (r) { html += '<tr><td>' + escapeHtml(r.department) + '</td><td>' + r.invoices_count + '</td>' + (M ? '<td>' + r.total + '</td>' : '') + '</tr>'; });
     html += '</table></body></html>';
 
     win.document.write(html);
@@ -1348,7 +1355,7 @@
         if (invoices.length) {
           invoices.forEach(function (inv) {
             html += '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid var(--c-border);">' +
-              '<b>' + fmtNum(inv.amount) + ' ج.م</b>' + (inv.service_name ? (' — ' + escapeHtml(inv.service_name)) : '') +
+              (inv.amount != null ? '<b>' + fmtNum(inv.amount) + ' ج.م</b>' : '<b data-ld-inv-no-amount>فاتورة مرفوعة</b>') + (inv.service_name ? (' — ' + escapeHtml(inv.service_name)) : '') +
               '<br><span style="color:var(--c-muted);">' + fmtDate(inv.uploaded_at) + '</span></div>';
           });
         } else {
