@@ -247,6 +247,18 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_finance.ec_movements() from public, anon, authenticated;
 
+
+-- what the centre owes م. محمد: the sheet's own sum (charges − payments, every sheet row) + charges that came ONLY from another source
+-- (a message / e-mail with no sheet row of the same match key yet)
+create function clinic_finance.ec_partner_file_balance() returns table(file numeric, extra numeric)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce(sum(case when m.kind = 'charge' then m.amount else -m.amount end) filter (where m.source = 'sheet'), 0),
+         coalesce(sum(case when m.kind = 'charge' then m.amount else -m.amount end) filter (where m.source <> 'sheet' and m.duplicate_of is null
+           and not exists (select 1 from clinic_finance.ec_source_rows s where s.source = 'sheet' and s.missing_since is null and m.match_key is not null and s.match_key = m.match_key)), 0)
+  from clinic_finance.ec_movements() m
+$$;
+revoke all on function clinic_finance.ec_partner_file_balance() from public, anon, authenticated;
+
 -- ---------- server ingest (service role only; called by the ec-sync edge function) ----------
 -- p: {source, tabs: ['tx','oe','claims','claim_lines'] (the tabs read completely this run), rows: [{tab,row_key,match_key,payload}], ok, error}
 create function public.ec_ingest(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -450,7 +462,7 @@ create function public.clinic_finance_expenses_claims(p_action text, p jsonb def
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); st clinic_finance.ec_settings%rowtype; b clinic_finance.ec_post_batches%rowtype; mv clinic_finance.partner_moves%rowtype;
   cp clinic_finance.ec_claim_payments%rowtype; tok uuid; amt numeric; ids uuid[]; tot numeric; ctot numeric; ptot numeric; r record; e uuid; bal numeric;
-  pend numeric; unwritten numeric; aud jsonb; cl record; ours_ numeric; n int; au clinic_finance.platform_audits%rowtype; zs clinic_finance.month_end_settlements%rowtype;
+  pend numeric; unwritten numeric; fbal numeric; xbal numeric; aud jsonb; cl record; ours_ numeric; n int; au clinic_finance.platform_audits%rowtype; zs clinic_finance.month_end_settlements%rowtype;
   sh uuid; pid uuid; ok boolean; pname text; res jsonb;
 begin
   if me is null then raise exception 'سجل الدخول تاني' using errcode = '42501'; end if;
@@ -462,7 +474,7 @@ begin
 
   if p_action = 'overview' then
     -- the file's balance = what the centre owes م. محمد (charges − payments, the 4650 charges cancel with their -C mirror)
-    select coalesce(sum(case when kind = 'charge' then amount else -amount end), 0) into bal from clinic_finance.ec_movements() where duplicate_of is null;
+    select z.file + z.extra, z.file, z.extra into bal, fbal, xbal from clinic_finance.ec_partner_file_balance() z;
     select coalesce(sum(m.amount), 0) into unwritten from clinic_finance.partner_moves m join clinic_finance.ec_partner_payments x on x.move_id = m.id
       where m.status = 'approved' and not exists (select 1 from clinic_finance.ec_sheet_outbox o where o.op = 'payment_row' and o.ref_id = m.id and o.status = 'done');
     select coalesce(sum(m.amount), 0) into pend from clinic_finance.partner_moves m join clinic_finance.ec_partner_payments x on x.move_id = m.id where m.status = 'pending';
@@ -473,7 +485,7 @@ begin
         'partner_account', st.partner_account, 'last_sync_at', st.last_sync_at, 'last_sync_ok', st.last_sync_ok, 'last_sync_error', st.last_sync_error,
         'last_sync_counts', st.last_sync_counts, 'sheet_write_ok_at', st.sheet_write_ok_at, 'can_edit', public.has_role('super_admin'),
         'file_closing', st.file_closing, 'file_closing_month', st.file_closing_month),
-      'partner', jsonb_build_object('file_balance', bal, 'unwritten', unwritten, 'balance', bal - unwritten, 'pending', pend,
+      'partner', jsonb_build_object('file_balance', fbal, 'extra', xbal, 'unwritten', unwritten, 'balance', bal - unwritten, 'pending', pend,
         'ledger_balance', clinic_finance.partner_balance(st.partner_account),
         'opening_before', (select coalesce(sum(case when kind = 'charge' then amount else -amount end), 0) from clinic_finance.ec_movements()
                            where duplicate_of is null and coalesce(day, (month || '-01')::date) < st.posting_from),
@@ -586,7 +598,7 @@ begin
     select id into pid from clinic_finance.partners where account = st.partner_account and active;
     if pid is null then raise exception 'حساب الشريك مش متاح'; end if;
     perform 1 from clinic_finance.partners where id = pid for update;
-    select coalesce(sum(case when kind = 'charge' then amount else -amount end), 0) into bal from clinic_finance.ec_movements() where duplicate_of is null;
+    select z.file + z.extra, z.file, z.extra into bal, fbal, xbal from clinic_finance.ec_partner_file_balance() z;
     select coalesce(sum(m.amount), 0) into unwritten from clinic_finance.partner_moves m join clinic_finance.ec_partner_payments x on x.move_id = m.id
       where m.status = 'pending' or (m.status = 'approved' and not exists (select 1 from clinic_finance.ec_sheet_outbox o where o.op = 'payment_row' and o.ref_id = m.id and o.status = 'done'));
     if amt > bal - unwritten then raise exception 'المبلغ أكبر من رصيد محمد (%)', round(bal - unwritten, 2); end if;
