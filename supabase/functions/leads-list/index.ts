@@ -44,6 +44,8 @@ async function getCallerAdmin(req) {
     extra_roles: (extra ?? []).map((r)=>r.role)
   };
 }
+// «فصل الأرقام المالية»: same list as public.money_scope() = 'all'
+const MONEY_ALL_ROLES = ["super_admin", "general_manager", "financial_manager", "accountant"];
 function roleIn(caller, roles) {
   return roles.includes(caller.role) || (caller.extra_roles ?? []).some((r)=>roles.includes(r));
 }
@@ -80,12 +82,14 @@ Deno.serve(async (req)=>{
     error: "غير مصرح — سجّل دخولك تاني"
   }, 401);
   const archiveAccess = caller.has_leads_archive_access === true;
+  // financial manager / accountant reach the income stats only (owner answer 7, 2026-12-01), not the leads list itself
+  const statsCall = new URL(req.url).searchParams.get("stats") === "1";
   if (!archiveAccess && !roleIn(caller, [
     "reception",
     "customer_service",
     "general_manager",
     "super_admin"
-  ])) return json({
+  ]) && !(statsCall && roleIn(caller, MONEY_ALL_ROLES))) return json({
     error: "مفيش صلاحية موديول الليدز"
   }, 403);
   const url = new URL(req.url);
@@ -114,10 +118,7 @@ Deno.serve(async (req)=>{
     });
   }
   if (url.searchParams.get("stats") === "1") {
-    if (!archiveAccess && !roleIn(caller, [
-      "general_manager",
-      "super_admin"
-    ])) return json({
+    if (!archiveAccess && !roleIn(caller, MONEY_ALL_ROLES)) return json({
       error: "تقارير الليدز تحتاج صلاحية أرشيف الليدز أو دور إداري"
     }, 403);
     const fromDate = url.searchParams.get("from")?.trim() || null;
@@ -195,16 +196,19 @@ Deno.serve(async (req)=>{
         total: incomeByDept[dept].total,
         invoices_count: incomeByDept[dept].count
       })).sort((a, b)=>b.total - a.total);
+    // «فصل الأرقام المالية» (owner 2026-12-01): income figures only for the money roles (super / GM / financial manager /
+    // accountant, primary or extra role); everyone else allowed here (the leads-archive grant) gets the counts only.
+    const moneyAll = roleIn(caller, MONEY_ALL_ROLES);
     return json({
       open: totalOpen ?? 0,
       closed: totalClosed ?? 0,
       booked: totalBooked ?? 0,
       by_status: statusCounts,
       by_acquisition_type: acquisitionCounts,
-      total_income: totalIncome,
+      ...(moneyAll ? { total_income: totalIncome } : { money_hidden: true }),
       invoices_count: (invoicesRes.data ?? []).length,
-      income_by_employee: incomeByEmployeeArr,
-      income_by_department: incomeByDeptArr,
+      income_by_employee: moneyAll ? incomeByEmployeeArr : incomeByEmployeeArr.map(({ total: _t, ...r })=>r).sort((a, b)=>b.invoices_count - a.invoices_count),
+      income_by_department: moneyAll ? incomeByDeptArr : incomeByDeptArr.map(({ total: _t, ...r })=>r).sort((a, b)=>b.invoices_count - a.invoices_count),
       filter_from: fromDate,
       filter_to: toDate
     });

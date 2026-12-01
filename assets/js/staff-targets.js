@@ -62,16 +62,28 @@
       (pace != null ? '<span class="st-pace" style="right:' + pace.toFixed(1) + '%" title="المفروض النهارده"></span>' : '') + '</div>' +
       '<div class="st-row st-muted st-small"><span>' + (m.expected != null ? 'المفروض النهارده: ' + num(m.expected) : '') + '</span>' + chip + '</div></div>';
   }
+  function daysLabel(d) { d = Number(d); return d === 0.5 ? 'نص يوم' : d === 1 ? 'يوم' : d === 2 ? 'يومين' : num(d, 1) + ' يوم'; }
+  // owner 2026-12-01: 1 تنبيه لفظي، 2 تنبيه لفظي، 3 نص يوم، 4 يوم، 5 يومين (the 6th — a proposed dismissal — goes to the management only)
+  var LADDER = [['verbal_warning', 'تنبيه لفظي أول'], ['verbal_warning', 'تنبيه لفظي تاني'], ['deduction', 'خصم نص يوم'], ['deduction', 'خصم يوم'], ['deduction', 'خصم يومين']];
   function commitmentHtml(c) {
     if (!c || !c.enabled) return '<section class="st-card"><h3>الالتزام</h3><p class="st-muted">قاعدة الالتزام مش متفعّلة لقسمك.</p></section>';
-    var ev = (c.events || []).filter(function (e) { return e.status !== 'rejected'; }), warns = ev.filter(function (e) { return e.action === 'verbal_warning'; });
+    var ev = (c.events || []).filter(function (e) { return e.status !== 'rejected' && e.action !== 'dismissal'; });
     var line = function (on, text) { return '<div class="st-warn"><span class="st-dot' + (on ? ' st-dot-on' : '') + '"></span>' + text + '</div>'; };
-    var deds = ev.filter(function (e) { return e.action === 'deduction'; });
-    return '<section class="st-card" data-st-commitment><h3>الالتزام</h3><p class="st-muted st-small">3 أيام شغل ورا بعض من غير ولا حالة = تنبيه</p>' +
-      line(!!warns[0], 'تنبيه لفظي أول' + (warns[0] ? ' — ' + esc(day(warns[0].to)) : '')) +
-      line(!!warns[1], 'تنبيه لفظي تاني' + (warns[1] ? ' — ' + esc(day(warns[1].to)) : '')) +
-      line(deds.length > 0, deds.length ? deds.map(function (d) { return 'خصم ' + (Number(d.days) === 2 ? 'يومين' : 'يوم') + ' — ' + esc(day(d.to)) + ' (' + (d.status === 'approved' ? 'اتعتمد' : 'مستني قرار') + ')'; }).join('<br>') : 'بعد كده: خصم يوم (أسبوع كامل = يومين)') +
-      '<p class="st-muted st-small">العدّاد بيبدأ من الأول كل 3 شهور (من ' + esc(day(c.quarter_start)) + ')</p></section>';
+    return '<section class="st-card" data-st-commitment><h3>الالتزام</h3><p class="st-muted st-small">3 أيام شغل ورا بعض من غير ولا حالة، وزميل في قسمك ونفس ورديتك سجّل حالات = خطوة. لو الوردية كلها كانت هادية أو كنت لوحدك فيها، اليوم مش بيتحسب. والتحصيل ملوش دعوة بالخصم.</p>' +
+      LADDER.map(function (l, i) {
+        var e = ev.filter(function (x) { return Number(x.occurrence) === i + 1 && x.kind !== 'week'; })[0];
+        var text = e ? (e.action === 'deduction' ? 'خصم ' + daysLabel(e.days) : l[1]) + ' — ' + esc(day(e.to)) + (e.action === 'deduction' ? ' (' + (e.status === 'approved' ? 'اتعتمد' : 'مستني قرار') + ')' : '') : l[1];
+        return line(!!e, text);
+      }).join('') +
+      '<p class="st-muted st-small">أسبوع شغل كامل من غير حالات بيطلّع الخطوة لدرجة أعلى. العدّاد بيبدأ من الأول كل 3 شهور (من ' + esc(day(c.quarter_start)) + ')</p></section>';
+  }
+  // incentive = % of the salary (owner 2026-12-01): monthly on the month's salary, yearly on the last month of the year
+  function incentiveHtml(x, tiers) {
+    if (x.period === 'quarter' || !tiers.length) return '<p class="st-muted st-small" data-st-incentive>الحافز شهري وسنوي — اختار «الشهر» أو «السنة» عشان تشوفه.</p>';
+    return '<div data-st-incentive><p class="st-muted st-small">' + (x.incentive_kind === 'year' ? 'الحافز السنوي (نسبة من راتب آخر شهر في السنة)' : 'الحافز الشهري (نسبة من راتبك)') + '</p>' +
+      '<div class="st-tiers">' + tiers.map(function (t) {
+        return '<div class="' + (t.reached ? 'st-got' : '') + '">' + t.tier + '%<br><b>' + num(t.pct, 2) + '% من الراتب</b>' + (t.amount != null ? '<br><span class="st-small">= ' + num(t.amount) + '</span>' : '') + '</div>';
+      }).join('') + '</div>' + (x.salary_known === false ? '<p class="st-muted st-small">مرتبك مش متسجّل في عقد عمل معتمد — اسأل الموارد البشرية.</p>' : '') + '</div>';
   }
   function openMine() {
     var d = openDialog('st-mine', 'التارجت بتاعي'), body = d.querySelector('[data-st-body]'), period = 'month';
@@ -85,7 +97,7 @@
           (days.quiet ? ' · ' + num(days.quiet) + ' يوم هادي مش محسوب' : '') + '</p>' +
           '<div class="st-seg" role="group" aria-label="المدة">' + PERIODS.map(function (p) { return '<button type="button" data-st-period="' + p[0] + '"' + (p[0] === period ? ' class="st-on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + p[1] + '</button>'; }).join('') + '</div>' +
           (x.metrics || []).map(function (m) { return metricHtml(m, x); }).join('') +
-          '<p class="st-muted st-small">الحافز</p>' + (tiers.length ? '<div class="st-tiers">' + tiers.map(function (t) { return '<div class="' + (t.reached ? 'st-got' : '') + '">' + t.tier + '%<br><b>' + num(t.amount) + '</b></div>'; }).join('') + '</div>' : '<p class="st-muted st-small">الحافز لسه ما اتحددش.</p>') +
+          incentiveHtml(x, tiers) +
           '</section>' + commitmentHtml(x.commitment);
         body.querySelectorAll('[data-st-period]').forEach(function (b) { b.onclick = function () { period = b.getAttribute('data-st-period'); load(); }; });
       }).catch(function (e) { if (d.isConnected) body.innerHTML = '<p class="st-error" role="alert">' + esc(msg(e)) + '</p>'; })
@@ -103,6 +115,11 @@
       showErr('');
       return p.then(function () { if (okText) toast(okText); return load(); }).catch(function (e) { showErr(msg(e)); });
     }
+    // quarter / year: the explicit target when the owner set one, else the sum of the months (owner 2026-12-01)
+    function periodCell(mc, ma, k) {
+      var c = mc[k + '_explicit'] != null ? mc[k + '_explicit'] : mc[k], a = ma[k + '_explicit'] != null ? ma[k + '_explicit'] : ma[k];
+      return (c != null ? num(c) : '—') + ' / ' + (a != null ? num(a) : '—') + (mc[k + '_explicit'] != null || ma[k + '_explicit'] != null ? '' : '<div class="st-muted st-small">مجموع الشهور</div>');
+    }
     function targetsTab() {
       var rows = (data.depts || []).map(function (dp) {
         var mc = dp.metrics[0] || {}, ma = dp.metrics[1] || {}, inc = {}, pend = [];
@@ -110,8 +127,8 @@
         dp.metrics.forEach(function (m) { (m.pending || []).forEach(function (p) { pend.push({ id: p.id, target: p.target, by: p.by, metric: m.label, isTarget: true }); }); });
         return '<tr data-st-dept="' + esc(dp.dept) + '"><td><b>' + esc(dp.label) + '</b> — ' + (dp.dept === 'center' ? 'الفرع كله' : 'لكل موظف') + '</td>' +
           '<td>' + (mc.month != null ? num(mc.month) + ' ' + COUNT_UNIT[dp.dept] : '—') + '</td><td>' + num(ma.month) + '</td>' +
-          '<td>' + num(ma.quarter) + '</td><td>' + num(ma.year) + '</td>' +
-          '<td>' + [100, 110, 120].map(function (t) { return inc[t] != null ? num(inc[t]) : '—'; }).join(' / ') + '</td>' +
+          '<td>' + periodCell(mc, ma, 'quarter') + '</td><td>' + periodCell(mc, ma, 'year') + '</td>' +
+          '<td>' + (data.settings && data.settings.incentive_month_pct ? data.settings.incentive_month_pct.map(function (v) { return num(v, 2) + '%'; }).join(' / ') + ' من الراتب' : '—') + '</td>' +
           '<td>' + (data.can_propose ? '<button type="button" class="st-btn" data-st-edit="' + esc(dp.dept) + '">تعديل</button>' : '') + '</td></tr>' +
           pend.map(function (p) {
             return '<tr class="st-pending"><td colspan="5">مستني اعتماد المالك: ' + (p.isTarget ? esc(p.metric) + ' = ' + num(p.target) : 'حافز ' + p.tier + '% = ' + num(p.amount)) + (p.by ? ' — اقتراح ' + esc(p.by) : '') + '</td><td colspan="2">' +
@@ -119,11 +136,16 @@
           }).join('');
       }).join('');
       var s = data.settings || {};
-      return '<div class="st-table-wrap"><table class="st-table"><thead><tr><th>القسم</th><th>العدد (شهري)</th><th>المبلغ (شهري)</th><th>3 شهور</th><th>السنة</th><th>الحافز 100% / 110% / 120%</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<p class="st-muted st-small">إنت اللي بتحط الأرقام. التارجت الشخصي بيصغر على قد أيام الإجازة والغياب والأيام الهادية. أي تعديل من حد غيرك بيستنى اعتمادك.</p>' +
+      return '<div class="st-table-wrap"><table class="st-table"><thead><tr><th>القسم</th><th>العدد (شهري)</th><th>المبلغ (شهري)</th><th>3 شهور (عدد / مبلغ)</th><th>السنة (عدد / مبلغ)</th><th>الحافز الشهري 100% / 110% / 120%</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="st-muted st-small">إنت اللي بتحط الأرقام. التارجت الشخصي بيصغر على قد أيام الإجازة والغياب والأيام الهادية. أي تعديل من حد غيرك بيستنى اعتمادك. الحافز السنوي: ' +
+          (s.incentive_year_pct ? s.incentive_year_pct.map(function (v) { return num(v, 2) + '%'; }).join(' / ') : '—') + ' من راتب آخر شهر في السنة.</p>' +
         '<div data-st-editor></div>' +
         (data.can_settings ? '<details class="st-adv" data-st-settings><summary>خيارات متقدمة — إعدادات الالتزام</summary><form data-st-settings-form class="st-form">' +
-          '<label>حد اليوم الهادي (عدد زيارات المركز كله في اليوم — اللي تحته مش بيتحسب)<input type="number" min="1" name="quiet_day_visits" value="' + esc(s.quiet_day_visits == null ? '' : s.quiet_day_visits) + '" placeholder="فاضي = مش متفعّل"></label>' +
+          '<label>اليوم الهادي — أقل عدد حالات لزميل في نفس القسم عشان يوم الصفر يتحسب<input type="number" min="1" name="peer_min_cases" value="' + esc(s.peer_min_cases == null ? '' : s.peer_min_cases) + '"></label>' +
+          '<label>حد اليوم الهادي القديم (زيارات المركز كله) — اتستبدل بمقارنة الزملاء ومش مستخدم<input type="number" min="1" name="quiet_day_visits" value="' + esc(s.quiet_day_visits == null ? '' : s.quiet_day_visits) + '" disabled></label>' +
+          '<label>أسبوع شغل كامل من غير حالات بيطلّع الخطوة كام درجة (0 = مفيش)<input type="number" min="0" max="3" name="week_extra_steps" value="' + esc(s.week_extra_steps == null ? '' : s.week_extra_steps) + '"></label>' +
+          '<fieldset' + (data.is_approver ? '' : ' disabled') + '><legend>الحافز الشهري — % من الراتب عند 100% / 110% / 120%' + (data.is_approver ? '' : ' (المالك بس)') + '</legend>' + [0, 1, 2].map(function (i) { return '<input type="number" min="0" max="100" step="0.5" name="mpct' + i + '" aria-label="الحافز الشهري ' + [100, 110, 120][i] + '%" value="' + esc(s.incentive_month_pct ? s.incentive_month_pct[i] : '') + '">'; }).join('') + '</fieldset>' +
+          '<fieldset' + (data.is_approver ? '' : ' disabled') + '><legend>الحافز السنوي — % من راتب آخر شهر عند 100% / 110% / 120%' + (data.is_approver ? '' : ' (المالك بس)') + '</legend>' + [0, 1, 2].map(function (i) { return '<input type="number" min="0" max="100" step="0.5" name="ypct' + i + '" aria-label="الحافز السنوي ' + [100, 110, 120][i] + '%" value="' + esc(s.incentive_year_pct ? s.incentive_year_pct[i] : '') + '">'; }).join('') + '</fieldset>' +
           '<label>سقف الخصم في الشهر (أيام — قانون العمل)<input type="number" min="0.5" step="0.5" name="deduction_cap_days" value="' + esc(s.deduction_cap_days == null ? '' : s.deduction_cap_days) + '" placeholder="فاضي = من غير سقف"></label>' +
           '<label>«أسبوع شغل كامل» = كام يوم تقويم<input type="number" min="5" max="14" name="week_calendar_days" value="' + esc(s.week_calendar_days) + '"></label>' +
           '<label>بداية العدّ (أي يوم قبله مش بيتحسب)<input type="date" name="start_day" value="' + esc(day(s.start_day)) + '"></label>' +
@@ -139,8 +161,13 @@
       var box = body.querySelector('[data-st-editor]'), inc = {};
       (dp.incentives || []).forEach(function (i) { if (i.status === 'approved') inc[i.tier] = i.amount; });
       box.innerHTML = '<form class="st-form st-card" data-st-edit-form><div class="st-form-head"><h3>تارجت ' + esc(dp.label) + ' — ' + esc(monthLabel(data.month)) + '</h3><button type="button" class="st-x" data-st-edit-close aria-label="إغلاق التعديل">' + X_ICON + '</button></div>' +
-        dp.metrics.map(function (m) { return '<label>' + esc(m.label) + ' (شهري' + (dept === 'center' ? '' : '، لكل موظف') + ')<input type="number" min="0" step="any" name="' + esc(m.metric) + '" value="' + esc(m.month == null ? '' : m.month) + '"></label>'; }).join('') +
-        [100, 110, 120].map(function (t) { return '<label>الحافز عند ' + t + '%<input type="number" min="0" step="any" name="tier' + t + '" value="' + esc(inc[t] == null ? '' : inc[t]) + '"></label>'; }).join('') +
+        dp.metrics.map(function (m) {
+          var who = dept === 'center' ? '' : '، لكل موظف';
+          return '<label>' + esc(m.label) + ' (شهري' + who + ')<input type="number" min="0" step="any" name="' + esc(m.metric) + '" value="' + esc(m.month == null ? '' : m.month) + '"></label>' +
+            '<label>' + esc(m.label) + ' (3 شهور' + who + ')<input type="number" min="0" step="any" name="' + esc(m.metric) + '__quarter" value="' + esc(m.quarter_explicit == null ? '' : m.quarter_explicit) + '" placeholder="فاضي = مجموع الشهور"></label>' +
+            '<label>' + esc(m.label) + ' (السنة' + who + ')<input type="number" min="0" step="any" name="' + esc(m.metric) + '__year" value="' + esc(m.year_explicit == null ? '' : m.year_explicit) + '" placeholder="فاضي = مجموع الشهور"></label>';
+        }).join('') +
+        '<p class="st-muted st-small">الحافز بقى نسبة من الراتب (من «خيارات متقدمة»)، مش مبلغ ثابت.</p>' +
         '<label>ملاحظة<input type="text" name="note" maxlength="300"></label><button type="submit" class="st-btn st-p" data-st-save-targets>' + (data.is_approver ? 'حفظ واعتماد' : 'ابعت للاعتماد') + '</button></form>';
       box.querySelector('[data-st-edit-close]').onclick = function () { box.innerHTML = ''; };
       box.querySelector('form').onsubmit = function (e) {
@@ -150,9 +177,12 @@
           var p = { metric: m.metric, target: Number(v), month: data.month, note: note }; if (dept !== 'center') p.role = dept;
           jobs.push(function () { return rpc('report_targets_admin', { p_action: 'set', p_payload: p }); });
         });
-        [100, 110, 120].forEach(function (t) {
-          var v = f['tier' + t].value; if (v === '' || Number(v) === Number(inc[t])) return;
-          jobs.push(function () { return rpc('staff_targets_admin', { p_action: 'incentive_set', p_payload: { dept: dept, tier: t, amount: Number(v), note: note } }); });
+        dp.metrics.forEach(function (m) {
+          ['quarter', 'year'].forEach(function (k) {
+            var v = f[m.metric + '__' + k].value; if (v === '' || Number(v) === Number(m[k + '_explicit'])) return;
+            var p = { metric: m.metric, target: Number(v), month: data.month, period: k, note: note }; if (dept !== 'center') p.role = dept;
+            jobs.push(function () { return rpc('report_targets_admin', { p_action: 'set', p_payload: p }); });
+          });
         });
         if (!jobs.length) { box.innerHTML = ''; return; }
         act(jobs.reduce(function (p, j) { return p.then(j); }, Promise.resolve()), data.is_approver ? 'اتحفظ واتعتمد' : 'اتبعت للمالك يعتمده');
@@ -173,7 +203,8 @@
         peopleRows() + '</tbody></table></div>';
     }
     function actionChip(e) {
-      return e.action === 'verbal_warning' ? '<span class="st-chip st-late">تنبيه لفظي</span>' : '<span class="st-chip st-neg">خصم ' + (Number(e.days) === 2 ? 'يومين' : 'يوم') + '</span>';
+      if (e.action === 'dismissal') return '<span class="st-chip st-neg st-dismiss">فصل مقترح</span><div class="st-small st-neg-text">لازم إجراءات قانونية — راجع المستشار. السيستم ما بينفّذش فصل.</div>';
+      return e.action === 'verbal_warning' ? '<span class="st-chip st-late">تنبيه لفظي</span>' : '<span class="st-chip st-neg">خصم ' + daysLabel(e.days) + '</span>';
     }
     var ORD = ['الأولى', 'التانية', 'التالتة', 'الرابعة', 'الخامسة', 'السادسة'];
     function queueTab() {
@@ -183,14 +214,26 @@
           var over = cap != null && e.action === 'deduction' && Number(e.month_days) + Number(e.days) > Number(cap);
           return '<tr data-st-event="' + esc(e.id) + '"><td>' + esc(e.name) + '</td><td>' + esc(e.dept_label) + '</td><td>' + esc(day(e.from)) + ' ← ' + esc(day(e.to)) + ' (' + num(e.work_days) + ' أيام شغل، 0 حالة)</td><td>' + (ORD[e.occurrence - 1] || num(e.occurrence)) + '</td><td>' + actionChip(e) +
             (e.amount_preview != null ? '<div class="st-muted st-small">' + num(e.amount_preview, 2) + ' ج.م</div>' : '') + (over ? '<div class="st-chip st-neg st-small">هيعدّي السقف</div>' : '') + '</td><td class="st-actions">' +
-            (e.action === 'verbal_warning' ? '<button type="button" class="st-btn" data-st-notify="' + esc(e.id) + '">اتبلّغ</button>'
+            (e.action === 'dismissal' ? '<button type="button" class="st-btn st-r" data-st-notify="' + esc(e.id) + '">اطّلعت</button>'
+              : e.action === 'verbal_warning' ? '<button type="button" class="st-btn" data-st-notify="' + esc(e.id) + '">اتبلّغ</button>'
               : '<button type="button" class="st-btn st-p" data-st-ok="' + esc(e.id) + '">اعتمد</button><button type="button" class="st-btn st-r" data-st-no="' + esc(e.id) + '">ارفض</button>') + '</td></tr>';
         }).join('') : '<tr><td colspan="6" class="st-muted">مفيش حاجة مستنية قرار</td></tr>') + '</tbody></table></div>' +
         '<div data-st-confirm></div>' +
         '<details class="st-adv"><summary>اللي اتقرر قبل كده (' + num((data.history || []).length) + ')</summary><div class="st-table-wrap"><table class="st-table"><tbody>' + (data.history || []).map(function (h) {
-          return '<tr><td>' + esc(h.name) + '</td><td>' + esc(day(h.from)) + ' ← ' + esc(day(h.to)) + '</td><td>' + actionChip(h) + '</td><td>' + ({ notified: 'اتبلّغ', approved: 'اتعتمد' + (h.amount != null ? ' — ' + num(h.amount, 2) + ' ج.م' : ''), rejected: 'اترفض' }[h.status] || esc(h.status)) + (h.over_cap ? ' (فوق السقف)' : '') + '</td><td>' + esc(h.decided_by || '') + '</td><td>' + esc(h.note || '') + '</td></tr>';
+          return '<tr><td>' + esc(h.name) + '</td><td>' + esc(day(h.from)) + ' ← ' + esc(day(h.to)) + '</td><td>' + actionChip(h) + '</td><td>' + ({ notified: h.action === 'dismissal' ? 'اطّلعت' : 'اتبلّغ', approved: 'اتعتمد' + (h.amount != null ? ' — ' + num(h.amount, 2) + ' ج.م' : ''), rejected: 'اترفض' }[h.status] || esc(h.status)) + (h.over_cap ? ' (فوق السقف)' : '') + '</td><td>' + esc(h.decided_by || '') + '</td><td>' + esc(h.note || '') + '</td></tr>';
         }).join('') + '</tbody></table></div></details>' +
-        '<div class="st-note">مش بيتحسب: أيام الإجازة والغياب المسجّل والإجازات الرسمية، والأيام اللي المركز كله كان فيها هادي (تحت رقم إنت تحدده). الخصم ما بيتنفذش غير لما إنت أو الموارد البشرية تعتمده، وبيدخل المرتب من مسار الجزاءات. قانون العمل حاطط سقف للخصم في الشهر — حطّه من «خيارات متقدمة» بعد ما تراجعه مع المستشار.</div>';
+        '<div class="st-note">الخطوات جوه الـ3 شهور: تنبيه لفظي، تنبيه لفظي، خصم نص يوم، خصم يوم، خصم يومين، وبعدين «فصل مقترح» (تنبيه ليك وللموارد البشرية بس، ومحتاج إجراءات قانونية). مش بيتحسب: أيام الإجازة والغياب المسجّل والإجازات الرسمية، والأيام اللي القسم كله كان فيها هادي أو الموظف كان لوحده. الخصم ما بيتنفذش غير لما إنت أو الموارد البشرية تعتمده، وبيدخل المرتب من مسار الجزاءات. قانون العمل حاطط سقف للخصم في الشهر — حطّه من «خيارات متقدمة» بعد ما تراجعه مع المستشار.</div>';
+    }
+    function incentTab() {
+      var list = data.incentives_due || [];
+      return '<h3 class="st-sub">الحوافز المستحقة — ' + esc(monthLabel(data.month)) + '</h3><div class="st-table-wrap"><table class="st-table"><thead><tr><th>الموظف</th><th>القسم</th><th>النوع</th><th>التحقيق</th><th>الحافز</th><th></th></tr></thead><tbody>' +
+        (list.length ? list.map(function (x) {
+          return '<tr data-st-incent="' + esc(x.admin_id) + '"><td>' + esc(x.name) + '</td><td>' + esc(x.dept_label) + '</td><td>' + (x.kind === 'year' ? 'سنوي' : 'شهري') + '</td><td>' + num(x.achievement, 1) + '% (مستوى ' + num(x.tier) + '%)</td><td>' +
+            num(x.pct, 2) + '% = ' + (x.amount != null ? num(x.amount, 2) + ' ج.م' : '<span class="st-chip st-grey">مفيش عقد عمل بمرتب</span>') + '</td><td class="st-actions">' +
+            (x.status ? '<span class="st-chip st-ok">اتسجّل في المرتب (' + ({ pending: 'مستني مراجعة', approved: 'اتعتمد', rejected: 'اترفض' }[x.status] || esc(x.status)) + ')</span>'
+              : x.amount != null ? '<button type="button" class="st-btn st-p" data-st-pay="' + esc(x.admin_id) + '" data-st-pay-kind="' + esc(x.kind) + '">اعتمد الحافز</button>' : '') + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="st-muted">مفيش حوافز مستحقة للشهر ده (أو الشهر لسه ما خلصش)</td></tr>') + '</tbody></table></div>' +
+        '<p class="st-muted st-small">الحافز ما بيتصرفش لوحده: «اعتمد الحافز» بيسجّله في المرتب كحافز مستني مراجعة الموارد البشرية زي أي إضافة. السنوي بيظهر في شهر ديسمبر بعد ما السنة تخلص.</p>';
     }
     function confirmBox(text, yes, onYes) {
       var box = body.querySelector('[data-st-confirm]');
@@ -212,9 +255,10 @@
     function render() {
       var q = (data.queue || []).length;
       body.innerHTML = '<div class="st-month" role="group" aria-label="شهر التارجت"><button type="button" class="st-btn" data-st-month-prev aria-label="الشهر اللي فات">→</button><b data-st-month-label>' + esc(monthLabel(data.month)) + '</b><button type="button" class="st-btn" data-st-month-next aria-label="الشهر الجاي">←</button></div>' +
-        '<p class="st-error" role="alert" data-st-err hidden></p><div class="st-tabs" role="tablist">' + [['targets', 'التارجت'], ['people', 'متابعة الموظفين'], ['queue', 'التنبيهات والخصومات']].map(function (t) {
-          return '<button type="button" role="tab" data-st-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="st-on"' : '') + '>' + t[1] + (t[0] === 'queue' && q ? ' <span class="st-chip st-late">' + num(q) + '</span>' : '') + '</button>';
-        }).join('') + '</div><div class="st-pane" data-st-pane>' + (tab === 'targets' ? targetsTab() : tab === 'people' ? peopleTab() : queueTab()) + '</div>';
+        '<p class="st-error" role="alert" data-st-err hidden></p><div class="st-tabs" role="tablist">' + [['targets', 'التارجت'], ['people', 'متابعة الموظفين'], ['queue', 'التنبيهات والخصومات'], ['incent', 'الحوافز المستحقة']].map(function (t) {
+          var cnt = t[0] === 'queue' ? q : t[0] === 'incent' ? (data.incentives_due || []).filter(function (x) { return !x.status; }).length : 0;
+          return '<button type="button" role="tab" data-st-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="st-on"' : '') + '>' + t[1] + (cnt ? ' <span class="st-chip st-late">' + num(cnt) + '</span>' : '') + '</button>';
+        }).join('') + '</div><div class="st-pane" data-st-pane>' + (tab === 'targets' ? targetsTab() : tab === 'people' ? peopleTab() : tab === 'incent' ? incentTab() : queueTab()) + '</div>';
       labelCells(body);
       body.querySelectorAll('[data-st-tab]').forEach(function (b) { b.onclick = function () { tab = b.getAttribute('data-st-tab'); render(); }; });
       var shift = function (k) { var d = new Date(String(data.month).slice(0, 10) + 'T12:00:00'); d.setMonth(d.getMonth() + k); month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; load(); };
@@ -231,12 +275,15 @@
       if (sf) sf.onsubmit = function (e) {
         e.preventDefault();
         var p = { reason: sf.reason.value, quiet_day_visits: sf.quiet_day_visits.value, deduction_cap_days: sf.deduction_cap_days.value, week_calendar_days: sf.week_calendar_days.value,
-          start_day: sf.start_day.value, incentive_basis: sf.incentive_basis.value, enabled_depts: [].slice.call(sf.querySelectorAll('input[name=dept]:checked')).map(function (i) { return i.value; }) };
+          start_day: sf.start_day.value, incentive_basis: sf.incentive_basis.value, peer_min_cases: sf.peer_min_cases.value, week_extra_steps: sf.week_extra_steps.value, enabled_depts: [].slice.call(sf.querySelectorAll('input[name=dept]:checked')).map(function (i) { return i.value; }) };
+        delete p.quiet_day_visits;  // replaced by the colleagues comparison — not sent any more
+        if (data.is_approver) { p.incentive_month_pct = [0, 1, 2].map(function (i) { return Number(sf['mpct' + i].value); }); p.incentive_year_pct = [0, 1, 2].map(function (i) { return Number(sf['ypct' + i].value); }); }
         act(rpc('staff_targets_admin', { p_action: 'settings', p_payload: p }), 'الإعدادات اتحفظت');
       };
       var s = body.querySelector('[data-st-search]');
       if (s) s.oninput = function () { query = s.value.trim(); body.querySelector('[data-st-people-body]').innerHTML = peopleRows(); labelCells(body); };
-      body.querySelectorAll('[data-st-notify]').forEach(function (b) { b.onclick = function () { act(rpc('staff_commitment_decide', { p_event: b.getAttribute('data-st-notify'), p_action: 'notify', p_payload: {} }), 'اتسجّل إن التنبيه اتبلّغ'); }; });
+      body.querySelectorAll('[data-st-notify]').forEach(function (b) { b.onclick = function () { act(rpc('staff_commitment_decide', { p_event: b.getAttribute('data-st-notify'), p_action: 'notify', p_payload: {} }), 'اتسجّل'); }; });
+      body.querySelectorAll('[data-st-pay]').forEach(function (b) { b.onclick = function () { act(rpc('staff_targets_admin', { p_action: 'incentive_pay', p_payload: { admin_id: b.getAttribute('data-st-pay'), kind: b.getAttribute('data-st-pay-kind'), month: data.month } }), 'الحافز اتسجّل في المرتب'); }; });
       body.querySelectorAll('[data-st-ok]').forEach(function (b) {
         b.onclick = function () {
           var id = b.getAttribute('data-st-ok');
