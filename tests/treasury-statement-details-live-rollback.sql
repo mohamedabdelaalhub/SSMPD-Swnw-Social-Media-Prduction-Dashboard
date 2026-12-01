@@ -27,25 +27,39 @@ begin
   if current_setting('td_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
   if to_regprocedure('public.money_scope()') is null then raise exception 'طبّق فصل الأرقام PR1 الأول'; end if;
   -- the collection register with the latest cash collection, the main treasury
+  -- خزينة مازن (by name) when it exists, else the collection register with the latest cash collection
   insert into td_targets
   select 'collection register', null, fs.register_id, (max(p.created_at) at time zone 'Africa/Cairo')::date
     from clinic_reception.payments p join clinic_reception.workspaces w on w.id = p.workspace_id and w.mode = 'live'
     join clinic_reception.shifts rs on rs.id = p.shift_id join clinic_finance.shifts fs on fs.id = rs.finance_shift_id
-   where p.method = 'cash' group by fs.register_id order by max(p.created_at) desc limit 1;
+    join clinic_finance.registers g on g.id = fs.register_id
+   where p.method = 'cash' group by fs.register_id, g.name order by (g.name like '%مازن%') desc, max(p.created_at) desc limit 1;
   insert into td_targets
   select 'main treasury', null, g.id, coalesce((select max(e.business_date) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where l.account = g.account_code), current_date)
     from clinic_finance.registers g where g.treasury_kind = 'main' order by g.created_at limit 1;
   insert into td_targets select 'general ledger (collection register account)', g.account_code, null, t.day
     from td_targets t join clinic_finance.registers g on g.id = t.reg where t.call = 'collection register';
+  -- the finance account the main chat named (cfa7a0c3…), with its real scope
+  insert into td_people select 'cfa7a0c3 (' || a.role || ')', a.user_id, 'pending' from public.admins a where a.id::text like 'cfa7a0c3%' and a.user_id is not null;
+  -- a plain reception account (no extra finance role): refused, or the previous answer without names
+  insert into td_people select 'reception', a.user_id, 'other' from public.admins a where a.active and a.user_id is not null and a.role = 'reception'
+     and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin)) order by a.created_at limit 1;
   for r in select * from (values ('financial_manager'), ('accountant')) v(role) loop
     insert into td_people select r.role, a.user_id, 'all' from public.admins a where a.active and a.user_id is not null and a.role = r.role order by a.created_at limit 1;
   end loop;
   insert into td_people select 'extra finance role (' || a.role || ' + ' || x.role || ')', a.user_id, 'all' from public.admin_extra_roles x join public.admins a on a.id = x.admin_id
    where a.active and a.user_id is not null and x.role = any(fin) and a.role <> all(fin) limit 2;
   insert into td_people select 'not a finance role (' || a.role || ')', a.user_id, 'other' from public.admins a
-   where a.active and a.user_id is not null and a.role <> all(fin) and a.role in ('reception', 'customer_service', 'page_manager')
+   where a.active and a.user_id is not null and a.role <> all(fin) and a.role in ('customer_service', 'page_manager')
      and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin)) order by a.created_at limit 1;
+  for r in select * from td_people where kind = 'pending' loop
+    perform pg_temp.td_as(r.user_id);
+    update td_people set kind = case when public.money_scope() = 'all' then 'all' else 'other' end where user_id = r.user_id and kind = 'pending';
+    execute 'reset role';
+  end loop;
   insert into td_res(step, who, expected, actual, ok) values
+    ('cfa7a0c3 is a finance account', coalesce((select label || ' → ' || kind from td_people where label like 'cfa7a0c3%'), 'not found'), 'present with scope all',
+     coalesce((select kind from td_people where label like 'cfa7a0c3%'), 'none'), exists (select 1 from td_people where label like 'cfa7a0c3%' and kind = 'all')),
     ('targets', (select string_agg(call || ' ' || coalesce(reg::text, code) || ' @ ' || day, ' | ') from td_targets), 'a collection register + the main treasury', (select count(*)::text from td_targets),
      exists (select 1 from td_targets where call = 'collection register') and exists (select 1 from td_targets where call = 'main treasury')),
     ('accounts', (select string_agg(label, ', ') from td_people), 'one finance account at least', (select count(*)::text from td_people), exists (select 1 from td_people where kind = 'all'));
