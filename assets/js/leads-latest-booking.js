@@ -74,9 +74,14 @@
     if (!holder) return;
     var r = await client.rpc('lead_collected', { p_lead: lead.id });
     if (!box.isConnected || r.error || !r.data) return;
-    var amount = Number(r.data.collected || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    holder.innerHTML = row('إجمالي المحصّل من العميل', amount + ' ج.م') + row('عدد الزيارات', String(r.data.visits || 0)) +
-      row('تاريخ آخر تحصيل', r.data.last_collected_at || '—');
+    // «فصل الأرقام المالية» (2026-12-01): a role outside the money roles gets the visit count only (money_hidden)
+    if (r.data.money_hidden || r.data.collected == null) {
+      holder.innerHTML = row('عدد الزيارات', String(r.data.visits || 0));
+    } else {
+      var amount = Number(r.data.collected || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+      holder.innerHTML = row('إجمالي المحصّل من العميل', amount + ' ج.م') + row('عدد الزيارات', String(r.data.visits || 0)) +
+        row('تاريخ آخر تحصيل', r.data.last_collected_at || '—');
+    }
     holder.hidden = false;
   }
   async function mount(modal, lead, opts) {
