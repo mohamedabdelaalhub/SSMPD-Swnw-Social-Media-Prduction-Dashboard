@@ -43,7 +43,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       // L1: automatic booking
       await page.evaluate(() => SSMPDRenderLeads.openLeadById("L1")); await page.waitForSelector("[data-ld-last-booking] .ld-lb-grid");
       const card = await page.locator("[data-ld-last-booking]").innerText();
-      for (const s of ["آخر حجز", "3F2A9C41", "كشف جلدية", "د. سامي", "7:30 م", "محجوز", "ديسمبر", "2026"]) assert(card.includes(s), "card shows " + s + " @" + role);
+      for (const s of ["آخر حجز", "تم الربط تلقائيًا — نفس ملف المريض", "3F2A9C41", "كشف جلدية", "د. سامي", "7:30 م", "محجوز", "ديسمبر", "2026"]) assert(card.includes(s), "card shows " + s + " @" + role);
       await page.waitForSelector("[data-ld-lb-money]:not([hidden])");
       const money = await page.locator("[data-ld-lb-money]").innerText();
       for (const m of ["إجمالي المحصّل من العميل", "1,200 ج.م", "عدد الزيارات", "2", "تاريخ آخر تحصيل", "2026-12-03"]) assert(money.includes(m), "collected shows " + m);
@@ -53,6 +53,8 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       assert.deepEqual(await page.evaluate(() => calls.filter((c) => c[0] === "lead_latest_booking").map((c) => c[1])), [{ p_lead: "L1" }], "RPC for this lead only");
       assert.deepEqual(await page.evaluate(() => calls.filter((c) => c[0] === "lead_collected").map((c) => c[1])), [{ p_lead: "L1" }], "collected RPC for this lead only");
       assert.equal(await page.locator("[data-ld-lb-auto]").innerText(), "اتسجّلت أوتوماتيك من حجز الاستقبال");
+      assert.equal(await page.locator("#lm-booking").inputValue(), "RX-x", "an existing booking reference is kept");
+      assert.equal(await page.locator("#lm-booking-date").inputValue(), "2026-12-03", "booking date filled from the linked booking (no typing)");
       assert.equal(await page.locator("#lm-status").inputValue(), "booked_on_system", "manual status select kept");
       assert(await page.locator("#lm-save-status").isVisible(), "«حفظ» kept"); assert(await page.locator(".modal-close").isVisible(), "✕ visible (rule 10)");
       assert(await page.locator(".modal").evaluate((m) => m.scrollWidth <= m.clientWidth + 1), "no sideways scroll in the modal @" + width);
@@ -65,7 +67,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
 
       // ✕ closes (rule 10) — L2: no booking yet
       await page.evaluate(() => SSMPDRenderLeads.openLeadById("L2")); await page.waitForSelector("[data-ld-last-booking] .ld-lb-empty:not(:empty)");
-      await page.waitForFunction(() => /لسه مفيش حجز/.test(document.querySelector("[data-ld-last-booking]").innerText));
+      await page.waitForFunction(() => /لا يوجد حجز مرتبط بهذا العميل[\s\S]*احجز للمريض/.test(document.querySelector("[data-ld-last-booking]").innerText));
       assert.equal(await page.locator("[data-ld-lb-open]").count(), 0); assert.equal(await page.locator("[data-ld-lb-auto]").count(), 0);
       await page.locator(".modal-close").click(); assert.equal(await page.locator(".modal").count(), 0, "✕ closes the lead file");
 
@@ -80,5 +82,5 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       assert.deepEqual(errors, [], role + " " + width); await page.close();
     }
   } finally { await browser.close(); }
-  console.log("PASS lead «آخر حجز»: card per lead (number/service/doctor/day/time/status + collected/visits/last collection, no fee/net, English digits), auto badge, manual status + ✕ kept, «عرض الحجز» opens the booking day in reception, empty/refused states, no button without the booking screen; customer_service + reception x 2 widths.");
+  console.log("PASS lead «آخر حجز»: card per lead (number/service/doctor/day/time/status + collected/visits/last collection, no fee/net, English digits), auto badge, booking number filled, manual status + ✕ kept, «عرض الحجز» opens the booking day in reception, empty/refused states, no button without the booking screen; customer_service + reception x 2 widths.");
 })().catch((e) => { console.error(e); process.exit(1); });
