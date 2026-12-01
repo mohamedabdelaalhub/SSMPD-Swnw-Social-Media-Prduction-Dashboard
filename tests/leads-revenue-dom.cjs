@@ -17,8 +17,9 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       window.XLSX = { utils: { book_new: () => ({}), aoa_to_sheet: (a) => a, book_append_sheet: (wb, s, n) => sheets.push([n, s]) }, writeFile: () => {} };
       window.SSMPDAuth = { currentAdmin: { id: "u1", name: "مدير", role, roles: [role], active: true } };
       const data = {
-        agent: { totals: { bookings: 42, leads: 40, collected: 38450, doctor: 13050, referral: 300, platform: 3200, net: 21900 },
-          rows: [{ key: "a1", label: "منى", bookings: 18, collected: 16200, doctor: 6900, net: 9300 }, { key: "", label: "الاستقبال — دون موظف مسؤول", bookings: 10, collected: 8500, doctor: 3850, net: 4650 }] },
+        agent: { totals: { bookings: 42, leads: 40, collected: 38450, doctor: 13050, referral: 300, platform: 3200, supplies: 1800, ads: 5750, net: 14350 },
+          rows: [{ key: "a1", label: "منى", bookings: 18, collected: 16200, doctor: 6900, referral: 100, platform: 500, supplies: 700, ads: 2000, net: 6000 },
+                 { key: "", label: "دون موظف مسؤول", bookings: 10, collected: 2400, doctor: 1600, referral: 0, platform: 0, supplies: 150, ads: 2250, net: -1600 }] },
         department: { totals: { bookings: 42, collected: 38450, net: 21900 }, rows: [{ key: "جلدية", label: "جلدية", bookings: 20, collected: 20000, doctor: 8000, net: 12000 }] },
         source: { totals: { bookings: 42, collected: 38450, net: 21900 }, rows: [{ key: "whatsapp", label: "whatsapp", bookings: 30, collected: 30000, doctor: 9000, net: 21000 }] },
         campaign: { totals: { bookings: 0, collected: 0, net: 0 }, rows: [] } };
@@ -44,12 +45,20 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       await page.fill("#ld-dash-from", "2026-11-01"); await page.fill("#ld-dash-to", "2026-11-29"); await page.locator("#ld-dash-apply").click();
       await page.waitForSelector("[data-rev-row]");
       const tiles = await page.locator("[data-rev-tiles]").innerText();
-      for (const s of ["حجوزات العملاء المحتملين", "42", "إجمالي الإيرادات المحصّلة", "38,450", "صافي ربح المركز", "21,900", "فواتير مسجّلة يدويًا", "96,400", "مستحقات الأطباء وعمولة المنصات"]) assert(tiles.includes(s), role + " tiles: " + s);
+      for (const s of ["حجوزات العملاء المحتملين", "42", "إجمالي الإيرادات المحصّلة", "38,450", "صافي ربح المركز", "14,350", "فواتير مسجّلة يدويًا", "96,400", "مستحقات الأطباء وعمولة المنصات",
+        "تكلفة المستلزمات:", "تكلفة الإعلانات:"]) assert(tiles.includes(s), role + " tiles: " + s);
+      // calculation strip (2026-12-01): collected − doctor − commissions − supplies − ads = net
+      const calc = await page.locator("[data-rev-calc]").innerText();
+      for (const s of ["الإيرادات المحصّلة", "38,450", "مستحقات الأطباء", "−13,050", "عمولات المنصات والإحالة", "−3,500", "تكلفة المستلزمات", "−1,800", "تكلفة الإعلانات", "−5,750", "14,350"]) assert(calc.includes(s), "calc: " + s);
+      assert(await page.locator("[data-rev-calc] .neg b").first().evaluate((b) => getComputedStyle(b).color) === "rgb(208, 64, 42)", "deductions red");
       assert(await page.locator("text=متاحة للمدير العام ومدير النظام فقط").isVisible());
       const last = await page.evaluate(() => calls.filter((c) => c[0] === "lead_revenue_summary").pop()[1]);
       assert.deepEqual(last, { p_from: "2026-11-01", p_to: "2026-11-29", p_group: "agent" }, "date filter + default group");
       assert.equal(await page.locator("[data-rev-row]").count(), 2);
-      assert((await page.locator("[data-rev-rows]").innerText()).includes("الاستقبال — دون موظف مسؤول"));
+      const rowsText = await page.locator("[data-rev-rows]").evaluate((e) => e.textContent);
+      for (const s of ["دون موظف مسؤول", "مستحقات الأطباء والعمولات", "المستلزمات", "الإعلانات", "7,500", "700", "2,000", "6,000", "−1,600"]) assert(rowsText.includes(s), "rows: " + s);
+      assert.equal(await page.locator("[data-rev-row] .bad").count(), 1, "the negative net is marked");
+      assert.equal(await page.locator("[data-rev-row] .bad").evaluate((b) => getComputedStyle(b).color), "rgb(208, 64, 42)", "negative net red");
       // each «حسب …» button
       for (const [g, expect] of [["department", "جلدية"], ["source", "واتساب"], ["agent", "منى"]]) {
         await page.locator('[data-rev-group="' + g + '"]').click();
@@ -64,7 +73,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       const sh = await page.evaluate(() => sheets.map((s) => s[0]));
       assert(sh.includes("إيرادات العملاء المحتملين") && sh.includes("ملخص"), "Excel sheet added, old sheets kept: " + sh.join(","));
       const rev = await page.evaluate(() => sheets.find((s) => s[0] === "إيرادات العملاء المحتملين")[1]);
-      assert(JSON.stringify(rev).includes("صافي ربح المركز") && JSON.stringify(rev).includes("21900"));
+      assert(JSON.stringify(rev).includes("صافي ربح المركز") && JSON.stringify(rev).includes("14350") && JSON.stringify(rev).includes("تكلفة الإعلانات") && JSON.stringify(rev).includes("5750"), "Excel has supplies / ads / net");
       assert(await page.locator("#ld-export-pdf").isVisible(), "PDF export kept");
       assert(!/[٠-٩]/.test(await page.locator("#ld-dash-body").innerText()), "English digits");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "no sideways scroll @" + width);
@@ -85,5 +94,5 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       assert.deepEqual(errors, [], role); await page.close();
     }
   } finally { await browser.close(); }
-  console.log("PASS lead revenue: manager tiles + definitions + rows, date filter, 4 «حسب» buttons, empty group, Excel sheet, refusal; no block for customer_service / reception; GM + super admin x 2 widths.");
+  console.log("PASS lead revenue: manager tiles + definitions + calc strip (supplies / ads) + rows (fees, supplies, ads, red negative net), date filter, 4 «حسب» buttons, empty group, Excel sheet, refusal; no block for customer_service / reception; GM + super admin x 2 widths.");
 })().catch((e) => { console.error(e); process.exit(1); });
