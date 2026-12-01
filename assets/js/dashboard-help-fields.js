@@ -22908,6 +22908,97 @@
       "reviewed": true
     },
     {
+      "title": "حد اليوم الهادي (عدد زيارات المركز كله في اليوم — اللي تحته مش بيتحسب)",
+      "labels": [
+        "حد اليوم الهادي (عدد زيارات المركز كله في اليوم — اللي تحته مش بيتحسب)"
+      ],
+      "text": "لو المركز كله سجّل وصول أقل من الرقم ده في يوم، اليوم ده مش بيتحسب لحد في الالتزام ولا في التارجت. لو سبتها فاضية، مفيش يوم بيتعدّ هادي.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سقف الخصم في الشهر (أيام — قانون العمل)",
+      "labels": [
+        "سقف الخصم في الشهر (أيام — قانون العمل)"
+      ],
+      "text": "أقصى عدد أيام خصم التزام للموظف في الشهر. لو الخصم هيعدّيه بيطلع تحذير ولازم تأكيد صريح. حطّه بعد مراجعة المستشار. لو فاضي، مفيش سقف.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "«أسبوع شغل كامل» = كام يوم تقويم",
+      "labels": [
+        "«أسبوع شغل كامل» = كام يوم تقويم"
+      ],
+      "text": "لو أيام شغل الموظف كلها جوه العدد ده من أيام التقويم ورا بعض عدّت من غير حالات، بيبقى خصم يومين بدل اليوم. الأيام اللي مالهوش فيها وردية مش بتتحسب.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بداية العدّ (أي يوم قبله مش بيتحسب)",
+      "labels": [
+        "بداية العدّ (أي يوم قبله مش بيتحسب)"
+      ],
+      "text": "أول يوم بيدخل في الالتزام. أي يوم قبله ما بيطلّعش تنبيه ولا خصم.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الحافز بيتحسب على",
+      "labels": [
+        "الحافز بيتحسب على"
+      ],
+      "text": "الحافز بيتحسب من نسبة الإنجاز: العدد والمبلغ مع بعض (الأقل فيهم)، أو العدد بس، أو المبلغ بس.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب التعديل",
+      "labels": [
+        "سبب التعديل"
+      ],
+      "text": "اكتب ليه بتغيّر إعدادات الالتزام. التعديل بيتسجّل باسمك ووقته.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب اسم الموظف أو القسم",
+      "labels": [
+        "اكتب اسم الموظف أو القسم"
+      ],
+      "text": "اكتب جزء من اسم الموظف أو القسم. البحث بيتجاهل الهمزات والتاء المربوطة والتشكيل.",
+      "article": "staff-targets-commitment",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الانتقالات",
       "labels": [
         "الانتقالات",
@@ -25285,9 +25376,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2198,
-    "labels": 1611,
-    "files": 185,
-    "groups": 1727
+    "definitions": 2208,
+    "labels": 1617,
+    "files": 186,
+    "groups": 1734
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

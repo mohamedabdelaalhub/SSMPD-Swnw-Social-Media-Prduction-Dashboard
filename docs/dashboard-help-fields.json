@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2198,
-    "labels": 1611,
-    "files": 185,
-    "groups": 1727
+    "definitions": 2208,
+    "labels": 1617,
+    "files": 186,
+    "groups": 1734
   },
   "fields": [
     {
@@ -21180,6 +21180,106 @@
       "tab": "home",
       "article": "personal",
       "text_sha256": "25dcbb524ea6c74707f78b6cb98f2f91e47357a38e4f9d2db34a7ff9ebcd480d"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "حد اليوم الهادي (عدد زيارات المركز كله في اليوم — اللي تحته مش بيتحسب)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "41f265407454903fbcfb3305027675dbc826e60275feee96011257fab6f24a20"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "سقف الخصم في الشهر (أيام — قانون العمل)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "63b29879a923dc24c529bbb3e405ca1d2418de9f3b3980c754c3fae3cfd075cd"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "«أسبوع شغل كامل» = كام يوم تقويم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "5b4e66d17e76dc8dddf375fe80c2aac2da7a13a59c863e58e2edae4d996b769a"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "بداية العدّ (أي يوم قبله مش بيتحسب)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "91a035c67158a07803fb9ea0b18ae2e1c6676306e8150f106f7739f78dbb12c3"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "الحافز بيتحسب على",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "55d17396b3059b6ccc5aa8be5a18bda567e571eb3c14470726495b49bcbb7a83"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "سبب التعديل",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "aad74a977d22e73825b1c432e778e365fdf1d8ba777ed02ec3af5f933145ebc9"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "اكتب اسم الموظف أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "staff-targets-commitment",
+      "text_sha256": "fa9eeba50816c25eee0171927a6135a07bf98fbb0b59ffa29323d983e70756fc"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "staff-targets.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "studio-storyboard.js",

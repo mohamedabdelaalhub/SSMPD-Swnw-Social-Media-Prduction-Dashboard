@@ -1,0 +1,658 @@
+-- «التارجت والالتزام» (owner 2026-12-01, via main chat 7; mockup docs/ui-references/mockups/20261201/targets.html approved).
+-- Owner's words: «الريسبشن يبقى عنده عدد تحصيلات في الشهر ومبلغ في الشهر وفي السنة وكل 3 شهور، ونفس الكلام التمريض، ونفس الكلام
+-- خدمة العملاء، ونفس الكلام إدارة المركز».
+--   * One «حالة» per department: reception = a patient arrival (clinic_reception.visits.opened_by, live workspaces only);
+--     nursing = a service executed (orders completed, executed_by); customer service = a lead contact attempt recorded on the leads
+--     data (public.lead_attempts.employee_id). Days are BUSINESS days (clinic_reception.business_day, cutoff 04:00 by default).
+--   * Targets: NO new target table. public.report_targets gets six metrics (count + amount for the three departments); the center
+--     uses the existing branch_visits / branch_revenue. Same «المحرر يقترح والمالك يعتمد» path (report_targets_admin). A role target
+--     is PER EMPLOYEE of that role; an admin target overrides it for that person. 3 months / year = the sum of the months; a month
+--     without its own approved target uses the latest approved earlier month.
+--   * The personal target is prorated to the employee's actual work days: days with a shift, minus approved leave, recorded
+--     absence, center closures (official holidays), missions and quiet days (center-wide arrivals under the owner's threshold).
+--   * Incentive tiers 100 / 110 / 120 % per department: amounts entered by the owner (or proposed and approved by him). No default
+--     numbers anywhere. Shown only — nothing is paid automatically.
+--   * Commitment: 3 consecutive work days with zero «حالات» → event. 1st and 2nd in a calendar quarter = verbal warning («اتبلّغ»),
+--     3rd onwards = proposed one-day deduction. A zero streak that spans a whole week of the employee's own shifts (7 calendar days
+--     by default, a setting) = two days INSTEAD of one (the streak's event is upgraded, not added to). The counter starts again on
+--     the first day of each quarter (Jan / Apr / Jul / Oct).
+--   * Deductions are never automatic: a proposed deduction is approved or rejected by the owner / super admin / general manager /
+--     HR. Approval writes clinic_people.pay_adjustments (kind deduction, status pending, reference COMMIT-<id>) — the existing
+--     penalty path into payroll. Amount = days × pay_rules.absence_day of the employee's approved pay rule for that month (the same
+--     value payroll uses for an absence day: hr_payroll_calculate → absent * r.absence_day). No rule / zero → refused, no invented
+--     number. The monthly cap (Labor Law) is a setting; going over it needs an explicit confirmation (warning, not a refusal).
+--   * Nothing before settings.start_day (default 2026-12-06, the dashboard's clean start day) is counted.
+--   * Nightly cron 'staff-commitment-daily' recomputes the current quarter up to yesterday (idempotent; a pending event that is no
+--     longer true, e.g. a leave approved later, becomes «cancelled»).
+-- Nothing existing is removed: report_metric_meta / report_metric_actual / report_targets_admin get anchored additions only.
+-- Rollback: supabase/rollbacks/20261201200000_staff_targets_commitment.rollback.sql
+begin;
+
+do $$ begin
+  if to_regclass('public.staff_commitment_events') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('public.report_targets') is null or to_regprocedure('public.report_targets_admin(text,jsonb)') is null
+     or to_regprocedure('public.report_metric_actual(text,date,uuid,uuid,text,text)') is null
+     or to_regprocedure('public.report_metric_meta(text)') is null then
+    raise exception 'طبّق مركز التقارير (20261120010000) أولًا'; end if;
+  if to_regprocedure('clinic_people.attendance_eval(date,timestamptz)') is null or to_regclass('clinic_people.pay_adjustments') is null
+     or to_regprocedure('clinic_people.manage()') is null then raise exception 'طبّق الحضور والمرتبات أولًا'; end if;
+  if to_regprocedure('clinic_reception.business_day(timestamptz)') is null then raise exception 'طبّق يوم العمل (20261127340000) أولًا'; end if;
+  if to_regprocedure('clinic_reception.lead_booking_agent(uuid)') is null or to_regprocedure('clinic_reception.lead_revenue_rows(date,date)') is null then
+    raise exception 'طبّق إيراد خدمة العملاء (20261201110000) أولًا'; end if;
+end $$;
+
+-- saved definitions for the rollback (anchored patches below)
+create table public.staff_targets_saved_defs(sig text primary key, def text not null, saved_at timestamptz not null default now());
+alter table public.staff_targets_saved_defs enable row level security;
+revoke all on public.staff_targets_saved_defs from public, anon, authenticated;
+insert into public.staff_targets_saved_defs(sig, def)
+select s, pg_get_functiondef(s::regprocedure) from unnest(array['public.report_metric_meta(text)',
+  'public.report_metric_actual(text,date,uuid,uuid,text,text)', 'public.report_targets_admin(text,jsonb)']) s;
+insert into public.staff_targets_saved_defs(sig, def)
+select 'report_targets_metric_check', pg_get_constraintdef(c.oid) from pg_constraint c
+ where c.conrelid = 'public.report_targets'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%campaign_cost_per_booking%'
+   and pg_get_constraintdef(c.oid) like '%lead_first_response_minutes%';
+
+-- 1) six new metrics on report_targets
+do $$ declare c record; n int := 0; begin
+  for c in select conname from pg_constraint where conrelid = 'public.report_targets'::regclass and contype = 'c'
+            and pg_get_constraintdef(oid) like '%lead_first_response_minutes%' and pg_get_constraintdef(oid) like '%metric%' loop
+    execute format('alter table public.report_targets drop constraint %I', c.conname); n := n + 1;
+  end loop;
+  if n <> 1 then raise exception 'قيد المؤشرات على report_targets مش زي المتوقع (%)', n; end if;
+end $$;
+alter table public.report_targets add constraint report_targets_metric_check check (metric in ('branch_revenue', 'branch_visits', 'new_leads',
+  'cost_per_lead', 'bookings', 'lead_attempts', 'leads_booked', 'lead_first_response_minutes', 'campaign_cost_per_booking',
+  'reception_arrivals', 'reception_collected', 'nursing_services', 'nursing_revenue', 'cs_lead_attempts', 'cs_revenue'));
+
+-- 2) settings, incentives, day cache, events
+create table public.staff_commitment_settings(
+  id boolean primary key default true check (id),
+  quiet_day_visits integer check (quiet_day_visits is null or quiet_day_visits between 1 and 100000),
+  deduction_cap_days numeric(4,1) check (deduction_cap_days is null or deduction_cap_days between 0.5 and 31),
+  week_calendar_days integer not null default 7 check (week_calendar_days between 5 and 14),
+  start_day date not null default '2026-12-06',  -- the dashboard's clean start day (OWNER-DECISIONS); nothing before it is counted
+  enabled_depts text[] not null default array['reception', 'nursing', 'customer_service']
+    check (enabled_depts <@ array['reception', 'nursing', 'customer_service']),
+  incentive_basis text not null default 'both' check (incentive_basis in ('both', 'count', 'amount')),
+  updated_by uuid references public.admins(id), updated_at timestamptz, reason text);
+insert into public.staff_commitment_settings(id) values (true);
+
+create table public.staff_target_incentives(
+  id uuid primary key default gen_random_uuid(),
+  dept text not null check (dept in ('reception', 'nursing', 'customer_service', 'center')),
+  tier integer not null check (tier in (100, 110, 120)),
+  amount numeric(14,2) not null check (amount >= 0 and amount::text not in ('NaN', 'Infinity')),
+  note text not null default '' check (length(note) <= 300),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  proposed_by uuid references public.admins(id), proposed_at timestamptz not null default now(),
+  approved_by uuid references public.admins(id), approved_at timestamptz);
+create unique index staff_target_incentives_uq on public.staff_target_incentives(dept, tier) where status <> 'rejected';
+
+create table public.staff_commit_days(day date primary key, center_visits integer not null default 0, quiet boolean not null default false,
+  computed_at timestamptz not null default now());
+create table public.staff_commit_day_status(day date not null, person_id uuid not null references clinic_people.people(id) on delete cascade,
+  status text not null check (status in ('work', 'absent', 'leave', 'mission', 'quiet', 'unknown')), primary key (day, person_id));
+
+create table public.staff_commitment_events(
+  id uuid primary key default gen_random_uuid(),
+  person_id uuid not null references clinic_people.people(id),
+  admin_id uuid not null references public.admins(id),
+  dept text not null check (dept in ('reception', 'nursing', 'customer_service')),
+  quarter_start date not null check (extract(day from quarter_start) = 1 and extract(month from quarter_start)::int in (1, 4, 7, 10)),
+  streak_start date not null, from_day date not null, to_day date not null, work_days integer not null check (work_days >= 3),
+  occurrence integer not null check (occurrence >= 1),
+  kind text not null check (kind in ('streak', 'week')),
+  action text not null check (action in ('verbal_warning', 'deduction')),
+  days numeric(3,1) not null default 0 check (days >= 0 and days <= 2),
+  status text not null check (status in ('pending', 'notified', 'proposed', 'approved', 'rejected', 'cancelled')),
+  decided_by uuid references public.admins(id), decided_at timestamptz, decision_note text,
+  amount numeric(14,2), over_cap boolean not null default false,
+  pay_adjustment_id uuid references clinic_people.pay_adjustments(id),
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  check (to_day >= from_day and from_day >= streak_start),
+  check ((action = 'verbal_warning') = (days = 0)),
+  check ((action = 'verbal_warning' and status in ('pending', 'notified', 'cancelled')) or (action = 'deduction' and status in ('proposed', 'approved', 'rejected', 'cancelled'))));
+create unique index staff_commitment_events_uq on public.staff_commitment_events(person_id, streak_start, kind);
+create index staff_commitment_events_open on public.staff_commitment_events(status) where status in ('pending', 'proposed');
+
+alter table public.staff_commitment_settings enable row level security;
+alter table public.staff_target_incentives enable row level security;
+alter table public.staff_commit_days enable row level security;
+alter table public.staff_commit_day_status enable row level security;
+alter table public.staff_commitment_events enable row level security;
+revoke all on public.staff_commitment_settings, public.staff_target_incentives, public.staff_commit_days, public.staff_commit_day_status,
+  public.staff_commitment_events from public, anon, authenticated;
+
+-- 3) helpers (internal)
+create function public.staff_target_dept(p_admin uuid) returns text
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select d from (select 'reception' d, 1 o union all select 'nursing', 2 union all select 'customer_service', 3) x
+   where exists (select 1 from public.admins a where a.id = p_admin and a.role = x.d)
+      or exists (select 1 from public.admin_extra_roles r where r.admin_id = p_admin and r.role = x.d)
+   order by (select case when a.role = x.d then 0 else 1 end from public.admins a where a.id = p_admin), o
+   limit 1
+$$;
+
+create function public.staff_targets_can_manage() returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select public.my_admin_id() is not null and (coalesce(clinic_people.manage(), false) or public.report_target_is_approver())
+$$;
+
+-- business-day bounds as timestamps (index friendly)
+create function public.staff_bd_lo(p_day date) returns timestamptz language sql stable security definer set search_path = pg_catalog, public as $$
+  select (p_day::timestamp + (clinic_reception.business_day_cutoff() - time '00:00')) at time zone 'Africa/Cairo'
+$$;
+
+-- «حالات» per admin per business day (the three departments)
+create function public.staff_day_counts(p_from date, p_to date)
+returns table(admin_id uuid, dept text, day date, n bigint)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select v.opened_by, 'reception', clinic_reception.business_day(v.opened_at), count(*)
+    from clinic_reception.visits v join clinic_reception.workspaces w on w.id = v.workspace_id and w.mode = 'live'
+   where v.opened_at >= public.staff_bd_lo(p_from) and v.opened_at < public.staff_bd_lo(p_to + 1)
+   group by 1, 3
+  union all
+  select o.executed_by, 'nursing', clinic_reception.business_day(o.completed_at), count(*)
+    from clinic_reception.orders o join clinic_reception.workspaces w on w.id = o.workspace_id and w.mode = 'live'
+   where o.status = 'completed' and o.executed_by is not null
+     and o.completed_at >= public.staff_bd_lo(p_from) and o.completed_at < public.staff_bd_lo(p_to + 1)
+   group by 1, 3
+  union all
+  select la.employee_id, 'customer_service', clinic_reception.business_day(la.attempt_date), count(*)
+    from public.lead_attempts la
+   where la.employee_id is not null and la.attempt_date >= public.staff_bd_lo(p_from) and la.attempt_date < public.staff_bd_lo(p_to + 1)
+   group by 1, 3
+$$;
+
+-- count / amount for one person and a business-day range
+create function public.staff_metric_actual(p_metric text, p_from date, p_to date, p_admin uuid) returns numeric
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare v numeric; lo timestamptz := public.staff_bd_lo(p_from); hi timestamptz := public.staff_bd_lo(p_to + 1);
+begin
+  if p_metric = 'reception_arrivals' then
+    select count(*) into v from clinic_reception.visits x join clinic_reception.workspaces w on w.id = x.workspace_id and w.mode = 'live'
+     where x.opened_by = p_admin and x.opened_at >= lo and x.opened_at < hi;
+  elsif p_metric = 'reception_collected' then
+    select coalesce(sum(p.amount), 0) into v from clinic_reception.payments p join clinic_reception.workspaces w on w.id = p.workspace_id and w.mode = 'live'
+     where p.created_by = p_admin and p.created_at >= lo and p.created_at < hi;
+  elsif p_metric = 'nursing_services' then
+    select count(*) into v from clinic_reception.orders o join clinic_reception.workspaces w on w.id = o.workspace_id and w.mode = 'live'
+     where o.status = 'completed' and o.executed_by = p_admin and o.completed_at >= lo and o.completed_at < hi;
+  elsif p_metric = 'nursing_revenue' then
+    select coalesce(sum(o.net_revenue), 0) into v from clinic_reception.orders o join clinic_reception.workspaces w on w.id = o.workspace_id and w.mode = 'live'
+     where o.status = 'completed' and o.executed_by = p_admin and o.completed_at >= lo and o.completed_at < hi;
+  elsif p_metric = 'cs_lead_attempts' then
+    select count(*) into v from public.lead_attempts la where la.employee_id = p_admin and la.attempt_date >= lo and la.attempt_date < hi;
+  elsif p_metric = 'cs_revenue' then
+    select coalesce(sum(r.collected), 0) into v from clinic_reception.lead_revenue_rows(p_from, p_to) r
+      left join public.leads l on l.id = r.lead_id
+     where coalesce(clinic_reception.lead_booking_agent(r.appointment_id), l.assigned_to) = p_admin;
+  elsif p_metric = 'branch_visits' then
+    select count(distinct visit_id) into v from public.report_orders(p_from, p_to, null);
+  elsif p_metric = 'branch_revenue' then
+    select coalesce(sum(net), 0) into v from public.report_orders(p_from, p_to, null);
+  end if;
+  return coalesce(v, 0);
+end $$;
+
+-- one day, everyone with a shift: work / absent / leave (includes center closures) / mission / quiet / unknown
+create function public.staff_eval_day(p_day date) returns table(person_id uuid, status text)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with st as (select s.quiet_day_visits from public.staff_commitment_settings s where s.id),
+  cv as (select count(*) n from clinic_reception.visits v join clinic_reception.workspaces w on w.id = v.workspace_id and w.mode = 'live'
+          where v.opened_at >= public.staff_bd_lo(p_day) and v.opened_at < public.staff_bd_lo(p_day + 1)),
+  q as (select (p_day < clinic_reception.business_day(now()) and st.quiet_day_visits is not null and cv.n < st.quiet_day_visits) quiet from st, cv)
+  select e.person_id,
+    case when e.status in ('on_time', 'late', 'upcoming', 'waiting')
+              or (e.status = 'unmapped' and (p_day >= clinic_reception.business_day(now()) or exists (select 1 from clinic_people.attendance a
+                    where a.person_id = e.person_id and a.day = p_day and a.status <> 'rejected' and a.actual_start is not null)))
+           then case when q.quiet then 'quiet' else 'work' end
+         when e.status = 'absent' then 'absent'
+         when e.status = 'leave' then 'leave'
+         when e.status = 'mission' then 'mission'
+         else 'unknown' end
+    from clinic_people.attendance_eval(p_day, now()) e cross join q
+$$;
+
+-- a range: past days from the nightly cache when present, the rest evaluated now
+create function public.staff_status_range(p_from date, p_to date) returns table(day date, person_id uuid, status text)
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare d date; today date := clinic_reception.business_day(now());
+begin
+  if p_to < p_from or p_to - p_from > 31 then raise exception 'المدة لازم تكون شهر أو أقل'; end if;
+  d := p_from;
+  while d <= p_to loop
+    if d < today and exists (select 1 from public.staff_commit_days c where c.day = d) then
+      return query select s.day, s.person_id, s.status from public.staff_commit_day_status s where s.day = d;
+    else
+      return query select d, e.person_id, e.status from public.staff_eval_day(d) e;
+    end if;
+    d := d + 1;
+  end loop;
+end $$;
+
+-- the approved target of one metric for one month: the person's own, else his role's, else the latest approved earlier month
+create function public.staff_target_for(p_metric text, p_month date, p_admin uuid, p_role text) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select t.target from public.report_targets t
+   where t.metric = p_metric and t.status = 'approved' and t.month <= p_month and t.campaign_code is null
+     and ((p_admin is not null and t.admin_id = p_admin) or (p_role is not null and t.role = p_role and t.admin_id is null)
+          or (p_admin is null and p_role is null and t.admin_id is null and t.role is null and t.branch_id is null))
+   order by t.month desc, (t.admin_id is not null) desc
+   limit 1
+$$;
+
+create function public.staff_dept_metrics(p_dept text) returns text[] language sql immutable as $$
+  select case p_dept when 'reception' then array['reception_arrivals', 'reception_collected']
+                     when 'nursing' then array['nursing_services', 'nursing_revenue']
+                     when 'customer_service' then array['cs_lead_attempts', 'cs_revenue']
+                     when 'center' then array['branch_visits', 'branch_revenue'] end
+$$;
+
+create function public.staff_dept_label(p_dept text) returns text language sql immutable as $$
+  select case p_dept when 'reception' then 'الاستقبال' when 'nursing' then 'التمريض' when 'customer_service' then 'خدمة العملاء'
+                     when 'center' then 'إدارة المركز' end
+$$;
+
+-- pay value of one deduction day: pay_rules.absence_day of the approved rule covering the month (same predicate as payroll)
+create function public.staff_day_deduction_value(p_person uuid, p_month date) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select r.absence_day from clinic_people.pay_rules r
+   where r.person_id = p_person and r.status = 'approved' and date_trunc('month', p_month)::date >= r.valid_from
+     and (date_trunc('month', p_month) + interval '1 month' - interval '1 day')::date <= r.valid_to
+   order by r.valid_from desc limit 1
+$$;
+
+-- people the commitment rule applies to
+create function public.staff_commit_people() returns table(person_id uuid, admin_id uuid, dept text, name text)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select p.id, p.admin_id, d.dept, coalesce(a.name, p.full_name)
+    from clinic_people.people p join public.admins a on a.id = p.admin_id and a.active
+    cross join lateral (select public.staff_target_dept(p.admin_id) dept) d
+   where p.status <> 'ended' and p.kind <> 'doctor' and d.dept is not null
+     and d.dept = any ((select s.enabled_depts from public.staff_commitment_settings s where s.id)::text[])
+$$;
+
+-- 4) the nightly scan: rebuild the quarter's day cache up to p_day, then derive the events (idempotent)
+create function public.staff_commitment_scan(p_day date default null, p_rebuild boolean default true) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare d_end date := coalesce(p_day, clinic_reception.business_day(now()) - 1);
+        q0 date := date_trunc('quarter', d_end)::date; d date; wk int; pr record; dy record;
+        v_start date; v_len int; occ int; ev public.staff_commitment_events%rowtype;
+        created int := 0; upgraded int := 0; cancelled int := 0; seen uuid[] := '{}'; v_id uuid; v_days numeric; d0 date;
+begin
+  if d_end >= clinic_reception.business_day(now()) then raise exception 'الفحص للأيام اللي خلصت بس'; end if;
+  select week_calendar_days, greatest(q0, start_day) into wk, d0 from public.staff_commitment_settings where id;
+  if d0 > d_end then return jsonb_build_object('from', d0, 'to', d_end, 'created', 0, 'upgraded', 0, 'cancelled', 0, 'note', 'قبل يوم البدء'); end if;
+  -- day cache of the quarter (older days stay cached); p_rebuild false = use the cache as it is (tests)
+  d := case when p_rebuild then d0 else d_end + 1 end;
+  while d <= d_end loop
+    delete from public.staff_commit_day_status where day = d;
+    insert into public.staff_commit_day_status(day, person_id, status) select d, e.person_id, e.status from public.staff_eval_day(d) e
+      on conflict do nothing;
+    insert into public.staff_commit_days(day, center_visits, quiet, computed_at)
+    select d, (select count(*) from clinic_reception.visits v join clinic_reception.workspaces w on w.id = v.workspace_id and w.mode = 'live'
+                where v.opened_at >= public.staff_bd_lo(d) and v.opened_at < public.staff_bd_lo(d + 1)),
+           exists (select 1 from public.staff_commit_day_status s where s.day = d and s.status = 'quiet'), now()
+    on conflict (day) do update set center_visits = excluded.center_visits, quiet = excluded.quiet, computed_at = now();
+    d := d + 1;
+  end loop;
+  create temp table if not exists _staff_commit_counts(admin_id uuid, dept text, day date, n bigint) on commit drop;
+  delete from _staff_commit_counts;
+  insert into _staff_commit_counts select * from public.staff_day_counts(d0, d_end);
+  -- events, person by person, work day by work day (days off, leave, absence, closures and quiet days are skipped, not breaks)
+  for pr in select * from public.staff_commit_people() loop
+    v_start := null; v_len := 0; occ := 0;
+    for dy in
+      select s.day, coalesce((select sum(c.n) from _staff_commit_counts c where c.admin_id = pr.admin_id and c.dept = pr.dept and c.day = s.day), 0) n
+        from public.staff_commit_day_status s
+       where s.person_id = pr.person_id and s.day between d0 and d_end and s.status = 'work'
+       order by s.day
+    loop
+      if dy.n > 0 then v_start := null; v_len := 0; continue; end if;
+      if v_start is null then v_start := dy.day; v_len := 0; end if;
+      v_len := v_len + 1;
+      if v_len = 3 then
+        occ := occ + 1;
+        select * into ev from public.staff_commitment_events e where e.person_id = pr.person_id and e.streak_start = v_start and e.kind = 'streak';
+        if ev.id is null then
+          insert into public.staff_commitment_events(person_id, admin_id, dept, quarter_start, streak_start, from_day, to_day, work_days, occurrence, kind, action, days, status)
+          values (pr.person_id, pr.admin_id, pr.dept, q0, v_start, v_start, dy.day, 3, occ, 'streak',
+                  case when occ <= 2 then 'verbal_warning' else 'deduction' end, case when occ <= 2 then 0 else 1 end,
+                  case when occ <= 2 then 'pending' else 'proposed' end)
+          returning id into v_id;
+          created := created + 1; seen := seen || v_id;
+        else
+          if ev.status = 'cancelled' then  -- true again
+            update public.staff_commitment_events set occurrence = occ, action = case when occ <= 2 then 'verbal_warning' else 'deduction' end,
+                   days = case when occ <= 2 then 0 else 1 end, status = case when occ <= 2 then 'pending' else 'proposed' end,
+                   to_day = dy.day, work_days = 3, decision_note = null, updated_at = now() where id = ev.id;
+          end if;
+          seen := seen || ev.id;
+        end if;
+      end if;
+      if v_len >= 3 and dy.day - v_start + 1 >= wk then
+        -- a whole week of the employee's own shifts with zero: two days INSTEAD of one (the same streak's event is upgraded)
+        select * into ev from public.staff_commitment_events e where e.person_id = pr.person_id and e.streak_start = v_start and e.kind = 'streak';
+        if ev.status in ('pending', 'proposed') then
+          update public.staff_commitment_events set action = 'deduction', days = 2, status = 'proposed', to_day = dy.day, work_days = v_len, updated_at = now()
+           where id = ev.id and (days <> 2 or to_day <> dy.day);
+          if found then upgraded := upgraded + 1; end if;
+        else
+          v_days := 2 - case when ev.status = 'approved' then ev.days else 0 end;
+          select id into v_id from public.staff_commitment_events e where e.person_id = pr.person_id and e.streak_start = v_start and e.kind = 'week';
+          if v_id is null and v_days > 0 then
+            insert into public.staff_commitment_events(person_id, admin_id, dept, quarter_start, streak_start, from_day, to_day, work_days, occurrence, kind, action, days, status)
+            values (pr.person_id, pr.admin_id, pr.dept, q0, v_start, v_start, dy.day, v_len, occ, 'week', 'deduction', v_days, 'proposed')
+            returning id into v_id;
+            created := created + 1;
+          end if;
+          if v_id is not null then seen := seen || v_id; end if;
+        end if;
+        v_start := null; v_len := 0;  -- the week closes the streak
+      end if;
+    end loop;
+  end loop;
+  -- undecided events of this quarter that are no longer true (leave approved later, a late correction) → cancelled
+  update public.staff_commitment_events e set status = 'cancelled', decision_note = 'اتلغى أوتوماتيك: الأيام اتغيرت (إجازة أو تصحيح)', updated_at = now()
+   where e.quarter_start = q0 and e.status in ('pending', 'proposed') and e.to_day <= d_end and not (e.id = any (seen));
+  get diagnostics cancelled = row_count;
+  return jsonb_build_object('from', q0, 'to', d_end, 'created', created, 'upgraded', upgraded, 'cancelled', cancelled);
+end $$;
+
+-- the proration factor of one month for one person: work days / days with a shift (1 when nothing is known)
+create function public.staff_person_factor(p_person uuid, p_month date) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select case when count(*) filter (where s.status in ('work', 'absent', 'leave', 'mission', 'quiet')) > 0
+              then round(count(*) filter (where s.status = 'work')::numeric / count(*) filter (where s.status in ('work', 'absent', 'leave', 'mission', 'quiet')), 4)
+              else 1 end
+    from public.staff_status_range(date_trunc('month', p_month)::date, (date_trunc('month', p_month) + interval '1 month' - interval '1 day')::date) s
+   where s.person_id = p_person
+$$;
+
+-- 5) the employee card
+create function public.staff_targets_my(p_period text default 'month', p_day date default null) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); v_dept text; per uuid; today date := clinic_reception.business_day(now());
+        ref date := coalesce(p_day, clinic_reception.business_day(now())); m0 date := date_trunc('month', ref)::date; m1 date;
+        f date; t date; mm date; n_work int; n_sched int; n_leave int; n_abs int; n_quiet int; n_elapsed int; factor numeric; metric text;
+        tgt numeric; tgt_m numeric; act numeric; v_exp numeric; out_metrics jsonb := '[]'; ach numeric; ach_min numeric := null; basis text;
+        q0 date := date_trunc('quarter', ref)::date; metrics text[];
+begin
+  if me is null then raise exception 'سجّل دخولك الأول' using errcode = '42501'; end if;
+  v_dept := public.staff_target_dept(me);
+  if v_dept is null then raise exception 'كارت التارجت للاستقبال والتمريض وخدمة العملاء بس' using errcode = '42501'; end if;
+  if coalesce(p_period, 'month') not in ('month', 'quarter', 'year') then raise exception 'اختار الشهر أو 3 شهور أو السنة'; end if;
+  metrics := public.staff_dept_metrics(v_dept);
+  select id into per from clinic_people.people where admin_id = me;
+  m1 := (m0 + interval '1 month' - interval '1 day')::date;
+  -- this month's days (proration + «المفروض النهارده»)
+  select count(*) filter (where s.status = 'work'), count(*) filter (where s.status in ('work', 'absent', 'leave', 'mission', 'quiet')),
+         count(*) filter (where s.status = 'leave'), count(*) filter (where s.status = 'absent'), count(*) filter (where s.status = 'quiet'),
+         count(*) filter (where s.status = 'work' and s.day <= least(today, m1))
+    into n_work, n_sched, n_leave, n_abs, n_quiet, n_elapsed
+    from public.staff_status_range(m0, m1) s where s.person_id = per;
+  factor := case when coalesce(n_sched, 0) > 0 then n_work::numeric / n_sched else 1 end;
+  f := case p_period when 'quarter' then q0 when 'year' then date_trunc('year', ref)::date else m0 end;
+  t := case p_period when 'quarter' then (q0 + interval '3 months' - interval '1 day')::date
+                     when 'year' then (date_trunc('year', ref) + interval '1 year' - interval '1 day')::date else m1 end;
+  select incentive_basis into basis from public.staff_commitment_settings where id;
+  foreach metric in array metrics loop
+    tgt := null; v_exp := null; mm := f;
+    tgt_m := public.staff_target_for(metric, m0, me, v_dept);
+    while mm <= t loop
+      if public.staff_target_for(metric, mm, me, v_dept) is not null then
+        tgt := coalesce(tgt, 0) + round(public.staff_target_for(metric, mm, me, v_dept)
+               * case when mm = m0 then factor when mm < m0 and per is not null then public.staff_person_factor(per, mm) else 1 end, 2);
+        -- expected by today: whole earlier months + this month's share of its work days so far
+        if mm < m0 then v_exp := coalesce(v_exp, 0) + round(public.staff_target_for(metric, mm, me, v_dept)
+               * case when per is not null then public.staff_person_factor(per, mm) else 1 end, 2);
+        elsif mm = m0 and coalesce(n_work, 0) > 0 then v_exp := coalesce(v_exp, 0) + round(tgt_m * factor * n_elapsed / n_work, 2);
+        end if;
+      end if;
+      mm := (mm + interval '1 month')::date;
+    end loop;
+    act := public.staff_metric_actual(metric, f, least(t, today), me);
+    ach := case when tgt > 0 then round(100 * act / tgt, 1) end;
+    if basis = 'both' or (basis = 'count' and metric = metrics[1]) or (basis = 'amount' and metric = metrics[2]) then
+      ach_min := case when ach is null then ach_min when ach_min is null then ach else least(ach_min, ach) end;
+    end if;
+    out_metrics := out_metrics || jsonb_build_object('metric', metric, 'label', public.report_metric_meta(metric)->>'label',
+      'unit', public.report_metric_meta(metric)->>'unit', 'actual', act, 'target', tgt, 'expected', round(v_exp, case when metric = metrics[1] then 0 else 2 end),
+      'state', case when tgt is null or v_exp is null then 'no_target' when act >= round(v_exp) then 'on_track' else 'late' end,
+      'gap', case when v_exp is not null and act < round(v_exp) then round(v_exp) - act else 0 end, 'achievement', ach);
+  end loop;
+  return jsonb_build_object('period', coalesce(p_period, 'month'), 'from', f, 'to', t, 'month', m0, 'dept', v_dept,
+    'dept_label', public.staff_dept_label(v_dept), 'name', (select name from public.admins where id = me),
+    'days', jsonb_build_object('work', coalesce(n_work, 0), 'scheduled', coalesce(n_sched, 0), 'leave', coalesce(n_leave, 0), 'absent', coalesce(n_abs, 0),
+                               'quiet', coalesce(n_quiet, 0), 'elapsed', coalesce(n_elapsed, 0)),
+    'metrics', out_metrics, 'achievement', ach_min, 'incentive_basis', basis,
+    'incentives', coalesce((select jsonb_agg(jsonb_build_object('tier', i.tier, 'amount', i.amount, 'reached', ach_min is not null and ach_min >= i.tier) order by i.tier)
+                  from public.staff_target_incentives i where i.dept = v_dept and i.status = 'approved'), '[]'::jsonb),
+    'commitment', jsonb_build_object('enabled', v_dept = any ((select s.enabled_depts from public.staff_commitment_settings s where s.id)::text[]),
+      'quarter_start', q0,
+      'events', coalesce((select jsonb_agg(jsonb_build_object('from', e.from_day, 'to', e.to_day, 'occurrence', e.occurrence, 'action', e.action,
+                  'days', e.days, 'status', e.status) order by e.from_day)
+                  from public.staff_commitment_events e where e.admin_id = me and e.quarter_start = q0 and e.status <> 'cancelled'), '[]'::jsonb)));
+end $$;
+
+-- 6) the owner / general manager / HR board
+create function public.staff_targets_board(p_month date default null) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); today date := clinic_reception.business_day(now());
+        m0 date := date_trunc('month', coalesce(p_month, clinic_reception.business_day(now())))::date; m1 date; v jsonb;
+begin
+  if me is null or not public.staff_targets_can_manage() then
+    raise exception 'شاشة التارجت والالتزام للمالك والمدير العام والسوبر أدمن والموارد البشرية' using errcode = '42501'; end if;
+  m1 := (m0 + interval '1 month' - interval '1 day')::date;
+  with sd as materialized (select * from public.staff_status_range(m0, m1)),
+  ppl as (select * from public.staff_commit_people()),
+  dd as (select p.person_id, count(*) filter (where s.status = 'work') work, count(*) filter (where s.status in ('work', 'absent', 'leave', 'mission', 'quiet')) sched,
+                count(*) filter (where s.status = 'leave') lv
+           from ppl p left join sd s on s.person_id = p.person_id group by p.person_id),
+  rw as (
+    select p.person_id, p.admin_id, p.name, p.dept, dd.work, dd.sched, dd.lv,
+           case when dd.sched > 0 then dd.work::numeric / dd.sched else 1 end factor,
+           (public.staff_dept_metrics(p.dept))[1] m_count, (public.staff_dept_metrics(p.dept))[2] m_amount
+      from ppl p join dd on dd.person_id = p.person_id),
+  x as (
+    select r.*, public.staff_metric_actual(r.m_count, m0, least(m1, today), r.admin_id) a_count,
+           round(public.staff_target_for(r.m_count, m0, r.admin_id, r.dept) * r.factor, 0) t_count,
+           public.staff_metric_actual(r.m_amount, m0, least(m1, today), r.admin_id) a_amount,
+           round(public.staff_target_for(r.m_amount, m0, r.admin_id, r.dept) * r.factor, 2) t_amount
+      from rw r)
+  select jsonb_build_object(
+    'month', m0, 'is_approver', public.report_target_is_approver(),
+    'can_settings', public.report_target_is_approver() or public.has_role('super_admin') or public.has_role('general_manager'),
+    'can_propose', public.report_target_can_propose(),
+    'settings', (select to_jsonb(s) - 'id' - 'updated_by' || jsonb_build_object('updated_by', (select name from public.admins where id = s.updated_by))
+                   from public.staff_commitment_settings s where s.id),
+    'depts', (select jsonb_agg(jsonb_build_object('dept', d, 'label', public.staff_dept_label(d),
+        'metrics', (select jsonb_agg(jsonb_build_object('metric', m, 'label', public.report_metric_meta(m)->>'label', 'unit', public.report_metric_meta(m)->>'unit',
+            'month', public.staff_target_for(m, m0, null, case when d = 'center' then null else d end),
+            'quarter', (select sum(public.staff_target_for(m, g::date, null, case when d = 'center' then null else d end))
+                          from generate_series(date_trunc('quarter', m0), date_trunc('quarter', m0) + interval '2 months', interval '1 month') g),
+            'year', (select sum(public.staff_target_for(m, g::date, null, case when d = 'center' then null else d end))
+                       from generate_series(date_trunc('year', m0), date_trunc('year', m0) + interval '11 months', interval '1 month') g),
+            'pending', (select jsonb_agg(jsonb_build_object('id', t.id, 'target', t.target, 'by', (select name from public.admins where id = t.proposed_by),
+                          'mine', t.proposed_by = me))
+                          from public.report_targets t where t.metric = m and t.month = m0 and t.status = 'pending' and t.admin_id is null
+                            and coalesce(t.role, '') = case when d = 'center' then '' else d end))
+            ) from unnest(public.staff_dept_metrics(d)) m),
+        'incentives', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'tier', i.tier, 'amount', i.amount, 'status', i.status,
+                          'by', (select name from public.admins where id = i.proposed_by)) order by i.tier, i.status), '[]'::jsonb)
+                         from public.staff_target_incentives i where i.dept = d and i.status <> 'rejected'))
+        ) from unnest(array['reception', 'nursing', 'customer_service', 'center']) d),
+    'people', coalesce((select jsonb_agg(jsonb_build_object('admin_id', x.admin_id, 'name', x.name, 'dept', x.dept, 'dept_label', public.staff_dept_label(x.dept),
+        'work', x.work, 'scheduled', x.sched, 'leave', x.lv, 'count', x.a_count, 'count_target', x.t_count, 'amount', x.a_amount, 'amount_target', x.t_amount,
+        'achievement', case when x.t_count > 0 or x.t_amount > 0 then round(100 * least(coalesce(x.a_count / nullif(x.t_count, 0), 99), coalesce(x.a_amount / nullif(x.t_amount, 0), 99)), 1) end)
+        order by x.dept, x.name) from x), '[]'::jsonb),
+    'queue', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'name', coalesce(a.name, '—'), 'dept', e.dept, 'dept_label', public.staff_dept_label(e.dept),
+        'from', e.from_day, 'to', e.to_day, 'work_days', e.work_days, 'occurrence', e.occurrence, 'kind', e.kind, 'action', e.action, 'days', e.days,
+        'status', e.status, 'amount_preview', case when e.action = 'deduction' then e.days * public.staff_day_deduction_value(e.person_id, e.to_day) end,
+        'month_days', (select coalesce(sum(o.days), 0) from public.staff_commitment_events o where o.person_id = e.person_id and o.status = 'approved'
+                         and date_trunc('month', o.to_day) = date_trunc('month', e.to_day)))
+        order by e.to_day, a.name)
+        from public.staff_commitment_events e left join public.admins a on a.id = e.admin_id where e.status in ('pending', 'proposed')), '[]'::jsonb),
+    'history', coalesce((select jsonb_agg(h order by h->>'decided_at' desc) from (select jsonb_build_object('id', e.id, 'name', a.name, 'dept_label', public.staff_dept_label(e.dept),
+        'from', e.from_day, 'to', e.to_day, 'action', e.action, 'days', e.days, 'status', e.status, 'amount', e.amount, 'note', e.decision_note,
+        'decided_by', (select name from public.admins where id = e.decided_by), 'decided_at', e.decided_at, 'over_cap', e.over_cap) h
+        from public.staff_commitment_events e left join public.admins a on a.id = e.admin_id
+       where e.status in ('notified', 'approved', 'rejected') and e.updated_at > now() - interval '120 days' order by e.decided_at desc nulls last limit 60) z), '[]'::jsonb))
+    into v;
+  return v;
+end $$;
+
+-- 7) decisions: notify (verbal warning told) / approve / reject a proposed deduction
+create function public.staff_commitment_decide(p_event uuid, p_action text, p_payload jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); e public.staff_commitment_events%rowtype; note text := btrim(coalesce(p_payload->>'note', ''));
+        val numeric; cap numeric; used numeric; adj uuid; over boolean := false;
+begin
+  if me is null or not public.staff_targets_can_manage() then
+    raise exception 'القرار للمالك والمدير العام والسوبر أدمن والموارد البشرية بس' using errcode = '42501'; end if;
+  select * into e from public.staff_commitment_events where id = p_event for update;
+  if e.id is null then raise exception 'الحالة دي مش موجودة'; end if;
+  if e.admin_id = me then raise exception 'مينفعش تقرر في حالة بتاعتك' using errcode = '42501'; end if;
+  if p_action = 'notify' then
+    if e.action <> 'verbal_warning' or e.status <> 'pending' then raise exception 'التنبيه ده اتسجّل قبل كده'; end if;
+    update public.staff_commitment_events set status = 'notified', decided_by = me, decided_at = now(), decision_note = nullif(note, ''), updated_at = now()
+     where id = e.id;
+  elsif p_action = 'reject' then
+    if e.action <> 'deduction' or e.status <> 'proposed' then raise exception 'الخصم ده مش مستني قرار'; end if;
+    if length(note) < 3 then raise exception 'اكتب سبب الرفض'; end if;
+    update public.staff_commitment_events set status = 'rejected', decided_by = me, decided_at = now(), decision_note = note, updated_at = now() where id = e.id;
+  elsif p_action = 'approve' then
+    if e.action <> 'deduction' or e.status <> 'proposed' then raise exception 'الخصم ده مش مستني قرار'; end if;
+    val := public.staff_day_deduction_value(e.person_id, e.to_day);
+    if coalesce(val, 0) <= 0 then
+      raise exception 'الموظف مالوش قيمة يوم غياب في قاعدة الأجر — حددها من الموارد البشرية الأول'; end if;
+    select deduction_cap_days into cap from public.staff_commitment_settings where id;
+    select coalesce(sum(o.days), 0) into used from public.staff_commitment_events o
+     where o.person_id = e.person_id and o.status = 'approved' and date_trunc('month', o.to_day) = date_trunc('month', e.to_day);
+    if cap is not null and used + e.days > cap then
+      over := true;
+      if coalesce((p_payload->>'confirm_over_cap')::boolean, false) is not true then
+        raise exception 'CAP: الخصم ده هيعدّي سقف الخصم في الشهر (% يوم من %). لو متأكد أكّد تاني.', used + e.days, cap; end if;
+    end if;
+    insert into clinic_people.pay_adjustments(person_id, month, kind, amount, reference, note, status, created_by)
+    values (e.person_id, date_trunc('month', e.to_day)::date, 'deduction', round(e.days * val, 2), 'COMMIT-' || e.id,
+            'خصم الالتزام: ' || e.work_days || ' أيام شغل من غير حالات (' || to_char(e.from_day, 'YYYY-MM-DD') || ' لـ ' || to_char(e.to_day, 'YYYY-MM-DD')
+            || ') — ' || case when e.days = 2 then 'أسبوع كامل = يومين' else 'يوم' end || coalesce(' — ' || nullif(note, ''), ''), 'pending', me)
+    returning id into adj;
+    update public.staff_commitment_events set status = 'approved', decided_by = me, decided_at = now(), decision_note = nullif(note, ''),
+           amount = round(e.days * val, 2), over_cap = over, pay_adjustment_id = adj, updated_at = now() where id = e.id;
+  else raise exception 'إجراء غير معروف';
+  end if;
+  insert into public.report_access_audit(report_code, actor, before, after)
+  values ('staff_commitment', me, jsonb_build_object('id', e.id, 'status', e.status), jsonb_build_object('action', p_action, 'note', note, 'over_cap', over));
+  return (select jsonb_build_object('id', x.id, 'status', x.status, 'amount', x.amount, 'over_cap', x.over_cap, 'pay_adjustment_id', x.pay_adjustment_id)
+            from public.staff_commitment_events x where x.id = e.id);
+end $$;
+
+-- 8) settings + incentives (owner's numbers only)
+create function public.staff_targets_admin(p_action text, p_payload jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); appr boolean := public.report_target_is_approver(); before jsonb; why text := btrim(coalesce(p_payload->>'reason', ''));
+        v_dept text := p_payload->>'dept'; v_tier int; v_amount numeric; v_row public.staff_target_incentives%rowtype;
+begin
+  if me is null then raise exception 'سجّل دخولك الأول' using errcode = '42501'; end if;
+  if p_action = 'settings' then
+    if not (appr or public.has_role('super_admin') or public.has_role('general_manager')) then
+      raise exception 'إعدادات الالتزام للمالك والمدير العام والسوبر أدمن بس' using errcode = '42501'; end if;
+    if length(why) < 3 then raise exception 'اكتب سبب التعديل'; end if;
+    select to_jsonb(s) into before from public.staff_commitment_settings s where s.id;
+    update public.staff_commitment_settings set
+      quiet_day_visits = case when p_payload ? 'quiet_day_visits' then nullif(p_payload->>'quiet_day_visits', '')::int else quiet_day_visits end,
+      deduction_cap_days = case when p_payload ? 'deduction_cap_days' then nullif(p_payload->>'deduction_cap_days', '')::numeric else deduction_cap_days end,
+      week_calendar_days = coalesce(nullif(p_payload->>'week_calendar_days', '')::int, week_calendar_days),
+      start_day = coalesce(nullif(p_payload->>'start_day', '')::date, start_day),
+      enabled_depts = case when p_payload ? 'enabled_depts' then array(select jsonb_array_elements_text(p_payload->'enabled_depts')) else enabled_depts end,
+      incentive_basis = coalesce(nullif(p_payload->>'incentive_basis', ''), incentive_basis),
+      updated_by = me, updated_at = now(), reason = why
+     where id;
+    insert into public.report_access_audit(report_code, actor, before, after) values ('staff_commitment_settings', me, before, p_payload);
+  elsif p_action = 'incentive_set' then
+    if not public.report_target_can_propose() then raise exception 'مالكش صلاحية على الحافز' using errcode = '42501'; end if;
+    v_tier := (p_payload->>'tier')::int; v_amount := (p_payload->>'amount')::numeric;
+    if v_dept not in ('reception', 'nursing', 'customer_service', 'center') or v_tier not in (100, 110, 120) then raise exception 'اختار القسم والمستوى'; end if;
+    if v_amount is null or v_amount < 0 then raise exception 'المبلغ لازم رقم موجب'; end if;
+    select to_jsonb(i) into before from public.staff_target_incentives i where i.dept = v_dept and i.tier = v_tier and i.status <> 'rejected';
+    if before is not null then
+      update public.staff_target_incentives set status = 'rejected', note = left(note || ' (اتستبدل)', 300) where id = (before->>'id')::uuid;
+    end if;
+    insert into public.staff_target_incentives(dept, tier, amount, note, status, proposed_by, approved_by, approved_at)
+    values (v_dept, v_tier, v_amount, coalesce(p_payload->>'note', ''), case when appr then 'approved' else 'pending' end, me,
+            case when appr then me end, case when appr then now() end);
+    insert into public.report_access_audit(report_code, actor, before, after) values ('staff_incentives', me, coalesce(before, '{}'::jsonb), p_payload);
+  elsif p_action in ('incentive_approve', 'incentive_reject') then
+    if not appr then raise exception 'الموافقة على الحافز للمالك بس' using errcode = '42501'; end if;
+    update public.staff_target_incentives set status = case when p_action = 'incentive_approve' then 'approved' else 'rejected' end,
+           approved_by = me, approved_at = now() where id = (p_payload->>'id')::uuid and status = 'pending' returning * into v_row;
+    if not found then raise exception 'الحافز ده مش مستني موافقة'; end if;
+    insert into public.report_access_audit(report_code, actor, before, after) values ('staff_incentives', me, jsonb_build_object('id', v_row.id), jsonb_build_object('status', v_row.status));
+  else raise exception 'إجراء غير معروف';
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 9) anchored additions to the reports center (meta, actual, the metric list of report_targets_admin)
+create function pg_temp.st_patch(p_fn regprocedure, p_pairs text[]) returns void language plpgsql as $p$
+declare def text := pg_get_functiondef(p_fn); i int; n int;
+begin
+  for i in 1 .. array_length(p_pairs, 1) / 2 loop
+    n := (length(def) - length(replace(def, p_pairs[2*i-1], ''))) / length(p_pairs[2*i-1]);
+    if n <> 1 then raise exception 'مقطع % من % موجود % مرة (المتوقع مرة واحدة)؛ الدالة اتغيرت على السيرفر', i, p_fn, n; end if;
+    def := replace(def, p_pairs[2*i-1], p_pairs[2*i]);
+  end loop;
+  execute def;
+end $p$;
+
+select pg_temp.st_patch('public.report_metric_meta(text)', array[
+  $a$    when 'campaign_cost_per_booking' then '{"label":"تكلفة الحجز للحملة","unit":"money","lower_better":true,"scope":"campaign"}'$a$,
+  $a$    when 'campaign_cost_per_booking' then '{"label":"تكلفة الحجز للحملة","unit":"money","lower_better":true,"scope":"campaign"}'
+    when 'reception_arrivals' then '{"label":"تسجيل وصول مرضى","unit":"count","lower_better":false,"scope":"person"}'
+    when 'reception_collected' then '{"label":"مبلغ التحصيل","unit":"money","lower_better":false,"scope":"person"}'
+    when 'nursing_services' then '{"label":"خدمات منفّذة","unit":"count","lower_better":false,"scope":"person"}'
+    when 'nursing_revenue' then '{"label":"إيراد الخدمات المنفّذة","unit":"money","lower_better":false,"scope":"person"}'
+    when 'cs_lead_attempts' then '{"label":"محاولات تواصل مع ليدز","unit":"count","lower_better":false,"scope":"person"}'
+    when 'cs_revenue' then '{"label":"تحصيل حجوزات الليدز","unit":"money","lower_better":false,"scope":"person"}'$a$]);
+
+-- a role target of these metrics is per employee → the role's actual is the average per active employee of the role
+select pg_temp.st_patch('public.report_metric_actual(text,date,uuid,uuid,text,text)', array[
+  $a$  if p_metric = 'branch_revenue' then$a$,
+  $a$  if p_metric in ('reception_arrivals', 'reception_collected', 'nursing_services', 'nursing_revenue', 'cs_lead_attempts', 'cs_revenue') then
+    if p_admin is not null then return public.staff_metric_actual(p_metric, f, t, p_admin); end if;
+    select round(avg(public.staff_metric_actual(p_metric, f, t, ad.id)), 2) into v from public.admins ad
+     where ad.active and (p_role is null or ad.role = p_role or exists (select 1 from public.admin_extra_roles r where r.admin_id = ad.id and r.role = p_role))
+       and public.staff_target_dept(ad.id) = coalesce(p_role, public.staff_target_dept(ad.id));
+    return v;
+  end if;
+  if p_metric = 'branch_revenue' then$a$]);
+
+select pg_temp.st_patch('public.report_targets_admin(text,jsonb)', array[
+  $a$'lead_first_response_minutes', 'campaign_cost_per_booking']) m)$a$,
+  $a$'lead_first_response_minutes', 'campaign_cost_per_booking', 'reception_arrivals', 'reception_collected', 'nursing_services', 'nursing_revenue',
+                 'cs_lead_attempts', 'cs_revenue']) m)$a$]);
+
+-- 10) grants
+revoke all on function public.staff_target_dept(uuid), public.staff_targets_can_manage(), public.staff_bd_lo(date), public.staff_day_counts(date, date),
+  public.staff_metric_actual(text, date, date, uuid), public.staff_eval_day(date), public.staff_status_range(date, date),
+  public.staff_target_for(text, date, uuid, text), public.staff_dept_metrics(text), public.staff_dept_label(text),
+  public.staff_day_deduction_value(uuid, date), public.staff_commit_people(), public.staff_commitment_scan(date, boolean),
+  public.staff_person_factor(uuid, date)
+  from public, anon, authenticated;
+revoke all on function public.staff_targets_my(text, date), public.staff_targets_board(date), public.staff_commitment_decide(uuid, text, jsonb),
+  public.staff_targets_admin(text, jsonb) from public, anon;
+grant execute on function public.staff_targets_my(text, date), public.staff_targets_board(date), public.staff_commitment_decide(uuid, text, jsonb),
+  public.staff_targets_admin(text, jsonb) to authenticated;
+
+-- 11) nightly cron (04:20 Cairo in winter = 02:20 UTC; after the 04:00 business-day cutoff)
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'cron') then
+    perform cron.schedule('staff-commitment-daily', '20 2 * * *', 'select public.staff_commitment_scan()');
+  end if;
+end $$;
+
+commit;
