@@ -119,7 +119,9 @@ var CLAIMS_SHEET = 'مطالبات المنصات', CLAIM_LINES_SHEET = 'تفا�
 function plainRows_(ss, name, tz) {
   var sheet = ss.getSheetByName(name);
   if (!sheet) return { ok: false, rows: [] };
-  var values = sheet.getDataRange().getValues(), headers = (values[0] || []).map(function(h) { return h == null ? '' : String(h).trim(); }), rows = [];
+  var values = sheet.getDataRange().getValues() || [];
+  if (!values.length) return { ok: false, rows: [] };   // an empty tab (not even a header) is not read: the server keeps what it has
+  var headers = (values[0] || []).map(function(h) { return h == null ? '' : String(h).trim(); }), rows = [];
   for (var i = 1; i < values.length; i++) {
     var row = values[i], o = {}, any = false;
     headers.forEach(function(h, j) {
