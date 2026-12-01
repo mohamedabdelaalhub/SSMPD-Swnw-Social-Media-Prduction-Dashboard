@@ -43,6 +43,7 @@ jobs:
           node tests/follow-up-visits-sql.cjs
           node tests/hide-supply-cost-sql.cjs
           node tests/account-statements-xlsx-dom.cjs
+          node tests/treasury-statement-details-sql.cjs
           node tests/inventory-cost-lock-sql.cjs
           node tests/money-scope-leads-sql.cjs
           node tests/money-scope-leads-edge.cjs
