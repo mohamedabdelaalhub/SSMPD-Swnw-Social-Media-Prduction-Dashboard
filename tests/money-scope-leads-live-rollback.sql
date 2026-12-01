@@ -1,10 +1,12 @@
 -- Live dry-run for 20261201140000_money_scope_leads.sql («فصل الأرقام المالية» PR1). ONE transaction ending in ROLLBACK, run as
 -- postgres. Nothing is kept. The migration body is copied verbatim between the markers (tests/money-scope-leads-sql.cjs checks it).
 -- Real accounts, real leads:
---   L_COL = a lead with collected money on a live visit (lead_revenue_rows) — its assigned customer-service employee is «CS».
---   L_INV = a lead with uploaded lead_invoices — its assigned customer-service employee is «CS_INV».
---   one active account per role (primary or extra): reception, general_manager, super_admin, financial_manager, accountant,
---   + the archive-grant holder(s) without a finance role + any account holding an EXTRA finance role.
+--   «CS» = a plain customer-service account (no extra finance / reception role).
+--   L_COL = the latest lead with collected money (lead_revenue_rows), L_INV = the latest lead with uploaded lead_invoices — both are
+--   assigned to «CS» INSIDE this transaction (fixture, rolled back).
+--   one active account per role (primary or extra) WITHOUT an extra finance role: reception, general_manager, super_admin,
+--   financial_manager, accountant; + the archive-grant holder(s) without a finance role; + up to 3 accounts holding an EXTRA
+--   finance role (checked separately: money_scope must be "all" for them).
 -- BEFORE vs AFTER, as each account:
 --   money_scope (after only), lead_collected(L_COL), lead_invoice_rows(L_INV) (after only), direct count + sum(amount) of
 --   lead_invoices, lead_revenue_summary(agent) fingerprint.
@@ -18,34 +20,42 @@ create temp table ms_res(n serial, step text, who text, expected text, actual te
 create temp table ms_calls(phase text, who text, call text, status text, val jsonb);
 create temp table ms_people(label text, admin_id uuid, user_id uuid);
 do $p$
-declare l_col uuid; l_inv uuid; r record;
+declare l_col uuid; l_inv uuid; cs uuid; r record;
+  fin text[] := array['super_admin', 'general_manager', 'financial_manager', 'accountant'];
 begin
   if current_setting('ms_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
-  select x.lead_id into l_col from clinic_reception.lead_revenue_rows(null, null) x join public.leads l on l.id = x.lead_id
-   join public.admins a on a.id = l.assigned_to and a.active and a.role = 'customer_service'
-   where x.collected > 0 group by x.lead_id order by max(x.last_at) desc limit 1;
-  select i.lead_id into l_inv from public.lead_invoices i join public.leads l on l.id = i.lead_id
-   join public.admins a on a.id = l.assigned_to and a.active and a.role = 'customer_service' order by i.uploaded_at desc limit 1;
+  -- a plain customer-service account (no extra finance role) for the fixture
+  select a.id into cs from public.admins a
+   where a.active and a.user_id is not null and a.role = 'customer_service'
+     and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin || array['reception']))
+   order by a.created_at limit 1;
+  -- fixture (rolled back): the most recent lead with collected money and the most recent lead with uploaded invoices are assigned to
+  -- that CS account inside this transaction (no CS-assigned collected lead exists live yet)
+  select x.lead_id into l_col from clinic_reception.lead_revenue_rows(null, null) x where x.collected > 0 group by x.lead_id order by max(x.last_at) desc limit 1;
+  select i.lead_id into l_inv from public.lead_invoices i order by i.uploaded_at desc limit 1;
+  if cs is not null then update public.leads set assigned_to = cs where id in (l_col, l_inv); end if;
   perform set_config('ms_live.l_col', coalesce(l_col::text, ''), true);
   perform set_config('ms_live.l_inv', coalesce(l_inv::text, ''), true);
-  insert into ms_people select 'CS (assignee of L_COL)', a.id, a.user_id from public.leads l join public.admins a on a.id = l.assigned_to where l.id = l_col;
-  insert into ms_people select 'CS_INV (assignee of L_INV)', a.id, a.user_id from public.leads l join public.admins a on a.id = l.assigned_to where l.id = l_inv;
+  if cs is not null then insert into ms_people select 'CS (fixture assignee)', a.id, a.user_id from public.admins a where a.id = cs; end if;
+  -- one account per role, WITHOUT any extra finance role (an extra finance role is checked separately below)
   for r in select unnest(array['reception', 'general_manager', 'super_admin', 'financial_manager', 'accountant']) role loop
     insert into ms_people select r.role, a.id, a.user_id from public.admins a
      where a.active and a.user_id is not null and (a.role = r.role or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = r.role))
+       and (r.role = any(fin) or not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin)))
      order by (a.role = r.role) desc, a.created_at limit 1;
   end loop;
   insert into ms_people select 'archive grant, ' || a.role, a.id, a.user_id from public.admins a
-   where a.active and a.user_id is not null and a.has_leads_archive_access
-     and a.role not in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception');
+   where a.active and a.user_id is not null and a.has_leads_archive_access and a.role <> all(fin || array['reception'])
+     and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin));
   insert into ms_people select 'extra finance role (' || a.role || ' + ' || x.role || ')', a.id, a.user_id from public.admin_extra_roles x join public.admins a on a.id = x.admin_id
-   where a.active and a.user_id is not null and x.role in ('financial_manager', 'accountant', 'general_manager', 'super_admin')
-     and a.role not in ('super_admin', 'general_manager', 'financial_manager', 'accountant') limit 3;
+   where a.active and a.user_id is not null and x.role = any(fin) and a.role <> all(fin) limit 3;
   insert into ms_res(step, who, expected, actual, ok) values
-    ('fixture L_COL', coalesce(l_col::text, 'none'), 'a CS-assigned lead with collected money', coalesce(l_col::text, 'none'), l_col is not null),
-    ('fixture L_INV', coalesce(l_inv::text, 'none'), 'a CS-assigned lead with uploaded invoices (none is acceptable)', coalesce(l_inv::text, 'none'), true);
+    ('fixture CS account', coalesce(cs::text, 'none'), 'a plain customer-service account', coalesce(cs::text, 'none'), cs is not null),
+    ('fixture L_COL', coalesce(l_col::text, 'none'), 'a lead with collected money (assigned to the CS account in this transaction)', coalesce(l_col::text, 'none'), l_col is not null),
+    ('fixture L_INV', coalesce(l_inv::text, 'none'), 'a lead with uploaded invoices (none is acceptable)', coalesce(l_inv::text, 'none'), true);
 end
 $p$;
+
 create or replace function pg_temp.ms_probe(p_phase text) returns void language plpgsql as $probe$
 declare p record; c text; v jsonb; st text; n bigint; s numeric;
   calls text[] := array['money_scope', 'lead_collected', 'lead_invoice_rows', 'direct lead_invoices', 'lead_revenue_summary'];
