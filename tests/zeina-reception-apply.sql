@@ -90,13 +90,13 @@ begin
     from clinic_reception.registers r where r.id = rx_id;
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('zr.zeina', zeina::text, true); perform set_config('zr.zsub', zsub::text, true);
-  perform set_config('zr.ws', ws::text, true); perform set_config('zr.rx', rx_id::text, true);
+  perform set_config('zr.ws', ws::text, true); perform set_config('zr.rx', rx_id::text, true); perform set_config('zr.fin', fin_id::text, true);
 end $$;
 
 -- B) the trial as Zeina — always undone
 do $$
 declare zeina uuid := current_setting('zr.zeina')::uuid; zsub uuid := current_setting('zr.zsub')::uuid; ws uuid := current_setting('zr.ws')::uuid;
-  rx uuid := current_setting('zr.rx')::uuid; res jsonb := '[]'::jsonb; sc text; sh uuid; pr record; svc uuid; pat uuid; st timestamptz; ap uuid; err text; snap jsonb; n int; others int;
+  rx uuid := current_setting('zr.rx')::uuid; fin uuid := current_setting('zr.fin')::uuid; res jsonb := '[]'::jsonb; sc text; sh uuid; pr record; svc uuid; pat uuid; st timestamptz; ap uuid; err text; snap jsonb; n int; others int;
 begin
  begin  -- everything below is undone by the final raise (raise-to-undo); only the result list survives
   perform set_config('request.jwt.claims', json_build_object('sub', zsub, 'role', 'authenticated')::text, true);
@@ -105,10 +105,15 @@ begin
   execute 'set local role authenticated';
   begin sc := public.money_scope(); exception when others then sc := 'ERROR ' || sqlerrm; end;
   res := res || jsonb_build_array(jsonb_build_array('B1 money_scope() as Zeina', sc = 'reception', sc));
+  -- same RPC the screen uses (db.financeOpenShift → clinic_finance_open_shift on the finance register); the reception
+  -- shift is the mirror made by sync_native_links (same id), exactly as for Mazen's shifts
   begin
-    sh := (public.clinic_reception_command(ws, 'shift_open', jsonb_build_object('register_id', rx), gen_random_uuid())->>'id')::uuid; err := 'opened';
-  exception when others then err := 'ERROR ' || sqlerrm; end;
-  res := res || jsonb_build_array(jsonb_build_array('B2 Zeina opens a shift on «خزينة زينة»', sh is not null, err));
+    sh := public.clinic_finance_open_shift(fin, gen_random_uuid());
+    execute 'reset role'; perform clinic_reception.sync_native_links(ws);
+    err := case when exists (select 1 from clinic_reception.shifts r where r.id = sh) then 'opened (finance + reception mirror)' else 'opened (finance only — no reception mirror)' end;
+    execute 'set local role authenticated';
+  exception when others then err := 'ERROR ' || sqlerrm; execute 'set local role authenticated'; end;
+  res := res || jsonb_build_array(jsonb_build_array('B2 Zeina opens a shift on «خزينة زينة» (clinic_finance_open_shift)', err = 'opened (finance + reception mirror)', err));
   -- a booking to arrive: a live doctor free for 4 h, a temporary availability window (fixture, undone)
   execute 'reset role';
   select p.id, p.department into pr from clinic_reception.providers p
@@ -143,9 +148,11 @@ begin
   exception when others then err := 'ERROR ' || sqlerrm; n := 0; others := -1; end;
   res := res || jsonb_build_array(jsonb_build_array('B5 what Zeina sees in «الحجز والاستقبال» (shifts)', n >= 1, err || ' (info: other open shifts listed)'));
   begin
-    perform public.clinic_reception_command(ws, 'shift_close', jsonb_build_object('id', sh, 'counted', 1), gen_random_uuid()); err := 'closed';
+    -- same RPC + counts shape as «جرد وإغلاق الوردية» (db.financeCloseShift: {denomination: pieces})
+    perform public.clinic_finance_close_shift(sh, jsonb_build_object('200',0,'100',0,'50',0,'20',0,'10',0,'5',0,'1',1,'0.5',0,'0.25',0), 'تجربة زينة — تتلغي');
+    err := 'closed';
   exception when others then err := 'ERROR ' || sqlerrm; end;
-  res := res || jsonb_build_array(jsonb_build_array('B6 Zeina closes her shift (counted 1)', err = 'closed', err));
+  res := res || jsonb_build_array(jsonb_build_array('B6 Zeina closes her shift (clinic_finance_close_shift, counted 1)', err = 'closed', err));
   execute 'reset role';
   raise exception 'zr-undo';
  exception when others then
