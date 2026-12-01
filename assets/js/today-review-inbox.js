@@ -140,6 +140,44 @@
     var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
     return '<div class="tri-item" data-tri-item="' + esc(k) + '"><div class="tri-it">' + head + '</div>' + (sub ? '<div class="tri-sub">' + sub + '</div>' : '') + why + details + '<div class="tri-acts">' + acts + '</div></div>';
   }
+  /* Owner 2026-11-30 («الورديات يا عم، طويلة»): each waiting shift is ONE short line «وردية مازن · قفلت 29 نوفمبر 16:34 · 1,000 ✓» with a
+     small «استلام» (same dialog + RPC as before; no «استلام الكل» — money is received one by one). Tapping the line shows counted /
+     expected / difference and what happens. Shifts with a difference or older than 24 h come first, then the oldest; 4 shown, then
+     «عرض الكل (N)», with a name search when there are more than 9. The register is written once (or as small headings when several). */
+  /* Owner 2026-11-30 («عايز الورديات زرار برضه لما احب اشوف التفاصيل ادوس عليه يفتحهالي»): every long group inside «💰 الخزن» is ONE closed
+     button with its count (orange + «⚠ N» when something needs attention); the main treasury card stays visible. Open/closed per user. */
+  function grpOpen(g) { try { return w.localStorage.getItem(foldKey() + '.' + g) === '1'; } catch (_) { return !!state['grp_' + g]; } }
+  function grpSet(g, on) { state['grp_' + g] = on; try { w.localStorage.setItem(foldKey() + '.' + g, on ? '1' : '0'); } catch (_) {} }
+  function grpHtml(g, label, n, urg, inner) {
+    var on = grpOpen(g);
+    return '<section class="tri-card tri-grp' + (urg ? ' is-urgent' : '') + (on ? ' is-open' : '') + '" data-tri-grp-sec="' + g + '"><button type="button" class="tri-grp-bar" data-tri-grp="' + g + '" aria-expanded="' + on + '"><h3>' + label + '</h3>' +
+      (n ? '<span class="tri-cnt">' + n + '</span>' : '') + (urg ? '<span class="tri-fold-urgent">⚠ ' + urg + '</span>' : '') + '<span class="tri-fold-caret" aria-hidden="true">' + (on ? '▴' : '▾') + '</span></button>' +
+      '<div class="tri-grp-body"' + (on ? '' : ' hidden') + '>' + inner + '</div></section>';
+  }
+  function shiftFlag(it) { return Number(it.difference || 0) !== 0 || old(it.closed_at); }
+  function shiftRow(it, showReg) {
+    var k = key(it), diff = Number(it.difference || 0), open = !!state.open[k];
+    var tail = diff ? '<span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>' : '<span class="tri-okmark">✓</span>';
+    var act = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok tri-sm" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
+    var det = open ? '<div class="tri-details">' + (showReg ? esc(it.register || 'خزنة') + ' · ' : '') + 'المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · ' + tail : ' · مظبوط ✓') + '<br>' + esc(effect(it)) + (it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
+    return '<div class="tri-row' + (shiftFlag(it) ? ' is-flag' : '') + '" data-tri-item="' + esc(k) + '" data-tri-name="' + esc((it.cashier || '') + ' ' + (it.register || '')) + '">' +
+      '<button type="button" class="tri-row-main" data-tri-details="' + esc(k) + '" aria-expanded="' + open + '"><b>وردية ' + esc(it.cashier || '') + '</b><span class="tri-row-when">قفلت ' + esc(when(it.closed_at)) + (old(it.closed_at) ? ' <span class="tri-neg">· أكتر من يوم</span>' : '') + '</span><span class="tri-row-amt">' + money(it.counted) + ' ' + tail + '</span></button>' + act + det + '</div>';
+  }
+  function shiftsHtml(shifts) {
+    var list = shifts.slice().sort(function (a, b) { var fa = shiftFlag(a) ? 0 : 1, fb = shiftFlag(b) ? 0 : 1; if (fa !== fb) return fa - fb; return new Date(a.closed_at || 0) - new Date(b.closed_at || 0); });
+    var regs = []; list.forEach(function (x) { var r = x.register || 'خزنة'; if (regs.indexOf(r) < 0) regs.push(r); });
+    var many = regs.length > 1, out = '', i = 0;
+    if (!many && list.length) out += '<div class="tri-reg">' + esc(regs[0]) + '</div>';
+    (many ? regs : [null]).forEach(function (r) {
+      var part = list.filter(function (x) { return r == null || (x.register || 'خزنة') === r; });
+      if (many) out += '<div class="tri-reg">' + esc(r) + '</div>';
+      out += part.map(function (x) { var row = shiftRow(x, many); if (i++ >= 4 && !state.allShifts) row = row.replace('class="tri-row', 'hidden class="tri-row'); return row; }).join('');
+    });
+    var tools = '';
+    if (list.length > 4) tools += '<button type="button" class="btn tri-sm" data-tri-all aria-expanded="' + !!state.allShifts + '">' + (state.allShifts ? 'اعرض أول 4 بس' : 'عرض الكل (' + list.length + ')') + '</button>';
+    if (list.length > 9) tools += '<input type="search" class="tri-q" data-tri-q placeholder="دوّر باسم الموظف" aria-label="دوّر باسم الموظف">';
+    return out + (tools ? '<div class="tri-more">' + tools + '</div>' : '');
+  }
   function treasuryHtml(t) {
     if (!t || !t.configured) return '';
     var c = t.count || {}, lc = c.last_count, sh = t.shift;
@@ -157,11 +195,11 @@
     var nReq = reqs.filter(function (x) { return !x.mine; }).length;
     var out = treasuryHtml(v.treasury);
     if (shifts.length || hand.length || openS.length) {
-      out += '<section class="tri-card" data-tri-shifts><div class="tri-ch"><h3>ورديات مستنية استلام</h3>' + (nShift ? '<span class="tri-cnt">' + nShift + '</span>' : '') + '</div>' +
-        shifts.map(itemHtml).join('') + hand.map(itemHtml).join('') +
-        openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</section>';
+      var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || old(x.closed_at || x.at)); }).length;
+      out += grpHtml('shifts', 'ورديات مستنية استلام', nShift, shUrg, '<div data-tri-shifts>' + shiftsHtml(shifts) + hand.map(itemHtml).join('') +
+        openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
     }
-    if (reqs.length) out += '<section class="tri-card" data-tri-requests><div class="tri-ch"><h3>طلبات مستنية موافقة</h3>' + (nReq ? '<span class="tri-cnt">' + nReq + '</span>' : '') + '</div>' + reqs.map(itemHtml).join('') + '</section>';
+    if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, '<div data-tri-requests>' + reqs.map(itemHtml).join('') + '</div>');
     if (!nShift && !nReq && v.can_review) out += '<div class="tri-empty" data-tri-empty>مفيش حاجة مستنياك ✓</div>';
     return out;
   }
@@ -176,8 +214,15 @@
     var r = root(); if (!r) return null;
     var h = r.querySelector('[data-review-inbox]'); if (h || !create) return h;
     h = d.createElement('div'); h.className = 'tri'; h.setAttribute('data-review-inbox', ''); h.setAttribute('dir', 'rtl');
-    var slot = r.querySelector('[data-review-inbox-host]'), top = r.querySelector('.journey-top');
-    if (slot) slot.appendChild(h); else if (top && top.parentNode === r) r.insertBefore(h, top.nextSibling); else r.insertBefore(h, r.firstChild);
+    /* Owner 2026-11-30 («اقفلي الخزن دي كلها في زرار انا اللي افتحه… ماتخليش الخزن تفصل بين هيدر تشغيل اليوم والتايم لاين»):
+       everything lives in one fold «💰 الخزن» BELOW the timeline, closed by default (remembered per user), opened from the bar
+       itself or from the small «💰 الخزن» chip in the header. Nothing inside changed. */
+    var fold = d.createElement('section'); fold.className = 'tri-fold'; fold.setAttribute('data-tri-fold', ''); fold.setAttribute('dir', 'rtl');
+    fold.innerHTML = '<button type="button" class="tri-fold-bar" data-tri-fold-toggle aria-expanded="false"></button>';
+    fold.appendChild(h);
+    var slot = r.querySelector('[data-review-inbox-host]'), lay = r.querySelector('.journey-layout'), top = r.querySelector('.journey-top');
+    if (slot) slot.appendChild(fold); else if (lay && lay.parentNode === r) r.insertBefore(fold, lay.nextSibling); else if (top && top.parentNode === r) r.insertBefore(fold, top.nextSibling); else r.appendChild(fold);
+    fold.querySelector('[data-tri-fold-toggle]').onclick = function () { setOpen(!isOpen(), true); };
     return h;
   }
   function paint() {
@@ -185,7 +230,60 @@
     if (!eligible()) return;
     var h = host(!!(state.data && state.data.visible)); if (!h) return;
     var markup = html();
-    if (h.__tri === markup) return; h.__tri = markup; h.innerHTML = markup; h.hidden = !markup; wire(h);
+    foldPaint(h, markup);
+    if (h.__tri === markup) return; h.__tri = markup; h.innerHTML = markup; wire(h);
+  }
+  /* ---------- the fold «💰 الخزن» + the header chip (owner 2026-11-30) ---------- */
+  function foldKey() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return 'ssmpd.triFold.' + (a && a.id || 'me'); }
+  var openNow = null;
+  function isOpen() { if (openNow == null) { try { openNow = w.localStorage.getItem(foldKey()) === '1'; } catch (_) { openNow = false; } } return openNow; }
+  function setOpen(on, remember) {
+    openNow = !!on; if (remember) { try { w.localStorage.setItem(foldKey(), on ? '1' : '0'); } catch (_) {} }
+    var h = host(false); if (h) foldPaint(h, h.__tri != null ? h.__tri : html());
+  }
+  function old(v) { var t = v ? new Date(v).getTime() : NaN; return !isNaN(t) && Date.now() - t > 24 * 3600 * 1000; }
+  function summary() {
+    var v = state.data || {}, sh = items(v.shifts, 'shift').concat(items(v.handovers, 'handover')), rq = items(v.requests, 'request');
+    var nShift = sh.filter(function (x) { return !x.mine; }).length, nReq = rq.filter(function (x) { return !x.mine; }).length;
+    var lc = v.treasury && v.treasury.count && v.treasury.count.last_count;
+    var urgent = sh.filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || old(x.closed_at || x.at)); }).length + (lc && Number(lc.difference || 0) !== 0 ? 1 : 0);
+    return { tre: v.treasury && v.treasury.configured !== false && v.treasury.balance != null ? v.treasury.balance : null, nShift: nShift, nReq: nReq, open: (v.open_shifts || []).length, urgent: urgent };
+  }
+  function foldPaint(h, markup) {
+    var fold = h.parentNode && h.parentNode.matches && h.parentNode.matches('[data-tri-fold]') ? h.parentNode : null;
+    var on = isOpen(), s = summary(), parts = [];
+    if (s.tre != null) parts.push('الرئيسية ' + money(s.tre));
+    if (s.nShift) parts.push(s.nShift + ' مستنية استلام'); else if (s.open) parts.push(s.open + ' وردية مفتوحة');
+    if (s.nReq) parts.push(s.nReq + ' ' + (s.nReq === 1 ? 'طلب' : 'طلبات'));
+    h.hidden = !markup || (fold ? !on : false);
+    if (fold) {
+      fold.hidden = !markup; fold.classList.toggle('is-open', on); fold.classList.toggle('is-urgent', !!s.urgent);
+      var bar = fold.querySelector('[data-tri-fold-toggle]');
+      var txt = '<span class="tri-fold-ic" aria-hidden="true">💰</span><b>الخزن</b>' + parts.map(function (x) { return '<span class="tri-fold-part">' + esc(x) + '</span>'; }).join('') +
+        (s.urgent ? '<span class="tri-fold-urgent">⚠ ' + s.urgent + ' محتاج انتباه</span>' : '') + '<span class="tri-fold-caret" aria-hidden="true">' + (on ? '▴' : '▾') + '</span>';
+      if (bar.__t !== txt) { bar.__t = txt; bar.innerHTML = txt; }
+      bar.setAttribute('aria-expanded', String(on)); bar.setAttribute('aria-label', (on ? 'اقفل' : 'افتح') + ' الخزن');
+    }
+    chip(markup ? s : null);
+  }
+  function chip(s) {
+    var r = root(), row = r && r.querySelector('.journey-top-row'); if (!row) return;
+    var c = row.querySelector('[data-tri-chip]');
+    if (!s) { if (c) c.remove(); return; }
+    if (!c) {
+      c = d.createElement('button'); c.type = 'button'; c.className = 'tri-chip'; c.setAttribute('data-tri-chip', '');
+      var gap = row.querySelector('.journey-top-gap'); if (gap && gap.nextSibling) row.insertBefore(c, gap.nextSibling); else row.appendChild(c);
+      c.onclick = function () { setOpen(true, true); var f = r.querySelector('[data-tri-fold]'); if (f) scrollToEl(f); };
+    }
+    var n = s.nShift + s.nReq, html2 = '<span aria-hidden="true">💰</span><span class="tri-chip-tx">الخزن</span>' + (n ? '<b>' + n + '</b>' : '');
+    if (c.__t !== html2) { c.__t = html2; c.innerHTML = html2; }
+    c.classList.toggle('is-urgent', !!s.urgent);
+    c.title = 'الخزن' + (n ? ' — ' + n + ' مستنية موافقتك' : '') + (s.urgent ? ' — فيه ' + s.urgent + ' محتاج انتباه' : '');
+    c.setAttribute('aria-label', c.title);
+  }
+  function scrollToEl(el) {
+    var r = root(), top = r && r.querySelector('.journey-top'), bar = d.querySelector('.topbar'), off = (top && getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().height : 0) + (bar ? bar.getBoundingClientRect().height : 0) + 8;
+    try { w.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + (w.pageYOffset || 0) - off), behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) { if (el.scrollIntoView) el.scrollIntoView(); }
   }
   function badge() {
     var btn = d.querySelector('#tabs-bar [data-tab="reception_services"], .tab-btn[data-tab="reception_services"]'); if (!btn) return;
@@ -203,7 +301,8 @@
     if (!jump || Date.now() - jump > 15000) { jump = 0; return; }
     var r = root();
     if (!r) { var s = d.querySelector('[data-rx-section="journey"]'); if (s && !s.__triJump) { s.__triJump = true; s.click(); } setTimeout(goInbox, 200); return; }
-    var h = r.querySelector('[data-review-inbox]'); if (!h || h.hidden || !h.innerHTML) { setTimeout(goInbox, 200); return; }
+    var h = r.querySelector('[data-review-inbox]'); if (h && h.innerHTML && !isOpen()) setOpen(true, false);
+    if (!h || h.hidden || !h.innerHTML) { setTimeout(goInbox, 200); return; }
     jump = 0;
     var top = r.querySelector('.journey-top'), bar = d.querySelector('.topbar'), off = (top && getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().height : 0) + (bar ? bar.getBoundingClientRect().height : 0) + 8;
     try { w.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + (w.pageYOffset || 0) - off), behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) { h.scrollIntoView(); }
@@ -220,6 +319,12 @@
     h.querySelectorAll('[data-tri-details]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tri-details'); state.open[k] = !state.open[k]; h.__tri = null; paint(); }; });
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
+    h.querySelectorAll('[data-tri-grp]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tri-grp'); grpSet(g, !grpOpen(g)); h.__tri = null; paint(); }; });
+    var all = h.querySelector('[data-tri-all]'); if (all) all.onclick = function () { state.allShifts = !state.allShifts; h.__tri = null; paint(); };
+    var q = h.querySelector('[data-tri-q]'); if (q) q.oninput = function () {
+      var f = w.SSMPDSelectSearch && w.SSMPDSelectSearch.norm, nz = function (v) { return f ? f(v) : String(v || '').toLowerCase(); }, t = nz(q.value).trim();
+      h.querySelectorAll('[data-tri-shifts] .tri-row').forEach(function (r, i) { r.hidden = t ? nz(r.getAttribute('data-tri-name')).indexOf(t) < 0 : (i >= 4 && !state.allShifts); });
+    };
   }
   function modal(inner) {
     var m = d.createElement('div'); m.className = 'tri-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('dir', 'rtl');
@@ -280,7 +385,8 @@
   function onDom() {
     if (!eligible()) return;
     var r = root(); if (!r) { if (!state.loading && (!state.at || Date.now() - state.at > POLL)) load(); badge(); return; }
-    if (!r.querySelector('[data-review-inbox]')) { if (state.data) paint(); if (Date.now() - state.at > 15000) load(); } else badge();
+    var hh = r.querySelector('[data-review-inbox]');
+    if (!hh) { if (state.data) paint(); if (Date.now() - state.at > 15000) load(); } else { badge(); if (hh.innerHTML && !r.querySelector('[data-tri-chip]')) chip(summary()); }
   }
   function start() {
     if (observer) return;

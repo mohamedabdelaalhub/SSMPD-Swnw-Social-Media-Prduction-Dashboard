@@ -104,3 +104,10 @@ html.tds-locked{overflow:hidden}
 .tds-masa-alert{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#FFF1EC;color:#8A3A12;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13px;line-height:1.7}
 .tds-masa-alert b{color:#16212E}.tds-masa-full{font-weight:700;color:#D0402A}
 .tds-masa-alert .btn{margin-inline-start:auto}
+/* Owner 2026-11-30 (hub): on phones the status chips wrap instead of being cut at the left edge, and the number cards keep clear of the
+   floating shelf (46px at left:12px) so «حجوزات آلية» / «إدارة الغرف» are never under the round buttons. */
+@media (max-width:520px){
+ .journey-shell.journey-v3 .journey-chips{flex-wrap:wrap;overflow:visible}
+ .journey-shell.journey-v3 .journey-chips .journey-metric{min-height:32px;padding:0 10px;font-size:13px}
+ body.fd-has-dock .journey-shell.journey-v3 .tds-tiles{padding-inline-end:54px}
+}

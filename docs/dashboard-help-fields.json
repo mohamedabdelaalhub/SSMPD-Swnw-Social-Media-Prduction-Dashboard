@@ -1,7 +1,7 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2186,
+    "definitions": 2188,
     "labels": 1603,
     "files": 184,
     "groups": 1717
@@ -21715,13 +21715,13 @@
     },
     {
       "file": "today-operations.js",
-      "label": "اسم المريض أو رقم الملف أو التليفون أو الدكتور",
+      "label": "بحث: اسم أو ملف أو تليفون",
       "name": "",
       "kind": "placeholder",
       "forms": [],
       "tab": "reception_services",
-      "article": "booking-flow",
-      "text_sha256": "7b8c8896bea57949b6bde77b58a6ea77185a3846daaaa9b85b4e8d8c3fb7d491"
+      "article": "booking-timeline",
+      "text_sha256": "57e2a9afdfb02cb6dca3f798dac9eca20826657265bf4c4b94e3c0260e3ccdfc"
     },
     {
       "file": "today-operations.js",
@@ -21742,6 +21742,16 @@
       "tab": "reception_services",
       "article": "personal",
       "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
+    },
+    {
+      "file": "today-operations.js",
+      "label": "اكتب للبحث",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "8983fbceb8ac3e24fa2924cee14ff4e4da0e92ade59bf81f1a465276625c320a"
     },
     {
       "file": "today-operations.js",
@@ -22014,6 +22024,16 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "today-review-inbox.js",
+      "label": "دوّر باسم الموظف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "today-review-inbox",
+      "text_sha256": "28ee3716fb4a20cf6eb1cd31e98421779983b3c652c6d2e355f1bd21393a53a4"
     },
     {
       "file": "today-review-inbox.js",
