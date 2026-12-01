@@ -57,7 +57,8 @@ const ROOT = path.resolve(__dirname, "..");
               incentives: [{ id: "I1", tier: 100, amount: 500, status: "approved" }, { id: "I2", tier: 110, amount: 800, status: "pending", by: "المدير العام" }] },
             { dept: "nursing", label: "التمريض", metrics: [{ metric: "nursing_services", label: "خدمات منفّذة", unit: "count", month: null }, { metric: "nursing_revenue", label: "إيراد الخدمات المنفّذة", unit: "money", month: null }], incentives: [] },
             { dept: "customer_service", label: "خدمة العملاء", metrics: [{ metric: "cs_lead_attempts", label: "محاولات تواصل مع ليدز", unit: "count", month: null }, { metric: "cs_revenue", label: "تحصيل حجوزات الليدز", unit: "money", month: null }], incentives: [] },
-            { dept: "center", label: "إدارة المركز", metrics: [{ metric: "branch_visits", label: "زيارات الفرع", unit: "count", month: null }, { metric: "branch_revenue", label: "صافي إيراد الفرع", unit: "money", month: null }], incentives: [] }],
+            { dept: "center", label: "إدارة المركز", metrics: [{ metric: "branch_visits", label: "زيارات الفرع", unit: "count", month: 300, quarter: 900, year: 3600, year_explicit: 4000 },
+              { metric: "branch_revenue", label: "صافي إيراد الفرع", unit: "money", month: 200000, quarter: 600000, year: 2400000, year_explicit: 2500000 }], incentives: [] }],
           people: [{ admin_id: "P1", name: "أحمد إبراهيم", dept: "reception", dept_label: "الاستقبال", work: 20, scheduled: 22, leave: 2, count: 112, count_target: 236, amount: 38400, amount_target: 100000, achievement: 38.4 },
             { admin_id: "P2", name: "منى", dept: "nursing", dept_label: "التمريض", work: 22, scheduled: 22, leave: 0, count: 80, count_target: null, amount: 0, amount_target: null, achievement: null }],
           queue: queue.slice(), history: [{ id: "H1", name: "علي", dept_label: "الاستقبال", from: "2026-12-01", to: "2026-12-03", action: "deduction", days: 1, status: "approved", amount: 250, decided_by: "المالك", over_cap: false }] });
@@ -108,7 +109,7 @@ const ROOT = path.resolve(__dirname, "..");
           : ["حققت 37.8% من تارجت المبلغ", "المفروض النهارده: 45%", "متأخر عن المفروض"];
         for (const s of ["التارجت بتاعي", "ديسمبر 2026", "أيام شغلك الشهر ده 24 يوم (إجازتك 2 يوم مش محسوبة)", "112 من 240", "ماشي في معادك",
           "الحافز الشهري (نسبة من راتبك)", "2% من الراتب", "= 120", "3.5% من الراتب", "5% من الراتب", "= 300",
-          "تنبيه لفظي أول — 2026-11-14", "تنبيه لفظي تاني", "خصم نص يوم — 2026-11-26 (مستني قرار)", "خصم يوم", "خصم يومين", "وزميل في قسمك", "العدّاد بيبدأ من الأول كل 3 شهور", ...amountLines])
+          "تنبيه لفظي أول — 2026-11-14", "تنبيه لفظي تاني", "خصم نص يوم — 2026-11-26 (مستني قرار)", "خصم يوم", "خصم يومين", "ونفس ورديتك", "العدّاد بيبدأ من الأول كل 3 شهور", ...amountLines])
           assert(t.includes(s), "card shows «" + s + "» " + tag);
         if (c.role !== "reception") {  // «التارجت يبقى بالنسبة بس» (owner 2026-12-01): no money figure of the amount metric on the card
           const amt = await page.locator(".st-mine [data-st-percent-only]").innerText();
@@ -130,17 +131,19 @@ const ROOT = path.resolve(__dirname, "..");
         await page.click("[data-st-open-board]"); await page.waitForSelector(".st-board [data-st-tab]");
         assert(await page.locator(".st-board [data-st-close]").isVisible(), "✕ visible on the board " + tag);
         let t = await page.locator(".st-board").innerText();
-        for (const s of ["التارجت", "متابعة الموظفين", "التنبيهات والخصومات", "الحوافز المستحقة", "الاستقبال", "260 تسجيل وصول", "110,000", "2% / 3.5% / 5% من الراتب", "5% / 6% / 7% من راتب آخر شهر في السنة", "مستني اعتماد المالك: مبلغ التحصيل = 120,000"]) assert(t.includes(s), "targets tab «" + s + "» " + tag);
+        for (const s of ["4,000 / 2,500,000", "900 / 600,000", "مجموع الشهور", "التارجت", "متابعة الموظفين", "التنبيهات والخصومات", "الحوافز المستحقة", "الاستقبال", "260 تسجيل وصول", "110,000", "2% / 3.5% / 5% من الراتب", "5% / 6% / 7% من راتب آخر شهر في السنة", "مستني اعتماد المالك: مبلغ التحصيل = 120,000"]) assert(t.includes(s), "targets tab «" + s + "» " + tag);
         assert(!/[٠-٩]/.test(t), "English digits on the board " + tag);
         if (c.role === "general_manager") {
           assert.equal(await page.locator("[data-st-approve]").count(), 0, "no approve button for a proposal unless owner " + tag);
           await page.click('[data-st-edit="reception"]'); await page.waitForSelector("[data-st-edit-form]");
           await page.fill('[data-st-edit-form] input[name="reception_arrivals"]', "300");
+          await page.fill('[data-st-edit-form] input[name="reception_arrivals__year"]', "1200");
           assert.equal(await page.locator('[data-st-edit-form] input[name="tier120"]').count(), 0, "no fixed incentive amount any more " + tag);
           assert.equal(await page.locator("[data-st-save-targets]").innerText(), "ابعت للاعتماد");
           await page.click("[data-st-save-targets]"); await page.waitForFunction(() => toasts.length > 0);
           const sent = await page.evaluate(() => calls.filter((x) => x[0] === "report_targets_admin" || x[0] === "staff_targets_admin").map((x) => x[1]));
-          assert.deepEqual(sent, [{ p_action: "set", p_payload: { metric: "reception_arrivals", target: 300, month: "2026-12-01", note: "", role: "reception" } }], "only changed values sent, per-employee role target " + tag);
+          assert.deepEqual(sent, [{ p_action: "set", p_payload: { metric: "reception_arrivals", target: 300, month: "2026-12-01", note: "", role: "reception" } },
+            { p_action: "set", p_payload: { metric: "reception_arrivals", target: 1200, month: "2026-12-01", period: "year", note: "", role: "reception" } }], "only changed values sent, per-employee role target, explicit year " + tag);
           await page.waitForSelector('[data-st-edit="center"]'); await page.click('[data-st-edit="center"]'); await page.waitForSelector("[data-st-edit-form]");
           await page.click("[data-st-edit-close]"); assert.equal(await page.locator("[data-st-edit-form]").count(), 0, "editor ✕ closes " + tag);
           await page.click("[data-st-settings] summary");

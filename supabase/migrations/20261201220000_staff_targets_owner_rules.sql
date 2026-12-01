@@ -22,6 +22,15 @@
 --    «لازم إجراءات قانونية — راجع المستشار», recorded with «اطّلعت»; the employee's card does not show it.
 --    A whole week of zero: the streak's event goes up week_extra_steps rungs (setting, default 1 — e.g. half day → one day; the
 --    owner confirmed 2026-12-01 «بينطّ درجتين بدل درجة»; 0 = off). Already decided → the difference only, as a separate «week» event.
+-- 4) Owner 2026-12-01 (targets file): «التنبيه والخصم علي الايام اللي فيها ٠ تسجيل عند الموظف مقارنة بزمايله في نفس الشيفت، ولو
+--    الموظف في الشفت لوحده وما سجلش لا يحتسب عليه شيء» → the colleague must be in the SAME SHIFT (overlapping planned shift
+--    times from the attendance plan, cached per day); when a shift time is unknown, the same day is used.
+--    «عند عدم التحصيل لا يستحق مكافأة ولكن لا يخصم منه شيء» → unchanged by design: warnings / deductions count «حالات» only
+--    (arrivals / services executed / lead attempts); the amount metric only feeds the incentive.
+-- 5) Explicit quarter / year targets (the center's year is not ×12): report_targets.period ('month' default, 'quarter', 'year';
+--    month = the period's first day). Set through the same report_targets_admin (payload period), same approval. A quarter / year
+--    without its own approved target = the sum of its months (as before). Explicit targets carry forward like the months; the
+--    personal one is reduced by the days not worked in the months that already passed. Month reports use period 'month' only.
 -- Technique: full re-definitions of staff_targets_my / staff_person_factor / staff_commitment_scan and anchored patches of the
 -- others; every previous body is saved in staff_targets_saved_defs for the rollback.
 -- Rollback: supabase/rollbacks/20261201220000_staff_targets_owner_rules.rollback.sql
@@ -37,7 +46,9 @@ end $$;
 insert into public.staff_targets_saved_defs(sig, def)
 select 'owner_rules:' || s, pg_get_functiondef(s::regprocedure) from unnest(array['public.staff_targets_my(text,date)', 'public.staff_person_factor(uuid,date)',
   'public.staff_commitment_scan(date,boolean)', 'public.staff_eval_day(date)', 'public.staff_targets_board(date)',
-  'public.staff_commitment_decide(uuid,text,jsonb)', 'public.staff_targets_admin(text,jsonb)']) s;
+  'public.staff_commitment_decide(uuid,text,jsonb)', 'public.staff_targets_admin(text,jsonb)', 'public.report_targets_admin(text,jsonb)',
+  'public.report_targets_vs_actual(date,uuid)', 'public.staff_target_for(text,date,uuid,text)']) s;
+insert into public.staff_targets_saved_defs(sig, def) values ('owner_rules:index:report_targets_uq', pg_get_indexdef('public.report_targets_uq'::regclass));
 insert into public.staff_targets_saved_defs(sig, def)
 select 'owner_rules:constraint:' || c.conname, pg_get_constraintdef(c.oid) from pg_constraint c
  where c.conrelid = 'public.staff_commitment_events'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%verbal_warning%';
@@ -52,6 +63,17 @@ alter table public.staff_commitment_settings
     check (array_length(incentive_year_pct, 1) = 3 and 0 <= all (incentive_year_pct) and 100 >= all (incentive_year_pct));
 comment on column public.staff_commitment_settings.quiet_day_visits is
   'اتستبدل (المالك 2026-12-01): اليوم الهادي بقى مقارنة بالزملاء (peer_min_cases). العمود ده مش مستخدم ومتساب من غير حذف.';
+
+-- 4) the planned shift of each cached day (colleagues = same shift)
+alter table public.staff_commit_day_status add column shift_start timestamptz, add column shift_end timestamptz;
+
+-- 5) explicit quarter / year targets
+alter table public.report_targets add column period text not null default 'month' check (period in ('month', 'quarter', 'year'));
+alter table public.report_targets add constraint report_targets_period_start_check check (period = 'month'
+  or (campaign_code is null and month is not null and extract(month from month)::int in (1, 4, 7, 10) and (period = 'quarter' or extract(month from month) = 1)));
+drop index public.report_targets_uq;
+create unique index report_targets_uq on public.report_targets(coalesce(month, '0001-01-01'::date), coalesce(branch_id::text, ''), coalesce(admin_id::text, ''),
+  coalesce(role, ''), metric, coalesce(campaign_code, ''), period) where status <> 'rejected';
 
 -- events: the new ladder (half day, dismissal)
 do $$ declare c record; begin
@@ -82,17 +104,39 @@ language sql stable security definer set search_path = pg_catalog, public as $$
    order by b.created_at desc limit 1
 $$;
 
--- cached work days with the person's own «حالات» and the best colleague of the same department that day (null = alone)
+-- monthly targets only (explicit quarter / year rows are read by staff_target_period_for)
+create or replace function public.staff_target_for(p_metric text, p_month date, p_admin uuid, p_role text) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select t.target from public.report_targets t
+   where t.metric = p_metric and t.status = 'approved' and t.period = 'month' and t.month <= p_month and t.campaign_code is null
+     and ((p_admin is not null and t.admin_id = p_admin) or (p_role is not null and t.role = p_role and t.admin_id is null)
+          or (p_admin is null and p_role is null and t.admin_id is null and t.role is null and t.branch_id is null))
+   order by t.month desc, (t.admin_id is not null) desc
+   limit 1
+$$;
+create function public.staff_target_period_for(p_metric text, p_period text, p_start date, p_admin uuid, p_role text) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select t.target from public.report_targets t
+   where t.metric = p_metric and t.status = 'approved' and t.period = p_period and t.month <= p_start and t.campaign_code is null
+     and ((p_admin is not null and t.admin_id = p_admin) or (p_role is not null and t.role = p_role and t.admin_id is null)
+          or (p_admin is null and p_role is null and t.admin_id is null and t.role is null and t.branch_id is null))
+   order by t.month desc, (t.admin_id is not null) desc
+   limit 1
+$$;
+
+-- cached work days with the person's own «حالات» and the best colleague of the same department IN THE SAME SHIFT (null = alone)
 create function public.staff_peer_days(p_from date, p_to date)
 returns table(person_id uuid, admin_id uuid, dept text, day date, n bigint, peer_max bigint)
 language sql stable security definer set search_path = pg_catalog, public as $$
   with ppl as (select * from public.staff_commit_people()),
-  w as (select s.day, s.person_id, p.admin_id, p.dept from public.staff_commit_day_status s join ppl p on p.person_id = s.person_id
+  w as (select s.day, s.person_id, p.admin_id, p.dept, s.shift_start, s.shift_end from public.staff_commit_day_status s join ppl p on p.person_id = s.person_id
          where s.day between p_from and p_to and s.status = 'work'),
   c as (select x.admin_id, x.dept, x.day, sum(x.n) n from public.staff_day_counts(p_from, p_to) x group by 1, 2, 3),
   x as (select w.*, coalesce(c.n, 0)::bigint n from w left join c on c.admin_id = w.admin_id and c.dept = w.dept and c.day = w.day)
   select x.person_id, x.admin_id, x.dept, x.day, x.n,
-         (select max(y.n) from x y where y.dept = x.dept and y.day = x.day and y.person_id <> x.person_id)
+         (select max(y.n) from x y where y.dept = x.dept and y.day = x.day and y.person_id <> x.person_id
+             and (x.shift_start is null or x.shift_end is null or y.shift_start is null or y.shift_end is null
+                  or tstzrange(x.shift_start, x.shift_end) && tstzrange(y.shift_start, y.shift_end)))
     from x
 $$;
 
@@ -162,6 +206,17 @@ begin
       end if;
       mm := (mm + interval '1 month')::date;
     end loop;
+    -- an explicit quarter / year target wins over the sum of the months, less the days not worked in the months already passed
+    if coalesce(p_period, 'month') <> 'month' and public.staff_target_period_for(metric, p_period, f, me, v_dept) is not null then
+      tgt := public.staff_target_period_for(metric, p_period, f, me, v_dept);
+      mm := f;
+      while mm <= least(m0, t) loop
+        tgt := tgt - coalesce(public.staff_target_for(metric, mm, me, v_dept), 0)
+               * (1 - case when mm = m0 then factor when per is not null then public.staff_person_factor(per, mm) else 1 end);
+        mm := (mm + interval '1 month')::date;
+      end loop;
+      tgt := round(greatest(tgt, 0), 2);
+    end if;
     act := public.staff_metric_actual(metric, f, least(t, today), me);
     ach := case when tgt > 0 then round(100 * act / tgt, 1) end;
     if basis = 'both' or (basis = 'count' and metric = metrics[1]) or (basis = 'amount' and metric = metrics[2]) then
@@ -259,7 +314,9 @@ begin
   d := case when p_rebuild then d0 else d_end + 1 end;
   while d <= d_end loop
     delete from public.staff_commit_day_status where day = d;
-    insert into public.staff_commit_day_status(day, person_id, status) select d, e.person_id, e.status from public.staff_eval_day(d) e
+    insert into public.staff_commit_day_status(day, person_id, status, shift_start, shift_end)
+    select d, e.person_id, e.status, a.exp_start, a.exp_end from public.staff_eval_day(d) e
+      left join lateral (select x.exp_start, x.exp_end from clinic_people.attendance_eval(d, now()) x where x.person_id = e.person_id limit 1) a on true
       on conflict do nothing;
     insert into public.staff_commit_days(day, center_visits, quiet, computed_at)
     select d, (select count(*) from clinic_reception.visits v join clinic_reception.workspaces w on w.id = v.workspace_id and w.mode = 'live'
@@ -347,8 +404,12 @@ select pg_temp.or_patch('public.staff_commitment_decide(uuid,text,jsonb)', array
   $a$case when e.days = 2 then 'أسبوع كامل = يومين' else 'يوم' end$a$,
   $a$case when e.days = 2 then 'يومين' when e.days = 1 then 'يوم' when e.days = 0.5 then 'نص يوم' else e.days::text || ' يوم' end$a$]);
 
--- board: quiet days by colleagues in the proration; the incentives due; the incentive percentages
+-- board: quiet days by colleagues in the proration; the incentives due; the incentive percentages; explicit quarter / year
 select pg_temp.or_patch('public.staff_targets_board(date)', array[
+  $a$            'quarter', (select sum($a$,
+  $a$            'quarter_explicit', public.staff_target_period_for(m, 'quarter', date_trunc('quarter', m0)::date, null, case when d = 'center' then null else d end),
+            'year_explicit', public.staff_target_period_for(m, 'year', date_trunc('year', m0)::date, null, case when d = 'center' then null else d end),
+            'quarter', (select sum($a$,
   $a$  dd as (select p.person_id, count(*) filter (where s.status = 'work') work,$a$,
   $a$  qd as (select z.person_id, z.day from public.staff_peer_days(m0, least(m1, today - 1)) z
            where greatest(z.n, coalesce(z.peer_max, 0)) < (select peer_min_cases from public.staff_commitment_settings where id)),
@@ -389,6 +450,35 @@ select pg_temp.or_patch('public.staff_targets_admin(text,jsonb)', array[
     end;
   elsif p_action in ('incentive_approve', 'incentive_reject') then$a$]);
 
+-- report_targets_admin: payload period ('month' default / 'quarter' / 'year'); the row starts on the period's first day
+do $$ declare def text := pg_get_functiondef('public.report_targets_admin(text,jsonb)'::regprocedure); n int; begin
+  n := (length(def) - length(replace(def, 'else v_month end', ''))) / length('else v_month end');
+  if n <> 2 then raise exception 'report_targets_admin اتغيرت على السيرفر (else v_month end × %)', n; end if;
+  def := replace(def, 'else v_month end', 'else v_start end');
+  execute def;
+end $$;
+select pg_temp.or_patch('public.report_targets_admin(text,jsonb)', array[
+  $a$v_metric text := p_payload->>'metric';$a$,
+  $a$v_metric text := p_payload->>'metric'; v_period text := coalesce(nullif(p_payload->>'period', ''), 'month'); v_start date;$a$,
+  $a$    if public.report_metric_meta(v_metric) is null then raise exception 'مؤشر غير معروف'; end if;$a$,
+  $a$    if public.report_metric_meta(v_metric) is null then raise exception 'مؤشر غير معروف'; end if;
+    if v_period not in ('month', 'quarter', 'year') then raise exception 'المدة لازم شهر أو 3 شهور أو سنة'; end if;
+    if v_period <> 'month' and v_metric = 'campaign_cost_per_booking' then raise exception 'تارجت الحملة شهري بس'; end if;
+    v_start := case v_period when 'quarter' then date_trunc('quarter', v_month)::date when 'year' then date_trunc('year', v_month)::date else v_month end;$a$,
+  $a$t.status <> 'rejected';$a$,
+  $a$t.status <> 'rejected' and t.period = v_period;$a$,
+  $a$insert into public.report_targets(metric, month,$a$,
+  $a$insert into public.report_targets(metric, period, month,$a$,
+  $a$values (v_metric, case when$a$,
+  $a$values (v_metric, v_period, case when$a$,
+  $a$'metric', t.metric, 'campaign_code', t.campaign_code,$a$,
+  $a$'metric', t.metric, 'period', t.period, 'campaign_code', t.campaign_code,$a$]);
+-- the month report keeps monthly targets only
+select pg_temp.or_patch('public.report_targets_vs_actual(date,uuid)', array[
+  $a$     where t.status = 'approved' and (t.month = m or t.month is null)$a$,
+  $a$     where t.status = 'approved' and t.period = 'month' and (t.month = m or t.month is null)$a$]);
+
+revoke all on function public.staff_target_period_for(text, text, date, uuid, text) from public, anon, authenticated;
 revoke all on function public.staff_ladder(integer), public.staff_month_salary(uuid, date), public.staff_peer_days(date, date),
   public.staff_targets_for_admin(uuid, text, date), public.staff_incentives_due(date) from public, anon, authenticated;
 revoke all on function public.staff_person_factor(uuid, date), public.staff_commitment_scan(date, boolean) from public, anon, authenticated;
