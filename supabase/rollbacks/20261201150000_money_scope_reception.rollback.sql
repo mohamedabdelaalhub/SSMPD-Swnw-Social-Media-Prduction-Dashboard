@@ -43,6 +43,7 @@ do $g$ declare r record; begin
   end loop;
 end $g$;
 drop function clinic_reception.money_flag(jsonb, text, text, text);
+drop function clinic_reception.drop_keys(jsonb, text[]);
 drop function clinic_reception.money_strip(jsonb, text[], int);
 drop function clinic_reception.money_key(text);
 notify pgrst, 'reload schema';

@@ -83,6 +83,9 @@ begin
 end
 $probe$;
 select pg_temp.mr_probe('before');
+-- a second call before the migration: whatever differs between the two calls (a clock, a token, an unordered list) is volatile
+-- and is not counted as a change made by the migration
+select pg_temp.mr_probe('before2');
 -- >>> body >>>
 do $$ begin
   if to_regprocedure('public.money_scope()') is null then raise exception 'طبّق فصل الأرقام PR1 (20261201140000) أولًا'; end if;
@@ -103,7 +106,7 @@ end $$;
 -- true/false value (has_due, unpaid, is_paid …) is a flag and is always kept
 create function clinic_reception.money_key(k text) returns boolean language sql immutable parallel safe set search_path = pg_catalog as $$
   select k ~ '^(amount|due|paid|price|unit_price|sale_price|cost|unit_cost|highest_cost|fee|doctor_fee|total|subtotal|credit|credited_total|balance|gross|net|funded|refund|refundable|value|allocated_value|expected|difference|opening_book|collected|collected_here|collected_total|applied|contract_price|payable|held|paid_today|claim|shortfall|prorata_refund|conditional_refund|forfeited_discount|consumed_at_package|consumed_at_standard|platform_share|recognized|outstanding|counted|contractual|allowance|markup|paid_before|shift_expense_max)$'
-      or k ~ '(_amount|_total|_price|_cost|_fee|_revenue|_coverage|_balance|_refund|_value|_allowance|_due)$'
+      or k ~ '(_amount|_total|_price|_cost|_fee|_revenue|_coverage|_balance|_refund|_value|_allowance|_due|_credit)$'
 $$;
 -- remove money keys from an object (and from objects / arrays nested up to p_depth levels); p_keep = keys kept anyway
 create function clinic_reception.money_strip(j jsonb, p_keep text[] default '{}', p_depth int default 2) returns jsonb
@@ -119,6 +122,14 @@ language sql immutable parallel safe set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.money_key(text) from public, anon, authenticated;
 revoke all on function clinic_reception.money_strip(jsonb, text[], int) from public, anon, authenticated;
+-- remove the named keys at every depth (used where a key is an amount in one payload and a percentage in another)
+create function clinic_reception.drop_keys(j jsonb, k text[]) returns jsonb language sql immutable parallel safe set search_path = pg_catalog as $$
+  select case jsonb_typeof(j)
+    when 'object' then coalesce((select jsonb_object_agg(e.key, clinic_reception.drop_keys(e.value, k)) from jsonb_each(j) e where not (e.key = any(k))), '{}'::jsonb)
+    when 'array' then coalesce((select jsonb_agg(clinic_reception.drop_keys(x, k) order by n) from jsonb_array_elements(j) with ordinality t(x, n)), '[]'::jsonb)
+    else j end
+$$;
+revoke all on function clinic_reception.drop_keys(jsonb, text[]) from public, anon, authenticated;
 
 -- add a boolean flag to every element of a top-level array: flag = (element ->> src)::numeric > 0
 create function clinic_reception.money_flag(j jsonb, p_key text, p_src text, p_flag text) returns jsonb
@@ -155,7 +166,7 @@ begin
   for e in select key, value from jsonb_each(r) loop
     if clinic_reception.money_key(e.key) and jsonb_typeof(e.value) <> 'boolean' then continue; end if;
     keep := case when e.key in ('services', 'orders', 'templates', 'items') then list_keep else '{}'::text[] end;
-    out := out || jsonb_build_object(e.key, case when jsonb_typeof(e.value) in ('object', 'array') then clinic_reception.money_strip(e.value, keep, 2) else e.value end);
+    out := out || jsonb_build_object(e.key, case when jsonb_typeof(e.value) in ('object', 'array') then clinic_reception.money_strip(e.value, keep, 8) else e.value end);
   end loop;
   return out || jsonb_build_object('money_hidden', true);
 end $$;
@@ -180,7 +191,8 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare r jsonb;
 begin
   r := clinic_reception.invoice_print_before_money_scope(p_workspace, p_visit);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 3) || jsonb_build_object('money_hidden', true); end if;
+  -- «discount» / «insurer» on the printed invoice are amounts (discount pounds, insurer share), not percentages
+  if public.money_scope() = 'none' then return clinic_reception.drop_keys(clinic_reception.money_strip(r, '{}', 8), array['discount', 'insurer']) || jsonb_build_object('money_hidden', true); end if;
   return r;
 end $$;
 
@@ -191,7 +203,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare r jsonb;
 begin
   r := clinic_reception.legacy_packages_before_money_scope(p_workspace, p_patient);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 3); end if;
+  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 8); end if;
   return r;
 end $$;
 
@@ -202,7 +214,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare r jsonb;
 begin
   r := clinic_reception.package_cancel_quote_before_money_scope(p_workspace, p_package);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 2); end if;
+  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 8); end if;
   return r;
 end $$;
 
@@ -213,7 +225,7 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare r jsonb;
 begin
   r := clinic_reception.visit_supplies_before_money_scope(p_workspace, p_action, p_payload);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 3); end if;
+  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 8); end if;
   return r;
 end $$;
 
@@ -255,6 +267,31 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 select pg_temp.mr_probe('after');
 
+-- every leaf of a payload, with its path
+create or replace function pg_temp.mr_flat(j jsonb) returns table(p text, v jsonb) language sql as $f$
+  with recursive t(p, v) as (
+    select '', j
+    union all
+    select t.p || '/' || e.k, e.v from t, lateral (
+      select key as k, value as v from jsonb_each(case when jsonb_typeof(t.v) = 'object' then t.v end)
+      union all
+      select (n - 1)::text, x from jsonb_array_elements(case when jsonb_typeof(t.v) = 'array' then t.v end) with ordinality a(x, n)) e)
+  select p, v from t where jsonb_typeof(v) not in ('object', 'array') or v in ('{}'::jsonb, '[]'::jsonb)
+$f$;
+create temp table mr_flat_all as
+select c.phase, c.who, c.call, x.p, x.v from mr_calls c, pg_temp.mr_flat(c.val) x where c.status = 'ok';
+create temp table mr_volatile as
+select coalesce(b.who, c.who) who, coalesce(b.call, c.call) call, coalesce(b.p, c.p) p
+  from (select * from mr_flat_all where phase = 'before') b
+  full join (select * from mr_flat_all where phase = 'before2') c on c.who = b.who and c.call = b.call and c.p = b.p
+ where b.v is distinct from c.v;
+create temp table mr_diff as
+select coalesce(a.who, b.who) who, coalesce(a.call, b.call) call, coalesce(a.p, b.p) p
+  from (select * from mr_flat_all where phase = 'after') a
+  full join (select * from mr_flat_all where phase = 'before') b on b.who = a.who and b.call = a.call and b.p = a.p
+ where a.v is distinct from b.v and coalesce(a.p, b.p) <> '/money_hidden'
+   and not exists (select 1 from mr_volatile o where o.who = coalesce(a.who, b.who) and o.call = coalesce(a.call, b.call) and o.p = coalesce(a.p, b.p));
+
 -- every number still sent, with its key (to check money-free roles)
 create temp table mr_leaves as
 select a.who, a.call, kv ->> 'key' as k
@@ -263,19 +300,26 @@ select a.who, a.call, kv ->> 'key' as k
 
 insert into mr_res(step, who, expected, actual, ok)
 select a.call, a.who,
-  case when p.kind = 'same' then 'identical to before' when a.call = 'doctor_board' then 'refused 42501'
+  case when p.kind = 'same' then 'identical to before (volatile fields ignored)' when a.call = 'doctor_board' then 'refused 42501'
        when a.call = 'multi_payments' then 'empty (money_hidden)' when a.call = 'snapshot' then 'money_hidden = true, flags, no money key'
        else 'no money key (or the same refusal as before)' end,
-  a.status || ' ' || left(coalesce(a.val::text, ''), 100),
+  a.status || case when p.kind = 'same' then ' | changed: ' || coalesce((select string_agg(d.p, ', ' order by d.p) from (select d.p from mr_diff d where d.who = a.who and d.call = a.call order by d.p limit 5) d), 'none')
+                   || ' | volatile: ' || (select count(*) from mr_volatile o where o.who = a.who and o.call = a.call)
+              else ' | money keys left: ' || coalesce((select string_agg(distinct l.k, ', ') from mr_leaves l where l.who = a.who and l.call = a.call
+                     and (clinic_reception.money_key(l.k) or (a.call = 'invoice_print' and l.k in ('discount', 'insurer')))
+                     and not (p.kind = 'none_cs' and a.call = 'snapshot' and l.k in ('price', 'sale_price', 'unit_price'))), 'none') end
+    || ' ' || left(coalesce(a.val::text, ''), 60),
   case when p.kind = 'same' then
-         a.status = b.status and (case when a.call = 'snapshot' and a.status = 'ok' then a.val - 'money_hidden' = b.val and a.val -> 'money_hidden' = 'false'::jsonb else a.val = b.val end)
+         a.status = b.status and not exists (select 1 from mr_diff d where d.who = a.who and d.call = a.call)
+         and (a.call <> 'snapshot' or a.status <> 'ok' or a.val -> 'money_hidden' = 'false'::jsonb)
        when a.call = 'doctor_board' then a.status = 'error 42501'
        when a.call = 'multi_payments' then a.status = 'ok' and (a.val ->> 'receipts')::int = 0 and a.val -> 'money_hidden' = 'true'::jsonb
        when a.call = 'snapshot' then a.status = 'ok' and a.val -> 'money_hidden' = 'true'::jsonb
          and not exists (select 1 from mr_leaves l where l.who = a.who and l.call = a.call and clinic_reception.money_key(l.k)
                            and not (p.kind = 'none_cs' and l.k in ('price', 'sale_price', 'unit_price')))
        else (a.status <> 'ok' and a.status = b.status)
-         or (a.status = 'ok' and not exists (select 1 from mr_leaves l where l.who = a.who and l.call = a.call and clinic_reception.money_key(l.k))) end
+         or (a.status = 'ok' and not exists (select 1 from mr_leaves l where l.who = a.who and l.call = a.call
+                                              and (clinic_reception.money_key(l.k) or (a.call = 'invoice_print' and l.k in ('discount', 'insurer'))))) end
   from mr_calls a join mr_people p on p.label = a.who left join mr_calls b on b.who = a.who and b.call = a.call and b.phase = 'before'
  where a.phase = 'after';
 insert into mr_res(step, who, expected, actual, ok)

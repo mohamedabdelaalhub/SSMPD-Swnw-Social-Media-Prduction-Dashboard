@@ -36,7 +36,7 @@ end $$;
 -- true/false value (has_due, unpaid, is_paid …) is a flag and is always kept
 create function clinic_reception.money_key(k text) returns boolean language sql immutable parallel safe set search_path = pg_catalog as $$
   select k ~ '^(amount|due|paid|price|unit_price|sale_price|cost|unit_cost|highest_cost|fee|doctor_fee|total|subtotal|credit|credited_total|balance|gross|net|funded|refund|refundable|value|allocated_value|expected|difference|opening_book|collected|collected_here|collected_total|applied|contract_price|payable|held|paid_today|claim|shortfall|prorata_refund|conditional_refund|forfeited_discount|consumed_at_package|consumed_at_standard|platform_share|recognized|outstanding|counted|contractual|allowance|markup|paid_before|shift_expense_max)$'
-      or k ~ '(_amount|_total|_price|_cost|_fee|_revenue|_coverage|_balance|_refund|_value|_allowance|_due)$'
+      or k ~ '(_amount|_total|_price|_cost|_fee|_revenue|_coverage|_balance|_refund|_value|_allowance|_due|_credit)$'
 $$;
 -- remove money keys from an object (and from objects / arrays nested up to p_depth levels); p_keep = keys kept anyway
 create function clinic_reception.money_strip(j jsonb, p_keep text[] default '{}', p_depth int default 2) returns jsonb
@@ -52,6 +52,14 @@ language sql immutable parallel safe set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.money_key(text) from public, anon, authenticated;
 revoke all on function clinic_reception.money_strip(jsonb, text[], int) from public, anon, authenticated;
+-- remove the named keys at every depth (used where a key is an amount in one payload and a percentage in another)
+create function clinic_reception.drop_keys(j jsonb, k text[]) returns jsonb language sql immutable parallel safe set search_path = pg_catalog as $$
+  select case jsonb_typeof(j)
+    when 'object' then coalesce((select jsonb_object_agg(e.key, clinic_reception.drop_keys(e.value, k)) from jsonb_each(j) e where not (e.key = any(k))), '{}'::jsonb)
+    when 'array' then coalesce((select jsonb_agg(clinic_reception.drop_keys(x, k) order by n) from jsonb_array_elements(j) with ordinality t(x, n)), '[]'::jsonb)
+    else j end
+$$;
+revoke all on function clinic_reception.drop_keys(jsonb, text[]) from public, anon, authenticated;
 
 -- add a boolean flag to every element of a top-level array: flag = (element ->> src)::numeric > 0
 create function clinic_reception.money_flag(j jsonb, p_key text, p_src text, p_flag text) returns jsonb
@@ -88,7 +96,7 @@ begin
   for e in select key, value from jsonb_each(r) loop
     if clinic_reception.money_key(e.key) and jsonb_typeof(e.value) <> 'boolean' then continue; end if;
     keep := case when e.key in ('services', 'orders', 'templates', 'items') then list_keep else '{}'::text[] end;
-    out := out || jsonb_build_object(e.key, case when jsonb_typeof(e.value) in ('object', 'array') then clinic_reception.money_strip(e.value, keep, 2) else e.value end);
+    out := out || jsonb_build_object(e.key, case when jsonb_typeof(e.value) in ('object', 'array') then clinic_reception.money_strip(e.value, keep, 8) else e.value end);
   end loop;
   return out || jsonb_build_object('money_hidden', true);
 end $$;
@@ -113,7 +121,8 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare r jsonb;
 begin
   r := clinic_reception.invoice_print_before_money_scope(p_workspace, p_visit);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 3) || jsonb_build_object('money_hidden', true); end if;
+  -- «discount» / «insurer» on the printed invoice are amounts (discount pounds, insurer share), not percentages
+  if public.money_scope() = 'none' then return clinic_reception.drop_keys(clinic_reception.money_strip(r, '{}', 8), array['discount', 'insurer']) || jsonb_build_object('money_hidden', true); end if;
   return r;
 end $$;
 
@@ -124,7 +133,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare r jsonb;
 begin
   r := clinic_reception.legacy_packages_before_money_scope(p_workspace, p_patient);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 3); end if;
+  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 8); end if;
   return r;
 end $$;
 
@@ -135,7 +144,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare r jsonb;
 begin
   r := clinic_reception.package_cancel_quote_before_money_scope(p_workspace, p_package);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 2); end if;
+  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 8); end if;
   return r;
 end $$;
 
@@ -146,7 +155,7 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare r jsonb;
 begin
   r := clinic_reception.visit_supplies_before_money_scope(p_workspace, p_action, p_payload);
-  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 3); end if;
+  if public.money_scope() = 'none' then return clinic_reception.money_strip(r, '{}', 8); end if;
   return r;
 end $$;
 
