@@ -57,6 +57,8 @@ jobs:
           node tests/duplicate-service-dom.cjs
           node tests/arrive-overlap-sql.cjs
           node tests/arrive-overlap-dom.cjs
+          node tests/masa-booking-source-sql.cjs
+          node tests/masa-booking-source-dom.cjs
           node tests/today-service-later-arrive-dom.cjs
           node tests/finance-only-approvals-sql.cjs
           node tests/finance-only-buttons-dom.cjs

@@ -87,6 +87,8 @@
     if(tiles)html+='<div class="rx-ab-sum">'+tiles+'</div>';
     cur={box:box,c:c,d:d,times:times,review:review,told:told};
     box.innerHTML=html;box.hidden=false;c.host.classList.add('rx-ab-on');chips(c.host,rows);
+    /* «مصدر حجوزات ماسا» (2026-12-01): source chip next to «من ماسا» + «📊 حسب المصدر» — masa-booking-source.js */
+    if(window.SSMPDMasaSource)window.SSMPDMasaSource.decorate(box,c,(d.wide||[]).concat(rows));
     box.querySelectorAll('[data-ab-open]').forEach(function(b){b.onclick=function(){openList(b.getAttribute('data-ab-open'));};});
     if(modal.el){if(!pool().length)closeList();else renderList();}}
   /* ---- القوائم الطويلة في نافذة: بحث + فلتر المصدر + صفحات (المالك 2026-11-22) ---- */
