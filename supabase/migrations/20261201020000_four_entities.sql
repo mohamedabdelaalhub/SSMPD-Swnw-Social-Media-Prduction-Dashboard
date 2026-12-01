@@ -1,7 +1,6 @@
--- Four entities from the contracts sheet that are not on live (owner «نفّذ» 2026-12-01, relayed by main 7):
+-- Three entities (four names) from the contracts sheet that are not on live (owner «نفّذ» 2026-12-01, relayed by main 7):
 --   عناية Enaya        insurance, deferred ('insurer'), 2026-07-27 → 2027-07-26 (sheet)   rules: «لائحة نقابة الأطباء 2026» ± 0
---   عناية مصر          insurance, NOT in the sheet's company list: start = apply date, no end, deferred assumed  rules: «… 2026» ± 0
---                      (it may be the same company as عناية Enaya — flagged in terms_notes; confirm before activation)
+--   («عناية مصر» in the sheet's rules tab is the SAME company as عناية Enaya — owner 2026-12-01 «الاتنين واحد» — so it is not created.)
 --   لميتلس كير         insurance, deferred, 2026-07-28 → 2027-07-27 (sheet)                rules: «لائحة نقابة الأطباء 2023» ± 0
 --   selektiv           sheet type «أخرى» → category insurance (reception offers only insurance / unions / clubs), cash
 --                      ('discount'), 2026-07-15 → 2027-07-14 (sheet)                         rules: «لائحة أسعار سونو 2026 — مرجع التعاقدات» − 20 %
@@ -22,14 +21,12 @@ begin
   -- near-duplicates already on live (anything that looks like one of the four but is not exactly it)
   select string_agg(name, '، ') into near from public.contracting_entities
    where (lower(translate(name, 'أإآةى', 'اااهي')) ~ '(عنايه|enaya|لميتلس|limitless|selektiv|سيلكت|سليكت)')
-     and regexp_replace(lower(translate(name, 'أإآةى', 'اااهي')), '\s+', '', 'g') not in ('عنايهenaya', 'عنايهمصر', 'لميتلسكير', 'selektiv');
+     and regexp_replace(lower(translate(name, 'أإآةى', 'اااهي')), '\s+', '', 'g') not in ('عنايهenaya', 'لميتلسكير', 'selektiv');
   if near is not null then raise exception 'similar entities already on live: % — a person must decide before this runs', near; end if;
 
   for x in select * from (values
       ('عناية Enaya', 'عنايهenaya', 'insurance', 'insurer', date '2026-07-27', date '2027-07-26', 'لائحة نقابة الأطباء 2026', 0::numeric,
        'آجل — لايحة نقابة الأطباء 2026 (شيت التعاقدات + المالك 2026-12-01). نسبة تحمّل المريض من 5 لـ25% حسب الكارنيه. المطالبة شهري.'),
-      ('عناية مصر', 'عنايهمصر', 'insurance', 'insurer', null::date, null::date, 'لائحة نقابة الأطباء 2026', 0,
-       'لايحة نقابة الأطباء 2026 (المالك 2026-12-01). ⚠ مش في قايمة شركات الشيت: تاريخ البداية مؤقت (يوم التطبيق)، ومفيش نهاية، والدفع آجل افتراضي — وممكن تكون نفس «عناية Enaya». أكّد قبل التفعيل.'),
       ('لميتلس كير', 'لميتلسكير', 'insurance', 'insurer', date '2026-07-28', date '2027-07-27', 'لائحة نقابة الأطباء 2023', 0,
        'آجل — لايحة نقابة الأطباء 2023 (شيت التعاقدات + المالك 2026-12-01). المطالبة شهري.'),
       ('selektiv', 'selektiv', 'insurance', 'discount', date '2026-07-15', date '2027-07-14', 'لائحة أسعار سونو 2026 — مرجع التعاقدات', -20,

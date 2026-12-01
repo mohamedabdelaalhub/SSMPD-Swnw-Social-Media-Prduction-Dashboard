@@ -10,18 +10,18 @@ create temp table fe_e0 as select id, name, category from public.contracting_ent
 create temp table fe_k0 as select id, entity_id, status, start_date, end_date, booking_billing_kind from public.contracting_entity_contracts;
 create temp table fe_r0 as select * from clinic_prices.contract_price_rules;
 create or replace function pg_temp.fe_key(t text) returns text language sql immutable as $f$ select regexp_replace(lower(translate(t, 'أإآةى', 'اااهي')), '\s+', '', 'g') $f$;
-insert into fe_r select 1, 'before: none of the four / nothing similar on live', count(*) = 0,
+insert into fe_r select 1, 'before: none of the three / nothing similar on live', count(*) = 0,
   coalesce(string_agg(name, '، '), 'none') from public.contracting_entities where lower(translate(name, 'أإآةى', 'اااهي')) ~ '(عنايه|enaya|لميتلس|limitless|selektiv|سيلكت|سليكت)';
 :body
-insert into fe_r select 2, 'entities + negotiating contracts (must be 4)', count(*) = 4 and bool_and(k.status = 'negotiating'),
+insert into fe_r select 2, 'entities + negotiating contracts (must be 3; «عناية مصر» = عناية Enaya)', count(*) = 3 and bool_and(k.status = 'negotiating'),
   string_agg(e.name || ' [' || e.category || ', ' || k.booking_billing_kind || ', ' || k.start_date || ' → ' || coalesce(k.end_date::text, '—') || ']', ' · ' order by e.name)
   from public.contracting_entities e join public.contracting_entity_contracts k on k.entity_id = e.id
- where pg_temp.fe_key(e.name) in ('عنايهenaya', 'عنايهمصر', 'لميتلسكير', 'selektiv');
-insert into fe_r select 3, 'rules: 7 per entity on the right list (must be 28)', count(*) = 28,
+ where pg_temp.fe_key(e.name) in ('عنايهenaya', 'لميتلسكير', 'selektiv');
+insert into fe_r select 3, 'rules: 7 per entity on the right list (must be 21)', count(*) = 21,
   string_agg(distinct e.name || ' → ' || l.name || ' (' || l.status || ') ' || r.adjust_percent::int || '%', ' · ')
   from public.contracting_entities e join public.contracting_entity_contracts k on k.entity_id = e.id
   join clinic_prices.contract_price_rules r on r.contract_id = k.id join clinic_prices.lists l on l.id = r.source_list_id
- where pg_temp.fe_key(e.name) in ('عنايهenaya', 'عنايهمصر', 'لميتلسكير', 'selektiv');
+ where pg_temp.fe_key(e.name) in ('عنايهenaya', 'لميتلسكير', 'selektiv');
 insert into fe_r select 4, 'other entities / contracts / rules unchanged (must be t)',
   not exists (select 1 from fe_e0 o join public.contracting_entities e on e.id = o.id where (e.name, e.category) is distinct from (o.name, o.category))
   and not exists (select 1 from fe_k0 o join public.contracting_entity_contracts c on c.id = o.id where (c.status, c.start_date, c.end_date, c.booking_billing_kind) is distinct from (o.status, o.start_date, o.end_date, o.booking_billing_kind))
@@ -32,7 +32,7 @@ create or replace function pg_temp.fe_try(p_service uuid, p_base numeric, p_cont
 begin return (clinic_prices.resolve(p_service, p_base, current_date, p_contract))->>'price'; exception when others then return 'refused: ' || sqlerrm; end $f$;
 savepoint fe_act;
 update public.contracting_entity_contracts k set status = 'active', start_date = least(k.start_date, current_date) from public.contracting_entities e
- where e.id = k.entity_id and pg_temp.fe_key(e.name) in ('عنايهenaya', 'عنايهمصر', 'لميتلسكير', 'selektiv');
+ where e.id = k.entity_id and pg_temp.fe_key(e.name) in ('عنايهenaya', 'لميتلسكير', 'selektiv');
 create temp table fe_svc as select s.id, s.name, s.base_price from public.pricing_services s
   where s.active and s.booking_enabled and clinic_prices.service_group(s.id) = 'lab'
     and exists (select 1 from clinic_prices.items i join clinic_prices.lists l on l.id = i.list_id where i.service_id = s.id and l.name = 'لائحة نقابة الأطباء 2026')
@@ -41,7 +41,7 @@ create temp table fe_price as select e.name entity, sv.name service, pg_temp.fe_
   (select i.fixed_price from clinic_prices.items i join clinic_prices.contract_price_rules r on r.source_list_id = i.list_id
     where r.contract_id = k.id and r.group_code = 'lab' and i.service_id = sv.id) list_price
   from public.contracting_entities e join public.contracting_entity_contracts k on k.entity_id = e.id cross join fe_svc sv
- where pg_temp.fe_key(e.name) in ('عنايهenaya', 'عنايهمصر', 'لميتلسكير', 'selektiv');
+ where pg_temp.fe_key(e.name) in ('عنايهenaya', 'لميتلسكير', 'selektiv');
 do $$ declare ws uuid; rec uuid; opts jsonb; names text; begin
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live'
    order by (select count(*) from clinic_reception.appointments a where a.workspace_id = w.id) desc, w.id limit 1;
@@ -52,8 +52,8 @@ do $$ declare ws uuid; rec uuid; opts jsonb; names text; begin
   execute 'set local role authenticated';
   begin opts := public.clinic_reception_payer_options(ws, null, null);
     select string_agg(x->>'entity_name', '، ') into names from jsonb_array_elements(opts->'contracts') x
-     where pg_temp.fe_key(x->>'entity_name') in ('عنايهenaya', 'عنايهمصر', 'لميتلسكير', 'selektiv');
-    perform set_config('fe.opts', 'listed: ' || coalesce(names, 'none of the four'), true);
+     where pg_temp.fe_key(x->>'entity_name') in ('عنايهenaya', 'لميتلسكير', 'selektiv');
+    perform set_config('fe.opts', 'listed: ' || coalesce(names, 'none of the three'), true);
   exception when others then perform set_config('fe.opts', 'error: ' || sqlerrm, true); end;
   execute 'reset role';
 end $$;
