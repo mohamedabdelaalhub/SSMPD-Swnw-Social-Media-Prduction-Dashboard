@@ -6,7 +6,7 @@
   --x-ink:#16212E; --x-ink-2:#4B5565; --x-ink-3:#6B7484;
   --x-line:#E3E7EE; --x-line-2:#EEF1F5; --x-canvas:#F5F6F9;
   --x-blue:#0F369D; --x-blue-50:#EEF2FB; --x-orange:#F15A22;
-  --x-green:#2F7D5C; --x-green-50:#EAF4EF; --x-red:#D0402A;
+  --x-green:var(--c-positive); --x-green-50:var(--c-positive-tint); --x-red:#D0402A;
   --x-ease:cubic-bezier(.22,1,.36,1);
   display:flex; flex-direction:column; background:#fff; border:1px solid var(--x-line); border-radius:12px; overflow:hidden;
   color:var(--x-ink); font-size:14px; line-height:1.55; font-variant-numeric:tabular-nums; min-width:0;

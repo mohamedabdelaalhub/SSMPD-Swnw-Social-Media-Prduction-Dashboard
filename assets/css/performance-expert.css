@@ -6,7 +6,7 @@
  .pf-shell{
   --px-ink:#16212E; --px-ink-2:#4B5565; --px-ink-3:#6B7484; --px-line:#E3E7EE; --px-line-2:#EEF1F5; --px-canvas:#F5F6F9; --px-side:#FAFBFD;
   --px-blue:#0F369D; --px-blue-50:#EEF2FB; --px-blue-300:#9FB4E8; --px-orange:#F15A22; --px-orange-50:#FEF1EB; --px-orange-ink:#B8410F;
-  --px-green:#2F7D5C; --px-green-50:#EAF4EF; --px-red:#D0402A;
+  --px-green:var(--c-positive); --px-green-50:var(--c-positive-tint); --px-red:#D0402A;
   max-width:none; background:#fff; border:1px solid var(--px-line); border-radius:12px; overflow:hidden; color:var(--px-ink);
   font-size:14px; line-height:1.55; font-variant-numeric:tabular-nums;
  }

@@ -22,7 +22,7 @@ var CSS='.ub{display:grid;gap:6px;min-width:0}.ub[hidden]{display:none!important
  '.ub-done{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid #cfe5da;background:#F1F8F4;border-radius:12px;padding:8px}'+
  '.ub-done[hidden],.ub-drop[hidden],.ub-err[hidden]{display:none}'+
  '.ub-done img,.ub-done .ub-pdf{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#e1e7f3;display:grid;place-items:center;font-size:11px;color:#5b6577}'+
- '.ub-done b{color:#2F7D5C;font-size:13px}.ub-done small{display:block;color:#5b6577;font-size:12px;overflow-wrap:anywhere}.ub-err{color:#D0402A;font-size:12px;margin:0}'+
+ '.ub-done b{color:var(--c-positive);font-size:13px}.ub-done small{display:block;color:#5b6577;font-size:12px;overflow-wrap:anywhere}.ub-err{color:#D0402A;font-size:12px;margin:0}'+
  '.ub.is-compact .ub-drop{padding:8px}.ub.is-compact .ub-or{font-size:11.5px}';
 function css(){if(d.getElementById('ub-css'))return;var st=d.createElement('style');st.id='ub-css';st.textContent=CSS;(d.head||d.documentElement).appendChild(st);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}

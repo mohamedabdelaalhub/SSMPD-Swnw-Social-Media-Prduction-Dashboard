@@ -43,7 +43,7 @@
     obgyn:          { label: "النساء والتوليد",        color: "#E0559C" },
     psychiatry:     { label: "النفسية والإدمان",       color: "#5C5C8A" },
     pediatrics:     { label: "الأطفال",               color: "#3AA6D9" },
-    physio_nutrition: { label: "العلاج الطبيعي والتغذية", color: "#2F7D5C" },
+    physio_nutrition: { label: "العلاج الطبيعي والتغذية", color: "var(--c-positive)" },
     oncology:       { label: "الأورام",               color: "#7A2E8A" },
     cardiology:     { label: "القلب",                 color: "#C0293A" },
     vascular:       { label: "الأوعية الدموية",        color: "#B23A5E" },

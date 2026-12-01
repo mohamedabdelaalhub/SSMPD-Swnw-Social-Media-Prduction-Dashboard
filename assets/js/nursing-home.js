@@ -25,7 +25,7 @@
   function refresh() { var host = d.querySelector('[data-nh]'); if (host) host.innerHTML = inner(last); }
   function manageOk() { var a = admin(); return !!(a && store.id === a.id && store.manage === true); }
   function storeOk() { var a = admin(); return !!(a && store.id === a.id && store.ok === true); }
-  var ICON = { i1: '#EAF0FF|#0F369D', i2: '#FFF1E8|#F15A22', i3: '#E6F3EC|#2F7D5C', i4: '#EEE9FB|#5B3FB5' };
+  var ICON = { i1: '#EAF0FF|#0F369D', i2: '#FFF1E8|#F15A22', i3: 'var(--c-positive-tint)|var(--c-positive)', i4: '#EEE9FB|#5B3FB5' };
   function btn(key, cls, ico, glyph, title, hint, pri) { return '<button type="button" class="nh-act' + (pri ? ' pri' : '') + '" data-nd="nh" data-act="' + key + '"><span class="nh-ico ' + ico + '" aria-hidden="true">' + glyph + '</span><b>' + esc(title) + '</b><small>' + esc(hint) + '</small></button>'; }
   function inner(o) {
     o = o || {};

@@ -37,7 +37,7 @@
 .fc-rq-ref{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#344054}.fc-rq-m{font-weight:700;white-space:nowrap}
 .fc-rq-s{display:grid;gap:4px;justify-items:start}.fc-rq-s small{font-size:12px;color:#667085}.fc-rq-s small.is-why{color:#D0402A}
 .fc-rq-st{display:inline-flex;min-height:24px;align-items:center;padding:0 10px;border-radius:999px;font-size:12px;background:#EAF0FF;color:#0F369D;white-space:nowrap}
-.fc-rq-st.is-ok{background:#E7F3EC;color:#2F7D5C}.fc-rq-st.is-bad{background:#FCEDEB;color:#D0402A}.fc-rq-st.is-warn{background:#FFF1E0;color:#9A4E00}
+.fc-rq-st.is-ok{background:var(--c-positive-tint);color:var(--c-positive)}.fc-rq-st.is-bad{background:#FCEDEB;color:#D0402A}.fc-rq-st.is-warn{background:#FFF1E0;color:#9A4E00}
 @media(max-width:760px){.fc-rq{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.fc-rq-w{grid-column:1/-1;order:-1}.fc-rq-d,.fc-rq-ref{font-size:12px}.fc-rq-s{grid-column:1/-1}}
 /* voucher guide (help 277) */
 .fc-voucher-guide{background:#F3F6FB;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;color:#344054}
@@ -53,15 +53,15 @@
 .fc-ho-m{font-weight:700;white-space:nowrap}
 .fc-ho-s{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .fc-ho-st{display:inline-flex;min-height:24px;align-items:center;padding:0 10px;border-radius:999px;font-size:12px;background:#EAF0FF;color:#0F369D;white-space:nowrap}
-.fc-ho-st.is-ok{background:#E7F3EC;color:#2F7D5C}.fc-ho-st.is-bad{background:#FCEDEB;color:#D0402A}.fc-ho-st.is-warn{background:#FFF1E0;color:#9A4E00}
+.fc-ho-st.is-ok{background:var(--c-positive-tint);color:var(--c-positive)}.fc-ho-st.is-bad{background:#FCEDEB;color:#D0402A}.fc-ho-st.is-warn{background:#FFF1E0;color:#9A4E00}
 .fc-ho-diff{font-size:12px;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
-.fc-ho-diff.is-bad{background:#FCEDEB;color:#D0402A}.fc-ho-diff.is-ok{background:#E7F3EC;color:#2F7D5C}
+.fc-ho-diff.is-bad{background:#FCEDEB;color:#D0402A}.fc-ho-diff.is-ok{background:var(--c-positive-tint);color:var(--c-positive)}
 .fc-sub{display:block;color:#667085;font-size:12px}.fc-muted{color:#98A2B3;font-size:12.5px}
 @media(max-width:760px){.fc-ho{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.fc-ho-w{grid-column:1/-1;order:-1}.fc-ho-s{grid-column:1/-1;justify-content:flex-start}}
 /* help 279 — doctor accounts */
 .fc-da-name{border:0;background:none;padding:0;font:inherit;font-weight:700;font-size:15px;color:#0F369D;cursor:pointer;text-align:start}
 .fc-da-name:hover{text-decoration:underline}
-.fc-da-now{color:#2F7D5C}.fc-da-wait{color:#C2410C;font-weight:600}
+.fc-da-now{color:var(--c-positive)}.fc-da-wait{color:#C2410C;font-weight:600}
 .fc-da-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .fc-da-acts [data-fin-action="doctor-dues"]{background:#F15A22;border-color:#F15A22;color:#fff}
 .fc-da-more{position:relative}.fc-da-more>summary{list-style:none;cursor:pointer;min-width:34px;min-height:34px;display:grid;place-items:center;border:1px solid #E6EBF3;border-radius:10px;background:#fff;font-weight:700}

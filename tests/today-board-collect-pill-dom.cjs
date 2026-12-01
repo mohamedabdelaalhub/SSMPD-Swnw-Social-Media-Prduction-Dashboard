@@ -30,7 +30,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert
  assert.equal(card('8').querySelector('.journey-pay-due').textContent,'دفع جزئي','partial payment label');assert(/الباقي/.test(card('8').querySelector('.journey-pay-due').title));
  for(const k of ['1','2','3','4','7'])assert.equal(card(k).querySelector('.journey-pay'),null,'no pay pill before the visit ends ('+k+')');
  due.click();await new Promise(r=>setTimeout(r,20));assert.equal(collected,'inv5','opens the collect screen for that invoice');
- const css=fs.readFileSync('assets/css/today-operations.css','utf8');assert(/\.journey-pay-due\{[^}]*#F15A22/.test(css)&&/\.journey-pay-done\{[^}]*#2F7D5C/.test(css),'orange / green colours');
+ const css=fs.readFileSync('assets/css/today-operations.css','utf8');assert(/\.journey-pay-due\{[^}]*#F15A22/.test(css)&&/\.journey-pay-done\{[^}]*var\(--c-positive\)/.test(css),'orange / green colours');
  assert.equal(errors.length,0,errors.join('|'));
  console.log('PASS collect pill: orange «التحصيل» on finished patients with money due opens the collect screen; green «تم التحصيل» when paid; none before the visit ends.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
