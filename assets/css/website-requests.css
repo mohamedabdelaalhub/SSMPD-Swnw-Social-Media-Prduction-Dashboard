@@ -20,3 +20,9 @@
 .wr-msg{background:#F1F4F8;border-radius:10px;padding:10px;overflow-wrap:anywhere;white-space:pre-wrap}
 .wr-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wr-actions .btn{min-height:44px}.wr-menu{display:flex;gap:8px;flex-wrap:wrap}.wr-menu[hidden]{display:none}
 @media(max-width:600px){.wr-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-card{padding:12px}}
+/* a group with NEW requests is lit up (owner 2026-12-01) */
+.wr-tile.is-new{position:relative;background:linear-gradient(135deg,#F15A22,#FF8B3D);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(241,90,34,.65)}
+.wr-tile.is-new b,.wr-tile.is-new .wr-n,.wr-tile.is-new small{color:#fff}.wr-tile.is-new .wr-badge.wr-new{background:#fff;color:#D9480F;font-weight:700}
+.wr-tile.is-new::after{content:"";position:absolute;top:10px;inset-inline-start:10px;width:9px;height:9px;border-radius:50%;background:#fff;animation:wrPulse 1.8s ease-out infinite}
+@keyframes wrPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.wr-tile.is-new::after{animation:none}}

@@ -29,6 +29,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   assert.deepEqual(['contact', 'job', 'partner'].map(k => tile(k).querySelector('b').textContent), ['اتصل بنا', 'وظايف وتدريب', 'شراكات']);
   assert.deepEqual(['contact', 'job', 'partner'].map(k => tile(k).querySelector('.wr-n').textContent), ['6', '2', '0'], 'job tile includes internships');
   assert(tile('contact').textContent.includes('2 جديد') && tile('job').textContent.includes('1 جديد') && tile('partner').textContent.includes('مفيش جديد') && tile('partner').querySelector('.wr-zero'), 'zero is muted');
+  assert(tile('contact').classList.contains('is-new') && tile('job').classList.contains('is-new') && !tile('partner').classList.contains('is-new'), 'groups with NEW requests are lit, zero stays plain');
   // list popup
   tile('contact').click(); let pop = () => box.querySelector('.wr-pop');
   assert(pop() && pop().querySelector('h3').textContent === 'طلبات «اتصل بنا»' && pop().querySelector('.wr-x'), 'popup with ✕');

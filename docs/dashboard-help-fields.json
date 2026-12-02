@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2235,
-    "labels": 1634,
-    "files": 189,
-    "groups": 1749
+    "definitions": 2238,
+    "labels": 1637,
+    "files": 190,
+    "groups": 1751
   },
   "fields": [
     {
@@ -11525,6 +11525,36 @@
       "tab": "production",
       "article": "patient-records",
       "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
+      "file": "multi-service-pick.js",
+      "label": "مثلاً: سكر، CBC، 1203",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-multi-pick",
+      "text_sha256": "9104bd398e7e5de8e327c3710ba2d2428970ece100532facb4079bff3875eb7f"
+    },
+    {
+      "file": "multi-service-pick.js",
+      "label": "ابحث بالاسم أو الكود (عربي أو إنجليزي)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-multi-pick",
+      "text_sha256": "9104bd398e7e5de8e327c3710ba2d2428970ece100532facb4079bff3875eb7f"
+    },
+    {
+      "file": "multi-service-pick.js",
+      "label": "الطبيب / الجهة المنفذة (لكل المختار)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-multi-pick",
+      "text_sha256": "56b385a4822b05b3096a98a9035331d6465958c7d02a7a49c3c0c113d8b48729"
     },
     {
       "file": "my-contract.js",
