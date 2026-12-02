@@ -300,6 +300,7 @@ assets/js/publication-text.js
 assets/js/reception-activity-log.js
 assets/js/reception-arrived-collect.js
 assets/js/reception-auto-book.js
+assets/js/masa-booking-source.js
 assets/js/booking-actions.js
 assets/js/reception-booking-discount.js
 assets/js/reception-booking-plus.js
