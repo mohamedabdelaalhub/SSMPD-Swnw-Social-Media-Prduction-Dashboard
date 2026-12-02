@@ -331,3 +331,10 @@
 .rx-tl-popopt[hidden],.rx-tl-popnone[hidden]{display:none}
 .rx-tl-popnone{margin:4px;color:#667085;font-size:13px}
 @media (max-width:400px){.rx-tl-chips .rx-tl-stat{gap:3px;padding:5px 4px}.rx-tl-chips .rx-tl-stat span{font-size:12px}.rx-tl-chips .rx-tl-stat b{font-size:14px}.rx-tl-pillbtn{font-size:12.5px;padding:6px 9px}}
+/* a channel with bookings is lit up so reception notices it (owner 2026-12-01); zero stays plain */
+.ab-btn.is-live{position:relative;background:linear-gradient(135deg,#F15A22,#FF8B3D);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(241,90,34,.65)}
+.ab-btn.is-live .ab-name,.ab-btn.is-live .ab-total,.ab-btn.is-live .ab-sub{color:#fff}.ab-btn.is-live .ab-sub{opacity:.92}.ab-btn.is-live .ab-need{color:#fff;font-weight:800}
+.ab-btn.is-live::after{content:"";position:absolute;top:10px;inset-inline-start:10px;width:9px;height:9px;border-radius:50%;background:#fff;animation:abPulse 1.8s ease-out infinite}
+.ab-btn.is-live.on{box-shadow:0 0 0 3px #fff inset,0 0 0 2px #F15A22}
+@keyframes abPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.ab-btn.is-live::after{animation:none}}
