@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2216,
-    "labels": 1620,
-    "files": 189,
-    "groups": 1735
+    "definitions": 2238,
+    "labels": 1637,
+    "files": 190,
+    "groups": 1751
   },
   "fields": [
     {
@@ -11935,6 +11935,226 @@
       "tab": "production",
       "article": "supplies-performer-vitals",
       "text_sha256": "c237d77c6c4d30ca34bcfb9928b0fad1413fefac00216fc8bfd28f5fb8c829c7"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "📷 صورة فاتورة الصيدلية (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "ecebee2b13786b06393eee8ef047351d99728bb787548d5c1459232fc3eae044"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اكتب أول حروف الصنف…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "1b115f108d8cb6f83b2c76501dd5a252fd5e030bf0f5e2a0daa40c346b13fdd2"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الصنف (اختار لو موجود أو اكتب اسمه)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "1b115f108d8cb6f83b2c76501dd5a252fd5e030bf0f5e2a0daa40c346b13fdd2"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الكمية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "89a26556e80b2cc158b89ad8264d242d3351b45abac7977572e474c92dff7499"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "أمبول / علبة / قطعة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "fa3c8b097acf9228601fff937f62ddbd5b88f3d54bffeb2dbcf1cee77879c36f"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الوحدة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "9a78f95703b98cca92ec220853f9b69bd67f5db105c58e86efbe564727b64afe"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "سعر الشراء الفعلي (للوحدة)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "8313ffa9d6ef966121a29a818410367c5f38fb04d2905da40662079843134c9d"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "مخزن الاستلام والصرف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "19a1ed28338ee67719b8f5b536629e6cb38d03e99c8320db56145d7ec4b67e10"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اكتب أو اختار من اللي قبل كده",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "d8a070c7708db1bea38029b8659bcafb5c0b09512283082bd41ad661b706c7c5"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الصيدلية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "d8a070c7708db1bea38029b8659bcafb5c0b09512283082bd41ad661b706c7c5"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اتدفع منين؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "770ab127d71a1ebc8f336a43d9f2bdb9a1755763c4e4671f4bedff46c9dbf50d"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الصيدلية ما ادتناش فاتورة (اكتب السبب)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "b759caed4de4e76e89e240e0eef504d30c9ad2312be46ff47e6ca4416238c67c"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "مثلاً: الصنف خلص من فرعي مستلزمات تمريض",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "2b440c19bdd01058d872c064e01d52b8da697970946007ca3ae61f0f9be43681"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "ملاحظة / السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "2b440c19bdd01058d872c064e01d52b8da697970946007ca3ae61f0f9be43681"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الشهر",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "466518b97da65a3fbbbe3b21ef574ff8a09f57fb799a06007d3c3f5477acbf86"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "سبب الرفض (3 حروف على الأقل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "b8cc6856bfcb77e87b4eb1d586687ff25727d33fc3165ac65b6eb69d7be79e7e"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اسم الصنف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "edc721754fff0d043fe910b92a4627b1c8f15376bcaed30a237bf5e5acc283c7"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "أدوية / مستلزمات",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "a200bf98b7c2965b6885c53cc2b681e97c3334521207024996de892140b35f34"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الفئة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient-records",
+      "text_sha256": "3dce4d0dd494ef5537979c2a256a481651e3b1ede47f1594d19c47f3df8ea7fa"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "سعر بيع ثابت (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "b9cd9fbf48ef730a62ef4701c6c29adf3cb3ca9a9e542e5ba4dbb17aae048f56"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "أو هامش الربح % (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "9245df4a27c3311a172ab4f67efdbdfcbf9f2f6b45e732f2e65a21ee4dc3e143"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الحد (ج.م) — أي شراء أكبر منه محتاج موافقة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "97dc69cbc24932625f4dcebcf13805a9f84b68066f5399c4a84722c65b0cbb1c"
     },
     {
       "file": "price-list-governance.js",
