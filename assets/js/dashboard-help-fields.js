@@ -6692,6 +6692,20 @@
       "reviewed": true
     },
     {
+      "title": "نسبة الدكتور لمرضاه («مريض الدكتور نفسه») — اختياري",
+      "labels": [
+        "نسبة الدكتور لمرضاه («مريض الدكتور نفسه») — اختياري"
+      ],
+      "text": "نسبة الدكتور لما الحجز مصدره «مريض الدكتور نفسه» وهو اللي نفّذ الخدمة (مثلاً 70% بدل 60%). فاضية = نفس النسبة العادية. بتتعتمد مع العقد.",
+      "article": "own-patient-rate",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث باسم الدكتور أو كوده",
       "labels": [
         "بحث باسم الدكتور أو كوده"
@@ -17699,6 +17713,19 @@
       "reviewed": true
     },
     {
+      "title": "الدكتور صاحب المريض *",
+      "labels": [
+        "الدكتور صاحب المريض *"
+      ],
+      "text": "الدكتور اللي جاب المريض بتاعه للمركز. إجباري مع «مريض الدكتور نفسه». لو هو اللي نفّذ الخدمة أتعابه بتتحسب بنسبة «مريض الدكتور» في عقده.",
+      "article": "own-patient-rate",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "تاريخ الحجز بتوقيت القاهرة",
       "labels": [
         "تاريخ الحجز بتوقيت القاهرة",
@@ -25624,9 +25651,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2242,
-    "labels": 1639,
+    "definitions": 2244,
+    "labels": 1641,
     "files": 191,
-    "groups": 1753
+    "groups": 1755
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
