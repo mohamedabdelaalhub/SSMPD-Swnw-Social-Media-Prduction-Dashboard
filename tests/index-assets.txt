@@ -14,6 +14,7 @@ assets/css/claude-controls.css
 assets/css/comments-workspace.css
 assets/css/comments-expert.css
 assets/css/mediabuyer-expert.css
+assets/css/nurse-performer.css
 assets/css/performance-expert.css
 assets/css/content-proofreading.css
 assets/css/contract-marketing.css
@@ -61,6 +62,7 @@ assets/css/lab-link-review.css
 assets/css/leads-archive-tiles.css
 assets/css/leads-booking-funnel.css
 assets/css/leads-latest-booking.css
+assets/css/leads-dashboard-look.css
 assets/css/leads-revenue.css
 assets/css/ledger-look.css
 assets/css/legal-docs.css
@@ -99,6 +101,7 @@ assets/css/reception-reminders.css
 assets/css/reception-same-patient.css
 assets/css/reception-service-later.css
 assets/css/reception-shift-expenses.css
+assets/css/pharmacy-buy.css
 assets/css/reception-shifts-view.css
 assets/css/reception-visit-usage.css
 assets/css/reception-workspace.css
@@ -221,6 +224,7 @@ assets/js/finance-suppliers.js
 assets/js/finance-today.js
 assets/js/finance-treasury.js
 assets/js/fix-visit.js
+assets/js/nurse-performer.js
 assets/js/reception-follow-up.js
 assets/js/home-charts.js
 assets/js/hr-actions.js
@@ -262,6 +266,7 @@ assets/js/lab-link-review.js
 assets/js/latin-digits.js
 assets/js/leads-booking-funnel.js
 assets/js/leads-latest-booking.js
+assets/js/leads-dashboard-look.js
 assets/js/leads-revenue.js
 assets/js/leads-edit-details.js
 assets/js/learning-brief.js
@@ -299,6 +304,7 @@ assets/js/publication-text.js
 assets/js/reception-activity-log.js
 assets/js/reception-arrived-collect.js
 assets/js/reception-auto-book.js
+assets/js/masa-booking-source.js
 assets/js/booking-actions.js
 assets/js/reception-booking-discount.js
 assets/js/reception-booking-plus.js
@@ -335,6 +341,7 @@ assets/js/reception-services.js
 assets/js/reception-shared.js
 assets/js/upload-box.js
 assets/js/reception-shift-expenses.js
+assets/js/pharmacy-buy.js
 assets/js/reception-shift-guard.js
 assets/js/reception-shift-reminder.js
 assets/js/reception-shifts-view.js
