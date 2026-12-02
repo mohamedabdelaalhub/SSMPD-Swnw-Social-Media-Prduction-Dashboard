@@ -3,9 +3,9 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
  const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;
- const calls=[];w.crypto.randomUUID=()=>'u-1';
+ const calls=[],refFree=[];w.crypto.randomUUID=()=>'u-1';
  w.SSMPDAuth={currentAdmin:{id:'me-1'}};
- w.SSMPDDb={client:{storage:{from:b=>({upload:async(path,file,o)=>{calls.push(['upload',b,path,o.contentType]);return {data:{path}};}})},rpc:async(fn,args)=>{calls.push(['rpc',fn,args]);return {data:{id:'p1'}};}}};
+ w.SSMPDDb={client:{storage:{from:b=>({upload:async(path,file,o)=>{calls.push(['upload',b,path,o.contentType]);return {data:{path}};}})},rpc:async(fn,args)=>{if(fn==='clinic_reception_reference_free'){refFree.push(args);return {data:args.p_base};}calls.push(['rpc',fn,args]);return {data:{id:'p1'}};}}};
  w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));
  const P=w.SSMPDPaymentProof;
  const f=w.document.createElement('form');f.innerHTML='<select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option><option value="instapay">إنستا باي</option></select><input name="reference">'+P.field();w.document.body.appendChild(f);
@@ -13,6 +13,9 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  assert.equal(box.hidden,true,'hidden for cash');assert.equal(inp.required,false);
  f.elements.method.value='pos';f.elements.method.dispatchEvent(new w.Event('change'));assert.equal(box.hidden,false,'shown for card');assert.equal(inp.required,true,'mandatory for card');
  f.elements.method.value='instapay';f.elements.method.dispatchEvent(new w.Event('change'));assert.equal(inp.required,true,'mandatory for instapay');
+ // owner 2026-12-02: card keeps its own number (nothing generated); InstaPay / wallet / bank get <letter>-<file no>-<dd-mm> at once
+ await new Promise(r=>setTimeout(r,10));assert.match(f.elements.reference.value,/^IP-0-\d{2}-\d{2}$/,'automatic reference for instapay');assert.equal(refFree.length,1,'checked free once');assert.equal(refFree[0].p_method,'instapay');
+ f.elements.reference.value='';f.elements.reference.dataset.ppKind='';f.elements.reference.removeAttribute('data-pp-filled');
  // cash passes straight through
  let v=await P.attach('ws-1',{method:'cash',reference:'RC-1',amount:'100'});assert.equal(v.reference,'RC-1');assert.equal(calls.length,0);
  // non-cash without the photo → refused before anything is sent
