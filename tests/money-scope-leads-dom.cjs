@@ -61,7 +61,7 @@ const SHOTS = process.env.SHOTS || "";
         return async () => ({});
       } });
     });
-    for (const f of ["roles", "accounts-cards", "leads-revenue", "leads-latest-booking", "render-leads"]) await page.addScriptTag({ path: "assets/js/" + f + ".js" });
+    for (const f of ["roles", "accounts-cards", "leads-revenue", "leads-latest-booking", "leads-dashboard-look", "render-leads"]) await page.addScriptTag({ path: "assets/js/" + f + ".js" });
     return { page, errors };
   }
   const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: false }); } };
@@ -112,15 +112,15 @@ const SHOTS = process.env.SHOTS || "";
       const { page, errors } = await boot(role, width, opts);
       await page.evaluate(() => SSMPDRenderLeads.render(document.getElementById("c")));
       await page.locator('[data-sub="dashboard"]').click();
-      await page.waitForSelector("#ld-dash-body .kpi-grid");
+      await page.waitForSelector("#ld-dash-body [data-ldl-kpis]");
       const body = await page.locator("#ld-dash-body").innerText();
       for (const s of ["ليدز مفتوحة", "142", "ليدز مغلقة", "87", "تم الحجز", "58"]) assert(body.includes(s), label + " counts: " + s);
       if (opts.money) {
-        for (const s of ["فواتير مسجّلة يدويًا", "96,400 ج.م", "الدخل حسب الموظف المسؤول عن إتمام الحجز", "60,400 ج.م", "الدخل حسب القسم"]) assert(body.includes(s), "GM: " + s);
+        for (const s of ["فواتير مسجّلة يدويًا", "96,400 ج.م", "الفواتير المسجّلة يدويًا — حسب الموظف", "60,400 ج.م", "الفواتير المسجّلة يدويًا — حسب القسم", "إجمالي الدخل"]) assert(body.includes(s), "GM: " + s);
       } else {
-        for (const s of ["عدد الفواتير المسجّلة يدويًا", "31", "الفواتير حسب الموظف المسؤول عن إتمام الحجز", "الفواتير حسب القسم", "عدد الفواتير", "20"]) assert(body.includes(s), "grant: " + s);
+        for (const s of ["عدد الفواتير المسجّلة يدويًا", "31", "الفواتير المسجّلة يدويًا — حسب الموظف", "الفواتير المسجّلة يدويًا — حسب القسم", "عدد الفواتير", "20"]) assert(body.includes(s), "grant: " + s);
         assert(!/ج\.م|إجمالي الدخل|96,400|60,400|الدخل حسب/.test(body), "grant holder: no money on the dashboard");
-        assert.equal(await page.locator("#ld-dash-body table.simple").nth(1).locator("thead th").count(), 2, "employee table: name + count only");
+        assert.equal(await page.locator("[data-ldl-by-employee] .amt").count(), 0, "employee list: name + count only");
       }
       assert(!/[٠-٩]/.test(body), "English digits");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "no sideways scroll @" + width);

@@ -17,7 +17,7 @@ async function boot(role,extra){
   createLead:async p=>{calls.push(['leads-create',p]);if(![role].concat(extra||[]).some(x=>allowed.includes(x))){const e=new Error('مفيش صلاحية موديول الليدز');e.status=403;throw e;}
    leads.unshift({id:'l'+leads.length,customer_name:p.customer_name,phone_raw:p.phone,source:p.source,current_status:'new',created_at:new Date().toISOString()});return {lead:leads[0]};}};
  const db=w.SSMPDDb;w.SSMPDDb=new Proxy(db,{get:(t,k)=>k in t?t[k]:async()=>({})});
- w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
  const c=w.document.querySelector('#c');w.SSMPDRenderLeads.render(c);await new Promise(r=>setTimeout(r,30));
  return {w,c,errors,calls,toasts,subs:[...c.querySelectorAll('[data-sub]')].map(b=>b.dataset.sub)};
 }
