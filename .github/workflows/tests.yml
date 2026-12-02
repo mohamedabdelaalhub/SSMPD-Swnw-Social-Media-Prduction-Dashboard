@@ -43,6 +43,7 @@ jobs:
           node tests/follow-up-visits-sql.cjs
           node tests/hide-supply-cost-sql.cjs
           node tests/account-statements-xlsx-dom.cjs
+          node tests/treasury-statement-details-sql.cjs
           node tests/inventory-cost-lock-sql.cjs
           node tests/money-scope-leads-sql.cjs
           node tests/money-scope-leads-edge.cjs
@@ -121,6 +122,8 @@ jobs:
           exit 1
       - name: Credit-apply list in a real browser (390 / 1440)
         run: node tests/credit-apply-list-ui.cjs
+      - name: Treasury statement — compact view, no cell on more than two lines (screen + print)
+        run: node tests/treasury-statement-layout-ui.cjs
       - name: Money separation — leads screens per role in a real browser (needs Chromium)
         run: node tests/money-scope-leads-dom.cjs
       - run: npm test
