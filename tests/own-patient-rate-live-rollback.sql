@@ -155,6 +155,15 @@ begin
      and not exists (select 1 from clinic_reception.appointments a where a.provider_id = prov and a.status not in ('cancelled', 'no_show')
                       and a.starts_at < t + interval '90 minutes' and a.ends_at > t - interval '10 minutes')
    order by t limit 1;
+  -- no free time in her hours: any time in the next 30 days with nothing of hers from 10 minutes before to 80 minutes after
+  -- (room for both fixture bookings + the 5-minute gap guard); used only by the postgres fallback rows below
+  if slot is null then
+    select t into slot from generate_series(date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '30 days', interval '30 minutes') t
+     where extract(hour from t at time zone 'Africa/Cairo') between 10 and 20
+       and not exists (select 1 from clinic_reception.appointments a where a.provider_id = prov and a.status not in ('cancelled', 'no_show')
+                        and a.starts_at < t + interval '80 minutes' and a.ends_at > t - interval '10 minutes')
+     order by t limit 1;
+  end if;
   -- as Mazen: RPCs only
   perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
@@ -177,10 +186,15 @@ begin
     err || ' · owner ' || coalesce((select (patient_owner_provider_id = prov)::text from clinic_reception.appointments where id = ap_o), 'n/a'),
     err = 'ok' and (select patient_owner_provider_id = prov from clinic_reception.appointments where id = ap_o));
   -- a booking gate unrelated to this change (slot / Masa grid): the same rows as postgres so the fee part still runs
-  if ap_o is null then insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, patient_owner_provider_id, created_by)
-    values (ws, pat, prov, svc.id, coalesce(slot, now() + interval '2 days'), coalesce(slot, now() + interval '2 days') + interval '15 minutes', 'booked', 'own_patient', prov, me) returning id into ap_o; end if;
-  if ap_c is null then insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by)
-    values (ws, pat, prov, svc.id, coalesce(slot, now() + interval '2 days') + interval '40 minutes', coalesce(slot, now() + interval '2 days') + interval '55 minutes', 'booked', 'phone', me) returning id into ap_c; end if;
+  begin
+    if ap_o is null then insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, patient_owner_provider_id, created_by)
+      values (ws, pat, prov, svc.id, slot, slot + interval '15 minutes', 'booked', 'own_patient', prov, me) returning id into ap_o; end if;
+    if ap_c is null then insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by)
+      values (ws, pat, prov, svc.id, slot + interval '40 minutes', slot + interval '55 minutes', 'booked', 'phone', me) returning id into ap_c; end if;
+  exception when others then
+    insert into op_live(step, expected, actual, ok) values ('fixture bookings (postgres fallback)', 'two rows', 'error: ' || sqlerrm || ' · slot ' || coalesce(slot::text, 'none'), false);
+    return;
+  end;
   g := clinic_reception.shift_guard_state();
   if coalesce((g->>'locked')::boolean, false) then
     execute 'create or replace function clinic_reception.shift_guard_check(p_workspace uuid) returns void language plpgsql as $f$ begin return; end $f$';
