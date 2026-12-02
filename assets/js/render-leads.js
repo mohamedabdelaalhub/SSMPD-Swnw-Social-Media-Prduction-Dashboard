@@ -568,7 +568,7 @@
           '<h3 style="color:var(--c-negative);">⚠ ليدز محتاجة متابعة عاجلة (' + overdueLeads.length + ')</h3>' +
           '<p style="font-size:12px;color:var(--c-muted);margin-bottom:8px;">جديدة من غير أي رد لأكتر من ' + slaHours + ' ساعة:</p>' +
           '<ul style="margin:0;padding-inline-start:18px;font-size:13px;">' +
-          overdueLeads.map(function (l) { return '<li>' + escapeHtml(l.customer_name || l.phone_raw || "—") + '</li>'; }).join("") +
+          overdueLeads.map(function (l) { return '<li>' + (l.id ? '<button type="button" class="ld-urgent-open" data-ld-urgent="' + escapeHtml(l.id) + '" title="افتح الليد">' + escapeHtml(l.customer_name || l.phone_raw || "—") + '</button>' : escapeHtml(l.customer_name || l.phone_raw || "—")) + '</li>'; }).join("") +
           '</ul></div>';
       }
 
@@ -633,6 +633,8 @@
       html += '</div>';
 
       body.innerHTML = html;
+      // 2026-12-02: each name in «ليدز محتاجة متابعة عاجلة» opens its lead (same window as the urgent popup's «فتح»)
+      body.querySelectorAll("[data-ld-urgent]").forEach(function (b) { b.onclick = function () { openLeadModal(view, container, b.getAttribute("data-ld-urgent"), function () { renderDashboardScreen(view, container); }); }; });
       var revBox = document.getElementById("ld-revenue");
       if (revBox) window.SSMPDLeadRevenue.mount(revBox, { from: d.from, to: d.to, manual: res.total_income });
       document.getElementById("ld-export-xlsx").onclick = function () { exportDashboardExcel(res, d); };

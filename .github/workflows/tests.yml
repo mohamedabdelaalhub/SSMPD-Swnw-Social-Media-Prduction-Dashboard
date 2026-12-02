@@ -57,6 +57,9 @@ jobs:
           node tests/duplicate-service-dom.cjs
           node tests/arrive-overlap-sql.cjs
           node tests/arrive-overlap-dom.cjs
+          node tests/booking-actions-sql.cjs
+          node tests/booking-actions-dom.cjs
+          node tests/booking-actions-alerts-dom.cjs
           node tests/walkin-extras-dom.cjs
           node tests/approvals-banner-dom.cjs
           node tests/today-service-later-arrive-dom.cjs

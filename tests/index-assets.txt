@@ -79,6 +79,7 @@ assets/css/price-name-review.css
 assets/css/psychology-workspace.css
 assets/css/publication-preview.css
 assets/css/reception-auto-book.css
+assets/css/booking-actions.css
 assets/css/reception-booking-discount.css
 assets/css/reception-booking-plus.css
 assets/css/reception-drawer.css
@@ -299,6 +300,7 @@ assets/js/publication-text.js
 assets/js/reception-activity-log.js
 assets/js/reception-arrived-collect.js
 assets/js/reception-auto-book.js
+assets/js/booking-actions.js
 assets/js/reception-booking-discount.js
 assets/js/reception-booking-plus.js
 assets/js/reception-bridge.js
