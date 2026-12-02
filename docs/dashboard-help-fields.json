@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2231,
-    "labels": 1632,
-    "files": 188,
-    "groups": 1747
+    "definitions": 2235,
+    "labels": 1634,
+    "files": 189,
+    "groups": 1749
   },
   "fields": [
     {
@@ -11555,6 +11555,46 @@
       "tab": "home",
       "article": "personal",
       "text_sha256": "cb369dfe4f4d347611d73d597b06cf662eed732794d5ab3c69f3490bdb9b7602"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "مثلاً: الممرضة التانية هي اللي ركبت المحلول",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "nurse-performer",
+      "text_sha256": "f6e06e0d879c5c43d03625aa86f2eea2ebc933d80a501e06d4414706889fa8e0"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "مين نفّذ الخدمة فعلاً؟",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "nurse-performer",
+      "text_sha256": "5596a776f1e6c904efaa3620f171741f53c02ac5d4511361b6e5bde03b42de47"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "الممرض/ة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "nurse-performer",
+      "text_sha256": "5596a776f1e6c904efaa3620f171741f53c02ac5d4511361b6e5bde03b42de47"
     },
     {
       "file": "nursing-day-ops.js",
