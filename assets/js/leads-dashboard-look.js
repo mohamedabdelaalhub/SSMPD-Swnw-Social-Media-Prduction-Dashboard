@@ -51,7 +51,10 @@
     if (!list || !list.length) return '';
     return '<div class="ldl-alert" data-ldl-alert><div class="ldl-alert-h"><p><b>⚠ ' + num(list.length) + ' ليدز جديدة من غير أي رد لأكتر من ' + num(hours) + ' ساعة</b> — محتاجة متابعة عاجلة.</p>' +
       '<button type="button" class="ldl-alert-btn" data-ldl-alert-toggle aria-expanded="false">اعرضهم</button></div>' +
-      '<ul class="ldl-alert-list" data-ldl-alert-list hidden>' + list.map(function (l) { return '<li>' + esc(nameOf(l)) + '</li>'; }).join('') + '</ul></div>';
+      '<ul class="ldl-alert-list" data-ldl-alert-list hidden>' + list.map(function (l) {
+        // #1063 (2026-12-02): each name opens its lead
+        return '<li>' + (l.id ? '<button type="button" class="ld-urgent-open" data-ld-urgent="' + esc(l.id) + '" title="افتح الليد">' + esc(nameOf(l)) + '</button>' : esc(nameOf(l))) + '</li>';
+      }).join('') + '</ul></div>';
   }
   function seg(parts) {
     var total = parts.reduce(function (s, p) { return s + p.n; }, 0);

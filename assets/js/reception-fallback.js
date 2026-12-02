@@ -23,7 +23,7 @@
   /* Owner 2026-11-22: one compact row per alert — patient · doctor · date/time + «افتح الحجز» + «راجعته» */
   function alertWhen(a){var t=[];if(a.customer_name)t.push(esc(a.customer_name));if(a.doctor_name)t.push(esc(a.doctor_name));if(a.appointment_date)t.push('<bdi dir="ltr">'+esc(a.appointment_date)+'</bdi>'+(a.appointment_time?' الساعة <bdi dir="ltr">'+esc(a.appointment_time)+'</bdi>':''));
     if(!t.length&&a.detail)t.push(esc(a.detail));return t.join(' · ');}
-  function alertRow(a){var when=alertWhen(a);return '<article class="rx-fb-alert"><b>'+esc(ALERTS[a.kind]||a.kind)+'</b>'+(a.kind==='stale_sync'&&a.detail?'<small>'+esc(a.detail)+'</small>':when?'<small>'+when+'</small>':'')+'<div class="rx-actions">'+(a.customer_name?'<button type="button" class="btn btn-primary" data-fb-act="open_booking" data-q="'+esc(a.customer_name)+'">افتح الحجز</button>':'')+'<button type="button" class="btn" data-fb-act="alert_resolve" data-id="'+esc(a.id)+'">راجعته ✓</button></div></article>';}
+  function alertRow(a){var when=alertWhen(a);return '<article class="rx-fb-alert"><b>'+esc(ALERTS[a.kind]||a.kind)+'</b>'+(a.kind==='stale_sync'&&a.detail?'<small>'+esc(a.detail)+'</small>':when?'<small>'+when+'</small>':'')+'<div class="rx-actions">'+(a.customer_name?'<button type="button" class="btn btn-primary" data-fb-act="open_booking" data-alert="'+esc(a.id)+'" data-q="'+esc(a.customer_name)+'">افتح الحجز</button>':'')+'<button type="button" class="btn" data-fb-act="alert_resolve" data-id="'+esc(a.id)+'">راجعته ✓</button></div></article>';}
   function alertsCard(alerts){var shown=alerts.slice(0,3);return '<section class="rx-fb-alerts"><div class="rx-fb-ah"><h4>⚠ تنبيهات المقارنة مع ماسا</h4><span class="rx-fb-n">'+alerts.length+'</span></div>'+shown.map(alertRow).join('')+(alerts.length>3?'<button type="button" class="btn rx-fb-all" data-fb-act="all_alerts">عرض كل التنبيهات ('+alerts.length+')</button>':'')+'</section>';}
   var sheet=null;
   function closeSheet(){if(sheet){sheet.remove();sheet=null;}}
@@ -40,7 +40,9 @@
   function wireActs(scope,box,ws,alerts){
     scope.querySelectorAll('[data-fb-act]').forEach(function(btn){btn.onclick=function(){var a=btn.getAttribute('data-fb-act'),id=btn.getAttribute('data-id'),p={id:id};
       if(a==='all_alerts'){openSheet(box,ws,alerts);return;}
-      if(a==='open_booking'){closeSheet();var q=document.querySelector('[data-tl-q]');if(q){q.value=btn.getAttribute('data-q')||'';q.dispatchEvent(new Event('input',{bubbles:true}));q.scrollIntoView({block:'center'});}else toast('افتح قسم المواعيد وابحث باسم المريض','error');return;}
+      if(a==='open_booking'){closeSheet();var byName=function(){var q=document.querySelector('[data-tl-q]');if(q){q.value=btn.getAttribute('data-q')||'';q.dispatchEvent(new Event('input',{bubbles:true}));q.scrollIntoView({block:'center'});}else toast('افتح قسم المواعيد وابحث باسم المريض','error');};
+        /* 2026-12-02: open the appointment the alert is about (booking-actions.js); no appointment yet → search by the name as before */
+        var BA=window.SSMPDBookingActions,al=btn.getAttribute('data-alert');if(BA&&al){BA.openAlert(ws,al).then(function(ok){if(!ok)byName();});}else byName();return;}
       if(a==='cancel'){var reason=window.prompt('سبب الإلغاء؟');if(!reason||!reason.trim())return;p.reason=reason.trim();}
       if(a==='release'&&!window.confirm('هتفك الحجز المؤقت عشان تسجّل المريض كموعد عادي في نفس الوقت؟'))return;
       var apr=a==='release'?btn.getAttribute('data-approval'):'';if(apr){try{window.navigator.clipboard.writeText(apr);}catch(e){/* clipboard not available */}}

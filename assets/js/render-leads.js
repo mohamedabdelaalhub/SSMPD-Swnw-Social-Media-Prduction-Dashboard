@@ -580,6 +580,8 @@
       body.innerHTML = html;
       var tg = body.querySelector("[data-ldl-alert-toggle]");
       if (tg) tg.onclick = function () { var ul = body.querySelector("[data-ldl-alert-list]"); ul.hidden = !ul.hidden; tg.setAttribute("aria-expanded", String(!ul.hidden)); tg.textContent = ul.hidden ? "اعرضهم" : "اخفيهم"; };
+      // 2026-12-02: each name in «ليدز محتاجة متابعة عاجلة» opens its lead (same window as the urgent popup's «فتح»)
+      body.querySelectorAll("[data-ld-urgent]").forEach(function (b) { b.onclick = function () { openLeadModal(view, container, b.getAttribute("data-ld-urgent"), function () { renderDashboardScreen(view, container); }); }; });
       var revBox = document.getElementById("ld-revenue");
       if (revBox) window.SSMPDLeadRevenue.mount(revBox, { from: d.from, to: d.to, manual: res.total_income });
       var xb = document.getElementById("ld-export-xlsx"), pb = document.getElementById("ld-export-pdf");
