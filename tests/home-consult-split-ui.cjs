@@ -51,7 +51,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  const opt=await page.evaluate(()=>{const s=document.querySelector('.rx-modal select[name="starts_at"]');const o=[...s.options].find(x=>x.value&&x.value!=='__custom__');if(o){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}return o&&o.value;});
  assert.ok(opt,'a free slot for 15 + 30');
  await page.evaluate(()=>document.querySelectorAll('.rx-modal [name^="x_"]:invalid').forEach(e=>{e.value='عنوان تجربة 12';e.dispatchEvent(new Event('input',{bubbles:true}));}));   // the home-visit address (required)
- await page.locator('.rx-modal button[type="submit"]').first().click();await page.waitForTimeout(300);
+ /* owner 2026-12-02: «مصدر الحجز» is required — pick it by its button before saving */if(await page.locator('.rx-modal [data-rx-src-pick="phone"]').count()&&!(await page.inputValue('.rx-modal [name="source"]')))await page.locator('.rx-modal [data-rx-src-pick="phone"]').click();await page.locator('.rx-modal button[type="submit"]').first().click();await page.waitForTimeout(300);
  assert.equal(sent.length,1,'one booking command sent');const p=sent[0].p_payload;
  assert.equal(sent[0].p_action,'book');assert.equal(p.service_id,HC);assert.equal(p.travel_minutes,'30');assert.equal(p.performer_mode,'doctor');assert.equal(p.minutes,undefined,'the server adds the road, the form does not double it');
  // 6) the booking line shows the road
