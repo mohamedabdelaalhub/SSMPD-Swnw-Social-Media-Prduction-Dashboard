@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — إجراءات حجوزات الموقع والواتساب + التنبيهات</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:#16212E;font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{margin:0;font-size:24px}.sub{color:#5B6676;margin:0}
+.tagx{display:inline-block;justify-self:start;background:#FFF4EE;color:#F15A22;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.card{background:#fff;border:1px solid #E3E8F2;border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start;min-width:0}
+.card h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0F369D;color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.muted{color:#5B6676;font-size:12px;margin:0}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.row{border:1px solid rgba(15,54,157,.12);border-radius:14px;padding:12px;display:grid;gap:8px;background:#fff}
+.row.done{background:#F7FBFC;border-color:#BFE9EC}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.top b{font-size:15px}.ph{direction:ltr;color:#3B4658}
+.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#F1F4F8;color:#525B6F;white-space:nowrap}
+.chip.wait{background:#FFF3E0;color:#8A4B00}.chip.ok{background:#E6F8F9;color:#00737B}.chip.need{background:#FFF4EE;color:#B8461A;font-weight:700}
+.meta{color:#3B4658;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.b{border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;background:#fff;color:#16212E;min-height:36px;white-space:nowrap}
+.b.p{background:#0F369D;color:#fff;border-color:#0F369D}.b.o{border-color:#0F369D;color:#0F369D;font-weight:700}.b.g{border-color:#25D366;color:#128C4A}.b.w{border-color:#F15A22;color:#F15A22}
+.b[disabled]{opacity:.45}
+.new{outline:2px dashed #F15A22;outline-offset:2px}
+.who{font-size:12px;color:#00737B}
+.pop{border:1px solid #E3E8F2;border-radius:14px;padding:12px;display:grid;gap:8px;background:#FBFCFE}
+.pop h3{margin:0;font-size:14px;display:flex;align-items:center}.x{margin-inline-start:auto;width:32px;height:32px;border-radius:50%;border:1px solid #E3E8F2;background:#fff;font-size:15px}
+.pop input{font:inherit;border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid #EEF1F6;text-align:start;vertical-align:top}th{color:#5B6676;font-weight:400;font-size:12px}
+.st{font-weight:700;white-space:nowrap}.st.dead{color:#D0402A}.st.half{color:#B8461A}.st.ok{color:#00737B}
+.tw{overflow-x:auto}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.wrap{padding:16px}}
+</style></head><body><div class="wrap">
+<span class="tagx">تصور — مش متنفذ لسه</span>
+<h1>حجوزات الموقع والواتساب: كل حجز يتفتح وجنبه زراير</h1>
+<p class="sub">«طلبات الحجز الآلية» ← «الموقع» (ونفس الشكل لـ«واتساب»). الدور: موظف الاستقبال. الزراير بتستخدم نفس الإجراءات الموجودة النهارده في «تشغيل اليوم» ← «حجوزات آلية»، مفيش طريق جديد للفلوس أو للحجز.</p>
+
+<div class="grid">
+<div class="card">
+  <h2><span class="step">1</span> «حجوزات اتسجلت على ماسا» — كل صف بقى فيه إجراءات</h2>
+  <div class="row new">
+    <div class="top"><b>هبة محمود</b><span class="ph">01012345678</span><span class="chip wait">تأمين · مستنية موافقة</span><span class="chip need">محتاج تعامل</span></div>
+    <div class="meta">د. أخصائي جلدية — الأربعاء 03/12 · 10:30 — رقم الحجز W-1042</div>
+    <div class="acts">
+      <button class="b p">📂 افتح الموعد</button><button class="b">📞 اتصال</button><button class="b g">واتساب</button>
+      <button class="b o">✓ أكدت مع المريض</button><button class="b">مردش</button>
+      <button class="b o">📝 رقم الموافقة</button><button class="b">تعديل الميعاد</button><button class="b w">إلغاء</button>
+      <button class="b" disabled title="يوم الميعاد بس">تسجيل حضور</button>
+    </div>
+  </div>
+  <div class="row done">
+    <div class="top"><b>أحمد سامي</b><span class="ph">01198765432</span><span class="chip ok">تأمين · الموافقة وصلت</span><span class="chip ok">✓ اتعامل معاه</span></div>
+    <div class="meta">د. أخصائي عظام — النهارده 02/12 · 12:00 — موافقة <b dir="ltr">AP-77812</b> <button class="b" style="min-height:28px;padding:2px 10px">نسخ</button></div>
+    <div class="who">أكدت مع المريض — منار · 02/12 11:05</div>
+    <div class="acts"><button class="b p">📂 افتح الموعد</button><button class="b">📞 اتصال</button><button class="b g">واتساب</button><button class="b o">تسجيل حضور</button><button class="b">تعديل الميعاد</button><button class="b w">إلغاء</button></div>
+  </div>
+  <p class="muted">«📂 افتح الموعد» بيفتح «المواعيد» على يوم الحجز والكارت بتاعه مفتوح. لو الحجز لسه ماتسجلش موعد في الاستقبال: «افتح في المواعيد» على يومه، ومعاها السبب (مثلاً «محتاج استكمال»). الصف نفسه بيتفتح بالدوس عليه بنفس الشكل.</p>
+</div>
+
+<div class="card">
+  <h2><span class="step">2</span> اللي بيحصل لكل زرار</h2>
+  <div class="pop">
+    <h3>📝 رقم موافقة التأمين — هبة محمود <button class="x" aria-label="قفل">✕</button></h3>
+    <input placeholder="اكتب رقم الموافقة" value="AP-">
+    <div class="acts"><button class="b p">حفظ</button><button class="b">إلغاء</button></div>
+    <p class="muted">للحجوزات اللي اختارت تأمين/جهة. بيتحفظ على الحجز ويبان «الموافقة وصلت» ومين سجّلها.</p>
+  </div>
+  <div class="pop">
+    <h3>إلغاء الحجز — هبة محمود <button class="x" aria-label="قفل">✕</button></h3>
+    <input placeholder="السبب (إجباري)">
+    <p class="muted">بيلغي الموعد في الاستقبال. ماسا نفسها مش بتتغيّر من الداشبورد (الوكيل مالوش إلغاء)، فبيظهر «⚠ الغيه على ماسا كمان» لحد ما ماسا تتطابق.</p>
+  </div>
+  <ul class="muted" style="margin:0;padding-inline-start:18px;display:grid;gap:4px">
+    <li><b>اتصال / واتساب:</b> بيفتح الاتصال أو واتساب على رقم المريض (للتليفون).</li>
+    <li><b>أكدت مع المريض / مردش:</b> نفس قرار «تشغيل اليوم»، وبيتكتب جنبه مين وامتى = «اتعامل معاه».</li>
+    <li><b>تسجيل حضور:</b> يوم الميعاد بس — نفس «سجّل وصوله».</li>
+    <li><b>تعديل الميعاد:</b> نفس «تعديل الميعاد» الموجود.</li>
+    <li>كل نافذة فيها ✕، والزرار اللي السيرفر هيرفضه للدور ما بيظهرش.</li>
+  </ul>
+</div>
+</div>
+
+<div class="card">
+  <h2><span class="step">3</span> التنبيهات اللي النهارده ما بتفتحش حاجتها — والمقترح</h2>
+  <div class="tw"><table><thead><tr><th>التنبيه / المكان</th><th>دلوقتي</th><th>المقترح</th></tr></thead><tbody>
+  <tr><td>«تنبيهات المقارنة مع ماسا» (حجز مش موجود / مرتين / اتلغى) — الاستقبال</td><td class="st half">«افتح الحجز» بيكتب الاسم في البحث بس</td><td>«📂 افتح الموعد» يفتح الكارت نفسه + «راجعته ✓»</td></tr>
+  <tr><td>«طلبات الحجز الآلية» ← واتساب / الموقع</td><td class="st dead">صفوف نص بس</td><td>الجزء 1 فوق</td></tr>
+  <tr><td>«بلّغ المريض بالميعاد» (حجوزات ماسا اتحطلها ساعة)</td><td class="st half">أزرار بس، مفيش فتح</td><td>+ «📂 افتح الموعد»</td></tr>
+  <tr><td>شريط «حجوزات ماسا: يوم الدكتور مليان / اتحطلها ساعة» — تشغيل اليوم</td><td class="st half">بيفتح «المواعيد» عموماً</td><td>يفتح قايمة الحجوزات دي نفسها</td></tr>
+  <tr><td>«تذكيرات بكرة»</td><td class="st half">واتساب واتبعت بس</td><td>+ «📂 افتح الموعد»</td></tr>
+  <tr><td>«يحتاج تدخل» (مستني بقاله N دقيقة) — تشغيل اليوم</td><td class="st half">«نادي» بس</td><td>+ الدوس على الاسم يفتح الكارت</td></tr>
+  <tr><td>«طلبات مستنية موافقة» ← مقدم حجز</td><td class="st half">موافقة/رفض من غير ما تشوف الحجز</td><td>+ «افتح ملف المريض»</td></tr>
+  <tr><td>بانر «ليدز محتاجة متابعة عاجلة» — الليدز</td><td class="st dead">أسماء نص بس</td><td>كل اسم يفتح الليد (زي البوب أب)</td></tr>
+  <tr><td>جرس النشاط (للمديرين) — حدث على حجز/موعد</td><td class="st dead">مش بيفتح</td><td>يفتح الموعد</td></tr>
+  <tr><td>«مكالمات تحتاج متابعة»</td><td class="st half">«تمت المتابعة» بس</td><td>+ «افتح ملف المريض» لما يكون معروف</td></tr>
+  <tr><td>«إشعاراتي» — نوع حجز</td><td class="st dead">مفيش نوع للحجز</td><td>نوع «موعد» يفتح الكارت (لما نبعت إشعارات حجوزات)</td></tr>
+  <tr><td>«حجوزات آلية» (تشغيل اليوم)، بوابة المرضى، متابعات مطلوبة، الليدز (البوب أب)</td><td class="st ok">فيها أزرار</td><td>+ «📂 افتح الموعد» لما يكون فيه موعد</td></tr>
+  </tbody></table></div>
+  <p class="muted">مفيش حاجة هتتشال: كل الزراير والقوايم الحالية زي ما هي، والإضافة زراير بس. التنفيذ هيكون بعد ما #1061 (شات الموقع، نفس الملف) يندمج، علشان مايحصلش تعارض.</p>
+</div>
+</div></body></html>
