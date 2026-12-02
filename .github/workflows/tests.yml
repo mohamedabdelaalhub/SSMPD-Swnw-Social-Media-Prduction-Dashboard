@@ -64,6 +64,7 @@ jobs:
           node tests/booking-actions-alerts-dom.cjs
           node tests/walkin-extras-dom.cjs
           node tests/approvals-banner-dom.cjs
+          node tests/auto-ref-dom.cjs
           node tests/nurse-performer-sql.cjs
           node tests/nurse-performer-dom.cjs
           node tests/today-service-later-arrive-dom.cjs
