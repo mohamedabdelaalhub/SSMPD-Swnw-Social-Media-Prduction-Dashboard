@@ -1,3 +1,4 @@
+// ci:fast
 // «زراير الحجوزات» part 3 (owner 2026-12-02): alerts open their item. Real scripts, sample data:
 // (1) reception (Mazen) — Masa comparison alert «افتح الحجز» opens the appointment it is about (no appointment → the old name search);
 // (2) reception — «بلّغ المريض بالميعاد» row «📂 افتح الموعد»; (3) leads banner «ليدز محتاجة متابعة عاجلة»: each name opens the lead.

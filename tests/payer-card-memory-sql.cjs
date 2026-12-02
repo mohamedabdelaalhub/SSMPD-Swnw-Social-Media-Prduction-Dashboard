@@ -1,3 +1,4 @@
+// ci:fast
 // 20261129220000 payer card memory (owner 2026-11-29 «يفتكر رقم الكارنيه ونسبة التحمّل لكل مريض مع كل عقد»): built on tests/booking-payer-kind-sql.cjs.
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);

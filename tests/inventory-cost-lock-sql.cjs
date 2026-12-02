@@ -1,3 +1,4 @@
+// ci:fast
 // 20261201130000_inventory_cost_columns_lock: PGlite with the real migration + rollback over the real inventory column
 // lists. Checks: anon loses everything; authenticated keeps SELECT on non-money columns (RLS still filters rows) and
 // loses SELECT on cost / price / markup / margin / profit columns; INSERT/UPDATE/DELETE kept; a SECURITY DEFINER RPC that

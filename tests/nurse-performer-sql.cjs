@@ -1,3 +1,4 @@
+// ci:fast
 // «مين نفّذ الخدمة؟» (owner 2026-12-02, 20261202110000) on the real reception server functions (PGlite):
 // reception executes a NURSING service → must name the nurse (performer_required), a non-nurse is refused (performer_invalid),
 // with the nurse → orders.performed_by = nurse, executed_by stays the receptionist; the nurse executing herself fills it alone;

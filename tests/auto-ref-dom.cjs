@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-12-02 «فودافون كاش مالهاش رقم عملية… الداشبورد هتولد رقم عملية لكل مريض في بقية التحويلات اللي غير الفيزا»:
 // real payment-proof.js + finance-cash.js (the shared method/receipt-number listener) in the «تسجيل تحصيل» form shape, reception user.
 // Wallet / InstaPay / bank get <letter>-<file no>-<dd-mm> AT ONCE (no photo needed, -2 when taken); card stays empty (its own number);

@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-29 (Hagar: owes 360, has 600 credit, and the receptionist found NO way to pay from the credit):
 //  a) top search «استخدام رصيد المريض» opens the «استخدام رصيد سابق للمريض» form itself, even when the live screen loads slowly and the
 //     user was inside another section (it used to land on «تشغيل اليوم»);

@@ -1,3 +1,4 @@
+// ci:fast
 // «بدون ميعاد بكذا خدمة» (owner 2026-12-02 «موافق على بدون ميعاد بكذا خدمة»): reception (Mazen, live workspace). In «حجز موعد» with
 // «حضور بدون ميعاد» the «+ إضافة خدمة» rows are accepted with no time; «حفظ» sends walk_in, then «سجّل حضوره دلوقتي؟» (✕ / «بعدين» /
 // «تسجيل حضور»); «تسجيل حضور» opens the normal arrival window; after the arrival every extra is sent as order_add on the SAME visit;
