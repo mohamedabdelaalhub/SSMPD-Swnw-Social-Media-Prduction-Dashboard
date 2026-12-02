@@ -1,4 +1,3 @@
-// ci:fast
 // «مريض الدكتور نفسه» (20261202230000): real reception screen + real server functions (PGlite), RECEPTION user, LIVE workspace.
 // «تعديل الحجز» → «مريض الدكتور نفسه» → «الدكتور صاحب المريض» appears (required, defaults to the booking doctor) → saved with the
 // owner; another source hides / disables it; with no owner the save is refused; ✕ closes.
