@@ -22,8 +22,10 @@
   function close(box) { if (box && box.parentNode) box.parentNode.removeChild(box); }
   function shell(title, body, attr) {
     var box = d.createElement("div"); box.className = "shift-reminder-backdrop peer-handover"; box.setAttribute(attr, "");
-    box.innerHTML = '<div class="shift-reminder is-open" role="dialog" aria-modal="true"><h2></h2>' + body + '<p class="peer-status" role="status"></p></div>';
+    // ✕ on every peer-handover window (owner rule 10, 2026-12-02 drawer audit: it closed only through «إلغاء» / «تمام»)
+    box.innerHTML = '<div class="shift-reminder is-open" role="dialog" aria-modal="true" style="position:relative"><button type="button" class="modal-close peer-x" aria-label="إغلاق" data-peer-x style="position:absolute;top:10px;inset-inline-end:12px">✕</button><h2></h2>' + body + '<p class="peer-status" role="status"></p></div>';
     box.querySelector("h2").textContent = title; d.body.appendChild(box);
+    box.querySelector("[data-peer-x]").onclick = function () { close(box); };
     box.addEventListener("keydown", function (e) { if (e.key === "Escape") close(box); });
     return box;
   }
