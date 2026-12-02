@@ -396,6 +396,9 @@
     d.addEventListener('visibilitychange', function () { if (!d.hidden) load(true); });
     load(true);
   }
-  w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+  /* 2026-12-02 «شريط الموافقات» (approvals-banner.js): the same requests / item card / decision window, read-only access */
+  function pendingRequests() { var v = state.data; return v && v.visible ? items(v.requests, 'request') : []; }
+  w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
