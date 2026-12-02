@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — مصدر الحجز إجباري + تصحيح المصدر</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:#16212E;font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{margin:0;font-size:24px}.sub{color:#5B6676;margin:0}
+.tagx{display:inline-block;justify-self:start;background:#FFF4EE;color:#F15A22;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+.card{background:#fff;border:1px solid #E3E8F2;border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.card h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0F369D;color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.muted{color:#5B6676;font-size:12px;margin:0}
+.x{margin-inline-start:auto;width:32px;height:32px;border-radius:50%;border:1px solid #E3E8F2;background:#fff;color:#16212E;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.rx-ab-sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid #D5DEEE;font-size:13px;color:#3B4658}
+.rx-ab-sync b{color:var(--c-positive)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c-positive);display:inline-block}
+.t{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11px;vertical-align:middle;white-space:nowrap;background:#F2F4F7;color:#3B4658}
+.t.masa{background:#EEF3FF;color:#0F369D}
+.t.src{background:#FFF4EE;color:#B8461A;border:1px solid #F8D3C2}
+.t.ref{background:#E6F8F9;color:#00737B;border:1px solid #B6E9EC}
+.t.new{background:#FFF8E1;color:#8A6400}
+.btn{border:1px solid #0F369D;border-radius:10px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;background:#fff;color:#0F369D}
+.tl{display:grid;gap:8px}
+.ap{display:grid;grid-template-columns:62px 1fr;gap:10px;border:1px solid #E3E8F2;border-radius:12px;padding:10px 12px;background:#fff}
+.ap .tm{direction:ltr;font-weight:700;color:#0F369D;text-align:center;align-self:center}
+.ap h4{margin:0;font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ap small{color:#5B6676;font-size:12px}
+.new-mark{outline:2px dashed #F15A22;outline-offset:2px;border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid #EEF1F6;text-align:start}th{color:#5B6676;font-weight:400;font-size:12px}
+td.n{direction:ltr;text-align:left;font-weight:700}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pill{border:1px solid #D5DEEE;border-radius:99px;padding:3px 12px;font-size:12px;background:#fff}.pill.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.note{background:#F7F9FC;border-radius:12px;padding:10px 12px;font-size:12px;color:#3B4658}
+.note b{color:#16212E}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.wrap{padding:16px}}
+.req{color:#D0402A}
+.fld{display:grid;gap:6px}.fld>span{font-weight:700;font-size:13px}
+.src-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sb{border:1px solid #D5DEEE;border-radius:10px;padding:7px 6px;background:#fff;font:inherit;font-size:12px;text-align:center;color:#16212E;min-width:0}
+.sb.plat{border-color:#F8D3C2;background:#FFF9F6}
+.sb.on{background:#0F369D;border-color:#0F369D;color:#fff;font-weight:700}
+.err{border:1px solid #F3C2B8;background:#FDF1EE;color:#A42D1A;border-radius:10px;padding:8px 10px;font-size:12px}
+.src-grid.bad .sb{border-color:#E9A495}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.in{border:1px solid #D5DEEE;border-radius:10px;padding:7px 10px;font-size:13px;background:#fff;color:#5B6676;min-width:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bp{border:0;border-radius:10px;padding:7px 16px;font:inherit;font-size:13px;font-weight:700;background:#0F369D;color:#fff}
+.bp.off{background:#A9B6D3}
+.bg{border:1px solid #D5DEEE;border-radius:10px;padding:7px 14px;font:inherit;font-size:13px;background:#fff;color:#16212E}
+.bd{border:1px solid #D0402A;border-radius:10px;padding:7px 14px;font:inherit;font-size:13px;background:#fff;color:#D0402A}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}
+.cmp div{border:1px solid #E3E8F2;border-radius:12px;padding:8px}.cmp small{display:block;color:#5B6676;font-size:11px}
+.safe{background:#E6F8F9;color:#00737B;border-radius:10px;padding:8px 10px;font-size:12px}
+.vrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid #E3E8F2;border-radius:12px;padding:8px 10px}
+.vrow .no{direction:ltr;font-weight:700;color:#0F369D}
+.vrow small{color:#5B6676;font-size:12px;display:block}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{border:1px solid #E3E8F2;border-radius:12px;padding:8px 10px}.kpi small{color:#5B6676;font-size:11px;display:block}.kpi b{font-size:20px;direction:ltr;display:block;text-align:right}
+.wide{grid-column:1/-1}
+.grid{align-items:stretch}.card .acts{align-self:end}
+@media(max-width:820px){.src-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.vrow{grid-template-columns:1fr}.vrow .btn{justify-self:start}}
+</style></head><body><div class="wrap">
+<span class="tagx">تصور — لسه مش متنفّذ</span>
+<h1>مصدر الحجز: إجباري في الحجز، و«تصحيح المصدر» للزيارات اللي خلصت</h1>
+<p class="sub">الحجز اليدوي مايتحفظش من غير مصدر. والزيارة اللي خلصت مصدرها يتصلح بطلب من الاستقبال واعتماد المدير المالي — من غير ما الفلوس أو الأتعاب تتغيّر.</p>
+<div class="grid">
+
+<section class="card">
+<h2><span class="step">1</span>حجز موعد — «مصدر الحجز» ظاهر وإجباري<button class="x" aria-label="قفل">✕</button></h2>
+<p class="muted">الخانة طالعة من «خيارات متقدمة» لفوق جنب الخدمة والدكتور. مفيش اختيار جاهز، و«غير معروف» مش موجود في الحجز الجديد.</p>
+<div class="row2"><div class="in">المريض: 10452 — مريض تجريبي</div><div class="in">الخدمة: كشف استشاري — 600</div></div>
+<div class="fld"><span>مصدر الحجز <b class="req">*</b> <small class="muted">— المريض جه منين؟</small></span>
+<div class="src-grid">
+<button class="sb plat on">فيزيتا</button><button class="sb plat">اكشف</button><button class="sb plat">كلينيدو</button><button class="sb plat">كفارة وسلامتك</button>
+<button class="sb">فيسبوك</button><button class="sb">إنستجرام</button><button class="sb">واتساب</button><button class="sb">حجز تليفون</button>
+<button class="sb">حضور مباشر</button><button class="sb">ترشيح</button><button class="sb">حجز من الموقع</button><button class="sb">نادي / نقابة</button>
+</div>
+<p class="muted">المنصات (برتقاني فاتح) هي اللي بتدخل في حساب المنصات آخر الشهر.</p></div>
+<div class="acts"><button class="bg">إلغاء</button><button class="bp">حفظ الحجز</button></div>
+</section>
+
+<section class="card">
+<h2><span class="step">2</span>لو داس «حفظ» من غير ما يختار<button class="x" aria-label="قفل">✕</button></h2>
+<div class="fld"><span>مصدر الحجز <b class="req">*</b></span>
+<div class="src-grid bad">
+<button class="sb plat">فيزيتا</button><button class="sb plat">اكشف</button><button class="sb plat">كلينيدو</button><button class="sb plat">كفارة وسلامتك</button>
+<button class="sb">فيسبوك</button><button class="sb">إنستجرام</button><button class="sb">واتساب</button><button class="sb">…</button>
+</div>
+<div class="err">اختار مصدر الحجز الأول — المريض جه منين؟ (لو مش عارف اسأل المريض)</div></div>
+<div class="acts"><button class="bp">حفظ الحجز</button></div>
+<div class="note"><b>السيرفر كمان بيرفض:</b> أي حجز جديد بـ«غير معروف» من الشاشة بيترفض بنفس الرسالة. الحجز التلقائي من ماسا بياخد المصدر من ماسا لوحده (PR #1073)، وتعديل حجز قديم مصدره غير معروف بيطلب المصدر برضه.</div>
+</section>
+
+<section class="card">
+<h2><span class="step">3</span>زيارة خلصت — «تصحيح المصدر» (الاستقبال)<button class="x" aria-label="قفل">✕</button></h2>
+<div class="vrow"><span class="no">#281</span><div>مريض تجريبي · كشف استشاري<small>2026-12-01 · 1,000 جنيه · المصدر: <span class="t">غير معروف</span></small></div><button class="btn">تصحيح المصدر</button></div>
+<div class="fld"><span>المصدر الصح <b class="req">*</b></span>
+<div class="src-grid"><button class="sb plat">فيزيتا</button><button class="sb plat">اكشف</button><button class="sb plat on">كلينيدو</button><button class="sb plat">كفارة وسلامتك</button></div></div>
+<div class="fld"><span>السبب <b class="req">*</b></span><div class="in">المريض قال إنه حجز من كلينيدو، والحجز اتسجل غلط</div></div>
+<div class="safe">✓ ده بيغيّر المصدر بس. الفاتورة والتحصيل وأتعاب الدكتور زي ما هم — مش محتاج تلغي الزيارة.</div>
+<div class="acts"><button class="bg">رجوع</button><button class="bp">ابعت للمدير المالي</button></div>
+</section>
+
+<section class="card">
+<h2><span class="step">4</span>المدير المالي — صندوق الاعتمادات<button class="x" aria-label="قفل">✕</button></h2>
+<div class="cmp"><div><small>المصدر دلوقتي</small>غير معروف</div><span>←</span><div><small>المطلوب</small><b>كلينيدو</b></div></div>
+<p class="muted">زيارة #281 · 1,000 جنيه · طلبه: مازن · 2026-12-02 11:40 · السبب: المريض قال إنه حجز من كلينيدو</p>
+<div class="note"><b>بعد الاعتماد:</b> الزيارة تدخل في حساب كلينيدو آخر الشهر. الأتعاب مش بتتعاد حسابها. كل حاجة بتتسجل (مين طلب، مين اعتمد، امتى، من إيه لإيه).</div>
+<div class="note"><b>طلب إلغاء مفتوح على نفس الزيارة</b> (service_void · f57e8f13 · «المريض جه من كلينيدو») — هيظهر جنبه زرار «حوّله لتصحيح مصدر».</div>
+<div class="acts"><button class="bd">رفض</button><button class="bp">اعتماد التصحيح</button></div>
+</section>
+
+<section class="card wide">
+<h2><span class="step">5</span>«زيارات مصدرها غير معروف» — من أول نوفمبر<button class="x" aria-label="قفل">✕</button></h2>
+<div class="kpis"><div class="kpi"><small>زيارات خلصت ومصدرها غير معروف</small><b>—</b></div><div class="kpi"><small>منها ماسا عارفة مصدرها (اقتراح جاهز)</small><b>—</b></div><div class="kpi"><small>طلبات تصحيح مستنية الاعتماد</small><b>—</b></div></div>
+<div class="pills"><span class="pill on">الكل</span><span class="pill">فيه اقتراح من ماسا</span><span class="pill">مستني اعتماد</span><input class="in" placeholder="ابحث باسم المريض أو رقم الزيارة أو الدكتور"></div>
+<div class="vrow"><span class="no">#281</span><div>مريض تجريبي · د. — · كشف استشاري<small>2026-12-01 · 1,000 جنيه</small></div><button class="btn">تصحيح المصدر</button></div>
+<div class="vrow"><span class="no">#266</span><div>مريض تجريبي 2 · كشف<small>2026-11-28 · 600 جنيه · ماسا بتقول: <span class="t src">فيزيتا</span></small></div><button class="btn">تصحيح ← فيزيتا</button></div>
+<div class="vrow"><span class="no">#240</span><div>مريض تجريبي 3 · متابعة<small>2026-11-21 · 300 جنيه · <span class="t new">مستني اعتماد: اكشف</span></small></div><button class="btn" disabled>اتبعت</button></div>
+<p class="muted">الأرقام دي هتيجي من القاعدة الحية لما يتنفّذ. القايمة للاستقبال والمدير المالي، وفيها بحث بالكتابة.</p>
+</section>
+
+</div></div></body></html>
