@@ -47,7 +47,7 @@ const boot=async(role,extra)=>{const d=new JSDOM('<main id="root"></main>',{url:
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date(Date.now()+86400e3+3600e3));set(form.elements.day,day);
  await wait(()=>form.elements.starts_at&&[...form.elements.starts_at.options||[]].some(o=>o.value));
  const t=[...form.elements.starts_at.options].find(o=>o.value);set(form.elements.starts_at,t.value);
- q('.rx-modal form [type=submit]').click();await wait(()=>sent.length);
+ (()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),x=q('.rx-modal [name=source]');if(b&&x&&!x.value)b.click();})();/* owner 2026-12-02: booking source required */q('.rx-modal form [type=submit]').click();await wait(()=>sent.length);
  assert.equal(sent[0].a,'book');assert.equal(sent[0].p.provider_id,'dalia');assert.equal(sent[0].p.service_id,'lz');
  assert.deepEqual(errors,[]);
  // 2) the same doctor without a restriction map = today's behaviour
