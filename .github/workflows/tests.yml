@@ -45,6 +45,10 @@ jobs:
           exit 1
       - name: Credit-apply list in a real browser (390 / 1440)
         run: node tests/credit-apply-list-ui.cjs
+      - name: «طلب صرف من الدرج» opens from the home screen (reception)
+        run: node tests/drawer-payout-anywhere-ui.cjs
+      - name: Reception drawer — every tile and every «إجراءات سريعة» choice opens a window with ✕ or a clear message
+        run: node tests/drawer-every-tile-ui.cjs
       - name: Treasury statement — compact view, no cell on more than two lines (screen + print)
         run: node tests/treasury-statement-layout-ui.cjs
       - name: Money separation — leads screens per role in a real browser (needs Chromium)
