@@ -17,7 +17,7 @@ set('patient_id','pt');set('service_id','s1');set('provider_id','as');
 const cb=q('.rx-modal [name=walk_in]');assert(cb,'walk-in option');cb.checked=true;cb.dispatchEvent(new w.Event('change'));
 assert(q('.rx-modal [name=starts_at]').closest('label').hidden&&!q('.rx-modal [name=starts_at]').required);
 assert(q('.rx-modal [data-rxd]'),'owner 2026-11-17: documents section in the live booking form');{const row=q('.rx-modal [data-rxd-row]');row.querySelector('[data-rxd-type]').value='coverage_card';Object.defineProperty(row.querySelector('[data-rxd-file]'),'files',{value:[new w.File(['x'],'card.jpg')]});}
-q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(80);
+(()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),x=q('.rx-modal [name=source]');if(b&&x&&!x.value)b.click();})();/* owner 2026-12-02: booking source required */q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(80);
 const wk=cmds.find(c=>c[0]==='walk_in');assert(wk,'walk_in command sent');assert(!('starts_at' in wk[1])&&!('day' in wk[1])&&!('walk_in' in wk[1]));assert.equal(wk[1].provider_id,'as');assert.deepEqual(ups,[['arch-pt','insurance','card.jpg']],'document uploaded to the archive after the walk-in booking');
 // weekly schedule
 const close=q('.rx-modal [data-rx-cancel]');if(close)close.click();q('[data-rx-action="back"]')&&q('[data-rx-action="back"]').click();q('[data-rx-section="settings"]').click();await sleep(30);
@@ -26,7 +26,7 @@ const sel=q('.rx-modal [name=provider_id]');sel.value='as';sel.dispatchEvent(new
 const fri=q('.rx-week-day[data-dow="5"]'),sat=q('.rx-week-day[data-dow="6"]');assert.equal(fri.querySelector('[data-from="1"]').value,'14:00');assert.equal(sat.querySelector('[data-to="1"]').value,'23:30');
 assert.equal(q('.rx-week-day').querySelector('legend').textContent,'السبت','Saturday first');
 q('.rx-week-day[data-dow="0"] [data-from="1"]').value='10:00';q('.rx-week-day[data-dow="0"] [data-to="1"]').value='12:00';
-q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(40);
+(()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),x=q('.rx-modal [name=source]');if(b&&x&&!x.value)b.click();})();/* owner 2026-12-02: booking source required */q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(40);
 const save=rpcs.find(r=>r[1].p_action==='save');assert(save);assert.equal(save[1].p_payload.provider_id,'as');
 assert.deepEqual(save[1].p_payload.slots.map(x=>x.dow+' '+x.starts+'-'+x.ends).sort(),['0 10:00-12:00','5 14:00-16:00','6 22:00-23:30']);
 assert.deepEqual(errors,[]);console.log('PASS weekly schedule + walk-in UI: walk-in hides day/time and sends walk_in without a time; weekly modal (Saturday first) loads the doctor week, saves all days.');
