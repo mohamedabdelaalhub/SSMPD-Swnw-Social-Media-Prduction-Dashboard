@@ -1,0 +1,20 @@
+-- Rollback of 20261202240000_internal_referral_commission.sql: the previous command comes back and the two functions are dropped.
+-- Automatic fills on orders NOT executed yet are undone (a row this file created is deleted; a row it completed loses the referral);
+-- executed orders keep what was posted (their referral_fee is real money — reverse it through the normal correction only on an owner
+-- order). Audit rows stay.
+begin;
+set local lock_timeout = '5s';
+drop function public.clinic_reception_command(uuid, text, jsonb, uuid);
+alter function clinic_reception.command_before_auto_referral(uuid, text, jsonb, uuid) set schema public;
+alter function public.command_before_auto_referral(uuid, text, jsonb, uuid) rename to clinic_reception_command;
+revoke all on function public.clinic_reception_command(uuid, text, jsonb, uuid) from public, anon;
+grant execute on function public.clinic_reception_command(uuid, text, jsonb, uuid) to authenticated;
+delete from clinic_reception.order_ext e using clinic_reception.orders o
+ where o.id = e.order_id and o.status = 'ordered' and coalesce((e.priced->>'referral_auto')::boolean, false) and e.priced->>'category' = 'internal_referral';
+update clinic_reception.order_ext e set referring_doctor_key = null,
+       priced = (e.priced - 'referral_auto') || jsonb_build_object('referral_rate', 0, 'referral_commission', 0)
+  from clinic_reception.orders o
+ where o.id = e.order_id and o.status = 'ordered' and coalesce((e.priced->>'referral_auto')::boolean, false);
+drop function if exists clinic_reception.auto_referral(uuid);
+drop function if exists clinic_reception.internal_referral_percent();
+commit;

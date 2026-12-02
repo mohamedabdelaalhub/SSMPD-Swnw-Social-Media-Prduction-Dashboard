@@ -1,0 +1,107 @@
+-- «التحويل داخل المركز» = 10% (owner 2026-12-02: «لو دكتور حوّل مريض لتخصص تاني (مخ وأعصاب لعلاج طبيعي، معمل، أشعة، رسم مخ، قلب لرسم
+-- قلب) بياخد من الخدمة دي 10%»). Answer to question 2 of docs/ui-references/mockups/referral-own-patient.html.
+-- The existing referral machinery (20261119010000 + 20261126200000) is reused as is:
+--   order_ext.referring_doctor_key + priced.referral_commission → clinic_reception.referral_cut takes it off the performing doctor's fee
+--   FIRST, and clinic_reception.referral_try posts it to the referring doctor (referral_fee 5111 → 2120) when the order is executed;
+--   self-referral and platform bookings earn nothing (both functions, unchanged).
+-- This file only FILLS that row automatically:
+--   * clinic_reception.auto_referral(order): when the booking has «الطبيب المحوِّل» من جوه المركز (appointments.referrer_kind 'internal',
+--     set by «تحويل من دكتور» or the referrer box) and the order has NO referring doctor yet (reception did not type «الطبيب المُحيل» —
+--     a hand-entered one always wins, so nothing is counted twice), it writes referring_doctor_key = that doctor's key and
+--     priced.referral_rate 10 / referral_commission = round(net × 10%, 2), net = the order's net after the patient discount (the same
+--     base as every referral today: before the platform share — a platform booking earns no referral anyway — and before materials).
+--     Skipped: no doctor key, the same doctor as the order's doctor / performer, an order that is not 'ordered', a manual commission.
+--     Every fill → clinic_reception.audit 'referral_auto' {order, doctor_key, net, rate, commission}.
+--   * public.clinic_reception_command (rename-wrap; previous kept as clinic_reception.command_before_auto_referral): 'execute' /
+--     'execute_many' call auto_referral for each order BEFORE the unchanged execute runs, so the fee line and the posting see it.
+-- Money that was already executed is not touched. Applies after 20261202220000 (it wraps the command as that file leaves it; it is
+-- independent of 20261202230000 «مريض الدكتور نفسه» — both are wrappers, either order).
+-- Rollback: supabase/rollbacks/20261202240000_internal_referral_commission.rollback.sql
+begin;
+set local lock_timeout = '5s';
+
+do $$ begin
+  if not exists (select 1 from clinic_reception.auto_time_saved_defs where name = 'command_source_before_doctor_referral') then
+    raise exception 'طبّق 20261202220000 (تحويل من دكتور) الأول'; end if;
+  if to_regprocedure('clinic_reception.command_before_auto_referral(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('clinic_reception.order_ext') is null or to_regprocedure('clinic_reception.referral_try(uuid)') is null
+     or to_regprocedure('clinic_reception.referral_cut(uuid)') is null
+     or not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'appointments' and column_name = 'referrer_kind') then
+    raise exception 'مكونات الإحالة غير موجودة (20261119010000 / 20261123120000 / 20261126200000)'; end if;
+end $$;
+
+-- the owner's rate for a referral inside the centre
+create function clinic_reception.internal_referral_percent() returns numeric language sql immutable as $$ select 10::numeric $$;
+revoke all on function clinic_reception.internal_referral_percent() from public, anon, authenticated;
+
+create function clinic_reception.auto_referral(p_order uuid) returns text
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare o clinic_reception.orders%rowtype; a clinic_reception.appointments%rowtype; cur clinic_reception.order_ext%rowtype; has boolean;
+  ref text; own text; net numeric; pct numeric := clinic_reception.internal_referral_percent(); com numeric; me uuid;
+begin
+  select * into o from clinic_reception.orders where id = p_order for update;
+  if not found or o.status <> 'ordered' then return 'skip'; end if;
+  select ap.* into a from clinic_reception.visits v join clinic_reception.appointments ap on ap.id = v.appointment_id where v.id = o.visit_id;
+  if not found or a.referrer_kind is distinct from 'internal' or a.referrer_provider_id is null then return 'none'; end if;
+  select * into cur from clinic_reception.order_ext where order_id = o.id for update;
+  has := found;
+  if has and (nullif(btrim(coalesce(cur.referring_doctor_key, '')), '') is not null
+              or coalesce((cur.priced->>'referral_commission')::numeric, 0) > 0) then return 'manual'; end if;
+  select nullif(btrim(coalesce(doctor_key, '')), '') into ref from clinic_reception.providers where id = a.referrer_provider_id;
+  select nullif(btrim(coalesce(doctor_key, '')), '') into own from clinic_reception.providers where id = o.provider_id;
+  if ref is null then return 'no_key'; end if;
+  if ref = own or (has and ref = nullif(btrim(coalesce(cur.performing_doctor_key, '')), '')) then return 'self'; end if;
+  net := round(o.quantity * o.price * (1 - o.discount / 100.0), 2);
+  com := round(greatest(net, 0) * pct / 100, 2);
+  if com <= 0 then return 'zero'; end if;
+  if has then
+    update clinic_reception.order_ext set referring_doctor_key = ref,
+      priced = coalesce(priced, '{}'::jsonb) || jsonb_build_object('net', net, 'referral_rate', pct, 'referral_commission', com, 'referral_auto', true)
+     where order_id = o.id;
+  else
+    insert into clinic_reception.order_ext(order_id, kind, mode, billing_party, referring_doctor_key, priced)
+      values (o.id, 'service', 'internal', 'center', ref,
+              jsonb_build_object('net', net, 'category', 'internal_referral', 'referral_rate', pct, 'referral_commission', com, 'referral_auto', true,
+                                 'provider_payable', 0, 'center_receivable', 0));
+  end if;
+  me := coalesce(public.my_admin_id(), a.created_by);
+  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+    values (o.workspace_id, me, 'referral_auto', o.id, jsonb_build_object('order', o.id, 'appointment', a.id, 'doctor_key', ref, 'net', net, 'rate', pct, 'commission', com));
+  return 'filled';
+end $$;
+revoke all on function clinic_reception.auto_referral(uuid) from public, anon, authenticated;
+
+alter function public.clinic_reception_command(uuid, text, jsonb, uuid) rename to command_before_auto_referral;
+alter function public.command_before_auto_referral(uuid, text, jsonb, uuid) set schema clinic_reception;
+
+create function public.clinic_reception_command(p_workspace uuid, p_action text, p_payload jsonb, p_token uuid)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare it jsonb; oid uuid;
+begin
+  if p_action in ('execute', 'execute_many') and jsonb_typeof(p_payload) = 'object' then
+    if p_action = 'execute' then
+      begin oid := nullif(p_payload->>'id', '')::uuid; exception when others then oid := null; end;
+      if oid is not null and exists (select 1 from clinic_reception.orders where id = oid and workspace_id = p_workspace) then
+        perform clinic_reception.auto_referral(oid); end if;
+    elsif jsonb_typeof(p_payload->'orders') = 'array' then
+      for it in select x from jsonb_array_elements(p_payload->'orders') x loop
+        begin oid := nullif(it->>'id', '')::uuid; exception when others then oid := null; end;
+        if oid is not null and exists (select 1 from clinic_reception.orders where id = oid and workspace_id = p_workspace) then
+          perform clinic_reception.auto_referral(oid); end if;
+      end loop;
+    end if;
+  end if;
+  return clinic_reception.command_before_auto_referral(p_workspace, p_action, p_payload, p_token);
+end $$;
+
+-- the wrapper gets exactly the privileges of the function it wraps
+do $$ declare x record; begin
+  execute 'revoke all on function public.clinic_reception_command(uuid,text,jsonb,uuid) from public, anon, authenticated';
+  for x in select a.grantee, a.privilege_type from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+            where p.oid = 'clinic_reception.command_before_auto_referral(uuid,text,jsonb,uuid)'::regprocedure and a.grantee <> p.proowner loop
+    execute format('grant %s on function public.clinic_reception_command(uuid,text,jsonb,uuid) to %s', x.privilege_type,
+                   case when x.grantee = 0 then 'public' else quote_ident(pg_get_userbyid(x.grantee)) end);
+  end loop;
+  execute 'revoke all on function clinic_reception.command_before_auto_referral(uuid,text,jsonb,uuid) from public, anon, authenticated';
+end $$;
+commit;
