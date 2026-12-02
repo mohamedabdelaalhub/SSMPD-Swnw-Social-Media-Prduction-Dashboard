@@ -169,7 +169,7 @@ function hm(ms){return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',
 function alertsHtml(data){
  var limit=waitLimit(),out='';
  var long=(data.appointments||[]).filter(function(a){return ['waiting','called','on_hold'].includes(a.queue_status)&&Number(a.wait_minutes)>limit;}).sort(function(x,y){return Number(y.wait_minutes)-Number(x.wait_minutes);})[0];
- if(long)out+='<article class="journey-alert journey-alert-wait" data-journey-alert="wait"><p>'+esc(long.patient_name)+' مستني '+num(long.wait_minutes)+' دقيقة'+(long.provider_name?' — '+esc(long.provider_name):'')+'</p>'+(long.queue_status==='on_hold'?action('resume',long.id,'عودة للطبيب','btn-primary'):action('call',long.id,'نادي','btn-primary'))+'</article>';
+ if(long)out+='<article class="journey-alert journey-alert-wait" data-journey-alert="wait"><p>'+(window.SSMPDBookingActions&&long.id&&long.starts_at?'<button type="button" class="journey-alert-open" data-journey-open-appt="'+esc(long.id)+'" data-day="'+esc(cairoDay(long.starts_at))+'" title="افتح الموعد">'+esc(long.patient_name)+'</button>':esc(long.patient_name))+' مستني '+num(long.wait_minutes)+' دقيقة'+(long.provider_name?' — '+esc(long.provider_name):'')+'</p>'+(long.queue_status==='on_hold'?action('resume',long.id,'عودة للطبيب','btn-primary'):action('call',long.id,'نادي','btn-primary'))+'</article>';
  (data.help_requests||[]).forEach(function(h){out+='<article class="journey-alert journey-alert-help" data-journey-alert="help"><p><b>'+esc(h.patient_name)+'</b>: '+esc(h.message||'طلب مساعدة')+(h.provider_name?' — '+esc(h.provider_name):'')+'</p>'+action('resolve_help',h.id,'تم التعامل','btn-primary')+'</article>';});
  return out?'<section class="journey-alerts" aria-label="يحتاج تدخل">'+out+'</section>':'';
 }
@@ -290,6 +290,7 @@ function paint(c){
 }
 function bind(root,c){
  root.onclick=function(e){
+  var oa=e.target.closest('[data-journey-open-appt]');if(oa&&window.SSMPDBookingActions){e.preventDefault();window.SSMPDBookingActions.openAppointment(oa.dataset.journeyOpenAppt,oa.dataset.day);return;}
   var o=e.target.closest('[data-journey-open]');if(o){e.preventDefault();var id=o.dataset.journeyOpen;state.open=state.open===id?null:id;root.querySelectorAll('.journey-board .journey-card[data-appointment]').forEach(function(card){var on=card.dataset.appointment===state.open;card.classList.toggle('is-open',on);var chip=card.querySelector('[data-journey-open]');if(chip)chip.setAttribute('aria-expanded',String(on));var det=card.querySelector('.journey-card-detail');if(det)det.hidden=!on;
    /* owner 2026-11-30: the details open right under the tapped name — bring them into view */
    if(on&&det&&det.scrollIntoView){try{det.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(_){det.scrollIntoView();}}});return;}
