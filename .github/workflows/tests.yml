@@ -63,6 +63,7 @@ jobs:
           node tests/booking-actions-dom.cjs
           node tests/booking-actions-alerts-dom.cjs
           node tests/walkin-extras-dom.cjs
+          node tests/approvals-banner-dom.cjs
           node tests/reception-fixed-price-sql.cjs
           node tests/pharmacy-purchase-sql.cjs
           node tests/pharmacy-purchase-dom.cjs

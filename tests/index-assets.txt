@@ -122,6 +122,7 @@ assets/css/tasks-v2.css
 assets/css/tasks.css
 assets/css/tips-coach.css
 assets/css/today-review-inbox.css
+assets/css/approvals-banner.css
 assets/css/training-evaluation.css
 assets/css/ui-motion.css
 assets/css/update-notice.css
@@ -403,6 +404,7 @@ assets/js/tiktok-post-panel.js
 assets/js/tips-coach.js
 assets/js/toast.js
 assets/js/today-review-inbox.js
+assets/js/approvals-banner.js
 assets/js/training-course-data.js
 assets/js/training-evaluation.js
 assets/js/training-videos.js

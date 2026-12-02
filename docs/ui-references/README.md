@@ -97,6 +97,11 @@ Tokens: `--ease-out: cubic-bezier(.22,1,.36,1)`, `--ease-spring: cubic-bezier(.3
 Sounds: one shared Web Audio library (no files), master gain ≤ 0.22, per-user on/off in «إعداداتي». Light haptic tick (8ms) on touch devices that support it.
 `prefers-reduced-motion` disables motion. Never a sound on hover.
 
+**Exception (owner 2026-12-02 «موافق على شريط الموافقات بالصوت»):** «طلبات مستنية موافقتك» (`assets/js/approvals-banner.js`) plays the
+notification chime (`SSMPDMotion.sound.notify`) during an automatic refresh **only when a NEW request arrives** (the approver's count
+goes up) — never for the same count, never for other refreshes. It follows the same per-user sound on/off. The request came from the
+financial manager: «ماكانش شايف الطلبات دي، عايزها تبقى ظاهرة في وشه دايماً».
+
 ## Charts
 
 Use the dataviz skill procedure: pick the form first, validate any categorical/status palette with its validator, thin marks, hover tooltips + table view, time runs left→right (newest on the right) inside an LTR chart box, axis numbers without unit signs (unit in the subtitle).

@@ -1,0 +1,13 @@
+/* «طلبات مستنية موافقتك» (2026-12-02) — approvals-banner.js */
+.apb-bar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0;padding:10px 16px;border-radius:14px;background:#F15A22;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(241,90,34,.25)}
+.apb-n{background:#fff;color:#F15A22;border-radius:99px;padding:0 10px;min-width:28px;text-align:center}
+.apb-old{font-weight:400;opacity:.92}
+.apb-open{margin-inline-start:auto;background:#fff;color:#F15A22;border:0;border-radius:10px;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:36px}
+.apb-bell{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;border-radius:99px;border:2px solid #fff;background:#F15A22;color:#fff;font:700 11px/16px system-ui,Tahoma,sans-serif;padding:0 5px;cursor:pointer;z-index:2}
+.apb-modal{position:fixed;inset:0;z-index:9000;background:rgba(22,33,46,.42);display:grid;place-items:center;padding:16px}
+.apb-box{background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(15,54,157,.25);width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;display:grid;gap:10px;align-content:start}
+.apb-head{display:flex;align-items:center;gap:8px}.apb-head h3{margin:0;font-size:17px;flex:1}
+.apb-x{width:38px;height:38px;border-radius:11px;border:1px solid #E3E9F4;background:#fff;color:#16212E;font-size:16px;cursor:pointer;flex:none}
+.apb-item{display:block}
+.apb-empty,.apb-note{margin:0;color:#5B6676;font-size:12px}
+@media(max-width:520px){.apb-modal{align-items:end;padding:0}.apb-box{border-radius:22px 22px 0 0;width:100%}.apb-open{width:100%}}
