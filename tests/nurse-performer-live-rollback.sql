@@ -39,21 +39,23 @@ $$;
 
 -- which services are «nursing»: a flag on the service (live 2026-12-02: «تعليق محلول» / «تركيب كانيولا» / حقن sit under «الطوارئ»,
 -- next to doctor services, so the department alone is not enough). Seeded once: every service of a department with «تمريض», plus
--- «الطوارئ» services whose name is a nursing procedure. Head nursing / management can switch it per service later.
+-- «الطوارئ» services whose name is a nursing procedure; never a name with «طبيب» (done by the doctor) or «خياطة». Active services only. Head nursing / management can switch it per service later.
 alter table clinic_reception.services add column nursing boolean not null default false;
 update clinic_reception.services s set nursing = true
- where translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%تمريض%'
-    or (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
-        and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+ where s.active
+   and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') !~ '(طبيب|خياطه)'   -- done by the doctor / suturing: not nursing (hub review 2026-12-02)
+   and (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+        or (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
+            and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|تعليق)'));
 
 -- new services: same rule at creation (head nursing / management can still switch it)
 create function clinic_reception.service_nursing_default() returns trigger
 language plpgsql set search_path = pg_catalog, public as $$
 begin
   if tg_op = 'INSERT' and not new.nursing then
-    new.nursing := translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+    new.nursing := translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') !~ '(طبيب|خياطه)' and (translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%تمريض%'
       or (translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
-          and translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+          and translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|تعليق)'));
   end if;
   return new;
 end $$;
@@ -248,12 +250,15 @@ begin
   select id into mz from public.admins where user_id = mazen and active limit 1;
   select a.id, a.user_id into nurse from public.admins a where a.active and a.user_id is not null and (public.has_role_for(a.id,'nursing') or public.has_role_for(a.id,'head_nursing'))
    order by public.has_role_for(a.id,'nursing') desc, a.created_at limit 1;
-  -- two NURSING services (services.nursing, seeded by the body) of one department + an active provider there
-  select s.department into np from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.nursing
-     and exists (select 1 from clinic_reception.providers p where p.workspace_id = ws and p.active and p.department = s.department)
-   group by s.department having count(*) >= 2 order by (s.department like '%طوارئ%') desc, count(*) desc limit 1;
-  select p.id, p.department into np from clinic_reception.providers p where p.workspace_id = ws and p.active and p.department = np.department order by p.name limit 1;
-  select array_agg(id) into nsv from (select s.id from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.nursing and s.department = np.department order by s.minutes, s.name limit 2) x;
+  -- an active provider that serves two NURSING services (same department, or a provider service scope — live emergency services
+  -- are booked on doctors of other departments through scopes)
+  select p.id, p.department into np from clinic_reception.providers p
+   where p.workspace_id = ws and p.active
+     and (select count(*) from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.nursing
+            and (s.department = p.department or clinic_reception.has_provider_service_scope(p.id, s.code, today))) >= 2
+   order by (select count(*) from clinic_reception.services s where s.workspace_id = ws and s.active and s.nursing and clinic_reception.has_provider_service_scope(p.id, s.code, today)) desc, p.name limit 1;
+  select array_agg(id) into nsv from (select s.id from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.nursing
+     and (s.department = np.department or clinic_reception.has_provider_service_scope(np.id, s.code, today)) order by s.minutes, s.name limit 2) x;
   -- a NON-nursing service + its provider (same department first)
   select p.id, p.department into dp from clinic_reception.providers p where p.workspace_id = ws and p.active
      and exists (select 1 from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and not s.nursing and s.department = p.department)
@@ -265,7 +270,10 @@ begin
   insert into np_live(step, expected, actual, ok) values ('setup', 'nurse + nursing provider (2 services) + other provider + patient',
     coalesce(np.department,'—')||' · '||coalesce(array_length(nsv,1),0)||' · '||coalesce(dp.department,'—')||' · nurse '||(nurse.id is not null),
     nurse.id is not null and np.id is not null and array_length(nsv,1) = 2 and dsv is not null and pat is not null and mz is not null);
-  insert into np_live(step, expected, actual, ok) select 'seed: services marked nursing (info — check the list)', 'drips / cannula / injections / dressings …',
+  insert into np_live(step, expected, actual, ok) select 'seed: rows marked per workspace (explains the UPDATE count)', 'info',
+    string_agg(w2.mode || ' ' || c, ' · '), true from (select s.workspace_id, count(*) c from clinic_reception.services s where s.nursing group by 1) z
+    join clinic_reception.workspaces w2 on w2.id = z.workspace_id;
+  insert into np_live(step, expected, actual, ok) select 'seed: LIVE services marked nursing (info — check the list)', 'drips / cannula / injections / dressings …',
     count(*) || ': ' || left(string_agg(s.department || ' · ' || s.name, ' | ' order by s.department, s.name), 900), true
     from clinic_reception.services s where s.workspace_id = ws and s.active and s.nursing;
   if nurse.id is null or np.id is null or array_length(nsv,1) < 2 or dsv is null or pat is null then return; end if;

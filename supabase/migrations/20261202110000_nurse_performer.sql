@@ -41,21 +41,23 @@ $$;
 
 -- which services are «nursing»: a flag on the service (live 2026-12-02: «تعليق محلول» / «تركيب كانيولا» / حقن sit under «الطوارئ»,
 -- next to doctor services, so the department alone is not enough). Seeded once: every service of a department with «تمريض», plus
--- «الطوارئ» services whose name is a nursing procedure. Head nursing / management can switch it per service later.
+-- «الطوارئ» services whose name is a nursing procedure; never a name with «طبيب» (done by the doctor) or «خياطة». Active services only. Head nursing / management can switch it per service later.
 alter table clinic_reception.services add column nursing boolean not null default false;
 update clinic_reception.services s set nursing = true
- where translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%تمريض%'
-    or (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
-        and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+ where s.active
+   and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') !~ '(طبيب|خياطه)'   -- done by the doctor / suturing: not nursing (hub review 2026-12-02)
+   and (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+        or (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
+            and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|تعليق)'));
 
 -- new services: same rule at creation (head nursing / management can still switch it)
 create function clinic_reception.service_nursing_default() returns trigger
 language plpgsql set search_path = pg_catalog, public as $$
 begin
   if tg_op = 'INSERT' and not new.nursing then
-    new.nursing := translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+    new.nursing := translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') !~ '(طبيب|خياطه)' and (translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%تمريض%'
       or (translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
-          and translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+          and translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|تعليق)'));
   end if;
   return new;
 end $$;

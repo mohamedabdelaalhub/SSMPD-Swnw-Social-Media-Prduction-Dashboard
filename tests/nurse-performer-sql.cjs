@@ -54,6 +54,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  await as(3);await cmd('execute',ex(await ord('ERC')));assert.equal((await ord('ERC')).status,'completed','emergency consult needs no nurse');
  // new services after the migration follow the same rule; head nursing can switch a service
  await as(1);const nn=(await cmd('service',{code:'CAN3',name:'تركيب كانيولا أطفال',department:'الطوارئ',price:80,minutes:10,bom:[]})).id;assert.equal(await flag('CAN3'),true,'new emergency cannula = nursing');
+ await cmd('service',{code:'CATH',name:'تركيب قسطرة بولية بواسطة الطبيب',department:'الطوارئ',price:300,minutes:15,bom:[]});await cmd('service',{code:'SUT',name:'خياطة جرح (صغير)',department:'الطوارئ',price:300,minutes:15,bom:[]});
+ assert.equal(await flag('CATH'),false,'«بواسطة الطبيب» = not nursing');assert.equal(await flag('SUT'),false,'«خياطة» = not nursing');
  await as(3);e=await err(async()=>rpc('clinic_reception_set_service_nursing',{p_workspace:ws,p_service:nn,p_nursing:false}));assert.equal(e.code,'42501');
  await as(5);await rpc('clinic_reception_set_service_nursing',{p_workspace:ws,p_service:nn,p_nursing:false});assert.equal(await flag('CAN3'),false,'head nursing switched it');
  // 7) «تعديل المنفّذ»: reception refused, head nursing with a reason → changed + audit
