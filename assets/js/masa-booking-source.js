@@ -4,7 +4,7 @@
 //    «تحويل دكتور» بيتفتح بأسماء الدكاترة، والدوس على أي سطر يوري حجوزاته.
 // القراءة كلها من public.clinic_reception_masa_sources (صلاحية «عرض» في مساحة الاستقبال). مفيش أي كتابة هنا.
 (function(){'use strict';
-  var KIND={facebook:'فيسبوك',doctor_referral:'تحويل دكتور',phone:'تليفون',vezeeta:'فيزيتا',whatsapp:'واتساب',clinic:'العيادة',clinido:'كلينيدو',akshef:'اكشف',website:'الموقع',social:'سوشيال ميديا',unknown:'مش محدد'};
+  var KIND={facebook:'فيسبوك',doctor_referral:'تحويل دكتور',phone:'تليفون',vezeeta:'فيزيتا',whatsapp:'واتساب',clinic:'العيادة',clinido:'كلينيدو',clinidu:'كلينيدو',akshef:'اكشف',website:'الموقع',social:'سوشيال ميديا',unknown:'مش محدد'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function rpc(ws,action,payload){var c=window.SSMPDDb&&window.SSMPDDb.client;if(!c||typeof c.rpc!=='function')return Promise.reject(new Error('تعذر الاتصال'));
     return Promise.resolve(c.rpc('clinic_reception_masa_sources',{p_workspace:ws,p_action:action,p_payload:payload||{}})).then(function(r){if(r&&r.error)throw new Error(r.error.message||'تعذر التحميل');return r&&r.data;});}

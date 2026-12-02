@@ -60,10 +60,11 @@
       case 'business': return BIZ_KIND[it.kind] || it.kind;
       case 'booking_advance': return 'مقدم حجز';
       case 'supplier': return SUP_KIND[it.kind] || it.kind;
+      case 'source_fix': return 'تصحيح مصدر الحجز: ' + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
       default: return it.kind || 'طلب';
     }
   }
-  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's' })[it.source] || ''; }
+  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's' })[it.source] || ''; }
   function subject(it) {
     var parts = [];
     if (it.visit_no != null) parts.push('زيارة ' + it.visit_no);
@@ -85,13 +86,16 @@
     business: 'الطلب يتسجل ويترحّل في الحسابات.',
     booking_advance: 'المقدم يتأكد إنه وصل ويتسجل للمريض.',
     supplier: 'الحركة تترحّل في حساب المورد.',
+    /* «تصحيح المصدر» (owner 2026-12-02, mig 20261202210000) */
+    source_fix: 'مصدر الحجز بس هو اللي بيتغيّر، والزيارة تدخل في حساب المنصة آخر الشهر. الفاتورة والتحصيل وأتعاب الدكتور مش بتتلمس. بيتسجل مين طلب ومين اعتمد وامتى ومن إيه لإيه.',
+    source_fix_void: 'على نفس الزيارة طلب إلغاء مفتوح — لو سببه إن المريض جه من منصة، اعتمد التصحيح هنا وارفض طلب الإلغاء.',
     receipt_amount_fix: 'مبلغ الإيصال يتصحح للمبلغ اللي اتدفع فعلاً (نفس رقم الإيصال): الفرق يتشال من الدرج ويرجع مطلوب على المريض، أو لو المريض دفع أكتر يتزود للدرج ويبقى رصيد للمريض. بيظهر في التقارير «تصحيح مبلغ إيصال» مش استرداد.',
     credit_note_refund: 'سعر الخدمة يقل بالفرق، والفلوس اللي الموظف رجّعها كاش للمريض تتسجل استرداد من درجه في نفس القرار.',
     shift: 'الوردية تتقفل كمراجَعة، وأي فرق بيتسجل بسبب — من غير خصم تلقائي.',
     handover: 'المبلغ يتنقل من خزنة الوردية للخزينة الرئيسية (لازم تكون فاتح الخزينة الرئيسية باسمك).'
   };
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -112,6 +116,7 @@
       case 'business': return rpc('clinic_finance_business_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'booking_advance': return rpc('clinic_booking_command', { p_action: 'verify', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'supplier': return rpc('clinic_finance_supplier_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
+      case 'source_fix': return rpc('clinic_reception_source_fix', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
     }
     return Promise.reject(new Error('نوع طلب غير معروف'));
   }

@@ -17,7 +17,7 @@ async function boot(snapshotDenied){const d=new JSDOM('<main id="root"></main>',
  const s=q('.rx-modal [data-archive-search]');s.value='هويدا';s.dispatchEvent(new w.Event('input'));await sleep(400);
  assert(q('.rx-modal [data-archive-status]').textContent.includes('اطلب صلاحية الاستقبال من الإدارة')&&!q('.rx-modal [data-archive-status]').textContent.includes(DENY),'archive search: friendly');
  const set=(n,v)=>{const e=q('.rx-modal [name="'+n+'"]');e.value=v;e.dispatchEvent(new w.Event('change',{bubbles:true}));};set('patient_id','pt');set('service_id','s1');set('provider_id','as');
- const cb=q('.rx-modal [name=walk_in]');cb.checked=true;cb.dispatchEvent(new w.Event('change'));q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(60);
+ const cb=q('.rx-modal [name=walk_in]');cb.checked=true;cb.dispatchEvent(new w.Event('change'));(()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),x=q('.rx-modal [name=source]');if(b&&x&&!x.value)b.click();})();/* owner 2026-12-02: booking source required */q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await sleep(60);
  assert.equal(q('.rx-modal [data-rx-status]').textContent,'حسابك مالوش صلاحية الاستقبال في المساحة دي. اطلب صلاحية الاستقبال من الإدارة.','save: friendly');
  console.log('PASS reception access message: load card, archive search and save show «اطلب صلاحية الاستقبال من الإدارة» instead of raw errors.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
