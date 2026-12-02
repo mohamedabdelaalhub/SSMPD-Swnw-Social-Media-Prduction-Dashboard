@@ -37,7 +37,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const db={client:{from:()=>qb,rpc:async()=>({data:null,error:null})},listEmployees:async()=>({employees:[]}),listLeads:async f=>({leads:f&&f.status==='new'?[{id:'l9',customer_name:'ليد متأخر',phone_raw:'01012340000',current_status:'new',created_at:old}]:[],total:1}),
    getLeadsStats:async()=>({open:1}),getAppSettings:async()=>({leads_sla_hours:24}),getLead:async id=>{got.push(id);return {lead:{id,customer_name:'ليد متأخر'},attempts:[]};}};
   w.SSMPDDb=new Proxy(db,{get:(t,k)=>k in t?t[k]:async()=>({})});
-  w.eval(fs.readFileSync('assets/js/accounts-cards.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/accounts-cards.js','utf8'));w.eval(fs.readFileSync('assets/js/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
   const c=w.document.querySelector('#c');w.SSMPDRenderLeads.render(c);await sleep(60);const dash=c.querySelector('[data-sub="dashboard"]');if(dash){dash.click();await sleep(80);}
   const n=c.querySelector('[data-ld-urgent="l9"]');assert.ok(n&&n.textContent==='ليد متأخر','the name is a button');
   n.click();await sleep(60);assert.ok(w.document.querySelector('.modal-backdrop'),'opens the lead window');assert.deepEqual(errs,[]);}
