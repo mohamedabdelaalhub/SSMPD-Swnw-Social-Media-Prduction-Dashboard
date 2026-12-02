@@ -254,9 +254,9 @@ begin
     execute 'create or replace function clinic_reception.shift_guard_check(p_workspace uuid) returns void language plpgsql as $f$ begin return; end $f$';
   end if;
   for x in select * from (values (ap0, 'R6 فيزيتا كشف at A', null::boolean, a_prov, asvc.id), (ap, 'A → B', true, b.provider_id, b.service_id),
-                                 (ap2, 'R5 self-referral B → B', false, b.provider_id, b.service_id)) t(ap, label, expect_com, pv, sv) where ap is not null loop
-    update clinic_reception.appointments set status = 'arrived', arrived_at = now() where id = x.ap;
-    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, opened_by) values (ws, x.ap, pat, me) returning id into v;
+                                 (ap2, 'R5 self-referral B → B', false, b.provider_id, b.service_id)) t(apid, label, expect_com, pv, sv) where apid is not null loop
+    update clinic_reception.appointments set status = 'arrived', arrived_at = now() where id = x.apid;
+    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, opened_by) values (ws, x.apid, pat, me) returning id into v;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, quantity, price, snapshot, created_by)
       select ws, v, s.id, x.pv, 1, s.price, to_jsonb(s), me from clinic_reception.services s where s.id = x.sv returning id into o;
     perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
