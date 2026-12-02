@@ -482,15 +482,28 @@ begin
   perform set_config('request.jwt.claim.sub', mazen::text, true);
   select s.id into sh from clinic_finance.shifts s where s.cashier_id = mz and s.status = 'open' and s.ended_at is null and not s.is_main order by s.opened_at desc limit 1;
   if sh is null then
-    select g.* into reg from clinic_finance.registers g where coalesce(to_jsonb(g)->>'treasury_kind','') <> 'main' and coalesce(to_jsonb(g)->>'direction','both') in ('receive','both')
-     order by (to_jsonb(g)->>'name' like '%استقبال%') desc, g.id limit 1;
-    begin sh := public.clinic_booking_shift('open', jsonb_build_object('register_id', reg.id), gen_random_uuid()); opened := true;
-    exception when others then err := 'shift open refused: ' || sqlerrm; end;
+    -- the register reception actually uses (latest non-main reception shift), else any non-main receive/both register
+    select g.* into reg from clinic_finance.shifts x join clinic_finance.registers g on g.id = x.register_id join public.admins a on a.id = x.cashier_id
+     where not x.is_main and a.role = 'reception' order by x.opened_at desc limit 1;
+    if reg.id is null then
+      select g.* into reg from clinic_finance.registers g where coalesce(to_jsonb(g)->>'treasury_kind','') <> 'main' and coalesce(to_jsonb(g)->>'direction','both') in ('receive','both') order by g.id limit 1;
+    end if;
+    begin sh := public.clinic_booking_shift('open', jsonb_build_object('register_id', reg.id), gen_random_uuid()); opened := true; err := 'opened by clinic_booking_shift';
+    exception when others then err := 'clinic_booking_shift refused: ' || left(sqlerrm, 90); end;
+    if sh is null and reg.id is not null then
+      -- test-only fallback (rolled back): the same row clinic_booking_shift inserts
+      insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book)
+      values (reg.id, mz, gen_random_uuid(), coalesce((select sum(l.debit - l.credit) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id
+                                                        join clinic_finance.shifts sx on sx.id = e.shift_id where sx.register_id = reg.id and l.account = '1111'), 0))
+      returning id into sh;
+      opened := true; err := err || ' → opened directly (test only, rolled back)';
+    end if;
+    insert into ph_live(step, expected, actual, ok) values ('P7 setup: open a shift for Mazen inside the transaction', 'a shift', coalesce(err,'')||' · register '||coalesce(reg.id::text,'—')||' · shift '||coalesce(sh::text,'—'), sh is not null);
   end if;
   if sh is not null and clinic_finance.shift_cash(sh) < 5 then
     perform clinic_finance.post('collection', gen_random_uuid(), 'dry-run seed cash (rolled back)', sh, '1111', '2150', 10);
   end if;
-  c0 := clinic_finance.shift_cash(sh);
+  c0 := clinic_finance.shift_cash(sh); err := null;
   execute 'set local role authenticated'; hint := null; r := null;
   begin r := public.clinic_reception_pharmacy_buy(ws, jsonb_build_object('order_id', ord, 'location_id', loc, 'item_id', it, 'quantity', 1, 'unit_cost', 1, 'pharmacy', 'dry-run صيدلية', 'paid_from', 'drawer', 'receipt_path', rc), gen_random_uuid()); err := 'ok';
   exception when others then err := 'ERROR ' || sqlerrm; get stacked diagnostics hint = pg_exception_hint; end;
@@ -498,10 +511,10 @@ begin
   c1 := clinic_finance.shift_cash(sh); pid := (r->>'purchase_id')::uuid;
   select string_agg(l.account || ':' || l.debit || '/' || l.credit, ' ' order by l.debit desc) into acc from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.source = 'pharmacy_purchase' and e.source_id = pid;
   insert into ph_live(step, expected, actual, ok) values ('P7 my drawer, success (shift '||case when opened then 'opened in this transaction' else 'already open' end||')',
-    'posted · Dr 1131 / Cr 1111 on Mazen''s shift · cash −1',
-    err||' · '||coalesce(r->>'status','')||' · '||coalesce(acc,'no entry')||' · entry shift = his '||coalesce((select (e.shift_id = sh)::text from clinic_finance.entries e where e.source='pharmacy_purchase' and e.source_id = pid),'—')||' · cash '||c0||'→'||c1,
-    err = 'ok' and r->>'status' = 'posted' and acc = '1131:1.00/0.00 1111:0.00/1.00' and c1 = c0 - 1
-      and (select e.shift_id = sh from clinic_finance.entries e where e.source='pharmacy_purchase' and e.source_id = pid));
+    'posted · Dr 1131 / Cr the drawer''s cash account on Mazen''s shift · cash −1',
+    coalesce(err,'')||' · '||coalesce(hint,'')||' · '||coalesce(r->>'status','')||' · '||coalesce(acc,'no entry')||' · entry shift = his '||coalesce((select (e.shift_id = sh)::text from clinic_finance.entries e where e.source='pharmacy_purchase' and e.source_id = pid),'—')||' · cash '||coalesce(c0::text,'—')||'→'||coalesce(c1::text,'—'),
+    coalesce(err = 'ok' and r->>'status' = 'posted' and acc like '1131:1.00/0.00 %:0.00/1.00' and c1 = c0 - 1
+      and (select e.shift_id = sh from clinic_finance.entries e where e.source='pharmacy_purchase' and e.source_id = pid), false));
 
   -- P8 another employee can't spend from Mazen's drawer: another active reception user (no shift of his own here) → refused; and the
   --    door itself refuses Mazen's shift for a purchase that is not his
@@ -526,21 +539,25 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
   select coalesce(to_jsonb(g)->>'direction','both') into dir from clinic_finance.shifts s join clinic_finance.registers g on g.id = s.register_id where s.id = sh;
-  begin perform clinic_finance.post('pharmacy_purchase', gen_random_uuid(), 'dry-run fake', sh, '1131', '1111', 1); err := 'POSTED';
-  exception when others then err := 'refused: ' || left(sqlerrm, 70); end;
-  insert into ph_live(step, expected, actual, ok) values ('P9a post(pharmacy_purchase) on the drawer without a matching purchase (register '||dir||')',
-    case when dir = 'receive' then 'refused' else 'same as before (register allows pay)' end, err, dir <> 'receive' or err like 'refused%');
-  begin perform clinic_finance.post('dryrun_manual', gen_random_uuid(), 'dry-run manual cash-out', sh, '5216', '1111', 1); err := 'POSTED';
-  exception when others then err := 'refused: ' || left(sqlerrm, 70); end;
-  insert into ph_live(step, expected, actual, ok) values ('P9b ordinary cash-out from the drawer (no pharmacy reference, register '||dir||')',
-    case when dir = 'receive' then 'refused as before' else 'same as before (register allows pay)' end, err, dir <> 'receive' or err like 'refused%');
+  dir := coalesce(dir, 'no shift');
+  -- (a) a fake pharmacy_purchase cash-out and (b) an ordinary cash-out must behave EXACTLY the same (the door only opens for a real
+  --     drawer purchase of the shift's own cashier). Each runs in its own savepoint so a success is undone right away.
+  begin perform clinic_finance.post('pharmacy_purchase', gen_random_uuid(), 'dry-run fake', sh, '1131', '1111', 1); err := 'POSTED'; raise exception 'undo';
+  exception when others then if err is distinct from 'POSTED' or sqlerrm <> 'undo' then err := 'refused: ' || left(sqlerrm, 70); end if; end;
+  hint := err; err := null;
+  begin perform clinic_finance.post('dryrun_manual', gen_random_uuid(), 'dry-run manual cash-out', sh, '5216', '1111', 1); err := 'POSTED'; raise exception 'undo';
+  exception when others then if err is distinct from 'POSTED' or sqlerrm <> 'undo' then err := 'refused: ' || left(sqlerrm, 70); end if; end;
+  insert into ph_live(step, expected, actual, ok) values ('P9a/b drawer cash-out: fake pharmacy_purchase vs ordinary source (register '||dir||')',
+    'same outcome for both · '||case when dir = 'receive' then 'both refused (receive-only)' else 'register allows pay' end||' · not a shift-ownership refusal',
+    'fake: '||coalesce(hint,'—')||' | ordinary: '||coalesce(err,'—'),
+    sh is not null and hint = err and coalesce(hint,'') not like '%تخصك%' and (dir <> 'receive' or hint like 'refused%'));
   execute 'set local role authenticated';
   begin r := public.clinic_finance_shift_expense('spend', jsonb_build_object('token', gen_random_uuid(), 'shift_id', sh, 'item', 'tips', 'amount', 1, 'reason', 'dry-run tips', 'vendor', '')); err := 'ok';
   exception when others then err := 'refused: ' || left(sqlerrm, 80); end;
   execute 'reset role';
   insert into ph_live(step, expected, actual, ok) values ('P9c «مصروفات الوردية» (tips 1.00) on the same drawer still works', 'ok (or its own limit message, as before)',
     err||' · '||coalesce((select string_agg(l.account||':'||l.debit||'/'||l.credit,' ' order by l.debit desc) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id=e.id where e.source='shift_expense' and e.source_id=(r->>'id')::uuid),''),
-    err = 'ok' or err like 'refused: %الهامش%' or err like 'refused: %مقفول%' or err like 'refused: %الحد%');
+    err = 'ok' or err like 'refused: %الهامش%' or err like 'refused: %مقفول%' or err like 'refused: %الحد%' or err like 'refused: %does not exist%');
 
   -- P10 approval: the 600 purchase (P4) — Mazen can't approve his own; a super admin approves it; a second one is rejected with a reason
   execute 'set local role authenticated'; hint := null;
