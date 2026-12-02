@@ -1,0 +1,41 @@
+/* «اشترينا من برا» — pharmacy-buy.js (execute window button + purchase window + finance review section) */
+:root{--phb-primary:#0F369D;--phb-alert:#F15A22;--phb-ink:#16212E;--phb-muted:#5B6676;--phb-line:#D5DEEE;--phb-bad:#D0402A;--phb-bg:#fff;--phb-soft:#F6F8FE}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--phb-ink:#E8EDF5;--phb-muted:#A9B4C4;--phb-line:#33415A;--phb-bg:#141C2B;--phb-soft:#1B2538}}
+:root[data-theme="dark"]{--phb-ink:#E8EDF5;--phb-muted:#A9B4C4;--phb-line:#33415A;--phb-bg:#141C2B;--phb-soft:#1B2538}
+.phb-open{margin-inline-start:8px;border-color:var(--phb-alert);color:var(--phb-alert)}
+.phb-modal{position:fixed;inset:0;z-index:1200;background:rgba(22,33,46,.45);display:grid;place-items:center;padding:16px}
+.phb-box{background:var(--phb-bg);color:var(--phb-ink);border-radius:18px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 18px 48px rgba(15,54,157,.25)}
+.phb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--phb-line);position:sticky;top:0;background:var(--phb-bg);z-index:1}
+.phb-head h3{margin:0;font-size:17px;color:var(--phb-primary)}
+.phb-x{border:0;background:transparent;font-size:20px;line-height:1;min-width:40px;min-height:40px;border-radius:10px;cursor:pointer;color:var(--phb-ink)}
+.phb-x:hover,.phb-x:focus-visible{background:var(--phb-soft)}
+.phb-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding:14px 16px}
+.phb-form label{display:grid;gap:4px;font-size:13px;font-weight:600;min-width:0}
+.phb-form input,.phb-form select{font:inherit;min-height:40px;border:1px solid var(--phb-line);border-radius:10px;padding:6px 10px;background:var(--phb-bg);color:var(--phb-ink);min-width:0;width:100%;box-sizing:border-box}
+.phb-form input[readonly]{background:var(--phb-soft)}
+.phb-wide{grid-column:1/-1}
+.phb-intro,.phb-hint{margin:0;font-size:12.5px;color:var(--phb-muted);line-height:1.8}.phb-hint.ok{color:var(--c-positive,#00B0BD)}
+.phb-pick{position:relative;display:grid;gap:4px}
+.phb-sug{display:grid;gap:2px;border:1px solid var(--phb-line);border-radius:10px;padding:4px;max-height:220px;overflow:auto;background:var(--phb-bg)}
+.phb-sug[hidden]{display:none}
+.phb-sug button{display:flex;justify-content:space-between;gap:8px;text-align:start;border:0;background:transparent;font:inherit;padding:8px;border-radius:8px;cursor:pointer;color:var(--phb-ink)}
+.phb-sug button:hover,.phb-sug button:focus-visible{background:var(--phb-soft)}.phb-sug small{color:var(--phb-muted);white-space:nowrap}
+.phb-none{margin:0;padding:8px;font-size:12.5px;color:var(--phb-alert)}
+.phb-sale{display:grid;gap:4px;font-size:13px;font-weight:600;align-content:start}.phb-sale b{min-height:40px;display:flex;align-items:center;padding:6px 10px;border-radius:10px;background:var(--phb-soft);color:var(--phb-primary);font-weight:700}
+.phb-chk{display:flex!important;flex-direction:row;align-items:center;gap:8px;font-weight:500!important}.phb-chk input{width:auto!important;min-height:0!important}
+.phb-total{margin:0;font-size:14px}.phb-warn{color:var(--phb-alert);font-weight:700}
+.phb-err{margin:0;color:var(--phb-bad);font-size:13px;min-height:1em}.phb-wait{margin:0;color:var(--phb-muted);font-size:13px}
+.phb-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;padding-top:4px}
+[data-phb-photo][hidden]{display:none}
+/* finance review section */
+.phb-review{margin-top:18px;border-top:2px solid var(--phb-line);padding-top:14px;display:grid;gap:8px}
+.phb-rhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.phb-rhead h4{margin:0;color:var(--phb-primary)}.phb-rhead small{color:var(--phb-muted);font-weight:400}
+.phb-rows{display:grid;gap:8px}.phb-row{border:1px solid var(--phb-line);border-radius:12px;padding:10px;display:grid;gap:6px;min-width:0}
+.phb-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.phb-row small{color:var(--phb-muted);overflow-wrap:anywhere}.phb-amt{font-weight:700;white-space:nowrap}
+.phb-chip{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;background:#FFF3E0;color:#8a4b00;font-weight:600}
+.phb-st{border-radius:999px;padding:2px 10px;font-size:12px;justify-self:start}.phb-st.w{background:#FFF3E0;color:#8a4b00}.phb-st.need{background:#FFF6F0;color:var(--phb-alert);font-weight:700}
+.phb-st.ok{background:var(--c-positive-tint,#E0F6F8);color:var(--c-positive,#00B0BD)}.phb-st.bad{background:#FDECE8;color:var(--phb-bad)}
+.phb-act{display:flex;gap:8px;flex-wrap:wrap}.phb-link{border:0;background:none;color:var(--phb-primary);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.phb-report{border:1px solid var(--phb-line);border-radius:14px;padding:10px;display:grid;gap:8px}.phb-month{display:inline-grid;gap:4px;font-size:12px;justify-self:start}
+.phb-bar-c{width:30%}.phb-bar{height:10px;border-radius:6px;background:var(--phb-primary)}
+@media(max-width:560px){.phb-form{grid-template-columns:1fr}.phb-modal{padding:8px;align-items:end}.phb-box{max-height:calc(100vh - 16px)}}
