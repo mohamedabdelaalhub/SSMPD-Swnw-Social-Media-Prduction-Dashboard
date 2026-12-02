@@ -24,17 +24,24 @@ assert.deepStrictEqual(r.replaced, [], 'no redirect loop');
 // الداشبورد الرئيسي يرجّع للوحة بعد الدخول — للسوبر أدمن والمدير العام بس، ولمسار جوه /sono-dashboard/ بس
 const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const fnSrc = app.match(/function returnToSubDashboard\(\) \{[\s\S]*?\n  \}\n/)[0];
-assert(/if \(returnToSubDashboard\(\)\) return;\s*renderShell\(\);/.test(app), 'boot checks next before rendering the shell');
-function ret(search, role, pathname) {
+assert(/currentUser = session\.user;\s*if \(returnToSubDashboard\(\)\) return;\s*return window\.SSMPDAuth\.loadCurrentAdmin/.test(app), 'boot returns to the panel before loading the main admins row (investor-only accounts are not signed out)');
+function ret(search, _role, pathname) {
   const replaced = [];
-  const ctx = { URLSearchParams, location: { search, pathname: pathname || '/', replace: u => replaced.push(u) }, window: { SSMPDAuth: { currentAdmin: role && { role } }, SSMPDRoles: { isSuperAdmin: a => a.role === 'super_admin' } } };
+  const ctx = { URLSearchParams, location: { search, pathname: pathname || '/', replace: u => replaced.push(u) }, window: {} };
   const out = vm.runInNewContext(fnSrc + ';returnToSubDashboard()', ctx); return { out, replaced };
 }
 assert.deepStrictEqual(ret('?next=%2Fsono-dashboard%2F', 'super_admin'), { out: true, replaced: ['/sono-dashboard/'] });
 assert.deepStrictEqual(ret('?next=/sono-dashboard/', 'general_manager', '/index.html'), { out: true, replaced: ['/sono-dashboard/'] });
-assert.deepStrictEqual(ret('?next=/sono-dashboard/', 'reception').replaced, [], 'other roles stay on the dashboard');
+assert.deepStrictEqual(ret('?next=/sono-dashboard/', null, '/SSMPD-Swnw-Social-Media-Prduction-Dashboard/').replaced, ['/SSMPD-Swnw-Social-Media-Prduction-Dashboard/sono-dashboard/'], 'access is decided by the panel itself');
 for (const bad of ['?next=https://evil.example/', '?next=//evil.example/sono-dashboard/', '?next=/sono-dashboard/../x', '?next=/other/', '?next=/sono-dashboard//evil.example', ''])
   assert.deepStrictEqual(ret(bad, 'super_admin').replaced, [], 'rejects ' + bad);
 // الزرار والبحث بيشاوروا على السيرفر مش GitHub Pages
 assert(/href="sono-dashboard\/"/.test(app) && !/mohamedabdelaalhub\.github\.io\/sono-dashboard/.test(app));
+// اللوحة نفسها: البوابة بعد config.js، زرار رجوع، ومفيش خروج من الجلسة المشتركة لحساب مش مصرّح له
+const idx = fs.readFileSync(path.join(root, 'sono-dashboard/index.html'), 'utf8');
+assert(idx.indexOf('src="ssmpd-session.js') > idx.indexOf('src="config.js') && idx.indexOf('src="ssmpd-session.js') < idx.indexOf('src="assets/js/auth.js'));
+assert(/id="btnBackDash" href="\.\.\/"/.test(idx) && /id="backDashLanding"/.test(idx), 'back to dashboard on header and landing (rule 10)');
+const sauth = fs.readFileSync(path.join(root, 'sono-dashboard/assets/js/auth.js'), 'utf8');
+assert(/if \(!root\.SSMPDSonoSession\) await c\.auth\.signOut\(\);/.test(sauth));
+assert(!/storageKey/.test(sauth), 'panel must keep the default supabase-js storage key');
 console.log('sono-dashboard-session: OK');

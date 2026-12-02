@@ -73,12 +73,16 @@ function saveLocalAdmins(list) { localStorage.setItem(LKEY, JSON.stringify(list)
    ============================================================ */
 async function restore() {
   if (mode() === 'supabase') {
+    /* على سيرفر الداشبورد (/sono-dashboard/) الجلسة مشتركة مع الداشبورد الرئيسي (ssmpd-session.js):
+       مفيش جلسة ← دخول الداشبورد ويرجع هنا. ولو فيه جلسة بس الحساب مش مصرّح له هنا، الرسالة تظهر بدل ما تختفي. */
+    let c, data;
     try {
-      const c = await initSupabase();
-      const { data } = await c.auth.getSession();
-      if (!data.session) return null;
-      return await afterAuth(c, data.session.user);
+      c = await initSupabase();
+      ({ data } = await c.auth.getSession());
     } catch (e) { return null; }
+    if (!data.session) { if (root.SSMPDSonoSession) root.SSMPDSonoSession.goLogin(); return null; }
+    if (!root.SSMPDSonoSession) { try { return await afterAuth(c, data.session.user); } catch (e) { return null; } }
+    return await afterAuth(c, data.session.user);
   }
   try {
     const raw = sessionStorage.getItem('sono_session');
@@ -108,7 +112,8 @@ async function afterAuth(c, u) {
   }
   if (!prof || prof.active === false) {
     const em = u.email;
-    await c.auth.signOut();
+    /* الجلسة المشتركة مع الداشبورد الرئيسي متتقفلش من هنا — وإلا الموظف يخرج من الداشبورد كمان */
+    if (!root.SSMPDSonoSession) await c.auth.signOut();
     throw new Error(prof
       ? 'حسابك موقوف حالياً. راجع مدير المركز.'
       : `تم التحقق من هويتك، لكن البريد «${em}» غير مُدرَج في قائمة المصرّح لهم. ` +

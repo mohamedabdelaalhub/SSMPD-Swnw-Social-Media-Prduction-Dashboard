@@ -13,6 +13,14 @@
 <link rel="stylesheet" href="assets/css/styles.css?v=revenue-workspace-20261017-2">
 <link rel="stylesheet" href="assets/css/workspace-ui.css?v=revenue-workspace-20261017-2">
 <link rel="stylesheet" href="assets/css/header-ui.css?v=swnw-header-20261026-1">
+<style>
+/* على سيرفر الداشبورد: الدخول من الداشبورد الرئيسي بس (جلسة مشتركة) — فورم الدخول/الحساب الجديد هنا مخفي */
+.lswitch,#loginForm,#signupForm,#forgotForm{display:none!important}
+.ssmpd-login-note{display:grid;gap:10px;margin-top:8px}
+.ssmpd-login-note p{margin:0}
+.ssmpd-login-note .btn{text-align:center;text-decoration:none}
+.ssmpd-back{text-decoration:none;white-space:nowrap;flex:0 0 auto}
+</style>
 </head>
 <body>
 
@@ -65,6 +73,11 @@
 
         <div id="authErr" class="err hide"></div>
         <div id="authOk"  class="ok hide"></div>
+        <div class="ssmpd-login-note">
+          <p>الدخول للوحة بقى بنفس حسابك في الداشبورد.</p>
+          <a class="btn" id="goDashLogin" href="../?next=%2Fsono-dashboard%2F">الدخول من الداشبورد</a>
+          <a class="linkbtn" id="backDashLanding" href="../" aria-label="رجوع للداشبورد">→ رجوع للداشبورد</a>
+        </div>
 
         <!-- دخول -->
         <form id="loginForm" autocomplete="on">
@@ -139,6 +152,7 @@
 
 <header class="top swnw-header" aria-label="رأس لوحة المؤشرات">
   <div class="topin">
+    <a class="btn ghost ssmpd-back" id="btnBackDash" href="../" title="رجوع للداشبورد" aria-label="رجوع للداشبورد">→ الداشبورد</a>
     <div class="tstart">
       <div class="brand">
         <div class="logo xs" id="logoTop"></div>
@@ -351,6 +365,7 @@
 
 <script src="assets/js/branch-calculator.js?v=revenue-workspace-20261017-2"></script>
 <script src="config.js?v=legacy-dashboard-20261202-1"></script>
+<script src="ssmpd-session.js?v=sono-server-20261202-1"></script>
 <script src="assets/js/brand.js?v=revenue-workspace-20261017-2"></script>
 <script src="assets/js/roles.js?v=revenue-workspace-20261017-2"></script>
 <script src="assets/js/parser.js?v=revenue-workspace-20261017-2"></script>
@@ -384,7 +399,7 @@
 <script src="assets/js/exporters.js?v=revenue-workspace-20261017-2"></script>
 <script src="assets/js/ai-proxy.js?v=revenue-workspace-20261017-2"></script>
 <script src="assets/js/settings.js?v=legacy-dashboard-20261025-1"></script>
-<script src="assets/js/auth.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/auth.js?v=sono-server-20261202-1"></script>
 <script src="assets/js/admins.js?v=legacy-dashboard-20261025-1"></script>
 <script src="assets/js/ai.js?v=revenue-workspace-20261017-2"></script>
 <script src="assets/js/archive.js?v=legacy-dashboard-20261025-1"></script>

@@ -153,13 +153,13 @@
   // reset link from the URL itself while the scripts load (the hash is still present at this point).
   var recoveryMode = /(^|[#&?])type=recovery(&|$)/.test(String(window.location.hash || "") + "&" + String(window.location.search || ""));
   // لوحة مؤشرات الاستثمار (/sono-dashboard/) مالهاش صفحة دخول: لو مفيش جلسة بتحوّل هنا بـ ?next=/sono-dashboard/…
-  // وبعد الدخول (أو لو الجلسة موجودة) نرجّع المستخدم لها — بس لمسار جوه /sono-dashboard/ على نفس الموقع وللدور المسموح له.
+  // وبعد الدخول (أو لو الجلسة موجودة) نرجّع المستخدم لها — بس لمسار جوه /sono-dashboard/ على نفس الموقع.
+  // الرجوع قبل تحميل صف admins هنا: اللوحة ليها جدول صلاحيات خاص (legacy_dashboard.admins، فيه مستثمرين مش موظفين هنا)،
+  // واللوحة هي اللي بتقرر مين يدخل — فمش لازم نقفل الجلسة لحساب مالوش صف في الداشبورد الرئيسي.
   function returnToSubDashboard() {
     try {
       var next = new URLSearchParams(location.search).get("next") || "";
       if (!/^\/sono-dashboard\/[^\\]*$/.test(next) || /\/\/|\.\./.test(next)) return false;
-      var a = window.SSMPDAuth.currentAdmin, R = window.SSMPDRoles;
-      if (!a || !(R.isSuperAdmin(a) || a.role === "general_manager")) return false;
       var base = location.pathname.replace(/\/[^\/]*$/, "");
       location.replace(base + next);
       return true;
@@ -170,8 +170,8 @@
     return window.SSMPDAuth.getSession().then(function (session) {
       if (!session) { showAuthScreen("login"); return; }
       window.SSMPDAuth.currentUser = session.user;
+      if (returnToSubDashboard()) return;
       return window.SSMPDAuth.loadCurrentAdmin(session.user.id, session.user.email).then(function () {
-        if (returnToSubDashboard()) return;
         renderShell();
         startUsageSession();
       });
