@@ -5,7 +5,8 @@
 (function(w){'use strict';
 var cache=null,names={};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
-function isNursing(o){return /تمريض/.test(String(o&&o.snapshot&&o.snapshot.department||''));}
+/* nursing = the service's «nursing» flag from the server (seeded: departments with «تمريض» + nursing procedures under «الطوارئ»); department text only as a fallback */
+function isNursing(o,c){var sv=c&&c.data&&(c.data.services||[]).find(function(x){return o&&x.id===o.service_id;});if(sv&&typeof sv.nursing==='boolean')return sv.nursing;return /تمريض/.test(String(o&&o.snapshot&&o.snapshot.department||''));}
 function rpc(n,a){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.reject(Error('مفيش اتصال'));return Promise.resolve(c.rpc(n,a)).then(function(r){if(r&&r.error)throw r.error;return r?r.data:null;});}
 function list(c){if(!cache)cache=rpc('clinic_reception_performers',{p_workspace:c.workspace}).then(function(x){x=Array.isArray(x)?x:[];x.forEach(function(p){names[p.id]=p.name;});return x;}).catch(function(e){cache=null;throw e;});return cache;}
 function name(id){return names[id]||'';}
@@ -13,7 +14,7 @@ function canChange(){var a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin,R=w.SSMPDRoles;
  if(R&&R.hasAnyRole)return R.hasAnyRole(a,['head_nursing','super_admin','general_manager']);return ['head_nursing','super_admin','general_manager'].indexOf(a.role)>=0;}
 /* adds the field to an execute window. orders: one order or a list */
 function attach(root,c,orders){if(!root)return null;var form=root.tagName==='FORM'?root:root.querySelector('form');if(!form||form.querySelector('[data-np-field]'))return null;
- orders=Array.isArray(orders)?orders:[orders];var need=orders.some(isNursing);
+ orders=Array.isArray(orders)?orders:[orders];var need=orders.some(function(o){return isNursing(o,c);});
  var box=document.createElement('div');box.className='np-field'+(need?' np-need':'');box.setAttribute('data-np-field','');
  box.innerHTML='<label>مين نفّذ الخدمة؟'+(need?' <b>(إجباري — خدمة تمريض)</b>':' <small>(اختياري)</small>')+'<select name="performer_id"'+(need?' required':'')+'><option value="">'+(need?'اختار الممرض/ة':'— زي ما هو —')+'</option></select></label><p class="np-hint" data-np-hint role="status">بيتحسب في تارجت اللي نفّذ الخدمة فعلاً.</p>';
  var first=form.querySelector('p');if(first&&first.parentNode===form)first.insertAdjacentElement('afterend',box);else form.prepend(box);

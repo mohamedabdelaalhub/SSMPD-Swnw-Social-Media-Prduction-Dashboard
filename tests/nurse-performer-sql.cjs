@@ -17,10 +17,10 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  const err=async f=>{try{await f();}catch(e){return e;}throw Error('expected a refusal');};
  let s=await rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});const pat=s.patients[0].id;
  const nurseProv=(await cmd('provider',{name:'وحدة التمريض',department:'التمريض',branch:'حدائق الأهرام'})).id;
- const docProv=s.providers[0].id,docDept=s.providers[0].department;
+ const docProv=s.providers[0].id,docDept=s.providers[0].department;const erProv=(await cmd('provider',{name:'الطوارئ',department:'الطوارئ',branch:'حدائق الأهرام'})).id;
  await cmd('member',{admin_id:id(2),capabilities:['view','manage','review','warehouse','execute','collect','book']});
  for(const m of [3,4,5,6])await cmd('member',{admin_id:id(m),capabilities:['view','book','execute','collect']});
- for(const [code,name,dept,prov] of [['IV','تعليق محلول','التمريض',nurseProv],['CAN','تركيب كانيولا','التمريض',nurseProv],['INJ','حقنة عضل','التمريض',nurseProv],['DOC2','خدمة عيادة',docDept,docProv]]){
+ for(const [code,name,dept,prov] of [['IV','تعليق محلول','التمريض',nurseProv],['CAN','تركيب كانيولا','التمريض',nurseProv],['INJ','حقنة عضل','التمريض',nurseProv],['DOC2','خدمة عيادة',docDept,docProv],['ERIV','تعليق محلول طوارئ','الطوارئ',erProv],['ERC','كشف طوارئ','الطوارئ',erProv]]){
   await cmd('service',{code,name,department:dept,price:100,minutes:10,bom:[]});
   const ag=(await cmd('agreement',{provider_id:prov,service_code:code,rate:10,from:yday,to:'2030-01-01',reference:'AG-'+code})).id;await as(2);await cmd('agreement_review',{id:ag,approve:true});await as(1);}
  await cmd('availability',{provider_id:nurseProv,starts_at:day+'T04:00:00Z',ends_at:day+'T21:00:00Z'});
@@ -28,6 +28,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  const app=(await cmd('book',{patient_id:pat,provider_id:nurseProv,service_id:sv('IV'),starts_at:day+'T08:00Z'})).id;const visit=(await cmd('arrive',{id:app})).id;
  for(const c of ['CAN','INJ'])await cmd('order_add',{visit_id:visit,service_id:sv(c),provider_id:nurseProv,quantity:1});
  await cmd('order_add',{visit_id:visit,service_id:sv('DOC2'),provider_id:docProv,quantity:1});
+ for(const c of ['ERIV','ERC'])await cmd('order_add',{visit_id:visit,service_id:sv(c),provider_id:erProv,quantity:1});
  // the migration
  await owner(fs.readFileSync('supabase/migrations/20261202110000_nurse_performer.sql','utf8'));
  const ord=async c=>(await owner("select o.* from clinic_reception.orders o join clinic_reception.services v on v.id=o.service_id where o.visit_id=$1 and v.code=$2",[visit,c]))[0];
@@ -46,6 +47,15 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  await as(6);await cmd('execute',ex(await ord('INJ')));assert.equal((await ord('INJ')).performed_by,id(6));
  // 6) non-nursing service by reception → no performer needed, stays empty
  await as(3);await cmd('execute',ex(await ord('DOC2')));o=await ord('DOC2');assert.equal(o.status,'completed');assert.equal(o.performed_by,null);
+ // 6b) «الطوارئ»: «تعليق محلول» is nursing (seeded by name), «كشف طوارئ» is not
+ const flag=async c=>(await owner("select nursing from clinic_reception.services where code=$1",[c]))[0].nursing;
+ assert.equal(await flag('IV'),true);assert.equal(await flag('ERIV'),true,'emergency drip = nursing');assert.equal(await flag('ERC'),false,'emergency consult ≠ nursing');assert.equal(await flag('DOC2'),false);
+ await as(3);e=await err(async()=>cmd('execute',ex(await ord('ERIV'))));assert.equal(e.hint,'performer_required');
+ await as(3);await cmd('execute',ex(await ord('ERC')));assert.equal((await ord('ERC')).status,'completed','emergency consult needs no nurse');
+ // new services after the migration follow the same rule; head nursing can switch a service
+ await as(1);const nn=(await cmd('service',{code:'CAN3',name:'تركيب كانيولا أطفال',department:'الطوارئ',price:80,minutes:10,bom:[]})).id;assert.equal(await flag('CAN3'),true,'new emergency cannula = nursing');
+ await as(3);e=await err(async()=>rpc('clinic_reception_set_service_nursing',{p_workspace:ws,p_service:nn,p_nursing:false}));assert.equal(e.code,'42501');
+ await as(5);await rpc('clinic_reception_set_service_nursing',{p_workspace:ws,p_service:nn,p_nursing:false});assert.equal(await flag('CAN3'),false,'head nursing switched it');
  // 7) «تعديل المنفّذ»: reception refused, head nursing with a reason → changed + audit
  await as(3);e=await err(async()=>rpc('clinic_reception_set_performer',{p_workspace:ws,p_order:(await ord('IV')).id,p_performer:id(5),p_reason:'غلط'}));assert.equal(e.code,'42501');
  await as(5);e=await err(async()=>rpc('clinic_reception_set_performer',{p_workspace:ws,p_order:(await ord('IV')).id,p_performer:id(5),p_reason:''}));assert.match(e.message,/اكتب سبب/);
@@ -61,5 +71,5 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  await owner(fs.readFileSync('supabase/rollbacks/20261202110000_nurse_performer.rollback.sql','utf8'));
  const col=await owner("select 1 from information_schema.columns where table_schema='clinic_reception' and table_name='orders' and column_name='performed_by'",[]);assert.equal(col.length,0);
  assert.equal((await owner("select to_regprocedure('clinic_reception.command_before_performer(uuid,text,jsonb,uuid)') x",[]))[0].x,null);
- console.log('PASS nurse performer sql: nursing service needs the nurse (required/invalid), performed_by set + executed_by kept, nurse/doctor-assistant self-fill, non-nursing free, head-nursing change with reason + audit, picker = nurses, privileges, rollback');
+ console.log('PASS nurse performer sql: nursing service needs the nurse (required/invalid), performed_by set + executed_by kept, nurse/doctor-assistant self-fill, non-nursing free, emergency drip flagged / consult not, new-service default + head-nursing switch, head-nursing change with reason + audit, picker = nurses, privileges, rollback');
 })().catch(e=>{console.error(e);process.exit(1);});

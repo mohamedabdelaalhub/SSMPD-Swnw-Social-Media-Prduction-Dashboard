@@ -37,11 +37,47 @@ language sql stable security definer set search_path = pg_catalog, public as $$
      and (public.has_role_for(p_admin, 'nursing') or public.has_role_for(p_admin, 'head_nursing') or public.has_role_for(p_admin, 'doctor_assistant'))
 $$;
 
+-- which services are «nursing»: a flag on the service (live 2026-12-02: «تعليق محلول» / «تركيب كانيولا» / حقن sit under «الطوارئ»,
+-- next to doctor services, so the department alone is not enough). Seeded once: every service of a department with «تمريض», plus
+-- «الطوارئ» services whose name is a nursing procedure. Head nursing / management can switch it per service later.
+alter table clinic_reception.services add column nursing boolean not null default false;
+update clinic_reception.services s set nursing = true
+ where translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+    or (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
+        and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+
+-- new services: same rule at creation (head nursing / management can still switch it)
+create function clinic_reception.service_nursing_default() returns trigger
+language plpgsql set search_path = pg_catalog, public as $$
+begin
+  if tg_op = 'INSERT' and not new.nursing then
+    new.nursing := translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+      or (translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
+          and translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+  end if;
+  return new;
+end $$;
+create trigger services_nursing_default before insert on clinic_reception.services for each row execute function clinic_reception.service_nursing_default();
+
 create function clinic_reception.order_is_nursing(p_order uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce((select translate(coalesce(o.snapshot->>'department', ''), 'أإآ', 'ااا') like '%تمريض%'
-                     from clinic_reception.orders o where o.id = p_order), false)
+  select coalesce((select s.nursing from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id where o.id = p_order), false)
 $$;
+
+create function public.clinic_reception_set_service_nursing(p_workspace uuid, p_service uuid, p_nursing boolean)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); s clinic_reception.services%rowtype;
+begin
+  if me is null then raise exception 'سجّل دخولك الأول'; end if;
+  if not (public.has_role('head_nursing') or public.has_role('super_admin') or public.has_role('general_manager')) then
+    raise exception 'تحديد خدمات التمريض لرئيسة التمريض أو الإدارة بس' using errcode = '42501';
+  end if;
+  update clinic_reception.services set nursing = coalesce(p_nursing, false) where workspace_id = p_workspace and id = p_service returning * into s;
+  if not found then raise exception 'الخدمة غير موجودة'; end if;
+  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+  values (p_workspace, me, 'service_nursing', s.id, jsonb_build_object('nursing', s.nursing, 'service', s.name));
+  return jsonb_build_object('id', s.id, 'nursing', s.nursing);
+end $$;
 
 alter function public.clinic_reception_command(uuid, text, jsonb, uuid) rename to command_before_performer;
 alter function public.command_before_performer(uuid, text, jsonb, uuid) set schema clinic_reception;
@@ -140,9 +176,9 @@ begin
     from public.admins a where clinic_reception.performer_ok(a.id)), '[]'::jsonb);
 end $$;
 
-revoke all on function clinic_reception.performer_ok(uuid), clinic_reception.order_is_nursing(uuid) from public, anon, authenticated;
-revoke all on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid) from public, anon;
-grant execute on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid) to authenticated;
+revoke all on function clinic_reception.performer_ok(uuid), clinic_reception.order_is_nursing(uuid), clinic_reception.service_nursing_default() from public, anon, authenticated;
+revoke all on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid), public.clinic_reception_set_service_nursing(uuid, uuid, boolean) from public, anon;
+grant execute on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid), public.clinic_reception_set_service_nursing(uuid, uuid, boolean) to authenticated;
 
 -- targets count the performer (older rows: executed_by)
 do $t$ begin
@@ -212,21 +248,26 @@ begin
   select id into mz from public.admins where user_id = mazen and active limit 1;
   select a.id, a.user_id into nurse from public.admins a where a.active and a.user_id is not null and (public.has_role_for(a.id,'nursing') or public.has_role_for(a.id,'head_nursing'))
    order by public.has_role_for(a.id,'nursing') desc, a.created_at limit 1;
-  select p.id, p.department into np from clinic_reception.providers p where p.workspace_id = ws and p.active
-     and translate(p.department,'أإآ','ااا') like '%تمريض%'
-     and (select count(*) from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.department = p.department) >= 2
-   order by p.name limit 1;
-  select array_agg(id) into nsv from (select s.id from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.department = np.department order by s.minutes, s.name limit 2) x;
-  select p.id, p.department into dp from clinic_reception.providers p where p.workspace_id = ws and p.active and translate(p.department,'أإآ','ااا') not like '%تمريض%'
-     and exists (select 1 from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.department = p.department)
-   order by p.name limit 1;
-  select s.id into dsv from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.department = dp.department order by s.minutes, s.name limit 1;
+  -- two NURSING services (services.nursing, seeded by the body) of one department + an active provider there
+  select s.department into np from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.nursing
+     and exists (select 1 from clinic_reception.providers p where p.workspace_id = ws and p.active and p.department = s.department)
+   group by s.department having count(*) >= 2 order by (s.department like '%طوارئ%') desc, count(*) desc limit 1;
+  select p.id, p.department into np from clinic_reception.providers p where p.workspace_id = ws and p.active and p.department = np.department order by p.name limit 1;
+  select array_agg(id) into nsv from (select s.id from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and s.nursing and s.department = np.department order by s.minutes, s.name limit 2) x;
+  -- a NON-nursing service + its provider (same department first)
+  select p.id, p.department into dp from clinic_reception.providers p where p.workspace_id = ws and p.active
+     and exists (select 1 from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and not s.nursing and s.department = p.department)
+   order by (p.department = np.department) desc, p.name limit 1;
+  select s.id into dsv from clinic_reception.services s where s.workspace_id = ws and s.active and not coalesce(s.placeholder,false) and not s.nursing and s.department = dp.department order by s.minutes, s.name limit 1;
   select x.id into pat from clinic_reception.patients x where x.workspace_id = ws
      and not exists (select 1 from clinic_reception.appointments a where a.patient_id = x.id and a.status not in ('cancelled','no_show') and a.starts_at > now() - interval '1 day' and a.starts_at < now() + interval '2 days')
    order by x.created_at desc limit 1;
   insert into np_live(step, expected, actual, ok) values ('setup', 'nurse + nursing provider (2 services) + other provider + patient',
     coalesce(np.department,'—')||' · '||coalesce(array_length(nsv,1),0)||' · '||coalesce(dp.department,'—')||' · nurse '||(nurse.id is not null),
     nurse.id is not null and np.id is not null and array_length(nsv,1) = 2 and dsv is not null and pat is not null and mz is not null);
+  insert into np_live(step, expected, actual, ok) select 'seed: services marked nursing (info — check the list)', 'drips / cannula / injections / dressings …',
+    count(*) || ': ' || left(string_agg(s.department || ' · ' || s.name, ' | ' order by s.department, s.name), 900), true
+    from clinic_reception.services s where s.workspace_id = ws and s.active and s.nursing;
   if nurse.id is null or np.id is null or array_length(nsv,1) < 2 or dsv is null or pat is null then return; end if;
   -- Mazen: walk-in on the nursing service + arrive + 2 more orders (nursing #2, other)
   perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);

@@ -3,6 +3,7 @@
 begin;
 drop function if exists public.clinic_reception_set_performer(uuid, uuid, uuid, text);
 drop function if exists public.clinic_reception_performers(uuid);
+drop function if exists public.clinic_reception_set_service_nursing(uuid, uuid, boolean);
 drop function public.clinic_reception_command(uuid, text, jsonb, uuid);
 alter function clinic_reception.command_before_performer(uuid, text, jsonb, uuid) set schema public;
 alter function public.command_before_performer(uuid, text, jsonb, uuid) rename to clinic_reception_command;
@@ -18,4 +19,7 @@ end $t$;
 drop function if exists clinic_reception.performer_ok(uuid);
 drop function if exists clinic_reception.order_is_nursing(uuid);
 alter table clinic_reception.orders drop column performed_by, drop column performed_set_by, drop column performed_set_at;
+drop trigger if exists services_nursing_default on clinic_reception.services;
+drop function if exists clinic_reception.service_nursing_default();
+alter table clinic_reception.services drop column nursing;
 commit;

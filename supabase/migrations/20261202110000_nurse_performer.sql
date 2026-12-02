@@ -6,7 +6,7 @@
 --     for 'execute' and 'execute_many' only. payload.performer_id (and orders[i].performer_id for execute_many) names the performer.
 --       - empty + the caller is nursing / head nursing / doctor assistant → the caller (a nurse executing herself — also the
 --         «تنفيذ وتسجيل المستلزمات» path, which runs this command as the nurse);
---       - empty + a NURSING service (order department text contains «تمريض») → refused with hint 'performer_required';
+--       - empty + a NURSING service (services.nursing — seeded below) → refused with hint 'performer_required';
 --       - empty + any other service → stays empty (counts as before, on executed_by);
 --       - given → must be an active admin with one of those roles (else refused, hint 'performer_invalid').
 --     The inner execute runs unchanged (performer keys stripped); afterwards the completed orders get performed_by.
@@ -39,11 +39,47 @@ language sql stable security definer set search_path = pg_catalog, public as $$
      and (public.has_role_for(p_admin, 'nursing') or public.has_role_for(p_admin, 'head_nursing') or public.has_role_for(p_admin, 'doctor_assistant'))
 $$;
 
+-- which services are «nursing»: a flag on the service (live 2026-12-02: «تعليق محلول» / «تركيب كانيولا» / حقن sit under «الطوارئ»,
+-- next to doctor services, so the department alone is not enough). Seeded once: every service of a department with «تمريض», plus
+-- «الطوارئ» services whose name is a nursing procedure. Head nursing / management can switch it per service later.
+alter table clinic_reception.services add column nursing boolean not null default false;
+update clinic_reception.services s set nursing = true
+ where translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+    or (translate(coalesce(s.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
+        and translate(coalesce(s.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+
+-- new services: same rule at creation (head nursing / management can still switch it)
+create function clinic_reception.service_nursing_default() returns trigger
+language plpgsql set search_path = pg_catalog, public as $$
+begin
+  if tg_op = 'INSERT' and not new.nursing then
+    new.nursing := translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%تمريض%'
+      or (translate(coalesce(new.department, ''), 'أإآ', 'ااا') like '%طوارئ%'
+          and translate(coalesce(new.name, ''), 'أإآةى', 'اااهي') ~ '(محلول|كانيولا|كانيوله|حقن|حقنه|غيار|جرح|قسطره|نيبولايزر|جلسه بخار|بخار|قياس|حقنه شرجيه|تعليق)');
+  end if;
+  return new;
+end $$;
+create trigger services_nursing_default before insert on clinic_reception.services for each row execute function clinic_reception.service_nursing_default();
+
 create function clinic_reception.order_is_nursing(p_order uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce((select translate(coalesce(o.snapshot->>'department', ''), 'أإآ', 'ااا') like '%تمريض%'
-                     from clinic_reception.orders o where o.id = p_order), false)
+  select coalesce((select s.nursing from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id where o.id = p_order), false)
 $$;
+
+create function public.clinic_reception_set_service_nursing(p_workspace uuid, p_service uuid, p_nursing boolean)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); s clinic_reception.services%rowtype;
+begin
+  if me is null then raise exception 'سجّل دخولك الأول'; end if;
+  if not (public.has_role('head_nursing') or public.has_role('super_admin') or public.has_role('general_manager')) then
+    raise exception 'تحديد خدمات التمريض لرئيسة التمريض أو الإدارة بس' using errcode = '42501';
+  end if;
+  update clinic_reception.services set nursing = coalesce(p_nursing, false) where workspace_id = p_workspace and id = p_service returning * into s;
+  if not found then raise exception 'الخدمة غير موجودة'; end if;
+  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+  values (p_workspace, me, 'service_nursing', s.id, jsonb_build_object('nursing', s.nursing, 'service', s.name));
+  return jsonb_build_object('id', s.id, 'nursing', s.nursing);
+end $$;
 
 alter function public.clinic_reception_command(uuid, text, jsonb, uuid) rename to command_before_performer;
 alter function public.command_before_performer(uuid, text, jsonb, uuid) set schema clinic_reception;
@@ -142,9 +178,9 @@ begin
     from public.admins a where clinic_reception.performer_ok(a.id)), '[]'::jsonb);
 end $$;
 
-revoke all on function clinic_reception.performer_ok(uuid), clinic_reception.order_is_nursing(uuid) from public, anon, authenticated;
-revoke all on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid) from public, anon;
-grant execute on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid) to authenticated;
+revoke all on function clinic_reception.performer_ok(uuid), clinic_reception.order_is_nursing(uuid), clinic_reception.service_nursing_default() from public, anon, authenticated;
+revoke all on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid), public.clinic_reception_set_service_nursing(uuid, uuid, boolean) from public, anon;
+grant execute on function public.clinic_reception_set_performer(uuid, uuid, uuid, text), public.clinic_reception_performers(uuid), public.clinic_reception_set_service_nursing(uuid, uuid, boolean) to authenticated;
 
 -- targets count the performer (older rows: executed_by)
 do $t$ begin
