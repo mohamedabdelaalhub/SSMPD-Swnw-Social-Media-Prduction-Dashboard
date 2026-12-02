@@ -11,7 +11,7 @@
   if (w.SSMPDSourceFix) return;
   var ROLES = ['reception', 'customer_service', 'super_admin', 'general_manager', 'financial_manager'];
   var SOURCES = [['vezeeta', 'فيزيتا', 1], ['akshef', 'اكشف', 1], ['clinidu', 'كلينيدو', 1], ['kafaret', 'كفارة وسلامتك', 1], ['facebook', 'فيسبوك'], ['instagram', 'إنستجرام'],
-    ['whatsapp', 'واتساب'], ['phone', 'حجز تليفون'], ['walk_in', 'حضور مباشر'], ['referral', 'ترشيح'], ['website', 'حجز من الموقع'], ['club', 'نادي'], ['syndicate', 'نقابة']];
+    ['whatsapp', 'واتساب'], ['phone', 'حجز تليفون'], ['walk_in', 'حضور مباشر'], ['referral', 'ترشيح'], ['doctor_referral', 'تحويل من دكتور'], ['website', 'حجز من الموقع'], ['club', 'نادي'], ['syndicate', 'نقابة']];
   var FILTERS = [['all', 'الكل'], ['suggested', 'فيه اقتراح من ماسا'], ['pending', 'مستني اعتماد']];
   var st = { el: null, data: null, filter: 'all', q: '', busy: false, err: '', focus: null, timer: null };
 

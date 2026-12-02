@@ -7,7 +7,7 @@
 var SM=window.SSMPDShiftMovements;if(!SM||SM.__day)return;
 var ORIG=SM.mount;
 var M={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
-var SRC={unknown:'مباشر',whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',website:'الموقع',meta_form:'فورم ميتا',phone:'تليفون',referral:'ترشيح',walk_in:'حضور مباشر',tiktok:'تيك توك',google:'جوجل'};
+var SRC={unknown:'مباشر',whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',website:'الموقع',meta_form:'فورم ميتا',phone:'تليفون',referral:'ترشيح',doctor_referral:'تحويل من دكتور',walk_in:'حضور مباشر',tiktok:'تيك توك',google:'جوجل'};
 var KIND={staff:'خصم العاملين بالمركز',vezeeta:'فيزيتا',family:'كارت العيلة',syndicate:'نقابة / جهة',special:'خاص'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n(v){return Number(v||0);}
@@ -17,7 +17,7 @@ function time(v){return v?new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{time
 function methodLabel(m){return M[m]||m||'';}
 /* ---------- derived data ---------- */
 function source(v,ch){if(v.discount_kind==='vezeeta')return ['vz','فيزيتا'];if(ch&&ch.name)return [ch.payable==='commission'?'rf':'vz',ch.name];
- if(v.source==='referral')return ['rf','ترشيح'];return ['wk',SRC[v.source]||v.source||'مباشر'];}
+ if(v.source==='referral')return ['rf','ترشيح'];if(v.source==='doctor_referral')return ['rf','تحويل من دكتور'];return ['wk',SRC[v.source]||v.source||'مباشر'];}
 function discountOf(v,s){if(!(n(s.discount)>0))return null;var r=s.request,k=v.discount_staff?'staff':v.discount_kind;
  if(r)return {kind:'خاص',cls:'sp',pct:n(r.percent)||n(s.discount_percent),amt:n(s.discount),by:r.by||'—',ok:r.approved_by||'—',note:r.reason||''};
  var auto=k==='staff'?'تلقائي — موظف نشط في HR':k==='vezeeta'?'تلقائي — فيزيتا':k==='family'?'تلقائي — كارت العيلة':k==='syndicate'?'بالكارت':'—';

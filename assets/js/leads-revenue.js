@@ -16,7 +16,7 @@
   function fees(r) { return Number(r.doctor || 0) + Number(r.referral || 0) + Number(r.platform || 0); }
   var GROUPS = [['agent', 'حسب الموظف', 'الموظف المسؤول'], ['department', 'حسب القسم', 'القسم'], ['source', 'حسب مصدر التواصل', 'مصدر التواصل'], ['campaign', 'حسب الحملة الإعلانية', 'الحملة الإعلانية']];
   var SRC = { whatsapp: 'واتساب', messenger: 'ماسنجر', facebook: 'فيسبوك', facebook_form: 'نموذج فيسبوك', instagram: 'إنستجرام', website: 'الموقع الإلكتروني',
-    meta_form: 'نموذج ميتا', phone: 'الهاتف', referral: 'ترشيح', walk_in: 'حضور مباشر', tiktok: 'تيك توك', google: 'جوجل' };
+    meta_form: 'نموذج ميتا', phone: 'الهاتف', referral: 'ترشيح', doctor_referral: 'تحويل من دكتور', walk_in: 'حضور مباشر', tiktok: 'تيك توك', google: 'جوجل' };
   var state = { group: 'agent', data: null };
   function rpc(from, to, group) {
     var c = w.SSMPDDb && w.SSMPDDb.client;

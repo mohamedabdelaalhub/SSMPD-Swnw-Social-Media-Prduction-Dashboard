@@ -6,7 +6,7 @@
 (function(w){'use strict';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function cairoDay(d){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d||new Date());}
-var SRC={whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',website:'الموقع',meta_form:'فورم ميتا',phone:'تليفون',referral:'ترشيح',walk_in:'حضور مباشر',tiktok:'تيك توك',google:'جوجل'},HEAD={agent:'الموظف',source:'المصدر',campaign:'الحملة'};
+var SRC={whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',website:'الموقع',meta_form:'فورم ميتا',phone:'تليفون',referral:'ترشيح',doctor_referral:'تحويل من دكتور',walk_in:'حضور مباشر',tiktok:'تيك توك',google:'جوجل'},HEAD={agent:'الموظف',source:'المصدر',campaign:'الحملة'};
 function pct(a,b){return b>0?Math.round(a*100/b)+'%':'—';}
 function unmount(){var o=document.getElementById('ld-funnel');if(o)o.remove();}
 function mount(sub){unmount();if(!sub||!sub.parentNode)return;var box=document.createElement('section');box.id='ld-funnel';box.className='ld-funnel';

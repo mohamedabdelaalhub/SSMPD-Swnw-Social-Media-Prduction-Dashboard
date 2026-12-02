@@ -351,3 +351,7 @@
 .rx-src-err{margin:0;border:1px solid #F3C2B8;background:#FDF1EE;color:#A42D1A;border-radius:10px;padding:8px 10px;font-size:12px}
 .rx-src.is-bad .rx-src-b{border-color:#E9A495}
 @media(max-width:560px){.rx-src-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* «تحويل من دكتور» (owner 2026-12-02): teal button; the «الطبيب المحوِّل» box sits under the buttons while it is chosen */
+.rx-src-b.is-doc{border-color:#B6E9EC;background:#F2FBFC}
+.rx-src-b.is-doc.is-on{background:#0F369D;border-color:#0F369D;color:#fff}
+.rx-src .rrf.rx-src-ref{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;margin:0}
