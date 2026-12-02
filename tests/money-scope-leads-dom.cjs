@@ -1,4 +1,3 @@
-// ci:fast
 // «فصل الأرقام المالية» PR1 (owner 2026-12-01, rules 9/10/11): the REAL render-leads.js + leads-latest-booking.js + db.js in Chromium,
 // fed with what the NEW server sends per role.
 //   customer_service, lead file: «آخر حجز» shows «عدد الزيارات» only (no «إجمالي المحصّل», no «تاريخ آخر تحصيل», no «ج.م»);

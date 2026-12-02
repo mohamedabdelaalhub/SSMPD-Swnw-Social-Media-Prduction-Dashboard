@@ -1,4 +1,3 @@
-// ci:fast
 // كشف الخزينة — compact view (owner 2026-12-01 «دا محتاج شكله يتظبط»), REAL finance-account-statements.js in Chromium:
 // screen (1440 / 390) and the printed A4-landscape page: no table cell on more than two lines, repeated values (account / treasury /
 // branch / «مرحّل») in the head, entry no. + ref in one column, «مين عمل الحركة», ✕ and «فتح المستند» still there, no page error.
