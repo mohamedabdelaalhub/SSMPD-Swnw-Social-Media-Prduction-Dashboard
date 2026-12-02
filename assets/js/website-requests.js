@@ -65,7 +65,7 @@
   function paint(box) {
     var rows = state.rows, tiles = GROUPS.map(function (g) {
       var list = rows ? rowsOf(g[0]) : null, n = list ? count(list, "new") : 0;
-      return '<button type="button" class="wr-tile" data-wr-open="' + g[0] + '"><b>' + g[1] + '</b><span class="wr-n">' + (list ? list.length : "…") + '</span><small>' + (list ? (n ? '<span class="wr-badge wr-new">' + n + " جديد</span>" : '<span class="wr-badge wr-zero">مفيش جديد</span>') : "بيحمّل…") + "</small></button>";
+      return '<button type="button" class="wr-tile' + (n ? " is-new" : "") + '" data-wr-open="' + g[0] + '"><b>' + g[1] + '</b><span class="wr-n">' + (list ? list.length : "…") + '</span><small>' + (list ? (n ? '<span class="wr-badge wr-new">' + n + " جديد</span>" : '<span class="wr-badge wr-zero">مفيش جديد</span>') : "بيحمّل…") + "</small></button>";
     }).join("");
     box.innerHTML = '<section class="wr-card" aria-labelledby="wr-title"><header><h3 id="wr-title">طلبات الموقع</h3><button type="button" class="btn ghost sm" data-wr-refresh>تحديث</button></header>' +
       (state.error ? '<p class="wr-err">' + esc(state.error) + "</p>" : "") + '<div class="wr-tiles">' + tiles + "</div></section>" + (state.detail ? detailHtml(box) : state.group ? listHtml(box) : "");

@@ -28,12 +28,18 @@
     return ch;
   }
   function mirrorOf(data, key) { return (data.mirror || []).filter(function (b) { return mirrorChannel(b) === key && b.status !== "cancelled"; }); }
+  var MIRROR_COLS = "id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference", MIRROR_PAY = ",payment_mode,payer_entity_id,approval_no,approval_at";
+  function mirrorQuery(c, cols) {
+    return Promise.resolve(c.from("customer_bookings").select(cols).gte("appointment_date", today()).order("appointment_date", { ascending: true }).order("appointment_time", { ascending: true }).limit(200));
+  }
   function mirror() {
     var c = client(); if (!c || typeof c.from !== "function") return Promise.resolve([]);
+    // If the select with the payment columns is refused (schema cache not reloaded yet, older database), fall back to the plain columns so the bookings never disappear.
     try {
-      return Promise.resolve(c.from("customer_bookings").select("id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference,payment_mode,payer_entity_id,approval_no,approval_at")
-        .gte("appointment_date", today()).order("appointment_date", { ascending: true }).order("appointment_time", { ascending: true }).limit(200))
-        .then(function (r) { return r && !r.error && r.data || []; }, function () { return []; });
+      return mirrorQuery(c, MIRROR_COLS + MIRROR_PAY).then(function (r) {
+        if (r && !r.error && Array.isArray(r.data)) return r.data;
+        return mirrorQuery(c, MIRROR_COLS).then(function (r2) { return r2 && !r2.error && r2.data || []; });
+      }).catch(function () { return mirrorQuery(c, MIRROR_COLS).then(function (r2) { return r2 && !r2.error && r2.data || []; }, function () { return []; }); });
     } catch (e) { return Promise.resolve([]); }
   }
   // Names of the contracting entities the patients chose on the site (read-only; if the table is not readable the badge just says the kind).
@@ -120,7 +126,7 @@
     box.innerHTML = '<section class="ab-card" aria-labelledby="ab-title"><header><h3 id="ab-title">طلبات الحجز الآلية</h3><button type="button" class="btn ghost sm" data-ab-refresh>تحديث</button></header>' +
       '<div class="ab-buttons" role="tablist">' + CH.map(function (ch) {
         var k = ch[0], x = c && c[k], need = x ? x.need : 0;
-        return '<button type="button" role="tab" class="ab-btn ab-' + k + (state.open === k ? " on" : "") + '" data-ab-open="' + k + '" aria-selected="' + (state.open === k) + '">' +
+        return '<button type="button" role="tab" class="ab-btn ab-' + k + (x && x.total > 0 ? " is-live" : "") + (state.open === k ? " on" : "") + '" data-ab-open="' + k + '" aria-selected="' + (state.open === k) + '">' +
           '<span class="ab-name">' + ch[1] + '</span><strong class="ab-total">' + (x ? x.total : "…") + '</strong>' +
           '<span class="ab-sub">' + (x ? (need ? '<b class="ab-need">' + need + ' محتاج إجراء</b>' : 'مفيش حاجة مستنية') + ' · النهارده ' + x.today : "بيحمّل…") + '</span></button>';
       }).join("") + '</div><div data-ab-panel hidden></div></section>';

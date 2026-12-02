@@ -14,6 +14,7 @@ assets/css/claude-controls.css
 assets/css/comments-workspace.css
 assets/css/comments-expert.css
 assets/css/mediabuyer-expert.css
+assets/css/multi-service-pick.css
 assets/css/nurse-performer.css
 assets/css/performance-expert.css
 assets/css/content-proofreading.css
@@ -122,6 +123,7 @@ assets/css/tasks-v2.css
 assets/css/tasks.css
 assets/css/tips-coach.css
 assets/css/today-review-inbox.css
+assets/css/approvals-banner.css
 assets/css/training-evaluation.css
 assets/css/ui-motion.css
 assets/css/update-notice.css
@@ -224,6 +226,7 @@ assets/js/finance-suppliers.js
 assets/js/finance-today.js
 assets/js/finance-treasury.js
 assets/js/fix-visit.js
+assets/js/multi-service-pick.js
 assets/js/nurse-performer.js
 assets/js/reception-follow-up.js
 assets/js/home-charts.js
@@ -403,6 +406,7 @@ assets/js/tiktok-post-panel.js
 assets/js/tips-coach.js
 assets/js/toast.js
 assets/js/today-review-inbox.js
+assets/js/approvals-banner.js
 assets/js/training-course-data.js
 assets/js/training-evaluation.js
 assets/js/training-videos.js
