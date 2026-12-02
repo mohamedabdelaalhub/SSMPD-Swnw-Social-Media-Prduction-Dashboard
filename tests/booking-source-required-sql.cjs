@@ -1,3 +1,4 @@
+// ci:fast
 // 20261202210000: a manual book / walk_in with no source is refused on the live workspace (not from inside another function, not for
 // the auto-booking account, not on trial); «تصحيح المصدر» request → finance approve / reject / cancel changes appointments.source only;
 // the finance inbox lists pending fixes; rollback restores the previous functions.

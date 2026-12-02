@@ -1,3 +1,4 @@
+// ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');

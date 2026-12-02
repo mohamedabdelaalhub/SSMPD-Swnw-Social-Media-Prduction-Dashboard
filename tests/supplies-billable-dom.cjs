@@ -1,3 +1,4 @@
+// ci:fast
 // Supplies at service — PR1 buttons (rule 9), as the reception role on the LIVE workspace, with the real reception modal:
 //  1) today board «إنهاء الزيارة» with a missing billable supply → «كمّل الإنهاء» → «متأكد عايز تنهي؟» → journey visit_complete
 //     with missing_ack; «رجوع وسجّل المستلزم» sends nothing; nothing missing → the normal confirmation.

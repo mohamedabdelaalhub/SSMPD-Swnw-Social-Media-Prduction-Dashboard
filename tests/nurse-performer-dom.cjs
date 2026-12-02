@@ -1,3 +1,4 @@
+// ci:fast
 // «مين نفّذ الخدمة؟» (owner 2026-12-02, mockup nurse-performer.html, server 20261202110000) — the real reception screen + the REAL
 // server functions (PGlite), rules 9 / 10:
 //   * reception (live member) «تنفيذ» on a nursing service: «مين نفّذ الخدمة؟» is required (empty = nothing sent); picking the nurse

@@ -1,3 +1,4 @@
+// ci:fast
 // «تصدير Excel كامل» (owner / financial manager 2026-12-01): the REAL finance-account-statements.js, treasury statement and general
 // ledger. The button builds a real workbook: one value per cell (no single column A), amounts are numbers with #,##0.00, dates as
 // English text, the sheet right-to-left, the account / period / opening / totals rows above the header; text that could run as a

@@ -1,3 +1,4 @@
+// ci:fast
 // Reception report 2026-12-01 (mig 20261201240000): «الحجز والاستقبال» → «تسجيل حضور» on a «الخدمة تتحدد عند الحضور» booking whose
 // chosen service is longer than the reserved time while the doctor's next booking is taken. The REAL screen + the REAL server
 // functions (PGlite), as a RECEPTION member: the refusal shows a warning INSIDE the window (✕ / «سجّل برضه» / «عدّل الميعاد»);

@@ -1,3 +1,4 @@
+// ci:fast
 // «سلّم» in «تسليم تحصيل لزميل» did nothing (owner 2026-11-27): the «راجع اللي كتبته» count review (.cc-modal) opened BEHIND the
 // handover sheet (.shift-reminder-backdrop z 9000), the click waited on it forever. The count-check dialogs must sit above every sheet that calls gate().
 const fs = require('fs'), path = require('path'), assert = require('assert');

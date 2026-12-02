@@ -1,3 +1,4 @@
+// ci:fast
 // «مصدر حجوزات ماسا» (owner 2026-12-01): source chip next to «من ماسا» on auto-booked Masa cards + «📊 حسب المصدر» window
 // (✕ / Esc / backdrop close, today / 7 days / month, referral → doctors → patient names). Read only: the only RPCs are
 // clinic_reception_auto_book 'list' (unchanged) and clinic_reception_masa_sources 'tags' / 'report'.

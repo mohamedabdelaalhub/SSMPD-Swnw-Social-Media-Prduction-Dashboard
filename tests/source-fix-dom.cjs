@@ -1,3 +1,4 @@
+// ci:fast
 // «تصحيح المصدر» (source-fix.js) + the finance inbox decision (today-review-inbox.js, source 'source_fix'). Sample data only.
 // Rule 9/10: every button is pressed with the role that uses it (reception requests, financial_manager decides); every window has ✕.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');

@@ -1,3 +1,4 @@
+// ci:fast
 // «بدون ميعاد بكذا خدمة» (owner 2026-12-02 «موافق على بدون ميعاد بكذا خدمة»): reception (Mazen, live workspace). In «حجز موعد» with
 // «حضور بدون ميعاد» the «+ إضافة خدمة» rows are accepted with no time; «حفظ» sends walk_in, then «سجّل حضوره دلوقتي؟» (✕ / «بعدين» /
 // «تسجيل حضور»); «تسجيل حضور» opens the normal arrival window; after the arrival every extra is sent as order_add on the SAME visit;
@@ -29,7 +30,7 @@ async function book(extras){q('[data-rx-action="book"]').click();await wait(()=>
 // 1) extras accepted with walk-in: no time box, the note says «نفس الزيارة»
 let rows=await book(['lft','fbs','kft']);await sleep(30);
 assert.equal(rows.length,3);rows.forEach(r=>{assert.ok(r.querySelector('[data-x-time-box]').hidden,'no time for walk-in extras');assert.match(r.querySelector('[data-x-note]').textContent,/نفس الزيارة/);});
-q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));
+{const b=q('.rx-modal [data-rx-src-pick="walk_in"]');if(b&&!q('.rx-modal [name=source]').value)b.click();}/* owner 2026-12-02: booking source required */q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));
 await wait(()=>q('.rx-modal [data-wx-ask]'));
 const wk=cmds.find(c=>c[0]==='walk_in');assert.ok(wk,'walk_in sent (no refusal any more)');assert.equal(wk[1].service_id,'cbc');assert.equal(wk[1].provider_id,'lab');
 assert.equal(cmds.filter(c=>c[0]==='book').length,0,'extras are NOT booked as separate appointments');
@@ -45,7 +46,7 @@ assert.deepEqual(adds,[{visit_id:'v-ap1',service_id:'lft',provider_id:'lab',quan
 assert.ok(toasts.some(t=>t==='اتضاف على نفس الزيارة: وظائف كبد، سكر صائم'));assert.match(alerts[0],/وظائف كلى: الخدمة دي متسجلة على نفس الزيارة/);
 assert.equal(w.localStorage.getItem('ssmpd.walkinExtras'),'{}','nothing left waiting');
 // 3) «بعدين»: kept until «تسجيل حضور» from the card; ✕ on the ask also keeps them
-await sleep(100);rows=await book(['lft']);q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await wait(()=>q('.rx-modal [data-wx-ask]'));
+await sleep(100);rows=await book(['lft']);{const b=q('.rx-modal [data-rx-src-pick="walk_in"]');if(b&&!q('.rx-modal [name=source]').value)b.click();}/* owner 2026-12-02: booking source required */q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await wait(()=>q('.rx-modal [data-wx-ask]'));
 q('.rx-modal [data-rx-cancel]').click();await sleep(30);assert.equal(q('.rx-modal'),null,'«بعدين» closes');
 assert.deepEqual(Object.keys(JSON.parse(w.localStorage.getItem('ssmpd.walkinExtras'))),['ap2'],'kept on the booking');
 const before=cmds.filter(c=>c[0]==='order_add').length;

@@ -1,3 +1,4 @@
+// ci:fast
 // «اشترينا من برا» (20261202130000) — PGlite, reception bridge boot + the REAL treasury guards (cash_line_guard, post register
 // direction) + supplies at service (20261125200000). Live workspace, reception member with execute:
 //   drawer path posts Dr 1131 / Cr the register cash on the caller's own shift and the drawer cash drops; the stock is received with

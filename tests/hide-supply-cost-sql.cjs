@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128140000_hide_supply_cost (owner 2026-11-28, urgent): «سعر التكلفة يظهر فقط للمحاسب والمدير المالي، المالك، السوبر ادمن».
 // The «استهلاك أمس» RPC no longer SENDS any cost to nursing / reception; accountant / financial_manager / general_manager /
 // super_admin still get it. Real server functions (PGlite), as a NURSING user and a RECEPTION user with «view» / «collect».

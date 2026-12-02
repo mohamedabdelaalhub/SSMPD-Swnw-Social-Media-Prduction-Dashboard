@@ -1,3 +1,4 @@
+// ci:fast
 // 20261202200000: Masa's booking method reaches clinic_reception.appointments.source (only an 'unknown' one, only booked/arrived
 // unless asked), clinido → clinidu, backfill at apply, triggers never block, rollback restores everything.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');

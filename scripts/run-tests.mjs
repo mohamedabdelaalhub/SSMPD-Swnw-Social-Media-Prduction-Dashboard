@@ -21,7 +21,7 @@ const known = {
 };
 const files = ['test', 'tests'].flatMap(dir =>
   readdirSync(join(root, dir))
-    .filter(f => /\.(cjs|mjs|js)$/.test(f) && !skip.has(f))
+    .filter(f => !f.startsWith('.') && /\.(cjs|mjs|js)$/.test(f) && !skip.has(f))
     .map(f => join(dir, f)));
 
 let failed = [], knownFailing = [];
