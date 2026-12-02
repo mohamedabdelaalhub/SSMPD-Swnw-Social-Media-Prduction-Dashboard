@@ -1,5 +1,6 @@
 -- Live dry-run for 20261202210000_booking_source_required.sql. ONE transaction ending in ROLLBACK, run as postgres. Nothing is kept.
--- Output: ONE table (step, expected, actual, ok) — no patient names.
+-- Output: ONE table (step, expected, actual, ok) — no patient names. Independent of 20261202200000 (uses masa_source_group from
+-- 20261201250000, already live); both can be applied in either order. Helper reads run as postgres; each role calls RPCs only.
 -- Rule 9: each button's RPC is run AS THE ROLE that uses it:
 --   B1 Mazen (reception) books with no source on the live workspace → refused «اختار مصدر الحجز الأول»
 --   L1 Mazen opens «زيارات مصدرها غير معروف» (list) → counts
@@ -58,8 +59,9 @@ begin
     src := nullif(btrim(coalesce(p_payload->>'source', '')), '');
     if src is null or src = 'unknown' then
       get diagnostics ctx = pg_context;
-      -- only a call straight from the screen (one function frame: this one); auto booking / internal callers keep working
-      if (select count(*) from regexp_matches(coalesce(ctx, ''), 'function ', 'g')) <= 1
+      -- only a call straight from the screen (one function frame: this one; an ad-hoc DO block counts as the screen);
+      -- auto booking / follow-ups / agent arrivals call it from inside another function and keep working
+      if (select count(*) from regexp_split_to_table(coalesce(ctx, ''), E'\n') ln where ln ~ 'function ' and ln !~ 'inline_code_block') <= 1
          and exists (select 1 from clinic_reception.workspaces w where w.id = p_workspace and w.mode = 'live')
          and public.my_admin_id() is distinct from (select s.system_admin_id from clinic_reception.auto_book_settings s where s.id limit 1) then
         raise exception 'اختار مصدر الحجز الأول — المريض جه منين؟ (لو مش عارف اسأل المريض)' using hint = 'source_required';
@@ -268,13 +270,14 @@ grant execute on function public.clinic_review_inbox() to authenticated;
 do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; fm uuid; ws uuid; err text; l jsonb; rid uuid; ap uuid; inv0 numeric; inv1 numeric;
   r jsonb; s text; inbox jsonb; pid uuid; prv uuid; svc uuid;
 begin
+  -- helper reads as postgres (the authenticated role has no direct access to clinic_reception tables)
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select user_id into fm from public.admins where role = 'financial_manager' and active order by id limit 1;
-  -- as Mazen
+  select a.patient_id, a.provider_id, a.service_id into pid, prv, svc from clinic_reception.appointments a where a.workspace_id = ws order by a.created_at desc limit 1;
+  -- as Mazen: only RPCs
   perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
   execute 'set local role authenticated';
-  select a.patient_id, a.provider_id, a.service_id into pid, prv, svc from clinic_reception.appointments a where a.workspace_id = ws order by a.created_at desc limit 1;
   err := 'no error';
   begin
     perform public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pid, 'provider_id', prv, 'service_id', svc,
@@ -285,7 +288,6 @@ begin
   insert into bsr_live(step, expected, actual, ok) values ('L1 Mazen list (from 2026-11-01)', 'counts + can_request', (l->'counts')::text || ' · can_request ' || (l->>'can_request'), (l->>'can_request')::boolean);
   ap := (l#>>'{rows,0,appointment_id}')::uuid;
   if ap is not null then
-    select coalesce(sum(i.amount), 0) into inv0 from clinic_reception.invoices i join clinic_reception.visits v on v.id = i.visit_id where v.appointment_id = ap;
     r := public.clinic_reception_source_fix(null, 'request', jsonb_build_object('appointment_id', ap, 'source', 'clinidu', 'reason', 'dry-run test'));
     rid := (r->>'id')::uuid;
     insert into bsr_live(step, expected, actual, ok) values ('R1 Mazen requests unknown → clinidu', 'pending', r::text, r->>'status' = 'pending');
@@ -296,24 +298,26 @@ begin
     insert into bsr_live(step, expected, actual, ok) values ('R1 request', 'a listed visit', 'no unknown visit listed — skipped', true);
   end if;
   execute 'reset role';
-  -- as the financial manager
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  if rid is null then return; end if;
   if fm is null then insert into bsr_live(step, expected, actual, ok) values ('I1/A1', 'an active financial_manager', 'none found', false); return; end if;
+  -- as postgres: the visit's invoices total before the decision
+  select coalesce(sum(i.amount), 0) into inv0 from clinic_reception.invoices i join clinic_reception.visits v on v.id = i.visit_id where v.appointment_id = ap;
+  -- as the financial manager: only RPCs
   perform set_config('request.jwt.claims', json_build_object('sub', fm, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', fm::text, true);
   execute 'set local role authenticated';
   inbox := public.clinic_review_inbox();
-  if rid is not null then
-    insert into bsr_live(step, expected, actual, ok) values ('I1 finance inbox lists the request', 'source_fix item',
-      coalesce((select e->>'reason' from jsonb_array_elements(inbox->'requests') e where e->>'source' = 'source_fix' and e->>'id' = rid::text), 'missing'),
-      exists (select 1 from jsonb_array_elements(inbox->'requests') e where e->>'source' = 'source_fix' and e->>'id' = rid::text));
-    r := public.clinic_reception_source_fix(null, 'approve', jsonb_build_object('id', rid, 'note', 'dry-run'));
-    execute 'reset role';
-    select source into s from clinic_reception.appointments where id = ap;
-    select coalesce(sum(i.amount), 0) into inv1 from clinic_reception.invoices i join clinic_reception.visits v on v.id = i.visit_id where v.appointment_id = ap;
-    insert into bsr_live(step, expected, actual, ok) values ('A1 approve → source clinidu, invoices unchanged', 'clinidu · ' || inv0, coalesce(s, 'null') || ' · ' || inv1, s = 'clinidu' and inv1 = inv0);
-  else
-    execute 'reset role';
-  end if;
+  insert into bsr_live(step, expected, actual, ok) values ('I1 finance inbox lists the request', 'source_fix item',
+    coalesce((select e->>'reason' from jsonb_array_elements(inbox->'requests') e where e->>'source' = 'source_fix' and e->>'id' = rid::text), 'missing'),
+    exists (select 1 from jsonb_array_elements(inbox->'requests') e where e->>'source' = 'source_fix' and e->>'id' = rid::text));
+  r := public.clinic_reception_source_fix(null, 'approve', jsonb_build_object('id', rid, 'note', 'dry-run'));
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  -- as postgres: the result
+  select source into s from clinic_reception.appointments where id = ap;
+  select coalesce(sum(i.amount), 0) into inv1 from clinic_reception.invoices i join clinic_reception.visits v on v.id = i.visit_id where v.appointment_id = ap;
+  insert into bsr_live(step, expected, actual, ok) values ('A1 approve → source clinidu, invoices unchanged', 'clinidu · ' || inv0, coalesce(s, 'null') || ' · ' || inv1, s = 'clinidu' and inv1 = inv0);
 end $$;
 select step, expected, actual, ok from bsr_live order by n;
 rollback;

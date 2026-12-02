@@ -48,6 +48,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  assert.ok((await cmd(TRIAL,'book',{})).r.id,'trial unchanged');
  assert.deepEqual((await cmd(LIVE,'reschedule',{})).r,{ok:'reschedule'},'other actions unchanged');
  assert.ok((await one('select public.inner_caller($1) r',[LIVE])).r.id,'call from inside another function keeps working');
+ await assert.rejects(()=>db.exec(`do $x$ begin perform public.clinic_reception_command('${LIVE}','book','{}'::jsonb,gen_random_uuid()); end $x$`),/اختار مصدر الحجز الأول/,'a DO block (dry-run) counts as the screen');
  await as(A.sys);assert.ok((await cmd(LIVE,'book',{source:'unknown'})).r.id,'auto-booking account');
  // 2) source fix
  const P=(await one("insert into clinic_reception.patients(name,file_no) values('مريض تجريبي','10452') returning id")).id;

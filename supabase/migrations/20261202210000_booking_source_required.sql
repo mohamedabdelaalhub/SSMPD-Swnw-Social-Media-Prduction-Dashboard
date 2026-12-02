@@ -45,8 +45,9 @@ begin
     src := nullif(btrim(coalesce(p_payload->>'source', '')), '');
     if src is null or src = 'unknown' then
       get diagnostics ctx = pg_context;
-      -- only a call straight from the screen (one function frame: this one); auto booking / internal callers keep working
-      if (select count(*) from regexp_matches(coalesce(ctx, ''), 'function ', 'g')) <= 1
+      -- only a call straight from the screen (one function frame: this one; an ad-hoc DO block counts as the screen);
+      -- auto booking / follow-ups / agent arrivals call it from inside another function and keep working
+      if (select count(*) from regexp_split_to_table(coalesce(ctx, ''), E'\n') ln where ln ~ 'function ' and ln !~ 'inline_code_block') <= 1
          and exists (select 1 from clinic_reception.workspaces w where w.id = p_workspace and w.mode = 'live')
          and public.my_admin_id() is distinct from (select s.system_admin_id from clinic_reception.auto_book_settings s where s.id limit 1) then
         raise exception 'اختار مصدر الحجز الأول — المريض جه منين؟ (لو مش عارف اسأل المريض)' using hint = 'source_required';
