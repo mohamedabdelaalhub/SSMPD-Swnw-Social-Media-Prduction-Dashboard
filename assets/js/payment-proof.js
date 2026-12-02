@@ -63,7 +63,13 @@ function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector
  var ref=f.elements[n?'reference_'+n:'reference'],readBox=box.querySelector('[data-pp-read]'),readSeq=0;
  if(ref)ref.addEventListener('input',function(){if(!ref.__ppSetting){delete ref.dataset.ppFilled;ref.removeAttribute('data-pp-filled');ref.dataset.ppTyped='1';}});
  function canFill(){return ref&&(!String(ref.value||'').trim()||ref.dataset.auto==='1'||ref.hasAttribute('data-pp-filled'))&&ref.dataset.ppTyped!=='1';}
- function put(v){if(!ref||!canFill())return false;ref.__ppSetting=true;ref.value=v;ref.dataset.auto='0';ref.setAttribute('data-pp-filled','1');ref.dispatchEvent(new Event('input',{bubbles:true}));ref.__ppSetting=false;return true;}
+ function put(v,kind){if(!ref||!canFill())return false;ref.__ppSetting=true;ref.value=v;ref.dataset.auto='0';ref.dataset.ppKind=kind||'read';ref.setAttribute('data-pp-filled','1');ref.dispatchEvent(new Event('input',{bubbles:true}));ref.__ppSetting=false;return true;}
+ /* owner 2026-12-02 «فودافون كاش مالهاش رقم عملية… الداشبورد هتولد رقم عملية لكل مريض في بقية التحويلات اللي غير الفيزا»:
+    any method except cash / card gets <letter>-<file no>-<dd-mm> at once (no waiting for the photo, works when the photo can't be read);
+    a number read from the photo or typed by the employee always wins; card (pos) still needs its real number. */
+ function autoRef(){var m=method.value;if(!ref)return;if((m==='cash'||m==='pos')&&ref.dataset.ppKind==='auto'&&ref.dataset.ppBase&&String(ref.value||'').indexOf(ref.dataset.ppBase)===0){/* a generated wallet/transfer reference never goes out as a card number */ref.__ppSetting=true;ref.value='';ref.__ppSetting=false;delete ref.dataset.ppKind;delete ref.dataset.ppBase;ref.removeAttribute('data-pp-filled');/* cash: let finance-cash.js write its own receipt number back into the now-empty box */if(m==='cash')method.dispatchEvent(new Event('change',{bubbles:true}));return;}if(m==='cash'||m==='pos'||!canFill())return;if(String(ref.value||'').trim()&&ref.dataset.ppKind!=='auto')return;
+  var base=(LETTER[m]||'TX')+'-'+(cleanFile(fileNoOf(f))||'0')+'-'+todayDM();if(ref.dataset.ppBase===base&&String(ref.value||'').indexOf(base)===0)return;ref.dataset.ppBase=base;put(base,'auto');
+  freeRef(m,base).then(function(v){if(ref.dataset.ppBase===base&&ref.dataset.ppKind==='auto'&&canFill())put(v,'auto');});}
  function say(cls,html){if(!readBox)return;readBox.className='pp-read'+(cls?' '+cls:'');readBox.innerHTML=html;readBox.hidden=!html;}
  function readPhoto(file){var me=++readSeq;if(!ref||!file||!/^image\//.test(file.type||'')||method.value==='cash'){say('','');return;}
   if(ref.dataset.ppTyped==='1'){say('','');return;}
@@ -76,8 +82,8 @@ function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector
    var day=r.day||todayDM(),base,why;
    if(m==='wallet'&&r.mobile){base='VF-'+r.mobile+'-'+day;why='الإيصال ده مافيهوش رقم عملية، فعملنا مرجع من الصورة: VF + رقم الموبايل اللي حوّل + التاريخ.';}
    else{var fno=cleanFile(fileNoOf(f));base=L+'-'+(fno||'0')+'-'+day;why='الصورة مافيهاش رقم عملية'+(m==='wallet'?' ولا رقم موبايل':'')+'، فعملنا مرجع: حرف الطريقة + رقم ملف المريض + التاريخ.';}
-   return freeRef(m,base).then(function(v){if(me!==readSeq)return;if(!put(v)){say('','');return;}say('',' 🔎 '+why+' <b dir="ltr">'+esc(v)+'</b> — راجعه قبل الحفظ.'+(v!==base?' (اتزود <b dir="ltr">'+esc(v.slice(base.length))+'</b> لأن المرجع ده اتسجل قبل كده)':''));});
-  }).catch(function(){if(me!==readSeq)return;say('bad','مقدرتش أقرا رقم العملية من الصورة (ممكن تكون مش واضحة) — اكتبه بإيدك. الصورة هتتحفظ عادي.');});}
+   return freeRef(m,base).then(function(v){if(me!==readSeq)return;if(!put(v,r.mobile&&m==='wallet'?'read':'auto')){say('','');return;}say('',' 🔎 '+why+' <b dir="ltr">'+esc(v)+'</b> — راجعه قبل الحفظ.'+(v!==base?' (اتزود <b dir="ltr">'+esc(v.slice(base.length))+'</b> لأن المرجع ده اتسجل قبل كده)':''));});
+  }).catch(function(){if(me!==readSeq)return;autoRef();if(ref&&ref.dataset.ppKind==='auto'&&method.value!=='pos')say('','مقدرتش أقرا الصورة، فعملنا مرجع تلقائي <b dir="ltr">'+esc(ref.value)+'</b> (حرف الطريقة + رقم الملف + التاريخ) — الصورة هتتحفظ عادي.');else say('bad','مقدرتش أقرا رقم العملية من الصورة (ممكن تكون مش واضحة) — اكتبه بإيدك. الصورة هتتحفظ عادي.');});}
  function oops(m){err.textContent=m||'';err.hidden=!m;}
  function paint(){var file=input.files&&input.files[0];if(url){try{URL.revokeObjectURL(url);}catch(_){}url='';}
   if(!file){done.hidden=true;done.innerHTML='';drop.hidden=false;return;}
@@ -101,7 +107,7 @@ function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector
  ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('is-over');});});
  drop.addEventListener('drop',function(e){var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];take(file);});
  function sync(){var need=method.value!=='cash'&&box.dataset.optional!=='1';box.hidden=!need;input.required=need;input.disabled=!need;cam.disabled=!need;}
- method.addEventListener('change',sync);method.addEventListener('change',function(){var file=input.files&&input.files[0];if(file&&!box.hidden)readPhoto(file);else say('','');});sync();paint();return sync;}
+ method.addEventListener('change',sync);method.addEventListener('change',autoRef);f.addEventListener('change',function(e){var nm=e.target&&e.target.name||'';if(/^patient_(file|id)$/.test(nm))autoRef();});setTimeout(autoRef,0);method.addEventListener('change',function(){var file=input.files&&input.files[0];if(file&&!box.hidden)readPhoto(file);else say('','');});sync();paint();return sync;}
 function ext(file){var m=/\.([a-z0-9]{2,5})$/i.exec(file.name||'');return m?m[1].toLowerCase():file.type==='application/pdf'?'pdf':'jpg';}
 /* uploads + registers the photo; resolves the values without the file so they can go straight to the command */
 async function upload(workspace,method,reference,file){
