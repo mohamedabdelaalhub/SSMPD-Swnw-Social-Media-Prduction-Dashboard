@@ -1,5 +1,12 @@
 -- «التحويل داخل المركز» = 10% (owner 2026-12-02: «لو دكتور حوّل مريض لتخصص تاني (مخ وأعصاب لعلاج طبيعي، معمل، أشعة، رسم مخ، قلب لرسم
--- قلب) بياخد من الخدمة دي 10%»). Answer to question 2 of docs/ui-references/mockups/referral-own-patient.html.
+-- قلب) بياخد من الخدمة دي 10%» + on the base: «من الصافي بعد الخامات والمنصة»). Answer to question 2 of
+-- docs/ui-references/mockups/referral-own-patient.html.
+-- BASE of the automatic commission: net after the patient discount − the platform share − the materials the service actually consumed
+-- (the included_cost of the execution), × 10%. It is final only at execution, so the fee line of clinic_reception.service_operation
+-- 'execute' is patched in ONE place (exact anchor 'clinic_reception.referral_cut(o.id)' checked once, previous definition saved):
+-- clinic_reception.referral_cut_final(o.id, net, included_cost) recomputes the automatic commission on that base, stores it in
+-- order_ext.priced, then returns referral_cut(o.id) exactly as before — so the performer's fee and the referral_fee posting (after the
+-- order completes) both use the final amount. A hand-typed referral is never recomputed (its own rate × net, as today).
 -- The existing referral machinery (20261119010000 + 20261126200000) is reused as is:
 --   order_ext.referring_doctor_key + priced.referral_commission → clinic_reception.referral_cut takes it off the performing doctor's fee
 --   FIRST, and clinic_reception.referral_try posts it to the referring doctor (referral_fee 5111 → 2120) when the order is executed;
@@ -8,13 +15,13 @@
 --   * clinic_reception.auto_referral(order): when the booking has «الطبيب المحوِّل» من جوه المركز (appointments.referrer_kind 'internal',
 --     set by «تحويل من دكتور» or the referrer box) and the order has NO referring doctor yet (reception did not type «الطبيب المُحيل» —
 --     a hand-entered one always wins, so nothing is counted twice), it writes referring_doctor_key = that doctor's key and
---     priced.referral_rate 10 / referral_commission = round(net × 10%, 2), net = the order's net after the patient discount (the same
---     base as every referral today: before the platform share — a platform booking earns no referral anyway — and before materials).
+--     priced.referral_rate 10 / a provisional referral_commission = round(net × 10%, 2) (net after the patient discount), made final at
+--     execution on (net − platform − materials) × 10% by referral_cut_final.
 --     Skipped: no doctor key, the same doctor as the order's doctor / performer, an order that is not 'ordered', a manual commission.
 --     Every fill → clinic_reception.audit 'referral_auto' {order, doctor_key, net, rate, commission}.
 --   * public.clinic_reception_command (rename-wrap; previous kept as clinic_reception.command_before_auto_referral): 'execute' /
 --     'execute_many' call auto_referral for each order BEFORE the unchanged execute runs, so the fee line and the posting see it.
--- Money that was already executed is not touched. Applies after 20261202220000 (it wraps the command as that file leaves it; it is
+-- Money that was already executed is not touched. Also independent of 20261202230000's patch of the same fee line (another anchor). Applies after 20261202220000 (it wraps the command as that file leaves it; it is
 -- independent of 20261202230000 «مريض الدكتور نفسه» — both are wrappers, either order).
 -- Rollback: supabase/rollbacks/20261202240000_internal_referral_commission.rollback.sql
 begin;
@@ -24,6 +31,11 @@ do $$ begin
   if not exists (select 1 from clinic_reception.auto_time_saved_defs where name = 'command_source_before_doctor_referral') then
     raise exception 'طبّق 20261202220000 (تحويل من دكتور) الأول'; end if;
   if to_regprocedure('clinic_reception.command_before_auto_referral(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if (select (length(d) - length(replace(d, 'clinic_reception.referral_cut(o.id)', ''))) / length('clinic_reception.referral_cut(o.id)')
+        from (select pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure) d) z) <> 1 then
+    raise exception 'سطر أتعاب الطبيب في service_operation مش النسخة المتوقعة (referral_cut مش موجودة مرة واحدة)'; end if;
+  insert into clinic_reception.auto_time_saved_defs values
+    ('service_operation_before_auto_referral', pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure));
   if to_regclass('clinic_reception.order_ext') is null or to_regprocedure('clinic_reception.referral_try(uuid)') is null
      or to_regprocedure('clinic_reception.referral_cut(uuid)') is null
      or not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'appointments' and column_name = 'referrer_kind') then
@@ -70,6 +82,27 @@ begin
   return 'filled';
 end $$;
 revoke all on function clinic_reception.auto_referral(uuid) from public, anon, authenticated;
+
+-- final automatic commission at execution: (net − platform − materials) × 10%; then the unchanged referral_cut
+create function clinic_reception.referral_cut_final(p_order uuid, p_net numeric, p_material numeric) returns numeric
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare pct numeric := clinic_reception.internal_referral_percent(); base numeric; com numeric; plat numeric;
+begin
+  if exists (select 1 from clinic_reception.order_ext e where e.order_id = p_order and coalesce((e.priced->>'referral_auto')::boolean, false)
+               and nullif(btrim(coalesce(e.referring_doctor_key, '')), '') is not null) then
+    plat := coalesce(clinic_reception.platform_cut(p_order, p_net), 0);
+    base := greatest(0, coalesce(p_net, 0) - plat - coalesce(p_material, 0));
+    com := round(base * pct / 100, 2);
+    update clinic_reception.order_ext set priced = priced || jsonb_build_object('net', p_net, 'platform', plat, 'material', coalesce(p_material, 0),
+        'referral_base', base, 'referral_rate', pct, 'referral_commission', com) where order_id = p_order;
+  end if;
+  return clinic_reception.referral_cut(p_order);
+end $$;
+revoke all on function clinic_reception.referral_cut_final(uuid, numeric, numeric) from public, anon, authenticated;
+
+do $$ declare d text := (select def from clinic_reception.auto_time_saved_defs where name = 'service_operation_before_auto_referral'); begin
+  execute replace(d, 'clinic_reception.referral_cut(o.id)', 'clinic_reception.referral_cut_final(o.id,net,included_cost)');
+end $$;
 
 alter function public.clinic_reception_command(uuid, text, jsonb, uuid) rename to command_before_auto_referral;
 alter function public.command_before_auto_referral(uuid, text, jsonb, uuid) set schema clinic_reception;

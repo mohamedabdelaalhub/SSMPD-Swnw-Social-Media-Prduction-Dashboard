@@ -15,6 +15,15 @@ update clinic_reception.order_ext e set referring_doctor_key = null,
        priced = (e.priced - 'referral_auto') || jsonb_build_object('referral_rate', 0, 'referral_commission', 0)
   from clinic_reception.orders o
  where o.id = e.order_id and o.status = 'ordered' and coalesce((e.priced->>'referral_auto')::boolean, false);
+do $$ declare d text; begin
+  select def into d from clinic_reception.auto_time_saved_defs where name = 'service_operation_before_auto_referral';
+  if d is null then raise exception 'النسخة المحفوظة من service_operation مش موجودة'; end if;
+  -- keep a later patch of the same function (20261202230000 «مريض الدكتور نفسه») if it is there: only this file's call is put back
+  execute replace(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure),
+                  'clinic_reception.referral_cut_final(o.id,net,included_cost)', 'clinic_reception.referral_cut(o.id)');
+  delete from clinic_reception.auto_time_saved_defs where name = 'service_operation_before_auto_referral';
+end $$;
+drop function if exists clinic_reception.referral_cut_final(uuid, numeric, numeric);
 drop function if exists clinic_reception.auto_referral(uuid);
 drop function if exists clinic_reception.internal_referral_percent();
 commit;

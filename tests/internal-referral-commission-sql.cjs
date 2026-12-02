@@ -1,5 +1,6 @@
 // ci:fast
-// 20261202240000 «التحويل داخل المركز» 10%: execute fills order_ext.referring_doctor_key + priced.referral_commission = net × 10% from the
+// 20261202240000 «التحويل داخل المركز» 10% «من الصافي بعد الخامات والمنصة»: commission = (net − platform − materials) × 10%, final in the
+// service_operation fee line (referral_cut_final), deducted once from the performer's fee. Execute fills order_ext.referring_doctor_key from the
 // booking's internal referrer (before the unchanged execute), never over a hand-typed «الطبيب المُحيل», never for self-referral, never
 // twice; execute_many too; rollback restores the command and undoes fills on orders not executed yet.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
@@ -12,7 +13,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   create table clinic_reception.providers(id uuid primary key default gen_random_uuid(),doctor_key text);
   create table clinic_reception.appointments(id uuid primary key default gen_random_uuid(),referrer_kind text,referrer_provider_id uuid,created_by uuid);
   create table clinic_reception.visits(id uuid primary key default gen_random_uuid(),appointment_id uuid);
-  create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,provider_id uuid,quantity numeric default 1,price numeric,discount numeric default 0,status text default 'ordered',doctor_fee numeric);
+  create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,provider_id uuid,quantity numeric default 1,price numeric,discount numeric default 0,status text default 'ordered',doctor_fee numeric,material numeric default 0,platform_pct numeric default 0);
   create table clinic_reception.order_ext(order_id uuid primary key,kind text not null,mode text not null default 'internal',billing_party text not null default 'center',referring_doctor_key text,performing_doctor_key text,priced jsonb);
   create table clinic_reception.audit(id bigint generated always as identity,workspace_id uuid,actor_id uuid not null,action text,entity_id uuid,detail jsonb);
   create function clinic_reception.referral_try(p uuid) returns text language sql as $$select 'x'$$;
@@ -20,21 +21,27 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   create function clinic_reception.referral_cut(p_order uuid) returns numeric language plpgsql as $$declare o clinic_reception.orders%rowtype;ref text;perf text;amt numeric;begin
    select * into o from clinic_reception.orders where id=p_order;select nullif(trim(referring_doctor_key),''),nullif(trim(performing_doctor_key),''),round(coalesce((priced->>'referral_commission')::numeric,0),2) into ref,perf,amt from clinic_reception.order_ext where order_id=p_order;
    if ref is null or coalesce(amt,0)<=0 then return 0;end if;if ref=perf or ref=(select doctor_key from clinic_reception.providers where id=o.provider_id) then return 0;end if;return amt;end$$;
-  -- the execute the wrapper delegates to: fee = (net − referral) × 60%
+  create function clinic_reception.platform_cut(p_order uuid,p_net numeric) returns numeric language sql as $$select round(p_net*coalesce(platform_pct,0)/100,2) from clinic_reception.orders where id=p_order$$;
+  -- service_operation 'execute' with the live fee line shape (20261126200000): materials consumed at execution = included_cost
+  create function clinic_reception.service_operation(p_workspace uuid,p_action text,p_payload jsonb,p_token uuid) returns jsonb language plpgsql security definer as $f$
+  declare o clinic_reception.orders%rowtype;net numeric;included_cost numeric;fee numeric;begin
+   select * into o from clinic_reception.orders where id=(p_payload->>'id')::uuid;
+   net:=round(o.price*(1-o.discount/100.0),2);included_cost:=coalesce(o.material,0);
+   fee:=round(greatest(0,net-clinic_reception.platform_cut(o.id,net)-clinic_reception.referral_cut(o.id)-included_cost)*60/100,2);
+   update clinic_reception.orders set status='completed',doctor_fee=fee where id=o.id;return jsonb_build_object('fee',fee);end$f$;
   create function public.clinic_reception_command(p_workspace uuid,p_action text,p_payload jsonb,p_token uuid) returns jsonb language plpgsql security definer as $f$
-  declare o clinic_reception.orders%rowtype;it jsonb;begin
+  declare it jsonb;begin
    if p_action in ('execute','execute_many') then for it in select x from jsonb_array_elements(case when p_action='execute' then jsonb_build_array(p_payload) else p_payload->'orders' end) x loop
-     select * into o from clinic_reception.orders where id=(it->>'id')::uuid;
-     update clinic_reception.orders set status='completed',doctor_fee=round((o.price*(1-o.discount/100.0)-clinic_reception.referral_cut(o.id))*60/100,2) where id=o.id;end loop;end if;
+     perform clinic_reception.service_operation(p_workspace,'execute',it,p_token);end loop;end if;
    return jsonb_build_object('ok',p_action);end$f$;
   grant execute on function public.clinic_reception_command(uuid,text,jsonb,uuid) to authenticated;`);
  const M=fs.readFileSync('supabase/migrations/20261202240000_internal_referral_commission.sql','utf8');
  await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const prov=async k=>(await one('insert into clinic_reception.providers(doctor_key) values($1) returning id',[k])).id;
  const NEURO=await prov('EMP-NEURO'),PHYSIO=await prov('EMP-PHYSIO'),NOKEY=await prov(null);
- const mk=async(refKind,refProv,performer,price=1000,discount=0)=>{const a=(await one('insert into clinic_reception.appointments(referrer_kind,referrer_provider_id,created_by) values($1,$2,$3) returning id',[refKind,refProv,ME])).id;
+ const mk=async(refKind,refProv,performer,price=1000,discount=0,material=0,platform=0)=>{const a=(await one('insert into clinic_reception.appointments(referrer_kind,referrer_provider_id,created_by) values($1,$2,$3) returning id',[refKind,refProv,ME])).id;
    const v=(await one('insert into clinic_reception.visits(appointment_id) values($1) returning id',[a])).id;
-   return (await one('insert into clinic_reception.orders(workspace_id,visit_id,provider_id,price,discount) values($1,$2,$3,$4,$5) returning id',[WS,v,performer,price,discount])).id;};
+   return (await one('insert into clinic_reception.orders(workspace_id,visit_id,provider_id,price,discount,material,platform_pct) values($1,$2,$3,$4,$5,$6,$7) returning id',[WS,v,performer,price,discount,material,platform])).id;};
  const exec=id=>q("select public.clinic_reception_command($1,'execute',$2::jsonb,gen_random_uuid())",[WS,JSON.stringify({id})]);
  const ext=async id=>(await one('select * from clinic_reception.order_ext where order_id=$1',[id]));
  const fee=async id=>+(await one('select doctor_fee f from clinic_reception.orders where id=$1',[id])).f;
@@ -45,9 +52,15 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  assert.equal((await one("select count(*)::int n from clinic_reception.audit where action='referral_auto'")).n,1);
  // base = net after the patient discount
  const o2=await mk('internal',NEURO,PHYSIO,1000,20);await exec(o2);assert.equal(+(await ext(o2)).priced.referral_commission,80,'(1000 − 20%) × 10%');
+ // «من الصافي بعد الخامات والمنصة»: 1000, materials 200, platform 10% → base 700 → 70; performer (1000 − 100 − 70 − 200) × 60% = 378
+ const o2b=await mk('internal',NEURO,PHYSIO,1000,0,200,10);await exec(o2b);e=await ext(o2b);
+ assert.equal(+e.priced.referral_base,700);assert.equal(+e.priced.referral_commission,70);assert.equal(+e.priced.material,200);assert.equal(+e.priced.platform,100);
+ assert.equal(await fee(o2b),378,'commission deducted once');
+ // materials above the net: no negative commission
+ const o2c=await mk('internal',NEURO,PHYSIO,100,0,150);await exec(o2c);assert.equal(+(await ext(o2c)).priced.referral_commission,0);
  // 2) a hand-typed «الطبيب المُحيل» wins (nothing counted twice)
  const o3=await mk('internal',NEURO,PHYSIO,1000);await q("insert into clinic_reception.order_ext(order_id,kind,referring_doctor_key,priced) values($1,'service','EMP-OTHER','{\"referral_commission\":50}')",[o3]);
- await exec(o3);e=await ext(o3);assert.equal(e.referring_doctor_key,'EMP-OTHER');assert.equal(+e.priced.referral_commission,50);
+ await exec(o3);e=await ext(o3);assert.equal(e.referring_doctor_key,'EMP-OTHER');assert.equal(+e.priced.referral_commission,50);assert.equal(await fee(o3),570,'manual not recomputed');
  // an existing order_ext row without a referral (e.g. lab details) is completed, other keys kept
  const o4=await mk('internal',NEURO,PHYSIO,500);await q("insert into clinic_reception.order_ext(order_id,kind,priced) values($1,'lab','{\"provider_payable\":120}')",[o4]);
  await exec(o4);e=await ext(o4);assert.equal(e.kind,'lab');assert.equal(e.referring_doctor_key,'EMP-NEURO');assert.equal(+e.priced.provider_payable,120);assert.equal(+e.priced.referral_commission,50);
@@ -69,6 +82,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  await db.exec(fs.readFileSync('supabase/rollbacks/20261202240000_internal_referral_commission.rollback.sql','utf8'));
  assert.equal(await ext(p1),undefined,'created row removed');e=await ext(p2);assert.equal(e.referring_doctor_key,null);assert.equal(+e.priced.referral_commission,0);assert.equal(+e.priced.provider_payable,9);
  assert.equal(+(await ext(o1)).priced.referral_commission,100,'executed order kept');
+ assert.doesNotMatch((await one("select pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure) d")).d,/referral_cut_final/,'fee line restored');
+ assert.equal((await one("select to_regprocedure('clinic_reception.referral_cut_final(uuid,numeric,numeric)') r")).r,null);
  const r1=await mk('internal',NEURO,PHYSIO,1000);await exec(r1);assert.equal(await ext(r1),undefined,'no auto fill after rollback');
  await db.exec(M);const r2=await mk('internal',NEURO,PHYSIO,1000);await exec(r2);assert.equal(+(await ext(r2)).priced.referral_commission,100,'re-apply works');
  console.log('internal referral commission sql: ok');
