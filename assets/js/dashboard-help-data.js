@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261202-internal-referral-platform-12",
+  "version": "20261202-internal-referral-main-13",
   "articles": [
     {
         "id": "statement-excel-export",
