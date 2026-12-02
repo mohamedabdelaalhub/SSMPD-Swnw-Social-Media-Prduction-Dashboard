@@ -528,15 +528,20 @@
     }).catch(function (e) { bd.querySelector("[data-activity-feed-body]").innerHTML = '<div class="err-msg">خطأ: ' + escapeHtml(e.message) + "</div>"; });
   }
 
+  // «داشبورد الإدارة» — new look (owner 2026-12-02 «موافق» on docs/ui-references/mockups/leads-dashboard-look.html). Same figures,
+  // same buttons (ids kept), nothing removed; the builders live in assets/js/leads-dashboard-look.js (SSMPDLeadDash).
   function renderDashboardScreen(view, container) {
-    var d = state.dashboard;
-    view.innerHTML = '<div class="section" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;">' +
-      "<div class=\"field\" style=\"margin:0;\"><label> <!--ssmpd-i18n:%D9%85%D9%86%20%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE-->من تاريخ</label><input type=\"date\" id=\"ld-dash-from\" value=\"" + escapeHtml(d.from) + '"></div>' +
-      "<div class=\"field\" style=\"margin:0;\"><label> <!--ssmpd-i18n:%D8%A5%D9%84%D9%89%20%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE-->إلى تاريخ</label><input type=\"date\" id=\"ld-dash-to\" value=\"" + escapeHtml(d.to) + '"></div>' +
-      "<button class=\"btn sm\" id=\"ld-dash-apply\"> <!--ssmpd-i18n:%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-->تطبيق</button>" +
-      (d.from || d.to ? "<button class=\"btn ghost sm\" id=\"ld-dash-clear\"> <!--ssmpd-i18n:%D9%85%D8%B3%D8%AD%20%D8%A7%D9%84%D9%81%D9%84%D8%AA%D8%B1-->مسح الفلتر</button>" : '') +
-      '<span style="font-size:11px;color:var(--c-muted);">الفلتر بيأثر على: توزيع الحالة، تصنيف عضوي/إعلان، والدخل. أما "مفتوحة/مغلقة/تم الحجز" فبتفضل الحالة اللحظية دايماً.</span>' +
-      "</div><div id=\"ld-dash-body\"><div class=\"loading\"> <!--ssmpd-i18n:%D8%A8%D9%8A%D8%AD%D9%85%D9%91%D9%84%E2%80%A6-->بيحمّل…</div></div>" + (isManager() ? '<div id="ld-activity" class="section"></div>' : "");
+    var d = state.dashboard, L = window.SSMPDLeadDash;
+    view.innerHTML = '<div class="ldl" data-ldl>' +
+      '<section class="ldl-card"><div class="ldl-bar"><div class="grp">' + L.pills(d) +
+      "<div class=\"field\"><label>من تاريخ</label><input type=\"date\" id=\"ld-dash-from\" value=\"" + escapeHtml(d.from) + '"></div>' +
+      "<div class=\"field\"><label>إلى تاريخ</label><input type=\"date\" id=\"ld-dash-to\" value=\"" + escapeHtml(d.to) + '"></div>' +
+      "<button class=\"btn sm\" id=\"ld-dash-apply\">تطبيق</button>" +
+      (d.from || d.to ? "<button class=\"btn ghost sm\" id=\"ld-dash-clear\">مسح الفلتر</button>" : '') +
+      '</div><div class="grp"><button class="btn ghost sm" id="ld-export-xlsx" disabled>⬇ تصدير إكسيل</button>' +
+      '<button class="btn ghost sm" id="ld-export-pdf" disabled>🖨 تصدير PDF</button></div></div></section>' +
+      "<div id=\"ld-dash-body\" class=\"ldl\"><div class=\"loading\">بيحمّل…</div></div>" +
+      (isManager() ? '<div id="ld-activity" class="section ldl-card"></div>' : "") + '</div>';
 
     document.getElementById("ld-dash-apply").onclick = function () {
       d.from = document.getElementById("ld-dash-from").value;
@@ -545,6 +550,9 @@
     };
     var clearBtn = document.getElementById("ld-dash-clear");
     if (clearBtn) clearBtn.onclick = function () { d.from = ""; d.to = ""; renderDashboardScreen(view, container); };
+    view.querySelectorAll("[data-ldl-period]").forEach(function (b) {
+      b.onclick = function () { var p = L.period(b.getAttribute("data-ldl-period")); d.from = p.from; d.to = p.to; renderDashboardScreen(view, container); };
+    });
 
     if (isManager()) renderActivityReport(document.getElementById("ld-activity"), d);
     var body = document.getElementById("ld-dash-body");
@@ -552,95 +560,35 @@
       window.SSMPDDb.getLeadsStats({ from: d.from, to: d.to }),
       loadOverdueLeads()
     ]).then(function (results) {
+      if (!body.isConnected) return;
       var res = results[0];
-      var slaHours = results[1].slaHours;
-      var overdueLeads = results[1].leads;
-
-      var html = '<div style="text-align:left;margin-bottom:10px;">' +
-        '<button class="btn ghost sm" id="ld-export-xlsx">⬇ تصدير إكسيل</button> ' +
-        '<button class="btn ghost sm" id="ld-export-pdf">🖨 تصدير PDF</button></div>';
-
-      // تنبيه SLA: ليدز جديدة (لسه من غير أي محاولة تواصل — الحالة بترقّي
-      // تلقائياً من "جديد" لـ"قيد المتابعة" عند أول محاولة) من غير رد
-      // لأكتر من ٢٤ ساعة.
-      if (overdueLeads.length) {
-        html += '<div class="section" style="border-inline-start:3px solid var(--c-negative);">' +
-          '<h3 style="color:var(--c-negative);">⚠ ليدز محتاجة متابعة عاجلة (' + overdueLeads.length + ')</h3>' +
-          '<p style="font-size:12px;color:var(--c-muted);margin-bottom:8px;">جديدة من غير أي رد لأكتر من ' + slaHours + ' ساعة:</p>' +
-          '<ul style="margin:0;padding-inline-start:18px;font-size:13px;">' +
-          overdueLeads.map(function (l) { return '<li>' + (l.id ? '<button type="button" class="ld-urgent-open" data-ld-urgent="' + escapeHtml(l.id) + '" title="افتح الليد">' + escapeHtml(l.customer_name || l.phone_raw || "—") + '</button>' : escapeHtml(l.customer_name || l.phone_raw || "—")) + '</li>'; }).join("") +
-          '</ul></div>';
-      }
-
-      // «فصل الأرقام المالية» (2026-12-01): the server sends income figures only to money roles; otherwise counts only
-      var M = hasMoney(res);
-      html += '<div class="kpi-grid">' +
-        "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D9%81%D8%AA%D9%88%D8%AD%D8%A9-->ليدز مفتوحة</div><div class=\"value\">" + fmtNum(res.open) + '</div></div>' +
-        "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D8%BA%D9%84%D9%82%D8%A9-->ليدز مغلقة</div><div class=\"value\">" + fmtNum(res.closed) + '</div></div>' +
-        "<div class=\"kpi-card\"><div class=\"label\"> <!--ssmpd-i18n:%D8%AA%D9%85%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-->تم الحجز</div><div class=\"value small\">" + fmtNum(res.booked) + '</div></div>' +
-        (M ? "<div class=\"kpi-card\"><div class=\"label\">فواتير مسجّلة يدويًا</div><div class=\"value small\">" + fmtNum(res.total_income) + ' ج.م</div></div>'
-           : '<div class="kpi-card" data-ld-money-hidden><div class="label">عدد الفواتير المسجّلة يدويًا</div><div class="value small">' + fmtNum(res.invoices_count) + '</div></div>') +
+      var M = hasMoney(res);   // «فصل الأرقام المالية» (2026-12-01): income figures only for money roles; otherwise counts only
+      var none = 'مفيش فواتير مرفوعة ' + (d.from || d.to ? "في الفترة دي" : "لسه") + '.';
+      var html = L.tiles(res, M) +
+        // تنبيه SLA: ليدز جديدة (لسه من غير أي محاولة تواصل) من غير رد لأكتر من ٢٤ ساعة
+        L.alertBox(results[1].leads, results[1].slaHours, function (l) { return l.customer_name || l.phone_raw || "—"; }) +
+        // «إيرادات العملاء المحتملين» أوتوماتيك من تحصيل الاستقبال (2026-11-29) — للمدير العام ومدير النظام فقط
+        (isManager() && window.SSMPDLeadRevenue ? '<div id="ld-revenue" data-ld-revenue></div>' : '') +
+        '<div class="ldl-two">' + L.statusBlock(res.by_status, STATUS_LABELS) + L.sourceBlock(res.by_acquisition_type, ACQUISITION_LABELS) + '</div>' +
+        // الفواتير المسجّلة يدويًا (lead_invoices) حسب الموظف اللي أنهى الحجز (booked_by) وحسب «القسم المطلوب»
+        '<div class="ldl-halves">' +
+        L.listBlock('الفواتير المسجّلة يدويًا — حسب الموظف', 'الموظف', (res.income_by_employee || []).map(function (e) { return { name: e.employee_name, count: e.invoices_count, total: e.total }; }),
+          M, none, ' data-ldl-by-employee', 'الموظف المسؤول عن إتمام الحجز. «غير معروف» = فواتير من غير موظف مسجّل عليها.') +
+        L.listBlock('الفواتير المسجّلة يدويًا — حسب القسم', 'القسم', (res.income_by_department || []).map(function (r) { return { name: r.department, count: r.invoices_count, total: r.total }; }),
+          M, none, ' data-ldl-by-department', 'دي الفواتير اللي الموظفين رفعوها بإيدهم — منفصلة عن الإيرادات الأوتوماتيك.') +
         '</div>';
-      // «إيرادات العملاء المحتملين» أوتوماتيك من تحصيل الاستقبال (2026-11-29) — للمدير العام ومدير النظام فقط
-      if (isManager() && window.SSMPDLeadRevenue) html += '<div id="ld-revenue" data-ld-revenue></div>';
-
-      // تصنيف مصدر الليدز: عضوي مقابل إعلان — عرض بارز زي ما طلب الفريق
-      var acq = res.by_acquisition_type || {};
-      var acqTotal = (acq.organic || 0) + (acq.ad || 0) + (acq.unknown || 0);
-      html += '<div class="kpi-grid" style="margin-top:10px;">' +
-        '<div class="kpi-card"><div class="label">' + ACQUISITION_LABELS.organic + '</div><div class="value">' + fmtNum(acq.organic || 0) +
-        (acqTotal ? ' <span style="font-size:12px;color:var(--c-muted);">(' + Math.round((acq.organic || 0) / acqTotal * 100) + '%)</span>' : '') + '</div></div>' +
-        '<div class="kpi-card"><div class="label">' + ACQUISITION_LABELS.ad + '</div><div class="value">' + fmtNum(acq.ad || 0) +
-        (acqTotal ? ' <span style="font-size:12px;color:var(--c-muted);">(' + Math.round((acq.ad || 0) / acqTotal * 100) + '%)</span>' : '') + '</div></div>' +
-        '<div class="kpi-card"><div class="label">غير مصنّف</div><div class="value small">' + fmtNum(acq.unknown || 0) + '</div></div>' +
-        '</div>';
-
-      html += "<div class=\"section\"><h3> <!--ssmpd-i18n:%D8%AA%D9%88%D8%B2%D9%8A%D8%B9%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A9-->توزيع حسب الحالة</h3>";
-      var byStatus = res.by_status || {};
-      var keys = Object.keys(STATUS_LABELS);
-      html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A9-->الحالة</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B9%D8%AF%D8%AF-->العدد</th></tr></thead><tbody>";
-      keys.forEach(function (k) {
-        html += '<tr><td><span class="status-pill ' + (STATUS_PILL_CLASS[k] || "draft") + '">' + STATUS_LABELS[k] + '</span></td><td>' + fmtNum(byStatus[k] || 0) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-
-      // الدخل من فواتير الليدز مجمّع حسب الموظف اللي أنهى الحجز (booked_by)
-      html += '<div class="section"><h3>' + (M ? 'الدخل' : 'الفواتير') + ' حسب الموظف المسؤول عن إتمام الحجز</h3>';
-      var byEmp = res.income_by_employee || [];
-      if (!byEmp.length) {
-        html += '<p style="font-size:13px;color:var(--c-muted);">مفيش فواتير مرفوعة ' + (d.from || d.to ? "في الفترة دي" : "لسه") + '.</p>';
-      } else {
-        html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81-->الموظف</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84-->إجمالي الدخل</th>' : '') + "</tr></thead><tbody>";
-        byEmp.forEach(function (e) {
-          html += '<tr><td>' + escapeHtml(e.employee_name) + '</td><td>' + fmtNum(e.invoices_count) + '</td>' + (M ? '<td>' + fmtNum(e.total) + ' ج.م</td>' : '') + '</tr>';
-        });
-        html += '</tbody></table>';
-      }
-      html += '</div>';
-
-      // الدخل نفسه مجمّع حسب "القسم المطلوب" (requested_department) بدل الموظف
-      html += M ? "<div class=\"section\"><h3> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AF%D8%AE%D9%84%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D9%82%D8%B3%D9%85-->الدخل حسب القسم</h3>" : '<div class="section"><h3>الفواتير حسب القسم</h3>';
-      var byDept = res.income_by_department || [];
-      if (!byDept.length) {
-        html += '<p style="font-size:13px;color:var(--c-muted);">مفيش فواتير مرفوعة ' + (d.from || d.to ? "في الفترة دي" : "لسه") + '.</p>';
-      } else {
-        html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%82%D8%B3%D9%85-->القسم</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84-->إجمالي الدخل</th>' : '') + "</tr></thead><tbody>";
-        byDept.forEach(function (r) {
-          html += '<tr><td>' + escapeHtml(r.department) + '</td><td>' + fmtNum(r.invoices_count) + '</td>' + (M ? '<td>' + fmtNum(r.total) + ' ج.م</td>' : '') + '</tr>';
-        });
-        html += '</tbody></table>';
-      }
-      html += '</div>';
-
       body.innerHTML = html;
+      var tg = body.querySelector("[data-ldl-alert-toggle]");
+      if (tg) tg.onclick = function () { var ul = body.querySelector("[data-ldl-alert-list]"); ul.hidden = !ul.hidden; tg.setAttribute("aria-expanded", String(!ul.hidden)); tg.textContent = ul.hidden ? "اعرضهم" : "اخفيهم"; };
       // 2026-12-02: each name in «ليدز محتاجة متابعة عاجلة» opens its lead (same window as the urgent popup's «فتح»)
       body.querySelectorAll("[data-ld-urgent]").forEach(function (b) { b.onclick = function () { openLeadModal(view, container, b.getAttribute("data-ld-urgent"), function () { renderDashboardScreen(view, container); }); }; });
       var revBox = document.getElementById("ld-revenue");
       if (revBox) window.SSMPDLeadRevenue.mount(revBox, { from: d.from, to: d.to, manual: res.total_income });
-      document.getElementById("ld-export-xlsx").onclick = function () { exportDashboardExcel(res, d); };
-      document.getElementById("ld-export-pdf").onclick = function () { exportDashboardPdf(res, d); };
-      if (window.SSMPDAccountsCards) window.SSMPDAccountsCards.decorate(body, 'leads-dashboard');
-    }).catch(function (e) { body.innerHTML = '<div class="err-msg">خطأ: ' + e.message + '</div>'; });
+      var xb = document.getElementById("ld-export-xlsx"), pb = document.getElementById("ld-export-pdf");
+      xb.disabled = false; pb.disabled = false;
+      xb.onclick = function () { exportDashboardExcel(res, d); };
+      pb.onclick = function () { exportDashboardPdf(res, d); };
+    }).catch(function (e) { body.innerHTML = '<div class="err-msg">خطأ: ' + escapeHtml(e.message) + '</div>'; });
   }
 
   // «فصل الأرقام المالية» (owner 2026-12-01): leads-list?stats=1 carries income figures only for super / GM / financial manager /
