@@ -9,7 +9,7 @@ const root = new URL('..', import.meta.url).pathname;
 const MARK = '// ci:fast';
 export function fastTests() {
   return readdirSync(join(root, 'tests'))
-    .filter(f => /\.(cjs|mjs|js)$/.test(f))
+    .filter(f => !f.startsWith('.') && /\.(cjs|mjs|js)$/.test(f))
     .filter(f => readFileSync(join(root, 'tests', f), 'utf8').split('\n', 1)[0].trim() === MARK)
     .sort()
     .map(f => 'tests/' + f);
