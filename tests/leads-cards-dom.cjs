@@ -8,7 +8,7 @@ async function boot(role){const dom=new JSDOM('<main id="c"></main>',{url:'https
  const db={listEmployees:async()=>({employees:[]}),listLeads:async()=>({leads:LEADS.slice(),total:3}),getLeadsStats:async()=>({open:142,closed:87,booked:58,total_income:96400,by_status:[{status:'in_progress',count:62},{status:'new',count:38}],by_acquisition_type:[],income_by_employee:[{employee_id:'e1',employee_name:'مازن أحمد',invoices:21,income:34200}],income_by_department:[{department:'علاج طبيعي',income:41000}]}),getAppSettings:async()=>({}),
   listAllExperienceRatings:async()=>[{id:'r1',patient_name:'منى أحمد',phone:'01012345678',visit_date:new Date().toISOString().slice(0,10),created_at:new Date().toISOString(),q1:5,q2:4,q3:5,notes:'ممتاز'}],getLead:async id=>{calls.push(['getLead',id]);return {lead:LEADS[0],attempts:[]};},client:{from(tbl){calls.push(['from',tbl]);const q={select(){return q},eq(){return q},order(){return q},limit(){return q},single(){return q},maybeSingle(){return q},in(){return q},then(res,rej){return Promise.resolve({data:LEADS[0],error:null}).then(res,rej);}};return q;}},createLead:async p=>{calls.push(['createLead',p]);return {lead:{}};}};
  w.SSMPDDb=new Proxy(db,{get:(t,k)=>k in t?t[k]:async()=>({})});w.SSMPDRenderPatients={experienceRatingAvg:()=>4.7,openExperienceRatingFormModal(){}};
- w.eval(fs.readFileSync('assets/js/accounts-cards.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/accounts-cards.js','utf8'));w.eval(fs.readFileSync('assets/js/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
  const c=w.document.querySelector('#c');w.SSMPDRenderLeads.render(c);await tick();return {w,c,errors,calls};}
 const phones=s=>(s.match(/01\d{9}/g)||[]);
 (async()=>{
@@ -37,7 +37,7 @@ const phones=s=>(s.match(/01\d{9}/g)||[]);
  // manager: ratings + dashboard
  {const {w,c,errors}=await boot('general_manager');
   c.querySelector('[data-sub="experience_ratings"]').click();await tick();assert.ok(c.querySelectorAll('[data-ac-card]').length>=1,'ratings cards');assert.ok(c.querySelector('#er-export-xlsx')&&c.querySelector('#er-filter-apply'),'ratings controls untouched');
-  c.querySelector('[data-sub="dashboard"]').click();await tick();await tick();assert.ok(c.querySelector('#ld-export-xlsx'),'dashboard export untouched');assert.ok(c.querySelectorAll('#ld-dash-body [data-ac-card]').length>=2,'dashboard distribution cards');
+  c.querySelector('[data-sub="dashboard"]').click();await tick();await tick();assert.ok(c.querySelector('#ld-export-xlsx'),'dashboard export untouched');assert.ok(c.querySelectorAll('#ld-dash-body [data-ldl-status-row]').length>=2,'dashboard status rows (new look 2026-12-02)');
   assert.equal(phones(c.querySelector('#ld-dash-body').textContent).length,0,'dashboard shows no phone');assert.deepEqual(errors,[],'manager: no errors');}
  // roles that must not see the tabs still don't
  {const {c}=await boot('reception');assert.equal(c.querySelector('[data-sub="dashboard"]'),null,'reception has no dashboard tab');}
