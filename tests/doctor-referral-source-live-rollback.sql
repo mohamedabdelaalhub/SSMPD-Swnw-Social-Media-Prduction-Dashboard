@@ -2,8 +2,8 @@
 -- Output: ONE table (step, expected, actual, ok) — no patient names. Helper reads run as postgres; Mazen (reception) calls RPCs only.
 --   M1 the Masa-set 'referral' rows relabelled → doctor_referral (count)       F1 «تصحيح المصدر» accepts doctor_referral
 --   B1 Mazen books «تحويل من دكتور» with no referring doctor (live) → refused
---   R1 Mazen «تعديل الحجز» on a real future booked appointment (same time / doctor / service) with «تحويل من دكتور» + another
---      centre doctor → source doctor_referral, referrer internal, audit booking_source_changed
+--   R1 Mazen books a new booking (source phone; an active service the doctor performed, a free start in his hours) then «تعديل الحجز»
+--      at the same time / doctor / service with «تحويل من دكتور» + another centre doctor → doctor_referral, referrer internal, audit 1
 begin;
 set local lock_timeout = '5s';
 create temp table dr_live(n serial, step text, expected text, actual text, ok boolean);
@@ -141,37 +141,68 @@ insert into dr_live(step, expected, actual, ok)
   values ('F1 «تصحيح المصدر» accepts doctor_referral', 'true · تحويل من دكتور',
           clinic_reception.source_fix_allowed('doctor_referral')::text || ' · ' || clinic_reception.source_fix_label('doctor_referral'),
           clinic_reception.source_fix_allowed('doctor_referral') and clinic_reception.source_fix_label('doctor_referral') = 'تحويل من دكتور');
-do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; ws uuid; ap record; other uuid; err text; s text; k text; rp uuid; au int;
+do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; me uuid; ws uuid; base record; pat uuid; slot timestamptz; ap uuid; other uuid;
+  err text; berr text; r jsonb; s text; k text; rp uuid; au int;
 begin
+  -- helper reads as postgres: a doctor + an ACTIVE service he performed (latest executed order), a live patient, a free start in his hours
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
-  select a.id, a.patient_id, a.provider_id, a.service_id, a.starts_at, a.source into ap from clinic_reception.appointments a
-   where a.workspace_id = ws and a.status = 'booked' and a.starts_at > now() + interval '1 hour' order by a.starts_at limit 1;
-  select p.id into other from clinic_reception.providers p where p.workspace_id = ws and p.active and p.id <> coalesce(ap.provider_id, '00000000-0000-0000-0000-000000000000'::uuid) order by p.name limit 1;
+  select id into me from public.admins where user_id = mazen;
+  select o0.provider_id, o0.service_id, s.minutes into base
+    from clinic_reception.orders o0 join clinic_reception.services s on s.id = o0.service_id and s.active and not coalesce(s.placeholder, false)
+    join clinic_reception.providers p on p.id = o0.provider_id and p.active
+   where o0.workspace_id = ws and o0.status = 'completed'
+     and exists (select 1 from clinic_reception.availability av where av.provider_id = o0.provider_id and av.ends_at > now() + interval '2 hours' and av.starts_at < now() + interval '8 days')
+   order by o0.completed_at desc nulls last limit 1;
+  select id into pat from clinic_reception.patients where workspace_id = ws order by created_at desc limit 1;
+  select p.id into other from clinic_reception.providers p where p.workspace_id = ws and p.active and p.id <> coalesce(base.provider_id, '00000000-0000-0000-0000-000000000000'::uuid) order by p.name limit 1;
+  select t into slot from clinic_reception.availability av
+   cross join lateral generate_series(greatest(av.starts_at, date_trunc('hour', now()) + interval '1 hour'), av.ends_at - interval '30 minutes', interval '5 minutes') t
+   where av.provider_id = base.provider_id and av.ends_at > now() + interval '2 hours' and av.starts_at < now() + interval '8 days'
+     and not exists (select 1 from clinic_reception.appointments a where a.provider_id = base.provider_id and a.status not in ('cancelled', 'no_show')
+                      and a.starts_at < t + interval '40 minutes' and a.ends_at > t - interval '10 minutes')
+   order by t limit 1;
+  -- as Mazen: RPCs only
   perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mazen::text, true);
   execute 'set local role authenticated';
   err := 'no error';
   begin
-    perform public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', ap.patient_id, 'provider_id', ap.provider_id, 'service_id', ap.service_id,
-      'starts_at', now() + interval '3 days', 'source', 'doctor_referral'), gen_random_uuid());
+    perform public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', base.provider_id, 'service_id', base.service_id,
+      'starts_at', coalesce(slot, now() + interval '3 days'), 'source', 'doctor_referral'), gen_random_uuid());
   exception when others then err := sqlerrm; end;
   insert into dr_live(step, expected, actual, ok) values ('B1 Mazen books «تحويل من دكتور» with no doctor (live)', 'refused: اختار الدكتور المحوِّل', err, err like 'اختار الدكتور المحوِّل%');
-  if ap.id is not null and other is not null then
-    err := 'ok';
-    begin
-      perform public.clinic_reception_command(ws, 'reschedule', jsonb_build_object('id', ap.id, 'patient_id', ap.patient_id, 'provider_id', ap.provider_id,
-        'service_id', ap.service_id, 'starts_at', ap.starts_at, 'source', 'doctor_referral', 'referrer_kind', 'internal', 'referrer_provider_id', other), gen_random_uuid());
-    exception when others then err := sqlerrm; end;
-  end if;
+  -- R1: Mazen books it (source phone), then «تعديل الحجز» at the same time / doctor / service → «تحويل من دكتور» + another centre doctor
+  berr := 'ok';
+  if base.provider_id is not null and slot is not null and pat is not null then
+    begin r := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', base.provider_id, 'service_id', base.service_id,
+        'starts_at', slot, 'source', 'phone', 'payer_kind', 'cash', 'same_day_ok', true), gen_random_uuid()); ap := (r->>'id')::uuid;
+    exception when others then berr := sqlerrm; end;
+  else berr := 'no fixture (doctor / slot / patient)'; end if;
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
-  if ap.id is null or other is null then
-    insert into dr_live(step, expected, actual, ok) values ('R1 «تعديل الحجز» → تحويل من دكتور', 'a future booked appointment', 'none — skipped', true); return; end if;
-  select source, referrer_kind, referrer_provider_id into s, k, rp from clinic_reception.appointments where id = ap.id;
-  select count(*) into au from clinic_reception.audit where action = 'booking_source_changed' and entity_id = ap.id;
-  insert into dr_live(step, expected, actual, ok) values ('R1 Mazen «تعديل الحجز» → تحويل من دكتور + centre doctor', 'ok · doctor_referral · internal · audit 1',
-    err || ' · ' || coalesce(s, 'null') || ' · ' || coalesce(k, 'null') || ' · audit ' || au || ' (was ' || coalesce(ap.source, 'null') || ')',
-    err = 'ok' and s = 'doctor_referral' and k = 'internal' and rp = other and (au = 1 or ap.source = 'doctor_referral'));
+  if ap is null and base.provider_id is not null and pat is not null then   -- a booking gate unrelated to this change: the same row as postgres
+    insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by)
+      values (ws, pat, base.provider_id, base.service_id, coalesce(slot, now() + interval '2 days'),
+              coalesce(slot, now() + interval '2 days') + make_interval(mins => greatest(coalesce(base.minutes, 15), 5)), 'booked', 'phone', me) returning id into ap;
+  end if;
+  if ap is null or other is null then
+    insert into dr_live(step, expected, actual, ok) values ('R1 «تعديل الحجز» → تحويل من دكتور', 'a fixture booking', 'skipped — ' || berr, false); return; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', mazen::text, true);
+  execute 'set local role authenticated';
+  err := 'ok';
+  begin
+    perform public.clinic_reception_command(ws, 'reschedule', jsonb_build_object('id', ap, 'patient_id', pat, 'provider_id', base.provider_id,
+      'service_id', base.service_id, 'starts_at', coalesce(slot, now() + interval '2 days'), 'source', 'doctor_referral',
+      'referrer_kind', 'internal', 'referrer_provider_id', other), gen_random_uuid());
+  exception when others then err := sqlerrm; end;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  select source, referrer_kind, referrer_provider_id into s, k, rp from clinic_reception.appointments where id = ap;
+  select count(*) into au from clinic_reception.audit where action = 'booking_source_changed' and entity_id = ap;
+  insert into dr_live(step, expected, actual, ok) values ('R1 Mazen book (' || berr || ') → «تعديل الحجز» → تحويل من دكتور + centre doctor',
+    'ok · doctor_referral · internal · audit 1', err || ' · ' || coalesce(s, 'null') || ' · ' || coalesce(k, 'null') || ' · audit ' || au,
+    err = 'ok' and s = 'doctor_referral' and k = 'internal' and rp = other and au = 1);
 end $$;
 select step, expected, actual, ok from dr_live order by n;
 rollback;
