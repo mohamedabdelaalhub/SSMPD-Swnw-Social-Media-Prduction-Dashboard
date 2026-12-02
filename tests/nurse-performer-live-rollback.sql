@@ -291,9 +291,11 @@ begin
   exception when others then err := 'ERROR ' || sqlerrm; end;
   insert into np_live(step, expected, actual, ok) values ('N0 Mazen: walk-in + arrive + 2 orders', 'ok', err, err = 'ok');
   if err <> 'ok' then execute 'reset role'; return; end if;
+  execute 'reset role';
   select id into ord1 from clinic_reception.orders where visit_id = vis and service_id = nsv[1] limit 1;
   select id into ord2 from clinic_reception.orders where visit_id = vis and service_id = nsv[2] limit 1;
   select id into ord3 from clinic_reception.orders where visit_id = vis and service_id = dsv limit 1;
+  execute 'set local role authenticated';
   -- N1 no performer
   begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', ord1, 'additional_confirmed', false, 'materials', '[]'::jsonb, 'material_note', 'dry-run'), gen_random_uuid()); err := 'executed';
   exception when others then err := 'refused'; get stacked diagnostics hint = pg_exception_hint; end;
