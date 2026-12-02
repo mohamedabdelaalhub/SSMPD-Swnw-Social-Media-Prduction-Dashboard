@@ -364,6 +364,7 @@ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; mz uuid; ws uuid; 
   ap uuid; vis uuid; ord uuid; r jsonb; r2 jsonb; err text; hint text; c0 numeric; c1 numeric; s0 numeric; s1 numeric; sb0 numeric; sb1 numeric;
   rc text := mazen::text || '/pharmacy-dryrun-' || replace(gen_random_uuid()::text, '-', '') || '.jpg'; tok uuid := gen_random_uuid();
   acc text; tmp uuid; temp_flag boolean; inv0 numeric; inv1 numeric; st text; sup uuid; lst jsonb;
+  big uuid; big2 uuid; rv record; reg record; other record; dir text; mk numeric; opened boolean := false; pid uuid;
   today date := (now() at time zone 'Africa/Cairo' - interval '4 hours')::date;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
@@ -455,6 +456,7 @@ begin
   execute 'reset role';
   insert into ph_live(step, expected, actual, ok) values ('P4 one purchase of 600 (> 500)', 'needs_approval', err||' · '||coalesce(r->>'status','')||' · '||coalesce(r->>'approval_reason',''),
     err = 'ok' and r->>'status' = 'needs_approval');
+  big := (r->>'purchase_id')::uuid;
 
   -- P5 «تنفيذ» consumes the temp item at its sale price (a nurse is named as performer: harmless before «مين نفّذ الخدمة؟» #1069, required by it for nursing services)
   select amount into inv0 from clinic_reception.invoices where order_id = ord;
@@ -474,6 +476,102 @@ begin
   begin lst := public.clinic_reception_pharmacy_review(ws, 'list', '{}'::jsonb); hint := 'allowed'; exception when others then get stacked diagnostics hint = returned_sqlstate; end;
   execute 'reset role';
   insert into ph_live(step, expected, actual, ok) values ('P6 Mazen opens the review list', '42501', coalesce(hint,''), hint = '42501');
+  -- P7 «درج ورديتي» that SUCCEEDS: Mazen's open shift (or one opened inside this transaction on a reception register), cash seeded
+  --    inside the transaction if needed, then 1 × 1.00 from the drawer → Dr 1131 / Cr cash on HIS shift, cash −1
+  perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', mazen::text, true);
+  select s.id into sh from clinic_finance.shifts s where s.cashier_id = mz and s.status = 'open' and s.ended_at is null and not s.is_main order by s.opened_at desc limit 1;
+  if sh is null then
+    select g.* into reg from clinic_finance.registers g where coalesce(to_jsonb(g)->>'treasury_kind','') <> 'main' and coalesce(to_jsonb(g)->>'direction','both') in ('receive','both')
+     order by (to_jsonb(g)->>'name' like '%استقبال%') desc, g.id limit 1;
+    begin sh := public.clinic_booking_shift('open', jsonb_build_object('register_id', reg.id), gen_random_uuid()); opened := true;
+    exception when others then err := 'shift open refused: ' || sqlerrm; end;
+  end if;
+  if sh is not null and clinic_finance.shift_cash(sh) < 5 then
+    perform clinic_finance.post('collection', gen_random_uuid(), 'dry-run seed cash (rolled back)', sh, '1111', '2150', 10);
+  end if;
+  c0 := clinic_finance.shift_cash(sh);
+  execute 'set local role authenticated'; hint := null; r := null;
+  begin r := public.clinic_reception_pharmacy_buy(ws, jsonb_build_object('order_id', ord, 'location_id', loc, 'item_id', it, 'quantity', 1, 'unit_cost', 1, 'pharmacy', 'dry-run صيدلية', 'paid_from', 'drawer', 'receipt_path', rc), gen_random_uuid()); err := 'ok';
+  exception when others then err := 'ERROR ' || sqlerrm; get stacked diagnostics hint = pg_exception_hint; end;
+  execute 'reset role';
+  c1 := clinic_finance.shift_cash(sh); pid := (r->>'purchase_id')::uuid;
+  select string_agg(l.account || ':' || l.debit || '/' || l.credit, ' ' order by l.debit desc) into acc from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.source = 'pharmacy_purchase' and e.source_id = pid;
+  insert into ph_live(step, expected, actual, ok) values ('P7 my drawer, success (shift '||case when opened then 'opened in this transaction' else 'already open' end||')',
+    'posted · Dr 1131 / Cr 1111 on Mazen''s shift · cash −1',
+    err||' · '||coalesce(r->>'status','')||' · '||coalesce(acc,'no entry')||' · entry shift = his '||coalesce((select (e.shift_id = sh)::text from clinic_finance.entries e where e.source='pharmacy_purchase' and e.source_id = pid),'—')||' · cash '||c0||'→'||c1,
+    err = 'ok' and r->>'status' = 'posted' and acc = '1131:1.00/0.00 1111:0.00/1.00' and c1 = c0 - 1
+      and (select e.shift_id = sh from clinic_finance.entries e where e.source='pharmacy_purchase' and e.source_id = pid));
+
+  -- P8 another employee can't spend from Mazen's drawer: another active reception user (no shift of his own here) → refused; and the
+  --    door itself refuses Mazen's shift for a purchase that is not his
+  select a.id, a.user_id into other from public.admins a where a.active and a.user_id is not null and a.id <> mz and a.role = 'reception'
+     and not exists (select 1 from clinic_finance.shifts s where s.cashier_id = a.id and s.status = 'open' and s.ended_at is null and not s.is_main) order by a.id limit 1;
+  if other.id is not null then
+    perform set_config('request.jwt.claims', json_build_object('sub', other.user_id, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', other.user_id::text, true);
+    execute 'set local role authenticated'; hint := null;
+    begin perform public.clinic_reception_pharmacy_buy(ws, jsonb_build_object('order_id', ord, 'location_id', loc, 'item_id', it, 'quantity', 1, 'unit_cost', 1, 'pharmacy', 'dry-run صيدلية', 'paid_from', 'drawer', 'shift_id', sh, 'receipt_path', rc), gen_random_uuid()); err := 'spent';
+    exception when others then err := 'refused'; get stacked diagnostics hint = pg_exception_hint; end;
+    execute 'reset role';
+  else err := 'no other reception user'; end if;
+  insert into ph_live(step, expected, actual, ok) values ('P8 another reception user → «درج ورديتي» (even naming Mazen''s shift)', 'refused (own shift only)',
+    err||' · '||coalesce(hint,''), err = 'refused' or other.id is null);
+  insert into ph_live(step, expected, actual, ok) values ('P8b the door with Mazen''s shift for a purchase that is not a drawer purchase of his', 'false',
+    coalesce(clinic_finance.pharmacy_drawer_ok(big, sh, 600)::text,'null')||' · '||coalesce(clinic_finance.pharmacy_drawer_ok(gen_random_uuid(), sh, 1)::text,'null'),
+    not clinic_finance.pharmacy_drawer_ok(big, sh, 600) and not clinic_finance.pharmacy_drawer_ok(gen_random_uuid(), sh, 1));
+
+  -- P9 the door opened nothing else: a cash-out from the drawer with source pharmacy_purchase but no matching purchase, and an
+  --    ordinary non-pharmacy cash-out, both go through the same checks as before; the existing «مصروفات الوردية» path still works
+  perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', mazen::text, true);
+  select coalesce(to_jsonb(g)->>'direction','both') into dir from clinic_finance.shifts s join clinic_finance.registers g on g.id = s.register_id where s.id = sh;
+  begin perform clinic_finance.post('pharmacy_purchase', gen_random_uuid(), 'dry-run fake', sh, '1131', '1111', 1); err := 'POSTED';
+  exception when others then err := 'refused: ' || left(sqlerrm, 70); end;
+  insert into ph_live(step, expected, actual, ok) values ('P9a post(pharmacy_purchase) on the drawer without a matching purchase (register '||dir||')',
+    case when dir = 'receive' then 'refused' else 'same as before (register allows pay)' end, err, dir <> 'receive' or err like 'refused%');
+  begin perform clinic_finance.post('dryrun_manual', gen_random_uuid(), 'dry-run manual cash-out', sh, '5216', '1111', 1); err := 'POSTED';
+  exception when others then err := 'refused: ' || left(sqlerrm, 70); end;
+  insert into ph_live(step, expected, actual, ok) values ('P9b ordinary cash-out from the drawer (no pharmacy reference, register '||dir||')',
+    case when dir = 'receive' then 'refused as before' else 'same as before (register allows pay)' end, err, dir <> 'receive' or err like 'refused%');
+  execute 'set local role authenticated';
+  begin r := public.clinic_finance_shift_expense('spend', jsonb_build_object('token', gen_random_uuid(), 'shift_id', sh, 'item', 'tips', 'amount', 1, 'reason', 'dry-run tips', 'vendor', '')); err := 'ok';
+  exception when others then err := 'refused: ' || left(sqlerrm, 80); end;
+  execute 'reset role';
+  insert into ph_live(step, expected, actual, ok) values ('P9c «مصروفات الوردية» (tips 1.00) on the same drawer still works', 'ok (or its own limit message, as before)',
+    err||' · '||coalesce((select string_agg(l.account||':'||l.debit||'/'||l.credit,' ' order by l.debit desc) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id=e.id where e.source='shift_expense' and e.source_id=(r->>'id')::uuid),''),
+    err = 'ok' or err like 'refused: %الهامش%' or err like 'refused: %مقفول%' or err like 'refused: %الحد%');
+
+  -- P10 approval: the 600 purchase (P4) — Mazen can't approve his own; a super admin approves it; a second one is rejected with a reason
+  execute 'set local role authenticated'; hint := null;
+  begin perform public.clinic_reception_pharmacy_review(ws, 'approve', jsonb_build_object('id', big)); err := 'approved';
+  exception when others then err := 'refused'; get stacked diagnostics hint = returned_sqlstate; end;
+  execute 'reset role';
+  insert into ph_live(step, expected, actual, ok) values ('P10a Mazen approves his own 600 purchase', 'refused · 42501', err||' · '||coalesce(hint,''), err = 'refused' and hint = '42501');
+  execute 'set local role authenticated';
+  begin r := public.clinic_reception_pharmacy_buy(ws, jsonb_build_object('order_id', ord, 'location_id', loc, 'item_id', it, 'quantity', 1, 'unit_cost', 700, 'pharmacy', 'dry-run صيدلية', 'paid_from', 'employee', 'receipt_path', rc), gen_random_uuid()); big2 := (r->>'purchase_id')::uuid;
+  exception when others then big2 := null; end;
+  execute 'reset role';
+  select a.id, a.user_id into rv from public.admins a where a.active and a.user_id is not null and a.id <> mz and a.role = 'super_admin' order by a.id limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', rv.user_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', rv.user_id::text, true);
+  execute 'set local role authenticated';
+  begin perform public.clinic_reception_pharmacy_review(ws, 'approve', jsonb_build_object('id', big)); err := 'ok';
+        perform public.clinic_reception_pharmacy_review(ws, 'reject', jsonb_build_object('id', big2, 'note', 'dry-run: سعر مش منطقي')); err := err || ' · ok';
+  exception when others then err := 'ERROR ' || sqlerrm; end;
+  execute 'reset role';
+  insert into ph_live(step, expected, actual, ok) values ('P10b super admin approves the 600 / rejects a 700 with a reason', 'approved · rejected · entries already posted at purchase (not reversed)',
+    err||' · '||coalesce((select status from clinic_reception.pharmacy_purchases where id = big),'—')||' · '||coalesce((select status from clinic_reception.pharmacy_purchases where id = big2),'—')
+      ||' · entries '||(select count(*) from clinic_finance.entries e where e.source = 'pharmacy_purchase' and e.source_id in (big, big2)),
+    err = 'ok · ok' and (select status from clinic_reception.pharmacy_purchases where id = big) = 'approved' and (select status from clinic_reception.pharmacy_purchases where id = big2) = 'rejected'
+      and (select count(*) from clinic_finance.entries e where e.source = 'pharmacy_purchase' and e.source_id in (big, big2)) = 2);
+
+  -- P11 the sale price of the new temp item (info): highest buy cost × (1 + standard markup)
+  if to_regclass('clinic_finance.inventory_pricing_settings') is not null then execute 'select markup_percent from clinic_finance.inventory_pricing_settings limit 1' into mk; end if;
+  mk := coalesce(mk, (select markup from clinic_reception.items where id = tmp));
+  insert into ph_live(step, expected, actual, ok) values ('P11 temp item sale price = buy × (1 + standard markup) (info)', '2.00 × (1 + markup%)',
+    'standard markup '||coalesce(mk::text,'—')||'% · sale '||coalesce((select sale_price::text from clinic_reception.items where id = tmp),'—')||' · expected '||coalesce(round(2*(1+mk/100),2)::text,'—'),
+    (select sale_price from clinic_reception.items where id = tmp) = round(2*(1+coalesce(mk,0)/100),2));
 end $$;
 select step, expected, actual, ok from ph_live order by n;
 rollback;
