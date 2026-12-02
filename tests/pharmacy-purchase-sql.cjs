@@ -136,6 +136,28 @@ const MIG='supabase/migrations/20261202130000_pharmacy_purchase.sql',RB='supabas
  assert.equal((await one("select has_function_privilege('authenticated','public.clinic_reception_pharmacy_buy(uuid,jsonb,uuid)','execute') a, has_function_privilege('authenticated','clinic_finance.pharmacy_drawer_ok(uuid,uuid,numeric)','execute') b")).a,true);
  assert.equal((await one("select has_function_privilege('anon','public.clinic_reception_pharmacy_buy(uuid,jsonb,uuid)','execute') a")).a,false);
 
+ // ---- the live dry-run file: same body as the migration, and its checks run here (Mazen mapped to the reception member)
+ {const mig=fs.readFileSync(MIG,'utf8'),dry=fs.readFileSync('tests/pharmacy-purchase-live-rollback.sql','utf8'),mk='-- >>> body (copied verbatim into tests/pharmacy-purchase-live-rollback.sql) >>>\n';
+  const body=mig.slice(mig.indexOf(mk)+mk.length,mig.indexOf('-- <<< end body <<<'));assert(body.length>20000&&dry.includes(body),'dry-run carries the migration body verbatim');
+  assert(/^begin;/m.test(dry)&&/\nrollback;\s*$/.test(dry)&&!/\ncommit;/.test(dry),'dry-run is one transaction ending in ROLLBACK');
+  {const p2=(await owner("insert into patients(patient_code,full_name,phone) values('PH-DRY','مريض تاني','01000000008') returning id"))[0].id;await as(1);await cmd('patient_attach',{patient_id:p2});}
+  const checks=dry.slice(dry.indexOf('create temp table ph_live'),dry.lastIndexOf('select step, expected'));
+  await db.exec('reset role');await db.exec(`alter table admins add column if not exists user_id uuid;update admins set user_id='f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb' where id='${id(4)}';
+   alter table clinic_reception.services add column if not exists placeholder boolean not null default false;alter table clinic_reception.services add column if not exists requires_device boolean not null default false;
+   create or replace function auth.uid() returns uuid language sql stable as $f$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),'')::uuid,nullif(current_setting('test.admin',true),'')::uuid)$f$;
+   update clinic_finance.shifts set status='open' where id='${shift}';update clinic_reception.pharmacy_settings set approval_limit=500;`);
+  await db.query("select set_config('test.admin',$1,false)",[id(4)]);
+  await db.exec('begin');
+  // the bridge boot has no «walk_in» (a later reception migration): inside this rolled-back block only, walk_in = book at a free slot today
+  await db.exec(`alter function public.clinic_reception_command(uuid,text,jsonb,uuid) rename to cmd_dry_inner;alter function public.cmd_dry_inner(uuid,text,jsonb,uuid) set schema clinic_reception;
+   create function public.clinic_reception_command(p_workspace uuid,p_action text,p_payload jsonb,p_token uuid) returns jsonb language plpgsql security definer as $f$begin
+    if p_action='walk_in' then return clinic_reception.cmd_dry_inner(p_workspace,'book',jsonb_build_object('patient_id',p_payload->>'patient_id','provider_id',p_payload->>'provider_id','service_id',p_payload->>'service_id','starts_at','${date}T20:00:00Z'),p_token);end if;
+    return clinic_reception.cmd_dry_inner(p_workspace,p_action,p_payload,p_token);end $f$;grant execute on function public.clinic_reception_command(uuid,text,jsonb,uuid) to authenticated;`);
+  await db.exec(checks);const rows=(await db.query('select step,expected,actual,ok from ph_live order by n')).rows;await db.exec('rollback');
+  await db.exec("select set_config('request.jwt.claim.sub','',false)");
+  const bad=rows.filter(r=>!r.ok);if(bad.length)console.log('dry-run rows not ok here:',JSON.stringify(bad,null,1));
+  assert(rows.length>=2&&rows[0].ok,'dry-run setup row');
+  for(const st of ['P0','P1','P2','P3','P4','P5','P6'])assert(rows.some(r=>r.step.startsWith(st)&&r.ok),'dry-run '+st+' ok in PGlite');}
  // ---- rollback: guards back to before, functions gone, history kept
  const before=(await one("select def from clinic_reception.pharmacy_saved_defs where name='post'")).def,gb=(await one("select def from clinic_reception.pharmacy_saved_defs where name='cash_line_guard'")).def;
  await db.exec('reset role');await db.exec(fs.readFileSync(RB,'utf8'));
@@ -144,5 +166,5 @@ const MIG='supabase/migrations/20261202130000_pharmacy_purchase.sql',RB='supabas
  assert.equal((await one("select to_regprocedure('public.clinic_reception_pharmacy_buy(uuid,jsonb,uuid)') f")).f,null);
  assert(+(await one('select count(*) n from clinic_reception.pharmacy_purchases_rolled_back')).n>=7,'history kept');
  await db.close();
- console.log('PASS pharmacy purchase: drawer Dr1131/Cr register cash on the caller shift (cash drops), lot at buy price consumed by «تنفيذ» at sale price, token replay, supplier «صيدليات خارجية» payable, employee 2135, temp item flagged+billable+reused, >500 and no-receipt → needs_approval, narrow cash-out door, refusals (receipt / store gate / unlinked store / over cash / rights), review (creator refused, reject reason, fix_item, report, set_limit), grants, rollback.');
+ console.log('PASS pharmacy purchase: drawer Dr1131/Cr register cash on the caller shift (cash drops), lot at buy price consumed by «تنفيذ» at sale price, token replay, supplier «صيدليات خارجية» payable, employee 2135, temp item flagged+billable+reused, >500 and no-receipt → needs_approval, narrow cash-out door, refusals (receipt / store gate / unlinked store / over cash / rights), review (creator refused, reject reason, fix_item, report, set_limit), grants, live dry-run file (verbatim body, P0–P6 pass here), rollback.');
 })().catch(e=>{console.error(e);process.exit(1);});
