@@ -4,6 +4,7 @@
 --  2) the migration body (between the markers, without begin / commit) — its backfill runs here
 --  3) AFTER: sources (last 30 days), audit rows written, completed/cancelled left for «تصحيح المصدر»
 --  4) forward check: one booked 'unknown' Masa-linked appointment whose Masa row has NO method gets method 6 (Vezeeta) → source vezeeta
+--  5) P1: a real open كشف order becomes a Masa Vezeeta booking → source set → executed by a reception user → fee after the platform cut
 begin;
 set local lock_timeout = '5s';
 create temp table mas_live(n serial, step text, value text);
@@ -211,6 +212,52 @@ do $$ declare e uuid; m text; a uuid; s text; begin
   update clinic_reception.masa_bookings set booking_method_id = 6, booking_method = 'Vezeeta (dry-run)', source_kind = 'vezeeta' where official_booking_id = m;
   select source into s from clinic_reception.appointments where id = a;
   insert into mas_live(step, value) values ('forward check · method arrives later → appointment source (expect vezeeta)', s);
+end $$;
+-- P1 (owner 2026-12-02 «المهم انها تشتغل صح في اللي جاي»): a real open live كشف / استشارة order whose booking is 'unknown' becomes
+--    a Masa Vezeeta booking (booking_method_id 6 arrives) → the trigger sets the source → a REAL reception user (Mazen if present)
+--    executes it → the doctor fee is (net − Vezeeta's month_end_parties percent) × agreement rate (platform_doctor_fee). Rolled back.
+do $$ declare od record; rec uuid; rec_name text; md int; pct numeric; s text; fee numeric; rate numeric; exp numeric; off text := 'ZZ-DRY-FEE-1';
+begin
+  select a.user_id, a.name into rec, rec_name from public.admins a where a.active and a.user_id is not null and coalesce(a.name, '') <> 'Admin Test'
+     and public.has_role_for(a.id, 'reception') order by (a.name like '%مازن%') desc, a.id limit 1;
+  select o0.id, o0.workspace_id, o0.provider_id, v.appointment_id ap, ap.starts_at, ap.ends_at,
+         round(o0.price * o0.quantity, 2) - round(o0.price * o0.quantity * o0.discount / 100, 2) net
+    into od
+    from clinic_reception.orders o0 join clinic_reception.workspaces w on w.id = o0.workspace_id and w.mode = 'live'
+    join clinic_reception.visits v on v.id = o0.visit_id join clinic_reception.appointments ap on ap.id = v.appointment_id and ap.service_id = o0.service_id
+    join clinic_reception.services s on s.id = o0.service_id join clinic_reception.providers p on p.id = o0.provider_id
+    join clinic_reception.doctor_agreements g on g.id = o0.agreement_id and not g.deduct_material_cost
+   where o0.status = 'ordered' and o0.entitlement_id is null and coalesce(clinic_reception.consult_kind(s.name), '') in ('K', 'S')
+     and coalesce(ap.source, 'unknown') = 'unknown' and coalesce(ap.discount_kind, '') <> 'vezeeta' and ap.status = 'arrived'
+     and jsonb_array_length(coalesce(o0.snapshot->'bom', '[]'::jsonb)) = 0
+     and not exists (select 1 from clinic_reception.external_bookings e where e.appointment_id = ap.id)
+   order by o0.created_at desc limit 1;
+  if rec is null or od.id is null then
+    insert into mas_live(step, value) values ('P1 Vezeeta fee check', 'skipped — ' || case when rec is null then 'no reception login' else 'no open unknown كشف order' end); return; end if;
+  select masa_doctor_id into md from clinic_reception.masa_doctor_links order by masa_doctor_id limit 1;
+  select percent into pct from clinic_finance.month_end_parties where key = 'vezeeta';
+  -- the Masa booking arrives with its method (as the agent's masa_import would store it) and is linked to the appointment
+  insert into clinic_reception.masa_bookings(official_booking_id, workspace_id, masa_doctor_id, provider_id, starts_at, ends_at, booking_method_id, booking_method, source_kind)
+    values (off, od.workspace_id, md, od.provider_id, od.starts_at, od.ends_at, 6, 'Vezeeta (dry-run)', 'vezeeta');
+  insert into clinic_reception.external_bookings(source, external_id, official_booking_id, provider_id, day, starts_at, ends_at, state, appointment_id)
+    values ('masa', off, off, od.provider_id, clinic_reception.cairo_day(od.starts_at), od.starts_at, od.ends_at, 'merged', od.ap);
+  select source into s from clinic_reception.appointments where id = od.ap;
+  insert into mas_live(step, value) values ('P1a Masa Vezeeta linked → appointment source (expect vezeeta)', coalesce(s, 'null'));
+  -- executed by the reception user
+  perform set_config('request.jwt.claims', json_build_object('sub', rec, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', rec::text, true);
+  execute 'set local role authenticated';
+  perform public.clinic_reception_command(od.workspace_id, 'execute', jsonb_build_object('id', od.id, 'provider_id', coalesce(od.provider_id::text, '')), gen_random_uuid());
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  select z.doctor_fee, g.rate into fee, rate from clinic_reception.orders z join clinic_reception.doctor_agreements g on g.id = z.agreement_id where z.id = od.id;
+  exp := round(greatest(0, od.net - round(od.net * coalesce(pct, 0) / 100, 2)) * rate / 100, 2);
+  insert into mas_live(step, value) values ('P1b executed by ' || case when rec_name like '%مازن%' then 'Mazen' else 'a reception user' end ||
+    ' · net ' || od.net || ' · Vezeeta ' || coalesce(pct::text, 'no percent!') || '% · rate ' || rate || '% → doctor fee (expect ' || exp || ')',
+    fee::text || case when fee = exp and coalesce(pct, 0) > 0 then ' ✓ after the platform cut' else ' ✗' end);
+exception when others then
+  execute 'reset role';
+  insert into mas_live(step, value) values ('P1 Vezeeta fee check', 'error: ' || sqlerrm);
 end $$;
 select step, value from mas_live order by n;
 rollback;
