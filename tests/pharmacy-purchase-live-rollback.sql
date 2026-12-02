@@ -456,10 +456,11 @@ begin
   insert into ph_live(step, expected, actual, ok) values ('P4 one purchase of 600 (> 500)', 'needs_approval', err||' · '||coalesce(r->>'status','')||' · '||coalesce(r->>'approval_reason',''),
     err = 'ok' and r->>'status' = 'needs_approval');
 
-  -- P5 «تنفيذ» consumes the temp item at its sale price
+  -- P5 «تنفيذ» consumes the temp item at its sale price (a nurse is named as performer: harmless before «مين نفّذ الخدمة؟» #1069, required by it for nursing services)
   select amount into inv0 from clinic_reception.invoices where order_id = ord;
   execute 'set local role authenticated';
-  begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', ord, 'location_id', loc, 'additional_confirmed', true, 'materials', jsonb_build_array(jsonb_build_object('item_id', tmp, 'quantity', 1)), 'material_note', 'dry-run'), gen_random_uuid()); err := 'ok';
+  begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', ord, 'location_id', loc, 'additional_confirmed', true, 'materials', jsonb_build_array(jsonb_build_object('item_id', tmp, 'quantity', 1)), 'material_note', 'dry-run')
+      || coalesce((select jsonb_build_object('performer_id', a.id) from public.admins a where a.active and a.role in ('nursing','head_nursing') order by a.role = 'nursing' desc limit 1), '{}'::jsonb), gen_random_uuid()); err := 'ok';
   exception when others then err := 'ERROR ' || sqlerrm; end;
   execute 'reset role';
   select o.status into st from clinic_reception.orders o where o.id = ord;
