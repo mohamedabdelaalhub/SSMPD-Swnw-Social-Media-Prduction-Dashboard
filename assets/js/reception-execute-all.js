@@ -197,8 +197,8 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
    return x;});
   var out={visit_id:v.id,orders:orders,location_id:f.location_id.value||null,material_note:f.material_note.value||null,additional_confirmed:f.additional_confirmed.value==='true'};
   if(p.dev)out.device_id=f.device_id.value;if(p.meter&&p.nm){out.no_meter=true;var ev=root.querySelector('input[name="session_evidence"]');if(ev&&ev.value)out.evidence=ev.value;}return out;}
- var root=c.modal(title,body,function(vals,key){var pl;try{pl=payload();}catch(x){return Promise.reject(x);}return c.command('execute_many',pl,key);},function(r){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show('اتنفّذت '+((r&&r.executed)||'')+' خدمات','success');},{ok:'✓ نفّذ '+list.length+' خدمات'});
- if(!root)return null;root.classList.add('xall-modal');root.setAttribute('data-xall-modal','');
+ var root=c.modal(title,body,function(vals,key){var pl;try{pl=payload();}catch(x){return Promise.reject(x);}var npf=root.querySelector('[name="performer_id"]');if(npf&&npf.value)pl.performer_id=npf.value;return c.command('execute_many',pl,key);},function(r){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show('اتنفّذت '+((r&&r.executed)||'')+' خدمات','success');},{ok:'✓ نفّذ '+list.length+' خدمات'});
+ if(!root)return null;root.classList.add('xall-modal');root.setAttribute('data-xall-modal','');if(w.SSMPDNursePerformer)w.SSMPDNursePerformer.attach(root,c,list);/* «مين نفّذ الخدمة؟» (owner 2026-12-02) */
  var form=root.querySelector('form');
  root.querySelectorAll('[data-xall-on]').forEach(function(cb){cb.onchange=function(){rebuildMats();paint();};});
  var q=root.querySelector('[data-xall-q]');if(q)q.oninput=function(){var t=q.value.trim();root.querySelectorAll('[data-xall-row]').forEach(function(r){r.hidden=!!t&&r.textContent.indexOf(t)<0;});};
