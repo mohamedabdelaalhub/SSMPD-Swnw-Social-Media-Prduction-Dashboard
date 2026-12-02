@@ -67,3 +67,23 @@
 .rx-ab-item.rx-ab-told{border-color:#CFE6D9;background:#F7FCF9}
 .rx-ab-tm{font-size:18px;color:#0F369D}
 .rx-ab-call{text-decoration:none}
+/* «مصدر حجوزات ماسا» (2026-12-01) — masa-booking-source.js */
+.rx-ms-src{background:#FFF4EE;color:#B8461A;border:1px solid #F8D3C2}
+.rx-ms-ref{background:#E6F8F9;color:#00737B;border:1px solid #B6E9EC}
+.rx-ab-sync .rx-ms-open.btn{min-height:30px;padding:3px 12px;border-radius:99px;border:1px solid #0F369D;background:#fff;color:#0F369D;font-size:12px;font-weight:700;margin-inline-start:auto}
+.rx-ms-modal{width:min(640px,100%)}
+.rx-ms-pills{display:flex;gap:6px;flex-wrap:wrap}
+.rx-ms-pill{border:1px solid #D5DEEE;border-radius:99px;padding:4px 14px;font:inherit;font-size:13px;background:#fff;color:#16212E;cursor:pointer;min-height:34px}
+.rx-ms-pill.is-on{background:#0F369D;color:#fff;border-color:#0F369D}
+.rx-ms-rows{display:grid;gap:2px}
+.rx-ms-row,.rx-ms-doc{display:grid;grid-template-columns:minmax(110px,1fr) 2fr 44px;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid #EEF1F6;background:none;padding:9px 6px;font:inherit;color:#16212E;text-align:start;cursor:pointer;min-height:40px}
+.rx-ms-row.is-on{background:#F7F9FC}
+.rx-ms-bar{height:8px;border-radius:99px;background:#EEF3FF;overflow:hidden}.rx-ms-bar i{display:block;height:100%;background:#0F369D;border-radius:99px}
+.rx-ms-row.is-unk .rx-ms-bar i{background:#B9C2D0}
+.rx-ms-n{direction:ltr;text-align:left;font-weight:700}
+.rx-ms-docs{display:grid;padding-inline-start:18px}
+.rx-ms-doc{grid-template-columns:1fr 44px;color:#3B4658;font-size:13px}
+.rx-ms-doc.is-on{background:#F7F9FC}
+.rx-ms-names{list-style:none;margin:0 0 6px;padding:6px 12px;display:grid;gap:4px;background:#F7F9FC;border-radius:10px}
+.rx-ms-names li{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.rx-ms-names small{color:#5B6676}
+.rx-ms-empty,.rx-ms-note{color:#5B6676;font-size:12px;margin:0}
