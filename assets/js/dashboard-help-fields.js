@@ -13256,6 +13256,33 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: الممرضة التانية هي اللي ركبت المحلول",
+      "labels": [
+        "مثلاً: الممرضة التانية هي اللي ركبت المحلول"
+      ],
+      "text": "سبب تعديل المنفّذ (3 حروف على الأقل). التعديل لرئيسة التمريض أو الإدارة بس، وبيتسجل مين عدّله وامتى.",
+      "article": "nurse-performer",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مين نفّذ الخدمة فعلاً؟",
+      "labels": [
+        "مين نفّذ الخدمة فعلاً؟",
+        "الممرض/ة"
+      ],
+      "text": "الممرض أو الممرضة اللي عمل الخدمة فعلاً. الخدمة بتتحسب في تارجته، واللي داس «تنفيذ» بيفضل متسجل.",
+      "article": "nurse-performer",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الوردية من الساعة",
       "labels": [
         "الوردية من الساعة"
@@ -25358,9 +25385,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2212,
-    "labels": 1618,
-    "files": 188,
-    "groups": 1733
+    "definitions": 2216,
+    "labels": 1620,
+    "files": 189,
+    "groups": 1735
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

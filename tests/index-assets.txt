@@ -15,6 +15,7 @@ assets/css/comments-workspace.css
 assets/css/comments-expert.css
 assets/css/mediabuyer-expert.css
 assets/css/multi-service-pick.css
+assets/css/nurse-performer.css
 assets/css/performance-expert.css
 assets/css/content-proofreading.css
 assets/css/contract-marketing.css
@@ -223,6 +224,7 @@ assets/js/finance-today.js
 assets/js/finance-treasury.js
 assets/js/fix-visit.js
 assets/js/multi-service-pick.js
+assets/js/nurse-performer.js
 assets/js/reception-follow-up.js
 assets/js/home-charts.js
 assets/js/hr-actions.js
