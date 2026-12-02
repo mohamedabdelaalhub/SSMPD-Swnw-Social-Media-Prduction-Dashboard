@@ -219,11 +219,12 @@ end $$;
 --    a live patient, and a REAL reception user (Mazen if present). Two new bookings of that service:
 --      a) MANUAL — Mazen books with source 'vezeeta' (the required source) through clinic_reception_command('book');
 --      b) MASA   — an 'unknown' booking linked to a Masa booking whose method is 6 (Vezeeta) → the trigger sets the source.
+--         (official id ZZ-DRY-FEE-B-<epoch>; the existing enqueue trigger's external_bookings row is linked, not inserted twice)
 --    Each is arrived (visit + order rows as postgres, like the other fee dry-runs), then executed by the reception user, and the doctor
 --    fee is compared with (net − Vezeeta's month_end_parties percent) × agreement rate. The unrelated shift guard is stubbed in this
 --    transaction only if the reception user has no open shift.
 do $$ declare rec uuid; rec_name text; me uuid; ws uuid; base record; pat uuid; svc record; slot timestamptz; r jsonb; err text;
-  ap_a uuid; ap_b uuid; v uuid; o uuid; md int; pct numeric; g jsonb; x record; fee numeric; rate numeric; exp numeric; net numeric; src text;
+  ap_a uuid; ap_b uuid; v uuid; o uuid; off text := 'ZZ-DRY-FEE-B-' || floor(extract(epoch from clock_timestamp()))::bigint; md int; pct numeric; g jsonb; x record; fee numeric; rate numeric; exp numeric; net numeric; src text;
 begin
   select a.user_id, a.name, a.id into rec, rec_name, me from public.admins a where a.active and a.user_id is not null and coalesce(a.name, '') <> 'Admin Test'
      and public.has_role_for(a.id, 'reception') order by (a.name like '%مازن%') desc, a.id limit 1;
@@ -266,10 +267,12 @@ begin
     values (ws, pat, base.provider_id, svc.id, coalesce(slot, now() + interval '1 day') + interval '3 hours', coalesce(slot, now() + interval '1 day') + interval '3 hours 15 minutes', 'booked', me)
     returning id into ap_b;
   insert into clinic_reception.masa_bookings(official_booking_id, workspace_id, masa_doctor_id, provider_id, starts_at, ends_at, booking_method_id, booking_method, source_kind)
-    select 'ZZ-DRY-FEE-1', ws, md, base.provider_id, a.starts_at, a.ends_at, 6, 'Vezeeta (dry-run)', 'vezeeta' from clinic_reception.appointments a where a.id = ap_b;
+    select off, ws, md, base.provider_id, a.starts_at, a.ends_at, 6, 'Vezeeta (dry-run)', 'vezeeta' from clinic_reception.appointments a where a.id = ap_b;
+  -- the existing masa_bookings enqueue trigger may already have made the external_bookings row (source masa, external_id = off): link it
   insert into clinic_reception.external_bookings(source, external_id, official_booking_id, provider_id, day, starts_at, ends_at, state, appointment_id)
-    select 'masa', 'ZZ-DRY-FEE-1', 'ZZ-DRY-FEE-1', base.provider_id, clinic_reception.cairo_day(a.starts_at), a.starts_at, a.ends_at, 'booked', a.id
-      from clinic_reception.appointments a where a.id = ap_b;
+    select 'masa', off, off, base.provider_id, clinic_reception.cairo_day(a.starts_at), a.starts_at, a.ends_at, 'booked', a.id
+      from clinic_reception.appointments a where a.id = ap_b
+  on conflict (source, external_id) do update set appointment_id = excluded.appointment_id, state = 'booked', review_kind = null, reason = null, updated_at = now();
   insert into mas_live(step, value) values ('P1b Masa method 6 linked → stored source (expect vezeeta)', (select source from clinic_reception.appointments where id = ap_b));
   -- arrive both (visit + order rows as postgres) and execute as the reception user
   g := clinic_reception.shift_guard_state();
