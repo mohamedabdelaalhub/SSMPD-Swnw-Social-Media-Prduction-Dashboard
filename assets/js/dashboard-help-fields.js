@@ -13154,6 +13154,33 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: سكر، CBC، 1203",
+      "labels": [
+        "مثلاً: سكر، CBC، 1203",
+        "ابحث بالاسم أو الكود (عربي أو إنجليزي)"
+      ],
+      "text": "اكتب جزء من اسم التحليل أو الخدمة بالعربي أو الإنجليزي أو كودها؛ القايمة بتصغر وعلاماتك بتفضل زي ما هي.",
+      "article": "reception-multi-pick",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الطبيب / الجهة المنفذة (لكل المختار)",
+      "labels": [
+        "الطبيب / الجهة المنفذة (لكل المختار)"
+      ],
+      "text": "الطبيب أو المعمل اللي هينفذ كل الخدمات المختارة. المعمل بيتختار لوحده لو موجود؛ غيّره لو الخدمات لطبيب تاني.",
+      "article": "reception-multi-pick",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الوردية من الساعة",
       "labels": [
         "الوردية من الساعة"
@@ -25316,9 +25343,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2204,
-    "labels": 1615,
-    "files": 186,
-    "groups": 1730
+    "definitions": 2207,
+    "labels": 1618,
+    "files": 187,
+    "groups": 1732
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
