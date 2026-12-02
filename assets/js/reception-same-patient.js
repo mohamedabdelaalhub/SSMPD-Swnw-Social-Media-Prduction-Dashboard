@@ -5,7 +5,7 @@
 //  • زرار «التفاصيل» على كل موعد في تشغيل اليوم بيفتح نافذة بتفاصيل الحجز.
 (function(){
   var STATUS={booked:'محجوز',arrived:'وصل',completed:'خلص',cancelled:'ملغي',no_show:'محضرش'};
-  var SOURCE={unknown:'غير معروف',whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستجرام',phone:'تليفون',walk_in:'حضور مباشر',website:'الموقع',referral:'ترشيح',doctor_referral:'تحويل من دكتور'};
+  var SOURCE={unknown:'غير معروف',whatsapp:'واتساب',facebook:'فيسبوك',instagram:'إنستجرام',phone:'تليفون',walk_in:'حضور مباشر',website:'الموقع',referral:'ترشيح',doctor_referral:'تحويل من دكتور',own_patient:'مريض الدكتور نفسه'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function hm(iso){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso));}catch(e){return '';}}
   function day(iso){try{return new Date(iso).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'numeric'});}catch(e){return '';}}

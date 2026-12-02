@@ -355,3 +355,6 @@
 .rx-src-b.is-doc{border-color:#B6E9EC;background:#F2FBFC}
 .rx-src-b.is-doc.is-on{background:#0F369D;border-color:#0F369D;color:#fff}
 .rx-src .rrf.rx-src-ref{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;margin:0}
+/* «مريض الدكتور نفسه» (owner 2026-12-02): the owner doctor picker under the buttons */
+.rx-src-own{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;display:grid;gap:6px}
+.rx-src-own label{display:grid;gap:4px;font-weight:700;font-size:13px}

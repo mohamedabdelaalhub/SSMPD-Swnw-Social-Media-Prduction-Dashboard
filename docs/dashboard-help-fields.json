@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2242,
-    "labels": 1639,
+    "definitions": 2244,
+    "labels": 1641,
     "files": 191,
-    "groups": 1753
+    "groups": 1755
   },
   "fields": [
     {
@@ -5852,6 +5852,16 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "9f7c8b4c902b28788295895663369a2c107b96557b2a3741e8c70ee5bf46f1d4"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "نسبة الدكتور لمرضاه («مريض الدكتور نفسه») — اختياري",
+      "name": "own_patient_rate",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "own-patient-rate",
+      "text_sha256": "beb3d4c7d62cb91a65918f8fda5abbc6f41fb4ad554f8ebd756ae84e9f3dc14c"
     },
     {
       "file": "finance-doctors.js",
@@ -15963,6 +15973,16 @@
       "tab": "reception_services",
       "article": "booking-source",
       "text_sha256": "966586d45d522281cdf6edc463031e0d4342b9d1887c62dde3345ba2ad10b11b"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "الدكتور صاحب المريض *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "own-patient-rate",
+      "text_sha256": "4e54b28b0f8cbb4f5e32a160302c6cdc813e4ba19d3718b321f7414ff42a7735"
     },
     {
       "file": "reception-workspace.js",

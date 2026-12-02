@@ -7,7 +7,7 @@
 var SM=window.SSMPDShiftMovements;if(!SM||SM.__day)return;
 var ORIG=SM.mount;
 var M={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
-var SRC={unknown:'مباشر',whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',website:'الموقع',meta_form:'فورم ميتا',phone:'تليفون',referral:'ترشيح',doctor_referral:'تحويل من دكتور',walk_in:'حضور مباشر',tiktok:'تيك توك',google:'جوجل'};
+var SRC={unknown:'مباشر',whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',website:'الموقع',meta_form:'فورم ميتا',phone:'تليفون',referral:'ترشيح',doctor_referral:'تحويل من دكتور',own_patient:'مريض الدكتور نفسه',walk_in:'حضور مباشر',tiktok:'تيك توك',google:'جوجل'};
 var KIND={staff:'خصم العاملين بالمركز',vezeeta:'فيزيتا',family:'كارت العيلة',syndicate:'نقابة / جهة',special:'خاص'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n(v){return Number(v||0);}
