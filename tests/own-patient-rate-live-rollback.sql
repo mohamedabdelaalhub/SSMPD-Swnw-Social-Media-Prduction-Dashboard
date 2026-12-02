@@ -129,7 +129,7 @@ do $$ declare x record; begin
 end $$;
 -- >>> END migration body <<<
 do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; me uuid; ws uuid; c record; prov uuid; svc record; pat uuid; slot timestamptz;
-  err text; r jsonb; ap_c uuid; ap_o uuid; x record; v uuid; o uuid; g jsonb; fee numeric; net numeric; rate numeric; exp numeric;
+  err text; r jsonb; ap_c uuid; ap_o uuid; dur interval; c_at timestamptz; x record; v uuid; o uuid; g jsonb; fee numeric; net numeric; rate numeric; exp numeric;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select id into me from public.admins where user_id = mazen;
@@ -146,22 +146,23 @@ begin
    where s.workspace_id = ws and s.active and not coalesce(s.placeholder, false) and jsonb_array_length(coalesce(to_jsonb(s)->'bom', '[]'::jsonb)) = 0
      and (s.code = c.service_scope or 'قسم:' || s.department = c.service_scope) order by (s.code = c.service_scope) desc, s.price desc limit 1;
   select id into pat from clinic_reception.patients where workspace_id = ws order by created_at desc limit 1;
+  dur := make_interval(mins => greatest(coalesce(svc.minutes, 15), 5));   -- the service length (a 60-minute service needs a 60-minute room)
   if prov is null or svc.id is null or pat is null then
     insert into op_live(step, expected, actual, ok) values ('fixture', 'her provider + a service of the contract + a patient', 'missing: ' ||
       case when prov is null then 'provider ' else '' end || case when svc.id is null then 'service ' else '' end || case when pat is null then 'patient' else '' end, false); return; end if;
   select t into slot from clinic_reception.availability av
-   cross join lateral generate_series(greatest(av.starts_at, date_trunc('hour', now()) + interval '1 hour'), av.ends_at - interval '90 minutes', interval '5 minutes') t
+   cross join lateral generate_series(greatest(av.starts_at, date_trunc('hour', now()) + interval '1 hour'), av.ends_at - (2 * dur + interval '25 minutes'), interval '5 minutes') t
    where av.provider_id = prov and av.ends_at > now() + interval '2 hours' and av.starts_at < now() + interval '14 days'
      and not exists (select 1 from clinic_reception.appointments a where a.provider_id = prov and a.status not in ('cancelled', 'no_show')
-                      and a.starts_at < t + interval '90 minutes' and a.ends_at > t - interval '10 minutes')
+                      and a.starts_at < t + 2 * dur + interval '25 minutes' and a.ends_at > t - interval '10 minutes')
    order by t limit 1;
   -- no free time in her hours: any time in the next 30 days with nothing of hers from 10 minutes before to 80 minutes after
-  -- (room for both fixture bookings + the 5-minute gap guard); used only by the postgres fallback rows below
+  -- (room for both fixture bookings: the service length twice + the 5-minute gap guard); used only by the postgres fallback rows below
   if slot is null then
     select t into slot from generate_series(date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '30 days', interval '30 minutes') t
      where extract(hour from t at time zone 'Africa/Cairo') between 10 and 20
        and not exists (select 1 from clinic_reception.appointments a where a.provider_id = prov and a.status not in ('cancelled', 'no_show')
-                        and a.starts_at < t + interval '80 minutes' and a.ends_at > t - interval '10 minutes')
+                        and a.starts_at < t + 2 * dur + interval '25 minutes' and a.ends_at > t - interval '10 minutes')
      order by t limit 1;
   end if;
   -- as Mazen: RPCs only
@@ -178,7 +179,7 @@ begin
       'starts_at', slot, 'source', 'own_patient', 'patient_owner_provider_id', prov, 'payer_kind', 'cash', 'same_day_ok', true), gen_random_uuid()); ap_o := (r->>'id')::uuid;
   exception when others then err := sqlerrm; end;
   begin r := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc.id,
-      'starts_at', slot + interval '40 minutes', 'source', 'phone', 'payer_kind', 'cash', 'same_day_ok', true), gen_random_uuid()); ap_c := (r->>'id')::uuid;
+      'starts_at', slot + dur + interval '10 minutes', 'source', 'phone', 'payer_kind', 'cash', 'same_day_ok', true), gen_random_uuid()); ap_c := (r->>'id')::uuid;
   exception when others then null; end;
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
@@ -186,11 +187,13 @@ begin
     err || ' · owner ' || coalesce((select (patient_owner_provider_id = prov)::text from clinic_reception.appointments where id = ap_o), 'n/a'),
     err = 'ok' and (select patient_owner_provider_id = prov from clinic_reception.appointments where id = ap_o));
   -- a booking gate unrelated to this change (slot / Masa grid): the same rows as postgres so the fee part still runs
+  -- the center booking goes after the own-patient one as it really ended (+ 10 minutes > the 5-minute gap guard)
+  c_at := coalesce((select ends_at from clinic_reception.appointments where id = ap_o), slot + dur) + interval '10 minutes';
   begin
     if ap_o is null then insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, patient_owner_provider_id, created_by)
-      values (ws, pat, prov, svc.id, slot, slot + interval '15 minutes', 'booked', 'own_patient', prov, me) returning id into ap_o; end if;
+      values (ws, pat, prov, svc.id, slot, slot + dur, 'booked', 'own_patient', prov, me) returning id into ap_o; end if;
     if ap_c is null then insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by)
-      values (ws, pat, prov, svc.id, slot + interval '40 minutes', slot + interval '55 minutes', 'booked', 'phone', me) returning id into ap_c; end if;
+      values (ws, pat, prov, svc.id, c_at, c_at + dur, 'booked', 'phone', me) returning id into ap_c; end if;
   exception when others then
     insert into op_live(step, expected, actual, ok) values ('fixture bookings (postgres fallback)', 'two rows', 'error: ' || sqlerrm || ' · slot ' || coalesce(slot::text, 'none'), false);
     return;
