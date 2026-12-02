@@ -13229,6 +13229,33 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: سكر، CBC، 1203",
+      "labels": [
+        "مثلاً: سكر، CBC، 1203",
+        "ابحث بالاسم أو الكود (عربي أو إنجليزي)"
+      ],
+      "text": "اكتب جزء من اسم التحليل أو الخدمة بالعربي أو الإنجليزي أو كودها؛ القايمة بتصغر وعلاماتك بتفضل زي ما هي.",
+      "article": "reception-multi-pick",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الطبيب / الجهة المنفذة (لكل المختار)",
+      "labels": [
+        "الطبيب / الجهة المنفذة (لكل المختار)"
+      ],
+      "text": "الطبيب أو المعمل اللي هينفذ كل الخدمات المختارة. المعمل بيتختار لوحده لو موجود؛ غيّره لو الخدمات لطبيب تاني.",
+      "article": "reception-multi-pick",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: الممرضة التانية هي اللي ركبت المحلول",
       "labels": [
         "مثلاً: الممرضة التانية هي اللي ركبت المحلول"
@@ -25570,9 +25597,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2235,
-    "labels": 1634,
-    "files": 189,
-    "groups": 1749
+    "definitions": 2238,
+    "labels": 1637,
+    "files": 190,
+    "groups": 1751
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
