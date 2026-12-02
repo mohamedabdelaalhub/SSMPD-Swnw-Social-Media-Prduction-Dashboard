@@ -4,7 +4,10 @@
 --   C2 SUGGESTED setting, in this transaction only: own_patient_rate 70 on her active 60% percent contract (the real change goes
 --      through the normal contract request + review)
 --   B1 Mazen books «مريض الدكتور نفسه» with no owner → refused · B2 with her as owner → stored
---   F1 center case (source phone) executed by Mazen → fee = net × 60%      F2 her own patient executed by Mazen → fee = net × 70%
+--   F1 center case (source phone), a «كشف», executed by Mazen → fee = net × 60%
+--   F2 her own patient, a «كشف», executed by Mazen → fee = net × 70%
+--   F3 the same own patient, another service of her contract that is NOT a كشف (جلسة / استشارة / متابعة …) → normal rate net × 60%
+--      (owner 2026-12-02: «زيادة مريض الدكتور نفسه على الكشف فقط»)
 begin;
 set local lock_timeout = '5s';
 create temp table op_live(n serial, step text, expected text, actual text, ok boolean);
@@ -24,7 +27,9 @@ grant insert, select on op_live to authenticated; grant usage on sequence op_liv
 --   * the doctor fee (clinic_reception.service_operation 'execute', ONE line patched in place, exact anchor checked once, previous
 --     definition saved): the agreement rate becomes clinic_reception.fee_rate(order, agreement.finance_contract_id, agreement.rate) =
 --     the contract's own_patient_rate when the booking's source is 'own_patient' AND the order's doctor is the patient's owner AND the
---     contract has one; otherwise the same rate as today. Everything else in the line (net − platform cut − referral − material) is
+--     executed service is a «كشف» (clinic_reception.consult_kind K — owner 2026-12-02: «زيادة مريض الدكتور نفسه على الكشف فقط»; a
+--     session, استشارة, متابعة or any other service of the same patient keeps the normal rate) AND the contract has one; otherwise the
+--     same rate as today. Everything else in the line (net − platform cut − referral − material) is
 --     unchanged, so the usual deductions come off first.
 -- Nothing existing is removed. Applies after 20261202220000 (it wraps the command as that file leaves it).
 -- Rollback: supabase/rollbacks/20261202230000_own_patient_rate.rollback.sql
@@ -35,7 +40,8 @@ do $$ declare d text; begin
     raise exception 'طبّق 20261202220000 (تحويل من دكتور) الأول'; end if;
   if to_regprocedure('clinic_reception.command_before_own_patient(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if not exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'doctor_contracts' and column_name = 'fee_kind')
-     or not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'doctor_agreements' and column_name = 'finance_contract_id') then
+     or not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'doctor_agreements' and column_name = 'finance_contract_id')
+     or to_regprocedure('clinic_reception.consult_kind(text)') is null then
     raise exception 'عقود الأتعاب الثابتة / ربط العقد بالاتفاقية غير موجودة'; end if;
   d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
   if (length(d) - length(replace(d, '*agreement.rate/100,2);', ''))) / length('*agreement.rate/100,2);') <> 1
@@ -77,8 +83,10 @@ language sql stable security definer set search_path = pg_catalog, public as $$
       from clinic_reception.orders o
       join clinic_reception.visits v on v.id = o.visit_id
       join clinic_reception.appointments a on a.id = v.appointment_id
+      join clinic_reception.services s on s.id = o.service_id
       join clinic_finance.doctor_contracts c on c.id = p_contract
      where o.id = p_order and a.source = 'own_patient' and a.patient_owner_provider_id = o.provider_id
+       and clinic_reception.consult_kind(s.name) = 'K'
        and c.fee_kind = 'percent' and c.own_patient_rate is not null), p_rate) $$;
 revoke all on function clinic_reception.fee_rate(uuid, uuid, numeric) from public, anon, authenticated;
 
@@ -128,7 +136,7 @@ do $$ declare x record; begin
   execute 'revoke all on function clinic_reception.command_before_own_patient(uuid,text,jsonb,uuid) from public, anon, authenticated';
 end $$;
 -- >>> END migration body <<<
-do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; me uuid; ws uuid; c record; prov uuid; svc record; pat uuid; slot timestamptz;
+do $$ declare mazen uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; me uuid; ws uuid; c record; prov uuid; svc record; svc2 record; pat uuid; slot timestamptz;
   err text; r jsonb; ap_c uuid; ap_o uuid; dur interval; c_at timestamptz; x record; v uuid; o uuid; g jsonb; fee numeric; net numeric; rate numeric; exp numeric;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
@@ -144,11 +152,16 @@ begin
   select p.id into prov from clinic_reception.providers p where p.workspace_id = ws and p.doctor_key = c.doctor_key and p.active limit 1;
   select s.id, s.price, s.minutes into svc from clinic_reception.services s
    where s.workspace_id = ws and s.active and not coalesce(s.placeholder, false) and jsonb_array_length(coalesce(to_jsonb(s)->'bom', '[]'::jsonb)) = 0
-     and (s.code = c.service_scope or 'قسم:' || s.department = c.service_scope) order by (s.code = c.service_scope) desc, s.price desc limit 1;
+     and (s.code = c.service_scope or 'قسم:' || s.department = c.service_scope) and clinic_reception.consult_kind(s.name) = 'K'
+   order by (s.code = c.service_scope) desc, s.price desc limit 1;
+  select s.id, s.name into svc2 from clinic_reception.services s
+   where s.workspace_id = ws and s.active and not coalesce(s.placeholder, false) and jsonb_array_length(coalesce(to_jsonb(s)->'bom', '[]'::jsonb)) = 0
+     and (s.code = c.service_scope or 'قسم:' || s.department = c.service_scope) and coalesce(clinic_reception.consult_kind(s.name), '') <> 'K'
+   order by s.price desc limit 1;
   select id into pat from clinic_reception.patients where workspace_id = ws order by created_at desc limit 1;
   dur := make_interval(mins => greatest(coalesce(svc.minutes, 15), 5));   -- the service length (a 60-minute service needs a 60-minute room)
   if prov is null or svc.id is null or pat is null then
-    insert into op_live(step, expected, actual, ok) values ('fixture', 'her provider + a service of the contract + a patient', 'missing: ' ||
+    insert into op_live(step, expected, actual, ok) values ('fixture', 'her provider + a كشف of the contract + a patient', 'missing: ' ||
       case when prov is null then 'provider ' else '' end || case when svc.id is null then 'service ' else '' end || case when pat is null then 'patient' else '' end, false); return; end if;
   select t into slot from clinic_reception.availability av
    cross join lateral generate_series(greatest(av.starts_at, date_trunc('hour', now()) + interval '1 hour'), av.ends_at - (2 * dur + interval '25 minutes'), interval '5 minutes') t
@@ -202,11 +215,17 @@ begin
   if coalesce((g->>'locked')::boolean, false) then
     execute 'create or replace function clinic_reception.shift_guard_check(p_workspace uuid) returns void language plpgsql as $f$ begin return; end $f$';
   end if;
-  for x in select * from (values (ap_c, 'F1 center case (source phone)', 60::numeric), (ap_o, 'F2 her own patient', 70::numeric)) t(ap, label, pct) loop
-    update clinic_reception.appointments set status = 'arrived', arrived_at = now() where id = x.ap;
-    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, opened_by) values (ws, x.ap, pat, me) returning id into v;
+  if svc2.id is null then
+    insert into op_live(step, expected, actual, ok) values ('F3 own patient, not a كشف', 'normal rate', 'skipped: her contract (' || c.service_scope || ') has no other service', true); end if;
+  for x in select * from (values (ap_c, 'F1 center case (source phone) · كشف', 60::numeric, svc.id), (ap_o, 'F2 her own patient · كشف', 70::numeric, svc.id),
+                                 (ap_o, 'F3 her own patient · ' || coalesce(svc2.name, '-') || ' (not a كشف)', null::numeric, svc2.id)) t(ap, label, pct, sid) where sid is not null loop
+    select id into v from clinic_reception.visits where appointment_id = x.ap;
+    if v is null then
+      update clinic_reception.appointments set status = 'arrived', arrived_at = now() where id = x.ap;
+      insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, opened_by) values (ws, x.ap, pat, me) returning id into v;
+    end if;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, quantity, price, snapshot, created_by)
-      select ws, v, s.id, prov, 1, s.price, to_jsonb(s), me from clinic_reception.services s where s.id = svc.id returning id into o;
+      select ws, v, s.id, prov, 1, s.price, to_jsonb(s), me from clinic_reception.services s where s.id = x.sid returning id into o;
     perform set_config('request.jwt.claims', json_build_object('sub', mazen, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', mazen::text, true);
     err := 'ok';
@@ -214,9 +233,12 @@ begin
     exception when others then err := sqlerrm; end;
     perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
     select z.doctor_fee, round(z.price * z.quantity, 2) - round(z.price * z.quantity * z.discount / 100, 2) into fee, net from clinic_reception.orders z where z.id = o;
-    exp := round(net * x.pct / 100, 2);
-    insert into op_live(step, expected, actual, ok) values (x.label || ' executed by Mazen', 'net × ' || x.pct || '% = ' || coalesce(exp::text, '?'),
-      err || ' · net ' || coalesce(net::text, '?') || ' · fee ' || coalesce(fee::text, 'null'), err = 'ok' and fee = exp);
+    -- F3: the normal rate of the agreement the order really got (no own-patient bump)
+    rate := coalesce(x.pct, (select g0.rate from clinic_reception.orders z join clinic_reception.doctor_agreements g0 on g0.id = z.agreement_id where z.id = o));
+    exp := round(net * rate / 100, 2);
+    insert into op_live(step, expected, actual, ok) values (x.label || ' executed by Mazen', 'net × ' || coalesce(rate::text, '?') || '% = ' || coalesce(exp::text, '?'),
+      err || ' · net ' || coalesce(net::text, '?') || ' · fee ' || coalesce(fee::text, 'null'), err = 'ok' and fee = exp and (x.pct is not null or rate <> 70));
+    v := null;
   end loop;
 end $$;
 select step, expected, actual, ok from op_live order by n;

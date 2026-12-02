@@ -3,7 +3,8 @@
 -- line to COMMIT after the owner approves the report (scripts/sql/doctor-contracts-own-patient-report.sql). Nothing becomes active
 -- here: every request is 'pending' until a DIFFERENT finance account approves it in «الحسابات → الأطباء» (one by one or the batch
 -- review), exactly like a revision typed on the screen.
---   * only ACTIVE PERCENT contracts that fit the rule (psych rate 60 → own 70; any other department rate 50 → own 60), with no
+--   * only ACTIVE PERCENT contracts whose scope covers a «كشف» (owner: «زيادة مريض الدكتور نفسه على الكشف فقط» — the fee itself also
+--     applies the bump to a كشف only) and that fit the rule (psych rate 60 → own 70; any other department rate 50 → own 60), with no
 --     own_patient_rate yet and no revision already pending. Everything else is listed as skipped for the owner.
 --   * terms are copied unchanged (rate, basis, base_scope, deduction, valid_to); from = tomorrow (Cairo) — the revise command refuses
 --     today or the past; a contract ending before tomorrow is skipped.
@@ -23,6 +24,8 @@ begin
     psych := coalesce(dept, '') ~ 'نفس|psych';
     own := case when psych then 70 else 60 end;
     res := case when c.status <> 'active' then 'skip: طلب مستني مراجعة'
+                when not exists (select 1 from clinic_reception.services s where s.active and clinic_reception.consult_kind(s.name) = 'K'
+                    and (s.code = c.service_scope or s.name = c.service_scope or 'قسم:' || btrim(s.department) = c.service_scope)) then 'skip: النطاق مفيهوش كشف'
                 when c.fee_kind = 'fixed' then 'skip: عقد ثابت'
                 when dept is null then 'skip: القسم مش معروف'
                 when c.rate <> case when psych then 60 else 50 end then 'skip: النسبة ' || c.rate::numeric(6,2) || '% مش زي القاعدة'

@@ -12,7 +12,9 @@
 --   * the doctor fee (clinic_reception.service_operation 'execute', ONE line patched in place, exact anchor checked once, previous
 --     definition saved): the agreement rate becomes clinic_reception.fee_rate(order, agreement.finance_contract_id, agreement.rate) =
 --     the contract's own_patient_rate when the booking's source is 'own_patient' AND the order's doctor is the patient's owner AND the
---     contract has one; otherwise the same rate as today. Everything else in the line (net − platform cut − referral − material) is
+--     executed service is a «كشف» (clinic_reception.consult_kind K — owner 2026-12-02: «زيادة مريض الدكتور نفسه على الكشف فقط»; a
+--     session, استشارة, متابعة or any other service of the same patient keeps the normal rate) AND the contract has one; otherwise the
+--     same rate as today. Everything else in the line (net − platform cut − referral − material) is
 --     unchanged, so the usual deductions come off first.
 -- Nothing existing is removed. Applies after 20261202220000 (it wraps the command as that file leaves it).
 -- Rollback: supabase/rollbacks/20261202230000_own_patient_rate.rollback.sql
@@ -24,7 +26,8 @@ do $$ declare d text; begin
     raise exception 'طبّق 20261202220000 (تحويل من دكتور) الأول'; end if;
   if to_regprocedure('clinic_reception.command_before_own_patient(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if not exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'doctor_contracts' and column_name = 'fee_kind')
-     or not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'doctor_agreements' and column_name = 'finance_contract_id') then
+     or not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'doctor_agreements' and column_name = 'finance_contract_id')
+     or to_regprocedure('clinic_reception.consult_kind(text)') is null then
     raise exception 'عقود الأتعاب الثابتة / ربط العقد بالاتفاقية غير موجودة'; end if;
   d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
   if (length(d) - length(replace(d, '*agreement.rate/100,2);', ''))) / length('*agreement.rate/100,2);') <> 1
@@ -66,8 +69,10 @@ language sql stable security definer set search_path = pg_catalog, public as $$
       from clinic_reception.orders o
       join clinic_reception.visits v on v.id = o.visit_id
       join clinic_reception.appointments a on a.id = v.appointment_id
+      join clinic_reception.services s on s.id = o.service_id
       join clinic_finance.doctor_contracts c on c.id = p_contract
      where o.id = p_order and a.source = 'own_patient' and a.patient_owner_provider_id = o.provider_id
+       and clinic_reception.consult_kind(s.name) = 'K'
        and c.fee_kind = 'percent' and c.own_patient_rate is not null), p_rate) $$;
 revoke all on function clinic_reception.fee_rate(uuid, uuid, numeric) from public, anon, authenticated;
 
