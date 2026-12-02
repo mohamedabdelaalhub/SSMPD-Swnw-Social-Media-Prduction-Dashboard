@@ -70,8 +70,8 @@ function panel(m,id){var a=T().appointments().filter(function(x){return x.id===i
 function gotoJourney(){if(w.SSMPDReception&&w.SSMPDReception.openSection)return Promise.resolve(w.SSMPDReception.openSection('journey')).catch(function(){});
  if(w.SSMPDGotoTab)w.SSMPDGotoTab('reception_services');else{var n=d.querySelector('[data-goto="reception_services"]');if(n)n.click();}return Promise.resolve();}
 function ready(ms){var end=Date.now()+(ms||10000);return new Promise(function(ok){(function tick(){if(T()&&T().ready()){ok(true);return;}if(Date.now()>end){ok(false);return;}setTimeout(tick,150);})();});}
-function open(){if(!T()){toast('شاشة «تشغيل اليوم» لسه ما اتحمّلتش — جرّب بعد ثواني.','error');return Promise.resolve(false);}
- var go=T().ready()?Promise.resolve():gotoJourney();
+function open(){/* «درج الاستقبال» from any screen (2026-12-02): today-operations.js loads with «تشغيل اليوم» — go there and wait (ready() below) instead of only a message */
+ var go=T()&&T().ready()?Promise.resolve():gotoJourney();
  return go.then(function(){return ready();}).then(function(ok){if(!ok){toast('مقدرتش أجيب حجوزات اليوم — افتح «تشغيل اليوم» وجرّب تاني.','error');return false;}picker(shell());return true;});}
 /* «زراير المريض» (patient-actions.js, 2026-11-29): open this panel straight on one patient instead of the picker. Same panel, same buttons. */
 function openFor(id){if(!T()||!T().ready())return open();var m=shell();panel(m,id);return Promise.resolve(true);}
