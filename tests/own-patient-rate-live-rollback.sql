@@ -1,7 +1,9 @@
 -- Live dry-run for 20261202230000_own_patient_rate.sql («مريض الدكتور نفسه»). ONE transaction ending in ROLLBACK, run as postgres.
 -- Needs 20261202220000 applied (else the guard stops it — run after #1078). Output: ONE table (step, expected, actual, ok), no patient names.
 --   C1 د. مريم القس's active contract(s): rate / fee kind / scope (read only)
---   C2 SUGGESTED setting, in this transaction only: own_patient_rate 70 on her active 60% percent contract (the real change goes
+--   C0 the services in each of her contracts' scopes with consult_kind (K = كشف)
+--   C2 SUGGESTED setting, in this transaction only: own_patient_rate = rate + 10 on her active percent contract that covers a كشف
+--      (60% first → 70) (the real change goes
 --      through the normal contract request + review)
 --   B1 Mazen books «مريض الدكتور نفسه» with no owner → refused · B2 with her as owner → stored
 --   F1 center case (source phone), a «كشف», executed by Mazen → fee = net × 60%
@@ -144,19 +146,32 @@ begin
   insert into op_live(step, expected, actual, ok)
     select 'C1 contract د. مريم القس', 'active', k.doctor_name || ' · ' || k.fee_kind || ' · ' || k.rate || '% · ' || k.service_scope || ' · ' || k.valid_from || '→' || k.valid_to, true
       from clinic_finance.doctor_contracts k where k.doctor_name like '%مريم%' and k.doctor_name like '%القس%' and k.status = 'active' and current_date between k.valid_from and k.valid_to;
+  -- C0 diagnostic: every active service in her contracts' scopes with its consult_kind (K = كشف — the own-patient bump and the
+  -- platform share apply to K only)
+  insert into op_live(step, expected, actual, ok)
+    select 'C0 services in ' || k.service_scope || ' (' || k.rate || '%)', 'consult_kind per service',
+           coalesce(string_agg(s.code || ' ' || s.name || ' → ' || coalesce(clinic_reception.consult_kind(s.name), '-'), ' | ' order by s.name), 'no active service'), true
+      from clinic_finance.doctor_contracts k
+      left join clinic_reception.services s on s.workspace_id = ws and s.active and (s.code = k.service_scope or s.name = k.service_scope or 'قسم:' || btrim(s.department) = btrim(k.service_scope))
+     where k.doctor_name like '%مريم%' and k.doctor_name like '%القس%' and k.status = 'active' and current_date between k.valid_from and k.valid_to
+     group by k.id, k.service_scope, k.rate;
+  -- her active percent contract that covers a كشف (60% first — the owner's psychiatry rule; else whichever she has)
   select k.* into c from clinic_finance.doctor_contracts k where k.doctor_name like '%مريم%' and k.doctor_name like '%القس%' and k.status = 'active'
-     and current_date between k.valid_from and k.valid_to and k.fee_kind = 'percent' and k.rate = 60 order by k.created_at desc limit 1;
-  if c.id is null then insert into op_live(step, expected, actual, ok) values ('C2 suggested 70%', 'an active 60% percent contract', 'none — not set, F1/F2 skipped', false); return; end if;
-  update clinic_finance.doctor_contracts set own_patient_rate = 70 where id = c.id;
-  insert into op_live(step, expected, actual, ok) values ('C2 suggested own_patient_rate (this transaction only)', '70', '70 on ' || c.service_scope, true);
+     and current_date between k.valid_from and k.valid_to and k.fee_kind = 'percent'
+     and exists (select 1 from clinic_reception.services s where s.workspace_id = ws and s.active and clinic_reception.consult_kind(s.name) = 'K'
+                  and (s.code = k.service_scope or s.name = k.service_scope or 'قسم:' || btrim(s.department) = btrim(k.service_scope)))
+   order by (k.rate = 60) desc, k.created_at desc limit 1;
+  if c.id is null then insert into op_live(step, expected, actual, ok) values ('C2 suggested own rate', 'an active percent contract that covers a كشف', 'none — see C0; F1/F2/F3 skipped', false); return; end if;
+  update clinic_finance.doctor_contracts set own_patient_rate = c.rate + 10 where id = c.id;
+  insert into op_live(step, expected, actual, ok) values ('C2 suggested own_patient_rate (this transaction only)', (c.rate + 10)::text, (c.rate + 10) || ' on ' || c.service_scope || ' (center ' || c.rate || '%)', true);
   select p.id into prov from clinic_reception.providers p where p.workspace_id = ws and p.doctor_key = c.doctor_key and p.active limit 1;
   select s.id, s.price, s.minutes into svc from clinic_reception.services s
    where s.workspace_id = ws and s.active and not coalesce(s.placeholder, false) and jsonb_array_length(coalesce(to_jsonb(s)->'bom', '[]'::jsonb)) = 0
-     and (s.code = c.service_scope or 'قسم:' || s.department = c.service_scope) and clinic_reception.consult_kind(s.name) = 'K'
+     and (s.code = c.service_scope or s.name = c.service_scope or 'قسم:' || btrim(s.department) = btrim(c.service_scope)) and clinic_reception.consult_kind(s.name) = 'K'
    order by (s.code = c.service_scope) desc, s.price desc limit 1;
   select s.id, s.name into svc2 from clinic_reception.services s
    where s.workspace_id = ws and s.active and not coalesce(s.placeholder, false) and jsonb_array_length(coalesce(to_jsonb(s)->'bom', '[]'::jsonb)) = 0
-     and (s.code = c.service_scope or 'قسم:' || s.department = c.service_scope) and coalesce(clinic_reception.consult_kind(s.name), '') <> 'K'
+     and (s.code = c.service_scope or s.name = c.service_scope or 'قسم:' || btrim(s.department) = btrim(c.service_scope)) and coalesce(clinic_reception.consult_kind(s.name), '') <> 'K'
    order by s.price desc limit 1;
   select id into pat from clinic_reception.patients where workspace_id = ws order by created_at desc limit 1;
   dur := make_interval(mins => greatest(coalesce(svc.minutes, 15), 5));   -- the service length (a 60-minute service needs a 60-minute room)
@@ -217,7 +232,7 @@ begin
   end if;
   if svc2.id is null then
     insert into op_live(step, expected, actual, ok) values ('F3 own patient, not a كشف', 'normal rate', 'skipped: her contract (' || c.service_scope || ') has no other service', true); end if;
-  for x in select * from (values (ap_c, 'F1 center case (source phone) · كشف', 60::numeric, svc.id), (ap_o, 'F2 her own patient · كشف', 70::numeric, svc.id),
+  for x in select * from (values (ap_c, 'F1 center case (source phone) · كشف', c.rate, svc.id), (ap_o, 'F2 her own patient · كشف', c.rate + 10, svc.id),
                                  (ap_o, 'F3 her own patient · ' || coalesce(svc2.name, '-') || ' (not a كشف)', null::numeric, svc2.id)) t(ap, label, pct, sid) where sid is not null loop
     select id into v from clinic_reception.visits where appointment_id = x.ap;
     if v is null then
@@ -237,7 +252,7 @@ begin
     rate := coalesce(x.pct, (select g0.rate from clinic_reception.orders z join clinic_reception.doctor_agreements g0 on g0.id = z.agreement_id where z.id = o));
     exp := round(net * rate / 100, 2);
     insert into op_live(step, expected, actual, ok) values (x.label || ' executed by Mazen', 'net × ' || coalesce(rate::text, '?') || '% = ' || coalesce(exp::text, '?'),
-      err || ' · net ' || coalesce(net::text, '?') || ' · fee ' || coalesce(fee::text, 'null'), err = 'ok' and fee = exp and (x.pct is not null or rate <> 70));
+      err || ' · net ' || coalesce(net::text, '?') || ' · fee ' || coalesce(fee::text, 'null'), err = 'ok' and fee = exp and (x.pct is not null or rate <> c.rate + 10));
     v := null;
   end loop;
 end $$;
