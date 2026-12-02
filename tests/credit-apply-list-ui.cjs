@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-29 (on the phone: «استخدام رصيد سابق للمريض» ← «الفاتورة» listed EVERY invoice, mostly paid — «انت عايز رائد فضاء…»).
 // Real browser at 390 and 1440, role RECEPTION, LIVE workspace, real reception-workspace / reception-services / reception-look /
 // select-search + the dashboard CSS. The list holds ONLY invoices still owed by a patient who has credit, each line
