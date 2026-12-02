@@ -60,6 +60,7 @@ jobs:
           node tests/booking-actions-sql.cjs
           node tests/booking-actions-dom.cjs
           node tests/booking-actions-alerts-dom.cjs
+          node tests/walkin-extras-dom.cjs
           node tests/today-service-later-arrive-dom.cjs
           node tests/finance-only-approvals-sql.cjs
           node tests/finance-only-buttons-dom.cjs
