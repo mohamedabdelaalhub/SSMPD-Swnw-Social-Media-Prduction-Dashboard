@@ -11,7 +11,7 @@
 var MAX=10*1024*1024,TYPES=['image/jpeg','image/png','image/webp','application/pdf'];
 var KIND={collect:['تحصيل','collect'],expense:['مصروف-وردية','shift-expense'],doctor:['إيصال-طبيب','doctor-receipt'],
  discount:['إثبات-خصم','discount-proof'],relation:['إثبات-قرابة','relation-proof'],payer:['مستند-جهة','payer-proof'],
- document:['مستند','document'],result:['نتيجة','result']};
+ document:['مستند','document'],result:['نتيجة','result'],pharmacy:['شراء-صيدلية','pharmacy-buy']};
 var METHOD={cash:['كاش','cash'],pos:['فيزا','visa'],instapay:['إنستاباي','instapay'],bank:['تحويل-بنكي','bank'],wallet:['محفظة','wallet']};
 var EN={};[KIND,METHOD].forEach(function(m){Object.keys(m).forEach(function(k){EN[m[k][0]]=m[k][1];});});
 var CSS='.ub{display:grid;gap:6px;min-width:0}.ub[hidden]{display:none!important}.ub-label{font-size:13px;font-weight:700;color:#16212E}.ub-label .ub-req{color:#D0402A}'+
