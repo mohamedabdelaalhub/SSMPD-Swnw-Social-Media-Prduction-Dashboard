@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-29 (photo of «تسجيل تحصيل» → «راجع قبل ما تحصّل»: «إجمالي الزيارات 360 · اتدفع قبل كده 0 · الباقي عليه 360 · رصيد مقدم 600»
 // — «عايز زرار استخدام الرصيد جنب رصيد المريض في الشاشة دي»). Real reception screen + real server functions (PGlite), RECEPTION member:
 // opened the way the «تشغيل اليوم» visit card does (collect-invoice for the visit invoice) and the «درجي» way (collect + pick the patient):

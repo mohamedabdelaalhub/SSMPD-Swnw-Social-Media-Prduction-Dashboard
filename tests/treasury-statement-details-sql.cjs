@@ -1,3 +1,4 @@
+// ci:fast
 // كشف الخزينة — تفاصيل الحركة (20261201230000, PGlite): the REAL migration + rollback over a stand-in of the previous statement
 // (same name, arguments and answer shape) and the real reception tables it reads (journal / payments / allocations / invoices / orders /
 // providers / services / patients / shifts).

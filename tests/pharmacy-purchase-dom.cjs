@@ -1,3 +1,4 @@
+// ci:fast
 // «اشترينا من برا» UI (20261202130000, help «pharmacy-buy») — the real reception screen + real reception server functions (PGlite), as a
 // RECEPTION member with the execute capability, the workspace shown as LIVE (rules 9 / 10 / 12):
 //   * «تنفيذ» window shows «🛒 اشترينا من برا (صيدلية)» (live only; a trial workspace gets no button);

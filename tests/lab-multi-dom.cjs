@@ -1,3 +1,4 @@
+// ci:fast
 // «＋ خدمات متعددة» (owner 2026-12-02 «موافق على التحاليل مرة واحدة»): role RECEPTION (Mazen), LIVE workspace, 12 lab tests + 2 others.
 // Real reception-workspace.js + reception-services.js + reception-look.js + select-search.js + multi-service-pick.js; sample data only.
 //  1) «تفاصيل الزيارة» (open visit) shows «＋ خدمات متعددة» next to «+ إضافة خدمة» (kept) and «إنهاء الزيارة» (kept);

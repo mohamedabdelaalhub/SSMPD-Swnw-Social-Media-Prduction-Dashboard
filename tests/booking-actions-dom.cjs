@@ -1,3 +1,4 @@
+// ci:fast
 // «زراير الحجوزات» (owner 2026-12-02): reception (Mazen, live workspace) — every button on a website booking row is pressed and does
 // its action: open appointment / open day / call / WhatsApp / confirm / no answer / approval (window ✕, validation, save) /
 // reschedule / cancel (reason required) / arrival on its day; «اتعامل معاه» line; the row itself opens; Masa alert «افتح الحجز» opens the

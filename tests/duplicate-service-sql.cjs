@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128180000 «تنبيه الخدمة المكررة» (owner 2026-11-28): the SAME service (same code) already on the visit / on the patient's
 // visits today / booked for the patient today → 'order_add' / 'book' / 'walk_in' / journey service request refused with hint
 // 'duplicate_service' (message «الخدمة دي (…) موجودة بالفعل … عايز تضيفها تاني فعلاً؟») unless confirm_duplicate; the «again» RPC

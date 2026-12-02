@@ -1,3 +1,4 @@
+// ci:fast
 // Reception report 2026-12-01 (via the hub): a «الخدمة تتحدد عند الحضور» booking whose chosen service is longer than the reserved
 // time while the doctor's next slot is taken. Before: «وصل» refused with no way forward. Now (20261201240000): the same refusal
 // carries HINT 'arrive_overlap' + the overlapping bookings; with confirm_overlap the arrival goes through, the booking takes the

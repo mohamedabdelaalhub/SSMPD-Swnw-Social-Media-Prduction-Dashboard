@@ -1,3 +1,4 @@
+// ci:fast
 // «تحصيلاتي بالتفصيل» — a cancelled service (hub 2026-11-29, mig 20261129250000). Reception cashier, own shift, live data shape:
 // the visit row shows the money collected in this shift (600) with «اتحوّل رصيد»; the visit popup shows the cancelled service struck
 // through with reason / who asked / who approved, the receipts, and the credit trail (600 → −360 on visit #252 → 240 left).

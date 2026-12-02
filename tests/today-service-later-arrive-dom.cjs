@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-27 «لو مفيش خدمة مطابقة ينتظر لما الموظف يقوم باختيار خدمة» (20261127310000): a Masa booking without a clear
 // service is booked as «الخدمة تتحدد عند الحضور». On «تشغيل اليوم» (RECEPTION, LIVE workspace) its card says «محتاج تختار الخدمة»;
 // «وصل» opens «وصل — اختار الخدمة الأول» (the REAL shared modal of reception-workspace.js: ✕ + «تراجع» + Esc), the service is

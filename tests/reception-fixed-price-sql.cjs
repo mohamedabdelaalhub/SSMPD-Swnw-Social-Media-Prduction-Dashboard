@@ -1,3 +1,4 @@
+// ci:fast
 // Fixed sale prices reach the reception bill (20261202120000): clinic_reception.items linked to a fixed inventory item always keep the
 // fixed price — whatever path writes sale_price (the sync_stock formula cost × (1+markup) is the case that broke it); changing / setting
 // the fixed price on the inventory item updates the reception row; non-fixed items keep the computed price; rollback removes the triggers.

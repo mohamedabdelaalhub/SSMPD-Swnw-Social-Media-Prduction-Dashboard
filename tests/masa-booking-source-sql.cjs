@@ -1,3 +1,4 @@
+// ci:fast
 // 20261201250000: masa_import stores Masa's booking method (optional keys, fixed mapping), the read RPC groups by source,
 // and an import without the new keys behaves exactly as before. The previous fallback_api is a stub that upserts masa_bookings.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');

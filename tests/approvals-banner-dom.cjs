@@ -1,3 +1,4 @@
+// ci:fast
 // «طلبات مستنية موافقتك» (owner 2026-12-02 «موافق على شريط الموافقات بالصوت»): real roles. Financial manager and the reviewer
 // (accountant) see the sticky bar under the tabs on ANY screen, the orange count on the bell and the window (✕ / Esc / outside);
 // «اعتماد» / «رفض» go to the EXISTING RPCs with a mandatory note and the item disappears; own requests show without «اعتماد»;

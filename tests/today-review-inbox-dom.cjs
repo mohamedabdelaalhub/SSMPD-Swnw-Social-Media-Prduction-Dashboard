@@ -1,3 +1,4 @@
+// ci:fast
 // «تشغيل اليوم» reviewer inbox (today-review-inbox.js): renders the treasury / shifts / requests cards for a reviewer, decisions go to the
 // EXISTING RPCs with a mandatory note, a decided item disappears, own items show without «اعتماد», badge on the tab, empty state, and
 // nothing at all for a reception employee. Sample data only.

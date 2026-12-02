@@ -1,3 +1,4 @@
+// ci:fast
 // 20261202010000 «زراير الحجوزات»: state (appointment + last action + approval by), staff approval number (rules, log), alert → appointment.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 (async()=>{const db=new PGlite(),q=(s,p)=>db.query(s,p),one=async(s,p)=>(await q(s,p)).rows[0];

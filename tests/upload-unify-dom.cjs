@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-28 «موافق، نفّذ 1 لـ 4 ورقم الملف كفاية» (mockup docs/ui-references/mockups/upload-unify.html):
 // every reception upload uses the «تسجيل تحصيل» photo box (📷 صوّر / 🖼 اختار / لصق / سحب → «✓ الصورة جاهزة» + «تغيير»), and the
 // picked / pasted file is named automatically: <kind>_<file no>_<label>_<amount>_<method>_<dd-mm>_<HH-MM> (Cairo, English digits);

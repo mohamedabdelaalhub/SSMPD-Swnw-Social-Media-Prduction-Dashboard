@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-29: the top search and «اسأل المساعد» ← «ودّيني هناك» must OPEN THE FORM, not just the page.
 // Loops over EVERY search destination that has an action (from SSMPDSearchDestinations.catalog itself, so a new one is covered
 // automatically) — role RECEPTION, LIVE workspace, starting inside another section, with a slow screen (400 ms per load) — and checks
