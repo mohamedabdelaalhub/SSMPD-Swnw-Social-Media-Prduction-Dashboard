@@ -338,3 +338,16 @@
 .ab-btn.is-live.on{box-shadow:0 0 0 3px #fff inset,0 0 0 2px #F15A22}
 @keyframes abPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion:reduce){.ab-btn.is-live::after{animation:none}}
+/* «مصدر الحجز إجباري» (owner 2026-12-02; mockup docs/ui-references/mockups/booking-source-required.html) */
+.rx-src{border:1px solid #E3E8F2;border-radius:12px;padding:10px 12px;margin:0;display:grid;gap:8px;min-width:0}
+.rx-src legend{font-weight:700;font-size:13px;padding:0 4px}.rx-src legend small{font-weight:400;color:#5B6676}
+.rx-req{color:var(--c-negative,#D0402A)}
+.rx-src-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rx-src-b{border:1px solid #D5DEEE;border-radius:10px;padding:7px 6px;background:#fff;font:inherit;font-size:12px;color:#16212E;cursor:pointer;min-width:0}
+.rx-src-b.is-plat{border-color:#F8D3C2;background:#FFF9F6}
+.rx-src-b.is-on{background:#0F369D;border-color:#0F369D;color:#fff;font-weight:700}
+.rx-src-b:focus-visible{outline:2px solid #F15A22;outline-offset:2px}
+.rx-src-note{margin:0;font-size:12px;color:#5B6676}
+.rx-src-err{margin:0;border:1px solid #F3C2B8;background:#FDF1EE;color:#A42D1A;border-radius:10px;padding:8px 10px;font-size:12px}
+.rx-src.is-bad .rx-src-b{border-color:#E9A495}
+@media(max-width:560px){.rx-src-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

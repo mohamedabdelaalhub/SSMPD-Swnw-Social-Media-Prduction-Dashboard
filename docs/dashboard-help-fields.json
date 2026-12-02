@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2238,
-    "labels": 1637,
-    "files": 190,
-    "groups": 1751
+    "definitions": 2242,
+    "labels": 1639,
+    "files": 191,
+    "groups": 1753
   },
   "fields": [
     {
@@ -15956,6 +15956,16 @@
     },
     {
       "file": "reception-workspace.js",
+      "label": "مصدر الحجز",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-source",
+      "text_sha256": "374021b98fea4b7d328960832abcc16eee4ef379fc323bcbebfb095092d0c3c1"
+    },
+    {
+      "file": "reception-workspace.js",
       "label": "المريض",
       "name": "patient_id",
       "kind": "helper",
@@ -16003,16 +16013,6 @@
       "tab": "reception_services",
       "article": "no-slots",
       "text_sha256": "9077f4c7cfb3ed63cdbe150bed942708e00f3dc65a933e06750318a68ff40d16"
-    },
-    {
-      "file": "reception-workspace.js",
-      "label": "مصدر الحجز",
-      "name": "source",
-      "kind": "helper",
-      "forms": [],
-      "tab": "reception_services",
-      "article": "booking-source",
-      "text_sha256": "29e63b57ef1ecbf05db5ac94356e9669585bacf8dc587ec2f8e6f2ec33d583cc"
     },
     {
       "file": "reception-workspace.js",
@@ -21366,6 +21366,46 @@
       "tab": "production",
       "article": "reception-service-search",
       "text_sha256": "01a12ff45a1e047d0ed561e0881bf0252018a79d8fd24d38af25af6b7d19f45f"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "ابحث باسم المريض أو رقم الملف أو التليفون أو رقم الزيارة أو الدكتور",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "87ea383816511fbf24e95c8f8f4397d2abda94f71c7ecef690f546db1387ef7e"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "مثلاً: المريض قال إنه حجز من كلينيدو، والحجز اتسجل غلط",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "bde9dd0e4f8216d5804aed7af21a6b92c6f31c293551feb27bf4f898b43717af"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "السبب *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "staff-assistant.js",
