@@ -69,7 +69,16 @@ def resolve(stage, referrer, ref):
                 break
             d = os.path.dirname(d)
     else:
-        candidates = [os.path.join(os.path.dirname(referrer), ref), os.path.join(stage, ref)]
+        candidates = [os.path.join(os.path.dirname(referrer), ref)]
+        # A path relative to the page that loads the script (e.g. sono-dashboard/assets/js/x.js asking for
+        # 'assets/js/worker.js'): try each folder between the referrer and the stage, nearest first.
+        d = os.path.dirname(os.path.dirname(referrer))
+        while os.path.realpath(d).startswith(os.path.realpath(stage)) and d != os.path.dirname(d):
+            candidates.append(os.path.join(d, ref))
+            if os.path.realpath(d) == os.path.realpath(stage):
+                break
+            d = os.path.dirname(d)
+        candidates.append(os.path.join(stage, ref))
         if '/' not in ref:
             sub = 'css' if ref.endswith('.css') else 'js'
             candidates.append(os.path.join(stage, 'assets', sub, ref))
