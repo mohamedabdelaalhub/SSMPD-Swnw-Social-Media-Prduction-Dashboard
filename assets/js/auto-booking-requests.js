@@ -81,7 +81,7 @@
       '<br><small>' + esc(FB[b.status] || b.status) + (b.reception_confirmed ? " · اتأكد مع المريض" : " · محتاج تأكيد مع المريض") + '</small></div></article>';
   }
   function cbRow(b) {
-    return '<article class="ab-row"><div><strong>' + esc(b.customer_name || "—") + '</strong> <span dir="ltr">' + esc(b.phone || "") + '</span><br>' +
+    return '<article class="ab-row" data-ab-cb="' + esc(b.id) + '"><div><strong>' + esc(b.customer_name || "—") + '</strong> <span dir="ltr">' + esc(b.phone || "") + '</span><br>' +
       esc(b.doctor_name || "") + (b.specialty_name ? " (" + esc(b.specialty_name) + ")" : "") + ' — ' + esc(b.appointment_date || "") + ' ' + esc(b.appointment_time || "") +
       ' ' + payBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) + '</div></article>';
   }
@@ -110,6 +110,8 @@
     host.innerHTML = html || '<p class="ab-empty">مفيش حجوزات جاية من ' + esc(key === "whatsapp" ? "الواتساب" : "الموقع") + ' دلوقتي.</p>';
     host.querySelectorAll("[data-ab-pay]").forEach(function (b) { b.onclick = function () { state.payFilter = b.getAttribute("data-ab-pay"); panel(box, key); }; });
     host.querySelectorAll("[data-ab-copy]").forEach(function (b) { b.onclick = function () { try { w.navigator.clipboard.writeText(b.getAttribute("data-ab-copy")); b.textContent = "اتنسخ"; } catch (e) { /* clipboard not available */ } }; });
+    // «زراير الحجوزات» (2026-12-02): actions + «اتعامل معاه» under each mirror row — booking-actions.js
+    if (cb.length && w.SSMPDBookingActions) w.SSMPDBookingActions.decorate(host, cb, state.ws, function () { return refresh(box); });
     var go = host.querySelector("[data-ab-goto]");
     if (go) go.onclick = function () { var b = d.querySelector('[data-rx-section="appointments"]'); if (b) b.click(); };
   }
