@@ -1206,7 +1206,7 @@ def domain(f):
  if f=='employee-performance.js':return 'staff_kpi'
  if f=='contract-marketing.js':return 'accounting'
  if f in ['render-patients.js','psychology-workspace.js'] or f.startswith('patient-'):return 'patients'
- if f.startswith('reception-') or f=='render-bookings.js':return 'reception_services'
+ if f.startswith('reception-') or f=='render-bookings.js' or f=='pharmacy-buy.js':return 'reception_services'
  if f.startswith('inventory-') or f=='render-inventory.js':return 'inventory'
  if f in ('accountant-workspace.js','accounting-shell.js','main-treasury-count.js','tax-status.js') or f.startswith(('finance-','ledger-')) or f=='render-accounting.js':return 'accounting'
  return {'navigation-ui.js':'home','comments.js':'comments','render-comments.js':'comments','app.js':'home','render-admin.js':'admin','render-leads.js':'leads','render-clinic-info.js':'clinic_info','render-contracting-entities.js':'contracting_entities','render-metaads.js':'metaads','render-mediabuyer.js':'mediabuyer','indicator-reports.js':'indicator_reports','render-tasks.js':'tasks','task-work.js':'tasks','render-summary.js':'summary','summary-v2.js':'summary','render-staffkpi.js':'staff_kpi','render-review.js':'review','render-publish.js':'publish'}.get(f,'production')
@@ -1348,6 +1348,21 @@ frule('staff-targets.js','حد اليوم الهادي القديم (زيارا�
 frule('staff-targets.js','أسبوع شغل كامل من غير حالات بيطلّع الخطوة كام درجة (0 = مفيش)','لو أسبوع شغل الموظف كله عدّى من غير حالات، الخطوة بتطلع الدرجات دي لفوق. مثلًا لو الجاي نص يوم ودرجة واحدة، يبقى يوم. ولو 0، الأسبوع الكامل مالوش حكم زيادة.','staff-targets-commitment')
 frule('staff-targets.js','سبب التعديل','اكتب ليه بتغيّر إعدادات الالتزام. التعديل بيتسجّل باسمك ووقته.','staff-targets-commitment')
 frule('staff-targets.js','اكتب اسم الموظف أو القسم','اكتب جزء من اسم الموظف أو القسم. البحث بيتجاهل الهمزات والتاء المربوطة والتشكيل.','staff-targets-commitment')
+frule('pharmacy-buy.js','📷 صورة فاتورة الصيدلية (إجباري)','صوّر فاتورة الصيدلية اللي اشتريت منها. إجباري إلا لو علّمت «الصيدلية ما ادتناش فاتورة» وكتبت السبب.','pharmacy-buy')
+frule('pharmacy-buy.js','الصنف (اختار لو موجود أو اكتب اسمه)|اكتب أول حروف الصنف…','اكتب أول حروف الصنف: أصناف المخزن بتظهر تحت ودوس على الصنف يتختار. لو مش في المخزن اكتب اسمه كامل وهيتسجّل «صنف مؤقت» يثبّته مسؤول المخزن بعدين.','pharmacy-buy')
+frule('pharmacy-buy.js','أمبول / علبة / قطعة','وحدة الصنف الجديد زي ما اتشرى (أمبول، علبة، قطعة). للصنف الموجود الوحدة بتتكتب لوحدها من المخزن.','pharmacy-buy')
+frule('pharmacy-buy.js','سعر الشراء الفعلي (للوحدة)','السعر اللي اتدفع فعلاً للصيدلية للوحدة الواحدة. الإجمالي = الكمية × السعر، والصنف بيدخل المخزن بالسعر ده.','pharmacy-buy')
+frule('pharmacy-buy.js','مخزن الاستلام والصرف','المخزن اللي الصنف هيدخله وهيتصرف منه على المريض — نفس مخزن التنفيذ، ولازم يكون من مخازن القسم المسموحة.','pharmacy-buy')
+frule('pharmacy-buy.js','الصيدلية|اكتب أو اختار من اللي قبل كده','اسم الصيدلية اللي اتشرى منها. الأسامي اللي كتبتها قبل كده على الجهاز ده بتظهر لك تختار منها.','pharmacy-buy')
+frule('pharmacy-buy.js','اتدفع منين؟','درج ورديتي = من نقدية ورديتك المفتوحة. الخزنة الرئيسية = دين على مورد «صيدليات خارجية» والحسابات تدفعه بعدين. من جيبي = المركز مديون لك والحسابات ترده.','pharmacy-buy')
+frule('pharmacy-buy.js','الصيدلية ما ادتناش فاتورة (اكتب السبب)','علّمها لو مفيش فاتورة: خانة الصورة بتختفي ولازم تكتب السبب (5 حروف على الأقل)، والشراء بيروح «محتاج موافقة».','pharmacy-buy')
+frule('pharmacy-buy.js','ملاحظة / السبب|مثلاً: الصنف خلص من فرعي مستلزمات تمريض','ملاحظة على الشراء، زي ليه اتشرى من برا. إجبارية لو مفيش فاتورة.','pharmacy-buy')
+frule('pharmacy-buy.js','الشهر','الشهر اللي عايز تشوف مشترياته من الصيدليات. التقرير بيتحدّث أول ما تغيّره.','pharmacy-buy')
+frule('pharmacy-buy.js','سبب الرفض (3 حروف على الأقل)','ليه رافض الشراء ده. الرفض علامة للمتابعة بس — الفلوس والمخزن مابيتغيروش.','pharmacy-buy')
+frule('pharmacy-buy.js','أدوية / مستلزمات','الفئة اللي الصنف المؤقت هيتسجّل تحتها في المخزن بعد التثبيت.','pharmacy-buy')
+frule('pharmacy-buy.js','سعر بيع ثابت (اختياري)','لو كتبته الصنف بيبقى «سعر ثابت» والمريض بيتحاسب بالسعر ده مهما اتغيّر سعر الشراء.','pharmacy-buy')
+frule('pharmacy-buy.js','أو هامش الربح % (اختياري)','لو مش عايز سعر ثابت: نسبة الربح فوق أعلى سعر شراء، وسعر البيع بيتحسب منها.','pharmacy-buy')
+frule('pharmacy-buy.js','الحد (ج.م) — أي شراء أكبر منه محتاج موافقة','أي شراء من صيدلية إجماليه أكبر من الرقم ده بيتسجّل بعلامة «محتاج موافقة». البداية 500 جنيه (قرار المالك).','pharmacy-buy')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'
