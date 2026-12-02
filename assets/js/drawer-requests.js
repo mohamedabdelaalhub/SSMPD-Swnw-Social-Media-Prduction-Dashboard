@@ -133,5 +133,31 @@ var prior=w.SSMPDFinanceControls;
 if(prior&&prior.panel){w.SSMPDFinanceControls=Object.assign({},prior,{panel:function(tab,dd,h){if(tab!=='drawer-requests')return prior.panel(tab,dd,h);setTimeout(fill,0);return '<div class="rse rdr" data-drawer-requests><p class="rse-note">جاري التحميل…</p></div>';}});}
 w.SSMPDDrawerRequests={decorate:decorate,load:load,state:state,_t:{cardHtml:cardHtml,inboxHtml:inboxHtml,listHtml:listHtml,payModal:payModal}};
 /* one-tap opener for the reception «درجي» strip (UX #881 feature-detects this name): clicks the card's «+ طلب صرف من الدرج» */
-w.SSMPDDrawerPayout={open:function(){var b=d.querySelector('[data-rdr-new]');if(b&&!b.disabled){b.click();return true;}return false;}};
+/* «طلب صرف من الدرج» from the drawer tile on ANY screen (owner 2026-12-02, reception screenshot: the tile did nothing outside the
+   reception operations section, because the card it pressed was not on the page). The request window now opens by itself; a cashier
+   without an open shift is told why. A mini form context (modal / field / select) with the same contract as the reception one. */
+function miniCtx(){
+ var field=function(name,title,type,value,extra){return '<label>'+esc(title)+'<input name="'+name+'" type="'+(type||'text')+'" value="'+esc(value==null?'':value)+'" '+(extra||'required')+'></label>';};
+ var select=function(name,title,rows,chosen){return '<label>'+esc(title)+'<select name="'+name+'" required><option value="">اختر</option>'+(rows||[]).map(function(r){return '<option value="'+esc(r[0])+'"'+(r[0]===chosen?' selected':'')+'>'+esc(r[1])+'</option>';}).join('')+'</select></label>';};
+ var modal=function(title,body,save,onSaved,opts){opts=opts||{};if(d.querySelector('.rx-modal'))return null;var root=d.createElement('div');root.className='modal-backdrop rx-modal rdr-modal';
+  root.innerHTML='<section class="modal" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header class="modal-head"><h3>'+esc(title)+'</h3><button type="button" class="modal-close" aria-label="إغلاق">✕</button></header><form class="rx-form">'+body+'<p role="status" data-rx-status></p><footer><button class="btn btn-primary" type="submit">'+esc(opts.ok||'حفظ')+'</button><button class="btn" type="button" data-rx-cancel>'+esc(opts.cancel||'إلغاء')+'</button></footer></form></section>';
+  d.body.appendChild(root);var form=root.querySelector('form'),st=root.querySelector('[data-rx-status]'),busy=false,key=(w.crypto&&w.crypto.randomUUID)?w.crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+  var close=function(){root.remove();d.removeEventListener('keydown',esc_);};var esc_=function(e){if(e.key==='Escape'&&!busy)close();};d.addEventListener('keydown',esc_);
+  root.querySelector('.modal-close').onclick=function(){if(!busy)close();};root.querySelector('[data-rx-cancel]').onclick=function(){if(!busy)close();};
+  root.addEventListener('click',function(e){if(e.target===root&&!busy)close();});
+  form.onsubmit=async function(e){e.preventDefault();if(busy)return;if(form.reportValidity&&!form.reportValidity())return;var v={};
+   [].slice.call(form.elements).forEach(function(x){if(!x.name||x.disabled||x.type==='file')return;if((x.type==='radio'||x.type==='checkbox')&&!x.checked)return;v[x.name]=x.value;});
+   busy=true;st.textContent='جاري الإرسال…';form.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+   try{await save(v,key);close();if(onSaved)onSaved();}catch(err){busy=false;st.textContent=(err&&err.message)||'تعذر';form.querySelectorAll('button').forEach(function(b){b.disabled=false;});}};
+  var first=root.querySelector('input,select');if(first&&first.focus)first.focus();return root;};
+ return {modal:modal,field:field,select:select,esc:esc};}
+function openPayout(){
+ var b=d.querySelector('[data-rdr-new]');
+ if(b&&!b.disabled){b.click();return true;}   // the reception card is on screen: same as before (sync true)
+ return rpc('status',{}).then(function(s){
+   if(!s||!s.shift_id){toast('افتح ورديتك الأول، وبعدها تقدر تطلب صرف من الدرج.','error');return false;}
+   if(!s.can_request){toast('مش متاح تطلب صرف من الدرج من ورديتك دلوقتي.','error');return false;}
+   return !!newModal(miniCtx(),s,null);
+ },function(e){toast((e&&e.message)||'تعذر فتح طلب الصرف','error');return false;});}
+w.SSMPDDrawerPayout={open:openPayout,_t:{miniCtx:miniCtx}};
 })(window,document);
