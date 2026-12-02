@@ -21,9 +21,14 @@ do $$ declare d text; begin
   -- keep a later patch of the same function (20261202230000 «مريض الدكتور نفسه») if it is there: only this file's call is put back
   execute replace(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure),
                   'clinic_reception.referral_cut_final(o.id,net,included_cost)', 'clinic_reception.referral_cut(o.id)');
-  delete from clinic_reception.auto_time_saved_defs where name = 'service_operation_before_auto_referral';
+  execute replace(pg_get_functiondef('clinic_reception.referral_cut(uuid)'::regprocedure),
+                  ' and not clinic_reception.referral_is_auto(o.id) then return 0;', ' then return 0;');
+  execute replace(pg_get_functiondef('clinic_reception.referral_try(uuid)'::regprocedure),
+                  $q$ and not clinic_reception.referral_is_auto(o.id) then return 'platform';$q$, $q$ then return 'platform';$q$);
+  delete from clinic_reception.auto_time_saved_defs where name in ('service_operation_before_auto_referral', 'referral_cut_before_auto_referral', 'referral_try_before_auto_referral');
 end $$;
 drop function if exists clinic_reception.referral_cut_final(uuid, numeric, numeric);
+drop function if exists clinic_reception.referral_is_auto(uuid);
 drop function if exists clinic_reception.auto_referral(uuid);
 drop function if exists clinic_reception.internal_referral_percent();
 commit;
