@@ -1,4 +1,3 @@
-// ci:fast
 // «تحويل من دكتور» as a booking source (owner 2026-12-02 «موافق على شكل التحويل»): real reception screen + real server functions (PGlite),
 // RECEPTION user, LIVE workspace. «تعديل الحجز» → «تحويل من دكتور» → the «الطبيب المحوِّل» box moves under the source buttons, «مفيش»
 // hidden, «من جوه المركز» preselected; save without a doctor → refused; the booking doctor himself → refused; another centre doctor → saved
