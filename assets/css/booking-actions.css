@@ -1,0 +1,23 @@
+/* «زراير الحجوزات» (2026-12-02) — booking-actions.js */
+.ab-row.ba-done{border-color:#BFE9EC;background:#F7FBFC}
+.ab-row .ba-open{cursor:pointer;border-radius:8px}
+.ab-row .ba-open:hover,.ab-row .ba-open:focus-visible{background:#F4F7FD;outline:none}
+.ba-box{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(15,54,157,.14)}
+.ba-who{margin:0;font-size:12px;color:var(--c-positive)}
+.ba-who.is-need{color:#B8461A;font-weight:700}
+.ba-bar{display:flex;flex-wrap:wrap;gap:6px}
+.ba-bar .btn{min-height:36px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.ba-bar .ba-o{border-color:#0F369D;color:#0F369D;font-weight:700}
+.ba-bar .ba-r{border-color:#F15A22;color:#F15A22}
+.ba-bar .ba-wa{border-color:#25D366;color:#128C4A}
+.ba-backdrop{position:fixed;inset:0;z-index:9000;background:rgba(22,33,46,.42);display:grid;place-items:center;padding:16px}
+.ba-modal{background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(15,54,157,.25);width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;display:grid;gap:10px}
+.ba-mh{display:flex;align-items:center;gap:8px}.ba-mh h3{margin:0;font-size:16px;flex:1}
+.ba-x{width:38px;height:38px;border-radius:11px;border:1px solid #E3E9F4;background:#fff;color:#16212E;font-size:16px;cursor:pointer;flex:none}
+.ba-f{display:grid;gap:4px;font-size:13px}.ba-f input{font:inherit;border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;min-height:40px}
+.ba-reasons{border:1px solid #E3E9F4;border-radius:12px;padding:8px 12px;display:grid;gap:4px;font-size:13px}
+.ba-hint{margin:0;color:#5B6676;font-size:12px}.ba-masa{margin:0;color:#8A4B00;background:#FFF3E0;border-radius:10px;padding:6px 10px;font-size:12px}
+.ba-err{margin:0;color:#D0402A;font-size:13px}
+.ba-acts{display:flex;gap:8px;flex-wrap:wrap}
+.ld-urgent-open,.journey-alert-open{border:0;background:none;padding:0;font:inherit;color:#0F369D;text-decoration:underline;cursor:pointer}
+@media(max-width:520px){.ba-backdrop{align-items:end;padding:0}.ba-modal{border-radius:20px 20px 0 0;width:100%}}

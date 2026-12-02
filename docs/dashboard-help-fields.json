@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2207,
+    "definitions": 2212,
     "labels": 1618,
-    "files": 187,
-    "groups": 1732
+    "files": 188,
+    "groups": 1733
   },
   "fields": [
     {
@@ -645,6 +645,66 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "9c0b47ccbaf02e8e5b748971fa683e556ffce273ebe08e0d949b82eeb26f3134"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "رقم الموافقة",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "📝 رقم موافقة التأمين — "
+      ],
+      "tab": "production",
+      "article": "booking-actions",
+      "text_sha256": "72b4581f477256acbe974ce02d9ec64e0b772b7e28a3d0b8ecf08aaaa58b6595"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "اليوم",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "تعديل الميعاد — "
+      ],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "الساعة",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "تعديل الميعاد — "
+      ],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "تعديل الميعاد — "
+      ],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "إلغاء الحجز — "
+      ],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "business-day.js",
