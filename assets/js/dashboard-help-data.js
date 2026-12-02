@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "20261202-drawer-every-tile-2",
+  "version": "20261202-drawer-every-tile-3",
   "articles": [
     {
         "id": "statement-excel-export",
