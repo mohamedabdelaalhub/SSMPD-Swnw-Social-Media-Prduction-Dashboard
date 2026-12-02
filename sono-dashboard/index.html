@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مركز عيادات سونو التخصصية — لوحة المؤشرات</title>
+<meta name="description" content="لوحة تحليل مالي وتشغيلي للمركز الطبي — ارفع ملف الخزينة واحصل على تقرير كامل بالمخاطر والتوصيات وخطة العمل.">
+<!-- خطوط هوية المركز — محلّية، لا تحتاج إنترنت -->
+<link rel="preload" href="assets/fonts/BigVesta-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/BigVesta-Bold.woff2"    as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Hiragino-W3.woff2"      as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/styles.css?v=revenue-workspace-20261017-2">
+<link rel="stylesheet" href="assets/css/workspace-ui.css?v=revenue-workspace-20261017-2">
+<link rel="stylesheet" href="assets/css/header-ui.css?v=swnw-header-20261026-1">
+</head>
+<body>
+
+<!-- ============================================================
+     صفحة الهبوط + تسجيل الدخول
+     ============================================================ -->
+<div id="landing">
+  <div class="lgrid">
+
+    <!-- الجانب التعريفي -->
+    <section class="lhero">
+      <div class="lheroin">
+        <div class="lbrand">
+          <div class="logopanel" id="logoBig"></div>
+          <div class="lbrandtxt">
+            <h1 id="lTitle">مركز عيادات سونو التخصصية</h1>
+            <p id="lTag">رعاية طبية متكاملة بمعايير التخصص</p>
+          </div>
+        </div>
+
+        <h2 class="lhead">لوحة المؤشرات المالية والتشغيلية</h2>
+        <p class="lsub">
+          ارفع ملف الخزينة، واحصل خلال ثوانٍ على تقرير كامل: المؤشرات، المخاطر،
+          التوصيات، وخطة عمل الشهر القادم بمهام ومدد زمنية محددة.
+        </p>
+
+        <ul class="lfeat">
+          <li><i></i><div><b>تحليل تلقائي</b><span>الوارد والمنصرف والخدمات والأطباء والمستهلكات</span></div></li>
+          <li><i></i><div><b>مخاطر وتوصيات</b><span>مسنَدة بالأرقام ومقارنة بمستهدفات مركزك</span></div></li>
+          <li><i></i><div><b>خطة عمل جاهزة</b><span>مهام بمسؤول ومدة ومؤشر قياس</span></div></li>
+          <li><i></i><div><b>تصدير Excel و PDF</b><span>تقرير كامل جاهز للاجتماع</span></div></li>
+        </ul>
+
+        <div class="lart" id="lart"></div>
+        <p class="lnote">التحليل يتم بالكامل داخل متصفحك — بيانات المرضى لا تُرفع إلى أي خادم.</p>
+        <p class="lnote" style="opacity:.7;margin-top:4px">© جميع الحقوق محفوظة لشركة دار النقاهة الطبية</p>
+      </div>
+    </section>
+
+    <!-- كارت الدخول -->
+    <section class="lauth">
+      <div class="lbox">
+        <div class="logomark" id="logoSm"></div>
+
+        <!-- تبويب دخول / حساب جديد -->
+        <div class="lswitch">
+          <button type="button" id="tabIn" aria-pressed="true">تسجيل الدخول</button>
+          <button type="button" id="tabUp" aria-pressed="false">حساب جديد</button>
+        </div>
+
+        <div id="authErr" class="err hide"></div>
+        <div id="authOk"  class="ok hide"></div>
+
+        <!-- دخول -->
+        <form id="loginForm" autocomplete="on">
+          <div class="fld">
+            <label for="email">البريد الإلكتروني</label>
+            <input type="email" id="email" name="email" required autocomplete="username" dir="ltr" placeholder="name@example.com">
+          </div>
+          <div class="fld">
+            <label for="pass">كلمة السر</label>
+            <input type="password" id="pass" name="password" required autocomplete="current-password" dir="ltr">
+          </div>
+          <button class="btn" type="submit" id="loginBtn">دخول</button>
+          <button type="button" class="linkbtn" id="toForgot">نسيت كلمة السر؟</button>
+        </form>
+
+        <!-- نسيت كلمة السر -->
+        <form id="forgotForm" class="hide">
+          <p class="hint">اكتب بريدك وسنرسل لك رابطاً لتعيين كلمة سر جديدة. راجع صندوق الوارد و«الرسائل غير المرغوبة».</p>
+          <div class="fld">
+            <label for="fgEmail">البريد الإلكتروني</label>
+            <input type="email" id="fgEmail" required autocomplete="username" dir="ltr" placeholder="name@example.com">
+          </div>
+          <button class="btn" type="submit" id="fgBtn">إرسال رابط التعيين</button>
+          <button type="button" class="linkbtn" id="backToLogin">رجوع لتسجيل الدخول</button>
+        </form>
+
+        <!-- تعيين كلمة سر جديدة (بعد فتح رابط البريد) -->
+        <form id="resetForm" class="hide">
+          <p class="hint">اختر كلمة سر جديدة لحسابك.</p>
+          <div class="fld">
+            <label for="rsPass">كلمة السر الجديدة</label>
+            <input type="password" id="rsPass" required minlength="8" autocomplete="new-password" dir="ltr" placeholder="8 أحرف على الأقل">
+          </div>
+          <div class="fld">
+            <label for="rsPass2">تأكيد كلمة السر</label>
+            <input type="password" id="rsPass2" required minlength="8" autocomplete="new-password" dir="ltr">
+          </div>
+          <button class="btn" type="submit" id="rsBtn">حفظ كلمة السر</button>
+        </form>
+
+        <!-- حساب جديد (للمدعوّين) -->
+        <form id="signupForm" class="hide" autocomplete="on">
+          <p class="hint">أنشئ حسابك بالبريد الذي أضافه لك مدير المركز. لن تستطيع الدخول قبل أن يُضاف بريدك.</p>
+          <div class="fld">
+            <label for="suEmail">البريد الإلكتروني</label>
+            <input type="email" id="suEmail" required autocomplete="username" dir="ltr" placeholder="name@example.com">
+          </div>
+          <div class="fld">
+            <label for="suName">الاسم</label>
+            <input type="text" id="suName" required autocomplete="name" placeholder="الاسم الكامل">
+          </div>
+          <div class="fld">
+            <label for="suPass">كلمة السر</label>
+            <input type="password" id="suPass" required minlength="8" autocomplete="new-password" dir="ltr" placeholder="8 أحرف على الأقل">
+          </div>
+          <button class="btn" type="submit" id="suBtn">إنشاء الحساب</button>
+        </form>
+
+        <div class="foot" id="loginFoot"></div>
+        <button type="button" class="linkbtn quiet" id="btnDiag">فحص الاتصال بالخادم</button>
+        <div id="diagOut"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ============================================================
+     التطبيق
+     ============================================================ -->
+<div id="app" class="hide">
+
+<header class="top swnw-header" aria-label="رأس لوحة المؤشرات">
+  <div class="topin">
+    <div class="tstart">
+      <div class="brand">
+        <div class="logo xs" id="logoTop"></div>
+        <div>
+          <b id="hName">مركز عيادات سونو التخصصية</b>
+          <span id="hBranch">فرع حدائق الأهرام</span>
+        </div>
+      </div>
+      <div class="topact">
+        <button class="btn ghost" id="btnXlsx"  disabled>تصدير Excel</button>
+        <span class="menuwrap">
+          <button class="btn ghost" id="btnPdf" disabled>تصدير PDF ▾</button>
+          <div class="menu hide" id="pdfMenu">
+            <button data-scope="tab">التاب المعروض فقط</button>
+            <button data-scope="all">كل التابات في ملف واحد</button>
+          </div>
+        </span>
+        <button class="btn ghost" id="btnPrint" disabled>طباعة / حفظ PDF</button>
+      </div>
+    </div>
+
+    <div class="menuwrap" id="notifWrap" hidden>
+      <button class="btn ghost swnw-bell" id="btnNotif" type="button" title="الإشعارات" aria-label="الإشعارات" aria-expanded="false" aria-controls="notifMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        <span class="notifBadge hide" id="notifBadge" role="status" aria-live="polite" aria-atomic="true">0</span>
+      </button>
+      <div class="menu hide swnw-notifications" id="notifMenu" role="region" aria-labelledby="notifHeading">
+        <div class="swnw-notif-heading"><div><span>تابع المستجدات</span><h2 id="notifHeading">الإشعارات</h2></div><span class="swnw-live-label"><i aria-hidden="true"></i>آخر الأحداث</span></div>
+        <div id="notifList" class="swnw-notif-list"></div>
+        <div class="swnw-notif-footer"><button class="linkbtn" id="btnNotifAll" type="button">عرض كل الإشعارات <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button></div>
+      </div>
+    </div>
+
+    <div id="notifPage" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="notifPageTitle">
+      <div class="mbox">
+        <div class="mhead">
+          <h2 id="notifPageTitle">مركز الإشعارات</h2>
+          <button class="btn ghost icon" id="notifPageClose" title="إغلاق">×</button>
+        </div>
+        <div class="mbody">
+          <div class="note" style="margin-bottom:10px">
+            حدّد دورية مسح الإشعارات القديمة تلقائياً — إما بعدد ثابت من آخر الإشعارات، أو بعمر الإشعار بالأيام.
+          </div>
+          <div class="frow" style="align-items:center;gap:8px;margin-bottom:12px">
+            <select id="notifRetMode">
+              <option value="days">احذف الأقدم من (أيام)</option>
+              <option value="count">احتفظ بآخر (عدد إشعار)</option>
+            </select>
+            <input type="number" id="notifRetValue" min="1" style="width:90px">
+            <button class="btn ghost sm" id="notifRetSave">حفظ ومسح الآن</button>
+            <span id="notifRetMsg"></span>
+          </div>
+          <div id="notifFullList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="menuwrap usermenu">
+      <button class="btn ghost user" id="btnUser" type="button" title="حساب المستخدم" aria-label="حساب المستخدم" aria-expanded="false" aria-controls="userMenu" aria-haspopup="menu">
+        <span class="uav" id="uav">م</span>
+        <span class="uname" id="who">—</span>
+        <span class="ucaret">▾</span>
+      </button>
+      <div class="menu hide" id="userMenu" role="menu" aria-label="حساب المستخدم">
+        <div class="uhead">
+          <b id="uName2">—</b>
+          <span id="uRole2">—</span>
+          <span id="uMail2" dir="ltr"></span>
+        </div>
+        <button id="btnAdmin" role="menuitem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>لوحة التحكم</button>
+        <button id="btnPass" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>كلمة السر</button>
+        <button id="btnOut" class="danger" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 4H4v16h6m4-13 5 5-5 5m-6-5h11"/></svg>تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="drop" id="drop" role="button" tabindex="0">
+    <b>اسحب الملفات هنا أو اضغط للاختيار</b>
+    <span>يقبل ‎.xlsx‎ و‎.xls‎ و‎.csv‎ و‎.pdf‎ — ارفع أكثر من ملف معاً: شهور مختلفة للمقارنة، أو تقارير متكاملة لنفس الفترة (خزينة + بيان حالة)</span>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv,.pdf" multiple hidden>
+  </div>
+  <div class="upmode" id="upMode">
+    <span>عند رفع أكثر من ملف:</span>
+    <label><input type="radio" name="upm" value="merge" checked> ادمجهم في تحليل واحد</label>
+    <label><input type="radio" name="upm" value="compare"> قارن بينهم كفترات منفصلة</label>
+  </div>
+  <div class="files" id="fileChips"></div>
+
+  <div class="toolbar hide" id="toolbar">
+    <div class="tgrp">
+      <label for="gran">تقسيم الفترة</label>
+      <select id="gran">
+        <option value="all">كل البيانات المرفوعة</option>
+        <option value="week">أسبوعي</option>
+        <option value="month" selected>شهري</option>
+        <option value="quarter">ربع سنوي</option>
+        <option value="year">سنوي</option>
+        <option value="custom">فترة مخصصة</option>
+      </select>
+    </div>
+    <div class="tgrp" id="grpPeriod">
+      <label for="period">الفترة</label>
+      <select id="period"></select>
+    </div>
+    <div class="tgrp hide" id="grpFrom"><label for="dFrom">من</label><input type="date" id="dFrom"></div>
+    <div class="tgrp hide" id="grpTo"><label for="dTo">إلى</label><input type="date" id="dTo"></div>
+    <div class="tgrp"><label>&nbsp;</label><button class="btn ghost" id="btnCmpPeriods">مقارنة الفترات</button></div>
+    <div class="tgrp"><label>&nbsp;</label><button class="btn ghost" id="btnClear">مسح الملفات</button></div>
+    <div class="tgrp" style="margin-right:auto"><label>مقارنة</label><span class="who" id="cmpLbl">—</span></div>
+  </div>
+
+  <nav class="tabs hide" id="tabs" role="tablist">
+    <button role="tab" data-t="rep" aria-selected="false" id="tabRep" class="hide">التقارير المرفوعة <span class="cnt" id="cRep">0</span></button>
+    <button role="tab" data-t="sum"  aria-selected="true">ملخص التقرير</button>
+    <button role="tab" data-t="kpi"  aria-selected="false">المؤشرات</button>
+    <button role="tab" data-t="data" aria-selected="false" id="tabData">البيانات التفصيلية</button>
+    <button role="tab" data-t="risk" aria-selected="false">المخاطر <span class="cnt" id="cRisk">0</span></button>
+    <button role="tab" data-t="rec"  aria-selected="false">التوصيات <span class="cnt" id="cRec">0</span></button>
+    <button role="tab" data-t="plan" aria-selected="false">خطة العمل <span class="cnt" id="cPlan">0</span></button>
+    <button role="tab" data-t="team" aria-selected="false" id="tabTeam">أداء الفريق</button>
+    <button role="tab" data-t="dist" aria-selected="false">توزيع الأرباح</button>
+    <button role="tab" data-t="roi" aria-selected="false">التسويق والعائد</button>
+    <button role="tab" data-t="amida" aria-selected="false" id="tabAmida">توزيع أرباح الأميدا</button>
+    <button role="tab" data-t="ai"   aria-selected="false" id="tabAi">التحليل الذكي</button>
+    <button role="tab" data-t="sch" aria-selected="false" id="tabSch" class="hide">جدول العيادات <span class="cnt" id="cSch">0</span></button>
+    <button role="tab" data-t="cmp" aria-selected="false" id="tabCmp" class="hide">المقارنة</button>
+    <button role="tab" data-t="arch" aria-selected="false" id="tabArch">الأرشيف</button>
+  </nav>
+
+  <main id="main">
+    <div class="empty" id="welcome">
+      <b>ابدأ برفع ملف الخزينة</b>
+      كل التحليل يتم داخل متصفحك — لا تُرفع أي بيانات إلى أي خادم.
+      <div id="welcomeQuick"></div>
+    </div>
+    <section class="tabpane hide" id="pane-sum"></section>
+    <section class="tabpane hide" id="pane-kpi"></section>
+    <section class="tabpane hide" id="pane-risk"></section>
+    <section class="tabpane hide" id="pane-rec"></section>
+    <section class="tabpane hide" id="pane-plan"></section>
+    <section class="tabpane hide" id="pane-team"></section>
+    <section class="tabpane hide" id="pane-dist"></section>
+    <section class="tabpane hide" id="pane-roi"></section>
+    <section class="tabpane hide" id="pane-amida"></section>
+    <section class="tabpane hide" id="pane-ai"></section>
+    <section class="tabpane hide" id="pane-sch"></section>
+    <section class="tabpane hide" id="pane-rep"></section>
+    <section class="tabpane hide" id="pane-cmp"></section>
+    <section class="tabpane hide" id="pane-arch"></section>
+    <section class="tabpane hide" id="pane-data"></section>
+  </main>
+
+  <footer class="pg" id="pgFoot"></footer>
+</div>
+</div>
+
+<!-- ============================================================
+     لوحة التحكم (السوبر أدمن)
+     ============================================================ -->
+<div id="console" class="modal hide">
+  <div class="mbox">
+    <div class="mhead">
+      <h2>لوحة التحكم</h2>
+      <button class="btn ghost icon" id="conClose" title="إغلاق">×</button>
+    </div>
+    <div class="mtabs">
+      <button data-c="users" aria-selected="true">المستخدمون والصلاحيات</button>
+      <button data-c="tabs"  aria-selected="false">التابات</button>
+      <button data-c="usage" aria-selected="false">سجل الاستخدام</button>
+      <button data-c="ai"    aria-selected="false">إعدادات الذكاء الاصطناعي</button>
+      <button data-c="diag"  aria-selected="false">فحص النظام</button>
+    </div>
+    <div class="mbody">
+      <div id="con-users"></div>
+      <div id="con-tabs" class="hide"></div>
+      <div id="con-usage" class="hide"></div>
+      <div id="con-ai" class="hide"></div>
+      <div id="con-diag" class="hide"></div>
+    </div>
+  </div>
+</div>
+
+<!-- تغيير كلمة السر من داخل اللوحة -->
+<div id="passModal" class="modal hide">
+  <div class="mbox" style="max-width:420px">
+    <div class="mhead"><h2>تغيير كلمة السر</h2>
+      <button class="btn ghost icon" id="passClose" title="إغلاق">×</button></div>
+    <div class="mbody">
+      <div id="passMsg"></div>
+      <form id="passForm">
+        <div class="fld"><label for="cpPass">كلمة السر الجديدة</label>
+          <input type="password" id="cpPass" required minlength="8" autocomplete="new-password" dir="ltr" placeholder="8 أحرف على الأقل"></div>
+        <div class="fld"><label for="cpPass2">تأكيد كلمة السر</label>
+          <input type="password" id="cpPass2" required minlength="8" autocomplete="new-password" dir="ltr"></div>
+        <button class="btn" type="submit" id="cpBtn">حفظ</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="tip" role="status"></div>
+<div id="busy" class="hide"><div><div class="spin"></div><p id="busyMsg">جارٍ التحليل…</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script src="assets/js/branch-calculator.js?v=revenue-workspace-20261017-2"></script>
+<script src="config.js?v=legacy-dashboard-20261202-1"></script>
+<script src="assets/js/brand.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/roles.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/parser.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/parser-status.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/reports.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/parser-auto.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/parser-meta.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/adapters.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/data-integrity.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/privacy.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/insights.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/schedule.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/schedule-store.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/partners-store.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/tabaccess-store.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/usage-log.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/notify-store.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/amida-store.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/parser-pdf.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/analytics.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/rules.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/roi.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/charts.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/operations-export.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/render.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/render-reports.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/render-schedule.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/render-dist.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/render-roi.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/render-amida.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/exporters.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/ai-proxy.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/settings.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/auth.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/admins.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/ai.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/archive.js?v=legacy-dashboard-20261025-1"></script>
+<script src="assets/js/compare.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/compute-logic.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/compute.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/study-store.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/workspace-ui.js?v=revenue-workspace-20261017-2"></script>
+<script src="assets/js/header-ui.js?v=swnw-header-20261026-1"></script>
+<script src="assets/js/app.js?v=swnw-header-20261026-1"></script>
+</body>
+</html>
+
