@@ -1,4 +1,4 @@
-// «الدفع قبل أو بعد الخدمة» (20261203100000 + reception-owed.js) — the real reception screen + the real server functions (PGlite),
+// «الدفع قبل أو بعد الخدمة» (20261204090000 + reception-owed.js) — the real reception screen + the real server functions (PGlite),
 // rules 9 / 10 / 12:
 //   * RECEPTION member: visit card «💵 دفع مقدّم» → the normal «تسجيل تحصيل» prefilled (patient + not-yet-executed services) → saved
 //     as patient credit; «تنفيذ» from the screen → the credit is used by itself (due 0, allocation 'credit', no new receipt), doctor
@@ -13,7 +13,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  await db.exec('reset role');
  await db.exec("alter table admins add column name text, add column email text;create table admin_extra_roles(admin_id uuid,role text);");
  await db.query("insert into admins(id,role,active,name) values($1,'customer_service',true,'سارة خدمة')",[id(4)]);
- await db.exec(fs.readFileSync('supabase/migrations/20261203100000_pay_before_after_service.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261204090000_pay_before_after_service.sql','utf8'));
  await as(1);
  let s=await snapshot();const provider=s.providers[0].id,pat=s.patients[0].id,svc=s.services.find(x=>x.code==='CONSULT');
  await cmd('member',{admin_id:id(2),capabilities:['view','manage','review','warehouse','execute','collect','book']});await cmd('member',{admin_id:id(3),capabilities:['view','book','execute','collect']});

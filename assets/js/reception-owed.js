@@ -1,6 +1,6 @@
 /* «الدفع قبل أو بعد الخدمة» (Dr. Dina «الدفع ميبقاش مربوط بإنهاء الخدمة»; mockup docs/ui-references/mockups/pay-before-after-service.html;
    owner 2026-12-03 «موافق، أوتوماتيك، وخدمة العملاء تتابع» + «مفيش حد، وتفضل رصيد له»). Server: public.clinic_reception_owed
-   + the auto credit at «تنفيذ» (20261203100000_pay_before_after_service.sql).
+   + the auto credit at «تنفيذ» (20261204090000_pay_before_after_service.sql).
    1) «💵 دفع مقدّم» on an open visit card → the normal «تسجيل تحصيل» for that patient, amount = the services not executed yet
       (after their discount). The money is the patient's credit and is used by itself when each service is executed.
    2) After «إنهاء الزيارة» (today board / visit card), if something is still owed: «الباقي على المريض» → «حصّل دلوقتي» (the normal

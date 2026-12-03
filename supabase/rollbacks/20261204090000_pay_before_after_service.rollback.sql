@@ -1,4 +1,4 @@
--- Rollback of 20261203100000_pay_before_after_service.sql: «تنفيذ» stops using the patient's credit by itself (staff use
+-- Rollback of 20261204090000_pay_before_after_service.sql: «تنفيذ» stops using the patient's credit by itself (staff use
 -- «استخدام رصيد المريض» by hand again) and the «مبالغ على المرضى» follow-up list goes away. Credit already used stays used
 -- (normal credit_apply entries); the amounts owed stay on the patients (1122) exactly as before.
 begin;

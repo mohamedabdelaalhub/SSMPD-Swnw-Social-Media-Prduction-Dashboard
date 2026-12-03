@@ -1,4 +1,4 @@
--- Live rollback test for 20261203100000_pay_before_after_service.sql («الدفع قبل أو بعد الخدمة»).
+-- Live rollback test for 20261204090000_pay_before_after_service.sql («الدفع قبل أو بعد الخدمة»).
 -- Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK — nothing is kept (no receipt, no visit,
 -- no money). Acts as Mazen (reception, admin f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) on the live workspace dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3.
 -- Uses Mazen's open cash shift (or opens one on a throw-away register inside the txn); the unrelated shift-guard lock is stubbed in
@@ -6,17 +6,17 @@
 -- Rows: 0 fixture · 1 prepay → credit, in Mazen's shift · 2 «تنفيذ» uses the credit by itself (due 0, allocation 'credit', no new
 -- receipt, shift cash unchanged) · 3 doctor fee = control's fee · 4 second service (no credit left) → owed · 5 «إنهاء الزيارة» with
 -- the rest owed · 6 «الباقي يتأجل» (date + customer-service follower) → list · 7 contact · 8 later «حصّل» → Mazen's shift, list
--- «اتدفعت» · 9 rollback body. Output: one table (step, expected, actual, ok). Prints flags and counts only.
+-- «اتدفعت» · 9 rollback body · masa-auto-service-check rows (unrelated standing check, reads only). Output: one table (step, expected, actual, ok). Prints flags and counts only.
 do $$ begin
   if to_regclass('clinic_reception.owed_follow_ups') is not null then
-    raise exception '20261203100000 already applied — this dry-run is for before the apply'; end if;
+    raise exception '20261204090000 already applied — this dry-run is for before the apply'; end if;
 end $$;
 
 begin;
 create temp table pb_live(n serial, step text, expected text, actual text, ok boolean);
 create temp table pb_fx(sub uuid, me uuid, w uuid, sh uuid, prov uuid, svc uuid, src text, p1 uuid, p2 uuid, ap1 uuid, v1 uuid, ap2 uuid, v2 uuid, o1 uuid, o2 uuid, ref text);
 
--- >>> MIGRATION BODY: supabase/migrations/20261203100000_pay_before_after_service.sql (between its begin; / commit;) >>>
+-- >>> MIGRATION BODY: supabase/migrations/20261204090000_pay_before_after_service.sql (between its begin; / commit;) >>>
 set local lock_timeout = '5s';
 
 do $$ begin
@@ -216,6 +216,37 @@ revoke all on function public.clinic_reception_owed(uuid, text, jsonb) from publ
 grant execute on function public.clinic_reception_owed(uuid, text, jsonb) to authenticated;
 -- <<< END MIGRATION BODY <<<
 
+-- >>> BEGIN masa-auto-service-check (same text in tests/masa-auto-service-live-check.sql; CI: tests/masa-auto-service-guard.cjs) <<<
+-- Re-runs the auto picker on the REAL Masa bookings of the last 7 days and compares the department of the picked service with
+-- the doctor's own departments (home / provider_departments / scope row). Expected: 0 outside. Reads only.
+create function pg_temp.masa_chk_member(p_provider uuid, p_department text, p_code text) returns boolean language sql stable as $f$
+  select exists (select 1 from clinic_reception.providers p where p.id = p_provider and p.department = p_department)
+      or exists (select 1 from clinic_reception.provider_departments d where d.provider_id = p_provider and d.department = p_department)
+      or exists (select 1 from clinic_reception.provider_service_scopes sc where sc.provider_id = p_provider and sc.service_code = p_code)
+$f$;
+create temp table masa_chk as
+  with pairs as (select e.provider_id, e.needed_service, count(*) n from clinic_reception.external_bookings e
+                  where e.source = 'masa' and e.created_at >= now() - interval '7 days' and e.provider_id is not null group by 1, 2)
+  select x.provider_id, x.needed_service, x.n, s.department svc_dept, s.code, s.name svc_name, s.is_home, s.placeholder
+    from (select pr.provider_id, pr.needed_service, pr.n, clinic_reception.auto_time_service(p.workspace_id, pr.provider_id, pr.needed_service) svc
+            from pairs pr join clinic_reception.providers p on p.id = pr.provider_id) x
+    left join clinic_reception.services s on s.id = x.svc;
+create temp table masa_chk_result(n serial, step text, expected text, actual text, ok boolean);
+insert into masa_chk_result(step, expected, actual, ok)
+select 'masa check: Masa bookings of the last 7 days re-picked (once per doctor + Masa text)', '> 0 (info)',
+       coalesce(sum(n), 0) || ' bookings / ' || count(*) || ' pairs (' || coalesce(sum(n) filter (where code is null), 0) || ' → wait for staff)', true from masa_chk;
+insert into masa_chk_result(step, expected, actual, ok)
+select 'masa check: picked service outside the doctor''s departments', '0', coalesce(sum(n), 0)::text, coalesce(sum(n), 0) = 0
+  from masa_chk where code is not null and not pg_temp.masa_chk_member(provider_id, svc_dept, code);
+insert into masa_chk_result(step, expected, actual, ok)
+select 'masa check: picked a home / placeholder / non-consult service for a consult text', '0', coalesce(sum(n), 0)::text, coalesce(sum(n), 0) = 0
+  from masa_chk c
+ where c.code is not null and clinic_reception.consult_kind(c.needed_service) is not null
+   and (c.is_home or coalesce(c.placeholder, false) or not clinic_reception.consult_pickable(c.svc_name));
+-- >>> END masa-auto-service-check <<<
+insert into pb_live(step, expected, actual, ok) select 'masa — ' || step, expected, actual, ok from masa_chk_result order by n;
+
+
 do $$ declare sub uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; me uuid; w uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; sh uuid; g jsonb;
   prov uuid; svc uuid; src text; p1 uuid; p2 uuid; su uuid; freg uuid; rreg uuid; ref text := 'PB-ROLLBACK-' || to_char(clock_timestamp(), 'HH24MISSMS'); err text := 'ok';
 begin
@@ -406,7 +437,7 @@ begin select * into f from pb_fx; if f.v1 is null then return; end if;
       and exists (select 1 from jsonb_array_elements(coalesce(l->'rows', '[]'::jsonb)) x where x->>'visit_id' = f.v1::text));
 end $$;
 
--- >>> ROLLBACK BODY: supabase/rollbacks/20261203100000_pay_before_after_service.rollback.sql (between its begin; / commit;) >>>
+-- >>> ROLLBACK BODY: supabase/rollbacks/20261204090000_pay_before_after_service.rollback.sql (between its begin; / commit;) >>>
 set local lock_timeout = '5s';
 drop function public.clinic_reception_owed(uuid, text, jsonb);
 drop function clinic_reception.owed_follower_ok(uuid);

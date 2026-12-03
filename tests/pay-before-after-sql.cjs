@@ -1,5 +1,5 @@
 // ci:fast
-// 20261203100000 «الدفع قبل أو بعد الخدمة»: prepaid credit is used by itself when a service invoice is created («تنفيذ»), at the end
+// 20261204090000 «الدفع قبل أو بعد الخدمة»: prepaid credit is used by itself when a service invoice is created («تنفيذ»), at the end
 // of the transaction (after package/insurance shares), minus pending refunds; never more than the due; never blocks; «الباقي يتأجل»
 // with date + customer-service follower; list (live remaining, scopes, counts); contact; access; rollback file.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
@@ -29,7 +29,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   create function clinic_reception.post(w uuid,s text,i uuid,d text,dr text,cr text,a numeric,dims jsonb default '{}') returns uuid language plpgsql as $$begin if exists(select 1 from perm where action='boom') then raise exception 'boom';end if;insert into jl values(s,dr,cr,a,dims);return i;end$$;
   create function clinic_reception.balance(w uuid,acc text,dim text default null,val text default null) returns numeric language sql as $$select coalesce(sum(case when debit=acc then amount else 0 end)-sum(case when credit=acc then amount else 0 end),0) from jl where (debit=acc or credit=acc) and (dim is null or dims->>dim=val)$$;
   create function clinic_reception.due(p uuid) returns numeric language sql as $$select i.amount-i.payer_amount-i.credit_amount-coalesce((select sum(amount) from clinic_reception.allocations where invoice_id=i.id),0) from clinic_reception.invoices i where i.id=p$$;`);
-  const M=fs.readFileSync('supabase/migrations/20261203100000_pay_before_after_service.sql','utf8');
+  const M=fs.readFileSync('supabase/migrations/20261204090000_pay_before_after_service.sql','utf8');
   await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
   const credit=async p=>+(await one("select clinic_reception.credit_free($1,$2) c",[W,p])).c;
   const due=async i=>+(await one('select clinic_reception.due($1) d',[i])).d;
@@ -88,7 +88,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   await q("delete from perm");await assert.rejects(()=>api('list',{}),/صلاحية/);
   await assert.rejects(()=>api('nope',{}),/غير معروف/);
   // rollback file
-  await db.exec(fs.readFileSync('supabase/rollbacks/20261203100000_pay_before_after_service.rollback.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261204090000_pay_before_after_service.rollback.sql','utf8'));
   assert.equal((await one("select to_regclass('clinic_reception.owed_follow_ups') t")).t,null);
   assert.equal((await one("select count(*)::int n from pg_trigger where tgname='invoices_auto_credit'")).n,0);
   console.log('pay-before-after-sql: OK');

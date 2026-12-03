@@ -19,7 +19,7 @@
 --       contact    {id, outcome: answered|no_answer|promised, promised_on?, note?}           (reception «execute» or «book»)
 --     Paying is the normal «حصّل» (collect / collect_multi) by whoever has an open shift that day; a row whose remaining is 0
 --     shows under «اتدفعت».
--- Rollback: supabase/rollbacks/20261203100000_pay_before_after_service.rollback.sql
+-- Rollback: supabase/rollbacks/20261204090000_pay_before_after_service.rollback.sql
 begin;
 set local lock_timeout = '5s';
 
