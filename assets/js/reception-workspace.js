@@ -279,7 +279,7 @@ function bindSource(form){var sel=form&&form.elements.source,box=form&&form.quer
  sel.addEventListener('change',syncOwn);syncOwn();
  sel.addEventListener('change',syncRef);setTimeout(syncRef,0);if(window.MutationObserver){var mo=new MutationObserver(function(){if(form.querySelector('[data-rrf]')){mo.disconnect();syncRef();}});mo.observe(form,{childList:true,subtree:true});}}
 function referrerRequired(form,v){if(v&&v.source==='own_patient'&&!v.patient_owner_provider_id)throw new Error('اختار الدكتور صاحب المريض');if(!v||v.source!=='doctor_referral'||!form||!form.querySelector('[data-rrf]'))return;var k=v.referrer_kind||'',m='';
- if(k==='internal'){if(!v.referrer_provider_id)m='اختار الدكتور المحوِّل من القايمة';else if(v.provider_id&&v.referrer_provider_id===v.provider_id)m='الدكتور المحوِّل لازم يكون غير دكتور الحجز';}
+ if(k==='internal'){if(!v.referrer_provider_id)m='اختار الدكتور المحوِّل من القايمة';}/* same doctor as the booking is allowed (owner via reception 2026-12-02): no 10% commission — clinic_reception.auto_referral returns 'self' */
  else if(k==='external'){if(String(v.referrer_name||'').trim().length<3)m='اكتب اسم الدكتور المحوِّل (٣ حروف على الأقل)';}
  else m='اختار الدكتور المحوِّل — من المركز أو من بره';
  if(m)throw new Error(m);}

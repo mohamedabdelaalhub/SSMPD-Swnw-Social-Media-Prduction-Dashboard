@@ -1,6 +1,6 @@
 // «تحويل من دكتور» as a booking source (owner 2026-12-02 «موافق على شكل التحويل»): real reception screen + real server functions (PGlite),
 // RECEPTION user, LIVE workspace. «تعديل الحجز» → «تحويل من دكتور» → the «الطبيب المحوِّل» box moves under the source buttons, «مفيش»
-// hidden, «من جوه المركز» preselected; save without a doctor → refused; the booking doctor himself → refused; another centre doctor → saved
+// hidden, «من جوه المركز» preselected; save without a doctor → refused; the booking doctor himself → saved (self-referral allowed, no commission)
 // (source doctor_referral + referrer internal); «من بره المركز» name → saved; another source puts the box back (optional); ✕ closes.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
@@ -46,12 +46,13 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  assert.match(await page.locator('.rx-modal [data-rrf] .rrf-title').textContent(),/الدكتور المحوِّل/);
  await pickSlot();await save();await page.waitForTimeout(150);assert.equal(await page.locator('.rx-modal').count(),1,'not saved without a doctor');
  assert.equal(await page.evaluate(()=>document.querySelector('.rx-modal select[name="referrer_provider_id"]').validity.valueMissing),true,'the doctor list is required');
- await page.selectOption('.rx-modal select[name="referrer_provider_id"]',provider);await save();
- await page.waitForFunction(()=>/غير دكتور الحجز/.test(document.querySelector('.rx-modal [data-rx-status]').textContent));
- await page.selectOption('.rx-modal select[name="referrer_provider_id"]',prov2);
+ // the booking doctor himself is allowed (owner via reception 2026-12-02: self-referral, no 10% commission — server auto_referral 'self')
+ await page.selectOption('.rx-modal select[name="referrer_provider_id"]',provider);
  if(process.env.SHOT)await page.locator('.rx-modal [data-rx-src]').screenshot({path:process.env.SHOT+'/doctor-referral-internal.png'});
  await save();await page.waitForSelector('.rx-modal',{state:'detached'});
- let ap=await S(a1);assert.equal(lastRes().source,'doctor_referral','source sent with the edit');assert.equal(ap.referrer_kind,'internal');assert.equal(ap.referrer_provider_id,prov2);
+ assert.doesNotMatch(String(await page.locator('body').textContent()),/غير دكتور الحجز/,'no «must be another doctor» block');
+ let ap=await S(a1);assert.equal(lastRes().source,'doctor_referral','source sent with the edit');assert.equal(ap.referrer_kind,'internal');assert.equal(ap.referrer_provider_id,provider,'self-referral saved');
+ assert.ok(prov2,'another centre doctor is in the list too');
  // 2) external, then another source puts the box back (optional again, «مفيش» visible)
  card=await openCard(a3);await card.locator('[data-rx-action="reschedule"]').click();await page.waitForSelector('.rx-modal [data-rrf]');
  await page.locator('.rx-modal [data-rx-src-pick="doctor_referral"]').click();await page.waitForSelector('.rx-modal [data-rx-src] [data-rrf]');
@@ -69,5 +70,5 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  
  await page.locator('.rx-modal .modal-close').click();await page.waitForSelector('.rx-modal',{state:'detached'});
  assert(!errors.length,errors.join('\n'));
- console.log('PASS doctor referral source UI (reception, live): «تحويل من دكتور» moves «الطبيب المحوِّل» under the buttons (required, «مفيش» hidden), no doctor / same doctor refused, centre doctor saved, outside doctor saved, another source restores the optional box, ✕ closes.');
+ console.log('PASS doctor referral source UI (reception, live): «تحويل من دكتور» moves «الطبيب المحوِّل» under the buttons (required, «مفيش» hidden), no doctor refused, the booking doctor himself saved (self-referral), outside doctor saved, another source restores the optional box, ✕ closes.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
