@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2244,
-    "labels": 1641,
-    "files": 191,
-    "groups": 1755
+    "definitions": 2246,
+    "labels": 1643,
+    "files": 192,
+    "groups": 1756
   },
   "fields": [
     {
@@ -12903,6 +12903,26 @@
       "tab": "reception_services",
       "article": "indicators",
       "text_sha256": "aea187b927b7f8d4b158411ccb5af13398db3a8160fea3a74e2ea285ae2b0b57"
+    },
+    {
+      "file": "reception-card-top.js",
+      "label": "بحث في باقي الإجراءات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "23b72bd9d3210b6292b67ec3f6d9f6357208781704a8c65650fdf6bb3d9c5bc3"
+    },
+    {
+      "file": "reception-card-top.js",
+      "label": "اكتب اسم الزرار…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "23b72bd9d3210b6292b67ec3f6d9f6357208781704a8c65650fdf6bb3d9c5bc3"
     },
     {
       "file": "reception-controls.js",
