@@ -193,15 +193,23 @@ begin
   if ssut.id is null then
     insert into er_live(step, expected, actual, ok) values ('E5 ER service not flagged nursing under «التمريض»', 'n/a', 'no simple non-nursing ER service on live', true);
   else
-    execute 'set local role authenticated'; hint := null;
+    hint := null;
+    -- every read of clinic_reception.* runs as postgres; only the RPC calls run as Mazen (authenticated)
+    execute 'set local role authenticated';
     begin
       r := public.clinic_reception_command(ws, 'order_add', jsonb_build_object('visit_id', vis, 'service_id', ssut.id, 'provider_id', np, 'quantity', 1), gen_random_uuid());
+      err := 'added';
+    exception when others then err := 'ERROR order_add ' || sqlerrm; end;
+    execute 'reset role';
+    if err = 'added' then
       select id into osut from clinic_reception.orders where visit_id = vis and service_id = ssut.id order by created_at desc limit 1;
+      execute 'set local role authenticated';
       begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', osut, 'additional_confirmed', false, 'materials', '[]'::jsonb, 'material_note', 'dry-run'), gen_random_uuid()); err := 'executed';
       exception when others then err := 'refused'; get stacked diagnostics hint = pg_exception_hint; end;
-      perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', osut, 'additional_confirmed', false, 'materials', '[]'::jsonb, 'material_note', 'dry-run', 'performer_id', nurse), gen_random_uuid());
-    exception when others then err := 'ERROR ' || sqlerrm; end;
-    execute 'reset role';
+      begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', osut, 'additional_confirmed', false, 'materials', '[]'::jsonb, 'material_note', 'dry-run', 'performer_id', nurse), gen_random_uuid());
+      exception when others then err := err || ' · then ERROR ' || sqlerrm; end;
+      execute 'reset role';
+    end if;
     insert into er_live(step, expected, actual, ok) values ('E5 «' || ssut.name || '» (الطوارئ, not flagged) added under «التمريض»: «تنفيذ» without → with the nurse',
       'refused performer_required → completed · performed_by nurse · fee 0',
       err || ' · ' || coalesce(hint, '') || ' → ' || coalesce((select status || ' · nurse ' || coalesce((performed_by = nurse)::text, 'empty') || ' · fee ' || doctor_fee from clinic_reception.orders where id = osut), '?'),
