@@ -1,5 +1,5 @@
 // ci:fast
-// «الدكتور يكتب لمرضاه هو بس» (owner 2026-12-04, 20261204130000). The REAL render-patients.js in jsdom.
+// «الدكتور يكتب لمرضاه هو بس» (owner 2026-12-04, 20261204235000). The REAL render-patients.js in jsdom.
 // As a referred doctor (has_archive_view_only, no archive access) opening HIS referred patient's file:
 //   * «+ إنشاء جديد» shows on روشتة / تحاليل / أشعة and each opens its form, which saves through the real Db call;
 //   * no «+ رفع مستند», no «حذف» on any of them; the modal ✕ closes.

@@ -6,7 +6,7 @@
 -- No delete policy for doctors, no document upload, no archive-wide read (patients / patient_files RLS unchanged).
 -- The prescription pair may already exist live under the older names "prescriptions write/update" (setup.sql section of
 -- the doctor-visits change); the new names below are separate and only OR in the same condition, so applying is safe.
--- Rollback: supabase/rollbacks/20261204130000_doctor_requests_own_patients.rollback.sql
+-- Rollback: supabase/rollbacks/20261204235000_doctor_requests_own_patients.rollback.sql
 begin;
 do $$
 declare t text;

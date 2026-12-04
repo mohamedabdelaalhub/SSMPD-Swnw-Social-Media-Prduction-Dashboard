@@ -1,12 +1,12 @@
 // ci:fast
-// 20261204130000_doctor_requests_own_patients on PGlite with the real policy shapes: a referred doctor (pending
+// 20261204235000_doctor_requests_own_patients on PGlite with the real policy shapes: a referred doctor (pending
 // patient_doctor_assignments row, has_archive_view_only, NO archive access) inserts + updates prescriptions / lab /
 // radiology requests for his assigned patient; refused for another patient (insert, update, moving a row to him);
 // cannot delete; cannot read the other patient's rows; an assignment that is no longer pending stops the access;
 // archive users unchanged; rollback drops only the two new policies per table.
 const fs=require('fs'),assert=require('node:assert/strict');
 const {PGlite}=require(require.resolve('@electric-sql/pglite',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]}));
-const MIG='supabase/migrations/20261204130000_doctor_requests_own_patients.sql',RB='supabase/rollbacks/20261204130000_doctor_requests_own_patients.rollback.sql';
+const MIG='supabase/migrations/20261204235000_doctor_requests_own_patients.sql',RB='supabase/rollbacks/20261204235000_doctor_requests_own_patients.rollback.sql';
 const T=['patient_prescriptions','patient_lab_requests','patient_radiology_requests'];
 const U={doc:'00000000-0000-0000-0000-0000000000d1',arch:'00000000-0000-0000-0000-0000000000a1'};
 (async()=>{const db=new PGlite();

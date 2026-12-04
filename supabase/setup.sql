@@ -3323,7 +3323,7 @@ create policy "prescriptions update" on public.patient_prescriptions
 -- "prescriptions delete" فاضلة زي ما هي — الطبيب ميقدرش يحذف روشتة.
 
 -- (2026-12-04) الطبيب المحال يكتب روشتة / طلب تحاليل / طلب أشعة لمرضاه هو بس — سياسات إضافية بس
--- (نفس migrations/20261204130000_doctor_requests_own_patients.sql). مفيش حذف ولا رفع ولا قراءة للأرشيف كله.
+-- (نفس migrations/20261204235000_doctor_requests_own_patients.sql). مفيش حذف ولا رفع ولا قراءة للأرشيف كله.
 do $$
 declare t text;
 begin

@@ -3538,7 +3538,7 @@
     var canDeleteNutrition = !!(me && (me.role === "super_admin" || me.can_delete_nutrition_visits));
     var canRxWrite = canUp || canDoctor;      // إضافة روشتة (تعديل/حذف روشتة فاضلين أرشيف كامل بس تحت)
     // المالك 2026-12-04 «عايز الدكتور يكتب لمرضاه هو بس»: الطبيب المحال يكتب طلب تحاليل / طلب أشعة كمان
-    // (السيرفر بيسمح لمريض عليه إحالة pending للطبيب ده بس — 20261204130000). من غير حذف ولا رفع مستند.
+    // (السيرفر بيسمح لمريض عليه إحالة pending للطبيب ده بس — 20261204235000). من غير حذف ولا رفع مستند.
     var canRequestWrite = canUp || canDoctor;
     html += '<div class="section" style="padding:12px 14px;">' +
       '<h3 style="font-size:13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +

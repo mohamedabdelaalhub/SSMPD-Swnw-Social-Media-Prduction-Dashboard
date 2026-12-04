@@ -1,4 +1,4 @@
--- Live dry-run for migration 20261204130000_doctor_requests_own_patients («الدكتور يكتب لمرضاه هو بس»). Everything rolls back.
+-- Live dry-run for migration 20261204235000_doctor_requests_own_patients («الدكتور يكتب لمرضاه هو بس»). Everything rolls back.
 -- 1) The migration statements, verbatim. 2) Fixtures as postgres: a REAL live referred doctor (active admin with
 -- has_archive_view_only, no has_archive_access), a pending referral of patient A to him, and patient B without one.
 -- 3) As that doctor through RLS (`authenticated`): INSERT + UPDATE on the 3 tables for A work; INSERT for B is refused;

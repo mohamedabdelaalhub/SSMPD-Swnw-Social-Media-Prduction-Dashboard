@@ -1,4 +1,4 @@
--- Rollback of 20261204130000_doctor_requests_own_patients.sql: drops only the two additive doctor policies per table.
+-- Rollback of 20261204235000_doctor_requests_own_patients.sql: drops only the two additive doctor policies per table.
 begin;
 do $$
 declare t text;
