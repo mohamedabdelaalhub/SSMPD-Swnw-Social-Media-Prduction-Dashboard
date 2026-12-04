@@ -9010,6 +9010,45 @@
       "reviewed": true
     },
     {
+      "title": "دوّر بالاسم أو الكود",
+      "labels": [
+        "دوّر بالاسم أو الكود"
+      ],
+      "text": "اكتب جزء من اسم الموظف أو كوده أو قسمه (الحروف العربي زي أ/إ/آ وة/ه بتتعامل زي بعض). القايمة بتتصفى وانت بتكتب.",
+      "article": "hr-early-leave",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "السماح (دقايق) — أقل من كده مش بيتخصم ولا بيطلع تنبيه",
+      "labels": [
+        "السماح (دقايق) — أقل من كده مش بيتخصم ولا بيطلع تنبيه"
+      ],
+      "text": "دقايق السماح في الخروج بدري (المالك بس). أقل من الرقم ده مفيش خصم ولا تنبيه، ومن الرقم ده وأكتر بيتخصم اللي بعده بسعر دقيقة التأخير. قرار المالك: 15.",
+      "article": "hr-early-leave",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الخروج بدري",
+      "labels": [
+        "سبب الخروج بدري"
+      ],
+      "text": "اكتب ليه خرجت بدري (3 حروف على الأقل). الطلب بيروح للموارد البشرية كـ«طلب إذن» ليوم ده، ولما يتوافق عليه الخصم بيتلغي.",
+      "article": "hr-early-leave",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث بالاسم أو الكود أو رقم التأمين",
       "labels": [
         "بحث بالاسم أو الكود أو رقم التأمين"
@@ -25867,9 +25906,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2262,
-    "labels": 1656,
-    "files": 193,
-    "groups": 1771
+    "definitions": 2265,
+    "labels": 1659,
+    "files": 194,
+    "groups": 1774
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
