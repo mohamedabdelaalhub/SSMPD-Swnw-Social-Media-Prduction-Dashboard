@@ -167,7 +167,11 @@ begin
                         and x.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception'))
      order by a.created_at limit 1;
     if acu is null then raise exception 'no active account to borrow as an accountant fixture'; end if;
+    -- guard_admin_changes() lets only a super admin change a role: act as the first active primary super admin for this one update
+    perform set_config('request.jwt.claim.sub', (select a.user_id from public.admins a where a.active and a.role = 'super_admin' and a.user_id is not null order by a.created_at limit 1)::text, true);
+    perform set_config('request.jwt.claims', json_build_object('sub', (select a.user_id from public.admins a where a.active and a.role = 'super_admin' and a.user_id is not null order by a.created_at limit 1), 'role', 'authenticated')::text, true);
     update public.admins set role = 'accountant' where user_id = acu;
+    perform set_config('request.jwt.claim.sub', '', true); perform set_config('request.jwt.claims', '', true);
     insert into _r(step, ok, detail) values ('fixture accountant', true, r || ' -> accountant (in this transaction only; no real accountant without a finance role)');
   end if;
   if fmu is null or sau is null then raise exception 'missing a real financial manager / super admin with a login'; end if;
