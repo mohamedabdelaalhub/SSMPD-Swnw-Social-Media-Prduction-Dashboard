@@ -2,7 +2,8 @@
 -- Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK — nothing is kept (no receipt, no visit,
 -- no money). Acts as Mazen (reception, admin f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) on the live workspace dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3.
 -- Uses Mazen's open cash shift only if it is usable for a new collection (not handed over); otherwise opens a
--- fresh one on a throw-away register inside the txn (his real shift is not touched); the unrelated shift-guard lock is stubbed in
+-- fresh one with clinic_finance_open_shift on a collection register assigned to him (created inside the txn if none is free); his
+-- real shift is not touched; the unrelated shift-guard lock is stubbed in
 -- the txn only if Mazen is locked. Two walk-ins (same doctor + service as a recent cash visit): P1 pays before, P2 (control) does not.
 -- Rows: 0 fixture · 1 prepay → credit, in Mazen's shift · 2 «تنفيذ» uses the credit by itself (due 0, allocation 'credit', no new
 -- receipt, shift cash unchanged) · 3 doctor fee = control's fee · 4 second service (no credit left) → owed · 5 «إنهاء الزيارة» with
@@ -249,7 +250,7 @@ insert into pb_live(step, expected, actual, ok) select 'masa — ' || step, expe
 
 
 do $$ declare sub uuid := 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb'; me uuid; w uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; sh uuid; g jsonb;
-  prov uuid; svc uuid; src text; p1 uuid; p2 uuid; su uuid; freg uuid; rreg uuid; ref text := 'PB-ROLLBACK-' || to_char(clock_timestamp(), 'HH24MISSMS'); err text := 'ok';
+  prov uuid; svc uuid; src text; p1 uuid; p2 uuid; freg uuid; fsh uuid; srcacc text; parentreg uuid; newacc text; ref text := 'PB-ROLLBACK-' || to_char(clock_timestamp(), 'HH24MISSMS'); err text := 'ok';
 begin
   select id into me from public.admins where user_id = sub or id = sub order by (id = sub) desc limit 1;
   if me is null or not exists (select 1 from clinic_reception.workspaces where id = w and mode = 'live') then raise exception 'Mazen / live workspace missing'; end if;
@@ -285,16 +286,35 @@ begin
      and not exists (select 1 from clinic_finance.shifts fs where fs.id = s.finance_shift_id and fs.ended_at is not null)
    order by s.opened_at desc limit 1;
   if sh is null then
+    -- Mazen has no usable shift: open one the way reception does (clinic_finance_open_shift) on a collection register assigned to
+    -- him; if none is free, a collection register (with a cloned asset account) is created FOR THIS TRANSACTION ONLY
+    -- (same pattern as tests/quick-actions-super-admin-live-rollback.sql step 7). His real shift is not touched.
     begin
-      select a.user_id into su from public.admins a where a.role = 'super_admin' and a.active and a.user_id is not null order by a.id limit 1;
-      perform set_config('request.jwt.claim.sub', su::text, true); execute 'set local role authenticated';
-      freg := public.clinic_finance_register(ref, 100000);
-      execute 'reset role';
-      perform set_config('request.jwt.claim.sub', (select coalesce(user_id, id) from public.admins where id = me)::text, true);
-      insert into clinic_reception.registers(workspace_id, name, direction, finance_register_id) values (w, ref, 'receive', freg) returning id into rreg;
+      select r.id into freg from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to = me
+         and not exists (select 1 from clinic_finance.shifts x where x.register_id = r.id and x.status = 'open' and x.ended_at is null) limit 1;
+      if freg is null then
+        select r3.account_code, r3.parent_register_id into srcacc, parentreg from clinic_finance.registers r3
+         where r3.treasury_kind = 'collection' and r3.account_code is not null order by r3.created_at desc limit 1;
+        if srcacc is null then raise exception 'no collection register on live to copy an account from'; end if;
+        newacc := srcacc || '9';
+        while exists (select 1 from clinic_finance.accounts where code = newacc) loop newacc := newacc || '9'; end loop;
+        insert into clinic_finance.accounts select (jsonb_populate_record(null::clinic_finance.accounts, to_jsonb(a) || jsonb_build_object('code', newacc, 'name', 'PB dry-run drawer'))).*
+          from clinic_finance.accounts a where a.code = srcacc;
+        insert into clinic_finance.account_config select (jsonb_populate_record(null::clinic_finance.account_config, to_jsonb(c) || jsonb_build_object('code', newacc, 'is_system', false))).*
+          from clinic_finance.account_config c where c.code = srcacc;
+        if to_regclass('clinic_finance.cash_accounts') is not null then
+          execute 'insert into clinic_finance.cash_accounts select (jsonb_populate_record(null::clinic_finance.cash_accounts, to_jsonb(x) || jsonb_build_object(''code'', $1))).* from clinic_finance.cash_accounts x where x.code = $2'
+            using newacc, srcacc;
+        end if;
+        insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, assigned_to, account_code, parent_register_id)
+          values (ref, 0, me, 'collection', me, newacc, parentreg) returning id into freg;
+      end if;
       execute 'set local role authenticated';
-      sh := (public.clinic_reception_command(w, 'shift_open', jsonb_build_object('register_id', rreg), gen_random_uuid())->>'id')::uuid;
+      fsh := public.clinic_finance_open_shift(freg, gen_random_uuid());
       execute 'reset role';
+      perform clinic_reception.sync_native_links(w);   -- the reception mirror of registers / shifts (id = finance shift id)
+      select id into sh from clinic_reception.shifts where workspace_id = w and finance_shift_id = fsh;
+      if sh is null then raise exception 'reception mirror of the new shift not found'; end if;
     exception when others then execute 'reset role'; err := 'shift: ' || sqlerrm; end;
   end if;
   insert into pb_fx(sub, me, w, sh, prov, svc, src, p1, p2, ref) values (sub, me, w, sh, prov, svc, src, p1, p2, ref);
