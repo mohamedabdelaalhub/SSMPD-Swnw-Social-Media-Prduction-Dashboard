@@ -27,7 +27,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
       assert.ok(v.querySelectorAll('tbody tr').length >= 1, code + ' rows still there (quantities)'); }
   }
   // store screen (render-inventory.js): movements table without «التكلفة» / «الربح» for staff without cost
-  const src = fs.readFileSync('assets/js/render-inventory.js', 'utf8');
+  const src = fs.readFileSync('assets/js/inventory/render-inventory.js', 'utf8');
   assert.match(src, /function noCost\(\)\{return !!\(state\.data&&state\.data\.can_see_cost===false\);\}/);
   assert.match(src, /concat\(noCost\(\)\?\['سعر البيع'\]:\['التكلفة','سعر البيع','الربح'\]/);
   assert.match(src, /\(noCost\(\)\?'':'<td>'\+fmt\(m\.unit_cost\)\+'<\/td>'\)/);
