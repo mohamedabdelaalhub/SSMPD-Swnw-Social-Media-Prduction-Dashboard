@@ -86,10 +86,12 @@ The SQL rollback leaves this bucket in place, empty: the server refuses direct d
 2. «APIs & Services» ← «Library» ← دوّر على «Gmail API» ← «Enable».
 3. «OAuth consent screen»: النوع External، اسم التطبيق «Swnw Dashboard»، إيميل الدعم إيميل المركز. في «Scopes» ضيف `gmail.readonly` بس. في «Test users» ضيف إيميلك وإيميل المركز.
 4. بعد ما تخلص دوس «Publish app» (In production)؛ جوجل هيقول إن التطبيق مش متراجع — ده عادي لاستخدامنا إحنا بس. لو سبته «Testing» الربط هيقف كل 7 أيام.
-5. «Credentials» ← «Create credentials» ← «OAuth client ID» ← النوع «Web application». في «Authorized redirect URIs» حط:
-   `https://api.swnwclinics.com/functions/v1/ec-gmail`
-6. هيطلعلك Client ID و Client secret — ما تبعتهمش في الشات. الشات الرئيسي هيقولك تحطهم فين على السيرفر بعد موافقتك.
-7. بعدها من «مصروفات ومطالبات» ← «الإيميلات المربوطة» دوس «اربط» لكل إيميل، وادخل بنفسك ووافق على «قراية الإيميل».
+5. «Credentials» ← «Create credentials» ← «OAuth client ID» ← النوع «Web application». في «Authorized redirect URIs» حط صفحة الداشبورد نفسها:
+   `https://dashboard.swnwclinics.com/`
+6. هيطلعلك Client ID و Client secret — ما تبعتهمش في أي شات. افتح الداشبورد ← الحسابات ← «مصروفات ومطالبات» ← «الإيميلات المربوطة» ← «⚙ إعداد ربط جوجل» والصقهم هناك ← «احفظ في الخزنة» (بيتحفظوا في خزنة السيرفر ومحدش يقدر يشوفهم تاني).
+7. بعدها دوس «اربط» لكل إيميل، وادخل بنفسك ووافق على «قراية الإيميل» — جوجل بيرجّعك للداشبورد والربط بيكمل لوحده.
+
+«إعداد ربط جوجل» (`20261205260000_ec_google_client.sql`): `public.ec_google_client` status / set للسوبر أدمن بس (كتابة بس، مفيش قيمة بترجع)، والسرّين في الـvault (`swnw_ec_google_client_id` / `_secret`)؛ `ec_google_client_get` للـservice role بس، والدوال بترجع لمتغيرات البيئة لو الخزنة فاضية. الرجوع من جوجل بيروح لصفحة الداشبورد (مسموح: `https://dashboard.swnwclinics.com/` وصفحة GitHub Pages و`DASHBOARD_URL`)، والصفحة بتبعت الكود لـ`ec-gmail` بالإجراء `finish` وهي داخلة بحساب المالك — فمفيش مسار من غير JWT ولا محتاج `DASHBOARD_URL`.
 
 ## PR4 — «التقرير اليومي من الإيميلين» (owner only)
 | Piece | File |

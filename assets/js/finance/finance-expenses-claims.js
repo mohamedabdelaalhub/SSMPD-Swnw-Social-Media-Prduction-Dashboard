@@ -254,7 +254,7 @@ var GKIND={card_charge:['إيصال سحبة','me'],claim:['مطالبة','late'
 function grpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_expenses_gmail',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
 function gfn(body){var c=client();if(!c||!c.functions)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.functions.invoke('ec-gmail',{body:body})).then(function(r){if(r&&r.error)throw r.error;var x=r&&r.data||{};if(x.error)throw new Error(x.error);return x;});}
 function gmailHtml(){var g=G.data,acc=g&&g.accounts||[],ms=g&&g.messages||[],sa=g&&g.can_manage;
- return '<section class="ec-sec" data-ec-part="gmail"><div class="ec-sh"><h3>الإيميلات المربوطة</h3>'+(g?'<button type="button" class="btn ghost" data-ec-gsync>↻ اقرا الإيميلات دلوقتي</button>':'')+'</div>'+
+ return '<section class="ec-sec" data-ec-part="gmail"><div class="ec-sh"><h3>الإيميلات المربوطة</h3>'+(g?'<button type="button" class="btn ghost" data-ec-gsync>↻ اقرا الإيميلات دلوقتي</button>':'')+(sa?' <button type="button" class="btn ghost" data-ec-gclient>⚙ إعداد ربط جوجل</button>':'')+'</div>'+
   '<p class="ec-help">قراية بس: الداشبورد مش بيرد ولا بيمسح ولا بيبعت حاجة. من كل إيميل بيتقرا الجهات المحددة بس، والإيصال بيدخل «السحوبات» أو «مطالبات الشركات» لوحده من غير تكرار. الربط والجهات للمالك بس.</p>'+
   (G.err?'<p class="ec-err">'+esc(G.err)+'</p>':'')+(g===null&&!G.err?'<p class="rse-note">جاري التحميل…</p>':'')+
   (acc.length?'<div class="ec-gaccs">'+acc.map(function(a){var k=GK[a.kind]||[a.kind,''],st=GS[a.status]||[a.status,'g'];
@@ -272,14 +272,34 @@ function gmailMessage(box,id){grpc('message',{id:id}).then(function(m){var x=m.e
   modal('الإيميل',body,null,null);},function(e){toast((e&&e.message)||'تعذر','error');});}
 function wireGmail(box){
  var gs=box.querySelector('[data-ec-gsync]');if(gs)gs.onclick=function(){gs.disabled=true;gs.textContent='بيقرا…';gfn({action:'sync_now'}).then(function(r){var n=(r.gmail||[]).reduce(function(t,a){return t+(+a.read||0);},0);toast('اتقرا '+n+' إيميل جديد');load(box);},function(e){gs.disabled=false;gs.textContent='↻ اقرا الإيميلات دلوقتي';toast((e&&e.message)||'تعذر','error');});};
- box.querySelectorAll('[data-ec-glink]').forEach(function(b){b.onclick=function(){b.disabled=true;gfn({action:'auth_url',kind:b.getAttribute('data-ec-glink')}).then(function(r){w.location.assign(r.url);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
+ box.querySelectorAll('[data-ec-glink]').forEach(function(b){b.onclick=function(){b.disabled=true;gfn({action:'auth_url',kind:b.getAttribute('data-ec-glink'),redirect_uri:backUri()}).then(function(r){w.location.assign(r.url);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
  box.querySelectorAll('[data-ec-gpause]').forEach(function(b){b.onclick=function(){b.disabled=true;grpc('pause',{kind:b.getAttribute('data-ec-gpause'),on:b.getAttribute('data-on')==='1'}).then(function(){toast('اتغيّر');loadGmail(box);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
  box.querySelectorAll('[data-ec-gunlink]').forEach(function(b){b.onclick=function(){if(!w.confirm('افصل الإيميل؟ الداشبورد هيبطّل يقرا منه، واللي اتقرا قبل كده بيفضل.'))return;b.disabled=true;grpc('unlink',{kind:b.getAttribute('data-ec-gunlink')}).then(function(){toast('اتفصل');loadGmail(box);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
  box.querySelectorAll('[data-ec-gsenders]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-ec-gsenders'),a=((G.data||{}).accounts||[]).find(function(x){return x.kind===k;})||{};
   modal('الجهات اللي بتتقرا — '+((GK[k]||[k])[0]),'<label data-wide>جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)<textarea name="senders" rows="7" required>'+esc((a.senders||[]).join('\n'))+'</textarea></label><p class="rse-note" data-wide>أي إيميل من جهة مش في القايمة دي مش بيتقرا خالص.</p>',
    async function(v){await grpc('senders',{kind:k,senders:String(v.senders||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean)});toast('اتحفظت');loadGmail(box);},'احفظ');};});
  box.querySelectorAll('[data-ec-gmsg]').forEach(function(b){b.onclick=function(){gmailMessage(box,b.getAttribute('data-ec-gmsg'));};});
+ var gc=box.querySelector('[data-ec-gclient]');if(gc)gc.onclick=function(){googleClientModal(box);};
 }
+/* «إعداد ربط جوجل» (main chat 7 / owner 2026-12-04): the owner pastes the Google Client ID / secret here and they go straight into the
+   server vault (public.ec_google_client 'set', super admin, write-only). The screen only ever shows «مضبوط ✓» and the last change. */
+function gcrpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('ec_google_client',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
+function googleClientModal(box){gcrpc('status').then(function(st){st=st||{};
+  var ok=function(v){return v?chip('مضبوط ✓','ok'):chip('مش مضبوط','late');};
+  var body='<p class="ec-help" data-wide>الصق هنا الـ Client ID والـ Client secret اللي جوجل طلّعهم (Google Cloud ← Credentials ← OAuth client). بيتحفظوا في خزنة السيرفر على طول ومحدش يقدر يشوفهم تاني — ولا حتى من هنا. صفحة الرجوع اللي تتكتب في جوجل: <bdi dir="ltr">'+esc(backUri())+'</bdi></p>'+
+   '<div class="ec-kv" data-wide><div><span>Client ID</span><b>'+ok(st.client_id_set)+'</b></div><div><span>Client secret</span><b>'+ok(st.client_secret_set)+'</b></div>'+
+   (st.updated_at?'<div><span>آخر تعديل</span><b>'+ld(dt(st.updated_at))+(st.updated_by?' · '+esc(st.updated_by):'')+'</b></div>':'')+'</div>'+
+   '<label data-wide>Client ID<input name="client_id" dir="ltr" autocomplete="off" spellcheck="false" placeholder="'+(st.client_id_set?'مضبوط — سيبه فاضي لو مش هتغيّره':'….apps.googleusercontent.com')+'"></label>'+
+   '<label data-wide>Client secret<input name="client_secret" type="password" dir="ltr" autocomplete="new-password" spellcheck="false" placeholder="'+(st.client_secret_set?'مضبوط — سيبه فاضي لو مش هتغيّره':'الصقه هنا')+'"></label>';
+  modal('إعداد ربط جوجل',body,async function(v){await gcrpc('set',{client_id:String(v.client_id||'').trim(),client_secret:String(v.client_secret||'').trim()});toast('اتحفظ في خزنة السيرفر ✓','success');loadGmail(box);},'احفظ في الخزنة');
+ },function(e){toast((e&&e.message)||'تعذر','error');});}
+function backUri(){var l=w.location||{};return String(l.origin||'')+String(l.pathname||'/');}
+(function finishFromGoogle(){var q;try{q=new URLSearchParams(String(w.location&&w.location.search||''));}catch(_){return;}
+ var code=q.get('code'),state=q.get('state'),scope=String(q.get('scope')||''),err=q.get('error');if(!state||(scope.indexOf('gmail.readonly')<0&&!err))return;
+ var clean=function(){try{w.history.replaceState(null,'',w.location.pathname+(w.location.hash||''));}catch(_){}};
+ if(err||!code){clean();setTimeout(function(){toast('الربط اتلغى من صفحة جوجل','error');},1500);return;}
+ var tries=0;(function go(){var c=client(),a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(!c||!a){if(++tries<40)return setTimeout(go,500);return;}
+  clean();gfn({action:'finish',code:code,state:state,redirect_uri:backUri()}).then(function(r){toast(r.message||'اتربط ✓','success');},function(e){toast((e&&e.message)||'تعذر الربط','error');});})();})();
 (function backFromGoogle(){var h=String(w.location&&w.location.hash||''),m=h.match(/ec-gmail=(ok|error)&msg=([^&]*)/);if(!m)return;
  setTimeout(function(){toast(decodeURIComponent(m[2]),m[1]==='ok'?'success':'error');try{w.history.replaceState(null,'',w.location.pathname+w.location.search);}catch(_){}},2500);})();
 
