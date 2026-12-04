@@ -20,9 +20,9 @@ create temp view _money as
   select t.metric, t.role, t.month, t.target, t.status, t.note from public.report_targets t
    where t.metric in ('reception_collected', 'nursing_revenue', 'cs_revenue') and t.period = 'month' and t.campaign_code is null
      and t.admin_id is null and t.month between date '2026-12-01' and date '2027-06-01' and t.status in ('approved', 'pending');
-select 'before' step, metric, month, target, status from _money order by metric, month;
-select 'before' step, incentive_month_pct, incentive_year_pct from public.staff_commitment_settings where id;
-select 'before_effective' step, m.metric, g::date month, public.staff_target_for(m.metric, g::date, null, m.role) target
+select 'before' as step, metric, month, target, status from _money order by metric, month;
+select 'before' as step, incentive_month_pct, incentive_year_pct from public.staff_commitment_settings where id;
+select 'before_effective' as step, m.metric, g::date as month, public.staff_target_for(m.metric, g::date, null, m.role) target
   from (values ('reception_collected', 'reception'), ('nursing_revenue', 'nursing'), ('cs_revenue', 'customer_service')) m(metric, role),
        generate_series(date '2026-12-01', date '2027-06-01', interval '1 month') g order by 2, 3;
 
@@ -46,13 +46,13 @@ begin
   execute 'reset role';
 end $t$;
 
-select 'after' step, metric, month, target, status from _money order by metric, month;
-select 'after' step, incentive_month_pct, incentive_year_pct from public.staff_commitment_settings where id;
-select 'after_effective' step, m.metric, g::date month, public.staff_target_for(m.metric, g::date, null, m.role) target
+select 'after' as step, metric, month, target, status from _money order by metric, month;
+select 'after' as step, incentive_month_pct, incentive_year_pct from public.staff_commitment_settings where id;
+select 'after_effective' as step, m.metric, g::date as month, public.staff_target_for(m.metric, g::date, null, m.role) target
   from (values ('reception_collected', 'reception'), ('nursing_revenue', 'nursing'), ('cs_revenue', 'customer_service')) m(metric, role),
        generate_series(date '2026-12-01', date '2027-06-01', interval '1 month') g order by 2, 3;
 -- checks (all t)
-select 'check' step, k, ok from (
+select 'check' as step, k, ok from (
   select 'money_targets' k, bool_and(public.staff_target_for(m.metric, g::date, null, m.role) =
            case when g::date = date '2026-12-01' then 50000 when g::date = date '2027-01-01' then 55000 else 60000 end) ok
     from (values ('reception_collected', 'reception'), ('nursing_revenue', 'nursing'), ('cs_revenue', 'customer_service')) m(metric, role),
