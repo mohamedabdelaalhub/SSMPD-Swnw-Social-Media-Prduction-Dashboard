@@ -55,7 +55,7 @@ jobs:
         if: needs.fast-lane-check.outputs.browser == 'true'
         run: |
           if [ -f /etc/apt/sources.list.d/microsoft-prod.list ]; then sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true; fi
-          for attempt in 1 2 3; do npx playwright install --with-deps chromium && exit 0; sleep 15; done; exit 1
+          for attempt in 1 2 3; do timeout 300 npx playwright install --with-deps chromium && exit 0; sleep 15; done; exit 1
       - name: Related tests + every "// ci:fast" test
         run: node scripts/fast-lane.mjs --base "origin/${{ github.base_ref }}" --run
 
