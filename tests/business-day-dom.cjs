@@ -25,7 +25,7 @@ function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{
  // 2) every phase-1 screen asks the helper for «النهارده»
  for(const [f,pat] of [['today/today-operations.js',/if\(!value&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['reception-workspace.js',/function day\(v\)\{if\(!v&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],
    ['fix-visit.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['finance-shift-movements.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],
-   ['role-landing.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['nursing-day-ops.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['reception-activity-log.js',/if \(!dt && window\.SSMPDBusinessDay\) return window\.SSMPDBusinessDay\.today\(\);/]])
+   ['role-landing.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['patients/nursing-day-ops.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['reception-activity-log.js',/if \(!dt && window\.SSMPDBusinessDay\) return window\.SSMPDBusinessDay\.today\(\);/]])
   assert.match(fs.readFileSync('assets/js/'+f,'utf8'),pat,f+' uses the working day');
  {const wf=r.w;wf.eval(fs.readFileSync('assets/js/finance-shift-movements.js','utf8'));}
  // 3) «تشغيل اليوم» after midnight opens on the 27th (journey snapshot asked for the 27th)

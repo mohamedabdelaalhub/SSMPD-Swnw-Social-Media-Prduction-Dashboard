@@ -13,7 +13,7 @@ const root = path.join(__dirname, '..');
     'reception-workspace.js': 'reception', 'patient-invoice-print.js': 'reception',
     'hr-payroll-workspace.js': 'hr', 'patient360.js': 'patients', 'nursing-home.js': 'patients',
     'render-production.js': 'content', 'design-studio.js': 'content', 'business-intelligence.js': 'management',
-    'app.js': 'shared', 'db.js': 'shared', 'auth.js': 'shared', 'roles.js': 'shared', 'dashboard-help-data.js': 'shared',
+    'app.js': 'shared', 'publication-text.js': 'shared', 'nutrition-view.js': 'shared', 'db.js': 'shared', 'auth.js': 'shared', 'roles.js': 'shared', 'dashboard-help-data.js': 'shared',
   };
   for (const [f, m] of Object.entries(expect)) assert.strictEqual(moduleOf(f), m, f);
   const rel = fs.readdirSync(path.join(root, 'assets', 'js'), { recursive: true }).filter(f => f.endsWith('.js'));

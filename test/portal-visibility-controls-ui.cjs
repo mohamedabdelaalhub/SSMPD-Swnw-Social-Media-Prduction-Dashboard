@@ -10,7 +10,7 @@ w.SSMPDDb={client:{
   from:()=>({select:()=>({in:(k,ids)=>Promise.resolve({data:[{entity_type:'medical_report',entity_id:R,portal_status:'hidden'}].filter(r=>ids.includes(r.entity_id))})})}),
   rpc:(n,a)=>{calls.push([n,a]);return Promise.resolve(refuse?{error:{message:'NOT_ALLOWED'}}:{data:{},error:null});}
 }};
-w.eval(fs.readFileSync(path.join(__dirname,'../assets/js/portal-visibility-controls.js'),'utf8'));
+w.eval(fs.readFileSync(path.join(__dirname,'../assets/js/patients/portal-visibility-controls.js'),'utf8'));
 const tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
   await tick();

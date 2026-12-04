@@ -27,7 +27,7 @@ async function open(browser,width,role){
    book:pid=>window.calls.push(['book',pid]),act:(a,id)=>window.calls.push(['act',a,id]),
    command:async(a,p)=>{window.calls.push(['command',a,JSON.stringify(p)]);return {id:'p900'};},load:async()=>window.calls.push(['load'])};
  },role);
- for(const f of ['today/today-operations','fix-visit','patient-actions'])await page.addScriptTag({url:'/assets/js/'+f+'.js'});
+ for(const f of ['today/today-operations','fix-visit','patients/patient-actions'])await page.addScriptTag({url:'/assets/js/'+f+'.js'});
  await page.evaluate(()=>{const host=document.querySelector('#host');window.__ctx.host=host;host.innerHTML=window.SSMPDReceptionModules.panel('journey',window.__ctx);});
  await page.waitForSelector('.journey-board');await page.waitForSelector('[data-pa-bar]');
  /* spy on the card handler: the real one still runs */

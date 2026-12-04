@@ -24,7 +24,14 @@ export const MODULES = [
 ];
 export const SHARED = ['shared', 'مشترك (يفضل مكانه)'];
 
+// Files a module rule would match but that stay shared at the top level, because something outside the dashboard
+// loads them by this exact path (owner/main chat 2026-12-04): moving them would need a separate redeploy.
+//   publication-text.js — imported by the Supabase edge function meta-publish-process (../../../assets/js/…).
+//   nutrition-view.js   — loaded by the patient portal (../assets/js/…) and packaged by build-patient-portal.mjs.
+export const KEEP_SHARED = new Set(['publication-text.js', 'nutrition-view.js']);
+
 export function moduleOf(file) {
+  if (KEEP_SHARED.has(file)) return SHARED[0];
   for (const [key, , re] of MODULES) if (re.test(file)) return key;
   return SHARED[0];
 }

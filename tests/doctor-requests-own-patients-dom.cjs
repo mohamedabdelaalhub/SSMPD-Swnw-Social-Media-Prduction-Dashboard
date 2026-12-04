@@ -22,7 +22,7 @@ async function open(admin){
   savePrescription:async(pid,patch)=>{saved.push(['rx',pid,patch]);return {};},saveLabRequest:async(pid,patch)=>{saved.push(['lr',pid,patch]);return {};},
   saveRadiologyRequest:async(pid,patch)=>{saved.push(['rr',pid,patch]);return {};}
  },{get:(o,k)=>o[k]||(()=>Promise.resolve([]))});
- w.eval(read('assets/js/render-patients.js'));
+ w.eval(read('assets/js/patients/render-patients.js'));
  w.SSMPDRenderPatients.render(w.document.getElementById('root'));await tick();
  w.SSMPDRenderPatients.openPatientById(P.id);for(let i=0;i<6;i++)await tick();
  return {w,saved,errors,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};

@@ -23,7 +23,7 @@ root.SSMPDUITitles={tabs:tabs,roles:roles,chips:chips,identity:identity,label:la
     addScript('assets/js/digital-team-chat.js');
     addScript('assets/js/digital-team-server-chat.js');
     addScript('assets/js/task-file-scan-summary.js');
-    addScript('assets/js/patient360.js?v=h-c9343decb8e5');
+    addScript('assets/js/patients/patient360.js?v=h-c9343decb8e5');
     addScript('assets/js/management/management-navigation.js');
   });
 })();

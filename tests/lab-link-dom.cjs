@@ -35,7 +35,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   } } };
   w.eval(fs.readFileSync('assets/js/hr/workforce-prices.js', 'utf8'));
   w.SSMPDContractPrices = { render: (el) => { el.innerHTML = '<p data-lists>قوائم الأسعار الحالية</p>'; } };
-  w.eval(fs.readFileSync('assets/js/lab-link-review.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/patients/lab-link-review.js', 'utf8'));
   const host = d.querySelector('main');
   w.SSMPDPriceLists.render(host);
   assert(host.querySelector('[data-lists]'), 'existing price lists remain the first tab');

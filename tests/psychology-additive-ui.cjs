@@ -6,7 +6,7 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
  w.alert=s=>errors.push(s);w.addEventListener('error',e=>errors.push(e.message));
  w.SSMPDAuth={currentAdmin:{id:'super',role:'super_admin'}};
  w.SSMPDDb={listAdmins:async()=>[staff],getAppSettings:async()=>({}),listBrandLogos:async()=>[],updateAdmin:async(id,patch)=>{writes.push({id,patch});Object.assign(staff,patch);},addAdminExtraRole:async(id,role)=>{writes.push({id,role,add:true});staff.extra_roles.push(role);},removeAdminExtraRole:async(id,role)=>{writes.push({id,role,add:false});staff.extra_roles=staff.extra_roles.filter(r=>r!==role);},psychologySnapshot:async()=>({requests:[]})};
- for(const name of ['roles','render-admin','psychology-workspace'])w.eval(fs.readFileSync('assets/js/'+name+'.js','utf8'));
+ for(const name of ['roles','render-admin','patients/psychology-workspace'])w.eval(fs.readFileSync('assets/js/'+name+'.js','utf8'));
  w.SSMPDRenderAdmin.render(d.querySelector('#root'));await tick();
  for(const attr of ['archive','archive-view-only','verification-access','delete-leads','delete-nutrition-visits']){const cb=d.querySelector('[data-'+attr+'="psych"]');assert(cb&&!cb.disabled,attr+' enabled');cb.click();await tick();}
  assert.equal(writes.length,5);assert.equal(staff.has_archive_access,true);assert(!d.body.textContent.includes('أزل الأدوار'));

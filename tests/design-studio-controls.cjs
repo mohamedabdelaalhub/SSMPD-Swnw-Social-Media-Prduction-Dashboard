@@ -25,7 +25,7 @@ w.eval(fs.readFileSync(root+'/assets/js/design-composer.js','utf8'));
 const C=w.SSMPDDesignComposer,render=C.render;let latest=Promise.resolve();
 C.render=(...args)=>latest=render(...args);
 C.loadImage=async()=>createCanvas(1080,1350);
-w.SSMPDDesignFiles=w.SSMPDDesignFiles||{canEdit:()=>true,latest:async()=>null,resolve:async u=>u,path:()=>'',save:async()=>({})};w.SSMPDDb.listBrandLogos=w.SSMPDDb.listBrandLogos||(async()=>[]);for(const f of ['design-panel-color','doctor-schedule','doctor-content','dina-content','before-after-content','design-copy','design-expansion'])w.eval(fs.readFileSync(root+'/assets/js/'+f+'.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/design-editor-layout.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/design-studio.js','utf8'));
+w.SSMPDDesignFiles=w.SSMPDDesignFiles||{canEdit:()=>true,latest:async()=>null,resolve:async u=>u,path:()=>'',save:async()=>({})};w.SSMPDDb.listBrandLogos=w.SSMPDDb.listBrandLogos||(async()=>[]);for(const f of ['design-panel-color','patients/doctor-schedule','doctor-content','dina-content','before-after-content','design-copy','design-expansion'])w.eval(fs.readFileSync(root+'/assets/js/'+f+'.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/design-editor-layout.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/design-studio.js','utf8'));
 const field=name=>w.document.querySelector('[data-field="'+name+'"]');
 async function change(name,value){calls=[];field(name).value=String(value);field(name).dispatchEvent(new w.Event('input'));await new Promise(r=>setTimeout(r,60));await latest;await Promise.resolve();return calls.slice()}
 (async()=>{

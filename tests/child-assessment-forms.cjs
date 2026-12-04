@@ -12,7 +12,7 @@ w.SSMPDDb=new Proxy({
  listDevelopmentAssessments:async()=>records,
  saveDevelopmentAssessment:async(id,kind,existing,details)=>{const row={id:'record-'+kind,patient_id:id,assessment_kind:kind,details};records.push(row);return row}
 },{get:(o,k)=>o[k]||(()=>Promise.resolve([]))});
-for(const f of ['child-assessment-forms','render-patients'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+for(const f of ['patients/child-assessment-forms','patients/render-patients'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 const api=w.SSMPDChildAssessments,tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  for(const [kind,count] of [['speech',9],['behavior',8],['skills',11]]){
