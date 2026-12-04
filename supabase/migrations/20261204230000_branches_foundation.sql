@@ -13,7 +13,7 @@
 --   * treasury_one_main becomes one main treasury per branch (identical for Sono).
 -- New: inter-branch current account 1180 (request + independent approval, the entry carries lines in both branches so the company
 -- nets to zero), per-branch P&L / tax breakdown report, branch selector RPCs, company profile for the invoice header.
--- Rollback: supabase/rollbacks/20261204100000_branches_foundation.rollback.sql
+-- Rollback: supabase/rollbacks/20261204230000_branches_foundation.rollback.sql
 begin;
 
 do $$ begin

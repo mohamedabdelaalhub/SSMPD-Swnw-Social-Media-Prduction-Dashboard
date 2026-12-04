@@ -1,4 +1,4 @@
--- Rollback of 20261204100000_branches_foundation.sql. Safe only while no non-Sono rows exist (checked below): every money row goes back
+-- Rollback of 20261204230000_branches_foundation.sql. Safe only while no non-Sono rows exist (checked below): every money row goes back
 -- to the single-branch shape, and the single main-treasury rule returns.
 begin;
 set local lock_timeout = '5s';

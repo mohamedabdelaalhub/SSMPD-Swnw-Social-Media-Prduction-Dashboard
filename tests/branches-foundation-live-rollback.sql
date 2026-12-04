@@ -1,4 +1,4 @@
--- Live dry-run for 20261204100000_branches_foundation.sql (run by main chat 7 only).
+-- Live dry-run for 20261204230000_branches_foundation.sql (run by main chat 7 only).
 -- Usage: in ONE transaction, run the migration body WITHOUT its final `commit;`, then this file. It ends with ROLLBACK, so nothing stays.
 -- Checks against the real data: every existing finance row reads as Sono, Sono numbering continues from the live counters, a Zamzam
 -- main treasury can be created next to Sono's (one main per branch), a second Sono main is refused, the inter-branch request needs a

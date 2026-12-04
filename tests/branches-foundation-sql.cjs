@@ -20,13 +20,13 @@ await as(3);const shift=await fin('open_shift',[sonoMain.id,key()]);
 const inv=await fin('invoice',['INV-OLD-1','P-1','خدمة قديمة',400,key()]);await fin('collect',[inv,shift,'cash',400,'RC-OLD-1',key()]);
 const before=await owner('select count(*)::int n from clinic_finance.entries');assert(before[0].n>0);
 // ── apply (and refuse a re-run) ──
-await owner('select 1');await db.exec(mig('20261204100000_branches_foundation.sql'));await assert.rejects(()=>db.exec(mig('20261204100000_branches_foundation.sql')),/من قبل/);await db.exec('rollback');
+await owner('select 1');await db.exec(mig('20261204230000_branches_foundation.sql'));await assert.rejects(()=>db.exec(mig('20261204230000_branches_foundation.sql')),/من قبل/);await db.exec('rollback');
 for(const t of ['registers','shifts','entries','lines','invoices','payments'])assert.deepEqual((await owner(`select distinct branch_id::text b from clinic_finance.${t}`)).map(r=>r.b),[SONO],t+' backfilled to Sono');
 // rollback restores the single-branch shape, then the migration applies again
-await db.exec(fs.readFileSync('supabase/rollbacks/20261204100000_branches_foundation.rollback.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/rollbacks/20261204230000_branches_foundation.rollback.sql','utf8'));
 assert.equal((await owner("select count(*)::int n from information_schema.columns where column_name='branch_id' and table_schema in('clinic_finance','clinic_reception')"))[0].n,0);
 assert.match((await owner("select indexdef from pg_indexes where indexname='treasury_one_main'"))[0].indexdef,/\(treasury_kind\)/,'single main rule restored');
-await db.exec(mig('20261204100000_branches_foundation.sql'));
+await db.exec(mig('20261204230000_branches_foundation.sql'));
 // ── numbering: Sono continues the same counters, Zamzam starts its own ──
 assert.equal((await owner(`select public.branch_doc_no('${SONO}','INV') v`))[0].v,`INV-${year}-000003`);
 assert.equal((await owner(`select public.branch_doc_no('${ZM}','INV') v`))[0].v,`ZM-INV-${year}-000001`);
@@ -70,7 +70,7 @@ await as(3);const done=await fin('interbranch',['approve',{id:move.id,note:'تم
 const ib=await owner(`select l.branch_id::text b,sum(l.debit-l.credit)::numeric s from clinic_finance.lines l where l.account='1180' group by 1 order by 1`);
 assert.deepEqual(ib.map(r=>[r.b,Number(r.s)]),[[SONO,1200],[ZM,-1200]]);
 assert.equal((await owner(`select count(*)::int n from (select entry_id from clinic_finance.lines group by entry_id having sum(debit-credit)<>0) z`))[0].n,0,'all entries balanced');
-await assert.rejects(()=>db.exec(fs.readFileSync('supabase/rollbacks/20261204100000_branches_foundation.rollback.sql','utf8')),/فرع|another branch|inter-branch/,'rollback refuses once other branches have data');await db.exec('rollback');await as(3);
+await assert.rejects(()=>db.exec(fs.readFileSync('supabase/rollbacks/20261204230000_branches_foundation.rollback.sql','utf8')),/فرع|another branch|inter-branch/,'rollback refuses once other branches have data');await db.exec('rollback');await as(3);
 await assert.rejects(()=>fin('interbranch',['request',{from_branch:SONO,to_branch:ZM,amount:5,from_account:'1111',to_account:'5216',reason:'كاش مباشر',evidence:'X'},key()]),/check|interbranch/,'cash never moves through 1180');
 // ── per-branch report ──
 const [from,to]=x.range;await as(1);let rep=await fin('branch_report',[from,to,null]);
