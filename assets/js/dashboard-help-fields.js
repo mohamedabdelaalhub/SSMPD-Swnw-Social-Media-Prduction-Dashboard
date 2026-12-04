@@ -14357,6 +14357,20 @@
       "reviewed": true
     },
     {
+      "title": "Dear Doctor … You received a new Shamel booking …",
+      "labels": [
+        "Dear Doctor … You received a new Shamel booking …",
+        "الصق رسالة فيزيتا (SMS)"
+      ],
+      "text": "«فيزيتا شامل» مالوش كارت: الصق رسالة فيزيتا (SMS) اللي وصلت على تليفون المركز زي ما هي — إجباري. لازم يكون فيها «Shamel» ورقم تليفون المريض وفرع حدائق الأهرام، والنسبة ثابتة ٤٠٪. لو الحجز عليه فيزيتا شامل قديم بكارت، الخانة اختيارية والخصم بيفضل زي ما هو.",
+      "article": "reception-booking-discount",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الموظف (المريض نفسه أو قريبه من الدرجة الأولى)",
       "labels": [
         "الموظف (المريض نفسه أو قريبه من الدرجة الأولى)"
@@ -25651,9 +25665,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2244,
-    "labels": 1641,
+    "definitions": 2246,
+    "labels": 1643,
     "files": 191,
-    "groups": 1755
+    "groups": 1756
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
