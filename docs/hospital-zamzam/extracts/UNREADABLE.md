@@ -5,9 +5,7 @@ Rule followed: no number was guessed. Anything uncertain is marked «غير مق
 ## Files that could not be downloaded
 The two big 2023 files (أ 21 MB, ب 27 MB) were over the Drive connector's 10 MB limit. The owner then uploaded split parts (sub-folders «نقابة الاطباء 2023 داخلى أ» / «… ب» in folder 1Aj3liW6mMmMoiujyUe_mG3fjZ2p1kEeI). All parts were downloaded and read from page images, except one:
 
-| Part | Drive id | Size | Status |
-|---|---|---|---|
-| «نقابة الاطباء 2023 داخلى ب-11-20.pdf» | 15PCc5J8-gJKJGMuQYHK5Fv754R8y1EQi | 10.97 MB | Still just over the 10 MB limit → not downloaded. Its pages (ب pages 11–20) are package pages (by the matching أ parts: ENT/eye/GI-endoscopy packages), **not** headline tables, so 04 is complete without it. To read it, split it once more (e.g. 11-15 / 16-20). |
+Part «نقابة الاطباء 2023 داخلى ب-11-20.pdf» (15PCc5J8-gJKJGMuQYHK5Fv754R8y1EQi, 10.97 MB) was first over the limit; the owner split it again into «…ب-11-20-1-5.pdf» (1olgiHVobSZ71HoXQnfrNjyrCQp7uAAoO) and «…ب-11-20-6-10.pdf» (1pDstduRjOEIo4h59EtCyob6lMvJXLyul). Both were read page by page → **05-packages-2023-B.md** (193 package rows, all sums check). Two cardiac consumable prices (extra guide wire, extra guiding catheter, 2,300 each — 6-10 p.4) are partly under the stamp; read with medium confidence.
 
 Other parts read: أ 1-10, 11-20, 21-26; ب 1-10, 21-27 (thumbnail check of all pages; headline pages أ part 1-10 pp.1–3 and ب part 1-10 pp.2–4 read at full resolution). All earlier «(OCR)» values were replaced by image-verified values.
 
