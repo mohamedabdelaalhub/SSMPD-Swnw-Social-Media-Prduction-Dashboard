@@ -14907,6 +14907,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في المزيد من الإجراءات",
+      "labels": [
+        "بحث في المزيد من الإجراءات",
+        "اكتب اسم الزرار…"
+      ],
+      "text": "بحث في «⋯ المزيد» على كارت الحجز: اكتب جزء من اسم الزرار (مثلاً «خصم» أو «الغاء») فتفضل الأزرار المطابقة بس. البحث بيتجاهل أ/إ/آ وة/ه وى/ي. ✕ جنبها بيقفل القايمة ويمسح البحث. مفيش أي زرار بيتشال، البحث بيخبّي اللي مش مطابق مؤقتاً بس.",
+      "article": "booking-timeline",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اسم الجهة",
       "labels": [
         "اسم الجهة",
@@ -25867,9 +25881,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2262,
-    "labels": 1656,
-    "files": 193,
-    "groups": 1771
+    "definitions": 2264,
+    "labels": 1658,
+    "files": 194,
+    "groups": 1772
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

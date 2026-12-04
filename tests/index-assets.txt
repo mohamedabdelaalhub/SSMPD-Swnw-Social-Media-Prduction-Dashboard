@@ -371,6 +371,7 @@ assets/js/reception/reception-auto-book.js
 assets/js/reception/reception-booking-discount.js
 assets/js/reception/reception-booking-plus.js
 assets/js/reception/reception-bridge.js
+assets/js/reception/reception-card-top.js
 assets/js/reception/reception-collect-once.js
 assets/js/reception/reception-collect-review.js
 assets/js/reception/reception-controls.js
