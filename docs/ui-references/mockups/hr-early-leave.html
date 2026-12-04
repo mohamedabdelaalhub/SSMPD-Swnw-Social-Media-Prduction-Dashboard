@@ -48,24 +48,31 @@ td.tm{direction:ltr;text-align:right;color:#0F369D;font-weight:700}
 .btn{white-space:nowrap;font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;background:#0F369D;color:#fff}
 .btn.ghost{background:#F4F7FC;color:#0F369D}
 .inbox{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#FFF8F3;border:1px solid #F15A22;border-radius:12px;padding:10px 12px;font-size:13px}
-@media(max-width:520px){.row{flex-wrap:wrap}.row .who{flex:1 1 100%}}
+@media(max-width:520px){.row{flex-wrap:wrap}.row .who{flex:1 1 100%}.line{flex-wrap:wrap}.line b{white-space:normal}}
 </style></head><body><div class="wrap">
 
-<p class="eyebrow">تصور «الخروج بدري» — قرار المالك 2026-12-04: «الخروج المبكر يتخصم بالدقيقة … يجيلي تنبيه ان في موظف خرج بدري … الا اذا بعت طلب واتوافق عليه». الأرقام للتوضيح بس. مفيش حاجة اتنفذت.</p>
+<p class="eyebrow">تصور «الخروج بدري» — قرار المالك 2026-12-04: «الخروج المبكر يتخصم بالدقيقة … يجيلي تنبيه ان في موظف خرج بدري … الا اذا بعت طلب واتوافق عليه». ردود المالك: «الدقيقة تتخصم بسعر دقيقة التأخير العادي» + «يتسامح، والخصم يبدأ من ربع ساعة وأكتر». الأرقام للتوضيح بس. مفيش حاجة اتنفذت.</p>
 
 <section class="card" id="a">
 <h3>1) عندك في «محتاج منك النهارده» (المالك / المدير العام / الموارد البشرية)</h3>
-<div class="inbox"><span>🚪 <b>2</b> خرجوا بدري النهارده من غير إذن</span><button class="btn">شوف مين</button></div>
-<p class="hint">بيظهر أول ما الموظف يبصم انصراف قبل آخر ورديته. ولو الموظف عنده إذن معتمد اليوم ده، مش بيظهر هنا خالص.</p>
+<div class="inbox"><span>🚪 <b>1</b> خرج بدري ربع ساعة أو أكتر النهارده من غير إذن</span><button class="btn">شوف مين</button></div>
+<p class="hint">بيظهر أول ما الموظف يبصم انصراف قبل آخر ورديته بـ 15 دقيقة أو أكتر. أقل من ربع ساعة متسامح فيه ومش بيظهر. ولو الموظف عنده إذن معتمد اليوم ده، مش بيظهر هنا خالص.</p>
 </section>
 
 <section class="card" id="b">
 <h3>خرجوا بدري — النهارده <button class="x" aria-label="قفل">✕</button></h3>
 <input class="search" placeholder="دوّر بالاسم أو الكود">
-<div class="row"><div class="who"><b>هدى حمدى</b><small>التمريض · ورديتها لحد 21:30 · بصمت انصراف 20:07</small></div><span class="big">83 دقيقة</span><span class="st wait">هيتخصم</span><button class="btn ghost">اطّلعت</button></div>
-<div class="row"><div class="who"><b>موظف استقبال</b><small>الاستقبال · ورديته لحد 16:00 · بصم 15:52</small></div><span class="big">8 دقايق</span><span class="st wait">هيتخصم</span><button class="btn ghost">اطّلعت</button></div>
+<div class="row"><div class="who"><b>هدى حمدى</b><small>التمريض · ورديتها لحد 21:30 · بصمت انصراف 20:07</small></div><span class="big">83 دقيقة</span><span class="st wait">هيتخصم 68</span><button class="btn ghost">اطّلعت</button></div>
 <div class="row"><div class="who"><b>موظفة خدمة عملاء</b><small>خدمة العملاء · لحد 22:00 · بصمت 21:00 · إذن معتمد</small></div><span class="big">60 دقيقة</span><span class="st ok">عندها إذن</span></div>
 <p class="hint">«اطّلعت» بتشيلها من قايمتك بس، والخصم بيفضل. الخصم بيتلغي في حالة واحدة بس: الموظف يقدّم «إذن» لليوم ده وحد تاني يوافق عليه قبل ما المرتب يتقفل.</p>
+</section>
+
+<section class="card" id="x">
+<h3>إزاي الربع ساعة بتتحسب — زي التأخير بالظبط</h3>
+<div class="line"><span>خرج قبل ميعاده بـ 10 دقايق</span><b>متسامح — مفيش خصم ولا تنبيه</b></div>
+<div class="line"><span>خرج قبل ميعاده بـ 20 دقيقة</span><b>يتخصم 5 دقايق (20 − 15)</b></div>
+<div class="line"><span>خرج قبل ميعاده بـ 83 دقيقة</span><b>يتخصم 68 دقيقة (83 − 15)</b></div>
+<p class="hint warn">ده نفس طريقة سماح التأخير النهارده: أول 15 دقيقة مش بتتحسب. لو عايز لما يعدّي الربع ساعة تتخصم الدقايق كلها (20 خروج ← 20 خصم)، قولّي.</p>
 </section>
 
 <section class="card" id="c">
@@ -77,20 +84,20 @@ td.tm{direction:ltr;text-align:right;color:#0F369D;font-weight:700}
 <section class="card" id="d">
 <h3>3) في تفاصيل المرتب</h3>
 <div class="line"><span>تأخير حضور</span><b>12 دقيقة × 1.50 ج = 18.00 ج</b></div>
-<div class="line"><span>خروج مبكر (من غير إذن)</span><b>83 دقيقة × 1.50 ج × 2 = 249.00 ج</b></div>
+<div class="line"><span>خروج مبكر (من غير إذن)</span><b>(83 − 15) = 68 دقيقة × 1.50 ج = 102.00 ج</b></div>
 <div class="line"><span>خروج مبكر بإذن معتمد</span><b>60 دقيقة — مش بتتخصم</b></div>
 <p class="hint">سعر الدقيقة هو نفس «خصم دقيقة التأخير» في قاعدة الأجر المعتمدة للموظف. لو مفيش قاعدة أجر، مفيش خصم، وبيظهر تنبيه للموارد البشرية.</p>
 </section>
 
 <section class="card" id="e">
 <h3>4) الإعدادات — في مكان واحد (المالك بس) <span class="adv">خيارات متقدمة</span></h3>
-<label class="sub">مضاعف الخصم <span class="pend">مستني ردك على «يتخصم 2»</span></label>
-<div class="seg"><span>× 1 (زي التأخير)</span><span class="on">× 2</span></div>
-<label class="sub">يتخصم من <span class="pend">مستني ردك على «قبل ربع ساعة»</span></label>
-<div class="seg"><span class="on">أول دقيقة</span><span>بعد 15 دقيقة سماح</span></div>
+<label class="sub">سعر الدقيقة</label>
+<div class="seg"><span class="on">نفس سعر دقيقة التأخير</span></div>
+<label class="sub">السماح (دقايق)</label>
+<div class="seg"><span class="on">15</span></div>
 <label class="sub">يبدأ الحساب من</label>
 <div class="seg"><span class="on">6/12/2026 (اليوم النضيف)</span></div>
-<p class="hint">ردودك بتحدد القيم دي بس، ومش محتاجة شغل تاني. أي تغيير بعد كده بيتسجل مين عمله وإمتى.</p>
+<p class="hint">تقدر تغيّر السماح بعدين من هنا، وأي تغيير بيتسجل مين عمله وإمتى.</p>
 </section>
 
 </div></body></html>
