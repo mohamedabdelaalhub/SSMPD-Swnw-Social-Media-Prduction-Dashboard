@@ -58,6 +58,8 @@ try {
   fs.rmSync(path.join(site, 'broken.html'));
   fs.mkdirSync(path.join(site, '.git'));
   r = run(site); assert.notStrictEqual(r.status, 0, 'git checkout must be refused');
+  r = spawnSync('python3', [script, '--release-copy-with-git', site], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, 'explicit flag allows a staging copy that keeps .git: ' + r.stderr);
   fs.rmSync(path.join(site, '.git'), { recursive: true });
   assert.notStrictEqual(run(path.join(tmp, 'nope')).status, 0, 'missing dir must fail');
 
