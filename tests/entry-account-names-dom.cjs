@@ -3,7 +3,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window;
 w.SSMPDFinanceControls={panel:()=>'',act:()=>false,due:()=>''};
-for(const f of ['finance-labels','finance-cash','ledger-editor'])try{w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));}catch(e){if(f!=='finance-cash')throw e;}
+for(const f of ['finance/finance-labels','finance/finance-cash','finance/ledger-editor'])try{w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));}catch(e){if(f!=='finance/finance-cash')throw e;}
 const L=w.SSMPDFinanceLabels,h=w.SSMPDFinanceCash.helpers;
 assert.equal(L.accountLabel('4192','مردودات ومسموحات'),'4192 — مردودات ومسموحات');assert.equal(L.accountLabel('9999'),'9999','unknown code stays as the code');
 // 1. ledger «القيود المرحلة» cards: name from the line
@@ -16,7 +16,7 @@ L.rememberSnapshot({finance_accounts:[{code:'2120',name:'مستحقات الأط
 assert.equal(L.accountLabel('2120'),'2120 — مستحقات الأطباء');assert.equal(L.accountLabel('5111'),'5111 — أتعاب الأطباء');
 assert.equal(JSON.parse(w.sessionStorage.getItem('ssmpd_acc_names'))['2120'],'مستحقات الأطباء','kept for the session');
 // 3. the reception journal list uses the same label (source check: the cell goes through accountLabel)
-assert(/accountLabel\(l\.account,l\.account_name\)/.test(fs.readFileSync('assets/js/reception-services.js','utf8')));
+assert(/accountLabel\(l\.account,l\.account_name\)/.test(fs.readFileSync('assets/js/reception/reception-services.js','utf8')));
 // escaping still applies
 const d2={trial:[],entries:[{id:'e2',description:'x',business_date:'2026-11-21',source:'manual',lines:[{account:'1',account_name:'<img src=x>',debit:1,credit:0}]}]};
 box.innerHTML=w.SSMPDLedgerEditor.ledger(d2,h);assert.equal(box.querySelector('img'),null);

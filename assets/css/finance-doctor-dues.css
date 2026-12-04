@@ -32,3 +32,21 @@
  .fc-dues-modal [data-dues-list] td.dd-st,.fc-dues-modal [data-dues-list] td.dd-det{grid-column:2/4}
  .fc-dues-modal [data-dues-list] td.dd-st{white-space:normal}
 }
+/* «صرف جزء من مستحقات الطبيب» (mockup docs/ui-references/mockups/doctor-partial-payout.html) */
+.fc-dues-modal .dd-pay{border:2px solid #0F369D;background:#F5F8FF;border-radius:14px;padding:12px;display:grid;gap:10px}
+.fc-dues-modal .dd-pay h4{margin:0;font-size:15px;color:#0F369D}
+.fc-dues-modal .dd-pay-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+.fc-dues-modal .dd-pay-amt{display:grid;gap:6px}
+.fc-dues-modal .dd-pay-amt label{display:grid;gap:4px;font-size:12.5px;color:#475467;font-weight:700}
+.fc-dues-modal .dd-pay-amt input{font:inherit;font-size:22px;font-weight:700;padding:10px 12px;border:2px solid #0F369D;border-radius:12px;color:#0F369D;text-align:right;width:100%;box-sizing:border-box}
+.fc-dues-modal .dd-pay-amt input.bad{border-color:#D0402A;color:#D0402A;background:#FFF5F3}
+.fc-dues-modal .dd-pay-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fc-dues-modal .dd-chip{font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #9db2e6;background:#fff;color:#0F369D;cursor:pointer}
+.fc-dues-modal .dd-chip:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.fc-dues-modal .dd-pay-side{display:grid;gap:6px;font-size:13px}
+.fc-dues-modal .dd-pay-side>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #d5def0;padding-bottom:5px}
+.fc-dues-modal .dd-pay-side span{color:#667085}.fc-dues-modal .dd-pay-side b{font-variant-numeric:tabular-nums}
+.fc-dues-modal [data-pay-cash-row] b{color:var(--c-positive,#00B0BD)}.fc-dues-modal .dd-pay-left b{color:#B4400F}
+.fc-dues-modal .dd-pay-err{margin:0;color:#D0402A;font-weight:700;font-size:13px}
+@media(max-width:760px){.fc-dues-modal .dd-pay-grid{grid-template-columns:1fr}}
+.fc-dues-modal .dd-pay [hidden]{display:none!important}

@@ -31,7 +31,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
   w.SSMPDRoles={hasAnyRole:(a,l)=>(a.roles||[]).some(r=>l.includes(r)),canSeeTab:(a,t)=>t==='inventory'?tabOk:true,canModuleAction:(a,m,act)=>m==='inventory'?tabOk&&act==='create':true};
   w.SSMPDPerformerSupplies={mount(){},mountKit(){}};if(tabOk){w.SSMPDRenderInventory={go:v=>{went.push(v);}};w.SSMPDInventoryWorkspace={select:id=>{selected.push(id);}};}
   w.document.querySelector('[data-goto="patients"]').setAttribute('data-goto','inventory');w.document.querySelector('[data-goto=inventory]').onclick=()=>{navClicks++;};
-  w.eval(fs.readFileSync('assets/js/nursing-home.js','utf8'));w.eval(fs.readFileSync('assets/js/nursing-day-ops.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/patients/nursing-home.js','utf8'));w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js','utf8'));
   const M=()=>w.SSMPDReceptionModules,live={workspace:'w1',data:{workspace:{mode:'live'}}};
   q('#h').innerHTML=M().panel('nursing',live);await sleep(60);
   w.document.getElementById('h').dispatchEvent(new w.Event('x'));
@@ -61,6 +61,6 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
   q('.nh [data-act="visit"]').click();await sleep(80);assert(q('.nd')&&true,'performer view opened');
   w.close();
  }
- const idx=fs.readFileSync('index.html','utf8'),cfg=fs.readFileSync('config.js','utf8');assert(/nursing-home\.css\?v=/.test(idx),'css loaded in index.html');assert(/loadOnce\("__SWNWNursingHomeV1","assets\/js\/nursing-home\.js\?v=/.test(cfg)&&cfg.indexOf('nursing-home.js')<cfg.indexOf('nursing-day-ops.js'),'js loaded by config.js before nursing-day-ops');
+ const idx=fs.readFileSync('index.html','utf8'),cfg=fs.readFileSync('config.js','utf8');assert(/nursing-home\.css\?v=/.test(idx),'css loaded in index.html');assert(/loadOnce\("__SWNWNursingHomeV1","assets\/js\/patients\/nursing-home\.js\?v=/.test(cfg)&&cfg.indexOf('nursing-home.js')<cfg.indexOf('nursing-day-ops.js'),'js loaded by config.js before nursing-day-ops');
  console.log('PASS nursing home launcher: groups per role (a store keeper (can_manage) sees all 12 incl. «تسجيل هالك», a receiver 11; a nurse with the inventory tab but no store row, or without the tab, sees none of the inventory ones), inventory views opened directly, «فتحت عبوة جديدة» pre-filled, original buttons kept, no price text.');
 })().catch(e=>{console.error(e);process.exit(1);});

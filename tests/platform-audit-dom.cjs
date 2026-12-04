@@ -23,7 +23,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDToast={show:()=>{}};w.crypto.randomUUID=()=>'tok-'+calls.length;
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([role,a.p_action,JSON.parse(JSON.stringify(a.p))]);assert.equal(n,'clinic_finance_month_end');try{return {data:server(a.p_action,a.p)};}catch(e){return {error:e};}}}};
  w.SSMPDFinanceControls={panel:t=>'<p data-prior>prior:'+t+'</p>'};
- w.eval(fs.readFileSync('assets/js/month-end-accounts.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/finance/month-end-accounts.js','utf8'));
  const open=async()=>{d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('month-end',{},{});for(let i=0;i<5;i++)await tick();return d.querySelector('[data-month-end]');};
  const modalEl=()=>d.querySelector('.mea-modal');
  const set=(m,vals)=>{for(const [k,v] of Object.entries(vals)){const el=m.querySelector('[name='+k+']');el.value=v;if(el.onchange)el.onchange();if(el.oninput)el.oninput();}};

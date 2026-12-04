@@ -14,7 +14,7 @@ w.SSMPDDb={client:{rpc:async(fn,args)=>{st.calls.push([fn,args]);
   if(a==='review'){if(!p.approve&&!(p.note||'').trim())return {error:{message:'اكتب سبب الرفض'}};c.status=p.approve?'approved':'rejected';c.reviewed_by_name='مدير عام';c.review_note=p.note||null;return {data:{id:c.id,status:c.status}};}
   if(a==='cancel'){c.status='cancelled';c.review_note=p.note||null;return {data:{id:c.id,status:'cancelled'}};}}
  return {error:{message:'unexpected '+fn}};}}};
-for(const f of ['assets/js/roles.js','assets/js/workforce-prices.js','assets/js/hr-attendance-core.js','assets/js/hr-closures.js'])w.eval(fs.readFileSync(f,'utf8'));
+for(const f of ['assets/js/roles.js','assets/js/hr/workforce-prices.js','assets/js/hr/hr-attendance-core.js','assets/js/hr/hr-closures.js'])w.eval(fs.readFileSync(f,'utf8'));
 const mount=async()=>{d.querySelector('main').innerHTML='';w.SSMPDHRClosures.mount(d.querySelector('main'),true,{});await tick();await tick();};
 const submitModal=async v=>{const f=d.querySelector('.wp-overlay form');for(const [k,x] of Object.entries(v))f.elements[k].value=x;f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();return f;};
 // HR adds a 4-day holiday.

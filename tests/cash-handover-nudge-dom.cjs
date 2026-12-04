@@ -10,7 +10,7 @@ w.SSMPDDb={financeTreasuryCommand:async()=>({}),client:{rpc:async(fn,a)=>{calls.
  if(a&&a.p_action==='inbox')return {data:inbox};
  if(a&&a.p_action==='options')return {data:{shift:{id:'s1',register:'خزينة منار',cash:1800,available:1800},colleagues:[{shift_id:'s2',name:'مازن',register:'خزينة مازن'}],main:{shift_id:'m1',register_id:'R',register:'الخزينة الرئيسية',name:'محمود'}}};
  return {data:{}};}}};
-w.eval(fs.readFileSync('assets/js/peer-handover.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
 const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 // 1. popup with who asked and the note
 w.SSMPDPeerHandover.poll();await wait(()=>q('[data-peer-nudge]'));

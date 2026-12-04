@@ -1,6 +1,6 @@
 // DOM: «مراجعة أسماء الجهات» — one name reviewed once across lists; every button sends the existing RPC payload.
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
-const src=fs.readFileSync('assets/js/price-name-review.js','utf8');
+const src=fs.readFileSync('assets/js/contracts/price-name-review.js','utf8');
 function rowsA(){return [{name:'موجات صوتيه علي البطن',code:'A1',unit:'',category:'غير مصنف',price:300,confirmed:false},
  {name:'رنين على المخ',code:'A2',unit:'',category:'غير مصنف',price:900,confirmed:false},
  {name:'HBs Ag (ELISA)',code:'A3',unit:'',category:'غير مصنف',price:80,confirmed:true,service_id:'s3'},
@@ -60,6 +60,6 @@ async function boot(){
  // normalization parity with the server matcher
  const N=w.SSMPDPriceNameReview._norm;assert.equal(N('جبٌرة تحت الكوع )غير شامل المستلزمات('),N('جبيرة تحت الكوع'));assert.equal(N('شعة مقطعٌية'),N('اشعة مقطعية'));
  // nav: the third tab exists only for users who pass the price-list permission
- const nav=fs.readFileSync('assets/js/contract-navigation.js','utf8');assert.match(nav,/nameReview\?'<button type="button" data-name-review>مراجعة أسماء الجهات<\/button>'/);
+ const nav=fs.readFileSync('assets/js/contracts/contract-navigation.js','utf8');assert.match(nav,/nameReview\?'<button type="button" data-name-review>مراجعة أسماء الجهات<\/button>'/);
  console.log('price-name-review-dom: OK');
 })().catch(e=>{console.error(e);process.exit(1);});

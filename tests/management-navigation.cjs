@@ -1,3 +1,4 @@
+// ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
@@ -10,7 +11,7 @@ async function main(){
  w.SSMPDDigitalTeam={open:()=>opened.push('dt')};
  w.SSMPDPatient360={open:()=>opened.push('patient')};
  w.SSMPDAdministrativeAssistantCenter={open:()=>opened.push('sia')};
- w.eval(fs.readFileSync('assets/js/management-navigation.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/management/management-navigation.js','utf8'));
  d.dispatchEvent(new w.Event('DOMContentLoaded'));await sleep(20);
  assert.equal(d.querySelectorAll('#tabs-bar .tab-btn').length,1,'content strip keeps only content page');
  assert.equal(d.querySelectorAll('#mobile-menu .mm-tabs [data-p360-nav]').length,0,'mobile content strip clean');

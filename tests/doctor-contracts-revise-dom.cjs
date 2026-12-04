@@ -4,8 +4,8 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   let sent = null;
   w.SSMPDDb = { financeLinesEnabled: async () => true, financeContractServices: async () => [], financeContractDepartments: async () => [], financeDoctorCommand: async (a, p, k) => { sent = { a, p, k }; return {}; } };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = (a, id, text) => '<button type="button" data-fin-action="' + a + '" data-id="' + esc(id || '') + '">' + esc(text) + '</button>';
   const table = (hd, rows) => '<table><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';

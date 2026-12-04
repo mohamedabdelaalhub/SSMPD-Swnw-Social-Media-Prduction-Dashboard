@@ -2,8 +2,8 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 const w=new JSDOM('<body><div id="view-container"></div></body>',{runScripts:'outside-only'}).window;
 w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false};
-w.eval(fs.readFileSync('assets/js/reception-controls.js','utf8'));
-w.eval(fs.readFileSync('assets/js/reception-services.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-services.js','utf8'));
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const c={esc,money:v=>String(v),btn:(a,id,l)=>'<button data-rx-action="'+a+'" data-id="'+id+'">'+l+'</button>',stamp:v=>v,lookup:()=>'—',load(){},data:{workspace:{mode:'live'},visits:[],patients:[],invoices:[],payments:[],
  tasks:[{id:'t1',subject:'اتصل بالمريض',due_at:'2026-11-23',status:'open'},{id:'t2',subject:'x',due_at:'2026-11-23',status:'submitted'}],

@@ -1,3 +1,4 @@
+// ci:fast
 // Supplies at service — PR1 buttons (rule 9), as the reception role on the LIVE workspace, with the real reception modal:
 //  1) today board «إنهاء الزيارة» with a missing billable supply → «كمّل الإنهاء» → «متأكد عايز تنهي؟» → journey visit_complete
 //     with missing_ack; «رجوع وسجّل المستلزم» sends nothing; nothing missing → the normal confirmation.
@@ -7,7 +8,7 @@
 //  5) execute form «بدون مستلزمات (سبب)» clears the lines and makes the reason required.
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
-function realModal(w){const src=fs.readFileSync('assets/js/reception-workspace.js','utf8'),i=src.indexOf('function modal(title,body,save,onSaved,opts)'),j=src.indexOf('return root;}',i)+'return root;}'.length;
+function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),i=src.indexOf('function modal(title,body,save,onSaved,opts)'),j=src.indexOf('return root;}',i)+'return root;}'.length;
  w.eval('var host=null;function load(){} function friendly(e){return e;} function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});}'+src.slice(i,j)+';window.__modal=modal;');return w.__modal;}
 const submit=async(w)=>{const f=w.document.querySelector('.rx-modal form');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await wait(40);};
 (async()=>{
@@ -33,8 +34,8 @@ const submit=async(w)=>{const f=w.document.querySelector('.rx-modal form');f.req
   return {data:null,error:{message:'unexpected '+name}};}}};
  w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
  // owner 2026-11-27 «زرار تعديل قبل التحصيل مش شغال»: the #860 merge dropped this script from index.html, so window.SSMPDVisitSupplies was undefined on live — the page MUST load it
- assert(/<script src="assets\/js\/reception-visit-supplies\.js\?v=[^"]+"><\/script>/.test(fs.readFileSync('index.html','utf8')),'index.html loads reception-visit-supplies.js');
- for(const f of ['today-operations','today-operations-unified','reception-visit-supplies'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ assert(/<script src="assets\/js\/reception\/reception-visit-supplies\.js\?v=[^"]+"><\/script>/.test(fs.readFileSync('index.html','utf8')),'index.html loads reception-visit-supplies.js');
+ for(const f of ['today/today-operations','today/today-operations-unified','reception/reception-visit-supplies'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const modal=realModal(w),host=w.document.querySelector('#host');
  const field=(n,l,t,v,x)=>'<label>'+l+'<input name="'+n+'" type="'+(t||'text')+'" value="'+(v||'')+'" '+(x||'')+'></label>';
  const ctx={host,workspace:'ws-live',data:{workspace:{mode:'live'},invoices:[]},modal,field,select:()=>'',load:()=>{}};
@@ -80,7 +81,7 @@ const submit=async(w)=>{const f=w.document.querySelector('.rx-modal form');f.req
  // 5) execute form «بدون مستلزمات (سبب)» (reception-services)
  const d2=new JSDOM('<main></main>',{url:'https://rx.test/',runScripts:'outside-only',pretendToBeVisual:true}),w2=d2.window;Object.defineProperty(w2,'crypto',{value:webcrypto});
  w2.SSMPDAuth={currentAdmin:{id:'u1',role:'reception'}};w2.SSMPDRoles={rolesOf:()=>['reception'],hasRole:()=>true,hasAnyRole:()=>true,canSeeTab:()=>true};
- w2.eval(fs.readFileSync('assets/js/reception-services.js','utf8'));const modal2=realModal(w2),sent=[];
+ w2.eval(fs.readFileSync('assets/js/reception/reception-services.js','utf8'));const modal2=realModal(w2),sent=[];
  const sel2=(n,l,opts,v)=>'<label>'+l+'<select name="'+n+'">'+(opts||[]).map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
  const c3={workspace:'ws-live',data:{workspace:{mode:'live'},orders:[{id:'o9',visit_id:'v9',status:'ordered',price:500,quantity:1,provider_id:'d1',snapshot:{name:'ليزر نص اليدين',minutes:30,bom:[{item_id:'gel',quantity:1,included:true},{item_id:'crm',quantity:1,included:true}]}}],
    providers:[{id:'d1',name:'د. سارة'}],locations:[{id:'L1',name:'فرعي مستلزمات تمريض'}],devices:[],items:[{id:'gel',name:'جل تبريد',sale_price:20},{id:'crm',name:'كريم مهدئ',sale_price:85,patient_billable:true}]},

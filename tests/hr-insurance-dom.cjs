@@ -21,7 +21,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
     if (fn === 'hr_payroll_calculate') return { data: { base: 6000, approved_shifts: 2, late_minutes: 0, absent_shifts: 0, overtime_hours: 0, bonus: 0, commission: 0, allowance: 0, salary_deduction: 0, pre_tax_net: 6000, scope: 'نطاق' } };
     if (fn === 'hr_insurance_deduction') { dedCalls.push(args); return mode === 'noreg' ? { data: { insurance: 0, items: [] } } : { data: { insurance: 250, items: [{ type: 'social' }, { type: 'medical' }] } }; }
     return { data: { rules: [], adjustments: [], devices: [], imports: [], services: [] } }; } } };
-  for (const f of ['workforce-prices', 'hr-payroll-workspace', 'hr-insurance', 'hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-payroll-workspace', 'hr/hr-insurance', 'hr/hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const host = d.querySelector('main');
   w.SSMPDHumanResources.render(host); await tick();
   const tab = d.querySelector('[data-hr-open=insurance]'); assert(tab && tab.textContent === 'التأمينات', 'insurance tab for HR managers'); assert.equal(wsCalls, 0, 'lazy');

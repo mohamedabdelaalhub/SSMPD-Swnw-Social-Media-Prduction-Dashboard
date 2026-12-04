@@ -1,3 +1,4 @@
+// ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
@@ -37,7 +38,7 @@ async function main(){
  w.SSMPDAuth={currentAdmin:{name:'المالك'}};
  w.SSMPD_CONFIG={supabase:{url:'https://fake.invalid',anonKey:'test'}};
  w.supabase={createClient:()=>client};
- w.eval(fs.readFileSync('assets/js/digital-team-chat.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/content/digital-team-chat.js','utf8'));
  w.dispatchEvent(new w.Event('ssmpd-digital-team-rendered'));
  await w.SSMPDDigitalChat.openDirect('sia');await wait(65);
  const button=d.querySelector('[data-chat-retry]');

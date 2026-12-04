@@ -2,7 +2,7 @@
 // drag & drop; thumbnail «✓ الصورة جاهزة» + «تغيير»; the named file input still carries the file; hidden for cash.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option></select></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
-w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
+w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
 form.insertAdjacentHTML('beforeend',P.field());assert.ok(d.getElementById('pp-css'),'styles injected once');
 const input=form.elements.proof_file,cam=form.querySelector('[data-pp-cam]'),box=form.querySelector('[data-pay-proof="proof_file"]');
 assert.equal(cam.getAttribute('capture'),'environment');assert.equal(cam.getAttribute('accept'),'image/*');assert.equal(cam.name,'','camera input not submitted itself');

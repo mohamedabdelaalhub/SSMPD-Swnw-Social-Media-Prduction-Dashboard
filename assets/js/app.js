@@ -152,10 +152,25 @@
   // supabase-js reports PASSWORD_RECOVERY only after getSession() has already resolved, so detect a
   // reset link from the URL itself while the scripts load (the hash is still present at this point).
   var recoveryMode = /(^|[#&?])type=recovery(&|$)/.test(String(window.location.hash || "") + "&" + String(window.location.search || ""));
+  // لوحة مؤشرات الاستثمار (/sono-dashboard/) مالهاش صفحة دخول: لو مفيش جلسة بتحوّل هنا بـ ?next=/sono-dashboard/…
+  // وبعد الدخول (أو لو الجلسة موجودة) نرجّع المستخدم لها — بس لمسار جوه /sono-dashboard/ على نفس الموقع.
+  // الرجوع قبل تحميل صف admins هنا: اللوحة ليها جدول صلاحيات خاص (legacy_dashboard.admins، فيه مستثمرين مش موظفين هنا)،
+  // واللوحة هي اللي بتقرر مين يدخل — فمش لازم نقفل الجلسة لحساب مالوش صف في الداشبورد الرئيسي.
+  function returnToSubDashboard() {
+    try {
+      var next = new URLSearchParams(location.search).get("next") || "";
+      if (!/^\/sono-dashboard\/[^\\]*$/.test(next) || /\/\/|\.\./.test(next)) return false;
+      var base = location.pathname.replace(/\/[^\/]*$/, "");
+      location.replace(base + next);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function bootAfterAuth() {
     return window.SSMPDAuth.getSession().then(function (session) {
       if (!session) { showAuthScreen("login"); return; }
       window.SSMPDAuth.currentUser = session.user;
+      if (returnToSubDashboard()) return;
       return window.SSMPDAuth.loadCurrentAdmin(session.user.id, session.user.email).then(function () {
         renderShell();
         startUsageSession();
@@ -224,9 +239,9 @@
     if (tabs.indexOf("accounting") !== -1) ddItems += "<button class=\"ud-item\" data-goto=\"accounting\"> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8%D8%A7%D8%AA-->الحسابات</button>";
     if (tabs.indexOf("reception_services") !== -1) ddItems += '<button class="ud-item" data-goto="reception_services">الاستقبال والخدمات</button>';
     if (tabs.indexOf("booking_cash") !== -1) ddItems += '<button class="ud-item" data-goto="booking_cash">خزينة الاستقبال والحجوزات</button>';
-    // لوحة مؤشرات الاستثمار: داشبورد منفصل (sono-dashboard) — رابط بيفتح في تاب جديد، للسوبر أدمن والمدير العام بس
+    // لوحة مؤشرات الاستثمار (sono-dashboard): بقت على سيرفرنا جوه الداشبورد (/sono-dashboard/) وبتستخدم نفس جلسة الدخول — تاب جديد، للسوبر أدمن والمدير العام بس
     if (R.isSuperAdmin(admin) || admin.role === "general_manager") {
-      ddItems += '<a class="ud-item" href="https://mohamedabdelaalhub.github.io/sono-dashboard/" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;">' + window.SSMPDI18n.textHtml("لوحة مؤشرات الاستثمار") + ' ↗</a>';
+      ddItems += '<a class="ud-item" href="sono-dashboard/" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;">' + window.SSMPDI18n.textHtml("لوحة مؤشرات الاستثمار") + ' ↗</a>';
     }
     if ((admin.has_verification_management_access || R.isSuperAdmin(admin)) && window.SSMPDRenderPatientVerification) {
       ddItems += "<button class=\"ud-item\" id=\"ud-patient-verification\"> <!--ssmpd-i18n:%D8%B7%D9%84%D8%A8%D8%A7%D8%AA%20%D8%AA%D8%AD%D9%82%D9%82%20%D9%87%D9%88%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D8%B6%D9%89-->طلبات تحقق هوية المرضى</button>";

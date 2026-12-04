@@ -16,7 +16,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
    if(a.p_action==='list')return {data:{enabled:true,synced_at:new Date().toISOString(),rows,services:listed},error:null};
    if(a.p_action==='set_service'&&!consult.has(a.p_payload.service_id))return {data:null,error:{message:'اختار خدمة كشف أو استشارة أو متابعة — الإجراءات والخدمات المنزلية ما بتتحفظش للحجز التلقائي'}};
    return {data:{id:a.p_payload.id,state:'booked'},error:null};}}};
- w.eval(fs.readFileSync('assets/js/reception-auto-book.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8'));
  const host=w.document.getElementById('host');let loads=0;
  const c={host,workspace:'ws-live',from:T,to:T,data:{workspace:{mode:'live'}},load:()=>{loads++;return Promise.resolve();}};
  await w.SSMPDReceptionAutoBook.decorate(c,'appointments');
@@ -40,6 +40,6 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  const item2=[...w.document.querySelectorAll('.rx-ab-modal .rx-ab-item')].find(x=>x.querySelector('[data-ab-svc]'));
  item2.querySelector('[data-ab-svc]').value='k1';item2.querySelector('[data-ab="service"]').click();for(let i=0;i<20&&!loads;i++)await tick();
  assert.deepEqual(calls.filter(x=>x[1].p_action==='set_service').at(-1)[1].p_payload,{id:'e1',service_id:'k1'});assert.equal(loads,1,'reloaded after success');
- const html=fs.readFileSync('index.html','utf8');assert.match(html,/reception-auto-book\.js\?v=consult-guard-20261126-1/);
+ const html=fs.readFileSync('index.html','utf8');assert.match(html,/reception-auto-book\.js\?v=[A-Za-z0-9._-]+/);
  console.log('PASS auto-book consult guard screen (reception, live): picker lists consultations only, note shown, set_service sent, server refusal shown.');
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -8,7 +8,7 @@ let today=null,tomorrow=null,calls=[],avail=[],apps=[];
 const base={workspace:{id:'w',mode:'trial',booking_gap_minutes:5},patients:[{id:'pt',file_no:'1',name:'مريض'}],services:[{id:'s1',code:'C',name:'كشف جراحة',department:'الجراحة',price:300,minutes:15}],providers:[{id:'p1',name:'د. جراح',department:'الجراحة'}],visits:[],orders:[],packages:[],catalog_unavailable:[],can_manage:true};
 const inRange=(iso,f,t)=>{const dd=w.SSMPDReception.helpers.day(iso);return dd>=f&&dd<=t;};
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async(ws,f,t)=>{calls.push([f,t]);return {...base,availability:avail.filter(a=>inRange(a.starts_at,f,t)),appointments:apps.filter(a=>inRange(a.starts_at,f,t))};},receptionCommand:async()=>({id:'x'})};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
 const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 const h=w.SSMPDReception.helpers;today=h.day();tomorrow=h.day(Date.now()+36*3600*1000);if(tomorrow===today)tomorrow=h.day(Date.now()+60*3600*1000);
 avail=[{id:'a1',provider_id:'p1',starts_at:h.cairoISO(tomorrow+'T21:00'),ends_at:h.cairoISO(tomorrow+'T23:00')}];

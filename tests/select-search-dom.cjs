@@ -42,7 +42,7 @@ const tick = (n = 40) => new Promise(r => setTimeout(r, n));
 
   // ---------- REAL screen 1: the owner's example — reception «استخدام رصيد سابق للمريض» ----------
   const dom2 = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', pretendToBeVisual: true }), w2 = dom2.window, d2 = w2.document;
-  w2.eval(fs.readFileSync('assets/js/select-search.js', 'utf8')); w2.eval(fs.readFileSync('assets/js/reception-services.js', 'utf8'));
+  w2.eval(fs.readFileSync('assets/js/select-search.js', 'utf8')); w2.eval(fs.readFileSync('assets/js/reception/reception-services.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const patients = Array.from({ length: 14 }, (_, i) => ({ id: 'pt' + i, name: ['سعاد', 'إيمان', 'أسماء', 'منال', 'هبة', 'رباب', 'سلمى', 'نهى', 'دعاء', 'شيماء', 'عبير', 'ولاء', 'غادة', 'ريهام'][i] + ' محمد', credit: 500 }));  // #1006: «استخدام رصيد» lists only invoices of patients who HAVE credit
   const invoices = patients.map((p, i) => ({ id: 'inv' + i, patient_id: p.id, description: 'كشف', due: 100 + i }));

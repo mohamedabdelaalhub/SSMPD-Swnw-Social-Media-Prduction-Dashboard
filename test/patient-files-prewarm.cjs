@@ -5,7 +5,7 @@ w.SSMPD_CONFIG={supabase:{url:'https://api.example.test/',anonKey:'pk_test'}};
 w.fetch=(u,o)=>{calls.push([u,o]);return Promise.resolve({});};
 let session={access_token:'jwt-staff'};
 w.SSMPDDb={client:{auth:{getSession:()=>Promise.resolve({data:{session}})}}};
-w.eval(fs.readFileSync(path.join(__dirname,'../assets/js/patient-files-prewarm.js'),'utf8'));
+w.eval(fs.readFileSync(path.join(__dirname,'../assets/js/patients/patient-files-prewarm.js'),'utf8'));
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   await tick(400);assert.equal(calls.length,0,'no patient rows, no request');

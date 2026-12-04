@@ -13,7 +13,7 @@ const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
   // wiring: renderer + label + cache-busted script tag
   const app = fs.readFileSync('assets/js/app.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
   assert.match(app, /org_legal: window\.SSMPDRenderOrgLegal/); assert.match(app, /org_legal: "بيانات الشركة والفروع"/);
-  assert.match(html, /assets\/js\/render-org-legal\.js\?v=[^"]+"/); assert.match(html, /assets\/css\/org-legal\.css\?v=/);
+  assert.match(html, /assets\/js\/contracts\/render-org-legal\.js\?v=[^"]+"/); assert.match(html, /assets\/css\/org-legal\.css\?v=/);
 
   const B = '00000000-0000-4000-8000-000000000002';
   const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -49,7 +49,7 @@ const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
   const alerts = []; w.alert = m => alerts.push(m); w.confirm = () => true; w.prompt = () => 'فرع أكتوبر';
   const opened = { location: { href: '' } }; w.open = () => opened;
   w.SSMPDDb = { client };
-  w.eval(fs.readFileSync('assets/js/render-org-legal.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/contracts/render-org-legal.js', 'utf8'));
   const v = d.getElementById('v'), $ = s => v.querySelector(s), $$ = s => [...v.querySelectorAll(s)];
   w.SSMPDRenderOrgLegal.render(v); await tick();
 

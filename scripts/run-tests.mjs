@@ -21,11 +21,28 @@ const known = {
 };
 const files = ['test', 'tests'].flatMap(dir =>
   readdirSync(join(root, dir))
-    .filter(f => /\.(cjs|mjs|js)$/.test(f) && !skip.has(f))
+    .filter(f => !f.startsWith('.') && /\.(cjs|mjs|js)$/.test(f) && !skip.has(f))
     .map(f => join(dir, f)));
 
+// Sharding (CI runs the suite as N parallel jobs): TEST_SHARD="i/n" (1-based) keeps every n-th file of the sorted list,
+// starting at the i-th. The n shards together are exactly the full list — no file is dropped (owner rule 11);
+// tests/test-shards.cjs proves it. Without TEST_SHARD everything runs, as before.
+export function shardOf(all, spec) {
+  if (!spec) return all;
+  const m = /^(\d+)\/(\d+)$/.exec(String(spec).trim());
+  if (!m || +m[1] < 1 || +m[1] > +m[2]) throw new Error('TEST_SHARD must look like "2/6", got: ' + spec);
+  const i = +m[1] - 1, n = +m[2];
+  return all.filter((_, k) => k % n === i);
+}
+export const allTestFiles = () => files.slice().sort();
+const selected = shardOf(allTestFiles(), process.env.TEST_SHARD);
+const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
+if (isMain && process.argv.includes('--list')) { console.log(selected.join('\n')); process.exit(0); }
+if (!isMain) { /* imported by a test: list helpers only */ } else {
+if (process.env.TEST_SHARD) console.log('shard ' + process.env.TEST_SHARD + ': ' + selected.length + ' of ' + files.length + ' test files');
+
 let failed = [], knownFailing = [];
-for (const file of files.sort()) {
+for (const file of selected) {
   const exec = () => spawnSync(process.execPath, [file], { cwd: root, encoding: 'utf8', timeout: 180000 });
   let run = exec();
   // browser tests can time out on a busy machine: one retry before calling it a failure
@@ -39,5 +56,6 @@ for (const file of files.sort()) {
     console.log(((run.stderr || '') + (run.stdout || '')).split('\n').filter(l => !/^\s+at /.test(l)).slice(0, 12).join('\n'));
   }
 }
-console.log(`\n${files.length - failed.length - knownFailing.length}/${files.length} test files passed, ${knownFailing.length} known failures (documented), ${failed.length} new failures.`);
+console.log(`\n${selected.length - failed.length - knownFailing.length}/${selected.length} test files passed, ${knownFailing.length} known failures (documented), ${failed.length} new failures.`);
 if (failed.length) process.exit(1);
+}

@@ -8,7 +8,7 @@ window.SSMPDDb={
  aiClipRequest:function(id,p){calls.push(['request',id,p]);jobs.unshift({id:'n'+calls.length,status:'queued',source:'manual',created_at:new Date().toISOString()});return Promise.resolve('x')},
  aiClipCancel:function(id){calls.push(['cancel',id]);jobs.find(function(j){return j.id===id}).status='cancelled';return Promise.resolve()},
  aiClipSaveSettings:function(s){calls.push(['save',s]);return Promise.resolve()}};
-</script><script src="/assets/js/ai-clips.js"></script><script>SSMPDAiClips.mount(document.getElementById('slot'),{id:'c1',content_format:'video'})</script></body></html>`;
+</script><script src="/assets/js/content/ai-clips.js"></script><script>SSMPDAiClips.mount(document.getElementById('slot'),{id:'c1',content_format:'video'})</script></body></html>`;
 (async()=>{const s=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/'){r.setHeader('content-type','text/html');return r.end(html)}const f=path.join(root,u);if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',u.endsWith('.css')?'text/css':'text/javascript');r.end(fs.readFileSync(f))}).listen(0);
 const b=await chromium.launch({args:['--no-sandbox']});
 for(const width of [1100,390]){

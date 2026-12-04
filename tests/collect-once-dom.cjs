@@ -17,7 +17,7 @@ w.SSMPDAuth={currentAdmin:{id:id(3),role:'reception'}};w.SSMPDRoles={canSeeTab:(
 const wrap=p=>p.catch(e=>{const x=new Error(e.message);x.hint=e.hint;x.details=e.detail;throw x;});
 w.SSMPDDb={receptionWorkspaces:()=>rpc('clinic_reception_workspaces'),receptionBootstrap:()=>rpc('clinic_reception_bootstrap'),receptionSnapshot:(p_workspace,p_from,p_to)=>rpc('clinic_reception_snapshot',{p_workspace,p_from,p_to}),receptionReport:(p_workspace,p_from,p_to)=>rpc('clinic_reception_report',{p_workspace,p_from,p_to}),
  receptionCommand:(p_workspace,p_action,p_payload,p_token)=>{calls.push([p_action,JSON.parse(JSON.stringify(p_payload)),p_token]);return wrap(rpc('clinic_reception_command',{p_workspace,p_action,p_payload,p_token}));}};
-for(const file of ['reception-controls','reception-services','reception-collect-once','reception-workspace'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
+for(const file of ['reception/reception-controls','reception/reception-services','reception/reception-collect-once','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
 const q=s=>w.document.querySelector(s),click=s=>{assert(q(s),'missing '+s);q(s).click();},set=(n,v)=>{const el=q('.rx-modal [name="'+n+'"]');assert(el,n);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}));},
  wait=async f=>{for(let n=0;n<200;n++){if(f())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout: '+(q('.rx-modal')||w.document.body).textContent.slice(0,300));};
 const pays=async()=>{await db.exec('reset role');const r=(await db.query("select amount,method,to_jsonb(p)->>'note' note from clinic_reception.payments p where workspace_id=$1 order by created_at",[ws])).rows;await as(3);return r;};

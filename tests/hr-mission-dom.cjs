@@ -12,7 +12,7 @@ const WS = { is_hr: true, is_manager: false, can_file_for: [], to_review: [mk({ 
     if (fn === 'hr_attendance_today') return { data: board };
     if (fn === 'hr_shifts_workspace') return { data: { today: '2026-11-12', templates: [], people: [] } };
   } });
-  const { w, d } = t; w.eval(fs.readFileSync('assets/js/hr-mission.js', 'utf8')); w.eval(fs.readFileSync('assets/js/hr-actions.js', 'utf8'));
+  const { w, d } = t; w.eval(fs.readFileSync('assets/js/hr/hr-mission.js', 'utf8')); w.eval(fs.readFileSync('assets/js/hr/hr-actions.js', 'utf8'));
   // ---- entry card in the requests section
   w.SSMPDHumanResources.render(t.host); await t.tick();
   d.querySelector('[data-hr-open=requests]').click(); await t.tick();

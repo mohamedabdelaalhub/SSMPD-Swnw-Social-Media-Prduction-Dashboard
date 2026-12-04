@@ -24,8 +24,8 @@ catch (e) { } return s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Numbe
 // reviewed guidance rather than creating a second, duplicate field-help surface.
 // Their controls include local explanatory copy or document-output options, so they stay out of
 // the global operational field-help inventory.
-for (const file of fs.readdirSync('assets/js').filter(x => x.endsWith('.js') && !/dashboard-help|dictionary|doctor-template-map|contracting-partnership|contracting-document-send|business-intelligence|leads-edit-details/.test(x))) {
-    const code = fs.readFileSync('assets/js/' + file, 'utf8'), sf = ts.createSourceFile(file, code, 99, true);
+for (const rel of fs.readdirSync('assets/js', { recursive: true }).filter(x => x.endsWith('.js') && !/dashboard-help|dictionary|doctor-template-map|contracting-partnership|contracting-document-send|business-intelligence|leads-edit-details/.test(x)).sort((a, b) => { const x = require('path').basename(a), y = require('path').basename(b); return x < y ? -1 : x > y ? 1 : 0; })) {
+    const file = require('path').basename(rel), code = fs.readFileSync('assets/js/' + rel, 'utf8'), sf = ts.createSourceFile(file, code, 99, true);
     function add(label, name = '', kind = 'html') { label = clean(label); if (label && label.length < 180 && !/[{}]|^\+|^<|^\s*$/.test(label))
         out.push({ file, label, name, kind, forms: context(currentNode) }); }
     function walk(n) { currentNode = n; if (ts.isObjectLiteralExpression(n)) {

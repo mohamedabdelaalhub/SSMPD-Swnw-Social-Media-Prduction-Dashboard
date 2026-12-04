@@ -9,7 +9,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
   if(fn==='clinic_reception_follow_ups')return {data:{rows:[{id:'f1',status:'open',days:-2,patient_name:'سارة تجريبية',doctor_name:'د. أ',due_date:'2026-11-19'}],counts:{late:1,today:0,soon:3}}};
   if(a.p_action==='mark'){pend--;sent++;return {data:{ok:true}};}
   return {data:{day:'2026-11-23',rows:[{ref:'masa:M-1',name:'سارة تجريبية',phone:'01000000000',doctor:'د. أ',time:'10:00',source:'masa',status:pend?'pending':'sent'}],counts:{pending:pend,sent,no_answer:0,all:2}}};}}};
- for(const f of ['reception-minicards','reception-follow-ups','reception-reminders'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['reception/reception-minicards','reception/reception-follow-ups','reception/reception-reminders'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const tick=()=>new Promise(r=>setTimeout(r,0)),host=d.getElementById('host'),ctx={host,workspace:'ws1',data:{workspace:{id:'ws1',mode:'live'}}};
  w.SSMPDFollowUps.decorate(ctx,'operations');w.SSMPDReminders.decorate(ctx,'operations');await tick();await tick();await tick();
  const row=host.querySelector('[data-rx-minirow]');assert.ok(row,'one shared row');const minis=[...row.querySelectorAll('.rx-mini')];assert.equal(minis.length,2,'two small cards side by side');
@@ -29,6 +29,6 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  row.querySelector('[data-mini="rfu"]').click();await tick();sheet=d.querySelector('[data-rx-sheet="rfu"]');sheet.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));assert.equal(d.querySelector('[data-rx-sheet="rfu"]'),null,'outside click closes');
  // «+ متابعة جديدة» closes the sheet before its own form
  row.querySelector('[data-mini="rfu"]').click();await tick();ctx.modal=()=>null;ctx.select=()=>'';d.querySelector('[data-rx-sheet="rfu"] [data-fu="new"]').click();assert.equal(d.querySelector('[data-rx-sheet="rfu"]'),null);
- const idx=fs.readFileSync('index.html','utf8');assert.ok(idx.indexOf('reception-minicards.js')<idx.indexOf('reception-follow-ups.js'),'loaded before the cards');
+ const idx=fs.readFileSync('index.html','utf8');assert.ok(idx.indexOf('reception/reception-minicards.js')<idx.indexOf('reception/reception-follow-ups.js'),'loaded before the cards');
  console.log('PASS follow-ups + tomorrow reminders: two small cards side by side, list in a sheet, close by ✕ / Esc / outside');
 })().catch(e=>{console.error(e);process.exit(1);});

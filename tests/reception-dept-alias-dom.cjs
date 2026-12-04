@@ -1,7 +1,7 @@
 // Owner 2026-11-21: typing «معمل» in «القسم / التخصص» found nothing because the lab departments are «التحاليل» / «باقي التحاليل».
 // The department combo also matches common spoken names (search-only aliases, never displayed).
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
 const pick=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
 const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
 const ln=src.slice(src.indexOf('function normAr('),src.indexOf('\n',src.indexOf('function normAr(')));

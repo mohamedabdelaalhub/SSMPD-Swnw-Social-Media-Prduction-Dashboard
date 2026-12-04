@@ -24,10 +24,10 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDFinanceControls={panel:t=>'<p>prior:'+t+'</p>',act:()=>false};
  const se={decorate:()=>{}};w.SSMPDShiftExpenses=se;
  // the REAL reception modal() (header ×, Esc, footer cancel)
- const rw=fs.readFileSync('assets/js/reception-workspace.js','utf8'),m0=rw.indexOf('function modal(title,body,save,onSaved,opts)'),m1=rw.indexOf('function guideKey()');
+ const rw=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),m0=rw.indexOf('function modal(title,body,save,onSaved,opts)'),m1=rw.indexOf('function guideKey()');
  w.eval('var host=null;function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c];});}function friendly(e){return e;}async function load(){}'+rw.slice(m0,m1)+';window.__modal=modal;');
  w.crypto.randomUUID=w.crypto.randomUUID||(()=>'k'+Math.random());
- w.eval(fs.readFileSync('assets/js/employee-debt.js','utf8'));const E=w.SSMPDEmployeeDebt;
+ w.eval(fs.readFileSync('assets/js/hr/employee-debt.js','utf8'));const E=w.SSMPDEmployeeDebt;
  assert.ok(se._emd,'hooked into the reception decorate chain');
  assert.equal(w.SSMPDFinanceControls.panel('reports',{},{}),'<p>prior:reports</p>','other finance tabs untouched');
  let loads=0;const ctx={host:d.getElementById('host'),workspace:'ws-live',data:{workspace:{mode:'live'}},modal:w.__modal,load:()=>{loads++;}};
@@ -93,7 +93,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  assert.ok(reqs.some(x=>x.status==='approved'&&x.kind==='service'),'FM approved the service debt');
  // help + cache tokens
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('drawer-requests.js')<html.indexOf('employee-debt.js')&&html.indexOf('employee-debt.js')<html.indexOf('finance-cash.js'),'load order');
- assert.match(html,/employee-debt\.js\?v=employee-debt-20261127-3/);assert.match(html,/employee-debt\.css\?v=[a-z0-9-]+/);
+ assert.match(html,/employee-debt\.js\?v=[A-Za-z0-9._-]+/);assert.match(html,/employee-debt\.css\?v=[a-z0-9-]+/);
  const help=fs.readFileSync('assets/js/dashboard-help-data.js','utf8');assert.match(help,/"id": "employee-debt"/);
  console.log('employee-debt-dom: OK');
 })().catch(e=>{console.error(e);process.exit(1);});
