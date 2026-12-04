@@ -84,11 +84,11 @@ async function base() {
   // 204 no link, status booked + CS contact (legacy, counts); 205 no link, service_done, only reception contact (does not count);
   // 206 no link, booking_reference by hand + CS contact (counts as booked, not attended); 207 linked only to a cancelled booking + CS (falls back to legacy: status new → no);
   // 208 linked only in the trial workspace, status booked_on_system, no CS (no)
-  await db.exec(`insert into public.leads(id, current_status, booking_reference) values ('${U(201)}', 'service_done', null), ('${U(202)}', 'booked_on_system', null),
-      ('${U(203)}', 'service_done', null), ('${U(204)}', 'booked', null), ('${U(205)}', 'service_done', null), ('${U(206)}', 'in_progress', 'MASA-1'),
-      ('${U(207)}', 'new', null), ('${U(208)}', 'booked_on_system', null);
+  await db.exec(`insert into public.leads(id, current_status, booking_reference, booking_date) values ('${U(201)}', 'service_done', null, null), ('${U(202)}', 'booked_on_system', null, null),
+      ('${U(203)}', 'service_done', null, null), ('${U(204)}', 'booked', null, '2026-10-01'), ('${U(205)}', 'service_done', null, '2026-10-05'), ('${U(206)}', 'in_progress', 'MASA-1', '2026-09-20'),
+      ('${U(207)}', 'new', null, null), ('${U(208)}', 'booked_on_system', null, null), ('${U(209)}', 'service_done', null, '2026-10-03'), ('${U(210)}', 'booked', null, null);
     insert into public.lead_attempts(lead_id, employee_id, attempt_date, notes) values ('${U(202)}', '${U(1)}', '2026-10-01', 'كلمته'), ('${U(204)}', '${U(1)}', '2026-10-01', 'كلمته'),
-      ('${U(205)}', '${U(2)}', '2026-10-01', 'الاستقبال كلمه'), ('${U(206)}', '${U(1)}', '2026-10-01', 'كلمته'), ('${U(207)}', '${U(1)}', '2026-10-01', 'كلمته'),
+      ('${U(205)}', '${U(2)}', '2026-10-01', 'الاستقبال كلمه'), ('${U(206)}', '${U(1)}', '2026-10-01', 'كلمته'), ('${U(207)}', '${U(1)}', '2026-10-01', 'كلمته'), ('${U(209)}', '${U(1)}', '2026-10-03 22:30+02', 'كلمته يوم الحجز بالليل'), ('${U(210)}', '${U(1)}', '2026-10-01', 'كلمته'),
       ('${U(203)}', '${U(1)}', '2026-10-01', 'حجز تلقائي من الاستقبال: …');
     insert into clinic_reception.appointments(id, workspace_id, status, created_at) values ('${U(301)}', '${U(10)}', 'arrived', '2026-10-02'), ('${U(302)}', '${U(10)}', 'booked', '2026-10-02'),
       ('${U(303)}', '${U(10)}', 'completed', '2026-10-02'), ('${U(307)}', '${U(10)}', 'cancelled', '2026-10-02'), ('${U(308)}', '${U(11)}', 'booked', '2026-10-02');
@@ -114,23 +114,25 @@ const FNS = ['public.report_metric_actual(text,date,uuid,uuid,text,text)', 'publ
   });
   const defs = async () => Object.fromEntries(await Promise.all(FNS.map(async f => [f, (await q(`select pg_get_functiondef('${f}'::regprocedure) d`)).d])));
   const before = await nums(), d0 = await defs();
-  assert.deepEqual(before, { metric: 6, staff: 6, resp: { a: 6, b: 6, c: 6 }, ads: { b: 6, a: 3 }, bos: 1, funnel: 4, funnelBy: 4, rev: 5, sup: 5, sum: 5, flash: 5 });
+  assert.deepEqual(before, { metric: 8, staff: 8, resp: { a: 8, b: 8, c: 8 }, ads: { b: 8, a: 4 }, bos: 4, funnel: 4, funnelBy: 4, rev: 5, sup: 5, sum: 5, flash: 5 });
   await db.exec(M);
   await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
   const yes = async (fn, id) => (await q(`select public.${fn}('${U(id)}') r`)).r;
   const booked = {}, att = {};
-  for (const id of [201, 202, 203, 204, 205, 206, 207, 208]) { booked[id] = await yes('lead_counts_booked', id); att[id] = await yes('lead_counts_attended', id); }
-  assert.deepEqual(booked, { 201: true, 202: true, 203: false, 204: true, 205: false, 206: true, 207: false, 208: false });
-  assert.deepEqual(att, { 201: true, 202: false, 203: false, 204: false, 205: false, 206: false, 207: false, 208: false });
+  for (const id of [201, 202, 203, 204, 205, 206, 207, 208, 209, 210]) { booked[id] = await yes('lead_counts_booked', id); att[id] = await yes('lead_counts_attended', id); }
+  // (ج): no link → only with a CS contact on/before the booking date (Cairo day): 204 yes (same day), 209 yes (22:30 on the booking day),
+  // 206 no (CS only after the booking date), 210 no (no booking date), 205 no (reception contact only)
+  assert.deepEqual(booked, { 201: true, 202: true, 203: false, 204: true, 205: false, 206: false, 207: false, 208: false, 209: true, 210: false });
+  assert.deepEqual(att, { 201: true, 202: false, 203: false, 204: false, 205: false, 206: false, 207: false, 208: false, 209: true, 210: false });
   const after = await nums();
-  // booked: 201, 202, 204, 206 = 4; attended 201 = 1; links: lead-sourced 201 + 202 (+ cancelled 207 and trial 208 are not auto → still lead-sourced links)
-  assert.deepEqual(after, { metric: 4, staff: 4, resp: { a: 4, b: 4, c: 4 }, ads: { b: 4, a: 1 }, bos: 4, funnel: 3, funnelBy: 3, rev: 4, sup: 4, sum: 4, flash: 4 });
+  // booked: 201, 202, 204, 209 = 4; attended 201, 209 = 2; links: lead-sourced 201 + 202 (+ cancelled 207 and trial 208 are not auto → still lead-sourced links)
+  assert.deepEqual(after, { metric: 4, staff: 4, resp: { a: 4, b: 4, c: 4 }, ads: { b: 4, a: 2 }, bos: 4, funnel: 3, funnelBy: 3, rev: 4, sup: 4, sum: 4, flash: 4 });
   // the old service_done lead closed by reception with no CS contact (203) and the reception-only one (205) no longer count
   assert.equal(booked[203] || att[203] || booked[205] || att[205], false);
   // owner switch (main chat 7): legacy leads with no linked booking never count → only the linked lead-sourced ones (201, 202)
   await db.exec("create or replace function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select false $$");
-  const off = {}; for (const id of [201, 202, 203, 204, 205, 206, 207, 208]) off[id] = await yes('lead_counts_booked', id);
-  assert.deepEqual(off, { 201: true, 202: true, 203: false, 204: false, 205: false, 206: false, 207: false, 208: false }, 'legacy off');
+  const off = {}; for (const id of [201, 202, 203, 204, 205, 206, 207, 208, 209, 210]) off[id] = await yes('lead_counts_booked', id);
+  assert.deepEqual(off, { 201: true, 202: true, 203: false, 204: false, 205: false, 206: false, 207: false, 208: false, 209: false, 210: false }, 'legacy off');
   assert.equal(Number((await q('select public.report_staff_productivity(null, null) r')).r.booked), 2, 'report follows the switch');
   await db.exec("create or replace function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select true $$");
   assert.deepEqual(await nums(), after, 'switch back on');
@@ -158,5 +160,5 @@ const FNS = ['public.report_metric_actual(text,date,uuid,uuid,text,text)', 'publ
   const rbody = RB.slice(RB.indexOf('begin;\n') + 7, RB.lastIndexOf('commit;'));
   assert.ok(LIVE.includes(rbody.trim()), 'live test carries the rollback body');
   assert.match(LIVE.trim(), /rollback;$/);
-  console.log('PASS lead KPIs linked-only: lead_counts_booked / attended (lead-sourced link, auto without CS = no, legacy status only with a real CS contact, cancelled / trial ignored); all 11 KPI functions patched by exact anchors (numbers 6→4 etc.), a changed definition refuses everything, rollback restores every definition byte-for-byte, re-apply, live test carries both bodies.');
+  console.log('PASS lead KPIs linked-only: lead_counts_booked / attended (lead-sourced link, auto without CS = no, legacy status only with a real CS contact on/before the booking date (ج), cancelled / trial ignored); all 11 KPI functions patched by exact anchors (numbers 6→4 etc.), a changed definition refuses everything, rollback restores every definition byte-for-byte, re-apply, live test carries both bodies.');
 })().catch(e => { console.error(e); process.exit(1); });

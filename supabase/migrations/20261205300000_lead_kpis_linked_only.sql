@@ -30,13 +30,14 @@ end $$;
 -- A lead counts as «جاب حجز» / «جاب كشف» (owner 2026-12-04):
 --   1) it has a live, not-cancelled booking linked to it that is lead-sourced (clinic_reception.lead_sourced) → yes;
 --   2) it has linked bookings but none is lead-sourced (auto-linked with no CS contact before the booking) → no;
---   3) no linked booking at all (bookings made before the reception system, or by hand): the old status rule
---      (booked / booked_on_system / service_done, or booking date / number filled) counts ONLY if customer service really
---      contacted the lead (clinic_reception.lead_cs_contact_before) — no CS contact, no lead credit.
+--   3) no linked booking at all (bookings made before the reception system, or by hand) — owner 2026-12-04 «طبّق أرقام الليدز (ج)»:
+--      the old status rule (booked / booked_on_system / service_done, or booking date / number filled) counts ONLY if the lead
+--      has a booking_date AND a real customer-service contact (clinic_reception.lead_cs_contact_before) on or before that date
+--      (Cairo day). A CS contact after the booking is follow-up and does not count; no booking date = no credit.
 --   «attended» is the same with arrived / completed (or service_done for case 3).
 -- SECURITY DEFINER so security-invoker reports (ads_roi_by_campaign) can call them; they only return true/false for a lead id.
 -- OWNER SWITCH (case 3 below, leads with NO linked booking — e.g. booked before the reception system):
---   true  = they count when customer service really contacted the lead (the current wording);
+--   true  = they count only with a real CS contact on or before their booking date (owner's choice (ج), 2026-12-04);
 --   false = they never count, only linked lead-sourced bookings do.
 -- Changing the owner's answer is ONE line: create or replace function clinic_reception.lead_legacy_on() … select false/true.
 create function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select true $$;
@@ -55,8 +56,9 @@ language sql stable security definer set search_path = pg_catalog, public as $$
               else clinic_reception.lead_legacy_on()
                    and exists (select 1 from public.leads l where l.id = p_lead
                              and (l.current_status in ('booked', 'booked_on_system', 'service_done')
-                                  or l.booking_date is not null or l.booking_reference is not null))
-                   and clinic_reception.lead_cs_contact_before(p_lead, 'infinity'::timestamptz) end
+                                  or l.booking_date is not null or l.booking_reference is not null)
+                             and l.booking_date is not null
+                             and clinic_reception.lead_cs_contact_before(p_lead, ((l.booking_date + 1)::timestamp at time zone 'Africa/Cairo'))) end
 $$;
 create function public.lead_counts_attended(p_lead uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
@@ -69,8 +71,9 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   select case when exists (select 1 from lk where ok and came) then true
               when exists (select 1 from lk) then false
               else clinic_reception.lead_legacy_on()
-                   and exists (select 1 from public.leads l where l.id = p_lead and l.current_status = 'service_done')
-                   and clinic_reception.lead_cs_contact_before(p_lead, 'infinity'::timestamptz) end
+                   and exists (select 1 from public.leads l where l.id = p_lead and l.current_status = 'service_done'
+                             and l.booking_date is not null
+                             and clinic_reception.lead_cs_contact_before(p_lead, ((l.booking_date + 1)::timestamp at time zone 'Africa/Cairo'))) end
 $$;
 revoke all on function public.lead_counts_booked(uuid) from public, anon;
 revoke all on function public.lead_counts_attended(uuid) from public, anon;
