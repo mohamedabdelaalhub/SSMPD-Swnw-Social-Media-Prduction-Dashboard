@@ -4,15 +4,15 @@
 --   policy / fee kind / end date / reference). Seeded from the LIVE «تمريض منزلي — ممرض/ة لوحده 20% — قرار المالك 2026-11-20»
 --   contracts (20 scopes incl. NUR-F61284) — no scope or rate is hard-coded here. The super admin edits it through
 --   public.clinic_finance_nurse_template('set' | 'off'); finance reads it with 'list'. Nothing is deleted ('off' keeps the row).
--- * clinic_finance.ensure_nurse_contracts(person, maker): when the person is a nurse — the linked login has role 'nursing' (primary or
---   extra; HR chat: the login role is the source of truth, not people.department / job_id) — is active / on_leave, not 'unclassified',
+-- * clinic_finance.ensure_nurse_contracts(person, maker): when the person is a nurse — the linked login has role 'nursing' or
+--   'head_nursing' (primary or extra; HR chat: the login role is the source of truth, not people.department / job_id) — is active / on_leave, not 'unclassified',
 --   it FILES a PENDING request for every active template scope the person has no active / pending contract on (valid today or later).
 --   Same row shape as clinic_finance_doctor_command('contract') (payload + token); from = today (Cairo), to = the template's end.
 --   Nothing becomes active here: a DIFFERENT finance account approves in «الحسابات ← الأطباء» (contract_review / «اعتماد الكل»).
 --   Maker = my_admin_id() → the person's people.created_by (the HR admin on a hire) → the first active primary super admin.
---   head_nursing is NOT included (owner question open). Becoming a non-nurse files / ends nothing.
+--   head_nursing counts too (owner 2026-12-04 to the HR chat: «ايوة يتعملها عقد زي بقية الممرضين»). Becoming a non-nurse files / ends nothing.
 -- * Triggers (AFTER, never block HR): clinic_people.people INSERT / UPDATE OF admin_id, status, kind; public.admins UPDATE OF role,
---   active (to nursing); public.admin_extra_roles INSERT (nursing). Any error becomes a WARNING so a hire / role change always saves.
+--   active (to nursing / head_nursing); public.admin_extra_roles INSERT (nursing / head_nursing). Any error becomes a WARNING so a hire / role change always saves.
 -- * Audit: clinic_finance.audit 'nurse_contracts_auto' per person with the scopes filed.
 -- Rollback: supabase/rollbacks/20261205250000_nurse_contracts_auto.rollback.sql (pending requests already filed stay; they are
 -- ordinary requests the reviewer approves or rejects).
@@ -47,7 +47,7 @@ create function clinic_finance.is_nurse_person(p_person uuid) returns boolean la
 set search_path = pg_catalog, public as $$
   select exists (select 1 from clinic_people.people p join public.admins a on a.id = p.admin_id
                   where p.id = p_person and a.active and p.status in ('active', 'on_leave') and p.kind <> 'unclassified'
-                    and (a.role = 'nursing' or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = 'nursing')))
+                    and (a.role in ('nursing', 'head_nursing') or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('nursing', 'head_nursing'))))
 $$;
 
 create function clinic_finance.ensure_nurse_contracts(p_person uuid, p_maker uuid default null) returns integer
@@ -104,10 +104,10 @@ revoke all on function clinic_finance.nurse_contracts_people_trg(), clinic_finan
 create trigger zz_nurse_contracts_auto after insert or update of admin_id, status, kind on clinic_people.people
   for each row execute function clinic_finance.nurse_contracts_people_trg();
 create trigger zz_nurse_contracts_auto after update of role, active on public.admins
-  for each row when (new.role = 'nursing' and (old.role is distinct from new.role or old.active is distinct from new.active))
+  for each row when (new.role in ('nursing', 'head_nursing') and (old.role is distinct from new.role or old.active is distinct from new.active))
   execute function clinic_finance.nurse_contracts_admin_trg();
 create trigger zz_nurse_contracts_auto after insert on public.admin_extra_roles
-  for each row when (new.role = 'nursing') execute function clinic_finance.nurse_contracts_admin_trg();
+  for each row when (new.role in ('nursing', 'head_nursing')) execute function clinic_finance.nurse_contracts_admin_trg();
 
 -- API: list (finance view), set / off (super admin), run_all (super admin: file what is missing for every current nurse)
 create function public.clinic_finance_nurse_template(p_action text, p_payload jsonb default '{}') returns jsonb

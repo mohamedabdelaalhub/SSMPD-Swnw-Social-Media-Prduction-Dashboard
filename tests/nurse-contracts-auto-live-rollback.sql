@@ -4,8 +4,8 @@
 -- financial_manager Mahmoud (reads the list). Real people: two active employees with a linked login and no nursing / finance role
 -- (they become nurses inside this transaction only).
 -- Expected: template = the 20 live scopes incl. NUR-F61284; role → nursing files 20 PENDING requests (maker = the super admin);
--- repeating files nothing; extra role 'nursing' files 20; run_all over the real nurses files 0 (they already have every scope active
--- or pending); GM cannot edit the list, FM can read it; GM approves the new ones → active, NUR-F61284 resolves one contract;
+-- repeating files nothing; extra role 'head_nursing' files 20 (owner: head nursing like the nurses); run_all over the real nurses
+-- files exactly what they miss (0 for the 6 nurses today; a live head_nursing account gets its 20); GM cannot edit the list, FM can read it; GM approves the new ones → active, NUR-F61284 resolves one contract;
 -- after the rollback body a role change files nothing.
 begin;
 select set_config('nc_live.in_txn', 'yes', true);
@@ -49,7 +49,7 @@ create function clinic_finance.is_nurse_person(p_person uuid) returns boolean la
 set search_path = pg_catalog, public as $$
   select exists (select 1 from clinic_people.people p join public.admins a on a.id = p.admin_id
                   where p.id = p_person and a.active and p.status in ('active', 'on_leave') and p.kind <> 'unclassified'
-                    and (a.role = 'nursing' or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = 'nursing')))
+                    and (a.role in ('nursing', 'head_nursing') or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('nursing', 'head_nursing'))))
 $$;
 
 create function clinic_finance.ensure_nurse_contracts(p_person uuid, p_maker uuid default null) returns integer
@@ -106,10 +106,10 @@ revoke all on function clinic_finance.nurse_contracts_people_trg(), clinic_finan
 create trigger zz_nurse_contracts_auto after insert or update of admin_id, status, kind on clinic_people.people
   for each row execute function clinic_finance.nurse_contracts_people_trg();
 create trigger zz_nurse_contracts_auto after update of role, active on public.admins
-  for each row when (new.role = 'nursing' and (old.role is distinct from new.role or old.active is distinct from new.active))
+  for each row when (new.role in ('nursing', 'head_nursing') and (old.role is distinct from new.role or old.active is distinct from new.active))
   execute function clinic_finance.nurse_contracts_admin_trg();
 create trigger zz_nurse_contracts_auto after insert on public.admin_extra_roles
-  for each row when (new.role = 'nursing') execute function clinic_finance.nurse_contracts_admin_trg();
+  for each row when (new.role in ('nursing', 'head_nursing')) execute function clinic_finance.nurse_contracts_admin_trg();
 
 -- API: list (finance view), set / off (super admin), run_all (super admin: file what is missing for every current nurse)
 create function public.clinic_finance_nurse_template(p_action text, p_payload jsonb default '{}') returns jsonb
@@ -186,16 +186,20 @@ begin
   update clinic_people.people set status = 'active' where id = p1.id;
   select count(*) into n from clinic_finance.doctor_contracts where doctor_key = p1.code;
   insert into nc_res(step, ok, detail) values ('B repeat files nothing', n = 20, n || ' rows');
-  -- C) extra role 'nursing'
+  -- C) extra role 'head_nursing' (owner 2026-12-04: «ايوة يتعملها عقد زي بقية الممرضين»)
   perform pg_temp.nc_as(sa);
-  insert into public.admin_extra_roles(admin_id, role) values (p2.aid, 'nursing');
+  insert into public.admin_extra_roles(admin_id, role) values (p2.aid, 'head_nursing');
   perform pg_temp.nc_clear();
   select count(*) into n from clinic_finance.doctor_contracts where doctor_key = p2.code and status = 'pending';
-  insert into nc_res(step, ok, detail) values ('C extra role nursing files 20', n = 20, n || ' pending');
-  -- D) run_all over the real nurses: nothing missing
+  insert into nc_res(step, ok, detail) values ('C extra role head_nursing files 20', n = 20, n || ' pending');
+  -- D) run_all over the real nurses: files exactly what they miss
+  select count(*) into n from clinic_people.people p cross join clinic_finance.nurse_contract_template t
+   where clinic_finance.is_nurse_person(p.id) and t.active and t.valid_to >= today
+     and not exists (select 1 from clinic_finance.doctor_contracts c where c.doctor_key = p.code and c.service_scope = t.scope and c.status in ('active', 'pending') and c.valid_to >= today);
   perform pg_temp.nc_as(sa); execute 'set local role authenticated';
   v := public.clinic_finance_nurse_template('run_all'); execute 'reset role'; perform pg_temp.nc_clear();
-  insert into nc_res(step, ok, detail) values ('D run_all on real nurses files 0', (v->>'filed')::int = 0, v::text);
+  insert into nc_res(step, ok, detail) values ('D run_all files exactly the missing scopes', (v->>'filed')::int = n,
+    v::text || ' expected ' || n || ' (' || coalesce((select string_agg(p.code, ', ') from clinic_people.people p where clinic_finance.is_nurse_person(p.id) and p.id not in (p1.id, p2.id)), '-') || ')');
   -- E) template API by role
   perform pg_temp.nc_as(gm); execute 'set local role authenticated'; ok := false; e := null;
   begin perform public.clinic_finance_nurse_template('set', jsonb_build_object('scope', 'NUR-F61284', 'rate', 99, 'valid_to', '2027-12-31', 'reference', 'dry-run'));

@@ -47,7 +47,9 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   // 2) extra role 'nursing' → files; head_nursing → nothing
   const n3 = await mk('page_manager'); await q(`insert into public.admin_extra_roles values ($1, 'nursing')`, [n3.aid]);
   assert.equal((await pend(n3.code)).length, 3, 'extra nursing role counts');
-  const n4 = await mk('head_nursing'); assert.equal((await pend(n4.code)).length, 0, 'head_nursing excluded (owner question open)');
+  const n4 = await mk('reception'); await q(`select set_config('request.jwt.claim.sub', $1, false)`, [sa.user_id]); await q(`update public.admins set role = 'head_nursing' where id = $1`, [n4.aid]);
+  assert.equal((await pend(n4.code)).length, 3, 'head_nursing counts (owner 2026-12-04)');
+  const n4b = await mk('designer'); await q(`insert into public.admin_extra_roles values ($1, 'head_nursing')`, [n4b.aid]); assert.equal((await pend(n4b.code)).length, 3, 'extra head_nursing counts');
   // 3) hire: people inserted 'needs_setup' / 'unclassified' → nothing; HR completes → files; maker = people.created_by when no login
   await q(`select set_config('request.jwt.claim.sub', '', false)`);
   const n5 = await mk('nursing', 'needs_setup', 'unclassified'); assert.equal((await pend(n5.code)).length, 0, 'preliminary file → nothing');
@@ -56,7 +58,7 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   // the existing reference nurse: has everything → nothing
   await q(`update clinic_people.people set status = 'active' where code = $1`, [nurse1.code]); assert.equal((await pend(nurse1.code)).length, 3);
   // audit
-  assert.equal((await q(`select count(*)::int n from clinic_finance.audit where action = 'nurse_contracts_auto'`))[0].n, 3);
+  assert.equal((await q(`select count(*)::int n from clinic_finance.audit where action = 'nurse_contracts_auto'`))[0].n, 5);
   // 4) a failure inside never blocks the HR write
   await db.exec(`alter table clinic_finance.audit alter column actor set data type uuid; alter table clinic_finance.audit add constraint no_ins check (action <> 'nurse_contracts_auto') not valid;`);
   const n6 = await mk('reception'); await q(`update public.admins set role = 'nursing' where id = $1`, [n6.aid]);
@@ -72,7 +74,7 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   await as(sa.user_id, `select public.clinic_finance_nurse_template('set', '{"scope":"0000172","rate":20,"valid_to":"2027-12-31","reference":"اختبار قايمة"}')`);
   await as(sa.user_id, `select public.clinic_finance_nurse_template('off', '{"scope":"0000181"}')`);
   const ra = (await as(sa.user_id, `select public.clinic_finance_nurse_template('run_all') r`))[0].r;
-  assert.equal(ra.filed, 7, 'run_all: the new scope for the 4 nurses that had the set + 0000180 / NUR / 0000172 for the nurse whose first attempt failed (0000181 is off)');
+  assert.equal(ra.filed, 9, 'run_all: the new scope for the 6 nurses that had the set + 0000180 / NUR / 0000172 for the nurse whose first attempt failed (0000181 is off)');
   assert.ok(!(await pend(n2.code)).some(x => x.service_scope === '0000181' && x.status !== 'pending'), 'off keeps existing requests');
   await assert.rejects(as(n2.user_id, `select public.clinic_finance_nurse_template('list')`), /no/);
   // 6) applied twice → refused; rollback; re-apply
@@ -80,5 +82,5 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   await db.exec(fs.readFileSync('supabase/rollbacks/20261205250000_nurse_contracts_auto.rollback.sql', 'utf8'));
   const n7 = await mk('reception'); await q(`update public.admins set role = 'nursing' where id = $1`, [n7.aid]); assert.equal((await pend(n7.code)).length, 0, 'after rollback: no trigger');
   await db.exec(M); assert.ok((await q(`select count(*)::int n from clinic_finance.nurse_contract_template`))[0].n >= 2);
-  console.log('PASS nurse contracts auto (PGlite, real migration/rollback): template seeded from the live set, role / extra role / hire paths file pending requests once, head_nursing and preliminary files excluded, maker chain, errors never block HR, super-admin-only template API, rollback / re-apply.');
+  console.log('PASS nurse contracts auto (PGlite, real migration/rollback): template seeded from the live set, role / extra role / hire paths file pending requests once, head_nursing included, preliminary files excluded, maker chain, errors never block HR, super-admin-only template API, rollback / re-apply.');
 })().catch(e => { console.error(e); process.exit(1); });
