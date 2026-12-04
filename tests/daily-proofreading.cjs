@@ -3,7 +3,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window,d=w.document;let calls=0,drawn=[];
  w.SSMPDDb={proofreadContent:async(fields,labels)=>{calls++;assert.match(labels.f0,/اسم الطبيب/);assert.equal(fields.f0,'د/ مصطفي محمد');return {complete:true,issues:[['f0','مصطفي','مصطفى'],['f1','الكلي','الكلى'],['f2','أية','آية']].map(([field,before,after])=>({field,before,after,category:'spelling',reason:'تصحيح الرسم الإملائي مع الاحتفاظ بالمقصود'}))};}};
- w.eval(fs.readFileSync('assets/js/content-proofreading.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/content/content-proofreading.js','utf8'));
  const source=fs.readFileSync('assets/js/today/daily-clinics.js','utf8'),helpers=source.slice(source.indexOf(' var days='),source.indexOf(' function from(')),fields=source.match(/ function fields\(\)\{[^\n]+/)[0],row=source.match(/ function row\(r\)\{[^\n]+/)[0],setup=source.slice(source.indexOf(' function setup('),source.indexOf(' function description('));
  w.__draw=b=>drawn.push(JSON.parse(JSON.stringify(b)));w.HTMLCanvasElement.prototype.getContext=()=>({drawImage:()=>{}});
  const factory=w.eval('(function(){'+helpers+fields+row+'async function render(c,b){window.__draw(b);}async function blob(){return "mock-png";}'+setup+'return {fields:fields,setup:setup};})()');

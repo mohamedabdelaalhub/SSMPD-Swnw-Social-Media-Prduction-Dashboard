@@ -7,7 +7,7 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   const w = dom.window, d = w.document;
   w.queueMicrotask = queueMicrotask;
   const toasts = []; w.SSMPDToast = { show: m => toasts.push(m) };
-  for (const f of ['i18n-dictionary.js', 'i18n.js', 'tiktok-post-panel.js']) w.eval(fs.readFileSync('assets/js/' + f, 'utf8'));
+  for (const f of ['i18n-dictionary.js', 'i18n.js', 'content/tiktok-post-panel.js']) w.eval(fs.readFileSync('assets/js/' + f, 'utf8'));
   const P = w.SSMPDTikTokPanel;
   const item = { id: 'c1', caption_text: 'كابشن المادة', design_file_url: 'https://drive.google.com/file/d/abc123/view', content_format: 'video' };
   d.getElementById('card').innerHTML = P.html(item);
@@ -85,7 +85,7 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   P.gate('c1', false); assert.ok(btns().every(b => !b.disabled));
 
   // render-publish uses the panel and sends the edited caption + AI flag; the worker uses them
-  const rp = fs.readFileSync('assets/js/render-publish.js', 'utf8'), db = fs.readFileSync('assets/js/db.js', 'utf8');
+  const rp = fs.readFileSync('assets/js/content/render-publish.js', 'utf8'), db = fs.readFileSync('assets/js/db.js', 'utf8');
   assert.match(rp, /SSMPDTikTokPanel\.html\(i\)/); assert.match(rp, /SSMPDTikTokPanel\.payload\(id\)/);
   assert.match(db, /title:payload\.title==null\?null/); assert.match(db, /is_aigc:!!payload\.isAigc/);
   const worker = fs.readFileSync('supabase/functions/tiktok-publish-process/index.ts', 'utf8');
@@ -94,6 +94,6 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   const auth = fs.readFileSync('supabase/functions/tiktok-auth/index.ts', 'utf8');
   assert.match(auth, /can_post:\s*false/); assert.match(auth, /TIKTOK_CLIENT_KEY_\$\{envSuffix\}/, 'multi-brand credentials kept');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.ok(html.indexOf('tiktok-post-panel.js') < html.indexOf('render-publish.js'));
+  assert.ok(html.indexOf('content/tiktok-post-panel.js') < html.indexOf('content/render-publish.js'));
   console.log('PASS: TikTok post panel follows the Content Sharing Guidelines');
 })().catch(e => { console.error(e); process.exit(1); });

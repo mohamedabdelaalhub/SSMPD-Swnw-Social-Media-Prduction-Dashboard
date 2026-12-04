@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r))
  w.SSMPDDrive={logDesignSent:async()=>{}};w.SSMPDDesignStudio={open:()=>opened++,mount:()=>{}};w.SSMPDPublicationPreview={mount:()=>{}};w.SSMPDWebsite={mountAction:()=>{}};w.SSMPDCarouselContent={designNote:()=>'',itemHtml:()=>''};w.SSMPDRenderProduction={renderVideoJobSection:()=>opened++};
  // The review screen opens on the day-cards view (#85), which needs its helper loaded.
  w.eval(fs.readFileSync(path.join(root,'assets/js/days-cards.js'),'utf8'));
- w.eval(fs.readFileSync(path.join(root,'assets/js/render-review.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(root,'assets/js/content/render-review.js'),'utf8'));
  async function show(){w.SSMPDRenderReview.render(w.document.getElementById('view-container'));await tick();w.document.querySelector('[data-id="item"]').click();await tick();await tick();}
  await show();assert(w.document.querySelector('#rv-designer option[value="ai"]'));assert(w.document.querySelector('#rv-designer option[value="designer"]'));
  w.document.querySelector('#rv-designer').value='ai';const button=w.document.querySelector('#rv-approve');button.click();button.click();await tick();await tick();

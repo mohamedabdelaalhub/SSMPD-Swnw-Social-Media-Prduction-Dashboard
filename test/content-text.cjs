@@ -19,7 +19,7 @@ const window = { SSMPD_CONFIG: { supabase: { url: 'https://example.invalid', ano
 // The post preview (text + design) now lives in publication-preview.js, which renders with textContent only.
 let previewed;window.SSMPDPublicationPreview = { mount(el, item) { previewed = window.SSMPDPublicationText.compose(item); el.textContent = previewed; } };
 const context = vm.createContext({ window, document, console, Promise, Set, Map });
-for (const file of ['publication-text.js', 'content-text.js', 'db.js']) vm.runInContext(fs.readFileSync(path.join(root, 'assets/js', file), 'utf8'), context);
+for (const file of ['publication-text.js', 'content/content-text.js', 'db.js']) vm.runInContext(fs.readFileSync(path.join(root, 'assets/js', file), 'utf8'), context);
 const T = window.SSMPDContentText, db = window.SSMPDDb;
 const paragraph = 'مع بداية المدارس نلاحظ تغير سلوك الطفل وقد يحتاج إلى دعم ومتابعة من الأسرة والمدرسة.';
 async function main() {
@@ -49,7 +49,7 @@ async function main() {
   assert.equal(await result, false);
   result = T.preview({ body: '<img src=x onerror=alert(1)>' }, 'تأكيد الجدولة');
   assert.equal(previewed, '<img src=x onerror=alert(1)>');
-  assert.equal(fs.readFileSync(path.join(root, 'assets/js/publication-preview.js'), 'utf8').includes('innerHTML'), false, 'Preview uses textContent, not HTML');
+  assert.equal(fs.readFileSync(path.join(root, 'assets/js/content/publication-preview.js'), 'utf8').includes('innerHTML'), false, 'Preview uses textContent, not HTML');
   lastModal.querySelector('[data-continue]').onclick();
   assert.equal(await result, true);
   // Exercise both real UI entry points. Cancelling the preview must not queue a post.
@@ -69,7 +69,7 @@ async function main() {
     client: { from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null }) }) }
   };
   T.preview = async () => previewAnswer;
-  const source = fs.readFileSync(path.join(root, 'assets/js/render-publish.js'), 'utf8')
+  const source = fs.readFileSync(path.join(root, 'assets/js/content/render-publish.js'), 'utf8')
     .replace('window.SSMPDRenderPublish = { render: render };', 'window.testPublishing = { schedule: schedule, publishNow: publishNow };');
   vm.runInContext(source, context);
   const settle = () => new Promise(resolve => setImmediate(resolve));

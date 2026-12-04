@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,5))
   w.SSMPDAuth={currentAdmin:{id:'o',role:'super_admin'}};
   w.SSMPDDb={listCommentLessons:async()=>lessons,setCommentLessonStatus:async(id,st)=>{calls.push([id,st]);lessons=lessons.map(l=>l.id===id?{...l,status:st}:l);},
     listActiveCommentLessons:async b=>{calls.push(['active',b]);return lessons.filter(l=>l.status==='active');},getContentLearningBrief:async()=>({mix:{},do_more:[],do_less:[],upcoming_occasions:[],weekly_recommendations:[]})};
-  w.eval(fs.readFileSync(path.join(root,'assets/js/comment-lessons.js'),'utf8'));
+  w.eval(fs.readFileSync(path.join(root,'assets/js/content/comment-lessons.js'),'utf8'));
   const CL=w.SSMPDCommentLessons,h=w.document.getElementById('h');
   h.innerHTML=CL.buttonHtml();CL.wire(h);h.querySelector('[data-cl-open]').click();await tick();
   const modal=w.document.querySelector('.modal-backdrop');assert(modal,'modal opens');

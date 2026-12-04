@@ -7,7 +7,7 @@ function png(w,h){const crc=(b)=>{let c,t=[];for(let n=0;n<256;n++){c=n;for(let 
 const big=png(1200,1200);let hits=0;
 const html=`<!doctype html><meta charset="utf-8"><body><div id="r"></div><script>
 window.SSMPDDesignFiles={path:function(u){return u.indexOf('/auth/cd/')===0?u.slice(9):null},resolve:async function(u){return u.indexOf('/auth/cd/')===0?'/img.png?t='+Math.random():u}};
-</script><script src="/assets/js/media-thumbs.js"></script>`;
+</script><script src="/assets/js/content/media-thumbs.js"></script>`;
 (async()=>{const s=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/'){r.setHeader('content-type','text/html');return r.end(html)}if(u==='/img.png'){hits++;r.setHeader('content-type','image/png');return r.end(big)}const f=path.join(root,u);if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type','text/javascript');r.end(fs.readFileSync(f))}).listen(0);
 const b=await chromium.launch({args:['--no-sandbox']});const ctx=await b.newContext();const url='http://localhost:'+s.address().port+'/';
 let p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(url);

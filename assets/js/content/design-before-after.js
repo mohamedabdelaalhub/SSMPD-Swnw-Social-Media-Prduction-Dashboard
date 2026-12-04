@@ -1,6 +1,6 @@
 /* User-authored foreground templates, composited with editable text and photos. */
 (function(){
- 'use strict';var base=new URL('../',document.currentScript.src),background,logo,address,cleanBackground;
+ 'use strict';var base=new URL('../../',document.currentScript.src),background,logo,address,cleanBackground;
  function num(v,d){return v===''||v==null||!Number.isFinite(Number(v))?d:Number(v);}
  function text(c,value,x,y,w,size,color,weight){if(!String(value||'').trim())return;var rows=[],line='';c.font=(weight||700)+' '+size+'px SonoDesign';String(value).split(/\s+/).forEach(function(word){var next=line?line+' '+word:word;if(line&&c.measureText(next).width>w){rows.push(line);line=word;}else line=next;});if(line)rows.push(line);c.direction='rtl';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;rows.forEach(function(row,i){c.fillText(row,x+w/2,y+i*size*1.2);});}
  function photo(c,img,box,zoom,x,y,contain){if(!img)return;c.save();c.beginPath();c.rect.apply(c,box);c.clip();var scale=(contain?Math.min:Math.max)(box[2]/img.width,box[3]/img.height)*num(zoom,1),w=img.width*scale,h=img.height*scale;c.drawImage(img,box[0]+(box[2]-w)/2+num(x,0),box[1]+(contain?box[3]-h:(box[3]-h)/2)+num(y,0),w,h);c.restore();}

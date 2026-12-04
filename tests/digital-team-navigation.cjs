@@ -10,7 +10,7 @@ const fixture=()=>'<div id="tabs-bar" style="display:none"><button class="tab-bt
   w.SSMPDAuth={currentAdmin:{id:'owner',role:'super_admin',roles:['designer']}};
   w.SSMPD_CONFIG={supabase:{url:'https://fixture.invalid',anonKey:'test'}};
   w.supabase={createClient:()=>({rpc:async name=>({data:{members:[{code:'sia',display_name:'سيا',active:true,metrics:{}},{code:'hapi',display_name:'حابي',active:true,metrics:{}},{code:'claude_creative',display_name:'Claude Creative',active:true,metrics:{capabilities:[],roles:[]}}]},error:null})})};
-  w.eval(fs.readFileSync('assets/js/digital-team.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/content/digital-team.js','utf8'));
   d.getElementById('app-root').innerHTML=fixture();
   d.dispatchEvent(new w.Event('DOMContentLoaded'));
   await sleep(40);

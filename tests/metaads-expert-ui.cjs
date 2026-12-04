@@ -44,8 +44,8 @@ async function open(browser, width, role, dpr) {
       saveMetaAdsToken: async v => { rec('saveMetaAdsToken', [v.length]); return true; }
     };
   }, role);
-  await page.addScriptTag({ path: 'assets/js/render-adsroi.js' });
-  await page.addScriptTag({ path: 'assets/js/render-metaads.js' });
+  await page.addScriptTag({ path: 'assets/js/content/render-adsroi.js' });
+  await page.addScriptTag({ path: 'assets/js/content/render-metaads.js' });
   await page.evaluate(() => SSMPDRenderMetaAds.render(document.querySelector('main')));
   await page.waitForSelector('.mx-flow');
   return { page, errors };
