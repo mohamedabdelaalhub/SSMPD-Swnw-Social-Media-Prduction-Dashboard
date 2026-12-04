@@ -263,6 +263,7 @@ assets/js/hr-today-inbox.js
 assets/js/hr-work-schedule.js
 assets/js/i18n-dictionary.js
 assets/js/i18n.js
+assets/js/icd11-picker.js
 assets/js/indicator-reports.js
 assets/js/instinct-assistant.js
 assets/js/inventory-batch-dates.js
