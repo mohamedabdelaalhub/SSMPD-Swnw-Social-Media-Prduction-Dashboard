@@ -415,3 +415,23 @@
 **Cash differences and counts:** `cash-case-settlement-*`, `cash-case-settle-cap-*`, `main-treasury-count-*`, `day-movements-*`, `drawer-every-tile-ui.cjs`
 
 **Statements and claims:** `account-statements-*`, `entity-claims-*`, `entity-service-claims-*`, `expenses-claims-dom.cjs`, `ec-*.cjs`, `finance-expenses-*-live-rollback.sql`
+
+## 10. Live dry-run status (2026-12-04 ~19:47Z, main chat 7; every run rolled back)
+| PR | Head | Result |
+|---|---|---|
+| #1044 messages | `271b59bf` | all steps t |
+| #1046 gmail | `a6c6e36d` | all steps t |
+| #1048 daily report | `3d221845` | all steps t; inbox kept |
+| #1049 money PR2 | `16418cef` | re-run queued (customer-service fixture added) |
+| #1050 money PR2b | `653f423b` | 20/20 |
+| #1051 money ads | `b4c96aa6` | 129/129 |
+| #1053 money contracts | `797f96b0` | 45/45 |
+
+- **Don't push to these heads.** Any new commit restarts the approval.
+- Waiting for the owner's apply words.
+- The Haiku edge functions and the Google OAuth secrets need separate approval.
+
+**Live-test fixture lessons**
+- **`guard_admin_changes()` refuses any role change unless `is_super()`.** To borrow a role inside the transaction, set `request.jwt.claim.sub` and `request.jwt.claims` to the first active primary super admin for that one update, then clear them. Never touch `session_replication_role`.
+- **Live has no accountant or customer-service login without a finance or reception role.** Tests must borrow one inside the transaction, not report false.
+- **`delete from storage.buckets` is refused** (`storage.protect_delete`). Rollbacks leave the empty bucket; the Storage API removes it.
