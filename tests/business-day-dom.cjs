@@ -23,13 +23,13 @@ function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{
  B._set('00:00');assert.equal(B.today(),'2026-11-28','cutoff 00:00 = calendar day');B._set('04:00');
  await B.load();assert.equal(r.calls.filter(c=>c[0]==='clinic_reception_business_day').length>=1,true,'cutoff read from the server');
  // 2) every phase-1 screen asks the helper for «النهارده»
- for(const [f,pat] of [['today-operations.js',/if\(!value&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['reception-workspace.js',/function day\(v\)\{if\(!v&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],
+ for(const [f,pat] of [['today/today-operations.js',/if\(!value&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['reception-workspace.js',/function day\(v\)\{if\(!v&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],
    ['fix-visit.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['finance-shift-movements.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],
    ['role-landing.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['nursing-day-ops.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['reception-activity-log.js',/if \(!dt && window\.SSMPDBusinessDay\) return window\.SSMPDBusinessDay\.today\(\);/]])
   assert.match(fs.readFileSync('assets/js/'+f,'utf8'),pat,f+' uses the working day');
  {const wf=r.w;wf.eval(fs.readFileSync('assets/js/finance-shift-movements.js','utf8'));}
  // 3) «تشغيل اليوم» after midnight opens on the 27th (journey snapshot asked for the 27th)
- r=win('2026-11-27T22:24:00Z','super_admin');let w=r.w;w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));
+ r=win('2026-11-27T22:24:00Z','super_admin');let w=r.w;w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  w.eval('var esc=function(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');
  await w.SSMPDBusinessDay.load();
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',sandbox:false,data:{},modal:w.__modal,field:(n,l,t,v)=>'<label>'+l+'<input name="'+n+'" value="'+(v==null?'':v)+'"></label>',select:(n,l,o,v)=>'<label>'+l+'<select name="'+n+'">'+o.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label>'};
@@ -48,7 +48,7 @@ function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{
  const set=r.calls.filter(c=>c[1]&&c[1].p_action==='set').pop();assert.deepEqual(JSON.parse(JSON.stringify(set[1].p_payload)),{cutoff:'03:00',reason:'الشغل بيخلص بدري'});
  assert.equal(w.SSMPDBusinessDay.cutoff,'03:00');assert(!w.document.querySelector('.rx-modal'),'window closes after save');
  // 5) reception: sees the hour, no change button
- r=win('2026-11-27T22:24:00Z','reception');w=r.w;w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));w.eval('var esc=function(v){return String(v)};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');await w.SSMPDBusinessDay.load();
+ r=win('2026-11-27T22:24:00Z','reception');w=r.w;w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));w.eval('var esc=function(v){return String(v)};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');await w.SSMPDBusinessDay.load();
  const h2=w.document.querySelector('#host');h2.innerHTML=w.SSMPDReceptionModules.panel('journey',Object.assign({},ctx,{host:h2,modal:w.__modal}));for(let n=0;n<200&&!h2.querySelector('.journey-board');n++)await sleep(10);
  const sb2=w.document.querySelector('[data-journey-action="settings"]');if(sb2){sb2.click();await sleep(20);const m2=w.document.querySelector('.rx-modal');assert(m2.querySelector('[data-bd-box]'));assert(!m2.querySelector('[data-bd-edit]'),'reception: no change button');}
  console.log('PASS business day (client): 00:24 → yesterday, 04:00 → today, changed cutoff applies; 7 screens use it; «تشغيل اليوم» opens on the working day; «ساعة قفل اليوم» editor (✕ / تراجع, reason required) for super_admin only → set RPC.');process.exit(0);

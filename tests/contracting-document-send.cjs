@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const ui = fs.readFileSync(path.join(root, 'assets/js/contracting-document-send.js'), 'utf8');
-const boot = fs.readFileSync(path.join(root, 'assets/js/contracting-partnership-runtime-fix.js'), 'utf8');
+const ui = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-document-send.js'), 'utf8');
+const boot = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-partnership-runtime-fix.js'), 'utf8');
 const edge = fs.readFileSync(path.join(root, 'supabase/functions/contracting-document-send/index.ts'), 'utf8');
 const webhook = fs.readFileSync(path.join(root, 'supabase/functions/whatsapp-webhook/index.ts'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261021_contracting_document_delivery.sql'), 'utf8');

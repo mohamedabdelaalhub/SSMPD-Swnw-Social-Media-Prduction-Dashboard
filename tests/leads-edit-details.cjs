@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const ui = fs.readFileSync(path.join(root, 'assets/js/leads-edit-details.js'), 'utf8');
+const ui = fs.readFileSync(path.join(root, 'assets/js/leads/leads-edit-details.js'), 'utf8');
 const edge = fs.readFileSync(path.join(root, 'supabase/functions/leads-update-details/index.ts'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261021_lead_details_edit.sql'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -31,8 +31,8 @@ assert.match(migration, /lead_field_changes/, 'details changes must be audited')
 assert.match(migration, /revoke all on function public\.rpc_update_lead_details/, 'RPC must not be directly callable by normal clients');
 assert.match(migration, /grant execute on function public\.rpc_update_lead_details[^;]+to service_role/, 'service role must be the RPC caller');
 
-const renderPos = index.indexOf('assets/js/render-leads.js');
-const editPos = index.indexOf('assets/js/leads-edit-details.js');
+const renderPos = index.indexOf('assets/js/leads/render-leads.js');
+const editPos = index.indexOf('assets/js/leads/leads-edit-details.js');
 assert.ok(renderPos >= 0 && editPos > renderPos, 'lead edit enhancement must load after the core lead renderer');
 
 new Function(ui);

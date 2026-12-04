@@ -10,9 +10,9 @@ assert.equal(R.canSeeTab(a,'patients'),false,'no archive tab by role');assert.eq
 assert.equal(R.defaultTab(a),'reception_services');
 assert.equal(R.isNursingDayOnly({id:'y',role:'doctor_assistant',roles:['doctor_assistant','reception']}),false,'reception keeps the full desk');
 const src=f=>fs.readFileSync('assets/js/'+f,'utf8');
-assert.match(src('admin-workspace.js'),/'head_nursing','doctor_assistant'/);
-assert.match(src('today-operations-finalize.js'),/has\('doctor_assistant'\)/);
+assert.match(src('management/admin-workspace.js'),/'head_nursing','doctor_assistant'/);
+assert.match(src('today/today-operations-finalize.js'),/has\('doctor_assistant'\)/);
 assert.equal((src('training-videos.js').match(/'doctor_assistant'/g)||[]).length,2);
 assert.doesNotMatch(src('employee-assistant.js'),/doctor_assistant/,'not in the nursing group');
-assert.doesNotMatch(src('render-reports.js'),/doctor_assistant/,'not in nursing reports');
+assert.doesNotMatch(src('management/render-reports.js'),/doctor_assistant/,'not in nursing reports');
 console.log('PASS doctor assistant role UI');

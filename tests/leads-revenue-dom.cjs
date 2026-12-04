@@ -33,7 +33,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
           functions: { invoke: async () => ({ data: {} }) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {} }
       }, { get: (t, k) => (k in t ? t[k] : async () => ({})) });
     }, { role, opts: opts || {} });
-    for (const f of ["roles", "accounts-cards", "leads-revenue", "leads-dashboard-look", "render-leads"]) await page.addScriptTag({ path: "assets/js/" + f + ".js" });
+    for (const f of ["roles", "accounts-cards", "leads/leads-revenue", "leads/leads-dashboard-look", "leads/render-leads"]) await page.addScriptTag({ path: "assets/js/" + f + ".js" });
     await page.evaluate(() => SSMPDRenderLeads.render(document.getElementById("c")));
     await page.waitForTimeout(150);
     return { page, errors };

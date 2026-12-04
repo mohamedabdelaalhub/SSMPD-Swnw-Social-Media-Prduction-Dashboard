@@ -529,7 +529,7 @@
   }
 
   // «داشبورد الإدارة» — new look (owner 2026-12-02 «موافق» on docs/ui-references/mockups/leads-dashboard-look.html). Same figures,
-  // same buttons (ids kept), nothing removed; the builders live in assets/js/leads-dashboard-look.js (SSMPDLeadDash).
+  // same buttons (ids kept), nothing removed; the builders live in assets/js/leads/leads-dashboard-look.js (SSMPDLeadDash).
   function renderDashboardScreen(view, container) {
     var d = state.dashboard, L = window.SSMPDLeadDash;
     view.innerHTML = '<div class="ldl" data-ldl>' +

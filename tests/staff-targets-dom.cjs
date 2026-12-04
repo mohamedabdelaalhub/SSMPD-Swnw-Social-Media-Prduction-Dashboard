@@ -1,4 +1,4 @@
-// «التارجت والالتزام» (owner 2026-12-01, rules 8/9/10/12, help 423): every button of assets/js/staff-targets.js is pressed with the
+// «التارجت والالتزام» (owner 2026-12-01, rules 8/9/10/12, help 423): every button of assets/js/management/staff-targets.js is pressed with the
 // role that uses it, against a mocked server that answers like the real RPCs (staff_targets_my / staff_targets_board /
 // report_targets_admin / staff_targets_admin / staff_commitment_decide) and refuses what the real server refuses.
 //   - reception / nursing / customer service: only «التارجت بتاعي» on the home; the card opens with ✕, «الشهر / 3 شهور / السنة»
@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, "..");
 (async () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/js/personal-home.js"), "utf8"), html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert(src.includes("<div data-staff-targets hidden></div>") && src.includes("window.SSMPDStaffTargets.mountHome(root,admin)"), "home slot + mount call");
-  assert(html.indexOf("assets/js/staff-targets.js?v=") > html.indexOf("assets/js/personal-home.js?v="), "staff-targets.js loads after personal-home.js");
+  assert(html.indexOf("assets/js/management/staff-targets.js?v=") > html.indexOf("assets/js/personal-home.js?v="), "staff-targets.js loads after personal-home.js");
   assert(html.includes("assets/css/staff-targets.css?v="), "css linked");
   const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
@@ -93,7 +93,7 @@ const ROOT = path.resolve(__dirname, "..");
         } } };
         window.__me = me;
       }, c);
-      await page.addScriptTag({ url: "/assets/js/staff-targets.js" });
+      await page.addScriptTag({ url: "/assets/js/management/staff-targets.js" });
       await page.evaluate(() => SSMPDStaffTargets.mountHome(document.getElementById("home"), window.__me));
       const staff = ["reception", "nursing", "customer_service"].includes(c.role), manager = ["super_admin", "general_manager"].includes(c.role) || !!c.hr;
       const tag = c.role + " @" + width;

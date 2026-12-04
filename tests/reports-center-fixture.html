@@ -65,7 +65,7 @@ w2.report_doctor_day={day:'2026-11-20',mode:screen==='doctor'?'doctor':'preview'
  totals:{patients:7,waiting:2,in_visit:1,done:1,booked:2,no_show:1},options:screen==='doctor'?{}:{doctors:[{key:'EMP-1',name:'د. تجريبي'},{key:'EMP-2',name:'د. تجريبي ب'}]}};
 window.SSMPDRoles={label:function(r){return{general_manager:'المدير العام',financial_manager:'المدير المالي',accountant:'محاسب',reception:'استقبال',customer_service:'خدمة عملاء',page_manager:'مسؤول صفحات',nursing:'تمريض',head_nursing:'رئيسة تمريض',sono_doctor:'دكتور'}[r]||r;}};
 window.SSMPDDb={client:{rpc:function(n,a){return new Promise(function(ok){setTimeout(function(){var d={report_catalog:cat,report_cash_closing:cash,report_revenue_by_doctor:rev,report_doctor_dues:dues,report_daily_flash:flash,report_access_admin:access,report_unbilled_services:{rows:[],totals:{count:0,value:0}}}[n]||w2[n];ok({data:d});},20);});}}};
-</script><script src="../assets/js/render-reports.js"></script>
+</script><script src="../assets/js/management/render-reports.js"></script>
 <script>
 var host=document.getElementById('v');
 if(screen==='targets'){host.innerHTML='<div class="section" style="background:#fff;border:1px solid #E6E8EE;border-radius:18px;padding:20px"></div>';SSMPDRenderReports.mountTargets(host.firstChild);}

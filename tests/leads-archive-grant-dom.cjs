@@ -20,8 +20,8 @@ async function boot(admin){
    return {data:null,error:null};}}};
  w.XLSX={utils:{book_new:()=>({}),aoa_to_sheet:a=>a,book_append_sheet:()=>{}},writeFile:(wb,name)=>calls.push(['writeFile',name])};
  w.SSMPDDb=new Proxy(db,{get:(t,k)=>k in t?t[k]:async()=>({})});
- w.eval(fs.readFileSync('assets/js/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));
- w.eval(fs.readFileSync('assets/js/leads-archive-permission-column.js','utf8'));   // the old runtime patch, loaded from config.js
+ w.eval(fs.readFileSync('assets/js/leads/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/leads/render-leads.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/leads/leads-archive-permission-column.js','utf8'));   // the old runtime patch, loaded from config.js
  const c=w.document.querySelector('#c');w.SSMPDRenderLeads.render(c);await new Promise(r=>setTimeout(r,60));
  const subs=()=>[...c.querySelectorAll('[data-sub]')].map(b=>b.dataset.sub);
  const open=async k=>{c.querySelector(`[data-sub="${k}"]`).click();await new Promise(r=>setTimeout(r,60));return c.textContent;};

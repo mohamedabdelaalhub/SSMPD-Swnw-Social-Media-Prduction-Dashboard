@@ -29,7 +29,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  await page.addScriptTag({content:`try{localStorage.clear()}catch(e){};window.SSMPDAuth={currentAdmin:{id:'${id(3)}',role:'reception'}};window.SSMPDRoles={canSeeTab:()=>true,rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:(a,l)=>l.indexOf('reception')>=0};
   const R=(n,a)=>rxRpc(n,a);window.SSMPDDb={client:{rpc:(n,a)=>R(n,a).then(d=>({data:d,error:null}),e=>({data:null,error:{message:e.message}}))},receptionWorkspaces:()=>Promise.resolve([{id:'${w}',mode:'live'}]),receptionBootstrap:()=>Promise.resolve('${w}'),
   receptionSnapshot:(w,f,t)=>R('clinic_reception_snapshot',{p_workspace:w,p_from:f,p_to:t}),receptionCommand:(w,a,p,k)=>R('clinic_reception_command',{p_workspace:w,p_action:a,p_payload:p,p_token:k})};`});
- for(const f of ['reception-look','reception-services','reception-workspace','today-operations'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['reception-look','reception-services','reception-workspace','today/today-operations'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(()=>SSMPDReception.render(document.querySelector('#root')));
  await page.waitForSelector('[data-rx-section="journey"]',{timeout:8000}).catch(async e=>{console.log('ROOT:',(await page.textContent('#root')).slice(0,600),errors);throw e;});
  const skip=page.locator('[data-guide-skip]');if(await skip.count())await skip.click();

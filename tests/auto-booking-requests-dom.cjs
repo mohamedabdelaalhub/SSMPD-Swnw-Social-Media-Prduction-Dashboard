@@ -25,7 +25,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   const q = { select(cols) { selects.push(cols); q.cols = cols; return q; }, gte() { return q; }, order() { return q; }, limit() { return Promise.resolve(refusePay && /payment_mode/.test(q.cols) ? { data: null, error: { message: 'column does not exist' } } : { data: cb }); } };
   w.SSMPDDb = { client: { rpc: async (fn, a) => { assert.equal(fn, 'clinic_reception_fallback'); assert.equal(a.p_workspace, 'ws1'); return { data: { bookings: fb } }; }, from: t => { if (t === 'contracting_entities') return qe; assert.equal(t, 'customer_bookings'); return q; }, functions: { invoke: async (n, o) => { assert.equal(o.body.op, 'staff_list'); return { data: { requests: portal } }; } } } };
   w.SSMPDAuth = { currentAdmin: { id: 'a1', role: 'reception' } }; w.SSMPDRoles = { hasAnyRole: (a, rs) => rs.includes(a.role) };
-  w.eval(fs.readFileSync('assets/js/portal-booking-requests.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/leads/portal-booking-requests.js', 'utf8'));
   w.SSMPDPortalBookingRequests.render = box => { portalRendered++; box.textContent = 'شاشة البوابة'; };
   w.eval(fs.readFileSync('assets/js/auto-booking-requests.js', 'utf8'));
   const host = d.getElementById('host');

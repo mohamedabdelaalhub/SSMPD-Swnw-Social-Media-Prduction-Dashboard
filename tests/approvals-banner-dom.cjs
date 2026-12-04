@@ -5,7 +5,7 @@
 // a new request (count goes up) plays «notify» once + a toast, a refresh with the same count is silent; reception and customer
 // service see nothing. Sample data only.
 const fs=require('fs'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');
-const inbox=fs.readFileSync('assets/js/today-review-inbox.js','utf8'),banner=fs.readFileSync('assets/js/approvals-banner.js','utf8');
+const inbox=fs.readFileSync('assets/js/today/today-review-inbox.js','utf8'),banner=fs.readFileSync('assets/js/approvals-banner.js','utf8');
 const WS='11111111-1111-4111-8111-111111111111',ago=m=>new Date(Date.now()-m*60000).toISOString();
 const fixture=()=>({visible:true,can_review:true,treasury:{configured:false},shifts:[],open_shifts:[],handovers:[],
  requests:[{source:'rx_request',id:'q1',kind:'service_void',visit_void:true,amount:1000,reason:'المريض ما دخلش',by:'منار',at:ago(120),mine:false,visit_no:281,patient:'مريض تجريبي',rpc:'clinic_reception_command',action:'request_review',workspace_id:WS},

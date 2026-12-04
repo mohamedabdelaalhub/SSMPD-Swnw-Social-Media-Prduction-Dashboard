@@ -25,7 +25,7 @@ async function inbox(role) {
   const data = { visible: true, can_review: true, treasury: null, shifts: [], open_shifts: [], handovers: [], counts: { total: 2 },
     requests: [{ source: 'rx_request', id: 'q1', kind: 'refund', amount: 50, by: 'منار', mine: false, workspace_id: 'w' }, { source: 'rx_request', id: 'q2', kind: 'waste', amount: 10, by: 'منار', mine: false, workspace_id: 'w' }] };
   w.SSMPDDb = { client: { rpc: async n => n === 'clinic_review_inbox' ? { data, error: null } : { data: 'ok', error: null } } };
-  w.eval(fs.readFileSync('assets/js/today-review-inbox.js', 'utf8')); await tick(80); return w.document;
+  w.eval(fs.readFileSync('assets/js/today/today-review-inbox.js', 'utf8')); await tick(80); return w.document;
 }
 (async () => {
   // «التعاقدات والتصحيحات» — reception with workspace review (can_review): money kinds → no button

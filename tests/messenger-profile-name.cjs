@@ -18,7 +18,7 @@ const fs = require("node:fs");
   r = f.advance({ stage: "collecting", service: "physiotherapy", phone: "+201012345678", lead_id: "L1", name: "منى أحمد", name_source: "facebook", expect: "name" }, "اسمي سارة محمود", { category: "general" });
   assert.equal(r.state.name, "سارة محمود"); assert.equal(r.state.name_source, null);
   // static UI/DB guards
-  const ui = fs.readFileSync("assets/js/render-leads.js", "utf8");
+  const ui = fs.readFileSync("assets/js/leads/render-leads.js", "utf8");
   assert(ui.includes("function nameHtml") && !/escapeHtml\(l\.customer_name\) \+ '<\/td>/.test(ui), "lead tables use nameHtml");
   assert(fs.readFileSync("assets/js/db.js", "utf8").includes("customer_name_source"), "db.js selects the column");
   console.log("PASS messenger profile name: heuristic, skip name question, nickname still asked, typed name wins, UI tag wired");

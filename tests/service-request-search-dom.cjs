@@ -11,7 +11,7 @@ const w=dom.window,d=w.document,tick=(n=30)=>new Promise(r=>setTimeout(r,n));
  w.SSMPDAuth={currentAdmin:{id:'rec',role:'reception'}};
  let saveFn=null;const ctx={workspace:'ws1',data:{services},modal:(title,body,save)=>{const m=d.createElement('div');m.className='rx-modal';m.innerHTML='<h3>'+title+'</h3><form>'+body+'<button type="submit">حفظ</button></form>';d.body.appendChild(m);saveFn=()=>save(Object.fromEntries(new w.FormData(m.querySelector('form'))));return m;}};
  w.SSMPDReceptionModules={panel:()=>''};
- for(const f of ['service-select-search','today-operations-service-request-v3'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['service-select-search','today/today-operations-service-request-v3'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  await tick(300);w.SSMPDReceptionModules.panel('journey',ctx);
  d.querySelector('[data-journey-action="request_service"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));await tick(80);
  const m=d.querySelector('.rx-modal');assert(m,'modal opened');assert.match(m.textContent,/طلب خدمة أثناء الزيارة/);
