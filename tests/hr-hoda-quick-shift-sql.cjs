@@ -55,5 +55,7 @@ await db.exec("delete from clinic_people.day_shifts where person_id='"+pr.id+"'"
 await db.exec("update clinic_people.people set full_name='شخص تاني' where id='"+pr.id+"'");
 await assert.rejects(()=>db.exec(C),/مش هدى/);await db.exec('rollback').catch(()=>{});
 assert.equal(await cnt(),0);
+// the read-only companion script runs on the same chain and writes nothing
+const R=fs.readFileSync('scripts/sql/hr-hoda-2026-11-27-read.sql','utf8');assert.match(R,/read only/);await db.exec(R);assert.equal(await cnt(),0);
 console.log('hr-hoda-quick-shift-sql: PASS');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1)});
