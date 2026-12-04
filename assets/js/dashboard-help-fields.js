@@ -13554,6 +13554,22 @@
       "reviewed": true
     },
     {
+      "title": "بحث في المزيد من زراير المريض",
+      "labels": [
+        "بحث في المزيد من زراير المريض",
+        "اكتب اسم الزرار…"
+      ],
+      "text": "بحث في «⋯ المزيد» جوه «زراير المريض» (للاستقبال والتمريض): اكتب جزء من اسم الزرار فتفضل الأزرار المطابقة بس. البحث بيتجاهل أ/إ/آ وة/ه وى/ي والتشكيل. Enter بيدوس الزرار لو هو الوحيد المطابق، وEsc بيمسح البحث، و✕ بيقفل القايمة. مفيش زرار بيتشال، البحث بيخبّي اللي مش مطابق مؤقتاً بس.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "لم يحضر",
       "labels": [
         "لم يحضر"
@@ -25895,9 +25911,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2266,
-    "labels": 1659,
+    "definitions": 2268,
+    "labels": 1660,
     "files": 195,
-    "groups": 1773
+    "groups": 1774
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

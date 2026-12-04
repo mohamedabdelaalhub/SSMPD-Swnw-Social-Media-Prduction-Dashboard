@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2266,
-    "labels": 1659,
+    "definitions": 2268,
+    "labels": 1660,
     "files": 195,
-    "groups": 1773
+    "groups": 1774
   },
   "fields": [
     {
@@ -11857,6 +11857,26 @@
       "tab": "production",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "بحث في المزيد من زراير المريض",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "e57f5ea6e80950b79aeec458d43b3d6d12fdcc34cc1a84eaf2d87c5a7fda8b59"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "اكتب اسم الزرار…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "e57f5ea6e80950b79aeec458d43b3d6d12fdcc34cc1a84eaf2d87c5a7fda8b59"
     },
     {
       "file": "patient-actions.js",

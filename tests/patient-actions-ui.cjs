@@ -87,6 +87,16 @@ const noOverflow=async(page,m)=>assert(await page.evaluate(()=>document.document
   assert.ok(rest.includes('في الطريق')&&rest.includes('لم يحضر'),'old menu kept '+tag);
   assert.ok(rest.indexOf('QR خاص')>rest.indexOf('في الطريق'),'rarely used at the end '+tag);
   await reset(page);await page.locator('[data-pa-rest]',{hasText:'في الطريق'}).click();assert.deepEqual(await last(page,'press'),['press','on_the_way','2',false]);
+  // owner 2026-12-04 «موافق خانة بحث جوه «⋯ المزيد»»: type-to-search (أ/إ/آ, ة/ه, ى/ي, tashkeel ignored), nothing-found, Esc clears, ✕ closes (rules 10, 12)
+  await openFor(page,'2');await page.locator('.pa-rest summary').click();const rq=page.locator('[data-pa-rest-q]');assert.equal(await rq.getAttribute('placeholder'),'اكتب اسم الزرار…');
+  const shown=()=>page.locator('[data-pa-rest]:visible').allInnerTexts();
+  await rq.fill('الطَّرِيق');assert.deepEqual(await shown(),['في الطريق'],'search ignores tashkeel '+tag);
+  await rq.fill('لم يحضر');assert.deepEqual(await shown(),['لم يحضر'],'search by name '+tag);
+  await rq.fill('ﻻﻻﻻ zz');assert.deepEqual(await shown(),[],'no match '+tag);assert.ok(await page.locator('[data-pa-rest-none]').isVisible(),'nothing-found note '+tag);
+  await rq.press('Escape');assert.equal(await rq.inputValue(),'','Esc clears the search '+tag);assert.ok(await page.locator('[data-pa]').isVisible(),'Esc in the search keeps the panel '+tag);assert.ok((await shown()).length===rest.length,'all buttons back '+tag);
+  await rq.fill('الطريق');await rq.press('Enter');assert.deepEqual(await last(page,'press'),['press','on_the_way','2',false],'Enter on the only match presses it '+tag);
+  await openFor(page,'2');await page.locator('.pa-rest summary').click();await page.locator('[data-pa-rest-q]').fill('لم');await page.locator('[data-pa-rest-x]').click();
+  assert.equal(await page.locator('.pa-rest').evaluate(e=>e.open),false,'✕ closes «⋯ المزيد» '+tag);assert.equal(await page.locator('[data-pa-rest-q]').inputValue(),'','✕ clears the search '+tag);
   // 3) called patient with a package: next = «بدأ الكشف», «جلسة من الباكج» big, «تصليح» → fix-visit panel on that patient
   await openFor(page,'1');assert.match(await page.locator('[data-pa-next]').innerText(),/بدأ الكشف/);
   if(staff){assert.equal(await big(page,'pkg').count(),1,'package button only with a package');
