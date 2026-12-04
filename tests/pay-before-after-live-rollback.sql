@@ -1,7 +1,8 @@
 -- Live rollback test for 20261204090000_pay_before_after_service.sql («الدفع قبل أو بعد الخدمة»).
 -- Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK — nothing is kept (no receipt, no visit,
 -- no money). Acts as Mazen (reception, admin f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) on the live workspace dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3.
--- Uses Mazen's open cash shift (or opens one on a throw-away register inside the txn); the unrelated shift-guard lock is stubbed in
+-- Uses Mazen's open cash shift only if it is usable for a new collection (not handed over); otherwise opens a
+-- fresh one on a throw-away register inside the txn (his real shift is not touched); the unrelated shift-guard lock is stubbed in
 -- the txn only if Mazen is locked. Two walk-ins (same doctor + service as a recent cash visit): P1 pays before, P2 (control) does not.
 -- Rows: 0 fixture · 1 prepay → credit, in Mazen's shift · 2 «تنفيذ» uses the credit by itself (due 0, allocation 'credit', no new
 -- receipt, shift cash unchanged) · 3 doctor fee = control's fee · 4 second service (no credit left) → owed · 5 «إنهاء الزيارة» with
@@ -279,7 +280,10 @@ begin
    order by x.created_at desc limit 1;
   -- Mazen's open cash shift, or a throw-away register + shift inside this txn
   select s.id into sh from clinic_reception.shifts s join clinic_reception.registers r on r.id = s.register_id
-   where s.workspace_id = w and s.cashier_id = me and s.status = 'open' and r.direction <> 'pay' order by s.opened_at desc limit 1;
+   where s.workspace_id = w and s.cashier_id = me and s.status = 'open' and r.direction <> 'pay'
+     -- usable for a NEW collection: not handed over (its finance shift has no ended_at)
+     and not exists (select 1 from clinic_finance.shifts fs where fs.id = s.finance_shift_id and fs.ended_at is not null)
+   order by s.opened_at desc limit 1;
   if sh is null then
     begin
       select a.user_id into su from public.admins a where a.role = 'super_admin' and a.active and a.user_id is not null order by a.id limit 1;
@@ -375,10 +379,15 @@ begin select * into f from pb_fx; if f.v1 is null then return; end if;
   execute 'set local role authenticated';
   begin
     perform public.clinic_reception_command(f.w, 'order_add', jsonb_build_object('visit_id', f.v1, 'service_id', f.svc, 'provider_id', f.prov, 'quantity', 1, 'confirm_duplicate', true), gen_random_uuid());
-    select id into o3 from clinic_reception.orders where visit_id = f.v1 and status = 'ordered' order by created_at desc limit 1;
-    perform public.clinic_reception_command(f.w, 'execute', jsonb_build_object('id', o3, 'additional_confirmed', false, 'materials', '[]'::jsonb, 'material_note', 'dry-run'), gen_random_uuid());
   exception when others then err := sqlerrm; end;
-  execute 'reset role';
+  execute 'reset role';   -- read the new order as postgres (authenticated has no direct read on clinic_reception)
+  select id into o3 from clinic_reception.orders where visit_id = f.v1 and status = 'ordered' order by created_at desc limit 1;
+  if err = 'ok' then
+    execute 'set local role authenticated';
+    begin perform public.clinic_reception_command(f.w, 'execute', jsonb_build_object('id', o3, 'additional_confirmed', false, 'materials', '[]'::jsonb, 'material_note', 'dry-run'), gen_random_uuid());
+    exception when others then err := sqlerrm; end;
+    execute 'reset role';
+  end if;
   execute 'set constraints all immediate'; execute 'set constraints all deferred';
   insert into pb_live(step, expected, actual, ok) values ('4 second service, no credit left', 'executed · owed > 0', err || ' · owed ' || (clinic_reception.visit_owed(f.v1) > 0), err = 'ok' and clinic_reception.visit_owed(f.v1) > 0);
   err := 'ok';
