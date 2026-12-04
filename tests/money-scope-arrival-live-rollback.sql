@@ -49,7 +49,7 @@ begin
   if current_setting('ar_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select v.id, v.appointment_id into vis, ap from clinic_reception.visits v where v.workspace_id = ws and v.status = 'open'
-   order by (clinic_reception.visit_to_collect(v.id) > 0) desc, v.created_at desc limit 1;
+   order by (clinic_reception.visit_to_collect(v.id) > 0) desc, v.opened_at desc limit 1;
   perform set_config('ar_live.ws', coalesce(ws::text, ''), true); perform set_config('ar_live.vis', coalesce(vis::text, ''), true);
   perform set_config('ar_live.ap', coalesce(ap::text, ''), true);
   -- customer service: a real login with no finance / reception role (primary or extra)
