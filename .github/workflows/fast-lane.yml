@@ -1,0 +1,80 @@
+name: Fast lane
+
+# «المسار السريع» (owner 2026-12-04): a small, low-risk UI fix can be merged after ~3-5 minutes instead of waiting for
+# the full suite. scripts/fast-lane.mjs decides automatically (rules: docs/FAST-LANE.md) and runs only related tests.
+# The full suite still runs on the PR (Tests workflow) and again on main after the merge; if it fails on main,
+# the "notify" job below opens an issue at once.
+on:
+  pull_request:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: fast-lane-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fast-lane-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      fast: ${{ steps.classify.outputs.fast }}
+      browser: ${{ steps.classify.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Is this PR a small, low-risk fix? (paths, no money/auth/data-layer files, no new database writes)
+        id: classify
+        run: |
+          node scripts/fast-lane.mjs --base "origin/${{ github.base_ref }}" | tee fast-lane.txt
+          { echo '### Fast lane'; echo '```'; cat fast-lane.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Exists (and can be green) ONLY for a fast-lane PR. Green = eligible + every related test passed → OK to merge
+  # without waiting for the full "tests" check.
+  fast-lane-tests:
+    needs: fast-lane-check
+    if: needs.fast-lane-check.outputs.fast == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Syntax of every dashboard JavaScript file
+        run: node scripts/check-js-syntax.mjs
+      - name: Install Chromium (only when a related test opens a real browser)
+        if: needs.fast-lane-check.outputs.browser == 'true'
+        run: |
+          if [ -f /etc/apt/sources.list.d/microsoft-prod.list ]; then sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true; fi
+          for attempt in 1 2 3; do npx playwright install --with-deps chromium && exit 0; sleep 15; done; exit 1
+      - name: Related tests + every "// ci:fast" test
+        run: node scripts/fast-lane.mjs --base "origin/${{ github.base_ref }}" --run
+
+  # After a merge, the full suite runs on main. If it fails, open an issue immediately so the fix (or a rollback
+  # to the previous release) starts right away.
+  notify-main-failure:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue for the red full suite on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues" \
+            -f title="الاختبارات الكاملة وقعت على main بعد الدمج (${SHA:0:7})" \
+            -f body="$(printf 'الاختبارات الكاملة (Tests) وقعت على main بعد: %s\n\nالـrun: %s\nالـcommit: %s\n\nالمطلوب: تصليح فوري، أو الرجوع للـrelease اللي قبله من صفحة التحكم (docs/FAST-LANE.md).' "$TITLE" "$RUN_URL" "$SHA")"

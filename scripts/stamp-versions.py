@@ -140,11 +140,12 @@ def stamp_pass(stage, files):
     return changed
 
 
-def stamp(stage):
+def stamp(stage, allow_git=False):
     if not os.path.isdir(stage):
         raise StampError('not a directory: %s' % stage)
-    if os.path.exists(os.path.join(stage, '.git')):
-        raise StampError('refusing to stamp a git checkout; pass the release staging copy')
+    if os.path.exists(os.path.join(stage, '.git')) and not allow_git:
+        raise StampError('refusing to stamp a git checkout; pass the release staging copy '
+                         '(or --release-copy-with-git if the staging copy itself keeps a .git folder)')
     files = source_files(stage)
     for n in range(1, MAX_PASSES + 1):
         changed = int(stamp_help_version(stage)) + stamp_pass(stage, files)
@@ -154,11 +155,14 @@ def stamp(stage):
 
 
 def main(argv):
-    if len(argv) != 2:
-        print('usage: python3 scripts/stamp-versions.py STAGE_DIR', file=sys.stderr)
+    flag = '--release-copy-with-git'
+    allow_git = flag in argv
+    args = [a for a in argv[1:] if a != flag]
+    if len(args) != 1:
+        print('usage: python3 scripts/stamp-versions.py [%s] STAGE_DIR' % flag, file=sys.stderr)
         return 2
     try:
-        passes = stamp(argv[1])
+        passes = stamp(args[0], allow_git)
     except StampError as e:
         print('stamp-versions: FAILED: %s' % e, file=sys.stderr)
         return 1

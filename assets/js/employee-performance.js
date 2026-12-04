@@ -7,7 +7,7 @@ w.__SSMPDPerformanceV2=true;
 var selfCache=new Map(),teamCache=new Map(),mounted=new Set(),prefs=new Map(),teamTimer,lastStaffId=null;
 var PERIODS=[['week','آخر 7 أيام'],['month','الشهر الحالي'],['30d','آخر 30 يوم'],['prev_month','الشهر اللي فات'],['custom','فترة أختارها']];
 
-function ensureCss(){if(d.getElementById('employee-performance-v2-css'))return;var l=d.createElement('link');l.id='employee-performance-v2-css';l.rel='stylesheet';l.href='assets/css/employee-performance.css?v=compact-performance-20261026-1';d.head.appendChild(l);}
+function ensureCss(){if(d.getElementById('employee-performance-v2-css'))return;var l=d.createElement('link');l.id='employee-performance-v2-css';l.rel='stylesheet';l.href='assets/css/employee-performance.css?v=h-7f857ad8111f';d.head.appendChild(l);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c];});}
 function actor(){return w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;}
 function roleLabel(r){return w.SSMPDRoles&&w.SSMPDRoles.label?w.SSMPDRoles.label(r):r;}
