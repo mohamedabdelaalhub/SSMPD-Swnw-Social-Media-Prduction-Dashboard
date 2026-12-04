@@ -5,7 +5,11 @@
    («دفعة سحوبات» request → approval by another person) · «السحوبات» (filters + text search + «صنّف» for unknown vendors) ·
    «مطالبات الشركات» (open claims, «مراجعة الحالات» window: case by case vs reception, «أيوه هو ده» / «مش هو», Excel report,
    «سدّد المستحق» = the green first-visit commission only, approved by another person through the existing platform path).
-   Server: public.clinic_finance_expenses_claims (20261201150000) + edge function ec-sync («↻ تحديث الآن»). */
+   PR2: «إضافة سحبة من رسالة» (button on top + «⚡ إجراءات سريعة»): paste the SMS or upload / paste a screenshot → edge function ec-message
+   reads every field (Claude) → review + edit → «سجّل» (a probable duplicate needs «سجّلها برضه»). «سحوبات من رسايل» lists what was
+   saved; each opens a details window with every field, the full text, the file hash and «عرض الأصل» (until the retention deletes it).
+   Server: public.clinic_finance_expenses_claims (20261201150000), public.clinic_finance_expenses_messages (20261201160000),
+   edge functions ec-sync («↻ تحديث الآن») and ec-message. */
 (function(w,d){'use strict';
 var SST={pending:['مستني الاعتماد','wait'],approved:['اتسجل','ok'],rejected:['اترفض','bad']};
 var CLS={partner_card:['بطاقة محمد','me'],center_card:['بطاقة المركز','ct'],payment:['سداد','ok'],dashboard_payment:['سداد من الداشبورد','ok']};
@@ -52,7 +56,7 @@ function syncHtml(o){var s=o.settings||{},ok=s.last_sync_ok,fc=s.file_closing,ba
   (s.last_sync_error&&!ok?'<br><small class="ec-err">'+esc(s.last_sync_error)+'</small>':'')+
   (fc!=null?'<br><small>رصيد الفايل في «الإقفال الشهري» ('+ld(s.file_closing_month||'')+'): <bdi dir="ltr">'+money(fc)+'</bdi> '+(match?chip('مطابق ✓','ok'):chip('مختلف — راجع الفايل','late'))+'</small>':'')+
   (+o.outbox_pending>0?'<br><small>'+(+o.outbox_pending)+' سطر مستني يتكتب في الفايل'+(s.sheet_write_ok_at?'':' (الكتابة في الفايل لسه ما اتفعّلتش)')+'</small>':'')+
-  '</p><button type="button" class="btn ghost" data-ec-sync>↻ تحديث الآن</button></div>';}
+  '</p><div class="ec-sync-btns"><button type="button" class="btn btn-primary" data-ec-msg>📩 إضافة سحبة من رسالة</button><button type="button" class="btn ghost" data-ec-sync>↻ تحديث الآن</button></div></div>';}
 
 function statementHtml(o){var p=o.partner||{},st=o.statement||[],mv=o.partner_moves||[],me=o.me;
  var pend=mv.filter(function(m){return m.status==='pending';});
@@ -114,11 +118,11 @@ function claimsHtml(o){var cs=(o.claims||[]).filter(function(c){return S.claimFi
   (ps.length?'<h4>سداد مطالبات مستني الاعتماد</h4><ul class="ec-list">'+ps.map(function(z){return '<li><span>'+esc(z.claim_no)+' — <bdi dir="ltr">'+money(z.amount)+'</bdi> — '+esc(MET[z.method]||z.method)+' — '+esc(z.reference||'')+' <small>طلبه '+esc(z.by||'')+'</small></span>'+(z.mine?'<small>مستني شخص تاني يعتمده</small>':'<span><button type="button" class="btn btn-primary" data-ec-cp-ok="'+esc(z.id)+'">اعتمد وسدّد</button> <button type="button" class="btn" data-ec-cp-no="'+esc(z.id)+'">ارفض</button></span>')+'</li>';}).join('')+'</ul>':'')+
   '</section>';}
 
-function panelHtml(o){return '<div class="ec" dir="rtl">'+syncHtml(o)+tilesHtml(o)+statementHtml(o)+postHtml(o)+movementsHtml(o)+claimsHtml(o)+'</div>';}
+function panelHtml(o){return '<div class="ec" dir="rtl">'+syncHtml(o)+tilesHtml(o)+statementHtml(o)+postHtml(o)+movementsHtml(o)+messagesHtml()+claimsHtml(o)+'</div>';}
 
 /* ---------- actions ---------- */
 function rerender(box){if(!S.data)return;box.innerHTML=panelHtml(S.data);wire(box);}
-function load(box){box.setAttribute('aria-busy','true');return rpc('overview').then(function(o){S.data=o||{};box.removeAttribute('aria-busy');rerender(box);},function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="ec-err">'+esc(e&&e.message||'تعذر التحميل')+'</p>';});}
+function load(box){box.setAttribute('aria-busy','true');return rpc('overview').then(function(o){S.data=o||{};box.removeAttribute('aria-busy');rerender(box);loadMessages(box);},function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="ec-err">'+esc(e&&e.message||'تعذر التحميل')+'</p>';});}
 function sync(box,btn){var c=client();if(!c||!c.functions){toast('تعذر الاتصال','error');return;}btn.disabled=true;btn.textContent='بيقرا الفايل…';
  return Promise.resolve(c.functions.invoke('ec-sync',{body:{}})).then(function(r){if(r&&r.error)throw r.error;var x=r&&r.data||{};if(x.error)throw new Error(x.error);
   var rd=x.read||{};toast(rd.ok===false?'الفايل ما اتقراش: '+(rd.error||''):'اتقرا الفايل — جديد '+(+rd.new||0)+' · اتغيّر '+(+rd.changed||0),rd.ok===false?'error':'success');return load(box);},
@@ -185,9 +189,67 @@ function payClaim(box,a){var c=a.claim||{},s=a.summary||{},o=S.data||{};
   '<p class="rse-note" data-wide>الطلب بيتسجل لما شخص تاني (المالك أو المدير المالي) يعتمده: وقتها بتتعمل مراجعة المنصة والسداد في «حسابات آخر الشهر»، وبعدها سطر المطالبة بيتحدّث في الفايل.</p>';
  modal('سدّد المستحق',body,async function(v,k){if(String(v.reference||'').trim().length<2)throw new Error('اكتب المرجع');await rpc('claim_pay_request',{id:c.id,method:v.method,reference:v.reference,note:v.note||'',token:k});toast('الطلب اتبعت للاعتماد');load(box);},'ابعت للاعتماد');}
 
+
+/* ---------- PR2: «إضافة سحبة من رسالة» ---------- */
+var M={list:null,err:''};
+var FIELDS=[['date','التاريخ','date'],['time','الوقت','text'],['amount','المبلغ بالجنيه','text'],['currency','العملة','text'],['original_amount','المبلغ الأصلي (عملة تانية)','text'],
+ ['exchange_rate','سعر الصرف','text'],['vendor','الجهة زي ما هي مكتوبة','text'],['card_last4','آخر 4 أرقام','text'],['card_type','نوع البطاقة','text'],['op_code','كود / رقم العملية','text'],
+ ['available_balance','الرصيد المتاح أو الحد الباقي','text'],['bank_sender','البنك أو الراسل','text'],['description','البيان','text']];
+function messagesHtml(){var xs=M.list&&M.list.captures||[];
+ return '<section class="ec-sec" data-ec-part="messages"><div class="ec-sh"><h3>سحوبات من رسايل</h3><button type="button" class="btn" data-ec-msg2>📩 إضافة سحبة من رسالة</button></div>'+
+  '<p class="ec-help">رسايل البنك أو صورها اللي اتسجلت من هنا. كل حقل في الرسالة بيتحفظ دايمًا ومعاه النص الكامل. الأصل (النص أو الصورة) بيتحفظ في أرشيف خاص وبيتمسح لوحده بعد '+(M.list?(+M.list.retention_days)+' يوم':'مدة الأرشيف')+(M.list&&M.list.can_edit_retention?' <button type="button" class="btn sm ghost" data-ec-retention>تغيير المدة</button>':'')+'. لو نفس السحبة جت بعدين من الفايل أو الإيميل مش بتتحسب مرتين.</p>'+
+  (M.err?'<p class="ec-err">'+esc(M.err)+'</p>':'')+(M.list===null&&!M.err?'<p class="rse-note">جاري التحميل…</p>':'')+
+  (xs.length?'<ul class="ec-list ec-msgs">'+xs.map(function(x){return '<li><button type="button" class="ec-msg-row" data-ec-cap="'+esc(x.id)+'"><span>'+ld(x.day||'')+' · '+esc(x.vendor||'')+'</span><span>'+neg(x.amount)+' '+(x.card_last4?chip('بطاقة '+x.card_last4,x.card_last4===((S.data||{}).settings||{}).center_card?'ct':'me'):chip('من غير رقم','g'))+(x.duplicate_confirmed?' '+chip('اتسجلت رغم التشابه','late'):'')+'</span></button></li>';}).join('')+'</ul>':(M.list?'<p class="ec-help">لسه مفيش رسايل اتسجلت.</p>':''))+'</section>';}
+function mrpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_expenses_messages',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
+function fn(body){var c=client();if(!c||!c.functions)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.functions.invoke('ec-message',{body:body})).then(function(r){if(r&&r.error)throw r.error;var x=r&&r.data||{};if(x.error)throw new Error(x.error);return x;});}
+function loadMessages(box){return mrpc('list').then(function(l){M.list=l||{captures:[]};M.err='';},function(e){M.err=(e&&e.message)||'تعذر تحميل الرسايل';}).then(function(){var sec=box&&box.querySelector('[data-ec-part="messages"]');if(sec){sec.outerHTML=messagesHtml();wireMessages(box);}});}
+function fileB64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var v=String(r.result||'');res(v.slice(v.indexOf(',')+1));};r.onerror=function(){rej(new Error('تعذر قراية الصورة'));};r.readAsDataURL(file);});}
+function openCapture(box){box=box||d.querySelector('[data-expenses-claims]');
+ var body='<p class="rse-intro" data-wide>الزق نص رسالة البنك، أو ارفع صورة الرسالة (تقدر تصوّر أو تلزق أو تسحب الصورة). الشاشة هتقرا كل الحقول وتوريهالك تراجعها قبل ما تتسجل.</p>'+
+  '<label data-wide>نص الرسالة<textarea name="text" rows="5" maxlength="20000" placeholder="مثال: تم خصم مبلغ … من بطاقتك المنتهية بـ …"></textarea></label>'+
+  '<label data-wide>أو صورة الرسالة<input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-max-mb="8"></label>';
+ var root=modal('إضافة سحبة من رسالة',body,async function(v){var inp=root.querySelector('input[name=image]'),file=inp&&inp.files&&inp.files[0],text=String(v.text||'').trim(),req;
+   if(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('الصورة لازم JPG أو PNG أو WEBP');if(file.size>8*1048576)throw new Error('الصورة لازم أقل من 8 ميجا');req={action:'extract',kind:'image',mime:file.type,image_base64:await fileB64(file)};}
+   else if(text.length>=8)req={action:'extract',kind:'text',text:text};else throw new Error('الزق نص الرسالة أو اختار صورة');
+   root.querySelector('[data-ec-save]').textContent='بيقرا الرسالة…';
+   var x;try{x=await fn(req);}finally{var b=root.querySelector('[data-ec-save]');if(b)b.textContent='اقرا الرسالة';}
+   setTimeout(function(){reviewCapture(box,x);},0);},'اقرا الرسالة');
+ return root;}
+function reviewCapture(box,x){var f=x.fields||{},confirm=false,saved=false;
+ var warn=(f.is_transaction===false?'<p class="ec-note" data-wide>الرسالة دي شكلها مش عملية بطاقة — راجعها كويس قبل ما تسجّل.</p>':'')+(x.same_file_saved_before?'<p class="ec-note" data-wide>نفس الرسالة / الصورة دي اتسجلت قبل كده.</p>':'');
+ var body=warn+FIELDS.map(function(q){return fld(q[0],q[1],q[2],q[0]==='currency'?(f.currency||'EGP'):f[q[0]],q[0]==='date'||q[0]==='amount'||q[0]==='vendor'?'required':'data-opt');}).join('')+
+  '<label>نوع العملية<select name="direction" data-ss-off><option value="charge"'+(f.direction==='refund'?'':' selected')+'>سحبة / خصم</option><option value="refund"'+(f.direction==='refund'?' selected':'')+'>استرداد</option></select></label>'+
+  '<details data-wide class="ec-raw"><summary>النص الكامل للرسالة</summary><pre dir="auto">'+esc(x.raw_text||'')+'</pre></details>'+
+  '<p class="rse-note" data-wide>راجع كل حقل وعدّل لو فيه غلط. «سجّل» بيحفظ السحبة في «السحوبات» (مع كل الحقول والنص الكامل)، وبتترحّل مع أول «دفعة سحوبات» لو تاريخها من يوم البدء.</p>';
+ var root=modal('راجع السحبة قبل ما تتسجل',body,async function(v){var r=await mrpc('save',{id:x.id,fields:v,confirm_duplicate:confirm});
+   if(r&&r.ok===false&&r.duplicate){confirm=true;var b=root.querySelector('[data-ec-save]');if(b)b.textContent='سجّلها برضه';
+    throw new Error('فيه سحبة شبهها متسجلة: '+r.duplicate.map(function(z){return (z.day||'')+' — '+money(z.amount)+' — '+(z.vendor||'')+(z.card?' ('+z.card+')':'')+' من '+({sheet:'الفايل',gmail:'الإيميل',message:'رسالة'}[z.source]||z.source);}).join(' · ')+'. لو متأكد إنها سحبة تانية دوس «سجّلها برضه».');}
+   saved=true;toast('السحبة اتسجلت');if(box&&box.isConnected){load(box);}},'سجّل');
+ if(!root)return;
+ var disc=function(){if(!saved)mrpc('discard',{id:x.id}).catch(function(){});};
+ root.querySelector('[data-ec-x]').addEventListener('click',disc);root.querySelector('[data-ec-cancel]').addEventListener('click',disc);
+ return root;}
+function captureDetails(box,id){var x=(M.list&&M.list.captures||[]).find(function(c){return c.id===id;});if(!x)return;
+ var row=function(t,v){return v==null||v===''?'':'<div><span>'+esc(t)+'</span><b>'+esc(v)+'</b></div>';};
+ var body='<div class="ec-kv" data-wide>'+row('التاريخ',x.day)+row('الوقت',x.time)+row('المبلغ',x.amount!=null?money(x.amount)+' '+(x.currency||''):'')+row('المبلغ الأصلي',x.original_amount!=null?money(x.original_amount):'')+row('سعر الصرف',x.exchange_rate)+
+  row('الجهة',x.vendor)+row('آخر 4 أرقام',x.card_last4)+row('نوع البطاقة',x.card_type)+row('كود العملية',x.op_code)+row('الرصيد المتاح',x.available_balance!=null?money(x.available_balance):'')+row('البنك / الراسل',x.bank_sender)+
+  row('النوع',x.direction==='refund'?'استرداد':'سحبة')+row('سجّلها',(x.by||'')+' — '+dt(x.saved_at))+row('الأصل',x.has_original?(x.kind==='image'?'صورة محفوظة':'نص محفوظ'):(x.original_deleted_at?'اتمسح '+dt(x.original_deleted_at):'—'))+'</div>'+
+  '<p class="ec-help" data-wide>بصمة الملف الأصلي (SHA-256): <bdi dir="ltr" class="ec-hash">'+esc(x.sha256||'')+'</bdi></p>'+
+  '<details data-wide class="ec-raw" open><summary>النص الكامل</summary><pre dir="auto">'+esc(x.raw_text||'')+'</pre></details>'+
+  (x.has_original?'<p data-wide><button type="button" class="btn" data-ec-orig>عرض الأصل</button></p>':'');
+ var root=modal('تفاصيل السحبة',body,null,null);if(!root)return;
+ var ob=root.querySelector('[data-ec-orig]');if(ob)ob.onclick=function(){ob.disabled=true;fn({action:'original',id:id}).then(function(r){ob.disabled=false;if(r.url)w.open(r.url,'_blank','noopener');},function(e){ob.disabled=false;toast((e&&e.message)||'تعذر','error');});};}
+function wireMessages(box){
+ box.querySelectorAll('[data-ec-msg],[data-ec-msg2]').forEach(function(b){b.onclick=function(){openCapture(box);};});
+ box.querySelectorAll('[data-ec-cap]').forEach(function(b){b.onclick=function(){captureDetails(box,b.getAttribute('data-ec-cap'));};});
+ var rt=box.querySelector('[data-ec-retention]');if(rt)rt.onclick=function(){var n=w.prompt('الأصل يتمسح بعد كام يوم؟ (البيانات والنص الكامل بيفضلوا دايمًا)',String(M.list&&M.list.retention_days||180));if(!n)return;
+  mrpc('retention',{days:+n}).then(function(){toast('اتغيّرت');loadMessages(box);},function(e){toast((e&&e.message)||'تعذر','error');});};
+}
+
 function wire(box){
  var q=function(s){return box.querySelector(s);},all=function(s,f){box.querySelectorAll(s).forEach(f);};
  var sb=q('[data-ec-sync]');if(sb)sb.onclick=function(){sync(box,sb);};
+ wireMessages(box);
  var pp=q('[data-ec-pay-partner]');if(pp)pp.onclick=function(){payPartner(box);};
  all('[data-ec-pp-ok]',function(b){b.onclick=function(){b.disabled=true;review(box,'pay_partner_review',b.getAttribute('data-ec-pp-ok'),true);};});
  all('[data-ec-pp-no]',function(b){b.onclick=function(){review(box,'pay_partner_review',b.getAttribute('data-ec-pp-no'),false);};});
@@ -210,5 +272,5 @@ var prior=w.SSMPDFinanceControls;
 if(prior&&prior.panel){w.SSMPDFinanceControls=Object.assign({},prior,{panel:function(tab,dd,h){if(tab!=='expenses-claims')return prior.panel(tab,dd,h);
  if(!allowedRoles())return '<p class="ec-err">«مصروفات ومطالبات» للمالك والمدير المالي والسوبر أدمن بس.</p>';
  setTimeout(fill,0);return '<div class="rse ec-host" data-expenses-claims><p class="rse-note">جاري التحميل…</p></div>';}});}
-w.SSMPDExpensesClaims={load:load,allowed:allowedRoles,_t:{panelHtml:panelHtml,auditBody:auditBody,xls:xls,state:S}};
+w.SSMPDExpensesClaims={load:load,allowed:allowedRoles,openCapture:function(){return openCapture();},_t:{panelHtml:panelHtml,auditBody:auditBody,xls:xls,state:S,messages:M}};
 })(window,document);

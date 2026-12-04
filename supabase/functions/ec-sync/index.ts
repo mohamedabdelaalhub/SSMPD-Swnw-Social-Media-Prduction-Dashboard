@@ -89,6 +89,22 @@ async function writeBack() {
   return { written, failed };
 }
 
+// «إضافة سحبة من رسالة» (PR2): originals past the owner's retention (default 6 months) are deleted from the private bucket — only after
+// the server confirmed the full record is saved — then marked. Before PR2 is applied the RPC is missing and this simply does nothing.
+async function cleanupOriginals() {
+  const client = db();
+  const { data, error } = await client.rpc("ec_message_due_cleanup", { p_limit: 50 });
+  if (error || !Array.isArray(data)) return { deleted: 0 };
+  let deleted = 0;
+  for (const o of data as { id: string; path: string }[]) {
+    const rm = await client.storage.from("ec-message-originals").remove([o.path]);
+    if (rm.error) continue;
+    await client.rpc("ec_message_mark_deleted", { p_id: o.id });
+    deleted++;
+  }
+  return { deleted };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -96,5 +112,6 @@ Deno.serve(async (req) => {
   if (!BRIDGE_URL) return json({ error: "جسر الفايل مش متظبط على السيرفر" }, 503);
   const read = await readSheet();
   const write = await writeBack();
-  return json({ read, write });
+  const originals = await cleanupOriginals();
+  return json({ read, write, originals });
 });
