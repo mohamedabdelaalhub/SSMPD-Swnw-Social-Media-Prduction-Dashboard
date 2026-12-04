@@ -3,12 +3,13 @@
 Rule followed: no number was guessed. Anything uncertain is marked «غير مقروء» in the extract files and listed here.
 
 ## Files that could not be downloaded
-| File | Drive id | Size | Problem | Effect |
-|---|---|---|---|---|
-| «نقابة الاطباء 2023 داخلى أ.pdf» | 1HNZ_QDV04SE61BGJ1Bus7DXQDJiYf0Xu | 21 MB | Over the Google Drive connector's 10 MB download limit → no page images. Only Google's OCR text was available (Arabic garbled). | In 04: stay/ICU/supervision rows «غير مقروء»; OR/fee table taken from OCR text, flagged «(OCR)», not image-verified. All 26 pages effectively unread visually. |
-| «نقابة الاطباء 2023 داخلى ب.pdf» | 1bLYgdblfKywu1RxUNDRIBNEGPysU9Oeu | 27 MB | Same limit. OCR text only. | In 04: most of the stay table and the whole OR/fee table «غير مقروء»; consultant fees and the 50%/70% rules taken from OCR, flagged. All 26 pages effectively unread visually. |
+The two big 2023 files (أ 21 MB, ب 27 MB) were over the Drive connector's 10 MB limit. The owner then uploaded split parts (sub-folders «نقابة الاطباء 2023 داخلى أ» / «… ب» in folder 1Aj3liW6mMmMoiujyUe_mG3fjZ2p1kEeI). All parts were downloaded and read from page images, except one:
 
-To finish these two: download them on any machine and split/compress below 10 MB (or upload page images) and re-run.
+| Part | Drive id | Size | Status |
+|---|---|---|---|
+| «نقابة الاطباء 2023 داخلى ب-11-20.pdf» | 15PCc5J8-gJKJGMuQYHK5Fv754R8y1EQi | 10.97 MB | Still just over the 10 MB limit → not downloaded. Its pages (ب pages 11–20) are package pages (by the matching أ parts: ENT/eye/GI-endoscopy packages), **not** headline tables, so 04 is complete without it. To read it, split it once more (e.g. 11-15 / 16-20). |
+
+Other parts read: أ 1-10, 11-20, 21-26; ب 1-10, 21-27 (thumbnail check of all pages; headline pages أ part 1-10 pp.1–3 and ب part 1-10 pp.2–4 read at full resolution). All earlier «(OCR)» values were replaced by image-verified values.
 
 ## 01 — 2026 level A (all 28 pages read)
 - PDF p.4: last urology device row «جهاز استئصال البروستاتا بالـ…» — one word under the stamp «غير مقروء» (price 3,900 is clear).
@@ -31,4 +32,4 @@ To finish these two: download them on any machine and split/compress below 10 MB
 ## 04 — trend
 - 2023-ج: only 13 of 26 pages are in the file (pages 1–… of 26 per footer). Headline tables (PDF pp.2–4) fully readable.
 - 2024: headline tables (PDF pp.1–3) fully readable.
-- Level meaning: no file defines what A / G / ق / أ / ب / ج mean → not answered.
+- Level meaning: 2023 files mark tiers with 1/2/3 brackets around «ق» (أ/ب/ج); no file defines the 2024 «G» or 2026 «A» letters.
