@@ -36,20 +36,20 @@
   if (!document.querySelector('link[data-ssmpd-ea]')) {
     var employeeStyle = document.createElement('link');
     employeeStyle.rel = 'stylesheet';
-    employeeStyle.href = 'assets/css/employee-assistant.css?v=coach-20261106-2';
+    employeeStyle.href = 'assets/css/employee-assistant.css?v=h-a7b391c4eb43';
     employeeStyle.setAttribute('data-ssmpd-ea', 'style');
     document.head.appendChild(employeeStyle);
   }
   if (!document.querySelector('script[data-ssmpd-sono-ai]')) {
     var sonoAiScript = document.createElement('script');
-    sonoAiScript.src = 'assets/js/sono-ai-assist.js?v=sono-ai-20261106-1';
+    sonoAiScript.src = 'assets/js/sono-ai-assist.js?v=h-0f1dd6ccc9d6';
     sonoAiScript.defer = true;
     sonoAiScript.setAttribute('data-ssmpd-sono-ai', 'script');
     document.body.appendChild(sonoAiScript);
   }
   if (!document.querySelector('script[data-ssmpd-ea]')) {
     var employeeScript = document.createElement('script');
-    employeeScript.src = 'assets/js/employee-assistant.js?v=org-legal-20261117-1';
+    employeeScript.src = 'assets/js/employee-assistant.js?v=h-902bc459cdef';
     employeeScript.defer = true;
     employeeScript.setAttribute('data-ssmpd-ea', 'script');
     document.body.appendChild(employeeScript);
