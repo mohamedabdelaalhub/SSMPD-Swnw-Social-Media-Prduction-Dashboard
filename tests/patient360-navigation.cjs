@@ -17,7 +17,7 @@ async function run(){
  w.SSMPD_CONFIG={supabase:{url:'https://fixture.invalid',anonKey:'test'}};
  w.supabase={createClient:()=>({from:query})};
  d.getElementById('app-root').innerHTML=shell();
- w.eval(fs.readFileSync('assets/js/patient360.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/patients/patient360.js','utf8'));
  d.dispatchEvent(new w.Event('DOMContentLoaded'));await sleep(20);
  assert(!d.querySelector('#user-dropdown [data-p360-nav]'),'legacy duplicate patient link is no longer injected');
  assert(!d.querySelector('#mobile-menu [data-p360-nav]'),'patient 360 stays outside mobile content tabs');

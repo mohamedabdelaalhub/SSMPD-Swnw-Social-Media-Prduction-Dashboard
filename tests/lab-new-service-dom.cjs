@@ -39,7 +39,7 @@ function boot(withFeature) {
   } } };
   w.eval(fs.readFileSync('assets/js/hr/workforce-prices.js', 'utf8'));
   w.SSMPDContractPrices = { render: (el) => { el.innerHTML = '<p data-lists>x</p>'; } };
-  w.eval(fs.readFileSync('assets/js/lab-link-review.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/patients/lab-link-review.js', 'utf8'));
   return { w, d, calls, toasts, state, sreq };
 }
 const submit = (w, d) => d.querySelector('.wp-modal form').dispatchEvent(new w.Event('submit', { cancelable: true }));

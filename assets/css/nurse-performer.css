@@ -1,4 +1,4 @@
-/* «مين نفّذ الخدمة؟» (assets/js/nurse-performer.js) */
+/* «مين نفّذ الخدمة؟» (assets/js/patients/nurse-performer.js) */
 .np-field{border:1px solid #E3E8F2;border-radius:12px;padding:10px;display:grid;gap:4px;margin:6px 0}
 .np-field.np-need{border:2px solid #F15A22;background:#FFF9F5}
 .np-field label{display:grid;gap:4px;font-size:13px}.np-field b{color:#F15A22;font-size:12px}.np-field small{color:#5B6676}

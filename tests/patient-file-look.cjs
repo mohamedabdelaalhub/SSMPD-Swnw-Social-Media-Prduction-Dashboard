@@ -1,4 +1,4 @@
-// Patient file new look (owner «طبقه» 2026-11-22, mockup docs/ui-references/mockups/patient-file.html) — assets/js/patient-file-look.js.
+// Patient file new look (owner «طبقه» 2026-11-22, mockup docs/ui-references/mockups/patient-file.html) — assets/js/patients/patient-file-look.js.
 // White header with code / age / phone / allergy chips, one «زيارة جديدة» (drives the existing add-visit button), «⋯» menu,
 // tab counts, summary tiles with Arabic month names, personal data grid with «ناقص · كمّله», health history rows (allergy flagged),
 // visits as cards (last 5 + «عرض الكل», the original action buttons moved in), filter chips + one upload / create picker,
@@ -14,7 +14,7 @@ fixture=fixture.replace("const patient={id:'patient-1',full_name:'مريض <تج
  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container" style="padding:16px"></main></body></html>');
  for(const n of ['styles','dashboard-theme','child-assessment-forms','patient-profile-ui','patient-file-look'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+n+'.css','utf8')});
  await page.addScriptTag({content:fixture});await page.addScriptTag({content:"history.replaceState=function(){};history.pushState=function(){};window.clicks=[];document.addEventListener('click',e=>{const b=e.target.closest('[data-add-visit],[data-edit-personal],[data-upload-cat],[data-new-prescription],[data-new-lab-request],[data-new-radiology-request]');if(b)clicks.push([...b.attributes].map(a=>a.name).find(n=>n.startsWith('data-')));},true);"});
- for(const n of ['nutrition-view','patient-file-look','patient-profile-ui','child-assessment-forms','render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
+ for(const n of ['nutrition-view','patients/patient-file-look','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
  await page.evaluate(()=>{SSMPDRenderPatients.render(document.getElementById('view-container'));SSMPDRenderPatients.openPatientById(patient.id);});
  await page.waitForSelector('.pf-look .pf-head');
  // header

@@ -3,8 +3,9 @@
 > **اللي اتنقل لحد دلوقتي:**
 > - المخزن (`inventory/`): 13 ملف، #1102. المالك 2026-12-04 قال: «المركز قافل، اعمله دلوقتي».
 > - الدفعة 1: الليدز (`leads/`) والإدارة (`management/`) وشاشة اليوم (`today/`) والعقود والأسعار (`contracts/`). المالك 2026-12-04 قال: «عايزين نكمل نقل باقي الموديولات الفولدرات علشان التعديلات تبقى اسرع».
-> - الدفعة 2: الموارد البشرية (`hr/`)، 40 ملف.
-> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: المرضى ← المحتوى ← الحسابات ← الاستقبال.
+> - الدفعة 2: الموارد البشرية (`hr/`)، 40 ملف، #1104.
+> - الدفعة 3: المرضى والدكاترة والتمريض (`patients/`)، 20 ملف. `nutrition-view.js` فضل مشترك (`KEEP_SHARED`)، لإن بوابة المريض بتحمّله بمساره ده وبيتحزم في باكدجها. وبنفس الطريقة `publication-text.js` هيفضل مشترك، لإن edge function `meta-publish-process` بتعمل له import.
+> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: المحتوى ← الحسابات ← الاستقبال.
 
 ## قاعدة ثابتة من النهارده (2026-12-04)
 - **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
@@ -31,7 +32,7 @@
 5. **ملفات بتحمّل ملفات تانية بالمسار:** زي `ui-titles.js` و`today-operations-consistency.js` و`config.js` (`loadOnce`). المسار جواها بيتعدّل، فالـsha256 بتاعها بيتغيّر. التحقق إن الملف بيرجع متطابق حرف بحرف لما نشيل اسم الفولدر الجديد من المسار. وأي سطر في `config.js` اتعدّل بيتكتب بالظبط في جسم الـPR.
 6. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
-## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 2)
+## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 3)
 
 ```
 inventory    13  المخزن
@@ -41,10 +42,10 @@ today        15  شاشة اليوم
 finance      52  الحسابات
 reception    62  الاستقبال
 hr           40  الموارد البشرية
-patients     21  المرضى والدكاترة والتمريض
-content      58  إنتاج المحتوى والتصميم والنشر
+patients     20  المرضى والدكاترة والتمريض
+content      57  إنتاج المحتوى والتصميم والنشر
 management   10  الإدارة والتقارير
-shared       51  مشترك (يفضل مكانه)
+shared       53  مشترك (يفضل مكانه)
 total       351
 ```
 
@@ -76,18 +77,18 @@ total       351
 
 `hr/employee-assistant.js` · `hr/employee-debt.js` · `hr/employee-performance.js` · `hr/employee-profile.js` · `hr/hr-account-linking-fix.js` · `hr/hr-actions.js` · `hr/hr-attendance-core.js` · `hr/hr-attendance-hub.js` · `hr/hr-attendance-reports.js` · `hr/hr-closures.js` · `hr/hr-custody.js` · `hr/hr-insurance.js` · `hr/hr-job-catalog.js` · `hr/hr-mission.js` · `hr/hr-navigation.js` · `hr/hr-offboarding.js` · `hr/hr-overtime.js` · `hr/hr-payroll-workspace.js` · `hr/hr-people-list.js` · `hr/hr-presence.js` · `hr/hr-shift-swaps.js` · `hr/hr-shifts.js` · `hr/hr-tax.js` · `hr/hr-today-inbox.js` · `hr/hr-work-schedule.js` · `hr/job-duties-data.js` · `hr/job-duties.js` · `hr/learning-brief.js` · `hr/my-contract.js` · `hr/render-mykpi.js` · `hr/render-performance.js` · `hr/render-staffkpi.js` · `hr/schedule-history.js` · `hr/staff-assistant.js` · `hr/staff-profile.js` · `hr/training-course-data.js` · `hr/training-evaluation.js` · `hr/training-videos.js` · `hr/weekly-plan.js` · `hr/workforce-prices.js`
 
-### المرضى والدكاترة والتمريض — `patients` (21)
+### المرضى والدكاترة والتمريض — `patients` (20)
 
-`child-assessment-forms.js` · `clinical-drafts.js` · `doctor-grades.js` · `doctor-schedule.js` · `lab-link-review.js` · `nurse-performer.js` · `nursing-day-ops.js` · `nursing-home.js` · `nursing-triage-strip.js` · `nutrition-view.js` · `patient-actions-nursing.js` · `patient-actions.js` · `patient-file-look.js` · `patient-files-prewarm.js` · `patient-profile-ui.js` · `patient360.js` · `portal-visibility-controls.js` · `psychology-workspace.js` · `render-clinic-info.js` · `render-patient-verification.js` · `render-patients.js`
+`patients/child-assessment-forms.js` · `patients/clinical-drafts.js` · `patients/doctor-grades.js` · `patients/doctor-schedule.js` · `patients/lab-link-review.js` · `patients/nurse-performer.js` · `patients/nursing-day-ops.js` · `patients/nursing-home.js` · `patients/nursing-triage-strip.js` · `patients/patient-actions-nursing.js` · `patients/patient-actions.js` · `patients/patient-file-look.js` · `patients/patient-files-prewarm.js` · `patients/patient-profile-ui.js` · `patients/patient360.js` · `patients/portal-visibility-controls.js` · `patients/psychology-workspace.js` · `patients/render-clinic-info.js` · `patients/render-patient-verification.js` · `patients/render-patients.js`
 
-### إنتاج المحتوى والتصميم والنشر — `content` (58)
+### إنتاج المحتوى والتصميم والنشر — `content` (57)
 
-`ai-clips.js` · `before-after-content.js` · `carousel-content.js` · `comment-lessons.js` · `comments-post-filters.js` · `comments.js` · `content-ai.js` · `content-proofreading.js` · `content-rating.js` · `content-sources.js` · `content-text.js` · `design-before-after.js` · `design-budget.js` · `design-composer.js` · `design-copy.js` · `design-cover-template.js` · `design-dina-template.js` · `design-doctor-template.js` · `design-editor-layout.js` · `design-expansion.js` · `design-files.js` · `design-inputs.js` · `design-panel-color.js` · `design-source.js` · `design-studio.js` · `digital-team-chat.js` · `digital-team-communications.js` · `digital-team-server-chat.js` · `digital-team.js` · `dina-content.js` · `doctor-content.js` · `doctor-template-map.js` · `file-name-check-badges.js` · `media-thumbs.js` · `publication-preview.js` · `publication-text.js` · `reel-cover.js` · `render-adsroi.js` · `render-archive.js` · `render-comments.js` · `render-design.js` · `render-mediabuyer.js` · `render-metaads.js` · `render-production.js` · `render-publish.js` · `render-review.js` · `render-tasks.js` · `sono-ai-assist.js` · `studio-storyboard.js` · `task-file-scan-summary.js` · `task-stage-navigation.js` · `task-work.js` · `tiktok-drafts.js` · `tiktok-post-panel.js` · `video-storyboard.js` · `video-studio.js` · `website-publish.js` · `website-requests.js`
+`ai-clips.js` · `before-after-content.js` · `carousel-content.js` · `comment-lessons.js` · `comments-post-filters.js` · `comments.js` · `content-ai.js` · `content-proofreading.js` · `content-rating.js` · `content-sources.js` · `content-text.js` · `design-before-after.js` · `design-budget.js` · `design-composer.js` · `design-copy.js` · `design-cover-template.js` · `design-dina-template.js` · `design-doctor-template.js` · `design-editor-layout.js` · `design-expansion.js` · `design-files.js` · `design-inputs.js` · `design-panel-color.js` · `design-source.js` · `design-studio.js` · `digital-team-chat.js` · `digital-team-communications.js` · `digital-team-server-chat.js` · `digital-team.js` · `dina-content.js` · `doctor-content.js` · `doctor-template-map.js` · `file-name-check-badges.js` · `media-thumbs.js` · `publication-preview.js` · `reel-cover.js` · `render-adsroi.js` · `render-archive.js` · `render-comments.js` · `render-design.js` · `render-mediabuyer.js` · `render-metaads.js` · `render-production.js` · `render-publish.js` · `render-review.js` · `render-tasks.js` · `sono-ai-assist.js` · `studio-storyboard.js` · `task-file-scan-summary.js` · `task-stage-navigation.js` · `task-work.js` · `tiktok-drafts.js` · `tiktok-post-panel.js` · `video-storyboard.js` · `video-studio.js` · `website-publish.js` · `website-requests.js`
 
 ### الإدارة والتقارير — `management` (10)
 
 `management/admin-workspace.js` · `management/administrative-assistant-center.js` · `management/administrative-assistant.js` · `management/business-intelligence-automation.js` · `management/business-intelligence-strategy.js` · `management/business-intelligence.js` · `management/indicator-reports.js` · `management/management-navigation.js` · `management/render-reports.js` · `management/staff-targets.js`
 
-### مشترك (يفضل مكانه) — `shared` (51)
+### مشترك (يفضل مكانه) — `shared` (53)
 
-`app.js` · `approvals-banner.js` · `auth.js` · `back-nav.js` · `branch-selector.js` · `claude-controls.js` · `dashboard-help-data.js` · `dashboard-help-fields.js` · `dashboard-help.js` · `db.js` · `drive.js` · `file-drop-paste.js` · `floating-dock.js` · `home-charts.js` · `home-welcome-redesign.js` · `i18n-dictionary.js` · `i18n.js` · `icd11-picker.js` · `instinct-assistant.js` · `latin-digits.js` · `nav-state.js` · `navigation-ui.js` · `observer-throttle.js` · `pages-redirect.js` · `personal-home.js` · `quick-actions-fab.js` · `render-admin.js` · `render-summary.js` · `role-landing.js` · `roles.js` · `scroll-top.js` · `search-destinations.js` · `section-icons.js` · `select-search.js` · `sia-ui.js` · `source-fix.js` · `summary-v2.js` · `swnw-print.js` · `system-diagnostics-launcher.js` · `system-diagnostics-page.js` · `system-error-monitor.js` · `test-records.js` · `tips-coach.js` · `toast.js` · `turnstile-gate.js` · `ui-motion.js` · `ui-titles.js` · `update-notice.js` · `upload-box.js` · `usage-heatmap.js` · `workflow.js`
+`app.js` · `approvals-banner.js` · `auth.js` · `back-nav.js` · `branch-selector.js` · `claude-controls.js` · `dashboard-help-data.js` · `dashboard-help-fields.js` · `dashboard-help.js` · `db.js` · `drive.js` · `file-drop-paste.js` · `floating-dock.js` · `home-charts.js` · `home-welcome-redesign.js` · `i18n-dictionary.js` · `i18n.js` · `icd11-picker.js` · `instinct-assistant.js` · `latin-digits.js` · `nav-state.js` · `navigation-ui.js` · `nutrition-view.js` · `observer-throttle.js` · `pages-redirect.js` · `personal-home.js` · `publication-text.js` · `quick-actions-fab.js` · `render-admin.js` · `render-summary.js` · `role-landing.js` · `roles.js` · `scroll-top.js` · `search-destinations.js` · `section-icons.js` · `select-search.js` · `sia-ui.js` · `source-fix.js` · `summary-v2.js` · `swnw-print.js` · `system-diagnostics-launcher.js` · `system-diagnostics-page.js` · `system-error-monitor.js` · `test-records.js` · `tips-coach.js` · `toast.js` · `turnstile-gate.js` · `ui-motion.js` · `ui-titles.js` · `update-notice.js` · `upload-box.js` · `usage-heatmap.js` · `workflow.js`

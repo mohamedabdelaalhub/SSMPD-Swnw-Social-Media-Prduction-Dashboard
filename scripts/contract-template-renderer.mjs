@@ -10,7 +10,7 @@ export async function renderContract(profile,photo,idea){
  ctx.FontFace=class {constructor(name,source){this.name=name;this.source=source;}async load(){const url=this.source.slice(4,-1);if(!GlobalFonts.registerFromPath(fileURLToPath(url),this.name))throw Error('تعذر تحميل خط قالب الطبيب');return this;}};
  ctx.document={currentScript:{src:pathToFileURL(path.join(root,'assets/js/design-doctor-template.js')).href},fonts:{add(){}}};
  vm.createContext(ctx);
- for(const f of ['assets/js/doctor-schedule.js','assets/js/doctor-template-map.js','assets/js/design-doctor-template.js'])vm.runInContext(await fs.readFile(path.join(root,f),'utf8'),ctx,{filename:f});
+ for(const f of ['assets/js/patients/doctor-schedule.js','assets/js/doctor-template-map.js','assets/js/design-doctor-template.js'])vm.runInContext(await fs.readFile(path.join(root,f),'utf8'),ctx,{filename:f});
  const f=profile.facts,data={layoutTemplate:'sono_doctor',template:'sono-doctor-v1',doctorPrefix:f.prefix||'الدكتور',doctorName:idea.doctor_brief?.name||profile.name,doctorTitle:f.title,doctorDays:f.days,doctorTimeFrom:f.time_from,doctorTimeTo:f.time_to,doctorScheduleMode:'shared',doctorScheduleExtra:'[]'};
  const canvas=createCanvas(1080,1350);await ctx.window.SSMPDDoctorTemplate.render(canvas,await loadImage(photo),data);
  if(canvas.designIssues?.length)throw Error(canvas.designIssues.join(' '));

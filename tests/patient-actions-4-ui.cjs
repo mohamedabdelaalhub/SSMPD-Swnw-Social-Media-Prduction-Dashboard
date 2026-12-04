@@ -47,7 +47,7 @@ async function open(browser,width,role){
   /* «تشغيل اليوم — التمريض» opened by the panel: the reception screen draws the nursing section */
   window.SSMPDReception={openSection:async key=>{window.calls.push(['section',key]);const host=document.querySelector('#host');host.innerHTML=window.SSMPDReceptionModules.panel(key,window.__ctx);return true;}};
  },role);
- for(const f of ['today/today-operations','nursing-day-ops','inventory/performer-supplies','nursing-home','fix-visit','patient-actions','patient-actions-nursing'])await page.addScriptTag({url:'/assets/js/'+f+'.js'});
+ for(const f of ['today/today-operations','patients/nursing-day-ops','inventory/performer-supplies','patients/nursing-home','fix-visit','patients/patient-actions','patients/patient-actions-nursing'])await page.addScriptTag({url:'/assets/js/'+f+'.js'});
  await page.evaluate(()=>{const host=document.querySelector('#host');window.__ctx.host=host;host.innerHTML=window.SSMPDReceptionModules.panel('journey',window.__ctx);});
  await page.waitForSelector('.journey-board');await page.waitForSelector('[data-pa-bar]');
  await page.evaluate(()=>{const T=window.SSMPDTodayOps,orig=T.press;T.press=function(n,id,v2){window.calls.push(['press',n,id,!!v2]);return orig.apply(this,arguments);};});

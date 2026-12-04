@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
-const src=fs.readFileSync('assets/js/render-patients.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,0));
+const src=fs.readFileSync('assets/js/patients/render-patients.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,0));
 (async()=>{
  const dom=new JSDOM('<details class="nutrition-visit-card" open><div id="status"></div></details><div id="meals"><div class="meal-row" data-meal-id="m"></div></div>',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;let timers=[],reads=0,today;
  w.setTimeout=f=>timers.push(f);w.eval(fs.readFileSync('assets/js/nutrition-view.js','utf8'));today=w.SwnwNutritionView.today();let yesterday=w.SwnwNutritionView.shiftDay(today,-1),rows=[{meal_id:'m',meal_name_snapshot:'فطار قديم',tracking_date:today,completed:true,completed_at:new Date().toISOString(),recorded_by_account_id:'account'},{meal_id:'old',meal_name_snapshot:'وجبة محفوظة',tracking_date:yesterday,completed:true,completed_at:new Date().toISOString(),recorded_by_admin_id:'admin'}],legacyRows=[{meal_id:'m',completed:true,completed_at:new Date(yesterday+'T10:00:00Z').toISOString(),recorded_by_account_id:'account'}];
