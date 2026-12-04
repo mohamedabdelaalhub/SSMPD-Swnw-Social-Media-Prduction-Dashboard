@@ -44,6 +44,25 @@ begin
               and (r.kind = 'none_cs' or (a.role <> 'customer_service' and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = 'customer_service'))))
      order by (a.role = r.role) desc, a.created_at limit 1;
   end loop;
+  -- no active customer-service login without a finance / reception role on the server: borrow an active money-free account that is
+  -- not already one of the accounts above and make it customer_service inside this transaction only (rolled back with everything else).
+  -- guard_admin_changes() lets only a super admin change a role: act as the first active primary super admin for this one update.
+  if not exists (select 1 from mr_people where kind = 'none_cs') then
+    select a.id, a.user_id, a.role into r from public.admins a
+     where a.active and a.user_id is not null and a.role <> all(fin || array['reception', 'customer_service'])
+       and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin || array['reception']))
+       and a.id not in (select admin_id from mr_people)
+     order by a.created_at limit 1;
+    if r.id is not null then
+      perform set_config('request.jwt.claim.sub', (select a.user_id from public.admins a where a.active and a.role = 'super_admin' and a.user_id is not null order by a.created_at limit 1)::text, true);
+      perform set_config('request.jwt.claims', json_build_object('sub', (select a.user_id from public.admins a where a.active and a.role = 'super_admin' and a.user_id is not null order by a.created_at limit 1), 'role', 'authenticated')::text, true);
+      update public.admins set role = 'customer_service' where id = r.id;
+      perform set_config('request.jwt.claim.sub', '', true); perform set_config('request.jwt.claims', '', true);
+      insert into mr_people values ('customer_service', r.id, r.user_id, 'none_cs');
+      insert into mr_res(step, who, expected, actual, ok) values ('fixture customer service', r.role || ' -> customer_service (in this transaction only)',
+        'used because no real one exists without a finance / reception role', r.id::text, true);
+    end if;
+  end if;
   insert into mr_people select 'extra finance role (' || a.role || ' + ' || x.role || ')', a.id, a.user_id, 'same' from public.admin_extra_roles x join public.admins a on a.id = x.admin_id
    where a.active and a.user_id is not null and x.role = any(fin) and a.role <> all(fin) limit 2;
   insert into mr_res(step, who, expected, actual, ok) values
