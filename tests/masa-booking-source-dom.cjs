@@ -57,7 +57,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  btn.click();await new Promise(r=>setTimeout(r,10));const bd=doc.querySelector('[data-ms-modal]');bd.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));assert.equal(doc.querySelector('[data-ms-modal]'),null,'backdrop closes');
  // only read RPCs
  assert.deepEqual([...new Set(calls.map(x=>x[0]+':'+x[1].p_action))].sort(),['clinic_reception_auto_book:list','clinic_reception_masa_sources:report','clinic_reception_masa_sources:tags']);
- const html=fs.readFileSync('index.html','utf8');assert.match(html,/masa-booking-source\.js\?v=masa-source-20261202-2/);
+ const html=fs.readFileSync('index.html','utf8');assert.match(html,/masa-booking-source\.js\?v=[A-Za-z0-9._-]+/);
  assert.ok(html.indexOf('reception-auto-book.js')<html.indexOf('masa-booking-source.js'));
  console.log('masa booking source dom: ok');
 })().catch(e=>{console.error(e);process.exit(1);});
