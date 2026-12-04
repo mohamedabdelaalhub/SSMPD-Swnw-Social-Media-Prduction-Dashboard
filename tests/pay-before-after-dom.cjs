@@ -95,7 +95,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  assert.match(pm.querySelector('#rx-title').textContent,/دفع مقدّم — زيارة 53/);assert.match(pm.querySelector('[data-ow-prepay]').textContent,/مدفوع مقدّم.*يتخصم لوحده/);pm.remove();
  // ── wiring ──
  const look=fs.readFileSync('assets/js/reception-look.js','utf8'),ws=fs.readFileSync('assets/js/reception-workspace.js','utf8'),vs=fs.readFileSync('assets/js/reception-visit-supplies.js','utf8'),
-  v2=fs.readFileSync('assets/js/today-operations-v2.js','utf8'),t1=fs.readFileSync('assets/js/today-operations.js','utf8'),idx=fs.readFileSync('index.html','utf8');
+  v2=fs.readFileSync('assets/js/today/today-operations-v2.js','utf8'),t1=fs.readFileSync('assets/js/today/today-operations.js','utf8'),idx=fs.readFileSync('index.html','utf8');
  assert.match(look,/SSMPDOwed\.canPrepay\(c,v\)\?plainBtn\('prepay',e\(v\.id\),'💵 دفع مقدّم'\)/);
  assert.match(ws,/action==='prepay'.*SSMPDOwed\.prepay\(id,context\(\)\)/);assert.match(ws,/SSMPDOwed\.decorate\(context\(\),section\)/);
  assert.equal((vs.match(/[;{]owed\(c,id\)/g)||[]).length,2,'both visit-card close paths');assert.equal((v2.match(/[;{]owedAfter\(c,id\)/g)||[]).length,2,'both today-board finish paths');

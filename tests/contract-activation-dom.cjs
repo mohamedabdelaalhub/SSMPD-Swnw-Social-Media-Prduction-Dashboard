@@ -12,7 +12,7 @@ async function boot(role,status){
  // A live-like contract: negotiating, no terms, no signer, no agreement date, no document.
  const contract={id:'c1',entity_id:'e1',status:status||'negotiating',start_date:'2026-01-01',end_date:'2026-12-31',discount_percent:0,cashback_percent:0,terms_notes:null,signed_by_name:null,signed_document_url:null,agreement_date:null,price_list_id:'l1',price_list_link_status:'pending'};
  let reads=0;Object.assign(w.SSMPDDb,{listContractingEntities:async()=>[{entity_id:'e1',entity_name:'ميد نت',category:'insurance',contract_status:'negotiating'}],getContractingEntityDetails:async id=>{reads++;return {entity:{id,name:'ميد نت',category:'insurance',entity_type:'other'},contracts:[Object.assign({},contract)],finance:[],contacts:[],activities:[]};},listPricingServices:async()=>[]});
- for(const n of ['contract-navigation','render-contracting-entities'])w.eval(read(n));
+ for(const n of ['contracts/contract-navigation','contracts/render-contracting-entities'])w.eval(read(n));
  const tick=async()=>{for(let i=0;i<6;i++)await new Promise(r=>setTimeout(r,0));},host=d.querySelector('main');
  w.SSMPDRenderContractingEntities.render(host);await tick();d.querySelector('[data-open]').click();await tick();
  return {w,d,host,rpcs,toasts,tick,reads:()=>reads};
@@ -43,7 +43,7 @@ async function boot(role,status){
  const R=new JSDOM('',{runScripts:'outside-only'}).window;R.eval(read('roles'));
  assert.equal(R.SSMPDRoles.canApproveContracts({role:'super_admin'}),true);assert.equal(R.SSMPDRoles.canApproveContracts({role:'reception',roles:['reception','financial_manager']}),true);
  for(const role of ['general_manager','contract_manager','accountant'])assert.equal(R.SSMPDRoles.canApproveContracts({role}),false,role);
- for(const f of ['contract-price-workspace','workforce-prices'])assert(!/l\.status==='pending'&&l\.created_by!==owner/.test(read(f)),f+' review button no longer depends on another reviewer');
- assert(/canApproveContracts[^;]*data-approve-link/.test(read('price-list-governance')),'link approval button gated by role');
+ for(const f of ['contracts/contract-price-workspace','workforce-prices'])assert(!/l\.status==='pending'&&l\.created_by!==owner/.test(read(f)),f+' review button no longer depends on another reviewer');
+ assert(/canApproveContracts[^;]*data-approve-link/.test(read('contracts/price-list-governance')),'link approval button gated by role');
  console.log('PASS contract activation DOM: super_admin and financial_manager activate with no terms/document via contracting_contract_activate; contract manager, general manager and accountant see no activate button or active status; review/link buttons gated by role; expired/rejected contracts show no activate button.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

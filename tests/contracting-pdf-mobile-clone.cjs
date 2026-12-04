@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const runtime = fs.readFileSync(path.join(root, 'assets/js/contracting-partnership-runtime-fix.js'), 'utf8');
+const runtime = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-partnership-runtime-fix.js'), 'utf8');
 const edge = fs.readFileSync(path.join(root, 'supabase/functions/contracting-document-send/index.ts'), 'utf8');
 
 assert.match(runtime, /installContractingHtml2CanvasGuard/, 'contracting runtime must guard html2canvas page rendering');

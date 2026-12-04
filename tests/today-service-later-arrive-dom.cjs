@@ -27,7 +27,7 @@ async function board(role,opts={}){
   if(name==='clinic_reception_command'&&opts.overlap&&!(args.p_payload&&args.p_payload.confirm_overlap))return {data:null,error:{message:'الخدمة دي أطول من الوقت المحجوز وميعاد الدكتور اللي بعده مشغول — اختار خدمة تانية أو عدّل الميعاد',hint:'arrive_overlap',details:JSON.stringify({minutes:60,reserved_until:'2026-11-27T10:30:00Z',needs_until:'2026-11-27T11:00:00Z',overlaps:[{id:'x9',starts_at:'2026-11-27T10:35:00Z'}]})}};return {data:{id:args&&args.p_payload&&args.p_payload.id},error:null};}}};
  w.SSMPDReceptionLook={_state:{}};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
  w.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));
- w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  // the REAL shared modal (reception-workspace.js) + its two helpers
  w.eval('var esc=function(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',sandbox:false,data,modal:w.__modal,field:()=>'',select:()=>''};

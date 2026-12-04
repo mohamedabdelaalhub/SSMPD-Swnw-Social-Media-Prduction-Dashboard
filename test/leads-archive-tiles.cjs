@@ -26,7 +26,7 @@ const leads=[
  w.SSMPDDb={client:{from:()=>q},listEmployees:async()=>({employees}),listLeadArchive:async f=>({total:leads.length,leads:leads.slice(0,f.page_size)}),getLeadRegistrationStats:async()=>stats,
   listLeads,getLeadsStats:async f=>{calls.push(['stats',f]);return {open:leads.filter(x=>!CLOSED.includes(x.current_status)).length,closed:1,booked:1,total_income:0,by_acquisition_type:{},by_status:{}};},
   getAppSettings:async()=>({leads_sla_hours:24}),listLeadAttempts:async()=>[],listLeadStatusLog:async()=>[],listLeadInvoices:async()=>[]};
- w.eval(fs.readFileSync('assets/js/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));const R=w.SSMPDRenderLeads,root=d.getElementById('root');
+ w.eval(fs.readFileSync('assets/js/leads/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/leads/render-leads.js','utf8'));const R=w.SSMPDRenderLeads,root=d.getElementById('root');
  R.render(root);await pause();
  // «داشبورد الإدارة» numbers first
  root.querySelector('[data-sub="dashboard"]').click();await pause(60);

@@ -30,7 +30,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   const dom = new JSDOM('<body><div id="v"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window; w.SSMPDDb = { client: { rpc: (n, a) => { calls.push([n, a]); return Promise.resolve({ data: data[n] }); } } };
   w.SSMPDRoles = { label: r => r };
-  w.eval(fs.readFileSync('assets/js/render-reports.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/management/render-reports.js', 'utf8'));
   const host = w.document.getElementById('v');
   w.SSMPDRenderReports.render(host); await tick();
   const open = async code => { host.querySelector('[data-code="' + code + '"]').click(); await tick(); };

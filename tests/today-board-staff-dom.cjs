@@ -13,7 +13,7 @@ async function boot(role){
   if(name==='clinic_reception_bookings_by_staff'){const rows=staffRows.filter(r=>!args.p_staff||r.created_by===args.p_staff);return {data:{from:args.p_from,to:args.p_to,staff:[{id:'e1',name:'منى',count:1},{id:'e2',name:'هدى',count:1}],rows},error:null};}
   return {data:null,error:{message:'unexpected '+name}};}}};
  w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',data:{},modal:()=>null,field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);
  const q=s=>host.querySelector(s),qa=s=>[...host.querySelectorAll(s)];

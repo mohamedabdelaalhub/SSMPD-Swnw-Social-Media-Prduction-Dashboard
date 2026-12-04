@@ -12,7 +12,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
   window.SSMPDDb={client:{rpc:async n=>n==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(m)),error:null}:n==='clinic_reception_auto_booking'?{data:{bookings:[]},error:null}:{data:{bookings:[]},error:null},functions:{invoke:async()=>({data:{requests:[]}})}}};
   window.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
   setInterval(()=>{document.getElementById('busy').textContent=Date.now();},16);/* a live page mutates all the time */});
- for(const f of ['ui-motion','today-operations','today-shortcuts','today-auto-bookings'])await p.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['ui-motion','today/today-operations','today/today-shortcuts','today/today-auto-bookings'])await p.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await p.evaluate(()=>{const host=document.querySelector('#host');host.innerHTML=window.SSMPDReceptionModules.panel('journey',{host,workspace:'ws1',data:{providers:[]},modal:()=>null,field:()=>'',select:()=>''});});
  await p.waitForSelector('.tds-tile[data-tds-tile="doctors"]');await p.waitForSelector('.tds-tile[data-tds-tile="auto"]');
  for(const k of ['doctors','auto','outbox'])for(let i=0;i<3;i++){const t=await p.locator('.tds-tile[data-tds-tile="'+k+'"]').boundingBox();

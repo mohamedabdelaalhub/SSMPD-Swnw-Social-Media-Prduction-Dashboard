@@ -46,7 +46,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const pm=calls.at(-1)[1].p_payload;assert.equal(pm.mode,'manual');assert.equal(pm.starts_at,w.SSMPDReceptionAutoBook.cairoISO(T2,'23:30'));
  assert(!/[٠-٩]/.test(w.document.body.textContent),'English digits only');
  // today ops: Masa strip in «حجوزات آلية»
- const src=fs.readFileSync('assets/js/today-auto-bookings.js','utf8');assert(/data-tds-masa/.test(src)&&/clinic_reception_auto_book/.test(src),'today ops strip wired');
+ const src=fs.readFileSync('assets/js/today/today-auto-bookings.js','utf8');assert(/data-tds-masa/.test(src)&&/clinic_reception_auto_book/.test(src),'today ops strip wired');
  // «حجز موعد»: doctor's day capacity under the date
  w.eval(fs.readFileSync('assets/js/reception-day-capacity.js','utf8'));
  const f=w.document.createElement('form');f.innerHTML='<label>الطبيب<select name="provider_id"><option value="">-</option><option value="pv1" selected>د</option></select></label><label>التاريخ<input name="day" type="date" value="'+T2+'"></label>';w.document.body.appendChild(f);

@@ -6,7 +6,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const mk = (rpcImpl) => { const dom = new JSDOM('<body><div id="v"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window; w.SSMPDDb = { client: { rpc: (n, a) => Promise.resolve(rpcImpl(n, a)) } }; w.SSMPDRoles = { label: r => r };
-    w.eval(fs.readFileSync('assets/js/render-reports.js', 'utf8')); return w; };
+    w.eval(fs.readFileSync('assets/js/management/render-reports.js', 'utf8')); return w; };
   const cat = allowed => ({ reports: [{ code: 'service_profit', title: 'ربح كل خدمة بعد المستلزمات', area: 'profitability', sensitive: true, allowed }], branches: [{ id: 'b1', name: 'حدائق الأهرام' }], is_owner: false });
   const data = { costs_from: '2026-11-24',
     rows: [{ service: 'غيار', specialty: 'تمريض', orders: 1, revenue: 50, supplies: 70, per_visit: 70, bom_per_visit: 60, margin: -20, margin_pct: -40, doctor_fees: 0, net_margin: -20, net_margin_pct: -40, status: 'below', missing: 0 },

@@ -39,7 +39,7 @@ async function openPerformance(browser, width, height, opts = {}) {
       client: { from(t) { const q = {}; calls.push('from:' + t); return { select(c, o) { q.c = c; return this; }, order(col) { return this; }, async range(a, b) { calls.push('range:' + a + '-' + b + ':' + q.c); return { data: fixture.slice(a, b + 1), count: fixture.length, error: null }; } }; } }
     };
   }, opts.role || 'page_manager');
-  for (const f of ['ops-panels', 'render-performance']) await page.addScriptTag({ url: '/assets/js/' + f + '.js' });
+  for (const f of ['today/ops-panels', 'render-performance']) await page.addScriptTag({ url: '/assets/js/' + f + '.js' });
   await page.evaluate(() => SSMPDRenderPerformance.render(document.querySelector('main')));
   await page.waitForSelector('.pf-table');
   await page.waitForFunction(() => document.querySelector('[data-pf-weekly-slot] [data-ops-weekly]'));

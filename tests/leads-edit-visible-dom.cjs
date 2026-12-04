@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const dom = new JSDOM('<!doctype html><body><div id="ld-sub-view"><button data-open="L1">فتح</button></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
 const w = dom.window; w.HTMLElement.prototype.scrollIntoView = function () { w.__scrolled = this.id; };
 w.SSMPDDb = { client: { from: () => ({ select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { id: 'L1', customer_name: 'لمياء', phone_raw: '01028124677', source: 'whatsapp', message_text: '' }, error: null }) }) }) }), functions: { invoke: () => Promise.resolve({ data: {}, error: null }) } } };
-w.eval(fs.readFileSync(path.join(root, 'assets/js/leads-edit-details.js'), 'utf8'));
+w.eval(fs.readFileSync(path.join(root, 'assets/js/leads/leads-edit-details.js'), 'utf8'));
 (async () => {
   w.document.querySelector('[data-open]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   const bd = w.document.createElement('div'); bd.className = 'modal-backdrop';

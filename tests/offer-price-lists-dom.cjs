@@ -10,7 +10,7 @@ const lists=[Object.assign({id:'c',name:'قائمة أسعار سونو / دار
 const data={lists,items:[{id:'i1',list_id:'o',service_id:'s1',fixed_price:140,section_id:null}],sections:[],contracts:[],services:[{id:'s1',name:'جلسة ليزر إزالة الشعر لمنطقة الوجه كانديلا',canonical_code:'0001239',category:'الجلدية والتجميل',base_price:150,active:true}],aliases:[],proposals:[]};
 w.SSMPDDb={client:{rpc:async(fn,args)=>{calls.push([fn,args]);if(fn==='price_lists_workspace')return {data};if(fn==='price_import_workspace')return {data:{batches:[],audit:[]}};if(fn==='price_master_workspace')return {data:null};return {data:'ok'};}}};
 let masterCalls=0;
-for(const n of ['workforce-prices','price-import-reader','service-mapping-review','service-search-picker','price-list-governance','contract-price-workspace','center-master-review'])w.eval(fs.readFileSync('assets/js/'+n+'.js','utf8'));
+for(const n of ['workforce-prices','contracts/price-import-reader','service-mapping-review','service-search-picker','contracts/price-list-governance','contracts/contract-price-workspace','contracts/center-master-review'])w.eval(fs.readFileSync('assets/js/'+n+'.js','utf8'));
 const orig=w.SSMPDMasterReview.enhance;w.SSMPDMasterReview.enhance=function(){masterCalls++;return orig.apply(this,arguments);};
 const tick=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setTimeout(r,0));},host=d.querySelector('main');
 await w.SSMPDContractPrices.render(host,'offers',{});await tick();
@@ -31,5 +31,5 @@ host.innerHTML='';masterCalls=0;await w.SSMPDContractPrices.render(host,'offers'
 const open=host.querySelector('[data-pi=open][data-id=o]');assert.ok(open,'offer row can be opened');open.click();await tick();assert.match(host.textContent,/نظرة عامة|الخدمات والأسعار/);
 assert.equal(host.querySelectorAll('.wn-master-card').length,0,'no «مرجع خدمات المركز» on an offer');
 assert.ok(!/[٠-٩]/.test(host.textContent),'English digits only');
-const nav=fs.readFileSync('assets/js/contract-navigation.js','utf8');assert.match(nav,/<button type="button" data-offer-lists>العروض<\/button>/);assert.match(nav,/render\(view\.querySelector\('\[data-prices-host\]'\),'offers',\{\}\)/);
+const nav=fs.readFileSync('assets/js/contracts/contract-navigation.js','utf8');assert.match(nav,/<button type="button" data-offer-lists>العروض<\/button>/);assert.match(nav,/render\(view\.querySelector\('\[data-prices-host\]'\),'offers',\{\}\)/);
 console.log('offer-price-lists-dom: OK');})().catch(e=>{console.error(e);process.exit(1);});

@@ -6,7 +6,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const mk = rpcImpl => { const dom = new JSDOM('<body><div id="v"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window; w.SSMPDDb = { client: { rpc: (n, a) => Promise.resolve(rpcImpl(n, a)) } }; w.SSMPDRoles = { label: r => r };
-    w.eval(fs.readFileSync('assets/js/render-reports.js', 'utf8')); return w; };
+    w.eval(fs.readFileSync('assets/js/management/render-reports.js', 'utf8')); return w; };
   const catalog = { reports: [{ code: 'supplies_consumption', title: 'استهلاك المستلزمات', area: 'stock', allowed: true },
     { code: 'medicines_consumption', title: 'استهلاك الأدوية', area: 'stock', allowed: true }, { code: 'nursing_variance', title: 'فروق التمريض', area: 'stock', allowed: true }],
     branches: [{ id: 'b1', name: 'حدائق الأهرام' }], is_owner: false };
