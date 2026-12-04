@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2244,
-    "labels": 1641,
+    "definitions": 2246,
+    "labels": 1643,
     "files": 191,
-    "groups": 1755
+    "groups": 1756
   },
   "fields": [
     {
@@ -12517,6 +12517,26 @@
       "tab": "reception_services",
       "article": "reception-booking-discount",
       "text_sha256": "9470e36ce7220ba744494e5d5b87e4015e64e0dad57cbd065a72347430fb5fe4"
+    },
+    {
+      "file": "reception-booking-discount.js",
+      "label": "Dear Doctor … You received a new Shamel booking …",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-booking-discount",
+      "text_sha256": "1b36d4ce62547339249596a4c1fdc66b973699baf8d54c0a6d7aa5c92c9eceb9"
+    },
+    {
+      "file": "reception-booking-discount.js",
+      "label": "الصق رسالة فيزيتا (SMS)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-booking-discount",
+      "text_sha256": "1b36d4ce62547339249596a4c1fdc66b973699baf8d54c0a6d7aa5c92c9eceb9"
     },
     {
       "file": "reception-booking-discount.js",
