@@ -1,4 +1,4 @@
-// «عقود الأطباء» new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
+// «عقود الأطباء والموظفين» new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
 // help 414) + «حساب الأطباء» pointer / overflow. Real browser, real CSS, the accounting workspace (.acs), LIVE mode with a mocked server,
 // as the owner (create + review) and an accountant (create only), 1280 and 390 (+1000 for «حساب الأطباء»). Every button is pressed.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
@@ -40,10 +40,10 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   await page.evaluate(()=>SSMPDFinanceCash.navigate('doctors'));await page.waitForTimeout(500);
   assert.ok(await page.evaluate(()=>calls.some(c=>c[0]==='all')),'full list requested on the doctors tab');
   // period hidden here only
-  assert.equal(await vis(page,'.fc-filters input[name="from"]'),0,'«من» hidden on «عقود الأطباء»');
-  // ONE header: «عقود الأطباء»; no period, «عرض الفترة», «آخر إقفال», pager or channel lists here
-  assert.equal((await page.locator('[data-fc-heading]').innerText()).trim(),'عقود الأطباء');
-  for(const t of ['عرض الفترة','آخر إقفال','القنوات والمنصات','السابق','ده كل اللي في الفترة'])assert.equal(await page.getByText(t,{exact:false}).evaluateAll(n=>n.filter(x=>x.offsetParent!==null).length),0,t+' not shown on «عقود الأطباء»');
+  assert.equal(await vis(page,'.fc-filters input[name="from"]'),0,'«من» hidden on «عقود الأطباء والموظفين»');
+  // ONE header: «عقود الأطباء والموظفين»; no period, «عرض الفترة», «آخر إقفال», pager or channel lists here
+  assert.equal((await page.locator('[data-fc-heading]').innerText()).trim(),'عقود الأطباء والموظفين');
+  for(const t of ['عرض الفترة','آخر إقفال','القنوات والمنصات','السابق','ده كل اللي في الفترة'])assert.equal(await page.getByText(t,{exact:false}).evaluateAll(n=>n.filter(x=>x.offsetParent!==null).length),0,t+' not shown on «عقود الأطباء والموظفين»');
   assert.ok(await page.locator('[data-fc-reload]').isVisible(),'«تحديث» stays (icon)');
   // the bulk review line and its button never overlap
   if(role==='owner'){const ov=await page.locator('.dcv2 .dcu-bulk').evaluate(b=>{const a=b.querySelector('span').getBoundingClientRect(),c=b.querySelector('.btn').getBoundingClientRect();return !(a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top);});assert.equal(ov,false,'bulk text and button overlap');}

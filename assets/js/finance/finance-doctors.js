@@ -66,7 +66,7 @@ function panel(tab,d,h){if(tab!=='doctors')return prior.panel(tab,d,h);setTimeou
 html+='<h4>العقود</h4>'+groupsHtml(d,h);}
 if(V2&&V2.html)return html;
 return html+lowerSections(d,h);}
-/* balances / invoice fees / settlements (period lists) — under «عقود الأطباء» in the old look, under «حساب الأطباء» in the new one */
+/* balances / invoice fees / settlements (period lists) — under «عقود الأطباء والموظفين» in the old look, under «حساب الأطباء» in the new one */
 function lowerSections(d,h){var b=h.btn,e=h.esc,m=h.money,t=h.table;var html='';
 var stmEmpty=!(d.can_review&&(d.doctor_balances||[]).length)&&!(d.doctor_allocations||[]).length&&!(d.doctor_payouts||[]).length;if(stmEmpty)return html+'<p class="dc-stm-empty">رصيد الدكتور والفواتير والتسويات — مفيش حركات في الفترة دي</p>';
 if(d.can_review)html+='<h4>رصيد الطبيب بعد التسويات</h4>'+t(['الطبيب','الكود','المستحق / مديونية عليه بالسالب'],(d.doctor_balances||[]).map(function(r){return [e(r.doctor_name),e(r.doctor_key),m(r.balance)];}));

@@ -1,4 +1,4 @@
-/* «عقود الأطباء» — new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
+/* «عقود الأطباء والموظفين» — new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
    help 414). Display only: every action is an existing [data-fin-action] (same modals, same RPCs); nothing is removed — the per-contract commands
    live in the doctor's contracts table and the rest of the doctor's commands in its «⋯» menu.
    Data: the full contract list + server counts (clinic_finance_doctor_contracts_all, 20261130300000), HR doctors without a contract

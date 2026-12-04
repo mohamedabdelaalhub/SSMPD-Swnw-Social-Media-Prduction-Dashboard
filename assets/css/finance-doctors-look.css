@@ -1,4 +1,4 @@
-/* «عقود الأطباء» look (owner 2026-11-25 «طبق الكل», mockup docs/ui-references/mockups/doctor-contracts-look.html). Visual only. */
+/* «عقود الأطباء والموظفين» look (owner 2026-11-25 «طبق الكل», mockup docs/ui-references/mockups/doctor-contracts-look.html). Visual only. */
 .dc-lead{margin:0 0 8px;color:#475467}
 .dc-how{background:#F5F8FF;border:1px solid #DCE5F7;border-radius:16px;padding:10px 14px;margin:0 0 12px}
 .dc-how>summary{cursor:pointer;font-weight:700;color:#0F369D;min-height:32px;display:flex;align-items:center}
@@ -46,7 +46,7 @@
 .dc-diff{display:inline-block;margin-top:4px;font-size:11px;background:#FFF1E0;color:#9A4E00;border-radius:8px;padding:2px 8px}
 .dc-noname{display:block;color:#9A4E00;font-size:11px;margin-top:2px}
 .dc-stm-empty{border:1px solid #E6EBF3;border-radius:14px;padding:12px 14px;background:#fff;color:#667085;margin-top:14px}
-/* «عقود الأطباء» — new look (owner 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html, help 414) */
+/* «عقود الأطباء والموظفين» — new look (owner 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html, help 414) */
 .dcv2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}.dcv2>*{min-width:0}
 .dcv2-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.dcv2-top .dc-lead{flex:1;margin:0;color:#6b7587;font-size:13.5px;min-width:220px}
 .dcv2-actions{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
@@ -121,7 +121,7 @@
 [data-dcv2-body]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}[data-dcv2-body]>*{min-width:0;margin:0}
 .dcv2 .dcu-bulk{background:#fff;border:1px solid #e6eaf2;border-radius:14px;padding:10px 12px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media (max-width:760px){.dcv2-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:14px}.dcv2-kpi{min-width:0}.dcv2-kpi:last-child{grid-column:1/-1}}
-/* one header on «عقود الأطباء»: the period form keeps only «تحديث» as a small icon */
+/* one header on «عقود الأطباء والموظفين»: the period form keeps only «تحديث» as a small icon */
 .fc-filters [hidden]{display:none!important}
 .fc-filters.fc-dcv2-top{display:flex;justify-content:flex-end;padding:0;margin:0 0 4px;background:none;border:0;box-shadow:none;min-height:0}
 .fc-filters.fc-dcv2-top [data-fc-reload]{width:38px;height:38px;min-height:38px;padding:0;justify-content:center}.fc-filters.fc-dcv2-top [data-fc-reload] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
