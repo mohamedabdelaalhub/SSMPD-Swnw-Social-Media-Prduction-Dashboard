@@ -31,3 +31,5 @@ Field resolver regression: exact labels take precedence, then exact field names,
 2026-10-18 completeness validation: source coverage tests match every extracted definition to its reviewed explanation hash and article through the real resolver. Actual weekly-plan modal has separate Page/Idea Count explanations; 75-field medical DOM fixture is untruncated and filterable. Tests verify sibling/ARIA/translated labels, privacy, hidden fields, dynamic clinical controls and cross-module collisions. Browser QA includes the weekly-plan screenshot at desktop/390 and existing 320 checks.
 
 Named clinical controls without label elements also expose source-defined titles: meal confirmation and physio session date. Their explanation tests do not inspect checked state or entered date.
+
+**Where a new article goes (owner, 2026-12-04, CLAUDE.md rule 13):** insert it right after the last existing article with the same `"tab"`, never at the top of the `articles` array (parallel PRs that all inserted at the top conflicted). A brand-new tab goes at the end of the array. `tests/help-article-placement.cjs` pins the first three articles and rejects duplicate ids.
