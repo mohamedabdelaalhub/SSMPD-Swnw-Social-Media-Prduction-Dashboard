@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var RELEASE = "2026-01";
-  var DATA_URL = "assets/data/icd11-mms-2026-01.json?v=icd11-20261204-1";
+  var DATA_URL = "assets/data/icd11-mms-2026-01.json?v=h-5950dd954c9c";
   var LIMIT = 8;
   var items = null, keys = null, loading = null;
 
