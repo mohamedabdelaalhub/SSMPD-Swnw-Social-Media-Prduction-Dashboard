@@ -82,7 +82,7 @@ const noOverflow=async(page,m)=>assert(await page.evaluate(()=>document.document
    await openFor(page,'2');await big(page,'cancel').click();await reset(page);await page.locator('[data-pa-c]').first().click();assert.deepEqual(await last(page,'press'),['press','no_show','2',false]);
    await openFor(page,'2');await reset(page);await page.locator('[data-pa-extra]',{hasText:'تأكيد الحجز'}).click();assert.deepEqual(await last(page,'act'),['act','confirm','2'],'تأكيد الحجز');
   }
-  // «⋯ الباقي» = the card's own menu, unchanged (QR خاص last: under 5 clicks)
+  // «⋯ المزيد» = the card's own menu, unchanged (QR خاص last: under 5 clicks)
   await openFor(page,'2');await page.locator('.pa-rest summary').click();const rest=await page.locator('[data-pa-rest]').allInnerTexts();
   assert.ok(rest.includes('في الطريق')&&rest.includes('لم يحضر'),'old menu kept '+tag);
   assert.ok(rest.indexOf('QR خاص')>rest.indexOf('في الطريق'),'rarely used at the end '+tag);

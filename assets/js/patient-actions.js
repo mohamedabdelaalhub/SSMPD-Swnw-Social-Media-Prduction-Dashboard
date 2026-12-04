@@ -1,6 +1,6 @@
 /* «زراير المريض» — phase 1 (owner «موافق على زراير المريض» 2026-11-29, mockup docs/ui-references/mockups/patient-actions.html @4aab294e).
    One search above «تشغيل اليوم» (name / phone / file no.: today's bookings + the patient archive) and a tap on a patient card open the
-   same panel: patient strip with facts the system already knows → the blue «الخطوة الجاية» bar → six big buttons → «كمان» → «⋯ الباقي».
+   same panel: patient strip with facts the system already knows → the blue «الخطوة الجاية» bar → six big buttons → «كمان» → «⋯ المزيد».
    NO new action and NO RPC: every button is a button the system already has, pressed through its own handler —
    the card's buttons through SSMPDTodayOps.press (so a button is offered only when the card would show it to this role, rule 9),
    the bookings-section buttons through the reception context (c.book / c.act), the fix panel through SSMPDFixVisit.
@@ -9,7 +9,7 @@
    «إجراءات سريعة», «في غلط في زيارة» and the assistant stay as they are. */
 (function(w,d){'use strict';
 if(w.SSMPDPatientActions)return;
-var LOW={hold:1,help:1,qr:1,priority:1,sandbox_feedback:1};/* < 5 clicks in 2 weeks (heatmap 14–29 Nov) → end of «⋯ الباقي» */
+var LOW={hold:1,help:1,qr:1,priority:1,sandbox_feedback:1};/* < 5 clicks in 2 weeks (heatmap 14–29 Nov) → end of «⋯ المزيد» */
 var STATUS={expected:'متوقع',on_the_way:'في الطريق',waiting:'في الانتظار',called:'اتنادى عليه',in_service:'جوه الكشف',on_hold:'انتظار نتيجة',completed:'خلّص',no_show:'لم يحضر',cancelled:'ملغي'};
 var FLOW=[['arrive','وصل'],['call','نادي'],['consultation_start','بدأ الكشف'],['visit_complete','إنهاء الزيارة'],['collect_due','حصّل']];
 var ICON={next:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6"/>',
@@ -71,7 +71,7 @@ function model(id){
  var disc=by.visit_discount||by.booking_discount;if(disc)extra.push({label:'خصم على الزيارة',x:disc});
  if(by.visit_detail&&visitOrders.length)extra.push({label:'تنفيذ',x:by.visit_detail});
  if(live()&&can('book')&&r.status==='booked'&&!r.confirmed_at)extra.push({label:'تأكيد الحجز',act:'confirm'});
- /* «⋯ الباقي» = the card's own «⋯» menu, unchanged (rule 11), the rarely used last */
+ /* «⋯ المزيد» = the card's own «⋯» menu, unchanged (rule 11), the rarely used last */
  var rest=acts.filter(function(x){return !x.primary;}).sort(function(p,q){return (LOW[p.name]?1:0)-(LOW[q.name]?1:0);});
  return {by:by,a:a,r:r,next:next,big:big.filter(function(b){return b.show;}),cancels:cancels,extra:extra,rest:rest,pk:pk,due:due};
 }
@@ -95,7 +95,7 @@ function nextBar(m){if(!m.next)return '';var i=FLOW.map(function(f){return f[0];
  return '<button type="button" class="pa-next" data-pa-next><span class="pa-next-ic">'+svg('next')+'</span><span class="pa-next-t"><small>الخطوة الجاية</small><b>'+esc(label)+'</b></span>'+flow+'</button>';}
 function bigBtns(m){return m.big.length?'<div class="pa-acts">'+m.big.map(function(b){return '<button type="button" class="pa-act'+(b.hot?' is-hot':'')+(b.on?'':' is-off')+'" data-pa-big="'+b.key+'"'+(b.on?'':' aria-disabled="true"')+'><span class="pa-ic">'+svg(b.icon)+'</span><b>'+esc(b.label)+'</b><small>'+esc(b.sub)+'</small></button>';}).join('')+'</div>':'';}
 function smalls(m){var row=m.extra.map(function(x,i){return '<button type="button" class="pa-small" data-pa-extra="'+i+'">'+esc(x.label)+'</button>';}).join('');
- var rest=m.rest.length?'<details class="pa-rest"><summary>⋯ الباقي</summary><div class="pa-rest-menu">'+m.rest.map(function(x,i){return '<button type="button" class="pa-small" data-pa-rest="'+i+'">'+esc(x.label)+'</button>';}).join('')+'</div></details>':'';
+ var rest=m.rest.length?'<details class="pa-rest"><summary>⋯ المزيد</summary><div class="pa-rest-menu">'+m.rest.map(function(x,i){return '<button type="button" class="pa-small" data-pa-rest="'+i+'">'+esc(x.label)+'</button>';}).join('')+'</div></details>':'';
  return (row||rest)?'<div class="pa-smalls">'+(row?'<span class="pa-lbl">كمان</span>'+row:'')+rest+'</div>':'';}
 function press(x){close();if(!T().press(x.name,x.id,x.v2))toast('تعذر فتح الإجراء — افتح «تشغيل اليوم» وجرّب تاني.','error');}
 function act(name,id){var c=ctx();close();if(!c||!c.act){toast('افتح «الاستقبال والخدمات» وجرّب تاني.','error');return;}c.act(name,id);}
@@ -254,6 +254,6 @@ d.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest(
  setTimeout(function(){var card=o.closest('.journey-card');if(card&&card.classList.contains('is-open'))render(id);},0);});
 if(w.MutationObserver)new MutationObserver(function(){scan();}).observe(d.documentElement,{childList:true,subtree:true});
 w.SSMPDPatientActions={open:render,openPatient:renderPatient,close:close,_t:{model:model,can:can,norm:norm},
- /* shared with patient-actions-nursing.js (phase 4): same sheet, header, next-step bar, «⋯ الباقي» and card press */
+ /* shared with patient-actions-nursing.js (phase 4): same sheet, header, next-step bar, «⋯ المزيد» and card press */
  _ui:{sheet:sheet,head:head,nextBar:nextBar,press:press,esc:esc,svg:svg,hhmm:hhmm,toast:toast,status:STATUS,model:function(id){try{return T()&&T().appointments().length?model(id):null;}catch(e){return null;}},setOpen:function(id){openId=id;}}};
 })(window,document);
