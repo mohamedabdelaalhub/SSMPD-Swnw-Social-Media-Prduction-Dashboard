@@ -22,6 +22,13 @@
   // في lead-invoice-upload Edge Function)
   var INVOICE_ALLOWED_STATUSES = ["booked", "booked_on_system", "service_done"];
   // طلب الفريق: إضافة "تليفون"/"عيادة" كمصدر استلام ليد بجانب واتساب/ماسنجر
+  // departments for «فاتورة الخدمة» (owner 2026-12-04) — same names the server maps old service names to (lead_service_department)
+  var INVOICE_DEPTS = ["الليزر", "جلدية", "مخ وأعصاب", "باطنة", "أنف وأذن", "المعمل", "نسا وتوليد", "نفسية", "تغذية", "علاج طبيعي", "أسنان", "أطفال", "عظام", "رمد", "قلب", "أخرى"];
+  var INVOICE_DEPT_ROOTS = [[["ليزر", "هايفو", "تجميل"], "الليزر"], [["جلد"], "جلدية"], [["مخ", "اعصاب"], "مخ وأعصاب"], [["باطن"], "باطنة"], [["انف", "اذن", "حنجر"], "أنف وأذن"],
+    [["تحاليل", "معمل"], "المعمل"], [["نسا", "ولاده"], "نسا وتوليد"], [["نفسي"], "نفسية"], [["تغذي"], "تغذية"], [["طبيعي"], "علاج طبيعي"], [["اسنان"], "أسنان"],
+    [["اطفال"], "أطفال"], [["عظام"], "عظام"], [["رمد", "عيون"], "رمد"], [["قلب"], "قلب"]];
+  function foldAr(v) { return String(v || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064B-\u065F\u0670\u0640\s]+/g, ""); }
+  function guessInvoiceDept(name) { var f = foldAr(name); if (!f) return ""; for (var i = 0; i < INVOICE_DEPT_ROOTS.length; i++) { if (INVOICE_DEPT_ROOTS[i][0].some(function (r) { return f.indexOf(r) !== -1; })) return INVOICE_DEPT_ROOTS[i][1]; } return ""; }
   var SOURCE_LABELS = { whatsapp: "واتساب", messenger: "ماسنجر", instagram: "إنستجرام", facebook_form: "فورم فيسبوك", phone: "تليفون", clinic: "عيادة", doctor_referral: "تحويل من طبيب العيادة" };
   // تصنيف مصدر اهتمام الليد: طبيعي (وصل من نفسه) مقابل إعلان مدفوع — مختلف عن
   // "source" (قناة التواصل واتساب/ماسنجر/تليفون/عيادة)، وطلب الفريق عرضه بشكل
@@ -575,8 +582,8 @@
         '<div class="ldl-two">' + L.statusBlock(res.by_status, STATUS_LABELS) + L.sourceBlock(res.by_acquisition_type, ACQUISITION_LABELS) + '</div>' +
         // الفواتير المسجّلة يدويًا (lead_invoices) حسب الموظف اللي أنهى الحجز (booked_by) وحسب «القسم المطلوب»
         '<div class="ldl-halves">' +
-        L.listBlock('الفواتير المسجّلة يدويًا — حسب الموظف', 'الموظف', (res.income_by_employee || []).map(function (e) { return { name: e.employee_name, count: e.invoices_count, total: e.total }; }),
-          M, none, ' data-ldl-by-employee', 'الموظف المسؤول عن إتمام الحجز. «غير معروف» = فواتير من غير موظف مسجّل عليها.') +
+        L.listBlock('الفواتير المسجّلة يدويًا — حسب الموظف', 'الموظف', (res.income_by_employee || []).map(function (e) { return { name: e.employee_name, sub: e.uploaded_by_name ? 'رفعها: ' + e.uploaded_by_name : '', count: e.invoices_count, total: e.total }; }),
+          M, none, ' data-ldl-by-employee', 'موظف خدمة العملاء اللي الفاتورة بتتحسب له (اللي أكّد الحجز، وإلا آخر واحد كلّم العميل، وإلا المسؤول عن الليد)، وتحته «رفعها» = اللي رفع الفاتورة. «غير معروف» = مفيش أي موظف معروف للليد ده.') +
         L.listBlock('الفواتير المسجّلة يدويًا — حسب القسم', 'القسم', (res.income_by_department || []).map(function (r) { return { name: r.department, count: r.invoices_count, total: r.total }; }),
           M, none, ' data-ldl-by-department', 'دي الفواتير اللي الموظفين رفعوها بإيدهم — منفصلة عن الإيرادات الأوتوماتيك.') +
         '</div>';
@@ -622,7 +629,7 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(statusRows), "توزيع الحالة");
 
     var empRows = [M ? ["الموظف", "عدد الفواتير", "إجمالي الدخل"] : ["الموظف", "عدد الفواتير"]];
-    (res.income_by_employee || []).forEach(function (e) { empRows.push(M ? [e.employee_name, e.invoices_count, e.total] : [e.employee_name, e.invoices_count]); });
+    (res.income_by_employee || []).forEach(function (e) { empRows.push(M ? [e.employee_name + (e.uploaded_by_name ? ' (رفعها: ' + e.uploaded_by_name + ')' : ''), e.invoices_count, e.total] : [e.employee_name + (e.uploaded_by_name ? ' (رفعها: ' + e.uploaded_by_name + ')' : ''), e.invoices_count]); });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(empRows), M ? "الدخل حسب الموظف" : "الفواتير حسب الموظف");
 
     var deptRows = [M ? ["القسم", "عدد الفواتير", "إجمالي الدخل"] : ["القسم", "عدد الفواتير"]];
@@ -658,7 +665,7 @@
     html += '</table>';
 
     html += "<h2>" + (M ? "الدخل" : "الفواتير") + " حسب الموظف</h2><table><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81-->الموظف</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20(%D8%AC.%D9%85)-->الإجمالي (ج.م)</th>' : '') + "</tr>";
-    (res.income_by_employee || []).forEach(function (e) { html += '<tr><td>' + escapeHtml(e.employee_name) + '</td><td>' + e.invoices_count + '</td>' + (M ? '<td>' + e.total + '</td>' : '') + '</tr>'; });
+    (res.income_by_employee || []).forEach(function (e) { html += '<tr><td>' + escapeHtml(e.employee_name + (e.uploaded_by_name ? ' (رفعها: ' + e.uploaded_by_name + ')' : '')) + '</td><td>' + e.invoices_count + '</td>' + (M ? '<td>' + e.total + '</td>' : '') + '</tr>'; });
     html += '</table>';
 
     html += (M ? "<h2> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AF%D8%AE%D9%84%20%D8%AD%D8%B3%D8%A8%20%D8%A7%D9%84%D9%82%D8%B3%D9%85-->الدخل حسب القسم</h2>" : "<h2>الفواتير حسب القسم</h2>") + "<table><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%82%D8%B3%D9%85-->القسم</th><th> <!--ssmpd-i18n:%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%81%D9%88%D8%A7%D8%AA%D9%8A%D8%B1-->عدد الفواتير</th>" + (M ? '<th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D8%AC%D9%85%D8%A7%D9%84%D9%8A%20(%D8%AC.%D9%85)-->الإجمالي (ج.م)</th>' : '') + "</tr>";
@@ -1318,6 +1325,8 @@
         html += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">' +
           "<div><label> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D8%A8%D9%84%D8%BA-->المبلغ</label><input id=\"iv-amount\" type=\"number\" min=\"0\" step=\"0.01\" style=\"width:100px;\"></div>" +
           "<div><label> <!--ssmpd-i18n:%D8%A7%D8%B3%D9%85%20%D8%A7%D9%84%D8%AE%D8%AF%D9%85%D8%A9-->اسم الخدمة</label><input id=\"iv-service\" style=\"width:140px;\"></div>" +
+          // owner 2026-12-04 «تمام»: the department is required on every new invoice, so it is never «غير محدد» again
+          '<div><label for="iv-dept">القسم</label><select id="iv-dept" required data-ss-off><option value="">اختار القسم…</option>' + INVOICE_DEPTS.map(function (d) { return '<option value="' + escapeHtml(d) + '">' + escapeHtml(d) + '</option>'; }).join('') + '</select></div>' +
           (!lead.patient_id ? '<div style="flex-basis:100%"><p>بيانات ملف المريض عند إنشائه لأول مرة</p><label>الاسم من كلمتين<input id="iv-patient-name" value="'+escapeHtml(lead.customer_name||'')+'"></label><label>التليفون<input id="iv-patient-phone" value="'+escapeHtml(lead.phone_raw||lead.phone_normalized||'')+'"></label><label>السن<input id="iv-patient-age" type="number" min="0" max="130" step="1"></label></div>' : '') +
           '<div><label>الملف (صورة / PDF / إكسيل)</label><input type="file" id="iv-file" accept="image/*,.pdf,.xlsx,.xls"></div>' +
           '<button class="btn sm" id="iv-save">رفع الفاتورة (وإقفال الخدمة)</button></div>' +
@@ -1399,6 +1408,9 @@
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
       };
 
+      var ivSvc = document.getElementById("iv-service"), ivDept = document.getElementById("iv-dept");
+      if (ivSvc && ivDept) ivSvc.addEventListener("input", function () { if (!ivDept.dataset.touched) { var g = guessInvoiceDept(ivSvc.value); if (g) ivDept.value = g; } });
+      if (ivDept) ivDept.addEventListener("change", function () { ivDept.dataset.touched = "1"; });
       var ivSaveBtn = document.getElementById("iv-save");
       if (ivSaveBtn) {
         ivSaveBtn.onclick = function () {
@@ -1408,11 +1420,14 @@
           var statusEl = document.getElementById("iv-status");
           if (!amount || amount <= 0) { statusEl.textContent = "اكتب مبلغ صحيح"; return; }
           if (!file) { statusEl.textContent = "اختار ملف الفاتورة"; return; }
+          var dept = document.getElementById("iv-dept") ? document.getElementById("iv-dept").value : "";
+          if (!dept) { statusEl.textContent = "اختار القسم"; return; }
           var fd = new FormData();
           ['name','phone','age'].forEach(function(k){var el=document.getElementById('iv-patient-'+k);if(el&&el.value.trim())fd.append('patient_'+k,el.value.trim());});
           fd.append("lead_id", lead.id);
           fd.append("amount", amount);
           if (serviceName) fd.append("service_name", serviceName);
+          fd.append("department", dept);
           fd.append("file", file);
           statusEl.textContent = "بيرفع…";
           window.SSMPDDb.uploadLeadInvoice(fd).then(function () {

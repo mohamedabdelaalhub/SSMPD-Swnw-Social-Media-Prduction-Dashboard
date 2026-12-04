@@ -35,7 +35,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
           const money = role !== "customer_service";
           return { open: [11, 2, 5, 7][n] , closed: [337, 1, 9, 30][n], booked: [40, 1, 4, 12][n], invoices_count: [5, 1, 3, 4][n], money_hidden: !money,
             total_income: money ? [6750, 500, 2100, 4400][n] : null, by_status: { new: [3, 1, 2, 2][n], service_done: [20, 0, 1, 4][n] }, by_acquisition_type: { organic: [9, 1, 2, 3][n], ad: [7, 1, 3, 4][n], unknown: 0 },
-            income_by_employee: [{ employee_name: "موظف أ", invoices_count: [5, 1, 3, 4][n], total: money ? [6750, 500, 2100, 4400][n] : null }], income_by_department: [{ department: "الليزر", invoices_count: [5, 1, 3, 4][n], total: money ? [6750, 500, 2100, 4400][n] : null }] }; },
+            income_by_employee: [{ employee_name: "موظف أ", uploaded_by_name: "مسؤول الصفحات", invoices_count: [5, 1, 3, 4][n], total: money ? [6750, 500, 2100, 4400][n] : null }], income_by_department: [{ department: "الليزر", invoices_count: [5, 1, 3, 4][n], total: money ? [6750, 500, 2100, 4400][n] : null }] }; },
         client: { from: q, rpc: async (n, a) => { calls.push([n, a]);
             if (n === "lead_revenue_summary") return { data: { totals: { bookings: 2, collected: 4070, doctor: 600, referral: 0, platform: 204, supplies: 0, ads: 2275.33, net: 990.67 }, rows: [] }, error: null };
             if (n === "lead_booking_funnel_by") return { data: [{ label: "موظفة أ", leads: 180, booked: 117, attended: 116, paid: 115 }, { label: "موظفة ب", leads: 163, booked: 85, attended: 84, paid: 84 }], error: null };
@@ -77,6 +77,8 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       // status + source blocks follow the period (all time: new 3 / service_done 20, organic 9 / ad 7)
       const stTxt = await page.locator("[data-ldl-status]").innerText(); assert(stTxt.includes("23 ليد"), tag + " status total follows: " + stTxt.slice(0, 80));
       assert((await page.locator("[data-ldl-source]").innerText()).includes("يوم الشغل بيقفل 4 الفجر"), tag + " note explains the period");
+      // owner 2026-12-04 «عايز الاتنين يبقوا ظاهرين»: the employee AND who uploaded
+      assert.equal(await page.locator("[data-ldl-by-employee] [data-ldl-sub]").first().innerText(), "رفعها: مسؤول الصفحات", tag + " «رفعها» under the employee");
       // custom from/to + «تطبيق»
       await page.fill("#ld-dash-from", "2026-11-01"); await page.fill("#ld-dash-to", "2026-11-29"); await page.locator("#ld-dash-apply").click(); await page.waitForSelector("[data-ldl-kpis]"); await page.waitForTimeout(30);
       assert.deepEqual(await page.evaluate(() => kp[kp.length - 1]), ["2026-11-01", "2026-11-29"], tag + " custom period sent");

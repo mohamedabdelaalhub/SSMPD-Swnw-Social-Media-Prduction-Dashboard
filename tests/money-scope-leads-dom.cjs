@@ -97,10 +97,17 @@ const SHOTS = process.env.SHOTS || "";
       // «رفع الفاتورة» still works (rule 9 / 11)
       await page.fill("#iv-amount", "300"); await page.fill("#iv-service", "متابعة");
       await page.setInputFiles("#iv-file", { name: "inv.png", mimeType: "image/png", buffer: Buffer.from([137, 80, 78, 71]) });
+      // owner 2026-12-04 «تمام»: the department is required — no department → refused before upload; a service name pre-picks it
+      await page.locator("#iv-save").click();
+      assert.equal(await page.locator("#iv-status").innerText(), "اختار القسم", role + " department required");
+      assert.equal(await page.evaluate(() => uploads.length), 0, role + " nothing uploaded without a department");
+      await page.fill("#iv-service", "ليزر تجميلي"); assert.equal(await page.locator("#iv-dept").inputValue(), "الليزر", role + " guessed from the service name");
+      await page.fill("#iv-service", "كشف استشاري مخ واعصاب"); assert.equal(await page.locator("#iv-dept").inputValue(), "مخ وأعصاب", role + " follows the service name");
+      await page.selectOption("#iv-dept", "باطنة"); await page.fill("#iv-service", "متابعة"); assert.equal(await page.locator("#iv-dept").inputValue(), "باطنة", role + " a chosen department is kept");
       await page.locator("#iv-save").click();
       await page.waitForFunction(() => uploads.length === 1);
       const up = await page.evaluate(() => uploads[0]);
-      assert.equal(up.lead_id, "L1"); assert.equal(up.amount, "300"); assert.equal(up.service_name, "متابعة"); assert.equal(up.file, "FILE:inv.png");
+      assert.equal(up.lead_id, "L1"); assert.equal(up.amount, "300"); assert.equal(up.service_name, "متابعة"); assert.equal(up.file, "FILE:inv.png"); assert.equal(up.department, "باطنة", role + " department sent");
       // ✕ closes (rule 10)
       if (await page.locator(".modal-close").count()) { await page.locator(".modal-close").first().click(); }
       await page.waitForFunction(() => !document.querySelector(".modal"));
