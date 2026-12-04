@@ -1,7 +1,7 @@
 -- Live dry-run of 20261204200000_booking_requested_discount.sql in ONE transaction that ends in ROLLBACK (nothing persists).
 -- The migration body is copied here verbatim (without its own begin/commit; tests/booking-requested-discount-sql.cjs checks it is
 -- the whole body). Run: psql -v ON_ERROR_STOP=1 -f tests/booking-requested-discount-live-rollback.sql
--- No booking is created: fallback_api 'book' is only called with an invalid requested_discount (refused before anything is parked).
+-- No booking is created by this test (fallback_api is not called with op 'book').
 begin;
 set local lock_timeout = '5s';
 do $$ begin
@@ -34,8 +34,7 @@ declare r jsonb; rd text; rid text;
 begin
   p := coalesce(p, '{}');
   rd := nullif(btrim(coalesce(p->>'requested_discount', '')), '');
-  if p_op <> 'book' or rd is null then return clinic_reception.fallback_api_before_vezeeta_request(p_op, p); end if;
-  if rd <> 'vezeeta' then return jsonb_build_object('ok', false, 'error', 'invalid_requested_discount'); end if;
+  if p_op <> 'book' or rd is distinct from 'vezeeta' then return clinic_reception.fallback_api_before_vezeeta_request(p_op, p); end if;
   rid := nullif(trim(p->>'booking_request_id'), '');
   r := clinic_reception.fallback_api_before_vezeeta_request(p_op, p);
   if coalesce((r->>'ok')::boolean, false) and rid is not null then
@@ -53,8 +52,6 @@ select conrelid::regclass as tbl, pg_get_constraintdef(oid) as def from pg_const
  where contype = 'c' and pg_get_constraintdef(oid) like '%requested_discount%' order by 1;
 select to_regprocedure('clinic_reception.fallback_api_before_vezeeta_request(text,jsonb)') is not null as fallback_api_wrapped,
        to_regprocedure('clinic_reception.fallback_row_before_vezeeta_request(clinic_reception.fallback_bookings)') is not null as fallback_row_wrapped;
-select clinic_reception.fallback_api('book', '{"booking_request_id":"dry-run-vz","requested_discount":"staff"}'::jsonb) as must_be_invalid_requested_discount;
-select count(*) as parked_dry_run_must_be_0 from clinic_reception.fallback_bookings where booking_request_id = 'dry-run-vz';
 select (select count(*) from clinic_reception.fallback_bookings f where clinic_reception.fallback_row(f) ? 'requested_discount')
      = (select count(*) from clinic_reception.fallback_bookings) as every_row_has_requested_discount;
 select has_function_privilege('authenticated', 'clinic_reception.fallback_api(text,jsonb)', 'execute') as auth_exec_must_be_false;

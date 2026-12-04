@@ -43,11 +43,12 @@ const RB = fs.readFileSync(path.join(ROOT, 'supabase/rollbacks/20261204200000_bo
   assert.equal(plain.ok, true); assert.equal(plain.seen.requested_discount, undefined, 'payload not changed');
   assert.equal((await api('book', { booking_request_id: 'aaaa-2', phone: '01000000002', requested_discount: '' })).ok, true, 'empty = no request');
   assert.equal((await db.query("select count(*)::int n from clinic_reception.fallback_bookings where requested_discount is not null")).rows[0].n, 0);
-  // invalid value: refused before anything is parked
-  for (const bad of ['staff', 'Vezeeta', '40', 'vezeeta;drop']) {
-    assert.deepEqual(await api('book', { booking_request_id: 'bbbb-1', phone: '01000000003', requested_discount: bad }), { ok: false, error: 'invalid_requested_discount' }, bad);
+  // any other value: ignored (recorded null) — the booking is never failed because of it
+  for (const [i, bad] of ['staff', 'Vezeeta', '40', 'vezeeta;drop'].entries()) {
+    assert.equal((await api('book', { booking_request_id: 'bbbb-' + i, phone: '01000000003', requested_discount: bad })).ok, true, bad);
   }
-  assert.equal(await n('bbbb%'), 0, 'invalid: nothing parked');
+  assert.equal(await n('bbbb%'), 4, 'other values: still parked');
+  assert.equal((await db.query("select count(*)::int n from clinic_reception.fallback_bookings where booking_request_id like 'bbbb%' and requested_discount is not null")).rows[0].n, 0, 'other values: recorded null');
   // valid: parked + flagged; the inner booking still sees the full payload (payer step keeps working)
   const ok = await api('book', { booking_request_id: 'cccc-1', phone: '01000000004', requested_discount: 'vezeeta' });
   assert.equal(ok.ok, true); assert.equal(ok.seen.requested_discount, 'vezeeta');
@@ -76,7 +77,8 @@ const RB = fs.readFileSync(path.join(ROOT, 'supabase/rollbacks/20261204200000_bo
 
   // booking-sync-ingest copies the field, refuses any other value
   const ing = fs.readFileSync(path.join(ROOT, 'supabase/functions/booking-sync-ingest/index.ts'), 'utf8');
-  assert.match(ing, /body\.requested_discount !== "vezeeta"[\s\S]{0,120}invalid_requested_discount[\s\S]{0,60}400[\s\S]{0,40}patch\.requested_discount = "vezeeta"/, 'ingest validates + copies');
+  assert.match(ing, /if \(body\.requested_discount === "vezeeta"\) \{\s*patch\.requested_discount = "vezeeta";\s*\}/, 'ingest copies vezeeta only');
+  assert.ok(!/invalid_requested_discount/.test(ing), 'ingest never fails a booking because of it');
 
   // the live-rollback test contains every statement of the migration and ends in ROLLBACK
   const live = fs.readFileSync(path.join(ROOT, 'tests/booking-requested-discount-live-rollback.sql'), 'utf8');

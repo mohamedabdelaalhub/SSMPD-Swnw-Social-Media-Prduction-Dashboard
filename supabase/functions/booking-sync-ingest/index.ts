@@ -182,14 +182,9 @@ Deno.serve(async (request)=>{
     patch.approval_no = String(body.approval_no).trim();
     patch.approval_at = now;
   }
-  // Website: the patient asked for «فيزيتا شامل» (owner 2026-12-04). Only 'vezeeta'; reception confirms before any discount is applied.
-  if (body.requested_discount !== undefined && body.requested_discount !== null && body.requested_discount !== "") {
-    if (body.requested_discount !== "vezeeta") {
-      return respond({
-        ok: false,
-        error: "invalid_requested_discount"
-      }, 400);
-    }
+  // Website: the patient asked for «فيزيتا شامل» (owner 2026-12-04). Only "vezeeta" is stored; any other value is ignored (never fails
+  // the booking). Reception confirms before any discount is applied.
+  if (body.requested_discount === "vezeeta") {
     patch.requested_discount = "vezeeta";
   }
   if (body.needed_service !== undefined && body.needed_service !== null && body.needed_service !== "") {

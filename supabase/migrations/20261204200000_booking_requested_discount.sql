@@ -1,10 +1,10 @@
 -- «فيزيتا شامل» asked on the website (owner 2026-12-04 «موافق على فيزيتا والتعديل»): a website booking can say the patient
 -- wants the «فيزيتا شامل» discount (40%). It only REACHES reception — nothing is applied without reception confirming.
 --   * requested_discount text, nullable, only 'vezeeta', on public.customer_bookings and clinic_reception.fallback_bookings.
---   * booking-sync-ingest (edge function) copies body.requested_discount into customer_bookings (any other value -> 400).
---   * clinic_reception.fallback_api: outer wrapper (previous body kept as fallback_api_before_vezeeta_request). op 'book' with a
---     requested_discount other than 'vezeeta' -> {ok:false,error:'invalid_requested_discount'} BEFORE anything is parked; after a
---     successful book the value is stored on the parked row. Every other op / payload is passed through untouched.
+--   * booking-sync-ingest (edge function) copies body.requested_discount = 'vezeeta' into customer_bookings; any other value is ignored.
+--   * clinic_reception.fallback_api: outer wrapper (previous body kept as fallback_api_before_vezeeta_request). After a successful op
+--     'book' whose requested_discount is exactly 'vezeeta', the parked row is flagged. Any other value is ignored (recorded null) —
+--     the booking never fails because of it. Every op / payload is passed to the previous body untouched.
 --   * clinic_reception.fallback_row: outer wrapper (previous body kept as fallback_row_before_vezeeta_request) adds requested_discount
 --     to the row the reception list reads.
 -- Reception sees «طالب فيزيتا شامل 40% — اطلب رسالة فيزيتا»; on «✓ أكدت مع المريض» the «فيزيتا شامل» booking discount is pre-selected
@@ -42,8 +42,7 @@ declare r jsonb; rd text; rid text;
 begin
   p := coalesce(p, '{}');
   rd := nullif(btrim(coalesce(p->>'requested_discount', '')), '');
-  if p_op <> 'book' or rd is null then return clinic_reception.fallback_api_before_vezeeta_request(p_op, p); end if;
-  if rd <> 'vezeeta' then return jsonb_build_object('ok', false, 'error', 'invalid_requested_discount'); end if;
+  if p_op <> 'book' or rd is distinct from 'vezeeta' then return clinic_reception.fallback_api_before_vezeeta_request(p_op, p); end if;
   rid := nullif(trim(p->>'booking_request_id'), '');
   r := clinic_reception.fallback_api_before_vezeeta_request(p_op, p);
   if coalesce((r->>'ok')::boolean, false) and rid is not null then
