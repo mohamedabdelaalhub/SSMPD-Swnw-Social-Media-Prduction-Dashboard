@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "h-8d97acf1a357",
+  "version": "h-7481dbe27b07",
   "articles": [
     {
         "id": "statement-excel-export",

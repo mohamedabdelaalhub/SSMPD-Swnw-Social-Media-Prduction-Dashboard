@@ -23,7 +23,7 @@ function loadServiceRequestV3(){
 function loadV2(){
  if(window.__SWNWTodayOperationsUXV2||document.querySelector('script[data-today-operations-v2]'))return;
  var s=document.createElement('script');
- s.src='assets/js/today-operations-v2.js?v=h-0ceb6e4c20a8';
+ s.src='assets/js/today-operations-v2.js?v=h-9db2f8a4ebb7';
  s.async=false;
  s.dataset.todayOperationsV2='1';
  document.head.appendChild(s);
