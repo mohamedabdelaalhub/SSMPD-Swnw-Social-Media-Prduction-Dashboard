@@ -5,7 +5,7 @@
 -- second approver and nets to zero, the per-branch report runs, and a single-branch staff member sees only that branch.
 do $$
 declare SONO uuid:='00000000-0000-4000-8000-000000000002';ZM uuid:='b0000000-0000-4000-8000-000000000002';
-  a1 uuid;a2 uuid;a3 uuid;u1 uuid;u2 uuid;u3 uuid;prefix text;code text;parent text;zm_reg jsonb;mv jsonb;ctx jsonb;rep jsonb;n bigint;expected text;got text;t text;
+  a1 uuid;a2 uuid;a3 uuid;u1 uuid;u2 uuid;u3 uuid;prefix text;code text;parent text;zm_reg jsonb;sono_main boolean;mv jsonb;ctx jsonb;rep jsonb;n bigint;expected text;got text;t text;
   ref text:='BRANCH-DRYRUN-'||to_char(clock_timestamp(),'HH24MISS');y int:=extract(year from (now() at time zone 'Africa/Cairo'))::int;
 begin
   foreach t in array array['registers','shifts','entries','lines','invoices','payments','requests','treasury_transfers'] loop
@@ -24,11 +24,13 @@ begin
   select id,user_id into a3,u3 from public.admins where active and user_id is not null and role not in('super_admin','general_manager') order by id limit 1;
   if u1 is null or u2 is null or u3 is null then raise exception 'Requires two managers and one staff account';end if;
 
+  -- direct table reads run as the migration owner (authenticated has no USAGE on clinic_finance); only RPCs run as authenticated
+  select v::text into prefix from generate_series(90,99) v where not exists(select 1 from clinic_finance.accounts where accounts.code like v::text||'%') limit 1;
+  if prefix is null then raise exception 'No isolated test prefix';end if;parent:=null;
+  sono_main:=exists(select 1 from clinic_finance.registers where treasury_kind='main' and branch_id=SONO);
   perform set_config('request.jwt.claim.sub',u1::text,true);execute 'set local role authenticated';
   ctx:=public.branches_context();if not (ctx->'branches') @> jsonb_build_array(jsonb_build_object('id',SONO),jsonb_build_object('id',ZM)) or not (ctx->>'can_switch')::boolean then raise exception 'owner context %',ctx;end if;
   perform public.set_active_branch(ZM);
-  select v::text into prefix from generate_series(90,99) v where not exists(select 1 from clinic_finance.accounts where accounts.code like v::text||'%') limit 1;
-  if prefix is null then raise exception 'No isolated test prefix';end if;parent:=null;
   for i in 1..5 loop code:=prefix||repeat('01',i-1);
     perform public.clinic_finance_ledger_command('account_create',jsonb_build_object('code',code,'name',ref||' level '||i,'kind','asset','parent_code',parent,'is_postable',i=5,'active',true),gen_random_uuid());parent:=code;end loop;
   perform public.clinic_finance_ledger_command('account_create',jsonb_build_object('code',prefix||'01010102','name',ref||' second','kind','asset','parent_code',prefix||'010101','is_postable',true),gen_random_uuid());
@@ -36,7 +38,7 @@ begin
   execute 'reset role';
   if (select branch_id from clinic_finance.registers where id=(zm_reg->>'id')::uuid)<>ZM then raise exception 'Zamzam main not stamped Zamzam';end if;
   execute 'set local role authenticated';perform public.set_active_branch(null);
-  if exists(select 1 from clinic_finance.registers where treasury_kind='main' and branch_id=SONO) then
+  if sono_main then
     begin perform public.clinic_finance_treasury_command('register_save',jsonb_build_object('name',ref||' second Sono main','treasury_kind','main','assigned_to',a2,'account_code',prefix||'01010102','limit',1),gen_random_uuid());
       raise exception 'SECOND_MAIN_ALLOWED';exception when unique_violation then null;end;
   end if;
