@@ -7,10 +7,14 @@
 --      No own-patient bump (owner: «دك الاسنان بياخد نفس النسبة»).
 --   B) Physiotherapy: «العلاج الطبيعي ٤٠٪ من الخدمات والجلسات و٥٠٪ من الكشف» — same, on 0001169 جلسة كشف وتقييم علاج طبيعي at 50%;
 --      no own-patient bump («العلاج الطبيعي بياخد نسبته العاديه»).
---   C) د. لينا الحسيني «نسبتها من ١٥ نوفمبر ٦٠٪» on all her services (owner chose «كل خدماتها 60%»): every active percent contract of
---      EMP-000010 (أ/ لينا) and EMP-000057 (د. لينا) that is not 60% is revised to 60%, other terms and any own_patient_rate kept.
---      A revision can only start tomorrow; checked on live 2026-12-04: no service of hers was executed since 2026-11-15, so nothing
---      earlier changes money. Merging her two staff records is NOT done here (separate decision for the main chat).
+--   C) لينا الحسيني «نسبتها من ١٥ نوفمبر ٦٠٪» on all her services (owner chose «كل خدماتها 60%») + «ادمج تسجيلتين لينا» keeping
+--      EMP-000010 (renamed «أ. لينا الحسيني» by supabase/migrations/20261204100000_merge_lina_records.sql — apply that FIRST):
+--      C1 every active percent contract of EMP-000010 that is not 60% is revised to 60% (other terms and own_patient_rate kept;
+--         a revision can only start tomorrow);
+--      C2 every active contract of the duplicate EMP-000057 whose scope EMP-000010 does not have yet (0001393 الاستشارة,
+--         «قسم:النفسية والتخاطب») becomes a NEW EMP-000010 contract at 60% from 2026-11-15 with the same terms;
+--      C3 every active contract of EMP-000057 gets an end request, last day today.
+--      Checked on live 2026-12-04: no service of either record was executed since 2026-11-15, so no fee changes backwards.
 --   D) «شيل اختبار طبيب تجربة»: the active contract(s) of EMP-000059 «اختبار – طبيب تجربة» get an end request, last day today
 --      (no past end date is allowed). Checked on live 2026-12-04: no executed order of that doctor. The 4 «طبيب تجربة» reception
 --      providers (no doctor key) are NOT touched.
@@ -37,8 +41,8 @@ begin
       join (values ('قسم:الاسنان', '0001394', 'الأسنان'), ('قسم:العلاج الطبيعي', '0001169', 'العلاج الطبيعي')) k(scope, code, dept) on k.scope = d.service_scope
      where d.status = 'active' and d.fee_kind = 'percent' and d.valid_to >= today
     union all
-    -- C: د. لينا → 60%
-    select 'C', 'contract_revise', l.doctor_name, l.doctor_key, l.service_scope,
+    -- C1: أ. لينا (EMP-000010) → 60%
+    select 'C1', 'contract_revise', l.doctor_name, l.doctor_key, l.service_scope,
            jsonb_build_object('supersedes', l.id, 'from', tm, 'to', l.valid_to, 'fee_kind', 'percent', 'rate', 60, 'basis', l.basis,
              'base_scope', l.base_scope, 'deduction', l.deduction, 'refund_policy', 'proportional_revenue',
              'reference', 'قرار المالك 2026-12-04 — د. لينا 60%', 'note', 'كل خدماتها 60% (كانت ' || l.rate::numeric(6,2) || '%)')
@@ -46,7 +50,28 @@ begin
            case when l.valid_to < tm then 'skip: العقد بيخلص قبل بكرة'
                 when exists (select 1 from clinic_finance.doctor_contracts q where q.supersedes = l.id and q.status = 'pending') then 'skip: فيه تعديل مستني' end
       from clinic_finance.doctor_contracts l
-     where l.doctor_key in ('EMP-000010', 'EMP-000057') and l.status = 'active' and l.fee_kind = 'percent' and l.rate <> 60 and l.valid_to >= today
+     where l.doctor_key = 'EMP-000010' and l.status = 'active' and l.fee_kind = 'percent' and l.rate <> 60 and l.valid_to >= today
+    union all
+    -- C2: the duplicate's scopes she does not have → new EMP-000010 contracts at 60%
+    select 'C2', 'contract', 'أ. لينا الحسيني', 'EMP-000010', d.service_scope,
+           jsonb_build_object('doctor_key', 'EMP-000010', 'doctor_name', 'أ. لينا الحسيني', 'scope', d.service_scope,
+             'from', greatest(d.valid_from, date '2026-11-15'), 'to', d.valid_to, 'fee_kind', 'percent', 'rate', 60, 'basis', d.basis,
+             'base_scope', d.base_scope, 'deduction', d.deduction, 'refund_policy', 'proportional_revenue',
+             'reference', 'قرار المالك 2026-12-04 — دمج لينا 60%', 'note', 'منقول من التسجيلة المكررة EMP-000057')
+             || case when to_jsonb(d)->>'own_patient_rate' is not null then jsonb_build_object('own_patient_rate', to_jsonb(d)->>'own_patient_rate') else '{}'::jsonb end,
+           case when not exists (select 1 from clinic_people.people pp where pp.code = 'EMP-000010' and pp.full_name = 'أ. لينا الحسيني')
+                then 'skip: طبّق 20261204100000 (دمج لينا) الأول' end
+      from clinic_finance.doctor_contracts d
+     where d.doctor_key = 'EMP-000057' and d.status = 'active' and d.valid_to >= today and d.fee_kind = 'percent'
+       and not exists (select 1 from clinic_finance.doctor_contracts a where a.doctor_key = 'EMP-000010' and a.service_scope = d.service_scope
+                        and a.status in ('active', 'pending') and a.valid_to >= today)
+    union all
+    -- C3: end the duplicate's contracts
+    select 'C3', 'end', e.doctor_name, e.doctor_key, e.service_scope,
+           jsonb_build_object('id', e.id, 'last_day', today, 'reason', 'قرار المالك 2026-12-04: «ادمج تسجيلتين لينا» — التسجيلة المكررة EMP-000057'),
+           case when e.end_request_last_day is not null then 'skip: فيه طلب إنهاء مستني' end
+      from clinic_finance.doctor_contracts e
+     where e.doctor_key = 'EMP-000057' and e.status = 'active' and e.valid_to >= today
     union all
     -- D: end the test doctor's contract(s)
     select 'D', 'end', t.doctor_name, t.doctor_key, t.service_scope,
