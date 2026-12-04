@@ -296,6 +296,7 @@
 .rx-collect-once p{margin:0 0 8px;font-weight:700;line-height:1.6}
 .rx-collect-once-btns{display:flex;gap:8px;flex-wrap:wrap}
 .ab-pay{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#F1F4F8;color:#525B6F;white-space:nowrap}.ab-pay.ok{background:var(--c-positive-tint);color:var(--c-positive)}.ab-pay.wait{background:#FFF3E0;color:#8A4B00}
+.ab-pay.ab-vz{background:#FFF0E9;color:#B23F0F;font-weight:600;white-space:normal}
 .ab-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.ab-chip{padding:6px 12px;border-radius:999px;border:1px solid #D5DEEE;background:#F1F4F8;font:inherit;font-size:13px;min-height:44px;cursor:pointer}.ab-chip.on{background:#0F369D;color:#fff;border-color:#0F369D}
 /* Owner 2026-11-30: today orange in the week strip; compact one-line chips + filter pills with a searchable popover */
 .rx-tl-wd.today span,.rx-tl-wd.today b{color:#F15A22;font-weight:800}

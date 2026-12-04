@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const loaded = new Set(html.match(/assets\/[a-z]+\/[A-Za-z0-9._-]+\.(?:js|css)/g) || []);
+const loaded = new Set(html.match(/assets\/[a-z]+\/(?:[a-z][a-z0-9-]*\/)?[A-Za-z0-9._-]+\.(?:js|css)/g) || []);
 const listed = fs.readFileSync(path.join(__dirname, 'index-assets.txt'), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
 const dropped = listed.filter(f => !loaded.has(f));
 const added = [...loaded].filter(f => !listed.includes(f));

@@ -74,7 +74,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   refusePay = true; selects.length = 0; card.remove();
   state_reset: { w.SSMPDAutoBookings.state.data = null; }
   w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws2', host }); await tick(); await tick(); await tick();
-  assert(selects.length >= 2 && /payment_mode/.test(selects[0]) && !/payment_mode/.test(selects[1]), 'falls back to the plain columns');
+  // 20261204200000 added a middle step (payment columns without requested_discount); the last select is still the plain one
+  assert(selects.length >= 2 && /payment_mode/.test(selects[0]) && !/payment_mode/.test(selects[selects.length - 1]), 'falls back to the plain columns');
   d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-open="website"]').click();
   assert(d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-panel]').textContent.includes('ياسمين'), 'website bookings still listed after the fallback');
   console.log('PASS auto booking requests: website-form mirror rows (other + web:) counted under الموقع; one card, 3 channel buttons with totals / needs action / today, lists per channel, portal screen reused, old card hidden, trial ignored.');

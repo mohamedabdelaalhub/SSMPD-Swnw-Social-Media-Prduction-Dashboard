@@ -28,19 +28,22 @@
     return ch;
   }
   function mirrorOf(data, key) { return (data.mirror || []).filter(function (b) { return mirrorChannel(b) === key && b.status !== "cancelled"; }); }
-  var MIRROR_COLS = "id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference", MIRROR_PAY = ",payment_mode,payer_entity_id,approval_no,approval_at";
+  var MIRROR_COLS = "id,channel,wa_id,customer_name,phone,doctor_name,specialty_name,appointment_date,appointment_time,status,booking_reference", MIRROR_PAY = ",payment_mode,payer_entity_id,approval_no,approval_at", MIRROR_REQ = ",requested_discount";
   function mirrorQuery(c, cols) {
     return Promise.resolve(c.from("customer_bookings").select(cols).gte("appointment_date", today()).order("appointment_date", { ascending: true }).order("appointment_time", { ascending: true }).limit(200));
   }
   function mirror() {
     var c = client(); if (!c || typeof c.from !== "function") return Promise.resolve([]);
     // If the select with the payment columns is refused (schema cache not reloaded yet, older database), fall back to the plain columns so the bookings never disappear.
-    try {
-      return mirrorQuery(c, MIRROR_COLS + MIRROR_PAY).then(function (r) {
-        if (r && !r.error && Array.isArray(r.data)) return r.data;
-        return mirrorQuery(c, MIRROR_COLS).then(function (r2) { return r2 && !r2.error && r2.data || []; });
-      }).catch(function () { return mirrorQuery(c, MIRROR_COLS).then(function (r2) { return r2 && !r2.error && r2.data || []; }, function () { return []; }); });
-    } catch (e) { return Promise.resolve([]); }
+    // Same for «طالب فيزيتا شامل» (requested_discount, 20261204200000): full -> without it -> plain.
+    var tiers = [MIRROR_COLS + MIRROR_PAY + MIRROR_REQ, MIRROR_COLS + MIRROR_PAY, MIRROR_COLS];
+    function attempt(i) {
+      var next = function () { return i + 1 < tiers.length ? attempt(i + 1) : []; };
+      try {
+        return mirrorQuery(c, tiers[i]).then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : next(); }, next);
+      } catch (e) { return Promise.resolve(next()); }
+    }
+    return attempt(0);
   }
   // Names of the contracting entities the patients chose on the site (read-only; if the table is not readable the badge just says the kind).
   function entities(rows) {
@@ -58,6 +61,8 @@
     if (b.payment_mode === "insurance") return '<span class="ab-pay ' + (b.approval_no ? "ok" : "wait") + '">' + (b.approval_no ? "تأمين · الموافقة وصلت" : "تأمين · مستنية موافقة") + '</span>';
     return '<span class="ab-pay">' + esc(PAY[b.payment_mode] || "") + '</span>';
   }
+  // owner 2026-12-04: the patient asked on the website for «فيزيتا شامل» — reception asks for the Vezeeta SMS; nothing is applied by itself.
+  function vzBadge(b) { return b && b.requested_discount === "vezeeta" ? ' <span class="ab-pay ab-vz" data-ab-vz>طالب فيزيتا شامل 40% — اطلب رسالة فيزيتا</span>' : ""; }
   function payLine(b, entName) {
     if (!b.payment_mode || b.payment_mode === "direct") return "";
     var ent = entName || (state.data && state.data.entities || {})[b.payer_entity_id] || "";
@@ -83,13 +88,13 @@
   }
   function fbRow(b) {
     return '<article class="ab-row' + (b.status === "conflict" ? " warn" : "") + '"><div><strong>' + esc(b.customer_name) + '</strong> <span dir="ltr">' + esc(b.phone) + '</span><br>' +
-      esc(b.doctor_name) + ' — ' + esc(b.appointment_date) + ' ' + esc(b.appointment_time) + ' — ' + esc(b.needed_service || "") + ' ' + payBadge(b) + payLine(b, b.payer_entity_name) +
+      esc(b.doctor_name) + ' — ' + esc(b.appointment_date) + ' ' + esc(b.appointment_time) + ' — ' + esc(b.needed_service || "") + ' ' + payBadge(b) + vzBadge(b) + payLine(b, b.payer_entity_name) +
       '<br><small>' + esc(FB[b.status] || b.status) + (b.reception_confirmed ? " · اتأكد مع المريض" : " · محتاج تأكيد مع المريض") + '</small></div></article>';
   }
   function cbRow(b) {
     return '<article class="ab-row" data-ab-cb="' + esc(b.id) + '"><div><strong>' + esc(b.customer_name || "—") + '</strong> <span dir="ltr">' + esc(b.phone || "") + '</span><br>' +
       esc(b.doctor_name || "") + (b.specialty_name ? " (" + esc(b.specialty_name) + ")" : "") + ' — ' + esc(b.appointment_date || "") + ' ' + esc(b.appointment_time || "") +
-      ' ' + payBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) + '</div></article>';
+      ' ' + payBadge(b) + vzBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) + '</div></article>';
   }
   function panel(box, key) {
     var host = box.querySelector("[data-ab-panel]"); if (!host) return;

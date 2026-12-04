@@ -17,7 +17,7 @@
       if(!b.slot_released)actions+='<button type="button" class="btn" data-fb-act="release" data-id="'+esc(b.fallback_booking_id)+'"'+(b.approval_no?' data-approval="'+esc(b.approval_no)+'"':'')+'>سجّلته كموعد عادي — فكّ الحجز</button>';
       actions+='<button type="button" class="btn danger" data-fb-act="cancel" data-id="'+esc(b.fallback_booking_id)+'">إلغاء</button>';}
     return '<article class="rx-fb-row rx-fb-'+esc(b.status)+'"><div><strong>'+esc(b.customer_name)+'</strong> — <span dir="ltr">'+esc(b.phone)+'</span>'+(b.customer_age!=null?' — '+esc(b.customer_age)+' سنة':'')+
-      '<br>'+esc(b.doctor_name)+' ('+esc(b.department)+') — '+esc(b.appointment_date)+' الساعة '+esc(b.appointment_time)+' — '+esc(b.needed_service)+payLine(b)+
+      '<br>'+esc(b.doctor_name)+' ('+esc(b.department)+') — '+esc(b.appointment_date)+' الساعة '+esc(b.appointment_time)+' — '+esc(b.needed_service)+payLine(b)+(b.requested_discount==='vezeeta'?'<br><span class="ab-pay ab-vz" data-fb-vz>طالب فيزيتا شامل 40% — اطلب رسالة فيزيتا، وعلّم «فيزيتا شامل» في «خصم» لما تسجّله كموعد عادي</span>':'')+
       '<br><small>من '+esc(SOURCES[b.source]||b.source)+' — '+esc(LABELS[b.status]||b.status)+(b.reception_confirmed?' — اتأكد مع المريض':'')+(b.slot_released?' — الحجز المؤقت اتفك':'')+'</small></div>'+
       (actions?'<div class="rx-actions">'+actions+'</div>':'')+'</article>';}
   /* Owner 2026-11-22: one compact row per alert — patient · doctor · date/time + «افتح الحجز» + «راجعته» */
