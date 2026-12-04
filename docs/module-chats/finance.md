@@ -320,14 +320,30 @@
 - **#1053** PR4: the contracts manager sees rates only, plus flags for inventory, HR and price lists. Mig `20261201180000`.
   - It wraps the functions and saves the originals in `public.money_scope_contracts_saved`.
   - RPC `contracting_hub_rows`.
-- Main chat 7 (2026-12-04): `public.money_scope_contracts_saved` **does not exist** on live, so PR4 was not applied.
-  - The checks for PR2, PR2b and PR3 were sent; waiting for the result.
-  - Then: merge main, run the tests, and do a live dry-run.
-- **Migration versions collide:**
-  - #1049 `20261201150000` is already taken on main (finance_expenses_claims).
-  - #1050, #1051 and #1053 use 160000, 170000 and 180000, the same as the expenses migrations.
-  - They need new versions (`20261205…`) when they are updated.
-- PR2 renames `clinic_reception_snapshot` and `clinic_reception_invoice_print` and wraps them in `*_before_money_scope`. After it is applied, any change to those two functions goes to the saved copy.
+- Live check by main chat 7 (2026-12-04 19:07Z): **only PR1 is live.**
+- Rebuilt on main on 2026-12-04 (merge commits). Each migration got a new version to avoid collisions:
+
+  | PR | Head | New migration | Was |
+  |---|---|---|---|
+  | #1049 PR2 | `7fabe966` | `20261205210000_money_scope_reception` | 20261201150000 |
+  | #1050 PR2b | `d4c1fa04` | `20261205220500_money_scope_reception_shares` | 20261201160000 |
+  | #1051 PR3 | `b4c96aa6` | `20261205220000_money_scope_ads` | 20261201170000 |
+  | #1053 PR4 | `7545e80b` | `20261205230000_money_scope_contracts_flags` | 20261201180000 |
+
+  - Waiting for main chat 7's live dry-runs.
+  - PR2b's dry-run needs PR2 first.
+- **⚠ After they are applied, every wrapped function keeps its real body in a saved copy:**
+  - `clinic_reception.snapshot_before_money_scope`
+  - `clinic_reception.invoice_print_before_money_scope`
+  - `clinic_finance.doctor_payout_before_money_scope`
+  - `clinic_finance.day_movements_before_money_scope`
+  - `ads_*_before_money_scope`
+  - `contract_entity_financial_rows_before_money_scope`
+  - `contracting_create_settlement_before_money_scope`
+  - `public.money_scope_contracts_saved`
+
+  Any future change goes to the saved copy. A `create or replace` on the public name drops the money hiding.
+- **Open owner question:** `clinic_reception_owed` (12-03) and `clinic_reception_arrival` (12-04) return amounts to customer service with view access, and they are not wrapped. Customer service follows «الباقي يتأجل». Should they see the amount?
 
 ## 7. Open items and pending owner decisions
 1. ~~#1111~~ done (PASS 19/19, live 18:57Z).
