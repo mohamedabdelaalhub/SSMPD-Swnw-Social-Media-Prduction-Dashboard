@@ -66,6 +66,21 @@ table.t td{border:0;padding:4px 0;display:flex;justify-content:space-between;gap
 table.t td[data-l]:not([data-l=""])::before{content:attr(data-l);color:#8a93a3;font-size:12px;font-weight:400}
 table.t td.dn{display:block}table.t td.dn::before{content:none!important}
 .tiers{min-width:120px}}
+</style><style>
+/* owner 2026-12-04: numbers centred, vertical separators, thin lines inside a section, thicker between sections */
+:root{--line-thin:#E3E8F2;--line-thick:#9DB2E6}
+table.t th,table.t td{text-align:center;vertical-align:middle;border-left:1px solid var(--line-thin)}
+table.t th:nth-child(1),table.t td:nth-child(1),table.t th:nth-child(3),table.t td:nth-child(3),
+table.t th:nth-child(5),table.t td:nth-child(5),table.t th:nth-child(6),table.t td:nth-child(6){border-left:2px solid var(--line-thick)}
+table.t th:last-child,table.t td:last-child{border-left:0}
+table.t th:first-child,table.t td.dn{text-align:right}
+table.t thead th{border-bottom:2px solid var(--line-thick)}
+table.t tbody tr:last-child td{border-bottom:0}
+.tiers{gap:0;justify-items:stretch}
+.tiers span{justify-content:center;gap:10px;padding:3px 0}
+.tiers span+span{border-top:1px solid var(--line-thin)}
+@media(max-width:520px){table.t th,table.t td,table.t td:nth-child(n){border-left:0}table.t td.dn{border-bottom:2px solid var(--line-thick)!important;margin-bottom:4px}
+.tiers{width:100%;max-width:170px}}
 </style></head><body><div class="wrap">
 
 <p class="eyebrow">تصور «التارجت بالصافي» — قرار المالك 2026-12-04: «الرقم دا من الصافي مش من الريفنيو» + «بعد كل المصروفات» + «50 ألف في ديسمبر، و55 في يناير، و60 من فبراير» + «الاستقبال والتمريض وخدمة العملاء» + المصاريف العامة «علي الاقسام». الأرقام للتوضيح بس. مفيش حاجة اتنفذت.</p>
