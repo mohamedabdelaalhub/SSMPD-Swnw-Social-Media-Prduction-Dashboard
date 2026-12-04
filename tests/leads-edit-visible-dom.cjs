@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-27 «الزرار دا عطلان مابقاش بيفتح» («تعديل البيانات» in a lead): the edit panel opened below the long
 // «رسالة افتتاحية جاهزة» block, out of view. Real leads-edit-details.js in jsdom: the click opens the panel RIGHT UNDER the header,
 // «إلغاء» closes it, and the ✕ of the modal is still there.

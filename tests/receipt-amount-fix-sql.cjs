@@ -1,3 +1,4 @@
+// ci:fast
 // «غلط في الفلوس» (owner approved mockup fix-visit-money-options @ afcfcba7, 2026-11-29) — migration 20261129230000.
 // PGlite with the REAL server functions, live workspace, real roles: reception (collect) REQUESTS, financial_manager APPROVES.
 //  * receipt 600 but the patient paid 360 → «تصحيح مبلغ إيصال»: nothing changes until approval; then the receipt = 360, the visit

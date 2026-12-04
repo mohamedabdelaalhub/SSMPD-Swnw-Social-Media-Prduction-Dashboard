@@ -46,10 +46,36 @@
     }));
     return html;
   }
+  /* «حساب الأطباء» (owner «موافق على تصميم Lovable» 2026-11-30): the same three lists, one per tab; the long text goes into «؟» */
+  function parts(d, h) {
+    var b = h.btn, e = h.esc, m = h.money, t = h.table;
+    var P = {}, html = '<h4>القنوات والمنصات وخصومات المرضى</h4><p>كل قناة (فيزيتا، اكشف، كلينيدو، كفارة وسلامتك، النوادي والنقابات، حجز التليفون والموقع والواتساب...) لها قاعدة تحدد: تسري على الكشف فقط أم على الكشف وكل الخدمات، ونسبة خصم المريض، ونسبة حصة المنصة، ولمن تُدفع. القاعدة الجديدة أو المعدلة تحتاج اعتماد شخص آخر. عند الفوترة يختار الكاشير القناة ويحفظ النظام نسخة من القاعدة على الفاتورة، وتُخصم حصة المنصة من وعاء الطبيب قبل النسبة.</p>' +
+      '<div class="fc-actions">' + (d.can_create ? b('channel-create', '', 'إضافة قناة أو منصة') : '') + '</div>';
+    html += t(['القناة', 'النوع', 'تسري على', 'خصم المريض', 'حصة المنصة', 'الدفع', 'الفترة', 'الحالة', 'الإجراء'], (d.channel_rules || []).map(function (r) {
+      var act = [];
+      if (d.can_review && r.created_by !== d.me && r.status === 'pending') act.push(b('channel-review', r.id, 'مراجعة القاعدة'));
+      if (d.can_review && r.status === 'active') act.push(b('channel-retire', r.id, 'إنهاء'));
+      if (d.can_create && (r.status === 'active' || r.status === 'retired')) act.push(b('channel-create', r.id, 'إصدار جديد'));
+      return [e(r.name) + '<br><small>' + e(r.code) + ' — إصدار ' + e(r.version) + '</small>', KIND[r.kind], APPLIES[r.applies_to], pct(r.patient_discount_percent), pct(r.platform_share_percent),
+        e(PAY_SHORT[r.payable_kind]) + (r.payable_when ? '<br><small>' + e(r.payable_when) + '</small>' : ''), e(r.valid_from) + ' ← ' + e(r.valid_to), STATUS[r.status], act.join(' ') || '—'];
+    }));
+    P.rules = { html: html, n: (d.channel_rules || []).length };
+    html = '<h4>مستحقات المنصات والجهات آخر الشهر</h4><p>الحصة المستحقة تتناقص تلقائيًا مع المرتجعات والفواتير الملغاة. الصفوف المكتوب بجانبها «يبقى بالمركز» قنوات داخلية: لا تُدفع لأي جهة.</p>' +
+      t(['الشهر', 'القناة', 'النوع', 'عدد الفواتير', 'الإجمالي قبل الخصم', 'خصم المرضى', 'المستحق / المحتجز'], (d.channel_payables || []).map(function (p) {
+        return [e(String(p.month).slice(0, 7)), e(p.channel_name), e(PAY_SHORT[p.payable_kind]), e(p.invoices), m(p.gross), m(p.patient_discount), '<b>' + m(p.share_due) + '</b>'];
+      }));
+    P.payables = { html: html, n: (d.channel_payables || []).length };
+    html = '<h4>فواتير بقناة حجز</h4>' + t(['الفاتورة', 'القناة', 'قبل الخصم', 'خصم المريض', 'حصة المنصة', 'المريض دفع'], (d.channel_allocations || []).map(function (a) {
+      return [e(a.invoice_reference) + (a.voided ? ' (ملغاة)' : ''), e(a.channel_name), m(Number(a.gross_consultation) + Number(a.gross_services)), m(a.patient_discount), m(a.platform_share), m(a.invoice_amount)];
+    }));
+    P.allocations = { html: html, n: (d.channel_allocations || []).length };
+    return P;
+  }
 
   function panel(tab, d, h) {
     var html = prior.panel(tab, d, h);
-    return tab === 'doctors' ? html + section(d, h) : html;
+    /* «عقود الأطباء» new look: the period-bound channel lists live in «حساب الأطباء» (owner «اخفي خانة الفترة» on the contracts tab) */
+    return tab === 'doctors' && !window.SSMPDDoctorContractsV2 ? html + section(d, h) : html;   /* new look: «حساب الأطباء» shows it (finance-doctor-accounts.js) */
   }
 
   function invoiceForm(d, h) {
@@ -129,6 +155,6 @@
     return prior.act(action, id, d, h);
   }
 
-  window.SSMPDFinanceChannels = { compute: compute, activeRules: activeRules };
+  window.SSMPDFinanceChannels = { compute: compute, activeRules: activeRules, section: section, parts: parts };
   window.SSMPDFinanceControls = { panel: panel, act: act, due: prior.due };
 })();

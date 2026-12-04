@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-27 («احنا بنعمل سيستم ادارة مؤسسة طبية لا يجوز فيها نقول ماحدش خد باله»): the #860 merge silently dropped
 // <script src="assets/js/reception-visit-supplies.js"> from index.html and three features died on live for a day.
 // Every JS/CSS file the page loads is listed in tests/index-assets.txt. This test fails when:
@@ -15,4 +16,8 @@ const missingFile = [...loaded].filter(f => !fs.existsSync(path.join(root, f)));
 assert.deepStrictEqual(dropped, [], 'index.html STOPPED loading (dropped by a merge?): ' + dropped.join(', '));
 assert.deepStrictEqual(added, [], 'index.html loads files not in tests/index-assets.txt — add them in this PR: ' + added.join(', '));
 assert.deepStrictEqual(missingFile, [], 'index.html loads files that do not exist: ' + missingFile.join(', '));
+// Kept in plain sorted order (2026-12-02) so a new file goes to its own place instead of the end of the list,
+// where every parallel PR used to append and conflict. Plain code-point order, the same as `LC_ALL=C sort`.
+const outOfOrder = listed.findIndex((f, i) => i > 0 && listed[i - 1] >= f);
+assert.strictEqual(outOfOrder, -1, 'tests/index-assets.txt must stay sorted (and without duplicates): put "' + listed[outOfOrder] + '" in its alphabetical place');
 console.log('index-assets-guard: OK (' + listed.length + ' files)');

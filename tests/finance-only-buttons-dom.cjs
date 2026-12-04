@@ -1,3 +1,4 @@
+// ci:fast
 // «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000) — rule 9: a button the server refuses for a role is not shown.
 // «التعاقدات والتصحيحات» (reception-controls.js) and «طلبات مستنية موافقة» (today-review-inbox.js): on money kinds, «مراجعة مستقلة» /
 // «اعتماد» / «رفض» show only for super_admin / general_manager / financial_manager; a reception user with the workspace 'review'

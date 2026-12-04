@@ -1,0 +1,57 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>صافي ربح الليدز بعد المستلزمات والإعلانات — تصور</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<style>
+body{background:#e9edf5;margin:0;padding:24px 12px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:16px}
+.cap{margin:0;color:#3B4658;font-size:13px;line-height:1.8}
+.box{background:#fff;border-radius:16px;padding:16px;border:1px solid #D5DEEE;display:grid;gap:12px}
+.box h3{margin:0;color:#0F369D;font-size:16px}.box h3 small{color:#5b6577;font-weight:400;font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{border:1px solid #E1E6F0;border-radius:14px;padding:12px;display:grid;gap:4px;background:#FAFBFE}
+.tile span{font-size:12px;color:#5b6577}.tile b{font-size:22px;color:#16212E}.tile b small{font-size:12px;color:#5b6577;font-weight:400}
+.tile.net b{color:#2F7D5C}.tile.old{background:#F4F5F8}.tile.old b{color:#5b6577;font-size:18px}
+.who{display:inline-block;padding:1px 10px;border-radius:99px;background:#EEF3FF;color:#0F369D;font-size:11px;font-weight:400;margin-inline-start:6px;vertical-align:middle}
+.calc{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;border:1px dashed #D5DEEE;border-radius:12px;padding:10px 12px;background:#FCFDFF}
+.calc div{display:grid;gap:2px;font-size:12px;color:#5b6577}.calc b{font-size:14px;color:#16212E}.calc .neg b{color:#D0402A}.calc .new{position:relative}
+.calc .new b::after{content:" جديد";font-size:10px;color:#F15A22;font-weight:400}
+.calc .eq b{color:#2F7D5C}
+.note{margin:0;font-size:12px;color:#5b6577;line-height:1.8}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{border:1px solid #D5DEEE;background:#fff;border-radius:99px;padding:4px 14px;font:inherit;font-size:13px}
+.tabs button.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.rows{display:grid;gap:8px}
+.r{display:grid;grid-template-columns:1.3fr repeat(6,1fr);gap:8px;align-items:center;padding:10px 12px;border:1px solid #E6E8EE;border-radius:12px;font-size:13px}
+.r.h{background:#F2F4F8;border-color:#F2F4F8;font-size:12px;color:#5b6577;font-weight:700}
+.r .n{font-weight:700}.r .net{color:#2F7D5C;font-weight:700}.r .fee{color:#5b6577}.r .bad{color:#D0402A;font-weight:700}
+@media(max-width:640px){.tiles{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr 1fr}.r{grid-template-columns:1fr 1fr}.r .n{grid-column:1/-1}.r.h{display:none}.r>div[data-l]::before{content:attr(data-l) " ";color:#5b6577;font-size:11px;display:block}}
+</style></head><body><div class="wrap">
+<p class="cap">تصور مبدئي (بيانات تجريبية) — «لوحة الإدارة» في إدارة الليدز بعد إضافة تكلفة المستلزمات وتكلفة الإعلانات إلى حساب صافي ربح المركز.</p>
+
+<div class="box"><h3>لوحة الإدارة <span class="who">متاحة للمدير العام ومدير النظام فقط</span></h3>
+ <div class="tiles">
+  <div class="tile"><span>حجوزات العملاء المحتملين</span><b>42</b></div>
+  <div class="tile"><span>إجمالي الإيرادات المحصّلة</span><b>38,450 <small>ج.م</small></b></div>
+  <div class="tile net"><span>صافي ربح المركز</span><b>14,350 <small>ج.م</small></b></div>
+  <div class="tile old"><span>فواتير مسجّلة يدويًا</span><b>6,200 <small>ج.م</small></b></div>
+ </div>
+ <div class="calc">
+  <div><span>الإيرادات المحصّلة</span><b>38,450</b></div>
+  <div class="neg"><span>مستحقات الأطباء</span><b><bdi dir="ltr">−13,050</bdi></b></div>
+  <div class="neg"><span>عمولات المنصات والإحالة</span><b><bdi dir="ltr">−3,500</bdi></b></div>
+  <div class="neg new"><span>تكلفة المستلزمات</span><b><bdi dir="ltr">−1,800</bdi></b></div>
+  <div class="neg new"><span>تكلفة الإعلانات</span><b><bdi dir="ltr">−5,750</bdi></b></div>
+  <div class="eq"><span>صافي ربح المركز</span><b>14,350</b></div>
+ </div>
+ <p class="note"><b>تكلفة المستلزمات:</b> تكلفة شراء كل المستلزمات التي صُرفت في زيارات العملاء المحتملين، سواء كانت داخلة في سعر الخدمة أو مُحاسبًا عليها منفصلة. <b>تكلفة الإعلانات:</b> كل ما صُرف على الحملات الإعلانية في الفترة المحددة، حتى لو لم يحجز أغلب العملاء القادمين منها.</p>
+</div>
+
+<div class="box"><h3>توزيع الإيرادات <small>— للفترة المحددة أعلاه</small></h3>
+ <div class="tabs"><button type="button">حسب الموظف</button><button type="button">حسب القسم</button><button type="button">حسب مصدر التواصل</button><button class="on" type="button">حسب الحملة الإعلانية</button></div>
+ <div class="rows">
+  <div class="r h"><div>الحملة الإعلانية</div><div>عدد الحجوزات</div><div>الإيرادات المحصّلة</div><div>مستحقات الأطباء والعمولات</div><div>المستلزمات</div><div>الإعلانات</div><div>صافي ربح المركز</div></div>
+  <div class="r"><div class="n">ليزر — نوفمبر</div><div data-l="الحجوزات">20</div><div data-l="المحصّل">21,000</div><div data-l="الأطباء والعمولات" class="fee">9,400</div><div data-l="المستلزمات" class="fee">1,200</div><div data-l="الإعلانات" class="fee">3,500</div><div data-l="الصافي" class="net">6,900</div></div>
+  <div class="r"><div class="n">علاج طبيعي — نوفمبر</div><div data-l="الحجوزات">6</div><div data-l="المحصّل">2,400</div><div data-l="الأطباء والعمولات" class="fee">1,600</div><div data-l="المستلزمات" class="fee">150</div><div data-l="الإعلانات" class="fee">2,250</div><div data-l="الصافي" class="bad"><bdi dir="ltr">−1,600</bdi></div></div>
+  <div class="r"><div class="n">دون حملة إعلانية</div><div data-l="الحجوزات">16</div><div data-l="المحصّل">15,050</div><div data-l="الأطباء والعمولات" class="fee">5,550</div><div data-l="المستلزمات" class="fee">450</div><div data-l="الإعلانات" class="fee">0</div><div data-l="الصافي" class="net">9,050</div></div>
+ </div>
+ <p class="note">تظهر الحملة ذات الصافي السالب باللون الأحمر: مصروفها أكبر من إيراداتها. وفي التوزيع حسب الموظف أو القسم أو مصدر التواصل، يتحمّل كل عميل نصيبه من مصروف حملته (مصروف الحملة ÷ عدد عملائها في الفترة)، والعملاء دون حملة إعلانية نصيبهم صفر.</p>
+</div>
+</div></body></html>

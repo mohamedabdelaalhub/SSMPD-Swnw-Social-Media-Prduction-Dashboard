@@ -40,6 +40,6 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  const item2=[...w.document.querySelectorAll('.rx-ab-modal .rx-ab-item')].find(x=>x.querySelector('[data-ab-svc]'));
  item2.querySelector('[data-ab-svc]').value='k1';item2.querySelector('[data-ab="service"]').click();for(let i=0;i<20&&!loads;i++)await tick();
  assert.deepEqual(calls.filter(x=>x[1].p_action==='set_service').at(-1)[1].p_payload,{id:'e1',service_id:'k1'});assert.equal(loads,1,'reloaded after success');
- const html=fs.readFileSync('index.html','utf8');assert.match(html,/reception-auto-book\.js\?v=consult-guard-20261126-1/);
+ const html=fs.readFileSync('index.html','utf8');assert.match(html,/reception-auto-book\.js\?v=masa-booking-actions-20261202-1/);
  console.log('PASS auto-book consult guard screen (reception, live): picker lists consultations only, note shown, set_service sent, server refusal shown.');
 })().catch(e=>{console.error(e);process.exit(1);});

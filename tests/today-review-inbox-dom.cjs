@@ -1,3 +1,4 @@
+// ci:fast
 // «تشغيل اليوم» reviewer inbox (today-review-inbox.js): renders the treasury / shifts / requests cards for a reviewer, decisions go to the
 // EXISTING RPCs with a mandatory note, a decided item disappears, own items show without «اعتماد», badge on the tab, empty state, and
 // nothing at all for a reception employee. Sample data only.
@@ -18,7 +19,7 @@ function fixture(){return {visible:true,can_review:true,
  counts:{total:4}};}
 const tick=(ms)=>new Promise(r=>setTimeout(r,ms||30));
 async function run(role,data){
- const dom=new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">الاستقبال والخدمات</button></div><section><div data-journey-root><div class="journey-top"><h2>تشغيل اليوم</h2></div><div data-journey-staff-host></div></div></section></body></html>',{runScripts:'outside-only',pretendToBeVisual:true});
+ const dom=new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">الاستقبال والخدمات</button></div><section><div data-journey-root><div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div data-journey-staff-host></div></div></section></body></html>',{runScripts:'outside-only',pretendToBeVisual:true,url:'https://ssmpd.test/'});
  const w=dom.window,calls=[];let current=data;
  w.SSMPDAuth={currentAdmin:{id:'a1',role}};w.SSMPDRoles={rolesOf:a=>[a.role]};w.SSMPDToast={show:()=>{},error:()=>{}};
  w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a||{}))]);if(n==='clinic_review_inbox')return Promise.resolve({data:current,error:null});return Promise.resolve({data:'ok',error:null});}}};
@@ -29,17 +30,33 @@ async function submit(t,note){const f=t.d.querySelector('.tri-modal form');f.ele
 (async()=>{
  const t=await run('financial_manager',fixture());const d=t.d;
  const box=d.querySelector('[data-review-inbox]');assert(box,'inbox mounted');
- assert.equal(box.previousElementSibling.className,'journey-top','placed right after the top bar');
+ // Owner 2026-11-30: everything sits in one fold «💰 الخزن», closed by default, with a chip in the header; never between the header and the timeline.
+ const fold=box.parentNode;assert(fold.matches('[data-tri-fold]'),'inbox lives inside the fold');assert(box.hidden,'fold closed by default');
+ const bar=fold.querySelector('[data-tri-fold-toggle]');assert.equal(bar.getAttribute('aria-expanded'),'false');
+ assert.match(bar.textContent,/الخزن/);assert.match(bar.textContent,/الرئيسية 48,250/);assert.match(bar.textContent,/1 مستنية استلام/);assert.match(bar.textContent,/3 طلبات/);
+ assert(fold.classList.contains('is-urgent')&&/1 محتاج انتباه/.test(bar.textContent),'shift with a shortage → orange bar with the count');
+ const chipB=d.querySelector('.journey-top-row [data-tri-chip]');assert(chipB,'chip in the header row');assert.equal(chipB.querySelector('b').textContent,'4');assert(chipB.classList.contains('is-urgent'),'chip orange when urgent');
+ bar.click();assert(!box.hidden,'bar opens the fold');assert.equal(bar.getAttribute('aria-expanded'),'true');assert.equal(t.w.localStorage.getItem('ssmpd.triFold.a1'),'1','open state remembered for this user');
+ bar.click();assert(box.hidden,'bar closes it again');assert.equal(t.w.localStorage.getItem('ssmpd.triFold.a1'),'0');
+ {let sc=null;t.w.scrollTo=o=>{sc=o;};chipB.click();assert(!box.hidden,'header chip opens the fold');assert(sc&&typeof sc.top==='number','and scrolls to it');}
  assert(d.querySelector('[data-tri-treasury]').textContent.includes('48,250'),'treasury balance in English digits');
  assert(d.querySelector('[data-tri-shifts]').textContent.includes('عجز 50'),'shift shows the shortage');
- const reqs=d.querySelector('[data-tri-requests]');assert(reqs.textContent.includes('طلبات مستنية موافقة'));
+ // owner «عايز الورديات زرار برضه»: each long group is one closed button with its count (orange + ⚠ when urgent), remembered per user
+ const gS=d.querySelector('[data-tri-grp="shifts"]'),gR=d.querySelector('[data-tri-grp="requests"]');
+ assert(gS&&gR,'groups are buttons');assert.equal(gS.getAttribute('aria-expanded'),'false');assert(d.querySelector('[data-tri-shifts]').closest('.tri-grp-body').hidden,'shifts closed by default');
+ assert(gS.textContent.includes('ورديات مستنية استلام')&&gS.querySelector('.tri-cnt').textContent==='1'&&/⚠ 1/.test(gS.textContent),'shifts button: count + ⚠');
+ assert(gS.closest('.tri-grp').classList.contains('is-urgent'));assert(d.querySelector('[data-tri-treasury]')&&!d.querySelector('[data-tri-treasury]').closest('.tri-grp-body'),'main treasury stays a visible card');
+ gS.click();assert(!d.querySelector('[data-tri-shifts]').closest('.tri-grp-body').hidden,'button opens the shifts');assert.equal(t.w.localStorage.getItem('ssmpd.triFold.a1.shifts'),'1','remembered');
+ d.querySelector('[data-tri-grp="requests"]').click();
+ const reqs=d.querySelector('[data-tri-grp-sec="requests"]');assert(reqs.textContent.includes('طلبات مستنية موافقة'));assert(!d.querySelector('[data-tri-requests]').closest('.tri-grp-body').hidden);
  assert.equal(reqs.querySelector('.tri-cnt').textContent,'3','count excludes own request');
  const mine=reqs.querySelector('[data-tri-item="rx_request:q4"]');assert(!mine.querySelector('[data-tri-do="approve"]')&&mine.textContent.includes('لازم حد تاني'),'own item has no approve');
  assert.equal(d.querySelector('[data-tri-badge]').textContent,'4','badge = 3 requests + 1 shift');
  assert(!/[٠-٩]/.test(box.textContent),'English digits only');
  // owner 2026-11-22: opening the tab while something waits jumps to the inbox (scroll + one flash)
+ fold.querySelector('[data-tri-fold-toggle]').click();assert(box.hidden);
  {let scrolled=null;t.w.scrollTo=o=>{scrolled=o;};d.querySelector('#tabs-bar [data-tab="reception_services"]').click();for(let i=0;i<40&&!scrolled;i++)await tick(20);
-  assert(scrolled&&typeof scrolled.top==='number','scrolled to «اللي مستنيك»');assert(box.classList.contains('tri-flash'),'inbox flashes once');}
+  assert(scrolled&&typeof scrolled.top==='number','scrolled to «اللي مستنيك»');assert(box.classList.contains('tri-flash'),'inbox flashes once');assert(!box.hidden,'the jump opens a closed fold');}
  // approve the reception request: the note is mandatory, then the existing RPC is called and the item disappears
  d.querySelector('[data-tri-key="rx_request:q1"][data-tri-do="approve"]').click();
  assert(d.querySelector('.tri-modal').textContent.includes('اللي هيحصل'),'dialog explains the effect');
@@ -73,16 +90,21 @@ async function submit(t,note){const f=t.d.querySelector('.tri-modal form');f.ele
   it.querySelector('[data-tri-do="reject"]').click();assert.match(d.querySelector('.tri-modal').textContent,/الملاحظة \(إجباري\)/);
   await submit(t,'الإيصال مش واضح');
   const cc=t.calls.filter(c=>c[0]==='clinic_reception_command').pop();assert.deepEqual([cc[1].p_action,cc[1].p_payload],['cross_payment_review',{id:'cp1',approve:false,note:'الإيصال مش واضح'}]);}
+ {const v=fixture();v.shifts=[Object.assign({},v.shifts[0],{id:'g1',register:'خزنة الاستقبال',difference:0}),Object.assign({},v.shifts[0],{id:'g2',register:'خزنة الصيدلية',cashier:'هالة',difference:0})];v.requests=[];t.set(v);t.w.SSMPDReviewInbox.load(true);
+  for(let i=0;i<40&&!d.querySelector('[data-tri-item="shift:g2"]');i++)await tick(20);
+  assert.deepEqual([...d.querySelectorAll('[data-tri-shifts] .tri-reg')].map(x=>x.textContent),['خزنة الاستقبال','خزنة الصيدلية'],'several registers → small headings');
+  assert(d.querySelector('[data-tri-item="shift:g2"] [data-tri-do="approve"]'),'each line keeps its own «استلام»');}
  t.set(fixture());
  // the board repaints its root → the inbox comes back
- d.querySelector('[data-journey-root]').innerHTML='<div class="journey-top"></div>';await tick();
+ d.querySelector('[data-journey-root]').innerHTML='<div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div class="journey-layout"></div>';for(let i=0;i<20&&!d.querySelector('[data-tri-chip]');i++)await tick(20);
  assert(d.querySelector('[data-review-inbox]'),'remounted after the board re-render');
+ assert(d.querySelector('[data-tri-fold]').previousElementSibling.matches('.journey-layout'),'fold goes BELOW the timeline');assert(d.querySelector('.journey-top-row [data-tri-chip]'),'chip comes back after the header re-render');
  t.w.SSMPDReviewInbox.stop();t.w.close();
  // empty state
  const e=await run('accountant',{visible:true,can_review:true,treasury:null,shifts:[],open_shifts:[],handovers:[],requests:[],counts:{total:0}});
  assert(e.d.querySelector('[data-tri-empty]').textContent.includes('مفيش حاجة مستنياك'));assert(!e.d.querySelector('[data-tri-badge]'));e.w.SSMPDReviewInbox.stop();e.w.close();
  // reception: no inbox and no RPC call
  const rc=await run('reception',fixture());assert(!rc.d.querySelector('[data-review-inbox]'));assert(!rc.calls.length,'no RPC for reception');rc.w.SSMPDReviewInbox.stop();rc.w.close();
- console.log('PASS today review inbox DOM: treasury/shifts/requests for reviewers, mandatory note, existing RPCs (reception request, desk payout, finance request, reception shift), decided item disappears, own item without approve, badge, empty state, remount, nothing for reception.');
+ console.log('PASS today review inbox DOM: groups as closed buttons with counts (remembered), fold «💰 الخزن» closed by default below the timeline (bar + header chip, orange when urgent, remembered per user, tab jump opens it), treasury/shifts/requests for reviewers, mandatory note, existing RPCs (reception request, desk payout, finance request, reception shift), decided item disappears, own item without approve, badge, empty state, remount, nothing for reception.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

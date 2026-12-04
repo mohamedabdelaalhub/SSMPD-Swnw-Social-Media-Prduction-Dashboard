@@ -66,7 +66,7 @@
 
   function workerHealthSectionHtml() {
     var h = workerHealth();
-    var colorVar = h.color === "green" ? "var(--c-positive,#2F7D5C)" : h.color === "yellow" ? "#c98a00" : "var(--c-negative,#D0402A)";
+    var colorVar = h.color === "green" ? "var(--c-positive)" : h.color === "yellow" ? "#c98a00" : "var(--c-negative,#D0402A)";
     var lr = h.lastRun, ls = h.lastSuccess;
     return '<div class="section"><h3>حالة وكيل الإعلانات</h3>' +
       '<div style="font-size:16px;font-weight:bold;color:' + colorVar + ';margin-bottom:8px;">' + h.label + '</div>' +

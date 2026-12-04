@@ -52,7 +52,7 @@ button.journey-metric.is-alert strong{color:#b42318}
 .journey-card.is-compact[data-status=on_the_way]{--st:#6D4AD6}
 .journey-card.is-compact:is([data-status=waiting],[data-status=called],[data-status=arrived]){--st:#0F369D}
 .journey-card.is-compact:is([data-status=in_service],[data-status=on_hold]){--st:#1C4FC7}
-.journey-card.is-compact:is([data-status=completed]){--st:#2F7D5C}
+.journey-card.is-compact:is([data-status=completed]){--st:var(--c-positive)}
 .journey-card.is-compact:is([data-status=no_show],[data-status=cancelled]){--st:#D0402A}
 .journey-chip{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--st) 35%,#fff);border-radius:999px;background:color-mix(in srgb,var(--st) 9%,rgba(255,255,255,.75));box-shadow:0 4px 12px rgba(15,54,157,.06),inset 0 1px 0 rgba(255,255,255,.9);color:#16212E;font:inherit;font-size:14px;font-weight:700;text-align:start;cursor:pointer;transition:background-color .2s,color .2s,transform .15s}
 .journey-chip:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--st)}
@@ -101,7 +101,7 @@ button.journey-metric.is-alert strong{color:#b42318}
 .journey-card-detail .journey-more[open]>summary{margin-inline-start:auto}
 .journey-card-detail .journey-more-menu{position:static;inset:auto;margin-top:6px;box-shadow:none;min-width:0;width:100%}
 /* Owner 2026-11-17: channel tag on bookings from واتساب / الموقع / البوابة / فيزيتا. */
-.journey-src{flex:none;margin-inline-start:auto;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:7px;background:#E8F5EE;color:#2F7D5C}
+.journey-src{flex:none;margin-inline-start:auto;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:7px;background:#E8F5EE;color:var(--c-positive)}
 .journey-src-website{background:#EEF2FB;color:#0F369D}.journey-src-portal,.journey-src-patient_portal{background:#FFF1EA;color:#B5410F}.journey-src-vezeeta{background:#F2F4F7;color:#344054}
 /* ---- Owner 2026-11-17: calmer «تشغيل اليوم» (approved mockup): compact sticky top, one chip strip, small doctor strip, patients by hour. ---- */
 .journey-v3{gap:10px}
@@ -140,7 +140,10 @@ button.journey-metric.is-alert strong{color:#b42318}
 .journey-v3 .journey-hour-names{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .journey-v3 .journey-hour .journey-card.is-compact{flex:0 1 auto;max-width:100%}
 .journey-v3 .journey-hour .journey-card.is-compact .journey-chip{width:auto;min-height:32px;border-radius:999px}
-.journey-v3 .journey-hour .journey-card.is-open{flex-basis:100%}
+/* owner 2026-11-30 «مفروض يفتح من نجلاء نفسها»: the tapped pill stays where it is on its line; only its details take the next full line
+   (the open card no longer jumps below the other names of the same hour) */
+.journey-v3 .journey-hour .journey-card.is-open{display:contents}
+.journey-v3 .journey-hour .journey-card.is-open>.journey-card-detail{flex:0 0 100%;max-width:100%;box-sizing:border-box;border:1px solid var(--border,#e4e7ec);border-radius:14px;padding:12px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .journey-v3 .journey-hour .journey-card.is-open .journey-chip{width:auto}
 .journey-v3 .journey-layout{display:grid;gap:12px}
 @media(max-width:520px){.journey-v3 .journey-hour{grid-template-columns:52px minmax(0,1fr)}.journey-v3 .journey-top-row h2{font-size:17px}}
@@ -157,7 +160,7 @@ button.journey-metric.is-alert strong{color:#b42318}
 .journey-pay-due:hover{background:#D9481A}
 .journey-pay-due:focus-visible{outline:3px solid #0F369D;outline-offset:2px}
 .journey-pay-due.is-static{cursor:default;box-shadow:none}
-.journey-pay-done{background:#2F7D5C;color:#fff}
+.journey-pay-done{background:var(--c-positive);color:#fff}
 /* doctor + status filters (owner 2026-11-22) — same markup as the booking list */
 .journey-tools-filters{gap:6px}.journey-tools-filters label{font-size:12px;gap:2px;min-width:0}
 .journey-tools-filters input,.journey-tools-filters select{min-height:38px;font-size:14px;padding:4px 10px}
@@ -224,3 +227,7 @@ button.journey-metric.is-alert strong{color:#b42318}
 /* «محتاج تختار الخدمة» (owner 2026-11-27, 20261127310000): Masa booking without a clear service — «وصل» asks for it first */
 .journey-chip-later{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#FFF1EA;color:#B4400F;border:1px solid #F7C9B3;font-size:11.5px;font-weight:800;white-space:nowrap}
 .journey-later-warn{background:#FFF8F4;border:1px solid #F7C9B3;border-radius:10px;padding:8px 10px;color:#7A2E0B}
+/* owner 2026-11-30 «ايه الخرا دا»: a chip with a long tag (e.g. «خصم 30% · نقابة المعلمين») squeezed the patient name to one letter per line
+   and the pill became a circle. The name never shrinks below its own width (up to the whole chip); the extra tags shrink and end with «…». */
+.journey-v3 .journey-hour .journey-chip .journey-chip-name{flex:1 1 auto!important;min-width:0!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
+.journey-v3 .journey-hour .journey-chip>*:not(.journey-chip-name):not(.journey-chip-time){flex:0 100 auto;min-width:2.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

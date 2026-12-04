@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128140000 (owner 2026-11-28 «سعر التكلفة يظهر فقط للمحاسب والمدير المالي، المالك، السوبر ادمن»): head-nursing reports and the
 // store screen of nursing / reception staff, with the reply the server now sends them (no cost keys, can_see_cost:false).
 const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');

@@ -23,7 +23,7 @@
 .hrn-row small{color:#667085;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 .hrn-n{min-width:34px;height:30px;border-radius:999px;background:#FFF1E0;color:#9A4E00;font-weight:700;display:grid;place-items:center;padding:0 10px;font-variant-numeric:tabular-nums}
 .hrn-row .btn{min-height:40px;white-space:nowrap}
-.hrn-done{color:#2F7D5C;margin:0}
+.hrn-done{color:var(--c-positive);margin:0}
 .hrn-loading{color:#667085;font-size:12px;margin:0}
 .wn-panel.hrn-reviews{border:0;padding:0;margin-top:18px;background:transparent}
 .hrn-sub-h{font-size:16px;margin:0 0 8px;color:#16212E}

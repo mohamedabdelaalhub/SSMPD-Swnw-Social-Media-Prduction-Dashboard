@@ -1279,8 +1279,10 @@
     uploadLeadInvoice: function (formData) {
       return edgeFetchForm("lead-invoice-upload", formData);
     },
+    // «فصل الأرقام المالية» (2026-12-01): through public.lead_invoice_rows — same visibility as before, the amount only for
+    // money roles (super / GM / financial manager / accountant / reception); newest first like before
     listLeadInvoices: function (leadId) {
-      return handle(client.from("lead_invoices").select("*").eq("lead_id", leadId).order("uploaded_at", { ascending: false }));
+      return handle(client.rpc("lead_invoice_rows", { p_lead: leadId })).then(function (rows) { return rows || []; });
     },
 
     // ---------- لوحة الشكر (kudos) ----------
@@ -1531,6 +1533,7 @@
     financeCashVouchers: function(from,to,offset){return handle(client.rpc('clinic_finance_cash_vouchers',{p_from:from,p_to:to,p_offset:offset||0}));},
     financeCashVoucherCommand: function(action,payload,token){return handle(client.rpc('clinic_finance_cash_voucher_command',{p_action:action,p_payload:payload,p_token:token}));},
     financeSnapshot: function(from,to,offset){return handle(client.rpc('clinic_finance_snapshot',{p_from:from,p_to:to,p_offset:offset||0}));},
+    financeDoctorContractsAll: function(){return handle(client.rpc('clinic_finance_doctor_contracts_all',{}));},
     financeSaveRegister: function(id,name,limit,mode){return handle(client.rpc('clinic_finance_save_register',{p_id:id,p_name:name,p_limit:limit,p_mode:mode}));},
     receptionLinks: function(workspace){return handle(client.rpc("clinic_reception_links",{p_workspace:workspace}));},
     receptionDirectory: function(workspace,term){return handle(client.rpc("clinic_reception_directory",{p_workspace:workspace,p_term:term}));},

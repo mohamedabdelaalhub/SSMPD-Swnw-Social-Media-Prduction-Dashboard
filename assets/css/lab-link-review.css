@@ -16,14 +16,14 @@
 .ll-lab small,.ll-meta{color:#6B7788;margin:0}
 .ll-cost b{font-size:16px}
 .ll-cand{display:grid;gap:6px;border:1px solid #E4E9F2;background:#FAFCFF;border-radius:12px;padding:12px;border-inline-start:5px solid #B8C4D9}
-.ll-cand.ll-high{border-inline-start-color:#2F7D5C}
+.ll-cand.ll-high{border-inline-start-color:var(--c-positive)}
 .ll-cand.ll-med{border-inline-start-color:#C58A10}
 .ll-cand.ll-low{border-inline-start-color:#D0402A}
-.ll-cand.ll-chosen{background:#E7F3EC}
+.ll-cand.ll-chosen{background:var(--c-positive-tint)}
 .ll-cand-main{display:grid;gap:2px}
 .ll-cand-main small{color:#6B7788}
 .ll-cand-money{display:flex;gap:16px;flex-wrap:wrap}
-.ll-gain b{color:#2F7D5C}
+.ll-gain b{color:var(--c-positive)}
 .ll-loss b{color:#D0402A}
 .ll-badges,.ll-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ll-pill{border-radius:999px;background:#EDF1F7;color:#33415C;padding:3px 10px;font-size:12px}

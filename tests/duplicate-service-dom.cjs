@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128180000 «تنبيه الخدمة المكررة» (owner 2026-11-28): the real reception screen + the real server functions (PGlite), as a
 // RECEPTION member (admin 3). «أثناء التسجيل» (owner 2026-11-28): the window opens the MOMENT the service is chosen, before «حفظ».
 // The guard does not depend on the workspace mode; this DOM harness boots the trial workspace (a

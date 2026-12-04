@@ -1,6 +1,6 @@
 /* تاب «التدريب والتقييم» — كل القواعد تحت .te-page / .te-overlay / .te-dialog فقط (بدون selectors عامة).
-   الألوان: #0F369D أساسي · #F15A22 تنبيه (نادر) · #16212E نص · #2F7D5C إيجابي · #D0402A سلبي. الخطوط من الموقع. */
-.te-page{--te-ink:#16212E;--te-blue:#0F369D;--te-orange:#F15A22;--te-pos:#2F7D5C;--te-neg:#D0402A;--te-line:#E3E8F2;--te-mute:#6B7688;
+   الألوان: #0F369D أساسي · #F15A22 تنبيه (نادر) · #16212E نص · var(--c-positive) إيجابي · #D0402A سلبي. الخطوط من الموقع. */
+.te-page{--te-ink:#16212E;--te-blue:#0F369D;--te-orange:#F15A22;--te-pos:var(--c-positive);--te-neg:#D0402A;--te-line:#E3E8F2;--te-mute:#6B7688;
   max-width:980px;margin:0 auto;padding:16px;direction:rtl;color:var(--te-ink);line-height:1.8;min-width:0}
 .te-page *,.te-dialog *{box-sizing:border-box}
 .te-page h2,.te-page h3,.te-page h4,.te-dialog h3{margin:0;color:var(--te-blue);line-height:1.5}
@@ -19,7 +19,7 @@
 .te-card{background:#fff;border:1px solid var(--te-line);border-radius:16px;box-shadow:0 1px 3px rgba(22,33,46,.05);padding:20px;margin-bottom:16px;min-width:0}
 .te-muted{color:var(--te-mute)}
 .te-warn{color:#B53E0E;background:rgba(241,90,34,.08);border:1px solid rgba(241,90,34,.3);border-radius:12px;padding:10px 14px}
-.te-ok{color:var(--te-pos);background:rgba(47,125,92,.08);border:1px solid rgba(47,125,92,.28);border-radius:12px;padding:10px 14px}
+.te-ok{color:var(--te-pos);background:rgba(0,176,189,.08);border:1px solid rgba(0,176,189,.28);border-radius:12px;padding:10px 14px}
 .te-err{color:var(--te-neg);background:rgba(208,64,42,.07);border:1px solid rgba(208,64,42,.28);border-radius:12px;padding:10px 14px;margin:10px 0 0}
 .te-err[hidden],.te-answer[hidden]{display:none}
 .te-note{display:inline-block;font-size:12px;color:var(--te-mute);margin-inline-start:6px}
@@ -28,9 +28,9 @@
   background:rgba(107,118,136,.12);color:#4A5566}
 .te-chip[data-status=assigned]{background:rgba(15,54,157,.1);color:#0F369D}
 .te-chip[data-status=in_progress]{background:rgba(241,90,34,.12);color:#B53E0E}
-.te-chip[data-status=submitted]{background:rgba(47,125,92,.12);color:#256448}
+.te-chip[data-status=submitted]{background:rgba(0,176,189,.12);color:#256448}
 .te-chip[data-status=interviewing]{background:rgba(15,54,157,.1);color:#0B2A7A}
-.te-chip[data-status=decided],.te-chip[data-status=done]{background:rgba(47,125,92,.14);color:#256448}
+.te-chip[data-status=decided],.te-chip[data-status=done]{background:rgba(0,176,189,.14);color:#256448}
 .te-chip[data-status=cancelled]{background:rgba(208,64,42,.1);color:#B0341F}
 .te-chip[data-status=todo]{background:rgba(107,118,136,.12);color:#4A5566}
 
@@ -68,11 +68,11 @@
 .te-case p:last-child{margin:0}
 .te-dd{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
 .te-do,.te-dont{border-radius:12px;padding:12px 16px;min-width:0}
-.te-do{background:rgba(47,125,92,.07);border:1px solid rgba(47,125,92,.28)}.te-do h4{color:var(--te-pos)}
+.te-do{background:rgba(0,176,189,.07);border:1px solid rgba(0,176,189,.28)}.te-do h4{color:var(--te-pos)}
 .te-dont{background:rgba(208,64,42,.06);border:1px solid rgba(208,64,42,.26)}.te-dont h4{color:var(--te-neg)}
 .te-do ul,.te-dont ul{margin:0}
 .te-check{background:#FAFBFD;border:1px solid var(--te-line);border-radius:12px;padding:14px 16px}
-.te-answer{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:rgba(47,125,92,.08);color:#1F5E44}
+.te-answer{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:rgba(0,176,189,.08);color:#1F5E44}
 .te-sum{margin:20px 0 14px;padding:12px 16px;border-radius:12px;background:#F4F6FB;border:1px solid var(--te-line)}
 .te-article>.btn{margin-top:4px}
 
@@ -132,7 +132,7 @@
 }
 
 /* PR 3: exam result view (owner / reviewer) */
-.te-page .te-chip[data-grade=strong]{background:#E6F3EC;color:#2F7D5C}
+.te-page .te-chip[data-grade=strong]{background:var(--c-positive-tint);color:var(--c-positive)}
 .te-page .te-chip[data-grade=medium]{background:#FFF3EC;color:#8A3A12}
 .te-page .te-chip[data-grade=weak]{background:#FCEDEA;color:#B23A26}
 .te-page .te-flag{color:#B23A26;font-weight:600}
@@ -158,13 +158,13 @@
 .te-page .te-bank{margin:10px 0 0;padding-inline-start:22px;display:grid;gap:14px}
 .te-page .te-bank-opts{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
 .te-page .te-bank-opts li{border-radius:8px;padding:6px 10px;background:#F8FAFC;border-inline-start:3px solid #E4E9F2}
-.te-page .te-bank-opts li[data-points="2"]{background:#E6F3EC;border-inline-start-color:#2F7D5C}
+.te-page .te-bank-opts li[data-points="2"]{background:var(--c-positive-tint);border-inline-start-color:var(--c-positive)}
 .te-page .te-bank-opts li[data-points="1"]{background:#FFF8F2;border-inline-start-color:#F15A22}
 .te-page .te-lesson{border-top:1px dashed #E4E9F2;padding-top:10px;margin-top:10px}
 .te-page .te-lesson h4{margin:0 0 4px}
 
 /* PR 5: interview sheet, role-plays, decision */
-.te-page .te-chip[data-decision=ready]{background:#E6F3EC;color:#2F7D5C}
+.te-page .te-chip[data-decision=ready]{background:var(--c-positive-tint);color:var(--c-positive)}
 .te-page .te-chip[data-decision=ready_after_training]{background:#FFF3EC;color:#8A3A12}
 .te-page .te-chip[data-decision=not_ready]{background:#FCEDEA;color:#B23A26}
 .te-page .te-iv{margin:0;padding-inline-start:22px;display:grid;gap:16px}

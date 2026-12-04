@@ -11,18 +11,18 @@
 .tri-it{display:flex;align-items:center;gap:8px;min-width:0}.tri-it b{flex:1;min-width:0;overflow-wrap:anywhere}
 .tri-amt{font-weight:700;direction:ltr;white-space:nowrap}
 .tri-kind{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#E8EEFB;color:#0F369D;white-space:nowrap}
-.tri-kind.v{background:#FDE7E3;color:#D0402A}.tri-kind.p{background:#E6F4EC;color:#2F7D5C}.tri-kind.d{background:#F1ECFA;color:#5B3FA0}.tri-kind.s{background:#FFF3E9;color:#8A3A12}
+.tri-kind.v{background:#FDE7E3;color:#D0402A}.tri-kind.p{background:var(--c-positive-tint);color:var(--c-positive)}.tri-kind.d{background:#F1ECFA;color:#5B3FA0}.tri-kind.s{background:#FFF3E9;color:#8A3A12}
 .tri-sub{font-size:12px;color:#5b6577}
-.tri-neg{color:#D0402A;font-weight:700}.tri-pos{color:#2F7D5C;font-weight:700}
+.tri-neg{color:#D0402A;font-weight:700}.tri-pos{color:var(--c-positive);font-weight:700}
 .tri-why{font-size:12px;color:#3B4658;background:#F4F7FC;border-radius:8px;padding:6px 8px}
 .tri-details{font-size:12px;color:#8A3A12;background:#FFF3E9;border-radius:8px;padding:6px 8px}
 .tri-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tri-acts .btn{padding:6px 12px;font-size:13px}
-.btn.tri-ok{background:#2F7D5C;border-color:#2F7D5C;color:#fff;font-weight:700}
+.btn.tri-ok{background:var(--c-positive);border-color:var(--c-positive);color:#fff;font-weight:700}
 .btn.tri-no{color:#D0402A;border-color:#F3C7BF;background:#fff}
 .tri-mine{font-size:12px;color:#8a93a3}
 .tri-ro{opacity:.75}
-.tri-empty{background:#fff;border:1px dashed #D5DEEE;border-radius:16px;padding:14px;text-align:center;color:#2F7D5C;font-weight:700}
+.tri-empty{background:#fff;border:1px dashed #D5DEEE;border-radius:16px;padding:14px;text-align:center;color:var(--c-positive);font-weight:700}
 .tri-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-inline-start:6px;border-radius:99px;background:#F15A22;color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
 .tri-modal{position:fixed;inset:0;background:rgba(22,33,46,.45);display:grid;place-items:center;padding:16px;z-index:9999}
 .tri-box{background:#fff;border-radius:18px;padding:16px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:10px}
@@ -35,3 +35,48 @@
 /* owner 2026-11-22: opening the tab with something waiting scrolls here and flashes the inbox once */
 .tri.tri-flash{box-shadow:0 0 0 3px #F15A22;border-radius:16px}
 @media (prefers-reduced-motion:no-preference){.tri{transition:box-shadow .4s}}
+/* Owner 2026-11-30: all treasury cards folded into one bar «💰 الخزن» under the timeline + a small chip in the header */
+.tri-fold{margin:14px 0;border:1px solid rgba(15,54,157,.14);border-radius:16px;background:#fff;overflow:hidden}
+.tri-fold[hidden]{display:none}
+.tri-fold-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;min-height:48px;padding:10px 14px;border:0;background:transparent;font:inherit;font-size:14px;color:#16212E;text-align:start;cursor:pointer}
+.tri-fold-bar b{font-size:15px;color:#0F369D}
+.tri-fold-part{color:#475467;font-weight:600}
+.tri-fold-part::before{content:"·";margin-inline-end:8px;color:#98A2B3}
+.tri-fold-urgent{padding:2px 9px;border-radius:999px;background:#FDEBE3;color:#C2410C;font-size:12.5px;font-weight:700}
+.tri-fold-caret{margin-inline-start:auto;color:#0F369D;font-size:14px}
+.tri-fold.is-urgent{border-color:#F15A22;box-shadow:0 0 0 1px #F15A22 inset}
+.tri-fold.is-open .tri-fold-bar{border-bottom:1px solid rgba(15,54,157,.10)}
+.tri-fold>.tri{padding:10px}
+.tri-fold-bar:focus-visible,.tri-chip:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.tri-chip{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border:1px solid rgba(15,54,157,.18);border-radius:999px;background:#fff;color:#16212E;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tri-chip b{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#0F369D;color:#fff;font-size:12px;display:inline-grid;place-items:center}
+.tri-chip.is-urgent{border-color:#F15A22;background:#FFF4EE;color:#C2410C}
+.tri-chip.is-urgent b{background:#F15A22}
+@media (max-width:370px){.tri-chip{padding:0 9px;font-size:13px}.tri-chip-tx{display:none}}
+/* Owner 2026-11-30 («الورديات يا عم، طويلة»): one short line per waiting shift */
+.tri-reg{margin:6px 2px 2px;font-size:12px;font-weight:700;color:#667085}
+.tri-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(15,54,157,.10);border-radius:12px;background:#fff;margin-top:6px}
+.tri-row[hidden]{display:none}
+.tri-row.is-flag{border-color:#F7B59A;background:#FFF8F4}
+.tri-row-main{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:0;min-height:38px;padding:0;border:0;background:transparent;font:inherit;color:#16212E;text-align:start;cursor:pointer}
+.tri-row-main b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1;grid-row:1}
+.tri-row-when{font-size:12px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1/-1;grid-row:2;min-width:0}
+.tri-row-amt{font-size:14px;font-weight:700;white-space:nowrap;grid-column:2;grid-row:1}
+.tri-okmark{color:var(--c-positive,#00B0BD)}
+.tri-row .tri-details{flex-basis:100%;margin:2px 0 4px}
+.tri-row .tri-mine{font-size:12px}
+.tri .btn.tri-sm{min-height:34px;height:auto;padding:0 12px;font-size:13px;flex:none}
+.tri-row-main:focus-visible{outline:3px solid #F15A22;outline-offset:2px;border-radius:8px}
+.tri-more{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tri-q{flex:1 1 160px;min-height:34px;padding:4px 12px;border:1px solid rgba(15,54,157,.18);border-radius:999px;font:inherit;font-size:13px}
+/* Owner 2026-11-30 («عايز الورديات زرار برضه»): each long group is one closed button with its count */
+.tri-grp{padding:0!important;overflow:hidden}
+.tri-grp-bar{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border:0;background:transparent;font:inherit;color:#16212E;text-align:start;cursor:pointer}
+.tri-grp-bar h3{margin:0;font-size:15px}
+.tri-grp-bar:focus-visible{outline:3px solid #F15A22;outline-offset:-3px}
+.tri-grp.is-urgent{border-color:#F15A22!important}
+.tri-grp.is-open .tri-grp-bar{border-bottom:1px solid rgba(15,54,157,.10)}
+.tri-grp-body{padding:4px 10px 10px}
+.tri-grp-body[hidden]{display:none}
+/* phones: keep «استلام» / «اعتماد» clear of the floating shelf (46px at left:12px) */
+@media (max-width:520px){body.fd-has-dock .tri-fold>.tri{padding-inline-end:52px}}

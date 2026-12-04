@@ -25,9 +25,9 @@
 .rx-external{display:grid;gap:8px;min-width:0}.rx-external .rx-check{display:flex;gap:8px;align-items:center}.rx-external input[type=number]{max-width:100%}
 
 /* ===== تايم لاين المواعيد (2026-11-15) — هوية Swnw =====
-   ألوان الحالات: محجوز رمادي مزرق · مؤكد أخضر #2F7D5C · حضر أزرق أساسي #0F369D · انتهت الزيارة داكن #16212E
+   ألوان الحالات: محجوز رمادي مزرق · مؤكد أخضر var(--c-positive) · حضر أزرق أساسي #0F369D · انتهت الزيارة داكن #16212E
    · لم يحضر برتقالي #F15A22 · ملغي أحمر #D0402A */
-.rx-tl{--st-booked:#64748B;--st-confirmed:#2F7D5C;--st-arrived:#0F369D;--st-completed:#16212E;--st-no_show:#F15A22;--st-cancelled:#D0402A;position:relative;display:grid;gap:14px;padding-bottom:84px}
+.rx-tl{--st-booked:#64748B;--st-confirmed:var(--c-positive);--st-arrived:#0F369D;--st-completed:#16212E;--st-no_show:#F15A22;--st-cancelled:#D0402A;position:relative;display:grid;gap:14px;padding-bottom:84px}
 .rx-tl .st-booked{--st:var(--st-booked)}.rx-tl .st-confirmed{--st:var(--st-confirmed)}.rx-tl .st-arrived{--st:var(--st-arrived)}.rx-tl .st-completed{--st:var(--st-completed)}.rx-tl .st-no_show{--st:var(--st-no_show)}.rx-tl .st-cancelled{--st:var(--st-cancelled)}
 .rx-visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rx-tl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -121,9 +121,9 @@
 /* Owner 2026-11-16: «جاهزية الحجز لكل دكتور». */
 .rx-ready-sum{margin:0 0 10px;font-size:14px}
 .rx-ready-list{display:grid;gap:8px;max-height:60vh;overflow:auto}
-.rx-ready{padding:10px 12px;border-radius:12px;background:var(--glass-fill,rgba(255,255,255,.8));border:1px solid var(--glass-line,rgba(15,54,157,.10));border-inline-start:5px solid #2F7D5C}
+.rx-ready{padding:10px 12px;border-radius:12px;background:var(--glass-fill,rgba(255,255,255,.8));border:1px solid var(--glass-line,rgba(15,54,157,.10));border-inline-start:5px solid var(--c-positive)}
 .rx-ready.bad{border-inline-start-color:#D0402A}
-.rx-ready header{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.rx-ready header span{color:var(--muted,#667085);font-size:12px}.rx-ready header b{margin-inline-start:auto;font-size:12px;color:#2F7D5C}.rx-ready.bad header b{color:#D0402A}
+.rx-ready header{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.rx-ready header span{color:var(--muted,#667085);font-size:12px}.rx-ready header b{margin-inline-start:auto;font-size:12px;color:var(--c-positive)}.rx-ready.bad header b{color:#D0402A}
 .rx-ready p{margin:4px 0 0;font-size:12.5px;color:#344054}.rx-ready ul{margin:6px 0 0;padding-inline-start:18px;font-size:12.5px;color:#B42318}
 /* Owner 2026-11-16: weekly doctor schedule + walk-in. */
 .rx-week{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:8px 0}
@@ -140,7 +140,7 @@
 .ab-btn .ab-name{font-weight:700;font-size:14px}.ab-btn .ab-total{font-size:24px;line-height:1.1;color:#0F369D}.ab-btn .ab-sub{font-size:11.5px;color:#667085}
 .ab-btn .ab-need{color:#D0402A}.ab-btn.on{border-color:#0F369D;box-shadow:0 0 0 2px rgba(15,54,157,.18) inset;background:#F4F7FD}
 .ab-whatsapp .ab-name:before,.ab-website .ab-name:before,.ab-portal .ab-name:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
-.ab-whatsapp .ab-name:before{background:#2F7D5C}.ab-website .ab-name:before{background:#0F369D}.ab-portal .ab-name:before{background:#F15A22}
+.ab-whatsapp .ab-name:before{background:var(--c-positive)}.ab-website .ab-name:before{background:#0F369D}.ab-portal .ab-name:before{background:#F15A22}
 .ab-btn:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
 [data-ab-panel]{margin-top:10px}[data-ab-panel] h5{margin:10px 0 6px;font-size:13px;color:#667085}
 .ab-row{padding:8px 10px;border-radius:12px;border:1px solid rgba(15,54,157,.10);background:#fff;margin-bottom:6px;font-size:13px}.ab-row.warn{border-color:#F15A22;background:#FFF6F1}
@@ -295,5 +295,66 @@
 .rx-collect-once{margin:8px 0;padding:10px 12px;border-radius:12px;background:#FEF3F2;border:1px solid rgba(208,64,42,.35);color:#7A271A}
 .rx-collect-once p{margin:0 0 8px;font-weight:700;line-height:1.6}
 .rx-collect-once-btns{display:flex;gap:8px;flex-wrap:wrap}
-.ab-pay{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#F1F4F8;color:#525B6F;white-space:nowrap}.ab-pay.ok{background:#E6F2EC;color:#2F7D5C}.ab-pay.wait{background:#FFF3E0;color:#8A4B00}
+.ab-pay{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#F1F4F8;color:#525B6F;white-space:nowrap}.ab-pay.ok{background:var(--c-positive-tint);color:var(--c-positive)}.ab-pay.wait{background:#FFF3E0;color:#8A4B00}
 .ab-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.ab-chip{padding:6px 12px;border-radius:999px;border:1px solid #D5DEEE;background:#F1F4F8;font:inherit;font-size:13px;min-height:44px;cursor:pointer}.ab-chip.on{background:#0F369D;color:#fff;border-color:#0F369D}
+/* Owner 2026-11-30: today orange in the week strip; compact one-line chips + filter pills with a searchable popover */
+.rx-tl-wd.today span,.rx-tl-wd.today b{color:#F15A22;font-weight:800}
+.rx-tl-wd.today{box-shadow:inset 0 0 0 2px #F15A22}
+.rx-tl-wd.on:not(.today){background:#eef2fb}
+.rx-tl-wd.on.today{background:#F15A22;box-shadow:none}
+.rx-tl-wd.on.today span,.rx-tl-wd.on.today b{color:#fff}
+.rx-tl-wd.on.today i{background:#fff}
+.rx-tl-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}
+.rx-tl-chips{flex-wrap:nowrap;gap:6px}
+.rx-tl-chips .rx-tl-stat{flex:1 1 0;min-width:0;justify-content:center;padding:5px 6px;white-space:nowrap}
+.rx-tl-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:relative}
+.rx-tl-tools .rx-tl-search{display:block;flex:1 1 140px;min-width:120px}
+.rx-tl-tools .rx-tl-search input{min-height:38px;padding:6px 12px;border-radius:999px}
+.rx-tl-pair{display:flex;gap:6px;flex:none}
+.rx-tl-pill{position:static;display:inline-flex;align-items:center;border:1px solid rgba(15,54,157,.18);border-radius:999px;background:#fff;min-height:38px}
+.rx-tl-pillbtn{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#16212E;padding:6px 12px;min-height:38px;border-radius:999px;cursor:pointer;white-space:nowrap;max-width:46vw}
+.rx-tl-pilltx{overflow:hidden;text-overflow:ellipsis}
+.rx-tl-pill.is-set{background:#0F369D;border-color:#0F369D}
+.rx-tl-pill.is-set .rx-tl-pillbtn{color:#fff;padding-inline-end:4px}
+.rx-tl-pillx{border:0;background:rgba(255,255,255,.18);color:#fff;width:26px;height:26px;border-radius:50%;margin-inline-end:6px;font-size:12px;cursor:pointer;display:grid;place-items:center}
+.rx-tl-pillx[hidden]{display:none}
+.rx-tl-pillbtn:focus-visible,.rx-tl-pillx:focus-visible,.rx-tl-popopt:focus-visible,.rx-tl-popx:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.rx-tl-pop{position:absolute;top:calc(100% + 6px);inset-inline:0;z-index:40;width:auto;max-width:420px;margin-inline-start:auto;display:grid;gap:8px;padding:10px;border-radius:16px;background:#fff;border:1px solid rgba(15,54,157,.14);box-shadow:0 18px 40px rgba(15,54,157,.18)}
+.rx-tl-pophead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rx-tl-pophead b{font-size:14px;color:#16212E}
+.rx-tl-popx{border:0;background:#f2f4f7;color:#16212E;width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer}
+.rx-tl-popq{width:100%;box-sizing:border-box;min-height:38px;padding:6px 12px;border:1px solid rgba(15,54,157,.18);border-radius:10px;font:inherit}
+.rx-tl-poplist{display:grid;gap:2px;max-height:260px;overflow:auto}
+.rx-tl-popopt{text-align:start;border:0;background:transparent;font:inherit;font-size:14px;padding:9px 10px;border-radius:10px;color:#16212E;cursor:pointer}
+.rx-tl-popopt:hover{background:#eef2fb}
+.rx-tl-popopt.on{background:#0F369D;color:#fff;font-weight:700}
+.rx-tl-popopt[hidden],.rx-tl-popnone[hidden]{display:none}
+.rx-tl-popnone{margin:4px;color:#667085;font-size:13px}
+@media (max-width:400px){.rx-tl-chips .rx-tl-stat{gap:3px;padding:5px 4px}.rx-tl-chips .rx-tl-stat span{font-size:12px}.rx-tl-chips .rx-tl-stat b{font-size:14px}.rx-tl-pillbtn{font-size:12.5px;padding:6px 9px}}
+/* a channel with bookings is lit up so reception notices it (owner 2026-12-01); zero stays plain */
+.ab-btn.is-live{position:relative;background:linear-gradient(135deg,#F15A22,#FF8B3D);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(241,90,34,.65)}
+.ab-btn.is-live .ab-name,.ab-btn.is-live .ab-total,.ab-btn.is-live .ab-sub{color:#fff}.ab-btn.is-live .ab-sub{opacity:.92}.ab-btn.is-live .ab-need{color:#fff;font-weight:800}
+.ab-btn.is-live::after{content:"";position:absolute;top:10px;inset-inline-start:10px;width:9px;height:9px;border-radius:50%;background:#fff;animation:abPulse 1.8s ease-out infinite}
+.ab-btn.is-live.on{box-shadow:0 0 0 3px #fff inset,0 0 0 2px #F15A22}
+@keyframes abPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.ab-btn.is-live::after{animation:none}}
+/* «مصدر الحجز إجباري» (owner 2026-12-02; mockup docs/ui-references/mockups/booking-source-required.html) */
+.rx-src{border:1px solid #E3E8F2;border-radius:12px;padding:10px 12px;margin:0;display:grid;gap:8px;min-width:0}
+.rx-src legend{font-weight:700;font-size:13px;padding:0 4px}.rx-src legend small{font-weight:400;color:#5B6676}
+.rx-req{color:var(--c-negative,#D0402A)}
+.rx-src-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rx-src-b{border:1px solid #D5DEEE;border-radius:10px;padding:7px 6px;background:#fff;font:inherit;font-size:12px;color:#16212E;cursor:pointer;min-width:0}
+.rx-src-b.is-plat{border-color:#F8D3C2;background:#FFF9F6}
+.rx-src-b.is-on{background:#0F369D;border-color:#0F369D;color:#fff;font-weight:700}
+.rx-src-b:focus-visible{outline:2px solid #F15A22;outline-offset:2px}
+.rx-src-note{margin:0;font-size:12px;color:#5B6676}
+.rx-src-err{margin:0;border:1px solid #F3C2B8;background:#FDF1EE;color:#A42D1A;border-radius:10px;padding:8px 10px;font-size:12px}
+.rx-src.is-bad .rx-src-b{border-color:#E9A495}
+@media(max-width:560px){.rx-src-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* «تحويل من دكتور» (owner 2026-12-02): teal button; the «الطبيب المحوِّل» box sits under the buttons while it is chosen */
+.rx-src-b.is-doc{border-color:#B6E9EC;background:#F2FBFC}
+.rx-src-b.is-doc.is-on{background:#0F369D;border-color:#0F369D;color:#fff}
+.rx-src .rrf.rx-src-ref{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;margin:0}
+/* «مريض الدكتور نفسه» (owner 2026-12-02): the owner doctor picker under the buttons */
+.rx-src-own{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;display:grid;gap:6px}
+.rx-src-own label{display:grid;gap:4px;font-weight:700;font-size:13px}

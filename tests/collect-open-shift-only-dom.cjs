@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-27 (reception: «جيت اسجل تحصيل… جابلي كدا» — «انتهت الوردية وهي بانتظار التسليم: لا تسجل تحصيلاً جديداً»):
 // after a handover the old shift keeps status 'open' with ended_at set until the main treasury confirms the receipt. The collect window's
 // «وردية الكاش أو الفيزا» must list and auto-pick only the shift still running (status open AND no ended_at). Real paintShifts() + real

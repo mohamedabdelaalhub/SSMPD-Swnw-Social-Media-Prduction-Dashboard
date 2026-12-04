@@ -70,5 +70,25 @@ function arrival(root,appt,ctx){var data=ctx&&ctx.data;if(!root||!appt||!appt.se
 
 function tag(a){return a&&a.service_later?'<span class="rx-later-tag">'+LABEL+'</span>':'';}
 
-w.SSMPDServiceLater={enhance:enhance,take:take,arrival:arrival,options:options,tag:tag,purge:purge,LABEL:LABEL};
+/* «سجّل برضه» (reception report 2026-12-01, mig 20261201240000): the chosen service is longer than the reserved time and the doctor's
+   next booking is taken. The server answers with hint 'arrive_overlap' (+ detail: minutes, reserved_until, needs_until, overlaps).
+   askOverlap(e, root) shows a warning INSIDE the open window: «سجّل برضه» → 'force' (caller resends with confirm_overlap: true),
+   «عدّل الميعاد» → 'reschedule' (caller opens the booking editor), ✕ → null (nothing happens). */
+function isOverlap(e){return !!(e&&(e.hint==='arrive_overlap'||/أطول من الوقت المحجوز/.test(String(e.message||''))));}
+function hm(t){var d=new Date(t);return isNaN(d)?'':new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);}
+function askOverlap(e,root){var d=w.document;root=root||d.querySelector('.rx-modal');var form=root&&root.querySelector('form');
+ var det={};try{det=JSON.parse((e&&(e.details||e.detail))||'{}')||{};}catch(_){det={};}
+ var next=(det.overlaps||[])[0],msg='الخدمة دي '+(det.minutes?det.minutes+' دقيقة و':'')+'أطول من الوقت المحجوز'+(det.reserved_until?' (لحد '+hm(det.reserved_until)+')':'')+(next?'، والدكتور عنده حجز تاني الساعة '+hm(next.starts_at):'')+'.';
+ if(!form)return Promise.resolve(w.confirm(msg+' تسجّل الحضور برضه؟')?'force':null);
+ return new Promise(function(done){var old=root.querySelector('[data-overlap-ask]');if(old)old.remove();
+  var box=d.createElement('div');box.className='rx-overlap-ask';box.setAttribute('data-overlap-ask','');box.setAttribute('role','alert');
+  box.innerHTML='<button type="button" class="rx-overlap-x" data-overlap-close aria-label="قفل">✕</button><p><b>'+esc(msg)+'</b></p><p>المريض وصل؟ تقدر تسجّل الحضور برضه والدكتور يتعامل مع التداخل (هيتسجّل مين وافق)، أو تعدّل ميعاد الحجز.</p><div class="rx-overlap-btns"><button type="button" class="btn btn-primary" data-overlap-force>سجّل برضه</button><button type="button" class="btn" data-overlap-move>عدّل الميعاد</button></div>';
+  form.insertBefore(box,form.firstChild);
+  function finish(v){box.remove();done(v);}
+  box.querySelector('[data-overlap-force]').onclick=function(){finish('force');};
+  box.querySelector('[data-overlap-move]').onclick=function(){finish('reschedule');};
+  box.querySelector('[data-overlap-close]').onclick=function(){finish(null);};
+  try{box.scrollIntoView({block:'nearest'});box.querySelector('[data-overlap-force]').focus();}catch(_){}});}
+
+w.SSMPDServiceLater={enhance:enhance,take:take,arrival:arrival,options:options,tag:tag,purge:purge,LABEL:LABEL,isOverlap:isOverlap,askOverlap:askOverlap};
 })(window);

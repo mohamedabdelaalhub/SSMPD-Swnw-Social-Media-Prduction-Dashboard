@@ -1,5 +1,5 @@
 /* Attendance hub (الحضور اللحظي): live board, shifts and reports. Everything is scoped under .att-hub so it cannot leak into other screens. */
-.att-hub{--primary:#0F369D;--primary-d:#0B2A7A;--primary-t:#E8EEFB;--alert:#F15A22;--dark:#16212E;--pos:#2F7D5C;--pos-t:#E4F3EC;--neg:#D0402A;--neg-t:#FBE9E5;
+.att-hub{--primary:#0F369D;--primary-d:#0B2A7A;--primary-t:#E8EEFB;--alert:#F15A22;--dark:#16212E;--pos:var(--c-positive);--pos-t:var(--c-positive-tint);--neg:#D0402A;--neg-t:#FBE9E5;
 --amber:#B86F00;--amber-t:#FDF1DC;--blue:#2B6CB0;--blue-t:#E6F0FA;--out:#6B7688;--out-t:#EEF1F6;--bg:#F4F6FB;--card:#fff;--border:#E3E8F2;--muted:#6B7688;--r:14px;
 --shadow:0 1px 3px rgba(22,33,46,.06),0 8px 24px rgba(22,33,46,.05);--font:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
 .att-hub *{box-sizing:border-box}
@@ -314,7 +314,7 @@
 /* «أجازات المركز» (2026-11-15) */
 .att-hub .cl-list{display:grid;gap:12px;margin-top:14px}
 .att-hub .cl-card{border:1px solid var(--glass-line,rgba(15,54,157,.10));border-inline-start:5px solid var(--cl,#64748B);border-radius:16px;padding:14px 16px;background:var(--glass-fill,rgba(255,255,255,.66));box-shadow:var(--glass-shadow,0 10px 30px rgba(15,54,157,.09)),inset 0 1px 0 var(--glass-edge,rgba(255,255,255,.85));display:grid;gap:8px}
-.att-hub .cl-card.cl-pending{--cl:#F15A22}.att-hub .cl-card.cl-approved{--cl:#2F7D5C}.att-hub .cl-card.cl-rejected{--cl:#D0402A}.att-hub .cl-card.cl-cancelled{--cl:#98A2B3}
+.att-hub .cl-card.cl-pending{--cl:#F15A22}.att-hub .cl-card.cl-approved{--cl:var(--c-positive)}.att-hub .cl-card.cl-rejected{--cl:#D0402A}.att-hub .cl-card.cl-cancelled{--cl:#98A2B3}
 .att-hub .cl-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .att-hub .cl-card h3{margin:0;display:flex;align-items:center;gap:8px;font-size:17px;color:#16212E}
 .att-hub .cl-card header p{margin:4px 0 0;color:#475467;font-size:14px}

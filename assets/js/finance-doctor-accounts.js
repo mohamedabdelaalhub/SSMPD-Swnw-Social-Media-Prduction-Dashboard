@@ -78,9 +78,12 @@
   setInterval(function () { if (started && document.querySelector('#tabs-bar [data-tab="accounting"],[data-goto="accounting"]')) fetchAll(); }, HOUR);
   onDomChange();
 
+  /* doctors the owner flagged «تجريبي» are hidden from every list and count (owner «نخفيه من القوايم» 2026-11-30) */
+  function testKeys() { return window.SSMPDDoctorTestKeys ? window.SSMPDDoctorTestKeys() : []; }
   function doctorsNeedingContract() {
     if (!cache || !cache.hr.ok) return [];
-    return (cache.hr.v.people || []).filter(function (p) { return p.needs_contract && (p.kind === 'doctor' || p.kind === 'both'); });
+    var t = testKeys();
+    return (cache.hr.v.people || []).filter(function (p) { return p.needs_contract && (p.kind === 'doctor' || p.kind === 'both') && t.indexOf(p.contract_key) < 0; });
   }
   function needsHtml(d, h) {
     var list = doctorsNeedingContract(), e = h.esc, b = h.btn;
@@ -119,7 +122,7 @@
       var em = String((cache.acc.error && cache.acc.error.message) || ''), denied = /صلاحية|permission|42501/i.test(em);
       return html + '<p role="alert">' + (denied ? e(em) : 'تعذر تحميل حسابات الأطباء. الميزة تحتاج تطبيق تحديث قاعدة البيانات أولًا.') + '</p></div>';
     }
-    var rows = cache.acc.v.doctors || [], now = rows.reduce(function (s, r) { return s + Number(r.payable_now || 0); }, 0), wait = rows.reduce(function (s, r) { return s + Number(r.waiting || 0); }, 0),
+    var tks = testKeys(), rows = (cache.acc.v.doctors || []).filter(function (r) { return tks.indexOf(r.doctor_key) < 0; }), now = rows.reduce(function (s, r) { return s + Number(r.payable_now || 0); }, 0), wait = rows.reduce(function (s, r) { return s + Number(r.waiting || 0); }, 0),
       owed = rows.filter(function (r) { return Number(r.payable_now) > 0; }).length;
     html += '<div class="fc-st-cards fc-da-kpis"><div class="fc-st-card"><span>أطباء ليهم حساب</span><strong>' + rows.length + '</strong><small>من غير الأرصدة الصفر</small></div><div class="fc-st-card ok"><span>يتصرف دلوقتي</span><strong>' + m(now) + '</strong><small>' + (owed === 1 ? 'طبيب واحد' : owed + ' أطباء') + '</small></div><div class="fc-st-card wait"><span>مستني فلوس المريض أو التأمين</span><strong>' + m(wait) + '</strong><small>أتعاب فواتير لسه ماتسددتش</small></div></div>';
     html += '<div class="fc-filter-bar">' + [['all', 'الكل (' + rows.length + ')'], ['owed', 'ليهم فلوس دلوقتي (' + owed + ')'], ['waiting', 'مستنيين تحصيل']].map(function (c) {
@@ -127,25 +130,91 @@
     }).join(' ') + '<input type="search" class="fc-name-filter" data-da-name placeholder="ابحث باسم الدكتور" value="' + e(nameFilter) + '"></div>';
     html += '<div class="fc-da-table">' + (rows.length ? accountsRows(rows, h, d) : '<p>مفيش أطباء ليهم حساب لسه.</p>') + '</div>';
     /* owner 2026-11-18: the «ملهمش عقد» list lives in «عقود الأطباء» only; here just a one-line pointer to it */
-    if (document.querySelector('.acs') && doctorsNeedingContract().length) html += '<p class="fc-note fc-da-pointer">' + (function (n) { return n === 1 ? 'طبيب واحد مسجل في الموارد البشرية وملوش عقد لسه.' : n === 2 ? 'طبيبين مسجلين في الموارد البشرية وملهمش عقد لسه.' : n + ' أطباء مسجلين في الموارد البشرية وملهمش عقد لسه.'; })(doctorsNeedingContract().length) + ' <button type="button" class="btn-link" data-acs-jump="doctors">افتح «عقود الأطباء»</button></p>';
+    /* owner 2026-11-30: the pointer names the doctors (first 3 + «+N») and opens «عقود الأطباء» on «من غير عقد» */
+    if (document.querySelector('.acs') && doctorsNeedingContract().length) html += (function (list) { var n = list.length, names = list.slice(0, 3).map(function (p) { return p.full_name; }).join('، ') + (n > 3 ? ' +' + (n - 3) : '');
+      return '<p class="fc-note fc-da-pointer" data-da-pointer>' + (n === 1 ? 'طبيب واحد مسجل في الموارد البشرية وملوش عقد لسه: ' : n === 2 ? 'طبيبين مسجلين في الموارد البشرية وملهمش عقد لسه: ' : n + ' أطباء مسجلين في الموارد البشرية وملهمش عقد لسه: ') + '<b>' + e(names) + '</b> <button type="button" class="btn ghost sm" data-da-nocontract>افتح «من غير عقد» في عقود الأطباء</button></p>'; })(doctorsNeedingContract());
     else html += needsHtml(d, h);
     Promise.resolve().then(applyFilter);
     return html + '</div>';
   }
 
+  /* «حساب الأطباء» — new look (owner «موافق على تصميم Lovable، خلينا نجربه» 2026-11-30; mockups docs/ui-references/mockups/20261130/
+     doctor-accounts-lovable-390.jpg + doctor-accounts-claude-mockup.png; help 417). Display only — same data, same actions, same RPCs:
+     4 numbers (zero = grey), tabs with counts (الأطباء / القنوات والمنصات / مستحقات المنصات والجهات / فواتير بقناة حجز — the period lists
+     moved here from «عقود الأطباء» live in them, nothing removed), a quiet «ملهمش عقد» line with «اعمل عقد ←», chips + search, one row per
+     doctor (a table on the computer, a card with a grey 3-number box on the phone); «اصرف» only when «يتصرف له دلوقتي» > 0. */
+  var daTab = 'doctors';
+  function deptOf() { var o = {}; (cache && cache.hr.ok ? cache.hr.v.people || [] : []).forEach(function (p) { if (p.contract_key) o[p.contract_key] = p.department || ''; }); return o; }
+  function accountsPanelV2(d, h) {
+    var e = h.esc, m = h.money, b = h.btn;
+    ensure(TAB);
+    var how = '<details class="fc-explain dav2-how" data-dav2-how><summary aria-label="إزاي بتتحسب؟" title="إزاي بتتحسب؟">؟</summary><div class="dav2-pop"><button type="button" class="dav2-x" data-dav2-x aria-label="اقفل الشرح">✕</button><p>الأطباء اللي ليهم حساب فعلي بس (أتعاب مستحقة أو مصروفات أو رصيد افتتاحي أو رصيد غير صفر). اضغط على اسم الطبيب لفتح كشف حسابه بالتفصيل. «مستحق للصرف الآن» = الرصيد بعد خصم أتعاب الفواتير اللي لسه ماتسددتش بالكامل، وهو نفس الرقم في كشف الدكتور.</p></div></details>';
+    var html = '<div data-da-tab="' + TAB + '" class="dav2" data-dav2>' + how + '<p class="dav2-lead" data-dav2-lead>مين ليه مستحق دلوقتي، ومين مستني تحصيل، وكشف حساب كل دكتور.</p>' +
+      '<span hidden>' + b('doctor-accounts-refresh', '', 'تحديث') + '</span>';
+    if (!cache) return html + '<p role="status">جاري تحميل حسابات الأطباء…</p></div>';
+    if (!cache.acc.ok) {
+      var em = String((cache.acc.error && cache.acc.error.message) || ''), denied = /صلاحية|permission|42501/i.test(em);
+      return html + '<p role="alert">' + (denied ? e(em) : 'تعذر تحميل حسابات الأطباء. الميزة تحتاج تطبيق تحديث قاعدة البيانات أولًا.') + '</p></div>';
+    }
+    var tks = testKeys(), rows = (cache.acc.v.doctors || []).filter(function (r) { return tks.indexOf(r.doctor_key) < 0; }), dept = deptOf();
+    var sum = function (k) { return rows.reduce(function (s, r) { return s + Number(r[k] || 0); }, 0); }, now = sum('payable_now'), wait = sum('waiting'), paid = sum('paid_out'),
+      owed = rows.filter(function (r) { return Number(r.payable_now) > 0; }).length, waitN = rows.filter(function (r) { return Number(r.waiting) > 0; }).length,
+      waitInv = sum('waiting_invoices');
+    var kpi = function (label, val, cls, sub, isMoney) { var z = !Number(val); return '<div class="dav2-kpi' + (z ? ' zero' : ' ' + cls) + '"><span>' + e(label) + '</span><b>' + (isMoney ? m(val) : e(val)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</div>'; };
+    html += '<div class="dav2-kpis">' + kpi('أطباء ليهم حساب', rows.length, 'n', 'من غير الأرصدة الصفر') + kpi('يتصرف دلوقتي', now, 'ok', owed === 1 ? 'لطبيب واحد' : 'لـ ' + owed + ' أطباء', true) +
+      kpi('مستني فلوس المريض أو التأمين', wait, 'wait', waitInv ? waitInv + ' فاتورة' : '', true) + kpi('اتصرف لهم', paid, 'n', 'إجمالي اللي اتصرف', true) + '</div>';
+    var CH = window.SSMPDFinanceChannels, P = CH && CH.parts ? CH.parts(d, h) : null, K = window.SSMPDDoctorContractsKit;
+    var tabs = [['doctors', 'الأطباء', rows.length]].concat(P ? [['rules', 'القنوات والمنصات', P.rules.n], ['payables', 'مستحقات المنصات والجهات', P.payables.n], ['allocations', 'فواتير بقناة حجز', P.allocations.n]] : []);
+    if (!tabs.some(function (t) { return t[0] === daTab; })) daTab = 'doctors';
+    html += '<div class="dav2-tabs" role="tablist" aria-label="أقسام حساب الأطباء">' + tabs.map(function (t) {
+      return '<button type="button" role="tab" class="dav2-tab' + (t[2] ? '' : ' zero') + '" data-dav2-tab="' + t[0] + '" aria-selected="' + (daTab === t[0]) + '">' + e(t[1]) + ' <bdi>' + t[2] + '</bdi></button>'; }).join('') + '</div>';
+    /* «الأطباء» */
+    var need = doctorsNeedingContract(), names = need.slice(0, 3).map(function (p) { return p.full_name; }).join('، ') + (need.length > 3 ? ' +' + (need.length - 3) : '');
+    var pane = need.length ? '<p class="dav2-need fc-da-pointer" data-da-pointer><span>⚠ ' + (need.length === 1 ? 'دكتور ملوش عقد: ' : need.length === 2 ? 'دكتورين ملهمش عقد: ' : need.length + ' دكاترة ملهمش عقد: ') + '<b>' + e(names) + '</b></span><button type="button" class="btn ghost sm dav2-need-b" data-da-nocontract>اعمل عقد ←</button></p>' : '';
+    pane += '<div class="dav2-bar"><div class="dav2-chips">' + [['all', 'الكل', rows.length], ['owed', 'ليهم فلوس دلوقتي', owed], ['waiting', 'مستنيين تحصيل', waitN]].map(function (c) {
+      return '<button type="button" class="dav2-chip fc-chip' + (filterKey === c[0] ? ' active' : '') + '" data-da-filter="' + c[0] + '" aria-pressed="' + (filterKey === c[0]) + '">' + e(c[1]) + ' <bdi>' + c[2] + '</bdi></button>'; }).join('') +
+      '</div><input type="search" class="fc-name-filter dav2-q" data-da-name placeholder="ابحث باسم الدكتور" aria-label="ابحث باسم الدكتور" value="' + e(nameFilter) + '"></div>';
+    pane += rows.length ? '<div class="dav2-list fc-da-table" data-dav2-list><div class="dav2-head" aria-hidden="true"><span>الدكتور</span><span>يتصرف له دلوقتي</span><span>مستني فلوس</span><span>اتصرف له</span><span></span></div>' + rows.map(function (r) {
+      var legacy = !r.doctor_name || r.doctor_name === r.doctor_key, name = legacy ? 'حساب دكتور قديم' : r.doctor_name, notes = [];
+      if (legacy) notes.push('مفيش اسم محفوظ — رقمه القديم ' + r.doctor_key); if (!r.has_active_contract) notes.push('مفيش عقد معتمد'); if (Number(r.pending_payouts)) notes.push('طلب صرف ' + m(r.pending_payouts) + ' مستني الاعتماد');
+      var num = function (label, v, cls, sub) { return '<div class="dav2-num' + (Number(v) ? ' ' + cls : ' zero') + '"><span>' + label + '</span><b>' + m(v) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+      var acts = (d && d.can_create && Number(r.payable_now) > 0 ? b('doctor-dues', r.doctor_key, 'اصرف').replace('btn ghost sm', 'btn btn-primary sm dav2-pay') : '') + b('doctor-statement', r.doctor_key, '📄 كشف الحساب').replace('btn ghost sm', 'btn ghost sm dav2-stm') +
+        (d && d.can_create ? '<details class="fc-da-more dav2-more"><summary aria-label="اختيارات تانية">⋯</summary><div>' + b('open-disbursement', 'doctor_payment', 'صرف من الرصيد (من غير فواتير)') + '<small class="fc-sub">للأرصدة القديمة والافتتاحية</small></div></details>' : '');
+      return '<div class="dav2-row" data-da-key="' + e(r.doctor_key) + '"><div class="dav2-who">' + b('doctor-statement', r.doctor_key, name).replace('btn ghost sm', 'fc-da-name dav2-name') + '<small>' + e(dept[r.doctor_key] || '') + '</small>' + (notes.length ? '<small class="fc-sub">' + e(notes.join(' · ')) + '</small>' : '') + '</div>' +
+        '<div class="dav2-nums">' + num('يتصرف له دلوقتي', r.payable_now, 'ok') + num('مستني فلوس', r.waiting, 'wait', Number(r.waiting_invoices) ? Number(r.waiting_invoices) + ' فاتورة' : '') + num('اتصرف له', r.paid_out, 'n') + '</div>' +
+        '<div class="dav2-acts fc-da-acts">' + acts + '</div></div>';
+    }).join('') + '</div><p class="dav2-foot" data-dav2-foot>عرض ' + rows.length + ' من ' + rows.length + ' دكتور</p>' : '<p>مفيش أطباء ليهم حساب لسه.</p>';
+    pane += K && K.lowerSections ? '<section class="fc-da-period" data-da-period><h4 class="fc-da-period-h">رصيد الدكتور والفواتير والتسويات — لفترة «من / إلى»</h4>' + K.lowerSections(d, h) + '</section>' : '';
+    if (!(document.querySelector('.acs') && need.length)) pane += needsHtml(d, h).replace('data-da-needs', 'data-da-needs hidden');
+    html += '<div class="dav2-pane" role="tabpanel" data-dav2-pane="doctors"' + (daTab === 'doctors' ? '' : ' hidden') + '>' + pane + '</div>';
+    if (P) ['rules', 'payables', 'allocations'].forEach(function (k) {
+      /* the long explanation of each channel list goes into its own «؟» */
+      var x = P[k].html.replace(/^<h4>([^<]*)<\/h4>(<p>([\s\S]*?)<\/p>)?/, function (_, t, p2, txt) { return '<div class="dav2-ph"><h4>' + t + '</h4>' + (txt ? '<details class="fc-explain dav2-how"><summary aria-label="شرح ' + t + '">؟</summary><div class="dav2-pop"><button type="button" class="dav2-x" data-dav2-x aria-label="اقفل الشرح">✕</button><p>' + txt + '</p></div></details>' : '') + '</div>'; });
+      html += '<div class="dav2-pane" role="tabpanel" data-dav2-pane="' + k + '"' + (daTab === k ? '' : ' hidden') + '>' + x + '</div>';
+    });
+    Promise.resolve().then(applyFilter);
+    return html + '</div>';
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest('[data-dav2-tab]'); if (t) { daTab = t.getAttribute('data-dav2-tab');
+      [].forEach.call(document.querySelectorAll('[data-dav2-tab]'), function (x) { x.setAttribute('aria-selected', String(x === t)); });
+      [].forEach.call(document.querySelectorAll('[data-dav2-pane]'), function (p) { p.hidden = p.getAttribute('data-dav2-pane') !== daTab; }); return; }
+    var x = ev.target && ev.target.closest && ev.target.closest('[data-dav2-x]'); if (x) { var dd = x.closest('details'); if (dd) dd.open = false; }
+  });
   function applyFilter() {
     if (!cache || !cache.acc.ok) return;
     var by = {};
     (cache.acc.v.doctors || []).forEach(function (r) { by[r.doctor_key] = r; });
     var q = String(nameFilter || '').trim().toLowerCase();
-    [].forEach.call(document.querySelectorAll('.fc-da-table tbody tr'), function (tr) {
-      var btn = tr.querySelector('[data-id]'), r = btn && by[btn.getAttribute('data-id')];
+    [].forEach.call(document.querySelectorAll('.fc-da-table tbody tr, .dav2-row'), function (tr) {
+      var btn = tr.querySelector('[data-id]'), r = by[tr.getAttribute('data-da-key')] || (btn && by[btn.getAttribute('data-id')]);
       if (!r) return;
       var ok = filterKey === 'all' || (filterKey === 'owed' && Number(r.payable_now) > 0) || (filterKey === 'waiting' && Number(r.waiting) > 0);
       if (ok && q) ok = (String(r.doctor_name || '') + ' ' + r.doctor_key).toLowerCase().indexOf(q) >= 0;
       tr.hidden = !ok;
     });
-    [].forEach.call(document.querySelectorAll('[data-da-filter]'), function (c) { c.classList.toggle('active', c.getAttribute('data-da-filter') === filterKey); });
+    [].forEach.call(document.querySelectorAll('[data-da-filter]'), function (c) { var on = c.getAttribute('data-da-filter') === filterKey; c.classList.toggle('active', on); c.setAttribute('aria-pressed', String(on)); });
+    var foot = document.querySelector('[data-dav2-foot]'); if (foot) { var all = document.querySelectorAll('.dav2-row'), vis = [].filter.call(all, function (x) { return !x.hidden; }).length; foot.textContent = 'عرض ' + vis + ' من ' + all.length + ' دكتور'; }
   }
   if (!window.__fcDoctorAccountsBound) {
     window.__fcDoctorAccountsBound = true;
@@ -159,11 +228,14 @@
   }
 
   function panel(tab, d, h) {
-    if (tab === TAB) return accountsPanel(d, h);
+    /* «عقود الأطباء» new look: the period lists (balances, invoice fees, settlements) moved here from the contracts tab */
+    if (tab === TAB && window.SSMPDDoctorContractsV2) return accountsPanelV2(d, h);
+    if (tab === TAB) { var K = window.SSMPDDoctorContractsKit, extra = window.SSMPDDoctorContractsV2 && K && K.lowerSections ? '<section class="fc-da-period" data-da-period><h4 class="fc-da-period-h">لفترة «من / إلى» اللي فوق</h4>' + K.lowerSections(d, h) + (window.SSMPDFinanceChannels && window.SSMPDFinanceChannels.section ? window.SSMPDFinanceChannels.section(d, h) : '') + '</section>' : ''; return accountsPanel(d, h) + extra; }
     var html = prior.panel(tab, d, h);
     if (tab !== 'doctors') return html;
     ensure('doctors');
-    return '<div data-da-tab="doctors" hidden></div>' + needsHtml(d, h) + html;
+    /* the new «عقود الأطباء» look lists the HR doctors without a contract at the top of its own list (orange), with «＋ إضافة عقد» */
+    return '<div data-da-tab="doctors" hidden></div>' + (window.SSMPDDoctorContractsV2 ? '' : needsHtml(d, h)) + html;
   }
 
   /* ---- contract form: HR picker instead of a typed code ---- */
@@ -218,6 +290,12 @@
     if (action === 'doctor-accounts-refresh') { ensure(TAB, true); return true; }
     return prior.act(action, id, d, h);
   }
-  window.SSMPDDoctorAccounts = { needing: doctorsNeedingContract };
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-da-nocontract]'); if (!b) return;
+    var cash = window.SSMPDFinanceCash, V2 = window.SSMPDDoctorContractsV2;
+    if (V2) V2.setFilter('nocontract', true);
+    if (cash && cash.navigate) cash.navigate('doctors');
+  });
+  window.SSMPDDoctorAccounts = { refresh: function () { ensure(TAB, true); }, needing: doctorsNeedingContract, people: function () { return cache && cache.hr.ok ? (cache.hr.v.people || []).slice() : []; } };
   window.SSMPDFinanceControls = { panel: panel, act: act, due: prior.due };
 })();

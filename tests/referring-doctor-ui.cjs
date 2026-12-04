@@ -28,7 +28,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  const openCard=async ap=>{const card=page.locator(`[data-tl-card="${ap}"]`);if(await card.isHidden())await page.locator(`[data-tl-open="${ap}"]`).click();await card.waitFor();const more=card.locator('details.rx-tl-more');if(!(await more.evaluate(d=>d.open)))await card.locator('.rx-tl-more summary').click();return card;};
  const S=async x=>(await rpc('clinic_reception_snapshot',{p_workspace:w,p_from:today,p_to:today})).appointments.find(a=>a.id===x);
  const opt=v=>page.locator(`.rx-modal label.rrf-opt:has(input[value="${v}"])`);
- const submit=async()=>{await page.locator('.rx-modal button[type="submit"]').click();await page.waitForSelector('.rx-modal',{state:'detached'});};
+ const submit=async()=>{/* owner 2026-12-02: «مصدر الحجز» is required — pick it by its button before saving */if(await page.locator('.rx-modal [data-rx-src-pick="phone"]').count()&&!(await page.inputValue('.rx-modal [name="source"]')))await page.locator('.rx-modal [data-rx-src-pick="phone"]').click();await page.locator('.rx-modal button[type="submit"]').click();await page.waitForSelector('.rx-modal',{state:'detached'});};
  // «تعديل الحجز» → من بره المركز
  let card=await openCard(a1);await card.locator('[data-rx-action="reschedule"]').click();await page.waitForSelector('.rx-modal [data-rrf]');
  assert.equal(await page.locator('.rx-modal input[name="referrer_kind"][value=""]').isChecked(),true,'«مفيش» by default');

@@ -3,7 +3,7 @@
 .ld-hub h3{margin:0;color:var(--c-primary,#0F369D)}
 .ld-intro{margin:0;color:var(--c-muted,#6B7688);font-size:13px}
 .ld-status{margin:0;min-height:20px;font-size:13px;color:var(--c-muted,#6B7688)}
-.ld-status.ok{color:var(--c-positive,#2F7D5C)}.ld-status.err{color:var(--c-negative,#D0402A)}
+.ld-status.ok{color:var(--c-positive)}.ld-status.err{color:var(--c-negative,#D0402A)}
 .ld-group{background:var(--c-card,#fff);border:1px solid var(--c-border,#E3E8F2);border-radius:var(--radius,14px);padding:14px 16px;display:grid;gap:10px;min-width:0}
 .ld-head{display:grid;gap:2px}.ld-head strong{color:var(--c-dark,#16212E);font-size:16px}.ld-head span{color:var(--c-muted,#6B7688);font-size:13px}
 .ld-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--c-border,#E3E8F2);flex-wrap:wrap;min-width:0}

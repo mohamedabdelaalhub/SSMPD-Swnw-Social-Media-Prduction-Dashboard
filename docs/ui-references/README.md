@@ -3,7 +3,7 @@
 Every UI/UX change in this repo should cite the reference it draws from here.
 References inspire layout, density and motion. They never replace the Swnw
 identity: local WOFF2 fonts only, colours `#0F369D` / `#F15A22` / `#16212E` /
-`#2F7D5C` / `#D0402A`, the name «Swnw», Arabic RTL first.
+`#00B0BD` / `#D0402A`, the name «Swnw», Arabic RTL first.
 
 Status: **Motion & sound foundations APPROVED by the owner (2026-11-17).** Employee performance profile mockup approved; home mockup to be revised with the motion/sound/chart additions.
 
@@ -62,7 +62,7 @@ if the owner forwards a GitHub link.
 - Ember's coral accent → Swnw orange `#F15A22` (hero card, active rail item,
   primary buttons). Blue `#0F369D` stays the brand/heading colour.
 - Dark rail → `#16212E`.
-- Positive/negative chips → `#2F7D5C` / `#D0402A` tinted backgrounds.
+- Positive/negative chips → `#00B0BD` / `#D0402A` tinted backgrounds.
 - No React/Tailwind/framer-motion: the dashboard is plain HTML/CSS/JS with no
   build step, so hover lifts and transitions are done in CSS
   (`transform`, `transition`) inside `assets/css/dashboard-theme.css`.
@@ -96,6 +96,11 @@ Live reference: `docs/ui-references/interaction-kit.html`. Every screen follows 
 Tokens: `--ease-out: cubic-bezier(.22,1,.36,1)`, `--ease-spring: cubic-bezier(.34,1.56,.64,1)`, `--ease-in: cubic-bezier(.55,0,1,.45)`.
 Sounds: one shared Web Audio library (no files), master gain ≤ 0.22, per-user on/off in «إعداداتي». Light haptic tick (8ms) on touch devices that support it.
 `prefers-reduced-motion` disables motion. Never a sound on hover.
+
+**Exception (owner 2026-12-02 «موافق على شريط الموافقات بالصوت»):** «طلبات مستنية موافقتك» (`assets/js/approvals-banner.js`) plays the
+notification chime (`SSMPDMotion.sound.notify`) during an automatic refresh **only when a NEW request arrives** (the approver's count
+goes up) — never for the same count, never for other refreshes. It follows the same per-user sound on/off. The request came from the
+financial manager: «ماكانش شايف الطلبات دي، عايزها تبقى ظاهرة في وشه دايماً».
 
 ## Charts
 

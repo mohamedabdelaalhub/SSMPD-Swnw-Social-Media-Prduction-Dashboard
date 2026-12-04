@@ -1,3 +1,4 @@
+// ci:fast
 // 2026-11-29 — financial manager (via the owner): «في الاعتماد لازم اعتمد واعمل ريفريش، مش بيعتمد على طول».
 // Real role financial_manager, live workspace, no page reload anywhere. Checks:
 //  1) «طلبات مستنية موافقة» (today-review-inbox.js): an inbox read that STARTED before «اعتماد» and lands after it must NOT bring the

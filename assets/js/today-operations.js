@@ -7,11 +7,11 @@ window.__SWNWTodayOperationsV1=true;
 function fx(m){var o=window[m];if(!o)return false;for(var i=1;i<arguments.length;i++)if(typeof o[arguments[i]]!=='function')return false;return true;}
 
 var css=document.createElement('link');
-css.rel='stylesheet';css.href='assets/css/today-operations.css?v=masa-later-20261127-1';css.dataset.todayOperations='1';
+css.rel='stylesheet';css.href='assets/css/today-operations.css?v=h-b0cf760a2cb0';css.dataset.todayOperations='1';
 if(!document.querySelector('link[data-today-operations]'))document.head.appendChild(css);
 /* Owner 2026-11-22 («طبق يلا», mockup today-shortcuts): shortcut tiles + sheets, «حجوزات آلية» by source. */
-['today-shortcuts.css?v=masa-auto-time-20261123-1'].forEach(function(f){if(document.querySelector('link[data-today-shortcuts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/'+f;l.dataset.todayShortcuts='1';document.head.appendChild(l);});
-[['__SWNWTodayShortcuts','today-shortcuts.js?v=today-tiles-tap-20261123-1'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=masa-auto-time-20261123-1']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
+['today-shortcuts.css?v=h-2b25149f6cb3'].forEach(function(f){if(document.querySelector('link[data-today-shortcuts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/'+f;l.dataset.todayShortcuts='1';document.head.appendChild(l);});
+[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-d6c88293a027'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-fe75debbc42c']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
 
 var state={day:null,workspace:null,data:null,loading:false,error:null,refreshTimer:null,context:null,sandbox:null,owner:null,generation:0,query:'',doctor:'',status:'',filter:'all',open:null,staff:null};
 var base=window.SSMPDReceptionModules||{sections:function(){return[];},panel:function(){return'';},act:function(){return false;},bookingFields:function(){return'';},bookingWire:function(){}};
@@ -169,7 +169,7 @@ function hm(ms){return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',
 function alertsHtml(data){
  var limit=waitLimit(),out='';
  var long=(data.appointments||[]).filter(function(a){return ['waiting','called','on_hold'].includes(a.queue_status)&&Number(a.wait_minutes)>limit;}).sort(function(x,y){return Number(y.wait_minutes)-Number(x.wait_minutes);})[0];
- if(long)out+='<article class="journey-alert journey-alert-wait" data-journey-alert="wait"><p>'+esc(long.patient_name)+' مستني '+num(long.wait_minutes)+' دقيقة'+(long.provider_name?' — '+esc(long.provider_name):'')+'</p>'+(long.queue_status==='on_hold'?action('resume',long.id,'عودة للطبيب','btn-primary'):action('call',long.id,'نادي','btn-primary'))+'</article>';
+ if(long)out+='<article class="journey-alert journey-alert-wait" data-journey-alert="wait"><p>'+(window.SSMPDBookingActions&&long.id&&long.starts_at?'<button type="button" class="journey-alert-open" data-journey-open-appt="'+esc(long.id)+'" data-day="'+esc(cairoDay(long.starts_at))+'" title="افتح الموعد">'+esc(long.patient_name)+'</button>':esc(long.patient_name))+' مستني '+num(long.wait_minutes)+' دقيقة'+(long.provider_name?' — '+esc(long.provider_name):'')+'</p>'+(long.queue_status==='on_hold'?action('resume',long.id,'عودة للطبيب','btn-primary'):action('call',long.id,'نادي','btn-primary'))+'</article>';
  (data.help_requests||[]).forEach(function(h){out+='<article class="journey-alert journey-alert-help" data-journey-alert="help"><p><b>'+esc(h.patient_name)+'</b>: '+esc(h.message||'طلب مساعدة')+(h.provider_name?' — '+esc(h.provider_name):'')+'</p>'+action('resolve_help',h.id,'تم التعامل','btn-primary')+'</article>';});
  return out?'<section class="journey-alerts" aria-label="يحتاج تدخل">'+out+'</section>':'';
 }
@@ -189,8 +189,26 @@ function visibleApps(){var f=FILTERS[state.filter]||FILTERS.all;return scopedApp
 function toolsHtml(){
  var docs={};((state.data||{}).appointments||[]).forEach(function(a){if(a.provider_id&&!docs[a.provider_id])docs[a.provider_id]=a.provider_name||'دكتور';});
  var ids=Object.keys(docs);if(state.doctor&&!docs[state.doctor])state.doctor='';
- return '<div class="rx-tl-tools journey-tools-filters"><label class="rx-tl-search">بحث<input type="search" class="journey-search" data-journey-search aria-label="بحث" placeholder="اسم المريض أو رقم الملف أو التليفون أو الدكتور" value="'+esc(state.query||'')+'"></label><div class="rx-tl-pair"><label>الأطباء<select data-journey-doctor><option value="">كل الأطباء</option>'+ids.map(function(id){return '<option value="'+esc(id)+'"'+(state.doctor===id?' selected':'')+'>'+esc(docs[id])+'</option>';}).join('')+'</select></label><label>الحالة<select data-journey-status>'+STATUS_OPTIONS.map(function(o){return '<option value="'+o[0]+'"'+(state.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div></div>';
+ return '<div class="rx-tl-tools journey-tools-filters"><label class="rx-tl-search"><span class="rx-tl-sr">بحث</span><input type="search" class="journey-search" data-journey-search aria-label="بحث" placeholder="بحث: اسم أو ملف أو تليفون" value="'+esc(state.query||'')+'"></label><div class="rx-tl-pair">'+jPill('doctor','الطبيب')+jPill('status','الحالة')+'<span class="rx-tl-sr"><label>الأطباء<select data-journey-doctor data-ss-off tabindex="-1"><option value="">كل الأطباء</option>'+ids.map(function(id){return '<option value="'+esc(id)+'"'+(state.doctor===id?' selected':'')+'>'+esc(docs[id])+'</option>';}).join('')+'</select></label><label>الحالة<select data-journey-status data-ss-off tabindex="-1">'+STATUS_OPTIONS.map(function(o){return '<option value="'+o[0]+'"'+(state.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></span></div></div>';
 }
+/* Owner 2026-11-30: same compact filters as «الحجز والاستقبال» — «الطبيب: الكل ▾» / «الحالة: الكل ▾» open a popover with search and ✕;
+   the chosen filter turns blue with a ✕ reset. The hidden selects stay the source of truth (their onchange is unchanged). */
+function jPill(k,label){return '<span class="rx-tl-pill" data-jp-wrap="'+k+'"><button type="button" class="rx-tl-pillbtn" data-jp="'+k+'" aria-haspopup="listbox" aria-expanded="false"><span class="rx-tl-pilltx" data-label="'+label+'">'+label+': الكل</span><span aria-hidden="true">▾</span></button><button type="button" class="rx-tl-pillx" data-jp-clear="'+k+'" aria-label="شيل فلتر '+label+'" hidden>✕</button></span>';}
+function jSel(root,k){return root.querySelector(k==='doctor'?'[data-journey-doctor]':'[data-journey-status]');}
+function jPills(root){['doctor','status'].forEach(function(k){var sel=jSel(root,k),w=root.querySelector('[data-jp-wrap="'+k+'"]');if(!sel||!w)return;var v=sel.value,tx=w.querySelector('.rx-tl-pilltx'),o=v?Array.prototype.find.call(sel.options,function(x){return x.value===v;}):null;tx.textContent=tx.dataset.label+': '+(o?o.textContent:'الكل');w.classList.toggle('is-set',!!v);w.querySelector('[data-jp-clear]').hidden=!v;});}
+function jNorm(v){var f=window.SSMPDSelectSearch&&window.SSMPDSelectSearch.norm;return f?f(v):String(v||'').toLowerCase();}
+function jPopClose(root){var p=root&&root.querySelector('.rx-tl-pop');if(p){var b=root.querySelector('[data-jp="'+p.dataset.k+'"]');p.remove();if(b)b.setAttribute('aria-expanded','false');}}
+function jPick(root,k,v){var sel=jSel(root,k);if(!sel)return;jPopClose(root);sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));var r2=document.querySelector('[data-journey-root]');if(r2)jPills(r2);}
+function jPop(root,k){var open=root.querySelector('.rx-tl-pop'),same=open&&open.dataset.k===k;jPopClose(root);if(same)return;var sel=jSel(root,k),w=root.querySelector('[data-jp-wrap="'+k+'"]');if(!sel||!w)return;var title=k==='doctor'?'اختار الطبيب':'اختار الحالة',cur=sel.value;
+ var p=document.createElement('div');p.className='rx-tl-pop';p.dataset.k=k;p.setAttribute('role','dialog');p.setAttribute('aria-label',title);
+ p.innerHTML='<div class="rx-tl-pophead"><b>'+title+'</b><button type="button" class="rx-tl-popx" data-jp-close aria-label="قفل">✕</button></div><input type="search" class="rx-tl-popq" data-jp-q placeholder="اكتب للبحث" aria-label="بحث في '+title+'"><div class="rx-tl-poplist" role="listbox">'+Array.prototype.map.call(sel.options,function(o){return '<button type="button" role="option" class="rx-tl-popopt'+(o.value===cur?' on':'')+'" aria-selected="'+(o.value===cur)+'" data-jp-v="'+esc(o.value)+'">'+esc(o.value?o.textContent:'الكل')+'</button>';}).join('')+'<p class="rx-tl-popnone" hidden>مفيش نتيجة</p></div>';
+ w.parentNode.parentNode.appendChild(p);w.querySelector('[data-jp]').setAttribute('aria-expanded','true');
+ var q=p.querySelector('[data-jp-q]');q.oninput=function(){var t=jNorm(q.value).split(' ').filter(Boolean),n=0;p.querySelectorAll('[data-jp-v]').forEach(function(b){var key=jNorm(b.textContent),ok=t.every(function(x){return key.indexOf(x)>=0;});b.hidden=!ok;if(ok)n++;});p.querySelector('.rx-tl-popnone').hidden=n>0;};
+ p.querySelector('[data-jp-close]').onclick=function(e){e.stopPropagation();jPopClose(root);};
+ p.querySelectorAll('[data-jp-v]').forEach(function(b){b.onclick=function(e){e.stopPropagation();jPick(root,k,b.dataset.jpV);};});
+ p.onclick=function(e){e.stopPropagation();};
+ p.onkeydown=function(e){if(e.key==='Escape'){e.stopPropagation();jPopClose(root);var pb=root.querySelector('[data-jp="'+k+'"]');if(pb)pb.focus();}};
+ try{q.focus({preventScroll:true});}catch(e){}}
 function metricsHtml(apps){
  var n=function(f){return apps.filter(f).length;},dueSum=apps.filter(hasDue).reduce(function(t,a){return t+Number(a.patient_due||0);},0),finance=apps.some(function(a){return a.can_view_finance;});
  var done=apps.filter(FILTERS.done),noShow=done.filter(function(a){return a.queue_status==='no_show';}).length,cancelled=done.filter(function(a){return a.queue_status==='cancelled';}).length;
@@ -272,7 +290,10 @@ function paint(c){
 }
 function bind(root,c){
  root.onclick=function(e){
-  var o=e.target.closest('[data-journey-open]');if(o){e.preventDefault();var id=o.dataset.journeyOpen;state.open=state.open===id?null:id;root.querySelectorAll('.journey-board .journey-card[data-appointment]').forEach(function(card){var on=card.dataset.appointment===state.open;card.classList.toggle('is-open',on);var chip=card.querySelector('[data-journey-open]');if(chip)chip.setAttribute('aria-expanded',String(on));var det=card.querySelector('.journey-card-detail');if(det)det.hidden=!on;});return;}
+  var oa=e.target.closest('[data-journey-open-appt]');if(oa&&window.SSMPDBookingActions){e.preventDefault();window.SSMPDBookingActions.openAppointment(oa.dataset.journeyOpenAppt,oa.dataset.day);return;}
+  var o=e.target.closest('[data-journey-open]');if(o){e.preventDefault();var id=o.dataset.journeyOpen;state.open=state.open===id?null:id;root.querySelectorAll('.journey-board .journey-card[data-appointment]').forEach(function(card){var on=card.dataset.appointment===state.open;card.classList.toggle('is-open',on);var chip=card.querySelector('[data-journey-open]');if(chip)chip.setAttribute('aria-expanded',String(on));var det=card.querySelector('.journey-card-detail');if(det)det.hidden=!on;
+   /* owner 2026-11-30: the details open right under the tapped name — bring them into view */
+   if(on&&det&&det.scrollIntoView){try{det.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(_){det.scrollIntoView();}}});return;}
   var so=e.target.closest('[data-staff-open]');if(so&&state.staff){e.preventDefault();state.staff.open=state.staff.open===so.dataset.staffOpen?null:so.dataset.staffOpen;paintStaff(c);var again=root.querySelector('[data-staff-open="'+so.dataset.staffOpen+'"]');if(again)again.focus();return;}
   if(e.target.closest('[data-staff-toggle]')){e.preventDefault();if(state.staff){state.staff=null;}else{var r0=staffRange('today');state.staff={from:r0[0],to:r0[1],who:'',data:null};}paint(state.context||c);if(state.staff)staffLoad(c);return;}
   if(e.target.closest('[data-staff-close]')){e.preventDefault();state.staff=null;paint(state.context||c);return;}
@@ -293,6 +314,10 @@ function bind(root,c){
  var search=root.querySelector('[data-journey-search]');if(search)search.oninput=function(){state.query=search.value;paintBoard(c);};
  var dsel=root.querySelector('[data-journey-doctor]');if(dsel)dsel.onchange=function(){state.doctor=dsel.value;paint(c);};
  var ssel=root.querySelector('[data-journey-status]');if(ssel)ssel.onchange=function(){state.status=ssel.value;paintBoard(c);};
+ root.querySelectorAll('[data-jp]').forEach(function(b){b.onclick=function(e){e.stopPropagation();jPop(root,b.dataset.jp);};});
+ root.querySelectorAll('[data-jp-clear]').forEach(function(b){b.onclick=function(e){e.stopPropagation();jPick(root,b.dataset.jpClear,'');};});
+ jPills(root);
+ if(!window.__ssmpdJpDoc){window.__ssmpdJpDoc=1;document.addEventListener('click',function(e){var r=document.querySelector('[data-journey-root]');if(r&&r.querySelector('.rx-tl-pop')&&!(e.target.closest&&e.target.closest('.rx-tl-pop,.rx-tl-pill')))jPopClose(r);});}
 }
 function openSection(c,key,after){
  var host=c&&c.host;if(!host)return;var back=host.querySelector('[data-rx-action="back"]');if(back)back.click();
@@ -333,7 +358,12 @@ function laterAppt(c,id){var ra=((c&&c.data&&c.data.appointments)||[]).find(func
 function laterArrive(c,id){var ra=laterAppt(c,id)||{},SL=window.SSMPDServiceLater,list=SL&&SL.options?SL.options(c.data,ra):[];
  var opts=list.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name+(s.department?' — '+s.department:''))+'</option>';}).join('');
  var m=c.modal('وصل — اختار الخدمة الأول',whoBox(id)+'<p class="rx-cf-text journey-later-warn" data-later-warn>الحجز ده «'+LATER_NAME+'» (جاي من ماسا من غير خدمة واضحة). اختار الخدمة اللي المريض جاي لها علشان نسجّل الحضور. مفيش فاتورة ولا تحصيل قبل كده.</p><label>الخدمة (إجباري)<select name="service_id" required data-later-service><option value="">— اختار الخدمة —</option>'+opts+'</select></label>'+(list.length?'':'<p class="rx-field-err" data-later-none>مفيش خدمات متاحة للدكتور ده — افتح «تسجيل حضور» من الحجز والاستقبال.</p>'),
-  function(v){if(!v.service_id)return Promise.reject(Error('اختار الخدمة'));return rpc('clinic_reception_command',{p_workspace:c.workspace,p_action:'arrive',p_payload:{id:id,encounter_type:'checkup',service_id:v.service_id},p_token:token()}).then(function(r){toast('اتسجّل الحضور بالخدمة اللي اخترتها');return Promise.resolve(refresh(c)).then(function(){return r;});},function(e){toast(errText(e),'error');e.toasted=true;throw e;});},null,{ok:'سجّل الحضور',cancel:'تراجع'});
+  function(v){if(!v.service_id)return Promise.reject(Error('اختار الخدمة'));return rpc('clinic_reception_command',{p_workspace:c.workspace,p_action:'arrive',p_payload:{id:id,encounter_type:'checkup',service_id:v.service_id},p_token:token()}).then(function(r){toast('اتسجّل الحضور بالخدمة اللي اخترتها');return Promise.resolve(refresh(c)).then(function(){return r;});},function(e){
+ /* «سجّل برضه» (reception 2026-12-01, mig 20261201240000): longer than the reserved time → ask inside this window */
+ if(SL&&SL.isOverlap&&SL.isOverlap(e)){return SL.askOverlap(e,m).then(function(ans){if(ans==='force')return rpc('clinic_reception_command',{p_workspace:c.workspace,p_action:'arrive',p_payload:{id:id,encounter_type:'checkup',service_id:v.service_id,confirm_overlap:true},p_token:token()}).then(function(r){toast('اتسجّل الحضور (الخدمة أطول من الحجز — الدكتور عنده تداخل)');return Promise.resolve(refresh(c)).then(function(){return r;});});
+  if(ans==='reschedule'){if(m&&m.remove)m.remove();var rb=document.querySelector('[data-journey-root] [data-journey-v2-action="reschedule"][data-id="'+id+'"]');if(rb)setTimeout(function(){rb.click();},0);else toast('افتح «تغيير اليوم والساعة» من كارت المريض','error');}
+  var x=Error('ما اتسجلش الحضور');x.toasted=true;x.silent=true;throw x;});}
+ toast(errText(e),'error');e.toasted=true;throw e;});},null,{ok:'سجّل الحضور',cancel:'تراجع'});
  return m;}
 function infoModal(c,title,html){var m=c.modal(title,html,function(){return Promise.resolve();});m.querySelector('[type="submit"]').hidden=true;m.querySelector('[data-rx-cancel]').textContent='إغلاق';return m;}
 function loadQrLib(){return new Promise(function(resolve,reject){if(window.QRCode){resolve();return;}var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=resolve;s.onerror=function(){reject(Error('تعذر تحميل مولد QR'));};document.head.appendChild(s);});}

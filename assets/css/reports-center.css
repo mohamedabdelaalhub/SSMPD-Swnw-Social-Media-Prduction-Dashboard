@@ -1,5 +1,5 @@
 /* التقارير — ستايل معزول تحت .rc-root (مرجع: docs/ui-references/mockups/reports.html) */
-.rc-root{--rc-blue:#0F369D;--rc-blue-t:#E8EEFB;--rc-orange:#F15A22;--rc-ink:#16212E;--rc-muted:#6B7483;--rc-line:#E6E8EE;--rc-neg:#D0402A;--rc-neg-t:#FBE9E5;--rc-pos:#2F7D5C;--rc-pos-t:#E5F2EC;--rc-warn-t:#FDEBE2;--rc-gap:16px;
+.rc-root{--rc-blue:#0F369D;--rc-blue-t:#E8EEFB;--rc-orange:#F15A22;--rc-ink:#16212E;--rc-muted:#6B7483;--rc-line:#E6E8EE;--rc-neg:#D0402A;--rc-neg-t:#FBE9E5;--rc-pos:var(--c-positive);--rc-pos-t:#E5F2EC;--rc-warn-t:#FDEBE2;--rc-gap:16px;
   max-width:1240px;margin:0 auto;padding:4px 0 40px;color:var(--rc-ink);font-variant-numeric:tabular-nums;line-height:1.5}
 .rc-root *{box-sizing:border-box}
 .rc-ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
