@@ -375,3 +375,10 @@
 .rx-tl-card footer>.rx-top-btn{flex:1 1 auto;min-width:0}
 @media (max-width:520px){.rx-tl-card footer>.btn-primary{flex-basis:100%}}
 .rx-tl-card .rx-tl-rest[open]>div{grid-template-columns:minmax(0,1fr);box-sizing:border-box}
+/* Owner 2026-12-04 «اختيار نفس الملف» أذكى: exact match first, today's patients, chosen patient strip. */
+.rx-archive-exact{border:2px solid var(--c-positive,#00B0BD)!important;background:#F2FBFC!important;border-radius:12px}
+.rx-archive-exact-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px;width:100%}
+.rx-archive-exact-head span{background:#E6F8F9;color:#00737B;border-radius:999px;padding:0 8px;font-size:12px}
+.rx-archive-today{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#576579}
+.rx-archive-today .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.rx-archive-chosen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;border:1px solid #C9D3E6;border-radius:12px;background:#F7F9FD;grid-column:1/-1}
