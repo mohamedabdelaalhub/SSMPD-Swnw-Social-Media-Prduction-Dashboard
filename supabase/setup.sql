@@ -3331,6 +3331,21 @@ create policy "prescriptions update" on public.patient_prescriptions
   );
 -- "prescriptions delete" فاضلة زي ما هي — الطبيب ميقدرش يحذف روشتة.
 
+-- (2026-12-04) الطبيب المحال يكتب روشتة / طلب تحاليل / طلب أشعة لمرضاه هو بس — سياسات إضافية بس
+-- (نفس migrations/20261204235000_doctor_requests_own_patients.sql). مفيش حذف ولا رفع ولا قراءة للأرشيف كله.
+do $$
+declare t text;
+begin
+  foreach t in array array['patient_prescriptions', 'patient_lab_requests', 'patient_radiology_requests'] loop
+    execute format('drop policy if exists %I on public.%I', 'assigned doctor insert', t);
+    execute format('create policy %I on public.%I for insert to authenticated with check (public.is_assigned_doctor_for_patient(patient_id))',
+      'assigned doctor insert', t);
+    execute format('drop policy if exists %I on public.%I', 'assigned doctor update', t);
+    execute format('create policy %I on public.%I for update to authenticated using (public.is_assigned_doctor_for_patient(patient_id)) with check (public.is_assigned_doctor_for_patient(patient_id))',
+      'assigned doctor update', t);
+  end loop;
+end $$;
+
 -- ==========================================================================
 -- قسم ٤٣ (٢٠٢٦-٠٩-٠٦): Meta Auto Publisher — نشر تلقائي حقيقي لفيسبوك/انستجرام
 -- (Facebook Page + Instagram Business — صورة واحدة بس في أول إصدار)
