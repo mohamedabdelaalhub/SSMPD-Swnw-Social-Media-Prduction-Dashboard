@@ -61,6 +61,7 @@ assets/css/inventory.css
 assets/css/lab-link-review.css
 assets/css/leads-archive-tiles.css
 assets/css/leads-booking-funnel.css
+assets/css/leads-card-facts.css
 assets/css/leads-dashboard-look.css
 assets/css/leads-latest-booking.css
 assets/css/leads-revenue.css
@@ -319,6 +320,7 @@ assets/js/inventory/pharmacy-buy.js
 assets/js/inventory/render-inventory.js
 assets/js/latin-digits.js
 assets/js/leads/leads-booking-funnel.js
+assets/js/leads/leads-card-facts.js
 assets/js/leads/leads-dashboard-look.js
 assets/js/leads/leads-edit-details.js
 assets/js/leads/leads-latest-booking.js

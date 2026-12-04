@@ -1,0 +1,64 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كارت الليد — حصل فيه إيه</title>
+<style>
+:root{--c-positive:#00B0BD}
+body{background:#e9edf5;margin:0;padding:16px;color:#16212E;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:400px;margin:0 auto;display:grid;gap:12px}
+.eyebrow{margin:0;font-size:13px;color:#5b6577;line-height:1.8;background:#fff;border-radius:14px;padding:12px 14px;border:1px solid #D5DEEE}
+.eyebrow b{color:#0F369D}
+h2{font-size:14px;margin:6px 2px 0;color:#0F369D}
+.card{background:#fff;border:1px solid #D5DEEE;border-top:4px solid #98A2B3;border-radius:14px;padding:12px 13px;display:grid;gap:8px;box-shadow:0 10px 24px rgba(15,54,157,.07)}
+.card.bad{border-top-color:#D0402A}.card.late{border-top-color:#F15A22}.card.ok{border-top-color:var(--c-positive)}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.top b{font-size:15px}
+.top small{display:block;color:#5b6577;font-size:12px;margin-top:2px}
+.st{font-size:11.5px;border-radius:999px;padding:3px 10px;white-space:nowrap;background:#EAF0FF;color:#0F369D;font-weight:700}
+.last{font-size:13px;background:#F6F8FC;border-radius:10px;padding:8px 10px;line-height:1.7}
+.last em{font-style:normal;font-weight:700}
+.never{font-size:13px;background:#FDECEA;color:#B42318;border-radius:10px;padding:8px 10px;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-size:12px;border:1px solid #E3E9F4;border-radius:999px;padding:3px 9px;color:#475467;background:#fff}
+.meta .due{border-color:#F15A22;color:#B8430F;background:#FFF1EA;font-weight:700}
+.meta .ok{border-color:#B6E9EC;color:#00757E;background:#E5F7F8}
+.btns{display:flex;gap:6px}
+.btn{font:inherit;font-size:13px;border-radius:10px;padding:8px 14px;border:1.5px solid #0F369D;background:#0F369D;color:#fff;font-weight:700}
+.btn.g{background:#fff;color:#0F369D}
+.note{font-size:12px;color:#5b6577;margin:0;line-height:1.8}
+</style></head><body><div class="wrap">
+<p class="eyebrow"><b>طلب المالك 2026-12-04:</b> «ليه كل الحالات دي مش واضح حصل فيها ايه». كل كارت ليد هيبقى عليه من غير ما تفتحه:
+<b>آخر إجراء</b> (نتيجة آخر محاولة + امتى + مين)، <b>عدد المحاولات</b>، <b>من امتى وصل</b>، و<b>الموظف المسؤول</b>.
+لو محدش كلّمه خالص: سطر أحمر «محدش كلمه لسه». لو معاد المتابعة فات: علامة برتقاني «المتابعة فاتت». الألوان: أحمر = محدش كلمه، برتقاني = متأخر، تيل = ماشي في معاده. (أسامي تجريبية)</p>
+
+<h2>1) ليد جديد محدش كلّمه</h2>
+<article class="card bad">
+  <div class="top"><div><b>عميل تجريبي 1</b><small>فورم فيسبوك · ليزر</small></div><span class="st">جديد</span></div>
+  <p class="never">⚠ محدش كلمه لسه — وصل من 3 أيام</p>
+  <div class="meta"><span>المسؤول: زينة</span><span>0 محاولات</span><span>وصل من 3 أيام</span></div>
+  <div class="btns"><button class="btn">فتح</button></div>
+</article>
+
+<h2>2) اتكلّم ومردش، والمتابعة فاتت</h2>
+<article class="card late">
+  <div class="top"><div><b>عميل تجريبي 2</b><small>واتساب · جلدية</small></div><span class="st">قيد المتابعة</span></div>
+  <p class="last">آخر محاولة: <em>مردش</em> · امبارح 6:10 م · زينة</p>
+  <div class="meta"><span>المسؤول: زينة</span><span>3 محاولات</span><span>وصل من 5 أيام</span><span class="due">⏰ المتابعة فاتت من يومين</span></div>
+  <div class="btns"><button class="btn">فتح</button></div>
+</article>
+
+<h2>3) ماشي في معاده</h2>
+<article class="card ok">
+  <div class="top"><div><b>عميل تجريبي 3</b><small>ماسنجر · مخ وأعصاب</small></div><span class="st">مهتم ولسه مقررش</span></div>
+  <p class="last">آخر محاولة: <em>رد — هيكلمنا بكرة</em> · النهارده 11:20 ص · سارة</p>
+  <div class="meta"><span>المسؤول: سارة</span><span>2 محاولات</span><span>وصل من يومين</span><span class="ok">المتابعة: بكرة</span></div>
+  <div class="btns"><button class="btn">فتح</button></div>
+</article>
+
+<h2>4) مش متوزّع على حد</h2>
+<article class="card bad">
+  <div class="top"><div><b>عميل تجريبي 4</b><small>فورم فيسبوك · باطنة</small></div><span class="st">جديد</span></div>
+  <p class="never">⚠ محدش كلمه لسه — وصل من 8 ساعات</p>
+  <div class="meta"><span>المسؤول: مش متوزّع</span><span>0 محاولات</span><span>وصل من 8 ساعات</span></div>
+  <div class="btns"><button class="btn">فتح</button></div>
+</article>
+
+<p class="note">«آخر محاولة» بتتاخد من سجل المحاولات (نتيجة: رد / مردش / مشغول / يتكلم بعدين / تاني + الملاحظة لو قصيرة). سطور السيستم («حجز: …»، «الاستقبال اتصل…») مش بتتحسب محاولة من خدمة العملاء. «فتح» زي ما هو، ومفيش زرار اتشال. الكارت بيفضل بنفس الحجم تقريبًا على الموبايل (سطر واحد زيادة).</p>
+</div></body></html>
