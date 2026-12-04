@@ -5,7 +5,7 @@ const dom=new JSDOM('<html><body><div id="app-root"><div id="user-dropdown"><div
 const w=dom.window,d=w.document;let allowed=false,opened=0;
 w.SSMPDAuth={currentAdmin:{id:'staff',role:'designer'}};
 w.SSMPDServerTeamChat={canAccess:()=>allowed,openWorkspace:()=>opened++};
-w.eval(fs.readFileSync('assets/js/management-navigation.js','utf8'));
+w.eval(fs.readFileSync('assets/js/management/management-navigation.js','utf8'));
 w.SSMPDManagementNavigation.refresh();assert.equal(d.querySelectorAll('[data-management-page]').length,0);
 allowed=true;w.SSMPDManagementNavigation.refresh();assert.equal(d.querySelectorAll('[data-management-page]').length,1);
 d.querySelector('[data-management-page=digital_team]').click();assert.equal(opened,1);

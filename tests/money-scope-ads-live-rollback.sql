@@ -1,4 +1,4 @@
--- Live dry-run for 20261201170000_money_scope_ads.sql («فصل الأرقام المالية» PR3 — ads). ONE transaction ending in ROLLBACK, run as
+-- Live dry-run for 20261205220000_money_scope_ads.sql («فصل الأرقام المالية» PR3 — ads). ONE transaction ending in ROLLBACK, run as
 -- postgres AFTER PR1 (20261201140000) is applied. Nothing is kept (including the approver's test import below).
 -- The migration body is copied verbatim between the markers (tests/money-scope-ads-sql.cjs checks it).
 -- Real accounts (primary or extra role): page_manager, designer, approver (none of them with a finance role), general_manager,

@@ -1,4 +1,5 @@
-// «فصل الأرقام المالية» PR3 (20261201170000, PGlite): the REAL migration + rollback over the real setup.sql ad policies
+// ci:fast
+// «فصل الأرقام المالية» PR3 (20261205220000, PGlite): the REAL migration + rollback over the real setup.sql ad policies
 // («active admins read …» + the approver / GM / super FOR ALL write policies), an owner-rights view, the spend-limit functions.
 //   page manager / designer / approver: no direct row of the money tables, no direct read of the views, ads_safe_rows gives the
 //     same rows without spend / cost per result / budgets (also inside the jsonb payload); the approver still INSERTs / UPDATEs /
@@ -73,7 +74,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   assert.equal(await count(P.pm, 'ad_campaigns'), 2, 'before: page manager reads spend rows');
   assert.equal(Number((await as(P.pm, 'select * from public.ads_actual_limits_status()'))[0].spent), 700, 'before: page manager reads spend limits');
 
-  const M = fs.readFileSync('supabase/migrations/20261201170000_money_scope_ads.sql', 'utf8');
+  const M = fs.readFileSync('supabase/migrations/20261205220000_money_scope_ads.sql', 'utf8');
   const LIVE = fs.readFileSync('tests/money-scope-ads-live-rollback.sql', 'utf8');
   assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
   await db.exec(M); await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
@@ -130,7 +131,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
     ['ad_funnel/general_manager', 'lead_response/page_manager'], 'page manager loses ad_funnel / patient_sources only');
 
   // rollback
-  await db.exec(fs.readFileSync('supabase/rollbacks/20261201170000_money_scope_ads.rollback.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261205220000_money_scope_ads.rollback.sql', 'utf8'));
   assert.equal(await count(P.pm, 'ad_campaigns'), 2, 'rollback: page manager reads again');
   assert.equal(await count(P.appr, 'meta_ad_performance_lifetime'), 3, 'rollback: approver FOR ALL policy back');
   assert.equal((await as(P.gm, 'select count(*)::int n from public.vw_meta_ad_performance'))[0].n, 3, 'rollback: view grant back');

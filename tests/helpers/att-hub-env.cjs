@@ -17,7 +17,7 @@ module.exports = async function env({ manager = true, rpc, people, now } = {}) {
     return { data: { rules: [], adjustments: [], devices: [], imports: [], services: [] } };
   } } };
   w.setInterval = (fn) => { intervals.push(fn); return intervals.length; }; w.clearInterval = (id) => { intervals[id - 1] = null; };
-  for (const f of ['workforce-prices', 'hr-payroll-workspace', 'hr-attendance-core', 'hr-presence', 'hr-shifts', 'hr-attendance-reports', 'hr-attendance-hub', 'hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-payroll-workspace', 'hr/hr-attendance-core', 'hr/hr-presence', 'hr/hr-shifts', 'hr/hr-attendance-reports', 'hr/hr-attendance-hub', 'hr/hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const host = d.querySelector('main');
   const api = {
     w, d, host, hrData, calls, intervals, tick,

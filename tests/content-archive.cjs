@@ -4,7 +4,7 @@ const root=__dirname+'/../',read=p=>fs.readFileSync(root+p,'utf8');
  const w=new JSDOM('<main id="r"></main>',{runScripts:'outside-only',url:'https://example.test/'}).window;
  w.SSMPDPublicationText={compose:()=>'نص النشر',source:()=>'caption_text'};
  w.SSMPDDesignFiles={resolve:async u=>u};
- w.eval(read('assets/js/publication-preview.js'));
+ w.eval(read('assets/js/content/publication-preview.js'));
  const mount=item=>{const el=w.document.createElement('div');w.document.body.append(el);w.SSMPDPublicationPreview.mount(el,item,{details:false});return el;};
  // image post archived on Drive -> iframe preview + link + archive note
  let el=mount({brand:'sono',content_format:'image_post',design_file_url:'https://drive.google.com/file/d/AbC123/view',media_archived_at:'2026-10-13T00:00:00Z'});

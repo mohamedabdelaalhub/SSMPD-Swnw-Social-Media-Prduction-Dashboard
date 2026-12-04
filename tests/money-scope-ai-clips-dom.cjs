@@ -1,3 +1,4 @@
+// ci:fast
 // «فصل الأرقام المالية» PR3 (owner answer 3 → «ميزانية الـAI تبقى نسبة "استخدمت X%"، من غير المبلغ»): the REAL ai-clips.js in JSDOM
 // fed with what ai_clip_overview sends a designer (money_hidden): the budget line is in percent, no «ج.م» anywhere, «ولّد لقطة»
 // → confirm «هتستخدم حوالي X% من الحد الشهري» → «تأكيد التوليد» sends ai_clip_request (rule 9); when can_afford is false the button
@@ -11,7 +12,7 @@ async function run(canAfford) {
     aiClipOverview: () => Promise.resolve({ settings: { enabled: true, auto_enqueue: true, default_model: 'veo-3.1-fast-generate-preview', clip_seconds: 8 },
       spent_pct: 8, clip_pct: 8.4, can_afford: canAfford, can_request: true, is_super: false, jobs, money_hidden: true }),
     aiClipRequest: (id, p) => { calls.push(['request', id, p]); return Promise.resolve('x'); }, aiClipCancel: () => Promise.resolve(), aiClipSaveSettings: () => Promise.resolve() };
-  w.eval(fs.readFileSync('assets/js/ai-clips.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/content/ai-clips.js', 'utf8'));
   w.SSMPDAiClips.mount(w.document.getElementById('slot'), { id: 'c1', content_format: 'video' });
   const tick = () => new Promise((r) => setTimeout(r, 30)); await tick(); await tick();
   return { w, calls, errors, q: (s) => w.document.querySelector(s), tick };

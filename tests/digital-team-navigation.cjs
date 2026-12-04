@@ -1,3 +1,4 @@
+// ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
@@ -9,7 +10,7 @@ const fixture=()=>'<div id="tabs-bar" style="display:none"><button class="tab-bt
   w.SSMPDAuth={currentAdmin:{id:'owner',role:'super_admin',roles:['designer']}};
   w.SSMPD_CONFIG={supabase:{url:'https://fixture.invalid',anonKey:'test'}};
   w.supabase={createClient:()=>({rpc:async name=>({data:{members:[{code:'sia',display_name:'سيا',active:true,metrics:{}},{code:'hapi',display_name:'حابي',active:true,metrics:{}},{code:'claude_creative',display_name:'Claude Creative',active:true,metrics:{capabilities:[],roles:[]}}]},error:null})})};
-  w.eval(fs.readFileSync('assets/js/digital-team.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/content/digital-team.js','utf8'));
   d.getElementById('app-root').innerHTML=fixture();
   d.dispatchEvent(new w.Event('DOMContentLoaded'));
   await sleep(40);
@@ -24,7 +25,7 @@ const fixture=()=>'<div id="tabs-bar" style="display:none"><button class="tab-bt
   await sleep(40);
   assert.equal(d.querySelectorAll('#tabs-bar [data-digital-team-tab]').length,0,'management page stays outside content tabs');
   assert.equal(d.querySelectorAll('#user-dropdown [data-digital-team-tab]').length,0,'management link has one registry owner');
-  const sia=fs.readFileSync('assets/js/sia-ui.js','utf8'),employee=fs.readFileSync('assets/js/employee-assistant.js','utf8');
+  const sia=fs.readFileSync('assets/js/sia-ui.js','utf8'),employee=fs.readFileSync('assets/js/hr/employee-assistant.js','utf8');
   assert(sia.includes('M12 3l1.6 4.4')&&!sia.includes('M12 7V4'),'Sia uses the sparkles glyph (owner 2026-11-30, dock mockup), not the robot or add-person');
   assert(employee.includes("aria-label','اسأل مساعد سونو'"),'employee assistant retains an accessible icon');
   dom.window.close();

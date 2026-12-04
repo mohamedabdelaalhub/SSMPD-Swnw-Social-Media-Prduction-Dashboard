@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2200,
-    "labels": 1611,
-    "files": 185,
-    "groups": 1726
+    "definitions": 2258,
+    "labels": 1653,
+    "files": 193,
+    "groups": 1767
   },
   "fields": [
     {
@@ -607,6 +607,26 @@
       "text_sha256": "3d488f623d51412093930e0d7b3048252b5e0629232742c2f6744b629624d818"
     },
     {
+      "file": "arrival-collect.js",
+      "label": "مثلاً: هيحوّل من موبايل ابنه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "collect-at-arrival",
+      "text_sha256": "8ad1c15d86364ab2d0028b193a0486e290b16c2849528318ba7e6822d8ce5124"
+    },
+    {
+      "file": "arrival-collect.js",
+      "label": "اكتب السبب (لو «سبب تاني»)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "collect-at-arrival",
+      "text_sha256": "1700b2aef4fd97919b45b0c98a74cbbcfda8810323ee3da411fca7a7907ab39f"
+    },
+    {
       "file": "before-after-content.js",
       "label": "القالب",
       "name": "",
@@ -645,6 +665,78 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "9c0b47ccbaf02e8e5b748971fa683e556ffce273ebe08e0d949b82eeb26f3134"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "Dear Doctor … You received a new Shamel booking …",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "✓ أكدت مع المريض — طالب فيزيتا شامل"
+      ],
+      "tab": "production",
+      "article": "website-booking-vezeeta-request",
+      "text_sha256": "29be66f621b932ec975ee66460251824672129ecb201f51b4a88947db6bf7493"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "رقم الموافقة",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "📝 رقم موافقة التأمين — "
+      ],
+      "tab": "production",
+      "article": "booking-actions",
+      "text_sha256": "72b4581f477256acbe974ce02d9ec64e0b772b7e28a3d0b8ecf08aaaa58b6595"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "اليوم",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "تعديل الميعاد — "
+      ],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "الساعة",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "تعديل الميعاد — "
+      ],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "تعديل الميعاد — "
+      ],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "إلغاء الحجز — "
+      ],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "business-day.js",
@@ -5724,6 +5816,16 @@
       "text_sha256": "86f699e6a6d037d190585ba6e797e12829620ca904b65369af181b61d25216b9"
     },
     {
+      "file": "finance-doctor-dues.js",
+      "label": "المبلغ (ج.م)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "payroll",
+      "text_sha256": "58b2c7fcafaef11350f89a29b6df9bf3a567b07809d40a07a2257167d2735253"
+    },
+    {
       "file": "finance-doctor-payout.js",
       "label": "نسبة الضريبة %",
       "name": "tax_pct",
@@ -5792,6 +5894,16 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "9f7c8b4c902b28788295895663369a2c107b96557b2a3741e8c70ee5bf46f1d4"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "نسبة الدكتور لمرضاه («مريض الدكتور نفسه») — اختياري",
+      "name": "own_patient_rate",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "own-patient-rate",
+      "text_sha256": "beb3d4c7d62cb91a65918f8fda5abbc6f41fb4ad554f8ebd756ae84e9f3dc14c"
     },
     {
       "file": "finance-doctors.js",
@@ -6392,6 +6504,46 @@
       "tab": "accounting",
       "article": "collections",
       "text_sha256": "86f699e6a6d037d190585ba6e797e12829620ca904b65369af181b61d25216b9"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "شهر السحوبات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "2db4f39a38a3ae69c5d6d48fe494c3e7138406e256ba60a176de1c40635dd442"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "دوّر بالجهة أو الكود أو المبلغ…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "7d11341419487ada311c39ac04b08abb286a2618c3694345819ea9fc45c1b41d"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "هيتسدّد إزاي؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "ad16ae5ce29c090fc8b51662b67b19a1abfca36ea0467e37007f7eee3863148a"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "حساب المصروف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "9befa3666f5e7b680c5a981a75d8a39aba69f6db0dd7a6a3c1c8c988122b7537"
     },
     {
       "file": "finance-masa-net.js",
@@ -11427,6 +11579,36 @@
       "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
     },
     {
+      "file": "multi-service-pick.js",
+      "label": "مثلاً: سكر، CBC، 1203",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-multi-pick",
+      "text_sha256": "9104bd398e7e5de8e327c3710ba2d2428970ece100532facb4079bff3875eb7f"
+    },
+    {
+      "file": "multi-service-pick.js",
+      "label": "ابحث بالاسم أو الكود (عربي أو إنجليزي)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-multi-pick",
+      "text_sha256": "9104bd398e7e5de8e327c3710ba2d2428970ece100532facb4079bff3875eb7f"
+    },
+    {
+      "file": "multi-service-pick.js",
+      "label": "الطبيب / الجهة المنفذة (لكل المختار)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-multi-pick",
+      "text_sha256": "56b385a4822b05b3096a98a9035331d6465958c7d02a7a49c3c0c113d8b48729"
+    },
+    {
       "file": "my-contract.js",
       "label": "سبب الرفض",
       "name": "",
@@ -11455,6 +11637,46 @@
       "tab": "home",
       "article": "personal",
       "text_sha256": "cb369dfe4f4d347611d73d597b06cf662eed732794d5ab3c69f3490bdb9b7602"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "مثلاً: الممرضة التانية هي اللي ركبت المحلول",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "nurse-performer",
+      "text_sha256": "f6e06e0d879c5c43d03625aa86f2eea2ebc933d80a501e06d4414706889fa8e0"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "مين نفّذ الخدمة فعلاً؟",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "nurse-performer",
+      "text_sha256": "5596a776f1e6c904efaa3620f171741f53c02ac5d4511361b6e5bde03b42de47"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "nurse-performer.js",
+      "label": "الممرض/ة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "nurse-performer",
+      "text_sha256": "5596a776f1e6c904efaa3620f171741f53c02ac5d4511361b6e5bde03b42de47"
     },
     {
       "file": "nursing-day-ops.js",
@@ -11765,6 +11987,226 @@
       "tab": "production",
       "article": "supplies-performer-vitals",
       "text_sha256": "c237d77c6c4d30ca34bcfb9928b0fad1413fefac00216fc8bfd28f5fb8c829c7"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "📷 صورة فاتورة الصيدلية (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "ecebee2b13786b06393eee8ef047351d99728bb787548d5c1459232fc3eae044"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اكتب أول حروف الصنف…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "1b115f108d8cb6f83b2c76501dd5a252fd5e030bf0f5e2a0daa40c346b13fdd2"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الصنف (اختار لو موجود أو اكتب اسمه)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "1b115f108d8cb6f83b2c76501dd5a252fd5e030bf0f5e2a0daa40c346b13fdd2"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الكمية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "89a26556e80b2cc158b89ad8264d242d3351b45abac7977572e474c92dff7499"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "أمبول / علبة / قطعة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "fa3c8b097acf9228601fff937f62ddbd5b88f3d54bffeb2dbcf1cee77879c36f"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الوحدة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "9a78f95703b98cca92ec220853f9b69bd67f5db105c58e86efbe564727b64afe"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "سعر الشراء الفعلي (للوحدة)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "8313ffa9d6ef966121a29a818410367c5f38fb04d2905da40662079843134c9d"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "مخزن الاستلام والصرف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "19a1ed28338ee67719b8f5b536629e6cb38d03e99c8320db56145d7ec4b67e10"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اكتب أو اختار من اللي قبل كده",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "d8a070c7708db1bea38029b8659bcafb5c0b09512283082bd41ad661b706c7c5"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الصيدلية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "d8a070c7708db1bea38029b8659bcafb5c0b09512283082bd41ad661b706c7c5"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اتدفع منين؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "770ab127d71a1ebc8f336a43d9f2bdb9a1755763c4e4671f4bedff46c9dbf50d"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الصيدلية ما ادتناش فاتورة (اكتب السبب)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "b759caed4de4e76e89e240e0eef504d30c9ad2312be46ff47e6ca4416238c67c"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "مثلاً: الصنف خلص من فرعي مستلزمات تمريض",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "2b440c19bdd01058d872c064e01d52b8da697970946007ca3ae61f0f9be43681"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "ملاحظة / السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "2b440c19bdd01058d872c064e01d52b8da697970946007ca3ae61f0f9be43681"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الشهر",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "466518b97da65a3fbbbe3b21ef574ff8a09f57fb799a06007d3c3f5477acbf86"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "سبب الرفض (3 حروف على الأقل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "b8cc6856bfcb77e87b4eb1d586687ff25727d33fc3165ac65b6eb69d7be79e7e"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "اسم الصنف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "edc721754fff0d043fe910b92a4627b1c8f15376bcaed30a237bf5e5acc283c7"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "أدوية / مستلزمات",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "a200bf98b7c2965b6885c53cc2b681e97c3334521207024996de892140b35f34"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الفئة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient-records",
+      "text_sha256": "3dce4d0dd494ef5537979c2a256a481651e3b1ede47f1594d19c47f3df8ea7fa"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "سعر بيع ثابت (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "b9cd9fbf48ef730a62ef4701c6c29adf3cb3ca9a9e542e5ba4dbb17aae048f56"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "أو هامش الربح % (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "9245df4a27c3311a172ab4f67efdbdfcbf9f2f6b45e732f2e65a21ee4dc3e143"
+    },
+    {
+      "file": "pharmacy-buy.js",
+      "label": "الحد (ج.م) — أي شراء أكبر منه محتاج موافقة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pharmacy-buy",
+      "text_sha256": "97dc69cbc24932625f4dcebcf13805a9f84b68066f5399c4a84722c65b0cbb1c"
     },
     {
       "file": "price-list-governance.js",
@@ -12117,6 +12559,26 @@
       "tab": "reception_services",
       "article": "reception-booking-discount",
       "text_sha256": "9470e36ce7220ba744494e5d5b87e4015e64e0dad57cbd065a72347430fb5fe4"
+    },
+    {
+      "file": "reception-booking-discount.js",
+      "label": "Dear Doctor … You received a new Shamel booking …",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-booking-discount",
+      "text_sha256": "1b36d4ce62547339249596a4c1fdc66b973699baf8d54c0a6d7aa5c92c9eceb9"
+    },
+    {
+      "file": "reception-booking-discount.js",
+      "label": "الصق رسالة فيزيتا (SMS)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-booking-discount",
+      "text_sha256": "1b36d4ce62547339249596a4c1fdc66b973699baf8d54c0a6d7aa5c92c9eceb9"
     },
     {
       "file": "reception-booking-discount.js",
@@ -13553,6 +14015,86 @@
       "tab": "reception_services",
       "article": "reception-overbook",
       "text_sha256": "dd36b8fc72e6721ec8fa129269bf0af2d401e7eae0c7c78b74185a9b2ecc6018"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "رد — هيدفع يوم…",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "5b2acc27e6bc08cfcf457f8297d8942894729d0e392d87417b7e4a48846e150f"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "مردّش",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "8da8e7dd3b39f3e2ae89224270f80f1fbb5a7728e444293967c61deb42ed5fe4"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "رد — من غير ميعاد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "2f080ecc9442e72ef884c90e4d4da815a0c6599395ee7db5e7f7d6c08016c671"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "هيدفع يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "5394b90295d599297f513efedaf630d5ed74234e5c6a9a8d97c731574bf13415"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "مثلاً: هيحوّل إنستا باي آخر الأسبوع",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "4debd8b341e84fe5c3057cf5c6be34a57bf1a34dd7b39215ee2bbbfd163a33a1"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "هيدفع إمتى (تقريبًا)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "8fe5d171a5663b0cb4a314ce9c3cce5406e8be26008279046c1699b1e0622fe2"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "مين يتابع (خدمة العملاء)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "05fbea2456aec8cdeafc4e52664dcd326416a6c19528eee8de8b56067af51a73"
     },
     {
       "file": "reception-patient-documents.js",
@@ -15566,6 +16108,26 @@
     },
     {
       "file": "reception-workspace.js",
+      "label": "مصدر الحجز",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-source",
+      "text_sha256": "966586d45d522281cdf6edc463031e0d4342b9d1887c62dde3345ba2ad10b11b"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "الدكتور صاحب المريض *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "own-patient-rate",
+      "text_sha256": "4e54b28b0f8cbb4f5e32a160302c6cdc813e4ba19d3718b321f7414ff42a7735"
+    },
+    {
+      "file": "reception-workspace.js",
       "label": "المريض",
       "name": "patient_id",
       "kind": "helper",
@@ -15613,16 +16175,6 @@
       "tab": "reception_services",
       "article": "no-slots",
       "text_sha256": "9077f4c7cfb3ed63cdbe150bed942708e00f3dc65a933e06750318a68ff40d16"
-    },
-    {
-      "file": "reception-workspace.js",
-      "label": "مصدر الحجز",
-      "name": "source",
-      "kind": "helper",
-      "forms": [],
-      "tab": "reception_services",
-      "article": "booking-source",
-      "text_sha256": "29e63b57ef1ecbf05db5ac94356e9669585bacf8dc587ec2f8e6f2ec33d583cc"
     },
     {
       "file": "reception-workspace.js",
@@ -20976,6 +21528,46 @@
       "tab": "production",
       "article": "reception-service-search",
       "text_sha256": "01a12ff45a1e047d0ed561e0881bf0252018a79d8fd24d38af25af6b7d19f45f"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "ابحث باسم المريض أو رقم الملف أو التليفون أو رقم الزيارة أو الدكتور",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "87ea383816511fbf24e95c8f8f4397d2abda94f71c7ecef690f546db1387ef7e"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "مثلاً: المريض قال إنه حجز من كلينيدو، والحجز اتسجل غلط",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "bde9dd0e4f8216d5804aed7af21a6b92c6f31c293551feb27bf4f898b43717af"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "السبب *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "staff-assistant.js",

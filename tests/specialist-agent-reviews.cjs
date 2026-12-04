@@ -1,3 +1,4 @@
+// ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
@@ -31,7 +32,7 @@ async function test(){
     throw Error('Unknown RPC: '+name);
   }})};
   d.getElementById('app-root').innerHTML=markup();
-  w.eval(fs.readFileSync('assets/js/digital-team.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/content/digital-team.js','utf8'));
   d.dispatchEvent(new w.Event('DOMContentLoaded'));await sleep(30);
   assert(!d.querySelector('#user-dropdown [data-digital-team-tab]'),'no duplicated legacy navigation');
   w.SSMPDDigitalTeam.open();await sleep(35);

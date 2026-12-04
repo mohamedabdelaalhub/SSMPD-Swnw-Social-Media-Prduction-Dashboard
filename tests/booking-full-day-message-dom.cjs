@@ -11,7 +11,7 @@ const snap={workspace:{id:'w',mode:'live'},can_manage:true,patients:[{id:'pt',fi
  appointments:[slot('b1','22:00','22:20'),slot('b2','22:20','22:40'),slot('b3','22:40','23:00'),slot('b4','23:00','23:20')],
  visits:[],orders:[],packages:[],catalog_unavailable:[],consultation_scopes:{as:['0001372']},provider_service_scopes:{}};
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async(ws,f,t)=>JSON.parse(JSON.stringify(snap)),receptionCommand:async()=>({})};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();q('[data-rx-section="appointments"]').click();await sleep(80);q('[data-rx-action="book"]').click();await sleep(30);
 const set=(n,v)=>{const e=q('.rx-modal [name="'+n+'"]');e.value=v;e.dispatchEvent(new w.Event('change',{bubbles:true}));};
 set('service_id','k2');set('provider_id','as');set('day',tomorrow);await sleep(30);

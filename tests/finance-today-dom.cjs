@@ -5,7 +5,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;let ov,renders=0;
 w.SSMPDAuth={currentAdmin:{id:'u1'}};w.SSMPDDb={client:{rpc:async fn=>{assert.equal(fn,'clinic_finance_overview');return ov instanceof Error?{error:ov}:{data:ov};}}};
 w.SSMPDAccountingOverview={render:(host)=>{renders++;host.innerHTML='<p data-ov>OVERVIEW</p>';}};
-w.eval(fs.readFileSync('assets/js/finance-today.js','utf8'));const T=w.SSMPDFinanceToday,tick=()=>new Promise(r=>setTimeout(r,10));
+w.eval(fs.readFileSync('assets/js/finance/finance-today.js','utf8'));const T=w.SSMPDFinanceToday,tick=()=>new Promise(r=>setTimeout(r,10));
 // 1. reviewer: 5 tasks, counts from needs, hot when waiting, go() to the right section, overview lazy under «تفاصيل أكتر»
 ov={can_review:true,needs:[{kind:'handover',count:2},{kind:'requests',count:4},{kind:'cash_cases',count:1}]};
 let host=d.createElement('div');d.body.appendChild(host);const went=[];

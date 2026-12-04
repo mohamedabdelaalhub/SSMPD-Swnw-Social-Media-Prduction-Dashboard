@@ -7,3 +7,24 @@
 /* long internal refs never overlap the next column (owner screenshot 2026-11-22) */
 .fas-modal .fc-table td .fas-ref,.fas-modal .fc-table td .fas-desc{display:inline-block;max-width:220px;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 @media print{.fas-ref,.fas-desc{white-space:normal;overflow-wrap:anywhere;word-break:break-word}}
+
+/* تحصيلات غير نقدية (لا تدخل رصيد الخزينة) — 2026-12-01 */
+.fas-noncash{margin-top:22px}.fas-noncash h4{margin:0 0 4px;color:var(--c-positive)}.fas-noncash>p{margin:0 0 6px;color:var(--c-muted,#5B6678);font-size:13px}.fas-noncash .fas-totals>div{background:#F4FBFC;border-color:#CDEFF2}
+/* المالك 2026-12-01: «صغر النصوص اللي في الجداول شوية» — cells only (headers and total cards unchanged), still readable on a phone */
+@media screen{.fas-modal .fc-table td{font-size:12px;padding:8px 10px;line-height:1.5}}
+/* compact statement view (owner 2026-12-01 «دا محتاج شكله يتظبط»): one line per movement, repeated values in the head */
+.fas-head{display:flex;flex-wrap:wrap;gap:6px 22px;margin:4px 0 12px;font-size:13px}.fas-head div{display:flex;gap:6px}.fas-head dt{color:var(--c-muted,#5B6678)}.fas-head dd{margin:0;font-weight:700}
+@media screen{.fas-modal .fas-view td{white-space:nowrap;vertical-align:top}.fas-modal .fas-view td small,.fas-modal .fas-view .fas-l2{color:var(--c-muted,#5B6678);font-size:11px}
+.fas-modal .fas-view td.c-w{white-space:normal;min-width:110px;max-width:170px}.fas-modal .fas-view td.c-q{min-width:80px;max-width:130px}.fas-modal .fas-view td.c-b{white-space:normal;min-width:200px;max-width:300px}
+.fas-modal .fas-view .fas-l1,.fas-modal .fas-view .fas-l2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.fas-modal .fas-view td.c-x{min-width:150px}.fas-modal .fas-view td.c-m,.fas-modal .fas-view th.c-m{min-width:96px;text-align:right}.fas-modal .fas-view .fas-ref,.fas-modal .fas-view .fas-desc{display:inline;max-width:none}
+.fas-modal .fas-view td.c-d span,.fas-modal .fas-view td.c-d small{display:inline;white-space:nowrap}.fas-modal .fas-view td.c-e small{display:block}
+.fas-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+/* «ملخص الفترة» of the treasury statement (owner 2026-12-04) */
+.fas-digest{margin:6px 0 14px}.fas-digest h4{margin:0 0 4px;color:#0F369D}.fas-digest .fas-totals{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}
+.fas-digest .fas-totals small{display:block;font-size:12px;color:#5B6676;margin-top:4px}.fas-digest .fas-nopay{color:#D0402A;font-size:15px;white-space:normal}
+.fas-digest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.fas-dlist{border:1px solid #E4E9F2;border-radius:12px;padding:8px 10px;background:#fff;min-width:0}
+.fas-dlist h5{margin:0 0 6px;color:#0F369D;font-size:14px}.fas-dl-row{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:6px;padding:4px 0;border-bottom:1px dashed #E4E9F2;font-size:13px}
+.fas-dl-row:last-child{border-bottom:0}.fas-dl-head{color:#5B6676;font-size:12px}.fas-dl-row span[dir=ltr]{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-fas-methods] .fas-dl-row{grid-template-columns:2fr 1fr}.fas-note{font-size:12px;color:#5B6676;margin:6px 0 0}
+@media(max-width:600px){.fas-digest .fas-totals{grid-template-columns:1fr}}

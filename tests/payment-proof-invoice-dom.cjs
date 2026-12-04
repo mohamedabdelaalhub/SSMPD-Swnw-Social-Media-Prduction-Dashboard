@@ -3,16 +3,19 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
  const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;
- const calls=[];w.crypto.randomUUID=()=>'u-1';
+ const calls=[],refFree=[];w.crypto.randomUUID=()=>'u-1';
  w.SSMPDAuth={currentAdmin:{id:'me-1'}};
- w.SSMPDDb={client:{storage:{from:b=>({upload:async(path,file,o)=>{calls.push(['upload',b,path,o.contentType]);return {data:{path}};}})},rpc:async(fn,args)=>{calls.push(['rpc',fn,args]);return {data:{id:'p1'}};}}};
- w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));
+ w.SSMPDDb={client:{storage:{from:b=>({upload:async(path,file,o)=>{calls.push(['upload',b,path,o.contentType]);return {data:{path}};}})},rpc:async(fn,args)=>{if(fn==='clinic_reception_reference_free'){refFree.push(args);return {data:args.p_base};}calls.push(['rpc',fn,args]);return {data:{id:'p1'}};}}};
+ w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));
  const P=w.SSMPDPaymentProof;
  const f=w.document.createElement('form');f.innerHTML='<select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option><option value="instapay">إنستا باي</option></select><input name="reference">'+P.field();w.document.body.appendChild(f);
  P.bind(f);const box=f.querySelector('[data-pay-proof]'),inp=f.elements.proof_file;
  assert.equal(box.hidden,true,'hidden for cash');assert.equal(inp.required,false);
  f.elements.method.value='pos';f.elements.method.dispatchEvent(new w.Event('change'));assert.equal(box.hidden,false,'shown for card');assert.equal(inp.required,true,'mandatory for card');
  f.elements.method.value='instapay';f.elements.method.dispatchEvent(new w.Event('change'));assert.equal(inp.required,true,'mandatory for instapay');
+ // owner 2026-12-02: card keeps its own number (nothing generated); InstaPay / wallet / bank get <letter>-<file no>-<dd-mm> at once
+ await new Promise(r=>setTimeout(r,10));assert.match(f.elements.reference.value,/^IP-0-\d{2}-\d{2}$/,'automatic reference for instapay');assert.equal(refFree.length,1,'checked free once');assert.equal(refFree[0].p_method,'instapay');
+ f.elements.reference.value='';f.elements.reference.dataset.ppKind='';f.elements.reference.removeAttribute('data-pp-filled');
  // cash passes straight through
  let v=await P.attach('ws-1',{method:'cash',reference:'RC-1',amount:'100'});assert.equal(v.reference,'RC-1');assert.equal(calls.length,0);
  // non-cash without the photo → refused before anything is sent
@@ -24,7 +27,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  assert.deepEqual(calls[0],['upload','payment-proofs','ws-1/me-1/u-1.jpg','image/jpeg']);
  assert.equal(JSON.stringify(calls[1]),JSON.stringify(['rpc','clinic_reception_payment_proof',{p_workspace:'ws-1',p_reference:'778899',p_path:'ws-1/me-1/u-1.jpg'}]));
  // invoice renderer
- w.eval(fs.readFileSync('assets/js/patient-invoice-print.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/patient-invoice-print.js','utf8'));
  const data={invoice_no:'INV-2026-000001',service_date:'2026-11-19',patient:{name:'مريضة تجريبية',file_no:'F-1',phone:'01012345612'},
   lines:[{no:1,service:'كشف أطفال — استشاري',doctor:'د. إلهام قدري',department:'الأطفال',price:600,discount:0,net:600,insurer:0},{no:2,service:'أشعة صدر',doctor:'د. أشعة',department:'الأشعة',price:1000,discount:100,net:900,insurer:0}],
   payments:[{receipt_no:'RC-2026-000001',method:'cash',reference:null,amount:1000},{receipt_no:'RC-2026-000002',method:'pos',reference:'778899',amount:500,proof:true}],

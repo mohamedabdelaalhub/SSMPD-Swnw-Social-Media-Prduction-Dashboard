@@ -7,7 +7,7 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   const sent = [];
   w.SSMPDDb = { uploadPatientFile: async fd => { sent.push({ patient: fd.get('patient_id'), category: fd.get('category'), desc: fd.get('other_description'), name: fd.get('file').name }); return { ok: true }; } };
   let toasts = []; w.SSMPDToast = { show: (m, k) => toasts.push([m, k || 'success']) };
-  w.eval(fs.readFileSync('assets/js/reception-patient-documents.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-patient-documents.js', 'utf8'));
   const D = w.SSMPDReceptionDocs, form = d.getElementById('f');
   form.innerHTML = D.markup(true); D.wire(form);
   assert.equal(form.querySelectorAll('[name]').length, 0, 'no named fields: the booking FormData stays clean');

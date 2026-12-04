@@ -7,87 +7,38 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same PR cancels the older, still-running run (main is never cancelled).
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   feature-syntax:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10  # was 5: the ci:fast step alone took ~4m58s on main (2026-12-03); new fast tests pushed it over
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check digital team and Sia JavaScript
-        run: |
-          node --check assets/js/digital-team.js
-          node --check assets/js/digital-team-communications.js
-          node --check assets/js/digital-team-chat.js
-          node --check assets/js/task-file-scan-summary.js
-          node --check assets/js/management-navigation.js
-          node --check assets/js/task-work.js
-          node --check assets/js/db.js
-          node --check assets/js/patient360.js
-          node --check assets/js/sia-ui.js
-          node --check assets/js/employee-assistant.js
-          node --check assets/js/ui-titles.js
-          node --check assets/js/scroll-top.js
-          node --check assets/js/administrative-assistant.js
-          node --check assets/js/administrative-assistant-center.js
+      - name: Check every dashboard JavaScript file parses (node --check on assets/js/*.js)
+        run: node scripts/check-js-syntax.mjs
 
       - run: npm ci
-      - name: Check digital team navigation and launcher accessibility
-        run: |
-          node tests/index-assets-guard.cjs
-          node tests/supplies-billable-dom.cjs
-          node tests/leads-edit-visible-dom.cjs
-          node tests/collect-open-shift-only-dom.cjs
-          node tests/follow-up-visits-sql.cjs
-          node tests/hide-supply-cost-sql.cjs
-          node tests/inventory-cost-lock-sql.cjs
-          node tests/money-scope-leads-sql.cjs
-          node tests/money-scope-leads-edge.cjs
-          node tests/money-scope-leads-dom.cjs
-          node tests/money-scope-ads-sql.cjs
-          node tests/money-scope-ai-clips-dom.cjs
-          node tests/money-scope-content-intelligence.cjs
-          node tests/hide-supply-cost-screens-dom.cjs
-          node tests/collect-visit-split-sql.cjs
-          node tests/day-movements-void-credit-dom.cjs
-          node tests/day-movements-void-credit-sql.cjs
-          node tests/staff-assistant-sql.cjs
-          node tests/assistant-answer-edge.cjs
-          node tests/duplicate-service-sql.cjs
-          node tests/payer-card-memory-sql.cjs
-          node tests/doctor-grade-sql.cjs
-          node tests/duplicate-service-dom.cjs
-          node tests/finance-only-approvals-sql.cjs
-          node tests/finance-only-buttons-dom.cjs
-          node tests/credit-use-dom.cjs
-          node tests/action-destinations-dom.cjs
-          node tests/collect-review-credit-dom.cjs
-          node tests/approval-instant-refresh-dom.cjs
-          node tests/today-review-inbox-dom.cjs
-          node tests/receipt-amount-fix-sql.cjs
-          node tests/upload-unify-dom.cjs
-          node tests/count-check-above-handover.cjs
-          node tests/digital-team-navigation.cjs
-          node tests/patient360-navigation.cjs
-          node tests/specialist-agent-reviews.cjs
-          node tests/digital-agent-conversations.cjs
-          node tests/digital-agent-edge-syntax.cjs
-          node tests/sia-task-evidence-review.cjs
-          node tests/management-navigation.cjs
-          node tests/digital-team-communications.cjs
-          node tests/digital-team-messenger.cjs
-          node tests/task-file-scan-summary.cjs
-          node tests/digital-chat-edge-syntax.cjs
-          node tests/patient360-ingest-contract.cjs
-          node tests/patient360-ingest-database.mjs
-          node tests/digital-chat-safe-retry.cjs
-          node tests/team-coordination-edge-syntax.cjs
+      - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
+        run: node scripts/run-fast-tests.mjs
 
-  tests:
+  # The full suite is split into parallel shards so a PR waits ~1/6 of the time (was ~50 min in one job).
+  # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. The named browser steps are
+  # spread over the shards that finished earliest (shards 3-6 ~8.5 min vs shard 1 ~12.5 min when it ran all five).
+  tests-shard:
+    name: tests (shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -95,18 +46,37 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Drop the runner's broken Microsoft apt source (403 / unsigned since 2026-11-26)
-        run: |
-          if [ -f /etc/apt/sources.list.d/microsoft-prod.list ]; then sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true; fi
-      - name: Install Chromium (with retries, the runner apt step sometimes fails)
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "Chromium install failed (attempt $attempt), retrying..."; sleep 15
-          done
-          exit 1
+      - name: Install Chromium (apt waits for locks, 15-min cap per attempt, apt/dpkg repaired before each retry)
+        run: bash scripts/ci-install-chromium.sh 900
       - name: Credit-apply list in a real browser (390 / 1440)
+        if: matrix.shard == 3
         run: node tests/credit-apply-list-ui.cjs
-      - name: Money separation — ads summary for money-free roles in a real browser (needs Chromium)
-        run: node tests/money-scope-ads-summary-dom.cjs
-      - run: npm test
+      - name: «طلب صرف من الدرج» opens from the home screen (reception)
+        if: matrix.shard == 4
+        run: node tests/drawer-payout-anywhere-ui.cjs
+      - name: Reception drawer — every tile and every «إجراءات سريعة» choice opens a window with ✕ or a clear message
+        if: matrix.shard == 5
+        run: node tests/drawer-every-tile-ui.cjs
+      - name: Treasury statement — compact view, no cell on more than two lines (screen + print)
+        if: matrix.shard == 6
+        run: node tests/treasury-statement-layout-ui.cjs
+      - name: Money separation — leads screens per role in a real browser (needs Chromium)
+        if: matrix.shard == 1
+        run: node tests/money-scope-leads-dom.cjs
+      - name: Full suite — this shard's share of test/ and tests/
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/6
+        run: npm test
+
+  # One check named "tests", green only when every shard is green (keeps the old check name for reviews/merges).
+  # Not run when the whole run was cancelled (a newer push to the PR), so a superseded run never shows a red "tests".
+  tests:
+    if: ${{ !cancelled() }}
+    needs: tests-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All shards passed
+        run: |
+          echo "shards: ${{ needs.tests-shard.result }}"
+          test "${{ needs.tests-shard.result }}" = "success"

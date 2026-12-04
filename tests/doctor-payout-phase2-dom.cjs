@@ -9,7 +9,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
   let payable = { can_review_payouts: true, doctors: [{ doctor_key: 'DOC-1', available_now: 500 }] };
   w.SSMPDDb = { financeDoctorCommand: async (a, p, k) => { calls.push([a, p]); return 'id'; }, financeDoctorPayable: async () => payable };
   w.SSMPDToast = { show: (m) => toasts.push(m) };
-  for (const f of ['finance-controls', 'finance-doctors', 'finance-doctor-payout']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['finance/finance-controls', 'finance/finance-doctors', 'finance/finance-doctor-payout']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const field = (name, label, type, value, extra) => '<label class="fc-field">' + esc(label) + '<input name="' + name + '" type="' + (type || 'text') + '" value="' + esc(value || '') + '" ' + (extra || 'required') + '></label>';
   const select = (name, label, options) => '<label class="fc-field">' + esc(label) + '<select name="' + name + '" required><option value="">اختر</option>' + options.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join('') + '</select></label>';

@@ -1,7 +1,8 @@
+// ci:fast
 // «فصل الأرقام المالية» PR3 (owner answer 3 (أ): «السيرفر يحسب الترتيب ويبعت درجة من غير فلوس، والشاشة والـprompt يستخدموا الدرجة»).
 // The REAL workflow.js Content Intelligence brief (getContentAIBrief → ranking engine) is built twice on the same ads + patterns:
 //   1) a money role: the rows with spend / cost per message / CPM …;
-//   2) a page manager: what the REAL public.ads_safe_rows (migration 20261201170000, PGlite) sends — cost indices + spend levels,
+//   2) a page manager: what the REAL public.ads_safe_rows (migration 20261205220000, PGlite) sends — cost indices + spend levels,
 //      no money.
 // The ranking (order of the ads and patterns, their grade ⭐/🟢/🟡/🔴, confidence) must be identical; the page manager's brief must
 // carry no amount (Spend / Cost/Message / CPL / CPC / CPM read «—»).
@@ -33,7 +34,7 @@ async function serverRows(source, rows) {
     create table public.meta_ad_performance_lifetime(ad_id text, spend numeric, cost_per_msg_conv numeric, cost_per_lead numeric, cpm numeric);
     create table public.vw_meta_ad_performance(j jsonb); create table public.vw_content_intelligence_patterns(j jsonb);`);
   for (const a of ADS) await db.query('insert into public.meta_ad_performance_lifetime values ($1,$2,$3,$4,$5)', [a.ad_id, a.spend, a.cost_per_msg_conv, a.cost_per_lead, a.cpm]);
-  const M = fs.readFileSync('supabase/migrations/20261201170000_money_scope_ads.sql', 'utf8');
+  const M = fs.readFileSync('supabase/migrations/20261205220000_money_scope_ads.sql', 'utf8');
   // only the helpers + the read path (the tables / policies / reports parts need the real schema)
   await db.exec(M.slice(M.indexOf('-- ---------- helpers ----------'), M.indexOf('-- ---------- 1) direct SELECT only for money roles')));
   // the views are stand-ins holding the rows as jsonb: expose them under the same names with the same columns

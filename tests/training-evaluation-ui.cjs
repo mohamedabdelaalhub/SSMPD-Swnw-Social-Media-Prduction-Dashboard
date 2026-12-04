@@ -44,7 +44,7 @@ w.SSMPDDb = { client: { rpc: async (name, args) => { calls.push([name, args]); t
 w.SSMPDAuth = { currentAdmin: { id: 'me', role } };
 w.SSMPDRoles = { hasRole: (a, r) => a.role === r };
 w.SSMPDToast = { show: () => {} };
-for (const f of ['assets/js/training-course-data.js', 'assets/js/training-evaluation.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+for (const f of ['assets/js/hr/training-course-data.js', 'assets/js/hr/training-evaluation.js']) w.eval(fs.readFileSync(path.join(root, f), 'utf8'));
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const $ = (s) => w.document.querySelector(s);
 const click = async (s) => { const el = typeof s === 'string' ? $(s) : s; assert(el, 'missing ' + s); el.click(); for (let i = 0; i < 6; i++) await tick(); };

@@ -1,0 +1,41 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختيار الفرع</title>
+<link rel="stylesheet" href="_base.css"><style>
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.bar .lbl{font-size:13px;color:var(--muted)}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.sec{font-size:16px;color:var(--blue);margin:0 0 4px}
+.staff{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lock{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#e5f6f8;color:#00727a;font-size:14px}
+.two{grid-template-columns:1fr 1fr}
+.kpis>.card{min-width:0}@media(max-width:520px){.kpis{grid-template-columns:1fr!important}}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+</style></head><body><div class="wrap grid">
+<div class="top"><h1>الحسابات <span class="tag">تصور — أرقام تجريبية</span></h1><button class="back" title="رجوع">→</button></div>
+
+<div class="card grid">
+ <p class="sec">1) المالك والمدير العام: اختيار الفرع فوق الشاشة</p>
+ <div class="bar"><span class="lbl">الفرع:</span>
+  <div class="pills"><button class="pill on">كل الفروع <b>3</b></button><button class="pill">سونو حدائق الأهرام</button><button class="pill">زمزم</button><button class="pill">إدارة المجموعة</button></div>
+ </div>
+ <div class="grid kpis">
+  <div class="card"><div class="k">سونو حدائق الأهرام — ربح الشهر</div><div class="v">184,250.00</div></div>
+  <div class="card"><div class="k">زمزم — ربح الشهر</div><div class="v">96,400.00</div></div>
+  <div class="card"><div class="k">إدارة المجموعة — مصروفات</div><div class="v neg">-38,000.00</div></div>
+  <div class="card"><div class="k">صافي ربح الشركة</div><div class="v pos">242,650.00</div></div>
+ </div>
+ <p class="note">صافي ربح الشركة = سونو + زمزم − إدارة المجموعة. لما تختار فرع واحد، كل الشاشات (الخزن، الفواتير، التقارير) بتتفلتر عليه.</p>
+</div>
+
+<div class="grid two">
+ <div class="card grid">
+  <p class="sec">2) موظف في سونو حدائق الأهرام</p>
+  <div class="staff"><span class="lbl k">الفرع:</span><span class="lock">🔒 سونو حدائق الأهرام</span></div>
+  <p class="note">مفيش اختيار — بيشوف فرعه بس. الشاشة نفسها زي النهارده بالظبط، مفيش أي تغيير في شغله.</p>
+ </div>
+ <div class="card grid">
+  <p class="sec">3) موظف في زمزم</p>
+  <div class="staff"><span class="lbl k">الفرع:</span><span class="lock" style="background:#fde9e1;color:#b23d0f">🔒 زمزم</span></div>
+  <p class="note">بيشوف خزن زمزم وفواتيرها بس، وترقيم فواتيرها لوحده.</p>
+ </div>
+</div>
+</div></body></html>

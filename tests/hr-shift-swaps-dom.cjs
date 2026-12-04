@@ -8,7 +8,7 @@ async function boot(me,hr){const dom=new JSDOM('<main></main>',{url:'https://tes
     {id:'s2',kind:'cross_day',status:'pending_manager',requester_id:'pA',partner_id:'pB',requester_name:'أ',partner_name:'ب',partner_admin:'aB',requester_admin:'aA',created_by:'aA',partner_by:'aB',day_a:'2026-11-28',day_b:'2026-11-27',plan:[]},
     {id:'s3',kind:'same_day',status:'approved',requester_id:'pA',partner_id:'pB',requester_name:'أ',partner_name:'ب',partner_admin:'aB',requester_admin:'aA',created_by:'aA',partner_by:'aB',day_a:'2026-11-30',plan:[{person_id:'pA',day:'2026-11-30',off:false,shift:'مسائي 16:00–00:00'},{person_id:'pB',day:'2026-11-30',off:true}]}];
   w.SSMPDDb={client:{rpc:async(fn,args)=>{calls.push({fn,args});if(fn==='hr_shift_swaps_list')return {data:{can_manage:hr,me,my_person_id:me==='aB'?'pB':me==='aA'?'pA':null,people:[{id:'pA',full_name:'أ',code:'E1'},{id:'pB',full_name:'ب',code:'E2'}],swaps,credits:hr?[{id:'c1',person_id:'pB',full_name:'ب',earned_day:'2026-11-21',expires_on:'2026-12-21',state:'available'}]:[]}};return {data:'x'};}}};
-  w.eval(fs.readFileSync('assets/js/workforce-prices.js','utf8'));w.eval(fs.readFileSync('assets/js/hr-shift-swaps.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/workforce-prices.js','utf8'));w.eval(fs.readFileSync('assets/js/hr/hr-shift-swaps.js','utf8'));
   const host=d.createElement('div');d.body.append(host);w.SSMPDHRShiftSwaps.mount(host);await tick();return {w,d,host,calls,dom};}
 const btns=(host,id)=>Array.from(host.querySelectorAll('[data-id="'+id+'"]')).map(b=>b.dataset.swap).join(',');
 // The colleague (aB): accept/decline his pending request, no approve; the banner says a request waits for him.

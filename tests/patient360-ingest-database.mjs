@@ -1,3 +1,4 @@
+// ci:fast
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";

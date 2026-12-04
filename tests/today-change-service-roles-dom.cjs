@@ -10,7 +10,7 @@ async function board(role,sandbox){
  w.SSMPDAuth={currentAdmin:{id:'u1',role}};w.SSMPDRoles={rolesOf:()=>[role],hasRole:(a,r)=>r===role,hasAnyRole:(a,l)=>l.includes(role)};
  w.SSMPDDb={client:{rpc:async name=>name==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(model)),error:null}:{data:null,error:null}}};
  w.SSMPDReceptionLook={_state:{}};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:(a,id)=>{acts.push([a,id,w.SSMPDReceptionLook._state.changeHint]);return true;},bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',sandbox,data:{},modal:()=>null,field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);for(let n=0;n<200&&!host.querySelector('.journey-board');n++)await new Promise(r=>setTimeout(r,10));
  assert.deepEqual(errors,[]);return {ids:[...host.querySelectorAll('[data-journey-action="change_service"]')].map(b=>b.dataset.id),host,acts};

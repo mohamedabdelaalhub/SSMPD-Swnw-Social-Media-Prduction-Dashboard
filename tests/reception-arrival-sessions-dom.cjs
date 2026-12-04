@@ -1,7 +1,7 @@
 // «تسجيل حضور المريض»: sessions / areas field — shown for «جلسة» (or a booking quantity > 1), stepper 1–99, summary price × n,
 // fields disabled (not sent) for other visit types; wired into the arrival modal.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
 const fn=src.slice(src.indexOf('function arrivalSessions('),src.indexOf('\nfunction fillServices('));
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.eval("function esc(v){return String(v==null?'':v).replace(/[&<>\"]/g,'');}function money(n){return Number(n).toLocaleString('en-US');}var data={appointments:[{id:'a1',service_id:'s1',quantity:1},{id:'a2',service_id:'s1',quantity:3,session_areas:'الظهر'}],services:[{id:'s1',name:'جلسة ليزر — منطقة',price:600}]};"+fn+";window.AS=arrivalSessions;");

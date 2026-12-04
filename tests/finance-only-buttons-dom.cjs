@@ -1,3 +1,4 @@
+// ci:fast
 // «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000) — rule 9: a button the server refuses for a role is not shown.
 // «التعاقدات والتصحيحات» (reception-controls.js) and «طلبات مستنية موافقة» (today-review-inbox.js): on money kinds, «مراجعة مستقلة» /
 // «اعتماد» / «رفض» show only for super_admin / general_manager / financial_manager; a reception user with the workspace 'review'
@@ -8,7 +9,7 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 function controls(role) {
   const dom = new JSDOM('<main id="h"></main>', { runScripts: 'outside-only' }), w = dom.window;
   w.SSMPDAuth = { currentAdmin: { id: 'u', role } }; w.SSMPDRoles = { rolesOf: a => [a.role] };
-  w.eval(fs.readFileSync('assets/js/reception-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-controls.js', 'utf8'));
   const reqs = [{ id: 'q-refund', kind: 'refund', status: 'pending', amount: 50, reason: 'x', creator_name: 'منار' },
     { id: 'q-void', kind: 'service_void', status: 'pending', amount: 600, reason: 'x', creator_name: 'منار' },
     { id: 'q-fix', kind: 'receipt_amount_fix', status: 'pending', amount: 240, reason: 'x', creator_name: 'منار' },
@@ -24,7 +25,7 @@ async function inbox(role) {
   const data = { visible: true, can_review: true, treasury: null, shifts: [], open_shifts: [], handovers: [], counts: { total: 2 },
     requests: [{ source: 'rx_request', id: 'q1', kind: 'refund', amount: 50, by: 'منار', mine: false, workspace_id: 'w' }, { source: 'rx_request', id: 'q2', kind: 'waste', amount: 10, by: 'منار', mine: false, workspace_id: 'w' }] };
   w.SSMPDDb = { client: { rpc: async n => n === 'clinic_review_inbox' ? { data, error: null } : { data: 'ok', error: null } } };
-  w.eval(fs.readFileSync('assets/js/today-review-inbox.js', 'utf8')); await tick(80); return w.document;
+  w.eval(fs.readFileSync('assets/js/today/today-review-inbox.js', 'utf8')); await tick(80); return w.document;
 }
 (async () => {
   // «التعاقدات والتصحيحات» — reception with workspace review (can_review): money kinds → no button

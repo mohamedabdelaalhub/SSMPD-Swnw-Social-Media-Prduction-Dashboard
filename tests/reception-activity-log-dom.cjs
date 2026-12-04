@@ -2,7 +2,7 @@
 // period + operation chips, per-employee summary (click a name filters), log grouped by day, a multi-visit payment shows
 // «دفعة واحدة لـ2 زيارات — لأكتر من مريض» + its note, «اعرض أكتر» paging, CSV export with a BOM; English digits. Sample data only.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('assets/js/reception-activity-log.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-activity-log.js','utf8');
 const tick=(ms)=>new Promise(r=>setTimeout(r,ms||20));
 const now=new Date().toISOString();
 const rows=[

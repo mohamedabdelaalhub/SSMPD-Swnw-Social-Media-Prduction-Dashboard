@@ -14,7 +14,7 @@ await p.route('https://n.test/',r=>r.fulfill({contentType:'text/html',body:'<!do
 await p.route('**/*.woff2',r=>{const f=R+'assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
 await p.goto('https://n.test/');await p.addStyleTag({content:fs.readFileSync(R+'assets/css/styles.css','utf8')});
 await p.addScriptTag({content:`window.__D=${JSON.stringify({DAY,NOTES})};window.__calls=[];window.SSMPDRoles={hasAnyRole:()=>true};window.SSMPDAuth={currentAdmin:{roles:['nursing']}};window.SSMPDToast={show:()=>{}};window.SSMPDDb={client:{rpc:async(n,a)=>{const k=a.p_action;__calls.push(k);if(k==='day')return {data:__D.DAY,error:null};if(k==='notifications')return {data:__D.NOTES,error:null};if(k==='triage_get')return {data:{triage:{}},error:null};return {data:null,error:{message:'x'}};}}};window.SSMPDReceptionModules={sections:()=>[],panel:()=>''};`});
-await p.addScriptTag({content:fs.readFileSync(R+'assets/js/nursing-day-ops.js','utf8')});
+await p.addScriptTag({content:fs.readFileSync(R+'assets/js/patients/nursing-day-ops.js','utf8')});
 await p.evaluate(()=>{document.querySelector('#m').innerHTML=SSMPDReceptionModules.panel('nursing',{workspace:'w',data:{workspace:{mode:'live'}}});});await p.waitForSelector('.nd-pc');
 const grp=await p.$$eval('[data-nd-list] > .nd-gh, [data-nd-list] > details',els=>els.map(e=>e.className.replace('nd-gh ','')));assert.deepEqual(grp,['now','in','later'],'groups in order (no done today)');
 assert.equal(await p.locator('[data-nd-card="a2"] .nd-row > [data-nd="triage"]').innerText(),'الفحص قبل الكشف');

@@ -15,7 +15,7 @@ Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e
 w.SSMPDAuth={currentAdmin:{id:'me',role:'super_admin'}};w.SSMPDRoles={canSeeTab:()=>true};
 let submitted=null;
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async(ws,a,p)=>{submitted={a,p};return {id:'x'};}};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
 const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)],wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 const type=(s,v)=>{const e=q(s);e.focus();e.value=v;e.dispatchEvent(new w.Event('input',{bubbles:true}));};
 const key=(k)=>q('#rx-svc-q').dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));

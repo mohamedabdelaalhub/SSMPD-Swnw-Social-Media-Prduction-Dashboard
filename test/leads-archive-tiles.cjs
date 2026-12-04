@@ -26,12 +26,12 @@ const leads=[
  w.SSMPDDb={client:{from:()=>q},listEmployees:async()=>({employees}),listLeadArchive:async f=>({total:leads.length,leads:leads.slice(0,f.page_size)}),getLeadRegistrationStats:async()=>stats,
   listLeads,getLeadsStats:async f=>{calls.push(['stats',f]);return {open:leads.filter(x=>!CLOSED.includes(x.current_status)).length,closed:1,booked:1,total_income:0,by_acquisition_type:{},by_status:{}};},
   getAppSettings:async()=>({leads_sla_hours:24}),listLeadAttempts:async()=>[],listLeadStatusLog:async()=>[],listLeadInvoices:async()=>[]};
- w.eval(fs.readFileSync('assets/js/render-leads.js','utf8'));const R=w.SSMPDRenderLeads,root=d.getElementById('root');
+ w.eval(fs.readFileSync('assets/js/leads/leads-dashboard-look.js','utf8'));w.eval(fs.readFileSync('assets/js/leads/render-leads.js','utf8'));const R=w.SSMPDRenderLeads,root=d.getElementById('root');
  R.render(root);await pause();
  // «داشبورد الإدارة» numbers first
  root.querySelector('[data-sub="dashboard"]').click();await pause(60);
- const dashText=root.textContent,dashOpen=[...root.querySelectorAll('.kpi-card')].find(k=>k.textContent.includes('ليدز مفتوحة')).querySelector('.value').textContent.trim();
- const dashUrgent=(dashText.match(/متابعة عاجلة \((\d+)\)/)||[])[1];
+ const dashText=root.textContent,dashOpen=[...root.querySelectorAll('.ldl-kpi')].find(k=>k.textContent.includes('ليدز مفتوحة')).querySelector('b').textContent.trim();
+ const dashUrgent=(dashText.match(/⚠ (\d+) ليدز جديدة من غير أي رد/)||[])[1];
  // archive tiles
  root.querySelector('[data-sub="archive"]').click();await pause(60);
  const count=k=>root.querySelector('[data-la-count="'+k+'"]').textContent.trim();

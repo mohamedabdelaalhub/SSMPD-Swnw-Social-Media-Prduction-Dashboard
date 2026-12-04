@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const leadUi = fs.readFileSync(path.join(root, 'assets/js/leads-edit-details.js'), 'utf8');
+const leadUi = fs.readFileSync(path.join(root, 'assets/js/leads/leads-edit-details.js'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261021_social_comments_read_performance.sql'), 'utf8');
 

@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/accounting-shell.css"><link rel="stylesheet" href="/assets/css/back-nav.css"></head><body>
 <div class="topbar"><div class="topbar-tools"><button id="other" class="btn ghost sm header-icon" type="button">x</button></div></div><div id="host"></div>
 <script>window.SSMPDAuth={currentAdmin:{id:'u1',role:'general_manager'}};window.SSMPDToast={show(){}};window.SSMPDI18n={t:function(v){return v;},textHtml:function(v){return v;}};window.went=[];window.SSMPDGotoTab=function(t){went.push(t);SSMPDBackNav.record(t);};</script>
-<script src="/assets/js/accounting-shell.js"></script><script src="/assets/js/back-nav.js"></script></body></html>`;
+<script src="/assets/js/finance/accounting-shell.js"></script><script src="/assets/js/back-nav.js"></script></body></html>`;
 (async()=>{const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];if(u==='/'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(html);}const p=path.join(root,u);if(!p.startsWith(root)||!fs.existsSync(p)){res.statusCode=404;return res.end();}res.end(fs.readFileSync(p));}).listen(0);
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://localhost:'+server.address().port);

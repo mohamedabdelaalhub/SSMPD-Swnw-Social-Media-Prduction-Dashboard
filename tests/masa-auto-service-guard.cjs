@@ -49,6 +49,8 @@ create function clinic_reception.auto_book_one(p_id uuid) returns uuid language 
 create function clinic_reception.auto_book_place_day_only(p_id uuid, p_workspace uuid) returns uuid language plpgsql as $f$ declare b record; begin
   select e.* into b from clinic_reception.external_bookings e where e.id = p_id;
   return clinic_reception.auto_time_service(p_workspace, b.provider_id, b.needed_service); end $f$;\`);
+// the «مين نفّذ الخدمة؟» rule (20261202110000) is not in this harness; 20261203010000 (ER by nursing) wraps it: a neutral stub when absent
+await db.exec("do $s$ begin if to_regprocedure('clinic_reception.order_is_nursing(uuid)') is null then execute 'create function clinic_reception.order_is_nursing(p uuid) returns boolean language sql stable as $f$ select false $f$'; end if; end $s$;");
 for(const f of ${JSON.stringify(later)})await db.exec(require('fs').readFileSync(${JSON.stringify(M)}+f,'utf8'));
 await as(1);
 const D=['باطنة','جلدية','امراض الدم','اطفال','علاج طبيعي','الاسنان'];

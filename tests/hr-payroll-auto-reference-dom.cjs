@@ -15,7 +15,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
     if (fn === 'hr_workspace') return { data: hrData };
     if (fn === 'hr_payroll_command') { calls.push(args); return { data: 'x' }; }
     return { data: { rules: [], adjustments: [{ id: 'a1', person_id: 'p1', kind: 'deduction', status: 'pending', amount: 50, reference: 'خصم-EMP-000013-2026-11-01' }], devices: [], imports: [], services: [] } }; } } };
-  for (const f of ['workforce-prices', 'hr-payroll-workspace', 'hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-payroll-workspace', 'hr/hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   w.SSMPDHumanResources.render(d.querySelector('main')); await tick();
   const btn = d.querySelector('[data-hrp=adjust]'); assert(btn, 'payroll item button'); btn.click(); await tick(); await tick();
   const f = d.querySelector('.wp-modal form'); assert(f, 'modal'); const ref = f.elements.reference;
