@@ -3,7 +3,7 @@ const dom=new JSDOM('<div id=h></div>',{runScripts:'outside-only'});const w=dom.
 const calls=[];
 w.SSMPDAuth={currentAdmin:{id:'a1',role:'page_manager'}};
 w.SSMPDDb={getContentRating:()=>Promise.resolve(null),setContentRating:(...a)=>{calls.push(a);return Promise.resolve();}};
-w.eval(fs.readFileSync(__dirname+'/../assets/js/content-rating.js','utf8'));
+w.eval(fs.readFileSync(__dirname+'/../assets/js/content/content-rating.js','utf8'));
 w.SSMPDContentRating.mount(w.document.getElementById('h'),{id:'c1'});
 (async()=>{
  const h=w.document.getElementById('h');

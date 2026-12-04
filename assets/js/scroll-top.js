@@ -42,7 +42,7 @@
   }
   if (!document.querySelector('script[data-ssmpd-sono-ai]')) {
     var sonoAiScript = document.createElement('script');
-    sonoAiScript.src = 'assets/js/sono-ai-assist.js?v=h-0f1dd6ccc9d6';
+    sonoAiScript.src = 'assets/js/content/sono-ai-assist.js?v=h-0f1dd6ccc9d6';
     sonoAiScript.defer = true;
     sonoAiScript.setAttribute('data-ssmpd-sono-ai', 'script');
     document.body.appendChild(sonoAiScript);

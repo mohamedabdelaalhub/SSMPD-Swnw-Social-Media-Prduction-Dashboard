@@ -73,7 +73,7 @@ async function ui(){
    channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel(){},
    rpc:async(n,p)=>{calls.push([n,p]);if(n==='social_conversation_lead')return {data:{lead:p.p_conversation_id==='t_1'?lead:null}};
      if(n==='social_conversation_lead_create')return {data:{ok:true,existing:false,lead:{...lead,id:'L2',name:'Nabila',source:'instagram',status:'new',assigned:'علي',last_attempt:null,campaign:null,can_open:false,phone:null}}};return {data:true};},functions:{invoke:async()=>({data:{ok:true}})}}};});
- await page.addScriptTag({path:'assets/js/render-comments.js'});await page.evaluate(()=>SSMPDRenderComments.render(document.querySelector('main')));
+ await page.addScriptTag({path:'assets/js/content/render-comments.js'});await page.evaluate(()=>SSMPDRenderComments.render(document.querySelector('main')));
  await page.locator('[data-section="messages"]').click();await page.waitForSelector('.cm-conv');
  await page.locator('.cm-conv',{hasText:'Samy Riyad'}).click();if(width<1100)await page.locator('[data-cm-info]').click();
  await page.waitForSelector('[data-lead-open]');const card=await page.locator('.cm-lead-open').innerText();

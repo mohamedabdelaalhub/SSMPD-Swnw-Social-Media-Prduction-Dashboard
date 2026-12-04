@@ -4,8 +4,9 @@
 > - المخزن (`inventory/`): 13 ملف، #1102. المالك 2026-12-04 قال: «المركز قافل، اعمله دلوقتي».
 > - الدفعة 1: الليدز (`leads/`) والإدارة (`management/`) وشاشة اليوم (`today/`) والعقود والأسعار (`contracts/`). المالك 2026-12-04 قال: «عايزين نكمل نقل باقي الموديولات الفولدرات علشان التعديلات تبقى اسرع».
 > - الدفعة 2: الموارد البشرية (`hr/`)، 40 ملف، #1104.
-> - الدفعة 3: المرضى والدكاترة والتمريض (`patients/`)، 20 ملف. `nutrition-view.js` فضل مشترك (`KEEP_SHARED`)، لإن بوابة المريض بتحمّله بمساره ده وبيتحزم في باكدجها. وبنفس الطريقة `publication-text.js` هيفضل مشترك، لإن edge function `meta-publish-process` بتعمل له import.
-> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: المحتوى ← الحسابات ← الاستقبال.
+> - الدفعة 3: المرضى والدكاترة والتمريض (`patients/`)، 20 ملف، #1107. `nutrition-view.js` و`publication-text.js` فضلوا مشتركين (`KEEP_SHARED`).
+> - الدفعة 4: المحتوى والتصميم والنشر (`content/`)، 57 ملف. فيه 6 ملفات بتحمّل الخطوط والقوالب بالنسبة لمكانها (`new URL('../', document.currentScript.src)`)، فاتعدّلت لـ`'../../'` بموافقة الشات الرئيسي. والاختبار `tests/reel-cover-assets-ui.cjs` بيحرس ده.
+> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: الحسابات ← الاستقبال (بعد إشارة الشات الرئيسي).
 
 ## قاعدة ثابتة من النهارده (2026-12-04)
 - **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
@@ -30,9 +31,10 @@
    - فحص على اللايف لشاشات الموديول بعد النشر.
 4. **السيرفر وقت النشر:** الـrelease بيقف على REVIEW وبيقول «files removed» (الملفات المنقولة، وconfig.js لو اتغيّر). **ده متوقع**، ولازم يتكتب في جسم كل PR نقل. الشات الرئيسي بيعتمده بعد ما يتأكد إن الملفات اتنقلت مش اتمسحت.
 5. **ملفات بتحمّل ملفات تانية بالمسار:** زي `ui-titles.js` و`today-operations-consistency.js` و`config.js` (`loadOnce`). المسار جواها بيتعدّل، فالـsha256 بتاعها بيتغيّر. التحقق إن الملف بيرجع متطابق حرف بحرف لما نشيل اسم الفولدر الجديد من المسار. وأي سطر في `config.js` اتعدّل بيتكتب بالظبط في جسم الـPR.
-6. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
+6. **ملفات بتحمّل حاجات بالنسبة لمكانها** (`document.currentScript.src`): أي نقل لفولدر أعمق لازم يزوّد `../`. `grep currentScript` قبل أي نقل.
+7. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
-## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 3)
+## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 4)
 
 ```
 inventory    13  المخزن
@@ -83,7 +85,7 @@ total       351
 
 ### إنتاج المحتوى والتصميم والنشر — `content` (57)
 
-`ai-clips.js` · `before-after-content.js` · `carousel-content.js` · `comment-lessons.js` · `comments-post-filters.js` · `comments.js` · `content-ai.js` · `content-proofreading.js` · `content-rating.js` · `content-sources.js` · `content-text.js` · `design-before-after.js` · `design-budget.js` · `design-composer.js` · `design-copy.js` · `design-cover-template.js` · `design-dina-template.js` · `design-doctor-template.js` · `design-editor-layout.js` · `design-expansion.js` · `design-files.js` · `design-inputs.js` · `design-panel-color.js` · `design-source.js` · `design-studio.js` · `digital-team-chat.js` · `digital-team-communications.js` · `digital-team-server-chat.js` · `digital-team.js` · `dina-content.js` · `doctor-content.js` · `doctor-template-map.js` · `file-name-check-badges.js` · `media-thumbs.js` · `publication-preview.js` · `reel-cover.js` · `render-adsroi.js` · `render-archive.js` · `render-comments.js` · `render-design.js` · `render-mediabuyer.js` · `render-metaads.js` · `render-production.js` · `render-publish.js` · `render-review.js` · `render-tasks.js` · `sono-ai-assist.js` · `studio-storyboard.js` · `task-file-scan-summary.js` · `task-stage-navigation.js` · `task-work.js` · `tiktok-drafts.js` · `tiktok-post-panel.js` · `video-storyboard.js` · `video-studio.js` · `website-publish.js` · `website-requests.js`
+`content/ai-clips.js` · `content/before-after-content.js` · `content/carousel-content.js` · `content/comment-lessons.js` · `content/comments-post-filters.js` · `content/comments.js` · `content/content-ai.js` · `content/content-proofreading.js` · `content/content-rating.js` · `content/content-sources.js` · `content/content-text.js` · `content/design-before-after.js` · `content/design-budget.js` · `content/design-composer.js` · `content/design-copy.js` · `content/design-cover-template.js` · `content/design-dina-template.js` · `content/design-doctor-template.js` · `content/design-editor-layout.js` · `content/design-expansion.js` · `content/design-files.js` · `content/design-inputs.js` · `content/design-panel-color.js` · `content/design-source.js` · `content/design-studio.js` · `content/digital-team-chat.js` · `content/digital-team-communications.js` · `content/digital-team-server-chat.js` · `content/digital-team.js` · `content/dina-content.js` · `content/doctor-content.js` · `content/doctor-template-map.js` · `content/file-name-check-badges.js` · `content/media-thumbs.js` · `content/publication-preview.js` · `content/reel-cover.js` · `content/render-adsroi.js` · `content/render-archive.js` · `content/render-comments.js` · `content/render-design.js` · `content/render-mediabuyer.js` · `content/render-metaads.js` · `content/render-production.js` · `content/render-publish.js` · `content/render-review.js` · `content/render-tasks.js` · `content/sono-ai-assist.js` · `content/studio-storyboard.js` · `content/task-file-scan-summary.js` · `content/task-stage-navigation.js` · `content/task-work.js` · `content/tiktok-drafts.js` · `content/tiktok-post-panel.js` · `content/video-storyboard.js` · `content/video-studio.js` · `content/website-publish.js` · `content/website-requests.js`
 
 ### الإدارة والتقارير — `management` (10)
 

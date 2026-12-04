@@ -19,10 +19,10 @@ root.SSMPDUITitles={tabs:tabs,roles:roles,chips:chips,identity:identity,label:la
   addScript('assets/js/management/administrative-assistant.js',function(){
     addScript('assets/js/management/administrative-assistant-center.js');
     addScript('assets/js/sia-ui.js');
-    addScript('assets/js/digital-team.js');
-    addScript('assets/js/digital-team-chat.js');
-    addScript('assets/js/digital-team-server-chat.js');
-    addScript('assets/js/task-file-scan-summary.js');
+    addScript('assets/js/content/digital-team.js');
+    addScript('assets/js/content/digital-team-chat.js');
+    addScript('assets/js/content/digital-team-server-chat.js');
+    addScript('assets/js/content/task-file-scan-summary.js');
     addScript('assets/js/patients/patient360.js?v=h-c9343decb8e5');
     addScript('assets/js/management/management-navigation.js');
   });

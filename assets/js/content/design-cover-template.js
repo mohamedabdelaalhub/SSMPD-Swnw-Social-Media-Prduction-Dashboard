@@ -3,7 +3,7 @@
    Spacing rules: ≥40 px between subtitle and CTA, ≥50 px above the footer, no single word alone on a title line. */
 (function(){
  'use strict';
- var base=new URL('../design-templates/sono-cover/',document.currentScript.src),framePromise=null;
+ var base=new URL('../../design-templates/sono-cover/',document.currentScript.src),framePromise=null;
  function num(v,f,min,max){var n=v===''||v==null?f:Number(v);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):f;}
  function wrap(ctx,value,width){
   var out=[];String(value||'').trim().split('\n').forEach(function(p){var line='',start=out.length;p.split(/\s+/).filter(Boolean).forEach(function(w){var next=line?line+' '+w:w;if(line&&ctx.measureText(next).width>width){out.push(line);line=w;}else line=next;});if(line)out.push(line);

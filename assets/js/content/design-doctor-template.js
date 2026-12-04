@@ -1,7 +1,7 @@
 /* User's InDesign template, page 1. Coordinates use its 1080 x 1350 page. */
 (function(){
  'use strict';
- var base=new URL('../design-templates/sono-doctor/',document.currentScript.src),assets,backgrounds={};
+ var base=new URL('../../design-templates/sono-doctor/',document.currentScript.src),assets,backgrounds={};
  function ready(){
   if(!assets)assets=Promise.all([
    window.SSMPDDesignComposer.loadImage(new URL('background.webp',base)),

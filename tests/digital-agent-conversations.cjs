@@ -21,7 +21,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
    if(name==='digital_agent_metric_detail')return{data:{source:'leads',period:'30 يومًا',explanation:'قياس من السجلات',breakdown:[{label:'قيد المتابعة',count:4}]},error:null};
    throw Error(name);
  }})};
- w.eval(fs.readFileSync('assets/js/digital-team.js','utf8'));d.dispatchEvent(new w.Event('DOMContentLoaded'));
+ w.eval(fs.readFileSync('assets/js/content/digital-team.js','utf8'));d.dispatchEvent(new w.Event('DOMContentLoaded'));
  await sleep(25);w.SSMPDDigitalTeam.open();await sleep(45);
  assert.equal(d.querySelectorAll('.dt-member').length,7);
  assert(d.body.textContent.includes('صلاحيات Claude الحالية'),'Claude role and capability display preserved');

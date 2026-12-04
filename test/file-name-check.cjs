@@ -11,7 +11,7 @@ const root=path.join(__dirname,'..');
   w.SSMPDDb={client:{from:()=>{queries++;const q={_ids:[],select(){return q},in(k,ids){q._ids=ids;return q},eq(){return q},is(){return q},
     then(res,rej){return Promise.resolve({data:rows.filter(r=>q._ids.includes(r.file_id)),error:null}).then(res,rej)}};return q;},
     rpc:(n,a)=>{rpc.push(n+':'+a.p_file_id);return Promise.resolve({error:null});}}};
-  w.eval(fs.readFileSync(path.join(root,'assets/js/file-name-check-badges.js'),'utf8'));
+  w.eval(fs.readFileSync(path.join(root,'assets/js/content/file-name-check-badges.js'),'utf8'));
   const tick=()=>new Promise(r=>setTimeout(r,20));await tick();
   const badges=()=>w.document.querySelectorAll('[data-file-name-check]');
   assert.equal(badges().length,1,'one badge, only for the mismatching file');

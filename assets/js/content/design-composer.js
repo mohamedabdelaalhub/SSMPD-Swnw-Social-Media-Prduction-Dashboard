@@ -1,7 +1,7 @@
 /* Fixed Sono overlay. All lettering is rendered locally with the video fonts. */
 (function () {
   'use strict';
-  var base = new URL('../', document.currentScript.src);
+  var base = new URL('../../', document.currentScript.src);
   var fonts;
   var overlayPromise,whiteFooterPromise;
   var logoCache=new Map();
