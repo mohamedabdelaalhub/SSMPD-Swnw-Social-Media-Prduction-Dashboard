@@ -14,7 +14,7 @@
 (function(w){'use strict';
 var KINDS=[['cash','كاش','المريض بيدفع'],['contract','تأمين / تعاقد','جهة بتغطي'],['union','نقابات / نوادي','كاش بخصم 30٪']],UNION=30,OTHER='__other';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
+function money(n){if(window.SSMPDMoneyHidden&&!(Number(n)>0||Number(n)<0))return '—';return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
 function r2(n){return Math.round(n*100)/100;}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function clr(i){i.value='';if(i.closest&&i.closest('[data-ub]'))i.dispatchEvent(new Event('change'));}

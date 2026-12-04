@@ -51,28 +51,43 @@ jobs:
       - run: npm ci
       - name: Syntax of every dashboard JavaScript file
         run: node scripts/check-js-syntax.mjs
+      - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
+        if: needs.fast-lane-check.outputs.browser == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ci-apt-archives
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-v1
       - name: Install Chromium (only when a related test opens a real browser)
         if: needs.fast-lane-check.outputs.browser == 'true'
         run: bash scripts/ci-install-chromium.sh 420
       - name: Related tests + every "// ci:fast" test
         run: node scripts/fast-lane.mjs --base "origin/${{ github.base_ref }}" --run
 
-  # After a merge, the full suite runs on main. If it fails, open an issue immediately so the fix (or a rollback
-  # to the previous release) starts right away.
+  # After a merge, the full suite runs on main. If it fails: an issue labelled `main-red` (the merge queue stops fast
+  # merges while one is open) and a ready revert PR (never merged automatically: owner rule 11). scripts/main-red.sh.
   notify-main-failure:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      contents: write
       issues: write
+      pull-requests: write
     steps:
-      - name: Open an issue for the red full suite on main
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 100
+      - name: Open the main-red issue and a ready revert PR
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           TITLE: ${{ github.event.workflow_run.display_title }}
         run: |
-          gh api "repos/${{ github.repository }}/issues" \
-            -f title="الاختبارات الكاملة وقعت على main بعد الدمج (${SHA:0:7})" \
-            -f body="$(printf 'الاختبارات الكاملة (Tests) وقعت على main بعد: %s\n\nالـrun: %s\nالـcommit: %s\n\nالمطلوب: تصليح فوري، أو الرجوع للـrelease اللي قبله من صفحة التحكم (docs/FAST-LANE.md).' "$TITLE" "$RUN_URL" "$SHA")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/main-red.sh

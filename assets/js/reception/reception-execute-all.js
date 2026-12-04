@@ -13,7 +13,7 @@ var info={};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 /* owner 2026-12-04: the price after the order's discount (same formula as execute; SSMPDReceptionLook.orderNet) */
 function netOf(o){var L=w.SSMPDReceptionLook;if(L&&typeof L.orderNet==='function')return L.orderNet(o);var g=Math.round((+o.price||0)*(+o.quantity||1)*100)/100;return Math.round((g-Math.round(g*(+o.discount||0))/100)*100)/100;}
-function num(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:3});}
+function num(v){if(window.SSMPDMoneyHidden&&!(Number(v)>0||Number(v)<0))return '—';return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function getInfo(ws){if(info[ws])return info[ws];var c=client();
  var p=c?Promise.resolve(c.rpc('clinic_reception_execute_all_info',{p_workspace:ws})).then(function(r){if(r&&r.error)throw r.error;return (r&&r.data)||{};}):Promise.resolve({});
@@ -184,7 +184,7 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
   if(p.meter&&p.haveTotal&&p.T<0)bad.push([p.cnt?f.session_pulses:f.meter_after,'إجمالي الجلسة أقل من نبضات البنود اللي بالنبضة']);
   var short=Object.keys(mats).some(function(k){var m=mats[k],bs=Object.keys(m.bom).reduce(function(t,x){return t+m.bom[x];},0);return bs>0&&m.qty<bs;});
   if(short&&blank(f.material_note.value))bad.push([f.material_note,'اكتب سبب إن المستلزمات أقل من المكونات']);
-  var extra=Object.keys(mats).some(function(k){var m=mats[k],bs=Object.keys(m.bom).reduce(function(t,x){return t+m.bom[x];},0);return m.qty>bs&&(+itemOf(k).sale_price||0)>0;});
+  var extra=Object.keys(mats).some(function(k){var m=mats[k],bs=Object.keys(m.bom).reduce(function(t,x){return t+m.bom[x];},0);return m.qty>bs&&((+itemOf(k).sale_price||0)>0||!!itemOf(k).billable_priced);});
   if(extra&&f.additional_confirmed.value!=='true')bad.push([f.additional_confirmed,'فيه مستلزمات زيادة بتتحسب على المريض — اختار «وافق المريض»']);
   if(bad.length){bad.forEach(function(x){err(root,x[0],x[1]);});if(bad[0][0]&&bad[0][0].focus)bad[0][0].focus();throw new Error('كمّل الخانات اللي تحتها كلام بالأحمر.');}
   /* supplies back per service: each BOM first, the surplus on the first service */
