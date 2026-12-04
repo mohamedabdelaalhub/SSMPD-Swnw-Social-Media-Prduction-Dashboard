@@ -14,6 +14,8 @@ savepoint pp_guard;
 select set_config('pp_live.in_txn', 'yes', true);
 create temp table pp_res(n serial, step text, who text, expected text, actual text, ok boolean);
 create temp table pp_ctx(k text primary key, v text);
+-- the role calls below run as 'authenticated' and read the picked values: let that role read this temp table (rolled back)
+grant select on pp_ctx to authenticated;
 create or replace function pg_temp.pp_as(p_user uuid) returns void language plpgsql as $f$
 begin
   perform set_config('request.jwt.claim.sub', p_user::text, true);
@@ -233,19 +235,20 @@ begin
 end
 $p$;
 
--- 1) reception (Mazen) refused everywhere
+-- 1) reception (Mazen) refused everywhere — by the ROLE check (sqlstate 42501), values read before switching role
 do $p$
-declare st text;
+declare st text; u uuid := pg_temp.pp_get('reception')::uuid; d text := pg_temp.pp_get('doctor'); ids uuid[] := pg_temp.pp_get('ids')::uuid[]; sh uuid := pg_temp.pp_get('shift')::uuid;
 begin
   foreach st in array array['partial', 'cash', 'receipt'] loop
     begin
-      perform pg_temp.pp_as(pg_temp.pp_get('reception')::uuid);
-      if st = 'partial' then perform public.clinic_finance_doctor_payout_partial(pg_temp.pp_get('doctor'), pg_temp.pp_get('ids')::uuid[], 1, 0, 0, 'bank', null, 'DRY-RUN', current_date - 365, current_date, gen_random_uuid());
-      elsif st = 'cash' then perform public.clinic_finance_doctor_payout_cash(pg_temp.pp_get('shift')::uuid);
+      perform pg_temp.pp_as(u);
+      if st = 'partial' then perform public.clinic_finance_doctor_payout_partial(d, ids, 1, 0, 0, 'bank', null, 'DRY-RUN', current_date - 365, current_date, gen_random_uuid());
+      elsif st = 'cash' then perform public.clinic_finance_doctor_payout_cash(sh);
       else perform public.clinic_finance_doctor_payout_receipt(gen_random_uuid()); end if;
       execute 'reset role';
-      perform pg_temp.pp_ok('reception ' || st, 'reception Mazen', 'refused', 'ALLOWED', false);
-    exception when others then execute 'reset role'; perform pg_temp.pp_ok('reception ' || st, 'reception Mazen', 'refused', sqlstate || ' ' || left(sqlerrm, 80), true);
+      perform pg_temp.pp_ok('reception ' || st, 'reception Mazen', 'refused by the role check (42501)', 'ALLOWED', false);
+    exception when others then execute 'reset role';
+      perform pg_temp.pp_ok('reception ' || st, 'reception Mazen', 'refused by the role check (42501)', sqlstate || ' ' || left(sqlerrm, 80), sqlstate = '42501');
     end;
   end loop;
 end
@@ -318,7 +321,7 @@ begin
     perform pg_temp.pp_as(pg_temp.pp_get('general_manager')::uuid);
     perform public.clinic_finance_doctor_command('payout_review', jsonb_build_object('id', pg_temp.pp_get('payout'), 'approve', true, 'note', 'dry-run'), gen_random_uuid());
     execute 'reset role'; perform pg_temp.pp_ok('own approval', 'general_manager', 'refused (maker-checker / FM only)', 'ALLOWED', false);
-  exception when others then execute 'reset role'; perform pg_temp.pp_ok('own approval', 'general_manager', 'refused (maker-checker / FM only)', left(sqlerrm, 100), true); end;
+  exception when others then execute 'reset role'; perform pg_temp.pp_ok('own approval', 'general_manager', 'refused (maker-checker / FM only)', left(sqlerrm, 100), sqlerrm not like '%permission denied%'); end;
   begin
     perform pg_temp.pp_as(pg_temp.pp_get('financial_manager')::uuid);
     perform public.clinic_finance_doctor_command('payout_review', jsonb_build_object('id', pg_temp.pp_get('payout'), 'approve', true, 'note', 'dry-run partial'), gen_random_uuid());
