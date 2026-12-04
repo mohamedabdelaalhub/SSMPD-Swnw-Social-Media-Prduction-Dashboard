@@ -46,3 +46,19 @@ Dates `yyyy-MM-dd`, month `yyyy-MM`, numbers Latin without «جم», «حالة 
 5. خلاص. أول ما الشاشة تكتب سطر في الفايل، الجملة «الكتابة في الفايل لسه ما اتفعّلتش» هتختفي.
 
 لو الكتابة رجعت «unauthorized» يبقى خاصية `ADS_BRIDGE_TOKEN` مش متظبطة في المشروع. ده سر، ومحتاج موافقة المالك في الشات الرئيسي قبل أي حاجة.
+
+## PR2 — «إضافة سحبة من رسالة»
+| Piece | File |
+|---|---|
+| DB (captures kept forever, private bucket, retention, duplicate guard, screen API) | `supabase/migrations/20261201160000_finance_expenses_messages.sql` (+ rollback) |
+| Read the message (Claude Haiku 5.5, vision for a picture), store the original, «عرض الأصل» | `supabase/functions/ec-message/` + `_shared/llm.ts` (`images`) |
+| Retention cleanup (hourly with the sync) | `supabase/functions/ec-sync/index.ts` → `ec_message_due_cleanup` / `ec_message_mark_deleted` |
+| Shortcut in «⚡ إجراءات سريعة» (owner / super admin / financial manager) | `assets/js/reception-drawer.js` (`ecmsg`) |
+| Tests | `tests/expenses-claims-dom.cjs` (PR2 part), `tests/ec-message-edge.cjs`, `tests/finance-expenses-messages-live-rollback.sql` |
+
+Apply after PR1: dry-run `tests/finance-expenses-messages-live-rollback.sql`, apply `20261201160000`, deploy `ec-message` and the updated `ec-sync`.
+`ec-message` needs `ANTHROPIC_API_KEY` (already used by other functions); no new secret. Model override: `CLAUDE_MODEL_EC_MESSAGE`.
+Kept forever per capture: every field read, the full raw text / OCR, who saved it and when, the original's SHA-256 and when it was deleted.
+The original (text file or picture) lives in the private bucket `ec-message-originals` (no storage policy: service role only) until
+`ec_settings.message_retention_days` (180 by default, super admin changes it). Drafts never saved are removed after 2 days.
+The SQL rollback leaves this bucket in place, empty: the server refuses direct deletes on storage tables (`storage.protect_delete`), so the bucket is removed with the Storage API if needed.
