@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2255,
-    "labels": 1650,
-    "files": 192,
-    "groups": 1764
+    "definitions": 2257,
+    "labels": 1652,
+    "files": 193,
+    "groups": 1766
   },
   "fields": [
     {
@@ -605,6 +605,26 @@
       "tab": "home",
       "article": "personal",
       "text_sha256": "3d488f623d51412093930e0d7b3048252b5e0629232742c2f6744b629624d818"
+    },
+    {
+      "file": "arrival-collect.js",
+      "label": "مثلاً: هيحوّل من موبايل ابنه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "collect-at-arrival",
+      "text_sha256": "8ad1c15d86364ab2d0028b193a0486e290b16c2849528318ba7e6822d8ce5124"
+    },
+    {
+      "file": "arrival-collect.js",
+      "label": "اكتب السبب (لو «سبب تاني»)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "collect-at-arrival",
+      "text_sha256": "1700b2aef4fd97919b45b0c98a74cbbcfda8810323ee3da411fca7a7907ab39f"
     },
     {
       "file": "before-after-content.js",

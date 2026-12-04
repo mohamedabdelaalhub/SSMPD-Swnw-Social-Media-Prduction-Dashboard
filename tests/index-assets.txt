@@ -143,6 +143,7 @@ assets/js/accounts-cards.js
 assets/js/ai-clips.js
 assets/js/app.js
 assets/js/approvals-banner.js
+assets/js/arrival-collect.js
 assets/js/auth.js
 assets/js/auto-booking-requests.js
 assets/js/back-nav.js

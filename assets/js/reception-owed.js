@@ -104,9 +104,27 @@ function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.
 function afterClose(o){o=o||{};var c=o.c,ws=o.workspace||(c&&c.workspace);if(!c||!ws||typeof c.modal!=='function')return Promise.resolve(null);
  if(c.data&&c.data.workspace&&c.data.workspace.mode&&c.data.workspace.mode!=='live')return Promise.resolve(null);
  var key=o.visit_id?{visit_id:o.visit_id}:{appointment_id:o.appointment_id};
- return rpc(ws,'visit_due',key).then(function(v){if(!v||!(+v.due>0))return null;
+ return rpc(ws,'visit_due',key).then(function(v){var AC=w.SSMPDArrivalCollect;
+  if(!v||!(+v.due>0)){if(v&&v.visit_id&&AC&&canCollect())return paidOffer(c,ws,v);return null;}
+  /* owner 2026-12-04 «يفتح تحصيل تانى لما المريض ينهى الإجراء»: whoever can collect gets «تحصيل الفرق» straight away — the normal visit
+     «حصّل» with the difference only; «الباقي يتأجل» is a link inside it; once paid, ONE combined receipt (arrival-collect.js) */
+  if(canCollect()&&(v.invoice_ids||[]).length)return diffCollect(c,ws,v);
   return rpc(ws,'followers',{}).catch(function(){return {rows:[]};}).then(function(fl){return openOwed(c,ws,v,(fl&&fl.rows)||[]);});
  }).catch(function(){return null;});}
+function paidOffer(c,ws,v){var AC=w.SSMPDArrivalCollect,cl=client();if(!AC||!AC.printOffer||!cl)return null;
+ return Promise.resolve(cl.rpc('clinic_reception_arrival',{p_workspace:ws,p_action:'due',p_payload:{visit_id:v.visit_id}}))
+  .then(function(r){var info=r&&r.data;if(info&&+info.paid>0)return AC.printOffer(c,ws,v.visit_id);return null;}).catch(function(){return null;});}
+function diffCollect(c,ws,v){var AC=w.SSMPDArrivalCollect;if(AC&&AC.expectPrint)AC.expectPrint(ws,v.visit_id,v.patient_id);
+ var wait=function(){var t0=Date.now();return new Promise(function(done){(function t(){if(!d.querySelector('.rx-modal')||Date.now()-t0>4000)return done();setTimeout(t,60);})();});};
+ return wait().then(function(){if(!collectVisit(c,v.invoice_ids))return null;
+  var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return root;css();
+  var h=root.querySelector('#rx-title');if(h)h.textContent='تحصيل الفرق — '+(v.patient_name||'');
+  var p=d.createElement('div');p.className='ow-diff';p.setAttribute('data-ow-diff','');p.setAttribute('data-wide','');
+  p.innerHTML='<p class="ow-note">الزيارة اتقفلت. المبلغ ده هو <b>الفرق بس</b> (اللي اتضاف جوه العيادة ومتدفعش): <b>'+money(v.due)+' ج.م</b>. بعد التحصيل بيطلع إيصال واحد للزيارة كلها.</p><button type="button" class="btn" data-ow-later>الباقي يتأجل</button>';
+  f.insertBefore(p,f.firstChild);
+  p.querySelector('[data-ow-later]').onclick=function(){root.remove();if(AC)AC.state.printFor=null;
+   wait().then(function(){return rpc(ws,'followers',{}).catch(function(){return {rows:[]};});}).then(function(fl){openOwed(c,ws,v,(fl&&fl.rows)||[]);});};
+  return root;});}
 function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up||{},col=canCollect()&&(v.invoice_ids||[]).length;
  var opts='<option value="">اختار من خدمة العملاء</option>'+followers.map(function(f){return '<option value="'+esc(f.id)+'"'+(fu.follower_id===f.id?' selected':'')+'>'+esc(f.name)+'</option>';}).join('');
  var body='<div class="ow-sum" data-wide><span>'+esc(v.patient_name||'المريض')+' — الزيارة اتقفلت</span><span></span><span>الباقي على المريض</span><b>'+money(v.due)+' ج.م</b></div>'+
@@ -144,6 +162,6 @@ function prepay(visitId,c){var v=((c&&c.data&&c.data.visits)||[]).filter(functio
  p.innerHTML='المبلغ ده هيتسجل <b>مدفوع مقدّم</b> للمريض (رصيد ليه)، ويتخصم لوحده أول ما كل خدمة تتنفذ. الخدمات اللي لسه متنفذتش: <b>'+money(amt)+' ج.م</b> — تقدر تكتب مبلغ أقل لو هيدفع جزء.';
  f.insertBefore(p,f.firstChild);return true;}
 
-w.SSMPDOwed={decorate:decorate,load:load,afterClose:afterClose,prepay:prepay,canPrepay:canPrepay,state:state,
+w.SSMPDOwed={diffCollect:diffCollect,decorate:decorate,load:load,afterClose:afterClose,prepay:prepay,canPrepay:canPrepay,state:state,
  _t:{rowHtml:rowHtml,cardHtml:cardHtml,prepayAmount:prepayAmount,canCollect:canCollect,waLink:waLink,filtered:filtered,collectVisit:collectVisit}};
 })(window,document);

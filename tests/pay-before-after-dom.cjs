@@ -1,6 +1,6 @@
 // ci:fast
 // «الدفع قبل أو بعد الخدمة» (reception-owed.js): «مبالغ على المرضى» mini card + sheet (✕, search, tabs, «حصّل» only for who can
-// collect, «سجّل تواصل» → RPC), «الباقي على المريض» after «إنهاء الزيارة» (حصّل دلوقتي / الباقي يتأجل → RPC, ✕), «💵 دفع مقدّم»
+// collect, «سجّل تواصل» → RPC), after «إنهاء الزيارة»: «تحصيل الفرق» for collectors (+ «الباقي يتأجل» → RPC), the defer window for customer service (✕), «💵 دفع مقدّم»
 // (normal «تسجيل تحصيل» prefilled: patient + not-yet-executed services after discount); wiring in the reception screens.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const dom=new JSDOM('<body><div id="host"><section class="rx-section"></section></div></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;
@@ -15,12 +15,12 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
    if(p==='followers')return {data:{rows:[{id:'cs1',name:'سارة خدمة'},{id:'cs2',name:'منى'}]}};
    return {data:{id:'x',ok:true}};}}};
  w.SSMPDReceptionModules={act:(a,id,c)=>{acts.push(JSON.parse(JSON.stringify([a,id,w.SSMPDCollectVisit&&w.SSMPDCollectVisit.pending])));
-   if(a==='collect'){const m=d.createElement('div');m.className='modal-backdrop rx-modal';m.innerHTML='<section class="modal"><h3 id="rx-title">تسجيل تحصيل</h3><form><label>المريض<select name="patient_id"><option value="">-</option><option value="p1">F1 — سارة</option></select></label><input name="amount"></form></section>';d.body.appendChild(m);}
+   if(a==='collect'||a==='collect-invoice'){const m=d.createElement('div');m.className='modal-backdrop rx-modal';m.innerHTML='<section class="modal"><h3 id="rx-title">تسجيل تحصيل</h3><form><label>المريض<select name="patient_id"><option value="">-</option><option value="p1">F1 — سارة</option></select></label><input name="amount"></form></section>';d.body.appendChild(m);}
    return true;}};
  w.SSMPDCollectVisit={pending:null};
  w.eval(fs.readFileSync('assets/js/reception-minicards.js','utf8'));
  w.eval(fs.readFileSync('assets/js/reception-owed.js','utf8'));
- const tick=()=>new Promise(r=>setTimeout(r,0)),wait=async(n=4)=>{for(let i=0;i<n;i++)await tick();};
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tick=()=>new Promise(r=>setTimeout(r,0)),wait=async(n=4)=>{for(let i=0;i<n;i++)await tick();};
  let lastModal=null;
  const ctx={host:d.getElementById('host'),workspace:'ws1',data:{workspace:{id:'ws1',mode:'live'},invoices:[{id:'i1'},{id:'i2'},{id:'i3'}],
    visits:[{id:'v1',visit_no:53,patient_id:'p1',status:'open'},{id:'v9',visit_no:60,patient_id:'p1',status:'open'}],
@@ -47,7 +47,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  sheet=d.querySelector('[data-rx-sheet="owed"]');sheet.querySelector('[data-ow-scope="open"]').click();await wait();sheet=d.querySelector('[data-rx-sheet="owed"]');
  // «حصّل» (reception) → the normal visit «حصّل» with every open invoice
  sheet.querySelector('[data-ow-row="o1"] [data-ow="collect"]').click();
- assert.deepEqual(acts.pop(),['collect-invoice','i1',{fixed:'i1',ids:['i1','i2']}]);assert.equal(d.querySelector('[data-rx-sheet="owed"]'),null,'sheet closed first');
+ assert.deepEqual(acts.pop(),['collect-invoice','i1',{fixed:'i1',ids:['i1','i2']}]);assert.equal(d.querySelector('[data-rx-sheet="owed"]'),null,'sheet closed first');d.querySelectorAll('.rx-modal').forEach(x=>x.remove());
  // «سجّل تواصل» → modal with ✕ → RPC contact
  mini.click();await wait();d.querySelector('[data-rx-sheet="owed"] [data-ow-row="o2"] [data-ow="contact"]').click();
  assert.equal(lastModal.title,'سجّل تواصل');assert.ok(lastModal.el.querySelector('.modal-close'),'✕ in the modal');
@@ -65,23 +65,22 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  assert.equal(sheet.querySelectorAll('[data-ow="collect"]').length,0,'customer service does not collect');assert.equal(sheet.querySelectorAll('[data-ow="contact"]').length,2);
  sheet.querySelector('[data-rx-sheet-close]').click();
  // ── after «إنهاء الزيارة» ──
- role='reception';await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',appointment_id:'a1'});
- assert.equal(lastModal.title,'الباقي على المريض');let m=lastModal.el;assert.match(m.textContent,/550/);assert.ok(m.querySelector('.modal-close'),'✕');
+ // reception (can collect): «تحصيل الفرق» = the normal visit «حصّل» straight away (owner 2026-12-04), «الباقي يتأجل» inside it
+ role='reception';await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',appointment_id:'a1'});await sleep(150);
+ assert.deepEqual(acts.pop(),['collect-invoice','i1',{fixed:'i1',ids:['i1','i2']}]);
+ let m=d.querySelector('.rx-modal');assert.match(m.querySelector('#rx-title').textContent,/تحصيل الفرق/);assert.match(m.querySelector('[data-ow-diff]').textContent,/الفرق بس.*550/);
+ m.querySelector('[data-ow-later]').click();await sleep(250);
+ assert.equal(lastModal.title,'الباقي على المريض');m=lastModal.el;assert.ok(m.querySelector('.modal-close'),'✕');
  assert.equal(m.querySelectorAll('[data-ow-choice]').length,2);assert.equal(m.querySelector('[name=follower_id]').options.length,3);
  await assert.rejects(()=>lastModal.save(),/مين من خدمة العملاء/);
  m.querySelector('[name=follower_id]').value='cs2';m.querySelector('[name=due_on]').value='2026-12-10';m.querySelector('[name=note]').value='تحويل';
  await lastModal.save();await wait();
  assert.deepEqual(calls.filter(c=>c[1].p_action==='defer').pop()[1].p_payload,{visit_id:'v1',due_on:'2026-12-10',follower_id:'cs2',note:'تحويل'});
  assert.match(toasts.pop()[0],/مبالغ على المرضى/);
- // «حصّل دلوقتي» → the normal «حصّل» of the visit
- await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',visit_id:'v1'});m=lastModal.el;
- m.querySelector('[data-ow-choice="collect"]').click();assert.equal(m.querySelector('[data-ow-defer]').hidden,true);assert.equal(m.querySelector('footer [type=submit]').textContent,'افتح التحصيل');
- const nDefer=calls.filter(c=>c[1].p_action==='defer').length;await lastModal.save();await wait();
- assert.deepEqual(acts.pop(),['collect-invoice','i1',{fixed:'i1',ids:['i1','i2']}]);assert.equal(calls.filter(c=>c[1].p_action==='defer').length,nDefer,'no defer');
- // ✕ / «بعدين» keeps it owed (nothing sent)
- await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',visit_id:'v1'});lastModal.el.querySelector('.modal-close').click();assert.equal(d.querySelector('.rx-modal'),null);
- // customer service closing: only «الباقي يتأجل»
- role='customer_service';await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',visit_id:'v1'});assert.equal(lastModal.el.querySelectorAll('[data-ow-choice]').length,1);lastModal.el.remove();
+ // customer service closing (cannot collect): the window with «الباقي يتأجل» only; ✕ keeps it owed (nothing sent)
+ role='customer_service';await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',visit_id:'v1'});assert.equal(lastModal.el.querySelectorAll('[data-ow-choice]').length,1);
+ const nDefer=calls.filter(c=>c[1].p_action==='defer').length;lastModal.el.querySelector('.modal-close').click();assert.equal(d.querySelector('.rx-modal'),null);
+ assert.equal(calls.filter(c=>c[1].p_action==='defer').length,nDefer,'✕ sends nothing');
  // nothing owed / trial workspace → no window
  role='reception';due=0;lastModal=null;await w.SSMPDOwed.afterClose({c:ctx,workspace:'ws1',visit_id:'v1'});assert.equal(lastModal,null);due=550;
  await w.SSMPDOwed.afterClose({c:Object.assign({},ctx,{data:{workspace:{mode:'trial'}}}),workspace:'ws1',visit_id:'v1'});assert.equal(lastModal,null);

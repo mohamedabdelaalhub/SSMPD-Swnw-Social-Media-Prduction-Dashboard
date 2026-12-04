@@ -20,7 +20,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
      m.innerHTML='<section class="modal" role="dialog" aria-modal="true"><header class="modal-head"><h3 id="rx-title">'+title+'</h3><button type="button" class="modal-close" aria-label="إغلاق">×</button></header><form class="rx-form">'+body+'<p role="status" data-rx-status></p><footer><button class="btn btn-primary" type="submit">'+((opts&&opts.ok)||'حفظ')+'</button><button class="btn" type="button" data-rx-cancel>'+((opts&&opts.cancel)||'إلغاء')+'</button></footer></form></section>';
      document.body.appendChild(m);m.querySelector('.modal-close').onclick=()=>m.remove();m.querySelector('[data-rx-cancel]').onclick=()=>m.remove();
      m.querySelector('form').onsubmit=async e=>{e.preventDefault();const v={};new FormData(e.target).forEach((x,k)=>v[k]=x);try{const r=await save(v);m.remove();onSaved&&onSaved(r);}catch(err){m.querySelector('[data-rx-status]').textContent=err.message;}};return m;}};
-   window.SSMPDReceptionModules={act:(a,id)=>{window.__calls.push(a+':'+id);return true;}};`});
+   window.SSMPDReceptionModules={act:(a,id)=>{window.__calls.push(a+':'+id);if(a==='collect-invoice'){const m=document.createElement('div');m.className='modal-backdrop rx-modal';m.innerHTML='<section class="modal" role="dialog"><header class="modal-head"><h3 id="rx-title">تسجيل تحصيل</h3><button type="button" class="modal-close" aria-label="إغلاق">×</button></header><form class="rx-form"><label>المبلغ<input name="amount" value="1000"></label></form></section>';document.body.appendChild(m);m.querySelector('.modal-close').onclick=()=>m.remove();}return true;}};`});
   for(const f of ['reception-minicards','reception-owed'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
   const noOverflow=async why=>{const o=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert.ok(o<=0,why+': horizontal overflow '+o+'px');};
   const digits=async sel=>{const t=await page.locator(sel).first().textContent();assert.ok(!/[٠-٩]/.test(t),'English digits only: '+t);};
@@ -39,14 +39,17 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
   await page.click('.rx-modal [type="submit"]');await page.waitForSelector('.rx-modal',{state:'detached'});
   assert.ok((await page.evaluate(()=>window.__calls)).includes('contact'));
   // «الباقي على المريض»
-  await page.evaluate(()=>SSMPDOwed.afterClose({c:window.__ctx,workspace:'ws',visit_id:'v1'}));await page.waitForSelector('.rx-modal [data-ow-defer]');
+  await page.evaluate(()=>SSMPDOwed.afterClose({c:window.__ctx,workspace:'ws',visit_id:'v1'}));
+  if(role==='reception'){await page.waitForSelector('.rx-modal [data-ow-diff]');await noOverflow('تحصيل الفرق '+width);assert.match(await page.locator('.rx-modal #rx-title').textContent(),/تحصيل الفرق/);
+   if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+`/diff-collect-${width}.png`});await page.click('.rx-modal [data-ow-later]');}
+  await page.waitForSelector('.rx-modal [data-ow-defer]');
   await noOverflow('owed window '+width);assert.ok(await page.locator('.rx-modal .modal-close').isVisible(),'✕ visible');
   assert.equal(await page.locator('.rx-modal [data-ow-choice]').count(),role==='reception'?2:1);
   if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+`/owed-after-close-${width}-${role}.png`});
   await page.click('.rx-modal [type="submit"]');assert.match(await page.locator('.rx-modal [data-rx-status]').textContent(),/خدمة العملاء/,'follower required');
   await page.selectOption('.rx-modal [name="follower_id"]','cs1');await page.click('.rx-modal [type="submit"]');await page.waitForSelector('.rx-modal',{state:'detached'});
   assert.ok((await page.evaluate(()=>window.__calls)).includes('defer'));
-  await page.evaluate(()=>SSMPDOwed.afterClose({c:window.__ctx,workspace:'ws',visit_id:'v1'}));await page.waitForSelector('.rx-modal');await page.click('.rx-modal .modal-close');
+  await page.evaluate(()=>SSMPDOwed.afterClose({c:window.__ctx,workspace:'ws',visit_id:'v1'}));await page.waitForSelector('.rx-modal');await page.waitForTimeout(150);await page.click('.rx-modal .modal-close');
   assert.equal(await page.locator('.rx-modal').count(),0,'✕ closes');
   assert.deepEqual(errors,[]);await page.close();
  }

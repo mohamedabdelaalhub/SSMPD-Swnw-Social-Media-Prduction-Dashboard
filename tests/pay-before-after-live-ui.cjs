@@ -67,12 +67,14 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  // ── LIVE workspace ──
  await sql("insert into clinic_reception.settings(id) values(true) on conflict do nothing");await sql("update clinic_reception.settings set live_enabled=true,cutover_at=now() where id");await sql("update clinic_reception.workspaces set mode='live' where id=$1",[ws]);
  await as(3);await start();
- // 4) «الباقي على المريض» after closing the visit (the screen calls this after «إنهاء الزيارة»)
- await w.SSMPDOwed.afterClose({c:ctx,workspace:ws,visit_id:visit2});await wait(()=>q('.rx-modal [data-ow-defer]'),'الباقي على المريض');
- assert.match(q('.rx-modal').textContent,/الباقي على المريض/);assert.ok(q('.rx-modal .modal-close'),'✕');
- assert.equal(q('.rx-modal [data-ow-choice="collect"]')!==null,true,'reception sees «حصّل دلوقتي»');
+ // 4) after closing the visit, RECEPTION gets «تحصيل الفرق» (the normal visit «حصّل» with the difference; owner 2026-12-04), with
+ //    «الباقي يتأجل» inside it → the defer window; ✕ closes without saving
+ await w.SSMPDOwed.afterClose({c:ctx,workspace:ws,visit_id:visit2});await wait(()=>q('.rx-modal [data-ow-diff]'),'تحصيل الفرق');
+ assert.match(q('.rx-modal #rx-title').textContent,/تحصيل الفرق/);assert.equal(+q('.rx-modal [name="amount"]').value,price,'the difference');assert.ok(q('.rx-modal .modal-close'),'✕');
  q('.rx-modal .modal-close').click();assert(!q('.rx-modal'),'✕ closes, nothing saved');assert.equal(+(await sql("select count(*) n from clinic_reception.owed_follow_ups"))[0].n,0);await as(3);
- await w.SSMPDOwed.afterClose({c:ctx,workspace:ws,visit_id:visit2});await wait(()=>q('.rx-modal [data-ow-defer]'));
+ await w.SSMPDOwed.afterClose({c:ctx,workspace:ws,visit_id:visit2});await wait(()=>q('.rx-modal [data-ow-later]'));
+ click('.rx-modal [data-ow-later]');await wait(()=>q('.rx-modal [data-ow-defer]'),'الباقي يتأجل');
+ assert.match(q('.rx-modal').textContent,/الباقي على المريض/);
  const fol=q('.rx-modal [name="follower_id"]');assert.deepEqual([...fol.options].map(o=>o.textContent),['اختار من خدمة العملاء','سارة خدمة'],'customer service only');
  set('.rx-modal [name="follower_id"]',id(4));set('.rx-modal [name="note"]','هيحوّل');q('.rx-modal [type="submit"]').click();await wait(()=>!q('.rx-modal'),'deferred');
  const fu=(await sql("select follower_id,amount,due_on,note from clinic_reception.owed_follow_ups where visit_id=$1",[visit2]))[0];assert.equal(fu.follower_id,id(4));assert.equal(+fu.amount,price);assert.equal(fu.note,'هيحوّل');

@@ -767,6 +767,32 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: هيحوّل من موبايل ابنه",
+      "labels": [
+        "مثلاً: هيحوّل من موبايل ابنه"
+      ],
+      "text": "اكتب السبب الحقيقي اللي قاله المريض.",
+      "article": "collect-at-arrival",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب السبب (لو «سبب تاني»)",
+      "labels": [
+        "اكتب السبب (لو «سبب تاني»)"
+      ],
+      "text": "السبب بكلامك لو اخترت «سبب تاني» (3 حروف على الأقل). بيظهر على كارت المريض.",
+      "article": "collect-at-arrival",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "القالب",
       "labels": [
         "القالب",
@@ -25771,9 +25797,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2255,
-    "labels": 1650,
-    "files": 192,
-    "groups": 1764
+    "definitions": 2257,
+    "labels": 1652,
+    "files": 193,
+    "groups": 1766
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
