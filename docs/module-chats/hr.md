@@ -97,10 +97,9 @@ chat's apply log is the source of truth.
 
 ### Targets, commitment, incentives (mig `20261201200000/210000/220000`, help 423 → 423d)
 Merged: #1040 (eef0ba7), #1041 (47276fe), #1047 (52424a9). All three live dry-runs passed (all
-`t`) before apply. Main chat said it would apply `20261201220000` + the owner's numbers script
-with #1047 — **verify** on live: `to_regprocedure('public.staff_targets_for_admin(uuid,text,date)')`
-is not null, and `report_targets` has rows with
-`note = 'أرقام البداية من المالك وبتزيد كل شهر 2026-12-01'`.
+`t`) before apply. **All three migrations + the owner's numbers script are applied on live**
+(main chat 7 checked read-only 2026-12-04: `staff_targets_for_admin(uuid,text,date)` exists and
+`report_targets` has 44 rows with `note = 'أرقام البداية من المالك وبتزيد كل شهر 2026-12-01'`).
 Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, mounted in
 `personal-home.js` (slot `[data-staff-targets]`, `mountHome`).
 - #1040: targets reuse `public.report_targets` (editor proposes, owner approves); metrics for
@@ -161,7 +160,7 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
   #1053 (money-scope PR4 — HR flags; owned by the finance-separation work).
 - Flex shifts:
   - Hoda Hamdy (dental nursing): main chat said it would add her 27/11 shift 13:30–21:30 by hand
-    on the server — never confirmed.
+    on the server — still open (2026-12-04); main chat will ask the owner.
   - Dental and physio nurses still need HR to link them to their doctors from «نوع الوردية»;
     until then they stay on the weekly schedule.
   - Live has no employee with a qualifying direct manager (`manager_id` + login + not HR), so the
