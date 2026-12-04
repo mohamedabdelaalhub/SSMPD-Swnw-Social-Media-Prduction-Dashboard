@@ -8,7 +8,7 @@
 --   B) Physiotherapy: «العلاج الطبيعي ٤٠٪ من الخدمات والجلسات و٥٠٪ من الكشف» — same, on 0001169 جلسة كشف وتقييم علاج طبيعي at 50%;
 --      no own-patient bump («العلاج الطبيعي بياخد نسبته العاديه»).
 --   C) لينا الحسيني «نسبتها من ١٥ نوفمبر ٦٠٪» on all her services (owner chose «كل خدماتها 60%») + «ادمج تسجيلتين لينا» keeping
---      EMP-000010 (renamed «أ. لينا الحسيني» by supabase/migrations/20261204100000_merge_lina_records.sql — apply that FIRST):
+--      EMP-000010 (renamed «أ. لينا الحسيني» by supabase/migrations/20261204130000_merge_lina_records.sql — apply that FIRST):
 --      C1 every active percent contract of EMP-000010 that is not 60% is revised to 60% (other terms and own_patient_rate kept;
 --         a revision can only start tomorrow);
 --      C2 every active contract of the duplicate EMP-000057 whose scope EMP-000010 does not have yet (0001393 الاستشارة,
@@ -19,6 +19,11 @@
 --      (no past end date is allowed). Checked on live 2026-12-04: no executed order of that doctor. The 4 «طبيب تجربة» reception
 --      providers (no doctor key) are NOT touched.
 -- Live check 2026-12-04: no executed dental 0001394 / physio 0001169 order by these doctors, so «من أول العقد» needs no fee correction.
+-- RE-RUN SAFE: the first version of this script (md5 a02b01ea) was committed on live 2026-12-04 02:57Z. Everything already filed
+-- (pending revision, pending / active exact contract, pending end request) is printed as «skip: …» and not filed again.
+--   X) a pending revision on a contract of the duplicate EMP-000057 (the old version filed SVC-0001396 → 60%) conflicts with C3
+--      (ending that record). There is no withdraw action: the reviewer must REJECT it through the normal review
+--      («الحسابات ← الأطباء» → مراجعة → رفض). The script lists it as «X — ارفضه من المراجعة» and files nothing for it.
 begin;
 set local lock_timeout = '5s';
 create temp table occ(n serial, part text, doctor text, scope text, terms text, result text);
@@ -36,7 +41,7 @@ begin
              'refund_policy', 'proportional_revenue', 'reference', 'قرار المالك 2026-12-04 — الكشف 50%',
              'note', 'كشف ' || k.dept || ' 50% (باقي خدمات القسم بنسبة العقد ' || d.rate::numeric(6,2) || '%)') payload,
            case when exists (select 1 from clinic_finance.doctor_contracts e where e.doctor_key = d.doctor_key and e.service_scope = k.code
-                              and e.status in ('active', 'pending') and e.valid_to >= today) then 'skip: فيه عقد كشف موجود' end pre
+                              and e.status in ('active', 'pending') and e.valid_to >= today) then 'skip: عقد الكشف ده متسجّل قبل كده (مستني أو فعّال)' end pre
       from clinic_finance.doctor_contracts d
       join (values ('قسم:الاسنان', '0001394', 'الأسنان'), ('قسم:العلاج الطبيعي', '0001169', 'العلاج الطبيعي')) k(scope, code, dept) on k.scope = d.service_scope
      where d.status = 'active' and d.fee_kind = 'percent' and d.valid_to >= today
@@ -60,7 +65,7 @@ begin
              'reference', 'قرار المالك 2026-12-04 — دمج لينا 60%', 'note', 'منقول من التسجيلة المكررة EMP-000057')
              || case when to_jsonb(d)->>'own_patient_rate' is not null then jsonb_build_object('own_patient_rate', to_jsonb(d)->>'own_patient_rate') else '{}'::jsonb end,
            case when not exists (select 1 from clinic_people.people pp where pp.code = 'EMP-000010' and pp.full_name = 'أ. لينا الحسيني')
-                then 'skip: طبّق 20261204100000 (دمج لينا) الأول' end
+                then 'skip: طبّق 20261204130000 (دمج لينا) الأول' end
       from clinic_finance.doctor_contracts d
      where d.doctor_key = 'EMP-000057' and d.status = 'active' and d.valid_to >= today and d.fee_kind = 'percent'
        and not exists (select 1 from clinic_finance.doctor_contracts a where a.doctor_key = 'EMP-000010' and a.service_scope = d.service_scope
@@ -72,6 +77,12 @@ begin
            case when e.end_request_last_day is not null then 'skip: فيه طلب إنهاء مستني' end
       from clinic_finance.doctor_contracts e
      where e.doctor_key = 'EMP-000057' and e.status = 'active' and e.valid_to >= today
+    union all
+    -- X: pending revisions on the duplicate (to be rejected by the reviewer)
+    select 'X', 'none', r.doctor_name, r.doctor_key, r.service_scope, jsonb_build_object('rate', r.rate, 'from', r.valid_from, 'to', r.valid_to),
+           'X — طلب تعديل مستني على التسجيلة المكررة: لازم المراجِع يرفضه من «الحسابات ← الأطباء» (id ' || r.id || ')'
+      from clinic_finance.doctor_contracts r
+     where r.doctor_key = 'EMP-000057' and r.status = 'pending'
     union all
     -- D: end the test doctor's contract(s)
     select 'D', 'end', t.doctor_name, t.doctor_key, t.service_scope,

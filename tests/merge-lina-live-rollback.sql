@@ -1,4 +1,4 @@
--- Live dry-run for 20261204100000_merge_lina_records.sql. ONE transaction ending in ROLLBACK, run as postgres. Shows the two
+-- Live dry-run for 20261204130000_merge_lina_records.sql. ONE transaction ending in ROLLBACK, run as postgres. Shows the two
 -- reception records, the HR name, the moved schedule / Masa link / scopes after the merge, then undoes everything.
 begin;
 -- >>> BEGIN migration body <<<
@@ -14,7 +14,7 @@ begin;
 --     (0001393 الاستشارة, «قسم:النفسية والتخاطب», …) are copied to the kept doctor (no duplicates).
 --   * the EMP-000057 reception doctor is set inactive (kept, not deleted). Its HR person stays 'ended' as it is.
 --   * every row changed is kept first in clinic_reception.merge_lina_20261204 (table, key, row before) for the rollback.
--- Rollback: supabase/rollbacks/20261204100000_merge_lina_records.rollback.sql
+-- Rollback: supabase/rollbacks/20261204130000_merge_lina_records.rollback.sql
 set local lock_timeout = '5s';
 
 do $$ begin

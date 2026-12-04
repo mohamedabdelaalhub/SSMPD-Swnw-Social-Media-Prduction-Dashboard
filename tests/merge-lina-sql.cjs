@@ -1,5 +1,5 @@
 // ci:fast
-// 20261204100000 «دمج لينا»: keep EMP-000010 renamed «أ. لينا الحسيني», move the EMP-000057 schedule / Masa link / missing scopes,
+// 20261204130000 «دمج لينا»: keep EMP-000010 renamed «أ. لينا الحسيني», move the EMP-000057 schedule / Masa link / missing scopes,
 // set the duplicate inactive; refused when the duplicate has bookings; applying twice refused; rollback restores everything.
 // Then scripts/sql/doctor-contracts-owner-2026-12-04.sql files the right requests (C1 revise 20%→60%, C2 new 60% contracts for
 // the duplicate's scopes, C3 end the duplicate's contracts, A/B كشف 50%, D end the test doctor) — RPCs stubbed, ROLLBACK default.
@@ -28,7 +28,7 @@ const A='fa459246-8db4-4495-b0f8-e2333d293ddf',D='1e95fa4c-314f-4eab-b4e7-b0cbe8
   create table clinic_reception.appointments(id uuid primary key default gen_random_uuid(),provider_id uuid,status text);
   create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),provider_id uuid);
   create table clinic_finance.desk_payouts(id uuid primary key default gen_random_uuid(),provider_id uuid);`);
- const M=fs.readFileSync('supabase/migrations/20261204100000_merge_lina_records.sql','utf8'),R=fs.readFileSync('supabase/rollbacks/20261204100000_merge_lina_records.rollback.sql','utf8');
+ const M=fs.readFileSync('supabase/migrations/20261204130000_merge_lina_records.sql','utf8'),R=fs.readFileSync('supabase/rollbacks/20261204130000_merge_lina_records.rollback.sql','utf8');
  // refused while the duplicate carries a booking
  await db.query("insert into clinic_reception.appointments(provider_id,status) values($1,'booked')",[D]);
  await assert.rejects(()=>db.exec(M),/عليها حجوزات/);await db.exec('rollback');
@@ -61,6 +61,24 @@ const A='fa459246-8db4-4495-b0f8-e2333d293ddf',D='1e95fa4c-314f-4eab-b4e7-b0cbe8
  const c2=log.filter(l=>l.a==='contract'&&l.p.doctor_key==='EMP-000010');
  assert.ok(c2.every(l=>l.p.rate===60&&l.p.from==='2026-11-15'&&l.p.doctor_name==='أ. لينا الحسيني'));
  assert.ok(log.filter(l=>l.a==='contract_revise').every(l=>l.p.rate===60));
+ // re-run on top of what the first version already filed on live (02:57Z): nothing filed twice, the duplicate's pending
+ // revision is listed for the reviewer to reject
+ await db.exec(`delete from clinic_finance.log;drop table occ;
+  insert into clinic_finance.doctor_contracts(doctor_key,doctor_name,service_scope,valid_from,valid_to,rate,status,supersedes)
+   select doctor_key,doctor_name,service_scope,'2026-12-05',valid_to,60,'pending',id from clinic_finance.doctor_contracts where doctor_key in ('EMP-000010','EMP-000057') and status='active' and rate<>60 and service_scope='0001358';
+  insert into clinic_finance.doctor_contracts(doctor_key,doctor_name,service_scope,valid_from,valid_to,rate,status,supersedes)
+   select doctor_key,doctor_name,'SVC-0001396','2026-12-05','2027-12-31',60,'pending',null from clinic_finance.doctor_contracts where doctor_key='EMP-000057' limit 1;
+  insert into clinic_finance.doctor_contracts(doctor_key,doctor_name,service_scope,valid_from,valid_to,rate,status) values('EMP-000036','د. داليا سعيد','0001394','2026-11-09','2027-12-31',50,'pending');
+  update clinic_finance.doctor_contracts set end_request_last_day=current_date where doctor_key='EMP-000059';`);
+ const out2=await db.exec(S.replace('maker_user uuid := null','maker_user uuid := gen_random_uuid()').replace(/^rollback;.*$/m,''));
+ const rows2=out2.filter(r=>r.rows.length&&r.rows[0].part).pop().rows,by2=p=>rows2.filter(r=>r.part===p);
+ assert.match(by2('A/B')[0].result,/^skip: عقد الكشف ده متسجّل قبل كده/);
+ assert.match(by2('C1').find(r=>r.scope==='0001358').result,/^skip: فيه تعديل مستني/);
+ assert.match(by2('D')[0].result,/^skip: فيه طلب إنهاء مستني/);
+ assert.equal(by2('X').length,1);assert.match(by2('X')[0].result,/لازم المراجِع يرفضه/);
+ const log2=(await db.query('select a,p from clinic_finance.log')).rows;
+ assert.ok(!log2.some(l=>l.p.scope==='0001394'||l.p.supersedes&&rows2.length<0),'no duplicate kashf contract');
+ assert.ok(!log2.some(l=>l.a==='end'&&l.p.reason&&/طبيب تجربة/.test(l.p.reason)),'test doctor not ended twice');
  // rollback of the merge
  await db.exec(R);
  assert.deepEqual(await prov(A),{name:'أ/ لينا الحسيني',active:true});assert.deepEqual(await prov(D),{name:'د.لينا الحسيني',active:true});

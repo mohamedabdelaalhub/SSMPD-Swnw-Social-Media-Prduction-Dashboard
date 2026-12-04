@@ -10,7 +10,7 @@
 --     (0001393 الاستشارة, «قسم:النفسية والتخاطب», …) are copied to the kept doctor (no duplicates).
 --   * the EMP-000057 reception doctor is set inactive (kept, not deleted). Its HR person stays 'ended' as it is.
 --   * every row changed is kept first in clinic_reception.merge_lina_20261204 (table, key, row before) for the rollback.
--- Rollback: supabase/rollbacks/20261204100000_merge_lina_records.rollback.sql
+-- Rollback: supabase/rollbacks/20261204130000_merge_lina_records.rollback.sql
 begin;
 set local lock_timeout = '5s';
 

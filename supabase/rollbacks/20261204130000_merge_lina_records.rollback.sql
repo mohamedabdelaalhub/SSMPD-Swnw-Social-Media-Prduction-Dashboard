@@ -1,4 +1,4 @@
--- Rollback of 20261204100000_merge_lina_records.sql: everything comes back from clinic_reception.merge_lina_20261204.
+-- Rollback of 20261204130000_merge_lina_records.sql: everything comes back from clinic_reception.merge_lina_20261204.
 -- Rows added to the kept doctor afterwards (new bookings, new schedule) are not touched; the schedule / Masa rows that moved go
 -- back to the EMP-000057 doctor, the copied scopes are removed, both names and the active flag come back.
 begin;
