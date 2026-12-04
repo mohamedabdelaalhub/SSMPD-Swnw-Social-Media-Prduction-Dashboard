@@ -13514,6 +13514,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في المزيد من أزرار شغل اليوم",
+      "labels": [
+        "بحث في المزيد من أزرار شغل اليوم",
+        "اكتب اسم الزرار…"
+      ],
+      "text": "بحث في «⋯ المزيد» تحت «الأكتر استخدام» في «شغل اليوم — التمريض»: اكتب جزء من اسم الزرار (مثلاً «جرد» أو «توريد») فتفضل الأزرار المطابقة بس. البحث بيتجاهل أ/إ/آ وة/ه وى/ي. ✕ جنبها بيقفل القايمة ويمسح البحث. مفيش زرار بيتشال، البحث بيخبّي اللي مش مطابق مؤقتاً بس.",
+      "article": "nursing-home",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "كاش ولا بنك؟",
       "labels": [
         "كاش ولا بنك؟"
@@ -25881,9 +25895,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2264,
-    "labels": 1658,
-    "files": 194,
-    "groups": 1772
+    "definitions": 2266,
+    "labels": 1659,
+    "files": 195,
+    "groups": 1773
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
