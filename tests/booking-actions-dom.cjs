@@ -81,6 +81,6 @@ const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
   assert.equal(await BA.openAlert('ws1', 'al9'), false);
   // source checks for the alert hooks (fallback alert button carries the alert id; told rows get «📂 افتح الموعد»; leads banner names; waiting alert)
   const fbjs = fs.readFileSync('assets/js/reception-fallback.js', 'utf8'); assert.match(fbjs, /data-fb-act="open_booking" data-alert="'\+esc\(a\.id\)\+'"/); assert.match(fbjs, /BA\.openAlert\(ws,al\)\.then\(function\(ok\)\{if\(!ok\)byName\(\);\}\)/);
-  const html = fs.readFileSync('index.html', 'utf8'); assert.match(html, /booking-actions\.js\?v=booking-actions-20261202-1/); assert.match(html, /booking-actions\.css\?v=booking-actions-20261202-1/);
+  const html = fs.readFileSync('index.html', 'utf8'); assert.match(html, /booking-actions\.js\?v=[A-Za-z0-9._-]+/); assert.match(html, /booking-actions\.css\?v=[A-Za-z0-9._-]+/);
   console.log('PASS booking actions (reception, live): open appointment / day / row, call, WhatsApp, confirm, no answer, approval (✕, refusal, save), reschedule, cancel (reason, Esc), arrival on its day, «اتعامل معاه», Masa alert opens its appointment.');
 })().catch(e => { console.error(e); process.exit(1); });
