@@ -438,5 +438,6 @@ assets/js/ui-motion.js
 assets/js/ui-titles.js
 assets/js/update-notice.js
 assets/js/upload-box.js
+assets/js/usage-counts.js
 assets/js/usage-heatmap.js
 assets/js/workflow.js
