@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2244,
-    "labels": 1641,
-    "files": 191,
-    "groups": 1755
+    "definitions": 2246,
+    "labels": 1643,
+    "files": 192,
+    "groups": 1756
   },
   "fields": [
     {
@@ -11725,6 +11725,26 @@
       "tab": "production",
       "article": "nursing-triage",
       "text_sha256": "4e478ffd5542800f0b62bc21cc9c46fb1297efdb58b2c7f069d70643ede38950"
+    },
+    {
+      "file": "nursing-home.js",
+      "label": "بحث في المزيد من أزرار شغل اليوم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "nursing-home",
+      "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
+    },
+    {
+      "file": "nursing-home.js",
+      "label": "اكتب اسم الزرار…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "nursing-home",
+      "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
     },
     {
       "file": "partner-accounts.js",
