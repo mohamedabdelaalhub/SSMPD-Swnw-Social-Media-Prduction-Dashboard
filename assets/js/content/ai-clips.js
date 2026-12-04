@@ -24,7 +24,7 @@
     function busyJobs() { return state.data && state.data.jobs.some(function (j) { return j.status === 'queued' || j.status === 'submitted'; }); }
     function jobHtml(j) {
       var st = STATUS[j.status] || [j.status, 'pending'], id = driveId(j.drive_url);
-      var html = '<li class="ai-clip-job"><div class="ai-clip-row"><span class="status-pill ' + st[1] + '">' + esc(st[0]) + '</span> <small>' + esc(when(j.created_at)) + (j.source === 'auto' ? ' · تلقائي' : '') + (j.est_cost_usd ? ' · ≈ ' + num(j.est_cost_usd * j.usd_to_egp_at_submit) + ' ج.م' : '') + '</small>';
+      var html = '<li class="ai-clip-job"><div class="ai-clip-row"><span class="status-pill ' + st[1] + '">' + esc(st[0]) + '</span> <small>' + esc(when(j.created_at)) + (j.source === 'auto' ? ' · تلقائي' : '') + (j.est_cost_usd && j.usd_to_egp_at_submit ? ' · ≈ ' + num(j.est_cost_usd * j.usd_to_egp_at_submit) + ' ج.م' : '') + '</small>';
       if (j.status === 'queued') html += ' <button class="btn-link" data-cancel="' + j.id + '">إلغاء</button>';
       if (j.status === 'done' && id) html += ' <button class="btn ghost sm" data-preview="' + esc(id) + '">معاينة</button> <a class="btn ghost sm" href="' + esc(j.drive_url) + '" target="_blank" rel="noopener">فتح على الدرايف</a>';
       html += '</div>';
@@ -44,14 +44,17 @@
     function draw() {
       var d = state.data; if (!d) return;
       var s = d.settings, html = '<div class="ai-clips-head"><h4>🎬 لقطات Gemini</h4>' + (d.is_super ? '<button class="btn-link" data-gear>⚙ الإعدادات</button>' : '') + '</div>' +
-        '<p class="ai-clips-hint">استخدمت ' + num(d.spent_egp) + ' من ' + num(s.monthly_budget_egp) + ' ج.م هذا الشهر (الباقي ' + num(d.remaining_egp) + ' ج.م) · اللقطة الواحدة حوالي ' + num(d.est_clip_egp) + ' ج.م · لو الحد خلص التوليد بيقف والشغل بيكمل بالطريقة المعتادة.</p>';
+        /* «فصل الأرقام المالية» (owner answer 3, 2026-12-01): designer / page manager get percents of the monthly limit, no amount */
+        (d.money_hidden
+          ? '<p class="ai-clips-hint" data-clip-pct>استخدمت ' + num(d.spent_pct) + '% من الحد الشهري هذا الشهر · اللقطة الواحدة حوالي ' + num(d.clip_pct) + '% من الحد · لو الحد خلص التوليد بيقف والشغل بيكمل بالطريقة المعتادة.</p>'
+          : '<p class="ai-clips-hint">استخدمت ' + num(d.spent_egp) + ' من ' + num(s.monthly_budget_egp) + ' ج.م هذا الشهر (الباقي ' + num(d.remaining_egp) + ' ج.م) · اللقطة الواحدة حوالي ' + num(d.est_clip_egp) + ' ج.م · لو الحد خلص التوليد بيقف والشغل بيكمل بالطريقة المعتادة.</p>');
       if (!s.enabled) html += '<p class="ai-clips-error">التوليد متوقف من الإعدادات.</p>';
       if (state.settings && d.is_super) html += settingsHtml(s);
       if (d.can_request && s.enabled) {
         html += '<textarea class="ai-clips-prompt" rows="2" maxlength="600" placeholder="وصف اللقطة (اختياري). لو سبته فاضي النظام بيكتب وصف مناسب للمادة لوحده."></textarea>';
         html += state.confirm
-          ? '<div class="ai-clips-confirm">هيتحسب عليك حوالي ' + num(d.est_clip_egp) + ' ج.م. <button class="btn btn-primary sm" data-go ' + (state.busy ? 'disabled' : '') + '>تأكيد التوليد</button> <button class="btn ghost sm" data-no>إلغاء</button></div>'
-          : '<button class="btn sm" data-ask ' + (d.remaining_egp < d.est_clip_egp ? 'disabled title="الحد الشهري خلص"' : '') + '>ولّد لقطة (≈ ' + num(d.est_clip_egp) + ' ج.م)</button>';
+          ? '<div class="ai-clips-confirm">' + (d.money_hidden ? 'هتستخدم حوالي ' + num(d.clip_pct) + '% من الحد الشهري.' : 'هيتحسب عليك حوالي ' + num(d.est_clip_egp) + ' ج.م.') + ' <button class="btn btn-primary sm" data-go ' + (state.busy ? 'disabled' : '') + '>تأكيد التوليد</button> <button class="btn ghost sm" data-no>إلغاء</button></div>'
+          : '<button class="btn sm" data-ask ' + ((d.money_hidden ? !d.can_afford : d.remaining_egp < d.est_clip_egp) ? 'disabled title="الحد الشهري خلص"' : '') + '>' + (d.money_hidden ? 'ولّد لقطة' : 'ولّد لقطة (≈ ' + num(d.est_clip_egp) + ' ج.م)') + '</button>';
       }
       if (state.error) html += '<p class="ai-clips-error">' + esc(state.error) + '</p>';
       html += d.jobs.length ? '<ul class="ai-clips-list">' + d.jobs.map(jobHtml).join('') + '</ul>' : '<p class="ai-clips-hint">لسه مفيش لقطات لهذه المادة.</p>';

@@ -6,7 +6,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
   function fmtNum(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
-  function fmtMoney(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
+  function fmtMoney(n) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
   function fmtPct(n) { return n == null || isNaN(n) ? "—" : (Number(n) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%"; }
   function fmtDate(d) { if (!d) return "—"; try { return new Date(d).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return d; } }
   function div(a, b) { return b ? a / b : null; }
@@ -178,7 +178,7 @@
       ["Leads", fmtNum(r.leads)], ["CPL", money(r.cost_per_lead)], ["الحالة", statusChip(r.status)], ["المحتوى المرتبط", contentLinkCellHtml(contentByAdId[r.ad_id])]];
     return '<div class="mx-side-h"><h3>تفاصيل الإعلان</h3><button type="button" class="mx-ibtn" data-ma-panel-close aria-label="إغلاق" title="إغلاق">✕</button></div>' +
       '<div class="mx-side-b"><div class="mx-who"><b>' + escapeHtml(r.ad_name) + '</b><small>' + escapeHtml(r.campaign_name) + "</small></div>" +
-      '<dl class="mx-mini"><div><dt>الإنفاق</dt><dd>' + fmtNum(r.spend) + '</dd></div><div><dt>محادثات</dt><dd>' + fmtNum(r.msg_conv) + '</dd></div><div><dt>Leads</dt><dd>' + fmtNum(r.leads) + "</dd></div></dl>" +
+      '<dl class="mx-mini"><div><dt>الإنفاق</dt><dd>' + fmtMoney(r.spend) + '</dd></div><div><dt>محادثات</dt><dd>' + fmtNum(r.msg_conv) + '</dd></div><div><dt>Leads</dt><dd>' + fmtNum(r.leads) + "</dd></div></dl>" +
       '<dl class="mx-facts">' + facts.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + f[1] + "</dd></div>"; }).join("") + "</dl></div>";
   }
 

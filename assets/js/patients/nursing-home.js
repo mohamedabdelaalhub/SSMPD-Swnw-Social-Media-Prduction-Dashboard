@@ -22,11 +22,18 @@
     snapshot().then(function (r) { var dd = (r && r.data !== undefined ? r.data : r) || {}; store = { id: id, ok: !!(dd.can_receive || dd.can_manage), manage: !!dd.can_manage, loc: dd.location_id || null, at: Date.now(), busy: false }; refresh(); })
       .catch(function () { store = { id: id, ok: false, manage: false, loc: null, at: Date.now(), busy: false }; refresh(); });
   }
-  function refresh() { var host = d.querySelector('[data-nh]'); if (host) host.innerHTML = inner(last); }
+  /* first match wins: nurses' daily work first (main-chat heatmap: tasks, patient search/visits, «تنفيذ»), «صرف مستلزمات» pinned (owner table 2026-12-03) */
+  var TOP = ['vitals', 'visit', 'patient', 'issue'], PIN = { patient: 1 };
+  function norm(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/[٠-٩]/g, function (n) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(n); }).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, ''); }
+  function filter(box) { var q = box.querySelector('[data-nh-more-q]'), t = norm(q && q.value), n = 0; box.querySelectorAll('[data-nh-action]').forEach(function (b) { var ok = !t || norm(b.textContent).indexOf(t) !== -1; b.hidden = !ok; if (ok) n++; }); box.querySelectorAll('[data-nh-grp]').forEach(function (g) { g.hidden = !g.querySelector('[data-nh-action]:not([hidden])'); }); var none = box.querySelector('[data-nh-more-none]'); if (none) none.hidden = n > 0; }
+  d.addEventListener('input', function (e) { var q = e.target && e.target.closest && e.target.closest('[data-nh-more-q]'); if (q) filter(q.closest('[data-nh-more]')); });
+  d.addEventListener('click', function (e) { var x = e.target && e.target.closest && e.target.closest('[data-nh-more-x]'); if (!x) return; var box = x.closest('[data-nh-more]'); box.querySelector('[data-nh-more-q]').value = ''; filter(box); box.open = false; });
+  /* the store check lands after the first paint: keep «⋯ المزيد» open and its search when the panel repaints */
+  function refresh() { var host = d.querySelector('[data-nh]'); if (!host) return; var old = host.querySelector('[data-nh-more]'), open = !!(old && old.open), q = old ? old.querySelector('[data-nh-more-q]').value : ''; host.innerHTML = inner(last); var box = host.querySelector('[data-nh-more]'); if (box && open) { box.open = true; box.querySelector('[data-nh-more-q]').value = q; filter(box); } }
   function manageOk() { var a = admin(); return !!(a && store.id === a.id && store.manage === true); }
   function storeOk() { var a = admin(); return !!(a && store.id === a.id && store.ok === true); }
   var ICON = { i1: '#EAF0FF|#0F369D', i2: '#FFF1E8|#F15A22', i3: 'var(--c-positive-tint)|var(--c-positive)', i4: '#EEE9FB|#5B3FB5' };
-  function btn(key, cls, ico, glyph, title, hint, pri) { return '<button type="button" class="nh-act' + (pri ? ' pri' : '') + '" data-nd="nh" data-act="' + key + '"><span class="nh-ico ' + ico + '" aria-hidden="true">' + glyph + '</span><b>' + esc(title) + '</b><small>' + esc(hint) + '</small></button>'; }
+  function btn(key, cls, ico, glyph, title, hint, pri) { return '<button type="button" class="nh-act' + (pri ? ' pri' : '') + '" data-nd="nh" data-act="' + key + '" data-nh-action="' + key + '"><span class="nh-ico ' + ico + '" aria-hidden="true">' + glyph + '</span><b>' + esc(title) + '</b><small>' + esc(hint) + '</small></button>'; }
   function inner(o) {
     o = o || {};
     var inv = invOk() && storeOk(), g1 = '', g2 = '';
@@ -46,9 +53,15 @@
       g2 += btn('moves', '', 'i1', '≡', 'سجل الحركات', 'كل الصرف والاستلام');
     }
     var g3 = o.triage ? btn('vitals', '', 'i3', '♥', 'العلامات الحيوية', 'قياس وتسجيل وإبلاغ الدكتور لأول مريض مستني', true) : '';
-    function grp(t, sub, b) { return b ? '<section class="nh-grp" data-nh-grp><div class="nh-gh"><h4>' + t + '</h4><small>' + sub + '</small></div><div class="nh-btns">' + b + '</div></section>' : ''; }
-    var out = grp('الصرف والاستهلاك', 'اللي بتعمله كل يوم', g1) + grp('المخزن والتوريد', 'مخزنك', g2) + grp('المريض', 'قبل الدكتور', g3);
-    return out;
+    function grp(t, sub, b, attr) { return b ? '<section class="nh-grp"' + (attr || ' data-nh-grp') + '><div class="nh-gh"><h4>' + t + '</h4><small>' + sub + '</small></div><div class="nh-btns">' + b + '</div></section>' : ''; }
+    /* «الأكتر استخدام» + «⋯ المزيد» (owner «أيوه، ابدأ في شاشات التمريض» 2026-12-04, mockup usage-ranked-buttons.html §1/§5):
+       the same buttons, same gates; up to 4 out front in TOP order, 📌 = pinned by the owner's table; the rest stay one tap away. */
+    var all = { g1: g1, g2: g2, g3: g3 }, top = [], RX = /<button type="button" class="nh-act[^"]*" data-nd="nh" data-act="([a-z]+)"[\s\S]*?<\/button>/g;
+    TOP.forEach(function (k) { if (top.length >= 4) return; for (var g in all) { RX.lastIndex = 0; var m; while ((m = RX.exec(all[g]))) { if (m[1] === k) { all[g] = all[g].replace(m[0], ''); top.push(PIN[k] ? m[0].replace('<b>', '<b><span class="nh-pin" title="مثبّت">📌</span>') : m[0]); return; } } } });
+    var rest = (all.g1 + all.g2 + all.g3).match(/data-nd="nh"/g), n = rest ? rest.length : 0;
+    var more = grp('الصرف والاستهلاك', 'اللي بتعمله كل يوم', all.g1) + grp('المخزن والتوريد', 'مخزنك', all.g2) + grp('المريض', 'قبل الدكتور', all.g3);
+    if (!top.length) return more;
+    return grp('الأكتر استخدام', 'شغل كل يوم', top.join(''), ' data-nh-top') + (n ? '<details class="nh-more" data-nh-more><summary><span aria-hidden="true">⋯</span> المزيد <span class="nh-more-n">' + n + '</span></summary><div class="nh-more-body"><p class="nh-more-head"><input type="search" data-nh-more-q placeholder="اكتب اسم الزرار…" aria-label="بحث في المزيد من أزرار شغل اليوم" autocomplete="off"><button type="button" class="nh-more-x" data-nh-more-x aria-label="قفل">✕</button></p>' + more + '<p class="nh-more-none" data-nh-more-none hidden>مفيش زرار بالاسم ده هنا.</p></div></details>' : '');
   }
   function html(o) { last = o || {}; ensure(); return '<div class="nh" data-nh>' + inner(last) + '</div>'; }
   function gotoInventory(view, after) {

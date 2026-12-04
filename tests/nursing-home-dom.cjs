@@ -39,9 +39,16 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
   const acts=qa('.nh [data-act]').map(b=>b.dataset.act);
   if(kind==='store'||kind==='keeper'){
    assert.equal(snaps,1,'one snapshot call (cached)');
-   assert.deepEqual(acts,kind==='store'?['visit','issue','pack','patient','kit','request','transfer','count','balance','moves','vitals']:['visit','issue','pack','patient','waste','request','transfer','count','balance','moves','vitals'],'buttons for '+kind+': '+acts);
+   // owner 2026-12-04 «الأكتر استخدام» + «⋯ المزيد»: same button set as before, 4 out front (📌 «صرف مستلزم إضافي لمريض»), the rest in «⋯ المزيد».
+   assert.deepEqual([...acts].sort(),(kind==='store'?['visit','issue','pack','patient','kit','request','transfer','count','balance','moves','vitals']:['visit','issue','pack','patient','waste','request','transfer','count','balance','moves','vitals']).sort(),'same buttons for '+kind+': '+acts);
+   assert.deepEqual(qa('[data-nh-top] [data-act]').map(b=>b.dataset.act),['vitals','visit','patient','issue'],'top 4 in order');assert(q('[data-nh-top] [data-act="patient"] .nh-pin'),'📌 on «صرف مستلزم إضافي لمريض»');
+   const more=q('[data-nh-more]');assert(more&&!more.open,'«⋯ المزيد» closed');assert.equal(more.querySelector('.nh-more-n').textContent,String(acts.length-4));
+   more.open=true;const mq=more.querySelector('[data-nh-more-q]');mq.value='جرد';mq.dispatchEvent(new w.Event('input',{bubbles:true}));
+   assert.deepEqual([...more.querySelectorAll('[data-act]')].filter(b=>!b.hidden).map(b=>b.dataset.act),['count'],'typing «جرد» leaves «جرد»');
+   mq.value='zzz';mq.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(more.querySelector('[data-nh-more-none]').hidden,false,'nothing-found line');
+   more.querySelector('[data-nh-more-x]').click();assert.equal(more.open,false,'✕ closes');assert.equal(mq.value,'','✕ clears');assert.equal([...more.querySelectorAll('[data-act]')].filter(b=>b.hidden).length,0,'all back after ✕');
    assert.equal(acts.includes('waste'),kind==='keeper','«تسجيل هالك» only when the snapshot says can_manage (storekeeper/manager of the store)');
-   assert.deepEqual(qa('.nh-grp h4').map(h=>h.textContent),['الصرف والاستهلاك','المخزن والتوريد','المريض']);
+   assert.deepEqual(qa('.nh-grp h4').map(h=>h.textContent),['الأكتر استخدام','الصرف والاستهلاك','المخزن والتوريد']);
    assert(!/تكلفة|سعر/.test(q('.nh').textContent),'no price/cost text in the panel');
    // each inventory button opens the matching view through the inventory nav
    const map={issue:'usage',pack:'usage',patient:'usage',...(kind==='keeper'?{waste:'items'}:{}),request:'requests',transfer:'transfers',count:'counts',balance:'balances',moves:'movements'};

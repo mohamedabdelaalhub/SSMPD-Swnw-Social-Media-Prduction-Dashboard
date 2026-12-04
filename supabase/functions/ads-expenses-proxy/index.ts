@@ -8,8 +8,9 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const BRIDGE_URL = Deno.env.get("ADS_EXPENSES_BRIDGE_URL") || "";
 const BRIDGE_TOKEN = Deno.env.get("ADS_EXPENSES_BRIDGE_TOKEN") || "";
-// Roles that may see real bank/ad-spend data. Edit here if the owner wants others to see it.
-const ALLOWED_ROLES = ["super_admin", "general_manager", "page_manager"];
+// Roles that may see real bank/ad-spend data. «فصل الأرقام المالية» (owner 2026-12-01, answer 3): the money roles only —
+// same list as public.money_scope() = 'all' (the page manager was allowed before).
+const ALLOWED_ROLES = ["super_admin", "general_manager", "financial_manager", "accountant"];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
