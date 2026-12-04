@@ -150,6 +150,7 @@ assets/js/back-nav.js
 assets/js/before-after-content.js
 assets/js/booking-actions.js
 assets/js/booking-cash-view.js
+assets/js/branch-selector.js
 assets/js/business-day.js
 assets/js/business-intelligence-automation.js
 assets/js/business-intelligence-strategy.js
