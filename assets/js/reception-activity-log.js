@@ -146,7 +146,7 @@
   });
 
   /* ---------- reception section ---------- */
-  function css() { if (d.querySelector('link[data-ral-css]')) return; var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/reception-activity-log.css?v=positive-20261130-1'; l.dataset.ralCss = '1'; d.head.appendChild(l); }
+  function css() { if (d.querySelector('link[data-ral-css]')) return; var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/reception-activity-log.css?v=h-77f02f56092a'; l.dataset.ralCss = '1'; d.head.appendChild(l); }
   function install() {
     var base = w.SSMPDReceptionModules; if (!base) { setTimeout(install, 150); return; }
     if (base.__ralWrapped) return;

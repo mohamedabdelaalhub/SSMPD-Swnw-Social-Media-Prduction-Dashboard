@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 if(window.SWNJourneySandbox)return;
-var style=document.createElement('link');style.rel='stylesheet';style.href='assets/css/today-operations-sandbox.css?v=journey-sandbox-20261031-1';document.head.appendChild(style);
+var style=document.createElement('link');style.rel='stylesheet';style.href='assets/css/today-operations-sandbox.css?v=h-7f85d7767eb5';document.head.appendChild(style);
 function rpc(name,args){return window.SSMPDDb.client.rpc(name,args).then(function(r){if(r.error)throw r.error;return r.data;});}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function open(day){return rpc('clinic_reception_sandbox_open',{p_day:day});}

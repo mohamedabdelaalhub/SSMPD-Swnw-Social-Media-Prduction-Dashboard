@@ -1,0 +1,88 @@
+# خريطة الموديولات — المرحلة 4، الخطوة صفر (المالك وافق 2026-12-04)
+
+> **اللي اتنقل لحد دلوقتي:** المخزن بس (`assets/js/inventory/`، 13 ملف، بأمر المالك 2026-12-04: «المركز قافل، اعمله دلوقتي»).
+> باقي الموديولات لسه في مكانها، وكل واحد منهم محتاج أمر صريح من المالك، موديول واحد في كل PR.
+
+## قاعدة ثابتة من النهارده (2026-12-04)
+- **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
+- **أي موديول جديد خالص (وأولهم ملفات زمزم)** ياخد فولدر لوحده من أول ملف: نضيف قاعدة باسمه في `MODULES` جوه `scripts/modules-map.mjs`، وكل ملفاته تتعمل في `assets/js/<module>/`.
+- في `index.html` والاختبارات المسار بيتكتب كامل (`assets/js/inventory/x.js`). والملف الجديد في `tests/index-assets.txt` بيتحط في مكانه الأبجدي.
+- `tests/modules-map.cjs` بيقع في حالتين: لو ملف اتعمل برّه فولدر موديول ليه فولدر، أو لو ملف جوه فولدر واسمه بيقول إنه تبع موديول تاني.
+> الاقتراح الكامل: ترتيب التنفيذ وضمانات الأمان والمخاطر وطريقة الرجوع، في قسم «الخطة» تحت.
+
+## إزاي الملف بيتعرف تبع أنهي موديول
+- `scripts/modules-map.mjs` بيحدد موديول كل ملف في `assets/js/` من **اسمه** (قواعد بالترتيب، وأول قاعدة تنطبق هي اللي بتكسب).
+- أي ملف مفيش قاعدة بتنطبق عليه بيتحسب «مشترك»، وبيفضل مكانه.
+- **الملف الجديد مش محتاج يتسجل في أي حتة**: اسمه هو اللي بيحدد موديوله، فمفيش قايمة تتعدّل في كل PR ومفيش تعارضات.
+- لعرض الخريطة الحالية: `node scripts/modules-map.mjs`، أو `--summary` للأعداد بس.
+- `tests/modules-map.cjs` (`// ci:fast`) بيتأكد إن الأمثلة الثابتة متصنّفة صح، وإن كل ملف ليه موديول واحد بس.
+
+## الخطة (لما المالك يأمر بالنقل)
+1. **الترتيب:** المخزن الأول (أصغرهم)، بعده الليدز، العقود والأسعار، شاشة اليوم، الإدارة والتقارير، المرضى، الموارد البشرية، المحتوى، الحسابات، وفي الآخر الاستقبال. لازم أسبوع من غير مشاكل قبل ما ننتقل للموديول اللي بعده.
+2. **كل PR:** نقل ملفات (`git mv`) وتعديل المسارات بس، من غير أي تغيير في الكود. ونفس عدد الملفات ونفس محتواها حرف بحرف (قاعدة 11: مفيش حاجة تتشال).
+3. **الضمانات:**
+   - `tests/index-assets-guard.cjs`، ومعاه فحص الصفحات التانية (`my-turn.html`، `partner.html`، `patient-portal/`…).
+   - الاختبارات الكاملة لازم تنجح، مش المسار السريع بس.
+   - فحص على اللايف لشاشات الموديول بعد النشر.
+4. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
+
+## الخريطة وقت كتابة الملف (2026-12-04، بعد نقل المخزن)
+
+```
+inventory    13  المخزن
+leads         9  الليدز
+contracts    20  العقود والأسعار
+today        15  شاشة اليوم
+finance      52  الحسابات
+reception    61  الاستقبال
+hr           40  الموارد البشرية
+patients     21  المرضى والدكاترة والتمريض
+content      58  إنتاج المحتوى والتصميم والنشر
+management   10  الإدارة والتقارير
+shared       49  مشترك (يفضل مكانه)
+total       348
+```
+
+### المخزن — `inventory` (13)
+
+`inventory/inventory-batch-dates.js` · `inventory/inventory-catalog-import.js` · `inventory/inventory-direct-invoice.js` · `inventory/inventory-fixed-price.js` · `inventory/inventory-look.js` · `inventory/inventory-patient-supplies.js` · `inventory/inventory-supplies.js` · `inventory/inventory-tracking.js` · `inventory/inventory-workspace.js` · `inventory/medicines-pricing.js` · `inventory/performer-supplies.js` · `inventory/pharmacy-buy.js` · `inventory/render-inventory.js`
+
+### الليدز — `leads` (9)
+
+`leads-archive-permission-column.js` · `leads-booking-funnel.js` · `leads-dashboard-look.js` · `leads-edit-details.js` · `leads-latest-booking.js` · `leads-missing-data-enhancement.js` · `leads-revenue.js` · `portal-booking-requests.js` · `render-leads.js`
+
+### العقود والأسعار — `contracts` (20)
+
+`center-master-review.js` · `contract-marketing.js` · `contract-navigation.js` · `contract-price-rules.js` · `contract-price-workspace.js` · `contract-service-mapping.js` · `contracting-document-send.js` · `contracting-partnership-letterhead.js` · `contracting-partnership-pdf.js` · `contracting-partnership-runtime-fix.js` · `contracting-partnerships.js` · `doctor-contracts-ui.js` · `doctor-contracts-v2.js` · `legal-docs.js` · `partner-portal.js` · `price-import-reader.js` · `price-list-governance.js` · `price-name-review.js` · `render-contracting-entities.js` · `render-org-legal.js`
+
+### شاشة اليوم — `today` (15)
+
+`daily-clinics.js` · `ops-panels.js` · `today-auto-bookings.js` · `today-operations-calls.js` · `today-operations-consistency.js` · `today-operations-display.js` · `today-operations-finalize.js` · `today-operations-queue.js` · `today-operations-sandbox.js` · `today-operations-service-request-v3.js` · `today-operations-unified.js` · `today-operations-v2.js` · `today-operations.js` · `today-review-inbox.js` · `today-shortcuts.js`
+
+### الحسابات — `finance` (52)
+
+`account-breakdown.js` · `accountant-workspace.js` · `accounting-overview.js` · `accounting-shell.js` · `accounts-cards.js` · `booking-cash-view.js` · `business-day.js` · `collect-visit.js` · `count-check.js` · `days-cards.js` · `drawer-requests.js` · `entity-claims-print.js` · `entity-claims.js` · `finance-account-statements.js` · `finance-advances.js` · `finance-bank.js` · `finance-business.js` · `finance-cash.js` · `finance-channels.js` · `finance-contract-signature.js` · `finance-controls.js` · `finance-day-movements.js` · `finance-doctor-accounts.js` · `finance-doctor-dues.js` · `finance-doctor-payout.js` · `finance-doctors.js` · `finance-expenses-claims.js` · `finance-labels.js` · `finance-masa-net.js` · `finance-masa-payments.js` · `finance-permissions.js` · `finance-reports.js` · `finance-shift-movements.js` · `finance-staff-insurance.js` · `finance-staff-settlement.js` · `finance-staff-tax.js` · `finance-statement-import.js` · `finance-suppliers.js` · `finance-today.js` · `finance-treasury.js` · `fix-visit-money.js` · `insurance-billing.js` · `insurance-contracts.js` · `ledger-editor.js` · `main-treasury-count.js` · `month-end-accounts.js` · `multi-payment-note.js` · `partner-accounts.js` · `payment-proof.js` · `render-accounting.js` · `tax-status.js` · `treasury-accordion.js`
+
+### الاستقبال — `reception` (61)
+
+`auto-booking-requests.js` · `booking-actions.js` · `duplicate-service.js` · `fix-visit.js` · `masa-archive.js` · `masa-booking-source.js` · `multi-service-pick.js` · `my-turn.js` · `patient-invoice-print.js` · `peer-handover.js` · `queue-display.js` · `queue-room.js` · `reception-activity-log.js` · `reception-arrived-collect.js` · `reception-auto-book.js` · `reception-booking-discount.js` · `reception-booking-plus.js` · `reception-bridge.js` · `reception-collect-once.js` · `reception-collect-review.js` · `reception-controls.js` · `reception-day-capacity.js` · `reception-doctor-payout.js` · `reception-drawer.js` · `reception-execute-all.js` · `reception-fallback.js` · `reception-family-legacy.js` · `reception-follow-up.js` · `reception-follow-ups.js` · `reception-home-tiles.js` · `reception-legacy-package.js` · `reception-look.js` · `reception-manual-time.js` · `reception-minicards.js` · `reception-no-meter.js` · `reception-overbook.js` · `reception-patient-documents.js` · `reception-patient-extras.js` · `reception-patient-search.js` · `reception-payer-kind.js` · `reception-referrer.js` · `reception-reminders.js` · `reception-same-patient.js` · `reception-service-later.js` · `reception-service-orders.js` · `reception-services.js` · `reception-shared.js` · `reception-shift-expenses.js` · `reception-shift-guard.js` · `reception-shift-reminder.js` · `reception-shifts-view.js` · `reception-vezeeta-paste.js` · `reception-visit-supplies.js` · `reception-visit-usage.js` · `reception-workspace.js` · `render-bookings.js` · `service-invoice-print.js` · `service-mapping-review.js` · `service-orders-rules.js` · `service-search-picker.js` · `service-select-search.js`
+
+### الموارد البشرية — `hr` (40)
+
+`employee-assistant.js` · `employee-debt.js` · `employee-performance.js` · `employee-profile.js` · `hr-account-linking-fix.js` · `hr-actions.js` · `hr-attendance-core.js` · `hr-attendance-hub.js` · `hr-attendance-reports.js` · `hr-closures.js` · `hr-custody.js` · `hr-insurance.js` · `hr-job-catalog.js` · `hr-mission.js` · `hr-navigation.js` · `hr-offboarding.js` · `hr-overtime.js` · `hr-payroll-workspace.js` · `hr-people-list.js` · `hr-presence.js` · `hr-shift-swaps.js` · `hr-shifts.js` · `hr-tax.js` · `hr-today-inbox.js` · `hr-work-schedule.js` · `job-duties-data.js` · `job-duties.js` · `learning-brief.js` · `my-contract.js` · `render-mykpi.js` · `render-performance.js` · `render-staffkpi.js` · `schedule-history.js` · `staff-assistant.js` · `staff-profile.js` · `training-course-data.js` · `training-evaluation.js` · `training-videos.js` · `weekly-plan.js` · `workforce-prices.js`
+
+### المرضى والدكاترة والتمريض — `patients` (21)
+
+`child-assessment-forms.js` · `clinical-drafts.js` · `doctor-grades.js` · `doctor-schedule.js` · `lab-link-review.js` · `nurse-performer.js` · `nursing-day-ops.js` · `nursing-home.js` · `nursing-triage-strip.js` · `nutrition-view.js` · `patient-actions-nursing.js` · `patient-actions.js` · `patient-file-look.js` · `patient-files-prewarm.js` · `patient-profile-ui.js` · `patient360.js` · `portal-visibility-controls.js` · `psychology-workspace.js` · `render-clinic-info.js` · `render-patient-verification.js` · `render-patients.js`
+
+### إنتاج المحتوى والتصميم والنشر — `content` (58)
+
+`ai-clips.js` · `before-after-content.js` · `carousel-content.js` · `comment-lessons.js` · `comments-post-filters.js` · `comments.js` · `content-ai.js` · `content-proofreading.js` · `content-rating.js` · `content-sources.js` · `content-text.js` · `design-before-after.js` · `design-budget.js` · `design-composer.js` · `design-copy.js` · `design-cover-template.js` · `design-dina-template.js` · `design-doctor-template.js` · `design-editor-layout.js` · `design-expansion.js` · `design-files.js` · `design-inputs.js` · `design-panel-color.js` · `design-source.js` · `design-studio.js` · `digital-team-chat.js` · `digital-team-communications.js` · `digital-team-server-chat.js` · `digital-team.js` · `dina-content.js` · `doctor-content.js` · `doctor-template-map.js` · `file-name-check-badges.js` · `media-thumbs.js` · `publication-preview.js` · `publication-text.js` · `reel-cover.js` · `render-adsroi.js` · `render-archive.js` · `render-comments.js` · `render-design.js` · `render-mediabuyer.js` · `render-metaads.js` · `render-production.js` · `render-publish.js` · `render-review.js` · `render-tasks.js` · `sono-ai-assist.js` · `studio-storyboard.js` · `task-file-scan-summary.js` · `task-stage-navigation.js` · `task-work.js` · `tiktok-drafts.js` · `tiktok-post-panel.js` · `video-storyboard.js` · `video-studio.js` · `website-publish.js` · `website-requests.js`
+
+### الإدارة والتقارير — `management` (10)
+
+`admin-workspace.js` · `administrative-assistant-center.js` · `administrative-assistant.js` · `business-intelligence-automation.js` · `business-intelligence-strategy.js` · `business-intelligence.js` · `indicator-reports.js` · `management-navigation.js` · `render-reports.js` · `staff-targets.js`
+
+### مشترك (يفضل مكانه) — `shared` (49)
+
+`app.js` · `approvals-banner.js` · `auth.js` · `back-nav.js` · `claude-controls.js` · `dashboard-help-data.js` · `dashboard-help-fields.js` · `dashboard-help.js` · `db.js` · `drive.js` · `file-drop-paste.js` · `floating-dock.js` · `home-charts.js` · `home-welcome-redesign.js` · `i18n-dictionary.js` · `i18n.js` · `instinct-assistant.js` · `latin-digits.js` · `nav-state.js` · `navigation-ui.js` · `observer-throttle.js` · `pages-redirect.js` · `personal-home.js` · `quick-actions-fab.js` · `render-admin.js` · `render-summary.js` · `role-landing.js` · `roles.js` · `scroll-top.js` · `search-destinations.js` · `section-icons.js` · `select-search.js` · `sia-ui.js` · `source-fix.js` · `summary-v2.js` · `swnw-print.js` · `system-diagnostics-launcher.js` · `system-diagnostics-page.js` · `system-error-monitor.js` · `test-records.js` · `tips-coach.js` · `toast.js` · `turnstile-gate.js` · `ui-motion.js` · `ui-titles.js` · `update-notice.js` · `upload-box.js` · `usage-heatmap.js` · `workflow.js`
