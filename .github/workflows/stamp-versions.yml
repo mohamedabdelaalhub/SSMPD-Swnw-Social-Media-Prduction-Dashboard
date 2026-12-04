@@ -1,0 +1,57 @@
+name: Stamp versions
+
+# Cache stamps (CLAUDE.md rules 2 and 6, docs/NO-MERGE-CONFLICTS.md): PRs never change `?v=` values or the help
+# "version". After every push to main this job computes them from file content (scripts/stamp-versions.py) and pushes
+# ONE commit "chore: stamp versions [skip ci]" when something changed. The release (dash-update.sh builds origin/main
+# tip) then publishes the stamped commit.
+#
+# No loop: pushes made with GITHUB_TOKEN never start workflows, the commit carries [skip ci], and the job skips its
+# own commits. One run at a time (queue, never cancelled); if main moved meanwhile it re-reads main and stamps again.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: stamp-versions
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  stamp:
+    if: "github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore: stamp versions')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Stamp ?v= and the help version from content, push if changed (retries when main moved)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python3 scripts/stamp-versions.py --release-copy-with-git .
+            if git diff --quiet; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
+            git diff --stat | tail -3
+            git commit -q -a -m "chore: stamp versions [skip ci]" -m "Content-based ?v= and help version for $(git rev-parse --short origin/main) (scripts/stamp-versions.py)."
+            if git push -q origin HEAD:main; then echo "Pushed $(git rev-parse --short HEAD)"; exit 0; fi
+            echo "main moved (attempt $attempt), stamping the new main again"; sleep $((attempt * 5))
+          done
+          exit 1
+      - name: Report a failed stamp (an issue, so the release is not published with stale cache stamps)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues" \
+            -f title="ختم أرقام النسخ فشل على main (${SHA:0:7})" \
+            -f body="$(printf 'الـjob بتاع «Stamp versions» فشل بعد الدمج.\n\nالـrun: %s\n\nلحد ما يتصلّح: ما تعملش release، أو ارفع ?v= بالإيد للملفات اللي اتغيرت. التفاصيل: docs/NO-MERGE-CONFLICTS.md' "$RUN_URL")"

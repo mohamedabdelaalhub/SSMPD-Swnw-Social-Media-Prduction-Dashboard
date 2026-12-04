@@ -19,45 +19,37 @@ The help articles themselves are added at different places, so they rarely confl
 
 `npm test` still runs every test file, marked or not.
 
-## Phase 2 — cache stamps computed at release (owner order 2026-12-04: «عايزين نكمل بقا التقسيم»)
+## Phase 2 — cache stamps computed automatically after merge (owner order 2026-12-04)
 
-### Why the server step, not a GitHub Action that commits after merge
-| | Release step on the server (chosen) | Action commits the stamp to `main` |
-|---|---|---|
-| Writes to the repository | none | one bot commit after every merge |
-| Race with the next merge | none | needs rebase/retry; its commit touches `index.html` lines, so open PRs can still conflict on them |
-| Unreviewed changes on `main` | none | yes (against the owner-approval spirit) |
-| What is stamped | exactly the bytes that get published | `main`, then the release copies it |
-| Setup | one line in `build-parallel.sh` (sudo, once) | workflow with `contents: write` |
-| If it fails | the build stops, live release unchanged | `main` keeps stale values silently |
+### Why a GitHub Action, not a release step on the server
+The server's release scripts (`/usr/local/lib/swnw-dashboard/`) belong to root and the service runs with
+`no-new-privileges` (no sudo), so a release-step change would need manual root access, which we do not ask the owner
+for. The Action needs nothing on the server: `dash-update.sh` builds the `origin/main` tip, which is the stamped commit.
 
-### The rule for PRs (CLAUDE.md rules 2 and 6, from this PR on)
+### How it works (`.github/workflows/stamp-versions.yml`)
+1. A PR is merged into `main` (its `?v=` values and help `version` are untouched).
+2. On that push, the `Stamp versions` job runs `python3 scripts/stamp-versions.py --release-copy-with-git .` on `main`:
+   - every literal `…(js|css|json)?v=<token>` that points at a real file in `.html/.js/.css` outside `tests/ test/ docs/ node_modules/` becomes `?v=h-<first 12 hex of sha256 of that file>`;
+   - `"version"` in `dashboard-help-data.js` becomes `h-<hash of the file with the version blanked>`;
+   - repeats until nothing changes, so a file that loads a changed file (help loader → help data → `index.html`) changes too;
+   - dynamic values like `'?v='+VERSION` are left alone.
+3. If anything changed it pushes ONE commit `chore: stamp versions [skip ci]` (only `?v=` tokens and the help `"version"` line). Usually within ~30 s.
+4. **Release order:** press «update-now» after that commit is on `main` (or after the `Stamp versions` run is green with "Nothing to stamp"). `dash-update.sh` builds the `origin/main` tip, so it publishes the stamped commit. If update-now runs in the ~30 s before it, the release still works; only the browser cache of the just-changed files is not broken until the next release.
+
+Safety:
+- **No loop:** pushes made with `GITHUB_TOKEN` never start workflows, the commit says `[skip ci]`, and the job skips commits by `github-actions[bot]` / starting with `chore: stamp versions`.
+- **One at a time:** `concurrency: stamp-versions` (queued, never cancelled). If `main` moved while stamping, the push is rejected; the job re-reads `main` and stamps again (5 attempts).
+- **Deterministic and idempotent:** the same content always gives the same stamps; a second run changes nothing.
+- **On failure:** the job opens an issue «ختم أرقام النسخ فشل على main». Until it is fixed: no release, or bump `?v=` by hand for the changed files.
+- **First run:** restamps every existing `?v=` once (one large commit, ~29 files). Open PRs that still edit `?v=` the old way get one conflict on those lines; resolve by taking `main`'s line.
+- Repository setting needed: Settings → Actions → General → Workflow permissions = "Read and write" (otherwise the push is refused and the issue is opened).
+
+### The rule for PRs (CLAUDE.md rules 2 and 6)
 - Never change an existing `?v=` value, `"version"` in `dashboard-help-data.js`, or `DATA_FILES` in `dashboard-help.js`.
 - A new `<script>`/`<link>` is written with `?v=1` (any token; it must exist — `tests/index-version-tokens.cjs`).
 - The help article itself is still mandatory in the same PR.
 
-### Server change (the main chat applies it, after the owner's approval; NOT done by this PR)
-In `/usr/local/lib/swnw-dashboard/build-parallel.sh`, **immediately before** the line that runs `cache-assets.py` on the release staging directory:
-
-```sh
-# Cache stamps from content (repo scripts/stamp-versions.py, docs/NO-MERGE-CONFLICTS.md). Must run before cache-assets.py.
-python3 "$STAGE/scripts/stamp-versions.py" "$STAGE" || { echo "stamp-versions failed: release stopped" >&2; exit 1; }
-```
-
-- `$STAGE` = the variable that already holds the staging directory in `build-parallel.sh` (use its real name).
-- If that staging directory keeps a `.git` folder, add `--release-copy-with-git` before `"$STAGE"` (the script refuses a `.git` folder otherwise, so it can never rewrite a working checkout).
-- **Check before installing:** if `verify-parallel.py`, `compat-check.py` or `FILE-HASHES.json` compare published bytes with the reviewed commit, stamping changes `index.html`, `dashboard-help*.js` and every file with a `?v=` reference. Then either run the stamp before those hashes are taken, or have the verifier accept the stamped copy. Do not disable the verifier.
-- Dry run on the server without publishing: copy the current staging directory, run `python3 <copy>/scripts/stamp-versions.py <copy>` and read `diff -r` (only `?v=` tokens and the help `"version"` line may change).
-
-If it fails (missing `assets/` file, `..` outside the stage, values not settling in 10 passes, wrong directory) the script exits non-zero and `exit 1` stops the build: nothing is published, the current live release stays.
-
-**Order:** install and dry-run the server line → merge this PR (rules 2 and 6 change only then). Rollback: remove the line and bump `?v=` by hand again (old rule).
-
-What it does on the staging copy:
-- every literal `…(js|css|json)?v=<token>` that points at a real file in `.html/.js/.css` outside `tests/ test/ docs/ node_modules/` becomes `?v=h-<first 12 hex of sha256 of that file>`;
-- `"version"` in `dashboard-help-data.js` becomes `h-<hash of the file with the version blanked>`;
-- repeats until nothing changes, so a file that loads a changed file (help loader → help data → `index.html`) changes too;
-- dynamic values like `'?v='+VERSION` are left alone.
+Rollback: delete `.github/workflows/stamp-versions.yml` and bump `?v=` by hand again (old rule).
 
 ## Tests
 - `node tests/stamp-versions.cjs` — changed file → new stamp, untouched file → same stamp, parent of a changed file changes, idempotent, missing file / git checkout / missing dir fail; on a copy of the real repository: every literal `?v=` in `index.html` is stamped, `index-assets-guard` passes, every help article id is still there in order, the repository is untouched.
