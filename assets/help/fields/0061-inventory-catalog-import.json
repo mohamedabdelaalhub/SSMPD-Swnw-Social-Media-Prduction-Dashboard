@@ -1,0 +1,10 @@
+{
+  "match": "الوحدة الكبرى|pack_unit",
+  "title": "الوحدة الكبرى",
+  "text": "اسم العبوة التي تحتوي الوحدات الصغرى، مثل علبة أو كرتونة. لا يضيف تعريفها وحدات إلى المخزون.",
+  "article": "inventory-catalog-import",
+  "tabs": [
+    "inventory",
+    "accounting"
+  ]
+}
