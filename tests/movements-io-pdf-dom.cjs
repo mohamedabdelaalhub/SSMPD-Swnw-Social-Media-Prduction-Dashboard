@@ -20,7 +20,7 @@ function page(admin, opts = {}) {
   const d = new JSDOM('<main id="h"></main>', { runScripts: 'outside-only', url: 'https://x.test/' }), w = d.window, errors = [];
   w.addEventListener('error', (e) => errors.push(e.message));
   w.SSMPD_CONFIG = { centerName: 'مركز عيادات سونو التخصصية — فرع حدائق الأهرام' }; w.SSMPDAuth = { currentAdmin: admin };
-  w.eval(fs.readFileSync('assets/js/swnw-print.js', 'utf8')); w.eval(fs.readFileSync('assets/js/finance-shift-movements.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/swnw-print.js', 'utf8')); w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js', 'utf8'));
   const log = { text: [], images: [], pages: 1, saved: [], canvasOf: [], frames: 0, scripts: [] };
   // canvas stub (jsdom has none): records the footer text that is drawn
   w.HTMLCanvasElement.prototype.getContext = function () { return { fillRect() {}, drawImage() {}, fillText: (t) => log.text.push(t), set fillStyle(v) {}, set font(v) {}, set textBaseline(v) {}, set direction(v) {}, set textAlign(v) {} }; };

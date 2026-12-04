@@ -12,7 +12,7 @@ const shifts=[
  {id:'z0',register_name:'خزينة صفر',cashier_name:'سارة',opened_at:'2026-11-26T15:00:00Z',status:'submitted',is_main:false,ended_at:null,counted:0,expected:0,difference:0,opening_book:0,cashier_id:'s'}];
 const snap={can_create:true,can_review:true,me:'me',shifts,invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],registers:[],cases:[],cash_cases:[],claims:[],insurance:[]};
 w.SSMPDDb={financeSnapshot:async()=>JSON.parse(JSON.stringify(snap)),client:{rpc:async()=>({error:{message:'no'}})}};w.SSMPDToast={show(){}};
-w.eval(fs.readFileSync('assets/js/finance-cash.js','utf8'));
+w.eval(fs.readFileSync('assets/js/finance/finance-cash.js','utf8'));
 const F=w.SSMPDFinanceCash,root=w.document.getElementById('root');F.render(root);await new Promise(r=>setTimeout(r,30));F.navigate('shifts');await new Promise(r=>setTimeout(r,60));
 const rows=[...root.querySelectorAll('tbody tr')];assert.equal(rows.length,4,'4 shift rows');
 const cell=(r,i)=>rows[r].querySelectorAll('td')[i];

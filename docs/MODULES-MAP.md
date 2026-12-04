@@ -5,8 +5,9 @@
 > - الدفعة 1: الليدز (`leads/`) والإدارة (`management/`) وشاشة اليوم (`today/`) والعقود والأسعار (`contracts/`). المالك 2026-12-04 قال: «عايزين نكمل نقل باقي الموديولات الفولدرات علشان التعديلات تبقى اسرع».
 > - الدفعة 2: الموارد البشرية (`hr/`)، 40 ملف، #1104.
 > - الدفعة 3: المرضى والدكاترة والتمريض (`patients/`)، 20 ملف، #1107. `nutrition-view.js` و`publication-text.js` فضلوا مشتركين (`KEEP_SHARED`).
-> - الدفعة 4: المحتوى والتصميم والنشر (`content/`)، 57 ملف. فيه 6 ملفات بتحمّل الخطوط والقوالب بالنسبة لمكانها (`new URL('../', document.currentScript.src)`)، فاتعدّلت لـ`'../../'` بموافقة الشات الرئيسي. والاختبار `tests/reel-cover-assets-ui.cjs` بيحرس ده.
-> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: الحسابات ← الاستقبال (بعد إشارة الشات الرئيسي).
+> - الدفعة 4: المحتوى والتصميم والنشر (`content/`)، 57 ملف، #1108. فيه 6 ملفات بتحمّل الخطوط والقوالب بالنسبة لمكانها، فاتعدّلت لـ`'../../'`، و`tests/reel-cover-assets-ui.cjs` بيحرس ده.
+> - الدفعة 5: الحسابات (`finance/`)، 52 ملف.
+> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: الاستقبال (بعد #1105 وإشارة الشات الرئيسي).
 
 ## قاعدة ثابتة من النهارده (2026-12-04)
 - **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
@@ -34,7 +35,7 @@
 6. **ملفات بتحمّل حاجات بالنسبة لمكانها** (`document.currentScript.src`): أي نقل لفولدر أعمق لازم يزوّد `../`. `grep currentScript` قبل أي نقل.
 7. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
-## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 4)
+## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 5)
 
 ```
 inventory    13  المخزن
@@ -69,7 +70,7 @@ total       351
 
 ### الحسابات — `finance` (52)
 
-`account-breakdown.js` · `accountant-workspace.js` · `accounting-overview.js` · `accounting-shell.js` · `accounts-cards.js` · `booking-cash-view.js` · `business-day.js` · `collect-visit.js` · `count-check.js` · `days-cards.js` · `drawer-requests.js` · `entity-claims-print.js` · `entity-claims.js` · `finance-account-statements.js` · `finance-advances.js` · `finance-bank.js` · `finance-business.js` · `finance-cash.js` · `finance-channels.js` · `finance-contract-signature.js` · `finance-controls.js` · `finance-day-movements.js` · `finance-doctor-accounts.js` · `finance-doctor-dues.js` · `finance-doctor-payout.js` · `finance-doctors.js` · `finance-expenses-claims.js` · `finance-labels.js` · `finance-masa-net.js` · `finance-masa-payments.js` · `finance-permissions.js` · `finance-reports.js` · `finance-shift-movements.js` · `finance-staff-insurance.js` · `finance-staff-settlement.js` · `finance-staff-tax.js` · `finance-statement-import.js` · `finance-suppliers.js` · `finance-today.js` · `finance-treasury.js` · `fix-visit-money.js` · `insurance-billing.js` · `insurance-contracts.js` · `ledger-editor.js` · `main-treasury-count.js` · `month-end-accounts.js` · `multi-payment-note.js` · `partner-accounts.js` · `payment-proof.js` · `render-accounting.js` · `tax-status.js` · `treasury-accordion.js`
+`finance/account-breakdown.js` · `finance/accountant-workspace.js` · `finance/accounting-overview.js` · `finance/accounting-shell.js` · `finance/accounts-cards.js` · `finance/booking-cash-view.js` · `finance/business-day.js` · `finance/collect-visit.js` · `finance/count-check.js` · `finance/days-cards.js` · `finance/drawer-requests.js` · `finance/entity-claims-print.js` · `finance/entity-claims.js` · `finance/finance-account-statements.js` · `finance/finance-advances.js` · `finance/finance-bank.js` · `finance/finance-business.js` · `finance/finance-cash.js` · `finance/finance-channels.js` · `finance/finance-contract-signature.js` · `finance/finance-controls.js` · `finance/finance-day-movements.js` · `finance/finance-doctor-accounts.js` · `finance/finance-doctor-dues.js` · `finance/finance-doctor-payout.js` · `finance/finance-doctors.js` · `finance/finance-expenses-claims.js` · `finance/finance-labels.js` · `finance/finance-masa-net.js` · `finance/finance-masa-payments.js` · `finance/finance-permissions.js` · `finance/finance-reports.js` · `finance/finance-shift-movements.js` · `finance/finance-staff-insurance.js` · `finance/finance-staff-settlement.js` · `finance/finance-staff-tax.js` · `finance/finance-statement-import.js` · `finance/finance-suppliers.js` · `finance/finance-today.js` · `finance/finance-treasury.js` · `finance/fix-visit-money.js` · `finance/insurance-billing.js` · `finance/insurance-contracts.js` · `finance/ledger-editor.js` · `finance/main-treasury-count.js` · `finance/month-end-accounts.js` · `finance/multi-payment-note.js` · `finance/partner-accounts.js` · `finance/payment-proof.js` · `finance/render-accounting.js` · `finance/tax-status.js` · `finance/treasury-accordion.js`
 
 ### الاستقبال — `reception` (62)
 

@@ -1,6 +1,6 @@
 // تقرير ماسا: التحصيل والمصروفات والصافي — واجهة (RPC مموّه)
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
-const src=fs.readFileSync(__dirname+'/../assets/js/finance-masa-net.js','utf8');
+const src=fs.readFileSync(__dirname+'/../assets/js/finance/finance-masa-net.js','utf8');
 const tick=()=>new Promise(r=>setTimeout(r,15));
 const report={from:'2026-01-01',to:'2026-11-20',group_by:'month',source:null,totals:{income:4862300,operating:1432830,advance:591822,partner_draw:529525,transfer:280336,ignored:155742,unclassified:124594,net_cash:1584129,net_operating:3304876},
  by_period:[{period:'2026-10',income:598000,operating:310000,advance:90000,partner_draw:64000,transfer:58000,net_cash:134000,net_operating:288000},{period:'2026-11',income:612000,operating:286000,advance:94000,partner_draw:68000,transfer:56000,net_cash:164000,net_operating:326000}],
@@ -36,6 +36,6 @@ const report={from:'2026-01-01',to:'2026-11-20',group_by:'month',source:null,tot
  // فتح «تحصيل ماسا» من القايمة يرجع لدفعات التحصيل، وفتح «صافي القديم» تاني يفتح الصافي حتى لو ماسا مفتوح
  d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-payments');assert.ok(d.querySelector('[data-mn-pane="pay"]:not([hidden])'),'masa-payments opens pay view');
  d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-net');assert.ok(d.querySelector('[data-mn-pane="net"]:not([hidden])'),'masa-net reopens net view');
- const fc=fs.readFileSync(__dirname+'/../assets/js/finance-cash.js','utf8');assert.ok(/id:'reports'[^}]*items:\['reports','masa-payments','masa-net','audit'\]/.test(fc),'masa-net is in the reports group so the nav can open it');
+ const fc=fs.readFileSync(__dirname+'/../assets/js/finance/finance-cash.js','utf8');assert.ok(/id:'reports'[^}]*items:\['reports','masa-payments','masa-net','audit'\]/.test(fc),'masa-net is in the reports group so the nav can open it');
  console.log('PASS masa net report UI: tabs, tiles, source filter, popups, day drill, classify.');w.close();
 })().catch(e=>{console.error(e);process.exit(1);});

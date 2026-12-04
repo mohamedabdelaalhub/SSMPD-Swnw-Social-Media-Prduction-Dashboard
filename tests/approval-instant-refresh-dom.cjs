@@ -56,7 +56,7 @@ const inbox = list => ({ visible: true, can_review: true, treasury: null, shifts
 
   w.eval(read('reception-workspace.js'));
   w.eval(read('today/today-review-inbox.js'));
-  w.eval(read('drawer-requests.js'));
+  w.eval(read('finance/drawer-requests.js'));
   const q = s => d.querySelector(s);
   w.SSMPDReception.render(q('#root'));
   await until(() => q('[data-rx-section="controls"]'), 'reception screen');

@@ -12,7 +12,7 @@ function boot(textFor,taken){
  w.SSMPDAuth={currentAdmin:{id:'u-rec',role:'reception'}};
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a]);if(n==='clinic_reception_reference_free'){let c=a.p_base,k=1;while((taken||[]).includes(c))c=a.p_base+'-'+(++k);return {data:c,error:null};}return {data:null,error:null};}}};
  w.SSMPDBusinessDay={today:()=>'2026-11-27'};
- w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
+ w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
  P._ocr=f=>{const t=textFor(f);if(t instanceof Error)throw t;return t;};
  form.insertAdjacentHTML('beforeend',P.field());
  const input=form.elements.proof_file;let store=[];Object.defineProperty(input,'files',{get:()=>store,set:v=>{store=v;},configurable:true});

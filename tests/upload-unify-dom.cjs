@@ -31,7 +31,7 @@ const STAMP=/\d\d-\d\d_\d\d-\d\d/;
   assert.equal(U.stamp(new Date('2026-11-27T22:05:00Z')),'28-11_00-05','after midnight Cairo');}
  // ---- 2) تحصيل (payment-proof): pick / paste → named; the name follows amount & method; upload key
  {const w=env('<div class="rx-modal"><form><p data-ub-file-no="P-2026-000123">ملف P-2026-000123 — مريض تجريبي</p><input name="amount" value="1400"><select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option><option value="instapay">إنستا باي</option></select></form></div>'),d=w.document;
-  w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
+  w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
   form.insertAdjacentHTML('beforeend',P.field());P.bind(form);form.elements.method.value='pos';form.elements.method.dispatchEvent(new w.Event('change',{bubbles:true}));
   const input=form.elements.proof_file,ev=new w.Event('paste',{bubbles:true,cancelable:true});ev.clipboardData={items:[{kind:'file',getAsFile:()=>F(w,'','image/png')}]};form.dispatchEvent(ev);
   assert.match(input.files[0].name,/^تحصيل_P-2026-000123_1400_فيزا_\d\d-\d\d_\d\d-\d\d\.png$/,'pasted screenshot named');

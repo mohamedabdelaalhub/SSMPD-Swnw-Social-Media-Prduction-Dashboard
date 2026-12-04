@@ -13,7 +13,7 @@ const data={today:'2026-11-25',me:'fm',can_create:true,can_review:true,stock_cat
  await page.route('**/*.woff2',r=>{const f='assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
  await page.goto('https://dc.test/');for(const f of ['styles','finance-cash','finance-doctors-look','dashboard-theme'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
  await page.addScriptTag({content:"window.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};window.__sent=[];window.SSMPDDb={financeFixedFeeEnabled:async()=>true,financeLinesEnabled:async()=>true,financeContractServices:async()=>[{code:'0001374',name:'كشف باطنة استشاري'}],financeContractDepartments:async()=>[],financeDoctorCommand:async(a,p,k)=>{window.__sent.push({a:a,p:p});return {};},financeSnapshot:async()=>({})};"});
- for(const f of ['finance-cash','finance-controls','finance-doctors'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['finance/finance-cash','finance/finance-controls','finance/finance-doctors'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(d=>{var h=SSMPDFinanceCash.helpers,host=document.getElementById('host');host.innerHTML=SSMPDFinanceControls.panel('doctors',d,h);host.querySelectorAll('[data-fin-action]').forEach(function(b){b.onclick=function(){SSMPDFinanceControls.act(b.dataset.finAction,b.dataset.id,d,h);};});},data);
  await page.waitForTimeout(150);
  const pill=id=>page.locator('.fc-doctor-group tbody tr',{has:page.locator('[data-dc-state]')}).filter({hasText:id});

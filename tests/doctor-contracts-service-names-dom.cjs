@@ -4,8 +4,8 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   w.SSMPDDb = { financeLinesEnabled: async () => true, financeContractServices: async () => [{ code: '0001374', name: 'كشف تجريبي', department: 'x' }], financeContractDepartments: async () => [], financeDoctorCommand: async () => ({}) };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = v => Number(v || 0).toFixed(2);
   const btn = (a, id, text) => '<button type="button" data-fin-action="' + a + '" data-id="' + esc(id || '') + '">' + esc(text) + '</button>';

@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r))
  w.SSMPDDb={listContentItems:async()=>[current],getContentItem:async()=>current,listAdminsBasic:async()=>[],listAllComments:async()=>[],listMyCommentReads:async()=>[],listDesignersAll:async()=>[{id:'designer',name:'مصمم'}],getAppSettings:async()=>null,routeContentDesign:async(id,target,designer)=>{calls++;await tick();if(fail)throw Error('error');current={...current,stage:'in_design',design_execution:target,assigned_designer:designer};return current;},updateContentItem:async(id,patch)=>{updates++;await tick();if(fail)throw Error('error');current={...current,...patch};return current;},logActivity:async()=>{},latestClaudeDesignRequest:async()=>null,listComments:async()=>[]};
  w.SSMPDDrive={logDesignSent:async()=>{}};w.SSMPDDesignStudio={open:()=>opened++,mount:()=>{}};w.SSMPDPublicationPreview={mount:()=>{}};w.SSMPDWebsite={mountAction:()=>{}};w.SSMPDCarouselContent={designNote:()=>'',itemHtml:()=>''};w.SSMPDRenderProduction={renderVideoJobSection:()=>opened++};
  // The review screen opens on the day-cards view (#85), which needs its helper loaded.
- w.eval(fs.readFileSync(path.join(root,'assets/js/days-cards.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(root,'assets/js/finance/days-cards.js'),'utf8'));
  w.eval(fs.readFileSync(path.join(root,'assets/js/content/render-review.js'),'utf8'));
  async function show(){w.SSMPDRenderReview.render(w.document.getElementById('view-container'));await tick();w.document.querySelector('[data-id="item"]').click();await tick();await tick();}
  await show();assert(w.document.querySelector('#rv-designer option[value="ai"]'));assert(w.document.querySelector('#rv-designer option[value="designer"]'));

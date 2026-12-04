@@ -11,7 +11,7 @@ async function boot(role,extra){const dom=new JSDOM('<main id="c"></main>',{url:
   completeMissingDataLead:async(...a)=>{writes.push(['complete',a]);return {};},bulkCreateLeads:async rows=>{writes.push(['bulk',rows]);return {created_count:2,missing_data_count:1,skipped:[{row:4,reason:'رقم مكرر'}]};},logUsageActivity:async()=>({}),client:{from(){return q;}}};
  w.SSMPDDb=new Proxy(db,{get:(t,k)=>k in t?t[k]:async()=>({})});
  w.XLSX={read:()=>({SheetNames:['s'],Sheets:{s:{}}}),utils:{sheet_to_json:()=>[{'اسم العميل':'منى','رقم الهاتف':'01011112222','المصدر':'واتساب'},{'اسم العميل':'كريم','رقم الهاتف':'01022223333','المصدر':'ماسنجر'}]}};
- w.eval(fs.readFileSync('assets/js/accounts-cards.js','utf8'));w.eval(fs.readFileSync('assets/js/leads/render-leads.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/finance/accounts-cards.js','utf8'));w.eval(fs.readFileSync('assets/js/leads/render-leads.js','utf8'));
  const c=w.document.querySelector('#c');w.SSMPDRenderLeads.render(c);await tick();return {w,c,errors,calls,writes};}
 const phones=s=>(s.match(/01\d{9}/g)||[]),uniq=a=>[...new Set(a)].sort();
 (async()=>{

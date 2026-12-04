@@ -20,7 +20,7 @@ const data={financial_reports:{from:'2026-11-01',to:'2026-11-25',opening_approve
  await page.route('**/*.woff2',r=>{const f='assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
  await page.goto('https://fr.test/');for(const f of ['styles','finance-cash','finance-reports','dashboard-theme','dashboard-glass'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
  await page.addScriptTag({content:"window.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};window.SSMPDDb={};window.__submits=0;document.querySelector('.fc-filters').addEventListener('submit',function(e){e.preventDefault();window.__submits++;});"});
- for(const f of ['finance-cash','finance-controls','finance-reports','accountant-workspace'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['finance/finance-cash','finance/finance-controls','finance/finance-reports','finance/accountant-workspace'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(d=>{var h=SSMPDFinanceCash.helpers,host=document.getElementById('host');host.innerHTML=SSMPDFinanceControls.panel('reports',d,h);host.querySelectorAll('[data-fin-action]').forEach(function(b){b.onclick=function(){SSMPDFinanceControls.act(b.dataset.finAction,b.dataset.id,d,h);};});},data);
  const txt=s=>page.locator(s).first().innerText();
  // answer cards = the old formulas (revenue = Σ income, expenses = −Σ expense, net = revenue − expenses)

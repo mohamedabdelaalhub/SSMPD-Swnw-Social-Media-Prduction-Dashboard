@@ -42,8 +42,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  box.querySelector('[data-rse-no]').click();await tick();assert.deepEqual(calls.find(c=>c[1].p_action==='review')[1].p,{id:'e1',ok:false,note:'مفيش فاتورة واضحة'});
  // wiring
  const ws=fs.readFileSync('assets/js/reception-workspace.js','utf8');assert.match(ws,/SSMPDShiftExpenses\.decorate\(context\(\),section\)/);
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8');assert.match(fc,/\['shift-expenses','مصروفات الورديات'\]/);assert.match(fc,/'cases','shift-expenses'\]/);
- assert.match(fs.readFileSync('assets/js/accounting-shell.js','utf8'),/\['shift-expenses','مصروفات الورديات'\]/);
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['shift-expenses','مصروفات الورديات'\]/);assert.match(fc,/'cases','shift-expenses'\]/);
+ assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['shift-expenses','مصروفات الورديات'\]/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-shift-expenses.js')<html.indexOf('finance-cash.js?v='));
  console.log('PASS reception shift expenses screens.');
 })().catch(e=>{console.error(e);process.exit(1);});

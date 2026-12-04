@@ -24,7 +24,7 @@ function page(admin) {
   const d = new JSDOM('<main id="h"></main>', { runScripts: 'outside-only', url: 'https://x.test/' }), w = d.window, errors = [];
   w.addEventListener('error', (e) => errors.push(e.message));
   w.SSMPD_CONFIG = { centerName: 'مركز عيادات سونو التخصصية — فرع حدائق الأهرام' }; w.SSMPDAuth = { currentAdmin: admin };
-  w.eval(fs.readFileSync('assets/js/swnw-print.js', 'utf8')); w.eval(fs.readFileSync('assets/js/finance-shift-movements.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/swnw-print.js', 'utf8')); w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js', 'utf8'));
   const cap = { html: '' }; w.open = () => ({ document: { open() {}, write(x) { cap.html += x; }, close() {}, images: [] }, focus() {}, print() {} });
   const xl = { files: [] }; w.XLSX = { utils: { aoa_to_sheet: (a) => ({ a: JSON.parse(JSON.stringify(a)) }), book_new: () => ({}), book_append_sheet: (wb, ws, n) => { wb.ws = ws; wb.n = n; } }, writeFile: (wb, name) => { xl.files.push({ wb, name }); } };
   const toasts = []; w.SSMPDToast = { show: (m) => toasts.push(m) };
