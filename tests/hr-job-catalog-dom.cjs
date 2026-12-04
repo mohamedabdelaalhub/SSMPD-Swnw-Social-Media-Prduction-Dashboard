@@ -13,7 +13,7 @@ const person = (id, name, jobId) => ({ id, admin_id: null, full_name: name, code
     return undefined;
   };
   // 1) HR manager without salary access
-  let t = await makeEnv({ people, rpc: mkRpc() }); t.w.eval(fs.readFileSync('assets/js/hr-job-catalog.js', 'utf8'));
+  let t = await makeEnv({ people, rpc: mkRpc() }); t.w.eval(fs.readFileSync('assets/js/hr/hr-job-catalog.js', 'utf8'));
   t.w.SSMPDHumanResources.render(t.host); await t.tick();
   t.d.querySelector('[data-hr-open=jobs]').click(); await t.tick(); await t.tick(); await t.tick();
   let cards = [...t.d.querySelectorAll('.jc-card')]; assert.equal(cards.length, 2, '2 jobs shown');
@@ -32,14 +32,14 @@ const person = (id, name, jobId) => ({ id, admin_id: null, full_name: name, code
   // unclassified row on the catalog
   t.d.querySelector('[data-jc-back]').click(); assert(t.d.querySelector('.jc-out'), 'out-of-catalog list'); assert.equal(t.d.querySelector('.jc-kpis .jc-kpi:last-child b').textContent, '1');
   // 2) finance/super: salary visible + band bar in the employee file block
-  sv = true; t = await makeEnv({ people, rpc: mkRpc() }); t.w.eval(fs.readFileSync('assets/js/hr-job-catalog.js', 'utf8'));
+  sv = true; t = await makeEnv({ people, rpc: mkRpc() }); t.w.eval(fs.readFileSync('assets/js/hr/hr-job-catalog.js', 'utf8'));
   t.w.SSMPDHumanResources.render(t.host); await t.tick(); t.d.querySelector('[data-hr-open=jobs]').click(); await t.tick(); await t.tick(); await t.tick();
   assert(t.d.body.textContent.includes('7,000'), 'salary band visible'); assert(t.d.querySelector('[data-jc-new]'), 'owner can add a job');
   const box = t.d.createElement('div'); t.d.body.append(box); t.w.SSMPDHRJobs.profile(box, people[0], { can_manage: true }); await t.tick(); await t.tick(); await t.tick();
   assert.equal(box.querySelector('[name=jc_job]').value, 'j1'); assert(box.querySelector('.jc-bar .dot.warn'), 'below band → red dot'); assert(box.textContent.includes('أقل من نطاق الوظيفة بـ 500') && box.textContent.includes('مش بيمنع حفظ الراتب'));
   const dbox = t.d.createElement('div'); t.w.SSMPDHRJobs.profile(dbox, people[2], { can_manage: true }); assert.equal(dbox.innerHTML, '', 'doctors get no job block');
   // 3) employee «وظيفتي»
-  t = await makeEnv({ manager: false, people, rpc: mkRpc() }); t.w.eval(fs.readFileSync('assets/js/hr-job-catalog.js', 'utf8'));
+  t = await makeEnv({ manager: false, people, rpc: mkRpc() }); t.w.eval(fs.readFileSync('assets/js/hr/hr-job-catalog.js', 'utf8'));
   t.w.SSMPDHumanResources.render(t.host); await t.tick(); const tab = t.d.querySelector('[data-hr-open=myjob]'); assert(tab, 'myjob tab for employees'); tab.click(); await t.tick(); await t.tick(); await t.tick();
   const txt = t.d.querySelector('[data-hr-section=myjob]').textContent; assert(txt.includes('تجهيز الغرف') && !/7,000|راتب:|حافز/.test(txt.replace('الراتب مش بيظهر هنا', '')), 'tasks yes, pay no');
   console.log('PASS job catalog UI: cards/filter/link, salary lock, band bar warning, doctors excluded, employee view without pay.');

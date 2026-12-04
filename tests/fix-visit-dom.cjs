@@ -13,8 +13,8 @@ async function setup(role,sandbox){
  w.SSMPDAuth={currentAdmin:{id:'u1',role}};w.SSMPDRoles={rolesOf:()=>[role],hasRole:(a,r)=>r===role,hasAnyRole:(a,l)=>l.includes(role),canSeeTab:()=>true};
  w.SSMPDDb={client:{rpc:async name=>name==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(model)),error:null}:{data:null,error:null}}};
  w.SSMPDReceptionLook={_state:{}};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:(a,id)=>{acts.push([a,id]);return true;},bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/reception-booking-discount.js','utf8'));w.opened=[];w.SSMPDReceptionBookingDiscount.openForBooking=i=>{w.opened.push(i);return true;};
- w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));w.eval(fs.readFileSync('assets/js/fix-visit.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-booking-discount.js','utf8'));w.opened=[];w.SSMPDReceptionBookingDiscount.openForBooking=i=>{w.opened.push(i);return true;};
+ w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));w.eval(fs.readFileSync('assets/js/reception/fix-visit.js','utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',sandbox,data:{appointments:[{id:'2',status:'booked',patient_id:'p2',service_id:'s1',starts_at:later}],services:[{id:'s1'}],visits:[],orders:[]},modal:()=>null,field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);for(let n=0;n<200&&!host.querySelector('.journey-board');n++)await tick(10);
  return {w,errors,acts,host,doc:w.document};

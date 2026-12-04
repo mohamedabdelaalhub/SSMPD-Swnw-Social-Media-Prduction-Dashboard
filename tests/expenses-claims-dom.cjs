@@ -1,0 +1,161 @@
+// «مصروفات ومطالبات» screen (20261201150000, help 424) — every button pressed by its real role (rule 9) with a fake server per role,
+// fake names only. FM asks (pay Mohamed, posting batch, claim payment), the super admin (owner) approves — never his own; reception
+// and accountant never see the section. Every window has ✕ (rule 10); the long lists have typing search (rule 12); digits Latin (rule 8).
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+(async () => {
+  const dom = new JSDOM('<!doctype html><body><main id="fin"></main></body>', { runScripts: 'outside-only', url: 'https://x.test/' });
+  const w = dom.window, d = w.document, calls = [], tick = () => new Promise(r => setTimeout(r, 5));
+  let role = 'financial_manager', me = 'fm';
+  const admin = () => ({ id: me, role, roles: [role] });
+  w.SSMPDAuth = { get currentAdmin() { return admin(); } };
+  const moves = [], batches = [], cpays = [], links = {};
+  const line = (id, patient, verdict, extra) => Object.assign({ line_id: id, patient, doctor: 'د. دكتور أول', visit_date: '2026-11-04', commission: 250, due: verdict === 'first' ? 250 : 0, line_ok: true, verdict, note: '' }, extra || {});
+  const audit = () => {
+    const ls = [line('l1', 'مريض تجريبي أول', 'first', { appointment: { id: 'ap1', at: '2026-11-04T14:00:00Z', patient: 'مريض تجريبي أول', doctor: 'دكتور أول', visit_no: 11 } }),
+      line('l2', 'مريض تجريبي تاني', 'repeat', { first_at: '2026-10-01T14:00:00Z', note: 'أول زيارة 2026-10-01 من طريق تاني', appointment: { id: 'ap2', at: '2026-11-09T10:00:00Z', patient: 'مريض تجريبي تاني', doctor: 'دكتور أول' } }),
+      links.l3 ? line('l3', 'مريضه تجريبيه تالته', links.l3 === 'none' ? 'absent' : 'first', { confirmed: true, appointment: links.l3 === 'none' ? null : { id: 'ap3', at: '2026-11-12T17:00:00Z', patient: 'مريضة سامي', doctor: 'دكتور تاني' } })
+        : line('l3', 'مريضه تجريبيه تالته', 'review', { note: 'الاسم مختلف شوية', appointment: { id: 'ap3', at: '2026-11-12T17:00:00Z', patient: 'مريضة سامي', doctor: 'دكتور تاني' } }),
+      line('l4', 'مريض تجريبي رابع', 'absent', { note: 'مفيش حجز بالاسم ده في اليوم ده' })];
+    const green = ls.reduce((t, l) => t + l.due, 0), paid = cpays.filter(z => z.status === 'approved').reduce((t, z) => t + z.amount, 0);
+    return { claim: { id: 'c1', platform: 'CliniDo', party: 'clinidu', month: '2026-11-01', claim_no: '900001', amount: 1000, our_paid: paid, our_pending: 0 }, lines: ls,
+      not_in_claim: [{ appointment: 'ap6', at: '2026-11-26T15:00:00Z', patient: 'مريض تجريبي سادس', doctor: 'دكتور تاني', first: true, visit_no: 16 }],
+      summary: { cases: 4, first: ls.filter(l => l.verdict === 'first').length, repeat: 1, absent: ls.filter(l => l.verdict === 'absent').length, review: ls.filter(l => l.verdict === 'review').length,
+        not_in_claim: 1, claimed: 1000, green, disputed: 1000 - green, payable_now: Math.max(green - paid, 0) } };
+  };
+  const mv = (i, o) => Object.assign({ id: 'r' + i, source: 'sheet', tab: 'oe', day: '2026-12-0' + i, month: '2026-12', kind: 'charge', amount: 100 * i, vendor: 'Vendor ' + i, description: 'اشتراك', op_code: '', card_last4: '1403', class: 'partner_card', debit_account: '050502', credit_account: '3312', posted: false, changed: false, pending_batch: false }, o);
+  const movements = [mv(1, { vendor: 'Facebook', tab: 'tx', debit_account: '05050801', op_code: 'AAAA1111' }), mv(2, { vendor: 'Claude.ai' }), mv(3, { vendor: 'Mystery Shop', debit_account: null }),
+    mv(4, { card_last4: '4650', class: 'center_card', vendor: 'Facebook', tab: 'tx', credit_account: '0102010304', debit_account: '05050801' }),
+    mv(5, { kind: 'payment', class: 'payment', vendor: '', description: 'سداد', amount: 500, day: null, month: '2026-11', card_last4: '', debit_account: null, credit_account: null })]
+    .concat(Array.from({ length: 230 }, (_, i) => mv(6, { id: 'x' + i, day: '2026-11-15', month: '2026-11', vendor: 'Google One', debit_account: '050502', posted: true })));
+  const overview = () => ({ me, can_request: true, can_review: true, main_shift: true,
+    settings: { posting_from: '2026-12-06', center_card: '4650', center_account: '0102010304', center_account_name: 'الفيزا', last_sync_at: '2026-12-01T13:00:00Z', last_sync_ok: true,
+      last_sync_counts: {}, sheet_write_ok_at: null, file_closing: 55441.11, file_closing_month: '2026-12' },
+    partner: { file_balance: 55441.11, unwritten: moves.filter(m => m.status === 'approved').reduce((t, m) => t + m.amount, 0), balance: 55441.11 - moves.filter(m => m.status === 'approved').reduce((t, m) => t + m.amount, 0),
+      pending: moves.filter(m => m.status === 'pending').reduce((t, m) => t + m.amount, 0), opening_before: 55441.11, last_payment: { day: '2026-11-21', amount: 2268.05 } },
+    center: { month: 0, all: 2268.05, first_day: '2026-11-21' },
+    statement: [{ month: '2026-10', fb: 0, other: 5440.05, paid: 50000, balance: 29847.34 }, { month: '2026-11', fb: 0, other: 25593.77, paid: 0, balance: 55441.11 }],
+    movements, accounts: Array.from({ length: 12 }, (_, i) => ({ code: '0505' + String(i + 1).padStart(2, '0'), name: 'حساب مصروف ' + (i + 1) })),
+    post: { eligible: 3, eligible_total: 1100, unclassified: 1, changed: 0, posted_missing: 0, batches: batches.filter(b => b.status === 'pending').map(b => Object.assign({}, b, { mine: b.by === me })) },
+    partner_moves: moves.map(m => Object.assign({}, m, { mine: m.by === me })),
+    claims: [{ id: 'c1', party: 'clinidu', platform: 'CliniDo', month: '2026-11-01', claim_no: '900001', due_date: '2026-12-08', amount: 1000, file_paid: 0, lines: 4, our_paid: 0, our_pending: 0 },
+      { id: 'c2', party: 'vezeeta', platform: 'فيزيتا', month: '2026-10-01', claim_no: '800001', due_date: '2026-11-08', amount: 300, file_paid: 300, file_status: 'مسدد', lines: 0, our_paid: 0, our_pending: 0 }],
+    claim_payments: cpays.map(z => Object.assign({}, z, { mine: z.by === me })), outbox_pending: 1 });
+  const ALLOWED = ['financial_manager', 'super_admin'];
+  const server = (a, p) => {
+    if (!ALLOWED.includes(role)) { const e = new Error('مصروفات ومطالبات للمالك والمدير المالي والسوبر أدمن بس'); e.code = '42501'; throw e; }
+    if (a === 'overview') return overview();
+    if (a === 'pay_partner') { const m = { id: 'm' + (moves.length + 1), amount: p.amount, method: p.method, reference: p.reference, status: 'pending', by: me }; moves.push(m); return m; }
+    if (a === 'pay_partner_review') { const m = moves.find(x => x.id === p.id); if (m.by === me) throw new Error('مينفعش تعتمد طلب انت عامله'); m.status = p.ok ? 'approved' : 'rejected'; return m; }
+    if (a === 'post_request') { const b = { id: 'b' + (batches.length + 1), rows: 3, total: 1100, center_total: 400, partner_total: 700, status: 'pending', by: me }; batches.push(b); return b; }
+    if (a === 'post_review') { const b = batches.find(x => x.id === p.id); if (b.by === me) throw new Error('مينفعش'); b.status = p.ok ? 'approved' : 'rejected'; return b; }
+    if (a === 'classify') return { ok: true };
+    if (a === 'claim_audit') return audit();
+    if (a === 'claim_confirm') { links[p.line_id] = p.appointment_id ? 'yes' : 'none'; return { ok: true }; }
+    if (a === 'claim_unconfirm') { delete links[p.line_id]; return { ok: true }; }
+    if (a === 'claim_pay_request') { const z = { id: 'z' + (cpays.length + 1), claim_id: p.id, claim_no: '900001', amount: audit().summary.payable_now, method: p.method, reference: p.reference, status: 'pending', by: me }; cpays.push(z); return z; }
+    if (a === 'claim_pay_review') { const z = cpays.find(x => x.id === p.id); if (z.by === me) throw new Error('مينفعش'); z.status = p.ok ? 'approved' : 'rejected'; return z; }
+    throw new Error('unknown ' + a);
+  };
+  w.SSMPDToast = { show: () => {} }; w.prompt = () => 'المبلغ غلط'; w.confirm = () => true;
+  let tokN = 0; w.crypto.randomUUID = () => 'tok-' + (++tokN);
+  const invokes = [];
+  w.URL.createObjectURL = () => 'blob:x';
+  w.SSMPDDb = { client: {
+    rpc: async (n, a) => { calls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); assert.equal(n, 'clinic_finance_expenses_claims');
+      try { return { data: server(a.p_action, a.p) }; } catch (e) { return { error: e }; } },
+    functions: { invoke: async (n, o) => { invokes.push([role, n]); assert.equal(n, 'ec-sync'); return { data: { read: { ok: true, new: 2, changed: 0 }, write: { written: 0 } } }; } } } };
+  w.SSMPDFinanceControls = { panel: t => 'prior:' + t };
+  w.eval(fs.readFileSync('assets/js/finance/finance-expenses-claims.js', 'utf8'));
+  assert.equal(w.SSMPDFinanceControls.panel('reports'), 'prior:reports');
+  const open = async () => { d.getElementById('fin').innerHTML = w.SSMPDFinanceControls.panel('expenses-claims', {}, {}); await tick(); await tick(); await tick(); return d.querySelector('[data-expenses-claims]'); };
+  const modal = () => d.querySelector('.ec-modal');
+  const submit = async vals => { const m = modal(); for (const [k, v] of Object.entries(vals || {})) m.querySelector('[name=' + k + ']').value = v; await m.querySelector('form').onsubmit({ preventDefault() {} }); await tick(); await tick(); };
+  const x = async () => { const m = modal(); assert.ok(m.querySelector('[data-ec-x]'), 'every window has ✕'); m.querySelector('[data-ec-x]').click(); await tick(); assert.ok(!modal(), '✕ closes'); };
+
+  // ---- reception / accountant: not listed, panel refuses, server refuses
+  for (const r of ['reception', 'accountant', 'customer_service', 'general_manager']) {
+    role = r; me = r; assert.equal(w.SSMPDExpensesClaims.allowed(), false, r + ' not allowed');
+    assert.match(w.SSMPDFinanceControls.panel('expenses-claims', {}, {}), /للمالك والمدير المالي والسوبر أدمن بس/);
+  }
+  // ---- financial manager: tiles, sync, filters, search, more, classify, pay Mohamed, posting batch, claims audit + pay
+  role = 'financial_manager'; me = 'fm'; assert.equal(w.SSMPDExpensesClaims.allowed(), true);
+  let box = await open();
+  assert.match(box.querySelector('[data-ec-balance]').textContent, /^55,441\.11$/, 'balance = the file (Latin digits)');
+  assert.match(box.textContent, /مطابق ✓/, 'matches the file closing');
+  assert.ok(!/[٠-٩]/.test(box.textContent), 'no Arabic-Indic digits');
+  assert.match(box.textContent, /القيد الافتتاحي العام/, 'opening-balance note for the accountant');
+  box.querySelector('[data-ec-sync]').click(); await tick(); await tick(); await tick(); assert.deepEqual(invokes[0], ['financial_manager', 'ec-sync']);
+  box = d.querySelector('[data-expenses-claims]');
+  // filters + search + month + more
+  assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 200, 'first 200 rows');
+  box.querySelector('[data-ec-more]').click(); box = d.querySelector('[data-expenses-claims]'); assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 235);
+  box.querySelector('[data-ec-f="center"]').click(); box = d.querySelector('[data-expenses-claims]'); assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 1);
+  box.querySelector('[data-ec-f="unclassified"]').click(); box = d.querySelector('[data-expenses-claims]'); assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 1);
+  assert.match(box.querySelector('.ec-mv').textContent, /Mystery Shop/);
+  box.querySelector('[data-ec-f="all"]').click(); box = d.querySelector('[data-expenses-claims]');
+  const q = box.querySelector('[data-ec-q]'); q.value = 'claude'; q.oninput(); box = d.querySelector('[data-expenses-claims]');
+  assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 1, 'typing search');
+  const q2 = box.querySelector('[data-ec-q]'); q2.value = ''; q2.oninput(); box = d.querySelector('[data-expenses-claims]');
+  const mo = box.querySelector('[data-ec-month]'); mo.value = '2026-12'; mo.onchange(); box = d.querySelector('[data-expenses-claims]'); assert.equal(box.querySelectorAll('.ec-mv tbody tr').length, 4);
+  box.querySelector('[data-ec-month]').value = ''; box.querySelector('[data-ec-month]').onchange(); box = d.querySelector('[data-expenses-claims]');
+  // classify an unknown vendor (12 accounts → the select gets the typing search automatically: no data-ss-off on it)
+  box.querySelector('[data-ec-classify="Mystery Shop"]').click(); await tick();
+  assert.ok(!modal().querySelector('select[name=account]').hasAttribute('data-ss-off'));
+  await submit({ account: '050510' }); assert.deepEqual(calls.find(c => c[1] === 'classify')[2], { vendor: 'Mystery Shop', account: '050510' });
+  box = await open();
+  // ✕ on «سدّد لمحمد», then a real request
+  box.querySelector('[data-ec-pay-partner]').click(); await tick(); await x();
+  box.querySelector('[data-ec-pay-partner]').click(); await tick(); await submit({ amount: '1000', method: 'bank', reference: 'TRX-TEST-1' });
+  { const r = calls.find(c => c[1] === 'pay_partner')[2]; assert.match(r.token, /^tok-\d+$/); delete r.token; assert.deepEqual(r, { amount: 1000, method: 'bank', reference: 'TRX-TEST-1', note: '' }); }
+  box = await open(); assert.ok(!box.querySelector('[data-ec-pp-ok]'), 'FM cannot approve his own payment'); assert.match(box.textContent, /مستني شخص تاني يعتمده/);
+  // posting batch
+  box.querySelector('[data-ec-post]').click(); await tick(); await tick(); assert.ok(calls.some(c => c[1] === 'post_request'));
+  box = await open(); assert.ok(!box.querySelector('[data-ec-batch-ok]'), 'not his own batch');
+  // claims: filter + audit window
+  box.querySelector('[data-ec-cf="paid"]').click(); box = d.querySelector('[data-expenses-claims]'); assert.match(box.textContent, /800001/);
+  box.querySelector('[data-ec-cf="all"]').click(); box = d.querySelector('[data-expenses-claims]');
+  box.querySelector('[data-ec-cf="open"]').click(); box = d.querySelector('[data-expenses-claims]'); assert.ok(!/800001/.test(box.querySelector('[data-ec-part="claims"]').textContent));
+  box.querySelector('[data-ec-audit="c1"]').click(); await tick(); await tick();
+  let m = modal(); assert.match(m.textContent, /مراجعة المطالبة — CliniDo/); assert.match(m.textContent, /محتاج مراجعة/); assert.match(m.textContent, /مش في المطالبة/);
+  for (const f of ['first', 'repeat', 'absent', 'review', 'extra', 'all']) { m.querySelector('[data-ec-af="' + f + '"]').click(); m = modal(); }
+  const csv = w.SSMPDExpensesClaims._t.xls(audit()); m.querySelector('[data-ec-xls]').click();
+  assert.match(csv, /مريض تجريبي أول/); assert.match(csv, /مش في المطالبة/);
+  m.querySelector('[data-ec-yes="l3"]').click(); await tick(); await tick(); m = modal(); assert.deepEqual(calls.filter(c => c[1] === 'claim_confirm').pop()[2], { line_id: 'l3', appointment_id: 'ap3', first_ok: false });
+  m.querySelector('[data-ec-undo="l3"]').click(); await tick(); await tick(); m = modal(); assert.ok(calls.some(c => c[1] === 'claim_unconfirm'));
+  m.querySelector('[data-ec-no="l3"]').click(); await tick(); await tick(); m = modal(); assert.deepEqual(calls.filter(c => c[1] === 'claim_confirm').pop()[2], { line_id: 'l3', appointment_id: null });
+  m.querySelector('[data-ec-undo="l3"]').click(); await tick(); await tick(); m = modal();
+  m.querySelector('[data-ec-yes="l3"]').click(); await tick(); await tick(); m = modal();
+  assert.match(m.querySelector('[data-ec-pay-claim]').textContent, /500\.00/, 'pays the green only');
+  m.querySelector('[data-ec-pay-claim]').click(); await tick(); await x();
+  box = d.querySelector('[data-expenses-claims]'); box.querySelector('[data-ec-audit="c1"]').click(); await tick(); await tick(); modal().querySelector('[data-ec-pay-claim]').click(); await tick();
+  await submit({ method: 'bank', reference: 'TRX-C1' });
+  { const r = calls.find(c => c[1] === 'claim_pay_request')[2]; assert.match(r.token, /^tok-\d+$/); delete r.token; assert.deepEqual(r, { id: 'c1', method: 'bank', reference: 'TRX-C1', note: '' }); }
+  box = await open(); assert.ok(!box.querySelector('[data-ec-cp-ok]'), 'FM cannot approve his own claim payment');
+  box.querySelector('[data-ec-audit="c1"]').click(); await tick(); await tick(); await x();
+
+  // ---- super admin (the owner): approves FM's requests, rejects with a reason, never his own
+  role = 'super_admin'; me = 'sa'; box = await open();
+  box.querySelector('[data-ec-pp-ok="m1"]').click(); await tick(); await tick(); assert.equal(moves[0].status, 'approved');
+  box = await open(); box.querySelector('[data-ec-batch-no="b1"]').click(); await tick(); await tick(); assert.equal(batches[0].status, 'rejected');
+  box = await open(); box.querySelector('[data-ec-cp-ok="z1"]').click(); await tick(); await tick(); assert.equal(cpays[0].status, 'approved');
+  assert.deepEqual(calls.filter(c => /_review$/.test(c[1])).map(c => [c[0], c[1], c[2]]), [
+    ['super_admin', 'pay_partner_review', { id: 'm1', ok: true, note: '' }], ['super_admin', 'post_review', { id: 'b1', ok: false, note: 'المبلغ غلط' }],
+    ['super_admin', 'claim_pay_review', { id: 'z1', ok: true, note: '' }]]);
+  box = await open(); assert.match(box.textContent, /اتسدّدوا ولسه ما اتكتبوش في الفايل/);
+  // SA asks a batch; FM approves it
+  box.querySelector('[data-ec-post]').click(); await tick(); await tick();
+  role = 'financial_manager'; me = 'fm'; box = await open(); box.querySelector('[data-ec-batch-ok="b2"]').click(); await tick(); await tick(); assert.equal(batches[1].status, 'approved');
+  // SA asks a payment; FM rejects it
+  role = 'super_admin'; me = 'sa'; box = await open(); box.querySelector('[data-ec-pay-partner]').click(); await tick(); await submit({ amount: '10', method: 'cash', reference: '' });
+  role = 'financial_manager'; me = 'fm'; box = await open(); box.querySelector('[data-ec-pp-no="m2"]').click(); await tick(); await tick(); assert.equal(moves[1].status, 'rejected');
+
+  // ---- wiring: listed only for the two roles, loads before finance-cash, cache stamps, help article
+  const fc = fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8');
+  assert.match(fc, /'month-end','expenses-claims','doctors'/); assert.match(fc, /SSMPDExpensesClaims\.allowed\(\)\?\[\['expenses-claims','مصروفات ومطالبات'\]\]/);
+  assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js', 'utf8'), /\['expenses-claims','مصروفات ومطالبات'\]/);
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.indexOf('finance-expenses-claims.js?v=') > 0 && html.indexOf('finance-expenses-claims.js') < html.indexOf('finance-cash.js?v='));
+  assert.ok(html.indexOf('finance-expenses-claims.css?v=') > 0);
+  assert.match(fs.readFileSync('assets/js/dashboard-help-data.js', 'utf8'), /"id": "expenses-claims-424"/);
+  console.log('PASS expenses & claims: FM asks (pay Mohamed, batch, claim green), SA approves / rejects (never own), audit window buttons, ✕, search, Excel, roles hidden.');
+})().catch(e => { console.error(e); process.exitCode = 1; });

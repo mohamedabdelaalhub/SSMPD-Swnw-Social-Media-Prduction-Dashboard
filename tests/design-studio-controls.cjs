@@ -4,7 +4,7 @@ const {createCanvas,loadImage,GlobalFonts}=require('@napi-rs/canvas');
 const root=path.resolve(__dirname,'..');
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://test.invalid'}),w=dom.window;
 for(const [file,family] of [['BigVesta-Bold','SonoDesign'],['BigVesta-Regular','SonoDesign'],['Hiragino-W6','SonoLatin']])GlobalFonts.registerFromPath(root+'/assets/fonts/'+file+'.woff2',family);
-Object.defineProperty(w.document,'currentScript',{value:{src:'file://'+root+'/assets/js/design-composer.js'}});
+Object.defineProperty(w.document,'currentScript',{value:{src:'file://'+root+'/assets/js/content/design-composer.js'}});
 w.document.fonts={add(){}};w.FontFace=class{load(){return Promise.resolve(this)}};
 w.Image=class{set src(url){loadImage(new URL(url).pathname).then(img=>{this.img=img;this.width=img.width;this.height=img.height;this.onload()}).catch(e=>this.onerror(e))}};
 const native=new WeakMap();let calls=[];
@@ -21,11 +21,11 @@ w.HTMLCanvasElement.prototype.getContext=function(){
 w.HTMLCanvasElement.prototype.toBlob=function(cb){cb(new w.Blob(['png'],{type:'image/png'}));};
 const query={select(){return this},eq(){return this},order(){return this},limit(){return Promise.resolve({data:[]})}};
 w.SSMPDDb={client:{from(){return query},functions:{invoke:async()=>({data:{images:[{id:'test',url:'test-scene'}]}})}}};
-w.eval(fs.readFileSync(root+'/assets/js/design-composer.js','utf8'));
+w.eval(fs.readFileSync(root+'/assets/js/content/design-composer.js','utf8'));
 const C=w.SSMPDDesignComposer,render=C.render;let latest=Promise.resolve();
 C.render=(...args)=>latest=render(...args);
 C.loadImage=async()=>createCanvas(1080,1350);
-w.SSMPDDesignFiles=w.SSMPDDesignFiles||{canEdit:()=>true,latest:async()=>null,resolve:async u=>u,path:()=>'',save:async()=>({})};w.SSMPDDb.listBrandLogos=w.SSMPDDb.listBrandLogos||(async()=>[]);for(const f of ['design-panel-color','doctor-schedule','doctor-content','dina-content','before-after-content','design-copy','design-expansion'])w.eval(fs.readFileSync(root+'/assets/js/'+f+'.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/design-editor-layout.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/design-studio.js','utf8'));
+w.SSMPDDesignFiles=w.SSMPDDesignFiles||{canEdit:()=>true,latest:async()=>null,resolve:async u=>u,path:()=>'',save:async()=>({})};w.SSMPDDb.listBrandLogos=w.SSMPDDb.listBrandLogos||(async()=>[]);for(const f of ['content/design-panel-color','patients/doctor-schedule','content/doctor-content','content/dina-content','content/before-after-content','content/design-copy','content/design-expansion'])w.eval(fs.readFileSync(root+'/assets/js/'+f+'.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/content/design-editor-layout.js','utf8'));w.eval(fs.readFileSync(root+'/assets/js/content/design-studio.js','utf8'));
 const field=name=>w.document.querySelector('[data-field="'+name+'"]');
 async function change(name,value){calls=[];field(name).value=String(value);field(name).dispatchEvent(new w.Event('input'));await new Promise(r=>setTimeout(r,60));await latest;await Promise.resolve();return calls.slice()}
 (async()=>{

@@ -2,7 +2,7 @@
 // (maker) / «مراجعة التسوية» (another reviewer); the shift cashier sees nothing; the modal offers only the allowed kinds and previews the entry.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}).window,doc=w.document;
-w.eval(fs.readFileSync('assets/js/finance-controls.js','utf8'));const C=w.SSMPDFinanceControls;
+w.eval(fs.readFileSync('assets/js/finance/finance-controls.js','utf8'));const C=w.SSMPDFinanceControls;
 const esc=v=>String(v==null?'':v).replace(/</g,'&lt;'),money=v=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const btn=(a,id,t)=>'<button type="button" class="btn ghost sm" data-fin-action="'+a+'" data-id="'+id+'">'+t+'</button>';
 const table=(head,rows)=>'<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -48,5 +48,5 @@ async function await0(){await modalCall.save({kind:'surplus_income',note:'مبل
  assert.ok(rowOf('P').querySelector('[data-fin-action="case-settle"]'));
  doc.querySelectorAll('.fc-modal').forEach(x=>x.remove());C.act('case-settle','P',{...base,cash_cases:[P],me:'ACC'},h);f=doc.querySelector('.fc-modal form');
  assert.match(f.textContent,/هيتسوّى 1,190.00 بس من الفرق/);assert.match(f.textContent,/من حـ\/ خزينة مريم\s*1,190.00/);
- assert(fs.readFileSync('assets/js/finance-cash.js','utf8').includes('if(window.SSMPDCaseSettleFill)window.SSMPDCaseSettleFill(body,tab);'));
+ assert(fs.readFileSync('assets/js/finance/finance-cash.js','utf8').includes('if(window.SSMPDCaseSettleFill)window.SSMPDCaseSettleFill(body,tab);'));
  console.log('PASS cash case settlement UI: cap (included case → no button, partial → capped preview); balance column, orange «تسوية الفرق» after decision (maker), «مراجعة التسوية» for another reviewer, nothing for the shift cashier, allowed kinds only (employee kind by decision), entry preview, request/review RPC payloads, balance fill.');}

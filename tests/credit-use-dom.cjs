@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-29 (Hagar: owes 360, has 600 credit, and the receptionist found NO way to pay from the credit):
 //  a) top search «استخدام رصيد المريض» opens the «استخدام رصيد سابق للمريض» form itself, even when the live screen loads slowly and the
 //     user was inside another section (it used to land on «تشغيل اليوم»);
@@ -19,7 +20,7 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   try { w.localStorage.setItem('swnw-reception-guide-v2:me:live', 'done'); } catch (e) {}
   for (const f of ['roles', 'i18n-dictionary', 'i18n', 'ui-titles']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   w.SSMPDRoles.canSeeTab = () => true;
-  for (const f of ['reception-workspace', 'reception-services', 'reception-look', 'search-destinations']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['reception/reception-workspace', 'reception/reception-services', 'reception/reception-look', 'search-destinations']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const q = s => w.document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
   const wait = async (fn, msg) => { for (let n = 0; n < 400; n++) { if (fn()) return; await sleep(10); } throw Error('timeout: ' + msg); };
   const host = q('#view-container');

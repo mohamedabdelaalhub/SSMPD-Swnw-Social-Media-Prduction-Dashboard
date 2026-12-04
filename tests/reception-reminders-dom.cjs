@@ -10,7 +10,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
   {ref:'cb:c2',name:'هالة تجريبية',phone:'+20 100 000 0000',doctor:'د. أطفال تجريبي',service:'استشارة',time:'13:00',booking_ref:null,source:'whatsapp',status:'no_answer',marked_by_name:'دينا',marked_time:'11:25'}];
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  w.SSMPDDb={client:{rpc:async(fn,a)=>{calls.push([fn,JSON.parse(JSON.stringify(a))]);if(a.p_action==='list')return {data:{day:'2026-11-22',rows,counts:{pending:2,sent:1,no_answer:1,all:4}}};return {data:{ok:true}};}}};
- w.eval(fs.readFileSync('assets/js/reception-reminders.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-reminders.js','utf8'));
  const T=w.SSMPDReminders._t;
  // message text — owner-approved wording
  assert.equal(T.dayLabel('2026-11-22'),'الأحد 22/11');
@@ -40,7 +40,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  // opening WhatsApp records nothing and never says «sent»
  const before=calls.length;wa.addEventListener('click',e=>e.preventDefault());wa.click();await tick();assert.equal(calls.length,before,'open = no RPC');
  assert.match(card().querySelector('.rtr-note').textContent,/بيفتح الواتساب برسالة جاهزة بس — مش بيبعت/);
- const src=fs.readFileSync('assets/js/reception-reminders.js','utf8');
+ const src=fs.readFileSync('assets/js/reception/reception-reminders.js','utf8');
  assert.ok(!/(اتبعتت|تم الإرسال|تم إرسال|اتبعت الرسالة|sent successfully)/.test(src),'no wording that claims sending');
  // mark sent
  card().querySelector('[data-rtr="sent"][data-ref="masa:M-2"]').click();await tick();await tick();await tick();
@@ -60,7 +60,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  const noPhone=T.rowHtml({...rows[0],phone:'',status:'pending'});assert.ok(!/data-rtr="wa"/.test(noPhone),'no phone → no button');assert.match(noPhone,/مفيش رقم موبايل صالح/);
  // trial workspace / other section: no card
  const host2=d.createElement('div');w.SSMPDReminders.decorate({...ctx,host:host2,data:{workspace:{id:'t',mode:'trial'}}},'operations');assert.equal(host2.querySelector('[data-rtr-card]'),null);
- const rw=fs.readFileSync('assets/js/reception-workspace.js','utf8'),ix=fs.readFileSync('index.html','utf8');
+ const rw=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),ix=fs.readFileSync('index.html','utf8');
  assert(/SSMPDReminders\.decorate\(context\(\),section\)/.test(rw),'hook');
  assert(/reception-reminders\.js\?v=/.test(ix)&&/reception-reminders\.css\?v=/.test(ix),'loaded');
  assert(ix.indexOf('reception-reminders.js')<ix.indexOf('reception-workspace.js'),'loaded before the workspace');

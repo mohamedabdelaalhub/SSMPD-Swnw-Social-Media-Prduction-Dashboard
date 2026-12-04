@@ -14,7 +14,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  let enabled=true;
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);if(a.p_action==='list')return {data:{enabled,synced_at:new Date(Date.now()-4*60000).toISOString(),rows,services:[{id:'s1',name:'كشف',department:'أسنان'}]},error:null};return {data:{id:a.p_payload.id,state:'booked'},error:null};}}};
- w.eval(fs.readFileSync('assets/js/reception-auto-book.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8'));
  const host=w.document.getElementById('host');let loads=0;
  const c={host,workspace:'ws1',from:T,to:T,data:{workspace:{mode:'live'}},load:()=>{loads++;return Promise.resolve();}};
  await w.SSMPDReceptionAutoBook.decorate(c,'appointments');

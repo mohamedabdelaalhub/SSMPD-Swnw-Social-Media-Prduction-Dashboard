@@ -1,4 +1,4 @@
--- Live dry-run for 20261201180000_money_scope_contracts_flags.sql («فصل الأرقام المالية» PR4). ONE transaction ending in ROLLBACK,
+-- Live dry-run for 20261205230000_money_scope_contracts_flags.sql («فصل الأرقام المالية» PR4). ONE transaction ending in ROLLBACK,
 -- run as postgres AFTER PR1 (20261201140000) is applied (or applied first inside the same transaction). Nothing is kept: the
 -- settlement it creates, the policies and the functions all roll back. The migration body is copied verbatim between the markers
 -- (tests/money-scope-contracts-flags-sql.cjs checks it).

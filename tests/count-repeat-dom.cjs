@@ -8,7 +8,7 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   const w = dom.window, d = w.document, calls = []; let rep = { same: true, last_at: '2026-11-22T20:00:00Z' }, chk = { enabled: true, match: true };
   w.SSMPDDb = { client: { rpc: (n, a) => { calls.push([n, JSON.parse(JSON.stringify(a))]); const r = n === 'clinic_finance_count_repeat' ? rep : chk; return Promise.resolve(r instanceof Error ? { error: r } : { data: r }); } } };
   w.SSMPDFinanceControls = { panel: t => t, act: () => false };
-  w.eval(fs.readFileSync('assets/js/count-check.js', 'utf8')); const CC = w.SSMPDCountCheck;
+  w.eval(fs.readFileSync('assets/js/finance/count-check.js', 'utf8')); const CC = w.SSMPDCountCheck;
   const click = s => { const b = d.querySelector(s); assert.ok(b, s); b.click(); };
   const counts = { '200': 5, '100': 1, '50': 1, '20': 2 };
   // same → warning with the date; «هعدّ تاني» rejects before count_check
@@ -26,9 +26,9 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   assert.equal(d.querySelectorAll('.cc-modal').length, 0, 'dialogs cleaned up');
   // autocomplete off on every count form
   const src = f => fs.readFileSync('assets/js/' + f, 'utf8');
-  assert.match(src('peer-handover.js'), /<form data-peer-form class="peer-form" autocomplete="off">/);
-  for (const f of ['accountant-workspace.js', 'finance-advances.js', 'finance-cash.js']) assert.match(src(f), /required min="0" max="9999999" step="1" autocomplete="off"/, f);
-  assert.match(src('main-treasury-count.js'), /step="1" autocomplete="off" inputm/);
+  assert.match(src('reception/peer-handover.js'), /<form data-peer-form class="peer-form" autocomplete="off">/);
+  for (const f of ['finance/accountant-workspace.js', 'finance/finance-advances.js', 'finance/finance-cash.js']) assert.match(src(f), /required min="0" max="9999999" step="1" autocomplete="off"/, f);
+  assert.match(src('finance/main-treasury-count.js'), /step="1" autocomplete="off" inputm/);
   console.log('PASS count repeat UI: same-as-last warning (no amounts), recount keeps the form, confirm continues with a note, not-same/unreachable pass, autocomplete off on all count forms');
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

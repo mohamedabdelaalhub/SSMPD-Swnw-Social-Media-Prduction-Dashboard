@@ -4,7 +4,7 @@
 // the fixed code fetches the visit from the server (snapshot, 90 days back) into a COPY of the data and opens «تفاصيل الزيارة»
 // (✕ closes it; the loaded data is not changed); a visit the server does not return shows a clear Arabic message, no crash.
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{execSync}=require('node:child_process');
-const WS=fs.readFileSync('assets/js/reception-workspace.js','utf8').split('\n');const i=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));
+const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');const i=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));
 assert(i>=0,'shared modal moved');const MODAL=WS.slice(i,i+3).join('\n');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function boot(src,snapAnswer){
@@ -20,9 +20,9 @@ function boot(src,snapAnswer){
  return {w,c,data,toasts,calls};
 }
 (async()=>{
- const NOW=fs.readFileSync('assets/js/reception-services.js','utf8');
+ const NOW=fs.readFileSync('assets/js/reception/reception-services.js','utf8');
  // 1) the OLD code (main before the fix) reproduces the crash
- let OLD=null;try{OLD=execSync('git show origin/main:assets/js/reception-services.js',{encoding:'utf8',stdio:['ignore','pipe','ignore']});}catch(_){}
+ let OLD=null;try{OLD=execSync('git show origin/main:assets/js/reception/reception-services.js',{encoding:'utf8',stdio:['ignore','pipe','ignore']});}catch(_){}
  if(OLD&&!OLD.includes('function visitOutside(')){const o=boot(OLD,{});
   assert.throws(()=>o.w.SSMPDReceptionModules.act('visit-detail','v-old',o.c),/Cannot read properties of undefined \(reading 'visit_no'\)/,'old code: the reported crash');}
  // 2) fixed: the visit is fetched from the server and its window opens
@@ -43,6 +43,6 @@ function boot(src,snapAnswer){
  r=boot(NOW,snap);r.w.SSMPDExecuteAll={open:(c,id)=>{r.opened=[id,c.data.visits.some(v=>v.id===id)];return true;}};
  r.w.SSMPDReceptionModules.act('execute_all','v-old',r.c);await sleep(30);assert.deepEqual(r.opened,['v-old',true],'execute-all gets the fetched visit');
  // 6) the workspace fallback never reads visit_no of undefined
- assert(/if\(!v\)\{alert\('الزيارة دي مش في الفترة اللي محمّلة/.test(fs.readFileSync('assets/js/reception-workspace.js','utf8')),'workspace fallback guarded');
+ assert(/if\(!v\)\{alert\('الزيارة دي مش في الفترة اللي محمّلة/.test(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8')),'workspace fallback guarded');
  console.log('PASS visit outside the loaded range: old code crashed «reading visit_no»; now fetched from the server (copy, ✕ closes), loaded visits unchanged, missing → Arabic message, «تنفيذ الكل» too.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

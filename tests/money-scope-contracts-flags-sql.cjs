@@ -1,4 +1,5 @@
-// «فصل الأرقام المالية» PR4 (20261201180000, PGlite): the REAL migration + rollback over the real contracting overview
+// ci:fast
+// «فصل الأرقام المالية» PR4 (20261205230000, PGlite): the REAL migration + rollback over the real contracting overview
 // (supabase/contracting_entities.sql), the real categories RPC (20261020040832), the real cost helpers and inventory wrapper
 // (20261128140000) and the contracting tables' real SELECT policy (20261027202352).
 //   contract manager: revenue / cashback / net are NULL (counts, names, statuses identical); no direct row of partner
@@ -129,8 +130,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   const finBeforeGM = j(await as(P.gm, `select * from public.contract_entity_financial_rows('${E}') order by patient_code`));
   const invBeforeAcc = j((await as(P.acc, 'select public.inventory_workspace_snapshot(null) s'))[0].s);
 
-  const M = fs.readFileSync('supabase/migrations/20261201180000_money_scope_contracts_flags.sql', 'utf8');
-  const R = fs.readFileSync('supabase/rollbacks/20261201180000_money_scope_contracts_flags.rollback.sql', 'utf8');
+  const M = fs.readFileSync('supabase/migrations/20261205230000_money_scope_contracts_flags.sql', 'utf8');
+  const R = fs.readFileSync('supabase/rollbacks/20261205230000_money_scope_contracts_flags.rollback.sql', 'utf8');
   const LIVE = fs.readFileSync('tests/money-scope-contracts-flags-live-rollback.sql', 'utf8');
   assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
   await db.exec(M); await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');

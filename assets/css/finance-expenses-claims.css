@@ -1,0 +1,48 @@
+/* «مصروفات ومطالبات» (help 424) — mockups docs/ui-references/mockups/20261201/ads-claims.html + claims-audit.html */
+.ec{display:flex;flex-direction:column;gap:12px}
+.ec-sync{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:#fff;border:1px solid #e3e8f2;border-radius:12px;padding:10px 14px}
+.ec-sync p{margin:0;font-size:13px;color:#5b6678;line-height:1.9}
+.ec-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ec-tile{background:#fff;border-radius:14px;padding:12px 14px;border-top:4px solid #0F369D;box-shadow:0 1px 0 #e3e8f2}
+.ec-tile.o{border-top-color:#F15A22}.ec-tile.t{border-top-color:var(--c-positive)}
+.ec-tile span{color:#5b6678;font-size:12.5px;display:block}.ec-tile b{font-size:22px;display:block;margin:4px 0 2px}.ec-tile small{color:#7a8597;line-height:1.7}
+.ec-sec{background:#fff;border-radius:14px;padding:12px 14px;border:1px solid #eef1f6;min-width:0}
+.ec .table-wrap,.ec-modal .table-wrap{overflow-x:auto;max-width:100%}
+.ec .data-table td,.ec .data-table th{white-space:normal}
+.ec-sh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ec-sh h3{margin:0;font-size:15px;color:#0F369D}
+.ec-help{margin:0 0 8px;color:#5b6678;font-size:12.5px;line-height:1.8}
+.ec-note{background:#fff7f3;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.8;border-inline-start:4px solid #F15A22;margin:8px 0}
+.ec-err{color:#D0402A}
+.ec-neg{color:#D0402A}.ec-pos{color:var(--c-positive)}.ec-late{color:#F15A22}
+.ec-chip{display:inline-block;padding:2px 9px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+.ec-chip.me{background:#eef2fa;color:#0F369D}.ec-chip.ct,.ec-chip.ok{background:var(--c-positive-tint);color:var(--c-positive)}
+.ec-chip.late,.ec-chip.rep{background:#fdebe3;color:#F15A22}.ec-chip.no,.ec-chip.bad{background:#fbe7e3;color:#D0402A}
+.ec-chip.g,.ec-chip.ex{background:#eef1f6;color:#5b6678}.ec-chip.rev{background:#fff4d6;color:#8a6200}
+.ec-st{font-style:normal;font-size:.8rem;padding:.1rem .5rem;border-radius:999px;background:#eef1f6;color:#16212E}
+.ec-st.ok{background:var(--c-positive-tint);color:var(--c-positive)}.ec-st.bad{background:#fbe7e3;color:#D0402A}.ec-st.wait{background:#fdeee6;color:#b0461a}
+.ec-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.ec-f{padding:4px 10px;border-radius:9px;border:1px solid #dfe5f0;background:#fff;font:inherit;font-size:12.5px;color:#5b6678;cursor:pointer}
+.ec-f[aria-pressed="true"]{background:#0F369D;color:#fff;border-color:#0F369D}
+.ec-filters input[type=search]{flex:1;min-width:180px;padding:6px 10px;border:1px solid #dfe5f0;border-radius:9px;font:inherit}
+.ec-filters select{padding:5px 8px;border:1px solid #dfe5f0;border-radius:9px;font:inherit}
+.ec-list{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ec-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f6f8fc;border-radius:10px;padding:8px 10px}
+.ec-more summary{cursor:pointer;color:#0F369D;font-size:13px;margin-top:6px}
+.ec .btn.sm,.ec-modal .btn.sm{padding:3px 9px;font-size:12px}
+.ec-modal.ec-wide .modal{max-width:1080px;width:96vw}
+.ec-modal .modal-close{font-size:16px}
+.ec-sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ec-sum div{background:#f4f6fb;border-radius:10px;padding:8px 10px;border-top:3px solid #0F369D}
+.ec-sum .ok{border-top-color:var(--c-positive)}.ec-sum .rep{border-top-color:#F15A22}.ec-sum .no{border-top-color:#D0402A}.ec-sum .rev{border-top-color:#c79300}.ec-sum .ex{border-top-color:#98A2B3}
+.ec-sum span,.ec-res span{display:block;color:#5b6678;font-size:12px}.ec-sum b{font-size:18px}
+.ec-res{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;background:#fff;border:1px solid #e3e8f2;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.ec-res b{font-size:17px}.ec-res-btns{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.ec-at tr.ec-v-repeat td,.ec-at tr.ec-v-review td{background:#fffaf6}
+@media (max-width:760px){
+ .ec-tiles{grid-template-columns:1fr}.ec-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ec-sync{flex-direction:column}.ec-res-btns{margin-inline-start:0}
+ .ec-mv th:nth-child(5),.ec-mv td:nth-child(5),.ec-mv td:nth-child(6) small,.ec-mv td:nth-child(6) br{display:none}
+ .ec-mv th:nth-child(6){font-size:0}.ec-mv th:nth-child(6)::after{content:'الحالة';font-size:12px}
+ .ec .data-table{font-size:12px}.ec .data-table td,.ec .data-table th{padding:6px 4px}
+}

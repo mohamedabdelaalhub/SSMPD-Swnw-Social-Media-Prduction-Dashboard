@@ -2,7 +2,7 @@
 // psychcare.check_basics accepts letters/spaces only; invisible marks (RLM, ZWNJ, bidi, BOM), tatweel and harakat broke it.
 // The archive form and the patients-create edge function now clean the name first (same rule in both files).
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
-(async()=>{const src=fs.readFileSync('assets/js/render-patients.js','utf8'),edge=fs.readFileSync('supabase/functions/patients-create/index.ts','utf8');
+(async()=>{const src=fs.readFileSync('assets/js/patients/render-patients.js','utf8'),edge=fs.readFileSync('supabase/functions/patients-create/index.ts','utf8');
  const clean=new Function('return '+src.slice(src.indexOf('function cleanPatientName'),src.indexOf('\n  }\n',src.indexOf('function cleanPatientName'))+4))();
  const body=f=>f.slice(f.indexOf('.replace(/[\\u200B'),f.indexOf('.trim()',f.indexOf('.replace(/[\\u200B')));
  assert.equal(body(src).replace(/\s+/g,''),body(edge).replace(/\s+/g,''),'same rule in the form and the edge function');

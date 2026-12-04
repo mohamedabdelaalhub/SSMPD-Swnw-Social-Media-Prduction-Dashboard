@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-27 «لو مفيش خدمة مطابقة ينتظر لما الموظف يقوم باختيار خدمة» (20261127310000): a Masa booking without a clear
 // service is booked as «الخدمة تتحدد عند الحضور». On «تشغيل اليوم» (RECEPTION, LIVE workspace) its card says «محتاج تختار الخدمة»;
 // «وصل» opens «وصل — اختار الخدمة الأول» (the REAL shared modal of reception-workspace.js: ✕ + «تراجع» + Esc), the service is
@@ -5,7 +6,7 @@
 // server path as «تسجيل حضور» (dry-run as Mazen in tests/auto-pick-own-department-live-rollback.sql). A normal booking keeps the
 // old «وصل» confirm (journey arrive). The server refusal text shows in the window when the arrival is refused.
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
-const WS=fs.readFileSync('assets/js/reception-workspace.js','utf8').split('\n');
+const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');
 const i=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));assert(i>=0,'shared modal moved');
 const MODAL=WS.slice(i,i+3).join('\n');assert(MODAL.includes('modal-close')&&MODAL.includes('data-rx-cancel')&&MODAL.trim().endsWith('return root;}'),'shared modal: 3 lines');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -22,10 +23,11 @@ async function board(role,opts={}){
  Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));w.SSMPDToast={show:()=>{}};
  w.SSMPDAuth={currentAdmin:{id:'u1',role}};w.SSMPDRoles={rolesOf:()=>[role],hasRole:(a,r)=>r===role,hasAnyRole:(a,l)=>l.includes(role)};
  w.SSMPDDb={client:{rpc:async(name,args)=>{calls.push([name,args]);if(name==='clinic_reception_journey_hub_snapshot'||name==='clinic_reception_journey_snapshot')return {data:JSON.parse(JSON.stringify(model)),error:null};
-  if(name==='clinic_reception_command'&&opts.refuse)return {data:null,error:{message:opts.refuse}};return {data:{id:args&&args.p_payload&&args.p_payload.id},error:null};}}};
+  if(name==='clinic_reception_command'&&opts.refuse)return {data:null,error:{message:opts.refuse}};
+  if(name==='clinic_reception_command'&&opts.overlap&&!(args.p_payload&&args.p_payload.confirm_overlap))return {data:null,error:{message:'الخدمة دي أطول من الوقت المحجوز وميعاد الدكتور اللي بعده مشغول — اختار خدمة تانية أو عدّل الميعاد',hint:'arrive_overlap',details:JSON.stringify({minutes:60,reserved_until:'2026-11-27T10:30:00Z',needs_until:'2026-11-27T11:00:00Z',overlaps:[{id:'x9',starts_at:'2026-11-27T10:35:00Z'}]})}};return {data:{id:args&&args.p_payload&&args.p_payload.id},error:null};}}};
  w.SSMPDReceptionLook={_state:{}};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));
- w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  // the REAL shared modal (reception-workspace.js) + its two helpers
  w.eval('var esc=function(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',sandbox:false,data,modal:w.__modal,field:()=>'',select:()=>''};
@@ -69,5 +71,22 @@ async function board(role,opts={}){
  d2.querySelector('[data-journey-action="arrive"][data-id="1"]').click();await sleep(20);m=d2.querySelector('.rx-modal');
  m.querySelector('[data-later-service]').value='s-int';m.querySelector('[type="submit"]').click();await sleep(60);
  assert(d2.querySelector('.rx-modal'),'stays open on refusal');assert.match(m.querySelector('[data-rx-status]').textContent,/مش من خدمات الدكتور ده/);
- console.log('PASS «تشغيل اليوم» + «الخدمة تتحدد عند الحضور» (reception, live): «محتاج تختار الخدمة» on that card only; «وصل» opens the real window (✕ / تراجع), own services only, required; arrive sent WITH service_id; normal bookings keep the old confirm; refusal shown.');process.exit(0);
+ // 7) reception 2026-12-01: the service is longer than the reserved time → warning INSIDE the window with «سجّل برضه» / «عدّل الميعاد» / ✕
+ r=await board('reception',{overlap:true});const d3=r.w.document;
+ const open3=()=>{d3.querySelector('[data-journey-action="arrive"][data-id="1"]').click();};
+ open3();await sleep(20);m=d3.querySelector('.rx-modal');m.querySelector('[data-later-service]').value='s-int';m.querySelector('[type="submit"]').click();await sleep(60);
+ let ask=m.querySelector('[data-overlap-ask]');assert(ask,'warning shown inside the window');assert(d3.querySelector('.rx-modal'),'window stays open');
+ assert.match(ask.textContent,/60 دقيقة/);assert.match(ask.textContent,/الساعة 12:35/,'next booking time (Cairo)');
+ assert(ask.querySelector('[data-overlap-force]')&&ask.querySelector('[data-overlap-move]')&&ask.querySelector('[data-overlap-close]'),'«سجّل برضه» + «عدّل الميعاد» + ✕');
+ ask.querySelector('[data-overlap-close]').click();await sleep(30);assert(!m.querySelector('[data-overlap-ask]'),'✕ closes the warning');assert(d3.querySelector('.rx-modal'),'window still open');
+ const n0=r.calls.filter(c=>c[0]==='clinic_reception_command').length;
+ m.querySelector('[type="submit"]').click();await sleep(60);ask=m.querySelector('[data-overlap-ask]');ask.querySelector('[data-overlap-force]').click();await sleep(80);
+ const sent=r.calls.filter(c=>c[0]==='clinic_reception_command').slice(n0);assert.equal(sent.length,2,'first refused, then resent');
+ assert.equal(sent[1][1].p_payload.confirm_overlap,true,'«سجّل برضه» resends with confirm_overlap');assert.equal(sent[1][1].p_payload.service_id,'s-int');
+ assert.notEqual(sent[0][1].p_token,sent[1][1].p_token,'a new token for the confirmed call');assert(!d3.querySelector('.rx-modal'),'window closes after the arrival');
+ // «عدّل الميعاد» closes the window and opens the card's «تغيير اليوم والساعة»
+ let clicked=false;if(!d3.querySelector('[data-journey-root] [data-journey-v2-action="reschedule"][data-id="1"]')){const rb=d3.createElement('button');rb.dataset.journeyV2Action='reschedule';rb.dataset.id='1';d3.querySelector('[data-journey-root]').appendChild(rb);}d3.addEventListener('click',e=>{if(e.target.matches&&e.target.matches('[data-journey-v2-action="reschedule"][data-id="1"]'))clicked=true;},true);
+ open3();await sleep(20);m=d3.querySelector('.rx-modal');m.querySelector('[data-later-service]').value='s-int';m.querySelector('[type="submit"]').click();await sleep(60);
+ m.querySelector('[data-overlap-move]').click();await sleep(40);assert(!d3.querySelector('.rx-modal'),'window closed');assert(clicked,'«تغيير اليوم والساعة» opened');
+ console.log('PASS «تشغيل اليوم» + «الخدمة تتحدد عند الحضور» (reception, live): «محتاج تختار الخدمة» on that card only; «وصل» opens the real window (✕ / تراجع), own services only, required; arrive sent WITH service_id; normal bookings keep the old confirm; refusal shown; longer-than-reserved → «سجّل برضه» (confirm_overlap, new token) / «عدّل الميعاد» / ✕ inside the window.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

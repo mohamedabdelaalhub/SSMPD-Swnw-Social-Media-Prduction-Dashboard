@@ -5,7 +5,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
 const dom=new JSDOM('<div id="b"></div><div id="body"><p>محتوى الضرائب الموجود</p></div><form id="pf"><select name="doctor_key"><option value="DOC-E" selected>د. إلهام</option></select><input name="from" value="2026-11-01"><input name="to" value="2026-11-30"><label>الضريبة<input name="withheld" value="0"></label></form>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document;
 let calls=[],ans={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);const v=typeof ans[n]==='function'?ans[n](a):ans[n];return Promise.resolve(v instanceof Error?{error:v}:{data:v});}}};
 w.URL.createObjectURL=()=>'blob:x';
-w.eval(fs.readFileSync('assets/js/tax-status.js','utf8'));const T=w.SSMPDTaxStatus,tick=()=>new Promise(r=>setTimeout(r,5));
+w.eval(fs.readFileSync('assets/js/finance/tax-status.js','utf8'));const T=w.SSMPDTaxStatus,tick=()=>new Promise(r=>setTimeout(r,5));
 const baseDoc={doc_id:'V1',no:'RX-1042',amount:1000,party:'منار',is_tax_invoice:true,is_e_invoice:true,tax_auto:true,e_auto:false,portal_status:'not_uploaded',note:''};
 const last=n=>calls.filter(x=>x[0]===n).pop()[1];
 (async()=>{
@@ -56,7 +56,7 @@ const last=n=>calls.filter(x=>x[0]===n).pop()[1];
  assert.equal(JSON.stringify(last('clinic_finance_doctor_tax_suggest')),JSON.stringify({p_doctor:'DOC-E',p_from:'2026-11-01',p_to:'2026-11-30'}));
  pf.elements.withheld.value='250';pf.elements.withheld.dispatchEvent(new w.Event('input'));pf.elements.to.dispatchEvent(new w.Event('change'));await tick();assert.equal(pf.elements.withheld.value,'250','typed value kept');
  // wiring
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8'),fd=fs.readFileSync('assets/js/finance-doctors.js','utf8'),rb=fs.readFileSync('assets/js/reception-bridge.js','utf8');
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8'),fd=fs.readFileSync('assets/js/finance/finance-doctors.js','utf8'),rb=fs.readFileSync('assets/js/reception/reception-bridge.js','utf8');
  assert(fc.includes("btn('invoice-tax',i.id,'الضرائب')")&&fc.includes("window.SSMPDTaxStatus.open('finance_invoice',id)")&&fc.includes('window.SSMPDTaxStatus.mountIn(body,tab)'));
  assert(fd.includes('window.SSMPDTaxStatus.bindPayout(form)'));assert(rb.includes("window.SSMPDTaxStatus.box(r.querySelector('[data-tax-box]'),'visit_invoice',record.visit_id)"));
  console.log('PASS tax invoices UI: box (types/auto, record UUID, pending→confirm by another reviewer, refuse/unmark reasons, Arabic errors, hidden w/o rights), report (top of «الضرائب», KPIs, pills/filters, CSV, FM settings, missing-date warning), payout suggestion (fills, keeps typed), wiring.');

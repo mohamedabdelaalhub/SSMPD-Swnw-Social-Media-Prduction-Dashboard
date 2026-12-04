@@ -11,7 +11,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert
  w.SSMPDAuth={currentAdmin:{id:'u1',role:'reception'}};w.SSMPDRoles={rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:()=>false};
  w.SSMPDDb={client:{rpc:async(name,args)=>{calls.push(name);if(name==='clinic_reception_journey_command')return {data:{event_id:'e2',mistaken:true},error:null};if(name==='clinic_reception_journey_hub_snapshot')return {data:JSON.parse(JSON.stringify(model)),error:null};return {data:null,error:{message:'unexpected '+name}};}}};
  let collected=null;const toasts=[];w.SSMPDToast={show:(m)=>toasts.push(m)};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:(a,id)=>{if(a==='collect-invoice'){collected=id;return true;}return false;},bookingFields:()=>'',bookingWire:()=>{}};
- for(const f of ['today-operations','today-operations-unified'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['today/today-operations','today/today-operations-unified'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',data:{invoices:[]},modal:(t,b,save)=>{if(/^تأكيد/.test(t)){save({});return null;}const d=w.document.createElement('div');d.className='rx-modal';d.innerHTML=b+'<button type="submit"></button><button data-rx-cancel></button>';w.document.body.appendChild(d);return d;},field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);
  for(let n=0;n<200&&!host.querySelector('.journey-board');n++)await new Promise(r=>setTimeout(r,10));

@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),ts=require('typescript'),{JSDOM}=require('jsdom');
 const tick=()=>new Promise(r=>setImmediate(r));
 const issue=(before,after,field='f0',category='spelling')=>({field,category,before,after,reason:'تصحيح لغوي مقترح'});
-const source=fs.readFileSync('assets/js/content-proofreading.js','utf8');
+const source=fs.readFileSync('assets/js/content/content-proofreading.js','utf8');
 function setup(){
  const dom=new JSDOM('<main><button id="trigger">حفظ</button><input value="مسودة"></main>',{runScripts:'outside-only'}),w=dom.window,writes=[],reviews=[];
  let response={complete:true,issues:[issue('الصحهه','الصحة')]};

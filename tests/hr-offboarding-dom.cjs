@@ -27,7 +27,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
     if (fn === 'hr_offboarding_command') { calls.push(args); if (mode === 'reject') return { error: { message: 'الكشف تغير؛ أعد تحميله قبل الاعتماد' } }; return { data: 'c1' }; }
     if (fn === 'hr_offboarding_template') { tcalls.push(args); return { data: 'x' }; }
     return { data: { rules: [], adjustments: [], devices: [], imports: [], services: [] } }; } } };
-  for (const f of ['workforce-prices', 'hr-offboarding', 'hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-offboarding', 'hr/hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const host = d.querySelector('main'), root = () => d.querySelector('[data-hr-offboarding]'), detail = () => root().querySelector('[data-offb-detail]'), btns = () => [...detail().querySelectorAll('[data-offb]')].map(b => b.dataset.offb);
   const open = async id => { [...root().querySelectorAll('tbody tr')].find(tr => tr.textContent.includes(id)); root().querySelectorAll('[data-offb=open]')[['c1', 'c2', 'c3', 'c4'].indexOf(id)].click(); await tick(); };
   const submit = async () => { d.querySelector('.wp-modal form').dispatchEvent(new w.Event('submit', { cancelable: true })); await tick(); await tick(); };

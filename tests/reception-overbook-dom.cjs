@@ -1,7 +1,7 @@
 // «تسجيل موعد يدوي» screen (owner 2026-11-20): modal, conflict warning, reason rules, payload, card tag, wiring.
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 (async()=>{const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'});const w=dom.window,d=w.document,sent=[];
- w.eval(fs.readFileSync('assets/js/reception-overbook.js','utf8'));const O=w.SSMPDReceptionOverbook;
+ w.eval(fs.readFileSync('assets/js/reception/reception-overbook.js','utf8'));const O=w.SSMPDReceptionOverbook;
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let saveFn=null;
  const ctx={esc,data:{patients:[{id:'p1',name:'<b>مريض</b>',file_no:'P-1'}],providers:[{id:'d1',name:'د. أسنان',department:'الأسنان'}],services:[{id:'s1',name:'كشف أسنان'}],
@@ -28,7 +28,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  // card tag
  assert.match(O.tag({overbook:true,overbook_reason:'طلب "الدكتور"'}),/إضافي ✍/);assert.ok(!O.tag({overbook:true,overbook_reason:'"'}).includes('title=""'));assert.equal(O.tag({overbook:false}),'');
  // wiring
- const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');assert.match(src,/btn\('overbook','','✍ تسجيل موعد يدوي'\)/);assert.match(src,/SSMPDReceptionOverbook\.open\(context\(\)\)/);assert.match(src,/SSMPDReceptionOverbook\.tag\(a\)/);
+ const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');assert.match(src,/btn\('overbook','','✍ تسجيل موعد يدوي'\)/);assert.match(src,/SSMPDReceptionOverbook\.open\(context\(\)\)/);assert.match(src,/SSMPDReceptionOverbook\.tag\(a\)/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-overbook.js')<html.indexOf('reception-workspace.js?v='));assert.ok(html.includes('reception-overbook.css?v='));
  console.log('PASS reception overbook screen.');
 })().catch(e=>{console.error(e);process.exit(1);});

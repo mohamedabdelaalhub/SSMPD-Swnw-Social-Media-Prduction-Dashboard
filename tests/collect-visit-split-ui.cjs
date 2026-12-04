@@ -4,7 +4,7 @@
 // and saving sends collect_multi with the five invoices. Untick → amount follows; a bigger amount → the orange excess line, and saving asks
 // «ضيفهم للتحصيل» / «لا — خليها رصيد للمريض» / «رجوع». «تحصيل» from the invoices table (no «حصّل») stays a single-invoice collect.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const WS=fs.readFileSync('assets/js/reception-workspace.js','utf8').split('\n');const mi=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));const MODAL=WS.slice(mi,mi+3).join('\n');
+const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');const mi=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));const MODAL=WS.slice(mi,mi+3).join('\n');
 const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const INV=[['i1','كشف أسنان',400],['i2','حشو عصب',600],['i3','أشعة بانوراما',400],['i4','تنضيف جير',250],['i5','مستلزمات',150]];
 const model={day,settings:{max_wait_minutes:20},can_view_finance:true,doctor_sessions:[],help_requests:[],events:[],outbox:[],appointments:[
@@ -23,7 +23,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
   window.SSMPDDb={client:{rpc:(n)=>Promise.resolve(n==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(model)),error:null}:{data:null,error:{message:'unexpected '+n}})}};
   window.__data=data;},[model,data]);
  await p.addScriptTag({content:'var esc=function(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;'});
- for(const f of ['payment-proof','collect-visit','reception-services','today-operations'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
+ for(const f of ['finance/payment-proof','finance/collect-visit','reception/reception-services','today/today-operations'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
  await p.evaluate(()=>{const d=window.__data,E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const host=document.querySelector('#host'),ctx={host,workspace:'ws1',from:d.day,to:d.day,data:d,esc:E,money:v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م',
    lookup:(l,id,k)=>{const r=(d[l]||[]).find(x=>x.id===id);return r?r[k||'name']:'—';},btn:(a,l)=>'<button type="button" data-rx-action="'+a+'">'+l+'</button>',

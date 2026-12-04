@@ -2,7 +2,7 @@
    تشغيل: node tests/ads-roi-dom.cjs */
 const { JSDOM } = require("jsdom");
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "..", "assets/js/render-adsroi.js"), "utf8");
+const src = fs.readFileSync(path.join(__dirname, "..", "assets/js/content/render-adsroi.js"), "utf8");
 let failed = 0;
 const ok = (c, m) => { if (!c) { console.error("❌ " + m); failed = 1; } else console.log("✓ " + m); };
 

@@ -1,0 +1,373 @@
+-- «اشترينا من برا» — urgent purchase from an outside pharmacy, from the execute window (owner «طبّق» 2026-12-02, mockup
+-- docs/ui-references/mockups/pharmacy-buy.html; owner decisions: approval limit 500 EGP, «من جيب الموظف» stays). راجعت قرارات المالك.
+-- A reception / nursing user executing a service finds a supply missing; someone buys it outside. ONE call does:
+--   1) the money — paid_from:
+--        'drawer'   the caller's OWN open (non-main) shift drawer: Dr 1131 stock / Cr 1111 (→ the register's cash account) on that shift
+--                   (source 'pharmacy_purchase'). Collection registers stay receive-only for everything else: clinic_finance.post()
+--                   and clinic_finance.cash_line_guard() skip the direction / «main only» checks ONLY when
+--                   clinic_finance.pharmacy_drawer_ok(): the purchase row is 'drawer', not posted yet, on the creator's own open
+--                   non-main shift, for exactly its total. The proven-cash limit (cash_limit) still applies.
+--        'supplier' owed to the supplier «صيدليات خارجية» (public.inventory_suppliers, created here if missing): a
+--                   clinic_finance.supplier_events row (so clinic_finance.supplier_balance and the EXISTING supplier payment flow pay
+--                   it from the main treasury later) + Dr 1131 / Cr 2111.
+--        'employee' «من جيب الموظف»: owed to the caller — Dr 1131 / Cr 2135 «مستحقات العاملين — مشتريات دفعوها من جيبهم» (new
+--                   liability account; reimbursed later by the accountant).
+--   2) the stock — a public.inventory_lots row + ONE public.inventory_movements 'receipt' (reference_type 'pharmacy_purchase', so the
+--      supplier-invoice trigger clinic_finance.post_purchase does NOT fire and nothing is posted twice) into the department store at
+--      the actual buy price; clinic_reception.sync_stock mirrors the lot so «تنفيذ» consumes it (FEFO) and bills it at the item's
+--      sale price (fixed price for a «سعر ثابت» item, else highest cost × (1 + markup) as for every receipt).
+--   3) a NEW item (free text) becomes a temporary item: public.inventory_items.pending_review = true («صنف مؤقت»), patient_billable,
+--      the standard markup; it works at once and waits for the stock manager to fix name / category / price («ثبّت الصنف»).
+--   Total > the approval limit (500, clinic_reception.pharmacy_settings, finance reviewers can change it) or no receipt photo →
+--   status 'needs_approval'; else 'posted'. The money and stock are recorded either way (the patient is in front of us).
+--   Receipt photo: private bucket 'shift-expense-receipts', path '<auth.uid()>/…', the object must exist (same rule as shift expenses).
+--   Idempotent by (workspace, caller, token).
+-- public.clinic_reception_pharmacy_review: list / approve / reject (with reason) / fix_item / report (month totals by item) /
+--   set_limit — inventory managers (public.inventory_is_manager()) and finance reviewers (clinic_finance.allowed('review')); never
+--   the creator for approve / reject. Buy prices are returned only to accountant / financial manager / general manager / super admin
+--   (owner 2026-11-28). A rejection is a follow-up mark only (like shift expenses): no automatic reversal.
+-- Nothing existing is removed. post() and cash_line_guard() are patched at ONE anchor each (asserted once; old bodies saved).
+-- Rollback: supabase/rollbacks/20261202130000_pharmacy_purchase.rollback.sql
+-- Live dry-run (rolled back): tests/pharmacy-purchase-live-rollback.sql
+begin;
+-- >>> body (copied verbatim into tests/pharmacy-purchase-live-rollback.sql) >>>
+set local lock_timeout = '5s';
+
+do $$
+declare d text; a constant text := $a$p_credit='1111' and p_source<>'deposit'$a$; b constant text := $b$and e.source<>'treasury_transfer_out'$b$;
+begin
+  if to_regprocedure('public.clinic_reception_command(uuid,text,jsonb,uuid)') is null
+     or to_regprocedure('clinic_reception.consume_location_ok(uuid,text,uuid)') is null
+     or to_regprocedure('clinic_reception.sync_stock(uuid)') is null or to_regprocedure('clinic_reception.access(uuid,text)') is null
+     or to_regprocedure('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)') is null
+     or to_regprocedure('clinic_finance.cash_line_guard()') is null or to_regprocedure('clinic_finance.cash_limit(uuid)') is null
+     or to_regclass('clinic_finance.supplier_events') is null or to_regclass('public.inventory_lots') is null
+     or to_regprocedure('public.inventory_is_manager()') is null or to_regprocedure('clinic_reception.admin_name(uuid)') is null then
+    raise exception 'مكونات الاستقبال / المخزن / الخزينة غير موجودة'; end if;
+  if to_regclass('clinic_reception.pharmacy_purchases') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  d := pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure);
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'سطر اتجاه الخزينة في post اتغيّر (md5 %)', md5(d); end if;
+  d := pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure);
+  if (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception 'نقطة الربط في cash_line_guard اتغيّرت (md5 %)', md5(d); end if;
+end $$;
+
+-- ---------------------------------------------------------------- temporary item flag, account, supplier, settings
+alter table public.inventory_items add column pending_review boolean not null default false;
+create index inventory_items_pending_review_idx on public.inventory_items(created_at) where pending_review;
+
+insert into clinic_finance.accounts(code, name, kind) values ('2135', 'مستحقات العاملين — مشتريات دفعوها من جيبهم', 'liability') on conflict (code) do nothing;
+insert into clinic_finance.account_config(code, is_system) values ('2135', true) on conflict (code) do nothing;
+insert into public.inventory_suppliers(name, notes) values ('صيدليات خارجية', 'شراء عاجل من صيدلية خارجية من نافذة التنفيذ — بيتدفع من الخزنة الرئيسية')
+  on conflict (name) do nothing;
+
+create table clinic_reception.pharmacy_settings(
+  id boolean primary key default true check (id),
+  approval_limit numeric(14,2) not null default 500 check (approval_limit >= 0),
+  updated_by uuid references public.admins(id), updated_at timestamptz not null default now());
+insert into clinic_reception.pharmacy_settings(id) values (true);
+alter table clinic_reception.pharmacy_settings enable row level security;
+revoke all on clinic_reception.pharmacy_settings from public, anon, authenticated;
+
+create table clinic_reception.pharmacy_purchases(
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references clinic_reception.workspaces(id),
+  token uuid not null,
+  created_by uuid not null references public.admins(id),
+  created_at timestamptz not null default now(),
+  order_id uuid not null references clinic_reception.orders(id),
+  visit_id uuid not null references clinic_reception.visits(id),
+  item_id uuid not null references clinic_reception.items(id),
+  inventory_item_id uuid not null references public.inventory_items(id),
+  new_item boolean not null default false,
+  location_id uuid not null references clinic_reception.locations(id),
+  quantity numeric(14,3) not null check (quantity > 0 and quantity <= 10000),
+  unit text not null,
+  unit_cost numeric(14,2) not null check (unit_cost > 0 and unit_cost <= 100000),
+  total numeric(14,2) not null check (total > 0),
+  sale_price numeric(14,2) not null default 0,
+  pharmacy text not null check (length(btrim(pharmacy)) between 2 and 120),
+  paid_from text not null check (paid_from in ('drawer', 'supplier', 'employee')),
+  finance_shift_id uuid references clinic_finance.shifts(id),
+  supplier_id uuid references public.inventory_suppliers(id),
+  receipt text not null check (length(receipt) between 2 and 300),   -- storage path, or 'no-receipt'
+  note text,
+  lot_id uuid references public.inventory_lots(id),
+  movement_id uuid references public.inventory_movements(id),
+  entry_id uuid references clinic_finance.entries(id),
+  status text not null check (status in ('posted', 'needs_approval', 'approved', 'rejected')),
+  approval_reason text,
+  reviewed_by uuid references public.admins(id), reviewed_at timestamptz, review_note text,
+  response jsonb,
+  unique (workspace_id, created_by, token),
+  check ((paid_from = 'drawer') = (finance_shift_id is not null)),
+  check ((paid_from = 'supplier') = (supplier_id is not null)));
+create index pharmacy_purchases_status_idx on clinic_reception.pharmacy_purchases(status, created_at desc);
+create index pharmacy_purchases_item_idx on clinic_reception.pharmacy_purchases(inventory_item_id, created_at);
+alter table clinic_reception.pharmacy_purchases enable row level security;
+revoke all on clinic_reception.pharmacy_purchases from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- the ONLY door through the two cash-out guards
+create function clinic_finance.pharmacy_drawer_ok(p_id uuid, p_shift uuid, p_amount numeric) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_reception.pharmacy_purchases r join clinic_finance.shifts s on s.id = p_shift
+                 where r.id = p_id and r.paid_from = 'drawer' and r.finance_shift_id = p_shift and r.entry_id is null and r.total = p_amount
+                   and s.cashier_id = r.created_by and s.status = 'open' and s.ended_at is null and not s.is_main)
+$$;
+revoke all on function clinic_finance.pharmacy_drawer_ok(uuid, uuid, numeric) from public, anon, authenticated;
+
+create table clinic_reception.pharmacy_saved_defs(name text primary key, def text not null);
+revoke all on clinic_reception.pharmacy_saved_defs from public, anon, authenticated;
+insert into clinic_reception.pharmacy_saved_defs values
+  ('post', pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure)),
+  ('cash_line_guard', pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure));
+
+do $$ begin
+  execute replace(pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure),
+    $a$p_credit='1111' and p_source<>'deposit'$a$,
+    $b$p_credit='1111' and p_source<>'deposit' and not (p_source='pharmacy_purchase' and clinic_finance.pharmacy_drawer_ok(p_source_id,p_shift,p_amount))$b$);
+  execute replace(pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure),
+    $a$and e.source<>'treasury_transfer_out'$a$,
+    $b$and e.source<>'treasury_transfer_out' and not (e.source='pharmacy_purchase' and clinic_finance.pharmacy_drawer_ok(e.source_id,e.shift_id,new.credit))$b$);
+end $$;
+
+-- ---------------------------------------------------------------- «سجّل الشراء وكمّل التنفيذ»
+create function public.clinic_reception_pharmacy_buy(p_workspace uuid, p_payload jsonb, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare p jsonb := coalesce(p_payload, '{}'::jsonb); me uuid; w clinic_reception.workspaces%rowtype; prev clinic_reception.pharmacy_purchases%rowtype;
+  o clinic_reception.orders%rowtype; rx clinic_reception.items%rowtype; loc clinic_reception.locations%rowtype; inv public.inventory_items%rowtype;
+  q numeric; ucost numeric; tot numeric; pharm text; paid text; ev text; why text; nm text; un text; mk numeric := 0; lim numeric;
+  shid uuid; sup uuid; pid uuid := gen_random_uuid(); lot uuid; mv uuid; e uuid; is_new boolean := false; st text; areason text; exp date; out jsonb;
+begin
+  if jsonb_typeof(p) <> 'object' or p_token is null then raise exception 'طلب غير صالح'; end if;
+  me := clinic_reception.access(p_workspace, 'execute');
+  select * into w from clinic_reception.workspaces where id = p_workspace;
+  if w.mode is distinct from 'live' then raise exception 'الشراء من برا متاح في مساحة التشغيل بس'; end if;
+  perform clinic_finance.lock_day();
+  select * into prev from clinic_reception.pharmacy_purchases where workspace_id = p_workspace and created_by = me and token = p_token;
+  if found then return prev.response || jsonb_build_object('duplicate', true); end if;
+
+  -- the service being executed + the store gate
+  begin select * into o from clinic_reception.orders where workspace_id = p_workspace and id = nullif(p->>'order_id', '')::uuid;
+  exception when others then o := null; end;
+  if o.id is null or o.status not in ('ordered', 'completed') then raise exception 'الشراء بيتسجل على خدمة بتتنفّذ — افتح «تنفيذ» الأول'; end if;
+  begin select * into loc from clinic_reception.locations where workspace_id = p_workspace and id = nullif(p->>'location_id', '')::uuid;
+  exception when others then loc := null; end;
+  if loc.id is null then raise exception 'اختار مخزن الصرف'; end if;
+  if loc.inventory_location_id is null then raise exception 'المخزن ده مش مربوط بالمخزن الفعلي — كلّم مسؤول المخزن'; end if;
+  if not clinic_reception.consume_location_ok(p_workspace, o.snapshot->>'department', loc.id) then
+    raise exception 'المخزن ده مش مسموح يتصرف منه لخدمات القسم ده — اختار مخزن القسم'; end if;
+
+  -- numbers
+  begin q := round((p->>'quantity')::numeric, 3); ucost := (p->>'unit_cost')::numeric; exception when others then raise exception 'راجع الكمية والسعر'; end;
+  if q is null or q <= 0 or q > 10000 then raise exception 'اكتب الكمية'; end if;
+  if ucost is null or ucost <= 0 or ucost > 100000 or ucost <> round(ucost, 2) then raise exception 'اكتب سعر الشراء الفعلي للوحدة'; end if;
+  tot := round(q * ucost, 2);
+  if tot <= 0 then raise exception 'راجع الكمية والسعر'; end if;
+  pharm := btrim(coalesce(p->>'pharmacy', ''));
+  if length(pharm) < 2 or length(pharm) > 120 then raise exception 'اكتب اسم الصيدلية'; end if;
+  paid := p->>'paid_from';
+  if paid is null or paid not in ('drawer', 'supplier', 'employee') then raise exception 'اختار اتدفع منين'; end if;
+  why := nullif(btrim(coalesce(p->>'note', '')), '');
+  if nullif(p->>'expiry_date', '') is not null then
+    begin exp := (p->>'expiry_date')::date; exception when others then raise exception 'تاريخ الصلاحية غير صالح'; end;
+    if exp < (now() at time zone 'Africa/Cairo')::date then raise exception 'الصنف ده منتهي الصلاحية'; end if;
+  end if;
+
+  -- receipt photo (same bucket / rule as shift expenses), or «من غير فاتورة» with a written reason
+  if coalesce((p->>'no_receipt')::boolean, false) then
+    if length(coalesce(why, '')) < 5 then raise exception 'اكتب ليه مفيش فاتورة (٥ حروف على الأقل)'; end if;
+    ev := 'no-receipt';
+  else
+    ev := btrim(coalesce(p->>'receipt_path', ''));
+    if ev = '' or split_part(ev, '/', 1) <> auth.uid()::text
+       or not exists (select 1 from storage.objects x where x.bucket_id = 'shift-expense-receipts' and x.name = ev) then
+      raise exception 'صوّر فاتورة الصيدلية وارفعها الأول'; end if;
+  end if;
+
+  -- the item: an existing one (reception items id) or a temporary one (free text)
+  if nullif(p->>'item_id', '') is not null then
+    begin select * into rx from clinic_reception.items where workspace_id = p_workspace and id = (p->>'item_id')::uuid;
+    exception when others then rx := null; end;
+    if rx.id is null then raise exception 'الصنف مش موجود'; end if;
+    if rx.inventory_item_id is null then raise exception 'الصنف ده مش مربوط بالمخزن الفعلي — كلّم مسؤول المخزن'; end if;
+    select * into inv from public.inventory_items where id = rx.inventory_item_id and active for update;
+    if not found then raise exception 'الصنف ده موقوف في المخزن'; end if;
+  else
+    nm := regexp_replace(btrim(coalesce(p->>'item_name', '')), '\s+', ' ', 'g');
+    un := regexp_replace(btrim(coalesce(p->>'unit', '')), '\s+', ' ', 'g');
+    if length(nm) < 2 or length(nm) > 180 then raise exception 'اكتب اسم الصنف'; end if;
+    if length(un) < 1 or length(un) > 40 then raise exception 'اكتب الوحدة (أمبول، علبة، قطعة…)'; end if;
+    -- the same temporary item bought again is reused; an existing permanent item must be picked from the list
+    select * into inv from public.inventory_items i where i.active and lower(i.name) = lower(nm) order by i.pending_review, i.created_at limit 1 for update;
+    if found and not inv.pending_review then raise exception 'الصنف «%» موجود في المخزن — اختاره من القايمة', inv.name using hint = 'pharmacy_item_exists'; end if;
+    if not found then
+      if to_regclass('clinic_finance.inventory_pricing_settings') is not null then
+        execute 'select markup_percent from clinic_finance.inventory_pricing_settings where id and configured' into mk;
+      end if;
+      mk := coalesce(mk, 0);
+      insert into public.inventory_items(name, category, base_unit, markup_percent, current_sale_price, patient_billable, track_lots, pending_review, created_by)
+        values (nm, 'مشتريات صيدليات — صنف مؤقت', un, mk, round(ucost * (1 + mk / 100), 2), true, false, true, me)
+        returning * into inv;
+      is_new := true;
+    end if;
+    select * into rx from clinic_reception.items where workspace_id = p_workspace and inventory_item_id = inv.id;
+    if not found then
+      insert into clinic_reception.items(workspace_id, code, name, unit, markup, inventory_item_id, track_expiry)
+        values (p_workspace, 'INV-' || inv.id, inv.name, inv.base_unit, inv.markup_percent, inv.id, false)
+        on conflict (workspace_id, code) do update set name = excluded.name, unit = excluded.unit, markup = excluded.markup
+        returning * into rx;
+    end if;
+  end if;
+
+  -- money source
+  if paid = 'drawer' then
+    select s.id into shid from clinic_finance.shifts s
+     where s.cashier_id = me and s.status = 'open' and s.ended_at is null and not s.is_main order by s.opened_at desc limit 1 for update;
+    if shid is null then raise exception 'افتح ورديتك الأول — أو اختار «الخزنة الرئيسية» أو «من جيبي»' using hint = 'pharmacy_no_shift'; end if;
+    if tot > clinic_finance.cash_limit(shid) then
+      raise exception 'النقدية اللي في درجك (% جنيه) أقل من المبلغ — اختار «الخزنة الرئيسية» أو «من جيبي»', clinic_finance.cash_limit(shid) using hint = 'pharmacy_over_cash'; end if;
+  elsif paid = 'supplier' then
+    select id into sup from public.inventory_suppliers where name = 'صيدليات خارجية';
+    if sup is null then raise exception 'مورد «صيدليات خارجية» مش موجود — كلّم الحسابات'; end if;
+  end if;
+
+  select approval_limit into lim from clinic_reception.pharmacy_settings where id;
+  areason := concat_ws(' · ', case when tot > coalesce(lim, 500) then 'فوق ' || to_char(coalesce(lim, 500), 'FM999999990') || ' ج' end,
+                              case when ev = 'no-receipt' then 'من غير فاتورة' end);
+  st := case when areason <> '' then 'needs_approval' else 'posted' end;
+
+  insert into clinic_reception.pharmacy_purchases(id, workspace_id, token, created_by, order_id, visit_id, item_id, inventory_item_id, new_item,
+      location_id, quantity, unit, unit_cost, total, pharmacy, paid_from, finance_shift_id, supplier_id, receipt, note, status, approval_reason)
+    values (pid, p_workspace, p_token, me, o.id, o.visit_id, rx.id, inv.id, is_new, loc.id, q, inv.base_unit, ucost, tot, pharm, paid,
+      case when paid = 'drawer' then shid end, sup, ev, why, st, nullif(areason, ''));
+
+  -- stock: one lot + one receipt movement into the department store, at the actual buy price
+  insert into public.inventory_lots(item_id, lot_number, expiry_date, received_quantity, unit_cost, supplier_name, created_by)
+    values (inv.id, 'PH-' || to_char(now() at time zone 'Africa/Cairo', 'YYMMDD') || '-' || upper(left(replace(pid::text, '-', ''), 6)), exp, q, ucost, left(pharm, 160), me)
+    returning id into lot;
+  insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, reference_type, reference_id, note, created_by)
+    values (inv.id, loc.inventory_location_id, lot, 'receipt', q, ucost, 'pharmacy_purchase', pid, left('شراء عاجل من صيدلية خارجية — ' || pharm, 300), me)
+    returning id into mv;
+
+  -- money
+  if paid = 'drawer' then
+    e := clinic_finance.post('pharmacy_purchase', pid, 'شراء عاجل من صيدلية — ' || inv.name || ' — ' || pharm, shid, '1131', '1111', tot);
+  elsif paid = 'supplier' then
+    insert into clinic_finance.supplier_events(supplier_id, movement_id, amount, description)
+      values (sup, mv, tot, left('شراء عاجل من صيدلية خارجية — ' || pharm || ' — ' || inv.name, 300));
+    e := clinic_finance.post('pharmacy_purchase', pid, 'شراء عاجل من صيدلية (للمورد «صيدليات خارجية») — ' || inv.name || ' — ' || pharm, null, '1131', '2111', tot);
+  else
+    e := clinic_finance.post('pharmacy_purchase', pid, 'شراء عاجل من صيدلية من جيب ' || coalesce((select name from public.admins where id = me), 'الموظف') || ' — ' || inv.name, null, '1131', '2135', tot);
+  end if;
+
+  -- reception mirror: the lot becomes consumable by «تنفيذ»; a «سعر ثابت» item keeps its fixed price
+  perform clinic_reception.sync_stock(p_workspace);
+  if to_jsonb(inv)->>'pricing_kind' = 'fixed' and nullif(to_jsonb(inv)->>'fixed_sale_price', '') is not null then
+    update clinic_reception.items set sale_price = (to_jsonb(inv)->>'fixed_sale_price')::numeric
+     where id = rx.id and sale_price is distinct from (to_jsonb(inv)->>'fixed_sale_price')::numeric;
+  end if;
+  select * into rx from clinic_reception.items where id = rx.id;
+
+  out := jsonb_build_object('purchase_id', pid, 'item_id', rx.id, 'location_id', loc.id, 'status', st, 'item_name', rx.name, 'unit', rx.unit,
+    'quantity', q, 'total', tot, 'sale_price', rx.sale_price, 'new_item', is_new, 'paid_from', paid, 'approval_reason', nullif(areason, ''));
+  update clinic_reception.pharmacy_purchases set lot_id = lot, movement_id = mv, entry_id = e, sale_price = rx.sale_price, response = out where id = pid;
+  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+    values (p_workspace, me, 'pharmacy_buy', o.id, jsonb_build_object('purchase_id', pid, 'item', rx.name, 'new_item', is_new, 'quantity', q,
+      'unit_cost', ucost, 'total', tot, 'paid_from', paid, 'pharmacy', pharm, 'status', st, 'service', o.snapshot->>'name'));
+  return out;
+end $$;
+revoke all on function public.clinic_reception_pharmacy_buy(uuid, jsonb, uuid) from public, anon;
+grant execute on function public.clinic_reception_pharmacy_buy(uuid, jsonb, uuid) to authenticated;
+
+-- ---------------------------------------------------------------- «مشتريات الصيدليات» — review + monthly report
+create function public.clinic_reception_pharmacy_review(p_workspace uuid, p_action text, p_payload jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare p jsonb := coalesce(p_payload, '{}'::jsonb); me uuid := public.my_admin_id(); ws uuid := p_workspace;
+  stock boolean := coalesce(public.inventory_is_manager(), false); fin boolean := coalesce(clinic_finance.allowed('review'), false);
+  see_cost boolean := public.has_role('accountant') or public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin');
+  r clinic_reception.pharmacy_purchases%rowtype; it public.inventory_items%rowtype; f date; t date; m date; nm text; cat text; pr numeric; mk numeric; lim numeric;
+begin
+  if me is null or not (stock or fin) then raise exception 'مشتريات الصيدليات لمسؤول المخزن والحسابات' using errcode = '42501'; end if;
+  if ws is null then select id into ws from clinic_reception.workspaces where mode = 'live' order by created_at limit 1; end if;
+  if p_action = 'list' then
+    f := coalesce(nullif(p->>'from', '')::date, date_trunc('month', now() at time zone 'Africa/Cairo')::date);
+    t := coalesce(nullif(p->>'to', '')::date, (now() at time zone 'Africa/Cairo')::date);
+    return jsonb_build_object('can_cost', see_cost, 'can_fix', stock or public.has_role('super_admin'), 'can_limit', fin, 'from', f, 'to', t,
+      'limit', (select approval_limit from clinic_reception.pharmacy_settings where id),
+      'purchases', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'at', x.created_at, 'by', clinic_reception.admin_name(x.created_by),
+          'mine', x.created_by = me, 'item', i.name, 'inventory_item_id', i.id, 'temp', i.pending_review, 'new_item', x.new_item,
+          'quantity', x.quantity, 'unit', x.unit, 'unit_cost', case when see_cost then x.unit_cost end, 'total', case when see_cost then x.total end,
+          'sale_price', x.sale_price, 'pharmacy', x.pharmacy, 'paid_from', x.paid_from, 'status', x.status, 'approval_reason', x.approval_reason,
+          'receipt', x.receipt, 'note', x.note, 'reviewed_by', clinic_reception.admin_name(x.reviewed_by), 'review_note', x.review_note,
+          'service', o.snapshot->>'name') order by (x.status in ('posted', 'needs_approval')) desc, x.created_at desc)
+        from clinic_reception.pharmacy_purchases x join public.inventory_items i on i.id = x.inventory_item_id
+        join clinic_reception.orders o on o.id = x.order_id
+        where x.workspace_id = ws and (x.status in ('posted', 'needs_approval') or i.pending_review
+               or (x.created_at at time zone 'Africa/Cairo')::date between f and t)), '[]'::jsonb),
+      'temp_items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'unit', i.base_unit, 'category', i.category,
+          'sale_price', i.current_sale_price, 'markup', i.markup_percent, 'at', i.created_at) order by i.created_at)
+        from public.inventory_items i where i.pending_review and i.active), '[]'::jsonb));
+  elsif p_action in ('approve', 'reject') then
+    select * into r from clinic_reception.pharmacy_purchases where id = nullif(p->>'id', '')::uuid and workspace_id = ws for update;
+    if not found then raise exception 'الشراء مش موجود'; end if;
+    if r.created_by = me then raise exception 'مينفعش تراجع شراء سجّلته بنفسك' using errcode = '42501'; end if;
+    if r.status not in ('posted', 'needs_approval') then raise exception 'الشراء ده اتراجع قبل كده'; end if;
+    if p_action = 'reject' and length(btrim(coalesce(p->>'note', ''))) < 3 then raise exception 'اكتب سبب الرفض'; end if;
+    update clinic_reception.pharmacy_purchases set status = case when p_action = 'approve' then 'approved' else 'rejected' end,
+      reviewed_by = me, reviewed_at = now(), review_note = nullif(btrim(coalesce(p->>'note', '')), '') where id = r.id;
+    insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+      values (r.workspace_id, me, 'pharmacy_' || p_action, r.id, jsonb_build_object('note', p->>'note', 'was', r.status));
+    return jsonb_build_object('id', r.id, 'status', case when p_action = 'approve' then 'approved' else 'rejected' end);
+  elsif p_action = 'fix_item' then
+    if not (stock or public.has_role('super_admin')) then raise exception 'تثبيت الصنف لمسؤول المخزن' using errcode = '42501'; end if;
+    select * into it from public.inventory_items where id = nullif(p->>'item_id', '')::uuid for update;
+    if not found or not it.pending_review then raise exception 'الصنف ده مش صنف مؤقت'; end if;
+    nm := regexp_replace(btrim(coalesce(p->>'name', it.name)), '\s+', ' ', 'g');
+    cat := btrim(coalesce(nullif(p->>'category', ''), it.category));
+    if length(nm) < 2 or length(nm) > 180 then raise exception 'اكتب اسم الصنف'; end if;
+    if length(cat) < 2 then raise exception 'اختار الفئة'; end if;
+    if exists (select 1 from public.inventory_items i where i.active and i.id <> it.id and lower(i.name) = lower(nm)) then
+      raise exception 'فيه صنف تاني بنفس الاسم — غيّر الاسم'; end if;
+    begin pr := nullif(p->>'fixed_sale_price', '')::numeric; mk := nullif(p->>'markup_percent', '')::numeric; exception when others then raise exception 'راجع السعر'; end;
+    if pr is not null and (pr < 0 or pr > 1000000) then raise exception 'راجع سعر البيع'; end if;
+    if mk is not null and (mk < 0 or mk > 1000) then raise exception 'راجع هامش الربح'; end if;
+    update public.inventory_items set name = nm, category = cat, pending_review = false, updated_at = now(),
+      markup_percent = coalesce(mk, markup_percent) where id = it.id;
+    if pr is not null then
+      if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'inventory_items' and column_name = 'fixed_sale_price') then
+        execute 'update public.inventory_items set pricing_kind = ''fixed'', fixed_sale_price = $2, current_sale_price = $2 where id = $1' using it.id, pr;
+      else
+        update public.inventory_items set current_sale_price = pr where id = it.id;
+      end if;
+      update clinic_reception.items set sale_price = pr where inventory_item_id = it.id;
+    end if;
+    update clinic_reception.items x set name = nm, markup = coalesce(mk, x.markup) where x.inventory_item_id = it.id;
+    insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+      values (ws, me, 'pharmacy_fix_item', it.id, jsonb_build_object('from', it.name, 'name', nm, 'category', cat, 'fixed_sale_price', pr, 'markup', mk));
+    return jsonb_build_object('item_id', it.id, 'name', nm, 'pending_review', false);
+  elsif p_action = 'report' then
+    begin m := date_trunc('month', coalesce(nullif(p->>'month', '') || '-01', to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM-01'))::date)::date;
+    exception when others then raise exception 'اختار الشهر'; end;
+    return jsonb_build_object('month', to_char(m, 'YYYY-MM'), 'can_cost', see_cost, 'rows', coalesce((select jsonb_agg(z order by z->>'sort' desc, z->>'item') from (
+        select jsonb_build_object('item', i.name, 'inventory_item_id', i.id, 'temp', i.pending_review, 'unit', max(x.unit), 'times', count(*),
+          'quantity', sum(x.quantity), 'total', case when see_cost then sum(x.total) end, 'sort', lpad(count(*)::text, 6, '0') || lpad(round(sum(x.quantity))::text, 9, '0')) z
+          from clinic_reception.pharmacy_purchases x join public.inventory_items i on i.id = x.inventory_item_id
+         where x.workspace_id = ws and x.status <> 'rejected' and (x.created_at at time zone 'Africa/Cairo')::date >= m
+           and (x.created_at at time zone 'Africa/Cairo')::date < (m + interval '1 month')::date
+         group by i.id, i.name, i.pending_review) s), '[]'::jsonb),
+      'total', case when see_cost then (select coalesce(sum(x.total), 0) from clinic_reception.pharmacy_purchases x where x.workspace_id = ws and x.status <> 'rejected'
+           and (x.created_at at time zone 'Africa/Cairo')::date >= m and (x.created_at at time zone 'Africa/Cairo')::date < (m + interval '1 month')::date) end);
+  elsif p_action = 'set_limit' then
+    if not fin then raise exception 'حد الموافقة للحسابات' using errcode = '42501'; end if;
+    begin lim := (p->>'limit')::numeric; exception when others then lim := null; end;
+    if lim is null or lim < 0 or lim > 1000000 then raise exception 'اكتب الحد بالجنيه'; end if;
+    update clinic_reception.pharmacy_settings set approval_limit = lim, updated_by = me, updated_at = now() where id;
+    insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail) values (ws, me, 'pharmacy_limit', null, jsonb_build_object('limit', lim));
+    return jsonb_build_object('limit', lim);
+  end if;
+  raise exception 'إجراء غير معروف';
+end $$;
+revoke all on function public.clinic_reception_pharmacy_review(uuid, text, jsonb) from public, anon;
+grant execute on function public.clinic_reception_pharmacy_review(uuid, text, jsonb) to authenticated;
+-- <<< end body <<<
+commit;

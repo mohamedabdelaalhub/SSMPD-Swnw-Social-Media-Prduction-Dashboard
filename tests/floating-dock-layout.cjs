@@ -23,7 +23,7 @@ const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M
         window.SSMPDReceptionDrawer = { eligible: () => r === 'reception', want: () => { window.__clicks.qa = 1; } };
         document.querySelectorAll('[data-sa-fab],[data-chat-launcher],.ssmpd-ea-launch,[data-shift-fab],[data-dp-badge]').forEach(b => { b.onclick = () => { window.__clicks[b.getAttribute('data-sa-fab') !== null ? 'sa' : b.hasAttribute('data-chat-launcher') ? 'chat' : b.classList.contains('ssmpd-ea-launch') ? 'ea' : b.hasAttribute('data-shift-fab') ? 'shift' : 'dp'] = 1; }; });
       }, role);
-      for (const f of ['scroll-top.js', 'quick-actions-fab.js', 'administrative-assistant.js', 'sia-ui.js', 'floating-dock.js']) await page.addScriptTag({ path: js(f) });
+      for (const f of ['scroll-top.js', 'quick-actions-fab.js', 'management/administrative-assistant.js', 'sia-ui.js', 'floating-dock.js']) await page.addScriptTag({ path: js(f) });
       await page.waitForTimeout(1900); /* administrative-assistant mounts on its 700ms poll */
       const sia = await page.locator('.ssmpd-aa-launch').count();
       if (role === 'reception') assert.equal(sia, 0, tag + ': «سيا» is not shown to reception'); else assert.equal(sia, 1, tag + ': «سيا» is shown to the owner');

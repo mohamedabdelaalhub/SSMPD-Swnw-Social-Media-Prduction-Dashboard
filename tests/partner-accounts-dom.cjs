@@ -11,7 +11,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
   if(a==='add_partner'){partners.push({id:'p3',name:p.name,account:'3313',active:true,balance:0,pending:0});return {};}};
  w.SSMPDToast={show:()=>{}};w.prompt=()=>'المبلغ غلط';w.crypto.randomUUID=()=>'tok-'+calls.length;
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([role,a.p_action,JSON.parse(JSON.stringify(a.p))]);assert.equal(n,'clinic_finance_partner');return {data:server(a.p_action,a.p)};}}};
- w.SSMPDFinanceControls={panel:t=>'prior:'+t};w.eval(fs.readFileSync('assets/js/partner-accounts.js','utf8'));
+ w.SSMPDFinanceControls={panel:t=>'prior:'+t};w.eval(fs.readFileSync('assets/js/finance/partner-accounts.js','utf8'));
  assert.equal(w.SSMPDFinanceControls.panel('reports'),'prior:reports');
  const open=async()=>{d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('partners',{},{});await tick();await tick();return d.querySelector('[data-partners]');};
  const submit=async(vals)=>{const m=d.querySelector('.pa-modal');for(const [k,v] of Object.entries(vals||{}))m.querySelector('[name='+k+']').value=v;m.querySelector('form').onsubmit({preventDefault(){}});await tick();await tick();};
@@ -27,8 +27,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  role='gm';box=await open();box.querySelector('[data-pa-no="m2"]').click();await tick();await tick();assert.equal(moves[1].status,'rejected');
  assert.deepEqual(calls.filter(c=>c[1]==='review').map(c=>c[2]),[{id:'m1',ok:true},{id:'m2',ok:false,note:'المبلغ غلط'}]);
  role='sa';box=await open();box.querySelector('[data-pa-add]').click();await submit({name:'شريك جديد'});assert.deepEqual(calls.find(c=>c[1]==='add_partner')[2],{name:'شريك جديد'});
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8');assert.match(fc,/\['partners','حساب الشريك'\]/);assert.match(fc,/'assets','partners','taxes'/);
- assert.match(fs.readFileSync('assets/js/accounting-shell.js','utf8'),/\['partners','حساب الشريك'\]/);
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['partners','حساب الشريك'\]/);assert.match(fc,/'assets','partners','taxes'/);
+ assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['partners','حساب الشريك'\]/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('partner-accounts.js')<html.indexOf('finance-cash.js?v='));
  console.log('PASS partner accounts screen: accountant request + statement, FM approve (not own), GM reject, SA add partner, wiring.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

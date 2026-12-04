@@ -1,4 +1,5 @@
-// «فصل الأرقام المالية» PR4 — contract screens (JSDOM), with what the server sends after 20261201180000:
+// ci:fast
+// «فصل الأرقام المالية» PR4 — contract screens (JSDOM), with what the server sends after 20261205230000:
 //   contract manager: the entities list, the entity file and the partnership hub show counts / names / statuses / percentages
 //     and «—» instead of revenue, cashback, partner collections, incentive and settlement amounts; «فتح الملف», «✕»,
 //     «إنشاء تسوية شهرية» (contracting_create_settlement) still work, the settlement toast carries no amount;
@@ -30,8 +31,8 @@ function env(role, hidden) {
     if (fn === 'contracting_create_settlement') return { data: hidden ? { id: 'n', referral_count: 3, money_hidden: true } : { id: 'n', referral_count: 3, eligible_revenue: 2000, incentive_amount: 100 }, error: null };
     return { data: null, error: null }; } };
   w.supabase = { createClient: () => client }; w.SSMPD_CONFIG = { supabase: { url: 'https://x', anonKey: 'k' } };
-  w.eval(fs.readFileSync('assets/js/render-contracting-entities.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/contracting-partnerships.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/contracts/render-contracting-entities.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/contracts/contracting-partnerships.js', 'utf8'));
   return { w, d, toasts, rpcs };
 }
 const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');

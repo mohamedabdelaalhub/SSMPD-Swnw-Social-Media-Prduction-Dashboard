@@ -4,7 +4,7 @@ const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;w.eval
 const R=w.SSMPDRoles,base={id:'a',role:'reception',active:true};
 assert.equal(R.canSeeTab({...base},'patients'),false,'plain reception: no archive tab');
 assert.equal(R.canSeeTab({...base,has_archive_reception_access:true},'patients'),true,'reception scope: archive tab');
-const rp=fs.readFileSync('assets/js/render-patients.js','utf8');
+const rp=fs.readFileSync('assets/js/patients/render-patients.js','utf8');
 assert(/function isArchiveReception\(\)\s*\{\s*return !!\(me && me\.has_archive_reception_access && !canUpload\(\)\)/.test(rp));
 assert(/var RECEPTION_DOC_CATS = \["id_document", "insurance"\]/.test(rp));
 assert(/canEditBrowse = canBasicEdit\(\)/.test(rp)&&/\(canBasicEdit\(\) \? "<button class=\\"btn ghost sm\\" data-edit-personal/.test(rp),'basic edit buttons');

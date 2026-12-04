@@ -12,7 +12,7 @@ const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()
  ];
  w.SSMPDAuth={currentAdmin:{id:'staff'}};w.SSMPDRoles={canModuleAction:()=>true,hasAnyRole:()=>false,isControlledFinance:()=>false};
  w.SSMPDDb={taskRefreshOverdue:async()=>0,taskListProjects:async()=>[{id:'p',title:'الخطة',members:[]}],taskListVisible:async()=>tasks,taskPeople:async()=>[],taskListNotifications:async()=>[],taskProjectArchives:async()=>[],taskWorkResults:async()=>[],taskListUpdates:async()=>[],taskListAttachments:async()=>[]};
- w.eval(read('task-work'));w.eval(read('render-tasks'));w.SSMPDRenderTasks.render(el);await tick();
+ w.eval(read('content/task-work'));w.eval(read('content/render-tasks'));w.SSMPDRenderTasks.render(el);await tick();
  w.SSMPDRenderTasks.focus('main');await tick();
  const submit=d.querySelector('[data-work-submit]'),lock=d.querySelector('.tw-lock');
  assert(submit.disabled,'main submit stays disabled while stages are not approved');

@@ -4,7 +4,9 @@
    - Global, low-risk feedback: a soft tick when a person presses a button, a pressed ring (no clipping),
      success / error sounds on the existing toasts, an 8ms haptic tick on touch devices.
    - Opt-in helpers for redesigned screens: .fx-ripple (ripple from the press point).
-   Never a sound on hover or on automatic refresh: only trusted user presses and explicit results. */
+   Never a sound on hover or on automatic refresh: only trusted user presses and explicit results.
+   Exception (owner 2026-12-02 «موافق على شريط الموافقات بالصوت»): approvals-banner.js plays sound.notify on a refresh ONLY when a new
+   approval request arrives (the count goes up) — see docs/ui-references/README.md. */
 (function (w, d) {
   'use strict';
   var KEY = 'ssmpd_ui_sound_', MASTER = 0.22, ctx = null, lastTick = 0;

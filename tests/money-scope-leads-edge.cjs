@@ -1,3 +1,4 @@
+// ci:fast
 // «فصل الأرقام المالية» PR1: the REAL leads-list edge code (TypeScript transpiled) against a fake Supabase client.
 //   stats=1: GM / super / financial manager / accountant (primary or extra role) get total_income + income totals;
 //            an archive-grant page manager gets the counts only (money_hidden, no total_income, no «total» in the rows);
