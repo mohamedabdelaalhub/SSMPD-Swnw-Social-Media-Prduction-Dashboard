@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2246,
+    "definitions": 2247,
     "labels": 1643,
     "files": 191,
-    "groups": 1756
+    "groups": 1757
   },
   "fields": [
     {
@@ -645,6 +645,18 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "9c0b47ccbaf02e8e5b748971fa683e556ffce273ebe08e0d949b82eeb26f3134"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "Dear Doctor … You received a new Shamel booking …",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "✓ أكدت مع المريض — طالب فيزيتا شامل"
+      ],
+      "tab": "production",
+      "article": "website-booking-vezeeta-request",
+      "text_sha256": "29be66f621b932ec975ee66460251824672129ecb201f51b4a88947db6bf7493"
     },
     {
       "file": "booking-actions.js",
