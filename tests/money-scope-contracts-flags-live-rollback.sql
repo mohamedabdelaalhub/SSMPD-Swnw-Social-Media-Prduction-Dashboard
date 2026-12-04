@@ -49,7 +49,11 @@ begin
        and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = any(fin || array['reception']))
      order by a.created_at limit 1;
     if r.id is not null then
+      -- guard_admin_changes() lets only a super admin change a role: act as the first active primary super admin for this one update
+      perform set_config('request.jwt.claim.sub', (select a.user_id from public.admins a where a.active and a.role = 'super_admin' and a.user_id is not null order by a.created_at limit 1)::text, true);
+      perform set_config('request.jwt.claims', json_build_object('sub', (select a.user_id from public.admins a where a.active and a.role = 'super_admin' and a.user_id is not null order by a.created_at limit 1), 'role', 'authenticated')::text, true);
       update public.admins set role = 'contract_manager' where id = r.id;
+      perform set_config('request.jwt.claim.sub', '', true); perform set_config('request.jwt.claims', '', true);
       insert into ms_people values ('contract_manager', r.id, r.user_id, 'cm');
       insert into ms_res(step, who, expected, actual, ok) values ('fixture contract manager', r.role || ' → contract_manager (in this transaction)', 'used because no real one exists', r.id::text, true);
     end if;
