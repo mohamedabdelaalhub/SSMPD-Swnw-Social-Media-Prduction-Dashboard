@@ -1,6 +1,6 @@
 /* Click counts under the usage-ranked buttons (owner 2026-12-04 «عدد الضغطات يظهر لي وللسوبر ادمن، ماشي موافق»).
    Shown to super_admin only (the owner's role). Any other role: no request is sent and nothing is drawn (rule 9).
-   Reads public.ui_usage_counts (20261205230000): last 30 days, all roles, from the heatmap. The keys are the same ones
+   Reads public.ui_usage_counts (20261205280000): last 30 days, all roles, from the heatmap. The keys are the same ones
    usage-heatmap.js records for these buttons: data-rx-action → «rxAction:<key>», data-nh-action → «nhAction:<key>».
    Only adds a small grey line under each button; nothing is moved, hidden or re-gated. */
 (function(w,d){'use strict';

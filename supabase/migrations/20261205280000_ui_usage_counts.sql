@@ -3,7 +3,7 @@
 -- for the last p_days days (1..90, default 30) from public.ui_usage_daily (the role heatmap, 20261113230000).
 -- Only super_admin (the owner's role) may call it; every other role gets 42501, so nothing is shown to them.
 -- No patient data: the table only holds page/button keys and daily counts. Nothing is written.
--- Rollback: supabase/rollbacks/20261205230000_ui_usage_counts.rollback.sql
+-- Rollback: supabase/rollbacks/20261205280000_ui_usage_counts.rollback.sql
 begin;
 do $$ begin
   if to_regclass('public.ui_usage_daily') is null then raise exception 'طبّق 20261113230000 (الهيت ماب) الأول'; end if;

@@ -328,7 +328,7 @@
   | #1049 PR2 | `7fabe966` | `20261205210000_money_scope_reception` | 20261201150000 |
   | #1050 PR2b | `d4c1fa04` | `20261205220500_money_scope_reception_shares` | 20261201160000 |
   | #1051 PR3 | `b4c96aa6` | `20261205220000_money_scope_ads` | 20261201170000 |
-  | #1053 PR4 | `7545e80b` | `20261205230000_money_scope_contracts_flags` | 20261201180000 |
+  | #1053 PR4 | `7545e80b` | `20261205280000_money_scope_contracts_flags` | 20261201180000 |
 
   - Waiting for main chat 7's live dry-runs.
   - PR2b's dry-run needs PR2 first.

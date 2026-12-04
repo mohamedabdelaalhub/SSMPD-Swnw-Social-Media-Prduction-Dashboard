@@ -1,4 +1,4 @@
--- Live dry-run of 20261205230000_ui_usage_counts.sql in ONE transaction that ends in ROLLBACK (nothing persists).
+-- Live dry-run of 20261205280000_ui_usage_counts.sql in ONE transaction that ends in ROLLBACK (nothing persists).
 -- The migration body is copied here verbatim (tests/ui-usage-counts-sql.cjs checks it). Then, as the real roles on the live server:
 --   1) an active super_admin (the owner's role) gets the counts for the reception card / nursing keys (a jsonb object);
 --   2) reception (Mazen, admin f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) is refused with 42501, so the client never shows counts to him;
@@ -39,6 +39,8 @@ begin
 end $$;
 revoke all on function public.ui_usage_counts(text[], integer) from public, anon;
 grant execute on function public.ui_usage_counts(text[], integer) to authenticated;
+
+notify pgrst, 'reload schema';
 
 
 create temp table uc_result(step text, ok boolean, detail text) on commit drop;

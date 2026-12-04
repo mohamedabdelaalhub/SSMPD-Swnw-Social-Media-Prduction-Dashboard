@@ -1,12 +1,12 @@
 // ci:fast
-// 20261205230000 click counts (owner 2026-12-04 «عدد الضغطات يظهر لي وللسوبر ادمن، ماشي موافق»): public.ui_usage_counts sums
+// 20261205280000 click counts (owner 2026-12-04 «عدد الضغطات يظهر لي وللسوبر ادمن، ماشي موافق»): public.ui_usage_counts sums
 // ui_usage_daily over every role/area for the last N days, only for super_admin (42501 for anyone else, no grant to anon).
 // PGlite: migration, second apply refused, roles, window, cap, rollback + re-apply; the live-rollback test carries the whole body.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { PGlite } = require('@electric-sql/pglite');
 const ROOT = path.join(__dirname, '..');
-const M = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261205230000_ui_usage_counts.sql'), 'utf8');
-const RB = fs.readFileSync(path.join(ROOT, 'supabase/rollbacks/20261205230000_ui_usage_counts.rollback.sql'), 'utf8');
+const M = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261205280000_ui_usage_counts.sql'), 'utf8');
+const RB = fs.readFileSync(path.join(ROOT, 'supabase/rollbacks/20261205280000_ui_usage_counts.rollback.sql'), 'utf8');
 const LIVE = fs.readFileSync(path.join(ROOT, 'tests/ui-usage-counts-live-rollback.sql'), 'utf8');
 (async () => {
   const db = new PGlite();
@@ -53,7 +53,7 @@ const LIVE = fs.readFileSync(path.join(ROOT, 'tests/ui-usage-counts-live-rollbac
   assert.equal((await db.query("select to_regprocedure('public.ui_usage_counts(text[],integer)') r")).rows[0].r, null);
   await db.exec(M);
   // the live-rollback test carries the whole migration body and ends in ROLLBACK
-  const body = M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('commit;')).replace("notify pgrst, 'reload schema';\n", '');
+  const body = M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('commit;'));
   assert.ok(LIVE.includes(body.trim()), 'live test carries the migration body');
   assert.match(LIVE.trim(), /rollback;$/);
   for (const s of ['super_admin', 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb', 'insufficient_privilege']) assert.ok(LIVE.includes(s), s);
