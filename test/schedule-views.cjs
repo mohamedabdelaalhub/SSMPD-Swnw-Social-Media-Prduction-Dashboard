@@ -138,6 +138,8 @@ const fakeClient = {
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const dom = new JSDOM(html, { url: "https://example.test/", runScripts: "outside-only", resources: "usable" });
 const { window } = dom;
+// jsdom has no requestAnimationFrame (select-search / test-records use it from a throttled observer): a timer stand-in
+if (typeof window.requestAnimationFrame !== "function") { window.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16); window.cancelAnimationFrame = (id) => clearTimeout(id); }
 window.onerror = (msg, src, line, col, err) => { console.error("WINDOW ERROR:", msg, line, err && err.stack); };
 process.on("unhandledRejection", (e) => console.error("UNHANDLED:", e && e.stack || e));
 
