@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalize } from "./normalize.ts";
+import { syncGmail } from "../_shared/ec-gmail.ts";
 
 // «مصروفات ومطالبات» (help 424) — reads the ads/claims Google Sheet through the EXISTING ads-expenses Apps Script bridge, stores the
 // rows in clinic_finance.ec_source_rows (public.ec_ingest), then writes the queued lines back to the sheet (public.ec_outbox_lease/ack).
@@ -113,5 +114,7 @@ Deno.serve(async (req) => {
   const read = await readSheet();
   const write = await writeBack();
   const originals = await cleanupOriginals();
-  return json({ read, write, originals });
+  // PR3: the linked mailboxes (read only); before PR3 is applied there is no linked account and this does nothing
+  const gmail = await syncGmail(db());
+  return json({ read, write, originals, gmail });
 });

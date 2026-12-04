@@ -359,3 +359,28 @@
 /* «مريض الدكتور نفسه» (owner 2026-12-02): the owner doctor picker under the buttons */
 .rx-src-own{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;display:grid;gap:6px}
 .rx-src-own label{display:grid;gap:4px;font-weight:700;font-size:13px}
+/* Owner 2026-12-03 «ترتيب الزراير حسب الاستخدام»: the 3 most-used «⋯» buttons out front; the rest in «⋯ الباقي» with search + ✕. */
+.rx-tl-card footer>.rx-top-btn{background:#fff;color:#0F369D;border-color:#C9D6F2;font-weight:700}
+.rx-tl-card footer>.rx-top-btn.rx-danger{color:#D0402A!important;border-color:#D0402A}
+.rx-tl-rest summary{width:auto;padding:0 10px;gap:6px;display:inline-flex;align-items:center;color:#0F369D}
+.rx-tl-rest .rx-rest-word{font-weight:700;font-size:13px}
+.rx-tl-rest .rx-rest-n{background:#EEF2FB;color:#0F369D;border-radius:999px;padding:0 7px;font-size:12px;font-weight:700}
+.rx-tl-rest .rx-rest-head{display:flex;gap:6px;align-items:center;margin:0}
+.rx-tl-rest .rx-rest-head input{flex:1;min-width:0;font:inherit;border:1px solid #D0D5DD;border-radius:10px;padding:7px 10px}
+.rx-tl-rest .rx-rest-x{width:34px;height:34px;border-radius:50%;border:1px solid #E4E7EC;background:#fff;cursor:pointer;flex:none}
+.rx-tl-rest .rx-rest-none{margin:0;color:#667085;font-size:12px}
+.rx-tl-rest [data-rx-action][hidden]{display:none}
+.rx-tl-card>footer{min-width:0;max-width:100%}
+.rx-tl-rest>div .btn{white-space:normal;height:auto;min-height:36px}
+.rx-tl-card footer>.rx-top-btn{flex:1 1 auto;min-width:0}
+@media (max-width:520px){.rx-tl-card footer>.btn-primary{flex-basis:100%}}
+.rx-tl-card .rx-tl-rest[open]>div{grid-template-columns:minmax(0,1fr);box-sizing:border-box}
+/* Owner 2026-12-04 «اختيار نفس الملف» أذكى: exact match first, today's patients, chosen patient strip. */
+.rx-archive-exact{border:2px solid var(--c-positive,#00B0BD)!important;background:#F2FBFC!important;border-radius:12px}
+.rx-archive-exact-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px;width:100%}
+.rx-archive-exact-head span{background:#E6F8F9;color:#00737B;border-radius:999px;padding:0 8px;font-size:12px}
+.rx-archive-today{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#576579}
+.rx-archive-today .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.rx-archive-chosen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;border:1px solid #C9D3E6;border-radius:12px;background:#F7F9FD;grid-column:1/-1}
+/* click counts under the usage-ranked buttons — super_admin only (owner 2026-12-04), usage-counts.js */
+.uc-n{display:block;font-size:11px;font-weight:400;color:#667085;line-height:1.3;margin-top:2px}

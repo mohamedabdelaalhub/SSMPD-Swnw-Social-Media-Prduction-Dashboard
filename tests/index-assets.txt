@@ -349,6 +349,7 @@ assets/js/patients/patient-actions.js
 assets/js/patients/patient-file-look.js
 assets/js/patients/patient-files-prewarm.js
 assets/js/patients/patient-profile-ui.js
+assets/js/patients/patient-reception-visits.js
 assets/js/patients/portal-visibility-controls.js
 assets/js/patients/psychology-workspace.js
 assets/js/patients/render-clinic-info.js
@@ -373,6 +374,7 @@ assets/js/reception/reception-auto-book.js
 assets/js/reception/reception-booking-discount.js
 assets/js/reception/reception-booking-plus.js
 assets/js/reception/reception-bridge.js
+assets/js/reception/reception-card-top.js
 assets/js/reception/reception-collect-once.js
 assets/js/reception/reception-collect-review.js
 assets/js/reception/reception-controls.js
@@ -439,5 +441,6 @@ assets/js/ui-motion.js
 assets/js/ui-titles.js
 assets/js/update-notice.js
 assets/js/upload-box.js
+assets/js/usage-counts.js
 assets/js/usage-heatmap.js
 assets/js/workflow.js
