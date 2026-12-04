@@ -1,3 +1,4 @@
+// ci:fast
 // assistant-answer edge function («اسأل المساعد» phase 1): parses; the pure logic (redaction, Arabic matching, article pick, cached
 // system prompt, answer shape) runs here on the REAL dashboard-help-data.js; index.ts: usage take as the user BEFORE the model,
 // usage record with the service key, no text logged, only claude-haiku-5-5, image not sent, no data writes.

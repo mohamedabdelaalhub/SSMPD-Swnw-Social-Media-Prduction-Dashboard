@@ -31,8 +31,8 @@ async function setup(role, ctxOverride, ctxError) {
     return { data: null, error: null };
   } } };
   w.SSMPDReceptionLook = { _state: {} }; w.SSMPDReceptionModules = { sections: () => [], panel: () => '', act: () => true, bookingFields: () => '', bookingWire: () => {} };
-  w.eval(fs.readFileSync('assets/js/reception-booking-discount.js', 'utf8'));
-  for (const f of ['today-operations', 'fix-visit', 'fix-visit-money', 'reception-drawer', 'quick-actions-fab']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-booking-discount.js', 'utf8'));
+  for (const f of ['today/today-operations', 'reception/fix-visit', 'finance/fix-visit-money', 'reception/reception-drawer', 'quick-actions-fab']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const host = w.document.querySelector('#host'), rctx = { host, workspace: WS, sandbox: false, data: { appointments: [], services: [], visits: [], orders: [] }, modal: () => null, field: () => '', select: () => '' };
   host.innerHTML = w.SSMPDReceptionModules.panel('journey', rctx); for (let n = 0; n < 200 && !host.querySelector('.journey-board'); n++) await tick(10);
   return { w, d: w.document, errors, calls, toasts, setCtx: c => { ctx = ctxFor(c); } };

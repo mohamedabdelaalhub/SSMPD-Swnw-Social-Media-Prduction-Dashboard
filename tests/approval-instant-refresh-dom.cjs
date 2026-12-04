@@ -1,3 +1,4 @@
+// ci:fast
 // 2026-11-29 — financial manager (via the owner): «في الاعتماد لازم اعتمد واعمل ريفريش، مش بيعتمد على طول».
 // Real role financial_manager, live workspace, no page reload anywhere. Checks:
 //  1) «طلبات مستنية موافقة» (today-review-inbox.js): an inbox read that STARTED before «اعتماد» and lands after it must NOT bring the
@@ -53,9 +54,9 @@ const inbox = list => ({ visible: true, can_review: true, treasury: null, shifts
   };
   try { w.localStorage.setItem('swnw-reception-guide-v2:fm1:live', 'done'); } catch (_) {}
 
-  w.eval(read('reception-workspace.js'));
-  w.eval(read('today-review-inbox.js'));
-  w.eval(read('drawer-requests.js'));
+  w.eval(read('reception/reception-workspace.js'));
+  w.eval(read('today/today-review-inbox.js'));
+  w.eval(read('finance/drawer-requests.js'));
   const q = s => d.querySelector(s);
   w.SSMPDReception.render(q('#root'));
   await until(() => q('[data-rx-section="controls"]'), 'reception screen');

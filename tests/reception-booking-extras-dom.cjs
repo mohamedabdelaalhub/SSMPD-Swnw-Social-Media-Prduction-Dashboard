@@ -11,8 +11,10 @@ const h0=()=>w.SSMPDReception.helpers,inRange=(iso,f,t)=>{const dd=h0().day(iso)
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async(ws,f,t)=>({...base,availability:avail.filter(a=>inRange(a.starts_at,f,t)),appointments:apps.filter(a=>inRange(a.starts_at,f,t))}),
  receptionCommand:async(ws,a,p,k)=>{calls.push([a,p]);return {id:'x'+calls.length};},receptionExternalEnabled:async()=>false,
  receptionPatientBasic:async(ws,a,p)=>{basic.push([a,p]);if(a==='get')return {id:p.id,name:'مريضة تجربة',phone:'01000000000',gender:'female',age:30,linked:true};return {id:p.id};}};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
 const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)],wait=async fn=>{for(let n=0;n<300;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
+// owner 2026-12-02: «مصدر الحجز» is required in the booking form — pick one (by its button) before saving
+const pickSrc=()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),s=q('.rx-modal [name=source]');if(b&&s&&!s.value)b.click();};
 const h=h0(),D=h.day(Date.now()+2*24*3600*1000);
 avail=[{id:'a1',provider_id:'p1',starts_at:h.cairoISO(D+'T18:00'),ends_at:h.cairoISO(D+'T21:00')},{id:'a2',provider_id:'p2',starts_at:h.cairoISO(D+'T18:00'),ends_at:h.cairoISO(D+'T21:00')}];
 apps=[{id:'b1',provider_id:'p2',status:'booked',starts_at:h.cairoISO(D+'T18:30'),ends_at:h.cairoISO(D+'T19:00')}];
@@ -32,7 +34,7 @@ q('[data-rx-add-extra]').click();rows=qa('[data-rx-extra]');xs(rows[1],'s3');
 const ps=rows[1].querySelector('[data-x-provider]');assert([...ps.options].some(o=>o.value==='p2'),'other doctor offered');ps.value='p2';ps.dispatchEvent(new w.Event('change',{bubbles:true}));
 const tsel=rows[1].querySelector('[data-x-time]');await wait(()=>tsel.value&&tsel.value!=='__custom__');assert.equal(rows[1].querySelector('[data-x-time-box]').hidden,false);
 const first=+tsel.value;assert(first>=Date.parse(h.cairoISO(D+'T19:37')),'other doctor time after the chain end (19:37)');
-q('.rx-modal form').requestSubmit();await wait(()=>calls.length>=3);
+pickSrc();q('.rx-modal form').requestSubmit();await wait(()=>calls.length>=3);
 assert.equal(calls[0][0],'book');assert.equal(Date.parse(calls[0][1].starts_at),Date.parse(h.cairoISO(D+'T18:47')),'typed time booked');assert.equal(calls[0][1].custom_time,undefined);
 assert.equal(calls[1][1].service_id,'s2');assert.equal(calls[1][1].provider_id,'p1');assert.equal(Date.parse(calls[1][1].starts_at),Date.parse(h.cairoISO(D+'T19:07')));
 assert.equal(calls[2][1].service_id,'s3');assert.equal(calls[2][1].provider_id,'p2');assert.equal(calls[2][1].patient_id,'pt');
@@ -45,11 +47,11 @@ await wait(()=>q('[data-rx-action="reschedule"][data-id="b2"]'));const rb=q('[da
 assert.match(q('#rx-title').textContent,/تعديل الحجز/);assert.equal(q('[data-rx-extras]'),null,'no extras while editing');
 set('service_id','s3');set('provider_id','p2');await wait(()=>[...q('.rx-modal [name=starts_at]').options].some(o=>o.value&&o.value!=='__custom__'));
 {const o=[...q('.rx-modal [name=starts_at]').options].find(o=>o.value&&o.value!=='__custom__');set('starts_at',o.value);}
-q('.rx-modal form').requestSubmit();await wait(()=>calls.length>=1);assert.equal(calls[0][0],'reschedule');assert.equal(calls[0][1].service_id,'s3');assert.equal(calls[0][1].provider_id,'p2');assert.equal(calls[0][1].id,'b2');
+pickSrc();q('.rx-modal form').requestSubmit();await wait(()=>calls.length>=1);assert.equal(calls[0][0],'reschedule');assert.equal(calls[0][1].service_id,'s3');assert.equal(calls[0][1].provider_id,'p2');assert.equal(calls[0][1].id,'b2');
 await wait(()=>!q('.rx-modal'));
 // 4) basic patient edit (no archive access → archive_patient_id hidden) opens the reception editor
 const ep=q('[data-rx-action="edit-patient"][data-id="pt"]');assert(ep);ep.click();await wait(()=>q('.rx-modal [name=name]'));
-assert.equal(q('.rx-modal [name=name]').value,'مريضة تجربة');set('phone','01011112222');q('.rx-modal form').requestSubmit();
+assert.equal(q('.rx-modal [name=name]').value,'مريضة تجربة');set('phone','01011112222');pickSrc();q('.rx-modal form').requestSubmit();
 await wait(()=>basic.some(b=>b[0]==='update'));const up=basic.find(b=>b[0]==='update')[1];assert.equal(up.id,'pt');assert.equal(up.phone,'01011112222');assert.equal(up.gender,'female');
 assert.deepEqual(errors,[],errors.join('|'));
 console.log('PASS reception booking extras: typed free time, + extra service same doctor (after + gap) and another doctor, «تعديل الحجز» changes service/doctor, basic patient edit without archive access.');process.exit(0);

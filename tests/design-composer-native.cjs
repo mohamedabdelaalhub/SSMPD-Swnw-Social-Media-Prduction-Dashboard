@@ -7,8 +7,8 @@ assert(GlobalFonts.registerFromPath(root+'/assets/fonts/Hiragino-W6.woff2','Sono
 class ImageAdapter{
  set src(url){loadImage(new URL(url).pathname).then(img=>{Object.assign(this,{width:img.width,height:img.height});this.img=img;this.onload();}).catch(e=>this.onerror(e));}
 }
-const context={window:{},document:{currentScript:{src:'file://'+root+'/assets/js/design-composer.js'},fonts:{add(){}}},FontFace:class{load(){return Promise.resolve(this);}},Image:ImageAdapter,URL};
-vm.createContext(context);vm.runInContext(fs.readFileSync(root+'/assets/js/design-panel-color.js','utf8'),context);vm.runInContext(fs.readFileSync(root+'/assets/js/design-composer.js','utf8'),context);
+const context={window:{},document:{currentScript:{src:'file://'+root+'/assets/js/content/design-composer.js'},fonts:{add(){}}},FontFace:class{load(){return Promise.resolve(this);}},Image:ImageAdapter,URL};
+vm.createContext(context);vm.runInContext(fs.readFileSync(root+'/assets/js/content/design-panel-color.js','utf8'),context);vm.runInContext(fs.readFileSync(root+'/assets/js/content/design-composer.js','utf8'),context);
 (async()=>{
  const scene=createCanvas(1536,1024);scene.getContext('2d').fillStyle='#ddeaf0';scene.getContext('2d').fillRect(0,0,1536,1024);
  function canvas(){const c=createCanvas(1080,1350),ctx=c.getContext('2d'),draw=ctx.drawImage.bind(ctx);ctx.drawImage=(img,...args)=>draw(img.img||img,...args);return c;}

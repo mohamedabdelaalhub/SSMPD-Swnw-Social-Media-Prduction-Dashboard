@@ -14,7 +14,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  let enabled=true;
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);if(a.p_action==='list')return {data:{enabled,synced_at:new Date(Date.now()-4*60000).toISOString(),rows,services:[{id:'s1',name:'كشف',department:'أسنان'}]},error:null};return {data:{id:a.p_payload.id,state:'booked'},error:null};}}};
- w.eval(fs.readFileSync('assets/js/reception-auto-book.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8'));
  const host=w.document.getElementById('host');let loads=0;
  const c={host,workspace:'ws1',from:T,to:T,data:{workspace:{mode:'live'}},load:()=>{loads++;return Promise.resolve();}};
  await w.SSMPDReceptionAutoBook.decorate(c,'appointments');
@@ -63,7 +63,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  enabled=false;await w.SSMPDReceptionAutoBook.decorate(c,'appointments');assert.ok(box.hidden);assert.ok(!host.classList.contains('rx-ab-on'));
  const before=calls.length;await w.SSMPDReceptionAutoBook.decorate(c,'visits');await w.SSMPDReceptionAutoBook.decorate({...c,data:{workspace:{mode:'trial'}}},'appointments');assert.equal(calls.length,before);
  // wired into the reception screen and loaded by index.html
- assert.match(fs.readFileSync('assets/js/reception-workspace.js','utf8'),/SSMPDReceptionAutoBook\.decorate\(context\(\),section\)/);
+ assert.match(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),/SSMPDReceptionAutoBook\.decorate\(context\(\),section\)/);
  const html=fs.readFileSync('index.html','utf8');assert.match(html,/reception-auto-book\.js\?v=/);assert.match(html,/reception-auto-book\.css\?v=/);
  console.log('PASS reception auto-book screen.');
 })().catch(e=>{console.error(e);process.exit(1);});

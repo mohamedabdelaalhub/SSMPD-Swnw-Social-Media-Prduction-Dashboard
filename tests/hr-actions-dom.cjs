@@ -17,7 +17,7 @@ const ws = { can_manage: true, today: '2026-11-12', templates: [
     if (fn === 'hr_attendance_today') return { data: { day: '2026-11-12', has_schedule: true, unscheduled: 0, rows: [] } };
   } });
   const { w, d } = t;
-  w.eval(fs.readFileSync('assets/js/hr-actions.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/hr-actions.js', 'utf8'));
   let profiles = 0; w.SSMPDEmployeeProfile = { open: () => { profiles++; } };
   // ---- «الآن»: «⋯» on the employee, and it does NOT open the performance file behind it
   await t.openHub('now'); await t.tick();

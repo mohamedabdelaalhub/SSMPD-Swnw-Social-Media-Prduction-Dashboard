@@ -11,7 +11,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert
  w.SSMPDDb={client:{rpc:async(name,args)=>{calls.push([name,args]);if(name==='clinic_reception_journey_hub_snapshot')return {data:JSON.parse(JSON.stringify(model)),error:null};
   if(name==='clinic_reception_visit_void_request')return {data:{visit_id:'v1',pending:['r1'],replayed:false},error:null};return {data:null,error:null};}}};
  w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/today-operations.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',data:{},modal:(t,h,save)=>{modal={t,h,save};return null;},field:(n,l)=>'<label>'+l+'<input name="'+n+'"></label>',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);const q=s=>host.querySelector(s),qa=s=>[...host.querySelectorAll(s)];
  for(let n=0;n<200&&!q('.journey-board');n++)await new Promise(r=>setTimeout(r,10));

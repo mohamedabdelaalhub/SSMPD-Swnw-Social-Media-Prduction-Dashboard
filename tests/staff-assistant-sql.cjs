@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128200000 «اسأل المساعد» phase 1 (owner approved the UX5 mockup 2026-11-28): staff requests + owner decisions + notifications,
 // private screenshot paths, server-side redaction, daily question cap from the monthly budget, usage counter (tokens only), rollback.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict');

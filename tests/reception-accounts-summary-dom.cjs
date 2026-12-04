@@ -2,7 +2,7 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 const w=new JSDOM('<body><div id="host"><div class="rx-shell"></div></div></body>',{runScripts:'outside-only'}).window;
 w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false};
-w.eval(fs.readFileSync('assets/js/reception-services.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-services.js','utf8'));
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let loads=0;
 const mk=n=>Array.from({length:n},(_,i)=>i+1);
@@ -23,7 +23,7 @@ w.SSMPDReceptionModules.act('summary-all','invoices',c);doc=render();assert.equa
 // extra tools folded
 const host=w.document.getElementById('host'),shell=host.querySelector('.rx-shell');
 c.host=host;c.data=Object.assign({},d,{workspace:{mode:'live'},can_manage:true});
-w.eval(fs.readFileSync('assets/js/reception-service-orders.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-service-orders.js','utf8'));
 w.SSMPDReceptionServiceOrders.decorate(c,'operations');
 const box=shell.querySelector('details.rx-more-tools');assert(box&&box.querySelector('summary').textContent==='أدوات إضافية','extra tools folded');
 assert(box.textContent.includes('لوحة المزوّدين الخارجيين')&&!box.open,'service-order buttons inside the collapsed box');

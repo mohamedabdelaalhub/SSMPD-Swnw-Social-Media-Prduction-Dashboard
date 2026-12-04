@@ -18,7 +18,7 @@ const ins={can_manage:true,can_view_all:true,today:'2026-11-25',people:[{id:'p1'
   window.SSMPDDb={client:{rpc:async function(fn,args){if(fn==='hr_workspace')return {data:{can_manage:true,people:people,requests:[],attendance:[],documents:[],accounts:[],doctor_keys:[],employee_keys:[]}};if(fn==='hr_custody_workspace')return {data:custody};if(fn==='hr_insurance_workspace')return {data:ins};
    if(/_command$/.test(fn)){window.__calls.push([fn,args]);return {data:'x'};}return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};}}};`});
  await page.addScriptTag({content:fs.readFileSync('assets/js/roles.js','utf8')});
- for(const f of ['workforce-prices','hr-payroll-workspace','hr-custody','hr-insurance','hr-people-list','hr-navigation'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['hr/workforce-prices','hr/hr-payroll-workspace','hr/hr-custody','hr/hr-insurance','hr/hr-people-list','hr/hr-navigation'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(()=>SSMPDHumanResources.render(document.getElementById('view-container')));await page.waitForSelector('[data-hr-group=money]');
 
  // ---- people list

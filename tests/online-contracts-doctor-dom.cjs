@@ -18,7 +18,7 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   const stroke = cv => { cv.dispatchEvent(ev('pointerdown', 10, 10)); cv.dispatchEvent(ev('pointermove', 40, 30)); cv.dispatchEvent(ev('pointerup', 40, 30)); };
   const pick = (input, type, bytes) => { const f = new w.File([Buffer.from(bytes)], 'sig', { type }); Object.defineProperty(input, 'files', { value: [f], configurable: true }); input.dispatchEvent(new w.Event('change', { bubbles: true })); };
   w.__mcNoPoll = true; Object.defineProperty(w.navigator, 'userAgent', { value: 'UA-test', configurable: true });
-  w.eval(fs.readFileSync('assets/js/my-contract.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/my-contract.js', 'utf8'));
   const tick = async () => { w.SSMPDMyContract._tick(); await new Promise(r => setTimeout(r, 20)); };
   await tick();
   const entry = d.querySelector('[data-my-contract-entry]'); assert(entry, 'entry added for a linked doctor'); assert.equal(entry.textContent, 'عقدي (2)', 'one contract + the consent');

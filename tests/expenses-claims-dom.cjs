@@ -101,7 +101,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
           fields: { is_transaction: true, date: '2026-12-08', time: '11:00', amount: '1200.50', currency: 'EGP', vendor: 'FACEBK *TESTCODE', card_last4: '6090', card_type: 'ائتمان', op_code: 'TESTCODE', direction: 'charge' } } }; }
       assert.equal(n, 'ec-sync'); return { data: { read: { ok: true, new: 2, changed: 0 }, write: { written: 0 } } }; } } } };
   w.SSMPDFinanceControls = { panel: t => 'prior:' + t };
-  w.eval(fs.readFileSync('assets/js/finance-expenses-claims.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-expenses-claims.js', 'utf8'));
   assert.equal(w.SSMPDFinanceControls.panel('reports'), 'prior:reports');
   const open = async () => { d.getElementById('fin').innerHTML = w.SSMPDFinanceControls.panel('expenses-claims', {}, {}); await tick(); await tick(); await tick(); return d.querySelector('[data-expenses-claims]'); };
   const modal = () => d.querySelector('.ec-modal');
@@ -211,7 +211,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   box.querySelector('[data-ec-retention]').click(); await tick(); await tick(); assert.equal(retention, 120);
   role = 'reception'; me = 'rc'; const rr = await w.SSMPDDb.client.functions.invoke('ec-message', { body: { action: 'extract', kind: 'text', text: 'xxxxxxxxxxxx' } }); assert.match(rr.data.error, /مفيش صلاحية/);
   assert.equal(typeof w.SSMPDExpensesClaims.openCapture, 'function');
-  const drw = fs.readFileSync('assets/js/reception-drawer.js', 'utf8'); assert.match(drw, /\['ecmsg','إضافة سحبة من رسالة'/); assert.match(drw, /function ecOnly\(a\)/);
+  const drw = fs.readFileSync('assets/js/reception/reception-drawer.js', 'utf8'); assert.match(drw, /\['ecmsg','إضافة سحبة من رسالة'/); assert.match(drw, /function ecOnly\(a\)/);
 
   // ---- PR3 «الإيميلات المربوطة»: FM sees the centre mailbox only and reads now; the owner (SA) links / pauses / edits senders / unlinks
   role = 'financial_manager'; me = 'fm'; box = await open(); await tick(); await tick(); box = d.querySelector('[data-expenses-claims]');
@@ -234,9 +234,9 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   assert.deepEqual(gcalls.filter(c => c[0] === 'super_admin' && c[1] !== 'list' && c[1] !== 'message').map(c => c[1]), ['pause', 'senders', 'unlink']);
 
   // ---- wiring: listed only for the two roles, loads before finance-cash, cache stamps, help article
-  const fc = fs.readFileSync('assets/js/finance-cash.js', 'utf8');
+  const fc = fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8');
   assert.match(fc, /'month-end','expenses-claims','doctors'/); assert.match(fc, /SSMPDExpensesClaims\.allowed\(\)\?\[\['expenses-claims','مصروفات ومطالبات'\]\]/);
-  assert.match(fs.readFileSync('assets/js/accounting-shell.js', 'utf8'), /\['expenses-claims','مصروفات ومطالبات'\]/);
+  assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js', 'utf8'), /\['expenses-claims','مصروفات ومطالبات'\]/);
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.indexOf('finance-expenses-claims.js?v=') > 0 && html.indexOf('finance-expenses-claims.js') < html.indexOf('finance-cash.js?v='));
   assert.ok(html.indexOf('finance-expenses-claims.css?v=') > 0);

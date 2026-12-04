@@ -20,7 +20,7 @@ function mk(html,url){const d=new JSDOM(html,{url:url||'https://reception.test/'
  const live='<div data-journey-root><div class="journey-layout"><main></main><aside></aside></div></div>';
  const {w,calls}=mk('<body>'+live+'</body>');
  w.SSMPDReceptionModules={sections:()=>[],panel:()=>'<p>x</p>'};
- w.eval(fs.readFileSync('assets/js/today-operations-queue.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/today/today-operations-queue.js','utf8'));
  w.SSMPDReceptionModules.panel('journey',{workspace:'w1',data:{can_manage:true,providers:[{id:'p1',name:'د. اختبار ١'},{id:'p9',name:'د. بدون أرقام'}],services:[{id:'s1',code:'C1',name:'كشف',active:true},{id:'s2',code:'C2',name:'استشارة',active:true}],provider_service_scopes:{p1:['C1']}}});
  const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)];
  for(let i=0;i<100&&!q('[data-qr-doctor]');i++)await sleep(10);
@@ -61,13 +61,13 @@ function mk(html,url){const d=new JSDOM(html,{url:url||'https://reception.test/'
  q('[data-qr-ag="b2"] [data-qa=ag_open]').click();await sleep(20);assert(q('[data-qr-hint]').textContent.includes('الدكتور ده غير مربوط أو موقوف؛ اطلب من المسؤول يربطه'));assert(q('[data-qr-confirm]').disabled);q('[data-qr-close]').click();
  // 2) trial mode renders nothing
  const t=mk('<body><div data-journey-root data-journey-mode="trial"><div class="journey-layout"><aside></aside></div></div></body>');
- t.w.SSMPDReceptionModules={sections:()=>[],panel:()=>''};t.w.eval(fs.readFileSync('assets/js/today-operations-queue.js','utf8'));
+ t.w.SSMPDReceptionModules={sections:()=>[],panel:()=>''};t.w.eval(fs.readFileSync('assets/js/today/today-operations-queue.js','utf8'));
  t.w.SSMPDReceptionModules.panel('journey',{workspace:'w1',data:{}});await sleep(150);
  assert(!t.w.document.querySelector('[data-journey-queue]'),'trial: nothing rendered');assert.equal(t.calls.length,0);
  // 3) standalone page for one room
  const html=fs.readFileSync('queue-room.html','utf8').replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/g,'');
  const r=mk(html,'https://reception.test/queue-room.html?w=w1&room=rl');r.w.SSMPD_CONFIG={supabase:{url:'x',anonKey:'y'}};
- r.w.eval(fs.readFileSync('assets/js/queue-room.js','utf8'));for(let i=0;i<100&&!r.w.document.querySelector('[data-cur]');i++)await sleep(10);
+ r.w.eval(fs.readFileSync('assets/js/reception/queue-room.js','utf8'));for(let i=0;i<100&&!r.w.document.querySelector('[data-cur]');i++)await sleep(10);
  assert.equal(r.w.document.querySelector('[data-cur]').textContent,'L2');assert(r.w.document.body.textContent.includes('L3'));assert(!r.w.document.body.textContent.includes('غرفة الأشعة'),'only this room');
  r.w.document.querySelector('[data-qa=call_next]').click();await sleep(60);assert.deepEqual(r.calls.find(c=>c[1]==='call_next')[2],{room_id:'rl'});
  console.log('PASS reception queue rooms DOM: layer renders rooms, doctor and department queues; call_next/assign/end_assignment payloads; trial renders nothing; queue-room.html shows a single room');

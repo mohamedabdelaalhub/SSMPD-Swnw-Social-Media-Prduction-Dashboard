@@ -4,7 +4,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div><div id="ft"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document;
 let calls=[],answer={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);const v=answer[n];return Promise.resolve(v instanceof Error?{error:v}:{data:typeof v==='function'?v(a):v});}}};
-w.eval(fs.readFileSync('assets/js/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;
+w.eval(fs.readFileSync('assets/js/finance/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;
 const tick=()=>new Promise(r=>setTimeout(r,5));
 const old=new Date(Date.now()-26*3600e3).toISOString(),now=new Date().toISOString();
 const base={configured:true,register_id:'R',register:'الخزينة الرئيسية',is_custodian:true,can_review:true,open_shift:{id:'S',opened_at:now,custodian:'محمود',mine:true},
@@ -43,10 +43,10 @@ const base={configured:true,register_id:'R',register:'الخزينة الرئي�
  tk=M.tasks({...base,is_custodian:false,can_count:false,overdue_reviews:1,pending:[{id:'P9',mine:false}]});assert.equal(JSON.stringify(tk.map(x=>x.title)),JSON.stringify(['جرد الرئيسية مستني مراجعتك']));assert.equal(tk[0].count,1);
  assert.equal(M.tasks({...base,can_count:false,overdue_reviews:0}).length,0);
  // finance-today wires the task first and routes to «الخزائن والورديات» with the form auto-open
- w.eval(fs.readFileSync('assets/js/finance-today.js','utf8'));answer.clinic_finance_overview={can_review:true,needs:[]};answer.clinic_finance_main_count_status=base;let went=null;
+ w.eval(fs.readFileSync('assets/js/finance/finance-today.js','utf8'));answer.clinic_finance_overview={can_review:true,needs:[]};answer.clinic_finance_main_count_status=base;let went=null;
  const host=doc.getElementById('ft');await w.SSMPDFinanceToday.mountAccounting(host,{go:x=>went=x});await tick();
  const first=host.querySelector('.ft-task b');assert.match(first.textContent,/جرد الخزينة الرئيسية/);host.querySelector('[data-ft-main-count]').click();assert.equal(went,'shifts');assert.equal(M.autoOpen,true);
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8');assert(fc.includes("window.SSMPDMainCount.mount(body.querySelector('[data-fc-main-count]'),{onDone:function(){load();}})"),'box mounted on the shifts tab');
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert(fc.includes("window.SSMPDMainCount.mount(body.querySelector('[data-fc-main-count]'),{onDone:function(){load();}})"),'box mounted on the shifts tab');
  assert(fc.includes('<section class="mc" data-fc-main-count aria-live="polite" hidden></section><section class="fc-main-bal" data-fc-main-balance'),'box next to (before) the balance tile');
  console.log('PASS main treasury count UI: big button, denomination form with live total, count RPC payload + token + reload, Arabic errors, open when closed, reviewer waiting list (24h highlight) + review RPC, hidden without rights, «شغلي النهارده» task + routing.');
 })().catch(e=>{console.error(e);process.exit(1);});

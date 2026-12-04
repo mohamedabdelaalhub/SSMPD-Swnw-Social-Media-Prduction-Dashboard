@@ -10,7 +10,7 @@ const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
   const client = { rpc: (name, args) => { calls.push([name, JSON.parse(JSON.stringify(args))]); return Promise.resolve({ data: typeof answer[name] === 'function' ? answer[name](args) : (answer[name] || {}) }); } };
   w.SSMPDDb = { client };
   let priorActs = []; w.SSMPDFinanceControls = { panel: () => '', act: (a) => { priorActs.push(a); return false; }, due: () => 0 };
-  w.eval(fs.readFileSync('assets/js/account-breakdown.js', 'utf8')); await tick();
+  w.eval(fs.readFileSync('assets/js/finance/account-breakdown.js', 'utf8')); await tick();
   const AB = w.SSMPDAccountBreakdown; assert.ok(AB);
   // chain: other actions go to the prior layer
   w.SSMPDFinanceControls.act('something-else', 'x', {}, {}); assert.deepEqual(priorActs, ['something-else']);
@@ -50,9 +50,9 @@ const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
   assert.equal(calls.length, 1); assert.ok(!('wallet_kind' in calls[0][1].p_payload), 'stripped for any RPC');
   calls.length = 0; await client.rpc('clinic_reception_command', { p_action: 'collect', p_payload: { method: 'cash', amount: 5, reference: 'C' } }); assert.equal(calls.length, 1, 'cash: no extra call');
   // chart button only on the 3 control accounts
-  const aw = fs.readFileSync('assets/js/accountant-workspace.js', 'utf8'); assert.ok(aw.includes("['1112','1115','2120','5111'].indexOf(a.code)!==-1&&!a.archived?b('account-breakdown',a.code,'تفصيل')"));
+  const aw = fs.readFileSync('assets/js/finance/accountant-workspace.js', 'utf8'); assert.ok(aw.includes("['1112','1115','2120','5111'].indexOf(a.code)!==-1&&!a.archived?b('account-breakdown',a.code,'تفصيل')"));
   // movements label
-  const mv = fs.readFileSync('assets/js/finance-shift-movements.js', 'utf8'); const wk = new Function(mv.match(/var WK=[^;]*;/)[0] + mv.match(/function wk\(r\)\{[^}]*\}/)[0] + 'return wk;')();
+  const mv = fs.readFileSync('assets/js/finance/finance-shift-movements.js', 'utf8'); const wk = new Function(mv.match(/var WK=[^;]*;/)[0] + mv.match(/function wk\(r\)\{[^}]*\}/)[0] + 'return wk;')();
   assert.equal(wk({ method: 'wallet', wallet_kind: 'vodafone' }), ' — فودافون كاش'); assert.equal(wk({ method: 'wallet' }), ''); assert.equal(wk({ method: 'cash', wallet_kind: 'valu' }), '');
   console.log('PASS account breakdown UI: chart «تفصيل» (1115 rows + other, unset receipts propose/review with maker≠checker, doctors), Esc closes, «أنهي محفظة؟» only for wallet and required, kind stripped from every RPC and saved after a reception collect, movements «محفظة — فودافون كاش».');
 })().catch(e => { console.error(e); process.exit(1); });

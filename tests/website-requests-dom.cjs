@@ -17,7 +17,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   const calls = [];
   w.SSMPDDb = { client: { rpc: (name, args) => { calls.push([name, args]); if (name === 'website_requests_list') return Promise.resolve({ data: rows }); if (name === 'website_requests_mark') return Promise.resolve({ data: { ok: true } }); return Promise.resolve({ error: { message: 'x' } }); } } };
   w.SSMPDAuth = { currentAdmin: { role: 'reception' } }; w.SSMPDRoles = { hasAnyRole: (a, rs) => rs.includes(a.role) };
-  w.eval(fs.readFileSync('assets/js/website-requests.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/content/website-requests.js', 'utf8'));
   const host = d.getElementById('host');
   w.SSMPDWebsiteRequests.decorate({ data: { workspace: { mode: 'trial' } }, workspace: 'ws0', host }); assert(!d.getElementById('website-requests-rx'), 'nothing for a trial workspace');
   w.SSMPDAuth.currentAdmin = { role: 'designer' }; w.SSMPDWebsiteRequests.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws1', host }); assert(!d.getElementById('website-requests-rx'), 'nothing for other roles');
@@ -29,6 +29,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   assert.deepEqual(['contact', 'job', 'partner'].map(k => tile(k).querySelector('b').textContent), ['اتصل بنا', 'وظايف وتدريب', 'شراكات']);
   assert.deepEqual(['contact', 'job', 'partner'].map(k => tile(k).querySelector('.wr-n').textContent), ['6', '2', '0'], 'job tile includes internships');
   assert(tile('contact').textContent.includes('2 جديد') && tile('job').textContent.includes('1 جديد') && tile('partner').textContent.includes('مفيش جديد') && tile('partner').querySelector('.wr-zero'), 'zero is muted');
+  assert(tile('contact').classList.contains('is-new') && tile('job').classList.contains('is-new') && !tile('partner').classList.contains('is-new'), 'groups with NEW requests are lit, zero stays plain');
   // list popup
   tile('contact').click(); let pop = () => box.querySelector('.wr-pop');
   assert(pop() && pop().querySelector('h3').textContent === 'طلبات «اتصل بنا»' && pop().querySelector('.wr-x'), 'popup with ✕');

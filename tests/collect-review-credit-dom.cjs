@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-29 (photo of «تسجيل تحصيل» → «راجع قبل ما تحصّل»: «إجمالي الزيارات 360 · اتدفع قبل كده 0 · الباقي عليه 360 · رصيد مقدم 600»
 // — «عايز زرار استخدام الرصيد جنب رصيد المريض في الشاشة دي»). Real reception screen + real server functions (PGlite), RECEPTION member:
 // opened the way the «تشغيل اليوم» visit card does (collect-invoice for the visit invoice) and the «درجي» way (collect + pick the patient):
@@ -32,7 +33,7 @@ w.SSMPDDb={receptionWorkspaces:()=>rpc('clinic_reception_workspaces'),receptionB
 const pressed=[];let lastCtx=null;
 w.SSMPDTodayOps={context:()=>lastCtx,actions:aid=>aid===app?[{name:'visit_reopen',id:aid,label:'إعادة فتح الزيارة'},{name:'arrive',id:aid,label:'وصل'}]:[],
  press:(name,aid)=>{pressed.push([name,aid]);lastCtx.modal('إعادة فتح الزيارة قبل التحصيل','<p>تأكيد</p>',()=>Promise.resolve({}));return true;}};
-for(const file of ['reception-controls','reception-services','reception-collect-once','reception-collect-review','reception-workspace'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
+for(const file of ['reception/reception-controls','reception/reception-services','reception/reception-collect-once','reception/reception-collect-review','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
 const P=w.SSMPDReceptionModules.panel;w.SSMPDReceptionModules.panel=(s,c)=>{lastCtx=c;return P(s,c);};
 const q=s=>w.document.querySelector(s),click=s=>{assert(q(s),'missing '+s);q(s).click();},set=(n,v)=>{const el=q('.rx-modal [name="'+n+'"]');assert(el,n);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}));},
  wait=async(f,why)=>{for(let n=0;n<300;n++){if(f())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout '+(why||'')+': '+(q('.rx-modal')||w.document.body).textContent.slice(0,300));};

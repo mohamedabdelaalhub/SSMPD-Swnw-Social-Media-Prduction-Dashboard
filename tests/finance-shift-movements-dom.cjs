@@ -2,7 +2,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
-w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance-shift-movements.js','utf8'));
+w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));
 const mv=[{at:'2026-11-15T07:14:00Z',cashier_name:'منى',register_name:'خزينة ١',direction:'in',kind:'self',title:'مريض تجربة ١',detail:'كشف · ملف P-1',method:'cash',reference:'R-1',amount:500},
  {at:'2026-11-15T07:40:00Z',cashier_name:'منى',register_name:'خزينة ١',direction:'in',kind:'insurance',title:'مريض تجربة ٢',detail:'جلسة',method:'pos',reference:'VISA 1',amount:150,insurance:{payer:'شركة تأمين (تجربة)',claim:350,total:500,cover:70}},
  {at:'2026-11-15T08:32:00Z',cashier_name:'أحمد',register_name:'خزينة ٢',direction:'in',kind:'self',title:'مريض تجربة ٣',detail:'باكج',method:'instapay',reference:'IP-1',amount:600},
@@ -21,7 +21,7 @@ host.querySelector('[data-mv-filter="ins"]').click();assert.equal(host.querySele
 host.querySelector('[data-mv-filter="pos"]').click();assert.equal(host.querySelectorAll('.mv-row').length,2,'card incl. the corrected receipt');
 // Excel export via SheetJS when present (filtered rows), CSV fallback otherwise
 let written=null;w.XLSX={utils:{aoa_to_sheet:a=>({a}),book_new:()=>({}),book_append_sheet:(wb,ws,n)=>{wb.ws=ws;wb.n=n;}},writeFile:(wb,name)=>{written={wb,name};}};
-host.querySelector('[data-mv-export="xlsx"]').click();assert(written&&/\.xlsx$/.test(written.name));const aoa=written.wb.ws.a;assert.equal(aoa.length,3,'header + 2 filtered rows');assert.equal(aoa[0][6],'النوع');assert.equal(aoa[1][7],'شركة تأمين (تجربة)');assert.equal(aoa[2][10],'نقدي ← فيزا');
+host.querySelector('[data-mv-export="xlsx"]').click();assert(written&&/\.xlsx$/.test(written.name));const aoa=written.wb.ws.a;assert.equal(aoa.length,3,'header + 2 filtered rows');assert.equal(aoa[0][10],'النوع');assert.equal(JSON.stringify(aoa[0].slice(4,9)),JSON.stringify(['اسم المريض','القسم','الطبيب','جهة التعاقد','المريض / البيان']));assert.equal(aoa[1][11],'شركة تأمين (تجربة)');assert.equal(aoa[2][14],'نقدي ← فيزا');assert.equal(aoa[1][4],'مريض تجربة ٢','old payload: a receipt title is its patient');
 assert.equal(written.wb.Workbook.Views[0].RTL,true);
 delete w.XLSX;let blob=null;w.URL.createObjectURL=b=>{blob=b;return 'blob:x';};w.URL.revokeObjectURL=()=>{};
 host.querySelector('[data-mv-export="xlsx"]').click();assert(blob);const bytes=new Uint8Array(await blob.arrayBuffer());assert.deepEqual([...bytes.slice(0,3)],[0xEF,0xBB,0xBF],'CSV starts with a BOM for Excel');assert((await blob.text()).includes('"المبلغ"'));

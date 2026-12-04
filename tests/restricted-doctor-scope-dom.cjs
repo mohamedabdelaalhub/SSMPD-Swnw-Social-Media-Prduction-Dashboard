@@ -23,7 +23,7 @@ const boot=async(role,extra)=>{const d=new JSDOM('<main id="root"></main>',{url:
  w.SSMPDAuth={currentAdmin:{id:'me',role}};w.SSMPDRoles={canSeeTab:()=>true};const sent=[];
  const s=JSON.parse(JSON.stringify(snap));Object.assign(s,extra||{});
  w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(s)),receptionCommand:async(ws,a,p)=>{sent.push({a,p});return {id:'new'};},client:{rpc:async(n)=>n==='clinic_reception_booking_readiness'?{data:rd,error:null}:{data:null,error:{message:'x'}}}};
- w.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
  const q=x=>w.document.querySelector(x),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed');};
  w.SSMPDReception.render(q('#root'));await wait(()=>q('[data-rx-section]'));const skip=q('[data-guide-skip]');if(skip)skip.click();
  return {w,q,wait,errors,sent};};
@@ -47,7 +47,7 @@ const boot=async(role,extra)=>{const d=new JSDOM('<main id="root"></main>',{url:
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date(Date.now()+86400e3+3600e3));set(form.elements.day,day);
  await wait(()=>form.elements.starts_at&&[...form.elements.starts_at.options||[]].some(o=>o.value));
  const t=[...form.elements.starts_at.options].find(o=>o.value);set(form.elements.starts_at,t.value);
- q('.rx-modal form [type=submit]').click();await wait(()=>sent.length);
+ (()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),x=q('.rx-modal [name=source]');if(b&&x&&!x.value)b.click();})();/* owner 2026-12-02: booking source required */q('.rx-modal form [type=submit]').click();await wait(()=>sent.length);
  assert.equal(sent[0].a,'book');assert.equal(sent[0].p.provider_id,'dalia');assert.equal(sent[0].p.service_id,'lz');
  assert.deepEqual(errors,[]);
  // 2) the same doctor without a restriction map = today's behaviour
@@ -60,12 +60,12 @@ const boot=async(role,extra)=>{const d=new JSDOM('<main id="root"></main>',{url:
  assert.deepEqual(errors,[]);}
 // 3) arrival picker of a «الخدمة تتحدد عند الحضور» booking (service-later module, same data)
 {const d=new JSDOM('<div id="m"><form><p>x</p><label>نوع الزيارة<select name="encounter_type"><option value="checkup">كشف</option></select></label></form><button type="submit">تسجيل</button></div>',{runScripts:'outside-only'}),w=d.window;
- w.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));
  const data=JSON.parse(JSON.stringify(snap));w.SSMPDServiceLater.arrival(w.document.getElementById('m'),later,{data});
  const list=[...w.document.querySelectorAll('[name="service_id"] option')].filter(o=>o.value).map(o=>o.value).sort();
  assert.deepEqual(list,['kj','lz','ort'],'arrival list: her laser + basic + ortho only — got '+JSON.stringify(list));
  const free=JSON.parse(JSON.stringify(snap));delete free.provider_restricted;const d2=new JSDOM(d.serialize().replace(/<div class="rx-sl-arrive"[\s\S]*?<\/div>/,''),{runScripts:'outside-only'});
- d2.window.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));d2.window.document.querySelectorAll('.rx-sl-arrive').forEach(e=>e.remove());
+ d2.window.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));d2.window.document.querySelectorAll('.rx-sl-arrive').forEach(e=>e.remove());
  d2.window.SSMPDServiceLater.arrival(d2.window.document.getElementById('m'),later,{data:free});
  assert([...d2.window.document.querySelectorAll('[name="service_id"] option')].some(o=>o.value==='peel'),'without restriction: every department service');}
 // 4) readiness modal (manager view): the restricted note

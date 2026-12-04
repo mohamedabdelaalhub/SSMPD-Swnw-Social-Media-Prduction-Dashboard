@@ -1,0 +1,46 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خزن الفروع</title>
+<link rel="stylesheet" href="_base.css"><style>
+.two{grid-template-columns:1fr 1fr}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bh h2{margin:0;font-size:18px;color:var(--blue)}
+.tot{display:flex;justify-content:space-between;padding-top:10px;border-top:2px solid var(--blue);font-weight:700}
+.tot span:last-child{direction:ltr;color:var(--blue)}
+.ib td:first-child{width:45%}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+</style></head><body><div class="wrap grid">
+<div class="top"><h1>الخزن <span class="tag">تصور — أرقام تجريبية</span></h1><button class="back" title="رجوع">→</button></div>
+<div class="pills"><button class="pill on">كل الفروع <b>7</b></button><button class="pill">سونو حدائق الأهرام <b>4</b></button><button class="pill">زمزم <b>3</b></button></div>
+
+<div class="grid two">
+ <div class="card grid">
+  <div class="bh"><h2>سونو حدائق الأهرام</h2><span class="chip">الموجود النهارده — زي ما هو</span></div>
+  <table><tr><th>الخزنة</th><th class="hide-m">النوع</th><th style="text-align:left">الرصيد</th></tr>
+   <tr><td>الخزينة الرئيسية — سونو</td><td class="hide-m">رئيسية</td><td class="n">62,300.00</td></tr>
+   <tr><td>خزينة تحصيل باسم المالك</td><td class="hide-m">تحصيل</td><td class="n">8,150.00</td></tr>
+   <tr><td>خزينة الاستقبال 1</td><td class="hide-m">تحصيل</td><td class="n">3,420.00</td></tr>
+   <tr><td>خزينة الاستقبال 2</td><td class="hide-m">تحصيل</td><td class="n">1,775.00</td></tr>
+  </table>
+  <div class="tot"><span>إجمالي خزن سونو</span><span>75,645.00</span></div>
+ </div>
+ <div class="card grid">
+  <div class="bh"><h2>زمزم</h2><span class="chip z">جديد</span></div>
+  <table><tr><th>الخزنة</th><th class="hide-m">النوع</th><th style="text-align:left">الرصيد</th></tr>
+   <tr><td>الخزينة الرئيسية — زمزم</td><td class="hide-m">رئيسية</td><td class="n">41,000.00</td></tr>
+   <tr><td>خزينة مكتب الدخول</td><td class="hide-m">تحصيل</td><td class="n">12,600.00</td></tr>
+   <tr><td>خزينة الطوارئ</td><td class="hide-m">تحصيل</td><td class="n">2,350.00</td></tr>
+  </table>
+  <div class="tot"><span>إجمالي خزن زمزم</span><span>55,950.00</span></div>
+ </div>
+</div>
+
+<div class="card grid">
+ <div class="bh"><h2>الحساب الجاري بين الفروع</h2><span class="chip g">لازم يطلع صفر على مستوى الشركة</span></div>
+ <table class="ib"><tr><th>الحركة</th><th class="hide-m">التاريخ</th><th style="text-align:left">على سونو</th><th style="text-align:left">على زمزم</th></tr>
+  <tr><td>تحويل مريض من سونو لزمزم (تحاليل)</td><td class="hide-m n">2026-12-10</td><td class="n">1,200.00</td><td class="n">-1,200.00</td></tr>
+  <tr><td>نقل أصناف من مخزن سونو لزمزم</td><td class="hide-m n">2026-12-12</td><td class="n">3,500.00</td><td class="n">-3,500.00</td></tr>
+  <tr><td>موظف مشترك — نصيب زمزم من المرتب</td><td class="hide-m n">2026-12-31</td><td class="n">2,000.00</td><td class="n">-2,000.00</td></tr>
+ </table>
+ <div class="tot"><span>الرصيد: زمزم مديونة لسونو بـ</span><span>6,700.00</span></div>
+ <p class="note">كل حركة بين الفرعين بتتسجل في الاتنين مرة واحدة بقيد واحد، فمجموع الفرعين دايماً صفر. التسوية بتحويل فلوس فعلي من خزنة لخزنة باعتماد شخص تاني.</p>
+</div>
+</div></body></html>

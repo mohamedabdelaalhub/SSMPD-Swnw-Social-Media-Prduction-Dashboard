@@ -1,0 +1,6 @@
+-- Wrapper for tests/cbc-service-live-rollback.sql. While the migration's sono_price is still 0, the dry run uses TEST_PRICE (below);
+-- once the owner's price is in the migration, it is used as is. Run from the repository root:
+--   psql -v ON_ERROR_STOP=1 -f tests/cbc-service-run.psql
+\set body `sed '/^begin;$/d;/^commit;$/d; s/sono_price constant numeric := 0;/sono_price constant numeric := 150;  -- TEST_PRICE (dry run only)/' supabase/migrations/20261201010000_cbc_service.sql`
+\set rb `sed '/^begin;$/d;/^commit;$/d' supabase/rollbacks/20261201010000_cbc_service.rollback.sql`
+\i tests/cbc-service-live-rollback.sql

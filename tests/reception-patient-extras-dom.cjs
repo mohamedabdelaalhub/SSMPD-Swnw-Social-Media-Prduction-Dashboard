@@ -7,7 +7,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
   if(a.p_action==='get')return {data:profile};if(a.p_action==='board')return {data:{extras:{ap1:{home:true,address:{area:'حدائق',building:'45',floor:'3',apartment:'12',maps_url:'https://maps.app.goo.gl/x1'},note:'كرسي متحرك',patient_note:'بعد العصر'}}}};
   if(a.p_action==='note_requests')return {data:[{id:'q1',file_no:'F1',patient:'مريضة',old_note:'قديمة',new_note:null,reason:'اتدفع',requested_by:'دينا'}]};return {data:{ok:true}};}}};
  let opened='';w.open=(u)=>{opened=u;return null;};w.alert=()=>{};
- w.eval(fs.readFileSync('assets/js/reception-patient-extras.js','utf8'));const X=w.SSMPDReceptionExtras;
+ w.eval(fs.readFileSync('assets/js/reception/reception-patient-extras.js','utf8'));const X=w.SSMPDReceptionExtras;
  const form=w.document.createElement('form');form.innerHTML='<section class="rx-card"><label><select name="patient_id"><option value="">—</option><option value="p1">مريضة</option></select></label></section><section class="rx-card"><select name="service_id"><option value="">—</option><option value="s1">عيادة</option><option value="s2">جلسة منزلية</option></select></section><section class="rx-card"></section>';
  w.document.body.appendChild(form);
  const data={patients:[{id:'p1',phone:'01012345612'}],services:[{id:'s1',is_home:false},{id:'s2',is_home:true}]};

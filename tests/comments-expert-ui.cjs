@@ -43,7 +43,7 @@ async function open(browser, width, role) {
       functions: { invoke: async (n, p) => { apiCalls.push({ kind: 'function', name: n, payload: p }); return { data: { ok: true, text: 'رد مقترح جديد' } }; } }
     } };
   }, role);
-  await page.addScriptTag({ path: 'assets/js/render-comments.js' });
+  await page.addScriptTag({ path: 'assets/js/content/render-comments.js' });
   await page.evaluate(() => SSMPDRenderComments.render(document.querySelector('main')));
   await page.waitForSelector('.cm-inbox');
   return { page, errors };

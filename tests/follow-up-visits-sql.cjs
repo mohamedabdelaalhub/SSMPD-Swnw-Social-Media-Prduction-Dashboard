@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128160000 «متابعة» (owner approved 2026-11-28): real reception server functions (PGlite). Rules per service by finance / manager only;
 // executing a service with a rule opens N included follow-ups with the SAME doctor; booking an included follow-up = 0 at arrival, doctor fee 0;
 // a paid follow-up = settings fee (100) with the doctor's «كشف» percent; expiry → fee directly; «طلب مدّ» 1..3 days approved by ANOTHER person;

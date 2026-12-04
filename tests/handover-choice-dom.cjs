@@ -15,7 +15,7 @@ w.SSMPDDb={financeTreasuryCommand:async(a,p,k)=>{tcalls.push([a,p,k]);return {id
  if(a.p_action==='options')return {data:{shift:{id:'s1',register:'خزينة منار',cash:1800,available:1800},colleagues:cols,main:main,main_pending:pending}};
  if(a.p_action==='request')return {data:{id:'h1',to_name:'مازن',amount:a.p_payload.amount}};
  return {data:null};}}};
-w.eval(fs.readFileSync('assets/js/peer-handover.js','utf8'));w.eval(fs.readFileSync('assets/js/reception-shift-reminder.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));w.eval(fs.readFileSync('assets/js/reception/reception-shift-reminder.js','utf8'));
 const q=s=>w.document.querySelector(s),wait=async(fn,what)=>{for(let n=0;n<400;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed: '+what)};
 w.SSMPDShiftReminder.refresh();await wait(()=>q('[data-shift-fab]'),'green safe');
 const openChoice=async()=>{q('[data-shift-fab]').click();await wait(()=>q('[data-shift-reminder] [data-shift-peer]'),'«ورديتك مفتوحة»');

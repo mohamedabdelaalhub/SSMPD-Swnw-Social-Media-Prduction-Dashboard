@@ -28,7 +28,7 @@ const root=path.join(__dirname,'..'),read=n=>fs.readFileSync(path.join(root,'ass
  const admins=[{id:'me',name:'م',email:'o@example.invalid',role:'super_admin',active:true,user_id:'u1'}],calls=[];
  w.SSMPDAuth={currentAdmin:{id:'me',role:'super_admin'}};w.SSMPDRoles={ALL:{super_admin:'سوبر أدمن'},label:r=>r};w.confirm=()=>false;w.alert=()=>{};w.SSMPDToast={show:()=>{}};
  w.SSMPDDb=new Proxy({listAdmins:async()=>admins,getAppSettings:async()=>null,listBrandLogos:async()=>[]},{get:(t,k)=>t[k]||((...a)=>{calls.push(String(k));return Promise.resolve();})});
- w.eval(read('legal-docs'));w.eval(read('admin-workspace'));w.eval(read('render-admin'));w.SSMPDRenderAdmin.render(host);await tick();
+ w.eval(read('contracts/legal-docs'));w.eval(read('management/admin-workspace'));w.eval(read('render-admin'));w.SSMPDRenderAdmin.render(host);await tick();
  const card=d.querySelector('[data-admin-view=legal]');assert.ok(card,'legal card exists on the admin home');assert.equal(card.textContent.includes('المستندات القانونية'),true);
  assert.equal(d.querySelectorAll('.aw-section-card').length,7,'6 existing cards + 1 legal');
  card.click();const panel=d.querySelector('[data-admin-panel=legal]');assert.equal(panel.hidden,false);
@@ -46,7 +46,7 @@ const root=path.join(__dirname,'..'),read=n=>fs.readFileSync(path.join(root,'ass
  // 3. Without the module the admin panel is unchanged (6 cards, no legal panel).
  const d2=new JSDOM('<main></main>',{url:'https://example.invalid/',runScripts:'outside-only'}),w2=d2.window;w2.HTMLElement.prototype.scrollIntoView=function(){};
  w2.SSMPDAuth=w.SSMPDAuth;w2.SSMPDRoles=w.SSMPDRoles;w2.confirm=()=>false;w2.alert=()=>{};w2.SSMPDToast=w.SSMPDToast;w2.SSMPDDb=new Proxy({listAdmins:async()=>admins,getAppSettings:async()=>null,listBrandLogos:async()=>[]},{get:(t,k)=>t[k]||(()=>Promise.resolve())});
- w2.eval(read('admin-workspace'));w2.eval(read('render-admin'));const h2=w2.document.querySelector('main');w2.SSMPDRenderAdmin.render(h2);await tick();
+ w2.eval(read('management/admin-workspace'));w2.eval(read('render-admin'));const h2=w2.document.querySelector('main');w2.SSMPDRenderAdmin.render(h2);await tick();
  assert.equal(w2.document.querySelectorAll('.aw-section-card').length,6);assert.equal(w2.document.querySelector('[data-admin-view=legal]'),null);
  console.log('legal-docs-dom OK');
 })().catch(e=>{console.error(e);process.exit(1);});

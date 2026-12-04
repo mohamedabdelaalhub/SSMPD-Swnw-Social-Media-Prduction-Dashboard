@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const data={settings:{pay_enabled:false,task_tolerance_pct:20,repeat_count:3,alert_minutes:60},me_person:'p1',people:[{id:'p1',name:'أنا'},{id:'p2',name:'موظف تاني باسم طويل جدًا جدًا جدًا جدًا جدًا جدًا'}],
  my_tasks:[{id:'t1',title:'مهمة بعنوان طويل جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا'}],mine:[],to_review:[],report:[],repeaters:[],is_hr:true,can_settings:true};
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"></head><body><main style="padding:12px"><div id="host"></div></main><script>
-window.SSMPDDb={client:{rpc:async()=>({data:${JSON.stringify(data)},error:null})}};</script><script src="/assets/js/hr-overtime.js"></script></body></html>`;
+window.SSMPDDb={client:{rpc:async()=>({data:${JSON.stringify(data)},error:null})}};</script><script src="/assets/js/hr/hr-overtime.js"></script></body></html>`;
 (async()=>{const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];if(u==='/'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(html);}const p=path.join(root,u);if(!p.startsWith(root)||!fs.existsSync(p)){res.statusCode=404;return res.end();}res.end(fs.readFileSync(p));}).listen(0);
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{for(const width of [390,360,1280]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://localhost:'+server.address().port);

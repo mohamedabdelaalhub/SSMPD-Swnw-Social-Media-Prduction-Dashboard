@@ -24,7 +24,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
  w.SSMPDReceptionModules={sections:()=>[['journey','x','y']],panel:()=>'<p>j</p>'};return {w,calls};}
 (async()=>{
  const {w,calls}=mk({settings:true});const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)];
- w.eval(fs.readFileSync('assets/js/nursing-day-ops.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js','utf8'));
  const M=()=>w.SSMPDReceptionModules,live={workspace:'w1',data:{workspace:{mode:'live'}}};
  assert(M().sections(live).some(r=>r[0]==='nursing'&&r[1]==='تشغيل اليوم — التمريض'),'nursing section added');
  q('#h').innerHTML=M().panel('nursing',live);
@@ -69,14 +69,14 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
  assert.deepEqual(calls.find(c=>c[1]==='settings_save')[2],{admin_id:'u1',section_override:'dental'});
  w.close();
  // settings hidden on permission error
- { const {w,calls}=mk();w.eval(fs.readFileSync('assets/js/nursing-day-ops.js','utf8'));w.document.querySelector('#h').innerHTML=w.SSMPDReceptionModules.panel('nursing',{workspace:'w1',data:{workspace:{mode:'live'}}});
+ { const {w,calls}=mk();w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js','utf8'));w.document.querySelector('#h').innerHTML=w.SSMPDReceptionModules.panel('nursing',{workspace:'w1',data:{workspace:{mode:'live'}}});
   for(let i=0;i<100&&!w.document.querySelector('[data-nd-card]');i++)await sleep(10);await sleep(50);assert(!w.document.querySelector('[data-nd-ex]'),'no section change without settings access');assert(w.document.querySelector('[data-nd-staff]'),'nurses still see the presence board');w.close(); }
  // trial renders nothing
- { const {w,calls}=mk();w.eval(fs.readFileSync('assets/js/nursing-day-ops.js','utf8'));const t={workspace:'w1',data:{workspace:{mode:'trial'}}};
+ { const {w,calls}=mk();w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js','utf8'));const t={workspace:'w1',data:{workspace:{mode:'trial'}}};
   assert.equal(w.SSMPDReceptionModules.panel('nursing',t),'');assert(!w.SSMPDReceptionModules.sections(t).some(r=>r[0]==='nursing'));await sleep(50);assert.equal(calls.length,0);w.close(); }
  // doctor strip
  { const tri={status:'recorded',nurse_name:'ممرضة س',recorded_at:NOW,bp_sys:160,bp_dia:100,pulse:88,temp_c:36.8,spo2:97,weight_kg:82,sugar_mgdl:110,chronic_diseases:['سكر','ضغط'],allergies:'بنسلين',chief_complaint:'ألم ضهر',nursing_note:'أخد الدواء'};
-  const {w,calls}=mk({roles:['sono_doctor'],triage:tri});w.eval(fs.readFileSync('assets/js/nursing-triage-strip.js','utf8'));
+  const {w,calls}=mk({roles:['sono_doctor'],triage:tri});w.eval(fs.readFileSync('assets/js/patients/nursing-triage-strip.js','utf8'));
   w.document.querySelector('#h').innerHTML='<div class="journey-board"><article class="journey-card is-open" data-appointment="a1"><div class="journey-card-detail"><div class="journey-card-actions"></div></div></article></div>';
   w.SSMPDReceptionModules.panel('journey',{workspace:'w1',data:{workspace:{mode:'live'}}});
   for(let i=0;i<100&&!w.document.querySelector('[data-nts]');i++)await sleep(10);
