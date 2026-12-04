@@ -77,8 +77,9 @@ jobs:
         run: npm test
 
   # One check named "tests", green only when every shard is green (keeps the old check name for reviews/merges).
+  # Not run when the whole run was cancelled (a newer push to the PR), so a superseded run never shows a red "tests".
   tests:
-    if: always()
+    if: ${{ !cancelled() }}
     needs: tests-shard
     runs-on: ubuntu-24.04
     timeout-minutes: 5
