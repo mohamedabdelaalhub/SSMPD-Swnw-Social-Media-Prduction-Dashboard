@@ -46,10 +46,40 @@ chat's apply log is the source of truth.
 - Shifts tab (work schedules + on-time/late board) — #428; attendance hub (Now / Shifts / Reports) — #432, #433.
 - Shift swaps with colleague acceptance and four-eyes approval — #492.
 - Weekly day off («إجازة أسبوعية») — #661.
-- **Flexible shifts** — #936 (mig `20261127130000_hr_flex_shifts`, help 328): quick one-day
-  shift («+» on an empty day) and shifts that follow a doctor's live availability. Precedence
-  swap > quick > doctor > weekly. Extra rest-day shift adds one `absence_day` to payroll.
-  Clock-pinned test fix — #1015.
+- **Flexible shifts** — #936, merged inside #944 (d5e02ae7). Migration
+  `20261127130000_hr_flex_shifts.sql` **applied to live 2026-11-27 14:07Z** (live md5
+  `62be88eac10b06cb5dc8ac8ecb2307c2`). Help `hr-flex-shifts` (328); `hr-work-schedule` and
+  `nursing-day-ops` updated. Mockup `docs/ui-references/mockups/hr-flex-shifts.html`
+  (+ `-desktop.png` / `-mobile.png`). Last live dry-run PASS (`mc7dry936c`). Clock pinned in
+  the DOM test by #1015 (#1014 closed unmerged as duplicate).
+  - Tables: `clinic_people.flex_links` (person → `provider_ids` or department; `before_min`,
+    `after_min`, `split_gap_min`, `grace_minutes`, `valid_from/to`), `clinic_people.day_shifts`
+    (one row per period; `source` `quick`|`doctor`; `extra`, `active`, `cancel_reason`
+    `doctor_off`|`doctor_changed`), `clinic_people.flex_saved_defs` (original bodies for rollback).
+  - Doctor shifts come from live `clinic_reception.availability` (walk-in excluded). Refreshed
+    by a statement trigger on availability (errors → warnings, so booking never fails), cron
+    `ssmpd-hr-flex-refresh` 00:20 for 28 days ahead, and `flex_save/stop/refresh`. A shift
+    **freezes 2 h before its start**; after that it is only removed if the doctor is cancelled
+    and the person has not punched in.
+  - Attendance: the innermost layer `attendance_eval_before_closures` is wrapped; the old one
+    is now `attendance_eval_before_day_shifts`. Precedence swap > quick > doctor > weekly.
+    Linked person + no doctor that day = **no row at all** (not absent). Lateness = first period
+    + return from the break (only if they punched out in it). `template_id` null; name
+    «وردية اليوم» (orange) or «حسب الطبيب» (blue).
+  - Payroll: `public.hr_payroll_calculate` wrapped; old = `clinic_people.payroll_before_flex_shifts`;
+    returns `extra_days`, `extra_days_pay`.
+  - Notifications (owner «خلي الإشعار يتعمل»): `clinic_people.flex_notices()` — «الطبيب لغى يوم …»,
+    «اتحطتلك وردية …», «اتلغت ورديتك …» — merged in
+    `clinic_finance.home_inbox_before_unread_daily` (old = `home_inbox_before_flex_shifts`);
+    type `hr_shift`, key `hr_shift:<id>:on|off`, last 7 days, never to the person who made the change.
+  - RPC `public.hr_day_shift(action, payload)`: month / quick_save / quick_cancel / providers /
+    preview / flex_save / flex_stop / refresh. Quick shift: HR or the direct manager
+    (`overtime_can_review`), never for oneself; today → +60 days; HR alone may go 3 days back.
+    Doctor link: HR only. Refused on approved leave, official holiday, a swap day, or a day that
+    already has a shift; length 1–16 h.
+  - UI: `hr-work-schedule.js` («⋯» → «مواعيد العمل», «+» on empty days, «نوع الوردية», the form
+    keeps its values on a server refusal), `nursing-day-ops.js` («اعمل وردية النهارده»),
+    `hr-shifts.js` («حسب تواجد الطبيب» pill), `personal-home.js` (🗓 icon).
 
 ### Fingerprint attendance and payroll
 - Fingerprint becomes the basis of payroll attendance — #477 (`hr_attendance_from_punches`).
@@ -65,7 +95,14 @@ chat's apply log is the source of truth.
 - Employee debt «على حساب الموظف — يتخصم من المرتب» — #906; reschedule instalments — #927.
 - Insurance / salary tax / end-of-service settlements as cards in accounts — #394, #982.
 
-### Targets, commitment, incentives (mig `20261201200000/210000/220000`, help 423)
+### Targets, commitment, incentives (mig `20261201200000/210000/220000`, help 423 → 423d)
+Merged: #1040 (eef0ba7), #1041 (47276fe), #1047 (52424a9). All three live dry-runs passed (all
+`t`) before apply. Main chat said it would apply `20261201220000` + the owner's numbers script
+with #1047 — **verify** on live: `to_regprocedure('public.staff_targets_for_admin(uuid,text,date)')`
+is not null, and `report_targets` has rows with
+`note = 'أرقام البداية من المالك وبتزيد كل شهر 2026-12-01'`.
+Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, mounted in
+`personal-home.js` (slot `[data-staff-targets]`, `mountHome`).
 - #1040: targets reuse `public.report_targets` (editor proposes, owner approves); metrics for
   reception, nursing, customer service and the center; prorated by actual work days;
   commitment scan cron `staff-commitment-daily` (04:20 Cairo); deductions never automatic —
@@ -76,8 +113,39 @@ chat's apply log is the source of truth.
   of the last month's salary); quiet day judged against colleagues in the same shift
   (`peer_min_cases` = 3); ladder per quarter: warning, warning, ½ day, 1 day, 2 days, then
   «فصل مقترح» (never executed); explicit quarter / year targets (`report_targets.period`);
-  owner's starting targets script `supabase/activation/staff-targets-owner-2026-12.sql`.
-  Apply order: dry-run → `20261201220000` → starting-targets script.
+  owner's starting targets script `supabase/activation/staff-targets-owner-2026-12.sql`
+  (md5 `52f4b7b0b20c2a85a83bee5e17ac872d`). Apply order: dry-run → `20261201220000` → script.
+- Server design in short:
+  - «Case» = reception `visits.opened_by` (live workspace); nursing `orders` completed with
+    `executed_by`; customer service `public.lead_attempts.employee_id`. Days =
+    `clinic_reception.business_day` (04:00 cutoff).
+  - Metrics `reception_arrivals/collected`, `nursing_services/revenue`, `cs_lead_attempts/cs_revenue`;
+    center = `branch_visits/branch_revenue`. A role target applies per employee; an `admin_id`
+    target wins. Monthly target carries forward until changed (`staff_target_for`); explicit
+    quarter/year (`staff_target_period_for`) beats the sum of months.
+  - Proration: personal target = target × work days ÷ shift days; day cache
+    `staff_commit_day_status` (with `shift_start/end`) and `staff_commit_days`.
+  - Card: `staff_targets_my` (wrapper) → `staff_targets_for_admin`. Board: `staff_targets_board`
+    (targets / people / warnings & deductions / incentives due) for owner, GM, super admin, HR
+    (`clinic_people.manage` or approver).
+  - Incentive basis = the lower of count % and amount % (`incentive_basis = both`).
+  - Settings `public.staff_commitment_settings`: `peer_min_cases`, `deduction_cap_days` (empty —
+    owner sets it after the legal adviser), `week_calendar_days = 7`, `week_extra_steps`,
+    `start_day`, `enabled_depts`, `incentive_basis`, incentive %. `quiet_day_visits` is obsolete
+    (kept, marked replaced). `staff_target_incentives` table + its RPC actions are unused but
+    kept (rule 11).
+- Owner's starting numbers (44 monthly rows, last value carries forward):
+  - Reception arrivals/person 50, 60, 70, 80, 90, from May 2027 100; collected 17000, 25000,
+    33000, 42000, 50000, from May 60000.
+  - Nursing services 30, 45, 60, 75, 90, from May 100; revenue same as reception collection.
+  - Customer service attempts 100 from December; collected 10000, 20000, 30000, 40000, 50000,
+    from May 60000.
+  - Branch visits 150, 180, 210, 240, 270, from May 300; net 50000, 75000, 100000, 125000,
+    150000, 175000 (May), from June 200000.
+  - No explicit quarter/year target. The owner's full target sheet (Google Sheet
+    `1QjYd3XEVPlQame1Siw1fj78avSt4JeeqoeZ1RHt36jQ`): reception / nursing / customer service
+    100 / 300 / 1200 count and 60000 / 180000 / 720000 amount (month / quarter / year); branch
+    300 / 900 / 4000 visits and 200000 / 600000 / 2500000 net.
 
 ### Custody
 - Custody register (phase 1 of offboarding) — #386; one primary action + ⋯ — #838.
@@ -91,13 +159,35 @@ chat's apply log is the source of truth.
   penalty exist. A general appraisal / penalties register is not built.
 - Open PRs touching HR: #427 (presence v2 draft, old), #587 / #624 (training center, open),
   #1053 (money-scope PR4 — HR flags; owned by the finance-separation work).
-- Flex shifts: no notification when a doctor cancels (no HR staff notification channel); the
-  calendar shows «الطبيب لغى اليوم ده» instead.
+- Flex shifts:
+  - Hoda Hamdy (dental nursing): main chat said it would add her 27/11 shift 13:30–21:30 by hand
+    on the server — never confirmed.
+  - Dental and physio nurses still need HR to link them to their doctors from «نوع الوردية»;
+    until then they stay on the weekly schedule.
+  - Live has no employee with a qualifying direct manager (`manager_id` + login + not HR), so the
+    direct-manager path was only proven in PGlite.
+  - Extra-day pay was never proven live (no approved attendance month); PGlite only.
+  - Not built: the notice does not reach the manager; no automatic recompute when the doctor's
+    times change after the freeze.
+  - Commit 88bf366 on `main` has a wrong `Claude-Session` line (points at main chat) — info only,
+    cannot be fixed without a force-push.
+- Targets / commitment:
+  - Monthly deduction cap (labour law) not set — owner to decide with the legal adviser.
+  - Nursing does not record execution (`orders.executed_by`), so its counter is zero; if
+    colleagues are zero too the days are skipped. Execution recording must be switched on
+    before commitment is fair for nursing.
+  - Anyone without a `clinic_people.people` row or `user_id` is outside commitment; the incentive
+    shows «مفيش عقد عمل بمرتب» when there is no approved employment contract.
+  - First real cron run is after 2026-12-06 — review the first events in «التنبيهات والخصومات».
+  - Screens were tested with mocks in DOM and the RPCs with the live dry-run as real roles; no
+    real employee has used them in production yet.
 
 ## Pending owner decisions
 - Credentialing scope for Zamzam (which licences, who enters them, how early the alert, does an
   expired licence block scheduling).
 - Appraisal form and penalty list (none decided yet).
+- Monthly deduction cap (`deduction_cap_days`) — after the legal adviser.
+- Switching on nursing execution recording (owner + manager).
 
 ## Known traps
 - **Wrapped bodies.** `attendance_eval` and `hr_payroll_calculate` are wrapped layer by layer;
@@ -107,7 +197,11 @@ chat's apply log is the source of truth.
   `hr_attendance_range`, `hr_shifts_workspace`, `nurse_presence`, `staff_today`). `staff_today`
   is found dynamically in whichever nursing layer holds it.
 - Rollback of flex shifts drops `day_shifts` / `flex_links` — stored quick shifts and links are lost.
-- Extra rest-day pay uses `absence_day` and is **not** gated by the overtime switch.
+- Extra rest-day pay uses `absence_day` and is **not** gated by the overtime switch (owner «قيمة
+  اليوم الإضافي تمام»: paid only if actually worked, e.g. 200 added instead of deducted).
+- `tests/hr-flex-shifts-live-rollback.sql` SKIPs when there is no qualifying manager, no empty
+  day, or the payroll month is not approved — a SKIP is not a PASS for that part.
+- Flex shifts freeze 2 h before start; changing a doctor's times later does not move them.
 - Business day ends at **04:00** (owner 2026-11-27); commitment counts nothing before
   **2026-12-06** (clean start day).
 - Salary source = the approved employment contract (`clinic_finance.business_requests`,
@@ -126,6 +220,12 @@ chat's apply log is the source of truth.
 - Alone in the shift, or everyone low → the zero day does not count.
 - Targets: «حط أرقام البداية دي وتزيد كل شهر»; nursing and customer service see percentages only.
 - Incentive percentages are changed by the owner only.
+- Week of zeros raises the ladder one step (`week_extra_steps = 1`, confirmed); counter resets
+  every quarter; collection never affects deductions.
+- Flex shifts (2026-11-27): mockup «موافق»; a quick shift on the weekly day off asks at save,
+  default «يوم إضافي»; doctor-based staff keep a fixed salary, so a day with no doctor is
+  «مفيش شغل» — not absence, no deduction; two doctor sittings with a gap > 120 min = two
+  periods; notification in the employee's bell; extra day paid at `absence_day` when worked.
 - Employee debt: one month or instalments; approved by the finance manager or the owner, not the requester.
 - Staff discount: the employee and first-degree relatives, max 40 %, supplies at their price.
 - Mockup first, owner approval before any implementation.
