@@ -6663,6 +6663,20 @@
       "reviewed": true
     },
     {
+      "title": "المبلغ (ج.م)",
+      "labels": [
+        "المبلغ (ج.م)"
+      ],
+      "text": "المبلغ اللي هيتصرف للدكتور دلوقتي. بيبدأ بإجمالي الفواتير المحددة وتقدر تكتب أقل حسب النقدية الموجودة؛ مينفعش يزيد عن المحدد ولا عن المتاح حسب الرصيد، ولو نقدي الصافي مينفعش يزيد عن نقدية الخزنة. الباقي بيفضل مستحق في كشف الحساب.",
+      "article": "payroll",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "خدمة خارجية (مبلغ إضافي يُضاف على فاتورة المريض)",
       "labels": [
         "خدمة خارجية (مبلغ إضافي يُضاف على فاتورة المريض)"
@@ -25797,9 +25811,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2257,
-    "labels": 1652,
+    "definitions": 2258,
+    "labels": 1653,
     "files": 193,
-    "groups": 1766
+    "groups": 1767
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

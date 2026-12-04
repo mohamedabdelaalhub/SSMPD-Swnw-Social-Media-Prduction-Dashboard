@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2257,
-    "labels": 1652,
+    "definitions": 2258,
+    "labels": 1653,
     "files": 193,
-    "groups": 1766
+    "groups": 1767
   },
   "fields": [
     {
@@ -5814,6 +5814,16 @@
       "tab": "accounting",
       "article": "collections",
       "text_sha256": "86f699e6a6d037d190585ba6e797e12829620ca904b65369af181b61d25216b9"
+    },
+    {
+      "file": "finance-doctor-dues.js",
+      "label": "المبلغ (ج.م)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "payroll",
+      "text_sha256": "58b2c7fcafaef11350f89a29b6df9bf3a567b07809d40a07a2257167d2735253"
     },
     {
       "file": "finance-doctor-payout.js",
