@@ -4,8 +4,8 @@
 -- Real accounts in the live workspace dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3: the reception user Mazen (auth f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb,
 -- 'reception'), the first active 'financial_manager' (Mahmoud), 'general_manager' and 'super_admin'.
 -- Target: the live doctor with the most payable reception fee lines (paid, left > 0) whose «available now» covers the test amount.
--- Flow: reception refused (request / cash / receipt) → GM reads the cash of a fresh empty cash shift of his own (made inside this
--- transaction) and is refused a cash request above it → GM refused an amount above the ticked invoices → GM asks a PARTIAL bank payout
+-- Flow: reception refused (request / cash / receipt) → GM reads the cash of an existing open shift whose cash is reserved inside this
+-- transaction by a pending fixture payout (available 0) and is refused a cash request above it (the cash check runs before the shift owner check) → GM refused an amount above the ticked invoices → GM asks a PARTIAL bank payout
 -- (first line whole + half of the second, or half of one line) → the cut line keeps the rest payable (rx_dues + the «اصرف» screen data)
 -- → the GM cannot approve his own → the FM approves → the rest is still payable → receipt for FM / SA → SA refused above the ticked
 -- invoices → grants. Patient names are never printed.
@@ -188,7 +188,7 @@ notify pgrst, 'reload schema';
 
 -- target doctor + lines (as postgres: read-only picks)
 do $p$
-declare d text; l1 record; l2 record; avail numeric; amt numeric; sel numeric; gm uuid; reg uuid; sh uuid;
+declare d text; l1 record; l2 record; avail numeric; amt numeric; sel numeric; gm uuid; sh uuid; shcash numeric;
 begin
   select q.doctor_key into d from (
     select p.doctor_key, count(*) n, sum(x.left_fee) s
@@ -213,11 +213,21 @@ begin
     perform pg_temp.pp_put('ids', array[l1.invoice_id]::text);
   end if;
   perform pg_temp.pp_put('doctor', d); perform pg_temp.pp_put('amount', amt::text); perform pg_temp.pp_put('selected', sel::text);
-  -- a fresh EMPTY cash shift of the GM (inside this transaction only) → available cash 0
+  -- an EXISTING open cash shift (Mazen's first, else any open collection shift, else any open shift). Its available cash is
+  -- reserved inside this transaction only by one pending fixture cash payout (doctor_key 'DRY-RUN-FIXTURE') → available 0.
+  -- (A plain new register / shift is refused on live by clinic_finance.shift_assignment_guard / register_guard.)
   select id into gm from public.admins where user_id = pg_temp.pp_get('general_manager')::uuid;
-  insert into clinic_finance.registers(name, petty_limit, created_by) values ('dry-run صرف جزئي ' || left(md5(random()::text), 6), 0, gm) returning id into reg;
-  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, status) values (reg, gm, gen_random_uuid(), 0, 'open') returning id into sh;
+  select s.id into sh from clinic_finance.shifts s join clinic_finance.registers g on g.id = s.register_id
+   where s.status = 'open' and s.ended_at is null
+   order by (s.cashier_id = (select id from public.admins where user_id = pg_temp.pp_get('reception')::uuid)) desc, (g.treasury_kind = 'collection') desc, s.opened_at desc limit 1;
+  if sh is null then raise exception 'dry-run: no open finance shift on live'; end if;
   perform pg_temp.pp_put('shift', sh::text);
+  shcash := ((clinic_finance.payout_cash(sh))->>'available')::numeric;
+  perform pg_temp.pp_put('shift_cash_before', shcash::text);
+  if shcash > 0 then
+    insert into clinic_finance.doctor_payouts(doctor_key, gross, withheld, method, shift_id, reference, period_from, period_to, payload, created_by, token)
+      values ('DRY-RUN-FIXTURE', shcash, 0, 'cash', sh, 'DRY-RUN-FIXTURE', current_date, current_date, '{"dry_run":true}', gm, gen_random_uuid());
+  end if;
   perform pg_temp.pp_ok('target', 'doctor ' || d, 'a doctor with payable reception lines',
     'lines picked ' || array_length(pg_temp.pp_get('ids')::uuid[], 1) || ', selected ' || sel || ', amount ' || amt || ', available now ' || avail, amt > 0 and amt < sel);
 end
@@ -241,7 +251,7 @@ begin
 end
 $p$;
 
--- 2) GM: cash of his empty shift = 0 → a cash request is refused with the cash message
+-- 2) GM: cash of the chosen shift (reserved → 0) → a cash request is refused with the cash message
 do $p$
 declare v jsonb;
 begin
@@ -249,7 +259,8 @@ begin
     perform pg_temp.pp_as(pg_temp.pp_get('general_manager')::uuid);
     v := public.clinic_finance_doctor_payout_cash(pg_temp.pp_get('shift')::uuid);
     execute 'reset role';
-    perform pg_temp.pp_ok('cash of the chosen shift', 'general_manager', 'open shift → cash / reserved / available', v::text, (v->>'available')::numeric = 0 and (v->>'open')::boolean);
+    perform pg_temp.pp_ok('cash of the chosen shift', 'general_manager', 'open shift → cash / reserved / available = 0 after the fixture reserve',
+      'cash before ' || pg_temp.pp_get('shift_cash_before') || ' → ' || (v - 'shift_id' - 'register_name')::text, (v->>'available')::numeric = 0 and (v->>'open')::boolean);
   exception when others then execute 'reset role'; perform pg_temp.pp_ok('cash of the chosen shift', 'general_manager', 'readable', 'error ' || left(sqlerrm, 120), false); end;
   begin
     perform pg_temp.pp_as(pg_temp.pp_get('general_manager')::uuid);
