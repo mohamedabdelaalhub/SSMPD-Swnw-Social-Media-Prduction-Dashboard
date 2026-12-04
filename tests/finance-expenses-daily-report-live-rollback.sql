@@ -157,6 +157,19 @@ begin
   select p.id, p.user_id into sa, sau from pg_temp.ec_pick('super_admin', fm) p;
   select p.user_id into rcu from pg_temp.ec_pick('reception') p;
   select p.user_id into acu from pg_temp.ec_pick('accountant') p;
+  -- no accountant login without a finance role on the server: borrow an active non-finance, non-reception account and make it an
+  -- accountant inside this transaction only (rolled back with everything else), like tests/money-scope-contracts-flags-live-rollback.sql
+  if acu is null then
+    select a.user_id, a.role into acu, r from public.admins a
+     where a.active and a.user_id is not null
+       and a.role not in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception')
+       and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id
+                        and x.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception'))
+     order by a.created_at limit 1;
+    if acu is null then raise exception 'no active account to borrow as an accountant fixture'; end if;
+    update public.admins set role = 'accountant' where user_id = acu;
+    insert into _r(step, ok, detail) values ('fixture accountant', true, r || ' -> accountant (in this transaction only; no real accountant without a finance role)');
+  end if;
   if fmu is null or sau is null then raise exception 'missing a real financial manager / super admin with a login'; end if;
   foreach r in array array['financial_manager', 'reception', 'accountant'] loop
     e := case r when 'financial_manager' then fmu::text when 'reception' then rcu::text else acu::text end;
