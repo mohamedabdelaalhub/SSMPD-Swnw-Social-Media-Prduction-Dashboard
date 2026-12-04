@@ -18,7 +18,7 @@ for(const [who,data] of [['nursing',nurse],['reception',recep],['accountant',acc
  for(const f of ['assets/css/styles.css','assets/css/reception-minicards.css','assets/css/reception-visit-usage.css','assets/css/inventory-look.css'])await p.addStyleTag({path:path.join(root,f)});
  await p.evaluate(data=>{window.__calls=[];window.SSMPDToast={show:(m,k)=>window.__calls.push(['toast',m,k])};window.SSMPDAuth={currentAdmin:{id:'a1'}};
   window.SSMPDDb={client:{rpc:(n,a)=>{window.__calls.push([n,a.p_action]);if(n==='clinic_reception_visit_usage')return Promise.resolve({data:a.p_action==='list'?data:(data.can_see_cost?{status:'recorded',total_cost:3.6,can_see_cost:true}:{status:'recorded',can_see_cost:false})});return Promise.resolve({data:null});}}};},data);
- for(const f of ['assets/js/reception-minicards.js','assets/js/inventory-look.js','assets/js/reception-visit-usage.js'])await p.addScriptTag({path:path.join(root,f)});
+ for(const f of ['assets/js/reception-minicards.js','assets/js/inventory/inventory-look.js','assets/js/reception-visit-usage.js'])await p.addScriptTag({path:path.join(root,f)});
  await p.evaluate(()=>window.SSMPDVisitUsage.decorate({host:document.getElementById('host'),data:{workspace:{id:'w1',mode:'live'}}},'operations'));
  await p.waitForSelector('[data-mini="rvu"] .nums');await p.click('[data-mini="rvu"]');await p.waitForSelector('[data-rvu-sheet]');
  assert.equal(await p.locator('[data-rx-sheet-close]').count()>0,true,'✕ on the sheet');

@@ -127,7 +127,7 @@ window.SSMPD_CONFIG = {
     loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today-operations-queue.js?v=h-a94cc62ac66d","today-operations-queue");
     loadOnce("__SWNWNursingHomeV1","assets/js/nursing-home.js?v=h-f2ff68f1c02d","nursing-home");
     loadOnce("__SWNWNursingDayOpsV1","assets/js/nursing-day-ops.js?v=h-0b0ca3277a6e","nursing-day-ops");
-    loadOnce("__SWNWPerformerSuppliesV1","assets/js/performer-supplies.js?v=h-95c7ef0621df","performer-supplies");
+    loadOnce("__SWNWPerformerSuppliesV1","assets/js/inventory/performer-supplies.js?v=h-95c7ef0621df","performer-supplies");
     loadOnce("__SWNWNursingTriageStripV1","assets/js/nursing-triage-strip.js?v=h-8f556e17366d","nursing-triage-strip");
     loadOnce("__SWNWClinicalDraftsV1","assets/js/clinical-drafts.js?v=h-93bd476f540f","clinical-drafts");
   });

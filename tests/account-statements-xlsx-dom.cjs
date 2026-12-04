@@ -25,7 +25,7 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
       const all = Array.from({ length: 3 }, (_, i) => ({ serial: i + 1, business_date: '2026-11-0' + (i + 1), event_no: 100 + i, entry_id: 'e' + i, reference: i === 1 ? '=HYPERLINK("x")' : 'REF-' + (i + 1), account: '901', account_name: 'الخزينة الرئيسية',
         description: i === 2 ? '-خصم' : 'تحصيل كشف', counterpart: 'إيرادات', source: i === 2 ? 'shift_expense' : 'reception_invoice_payment', created_at: '2026-11-0' + (i + 1) + 'T07:1' + i + ':00Z',
         recipient: i === 2 ? 'محل تجريبي' : undefined, payment_method: i === 2 ? undefined : 'cash', patient_name: i === 2 ? undefined : 'مريض تجريبي ' + (i + 1),
-        doctor_names: i === 0 ? 'د. أ' : i === 1 ? 'د. أ، د. ب' : undefined, service_names: i === 0 ? 'كشف' : i === 1 ? 'سونار، كشف' : undefined, debit: i === 2 ? 0 : 1250.5, credit: i === 2 ? 300 : 0, balance: 10000 + 1250.5 * Math.min(i + 1, 2) - (i === 2 ? 300 : 0), actor_name: 'سارة', register_name: 'الخزينة الرئيسية', branch: 'حدائق الأهرام' }));
+        doctor_names: i === 0 ? 'د. أ' : i === 1 ? 'د. أ، د. ب' : undefined, department_names: i === 1 ? 'الأشعة' : undefined, service_names: i === 0 ? 'كشف' : i === 1 ? 'سونار، كشف' : undefined, debit: i === 2 ? 0 : 1250.5, credit: i === 2 ? 300 : 0, balance: 10000 + 1250.5 * Math.min(i + 1, 2) - (i === 2 ? 300 : 0), actor_name: 'سارة', register_name: 'الخزينة الرئيسية', branch: 'حدائق الأهرام' }));
       const nc = reg ? { count: 2, total: 1050, totals: { instapay: 450, pos: 600 }, rows: [{ created_at: '2026-11-02T08:15:00Z', payment_method: 'instapay', patient_name: 'مريض تجريبي 4', doctor_names: 'د. ب', service_names: 'سونار', amount: 450, reference: 'IPN-1' }, { created_at: '2026-11-03T10:00:00Z', payment_method: 'pos', patient_name: 'مريض تجريبي 5', doctor_names: 'د. أ', service_names: 'كشف', amount: 600, reference: '=POS' }] } : undefined;
       return { code: '901', name: 'الخزينة الرئيسية', from, to, count: 3, opening: 10000, debit: 2501, credit: 300, closing: 12201, asof: 1, offset, rows: all.slice(offset, offset + limit), noncash: nc }; } };
     for (const p of ['finance-treasury', 'finance-account-statements', 'finance-cash']) w.eval(fs.readFileSync('assets/js/' + p + '.js', 'utf8'));
@@ -36,12 +36,12 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     const ths = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('th')].map((t) => t.textContent);
     // compact view: entry no. + ref in one column; account / treasury / branch (same on every row) move to the head, «مين عمل الحركة»
     const T = kind === 'treasury-statement';   // treasury: «نقدي» on every row → the method moves to the head
-    assert.deepEqual(ths, ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'القيد / السند'].concat(T ? [] : ['طريقة الدفع'], ['المريض', 'الطبيب', 'الخدمة', 'البيان / الحساب المقابل', 'مدين / قبض', 'دائن / صرف', 'الرصيد مدين / (دائن)', 'مين عمل الحركة', 'الإجراء']));
+    assert.deepEqual(ths, ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'القيد / السند'].concat(T ? [] : ['طريقة الدفع'], ['المريض', 'القسم', 'الطبيب', 'الخدمة', 'البيان / الحساب المقابل', 'مدين / قبض', 'دائن / صرف', 'الرصيد مدين / (دائن)', 'مين عمل الحركة', 'الإجراء']));
     if (T) assert.match(q('.fas-head').textContent, /طريقة الدفع\s*نقدي/);
     const head = q('.fas-head').textContent; assert.ok(head.includes('الحساب') && head.includes('901 — الخزينة الرئيسية') && head.includes('حدائق الأهرام'), 'repeated values in the head');
     const tr = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
-    assert.deepEqual(tr[1].slice(1, T ? 7 : 8), ['تحصيل', '2026-11-02 09:11', '101=HYPERLINK("x")'].concat(T ? [] : ['نقدي'], ['مريض تجريبي 2', 'د. أ، د. ب', 'سونار، كشف']));
-    assert.deepEqual(tr[2].slice(4, T ? 7 : 8), (T ? [] : ['—']).concat(['—', '—', '—']), 'expense: no patient'); assert.equal(tr[2][1], 'صرف مصروف'); assert.ok(tr[2][T ? 7 : 8].includes('المستفيد: محل تجريبي'));
+    assert.deepEqual(tr[1].slice(1, T ? 8 : 9), ['تحصيل', '2026-11-02 09:11', '101=HYPERLINK("x")'].concat(T ? [] : ['نقدي'], ['مريض تجريبي 2', 'الأشعة', 'د. أ، د. ب', 'سونار، كشف']));
+    assert.deepEqual(tr[2].slice(4, T ? 8 : 9), (T ? [] : ['—']).concat(['—', '—', '—', '—']), 'expense: no patient / department'); assert.equal(tr[2][1], 'صرف مصروف'); assert.ok(tr[2][T ? 8 : 9].includes('المستفيد: محل تجريبي'));
     const ncs = q('.fas-noncash');
     if (kind === 'treasury-statement') { assert.ok(ncs && ncs.textContent.includes('تحصيلات غير نقدية (لا تدخل رصيد الخزينة)')); assert.ok(ncs.textContent.includes('إنستاباي') && ncs.textContent.includes('1,050.00') && ncs.textContent.includes('مريض تجريبي 4')); }
     else assert.equal(ncs, null, 'general ledger: no non-cash section');
@@ -50,7 +50,11 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     assert.ok(q('.modal-close'), 'the statement keeps its ✕');
     xbtn.click(); for (let i = 0; i < 6; i++) await tick();
     assert.ok(written, kind + ': workbook written'); assert.match(written.name, /\.xlsx$/); assert.match(written.name, /2026-11-01-2026-11-30/);
-    const sheet = written.wb.Sheets[written.wb.SheetNames[0]], cell = (a) => sheet[a];
+    const sheet = written.wb.Sheets[written.wb.SheetNames[0]];
+    // treasury: the «ملخص الفترة» block sits between the balances (rows 1–4) and the table → table rows move down by `off`
+    const hdr = Object.keys(sheet).find((k) => /^A\d+$/.test(k) && sheet[k].v === 'مسلسل'), off = Number(hdr.slice(1)) - 6;
+    assert.equal(off > 0, kind === 'treasury-statement', 'summary block only on the treasury statement');
+    const cell = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a), r = Number(m[2]); return sheet[r >= 5 ? m[1] + (r + off) : a]; };
     assert.equal(written.wb.SheetNames[0], kind === 'treasury-statement' ? 'كشف الخزينة' : 'كشف حساب');
     assert.deepEqual(JSON.parse(JSON.stringify(written.wb.Workbook)), { Views: [{ RTL: true }] }, 'right-to-left workbook'); assert.equal(sheet['!views'][0].RTL, true);
     // header rows above the table, each value in its own cell

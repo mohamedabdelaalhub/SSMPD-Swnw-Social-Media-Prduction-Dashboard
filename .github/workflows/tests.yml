@@ -46,16 +46,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Drop the runner's broken Microsoft apt source (403 / unsigned since 2026-11-26)
-        run: |
-          if [ -f /etc/apt/sources.list.d/microsoft-prod.list ]; then sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true; fi
-      - name: Install Chromium (with retries; each attempt capped at 5 min — a hung apt mirror once ate a 40-min shard)
-        run: |
-          for attempt in 1 2 3; do
-            timeout 300 npx playwright install --with-deps chromium && exit 0
-            echo "Chromium install failed (attempt $attempt), retrying..."; sleep 15
-          done
-          exit 1
+      - name: Install Chromium (apt waits for locks, 15-min cap per attempt, apt/dpkg repaired before each retry)
+        run: bash scripts/ci-install-chromium.sh 900
       - name: Credit-apply list in a real browser (390 / 1440)
         if: matrix.shard == 3
         run: node tests/credit-apply-list-ui.cjs

@@ -12,9 +12,9 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([role,n,JSON.parse(JSON.stringify(a))]);try{return {data:server(n,a)};}catch(e){return {error:e};}}}};
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  // the REAL modal() from render-inventory.js
- const ri=fs.readFileSync('assets/js/render-inventory.js','utf8'),m0=ri.indexOf('function modal(title,body,save,saveLabel)'),m1=ri.indexOf('return back;}',m0)+13;
+ const ri=fs.readFileSync('assets/js/inventory/render-inventory.js','utf8'),m0=ri.indexOf('function modal(title,body,save,saveLabel)'),m1=ri.indexOf('return back;}',m0)+13;
  w.eval('function esc(v){return String(v==null?"":v);}'+ri.slice(m0,m1)+';window.__modal=modal;');
- w.SSMPDInventoryCatalog={augmentEditor:()=>{}};w.eval(fs.readFileSync('assets/js/inventory-fixed-price.js','utf8'));
+ w.SSMPDInventoryCatalog={augmentEditor:()=>{}};w.eval(fs.readFileSync('assets/js/inventory/inventory-fixed-price.js','utf8'));
  const form=(x)=>'<div class="inv-form"><label>هامش الربح %<input name="markup" type="number" value="'+x.markup_percent+'"></label><label>سعر بيع الوحدة للجمهور بعد هامش الربح<input name="price" type="number" value="'+x.current_sale_price+'" readonly></label></div>';
  let normal=0;const open=x=>{const b=w.__modal('تعديل صنف',form(x),()=>{normal++;b.remove();});w.SSMPDInventoryCatalog.augmentEditor(b,x);return b;};
  // 1) supply item → «سعر بيع ثابت»
@@ -41,7 +41,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  b.querySelector('[data-save]').click();await tick();await tick();assert.ok(b.isConnected);assert.match(toasts.pop()[0],/لمسؤول المخزن/);b.remove();role='mgr';
  // 4) «تسعير الأصناف»: kind «سعر بيع ثابت»
  let sheetEl=null;w.SSMPDMiniCards={sheet:(k,t,el)=>{d.querySelectorAll('[data-sheet]').forEach(x=>x.remove());if(el){const h=d.createElement('div');h.setAttribute('data-sheet',k);h.appendChild(el);d.body.appendChild(h);sheetEl=el;}}};
- w.SSMPDFinanceControls={panel:()=>''};w.eval(fs.readFileSync('assets/js/medicines-pricing.js','utf8'));
+ w.SSMPDFinanceControls={panel:()=>''};w.eval(fs.readFileSync('assets/js/inventory/medicines-pricing.js','utf8'));
  w.SSMPDMedicines.pricing();await tick();await tick();
  const tr=sheetEl.querySelector('[data-mdp-row="sp"]'),k=tr.querySelector('[data-mdp-k]');assert.ok([...k.options].some(o=>o.value==='fixed'&&/سعر بيع ثابت/.test(o.textContent)));
  k.value='fixed';k.dispatchEvent(new w.Event('change',{bubbles:true}));const mi=tr.querySelector('[data-mdp-m]');assert.equal(mi.value,'50','price box gets the current sale price');
