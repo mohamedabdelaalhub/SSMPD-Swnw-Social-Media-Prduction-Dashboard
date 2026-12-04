@@ -31,7 +31,7 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   returns setof clinic_finance.doctor_contracts language sql stable as $$
     select * from clinic_finance.doctor_contracts c where c.doctor_key = p_doctor and c.status = 'active' and p_on between c.valid_from and c.valid_to and c.service_scope = p_code $$;
   insert into public.admins(role) values ('financial_manager'), ('general_manager');`);
-  const codes = ['0000167','0000168','0000169','0000170','0000171','0000172','0000173','0000174','0000175','0000177','0000186','0000199','0000200','0000207','0000210','0000211','0000226'];
+  const codes = ["0000167", "0000168", "0000169", "0000170", "0000171", "0000172", "0000173", "0000174", "0000175", "0000177", "0000186", "0000199", "0000200", "0000207", "0000208", "0000210", "0000211", "0000212", "0000213", "0000216", "0000217", "0000218", "0000219", "0000220", "0000221", "0000222", "0000223", "0000224", "0000225", "0000226", "0000227", "0000228", "0000231", "0000232", "0000234", "0000235", "0000236", "0000237", "0000239", "0000240", "0000243", "0000244", "0000245", "0000246", "0000247", "0000248", "0000249", "0000250", "0000251"];
   for (const c of codes) await db.query(`insert into clinic_reception.services values ($1, 'svc '||$1), ($1, 'svc '||$1||' v2')`, [c]);
   const nurse = async (code, role, extra) => { const [a] = (await db.query(`insert into public.admins(role) values ($1) returning id`, [role])).rows;
     if (extra) await db.query(`insert into public.admin_extra_roles values ($1, $2)`, [a.id, extra]);
@@ -42,11 +42,11 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   const sql = fs.readFileSync('scripts/sql/nursing-er-contracts-2026-12-04.sql', 'utf8').replace(/maker_user uuid := null;/, `maker_user uuid := (select user_id from public.admins where role='financial_manager');`);
   let out = (await db.exec(sql)).filter(r => r.rows && r.rows.length);
   const filed = out[1].rows.filter(r => r.result.startsWith('طلب'));
-  assert.equal(filed.length, 3 * 17, '17 scopes × 3 nurses (incl. extra head_nursing)'); assert.equal(out[1].rows.filter(r => r.result.startsWith('error')).length, 0);
+  assert.equal(filed.length, 3 * 49, '49 scopes × 3 nurses (incl. extra head_nursing)'); assert.equal(out[1].rows.filter(r => r.result.startsWith('error')).length, 0);
   out = (await db.exec(fs.readFileSync('tests/nursing-er-contracts-live-rollback.sql', 'utf8'))).filter(r => r.rows && r.rows.length);
   assert.deepEqual(out[out.length - 1].rows[0].passed, '6/6', JSON.stringify(out[out.length - 2].rows));
   // terms differ → the script refuses
   await db.exec(`update clinic_finance.doctor_contracts set deduction = 'supplies' where service_scope = '0000180'`);
   await assert.rejects(db.exec(sql), /شروط عقود التمريض الحالية/); await db.exec('rollback');
-  console.log('PASS nursing ER contracts (PGlite stand-ins): 17 scopes × every nurse / head nurse as pending requests at the 0000180 terms, live test 6/6, refuses when the reference terms differ');
+  console.log('PASS nursing ER contracts (PGlite stand-ins): 49 scopes × every nurse / head nurse as pending requests at the 0000180 terms, live test 6/6, refuses when the reference terms differ');
 })().catch(e => { console.error(e); process.exit(1); });
