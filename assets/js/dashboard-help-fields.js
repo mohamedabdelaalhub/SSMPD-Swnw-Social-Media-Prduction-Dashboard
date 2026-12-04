@@ -842,6 +842,21 @@
       "reviewed": true
     },
     {
+      "title": "Dear Doctor … You received a new Shamel booking …",
+      "labels": [
+        "Dear Doctor … You received a new Shamel booking …"
+      ],
+      "text": "للحجز اللي جه من الموقع «طالب فيزيتا شامل»: الصق رسالة فيزيتا (SMS) اللي المريض بعتها زي ما هي — لازم يكون فيها «Shamel» ورقم تليفون المريض وفرع حدائق الأهرام. الخصم ٤٠٪ بيتسجّل على الحجز الأول وبعدين الحجز بيتأكد. لو الرسالة لسه موصلتش، شيل علامة «فيزيتا شامل» وأكد من غير خصم.",
+      "article": "website-booking-vezeeta-request",
+      "tabs": [
+        "production"
+      ],
+      "forms": [
+        "✓ أكدت مع المريض — طالب فيزيتا شامل"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "رقم الموافقة",
       "labels": [
         "رقم الموافقة"
@@ -25665,9 +25680,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2246,
+    "definitions": 2247,
     "labels": 1643,
     "files": 191,
-    "groups": 1756
+    "groups": 1757
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
