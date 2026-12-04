@@ -89,9 +89,8 @@
   - `payout_review` is for the financial manager. GM/SA review only when there is no active FM (mig `20261108260000`).
 - The full amount still goes through the unchanged `financePayoutInvoices` path.
 - «🖨 إيصال الصرف» prints on `swnw-print`.
-- Live dry-run `tests/doctor-partial-payout-live-rollback.sql`:
-  - v1 and v2 stopped because of fixture bugs.
-  - v3 is the fix. **We don't have the v3 VERDICT yet.** Get it from main chat 7.
+- Live dry-run `tests/doctor-partial-payout-live-rollback.sql`: v1 and v2 stopped because of fixture bugs. v3 PASSED 19/19.
+- Status: applied (COMMIT 18:43Z), merged as 2f7b2a97, and released live as 87400260 at 18:57Z.
 
 ## 2. Zamzam — branches (#1097)
 **Model:** it reuses what is already live and adds no parallel table.
@@ -217,7 +216,7 @@
 - Uniqueness only bites at **approval**.
 - The rollback fails while duplicate approved cash references exist.
 - Test: `cash-payout-reference-sql.cjs`.
-- **The PR is still open** until main chat 7 confirms a second same-day cash approval on live (rule 9).
+- Main chat 7 confirmed on live: both indexes are there, and 10 cash payouts were approved in one day. The PR is in its merge queue (no migration re-run).
 
 **Two doctor payout paths: don't mix them**
 - The reception desk path (mig `20261127140000`) allows a lower gross with a note, but keeps the `desk_payout_rx` lines at full fee.
@@ -293,10 +292,14 @@
   - 9 am Cairo time, for the owner + SA
   - `ec_inbox_merge` wraps `personal_home_inbox`; the original is in `clinic_finance.home_inbox_before_ec_report`
   - dry-run `finance-expenses-daily-report-live-rollback.sql`
-- **Required from us:**
-  - receive the dry-run results and the first `ec-sync` run report from main chat 7;
-  - fix whatever fails;
-  - change #1044's base to main.
+- **Update 2026-12-04:** all three are rebuilt on main.
+  - Each branch got one merge commit. The tree is main + only that PR's own diff (#1042 was squash-merged, so a normal merge conflicted on every file).
+  - #1044's base is now main.
+  - Heads: #1044 `1ab6a14c`, #1046 `0ba93479`, #1048 `13669d69`.
+  - Migration md5s: messages `c8a4e887…`, gmail `9c695ffa…`, daily report `21b33283…`.
+  - The heads were sent to main chat 7 for the live dry-runs.
+  - Still waiting: the dry-run results and the first `ec-sync` run report.
+- After #1048, `public.personal_home_inbox()` is a wrapper around `clinic_finance.home_inbox_before_ec_report()`. Any change to the home inbox goes to the saved function.
 
 **Tests:** `expenses-claims-dom.cjs`, `ec-sync-normalize.cjs`, `ec-message-edge.cjs`, `ec-gmail-edge.cjs`, `ec-daily-report-edge.cjs`. `digital-team-server.cjs` sometimes fails, unrelated to us.
 
@@ -317,11 +320,18 @@
 - **#1053** PR4: the contracts manager sees rates only, plus flags for inventory, HR and price lists. Mig `20261201180000`.
   - It wraps the functions and saves the originals in `public.money_scope_contracts_saved`.
   - RPC `contracting_hub_rows`.
-- **Before anything else:** check live with `scripts/claude-db.sh` whether PR2–PR4 were applied. If `public.money_scope_contracts_saved` exists, PR4 was applied. Then merge main, run the tests, and do a live dry-run.
+- Main chat 7 (2026-12-04): `public.money_scope_contracts_saved` **does not exist** on live, so PR4 was not applied.
+  - The checks for PR2, PR2b and PR3 were sent; waiting for the result.
+  - Then: merge main, run the tests, and do a live dry-run.
+- **Migration versions collide:**
+  - #1049 `20261201150000` is already taken on main (finance_expenses_claims).
+  - #1050, #1051 and #1053 use 160000, 170000 and 180000, the same as the expenses migrations.
+  - They need new versions (`20261205…`) when they are updated.
+- PR2 renames `clinic_reception_snapshot` and `clinic_reception_invoice_print` and wraps them in `*_before_money_scope`. After it is applied, any change to those two functions goes to the saved copy.
 
 ## 7. Open items and pending owner decisions
-1. The v3 VERDICT of the #1111 dry-run, and confirmation that it was applied live (main chat 7).
-2. Merge #1113 after a second same-day cash approval is confirmed on live.
+1. ~~#1111~~ done (PASS 19/19, live 18:57Z).
+2. #1113 is in main chat 7's merge queue.
 3. Dental consultation 50% or 30% (contract 0001394): owner decision.
 4. The company CR number + licence numbers + Zamzam letterhead and stamp: from the owner.
 5. Zamzam before finance access: the four items in §2.
