@@ -10,7 +10,7 @@ on:
 jobs:
   feature-syntax:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10  # was 5: the ci:fast step alone took ~4m58s on main (2026-12-03); new fast tests pushed it over
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
