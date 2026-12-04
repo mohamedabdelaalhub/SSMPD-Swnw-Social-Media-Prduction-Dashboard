@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2262,
-    "labels": 1656,
-    "files": 193,
-    "groups": 1771
+    "definitions": 2268,
+    "labels": 1660,
+    "files": 195,
+    "groups": 1774
   },
   "fields": [
     {
@@ -11809,6 +11809,26 @@
       "text_sha256": "4e478ffd5542800f0b62bc21cc9c46fb1297efdb58b2c7f069d70643ede38950"
     },
     {
+      "file": "nursing-home.js",
+      "label": "بحث في المزيد من أزرار شغل اليوم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "nursing-home",
+      "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
+    },
+    {
+      "file": "nursing-home.js",
+      "label": "اكتب اسم الزرار…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "nursing-home",
+      "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
+    },
+    {
       "file": "partner-accounts.js",
       "label": "كاش ولا بنك؟",
       "name": "",
@@ -11837,6 +11857,26 @@
       "tab": "production",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "بحث في المزيد من زراير المريض",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "e57f5ea6e80950b79aeec458d43b3d6d12fdcc34cc1a84eaf2d87c5a7fda8b59"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "اكتب اسم الزرار…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "e57f5ea6e80950b79aeec458d43b3d6d12fdcc34cc1a84eaf2d87c5a7fda8b59"
     },
     {
       "file": "patient-actions.js",
@@ -13005,6 +13045,26 @@
       "tab": "reception_services",
       "article": "indicators",
       "text_sha256": "aea187b927b7f8d4b158411ccb5af13398db3a8160fea3a74e2ea285ae2b0b57"
+    },
+    {
+      "file": "reception-card-top.js",
+      "label": "بحث في المزيد من الإجراءات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "12e0e78d9221f6699027baf2e9d09740be681093f13341d7f927741b26b21e44"
+    },
+    {
+      "file": "reception-card-top.js",
+      "label": "اكتب اسم الزرار…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-timeline",
+      "text_sha256": "12e0e78d9221f6699027baf2e9d09740be681093f13341d7f927741b26b21e44"
     },
     {
       "file": "reception-controls.js",
