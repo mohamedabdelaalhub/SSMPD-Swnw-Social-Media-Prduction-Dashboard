@@ -54,6 +54,11 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // test doctor hidden everywhere
   assert.equal(await page.locator('[data-dcv2-doc="EMP-000059"]').count(),0,'test doctor hidden');
   // default filter «محتاجين حاجة منك»: HR doctors first (orange), then pending / unsigned / ending
+  // owner 2026-12-04 (mockup 20261204/contracts-bulk.html): a reviewer with contracts waiting opens on «مستني اعتمادي»; one tap back to «محتاجين حاجة منك»
+  if(role==='owner'){assert.equal(await page.locator('[data-dcv2-filter="review"]').getAttribute('aria-pressed'),'true','reviewer opens on «مستني اعتمادي»');
+   assert.deepEqual(await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc)),['EMP-000010'],'only the doctor waiting for me');
+   await page.locator('[data-dcv2-filter="attn"]').click();await page.waitForTimeout(150);}
+  else assert.equal(await page.locator('[data-dcv2-filter="review"]').count(),0,'no «مستني اعتمادي» without review');
   assert.equal(await page.locator('[data-dcv2-filter="attn"]').getAttribute('aria-pressed'),'true');
   const order=await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc));
   assert.deepEqual(order.slice(0,2).sort(),['EMP-000071','EMP-000072'],'no-contract doctors first');assert.ok(order.includes('EMP-000010')&&order.includes('EMP-000012')&&order.includes(soonKeyName()));
@@ -61,7 +66,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // next-step buttons by state
   const step=async key=>(await page.locator('[data-dcv2-doc="'+key+'"] .dcv2-act > [data-fin-action]').first().innerText()).trim();
   assert.equal(await step('EMP-000071'),'＋ إضافة عقد');assert.match(await step('EMP-000012'),/^إرسال \d+ للتوقيع$/);assert.equal(await step('EMP-000011'),'تجديد');
-  if(role==='owner')assert.equal(await step('EMP-000010'),'مراجعة 2 عقود');
+  if(role==='owner')assert.equal(await step('EMP-000010'),'اعتماد الـ2 عقود');
   // chips + counts; «من غير عقد» shows only the two HR doctors
   await page.locator('[data-dcv2-filter="nocontract"]').click();await page.waitForTimeout(80);
   assert.deepEqual((await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc))).sort(),['EMP-000071','EMP-000072']);

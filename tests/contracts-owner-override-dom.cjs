@@ -60,7 +60,7 @@ const fail=m=>{throw new Error(m);};
    assert.ok(sent,'batch sent');assert.deepEqual(sent[2].ids.slice().sort(),['c901','c902','c903','c904','c905'].sort());assert.equal(sent[2].approve,true);assert.equal(sent[2].note,'موافق');
    // per-doctor «مراجعة 2 عقود» on his own doctor
    const go=page.locator('[data-dcv2-doc="EMP-000020"] .dcv2-act > [data-fin-action="doctor-contracts-review-all"]');assert.equal(await go.count(),1,'per-doctor review on own');
-   assert.match(await go.innerText(),/مراجعة 2 عقود/);await go.click();await page.waitForTimeout(150);modal=page.locator('.fc-modal');
+   assert.match(await go.innerText(),/اعتماد الـ2 عقود/);await go.click();await page.waitForTimeout(150);modal=page.locator('.fc-modal');
    assert.match(await modal.locator('[data-owner-override-note]').innerText(),/اعتماد استثنائي/);await modal.locator('[name="note"]').fill('موافق');
    await modal.locator('[name="approval"]').selectOption('yes');await modal.locator('[type="submit"]').click();await page.waitForTimeout(200);
    const s2=await page.evaluate(()=>calls.filter(c=>c[0]==='financeDoctorCommand'&&c[1]==='contract_review_batch').pop());assert.deepEqual(s2[2].ids.slice().sort(),['c903','c904']);
