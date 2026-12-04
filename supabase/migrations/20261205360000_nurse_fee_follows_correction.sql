@@ -17,7 +17,7 @@
 -- HR end rule (HR chat 2026-12-04): eligible on the order's business day D when status in (active, on_leave) and (end_date null or ≥ D),
 -- or status 'ended' with end_date ≥ D.
 -- public.clinic_reception_set_performer is moved to clinic_reception.set_performer_before_reroute (md5-guarded) and wrapped.
--- Rollback: supabase/rollbacks/20261205320000_nurse_fee_follows_correction.rollback.sql. Live dry-run: tests/nurse-fee-follows-correction-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261205360000_nurse_fee_follows_correction.rollback.sql. Live dry-run: tests/nurse-fee-follows-correction-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

@@ -1,4 +1,4 @@
--- Rollback for 20261205320000_nurse_fee_follows_correction.sql: the correction goes back to moving the performer only.
+-- Rollback for 20261205360000_nurse_fee_follows_correction.sql: the correction goes back to moving the performer only.
 -- Money already moved stays as posted (its journal rows and clinic_reception.fee_reroutes are the record) — snapshot fee_reroutes first if
 -- it must be kept: the table is dropped here.
 begin;

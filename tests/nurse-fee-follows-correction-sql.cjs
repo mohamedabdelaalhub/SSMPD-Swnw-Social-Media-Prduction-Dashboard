@@ -1,9 +1,9 @@
 // ci:fast
-// Static guard for 20261205320000_nurse_fee_follows_correction.sql (owner 2026-12-04 «يتحسب النسبة للممرض الجديد اللي اتحط في التصحيح»).
+// Static guard for 20261205360000_nurse_fee_follows_correction.sql (owner 2026-12-04 «يتحسب النسبة للممرض الجديد اللي اتحط في التصحيح»).
 // The money path itself is proven on live by tests/nurse-fee-follows-correction-live-rollback.sql (ROLLBACK, real accounts, 13 checks).
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const m = read('supabase/migrations/20261205320000_nurse_fee_follows_correction.sql'), r = read('supabase/rollbacks/20261205320000_nurse_fee_follows_correction.rollback.sql');
+const m = read('supabase/migrations/20261205360000_nurse_fee_follows_correction.sql'), r = read('supabase/rollbacks/20261205360000_nurse_fee_follows_correction.rollback.sql');
 const live = read('tests/nurse-fee-follows-correction-live-rollback.sql');
 assert.match(m, /md5\(prosrc\)[^;]*<> '608741e39884e1de819fae65489e9e1e'/, 'guards the live set_performer body');
 assert.match(m, /rename to set_performer_before_reroute/); assert.match(m, /set schema clinic_reception/);

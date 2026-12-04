@@ -1,4 +1,4 @@
--- Live dry-run for 20261205320000_nurse_fee_follows_correction.sql. ONE transaction ending in ROLLBACK, run as postgres. Calls run in an
+-- Live dry-run for 20261205360000_nurse_fee_follows_correction.sql. ONE transaction ending in ROLLBACK, run as postgres. Calls run in an
 -- authenticated window as the REAL general manager (allowed to correct the performer; there is no active primary head_nursing account) and
 -- a reception account (refused). Fixture = the latest completed home-visit order NUR-F61284 (on «وضاحة الشيخ الحاج», fee 30) and the nurse
 -- «شهد مختار» (her own provider + an active NUR-F61284 20% contract). Nothing is kept. Expected VERDICT: PASS (13/13).
