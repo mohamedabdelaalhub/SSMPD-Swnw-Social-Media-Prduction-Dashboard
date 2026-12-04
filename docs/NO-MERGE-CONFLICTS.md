@@ -42,7 +42,7 @@ Safety:
 - **Deterministic and idempotent:** the same content always gives the same stamps; a second run changes nothing.
 - **On failure:** the job opens an issue «ختم أرقام النسخ فشل على main». Until it is fixed: no release, or bump `?v=` by hand for the changed files.
 - **First run:** restamps every existing `?v=` once (one large commit, ~29 files). Open PRs that still edit `?v=` the old way get one conflict on those lines; resolve by taking `main`'s line.
-- Repository setting needed: Settings → Actions → General → Workflow permissions = "Read and write" (otherwise the push is refused and the issue is opened).
+- Permissions: the job raises its own `GITHUB_TOKEN` (`permissions: contents: write, issues: write` on the job), so no repository setting is needed. If branch protection or a ruleset on `main` refuses the bot, the job stops at once and the issue says so.
 
 ### The rule for PRs (CLAUDE.md rules 2 and 6)
 - Never change an existing `?v=` value, `"version"` in `dashboard-help-data.js`, or `DATA_FILES` in `dashboard-help.js`.
