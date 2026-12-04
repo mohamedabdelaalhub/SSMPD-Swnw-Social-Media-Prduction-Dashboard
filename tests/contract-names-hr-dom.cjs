@@ -1,4 +1,3 @@
-// ci:fast
 // One name per person on «عقود الأطباء والموظفين» = the HR name (owner 2026-12-04 «موافق نوحد الأسماء»). Real browser, LIVE mode with a mocked
 // server (harness from doctor-contracts-v2-ui.cjs), owner + accountant, 1280 + 390: the card shows HR's name even when contracts carry
 // other spellings, there is ONE card per code, and every old spelling still finds it in the search box.
