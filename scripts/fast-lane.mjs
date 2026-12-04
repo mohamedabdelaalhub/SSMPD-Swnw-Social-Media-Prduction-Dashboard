@@ -19,7 +19,7 @@ import { join, basename } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 export const ALLOWED = [
-  /^assets\/js\/[A-Za-z0-9._-]+\.js$/,
+  /^assets\/js\/(?:[a-z][a-z0-9-]*\/)?[A-Za-z0-9._-]+\.js$/,
   /^assets\/css\/[A-Za-z0-9._-]+\.css$/,
   /^assets\/img\/[A-Za-z0-9._\/-]+$/,
   /^index\.html$/,
@@ -49,7 +49,7 @@ export const HELP_TEXT = /^assets\/js\/dashboard-help(-data|-fields)?\.js$/;
 export function untestedJs(files, read) {
   const changedTests = files.filter(f => /^tests?\/[^/]+\.(cjs|mjs|js)$/.test(f));
   const texts = changedTests.map(t => { try { return read(t); } catch { return ''; } });
-  return files.filter(f => /^assets\/js\/[^/]+\.js$/.test(f) && !HELP_TEXT.test(f))
+  return files.filter(f => /^assets\/js\/(?:[a-z][a-z0-9-]*\/)?[^/]+\.js$/.test(f) && !HELP_TEXT.test(f))
     .filter(f => !texts.some(t => t.includes(basename(f))));
 }
 

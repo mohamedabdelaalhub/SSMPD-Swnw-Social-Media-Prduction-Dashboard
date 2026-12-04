@@ -38,7 +38,10 @@ export function buildMap(files) {
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain) {
   const dir = join(new URL('..', import.meta.url).pathname, 'assets', 'js');
-  const files = readdirSync(dir).filter(f => f.endsWith('.js'));
+  // Files already moved into a module folder (assets/js/<module>/) are listed by name like the rest.
+  const rel = readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js'));
+  const where = new Map(rel.map(r => [r.split('/').pop(), r]));
+  const files = [...where.keys()];
   const map = buildMap(files);
   const label = k => (MODULES.find(m => m[0] === k) || SHARED)[1];
   if (process.argv.includes('--summary')) {
@@ -47,7 +50,7 @@ if (isMain) {
   } else {
     for (const [k, list] of map) {
       console.log(`\n### ${label(k)} — \`${k}\` (${list.length})\n`);
-      console.log(list.map(f => '`' + f + '`').join(' · '));
+      console.log(list.map(f => '`' + where.get(f) + '`').join(' · '));
     }
   }
 }

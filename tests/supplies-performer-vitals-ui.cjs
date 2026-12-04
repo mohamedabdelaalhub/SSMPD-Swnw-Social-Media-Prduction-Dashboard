@@ -37,7 +37,7 @@ async function page(b,w,h,roles){const p=await b.newPage({viewport:{width:w,heig
  await p.route('**/*.woff2',r=>{const f=R+'assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
  await p.goto('https://n.test/');await p.addStyleTag({content:fs.readFileSync(R+'assets/css/styles.css','utf8')});
  await p.addScriptTag({content:mock({TODAY:JSON.parse(JSON.stringify(TODAY)),DAY,KIT,EDIT})+`window.SSMPDAuth={currentAdmin:{roles:${JSON.stringify(roles)}}};`});
- for(const f of ['nursing-day-ops','performer-supplies'])await p.addScriptTag({content:fs.readFileSync(R+'assets/js/'+f+'.js','utf8')});
+ for(const f of ['nursing-day-ops','inventory/performer-supplies'])await p.addScriptTag({content:fs.readFileSync(R+'assets/js/'+f+'.js','utf8')});
  p.errors=errors;return p;}
 const nursing=async p=>{await p.evaluate(()=>{document.querySelector('#m').innerHTML=SSMPDReceptionModules.panel('nursing',{workspace:'w-live',data:{workspace:{mode:'live'}}});});await p.waitForSelector('.nd-pc');};
 const line=(o,i)=>'[data-pf-order="'+o+'"] [data-pf-line="'+o+'|'+i+'"]';

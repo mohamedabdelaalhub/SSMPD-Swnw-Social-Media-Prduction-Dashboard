@@ -1,6 +1,13 @@
 # خريطة الموديولات — المرحلة 4، الخطوة صفر (المالك وافق 2026-12-04)
 
-> **دي خريطة بس، مفيش أي ملف اتنقل.** نقل الملفات لفولدرات محتاج أمر صريح من المالك، موديول واحد في كل PR.
+> **اللي اتنقل لحد دلوقتي:** المخزن بس (`assets/js/inventory/`، 13 ملف، بأمر المالك 2026-12-04: «المركز قافل، اعمله دلوقتي»).
+> باقي الموديولات لسه في مكانها، وكل واحد منهم محتاج أمر صريح من المالك، موديول واحد في كل PR.
+
+## قاعدة ثابتة من النهارده (2026-12-04)
+- **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
+- **أي موديول جديد خالص (وأولهم ملفات زمزم)** ياخد فولدر لوحده من أول ملف: نضيف قاعدة باسمه في `MODULES` جوه `scripts/modules-map.mjs`، وكل ملفاته تتعمل في `assets/js/<module>/`.
+- في `index.html` والاختبارات المسار بيتكتب كامل (`assets/js/inventory/x.js`). والملف الجديد في `tests/index-assets.txt` بيتحط في مكانه الأبجدي.
+- `tests/modules-map.cjs` بيقع في حالتين: لو ملف اتعمل برّه فولدر موديول ليه فولدر، أو لو ملف جوه فولدر واسمه بيقول إنه تبع موديول تاني.
 > الاقتراح الكامل: ترتيب التنفيذ وضمانات الأمان والمخاطر وطريقة الرجوع، في قسم «الخطة» تحت.
 
 ## إزاي الملف بيتعرف تبع أنهي موديول
@@ -19,7 +26,7 @@
    - فحص على اللايف لشاشات الموديول بعد النشر.
 4. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
-## الخريطة وقت كتابة الملف (2026-12-04)
+## الخريطة وقت كتابة الملف (2026-12-04، بعد نقل المخزن)
 
 ```
 inventory    13  المخزن
@@ -38,7 +45,7 @@ total       348
 
 ### المخزن — `inventory` (13)
 
-`inventory-batch-dates.js` · `inventory-catalog-import.js` · `inventory-direct-invoice.js` · `inventory-fixed-price.js` · `inventory-look.js` · `inventory-patient-supplies.js` · `inventory-supplies.js` · `inventory-tracking.js` · `inventory-workspace.js` · `medicines-pricing.js` · `performer-supplies.js` · `pharmacy-buy.js` · `render-inventory.js`
+`inventory/inventory-batch-dates.js` · `inventory/inventory-catalog-import.js` · `inventory/inventory-direct-invoice.js` · `inventory/inventory-fixed-price.js` · `inventory/inventory-look.js` · `inventory/inventory-patient-supplies.js` · `inventory/inventory-supplies.js` · `inventory/inventory-tracking.js` · `inventory/inventory-workspace.js` · `inventory/medicines-pricing.js` · `inventory/performer-supplies.js` · `inventory/pharmacy-buy.js` · `inventory/render-inventory.js`
 
 ### الليدز — `leads` (9)
 
