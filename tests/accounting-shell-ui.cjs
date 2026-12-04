@@ -42,12 +42,12 @@ await go('inv:stocktakes');await page.waitForSelector('.inv-shell[data-shell="tr
 await go('services');await page.waitForFunction(()=>(document.querySelector('[data-acc-heading]')||{}).textContent==='الخدمات والتسعير');
 await page.waitForSelector('table.acc-table[data-acs-cards] td[data-th]');assert.equal(await page.$eval('table.acc-table[data-acs-cards] thead',t=>getComputedStyle(t).display==='none'),mobile,'pricing tables become cards on phones');
 assert.equal(await page.locator('[data-acs-go="services"][aria-current="page"]').count(),1);
-// in-page shortcut to another section (e.g. doctor accounts → «عقود الأطباء»)
+// in-page shortcut to another section (e.g. doctor accounts → «عقود الأطباء والموظفين»)
 await page.evaluate(()=>{const b=document.createElement('button');b.setAttribute('data-acs-jump','doctors');b.id='jump';document.querySelector('#acc-sub-view').appendChild(b);b.click();});
 await page.waitForFunction(()=>document.querySelector('[data-acs-go="doctors"][aria-current="page"]'));
 // search filters the rail
 if(mobile){await page.click('[data-acs-open]');await page.waitForTimeout(450);}
-await page.fill('[data-acs-q]','الأطباء');assert.equal(await page.locator('[data-acs-go]:visible').count(),2,'search keeps حساب الأطباء + عقود الأطباء');await page.fill('[data-acs-q]','');
+await page.fill('[data-acs-q]','الأطباء');assert.equal(await page.locator('[data-acs-go]:visible').count(),2,'search keeps حساب الأطباء + عقود الأطباء والموظفين');await page.fill('[data-acs-q]','');
 if(mobile){await page.keyboard.press('Escape');await page.waitForTimeout(450);assert(!(await page.evaluate(()=>document.body.classList.contains('acs-drawer-open'))),'Escape closes the drawer');}
 // group collapse is remembered
 await page.evaluate(()=>{const h=document.querySelector('[data-acs-group="reports"] .acs-gh');if(h)h.click();});
