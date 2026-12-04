@@ -3,7 +3,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.route('https://supply.test/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><main class="inv-shell" id="root"></main></html>'}));await page.goto('https://supply.test/');
  for(const name of ['styles','inventory'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+name+'.css','utf8')});
- for(const name of ['toast','inventory-patient-supplies','inventory-workspace'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+name+'.js','utf8')});
+ for(const name of ['toast','inventory/inventory-patient-supplies','inventory/inventory-workspace'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+name+'.js','utf8')});
  await page.evaluate(()=>{
   window.calls=[];window.SSMPDAuth={currentAdmin:{id:'admin'}};window.SSMPDRoles={canModuleAction:()=>true};
   window.ctx={state:{view:'usage',data:{location_id:'stock',can_manage:true,items:[{id:'item',name:'سرنجة <اختبار>',base_unit:'قطعة'},{id:'planned',name:'مستلزم مشمول',base_unit:'قطعة'}],locations:[{id:'stock',name:'مخزن اختبار'}]}},esc:x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt:x=>Number(x).toFixed(2),date:String,navigate:()=>{},refresh:()=>draw(),fail:err=>{throw err;},

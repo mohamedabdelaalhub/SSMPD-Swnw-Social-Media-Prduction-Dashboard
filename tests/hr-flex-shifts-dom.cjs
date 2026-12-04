@@ -43,7 +43,7 @@ function calendar(opts) {
   } };
   w.SSMPDToast = { show(m) { (w.__t = w.__t || []).push(m); } };
   w.confirm = () => true; fixClock(w);
-  w.eval(fs.readFileSync('assets/js/hr-work-schedule.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/hr-work-schedule.js', 'utf8'));
   return { w, d, calls, Q, DR, NW, REST };
 }
 (async () => {
@@ -115,7 +115,7 @@ function calendar(opts) {
       if (a === 'notifications') return { data: { unread: 0, items: [] }, error: null };
       return { data: null, error: { message: 'مش مسموح' } }; } } };
     nw.SSMPDReceptionModules = { sections: () => [['journey', 'x', 'y']], panel: () => '<p>j</p>' }; fixClock(nw);
-    nw.eval(fs.readFileSync('assets/js/nursing-day-ops.js', 'utf8'));
+    nw.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js', 'utf8'));
     nd.querySelector('#h').innerHTML = nw.SSMPDReceptionModules.panel('nursing', { workspace: 'w1', data: { workspace: { mode: 'live' } } });
     for (let i = 0; i < 100 && !nd.querySelector('[data-nd-nurse="u9"]'); i++) await tick();
     const row = nd.querySelector('[data-nd-nurse="u9"]'); assert(row, 'nurse row');

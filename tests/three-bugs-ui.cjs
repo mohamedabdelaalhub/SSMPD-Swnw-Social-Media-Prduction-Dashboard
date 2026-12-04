@@ -14,7 +14,7 @@ const shell=async(browser,width)=>{const page=await browser.newPage({viewport:{w
  for(const flag of [false,true]){const page=await shell(browser,width);
   for(const f of ['styles','finance-cash','dashboard-theme'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
   await page.addScriptTag({content:`window.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};window.__sent=null;window.SSMPDDb={financeFixedFeeEnabled:async()=>${flag},financeLinesEnabled:async()=>true,financeContractServices:async()=>[],financeContractDepartments:async()=>[],financeDoctorCommand:async(a,p,k)=>{window.__sent={a:a,p:p};return {};},financeSnapshot:async()=>({})};`});
-  for(const f of ['finance-cash','finance-controls','finance-doctors'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+  for(const f of ['finance/finance-cash','finance/finance-controls','finance/finance-doctors'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
   await page.evaluate(()=>{SSMPDFinanceControls.act('doctor-contract','',{today:'2026-11-25',me:'fm',can_create:true,can_review:true,stock_catalog:[],invoices:[],doctor_allocations:[],doctor_payouts:[],doctor_balances:[],doctor_contracts:[]},SSMPDFinanceCash.helpers);});
   await page.waitForSelector('.fc-modal form [name=fee_kind]',{state:'attached'});await page.waitForTimeout(150);
   const st=await page.evaluate(()=>{var s=document.querySelector('.fc-modal [name=fee_kind]');return {hidden:s.closest('label').hidden,required:s.required,value:s.value};});
@@ -35,7 +35,7 @@ const shell=async(browser,width)=>{const page=await browser.newPage({viewport:{w
     if(fn==='hr_offboarding_workspace')return {data:{can_manage:true,can_sheet:true,today:'2026-11-25',people:people,cases:[],templates:[]}};if(fn==='hr_offboarding_lock_due')return {data:0};
     if(fn==='hr_offboarding_command'){window.__calls.push(args);return {data:'c1'};}return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};}}};`});
   await page.addScriptTag({content:fs.readFileSync('assets/js/roles.js','utf8')});
-  for(const f of ['workforce-prices','hr-offboarding','hr-navigation','hr-actions'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+  for(const f of ['hr/workforce-prices','hr/hr-offboarding','hr/hr-navigation','hr/hr-actions'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
   await page.evaluate(()=>SSMPDHumanResources.render(document.getElementById('view-container')));await page.waitForSelector('[data-hr-group=end]');
   await page.click('[data-hr-group=end]');await page.waitForSelector('[data-offb=new]');await page.click('[data-offb=new]');await page.waitForSelector('.wp-modal select[name=person_id]');
   const go=page.locator('.wp-modal [data-offb-confirm]');

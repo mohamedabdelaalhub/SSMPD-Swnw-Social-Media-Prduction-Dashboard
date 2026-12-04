@@ -9,6 +9,6 @@ const data={lists:[l],items:[],sections:[],contracts:[],services:[{id:'s1',name:
 window.SSMPDAuth={currentAdmin:{id:'owner'}};window.SSMPDRoles={canModuleAction:()=>true};window.SSMPDToast={show:()=>{}};
 window.SSMPDDb={client:{rpc:async(fn)=>fn==='price_lists_workspace'?{data}:fn==='price_import_workspace'?{data:{batches:[batch],audit:[]}}:{data:'ok'}}};
 </script>
-<script src="../assets/js/workforce-prices.js"></script><script src="../assets/js/price-import-reader.js"></script><script src="../assets/js/service-mapping-review.js"></script><script src="../assets/js/service-search-picker.js"></script><script src="../assets/js/contract-price-workspace.js"></script>
+<script src="../assets/js/hr/workforce-prices.js"></script><script src="../assets/js/contracts/price-import-reader.js"></script><script src="../assets/js/reception/service-mapping-review.js"></script><script src="../assets/js/reception/service-search-picker.js"></script><script src="../assets/js/contracts/contract-price-workspace.js"></script>
 <script>(async()=>{const t=()=>new Promise(r=>setTimeout(r,30));SSMPDContractPrices.render(document.querySelector('main'),'center');await t();document.querySelector('[data-pi=open]').click();await t();document.querySelector('[data-pi=batch]').click();await t();document.querySelector('.batch-review-advanced').open=true;document.body.dataset.ready='1';})();</script>
 </body></html>

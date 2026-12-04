@@ -1,4 +1,5 @@
-// «فصل الأرقام المالية» PR2b (20261201160000, PGlite): the REAL PR2 + PR2b migrations + PR2b rollback over stand-ins of the live RPCs.
+// ci:fast
+// «فصل الأرقام المالية» PR2b (20261205220500, PGlite): the REAL PR2 + PR2b migrations + PR2b rollback over stand-ins of the live RPCs.
 //   reception: «حركات اليوم» without doctor_fee per service and without platform_share (shares_hidden), own payouts kept; the doctors
 //     BOARD without payable / held / paid today / pending gross (state kept), the DETAIL of a doctor unchanged; snapshot orders
 //     without net_revenue; customer service still refused the payout (PR2).
@@ -55,9 +56,9 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   const board = (who) => one(who, `public.clinic_reception_doctor_payout('board','{}')`);
   const detail = (who) => one(who, `public.clinic_reception_doctor_payout('detail','{}')`);
   const snap = (who) => one(who, `public.clinic_reception_snapshot(${W})`);
-  await db.exec(fs.readFileSync('supabase/migrations/20261201150000_money_scope_reception.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261205210000_money_scope_reception.sql', 'utf8'));
   const before = {}; for (const k of ['rec', 'gm', 'acc', 'nurse_fm']) before[k] = { dm: await dm(P[k]), board: await board(P[k]), detail: await detail(P[k]), snap: await snap(P[k]) };
-  const M = fs.readFileSync('supabase/migrations/20261201160000_money_scope_reception_shares.sql', 'utf8');
+  const M = fs.readFileSync('supabase/migrations/20261205220500_money_scope_reception_shares.sql', 'utf8');
   await db.exec(M); await assert.rejects(() => db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
   const LIVE = fs.readFileSync('tests/money-scope-reception-shares-live-rollback.sql', 'utf8');
   assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
@@ -83,7 +84,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   assert.equal(await priv('public.clinic_finance_day_movements(uuid,date,date,uuid)', 'authenticated'), true);
   assert.equal(await priv('clinic_finance.day_movements_before_money_scope(uuid,date,date,uuid)', 'authenticated'), false, 'kept body closed');
   // rollback → PR2 behaviour
-  await db.exec(fs.readFileSync('supabase/rollbacks/20261201160000_money_scope_reception_shares.rollback.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261205220500_money_scope_reception_shares.rollback.sql', 'utf8'));
   assert.deepEqual(await dm(P.rec), before.rec.dm); assert.deepEqual(await board(P.rec), before.rec.board); assert.deepEqual(await snap(P.rec), before.rec.snap);
   assert.equal(await priv('public.clinic_finance_day_movements(uuid,date,date,uuid)', 'authenticated'), true, 'rollback keeps the grant');
   console.log('PASS money scope reception shares (PGlite, real PR2 + PR2b migrations / rollback): reception day movements without doctor / platform shares (own collections + payouts kept), board without amounts (state kept), detail unchanged, snapshot without net revenue; GM / accountant / extra finance unchanged; CS still refused; rollback.');

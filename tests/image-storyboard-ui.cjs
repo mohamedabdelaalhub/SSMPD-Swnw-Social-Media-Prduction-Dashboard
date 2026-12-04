@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r))
  w.SSMPDAuth={currentAdmin:{id:'admin'}};
  w.SSMPDDb={saveVideoStoryboard:async(id,board)=>{saves++;if(fail)throw Error('save failed');return {video_media_mode:'image_storyboard',video_storyboard:JSON.parse(JSON.stringify(board))};},
  getVideoAssetSignedUrl:async()=>'',uploadVideoAsset:async()=>({id:'new'+(++uploads),asset_type:'image',file_name:'scene.png'})};
- w.eval(fs.readFileSync(path.join(root,'assets/js/video-storyboard.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(root,'assets/js/content/video-storyboard.js'),'utf8'));
  const S=w.SSMPDVideoStoryboard,board=S.split(item);
  assert.equal(board.scenes.map(s=>s.text).join(' '),item.script_text);
  assert.equal(board.scenes.length,5);
@@ -32,7 +32,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r))
  let jobs=0,available=[];
  w.alert=()=>{};w.SSMPDWorkflow={};w.SSMPDComments={};
  Object.assign(w.SSMPDDb,{listVideoJobsForContent:async()=>[],listVideoAssetsForContent:async()=>available,listBrandLogos:async()=>[],listVideoWorkerHeartbeats:async()=>[],createVideoJob:async()=>{jobs++;return {};}});
- w.eval(fs.readFileSync(path.join(root,'assets/js/render-production.js'),'utf8'));
+ w.eval(fs.readFileSync(path.join(root,'assets/js/content/render-production.js'),'utf8'));
  Object.assign(item,{content_format:'video',video_template:'quick_tips',video_media_mode:'image_storyboard',brand:'sono'});
  const video=w.document.createElement('div');w.document.body.appendChild(video);
  w.SSMPDRenderProduction.renderVideoJobSection(video,item);await tick();

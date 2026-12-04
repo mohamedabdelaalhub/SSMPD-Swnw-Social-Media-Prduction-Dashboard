@@ -5,7 +5,7 @@ const fs=require('fs'),{JSDOM}=require('jsdom'),assert=require('node:assert/stri
 w.SSMPDAuth={currentAdmin:{id:'mgr',role:'super_admin'}};w.SSMPDToast={show:()=>{}};w.eval(fs.readFileSync('assets/js/roles.js','utf8'));
 const people=[{id:'p52',full_name:'د.شريف إبراهيم',code:'EMP-000052',kind:'doctor',department:'جراحة',status:'needs_setup',phone:'01001234567'},{id:'p9',full_name:'منى علي',code:'EMP-000009',kind:'employee',department:'استقبال',status:'active',phone:'01110000000'}];
 w.SSMPDDb={client:{rpc:async()=>({data:{can_manage:true,people,accounts:[],documents:[],attendance:[],requests:[],doctor_keys:[],employee_keys:[]}})},hrSaveEmployee:async(...v)=>{saved.push(v);return {person_id:'new'};}};
-w.eval(fs.readFileSync('assets/js/workforce-prices.js','utf8'));w.SSMPDHumanResources.render(d.querySelector('main'));await tick();
+w.eval(fs.readFileSync('assets/js/hr/workforce-prices.js','utf8'));w.SSMPDHumanResources.render(d.querySelector('main'));await tick();
 const open=()=>{d.querySelector('[data-wp=new]').click();const f=d.querySelector('form');f.elements.account_mode.value='none';f.elements.account_mode.dispatchEvent(new w.Event('change'));return f;};
 const set=(f,k,v)=>{f.elements[k].value=v;f.elements[k].dispatchEvent(new w.Event('change'));};
 const submit=f=>f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));

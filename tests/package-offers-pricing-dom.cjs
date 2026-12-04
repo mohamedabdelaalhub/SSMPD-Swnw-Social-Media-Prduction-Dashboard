@@ -7,7 +7,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDDb={listPricingSupplies:async()=>[],listPricingServices:async()=>[{id:'svc1',name:'جلسة ليزر',base_price:500,supplies_used:[],profit_margin_percent:0,active:true}],
   listPricingPackages:async()=>[{id:'old1',name:'باكج قديم',services_included:[{service_id:'svc1',quantity:1,visit_no:1}],profit_margin_percent:0,booking_enabled:true,booking_visits:1,booking_validity_days:30,booking_min_first_percent:null}],
   savePricingPackage:async(p)=>{saved.push(p);return p;}};
- w.eval(read('render-accounting'));w.SSMPDRenderAccounting.render(doc.querySelector('#view'));await tick();
+ w.eval(read('finance/render-accounting'));w.SSMPDRenderAccounting.render(doc.querySelector('#view'));await tick();
  doc.querySelector('[data-acc-section="packages"]').click();await tick();
  // new package: 120 days, 25 %
  doc.querySelector('#acc-add-package').click();await tick();

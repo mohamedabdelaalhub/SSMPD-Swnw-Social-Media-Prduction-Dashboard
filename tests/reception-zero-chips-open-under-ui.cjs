@@ -13,7 +13,7 @@ try{for(const width of [390,1280]){
  await p.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><main id="host"><section data-rse>مصاريف</section></main></body></html>');
  await p.addStyleTag({content:fs.readFileSync('assets/css/styles.css','utf8').match(/--c-positive:[^;]+;/)[0].replace(/^/,':root{').concat('}')});
  await p.addStyleTag({content:fs.readFileSync('assets/css/reception-minicards.css','utf8')});
- await p.addScriptTag({content:fs.readFileSync('assets/js/reception-minicards.js','utf8')});
+ await p.addScriptTag({content:fs.readFileSync('assets/js/reception/reception-minicards.js','utf8')});
  await p.evaluate(()=>{const host=document.getElementById('host');
   SSMPDMiniCards.slot(host,'fu',1).innerHTML='<h4>متابعات مطلوبة</h4><span class="nums"><span class="n late"><b>0</b> متأخرة</span><span class="n wait"><b>0</b> النهارده</span><span class="n"><b>3</b> خلال أسبوعين</span></span>';
   SSMPDMiniCards.slot(host,'rem',2).innerHTML='<h4>تذكيرات غداً</h4><span class="nums"><span class="n wait"><b>2</b> لسه</span><span class="n ok"><b>0</b> اتبعت</span></span>';
@@ -42,7 +42,7 @@ try{for(const width of [390,1280]){
   window.SSMPDAuth={currentAdmin:{id:'u1',role:'reception'}};window.SSMPDRoles={rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:()=>false};
   window.SSMPDDb={client:{rpc:async n=>n==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(window.__m)),error:null}:{data:null,error:{message:'x'}}}};
   window.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};});
- for(const f of ['today-operations','today-operations-unified'])await p.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['today/today-operations','today/today-operations-unified'])await p.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await p.evaluate(()=>{const host=document.querySelector('#host');host.innerHTML=window.SSMPDReceptionModules.panel('journey',{host,workspace:'ws1',data:{invoices:[]},modal:()=>null,field:()=>'',select:()=>''});});
  await p.waitForSelector('.journey-hour .journey-chip');
  const box=async id=>(await p.locator('.journey-card[data-appointment="'+id+'"] [data-journey-open]').boundingBox());

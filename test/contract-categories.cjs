@@ -4,7 +4,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  let saved, rows=[{entity_id:'old',entity_name:'جهة حالية',contract_status:'active'},{entity_id:'new',entity_name:'شركة تأمين تجريبية',category:'insurance',contract_status:'negotiating'}];
  w.SSMPDToast={show(){}};w.SSMPDAuth={currentAdmin:{id:'admin'}};w.SSMPDRoles={canModuleAction:()=>true,isControlledFinance:()=>false,canDeleteContractingEntity:()=>false};
  w.SSMPDDb={listContractingEntities:()=>Promise.resolve(rows),createContractingEntity:(e)=>{saved=e;return Promise.reject(new Error('fixture stop'));}};
- w.eval(fs.readFileSync('assets/js/render-contracting-entities.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/contracts/render-contracting-entities.js','utf8'));
  const tick=()=>new Promise(r=>setImmediate(r)),q=s=>d.querySelector(s);
  w.SSMPDRenderContractingEntities.render(q('#root'));await tick();
  assert.equal(d.querySelectorAll('[data-ce-category]').length,8);

@@ -6,7 +6,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 let calls=[],answer={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a||{}))]);let v=answer[n];if(typeof v==='function')v=v(a);return Promise.resolve(v instanceof Error?{error:v}:{data:v});}}};
-w.eval(fs.readFileSync('assets/js/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;
+w.eval(fs.readFileSync('assets/js/finance/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;
 const tick=()=>new Promise(r=>setTimeout(r,5)),now=new Date().toISOString();
 const count={configured:true,register_id:'R',register:'الخزينة الرئيسية',is_custodian:true,can_review:true,open_shift:{id:'S',opened_at:now,custodian:'أ/محمود',mine:false},
  last_count:null,pending_reviews:0,overdue_reviews:0,pending:[],can_count:false,can_open:false};

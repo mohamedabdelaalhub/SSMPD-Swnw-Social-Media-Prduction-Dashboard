@@ -21,7 +21,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDFinanceControls={panel:t=>'prior:'+t,act:()=>false,due:1};
  let opened=[];w.open=u=>opened.push(u);
  const se={decorate:()=>{}};w.SSMPDShiftExpenses=se;
- w.eval(fs.readFileSync('assets/js/drawer-requests.js','utf8'));const D=w.SSMPDDrawerRequests;
+ w.eval(fs.readFileSync('assets/js/finance/drawer-requests.js','utf8'));const D=w.SSMPDDrawerRequests;
  assert.equal(w.SSMPDFinanceControls.panel('reports',{},{}),'prior:reports','other tabs untouched');
  assert.ok(se._rdr,'hooked into the reception decorate chain');
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -85,8 +85,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  // ---- one-tap opener for UX #881
  assert.equal(typeof w.SSMPDDrawerPayout.open,'function');d.querySelectorAll('.rx-modal').forEach(x=>x.remove());assert.equal(w.SSMPDDrawerPayout.open(),true);await tick();assert.ok(d.querySelector('.rx-modal'),'opens the form');
  // ---- wiring
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8');assert.match(fc,/\['drawer-requests','طلبات صرف من الدرج'\]/);assert.match(fc,/items:\['requests','drawer-requests',/);
- assert.match(fs.readFileSync('assets/js/accounting-shell.js','utf8'),/\['drawer-requests','طلبات صرف من الدرج'\]/);
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['drawer-requests','طلبات صرف من الدرج'\]/);assert.match(fc,/items:\['requests','drawer-requests',/);
+ assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['drawer-requests','طلبات صرف من الدرج'\]/);
  const html=fs.readFileSync('index.html','utf8');const i1=html.indexOf('reception-shift-expenses.js'),i2=html.indexOf('drawer-requests.js'),i3=html.indexOf('finance-cash.js?v=');
  assert.ok(i1<i2&&i2<i3,'loads after shift expenses and before finance-cash');
  console.log('PASS drawer payout request screens: cashier new/cancel/pay, GM first, FM second, accountant reject + invoice, wiring.');

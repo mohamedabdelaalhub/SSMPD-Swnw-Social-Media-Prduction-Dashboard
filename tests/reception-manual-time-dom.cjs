@@ -2,7 +2,7 @@
 // time; on → uses the existing «وقت تاني» box (starts_at='__custom__'), reason chips, «أخرى» needs a note; off → nothing sent.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><label>الوقت المتاح<select name="starts_at"><option value="">لا توجد مواعيد متاحة في هذا اليوم</option></select></label><label data-rx-custom-time hidden>الوقت<input name="custom_time" type="time"></label></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
-w.eval(fs.readFileSync('assets/js/reception-manual-time.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-manual-time.js','utf8'));
 const form=d.querySelector('form'),sel=form.elements.starts_at,fire=(el,t)=>el.dispatchEvent(new w.Event(t||'change',{bubbles:true}));
 let changes=0;sel.addEventListener('change',()=>changes++);
 w.SSMPDManualTime.enhance(form,{});
@@ -23,7 +23,7 @@ setTimeout(()=>{assert.equal(sel.value,'__custom__','kept after redraw');assert.
  const f2=d.createElement('form');f2.innerHTML='<label><select name="starts_at"><option value="x">10:00</option></select></label>';d.body.appendChild(f2);
  w.SSMPDManualTime.enhance(f2,{appointment:{manual_time:true}});assert.equal(f2.querySelector('[data-mt-on]').checked,true);assert.equal(f2.elements.starts_at.value,'__custom__');
  assert.match(w.SSMPDManualTime.tag({manual_time:true,manual_reason:'اتفاق مع الدكتور'}),/rx-manual-tag.*ميعاد يدوي/);assert.equal(w.SSMPDManualTime.tag({}),'');
- const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');assert(/SSMPDManualTime\.enhance\(form,\{appointment:appointment\}\)/.test(src)&&/SSMPDManualTime\.tag\(a\)/.test(src),'hooked');
+ const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');assert(/SSMPDManualTime\.enhance\(form,\{appointment:appointment\}\)/.test(src)&&/SSMPDManualTime\.tag\(a\)/.test(src),'hooked');
  const html=fs.readFileSync('index.html','utf8');assert(/reception-manual-time\.js\?v=/.test(html)&&/reception-manual-time\.css\?v=/.test(html)&&html.indexOf('reception-manual-time.js')<html.indexOf('reception-workspace.js'));
  // hotfix 2026-11-23: «حفظ» on a day with no doctor time (e.g. a follow-up months ahead) opens the manual time instead of the browser's «Please select an item»
  const f3=d.createElement('form');f3.innerHTML='<label><select name="starts_at" required><option value="">الدكتور مالوش تواجد في اليوم ده</option></select></label><label data-rx-custom-time hidden><input name="custom_time" type="time"></label>';d.body.appendChild(f3);

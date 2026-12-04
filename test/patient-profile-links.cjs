@@ -15,7 +15,7 @@ w.SSMPDDb=new Proxy({
  listPatientsArchive:async()=>({patients:[p],total:1}),
  getPatientFiles:(id)=>{opened.push(id);return new Promise(()=>{});}
 },{get:(o,k)=>o[k]||(()=>Promise.resolve([]))});
-w.eval(fs.readFileSync('assets/js/render-patients.js','utf8'));
+w.eval(fs.readFileSync('assets/js/patients/render-patients.js','utf8'));
 const root=w.document.getElementById('root');
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{

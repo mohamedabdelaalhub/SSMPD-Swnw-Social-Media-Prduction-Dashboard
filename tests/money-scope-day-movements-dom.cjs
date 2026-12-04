@@ -1,3 +1,4 @@
+// ci:fast
 // «فصل الأرقام المالية» PR2b (owner answer 2, rules 9/10/11): the REAL finance-day-movements.js («تحصيلاتي بالتفصيل») in JSDOM.
 //   reception (server sends shares_hidden, no doctor_fee / platform_share): the visit window has no «التوزيع» (نصيب الطبيب / المنصة /
 //     عمولة الترشيح); the doctors tab shows cases + «اتصرفله» + collected, no «نصيبه» / «باقي»; the doctor window has no «نصيبه» /
@@ -18,7 +19,7 @@ async function run(hidden) {
   const d = new JSDOM('<main id="h"></main>', { runScripts: 'outside-only', url: 'https://x.test/' }), w = d.window, doc = w.document, errors = [];
   w.addEventListener('error', (e) => errors.push(e.message));
   const sheets = []; w.XLSX = { utils: { aoa_to_sheet: (a) => a, book_new: () => ({}), book_append_sheet: (wb, s) => sheets.push(s) }, writeFile: () => {} };
-  for (const f of ['swnw-print', 'finance-shift-movements', 'finance-day-movements']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['swnw-print', 'finance/finance-shift-movements', 'finance/finance-day-movements']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const tick = () => new Promise((r) => setTimeout(r, 15));
   const day = dayData(hidden), mv = [{ at: '2026-12-01T08:00:00Z', direction: 'in', kind: 'self', title: 'منى', detail: 'كشف جلدية', method: 'cash', reference: 'RC-1', amount: 360 }];
   const rpc = (n) => Promise.resolve(n === 'clinic_finance_day_movements' ? day : { shifts: day.shifts, movements: mv, manager: !hidden });

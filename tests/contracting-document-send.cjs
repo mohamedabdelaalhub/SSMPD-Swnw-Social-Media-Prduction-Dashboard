@@ -3,13 +3,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const ui = fs.readFileSync(path.join(root, 'assets/js/contracting-document-send.js'), 'utf8');
-const boot = fs.readFileSync(path.join(root, 'assets/js/contracting-partnership-runtime-fix.js'), 'utf8');
+const ui = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-document-send.js'), 'utf8');
+const boot = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-partnership-runtime-fix.js'), 'utf8');
 const edge = fs.readFileSync(path.join(root, 'supabase/functions/contracting-document-send/index.ts'), 'utf8');
 const webhook = fs.readFileSync(path.join(root, 'supabase/functions/whatsapp-webhook/index.ts'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261021_contracting_document_delivery.sql'), 'utf8');
 
-assert.match(boot, /contracting-document-send\.js\?v=contracting-send-pdf-20261022-7/, 'partnership runtime must load the current delivery helper');
+assert.match(boot, /contracting-document-send\.js\?v=[A-Za-z0-9._-]+/, 'partnership runtime must load the current delivery helper');
 assert.match(boot, /jspdf\/2\.5\.1\/jspdf\.umd\.min\.js/, 'mobile bootstrap must preload standalone jsPDF');
 assert.match(boot, /window\.jspdf\s*&&\s*window\.jspdf\.jsPDF/, 'bootstrap must verify the jsPDF global before normal delivery startup');
 assert.ok(boot.indexOf('jp.onload') < boot.indexOf('readyForDelivery();\n    };'), 'delivery helper must be started from the jsPDF load completion path');

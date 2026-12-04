@@ -11,7 +11,7 @@ function mk(o){const d=new JSDOM('<body><div id="view-container"><h2>شغل ال
   if(n==='staff_assistant_all_requests')return o.roles.includes('super_admin')?{data:{summary:{new_today:1,waiting:1,in_progress:0,shipped:0},requests:rows},error:null}:{data:null,error:{message:'للمالك بس'}};
   return{data:{ok:true},error:null};};
  w.SSMPDDb={client:{rpc,functions:{invoke:async(f,x)=>{calls.push([f,x.body]);return{data:{ok:true,steps:['دوس «صرف داخلي من مخزني»','اكتب الكمية'],help_article_id:'nursing-home',help_title:'شغل اليوم',open:{tab:'reception_services'},suggest_request:true},error:null};}}}};
- w.eval(fs.readFileSync('assets/js/staff-assistant.js','utf8'));return {w,calls};}
+ w.eval(fs.readFileSync('assets/js/hr/staff-assistant.js','utf8'));return {w,calls};}
 (async()=>{
  // refused → no button at all
  let {w}=mk({roles:['reception'],refuse:true});await sleep(50);await w.SSMPDStaffAssistant.mount();assert.equal(w.document.querySelector('[data-sa-fab]'),null,'button hidden when server refuses');

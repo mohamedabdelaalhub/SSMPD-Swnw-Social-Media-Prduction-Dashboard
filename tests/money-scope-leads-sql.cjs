@@ -1,3 +1,4 @@
+// ci:fast
 // «فصل الأرقام المالية» PR1 (20261201140000, PGlite): the REAL migration + rollback over the real setup.sql / 20261125150000
 // lead_invoices policies.
 //   money_scope(): all for super / GM / financial manager / accountant (primary OR extra role), reception for reception, none for

@@ -4,7 +4,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const d=new JSDOM('<!doctype html><html dir="rtl"><body></body></html>',{runScripts:'outside-only'}),w=d.window,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 w.SSMPDFinanceControls={panel:t=>t,act:()=>false,due:()=>0};w.SSMPDDb={bookingCommand:()=>Promise.resolve({})};
-w.eval(fs.readFileSync('assets/js/finance-advances.js','utf8'));const act=w.SSMPDFinanceControls.act;
+w.eval(fs.readFileSync('assets/js/finance/finance-advances.js','utf8'));const act=w.SSMPDFinanceControls.act;
 let shown=null;const h={field:(n,l)=>'<label>'+l+'<input name="'+n+'"></label>',select:()=>'',modal:(title,body)=>{shown={title,body};}};
 const shift={id:'S1',status:'open',opened_at:'2026-11-27T06:00:00Z',register_name:'خزينة الاستقبال 1'};
 // switch ON (or an older server): blind, exactly as before

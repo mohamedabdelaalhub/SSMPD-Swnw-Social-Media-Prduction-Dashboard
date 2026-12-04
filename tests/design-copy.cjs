@@ -1,6 +1,6 @@
 const assert=require('assert/strict'),fs=require('fs'),vm=require('vm'),{stripTypeScriptTypes}=require('module');
 const copy={design_headline:'المناعة مش منتج سحري',design_subtitle:'نومك وأكلك وحركتك بيفرقوا في صحتك',design_cta:'احفظ وشارك'};
-const w={};vm.runInNewContext(fs.readFileSync('assets/js/design-copy.js','utf8'),{window:w});
+const w={};vm.runInNewContext(fs.readFileSync('assets/js/content/design-copy.js','utf8'),{window:w});
 assert.equal(w.SSMPDDesignCopy.count(copy.design_headline),4);assert.equal(w.SSMPDDesignCopy.count(copy.design_subtitle),6);
 assert.throws(()=>w.SSMPDDesignCopy.validate({...copy,design_headline:'واحد اتنين تلاتة أربعة خمسة ستة'}));assert.throws(()=>w.SSMPDDesignCopy.validate({...copy,design_subtitle:'واحد اتنين تلاتة أربعة خمسة ستة سبعة تمانية تسعة'}));
 assert.equal(w.SSMPDDesignCopy.validate({...copy,design_headline:'«المناعة، مش منتج سحري»'}).design_headline,copy.design_headline);

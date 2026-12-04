@@ -1,3 +1,4 @@
+// ci:fast
 // 20261129210000 «الدرجة العلمية للأطباء» (owner 2026-11-29): per reception doctor, syndicate tiers, who can set / read, audit, rollback.
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages']);

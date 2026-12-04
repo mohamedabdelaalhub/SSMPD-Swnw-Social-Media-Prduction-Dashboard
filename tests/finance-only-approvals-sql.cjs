@@ -1,3 +1,4 @@
+// ci:fast
 // «اقفل الموافقات على المالي» (owner 2026-11-29) — migration 20261129240000. PGlite with the real review chain, live workspace:
 // for EVERY money kind, a reception member WITH the workspace 'review' capability is refused on approve AND reject
 // («القرار ده للمدير المالي أو الإدارة بس»); the requester is refused; the financial manager decides (reject shown — it needs no

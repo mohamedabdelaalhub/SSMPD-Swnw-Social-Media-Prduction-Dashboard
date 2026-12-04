@@ -7,7 +7,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,0));
  const cand={p1:[{id:'o1',service:'طربوش زيركون',at:'2026-11-12T10:00:00Z',doctor:'د. أسنان',amount:4000},{id:'o2',service:'طربوش زيركون',at:'2026-11-02T10:00:00Z',doctor:'د. أسنان',amount:4000}],p2:[]};
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);if(n==='clinic_reception_nurses')return {data:[{id:'n1',name:'ممرضة أولى',code:'EMP-1'},{id:'n2',name:'<b>x</b>',code:null}]};return {data:cand[a.p_patient]||[]};}}};
- w.eval(fs.readFileSync('assets/js/reception-booking-plus.js','utf8'));const P=w.SSMPDReceptionBookingPlus;
+ w.eval(fs.readFileSync('assets/js/reception/reception-booking-plus.js','utf8'));const P=w.SSMPDReceptionBookingPlus;
  const f=d.getElementById('f'),data={services:[{id:'crown',price:4000},{id:'fill',price:1500}]};
  P.enhance(f,{data,workspace:'ws1',mode:'live'});P.enhance(f,{data,workspace:'ws1',mode:'live'});
  assert.equal(d.querySelectorAll('[data-rbp]').length,1,'enhanced once');
@@ -57,7 +57,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  assert.match(P.cardBits({status:'booked',performer_mode:'nurse_alone',nurse_admin_id:'n1'}).line,/🩺 ممرض\/ة: ممرضة أولى/);assert.equal(P.cardBits({status:'booked',performer_mode:'doctor'}).line,'');
  assert.equal(P._t.times(1),'مرة');assert.equal(P._t.times(5),'5 مرات');
  // wiring
- const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');
+ const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
  assert.match(src,/btn\('no_answer',a\.id,'لم يرد'\)/);assert.match(src,/command\('no_answer',\{id:id\},crypto\.randomUUID\(\)\)/);assert.match(src,/SSMPDReceptionBookingPlus\.enhance\(form,/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-booking-plus.js')<html.indexOf('reception-workspace.js?v='),'loaded before the workspace');
  assert.ok(html.includes('reception-booking-plus.css?v='));

@@ -8,8 +8,8 @@ const security=read('supabase/migrations/20261020_business_intelligence_security
 const strategySql=read('supabase/migrations/20261020_business_intelligence_strategy.sql');
 const measurementSql=read('supabase/migrations/20261020_business_intelligence_measurement_queue.sql');
 const feedbackSql=read('supabase/migrations/20261020_business_intelligence_feedback_loop.sql');
-const ui=read('assets/js/business-intelligence.js');
-const strategyUi=read('assets/js/business-intelligence-strategy.js');
+const ui=read('assets/js/management/business-intelligence.js');
+const strategyUi=read('assets/js/management/business-intelligence-strategy.js');
 const edge=read('supabase/functions/business-intelligence/index.ts');
 const html=read('index.html');
 
@@ -66,8 +66,8 @@ assert.match(edge,/بيانات غير موثوقة وليست تعليمات/i,
 assert.match(edge,/status:"ai_extracted"/i,'extracted report knowledge must require later review');
 assert.match(edge,/Math\.min\(0\.75/i,'AI extraction confidence must be capped');
 
-const biPos=html.indexOf('assets/js/business-intelligence.js');
-const strategyPos=html.indexOf('assets/js/business-intelligence-strategy.js');
+const biPos=html.indexOf('assets/js/management/business-intelligence.js');
+const strategyPos=html.indexOf('assets/js/management/business-intelligence-strategy.js');
 const appPos=html.indexOf('assets/js/app.js');
 assert(biPos>0&&strategyPos>biPos&&appPos>strategyPos,'BI scripts must load after content AI and before app bootstrap');
 assert(html.includes('assets/css/business-intelligence-strategy.css'));

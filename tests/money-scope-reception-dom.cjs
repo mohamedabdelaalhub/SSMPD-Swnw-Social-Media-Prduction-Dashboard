@@ -1,6 +1,7 @@
+// ci:fast
 // «فصل الأرقام المالية» PR2 (owner 2026-12-01, rules 9/10/11): the REAL reception-workspace.js + reception-services.js + reception-look.js
 // in JSDOM, fed with what the server sends:
-//   customer service → the payload produced by the REAL snapshot wrapper of 20261201150000 (run in PGlite on a full live-shaped
+//   customer service → the payload produced by the REAL snapshot wrapper of 20261205210000 (run in PGlite on a full live-shaped
 //     snapshot): «الحساب والفواتير» lists the patients who owe / have credit with «عليه مبلغ» / «له رصيد» (no amounts), no «تحصيل» /
 //     «استخدام الرصيد» buttons, the invoice table says «مستحقة» / «مسددة» from the unpaid flag (not «مسددة» for everything), no «طباعة
 //     فاتورة الزيارة», no «ج.م» figure anywhere, no «0.00» / NaN / undefined; the list price of the services is still there.
@@ -22,7 +23,7 @@ async function hiddenFromServer() {
     create function public.money_scope() returns text language sql stable as $$select 'none'$$;
     create function public.has_role(p text) returns boolean language sql stable as $$select p = 'customer_service'$$;
     create function public.clinic_reception_snapshot(p_workspace uuid, p_from date default current_date, p_to date default current_date) returns jsonb language sql as $$select '${JSON.stringify(FULL).replace(/'/g, "''")}'::jsonb$$;`);
-  const M = fs.readFileSync('supabase/migrations/20261201150000_money_scope_reception.sql', 'utf8');
+  const M = fs.readFileSync('supabase/migrations/20261205210000_money_scope_reception.sql', 'utf8');
   const part = M.slice(M.indexOf('-- ---------- helpers ----------'), M.indexOf('-- ---------- 2) doctor payout desk ----------'));
   assert.ok(part.includes('create function public.clinic_reception_snapshot'), 'the real snapshot wrapper');
   await db.exec(part);
@@ -38,7 +39,7 @@ async function screen(role, data) {
   try { w.localStorage.setItem('swnw-reception-guide-v2:me:live', 'done'); } catch (e) {}
   for (const f of ['roles', 'i18n-dictionary', 'i18n', 'ui-titles']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   w.SSMPDRoles.canSeeTab = () => true;
-  for (const f of ['reception-workspace', 'reception-services', 'reception-look']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['reception-workspace', 'reception-services', 'reception-look']) w.eval(fs.readFileSync('assets/js/reception/' + f + '.js', 'utf8'));
   const q = (s) => w.document.querySelector(s), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const wait = async (fn, msg) => { for (let n = 0; n < 400; n++) { if (fn()) return; await sleep(10); } throw Error('timeout: ' + msg); };
   const host = q('#view-container');

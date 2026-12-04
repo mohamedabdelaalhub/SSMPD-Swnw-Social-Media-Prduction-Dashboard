@@ -16,7 +16,7 @@ async function open(browser,width,mode){
  window.SSMPDDb={client:{rpc:async n=>{rpcCalls.push(n);if(n!=='clinic_finance_overview')return {data:null};if(MODE==='error')return {data:null,error:{message:'function does not exist'}};return {data:MODE,error:null};}},listPricingSupplies:async()=>({data:[]}),listPricingServices:async()=>({data:[]}),listPricingPackages:async()=>({data:[]})};
  window.SSMPDFinanceCash={_t:null,allows:()=>true,current(){return this._t;},openSection(id){this._t=id;navs.push(id);},navigate(id){this._t=id;navs.push(id);},render(el){el.innerHTML='<section class="fc-workspace"><h4 data-fc-heading>'+this._t+'</h4></section>';}};
  window.SSMPDRenderInventory={go(){},group(){return 'overview';},render(el){el.innerHTML='<div class="inv-shell"></div>';}};`});
- for(const f of ['accounting-shell','accounting-overview','render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['finance/accounting-shell','finance/accounting-overview','finance/render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(()=>SSMPDRenderAccounting.render(document.querySelector('#root')));await page.waitForTimeout(1300);
  return {page,errors};
 }

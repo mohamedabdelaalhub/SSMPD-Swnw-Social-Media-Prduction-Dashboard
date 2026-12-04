@@ -2,7 +2,7 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 const w=new JSDOM('<body></body>',{runScripts:'outside-only'}).window;
 w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false};
-w.eval(fs.readFileSync('assets/js/reception-controls.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const c={esc,money:v=>Number(v).toFixed(2)+' ج.م',btn:(a,id,l)=>'<button data-rx-action="'+a+'" data-id="'+id+'">'+l+'</button>',stamp:v=>'T:'+v,lookup:()=>'—',data:{}};
 const d={provider_balances:[],requests:[

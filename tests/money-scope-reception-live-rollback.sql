@@ -1,4 +1,4 @@
--- Live dry-run for 20261201150000_money_scope_reception.sql («فصل الأرقام المالية» PR2). ONE transaction ending in ROLLBACK, run as
+-- Live dry-run for 20261205210000_money_scope_reception.sql («فصل الأرقام المالية» PR2). ONE transaction ending in ROLLBACK, run as
 -- postgres, AFTER PR1 (20261201140000) is applied (or applied inside the same transaction first). Nothing is kept.
 -- The migration body is copied verbatim between the markers (tests/money-scope-reception-sql.cjs checks it).
 -- Real accounts (primary role, no extra finance / reception role unless said): customer_service, nursing, head_nursing, sono_doctor,

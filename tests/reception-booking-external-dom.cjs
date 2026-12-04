@@ -9,7 +9,7 @@ async function run(on){
  const d=new JSDOM('<main id="root"></main>',{url:'https://reception.test/',runScripts:'outside-only'}),w=d.window;
  Object.defineProperty(w,'crypto',{value:webcrypto});w.SSMPDAuth={currentAdmin:{id:'me',role:'super_admin'}};w.SSMPDRoles={canSeeTab:()=>true};
  w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionExternalEnabled:async()=>probe,receptionCommand:async(ws,a,p)=>{submitted={a,p};return {id:'x'};}};
- w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
  const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
  w.SSMPDReception.render(q('#root'));await wait(()=>q('[data-rx-section]'));q('[data-guide-skip]').click();q('[data-rx-section="appointments"]').click();q('[data-rx-action="book"]').click();
  await new Promise(r=>setTimeout(r,50));
@@ -30,7 +30,8 @@ cb.checked=false;cb.dispatchEvent(new w.Event('change',{bubbles:true}));assert(q
 const f=q('.rx-modal form')||q('form');
 function setSel(n,v){const e=f.elements[n];if(![...e.options].some(o=>o.value===v))e.add(new w.Option(v,v));e.value=v;}
 async function submitIt(){submitted=null;f.noValidate=true;f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,60));return submitted;}
-setSel('provider_id','p1');setSel('starts_at','2026-11-10T08:00:00Z');f.elements.patient_id.value='pt';
+setSel('provider_id','p1');setSel('starts_at','2026-11-10T08:00:00Z');f.elements.patient_id.value='pt';setSel('source','whatsapp');// owner 2026-12-02: booking source is required
+
 cb.checked=true;cb.dispatchEvent(new w.Event('change',{bubbles:true}));amt.value='250';amt.dispatchEvent(new w.Event('input',{bubbles:true}));
 let sub=await submitIt();assert(sub&&sub.a==='book','book sent');assert.equal(sub.p.external_service,true);assert.strictEqual(sub.p.external_extra,250);
 cb.checked=false;cb.dispatchEvent(new w.Event('change',{bubbles:true}));sub=await submitIt();assert(sub&&!('external_service' in sub.p)&&!('external_extra' in sub.p),'unticked: legacy payload');

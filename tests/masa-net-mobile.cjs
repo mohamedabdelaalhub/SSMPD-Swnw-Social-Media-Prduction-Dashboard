@@ -1,7 +1,7 @@
 // «صافي القديم (ماسا)» على الموبايل: مفيش overflow أفقي وكارت صافي النقد أزرق (بلاغ المالك 2026-11-21: الصفحة كانت أعرض من الشاشة)
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom'),{chromium}=require('playwright');
 const idx=fs.readFileSync('index.html','utf8');const CSS=[...idx.matchAll(/href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]);
-const src=fs.readFileSync('assets/js/finance-masa-net.js','utf8');
+const src=fs.readFileSync('assets/js/finance/finance-masa-net.js','utf8');
 const rep={from:'2026-01-01',to:'2026-11-21',group_by:'month',source:null,totals:{income:4862300,operating:1432830,advance:591822,partner_draw:529525,transfer:280336,ignored:155742,unclassified:124594,net_cash:1584129,net_operating:3304876},
  by_period:Array.from({length:11},(_,i)=>({period:'2026-'+String(i+1).padStart(2,'0'),income:400000+i*25000,operating:200000,advance:60000,partner_draw:40000,transfer:40000,net_cash:100000,net_operating:200000})),
  unclassified_accounts:[{account:'مستلزمات',amount:1,payouts:1}],top_accounts:[{account:'رواتب موظفين',kind:'operating',amount:642000,payouts:212}]};

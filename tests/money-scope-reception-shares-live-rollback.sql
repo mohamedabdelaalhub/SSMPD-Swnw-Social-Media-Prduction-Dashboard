@@ -1,4 +1,4 @@
--- Live dry-run for 20261201160000_money_scope_reception_shares.sql («فصل الأرقام المالية» PR2b). ONE transaction ending in ROLLBACK,
+-- Live dry-run for 20261205220500_money_scope_reception_shares.sql («فصل الأرقام المالية» PR2b). ONE transaction ending in ROLLBACK,
 -- run as postgres AFTER PR1 + PR2 are applied. Nothing is kept. The migration body is copied verbatim between the markers.
 -- Real accounts: a plain reception account (no extra finance role), general_manager, accountant, financial_manager, up to 2 accounts
 -- with an EXTRA finance role. Real data: the reception account's latest finance shift (day movements), today's doctors board on the
@@ -16,7 +16,7 @@ do $p$
 declare fin text[] := array['super_admin', 'general_manager', 'financial_manager', 'accountant']; r record; ws uuid; rec uuid; sh uuid; prov uuid;
 begin
   if current_setting('rs_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
-  if to_regprocedure('clinic_reception.snapshot_before_money_scope(uuid,date,date)') is null then raise exception 'طبّق PR2 (20261201150000) الأول'; end if;
+  if to_regprocedure('clinic_reception.snapshot_before_money_scope(uuid,date,date)') is null then raise exception 'طبّق PR2 (20261205210000) الأول'; end if;
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   insert into rs_people select 'reception', a.id, a.user_id from public.admins a
    where a.active and a.user_id is not null and (a.role = 'reception' or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role = 'reception'))
@@ -73,7 +73,7 @@ select pg_temp.rs_probe('before');
 select pg_temp.rs_probe('before2');
 -- >>> body >>>
 do $$ begin
-  if to_regprocedure('clinic_reception.snapshot_before_money_scope(uuid,date,date)') is null then raise exception 'طبّق فصل الأرقام PR2 (20261201150000) أولًا'; end if;
+  if to_regprocedure('clinic_reception.snapshot_before_money_scope(uuid,date,date)') is null then raise exception 'طبّق فصل الأرقام PR2 (20261205210000) أولًا'; end if;
   if to_regprocedure('clinic_finance.day_movements_before_money_scope(uuid,date,date,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 

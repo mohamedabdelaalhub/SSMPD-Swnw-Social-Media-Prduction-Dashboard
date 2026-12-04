@@ -1,0 +1,134 @@
+/* «تصحيح المصدر» + «زيارات مصدرها غير معروف» (owner 2026-12-02 «موافق على التصور، ابدأ نفّذ البند 2 و3»;
+   mockup docs/ui-references/mockups/booking-source-required.html, cards 3 and 5).
+   * زرار «🔎 زيارات مصدرها غير معروف» جنب «حجز موعد» في الاستقبال (الاستقبال / خدمة العملاء / المدير العام / السوبر أدمن / المدير المالي).
+   * النافذة: عدادات + «الكل / فيه اقتراح من ماسا / مستني اعتماد» + بحث بالكتابة، وكل زيارة عليها «تصحيح المصدر»
+     (أو «تصحيح ← فيزيتا» لما ماسا عارفة المصدر)، أو «اتبعت» لو فيه طلب مستني.
+   * نافذة الطلب: المصدر الصح (إجباري) + السبب (إجباري) + «ده بيغيّر المصدر بس — الفلوس والأتعاب زي ما هم».
+   * الاعتماد / الرفض من صندوق موافقات المدير المالي (today-review-inbox.js، source 'source_fix').
+   Server: public.clinic_reception_source_fix (20261202210000). */
+(function (w, d) {
+  'use strict';
+  if (w.SSMPDSourceFix) return;
+  var ROLES = ['reception', 'customer_service', 'super_admin', 'general_manager', 'financial_manager'];
+  var SOURCES = [['vezeeta', 'فيزيتا', 1], ['akshef', 'اكشف', 1], ['clinidu', 'كلينيدو', 1], ['kafaret', 'كفارة وسلامتك', 1], ['facebook', 'فيسبوك'], ['instagram', 'إنستجرام'],
+    ['whatsapp', 'واتساب'], ['phone', 'حجز تليفون'], ['walk_in', 'حضور مباشر'], ['referral', 'ترشيح'], ['doctor_referral', 'تحويل من دكتور'], ['website', 'حجز من الموقع'], ['club', 'نادي'], ['syndicate', 'نقابة']];
+  var FILTERS = [['all', 'الكل'], ['suggested', 'فيه اقتراح من ماسا'], ['pending', 'مستني اعتماد']];
+  var st = { el: null, data: null, filter: 'all', q: '', busy: false, err: '', focus: null, timer: null };
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(v) { return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function day(iso) { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function label(k) { var o = SOURCES.find(function (x) { return x[0] === k; }); return o ? o[1] : k; }
+  function roles() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a) return []; return w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]; }
+  function allowed() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
+  function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()); }
+  function rpc(action, payload) {
+    var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(new Error('تعذر الاتصال'));
+    return Promise.resolve(c.rpc('clinic_reception_source_fix', { p_workspace: null, p_action: action, p_payload: payload || {} }))
+      .then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r && r.data; });
+  }
+  function toast(m) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m); }
+
+  /* ---------- the list (card 5) ---------- */
+  function rowHtml(r) {
+    var can = st.data && st.data.can_request, btn;
+    if (r.pending) btn = '<button type="button" class="btn sf-b" disabled>اتبعت</button>';
+    else if (!can) btn = '';
+    else btn = '<button type="button" class="btn sf-b" data-sf-fix="' + esc(r.appointment_id) + '"' + (r.suggestion ? ' data-sf-suggest="' + esc(r.suggestion) + '"' : '') + '>' +
+      (r.suggestion ? 'تصحيح ← ' + esc(r.suggestion_label || label(r.suggestion)) : 'تصحيح المصدر') + '</button>';
+    var meta = [day(r.starts_at), num(r.amount) + ' جنيه'];
+    return '<div class="sf-row" data-sf-row="' + esc(r.appointment_id) + '"><span class="sf-no">#' + esc(r.visit_no) + '</span><div class="sf-main"><b>' + esc(r.patient || '—') + '</b>' +
+      (r.service ? ' · ' + esc(r.service) : '') + (r.doctor ? ' · ' + esc(r.doctor) : '') + '<small>' + meta.map(esc).join(' · ') +
+      (r.suggestion ? ' · ماسا بتقول: <span class="sf-t sf-plat">' + esc(r.suggestion_label || label(r.suggestion)) + '</span>' : '') +
+      (r.pending ? ' · <span class="sf-t sf-wait">مستني اعتماد: ' + esc(r.pending.label || label(r.pending.source)) + '</span>' : '') +
+      (r.void_pending ? ' · <span class="sf-t sf-void">عليها طلب إلغاء مفتوح</span>' : '') + '</small></div>' + btn + '</div>';
+  }
+  function body() {
+    if (st.busy && !st.data) return '<p class="sf-empty">جاري التحميل…</p>';
+    if (st.err) return '<p class="sf-err" role="alert">' + esc(st.err) + '</p>';
+    var dd = st.data; if (!dd) return '<p class="sf-empty">تعذر التحميل — جرّب تاني.</p>';
+    var c = dd.counts || {};
+    return '<div class="sf-kpis"><div class="sf-kpi"><small>زيارات مصدرها غير معروف</small><b>' + num(c.total) + '</b></div><div class="sf-kpi"><small>منها ماسا عارفة مصدرها</small><b>' + num(c.suggested) +
+      '</b></div><div class="sf-kpi"><small>طلبات مستنية الاعتماد</small><b>' + num(c.pending) + '</b></div></div>' +
+      (dd.rows && dd.rows.length ? '<div class="sf-rows">' + dd.rows.map(rowHtml).join('') + '</div>' : '<p class="sf-empty">مفيش زيارات هنا.</p>') +
+      '<p class="sf-note">من ' + esc(dd.from) + ' لحد ' + esc(dd.to) + '. التصحيح بيغيّر المصدر بس، والمدير المالي هو اللي بيعتمده.' + ((dd.rows || []).length >= 500 ? ' القايمة بتوري أول 500.' : '') + '</p>';
+  }
+  function draw() {
+    if (!st.el) return;
+    st.el.querySelector('[data-sf-body]').innerHTML = body();
+    st.el.querySelectorAll('[data-sf-filter]').forEach(function (b) { var on = b.getAttribute('data-sf-filter') === st.filter; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+    st.el.querySelectorAll('[data-sf-fix]').forEach(function (b) { b.onclick = function () { request(b.getAttribute('data-sf-fix'), b.getAttribute('data-sf-suggest') || ''); }; });
+  }
+  function load() {
+    st.busy = true; st.err = ''; draw();
+    return rpc('list', { filter: st.filter, q: st.q }).then(function (v) { st.data = v; }, function (e) { st.data = null; st.err = e && e.message || 'تعذر التحميل'; })
+      .then(function () { st.busy = false; draw(); });
+  }
+  function onKey(e) { if (e.key === 'Escape') { if (d.querySelector('[data-sf-req]')) closeReq(); else close(); } }
+  function close() { closeReq(); if (!st.el) return; st.el.remove(); st.el = null; d.removeEventListener('keydown', onKey); if (st.focus && st.focus.focus) try { st.focus.focus(); } catch (e) {} }
+  function open() {
+    close(); st.filter = 'all'; st.q = ''; st.data = null; st.focus = d.activeElement;
+    var el = d.createElement('div'); el.className = 'sf-backdrop'; el.setAttribute('data-sf-modal', '');
+    el.innerHTML = '<div class="sf-modal" role="dialog" aria-modal="true" aria-labelledby="sf-title"><div class="sf-head"><h3 id="sf-title">زيارات مصدرها غير معروف</h3>' +
+      '<button type="button" class="sf-x" data-sf-close aria-label="قفل">✕</button></div>' +
+      '<div class="sf-tools"><div class="sf-pills" role="group" aria-label="فلتر">' + FILTERS.map(function (f) { return '<button type="button" class="sf-pill" data-sf-filter="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
+      '</div><input type="search" class="sf-q" data-sf-q placeholder="ابحث باسم المريض أو رقم الملف أو التليفون أو رقم الزيارة أو الدكتور" aria-label="بحث"></div><div data-sf-body></div></div>';
+    el.addEventListener('click', function (e) { if (e.target === el) close(); });
+    el.querySelector('[data-sf-close]').onclick = close;
+    el.querySelectorAll('[data-sf-filter]').forEach(function (b) { b.onclick = function () { st.filter = b.getAttribute('data-sf-filter'); load(); }; });
+    var qi = el.querySelector('[data-sf-q]'); qi.oninput = function () { clearTimeout(st.timer); st.timer = setTimeout(function () { st.q = qi.value.trim(); load(); }, 300); };
+    d.body.appendChild(el); st.el = el; d.addEventListener('keydown', onKey); el.querySelector('[data-sf-close]').focus();
+    return load();
+  }
+
+  /* ---------- the request (card 3) ---------- */
+  function closeReq() { var r = d.querySelector('[data-sf-req]'); if (r) r.remove(); }
+  function request(appointmentId, suggest) {
+    closeReq();
+    var row = st.data && (st.data.rows || []).find(function (x) { return x.appointment_id === appointmentId; }) || {};
+    var el = d.createElement('div'); el.className = 'sf-backdrop sf-req-back'; el.setAttribute('data-sf-req', '');
+    el.innerHTML = '<form class="sf-modal sf-req" role="dialog" aria-modal="true" aria-labelledby="sf-req-title"><div class="sf-head"><h3 id="sf-req-title">تصحيح المصدر</h3>' +
+      '<button type="button" class="sf-x" data-sf-req-close aria-label="قفل">✕</button></div>' +
+      '<div class="sf-row"><span class="sf-no">#' + esc(row.visit_no) + '</span><div class="sf-main"><b>' + esc(row.patient || '') + '</b>' + (row.service ? ' · ' + esc(row.service) : '') +
+      '<small>' + esc(day(row.starts_at)) + ' · ' + num(row.amount) + ' جنيه · المصدر دلوقتي: <span class="sf-t">غير معروف</span></small></div></div>' +
+      (row.void_pending ? '<p class="sf-warn">على الزيارة دي طلب إلغاء مفتوح. لو السبب إن المريض جه من منصة، صحّح المصدر هنا واطلب من المدير المالي يرفض طلب الإلغاء.</p>' : '') +
+      '<fieldset class="sf-src"><legend>المصدر الصح <b class="sf-req-star">*</b></legend><input type="hidden" name="source" value="' + esc(suggest) + '"><div class="sf-grid">' +
+      SOURCES.map(function (o) { return '<button type="button" class="sf-sb' + (o[2] ? ' is-plat' : '') + '" data-sf-src="' + o[0] + '" aria-pressed="false">' + esc(o[1]) + '</button>'; }).join('') + '</div></fieldset>' +
+      '<label class="sf-lab"><span>السبب <b class="sf-req-star">*</b></span><textarea name="reason" rows="2" maxlength="300" placeholder="مثلاً: المريض قال إنه حجز من كلينيدو، والحجز اتسجل غلط"></textarea></label>' +
+      '<p class="sf-safe">✓ ده بيغيّر المصدر بس. الفاتورة والتحصيل وأتعاب الدكتور زي ما هم — مش محتاج تلغي الزيارة.</p>' +
+      '<p class="sf-err" data-sf-req-err role="alert" hidden></p>' +
+      '<div class="sf-acts"><button type="button" class="btn" data-sf-req-back>رجوع</button><button type="submit" class="btn btn-primary" data-sf-send>ابعت للمدير المالي</button></div></form>';
+    var f = el.querySelector('form'), src = f.elements.source, err = el.querySelector('[data-sf-req-err]');
+    function paint() { f.querySelectorAll('[data-sf-src]').forEach(function (b) { var on = b.getAttribute('data-sf-src') === src.value; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }); }
+    f.querySelectorAll('[data-sf-src]').forEach(function (b) { b.onclick = function () { src.value = b.getAttribute('data-sf-src'); paint(); }; });
+    paint();
+    el.querySelector('[data-sf-req-close]').onclick = closeReq; el.querySelector('[data-sf-req-back]').onclick = closeReq;
+    el.addEventListener('click', function (e) { if (e.target === el) closeReq(); });
+    f.onsubmit = function (e) {
+      e.preventDefault(); err.hidden = true;
+      var reason = String(f.elements.reason.value || '').trim();
+      if (!src.value) { err.textContent = 'اختار المصدر الصح'; err.hidden = false; return; }
+      if (reason.length < 3) { err.textContent = 'اكتب السبب (٣ حروف على الأقل)'; err.hidden = false; return; }
+      var sb = f.querySelector('[data-sf-send]'); sb.disabled = true;
+      rpc('request', { appointment_id: appointmentId, source: src.value, reason: reason, token: uuid() })
+        .then(function () { closeReq(); toast('اتبعت طلب التصحيح للمدير المالي'); return load(); },
+          function (x) { err.textContent = x && x.message || 'حصل خطأ'; err.hidden = false; sb.disabled = false; });
+    };
+    d.body.appendChild(el); try { el.querySelector('[data-sf-src]').focus(); } catch (e) {}
+    return el;
+  }
+
+  /* ---------- the entry button next to «حجز موعد» ---------- */
+  function decorate() {
+    if (!allowed()) return;
+    d.querySelectorAll('[data-rx-action="book"]').forEach(function (b) {
+      if (b.getAttribute('data-id') || b.closest('.rx-modal, [data-sf-modal]') || !b.parentNode || b.parentNode.querySelector(':scope > [data-sf-open]')) return;
+      var x = d.createElement('button'); x.type = 'button'; x.className = 'btn sf-open'; x.setAttribute('data-sf-open', ''); x.textContent = '🔎 زيارات مصدرها غير معروف';
+      x.onclick = open; b.after(x);
+    });
+  }
+  var obs = null;
+  function start() { decorate(); if (obs || !w.MutationObserver) return; obs = new MutationObserver(function () { decorate(); }); obs.observe(d.documentElement, { childList: true, subtree: true }); }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+  w.SSMPDSourceFix = { open: open, close: close, request: request, decorate: decorate, sources: SOURCES };
+})(window, document);
