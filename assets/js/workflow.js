@@ -388,7 +388,7 @@
     return !!(me && (window.SSMPDRoles.hasAnyRole(me, ["page_manager", "approver", "super_admin", "general_manager"])));
   }
 
-  function fmtMoneyW(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
+  function fmtMoneyW(n) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
   function fmtNumW(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
 
   // مكان الحجز في المودال — بيتملى async بعد ما المودال يتضاف للصفحة
@@ -776,11 +776,21 @@
     return true; // مفيش عنوان ولا نص كرييتف مفيد، ولا اسم تقني واضح
   }
 
+  // «فصل الأرقام المالية» (owner answer 3 (أ), 2026-12-01): a money-free role gets ratio-preserving cost indices (rel_*) and a
+  // spend level (0/1/2 = under 300 / 300+ / 2000+) from ads_safe_rows instead of the money — the ranking below works the same
+  function ciNum(a, f) {
+    if (window.SSMPDAdsMoneyHidden) { var v = a["rel_" + f]; return v == null ? null : Number(v); }
+    return a[f] == null ? null : Number(a[f]);
+  }
+  function ciSpendOf(a, f) {
+    if (window.SSMPDAdsMoneyHidden) { var l = Number(a[f + "_level"] || 0); return l >= 2 ? 2000 : l >= 1 ? 300 : 0; }
+    return Number(a[f] || 0);
+  }
   function ciTechnicalSummary(list, metricField) {
     if (!list.length) return null;
     var sum = 0, n = 0, ctas = {};
     list.forEach(function (a) {
-      if (a[metricField] != null) { sum += Number(a[metricField]); n++; }
+      if (ciNum(a, metricField) != null) { sum += ciNum(a, metricField); n++; }
       if (ciIsMeaningful(a.cta_type)) ctas[a.cta_type] = true; // V4.1 (بند ٤): تجاهل قيم CTA اللي مالهاش معنى (UNKNOWN/N/A)
     });
     return { count: list.length, avgMetric: n ? sum / n : null, ctas: Object.keys(ctas) };
@@ -821,9 +831,9 @@
   // بناء pool مُصنَّف من أنماط vw_content_intelligence_patterns —
   // pool = ترتيب أداء رقمي بحت، actionablePool = بس اللي فيهم إشارة إبداعية مفيدة (V3)
   function ciBuildPatternPool(matchedPatterns, metricKey) {
-    var valid = matchedPatterns.filter(function (p) { return p[metricKey] != null; });
+    var valid = matchedPatterns.filter(function (p) { return ciNum(p, metricKey) != null; });
     var arr = valid.map(function (p) {
-      return { raw: p, metric: Number(p[metricKey]), sample: Number(p.total_messages || 0) + Number(p.total_leads || 0), spend: Number(p.total_spend || 0), runs: Number(p.ads_count || 1) };
+      return { raw: p, metric: ciNum(p, metricKey), sample: Number(p.total_messages || 0) + Number(p.total_leads || 0), spend: ciSpendOf(p, "total_spend"), runs: Number(p.ads_count || 1) };
     });
     arr = ciSortComparable(arr);
     arr.forEach(function (x) { x.actionable = ciIsActionable(x.raw, "pattern"); });
@@ -841,15 +851,15 @@
     var metricField = objKey === "messages" ? "cost_per_msg_conv" : objKey === "lead_generation" ? "cost_per_lead" : "cpm";
     var sampleField = objKey === "messages" ? "msg_conv" : objKey === "lead_generation" ? "leads" : "impressions";
     var valid = filtered.filter(function (a) {
-      if (objKey === "messages") return Number(a.msg_conv) > 0 && a.cost_per_msg_conv != null;
-      if (objKey === "lead_generation") return Number(a.leads) > 0 && a.cost_per_lead != null;
-      return a.cpm != null;
+      if (objKey === "messages") return Number(a.msg_conv) > 0 && ciNum(a, "cost_per_msg_conv") != null;
+      if (objKey === "lead_generation") return Number(a.leads) > 0 && ciNum(a, "cost_per_lead") != null;
+      return ciNum(a, "cpm") != null;
     });
     var technical = valid.filter(ciIsTechnical);
     var creative = valid.filter(function (a) { return !ciIsTechnical(a); });
 
     var arr = creative.map(function (a) {
-      return { metric: Number(a[metricField]), sample: Number(a[sampleField] || 0), spend: Number(a.spend || 0), a: a };
+      return { metric: ciNum(a, metricField), sample: Number(a[sampleField] || 0), spend: ciSpendOf(a, "spend"), a: a };
     });
     arr = ciSortComparable(arr); // نرتب الإعلانات الفردية الأول عشان نمثّل كل مجموعة كرييتف بأفضل تشغيل ليها
 
