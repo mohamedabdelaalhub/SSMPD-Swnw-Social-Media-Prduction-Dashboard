@@ -2,7 +2,7 @@
 // stale-shift card with «سلّم الوردية», desk actions stopped before the server (others pass), server refusal refreshes the card,
 // manager «ورديات محتاجة متابعة». Sample data only.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('assets/js/reception-shift-guard.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-shift-guard.js','utf8');
 const tick=(n=20)=>new Promise(r=>setTimeout(r,n));
 async function run(role,guard,watch){
  const dom=new JSDOM('<!doctype html><html><body><div class="rx-shell"><header class="rx-header"><h2>الاستقبال والخدمات</h2></header></div><div data-journey-root><div class="journey-top"></div></div><div data-journey-root data-journey-mode="trial"><div class="journey-top"></div></div></body></html>',{runScripts:'outside-only',pretendToBeVisual:true});

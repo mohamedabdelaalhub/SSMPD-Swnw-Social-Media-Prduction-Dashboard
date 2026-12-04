@@ -24,7 +24,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDFinanceControls={panel:t=>'<p>prior:'+t+'</p>',act:()=>false};
  const se={decorate:()=>{}};w.SSMPDShiftExpenses=se;
  // the REAL reception modal() (header ×, Esc, footer cancel)
- const rw=fs.readFileSync('assets/js/reception-workspace.js','utf8'),m0=rw.indexOf('function modal(title,body,save,onSaved,opts)'),m1=rw.indexOf('function guideKey()');
+ const rw=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),m0=rw.indexOf('function modal(title,body,save,onSaved,opts)'),m1=rw.indexOf('function guideKey()');
  w.eval('var host=null;function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c];});}function friendly(e){return e;}async function load(){}'+rw.slice(m0,m1)+';window.__modal=modal;');
  w.crypto.randomUUID=w.crypto.randomUUID||(()=>'k'+Math.random());
  w.eval(fs.readFileSync('assets/js/hr/employee-debt.js','utf8'));const E=w.SSMPDEmployeeDebt;

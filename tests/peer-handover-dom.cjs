@@ -8,7 +8,7 @@ w.SSMPDDb={client:{rpc:async(fn,a)=>{assert.equal(fn,'clinic_finance_peer_handov
  if(a.p_action==='options')return {data:{shift:{id:'s1',register:'dina',cash:3000,available:2500},colleagues:[{shift_id:'s2',name:'محمود',register:'mahmoud'}]}};
  if(a.p_action==='request')return {data:{id:'h1',to_name:'محمود',amount:a.p_payload.amount||1950}};
  return {data:{id:a.p_payload.id,status:a.p_action}};}}};
-w.eval(fs.readFileSync('assets/js/peer-handover.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
 const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 // send part
 inbox.outgoing=[{id:'old',to_name:'محمود',amount:100}];

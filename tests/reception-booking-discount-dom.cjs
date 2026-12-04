@@ -3,7 +3,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><div class="rx-combo-field"></div><select name="service_id"><option value="s1" selected>كشف</option></select><input name="day" value="2026-11-22"><select name="package_id"><option value="" selected></option><option value="p1">باكج</option></select></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 let uploaded=null;w.SSMPDDb={client:{auth:{getUser:()=>Promise.resolve({data:{user:{id:'u1'}}})},storage:{from:b=>({upload:(p,f)=>{uploaded=[b,p];return Promise.resolve({data:{}});}})}}};
-w.eval(fs.readFileSync('assets/js/reception-booking-discount.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-booking-discount.js','utf8'));
 const form=d.querySelector('form');w.SSMPDReceptionBookingDiscount.enhance(form,{data:{services:[{id:'s1',price:400}]},workspace:'ws1'});
 const fd=()=>{const o={};new w.FormData(form).forEach((v,k)=>o[k]=v);return o;};
 const on=form.querySelector('[data-rbd-on]'),fire=(el,t)=>el.dispatchEvent(new w.Event(t||'change',{bubbles:true}));
@@ -28,6 +28,6 @@ assert(!('discount_card_no' in v),'card fields not sent for خاص');assert('dis
  on.checked=false;fire(on);assert.equal(Object.keys(fd()).filter(k=>k.startsWith('discount_')).length,0);
  on.checked=true;fire(on);form.elements.package_id.value='p1';fire(form.elements.package_id);assert.equal(form.querySelector('[data-rbd]').hidden,true);assert.equal(on.checked,false);
  assert.equal(Object.keys(fd()).filter(k=>k.startsWith('discount_')).length,0,'package → no discount');
- const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');assert(src.includes('if(window.SSMPDReceptionBookingDiscount&&!(appointment&&appointment.package_id))window.SSMPDReceptionBookingDiscount.enhance(form,{data:data,workspace:workspace,appointment:appointment});'),'hooked for new bookings and for «تعديل الحجز» (owner 2026-11-23), not for package bookings');
+ const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');assert(src.includes('if(window.SSMPDReceptionBookingDiscount&&!(appointment&&appointment.package_id))window.SSMPDReceptionBookingDiscount.enhance(form,{data:data,workspace:workspace,appointment:appointment});'),'hooked for new bookings and for «تعديل الحجز» (owner 2026-11-23), not for package bookings');
  assert(/rx-disc-tag/.test(src),'badge on the timeline');
  console.log('PASS booking discount UI');})().catch(e=>{console.error(e);process.exit(1);});

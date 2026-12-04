@@ -27,7 +27,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   w.SSMPDAuth = { currentAdmin: { id: 'a1', role: 'reception' } }; w.SSMPDRoles = { hasAnyRole: (a, rs) => rs.includes(a.role) };
   w.eval(fs.readFileSync('assets/js/leads/portal-booking-requests.js', 'utf8'));
   w.SSMPDPortalBookingRequests.render = box => { portalRendered++; box.textContent = 'شاشة البوابة'; };
-  w.eval(fs.readFileSync('assets/js/auto-booking-requests.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/auto-booking-requests.js', 'utf8'));
   const host = d.getElementById('host');
   w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'trial' } }, workspace: 'ws0', host });
   assert(!d.getElementById('auto-booking-requests-rx'), 'nothing for a trial workspace');

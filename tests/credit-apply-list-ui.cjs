@@ -40,7 +40,7 @@ const DATA = { workspace: { id: 'w', mode: 'live' },
             receptionCommand: async (ws, a, p) => { window.__cmds.push([a, p]); return { id: 'x' }; } };
           try { localStorage.setItem('swnw-reception-guide-v2:me:live', 'done'); } catch (e) {}
         }, data);
-        for (const f of ['select-search', 'reception-workspace', 'reception-services', 'reception-look']) await page.addScriptTag({ path: path.join(ROOT, 'assets/js', f + '.js') });
+        for (const f of ['select-search', 'reception/reception-workspace', 'reception/reception-services', 'reception/reception-look']) await page.addScriptTag({ path: path.join(ROOT, 'assets/js', f + '.js') });
         await page.evaluate(() => window.SSMPDReception.render(document.getElementById('view-container')));
         await page.click('[data-rx-section="operations"]'); await page.click('[data-rx-action="operations-tab"][data-id="summary"]');
         await page.click('.rv-top-actions [data-rx-action="credit_apply"]'); await page.waitForSelector('.rx-modal');

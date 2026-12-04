@@ -56,7 +56,7 @@ ${ins}
   w.document.querySelector('[data-po="other"]').click();assert.deepEqual({...H.readPhoneOwner(w.document.body)},{phone_owner:null,phone_owner_note:null},'click again clears');
   assert(/poBox\.dataset\.required&&!po\.phone_owner/.test(rp)&&/phone_owner: po\.phone_owner/.test(rp)&&/patch\.phone_owner = epo\.phone_owner/.test(rp),'np/ep wiring');
   assert(/markPhoneOwnerRequired\(backdrop,rows\.length>0\)/.test(rp),'lookup marks it required');
-  const abjs=fs.readFileSync('assets/js/reception-auto-book.js','utf8');
+  const abjs=fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8');
   assert(/data-ab-po/.test(abjs)&&/p\.phone_owner=po\.getAttribute\('data-po'\)/.test(abjs),'auto-book chips');
   console.log('PASS patient phone owner');
  }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();}})();

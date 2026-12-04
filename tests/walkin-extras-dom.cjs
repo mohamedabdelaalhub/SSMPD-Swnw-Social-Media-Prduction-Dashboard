@@ -18,7 +18,7 @@ w.SSMPDDb={receptionBootstrap:async()=>'w',receptionWorkspaces:async()=>[{id:'w'
   if(a==='order_add'){if(p.service_id==='kft'){const e=new Error('الخدمة دي متسجلة على نفس الزيارة');throw e;}return {id:'o-'+p.service_id};}
   return {id:'x'};},client:{rpc:async()=>({data:{},error:null})}};
 w.SSMPDToast={show:(m)=>toasts.push(m)};w.alert=m=>alerts.push(m);
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const wait=async f=>{for(let i=0;i<300;i++){if(f())return;await sleep(10);}throw Error('timeout: '+(q('.rx-modal')||w.document.body).textContent.slice(0,300));};
 w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();
 q('[data-rx-section="appointments"]').click();await sleep(60);
@@ -56,6 +56,6 @@ q('[data-rx-action="arrive"][data-id="ap2"]').click();await wait(()=>q('.rx-moda
 await wait(()=>cmds.filter(c=>c[0]==='order_add').length>before);
 assert.deepEqual(cmds.filter(c=>c[0]==='order_add').slice(before).map(c=>c[1]),[{visit_id:'v-ap2',service_id:'lft',provider_id:'lab',quantity:1}]);
 // 4) booked WITH a time: extras still need their time (unchanged)
-await sleep(100);const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');assert.match(src,/var extras=appointment\?\[\]:planExtras\(true\)/);
+await sleep(100);const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');assert.match(src,/var extras=appointment\?\[\]:planExtras\(true\)/);
 assert.deepEqual(errors,[]);console.log('PASS walk-in with several services (reception, live): extras accepted with no time, walk_in sent, «سجّل حضوره دلوقتي؟» (✕/بعدين/تسجيل حضور), arrival → order_add on the same visit, refused line with its reason, «بعدين» kept until arrival from the card.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

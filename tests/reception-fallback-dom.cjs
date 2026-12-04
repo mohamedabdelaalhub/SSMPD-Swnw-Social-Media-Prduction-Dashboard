@@ -8,7 +8,7 @@ let list=[{...base,fallback_booking_id:'f1',customer_name:'مريض <b>واحد<
 const copied=[],toasts=[];Object.defineProperty(w.navigator,'clipboard',{value:{writeText:t=>copied.push(t)}});w.SSMPDToast={show:m=>toasts.push(m)};
 const rpcs=[];w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async()=>({}),
  client:{rpc:async(n,a)=>{rpcs.push([n,JSON.parse(JSON.stringify(a))]);if(n==='clinic_reception_fallback'&&a.p_action==='list')return {data:{bookings:list},error:null};return {data:{ok:true},error:null};}}};
-for(const f of ['assets/js/reception-fallback.js','assets/js/reception-workspace.js'])w.eval(fs.readFileSync(f,'utf8'));
+for(const f of ['assets/js/reception/reception-fallback.js','assets/js/reception/reception-workspace.js'])w.eval(fs.readFileSync(f,'utf8'));
 const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();
 q('[data-rx-section="appointments"]').click();await sleep(60);

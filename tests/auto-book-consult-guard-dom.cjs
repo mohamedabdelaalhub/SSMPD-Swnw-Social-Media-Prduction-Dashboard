@@ -16,7 +16,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
    if(a.p_action==='list')return {data:{enabled:true,synced_at:new Date().toISOString(),rows,services:listed},error:null};
    if(a.p_action==='set_service'&&!consult.has(a.p_payload.service_id))return {data:null,error:{message:'اختار خدمة كشف أو استشارة أو متابعة — الإجراءات والخدمات المنزلية ما بتتحفظش للحجز التلقائي'}};
    return {data:{id:a.p_payload.id,state:'booked'},error:null};}}};
- w.eval(fs.readFileSync('assets/js/reception-auto-book.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8'));
  const host=w.document.getElementById('host');let loads=0;
  const c={host,workspace:'ws-live',from:T,to:T,data:{workspace:{mode:'live'}},load:()=>{loads++;return Promise.resolve();}};
  await w.SSMPDReceptionAutoBook.decorate(c,'appointments');

@@ -7,7 +7,7 @@ const snap={workspace:{id:'w',mode:'live'},can_manage:true,patients:[{id:'pt',fi
 const cmds=[],rpcs=[];
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async(ws,a,p)=>{cmds.push([a,p]);return {id:'new'};},
  client:{rpc:async(n,a)=>{rpcs.push([n,JSON.parse(JSON.stringify(a))]);if(a.p_action==='list')return {data:{slots:[{provider_id:'as',dow:5,starts:'14:00',ends:'16:00'},{provider_id:'as',dow:6,starts:'22:00',ends:'23:30'}]},error:null};if(a.p_action==='save')return {data:{generated:24},error:null};return {data:{created:3},error:null};}}};
-const ups=[];w.SSMPDDb.uploadPatientFile=async fd=>{ups.push([fd.get('patient_id'),fd.get('category'),fd.get('file').name]);return {ok:true};};w.SSMPDToast={show:()=>{}};w.eval(fs.readFileSync('assets/js/reception-patient-documents.js','utf8'));w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ups=[];w.SSMPDDb.uploadPatientFile=async fd=>{ups.push([fd.get('patient_id'),fd.get('category'),fd.get('file').name]);return {ok:true};};w.SSMPDToast={show:()=>{}};w.eval(fs.readFileSync('assets/js/reception/reception-patient-documents.js','utf8'));w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();
 // walk-in
 q('[data-rx-section="appointments"]').click();await sleep(60);q('[data-rx-action="book"]').click();await sleep(30);

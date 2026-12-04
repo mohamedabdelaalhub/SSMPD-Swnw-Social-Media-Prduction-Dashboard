@@ -6,7 +6,7 @@
 // server path as «تسجيل حضور» (dry-run as Mazen in tests/auto-pick-own-department-live-rollback.sql). A normal booking keeps the
 // old «وصل» confirm (journey arrive). The server refusal text shows in the window when the arrival is refused.
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
-const WS=fs.readFileSync('assets/js/reception-workspace.js','utf8').split('\n');
+const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');
 const i=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));assert(i>=0,'shared modal moved');
 const MODAL=WS.slice(i,i+3).join('\n');assert(MODAL.includes('modal-close')&&MODAL.includes('data-rx-cancel')&&MODAL.trim().endsWith('return root;}'),'shared modal: 3 lines');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -26,7 +26,7 @@ async function board(role,opts={}){
   if(name==='clinic_reception_command'&&opts.refuse)return {data:null,error:{message:opts.refuse}};
   if(name==='clinic_reception_command'&&opts.overlap&&!(args.p_payload&&args.p_payload.confirm_overlap))return {data:null,error:{message:'الخدمة دي أطول من الوقت المحجوز وميعاد الدكتور اللي بعده مشغول — اختار خدمة تانية أو عدّل الميعاد',hint:'arrive_overlap',details:JSON.stringify({minutes:60,reserved_until:'2026-11-27T10:30:00Z',needs_until:'2026-11-27T11:00:00Z',overlaps:[{id:'x9',starts_at:'2026-11-27T10:35:00Z'}]})}};return {data:{id:args&&args.p_payload&&args.p_payload.id},error:null};}}};
  w.SSMPDReceptionLook={_state:{}};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));
  w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  // the REAL shared modal (reception-workspace.js) + its two helpers
  w.eval('var esc=function(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');

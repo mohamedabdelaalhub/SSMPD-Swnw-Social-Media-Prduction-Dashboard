@@ -7,7 +7,7 @@ async function boot(snapshotDenied){const d=new JSDOM('<main id="root"></main>',
  const snap={workspace:{id:'w',mode:'live'},can_manage:false,patients:[{id:'pt',file_no:'1',name:'مريض',archive_patient_id:'a1'}],services:[{id:'s1',code:'C',name:'كشف',department:'الجلدية',price:500,minutes:20}],providers:[{id:'as',name:'د. أحمد',department:'الجلدية'}],availability:[],appointments:[],visits:[],orders:[],packages:[],catalog_unavailable:[],consultation_scopes:{},provider_service_scopes:{}};
  w.SSMPDDb={receptionWorkspaces:async()=>[{id:'w',mode:'live'}],receptionBootstrap:async()=>'w',receptionSnapshot:async()=>{if(snapshotDenied)throw new Error(DENY);return JSON.parse(JSON.stringify(snap));},
   receptionCommand:async()=>{throw new Error(DENY);},receptionDirectory:async()=>{throw new Error(DENY);},client:{rpc:async()=>({data:null})}};
- for(const f of ['reception-patient-search','reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['reception/reception-patient-search','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();return {w,q,sleep};}
 (async()=>{
  let {q}=await boot(true);

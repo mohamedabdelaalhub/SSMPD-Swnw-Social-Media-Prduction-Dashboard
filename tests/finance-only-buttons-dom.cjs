@@ -9,7 +9,7 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 function controls(role) {
   const dom = new JSDOM('<main id="h"></main>', { runScripts: 'outside-only' }), w = dom.window;
   w.SSMPDAuth = { currentAdmin: { id: 'u', role } }; w.SSMPDRoles = { rolesOf: a => [a.role] };
-  w.eval(fs.readFileSync('assets/js/reception-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-controls.js', 'utf8'));
   const reqs = [{ id: 'q-refund', kind: 'refund', status: 'pending', amount: 50, reason: 'x', creator_name: 'منار' },
     { id: 'q-void', kind: 'service_void', status: 'pending', amount: 600, reason: 'x', creator_name: 'منار' },
     { id: 'q-fix', kind: 'receipt_amount_fix', status: 'pending', amount: 240, reason: 'x', creator_name: 'منار' },

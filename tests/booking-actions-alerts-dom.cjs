@@ -12,7 +12,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const data={bookings:[],alerts:[{id:'al1',kind:'missing_in_masa',customer_name:'هبة',doctor_name:'د. داليا',appointment_date:'2026-12-03',appointment_time:'10:00'},{id:'al2',kind:'double_booked',customer_name:'منى',doctor_name:'د. داليا',appointment_date:'2026-12-03',appointment_time:'11:00'}],masa_imports:[]};
   const rpcs=[];w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async()=>({}),
    client:{rpc:async(n,a)=>{rpcs.push([n,JSON.parse(JSON.stringify(a))]);if(n==='clinic_reception_booking_actions')return {data:a.p_payload.alert_id==='al1'?{appointment_id:'33333333-3333-3333-3333-333333333333',appointment_day:'2026-12-03'}:{},error:null};if(a.p_action==='list')return {data,error:null};return {data:{ok:true},error:null};}}};
-  for(const f of ['assets/js/reception-fallback.js','assets/js/reception-workspace.js','assets/js/booking-actions.js'])w.eval(fs.readFileSync('assets/'+f.slice(7),'utf8'));
+  for(const f of ['assets/js/reception/reception-fallback.js','assets/js/reception/reception-workspace.js','assets/js/reception/booking-actions.js'])w.eval(fs.readFileSync('assets/'+f.slice(7),'utf8'));
   const q=s=>w.document.querySelector(s);w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();
   q('[data-rx-section="appointments"]').click();await sleep(80);
   const opened=[];w.SSMPDReception.openAppointment=async(id,day)=>{opened.push([id,day]);return true;};
@@ -25,7 +25,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const T=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());
   const rows=[{id:'e1',source:'masa',state:'booked',auto_timed:true,day:'2099-01-05',starts_at:'2099-01-05T08:00:00Z',appointment_id:'44444444-4444-4444-4444-444444444444',customer_name:'كريم',doctor_name:'د. سارة'}];
   w.SSMPDToast={show(){}};w.SSMPDDb={client:{rpc:async(n,a)=>a.p_action==='list'?{data:{enabled:true,synced_at:new Date().toISOString(),rows},error:null}:{data:{},error:null}}};
-  w.eval(fs.readFileSync('assets/js/reception-auto-book.js','utf8'));w.eval(fs.readFileSync('assets/js/booking-actions.js','utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8'));w.eval(fs.readFileSync('assets/js/reception/booking-actions.js','utf8'));
   const opened=[];w.SSMPDReception={openAppointment:async(id,day)=>{opened.push([id,day]);return true;}};
   const host=w.document.getElementById('host');await w.SSMPDReceptionAutoBook.decorate({host,workspace:'ws1',from:T,to:T,data:{workspace:{mode:'live'}},load:()=>Promise.resolve()},'appointments');await sleep(30);
   host.querySelector('[data-ab-open="told"]').click();const b=w.document.querySelector('.rx-ab-modal [data-ab-appt]');assert.ok(b&&/افتح الموعد/.test(b.textContent),'«📂 افتح الموعد» on the told row');

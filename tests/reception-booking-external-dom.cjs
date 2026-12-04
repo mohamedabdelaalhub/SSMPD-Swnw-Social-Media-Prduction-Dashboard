@@ -9,7 +9,7 @@ async function run(on){
  const d=new JSDOM('<main id="root"></main>',{url:'https://reception.test/',runScripts:'outside-only'}),w=d.window;
  Object.defineProperty(w,'crypto',{value:webcrypto});w.SSMPDAuth={currentAdmin:{id:'me',role:'super_admin'}};w.SSMPDRoles={canSeeTab:()=>true};
  w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionExternalEnabled:async()=>probe,receptionCommand:async(ws,a,p)=>{submitted={a,p};return {id:'x'};}};
- w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
  const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
  w.SSMPDReception.render(q('#root'));await wait(()=>q('[data-rx-section]'));q('[data-guide-skip]').click();q('[data-rx-section="appointments"]').click();q('[data-rx-action="book"]').click();
  await new Promise(r=>setTimeout(r,50));

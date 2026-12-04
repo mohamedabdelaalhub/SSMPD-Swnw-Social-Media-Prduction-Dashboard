@@ -12,7 +12,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);return {data:a.p_action==='status'?status:a.p_action==='list'?list:{id:'q1',amount:a.p.amount,left:200}};},
   auth:{getUser:async()=>({data:{user:{id:'uid-1'}}})},storage:{from:b=>({upload:async(p,f)=>{ups.push([b,p,f.name]);return {data:{path:p}};},createSignedUrl:async(p)=>({data:{signedUrl:'https://x/'+p}})})}}};
  w.SSMPDFinanceControls={panel:t=>'prior:'+t,act:()=>false,due:1};
- w.eval(fs.readFileSync('assets/js/reception-shift-expenses.js','utf8'));const S=w.SSMPDShiftExpenses;
+ w.eval(fs.readFileSync('assets/js/reception/reception-shift-expenses.js','utf8'));const S=w.SSMPDShiftExpenses;
  assert.equal(w.SSMPDFinanceControls.panel('reports',{},{}),'prior:reports');
  // reception card
  let saveFn=null,onSaved=null;const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,7 +41,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  assert.equal(box.querySelectorAll('[data-rse-lim]').length,1,'main treasury not listed for limits');
  box.querySelector('[data-rse-no]').click();await tick();assert.deepEqual(calls.find(c=>c[1].p_action==='review')[1].p,{id:'e1',ok:false,note:'مفيش فاتورة واضحة'});
  // wiring
- const ws=fs.readFileSync('assets/js/reception-workspace.js','utf8');assert.match(ws,/SSMPDShiftExpenses\.decorate\(context\(\),section\)/);
+ const ws=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');assert.match(ws,/SSMPDShiftExpenses\.decorate\(context\(\),section\)/);
  const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['shift-expenses','مصروفات الورديات'\]/);assert.match(fc,/'cases','shift-expenses'\]/);
  assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['shift-expenses','مصروفات الورديات'\]/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-shift-expenses.js')<html.indexOf('finance-cash.js?v='));

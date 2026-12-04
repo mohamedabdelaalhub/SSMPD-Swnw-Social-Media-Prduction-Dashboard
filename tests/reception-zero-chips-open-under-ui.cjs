@@ -13,7 +13,7 @@ try{for(const width of [390,1280]){
  await p.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><main id="host"><section data-rse>مصاريف</section></main></body></html>');
  await p.addStyleTag({content:fs.readFileSync('assets/css/styles.css','utf8').match(/--c-positive:[^;]+;/)[0].replace(/^/,':root{').concat('}')});
  await p.addStyleTag({content:fs.readFileSync('assets/css/reception-minicards.css','utf8')});
- await p.addScriptTag({content:fs.readFileSync('assets/js/reception-minicards.js','utf8')});
+ await p.addScriptTag({content:fs.readFileSync('assets/js/reception/reception-minicards.js','utf8')});
  await p.evaluate(()=>{const host=document.getElementById('host');
   SSMPDMiniCards.slot(host,'fu',1).innerHTML='<h4>متابعات مطلوبة</h4><span class="nums"><span class="n late"><b>0</b> متأخرة</span><span class="n wait"><b>0</b> النهارده</span><span class="n"><b>3</b> خلال أسبوعين</span></span>';
   SSMPDMiniCards.slot(host,'rem',2).innerHTML='<h4>تذكيرات غداً</h4><span class="nums"><span class="n wait"><b>2</b> لسه</span><span class="n ok"><b>0</b> اتبعت</span></span>';
