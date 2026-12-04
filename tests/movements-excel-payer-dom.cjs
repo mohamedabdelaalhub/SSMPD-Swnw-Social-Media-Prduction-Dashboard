@@ -53,7 +53,7 @@ const noArabicDigits = (aoa) => aoa.every((r) => r.every((v) => !/[٠-٩]/.test(
     assert.equal(calls.at(-1)[1].p_cashier, 'e1'); assert.equal(calls.at(-1)[1].p_from, '2026-12-01');
     // (1) the new button, next to the print
     const tools = [...host.querySelectorAll('.mv-tools [data-mv-export]')].map((b) => b.dataset.mvExport);
-    assert.deepEqual(tools, ['xlsx', 'pdf', 'io', 'ioxlsx'], 'old buttons kept, the new one right after «طباعة الوارد والمنصرف»');
+    assert.deepEqual(tools, ['xlsx', 'pdf', 'io', 'ioxlsx', 'iopdf'], 'old buttons kept, the Excel right after «طباعة الوارد والمنصرف» (then the PDF)');
     const btn = host.querySelector('[data-mv-export="ioxlsx"]'); assert.equal(btn.textContent, '⬇ تصدير الوارد والمنصرف Excel'); assert.equal(btn.disabled, false);
     btn.click(); assert.equal(xl.files.length, 1, role + ': Excel written');
     const f = xl.files[0], aoa = f.wb.ws.a; assert.equal(f.wb.n, 'الوارد والمنصرف'); assert.equal(f.wb.Workbook.Views[0].RTL, true);
