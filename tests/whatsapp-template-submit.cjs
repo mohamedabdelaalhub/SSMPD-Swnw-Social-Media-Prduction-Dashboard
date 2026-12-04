@@ -100,7 +100,7 @@ async function ui() {
             if (b.action === "wa_template_submit") return { data: { ok: true, id: "r1", name: "sono_uti_261124_ab12_ar" } };
             if (b.action === "wa_template_requests") return { data: { ok: true, requests: [{ id: "r1", name: "sono_uti_261124_ab12_ar", category: "UTILITY", text: "أهلاً بحضرتك من سونو", status: "PENDING", submitted_by: "المالك", submitted_at: new Date().toISOString() }, { id: "r0", name: "sono_mar_261124_cd34_ar", category: "MARKETING", text: "نص قديم", status: "REJECTED", reason: "تصنيف غير مناسب", submitted_by: "المالك", submitted_at: new Date().toISOString() }] } };
             return { data: { ok: true } }; } } } }; }, role);
-      await page.addScriptTag({ path: "assets/js/render-comments.js" }); await page.evaluate(() => SSMPDRenderComments.render(document.querySelector("main")));
+      await page.addScriptTag({ path: "assets/js/content/render-comments.js" }); await page.evaluate(() => SSMPDRenderComments.render(document.querySelector("main")));
       await page.waitForSelector('[data-section="messages"]'); await page.locator('[data-section="messages"]').click(); await page.waitForSelector(".cm-conv"); await page.locator(".cm-conv", { hasText: "ميدو" }).click(); await page.waitForSelector("[data-wa-load-tpl]");
       if (role !== "super_admin") { // rule 9: hidden for everyone but the owner
         assert.equal(await page.locator("[data-wa-new-tpl]").count(), 0); assert.equal(await page.locator("[data-wa-req-load]").count(), 0); assert.equal(await page.locator(".cm-tpl-admin").count(), 0);

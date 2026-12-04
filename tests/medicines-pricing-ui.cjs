@@ -14,7 +14,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
   window.SSMPDDb={client:{rpc:(n,a)=>{window.__c.push([n,JSON.parse(JSON.stringify(a||{}))]);let d=null;
    if(n==='inventory_pricing_list')d=items;if(n==='inventory_set_pricing_kind')d={pricing_kind:a.p_kind,markup_percent:a.p_kind==='medicine'?0:a.p_markup,sale_price:a.p_kind==='medicine'?24:32.4};
    if(n==='clinic_finance_supplier_discount')d={preview,list,report,create:{amount:1680},review:{status:'approved'}}[a.p_action];return Promise.resolve({data:d});}}};},[items,preview,list,report]);
- for(const f of ['assets/js/reception-minicards.js','assets/js/inventory-look.js','assets/js/medicines-pricing.js'])await p.addScriptTag({path:path.join(root,f)});
+ for(const f of ['assets/js/reception/reception-minicards.js','assets/js/inventory/inventory-look.js','assets/js/inventory/medicines-pricing.js'])await p.addScriptTag({path:path.join(root,f)});
  // finance layer adds both buttons on «الموردون» only
  const panel=await p.evaluate(()=>window.SSMPDFinanceControls.panel('suppliers',{},{btn:(a,i,t)=>'<button data-fin-action="'+a+'">'+t+'</button>'}));assert.match(panel,/month-discount/);assert.match(panel,/medicines-report/);
  assert.equal(await p.evaluate(()=>window.SSMPDFinanceControls.panel('bank',{},{btn:()=>''})),'<p>base</p>');

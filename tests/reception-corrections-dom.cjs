@@ -1,7 +1,7 @@
 // Owner 2026-11-15: «تصحيح طريقة الدفع» and «إلغاء خدمة اتدخلت بالغلط» in the financial request form; readable kind labels.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
-w.eval(fs.readFileSync('assets/js/reception-controls.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sent=null;
 const c={esc,money:v=>Number(v).toFixed(2)+' ج.م',btn:(a,id,l)=>'<button data-rx-action="'+a+'" data-id="'+id+'">'+l+'</button>',

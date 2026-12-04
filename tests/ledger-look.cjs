@@ -14,7 +14,7 @@ const entries=[{id:'e1',event_no:805,business_date:'2026-11-25',description:'ت�
  await page.route('**/*.woff2',r=>{const f='assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
  await page.goto('https://le.test/');for(const f of ['styles','finance-cash','ledger-look','dashboard-theme','dashboard-glass'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
  await page.addScriptTag({content:"window.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};window.__origin=[];window.SSMPDDb={financeEntryOrigin:function(id){window.__origin.push(id);return Promise.resolve({reference:'INV-1',kind:'invoice'});},financeLedgerCommand:function(){return Promise.resolve({});}};"});
- for(const f of ['finance-labels','finance-cash','finance-controls','ledger-editor'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['finance/finance-labels','finance/finance-cash','finance/finance-controls','finance/ledger-editor'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  const run=async d=>page.evaluate(d=>{var h=SSMPDFinanceCash.helpers,host=document.getElementById('host');window.__d=d;host.innerHTML=SSMPDLedgerEditor.ledger(d,h);host.querySelectorAll('[data-fin-action]').forEach(function(b){b.onclick=function(){SSMPDFinanceControls.act(b.dataset.finAction,b.dataset.id,d,h);};});},d);
  await run({trial,entries,finance_accounts:[],can_review:true});
  // balance + total row (same Σdebit/Σcredit)

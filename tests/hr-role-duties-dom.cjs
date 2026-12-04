@@ -12,7 +12,7 @@ w.SSMPDDb={client:{rpc:async(fn,args)=>{calls.push({fn,args});
   if(fn==='task_list_projects')return {data:[{id:'pr1',title:'المهام الوظيفية المتكررة',can_manage:true},{id:'pr2',title:'مشروع لا أديره',can_manage:false}]};
   if(fn==='task_create_recurring_for_person'){duty=Object.assign({},duty,{duties:[{id:'r1',title:args.p_title,interval_value:1,interval_unit:args.p_interval_unit,active:true,project:'المهام الوظيفية المتكررة'}]});return {data:'t1'};}
   return {data:null};}}};
-w.eval(fs.readFileSync('assets/js/workforce-prices.js','utf8'));w.SSMPDHumanResources.render(d.querySelector('main'));await tick();
+w.eval(fs.readFileSync('assets/js/hr/workforce-prices.js','utf8'));w.SSMPDHumanResources.render(d.querySelector('main'));await tick();
 // An employee WITH an account has no role section and no extra call.
 d.querySelector('[data-wp=person][data-id=p2]').click();await tick();assert(!d.querySelector('[data-person-duties]'));assert(!calls.some(c=>c.fn==='hr_person_duties'));
 d.querySelector('[data-wp=person][data-id=p1]').click();await tick();let box=d.querySelector('[data-person-duties]');
@@ -26,7 +26,7 @@ f.elements.title.value='نظافة العيادة والحمامات';f.elements
 const sent=calls.find(c=>c.fn==='task_create_recurring_for_person').args;assert.equal(sent.p_person,'p1');assert.equal(sent.p_project_id,'pr1');assert.equal(sent.p_interval_unit,'day');assert.equal(sent.p_interval_value,1);
 assert(d.querySelector('[data-person-duties]').textContent.includes('نظافة العيادة والحمامات'));
 // Payroll: the guaranteed-minimum choice travels with the pay rule and the calculation explains the offset.
-w.SSMPDWorkforceUtils=w.SSMPDWorkforceUtils||{};w.eval(fs.readFileSync('assets/js/hr-payroll-workspace.js','utf8'));
+w.SSMPDWorkforceUtils=w.SSMPDWorkforceUtils||{};w.eval(fs.readFileSync('assets/js/hr/hr-payroll-workspace.js','utf8'));
 const ui=w.SSMPDWorkforceUtils;let rpcCalls=[];ui.rpc=async(fn,args)=>{rpcCalls.push({fn,args});if(fn==='hr_payroll_calculate')return {base:8000,approved_shifts:20,late_minutes:0,absent_shifts:0,overtime_hours:0,bonus:0,commission:0,allowance:0,salary_deduction:3000,pre_tax_net:5000,guaranteed_minimum:true,doctor_commission:3000,guarantee_offset:3000,scope:'نطاق'};if(fn==='hr_payroll_workspace')return {rules:[{id:'old1',person_id:'p1',status:'approved',valid_from:'2026-11-01',valid_to:'2027-10-31',guaranteed_minimum:false}],adjustments:[],devices:[],imports:[],services:[]};return null;};
 const host=d.createElement('div');host.innerHTML='<div class="wp"></div>';d.body.append(host);w.SSMPDHRPayroll.attach(host,{can_manage:true,people:[{id:'p1',full_name:'أخصائية',code:'EMP-T06',status:'active'}],attendance:[]},'2026-11',async()=>{});
 host.querySelector('[data-hrp=rules]').click();await tick();await tick();f=d.querySelectorAll('.wp-modal form');f=f[f.length-1];assert.equal(f.elements.guaranteed_minimum.value,'false','off by default');

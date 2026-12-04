@@ -7,7 +7,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
     const dom = new JSDOM('<body><div id="v"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window; w.SSMPDDb = { client: { rpc: (n, a) => Promise.resolve(rpcImpl(n, a)) } };
     w.SSMPDRoles = { label: r => 'دور-' + r };
-    w.eval(fs.readFileSync('assets/js/render-reports.js', 'utf8')); return w;
+    w.eval(fs.readFileSync('assets/js/management/render-reports.js', 'utf8')); return w;
   };
   const catalog = { reports: [
     { code: 'daily_flash', title: 'التقرير الصباحي', area: 'operations', sensitive: false, allowed: true },
@@ -54,6 +54,6 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
   assert.ok(sets[0].roles.includes('accountant') && sets[0].roles.includes('general_manager'));
   // wiring
   const app = fs.readFileSync('assets/js/app.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
-  assert.match(app, /reports: window\.SSMPDRenderReports/); assert.match(html, /render-reports\.js\?v=reports-wave\d-2026\d{4}-\d/); assert.match(html, /reports-center\.css\?v=reports-wave\d-2026\d{4}-\d/);
+  assert.match(app, /reports: window\.SSMPDRenderReports/); assert.match(html, /render-reports\.js\?v=[A-Za-z0-9._-]+/); assert.match(html, /reports-center\.css\?v=[A-Za-z0-9._-]+/);
   console.log('PASS reports center DOM: grouped cards + locks, cash closing rows/totals/red difference, CSV (BOM/header/totals), empty/error states, owner-only access matrix + save payload, wiring.');
 })().catch(e => { console.error(e); process.exit(1); });

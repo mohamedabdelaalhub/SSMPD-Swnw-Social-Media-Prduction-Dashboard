@@ -32,7 +32,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
   // 2. Older storage shape {ideas:[…]}.
   const dom = new JSDOM('<body></body>', { runScripts: 'outside-only' }), w = dom.window;
-  w.eval(read('assets/js/content-sources.js'));
+  w.eval(read('assets/js/content/content-sources.js'));
   const S = w.SSMPDSources;
   const raw = JSON.stringify({ ideas: [{ title: 'أخرى', sources: [] }, { title: 'صداع', sources: [{ name: 'NHS', url: 'https://www.nhs.uk/symptoms/headaches/', is_primary: true }], cover_source_text: 'المصدر الطبي للمحتوى: NHS' }] });
   assert.equal(S.fromItem({ title: 'صداع', agent_raw_output: raw }).cover_source_text, 'المصدر الطبي للمحتوى: NHS');
@@ -44,7 +44,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
     measureText: t => ({ width: String(t).length * 10 }), getImageData: () => ({ data: new Uint8ClampedArray(64) }),
     translate(x, y) { calls.push({ x, y }); }, fillText() {} };
   const canvas = { width: 1080, height: 1350, getContext: () => recorder };
-  w.eval(read('assets/js/design-source.js'));
+  w.eval(read('assets/js/content/design-source.js'));
   const D = w.SSMPDDesignSource;
   D.draw(canvas, { coverSourceText: 'المصدر الطبي للمحتوى: NHS', brand: 'sono' });
   const len = 'المصدر الطبي للمحتوى: NHS'.length * 10;

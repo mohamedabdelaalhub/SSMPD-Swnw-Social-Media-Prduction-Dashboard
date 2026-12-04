@@ -1,4 +1,5 @@
-// «فصل الأرقام المالية» PR2 (20261201150000, PGlite): the REAL migration + rollback over stand-ins of the seven reception RPCs that
+// ci:fast
+// «فصل الأرقام المالية» PR2 (20261205210000, PGlite): the REAL migration + rollback over stand-ins of the seven reception RPCs that
 // return the same shapes as live (amounts, dues, credits, nested order snapshot, payments, shifts, packages …).
 //   customer service: snapshot without any amount, with has_due / has_credit / unpaid / billable_priced flags, list prices kept
 //     (services / orders / templates / items, nested orders.snapshot.price), percentages kept, money_hidden = true;
@@ -53,7 +54,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   const snap = async (who) => (await as(who, `select public.clinic_reception_snapshot(${W}) s`))[0].s;
   const base = await snap(P.rec);
 
-  const M = fs.readFileSync('supabase/migrations/20261201150000_money_scope_reception.sql', 'utf8');
+  const M = fs.readFileSync('supabase/migrations/20261205210000_money_scope_reception.sql', 'utf8');
   const LIVE = fs.readFileSync('tests/money-scope-reception-live-rollback.sql', 'utf8');
   assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), M.slice(M.indexOf('begin;\n') + 7, M.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
   assert.match(LIVE, /\nrollback;\s*$/, 'live dry-run ends in rollback');
@@ -125,7 +126,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
     assert.equal(await priv(f, 'authenticated'), false, f + ' closed');
 
   // rollback
-  await db.exec(fs.readFileSync('supabase/rollbacks/20261201150000_money_scope_reception.rollback.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261205210000_money_scope_reception.rollback.sql', 'utf8'));
   assert.deepEqual(await snap(P.cs), base, 'rollback: CS gets the old payload');
   assert.equal((await as(P.cs, `select public.clinic_reception_doctor_payout('board','{}') r`))[0].r.doctors[0].payable, 900, 'rollback: payout back');
   assert.equal(await priv('public.clinic_reception_snapshot(uuid,date,date)', 'service_role'), true, 'rollback keeps the grants');

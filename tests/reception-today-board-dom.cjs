@@ -13,7 +13,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert
  w.SSMPDAuth={currentAdmin:{id:'u1',role:'reception'}};w.SSMPDRoles={rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:()=>false};
  w.SSMPDDb={client:{rpc:async(name,args)=>{calls.push(name);if(name==='clinic_reception_journey_hub_snapshot')return {data:JSON.parse(JSON.stringify(model)),error:null};return {data:null,error:{message:'unexpected '+name}};}}};
  let collected=null;w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:(a,id)=>{if(a==='collect-invoice'){collected=id;return true;}return false;},bookingFields:()=>'',bookingWire:()=>{}};
- for(const f of ['today-operations','today-operations-unified'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['today/today-operations','today/today-operations-unified'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',data:{invoices:[{id:'inv5'}]},modal:()=>null,field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);
  const q=s=>host.querySelector(s),qa=s=>[...host.querySelectorAll(s)];

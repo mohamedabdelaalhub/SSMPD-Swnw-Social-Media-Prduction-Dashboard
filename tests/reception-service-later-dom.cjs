@@ -3,7 +3,7 @@
 // «تسجيل حضور» requires the real service of the doctor's department; card tag; placeholders out of service lists.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><label>القسم<select data-rx-dept><option value=""></option><option value="الليزر">الليزر</option><option value="جلدية">جلدية</option></select></label><div class="rx-combo-field"><select name="service_id" required><option value="">اختر</option><option value="s1">جلسة</option></select></div><select name="provider_id"><option value=""></option><option value="d1">د. ليزر</option></select><section data-rbd><input type="checkbox" data-rbd-on></section><div data-rx-extras><div data-rx-extra></div></div></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
-w.eval(fs.readFileSync('assets/js/reception-service-later.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));
 const data={services:[{id:'s1',name:'جلسة ليزر',department:'الليزر',price:500,code:'L1'},{id:'s2',name:'كشف جلدية',department:'جلدية',price:300,code:'D1'},{id:'s3',name:'تحليل',department:'التحاليل',price:50,code:'T1'}],
  providers:[{id:'d1',name:'د. ليزر',department:'الليزر'}],provider_departments:{},provider_service_scopes:{d1:['D1']},
  service_later:[{id:'ph-laser',code:'LATER-x',department:'الليزر',minutes:30}]};
@@ -35,7 +35,7 @@ assert.deepEqual(vals.sort(),['','s1','s2'].sort(),'department + scoped services
 assert.equal(m.querySelector('[type=submit]').disabled,true,'blocked until chosen');as.value='s1';fire(as);assert.equal(m.querySelector('[type=submit]').disabled,false);
 const m2=d.createElement('div');m2.innerHTML='<form><button type="submit">x</button></form>';w.SSMPDServiceLater.arrival(m2,{id:'a2',service_later:false},{data});assert(!m2.querySelector('select'),'normal booking unchanged');
 assert.match(w.SSMPDServiceLater.tag({service_later:true}),/rx-later-tag">الخدمة تتحدد عند الحضور/);assert.equal(w.SSMPDServiceLater.tag({}),'');
-const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
 for(const re of [/SSMPDServiceLater\.enhance\(form,\{data:data,appointment:appointment\}\)/,/SSMPDServiceLater\.take\(payload\)/,/SSMPDServiceLater\.arrival\(arRoot/,/SSMPDServiceLater\.tag\(a\)/,/s\._sl\|\|s\.placeholder\?false/])assert(re.test(src),'hooked: '+re);
 const html=fs.readFileSync('index.html','utf8');assert(/reception-service-later\.js\?v=/.test(html)&&/reception-service-later\.css\?v=/.test(html));
 assert(html.indexOf('reception-service-later.js')<html.indexOf('reception-workspace.js'),'loaded before the workspace');

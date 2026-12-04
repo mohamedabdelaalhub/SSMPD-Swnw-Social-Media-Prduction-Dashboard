@@ -3,7 +3,7 @@
 // booking form's own combobox is untouched. Sample data only.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'}),w=dom.window,d=w.document,tick=()=>new Promise(r=>setTimeout(r,20));
-w.eval(fs.readFileSync('assets/js/service-select-search.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/service-select-search.js','utf8'));
 (async()=>{
  const svc=[];for(let i=0;i<300;i++)svc.push({id:'s'+i,name:'خدمة تجريبية '+i,code:'C'+String(i).padStart(4,'0'),department:i%2?'المعامل':'الأشعة'});
  svc.push({id:'x1',name:'تحليل صورة دم كاملة',code:'0001001',department:'المعامل'},{id:'x2',name:'أشعة إكس على الصدر',code:'0002002',department:'الأشعة'},{id:'x3',name:'جلسة علاج طبيعي',code:'0003003',department:'العلاج الطبيعي'});

@@ -20,7 +20,7 @@ const ws={hr_overtime:{to_review:[{id:'o1',person_name:'كريم محمود',day
  await page.addScriptTag({content:`window.SSMPDAuth={currentAdmin:{id:'hr',role:'super_admin',has_hr_access:true}};window.SSMPDToast={show:function(){}};window.__calls=[];var hr=${JSON.stringify(hr)},ws=${JSON.stringify(ws)};
   window.SSMPDDb={client:{rpc:async function(fn,args){window.__calls.push(fn+(args&&args.p_action?':'+args.p_action:''));if(fn==='hr_workspace')return {data:hr};if(ws[fn])return {data:ws[fn]};return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};}}};`});
  await page.addScriptTag({content:fs.readFileSync('assets/js/roles.js','utf8')});
- for(const f of ['workforce-prices','hr-payroll-workspace','hr-today-inbox','hr-navigation'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['hr/workforce-prices','hr/hr-payroll-workspace','hr/hr-today-inbox','hr/hr-navigation'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await page.evaluate(()=>SSMPDHumanResources.render(document.getElementById('view-container')));await page.waitForSelector('[data-hrn-row=insurance]');
  // groups + home
  assert.deepEqual(await page.locator('[data-hr-group]').allInnerTexts().then(a=>a.map(x=>x.replace(/\d+/g,'').trim())),['اليوم','شؤون الموظفين','الوقت والإجازات','المالية','إنهاء الخدمة والإعدادات']);

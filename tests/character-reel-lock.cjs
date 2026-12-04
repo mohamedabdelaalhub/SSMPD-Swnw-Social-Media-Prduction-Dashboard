@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync(__dirname+'/../assets/js/render-review.js','utf8').replace('window.SSMPDRenderReview = { render: render };','window.__lock = {html:claudeDesignHtml};');
+const src=fs.readFileSync(__dirname+'/../assets/js/content/render-review.js','utf8').replace('window.SSMPDRenderReview = { render: render };','window.__lock = {html:claudeDesignHtml};');
 const w={SSMPDAuth:{currentAdmin:{id:'u',role:'page_manager'}}};vm.runInNewContext(src,{window:w,document:{},console});
 const claude='a0fbdfee-d147-4282-b988-186a9ae3e88c';
 const reel=s=>({id:'r',brand:'sono',content_format:'video',stage:s,assigned_designer:claude,content_angle:'character_reel'});

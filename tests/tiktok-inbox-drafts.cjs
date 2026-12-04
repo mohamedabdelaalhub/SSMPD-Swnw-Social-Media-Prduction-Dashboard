@@ -80,7 +80,7 @@ const uid = n => '60000000-0000-4000-8000-' + String(n).padStart(12, '0');
     listTikTokInboxJobs: () => Promise.resolve(jobs),
     queueTikTokInboxDraft: id => { queued.push(id); jobs = [{ content_id: id, status: 'pending' }]; return Promise.resolve({}); }
   };
-  for (const f of ['i18n-dictionary.js', 'i18n.js', 'tiktok-drafts.js']) w.eval(fs.readFileSync('assets/js/' + f, 'utf8'));
+  for (const f of ['i18n-dictionary.js', 'i18n.js', 'content/tiktok-drafts.js']) w.eval(fs.readFileSync('assets/js/' + f, 'utf8'));
   await w.SSMPDTikTokDrafts.mount(d.getElementById('c'));
   assert.equal(d.querySelectorAll('[data-tt-draft]').length, 2);
   d.querySelector('[data-tt-draft="a"]').click();
@@ -92,9 +92,9 @@ const uid = n => '60000000-0000-4000-8000-' + String(n).padStart(12, '0');
   // not shown to anyone else
   const d2 = new JSDOM('<body><div id="c"></div></body>', { runScripts: 'outside-only' }).window;
   d2.SSMPDAuth = { currentAdmin: { role: 'page_manager' } }; d2.SSMPDDb = w.SSMPDDb;
-  d2.eval(fs.readFileSync('assets/js/tiktok-drafts.js', 'utf8'));
+  d2.eval(fs.readFileSync('assets/js/content/tiktok-drafts.js', 'utf8'));
   await d2.SSMPDTikTokDrafts.mount(d2.document.getElementById('c'));
-  assert.equal(d2.document.getElementById('tiktok-drafts'), null);
+  assert.equal(d2.document.getElementById('content/tiktok-drafts'), null);
   console.log('PASS: TikTok inbox drafts — super admin only, once per reel, scope check, rollback, chunk plan, drafts list + caption copy');
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

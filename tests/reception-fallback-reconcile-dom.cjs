@@ -7,7 +7,7 @@ let data={bookings:[],alerts:[{id:'a1',kind:'missing_in_masa',customer_name:'م�
  masa_imports:[{official_booking_id:'M-1',patient_name:'مريض ماسا',phone:'01000000003',doctor_name:'د. داليا سعيد',appointment_date:'2026-11-20',appointment_time:'11:00',needed_service:'كشف'},{official_booking_id:'M-2',patient_name:'مريض يوم',doctor_name:'د. داليا سعيد',appointment_date:'2026-11-20',appointment_time:null,day_only:true}]};
 const rpcs=[];w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async()=>({}),
  client:{rpc:async(n,a)=>{rpcs.push(JSON.parse(JSON.stringify(a)));if(a.p_action==='list')return {data,error:null};return {data:{ok:true},error:null};}}};
-for(const f of ['assets/js/reception-fallback.js','assets/js/reception-workspace.js'])w.eval(fs.readFileSync(f,'utf8'));
+for(const f of ['assets/js/reception/reception-fallback.js','assets/js/reception/reception-workspace.js'])w.eval(fs.readFileSync(f,'utf8'));
 const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();
 q('[data-rx-section="appointments"]').click();await sleep(60);

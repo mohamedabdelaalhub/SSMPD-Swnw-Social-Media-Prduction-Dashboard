@@ -1,6 +1,6 @@
 // أرشيف ماسا: القسم في الاستقبال، البحث، فتح الملف، النوافذ (RPC مموّه)
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
-const src=fs.readFileSync(__dirname+'/../assets/js/masa-archive.js','utf8');
+const src=fs.readFileSync(__dirname+'/../assets/js/reception/masa-archive.js','utf8');
 const tick=()=>new Promise(r=>setTimeout(r,20));
 const results=[{source:'current',masa_patient_id:'P1',name:'أحمد محمد علي',phone:'01012345678',age:34,insurance_name:'تأمين مصر',is_blocked:false,is_deleted:false,dashboard_patient:{id:'dp1',patient_code:'P-2026-000001'}},{source:'old',masa_patient_id:'P2',name:'محمد أحمد علي',phone:'01119876543',age:null,is_blocked:true,is_deleted:true,dashboard_patient:null}];
 const opened={ok:true,patient:{source:'current',masa_patient_id:'P1',name:'أحمد محمد علي',phone:'01012345678',phone2:'0122',age:34,birth_date:'1992-03-14',birth_date_flag:true,address:'حدائق الأهرام',job:'مهندس',insurance_name:'تأمين مصر',insurance_no:'4471920',relative_name:'منى',relative_phone:'0100',membership_no:'M-1',is_blocked:false,is_deleted:false,dashboard_patient:{id:'dp1',patient_code:'P-2026-000001'}},

@@ -45,3 +45,6 @@
 .vzp-note{font-size:12px;color:#5b6577;margin:0;line-height:1.7}
 .vzp-err{font-size:12px;background:#FDECEA;color:#A3301F;border-radius:10px;padding:8px 10px;margin:0;line-height:1.7}
 .vzp-btns{display:flex;gap:8px;flex-wrap:wrap}
+/* owner 2026-12-04: «فيزيتا شامل» proof = the pasted Vezeeta SMS (no card) */
+.rbd-vz{display:grid;gap:6px}.rbd-vz textarea{width:100%;box-sizing:border-box;min-height:72px;font:12px/1.7 ui-monospace,Menlo,monospace;text-align:left;border:1.5px dashed #9fb1d6;border-radius:12px;padding:8px 10px;background:#F6F8FC;resize:vertical}
+.rbd-vz-out:empty{display:none}.rbd-vz-out{display:grid;gap:4px;overflow-wrap:anywhere}

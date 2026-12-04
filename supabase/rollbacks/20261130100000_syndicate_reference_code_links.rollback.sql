@@ -6,7 +6,7 @@ do $$ declare a record; nrows jsonb; idx int; begin
     if not exists (select 1 from clinic_prices.lists where id = a.list_id and status = 'draft') then raise exception 'list % is no longer a draft — rollback stopped', a.list_id; end if;
     select b.rows into nrows from clinic_prices.batches b where b.id = (a.details->>'batch_id')::uuid for update;
     for idx in select jsonb_array_elements_text(a.details->'indexes')::int loop
-      nrows := jsonb_set(nrows, array[idx::text], (nrows->idx - 'review_status' - 'reviewed_by' - 'reviewed_at' - 'review_note') || jsonb_build_object('service_id', '', 'confirmed', false));
+      nrows := jsonb_set(nrows, array[idx::text], ((nrows->idx) - 'review_status' - 'reviewed_by' - 'reviewed_at' - 'review_note') || jsonb_build_object('service_id', '', 'confirmed', false));
     end loop;
     if jsonb_array_length(a.details->'indexes') > 0 then
       update clinic_prices.batches set rows = nrows, revision = revision + 1, status = 'draft' where id = (a.details->>'batch_id')::uuid;

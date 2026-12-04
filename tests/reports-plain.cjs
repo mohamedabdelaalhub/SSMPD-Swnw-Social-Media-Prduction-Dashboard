@@ -5,7 +5,7 @@ const assert=require('assert'),fs=require('fs'),path=require('path');const {chro
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main style="padding:16px"><div id="host"></div></main></body></html>');
  for(const f of ['styles','finance-cash'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
- await page.addScriptTag({content:"window.SSMPDAuth={currentAdmin:{id:'fm'}};window.SSMPDDb={};"});await page.addScriptTag({content:fs.readFileSync('assets/js/finance-cash.js','utf8')});
+ await page.addScriptTag({content:"window.SSMPDAuth={currentAdmin:{id:'fm'}};window.SSMPDDb={};"});await page.addScriptTag({content:fs.readFileSync('assets/js/finance/finance-cash.js','utf8')});
  const rows=[{created_at:'2026-11-25T18:56:00Z',actor_name:'أ. هالة',action:'treasury_transfer_reviewed',entity_id:'6f1c2a9e-1b2c-4d5e-8f90-123456789abc',detail:{from_register:'خزينة الاستقبال 1',amount:4350,note:'SHIFT-6f1c2a9e-1b2c-4d5e-8f90-123456789abc'}},
   {created_at:'2026-11-25T18:40:00Z',actor_name:'منى سعيد',action:'shift_ended_for_handover',entity_id:'aaaaaaaa-1b2c-4d5e-8f90-123456789abc',detail:{register_name:'خزينة الاستقبال 1'}},
   {created_at:'2026-11-24T15:17:00Z',actor_name:'أحمد فتحي',action:'cash_voucher_reject',detail:{}},{created_at:'2026-11-24T15:00:00Z',actor_name:'x',action:'something_unknown_xyz',detail:{}}];

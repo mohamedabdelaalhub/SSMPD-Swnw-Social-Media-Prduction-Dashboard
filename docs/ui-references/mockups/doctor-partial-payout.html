@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: صرف جزء من مستحقات الطبيب</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<!-- MOCKUP — Dr. Dina via the owner 2026-12-04: «لو نصرف جزء للدكتور ياريت يكون جنب كشف الحساب… اصرف عشان ممكن ادي الدكتور جزء وابقي
+     جزء حسب النقدية الموجودة». Screen: الحسابات ← الأطباء ← «اصرف» (next to «📄 كشف الحساب») → «صرف مستحقات بالفواتير».
+     NEW: «المبلغ اللي هيتصرف دلوقتي» — starts at the selected total; allowed ≤ the selected total, ≤ «المتاح للصرف حسب الرصيد», and (cash)
+     ≤ the cash in the chosen register, shown next to it. The rest stays due in «كشف الحساب». Same roles and the same financial-manager
+     review as «اصرف» today. Receipt on the official paper (rule 7). FAKE names and numbers. Not implemented. -->
+<style>body{background:#f4f7fc;margin:0;padding:16px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.page{max-width:1100px;margin:auto;display:grid;gap:14px}.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ph h2{margin:0;font-size:20px;flex:1}
+.note{background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:12px 14px;font-size:13px;color:#475467;margin:0;line-height:1.7}
+.row{background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.row b{flex:1;min-width:160px}.row .num{font-weight:700;color:#0F369D}
+.btn{font:inherit;font-size:14px;font-weight:700;padding:9px 16px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;color:#0F369D}.btn.pri{background:#0F369D;color:#fff;border-color:#0F369D}.btn.sm{font-size:13px;padding:7px 12px}
+.ov{background:rgba(22,33,46,.45);border-radius:18px;padding:18px;display:flex;justify-content:center}
+.md{width:min(820px,100%);background:#fff;border-radius:18px;padding:16px;display:grid;gap:12px}
+.mh{display:flex;align-items:center;gap:8px}.mh h3{margin:0;flex:1;font-size:17px}.x{width:38px;height:38px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:18px;color:#16212E}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{border:1px solid #e6ebf3;border-radius:12px;padding:10px 12px;display:grid;gap:2px}.card span{font-size:12px;color:#667085}.card strong{font-size:17px}
+.card.ok{background:#EEFAFB;border-color:#bfe9ec}.card.ok strong{color:#008A94}.card.wait{background:#FFF8F4;border-color:#F7C9B3}
+.ln{display:grid;border:1px solid #e6ebf3;border-radius:12px;overflow:hidden}
+.r{display:grid;grid-template-columns:44px minmax(0,.9fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1fr);gap:8px;padding:9px 12px;border-top:1px solid #eef1f6;font-size:13px;align-items:center}
+.r.h{border-top:0;background:#F1F4F8;font-weight:700;color:#475467;font-size:12px}.r small{display:block;color:#667085;font-size:11.5px}
+.tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EEFAFB;color:#008A94;display:inline-block}.tag.w{background:#FFF1EA;color:#B4400F}
+.pay{border:2px solid #0F369D;background:#F5F8FF;border-radius:14px;padding:12px;display:grid;gap:10px}.pay h4{margin:0;font-size:15px;color:#0F369D;display:flex;gap:8px;align-items:center}
+.new{font-size:10.5px;background:#F15A22;color:#fff;border-radius:6px;padding:1px 6px}
+.amt{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+.amt label{display:grid;gap:4px;font-size:12.5px;color:#475467;font-weight:700}
+.amt input{font:inherit;font-size:22px;font-weight:700;padding:10px 12px;border:2px solid #0F369D;border-radius:12px;color:#0F369D;direction:ltr;text-align:right;width:100%;box-sizing:border-box}
+.amt input.bad{border-color:#D0402A;color:#D0402A;background:#FFF5F3}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #9db2e6;background:#fff;color:#0F369D}
+.side{display:grid;gap:6px;font-size:13px}.side div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #d5def0;padding-bottom:5px}.side span{color:#667085}
+.side .cash b{color:#008A94}.side .left b{color:#B4400F}
+.hint{font-size:12.5px;color:#667085;margin:0}.hint.w{color:#D0402A;font-weight:700}
+.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.f label{display:grid;gap:3px;font-size:12px;color:#667085}.f input,.f select{font:inherit;font-size:14px;padding:9px 10px;border:1px solid #D5DEEE;border-radius:10px;background:#fff;width:100%;box-sizing:border-box}
+.sum{font-size:13px;color:#16212E;background:#F7F9FD;border-radius:10px;padding:8px 10px;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.paper{background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:10px;display:grid;gap:8px}.paper h3{margin:0;font-size:15px}
+.paper iframe{width:100%;height:1150px;border:1px solid #e6ebf3;border-radius:10px;background:#fff}
+@media(max-width:760px){body{padding:10px}.ov{padding:0;background:none}.md{border-radius:16px}.cards{grid-template-columns:1fr}.amt{grid-template-columns:1fr}.f{grid-template-columns:1fr}
+ .r{grid-template-columns:36px minmax(0,1fr) auto}.r.h{display:none}.r>:nth-child(3),.r>:nth-child(4),.r>:nth-child(6){grid-column:2/-1}.paper iframe{height:560px}}
+</style>
+<div class="page">
+<div class="ph"><h2>تصور: صرف جزء من مستحقات الطبيب</h2></div>
+<p class="note">من «الحسابات ← الأطباء»: زرار <b>«اصرف»</b> فاضل جنب <b>«📄 كشف الحساب»</b> زي ما هو. اللي بيتغيّر جوه نافذة الصرف: خانة جديدة <b>«المبلغ اللي هيتصرف دلوقتي»</b> بتبدأ بإجمالي الفواتير المحددة، وتقدر تكتب أقل حسب النقدية الموجودة. الباقي بيفضل مستحق للدكتور في كشف الحساب، والطلب بيروح للمدير المالي يعتمده زي النهارده.</p>
+<div class="row"><b>د. سامي عادل (اسم وهمي) — الباطنة</b><span>المستحق الآن <span class="num">4,000.00</span></span><button class="btn pri sm">اصرف</button><button class="btn sm">📄 كشف الحساب</button></div>
+
+<div class="ov"><div class="md" role="dialog" aria-label="صرف مستحقات بالفواتير">
+<div class="mh"><h3>صرف مستحقات بالفواتير — د. سامي عادل</h3><button class="x" aria-label="إغلاق">✕</button></div>
+<div class="cards"><div class="card ok"><span>مستحق للصرف الآن (3 فواتير)</span><strong>4,000.00</strong></div><div class="card wait"><span>بانتظار التحصيل</span><strong>600.00</strong></div><div class="card"><span>المتاح للصرف حسب الرصيد</span><strong>4,000.00</strong></div></div>
+<div class="ln">
+ <div class="r h"><span>اختيار</span><span>التاريخ</span><span>الفاتورة</span><span>الخدمات</span><span>الأتعاب</span><span>الحالة</span></div>
+ <div class="r"><span>☑</span><span>01-12-2026</span><span>RX-1201<small>ملف F-0101</small></span><span>كشف باطنة</span><span>1,500.00</span><span><span class="tag">مستحق للصرف الآن</span></span></div>
+ <div class="r"><span>☑</span><span>02-12-2026</span><span>RX-1215<small>ملف F-0102</small></span><span>كشف + متابعة</span><span>1,500.00</span><span><span class="tag">مستحق للصرف الآن</span></span></div>
+ <div class="r"><span>☑</span><span>03-12-2026</span><span>RX-1230<small>ملف F-0103</small></span><span>كشف باطنة</span><span>1,000.00</span><span><span class="tag">مستحق للصرف الآن</span></span></div>
+ <div class="r"><span>—</span><span>03-12-2026</span><span>RX-1236<small>ملف F-0104</small></span><span>كشف باطنة</span><span>600.00</span><span><span class="tag w">بانتظار حصة المريض</span></span></div>
+</div>
+<div class="f"><label>طريقة الصرف<select><option>نقدي</option><option>تحويل بنكي</option><option>إنستا باي</option></select></label><label>الوردية النقدية (الخزنة)<select><option>خزينة الاستقبال الرئيسية</option></select></label><label>مرجع السداد<input value="نقدي-04-12-2026"></label></div>
+
+<section class="pay"><h4>المبلغ اللي هيتصرف دلوقتي <span class="new">جديد</span></h4>
+<div class="amt">
+ <label>المبلغ (ج.م)<input value="2,450.00" aria-label="المبلغ اللي هيتصرف دلوقتي"><span class="chips"><button class="chip">كل المحدد 4,000.00</button><button class="chip">كل النقدية الموجودة 2,450.00</button></span></label>
+ <div class="side">
+  <div><span>إجمالي الفواتير المحددة</span><b>4,000.00</b></div>
+  <div class="cash"><span>النقدية الموجودة في خزينة الاستقبال الرئيسية</span><b>2,450.00</b></div>
+  <div><span>أقصى مبلغ ينفع يتصرف</span><b>2,450.00</b></div>
+  <div class="left"><span>الباقي للدكتور بعد الصرف (يفضل مستحق)</span><b>1,550.00</b></div>
+ </div>
+</div>
+<p class="hint">المبلغ بيبدأ بإجمالي المحدد، وتقدر تكتب أقل. مينفعش يزيد عن المحدد ولا عن المتاح حسب الرصيد، ولو نقدي مينفعش يزيد عن النقدية الموجودة في الخزنة دي. الباقي (1,550.00) بيفضل في «كشف الحساب» مستحق للصرف بعدين.</p>
+<p class="hint w">مثال لو كتبت 3,000.00: «المبلغ أكبر من النقدية الموجودة في خزينة الاستقبال الرئيسية (2,450.00)» — وزرار الطلب بيتقفل لحد ما تصلّحه.</p>
+</section>
+<p class="sum">المصروف دلوقتي 2,450.00 — ضريبة 0.00 — استقطاع 0.00 — الصافي للدكتور <b>2,450.00</b> — الباقي مستحق <b>1,550.00</b></p>
+<div class="btns"><button class="btn pri">اطلب صرف 2,450.00</button><button class="btn">إلغاء</button></div>
+<p class="hint">الطلب بيروح للمدير المالي يعتمده زي النهارده (اللي عمل الطلب مايعتمدوش). بعد الاعتماد بيطلع «إيصال صرف أتعاب» على ورق المركز.</p>
+</div></div>
+
+<div class="paper"><h3>الإيصال بعد الاعتماد — على ورق المركز الرسمي</h3><iframe title="إيصال صرف جزء من المستحقات" data-receipt></iframe></div>
+</div>
+<script src="../../../assets/js/latin-digits.js"></script>
+<script src="../../../assets/js/swnw-print.js"></script>
+<script>(function(){var P=window.SSMPDPrint,e=P.esc;
+ var rows=[['RX-1201','كشف باطنة — ملف F-0101','1,500.00'],['RX-1215','كشف + متابعة — ملف F-0102','1,500.00'],['RX-1230','كشف باطنة — ملف F-0103','1,000.00']].map(function(r,i){return '<tr><td>'+(i+1)+'</td><td class="ltr">'+e(r[0])+'</td><td class="n">'+e(r[1])+'</td><td>'+r[2]+'</td></tr>';});
+ var body=P.title('إيصال صرف أتعاب طبيب','رقم الصرف','DP-2026-000123')+
+  P.meta([['الطبيب','د. سامي عادل (اسم وهمي)'],['القسم','الباطنة'],['التاريخ','04-12-2026 03:30 م',1],['طلبه','موظف حسابات (وهمي)'],['اعتمده','المدير المالي (وهمي)'],['الخزينة','خزينة الاستقبال الرئيسية']])+
+  P.table(['م','الفاتورة','الخدمة','الأتعاب'],rows,'<tr class="tot"><td colspan="3">إجمالي أتعاب الفواتير المحددة</td><td>4,000.00</td></tr>')+
+  '<div class="sum"><div class="box"><h4>الصرف</h4>'+P.kv('المبلغ المصروف دلوقتي (نقدي)','2,450.00 ج.م','big')+P.kv('المبلغ بالحروف',e(P.words(2450)))+P.kv('الباقي للدكتور (مستحق)','<span style="color:#D0402A;font-weight:700">1,550.00 ج.م</span>')+'</div>'+
+  '<div class="box"><h4>إقرار</h4><p>استلمت أنا د. سامي عادل مبلغ 2,450.00 ج.م جزء من أتعابي عن الحالات الموضحة، والباقي 1,550.00 ج.م يفضل مستحق لي في كشف الحساب.</p></div></div>'+
+  P.sig([['توقيع الطبيب (المستلم)','الاسم والتوقيع'],['توقيع المحاسب','موظف حسابات (وهمي)'],['ختم المركز','']])+
+  '<div class="note">الأسعار بالجنيه المصري. صرف جزئي — الباقي في كشف حساب الطبيب.</div>';
+ var html=P.documentHtml('إيصال صرف أتعاب',P.page(body)).split('https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/').join(new URL('../../../',location.href).href).split(' crossorigin="anonymous"').join('').replace('</style>','.pg{margin:0 auto}</style>');
+ var f=document.querySelector('[data-receipt]'),d=f.contentDocument;d.open();d.write(html);d.close();})();</script>

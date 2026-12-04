@@ -11,7 +11,7 @@ await page.addScriptTag({content:`window.fixture={can_create:true,can_review:tru
 window.SSMPDAuth={currentAdmin:{id:'me',role:'accountant'}};window.SSMPDRoles={canSeeTab:()=>true,canModuleAction:()=>true};
 window.SSMPDDb={financeSnapshot:async function(){return {...fixture};},listPricingSupplies:async()=>({data:[]}),listPricingServices:async()=>({data:[]}),listPricingPackages:async()=>({data:[]})};
 window.SSMPDRenderInventory={go(){},group(){return 'overview';},render(el){el.innerHTML='<div></div>';}};`});
-for(const f of ['finance-controls','finance-doctors','finance-suppliers','finance-bank','finance-business','finance-reports','finance-advances','finance-treasury','finance-cash','accounting-shell','render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+for(const f of ['finance/finance-controls','finance/finance-doctors','finance/finance-suppliers','finance/finance-bank','finance/finance-business','finance/finance-reports','finance/finance-advances','finance/finance-treasury','finance/finance-cash','finance/accounting-shell','finance/render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
 await page.evaluate(()=>SSMPDRenderAccounting.render(document.querySelector('#root')));await page.waitForSelector('.acs [data-acs-go]');
 const mobile=width<861;async function go(id){if(mobile){await page.click('[data-acs-open]');await page.waitForTimeout(450);}await page.click('[data-acs-go="'+id+'"]');await page.waitForSelector('.fc-v2 .fst-path');}
 // invoices: menu title + path, long intro folded, count over the list

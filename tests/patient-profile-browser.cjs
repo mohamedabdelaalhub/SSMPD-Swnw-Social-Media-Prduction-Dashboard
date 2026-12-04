@@ -7,7 +7,7 @@ const source=fs.readFileSync('tests/patient-profile-ui.cjs','utf8');const fixtur
  await page.addScriptTag({content:fixture});
  // A real same-origin route is unnecessary for this offline fixture; setContent starts on about:blank.
  await page.addScriptTag({content:"history.replaceState = function(){}; history.pushState=function(){};"});
- for(const name of ['nutrition-view','patient-file-look','patient-profile-ui','child-assessment-forms','render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+name+'.js','utf8')});
+ for(const name of ['nutrition-view','patients/patient-file-look','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+name+'.js','utf8')});
  await page.evaluate(()=>{SSMPDRenderPatients.render(document.getElementById('view-container'));SSMPDRenderPatients.openPatientById(patient.id)});
  await page.waitForSelector('.pp-page');assert.equal(await page.locator('.pp-tab').count(),5);assert.equal(await page.locator('.pp-panel:not([hidden])').count(),1);
  assert.equal(await page.locator('.pp-header [data-pp-icon="print"]').count(),1);await page.locator('[data-pp-print]').click();await page.waitForSelector('.pp-print-dialog[open]');assert(await page.locator('[data-pp-print-full]').isVisible());assert(await page.locator('[data-pp-print-text]').isVisible());await page.keyboard.press('Escape');assert.equal(await page.locator('.pp-print-dialog').count(),0);assert(await page.locator('[data-pp-print]').evaluate(el=>el===document.activeElement));

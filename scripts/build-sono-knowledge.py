@@ -213,8 +213,9 @@ def split_code(text, limit=CODE_CHUNK):
 
 def source_items(repo, tab_roles, excluded):
     items, skipped_reasons = [], {}
-    for p in sorted((repo / 'assets/js').glob('*.js')):
+    for p in sorted((repo / 'assets/js').rglob('*.js'), key=lambda q: q.name):  # module folders too (docs/MODULES-MAP.md)
         name = p.name
+        rel = p.relative_to(repo / 'assets/js').as_posix()
         if SKIP_SOURCE.match(name):
             continue
         tab = next((t for rx, t in SOURCE_RULES if re.match(rx, name)), None)
@@ -242,8 +243,8 @@ def source_items(repo, tab_roles, excluded):
                     strs.append(v)
             items.append({'id': sid, 'title': '%s · %s' % (name, ' '.join(fns[:3])) if fns else name,
                           'tab': tab or '', 'terms': ' '.join(strs[:80] + fns[:20]),
-                          'text': 'كود واجهة (للفهم فقط) — ملف assets/js/%s\n%s' % (name, piece),
-                          'access': access, 'source': 'assets/js/' + name, 'kind': 'code'})
+                          'text': 'كود واجهة (للفهم فقط) — ملف assets/js/%s\n%s' % (rel, piece),
+                          'access': access, 'source': 'assets/js/' + rel, 'kind': 'code'})
     if skipped_reasons:
         excluded.append({'source': 'assets/js/*', 'reason': ['%s x%d' % kv for kv in sorted(skipped_reasons.items())]})
     return items

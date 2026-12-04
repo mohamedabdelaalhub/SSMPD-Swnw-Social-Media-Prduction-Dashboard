@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-28 «موافق على تصليح التحصيل» (collect-visit.js): «حصّل» on a visit with FIVE open invoices saves through the REAL
 // collect_multi as a reception member: one payment, five allocations in order, no credit; and 2 of 3 ticked + more money → the extra
 // becomes patient credit while the 3rd invoice stays open (the case the screen now warns about). PGlite, real server functions.

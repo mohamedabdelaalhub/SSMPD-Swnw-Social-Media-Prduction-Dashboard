@@ -14,7 +14,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
   repeaters:[{person_id:'p1',name:'أحمد',times:3}]};
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a.p_action,a.p_payload]);if(a.p_action==='workspace')return {data:JSON.parse(JSON.stringify(data)),error:null};
   if(a.p_action==='review'&&a.p_payload.approve&&a.p_payload.expected_minutes==null)return {data:null,error:{message:'اكتب الوقت المتوقع للمهمة بالدقايق'}};return {data:{},error:null};}}};
- w.eval(fs.readFileSync('assets/js/hr-overtime.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/hr/hr-overtime.js','utf8'));
  const host=w.document.querySelector('#host');w.SSMPDHROvertime.mount(host,true);await tick(40);
  const q=s=>host.querySelector(s);
  assert(/بس لو فيه طلب اتوافق عليه/.test(q('.ot-lead').textContent));assert(/مقفول/.test(q('.ot-lead').textContent),'pay switch state shown');

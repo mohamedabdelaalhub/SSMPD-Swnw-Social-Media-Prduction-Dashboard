@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 const dom = new JSDOM('<body></body>', { runScripts: 'outside-only', url: 'https://test.invalid' }), w = dom.window;
 for (const [file, family] of [['BigVesta-Bold', 'SonoDesign'], ['BigVesta-Regular', 'SonoDesign'], ['Hiragino-W6', 'SonoLatin']]) GlobalFonts.registerFromPath(root + '/assets/fonts/' + file + '.woff2', family);
-Object.defineProperty(w.document, 'currentScript', { value: { src: 'file://' + root + '/assets/js/design-composer.js' } });
+Object.defineProperty(w.document, 'currentScript', { value: { src: 'file://' + root + '/assets/js/content/design-composer.js' } });
 w.document.fonts = { add() {} }; w.FontFace = class { load() { return Promise.resolve(this); } };
 w.Image = class { set src(url) { loadImage(new URL(url).pathname).then(img => { this.img = img; this.width = img.width; this.height = img.height; this.onload(); }).catch(e => this.onerror(e)); } };
 const native = new WeakMap(); let texts = [];
@@ -23,7 +23,7 @@ w.HTMLCanvasElement.prototype.getContext = function () {
 };
 w.SSMPDDb = { client: { from() { const q = { select() { return q; }, eq() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: [] }); } }; return q; } } };
 const load = f => w.eval(read('assets/js/' + f));
-['latin-digits.js', 'content-sources.js', 'design-panel-color.js', 'design-source.js', 'design-composer.js', 'carousel-content.js'].forEach(f => { try { load(f); } catch (e) { console.log('skip', f, e.message); } });
+['latin-digits.js', 'content/content-sources.js', 'content/design-panel-color.js', 'content/design-source.js', 'content/design-composer.js', 'content/carousel-content.js'].forEach(f => { try { load(f); } catch (e) { console.log('skip', f, e.message); } });
 const S = w.SSMPDSources;
 
 const NHS = [{ name: 'NHS', title: 'Headaches', url: 'https://www.nhs.uk/symptoms/headaches/', type: 'medical_authority', is_primary: true }];
@@ -36,10 +36,10 @@ const itemOf = (format, raw) => ({ id: 'i1', brand: 'sono', title: 't', content_
   const prod = (() => {
     const d = new JSDOM('<body></body>', { runScripts: 'outside-only', url: 'https://test.invalid' }).window;
     d.SSMPDSources = null;
-    d.eval(read('assets/js/content-sources.js')); d.eval(read('assets/js/latin-digits.js'));
+    d.eval(read('assets/js/content/content-sources.js')); d.eval(read('assets/js/latin-digits.js'));
     ['SSMPDToast', 'SSMPDDb', 'SSMPDAuth', 'SSMPDRoles', 'SSMPDWorkflow', 'SSMPDI18n'].forEach(k => d[k] = {});
     d.SSMPDI18n = { t: x => x, textHtml: x => x };
-    try { d.eval(read('assets/js/render-production.js')); } catch (e) { throw new Error('render-production load: ' + e.message); }
+    try { d.eval(read('assets/js/content/render-production.js')); } catch (e) { throw new Error('render-production load: ' + e.message); }
     return d;
   })();
   const parse = prod.SSMPDRenderProduction.parseAgentHypotheses;
