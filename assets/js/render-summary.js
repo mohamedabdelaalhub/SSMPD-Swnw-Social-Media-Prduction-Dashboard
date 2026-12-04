@@ -509,7 +509,8 @@
         var lt = batchTotals(latest.rows);
         html += '<p style="font-size:12px;color:var(--c-muted);">آخر تقرير مستورد — ' + fmtDate(latest.createdAt) + '</p>';
         html += '<div class="kpi-grid">';
-        html += kpiCard("إجمالي المبلغ المُنفق", fmtNum(lt.spent) + " ج.م", { small: true });
+        // «فصل الأرقام المالية» (2026-12-01): the server sends spend / cost only to the money roles (SSMPDAdsMoneyHidden)
+        if (!window.SSMPDAdsMoneyHidden) html += kpiCard("إجمالي المبلغ المُنفق", fmtNum(lt.spent) + " ج.م", { small: true });
         html += kpiCard("إجمالي الوصول", fmtNum(lt.reach));
         html += kpiCard("إجمالي النقرات", fmtNum(lt.clicks));
         html += kpiCard("متوسط نسبة النقر", lt.avgCtr + "%");
@@ -518,18 +519,18 @@
         html += '<p style="font-size:11px;color:var(--c-muted);margin:8px 0 0;">دوس على اسم أي عمود في الجدول تحت عشان تشوف مؤشراته (الإجمالي/المتوسط/الأعلى/الأقل حملة).</p>';
         html += '<table class="simple ads-col-table" style="margin-top:6px;"><thead><tr>' +
           "<th data-col=\"campaign_name\"> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D9%85%D9%84%D8%A9-->الحملة</th>" +
-          '<th data-col="amount_spent" data-unit="ج.م">المبلغ المُنفق</th>' +
+          (window.SSMPDAdsMoneyHidden ? '' : '<th data-col="amount_spent" data-unit="ج.م">المبلغ المُنفق</th>') +
           '<th data-col="results">النتائج</th>' +
-          '<th data-col="cost_per_result" data-unit="ج.م">تكلفة النتيجة</th>' +
+          (window.SSMPDAdsMoneyHidden ? '' : '<th data-col="cost_per_result" data-unit="ج.م">تكلفة النتيجة</th>') +
           "<th data-col=\"reach\"> <!--ssmpd-i18n:%D8%A7%D9%84%D9%88%D8%B5%D9%88%D9%84-->الوصول</th>" +
           '<th data-col="link_clicks">النقرات</th>' +
           '<th data-col="ctr" data-unit="%">نسبة النقر</th>' +
           '</tr></thead><tbody>';
         latest.rows.forEach(function (a) {
           html += '<tr><td>' + escapeHtml(a.campaign_name) + '</td>' +
-            '<td>' + fmtNum(a.amount_spent) + ' ج.م</td>' +
+            (window.SSMPDAdsMoneyHidden ? '' : '<td>' + fmtNum(a.amount_spent) + ' ج.م</td>') +
             '<td>' + fmtNum(a.results) + ' ' + resultLabel(a.result_indicator) + '</td>' +
-            '<td>' + (a.cost_per_result != null ? fmtNum(a.cost_per_result) + ' ج.م' : '—') + '</td>' +
+            (window.SSMPDAdsMoneyHidden ? '' : '<td>' + (a.cost_per_result != null ? fmtNum(a.cost_per_result) + ' ج.م' : '—') + '</td>') +
             '<td>' + fmtNum(a.reach) + '</td>' +
             '<td>' + fmtNum(a.link_clicks) + '</td>' +
             '<td>' + (a.ctr != null ? a.ctr + '%' : '—') + '</td></tr>';
@@ -579,7 +580,7 @@
           "<table class=\"simple\"><thead><tr><th>تاريخ الاستيراد</th><th>عدد الحملات</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A5%D9%86%D9%81%D8%A7%D9%82-->الإنفاق</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%88%D8%B5%D9%88%D9%84-->الوصول</th></tr></thead><tbody>" +
           batches.map(function (b) {
             var t = batchTotals(b.rows);
-            return '<tr><td>' + fmtDate(b.createdAt) + '</td><td>' + b.rows.length + '</td><td>' + fmtNum(t.spent) + ' ج.م</td><td>' + fmtNum(t.reach) + '</td></tr>';
+            return '<tr><td>' + fmtDate(b.createdAt) + '</td><td>' + b.rows.length + '</td><td>' + (window.SSMPDAdsMoneyHidden ? '—' : fmtNum(t.spent) + ' ج.م') + '</td><td>' + fmtNum(t.reach) + '</td></tr>';
           }).join("") + '</tbody></table>';
       }
       if (canManageMetrics) {
@@ -588,7 +589,8 @@
       html += '</div>';
 
       // ---------- مصروفات الإعلانات الفعلية (من كشف الحساب البنكي — ملف Google Drive) ----------
-      html += '<div class="section" id="ads-expenses-section">' +
+      // money roles only (ads-expenses-proxy refuses everyone else since 2026-12-01) — no section that would end in a refusal
+      if (!window.SSMPDAdsMoneyHidden) html += '<div class="section" id="ads-expenses-section">' +
         '<h3>💰 مصروفات الإعلانات الفعلية (من كشف الحساب البنكي)</h3>' +
         "<div id=\"ads-expenses-body\"><div class=\"loading\" style=\"font-size:13px;\"> <!--ssmpd-i18n:%D8%A8%D9%8A%D8%AA%D8%AD%D9%85%D9%91%D9%84%20%D9%85%D9%86%20Google%20Drive%E2%80%A6-->بيتحمّل من Google Drive…</div></div>" +
         '</div>';
@@ -597,7 +599,7 @@
 
       // إجمالي آخر تقرير Meta Ads مستورد — يُستخدم في المقارنة مع المصروفات الفعلية
       var latestAdsBatch = batches.length ? batchTotals(batches[0].rows) : null;
-      loadAdsExpenses(latestAdsBatch);
+      if (!window.SSMPDAdsMoneyHidden) loadAdsExpenses(latestAdsBatch);
 
       // مؤشرات جودة/نوعية مفلترة بتخصص معيّن — بتتحدّث لحظياً مع تغيير الفلتر من غير إعادة رسم الشاشة كلها
       function renderSpecialtyKpis(specialty) {
