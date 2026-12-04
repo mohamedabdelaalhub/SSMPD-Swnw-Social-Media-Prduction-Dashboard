@@ -46,6 +46,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ci-apt-archives
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-v1
       - name: Install Chromium (apt waits for locks, 15-min cap per attempt, apt/dpkg repaired before each retry)
         run: bash scripts/ci-install-chromium.sh 900
       - name: Credit-apply list in a real browser (390 / 1440)

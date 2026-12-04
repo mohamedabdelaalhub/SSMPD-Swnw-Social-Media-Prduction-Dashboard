@@ -51,6 +51,14 @@ jobs:
       - run: npm ci
       - name: Syntax of every dashboard JavaScript file
         run: node scripts/check-js-syntax.mjs
+      - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
+        if: needs.fast-lane-check.outputs.browser == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ci-apt-archives
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-v1
       - name: Install Chromium (only when a related test opens a real browser)
         if: needs.fast-lane-check.outputs.browser == 'true'
         run: bash scripts/ci-install-chromium.sh 420
