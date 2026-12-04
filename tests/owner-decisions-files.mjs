@@ -32,6 +32,18 @@ assert.ok(rebuilt.includes('- **مثال** قرار جديد (2026-12-05).\n\n##
 assert.throws(() => build({ ...src, sections: [{ ...src.sections[0], entries: [{ file: 'x.md', text: 'no bullet\n' }] }] }), /must start with "- "/);
 assert.throws(() => build({ ...src, sections: [{ ...src.sections[0], entries: [{ file: 'x.md', text: '- a\n\n- b\n' }] }] }), /one decision/);
 
+// --write never drops a decision written straight into the generated file (an old-style PR merged after the split)
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, cpSync, writeFileSync as wfs, readFileSync as rfs } from 'node:fs';
+import { tmpdir } from 'node:os';
+{
+  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+  wfs(t + '/' + OUT, direct);
+  let failed = false;
+  try { execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { stdio: 'pipe' }); } catch (e) { failed = /would be lost/.test(String(e.stderr)); }
+  assert.ok(failed, '--write refuses to rebuild while a decision has no file');
+  assert.equal(rfs(t + '/' + OUT, 'utf8'), direct, 'the generated file is left untouched (nothing lost)');
+}
 const wf = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
 assert.ok(wf.indexOf('node scripts/build-owner-decisions.mjs --write') > 0 && wf.indexOf('node scripts/build-owner-decisions.mjs --write') < wf.indexOf('python3 scripts/stamp-versions.py'),
   'the Stamp versions workflow rebuilds OWNER-DECISIONS.md after every merge, before stamping');

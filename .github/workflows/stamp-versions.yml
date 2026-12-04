@@ -41,7 +41,11 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             # Generated files first (one source file per decision → docs/OWNER-DECISIONS.md), then the cache stamps.
-            node scripts/build-owner-decisions.mjs --write
+            if ! node scripts/build-owner-decisions.mjs --write 2> gen.err; then
+              cat gen.err
+              echo "REASON=docs/OWNER-DECISIONS.md has a decision with no file in docs/owner-decisions/ (an old-style direct edit was merged); add its file, nothing was rebuilt or stamped: $(tr '\n' ' ' < gen.err | cut -c1-300)" >> "$GITHUB_ENV"
+              exit 1
+            fi
             python3 scripts/stamp-versions.py --release-copy-with-git .
             if git diff --quiet; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
             git diff --stat | tail -3

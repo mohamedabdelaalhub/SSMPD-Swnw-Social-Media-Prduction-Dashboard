@@ -72,6 +72,10 @@ if (isMain) {
   const out = build(src);
   if (process.argv.includes('--write')) {
     const old = existsSync(join(root, OUT)) ? readFileSync(join(root, OUT), 'utf8') : '';
+    // Never drop a decision (owner rule 11): if one was written straight into OUT (an old-style PR merged after the
+    // split), refuse to rebuild and say which — it must get its own file first.
+    const lost = old ? check(old, src) : [];
+    if (lost.length) { console.error('build-owner-decisions: NOT rebuilding ' + OUT + ' — it holds decisions with no file (they would be lost):\n- ' + lost.join('\n- ')); process.exit(1); }
     if (old !== out) { writeFileSync(join(root, OUT), out); console.log('build-owner-decisions: wrote ' + OUT); }
     else console.log('build-owner-decisions: ' + OUT + ' already up to date');
   } else if (process.argv.includes('--check')) {
