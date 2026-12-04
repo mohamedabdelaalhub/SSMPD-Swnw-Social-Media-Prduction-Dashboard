@@ -156,6 +156,8 @@ function openReschedule(id){
  }).catch(function(e){toast(e.message||'تعذر تغيير الموعد','error');});
 }
 
+/* «الباقي على المريض» after «إنهاء الزيارة» (reception-owed.js, owner 2026-12-03) — live board only */
+function owedAfter(c,id){if(journeyMode()==='live'&&window.SSMPDOwed&&window.SSMPDOwed.afterClose)setTimeout(function(){window.SSMPDOwed.afterClose({c:c,workspace:c.workspace,appointment_id:id});},60);}
 function openFinish(id){
  var c=currentContext();
  modeModel(selectedDay()).then(function(model){
@@ -169,10 +171,10 @@ function openFinish(id){
    /* owner 2026-11-25 supplies: missing billable supply → two confirmations, then close with missing_ack */
    var VS=window.SSMPDVisitSupplies,guard=VS&&!c.sandbox?VS.finishGuard({c:c,workspace:workspace,payload:{appointment_id:id}}):Promise.resolve({ack:false});
    return guard.then(function(g){if(!g)return;
-    if(g.ack)return afterCommand(modeCommand(model,'visit_complete',{appointment_id:id,reason:'انتهت الزيارة',missing_ack:true}));
+    if(g.ack)return afterCommand(modeCommand(model,'visit_complete',{appointment_id:id,reason:'انتهت الزيارة',missing_ack:true})).then(function(r){owedAfter(c,id);return r;});
    c.modal('تأكيد: إنهاء الزيارة','<p data-wide>الزيارة هتتقفل ومش بترجّع من الشاشة. يمكن إنهاؤها الآن بدون طلب خدمة إضافية. إذا كان الكشف الأساسي هو الخدمة الوحيدة البسيطة فسيتم تثبيت تنفيذه تلقائيًا قبل الإغلاق.</p>'+c.field('reason','ملاحظة اختيارية','text','',' '),function(v){
      var payload={appointment_id:id,reason:String(v.reason||'').trim()||'انتهت الزيارة بعد الكشف دون خدمات إضافية'};
-     return afterCommand(modeCommand(model,'visit_complete',payload));
+     return afterCommand(modeCommand(model,'visit_complete',payload)).then(function(r){owedAfter(c,id);return r;});
     },null,{ok:'تأكيد الإنهاء',cancel:'تراجع',danger:true});
    });
   });

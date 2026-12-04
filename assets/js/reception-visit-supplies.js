@@ -86,12 +86,14 @@ function act(a,id,c){
  if(a==='visit_close'&&c&&c.workspace&&c.modal){
   finishGuard({c:c,workspace:c.workspace,payload:{visit_id:id}}).then(function(g){if(!g)return;
    var f=c.field?c.field('reason','سبب إنهاء الزيارة دون خدمة منفذة إن وجد','text','',' '):'';
-   if(g.ack){return c.command('visit_close',{id:id,missing_ack:true,reason:''},uuid()).then(function(){if(c.load)c.load();});}
-   c.modal('إنهاء الزيارة','<p>راجع تنفيذ أو إلغاء كل الخدمات المطلوبة أولًا. يحتفظ حساب المريض بأي مبلغ غير مسدد بعد إنهاء الزيارة.</p>'+f,function(v,k){return c.command('visit_close',Object.assign({},v,{id:id}),k);});
+   if(g.ack){return c.command('visit_close',{id:id,missing_ack:true,reason:''},uuid()).then(function(){if(c.load)c.load();owed(c,id);});}
+   c.modal('إنهاء الزيارة','<p>راجع تنفيذ أو إلغاء كل الخدمات المطلوبة أولًا. يحتفظ حساب المريض بأي مبلغ غير مسدد بعد إنهاء الزيارة.</p>'+f,function(v,k){return c.command('visit_close',Object.assign({},v,{id:id}),k);},function(){owed(c,id);});
   }).catch(function(e){w.alert(msg(e));});
   return true;}
  return false;}
 
+/* «الباقي على المريض» after «إنهاء الزيارة» (reception-owed.js, owner 2026-12-03) */
+function owed(c,id){if(w.SSMPDOwed&&w.SSMPDOwed.afterClose)setTimeout(function(){w.SSMPDOwed.afterClose({c:c,workspace:c.workspace,visit_id:id});},60);}
 w.SSMPDVisitSupplies={finishGuard:finishGuard,open:open,reopen:reopen,act:act,noteText:noteText};
 (function(){if(d.getElementById('vs-style'))return;var s=d.createElement('style');s.id='vs-style';s.textContent=
  '.vs-alert{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;margin:8px 0}.vs-warn{background:#FFF8EC;border:1px solid #F5D9A8}.vs-stop{background:#FDEEEB;border:1px solid #F3C2B8}'+

@@ -349,6 +349,7 @@ assets/js/reception-manual-time.js
 assets/js/reception-minicards.js
 assets/js/reception-no-meter.js
 assets/js/reception-overbook.js
+assets/js/reception-owed.js
 assets/js/reception-patient-documents.js
 assets/js/reception-patient-extras.js
 assets/js/reception-patient-search.js

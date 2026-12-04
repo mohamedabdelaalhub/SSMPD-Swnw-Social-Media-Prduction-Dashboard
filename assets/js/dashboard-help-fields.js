@@ -15791,6 +15791,97 @@
       "reviewed": true
     },
     {
+      "title": "رد — هيدفع يوم…",
+      "labels": [
+        "رد — هيدفع يوم…"
+      ],
+      "text": "المريض رد ووعد يدفع في يوم معيّن — اختار اليوم تحت، وميعاد الدفع في «مبالغ على المرضى» بيتغير له.",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مردّش",
+      "labels": [
+        "مردّش"
+      ],
+      "text": "اتصلت والمريض مردّش — بتتسجل المحاولة وعددها، وميعاد الدفع بيفضل زي ما هو.",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رد — من غير ميعاد",
+      "labels": [
+        "رد — من غير ميعاد"
+      ],
+      "text": "المريض رد بس محددش يوم — اكتب اللي قاله في الملاحظة.",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "هيدفع يوم",
+      "labels": [
+        "هيدفع يوم"
+      ],
+      "text": "اليوم اللي المريض وعد يدفع فيه (النهارده أو بعد كده).",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: هيحوّل إنستا باي آخر الأسبوع",
+      "labels": [
+        "مثلاً: هيحوّل إنستا باي آخر الأسبوع"
+      ],
+      "text": "اكتب اللي اتفقت عليه مع المريض (هيدفع إزاي أو إمتى) — اختياري.",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "هيدفع إمتى (تقريبًا)",
+      "labels": [
+        "هيدفع إمتى (تقريبًا)"
+      ],
+      "text": "الميعاد اللي المريض متوقع يدفع فيه الباقي — خدمة العملاء بتكلمه عليه، ولو عدّى من غير دفع بيبان «متأخر».",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مين يتابع (خدمة العملاء)",
+      "labels": [
+        "مين يتابع (خدمة العملاء)"
+      ],
+      "text": "موظف خدمة العملاء اللي هيكلّم المريض ويتابع الباقي — القايمة فيها حسابات خدمة العملاء الشغالة بس.",
+      "article": "pay-before-after-service",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "نوع المستند",
       "labels": [
         "نوع المستند"
@@ -25680,9 +25771,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2247,
-    "labels": 1643,
-    "files": 191,
-    "groups": 1757
+    "definitions": 2255,
+    "labels": 1650,
+    "files": 192,
+    "groups": 1764
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
