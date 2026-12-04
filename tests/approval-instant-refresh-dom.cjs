@@ -54,7 +54,7 @@ const inbox = list => ({ visible: true, can_review: true, treasury: null, shifts
   };
   try { w.localStorage.setItem('swnw-reception-guide-v2:fm1:live', 'done'); } catch (_) {}
 
-  w.eval(read('reception-workspace.js'));
+  w.eval(read('reception/reception-workspace.js'));
   w.eval(read('today/today-review-inbox.js'));
   w.eval(read('finance/drawer-requests.js'));
   const q = s => d.querySelector(s);

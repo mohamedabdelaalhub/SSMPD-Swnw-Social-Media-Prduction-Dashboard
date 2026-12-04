@@ -11,7 +11,7 @@ const h0=()=>w.SSMPDReception.helpers,inRange=(iso,f,t)=>{const dd=h0().day(iso)
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async(ws,f,t)=>({...base,availability:avail.filter(a=>inRange(a.starts_at,f,t)),appointments:apps.filter(a=>inRange(a.starts_at,f,t))}),
  receptionCommand:async(ws,a,p,k)=>{calls.push([a,p]);return {id:'x'+calls.length};},receptionExternalEnabled:async()=>false,
  receptionPatientBasic:async(ws,a,p)=>{basic.push([a,p]);if(a==='get')return {id:p.id,name:'مريضة تجربة',phone:'01000000000',gender:'female',age:30,linked:true};return {id:p.id};}};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
 const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)],wait=async fn=>{for(let n=0;n<300;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 // owner 2026-12-02: «مصدر الحجز» is required in the booking form — pick one (by its button) before saving
 const pickSrc=()=>{const b=q('.rx-modal [data-rx-src-pick="phone"]'),s=q('.rx-modal [name=source]');if(b&&s&&!s.value)b.click();};

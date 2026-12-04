@@ -27,7 +27,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  assert.deepEqual(calls[0],['upload','payment-proofs','ws-1/me-1/u-1.jpg','image/jpeg']);
  assert.equal(JSON.stringify(calls[1]),JSON.stringify(['rpc','clinic_reception_payment_proof',{p_workspace:'ws-1',p_reference:'778899',p_path:'ws-1/me-1/u-1.jpg'}]));
  // invoice renderer
- w.eval(fs.readFileSync('assets/js/patient-invoice-print.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/patient-invoice-print.js','utf8'));
  const data={invoice_no:'INV-2026-000001',service_date:'2026-11-19',patient:{name:'مريضة تجريبية',file_no:'F-1',phone:'01012345612'},
   lines:[{no:1,service:'كشف أطفال — استشاري',doctor:'د. إلهام قدري',department:'الأطفال',price:600,discount:0,net:600,insurer:0},{no:2,service:'أشعة صدر',doctor:'د. أشعة',department:'الأشعة',price:1000,discount:100,net:900,insurer:0}],
   payments:[{receipt_no:'RC-2026-000001',method:'cash',reference:null,amount:1000},{receipt_no:'RC-2026-000002',method:'pos',reference:'778899',amount:500,proof:true}],

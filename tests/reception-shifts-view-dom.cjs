@@ -4,7 +4,7 @@
 const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
 (async () => {
   const dom = new JSDOM('<main id="host"></main>', { url: 'https://t.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
-  w.eval(fs.readFileSync('assets/js/reception-shifts-view.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-shifts-view.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const b = (a, id, t) => '<button type="button" class="btn" data-rx-action="' + a + '" data-id="' + esc(id) + '">' + esc(t) + '</button>', m = v => Number(v || 0).toFixed(2);
   const c = { lookup: (k, id) => ({ r1: 'خزينة مازن', r2: 'خزينة الاستقبال التانية' }[id]), stamp: s => s, esc };
@@ -38,8 +38,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   assert.equal(all('.rx-more-body button').length, 9, 'all nine tools kept'); assert.deepEqual(groups.map(g => g.querySelectorAll('button').length), [3, 3, 3]); assert(q('.rx-more-tools > summary').textContent.includes('(9)'));
   w.SSMPDReceptionShiftsView.decorate({ host }); assert.equal(all('.rx-more-body .rsv-tg').length, 3, 'idempotent');
   // ---- the real reception-services.js uses the panel (and keeps the old table as fallback)
-  const src = fs.readFileSync('assets/js/reception-services.js', 'utf8'); assert(src.includes("active==='shifts'&&window.SSMPDReceptionShiftsView") && src.includes("b('shift_open','','فتح وردية')"), 'wired + fallback kept');
-  assert(fs.readFileSync('assets/js/reception-workspace.js', 'utf8').includes("fx('SSMPDReceptionShiftsView','decorate')"), 'decorate wired');
+  const src = fs.readFileSync('assets/js/reception/reception-services.js', 'utf8'); assert(src.includes("active==='shifts'&&window.SSMPDReceptionShiftsView") && src.includes("b('shift_open','','فتح وردية')"), 'wired + fallback kept');
+  assert(fs.readFileSync('assets/js/reception/reception-workspace.js', 'utf8').includes("fx('SSMPDReceptionShiftsView','decorate')"), 'decorate wired');
   const idx = fs.readFileSync('index.html', 'utf8'); assert(/reception-shifts-view\.js\?v=/.test(idx) && /reception-shifts-view\.css\?v=/.test(idx), 'loaded in index.html');
   console.log('reception-shifts-view-dom OK');
 })().catch(e => { console.error(e); process.exit(1); });

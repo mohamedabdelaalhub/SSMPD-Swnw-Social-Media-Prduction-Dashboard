@@ -7,7 +7,7 @@ const snap={workspace:{id:'w',mode:'live'},can_manage:true,patients:[],services:
 const rpcs=[];let list=[{id:'e1',provider_id:'as',provider_name:'د. أحمد سمير',from:'2026-12-01',to:'2026-12-07',kind:'hours',slots:[{starts:'20:00',ends:'23:00'}],reason:'تغيير <b>x</b>'}];
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async()=>({id:'n'}),
  client:{rpc:async(n,a)=>{assert.equal(n,'clinic_reception_schedule_exception');rpcs.push(JSON.parse(JSON.stringify(a)));if(a.p_action==='list')return {data:{exceptions:list}};if(a.p_action==='add')return {data:{id:'e2',removed:3,added:0,affected:[{id:'ap1',starts_at:'2026-12-02T08:00:00Z',patient:'منى',phone:'0100'}]}};if(a.p_action==='cancel'){list=[];return {data:{id:a.p_payload.id}};}}}};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 w.SSMPDReception.render(q('#root'));await sleep(80);const sk=q('[data-guide-skip]');if(sk)sk.click();
 q('[data-rx-section="settings"]').click();await sleep(30);const b=q('[data-rx-action="schedule-exception"]');assert(b&&b.textContent==='إجازة أو تغيير مؤقت لدكتور');b.click();await sleep(40);
 const f=q('.rx-modal form');assert.equal(f.elements.kind.value,'off');assert(q('[data-exc-hours]').hidden,'hours hidden for off');

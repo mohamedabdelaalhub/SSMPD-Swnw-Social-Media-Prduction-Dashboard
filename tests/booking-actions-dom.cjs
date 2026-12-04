@@ -30,8 +30,8 @@ const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
       if (!d.querySelector('[data-tl-card="' + id + '"]')) { const c = d.createElement('article'); c.setAttribute('data-tl-card', id); c.innerHTML = '<button data-rx-action="arrive">تسجيل حضور</button>'; c.querySelector('button').onclick = () => opened.push(['arrive-pressed', id]); d.body.appendChild(c); }
       return true; },
     openDay: async (day) => { opened.push(['day', day]); return true; } };
-  w.eval(fs.readFileSync('assets/js/booking-actions.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/auto-booking-requests.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/booking-actions.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/auto-booking-requests.js', 'utf8'));
   const host = d.getElementById('host');
   w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws1', host }); await tick(); await tick();
   const card = d.getElementById('auto-booking-requests-rx'); card.querySelector('[data-ab-open="website"]').click(); await tick(60);
@@ -80,7 +80,7 @@ const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
   assert.equal(await BA.openAlert('ws1', 'al1'), true); assert.deepEqual(opened.pop(), ['appt', '22222222-2222-2222-2222-222222222222', today]);
   assert.equal(await BA.openAlert('ws1', 'al9'), false);
   // source checks for the alert hooks (fallback alert button carries the alert id; told rows get «📂 افتح الموعد»; leads banner names; waiting alert)
-  const fbjs = fs.readFileSync('assets/js/reception-fallback.js', 'utf8'); assert.match(fbjs, /data-fb-act="open_booking" data-alert="'\+esc\(a\.id\)\+'"/); assert.match(fbjs, /BA\.openAlert\(ws,al\)\.then\(function\(ok\)\{if\(!ok\)byName\(\);\}\)/);
+  const fbjs = fs.readFileSync('assets/js/reception/reception-fallback.js', 'utf8'); assert.match(fbjs, /data-fb-act="open_booking" data-alert="'\+esc\(a\.id\)\+'"/); assert.match(fbjs, /BA\.openAlert\(ws,al\)\.then\(function\(ok\)\{if\(!ok\)byName\(\);\}\)/);
   const html = fs.readFileSync('index.html', 'utf8'); assert.match(html, /booking-actions\.js\?v=[A-Za-z0-9._-]+/); assert.match(html, /booking-actions\.css\?v=[A-Za-z0-9._-]+/);
   console.log('PASS booking actions (reception, live): open appointment / day / row, call, WhatsApp, confirm, no answer, approval (✕, refusal, save), reschedule, cancel (reason, Esc), arrival on its day, «اتعامل معاه», Masa alert opens its appointment.');
 })().catch(e => { console.error(e); process.exit(1); });

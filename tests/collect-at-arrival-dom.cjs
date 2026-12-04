@@ -17,8 +17,8 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
   if(a==='collect'){const m=d.createElement('div');m.className='modal-backdrop rx-modal';m.innerHTML='<section class="modal"><h3 id="rx-title">تسجيل تحصيل</h3><button type="button" class="modal-close">×</button><form><select name="patient_id"><option value="">-</option><option value="p1">F1</option></select><input name="amount"></form></section>';d.body.appendChild(m);}
   return true;}};
  w.SSMPDCollectVisit={pending:null};w.SSMPDPatientInvoicePrint={print:async(ws,v)=>{prints.push([ws,v]);}};
- w.eval(fs.readFileSync('assets/js/arrival-collect.js','utf8'));
- w.eval(fs.readFileSync('assets/js/reception-arrived-collect.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/arrival-collect.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-arrived-collect.js','utf8'));
  const AC=w.SSMPDArrivalCollect,sleep=ms=>new Promise(r=>setTimeout(r,ms));let last=null;
  const ctx={workspace:'ws1',data:{workspace:{id:'ws1',mode:'live'},invoices:[{id:'i1'},{id:'i2'}],visits:[{id:'v1',appointment_id:'a1'}],orders:[{id:'o1',visit_id:'v1',status:'ordered'}]},
   modal:(title,body,save,onSaved,opts)=>{if(d.querySelector('.rx-modal'))return null;const m=d.createElement('div');m.className='modal-backdrop rx-modal';
@@ -75,7 +75,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  m=d.querySelector('[data-ac-print]');assert.ok(m,'print offer');assert.equal(last.title,'الزيارة مسدّدة ✓');assert.ok(m.querySelector('.modal-close'),'✕');
  await last.save();assert.deepEqual(prints.pop(),['ws1','v1']);
  // the ONE visit paper shows the arrival money (credit) with its own receipt and the difference
- {const W2=new JSDOM('',{runScripts:'outside-only'}).window;W2.eval(fs.readFileSync('assets/js/patient-invoice-print.js','utf8'));
+ {const W2=new JSDOM('',{runScripts:'outside-only'}).window;W2.eval(fs.readFileSync('assets/js/reception/patient-invoice-print.js','utf8'));
   const html=W2.SSMPDPatientInvoicePrint.documentHtml({invoice_no:'INV-2026-000053',service_date:'2026-12-04',patient:{name:'سارة تجريبية',file_no:'F1',phone:'01000000000'},
    lines:[{no:1,service:'كشف باطنة',doctor:'د. تجريبي',department:'الباطنة',price:500,discount:200,net:300,insurer:0},{no:2,service:'جلسة',doctor:'د. تجريبي',department:'الباطنة',price:300,discount:0,net:300,insurer:0}],
    payments:[{receipt_no:'RC-2026-000141',method:'cash',reference:null,amount:300,kind:'credit',note:'دفعة عند الوصول (مدفوع مقدّم)'},{receipt_no:'RC-2026-000188',method:'pos',reference:'778899',amount:300},{receipt_no:null,method:'credit',amount:50,kind:'credit',note:'من رصيد سابق للمريض'}],
@@ -84,11 +84,11 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
   assert.match(html,/رصيد سابق[\s\S]*من رصيد سابق للمريض/);assert.ok(!/[٠-٩]/.test(html.replace(/<style[\s\S]*?<\/style>/g,'')),'English digits');}
  // wiring
  const src=f=>fs.readFileSync(f,'utf8');
- assert.match(src('assets/js/reception-workspace.js'),/SSMPDArrivalCollect\.onCommand\(action,payload,context\(\)\)/);
+ assert.match(src('assets/js/reception/reception-workspace.js'),/SSMPDArrivalCollect\.onCommand\(action,payload,context\(\)\)/);
  assert.match(src('assets/js/today/today-operations.js'),/name==='arrive'&&!c\.sandbox&&window\.SSMPDArrivalCollect/);
  assert.equal((src('assets/js/today/today-operations.js').match(/SSMPDArrivalCollect\.afterArrive\(\{c:c,workspace:c\.workspace,appointment_id:id\}\)/g)||[]).length,2,'«وصل — اختار الخدمة الأول» paths');
  assert.match(src('assets/js/today/today-operations-v2.js'),/SSMPDArrivalCollect\.decorateBoard\(r,lastContext\)/);
- assert.match(src('assets/js/reception-owed.js'),/diffCollect\(c,ws,v\)/);
- assert.match(src('index.html'),/assets\/js\/arrival-collect\.js\?v=/);
+ assert.match(src('assets/js/reception/reception-owed.js'),/diffCollect\(c,ws,v\)/);
+ assert.match(src('index.html'),/assets\/js\/reception\/arrival-collect\.js\?v=/);
  console.log('collect-at-arrival-dom: OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

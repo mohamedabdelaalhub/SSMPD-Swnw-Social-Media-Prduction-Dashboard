@@ -5,7 +5,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('',{runScripts:'outside-only'}).window;let toasts=[],acts=[];
 w.SSMPDToast={show:(m,k)=>toasts.push([k,m])};w.SSMPDReceptionModules={act:(a,id)=>{acts.push([a,id]);return true;}};
-w.eval(fs.readFileSync('assets/js/reception-arrived-collect.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-arrived-collect.js','utf8'));
 const run=w.SSMPDArrivedCollect.run;
 function world(orders,invoices){const data={workspace:{mode:'live'},visits:[{id:'v1',appointment_id:'a1'}],orders,invoices};const calls=[];
  const ctx=()=>({data,command:async(a,p)=>{calls.push([a,p]);},load:async()=>{}});return {ctx,calls};}
@@ -20,9 +20,9 @@ function world(orders,invoices){const data={workspace:{mode:'live'},visits:[{id:
  W=world([{id:'o1',visit_id:'v1',status:'completed'}],[{id:'i1',visit_id:'v1',due:0}]);assert.equal(await run('a1',W.ctx),'paid');assert.match(toasts.pop()[1],/مسدّدة بالكامل/);
  // no visit yet
  W=world([],[]);assert.equal(await run('zz',W.ctx),'no_visit');
- const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');
+ const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
  assert(/\(a\.status==='arrived'\|\|a\.status==='completed'\)&&window\.SSMPDArrivedCollect\?btn\('arrived-collect',a\.id,'تحصيل'\)/.test(src),'button on arrived cards');
  assert(/if\(action==='arrived-collect'\)\{if\(fx\('SSMPDArrivedCollect','run'\)\)window\.SSMPDArrivedCollect\.run\(id,context\);return;\}/.test(src),'arrived-collect handler (guarded: module + run must exist)');
- assert(!/command\('execute'/.test(fs.readFileSync('assets/js/reception-arrived-collect.js','utf8')),'no execute in the button');
+ assert(!/command\('execute'/.test(fs.readFileSync('assets/js/reception/reception-arrived-collect.js','utf8')),'no execute in the button');
  console.log('PASS «تحصيل» on the arrived card: money only (no «تنفيذ»): credit for not-executed services, the invoice when executed');
 })().catch(e=>{console.error(e);process.exit(1);});

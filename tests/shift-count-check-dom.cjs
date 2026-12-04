@@ -40,6 +40,6 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   // 7) wired into the 3 handover screens
   assert.ok(fs.readFileSync('assets/js/finance/accountant-workspace.js', 'utf8').includes("w.SSMPDCountCheck.gate(id,counts,v.note)"));
   assert.ok(fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8').includes("window.SSMPDCountCheck.gate(id,out,v.note)"));
-  assert.ok(fs.readFileSync('assets/js/peer-handover.js', 'utf8').includes("w.SSMPDCountCheck.gate(o.shift.id, p.counts, p.note)"));
+  assert.ok(fs.readFileSync('assets/js/reception/peer-handover.js', 'utf8').includes("w.SSMPDCountCheck.gate(o.shift.id, p.counts, p.note)"));
   console.log('PASS shift count check UI: review lines + total, back keeps the form, match passes, blind mismatch alert (no amounts) with recount / hand over + reason, off / limit / unreachable never block, FM toggle (reception read-only), attempts line on cases, wired into accountant / finance / peer handover.');
 })().catch(e => { console.error(e); process.exit(1); });

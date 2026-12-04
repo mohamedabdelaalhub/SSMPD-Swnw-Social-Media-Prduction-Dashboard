@@ -26,7 +26,7 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   assert.equal(d.querySelectorAll('.cc-modal').length, 0, 'dialogs cleaned up');
   // autocomplete off on every count form
   const src = f => fs.readFileSync('assets/js/' + f, 'utf8');
-  assert.match(src('peer-handover.js'), /<form data-peer-form class="peer-form" autocomplete="off">/);
+  assert.match(src('reception/peer-handover.js'), /<form data-peer-form class="peer-form" autocomplete="off">/);
   for (const f of ['finance/accountant-workspace.js', 'finance/finance-advances.js', 'finance/finance-cash.js']) assert.match(src(f), /required min="0" max="9999999" step="1" autocomplete="off"/, f);
   assert.match(src('finance/main-treasury-count.js'), /step="1" autocomplete="off" inputm/);
   console.log('PASS count repeat UI: same-as-last warning (no amounts), recount keeps the form, confirm continues with a note, not-same/unreachable pass, autocomplete off on all count forms');

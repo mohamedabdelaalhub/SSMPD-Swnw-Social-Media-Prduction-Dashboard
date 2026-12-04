@@ -24,7 +24,7 @@ w.SSMPDDb={receptionWorkspaces:async()=>[{id:'w',mode:'live'}],receptionBootstra
  receptionCommand:async(ws,a,p)=>{cmds.push([a,JSON.parse(JSON.stringify(p))]);if(a==='order_add'){if(p.service_id===refuse)throw new Error('الخدمة دي متسجلة على نفس الزيارة');const s=snap.services.find(x=>x.id===p.service_id);snap.orders.push({id:'o-'+cmds.length,visit_id:p.visit_id,service_id:p.service_id,provider_id:p.provider_id,quantity:1,price:s.price,status:'ordered',snapshot:{name:s.name,code:s.code}});return {id:'o-'+cmds.length};}return {id:'x'};},
  client:{rpc:async()=>({data:{},error:null})}};
 w.SSMPDToast={show:m=>toasts.push(m)};w.alert=m=>errors.push('alert: '+m);
-for(const f of ['select-search','multi-service-pick','reception-services','reception-look','reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+for(const f of ['select-search','reception/multi-service-pick','reception/reception-services','reception/reception-look','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const wait=async(f,why)=>{for(let i=0;i<300;i++){if(f())return;await sleep(10);}throw Error('timeout '+(why||'')+': '+((q('.mp-backdrop')||q('.rx-modal')||w.document.body).textContent.slice(0,300)));};
 let ctx=null;const P=w.SSMPDReceptionModules.panel;w.SSMPDReceptionModules.panel=(sec,c)=>{ctx=c;return P(sec,c);};

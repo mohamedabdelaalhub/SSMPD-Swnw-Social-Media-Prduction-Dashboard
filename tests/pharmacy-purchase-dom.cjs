@@ -36,7 +36,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
     return rpc(n,a).then(d=>({data:d,error:null}),e=>({data:null,error:{message:e.message}}));},
    auth:{getUser:()=>Promise.resolve({data:{user:{id:'uid-3'}}})},storage:{from:b=>({upload:(path,file)=>{uploads.push([b,path,file&&file.name]);return Promise.resolve({data:{path},error:null});}})}}};
  w.SSMPDFinanceControls={panel:(tab)=>'<p data-prior>'+tab+'</p>',act:()=>{},due:()=>0,ledger:()=>''};
- for(const f of ['reception-controls','reception-services','reception-look','reception-collect-once','reception-execute-all','inventory/pharmacy-buy','reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['reception/reception-controls','reception/reception-services','reception/reception-look','reception/reception-collect-once','reception/reception-execute-all','inventory/pharmacy-buy','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  let ctx=null;const P=w.SSMPDReceptionModules.panel;w.SSMPDReceptionModules.panel=(sec,c)=>{ctx=c;return P(sec,c);};
  const q=s=>w.document.querySelector(s),click=s=>{assert(q(s),'missing '+s);q(s).click();},tick=(n=20)=>new Promise(r=>setTimeout(r,n)),
   wait=async(f,why)=>{for(let n=0;n<300;n++){if(f())return;await tick(10);}throw Error('timeout '+(why||'')+': '+(q('.phb-modal')||q('.rx-modal')||w.document.body).textContent.slice(0,400));};

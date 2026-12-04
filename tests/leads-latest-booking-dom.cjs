@@ -38,7 +38,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       }, role);
       await page.addScriptTag({ path: "assets/js/leads/leads-latest-booking.js" });
       await page.addScriptTag({ path: "assets/js/leads/render-leads.js" });
-      await page.addScriptTag({ path: "assets/js/reception-workspace.js" });
+      await page.addScriptTag({ path: "assets/js/reception/reception-workspace.js" });
 
       // L1: automatic booking
       await page.evaluate(() => SSMPDRenderLeads.openLeadById("L1")); await page.waitForSelector("[data-ld-last-booking] .ld-lb-grid");

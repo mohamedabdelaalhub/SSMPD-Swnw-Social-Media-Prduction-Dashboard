@@ -7,7 +7,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
   {id:'f3',patient_id:'p3',patient_name:'يوسف تجريبي',provider_id:'d1',doctor_name:'د. أطفال تجريبي',due_date:'2026-11-30',days:9,status:'open',attempts:0}];
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  w.SSMPDDb={client:{rpc:async(fn,a)=>{calls.push([fn,JSON.parse(JSON.stringify(a))]);if(a.p_action==='list')return {data:{today:'2026-11-21',rows:a.p_payload.scope==='booked'?[]:rows,counts:{late:1,today:1,soon:1}}};return {data:{id:'new'}};}}};
- w.eval(fs.readFileSync('assets/js/reception-follow-ups.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-follow-ups.js','utf8'));
  let booked=null,modalSave=null;
  const ctx={host:d.getElementById('host'),workspace:'ws1',data:{workspace:{id:'ws1',mode:'live'},patients:[{id:'p1',name:'سارة تجريبية'},{id:'p9',name:'منى تجريبية'}],providers:[{id:'d1',name:'د. جلدية تجريبي',department:'الجلدية'}],appointments:[{id:'a1',patient_id:'p9',provider_id:'d1',status:'booked'}]},
   select:(n,t,r)=>'<label>'+t+'<select name="'+n+'" required><option value="">اختر</option>'+r.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label>',
@@ -44,7 +44,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  assert.equal(calls.filter(c=>c[1].p_action==='create').at(-1)[1].p_payload.due_date,'2027-03-01');
  // trial workspace: no card
  const host2=d.createElement('div');w.SSMPDFollowUps.decorate({...ctx,host:host2,data:{...ctx.data,workspace:{id:'t',mode:'trial'}}},'operations');assert.equal(host2.querySelector('[data-rfu]'),null);
- const rw=fs.readFileSync('assets/js/reception-workspace.js','utf8'),ix=fs.readFileSync('index.html','utf8');
+ const rw=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),ix=fs.readFileSync('index.html','utf8');
  assert(/SSMPDFollowUps\.decorate\(context\(\),section\)/.test(rw)&&/,book:bookModal/.test(rw),'hook + book in context');
  assert(/reception-follow-ups\.js\?v=/.test(ix)&&/reception-follow-ups\.css\?v=/.test(ix),'loaded');
  console.log('PASS reception follow-ups card');

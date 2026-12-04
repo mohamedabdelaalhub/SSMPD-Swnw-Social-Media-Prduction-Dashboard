@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
     'inventory-workspace.js': 'inventory', 'render-inventory.js': 'inventory',
     'leads-revenue.js': 'leads', 'contracting-partnerships.js': 'contracts', 'today-operations.js': 'today',
     'finance-cash.js': 'finance', 'treasury-accordion.js': 'finance', 'render-accounting.js': 'finance',
-    'reception-workspace.js': 'reception', 'patient-invoice-print.js': 'reception',
+    'reception-workspace.js': 'reception', 'patient-invoice-print.js': 'reception', 'arrival-collect.js': 'reception',
     'hr-payroll-workspace.js': 'hr', 'patient360.js': 'patients', 'nursing-home.js': 'patients',
     'render-production.js': 'content', 'design-studio.js': 'content', 'business-intelligence.js': 'management',
     'app.js': 'shared', 'publication-text.js': 'shared', 'nutrition-view.js': 'shared', 'db.js': 'shared', 'auth.js': 'shared', 'roles.js': 'shared', 'dashboard-help-data.js': 'shared',

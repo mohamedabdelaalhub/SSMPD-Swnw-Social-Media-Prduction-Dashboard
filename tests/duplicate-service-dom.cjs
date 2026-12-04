@@ -39,7 +39,7 @@ const client={rpc:(name,args)=>{calls.push([name,JSON.parse(JSON.stringify(args)
 const handle=p=>Promise.resolve(p).then(r=>{if(r.error){const x=new Error(r.error.message);x.hint=r.error.hint;throw x;}return r.data;});
 w.SSMPDDb={client,receptionWorkspaces:()=>handle(client.rpc('clinic_reception_workspaces',{})),receptionBootstrap:()=>handle(client.rpc('clinic_reception_bootstrap',{})),receptionSnapshot:(p_workspace,p_from,p_to)=>handle(client.rpc('clinic_reception_snapshot',{p_workspace,p_from,p_to})),receptionReport:(p_workspace,p_from,p_to)=>handle(client.rpc('clinic_reception_report',{p_workspace,p_from,p_to})),
  receptionCommand:(p_workspace,p_action,p_payload,p_token)=>handle(client.rpc('clinic_reception_command',{p_workspace,p_action,p_payload,p_token}))};
-for(const file of ['reception-controls','reception-services','reception-look','reception-workspace','duplicate-service'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
+for(const file of ['reception/reception-controls','reception/reception-services','reception/reception-look','reception/reception-workspace','reception/duplicate-service'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
 assert.equal(w.SSMPDDupService.wrap(),true,'client wrapped');
 const q=s=>w.document.querySelector(s),click=s=>{assert(q(s),'missing '+s);q(s).click();},set=(n,v)=>{const el=q('.rx-modal [name="'+n+'"]');assert(el,n);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}));},
  wait=async(f,what)=>{for(let n=0;n<300;n++){if(f())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout '+(what||'')+': '+w.document.body.textContent.slice(0,400));};

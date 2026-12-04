@@ -26,7 +26,7 @@ w.SSMPDAuth={currentAdmin:{id:id(3),role:'reception'}};w.SSMPDRoles={canSeeTab:(
 const wrap=p=>p.catch(e=>{const x=new Error(e.message);x.hint=e.hint;x.details=e.detail;throw x;});
 w.SSMPDDb={receptionWorkspaces:()=>rpc('clinic_reception_workspaces'),receptionBootstrap:()=>rpc('clinic_reception_bootstrap'),receptionSnapshot:(p_workspace,p_from,p_to)=>rpc('clinic_reception_snapshot',{p_workspace,p_from,p_to}),receptionReport:(p_workspace,p_from,p_to)=>rpc('clinic_reception_report',{p_workspace,p_from,p_to}),
  receptionCommand:(p_workspace,p_action,p_payload,p_token)=>{calls.push([p_action,JSON.parse(JSON.stringify(p_payload)),p_token]);return wrap(rpc('clinic_reception_command',{p_workspace,p_action,p_payload,p_token}));}};
-for(const file of ['reception-controls','reception-services','reception-service-later','reception-workspace'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
+for(const file of ['reception/reception-controls','reception/reception-services','reception/reception-service-later','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+file+'.js','utf8'));
 const q=s=>w.document.querySelector(s),click=s=>{assert(q(s),'missing '+s);q(s).click();},
  wait=async f=>{for(let n=0;n<300;n++){if(f())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout: '+(q('.rx-modal')||w.document.body).textContent.slice(0,400));};
 const audit=async()=>{await db.exec('reset role');const r=(await db.query("select actor_id::text a,detail from clinic_reception.audit where action='arrive_overlap'")).rows;await as(3);return r;};

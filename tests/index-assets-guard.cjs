@@ -1,6 +1,6 @@
 // ci:fast
 // Owner 2026-11-27 («احنا بنعمل سيستم ادارة مؤسسة طبية لا يجوز فيها نقول ماحدش خد باله»): the #860 merge silently dropped
-// <script src="assets/js/reception-visit-supplies.js"> from index.html and three features died on live for a day.
+// <script src="assets/js/reception/reception-visit-supplies.js"> from index.html and three features died on live for a day.
 // Every JS/CSS file the page loads is listed in tests/index-assets.txt. This test fails when:
 //   - a listed file is no longer loaded by index.html (dropped — usually by a merge-conflict resolution), or
 //   - index.html loads a file that is not listed (a new file must be added to the list in the same PR).
