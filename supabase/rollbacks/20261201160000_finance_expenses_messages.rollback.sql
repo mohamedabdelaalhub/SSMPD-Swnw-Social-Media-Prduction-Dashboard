@@ -10,6 +10,8 @@ end $$;
 drop function public.clinic_finance_expenses_messages(text, jsonb);
 drop function public.ec_message_original(uuid), public.ec_message_mark_deleted(uuid), public.ec_message_due_cleanup(int), public.ec_message_draft(jsonb);
 drop table clinic_finance.ec_message_captures;
-delete from storage.buckets where id = 'ec-message-originals';
+-- The private bucket «ec-message-originals» is NOT deleted here: this server refuses direct deletes on storage tables
+-- (storage.protect_delete). It is left empty (the guard above refuses while it holds files). If it must go, delete it with the
+-- Storage API (service role), e.g. the Supabase dashboard → Storage, or DELETE /storage/v1/bucket/ec-message-originals.
 alter table clinic_finance.ec_settings drop column message_retention_days;
 commit;
