@@ -24,7 +24,7 @@ do $$ begin
   if to_regprocedure('clinic_reception.lead_supply_rows(date,date)') is null then raise exception 'الدالة clinic_reception.lead_supply_rows(date,date) مش موجودة'; end if;
   if to_regprocedure('public.lead_revenue_summary(date,date,text)') is null then raise exception 'الدالة public.lead_revenue_summary(date,date,text) مش موجودة'; end if;
   if to_regprocedure('public.report_daily_flash(date,uuid)') is null then raise exception 'الدالة public.report_daily_flash(date,uuid) مش موجودة'; end if;
-  if to_regprocedure('public.lead_counts_booked(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('public.lead_counts_booked(uuid)') is not null or to_regprocedure('clinic_reception.lead_legacy_on()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
 -- A lead counts as «جاب حجز» / «جاب كشف» (owner 2026-12-04):
@@ -35,6 +35,13 @@ end $$;
 --      contacted the lead (clinic_reception.lead_cs_contact_before) — no CS contact, no lead credit.
 --   «attended» is the same with arrived / completed (or service_done for case 3).
 -- SECURITY DEFINER so security-invoker reports (ads_roi_by_campaign) can call them; they only return true/false for a lead id.
+-- OWNER SWITCH (case 3 below, leads with NO linked booking — e.g. booked before the reception system):
+--   true  = they count when customer service really contacted the lead (the current wording);
+--   false = they never count, only linked lead-sourced bookings do.
+-- Changing the owner's answer is ONE line: create or replace function clinic_reception.lead_legacy_on() … select false/true.
+create function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select true $$;
+revoke all on function clinic_reception.lead_legacy_on() from public, anon, authenticated;
+
 create function public.lead_counts_booked(p_lead uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
   with lk as (
@@ -45,7 +52,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
      where t.lead_id = p_lead)
   select case when exists (select 1 from lk where ok) then true
               when exists (select 1 from lk) then false
-              else exists (select 1 from public.leads l where l.id = p_lead
+              else clinic_reception.lead_legacy_on()
+                   and exists (select 1 from public.leads l where l.id = p_lead
                              and (l.current_status in ('booked', 'booked_on_system', 'service_done')
                                   or l.booking_date is not null or l.booking_reference is not null))
                    and clinic_reception.lead_cs_contact_before(p_lead, 'infinity'::timestamptz) end
@@ -60,7 +68,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
      where t.lead_id = p_lead)
   select case when exists (select 1 from lk where ok and came) then true
               when exists (select 1 from lk) then false
-              else exists (select 1 from public.leads l where l.id = p_lead and l.current_status = 'service_done')
+              else clinic_reception.lead_legacy_on()
+                   and exists (select 1 from public.leads l where l.id = p_lead and l.current_status = 'service_done')
                    and clinic_reception.lead_cs_contact_before(p_lead, 'infinity'::timestamptz) end
 $$;
 revoke all on function public.lead_counts_booked(uuid) from public, anon;

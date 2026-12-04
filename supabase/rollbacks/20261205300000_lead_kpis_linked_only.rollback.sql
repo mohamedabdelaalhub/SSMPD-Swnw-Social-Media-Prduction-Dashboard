@@ -54,5 +54,6 @@ select pg_temp.lk_patch('public.report_daily_flash(date,uuid)', array[
 
 drop function if exists public.lead_counts_booked(uuid);
 drop function if exists public.lead_counts_attended(uuid);
+drop function if exists clinic_reception.lead_legacy_on();
 notify pgrst, 'reload schema';
 commit;

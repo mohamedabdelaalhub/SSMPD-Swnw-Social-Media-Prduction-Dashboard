@@ -127,6 +127,13 @@ const FNS = ['public.report_metric_actual(text,date,uuid,uuid,text,text)', 'publ
   assert.deepEqual(after, { metric: 4, staff: 4, resp: { a: 4, b: 4, c: 4 }, ads: { b: 4, a: 1 }, bos: 4, funnel: 3, funnelBy: 3, rev: 4, sup: 4, sum: 4, flash: 4 });
   // the old service_done lead closed by reception with no CS contact (203) and the reception-only one (205) no longer count
   assert.equal(booked[203] || att[203] || booked[205] || att[205], false);
+  // owner switch (main chat 7): legacy leads with no linked booking never count → only the linked lead-sourced ones (201, 202)
+  await db.exec("create or replace function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select false $$");
+  const off = {}; for (const id of [201, 202, 203, 204, 205, 206, 207, 208]) off[id] = await yes('lead_counts_booked', id);
+  assert.deepEqual(off, { 201: true, 202: true, 203: false, 204: false, 205: false, 206: false, 207: false, 208: false }, 'legacy off');
+  assert.equal(Number((await q('select public.report_staff_productivity(null, null) r')).r.booked), 2, 'report follows the switch');
+  await db.exec("create or replace function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select true $$");
+  assert.deepEqual(await nums(), after, 'switch back on');
   // invoker report + client grants
   await db.exec('set role authenticated');
   assert.equal(typeof (await q(`select public.lead_counts_booked('${U(201)}') r`)).r, 'boolean');
@@ -136,6 +143,7 @@ const FNS = ['public.report_metric_actual(text,date,uuid,uuid,text,text)', 'publ
   await db.exec(RB);
   const d1 = await defs(); for (const f of FNS) assert.equal(d1[f], d0[f], 'restored ' + f);
   assert.equal((await q("select to_regprocedure('public.lead_counts_booked(uuid)') r")).r, null);
+  assert.equal((await q("select to_regprocedure('clinic_reception.lead_legacy_on()') r")).r, null, 'switch dropped');
   assert.deepEqual(await nums(), before);
   await db.exec(M); assert.deepEqual(await nums(), after);
   // a changed live definition refuses the whole migration (nothing half-applied)

@@ -36,7 +36,7 @@ begin
   insert into lk_num values ('lead_booking_funnel_by booked (90d)', stage, v);
   begin r := public.lead_revenue_summary(d1, d2, 'agent'); v := left(coalesce(r->>'totals', r::text), 300); exception when others then v := 'ERR ' || sqlerrm; end;
   insert into lk_num values ('lead_revenue_summary totals (90d)', stage, v);
-  begin select sum(coalesce((public.report_daily_flash(d, null)->>'leads_booked')::int, 0))::text into v from generate_series(current_date - 29, current_date, 1) d; exception when others then v := 'ERR ' || sqlerrm; end;
+  begin select sum(coalesce((public.report_daily_flash(d, null)->>'leads_booked')::int, 0))::text into v from generate_series((current_date - 29)::timestamp, current_date::timestamp, interval '1 day') g(ts), lateral (select g.ts::date d) dd; exception when others then v := 'ERR ' || sqlerrm; end;
   insert into lk_num values ('daily_flash leads_booked (sum 30d)', stage, v);
   execute 'reset role';
   begin v := public.report_metric_actual('leads_booked', m, null, null, null, null)::text; exception when others then v := 'ERR ' || sqlerrm; end;
@@ -59,7 +59,7 @@ do $$ begin
   if to_regprocedure('clinic_reception.lead_supply_rows(date,date)') is null then raise exception 'الدالة clinic_reception.lead_supply_rows(date,date) مش موجودة'; end if;
   if to_regprocedure('public.lead_revenue_summary(date,date,text)') is null then raise exception 'الدالة public.lead_revenue_summary(date,date,text) مش موجودة'; end if;
   if to_regprocedure('public.report_daily_flash(date,uuid)') is null then raise exception 'الدالة public.report_daily_flash(date,uuid) مش موجودة'; end if;
-  if to_regprocedure('public.lead_counts_booked(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('public.lead_counts_booked(uuid)') is not null or to_regprocedure('clinic_reception.lead_legacy_on()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
 -- A lead counts as «جاب حجز» / «جاب كشف» (owner 2026-12-04):
@@ -70,6 +70,13 @@ end $$;
 --      contacted the lead (clinic_reception.lead_cs_contact_before) — no CS contact, no lead credit.
 --   «attended» is the same with arrived / completed (or service_done for case 3).
 -- SECURITY DEFINER so security-invoker reports (ads_roi_by_campaign) can call them; they only return true/false for a lead id.
+-- OWNER SWITCH (case 3 below, leads with NO linked booking — e.g. booked before the reception system):
+--   true  = they count when customer service really contacted the lead (the current wording);
+--   false = they never count, only linked lead-sourced bookings do.
+-- Changing the owner's answer is ONE line: create or replace function clinic_reception.lead_legacy_on() … select false/true.
+create function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select true $$;
+revoke all on function clinic_reception.lead_legacy_on() from public, anon, authenticated;
+
 create function public.lead_counts_booked(p_lead uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
   with lk as (
@@ -80,7 +87,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
      where t.lead_id = p_lead)
   select case when exists (select 1 from lk where ok) then true
               when exists (select 1 from lk) then false
-              else exists (select 1 from public.leads l where l.id = p_lead
+              else clinic_reception.lead_legacy_on()
+                   and exists (select 1 from public.leads l where l.id = p_lead
                              and (l.current_status in ('booked', 'booked_on_system', 'service_done')
                                   or l.booking_date is not null or l.booking_reference is not null))
                    and clinic_reception.lead_cs_contact_before(p_lead, 'infinity'::timestamptz) end
@@ -95,7 +103,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
      where t.lead_id = p_lead)
   select case when exists (select 1 from lk where ok and came) then true
               when exists (select 1 from lk) then false
-              else exists (select 1 from public.leads l where l.id = p_lead and l.current_status = 'service_done')
+              else clinic_reception.lead_legacy_on()
+                   and exists (select 1 from public.leads l where l.id = p_lead and l.current_status = 'service_done')
                    and clinic_reception.lead_cs_contact_before(p_lead, 'infinity'::timestamptz) end
 $$;
 revoke all on function public.lead_counts_booked(uuid) from public, anon;
@@ -179,7 +188,7 @@ begin
   insert into lk_num values ('lead_booking_funnel_by booked (90d)', stage, v);
   begin r := public.lead_revenue_summary(d1, d2, 'agent'); v := left(coalesce(r->>'totals', r::text), 300); exception when others then v := 'ERR ' || sqlerrm; end;
   insert into lk_num values ('lead_revenue_summary totals (90d)', stage, v);
-  begin select sum(coalesce((public.report_daily_flash(d, null)->>'leads_booked')::int, 0))::text into v from generate_series(current_date - 29, current_date, 1) d; exception when others then v := 'ERR ' || sqlerrm; end;
+  begin select sum(coalesce((public.report_daily_flash(d, null)->>'leads_booked')::int, 0))::text into v from generate_series((current_date - 29)::timestamp, current_date::timestamp, interval '1 day') g(ts), lateral (select g.ts::date d) dd; exception when others then v := 'ERR ' || sqlerrm; end;
   insert into lk_num values ('daily_flash leads_booked (sum 30d)', stage, v);
   execute 'reset role';
   begin v := public.report_metric_actual('leads_booked', m, null, null, null, null)::text; exception when others then v := 'ERR ' || sqlerrm; end;
@@ -190,13 +199,48 @@ end $$;
 
 -- old leads: statuses vs what counts now
 insert into lk_num
-select 'leads with a booked status (all time)', '3 info', count(*)::text from public.leads where current_status in ('booked', 'booked_on_system', 'service_done');
+select 'leads with a booked status (all time)', '4 info', count(*)::text from public.leads where current_status in ('booked', 'booked_on_system', 'service_done');
 insert into lk_num
-select 'of those, count as «جاب حجز» now', '3 info', count(*) filter (where public.lead_counts_booked(id))::text from public.leads where current_status in ('booked', 'booked_on_system', 'service_done');
+select 'of those, count as «جاب حجز» now', '4 info', count(*) filter (where public.lead_counts_booked(id))::text from public.leads where current_status in ('booked', 'booked_on_system', 'service_done');
 insert into lk_num
-select 'service_done leads / count as «جاب كشف» now', '3 info', count(*)::text || ' / ' || count(*) filter (where public.lead_counts_attended(id))::text from public.leads where current_status = 'service_done';
+select 'service_done leads / count as «جاب كشف» now', '4 info', count(*)::text || ' / ' || count(*) filter (where public.lead_counts_attended(id))::text from public.leads where current_status = 'service_done';
 insert into lk_num
-select 'leads with NO status but a lead-sourced booking', '3 info', count(*)::text from public.leads where current_status not in ('booked', 'booked_on_system', 'service_done') and public.lead_counts_booked(id);
+select 'leads with NO status but a lead-sourced booking', '4 info', count(*)::text from public.leads where current_status not in ('booked', 'booked_on_system', 'service_done') and public.lead_counts_booked(id);
+-- the owner's other option (main chat 7, 2026-12-04): legacy leads with no linked booking never count
+create or replace function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select false $$;
+select set_config('lk.stage', '3 after, legacy off', true);
+do $$ declare sa uuid; d1 date := current_date - 90; d2 date := current_date; m date := date_trunc('month', current_date)::date; r jsonb; v text; stage text := current_setting('lk.stage');
+begin
+  select coalesce(user_id, id) into sa from public.admins where active and role = 'super_admin' order by id limit 1;
+  if sa is null then raise exception 'super_admin missing'; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', sa, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', sa::text, true);
+  execute 'set local role authenticated';
+  begin r := public.report_staff_productivity(d1, d2, null); v := r->'totals'->>'leads_booked'; exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('staff_productivity leads_booked (90d)', stage, v);
+  begin r := public.report_lead_response(d1, d2, null); v := r->'totals'->>'booked'; exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('lead_response booked (90d)', stage, v);
+  begin select sum(booked_leads)::text || ' / attended ' || sum(attended_leads)::text into v from public.ads_roi_by_campaign(d1, d2); exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('ads_roi booked / attended (90d)', stage, v);
+  begin r := public.business_owner_snapshot('month'); v := coalesce(r->'leads'->>'booked', r::text); exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('business_owner_snapshot leads.booked (month)', stage, left(v, 200));
+  begin select sum((e->>'booked')::int)::text || ' / attended ' || sum((e->>'attended')::int)::text into v from jsonb_array_elements(public.lead_booking_funnel(d1, d2)) e; exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('lead_booking_funnel booked / attended (90d)', stage, v);
+  begin select sum((e->>'booked')::int)::text into v from jsonb_array_elements(public.lead_booking_funnel_by(d1, d2, 'source')) e; exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('lead_booking_funnel_by booked (90d)', stage, v);
+  begin r := public.lead_revenue_summary(d1, d2, 'agent'); v := left(coalesce(r->>'totals', r::text), 300); exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('lead_revenue_summary totals (90d)', stage, v);
+  begin select sum(coalesce((public.report_daily_flash(d, null)->>'leads_booked')::int, 0))::text into v from generate_series((current_date - 29)::timestamp, current_date::timestamp, interval '1 day') g(ts), lateral (select g.ts::date d) dd; exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('daily_flash leads_booked (sum 30d)', stage, v);
+  execute 'reset role';
+  begin v := public.report_metric_actual('leads_booked', m, null, null, null, null)::text; exception when others then v := 'ERR ' || sqlerrm; end;
+  insert into lk_num values ('metric_actual leads_booked (this month)', stage, v);
+  select coalesce(sum(collected), 0)::text into v from clinic_reception.lead_revenue_rows(null, null);
+  insert into lk_num values ('lead_revenue_rows collected (all time)', stage, v);
+end $$;
+insert into lk_num
+select 'booked-status leads that count, legacy OFF', '4 info', count(*) filter (where public.lead_counts_booked(id))::text from public.leads where current_status in ('booked', 'booked_on_system', 'service_done');
+create or replace function clinic_reception.lead_legacy_on() returns boolean language sql stable as $$ select true $$;
 select kpi, stage, value from lk_num order by kpi, stage;
 do $$ begin if exists (select 1 from lk_num where value like 'ERR %') then raise exception 'a KPI failed: %', (select string_agg(kpi || ' ' || stage || ': ' || value, '; ') from lk_num where value like 'ERR %'); end if; end $$;
 -- ===== rollback body (verbatim) =====
@@ -254,12 +298,13 @@ select pg_temp.lk_patch('public.report_daily_flash(date,uuid)', array[
 
 drop function if exists public.lead_counts_booked(uuid);
 drop function if exists public.lead_counts_attended(uuid);
+drop function if exists clinic_reception.lead_legacy_on();
 notify pgrst, 'reload schema';
 -- ===== end of rollback body =====
 do $$ declare bad text; begin
   select string_agg(fn, ', ') into bad from lk_def where pg_get_functiondef(fn::regprocedure) is distinct from def;
   if bad is not null then raise exception 'rollback did not restore: %', bad; end if;
-  if to_regprocedure('public.lead_counts_booked(uuid)') is not null then raise exception 'helpers not dropped'; end if;
+  if to_regprocedure('public.lead_counts_booked(uuid)') is not null or to_regprocedure('clinic_reception.lead_legacy_on()') is not null then raise exception 'helpers not dropped'; end if;
 end $$;
 select 'rollback restores every definition' as check, true as ok;
 rollback;
