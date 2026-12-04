@@ -43,17 +43,39 @@
 أي PR مش بيحقق الشروط دي بيمشي في المسار العادي، وده معناه إن الاختبارات الكاملة لازم تخضر قبل الدمج. الأسباب كلها بتتكتب في الـjob summary بتاع `fast-lane-check`.
 
 ## الفحص السريع على الـPR (`.github/workflows/fast-lane.yml`)
-- `fast-lane-check`: بيحدد الـPR سريع ولا لأ، وبيكتب السبب.
+- `fast-lane-check`: بيحدد الـPR سريع ولا لأ، وبيكتب في الـjob summary سطر `FAST LANE: YES` أو `FAST LANE: NO` ومعاه كل الأسباب.
 - `fast-lane-tests`: **بيظهر بس لو الـPR سريع**، وبيشغّل الحاجات دي:
   - `node --check` على كل ملفات الجافاسكريبت.
   - الاختبارات المرتبطة: أي اختبار بيذكر اسم ملف من الملفات اللي اتغيرت، والاختبارات اللي اتغيرت نفسها، وحراس `index.html` لو اتغيّر.
   - كل اختبارات `// ci:fast`.
   - Chromium بيتسطّب بس لو اختبار من دول محتاج متصفح.
-- **`fast-lane-tests` أخضر يعني ينفع يتدمج من غير ما نستنى check الـ`tests` الكامل.**
+- **التشغيل بالتوازي (2026-12-04):** الاختبارات بتشتغل 4 في نفس الوقت بدل واحد ورا التاني (`scripts/run-parallel.mjs`). نفس الاختبارات بالظبط، ونفس الإعادة مرة واحدة لو اختبار وقع في `fast-lane-tests`، ومن غير إعادة في `feature-syntax` زي ما كان. `feature-syntax` نزل من ~386 ثانية لحوالي 130. ولو عايز الترتيب القديم واحد ورا التاني: `TEST_JOBS=1`.
+
+## طابور الدمج: الـPR يبقى جاهز إمتى؟ (المالك 2026-12-04 — بالظبط اللي الطابور بيشوفه)
+مفيش branch protection على `main`، فالطابور (الشات الرئيسي) هو اللي بيقرر. على **الـhead الحالي** للـPR:
+
+```
+gh api "repos/mohamedabdelaalhub/SSMPD-Swnw-Social-Media-Prduction-Dashboard/commits/<HEAD_SHA>/check-runs?per_page=100" \
+  --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'
+gh api "repos/mohamedabdelaalhub/SSMPD-Swnw-Social-Media-Prduction-Dashboard/issues?labels=main-red&state=open" --jq 'length'
+```
+
+1. **PR سريع، جاهز للدمج من غير ما يستنى الـ6 shards ولا `tests`** لو الشروط دي كلها اتحققت:
+   - `fast-lane-tests` = `completed success`،
+   - و`feature-syntax` = `completed success`،
+   - وعدد الـissues المفتوحة اللي عليها label `main-red` = `0`،
+   - وكمان مراجعة القواعد 9–12 و«اللي اتشال» في الـdiff، زي أي PR.
+2. **`fast-lane-tests` = `skipped`** معناه إن الـPR مش سريع (السبب مكتوب في summary بتاع `fast-lane-check`). يبقى جاهز لما `tests` = `success` و`feature-syntax` = `success`.
+3. **`fast-lane-tests` = `failure`:** مش جاهز. حتى لو `tests` خضر بعد كده، يبقى جاهز بالمسار العادي (الشرط 2).
+4. أي check لسه `in_progress` أو `queued`: الـPR مش جاهز لسه.
+5. **لو فيه issue `main-red` مفتوح:** ممنوع أي دمج سريع لحد ما الـissue يتقفل. الـPRs العادية اللي `tests` بتاعها خضر ممكن تتدمج، بس الأول يتصلح main.
 
 ## بعد الدمج
 - **الـrelease:** الشات الرئيسي بيدوس «update-now» على طول، أو السيرفر بيعمله أوتوماتيك (اقتراح تحت).
-- **الاختبارات الكاملة على `main`:** بتشتغل أوتوماتيك. لو وقعت، الـjob `notify-main-failure` بيفتح issue بعنوان «الاختبارات الكاملة وقعت على main بعد الدمج (sha)»، وفيه رابط الـrun.
+- **الاختبارات الكاملة على `main`:** بتشتغل أوتوماتيك بعد كل دمج. لو وقعت، الـjob `notify-main-failure` بيشغّل `scripts/main-red.sh`، وده بيعمل حاجتين:
+  - **PR رجوع جاهز:** فرع `revert-main-red-<sha>` = آخر `main` + `git revert` للـcommit اللي وقع. **ما بيتدمجش أوتوماتيك**، لإن الرجوع بيشيل حاجة (قاعدة 11)، والشات الرئيسي هو اللي بيقرر. ولو الرجوع عمل تعارض مع حاجة اتدمجت بعده، بيتكتب في الـissue إنه لازم يتعمل يدوي.
+  - **issue عليه label `main-red`** بعنوان «الاختبارات الكاملة وقعت على main بعد الدمج (sha)»، وفيه رابط الـrun ورابط PR الرجوع. ده التنبيه: الطابور بيشوف الـlabel ده قبل كل دمج (الشرط 5 فوق). ولو نفس الـcommit وقع تاني، مفيش issue جديد.
+  - ملحوظة: الـPR اللي GitHub Actions بيعمله مش بيشغّل الـCI لوحده. لو هيتدمج، الشات بيدفع عليه commit أو بيعمل re-run.
 
 ## على السيرفر (موجود بالفعل — مفيش تعديل مطلوب)
 - **الـrelease بعد الدمج:** الشات الرئيسي بيشغّل «update-now» من صفحة التحكم بعد الدمج على طول، وده بيبني آخر `origin/main`.
