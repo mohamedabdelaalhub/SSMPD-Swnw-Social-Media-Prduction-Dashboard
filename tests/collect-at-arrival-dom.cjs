@@ -74,6 +74,14 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  toCollect=0;paid=800;AC.onCommand('collect_multi',{patient_id:'p1'},ctx);await sleep(150);
  m=d.querySelector('[data-ac-print]');assert.ok(m,'print offer');assert.equal(last.title,'الزيارة مسدّدة ✓');assert.ok(m.querySelector('.modal-close'),'✕');
  await last.save();assert.deepEqual(prints.pop(),['ws1','v1']);
+ // the ONE visit paper shows the arrival money (credit) with its own receipt and the difference
+ {const W2=new JSDOM('',{runScripts:'outside-only'}).window;W2.eval(fs.readFileSync('assets/js/patient-invoice-print.js','utf8'));
+  const html=W2.SSMPDPatientInvoicePrint.documentHtml({invoice_no:'INV-2026-000053',service_date:'2026-12-04',patient:{name:'سارة تجريبية',file_no:'F1',phone:'01000000000'},
+   lines:[{no:1,service:'كشف باطنة',doctor:'د. تجريبي',department:'الباطنة',price:500,discount:200,net:300,insurer:0},{no:2,service:'جلسة',doctor:'د. تجريبي',department:'الباطنة',price:300,discount:0,net:300,insurer:0}],
+   payments:[{receipt_no:'RC-2026-000141',method:'cash',reference:null,amount:300,kind:'credit',note:'دفعة عند الوصول (مدفوع مقدّم)'},{receipt_no:'RC-2026-000188',method:'pos',reference:'778899',amount:300},{receipt_no:null,method:'credit',amount:50,kind:'credit',note:'من رصيد سابق للمريض'}],
+   totals:{net:600,insurer:0,paid:650,due:0},printed_by:'زينة',printed_at:'2026-12-04T12:40:00Z'});
+  assert.match(html,/RC-2026-000141[\s\S]*دفعة عند الوصول \(مدفوع مقدّم\)[\s\S]*RC-2026-000188/,'arrival + difference on one paper');
+  assert.match(html,/رصيد سابق[\s\S]*من رصيد سابق للمريض/);assert.ok(!/[٠-٩]/.test(html.replace(/<style[\s\S]*?<\/style>/g,'')),'English digits');}
  // wiring
  const src=f=>fs.readFileSync(f,'utf8');
  assert.match(src('assets/js/reception-workspace.js'),/SSMPDArrivalCollect\.onCommand\(action,payload,context\(\)\)/);

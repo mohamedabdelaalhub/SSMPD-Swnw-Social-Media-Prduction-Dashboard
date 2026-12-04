@@ -2,7 +2,7 @@
    Data = public.clinic_reception_invoice_print(workspace, visit): ONE invoice number per visit, the service lines, every payment with its receipt number. */
 (function(w){'use strict';
 var BASE='https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/';
-var PER_PAGE=12,METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
+var PER_PAGE=12,METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة',credit:'رصيد سابق'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function day(v){var d=new Date(v);if(isNaN(d))return String(v||'');var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric'}).format(d);return p;}
@@ -36,7 +36,7 @@ function pageHtml(d,lines,first,last,no,of){
  var tot=last?'<tr class="tot"><td colspan="3">الإجمالي</td><td>'+money(before)+'</td><td>'+money(disc)+'</td><td>'+money(t.net)+'</td></tr>':'';
  var body='<table><tr><th>م</th><th>الخدمة</th><th>الطبيب / التخصص</th><th>السعر</th><th>الخصم</th><th>الصافي</th></tr>'+rows+tot+'</table>';
  if(last){var pays=(d.payments||[]),due=Number(t.due||0);
-  body+='<div class="sum"><div class="box"><h4>المدفوعات</h4>'+(pays.length?'<table><tr><th>رقم الإيصال</th><th>الطريقة</th><th>رقم العملية</th><th>المبلغ</th></tr>'+pays.map(function(p){return '<tr><td class="ltr">'+esc(p.receipt_no||'—')+'</td><td>'+esc(METHOD[p.method]||p.method)+'</td><td class="ltr">'+esc(p.reference||'—')+'</td><td>'+money(p.amount)+'</td></tr>'+(Number(p.visits)>1?'<tr><td colspan="4" style="font-size:11px;color:#5b6577">جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'+(p.note?' — '+esc(p.note):'')+'</td></tr>':'');}).join('')+'</table>':'<p>لا توجد مدفوعات على هذه الفاتورة بعد.</p>')+'</div>'+
+  body+='<div class="sum"><div class="box"><h4>المدفوعات</h4>'+(pays.length?'<table><tr><th>رقم الإيصال</th><th>الطريقة</th><th>رقم العملية</th><th>المبلغ</th></tr>'+pays.map(function(p){return '<tr><td class="ltr">'+esc(p.receipt_no||'—')+'</td><td>'+esc(METHOD[p.method]||p.method)+'</td><td class="ltr">'+esc(p.reference||'—')+'</td><td>'+money(p.amount)+'</td></tr>'+(p.kind==='credit'&&p.note?'<tr><td colspan="4" style="font-size:11px;color:#5b6577" data-pay-credit>'+esc(p.note)+'</td></tr>':'')+(Number(p.visits)>1?'<tr><td colspan="4" style="font-size:11px;color:#5b6577">جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'+(p.note?' — '+esc(p.note):'')+'</td></tr>':'');}).join('')+'</table>':'<p>لا توجد مدفوعات على هذه الفاتورة بعد.</p>')+'</div>'+
    '<div class="box"><h4>الحساب</h4><div class="kv"><span>إجمالي الخدمات</span><span>'+money(before)+'</span></div><div class="kv"><span>الخصم</span><span class="ltr">−'+money(disc)+'</span></div>'+
    (ins?'<div class="kv"><span>على جهة التعاقد</span><span>'+money(ins)+'</span></div>':'')+
    '<div class="kv big"><span>المطلوب من المريض</span><span>'+money(Number(t.net||0)-ins)+'</span></div><div class="kv"><span>المدفوع</span><span>'+money(t.paid)+'</span></div>'+

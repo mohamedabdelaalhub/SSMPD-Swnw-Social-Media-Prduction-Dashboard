@@ -123,6 +123,42 @@ begin
 end $$;
 revoke all on function public.clinic_reception_arrival(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_arrival(uuid, text, jsonb) to authenticated;
+do $wrap$ begin
+  if to_regprocedure('public.clinic_reception_invoice_print(uuid,uuid)') is null then return; end if;
+  alter function public.clinic_reception_invoice_print(uuid, uuid) rename to invoice_print_before_arrival;
+  alter function public.invoice_print_before_arrival(uuid, uuid) set schema clinic_reception;
+  execute $sql$
+create function public.clinic_reception_invoice_print(p_workspace uuid, p_visit uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare r jsonb; vis clinic_reception.visits%rowtype; used numeric; left_ numeric; add jsonb := '[]'::jsonb; y record; amt numeric;
+begin
+  r := clinic_reception.invoice_print_before_arrival(p_workspace, p_visit);   -- access check first
+  select * into vis from clinic_reception.visits where id = p_visit and workspace_id = p_workspace;
+  if vis.id is null or jsonb_typeof(r) <> 'object' then return r; end if;
+  select coalesce(sum(a.amount), 0) into used from clinic_reception.allocations a join clinic_reception.invoices i on i.id = a.invoice_id
+   where i.visit_id = vis.id and a.source = 'credit';
+  if used <= 0 then return r; end if;
+  left_ := used;
+  for y in select p.* from clinic_reception.payments p
+            where p.workspace_id = p_workspace and p.patient_id = vis.patient_id and p.credit_amount > 0 and p.created_at >= vis.opened_at
+            order by p.created_at, p.id loop
+    exit when left_ <= 0;
+    amt := least(y.credit_amount, left_); left_ := left_ - amt;
+    add := add || jsonb_build_array(jsonb_build_object('receipt_no', y.receipt_no, 'method', y.method,
+      'reference', case when y.method = 'cash' then null else trim(y.reference) end, 'amount', amt, 'at', y.created_at,
+      'proof', y.proof_path is not null, 'kind', 'credit', 'note', 'دفعة عند الوصول (مدفوع مقدّم)'));
+  end loop;
+  if left_ > 0 then
+    add := add || jsonb_build_array(jsonb_build_object('receipt_no', null, 'method', 'credit', 'reference', null, 'amount', left_,
+      'at', vis.opened_at, 'proof', false, 'kind', 'credit', 'note', 'من رصيد سابق للمريض'));
+  end if;
+  return jsonb_set(r, '{payments}', coalesce((select jsonb_agg(x order by x->>'at') from jsonb_array_elements(coalesce(r->'payments', '[]'::jsonb) || add) x), '[]'::jsonb));
+end $$
+  $sql$;
+  revoke all on function clinic_reception.invoice_print_before_arrival(uuid, uuid) from public, anon, authenticated;
+  revoke all on function public.clinic_reception_invoice_print(uuid, uuid) from public, anon;
+  grant execute on function public.clinic_reception_invoice_print(uuid, uuid) to authenticated;
+end $wrap$;
 
 -- <<< END MIGRATION BODY <<<
 
@@ -312,7 +348,7 @@ begin select * into f from ca_fx; if f.o1 is null then return; end if;
 end $$;
 
 -- 6–7) a service added inside the clinic → the difference only → «تحصيل الفرق» → one paper
-do $$ declare f ca_fx; err text := 'ok'; o3 uuid; diff numeric; r jsonb; inv uuid; pr jsonb; npay int;
+do $$ declare f ca_fx; err text := 'ok'; o3 uuid; diff numeric; r jsonb; inv uuid; pr jsonb; npay int; arr boolean;
 begin select * into f from ca_fx; if f.v1 is null then return; end if;
   execute 'set local role authenticated';
   begin perform public.clinic_reception_command(f.w, 'order_add', jsonb_build_object('visit_id', f.v1, 'service_id', f.svc, 'provider_id', f.prov, 'quantity', 1, 'confirm_duplicate', true), gen_random_uuid());
@@ -329,6 +365,7 @@ begin select * into f from ca_fx; if f.v1 is null then return; end if;
     err = 'ok' and diff > 0 and (r->>'to_collect')::numeric = diff);
   -- the deferred / later payment happens later in real life: age the arrival receipt (2-minute double-click guard)
   update clinic_reception.payments set created_at = created_at - interval '10 minutes' where patient_id = f.p1 and reference = f.ref || '-ARR';
+  update clinic_reception.visits set opened_at = opened_at - interval '1 hour' where id = f.v1;   -- the visit opened before that receipt, as in real life
   err := 'ok';
   execute 'set local role authenticated';
   begin perform public.clinic_reception_command(f.w, 'collect', jsonb_build_object('patient_id', f.p1, 'invoice_id', inv, 'amount', diff, 'method', 'cash', 'reference', f.ref || '-DIFF', 'shift_id', f.sh), gen_random_uuid());
@@ -337,21 +374,32 @@ begin select * into f from ca_fx; if f.v1 is null then return; end if;
   exception when others then err := sqlerrm; end;
   execute 'reset role';
   npay := coalesce(jsonb_array_length(pr->'payments'), 0);
-  insert into ca_live(step, expected, actual, ok) values ('7 Mazen «تحصيل الفرق» + the one visit paper', 'due 0 · the visit paper lists both payments (arrival + difference)',
-    err || ' · due ' || coalesce(r->>'to_collect', '?') || ' · print ' || (pr is not null) || ' · payments ' || npay,
-    err = 'ok' and (r->>'to_collect')::numeric = 0 and (pr is null or npay >= 2));
+  arr := exists (select 1 from jsonb_array_elements(coalesce(pr->'payments', '[]'::jsonb)) x where x->>'kind' = 'credit' and x->>'receipt_no' is not null
+           and x->>'receipt_no' = (select receipt_no from clinic_reception.payments where patient_id = f.p1 and reference = f.ref || '-ARR'));
+  insert into ca_live(step, expected, actual, ok) values ('7 Mazen «تحصيل الفرق» + the one visit paper', 'due 0 · the ONE visit paper lists both receipts (arrival «دفعة عند الوصول» + difference)',
+    err || ' · due ' || coalesce(r->>'to_collect', '?') || ' · print ' || (pr is not null) || ' · payments ' || npay || ' · arrival receipt on paper ' || coalesce(arr::text, '?'),
+    err = 'ok' and (r->>'to_collect')::numeric = 0 and pr is not null and npay >= 2 and arr);
 end $$;
 
 -- >>> ROLLBACK BODY: supabase/rollbacks/20261205100000_collect_at_arrival.rollback.sql (between its begin; / commit;) >>>
 set local lock_timeout = '5s';
+do $$ begin
+  if to_regprocedure('clinic_reception.invoice_print_before_arrival(uuid,uuid)') is null then return; end if;
+  drop function public.clinic_reception_invoice_print(uuid, uuid);
+  alter function clinic_reception.invoice_print_before_arrival(uuid, uuid) set schema public;
+  alter function public.invoice_print_before_arrival(uuid, uuid) rename to clinic_reception_invoice_print;
+  revoke all on function public.clinic_reception_invoice_print(uuid, uuid) from public, anon;
+  grant execute on function public.clinic_reception_invoice_print(uuid, uuid) to authenticated;
+end $$;
 drop function public.clinic_reception_arrival(uuid, text, jsonb);
 drop table clinic_reception.arrival_pay_later;
 drop function clinic_reception.visit_to_collect(uuid);
 drop function clinic_reception.order_patient_estimate(uuid);
 
 -- <<< END ROLLBACK BODY <<<
-insert into ca_live(step, expected, actual, ok) select '8 rollback body', 'RPC + table gone',
-  (to_regprocedure('public.clinic_reception_arrival(uuid,text,jsonb)') is null)::text, to_regprocedure('public.clinic_reception_arrival(uuid,text,jsonb)') is null and to_regclass('clinic_reception.arrival_pay_later') is null;
+insert into ca_live(step, expected, actual, ok) select '8 rollback body', 'RPC + table gone · visit print restored',
+  (to_regprocedure('public.clinic_reception_arrival(uuid,text,jsonb)') is null)::text || ' · ' || (to_regprocedure('clinic_reception.invoice_print_before_arrival(uuid,uuid)') is null), to_regprocedure('public.clinic_reception_arrival(uuid,text,jsonb)') is null and to_regclass('clinic_reception.arrival_pay_later') is null
+    and to_regprocedure('clinic_reception.invoice_print_before_arrival(uuid,uuid)') is null and to_regprocedure('public.clinic_reception_invoice_print(uuid,uuid)') is not null;
 
 select step, expected, actual, ok from ca_live order by n;
 rollback;

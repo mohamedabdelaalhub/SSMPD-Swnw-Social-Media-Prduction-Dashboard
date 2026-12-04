@@ -12,6 +12,11 @@
 --       due       {visit_id | appointment_id}   lines + credit + amount to collect + the pay-later row     (reception «view»)
 --       board     {appointment_ids: [...]}      per appointment: waiting / pay_later (+reason) / paid       (reception «view»)
 --       pay_later {visit_id, reason_code, reason_text?}   reason mandatory; «other» needs text ≥ 3         (reception «execute» or «book»)
+--   * ONE visit paper (owner: إيصال واحد مجمّع): public.clinic_reception_invoice_print (rename-wrap; previous body kept as
+--     clinic_reception.invoice_print_before_arrival) also lists the money that reached the visit through the patient's CREDIT (the
+--     arrival / «دفع مقدّم» collection — its allocation has no payment_id, so the old list skipped it): the patient's receipts with
+--     credit from the visit's opening on, up to the credit used on the visit's invoices, each with its receipt no + «دفعة عند الوصول
+--     (مدفوع مقدّم)»; credit older than the visit shows as one «من رصيد سابق» line. Payments stay separate records in their own shifts.
 -- Rollback: supabase/rollbacks/20261205100000_collect_at_arrival.rollback.sql
 begin;
 set local lock_timeout = '5s';
@@ -121,4 +126,41 @@ begin
 end $$;
 revoke all on function public.clinic_reception_arrival(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_arrival(uuid, text, jsonb) to authenticated;
+-- ONE visit paper: add the credit-funded money (arrival / prepaid) to the payments list (only where the visit print exists)
+do $wrap$ begin
+  if to_regprocedure('public.clinic_reception_invoice_print(uuid,uuid)') is null then return; end if;
+  alter function public.clinic_reception_invoice_print(uuid, uuid) rename to invoice_print_before_arrival;
+  alter function public.invoice_print_before_arrival(uuid, uuid) set schema clinic_reception;
+  execute $sql$
+create function public.clinic_reception_invoice_print(p_workspace uuid, p_visit uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare r jsonb; vis clinic_reception.visits%rowtype; used numeric; left_ numeric; add jsonb := '[]'::jsonb; y record; amt numeric;
+begin
+  r := clinic_reception.invoice_print_before_arrival(p_workspace, p_visit);   -- access check first
+  select * into vis from clinic_reception.visits where id = p_visit and workspace_id = p_workspace;
+  if vis.id is null or jsonb_typeof(r) <> 'object' then return r; end if;
+  select coalesce(sum(a.amount), 0) into used from clinic_reception.allocations a join clinic_reception.invoices i on i.id = a.invoice_id
+   where i.visit_id = vis.id and a.source = 'credit';
+  if used <= 0 then return r; end if;
+  left_ := used;
+  for y in select p.* from clinic_reception.payments p
+            where p.workspace_id = p_workspace and p.patient_id = vis.patient_id and p.credit_amount > 0 and p.created_at >= vis.opened_at
+            order by p.created_at, p.id loop
+    exit when left_ <= 0;
+    amt := least(y.credit_amount, left_); left_ := left_ - amt;
+    add := add || jsonb_build_array(jsonb_build_object('receipt_no', y.receipt_no, 'method', y.method,
+      'reference', case when y.method = 'cash' then null else trim(y.reference) end, 'amount', amt, 'at', y.created_at,
+      'proof', y.proof_path is not null, 'kind', 'credit', 'note', 'دفعة عند الوصول (مدفوع مقدّم)'));
+  end loop;
+  if left_ > 0 then
+    add := add || jsonb_build_array(jsonb_build_object('receipt_no', null, 'method', 'credit', 'reference', null, 'amount', left_,
+      'at', vis.opened_at, 'proof', false, 'kind', 'credit', 'note', 'من رصيد سابق للمريض'));
+  end if;
+  return jsonb_set(r, '{payments}', coalesce((select jsonb_agg(x order by x->>'at') from jsonb_array_elements(coalesce(r->'payments', '[]'::jsonb) || add) x), '[]'::jsonb));
+end $$
+  $sql$;
+  revoke all on function clinic_reception.invoice_print_before_arrival(uuid, uuid) from public, anon, authenticated;
+  revoke all on function public.clinic_reception_invoice_print(uuid, uuid) from public, anon;
+  grant execute on function public.clinic_reception_invoice_print(uuid, uuid) to authenticated;
+end $wrap$;
 commit;

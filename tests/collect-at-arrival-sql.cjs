@@ -15,12 +15,15 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   create table clinic_reception.patients(id uuid primary key,workspace_id uuid,name text,file_no text);
   insert into clinic_reception.patients values('${PT}','${W}','سارة تجريبية','F1'),('${PT2}','${W}','علي تجريبي','F2');
   create table clinic_reception.services(id uuid primary key,name text);
-  create table clinic_reception.visits(id uuid primary key,workspace_id uuid,appointment_id uuid,patient_id uuid,visit_no bigint,status text default 'open');
+  create table clinic_reception.visits(id uuid primary key,workspace_id uuid,appointment_id uuid,patient_id uuid,visit_no bigint,status text default 'open',opened_at timestamptz default now()-interval '1 hour');
   insert into clinic_reception.visits values('${V}','${W}','${AP}','${PT}',53,'open'),('${V2}','${W}','${AP2}','${PT2}',54,'open');
   create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,service_id uuid,price numeric,quantity numeric default 1,discount numeric default 0,status text default 'ordered',entitlement_id uuid,snapshot jsonb default '{}',created_at timestamptz default clock_timestamp());
   create table clinic_reception.order_quotes(order_id uuid primary key,snapshot jsonb);
   create table clinic_reception.invoices(id uuid primary key default gen_random_uuid(),workspace_id uuid,patient_id uuid,visit_id uuid,order_id uuid,package_id uuid,amount numeric,payer_amount numeric default 0,credit_amount numeric default 0,created_at timestamptz default clock_timestamp());
-  create table clinic_reception.allocations(id uuid primary key default gen_random_uuid(),invoice_id uuid,amount numeric);
+  create table clinic_reception.allocations(id uuid primary key default gen_random_uuid(),invoice_id uuid,payment_id uuid,source text default 'payment',amount numeric);
+  create table clinic_reception.payments(id uuid primary key default gen_random_uuid(),workspace_id uuid,patient_id uuid,method text,reference text,receipt_no text,proof_path text,amount numeric,credit_amount numeric default 0,created_at timestamptz default clock_timestamp());
+  create function public.clinic_reception_invoice_print(p_workspace uuid,p_visit uuid) returns jsonb language sql as $$
+    select jsonb_build_object('visit_id',p_visit,'payments',coalesce((select jsonb_agg(jsonb_build_object('receipt_no',p.receipt_no,'method',p.method,'amount',a.amount,'at',p.created_at)) from clinic_reception.allocations a join clinic_reception.invoices i on i.id=a.invoice_id and i.visit_id=p_visit join clinic_reception.payments p on p.id=a.payment_id),'[]'::jsonb))$$;
   create table jl(debit text,credit text,amount numeric,dims jsonb);
   create function clinic_reception.due(p uuid) returns numeric language sql as $$select i.amount-i.payer_amount-i.credit_amount-coalesce((select sum(amount) from clinic_reception.allocations where invoice_id=i.id),0) from clinic_reception.invoices i where i.id=p$$;
   create function clinic_reception.credit_free(w uuid,p uuid) returns numeric language sql as $$select greatest(0,coalesce(sum(case when credit='2150' then amount else -amount end),0)) from jl where dims->>'patient_id'=p::text and (debit='2150' or credit='2150')$$;`);
@@ -51,6 +54,22 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   d=await api('due',{visit_id:V});assert.equal(+d.to_collect,500,'300 not executed + 200 due');assert.equal(d.lines.length,3);assert.equal(+d.paid,300);assert.equal(d.invoice_ids.length,1);
   // insurance share already on an invoice is not the patient's
   await q(`update clinic_reception.invoices set payer_amount=150 where order_id=$1`,[o3]);assert.equal(await tc(V),350);
+  // ONE visit paper: the arrival money (credit → allocation without payment) + the difference receipt
+  await q(`insert into clinic_reception.payments(workspace_id,patient_id,method,reference,receipt_no,amount,credit_amount,created_at) values($1,$2,'cash','x','RC-ARR',300,300,now()-interval '30 minutes')`,[W,PT]);
+  await q(`update clinic_reception.allocations set source='credit' where invoice_id=$1`,[i1]);
+  const pd=(await one(`insert into clinic_reception.payments(workspace_id,patient_id,method,reference,receipt_no,amount) values($1,$2,'pos','REF9','RC-DIFF',200) returning id`,[W,PT])).id;
+  await q(`insert into clinic_reception.allocations(invoice_id,payment_id,amount) select id,$1,200 from clinic_reception.invoices where order_id=$2`,[pd,o3]);
+  let pr=(await one('select public.clinic_reception_invoice_print($1,$2) r',[W,V])).r;
+  assert.deepEqual(pr.payments.map(x=>[x.receipt_no,+x.amount,x.kind||'payment']),[['RC-ARR',300,'credit'],['RC-DIFF',200,'payment']],'both on one paper, arrival first');
+  assert.equal(pr.payments[0].note,'دفعة عند الوصول (مدفوع مقدّم)');assert.equal(pr.payments[0].reference,null,'cash: no reference');
+  // credit older than the visit → one «من رصيد سابق» line for the rest
+  await q(`update clinic_reception.payments set created_at=now()-interval '5 days' where receipt_no='RC-ARR'`);
+  pr=(await one('select public.clinic_reception_invoice_print($1,$2) r',[W,V])).r;
+  assert.equal(pr.payments.length,2);assert.ok(pr.payments.some(x=>x.receipt_no==='RC-DIFF'));
+  assert.ok(pr.payments.some(x=>x.method==='credit'&&+x.amount===300&&x.note==='من رصيد سابق للمريض'));
+  await q(`update clinic_reception.payments set created_at=now()-interval '30 minutes' where receipt_no='RC-ARR'`);
+  // a visit with no credit used → the paper is untouched
+  pr=(await one('select public.clinic_reception_invoice_print($1,$2) r',[W,V2])).r;assert.deepEqual(pr.payments,[]);
   // «هيدفع بعدين»: reason mandatory
   await assert.rejects(()=>api('pay_later',{visit_id:V2}),/اختار سبب/);
   await assert.rejects(()=>api('pay_later',{visit_id:V2,reason_code:'x'}),/اختار سبب/);
@@ -69,5 +88,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   await q("delete from perm");await assert.rejects(()=>api('board',{appointment_ids:[AP]}),/صلاحية/);await assert.rejects(()=>api('x',{}),/غير معروف/);
   await db.exec(fs.readFileSync('supabase/rollbacks/20261205100000_collect_at_arrival.rollback.sql','utf8'));
   assert.equal((await one("select to_regclass('clinic_reception.arrival_pay_later') t")).t,null);
+  assert.equal((await one("select to_regprocedure('clinic_reception.invoice_print_before_arrival(uuid,uuid)') t")).t,null,'print restored');
+  assert.ok((await one('select public.clinic_reception_invoice_print($1,$2) r',[W,V])).r.payments.every(x=>!x.kind),'old paper back');
   console.log('collect-at-arrival-sql: OK');
  }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();}})();
