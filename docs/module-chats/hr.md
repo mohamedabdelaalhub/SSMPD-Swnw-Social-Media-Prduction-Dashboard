@@ -12,6 +12,7 @@
 - The main chat assigns each chat's model. Never change it without the main chat's agreement.
 - Read `CLAUDE.md` (rules 1–13), `docs/OWNER-DECISIONS.md`, `docs/NO-MERGE-CONFLICTS.md` and
   `docs/MODULES-MAP.md` first.
+- **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
 - **Never write to the live DB and never merge.** Main chat 7 does every live dry-run, apply,
   merge and release, and only with the owner's exact words.
 - Accuracy first: every change that touches salary, money or permissions ships a

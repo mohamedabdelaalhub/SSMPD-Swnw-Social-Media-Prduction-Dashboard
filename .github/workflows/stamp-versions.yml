@@ -33,13 +33,15 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Stamp ?v= and the help version from content, push if changed (retries when main moved)
+      - name: Rebuild generated files, stamp ?v= and the help version from content, push if changed (retries when main moved)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
             git fetch -q origin main
             git reset -q --hard origin/main
+            # Generated files first (one source file per decision → docs/OWNER-DECISIONS.md), then the cache stamps.
+            node scripts/build-owner-decisions.mjs --write
             python3 scripts/stamp-versions.py --release-copy-with-git .
             if git diff --quiet; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
             git diff --stat | tail -3
