@@ -200,6 +200,19 @@ begin
   select p.user_id into rcu from pg_temp.ec_pick('reception') p;
   select p.user_id into acu from pg_temp.ec_pick('accountant') p;
   if fmu is null or sau is null then raise exception 'missing a real financial manager / super admin with a login'; end if;
+  -- no accountant login without a finance role on the server: borrow an active non-finance, non-reception account and make it an
+  -- accountant inside this transaction only (rolled back with everything else), like tests/money-scope-contracts-flags-live-rollback.sql
+  if acu is null then
+    select a.user_id, a.role into acu, r from public.admins a
+     where a.active and a.user_id is not null
+       and a.role not in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception')
+       and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id
+                        and x.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception'))
+     order by a.created_at limit 1;
+    if acu is null then raise exception 'no active account to borrow as an accountant fixture'; end if;
+    update public.admins set role = 'accountant' where user_id = acu;
+    insert into _r(step, ok, detail) values ('fixture accountant', true, r || ' -> accountant (in this transaction only; no real accountant without a finance role)');
+  end if;
   foreach r in array array['reception', 'accountant'] loop
     e := case r when 'reception' then rcu::text else acu::text end;
     if e is null then insert into _r(step, ok, detail) values ('A ' || r, false, 'no active ' || r || ' login without a finance role'); continue; end if;
@@ -260,11 +273,12 @@ end $$;
 drop function public.clinic_finance_expenses_messages(text, jsonb);
 drop function public.ec_message_original(uuid), public.ec_message_mark_deleted(uuid), public.ec_message_due_cleanup(int), public.ec_message_draft(jsonb);
 drop table clinic_finance.ec_message_captures;
-delete from storage.buckets where id = 'ec-message-originals';
+-- the bucket is NOT deleted in SQL: this server refuses direct deletes on storage tables (storage.protect_delete).
+-- It stays empty (the guard above refuses while it holds files); remove it with the Storage API if wanted.
 alter table clinic_finance.ec_settings drop column message_retention_days;
 
 select 'E rollback body' step, to_regclass('clinic_finance.ec_message_captures') is null
-  and not exists (select 1 from storage.buckets where id = 'ec-message-originals')
+  and not exists (select 1 from storage.objects where bucket_id = 'ec-message-originals')
   and not exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'ec_settings' and column_name = 'message_retention_days') ok,
-  'table, functions, bucket and setting gone' detail;   -- table 2
+  'table, functions and setting gone; bucket left empty (Storage API removes it)' detail;   -- table 2
 rollback;
