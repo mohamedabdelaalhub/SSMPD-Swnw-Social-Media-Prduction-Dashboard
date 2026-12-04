@@ -1,4 +1,4 @@
-// DOM test for «قواعد التسعير» (assets/js/contract-price-rules.js): every button is clicked for the role that sees it, and the
+// DOM test for «قواعد التسعير» (assets/js/contracts/contract-price-rules.js): every button is clicked for the role that sees it, and the
 // read-only role sees no write buttons. RPCs are mocked here; the live as-role dry run is tests/contract-price-rules-ui-live-rollback.sql.
 const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
 const tick = () => new Promise(r => setTimeout(r, 15));
@@ -25,7 +25,7 @@ function setup(canEdit, canFixed = true) {
       return Promise.resolve({ error: { message: 'unknown ' + name } });
     } }
   };
-  w.eval(fs.readFileSync('assets/js/contract-price-rules.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/contracts/contract-price-rules.js', 'utf8'));
   return { w, d: w.document, calls, toasts };
 }
 (async () => {

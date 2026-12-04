@@ -48,7 +48,7 @@ const wait=()=>new Promise(r=>setTimeout(r,20));
   }
   return{ok:status===200,status,json:async()=>value};
  };
- w.eval(fs.readFileSync('assets/js/digital-team-server-chat.js','utf8'));await wait();
+ w.eval(fs.readFileSync('assets/js/content/digital-team-server-chat.js','utf8'));await wait();
  assert(d.querySelector('[data-server-team-chat]'),'Codex is a team member');
  assert(d.querySelector('[data-server-team-claude]'),'Claude Code card is present for the owner');
  await w.SSMPDServerTeamChat.open('codex');await wait();

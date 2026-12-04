@@ -25,7 +25,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   const q = { select(cols) { selects.push(cols); q.cols = cols; return q; }, gte() { return q; }, order() { return q; }, limit() { return Promise.resolve(refusePay && /payment_mode/.test(q.cols) ? { data: null, error: { message: 'column does not exist' } } : { data: cb }); } };
   w.SSMPDDb = { client: { rpc: async (fn, a) => { assert.equal(fn, 'clinic_reception_fallback'); assert.equal(a.p_workspace, 'ws1'); return { data: { bookings: fb } }; }, from: t => { if (t === 'contracting_entities') return qe; assert.equal(t, 'customer_bookings'); return q; }, functions: { invoke: async (n, o) => { assert.equal(o.body.op, 'staff_list'); return { data: { requests: portal } }; } } } };
   w.SSMPDAuth = { currentAdmin: { id: 'a1', role: 'reception' } }; w.SSMPDRoles = { hasAnyRole: (a, rs) => rs.includes(a.role) };
-  w.eval(fs.readFileSync('assets/js/portal-booking-requests.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/leads/portal-booking-requests.js', 'utf8'));
   w.SSMPDPortalBookingRequests.render = box => { portalRendered++; box.textContent = 'شاشة البوابة'; };
   w.eval(fs.readFileSync('assets/js/auto-booking-requests.js', 'utf8'));
   const host = d.getElementById('host');
@@ -74,7 +74,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   refusePay = true; selects.length = 0; card.remove();
   state_reset: { w.SSMPDAutoBookings.state.data = null; }
   w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws2', host }); await tick(); await tick(); await tick();
-  assert(selects.length >= 2 && /payment_mode/.test(selects[0]) && !/payment_mode/.test(selects[1]), 'falls back to the plain columns');
+  // 20261204200000 added a middle step (payment columns without requested_discount); the last select is still the plain one
+  assert(selects.length >= 2 && /payment_mode/.test(selects[0]) && !/payment_mode/.test(selects[selects.length - 1]), 'falls back to the plain columns');
   d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-open="website"]').click();
   assert(d.getElementById('auto-booking-requests-rx').querySelector('[data-ab-panel]').textContent.includes('ياسمين'), 'website bookings still listed after the fallback');
   console.log('PASS auto booking requests: website-form mirror rows (other + web:) counted under الموقع; one card, 3 channel buttons with totals / needs action / today, lists per channel, portal screen reused, old card hidden, trial ignored.');

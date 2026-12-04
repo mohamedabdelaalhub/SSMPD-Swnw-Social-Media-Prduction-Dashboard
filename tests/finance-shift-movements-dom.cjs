@@ -21,7 +21,7 @@ host.querySelector('[data-mv-filter="ins"]').click();assert.equal(host.querySele
 host.querySelector('[data-mv-filter="pos"]').click();assert.equal(host.querySelectorAll('.mv-row').length,2,'card incl. the corrected receipt');
 // Excel export via SheetJS when present (filtered rows), CSV fallback otherwise
 let written=null;w.XLSX={utils:{aoa_to_sheet:a=>({a}),book_new:()=>({}),book_append_sheet:(wb,ws,n)=>{wb.ws=ws;wb.n=n;}},writeFile:(wb,name)=>{written={wb,name};}};
-host.querySelector('[data-mv-export="xlsx"]').click();assert(written&&/\.xlsx$/.test(written.name));const aoa=written.wb.ws.a;assert.equal(aoa.length,3,'header + 2 filtered rows');assert.equal(aoa[0][6],'النوع');assert.equal(aoa[1][7],'شركة تأمين (تجربة)');assert.equal(aoa[2][10],'نقدي ← فيزا');
+host.querySelector('[data-mv-export="xlsx"]').click();assert(written&&/\.xlsx$/.test(written.name));const aoa=written.wb.ws.a;assert.equal(aoa.length,3,'header + 2 filtered rows');assert.equal(aoa[0][10],'النوع');assert.equal(JSON.stringify(aoa[0].slice(4,9)),JSON.stringify(['اسم المريض','القسم','الطبيب','جهة التعاقد','المريض / البيان']));assert.equal(aoa[1][11],'شركة تأمين (تجربة)');assert.equal(aoa[2][14],'نقدي ← فيزا');assert.equal(aoa[1][4],'مريض تجربة ٢','old payload: a receipt title is its patient');
 assert.equal(written.wb.Workbook.Views[0].RTL,true);
 delete w.XLSX;let blob=null;w.URL.createObjectURL=b=>{blob=b;return 'blob:x';};w.URL.revokeObjectURL=()=>{};
 host.querySelector('[data-mv-export="xlsx"]').click();assert(blob);const bytes=new Uint8Array(await blob.arrayBuffer());assert.deepEqual([...bytes.slice(0,3)],[0xEF,0xBB,0xBF],'CSV starts with a BOM for Excel');assert((await blob.text()).includes('"المبلغ"'));

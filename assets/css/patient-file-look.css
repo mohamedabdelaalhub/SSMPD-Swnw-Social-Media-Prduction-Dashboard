@@ -1,5 +1,5 @@
 /* Patient file — new look approved by the owner 2026-11-22 («طبقه», mockup docs/ui-references/mockups/patient-file.html).
-   Loaded after patient-profile-ui.css; everything is scoped to .pf-look (set by assets/js/patient-file-look.js). */
+   Loaded after patient-profile-ui.css; everything is scoped to .pf-look (set by assets/js/patients/patient-file-look.js). */
 @media screen {
 .pf-look{--pf-brand:#0F369D;--pf-accent:#F15A22;--pf-ink:#16212E;--pf-muted:#667085;--pf-line:#E6EBF3;--pf-soft:#F3F6FB;--pf-tint:#EAF0FF;--pf-gap:16px}
 .pf-look svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

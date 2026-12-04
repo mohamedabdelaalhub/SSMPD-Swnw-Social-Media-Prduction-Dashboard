@@ -32,7 +32,7 @@
     el.addEventListener("click", function (e) { if (e.target === el) close(); });
     el.querySelectorAll("[data-ba-close]").forEach(function (b) { b.onclick = close; });
     var f = el.querySelector("form"), er = el.querySelector(".ba-err");
-    f.onsubmit = function (e) { e.preventDefault(); var v = {}; Array.prototype.forEach.call(f.elements, function (x) { if (x.name && (x.type !== "radio" || x.checked)) v[x.name] = x.value; });
+    f.onsubmit = function (e) { e.preventDefault(); var v = {}; Array.prototype.forEach.call(f.elements, function (x) { if (x.name && ((x.type !== "radio" && x.type !== "checkbox") || x.checked)) v[x.name] = x.value; });
       var sb = f.querySelector('[type="submit"]'); sb.disabled = true; er.hidden = true;
       Promise.resolve().then(function () { return onOk(v); }).then(function () { close(); }, function (x) { er.textContent = x && x.message || "حصلت مشكلة"; er.hidden = false; sb.disabled = false; }); };
     d.body.appendChild(el); cur = el; d.addEventListener("keydown", onKey); var first = el.querySelector("input,select"); (first || el.querySelector("[data-ba-close]")).focus(); return el;
@@ -64,12 +64,36 @@
       (ap && day === t && live(b) ? btn("arrive", "تسجيل حضور", "ba-o") : "") +
       (live(b) ? btn("reschedule", "تعديل الميعاد") + btn("cancel", "إلغاء", "ba-r") : "") + "</div>";
   }
+  /* owner 2026-12-04 «موافق على فيزيتا والتعديل»: the patient asked on the website for «فيزيتا شامل». «✓ أكدت مع المريض» opens a window with
+     «فيزيتا شامل 40%» already ticked + «الصق رسالة فيزيتا (SMS)». Ticked: the discount is saved FIRST on the reception appointment through the
+     existing clinic_reception_command 'booking_discount' (set_booking_discount; the server checks the SMS), then the booking is confirmed.
+     Unticked (no SMS yet / patient changed their mind): only the confirm. No appointment yet: the box is off and says where to add it later. */
+  function confirmVezeeta(b, s, ws, head, call, done) {
+    var ap = s && s.appointment_id, uuid = function () { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); };
+    var el = modal("✓ أكدت مع المريض — طالب فيزيتا شامل", head +
+      '<p class="ba-vz-ask">المريض طلب «فيزيتا شامل» (خصم 40%) من الموقع — اطلب منه رسالة فيزيتا (SMS) والصقها هنا.</p>' +
+      '<label class="ba-chk"><input type="checkbox" name="vz_on" value="1" data-ba-vz-on' + (ap ? " checked" : " disabled") + '> سجّل خصم «فيزيتا شامل» 40% على الحجز</label>' +
+      '<label class="ba-f" data-ba-vz-box' + (ap ? "" : " hidden") + '>الصق رسالة فيزيتا (SMS)<textarea name="discount_proof_text" rows="3" dir="ltr" maxlength="1000" data-ba-vz-proof placeholder="Dear Doctor … You received a new Shamel booking …"></textarea></label>' +
+      (ap ? '<p class="ba-hint">لو الرسالة لسه موصلتش أو المريض مش عايز الخصم، شيل العلامة وأكد — وتقدر تضيفه بعدين من «خصم على الحجز» على كارت الموعد.</p>'
+          : '<p class="ba-masa" data-ba-vz-noap>الحجز لسه ماتسجلش موعد في الاستقبال — بعد ما يتسجل، افتح الموعد ← «خصم على الحجز» ← «فيزيتا شامل».</p>'),
+      "تأكيد", function (v) {
+        var on = !!(ap && v.vz_on), sms = String(v.discount_proof_text || "").trim();
+        if (on && sms.length < 20) throw new Error("الصق رسالة فيزيتا (SMS) — أو شيل علامة «فيزيتا شامل» وأكد من غير خصم");
+        var first = on ? rpc("clinic_reception_command", { p_workspace: ws, p_action: "booking_discount", p_payload: { id: ap, discount_kind: "vezeeta", discount_percent: "40", discount_proof_text: sms }, p_token: uuid() }) : Promise.resolve(null);
+        return first.then(function () { return call("confirm", { id: b.id }); }).then(function () {
+          toast(on ? "اتسجل: أكدت مع المريض + خصم فيزيتا شامل 40% على الحجز ✓" : "اتسجل: أكدت مع المريض"); return done(); });
+      });
+    var cb = el && el.querySelector("[data-ba-vz-on]"), box = el && el.querySelector("[data-ba-vz-box]");
+    if (cb && box) cb.onchange = function () { box.hidden = !cb.checked; };
+    return el;
+  }
   function act(k, b, s, ws, done) {
     var name = b.customer_name || "", call = function (a, p) { return rpc("clinic_reception_auto_booking", { p_workspace: ws, p_action: a, p_payload: p }); };
     var head = '<p class="ba-hint">' + esc(name) + " · " + esc(b.doctor_name || "") + ' · <span dir="ltr">' + esc(b.appointment_date || "") + " " + esc(String(b.appointment_time || "").slice(0, 5)) + "</span></p>";
     if (k === "open") return openAppointment(s.appointment_id, s.appointment_day);
     if (k === "day") return openDay(b.appointment_date);
     if (k === "arrive") return arrive(s.appointment_id, s.appointment_day);
+    if (k === "confirm" && b.requested_discount === "vezeeta") return confirmVezeeta(b, s, ws, head, call, done);
     if (k === "confirm") return call("confirm", { id: b.id }).then(function () { toast("اتسجل: أكدت مع المريض"); return done(); }, function (e) { toast(e.message, "error"); });
     if (k === "no_answer") return call("no_answer", { id: b.id }).then(function () { toast("اتسجلت محاولة اتصال (مردّش)"); return done(); }, function (e) { toast(e.message, "error"); });
     if (k === "approval") return modal("📝 رقم موافقة التأمين — " + name, head + '<label class="ba-f">رقم الموافقة<input name="approval_no" required maxlength="60" dir="ltr" autocomplete="off" value="' + esc(b.approval_no || "") + '" placeholder="مثلاً AP-12345"></label><p class="ba-hint">بيتحفظ على الحجز ويبان «الموافقة وصلت»، ومين سجّله وامتى.</p>', "حفظ",

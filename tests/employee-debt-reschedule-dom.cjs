@@ -20,7 +20,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDToast={show:()=>{}};w.prompt=()=>'الموظفة تدفع كاش';w.confirm=()=>true;
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([role,n,a.p_action,JSON.parse(JSON.stringify(a.p))]);try{return {data:server(n,a.p_action,a.p)};}catch(e){return {error:e};}}}};
  w.SSMPDFinanceControls={panel:t=>'<p>prior:'+t+'</p>'};w.SSMPDShiftExpenses={decorate:()=>{}};
- w.eval(fs.readFileSync('assets/js/employee-debt.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/hr/employee-debt.js','utf8'));
  const fin=async r=>{role=r;d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('drawer-requests',{},{});await tick();await tick();await tick();return d.querySelector('[data-employee-debts]');};
  const last=a=>calls.filter(x=>x[1]==='clinic_finance_employee_debt_change'&&x[2]===a).pop();
  // reception / GM: no reschedule button

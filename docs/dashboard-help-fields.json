@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2246,
-    "labels": 1643,
-    "files": 191,
-    "groups": 1756
+    "definitions": 2255,
+    "labels": 1650,
+    "files": 192,
+    "groups": 1764
   },
   "fields": [
     {
@@ -645,6 +645,18 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "9c0b47ccbaf02e8e5b748971fa683e556ffce273ebe08e0d949b82eeb26f3134"
+    },
+    {
+      "file": "booking-actions.js",
+      "label": "Dear Doctor … You received a new Shamel booking …",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "✓ أكدت مع المريض — طالب فيزيتا شامل"
+      ],
+      "tab": "production",
+      "article": "website-booking-vezeeta-request",
+      "text_sha256": "29be66f621b932ec975ee66460251824672129ecb201f51b4a88947db6bf7493"
     },
     {
       "file": "booking-actions.js",
@@ -13973,6 +13985,86 @@
       "tab": "reception_services",
       "article": "reception-overbook",
       "text_sha256": "dd36b8fc72e6721ec8fa129269bf0af2d401e7eae0c7c78b74185a9b2ecc6018"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "رد — هيدفع يوم…",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "5b2acc27e6bc08cfcf457f8297d8942894729d0e392d87417b7e4a48846e150f"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "مردّش",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "8da8e7dd3b39f3e2ae89224270f80f1fbb5a7728e444293967c61deb42ed5fe4"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "رد — من غير ميعاد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "2f080ecc9442e72ef884c90e4d4da815a0c6599395ee7db5e7f7d6c08016c671"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "هيدفع يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "5394b90295d599297f513efedaf630d5ed74234e5c6a9a8d97c731574bf13415"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "مثلاً: هيحوّل إنستا باي آخر الأسبوع",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "4debd8b341e84fe5c3057cf5c6be34a57bf1a34dd7b39215ee2bbbfd163a33a1"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "هيدفع إمتى (تقريبًا)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "8fe5d171a5663b0cb4a314ce9c3cce5406e8be26008279046c1699b1e0622fe2"
+    },
+    {
+      "file": "reception-owed.js",
+      "label": "مين يتابع (خدمة العملاء)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pay-before-after-service",
+      "text_sha256": "05fbea2456aec8cdeafc4e52664dcd326416a6c19528eee8de8b56067af51a73"
     },
     {
       "file": "reception-patient-documents.js",

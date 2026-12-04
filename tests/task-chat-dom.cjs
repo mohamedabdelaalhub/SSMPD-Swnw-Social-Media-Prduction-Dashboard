@@ -26,7 +26,7 @@ window.SSMPDDb={taskRefreshOverdue:function(){return Promise.resolve(0)},taskLis
  taskAddComment:function(id,body,atts,to){calls.push(['comment',id,body,(atts||[]).length,to||null]);mock.updates[id].unshift({id:'n'+Math.random(),task_id:id,author_id:'a1',body:body||'مرفقات',created_at:new Date().toISOString()});return Promise.resolve()},
  taskUploadAttachment:function(id,file){calls.push(['upload',id,file.name]);return Promise.resolve({name:file.name,url:'https://drive.google.com/file/d/x/view',file_id:'x',size:file.size,mime:file.type})},
  taskChecklistCounts:function(){return Promise.resolve({})},taskChecklistList:function(){return Promise.resolve([])},taskWorkResults:function(){return Promise.resolve([])},taskMarkNotificationRead:function(){return Promise.resolve()}};
-</script><script src="/assets/js/task-work.js"></script><script src="/assets/js/render-tasks.js"></script><script src="/assets/js/file-drop-paste.js"></script><script>SSMPDRenderTasks.render(document.getElementById('r'))</script></body></html>`;
+</script><script src="/assets/js/content/task-work.js"></script><script src="/assets/js/content/render-tasks.js"></script><script src="/assets/js/file-drop-paste.js"></script><script>SSMPDRenderTasks.render(document.getElementById('r'))</script></body></html>`;
 (async () => {
   const pages = { true: html(true), false: html(false) };
   const server = http.createServer((req, res) => { const url = decodeURIComponent(req.url.split('?')[0]); if (url === '/') { res.setHeader('content-type', 'text/html'); return res.end(pages[req.url.includes('m=0') ? false : true]); }

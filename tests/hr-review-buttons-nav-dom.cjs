@@ -9,7 +9,7 @@ w.SSMPDDb={client:{rpc:async(fn,args)=>{
   if(fn==='hr_payroll_workspace')return {data:{rules:[{id:'r1',person_id:'p1',status:'pending',created_by:'owner',valid_from:'2026-11-01',valid_to:'2027-10-31',late_grace:15,late_minute:0.65,absence_day:312.5,overtime_hour:39.06,guaranteed_minimum:false,note:'قواعد'}],adjustments:[],devices:[],imports:[],services:[]}};
   if(fn==='hr_attendance_from_punches'){punchCalls.push(args);return {data:{created:20,through:'2026-11-14',absent:2,late:3,missing_exit:1,already_recorded:0,unmapped:['موظف بلا بصمة']}};}
   return {data:null};}}};let punchCalls=[],toasts=[];w.SSMPDToast={show:m=>toasts.push(m)};
-for(const f of ['workforce-prices','hr-payroll-workspace','hr-navigation'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+for(const f of ['hr/workforce-prices','hr/hr-payroll-workspace','hr/hr-navigation'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 w.SSMPDHumanResources.render(d.querySelector('main'));await tick();
 assert(!d.querySelector('[data-hr-payroll]'),'the navigation removed the payroll host');
 const review=d.querySelector('[data-hr-section=reviews] [data-hrp=review]');assert(review,'review button lives in the reviews section');

@@ -1,4 +1,4 @@
-// DOM test «ملف أداء الموظف» (assets/js/employee-profile.js) opened from the real attendance hub (الآن + التقارير), RPCs mocked:
+// DOM test «ملف أداء الموظف» (assets/js/hr/employee-profile.js) opened from the real attendance hub (الآن + التقارير), RPCs mocked:
 // click on an employee opens the profile with the right identity (clinic person id + admin id), attendance aggregation follows the
 // reports rules (excused absence = leave, upcoming skipped), score / band / delta / manager rating, task split, score dimensions,
 // calendar with per-day details + table view + month navigation, period switch reloads with the right ranges,
@@ -34,7 +34,7 @@ const perf = { score: 82, band: 'good', provisional: false, dimensions: [{ key: 
   } });
   const { w, d } = t;
   w.SSMPDDb.staffReviewHistory = async (id) => { assert.equal(id, 'a1'); return [{ month: '2026-10-01', rating: 4, note: 'ممتازة <i>جدا</i>' }]; };
-  w.eval(fs.readFileSync('assets/js/employee-profile.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/employee-profile.js', 'utf8'));
   await t.openHub();
   const prof = () => d.querySelector('[data-employee-profile]'), wait = async () => { for (let i = 0; i < 10; i++) await t.tick(); };
 

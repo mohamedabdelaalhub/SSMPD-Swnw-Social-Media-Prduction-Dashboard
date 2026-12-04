@@ -35,7 +35,7 @@ const shell=async(browser,width)=>{const page=await browser.newPage({viewport:{w
     if(fn==='hr_offboarding_workspace')return {data:{can_manage:true,can_sheet:true,today:'2026-11-25',people:people,cases:[],templates:[]}};if(fn==='hr_offboarding_lock_due')return {data:0};
     if(fn==='hr_offboarding_command'){window.__calls.push(args);return {data:'c1'};}return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};}}};`});
   await page.addScriptTag({content:fs.readFileSync('assets/js/roles.js','utf8')});
-  for(const f of ['workforce-prices','hr-offboarding','hr-navigation','hr-actions'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+  for(const f of ['hr/workforce-prices','hr/hr-offboarding','hr/hr-navigation','hr/hr-actions'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
   await page.evaluate(()=>SSMPDHumanResources.render(document.getElementById('view-container')));await page.waitForSelector('[data-hr-group=end]');
   await page.click('[data-hr-group=end]');await page.waitForSelector('[data-offb=new]');await page.click('[data-offb=new]');await page.waitForSelector('.wp-modal select[name=person_id]');
   const go=page.locator('.wp-modal [data-offb-confirm]');

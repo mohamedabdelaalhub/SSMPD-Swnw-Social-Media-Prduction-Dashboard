@@ -79,7 +79,7 @@ function boot(role,canRequest){
  let cur={visible:true,can_review:true,treasury:null,shifts:[],open_shifts:[],handovers:[],requests:[item('s1'),item('s2')],counts:{requests:2,total:2}};
  w.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};w.SSMPDRoles={rolesOf:a=>[a.role]};w.SSMPDToast={show:()=>{},error:()=>{}};
  w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a||{}))]);if(n==='clinic_review_inbox')return Promise.resolve({data:cur,error:null});return Promise.resolve({data:{status:'approved'},error:null});}}};
- w.eval(read('today-review-inbox.js'));await tick(80);const D=w.document;
+ w.eval(read('today/today-review-inbox.js'));await tick(80);const D=w.document;
  const grp=D.querySelector('[data-tri-grp="requests"]');if(grp&&grp.getAttribute('aria-expanded')!=='true')grp.click();
  const card=D.querySelector('[data-tri-item="source_fix:s1"]');assert(card,'source fix listed in the inbox');assert.match(card.textContent,/تصحيح مصدر الحجز: غير معروف ← كلينيدو/);assert.match(card.textContent,/زيارة 281/);
  D.querySelector('[data-tri-key="source_fix:s1"][data-tri-do="approve"]').click();

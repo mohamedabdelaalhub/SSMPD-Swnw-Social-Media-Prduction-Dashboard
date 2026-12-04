@@ -10,7 +10,7 @@ const no = (files, added = [], why) => { const v = classify(files, added); asser
 yes(['assets/css/approvals-banner.css']);
 yes(['assets/js/approvals-banner.js', 'assets/css/approvals-banner.css', 'assets/js/dashboard-help-data.js', 'tests/approvals-banner-dom.cjs']);
 yes(['index.html', 'assets/js/home-welcome-redesign.js', 'docs/OWNER-DECISIONS.md']);
-yes(['assets/js/today-operations.js'], [{ file: 'assets/js/today-operations.js', line: "const rows = await db.from('visits').select('*');" }]);
+yes(['assets/js/today/today-operations.js'], [{ file: 'assets/js/today/today-operations.js', line: "const rows = await db.from('visits').select('*');" }]);
 
 no(['supabase/migrations/20261204000000_x.sql'], [], 'path not allowed');
 no(['assets/js/finance-cash.js'], [], 'money');
@@ -23,8 +23,8 @@ no(['.github/workflows/tests.yml'], [], 'path not allowed');
 no(['scripts/run-tests.mjs'], [], 'path not allowed');
 no(['server/patient_file_name_check/app.py']);
 no(['patient-portal/app.js']);
-no(['assets/js/today-operations.js'], [{ file: 'assets/js/today-operations.js', line: "await db.rpc('close_shift', {})" }], 'database write');
-no(['assets/js/today-operations.js'], [{ file: 'assets/js/today-operations.js', line: "sb.from('x').update({a:1})" }], 'database write');
+no(['assets/js/today/today-operations.js'], [{ file: 'assets/js/today/today-operations.js', line: "await db.rpc('close_shift', {})" }], 'database write');
+no(['assets/js/today/today-operations.js'], [{ file: 'assets/js/today/today-operations.js', line: "sb.from('x').update({a:1})" }], 'database write');
 no([], [], 'no changed files');
 no(Array.from({ length: MAX_FILES + 1 }, (_, i) => `assets/css/f${i}.css`), [], 'changed files');
 

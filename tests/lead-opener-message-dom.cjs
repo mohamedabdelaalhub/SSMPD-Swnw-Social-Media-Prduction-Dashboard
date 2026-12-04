@@ -22,7 +22,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
           listLeadAttempts: async () => [], listLeadStatusLog: async () => [], listLeadInvoices: async () => [], listEmployees: async () => [], listAdmins: async () => [] };
         window.SSMPDRoles = { hasRole: (a, r) => a.role === r, hasAnyRole: (a, rs) => rs.indexOf(a.role) !== -1, rolesOf: (a) => [a.role] };
       }, role);
-      await page.addScriptTag({ path: "assets/js/render-leads.js" });
+      await page.addScriptTag({ path: "assets/js/leads/render-leads.js" });
       for (const [id, kind, expectName, staffInText] of [["L1", "laser", "منى أحمد", true], ["L2", "physio", null, true]]) {
         await page.evaluate((id) => SSMPDRenderLeads.openLeadById(id), id); await page.waitForSelector("[data-opener]");
         assert.equal(await page.locator("#op-kind").inputValue(), kind, id + " kind");

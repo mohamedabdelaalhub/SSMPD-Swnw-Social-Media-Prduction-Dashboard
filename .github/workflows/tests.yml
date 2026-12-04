@@ -29,7 +29,8 @@ jobs:
         run: node scripts/run-fast-tests.mjs
 
   # The full suite is split into parallel shards so a PR waits ~1/6 of the time (was ~50 min in one job).
-  # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped.
+  # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. The named browser steps are
+  # spread over the shards that finished earliest (shards 3-6 ~8.5 min vs shard 1 ~12.5 min when it ran all five).
   tests-shard:
     name: tests (shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-24.04
@@ -45,27 +46,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Drop the runner's broken Microsoft apt source (403 / unsigned since 2026-11-26)
-        run: |
-          if [ -f /etc/apt/sources.list.d/microsoft-prod.list ]; then sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true; fi
-      - name: Install Chromium (with retries, the runner apt step sometimes fails)
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "Chromium install failed (attempt $attempt), retrying..."; sleep 15
-          done
-          exit 1
+      - name: Install Chromium (apt waits for locks, 15-min cap per attempt, apt/dpkg repaired before each retry)
+        run: bash scripts/ci-install-chromium.sh 900
       - name: Credit-apply list in a real browser (390 / 1440)
-        if: matrix.shard == 1
+        if: matrix.shard == 3
         run: node tests/credit-apply-list-ui.cjs
       - name: «طلب صرف من الدرج» opens from the home screen (reception)
-        if: matrix.shard == 1
+        if: matrix.shard == 4
         run: node tests/drawer-payout-anywhere-ui.cjs
       - name: Reception drawer — every tile and every «إجراءات سريعة» choice opens a window with ✕ or a clear message
-        if: matrix.shard == 1
+        if: matrix.shard == 5
         run: node tests/drawer-every-tile-ui.cjs
       - name: Treasury statement — compact view, no cell on more than two lines (screen + print)
-        if: matrix.shard == 1
+        if: matrix.shard == 6
         run: node tests/treasury-statement-layout-ui.cjs
       - name: Money separation — leads screens per role in a real browser (needs Chromium)
         if: matrix.shard == 1
@@ -76,8 +69,9 @@ jobs:
         run: npm test
 
   # One check named "tests", green only when every shard is green (keeps the old check name for reviews/merges).
+  # Not run when the whole run was cancelled (a newer push to the PR), so a superseded run never shows a red "tests".
   tests:
-    if: always()
+    if: ${{ !cancelled() }}
     needs: tests-shard
     runs-on: ubuntu-24.04
     timeout-minutes: 5

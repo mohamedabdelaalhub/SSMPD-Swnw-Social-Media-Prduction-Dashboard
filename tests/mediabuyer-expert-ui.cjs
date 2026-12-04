@@ -52,7 +52,7 @@ async function open(browser, width, role, dpr) {
     window.SSMPDToast = { show: m => toasts.push(m) };
     window.SSMPDBackNav = { back: () => { window.navBack = (window.navBack || 0) + 1; return true; } };
   }, role);
-  await page.addScriptTag({ path: 'assets/js/render-mediabuyer.js' });
+  await page.addScriptTag({ path: 'assets/js/content/render-mediabuyer.js' });
   await page.evaluate(() => SSMPDRenderMediaBuyer.render(document.getElementById('view-container')));
   await page.waitForSelector('.mbx-shell');
   return { page, errors };

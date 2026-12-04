@@ -1,7 +1,7 @@
 // Comments with no author name (Meta hides most commenters) show «زائر فيسبوك» / «زائر انستجرام», never an empty or bare «مستخدم».
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const src = fs.readFileSync("assets/js/render-comments.js", "utf8");
+const src = fs.readFileSync("assets/js/content/render-comments.js", "utf8");
 assert(src.includes("function commenterName"), "helper exists");
 assert(!/author_name \|\| "مستخدم"/.test(src), "no bare «مستخدم» fallback left");
 const m = src.match(/function commenterName\(c\) \{[\s\S]*?\n  \}/);

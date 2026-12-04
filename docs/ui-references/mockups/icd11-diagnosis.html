@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — التشخيص بكود ICD-11</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:#16212E;font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{margin:0;font-size:24px}.sub{color:#5B6676;margin:0}
+.tagx{display:inline-block;justify-self:start;background:#FFF4EE;color:#F15A22;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.card{background:#fff;border:1px solid #E3E8F2;border-radius:16px;padding:16px;display:grid;gap:12px}
+.head{display:flex;align-items:center;gap:8px}
+.head h2{margin:0;font-size:16px;color:#0F369D}
+.step{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0F369D;color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.x{margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:1px solid #E3E8F2;background:#fff;font-size:16px;flex:none}
+.who{font-size:12px;color:#5B6676;margin:-4px 0 0}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.in{width:100%;border:1px solid #D5DEEE;border-radius:10px;padding:9px 12px;font:inherit;background:#fff;color:#16212E}
+.in.focus{border-color:#0F369D;box-shadow:0 0 0 3px rgba(15,54,157,.12)}
+.field{position:relative}
+.sug{margin-top:6px;border:1px solid #D5DEEE;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(22,33,46,.10);overflow:hidden}
+.sug .row{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:8px 12px;border-top:1px solid #EEF1F6;align-items:center}
+.sug .row:first-child{border-top:0}
+.sug .row.on{background:#EEF3FC}
+.code{grid-row:span 2;direction:ltr;font-weight:700;color:#0F369D;background:#EEF3FC;border-radius:8px;padding:2px 8px;font-size:13px;min-width:64px;text-align:center}
+.row.on .code{background:#fff}
+.ar{font-weight:700}
+.en{direction:ltr;text-align:right;font-size:12px;color:#5B6676}
+mark{background:#FFF0B3;color:inherit;border-radius:3px;padding:0 1px}
+.free{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid #EEF1F6;color:#5B6676;font-size:13px;background:#FAFBFD}
+.src{font-size:11px;color:#8A94A6;padding:6px 12px;border-top:1px solid #EEF1F6}
+.chip{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#E6F7F8;border:1px solid #B5E6EA;border-radius:10px;padding:6px 10px}
+.chip .code{grid-row:auto;background:#fff}
+.chip button{border:0;background:none;color:#5B6676;font:inherit;font-size:12px;text-decoration:underline;padding:0}
+.ok{color:#007C85;font-size:12px;font-weight:700}
+.btn{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;background:#0F369D;color:#fff;width:100%}
+.note{font-size:12px;color:#5B6676;margin:0}
+.notes{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:13px}
+@media(max-width:600px){.wrap{padding:12px;gap:12px}.card{padding:12px}h1{font-size:20px}}
+</style></head><body><div class="wrap">
+<span class="tagx">تصور — مش متنفذ لسه</span>
+<h1>التشخيص بكود ICD-11 — الدكتور يكتب، والخانة تكمّل</h1>
+<p class="sub">نفس خانة «التشخيص» الموجودة النهارده في الروشتة وطلب التحاليل وطلب الأشعة. الدكتور يكتب كلمة بالعربي أو بالإنجليزي أو جزء من الكود، يختار اقتراح أو يكمّل كتابة حرة. الأكواد هنا أمثلة للتوضيح — الحقيقية هتيجي من ملف منظمة الصحة العالمية.</p>
+
+<div class="card">
+  <div class="head"><span class="step">1</span><h2>روشتة جديدة — الدكتور بيكتب بالعربي</h2><button class="x" aria-label="قفل">✕</button></div>
+  <p class="who">المريض: ملف 1024</p>
+  <div class="field"><label>التشخيص (اختياري)</label>
+    <input class="in focus" value="سكر">
+    <div class="sug">
+      <div class="row on"><span class="code">5A11</span><span class="ar">داء <mark>السكري</mark> من النمط 2</span><span class="en">Type 2 diabetes mellitus</span></div>
+      <div class="row"><span class="code">5A10</span><span class="ar">داء <mark>السكري</mark> من النمط 1</span><span class="en">Type 1 diabetes mellitus</span></div>
+      <div class="row"><span class="code">JA63</span><span class="ar">داء <mark>السكري</mark> في الحمل</span><span class="en">Diabetes mellitus in pregnancy</span></div>
+      <div class="free">✎ استخدم «سكر» زي ما هو، من غير كود</div>
+      <div class="src">المصدر: ICD-11، منظمة الصحة العالمية — نسخة 2026</div>
+    </div>
+  </div>
+  <p class="note">الأسهم ↑↓ و Enter للاختيار، أو الدوس بالماوس/الصباع. البحث مش بيفرّق بين أ/إ/آ وة/ه.</p>
+</div>
+
+<div class="card">
+  <div class="head"><span class="step">2</span><h2>طلب تحاليل — الدكتور كتب الكود نفسه</h2><button class="x" aria-label="قفل">✕</button></div>
+  <div class="field"><label>التشخيص</label>
+    <input class="in focus" value="BA0" dir="ltr" style="text-align:right">
+    <div class="sug">
+      <div class="row on"><span class="code"><mark>BA0</mark>0</span><span class="ar">ارتفاع ضغط الدم الأساسي</span><span class="en">Essential hypertension</span></div>
+      <div class="free">✎ استخدم «BA0» زي ما هو، من غير كود</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="step">3</span><h2>طلب أشعة — بعد ما الدكتور اختار وعدّل</h2><button class="x" aria-label="قفل">✕</button></div>
+  <div class="field"><label>التشخيص</label>
+    <div class="chip"><span class="code">ME84.2</span><span class="ar">ألم أسفل الظهر</span><span class="ok">✓ مربوط بالكود</span><button>تغيير</button></div>
+  </div>
+  <div class="field"><label>الكلام اللي هيتطبع (يقدر يعدّل فيه)</label>
+    <input class="in" value="ألم أسفل الظهر — بعد شيل حاجة تقيلة من أسبوع">
+  </div>
+  <button class="btn">حفظ</button>
+  <p class="note">بيتحفظ الاتنين: الكود (ME84.2) والكلام النهائي زي ما الدكتور سابه. لو مسح الكود يفضل الكلام بس.</p>
+</div>
+
+<div class="card">
+  <div class="head"><h2>إيه اللي بيحصل ورا الشاشة</h2></div>
+  <ul class="notes">
+    <li>البحث كله جوه سيرفر المركز — كلام الدكتور ما بيخرجش لأي حد برّه.</li>
+    <li>الكتابة الحرة مسموحة دايماً؛ الكود اختياري.</li>
+    <li>الروشتة المطبوعة شكلها زي النهارده، والكود يظهر جنب التشخيص لو اتختار.</li>
+    <li>نفس الخانة بعدين تتحط في العلاج الطبيعي والإيكو والأسنان بعد موافقتك.</li>
+  </ul>
+</div>
+</div></body></html>

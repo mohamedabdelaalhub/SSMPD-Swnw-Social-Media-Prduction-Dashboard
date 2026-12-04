@@ -24,7 +24,7 @@ const window = { SSMPD_CONFIG: { supabase: { url: 'https://example.invalid', ano
   supabase: { createClient: () => client }, SSMPDToast: { show(message) { messages.push(message); } } };
 const context = vm.createContext({ window, document, console, Promise });
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/js/db.js'), 'utf8'), context);
-const ui = fs.readFileSync(path.join(root, 'assets/js/render-contracting-entities.js'), 'utf8');
+const ui = fs.readFileSync(path.join(root, 'assets/js/contracts/render-contracting-entities.js'), 'utf8');
 vm.runInContext(ui.replace('window.SSMPDRenderContractingEntities = { render: render };',
   'window.testEdit = openEditContract;'), context);
 const contract = { id: 'contract-1', entity_id: 'entity-1', status: 'negotiating',

@@ -3,7 +3,7 @@
 // EXISTING RPCs with a mandatory note, a decided item disappears, own items show without «اعتماد», badge on the tab, empty state, and
 // nothing at all for a reception employee. Sample data only.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');
-const src=fs.readFileSync(path.join(__dirname,'..','assets','js','today-review-inbox.js'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'..','assets','js','today/today-review-inbox.js'),'utf8');
 const WS='11111111-1111-4111-8111-111111111111';
 const now=()=>new Date().toISOString();
 function fixture(){return {visible:true,can_review:true,

@@ -46,7 +46,7 @@ const read=f=>fs.readFileSync('assets/js/'+f,'utf8');
  // counts wired
  assert(read('finance-cash.js').includes("window.SSMPDMultiPay.explain(el,{finance_shift:el.getAttribute('data-fc-mp')})"));
  assert(read('reception-controls.js').includes("window.SSMPDMultiPay.explain(w,{from:c.from,to:c.to})"));
- assert(read('render-reports.js').includes('code === "staff_productivity" && state.data && window.SSMPDMultiPay'));
+ assert(read('management/render-reports.js').includes('code === "staff_productivity" && state.data && window.SSMPDMultiPay'));
  assert(read('accounting-overview.js').includes("لأكتر من زيارة"));
  const idx=fs.readFileSync('index.html','utf8');assert(idx.indexOf('multi-payment-note.js?v=')>0&&idx.indexOf('multi-payment-note.js?v=')<idx.indexOf('reception-services.js?v='),'helper loaded');
  console.log('PASS multi payment note UI: badge + note look, why line + list, receipts table, receipt detail, shared records, invoice print, shift movements, counts wired.');

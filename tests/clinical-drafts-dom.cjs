@@ -1,7 +1,7 @@
 // Clinical drafts UI (mocked RPC, no real data): nurse form, doctor review panel, doctor section, nursing hook.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const SRC=fs.readFileSync('assets/js/clinical-drafts.js','utf8'),NURS=fs.readFileSync('assets/js/nursing-day-ops.js','utf8');
+const SRC=fs.readFileSync('assets/js/patients/clinical-drafts.js','utf8'),NURS=fs.readFileSync('assets/js/patients/nursing-day-ops.js','utf8');
 const NOW=new Date().toISOString();
 function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div></body>',{url:'https://x.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=d.window,calls=[];
  w.scrollTo=()=>{};w.__t=[];w.SSMPDToast={show:(m,k)=>{w.__t.push([m,k]);}};
