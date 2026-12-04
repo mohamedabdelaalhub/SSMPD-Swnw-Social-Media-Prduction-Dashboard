@@ -21,7 +21,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
     if (fn === 'hr_custody_workspace') { wsCalls++; if (mode === 'missing') return { error: { message: 'Could not find the function public.hr_custody_workspace in the schema cache' } }; return { data: custody }; }
     if (fn === 'hr_custody_command') { calls.push(args); if (mode === 'reject') return { error: { message: 'البند تغير؛ أعد تحميله قبل الحفظ' } }; return { data: 'x' }; }
     return { data: { rules: [], adjustments: [], devices: [], imports: [], services: [] } }; } } };
-  for (const f of ['workforce-prices', 'hr-payroll-workspace', 'hr-custody', 'hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-payroll-workspace', 'hr/hr-custody', 'hr/hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const host = d.querySelector('main');
   w.SSMPDHumanResources.render(host); await tick();
 

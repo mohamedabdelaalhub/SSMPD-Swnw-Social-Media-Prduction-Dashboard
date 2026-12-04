@@ -7,7 +7,7 @@ window.SSMPDDb={getContentLearningBrief:b=>Promise.resolve({mix:{},do_more:[{dim
 getAppSettings:()=>Promise.resolve({content_agent_gpt_url:'https://example.com/gpt'}),contentLearnings:()=>Promise.resolve([]),
 client:{from(t){return {select(cols,opt){return {eq(){return this},gte(){return this},lte(){return this},order(){return Promise.resolve({data:[{title:'مادة متجدولة',content_format:'image_post',scheduled_publish_at:tomorrow}]})},then(r){return Promise.resolve({data:null,count:2}).then(r)}}}}}}};
 window.open=(u)=>{window.opened=u};
-</script><script src="/assets/js/learning-brief.js"></script><script src="/assets/js/weekly-plan.js"></script><script src="/assets/js/today/ops-panels.js"></script></body></html>`;
+</script><script src="/assets/js/hr/learning-brief.js"></script><script src="/assets/js/hr/weekly-plan.js"></script><script src="/assets/js/today/ops-panels.js"></script></body></html>`;
 (async()=>{const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];if(u==='/'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(html);}const p=path.join(root,u);if(!p.startsWith(root)||!fs.existsSync(p)){res.statusCode=404;return res.end();}res.setHeader('content-type',p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8');res.end(fs.readFileSync(p));}).listen(0);
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://localhost:'+server.address().port);

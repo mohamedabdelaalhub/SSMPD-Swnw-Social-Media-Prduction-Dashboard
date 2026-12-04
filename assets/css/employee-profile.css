@@ -1,4 +1,4 @@
-/* «ملف أداء الموظف» (assets/js/employee-profile.js). Owner-approved mockup: docs/ui-references/mockups/employee-profile.html.
+/* «ملف أداء الموظف» (assets/js/hr/employee-profile.js). Owner-approved mockup: docs/ui-references/mockups/employee-profile.html.
    One gutter (16px, 12px on phones), validated status palette, time runs left->right inside LTR chart boxes. */
 .epf-dlg{--gap:16px;--line:#E6E8EE;--grid:#EEF0F4;--ink-2:#3B4656;--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);
   width:min(1200px,96vw);max-width:none;max-height:94vh;border:0;border-radius:24px;padding:0;background:#F3F4F7;color:var(--dark,#16212E);box-shadow:0 30px 80px rgba(22,33,46,.3);overflow:auto;direction:rtl;text-align:start}

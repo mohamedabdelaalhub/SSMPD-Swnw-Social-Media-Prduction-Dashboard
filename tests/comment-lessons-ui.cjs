@@ -27,7 +27,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,5))
   assert.match(w.document.querySelector('.modal-backdrop').textContent,/محتاجة تفعيل على السيرفر/);w.document.querySelector('[data-cl-close]').click();
   // الـBrief: الدروس الفعّالة بس، حتى لو ذاكرة الأداء فاضية
   lessons=lessons.map(l=>({...l,status:'active'}));
-  w.eval(fs.readFileSync(path.join(root,'assets/js/learning-brief.js'),'utf8'));
+  w.eval(fs.readFileSync(path.join(root,'assets/js/hr/learning-brief.js'),'utf8'));
   const t=await w.SSMPDLearningBrief.load('sono');
   assert.match(t,/OWNER EDIT LESSONS/);assert.match(t,/- \[فيديو\/ريل\] خط الكابشن في الريلز يبقى أكبر/);assert.match(t,/- متكتبش أسعار/);
   assert(calls.some(c=>c[0]==='active'&&c[1]==='sono'));

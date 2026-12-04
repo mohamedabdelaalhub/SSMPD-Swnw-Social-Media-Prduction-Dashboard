@@ -111,13 +111,13 @@ window.SSMPD_CONFIG = {
 
   afterAdminReady(function(){
     loadOnce("__SSMPDHomeWelcomeRedesign","assets/js/home-welcome-redesign.js?v=h-26aa34339be2","home-welcome");
-    loadOnce("__SSMPDPerformanceV2","assets/js/employee-performance.js?v=h-fd15a29fd973","performance-v2");
+    loadOnce("__SSMPDPerformanceV2","assets/js/hr/employee-performance.js?v=h-fd15a29fd973","performance-v2");
     loadOnce("__SSMPDInsuranceContractsV1","assets/js/insurance-contracts.js?v=h-964bb6c27859","insurance");
     loadOnce("__SWNWTaskStageNavigation","assets/js/task-stage-navigation.js?v=h-3bf05a082b48","task-stage-navigation");
     loadOnce("__SWNWLeadsArchiveGrantRuntimeV3","assets/js/leads/leads-archive-permission-column.js?v=h-cc50a72973d4","leads-archive-permission");
     loadOnce("__SWNWLeadsMissingDataEnhancement","assets/js/leads/leads-missing-data-enhancement.js?v=h-13797fb3e9bf","leads-missing-data");
     loadOnce("__SWNWContractServiceMapping","assets/js/contracts/contract-service-mapping.js?v=h-678f4a33e4e5","contract-service-mapping");
-    loadOnce("__SWNWHRAccountLinkingFix","assets/js/hr-account-linking-fix.js?v=h-f4312119b1d4","hr-account-linking-fix");
+    loadOnce("__SWNWHRAccountLinkingFix","assets/js/hr/hr-account-linking-fix.js?v=h-f4312119b1d4","hr-account-linking-fix");
     loadOnce("SWNJourneySandbox","assets/js/today/today-operations-sandbox.js?v=h-7bc7b3809a20","journey-sandbox");
     loadOnce("__SWNWTodayOperationsV1","assets/js/today/today-operations.js?v=h-05a2067afb04","today-operations");
     loadOnce("__SWNWTodayOperationsConsistency","assets/js/today/today-operations-consistency.js?v=h-703b288743eb","today-operations-consistency");

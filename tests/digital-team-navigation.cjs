@@ -25,7 +25,7 @@ const fixture=()=>'<div id="tabs-bar" style="display:none"><button class="tab-bt
   await sleep(40);
   assert.equal(d.querySelectorAll('#tabs-bar [data-digital-team-tab]').length,0,'management page stays outside content tabs');
   assert.equal(d.querySelectorAll('#user-dropdown [data-digital-team-tab]').length,0,'management link has one registry owner');
-  const sia=fs.readFileSync('assets/js/sia-ui.js','utf8'),employee=fs.readFileSync('assets/js/employee-assistant.js','utf8');
+  const sia=fs.readFileSync('assets/js/sia-ui.js','utf8'),employee=fs.readFileSync('assets/js/hr/employee-assistant.js','utf8');
   assert(sia.includes('M12 3l1.6 4.4')&&!sia.includes('M12 7V4'),'Sia uses the sparkles glyph (owner 2026-11-30, dock mockup), not the robot or add-person');
   assert(employee.includes("aria-label','اسأل مساعد سونو'"),'employee assistant retains an accessible icon');
   dom.window.close();

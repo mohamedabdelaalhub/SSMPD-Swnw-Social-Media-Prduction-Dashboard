@@ -44,7 +44,7 @@ function make({agents,hostname='dashboard.swnwclinics.com',jobs}){
   const {w,d}=t;w.SSMPDAuth={currentAdmin:{id:'a',name:'موظف',role:'reception',active:true}};
   for(const n of ['roles','i18n-dictionary','i18n','ui-titles','search-destinations','dashboard-help-data','dashboard-help-fields','dashboard-help'])w.eval(read(n));
   w.SSMPDDashboardHelp.mount({tab:()=>'reception_services',tabs:()=>['reception_services'],navigate:()=>{}});
-  w.eval(read('sono-ai-assist'));w.eval(read('employee-assistant'));
+  w.eval(read('sono-ai-assist'));w.eval(read('hr/employee-assistant'));
   await wait(1500);
   d.querySelector('.ssmpd-ea-launch').click();
   const inp=d.querySelector('[data-ea-input]');inp.value='ازاي اعمل حجز جديد';d.querySelector('[data-ea-send]').click();await wait(300);

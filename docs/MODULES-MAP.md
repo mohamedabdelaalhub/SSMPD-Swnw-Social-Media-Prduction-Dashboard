@@ -3,7 +3,8 @@
 > **اللي اتنقل لحد دلوقتي:**
 > - المخزن (`inventory/`): 13 ملف، #1102. المالك 2026-12-04 قال: «المركز قافل، اعمله دلوقتي».
 > - الدفعة 1: الليدز (`leads/`) والإدارة (`management/`) وشاشة اليوم (`today/`) والعقود والأسعار (`contracts/`). المالك 2026-12-04 قال: «عايزين نكمل نقل باقي الموديولات الفولدرات علشان التعديلات تبقى اسرع».
-> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: الموارد البشرية ← المرضى ← المحتوى ← الحسابات ← الاستقبال.
+> - الدفعة 2: الموارد البشرية (`hr/`)، 40 ملف.
+> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: المرضى ← المحتوى ← الحسابات ← الاستقبال.
 
 ## قاعدة ثابتة من النهارده (2026-12-04)
 - **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
@@ -30,7 +31,7 @@
 5. **ملفات بتحمّل ملفات تانية بالمسار:** زي `ui-titles.js` و`today-operations-consistency.js` و`config.js` (`loadOnce`). المسار جواها بيتعدّل، فالـsha256 بتاعها بيتغيّر. التحقق إن الملف بيرجع متطابق حرف بحرف لما نشيل اسم الفولدر الجديد من المسار. وأي سطر في `config.js` اتعدّل بيتكتب بالظبط في جسم الـPR.
 6. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
-## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 1)
+## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 2)
 
 ```
 inventory    13  المخزن
@@ -73,7 +74,7 @@ total       351
 
 ### الموارد البشرية — `hr` (40)
 
-`employee-assistant.js` · `employee-debt.js` · `employee-performance.js` · `employee-profile.js` · `hr-account-linking-fix.js` · `hr-actions.js` · `hr-attendance-core.js` · `hr-attendance-hub.js` · `hr-attendance-reports.js` · `hr-closures.js` · `hr-custody.js` · `hr-insurance.js` · `hr-job-catalog.js` · `hr-mission.js` · `hr-navigation.js` · `hr-offboarding.js` · `hr-overtime.js` · `hr-payroll-workspace.js` · `hr-people-list.js` · `hr-presence.js` · `hr-shift-swaps.js` · `hr-shifts.js` · `hr-tax.js` · `hr-today-inbox.js` · `hr-work-schedule.js` · `job-duties-data.js` · `job-duties.js` · `learning-brief.js` · `my-contract.js` · `render-mykpi.js` · `render-performance.js` · `render-staffkpi.js` · `schedule-history.js` · `staff-assistant.js` · `staff-profile.js` · `training-course-data.js` · `training-evaluation.js` · `training-videos.js` · `weekly-plan.js` · `workforce-prices.js`
+`hr/employee-assistant.js` · `hr/employee-debt.js` · `hr/employee-performance.js` · `hr/employee-profile.js` · `hr/hr-account-linking-fix.js` · `hr/hr-actions.js` · `hr/hr-attendance-core.js` · `hr/hr-attendance-hub.js` · `hr/hr-attendance-reports.js` · `hr/hr-closures.js` · `hr/hr-custody.js` · `hr/hr-insurance.js` · `hr/hr-job-catalog.js` · `hr/hr-mission.js` · `hr/hr-navigation.js` · `hr/hr-offboarding.js` · `hr/hr-overtime.js` · `hr/hr-payroll-workspace.js` · `hr/hr-people-list.js` · `hr/hr-presence.js` · `hr/hr-shift-swaps.js` · `hr/hr-shifts.js` · `hr/hr-tax.js` · `hr/hr-today-inbox.js` · `hr/hr-work-schedule.js` · `hr/job-duties-data.js` · `hr/job-duties.js` · `hr/learning-brief.js` · `hr/my-contract.js` · `hr/render-mykpi.js` · `hr/render-performance.js` · `hr/render-staffkpi.js` · `hr/schedule-history.js` · `hr/staff-assistant.js` · `hr/staff-profile.js` · `hr/training-course-data.js` · `hr/training-evaluation.js` · `hr/training-videos.js` · `hr/weekly-plan.js` · `hr/workforce-prices.js`
 
 ### المرضى والدكاترة والتمريض — `patients` (21)
 

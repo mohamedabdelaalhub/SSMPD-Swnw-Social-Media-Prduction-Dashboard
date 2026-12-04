@@ -5,7 +5,7 @@ w.queueMicrotask=fn=>queueMicrotask(()=>{if(w.document)fn();});
 w.SSMPDAuth={currentAdmin:{id:'rec1',name:'استقبال',role:'super_admin',active:true}};w.SSMPD_CONFIG={};w.SSMPDDb={};
 for(const n of ['roles','i18n-dictionary','i18n','ui-titles','search-destinations','dashboard-help-data','dashboard-help-fields','dashboard-help'])w.eval(read(n));
 w.SSMPDDashboardHelp.mount({tab:()=>'reception_services',tabs:()=>['reception_services'],navigate:()=>{}});
-w.eval(read('employee-assistant'));
+w.eval(read('hr/employee-assistant'));
 setTimeout(()=>{
  const launch=d.querySelector('.ssmpd-ea-launch');assert(launch,'launch');launch.click();
  const inp=d.querySelector('[data-ea-input]');inp.value='ازاي اعمل حجز جديد';d.querySelector('[data-ea-send]').click();

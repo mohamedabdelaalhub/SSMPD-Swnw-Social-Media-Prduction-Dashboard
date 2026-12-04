@@ -77,5 +77,5 @@ assert.equal(b.querySelectorAll('[data-ac-card]').length,2);assert.match(b.query
 assert.match(fs.readFileSync('assets/js/render-accounting.js','utf8'),/decorate\(subView, 'pricing-packages'\)/);
 // wiring
 const html=fs.readFileSync('index.html','utf8');assert.ok(html.includes('assets/js/accounts-cards.js')&&html.includes('assets/css/accounts-cards.css'));
-assert.match(fs.readFileSync('assets/js/finance-cash.js','utf8'),/SSMPDAccountsCards\.decorate\(body,tab\)/);assert.match(fs.readFileSync('assets/js/hr-offboarding.js','utf8'),/decorate\(host, 'staff-settlement'\)/);assert.match(fs.readFileSync('assets/js/month-end-accounts.js','utf8'),/decorate\(box,'month-end'\)/);
+assert.match(fs.readFileSync('assets/js/finance-cash.js','utf8'),/SSMPDAccountsCards\.decorate\(body,tab\)/);assert.match(fs.readFileSync('assets/js/hr/hr-offboarding.js','utf8'),/decorate\(host, 'staff-settlement'\)/);assert.match(fs.readFileSync('assets/js/month-end-accounts.js','utf8'),/decorate\(box,'month-end'\)/);
 console.log('PASS accounts cards: payments, suppliers, month-end — tiles, search, filters, back, buttons moved intact.');
