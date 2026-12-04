@@ -81,9 +81,12 @@ async function openPanel(page,id){await page.evaluate(()=>{window.SSMPDPatientAc
   assert.deepEqual(shown,rx?['vit','exec','sup']:['exec','sup'],'nursing big buttons '+tag);
   if(rx)assert.match(await page.locator('[data-pa-n="vit"]').getAttribute('class'),/is-main/,'vitals is the main button when triage is missing '+tag);
   assert.deepEqual(await page.locator('[data-pa-nx]').allInnerTexts(),['زيارات المريض','مهامي']);
-  // the approved nursing mockup has no next-step bar: the card's next step is the first item of «⋯ الباقي» (kept, rule 11)
+  // the approved nursing mockup has no next-step bar: the card's next step is the first item of «⋯ المزيد» (kept, rule 11)
   assert.equal(await page.locator('[data-pa-next]').count(),0,'no next-step bar for nursing '+tag);
   await page.locator('[data-pa] .pa-rest summary').click();assert.equal(await page.locator('[data-pa-nr="0"]').innerText(),'إنهاء الزيارة');
+  // owner 2026-12-04: search inside «⋯ المزيد» for nursing too (ة/ه folded), ✕ closes
+  await page.locator('[data-pa-rest-q]').fill('انهاء الزياره');assert.deepEqual(await page.locator('[data-pa-nr]:visible').allInnerTexts(),['إنهاء الزيارة'],'nursing search '+tag);
+  await page.locator('[data-pa-rest-q]').fill('');
   await reset(page);await page.locator('[data-pa-nr="0"]').click();assert(await has(page,c=>c[0]==='press'&&c[1]==='visit_complete'&&c[2]==='5'),'«⋯» → the card handler '+tag);
   await openPanel(page,'5');await page.waitForSelector('[data-pa-n="sup"]:not([hidden])');
   await noOverflow(page,tag);

@@ -3621,6 +3621,8 @@
       });
       html += '</tbody></table>';
     }
+    /* owner 2026-12-04: reception visits with their source («من الليدز» / «من غير تواصل خدمة العملاء») — patient-reception-visits.js */
+    html += '<div data-rx-history="' + escapeHtml(String(patient.id)) + '"></div>';
     html += '</div>';
 
     var psychologyIssueLabels = { anxiety:"قلق", depression:"اكتئاب", panic:"نوبات هلع", relationships:"علاقات", self_esteem:"تقدير ذات", behavior:"سلوك", other:"أخرى" };

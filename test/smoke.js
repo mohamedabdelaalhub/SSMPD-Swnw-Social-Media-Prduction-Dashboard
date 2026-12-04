@@ -123,7 +123,14 @@ const fakeClient = {
     signOut: () => Promise.resolve({ error: null }),
     onAuthStateChange: () => {}
   },
-  rpc(name) {
+  rpc(name, args) {
+    // «فصل الأرقام المالية» (2026-12-01): the ad screens read through public.ads_safe_rows — the super admin of this test gets the
+    // table rows with the money, like the server does for a money role
+    if (name === "ads_safe_rows") {
+      const src = args && args.p_source, rows = (TABLES[src] || []).slice();
+      if (src === "ad_campaigns") rows.sort((a, b) => Number(b.amount_spent || 0) - Number(a.amount_spent || 0));
+      return Promise.resolve({ data: { money_hidden: false, rows }, error: null });
+    }
     const basic = TABLES.admins.map(a => ({ id: a.id, name: a.name, email: a.email, role: a.role, active: a.active }));
     const answers = { personal_home_snapshot:{generated_at:now,tasks:null,content:{approval:0,design:0,revision:0,publish:0,items:[]},supplies:[]}, personal_home_inbox:{notices:[],unread:0,limited:false}, list_admins_basic: basic, list_designers_all: basic.filter(a => a.role === "designer"), my_admin_id: ME.id, is_super: true, my_role: ME.role };
     return Promise.resolve({ data: name in answers ? answers[name] : [], error: null });

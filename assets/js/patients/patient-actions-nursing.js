@@ -75,13 +75,13 @@ function paint(){var u=U(),box=d.querySelector('[data-pa-box]');if(!u||!box||!cu
  if(canExec)big.push({k:'exec',icon:'exec',b:'تنفيذ',s:pend&&pend.length?(pend.length===1?'خدمة مستنية — المستلزمات في نفس النافذة':pend.length+' خدمات مستنية — المستلزمات في نفس النافذة'):'مفيش خدمات مستنية للمريض ده دلوقتي',main:!missing&&!!(pend&&pend.length)});
  big.push({k:'sup',icon:'sup',b:'صرف مستلزمات',s:'مستلزم إضافي للمريض ده من مخزنك',hidden:true});
  var extra=[];if(a&&a.archive_patient_id&&tab('patients'))extra.push(['visits','زيارات المريض']);if(tab('tasks'))extra.push(['tasks','مهامي']);
- /* the approved nursing mockup has no next-step bar: the card's next step stays reachable as the first item of «⋯ الباقي» */
+ /* the approved nursing mockup has no next-step bar: the card's next step stays reachable as the first item of «⋯ المزيد» */
  var rest=(jm&&jm.next?[jm.next]:[]).concat(jm&&jm.rest?jm.rest:[]);
  box.innerHTML=u.head(name,sub)+'<div class="pa-b" data-pa-nurse>'+
   (facts.length?'<div class="pa-facts">'+facts.map(function(f){return '<span class="pa-f pa-f-'+f[0]+'">'+esc(f[1])+'</span>';}).join('')+'</div>':'')+
   '<div class="pa-acts pa-acts-n">'+big.map(function(b){return '<button type="button" class="pa-act'+(b.main?' is-main':'')+'" data-pa-n="'+b.k+'"'+(b.hidden?' hidden':'')+'><span class="pa-ic">'+svg(b.icon)+'</span><b>'+esc(b.b)+'</b><small>'+esc(b.s)+'</small></button>';}).join('')+'</div>'+
   ((extra.length||rest.length)?'<div class="pa-smalls">'+(extra.length?'<span class="pa-lbl">كمان</span>'+extra.map(function(x){return '<button type="button" class="pa-small" data-pa-nx="'+x[0]+'">'+esc(x[1])+'</button>';}).join(''):'')+
-   (rest.length?'<details class="pa-rest"><summary>⋯ الباقي</summary><div class="pa-rest-menu">'+rest.map(function(x,i){return '<button type="button" class="pa-small" data-pa-nr="'+i+'">'+esc(x.label)+'</button>';}).join('')+'</div></details>':'')+'</div>':'')+
+   (rest.length?(u.restMenu?u.restMenu(rest,'data-pa-nr'):''):'')+'</div>':'')+
   (!a?'<p class="pa-note">المريض ده مش في أقسامك النهارده — العلامات الحيوية والتنفيذ بيظهروا لمرضى قسمك.</p>':'')+'</div>';
  box.querySelector('[data-pa-close]').onclick=function(){w.SSMPDPatientActions.close();};
  box.querySelectorAll('[data-pa-n]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-pa-n');if(k==='vit')vitals(id);else if(k==='exec')execWin();else if(k==='sup')supplies();};});

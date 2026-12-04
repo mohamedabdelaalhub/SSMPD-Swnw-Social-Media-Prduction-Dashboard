@@ -120,7 +120,7 @@
     var L = D.snap && D.snap.leads;
     if (D.manager && L && L.total != null) out.push({ go: canTab('leads') ? 'leads' : '', c: 'var(--c-positive)', bg: 'var(--c-positive-tint)', ic: 'user', label: 'ليدز جديدة', val: num(L.total), unit: '', sub: 'اتحجز ' + num(L.booked) + (L.conversion != null ? ' · تحويل \u2066' + num(L.conversion) + '%\u2069' : ''), cls: '' });
     var B = latestBatch(D.ads);
-    if (B) out.push({ go: canTab('metaads') ? 'metaads' : '', more: !canTab('metaads'), c: '#4A6FD0', bg: '#EAF0FC', ic: 'mega', label: 'إنفاق الإعلانات', val: num(B.spent, 2), unit: 'ج', sub: 'آخر تقرير · ' + fmtDay(B.createdAt), cls: '' });
+    if (B && !window.SSMPDAdsMoneyHidden) out.push({ go: canTab('metaads') ? 'metaads' : '', more: !canTab('metaads'), c: '#4A6FD0', bg: '#EAF0FC', ic: 'mega', label: 'إنفاق الإعلانات', val: num(B.spent, 2), unit: 'ج', sub: 'آخر تقرير · ' + fmtDay(B.createdAt), cls: '' });
     return out;
   }
   function tilesHtml(list) {
@@ -198,7 +198,7 @@
     var rows = B.rows.slice().sort(function (a, b) { return Number(b.amount_spent || 0) - Number(a.amount_spent || 0); }).slice(0, 5);
     return '<section class="sv-card sv-span2" data-sv-ads><div class="sv-ch"><div><h3>الإعلانات المدفوعة</h3><small>آخر تقرير ' + esc(fmtDay(B.createdAt)) + (B.from && B.to ? ' · فترة ' + esc(fmtDay(B.from)) + ' – ' + esc(fmtDay(B.to)) : '') + '</small></div><button type="button" class="sv-lnk" ' + (canTab('metaads') ? 'data-sv-go="metaads"' : 'data-sv-open-more') + '>كل الحملات</button></div>' +
       '<ul class="sv-camps">' + rows.map(function (r) {
-        return '<li><b title="' + esc(r.campaign_name) + '">' + esc(r.campaign_name || 'حملة بدون اسم') + '</b><div><small>الإنفاق</small><span>' + num(r.amount_spent, 2) + ' ج</span></div><div><small>' + esc(BASE.resultLabel(r.result_indicator)) + '</small><span>' + num(r.results) + '</span></div><div><small>تكلفة النتيجة</small><span>' + (r.cost_per_result != null ? num(r.cost_per_result, 2) + ' ج' : '—') + '</span></div></li>';
+        return '<li><b title="' + esc(r.campaign_name) + '">' + esc(r.campaign_name || 'حملة بدون اسم') + '</b>' + (window.SSMPDAdsMoneyHidden ? '' : '<div><small>الإنفاق</small><span>' + num(r.amount_spent, 2) + ' ج</span></div>') + '<div><small>' + esc(BASE.resultLabel(r.result_indicator)) + '</small><span>' + num(r.results) + '</span></div>' + (window.SSMPDAdsMoneyHidden ? '' : '<div><small>تكلفة النتيجة</small><span>' + (r.cost_per_result != null ? num(r.cost_per_result, 2) + ' ج' : '—') + '</span></div>') + '</li>';
       }).join('') + '</ul>' + (B.rows.length > rows.length ? '<p class="sv-more-note">وفيه ' + num(B.rows.length - rows.length) + ' حملات تانية في «كل الحملات».</p>' : '') + '</section>';
   }
 
