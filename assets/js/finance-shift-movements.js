@@ -103,8 +103,8 @@ function ioHtml(rows,o){var P=window.SSMPDPrint,e=P.esc,mo=P.money;o=o||{};var m
  var inRows=m.inRows.map(function(x){return '<tr><td>'+x.no+'</td><td>'+e(x.branch)+'</td><td>'+bd(x.receipt)+'</td><td class="n">'+e(x.patient)+'</td><td>'+bd(x.file)+'</td><td class="dt">'+when(x.r)+'</td><td class="n">'+e(x.service)+'</td><td class="n">'+e(x.doctor)+'</td><td class="n">'+e(x.payer)+'</td><td class="n">'+e(x.text)+'</td><td class="amt">'+bd(mo(x.amount))+'</td><td class="n">'+e(x.notes)+'</td></tr>';});
  var outRows=m.outRows.map(function(x){return '<tr><td>'+x.no+'</td><td>'+e(x.branch)+'</td><td class="dt">'+when(x.r)+'</td><td>'+bd(x.receipt)+'</td><td class="n">'+e(x.text)+'</td><td class="amt">'+bd(mo(x.amount))+'</td><td class="n">'+e(x.notes)+'</td></tr>';});
  var block=function(cls,title,head,widths,body,total,empty){return '<td class="'+cls+'"><h3>'+e(title)+'</h3><table class="io-t"><colgroup>'+widths.map(function(x){return '<col style="width:'+x+'%">';}).join('')+'</colgroup><thead><tr>'+head.map(function(h){return '<th>'+e(h)+'</th>';}).join('')+'</tr></thead><tbody>'+(body.join('')||'<tr><td colspan="'+head.length+'">'+e(empty)+'</td></tr>')+'<tr class="gt"><td colspan="'+(head.length-2)+'">إجمالي '+e(title)+'</td><td class="amt">'+bd(mo(total))+'</td><td></td></tr></tbody></table></td>';};
- var right=block('io-in','الوارد',IO_IN_HEAD,[3,7,9,9,7,11,9,8,8,8,11,10],inRows,tin,'لا يوجد وارد في الفترة');
- var left=block('io-out','المنصرف',IO_OUT_HEAD,[5,10,17,13,27,14,14],outRows,tout,'لا يوجد منصرف في الفترة');
+ var right=block('io-in','الوارد',IO_IN_HEAD,[4,7,9,9,7,11,9,8,8,8,11,9],inRows,tin,'لا يوجد وارد في الفترة');
+ var left=block('io-out','المنصرف',IO_OUT_HEAD,[7,10,17,13,25,14,14],outRows,tout,'لا يوجد منصرف في الفترة');
  var net=m.net,fixes={length:m.fixes};
  var methods='<div class="io-sum"><h4>الإجمالي حسب طريقة الدفع</h4>'+P.table(['طريقة الدفع','الوارد','المنصرف','الصافي'],m.methods.map(function(k){return '<tr><td>'+e(k.name)+'</td><td class="amt">'+bd(mo(k.i))+'</td><td class="amt">'+bd(mo(k.o))+'</td><td class="amt">'+bd(mo(k.net))+'</td></tr>';}),'<tr class="tot"><td>الإجمالي</td><td class="amt">'+bd(mo(tin))+'</td><td class="amt">'+bd(mo(tout))+'</td><td class="amt">'+bd(mo(tin-tout))+'</td></tr>')+
   '<div class="io-net"><span>صافي النقدية (نقدي وارد − نقدي منصرف)</span><b>'+bd(mo(net))+'</b></div>'+(fixes.length?'<p class="io-fix">تصحيحات طريقة دفع في الفترة: '+bd(String(fixes.length))+' — مش فلوس جديدة، ومش محسوبة في الوارد أو المنصرف.</p>':'')+'</div>';
@@ -142,6 +142,65 @@ function exportIOExcel(rows,o){var sh=ioSheet(rows,o),name=sh.name.replace(/[\\/
  if(window.XLSX&&window.XLSX.utils){var ws=window.XLSX.utils.aoa_to_sheet(sh.aoa);ws['!cols']=[6,14,16,22,12,18,22,18,18,22,14,30].map(function(w){return {wch:w};});var wb=window.XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};window.XLSX.utils.book_append_sheet(wb,ws,'الوارد والمنصرف');window.XLSX.writeFile(wb,name+'.xlsx');return 'xlsx';}
  var csv='\ufeff'+sh.aoa.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);return 'csv';}
+/* «⬇ تصدير الوارد والمنصرف PDF» (owner 2026-12-04 «وعايز اوبشن pdf كمان»): a real .pdf file of the SAME «الوارد والمنصرف» document
+   (ioHtml: official paper, rule 7 — no centre name in the title; same columns, totals, filters). The document is laid out in a hidden
+   frame (A4 width), drawn with html2canvas and cut into A4 pages between rows (never through a row); every page gets the letterhead,
+   the «الوارد» / «المنصرف» headings + column heads again when a table continues, and «صفحة x من y» + who printed it and when at the
+   bottom (as the print). Libraries: html2canvas 1.4.1 + jsPDF 2.5.1 from cdnjs (their globals; the html2pdf bundle hides them). If they cannot load, the print window
+   opens instead (Save as PDF there) and a message says so. */
+var PDF_LIBS=[['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',function(){return typeof window.html2canvas==='function';}],
+ ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){return !!(window.jspdf&&window.jspdf.jsPDF);}]];
+function loadScript(src,ok){return new Promise(function(res,rej){if(ok())return res();var s=document.createElement('script');s.src=src;s.onload=function(){ok()?res():rej(Error('library-load'));};s.onerror=function(){rej(Error('library-load'));};document.head.appendChild(s);});}
+function loadPdfLib(){return Promise.all(PDF_LIBS.map(function(l){return loadScript(l[0],l[1]);}));}
+/* cut points: the lowest y ≤ limit that is not inside a row / block; falls back to the limit when one row is taller than a page */
+function pdfCut(start,limit,boxes){var y=limit;for(var guard=0;guard<500;guard++){var hit=null;for(var i=0;i<boxes.length;i++){var b=boxes[i];if(b[0]<y-1.5&&b[1]>y+1.5&&b[0]>start+0.5&&(!hit||b[0]<hit[0]))hit=b;}if(!hit)return y;y=hit[0];}return limit;}
+/* pages of the laid-out document (fd = the frame document). The two blocks «الوارد» / «المنصرف» sit side by side, so before a cut that falls
+   in the tables every block gets an empty spacer row that pushes its crossing row to the next page (like the print does): no row is ever cut. */
+function pdfLayout(fd,cap){var fb=fd.querySelector('.fb'),top0=function(){return fb.getBoundingClientRect().top;},rel=function(el){var r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t];};
+ var blocks=Array.prototype.slice.call(fd.querySelectorAll('td.io-in, td.io-out')),io=fd.querySelector('table.io');
+ var heads=function(){return blocks.map(function(td){var t=td.getBoundingClientRect(),f=fb.getBoundingClientRect(),h=td.querySelector('thead');return {x:t.left-f.left,w:t.width,top:t.top-f.top,bottom:h?h.getBoundingClientRect().bottom-f.top:t.top-f.top,end:(td.querySelector('.io-t')||td).getBoundingClientRect().bottom-f.top};});};
+ var headH=heads().reduce(function(n,h){return Math.max(n,h.bottom-h.top);},0)+2;
+ var boxes=function(){return Array.prototype.map.call(fd.querySelectorAll('.fb .io-t tr, .fb .io-sum, .fb .io-sum tr, .fb h2, .fb h3, .fb h4, .fb .meta > div, .fb .io-net, .fb .io-fix'),rel);};
+ var inBody=function(y){if(!io)return false;var t=rel(io),h=heads();return y>Math.max.apply(null,h.map(function(x){return x.bottom;}))+0.5&&y<t[1]-0.5;};
+ var align=function(limit){blocks.forEach(function(td){var rows=td.querySelectorAll('.io-t > tbody > tr');for(var i=0;i<rows.length;i++){var r=rel(rows[i]);if(r[0]<limit-0.5&&r[1]>limit+0.5){
+   var sp=fd.createElement('tr');sp.className='pdf-sp';sp.innerHTML='<td colspan="'+rows[i].children.length+'" style="height:'+(limit-r[0]).toFixed(2)+'px;padding:0;border:0;border-left:1px solid #c7d0e6;border-right:1px solid #c7d0e6"></td>';rows[i].parentNode.insertBefore(sp,rows[i]);
+   for(var j=0;j<3;j++){var off=rel(rows[i])[0]-limit;if(Math.abs(off)<0.3)break;var cell=sp.firstChild,hNow=parseFloat(cell.style.height)||0;cell.style.height=Math.max(0,hNow-off).toFixed(2)+'px';}break;}}});};
+ var pages=[],y=0;for(var guard=0;guard<400;guard++){var total=fb.scrollHeight;if(y>=total-0.5)break;var c=pages.length&&inBody(y)?cap-headH:cap,limit=y+c;
+  if(limit>=total){pages.push([y,total,pages.length>0&&inBody(y)]);break;}
+  if(inBody(limit))align(limit);var end=pdfCut(y,limit,boxes());if(end<=y+1)end=limit;pages.push([y,end,pages.length>0&&inBody(y)]);y=end;}
+ return {pages:pages.length?pages:[[0,0,false]],heads:heads(),headH:headH};}
+function exportIOPdf(rows,o){o=o||{};var P=window.SSMPDPrint;if(!P)throw Error('ملف الطباعة غير محمّل');
+ var html=ioHtml(rows,o),m=ioModel(rows,o),d=function(k){return k?dmy(k+'T12:00:00Z'):'—';},name=('الوارد والمنصرف — من '+d(m.from)+' إلى '+d(m.to)).replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
+ var who=o.printedBy||'—',at=new Date(),stamp=dmy(at)+' '+P.time(at);
+ var fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:hidden';document.body.appendChild(fr);
+ var done=function(){if(fr.parentNode)fr.parentNode.removeChild(fr);};
+ var fd=fr.contentDocument;fd.open();fd.write(html);fd.close();
+ var fonts=fd.fonts&&fd.fonts.ready?fd.fonts.ready:Promise.resolve(),imgs=Array.prototype.slice.call(fd.images||[]);
+ var images=Promise.all(imgs.map(function(i){return i.complete?null:new Promise(function(r){i.onload=i.onerror=r;setTimeout(r,8000);});}));
+ return Promise.all([loadPdfLib(),fonts,images]).then(function(){
+  var fb=fd.querySelector('.fb'),bg=fd.querySelector('img.bgf');if(!fb)throw Error('no-content');
+  var mm=fb.offsetWidth/210,L=pdfLayout(fd,192*mm);
+  return window.html2canvas(fb,{scale:2,backgroundColor:null,useCORS:true,logging:false,windowWidth:794}).then(function(cv){
+   var k=cv.width/fb.offsetWidth,pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true}),bgData=null;
+   try{if(bg&&bg.naturalWidth){var bc=document.createElement('canvas');bc.width=bg.naturalWidth;bc.height=bg.naturalHeight;var bx=bc.getContext('2d');bx.fillStyle='#fff';bx.fillRect(0,0,bc.width,bc.height);bx.drawImage(bg,0,0);bgData=bc.toDataURL('image/jpeg',0.85);}}catch(_){bgData=null;}
+   L.pages.forEach(function(seg,i){if(i)pdf.addPage('a4','portrait');if(bgData)pdf.addImage(bgData,'JPEG',0,0,210,288,undefined,'FAST');
+    var hh=seg[2]?L.headH:0,h=seg[1]-seg[0],pc=document.createElement('canvas');pc.width=cv.width;pc.height=Math.max(1,Math.ceil((h+hh)*k));var g=pc.getContext('2d');
+    if(hh)L.heads.forEach(function(x){if(seg[0]<x.end-2)g.drawImage(cv,x.x*k,x.top*k,x.w*k,(x.bottom-x.top)*k,x.x*k,0,x.w*k,(x.bottom-x.top)*k);});
+    if(h>0)g.drawImage(cv,0,seg[0]*k,cv.width,h*k,0,hh*k,cv.width,h*k);
+    pdf.addImage(pc.toDataURL('image/png'),'PNG',0,44,210,(h+hh)/mm,undefined,'FAST');
+    var fc=document.createElement('canvas');fc.width=2100;fc.height=60;var f=fc.getContext('2d');f.fillStyle='#5B6676';f.font='26px Tahoma, sans-serif';f.textBaseline='middle';f.direction='rtl';
+    f.textAlign='right';f.fillText('طُبع بواسطة: '+who+' — '+stamp,2100-60,30);f.textAlign='left';f.fillText('صفحة '+(i+1)+' من '+L.pages.length,60,30);
+    pdf.addImage(fc.toDataURL('image/png'),'PNG',0,289,210,6,undefined,'FAST');});
+   var blob=pdf.output('blob'),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+   done();return {pages:L.pages.length,name:name};});
+ }).catch(function(e){done();throw e;});}
+function toast(msg){if(window.SSMPDToast&&window.SSMPDToast.show)window.SSMPDToast.show(msg);else window.alert(msg);}
+/* the PDF button: busy while the file is made; if the PDF library cannot load, the print window opens instead (Save as PDF there) */
+function pdfClick(btn,rows,o){if(btn.disabled)return;var label=btn.textContent;btn.disabled=true;btn.setAttribute('aria-busy','true');btn.textContent='جاري تجهيز PDF…';
+ var end=function(){btn.disabled=false;btn.removeAttribute('aria-busy');btn.textContent=label;};
+ Promise.resolve().then(function(){return exportIOPdf(rows,o);}).then(end,function(e){end();
+  if(e&&e.message==='library-load'){toast('تعذر تحميل ملف PDF — هتتفتح نافذة الطباعة، اختار فيها «حفظ كـ PDF».');try{printIO(rows,o);}catch(er){toast((er&&er.message)||'تعذر فتح نافذة الطباعة');}}
+  else toast('تعذر تجهيز ملف PDF'+(e&&e.message?' — '+e.message:''));});}
 function printIO(rows,o){var P=window.SSMPDPrint;if(!P)throw Error('ملف الطباعة غير محمّل');var win=P.blank();P.open(ioHtml(rows,o),win);return win;}
 function printPdf(rows,o){var P=window.SSMPDPrint;if(!P)throw Error('ملف الطباعة غير محمّل');var win=P.blank();P.open(pdfHtml(rows,o),win);return win;}
 /* host: element to fill. opts: {rpc, manager, shifts:[{cashier_id,cashier_name}], shift (optional id)} */
@@ -160,15 +219,15 @@ function mount(host,opts){opts=opts||{};var state={filter:'all',from:cairoDay(),
   host.innerHTML='<section class="mv-section" aria-label="حركات الخزينة"><div class="mv-print-head"><h2>'+esc(title())+'</h2><p>مركز عيادات سونو التخصصية — اتطبع '+esc(new Date().toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo'}))+' · '+rows.length+' حركة</p></div>'+
    '<h5>'+(opts.manager&&!state.shift?'كل الحركات بالتفصيل':'حركات الوردية بالتفصيل')+'</h5><p class="mv-sub">'+(opts.manager?'كل حركة في الخزن حسب الفلتر، بالترتيب.':'كل حركة دخلت أو خرجت من خزينتك في الوردية دي، بالترتيب.')+' الألوان: أزرق خاص (المريض بيدفع كامل)، بنفسجي تأمين، أحمر خارج، برتقالي تصحيح.</p>'+filters+
    '<div class="mv-filters" role="group" aria-label="فلتر الحركات">'+FILTER_LABELS.map(function(f){return '<button type="button" data-mv-filter="'+f[0]+'" aria-pressed="'+(state.filter===f[0])+'">'+f[1]+'</button>';}).join('')+'</div>'+
-   '<div class="mv-tools"><button type="button" class="btn ghost sm" data-mv-export="xlsx"'+(rows.length?'':' disabled')+'>⬇ تصدير Excel</button><button type="button" class="btn ghost sm" data-mv-export="pdf"'+(rows.length?'':' disabled')+'>⬇ تصدير PDF</button><button type="button" class="btn ghost sm" data-mv-export="io"'+(rows.length?'':' disabled')+' title="تقرير الوارد والمنصرف على ورق المركز">⬇ طباعة الوارد والمنصرف</button><button type="button" class="btn ghost sm" data-mv-export="ioxlsx"'+(rows.length?'':' disabled')+' title="نفس تقرير الوارد والمنصرف كملف Excel">⬇ تصدير الوارد والمنصرف Excel</button></div>'+
+   '<div class="mv-tools"><button type="button" class="btn ghost sm" data-mv-export="xlsx"'+(rows.length?'':' disabled')+'>⬇ تصدير Excel</button><button type="button" class="btn ghost sm" data-mv-export="pdf"'+(rows.length?'':' disabled')+'>⬇ تصدير PDF</button><button type="button" class="btn ghost sm" data-mv-export="io"'+(rows.length?'':' disabled')+' title="تقرير الوارد والمنصرف على ورق المركز">⬇ طباعة الوارد والمنصرف</button><button type="button" class="btn ghost sm" data-mv-export="ioxlsx"'+(rows.length?'':' disabled')+' title="نفس تقرير الوارد والمنصرف كملف Excel">⬇ تصدير الوارد والمنصرف Excel</button><button type="button" class="btn ghost sm" data-mv-export="iopdf"'+(rows.length?'':' disabled')+' title="نفس تقرير الوارد والمنصرف كملف PDF على ورق المركز">⬇ تصدير الوارد والمنصرف PDF</button></div>'+
    (state.loading?'<p class="mv-empty" role="status">جاري تحميل الحركات…</p>':state.error?'<p class="mv-empty mv-error" role="alert">'+esc(state.error)+'</p>':'<div class="mv-list">'+(rows.map(function(r){return rowHtml(r,multi);}).join('')||'<p class="mv-empty">مفيش حركات هنا.</p>')+'</div>')+
    (state.data&&state.data.capped?'<p class="mv-empty">ظاهر أول ٣٠٠٠ حركة بس؛ ضيّق الفترة.</p>':'')+
    '<div class="mv-foot"><span>نقدي داخل: <b>'+money(t.cashIn)+'</b></span><span>نقدي خارج: <b class="neg">'+money(t.cashOut)+'</b></span><span>فيزا: <b>'+money(t.card)+'</b></span><span>إنستا باي: <b>'+money(t.instapay)+'</b></span><span>نصيب مرضى التأمين: <b>'+money(t.ins)+'</b></span><span>مطالبات على جهات التأمين (مش في الخزينة): <b class="ins">'+money(t.claims)+'</b></span></div></section>';}
  host.addEventListener('click',function(e){var f=e.target.closest('[data-mv-filter]');if(f){state.filter=f.dataset.mvFilter;paint();return;}
-  var x=e.target.closest('[data-mv-export]');if(x){var rows=((state.data&&state.data.movements)||[]).filter(FILTERS[state.filter]);if(!rows.length)return;var kind=x.dataset.mvExport;if(kind==='pdf'||kind==='io'||kind==='ioxlsx'){var one=state.shift||!opts.manager,sh=one&&((state.data&&state.data.shifts)||[])[0];try{(kind==='ioxlsx'?exportIOExcel:kind==='io'?printIO:printPdf)(rows,{printedBy:((window.SSMPDAuth||{}).currentAdmin||{}).name||'',heading:one?'كشف حركات الوردية':'كشف حركات الخزائن',period:one?(sh?'وردية '+(sh.register_name||'')+(sh.opened_at?' — بدأت '+P_day(sh.opened_at):''):''):'',from:one?null:state.from,to:one?null:state.to,who:one?(sh&&sh.cashier_name):(opts.manager?(state.cashier?((opts.staff||[]).find(function(z){return z.id===state.cashier;})||{}).name:'جميع الموظفين'):((state.data.shifts||[])[0]||{}).cashier_name),filter:state.filter==='all'?'':(FILTER_LABELS.find(function(f){return f[0]===state.filter;})||[])[1]});}catch(er){var msg=(er&&er.message)||(kind==='ioxlsx'?'تعذر تجهيز ملف Excel':'تعذر فتح نافذة الطباعة');if(window.SSMPDToast&&window.SSMPDToast.show)window.SSMPDToast.show(msg);else window.alert(msg);}}else exportExcel(rows,title());return;}
+  var x=e.target.closest('[data-mv-export]');if(x){var rows=((state.data&&state.data.movements)||[]).filter(FILTERS[state.filter]);if(!rows.length)return;var kind=x.dataset.mvExport;if(kind==='pdf'||kind==='io'||kind==='ioxlsx'||kind==='iopdf'){var one=state.shift||!opts.manager,sh=one&&((state.data&&state.data.shifts)||[])[0];try{var eo={printedBy:((window.SSMPDAuth||{}).currentAdmin||{}).name||'',heading:one?'كشف حركات الوردية':'كشف حركات الخزائن',period:one?(sh?'وردية '+(sh.register_name||'')+(sh.opened_at?' — بدأت '+P_day(sh.opened_at):''):''):'',from:one?null:state.from,to:one?null:state.to,who:one?(sh&&sh.cashier_name):(opts.manager?(state.cashier?((opts.staff||[]).find(function(z){return z.id===state.cashier;})||{}).name:'جميع الموظفين'):((state.data.shifts||[])[0]||{}).cashier_name),filter:state.filter==='all'?'':(FILTER_LABELS.find(function(f){return f[0]===state.filter;})||[])[1]};if(kind==='iopdf')pdfClick(x,rows,eo);else (kind==='ioxlsx'?exportIOExcel:kind==='io'?printIO:printPdf)(rows,eo);}catch(er){toast((er&&er.message)||(kind==='ioxlsx'?'تعذر تجهيز ملف Excel':'تعذر فتح نافذة الطباعة'));}}else exportExcel(rows,title());return;}
   if(e.target.closest('[data-mv-all]')){state.shift=null;load();}});
  host.addEventListener('change',function(e){var t=e.target;if(t.matches('[data-mv-cashier]')){state.cashier=t.value;load();}
   else if(t.matches('[data-mv-from],[data-mv-to]')){var from=host.querySelector('[data-mv-from]').value,to=host.querySelector('[data-mv-to]').value;if(t.matches('[data-mv-from]')&&from&&(!to||to<from))to=from;if(t.matches('[data-mv-to]')&&to&&(!from||from>to))from=to;if(from&&to){state.from=from;state.to=to;load();}}});
  load();return {showShift:function(id){state.shift=id;state.filter='all';load();host.scrollIntoView&&host.scrollIntoView({behavior:'smooth',block:'start'});},reload:load,state:state};}
-window.SSMPDShiftMovements={mount:mount,exportExcel:exportExcel,pdfHtml:pdfHtml,printPdf:printPdf,ioHtml:ioHtml,printIO:printIO,ioSheet:ioSheet,exportIOExcel:exportIOExcel,helpers:{totals:totals,exportRows:exportRows,methodLabel:methodLabel,patientOf:patientOf,payerOf:payerOf}};
+window.SSMPDShiftMovements={mount:mount,exportExcel:exportExcel,pdfHtml:pdfHtml,printPdf:printPdf,ioHtml:ioHtml,printIO:printIO,ioSheet:ioSheet,exportIOExcel:exportIOExcel,exportIOPdf:exportIOPdf,pdfLayout:pdfLayout,helpers:{totals:totals,exportRows:exportRows,methodLabel:methodLabel,patientOf:patientOf,payerOf:payerOf}};
 })();
