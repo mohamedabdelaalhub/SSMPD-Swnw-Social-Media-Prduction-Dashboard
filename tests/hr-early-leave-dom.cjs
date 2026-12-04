@@ -1,4 +1,3 @@
-// ci:fast
 // «الخروج بدري» (owner 2026-12-04, rules 8/9/10/12, help hr-early-leave): every button of assets/js/hr/hr-early-leave.js pressed with
 // the role that uses it, against a mocked server that answers like public.hr_early_leave / hr_command and refuses what it refuses
 // (the real RPCs are proven in tests/hr-early-leave-sql.cjs and the live dry-run tests/hr-early-leave-live-rollback.sql).
