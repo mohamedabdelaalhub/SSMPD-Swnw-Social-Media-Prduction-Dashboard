@@ -14,7 +14,7 @@
 --   0000253 CPR.
 -- NOTE: a nurse fee applies only when the NURSE herself is the provider; services run through the unit provider «التمريض» stay fee-less.
 -- Filed as NORMAL contract requests (pending → a different finance account approves). Re-run safe («skip»).
--- If the automatic nurse contracts (20261205250000) are applied, the 17 scopes are also added to the nurses' template for new nurses.
+-- If the automatic nurse contracts (20261205250000) are applied, the 49 scopes are also added (on conflict nothing: #1121 already seeds them) to the nurses' template for new nurses.
 -- Default = DRY-RUN: ends in ROLLBACK. The main chat sets maker_user and changes the last line to COMMIT.
 begin;
 set local lock_timeout = '5s';
