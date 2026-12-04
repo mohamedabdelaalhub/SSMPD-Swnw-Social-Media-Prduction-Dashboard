@@ -347,6 +347,7 @@ assets/js/patients/patient-actions.js
 assets/js/patients/patient-file-look.js
 assets/js/patients/patient-files-prewarm.js
 assets/js/patients/patient-profile-ui.js
+assets/js/patients/patient-reception-visits.js
 assets/js/patients/portal-visibility-controls.js
 assets/js/patients/psychology-workspace.js
 assets/js/patients/render-clinic-info.js
