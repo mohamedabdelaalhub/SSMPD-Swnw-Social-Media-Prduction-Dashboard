@@ -205,6 +205,13 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
   **2026-12-06** (clean start day).
 - Salary source = the approved employment contract (`clinic_finance.business_requests`,
   employment), same as payroll «base». No pay rule → deduction approval is refused.
+- **"Who is a nurse / receptionist / …"** = the linked login role (`people.admin_id` →
+  `admins.role` or `admin_extra_roles`), not `people.department` (free text) or `job_id`
+  (optional). A person becomes one through three writes: `hr_save_employee` (admins row inserted
+  **before** the people row), direct client writes to `admins.role` / `admin_extra_roles` from the
+  users panel (no RPC), or a later `people.admin_id` link / `needs_setup` → `active`. Anything that
+  must react to it needs triggers on all three (told the finance chat 2026-12-04 for auto nurse
+  contracts).
 - Migration prefix clashes happened (#504) — check `supabase/migrations/` before picking a timestamp.
 - Date-dependent DOM tests broke at month end / Cairo midnight / Sundays (#986, #1014, #1015) —
   always pin the clock.
