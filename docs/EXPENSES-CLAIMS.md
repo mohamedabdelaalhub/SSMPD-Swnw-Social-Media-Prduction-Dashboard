@@ -61,6 +61,7 @@ Apply after PR1: dry-run `tests/finance-expenses-messages-live-rollback.sql`, ap
 Kept forever per capture: every field read, the full raw text / OCR, who saved it and when, the original's SHA-256 and when it was deleted.
 The original (text file or picture) lives in the private bucket `ec-message-originals` (no storage policy: service role only) until
 `ec_settings.message_retention_days` (180 by default, super admin changes it). Drafts never saved are removed after 2 days.
+The SQL rollback leaves this bucket in place, empty: the server refuses direct deletes on storage tables (`storage.protect_delete`), so the bucket is removed with the Storage API if needed.
 
 ## PR3 — «الإيميلات المربوطة» (read only)
 | Piece | File |
