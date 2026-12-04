@@ -3537,6 +3537,9 @@
     var canVisitDelete = canUp;               // حذف زيارة — أرشيف كامل بس
     var canDeleteNutrition = !!(me && (me.role === "super_admin" || me.can_delete_nutrition_visits));
     var canRxWrite = canUp || canDoctor;      // إضافة روشتة (تعديل/حذف روشتة فاضلين أرشيف كامل بس تحت)
+    // المالك 2026-12-04 «عايز الدكتور يكتب لمرضاه هو بس»: الطبيب المحال يكتب طلب تحاليل / طلب أشعة كمان
+    // (السيرفر بيسمح لمريض عليه إحالة pending للطبيب ده بس — 20261204130000). من غير حذف ولا رفع مستند.
+    var canRequestWrite = canUp || canDoctor;
     html += '<div class="section" style="padding:12px 14px;">' +
       '<h3 style="font-size:13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
       '<span>البيانات الشخصية</span>' +
@@ -3761,7 +3764,7 @@
           '<button class="btn ghost sm" data-edit-lab-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
           '<button class="btn ghost sm" data-print-lab-request="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-lab-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
-      });
+      }, canRequestWrite);
 
     // -- طلب أشعة (مدموجة مع فئة رفع "أشعة") --
     html += mergedDocSectionHtml("radiology", "أشعة", byCategory.radiology || [], radiologyRequests.length, canUp, 'data-new-radiology-request="1"',
@@ -3772,7 +3775,7 @@
           '<button class="btn ghost sm" data-edit-radiology-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
           '<button class="btn ghost sm" data-print-radiology-request="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-radiology-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
-      });
+      }, canRequestWrite);
 
     // ---------- Echocardiography Report ----------
     html += '<div class="section" style="padding:12px 14px;">' +
