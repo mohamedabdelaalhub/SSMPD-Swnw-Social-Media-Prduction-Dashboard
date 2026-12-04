@@ -13,7 +13,8 @@
 //      covered by a test file ADDED or CHANGED in the same PR that names it — speed comes from less waiting, never
 //      from less checking. Rules 9-12 of CLAUDE.md still apply in full (docs/FAST-LANE.md).
 // Anything else → normal lane (full suite before merge). The verdict and every reason are printed.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { runParallel } from './run-parallel.mjs';
 import { readdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
@@ -100,15 +101,9 @@ if (isMain) {
   if (process.argv.includes('--run')) {
     console.log('\nRelated tests (' + tests.length + '):');
     // Files that already fail on main for a documented reason (scripts/run-tests.mjs `known`) are reported, not counted.
-    const known = new Set([...readFileSync(join(root, 'scripts/run-tests.mjs'), 'utf8').matchAll(/^\s*'(tests?\/[^']+)':/gm)].map(m => m[1]));
-    const failed = [];
-    for (const t of tests) {
-      if (known.has(t)) { console.log('KNOWN-FAIL (skipped, see scripts/run-tests.mjs) ' + t); continue; }
-      let r = spawnSync(process.execPath, [t], { cwd: root, encoding: 'utf8', timeout: 180000 });
-      if (r.status !== 0) r = spawnSync(process.execPath, [t], { cwd: root, encoding: 'utf8', timeout: 180000 });
-      console.log((r.status === 0 ? 'PASS ' : 'FAIL ') + t);
-      if (r.status !== 0) { failed.push(t); console.log(((r.stderr || '') + (r.stdout || '')).split('\n').filter(x => !/^\s+at /.test(x)).slice(0, 12).join('\n')); }
-    }
+    const known = Object.fromEntries([...readFileSync(join(root, 'scripts/run-tests.mjs'), 'utf8').matchAll(/^\s*'(tests?\/[^']+)':/gm)].map(m => [m[1], 'known']));
+    // N at a time (scripts/run-parallel.mjs), one retry per failing file as before.
+    const { failed } = await runParallel(tests, { cwd: root, known, retry: true });
     console.log(`\nfast-lane tests: ${tests.length - failed.length}/${tests.length} passed`);
     if (failed.length) process.exit(1);
   }
