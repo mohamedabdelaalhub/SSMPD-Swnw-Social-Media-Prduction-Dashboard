@@ -22,6 +22,6 @@ assert.ok(!form.querySelector('[data-rx-no-shift]'), 'no «افتح ورديتك
 // only handed-over shift → «مفيش وردية مفتوحة باسمك» + «افتح ورديتي»
 c.data.shifts = [c.data.shifts[0]]; w.__paint(c, form, null);
 assert.ok(form.querySelector('[data-rx-no-shift] [data-rx-open-shift]'), 'handed-over only → open-shift button shown');
-const tr = fs.readFileSync(path.join(__dirname, '..', 'assets/js/finance-treasury.js'), 'utf8');
+const tr = fs.readFileSync(path.join(__dirname, '..', 'assets/js/finance/finance-treasury.js'), 'utf8');
 assert.ok(/x\.status==='open'&&!x\.ended_at&&x\.cashier_id===d\.me/.test(tr), 'finance-treasury shift picker excludes handed-over shifts');
 console.log('collect-open-shift-only-dom: OK');

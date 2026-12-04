@@ -4,8 +4,8 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   let sent = null; const calls = []; const STMT = { summary: { accrued: 700, payable_invoices: 250, pending: 450, paid_out: 0, balance: 700, available_to_pay: 250, other_credits: 0 }, invoices: [{ invoice_id: 'i1', reference: 'INV-1', patient_ref: 'م1', date: '2026-11-01', net: 500, collected: 500, status: 'paid', fee: 250, insurer: null, lines: [{ service_code: 'D-1', service_name: 'حشو', amount: 300, rate: 50 }] }, { invoice_id: 'i2', reference: 'INV-2', patient_ref: '', date: '2026-11-02', net: 400, collected: 100, status: 'insurance', insurer: 'شركة ب', fee: 200, lines: [] }, { invoice_id: 'i4', reference: 'INV-4', patient_ref: '', date: '2026-11-04', net: 200, collected: 50, status: 'credit', insurer: null, fee: 100, lines: [] }, { invoice_id: 'i3', reference: 'INV-3', patient_ref: '', date: '2026-11-03', net: 200, collected: 0, status: 'credit', insurer: null, fee: 100, lines: [] }] };
   w.SSMPDDb = { financeLinesEnabled: async () => true, financeContractServices: async () => [], financeContractDepartments: async () => [], financeDoctorCommand: async (a, p, k) => { sent = { a, p, k }; return {}; }, financeDoctorStatement: async (k, f, t) => { calls.push([k, f, t]); return STMT; } };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = (a, id, text) => '<button type="button" data-fin-action="' + a + '" data-id="' + esc(id || '') + '">' + esc(text) + '</button>';
   const table = (hd, rows) => '<table><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';

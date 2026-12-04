@@ -6,7 +6,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  const calls=[],refFree=[];w.crypto.randomUUID=()=>'u-1';
  w.SSMPDAuth={currentAdmin:{id:'me-1'}};
  w.SSMPDDb={client:{storage:{from:b=>({upload:async(path,file,o)=>{calls.push(['upload',b,path,o.contentType]);return {data:{path}};}})},rpc:async(fn,args)=>{if(fn==='clinic_reception_reference_free'){refFree.push(args);return {data:args.p_base};}calls.push(['rpc',fn,args]);return {data:{id:'p1'}};}}};
- w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));
  const P=w.SSMPDPaymentProof;
  const f=w.document.createElement('form');f.innerHTML='<select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option><option value="instapay">إنستا باي</option></select><input name="reference">'+P.field();w.document.body.appendChild(f);
  P.bind(f);const box=f.querySelector('[data-pay-proof]'),inp=f.elements.proof_file;

@@ -61,7 +61,7 @@ const SHOTS = process.env.SHOTS || "";
         return async () => ({});
       } });
     });
-    for (const f of ["roles", "accounts-cards", "leads/leads-revenue", "leads/leads-latest-booking", "leads/leads-dashboard-look", "leads/render-leads"]) await page.addScriptTag({ path: "assets/js/" + f + ".js" });
+    for (const f of ["roles", "finance/accounts-cards", "leads/leads-revenue", "leads/leads-latest-booking", "leads/leads-dashboard-look", "leads/render-leads"]) await page.addScriptTag({ path: "assets/js/" + f + ".js" });
     return { page, errors };
   }
   const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: false }); } };

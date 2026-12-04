@@ -65,7 +65,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
       try { return { data: server(a.p_action, a.p) }; } catch (e) { return { error: e }; } },
     functions: { invoke: async (n, o) => { invokes.push([role, n]); assert.equal(n, 'ec-sync'); return { data: { read: { ok: true, new: 2, changed: 0 }, write: { written: 0 } } }; } } } };
   w.SSMPDFinanceControls = { panel: t => 'prior:' + t };
-  w.eval(fs.readFileSync('assets/js/finance-expenses-claims.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-expenses-claims.js', 'utf8'));
   assert.equal(w.SSMPDFinanceControls.panel('reports'), 'prior:reports');
   const open = async () => { d.getElementById('fin').innerHTML = w.SSMPDFinanceControls.panel('expenses-claims', {}, {}); await tick(); await tick(); await tick(); return d.querySelector('[data-expenses-claims]'); };
   const modal = () => d.querySelector('.ec-modal');
@@ -150,9 +150,9 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   role = 'financial_manager'; me = 'fm'; box = await open(); box.querySelector('[data-ec-pp-no="m2"]').click(); await tick(); await tick(); assert.equal(moves[1].status, 'rejected');
 
   // ---- wiring: listed only for the two roles, loads before finance-cash, cache stamps, help article
-  const fc = fs.readFileSync('assets/js/finance-cash.js', 'utf8');
+  const fc = fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8');
   assert.match(fc, /'month-end','expenses-claims','doctors'/); assert.match(fc, /SSMPDExpensesClaims\.allowed\(\)\?\[\['expenses-claims','مصروفات ومطالبات'\]\]/);
-  assert.match(fs.readFileSync('assets/js/accounting-shell.js', 'utf8'), /\['expenses-claims','مصروفات ومطالبات'\]/);
+  assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js', 'utf8'), /\['expenses-claims','مصروفات ومطالبات'\]/);
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.indexOf('finance-expenses-claims.js?v=') > 0 && html.indexOf('finance-expenses-claims.js') < html.indexOf('finance-cash.js?v='));
   assert.ok(html.indexOf('finance-expenses-claims.css?v=') > 0);

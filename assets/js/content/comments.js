@@ -127,7 +127,7 @@
 (function () {
   if (document.querySelector('script[data-social-comment-filters]')) return;
   var s = document.createElement('script');
-  s.src = 'assets/js/comments-post-filters.js?v=h-1fbfd2115df4';
+  s.src = 'assets/js/content/comments-post-filters.js?v=h-1fbfd2115df4';
   s.async = false;
   s.setAttribute('data-social-comment-filters', '1');
   document.head.appendChild(s);

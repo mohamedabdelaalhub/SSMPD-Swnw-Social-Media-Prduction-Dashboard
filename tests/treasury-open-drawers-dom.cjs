@@ -4,7 +4,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
 (async()=>{
 const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;
 let data;w.SSMPDAuth={currentAdmin:{id:'acc'}};const nudges=[];w.SSMPDToast={show:()=>{}};w.SSMPDDb={client:{rpc:async (fn,args)=>{if(fn==='clinic_finance_handover_nudge'){nudges.push(args);return {data:{id:'n1',replayed:false}};}assert.equal(fn,'clinic_finance_open_drawers');return data instanceof Error?{error:data}:{data};}}};
-try{w.eval(fs.readFileSync('assets/js/finance-cash.js','utf8'));}catch(e){}
+try{w.eval(fs.readFileSync('assets/js/finance/finance-cash.js','utf8'));}catch(e){}
 const h=w.SSMPDFinanceCash.helpers;assert(h.fillDrawers,'exported');
 const tick=()=>new Promise(r=>setTimeout(r,20));
 async function show(v){data=v;const body=w.document.createElement('div');body.innerHTML='<div data-fc-drawers></div>';w.document.body.appendChild(body);h.fillDrawers(body);await tick();return body;}

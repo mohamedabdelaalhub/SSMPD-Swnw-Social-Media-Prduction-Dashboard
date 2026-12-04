@@ -10,7 +10,7 @@ await page.addScriptTag({content:`window.calls=[];window.fixture={can_create:tru
 window.SSMPDAuth={currentAdmin:{id:'me'}};window.SSMPDRoles={canSeeTab:()=>true,canModuleAction:()=>true};
 window.SSMPDDb={financeSnapshot:async function(from,to,offset){calls.push({from,to,offset});return {...fixture,offset};},listPricingSupplies:async()=>({data:[]}),listPricingServices:async()=>({data:[{id:'v',name:'خدمة اختبار',base_price:100,profit_margin_percent:20,supplies_used:[]}]}),listPricingPackages:async()=>({data:[]})};
 window.invCalls=[];window.SSMPDRenderInventory={_v:'overview',go(id){invCalls.push(id);this._v=id;},group(){return this._v;},render(el,o){el.innerHTML='<div class="inv-shell" data-inv="'+this._v+'" data-shell="'+!!(o&&o.shell)+'"><h4 data-inv-heading>inv</h4></div>';}};`});
-for(const f of ['finance-controls','finance-doctors','inventory/inventory-batch-dates','finance-suppliers','finance-bank','finance-business','finance-reports','finance-advances','finance-treasury','finance-cash','accounting-shell','render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+for(const f of ['finance/finance-controls','finance/finance-doctors','inventory/inventory-batch-dates','finance/finance-suppliers','finance/finance-bank','finance/finance-business','finance/finance-reports','finance/finance-advances','finance/finance-treasury','finance/finance-cash','finance/accounting-shell','finance/render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
 await page.evaluate(()=>SSMPDRenderAccounting.render(document.querySelector('#root')));
 await page.waitForSelector('.acs [data-acs-go]');
 // no old navigation layers

@@ -18,7 +18,7 @@ const DATA=JSON.parse(read('assets/data/icd11-mms-2026-01.json'));
  const db={client:null};for(const n of ['savePrescription','saveLabRequest','saveRadiologyRequest'])db[n]=async(pid,patch,by)=>{saved.push({n,pid,patch:JSON.parse(JSON.stringify(patch)),by});return {};};
  w.SSMPDDb=new Proxy(db,{get:(t,k)=>k in t?t[k]:async()=>({})});
  let fetched=0;w.fetch=async url=>{fetched++;assert.match(String(url),/^assets\/data\/icd11-mms-2026-01\.json\?v=/);return {ok:true,json:async()=>DATA};};
- w.eval(read('assets/js/roles.js'));w.eval(read('assets/js/icd11-picker.js'));w.eval(read('assets/js/render-patients.js'));
+ w.eval(read('assets/js/roles.js'));w.eval(read('assets/js/icd11-picker.js'));w.eval(read('assets/js/patients/render-patients.js'));
  const I=w.SSMPDIcd11,F=w.SSMPDRenderPatients.clinicalForms;assert.ok(I&&F,'modules loaded');
  const $=s=>w.document.querySelector(s),$$=s=>[...w.document.querySelectorAll(s)];
  const type=async(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}));await tick(220);};

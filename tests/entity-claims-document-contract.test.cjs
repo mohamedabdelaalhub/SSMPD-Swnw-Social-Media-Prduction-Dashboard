@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../assets/js/entity-claims-print.js'),'utf8');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../assets/js/finance/entity-claims-print.js'),'utf8');
 const w={location:{href:'https://example.test/'}};
 const ctx={window:w,URL,Intl};vm.createContext(ctx);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/js/swnw-print.js'),'utf8'),ctx,{filename:'swnw-print.js'});vm.runInContext(source,ctx,{filename:'entity-claims-print.js'});
 const D=w.SSMPDEntityDocuments;

@@ -6,7 +6,7 @@ function boot(people,fail){
  const dom=new JSDOM('<div id="root"></div>',{url:'https://example.test',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window;
  w.SSMPDDb={client:{rpc:async(n)=>{if(fail)throw new Error('x');return {data:{people:people||[]}};}}};
- w.eval(src('roles.js'));w.eval(src('job-duties-data.js'));w.eval(src('job-duties.js'));
+ w.eval(src('roles.js'));w.eval(src('hr/job-duties-data.js'));w.eval(src('hr/job-duties.js'));
  return w;
 }
 const tick=()=>new Promise(r=>setTimeout(r,5));
@@ -97,7 +97,7 @@ async function show(admin,people,fail){const w=boot(people,fail),host=w.document
  const w=dom.window,root=w.document.getElementById('root'),admin={id:'hm',name:'موظف',role:'reception'};
  w.SSMPDAuth={currentAdmin:admin};
  w.SSMPDDb={unsubscribe(){},setContentRating:()=>Promise.resolve(),client:{rpc:async(n)=>({data:n==='personal_home_inbox'?{notices:[],unread:0}:n==='personal_home_rating_queue'?[]:n==='hr_workspace'?{people:[]}:{tasks:{open:0,late:0,review:0,team_open:0,team_late:0,blocked:0,mine:[],reviews:[],team:[]},content:null,supplies:[],generated_at:new Date().toISOString()}})}};
- w.eval(src('roles.js'));w.eval(src('job-duties-data.js'));w.eval(src('job-duties.js'));w.eval(src('personal-home.js'));
+ w.eval(src('roles.js'));w.eval(src('hr/job-duties-data.js'));w.eval(src('hr/job-duties.js'));w.eval(src('personal-home.js'));
  w.SSMPDPersonalHome.mountNotifications(admin,{open(){}});await w.SSMPDPersonalHome.render(root);await tick();await tick();
  const card=root.querySelector('[data-job-duties] .ph-duties');assert(card,'duties card inside personal home');
  assert(root.querySelector('.ph-welcome').compareDocumentPosition(card)&4);

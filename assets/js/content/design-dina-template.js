@@ -1,7 +1,7 @@
 /* User's twelve InDesign layouts, with original clean assets and Tajawal. */
 (function(){
  'use strict';
- var base=new URL('../',document.currentScript.src),readyPromise,images={};
+ var base=new URL('../../',document.currentScript.src),readyPromise,images={};
  function ready(){return readyPromise||(readyPromise=Promise.all([400,500,700,900].map(function(w,i){return new FontFace('DinaDesign','url('+new URL('fonts/Tajawal-'+['Regular','Medium','Bold','Black'][i]+'.ttf',base)+')',{weight:String(w)}).load().then(function(f){document.fonts.add(f);});}).concat([new FontFace('DinaContact','url('+new URL('fonts/Hiragino-W6.woff2',base)+')').load().then(function(f){document.fonts.add(f);})])).then(function(){return fetch(new URL('design-templates/dr-dina/frames.json',base)).then(function(r){if(!r.ok)throw Error('تعذر تحميل القوالب');return r.json();});}).catch(function(e){readyPromise=null;throw e;}));}
  function n(v,d){return v===''||v==null||!Number.isFinite(Number(v))?d:Number(v);}
  function defaults(v){return {headlineSize:v===3||v===4?80:v<=4?54:v===5?36:v===8?102:v===9?162:v>=10?97:124,subtitleSize:v===3||v===4?42:v<=5?34:v===8?122:v===9?86:v>=10?50:100,ctaSize:35,designBodySize:v<=2?39:v===5?33:34};}

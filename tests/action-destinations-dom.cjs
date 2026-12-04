@@ -21,7 +21,7 @@ const TITLE = { collect: 'تسجيل تحصيل', credit_apply: 'استخدام 
   try { w.localStorage.setItem('swnw-reception-guide-v2:me:live', 'done'); } catch (e) {}
   for (const f of ['roles', 'i18n-dictionary', 'i18n', 'ui-titles']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   w.SSMPDRoles.canSeeTab = () => true;
-  for (const f of ['reception-workspace', 'reception-controls', 'reception-services', 'reception-look', 'search-destinations', 'staff-assistant']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['reception-workspace', 'reception-controls', 'reception-services', 'reception-look', 'search-destinations', 'hr/staff-assistant']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const q = s => w.document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms)), host = q('#view-container');
   const wait = async (fn, msg) => { for (let n = 0; n < 1500; n++) { if (fn()) return; await sleep(10); } throw Error('timeout: ' + msg); };
   const renderTab = () => w.SSMPDReception.render(host);

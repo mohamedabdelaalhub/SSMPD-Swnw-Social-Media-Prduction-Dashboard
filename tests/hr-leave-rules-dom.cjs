@@ -11,7 +11,7 @@ const calls=[];w.SSMPDDb={client:{rpc:async(fn,args)=>{calls.push([fn,args]);
   if(fn==='hr_workspace')return {data:{can_manage:true,owner_level:false,people,documents:[],attendance:[],requests,accounts:[],doctor_keys:[],employee_keys:[]}};
   if(fn==='hr_payroll_workspace')return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};
   return {data:null};}}};const toasts=[];w.SSMPDToast={show:m=>toasts.push(m)};
-for(const f of ['workforce-prices','hr-payroll-workspace','hr-navigation'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+for(const f of ['hr/workforce-prices','hr/hr-payroll-workspace','hr/hr-navigation'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 w.SSMPDHumanResources.render(d.querySelector('main'));await tick();
 const reqs=d.querySelector('[data-hr-section=requests]');
 assert.match(reqs.textContent,/إجازة عارضة/);assert.match(reqs.textContent,/خارج القواعد: تجاوز توزيع العارضة/);assert.match(reqs.textContent,/إجازة مرضية/);

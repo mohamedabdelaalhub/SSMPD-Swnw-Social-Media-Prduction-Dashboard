@@ -16,7 +16,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
    {id:'b',file_name:'بيانات المرضى.pdf',state:'restricted',task_id:'task2',summary:'ملف يحتاج مراجعة بشرية',analysis:{}}
   ]},error:null};
  }})};
- w.eval(fs.readFileSync('assets/js/task-file-scan-summary.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/content/task-file-scan-summary.js','utf8'));
  w.dispatchEvent(new w.Event('ssmpd-digital-team-rendered'));await sleep(35);
  assert(d.querySelector('[data-scan-summary]'));
  assert(d.body.textContent.includes('18'));

@@ -18,7 +18,7 @@ const MV = [
 function page() {
   const d = new JSDOM('<main id="h"></main>', { runScripts: 'outside-only', url: 'https://x.test/' }), w = d.window, errors = []; w.addEventListener('error', (e) => errors.push(e.message));
   w.SSMPD_CONFIG = { centerName: 'مركز عيادات سونو التخصصية — فرع حدائق الأهرام' };
-  w.eval(fs.readFileSync('assets/js/swnw-print.js', 'utf8')); w.eval(fs.readFileSync('assets/js/finance-shift-movements.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/swnw-print.js', 'utf8')); w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js', 'utf8'));
   const cap = { html: '' }; w.open = () => ({ document: { open() {}, write(x) { cap.html += x; }, close() {}, images: [] }, focus() {}, print() {} });
   return { w, doc: w.document, errors, cap };
 }
@@ -32,10 +32,10 @@ const cells = (tr) => [...tr.querySelectorAll('th,td')].map((c) => c.textContent
   // (B) Excel
   let written = null; w.XLSX = { utils: { aoa_to_sheet: (a) => ({ a }), book_new: () => ({}), book_append_sheet: (wb, ws, n) => { wb.ws = ws; wb.n = n; } }, writeFile: (wb, name) => { written = { wb, name }; } };
   host.querySelector('[data-mv-export="xlsx"]').click(); const aoa = JSON.parse(JSON.stringify(written.wb.ws.a));
-  assert.deepEqual(aoa[0], ['اليوم', 'الوقت', 'الموظف', 'الخزينة', 'اسم المريض', 'القسم', 'الطبيب', 'المريض / البيان', 'الخدمة والملف', 'النوع', 'جهة التأمين', 'نسبة الجهة', 'مطالبة على الجهة', 'طريقة التحصيل', 'رقم الإيصال', 'المرجع', 'داخل / خارج', 'المبلغ', 'ملاحظة الدفعة', 'عدد الزيارات'], 'old columns all kept, three new ones');
+  assert.deepEqual(aoa[0], ['اليوم', 'الوقت', 'الموظف', 'الخزينة', 'اسم المريض', 'القسم', 'الطبيب', 'جهة التعاقد', 'المريض / البيان', 'الخدمة والملف', 'النوع', 'جهة التأمين', 'نسبة الجهة', 'مطالبة على الجهة', 'طريقة التحصيل', 'رقم الإيصال', 'المرجع', 'داخل / خارج', 'المبلغ', 'ملاحظة الدفعة', 'عدد الزيارات'], 'old columns all kept, three new ones');
   assert.deepEqual(aoa[1].slice(4, 7), ['مريض تجريبي 1', 'الباطنة', 'د. سامي']); assert.deepEqual(aoa[3].slice(4, 7), ['مريض تجريبي 3', 'العلاج الطبيعي', 'د. منى']);
-  assert.deepEqual(aoa[7].slice(4, 7), ['', '', ''], 'expense: blank patient / department / doctor'); assert.equal(aoa[7][7], 'مصروف', '«المريض / البيان» keeps the statement text');
-  assert.deepEqual(aoa[4].slice(4, 7), ['', 'الباطنة', 'د. سامي'], 'doctor payout: doctor, no patient'); assert.equal(aoa[1][17], 2500);
+  assert.deepEqual(aoa[7].slice(4, 7), ['', '', ''], 'expense: blank patient / department / doctor'); assert.equal(aoa[7][8], 'مصروف', '«المريض / البيان» keeps the statement text');
+  assert.deepEqual(aoa[4].slice(4, 7), ['', 'الباطنة', 'د. سامي'], 'doctor payout: doctor, no patient'); assert.equal(aoa[1][18], 2500);
   assert.ok(aoa.every((r) => r.every((v) => !/[٠-٩]/.test(String(v)))), 'English digits in the export');
   // (C) «الوارد والمنصرف»
   const io = host.querySelector('[data-mv-export="io"]'); assert.ok(io && io.textContent.includes('طباعة الوارد والمنصرف') && !io.disabled, 'button shown');
@@ -47,11 +47,11 @@ const cells = (tr) => [...tr.querySelectorAll('th,td')].map((c) => c.textContent
   const meta = P.querySelector('.meta').textContent; assert.match(meta, /من:\s*03-12-2026/); assert.match(meta, /إلى:\s*03-12-2026/); assert.match(meta, /طُبع بواسطة:\s*مازن/);
   const blocks = [...P.querySelectorAll('table.io > tbody > tr > td, table.io > tr > td')]; assert.deepEqual(blocks.map((b) => b.className), ['io-in', 'io-out'], 'الوارد first (right in RTL), المنصرف second (left)');
   const [bin, bout] = blocks; assert.equal(bin.querySelector('h3').textContent, 'الوارد'); assert.equal(bout.querySelector('h3').textContent, 'المنصرف');
-  assert.deepEqual(cells(bin.querySelector('thead tr')), ['م', 'الفرع', 'رقم الإيصال', 'المريض', 'رقم الملف', 'التاريخ', 'الخدمة', 'البيان', 'القيمة', 'الملاحظات']);
+  assert.deepEqual(cells(bin.querySelector('thead tr')), ['م', 'الفرع', 'رقم الإيصال', 'المريض', 'رقم الملف', 'التاريخ', 'الخدمة', 'الطبيب', 'جهة التعاقد', 'البيان', 'القيمة', 'الملاحظات']);
   assert.deepEqual(cells(bout.querySelector('thead tr')), ['م', 'الفرع', 'التاريخ', 'رقم الإيصال / السند', 'البيان', 'القيمة', 'الملاحظات']);
   const inRows = [...bin.querySelectorAll('.io-t > tbody > tr:not(.gt)')].map(cells), outRows = [...bout.querySelectorAll('.io-t > tbody > tr:not(.gt)')].map(cells);
-  assert.equal(inRows.length, 3); assert.deepEqual(inRows[0].slice(0, 5), ['1', 'حدائق الأهرام', 'RC-1001', 'مريض تجريبي 1', 'P-101']); assert.match(inRows[0][6], /كشف باطنة\s*د\. سامي/);
-  assert.equal(inRows[0][7], 'تحصيل — نقدي'); assert.equal(inRows[1][7], 'تحصيل — فيزا'); assert.equal(inRows[2][7], 'تحصيل — إنستا باي'); assert.match(inRows[2][9], /تأمين: جهة تجريبية/);
+  assert.equal(inRows.length, 3); assert.deepEqual(inRows[0].slice(0, 5), ['1', 'حدائق الأهرام', 'RC-1001', 'مريض تجريبي 1', 'P-101']); assert.equal(inRows[0][6], 'كشف باطنة'); assert.equal(inRows[0][7], 'د. سامي'); assert.equal(inRows[0][8], 'سونو', 'no contracting entity → سونو');
+  assert.equal(inRows[0][9], 'تحصيل — نقدي'); assert.equal(inRows[1][9], 'تحصيل — فيزا'); assert.equal(inRows[2][9], 'تحصيل — إنستا باي'); assert.match(inRows[2][11], /تأمين: جهة تجريبية/); assert.equal(inRows[2][8], 'جهة تجريبية', 'insurance claim entity');
   assert.equal(inRows[1][1], 'حدائق الأهرام', 'branch falls back to the centre branch');
   assert.equal(outRows.length, 4, 'the method correction is not money out');
   assert.equal(outRows[0][4], 'أتعاب د / سامي — أتعاب كشوفات اليوم'); assert.equal(outRows[1][4], 'سلف – عمومية'); assert.equal(outRows[2][4], 'صرف — حساب فيزيتا'); assert.equal(outRows[0][3], 'DP-5');

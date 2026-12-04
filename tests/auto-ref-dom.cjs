@@ -13,9 +13,9 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a]);if(n==='clinic_reception_reference_free'){let c=a.p_base,k=1;while(taken.includes(c))c=a.p_base+'-'+(++k);return {data:c,error:null};}return {data:null,error:null};}}};
  w.SSMPDBusinessDay={today:()=>'2026-12-02'};
  // the shared receipt-number listener of finance-cash.js (same code, without the rest of the accounts screen)
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8');const line=fc.split('\n').find(l=>l.startsWith('if(!window.__ssmpdPayRef)'));assert.ok(line,'finance-cash listener found');
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');const line=fc.split('\n').find(l=>l.startsWith('if(!window.__ssmpdPayRef)'));assert.ok(line,'finance-cash listener found');
  w.eval('(function(){function autoRef(){return "RC-261202-NEW";}'+line+'})();');
- w.eval(fs.readFileSync('assets/js/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form'),ref=form.elements.reference;
+ w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form'),ref=form.elements.reference;
  let ocr=()=>new Error('x');P._ocr=f=>{const t=ocr(f);if(t instanceof Error)throw t;return t;};
  form.insertAdjacentHTML('beforeend',P.field());const input=form.elements.proof_file;let store=[];
  Object.defineProperty(input,'files',{get:()=>store,set:v=>{store=v;},configurable:true});Object.defineProperty(input,'value',{get:()=>store.length?'C:\\fakepath\\x':'',set:v=>{if(v==='')store=[];},configurable:true});

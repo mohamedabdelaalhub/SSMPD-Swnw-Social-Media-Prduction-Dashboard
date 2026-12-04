@@ -50,7 +50,7 @@ async function test(){
   }}
  };
  w.supabase={createClient:()=>db};
- w.eval(fs.readFileSync('assets/js/digital-team-chat.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/content/digital-team-chat.js','utf8'));
  w.dispatchEvent(new w.Event('ssmpd-digital-team-rendered'));
  await sleep(15);
  assert(d.querySelector('[data-chat-launcher]'),'chat launcher appears');

@@ -4,7 +4,7 @@
    the reel itself (design_file_url) is never touched. The publisher sends it as the Instagram reel cover. */
 (function () {
   'use strict';
-  var assets = new URL('../', document.currentScript.src), fontsPromise = null, logoCache = {};
+  var assets = new URL('../../', document.currentScript.src), fontsPromise = null, logoCache = {};
   var BRAND = {
     sono: { bg: '#0F369D', end: '#0a2a7c', mid: 'rgba(15,54,157,', accent: '#F15A22', sub: '#dbe6ff', font: 'ReelSono', logo: 'design-templates/reel-cover/sono_logo_white.png', logoW: 300, title: 700 },
     dr_dina: { bg: '#5a1b4a', end: '#2c0b26', mid: 'rgba(74,21,64,', accent: '#ff4b52', tagBg: '#E3141B', sub: '#f6edd6', font: 'ReelDina', logo: 'design-templates/reel-cover/dina_logo_badge.png', logoW: 170, title: 900 }

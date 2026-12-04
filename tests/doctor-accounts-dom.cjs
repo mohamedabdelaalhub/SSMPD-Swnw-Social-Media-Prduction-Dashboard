@@ -19,9 +19,9 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
     financeDoctorStatement: async (k, f, t) => { stmtCalls.push([k, f, t]); return { summary: { accrued: 900, payable_invoices: 600, pending: 300, paid_out: 100, balance: 800, available_to_pay: 500 }, invoices: [] }; },
     financeDoctorAccounts: async () => { accCalls++; if (mode === 'missing') throw new Error('404'); return ACC; },
     financeHrStaff: async () => { hrCalls++; if (mode === 'missing') throw new Error('404'); return PEOPLE; } };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctor-accounts.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctor-accounts.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = (a, id, text) => '<button type="button" data-fin-action="' + a + '" data-id="' + esc(id || '') + '">' + esc(text) + '</button>';
   const table = (hd, rows) => '<table><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
@@ -113,7 +113,7 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   // ---- RPC not applied yet: clear message on the tab, manual entry still works in the contract form
   mode = 'missing'; w.eval('0'); const fresh = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w2 = fresh.window, d2 = w2.document;
   w2.SSMPDDb = Object.assign({}, w.SSMPDDb, { financeDoctorStatement: w.SSMPDDb.financeDoctorStatement });
-  w2.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8')); w2.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8')); w2.eval(fs.readFileSync('assets/js/finance-doctor-accounts.js', 'utf8'));
+  w2.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8')); w2.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8')); w2.eval(fs.readFileSync('assets/js/finance/finance-doctor-accounts.js', 'utf8'));
   const box2 = d2.createElement('div'); d2.body.append(box2); let nav2 = 0;
   const h2 = Object.assign({}, h, { modal: (t, b, f) => { const fm = d2.createElement('form'); fm.innerHTML = b; const wr = d2.createElement('div'); wr.className = 'fc-modal'; wr.append(fm); d2.body.append(wr); } });
   w2.SSMPDFinanceCash = { navigate: id => { nav2++; box2.innerHTML = w2.SSMPDFinanceControls.panel(id, data, h2); } };
@@ -123,14 +123,14 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   assert.equal(f2.elements.doctor_key.readOnly, false, 'manual entry still possible'); assert(f2.textContent.includes('تعذر تحميل قائمة الموارد البشرية'));
 
   // ---- notification badge: count of HR doctors without a contract; loaded once, refreshed at most hourly (and after a contract is created); NO short timers anywhere
-  const src = fs.readFileSync('assets/js/finance-doctor-accounts.js', 'utf8');
+  const src = fs.readFileSync('assets/js/finance/finance-doctor-accounts.js', 'utf8');
   assert(!/setTimeout/.test(src), 'no setTimeout in the module'); const ivs = src.match(/setInterval\([\s\S]*?\},\s*([A-Za-z0-9_* ]+)\)/g) || []; assert.equal(ivs.length, 1, 'exactly one interval'); assert(/HOUR\)/.test(ivs[0]) && /HOUR\s*=\s*60\s*\*\s*60\s*\*\s*1000/.test(src), 'the interval is the 60-minute constant');
   const dom3 = new JSDOM('<body><div id="tabs-bar"><button class="tab-btn" data-tab="accounting">الحسابات</button></div><button class="ud-item" data-goto="accounting">الحسابات</button><button data-fc-group="dues">الصرف</button></body>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w3 = dom3.window, d3 = w3.document;
   const timers = [], intervals = []; const st0 = w3.setTimeout.bind(w3);
   w3.setTimeout = (f, ms, ...a) => { timers.push(ms || 0); return st0(f, ms, ...a); }; w3.setInterval = (f, ms) => { timers.push(ms); intervals.push(f); return 1; };
   let people3 = JSON.parse(JSON.stringify(PEOPLE)), hr3 = 0;
   w3.SSMPDDb = { financeDoctorAccounts: async () => ACC, financeHrStaff: async () => { hr3++; return people3; }, financeContractServices: async () => [], financeContractDepartments: async () => [], financeDoctorCommand: async () => ({}), financeLinesEnabled: async () => true };
-  w3.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8')); w3.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8')); w3.eval(src);
+  w3.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8')); w3.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8')); w3.eval(src);
   await tick();
   const bad = () => [...d3.querySelectorAll('[data-da-badge]')].map(b => b.textContent);
   assert.deepEqual(bad(), ['2', '2', '2'], 'badge on the top menu entry, the dropdown entry and the dues group'); assert.equal(hr3, 1, 'loaded once when the finance entry appears');

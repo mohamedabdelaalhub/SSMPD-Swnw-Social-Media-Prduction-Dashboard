@@ -15,7 +15,7 @@ const T = 'tpl-1', calls = [];
     if (fn === 'hr_attendance_range') return { rows: [{ person_id: 'p1', day: day(1), status: 'present', late_min: 12, first_in: ym + '-01T07:12:00Z', last_out: ym + '-01T15:05:00Z' }] };
   } };
   w.SSMPDToast = { show() {} };
-  w.eval(fs.readFileSync('assets/js/hr-work-schedule.js', 'utf8')); w.eval(fs.readFileSync('assets/js/hr-actions.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/hr-work-schedule.js', 'utf8')); w.eval(fs.readFileSync('assets/js/hr/hr-actions.js', 'utf8'));
   const tick = () => new Promise(r => setTimeout(r, 30));
   // the real «⋯» sheet button opens the calendar
   w.SSMPDHRActions && w.SSMPDHRActions.remember && w.SSMPDHRActions.remember([{ id: 'p1', full_name: 'موظف أول' }]);

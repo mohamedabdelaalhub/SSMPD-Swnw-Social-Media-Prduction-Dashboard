@@ -10,8 +10,8 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   let monthCalls = [], payCalls = [], mode = 'ok', result = S();
   w.SSMPDDb = { financeTaxMonth: async m => { monthCalls.push(m); if (mode === 'missing') throw new Error('Could not find the function public.clinic_finance_tax_month in the schema cache'); return m === '2026-10-01' ? S({ month: '2026-10-01', payroll_withheld: 800, remaining: 0, liability_balance: 99, payments: [] }) : result; },
     financeTaxPay: async (...a) => { payCalls.push(a); return 'req1'; } };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-staff-tax.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-staff-tax.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = (a, id, text) => '<button type="button" data-fin-action="' + a + '" data-id="' + esc(id || '') + '">' + esc(text) + '</button>';
   const table = (hd, rows) => '<table><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
@@ -55,7 +55,7 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   // other tabs still go to the previous handler
   assert.equal(typeof w.SSMPDFinanceControls.panel('shifts', data, h), 'string');
   // registered in the workspace
-  const cash = fs.readFileSync('assets/js/finance-cash.js', 'utf8'); assert(cash.includes("'staff-tax'") && cash.includes('سداد ضريبة المرتبات'));
+  const cash = fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8'); assert(cash.includes("'staff-tax'") && cash.includes('سداد ضريبة المرتبات'));
   assert(fs.readFileSync('assets/js/db.js', 'utf8').includes("clinic_finance_tax_pay")); assert(fs.readFileSync('index.html', 'utf8').includes('finance-staff-tax.js'));
   dom.window.close();
   console.log('PASS finance staff tax DOM: month cards, gap/cap warnings, escaping, caching + month change, pay payloads (bank/cash+shift), create-only button, migration-missing message, registration.');

@@ -13,7 +13,7 @@ yes(['index.html', 'assets/js/home-welcome-redesign.js', 'docs/OWNER-DECISIONS.m
 yes(['assets/js/today/today-operations.js'], [{ file: 'assets/js/today/today-operations.js', line: "const rows = await db.from('visits').select('*');" }]);
 
 no(['supabase/migrations/20261204000000_x.sql'], [], 'path not allowed');
-no(['assets/js/finance-cash.js'], [], 'money');
+no(['assets/js/finance/finance-cash.js'], [], 'money');
 no(['assets/js/reception-collect.js'], [], 'money');
 no(['assets/js/auth.js'], [], 'money / auth');
 no(['assets/js/roles.js']);

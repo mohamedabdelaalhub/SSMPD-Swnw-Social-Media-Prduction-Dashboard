@@ -7,7 +7,7 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   const w = dom.window, d = w.document; const calls = []; let reply = {};
   w.SSMPDDb = { client: { rpc: (n, a) => { calls.push([n, JSON.parse(JSON.stringify(a))]); const r = reply[a.p_action]; return r instanceof Error ? Promise.resolve({ error: r }) : Promise.resolve({ data: r }); } } };
   w.SSMPDFinanceControls = { panel: (t) => '<p>' + t + '</p>', act: () => false };
-  w.eval(fs.readFileSync('assets/js/count-check.js', 'utf8')); const CC = w.SSMPDCountCheck;
+  w.eval(fs.readFileSync('assets/js/finance/count-check.js', 'utf8')); const CC = w.SSMPDCountCheck;
   const click = sel => { const b = d.querySelector(sel); assert.ok(b, sel); b.click(); };
   const counts = { '200': 4, '100': 3, '50': 1 };
   // 1) review: lines + total; «رجوع أعدّل» keeps the form (rejects), nothing sent
@@ -38,8 +38,8 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   reply.attempts = [{ case_id: 'C1', attempts: [{ counted: 1150, matched: false, at: '2026-11-24T19:40:00Z' }, { counted: 1000, matched: true, at: '2026-11-24T19:43:00Z' }] }];
   await CC.fillAttempts(d.getElementById('b')); const line = d.querySelector('.cc-att'); assert.ok(line); assert.match(line.textContent, /1\) 1,150\.00 21:40 — مش مطابق ← 2\) 1,000\.00 21:43 — مطابق/);
   // 7) wired into the 3 handover screens
-  assert.ok(fs.readFileSync('assets/js/accountant-workspace.js', 'utf8').includes("w.SSMPDCountCheck.gate(id,counts,v.note)"));
-  assert.ok(fs.readFileSync('assets/js/finance-cash.js', 'utf8').includes("window.SSMPDCountCheck.gate(id,out,v.note)"));
+  assert.ok(fs.readFileSync('assets/js/finance/accountant-workspace.js', 'utf8').includes("w.SSMPDCountCheck.gate(id,counts,v.note)"));
+  assert.ok(fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8').includes("window.SSMPDCountCheck.gate(id,out,v.note)"));
   assert.ok(fs.readFileSync('assets/js/peer-handover.js', 'utf8').includes("w.SSMPDCountCheck.gate(o.shift.id, p.counts, p.note)"));
   console.log('PASS shift count check UI: review lines + total, back keeps the form, match passes, blind mismatch alert (no amounts) with recount / hand over + reason, off / limit / unreachable never block, FM toggle (reception read-only), attempts line on cases, wired into accountant / finance / peer handover.');
 })().catch(e => { console.error(e); process.exit(1); });

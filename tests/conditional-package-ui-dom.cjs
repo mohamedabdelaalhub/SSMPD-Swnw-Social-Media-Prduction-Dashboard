@@ -25,6 +25,6 @@ f.remove();
 w.SSMPDReceptionControls.act('request_review','rq1',c);f=doc.querySelector('.rx-modal');
 assert(f.querySelector('[data-package-quote]').textContent.includes('خصم سقط'),'reviewer sees the stored quote');assert(f.textContent.includes('بتتحسب تاني لحظة الاعتماد'));
 // pricing screen checkbox
-const src=fs.readFileSync('assets/js/render-accounting.js','utf8');assert(src.includes('id="pk-conditional"')&&src.includes("conditional_offer: backdrop.querySelector('#pk-conditional').checked"));
+const src=fs.readFileSync('assets/js/finance/render-accounting.js','utf8');assert(src.includes('id="pk-conditional"')&&src.includes("conditional_offer: backdrop.querySelector('#pk-conditional').checked"));
 assert.deepEqual(errors,[]);console.log('PASS conditional package UI: quote fetched and both numbers shown on request (amount locked), cleared for other kinds, reviewer sees stored quote, pricing checkbox saved.');
 })().catch(e=>{console.error(e);process.exit(1);});
