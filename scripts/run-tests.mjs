@@ -35,11 +35,22 @@ export function shardOf(all, spec) {
   return all.filter((_, k) => k % n === i);
 }
 export const allTestFiles = () => files.slice().sort();
-const selected = shardOf(allTestFiles(), process.env.TEST_SHARD);
+// Module scope (scripts/test-scope.mjs, a PR that touches one module): TEST_LIST is a JSON array of the module's tests
+// + the shared guards. Empty/absent = every file (push to main and any PR that touches something shared).
+export function scopeOf(all, list) {
+  if (!list || !String(list).trim()) return all;
+  const want = new Set(JSON.parse(list));
+  const missing = [...want].filter(f => !all.includes(f));
+  if (missing.length) throw new Error('TEST_LIST names files that do not exist: ' + missing.join(', '));
+  return all.filter(f => want.has(f));
+}
+const scoped = scopeOf(allTestFiles(), process.env.TEST_LIST);
+const selected = shardOf(scoped, process.env.TEST_SHARD);
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain && process.argv.includes('--list')) { console.log(selected.join('\n')); process.exit(0); }
 if (!isMain) { /* imported by a test: list helpers only */ } else {
-if (process.env.TEST_SHARD) console.log('shard ' + process.env.TEST_SHARD + ': ' + selected.length + ' of ' + files.length + ' test files');
+if (process.env.TEST_LIST) console.log('module scope (scripts/test-scope.mjs): ' + scoped.length + ' of ' + files.length + ' test files');
+if (process.env.TEST_SHARD) console.log('shard ' + process.env.TEST_SHARD + ': ' + selected.length + ' of ' + scoped.length + ' test files');
 
 let failed = [], knownFailing = [];
 for (const file of selected) {

@@ -20,6 +20,7 @@ export type LlmJsonOptions = {
   fn: string;                       // e.g. "meta-comments" (switch + usage log label)
   system: string;                   // stable instructions (cached on the Claude side)
   input: string;                    // the user turn (already a string/JSON, identical for both providers)
+  images?: { mediaType: string; data: string }[]; // optional pictures (base64, no data: prefix) sent before the text — vision
   schemaName: string;
   schema: Record<string, unknown>;  // strict JSON schema (additionalProperties:false + required)
   claudeModel: string;              // default model on the Claude side for this function
@@ -75,7 +76,7 @@ async function callClaude<T>(o: LlmJsonOptions, env: (n: string) => string | und
   const body = JSON.stringify({
     model, max_tokens: o.maxTokens ?? 3000,
     system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: o.input }],
+    messages: [{ role: "user", content: o.images?.length ? [...o.images.map((i) => ({ type: "image", source: { type: "base64", media_type: i.mediaType, data: i.data } })), { type: "text", text: o.input }] : o.input }],
     output_config: { effort: o.effort ?? "low", format: { type: "json_schema", schema: o.schema } }
   });
   const attempts = 1 + Math.max(0, o.retries ?? 2);
@@ -122,7 +123,7 @@ async function callOpenai<T>(o: LlmJsonOptions, env: (n: string) => string | und
   try {
     res = await doFetch(OPENAI_URL, {
       method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, instructions: o.system, input: o.input, text: { format: { type: "json_schema", name: o.schemaName, strict: true, schema: o.schema } } }),
+      body: JSON.stringify({ model, instructions: o.system, input: o.images?.length ? [{ role: "user", content: [{ type: "input_text", text: o.input }, ...o.images.map((i) => ({ type: "input_image", image_url: `data:${i.mediaType};base64,${i.data}` }))] }] : o.input, text: { format: { type: "json_schema", name: o.schemaName, strict: true, schema: o.schema } } }),
       signal: AbortSignal.timeout(o.timeoutMs ?? 40000)
     });
   } catch (e) {
