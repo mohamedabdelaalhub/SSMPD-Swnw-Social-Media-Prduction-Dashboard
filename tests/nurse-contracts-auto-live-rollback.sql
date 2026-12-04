@@ -3,10 +3,10 @@
 -- Real accounts: the first active primary super admin (acts in «المستخدمين والصلاحيات»), general_manager Shorouk (reviewer),
 -- financial_manager Mahmoud (reads the list). Real people: two active employees with a linked login and no nursing / finance role
 -- (they become nurses inside this transaction only).
--- Expected: template = the 20 live scopes incl. NUR-F61284 + the 49 ER nursing scopes; role → nursing files the whole template as PENDING
+-- Expected: template = the 20 live scopes incl. NUR-F61284 + the 17 ER scopes filed 2026-12-04 = 37; role → nursing files the whole template as PENDING
 -- requests (maker = the super admin); the real hr_command('person') save of a new nurse files it once and a second save files nothing;
 -- repeating files nothing; extra role 'head_nursing' files 20 (owner: head nursing like the nurses); run_all over the real nurses
--- files exactly what they miss (0 for the 6 nurses today; a live head_nursing account gets its 20); GM cannot edit the list, FM can read it; GM approves the new ones → active, NUR-F61284 resolves one contract;
+-- files nothing (they all have the 37 active or pending); GM cannot edit the list, FM can read it; GM approves the new ones → active, NUR-F61284 resolves one contract;
 -- after the rollback body a role change files nothing.
 begin;
 select set_config('nc_live.in_txn', 'yes', true);
@@ -47,9 +47,11 @@ select distinct on (c.service_scope) c.service_scope, c.rate, c.basis, c.base_sc
  order by c.service_scope, (c.doctor_key = 'EMP-000001') desc, c.created_at;
 
 insert into clinic_finance.nurse_contract_template(scope, rate, basis, base_scope, deduction, refund_policy, fee_kind, valid_to, reference)
-select v.scope, t.rate, t.basis, t.base_scope, t.deduction, t.refund_policy, t.fee_kind, t.valid_to, 'طوارئ بواسطة التمريض — 20% — قرار المالك 2026-12-04'
-  from (values ('0000167'), ('0000168'), ('0000169'), ('0000170'), ('0000171'), ('0000172'), ('0000173'), ('0000174'), ('0000175'), ('0000177'), ('0000186'), ('0000199'), ('0000200'), ('0000207'), ('0000208'), ('0000210'), ('0000211'), ('0000212'), ('0000213'), ('0000216'), ('0000217'), ('0000218'), ('0000219'), ('0000220'), ('0000221'), ('0000222'), ('0000223'), ('0000224'), ('0000225'), ('0000226'), ('0000227'), ('0000228'), ('0000231'), ('0000232'), ('0000234'), ('0000235'), ('0000236'), ('0000237'), ('0000239'), ('0000240'), ('0000243'), ('0000244'), ('0000245'), ('0000246'), ('0000247'), ('0000248'), ('0000249'), ('0000250'), ('0000251')) v(scope)
-  join clinic_finance.nurse_contract_template t on t.scope = '0000180'
+select distinct on (c.service_scope) c.service_scope, c.rate, c.basis, c.base_scope, c.deduction, c.refund_policy, c.fee_kind, c.valid_to, c.reference
+  from clinic_finance.doctor_contracts c
+ where c.status in ('active', 'pending') and c.fee_kind = 'percent'
+   and c.reference = 'تمريض طوارئ داخل المركز — ممرض/ة 20% — قرار المالك 2026-12-04'
+ order by c.service_scope, (c.status = 'active') desc, c.created_at
 on conflict (scope) do nothing;
 
 create function clinic_finance.is_nurse_person(p_person uuid) returns boolean language sql stable security definer
@@ -170,9 +172,9 @@ begin
   if current_setting('nc_live.in_txn', true) is distinct from 'yes' then raise exception 'NOT inside begin … rollback — nothing done'; end if;
   select id into sa_id from public.admins where user_id = sa;
   select count(*) into tn from clinic_finance.nurse_contract_template where active;
-  insert into nc_res(step, ok, detail) select 'template = live set + ER', count(*) >= 69 and bool_or(scope = 'NUR-F61284') and bool_and(rate = 20)
-    and count(*) filter (where scope in ('0000167', '0000168', '0000169', '0000170', '0000171', '0000172', '0000173', '0000174', '0000175', '0000177', '0000186', '0000199', '0000200', '0000207', '0000208', '0000210', '0000211', '0000212', '0000213', '0000216', '0000217', '0000218', '0000219', '0000220', '0000221', '0000222', '0000223', '0000224', '0000225', '0000226', '0000227', '0000228', '0000231', '0000232', '0000234', '0000235', '0000236', '0000237', '0000239', '0000240', '0000243', '0000244', '0000245', '0000246', '0000247', '0000248', '0000249', '0000250', '0000251')) = 49,
-    count(*) || ' scopes (' || count(*) filter (where reference like 'طوارئ بواسطة التمريض%') || ' ER), rates ' || string_agg(distinct rate::text, ',') from clinic_finance.nurse_contract_template;
+  insert into nc_res(step, ok, detail) select 'template = live 20 + the 17 filed ER', count(*) = 37 and bool_or(scope = 'NUR-F61284') and bool_or(scope = '0000172') and bool_and(rate = 20)
+    and count(*) filter (where reference = 'تمريض طوارئ داخل المركز — ممرض/ة 20% — قرار المالك 2026-12-04') = 17,
+    count(*) || ' scopes (' || count(*) filter (where reference like 'تمريض طوارئ%') || ' ER), rates ' || string_agg(distinct rate::text, ',') from clinic_finance.nurse_contract_template;
   -- two real employees with no nursing / finance role (primary or extra), active, with a code and a login
   select p.id, p.code, a.id aid, a.role into p1 from clinic_people.people p join public.admins a on a.id = p.admin_id
    where a.active and a.user_id is not null and p.status = 'active' and p.kind <> 'unclassified' and a.role <> all(fin)
@@ -211,7 +213,7 @@ begin
      and not exists (select 1 from clinic_finance.doctor_contracts c where c.doctor_key = p.code and c.service_scope = t.scope and c.status in ('active', 'pending') and c.valid_to >= today);
   perform pg_temp.nc_as(sa); execute 'set local role authenticated';
   v := public.clinic_finance_nurse_template('run_all'); execute 'reset role'; perform pg_temp.nc_clear();
-  insert into nc_res(step, ok, detail) values ('D run_all files exactly the missing scopes', (v->>'filed')::int = n,
+  insert into nc_res(step, ok, detail) values ('D run_all on the current nurses files nothing', (v->>'filed')::int = n and n = 0,
     v::text || ' expected ' || n || ' (' || coalesce((select string_agg(p.code, ', ') from clinic_people.people p where clinic_finance.is_nurse_person(p.id) and p.id not in (p1.id, p2.id)), '-') || ')');
   -- E) template API by role
   perform pg_temp.nc_as(gm); execute 'set local role authenticated'; ok := false; e := null;

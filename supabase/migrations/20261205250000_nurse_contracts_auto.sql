@@ -11,9 +11,10 @@
 --   Nothing becomes active here: a DIFFERENT finance account approves in «الحسابات ← الأطباء» (contract_review / «اعتماد الكل»).
 --   Maker = my_admin_id() → the person's people.created_by (the HR admin on a hire) → the first active primary super admin.
 --   head_nursing counts too (owner 2026-12-04 to the HR chat: «ايوة يتعملها عقد زي بقية الممرضين»). Becoming a non-nurse files / ends nothing.
--- * Plus the in-clinic ER nursing services (owner 2026-12-04 «٢٠٪ … للطوارئ»: injections, cannula, IV, nebulizer, measurements, casts and
---   the like — 49 scopes, the list in scripts/sql/nursing-er-contracts-2026-12-04.sql / PR #1124) at the SAME terms as the seeded 0000180
---   row, reference «طوارئ بواسطة التمريض — 20% — قرار المالك 2026-12-04».
+-- * Plus the in-clinic ER nursing services the owner approved on 2026-12-04 («٢٠٪ … للطوارئ»), READ from the contract requests filed on
+--   live by scripts/sql/nursing-er-contracts-2026-12-04.sql (17 scopes, reference «تمريض طوارئ داخل المركز — ممرض/ة 20% — قرار المالك
+--   2026-12-04», active or pending). On live the template = 20 + 17 = 37. Casts / splints / bandages are NOT in it (owner not asked yet):
+--   scripts/sql/nursing-er-contracts-extra-2026-12-04.sql adds them when approved.
 -- * A scope the person had REJECTED or ENDED is never re-filed automatically (HR review: a profile save must not re-open it).
 -- * Triggers (AFTER, never block HR): clinic_people.people INSERT, and UPDATE OF admin_id, status, kind only when one of them really
 --   CHANGED (hr_command('person') lists them in every SET); public.admins UPDATE OF role,
@@ -49,9 +50,11 @@ select distinct on (c.service_scope) c.service_scope, c.rate, c.basis, c.base_sc
  order by c.service_scope, (c.doctor_key = 'EMP-000001') desc, c.created_at;
 
 insert into clinic_finance.nurse_contract_template(scope, rate, basis, base_scope, deduction, refund_policy, fee_kind, valid_to, reference)
-select v.scope, t.rate, t.basis, t.base_scope, t.deduction, t.refund_policy, t.fee_kind, t.valid_to, 'طوارئ بواسطة التمريض — 20% — قرار المالك 2026-12-04'
-  from (values ('0000167'), ('0000168'), ('0000169'), ('0000170'), ('0000171'), ('0000172'), ('0000173'), ('0000174'), ('0000175'), ('0000177'), ('0000186'), ('0000199'), ('0000200'), ('0000207'), ('0000208'), ('0000210'), ('0000211'), ('0000212'), ('0000213'), ('0000216'), ('0000217'), ('0000218'), ('0000219'), ('0000220'), ('0000221'), ('0000222'), ('0000223'), ('0000224'), ('0000225'), ('0000226'), ('0000227'), ('0000228'), ('0000231'), ('0000232'), ('0000234'), ('0000235'), ('0000236'), ('0000237'), ('0000239'), ('0000240'), ('0000243'), ('0000244'), ('0000245'), ('0000246'), ('0000247'), ('0000248'), ('0000249'), ('0000250'), ('0000251')) v(scope)
-  join clinic_finance.nurse_contract_template t on t.scope = '0000180'
+select distinct on (c.service_scope) c.service_scope, c.rate, c.basis, c.base_scope, c.deduction, c.refund_policy, c.fee_kind, c.valid_to, c.reference
+  from clinic_finance.doctor_contracts c
+ where c.status in ('active', 'pending') and c.fee_kind = 'percent'
+   and c.reference = 'تمريض طوارئ داخل المركز — ممرض/ة 20% — قرار المالك 2026-12-04'
+ order by c.service_scope, (c.status = 'active') desc, c.created_at
 on conflict (scope) do nothing;
 
 create function clinic_finance.is_nurse_person(p_person uuid) returns boolean language sql stable security definer
