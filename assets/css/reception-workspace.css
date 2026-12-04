@@ -358,3 +358,10 @@
 /* «مريض الدكتور نفسه» (owner 2026-12-02): the owner doctor picker under the buttons */
 .rx-src-own{border:1px dashed #B6E9EC;background:#F7FDFD;border-radius:12px;padding:10px;display:grid;gap:6px}
 .rx-src-own label{display:grid;gap:4px;font-weight:700;font-size:13px}
+/* Owner 2026-12-04 «اختيار نفس الملف» أذكى: exact match first, today's patients, chosen patient strip. */
+.rx-archive-exact{border:2px solid var(--c-positive,#00B0BD)!important;background:#F2FBFC!important;border-radius:12px}
+.rx-archive-exact-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px;width:100%}
+.rx-archive-exact-head span{background:#E6F8F9;color:#00737B;border-radius:999px;padding:0 8px;font-size:12px}
+.rx-archive-today{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#576579}
+.rx-archive-today .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.rx-archive-chosen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;border:1px solid #C9D3E6;border-radius:12px;background:#F7F9FD;grid-column:1/-1}
