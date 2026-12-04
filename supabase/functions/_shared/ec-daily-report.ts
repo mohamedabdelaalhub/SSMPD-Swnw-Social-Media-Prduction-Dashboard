@@ -4,7 +4,7 @@
 // Promotions / Social / Trash. Per mail only sender, subject, date, snippet + ≤ 1500 characters of text go to Claude; NOTHING of the mails
 // is stored — only the report lines (written by Claude) with a Gmail link each. Nothing here logs mail content or tokens.
 import { llmJson } from "./llm.ts";
-import { mailText } from "./ec-gmail.ts";
+import { googleEnv, mailText } from "./ec-gmail.ts";
 
 type Acc = { id: string; kind: "personal" | "center"; email: string | null; token: string };
 const s = { type: "string" };
@@ -48,6 +48,7 @@ export async function dailyReport(client: any, force = false, env: (n: string) =
   if (error || !due || !due.due) return { ran: false };            // PR4 not applied, switched off, not the hour yet, or already done today
   const recorded = new Set<string>((due.recorded || []) as string[]);
   const { data: accs } = await client.rpc("ec_gmail_due");
+  env = await googleEnv(client, env);
   const mails: { account: string; email: string | null; thread: string; id: string }[] = [];
   const lines: string[] = [];
   const errors: string[] = [];

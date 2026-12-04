@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2264,
-    "labels": 1657,
+    "definitions": 2266,
+    "labels": 1658,
     "files": 193,
-    "groups": 1773
+    "groups": 1775
   },
   "fields": [
     {
@@ -6596,6 +6596,26 @@
       "tab": "accounting",
       "article": "expenses-claims-424",
       "text_sha256": "33406986ae20011cbc2ab1d72619e0574b5d7eb6c15fbbf95ad1bd78ed22841b"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "Client ID",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "a719e9c4d8656eed085c19a4a52bb62a0e567cb3c2a2087e927c138e2b8f0bd2"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "Client secret",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "9635806414f4d416c33c5bfcbcba0ff109189e6c7b78078dfaa3a08b9b8d59ef"
     },
     {
       "file": "finance-expenses-claims.js",

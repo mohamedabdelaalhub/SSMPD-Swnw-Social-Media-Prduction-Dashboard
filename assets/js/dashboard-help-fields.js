@@ -7616,6 +7616,34 @@
       "reviewed": true
     },
     {
+      "title": "Client ID",
+      "labels": [
+        "Client ID"
+      ],
+      "text": "الـ Client ID اللي جوجل طلّعه (بيخلص بـ .apps.googleusercontent.com). بيتحفظ في خزنة السيرفر على طول ومحدش يقدر يشوفه تاني. سيبه فاضي لو مش هتغيّره.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "Client secret",
+      "labels": [
+        "Client secret"
+      ],
+      "text": "الـ Client secret اللي جوجل طلّعه. بيتحفظ في خزنة السيرفر على طول ومحدش يقدر يشوفه تاني — ولا حتى من الشاشة دي. سيبه فاضي لو مش هتغيّره.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الساعة",
       "labels": [
         "الساعة"
@@ -25897,9 +25925,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2264,
-    "labels": 1657,
+    "definitions": 2266,
+    "labels": 1658,
     "files": 193,
-    "groups": 1773
+    "groups": 1775
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

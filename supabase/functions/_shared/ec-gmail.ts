@@ -94,6 +94,19 @@ export function mailText(payload: any): { text: string; pdfs: { id: string; size
 }
 const header = (m: any, n: string) => String((m.payload?.headers || []).find((h: any) => String(h.name).toLowerCase() === n.toLowerCase())?.value || "");
 
+// «إعداد ربط جوجل» (20261205260000): the Client ID / secret the owner pasted in the dashboard live in the vault, read through the
+// service-role-only RPC ec_google_client_get; the env vars GOOGLE_OAUTH_CLIENT_ID / _SECRET stay as the fallback.
+export async function googleClient(client: any, env: (n: string) => string | undefined = (n) => (globalThis as any).Deno?.env?.get(n)) {
+  let id = "", secret = "";
+  try { const { data } = await client.rpc("ec_google_client_get"); id = String(data?.client_id || ""); secret = String(data?.client_secret || ""); } catch { /* not applied */ }
+  return { id: id || env("GOOGLE_OAUTH_CLIENT_ID") || "", secret: secret || env("GOOGLE_OAUTH_CLIENT_SECRET") || "" };
+}
+// an env reader that answers the Google client from the vault first
+export async function googleEnv(client: any, env: (n: string) => string | undefined = (n) => (globalThis as any).Deno?.env?.get(n)) {
+  const g = await googleClient(client, env);
+  return (n: string) => n === "GOOGLE_OAUTH_CLIENT_ID" ? g.id : n === "GOOGLE_OAUTH_CLIENT_SECRET" ? g.secret : env(n);
+}
+
 async function accessToken(refresh: string, env: (n: string) => string | undefined) {
   const res = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: env("GOOGLE_OAUTH_CLIENT_ID") || "", client_secret: env("GOOGLE_OAUTH_CLIENT_SECRET") || "", refresh_token: refresh, grant_type: "refresh_token" }) });
@@ -106,6 +119,7 @@ async function accessToken(refresh: string, env: (n: string) => string | undefin
 export async function syncGmail(client: any, env: (n: string) => string | undefined = (n) => (globalThis as any).Deno?.env?.get(n)) {
   const out: { kind: string; read: number; rows: number; error?: string }[] = [];
   const { data: due, error } = await client.rpc("ec_gmail_due");
+  if (!error && Array.isArray(due) && due.length) env = await googleEnv(client, env);
   if (error || !Array.isArray(due)) return out;            // PR3 not applied yet → nothing
   for (const a of due as Account[]) {
     let read = 0, rows = 0;
