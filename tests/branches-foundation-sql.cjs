@@ -3,7 +3,7 @@
 // branch, money is stamped from the register (never from the client), one main treasury per branch, cross-branch collection and
 // transfers refused, inter-branch current account nets to zero with an independent approver, per-branch report scoping.
 const boot=require('./helpers/clinic-finance.cjs'),fs=require('fs'),assert=require('assert/strict');
-const SONO='b0000000-0000-4000-8000-000000000001',ZM='b0000000-0000-4000-8000-000000000002',GR='b0000000-0000-4000-8000-000000000003';
+const SONO='00000000-0000-4000-8000-000000000002',KZ='0c000000-0000-4000-8000-00000000000c',ZM='b0000000-0000-4000-8000-000000000002',GR='b0000000-0000-4000-8000-000000000003';
 (async()=>{const x=await boot(['clinic_doctor_settlements','clinic_supplier_finance','clinic_bank_insurance','clinic_payroll_assets_tax','clinic_opening_reports','clinic_booking_advances','clinic_legacy_assets','clinic_register_directions_payments']),{db,as,fin,key,id,owner,call}=x;
 const mig=p=>fs.readFileSync('supabase/migrations/'+p,'utf8');
 for(const p of ['20261017212113_clinic_ledger_chart_actions.sql','20261018205000_accountant_chart_treasury.sql'])await db.exec(mig(p));
@@ -19,6 +19,11 @@ const sonoMain=await treasury('register_save',{name:'الخزينة الرئيس
 await as(3);const shift=await fin('open_shift',[sonoMain.id,key()]);
 const inv=await fin('invoice',['INV-OLD-1','P-1','خدمة قديمة',400,key()]);await fin('collect',[inv,shift,'cash',400,'RC-OLD-1',key()]);
 const before=await owner('select count(*)::int n from clinic_finance.entries');assert(before[0].n>0);
+// existing live shape: a second inventory branch (Kazan) and the «بيانات الشركة والفروع» tables
+await db.exec('reset role');await db.exec(`insert into public.inventory_branches(id,name) values('${KZ}','فرع مول كازان');
+create table public.org_company(id smallint primary key default 1,legal_name_ar text not null default '',cr_number text not null default '',tax_card_number text not null default '');insert into public.org_company(id,cr_number,tax_card_number) values(1,'','758-688-423');
+create table public.org_documents(id uuid primary key default gen_random_uuid(),branch_id uuid references public.inventory_branches(id),doc_type text,doc_number text not null default '',created_at timestamptz not null default now());
+insert into public.org_documents(branch_id,doc_type,doc_number) values('${SONO}','license','LIC-HA-7')`);
 // ── apply (and refuse a re-run) ──
 await owner('select 1');await db.exec(mig('20261204230000_branches_foundation.sql'));await assert.rejects(()=>db.exec(mig('20261204230000_branches_foundation.sql')),/من قبل/);await db.exec('rollback');
 for(const t of ['registers','shifts','entries','lines','invoices','payments'])assert.deepEqual((await owner(`select distinct branch_id::text b from clinic_finance.${t}`)).map(r=>r.b),[SONO],t+' backfilled to Sono');
@@ -34,10 +39,11 @@ assert.equal((await owner(`select public.branch_doc_no('${ZM}','INV') v`))[0].v,
 assert.equal((await owner(`select public.branch_doc_no('${SONO}','RC') v`))[0].v,`RC-${year}-000002`);
 await as(2);await assert.rejects(()=>call('branch_doc_no',[ZM,'INV']),/permission denied/);
 // ── visibility: staff = own branch only; owner/GM = all ──
-let ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO]);assert.equal(ctx.can_switch,false);assert.equal(ctx.active_branch_id,SONO);assert.equal(ctx.company.tax_number,'758-688-423');
-await assert.rejects(()=>call('set_active_branch',[ZM]),/صلاحية/);await assert.rejects(()=>call('branches_admin',['update_company',{commercial_register:'1'}]),/صلاحية/);
-await as(1);ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO,ZM,GR]);assert.equal(ctx.can_switch,true);assert.equal(ctx.active_branch_id,null);
-await call('branches_admin',['update_branch',{branch_id:ZM,license_no:'TEST-LIC-1'}]);
+let ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO]);assert.equal(ctx.can_switch,false);assert.equal(ctx.active_branch_id,SONO);assert.equal(ctx.company.tax_number,'758-688-423');assert.equal(ctx.branches[0].license_no,'LIC-HA-7');assert.equal(ctx.company.group_name_ar,'مجموعة سونو الطبية');
+await assert.rejects(()=>call('set_active_branch',[ZM]),/صلاحية/);await assert.rejects(()=>call('branches_admin',['set_admin_branches',{admin_id:id(2),branch_ids:[ZM]}]),/صلاحية/);
+await as(1);ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO,ZM,GR,KZ],'Kazan kept as an existing branch');assert.equal(ctx.can_switch,true);assert.equal(ctx.active_branch_id,null);
+await assert.rejects(()=>owner(`select public.branch_doc_no('${KZ}','INV')`),/ترقيم/,'Kazan numbering off until the owner decides');
+assert.equal((await owner(`select count(*)::int n from public.inventory_branches where name in('زمزم','إدارة المجموعة')`))[0].n,2,'Zamzam + group office added to the existing branch list');
 // ── one main treasury per branch ──
 ctx=await call('set_active_branch',[ZM]);assert.equal(ctx.active_branch_id,ZM);
 const zmMain=await treasury('register_save',{name:'الخزينة الرئيسية — زمزم',treasury_kind:'main',account_code:'0101010102',assigned_to:id(2),limit:1000});

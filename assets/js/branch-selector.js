@@ -1,7 +1,7 @@
 /* Zamzam step 1 — branch bar above «الخزينة والدورة المالية» (owner-approved mockup docs/hospital-zamzam/step1-branches/branch-selector.png).
    Owner / general manager: pills «كل الفروع · سونو حدائق الأهرام · زمزم · إدارة المجموعة» → public.set_active_branch (the branch new
-   treasuries and documents without a register belong to) + «تقرير الفروع» (public.clinic_finance_branch_report) + «بيانات الشركة والفروع»
-   (public.branches_admin). Staff with one branch: a locked badge only. Also feeds the printed facts band (swnw-print.js → printFacts). */
+   treasuries and documents without a register belong to) + «تقرير الفروع» (public.clinic_finance_branch_report). The branches are public.inventory_branches; CR / tax /
+   licences come from the existing «بيانات الشركة والفروع» tab (org_company / org_documents). Staff with one branch: a locked badge only. Also feeds the printed facts band (swnw-print.js → printFacts). */
 (function(){'use strict';
 var ctx=null,loading=null,root=null,orig=null;
 function db(){return window.SSMPDDb&&window.SSMPDDb.client;}
@@ -30,10 +30,9 @@ function bar(){var el=document.createElement('div');el.className='br-bar';el.id=
   if(ctx.can_switch){h+='<div class="br-pills"><button type="button" class="br-pill'+(ctx.active_branch_id?'':' on')+'" data-br="">كل الفروع</button>'+ctx.branches.map(function(b){return '<button type="button" class="br-pill'+(ctx.active_branch_id===b.id?' on':'')+'" data-br="'+esc(b.id)+'">'+esc(b.name_ar)+'</button>';}).join('')+'</div>';}
   else{var b=ctx.branches[0];h+='<span class="br-lock">🔒 '+esc(b.name_ar)+'</span><span style="flex:1"></span>';}
   if(ctx.can_report)h+='<button type="button" class="br-act" data-br-report>تقرير الفروع</button>';
-  if(ctx.sees_all)h+='<button type="button" class="br-act" data-br-company>بيانات الشركة والفروع</button>';
   el.innerHTML=h;
   el.querySelectorAll('[data-br]').forEach(function(btn){btn.onclick=function(){var v=btn.getAttribute('data-br')||null;btn.disabled=true;rpc('set_active_branch',{p_branch:v}).then(function(d){ctx=d;rerender();},function(e){btn.disabled=false;alert(e.message||'حصل خطأ');});};});
-  var r=el.querySelector('[data-br-report]');if(r)r.onclick=report;var c=el.querySelector('[data-br-company]');if(c)c.onclick=company;
+  var r=el.querySelector('[data-br-report]');if(r)r.onclick=report;
   return el;}
 function place(){if(!root||!root.parentNode)return;var old=document.getElementById('br-bar');if(old)old.remove();var el=bar();if(el)root.parentNode.insertBefore(el,root);}
 function rerender(){place();if(orig&&root&&root.isConnected)orig(root);}
@@ -49,13 +48,6 @@ function report(){var to=cairoToday(),from=to.slice(0,8)+'01',m=modal('تقري�
       '<h4 style="color:#0F369D;margin:16px 0 6px">الخزن</h4><table><tr><th>الخزنة</th><th>الفرع</th></tr>'+(d.treasuries||[]).map(function(t){return '<tr><td>'+esc(t.name)+(t.treasury_kind==='main'?' <small style="color:#F15A22">رئيسية</small>':'')+'</td><td>'+esc(name[t.branch_id]||'')+'</td></tr>';}).join('')+'</table>'+
       (d.company?'<p style="color:#5b6577;font-size:13px">صافي ربح الشركة = ربح الفروع − مصروفات إدارة المجموعة. الحساب الجاري بين الفروع مجموعه على الشركة: '+money(d.company.interbranch_total)+'</p>':'');
     m.el.querySelector('.br-bd').innerHTML=h;},function(e){m.el.querySelector('.br-bd').innerHTML='<p class="br-err">'+esc(e.message||'حصل خطأ')+'</p>';});}
-function company(){var c=ctx.company||{},h='<div class="br-f"><label>السجل التجاري<input data-f="cr" value="'+esc(c.commercial_register)+'" inputmode="numeric"></label><label>الرقم الضريبي<input data-f="tax" value="'+esc(c.tax_number)+'"></label>'+
-  ctx.branches.map(function(b){return '<label>'+esc(b.license_label)+' — '+esc(b.name_ar)+'<input data-lic="'+esc(b.id)+'" value="'+esc(b.license_no)+'"></label>';}).join('')+
-  '<p style="color:#5b6577;font-size:13px;margin:0">البيانات دي بتظهر في راس الفواتير والإيصالات أول ما السجل التجاري يتكتب.</p><div class="br-err" data-err></div><div><button type="button" class="br-save" data-save>حفظ</button></div></div>',m=modal('بيانات الشركة والفروع',h);
-  m.el.querySelector('[data-save]').onclick=function(){var btn=this,err=m.el.querySelector('[data-err]');btn.disabled=true;err.textContent='';
-    var jobs=[rpc('branches_admin',{p_action:'update_company',p_payload:{commercial_register:m.el.querySelector('[data-f="cr"]').value.trim(),tax_number:m.el.querySelector('[data-f="tax"]').value.trim()}})];
-    m.el.querySelectorAll('[data-lic]').forEach(function(i){jobs.push(rpc('branches_admin',{p_action:'update_branch',p_payload:{branch_id:i.getAttribute('data-lic'),license_no:i.value.trim()}}));});
-    Promise.all(jobs).then(function(){return load(true);}).then(function(){m.close();place();},function(e){btn.disabled=false;err.textContent=e.message||'حصل خطأ';});};}
 function printFacts(){if(!ctx)load().catch(function(){});if(!ctx||!ctx.company||!String(ctx.company.commercial_register||'').trim())return null;var id=ctx.active_branch_id,b=(ctx.branches||[]).find(function(x){return x.id===id;})||(ctx.branches||[]).find(function(x){return x.is_default;})||(ctx.branches||[])[0];if(!b)return null;
   return {branch:b.name_ar,cr:ctx.company.commercial_register,tax:ctx.company.tax_number,license:b.license_no,licenseLabel:b.license_label};}
 function hook(){var F=window.SSMPDFinanceCash;if(!F||F.__branches)return;orig=F.render;F.__branches=true;F.render=function(r){root=r;var out=orig.apply(this,arguments);css();load().then(place,function(){});return out;};}

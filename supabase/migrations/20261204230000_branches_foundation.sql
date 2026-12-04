@@ -1,10 +1,14 @@
 -- Zamzam step 1 (vision v4 §2, §16 item 1; owner-approved 2026-12-04): the BRANCH dimension for finance, invoices, treasuries
--- and reports. One company (one CR, one tax card), separate branches: «سونو حدائق الأهرام» (default — all existing data) and «زمزم»,
--- plus a «إدارة المجموعة» group-office branch for group overhead. Owner 2026-12-04: «كل فرع ليه خزنته الرئيسية وبعد كده هنعمل خزينة
+-- and reports. One company (one CR, one tax card), separate branches. The branches ARE the existing public.inventory_branches (the same
+-- list as «بيانات الشركة والفروع» / inventory / org documents / reports center, which already link clinic_reception.workspaces.branch_id):
+-- «الفرع الرئيسي - حدائق الأهرام» (00000000-…0002, default — all existing data) + «زمزم» and «إدارة المجموعة» (group overhead) added
+-- as rows there. Other existing branches (e.g. Kazan mall) stay as they are, numbering off until the owner decides.
+-- CR / tax card come from public.org_company, licence numbers from public.org_documents (doc_type 'license'), managed in the existing
+-- super_admin tab — nothing duplicated. Owner 2026-12-04: «كل فرع ليه خزنته الرئيسية وبعد كده هنعمل خزينة
 -- رئيسية للمجموعة وخزينة رئيسية للشركة الام» → one main treasury PER BRANCH (group office / parent company are branch rows too).
 --
 -- Zero behaviour change for today's single-branch users:
---   * branch_id is added with a constant default (= Sono) → existing rows read as Sono in place (metadata-only, no rewrite), then the
+--   * branch_id (→ inventory_branches) is added with a constant default (= Hadayek) → existing rows read as Sono in place (metadata-only, no rewrite), then the
 --     default is dropped and BEFORE INSERT triggers stamp new rows: shift → register, entry → shift's register, line → entry, payment →
 --     shift's register / invoice. The client never sends a branch; NO existing RPC signature changes.
 --   * an admin with no admin_branches row belongs to Sono; super_admin / general_manager see every branch.
@@ -12,76 +16,71 @@
 --     prefixed counters through public.branch_doc_no(branch, kind) (wired into reception when Zamzam outpatient goes live).
 --   * treasury_one_main becomes one main treasury per branch (identical for Sono).
 -- New: inter-branch current account 1180 (request + independent approval, the entry carries lines in both branches so the company
--- nets to zero), per-branch P&L / tax breakdown report, branch selector RPCs, company profile for the invoice header.
+-- nets to zero), per-branch P&L / tax breakdown report, branch selector RPCs, invoice-header facts from the org tables.
 -- Rollback: supabase/rollbacks/20261204230000_branches_foundation.rollback.sql
 begin;
 
 do $$ begin
   if to_regclass('clinic_finance.entries') is null or to_regclass('clinic_finance.registers') is null or to_regprocedure('clinic_finance.require_access(text)') is null
     then raise exception 'مكونات الحسابات غير موجودة'; end if;
-  if to_regclass('public.branches') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('public.branch_settings') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('public.inventory_branches') is null or not exists (select 1 from public.inventory_branches where id = '00000000-0000-4000-8000-000000000002')
+    then raise exception 'فرع حدائق الأهرام (inventory_branches 0002) غير موجود'; end if;
 end $$;
 
--- ───────────────────────── branches & company profile ─────────────────────────
-create table public.branches (
-  id uuid primary key,
-  code text not null unique check (code ~ '^[a-z_]{2,20}$'),
-  name_ar text not null check (length(trim(name_ar)) between 2 and 80),
-  name_en text not null default '',
+-- ───────────────────────── branches = public.inventory_branches + finance settings ─────────────────────────
+insert into public.inventory_branches(id, name) values
+  ('b0000000-0000-4000-8000-000000000002', 'زمزم'),
+  ('b0000000-0000-4000-8000-000000000003', 'إدارة المجموعة')
+on conflict do nothing;
+
+create table public.branch_settings (
+  branch_id uuid primary key references public.inventory_branches(id) on delete restrict,
   kind text not null default 'branch' check (kind in ('branch','group_office','holding')),
   license_label text not null default 'رقم الترخيص',
-  license_no text not null default '',
-  doc_prefix text not null default '' check (doc_prefix ~ '^[A-Z]{0,4}$'),
+  doc_prefix text check (doc_prefix ~ '^[A-Z]{1,4}$'),
   is_default boolean not null default false,
-  active boolean not null default true,
-  sort integer not null default 0,
-  created_at timestamptz not null default now()
+  sort integer not null default 50
 );
-create unique index branches_one_default on public.branches(is_default) where is_default;
-create unique index branches_doc_prefix on public.branches(doc_prefix) where doc_prefix <> '';
-alter table public.branches enable row level security;
-revoke all on public.branches from public, anon, authenticated;
+create unique index branch_settings_one_default on public.branch_settings(is_default) where is_default;
+create unique index branch_settings_doc_prefix on public.branch_settings(doc_prefix) where doc_prefix is not null;
+alter table public.branch_settings enable row level security;
+revoke all on public.branch_settings from public, anon, authenticated;
+insert into public.branch_settings(branch_id, kind, license_label, doc_prefix, is_default, sort) values
+  ('00000000-0000-4000-8000-000000000002','branch','رقم ترخيص العيادات',null,true,1),
+  ('b0000000-0000-4000-8000-000000000002','branch','رقم ترخيص المستشفى','ZM',false,2),
+  ('b0000000-0000-4000-8000-000000000003','group_office','رقم الترخيص','GR',false,3);
+-- every other existing branch (e.g. Kazan mall) is a plain branch with no numbering yet
+insert into public.branch_settings(branch_id) select id from public.inventory_branches on conflict do nothing;
 
-insert into public.branches(id, code, name_ar, name_en, kind, license_label, doc_prefix, is_default, sort) values
-  ('b0000000-0000-4000-8000-000000000001','sono_ha','سونو حدائق الأهرام','Swnw Hadayek El-Ahram','branch','رقم ترخيص العيادات','',true,1),
-  ('b0000000-0000-4000-8000-000000000002','zamzam','زمزم','Zamzam','branch','رقم ترخيص المستشفى','ZM',false,2),
-  ('b0000000-0000-4000-8000-000000000003','group_office','إدارة المجموعة','Group management','group_office','رقم الترخيص','GR',false,3);
+-- private, read through SECURITY DEFINER functions only
+create view clinic_finance.branch_list as
+  select b.id, b.name as name_ar, b.active, coalesce(s.kind,'branch') as kind, coalesce(s.license_label,'رقم الترخيص') as license_label,
+         s.doc_prefix, coalesce(s.is_default,false) as is_default, coalesce(s.sort,50) as sort
+  from public.inventory_branches b left join public.branch_settings s on s.branch_id = b.id;
+revoke all on clinic_finance.branch_list from public, anon, authenticated;
 
-create table public.company_profile (
-  id boolean primary key default true check (id),
-  group_name_ar text not null default 'مجموعة سونو الطبية',
-  group_name_en text not null default 'Swnw healthcare group',
-  legal_name_ar text not null default 'شركة دار النقاهة الطبية',
-  commercial_register text not null default '',
-  tax_number text not null default '758-688-423',
-  updated_by uuid,
-  updated_at timestamptz not null default now()
-);
-insert into public.company_profile(id) values (true);
-alter table public.company_profile enable row level security;
-revoke all on public.company_profile from public, anon, authenticated;
-
-create table public.admin_branches (admin_id uuid not null references public.admins(id), branch_id uuid not null references public.branches(id), primary key (admin_id, branch_id));
-create table public.admin_active_branch (admin_id uuid primary key references public.admins(id), branch_id uuid references public.branches(id), updated_at timestamptz not null default now());
+create table public.admin_branches (admin_id uuid not null references public.admins(id), branch_id uuid not null references public.inventory_branches(id), primary key (admin_id, branch_id));
+create table public.admin_active_branch (admin_id uuid primary key references public.admins(id), branch_id uuid references public.inventory_branches(id), updated_at timestamptz not null default now());
 alter table public.admin_branches enable row level security;
 alter table public.admin_active_branch enable row level security;
 revoke all on public.admin_branches, public.admin_active_branch from public, anon, authenticated;
 
-create table public.branch_doc_counters (branch_id uuid not null references public.branches(id), kind text not null, year int not null, last bigint not null default 0, primary key (branch_id, kind, year));
+create table public.branch_doc_counters (branch_id uuid not null references public.inventory_branches(id), kind text not null, year int not null, last bigint not null default 0, primary key (branch_id, kind, year));
 alter table public.branch_doc_counters enable row level security;
 revoke all on public.branch_doc_counters from public, anon, authenticated;
 
 -- ───────────────────────── helpers ─────────────────────────
 create function public.default_branch_id() returns uuid language sql stable security definer set search_path = pg_catalog, public as $$
-  select id from public.branches where is_default $$;
+  select branch_id from public.branch_settings where is_default $$;
 
 create function public.sees_all_branches() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select public.my_admin_id() is not null and (public.has_role('super_admin') or public.has_role('general_manager')) $$;
 
 create function public.my_branch_ids() returns uuid[] language sql stable security definer set search_path = pg_catalog, public as $$
   select case when public.my_admin_id() is null then '{}'::uuid[]
-    when public.sees_all_branches() then (select coalesce(array_agg(id order by sort), '{}') from public.branches where active)
-    else coalesce((select array_agg(ab.branch_id order by b.sort) from public.admin_branches ab join public.branches b on b.id = ab.branch_id and b.active
+    when public.sees_all_branches() then (select coalesce(array_agg(id order by sort), '{}') from clinic_finance.branch_list where active)
+    else coalesce((select array_agg(ab.branch_id order by b.sort) from public.admin_branches ab join clinic_finance.branch_list b on b.id = ab.branch_id and b.active
                    where ab.admin_id = public.my_admin_id()), array[public.default_branch_id()]) end $$;
 
 create function public.can_see_branch(p_branch uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
@@ -105,13 +104,13 @@ grant execute on function public.default_branch_id(), public.sees_all_branches()
 
 -- Per-branch document numbers. The default branch delegates to the existing counters so Sono numbering continues unbroken.
 create function public.branch_doc_no(p_branch uuid, p_kind text) returns text language plpgsql security definer set search_path = pg_catalog, public as $$
-declare b public.branches%rowtype; v text; y int := extract(year from (now() at time zone 'Africa/Cairo'))::int; n bigint;
+declare b record; v text; y int := extract(year from (now() at time zone 'Africa/Cairo'))::int; n bigint;
 begin
-  select * into b from public.branches where id = coalesce(p_branch, public.default_branch_id());
+  select * into b from clinic_finance.branch_list where id = coalesce(p_branch, public.default_branch_id());
   if not found then raise exception 'الفرع غير موجود'; end if;
   if b.is_default and to_regprocedure('clinic_reception.next_doc_no(text)') is not null then
     execute 'select clinic_reception.next_doc_no($1)' into strict v using p_kind; return v; end if;
-  if b.doc_prefix = '' then raise exception 'الفرع مالوش بادئة ترقيم'; end if;
+  if b.doc_prefix is null then raise exception 'الفرع ده لسه ملوش ترقيم فواتير'; end if;
   insert into public.branch_doc_counters(branch_id, kind, year, last) values (b.id, p_kind, y, 1)
     on conflict (branch_id, kind, year) do update set last = public.branch_doc_counters.last + 1 returning last into n;
   return b.doc_prefix || '-' || p_kind || '-' || y || '-' || lpad(n::text, 6, '0');
@@ -121,9 +120,9 @@ revoke all on function public.branch_doc_no(uuid, text) from public, anon, authe
 -- ───────────────────────── branch_id columns (existing rows → Sono in place) ─────────────────────────
 do $$ declare t text; begin
   foreach t in array array['clinic_finance.registers','clinic_finance.shifts','clinic_finance.entries','clinic_finance.lines','clinic_finance.invoices',
-                           'clinic_finance.payments','clinic_finance.requests','clinic_finance.treasury_transfers','clinic_reception.workspaces'] loop
+                           'clinic_finance.payments','clinic_finance.requests','clinic_finance.treasury_transfers'] loop
     if to_regclass(t) is not null then
-      execute format('alter table %s add column branch_id uuid not null default %L references public.branches(id)', t, 'b0000000-0000-4000-8000-000000000001');
+      execute format('alter table %s add column branch_id uuid not null default %L references public.inventory_branches(id)', t, '00000000-0000-4000-8000-000000000002');
       execute format('alter table %s alter column branch_id drop default', t);
     end if;
   end loop;
@@ -175,7 +174,7 @@ revoke all on function clinic_finance.stamp_branch() from public, anon, authenti
 
 do $$ declare t text; begin
   foreach t in array array['clinic_finance.registers','clinic_finance.shifts','clinic_finance.entries','clinic_finance.lines','clinic_finance.invoices',
-                           'clinic_finance.payments','clinic_finance.requests','clinic_finance.treasury_transfers','clinic_reception.workspaces'] loop
+                           'clinic_finance.payments','clinic_finance.requests','clinic_finance.treasury_transfers'] loop
     if to_regclass(t) is not null then
       execute format('create trigger aa_stamp_branch before insert or update of branch_id on %s for each row execute function clinic_finance.stamp_branch()', t);
     end if;
@@ -199,8 +198,8 @@ end $$;
 
 create table clinic_finance.interbranch_moves (
   id uuid primary key default gen_random_uuid(),
-  from_branch uuid not null references public.branches(id),
-  to_branch uuid not null references public.branches(id),
+  from_branch uuid not null references public.inventory_branches(id),
+  to_branch uuid not null references public.inventory_branches(id),
   amount numeric(14,2) not null check (amount > 0),
   from_account text not null references clinic_finance.accounts(code),
   to_account text not null references clinic_finance.accounts(code),
@@ -272,18 +271,25 @@ grant execute on function public.clinic_finance_interbranch(text, jsonb, uuid) t
 
 -- ───────────────────────── selector / admin RPCs ─────────────────────────
 create function public.branches_context() returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare v_company jsonb := '{}'; v_lic jsonb := '{}';
 begin
   if public.my_admin_id() is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if to_regclass('public.org_company') is not null then
+    execute 'select jsonb_build_object(''legal_name_ar'', legal_name_ar, ''commercial_register'', cr_number, ''tax_number'', tax_card_number) from public.org_company where id = 1' into v_company;
+  end if;
+  if to_regclass('public.org_documents') is not null then
+    execute 'select coalesce(jsonb_object_agg(branch_id, doc_number), ''{}'') from (select distinct on (branch_id) branch_id, doc_number from public.org_documents
+             where doc_type = ''license'' and branch_id is not null and doc_number <> '''' order by branch_id, created_at desc) x' into v_lic;
+  end if;
   return jsonb_build_object(
-    'branches', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'code', code, 'name_ar', name_ar, 'name_en', name_en, 'kind', kind,
-        'license_label', license_label, 'license_no', license_no, 'doc_prefix', doc_prefix, 'is_default', is_default) order by sort), '[]')
-      from public.branches where id = any(public.my_branch_ids())),
+    'branches', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name_ar', name_ar, 'kind', kind, 'license_label', license_label,
+        'license_no', coalesce(v_lic->>id::text, ''), 'doc_prefix', doc_prefix, 'is_default', is_default) order by sort, name_ar), '[]')
+      from clinic_finance.branch_list where id = any(public.my_branch_ids())),
     'active_branch_id', public.active_branch_id(),
     'can_switch', cardinality(public.my_branch_ids()) > 1,
     'sees_all', public.sees_all_branches(),
     'can_report', clinic_finance.allowed('view'),
-    'company', (select jsonb_build_object('group_name_ar', group_name_ar, 'group_name_en', group_name_en, 'legal_name_ar', legal_name_ar,
-        'commercial_register', commercial_register, 'tax_number', tax_number) from public.company_profile));
+    'company', coalesce(v_company, '{}') || jsonb_build_object('group_name_ar', 'مجموعة سونو الطبية', 'group_name_en', 'Swnw healthcare group'));
 end $$;
 revoke all on function public.branches_context() from public, anon;
 grant execute on function public.branches_context() to authenticated;
@@ -300,7 +306,8 @@ end $$;
 revoke all on function public.set_active_branch(uuid) from public, anon;
 grant execute on function public.set_active_branch(uuid) to authenticated;
 
--- super_admin / general_manager: assign staff to branches, fill CR / licence numbers, move an UNUSED treasury to another branch.
+-- super_admin / general_manager: assign staff to branches, move an UNUSED treasury to another branch. (CR / tax / licences: the existing
+-- «بيانات الشركة والفروع» tab → org_company / org_documents.)
 create function public.branches_admin(p_action text, p_payload jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); v_admin uuid; v_branch uuid; v_ids uuid[];
 begin
@@ -309,20 +316,13 @@ begin
     v_admin := (p_payload->>'admin_id')::uuid;
     select coalesce(array_agg(x::uuid), '{}') into v_ids from jsonb_array_elements_text(coalesce(p_payload->'branch_ids','[]')) x;
     if cardinality(v_ids) = 0 then raise exception 'اختار فرع واحد على الأقل'; end if;
-    if exists (select 1 from unnest(v_ids) i where not exists (select 1 from public.branches b where b.id = i and b.active)) then raise exception 'فرع غير موجود'; end if;
+    if exists (select 1 from unnest(v_ids) i where not exists (select 1 from clinic_finance.branch_list b where b.id = i and b.active)) then raise exception 'فرع غير موجود'; end if;
     delete from public.admin_branches where admin_id = v_admin;
     insert into public.admin_branches(admin_id, branch_id) select v_admin, i from unnest(v_ids) i;
     delete from public.admin_active_branch where admin_id = v_admin and not (branch_id = any(v_ids));
-  elsif p_action = 'update_company' then
-    update public.company_profile set commercial_register = coalesce(p_payload->>'commercial_register', commercial_register),
-      tax_number = coalesce(p_payload->>'tax_number', tax_number), updated_by = me, updated_at = now();
-  elsif p_action = 'update_branch' then
-    update public.branches set license_no = coalesce(p_payload->>'license_no', license_no), name_en = coalesce(p_payload->>'name_en', name_en)
-      where id = (p_payload->>'branch_id')::uuid;
-    if not found then raise exception 'فرع غير موجود'; end if;
   elsif p_action = 'move_register' then
     v_branch := (p_payload->>'branch_id')::uuid;
-    if not exists (select 1 from public.branches where id = v_branch and active) then raise exception 'فرع غير موجود'; end if;
+    if not exists (select 1 from clinic_finance.branch_list where id = v_branch and active) then raise exception 'فرع غير موجود'; end if;
     if exists (select 1 from clinic_finance.shifts where register_id = (p_payload->>'register_id')::uuid) then
       raise exception 'الخزنة اتفتح عليها ورديات؛ مينفعش تتنقل لفرع تاني'; end if;
     perform set_config('ssmpd.branch_move', 'on', true);
@@ -346,8 +346,8 @@ begin
   return jsonb_build_object(
     'branches', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'name_ar', b.name_ar, 'kind', b.kind,
         'income', coalesce(t.income, 0), 'expense', coalesce(t.expense, 0), 'profit', coalesce(t.income, 0) - coalesce(t.expense, 0),
-        'interbranch_balance', coalesce(t.ib, 0)) order by b.sort), '[]')
-      from public.branches b left join (
+        'interbranch_balance', coalesce(t.ib, 0)) order by b.sort, b.name_ar), '[]')
+      from clinic_finance.branch_list b left join (
         select l.branch_id,
           sum(case when a.kind = 'income' then l.credit - l.debit else 0 end) income,
           sum(case when a.kind = 'expense' then l.debit - l.credit else 0 end) expense,

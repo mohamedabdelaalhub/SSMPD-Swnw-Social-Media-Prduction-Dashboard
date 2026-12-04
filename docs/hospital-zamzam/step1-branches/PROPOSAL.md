@@ -1,3 +1,5 @@
+> **Update 2026-12-04 (after the live dry-run):** live already has a branch model. The build therefore reuses `public.inventory_branches` (Hadayek `00000000-…0002` = default, plus Zamzam and Group office added as rows, with Kazan mall kept as it is). It also reuses `clinic_reception.workspaces.branch_id` and the existing «بيانات الشركة والفروع» tab (`org_company` CR/tax and `org_documents` licences). No parallel `public.branches` or `company_profile` is created. Finance-only attributes live in `public.branch_settings`. The rest of this proposal stands.
+
 # Zamzam step 1: branches in finance, invoices, treasuries and reports (proposal, nothing built yet)
 
 Source: `docs/hospital-zamzam/vision/zamzam-inpatient-vision-v4.md` §2, §3 and §16 item 1. Mockups are in this folder. `layout-check` PASSES at 1440/1024/390 for `branch-selector.html` and `treasuries.html`, and at 1024 for `invoice-header.html`.
