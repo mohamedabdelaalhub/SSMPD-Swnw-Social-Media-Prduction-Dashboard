@@ -12,6 +12,9 @@ function chips(name,opts,val){return '<div class="rbd-chips" role="radiogroup">'
 var ORG_LABEL={syndicate:'اسم النقابة',club:'اسم النادي',other:'اسم الجهة'};
 function preview(price,pct){price=+price||0;pct=+pct||0;if(!(price>0)||!(pct>0)||pct>100)return null;var off=Math.round(price*pct)/100;return {price:price,off:off,net:Math.round((price-off)*100)/100};}
 /* upload-box.js (owner 2026-11-28): clearing the real input also resets the photo box */
+var AR_D='٠١٢٣٤٥٦٧٨٩';function latin(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(c){return String(AR_D.indexOf(c));});}
+function phone10(s){var d=latin(s).replace(/\D/g,'');return d.length>=10?d.slice(-10):'';}
+function cairoToday(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(_){return new Date().toISOString().slice(0,10);}}
 function clr(i){i.value='';if(i.closest&&i.closest('[data-ub]'))i.dispatchEvent(new Event('change'));}
 function uploadCard(ws,file){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c||!c.storage)return Promise.reject(new Error('تعذر الاتصال'));
  return Promise.resolve(c.auth.getUser()).then(function(r){var u=r&&r.data&&r.data.user;if(!u)throw new Error('سجّل دخولك تاني');
@@ -35,7 +38,10 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
     '<label class="rbd-row"><span class="rbd-l" data-rbd-expl>الكارنيه ساري لحد</span><input name="discount_card_expiry" type="date" required></label></div>'+
     '<div class="rbd-row"><span class="rbd-l" data-rbd-filel>صورة الكارنيه</span>'+(w.SSMPDUploadBox?w.SSMPDUploadBox.html({accept:'image/*,application/pdf',attr:'data-rbd-file',kind:'discount',compact:true,live:false,take:'📷 صوّر الكارنيه',wrap:'data-ub-label="كارنيه" data-ub-max="8388608"'}):'<input type="file" accept="image/*,application/pdf" capture="environment" data-rbd-file>')+'<input type="hidden" name="discount_card_path" required><small class="rbd-up" data-rbd-up role="status"></small></div>'+
    '</div>'+
-   '<input type="hidden" name="discount_proof_text" data-rbd-proof disabled><p class="rbd-ok" data-rbd-proofnote hidden>الإثبات: رسالة فيزيتا الملصوقة ✓ (من غير كارت)</p>'+
+   /* owner 2026-12-04: «فيزيتا شامل» has NO card — the only proof is the Vezeeta SMS pasted here (book / walk-in / edit / «خصم على الحجز» / «خصم على الزيارة») */
+   '<div class="rbd-vz" data-rbd-vz hidden><label class="rbd-row"><span class="rbd-l">الصق رسالة فيزيتا (SMS)</span><textarea name="discount_proof_text" data-rbd-proof rows="3" dir="ltr" maxlength="1000" required disabled placeholder="Dear Doctor … You received a new Shamel booking …"></textarea></label>'+
+    '<div class="rbd-vz-out" data-rbd-vz-out role="status" aria-live="polite"></div><p class="rbd-note" data-rbd-vz-legacy hidden>الخصم ده متسجّل قبل كده بكارت فيزيتا ✓ وهيفضل زي ما هو. لو عايز تغيّر الإثبات، الصق رسالة فيزيتا.</p></div>'+
+   '<p class="rbd-ok" data-rbd-proofnote hidden>الإثبات: رسالة فيزيتا الملصوقة ✓ (من غير كارت)</p>'+
    '<div class="rbd-fam" data-rbd-fam hidden></div>'+
    '<div class="rbd-staff" data-rbd-staff hidden><label class="rbd-row"><span class="rbd-l">الموظف (المريض نفسه أو قريبه من الدرجة الأولى)</span><select name="discount_staff_id" required data-rbd-staff-sel><option value="">جاري التحميل…</option></select></label><p class="rbd-note" data-rbd-staff-note></p></div>'+
    '<label class="rbd-row" data-rbd-reason hidden><span class="rbd-l">سبب الخصم</span><input name="discount_reason" maxlength="300" placeholder="مثلاً قريب موظف"></label>'+
@@ -47,7 +53,20 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  if(anchor&&anchor.parentNode)anchor.after(box);else form.appendChild(box);
  var on=box.querySelector('[data-rbd-on]'),body=box.querySelector('[data-rbd-body]'),syn=box.querySelector('[data-rbd-syn]'),reason=box.querySelector('[data-rbd-reason]'),
      pct=form.elements.discount_percent,sum=box.querySelector('[data-rbd-sum]'),warn=box.querySelector('[data-rbd-warn]'),file=box.querySelector('[data-rbd-file]'),up=box.querySelector('[data-rbd-up]'),
-     orgl=box.querySelector('[data-rbd-orgl]'),exp=form.elements.discount_card_expiry,path=form.elements.discount_card_path;
+     orgl=box.querySelector('[data-rbd-orgl]'),exp=form.elements.discount_card_expiry,path=form.elements.discount_card_path,
+     proofEl=box.querySelector('[data-rbd-proof]'),vzBox=box.querySelector('[data-rbd-vz]'),vzOut=box.querySelector('[data-rbd-vz-out]'),vzLegacy=box.querySelector('[data-rbd-vz-legacy]'),legacyVz=false;
+ /* the pasted Vezeeta SMS: same reader as «لصق رسالة فيزيتا» (reception-vezeeta-paste.js); the server re-checks it (vezeeta_sms_ok) */
+ function vzCheck(){var t=proofEl.value.trim(),P=w.SSMPDVezeetaPaste,err='',warn='',r=null;vzLegacy.hidden=!(legacyVz&&!t);
+  if(!t){proofEl.setCustomValidity(legacyVz?'':'الصق رسالة فيزيتا (SMS) — «فيزيتا شامل» مالوش كارت');vzOut.innerHTML='';return false;}
+  if(P&&typeof P.parse==='function'){try{r=P.parse(t,cairoToday());}catch(_){r=null;}}
+  var dg=latin(t).replace(/\D/g,''),pt=(data.patients||[]).find(function(x){return x.id===patientId();}),ph=pt&&phone10(pt.phone);
+  if(t.length<20)err='الصق رسالة فيزيتا كاملة';
+  else if(!(r?r.shamel:/shamel/i.test(t)))err='الرسالة دي مش «فيزيتا شامل» — رسالة الشامل فيها كلمة Shamel';
+  else if(!/hadayek/i.test(t))err='الرسالة دي لفرع تاني — مش بتتحجز هنا';
+  else if(ph&&dg.indexOf(ph)<0)warn='رقم تليفون المريض في الملف مش هو اللي في الرسالة — اتأكد إنك اخترت ملف المريض الصح';
+  proofEl.setCustomValidity(err);
+  vzOut.innerHTML=err?'<p class="rbd-warn" data-rbd-vz-err>'+esc(err)+'</p>':'<p class="rbd-ok" data-rbd-vz-ok>✓ رسالة «فيزيتا شامل»'+(r&&r.patient?' — '+esc(r.patient):'')+(r&&r.phone?' — <span dir="ltr">'+esc(r.phone)+'</span>':'')+(r&&r.doctor?' — د. '+esc(r.doctor):'')+(r&&r.day?' — '+esc(r.day):'')+'</p>'+(warn?'<p class="rbd-warn" data-rbd-vz-warn>'+esc(warn)+'</p>':'');
+  return !err;}
  function val(n){var r=box.querySelector('input[name="'+n+'"]:checked');return r?r.value:'';}
  function pkg(){return !!(form.elements.package_id&&form.elements.package_id.value);}
  function svc(){return (data.services||[]).find(function(s){return s.id===form.elements.service_id.value;});}
@@ -111,12 +130,9 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
    rpc('link',{patient_id:pid,relative_id:rid,relation:rel,proof_path:proof}).then(function(){loadFam(true);}).catch(function(err){bt.disabled=false;upl.textContent=(err&&err.message)||'تعذر الربط';});};}
  function paint(){var pk=form.getAttribute('data-payer'),p=pkg()||(payer&&pk!=='cash');box.hidden=p;if(p&&on.checked)on.checked=false;body.hidden=!on.checked;body.disabled=!on.checked;
   var kind=val('discount_kind')||(payer?'vezeeta':'syndicate'),isSyn=kind==='syndicate',isVz=kind==='vezeeta',isFam=kind==='family',card=isSyn||isVz,mx=KMAX[kind]||MAX;
-  var isStaff=kind==='staff',proofEl=box.querySelector('[data-rbd-proof]'),proof=isVz&&!!(proofEl&&proofEl.value.trim());proofEl.disabled=!on.checked||!proof;box.querySelector('[data-rbd-proofnote]').hidden=!proof;if(proof)card=false;syn.hidden=!card;reason.hidden=kind!=='special';famBox.hidden=!isFam;staffBox.hidden=!isStaff;staffSel.disabled=!on.checked||!isStaff;if(on.checked&&isStaff)loadStaff(false);
+  var isStaff=kind==='staff',proof=isVz&&vzCheck();card=isSyn;proofEl.disabled=!on.checked||!isVz;proofEl.required=isVz&&!legacyVz;vzBox.hidden=!isVz;box.querySelector('[data-rbd-proofnote]').hidden=!proof;syn.hidden=!card;reason.hidden=kind!=='special';famBox.hidden=!isFam;staffBox.hidden=!isStaff;staffSel.disabled=!on.checked||!isStaff;if(on.checked&&isStaff)loadStaff(false);
   Array.prototype.forEach.call(syn.querySelectorAll('input'),function(i){i.disabled=!on.checked||!card;});
   ['[data-rbd-org]','[data-rbd-orgn]'].forEach(function(q){var el=box.querySelector(q);el.hidden=!isSyn;el.querySelectorAll('input').forEach(function(i){i.disabled=!on.checked||!isSyn;});});
-  box.querySelector('[data-rbd-cardl]').textContent=isVz?'رقم كارت فيزيتا شامل':'رقم الكارنيه';
-  box.querySelector('[data-rbd-expl]').textContent=isVz?'الكارت ساري لحد':'الكارنيه ساري لحد';
-  box.querySelector('[data-rbd-filel]').textContent=isVz?'صورة الكارت':'صورة الكارنيه';
   var ri=reason.querySelector('input');ri.disabled=!on.checked||kind!=='special';ri.required=kind==='special';
   pct.max=String(mx);pct.readOnly=isVz||isFam;
   if(isVz)pct.value='40';else if(isFam){if(on.checked)loadFam(false);pct.value=famData?String(famData.next_percent):'';}
@@ -125,7 +141,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
   var s=svc(),q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),pr=preview(s&&s.price*q,pct.value);
   sum.hidden=!(on.checked&&pr);if(pr){var who=isSyn?(form.elements.discount_org_name.value.trim()||''):isVz?'فيزيتا شامل':isFam?'كارت العيلة'+(famData?' — الزيارة '+famData.visit_no:''):isStaff?'العاملين بالمركز':'خصم خاص';
    sum.innerHTML='<span>السعر</span><s>'+money(pr.price)+'</s><span>الخصم ('+esc(+pct.value)+'٪'+(who?' — '+esc(who):'')+')</span><span>− '+money(pr.off)+'</span><span>المريض يدفع</span><b>'+money(pr.net)+'</b>'+(isStaff?'<small data-rbd-staff-sup>لو في سعر الخدمة مستلزمات، الخصم على جزء الخدمة بس — المبلغ النهائي بيظهر بعد الحفظ.</small>':'');}
-  note.textContent=isStaff?'خصم العاملين بالمركز للموظف الشغال وقرايبه من الدرجة الأولى (زوج/زوجة، ابن/بنت، أب/أم، أخ/أخت) المربوطين في «أفراد العيلة». اكتب النسبة لحد ٤٠٪، وبتتطبّق من غير مراجعة على سعر الخدمة بس — المستلزمات اللي في سعر الخدمة بسعرها الكامل. مفيش خصم تاني على نفس الزيارة.':isVz?'نسبة فيزيتا شامل ثابتة ٤٠٪، بتتطبّق لما المريض يوصل. مفيش خصم تاني على نفس الزيارة.':isFam?'السيستم بيحسب النسبة: ١٠٪ أول زيارة وتزيد ١٠٪ كل زيارة للمريض أو أي حد من عيلته لحد ٥٠٪، وبعدها ترجع ١٠٪. بتتحسب لما المريض يوصل.':'الخصم بيتطبّق على الخدمة لما المريض يوصل. أقصى خصم ٣٠٪. الحجز اللي عليه الخصم ده مايتعملوش أي خصم تاني ولا سعر تعاقد.';
+  note.textContent=isStaff?'خصم العاملين بالمركز للموظف الشغال وقرايبه من الدرجة الأولى (زوج/زوجة، ابن/بنت، أب/أم، أخ/أخت) المربوطين في «أفراد العيلة». اكتب النسبة لحد ٤٠٪، وبتتطبّق من غير مراجعة على سعر الخدمة بس — المستلزمات اللي في سعر الخدمة بسعرها الكامل. مفيش خصم تاني على نفس الزيارة.':isVz?'«فيزيتا شامل» مالوش كارت — الإثبات هو رسالة فيزيتا (SMS) اللي فيها Shamel ورقم تليفون المريض وفرع حدائق الأهرام. النسبة ثابتة ٤٠٪، بتتطبّق لما المريض يوصل. مفيش خصم تاني على نفس الزيارة.':isFam?'السيستم بيحسب النسبة: ١٠٪ أول زيارة وتزيد ١٠٪ كل زيارة للمريض أو أي حد من عيلته لحد ٥٠٪، وبعدها ترجع ١٠٪. بتتحسب لما المريض يوصل.':'الخصم بيتطبّق على الخدمة لما المريض يوصل. أقصى خصم ٣٠٪. الحجز اللي عليه الخصم ده مايتعملوش أي خصم تاني ولا سعر تعاقد.';
   var big=on.checked&&!isVz&&!isFam&&+pct.value>mx;warn.hidden=!big;if(big)warn.textContent=isStaff?'أقصى خصم للعاملين بالمركز ٤٠٪ — قلّل النسبة.':'أقصى خصم على الحجز ٣٠٪ — قلّل النسبة.';if(clear)syncClear();}
  if(form.elements.patient_id)form.elements.patient_id.addEventListener('change',function(){famFor='';staffFor='';if(val('discount_kind')==='staff'&&on.checked)loadStaff(true);if(val('discount_kind')==='family'&&on.checked)loadFam(true);});
  file.addEventListener('change',function(){var f=file.files&&file.files[0];path.value='';if(!f)return;if(f.size>8*1024*1024){up.textContent='الصورة أكبر من ٨ ميجا — صوّرها تاني';clr(file);return;}
@@ -135,7 +151,8 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  var ap=ctx&&ctx.appointment,clear=box.querySelector('[data-rbd-clear]');
  if(ap&&ap.discount_kind&&!(payer&&ap.discount_kind==='syndicate')){on.checked=true;var setR=function(n,v){var x=box.querySelector('input[name="'+n+'"][value="'+v+'"]');if(x)x.checked=true;};setR('discount_kind',ap.discount_kind);if(ap.discount_org_type)setR('discount_org_type',ap.discount_org_type);
   [['discount_org_name',ap.discount_org_name],['discount_card_no',ap.discount_card_no],['discount_card_expiry',ap.discount_card_expiry],['discount_card_path',ap.discount_card_path],['discount_reason',ap.discount_reason],['discount_percent',ap.discount_percent!=null?String(+ap.discount_percent):'']].forEach(function(x){var el=form.elements[x[0]];if(el&&x[1]!=null&&el.type!=='radio')el.value=x[1];});
-  if(ap.discount_card_path)up.textContent='صورة الكارت متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}
+  if(ap.discount_card_path)up.textContent='صورة الكارت متسجّلة ✓ (ارفع تاني لو اتغيّرت)';
+  if(ap.discount_kind==='vezeeta'){if(ap.discount_proof_text)proofEl.value=ap.discount_proof_text;else legacyVz=true;}}
  /* «مصدر الحجز: نقابة / نادي» is only where the booking came from — the price changes from the discount box */
  var src=form.elements.source,srcHint=null;if(src&&src.closest){srcHint=document.createElement('small');srcHint.className='rbd-srchint';srcHint.setAttribute('data-rbd-srchint','');srcHint.textContent=payer?'ده مصدر الحجز بس — خصم النقابة / النادي من «طريقة الدفع» فوق':'ده مصدر الحجز بس — الخصم من خانة «خصم» تحت';srcHint.hidden=true;(src.closest('label')||src).after(srcHint);
   var hint=function(){srcHint.hidden=!(src.value==='syndicate'||src.value==='club');};src.addEventListener('change',hint);hint();}
