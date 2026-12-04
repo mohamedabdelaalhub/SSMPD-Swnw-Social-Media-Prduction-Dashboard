@@ -1,3 +1,5 @@
+-- SUPERSEDED 2026-12-05: the 102 rows were approved before this ran — use scripts/sql/nursing-er-contracts-end-2026-12-05.sql. This file
+-- stops by itself (it expects 102 PENDING rows) and is kept as the record (rule 11).
 -- Owner 2026-12-04, verbatim: «التمريض مش بياخذ اي نسب علي خدمات تحدث داخل المركز ولكن بياخد من خدمات تحدث منزلية».
 -- Rejects the 102 PENDING in-centre ER requests filed by scripts/sql/nursing-er-contracts-2026-12-04.sql (#1124): reference exactly
 -- «تمريض طوارئ داخل المركز — ممرض/ة 20% — قرار المالك 2026-12-04», status pending. Nothing else is touched — the 5 pending NUR-F61284
