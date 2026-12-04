@@ -28,11 +28,38 @@ jobs:
       - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
         run: node scripts/run-fast-tests.mjs
 
+  # Which tests this run needs (scripts/test-scope.mjs, owner 2026-12-04): a PR that touches ONE module
+  # (assets/js/<module>/) runs that module's tests + the shared guards; anything shared, a migration, a workflow,
+  # scripts or two modules → the full suite. A push to main is ALWAYS the full suite.
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      tests: ${{ steps.scope.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Module tests only, or the full suite?
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/test-scope.mjs --base "origin/${{ github.base_ref }}" | tee scope.txt
+          else
+            node scripts/test-scope.mjs --full | tee scope.txt
+          fi
+          { echo '### Test scope'; echo '```'; cat scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
   # The full suite is split into parallel shards so a PR waits ~1/6 of the time (was ~50 min in one job).
   # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. The named browser steps are
   # spread over the shards that finished earliest (shards 3-6 ~8.5 min vs shard 1 ~12.5 min when it ran all five).
   tests-shard:
     name: tests (shard ${{ matrix.shard }}/6)
+    needs: scope
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -46,26 +73,34 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ci-apt-archives
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-v1
       - name: Install Chromium (apt waits for locks, 15-min cap per attempt, apt/dpkg repaired before each retry)
         run: bash scripts/ci-install-chromium.sh 900
       - name: Credit-apply list in a real browser (390 / 1440)
-        if: matrix.shard == 3
+        if: matrix.shard == 3 && (needs.scope.outputs.scope == 'full' || contains(needs.scope.outputs.tests, 'tests/credit-apply-list-ui.cjs'))
         run: node tests/credit-apply-list-ui.cjs
       - name: «طلب صرف من الدرج» opens from the home screen (reception)
-        if: matrix.shard == 4
+        if: matrix.shard == 4 && (needs.scope.outputs.scope == 'full' || contains(needs.scope.outputs.tests, 'tests/drawer-payout-anywhere-ui.cjs'))
         run: node tests/drawer-payout-anywhere-ui.cjs
       - name: Reception drawer — every tile and every «إجراءات سريعة» choice opens a window with ✕ or a clear message
-        if: matrix.shard == 5
+        if: matrix.shard == 5 && (needs.scope.outputs.scope == 'full' || contains(needs.scope.outputs.tests, 'tests/drawer-every-tile-ui.cjs'))
         run: node tests/drawer-every-tile-ui.cjs
       - name: Treasury statement — compact view, no cell on more than two lines (screen + print)
-        if: matrix.shard == 6
+        if: matrix.shard == 6 && (needs.scope.outputs.scope == 'full' || contains(needs.scope.outputs.tests, 'tests/treasury-statement-layout-ui.cjs'))
         run: node tests/treasury-statement-layout-ui.cjs
       - name: Money separation — leads screens per role in a real browser (needs Chromium)
-        if: matrix.shard == 1
+        if: matrix.shard == 1 && (needs.scope.outputs.scope == 'full' || contains(needs.scope.outputs.tests, 'tests/money-scope-leads-dom.cjs'))
         run: node tests/money-scope-leads-dom.cjs
-      - name: Full suite — this shard's share of test/ and tests/
+      - name: Full suite (or the module's tests) — this shard's share of test/ and tests/
         env:
           TEST_SHARD: ${{ matrix.shard }}/6
+          TEST_LIST: ${{ needs.scope.outputs.tests }}
         run: npm test
 
   # One check named "tests", green only when every shard is green (keeps the old check name for reviews/merges).

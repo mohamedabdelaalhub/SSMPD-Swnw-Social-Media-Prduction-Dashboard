@@ -35,6 +35,14 @@
 6. **ملفات بتحمّل حاجات بالنسبة لمكانها** (`document.currentScript.src`): أي نقل لفولدر أعمق لازم يزوّد `../`. `grep currentScript` قبل أي نقل.
 7. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
+## اختبارات الموديول بس (2026-12-04، `scripts/test-scope.mjs`)
+- **PR بيلمس موديول واحد** بيشغّل اختبارات الموديول ده بس، ومعاها الحراس المشتركين (smoke وdigits وindex-assets وversion-tokens وhelp وmodules-map وstamp-versions وcache-assets)، متقسمين على نفس الـ6 shards. والـsyntax واختبارات `ci:fast` بيفضلوا شغالين في `feature-syntax` زي ما هم. الموديول هنا معناه ملفات `assets/js/<module>/`.
+- **اختبارات الموديول = أي اختبار بيذكر ملف من فولدره**، سواء `x.js` أو `x.css` بنفس الاسم أو اسم في قايمة تحميل زي `'reception/x'`. ومعاها الاختبارات اللي الـPR ضافها أو عدّلها.
+- **مش بتتحسب لمسة موديول:** ملف CSS بنفس اسم ملف في الموديول، وسطور `index.html` اللي بتشاور على ملفاته بس، وملفات الدليل (`dashboard-help-data/fields` و`build-dashboard-help.py`)، والاختبارات، و`docs/`.
+- **أي حاجة تانية ترجّع الاختبارات الكاملة:** ملف مشترك في `assets/js/`، أو `config.js`، أو migration (`supabase/`)، أو workflow، أو `scripts/`، أو `server/`، أو صفحة HTML تانية، أو صورة، أو helper اختبارات، أو موديولين في نفس الـPR.
+- **`main` نفسه بيشغّل الاختبارات الكاملة بعد كل دمج.** لو وقع، بيتفتح issue `main-red` وPR رجوع جاهز (`docs/FAST-LANE.md`).
+- القرار وأسبابه بيتكتبوا في الـjob summary بتاع `scope` في الـTests workflow.
+
 ## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 6)
 
 ```

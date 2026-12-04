@@ -38,7 +38,7 @@
   function board(ws, day, force) {
     var k = ws + "|" + day, c = cache[k];
     if (c && !force && Date.now() - c.at < 30000) return c.p;
-    var p = rpc("board", { workspace_id: ws, day: day }).then(function (r) { var by = {}; ((r && r.doctors) || []).forEach(function (x) { by[x.provider_id] = x; }); approver.known = true; approver.is = !!(r && r.approver); return by; });
+    var p = (window.SSMPDMoneyHidden ? Promise.resolve({ doctors: [] }) : rpc("board", { workspace_id: ws, day: day })).then(function (r) { var by = {}; ((r && r.doctors) || []).forEach(function (x) { by[x.provider_id] = x; }); approver.known = true; approver.is = !!(r && r.approver); return by; });
     cache[k] = { at: Date.now(), p: p }; p.catch(function () { delete cache[k]; });
     return p;
   }
