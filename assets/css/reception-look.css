@@ -108,3 +108,5 @@
 }
 .rv-mf .rv-btn.rv-danger{color:var(--rv-neg)}
 .rv-change-hint{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(15,54,157,.07);color:#0F369D;font-size:13px;line-height:1.7}
+/* owner 2026-12-04: the price after the order's discount — struck original + «خصم ٪» tag */
+.rv-was{color:#8A94A6;font-weight:400;font-size:.85em}.rv-off{display:inline-block;margin-inline-start:4px;padding:1px 6px;border-radius:999px;background:#FFF3E9;color:#B45309;font-size:11px;font-weight:700;white-space:nowrap}

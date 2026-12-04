@@ -4,7 +4,7 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
 (async()=>{
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=dom.window;let data;
 w.SSMPDDb={client:{rpc:async fn=>{assert.equal(fn,'clinic_finance_main_treasury_balance');return data instanceof Error?{error:data}:{data};}}};
-try{w.eval(fs.readFileSync('assets/js/finance-cash.js','utf8'));}catch(e){}
+try{w.eval(fs.readFileSync('assets/js/finance/finance-cash.js','utf8'));}catch(e){}
 const h=w.SSMPDFinanceCash.helpers,tick=()=>new Promise(r=>setTimeout(r,20));
 async function show(v){data=v;const body=w.document.createElement('div');body.innerHTML='<section data-fc-main-balance></section><table><tr><td><span data-fc-main-exp>يظهر بعد الجرد</span></td><td>يظهر بعد الجرد</td></tr></table>';w.document.body.appendChild(body);h.fillMainBalance(body);await tick();return body;}
 let b=await show({configured:true,register:'الخزينة الرئيسية',balance:24350,last_move:{at:'2026-11-22T13:32:00Z',description:'استلام خزينة SHIFT-x',amount:1800},shift:{id:'m1',opened_at:'2026-11-21T08:30:00Z',custodian:'محمود',cash_in:14150,cash_out:1800,opening:12000}});

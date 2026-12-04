@@ -10,7 +10,7 @@ const snap={workspace:{id:'w',mode:'live'},can_manage:true,patients:[{id:'pt',fi
  basic_service_ids:['kashf','fu'],availability:[],appointments:[],visits:[],orders:[],packages:[],catalog_unavailable:[],consultation_scopes:{},provider_service_scopes:{}};
 const rd={day:'2026-11-16',basic_services:2,doctors:[{id:'dina',name:'د.دينا',department:'المخ والأعصاب',own_services:1,basic_services:2,agreements:0,availability_14d:0,ready:false},{id:'derm1',name:'د.جلدية',department:'الجلدية',own_services:1,basic_services:2,agreements:1,availability_14d:3,ready:true}]};
 w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(snap)),receptionCommand:async()=>({}),client:{rpc:async(n)=>n==='clinic_reception_booking_readiness'?{data:rd,error:null}:{data:null,error:{message:'x'}}}};
-w.eval(fs.readFileSync('assets/js/reception-workspace.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));
 const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 w.SSMPDReception.render(q('#root'));await wait(()=>q('[data-rx-section]'));const skip=q('[data-guide-skip]');if(skip)skip.click();
 q('[data-rx-section="appointments"]').click();await new Promise(r=>setTimeout(r,30));q('[data-rx-action="book"]').click();await wait(()=>q('.rx-modal'));

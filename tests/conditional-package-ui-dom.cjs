@@ -5,7 +5,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const d=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 const quote={package_id:'pk1',conditional:true,method:'conditional',prorata_refund:400,consumed_at_package:200,consumed_at_standard:300,conditional_refund:300,forfeited_discount:100,shortfall:0,refundable:300};
 const calls=[];w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);return Promise.resolve({data:quote,error:null});}}};
-w.eval(fs.readFileSync('assets/js/reception-controls.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));
 let sent=null;
 const c={esc,money:v=>Number(v).toFixed(2)+' ج.م',workspace:'ws1',btn:(a,id,l)=>'<button data-a="'+a+'" data-id="'+id+'">'+l+'</button>',
  field:(n,t,ty,v,x)=>'<label>'+esc(t)+'<input name="'+n+'" type="'+(ty||'text')+'" value="'+esc(v==null?'':v)+'" '+(x||'required')+'></label>',
@@ -25,6 +25,6 @@ f.remove();
 w.SSMPDReceptionControls.act('request_review','rq1',c);f=doc.querySelector('.rx-modal');
 assert(f.querySelector('[data-package-quote]').textContent.includes('خصم سقط'),'reviewer sees the stored quote');assert(f.textContent.includes('بتتحسب تاني لحظة الاعتماد'));
 // pricing screen checkbox
-const src=fs.readFileSync('assets/js/render-accounting.js','utf8');assert(src.includes('id="pk-conditional"')&&src.includes("conditional_offer: backdrop.querySelector('#pk-conditional').checked"));
+const src=fs.readFileSync('assets/js/finance/render-accounting.js','utf8');assert(src.includes('id="pk-conditional"')&&src.includes("conditional_offer: backdrop.querySelector('#pk-conditional').checked"));
 assert.deepEqual(errors,[]);console.log('PASS conditional package UI: quote fetched and both numbers shown on request (amount locked), cleared for other kinds, reviewer sees stored quote, pricing checkbox saved.');
 })().catch(e=>{console.error(e);process.exit(1);});

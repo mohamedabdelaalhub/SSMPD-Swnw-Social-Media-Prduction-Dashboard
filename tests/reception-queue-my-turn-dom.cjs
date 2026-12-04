@@ -1,7 +1,7 @@
 // Queue phase 4a: patient «اعرف دورك» page. Numbers and status only; invalid link message; stops polling when the visit ends.
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const html=fs.readFileSync('my-turn.html','utf8').replace(/<script src="https:[^>]*><\/script>/g,'').replace(/<script src="assets[^>]*><\/script>/,'').replace(/<script>[\s\S]*?<\/script>/,'');
-const mk=()=>{const w=new JSDOM(html,{runScripts:'outside-only'}).window;w.eval(fs.readFileSync('assets/js/my-turn.js','utf8'));return w;};
+const mk=()=>{const w=new JSDOM(html,{runScripts:'outside-only'}).window;w.eval(fs.readFileSync('assets/js/reception/my-turn.js','utf8'));return w;};
 (async()=>{
  let w=mk(),reply={ok:true,state:'waiting',order_no:5,ahead_count:2,current_no:3,doctor_name:'د. فلان',room_label:'عيادة 2',booked_time:'18:30'},calls=[];
  const rpc=(n,a)=>{calls.push([n,a]);return Promise.resolve(reply);};

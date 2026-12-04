@@ -18,10 +18,10 @@ const css=['styles','dashboard-theme','reception-workspace','today-operations','
   window.SSMPDAuth={currentAdmin:{id:'u1',role:ROLE}};window.SSMPDRoles={rolesOf:()=>[ROLE],hasRole:(a,r)=>r===ROLE,hasAnyRole:()=>true};
   window.SSMPDDb={client:{rpc:async n=>n==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(window.__m)),error:null}:n==='clinic_review_inbox'?{data:JSON.parse(JSON.stringify(window.__inbox)),error:null}:{data:null,error:{message:'x'}}}};
   window.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};},role);
- for(const f of ['today-operations','today-operations-unified'])await p.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ for(const f of ['today/today-operations','today/today-operations-unified'])await p.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
  await p.evaluate(()=>{const host=document.querySelector('#host');host.innerHTML=window.SSMPDReceptionModules.panel('journey',{host,workspace:'ws1',data:{invoices:[]},modal:()=>null,field:()=>'',select:()=>''});});
  await p.waitForSelector('.journey-hour .journey-chip');
- await p.addScriptTag({content:fs.readFileSync('assets/js/today-review-inbox.js','utf8')});
+ await p.addScriptTag({content:fs.readFileSync('assets/js/today/today-review-inbox.js','utf8')});
  await p.waitForTimeout(800);
  const m=await p.evaluate(()=>{const t=document.querySelector('.journey-top').getBoundingClientRect(),c=document.querySelector('.journey-hour .journey-chip').getBoundingClientRect();return Math.round(c.top-t.bottom);});
  assert(m<400,'header → first patient stays close ('+m+'px, was ~1800 with the treasury cards in between) @'+width);

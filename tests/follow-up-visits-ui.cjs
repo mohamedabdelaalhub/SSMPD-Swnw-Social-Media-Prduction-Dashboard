@@ -22,7 +22,7 @@ for(const width of [1280,390])for(const role of ['reception','general_manager'])
    if(P==='rules_get')return ok({can_manage:role!=='reception',fee:100,services:[{service_id:'s1',code:'RCT',name:'حشو عصب',department:'أسنان',price:1000,included_count:3,valid_days:30},{service_id:'s2',code:'EXT',name:'خلع',department:'أسنان',price:500,included_count:null,valid_days:null}]});
    if(P==='rules_set')return ok({ok:true});if(P==='board')return ok({ap1:{coverage:'included',visit_no:206,left:2,included:3,fee:100}});return Promise.resolve({data:null,error:{message:'unexpected '+P}});}}};
  },[SRC,role,day]);
- for(const f of ['reception-drawer','reception-follow-up'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
+ for(const f of ['reception/reception-drawer','reception/reception-follow-up'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
  // board chip (MutationObserver path + direct)
  await p.evaluate(()=>window.SSMPDFollowUp.decorate(document));await p.waitForSelector('[data-fu-chip]');assert.match(await p.textContent('[data-fu-chip]'),/متابعة على زيارة 206 — من المشمول \(فاضل 2 من 3\)/);
  // entry: «إجراءات سريعة» lists it (reception) → opens the window

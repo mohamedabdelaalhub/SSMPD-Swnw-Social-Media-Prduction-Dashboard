@@ -25,7 +25,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
  let modal,calls=0,done=0,fail=false;const messages=[];
  const window={SSMPDAuth:{currentAdmin:{role:'contract_manager'}},SSMPDToast:{show:m=>messages.push(m)},SSMPDDb:{deleteContractingEntity:async entityId=>{assert.equal(entityId,'entity-1');calls++;if(fail)throw Error('مرتبط بمرضى');}}};
  const document={body:{appendChild:n=>{modal=n;}},createElement(){const controls={};return {remove(){this.removed=true;},querySelector:s=>controls[s]||=( {disabled:false})};}};
- const context=vm.createContext({window,document,console,Promise});vm.runInContext(read('assets/js/roles.js'),context);vm.runInContext(read('assets/js/render-contracting-entities.js').replace('window.SSMPDRenderContractingEntities = { render: render };','window.testDelete = openDelete;'),context);
+ const context=vm.createContext({window,document,console,Promise});vm.runInContext(read('assets/js/roles.js'),context);vm.runInContext(read('assets/js/contracts/render-contracting-entities.js').replace('window.SSMPDRenderContractingEntities = { render: render };','window.testDelete = openDelete;'),context);
  const open=()=>window.testDelete({id:'entity-1',name:'<img src=x>'},()=>done++),settle=()=>new Promise(r=>setImmediate(r));
  open();assert.equal(modal,undefined,'Contract manager cannot open delete dialog');
  window.SSMPDAuth.currentAdmin={role:'general_manager'};open();assert(modal.innerHTML.includes('&lt;img'));modal.querySelector('#ced-cancel').onclick();assert.equal(calls,0);

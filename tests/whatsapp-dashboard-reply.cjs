@@ -103,7 +103,7 @@ async function ui(){
    functions:{invoke:async(n,p)=>{const b=p.body;calls.push(b);if(b.action==='list_templates')return {data:{ok:true,templates:[{name:'followup',language:'ar',text:'حابين نطمن على حضرتك'}]}};
      if(b.action==='outbox_status')return {data:{ok:true,status:b.id==='q-fail'?'failed':'sent',error:b.id==='q-fail'?'ميتا رفضت الإرسال':null}};
      if(['send_message','send_template','return_to_bot'].includes(b.action))return {data:{ok:true,queued:true,id:b.action==='send_template'?'q-fail':'q-ok'}};return {data:{ok:true,text:'رد مقترح'}};}}}};});
- await page.addScriptTag({path:'assets/js/render-comments.js'});
+ await page.addScriptTag({path:'assets/js/content/render-comments.js'});
  await page.evaluate(()=>SSMPDRenderComments.render(document.querySelector('main')));
  await page.waitForSelector('[data-section="messages"]');await page.locator('[data-section="messages"]').click();await page.waitForSelector('.cm-conv');
  await page.locator('.cm-conv',{hasText:'أم محمد'}).click();await page.waitForSelector('.cm-chat-head');

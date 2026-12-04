@@ -1,3 +1,4 @@
+// ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
@@ -33,7 +34,7 @@ async function main(){
  w.SSMPDDigitalTeam={isOwner:()=>true};
  w.SSMPD_CONFIG={supabase:{url:'https://local.invalid',anonKey:'mock'}};
  w.supabase={createClient:()=>client};
- w.eval(fs.readFileSync('assets/js/digital-team-communications.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/content/digital-team-communications.js','utf8'));
  w.dispatchEvent(new w.Event('ssmpd-digital-team-rendered'));await sleep(40);
  assert(d.querySelector('[data-dtc-panel]'),'comms panel mounted');
  assert.equal(d.querySelectorAll('[data-dtc-form] option[value="all"]').length,1,'broadcast option');

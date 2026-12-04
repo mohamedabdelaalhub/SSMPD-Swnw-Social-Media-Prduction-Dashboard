@@ -4,7 +4,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  const dom=new JSDOM('<!doctype html><body><div id="host"><article data-tl-card="ap1"><footer><div class="rx-actions"><button>تسجيل حضور</button></div></footer></article></div></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[];
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);return {data:{service:'كشف جلدية',doctor:'أخصائي جلدية',starts_at:'2030-01-01T15:00:00Z',status:'booked',patient:'<b>x</b>',note:'هتيجي مع والدتها'},error:null};}}};
- w.eval(fs.readFileSync('assets/js/reception-same-patient.js','utf8'));const G=w.SSMPDReceptionSamePatient;
+ w.eval(fs.readFileSync('assets/js/reception/reception-same-patient.js','utf8'));const G=w.SSMPDReceptionSamePatient;
  const err={hint:'same_patient_same_day',message:'x',details:JSON.stringify([{id:'a1',starts_at:'2030-01-01T15:00:00Z',ends_at:'2030-01-01T15:20:00Z',service:'كشف جلدية',doctor:'أخصائي جلدية',status:'booked',confirmed:true,source:'unknown',booked_by:'دينا',note:'هتيجي مع والدتها',patient:'شهد',file_no:'P-1'}])};
  assert.equal(G.isSameDay(err),true);assert.equal(G.isSameDay({hint:'other'}),false);
  // confirm
@@ -25,7 +25,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  assert.deepEqual(calls[0],['clinic_reception_appointment_details',{p_workspace:'ws1',p_id:'ap1'}]);
  pops=d.querySelectorAll('.rx-sp');assert.equal(pops.length,1);assert.ok(!pops[0].querySelector('b b'),'escaped');
  // wiring in the reception screen: command() asks, re-sends with same_day_ok and a new token; extras skip the question
- const src=fs.readFileSync('assets/js/reception-workspace.js','utf8');
+ const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
  assert.match(src,/g\.isSameDay\(e\)&&payload&&!payload\.same_day_ok/);assert.match(src,/p\.same_day_ok=true;return command\(action,p,crypto\.randomUUID\(\)\)/);
  assert.match(src,/command\('book',\{patient_id:payload\.patient_id,same_day_ok:true/);assert.match(src,/SSMPDReceptionSamePatient\.decorate\(context\(\),section\)/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-same-patient.js')<html.indexOf('reception-workspace.js?v='),'loaded before the workspace');

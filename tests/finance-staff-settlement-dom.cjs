@@ -9,8 +9,8 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   let calls = [];
   w.SSMPDAuth = { currentAdmin: { id: 'fm', role: 'financial_manager' } };
   w.SSMPDDb = { client: { rpc: async (fn, args) => { calls.push(fn); if (fn === 'hr_offboarding_workspace') return { data: ws }; if (fn === 'hr_offboarding_lock_due') return { data: 0 }; return { data: null }; } } };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  for (const f of ['workforce-prices', 'hr-offboarding', 'finance-staff-settlement']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-offboarding', 'finance/finance-staff-settlement']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const box = d.createElement('div'); d.body.append(box);
   const h = { esc: v => String(v), money: v => String(v), btn: () => '', table: () => '', stamp: x => x, field: () => '', select: () => '', modal: () => {} };
   const data = { today: '2026-11-09', me: 'fm', can_create: true, can_review: true, active_shifts: [], invoices: [], doctor_allocations: [], doctor_payouts: [], doctor_balances: [], doctor_contracts: [] };
@@ -20,10 +20,10 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   assert(calls.includes('hr_offboarding_workspace'));
   assert(!root.querySelector('[data-offb=new]'), 'finance users do not open cases');
   assert.equal(typeof w.SSMPDFinanceControls.act, 'function'); assert.equal(typeof w.SSMPDFinanceControls.due, 'function');
-  const cash = fs.readFileSync('assets/js/finance-cash.js', 'utf8'), search = fs.readFileSync('assets/js/search-destinations.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
+  const cash = fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8'), search = fs.readFileSync('assets/js/search-destinations.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
   assert(/items:\[[^\]]*'staff-settlement'/.test(cash), 'in a finance group'); assert(cash.includes("'staff-settlement':'"), 'description'); assert(cash.includes("['staff-settlement','مخالصات الموظفين']"), 'available panel');
-  assert(search.includes("'staff-settlement'")); assert(html.includes('hr-offboarding.js') && html.includes('finance-staff-settlement.js'));
-  assert(html.indexOf('hr-offboarding.js') < html.indexOf('finance-staff-settlement.js'), 'workflow script loads before the finance tab that hosts it');
+  assert(search.includes("'staff-settlement'")); assert(html.includes('hr/hr-offboarding.js') && html.includes('finance/finance-staff-settlement.js'));
+  assert(html.indexOf('hr/hr-offboarding.js') < html.indexOf('finance/finance-staff-settlement.js'), 'workflow script loads before the finance tab that hosts it');
   dom.window.close();
   console.log('PASS finance staff-settlement DOM: finance tab hosts the workflow, escaping, no case opening for finance users, registered in groups/descriptions/panels/search/index.');
 })().catch(e => { console.error(e); process.exit(1); });

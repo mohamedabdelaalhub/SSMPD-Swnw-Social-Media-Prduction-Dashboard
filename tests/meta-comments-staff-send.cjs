@@ -42,7 +42,7 @@ async function ui() {
         rpc: async () => ({ data: true }), channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {},
         functions: { invoke: async (n, p) => { calls++; if (p.body.action === "send_message") return answers[mode](); return { data: { ok: true, text: "x" } }; } } } };
     });
-    await page.addScriptTag({ path: "assets/js/render-comments.js" }); await page.evaluate(() => SSMPDRenderComments.render(document.querySelector("main")));
+    await page.addScriptTag({ path: "assets/js/content/render-comments.js" }); await page.evaluate(() => SSMPDRenderComments.render(document.querySelector("main")));
     await page.waitForSelector('[data-section="messages"]'); await page.locator('[data-section="messages"]').click(); await page.waitForSelector(".cm-conv"); await page.locator(".cm-conv", { hasText: "منى أحمد" }).click(); await page.waitForSelector("[data-msend]");
     const cases = [["forbidden", /مالوش صلاحية/], ["auth", /الجلسة انتهت/], ["network", /مفيش اتصال بالسيرفر/], ["boom", /^MISCONFIGURED$/], ["nojson", /تعذر إرسال الرسالة \(كود 502\)/], ["meta", /ميتا رفضت الإرسال/]];
     for (const [mode, re] of cases) {

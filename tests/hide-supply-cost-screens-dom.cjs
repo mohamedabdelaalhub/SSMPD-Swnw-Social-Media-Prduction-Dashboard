@@ -1,3 +1,4 @@
+// ci:fast
 // 20261128140000 (owner 2026-11-28 «سعر التكلفة يظهر فقط للمحاسب والمدير المالي، المالك، السوبر ادمن»): head-nursing reports and the
 // store screen of nursing / reception staff, with the reply the server now sends them (no cost keys, can_see_cost:false).
 const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
@@ -5,7 +6,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const mk = rpcImpl => { const dom = new JSDOM('<body><div id="v"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window; w.SSMPDDb = { client: { rpc: (n, a) => Promise.resolve(rpcImpl(n, a)) } }; w.SSMPDRoles = { label: r => r };
-    w.eval(fs.readFileSync('assets/js/render-reports.js', 'utf8')); return w; };
+    w.eval(fs.readFileSync('assets/js/management/render-reports.js', 'utf8')); return w; };
   const catalog = { reports: [{ code: 'supplies_consumption', title: 'استهلاك المستلزمات', area: 'stock', allowed: true },
     { code: 'medicines_consumption', title: 'استهلاك الأدوية', area: 'stock', allowed: true }, { code: 'nursing_variance', title: 'فروق التمريض', area: 'stock', allowed: true }],
     branches: [{ id: 'b1', name: 'حدائق الأهرام' }], is_owner: false };
@@ -26,7 +27,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
       assert.ok(v.querySelectorAll('tbody tr').length >= 1, code + ' rows still there (quantities)'); }
   }
   // store screen (render-inventory.js): movements table without «التكلفة» / «الربح» for staff without cost
-  const src = fs.readFileSync('assets/js/render-inventory.js', 'utf8');
+  const src = fs.readFileSync('assets/js/inventory/render-inventory.js', 'utf8');
   assert.match(src, /function noCost\(\)\{return !!\(state\.data&&state\.data\.can_see_cost===false\);\}/);
   assert.match(src, /concat\(noCost\(\)\?\['سعر البيع'\]:\['التكلفة','سعر البيع','الربح'\]/);
   assert.match(src, /\(noCost\(\)\?'':'<td>'\+fmt\(m\.unit_cost\)\+'<\/td>'\)/);

@@ -1,3 +1,4 @@
+// ci:fast
 // mig 20261129250000 (hub 2026-11-29): clinic_finance_day_movements lists a cancelled service with its void info, and the visit's
 // credit trail. Same live reception setup as tests/day-movements-sql.cjs (a 106 service invoice paid «LIVE-CASH» in admin 1's shift).
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');

@@ -3,9 +3,9 @@
 // grouped by day with subtotals, a grand total and a by-method summary, period «من … إلى …», no centre name in the title.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('',{runScripts:'outside-only',url:'https://x.test/'}).window;
-w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance-shift-movements.js','utf8'));
+w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));
 // (1) transfers table
-const aw=fs.readFileSync('assets/js/accountant-workspace.js','utf8');
+const aw=fs.readFileSync('assets/js/finance/accountant-workspace.js','utf8');
 // help 278 (treasury plain): handovers are readable rows; request date and received/decision date in words (see tests/treasury-plain.cjs)
 assert(aw.includes("h.esc(hoWhen(t.created_at))")&&aw.includes("(t.status==='rejected'?'اترفض ':'اتستلم ')+h.esc(hoWhen(t.reviewed_at))"));
 const m=aw.match(/function tStamp\(v\)\{[\s\S]*?\n/);w.eval(m[0]);

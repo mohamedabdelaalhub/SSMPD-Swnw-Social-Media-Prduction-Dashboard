@@ -1,7 +1,7 @@
 // Owner 2026-11-21 «هو الموظفين لازم يعملوا ريفريش بعد فتح الوردية؟»: the collect form re-reads shifts when it opens,
 // lists open shifts only, auto-picks the user's own open shift, and with none shows «افتح ورديتي».
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('assets/js/reception-services.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-services.js','utf8');
 const fn=src.slice(src.indexOf('function shiftLabel('),src.indexOf('function rows(c,list,key){'));
 const dom=new JSDOM('<form><label>وردية<select name="shift_id"></select></label></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 let opened=0,fresh=null;w.SSMPDAuth={currentAdmin:{id:'me'}};w.SSMPDDb={receptionSnapshot:()=>Promise.resolve(fresh)};

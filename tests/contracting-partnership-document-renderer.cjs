@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const letter = fs.readFileSync(path.join(root, 'assets/js/contracting-partnership-letterhead.js'), 'utf8');
-const pdf = fs.readFileSync(path.join(root, 'assets/js/contracting-partnership-pdf.js'), 'utf8');
+const letter = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-partnership-letterhead.js'), 'utf8');
+const pdf = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-partnership-pdf.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'assets/css/contracting-partnerships.css'), 'utf8');
-const hub = fs.readFileSync(path.join(root, 'assets/js/contracting-partnerships.js'), 'utf8');
+const hub = fs.readFileSync(path.join(root, 'assets/js/contracts/contracting-partnerships.js'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 assert.match(letter, /assets\/img\/swnw-official-letterhead\.png/, 'official A4 artwork must be the renderer background');
@@ -40,8 +40,8 @@ assert.match(pdf, /document\.fonts\?document\.fonts\.ready/, 'PDF export must wa
 assert.match(pdf, /if\(api\.paginate\)api\.paginate\(doc\);officialize\(doc\);return waitImages\(doc\)/, 'PDF export must repaginate after fonts before capture');
 assert.match(pdf, /querySelectorAll\('\.swnw-letterhead-bg,\.swnw-page-official-artwork'\)/, 'PDF export must reuse one official artwork node instead of layering duplicates');
 
-const letterPos = index.indexOf('assets/js/contracting-partnership-letterhead.js');
-const pdfPos = index.indexOf('assets/js/contracting-partnership-pdf.js');
+const letterPos = index.indexOf('assets/js/contracts/contracting-partnership-letterhead.js');
+const pdfPos = index.indexOf('assets/js/contracts/contracting-partnership-pdf.js');
 assert.ok(letterPos >= 0 && pdfPos > letterPos, 'shared renderer must load before PDF export hook');
 assert.match(hub, /function buildDocument\(type,entity,settings,v\)/, 'draft and final contract must enter the same document builder');
 assert.match(hub, /id="ceh-document"/, 'both document types must expose the shared document root');

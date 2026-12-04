@@ -43,7 +43,7 @@ ${ins}
   const ed=fs.readFileSync('supabase/functions/patients-create/index.ts','utf8');
   assert(/phone_owner_required/.test(ed)&&/\.eq\("phone_normalized", phoneNormalized\)\.eq\("status", "active"\);/.test(ed)&&/phone_owner: phoneOwner/.test(ed),'patients-create requires + stores');
   assert.equal((fs.readFileSync('supabase/functions/patient-files-list/index.ts','utf8').match(/phone_owner, phone_owner_note/g)||[]).length,2,'list returns it');
-  const rp=fs.readFileSync('assets/js/render-patients.js','utf8');
+  const rp=fs.readFileSync('assets/js/patients/render-patients.js','utf8');
   const helpers=rp.slice(rp.indexOf('  var PHONE_OWNERS ='),rp.indexOf('  function openEditPatientModal('));
   const dom=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=dom.window;
   w.eval('function escapeHtml(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c];});}'+helpers+';window.H={phoneOwnerTag:phoneOwnerTag,phoneOwnerField:phoneOwnerField,wirePhoneOwner:wirePhoneOwner,readPhoneOwner:readPhoneOwner,markPhoneOwnerRequired:markPhoneOwnerRequired};');
@@ -56,7 +56,7 @@ ${ins}
   w.document.querySelector('[data-po="other"]').click();assert.deepEqual({...H.readPhoneOwner(w.document.body)},{phone_owner:null,phone_owner_note:null},'click again clears');
   assert(/poBox\.dataset\.required&&!po\.phone_owner/.test(rp)&&/phone_owner: po\.phone_owner/.test(rp)&&/patch\.phone_owner = epo\.phone_owner/.test(rp),'np/ep wiring');
   assert(/markPhoneOwnerRequired\(backdrop,rows\.length>0\)/.test(rp),'lookup marks it required');
-  const abjs=fs.readFileSync('assets/js/reception-auto-book.js','utf8');
+  const abjs=fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8');
   assert(/data-ab-po/.test(abjs)&&/p\.phone_owner=po\.getAttribute\('data-po'\)/.test(abjs),'auto-book chips');
   console.log('PASS patient phone owner');
  }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();}})();

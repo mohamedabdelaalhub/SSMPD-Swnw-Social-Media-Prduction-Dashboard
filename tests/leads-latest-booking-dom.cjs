@@ -36,9 +36,9 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
         window.SSMPDRoles = { hasRole: (a, r) => a.role === r, hasAnyRole: (a, rs) => rs.indexOf(a.role) !== -1, rolesOf: (a) => [a.role],
           canSeeTab: (a, t) => t === "reception_services" ? canReception : true, isNursingDayOnly: () => false, isControlledFinance: () => false };
       }, role);
-      await page.addScriptTag({ path: "assets/js/leads-latest-booking.js" });
-      await page.addScriptTag({ path: "assets/js/render-leads.js" });
-      await page.addScriptTag({ path: "assets/js/reception-workspace.js" });
+      await page.addScriptTag({ path: "assets/js/leads/leads-latest-booking.js" });
+      await page.addScriptTag({ path: "assets/js/leads/render-leads.js" });
+      await page.addScriptTag({ path: "assets/js/reception/reception-workspace.js" });
 
       // L1: automatic booking
       await page.evaluate(() => SSMPDRenderLeads.openLeadById("L1")); await page.waitForSelector("[data-ld-last-booking] .ld-lb-grid");

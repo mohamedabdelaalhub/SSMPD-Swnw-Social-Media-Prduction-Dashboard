@@ -9,7 +9,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  let pkgs=[{id:'c1',name:'عروض المناطق لليزر — كانديلا 3 جلسات — الوجه',services_included:[1,2,3].map(v=>({service_id:'svc1',quantity:1,visit_no:v})),profit_margin_percent:0,booking_enabled:true,booking_visits:3,booking_validity_days:90,booking_min_first_percent:25,booking_fixed_price:380},
            {id:'m1',name:'باكج محسوب',services_included:[{service_id:'svc1',quantity:1,visit_no:1}],profit_margin_percent:10,booking_enabled:true,booking_visits:1,booking_validity_days:30,booking_min_first_percent:null,booking_fixed_price:null}];
  w.SSMPDDb={listPricingSupplies:async()=>[],listPricingServices:async()=>[face],listPricingPackages:async()=>pkgs,savePricingPackage:async(p)=>{saved.push(p);return p;}};
- w.eval(read('render-accounting'));w.SSMPDRenderAccounting.render(doc.querySelector('#view'));await tick();
+ w.eval(read('finance/render-accounting'));w.SSMPDRenderAccounting.render(doc.querySelector('#view'));await tick();
  doc.querySelector('[data-acc-section="packages"]').click();await tick();
  // table: price mode column + the fixed price as the final total
  const rows=[...doc.querySelectorAll('.acc-table tbody tr')].map(r=>r.textContent);
