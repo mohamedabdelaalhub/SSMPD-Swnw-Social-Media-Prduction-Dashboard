@@ -152,3 +152,15 @@
 .pf-look .pf-grid2{align-items:stretch}
 .pf-look .pp-empty-specialties:not([open]) .pp-specialty-grid{display:none}
 .pf-look .pf-group>h3 button:not([data-toggle-files-cat]){display:none}
+/* «زيارات الاستقبال» with source (owner 2026-12-04) — patient-reception-visits.js */
+.prv{margin-top:14px;border-top:1px solid #E4E7EC;padding-top:10px}
+.prv h3{font-size:14px;margin:0 0 8px}
+.prv h3 small{color:#667085;font-weight:400}
+.prv-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.prv-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;padding:8px 10px;border:1px solid #E4E7EC;border-radius:10px;background:#fff}
+.prv-row>span{color:#475467}
+.prv-st{color:#667085}
+.prv-src{border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+.prv-lead{background:#EEF2FB;color:#0F369D}
+.prv-nocs{background:#F2F4F7;color:#475467}
+.prv-empty{color:#667085;font-size:12px;margin:0}

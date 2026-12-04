@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — ترتيب الزراير حسب الاستخدام</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-primary:#0F369D;--c-alert:#F15A22;--c-ink:#16212E;--c-positive:#00B0BD;--c-negative:#D0402A;--muted:#5B6676;--line:#E3E8F2;--ease-out:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+body{margin:0;background:#F3F5F9;color:var(--c-ink);font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{margin:0;font-size:24px}.sub{color:var(--muted);margin:0}
+.tagx{display:inline-block;justify-self:start;background:#FFF4EE;color:var(--c-alert);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start;min-width:0}
+.card h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--c-primary);color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.muted{color:var(--muted);font-size:12px;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+ul.plain{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+
+/* buttons */
+.b{border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;background:#fff;color:var(--c-ink);min-height:36px;white-space:nowrap;cursor:pointer;transition:transform .12s var(--ease-out)}
+.b:active{transform:scale(.97)}
+.b.p{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.b.o{border-color:var(--c-primary);color:var(--c-primary);font-weight:700}
+.b.d{border-color:var(--c-negative);color:var(--c-negative)}
+.x{margin-inline-start:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer;flex:none}
+
+/* the pattern: top strip + rest */
+.top4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.big{border:1px solid #D5DEEE;border-radius:14px;background:#fff;padding:10px 8px;display:grid;gap:2px;justify-items:center;text-align:center;font:inherit;cursor:pointer;min-height:72px;position:relative;transition:transform .12s var(--ease-out),box-shadow .18s}
+.big b{font-size:14px}.big small{font-size:11px;color:var(--muted)}
+.big.hot{background:var(--c-primary);border-color:var(--c-primary);color:#fff}.big.hot small{color:#DCE4F7}
+.big:active{transform:scale(.97)}
+@media(hover:hover){.big:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(15,54,157,.10)}}
+.pin{position:absolute;top:4px;inset-inline-start:6px;font-size:11px}
+.rest{border:1px solid var(--line);border-radius:14px;background:#FBFCFE}
+.rest>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--c-primary)}
+.rest>summary::-webkit-details-marker{display:none}
+.rest>summary .cnt{background:#EEF2FB;color:var(--c-primary);border-radius:999px;padding:0 8px;font-size:12px}
+.rest>summary .chev{margin-inline-start:auto;transition:transform .24s var(--ease-out)}
+.rest[open]>summary .chev{transform:rotate(180deg)}
+.rest-body{padding:0 12px 12px;display:grid;gap:8px}
+.rest-head{display:flex;gap:8px;align-items:center}
+.rest-head input{flex:1;min-width:0;font:inherit;border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px}
+.rest-list{display:flex;flex-wrap:wrap;gap:6px}
+.rest-list .b[hidden]{display:none}
+.grp{font-size:11px;color:var(--muted);width:100%;margin-top:2px}
+.empty{font-size:12px;color:var(--muted)}
+
+/* reception card */
+.rx{border:1px solid rgba(15,54,157,.14);border-radius:14px;padding:12px;display:grid;gap:10px;background:#fff}
+.rx-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.rx-top b{font-size:15px}
+.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#F1F4F8;color:#525B6F;white-space:nowrap}
+.chip.wait{background:#FFF3E0;color:#8A4B00}.chip.ok{background:#E6F8F9;color:#00737B}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.old-more{border:1px dashed #C9D3E6;border-radius:10px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;background:#FAFBFD}
+.label-before{font-size:12px;font-weight:700;color:var(--c-negative)}.label-after{font-size:12px;font-weight:700;color:#00737B}
+
+/* duplicate file */
+.match{border:2px solid var(--c-positive);border-radius:14px;padding:12px;display:grid;gap:8px;background:#F2FBFC}
+.match .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.ph{direction:ltr;unicode-bidi:isolate}
+.field{display:grid;gap:4px;font-size:13px}
+.field input{font:inherit;border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px}
+.today{display:flex;flex-wrap:wrap;gap:6px}
+.today .b{font-size:12px;min-height:32px}
+
+/* monthly */
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;border-bottom:1px solid #EEF1F6;text-align:start;vertical-align:middle}th{color:var(--muted);font-weight:400;font-size:12px}
+.tw{overflow-x:auto}
+.up{color:#00737B;font-weight:700}.down{color:#B8461A;font-weight:700}
+.dec{display:flex;gap:6px;flex-wrap:wrap}
+.dec .b.on{background:var(--c-positive);border-color:var(--c-positive);color:#fff}
+.dec .b.no{background:#F1F4F8}
+.roles td:first-child{font-weight:700;white-space:nowrap}
+.q{display:grid;gap:8px;counter-reset:q}
+.q p{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#FBFCFE}
+.note{font-size:12px;background:#FFF8EC;border:1px solid #F7DDB0;border-radius:10px;padding:8px 10px;margin:0}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.wrap{padding:16px;gap:12px}}
+@media(max-width:520px){.top4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<span class="tagx">تصور — مش متنفذ لسه</span>
+<h1>ترتيب الزراير حسب الاستخدام</h1>
+<p class="sub">الأكتر استخدام قدام عينك، والأقل استخدام في «⋯ المزيد» — موجود وبيتفتح بضغطة ومعاه بحث. ولا زرار بيتشال.</p>
+
+<!-- 1 -->
+<section class="card" id="pattern">
+ <h2><span class="step">1</span>الشكل الثابت لأي شاشة ولأي دور</h2>
+ <p class="muted">نفس الشكل في كل مكان: شريط «الأكتر استخدام» (4 زراير كبار) وتحته «⋯ المزيد» مقفولة. جرّب تفتحها وتكتب.</p>
+ <div class="top4">
+  <button class="big hot" type="button"><b>حجز موعد</b><small>419 مرة</small></button>
+  <button class="big" type="button"><b>تاب العمليات</b><small>310 مرة</small></button>
+  <button class="big" type="button"><b>وصل</b><small>من الهيت ماب</small></button>
+  <button class="big" type="button" title="مثبّت بأمر المالك"><span class="pin">📌</span><b>تقفيل الوردية</b><small>مثبّت</small></button>
+ </div>
+ <details class="rest" data-rest>
+  <summary>⋯ المزيد <span class="cnt">10</span><span class="chev">▾</span></summary>
+  <div class="rest-body">
+   <div class="rest-head"><input type="search" placeholder="اكتب اسم الزرار… (مثلاً: خصم، باكج، مستندات)" data-rest-search aria-label="بحث في باقي الزراير"><button class="x" type="button" data-rest-close aria-label="قفل">✕</button></div>
+   <div class="rest-list" data-rest-list>
+    <span class="grp">بيستخدم أحياناً</span>
+    <button class="b" type="button">تعديل الحجز</button><button class="b" type="button">لم يحضر</button><button class="b" type="button">خصم على الزيارة</button><button class="b" type="button">مستندات المريض</button>
+    <span class="grp">نادراً</span>
+    <button class="b" type="button">إلغاء التأكيد</button><button class="b" type="button">خصم من باكج المريض</button><button class="b" type="button">المرشِّح</button><button class="b" type="button">لم يرد</button><button class="b d" type="button">إلغاء الحجز</button><button class="b" type="button">طباعة QR</button>
+   </div>
+   <p class="empty" data-rest-empty hidden>مفيش زرار بالاسم ده هنا.</p>
+  </div>
+ </details>
+ <ul class="plain muted">
+  <li>الرقم الصغير تحت الزرار بيظهر للمالك والسوبر أدمن بس (للمتابعة) — الموظف شايف اسم الزرار بس.</li>
+  <li>«⋯ المزيد» بتبقى مقسومة «بيستخدم أحياناً» فوق و«نادراً» تحت، والبحث بيتجاهل أ/إ/آ وة/ه وى/ي زي باقي الداشبورد.</li>
+  <li>📌 = زرار مثبّت بأمر المالك: بيفضل في الشريط حتى لو قليل الاستخدام (زي تقفيل الوردية).</li>
+  <li>لو الزرار مش مسموح للدور ده أصلاً، مش بيظهر لا فوق ولا تحت (قاعدة 9) — الترتيب بيغيّر المكان بس مش الصلاحية.</li>
+ </ul>
+</section>
+
+<!-- 2 -->
+<section class="card" id="reception">
+ <h2><span class="step">2</span>أول تطبيق: كارت الحجز في شاشة الريسبشن («إجراءات أخرى» 473 مرة)</h2>
+ <p class="muted">النهارده كل حاجة غير الأساسي جوه «⋯» واحدة فيها لحد 14 زرار، فالموظف بيدوّر. مريم هشام دخلتها 98 مرة من 1478 ضغطة (7%).</p>
+ <div class="grid">
+  <div class="rx">
+   <span class="label-before">دلوقتي</span>
+   <div class="rx-top"><b>أحمد محمود</b><span class="chip wait">محجوز — مش متأكد</span><span class="muted">رقم الملف P-2026-000412 · 11:30</span></div>
+   <div class="acts"><button class="b p" type="button">وصل</button><span class="b">⋯ إجراءات أخرى</span></div>
+   <div class="old-more">
+    <span class="b">تأكيد الحجز</span><span class="b">لم يرد</span><span class="b">تعديل الحجز</span><span class="b">خصم (نقابة / نادي / فيزيتا…)</span><span class="b">المرشِّح</span><span class="b">لم يحضر</span><span class="b">إلغاء الحجز</span><span class="b">ملف المريض</span><span class="b">مستندات المريض</span><span class="b">خصم من باكج المريض</span>
+   </div>
+  </div>
+  <div class="rx">
+   <span class="label-after">المقترح</span>
+   <div class="rx-top"><b>أحمد محمود</b><span class="chip wait">محجوز — مش متأكد</span><span class="muted">رقم الملف P-2026-000412 · 11:30</span></div>
+   <div class="acts">
+    <button class="b p" type="button">وصل</button>
+    <button class="b o" type="button">تأكيد الحجز</button>
+    <button class="b" type="button">تعديل الحجز</button>
+    <button class="b" type="button">ملف المريض</button>
+   </div>
+   <details class="rest" data-rest>
+    <summary>⋯ المزيد <span class="cnt">6</span><span class="chev">▾</span></summary>
+    <div class="rest-body">
+     <div class="rest-head"><input type="search" placeholder="اكتب اسم الزرار…" data-rest-search aria-label="بحث في باقي الزراير"><button class="x" type="button" data-rest-close aria-label="قفل">✕</button></div>
+     <div class="rest-list" data-rest-list>
+      <button class="b" type="button">خصم (نقابة / نادي / فيزيتا…)</button><button class="b" type="button">لم يرد</button><button class="b" type="button">مستندات المريض</button><button class="b" type="button">خصم من باكج المريض</button><button class="b" type="button">المرشِّح</button><button class="b d" type="button">إلغاء الحجز</button><button class="b" type="button">لم يحضر</button>
+     </div>
+     <p class="empty" data-rest-empty hidden>مفيش زرار بالاسم ده هنا.</p>
+    </div>
+   </details>
+  </div>
+ </div>
+ <p class="muted"><b>اللي بيطلع برّه بيتغيّر حسب حالة المريض</b> (نفس الزراير، مكانها بس):</p>
+ <div class="tw"><table>
+  <tr><th>حالة الحجز</th><th>برّه «⋯» (أكتر 3)</th><th>جوه «⋯ المزيد»</th></tr>
+  <tr><td>محجوز ومش متأكد</td><td>تأكيد الحجز · تعديل الحجز · ملف المريض</td><td>لم يرد · خصم · المرشِّح · مستندات · باكج · لم يحضر · إلغاء الحجز</td></tr>
+  <tr><td>محجوز ومتأكد</td><td>تعديل الحجز · خصم · ملف المريض</td><td>إلغاء التأكيد · المرشِّح · مستندات · باكج · لم يحضر · إلغاء الحجز</td></tr>
+  <tr><td>وصل / خلّص</td><td>تحصيل · خصم على الزيارة · ملف المريض</td><td>المرشِّح · خصم من باكج المريض · مستندات · خصم نفس الزيارة</td></tr>
+ </table></div>
+ <p class="note">الترتيب جوه كل حالة مبدئي — قبل التنفيذ الشات الرئيسي بيطلّع عدد ضغطات كل زرار جوه «⋯» من الهيت ماب (الزراير ليها مفتاح ثابت <span dir="ltr">data-rx-action</span>) ونرتّب عليه.</p>
+</section>
+
+<!-- 3 -->
+<section class="card" id="same-file">
+ <h2><span class="step">3</span>«اختيار نفس الملف» (401 مرة) — يبقى أذكى</h2>
+ <p class="muted">النهارده في «حجز موعد» الموظف بيكتب في البحث، تطلع قايمة، يدوس «اختيار نفس الملف». المقترح يوفّر الخطوة دي في أغلب المرات:</p>
+ <div class="grid">
+  <div class="card" style="padding:14px">
+   <b>أ) لو كتب التليفون أو رقم الملف كامل ومطابق لملف واحد</b>
+   <label class="field">بحث بالاسم أو التليفون أو رقم الملف<input type="search" value="01012345678" dir="ltr" aria-label="بحث"></label>
+   <div class="match" data-match>
+    <div class="row"><b>✓ ده نفس المريض</b><span class="chip ok">مطابق تماماً</span></div>
+    <div class="row"><span>منى عبد الرحمن</span><span class="muted">P-2026-000233</span><span class="ph muted">01012345678</span></div>
+    <div class="row"><span class="muted">آخر زيارة: 18 نوفمبر — جلدية</span></div>
+    <div class="acts"><button class="b p" type="button" data-use-file>استخدم الملف ده (Enter)</button><button class="b" type="button" data-other-file>مش هو — دوّر تاني</button></div>
+    <p class="muted" data-use-msg hidden>✓ اتختار ملف منى عبد الرحمن — كمّل الحجز.</p>
+   </div>
+  </div>
+  <div class="card" style="padding:14px">
+   <b>ب) لو الحجز اتفتح من المريض نفسه</b>
+   <p class="muted">من «زراير المريض» أو من كارت الحجز: الملف بيبقى مختار من الأول، والبحث مستخبي ورا زرار.</p>
+   <div class="match" style="border-color:#C9D3E6;background:#F7F9FD">
+    <div class="row"><b>المريض: أحمد محمود</b><span class="muted">P-2026-000412</span><button class="b" type="button" style="margin-inline-start:auto">تغيير المريض</button></div>
+   </div>
+   <b>ج) «مرضى النهارده» فوق البحث</b>
+   <p class="muted">آخر 6 مرضى اتعاملوا مع الريسبشن النهارده — دوسة واحدة بدل البحث (مفيد للمتابعة والحجز التاني لنفس المريض).</p>
+   <div class="today"><button class="b" type="button">منى عبد الرحمن</button><button class="b" type="button">أحمد محمود</button><button class="b" type="button">سارة علي</button><button class="b" type="button">يوسف حسن</button></div>
+  </div>
+ </div>
+ <ul class="plain muted">
+  <li>لو فيه أكتر من ملف بنفس الاسم: القايمة زي ما هي النهارده — مفيش اختيار أوتوماتيك، الموظف هو اللي يختار.</li>
+  <li>لو كتب اسم جديد ومفيش أي تطابق: «إنشاء مريض جديد» بيبقى الزرار الأزرق علطول.</li>
+  <li>زرار «اختيار نفس الملف» القديم فاضل في القايمة زي ما هو (مفيش حاجة بتتشال).</li>
+ </ul>
+</section>
+
+<!-- 4 -->
+<section class="card" id="monthly">
+ <h2><span class="step">4</span>الترتيب بيتحدّث كل شهر — بموافقتك</h2>
+ <p class="muted">أول كل شهر مع التقرير الشهري بيوصلك كارت «اقتراحات ترتيب الزراير». مفيش حاجة بتتحرك من غير «موافق». الشكل للسوبر أدمن والمالك بس:</p>
+ <div class="rx" style="gap:8px">
+  <div class="rx-top"><b>اقتراحات ترتيب ديسمبر — الريسبشن</b><span class="muted">من الهيت ماب 1–30 نوفمبر</span><button class="x" type="button" aria-label="قفل" data-close-card>✕</button></div>
+  <div class="tw"><table>
+   <tr><th>الزرار</th><th>الشاشة</th><th>الضغطات</th><th>الاقتراح</th><th>قرارك</th></tr>
+   <tr><td>تحصيل</td><td>كارت الحجز</td><td>286</td><td class="up">↑ يطلع للشريط</td><td><div class="dec"><button class="b" type="button" data-dec="ok">موافق</button><button class="b" type="button" data-dec="no">لأ</button></div></td></tr>
+   <tr><td>لم يرد</td><td>كارت الحجز</td><td>9</td><td class="down">↓ ينزل «نادراً»</td><td><div class="dec"><button class="b" type="button" data-dec="ok">موافق</button><button class="b" type="button" data-dec="no">لأ</button></div></td></tr>
+   <tr><td>تقفيل الوردية</td><td>الريسبشن</td><td>31</td><td class="down">↓ ينزل «⋯ المزيد»</td><td><div class="dec"><button class="b" type="button" data-dec="ok">موافق</button><button class="b" type="button" data-dec="pin">📌 ثبّته فوق</button></div></td></tr>
+  </table></div>
+  <div class="acts"><button class="b p" type="button" data-all-ok>موافق على الكل</button><span class="muted" data-dec-msg>3 اقتراحات مستنية قرارك.</span></div>
+ </div>
+ <ul class="plain muted">
+  <li>الاقتراح بيطلع لو الزرار اتغيّر مكانه في الترتيب بفرق واضح (مش ضغطتين).</li>
+  <li>اللي ترفضه بيفضل مكانه، واللي تثبّته 📌 مش بيتقترح نزوله تاني لحد ما تشيل التثبيت.</li>
+  <li>كل قرار بيتسجّل (مين وامتى)، وفيه «رجّع الترتيب اللي فات» لو حاجة ما عجبتكش.</li>
+ </ul>
+</section>
+
+<!-- 5 -->
+<section class="card" id="roles">
+ <h2><span class="step">5</span>الشريط المقترح لكل دور (من أرقام آخر 3 أسابيع)</h2>
+ <div class="tw"><table class="roles">
+  <tr><th>الدور</th><th>«الأكتر استخدام» فوق</th><th>📌 مثبّت مقترح</th></tr>
+  <tr><td>الريسبشن</td><td>حجز موعد · وصل · تحصيل · العمليات</td><td>تقفيل الوردية</td></tr>
+  <tr><td>التمريض</td><td>مهامي · بحث مريض · زيارات المريض · تنفيذ</td><td>صرف مستلزمات</td></tr>
+  <tr><td>الحسابات</td><td>الخزائن · الورديات · الصرف · المستحقات</td><td>مراجعة الوردية</td></tr>
+  <tr><td>المدير العام</td><td>المهام · الاعتمادات · إضافة طبيب</td><td>طلبات مستنية موافقتك</td></tr>
+  <tr><td>موظف الصفحات</td><td>اعتمد وانشر · اقترح رد · الليدز</td><td>—</td></tr>
+ </table></div>
+ <p class="muted">«حفظ» و«رجوع» و«إغلاق» و«إلغاء» و«تأكيد» من أكتر الزراير، بس دول جوه النوافذ ومكانهم ثابت — مش بيدخلوا في الترتيب. و«رجوع» فضل أقصى اليمين زي قرارك.</p>
+</section>
+
+<!-- 6 -->
+<section class="card" id="order">
+ <h2><span class="step">6</span>ترتيب التنفيذ لو وافقت</h2>
+ <ul class="plain">
+  <li><b>المرحلة 1:</b> كارت الحجز في الريسبشن (رقم 2) + «اختيار نفس الملف» الأذكى (رقم 3).</li>
+  <li><b>المرحلة 2:</b> نفس الشكل في شاشات التمريض والحسابات والمدير العام وموظف الصفحات.</li>
+  <li><b>المرحلة 3:</b> كارت «اقتراحات ترتيب الزراير» الشهري + 📌 التثبيت.</li>
+ </ul>
+ <p class="muted">كل مرحلة: الزراير بتتداس في اختبار بالدور الحقيقي، ودليل الشرح بيتحدّث، ومفيش زرار بيتشال.</p>
+</section>
+</div>
+<script>
+(function(){
+ function norm(v){return String(v||'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'');}
+ document.querySelectorAll('[data-rest]').forEach(function(box){
+  var input=box.querySelector('[data-rest-search]'),list=box.querySelector('[data-rest-list]'),empty=box.querySelector('[data-rest-empty]');
+  input.addEventListener('input',function(){var q=norm(input.value),n=0;list.querySelectorAll('.b').forEach(function(b){var ok=!q||norm(b.textContent).indexOf(q)!==-1;b.hidden=!ok;if(ok)n++;});list.querySelectorAll('.grp').forEach(function(g){g.hidden=!!q;});empty.hidden=n>0;});
+  box.querySelector('[data-rest-close]').addEventListener('click',function(){box.open=false;input.value='';input.dispatchEvent(new Event('input'));});
+  box.addEventListener('toggle',function(){if(box.open)setTimeout(function(){input.focus();},50);});
+ });
+ var use=document.querySelector('[data-use-file]');use.addEventListener('click',function(){document.querySelector('[data-use-msg]').hidden=false;});
+ document.querySelector('[data-other-file]').addEventListener('click',function(){document.querySelector('[data-match]').style.opacity='.5';});
+ var msg=document.querySelector('[data-dec-msg]');
+ function left(){var n=0;document.querySelectorAll('#monthly .dec').forEach(function(d){if(!d.querySelector('.on,.no'))n++;});msg.textContent=n?n+' اقتراحات مستنية قرارك.':'✓ اتسجّلت قراراتك — الترتيب الجديد بيبدأ من بكرة.';}
+ document.querySelectorAll('[data-dec]').forEach(function(b){b.addEventListener('click',function(){var g=b.parentNode;g.querySelectorAll('.b').forEach(function(x){x.classList.remove('on','no');});b.classList.add(b.dataset.dec==='no'?'no':'on');left();});});
+ document.querySelector('[data-all-ok]').addEventListener('click',function(){document.querySelectorAll('#monthly .dec').forEach(function(d){if(!d.querySelector('.on,.no'))d.querySelector('[data-dec="ok"]').classList.add('on');});left();});
+ document.querySelector('[data-close-card]').addEventListener('click',function(){this.closest('.rx').style.display='none';});
+})();
+</script>
+</body></html>
