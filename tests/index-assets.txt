@@ -137,6 +137,7 @@ assets/css/workforce-prices.css
 assets/css/workspace-navigation.css
 assets/js/app.js
 assets/js/approvals-banner.js
+assets/js/arrival-collect.js
 assets/js/auth.js
 assets/js/auto-booking-requests.js
 assets/js/back-nav.js
