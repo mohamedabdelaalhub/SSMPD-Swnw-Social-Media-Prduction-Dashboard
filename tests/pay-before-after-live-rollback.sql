@@ -447,6 +447,9 @@ end $$;
 -- 8) later «حصّل» → whoever collects (Mazen's shift), the row moves to «اتدفعت»
 do $$ declare f pb_fx; err text := 'ok'; ids jsonb; owed numeric; pay clinic_reception.payments%rowtype; l jsonb;
 begin select * into f from pb_fx; if f.v1 is null then return; end if;
+  -- the deferred amount is paid on a later day in real life: age this txn's prepay receipt so the «same amount within 2 minutes»
+  -- guard (20261127110000) does not take it for a double click (same pattern as tests/collect-once-live-rollback.sql)
+  update clinic_reception.payments set created_at = created_at - interval '10 minutes' where workspace_id = f.w and patient_id = f.p1 and reference = f.ref || '-PRE';
   owed := clinic_reception.visit_owed(f.v1);
   select jsonb_agg(i.id order by i.created_at) into ids from clinic_reception.invoices i where i.visit_id = f.v1 and clinic_reception.due(i.id) > 0;
   execute 'set local role authenticated';
