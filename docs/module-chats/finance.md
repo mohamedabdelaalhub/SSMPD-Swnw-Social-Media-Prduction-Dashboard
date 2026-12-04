@@ -313,11 +313,11 @@
 - #1076: «طلب صرف من الدرج» opens from any screen.
 - #1077: review of the «درجي» buttons (`tests/drawer-every-tile-ui.cjs`, 20 buttons as reception).
 
-**Open (last updated 2026-12-01, probably dirty against main)**
-- **#1049** PR2: the reception tab without amounts. Mig `20261201150000`, dry-run `money-scope-reception-live-rollback.sql`.
-- **#1050** PR2b: base #1049 (move it to main after #1049 merges). It removes doctor and platform shares from reception. Mig `20261201160000`, CI unstable.
-- **#1051** PR3: ads spend and cost for money roles only. Mig `20261201170000`.
-- **#1053** PR4: the contracts manager sees rates only, plus flags for inventory, HR and price lists. Mig `20261201180000`.
+**Open (rebuilt on main 2026-12-04; new migration numbers in the table below)**
+- **#1049** PR2: the reception tab without amounts. dry-run `money-scope-reception-live-rollback.sql`.
+- **#1050** PR2b: base #1049 (move it to main after #1049 merges). It removes doctor and platform shares from reception. Its dry-run needs PR2 first.
+- **#1051** PR3: ads spend and cost for money roles only.
+- **#1053** PR4: the contracts manager sees rates only, plus flags for inventory, HR and price lists.
   - It wraps the functions and saves the originals in `public.money_scope_contracts_saved`.
   - RPC `contracting_hub_rows`.
 - Live check by main chat 7 (2026-12-04 19:07Z): **only PR1 is live.**
