@@ -2,7 +2,7 @@
 -- and reports. One company (one CR, one tax card), separate branches. The branches ARE the existing public.inventory_branches (the same
 -- list as «بيانات الشركة والفروع» / inventory / org documents / reports center, which already link clinic_reception.workspaces.branch_id):
 -- «الفرع الرئيسي - حدائق الأهرام» (00000000-…0002, default — all existing data) + «زمزم» and «إدارة المجموعة» (group overhead) added
--- as rows there. Other existing branches (e.g. Kazan mall) stay as they are, numbering off until the owner decides.
+-- as rows there. Other existing branches (e.g. Kazan mall) stay exactly as they are, with no finance setup (owner 2026-12-04).
 -- CR / tax card come from public.org_company, licence numbers from public.org_documents (doc_type 'license'), managed in the existing
 -- super_admin tab — nothing duplicated. Owner 2026-12-04: «كل فرع ليه خزنته الرئيسية وبعد كده هنعمل خزينة
 -- رئيسية للمجموعة وخزينة رئيسية للشركة الام» → one main treasury PER BRANCH (group office / parent company are branch rows too).
@@ -50,14 +50,14 @@ insert into public.branch_settings(branch_id, kind, license_label, doc_prefix, i
   ('00000000-0000-4000-8000-000000000002','branch','رقم ترخيص العيادات',null,true,1),
   ('b0000000-0000-4000-8000-000000000002','branch','رقم ترخيص المستشفى','ZM',false,2),
   ('b0000000-0000-4000-8000-000000000003','group_office','رقم الترخيص','GR',false,3);
--- every other existing branch (e.g. Kazan mall) is a plain branch with no numbering yet
-insert into public.branch_settings(branch_id) select id from public.inventory_branches on conflict do nothing;
+-- Other existing branches (e.g. Kazan mall, owner 2026-12-04 «سيبك من كازان دلوقتي») get NO finance setup: no settings row, so they are
+-- not in the finance branch list, selector, treasuries, numbering or reports. Adding one later = one branch_settings row.
 
 -- private, read through SECURITY DEFINER functions only
 create view clinic_finance.branch_list as
   select b.id, b.name as name_ar, b.active, coalesce(s.kind,'branch') as kind, coalesce(s.license_label,'رقم الترخيص') as license_label,
          s.doc_prefix, coalesce(s.is_default,false) as is_default, coalesce(s.sort,50) as sort
-  from public.inventory_branches b left join public.branch_settings s on s.branch_id = b.id;
+  from public.inventory_branches b join public.branch_settings s on s.branch_id = b.id;
 revoke all on clinic_finance.branch_list from public, anon, authenticated;
 
 create table public.admin_branches (admin_id uuid not null references public.admins(id), branch_id uuid not null references public.inventory_branches(id), primary key (admin_id, branch_id));

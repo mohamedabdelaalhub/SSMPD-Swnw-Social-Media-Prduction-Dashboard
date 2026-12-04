@@ -41,8 +41,9 @@ await as(2);await assert.rejects(()=>call('branch_doc_no',[ZM,'INV']),/permissio
 // ── visibility: staff = own branch only; owner/GM = all ──
 let ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO]);assert.equal(ctx.can_switch,false);assert.equal(ctx.active_branch_id,SONO);assert.equal(ctx.company.tax_number,'758-688-423');assert.equal(ctx.branches[0].license_no,'LIC-HA-7');assert.equal(ctx.company.group_name_ar,'مجموعة سونو الطبية');
 await assert.rejects(()=>call('set_active_branch',[ZM]),/صلاحية/);await assert.rejects(()=>call('branches_admin',['set_admin_branches',{admin_id:id(2),branch_ids:[ZM]}]),/صلاحية/);
-await as(1);ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO,ZM,GR,KZ],'Kazan kept as an existing branch');assert.equal(ctx.can_switch,true);assert.equal(ctx.active_branch_id,null);
-await assert.rejects(()=>owner(`select public.branch_doc_no('${KZ}','INV')`),/ترقيم/,'Kazan numbering off until the owner decides');
+await as(1);ctx=await call('branches_context');assert.deepEqual(ctx.branches.map(b=>b.id),[SONO,ZM,GR],'Kazan has no finance setup');assert.equal(ctx.can_switch,true);assert.equal(ctx.active_branch_id,null);
+await assert.rejects(()=>owner(`select public.branch_doc_no('${KZ}','INV')`),/غير موجود/,'no numbering for Kazan');
+assert.equal((await owner(`select count(*)::int n from public.inventory_branches where id='${KZ}' and name='فرع مول كازان'`))[0].n,1,'Kazan row untouched');await as(1);await assert.rejects(()=>call('set_active_branch',[KZ]),/صلاحية/);
 assert.equal((await owner(`select count(*)::int n from public.inventory_branches where name in('زمزم','إدارة المجموعة')`))[0].n,2,'Zamzam + group office added to the existing branch list');
 // ── one main treasury per branch ──
 ctx=await call('set_active_branch',[ZM]);assert.equal(ctx.active_branch_id,ZM);
