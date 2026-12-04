@@ -234,6 +234,9 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
   periods; notification in the employee's bell; extra day paid at `absence_day` when worked.
 - Employee debt: one month or instalments; approved by the finance manager or the owner, not the requester.
 - Staff discount: the employee and first-degree relatives, max 40 %, supplies at their price.
+- Automatic nurse contracts (2026-12-04, finance trigger): head nursing gets the same set as any
+  nurse — «ايوة يتعملها عقد زي بقية الممرضين». Nurse = role `nursing` or `head_nursing`, primary
+  or extra.
 - Mockup first, owner approval before any implementation.
 
 ## Tests
