@@ -27,7 +27,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  const rw=fs.readFileSync('assets/js/reception-workspace.js','utf8'),m0=rw.indexOf('function modal(title,body,save,onSaved,opts)'),m1=rw.indexOf('function guideKey()');
  w.eval('var host=null;function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c];});}function friendly(e){return e;}async function load(){}'+rw.slice(m0,m1)+';window.__modal=modal;');
  w.crypto.randomUUID=w.crypto.randomUUID||(()=>'k'+Math.random());
- w.eval(fs.readFileSync('assets/js/employee-debt.js','utf8'));const E=w.SSMPDEmployeeDebt;
+ w.eval(fs.readFileSync('assets/js/hr/employee-debt.js','utf8'));const E=w.SSMPDEmployeeDebt;
  assert.ok(se._emd,'hooked into the reception decorate chain');
  assert.equal(w.SSMPDFinanceControls.panel('reports',{},{}),'<p>prior:reports</p>','other finance tabs untouched');
  let loads=0;const ctx={host:d.getElementById('host'),workspace:'ws-live',data:{workspace:{mode:'live'}},modal:w.__modal,load:()=>{loads++;}};

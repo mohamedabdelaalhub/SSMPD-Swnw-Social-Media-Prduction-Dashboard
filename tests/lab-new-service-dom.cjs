@@ -37,7 +37,7 @@ function boot(withFeature) {
     if (fn === 'lab_links_command') return { data: { ok: true } };
     return { error: { message: 'unexpected ' + fn } };
   } } };
-  w.eval(fs.readFileSync('assets/js/workforce-prices.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/workforce-prices.js', 'utf8'));
   w.SSMPDContractPrices = { render: (el) => { el.innerHTML = '<p data-lists>x</p>'; } };
   w.eval(fs.readFileSync('assets/js/lab-link-review.js', 'utf8'));
   return { w, d, calls, toasts, state, sreq };

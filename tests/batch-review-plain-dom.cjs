@@ -7,7 +7,7 @@ const services=[{id:'s1',name:'كشف باطنة',canonical_code:'S1',category:'
 const l={id:'l',name:'قائمة أسعار نقابة اختبار',status:'draft',created_by:'owner',can_edit:true,revision:9,version:1,issue_year:2026,application_year:2026},batch={id:'b',list_id:'l',status:'draft',revision:2,filename:'نقابة.xlsx',operation:'append',rows};
 const data={lists:[l],items,sections:[],contracts:[],services,aliases:[],proposals:[]};
 w.SSMPDDb={client:{rpc:async(fn,args)=>{if(fn==='price_lists_workspace')return {data};if(fn==='price_import_workspace')return {data:{batches:[batch],audit:[]}};calls.push(Object.assign({fn},args));if(fn==='price_service_mapping_command'){if(failReview&&calls.filter(c=>c.fn===fn).length===failReview)return {error:{message:'السطر مرفوض للاختبار'}};return {data:{list_revision:20+calls.length,batch_revision:30+calls.length}};}return {data:'ok'};}}};
-for(const n of ['workforce-prices','contracts/price-import-reader','service-mapping-review','service-search-picker','contracts/contract-price-workspace'])w.eval(fs.readFileSync('assets/js/'+n+'.js','utf8'));
+for(const n of ['hr/workforce-prices','contracts/price-import-reader','service-mapping-review','service-search-picker','contracts/contract-price-workspace'])w.eval(fs.readFileSync('assets/js/'+n+'.js','utf8'));
 const tick=async()=>{for(let i=0;i<5;i++)await new Promise(r=>setTimeout(r,0));};w.SSMPDContractPrices.render(d.querySelector('main'),'center');await tick();d.querySelector('[data-pi=open]').click();await tick();d.querySelector('[data-pi=batch]').click();await tick();
 return {w,d,calls,tick,reviewOpened:()=>reviewOpened,dom};}
 const row=(o)=>Object.assign({name:'بند',code:'',category:'',unit:'',price:100,row:2,sheet:'ملف',service_id:'',confirmed:false},o);

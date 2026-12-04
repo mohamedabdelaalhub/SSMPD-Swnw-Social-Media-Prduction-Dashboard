@@ -22,7 +22,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
     if (fn === 'hr_insurance_deduction') return { data: { insurance: 0, items: [] } };
     if (fn === 'hr_tax_amount') { taxArgs.push(args); return { data: mode === 'notax' ? { found: false, tax: 0 } : { found: true, tax: 120, reference: 'مستند' } }; }
     return { data: { rules: [], adjustments: [], devices: [], imports: [], services: [] } }; } } };
-  for (const f of ['workforce-prices', 'hr-payroll-workspace', 'hr-tax', 'hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['hr/workforce-prices', 'hr/hr-payroll-workspace', 'hr/hr-tax', 'hr/hr-navigation']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const host = d.querySelector('main');
   w.SSMPDHumanResources.render(host); await tick();
   const tab = d.querySelector('[data-hr-open=tax]'); assert(tab && tab.textContent === 'ضريبة الدخل'); assert.equal(wsArgs.length, 0, 'lazy');

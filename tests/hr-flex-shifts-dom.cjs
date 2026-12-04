@@ -43,7 +43,7 @@ function calendar(opts) {
   } };
   w.SSMPDToast = { show(m) { (w.__t = w.__t || []).push(m); } };
   w.confirm = () => true; fixClock(w);
-  w.eval(fs.readFileSync('assets/js/hr-work-schedule.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/hr/hr-work-schedule.js', 'utf8'));
   return { w, d, calls, Q, DR, NW, REST };
 }
 (async () => {

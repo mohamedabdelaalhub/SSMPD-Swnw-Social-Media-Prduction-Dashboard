@@ -43,7 +43,7 @@ async function boot(role,status){
  const R=new JSDOM('',{runScripts:'outside-only'}).window;R.eval(read('roles'));
  assert.equal(R.SSMPDRoles.canApproveContracts({role:'super_admin'}),true);assert.equal(R.SSMPDRoles.canApproveContracts({role:'reception',roles:['reception','financial_manager']}),true);
  for(const role of ['general_manager','contract_manager','accountant'])assert.equal(R.SSMPDRoles.canApproveContracts({role}),false,role);
- for(const f of ['contracts/contract-price-workspace','workforce-prices'])assert(!/l\.status==='pending'&&l\.created_by!==owner/.test(read(f)),f+' review button no longer depends on another reviewer');
+ for(const f of ['contracts/contract-price-workspace','hr/workforce-prices'])assert(!/l\.status==='pending'&&l\.created_by!==owner/.test(read(f)),f+' review button no longer depends on another reviewer');
  assert(/canApproveContracts[^;]*data-approve-link/.test(read('contracts/price-list-governance')),'link approval button gated by role');
  console.log('PASS contract activation DOM: super_admin and financial_manager activate with no terms/document via contracting_contract_activate; contract manager, general manager and accountant see no activate button or active status; review/link buttons gated by role; expired/rejected contracts show no activate button.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
