@@ -16,7 +16,7 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
     admin_id uuid unique, full_name text, kind text default 'employee', status text default 'active', created_by uuid);
   create table clinic_finance.doctor_contracts(id uuid primary key default gen_random_uuid(), doctor_key text, doctor_name text, service_scope text,
     valid_from date, valid_to date, rate numeric, basis text, base_scope text, deduction text, refund_policy text, reference text, status text default 'pending',
-    payload jsonb, created_by uuid, token uuid, created_at timestamptz default clock_timestamp(), fee_kind text default 'percent');
+    payload jsonb, created_by uuid, token uuid, created_at timestamptz default clock_timestamp(), fee_kind text default 'percent', ended_at timestamptz);
   create table clinic_finance.audit(id bigint generated always as identity, actor uuid not null, action text, entity_id uuid, detail jsonb default '{}');`);
   const REF = 'تمريض منزلي — ممرض/ة لوحده 20% — قرار المالك 2026-11-20';
   const q = async (s, p) => (await db.query(s, p)).rows;
@@ -30,7 +30,11 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   const M = fs.readFileSync('supabase/migrations/20261205250000_nurse_contracts_auto.sql', 'utf8');
   await db.exec(M);
   const tpl = await q(`select scope, rate::float from clinic_finance.nurse_contract_template order by scope`);
-  assert.deepEqual(tpl.map(r => r.scope), ['0000180', '0000181', 'NUR-F61284'], 'seeded from the live reference set only');
+  const ER = fs.readFileSync('supabase/migrations/20261205250000_nurse_contracts_auto.sql', 'utf8').match(/from \(values (.*?)\) v\(scope\)/s)[1].match(/'\d+'/g).map(x => x.slice(1, -1));
+  assert.equal(ER.length, 49, 'the 49 ER nursing scopes');
+  assert.deepEqual(tpl.map(r => r.scope), [...new Set(['0000180', '0000181', 'NUR-F61284', ...ER])].sort(), 'live reference set + the ER scopes, nothing else (the heart contract is not taken)');
+  const T = tpl.length;
+  assert.ok((await q(`select bool_and(rate = 20 and basis = 'performed' and deduction = 'none') ok from clinic_finance.nurse_contract_template`))[0].ok, 'ER rows copy the 0000180 terms');
   const pend = async code => (await q(`select service_scope, status, created_by, payload->>'scope' ps, token is not null tk, valid_from = (now() at time zone 'Africa/Cairo')::date vf from clinic_finance.doctor_contracts where doctor_key = $1 order by service_scope`, [code]));
   // 1) role change to nursing (as the super admin in the panel) → 3 pending requests, maker = the super admin
   const n2 = await mk('reception');
@@ -38,27 +42,32 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   await q(`select set_config('request.jwt.claim.sub', $1, false)`, [sa.user_id]);
   await q(`update public.admins set role = 'nursing' where id = $1`, [n2.aid]);
   let r = await pend(n2.code);
-  assert.deepEqual(r.map(x => x.service_scope), ['0000180', '0000181', 'NUR-F61284']);
+  assert.equal(r.length, T); assert.ok(['0000180', '0000181', 'NUR-F61284', '0000172'].every(c => r.some(x => x.service_scope === c)));
   assert.ok(r.every(x => x.status === 'pending' && x.created_by === sa.id && x.ps === x.service_scope && x.tk && x.vf));
   // re-trigger: no duplicates
   await q(`update public.admins set active = false where id = $1`, [n2.aid]); await q(`update public.admins set active = true where id = $1`, [n2.aid]);
   await q(`update clinic_people.people set status = 'active' where code = $1`, [n2.code]);
-  assert.equal((await pend(n2.code)).length, 3, 'repeat files nothing');
+  assert.equal((await pend(n2.code)).length, T, 'repeat files nothing');
   // 2) extra role 'nursing' → files; head_nursing → nothing
   const n3 = await mk('page_manager'); await q(`insert into public.admin_extra_roles values ($1, 'nursing')`, [n3.aid]);
-  assert.equal((await pend(n3.code)).length, 3, 'extra nursing role counts');
+  assert.equal((await pend(n3.code)).length, T, 'extra nursing role counts');
   const n4 = await mk('reception'); await q(`select set_config('request.jwt.claim.sub', $1, false)`, [sa.user_id]); await q(`update public.admins set role = 'head_nursing' where id = $1`, [n4.aid]);
-  assert.equal((await pend(n4.code)).length, 3, 'head_nursing counts (owner 2026-12-04)');
-  const n4b = await mk('designer'); await q(`insert into public.admin_extra_roles values ($1, 'head_nursing')`, [n4b.aid]); assert.equal((await pend(n4b.code)).length, 3, 'extra head_nursing counts');
+  assert.equal((await pend(n4.code)).length, T, 'head_nursing counts (owner 2026-12-04)');
+  const n4b = await mk('designer'); await q(`insert into public.admin_extra_roles values ($1, 'head_nursing')`, [n4b.aid]); assert.equal((await pend(n4b.code)).length, T, 'extra head_nursing counts');
   // 3) hire: people inserted 'needs_setup' / 'unclassified' → nothing; HR completes → files; maker = people.created_by when no login
   await q(`select set_config('request.jwt.claim.sub', '', false)`);
   const n5 = await mk('nursing', 'needs_setup', 'unclassified'); assert.equal((await pend(n5.code)).length, 0, 'preliminary file → nothing');
   await q(`update clinic_people.people set status = 'active', kind = 'employee' where code = $1`, [n5.code]);
-  r = await pend(n5.code); assert.equal(r.length, 3); assert.ok(r.every(x => x.created_by === gm.id), 'maker = people.created_by');
+  r = await pend(n5.code); assert.equal(r.length, T); assert.ok(r.every(x => x.created_by === gm.id), 'maker = people.created_by');
   // the existing reference nurse: has everything → nothing
-  await q(`update clinic_people.people set status = 'active' where code = $1`, [nurse1.code]); assert.equal((await pend(nurse1.code)).length, 3);
+  await q(`update clinic_people.people set status = 'active' where code = $1`, [nurse1.code]); assert.equal((await pend(nurse1.code)).length, 3, 'same status → trigger does not fire');
+  await q(`update clinic_people.people set status = 'on_leave' where code = $1`, [nurse1.code]); assert.equal((await pend(nurse1.code)).length, T, 'status change → the missing ER scopes are filed');
+  // a rejected scope is never re-filed
+  await q(`update clinic_finance.doctor_contracts set status = 'rejected' where doctor_key = $1 and service_scope = '0000172'`, [nurse1.code]);
+  await q(`update clinic_people.people set status = 'active' where code = $1`, [nurse1.code]);
+  assert.equal((await q(`select count(*)::int n from clinic_finance.doctor_contracts where doctor_key = $1 and service_scope = '0000172'`, [nurse1.code]))[0].n, 1, 'rejected 0000172 not re-filed');
   // audit
-  assert.equal((await q(`select count(*)::int n from clinic_finance.audit where action = 'nurse_contracts_auto'`))[0].n, 5);
+  assert.equal((await q(`select count(*)::int n from clinic_finance.audit where action = 'nurse_contracts_auto'`))[0].n, 6);
   // 4) a failure inside never blocks the HR write
   await db.exec(`alter table clinic_finance.audit alter column actor set data type uuid; alter table clinic_finance.audit add constraint no_ins check (action <> 'nurse_contracts_auto') not valid;`);
   const n6 = await mk('reception'); await q(`update public.admins set role = 'nursing' where id = $1`, [n6.aid]);
@@ -69,12 +78,12 @@ const { PGlite } = require('@electric-sql/pglite'); const fs = require('fs'); co
   await db.exec(`grant usage on schema clinic_finance, clinic_people, auth to authenticated; grant select on all tables in schema public to authenticated;`);
   const as = async (u, sql, p) => { await q(`select set_config('request.jwt.claim.sub', $1, false)`, [u]); await db.exec('set role authenticated');
     try { return (await db.query(sql, p)).rows; } finally { await db.exec('reset role'); } };
-  assert.equal((await as(gm.user_id, `select public.clinic_finance_nurse_template('list') r`))[0].r.rows.length, 3);
+  assert.equal((await as(gm.user_id, `select public.clinic_finance_nurse_template('list') r`))[0].r.rows.length, T);
   await assert.rejects(as(gm.user_id, `select public.clinic_finance_nurse_template('set', '{"scope":"0000172","rate":20,"valid_to":"2027-12-31","reference":"x y z"}')`), /السوبر أدمن/);
-  await as(sa.user_id, `select public.clinic_finance_nurse_template('set', '{"scope":"0000172","rate":20,"valid_to":"2027-12-31","reference":"اختبار قايمة"}')`);
+  await as(sa.user_id, `select public.clinic_finance_nurse_template('set', '{"scope":"0000999","rate":20,"valid_to":"2027-12-31","reference":"اختبار قايمة"}')`);
   await as(sa.user_id, `select public.clinic_finance_nurse_template('off', '{"scope":"0000181"}')`);
   const ra = (await as(sa.user_id, `select public.clinic_finance_nurse_template('run_all') r`))[0].r;
-  assert.equal(ra.filed, 9, 'run_all: the new scope for the 6 nurses that had the set + 0000180 / NUR / 0000172 for the nurse whose first attempt failed (0000181 is off)');
+  assert.equal(ra.filed, 6 + T, 'run_all: the new scope 0000999 for the 6 nurses with the full set + every active scope (all but 0000181, plus 0000999) for the nurse whose first attempt failed');
   assert.ok(!(await pend(n2.code)).some(x => x.service_scope === '0000181' && x.status !== 'pending'), 'off keeps existing requests');
   await assert.rejects(as(n2.user_id, `select public.clinic_finance_nurse_template('list')`), /no/);
   // 6) applied twice → refused; rollback; re-apply

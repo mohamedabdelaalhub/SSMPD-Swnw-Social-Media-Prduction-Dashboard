@@ -2,6 +2,7 @@
 -- filed by it stay (ordinary requests: the reviewer approves or rejects them in «الحسابات ← الأطباء»).
 begin;
 drop trigger zz_nurse_contracts_auto on clinic_people.people;
+drop trigger zz_nurse_contracts_auto_upd on clinic_people.people;
 drop trigger zz_nurse_contracts_auto on public.admins;
 drop trigger zz_nurse_contracts_auto on public.admin_extra_roles;
 drop function public.clinic_finance_nurse_template(text, jsonb);

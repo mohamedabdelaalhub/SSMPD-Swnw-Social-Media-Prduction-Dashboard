@@ -11,7 +11,12 @@
 --   Nothing becomes active here: a DIFFERENT finance account approves in «الحسابات ← الأطباء» (contract_review / «اعتماد الكل»).
 --   Maker = my_admin_id() → the person's people.created_by (the HR admin on a hire) → the first active primary super admin.
 --   head_nursing counts too (owner 2026-12-04 to the HR chat: «ايوة يتعملها عقد زي بقية الممرضين»). Becoming a non-nurse files / ends nothing.
--- * Triggers (AFTER, never block HR): clinic_people.people INSERT / UPDATE OF admin_id, status, kind; public.admins UPDATE OF role,
+-- * Plus the in-clinic ER nursing services (owner 2026-12-04 «٢٠٪ … للطوارئ»: injections, cannula, IV, nebulizer, measurements, casts and
+--   the like — 49 scopes, the list in scripts/sql/nursing-er-contracts-2026-12-04.sql / PR #1124) at the SAME terms as the seeded 0000180
+--   row, reference «طوارئ بواسطة التمريض — 20% — قرار المالك 2026-12-04».
+-- * A scope the person had REJECTED or ENDED is never re-filed automatically (HR review: a profile save must not re-open it).
+-- * Triggers (AFTER, never block HR): clinic_people.people INSERT, and UPDATE OF admin_id, status, kind only when one of them really
+--   CHANGED (hr_command('person') lists them in every SET); public.admins UPDATE OF role,
 --   active (to nursing / head_nursing); public.admin_extra_roles INSERT (nursing / head_nursing). Any error becomes a WARNING so a hire / role change always saves.
 -- * Audit: clinic_finance.audit 'nurse_contracts_auto' per person with the scopes filed.
 -- Rollback: supabase/rollbacks/20261205250000_nurse_contracts_auto.rollback.sql (pending requests already filed stay; they are
@@ -43,6 +48,12 @@ select distinct on (c.service_scope) c.service_scope, c.rate, c.basis, c.base_sc
  where c.status = 'active' and c.fee_kind = 'percent' and c.reference = 'تمريض منزلي — ممرض/ة لوحده 20% — قرار المالك 2026-11-20'
  order by c.service_scope, (c.doctor_key = 'EMP-000001') desc, c.created_at;
 
+insert into clinic_finance.nurse_contract_template(scope, rate, basis, base_scope, deduction, refund_policy, fee_kind, valid_to, reference)
+select v.scope, t.rate, t.basis, t.base_scope, t.deduction, t.refund_policy, t.fee_kind, t.valid_to, 'طوارئ بواسطة التمريض — 20% — قرار المالك 2026-12-04'
+  from (values ('0000167'), ('0000168'), ('0000169'), ('0000170'), ('0000171'), ('0000172'), ('0000173'), ('0000174'), ('0000175'), ('0000177'), ('0000186'), ('0000199'), ('0000200'), ('0000207'), ('0000208'), ('0000210'), ('0000211'), ('0000212'), ('0000213'), ('0000216'), ('0000217'), ('0000218'), ('0000219'), ('0000220'), ('0000221'), ('0000222'), ('0000223'), ('0000224'), ('0000225'), ('0000226'), ('0000227'), ('0000228'), ('0000231'), ('0000232'), ('0000234'), ('0000235'), ('0000236'), ('0000237'), ('0000239'), ('0000240'), ('0000243'), ('0000244'), ('0000245'), ('0000246'), ('0000247'), ('0000248'), ('0000249'), ('0000250'), ('0000251')) v(scope)
+  join clinic_finance.nurse_contract_template t on t.scope = '0000180'
+on conflict (scope) do nothing;
+
 create function clinic_finance.is_nurse_person(p_person uuid) returns boolean language sql stable security definer
 set search_path = pg_catalog, public as $$
   select exists (select 1 from clinic_people.people p join public.admins a on a.id = p.admin_id
@@ -56,13 +67,14 @@ declare p clinic_people.people%rowtype; t record; maker uuid; today date := (now
   filed text[] := '{}'; pl jsonb;
 begin
   if not clinic_finance.is_nurse_person(p_person) then return 0; end if;
+  perform pg_advisory_xact_lock(hashtext('nurse_contracts_auto:' || p_person::text));   -- two saves at once file a scope once
   select * into p from clinic_people.people where id = p_person;
   maker := coalesce(p_maker, public.my_admin_id(), p.created_by,
     (select a.id from public.admins a where a.active and a.role = 'super_admin' order by a.created_at limit 1));
   if maker is null then return 0; end if;
   for t in select * from clinic_finance.nurse_contract_template where active and valid_to >= today order by scope loop
     continue when exists (select 1 from clinic_finance.doctor_contracts c where c.doctor_key = p.code and c.service_scope = t.scope
-                           and c.status in ('active', 'pending') and c.valid_to >= today);
+                           and (c.status in ('active', 'pending') and c.valid_to >= today or c.status = 'rejected' or c.ended_at is not null));
     pl := jsonb_build_object('doctor_key', p.code, 'doctor_name', p.full_name, 'scope', t.scope, 'from', today, 'to', t.valid_to,
       'fee_kind', t.fee_kind, 'rate', t.rate, 'basis', t.basis, 'base_scope', t.base_scope, 'deduction', t.deduction,
       'refund_policy', t.refund_policy, 'reference', t.reference,
@@ -101,8 +113,11 @@ begin
   return null;
 end $$;
 revoke all on function clinic_finance.nurse_contracts_people_trg(), clinic_finance.nurse_contracts_admin_trg() from public, anon, authenticated;
-create trigger zz_nurse_contracts_auto after insert or update of admin_id, status, kind on clinic_people.people
+create trigger zz_nurse_contracts_auto after insert on clinic_people.people
   for each row execute function clinic_finance.nurse_contracts_people_trg();
+create trigger zz_nurse_contracts_auto_upd after update of admin_id, status, kind on clinic_people.people
+  for each row when (old.admin_id is distinct from new.admin_id or old.status is distinct from new.status or old.kind is distinct from new.kind)
+  execute function clinic_finance.nurse_contracts_people_trg();
 create trigger zz_nurse_contracts_auto after update of role, active on public.admins
   for each row when (new.role in ('nursing', 'head_nursing') and (old.role is distinct from new.role or old.active is distinct from new.active))
   execute function clinic_finance.nurse_contracts_admin_trg();
