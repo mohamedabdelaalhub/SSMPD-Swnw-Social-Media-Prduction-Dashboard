@@ -11,6 +11,8 @@
 (function(w,d){'use strict';
 var info={};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* owner 2026-12-04: the price after the order's discount (same formula as execute; SSMPDReceptionLook.orderNet) */
+function netOf(o){var L=w.SSMPDReceptionLook;if(L&&typeof L.orderNet==='function')return L.orderNet(o);var g=Math.round((+o.price||0)*(+o.quantity||1)*100)/100;return Math.round((g-Math.round(g*(+o.discount||0))/100)*100)/100;}
 function num(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function getInfo(ws){if(info[ws])return info[ws];var c=client();
@@ -112,7 +114,7 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
  var depts=[];list.forEach(function(o){var dp=o.snapshot&&o.snapshot.department||'';if(depts.indexOf(dp)<0)depts.push(dp);});
  var provs=function(dp){return (data.providers||[]).filter(function(p){return p.active!==false&&(!dp||p.department===dp);});};
  var pick='<input type="search" class="xall-q" data-xall-q placeholder="دوّر في الخدمات" aria-label="دوّر في الخدمات"'+(list.length<9?' hidden':'')+'><div class="xall-list" data-xall-list>'+list.map(function(o){
-   return '<label class="xall-pick" data-xall-row="'+e(o.id)+'"><input type="checkbox" data-xall-on value="'+e(o.id)+'" checked><span><b>'+e(nameOf(o))+'</b><small>'+e((o.snapshot&&o.snapshot.minutes||'')+(o.snapshot&&o.snapshot.minutes?' د':''))+(isPulse(o)?' · بالنبضة':'')+'</small></span><span>'+num((+o.price||0)*(+o.quantity||1))+'</span></label>';}).join('')+'</div>'+
+   return '<label class="xall-pick" data-xall-row="'+e(o.id)+'"><input type="checkbox" data-xall-on value="'+e(o.id)+'" checked><span><b>'+e(nameOf(o))+'</b><small>'+e((o.snapshot&&o.snapshot.minutes||'')+(o.snapshot&&o.snapshot.minutes?' د':''))+(isPulse(o)?' · بالنبضة':'')+'</small></span><span>'+num(netOf(o))+'</span></label>';}).join('')+'</div>'+
    '<p class="rbm-hint">شيل العلامة من أي خدمة مش هتتعمل دلوقتي، وهتفضل «مستنية تنفيذ».</p>';
  var docs=depts.map(function(dp){var first=list.filter(function(o){return (o.snapshot&&o.snapshot.department||'')===dp;})[0];
    return '<label>الطبيب المنفذ'+(depts.length>1?' — '+e(dp):'')+'<select name="provider_'+e(dp)+'" data-xall-doc="'+e(dp)+'">'+provs(dp).map(function(p){return '<option value="'+e(p.id)+'"'+(first&&first.provider_id===p.id?' selected':'')+'>'+e(p.name)+'</option>';}).join('')+'</select></label>';}).join('');
