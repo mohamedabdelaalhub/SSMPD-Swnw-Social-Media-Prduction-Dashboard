@@ -822,6 +822,16 @@
     };
   }
 
+  // ---------- كود ICD-11 على خانة التشخيص (المالك 2026-12-04) — icd11-picker.js ----------
+  function attachIcd11(inputId, code) {
+    var el = document.getElementById(inputId);
+    return (el && window.SSMPDIcd11) ? window.SSMPDIcd11.attach(el, { code: code || null }) : null;
+  }
+  function icd11Patch(ctl) { return ctl ? ctl.patch() : {}; }
+  function icd11Label(row) {
+    return row && row.diagnosis_icd_code ? row.diagnosis_icd_code + " · " : "";
+  }
+
   // ---------- فورم روشتة (Prescription) — إنشاء/تعديل، نفس نمط تقرير طبي ----------
   function openPrescriptionFormModal(patient, existingRx, onSaved) {
     var r = existingRx || {};
@@ -839,6 +849,7 @@
     document.body.appendChild(backdrop);
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    var rxIcd = attachIcd11("rx-diagnosis", r.diagnosis_icd_code);
 
     document.getElementById("rx-save").onclick = function () {
       var body = document.getElementById("rx-body").value.trim();
@@ -850,6 +861,7 @@
         diagnosis: document.getElementById("rx-diagnosis").value.trim(),
         rx_text: body
       };
+      Object.assign(patch, icd11Patch(rxIcd));
       if (isEdit) patch.id = existingRx.id;
       window.SSMPDDb.savePrescription(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? "اتحدثت الروشتة" : "اتحفظت الروشتة");
@@ -878,7 +890,7 @@
       rxFieldValueHtml(44.5, 96.8, 72, rx.doctor_name) +
       rxFieldValueHtml(54.7, 10.7, 37.3, rx.specialty) +
       rxFieldValueHtml(54.7, 96.8, 72, patient.full_name) +
-      rxFieldValueHtml(64.4, 11.6, 148.3, rx.diagnosis);
+      rxFieldValueHtml(64.4, 11.6, 148.3, icd11Label(rx) + (rx.diagnosis || ""));
     var body =
       '<div style="position:relative;width:210mm;min-height:297mm;margin:0 auto;">' +
       '<img src="' + PRINT_RX_FULL_URL + '" style="position:fixed;top:0;left:0;width:210mm;display:block;">' +
@@ -933,6 +945,7 @@
     document.body.appendChild(backdrop);
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    var lrIcd = attachIcd11("lr-diagnosis", r.diagnosis_icd_code);
 
     document.getElementById("lr-save").onclick = function () {
       var tests = [];
@@ -946,6 +959,7 @@
         tests: tests,
         others_text: document.getElementById("lr-others").value.trim()
       };
+      Object.assign(patch, icd11Patch(lrIcd));
       if (isEdit) patch.id = existingLr.id;
       window.SSMPDDb.saveLabRequest(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? "اتحدث طلب التحاليل" : "اتحفظ طلب التحاليل");
@@ -981,7 +995,7 @@
       (patient.age != null ? "<p style=\"margin:0 0 4px;\"><b> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B9%D9%85%D8%B1%3A-->العمر:</b> " + escapeHtml(String(patient.age)) + ' عام</p>' : '') +
       "<p style=\"margin:0 0 4px;\"><b> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%3A-->التاريخ:</b> " + fmtDate(lr.report_date) + '</p>' +
       (lr.doctor_name ? "<p style=\"margin:0 0 4px;\"><b> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A8%3A-->الطبيب:</b> " + escapeHtml(lr.doctor_name) + '</p>' : '') +
-      (lr.diagnosis ? '<p style="margin:0 0 16px;"><b>التشخيص:</b> ' + escapeHtml(lr.diagnosis) + '</p>' : '<div style="margin-bottom:16px;"></div>') +
+      (lr.diagnosis ? '<p style="margin:0 0 16px;"><b>التشخيص:</b> ' + escapeHtml(lr.diagnosis) + (lr.diagnosis_icd_code ? ' <span dir="ltr">(ICD-11: ' + escapeHtml(lr.diagnosis_icd_code) + ')</span>' : '') + '</p>' : '<div style="margin-bottom:16px;"></div>') +
       (catsHtml ? '<div style="columns:2;column-gap:16px;direction:ltr;text-align:left;">' + catsHtml + '</div>' : '<p style="font-size:12px;color:#888;">مفيش تحاليل متعلّم عليها.</p>') +
       (lr.others_text ? '<div style="margin-top:14px;direction:rtl;text-align:right;"><b>Others:</b> ' + escapeHtml(lr.others_text) + '</div>' : '');
     win.document.open();
@@ -1035,6 +1049,7 @@
     document.body.appendChild(backdrop);
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    var rrIcd = attachIcd11("rr-diagnosis", r.diagnosis_icd_code);
 
     document.getElementById("rr-save").onclick = function () {
       var items = [];
@@ -1048,6 +1063,7 @@
         items: items,
         others_text: document.getElementById("rr-others").value.trim()
       };
+      Object.assign(patch, icd11Patch(rrIcd));
       if (isEdit) patch.id = existingRr.id;
       window.SSMPDDb.saveRadiologyRequest(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? "اتحدث طلب الأشعة" : "اتحفظ طلب الأشعة");
@@ -1092,7 +1108,7 @@
       (patient.age != null ? "<p style=\"margin:0 0 4px;\"><b> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B9%D9%85%D8%B1%3A-->العمر:</b> " + escapeHtml(String(patient.age)) + ' عام</p>' : '') +
       "<p style=\"margin:0 0 4px;\"><b> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%3A-->التاريخ:</b> " + fmtDate(rr.report_date) + '</p>' +
       (rr.doctor_name ? "<p style=\"margin:0 0 4px;\"><b> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A8%3A-->الطبيب:</b> " + escapeHtml(rr.doctor_name) + '</p>' : '') +
-      (rr.diagnosis ? '<p style="margin:0 0 16px;"><b>التشخيص:</b> ' + escapeHtml(rr.diagnosis) + '</p>' : '<div style="margin-bottom:16px;"></div>') +
+      (rr.diagnosis ? '<p style="margin:0 0 16px;"><b>التشخيص:</b> ' + escapeHtml(rr.diagnosis) + (rr.diagnosis_icd_code ? ' <span dir="ltr">(ICD-11: ' + escapeHtml(rr.diagnosis_icd_code) + ')</span>' : '') + '</p>' : '<div style="margin-bottom:16px;"></div>') +
       (catsHtml ? '<div style="columns:2;column-gap:16px;direction:ltr;text-align:left;">' + catsHtml + '</div>' : '<p style="font-size:12px;color:#888;">مفيش بنود أشعة متعلّم عليها.</p>') +
       (rr.others_text ? '<div style="margin-top:14px;direction:rtl;text-align:right;"><b>Others:</b> ' + escapeHtml(rr.others_text) + '</div>' : '');
     win.document.open();
@@ -4346,6 +4362,9 @@
   window.SSMPDRenderPatients = {
     _cleanName: cleanPatientName,
     _phoneOwnerTag: phoneOwnerTag,
+    // ICD-11 (2026-12-04): the diagnosis forms + their prints, for tests/icd11-diagnosis-dom.cjs
+    clinicalForms: { prescription: openPrescriptionFormModal, labRequest: openLabRequestFormModal, radiologyRequest: openRadiologyRequestFormModal,
+      printPrescription: printPrescription, printLabRequest: printLabRequest, printRadiologyRequest: printRadiologyRequest },
     specialistForms:{speechAssessment:openSpeechProfileFormModal,psychologyAssessment:openPsychologyProfileFormModal,speechSession:openSpeechSessionFormModal,psychologySession:openPsychologySessionFormModal},
     render: render, openSearch: openSearch, openCreate: function(onCreated) { openNewPatientModal(null,onCreated); },
     openPatientById: function (id) { openPatientModal(null, null, id); },

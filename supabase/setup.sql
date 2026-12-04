@@ -2402,6 +2402,11 @@ drop policy if exists "prescriptions delete" on public.patient_prescriptions;
 create policy "prescriptions delete" on public.patient_prescriptions
   for delete using (public.has_archive_access() or public.can_manage_all_content());
 
+-- كود ICD-11 على خانة التشخيص (2026-12-04) — نفس migrations/20261204120000_icd11_diagnosis_code.sql
+-- (نفس العمودين على طلب التحاليل وطلب الأشعة تحت كل جدول)
+alter table public.patient_prescriptions add column if not exists diagnosis_icd_code text;
+alter table public.patient_prescriptions add column if not exists diagnosis_icd_release text;
+
 -- ============================================================
 --  32) فورم طلب تحاليل (Lab Request) — تشيك ليست قابلة للطباعة
 --      (٢٠٢٦-٠٩-٠٣)
@@ -2418,6 +2423,8 @@ create table if not exists public.patient_lab_requests (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+alter table public.patient_lab_requests add column if not exists diagnosis_icd_code text;    -- ICD-11 (2026-12-04)
+alter table public.patient_lab_requests add column if not exists diagnosis_icd_release text;
 create index if not exists patient_lab_requests_patient_idx
   on public.patient_lab_requests (patient_id, report_date desc);
 
@@ -2456,6 +2463,8 @@ create table if not exists public.patient_radiology_requests (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+alter table public.patient_radiology_requests add column if not exists diagnosis_icd_code text;    -- ICD-11 (2026-12-04)
+alter table public.patient_radiology_requests add column if not exists diagnosis_icd_release text;
 create index if not exists patient_radiology_requests_patient_idx
   on public.patient_radiology_requests (patient_id, report_date desc);
 
