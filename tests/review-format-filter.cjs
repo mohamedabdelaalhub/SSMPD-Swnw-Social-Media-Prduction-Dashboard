@@ -20,7 +20,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r))
   assert.equal(W.contentFormatKey({}),'');
   w.SSMPDComments={computeCommentStats:()=>({}),commentButtonHtml:()=>'',render:()=>{}};
   w.SSMPDDb={listContentItems:async()=>items,listAdminsBasic:async()=>[],listAllComments:async()=>[],listMyCommentReads:async()=>[],listDesignersAll:async()=>[],getAppSettings:async()=>null};
-  w.eval(fs.readFileSync(path.join(root,'assets/js/days-cards.js'),'utf8'));
+  w.eval(fs.readFileSync(path.join(root,'assets/js/finance/days-cards.js'),'utf8'));
   w.eval(fs.readFileSync(path.join(root,'assets/js/content/render-review.js'),'utf8'));
   const box=w.document.getElementById('view-container');
   w.SSMPDRenderReview.render(box);await tick();await tick();

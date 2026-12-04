@@ -13,7 +13,7 @@ function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{
  let cur='04:00';w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a]);if(n==='clinic_reception_business_day'){if(a.p_action==='get')return {data:answer||{cutoff:cur,can_set:role==='super_admin',history:[]},error:null};cur=a.p_payload.cutoff;return {data:{cutoff:cur,changed:true},error:null};}
   if(/snapshot$/.test(n))return {data:Object.assign({},model,{day:a.p_day||a.p_date||null}),error:null};return {data:{},error:null};}}};
  w.SSMPDReceptionLook={_state:{}};w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- w.eval(fs.readFileSync('assets/js/business-day.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/finance/business-day.js','utf8'));
  return {w,calls,toasts};}
 (async()=>{
  // 1) helper: 28/11 00:24 Cairo (= 27/11 22:24Z) is still the 27th; 04:00 Cairo is the 28th; a changed cutoff applies
@@ -24,10 +24,10 @@ function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{
  await B.load();assert.equal(r.calls.filter(c=>c[0]==='clinic_reception_business_day').length>=1,true,'cutoff read from the server');
  // 2) every phase-1 screen asks the helper for «النهارده»
  for(const [f,pat] of [['today/today-operations.js',/if\(!value&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['reception-workspace.js',/function day\(v\)\{if\(!v&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],
-   ['fix-visit.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['finance-shift-movements.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],
+   ['fix-visit.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['finance/finance-shift-movements.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],
    ['role-landing.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['patients/nursing-day-ops.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['reception-activity-log.js',/if \(!dt && window\.SSMPDBusinessDay\) return window\.SSMPDBusinessDay\.today\(\);/]])
   assert.match(fs.readFileSync('assets/js/'+f,'utf8'),pat,f+' uses the working day');
- {const wf=r.w;wf.eval(fs.readFileSync('assets/js/finance-shift-movements.js','utf8'));}
+ {const wf=r.w;wf.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));}
  // 3) «تشغيل اليوم» after midnight opens on the 27th (journey snapshot asked for the 27th)
  r=win('2026-11-27T22:24:00Z','super_admin');let w=r.w;w.eval(fs.readFileSync('assets/js/today/today-operations.js','utf8'));
  w.eval('var esc=function(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});};var friendly=function(e){return e;};var host=null;var load=function(){};'+MODAL+';window.__modal=modal;');

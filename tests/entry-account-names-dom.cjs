@@ -3,7 +3,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window;
 w.SSMPDFinanceControls={panel:()=>'',act:()=>false,due:()=>''};
-for(const f of ['finance-labels','finance-cash','ledger-editor'])try{w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));}catch(e){if(f!=='finance-cash')throw e;}
+for(const f of ['finance/finance-labels','finance/finance-cash','finance/ledger-editor'])try{w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));}catch(e){if(f!=='finance/finance-cash')throw e;}
 const L=w.SSMPDFinanceLabels,h=w.SSMPDFinanceCash.helpers;
 assert.equal(L.accountLabel('4192','مردودات ومسموحات'),'4192 — مردودات ومسموحات');assert.equal(L.accountLabel('9999'),'9999','unknown code stays as the code');
 // 1. ledger «القيود المرحلة» cards: name from the line

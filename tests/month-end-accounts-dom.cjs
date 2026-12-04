@@ -17,7 +17,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDToast={show:()=>{}};let promptVal='اتسجلت مرتين';w.prompt=()=>promptVal;w.crypto.randomUUID=()=>'tok-'+calls.length;
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([role,a.p_action,JSON.parse(JSON.stringify(a.p))]);assert.equal(n,'clinic_finance_month_end');return {data:server(a.p_action,a.p)};}}};
  w.SSMPDFinanceControls={panel:t=>'prior:'+t};const se={decorate:()=>{}};w.SSMPDShiftExpenses=se;
- w.eval(fs.readFileSync('assets/js/month-end-accounts.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/finance/month-end-accounts.js','utf8'));
  assert.equal(w.SSMPDFinanceControls.panel('reports'),'prior:reports');assert.ok(se._mea);
  const open=async()=>{d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('month-end',{},{});await tick();await tick();return d.querySelector('[data-month-end]');};
  const submit=async(vals)=>{const m=d.querySelector('.mea-modal');for(const [k,v] of Object.entries(vals||{}))m.querySelector('[name='+k+']').value=v;m.querySelector('form').onsubmit({preventDefault(){}});await tick();await tick();};
@@ -48,8 +48,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  let ai=calls.find(c=>c[1]==='add_item')[2];assert.equal(ai.party,'tahera');assert.equal(ai.amount,4500);
  d.querySelector('[data-mea-card]').querySelector('[data-mea-dental]').click();await submit({ref:'زيارة 13',description:'زيركون',amount:'1350'});
  assert.equal(calls.filter(c=>c[1]==='add_item')[1][2].party,'dental_lab');assert.match(d.querySelector('[data-mea-card]').textContent,/رنين ركبة/);
- const fc=fs.readFileSync('assets/js/finance-cash.js','utf8');assert.match(fc,/\['month-end','حسابات آخر الشهر'\]/);assert.match(fc,/items:\['requests',(?:'drawer-requests',)?'month-end',/);
- assert.match(fs.readFileSync('assets/js/accounting-shell.js','utf8'),/\['month-end','حسابات آخر الشهر'\]/);
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['month-end','حسابات آخر الشهر'\]/);assert.match(fc,/items:\['requests',(?:'drawer-requests',)?'month-end',/);
+ assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['month-end','حسابات آخر الشهر'\]/);
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-shift-expenses.js')<html.indexOf('month-end-accounts.js')&&html.indexOf('month-end-accounts.js')<html.indexOf('finance-cash.js?v='));
  console.log('PASS month-end accounts screens: FM rate, accountant details/void/settle (bank, wallet default for receivable), GM approve/reject, reception Tahera + dental entries, wiring.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

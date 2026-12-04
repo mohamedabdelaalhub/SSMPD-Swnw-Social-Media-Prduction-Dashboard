@@ -14,7 +14,7 @@ const shell=async(browser,width)=>{const page=await browser.newPage({viewport:{w
  for(const flag of [false,true]){const page=await shell(browser,width);
   for(const f of ['styles','finance-cash','dashboard-theme'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
   await page.addScriptTag({content:`window.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};window.__sent=null;window.SSMPDDb={financeFixedFeeEnabled:async()=>${flag},financeLinesEnabled:async()=>true,financeContractServices:async()=>[],financeContractDepartments:async()=>[],financeDoctorCommand:async(a,p,k)=>{window.__sent={a:a,p:p};return {};},financeSnapshot:async()=>({})};`});
-  for(const f of ['finance-cash','finance-controls','finance-doctors'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+  for(const f of ['finance/finance-cash','finance/finance-controls','finance/finance-doctors'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
   await page.evaluate(()=>{SSMPDFinanceControls.act('doctor-contract','',{today:'2026-11-25',me:'fm',can_create:true,can_review:true,stock_catalog:[],invoices:[],doctor_allocations:[],doctor_payouts:[],doctor_balances:[],doctor_contracts:[]},SSMPDFinanceCash.helpers);});
   await page.waitForSelector('.fc-modal form [name=fee_kind]',{state:'attached'});await page.waitForTimeout(150);
   const st=await page.evaluate(()=>{var s=document.querySelector('.fc-modal [name=fee_kind]');return {hidden:s.closest('label').hidden,required:s.required,value:s.value};});

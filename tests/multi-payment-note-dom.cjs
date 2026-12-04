@@ -6,7 +6,7 @@ const read=f=>fs.readFileSync('assets/js/'+f,'utf8');
  const dom=new JSDOM('<main id="h"><p id="cnt">14 إيصال</p></main>',{runScripts:'outside-only'}),w=dom.window,d=w.document,calls=[];
  const sum={receipts:14,multi:2,multi_visits:4,rows:[{id:'p1',receipt_no:'RC-2026-000412',amount:1000,visits:2,cross_patient:true,note:'يحيى دفع التحويل كله عن نفسه وعن صاحبه محمود',by:'منار',lines:[{patient:'يحيى تجريبي',no:'118',applied:500},{patient:'محمود تجريبي',no:'121',applied:500}]},{id:'p2',receipt_no:'RC-2026-000411',amount:700,visits:2,cross_patient:false,note:'تحويل واحد — منار وابنها',by:'منار',lines:[]}]};
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a]);return {data:JSON.parse(JSON.stringify(sum)),error:null};}}};
- w.eval(read('multi-payment-note.js'));const MP=w.SSMPDMultiPay;
+ w.eval(read('finance/multi-payment-note.js'));const MP=w.SSMPDMultiPay;
  // badge + note
  assert.equal(MP.block(1,'x',false),'','single-visit payment: nothing');
  const b=MP.block(2,'يحيى دفع عن محمود',true);assert.match(b,/دفعة واحدة لـ2 زيارات — لأكتر من مريض/);assert.match(b,/mpn-note x/);assert.match(b,/يحيى دفع عن محمود/);
@@ -41,13 +41,13 @@ const read=f=>fs.readFileSync('assets/js/'+f,'utf8');
  // visit invoice print
  for(const f of ['patient-invoice-print.js','service-invoice-print.js'])assert(read(f).includes("جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'"),f+': part of a bigger payment');
  // shift movements: rows decorated by payment id, export columns
- const mv=read('finance-shift-movements.js');assert(mv.includes("'ملاحظة الدفعة','عدد الزيارات']"));assert(mv.includes('window.SSMPDMultiPay.block(r.mp_visits,r.mp_note,r.mp_cross)'));
+ const mv=read('finance/finance-shift-movements.js');assert(mv.includes("'ملاحظة الدفعة','عدد الزيارات']"));assert(mv.includes('window.SSMPDMultiPay.block(r.mp_visits,r.mp_note,r.mp_cross)'));
  assert(mv.includes("MP.load({ids:ids.slice(0,3000)})"));
  // counts wired
- assert(read('finance-cash.js').includes("window.SSMPDMultiPay.explain(el,{finance_shift:el.getAttribute('data-fc-mp')})"));
+ assert(read('finance/finance-cash.js').includes("window.SSMPDMultiPay.explain(el,{finance_shift:el.getAttribute('data-fc-mp')})"));
  assert(read('reception-controls.js').includes("window.SSMPDMultiPay.explain(w,{from:c.from,to:c.to})"));
  assert(read('management/render-reports.js').includes('code === "staff_productivity" && state.data && window.SSMPDMultiPay'));
- assert(read('accounting-overview.js').includes("لأكتر من زيارة"));
+ assert(read('finance/accounting-overview.js').includes("لأكتر من زيارة"));
  const idx=fs.readFileSync('index.html','utf8');assert(idx.indexOf('multi-payment-note.js?v=')>0&&idx.indexOf('multi-payment-note.js?v=')<idx.indexOf('reception-services.js?v='),'helper loaded');
  console.log('PASS multi payment note UI: badge + note look, why line + list, receipts table, receipt detail, shared records, invoice print, shift movements, counts wired.');
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -2,7 +2,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
-w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance-shift-movements.js','utf8'));
+w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));
 const mv=[{at:'2026-11-15T07:14:00Z',cashier_name:'منى',register_name:'خزينة ١',direction:'in',kind:'self',title:'مريض تجربة ١',detail:'كشف · ملف P-1',method:'cash',reference:'R-1',amount:500},
  {at:'2026-11-15T07:40:00Z',cashier_name:'منى',register_name:'خزينة ١',direction:'in',kind:'insurance',title:'مريض تجربة ٢',detail:'جلسة',method:'pos',reference:'VISA 1',amount:150,insurance:{payer:'شركة تأمين (تجربة)',claim:350,total:500,cover:70}},
  {at:'2026-11-15T08:32:00Z',cashier_name:'أحمد',register_name:'خزينة ٢',direction:'in',kind:'self',title:'مريض تجربة ٣',detail:'باكج',method:'instapay',reference:'IP-1',amount:600},

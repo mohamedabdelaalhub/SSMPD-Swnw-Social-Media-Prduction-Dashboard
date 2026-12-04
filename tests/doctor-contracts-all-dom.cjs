@@ -9,7 +9,7 @@ async function boot(withRpc){const w=new JSDOM('<!doctype html><body><main id="r
  w.SSMPDDb={financeSnapshot:async()=>({today:'2026-11-30',me:'fm',can_create:true,can_review:true,doctor_contracts:JSON.parse(JSON.stringify(newest500)),invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],registers:[],shifts:[],doctor_allocations:[],doctor_payouts:[],doctor_balances:[],stock_catalog:[]}),
   financeContractServices:async()=>[],financeContractDepartments:async()=>[],financeFixedFeeEnabled:async()=>true,financeLinesEnabled:async()=>true,client:{rpc:async()=>({data:null})}};
  if(withRpc)w.SSMPDDb.financeDoctorContractsAll=async()=>{calls.push('all');return {contracts:JSON.parse(JSON.stringify(all)),total:541,by_status:{active:540,rejected:1},doctors:61,truncated:false};};
- for(const f of ['finance-cash','finance-controls','finance-doctors'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['finance/finance-cash','finance/finance-controls','finance/finance-doctors'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const root=w.document.getElementById('root');w.SSMPDFinanceCash.render(root);await new Promise(r=>setTimeout(r,40));w.SSMPDFinanceCash.navigate('doctors');await new Promise(r=>setTimeout(r,150));return {w,root,calls};}
 (async()=>{
  let {root,calls}=await boot(true);assert.deepEqual(calls,['all'],'full list requested once');

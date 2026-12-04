@@ -14,7 +14,7 @@ async function boot(me,role){const dom=new JSDOM('<!doctype html><body><main id=
  const snap={can_create:true,can_review:role==='reviewer',me,shifts,cash_cases:cases,people:[{id:'MAR',name:'مريم'}],invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],registers:[]};
  w.SSMPDDb={financeSnapshot:async()=>JSON.parse(JSON.stringify(snap)),financeCaseStep:async(...a)=>{calls.push(['financeCaseStep',...a]);return 'A';},
   client:{rpc:async(n,a)=>{calls.push([n,a]);if(n==='clinic_finance_case_settle'&&a.p_action==='list')return {data:[{id:'A',register_balance:-2280,settle_amount:2280},{id:'B',register_balance:-2280,settle_amount:1090},{id:'C',register_balance:100,settle_amount:100},{id:'D',register_balance:0},{id:'E',register_balance:40,settle_amount:40}]};return {data:{settle_status:'pending'}};}}};
- w.SSMPDToast={show(){}};w.eval(fs.readFileSync('assets/js/finance-controls.js','utf8'));w.eval(fs.readFileSync('assets/js/finance-cash.js','utf8'));
+ w.SSMPDToast={show(){}};w.eval(fs.readFileSync('assets/js/finance/finance-controls.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-cash.js','utf8'));
  const root=w.document.getElementById('root');w.SSMPDFinanceCash.render(root);await new Promise(r=>setTimeout(r,30));w.SSMPDFinanceCash.navigate('cases');await new Promise(r=>setTimeout(r,80));return {w,root,calls,d:w.document};}
 const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
 (async()=>{

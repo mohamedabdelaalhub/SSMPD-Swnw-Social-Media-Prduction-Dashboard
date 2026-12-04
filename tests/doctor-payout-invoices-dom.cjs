@@ -15,9 +15,9 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
   w.SSMPDDb = { financeDoctorCommand: async () => ({}), financeDoctorStatement: async () => ({ summary: {}, invoices: [] }),
     financeDoctorDues: async (k, f, t) => { dueCalls.push([k, f, t]); if (mode === 'missing') throw new Error('404'); return DUES; },
     financePayoutInvoices: async (...a) => { sent = a; return 'payout-id'; } };
-  w.eval(fs.readFileSync('assets/js/finance-controls.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctors.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/finance-doctor-dues.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-controls.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctors.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/finance/finance-doctor-dues.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const table = (hd, rows) => '<table><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   const field = (n, l, type, val, attrs) => '<label>' + l + '<input name="' + n + '" type="' + (type || 'text') + '" value="' + (val || '') + '" ' + (attrs || '') + '></label>';

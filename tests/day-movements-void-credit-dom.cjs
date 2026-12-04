@@ -6,7 +6,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
-for(const f of ['swnw-print','finance-shift-movements','finance-day-movements'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+for(const f of ['swnw-print','finance/finance-shift-movements','finance/finance-day-movements'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 const tick=()=>new Promise(r=>setTimeout(r,15));
 const pay=[{method:'cash',amount:600,receipt_no:'RC-2026-900049',reference:'RC-2026-900049',at:'2026-11-29T06:09:00Z'}];
 const day={manager:false,blind_count:false,can_set_blind:false,shifts:[{id:'s1',register_name:'خزينة الاستقبال 1',cashier_name:'هبة',status:'open',opening_book:0}],channels:{},payouts:[],
