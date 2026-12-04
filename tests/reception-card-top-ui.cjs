@@ -1,10 +1,10 @@
 // «ترتيب الزراير حسب الاستخدام» phase 1 (owner «موافق، ابدأ بكارت الحجز في الريسبشن» 2026-12-03, mockup
 // docs/ui-references/mockups/usage-ranked-buttons.html §2): in a real browser on the real reception screen and the real server
 // functions (PGlite), as a RECEPTION user in a LIVE workspace:
-//   • the card shows up to 3 of its «⋯» buttons out front by state (unconfirmed / confirmed / arrived), the rest in «⋯ الباقي»;
+//   • the card shows up to 3 of its «⋯» buttons out front by state (unconfirmed / confirmed / arrived), the rest in «⋯ المزيد»;
 //   • not one button is lost or added versus the old menu (rule 11 / rule 9);
 //   • the front buttons work: «تأكيد الحجز» confirms on the server, «تعديل الحجز» and «خصم» open their forms, «ملف المريض» opens;
-//   • «⋯ الباقي» has type-to-search (rule 12) with Arabic folding and a ✕ that closes it (rule 10); no overflow at 390.
+//   • «⋯ المزيد» has type-to-search (rule 12) with Arabic folding and a ✕ that closes it (rule 10); no overflow at 390.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{for(const width of [1280,390]){
@@ -38,8 +38,8 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  assert.equal(await card.locator('footer > .btn-primary').textContent(),'تسجيل حضور');
  assert.equal(await card.locator('.rx-tl-rest [data-rx-action="confirm"]').count(),0,'not twice');
  const offs=await card.locator('footer > *').evaluateAll(l=>l.map(e=>{const r=e.getBoundingClientRect();return [e.textContent.trim().slice(0,20),Math.round(r.left),Math.round(r.right)];}));assert(offs.every(o=>o[1]>=0&&o[2]<=width+1),'footer on screen at '+width+': '+JSON.stringify(offs));
- await card.locator('details.rx-tl-rest summary').click();assert(await card.evaluate(c=>c.scrollWidth<=c.clientWidth+1),'open «⋯ الباقي» stays inside the card at '+width);await card.locator('[data-rx-rest-x]').click();
- // «⋯ الباقي»: count, search with Arabic folding, nothing-found line, ✕ closes and clears.
+ await card.locator('details.rx-tl-rest summary').click();assert(await card.evaluate(c=>c.scrollWidth<=c.clientWidth+1),'open «⋯ المزيد» stays inside the card at '+width);await card.locator('[data-rx-rest-x]').click();
+ // «⋯ المزيد»: count, search with Arabic folding, nothing-found line, ✕ closes and clears.
  const rest=card.locator('details.rx-tl-rest');const restN=await rest.locator('[data-rx-action]').count();assert.equal(await rest.locator('.rx-rest-n').textContent(),String(restN));
  await rest.locator('summary').click();assert(await rest.evaluate(d=>d.open));
  await rest.locator('[data-rx-rest-q]').fill('الغاء');const shown=await rest.locator('[data-rx-action]:not([hidden])').evaluateAll(l=>l.map(b=>b.textContent));
@@ -57,12 +57,12 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  await page.waitForFunction(ap=>{const c=document.querySelector(`[data-tl-card="${ap}"]`);return c&&c.classList.contains('st-confirmed');},a1);
  snap=await rpc('clinic_reception_snapshot',{p_workspace:w,p_from:today,p_to:today});assert(snap.appointments.find(x=>x.id===a1).confirmed_at,'confirmed on the server');
  assert.deepEqual(await front(a1),['reschedule','booking-discount','edit-patient']);
- card=await open(a1);assert.equal(await card.locator('.rx-tl-rest [data-rx-action="unconfirm"]').count(),1,'«إلغاء التأكيد» kept in «⋯ الباقي»');
+ card=await open(a1);assert.equal(await card.locator('.rx-tl-rest [data-rx-action="unconfirm"]').count(),1,'«إلغاء التأكيد» kept in «⋯ المزيد»');
  await card.locator('footer > [data-rx-action="booking-discount"]').click();await page.waitForSelector('.rx-modal [data-rbd]');await page.locator('.rx-modal .modal-close').first().click();await page.waitForSelector('.rx-modal',{state:'detached'});
  // Arrived visit: «خصم على الزيارة» and «ملف المريض» out front («تحصيل» joins them where the collect module is loaded).
  assert.deepEqual(await front(a2),['visit-discount','edit-patient']);
  card=await open(a2);await card.locator('footer > [data-rx-action="visit-discount"]').click();await page.waitForSelector('.rx-modal [data-rbd]');await page.locator('.rx-modal .modal-close').first().click();await page.waitForSelector('.rx-modal',{state:'detached'});
  if(process.env.RECEPTION_QA){card=await open(a2);await card.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.RECEPTION_QA+'/card-top-arrived-'+width+'.png'});}
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+width);assert.deepEqual(errors,[]);await page.close();await db.close();}
- console.log('PASS reception card top (reception user, live workspace, real server functions, 1280/390): 3 most-used «⋯» buttons out front by state, same button set as before, «تأكيد الحجز» confirms on the server, «تعديل الحجز» / «خصم» / «خصم على الزيارة» / «ملف المريض» open, «⋯ الباقي» search + nothing-found + ✕.');
+ console.log('PASS reception card top (reception user, live workspace, real server functions, 1280/390): 3 most-used «⋯» buttons out front by state, same button set as before, «تأكيد الحجز» confirms on the server, «تعديل الحجز» / «خصم» / «خصم على الزيارة» / «ملف المريض» open, «⋯ المزيد» search + nothing-found + ✕.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

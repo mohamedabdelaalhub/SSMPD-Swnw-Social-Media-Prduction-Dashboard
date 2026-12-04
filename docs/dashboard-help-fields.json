@@ -12906,13 +12906,13 @@
     },
     {
       "file": "reception-card-top.js",
-      "label": "بحث في باقي الإجراءات",
+      "label": "بحث في المزيد من الإجراءات",
       "name": "",
       "kind": "aria",
       "forms": [],
       "tab": "reception_services",
       "article": "booking-timeline",
-      "text_sha256": "23b72bd9d3210b6292b67ec3f6d9f6357208781704a8c65650fdf6bb3d9c5bc3"
+      "text_sha256": "12e0e78d9221f6699027baf2e9d09740be681093f13341d7f927741b26b21e44"
     },
     {
       "file": "reception-card-top.js",
@@ -12922,7 +12922,7 @@
       "forms": [],
       "tab": "reception_services",
       "article": "booking-timeline",
-      "text_sha256": "23b72bd9d3210b6292b67ec3f6d9f6357208781704a8c65650fdf6bb3d9c5bc3"
+      "text_sha256": "12e0e78d9221f6699027baf2e9d09740be681093f13341d7f927741b26b21e44"
     },
     {
       "file": "reception-controls.js",

@@ -2,7 +2,7 @@
    mockup docs/ui-references/mockups/usage-ranked-buttons.html §2). Heatmap: «إجراءات أخرى» was opened 473 times in 3 weeks.
    The card's «⋯» menu is still built in reception-workspace.js with all its role/state gates; this file only MOVES up to
    three of the buttons that menu already produced out in front of it, by booking state. Nothing is added, removed or
-   re-gated (rules 9 and 11): a button the menu would not show is never shown here. The rest stay in «⋯ الباقي» with
+   re-gated (rules 9 and 11): a button the menu would not show is never shown here. The rest stay in «⋯ المزيد» (owner 2026-12-04 «بدل الباقي خليها المزيد») with
    type-to-search (rule 12) and a ✕ close (rule 10). */
 (function(w,d){'use strict';
 if(w.SSMPDRxCardTop)return;
@@ -24,8 +24,8 @@ function split(more,a){
  var order=ORDER[state(a)]||[],top=[],used={};
  order.forEach(function(k){if(top.length>=MAX)return;for(var n=0;n<list.length;n++){if(!used[n]&&list[n].action===k){used[n]=1;top.push(list[n].html.replace('class="btn"','class="btn rx-top-btn"'));break;}}});
  var rest=list.filter(function(x,n){return !used[n];}).map(function(x){return x.html;});
- var menu='<details class="rx-tl-more rx-tl-rest"><summary aria-label="إجراءات أخرى"><span aria-hidden="true">⋯</span><span class="rx-rest-word">الباقي</span>'+(rest.length?'<span class="rx-rest-n">'+rest.length+'</span>':'')+'</summary><div>'
-  +'<p class="rx-rest-head"><input type="search" data-rx-rest-q placeholder="اكتب اسم الزرار…" aria-label="بحث في باقي الإجراءات" autocomplete="off"><button type="button" class="rx-rest-x" data-rx-rest-x aria-label="قفل">✕</button></p>'
+ var menu='<details class="rx-tl-more rx-tl-rest"><summary aria-label="إجراءات أخرى"><span aria-hidden="true">⋯</span><span class="rx-rest-word">المزيد</span>'+(rest.length?'<span class="rx-rest-n">'+rest.length+'</span>':'')+'</summary><div>'
+  +'<p class="rx-rest-head"><input type="search" data-rx-rest-q placeholder="اكتب اسم الزرار…" aria-label="بحث في المزيد من الإجراءات" autocomplete="off"><button type="button" class="rx-rest-x" data-rx-rest-x aria-label="قفل">✕</button></p>'
   +rest.join('')+'<p class="rx-rest-none" data-rx-rest-none hidden>مفيش إجراء بالاسم ده هنا.</p></div></details>';
  return {top:top.join(''),more:menu};
 }
