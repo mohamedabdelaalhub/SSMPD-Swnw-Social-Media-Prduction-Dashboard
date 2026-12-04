@@ -2,7 +2,7 @@
 // The fast-lane rules (scripts/fast-lane.mjs, docs/FAST-LANE.md): only small UI fixes qualify; anything touching money,
 // auth/roles, the data layer, migrations, server code, CI or adding a database write goes to the normal lane.
 import assert from 'node:assert/strict';
-import { classify, relatedTests, MAX_FILES } from '../scripts/fast-lane.mjs';
+import { classify, relatedTests, untestedJs, MAX_FILES } from '../scripts/fast-lane.mjs';
 
 const yes = (files, added = []) => assert.equal(classify(files, added).fast, true, files.join(', ') + ' should be fast: ' + classify(files, added).reasons);
 const no = (files, added = [], why) => { const v = classify(files, added); assert.equal(v.fast, false, files.join(', ') + ' must NOT be fast'); if (why) assert.ok(v.reasons.some(r => r.includes(why)), v.reasons.join(' | ')); };
@@ -32,4 +32,11 @@ const tests = ['tests/a-dom.cjs', 'tests/b-dom.cjs', 'tests/c.cjs', 'tests/index
 const text = { 'tests/a-dom.cjs': "load('assets/js/approvals-banner.js')", 'tests/b-dom.cjs': 'nothing', 'tests/c.cjs': '// ci:fast\nx', 'tests/index-assets-guard.cjs': 'guard' };
 assert.deepEqual(relatedTests(['assets/js/approvals-banner.js'], tests, f => text[f]), ['tests/a-dom.cjs', 'tests/c.cjs']);
 assert.deepEqual(relatedTests(['index.html', 'tests/b-dom.cjs'], tests, f => text[f]), ['tests/b-dom.cjs', 'tests/c.cjs', 'tests/index-assets-guard.cjs']);
+// Accuracy: a changed screen JS file needs a test changed/added in the same PR that names it.
+const src = { 'tests/approvals-banner-dom.cjs': "load('assets/js/approvals-banner.js')", 'tests/other.cjs': 'x' };
+const rd = f => src[f];
+assert.deepEqual(untestedJs(['assets/js/approvals-banner.js', 'tests/approvals-banner-dom.cjs'], rd), []);
+assert.deepEqual(untestedJs(['assets/js/approvals-banner.js'], rd), ['assets/js/approvals-banner.js']);
+assert.deepEqual(untestedJs(['assets/js/approvals-banner.js', 'tests/other.cjs'], rd), ['assets/js/approvals-banner.js']);
+assert.deepEqual(untestedJs(['assets/js/dashboard-help-data.js', 'assets/css/x.css'], rd), [], 'help text and CSS do not need a new test');
 console.log('fast-lane-rules: OK');

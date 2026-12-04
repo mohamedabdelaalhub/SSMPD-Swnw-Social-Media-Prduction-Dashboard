@@ -8,7 +8,10 @@
 //   2. no changed path matches DENIED_NAME (money, auth/roles/permissions, database layer, config);
 //   3. no ADDED line in a changed assets/js file calls the database to write or a server function
 //      (.rpc( .insert( .update( .upsert( .delete( ) — reading screens stay fast, new writes do not;
-//   4. at most MAX_FILES changed files and at most MAX_TESTS related tests (a broad change is not "small").
+//   4. at most MAX_FILES changed files and at most MAX_TESTS related tests (a broad change is not "small");
+//   5. accuracy first (owner: «الدقة أهم شيء في شغلنا»): every changed screen JS file (help text files excepted) is
+//      covered by a test file ADDED or CHANGED in the same PR that names it — speed comes from less waiting, never
+//      from less checking. Rules 9-12 of CLAUDE.md still apply in full (docs/FAST-LANE.md).
 // Anything else → normal lane (full suite before merge). The verdict and every reason are printed.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, appendFileSync } from 'node:fs';
@@ -39,6 +42,15 @@ export function classify(files, addedJsLines) {
   }
   for (const { file, line } of addedJsLines) if (WRITE_CALL.test(line)) reasons.push(`database write or server function call added in ${file}: ${line.trim().slice(0, 120)}`);
   return { fast: reasons.length === 0, reasons };
+}
+
+// Condition 5: each changed screen JS file must be named by a test file changed/added in this PR.
+export const HELP_TEXT = /^assets\/js\/dashboard-help(-data|-fields)?\.js$/;
+export function untestedJs(files, read) {
+  const changedTests = files.filter(f => /^tests?\/[^/]+\.(cjs|mjs|js)$/.test(f));
+  const texts = changedTests.map(t => { try { return read(t); } catch { return ''; } });
+  return files.filter(f => /^assets\/js\/[^/]+\.js$/.test(f) && !HELP_TEXT.test(f))
+    .filter(f => !texts.some(t => t.includes(basename(f))));
 }
 
 // Tests that mention a changed screen file by name (e.g. "today-operations.js" or "today-operations.css"),
@@ -73,6 +85,8 @@ if (isMain) {
     else if (l.startsWith('+') && !l.startsWith('+++') && cur) added.push({ file: cur, line: l.slice(1) });
   }
   const verdict = classify(files, added);
+  for (const f of untestedJs(files, t => readFileSync(join(root, t), 'utf8')))
+    { verdict.fast = false; verdict.reasons.push('no test added or changed in this PR covers ' + f + ' (a fast PR must add/update a test that names it)'); }
   const tests = relatedTests(files, listTests(), f => readFileSync(join(root, f), 'utf8'));
   const marked = tests.filter(t => readFileSync(join(root, t), 'utf8').split('\n', 1)[0].trim() === '// ci:fast').length;
   if (tests.length - marked > MAX_TESTS) {
