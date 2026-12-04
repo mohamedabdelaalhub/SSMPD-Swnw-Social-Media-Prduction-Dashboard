@@ -112,7 +112,7 @@ window.SSMPD_CONFIG = {
   afterAdminReady(function(){
     loadOnce("__SSMPDHomeWelcomeRedesign","assets/js/home-welcome-redesign.js?v=h-26aa34339be2","home-welcome");
     loadOnce("__SSMPDPerformanceV2","assets/js/hr/employee-performance.js?v=h-fd15a29fd973","performance-v2");
-    loadOnce("__SSMPDInsuranceContractsV1","assets/js/finance/insurance-contracts.js?v=h-964bb6c27859","insurance");
+    loadOnce("__SSMPDInsuranceContractsV1","assets/js/finance/insurance-contracts.js?v=h-731028edae3c","insurance");
     loadOnce("__SWNWTaskStageNavigation","assets/js/content/task-stage-navigation.js?v=h-3bf05a082b48","task-stage-navigation");
     loadOnce("__SWNWLeadsArchiveGrantRuntimeV3","assets/js/leads/leads-archive-permission-column.js?v=h-cc50a72973d4","leads-archive-permission");
     loadOnce("__SWNWLeadsMissingDataEnhancement","assets/js/leads/leads-missing-data-enhancement.js?v=h-13797fb3e9bf","leads-missing-data");
