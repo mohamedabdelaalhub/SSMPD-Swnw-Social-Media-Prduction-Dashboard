@@ -25,8 +25,12 @@ function eligible(a){return isReception(a)&&canTab(a,'booking_cash');}
    tests/quick-actions-super-admin-live-rollback.sql. */
 function isManager(a){var r=R();return !!(a&&r&&(r.hasAnyRole?r.hasAnyRole(a,['super_admin','general_manager']):(a.role==='super_admin'||a.role==='general_manager')));}
 function managerOnly(a){return isManager(a)&&!isReception(a)&&canTab(a,'booking_cash');}
-function sheetEligible(a){return eligible(a)||managerOnly(a);}
-var MGR_ALWAYS={collect:1,followup:1,fixvisit:1,refund:1,want:1},MGR_SHIFT={expense:1,advance:1,payout:1,peer:1,end:1,mydetail:1},mgr={at:0,shift:null,reg:null,flight:null};
+function ecAllowed(){var E=w.SSMPDExpensesClaims;return !!(E&&E.allowed&&E.allowed()&&E.openCapture);}
+/* «إضافة سحبة من رسالة» (help 424, owner 2026-12-01): the owner / super admin / financial manager get it here too; a financial manager
+   who is not reception or a manager sees ONLY that row. */
+function ecOnly(a){return !eligible(a)&&!managerOnly(a)&&ecAllowed();}
+function sheetEligible(a){return eligible(a)||managerOnly(a)||ecOnly(a);}
+var MGR_ALWAYS={collect:1,followup:1,fixvisit:1,refund:1,want:1,ecmsg:1},MGR_SHIFT={expense:1,advance:1,payout:1,peer:1,end:1,mydetail:1},mgr={at:0,shift:null,reg:null,flight:null};
 /* owner 2026-11-30 (main custody PR): once a collection register is assigned to the manager (clinic_finance_main_custody 'status'
    → my_collection_register, a register of his with no open shift), «لسه ما فتحتش ورديتي» is offered too — opening is the existing path
    (clinic_finance_open_shift, proven for the super admin by tests/quick-actions-super-admin-live-rollback.sql step 7a). */
@@ -87,7 +91,7 @@ function myDetailSheet(){var M=myDetailApi();if(!M){toast('الشاشة دي م�
 function payoutApi(){var P=w.SSMPDDrawerPayout;return P&&typeof P.open==='function'?P.open:null;}
 /* «في غلط في زيارة أو حساب مريض» (fix-visit.js, help 295): the entry shows only when that panel is loaded */
 function fixVisitApi(){var F=w.SSMPDFixVisit;return F&&typeof F.open==='function'?F.open:null;}
-function run(k){var f=ACT[k];if(!f)return;var a=me();if(!eligible(a)){if(managerOnly(a)&&managerCan(k,mgr.shift))return Promise.resolve(f()).then(function(){mgr.at=0;});toast('الزرار ده لموظف الاستقبال بس.');return;}
+function run(k){if(k==='ecmsg'){if(ecAllowed())w.SSMPDExpensesClaims.openCapture();return;}var f=ACT[k];if(!f)return;var a=me();if(!eligible(a)){if(managerOnly(a)&&managerCan(k,mgr.shift))return Promise.resolve(f()).then(function(){mgr.at=0;});toast('الزرار ده لموظف الاستقبال بس.');return;}
  if(w.SSMPDRoleLanding&&w.SSMPDRoleLanding.count)w.SSMPDRoleLanding.count('booking_cash');
  Promise.resolve(f()).then(function(){cache=null;});}
 
@@ -123,11 +127,11 @@ function mountBar(host){var a=me();if(!host)return Promise.resolve();if(!eligibl
 /* «إجراءات سريعة» — plain sentences that open the action directly */
 var WANT=[['collect','مريض عايز يدفع','كشف، خدمة، أو باقي فاتورة'],['expense','اشتريت حاجة للعيادة من الدرج','مياه، أدوات نظافة، صيانة، إكراميات…'],['advance','مريض بيحجز ودافع عربون','مقدم حجز'],
  ['refund','مريض عايز فلوسه ترجع','استرداد مقدم الحجز'],['payout','حد طالب فلوس من الدرج','دكتور أو مورد أو سلفة'],['peer','هسلّم كاش لزميل','والوردية تفضل مفتوحة'],
- ['end','خلصت ورديتي','العد والتسليم في خطوة واحدة'],['end','الدرج فاضي وعايز أقفل','بصفر وبسبب مكتوب'],['followup','مريض جاي متابعة','على زيارة أو باقة — مشمولة أو برسوم 100'],['fixvisit','في غلط في زيارة أو حساب مريض','الخدمة، الحجز، الخصم، التحصيل اللي مش ظاهر'],['mydetail','عايز أشوف اللي حصّلته بالتفصيل','كل إيصال ومريض وخصم في ورديتي'],['open_shift','لسه ما فتحتش ورديتي','افتح وردية النهارده']];
-function wantSheet(){var a=me();if(!eligible(a)&&managerOnly(a))return managerShift(true).then(function(sh){drawWant(function(x){return managerCan(x[0],sh);},sh);});drawWant(null);}
+ ['end','خلصت ورديتي','العد والتسليم في خطوة واحدة'],['end','الدرج فاضي وعايز أقفل','بصفر وبسبب مكتوب'],['followup','مريض جاي متابعة','على زيارة أو باقة — مشمولة أو برسوم 100'],['fixvisit','في غلط في زيارة أو حساب مريض','الخدمة، الحجز، الخصم، التحصيل اللي مش ظاهر'],['mydetail','عايز أشوف اللي حصّلته بالتفصيل','كل إيصال ومريض وخصم في ورديتي'],['open_shift','لسه ما فتحتش ورديتي','افتح وردية النهارده'],['ecmsg','إضافة سحبة من رسالة','الزق رسالة البنك أو صورتها — للمالك والمدير المالي']];
+function wantSheet(){var a=me();if(ecOnly(a))return drawWant(function(x){return x[0]==='ecmsg';},true);if(!eligible(a)&&managerOnly(a))return managerShift(true).then(function(sh){drawWant(function(x){return managerCan(x[0],sh);},sh);});drawWant(null);}
 function drawWant(only,mgrShift){var old=d.querySelector('[data-rd-want]');if(old)old.remove();
  var m=d.createElement('div');m.className='rd-sheet';m.setAttribute('data-rd-want','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','إجراءات سريعة');
- var rows=WANT.filter(function(x){return (x[0]!=='payout'||payoutApi())&&(x[0]!=='fixvisit'||fixVisitApi())&&(x[0]!=='followup'||(w.SSMPDFollowUp&&w.SSMPDFollowUp.open))&&(x[0]!=='mydetail'||myDetailApi())&&(!only||only(x));});
+ var rows=WANT.filter(function(x){return (x[0]!=='ecmsg'||ecAllowed())&&(x[0]!=='payout'||payoutApi())&&(x[0]!=='fixvisit'||fixVisitApi())&&(x[0]!=='followup'||(w.SSMPDFollowUp&&w.SSMPDFollowUp.open))&&(x[0]!=='mydetail'||myDetailApi())&&(!only||only(x));});
  m.innerHTML='<div class="rd-sheet-box"><div class="rd-sheet-h"><b>إجراءات سريعة</b><button type="button" class="btn" data-rd-close aria-label="إغلاق">✕</button></div>'+(only&&!mgrShift?'<p class="rd-sheet-note" data-rd-mgr-note>'+(mgr.reg?'عندك «'+esc(mgr.reg.name)+'» — افتح ورديتك عليها علشان يظهرلك المصروف والمقدم والصرف والتسليم والقفل.':'مفيش وردية مفتوحة باسمك — اللي محتاج درج (مصروف، مقدم، صرف، تسليم، قفل) بيظهر هنا لما تفتح وردية على خزينة متخصصة ليك.')+'</p>':'')+'<input type="search" class="rd-sheet-q" placeholder="اكتب اللي عايزه… مثلاً: مصروف" aria-label="دوّر"><div class="rd-sheet-list">'+
   rows.map(function(x){return '<button type="button" data-rd-go="'+x[0]+'"><span>'+esc(x[1])+'<small>'+esc(x[2])+'</small></span><em>←</em></button>';}).join('')+'</div></div>';
  d.body.appendChild(m);var close=function(){m.remove();};
