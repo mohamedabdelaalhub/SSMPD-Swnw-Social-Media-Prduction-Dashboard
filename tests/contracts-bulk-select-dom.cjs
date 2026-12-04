@@ -1,4 +1,3 @@
-// ci:fast
 // «عقود الأطباء والموظفين» — pick people + one action for all (owner 2026-12-04 «موافق على شكل شاشة عقود الأطباء والموظفين», mockup
 // docs/ui-references/mockups/20261204/contracts-bulk.html). Real browser, real CSS, LIVE mode with a mocked server, 1280 + 390. Rule 9 —
 // every button pressed as the role that uses it:

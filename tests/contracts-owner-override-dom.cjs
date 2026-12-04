@@ -1,4 +1,3 @@
-// ci:fast
 // Owner-only exception to maker≠checker on contracts (owner 2026-12-04, migration 20261205270000). Real browser, real CSS, LIVE mode with a
 // mocked server (harness from doctor-contracts-v2-ui.cjs). Rule 9 — every button pressed as the role that will use it:
 //   owner (super_admin, clinic_finance_owner_override → true): his OWN pending contracts are reviewable — the bulk bar counts them,
