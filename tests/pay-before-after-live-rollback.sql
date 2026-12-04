@@ -1,8 +1,8 @@
 -- Live rollback test for 20261204090000_pay_before_after_service.sql («الدفع قبل أو بعد الخدمة»).
 -- Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK — nothing is kept (no receipt, no visit,
 -- no money). Acts as Mazen (reception, admin f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) on the live workspace dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3.
--- Uses Mazen's open cash shift only if it is usable for a new collection (not handed over); otherwise opens a
--- fresh one with clinic_finance_open_shift on a collection register assigned to him (created inside the txn if none is free); his
+-- Uses Mazen's open, not handed-over clinic_finance shift (synced to reception with sync_native_links); otherwise opens a
+-- fresh one with clinic_booking_shift('open') (the reception screen's path) on a collection register assigned to him (created inside the txn if none is free); his
 -- real shift is not touched; the unrelated shift-guard lock is stubbed in
 -- the txn only if Mazen is locked. Two walk-ins (same doctor + service as a recent cash visit): P1 pays before, P2 (control) does not.
 -- Rows: 0 fixture · 1 prepay → credit, in Mazen's shift · 2 «تنفيذ» uses the credit by itself (due 0, allocation 'credit', no new
@@ -279,16 +279,15 @@ begin
      and -clinic_reception.balance(w, '2150', 'patient_id', x.id::text) = 0
      and not exists (select 1 from clinic_reception.appointments a where a.patient_id = x.id and a.status not in ('cancelled','no_show') and a.starts_at > now() - interval '1 day' and a.starts_at < now() + interval '2 days')
    order by x.created_at desc limit 1;
-  -- Mazen's open cash shift, or a throw-away register + shift inside this txn
-  select s.id into sh from clinic_reception.shifts s join clinic_reception.registers r on r.id = s.register_id
-   where s.workspace_id = w and s.cashier_id = me and s.status = 'open' and r.direction <> 'pay'
-     -- usable for a NEW collection: not handed over (its finance shift has no ended_at)
-     and not exists (select 1 from clinic_finance.shifts fs where fs.id = s.finance_shift_id and fs.ended_at is not null)
-   order by s.opened_at desc limit 1;
-  if sh is null then
-    -- Mazen has no usable shift: open one the way reception does (clinic_finance_open_shift) on a collection register assigned to
-    -- him; if none is free, a collection register (with a cloned asset account) is created FOR THIS TRANSACTION ONLY
-    -- (same pattern as tests/quick-actions-super-admin-live-rollback.sql step 7). His real shift is not touched.
+  -- Mazen's shift that the SERVER accepts for a new collection: his clinic_finance shift that is open and not handed over
+  -- (ended_at is null — the same column the «انتهت الوردية وهي بانتظار التسليم» guard reads) on a collection (not pay-only) register.
+  select fs.id into fsh from clinic_finance.shifts fs join clinic_finance.registers r on r.id = fs.register_id
+   where fs.cashier_id = me and fs.status = 'open' and fs.ended_at is null and coalesce(r.operation_mode, 'both') <> 'pay'
+   order by fs.opened_at desc limit 1;
+  if fsh is null then
+    -- none: open one the way the reception screen does (clinic_booking_shift 'open') on a collection register assigned to him; if
+    -- none is free, a collection register (cloned asset account) is created FOR THIS TRANSACTION ONLY (pattern of
+    -- tests/quick-actions-super-admin-live-rollback.sql step 7). His real shifts are not touched.
     begin
       select r.id into freg from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to = me
          and not exists (select 1 from clinic_finance.shifts x where x.register_id = r.id and x.status = 'open' and x.ended_at is null) limit 1;
@@ -310,12 +309,14 @@ begin
           values (ref, 0, me, 'collection', me, newacc, parentreg) returning id into freg;
       end if;
       execute 'set local role authenticated';
-      fsh := public.clinic_finance_open_shift(freg, gen_random_uuid());
+      fsh := public.clinic_booking_shift('open', jsonb_build_object('register_id', freg), gen_random_uuid());
       execute 'reset role';
-      perform clinic_reception.sync_native_links(w);   -- the reception mirror of registers / shifts (id = finance shift id)
-      select id into sh from clinic_reception.shifts where workspace_id = w and finance_shift_id = fsh;
-      if sh is null then raise exception 'reception mirror of the new shift not found'; end if;
     exception when others then execute 'reset role'; err := 'shift: ' || sqlerrm; end;
+  end if;
+  if fsh is not null then
+    perform clinic_reception.sync_native_links(w);   -- reception mirror of registers / shifts (reception shift id = finance shift id)
+    select id into sh from clinic_reception.shifts where workspace_id = w and finance_shift_id = fsh and status = 'open';
+    if sh is null and err = 'ok' then err := 'shift: reception mirror of finance shift not found'; end if;
   end if;
   insert into pb_fx(sub, me, w, sh, prov, svc, src, p1, p2, ref) values (sub, me, w, sh, prov, svc, src, p1, p2, ref);
   insert into pb_live(step, expected, actual, ok) values ('0 fixture', 'Mazen + live ws + doctor/service + 2 patients with no credit + open shift',
