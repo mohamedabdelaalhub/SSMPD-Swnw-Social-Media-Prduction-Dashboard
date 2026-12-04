@@ -5,7 +5,7 @@
 -- second approver and nets to zero, the per-branch report runs, and a single-branch staff member sees only that branch.
 do $$
 declare SONO uuid:='00000000-0000-4000-8000-000000000002';ZM uuid:='b0000000-0000-4000-8000-000000000002';
-  a1 uuid;a2 uuid;a3 uuid;u1 uuid;u2 uuid;u3 uuid;prefix text;code text;parent text;zm jsonb;mv jsonb;ctx jsonb;rep jsonb;n bigint;expected text;got text;t text;
+  a1 uuid;a2 uuid;a3 uuid;u1 uuid;u2 uuid;u3 uuid;prefix text;code text;parent text;zm_reg jsonb;mv jsonb;ctx jsonb;rep jsonb;n bigint;expected text;got text;t text;
   ref text:='BRANCH-DRYRUN-'||to_char(clock_timestamp(),'HH24MISS');y int:=extract(year from (now() at time zone 'Africa/Cairo'))::int;
 begin
   foreach t in array array['registers','shifts','entries','lines','invoices','payments','requests','treasury_transfers'] loop
@@ -32,9 +32,9 @@ begin
   for i in 1..5 loop code:=prefix||repeat('01',i-1);
     perform public.clinic_finance_ledger_command('account_create',jsonb_build_object('code',code,'name',ref||' level '||i,'kind','asset','parent_code',parent,'is_postable',i=5,'active',true),gen_random_uuid());parent:=code;end loop;
   perform public.clinic_finance_ledger_command('account_create',jsonb_build_object('code',prefix||'01010102','name',ref||' second','kind','asset','parent_code',prefix||'010101','is_postable',true),gen_random_uuid());
-  zm:=public.clinic_finance_treasury_command('register_save',jsonb_build_object('name',ref||' Zamzam main','treasury_kind','main','assigned_to',a2,'account_code',parent,'limit',1000),gen_random_uuid());
+  zm_reg:=public.clinic_finance_treasury_command('register_save',jsonb_build_object('name',ref||' Zamzam main','treasury_kind','main','assigned_to',a2,'account_code',parent,'limit',1000),gen_random_uuid());
   execute 'reset role';
-  if (select branch_id from clinic_finance.registers where id=(zm->>'id')::uuid)<>ZM then raise exception 'Zamzam main not stamped Zamzam';end if;
+  if (select branch_id from clinic_finance.registers where id=(zm_reg->>'id')::uuid)<>ZM then raise exception 'Zamzam main not stamped Zamzam';end if;
   execute 'set local role authenticated';perform public.set_active_branch(null);
   if exists(select 1 from clinic_finance.registers where treasury_kind='main' and branch_id=SONO) then
     begin perform public.clinic_finance_treasury_command('register_save',jsonb_build_object('name',ref||' second Sono main','treasury_kind','main','assigned_to',a2,'account_code',prefix||'01010102','limit',1),gen_random_uuid());
