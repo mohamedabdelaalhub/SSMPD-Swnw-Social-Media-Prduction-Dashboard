@@ -9,7 +9,7 @@ w.SSMPDDb={financeTreasuryCommand:async(a,p,k)=>{tcalls.push([a,p,k]);return {sh
  if(a.p_action==='inbox')return {data:{incoming:[],outgoing:[]}};
  if(a.p_action==='options')return {data:{shift:{id:'s1',register:'خزينة منار',cash:1500,available:1500},colleagues:[{shift_id:'s2',name:'مازن',register:'خزينة مازن'}],main:{shift_id:'m1',register_id:'R-main',register:'الخزينة الرئيسية',name:'محمود'}}};
  return {data:{id:'h1',to_name:'x',amount:1}};}}};
-w.eval(fs.readFileSync('assets/js/peer-handover.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
 const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Wait failed')};
 const st=()=>q('[data-peer-send] .peer-status').textContent,submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
 // opened from the «اطلب منه يسلّم» nudge → the main treasury is preselected

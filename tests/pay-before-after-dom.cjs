@@ -18,8 +18,8 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
    if(a==='collect'||a==='collect-invoice'){const m=d.createElement('div');m.className='modal-backdrop rx-modal';m.innerHTML='<section class="modal"><h3 id="rx-title">تسجيل تحصيل</h3><form><label>المريض<select name="patient_id"><option value="">-</option><option value="p1">F1 — سارة</option></select></label><input name="amount"></form></section>';d.body.appendChild(m);}
    return true;}};
  w.SSMPDCollectVisit={pending:null};
- w.eval(fs.readFileSync('assets/js/reception-minicards.js','utf8'));
- w.eval(fs.readFileSync('assets/js/reception-owed.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-minicards.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-owed.js','utf8'));
  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tick=()=>new Promise(r=>setTimeout(r,0)),wait=async(n=4)=>{for(let i=0;i<n;i++)await tick();};
  let lastModal=null;
  const ctx={host:d.getElementById('host'),workspace:'ws1',data:{workspace:{id:'ws1',mode:'live'},invoices:[{id:'i1'},{id:'i2'},{id:'i3'}],
@@ -93,11 +93,11 @@ const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/stri
  const pm=d.querySelector('.rx-modal');assert.equal(pm.querySelector('[name=patient_id]').value,'p1');assert.equal(pm.querySelector('[name=amount]').value,'1200');
  assert.match(pm.querySelector('#rx-title').textContent,/دفع مقدّم — زيارة 53/);assert.match(pm.querySelector('[data-ow-prepay]').textContent,/مدفوع مقدّم.*يتخصم لوحده/);pm.remove();
  // ── wiring ──
- const look=fs.readFileSync('assets/js/reception-look.js','utf8'),ws=fs.readFileSync('assets/js/reception-workspace.js','utf8'),vs=fs.readFileSync('assets/js/reception-visit-supplies.js','utf8'),
+ const look=fs.readFileSync('assets/js/reception/reception-look.js','utf8'),ws=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),vs=fs.readFileSync('assets/js/reception/reception-visit-supplies.js','utf8'),
   v2=fs.readFileSync('assets/js/today/today-operations-v2.js','utf8'),t1=fs.readFileSync('assets/js/today/today-operations.js','utf8'),idx=fs.readFileSync('index.html','utf8');
  assert.match(look,/SSMPDOwed\.canPrepay\(c,v\)\?plainBtn\('prepay',e\(v\.id\),'💵 دفع مقدّم'\)/);
  assert.match(ws,/action==='prepay'.*SSMPDOwed\.prepay\(id,context\(\)\)/);assert.match(ws,/SSMPDOwed\.decorate\(context\(\),section\)/);
  assert.equal((vs.match(/[;{]owed\(c,id\)/g)||[]).length,2,'both visit-card close paths');assert.equal((v2.match(/[;{]owedAfter\(c,id\)/g)||[]).length,2,'both today-board finish paths');
- assert.match(t1,/name==='visit_complete'&&!c\.sandbox&&window\.SSMPDOwed/);assert.match(idx,/assets\/js\/reception-owed\.js\?v=/);
+ assert.match(t1,/name==='visit_complete'&&!c\.sandbox&&window\.SSMPDOwed/);assert.match(idx,/assets\/js\/reception\/reception-owed\.js\?v=/);
  console.log('pay-before-after-dom: OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

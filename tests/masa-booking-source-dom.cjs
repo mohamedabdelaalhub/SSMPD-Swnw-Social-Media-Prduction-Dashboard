@@ -22,7 +22,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
    if(n==='clinic_reception_masa_sources'&&a.p_action==='tags')return {data:{tags},error:null};
    if(n==='clinic_reception_masa_sources'&&a.p_action==='report'){return {data:a.p_payload.from===T?report.today:report.week,error:null};}
    return {data:null,error:{message:'unexpected '+n}};}}};
- w.eval(fs.readFileSync('assets/js/reception-auto-book.js','utf8'));w.eval(fs.readFileSync('assets/js/masa-booking-source.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-auto-book.js','utf8'));w.eval(fs.readFileSync('assets/js/reception/masa-booking-source.js','utf8'));
  const host=w.document.getElementById('host'),c={host,workspace:'ws1',from:T,to:T,data:{workspace:{mode:'live'}},load:()=>Promise.resolve()};
  await w.SSMPDReceptionAutoBook.decorate(c,'appointments');await new Promise(r=>setTimeout(r,10));
  // chips

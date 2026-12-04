@@ -30,8 +30,8 @@ const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
   w.SSMPDAuth = { currentAdmin: { id: 'r1', role: 'reception' } }; w.SSMPDRoles = { hasAnyRole: (a, rs) => rs.includes(a.role) };
   w.SSMPDToast = { show: (m, k) => toasts.push([m, k]) };
   w.SSMPDReception = { openAppointment: async () => true, openDay: async () => true };
-  w.eval(fs.readFileSync('assets/js/booking-actions.js', 'utf8'));
-  w.eval(fs.readFileSync('assets/js/auto-booking-requests.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/booking-actions.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/auto-booking-requests.js', 'utf8'));
   const host = d.getElementById('host');
   // 1) database without the column yet: the list still loads (select retried without it), no badge
   w.SSMPDAutoBookings.decorate({ data: { workspace: { mode: 'live' } }, workspace: 'ws1', host }); await tick(60);
@@ -82,7 +82,7 @@ const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
   submit(m); await tick(80); assert.deepEqual(ab().slice(n0).map(c => [c[0], c[1].p_action, c[1].p_payload.id]), [['clinic_reception_auto_booking', 'confirm', 'v2']]);
   // 6) «الحجوزات الاحتياطية» row shows the request too
   const fbw = new JSDOM('<div id="h"></div>', { runScripts: 'outside-only' }).window;
-  const src = fs.readFileSync('assets/js/reception-fallback.js', 'utf8');
+  const src = fs.readFileSync('assets/js/reception/reception-fallback.js', 'utf8');
   assert.match(src, /b\.requested_discount==='vezeeta'\?'<br><span class="ab-pay ab-vz" data-fb-vz>طالب فيزيتا شامل 40% — اطلب رسالة فيزيتا/);
   fbw.close();
   // 7) help article (rule 6/13): after the last reception_services article

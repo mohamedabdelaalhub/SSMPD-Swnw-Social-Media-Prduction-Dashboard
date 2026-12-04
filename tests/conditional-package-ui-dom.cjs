@@ -5,7 +5,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const d=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 const quote={package_id:'pk1',conditional:true,method:'conditional',prorata_refund:400,consumed_at_package:200,consumed_at_standard:300,conditional_refund:300,forfeited_discount:100,shortfall:0,refundable:300};
 const calls=[];w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);return Promise.resolve({data:quote,error:null});}}};
-w.eval(fs.readFileSync('assets/js/reception-controls.js','utf8'));
+w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));
 let sent=null;
 const c={esc,money:v=>Number(v).toFixed(2)+' ج.م',workspace:'ws1',btn:(a,id,l)=>'<button data-a="'+a+'" data-id="'+id+'">'+l+'</button>',
  field:(n,t,ty,v,x)=>'<label>'+esc(t)+'<input name="'+n+'" type="'+(ty||'text')+'" value="'+esc(v==null?'':v)+'" '+(x||'required')+'></label>',

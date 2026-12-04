@@ -14,9 +14,9 @@ const cash=P.receiptHtml({reference:'RC-1',method:'cash',amount:100,created_at:'
 assert(!cash.includes('رقم العملية'),'cash has no transaction number row');
 const fl=P.documentHtml('x',P.flow(P.title('فاتورة خدمة','رقم','X-1')));assert(fl.includes('class="bgf"')&&fl.includes('sp-top')&&fl.includes('sp-bot'),'flow layout repeats the letterhead');
 // no printed document title carries a brand name, and no money document is hand-written plain HTML anymore
-const files=['finance/finance-cash','reception-bridge','finance/finance-controls','reception-doctor-payout','finance/entity-claims-print','patient-invoice-print','service-invoice-print','swnw-print'];
+const files=['finance/finance-cash','reception/reception-bridge','finance/finance-controls','reception/reception-doctor-payout','finance/entity-claims-print','reception/patient-invoice-print','reception/service-invoice-print','swnw-print'];
 for(const f of files){const src=fs.readFileSync('assets/js/'+f+'.js','utf8');
  assert(!/<h[12]>\s*(سونو|Swnw|Sono)/.test(src),f+': brand name in a printed title');
  assert(!/<title>[^<'"]*(سونو|Sono)/.test(src),f+': brand name in a document title');}
-for(const f of ['finance/finance-cash','reception-bridge','finance/finance-controls','reception-doctor-payout','finance/entity-claims-print'])assert(/SSMPDPrint/.test(fs.readFileSync('assets/js/'+f+'.js','utf8')),f+' prints through SSMPDPrint');
+for(const f of ['finance/finance-cash','reception/reception-bridge','finance/finance-controls','reception/reception-doctor-payout','finance/entity-claims-print'])assert(/SSMPDPrint/.test(fs.readFileSync('assets/js/'+f+'.js','utf8')),f+' prints through SSMPDPrint');
 console.log('PASS printed documents: one letterhead look via SSMPDPrint, amounts in words, no brand name in titles.');

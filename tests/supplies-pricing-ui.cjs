@@ -15,7 +15,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
    if(n==='inventory_pricing_list')d=items;if(n==='inventory_set_patient_billable')d={id:a.p_item,patient_billable:a.p_billable};
    if(n==='clinic_reception_service_billing')d=a.p_action==='list'?services:{service_id:a.p_payload.service_id,item_id:a.p_payload.item_id,billable:a.p_payload.billable===''?true:a.p_payload.billable==='true'};
    return Promise.resolve({data:d});}}};},[items,services]);
- for(const f of ['assets/js/reception-minicards.js','assets/js/inventory/inventory-look.js','assets/js/inventory/medicines-pricing.js'])await p.addScriptTag({path:path.join(root,f)});
+ for(const f of ['assets/js/reception/reception-minicards.js','assets/js/inventory/inventory-look.js','assets/js/inventory/medicines-pricing.js'])await p.addScriptTag({path:path.join(root,f)});
  await p.evaluate(()=>window.SSMPDMedicines.pricing());await p.waitForSelector('[data-mdp-row="m1"] [data-mdp-b]');
  await p.selectOption('[data-mdp-row="m1"] [data-mdp-b]','true');await p.waitForTimeout(100);
  let c=(await p.evaluate(()=>window.__c)).find(x=>x[0]==='inventory_set_patient_billable');assert.deepEqual(c[1],{p_item:'m1',p_billable:true});

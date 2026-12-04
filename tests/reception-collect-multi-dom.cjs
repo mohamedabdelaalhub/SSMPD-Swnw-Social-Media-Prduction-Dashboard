@@ -2,7 +2,7 @@
 // (not package, not paid), ticking them sums the amount, submit sends collect_multi with [this invoice, ...picked]; «ملاحظة» on every
 // collect; the receipt prints every visit covered and the note.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('assets/js/reception-services.js','utf8');
+const src=fs.readFileSync('assets/js/reception/reception-services.js','utf8');
 const fn=src.slice(src.indexOf('function phoneKey('),src.indexOf('function splitReceipt(c,pkg){'));
 const dom=new JSDOM('<div class="rx-modal"><form><label>المبلغ<input name="amount"></label></form></div>',{runScripts:'outside-only'}),w=dom.window,doc=w.document;
 w.eval(fn+';window.T={multiCandidates,multiBlock,bindMulti,multiPicked,multiCross,phoneKey};');const T=w.T;
@@ -42,5 +42,5 @@ const html=pw.SSMPDPrint.receiptHtml({receipt_no:'RC-2026-000010',reference:'W-7
 const text=html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 assert.match(text,/غطّت هذه الدفعة 2 زيارات/);assert.match(text,/منار — RX-11 500.00 مسدّدة/);assert.match(text,/ابن منار — RX-12 500.00 · الباقي 100.00/);assert.match(text,/ملاحظة تحويل واحد لزيارتين/);
 assert(!/حساب الفاتورة بعد الدفعة/.test(text),'no single-invoice box on a multi receipt');
-const br=fs.readFileSync('assets/js/reception-bridge.js','utf8');assert(br.includes("note:record.note||'',lines:alloc.length>1?"),'receipt passes the lines and the note');
+const br=fs.readFileSync('assets/js/reception/reception-bridge.js','utf8');assert(br.includes("note:record.note||'',lines:alloc.length>1?"),'receipt passes the lines and the note');
 console.log('PASS collect multi UI: same phone / linked family open visits offered (no paid / package), other patients only behind «مريض تاني» with a required note + search, sum, collect_multi payload, note field, receipt lists every visit + note.');

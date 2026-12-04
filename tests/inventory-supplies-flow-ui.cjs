@@ -17,7 +17,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
    if(n==='clinic_reception_visit_usage')return Promise.resolve({data:a.p_action==='list'?list:{status:'recorded',total_cost:3.6}});
    if(n==='inventory_direct_invoice')return Promise.resolve({data:a.p_action==='context'?ctx:{id:'r1',total:1800,supplier:'مورد تجريبي',location:'رئيسي مستلزمات'}});
    return Promise.resolve({data:null});}}};},[list,ctx]);
- for(const f of ['assets/js/reception-minicards.js','assets/js/inventory/inventory-look.js','assets/js/reception-visit-usage.js','assets/js/inventory/inventory-direct-invoice.js'])await p.addScriptTag({path:path.join(root,f)});
+ for(const f of ['assets/js/reception/reception-minicards.js','assets/js/inventory/inventory-look.js','assets/js/reception/reception-visit-usage.js','assets/js/inventory/inventory-direct-invoice.js'])await p.addScriptTag({path:path.join(root,f)});
  await p.evaluate(()=>window.SSMPDVisitUsage.decorate({host:document.getElementById('host'),data:{workspace:{id:'w1',mode:'live'}}},'operations'));
  await p.waitForSelector('[data-mini="rvu"] .nums');assert.match(await p.textContent('[data-mini="rvu"]'),/1 ناقص/);
  await p.click('[data-mini="rvu"]');await p.waitForSelector('[data-rvu-sheet]');

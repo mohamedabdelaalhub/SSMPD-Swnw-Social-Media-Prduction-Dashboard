@@ -6,8 +6,8 @@
 > - الدفعة 2: الموارد البشرية (`hr/`)، 40 ملف، #1104.
 > - الدفعة 3: المرضى والدكاترة والتمريض (`patients/`)، 20 ملف، #1107. `nutrition-view.js` و`publication-text.js` فضلوا مشتركين (`KEEP_SHARED`).
 > - الدفعة 4: المحتوى والتصميم والنشر (`content/`)، 57 ملف، #1108. فيه 6 ملفات بتحمّل الخطوط والقوالب بالنسبة لمكانها، فاتعدّلت لـ`'../../'`، و`tests/reel-cover-assets-ui.cjs` بيحرس ده.
-> - الدفعة 5: الحسابات (`finance/`)، 52 ملف.
-> - الباقي بالترتيب، كل دفعة في PR لوحده بعد ما اللي قبلها تتدمج وتتأكد على اللايف: الاستقبال (بعد #1105 وإشارة الشات الرئيسي).
+> - الدفعة 5: الحسابات (`finance/`)، 52 ملف، #1110.
+> - الدفعة 6: الاستقبال (`reception/`)، 63 ملف، ومعاهم `arrival-collect.js` اللي جه في #1105.
 
 ## قاعدة ثابتة من النهارده (2026-12-04)
 - **أي ملف جديد يتعمل في فولدر الموديول بتاعه** (`assets/js/<module>/`)، لو الموديول ده ليه فولدر. دلوقتي ده يخص `inventory/`، وكل موديول هيتنقل بعد كده هيمشي على نفس القاعدة.
@@ -35,7 +35,7 @@
 6. **ملفات بتحمّل حاجات بالنسبة لمكانها** (`document.currentScript.src`): أي نقل لفولدر أعمق لازم يزوّد `../`. `grep currentScript` قبل أي نقل.
 7. **الرجوع:** revert للـPR (commit واحد) وبعدها update-now، أو `rollback-release-parallel.sh` على السيرفر.
 
-## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 5)
+## الخريطة وقت كتابة الملف (2026-12-04، بعد الدفعة 6)
 
 ```
 inventory    13  المخزن
@@ -43,13 +43,13 @@ leads         9  الليدز
 contracts    20  العقود والأسعار
 today        15  شاشة اليوم
 finance      52  الحسابات
-reception    62  الاستقبال
+reception    63  الاستقبال
 hr           40  الموارد البشرية
 patients     20  المرضى والدكاترة والتمريض
 content      57  إنتاج المحتوى والتصميم والنشر
 management   10  الإدارة والتقارير
 shared       53  مشترك (يفضل مكانه)
-total       351
+total       352
 ```
 
 ### المخزن — `inventory` (13)
@@ -72,9 +72,9 @@ total       351
 
 `finance/account-breakdown.js` · `finance/accountant-workspace.js` · `finance/accounting-overview.js` · `finance/accounting-shell.js` · `finance/accounts-cards.js` · `finance/booking-cash-view.js` · `finance/business-day.js` · `finance/collect-visit.js` · `finance/count-check.js` · `finance/days-cards.js` · `finance/drawer-requests.js` · `finance/entity-claims-print.js` · `finance/entity-claims.js` · `finance/finance-account-statements.js` · `finance/finance-advances.js` · `finance/finance-bank.js` · `finance/finance-business.js` · `finance/finance-cash.js` · `finance/finance-channels.js` · `finance/finance-contract-signature.js` · `finance/finance-controls.js` · `finance/finance-day-movements.js` · `finance/finance-doctor-accounts.js` · `finance/finance-doctor-dues.js` · `finance/finance-doctor-payout.js` · `finance/finance-doctors.js` · `finance/finance-expenses-claims.js` · `finance/finance-labels.js` · `finance/finance-masa-net.js` · `finance/finance-masa-payments.js` · `finance/finance-permissions.js` · `finance/finance-reports.js` · `finance/finance-shift-movements.js` · `finance/finance-staff-insurance.js` · `finance/finance-staff-settlement.js` · `finance/finance-staff-tax.js` · `finance/finance-statement-import.js` · `finance/finance-suppliers.js` · `finance/finance-today.js` · `finance/finance-treasury.js` · `finance/fix-visit-money.js` · `finance/insurance-billing.js` · `finance/insurance-contracts.js` · `finance/ledger-editor.js` · `finance/main-treasury-count.js` · `finance/month-end-accounts.js` · `finance/multi-payment-note.js` · `finance/partner-accounts.js` · `finance/payment-proof.js` · `finance/render-accounting.js` · `finance/tax-status.js` · `finance/treasury-accordion.js`
 
-### الاستقبال — `reception` (62)
+### الاستقبال — `reception` (63)
 
-`auto-booking-requests.js` · `booking-actions.js` · `duplicate-service.js` · `fix-visit.js` · `masa-archive.js` · `masa-booking-source.js` · `multi-service-pick.js` · `my-turn.js` · `patient-invoice-print.js` · `peer-handover.js` · `queue-display.js` · `queue-room.js` · `reception-activity-log.js` · `reception-arrived-collect.js` · `reception-auto-book.js` · `reception-booking-discount.js` · `reception-booking-plus.js` · `reception-bridge.js` · `reception-collect-once.js` · `reception-collect-review.js` · `reception-controls.js` · `reception-day-capacity.js` · `reception-doctor-payout.js` · `reception-drawer.js` · `reception-execute-all.js` · `reception-fallback.js` · `reception-family-legacy.js` · `reception-follow-up.js` · `reception-follow-ups.js` · `reception-home-tiles.js` · `reception-legacy-package.js` · `reception-look.js` · `reception-manual-time.js` · `reception-minicards.js` · `reception-no-meter.js` · `reception-overbook.js` · `reception-owed.js` · `reception-patient-documents.js` · `reception-patient-extras.js` · `reception-patient-search.js` · `reception-payer-kind.js` · `reception-referrer.js` · `reception-reminders.js` · `reception-same-patient.js` · `reception-service-later.js` · `reception-service-orders.js` · `reception-services.js` · `reception-shared.js` · `reception-shift-expenses.js` · `reception-shift-guard.js` · `reception-shift-reminder.js` · `reception-shifts-view.js` · `reception-vezeeta-paste.js` · `reception-visit-supplies.js` · `reception-visit-usage.js` · `reception-workspace.js` · `render-bookings.js` · `service-invoice-print.js` · `service-mapping-review.js` · `service-orders-rules.js` · `service-search-picker.js` · `service-select-search.js`
+`reception/arrival-collect.js` · `reception/auto-booking-requests.js` · `reception/booking-actions.js` · `reception/duplicate-service.js` · `reception/fix-visit.js` · `reception/masa-archive.js` · `reception/masa-booking-source.js` · `reception/multi-service-pick.js` · `reception/my-turn.js` · `reception/patient-invoice-print.js` · `reception/peer-handover.js` · `reception/queue-display.js` · `reception/queue-room.js` · `reception/reception-activity-log.js` · `reception/reception-arrived-collect.js` · `reception/reception-auto-book.js` · `reception/reception-booking-discount.js` · `reception/reception-booking-plus.js` · `reception/reception-bridge.js` · `reception/reception-collect-once.js` · `reception/reception-collect-review.js` · `reception/reception-controls.js` · `reception/reception-day-capacity.js` · `reception/reception-doctor-payout.js` · `reception/reception-drawer.js` · `reception/reception-execute-all.js` · `reception/reception-fallback.js` · `reception/reception-family-legacy.js` · `reception/reception-follow-up.js` · `reception/reception-follow-ups.js` · `reception/reception-home-tiles.js` · `reception/reception-legacy-package.js` · `reception/reception-look.js` · `reception/reception-manual-time.js` · `reception/reception-minicards.js` · `reception/reception-no-meter.js` · `reception/reception-overbook.js` · `reception/reception-owed.js` · `reception/reception-patient-documents.js` · `reception/reception-patient-extras.js` · `reception/reception-patient-search.js` · `reception/reception-payer-kind.js` · `reception/reception-referrer.js` · `reception/reception-reminders.js` · `reception/reception-same-patient.js` · `reception/reception-service-later.js` · `reception/reception-service-orders.js` · `reception/reception-services.js` · `reception/reception-shared.js` · `reception/reception-shift-expenses.js` · `reception/reception-shift-guard.js` · `reception/reception-shift-reminder.js` · `reception/reception-shifts-view.js` · `reception/reception-vezeeta-paste.js` · `reception/reception-visit-supplies.js` · `reception/reception-visit-usage.js` · `reception/reception-workspace.js` · `reception/render-bookings.js` · `reception/service-invoice-print.js` · `reception/service-mapping-review.js` · `reception/service-orders-rules.js` · `reception/service-search-picker.js` · `reception/service-select-search.js`
 
 ### الموارد البشرية — `hr` (40)
 

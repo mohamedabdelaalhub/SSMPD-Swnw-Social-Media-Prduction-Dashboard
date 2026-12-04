@@ -67,7 +67,7 @@ function mk(html,url){const d=new JSDOM(html,{url:url||'https://reception.test/'
  // 3) standalone page for one room
  const html=fs.readFileSync('queue-room.html','utf8').replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/g,'');
  const r=mk(html,'https://reception.test/queue-room.html?w=w1&room=rl');r.w.SSMPD_CONFIG={supabase:{url:'x',anonKey:'y'}};
- r.w.eval(fs.readFileSync('assets/js/queue-room.js','utf8'));for(let i=0;i<100&&!r.w.document.querySelector('[data-cur]');i++)await sleep(10);
+ r.w.eval(fs.readFileSync('assets/js/reception/queue-room.js','utf8'));for(let i=0;i<100&&!r.w.document.querySelector('[data-cur]');i++)await sleep(10);
  assert.equal(r.w.document.querySelector('[data-cur]').textContent,'L2');assert(r.w.document.body.textContent.includes('L3'));assert(!r.w.document.body.textContent.includes('غرفة الأشعة'),'only this room');
  r.w.document.querySelector('[data-qa=call_next]').click();await sleep(60);assert.deepEqual(r.calls.find(c=>c[1]==='call_next')[2],{room_id:'rl'});
  console.log('PASS reception queue rooms DOM: layer renders rooms, doctor and department queues; call_next/assign/end_assignment payloads; trial renders nothing; queue-room.html shows a single room');

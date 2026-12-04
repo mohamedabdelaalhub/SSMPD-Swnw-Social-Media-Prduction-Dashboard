@@ -16,7 +16,7 @@ L.rememberSnapshot({finance_accounts:[{code:'2120',name:'مستحقات الأط
 assert.equal(L.accountLabel('2120'),'2120 — مستحقات الأطباء');assert.equal(L.accountLabel('5111'),'5111 — أتعاب الأطباء');
 assert.equal(JSON.parse(w.sessionStorage.getItem('ssmpd_acc_names'))['2120'],'مستحقات الأطباء','kept for the session');
 // 3. the reception journal list uses the same label (source check: the cell goes through accountLabel)
-assert(/accountLabel\(l\.account,l\.account_name\)/.test(fs.readFileSync('assets/js/reception-services.js','utf8')));
+assert(/accountLabel\(l\.account,l\.account_name\)/.test(fs.readFileSync('assets/js/reception/reception-services.js','utf8')));
 // escaping still applies
 const d2={trial:[],entries:[{id:'e2',description:'x',business_date:'2026-11-21',source:'manual',lines:[{account:'1',account_name:'<img src=x>',debit:1,credit:0}]}]};
 box.innerHTML=w.SSMPDLedgerEditor.ledger(d2,h);assert.equal(box.querySelector('img'),null);

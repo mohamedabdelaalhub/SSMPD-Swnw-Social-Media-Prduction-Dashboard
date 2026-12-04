@@ -9,7 +9,7 @@ const run=async(role,answer)=>{
  const t={w,errors,calls,opened,answer};
  w.SSMPDDb={client:{rpc:async n=>{calls.push(n);return {data:t.answer,error:null};}}};
  w.SSMPDReception={openShiftOpen:async f=>{opened.push(f);return true;}};
- w.eval(fs.readFileSync('assets/js/reception-shift-reminder.js','utf8'));
+ w.eval(fs.readFileSync('assets/js/reception/reception-shift-reminder.js','utf8'));
  w.SSMPDShiftReminder.refresh();await tick();
  t.box=()=>w.document.querySelector('[data-shift-reminder]');t.fab=()=>w.document.querySelector('[data-shift-fab]');
  t.set=async a=>{t.answer=a;w.SSMPDShiftReminder.refresh();await tick();};

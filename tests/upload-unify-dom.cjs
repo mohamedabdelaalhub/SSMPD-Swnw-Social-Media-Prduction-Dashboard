@@ -46,7 +46,7 @@ const STAMP=/\d\d-\d\d_\d\d-\d\d/;
  {const w=env('<div id="host"><div class="rx-actions"></div></div>'),d=w.document,calls=[],ups=[];
   const status={open:true,shift_id:'sh1',register:'خزينة الاستقبال',allowance:500,max:300,spent:0,cash:900,items:[{key:'cleaning',label:'مناديل ومستلزمات نظافة'},{key:'tips',label:'إكراميات',no_receipt:true}],expenses:[]};
   w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push(a);return {data:a.p_action==='status'?status:{id:'q1',amount:a.p.amount}};},auth:{getUser:async()=>({data:{user:{id:'uid-1'}}})},storage:{from:b=>({upload:async p=>{ups.push(b+':'+p);return {data:{path:p}};}})}}};
-  w.eval(fs.readFileSync('assets/js/reception-shift-expenses.js','utf8'));let saveFn=null;
+  w.eval(fs.readFileSync('assets/js/reception/reception-shift-expenses.js','utf8'));let saveFn=null;
   const ctx={host:d.getElementById('host'),data:{workspace:{mode:'live'}},field:(n,t,type,v,extra)=>'<label>'+t+'<input name="'+n+'" type="'+(type||'text')+'" '+(extra||'')+'></label>',
    modal:(t,body,save)=>{const r=d.createElement('div');r.className='rx-modal';r.innerHTML='<button type="button" class="rx-x" aria-label="إغلاق">✕</button><h3>'+t+'</h3><form class="rx-form">'+body+'</form>';d.body.appendChild(r);saveFn=save;return r;}};
   w.SSMPDShiftExpenses.decorate(ctx,'operations');await tick();d.querySelector('[data-rse-spend]').click();const m=d.querySelector('.rx-modal');
@@ -81,7 +81,7 @@ const STAMP=/\d\d-\d\d_\d\d-\d\d/;
   w.SSMPDRoles={rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:()=>false};
   w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([a.p_action,a.p_payload]);if(a.p_action==='detail')return {data:JSON.parse(JSON.stringify(S)),error:null};if(a.p_action==='receipt'){S.payouts[0].receipt_path=a.p_payload.path;return {data:S.payouts[0],error:null};}return {data:{approver:false,items:[],doctors:[]},error:null};},
    storage:{from:b=>({upload:async p=>{ups.push(b+':'+p);return {data:{},error:null};},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null})})}}};
-  w.eval(fs.readFileSync('assets/js/reception-doctor-payout.js','utf8'));w.SSMPDDoctorPayout.open('ws1','d1','2026-11-28');await tick(40);
+  w.eval(fs.readFileSync('assets/js/reception/reception-doctor-payout.js','utf8'));w.SSMPDDoctorPayout.open('ws1','d1','2026-11-28');await tick(40);
   const btn=d.querySelector('[data-dp-upbox="q1"]');assert.ok(btn,'«رفع الإيصال الممضي (اختياري)» still offered after handover');assert.match(btn.textContent,/رفع الإيصال الممضي \(اختياري\)/);
   btn.click();const ov=[...d.querySelectorAll('[data-dp-modal]')].pop();assert.equal(ov.querySelector('h2').textContent,'رفع الإيصال الممضي');assert.ok(ov.querySelector('.dp-x'),'✕');
   const box=ov.querySelector('[data-ub]');assert.match(box.querySelector('[data-ub-take]').textContent,/صوّر الإيصال/);assert.match(ov.textContent,/500/);
@@ -96,7 +96,7 @@ const STAMP=/\d\d-\d\d_\d\d-\d\d/;
  // ---- 5) مستندات المريض: each row has the box; the type names the file; «×» clears it
  {const w=env('<form id="f"><select name="patient_id"><option value="">—</option><option value="p1" selected>P-2026-000123 — مريض تجريبي</option></select></form>'),d=w.document,sent=[];
   w.SSMPDDb={uploadPatientFile:async fd=>{sent.push([fd.get('category'),fd.get('file').name]);return {ok:true};}};
-  w.eval(fs.readFileSync('assets/js/reception-patient-documents.js','utf8'));const D=w.SSMPDReceptionDocs,form=d.getElementById('f');
+  w.eval(fs.readFileSync('assets/js/reception/reception-patient-documents.js','utf8'));const D=w.SSMPDReceptionDocs,form=d.getElementById('f');
   form.insertAdjacentHTML('beforeend',D.markup(true));D.wire(form);w.SSMPDUploadBox.bindAll(form);
   assert.equal(form.querySelectorAll('[name=file],[data-rxd] [name]').length,0,'still no named fields inside the documents box');
   const row=form.querySelector('[data-rxd-row]'),box=row.querySelector('[data-ub]');assert.ok(box);assert.match(box.querySelector('[data-ub-take]').textContent,/صوّر المستند/);
@@ -108,13 +108,13 @@ const STAMP=/\d\d-\d\d_\d\d-\d\d/;
  // ---- 6) رفع تقرير طلب خدمة: the board row has the box; «رفع التقرير» uploads under the readable key
  {const w=env(),d=w.document,ups=[];const rows=[{order_id:'o1',patient_name:'مريض',phone:'0100',service:'CBC',provider:'Lab A',status:'done',file_no:'P-2026-000123'}];
   w.SSMPDDb={serviceOrdersBoard:async()=>rows,serviceOrderReportUpload:async(ws,o,path,file)=>{ups.push([path,file.name]);return {};},serviceOrderNotify:async()=>({status:'sent'})};
-  w.eval(fs.readFileSync('assets/js/reception-service-orders.js','utf8'));let root=null;
+  w.eval(fs.readFileSync('assets/js/reception/reception-service-orders.js','utf8'));let root=null;
   w.SSMPDReceptionServiceOrders.act('so-board',null,{workspace:'ws1',modal:(t,b)=>{root=d.createElement('div');root.className='rx-modal';root.innerHTML='<h3>'+t+'</h3><form>'+b+'<button type="submit">حفظ</button></form>';d.body.appendChild(root);return root;}});await tick(30);
   const box=root.querySelector('[data-ub]');assert.ok(box,'report box in the row');assert.equal(box.querySelector('[data-ub-real]').getAttribute('data-so-file'),'o1');assert.match(box.querySelector('[data-ub-pick]').textContent,/اختار الملف/);
   pickIn(w,box,F(w,'scan.pdf','application/pdf'));assert.match(box.querySelector('[data-ub-real]').files[0].name,/^نتيجة_P-2026-000123_CBC_\d\d-\d\d_\d\d-\d\d\.pdf$/);
   root.querySelector('[data-so-upload="o1"]').click();await tick(40);assert.match(ups[0][0],/^ws1\/o1\/result_P-2026-000123_CBC_\d\d-\d\d_\d\d-\d\d_[0-9a-f]{4}\.pdf$/);assert.match(ups[0][1],/^نتيجة_/);}
  // ---- 7) إثبات الخصم / مستند الجهة: markup carries the box on the same data-* inputs; clearing resets the box
- {const bd=fs.readFileSync('assets/js/reception-booking-discount.js','utf8'),pk=fs.readFileSync('assets/js/reception-payer-kind.js','utf8');
+ {const bd=fs.readFileSync('assets/js/reception/reception-booking-discount.js','utf8'),pk=fs.readFileSync('assets/js/reception/reception-payer-kind.js','utf8');
   for(const a of ['data-rbd-file','data-rbd-lg-f','data-rbd-rel-f'])assert.ok(bd.includes("attr:'"+a+"'"),a);
   assert.ok(pk.includes("kind:'payer'")&&pk.includes("f.closest('.rbd-row')"),'payer proof rows');
   assert.ok(!/[^r](?:f|file)\.value='';/.test(bd.replace(/function clr[^\n]+/,'')),'every clear also resets the box');}

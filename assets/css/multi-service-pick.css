@@ -1,4 +1,4 @@
-/* «＋ خدمات متعددة» — multi-service picker (assets/js/multi-service-pick.js). Above the reception modal. */
+/* «＋ خدمات متعددة» — multi-service picker (assets/js/reception/multi-service-pick.js). Above the reception modal. */
 .mp-backdrop{position:fixed;inset:0;z-index:1300;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .mp{background:#fff;color:#16212E;border-radius:16px;width:min(980px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 18px 48px rgba(22,33,46,.25);overflow:hidden}
 .mp-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #E3E8F2}

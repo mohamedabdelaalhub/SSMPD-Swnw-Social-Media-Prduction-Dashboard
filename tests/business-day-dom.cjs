@@ -3,7 +3,7 @@
 // role landing, nursing and the activity log all use it; «إعدادات تشغيل اليوم» shows «ساعة قفل اليوم» and — for super_admin — the
 // button opens the REAL shared modal (✕ / تراجع), requires a reason and calls clinic_reception_business_day('set').
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
-const WS=fs.readFileSync('assets/js/reception-workspace.js','utf8').split('\n');const mi=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));const MODAL=WS.slice(mi,mi+3).join('\n');
+const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');const mi=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));const MODAL=WS.slice(mi,mi+3).join('\n');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{url:'https://b.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,calls=[],toasts=[];
  const T=Date.parse(nowIso);w.eval(`(function(){var R=Date,T=${T};function D(){if(this instanceof D){return arguments.length?new (Function.prototype.bind.apply(R,[null].concat([].slice.call(arguments))))():new R(T);}return new R(T).toString();}D.now=function(){return T;};D.parse=R.parse;D.UTC=R.UTC;D.prototype=R.prototype;window.Date=D;})();`);
@@ -23,9 +23,9 @@ function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{
  B._set('00:00');assert.equal(B.today(),'2026-11-28','cutoff 00:00 = calendar day');B._set('04:00');
  await B.load();assert.equal(r.calls.filter(c=>c[0]==='clinic_reception_business_day').length>=1,true,'cutoff read from the server');
  // 2) every phase-1 screen asks the helper for «النهارده»
- for(const [f,pat] of [['today/today-operations.js',/if\(!value&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['reception-workspace.js',/function day\(v\)\{if\(!v&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],
-   ['fix-visit.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['finance/finance-shift-movements.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],
-   ['role-landing.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['patients/nursing-day-ops.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['reception-activity-log.js',/if \(!dt && window\.SSMPDBusinessDay\) return window\.SSMPDBusinessDay\.today\(\);/]])
+ for(const [f,pat] of [['today/today-operations.js',/if\(!value&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['reception/reception-workspace.js',/function day\(v\)\{if\(!v&&window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],
+   ['reception/fix-visit.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return window\.SSMPDBusinessDay\.today\(\);/],['finance/finance-shift-movements.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],
+   ['role-landing.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['patients/nursing-day-ops.js',/function cairoDay\(\)\{if\(window\.SSMPDBusinessDay\)return/],['reception/reception-activity-log.js',/if \(!dt && window\.SSMPDBusinessDay\) return window\.SSMPDBusinessDay\.today\(\);/]])
   assert.match(fs.readFileSync('assets/js/'+f,'utf8'),pat,f+' uses the working day');
  {const wf=r.w;wf.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));}
  // 3) «تشغيل اليوم» after midnight opens on the 27th (journey snapshot asked for the 27th)

@@ -15,7 +15,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
     if (fn === 'clinic_finance_month_end' && a.p_action === 'my_items') return { data: { tahera_percent: 30, items } };
     return { data: {} }; }, auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } } };
   w.SSMPDFinanceControls = { panel: t => 'prior:' + t, act: () => false, due: 1 };
-  for (const f of ['reception-shift-expenses', 'finance/drawer-requests', 'finance/month-end-accounts', 'reception-home-tiles']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
+  for (const f of ['reception/reception-shift-expenses', 'finance/drawer-requests', 'finance/month-end-accounts', 'reception/reception-home-tiles']) w.eval(fs.readFileSync('assets/js/' + f + '.js', 'utf8'));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const opened = [];
   const ctx = { host: d.getElementById('host'), data: { workspace: { mode: 'live' } }, field: (n, t) => '<label>' + t + '<input name="' + n + '"></label>', select: (n, t, rows) => '<label>' + t + '<select name="' + n + '"><option value="">اختر</option></select></label>',

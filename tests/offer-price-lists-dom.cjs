@@ -10,7 +10,7 @@ const lists=[Object.assign({id:'c',name:'قائمة أسعار سونو / دار
 const data={lists,items:[{id:'i1',list_id:'o',service_id:'s1',fixed_price:140,section_id:null}],sections:[],contracts:[],services:[{id:'s1',name:'جلسة ليزر إزالة الشعر لمنطقة الوجه كانديلا',canonical_code:'0001239',category:'الجلدية والتجميل',base_price:150,active:true}],aliases:[],proposals:[]};
 w.SSMPDDb={client:{rpc:async(fn,args)=>{calls.push([fn,args]);if(fn==='price_lists_workspace')return {data};if(fn==='price_import_workspace')return {data:{batches:[],audit:[]}};if(fn==='price_master_workspace')return {data:null};return {data:'ok'};}}};
 let masterCalls=0;
-for(const n of ['hr/workforce-prices','contracts/price-import-reader','service-mapping-review','service-search-picker','contracts/price-list-governance','contracts/contract-price-workspace','contracts/center-master-review'])w.eval(fs.readFileSync('assets/js/'+n+'.js','utf8'));
+for(const n of ['hr/workforce-prices','contracts/price-import-reader','reception/service-mapping-review','reception/service-search-picker','contracts/price-list-governance','contracts/contract-price-workspace','contracts/center-master-review'])w.eval(fs.readFileSync('assets/js/'+n+'.js','utf8'));
 const orig=w.SSMPDMasterReview.enhance;w.SSMPDMasterReview.enhance=function(){masterCalls++;return orig.apply(this,arguments);};
 const tick=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setTimeout(r,0));},host=d.querySelector('main');
 await w.SSMPDContractPrices.render(host,'offers',{});await tick();
