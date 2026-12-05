@@ -129,10 +129,10 @@
       return '<button type="button" class="btn ghost sm fc-chip' + (filterKey === c[0] ? ' active' : '') + '" data-da-filter="' + c[0] + '">' + e(c[1]) + '</button>';
     }).join(' ') + '<input type="search" class="fc-name-filter" data-da-name placeholder="ابحث باسم الدكتور" value="' + e(nameFilter) + '"></div>';
     html += '<div class="fc-da-table">' + (rows.length ? accountsRows(rows, h, d) : '<p>مفيش أطباء ليهم حساب لسه.</p>') + '</div>';
-    /* owner 2026-11-18: the «ملهمش عقد» list lives in «عقود الأطباء» only; here just a one-line pointer to it */
-    /* owner 2026-11-30: the pointer names the doctors (first 3 + «+N») and opens «عقود الأطباء» on «من غير عقد» */
+    /* owner 2026-11-18: the «ملهمش عقد» list lives in «عقود الأطباء والموظفين» only; here just a one-line pointer to it */
+    /* owner 2026-11-30: the pointer names the doctors (first 3 + «+N») and opens «عقود الأطباء والموظفين» on «من غير عقد» */
     if (document.querySelector('.acs') && doctorsNeedingContract().length) html += (function (list) { var n = list.length, names = list.slice(0, 3).map(function (p) { return p.full_name; }).join('، ') + (n > 3 ? ' +' + (n - 3) : '');
-      return '<p class="fc-note fc-da-pointer" data-da-pointer>' + (n === 1 ? 'طبيب واحد مسجل في الموارد البشرية وملوش عقد لسه: ' : n === 2 ? 'طبيبين مسجلين في الموارد البشرية وملهمش عقد لسه: ' : n + ' أطباء مسجلين في الموارد البشرية وملهمش عقد لسه: ') + '<b>' + e(names) + '</b> <button type="button" class="btn ghost sm" data-da-nocontract>افتح «من غير عقد» في عقود الأطباء</button></p>'; })(doctorsNeedingContract());
+      return '<p class="fc-note fc-da-pointer" data-da-pointer>' + (n === 1 ? 'طبيب واحد مسجل في الموارد البشرية وملوش عقد لسه: ' : n === 2 ? 'طبيبين مسجلين في الموارد البشرية وملهمش عقد لسه: ' : n + ' أطباء مسجلين في الموارد البشرية وملهمش عقد لسه: ') + '<b>' + e(names) + '</b> <button type="button" class="btn ghost sm" data-da-nocontract>افتح «من غير عقد» في عقود الأطباء والموظفين</button></p>'; })(doctorsNeedingContract());
     else html += needsHtml(d, h);
     Promise.resolve().then(applyFilter);
     return html + '</div>';
@@ -141,7 +141,7 @@
   /* «حساب الأطباء» — new look (owner «موافق على تصميم Lovable، خلينا نجربه» 2026-11-30; mockups docs/ui-references/mockups/20261130/
      doctor-accounts-lovable-390.jpg + doctor-accounts-claude-mockup.png; help 417). Display only — same data, same actions, same RPCs:
      4 numbers (zero = grey), tabs with counts (الأطباء / القنوات والمنصات / مستحقات المنصات والجهات / فواتير بقناة حجز — the period lists
-     moved here from «عقود الأطباء» live in them, nothing removed), a quiet «ملهمش عقد» line with «اعمل عقد ←», chips + search, one row per
+     moved here from «عقود الأطباء والموظفين» live in them, nothing removed), a quiet «ملهمش عقد» line with «اعمل عقد ←», chips + search, one row per
      doctor (a table on the computer, a card with a grey 3-number box on the phone); «اصرف» only when «يتصرف له دلوقتي» > 0. */
   var daTab = 'doctors';
   function deptOf() { var o = {}; (cache && cache.hr.ok ? cache.hr.v.people || [] : []).forEach(function (p) { if (p.contract_key) o[p.contract_key] = p.department || ''; }); return o; }
@@ -228,13 +228,13 @@
   }
 
   function panel(tab, d, h) {
-    /* «عقود الأطباء» new look: the period lists (balances, invoice fees, settlements) moved here from the contracts tab */
+    /* «عقود الأطباء والموظفين» new look: the period lists (balances, invoice fees, settlements) moved here from the contracts tab */
     if (tab === TAB && window.SSMPDDoctorContractsV2) return accountsPanelV2(d, h);
     if (tab === TAB) { var K = window.SSMPDDoctorContractsKit, extra = window.SSMPDDoctorContractsV2 && K && K.lowerSections ? '<section class="fc-da-period" data-da-period><h4 class="fc-da-period-h">لفترة «من / إلى» اللي فوق</h4>' + K.lowerSections(d, h) + (window.SSMPDFinanceChannels && window.SSMPDFinanceChannels.section ? window.SSMPDFinanceChannels.section(d, h) : '') + '</section>' : ''; return accountsPanel(d, h) + extra; }
     var html = prior.panel(tab, d, h);
     if (tab !== 'doctors') return html;
     ensure('doctors');
-    /* the new «عقود الأطباء» look lists the HR doctors without a contract at the top of its own list (orange), with «＋ إضافة عقد» */
+    /* the new «عقود الأطباء والموظفين» look lists the HR doctors without a contract at the top of its own list (orange), with «＋ إضافة عقد» */
     return '<div data-da-tab="doctors" hidden></div>' + (window.SSMPDDoctorContractsV2 ? '' : needsHtml(d, h)) + html;
   }
 

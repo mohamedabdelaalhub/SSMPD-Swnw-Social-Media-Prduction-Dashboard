@@ -48,6 +48,7 @@
 .ec-gaccs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
 .ec-gacc{background:#f6f8fc;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .ec-gacc small{color:#5b6678;line-height:1.7;word-break:break-word}.ec-gacc .ec-chip{align-self:flex-start}.ec-gbtns{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.ec-rsec h4{margin:10px 0 4px;color:#0F369D;font-size:14px}
 .ec-sec h4{margin:10px 0 4px;font-size:13.5px;color:#16212E}
 @media (max-width:760px){ .ec-gaccs{grid-template-columns:1fr}}
 @media (max-width:760px){
