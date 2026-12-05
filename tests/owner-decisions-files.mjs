@@ -78,6 +78,23 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
   execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { stdio: 'pipe' });
   assert.equal(rfs(t + '/' + OUT, 'utf8'), cases.end, 'after the merge the rebuild puts the decision exactly where the PR wrote it');
 }
+// a decision added BEFORE one an earlier import already put right after the same file (main 2026-12-05: «الخروج بدري»
+// between 0000-35 and 0000-35~01): its file must still sort between them — "0000-35~00~01.md", not "0000-35~03.md".
+{
+  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+  const e = src.sections[1].entries.find(x => /\/0000-\d{2}\.md$/.test(x.file));
+  const stem = e.file.replace(/\.md$/, '');
+  wfs(t + '/' + stem + '~01.md', '- **قرار مستورد قبل كده** (اختبار).\n');
+  wfs(t + '/' + stem + '~02.md', '- **قرار مستورد تاني** (اختبار).\n');
+  execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { stdio: 'pipe' });
+  const placed = rfs(t + '/' + OUT, 'utf8');
+  const text = placed.replace(e.text + '- **قرار مستورد قبل كده**', e.text + '- **قرار جديد قبلهم** (اختبار).\n- **قرار مستورد قبل كده**');
+  assert.notEqual(text, placed);
+  wfs(t + '/' + OUT, text);
+  const out = execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { encoding: 'utf8' });
+  assert.ok(out.includes(stem + '~00~01.md'), 'named to sort before ' + stem + '~01.md: ' + out);
+  assert.equal(rfs(t + '/' + OUT, 'utf8'), text, 'rebuilt byte for byte, the new decision before the earlier import');
+}
 const wf = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
 assert.ok(wf.indexOf('node scripts/build-generated.mjs') > 0 && wf.indexOf('node scripts/build-generated.mjs') < wf.indexOf('python3 scripts/stamp-versions.py') && readFileSync(root + 'scripts/build-generated.mjs', 'utf8').includes('build-owner-decisions.mjs'),
   'the Stamp versions workflow rebuilds OWNER-DECISIONS.md after every merge, before stamping');

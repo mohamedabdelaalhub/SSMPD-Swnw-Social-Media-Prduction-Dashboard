@@ -81,6 +81,23 @@ for (const [k, text] of Object.entries(cases)) {
   assert.ok(readFileSync(t + '/' + OUT, 'utf8').includes('    {\n      "id": "zz-test-new",\n      "title": "جديد",'), 'new files are written as 2-space JSON like the rest');
 }
 
+// an article added BEFORE one an earlier import already put right after the same file (main 2026-12-05): its file must
+// still sort between them — "<prev>~00~01-<id>.json", not "<prev>~02-<id>.json".
+{
+  const t = tmpRepo(); writeFileSync(t + '/' + OUT, onDisk);
+  const stem = a2.file.replace(/\.json$/, '');
+  writeFileSync(t + '/' + stem + '~01-aa-imported-earlier.json', JSON.stringify({ id: 'aa-imported-earlier', title: 'قديمة', tab: a2.obj.tab, steps: [] }, null, 2) + '\n');
+  execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' });
+  const placed = readFileSync(t + '/' + OUT, 'utf8');
+  const earlier = blk({ id: 'aa-imported-earlier', title: 'قديمة', tab: a2.obj.tab, steps: [] });
+  assert.ok(placed.includes(raw(a2) + ',\n' + earlier), 'the earlier import sits right after ' + a2.name);
+  const text = placed.replace(raw(a2) + ',\n' + earlier, raw(a2) + ',\n' + blk({ id: 'zz-added-before-it', title: 'جديدة', tab: a2.obj.tab, steps: [] }) + ',\n' + earlier);
+  writeFileSync(t + '/' + OUT, text);
+  const out = execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { encoding: 'utf8' });
+  assert.ok(out.includes(stem + '~00~01-zz-added-before-it.json'), out);
+  assert.equal(readFileSync(t + '/' + OUT, 'utf8'), text, 'rebuilt byte for byte, the new article before the earlier import');
+}
+
 // the guard and the workflows
 assert.deepEqual(offenders(['assets/help/articles/x.json', 'docs/owner-decisions/02-work-and-accounts/2026-12-05-x.md', 'tests/a.cjs']), []);
 assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED), 'a PR whose base has the split may not edit the generated files');
