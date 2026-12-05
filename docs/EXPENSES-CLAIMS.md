@@ -90,3 +90,14 @@ The SQL rollback leaves this bucket in place, empty: the server refuses direct d
    `https://api.swnwclinics.com/functions/v1/ec-gmail`
 6. هيطلعلك Client ID و Client secret — ما تبعتهمش في الشات. الشات الرئيسي هيقولك تحطهم فين على السيرفر بعد موافقتك.
 7. بعدها من «مصروفات ومطالبات» ← «الإيميلات المربوطة» دوس «اربط» لكل إيميل، وادخل بنفسك ووافق على «قراية الإيميل».
+
+## PR4 — «التقرير اليومي من الإيميلين» (owner only)
+| Piece | File |
+|---|---|
+| DB (settings on/off + hour, reports archive, owner inbox notice merged into `personal_home_inbox`) | `supabase/migrations/20261201180000_finance_expenses_daily_report.sql` (+ rollback) |
+| Generator (last 24 h, no Spam / Promotions / Social, ≤ 1500 chars per mail to Claude Haiku 5.5, only the report stored) | `supabase/functions/_shared/ec-daily-report.ts` |
+| Hourly check in Cairo time (`ec-sync`) + «اعمل تقرير النهارده دلوقتي» (`ec-gmail` report_now, super admin) | `ec-sync`, `ec-gmail` |
+| Tests | `tests/expenses-claims-dom.cjs` (PR4 part), `tests/ec-daily-report-edge.cjs`, `tests/finance-expenses-daily-report-live-rollback.sql` |
+
+No new secret (uses PR3's Google client and the vault tokens). Model override: `CLAUDE_MODEL_EC_DAILY_REPORT`.
+The notice opens the report directly (`app.js` → `SSMPDExpensesClaims.openReport`). Only the super admin sees reports, settings and the notice.

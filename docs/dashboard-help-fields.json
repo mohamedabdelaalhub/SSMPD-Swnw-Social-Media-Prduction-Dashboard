@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2269,
+    "definitions": 2270,
     "labels": 1661,
     "files": 195,
-    "groups": 1775
+    "groups": 1776
   },
   "fields": [
     {
@@ -6596,6 +6596,16 @@
       "tab": "accounting",
       "article": "expenses-claims-424",
       "text_sha256": "33406986ae20011cbc2ab1d72619e0574b5d7eb6c15fbbf95ad1bd78ed22841b"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "الساعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
     },
     {
       "file": "finance-masa-net.js",
