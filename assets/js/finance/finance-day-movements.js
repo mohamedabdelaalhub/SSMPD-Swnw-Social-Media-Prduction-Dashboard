@@ -29,6 +29,10 @@ function creditTrail(v){var c=v.credit;if(!c||!(n(c.to_credit)>0))return null;va
  (c.uses||[]).forEach(function(u){if(left<=0.009)return;var a=Math.min(n(u.amount),left);left=Math.round((left-a)*100)/100;uses.push({amount:a,visit_no:u.visit_no,service:u.service,at:u.at});});
  return {to:n(c.to_credit),uses:uses,left:Math.max(0,Math.min(left,n(c.balance)))};}
 function build(day,mv){var V=(day&&day.visits)||[],C=(day&&day.channels)||{},P=(day&&day.payouts)||[],rows=(mv&&mv.movements)||[];
+ /* a desk payout reduced after approval (finance source doctor_payment_reduce, e.g. 300 → 200 on 2026-12-05): the movement row still shows the
+    original cash-out, so take the payout's CURRENT amount for its row (matched by the payout reference in the row title). */
+ rows=rows.map(function(r){if(r.direction!=='out'||r.detail!=='doctor_payment')return r;var a=-n(r.amount),p=P.find(function(x){return x.reference&&String(r.title||'').indexOf(x.reference)>=0;});
+  if(!p||!(n(p.amount)<a))return r;return Object.assign({},r,{amount:-n(p.amount),reduced_from:a});});
  var visits=V.map(function(v,i){var sv=v.services||[],due=0,claim=0,got=0,here=0,disc=0,share=0,plat=0,ref=0,platName='';
   var voided=0;sv.forEach(function(s){if(off(s)){here+=n(s.collected_here);voided+=n(s.collected_total);return;}due+=n(s.due);claim+=n(s.claim);got+=n(s.collected_total);here+=n(s.collected_here);disc+=n(s.discount);share+=n(s.doctor_fee);
    var ch=s.finance_invoice_id&&C[s.finance_invoice_id];if(ch){if(ch.payable==='commission')ref+=n(ch.platform_share);else{plat+=n(ch.platform_share);platName=ch.name;}}});
