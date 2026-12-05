@@ -31,7 +31,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
   return {data:null,error:{message:'?'}};},
   storage:{from:b=>({upload:async(path)=>{uploaded.push(b+':'+path);return {data:{},error:null};},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null})})}}};
  w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- for(const f of ['swnw-print','today/today-operations','today/today-operations-unified','reception/reception-doctor-payout'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['swnw-print.js','today/today-operations.js','today/today-operations-unified.js','reception/reception-doctor-payout.js'])w.eval(fs.readFileSync('assets/js/'+f,'utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',data:{},modal:()=>null,field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);
  const q=s=>w.document.querySelector(s);
