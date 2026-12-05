@@ -242,7 +242,7 @@ create temp table rdn(step text, ok boolean, detail text) on commit drop;
 grant all on rdn to authenticated;
 do $$ declare boss uuid; boss_admin uuid; rx uuid; rx_admin uuid; ws uuid; req uuid; own uuid; r jsonb; n jsonb; keys text[]; c int;
 begin
-  select a.boss into boss from rdn_before a;
+  select a.admin into boss from rdn_before a;
   select id into boss_admin from public.admins where coalesce(user_id, id) = boss;
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
   select xr_a.user_id, xr_a.id into rx, rx_admin
