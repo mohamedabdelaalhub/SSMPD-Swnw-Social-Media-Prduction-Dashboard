@@ -40,7 +40,12 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch -q origin main
             git reset -q --hard origin/main
-            # Generated files first (one source file per decision → docs/OWNER-DECISIONS.md), then the cache stamps.
+            # Generated files first (one source file per entry → the shared file), then the cache stamps.
+            if ! node scripts/build-help-data.mjs --write 2> gen.err; then
+              cat gen.err
+              echo "REASON=assets/js/dashboard-help-data.js has a help entry with no file in assets/help/ (an old-style direct edit was merged); add its file, nothing was rebuilt or stamped: $(tr '\n' ' ' < gen.err | cut -c1-300)" >> "$GITHUB_ENV"
+              exit 1
+            fi
             if ! node scripts/build-owner-decisions.mjs --write 2> gen.err; then
               cat gen.err
               echo "REASON=docs/OWNER-DECISIONS.md has a decision with no file in docs/owner-decisions/ (an old-style direct edit was merged); add its file, nothing was rebuilt or stamped: $(tr '\n' ' ' < gen.err | cut -c1-300)" >> "$GITHUB_ENV"

@@ -25,6 +25,8 @@ jobs:
         run: node scripts/check-js-syntax.mjs
 
       - run: npm ci
+      - name: Rebuild the generated help file from assets/help (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-help-data.mjs --write
       - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
         run: node scripts/run-fast-tests.mjs
 
@@ -53,6 +55,9 @@ jobs:
             node scripts/test-scope.mjs --full | tee scope.txt
           fi
           { echo '### Test scope'; echo '```'; cat scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: A PR must not change generated files (they are rebuilt after merge)
+        if: github.event_name == 'pull_request'
+        run: node scripts/generated-guard.mjs --base "origin/${{ github.base_ref }}"
 
   # The full suite is split into parallel shards so a PR waits ~1/6 of the time (was ~50 min in one job).
   # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. The named browser steps are
@@ -73,6 +78,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Rebuild the generated help file from assets/help (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-help-data.mjs --write
       - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
         uses: actions/cache@v4
         with:

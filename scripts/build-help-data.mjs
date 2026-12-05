@@ -90,6 +90,9 @@ if (isMain) {
   } else {
     const text = build(src, versionOf(old));
     if (process.argv.includes('--write')) {
+      // Never drop an article (owner rule 11): an old-style direct edit of OUT must get its own file first.
+      const lost = old ? check(old, src) : [];
+      if (lost.length) { console.error('build-help-data: NOT rebuilding ' + OUT + ' — it holds help entries with no file (they would be lost):\n- ' + lost.join('\n- ')); process.exit(1); }
       if (text !== old) { writeFileSync(out, text); console.log('build-help-data: wrote ' + OUT); }
       else console.log('build-help-data: ' + OUT + ' already up to date');
     } else process.stdout.write(text);
