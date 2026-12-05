@@ -1,4 +1,5 @@
 // ci:fast
+// covers assets/js/finance/finance-day-movements.js (build → sum / outRows)
 // «حركات اليوم» summary after a desk payout is reduced post-approval (finance source doctor_payment_reduce, 2026-12-05: a 300 payout
 // became 200 and 100 went back to the shift). The movement row still carries the original −300, so the tile used to show
 // «للأطباء 500 · مصروفات وغيرها 100» and a drawer 100 short. The row now takes the payout's current amount (matched by reference).
