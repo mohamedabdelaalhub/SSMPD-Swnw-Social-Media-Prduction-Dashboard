@@ -123,7 +123,7 @@ grant select on rr_fx to authenticated;
 
 do $t$
 declare fx record; gm uuid := (select user_id from public.admins where active and role = 'general_manager' order by created_at limit 1);
-  rc uuid := (select user_id from public.admins where active and role = 'reception' order by created_at limit 1);
+  rc uuid := (select a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id and r.role in ('super_admin', 'general_manager', 'financial_manager', 'head_nursing', 'accountant')) order by a.created_at limit 1);
   r jsonb; e text; ok boolean; ha numeric; hb numeric; debt numeric; pay uuid := gen_random_uuid();
   held numeric;
 begin
