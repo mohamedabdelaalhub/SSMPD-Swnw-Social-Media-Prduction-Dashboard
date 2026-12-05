@@ -33,16 +33,34 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Stamp ?v= and the help version from content, push if changed (retries when main moved)
+      # build-generated.mjs runs scripts/help-field-inventory.cjs, which needs the npm packages (typescript):
+      # without them the job stopped on main at 4040c72 (#1151, issue #1162).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Rebuild generated files, stamp ?v= and the help version from content, push if changed (retries when main moved)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
             git fetch -q origin main
             git reset -q --hard origin/main
+            # Generated files first (one source file per entry → the shared files), then the cache stamps.
+            # An entry written straight into a generated file by an old-style PR is imported into its own source file
+            # (same place) here, never lost; only a removed entry stops the job (owner rule 11).
+            if ! node scripts/build-generated.mjs > gen.log 2>&1; then
+              cat gen.log
+              echo "REASON=rebuilding the generated files stopped (nothing was rebuilt or stamped): $(grep -E 'NOT rebuilding|failed at|Error|- ' gen.log | tr '\n' ' ' | cut -c1-300)" >> "$GITHUB_ENV"
+              exit 1
+            fi
+            cat gen.log; rm -f gen.log
+            git add -A docs/owner-decisions assets/help
             python3 scripts/stamp-versions.py --release-copy-with-git .
-            if git diff --quiet; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
-            git diff --stat | tail -3
+            if [ -z "$(git status --porcelain)" ]; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
+            git add -A docs/owner-decisions assets/help
+            git diff --cached --stat | tail -3; git diff --stat | tail -3
             git commit -q -a -m "chore: stamp versions [skip ci]" -m "Content-based ?v= and help version for $(git rev-parse --short origin/main) (scripts/stamp-versions.py)."
             if git push -q origin HEAD:main 2> push.err; then echo "Pushed $(git rev-parse --short HEAD)"; exit 0; fi
             cat push.err
