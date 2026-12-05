@@ -1,0 +1,17 @@
+-- Rollback of 20261205400000_staff_targets_net.sql: the money metrics go back to revenue, labels back, the breakdown RPC and the
+-- money_basis switch are dropped. Targets are not touched.
+begin;
+set local lock_timeout = '5s';
+do $$ begin
+  if to_regprocedure('public.staff_metric_actual_revenue(text,date,date,uuid)') is null then raise exception 'التارجت بالصافي مش متطبّق'; end if;
+end $$;
+drop function public.staff_net_breakdown(date);
+drop function public.report_metric_meta(text);
+alter function public.report_metric_meta_before_net(text) rename to report_metric_meta;
+drop function public.staff_metric_actual(text, date, date, uuid);
+alter function public.staff_metric_actual_revenue(text, date, date, uuid) rename to staff_metric_actual;
+revoke all on function public.staff_metric_actual(text, date, date, uuid) from public, anon, authenticated;
+drop function public.staff_net_ratio(text, date);
+drop function public.staff_money_dept(text);
+alter table public.staff_commitment_settings drop column money_basis;
+commit;
