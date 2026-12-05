@@ -558,13 +558,16 @@
     var body = document.getElementById("ld-dash-body");
     Promise.all([
       window.SSMPDDb.getLeadsStats({ from: d.from, to: d.to }),
-      loadOverdueLeads()
+      loadOverdueLeads(),
+      // owner 2026-12-04 «عايز الارقام والمؤشرات دي تتحدث حسب اختياري للفترة»: every figure on the chosen period (business days);
+      // if the server function isn't there yet, the old figures stay and the tiles say «الوضع الحالي» like before
+      (window.SSMPDDb.getLeadsDashboardKpis ? window.SSMPDDb.getLeadsDashboardKpis({ from: d.from, to: d.to }) : Promise.resolve(null)).catch(function () { return null; })
     ]).then(function (results) {
       if (!body.isConnected) return;
-      var res = results[0];
+      var res = L.mergePeriod(results[0], results[2]);
       var M = hasMoney(res);   // «فصل الأرقام المالية» (2026-12-01): income figures only for money roles; otherwise counts only
       var none = 'مفيش فواتير مرفوعة ' + (d.from || d.to ? "في الفترة دي" : "لسه") + '.';
-      var html = L.tiles(res, M) +
+      var html = L.tiles(res, M, L.periodLabel(d, res)) +
         // تنبيه SLA: ليدز جديدة (لسه من غير أي محاولة تواصل) من غير رد لأكتر من ٢٤ ساعة
         L.alertBox(results[1].leads, results[1].slaHours, function (l) { return l.customer_name || l.phone_raw || "—"; }) +
         // «إيرادات العملاء المحتملين» أوتوماتيك من تحصيل الاستقبال (2026-11-29) — للمدير العام ومدير النظام فقط
@@ -603,6 +606,7 @@
     var acq = res.by_acquisition_type || {}, M = hasMoney(res);
     var summary = [
       ["المؤشر", "القيمة"],
+      ["الفترة", window.SSMPDLeadDash ? window.SSMPDLeadDash.periodLabel(d, res) : ((d.from || "—") + " إلى " + (d.to || "—"))],
       ["ليدز مفتوحة", res.open || 0],
       ["ليدز مغلقة", res.closed || 0],
       ["تم الحجز", res.booked || 0],
@@ -641,7 +645,7 @@
       '<style>body{font-family:sans-serif;padding:24px;direction:rtl;}table{width:100%;border-collapse:collapse;margin:12px 0 24px;}' +
       'td,th{border:1px solid #ccc;padding:6px 10px;text-align:right;font-size:13px;}h1{font-size:20px;}h2{font-size:15px;margin-top:20px;}</style></head><body>';
     html += '<h1>تقرير داشبورد الليدز — مركز عيادات سونو التخصصية</h1>';
-    html += '<p>تاريخ التقرير: ' + new Date().toLocaleDateString("ar-EG-u-nu-latn") + (d.from || d.to ? ' — الفترة: ' + (d.from || "—") + ' إلى ' + (d.to || "—") : '') + '</p>';
+    html += '<p>تاريخ التقرير: ' + new Date().toLocaleDateString("ar-EG-u-nu-latn") + ' — الفترة: ' + escapeHtml(window.SSMPDLeadDash ? window.SSMPDLeadDash.periodLabel(d, res) : ((d.from || "—") + ' إلى ' + (d.to || "—"))) + '</p>';
     html += "<table><tr><td> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D9%81%D8%AA%D9%88%D8%AD%D8%A9-->ليدز مفتوحة</td><td>" + (res.open || 0) + '</td></tr>' +
       "<tr><td> <!--ssmpd-i18n:%D9%84%D9%8A%D8%AF%D8%B2%20%D9%85%D8%BA%D9%84%D9%82%D8%A9-->ليدز مغلقة</td><td>" + (res.closed || 0) + '</td></tr>' +
       "<tr><td> <!--ssmpd-i18n:%D8%AA%D9%85%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-->تم الحجز</td><td>" + (res.booked || 0) + '</td></tr>' +

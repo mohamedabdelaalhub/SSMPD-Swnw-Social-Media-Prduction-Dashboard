@@ -45,6 +45,7 @@ assets/css/fix-visit.css
 assets/css/floating-dock.css
 assets/css/header-v2.css
 assets/css/home-settings.css
+assets/css/hr-early-leave.css
 assets/css/hr-job-catalog.css
 assets/css/hr-lists-look.css
 assets/css/hr-look.css
@@ -273,6 +274,7 @@ assets/js/hr/hr-attendance-hub.js
 assets/js/hr/hr-attendance-reports.js
 assets/js/hr/hr-closures.js
 assets/js/hr/hr-custody.js
+assets/js/hr/hr-early-leave.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
 assets/js/hr/hr-mission.js

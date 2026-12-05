@@ -74,7 +74,7 @@
 
   function panel(tab, d, h) {
     var html = prior.panel(tab, d, h);
-    /* «عقود الأطباء» new look: the period-bound channel lists live in «حساب الأطباء» (owner «اخفي خانة الفترة» on the contracts tab) */
+    /* «عقود الأطباء والموظفين» new look: the period-bound channel lists live in «حساب الأطباء» (owner «اخفي خانة الفترة» on the contracts tab) */
     return tab === 'doctors' && !window.SSMPDDoctorContractsV2 ? html + section(d, h) : html;   /* new look: «حساب الأطباء» shows it (finance-doctor-accounts.js) */
   }
 

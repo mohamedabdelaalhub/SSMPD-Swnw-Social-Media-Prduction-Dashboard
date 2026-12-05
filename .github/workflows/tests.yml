@@ -15,9 +15,11 @@ concurrency:
 jobs:
   feature-syntax:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10  # was 5: the ci:fast step alone took ~4m58s on main (2026-12-03); new fast tests pushed it over
+    timeout-minutes: 15  # was 5, then 10: ci:fast took ~4m58s serially (2026-12-03, now 4 at a time); +Chromium when a fast test needs it
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the base side of the merge: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -25,6 +27,23 @@ jobs:
         run: node scripts/check-js-syntax.mjs
 
       - run: npm ci
+      - name: Rebuild the generated files from their sources (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-generated.mjs
+      # Chromium only when a fast test opens a real browser (it loads Playwright), from the same cache as the shards.
+      - name: Does a fast test need a browser?
+        id: need
+        run: node scripts/run-fast-tests.mjs --needs-browser
+      - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
+        if: steps.need.outputs.browser == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ci-apt-archives
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-v1
+      - name: Install Chromium (only when a fast test needs it)
+        if: steps.need.outputs.browser == 'true'
+        run: bash scripts/ci-install-chromium.sh 600
       - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
         run: node scripts/run-fast-tests.mjs
 
@@ -53,6 +72,9 @@ jobs:
             node scripts/test-scope.mjs --full | tee scope.txt
           fi
           { echo '### Test scope'; echo '```'; cat scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: A PR must not change generated files (they are rebuilt after merge)
+        if: github.event_name == 'pull_request'
+        run: node scripts/generated-guard.mjs --base "origin/${{ github.base_ref }}"
 
   # The full suite is split into parallel shards so a PR waits ~1/6 of the time (was ~50 min in one job).
   # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. The named browser steps are
@@ -68,11 +90,15 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the base side of the merge: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Rebuild the generated files from their sources (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-generated.mjs
       - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
         uses: actions/cache@v4
         with:
