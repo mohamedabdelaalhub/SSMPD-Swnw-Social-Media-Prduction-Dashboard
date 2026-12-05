@@ -244,7 +244,16 @@ do $$ declare boss uuid; boss_admin uuid; rx uuid; rx_admin uuid; ws uuid; req u
 begin
   select a.boss into boss from rdn_before a;
   select id into boss_admin from public.admins where coalesce(user_id, id) = boss;
-  select coalesce(user_id, id), id into rx, rx_admin from public.admins where active and role = 'reception' order by id limit 1;
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
+  select xr_a.user_id, xr_a.id into rx, rx_admin
+    from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                      where xr_e.admin_id = xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id
+   limit 1;
+  if rx_admin is null then raise exception 'no plain reception account to test with'; end if;
   select id into ws from clinic_reception.workspaces where mode = 'live' limit 1;
   if rx is null or ws is null then raise exception 'no reception user / live workspace'; end if;
   -- 1. chain intact
