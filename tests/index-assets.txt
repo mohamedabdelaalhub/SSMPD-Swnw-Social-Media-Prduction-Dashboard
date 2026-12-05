@@ -392,6 +392,7 @@ assets/js/reception/reception-family-legacy.js
 assets/js/reception/reception-follow-up.js
 assets/js/reception/reception-follow-ups.js
 assets/js/reception/reception-home-tiles.js
+assets/js/reception/reception-later-merge.js
 assets/js/reception/reception-legacy-package.js
 assets/js/reception/reception-look.js
 assets/js/reception/reception-manual-time.js
