@@ -1,7 +1,7 @@
 // Owner 2026-11-25 (navigation review, main chat: one small display-only PR):
 // 1) reception / nursing / sono_doctor saw «المخزن والجرد» twice on the personal home (the inventory tab AND «الحسابات» relabelled as the inventory
 //    fallback open the same screen) → shown once; a supply-request-only user still gets «طلب مستلزمات»; a GM keeps «الحسابات» + «المخزن والجرد».
-// 2) global search names/paths come from the accounting menu (e.g. «عقود الأطباء» under «الحسابات / الصرف والمستحقات», no removed
+// 2) global search names/paths come from the accounting menu (e.g. «عقود الأطباء والموظفين» under «الحسابات / الصرف والمستحقات», no removed
 //    «الخزينة والدورة المالية» path); old names still find the screen; review-only sections only for reviewers. Real browser.
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict'),{chromium}=require('playwright');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"></head><body><div id="view-container"></div><script>
@@ -18,9 +18,9 @@ const sup=await tiles({id:'u-sup',name:'x',role:'reception',active:true,inventor
 // search
 const r=await page.evaluate(()=>{const S=SSMPDSearchDestinations,T=Object.keys(SSMPDUITitles.tabs),gm={id:'g',role:'super_admin',active:true},acc={id:'a',role:'accountant',active:true,module_permissions:[{module_key:'accounting',can_view:true}]};
  const one=(term,who,id)=>{const x=S.find(term,who,T).find(y=>y.id===id);return x?{label:x.label,path:x.path}:null;};
- return {doc:one('عقود الأطباء',gm,'doctor-contracts'),old:one('الأطباء والأتعاب',gm,'doctor-contracts'),sup:one('موردين',gm,'cash-suppliers'),cases:one('فروق الخزينة',acc,'cash-cases'),audit:one('سجل المراجعة',acc,'cash-audit'),auditGm:one('سجل المراجعة',gm,'cash-audit'),
+ return {doc:one('عقود الأطباء والموظفين',gm,'doctor-contracts'),old:one('الأطباء والأتعاب',gm,'doctor-contracts'),staff:one('عقود الموظفين',gm,'doctor-contracts'),oldName:one('عقود الأطباء',gm,'doctor-contracts'),sup:one('موردين',gm,'cash-suppliers'),cases:one('فروق الخزينة',acc,'cash-cases'),audit:one('سجل المراجعة',acc,'cash-audit'),auditGm:one('سجل المراجعة',gm,'cash-audit'),
   paths:S.catalog(gm,T).map(x=>x.path||'')};});
-assert.deepEqual(r.doc,{label:'عقود الأطباء',path:'الحسابات / الصرف والمستحقات'});assert(r.old,'the old name still finds it');assert.equal(r.sup.label,'الموردين');
+assert.deepEqual(r.doc,{label:'عقود الأطباء والموظفين',path:'الحسابات / الصرف والمستحقات'});assert(r.old,'the old name still finds it');assert(r.staff,'«عقود الموظفين» finds it (owner 2026-12-04)');assert(r.oldName,'«عقود الأطباء» still finds it');assert.equal(r.sup.label,'الموردين');
 assert(r.cases,'«فروق الخزينة» is searchable');assert.equal(r.audit,null,'review-only section hidden from a non-reviewer');assert(r.auditGm,'shown to the GM');
 assert(!r.paths.some(p=>/الخزينة والدورة المالية|التسعير والخدمات والباكجز/.test(p)),'no removed paths');
 assert.deepEqual(errors,[]);await page.close();}

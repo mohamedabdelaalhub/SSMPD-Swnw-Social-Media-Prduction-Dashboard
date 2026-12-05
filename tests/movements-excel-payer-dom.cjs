@@ -62,7 +62,7 @@ const noArabicDigits = (aoa) => aoa.every((r) => r.every((v) => !/[٠-٩]/.test(
     assert.ok(aoa.some((r) => r[0] === 'طُبع بواسطة' && r[1] === 'مستخدم ' + role && r[2] === 'وقت الطباعة' && /^\d{2}-\d{2}-\d{4} /.test(r[3])));
     // the same print, opened the same way, compared cell by cell
     host.querySelector('[data-mv-export="io"]').click(); const P = new JSDOM(cap.html).window.document;
-    const pin = P.querySelector('td.io-in'), pout = P.querySelector('td.io-out');
+    const pin = P.querySelector('.io-in'), pout = P.querySelector('.io-out');
     const ih = aoa.findIndex((r) => r[0] === 'الوارد'), oh = aoa.findIndex((r) => r[0] === 'المنصرف');
     assert.deepEqual(aoa[ih + 1], cells(pin.querySelector('thead tr')), 'الوارد: same columns as the print');
     assert.deepEqual(aoa[ih + 1], ['م', 'الفرع', 'رقم الإيصال', 'المريض', 'رقم الملف', 'التاريخ', 'الخدمة', 'الطبيب', 'جهة التعاقد', 'البيان', 'القيمة', 'الملاحظات']);
