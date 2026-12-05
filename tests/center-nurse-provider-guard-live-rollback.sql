@@ -97,7 +97,7 @@ update clinic_reception.orders set status = 'ordered' where id in (select unit_o
 grant select on gd_fx to authenticated;
 
 do $t$
-declare fx record; rc uuid := (select user_id from public.admins where active and role = 'reception' order by created_at limit 1); w text; e text; h text;
+declare fx record; rc uuid := (select a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id and r.role in ('super_admin', 'general_manager', 'financial_manager', 'head_nursing', 'accountant')) order by a.created_at limit 1); w text; e text; h text;
 begin
   select * into fx from gd_fx;
   insert into gd_res(step, ok, detail) values ('fixtures found', fx.unit_order is not null and fx.nurse_pv is not null and fx.unit_pv is not null and fx.home_order is not null, coalesce(fx.tech_order::text, 'no tech order (step 4 skipped)'));
