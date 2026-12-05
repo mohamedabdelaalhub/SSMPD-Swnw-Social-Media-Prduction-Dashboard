@@ -61,7 +61,8 @@ begin
 end $$;
 
 -- the responsible customer-service employee of a lead-sourced booking
-create function clinic_reception.lead_cs_responsible(p_appointment uuid, p_lead uuid) returns uuid
+-- create or replace: Finance's dept_net_month (#1152) may ship the identical body first; it is kept on rollback (shared).
+create or replace function clinic_reception.lead_cs_responsible(p_appointment uuid, p_lead uuid) returns uuid
 language sql stable security definer set search_path = pg_catalog, public as $$
   with cs as (select ad.id from public.admins ad where ad.role = 'customer_service'
               union select e.admin_id from public.admin_extra_roles e where e.role = 'customer_service'),

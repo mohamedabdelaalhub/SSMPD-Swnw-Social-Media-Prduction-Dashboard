@@ -12,7 +12,7 @@ drop function public.staff_metric_actual(text, date, date, uuid);
 alter function public.staff_metric_actual_revenue(text, date, date, uuid) rename to staff_metric_actual;
 do $$ begin execute (select def from public.staff_net_saved_defs where name = 'staff_metric_actual'); end $$;
 drop table public.staff_net_saved_defs;
-drop function clinic_reception.lead_cs_responsible(uuid, uuid);
+-- clinic_reception.lead_cs_responsible is kept: Finance's dept_net_month uses it too.
 revoke all on function public.staff_metric_actual(text, date, date, uuid) from public, anon, authenticated;
 drop function public.staff_net_ratio(text, date);
 drop function public.staff_money_dept(text);
