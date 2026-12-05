@@ -240,7 +240,7 @@
     var kv = function (o) { return Object.keys(o).map(function (k) { return '<div class="ipd-row"><span>' + esc(k) + '</span><b dir="ltr">' + money(o[k]) + '</b></div>'; }).join('') || '<p class="rse-note">—</p>'; };
     var T = reportTable(rows);
     host.innerHTML = '<div class="ipd-panel"><div class="ipd-top"><div><h3>تقرير التوريدات</h3><p class="rse-note">كل تحويلات انستاباي من الورديات في الفترة.</p></div></div>' +
-      '<form class="ipd-bar" data-ipd-period><label>من<input type="date" name="from" value="' + esc(rep.from) + '"></label><label>إلى<input type="date" name="to" value="' + esc(rep.to) + '"></label><button type="submit" class="btn">عرض</button>' +
+      '<form class="ipd-bar" data-ipd-period><label>التوريدات من يوم<input type="date" name="from" value="' + esc(rep.from) + '"></label><label>لحد يوم<input type="date" name="to" value="' + esc(rep.to) + '"></label><button type="submit" class="btn">عرض</button>' +
       '<input type="search" data-ipd-q placeholder="دوّر: موظف / رقم عملية / مبلغ / حساب" aria-label="بحث" value="' + esc(rep.q) + '"><button type="button" class="btn sm ghost" data-ipd-xls>Excel</button><button type="button" class="btn sm ghost" data-ipd-pdf>PDF</button></form>' +
       '<div class="ipd-kpis"><div class="ipd-kpi"><small>لحسابات الشركة</small><b dir="ltr">' + money(sum(function (x) { return x.account_kind === 'company' && x.status !== 'not_received'; })) + '</b></div>' +
       '<div class="ipd-kpi"><small>لحسابات الملاك</small><b dir="ltr">' + money(sum(function (x) { return x.account_kind === 'owner' && x.status !== 'not_received'; })) + '</b></div>' +
