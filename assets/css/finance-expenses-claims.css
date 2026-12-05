@@ -45,6 +45,12 @@
 .ec-raw pre{white-space:pre-wrap;word-break:break-word;background:#f6f8fc;border-radius:8px;padding:8px;font:inherit;font-size:12.5px;max-height:240px;overflow:auto;margin:6px 0 0}
 .ec-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ec-kv div{background:#f4f6fb;border-radius:10px;padding:7px 10px}.ec-kv span{display:block;color:#7a8597;font-size:12px}.ec-kv b{font-size:14px;word-break:break-word}
 .ec-hash{font-size:11px;word-break:break-all}
+.ec-gaccs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.ec-gacc{background:#f6f8fc;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.ec-gacc small{color:#5b6678;line-height:1.7;word-break:break-word}.ec-gacc .ec-chip{align-self:flex-start}.ec-gbtns{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.ec-rsec h4{margin:10px 0 4px;color:#0F369D;font-size:14px}
+.ec-sec h4{margin:10px 0 4px;font-size:13.5px;color:#16212E}
+@media (max-width:760px){ .ec-gaccs{grid-template-columns:1fr}}
 @media (max-width:760px){
  .ec-tiles{grid-template-columns:1fr}.ec-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ec-sync{flex-direction:column}.ec-res-btns{margin-inline-start:0}
