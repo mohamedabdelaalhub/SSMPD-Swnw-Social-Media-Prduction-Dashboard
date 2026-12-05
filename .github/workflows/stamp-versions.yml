@@ -33,6 +33,13 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      # build-generated.mjs runs scripts/help-field-inventory.cjs, which needs the npm packages (typescript):
+      # without them the job stopped on main at 4040c72 (#1151, issue #1162).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Rebuild generated files, stamp ?v= and the help version from content, push if changed (retries when main moved)
         run: |
           git config user.name "github-actions[bot]"
