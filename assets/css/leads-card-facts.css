@@ -1,0 +1,12 @@
+/* Lead cards say what happened (owner 2026-12-04, mockup docs/ui-references/mockups/lead-card-last-action.html) — leads-card-facts.js */
+.lcf{display:grid;gap:6px;margin:6px 0}
+.lcf-last{margin:0;font-size:13px;background:#F6F8FC;border-radius:10px;padding:8px 10px;line-height:1.7;color:#16212E}
+.lcf-last em{font-style:normal;font-weight:700}
+.lcf-never{margin:0;font-size:13px;background:#FDECEA;color:#B42318;border-radius:10px;padding:8px 10px;font-weight:700}
+.lcf-meta{display:flex;flex-wrap:wrap;gap:6px}
+.lcf-meta span{font-size:12px;border:1px solid #E3E9F4;border-radius:999px;padding:3px 9px;color:#475467;background:#fff}
+.lcf-meta .lcf-due{border-color:#F15A22;color:#B8430F;background:#FFF1EA;font-weight:700}
+.lcf-meta .lcf-ok{border-color:#B6E9EC;color:#00757E;background:#E5F7F8}
+.ac-card[data-lcf-tone=bad]{border-top-color:#D0402A}
+.ac-card[data-lcf-tone=wait]{border-top-color:#F15A22}
+.ac-card[data-lcf-tone=ok]{border-top-color:var(--c-positive)}
