@@ -1,7 +1,8 @@
 -- Live dry-run for 20261205390000_home_unit_nurse_fee.sql. ONE transaction ending in ROLLBACK, run as postgres. Fixture = the real home-nursing
 -- order of 2026-12-04 (0000172 on the unit «التمريض», booking «ممرض/ة لوحده», performed by شهد مختار EMP-000003), plus a temporary 20%
 -- contract on that code for EMP-000003 and EMP-000011 (home injections are not in today's home set — see the PR). Triggers of other modules are
--- kept out of the fixture updates (session_replication_role = replica) and the new functions are called directly. Nothing is kept.
+-- kept out of the fixture updates (session_replication_role = replica) and the new functions are called directly, acting as an active head-nursing
+-- account (journal.actor_id = my_admin_id() is NOT NULL; as bare postgres every post failed with 'error'). A failing step shows the issue text. Nothing is kept.
 -- Expected VERDICT: PASS (10/10).
 begin;
 select set_config('hu_live.in_txn', 'yes', true);
@@ -220,15 +221,21 @@ select k, 'تجربة', (select code from hu_fx), date '2026-11-01', date '2027-
 
 do $t$
 declare fx record; r text; h numeric; e text;
+  -- the trigger runs inside a real user's call (reception «تنفيذ» / head nursing «تعديل المنفّذ»): journal.actor_id = my_admin_id() is NOT NULL,
+  -- so act as an active head-nursing account (else a super admin), exactly like the live trigger would.
+  hn uuid := coalesce((select a.user_id from public.admins a where a.active and a.user_id is not null and (a.role = 'head_nursing'
+                         or exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role = 'head_nursing')) order by a.created_at limit 1),
+                      (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'super_admin' order by a.created_at limit 1));
 begin
+  perform set_config('request.jwt.claims', json_build_object('sub', hn, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', hn::text, true);
   select * into fx from hu_fx;
   insert into hu_res(step, ok, detail) values ('fixture: home order on the unit, net > 0', fx.oid is not null and fx.net > 0 and fx.pv_a is not null and fx.pv_b is not null, coalesce(fx.code, 'none') || ' / ' || coalesce(fx.net::text, ''));
   r := clinic_reception.home_unit_nurse_try(fx.oid);
   h := clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_a);
-  insert into hu_res(step, ok, detail) values ('posted 20% to the performing nurse (A)', r = 'posted' and h = round(fx.net * 0.20, 2), r || ' / ' || h);
+  insert into hu_res(step, ok, detail) values ('posted 20% to the performing nurse (A)', r = 'posted' and h = round(fx.net * 0.20, 2), r || ' / ' || h || coalesce(' / ' || (select reason || ': ' || coalesce(detail, '') from clinic_reception.home_unit_nurse_issues where order_id = fx.oid and resolved_at is null), ''));
   insert into hu_res(step, ok, detail) values ('A''s «صرف الحساب» shows the invoice', exists (select 1 from clinic_finance.desk_rx_fees('EMP-000003') x where x.invoice_id = fx.inv), '');
   r := clinic_reception.home_unit_nurse_try(fx.oid);
-  insert into hu_res(step, ok, detail) values ('idempotent: second run moves nothing', clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_a) = h, r);
+  insert into hu_res(step, ok, detail) values ('idempotent: second run moves nothing', clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_a) = h, r || coalesce(' / ' || (select reason || ': ' || coalesce(detail, '') from clinic_reception.home_unit_nurse_issues where order_id = fx.oid and resolved_at is null), ''));
   -- credit note for half the invoice → the share halves
   set local session_replication_role = replica;
   update clinic_reception.invoices set credit_amount = round(fx.inv_amount / 2, 2) where id = fx.inv;
@@ -242,7 +249,7 @@ begin
   set local session_replication_role = origin;
   r := clinic_reception.home_unit_nurse_try(fx.oid);
   insert into hu_res(step, ok, detail) values ('correction: A holds 0, B holds the share', clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_a) = 0
-    and clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_b) = round(fx.net * 0.20 * 0.5, 2), r || ' / ' || clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_b));
+    and clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_b) = round(fx.net * 0.20 * 0.5, 2), r || ' / ' || clinic_reception.home_unit_nurse_held(fx.oid, fx.pv_b) || coalesce(' / ' || (select reason || ': ' || coalesce(detail, '') from clinic_reception.home_unit_nurse_issues where order_id = fx.oid and resolved_at is null), ''));
   insert into hu_res(step, ok, detail) values ('audit home_unit_nurse_move', exists (select 1 from clinic_reception.audit where action = 'home_unit_nurse_move' and entity_id = fx.oid), '');
   -- voided → 0
   set local session_replication_role = replica;
