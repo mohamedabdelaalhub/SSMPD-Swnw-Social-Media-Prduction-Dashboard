@@ -20060,6 +20060,19 @@
       "reviewed": true
     },
     {
+      "title": "القسم",
+      "labels": [
+        "القسم"
+      ],
+      "text": "القسم اللي فاتورة الخدمة دي تبعه (إجباري من 2026-12-04 بأمر المالك). بيتختار لوحده من «اسم الخدمة» لو باين منه (مثلاً «ليزر تجميلي» = الليزر) وتقدر تغيّره. ده اللي بيظهر في «الفواتير المسجّلة يدويًا — حسب القسم» بدل «غير محدد».",
+      "article": "leads-dashboard-look",
+      "tabs": [
+        "leads"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الاسم من كلمتين",
       "labels": [
         "الاسم من كلمتين"
@@ -25980,9 +25993,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2273,
+    "definitions": 2274,
     "labels": 1664,
     "files": 196,
-    "groups": 1779
+    "groups": 1780
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
