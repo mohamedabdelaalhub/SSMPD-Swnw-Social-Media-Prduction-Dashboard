@@ -153,12 +153,15 @@ Deno.serve(async (req) => {
   const leadId = form.get("lead_id")?.toString();
   const amountStr = form.get("amount")?.toString();
   const serviceName = form.get("service_name")?.toString() || null;
+  // owner 2026-12-04 «تمام»: the department is required on new invoices (the dashboard never says «غير محدد» when it is known)
+  const department = form.get("department")?.toString().trim() || null;
   const notes = form.get("notes")?.toString() || null;
   const file = form.get("file");
 
   if (!leadId) return json({ error: "lead_id مطلوب" }, 400);
   const amount = Number(amountStr);
   if (!amountStr || !isFinite(amount) || amount <= 0) return json({ error: "amount لازم يكون رقم أكبر من صفر" }, 400);
+  if (!department) return json({ error: "اختار القسم" }, 400);
   if (!(file instanceof File)) return json({ error: "الملف مطلوب" }, 400);
   if (!isAllowedMime(file.type || "", file.name || "")) {
     return json({ error: "نوع الملف غير مدعوم — لازم يكون صورة أو PDF أو إكسيل" }, 400);
@@ -266,6 +269,7 @@ Deno.serve(async (req) => {
         lead_id: leadId,
         amount,
         service_name: serviceName,
+        department,
         drive_file_id: uploaded.fileId,
         file_name: file.name,
         uploaded_by: caller.id,
