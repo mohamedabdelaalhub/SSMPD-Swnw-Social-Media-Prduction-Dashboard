@@ -155,8 +155,9 @@ begin
   insert into rr_res(step, ok, detail) values ('B''s «صرف الحساب» list shows the invoice', exists (select 1 from clinic_finance.desk_rx_fees('EMP-000003') x where x.invoice_id = fx.inv), '');
   insert into rr_res(step, ok, detail) values ('A''s list no longer shows it', not exists (select 1 from clinic_finance.desk_rx_fees('EMP-000001') x where x.invoice_id = fx.inv), '');
   -- B gets paid for it (fixture payout), then GM corrects back B → A: B owes it (1194), A gets the share
-  insert into clinic_finance.doctor_payouts(id, doctor_key, gross, withheld, method, reference, payload, created_by, token, status)
-  values (pay, 'EMP-000003', held, 0, 'cash', 'تجربة', '{}', (select id from public.admins where user_id = gm), gen_random_uuid(), 'approved');
+  insert into clinic_finance.doctor_payouts(id, doctor_key, gross, withheld, method, reference, period_from, period_to, payload, created_by, token, status)
+  values (pay, 'EMP-000003', held, 0, 'bank', 'تجربة', date_trunc('month', now())::date, (date_trunc('month', now()) + interval '1 month - 1 day')::date, '{}',
+          (select id from public.admins where user_id = gm), gen_random_uuid(), 'approved');
   insert into clinic_finance.desk_payout_rx(payout_id, rx_invoice_id, doctor_key, fee) values (pay, fx.inv, 'EMP-000003', held);
   select clinic_reception.balance(fx.ws, '1194', 'provider_id', fx.pb::text) into debt;
   execute 'set local role authenticated'; e := null;
