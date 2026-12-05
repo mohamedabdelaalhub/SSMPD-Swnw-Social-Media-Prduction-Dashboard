@@ -23,7 +23,10 @@ function noteText(chk){return 'تم التنبيه على '+(chk.employee||'ال
 function finishGuard(o){var c=o.c;
  return rpc('clinic_reception_finish_check',{p_workspace:o.workspace,p_payload:o.payload}).then(function(chk){
   /* «تحذير الزيارة الفاضية» (owner 2026-12-05): nothing left on the visit → «رجوع» stops here (reception-empty-visit.js) */
-  return (w.SSMPDEmptyVisit?w.SSMPDEmptyVisit.finishOk(o.workspace,chk):Promise.resolve(true)).then(function(go){if(!go)return null;
+  return (w.SSMPDEmptyVisit?w.SSMPDEmptyVisit.finishOk(o.workspace,chk,c):Promise.resolve(true)).then(function(go){if(!go)return null;
+  /* «✓ نفّذ وحصّل» executed → the gate again (supplies), then the caller closes with no extra confirmation; «اقفل من غير تنفيذ» → close now */
+  if(go.redo)return finishGuard(o).then(function(g){if(g)g.direct=true;return g;});
+  if(go.direct)return {ack:false,check:chk,direct:true};
   if(!chk||!chk.missing||!chk.missing.length)return {ack:false,check:chk};
   return new Promise(function(resolve){
    var rows=chk.missing.map(function(x){return '<tr><td>'+esc(x.service)+'</td><td>'+esc(x.item)+'</td><td dir="ltr">'+qty(x.quantity)+'</td><td dir="ltr">'+money(x.value)+' ج</td></tr>';}).join('');
@@ -89,6 +92,7 @@ function act(a,id,c){
   finishGuard({c:c,workspace:c.workspace,payload:{visit_id:id}}).then(function(g){if(!g)return;
    var f=c.field?c.field('reason','سبب إنهاء الزيارة دون خدمة منفذة إن وجد','text','',' '):'';
    if(g.ack){return c.command('visit_close',{id:id,missing_ack:true,reason:''},uuid()).then(function(){if(c.load)c.load();owed(c,id);});}
+   if(g.direct){var EVd=w.SSMPDEmptyVisit;return c.command('visit_close',{id:id,reason:'انتهت الزيارة'},uuid()).then(function(){if(c.load)c.load();if(EVd)setTimeout(function(){EVd.after({c:c,workspace:c.workspace,visit_id:id});},60);else owed(c,id);});}
    c.modal('إنهاء الزيارة','<p>راجع تنفيذ أو إلغاء كل الخدمات المطلوبة أولًا. يحتفظ حساب المريض بأي مبلغ غير مسدد بعد إنهاء الزيارة.</p>'+f,function(v,k){return c.command('visit_close',Object.assign({},v,{id:id}),k);},function(){owed(c,id);});
   }).catch(function(e){w.alert(msg(e));});
   return true;}

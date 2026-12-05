@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2274,
-    "labels": 1664,
-    "files": 196,
-    "groups": 1780
+    "definitions": 2275,
+    "labels": 1665,
+    "files": 197,
+    "groups": 1781
   },
   "fields": [
     {
@@ -13697,6 +13697,16 @@
       "tab": "reception_services",
       "article": "reception-drawer",
       "text_sha256": "5b49034ab79315a3c229085217aee88b15d2120a5545b2823968582971d3a9a9"
+    },
+    {
+      "file": "reception-empty-visit.js",
+      "label": "سبب إلغاء الخدمات المستنية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "finish-execute-collect",
+      "text_sha256": "90b03f951d7baf9574ee463b77251c6de1e41232ce9e6c4e4fb8cb7733efee35"
     },
     {
       "file": "reception-execute-all.js",
