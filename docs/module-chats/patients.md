@@ -6,6 +6,7 @@ The permanent chat for this module since 2026-12-04, appointed by main chat 7.
   - change its model without the main chat's agreement;
   - write to the live database;
   - merge anything.
+- **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
 - **Every permission or data change ships with:**
   - a live-rollback SQL test (`tests/*-live-rollback.sql`);
   - a rule-9 table (button + real role + RPC proven) in the PR body;
