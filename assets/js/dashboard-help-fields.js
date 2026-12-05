@@ -15603,6 +15603,19 @@
       "reviewed": true
     },
     {
+      "title": "سبب إلغاء الخدمات المستنية",
+      "labels": [
+        "سبب إلغاء الخدمات المستنية"
+      ],
+      "text": "اكتب ليه هتقفل الزيارة من غير ما الخدمات المستنية تتنفّذ (مثلاً المريض مشي). السبب ده بيتسجّل على إلغاء كل خدمة مستنية، وبعدها الزيارة بتتقفل. لو جلسة باكيدج اتلغت مش بتتخصم من الباكيدج ومفيش نسبة للدكتور.",
+      "article": "finish-execute-collect",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "صورة شاشة الجهاز (اختياري)",
       "labels": [
         "صورة شاشة الجهاز (اختياري)"
@@ -25993,9 +26006,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2274,
-    "labels": 1664,
-    "files": 196,
-    "groups": 1780
+    "definitions": 2275,
+    "labels": 1665,
+    "files": 197,
+    "groups": 1781
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
