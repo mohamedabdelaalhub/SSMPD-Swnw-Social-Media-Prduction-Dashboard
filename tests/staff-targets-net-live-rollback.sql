@@ -33,6 +33,28 @@ select g.m as month, x.metric, a.id as admin_id,
  where public.staff_target_dept(a.id) = x.dept;
 select 'person' as part, month, metric, left(admin_id::text, 8) as admin, before_revenue, after_net from px where before_revenue <> 0 order by month, metric, admin_id;
 
+-- 0. customer-service revenue before (old rule: booking agent / assigned_to, any booking) → after (lead-sourced only, responsible
+--    CS employee — owner «أيوه، الحجز من الليد يتحسب لخدمة العملاء»), per CS employee, last month and this month
+select 'cs' as part, g.m as month, left(a.id::text, 8) as admin,
+       (select coalesce(sum(r.collected), 0) from clinic_reception.lead_revenue_rows(g.m, least((g.m + interval '1 month' - interval '1 day')::date, :'today'::date)) r
+          left join public.leads l on l.id = r.lead_id
+         where coalesce(clinic_reception.lead_booking_agent(r.appointment_id), l.assigned_to) = a.id) as old_rule,
+       public.staff_metric_actual_revenue('cs_revenue', g.m, least((g.m + interval '1 month' - interval '1 day')::date, :'today'::date), a.id) as new_rule
+  from (values (:'m_prev'::date), (:'m0'::date)) g(m), public.admins a
+ where public.staff_target_dept(a.id) = 'customer_service' order by g.m, a.id;
+select 'cs_total' as part, g.m as month,
+       (select coalesce(sum(r.collected), 0) from clinic_reception.lead_revenue_rows(g.m, least((g.m + interval '1 month' - interval '1 day')::date, :'today'::date)) r) as all_lead_collected,
+       (select coalesce(sum(r.collected), 0) from clinic_reception.lead_revenue_rows(g.m, least((g.m + interval '1 month' - interval '1 day')::date, :'today'::date)) r
+         where clinic_reception.lead_sourced(r.appointment_id)) as lead_sourced_collected,
+       (select coalesce(sum(r.collected), 0) from clinic_reception.lead_revenue_rows(g.m, least((g.m + interval '1 month' - interval '1 day')::date, :'today'::date)) r
+         where clinic_reception.lead_sourced(r.appointment_id) and clinic_reception.lead_cs_responsible(r.appointment_id, r.lead_id) is not null) as credited_to_cs
+  from (values (:'m_prev'::date), (:'m0'::date)) g(m);
+insert into nx select 'cs_credited_le_sourced', bool_and(c <= s), string_agg(c || '/' || s, ', ')
+  from (select (select coalesce(sum(r.collected), 0) from clinic_reception.lead_revenue_rows(g.m, :'today'::date) r where clinic_reception.lead_sourced(r.appointment_id)
+                 and clinic_reception.lead_cs_responsible(r.appointment_id, r.lead_id) is not null) c,
+               (select coalesce(sum(r.collected), 0) from clinic_reception.lead_revenue_rows(g.m, :'today'::date) r where clinic_reception.lead_sourced(r.appointment_id)) s
+          from (values (:'m_prev'::date), (:'m0'::date)) g(m)) x;
+
 -- 1. per person: net = revenue × net(D) / revenue(D); department sums match dept_net_month
 insert into nx
 select 'person_ratio_' || to_char(p.month, 'YYYYMM'), bool_and(abs(p.after_net - round(p.before_revenue * case when d.revenue = 0 then 0 else d.net / d.revenue end, 2)) <= 0.01), count(*)::text

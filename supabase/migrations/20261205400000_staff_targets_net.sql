@@ -18,6 +18,14 @@
 --   reception gets the amounts of the caller's own share (revenue, performer fees, cuts, supplies, overhead, net); nursing and
 --   customer service get percentages only (owner 2026-12-01: no money figures for them); managers (staff_targets_can_manage) get
 --   the three departments' totals.
+-- * Customer-service revenue (owner 2026-12-04 via main chat 7: «أيوه، الحجز من الليد يتحسب لخدمة العملاء»): cs_revenue counts
+--   the collections of LEAD-SOURCED bookings only (clinic_reception.lead_sourced, rule ج, 20261205290000) and credits them to the
+--   customer-service employee responsible for the lead, whoever pressed «حجز»: clinic_reception.lead_cs_responsible =
+--   leads.booked_by if customer service, else the last REAL customer-service contact attempt before the booking (same filter as
+--   lead_cs_contact_before: no system-written lines), else leads.assigned_to if customer service; otherwise nobody.
+--   Reception keeps its own collected revenue. Finance's dept_net_month must use the same function for the department's revenue.
+--   The revenue body is patched in place (anchor matched exactly once); its previous definition is kept in
+--   public.staff_net_saved_defs for the rollback.
 -- Targets are not touched here: the owner's money targets (PR A script) now apply to the net.
 -- Rollback: supabase/rollbacks/20261205400000_staff_targets_net.rollback.sql
 begin;
@@ -28,6 +36,7 @@ do $$ begin
   if to_regprocedure('public.staff_metric_actual(text,date,date,uuid)') is null or to_regprocedure('public.report_metric_meta(text)') is null
      or to_regprocedure('public.staff_targets_can_manage()') is null or to_regprocedure('public.staff_target_dept(uuid)') is null then
     raise exception 'طبّق التارجت والالتزام الأول'; end if;
+  if to_regprocedure('clinic_reception.lead_sourced(uuid)') is null then raise exception 'طبّق 20261205290000 (مصدر الحجز من الليدز) الأول'; end if;
   if to_regprocedure('public.staff_metric_actual_revenue(text,date,date,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
@@ -51,7 +60,39 @@ begin
   return x;
 end $$;
 
+-- the responsible customer-service employee of a lead-sourced booking
+create function clinic_reception.lead_cs_responsible(p_appointment uuid, p_lead uuid) returns uuid
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with cs as (select ad.id from public.admins ad where ad.role = 'customer_service'
+              union select e.admin_id from public.admin_extra_roles e where e.role = 'customer_service'),
+       a as (select created_at from clinic_reception.appointments where id = p_appointment),
+       l as (select booked_by, assigned_to from public.leads where id = p_lead)
+  select coalesce(
+    (select l.booked_by from l where l.booked_by in (select id from cs)),
+    (select t.employee_id from public.lead_attempts t, a
+      where t.lead_id = p_lead and t.attempt_date < a.created_at and t.employee_id in (select id from cs)
+        and coalesce(t.notes, '') not like 'حجز: %' and coalesce(t.notes, '') not like 'حجز تلقائي من الاستقبال%'
+        and coalesce(t.notes, '') not like 'الاستقبال اتصل%' and coalesce(t.notes, '') not like 'تمت الخدمة في الاستقبال%'
+        and coalesce(t.notes, '') not like '[ملخص آلي%'
+      order by t.attempt_date desc limit 1),
+    (select l.assigned_to from l where l.assigned_to in (select id from cs)))
+$$;
+revoke all on function clinic_reception.lead_cs_responsible(uuid, uuid) from public, anon, authenticated;
+
+create table public.staff_net_saved_defs(name text primary key, def text not null);
+alter table public.staff_net_saved_defs enable row level security;
+revoke all on public.staff_net_saved_defs from public, anon, authenticated;
+insert into public.staff_net_saved_defs values ('staff_metric_actual', pg_get_functiondef('public.staff_metric_actual(text,date,date,uuid)'::regprocedure));
+
 alter function public.staff_metric_actual(text, date, date, uuid) rename to staff_metric_actual_revenue;
+do $$ declare d text := pg_get_functiondef('public.staff_metric_actual_revenue(text,date,date,uuid)'::regprocedure); n int;
+  a text := $a$     where coalesce(clinic_reception.lead_booking_agent(r.appointment_id), l.assigned_to) = p_admin;$a$;
+  b text := $b$     where clinic_reception.lead_sourced(r.appointment_id) and clinic_reception.lead_cs_responsible(r.appointment_id, r.lead_id) = p_admin;$b$;
+begin
+  n := (length(d) - length(replace(d, a, ''))) / length(a);
+  if n <> 1 then raise exception 'مقطع خدمة العملاء موجود % مرة في دالة الإيراد (المتوقع مرة)', n; end if;
+  execute replace(d, a, b);
+end $$;
 revoke all on function public.staff_metric_actual_revenue(text, date, date, uuid) from public, anon, authenticated;
 create function public.staff_metric_actual(p_metric text, p_from date, p_to date, p_admin uuid) returns numeric
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
