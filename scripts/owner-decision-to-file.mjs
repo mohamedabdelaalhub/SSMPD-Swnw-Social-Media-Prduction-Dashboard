@@ -20,6 +20,6 @@ const plan = applyImport(text);
 if (plan.problems.length) { console.error('Could not convert:\n- ' + plan.problems.join('\n- ')); process.exit(1); }
 if (!plan.writes.length) console.log('Nothing to convert: every decision in ' + OUT + ' already has its file.');
 for (const w of plan.writes) console.log('wrote ' + w.file);
-const mainVersion = execFileSync('git', ['show', base + ':' + OUT], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 /* the generated file passed 1 MiB (Node's default) */ });
+const mainVersion = execFileSync('git', ['show', base + ':' + OUT], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 writeFileSync(join(root, OUT), mainVersion);
 console.log(OUT + ' is back to its ' + base + ' version — commit the new file(s) and this file.');

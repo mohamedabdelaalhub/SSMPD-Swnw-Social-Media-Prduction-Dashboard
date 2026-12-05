@@ -93,14 +93,18 @@ export function importPlan(generatedText, src, baseline = null) {
     for (const text of s.entries) {
       const known = byText.get(text);
       if (known) { prev = known.file; n = 0; continue; }
-      // edited in place? the next legacy orphan in file order right after `prev`
+      // edited in place? the next file in file order right after `prev`, when its text is not in OUT and it is either a
+      // legacy orphan or a file that already existed when OUT was last built (any name: an imported "~" file or a new-style
+      // file edited by a later PR — HR chat 2026-12-05, 0000-36~01.md came back as a second copy 0000-36~00~01.md)
       const next = folder.entries[prev ? folder.entries.findIndex(e => e.file === prev) + 1 : 0];
-      if (next && orphans.includes(next)) {
-        const b = baseline ? baseline(next.file) : undefined;
+      const nb = next && baseline ? baseline(next.file) : undefined;
+      if (next && !inOut.has(next.text) && (orphans.includes(next) || nb !== undefined)) {
+        const b = nb;
         if (b !== undefined && b === text) keep.push({ file: next.file, text });             // the file was edited: keep it
         else if (b !== undefined && b !== next.text) problems.push(next.file + ' was edited, and its decision in ' + OUT + ' was edited too (the old way): keep one of them by hand');
         else writes.push({ file: next.file, text });                                         // OUT was edited: import
-        orphans.splice(orphans.indexOf(next), 1); prev = next.file; n = 0; continue;
+        if (orphans.includes(next)) orphans.splice(orphans.indexOf(next), 1);
+        prev = next.file; n = 0; continue;
       }
       const stem = prev ? prev.replace(/\.md$/, '') : DIR + '/' + folder.dir + '/0000-00';
       const name = nameBetween(stem, '.md', prev, [...folder.entries.map(e => e.file), ...writes.map(w => w.file)]);

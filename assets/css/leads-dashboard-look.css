@@ -54,3 +54,5 @@
 @media(max-width:640px){.ldl,.ldl-kpis,.ldl-two,.ldl-halves{gap:12px}.ldl-card{padding:14px}.ldl-groups{grid-template-columns:1fr}.ldl-kpi b{font-size:24px}
  .ldl-row{grid-template-columns:1fr 64px 96px}.ldl-list.nomoney .ldl-row{grid-template-columns:1fr 80px}.ldl-row .t{grid-column:1/-1;order:5}.ldl-row.h .bh{display:none}
  .ldl-alert-list{columns:1}}
+/* «رفعها: …» under the employee in «الفواتير المسجّلة يدويًا — حسب الموظف» (owner 2026-12-04 «عايز الاتنين يبقوا ظاهرين») */
+.ldl-row .n .ldl-sub{display:block;font-size:11px;color:#667085;font-weight:400}

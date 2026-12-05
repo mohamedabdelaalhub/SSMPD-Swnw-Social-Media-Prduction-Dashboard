@@ -127,6 +127,34 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
     assert.match(msg, /edited too/); assert.equal(rfs(t + '/' + e2.file, 'utf8'), newText, 'left untouched');
   }
 }
+// Same for a file of ANY name, not only 0000-NN.md: an imported "~" file or a new-style file edited by a later PR is kept,
+// not imported a second time as "<prev>~00~01.md" (HR chat 2026-12-05: 0000-36~01.md showed twice).
+{
+  const gitRepo = () => {
+    const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+    const g = (...a) => execFileSync('git', a, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+    g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base'); return { t, g };
+  };
+  const files = t => readdirSync(t + '/' + DIR, { recursive: true }).filter(f => f.endsWith('.md')).sort().join();
+  const tilde = src.sections.flatMap(s => s.entries).find(e => /~\d{2}\.md$/.test(e.file));
+  assert.ok(tilde, 'there is an imported "~" decision file to test with');
+  for (const [label, setup] of [
+    ['imported ~ file', () => ({ file: tilde.file })],
+    ['new-style file', t => { const f = DIR + '/02-work-and-accounts/2026-12-05-zz-test.md'; wfs(t + '/' + f, '- **قرار بملف جديد قبل التعديل** (اختبار).\n'); return { file: f, build: true }; }],
+  ]) {
+    const { t, g } = gitRepo();
+    const { file, build } = setup(t);
+    if (build) { execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { stdio: 'pipe' }); g('add', '.'); g('commit', '-qm', 'the new file, built (Stamp versions)'); }
+    const before = files(t), edited = '- **نص الملف بعد تعديله في PR** (اختبار ' + label + ').\n';
+    wfs(t + '/' + file, edited); g('commit', '-qam', 'a PR edits ' + file);
+    const out = execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { encoding: 'utf8' });
+    assert.doesNotMatch(out, /imported a decision/, label + ': nothing imported: ' + out);
+    assert.equal(files(t), before, label + ': no new decision file');
+    assert.equal(rfs(t + '/' + file, 'utf8'), edited, label + ': the edit is kept');
+    const built = rfs(t + '/' + OUT, 'utf8');
+    assert.equal(built.split(edited).length, 2, label + ': the edited decision is in OUT once');
+  }
+}
 const wf = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
 assert.ok(wf.indexOf('node scripts/build-generated.mjs') > 0 && wf.indexOf('node scripts/build-generated.mjs') < wf.indexOf('python3 scripts/stamp-versions.py') && readFileSync(root + 'scripts/build-generated.mjs', 'utf8').includes('build-owner-decisions.mjs'),
   'the Stamp versions workflow rebuilds OWNER-DECISIONS.md after every merge, before stamping');
