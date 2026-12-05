@@ -15,7 +15,7 @@ concurrency:
 jobs:
   feature-syntax:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10  # was 5: the ci:fast step alone took ~4m58s on main (2026-12-03); new fast tests pushed it over
+    timeout-minutes: 15  # was 5, then 10: ci:fast took ~4m58s serially (2026-12-03, now 4 at a time); +Chromium when a fast test needs it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +27,21 @@ jobs:
       - run: npm ci
       - name: Rebuild the generated help file from assets/help (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
         run: node scripts/build-help-data.mjs --write
+      # Chromium only when a fast test opens a real browser (it loads Playwright), from the same cache as the shards.
+      - name: Does a fast test need a browser?
+        id: need
+        run: node scripts/run-fast-tests.mjs --needs-browser
+      - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
+        if: steps.need.outputs.browser == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/ci-apt-archives
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-v1
+      - name: Install Chromium (only when a fast test needs it)
+        if: steps.need.outputs.browser == 'true'
+        run: bash scripts/ci-install-chromium.sh 600
       - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
         run: node scripts/run-fast-tests.mjs
 
