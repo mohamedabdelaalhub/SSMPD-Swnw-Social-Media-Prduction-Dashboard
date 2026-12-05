@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2268,
-    "labels": 1660,
+    "definitions": 2269,
+    "labels": 1661,
     "files": 195,
-    "groups": 1774
+    "groups": 1775
   },
   "fields": [
     {
@@ -6584,6 +6584,18 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "9085c4437e2ecfe21fc30f10293ad677c5cefac260105eb92bbf554aa886ecfb"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "الجهات اللي بتتقرا — "
+      ],
+      "tab": "accounting",
+      "article": "expenses-claims-424",
+      "text_sha256": "33406986ae20011cbc2ab1d72619e0574b5d7eb6c15fbbf95ad1bd78ed22841b"
     },
     {
       "file": "finance-masa-net.js",
