@@ -1,4 +1,4 @@
-/* «عقود الأطباء» look (owner 2026-11-25 «طبق الكل», mockup docs/ui-references/mockups/doctor-contracts-look.html). Visual only. */
+/* «عقود الأطباء والموظفين» look (owner 2026-11-25 «طبق الكل», mockup docs/ui-references/mockups/doctor-contracts-look.html). Visual only. */
 .dc-lead{margin:0 0 8px;color:#475467}
 .dc-how{background:#F5F8FF;border:1px solid #DCE5F7;border-radius:16px;padding:10px 14px;margin:0 0 12px}
 .dc-how>summary{cursor:pointer;font-weight:700;color:#0F369D;min-height:32px;display:flex;align-items:center}
@@ -46,7 +46,7 @@
 .dc-diff{display:inline-block;margin-top:4px;font-size:11px;background:#FFF1E0;color:#9A4E00;border-radius:8px;padding:2px 8px}
 .dc-noname{display:block;color:#9A4E00;font-size:11px;margin-top:2px}
 .dc-stm-empty{border:1px solid #E6EBF3;border-radius:14px;padding:12px 14px;background:#fff;color:#667085;margin-top:14px}
-/* «عقود الأطباء» — new look (owner 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html, help 414) */
+/* «عقود الأطباء والموظفين» — new look (owner 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html, help 414) */
 .dcv2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}.dcv2>*{min-width:0}
 .dcv2-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.dcv2-top .dc-lead{flex:1;margin:0;color:#6b7587;font-size:13.5px;min-width:220px}
 .dcv2-actions{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
@@ -121,7 +121,7 @@
 [data-dcv2-body]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}[data-dcv2-body]>*{min-width:0;margin:0}
 .dcv2 .dcu-bulk{background:#fff;border:1px solid #e6eaf2;border-radius:14px;padding:10px 12px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media (max-width:760px){.dcv2-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:14px}.dcv2-kpi{min-width:0}.dcv2-kpi:last-child{grid-column:1/-1}}
-/* one header on «عقود الأطباء»: the period form keeps only «تحديث» as a small icon */
+/* one header on «عقود الأطباء والموظفين»: the period form keeps only «تحديث» as a small icon */
 .fc-filters [hidden]{display:none!important}
 .fc-filters.fc-dcv2-top{display:flex;justify-content:flex-end;padding:0;margin:0 0 4px;background:none;border:0;box-shadow:none;min-height:0}
 .fc-filters.fc-dcv2-top [data-fc-reload]{width:38px;height:38px;min-height:38px;padding:0;justify-content:center}.fc-filters.fc-dcv2-top [data-fc-reload] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -198,3 +198,17 @@
 #view-container .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;background-image:none!important}
 /* owner 2026-12-04: contracts the owner approved himself (exception to maker≠checker) */
 .dc-pill.dc-owner{background:#FDE7DD;color:#B43F12}.dc-owner-note{border-inline-start:3px solid #F15A22;padding-inline-start:8px}
+/* owner 2026-12-04 «موافق على شكل شاشة عقود الأطباء والموظفين» (mockup 20261204/contracts-bulk.html): pick people + one action for all */
+.dcv2-cb{width:36px;height:36px;display:grid;place-items:center;cursor:pointer}.dcv2-cb input{width:22px;height:22px;accent-color:#0F369D;cursor:pointer;margin:0}
+.dcv2-doc:has([data-dcv2-sel]:checked){box-shadow:0 0 0 2px #0F369D inset;border-radius:14px}
+.dcv2-counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.dcv2-counts .dcv2-pill{font-size:11.5px}
+.dcv2-chip.b bdi{background:#e7eefc;color:#0F369D}
+.dcv2-selall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 8px;padding:10px 14px;background:#eef2fb;border:1px solid #dbe3f4;border-radius:12px;font-size:13px}
+.dcv2-selall label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}.dcv2-selall input{width:20px;height:20px;accent-color:#0F369D;margin:0}
+.dcv2-selall small{font-weight:400;color:#6b7587}.dcv2-selall [data-dcv2-selcount]{margin-inline-start:auto;color:#0F369D;font-weight:700}
+.dcv2-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-top:10px;background:#fff;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 -6px 16px rgba(22,33,46,.08)}
+.dcv2-bar .btn{min-height:40px}.dcv2-bar .btn.o{background:#F15A22;border-color:#F15A22;color:#fff}.dcv2-bar [data-dcv2-bulk="approve"]{flex:2 1 160px}.dcv2-bar [data-dcv2-bulk="send"]{flex:2 1 200px}
+.dcv2-sum{background:#f4f6fa;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.9;margin-bottom:8px}
+@media (max-width:760px){.dcv2-cb{grid-area:av}.dcv2-bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:16px 16px 0 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}.dcv2-bar .btn{flex:1 1 auto}}
+@media (max-width:760px){.dcv2:has(.dcv2-bar){padding-bottom:96px}}
+.dcv2-sumr{display:block}

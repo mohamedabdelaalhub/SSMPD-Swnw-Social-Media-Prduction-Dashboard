@@ -1,11 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { syncGmail } from "../_shared/ec-gmail.ts";
+import { dailyReport } from "../_shared/ec-daily-report.ts";
 
 // «مصروفات ومطالبات» PR3 — «الإيميلات المربوطة» (help 424). READ ONLY (scope gmail.readonly).
 //   POST {action:'auth_url', kind:'personal'|'center'}  super admin only → the Google consent URL (the owner signs in himself)
 //   GET  ?code=…&state=…                                 Google's redirect → exchange → refresh token into the vault → back to the dashboard
 //   POST {action:'sync_now'}                             financial manager / super admin → reads the linked mailboxes now (also hourly in ec-sync)
+//   POST {action:'report_now'}                           super admin → today's daily report now (PR4; otherwise daily at his hour via ec-sync)
 // Secrets (owner approval at apply time): GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET. The refresh token never leaves the vault.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -77,5 +79,10 @@ Deno.serve(async (req) => {
     return json({ url: "https://accounts.google.com/o/oauth2/v2/auth?" + q.toString() });
   }
   if (body.action === "sync_now") return json({ gmail: await syncGmail(db()) });
+  // PR4: «اعمل تقرير النهارده دلوقتي» — the owner (super admin) only; replaces today's report
+  if (body.action === "report_now") {
+    if (!me.roles.includes("super_admin")) return json({ error: "التقرير اليومي للمالك (السوبر أدمن) بس" }, 403);
+    return json({ report: await dailyReport(db(), true) });
+  }
   return json({ error: "إجراء غير معروف" }, 400);
 });
