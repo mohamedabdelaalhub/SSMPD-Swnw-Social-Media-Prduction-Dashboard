@@ -40,47 +40,82 @@ export function build(src) {
   return src.header + src.sections.map(s => s.title + s.entries.map(e => e.text).join('')).join('\n');
 }
 
-// Every decision in the generated file must come from a file (a direct edit of OWNER-DECISIONS.md would be lost by the
-// next regeneration, so it fails here with the way to do it instead). New files not yet in it are fine: the merge adds them.
-export function check(generatedText, src) {
-  const known = new Set(src.sections.flatMap(s => s.entries.map(e => e.text)));
-  const titles = new Set(src.sections.map(s => s.title.trim()));
-  const problems = [];
-  if (!generatedText.startsWith(src.header)) problems.push('the top of ' + OUT + ' was edited: edit ' + DIR + '/_header.md instead');
-  const body = generatedText.slice(src.header.length).split('\n');
-  let cur = null;
-  for (const line of body) {
-    if (line.startsWith('## ')) { flush(cur); if (!titles.has(line.trim())) problems.push('section "' + line + '" has no folder in ' + DIR + '/'); cur = null; continue; }
-    if (line.startsWith('- ')) { flush(cur); cur = [line]; continue; }
-    if (line === '') { flush(cur); cur = null; continue; }
-    if (cur) cur.push(line);
-    else problems.push('a line outside any decision in ' + OUT + ': ' + line.slice(0, 100));
+// Reads the generated file back into sections of decision texts (to find decisions written straight into it).
+export function parse(generatedText, src) {
+  const problems = [], sections = [];
+  if (!generatedText.startsWith(src.header)) { problems.push('the top of ' + OUT + ' was edited: edit ' + DIR + '/_header.md instead'); return { sections, problems }; }
+  let sec = null, cur = null;
+  const flush = () => { if (cur && cur.length && sec) sec.entries.push(cur.join('\n') + '\n'); cur = null; };
+  for (const line of generatedText.slice(src.header.length).split('\n')) {
+    if (line.startsWith('## ')) { flush(); sec = { title: line + '\n', entries: [] }; sections.push(sec); continue; }
+    if (line.startsWith('- ')) { flush(); cur = [line]; continue; }
+    if (line === '') { flush(); continue; }
+    if (cur) cur.push(line); else problems.push('a line outside any decision in ' + OUT + ': ' + line.slice(0, 100));
   }
-  flush(cur);
-  function flush(lines) {
-    if (!lines || !lines.length) return;
-    const text = lines.join('\n') + '\n';
-    if (!known.has(text)) problems.push('this decision is in ' + OUT + ' but has no file in ' + DIR + '/<section>/ — add it as a NEW file YYYY-MM-DD-<slug>.md there and leave ' + OUT + ' alone (it is generated after merge):\n    ' + lines[0].slice(0, 140));
-    lines.length = 0;
+  flush();
+  return { sections, problems };
+}
+
+// A decision written straight into OUT (an old-style PR, before or after the split) is IMPORTED, never lost (owner rule 11):
+//   - a decision with no file gets one right where it sits: "<previous file in that section>~NN.md" (sorts just after it);
+//   - a legacy 0000-NN.md whose text was changed in OUT at that same place is updated in place.
+// Anything else (a decision removed from OUT, a section that has no folder) is a problem: nothing is written.
+export function importPlan(generatedText, src) {
+  const { sections, problems } = parse(generatedText, src);
+  const writes = [];
+  if (problems.length) return { writes, problems };
+  for (const s of sections) {
+    const folder = src.sections.find(f => f.title === s.title);
+    if (!folder) { problems.push('section "' + s.title.trim() + '" has no folder in ' + DIR + '/ (add the folder with its _section.md first)'); continue; }
+    const byText = new Map(folder.entries.map(e => [e.text, e]));
+    const inOut = new Set(s.entries);
+    const orphans = folder.entries.filter(e => !inOut.has(e.text) && /\/0000-\d{2}\.md$/.test(e.file));   // the split's own files, missing from OUT (a new or imported file may just not be in OUT yet)
+    let prev = null, n = 0;
+    for (const text of s.entries) {
+      const known = byText.get(text);
+      if (known) { prev = known.file; n = 0; continue; }
+      // edited in place? the next legacy orphan in file order right after `prev`
+      const next = folder.entries[prev ? folder.entries.findIndex(e => e.file === prev) + 1 : 0];
+      if (next && orphans.includes(next)) { writes.push({ file: next.file, text }); orphans.splice(orphans.indexOf(next), 1); prev = next.file; n = 0; continue; }
+      const stem = prev ? prev.replace(/\.md$/, '') : DIR + '/' + folder.dir + '/0000-00';
+      let name;
+      do { n++; name = stem + '~' + String(n).padStart(2, '0') + '.md'; } while (folder.entries.some(e => e.file === name) || writes.some(w => w.file === name));
+      writes.push({ file: name, text });
+    }
+    for (const o of orphans) problems.push('the decision in ' + o.file + ' is no longer in ' + OUT + ' (removing a decision needs the owner\'s order, rule 11) — restore it there or remove the file in the same PR with the owner\'s words');
   }
-  return problems;
+  return { writes, problems };
+}
+
+// For CI: a decision written straight into OUT is fine (it will be imported); only what cannot be imported is a problem.
+export function check(generatedText, src) { return importPlan(generatedText, src).problems; }
+
+export function applyImport(generatedText, base = root) {
+  const plan = importPlan(generatedText, sources(base));
+  if (plan.problems.length) return plan;
+  for (const w of plan.writes) writeFileSync(join(base, w.file), w.text);
+  // proof: the files now give back exactly OUT (leaving out only new files that OUT does not have yet)
+  const src = sources(base), inOut = new Set(parse(generatedText, src).sections.flatMap(s => s.entries));
+  const again = build({ ...src, sections: src.sections.map(s => ({ ...s, entries: s.entries.filter(e => inOut.has(e.text)) })) });
+  if (again !== generatedText) plan.problems.push('after importing, ' + DIR + '/ does not rebuild ' + OUT + ' exactly (a decision was moved between sections?) — fix by hand');
+  return plan;
 }
 
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain) {
-  const src = sources();
-  const out = build(src);
-  if (process.argv.includes('--write')) {
-    const old = existsSync(join(root, OUT)) ? readFileSync(join(root, OUT), 'utf8') : '';
-    // Never drop a decision (owner rule 11): if one was written straight into OUT (an old-style PR merged after the
-    // split), refuse to rebuild and say which — it must get its own file first.
-    const lost = old ? check(old, src) : [];
-    if (lost.length) { console.error('build-owner-decisions: NOT rebuilding ' + OUT + ' — it holds decisions with no file (they would be lost):\n- ' + lost.join('\n- ')); process.exit(1); }
+  const old = existsSync(join(root, OUT)) ? readFileSync(join(root, OUT), 'utf8') : '';
+  if (process.argv.includes('--write') || process.argv.includes('--import')) {
+    // 1. decisions written straight into OUT get their own files (nothing is lost); 2. OUT is rebuilt from all files.
+    const plan = old ? applyImport(old) : { writes: [], problems: [] };
+    if (plan.problems.length) { console.error('build-owner-decisions: NOT rebuilding ' + OUT + ':\n- ' + plan.problems.join('\n- ')); process.exit(1); }
+    for (const w of plan.writes) console.log('build-owner-decisions: imported a decision written straight into ' + OUT + ' → ' + w.file);
+    if (process.argv.includes('--import')) process.exit(0);
+    const out = build(sources());
     if (old !== out) { writeFileSync(join(root, OUT), out); console.log('build-owner-decisions: wrote ' + OUT); }
     else console.log('build-owner-decisions: ' + OUT + ' already up to date');
   } else if (process.argv.includes('--check')) {
-    const problems = check(readFileSync(join(root, OUT), 'utf8'), src);
+    const src = sources(), problems = check(old, src);
     if (problems.length) { console.error('OWNER-DECISIONS: ' + problems.join('\n- ')); process.exit(1); }
     console.log('build-owner-decisions: OK (' + src.sections.reduce((n, s) => n + s.entries.length, 0) + ' decisions in ' + src.sections.length + ' sections)');
-  } else process.stdout.write(out);
+  } else process.stdout.write(build(sources()));
 }

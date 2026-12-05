@@ -41,14 +41,20 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             # Generated files first (one source file per decision → docs/OWNER-DECISIONS.md), then the cache stamps.
+            # A decision written straight into OWNER-DECISIONS.md by an old-style PR is imported into its own file
+            # (same place) here, never lost; only a removed decision stops the job (owner rule 11).
+            rm -f gen.err
             if ! node scripts/build-owner-decisions.mjs --write 2> gen.err; then
               cat gen.err
-              echo "REASON=docs/OWNER-DECISIONS.md has a decision with no file in docs/owner-decisions/ (an old-style direct edit was merged); add its file, nothing was rebuilt or stamped: $(tr '\n' ' ' < gen.err | cut -c1-300)" >> "$GITHUB_ENV"
+              echo "REASON=rebuilding docs/OWNER-DECISIONS.md stopped (nothing was rebuilt or stamped): $(tr '\n' ' ' < gen.err | cut -c1-300)" >> "$GITHUB_ENV"
               exit 1
             fi
+            rm -f gen.err
+            git add -A docs/owner-decisions
             python3 scripts/stamp-versions.py --release-copy-with-git .
-            if git diff --quiet; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
-            git diff --stat | tail -3
+            if [ -z "$(git status --porcelain)" ]; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
+            git add -A docs/owner-decisions
+            git diff --cached --stat | tail -3; git diff --stat | tail -3
             git commit -q -a -m "chore: stamp versions [skip ci]" -m "Content-based ?v= and help version for $(git rev-parse --short origin/main) (scripts/stamp-versions.py)."
             if git push -q origin HEAD:main 2> push.err; then echo "Pushed $(git rev-parse --short HEAD)"; exit 0; fi
             cat push.err

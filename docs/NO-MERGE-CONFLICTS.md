@@ -62,8 +62,12 @@ lines, so git has nothing to conflict on (only two PRs editing the very same ent
 | `docs/OWNER-DECISIONS.md` | a NEW file `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet; the `0000-NN.md` files are the 52 decisions of 2026-12-04 in their order) | `node scripts/build-owner-decisions.mjs --write` |
 
 - Reading stays the same: `docs/OWNER-DECISIONS.md` is complete on `main` (it lags a new file only until the merge).
-- A direct edit of the generated file fails `tests/owner-decisions-files.mjs` with the exact new path to use (a direct edit
-  would be lost at the next rebuild, owner rule 11).
+- **An old-style edit is never lost:** a decision written straight into `docs/OWNER-DECISIONS.md` (a PR opened before the
+  split, or a slip) is imported after merge into its own file **at the same place** (`<previous file>~NN.md`; an edited
+  `0000-NN.md` is updated in place), and the file is rebuilt byte for byte. Only a removed decision stops the job
+  (rule 11: needs the owner's order). So the PRs open on 2026-12-04 keep working as they are.
+- **To keep a PR conflict-free, convert it:** `git merge origin/main && node scripts/owner-decision-to-file.mjs` moves the
+  branch's added decisions into files and gives `OWNER-DECISIONS.md` back its `main` version; commit both.
 - The help articles and help fields move the same way in the next PRs (this table grows).
 
 ## Tests
