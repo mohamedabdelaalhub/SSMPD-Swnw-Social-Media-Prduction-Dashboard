@@ -61,7 +61,9 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       const t2 = await card(page, 2).innerText();
       assert.match(t2, /آخر محاولة: مردش · امبارح .* · زينة/, tag + " last attempt"); assert.match(t2, /3 محاولات/); assert.match(t2, /⏰ المتابعة فاتت من يومين/); assert.match(t2, /وصل من 5 أيام/);
       const t3 = await card(page, 3).innerText();
-      assert.match(t3, /آخر محاولة: رد — هيكلمنا بكرة · النهارده .* · سارة/); assert.match(t3, /المتابعة: بكرة/); assert.match(t3, /وصل من يومين/);
+      /* «النهارده» unless the run is in the first half hour after midnight in Cairo (CI flake 2026-12-06 00:04) */
+      const cairoDay = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(ms)), w3 = cairoDay(Date.now() - 1800000) === cairoDay(Date.now()) ? "النهارده" : "امبارح";
+      assert.match(t3, new RegExp("آخر محاولة: رد — هيكلمنا بكرة · " + w3 + " .* · سارة")); assert.match(t3, /المتابعة: بكرة/); assert.match(t3, /وصل من يومين/);
       const t4 = await card(page, 4).innerText();
       assert.match(t4, /المسؤول: مش متوزّع/); assert.match(t4, /محدش كلمه لسه — وصل من 8 ساعات/);
       const t5 = await card(page, 5).innerText();
