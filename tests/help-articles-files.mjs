@@ -52,10 +52,12 @@ assert.equal(p.length, 1); assert.match(p[0], /assets\/help\/articles\/written-i
 
 // the guard and the workflows
 assert.deepEqual(offenders(['assets/help/articles/x.json', 'docs/owner-decisions/02-work-and-accounts/2026-12-05-x.md', 'tests/a.cjs']), []);
-assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED));
+assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED));
 const tests = readFileSync(root + '.github/workflows/tests.yml', 'utf8'), fast = readFileSync(root + '.github/workflows/fast-lane.yml', 'utf8');
 const stamp = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
-assert.equal((tests.match(/node scripts\/build-help-data\.mjs --write/g) || []).length, 2, 'feature-syntax and every shard rebuild the help file before testing');
-assert.ok(tests.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/build-help-data.mjs --write'));
-assert.ok(stamp.indexOf('build-help-data.mjs --write') > 0 && stamp.indexOf('build-help-data.mjs --write') < stamp.indexOf('python3 scripts/stamp-versions.py'), 'rebuilt after merge, before the version stamp');
+assert.equal((tests.match(/node scripts\/build-generated\.mjs/g) || []).length, 2, 'feature-syntax and every shard rebuild the generated files before testing');
+assert.ok(tests.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/build-generated.mjs'));
+assert.ok(stamp.indexOf('node scripts/build-generated.mjs') > 0 && stamp.indexOf('node scripts/build-generated.mjs') < stamp.indexOf('python3 scripts/stamp-versions.py'), 'rebuilt after merge, before the version stamp');
+const gen = readFileSync(root + 'scripts/build-generated.mjs', 'utf8');
+assert.ok(gen.indexOf('build-help-data.mjs') < gen.indexOf('build-dashboard-help.py') && gen.indexOf('build-dashboard-help.py') < gen.indexOf('build-owner-decisions.mjs'), 'help data first (the fields build reads it), then fields, then owner decisions');
 console.log('help-articles-files: OK (' + src.articles.length + ' articles, ' + src.fields.length + ' field entries)');

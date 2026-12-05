@@ -60,13 +60,15 @@ lines, so git has nothing to conflict on (only two PRs editing the very same ent
 | Shared file (generated — never edit it in a PR) | Where a PR writes instead | Builder |
 |---|---|---|
 | `assets/js/dashboard-help-data.js` | a NEW file `assets/help/articles/<id>.json` per article (placed after the last article of its `tab`), `assets/help/fields/<article>-<slug>.json` per field entry; edit an article in its own file (`NNNN-<id>.json` = the 328 of 2026-12-04) | `node scripts/build-help-data.mjs --write` (CI runs it before the tests) |
+| `assets/js/dashboard-help-fields.js` + `docs/dashboard-help-fields.json` | nothing to commit: they are rebuilt from every screen's field labels + the help sources. A new field still needs its explanation (a file in `assets/help/fields/` or a rule in `scripts/build-dashboard-help.py`); `tests/dashboard-help-coverage.cjs` still fails on any unexplained field | `python3 scripts/build-dashboard-help.py` |
 | `docs/OWNER-DECISIONS.md` | a NEW file `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet; the `0000-NN.md` files are the 52 decisions of 2026-12-04 in their order) | `node scripts/build-owner-decisions.mjs --write` |
 
 - Reading stays the same: `docs/OWNER-DECISIONS.md` is complete on `main` (it lags a new file only until the merge).
 - A direct edit of the generated file fails `tests/owner-decisions-files.mjs` with the exact new path to use (a direct edit
   would be lost at the next rebuild, owner rule 11).
 - **A PR must not commit a generated file**: `scripts/generated-guard.mjs` fails it (tests.yml `scope`, fast-lane `fast-lane-tests`) with the exact source path; `--write` refuses to rebuild while a generated file holds an entry with no source file, so an old-style direct edit is never dropped (the Stamp job fails with an issue instead).
-- The generated help fields (`dashboard-help-fields.{js,json}`) move the same way next.
+- **One command rebuilds them all, in order:** `node scripts/build-generated.mjs` (help data → help fields → owner decisions). CI runs it before the tests; Stamp versions runs it after every merge, before the `?v=` stamps.
+- Next: the field-explanation rules inside `scripts/build-dashboard-help.py` (`rule(...)` / `frule(...)` lines) move to one file each too.
 
 ## Tests
 - `node tests/stamp-versions.cjs` — changed file → new stamp, untouched file → same stamp, parent of a changed file changes, idempotent, missing file / git checkout / missing dir fail; on a copy of the real repository: every literal `?v=` in `index.html` is stamped, `index-assets-guard` passes, every help article id is still there in order, the repository is untouched.

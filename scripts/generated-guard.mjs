@@ -9,6 +9,8 @@ import { execFileSync } from 'node:child_process';
 
 export const GENERATED = {
   'assets/js/dashboard-help-data.js': 'add/edit ONE file per article in assets/help/articles/<id>.json (or per field entry in assets/help/fields/) — node scripts/build-help-data.mjs --write rebuilds it locally for testing',
+  'assets/js/dashboard-help-fields.js': 'it is rebuilt from the screens\' field labels and the help sources (python3 scripts/build-dashboard-help.py) — explain a new field in assets/help/fields/ or with a rule in scripts/build-dashboard-help.py',
+  'docs/dashboard-help-fields.json': 'same as assets/js/dashboard-help-fields.js (python3 scripts/build-dashboard-help.py writes both)',
   'docs/OWNER-DECISIONS.md': 'add a NEW file docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md (edit the decision\'s own file to change it)',
 };
 

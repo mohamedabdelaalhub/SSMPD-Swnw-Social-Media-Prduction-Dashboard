@@ -25,8 +25,8 @@ jobs:
         run: node scripts/check-js-syntax.mjs
 
       - run: npm ci
-      - name: Rebuild the generated help file from assets/help (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
-        run: node scripts/build-help-data.mjs --write
+      - name: Rebuild the generated files from their sources (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-generated.mjs
       - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
         run: node scripts/run-fast-tests.mjs
 
@@ -78,8 +78,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Rebuild the generated help file from assets/help (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
-        run: node scripts/build-help-data.mjs --write
+      - name: Rebuild the generated files from their sources (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-generated.mjs
       - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
         uses: actions/cache@v4
         with:
