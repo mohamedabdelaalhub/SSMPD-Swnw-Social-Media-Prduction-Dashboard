@@ -136,7 +136,7 @@ insert into nt_out select 'prev', * from clinic_finance.dept_net_month((date_tru
 select * from nt_out order by m, dept;
 
 do $t$
-declare mm text; r record; exp numeric; d text; met text; bad text := ''; f date; t date; u uuid := (select user_id from public.admins where active and role = 'reception' order by created_at limit 1); ok boolean; e text;
+declare mm text; r record; exp numeric; d text; met text; bad text := ''; f date; t date; u uuid := (select a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id and r.role in ('super_admin', 'general_manager', 'financial_manager', 'head_nursing', 'accountant')) order by a.created_at limit 1); ok boolean; e text;
 begin
   foreach mm in array array['this', 'prev'] loop
     insert into nt_res(step, ok, detail) select mm || ': 4 rows', count(*) = 4, string_agg(dept, ',') from nt_out where m = mm;
@@ -163,7 +163,7 @@ end $t$;
 
 -- fixed monthly overhead bridge: reception refused; owner sets 300000 for this month → this month's overhead ≥ the pro-rated amount
 do $f$
-declare u uuid := (select user_id from public.admins where active and role = 'reception' order by created_at limit 1);
+declare u uuid := (select a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id and r.role in ('super_admin', 'general_manager', 'financial_manager', 'head_nursing', 'accountant')) order by a.created_at limit 1);
   owner_u uuid := (select user_id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'); ok boolean := false; e text; r record; m0 date; m1 date; t date; expv numeric;
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u::text, true);
