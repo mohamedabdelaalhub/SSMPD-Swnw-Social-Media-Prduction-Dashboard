@@ -5,11 +5,14 @@
 //   an own name; a service outside the list is greyed «مش متاحة للجهة» and cannot be picked (also after a department change);
 //   pick by the entity code → save (walk-in) → arrival → order_quotes.snapshot has entity_service_name / entity_service_code.
 //   كاش → search by the Sono code («كود سونو …», cash price), no entity lines.
+// One fixed today (12:00 Cairo) for this process, its PGlite and the browser page, so the screen, the server functions and
+// the test's own «today» never sit on different sides of midnight Cairo.
+const day=require('./helpers/fixed-day.cjs');
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
-const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+const cairoDay=day.cairoDay;
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere','booking_payer_kind']);
- const today=cairoDay(new Date()),yday=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
+ const today=day.today,yday=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
  const w=await rpc('clinic_reception_bootstrap');let k=100;const key=()=>'62000000-0000-4000-8000-'+String(++k).padStart(12,'0');
  const cmd=(a,p)=>rpc('clinic_reception_command',{p_workspace:w,p_action:a,p_payload:p,p_token:key()});
  let snap=await rpc('clinic_reception_snapshot',{p_workspace:w,p_from:today,p_to:today});const provider=snap.providers[0],consult=snap.services.find(s=>s.code==='CONSULT').id,[p1,p2]=snap.patients.map(p=>p.id);
@@ -37,7 +40,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  await db.exec(fs.readFileSync('supabase/migrations/20261126090000_entity_service_names.sql','utf8'));
  await as(1);await cmd('member',{admin_id:id(3),capabilities:['view','book','execute','collect']});
  await as(3);
- const page=await browser.newPage({viewport:{width:1280,height:950}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('dialog: '+d.message());d.dismiss();});
+ const page=await browser.newPage({viewport:{width:1280,height:950}}),errors=[];await day.pinPage(page);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('dialog: '+d.message());d.dismiss();});
  const calls=[];await page.exposeFunction('rxRpc',(n,a)=>{calls.push(n);return rpc(n,a);});
  await page.exposeFunction('rxUpload',async(bucket,path)=>{await db.exec('reset role');await db.query('insert into storage.objects values($1,$2)',[bucket,path]);await as(3);return path;});
  await page.route('https://reception.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><main id="root"></main></html>'}));await page.goto('https://reception.test/');
