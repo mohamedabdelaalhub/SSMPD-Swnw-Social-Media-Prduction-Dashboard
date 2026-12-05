@@ -1,4 +1,4 @@
-/* SSMPD — «إشعار بقرار الطلب» (owner 2026-12-05 «ظبط الإشعار باعتماد الطلبات»; mig 20261205400000).
+/* SSMPD — «إشعار بقرار الطلب» (owner 2026-12-05 «ظبط الإشعار باعتماد الطلبات»; mig 20261205430000).
    The notice itself lives in the 🔔 bell (personal_home_inbox, type 'rq_decision'): «طلبك (النوع — الفاتورة / المريض) اتقبل من
    الاسم — الساعة» / «… اترفض من الاسم — الساعة: السبب». This file:
    1) open(id): the bell click (app.js openHomeTarget) → public.clinic_reception_decision_notice(id) (own only; marks it read) →

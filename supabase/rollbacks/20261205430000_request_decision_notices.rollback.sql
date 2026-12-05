@@ -1,4 +1,4 @@
--- Rollback of 20261205400000_request_decision_notices.sql: the bell chain goes back to the layer below, the triggers, the table,
+-- Rollback of 20261205430000_request_decision_notices.sql: the bell chain goes back to the layer below, the triggers, the table,
 -- the RPC and the helpers are dropped. Nothing else is touched (the request tables and their data stay as they are).
 begin;
 

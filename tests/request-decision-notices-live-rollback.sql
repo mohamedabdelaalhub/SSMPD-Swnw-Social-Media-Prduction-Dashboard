@@ -1,4 +1,4 @@
--- Live dry-run of 20261205400000_request_decision_notices.sql in ONE transaction that ends in ROLLBACK (nothing persists).
+-- Live dry-run of 20261205430000_request_decision_notices.sql in ONE transaction that ends in ROLLBACK (nothing persists).
 -- Migration body copied verbatim (tests/request-decision-notices-sql.cjs checks it). Then, as the real roles on the live workspace:
 --   1. the bell of the approver (super admin) returns exactly the same notices as before the migration (the chain is intact);
 --   2. a test request filed as a real reception user is REJECTED by the real approver through the real path

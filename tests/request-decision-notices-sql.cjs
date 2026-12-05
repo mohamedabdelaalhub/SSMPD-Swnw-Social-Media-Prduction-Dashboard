@@ -1,5 +1,5 @@
 // ci:fast
-// 20261205400000 «إشعار بقرار الطلب» (owner 2026-12-05 «ظبط الإشعار باعتماد الطلبات»). PGlite, the real reception functions:
+// 20261205430000 «إشعار بقرار الطلب» (owner 2026-12-05 «ظبط الإشعار باعتماد الطلبات»). PGlite, the real reception functions:
 //  - a RECEPTION member (admin 3) asks for a 20% discount → a manager (admin 1) rejects it with discount_review → admin 3's bell
 //    (personal_home_inbox) shows «طلبك (خصم 20% — <service> — <patient>) اترفض من <name> — HH:MM: …»;
 //  - a clinic_reception.requests row (any kind) approved → «… اتقبل من …»; rejected with a note → the note is in the text;
@@ -7,7 +7,7 @@
 //  - RLS: admin 1 doesn't see admin 3's notices; clinic_reception_decision_notice(id) → own only, marks read (bell «read»);
 //  - the trigger never blocks a decision (a broken lookup is swallowed); rollback restores the bell and removes everything.
 const boot=require('./helpers/reception.cjs'),assert=require('node:assert/strict'),fs=require('fs'),{randomUUID}=require('crypto');
-const MIG='supabase/migrations/20261205400000_request_decision_notices.sql',RB='supabase/rollbacks/20261205400000_request_decision_notices.rollback.sql';
+const MIG='supabase/migrations/20261205430000_request_decision_notices.sql',RB='supabase/rollbacks/20261205430000_request_decision_notices.rollback.sql';
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);
  await db.exec('reset role');
  await db.exec(`create schema if not exists clinic_finance;alter table admins add column if not exists name text;update admins set name=case role when 'reception' then 'موظفة استقبال' else 'مدير تجريبي' end;

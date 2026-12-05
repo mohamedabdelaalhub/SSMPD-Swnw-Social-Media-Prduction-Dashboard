@@ -15,7 +15,7 @@
 --    public.personal_notice_reads (key «rqd:<id>»), so «تحديد كمقروء» / a click work as for every other notice.
 -- 4. public.clinic_reception_decision_notice(p_id): the requester opens one notice (marks it read) → type, subject, decision, who,
 --    when, reason, and the booking to open (appointment + day).
--- No money, no permission, no existing behaviour changes. Rollback: supabase/rollbacks/20261205400000_request_decision_notices.rollback.sql
+-- No money, no permission, no existing behaviour changes. Rollback: supabase/rollbacks/20261205430000_request_decision_notices.rollback.sql
 -- Live dry-run (rolled back): tests/request-decision-notices-live-rollback.sql
 
 begin;
