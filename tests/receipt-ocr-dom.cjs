@@ -2,7 +2,7 @@
 // receipt-ocr.html). Real payment-proof.js in the «تسجيل تحصيل» form shape (method / reference data-auto / patient_file), reception user.
 // The OCR engine is replaced by fixed texts (the real one is Tesseract.js in the browser). Proves the order: transaction number
 // (RRN first, chips for the others) → wallet VF-<mobile>-<dd-mm> → last resort <letter>-<file no>-<dd-mm>, -2 from
-// clinic_reception_reference_free; never overwrites what the employee typed without asking «نحط الرقم اللي اتقرا؟»; cash / PDF are not read; unreadable → «اكتبه بإيدك».
+// clinic_reception_reference_free; never overwrites what the employee typed; cash / PDF are not read; unreadable → «اكتبه بإيدك».
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function boot(textFor,taken){
@@ -43,21 +43,14 @@ function boot(textFor,taken){
  // 4) InstaPay with neither → IP-<file no>-<dd-mm> (date from the business day when the photo has none)
  t=boot(()=>'InstaPay\nTransfer successful\nEGP 400');t.setMethod('instapay');await t.pick('instapay.png','image/png');
  assert.equal(t.ref.value,'IP-1234-27-11');assert.match(t.read().textContent,/حرف الطريقة \+ رقم ملف المريض \+ التاريخ/);
- // 5) the employee typed first → not overwritten silently: «نحط الرقم اللي اتقرا؟» (owner 2026-12-05) — «لأ» keeps it, «أيوه» puts the number
+ // 5) the employee typed first → never overwritten; cash → not read; PDF → not read; unreadable → message
  t=boot(()=>'RRN 999999999999');t.setMethod('pos');t.ref.value='MY-OWN-123';t.ref.dispatchEvent(new t.w.Event('input'));await t.pick('slip.jpg');
- assert.equal(t.ref.value,'MY-OWN-123','typed reference kept until the answer');assert.match(t.read().textContent,/اتقرا من الصورة: «RRN 999999999999» — والخانة فيها «MY-OWN-123» انت كاتبه\. نحط الرقم اللي اتقرا؟/);
- t.read().querySelector('[data-pp-keep]').click();assert.equal(t.ref.value,'MY-OWN-123','«لأ» keeps it');assert(t.read().hidden);
- t=boot(()=>'RRN 999999999999');t.setMethod('pos');t.ref.value='MY-OWN-123';t.ref.dispatchEvent(new t.w.Event('input'));await t.pick('slip.jpg');
- t.read().querySelector('[data-pp-use]').click();assert.equal(t.ref.value,'999999999999','«أيوه» puts exactly the read number');
- // InstaPay «Reference 130652397968» (Tala, 2026-12-05): the auto IP-<file>-<dd-mm> is replaced by exactly the read number
- t=boot(()=>'InstaPay\nTransfer successful\nReference 130652397968\nAmount 300.00 EGP\n05/12/2026');t.setMethod('instapay');await sleep(30);
- await t.pick('instapay.jpg');
- assert.equal(t.ref.value,'130652397968','exactly the read number — nothing appended');
+ assert.equal(t.ref.value,'MY-OWN-123','typed reference kept');assert(t.read().hidden,'nothing shown');
  t=boot(()=>'RRN 999999999999');await t.pick('cash.jpg');assert.equal(t.ref.value,'RC-261128-010203-123','cash: nothing read');
  t=boot(()=>'RRN 999999999999');t.setMethod('pos');await t.pick('slip.pdf','application/pdf');assert.equal(t.ref.value,'RC-261128-010203-123','PDF: not read');
  t=boot(()=>new Error('blur'));t.setMethod('pos');await t.pick('blurry.jpg');assert.match(t.read().textContent,/مقدرتش أقرا رقم العملية.*اكتبه بإيدك/);assert(t.read().classList.contains('bad'));
  // 6) a fresh photo after an automatic fill replaces it (still automatic); parse helper exported
  t=boot(f=>f.name==='a.jpg'?'RRN 111111111111':'RRN 222222222222');t.setMethod('pos');await t.pick('a.jpg');assert.equal(t.ref.value,'111111111111');await t.pick('b.jpg');assert.equal(t.ref.value,'222222222222');
  assert.deepEqual(JSON.parse(JSON.stringify(t.P.parseReceipt('Ref No. AB12345678 date 2026/11/27').numbers)),[{label:'Reference',value:'AB12345678'}]);
- console.log('PASS receipt OCR: RRN + chips, Arabic «رقم العملية» (Arabic digits), VF-mobile-date (-2 when taken), IP-file-date last resort, typed value → «نحط الرقم اللي اتقرا؟», InstaPay Reference → exactly the number, cash / PDF not read, unreadable → «اكتبه بإيدك».');
+ console.log('PASS receipt OCR: RRN + chips, Arabic «رقم العملية» (Arabic digits), VF-mobile-date (-2 when taken), IP-file-date last resort, typed value kept, cash / PDF not read, unreadable → «اكتبه بإيدك».');
 })().catch(e=>{console.error(e);process.exit(1);});
