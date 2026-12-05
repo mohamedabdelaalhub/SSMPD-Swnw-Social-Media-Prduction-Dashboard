@@ -57,10 +57,10 @@ function page(admin, opts = {}) {
     assert.equal(doc.querySelectorAll('iframe').length, 0, 'frame removed after');
     const H = new JSDOM(log.canvasOf[0]).window.document;
     assert.match(H.body.innerHTML, /swnw-official-letterhead/, 'official paper (rule 7)'); assert.equal(H.querySelector('h2').textContent, 'الوارد والمنصرف', 'no centre name in the title');
-    assert.deepEqual([...H.querySelectorAll('td.io-in thead th')].map((t) => t.textContent), ['م', 'الفرع', 'رقم الإيصال', 'المريض', 'رقم الملف', 'التاريخ', 'الخدمة', 'الطبيب', 'جهة التعاقد', 'البيان', 'القيمة', 'الملاحظات'], 'same columns as the print');
-    const inRows = [...H.querySelectorAll('td.io-in .io-t > tbody > tr:not(.gt)')].map((tr) => [...tr.children].map((c) => c.textContent.trim()));
+    assert.deepEqual([...H.querySelectorAll('.io-in thead th')].map((t) => t.textContent), ['م', 'الفرع', 'رقم الإيصال', 'المريض', 'رقم الملف', 'التاريخ', 'الخدمة', 'الطبيب', 'جهة التعاقد', 'البيان', 'القيمة', 'الملاحظات'], 'same columns as the print');
+    const inRows = [...H.querySelectorAll('.io-in .io-t > tbody > tr:not(.gt)')].map((tr) => [...tr.children].map((c) => c.textContent.trim()));
     assert.deepEqual(inRows.map((r) => [r[7], r[8]]), [['د. سامي', 'سونو'], ['د. هالة', 'نقابة تجريبية']]);
-    assert.match(H.querySelector('td.io-in tr.gt').textContent, /إجمالي الوارد.*3,500\.00/); assert.match(H.querySelector('.io-net').textContent, /2,450\.00/);
+    assert.match(H.querySelector('.io-in tr.gt').textContent, /إجمالي الوارد.*3,500\.00/); assert.match(H.querySelector('.io-net').textContent, /2,450\.00/);
     const meta = H.querySelector('.meta').textContent; assert.match(meta, /من:\s*01-12-2026/); assert.match(meta, /الموظف:\s*موظف 1/); assert.match(meta, new RegExp('طُبع بواسطة:\\s*مستخدم ' + role));
     assert.equal(log.opts.format, 'a4'); assert.equal(log.pages, 1); assert.equal(log.output, 'blob');
     assert.ok(log.images.some((a) => a[0] === 'JPEG' && a[1] === 0 && a[2] === 0 && a[3] === 210 && a[4] === 288), 'letterhead on the page');
@@ -71,7 +71,7 @@ function page(admin, opts = {}) {
     assert.ok(log.text.concat(log.saved).every((t) => !/[٠-٩]/.test(t)), 'English digits');
     // chip filter
     host.querySelector('[data-mv-filter="pos"]').click(); log.canvasOf.length = 0; host.querySelector('[data-mv-export="iopdf"]').click(); await until(() => log.saved.length === 2, 'filtered pdf');
-    const F = new JSDOM(log.canvasOf[0]).window.document; assert.equal(F.querySelectorAll('td.io-in .io-t > tbody > tr:not(.gt)').length, 1); assert.match(F.querySelector('.meta').textContent, /التصفية:\s*فيزا/);
+    const F = new JSDOM(log.canvasOf[0]).window.document; assert.equal(F.querySelectorAll('.io-in .io-t > tbody > tr:not(.gt)').length, 1); assert.match(F.querySelector('.meta').textContent, /التصفية:\s*فيزا/);
     // no rows → disabled
     const pick = async (v) => { const x = host.querySelector('[data-mv-cashier]'); x.value = v; x.dispatchEvent(new w.Event('change', { bubbles: true })); await tick(); };
     await pick('e2'); assert.equal(host.querySelector('[data-mv-export="iopdf"]').disabled, true);
