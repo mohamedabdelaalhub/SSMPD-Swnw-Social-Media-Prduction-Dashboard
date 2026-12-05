@@ -132,7 +132,7 @@
     var saved = false, before = d.querySelector('.rx-modal');
     var body = '<p data-wide data-emv-cancel-msg>الخدمات دي هتتلغي والزيارة تتقفل: ' + esc(rows.map(function (o) { return o.name || 'خدمة'; }).join('، ')) + '.</p>' +
       (pkg ? '<p data-wide class="emv-note">' + TEXT.pkg.msg + '</p>' : '') +
-      '<label data-wide>سبب الإلغاء<input name="reason" type="text" required minlength="3"></label>';
+      '<label data-wide>سبب إلغاء الخدمات المستنية<input name="reason" type="text" required minlength="3"></label>';
     var m = c.modal('اقفل من غير تنفيذ', body, function (v) {
       var reason = String(v.reason || '').trim(); if (reason.length < 3) return Promise.reject(new Error('اكتب سبب الإلغاء'));
       return rows.reduce(function (p, o) { return p.then(function () { return c.command('order_cancel', { id: o.id, reason: reason }, w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : undefined); }); }, Promise.resolve())
