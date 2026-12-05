@@ -1,3 +1,4 @@
+// ci:fast
 // Owner 2026-11-17 «صرف حساب الطبيب»: doctor strip button states, «حساب الطبيب» window (total, details, request, handover, print,
 // optional receipt upload), approver badge (approve with a changed amount / reject). Server mocked; the SQL test covers the rules.
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
@@ -11,6 +12,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
  const dom=new JSDOM('<main id="host"></main>',{url:'https://board.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,errors=[],calls=[];
  Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));w.confirm=()=>true;
  let printed='';w.open=()=>({document:{write:h=>{printed+=h;},close(){}}});
+ w.eval(fs.readFileSync('assets/js/toast.js','utf8'));/* the REAL app toast (an object with .show) — bug 2026-12-05 «SSMPDToast is not a function» */
  w.SSMPDAuth={currentAdmin:{id:'u1',role:'reception'}};w.SSMPDRoles={rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:()=>false};
  const S={state:'ready',payable:500,held:0,paid_today:0,pending:null,approved:null,payouts:[]},inv=[{invoice_id:'i1',reference:'B-1',description:'كشف',amount:600,fee:300,created_at:new Date().toISOString()},{invoice_id:'i2',reference:'B-2',description:'كشف',amount:400,fee:200,created_at:new Date().toISOString()}];
  let isApprover=false,pend=[],uploaded=[];
@@ -29,7 +31,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
   return {data:null,error:{message:'?'}};},
   storage:{from:b=>({upload:async(path)=>{uploaded.push(b+':'+path);return {data:{},error:null};},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null})})}}};
  w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
- for(const f of ['swnw-print','today/today-operations','today/today-operations-unified','reception/reception-doctor-payout'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['swnw-print.js','today/today-operations.js','today/today-operations-unified.js','reception/reception-doctor-payout.js'])w.eval(fs.readFileSync('assets/js/'+f,'utf8'));
  const host=w.document.querySelector('#host'),ctx={host,workspace:'ws1',data:{},modal:()=>null,field:()=>'',select:()=>''};
  host.innerHTML=w.SSMPDReceptionModules.panel('journey',ctx);
  const q=s=>w.document.querySelector(s);
@@ -52,7 +54,11 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
  rv.querySelector('[data-dp-case="i2"] [data-dp-drop]').click();assert(!rv.querySelector('[data-dp-case="i2"]').classList.contains('is-off'),'«رجّعها»');assert.equal(+amt.value,500);
  rv.querySelector('[data-dp-case="i2"] [data-dp-drop]').click();amt.value='250';amt.oninput();amt.onchange();why.value='الدكتور هيستلم الباقي بكرة';why.oninput();
  assert(/250/.test(q('[data-dp-request]').textContent));
+ const loadsBefore=calls.filter(c=>c[1]==='board'||c[1]==='detail').length;
  q('[data-dp-request]').click();await tick(60);
+ assert.equal(w.document.querySelector('.toast')&&w.document.querySelector('.toast').textContent,'اتطلب الصرف وهو معلّق لحد الاعتماد','the confirmation shows after «اطلب صرف»');
+ assert(calls.filter(c=>c[1]==='board'||c[1]==='detail').length>loadsBefore,'the screen refreshes after the request');
+ assert.equal(calls.filter(c=>c[1]==='request').length,1,'sent once');
  const req=calls.find(c=>c[1]==='request');assert.equal(req[2].provider_id,'d1');assert.equal(JSON.stringify(req[2].remove),'["i2"]');assert.equal(req[2].gross,250);assert.equal(req[2].note,'الدكتور هيستلم الباقي بكرة');
  assert(q('[data-dp-rv-note]'),'the pending note shows what reception changed');
  assert(/معلّق/.test(q('.dp-total small').textContent));assert.equal(pill('d1').textContent,'معلّق','strip shows pending');
@@ -71,6 +77,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
  pill('d1').click();await tick(40);
  q('[data-dp-modal] [data-dp-print]').click();assert(/إيصال استلام مستحقات طبيب/.test(printed)&&/450/.test(printed)&&/توقيع الطبيب/.test(printed)&&/swnw-official-letterhead/.test(printed),'printable receipt on the letterhead (owner 2026-11-19)');
  q('[data-dp-hand]').click();await tick(60);
+ assert.equal(w.document.querySelector('.toast')&&w.document.querySelector('.toast').textContent,'تم الصرف','the confirmation shows after «تم الصرف»');assert.equal(calls.filter(c=>c[1]==='handover').length,1,'handover sent once');
  assert.equal(pill('d1').textContent,'✓ تم الصرف');assert(pill('d1').classList.contains('is-paid'),'green');
  const file=new w.File(['x'],'r.jpg',{type:'image/jpeg'}),inp=q('[data-dp-upload]');assert(inp,'upload offered after handover');
  Object.defineProperty(inp,'files',{value:[file]});inp.dispatchEvent(new w.Event('change'));await tick(60);
