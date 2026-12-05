@@ -381,6 +381,7 @@ assets/js/reception/reception-collect-once.js
 assets/js/reception/reception-collect-review.js
 assets/js/reception/reception-controls.js
 assets/js/reception/reception-day-capacity.js
+assets/js/reception/reception-decision-notices.js
 assets/js/reception/reception-doctor-payout.js
 assets/js/reception/reception-drawer.js
 assets/js/reception/reception-empty-visit.js
