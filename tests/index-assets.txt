@@ -241,6 +241,7 @@ assets/js/finance/finance-doctor-dues.js
 assets/js/finance/finance-doctor-payout.js
 assets/js/finance/finance-doctors.js
 assets/js/finance/finance-expenses-claims.js
+assets/js/finance/finance-instapay-deposits.js
 assets/js/finance/finance-labels.js
 assets/js/finance/finance-masa-net.js
 assets/js/finance/finance-masa-payments.js
@@ -255,7 +256,6 @@ assets/js/finance/finance-suppliers.js
 assets/js/finance/finance-today.js
 assets/js/finance/finance-treasury.js
 assets/js/finance/fix-visit-money.js
-assets/js/finance/instapay-deposits.js
 assets/js/finance/ledger-editor.js
 assets/js/finance/main-treasury-count.js
 assets/js/finance/month-end-accounts.js

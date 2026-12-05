@@ -1,5 +1,5 @@
 // ci:fast
-// «توريد كاش الوردية بانستاباي» (20261205470000) — assets/js/finance/instapay-deposits.js + the «سلّم الوردية» button
+// «توريد كاش الوردية بانستاباي» (20261205470000) — assets/js/finance/finance-instapay-deposits.js + the «سلّم الوردية» button
 // (assets/js/reception/peer-handover.js) + «للمراجعة النهاردة» (assets/js/today/today-review-inbox.js). Rules 9 / 10 / 12: every button is
 // clicked as the real role (cashier / super admin / financial manager), every window has ✕, the report search is typed into.
 // Sample data only — no real names or numbers.
@@ -24,7 +24,7 @@ function env(role) {
   w.SSMPDDb = { client: {
     rpc: (n, a) => { calls.push([n, JSON.parse(JSON.stringify(a || {}))]); const r = typeof reply[n] === 'function' ? reply[n](a) : reply[n]; return Promise.resolve(r instanceof Error ? { data: null, error: { message: r.message } } : { data: r === undefined ? {} : r, error: null }); },
     storage: { from: b => ({ upload: (p, f, o) => { uploads.push([b, p, f.name]); return Promise.resolve({ data: {}, error: null }); } }) } } };
-  w.eval(read('finance/instapay-deposits.js'));
+  w.eval(read('finance/finance-instapay-deposits.js'));
   return { w, d: w.document, calls, uploads, toasts, opened, set: (k, v) => { reply[k] = v; } };
 }
 function file(w, name) { return new w.File(['x'], name || 'proof.jpg', { type: 'image/jpeg' }); }
@@ -169,7 +169,7 @@ const pick = (t, sel) => { const el = t.d.querySelector(sel); el.checked = true;
     const sh = read('finance/accounting-shell.js'); assert(sh.includes("['instapay-accounts','حسابات التحويل']") && sh.includes("['instapay-report','تقرير التوريدات']"), 'two accounting tabs');
     const fc = read('finance/finance-cash.js'); assert(/SSMPDInstapay\.canAccounts\(\)/.test(fc) && /SSMPDInstapay\.canReport\(\)/.test(fc), 'tabs shown by role');
     const lb = read('finance/finance-labels.js'); assert(lb.includes("shift_instapay_deposit:'توريد بانستاباي'"), 'statement label');
-    const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); assert(idx.indexOf('finance/partner-accounts.js') < idx.indexOf('finance/instapay-deposits.js') && idx.indexOf('finance/instapay-deposits.js') < idx.indexOf('finance/finance-cash.js'), 'loads after partner-accounts and before finance-cash');
+    const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); assert(idx.indexOf('finance/partner-accounts.js') < idx.indexOf('finance/finance-instapay-deposits.js') && idx.indexOf('finance/finance-instapay-deposits.js') < idx.indexOf('finance/finance-cash.js'), 'loads after partner-accounts and before finance-cash');
   }
   console.log('PASS instapay deposits DOM: cashier transfer (QR from payment link, PNG, share, daily limit, owner fallback + reason, proof upload, refusals, ✕), accounts screen (super admin, owner/company, https link, QR preview, stop), report (FM: KPIs, owner balance, typed search, proof, Excel, PDF, period), inbox «اتأكد» → clinic_finance_instapay, wiring');
   process.exit(0);

@@ -1,4 +1,4 @@
-/* «توريد بانستاباي» (assets/js/finance/instapay-deposits.js) — mockup docs/ui-references/mockups/shift-instapay-deposit.html */
+/* «توريد بانستاباي» (assets/js/finance/finance-instapay-deposits.js) — mockup docs/ui-references/mockups/shift-instapay-deposit.html */
 .ipd-modal .modal{max-width:560px;width:calc(100% - 24px)}
 .ipd-body{display:grid;gap:12px}
 .ipd-head{margin:0;font-size:14px}
