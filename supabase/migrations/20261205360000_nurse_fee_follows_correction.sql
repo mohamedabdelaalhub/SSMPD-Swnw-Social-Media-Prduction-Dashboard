@@ -45,7 +45,8 @@ revoke all on clinic_reception.fee_reroutes from public, anon, authenticated;
 create function clinic_reception.nurse_key_ok(p_key text, p_day date) returns boolean language sql stable security definer
 set search_path = pg_catalog, public as $$
   select exists (select 1 from clinic_people.people p join public.admins a on a.id = p.admin_id
-    where (p.code = p_key or p.doctor_key = p_key) and a.active
+    where (p.code = p_key or p.doctor_key = p_key) and coalesce(p.kind, '') <> 'unclassified'
+      and (p.status = 'ended' or a.active)   -- HR review 2026-12-05: an ended nurse's login is often switched off; her last day still pays
       and ((p.status in ('active', 'on_leave') and (p.end_date is null or p.end_date >= p_day)) or (p.status = 'ended' and p.end_date >= p_day))
       and (a.role in ('nursing', 'head_nursing') or exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('nursing', 'head_nursing'))))
 $$;
