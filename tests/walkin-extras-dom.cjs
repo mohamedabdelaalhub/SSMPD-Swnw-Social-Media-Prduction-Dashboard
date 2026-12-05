@@ -16,7 +16,7 @@ w.SSMPDDb={receptionBootstrap:async()=>'w',receptionWorkspaces:async()=>[{id:'w'
   if(a==='walk_in'){const id='ap'+(++n);snap.appointments.push({id,patient_id:p.patient_id,provider_id:p.provider_id,service_id:p.service_id,status:'booked',starts_at:new Date().toISOString(),ends_at:new Date(Date.now()+6e5).toISOString()});return {id,walk_in:true};}
   if(a==='arrive'){const ap=snap.appointments.find(x=>x.id===p.id);ap.status='arrived';snap.visits.push({id:'v-'+p.id,appointment_id:p.id,patient_id:'pt',status:'open',visit_no:1});return {id:'v-'+p.id};}
   if(a==='order_add'){if(p.service_id==='kft'){const e=new Error('الخدمة دي متسجلة على نفس الزيارة');throw e;}return {id:'o-'+p.service_id};}
-  return {id:'x'};},client:{rpc:async()=>({data:{},error:null})}};
+  return {id:'x'};},client:{rpc:async(n)=>n==='clinic_reception_appointment_extras'?{data:null,error:{code:'PGRST202',message:'not deployed yet'}}:({data:{},error:null})}};/* 20261205450000 not live → the browser fallback this test covers */
 w.SSMPDToast={show:(m)=>toasts.push(m)};w.alert=m=>alerts.push(m);
 w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const wait=async f=>{for(let i=0;i<300;i++){if(f())return;await sleep(10);}throw Error('timeout: '+(q('.rx-modal')||w.document.body).textContent.slice(0,300));};
