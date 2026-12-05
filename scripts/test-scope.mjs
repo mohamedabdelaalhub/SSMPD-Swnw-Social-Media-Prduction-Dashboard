@@ -30,11 +30,11 @@ export const SHARED_GUARDS = [
 ];
 // Help text (owner rule 6 makes nearly every UI PR touch these): they add the help guards, they do not force full.
 // scripts/build-dashboard-help.py only regenerates those help files (help-field rules), checked by the same help guards.
-export const HELP_TEXT = /^(assets\/js\/dashboard-help-(data|fields)\.js|docs\/dashboard-help-fields\.json|scripts\/build-dashboard-help\.py)$/;
+export const HELP_TEXT = /^(assets\/js\/dashboard-help-(data|fields)\.js|docs\/dashboard-help-fields\.json|scripts\/build-dashboard-help\.py|assets\/help\/(articles|fields)\/[A-Za-z0-9._-]+\.json)$/;
 // tests/x.cjs itself (it is added to the run), docs, markdown. A test HELPER or fixture (tests/helpers/…, tests/*.html)
 // can be used by many tests → full.
 const NEUTRAL = /^tests?\/[^/]+\.(cjs|mjs|js)$|^docs\/|\.md$|^tests\/index-assets\.txt$/;
-const HELP_GUARDS = ['tests/dashboard-help-dom.cjs', 'tests/dashboard-help-fields-dom.cjs'];
+const HELP_GUARDS = ['tests/dashboard-help-dom.cjs', 'tests/dashboard-help-fields-dom.cjs', 'tests/help-articles-files.mjs'];
 
 export const moduleKeys = () => MODULES.map(m => m[0]);
 
