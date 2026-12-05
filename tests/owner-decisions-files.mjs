@@ -96,7 +96,7 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
   assert.equal(rfs(t + '/' + OUT, 'utf8'), text, 'rebuilt byte for byte, the new decision before the earlier import');
 }
 const wf = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
-assert.ok(wf.indexOf('node scripts/build-owner-decisions.mjs --write') > 0 && wf.indexOf('node scripts/build-owner-decisions.mjs --write') < wf.indexOf('python3 scripts/stamp-versions.py'),
+assert.ok(wf.indexOf('node scripts/build-generated.mjs') > 0 && wf.indexOf('node scripts/build-generated.mjs') < wf.indexOf('python3 scripts/stamp-versions.py') && readFileSync(root + 'scripts/build-generated.mjs', 'utf8').includes('build-owner-decisions.mjs'),
   'the Stamp versions workflow rebuilds OWNER-DECISIONS.md after every merge, before stamping');
 assert.ok(readFileSync(root + 'CLAUDE.md', 'utf8').includes('docs/owner-decisions/'), 'CLAUDE.md tells chats where new decisions go');
 console.log('owner-decisions-files: OK (' + n + ' decisions)');

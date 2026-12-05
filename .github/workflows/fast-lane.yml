@@ -51,8 +51,8 @@ jobs:
       - run: npm ci
       - name: A PR must not change generated files (they are rebuilt after merge)
         run: node scripts/generated-guard.mjs --base "origin/${{ github.base_ref }}"
-      - name: Rebuild the generated help file from assets/help (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
-        run: node scripts/build-help-data.mjs --write
+      - name: Rebuild the generated files from their sources (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
+        run: node scripts/build-generated.mjs
       - name: Syntax of every dashboard JavaScript file
         run: node scripts/check-js-syntax.mjs
       - name: Restore Chromium + its apt packages from the cache (keyed on the Playwright version in package-lock.json)
