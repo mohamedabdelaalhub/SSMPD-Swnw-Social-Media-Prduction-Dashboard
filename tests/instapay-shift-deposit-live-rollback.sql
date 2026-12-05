@@ -346,11 +346,11 @@ begin
   execute 'reset role';
   insert into ip_res(step, ok, detail) values ('owner adds a company and an owner account (audited)', acc_c is not null and acc_o is not null
     and (select count(*) from clinic_finance.audit where action = 'transfer_account_add' and entity_id in (acc_c, acc_o)) = 2, '');
-  -- cashier
+  -- cashier (internal reads as postgres, before switching role)
+  c0 := clinic_finance.shift_cash(fx.shift_id);
   perform pg_temp.as_user(fx.cashier_u); execute 'set local role authenticated';
   begin perform public.clinic_finance_instapay('accounts'); e := 'allowed'; exception when others then e := sqlerrm; end;
   r := public.clinic_finance_instapay('options');
-  c0 := clinic_finance.shift_cash(fx.shift_id);
   d1 := public.clinic_finance_instapay('create', jsonb_build_object('shift_id', fx.shift_id, 'account_id', acc_c, 'amount', 1, 'reference', 'TEST-LIVE-0001',
           'proof_path', fx.ws || '/' || fx.cashier_id || '/ip-live-a.png'), gen_random_uuid());
   execute 'reset role';
