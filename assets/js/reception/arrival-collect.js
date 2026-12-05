@@ -13,7 +13,8 @@
    (reception-workspace command()), .afterArrive({c, workspace, appointment_id}) (today board), .decorateBoard(root, c),
    .collectVisit(c, visitId) (the old card button, now money only), .printOffer(c, ws, visitId). */
 (function(w,d){'use strict';
-var CSS='.ac-sum{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;background:#F6F8FC;border-radius:10px;padding:9px 11px;margin:0 0 8px}'+
+var CSS='.ac-who{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#F6F8FC;border:1px solid #D5DEEE;border-radius:10px;padding:9px 11px;font-size:13px}.ac-who b{color:#0F369D}'+
+ '.ac-sum{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;background:#F6F8FC;border-radius:10px;padding:9px 11px;margin:0 0 8px}'+
  '.ac-sum b{color:#0F369D}.ac-sum .ok{color:var(--c-positive,#00B0BD);font-weight:700}.ac-sum hr{grid-column:1/-1;border:0;border-top:1px dashed #CBD5E1;margin:2px 0}'+
  '.ac-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.ac-acts .btn-orange{background:#F15A22;border-color:#F15A22;color:#fff;font-weight:700}'+
  '.ac-link{background:none;border:0;color:#0F369D;text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:6px 4px}'+
@@ -46,9 +47,19 @@ function openCredit(c,info,title){var M=w.SSMPDReceptionModules;if(!M||!M.act||!
  var h=root.querySelector('#rx-title');if(h)h.textContent=title||('تحصيل عند الوصول — '+(info.patient_name||''));
  var set=function(n,val){var el=f.elements[n];if(!el||val==null)return;el.value=String(val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
  set('patient_id',info.patient_id);if(+info.to_collect>0)set('amount',+info.to_collect);
+ fixedPatient(f,info);
  var p=d.createElement('p');p.className='ac-note';p.setAttribute('data-ac-credit','');p.setAttribute('data-wide','');
  p.innerHTML='المبلغ ده بيتسجل <b>مدفوع مقدّم</b> للمريض، وبيتخصم لوحده من كل خدمة أول ما تتنفذ. مفيش خدمة بتتنفذ دلوقتي.';
  f.insertBefore(p,f.firstChild);return true;}
+/* owner 2026-12-05 «دا يلخبط»: the patient is known from the visit → one fixed line «الفلوس دي هتتسجّل على ملف: الاسم · الكود» instead of the
+   empty «اكتب للبحث…» box + list; «تغيير المريض» opens the same list (with its search) again. The field and its value stay in the form. */
+function fixedPatient(f,info){var sel=f&&f.elements.patient_id;if(!sel||!sel.value)return;var lab=sel.closest('label');if(!lab||lab.querySelector('[data-ac-who]'))return;
+ var opt=sel.options[sel.selectedIndex],txt=opt?String(opt.text||''):'',name=info.patient_name||txt.split(' — ').slice(1).join(' — ')||txt,code=info.file_no||txt.split(' — ')[0]||'';
+ var row=d.createElement('div');row.className='ac-who';row.setAttribute('data-ac-who','');row.setAttribute('data-wide','');
+ row.innerHTML='<span>الفلوس دي هتتسجّل على ملف:</span><b>'+esc(name)+(code?' · <span dir="ltr">'+esc(code)+'</span>':'')+'</b><button type="button" class="ac-link" data-ac-who-change>تغيير المريض</button>';
+ lab.parentNode.insertBefore(row,lab);lab.hidden=true;
+ var t=Array.prototype.filter.call(lab.childNodes,function(n){return n.nodeType===3&&String(n.nodeValue).trim();})[0];if(t)t.nodeValue='الفلوس دي هتتسجّل على ملف:';
+ row.querySelector('[data-ac-who-change]').onclick=function(){row.hidden=true;lab.hidden=false;var q=lab.querySelector('[data-ss-q]');(q||sel).focus();};}
 /* «حصّل» for a visit: executed invoices still due → the normal visit «حصّل» (all of them, one receipt); otherwise → credit */
 function collectNow(c,info){var ids=(info.invoice_ids||[]).filter(Boolean),M=w.SSMPDReceptionModules;
  var known=ids.length&&(c.data&&c.data.invoices||[]).some(function(x){return x.id===ids[0];});
