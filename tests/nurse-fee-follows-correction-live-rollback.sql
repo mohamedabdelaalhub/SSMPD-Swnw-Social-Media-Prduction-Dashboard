@@ -152,8 +152,8 @@ begin
   insert into rr_res(step, ok, detail) values ('order now on B with the new fee', (select provider_id = fx.pb and doctor_fee = held from clinic_reception.orders where id = fx.oid), '');
   insert into rr_res(step, ok, detail) values ('audit fee_reroute + fee_reroutes row', exists (select 1 from clinic_reception.audit where action = 'fee_reroute' and entity_id = fx.oid)
     and exists (select 1 from clinic_reception.fee_reroutes where order_id = fx.oid and status = 'moved' and paid_part = 0), '');
-  insert into rr_res(step, ok, detail) values ('B''s «صرف الحساب» list shows the invoice', exists (select 1 from clinic_finance.desk_rx_fees('EMP-000003') x where x.id = fx.inv), '');
-  insert into rr_res(step, ok, detail) values ('A''s list no longer shows it', not exists (select 1 from clinic_finance.desk_rx_fees('EMP-000001') x where x.id = fx.inv), '');
+  insert into rr_res(step, ok, detail) values ('B''s «صرف الحساب» list shows the invoice', exists (select 1 from clinic_finance.desk_rx_fees('EMP-000003') x where x.invoice_id = fx.inv), '');
+  insert into rr_res(step, ok, detail) values ('A''s list no longer shows it', not exists (select 1 from clinic_finance.desk_rx_fees('EMP-000001') x where x.invoice_id = fx.inv), '');
   -- B gets paid for it (fixture payout), then GM corrects back B → A: B owes it (1194), A gets the share
   insert into clinic_finance.doctor_payouts(id, doctor_key, gross, withheld, method, reference, payload, created_by, token, status)
   values (pay, 'EMP-000003', held, 0, 'cash', 'تجربة', '{}', (select id from public.admins where user_id = gm), gen_random_uuid(), 'approved');
