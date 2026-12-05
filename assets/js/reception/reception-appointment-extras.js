@@ -1,5 +1,5 @@
 /* SSMPD — «التحاليل في نفس الحجز» on the «تشغيل اليوم» cards (owner 2026-12-05; mig 20261205450000).
-   A booking with extra lines (clinic_reception_appointment_extras) shows ONE card with all of them:
+   A booking with extra lines (clinic_reception_appointment_extra_lines) shows ONE card with all of them:
      before «وصل»: «+ Urine Analysis، Stool Analysis — على نفس الحجز، هتتضاف عند الوصول»
      after  «وصل»: «+ … — على نفس الزيارة» (and a line that was refused: «ما اتضافتش: السبب»).
    decorateBoard(root, c) is called by today-operations-v2.js enhance(); the list is read at most every 20 s. Read-only. */
@@ -17,7 +17,7 @@
   function load(ws) {
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || !c.rpc || st.busy) return Promise.resolve(st.rows);
     st.busy = true;
-    return Promise.resolve(c.rpc('clinic_reception_appointment_extras', { p_workspace: ws, p_action: 'list', p_payload: {} })).then(function (r) {
+    return Promise.resolve(c.rpc('clinic_reception_appointment_extra_lines', { p_workspace: ws, p_action: 'list', p_payload: {} })).then(function (r) {
       st.busy = false; st.at = Date.now(); st.ws = ws; st.rows = (r && !r.error && r.data && r.data.rows) || []; return st.rows;
     }, function () { st.busy = false; st.at = Date.now(); return st.rows; });
   }

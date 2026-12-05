@@ -51,11 +51,11 @@ function wxSave(id,list){var a=wxAll();if(list&&list.length)a[id]=list;else dele
 function wxAsk(id,list){var n=0;(function wait(){if(document.querySelector('.rx-modal')){if(++n<60)setTimeout(wait,100);return;}
  modal('سجّل حضوره دلوقتي؟','<p data-wx-ask>اتحجز دلوقتي. المريض موجود — سجّل حضوره علشان الزيارة تتفتح و'+esc(list.length===1?'الخدمة الإضافية':list.length+' خدمات إضافية')+' تتضاف عليها: <b>'+list.map(function(x){return esc(x.name);}).join('، ')+'</b>.</p><p class="rx-guide-tip">«بعدين»: بتفضل محفوظة على الحجز لحد ما تدوس «تسجيل حضور» من كارته.</p>',function(){return Promise.resolve(true);},function(){act('arrive',id);},{ok:'تسجيل حضور',cancel:'بعدين'});})();}
 /* «التحاليل في نفس الحجز» (owner 2026-12-05, mig 20261205450000): extra lines on the same doctor / جهة wait on the booking ON THE SERVER
-   (clinic_reception_appointment_extras) and go onto the same visit at «تسجيل حضور» from any computer → one card, one «حصّل».
+   (clinic_reception_appointment_extra_lines) and go onto the same visit at «تسجيل حضور» from any computer → one card, one «حصّل».
    Before the migration is live the old path is used (this browser, wxSave). */
 function addExtras(apptId,list){var c=window.SSMPDDb&&window.SSMPDDb.client;if(!list||!list.length)return Promise.resolve('none');
  var items=list.map(function(x){return {service_id:x.service_id,provider_id:x.provider_id||null};});
- return Promise.resolve(c&&c.rpc?c.rpc('clinic_reception_appointment_extras',{p_workspace:workspace,p_action:'add',p_payload:{appointment_id:apptId,items:items}}):{error:{code:'42883'}}).then(function(r){
+ return Promise.resolve(c&&c.rpc?c.rpc('clinic_reception_appointment_extra_lines',{p_workspace:workspace,p_action:'add',p_payload:{appointment_id:apptId,items:items}}):{error:{code:'42883'}}).then(function(r){
   if(r&&r.error){if(/42883|PGRST202|does not exist|schema cache/i.test(String(r.error.code||'')+' '+String(r.error.message||''))){wxSave(apptId,list);return 'local';}throw r.error;}
   if(fx('SSMPDToast','show'))window.SSMPDToast.show('اتضاف على نفس الحجز: '+list.map(function(x){return x.name;}).join('، ')+' — هتتحاسب مرة واحدة');return 'server';
  }).catch(function(e){window.alert('الحجز اتسجل، بس الخدمات دي ما اتضافتش عليه: '+list.map(function(x){return x.name;}).join('، ')+'\n'+((e&&e.message)||e)+'\nضيفها من «تفاصيل الزيارة» بعد تسجيل الحضور.');return 'failed';});}

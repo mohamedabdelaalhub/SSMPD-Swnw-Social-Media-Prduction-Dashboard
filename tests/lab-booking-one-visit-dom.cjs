@@ -1,7 +1,7 @@
 // ci:fast
 // «التحاليل في نفس الحجز» in «حجز» mode (Lojain 2026-12-05: CBC + Urine + Stool booked as 3 appointments 23:10 / 23:25 / 23:40) —
 // reception role, LIVE workspace, the real booking window: lab extras on the same جهة → ONE «book» + the lines saved on that booking
-// (clinic_reception_appointment_extras 'add'), note «هتتضاف على نفس الحجز وتتحاسب مرة واحدة», no time box; a service with ANOTHER
+// (clinic_reception_appointment_extra_lines 'add'), note «هتتضاف على نفس الحجز وتتحاسب مرة واحدة», no time box; a service with ANOTHER
 // doctor keeps its own booking at its own time (owner 2026-11-18). ✕ on the window.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
@@ -39,7 +39,7 @@ assert.ok(q('.rx-modal .modal-close'),'✕ (rule 10)');
 pickSrc();q('.rx-modal form').requestSubmit();await wait(()=>calls.length>=2&&rpcs.length>=1);await new Promise(r=>setTimeout(r,60));
 const books=calls.filter(c=>c[0]==='book');assert.equal(books.length,2,'main + the other doctor only: '+JSON.stringify(books.map(b=>b[1].service_id)));
 assert.equal(books[0][1].service_id,'cbc');assert.equal(books[1][1].service_id,'s3');assert.equal(books[1][1].provider_id,'p2');
-const add=rpcs.find(r=>r[0]==='clinic_reception_appointment_extras');assert.equal(add[1].p_action,'add');assert.equal(add[1].p_payload.appointment_id,'x1');
+const add=rpcs.find(r=>r[0]==='clinic_reception_appointment_extra_lines');assert.equal(add[1].p_action,'add');assert.equal(add[1].p_payload.appointment_id,'x1');
 assert.deepEqual(add[1].p_payload.items,[{service_id:'urn',provider_id:'p1'},{service_id:'stl',provider_id:'p1'}]);
 assert.ok(toasts.some(t=>/اتضاف على نفس الحجز: Urine Analysis، Stool Analysis — هتتحاسب مرة واحدة/.test(t)),JSON.stringify(toasts));
 console.log('PASS lab booking one visit (reception, live, «حجز»): CBC + Urine + Stool on المعمل → ONE book + 2 lines on that booking (no +15 chain); another doctor keeps its own booking; ✕.');

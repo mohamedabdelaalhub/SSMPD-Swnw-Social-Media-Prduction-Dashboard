@@ -1,7 +1,7 @@
 // ci:fast
 // «التحاليل في نفس الحجز» (owner 2026-12-05, mig 20261205450000) — reception role, LIVE workspace, the real booking window
 // (reception-workspace.js):
-//  1) «حجز / تسجيل» with lab extras on the same جهة → ONE walk_in, the extras saved ON THE SERVER (clinic_reception_appointment_extras
+//  1) «حجز / تسجيل» with lab extras on the same جهة → ONE walk_in, the extras saved ON THE SERVER (clinic_reception_appointment_extra_lines
 //     'add' with the booking id), nothing kept in this browser, no extra appointments; «سجّل حضوره دلوقتي؟» still asks;
 //  2) a patient with an OPEN visit today → «ضيف على الزيارة المفتوحة» (focused) opens «＋ خدمات متعددة» on that visit; «لأ، حجز جديد» hides it;
 //  3) «تشغيل اليوم» card: «+ … — على نفس الحجز، هتتضاف عند الوصول» / «على نفس الزيارة» / a refused line with its reason.
@@ -18,7 +18,7 @@ w.SSMPDDb={receptionBootstrap:async()=>'w',receptionWorkspaces:async()=>[{id:'w'
   if(a==='walk_in'){const id='ap'+(++n);snap.appointments.push({id,patient_id:p.patient_id,provider_id:p.provider_id,service_id:p.service_id,status:'booked',starts_at:new Date().toISOString(),ends_at:new Date(Date.now()+6e5).toISOString()});return {id,walk_in:true};}
   if(a==='arrive'){const ap=snap.appointments.find(x=>x.id===p.id);ap.status='arrived';snap.visits.push({id:'v-'+p.id,appointment_id:p.id,patient_id:'pt',status:'open',visit_no:1});return {id:'v-'+p.id};}
   if(a==='order_add'){if(p.service_id==='kft'){const e=new Error('الخدمة دي متسجلة على نفس الزيارة');throw e;}return {id:'o-'+p.service_id};}
-  return {id:'x'};},client:{rpc:async(n,a)=>{rpcs.push([n,JSON.parse(JSON.stringify(a||{}))]);if(n==='clinic_reception_appointment_extras'&&a.p_action==='add')return {data:{rows:a.p_payload.items.map((x,i)=>({id:'e'+i,appointment_id:a.p_payload.appointment_id,service_id:x.service_id,name:x.service_id,added:false}))},error:null};return {data:{},error:null};}}};
+  return {id:'x'};},client:{rpc:async(n,a)=>{rpcs.push([n,JSON.parse(JSON.stringify(a||{}))]);if(n==='clinic_reception_appointment_extra_lines'&&a.p_action==='add')return {data:{rows:a.p_payload.items.map((x,i)=>({id:'e'+i,appointment_id:a.p_payload.appointment_id,service_id:x.service_id,name:x.service_id,added:false}))},error:null};return {data:{},error:null};}}};
 w.SSMPDToast={show:(m)=>toasts.push(m)};w.alert=m=>alerts.push(m);
 w.eval(fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'));const q=s=>w.document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const wait=async f=>{for(let i=0;i<300;i++){if(f())return;await sleep(10);}throw Error('timeout: '+(q('.rx-modal')||w.document.body).textContent.slice(0,300));};
@@ -34,9 +34,9 @@ w.SSMPDMultiPick={visit:(c,id)=>picks.push(id),booking:()=>{},open:()=>{},isLab:
 let rows=await book(['lft','fbs']);await sleep(30);
 {const b=q('.rx-modal [data-rx-src-pick="walk_in"]');if(b&&!q('.rx-modal [name=source]').value)b.click();}
 q('.rx-modal form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));
-await wait(()=>rpcs.some(r=>r[0]==='clinic_reception_appointment_extras'));
+await wait(()=>rpcs.some(r=>r[0]==='clinic_reception_appointment_extra_lines'));
 const wk=cmds.filter(c=>c[0]==='walk_in');assert.equal(wk.length,1);assert.equal(cmds.filter(c=>c[0]==='book').length,0,'no extra appointments');
-const add=rpcs.find(r=>r[0]==='clinic_reception_appointment_extras');assert.equal(add[1].p_action,'add');assert.equal(add[1].p_workspace,'w');
+const add=rpcs.find(r=>r[0]==='clinic_reception_appointment_extra_lines');assert.equal(add[1].p_action,'add');assert.equal(add[1].p_workspace,'w');
 assert.equal(add[1].p_payload.appointment_id,'ap1');assert.deepEqual(add[1].p_payload.items.map(x=>x.service_id),['lft','fbs']);
 await wait(()=>q('.rx-modal [data-wx-ask]'));assert.match(q('.rx-modal').textContent,/سجّل حضوره دلوقتي/);
 assert.ok(!w.localStorage.getItem('ssmpd.walkinExtras')||w.localStorage.getItem('ssmpd.walkinExtras')==='{}','nothing kept in this browser');

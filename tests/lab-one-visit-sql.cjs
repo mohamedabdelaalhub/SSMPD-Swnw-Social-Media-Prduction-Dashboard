@@ -1,6 +1,6 @@
 // ci:fast
 // 20261205450000 «التحاليل في نفس الحجز» — PGlite, the real reception functions, as a RECEPTION member (admin 3):
-//  - one booking + 2 waiting lab lines (clinic_reception_appointment_extras 'add') → «وصل» → ONE visit with the booked service AND
+//  - one booking + 2 waiting lab lines (clinic_reception_appointment_extra_lines 'add') → «وصل» → ONE visit with the booked service AND
 //    both lines (same order_add), lines marked added; no extra appointments are created;
 //  - 'add' on an already-arrived booking → straight onto its open visit; 'remove' only before it is added;
 //  - a line that is refused keeps its reason and never blocks the arrival;
@@ -12,14 +12,17 @@ const MIG='supabase/migrations/20261205450000_lab_one_visit.sql',RB='supabase/ro
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);
  await as(1);const ws=await rpc('clinic_reception_bootstrap'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const cmd=(a,p)=>rpc('clinic_reception_command',{p_workspace:ws,p_action:a,p_payload:p,p_token:randomUUID()});
- const X=(a,p)=>rpc('clinic_reception_appointment_extras',{p_workspace:ws,p_action:a,p_payload:p});
+ const X=(a,p)=>rpc('clinic_reception_appointment_extra_lines',{p_workspace:ws,p_action:a,p_payload:p});
  let data=await rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});
  const provider=data.providers[0].id,dept=data.providers[0].department,patient=data.patients[0].id,patient2=(data.patients[1]||data.patients[0]).id;
  await cmd('member',{admin_id:id(3),capabilities:['view','book','execute','collect']});
  for(const [c,n,p] of [['CBC','CBC',200],['URN','Urine Analysis',100],['STL','Stool Analysis',100],['LATER-1','الخدمة تتحدد عند الحضور',0]])await cmd('service',{code:c,name:n,department:dept,price:p,minutes:15,bom:[]});
  data=await rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});const S=c=>data.services.find(x=>x.code===c).id;
  await cmd('availability',{provider_id:provider,starts_at:day+'T05:00Z',ends_at:day+'T20:00Z'});
- await db.exec('reset role');await db.exec(fs.readFileSync(MIG,'utf8'));
+ // the OLD clinic_reception.appointment_extras (home-visit address / note, 20261120020000) must never be touched
+ await db.exec('reset role');await db.exec(`create table if not exists clinic_reception.appointment_extras(appointment_id uuid primary key,workspace_id uuid,home boolean,address jsonb,note text,created_by uuid,updated_at timestamptz default now())`);
+ await db.query("insert into clinic_reception.appointment_extras(appointment_id,workspace_id,home,address,note) values(gen_random_uuid(),$1,true,'{\"street\":\"x\"}','ملاحظة منزلية')",[ws]);
+ await db.exec(fs.readFileSync(MIG,'utf8'));
  await assert.rejects(()=>db.exec(fs.readFileSync(MIG,'utf8')),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const q=async(sql,p)=>{await db.exec('reset role');const r=(await db.query(sql,p||[])).rows;await as(3);return r;};
  await as(3);
@@ -70,9 +73,10 @@ const MIG='supabase/migrations/20261205450000_lab_one_visit.sql',RB='supabase/ro
  assert.ok(LIVE.includes(M.slice(M.indexOf('begin;\n')+7,M.lastIndexOf('commit;')).trim()),'live test carries the migration body');assert.match(LIVE.trim(),/rollback;$/);
  // rollback
  await db.exec('reset role');await db.exec(fs.readFileSync(RB,'utf8'));
- assert.equal((await db.query("select to_regclass('clinic_reception.appointment_extras') t")).rows[0].t,null);
+ assert.equal((await db.query("select to_regclass('clinic_reception.appointment_extra_lines') t")).rows[0].t,null);
+ assert.equal((await db.query("select count(*)::int c from clinic_reception.appointment_extras where note='ملاحظة منزلية' and home")).rows[0].c,1,'the home-visit table is untouched');
  assert.equal((await db.query("select count(*)::int c from pg_trigger where tgname='trg_visit_opened_extras'")).rows[0].c,0);
- assert.equal((await db.query("select to_regprocedure('public.clinic_reception_appointment_extras(uuid,text,jsonb)') f")).rows[0].f,null);
+ assert.equal((await db.query("select to_regprocedure('public.clinic_reception_appointment_extra_lines(uuid,text,jsonb)') f")).rows[0].f,null);
  console.log('PASS lab one visit: booking + 2 lines → «وصل» → ONE visit with all three (same order_add), no extra appointments; add on an arrived booking → onto its visit; remove only before added; refused line never blocks; outsider refused; item 6 OFF leaves the placeholder, ON closes it (audited); rollback clean.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
