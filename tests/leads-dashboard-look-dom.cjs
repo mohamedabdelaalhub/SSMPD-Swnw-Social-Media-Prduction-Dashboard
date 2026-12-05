@@ -46,7 +46,7 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
     await page.waitForTimeout(120);
     return { page, errors };
   }
-  const cairo = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const cairo = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() - 4 * 3600000)); // business day: ends 04:00 Cairo (owner 2026-12-04, same as the reports)
   try {
     for (const role of ["general_manager", "super_admin"]) for (const width of [1280, 390]) {
       const { page, errors } = await boot(role, width);

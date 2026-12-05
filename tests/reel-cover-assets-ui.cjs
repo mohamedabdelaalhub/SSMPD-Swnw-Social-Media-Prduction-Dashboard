@@ -1,3 +1,4 @@
+// ci:fast
 // Reel cover maker in a real browser, loaded from its real place in assets/js (owner 2026-12-04, modules moved into folders).
 // reel-cover.js finds its fonts and logos relative to its own <script> URL (new URL('../…', document.currentScript.src)),
 // so a wrong depth after a folder move breaks the covers on live. This renders both brands and fails on any font/logo

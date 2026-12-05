@@ -52,12 +52,12 @@ contracts    20  العقود والأسعار
 today        15  شاشة اليوم
 finance      52  الحسابات
 reception    63  الاستقبال
-hr           40  الموارد البشرية
+hr           41  الموارد البشرية
 patients     20  المرضى والدكاترة والتمريض
 content      57  إنتاج المحتوى والتصميم والنشر
 management   10  الإدارة والتقارير
 shared       53  مشترك (يفضل مكانه)
-total       352
+total       353
 ```
 
 ### المخزن — `inventory` (13)
@@ -84,9 +84,9 @@ total       352
 
 `reception/arrival-collect.js` · `reception/auto-booking-requests.js` · `reception/booking-actions.js` · `reception/duplicate-service.js` · `reception/fix-visit.js` · `reception/masa-archive.js` · `reception/masa-booking-source.js` · `reception/multi-service-pick.js` · `reception/my-turn.js` · `reception/patient-invoice-print.js` · `reception/peer-handover.js` · `reception/queue-display.js` · `reception/queue-room.js` · `reception/reception-activity-log.js` · `reception/reception-arrived-collect.js` · `reception/reception-auto-book.js` · `reception/reception-booking-discount.js` · `reception/reception-booking-plus.js` · `reception/reception-bridge.js` · `reception/reception-collect-once.js` · `reception/reception-collect-review.js` · `reception/reception-controls.js` · `reception/reception-day-capacity.js` · `reception/reception-doctor-payout.js` · `reception/reception-drawer.js` · `reception/reception-execute-all.js` · `reception/reception-fallback.js` · `reception/reception-family-legacy.js` · `reception/reception-follow-up.js` · `reception/reception-follow-ups.js` · `reception/reception-home-tiles.js` · `reception/reception-legacy-package.js` · `reception/reception-look.js` · `reception/reception-manual-time.js` · `reception/reception-minicards.js` · `reception/reception-no-meter.js` · `reception/reception-overbook.js` · `reception/reception-owed.js` · `reception/reception-patient-documents.js` · `reception/reception-patient-extras.js` · `reception/reception-patient-search.js` · `reception/reception-payer-kind.js` · `reception/reception-referrer.js` · `reception/reception-reminders.js` · `reception/reception-same-patient.js` · `reception/reception-service-later.js` · `reception/reception-service-orders.js` · `reception/reception-services.js` · `reception/reception-shared.js` · `reception/reception-shift-expenses.js` · `reception/reception-shift-guard.js` · `reception/reception-shift-reminder.js` · `reception/reception-shifts-view.js` · `reception/reception-vezeeta-paste.js` · `reception/reception-visit-supplies.js` · `reception/reception-visit-usage.js` · `reception/reception-workspace.js` · `reception/render-bookings.js` · `reception/service-invoice-print.js` · `reception/service-mapping-review.js` · `reception/service-orders-rules.js` · `reception/service-search-picker.js` · `reception/service-select-search.js`
 
-### الموارد البشرية — `hr` (40)
+### الموارد البشرية — `hr` (41)
 
-`hr/employee-assistant.js` · `hr/employee-debt.js` · `hr/employee-performance.js` · `hr/employee-profile.js` · `hr/hr-account-linking-fix.js` · `hr/hr-actions.js` · `hr/hr-attendance-core.js` · `hr/hr-attendance-hub.js` · `hr/hr-attendance-reports.js` · `hr/hr-closures.js` · `hr/hr-custody.js` · `hr/hr-insurance.js` · `hr/hr-job-catalog.js` · `hr/hr-mission.js` · `hr/hr-navigation.js` · `hr/hr-offboarding.js` · `hr/hr-overtime.js` · `hr/hr-payroll-workspace.js` · `hr/hr-people-list.js` · `hr/hr-presence.js` · `hr/hr-shift-swaps.js` · `hr/hr-shifts.js` · `hr/hr-tax.js` · `hr/hr-today-inbox.js` · `hr/hr-work-schedule.js` · `hr/job-duties-data.js` · `hr/job-duties.js` · `hr/learning-brief.js` · `hr/my-contract.js` · `hr/render-mykpi.js` · `hr/render-performance.js` · `hr/render-staffkpi.js` · `hr/schedule-history.js` · `hr/staff-assistant.js` · `hr/staff-profile.js` · `hr/training-course-data.js` · `hr/training-evaluation.js` · `hr/training-videos.js` · `hr/weekly-plan.js` · `hr/workforce-prices.js`
+`hr/employee-assistant.js` · `hr/employee-debt.js` · `hr/employee-performance.js` · `hr/employee-profile.js` · `hr/hr-account-linking-fix.js` · `hr/hr-actions.js` · `hr/hr-attendance-core.js` · `hr/hr-attendance-hub.js` · `hr/hr-attendance-reports.js` · `hr/hr-closures.js` · `hr/hr-custody.js` · `hr/hr-early-leave.js` · `hr/hr-insurance.js` · `hr/hr-job-catalog.js` · `hr/hr-mission.js` · `hr/hr-navigation.js` · `hr/hr-offboarding.js` · `hr/hr-overtime.js` · `hr/hr-payroll-workspace.js` · `hr/hr-people-list.js` · `hr/hr-presence.js` · `hr/hr-shift-swaps.js` · `hr/hr-shifts.js` · `hr/hr-tax.js` · `hr/hr-today-inbox.js` · `hr/hr-work-schedule.js` · `hr/job-duties-data.js` · `hr/job-duties.js` · `hr/learning-brief.js` · `hr/my-contract.js` · `hr/render-mykpi.js` · `hr/render-performance.js` · `hr/render-staffkpi.js` · `hr/schedule-history.js` · `hr/staff-assistant.js` · `hr/staff-profile.js` · `hr/training-course-data.js` · `hr/training-evaluation.js` · `hr/training-videos.js` · `hr/weekly-plan.js` · `hr/workforce-prices.js`
 
 ### المرضى والدكاترة والتمريض — `patients` (20)
 

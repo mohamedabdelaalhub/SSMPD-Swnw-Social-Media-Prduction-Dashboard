@@ -1,0 +1,100 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عقود الأطباء والموظفين — اختيار واعتماد جماعي (تصور)</title>
+<style>
+@font-face{font-family:"Hiragino Kaku";src:url(../../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+:root{--p:#0F369D;--o:#F15A22;--ink:#16212E;--pos:#00B0BD;--neg:#D0402A;--mut:#5d6b7c;--line:#e3e8f0;--bg:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;background:#dfe4ec;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink)}
+.row{display:flex;gap:24px;padding:16px;flex-wrap:wrap;justify-content:center}
+.phone{width:390px;min-height:844px;background:var(--bg);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 10px 30px #0002;display:flex;flex-direction:column}
+.cap{font-size:12px;color:var(--mut);text-align:center;margin:6px 0 0}
+header{background:#fff;padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}header .x{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px}
+.sub{font-size:12px;color:var(--mut);padding:0 16px 10px;background:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.chip{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px;background:#fff}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}.chip b{margin-inline-start:4px}
+.selall{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:13px;background:#eef2fb;border-bottom:1px solid var(--line)}
+.selall .n{margin-inline-start:auto;color:var(--p);font-weight:700}
+.cb{width:22px;height:22px;border-radius:6px;border:2px solid var(--p);display:inline-grid;place-items:center;font-size:14px;color:#fff;flex:none}
+.cb.on{background:var(--p)}
+.list{padding:10px 16px 120px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:flex-start}
+.card.sel{border-color:var(--p);box-shadow:0 0 0 1px var(--p) inset}
+.card .body{flex:1;min-width:0}.nm{font-weight:700;font-size:14px}.code{color:var(--mut);font-size:11px}
+.counts{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.pill{font-size:11px;border-radius:999px;padding:3px 8px}
+.pill.pend{background:#fde9e1;color:#b8410f}.pill.act{background:#dcf5f7;color:#007680}.pill.none{background:#eef0f4;color:var(--mut)}
+.what{font-size:11px;color:var(--mut)}
+.go{margin-top:8px;display:flex;gap:6px}
+.btn{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700}
+.btn.p{background:var(--p);color:#fff}.btn.g{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn.o{background:var(--o);color:#fff}.btn.n{background:#fff;border:1px solid var(--neg);color:var(--neg)}
+.more{width:36px;padding:9px 0}
+.bar{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px 18px;display:flex;gap:8px;box-shadow:0 -6px 16px #0001}
+.bar .btn{flex:1}.bar .btn.p{flex:2}
+.shade{position:absolute;inset:0;background:#16212e88}
+.sheet{position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:20px 20px 0 0;padding:16px}
+.sheet h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}.sheet h2 span{flex:1}
+.sum{background:var(--bg);border-radius:12px;padding:10px;font-size:12px;margin:10px 0;line-height:1.9}
+label{font-size:12px;color:var(--mut)}textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px;margin-top:4px}
+.warn{font-size:11px;color:var(--mut);margin:8px 0}
+</style></head><body>
+<p style="text-align:center;font-size:12px;color:#5d6b7c;margin:12px 0 0">تصور — الأرقام والأسماء أمثلة توضيحية</p><div class="row">
+
+<!-- 1) reviewer (Dina / Shorouk) -->
+<div><div class="phone" data-shot="reviewer">
+<header><button class="x" aria-label="رجوع">→</button><h1>عقود الأطباء والموظفين</h1></header>
+<div class="sub">42 شخص · <b style="color:#b8410f">107 عقد مستني اعتمادك</b> · 312 ساري</div>
+<div class="chips"><span class="chip on">مستني اعتمادي<b>107</b></span><span class="chip">مستني توقيع<b>5</b></span><span class="chip">ساري<b>312</b></span><span class="chip">من غير عقد<b>4</b></span><span class="chip">الكل<b>42</b></span></div>
+<div class="selall"><span class="cb on">✓</span> اختيار الكل <span class="n">متحدد 107 عقد · 9 أشخاص</span></div>
+<div class="list">
+ <div class="card sel"><span class="cb on">✓</span><div class="body"><div class="nm">ممرضة — طوارئ</div><div class="code">EMP-000003 · تمريض</div>
+  <div class="counts"><span class="pill pend">17 مستني اعتمادك</span><span class="pill act">20 ساري</span></div>
+  <div class="what">تمريض طوارئ داخل المركز 20% — اتسجل 4 ديسمبر</div>
+  <div class="go"><button class="btn p">اعتماد الـ17 عقد</button><button class="btn g">عرض</button><button class="btn g more">⋯</button></div></div></div>
+ <div class="card sel"><span class="cb on">✓</span><div class="body"><div class="nm">ممرض — طوارئ</div><div class="code">EMP-000005 · تمريض</div>
+  <div class="counts"><span class="pill pend">17 مستني اعتمادك</span><span class="pill act">20 ساري</span></div>
+  <div class="go"><button class="btn p">اعتماد الـ17 عقد</button><button class="btn g">عرض</button><button class="btn g more">⋯</button></div></div></div>
+ <div class="card sel"><span class="cb on">✓</span><div class="body"><div class="nm">طبيب — نساء وتوليد</div><div class="code">NUR-F61284</div>
+  <div class="counts"><span class="pill pend">5 مستني اعتمادك</span><span class="pill none">مفيش ساري</span></div>
+  <div class="go"><button class="btn p">اعتماد الـ5 عقود</button><button class="btn g">عرض</button><button class="btn g more">⋯</button></div></div></div>
+</div>
+<div class="bar"><button class="btn p">اعتماد المحدد (107)</button><button class="btn n">رفض المحدد</button></div>
+</div><p class="cap">1 — المراجِع (دينا/شروق): فلتر «مستني اعتمادي» ← «اختيار الكل» ← «اعتماد المحدد»</p></div>
+
+<!-- 2) confirm sheet -->
+<div><div class="phone" data-shot="confirm">
+<header><button class="x" aria-label="رجوع">→</button><h1>عقود الأطباء والموظفين</h1></header>
+<div class="sub">42 شخص · 107 عقد مستني اعتمادك · 312 ساري</div>
+<div class="shade"></div>
+<div class="sheet">
+ <h2><span>اعتماد 107 عقد</span><button class="x" aria-label="قفل" style="width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff">✕</button></h2>
+ <div class="sum">9 أشخاص · 102 تمريض طوارئ 20% · 5 نساء وتوليد<br>عقودك إنت (اللي سجّلتها) مش داخلة هنا.</div>
+ <label>ملاحظة الاعتماد (واحدة لكل العقود)</label>
+ <textarea rows="2">موافق</textarea>
+ <p class="warn">لو عقد واحد فيه مشكلة (زي تداخل مع عقد ساري) هنوريك اسمه، ومفيش حاجة هتتحفظ لحد ما تشيله من الاختيار.</p>
+ <div style="display:flex;gap:8px"><button class="btn p" style="flex:2">تأكيد الاعتماد</button><button class="btn g" style="flex:1">رجوع</button></div>
+</div>
+</div><p class="cap">2 — تأكيد واحد بملاحظة جاهزة «موافق» (الضغطة التالتة)</p></div>
+
+<!-- 3) maker (owner) -->
+<div><div class="phone" data-shot="maker">
+<header><button class="x" aria-label="رجوع">→</button><h1>عقود الأطباء والموظفين</h1></header>
+<div class="sub">42 شخص · 107 عقد سجّلتها ومستنية مراجعة · 312 ساري</div>
+<div class="chips"><span class="chip on">مستني توقيع<b>5</b></span><span class="chip">مستني المراجعة<b>107</b></span><span class="chip">ساري<b>312</b></span><span class="chip">من غير عقد<b>4</b></span><span class="chip">الكل<b>42</b></span></div>
+<div class="selall"><span class="cb on">✓</span> اختيار الكل <span class="n">متحدد 5 أشخاص</span></div>
+<div class="list">
+ <div class="card sel"><span class="cb on">✓</span><div class="body"><div class="nm">طبيب — نساء وتوليد</div><div class="code">NUR-F61284</div>
+  <div class="counts"><span class="pill pend">5 مستني المراجعة</span><span class="pill none">مش متوقّع</span></div>
+  <div class="what">المراجعة عند دينا/شروق — إنت مش بتعتمد اللي سجّلته</div>
+  <div class="go"><button class="btn o">إرسال للتوقيع</button><button class="btn g">عرض</button><button class="btn g more">⋯</button></div></div></div>
+ <div class="card"><span class="cb"></span><div class="body"><div class="nm">ممرض — منزلي</div><div class="code">EMP-000008 · تمريض</div>
+  <div class="counts"><span class="pill act">20 ساري</span></div>
+  <div class="go"><button class="btn g">عرض</button><button class="btn g more">⋯</button></div></div></div>
+</div>
+<div class="bar"><button class="btn o" style="flex:2">إرسال المحدد للتوقيع (5)</button><button class="btn g">إلغاء</button></div>
+</div><p class="cap">3 — اللي سجّل العقود (المالك): «إرسال المحدد للتوقيع» — والاعتماد بيروح للمراجِع</p></div>
+
+</div></body></html>

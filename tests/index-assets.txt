@@ -45,6 +45,7 @@ assets/css/fix-visit.css
 assets/css/floating-dock.css
 assets/css/header-v2.css
 assets/css/home-settings.css
+assets/css/hr-early-leave.css
 assets/css/hr-job-catalog.css
 assets/css/hr-lists-look.css
 assets/css/hr-look.css
@@ -61,6 +62,7 @@ assets/css/inventory.css
 assets/css/lab-link-review.css
 assets/css/leads-archive-tiles.css
 assets/css/leads-booking-funnel.css
+assets/css/leads-card-facts.css
 assets/css/leads-dashboard-look.css
 assets/css/leads-latest-booking.css
 assets/css/leads-revenue.css
@@ -272,6 +274,7 @@ assets/js/hr/hr-attendance-hub.js
 assets/js/hr/hr-attendance-reports.js
 assets/js/hr/hr-closures.js
 assets/js/hr/hr-custody.js
+assets/js/hr/hr-early-leave.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
 assets/js/hr/hr-mission.js
@@ -319,6 +322,7 @@ assets/js/inventory/pharmacy-buy.js
 assets/js/inventory/render-inventory.js
 assets/js/latin-digits.js
 assets/js/leads/leads-booking-funnel.js
+assets/js/leads/leads-card-facts.js
 assets/js/leads/leads-dashboard-look.js
 assets/js/leads/leads-edit-details.js
 assets/js/leads/leads-latest-booking.js

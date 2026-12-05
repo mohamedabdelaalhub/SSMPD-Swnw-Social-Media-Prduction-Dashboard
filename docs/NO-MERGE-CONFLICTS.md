@@ -51,6 +51,34 @@ Safety:
 
 Rollback: delete `.github/workflows/stamp-versions.yml` and bump `?v=` by hand again (old rule).
 
+## Phase 3 — one file per entry instead of one shared file (owner 2026-12-04 «عايزين ننجز الموضوع دا بقا»)
+Every PR appended to the same few files (the owner decisions, the help articles, the generated help fields), so each merge
+left the next PR in conflict (~10–20 min each). Now a PR adds **its own new file** and the shared file is **generated after
+merge** by the `Stamp versions` workflow (same job as the `?v=` stamps, before stamping). Two PRs never touch the same
+lines, so git has nothing to conflict on (only two PRs editing the very same entry can still conflict).
+
+| Shared file (generated — never edit it in a PR) | Where a PR writes instead | Builder |
+|---|---|---|
+| `assets/js/dashboard-help-data.js` | a NEW file `assets/help/articles/<id>.json` per article (placed after the last article of its `tab`), `assets/help/fields/<article>-<slug>.json` per field entry; edit an article in its own file (`NNNN-<id>.json` = the 328 of 2026-12-04) | `node scripts/build-help-data.mjs --write` (CI runs it before the tests) |
+| `assets/js/dashboard-help-fields.js` + `docs/dashboard-help-fields.json` | nothing to commit: they are rebuilt from every screen's field labels + the help sources. A new field still needs its explanation (a file in `assets/help/fields/` or a rule in `scripts/build-dashboard-help.py`); `tests/dashboard-help-coverage.cjs` still fails on any unexplained field | `python3 scripts/build-dashboard-help.py` |
+| `docs/OWNER-DECISIONS.md` | a NEW file `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet; the `0000-NN.md` files are the 52 decisions of 2026-12-04 in their order) | `node scripts/build-owner-decisions.mjs --write` |
+
+- Reading stays the same: `docs/OWNER-DECISIONS.md` is complete on `main` (it lags a new file only until the merge).
+- **An old-style edit is never lost:** a decision written straight into `docs/OWNER-DECISIONS.md` (a PR opened before the
+  split, or a slip) is imported after merge into its own file **at the same place** (`<previous file>~NN.md`; an edited
+  `0000-NN.md` is updated in place), and the file is rebuilt byte for byte. Only a removed decision stops the job
+  (rule 11: needs the owner's order). So the PRs open on 2026-12-04 keep working as they are.
+- **To keep a PR conflict-free, convert it:** `git merge origin/main && node scripts/owner-decision-to-file.mjs` moves the
+  branch's added decisions into files and gives `OWNER-DECISIONS.md` back its `main` version; commit both.
+- The same holds for help articles / field entries written straight into `assets/js/dashboard-help-data.js`: imported
+  after merge into `assets/help/…` at the same place (`<previous file>~NN-<id>.json`; an edited article is updated in its
+  own file). Only a removed entry stops the job.
+- **A PR must not commit a generated file** — unless it was opened before the split: `scripts/generated-guard.mjs`
+  (tests.yml `scope`, fast-lane `fast-lane-tests`) fails a PR whose merge-base already has the split and that still edits
+  the generated file, with the exact source path to use. Older open PRs pass and are imported after merge.
+- **One command rebuilds them all, in order:** `node scripts/build-generated.mjs` (help data → help fields → owner decisions). CI runs it before the tests; Stamp versions runs it after every merge, before the `?v=` stamps.
+- Next: the field-explanation rules inside `scripts/build-dashboard-help.py` (`rule(...)` / `frule(...)` lines) move to one file each too.
+
 ## Tests
 - `node tests/stamp-versions.cjs` — changed file → new stamp, untouched file → same stamp, parent of a changed file changes, idempotent, missing file / git checkout / missing dir fail; on a copy of the real repository: every literal `?v=` in `index.html` is stamped, `index-assets-guard` passes, every help article id is still there in order, the repository is untouched.
 - `node tests/fast-tests-guard.cjs`, `node tests/index-assets-guard.cjs`, `node scripts/run-fast-tests.mjs`, `node scripts/check-js-syntax.mjs`.
