@@ -383,6 +383,7 @@ assets/js/reception/reception-controls.js
 assets/js/reception/reception-day-capacity.js
 assets/js/reception/reception-doctor-payout.js
 assets/js/reception/reception-drawer.js
+assets/js/reception/reception-empty-visit.js
 assets/js/reception/reception-execute-all.js
 assets/js/reception/reception-fallback.js
 assets/js/reception/reception-family-legacy.js

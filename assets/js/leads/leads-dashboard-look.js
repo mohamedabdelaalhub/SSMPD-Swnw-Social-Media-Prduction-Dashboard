@@ -120,7 +120,7 @@
       '<div class="ldl-list' + (money ? '' : ' nomoney') + '"><div class="ldl-row h"><div>' + head + '</div><div class="bh"></div><div class="cnt">عدد الفواتير</div>' + (money ? '<div class="amt">إجمالي الدخل</div>' : '') + '</div>' +
       rows.map(function (r) {
         var v = money ? (+r.total || 0) : (+r.count || 0), unk = /^(غير معروف|غير محدد|—)?$/.test(String(r.name || '').trim());
-        return '<div class="ldl-row' + (unk ? ' unk' : '') + '" data-ldl-row><div class="n">' + esc(r.name || '—') + '</div><div class="t"><i style="width:' + Math.max(Math.round(v * 100 / max), v > 0 ? 1 : 0) + '%"></i></div>' +
+        return '<div class="ldl-row' + (unk ? ' unk' : '') + '" data-ldl-row><div class="n">' + esc(r.name || '—') + (r.sub ? '<small class="ldl-sub" data-ldl-sub>' + esc(r.sub) + '</small>' : '') + '</div><div class="t"><i style="width:' + Math.max(Math.round(v * 100 / max), v > 0 ? 1 : 0) + '%"></i></div>' +
           '<div class="cnt">' + num(r.count) + '</div>' + (money ? '<div class="amt">' + num(r.total) + ' ج.م</div>' : '') + '</div>';
       }).join('') + '</div>') + (note ? '<p class="ldl-note">' + note + '</p>' : '') + '</section>';
   }

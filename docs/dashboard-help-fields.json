@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2273,
+    "definitions": 2274,
     "labels": 1664,
     "files": 196,
-    "groups": 1779
+    "groups": 1780
   },
   "fields": [
     {
@@ -18248,6 +18248,16 @@
       "tab": "leads",
       "article": "booking-flow",
       "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "render-leads.js",
+      "label": "القسم",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "leads",
+      "article": "leads-dashboard-look",
+      "text_sha256": "f2aeeda257ebe951d932ed12556070ac447703caca0e597177d3d94ddcae5374"
     },
     {
       "file": "render-leads.js",

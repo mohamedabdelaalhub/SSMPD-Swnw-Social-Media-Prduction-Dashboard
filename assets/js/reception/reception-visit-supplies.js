@@ -22,6 +22,8 @@ function noteText(chk){return 'تم التنبيه على '+(chk.employee||'ال
 /* o: {c (has modal), workspace, payload:{appointment_id|visit_id}} → Promise<{ack:boolean}|null> */
 function finishGuard(o){var c=o.c;
  return rpc('clinic_reception_finish_check',{p_workspace:o.workspace,p_payload:o.payload}).then(function(chk){
+  /* «تحذير الزيارة الفاضية» (owner 2026-12-05): nothing left on the visit → «رجوع» stops here (reception-empty-visit.js) */
+  return (w.SSMPDEmptyVisit?w.SSMPDEmptyVisit.finishOk(o.workspace,chk):Promise.resolve(true)).then(function(go){if(!go)return null;
   if(!chk||!chk.missing||!chk.missing.length)return {ack:false,check:chk};
   return new Promise(function(resolve){
    var rows=chk.missing.map(function(x){return '<tr><td>'+esc(x.service)+'</td><td>'+esc(x.item)+'</td><td dir="ltr">'+qty(x.quantity)+'</td><td dir="ltr">'+money(x.value)+' ج</td></tr>';}).join('');
@@ -31,7 +33,7 @@ function finishGuard(o){var c=o.c;
      if(!m2)resolve(null);else onCancel(m2,function(){resolve(null);});},
     {ok:'كمّل الإنهاء',cancel:'رجوع وسجّل المستلزم',danger:true});
    if(!m1)resolve(null);else onCancel(m1,function(){resolve(null);});
-  });});}
+  });});});}
 
 /* «مستلزمات الزيارة» */
 function open(c,visitId){var st={data:null,pending:null,busy:false};
