@@ -45,7 +45,7 @@ function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-w
  // a real package line still opens the deduction window (unchanged)
  sessions=[{entitlement_id:'e4',package_id:'pk1',package:'باكج علاج طبيعي',service_id:'svc-new',service:'جلسة علاج طبيعي',left:4,of:6,value:400}];
  await w.SSMPDLegacyPackage.openUse('ap1',c);await wait();assert.equal(M().querySelector('#rx-title').textContent,'خصم من باكج المريض');
- // after 20261205470000 the list carries the code: the same code on an old version → the deduction window directly
+ // after 20261205480000 the list carries the code: the same code on an old version → the deduction window directly
  sessions=[{entitlement_id:'e5',package_id:'pk1',package:'باكج علاج طبيعي 6 جلسات (400 للجلسة)',service_id:'svc-old',code:'0001166',service:'جلسة علاج طبيعي',left:4,of:6,value:400}];
  d.querySelectorAll('.rx-modal').forEach(x=>x.remove());
  await w.SSMPDLegacyPackage.openUse('ap1',c);await wait();assert.equal(M().querySelector('#rx-title').textContent,'خصم من باكج المريض','same code → deduct');

@@ -10,7 +10,7 @@
 -- 3. clinic_reception.order_use_package (pulse wrapper): the «open pulse service takes the remaining pulses» step accepts the same code.
 -- 4. The patient's session list (clinic_reception_legacy_packages, inner body): each session also carries its service 'code', so the
 --    «اخصم جلسة» window pairs by code.
--- No new table, no data change. Rollback: supabase/rollbacks/20261205470000_package_same_service_code.rollback.sql (restores the saved
+-- No new table, no data change. Rollback: supabase/rollbacks/20261205480000_package_same_service_code.rollback.sql (restores the saved
 -- definitions). Live dry-run (rolled back): tests/package-same-service-code-live-rollback.sql
 
 begin;

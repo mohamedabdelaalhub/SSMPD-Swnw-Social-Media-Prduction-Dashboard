@@ -1,4 +1,4 @@
--- Rollback of 20261205470000_package_same_service_code.sql: the three saved definitions go back exactly as they were, then the
+-- Rollback of 20261205480000_package_same_service_code.sql: the three saved definitions go back exactly as they were, then the
 -- helper and the saved table go. Orders already linked to a package stay linked (they are normal package sessions).
 begin;
 do $$ declare r record; begin

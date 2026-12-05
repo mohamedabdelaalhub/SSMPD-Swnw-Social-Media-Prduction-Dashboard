@@ -1,4 +1,4 @@
--- Live dry-run of 20261205470000_package_same_service_code.sql in ONE transaction that ends in ROLLBACK (nothing persists).
+-- Live dry-run of 20261205480000_package_same_service_code.sql in ONE transaction that ends in ROLLBACK (nothing persists).
 -- Migration body copied verbatim (tests/package-same-service-code-sql.cjs checks it). Then:
 --   1. the three functions carry the same-code check;
 --   2. how many open package sessions sit on an OLD (inactive) service version whose code has an active version (= packages that could

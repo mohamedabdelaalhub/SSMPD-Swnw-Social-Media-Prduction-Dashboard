@@ -1,5 +1,5 @@
 // ci:fast
-// 20261205470000 «خصم الباكج القديم» — PGlite, the real reception + package functions, as a RECEPTION member (admin 3).
+// 20261205480000 «خصم الباكج القديم» — PGlite, the real reception + package functions, as a RECEPTION member (admin 3).
 // The case: a package sold on «جلسة علاج طبيعي» v1 (400 a session); the price changes → v2 (500, same code, new id); a session
 // added today is on v2.
 //  - before: order_use_package refuses «الجلسة دي لخدمة تانية»;
@@ -7,7 +7,7 @@
 //            session is used once; the list carries 'code'; a DIFFERENT service is still refused; the pulse wrapper is patched;
 //  - rollback restores the three definitions exactly (the refusal comes back).
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
-const MIG='supabase/migrations/20261205470000_package_same_service_code.sql',RB='supabase/rollbacks/20261205470000_package_same_service_code.rollback.sql';
+const MIG='supabase/migrations/20261205480000_package_same_service_code.sql',RB='supabase/rollbacks/20261205480000_package_same_service_code.rollback.sql';
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages','reception_contracts_controls']);
  const w=await rpc('clinic_reception_bootstrap'),date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const ago=n=>new Date(Date.parse(date)-n*86400000).toISOString().slice(0,10);
