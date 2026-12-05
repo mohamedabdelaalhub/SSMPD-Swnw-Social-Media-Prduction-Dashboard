@@ -11,6 +11,7 @@
 //   - 1280 and 390 wide: no sideways scroll of the page or the dialog.
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict");
 const ROOT = path.resolve(__dirname, "..");
+const SHOTS = process.env.ST_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2026-12-05-staff-targets-board") : null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 (async () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/js/personal-home.js"), "utf8"), html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert(src.includes("<div data-staff-targets hidden></div>") && src.includes("window.SSMPDStaffTargets.mountHome(root,admin)"), "home slot + mount call");
@@ -131,8 +132,14 @@ const ROOT = path.resolve(__dirname, "..");
         await page.click("[data-st-open-board]"); await page.waitForSelector(".st-board [data-st-tab]");
         assert(await page.locator(".st-board [data-st-close]").isVisible(), "✕ visible on the board " + tag);
         let t = await page.locator(".st-board").innerText();
-        for (const s of ["4,000 / 2,500,000", "900 / 600,000", "مجموع الشهور", "التارجت", "متابعة الموظفين", "التنبيهات والخصومات", "الحوافز المستحقة", "الاستقبال", "260 تسجيل وصول", "110,000", "2% / 3.5% / 5% من الراتب", "5% / 6% / 7% من راتب آخر شهر في السنة", "مستني اعتماد المالك: مبلغ التحصيل = 120,000"]) assert(t.includes(s), "targets tab «" + s + "» " + tag);
+        if (SHOTS && c.owner) await page.locator(".st-board").screenshot({ path: path.join(SHOTS, "board-owner-" + width + ".png") });
+        for (const s of ["2,500,000 ج", "600,000 ج", "الربع والسنة بالتقويم", "الشهر اللي فات", "الشهر الجاي", "تارجت صريح", "التارجت", "متابعة الموظفين", "التنبيهات والخصومات", "الحوافز المستحقة", "الاستقبال", "260 تسجيل وصول", "110,000", "5% عند 100% · 6% عند 110% · 7% عند 120% من راتب آخر شهر في السنة", "مستني اعتماد المالك: مبلغ التحصيل = 120,000"]) assert(t.includes(s), "targets tab «" + s + "» " + tag);
         assert(!/[٠-٩]/.test(t), "English digits on the board " + tag);
+        // owner 2026-12-04 «موافق الاقتراح»: tier strip next to its value, department name + «لكل موظف», amounts with «ج», centred numbers
+        assert.equal(await page.locator('.st-board tr[data-st-dept="reception"] [data-st-strip] span').count(), 3, "tier strip " + tag);
+        assert.match(await page.locator('.st-board tr[data-st-dept="reception"] [data-st-strip]').innerText(), /100%\s*2%\s*110%\s*3\.5%\s*120%\s*5%/, "each tier next to its value " + tag);
+        assert.match(await page.locator('.st-board tr[data-st-dept="reception"] td.st-dn').innerText(), /الاستقبال\s*لكل موظف/, "name + «لكل موظف» " + tag);
+        if (await page.locator('.st-board [data-st-edit="reception"]').count()) { const btn = await page.locator('.st-board [data-st-edit="reception"]').boundingBox(), dlg = await page.locator(".st-board").boundingBox(); if (btn) assert(btn.x >= dlg.x - 1 && btn.x + btn.width <= dlg.x + dlg.width + 1, "«تعديل» not clipped " + tag); }
         if (c.role === "general_manager") {
           assert.equal(await page.locator("[data-st-approve]").count(), 0, "no approve button for a proposal unless owner " + tag);
           await page.click('[data-st-edit="reception"]'); await page.waitForSelector("[data-st-edit-form]");

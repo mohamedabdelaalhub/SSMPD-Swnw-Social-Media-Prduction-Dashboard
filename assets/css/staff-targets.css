@@ -74,3 +74,34 @@
   .st-table td:empty{display:none}
   .st-actions{white-space:normal}
 }
+/* board — owner 2026-12-04 «موافق الاقتراح» (docs/ui-references/mockups/hr-targets-net-b.html): numbers centred, vertical separators,
+   thin lines inside a section, lighter-but-thicker lines between sections («خفف الخطوط التخينة»), zebra rows, incentive tier strip. */
+.st-board{--st-line-thin:#E3E8F2;--st-line-thick:#CBD6EC}
+.st-month .st-mnav{min-width:0;font-size:13px;padding:6px 12px;white-space:nowrap}
+.st-grid th,.st-grid td{text-align:center;vertical-align:middle;border-left:1px solid var(--st-line-thin)}
+.st-grid th small{display:block;font-weight:400;font-size:11px;color:#6b7587}
+.st-grid th:nth-child(1),.st-grid td:nth-child(1),.st-grid th:nth-child(3),.st-grid td:nth-child(3),
+.st-grid th:nth-child(5),.st-grid td:nth-child(5),.st-grid th:nth-child(6),.st-grid td:nth-child(6){border-left:1.5px solid var(--st-line-thick)}
+.st-grid th:last-child,.st-grid td:last-child{border-left:0}
+.st-grid th:first-child,.st-grid td.st-dn{text-align:right}
+.st-grid thead th{border-bottom:1.5px solid var(--st-line-thick)}
+.st-grid tbody tr[data-st-dept]:nth-of-type(even) td{background:#F7F9FD}
+.st-grid td.st-dn b{display:block;white-space:nowrap}.st-grid td.st-dn small{color:#6b7587;font-size:11.5px}
+.st-grid .st-amt,.st-grid td.st-num{font-weight:700;white-space:nowrap}
+.st-grid span.st-cnt,.st-grid b.st-amt{display:block}
+.st-grid td.st-act{white-space:nowrap;min-width:72px}
+.st-strip{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--st-line-thin);border-radius:10px;overflow:hidden;min-width:150px;background:#fff;margin:0 auto}
+.st-strip span{display:grid;gap:2px;padding:4px 6px;text-align:center}
+.st-strip span+span{border-right:1px solid var(--st-line-thin)}
+.st-strip i{font-style:normal;font-size:11px;color:#5b6577;background:#F4F7FC;border-radius:6px}
+.st-strip b{color:#0F369D}.st-strip span:nth-child(3) b{color:#F15A22}
+.st-tier-in{display:inline-grid;gap:2px;margin-inline-end:8px;font-size:12px;color:#5b6577;text-align:center}
+@media (max-width:700px){
+  .st-grid th,.st-grid td,.st-grid td:nth-child(n){border-left:0;text-align:start}
+  .st-grid tbody tr[data-st-dept]:nth-of-type(even) td{background:transparent}
+  .st-grid td.st-dn{display:block;border-bottom:1.5px solid var(--st-line-thick);padding-bottom:6px;margin-bottom:4px}
+  .st-grid td.st-dn::before{content:none!important}
+  .st-grid .st-pv{text-align:end}
+  .st-strip{width:170px;min-width:0;margin:0}
+  .st-month{flex-wrap:wrap}
+}

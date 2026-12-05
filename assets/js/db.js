@@ -1551,6 +1551,7 @@
     financeCashVoucherCommand: function(action,payload,token){return handle(client.rpc('clinic_finance_cash_voucher_command',{p_action:action,p_payload:payload,p_token:token}));},
     financeSnapshot: function(from,to,offset){return handle(client.rpc('clinic_finance_snapshot',{p_from:from,p_to:to,p_offset:offset||0}));},
     financeDoctorContractsAll: function(){return handle(client.rpc('clinic_finance_doctor_contracts_all',{}));},
+    financeOwnerOverride: function(){return handle(client.rpc('clinic_finance_owner_override',{}));},
     financeSaveRegister: function(id,name,limit,mode){return handle(client.rpc('clinic_finance_save_register',{p_id:id,p_name:name,p_limit:limit,p_mode:mode}));},
     receptionLinks: function(workspace){return handle(client.rpc("clinic_reception_links",{p_workspace:workspace}));},
     receptionDirectory: function(workspace,term){return handle(client.rpc("clinic_reception_directory",{p_workspace:workspace,p_term:term}));},

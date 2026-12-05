@@ -13,6 +13,10 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v, frac) { if (v == null || v === '' || isNaN(Number(v))) return '—'; return Number(v).toLocaleString('en-US', { maximumFractionDigits: frac || 0 }); }
   function day(v) { return v ? String(v).slice(0, 10) : ''; }
+  // percentages / money are isolated so RTL never reorders «5% / 7.5% / 10%» (owner screenshot 2026-12-04)
+  function pct(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : '<bdi dir="ltr">' + num(v, 2) + '%</bdi>'; }
+  function money(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : num(v) + ' ج'; }
+  function monthName(y, m) { return new Date(Date.UTC(y, m, 15)).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', timeZone: 'UTC' }); }
   function monthLabel(v) { var d = new Date(String(v).slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }); }
   function rpc(name, args) {
     var c = window.SSMPDDb && window.SSMPDDb.client;
@@ -82,7 +86,7 @@
     if (x.period === 'quarter' || !tiers.length) return '<p class="st-muted st-small" data-st-incentive>الحافز شهري وسنوي — اختار «الشهر» أو «السنة» عشان تشوفه.</p>';
     return '<div data-st-incentive><p class="st-muted st-small">' + (x.incentive_kind === 'year' ? 'الحافز السنوي (نسبة من راتب آخر شهر في السنة)' : 'الحافز الشهري (نسبة من راتبك)') + '</p>' +
       '<div class="st-tiers">' + tiers.map(function (t) {
-        return '<div class="' + (t.reached ? 'st-got' : '') + '">' + t.tier + '%<br><b>' + num(t.pct, 2) + '% من الراتب</b>' + (t.amount != null ? '<br><span class="st-small">= ' + num(t.amount) + '</span>' : '') + '</div>';
+        return '<div class="' + (t.reached ? 'st-got' : '') + '">' + pct(t.tier) + '<br><b>' + pct(t.pct) + ' من الراتب</b>' + (t.amount != null ? '<br><span class="st-small">= ' + money(t.amount) + '</span>' : '') + '</div>';
       }).join('') + '</div>' + (x.salary_known === false ? '<p class="st-muted st-small">مرتبك مش متسجّل في عقد عمل معتمد — اسأل الموارد البشرية.</p>' : '') + '</div>';
   }
   function openMine() {
@@ -116,36 +120,49 @@
       return p.then(function () { if (okText) toast(okText); return load(); }).catch(function (e) { showErr(msg(e)); });
     }
     // quarter / year: the explicit target when the owner set one, else the sum of the months (owner 2026-12-01)
-    function periodCell(mc, ma, k) {
+    function periodCell(mc, ma, k, unit) {
       var c = mc[k + '_explicit'] != null ? mc[k + '_explicit'] : mc[k], a = ma[k + '_explicit'] != null ? ma[k + '_explicit'] : ma[k];
-      return (c != null ? num(c) : '—') + ' / ' + (a != null ? num(a) : '—') + (mc[k + '_explicit'] != null || ma[k + '_explicit'] != null ? '' : '<div class="st-muted st-small">مجموع الشهور</div>');
+      return '<div class="st-pv"><span class="st-cnt">' + (c != null ? num(c) + ' ' + unit : '—') + '</span><b class="st-amt">' + money(a) + '</b>' +
+        (mc[k + '_explicit'] != null || ma[k + '_explicit'] != null ? '<span class="st-muted st-small">تارجت صريح</span>' : '') + '</div>';
+    }
+    // calendar quarter / year (owner 2026-12-04 «بالتقويم»)
+    function ranges() {
+      var d = new Date(String(data.month).slice(0, 10) + 'T12:00:00Z'), y = d.getUTCFullYear(), q = Math.floor(d.getUTCMonth() / 3) * 3;
+      return { q: monthName(y, q) + '–' + monthName(y, q + 2), y: monthName(y, 0) + '–' + monthName(y, 11) + ' ' + y, first: q === d.getUTCMonth() ? null : monthName(y, q) };
+    }
+    function strip(list) {
+      if (!list || !list.length) return '—';
+      return '<div class="st-strip" data-st-strip>' + [100, 110, 120].map(function (t, i) { return '<span><i>' + pct(t) + '</i><b>' + pct(list[i]) + '</b></span>'; }).join('') + '</div>';
     }
     function targetsTab() {
       var rows = (data.depts || []).map(function (dp) {
         var mc = dp.metrics[0] || {}, ma = dp.metrics[1] || {}, inc = {}, pend = [];
         (dp.incentives || []).forEach(function (i) { if (i.status === 'approved') inc[i.tier] = i.amount; else pend.push(i); });
         dp.metrics.forEach(function (m) { (m.pending || []).forEach(function (p) { pend.push({ id: p.id, target: p.target, by: p.by, metric: m.label, isTarget: true }); }); });
-        return '<tr data-st-dept="' + esc(dp.dept) + '"><td><b>' + esc(dp.label) + '</b> — ' + (dp.dept === 'center' ? 'الفرع كله' : 'لكل موظف') + '</td>' +
-          '<td>' + (mc.month != null ? num(mc.month) + ' ' + COUNT_UNIT[dp.dept] : '—') + '</td><td>' + num(ma.month) + '</td>' +
-          '<td>' + periodCell(mc, ma, 'quarter') + '</td><td>' + periodCell(mc, ma, 'year') + '</td>' +
-          '<td>' + (data.settings && data.settings.incentive_month_pct ? data.settings.incentive_month_pct.map(function (v) { return num(v, 2) + '%'; }).join(' / ') + ' من الراتب' : '—') + '</td>' +
-          '<td>' + (data.can_propose ? '<button type="button" class="st-btn" data-st-edit="' + esc(dp.dept) + '">تعديل</button>' : '') + '</td></tr>' +
+        var rg = ranges();
+        return '<tr data-st-dept="' + esc(dp.dept) + '"><td class="st-dn" data-l=""><b>' + esc(dp.label) + '</b><small>' + (dp.dept === 'center' ? 'الفرع كله' : 'لكل موظف') + '</small></td>' +
+          '<td data-l="العدد (شهري)">' + (mc.month != null ? num(mc.month) + ' ' + COUNT_UNIT[dp.dept] : '—') + '</td><td data-l="' + esc(ma.label || 'المبلغ') + ' (شهري)" class="st-num">' + money(ma.month) + '</td>' +
+          '<td data-l="الربع · ' + esc(rg.q) + '">' + periodCell(mc, ma, 'quarter', COUNT_UNIT[dp.dept]) + '</td><td data-l="السنة · ' + esc(rg.y) + '">' + periodCell(mc, ma, 'year', COUNT_UNIT[dp.dept]) + '</td>' +
+          '<td data-l="الحافز الشهري">' + (dp.dept === 'center' ? '—' : strip(data.settings && data.settings.incentive_month_pct)) + '</td>' +
+          '<td class="st-act">' + (data.can_propose ? '<button type="button" class="st-btn" data-st-edit="' + esc(dp.dept) + '">تعديل</button>' : '') + '</td></tr>' +
           pend.map(function (p) {
             return '<tr class="st-pending"><td colspan="5">مستني اعتماد المالك: ' + (p.isTarget ? esc(p.metric) + ' = ' + num(p.target) : 'حافز ' + p.tier + '% = ' + num(p.amount)) + (p.by ? ' — اقتراح ' + esc(p.by) : '') + '</td><td colspan="2">' +
               (data.is_approver ? '<button type="button" class="st-btn st-p" data-st-approve="' + esc(p.id) + '" data-st-kind="' + (p.isTarget ? 'target' : 'incentive') + '">اعتمد</button><button type="button" class="st-btn st-r" data-st-reject-proposal="' + esc(p.id) + '" data-st-kind="' + (p.isTarget ? 'target' : 'incentive') + '">ارفض</button>' : '<span class="st-chip st-late">مستني اعتماد</span>') + '</td></tr>';
           }).join('');
       }).join('');
       var s = data.settings || {};
-      return '<div class="st-table-wrap"><table class="st-table"><thead><tr><th>القسم</th><th>العدد (شهري)</th><th>المبلغ (شهري)</th><th>3 شهور (عدد / مبلغ)</th><th>السنة (عدد / مبلغ)</th><th>الحافز الشهري 100% / 110% / 120%</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      var rg = ranges(), money0 = ((data.depts || [])[0] || { metrics: [] }).metrics[1] || {};
+      return '<div class="st-table-wrap"><table class="st-table st-grid"><thead><tr><th>القسم</th><th>العدد (شهري)</th><th>' + esc(money0.label || 'المبلغ') + ' (شهري)</th><th>الربع<small>' + esc(rg.q) + '</small></th><th>السنة<small>' + esc(rg.y) + '</small></th><th>الحافز الشهري</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="st-muted st-small" data-st-cal-note>الربع والسنة بالتقويم = مجموع شهورهم (' + esc(rg.q) + ' · ' + esc(rg.y) + '). الشهر اللي مالوش تارجت مش بيتحسب — فلو التارجت بدأ في نص الربع، الربع = الشهور اللي بعد البداية بس.</p>' +
         '<p class="st-muted st-small">إنت اللي بتحط الأرقام. التارجت الشخصي بيصغر على قد أيام الإجازة والغياب والأيام الهادية. أي تعديل من حد غيرك بيستنى اعتمادك. الحافز السنوي: ' +
-          (s.incentive_year_pct ? s.incentive_year_pct.map(function (v) { return num(v, 2) + '%'; }).join(' / ') : '—') + ' من راتب آخر شهر في السنة.</p>' +
+          (s.incentive_year_pct ? [100, 110, 120].map(function (t, i) { return pct(s.incentive_year_pct[i]) + ' عند ' + pct(t); }).join(' · ') : '—') + ' من راتب آخر شهر في السنة.</p>' +
         '<div data-st-editor></div>' +
         (data.can_settings ? '<details class="st-adv" data-st-settings><summary>خيارات متقدمة — إعدادات الالتزام</summary><form data-st-settings-form class="st-form">' +
           '<label>اليوم الهادي — أقل عدد حالات لزميل في نفس القسم عشان يوم الصفر يتحسب<input type="number" min="1" name="peer_min_cases" value="' + esc(s.peer_min_cases == null ? '' : s.peer_min_cases) + '"></label>' +
           '<label>حد اليوم الهادي القديم (زيارات المركز كله) — اتستبدل بمقارنة الزملاء ومش مستخدم<input type="number" min="1" name="quiet_day_visits" value="' + esc(s.quiet_day_visits == null ? '' : s.quiet_day_visits) + '" disabled></label>' +
           '<label>أسبوع شغل كامل من غير حالات بيطلّع الخطوة كام درجة (0 = مفيش)<input type="number" min="0" max="3" name="week_extra_steps" value="' + esc(s.week_extra_steps == null ? '' : s.week_extra_steps) + '"></label>' +
-          '<fieldset' + (data.is_approver ? '' : ' disabled') + '><legend>الحافز الشهري — % من الراتب عند 100% / 110% / 120%' + (data.is_approver ? '' : ' (المالك بس)') + '</legend>' + [0, 1, 2].map(function (i) { return '<input type="number" min="0" max="100" step="0.5" name="mpct' + i + '" aria-label="الحافز الشهري ' + [100, 110, 120][i] + '%" value="' + esc(s.incentive_month_pct ? s.incentive_month_pct[i] : '') + '">'; }).join('') + '</fieldset>' +
-          '<fieldset' + (data.is_approver ? '' : ' disabled') + '><legend>الحافز السنوي — % من راتب آخر شهر عند 100% / 110% / 120%' + (data.is_approver ? '' : ' (المالك بس)') + '</legend>' + [0, 1, 2].map(function (i) { return '<input type="number" min="0" max="100" step="0.5" name="ypct' + i + '" aria-label="الحافز السنوي ' + [100, 110, 120][i] + '%" value="' + esc(s.incentive_year_pct ? s.incentive_year_pct[i] : '') + '">'; }).join('') + '</fieldset>' +
+          '<fieldset' + (data.is_approver ? '' : ' disabled') + '><legend>الحافز الشهري — نسبة من الراتب' + (data.is_approver ? '' : ' (المالك بس)') + '</legend>' + [0, 1, 2].map(function (i) { return '<label class="st-tier-in"><span>عند ' + pct([100, 110, 120][i]) + '</span><input type="number" min="0" max="100" step="0.5" name="mpct' + i + '" aria-label="الحافز الشهري ' + [100, 110, 120][i] + '%" value="' + esc(s.incentive_month_pct ? s.incentive_month_pct[i] : '') + '"></label>'; }).join('') + '</fieldset>' +
+          '<fieldset' + (data.is_approver ? '' : ' disabled') + '><legend>الحافز السنوي — نسبة من راتب آخر شهر' + (data.is_approver ? '' : ' (المالك بس)') + '</legend>' + [0, 1, 2].map(function (i) { return '<label class="st-tier-in"><span>عند ' + pct([100, 110, 120][i]) + '</span><input type="number" min="0" max="100" step="0.5" name="ypct' + i + '" aria-label="الحافز السنوي ' + [100, 110, 120][i] + '%" value="' + esc(s.incentive_year_pct ? s.incentive_year_pct[i] : '') + '"></label>'; }).join('') + '</fieldset>' +
           '<label>سقف الخصم في الشهر (أيام — قانون العمل)<input type="number" min="0.5" step="0.5" name="deduction_cap_days" value="' + esc(s.deduction_cap_days == null ? '' : s.deduction_cap_days) + '" placeholder="فاضي = من غير سقف"></label>' +
           '<label>«أسبوع شغل كامل» = كام يوم تقويم<input type="number" min="5" max="14" name="week_calendar_days" value="' + esc(s.week_calendar_days) + '"></label>' +
           '<label>بداية العدّ (أي يوم قبله مش بيتحسب)<input type="date" name="start_day" value="' + esc(day(s.start_day)) + '"></label>' +
@@ -249,12 +266,12 @@
       scope.querySelectorAll('.st-table').forEach(function (t) {
         var heads = [].map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); });
         if (!heads.length) return;
-        t.querySelectorAll('tbody tr').forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { if (td.colSpan === 1 && heads[i]) td.setAttribute('data-l', heads[i]); }); });
+        t.querySelectorAll('tbody tr').forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { if (td.colSpan === 1 && heads[i] && !td.hasAttribute('data-l')) td.setAttribute('data-l', heads[i]); }); });
       });
     }
     function render() {
       var q = (data.queue || []).length;
-      body.innerHTML = '<div class="st-month" role="group" aria-label="شهر التارجت"><button type="button" class="st-btn" data-st-month-prev aria-label="الشهر اللي فات">→</button><b data-st-month-label>' + esc(monthLabel(data.month)) + '</b><button type="button" class="st-btn" data-st-month-next aria-label="الشهر الجاي">←</button></div>' +
+      body.innerHTML = '<div class="st-month" role="group" aria-label="شهر التارجت"><button type="button" class="st-btn st-mnav" data-st-month-prev aria-label="الشهر اللي فات">→ الشهر اللي فات</button><b data-st-month-label>' + esc(monthLabel(data.month)) + '</b><button type="button" class="st-btn st-mnav" data-st-month-next aria-label="الشهر الجاي">الشهر الجاي ←</button></div>' +
         '<p class="st-error" role="alert" data-st-err hidden></p><div class="st-tabs" role="tablist">' + [['targets', 'التارجت'], ['people', 'متابعة الموظفين'], ['queue', 'التنبيهات والخصومات'], ['incent', 'الحوافز المستحقة']].map(function (t) {
           var cnt = t[0] === 'queue' ? q : t[0] === 'incent' ? (data.incentives_due || []).filter(function (x) { return !x.status; }).length : 0;
           return '<button type="button" role="tab" data-st-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="st-on"' : '') + '>' + t[1] + (cnt ? ' <span class="st-chip st-late">' + num(cnt) + '</span>' : '') + '</button>';

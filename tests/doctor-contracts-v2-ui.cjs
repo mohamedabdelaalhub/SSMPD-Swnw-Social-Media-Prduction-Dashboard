@@ -1,4 +1,4 @@
-// «عقود الأطباء» new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
+// «عقود الأطباء والموظفين» new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
 // help 414) + «حساب الأطباء» pointer / overflow. Real browser, real CSS, the accounting workspace (.acs), LIVE mode with a mocked server,
 // as the owner (create + review) and an accountant (create only), 1280 and 390 (+1000 for «حساب الأطباء»). Every button is pressed.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
@@ -40,10 +40,10 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   await page.evaluate(()=>SSMPDFinanceCash.navigate('doctors'));await page.waitForTimeout(500);
   assert.ok(await page.evaluate(()=>calls.some(c=>c[0]==='all')),'full list requested on the doctors tab');
   // period hidden here only
-  assert.equal(await vis(page,'.fc-filters input[name="from"]'),0,'«من» hidden on «عقود الأطباء»');
-  // ONE header: «عقود الأطباء»; no period, «عرض الفترة», «آخر إقفال», pager or channel lists here
-  assert.equal((await page.locator('[data-fc-heading]').innerText()).trim(),'عقود الأطباء');
-  for(const t of ['عرض الفترة','آخر إقفال','القنوات والمنصات','السابق','ده كل اللي في الفترة'])assert.equal(await page.getByText(t,{exact:false}).evaluateAll(n=>n.filter(x=>x.offsetParent!==null).length),0,t+' not shown on «عقود الأطباء»');
+  assert.equal(await vis(page,'.fc-filters input[name="from"]'),0,'«من» hidden on «عقود الأطباء والموظفين»');
+  // ONE header: «عقود الأطباء والموظفين»; no period, «عرض الفترة», «آخر إقفال», pager or channel lists here
+  assert.equal((await page.locator('[data-fc-heading]').innerText()).trim(),'عقود الأطباء والموظفين');
+  for(const t of ['عرض الفترة','آخر إقفال','القنوات والمنصات','السابق','ده كل اللي في الفترة'])assert.equal(await page.getByText(t,{exact:false}).evaluateAll(n=>n.filter(x=>x.offsetParent!==null).length),0,t+' not shown on «عقود الأطباء والموظفين»');
   assert.ok(await page.locator('[data-fc-reload]').isVisible(),'«تحديث» stays (icon)');
   // the bulk review line and its button never overlap
   if(role==='owner'){const ov=await page.locator('.dcv2 .dcu-bulk').evaluate(b=>{const a=b.querySelector('span').getBoundingClientRect(),c=b.querySelector('.btn').getBoundingClientRect();return !(a.right<=c.left||c.right<=a.left||a.bottom<=c.top||c.bottom<=a.top);});assert.equal(ov,false,'bulk text and button overlap');}
@@ -54,6 +54,11 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // test doctor hidden everywhere
   assert.equal(await page.locator('[data-dcv2-doc="EMP-000059"]').count(),0,'test doctor hidden');
   // default filter «محتاجين حاجة منك»: HR doctors first (orange), then pending / unsigned / ending
+  // owner 2026-12-04 (mockup 20261204/contracts-bulk.html): a reviewer with contracts waiting opens on «مستني اعتمادي»; one tap back to «محتاجين حاجة منك»
+  if(role==='owner'){assert.equal(await page.locator('[data-dcv2-filter="review"]').getAttribute('aria-pressed'),'true','reviewer opens on «مستني اعتمادي»');
+   assert.deepEqual(await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc)),['EMP-000010'],'only the doctor waiting for me');
+   await page.locator('[data-dcv2-filter="attn"]').click();await page.waitForTimeout(150);}
+  else assert.equal(await page.locator('[data-dcv2-filter="review"]').count(),0,'no «مستني اعتمادي» without review');
   assert.equal(await page.locator('[data-dcv2-filter="attn"]').getAttribute('aria-pressed'),'true');
   const order=await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc));
   assert.deepEqual(order.slice(0,2).sort(),['EMP-000071','EMP-000072'],'no-contract doctors first');assert.ok(order.includes('EMP-000010')&&order.includes('EMP-000012')&&order.includes(soonKeyName()));
@@ -61,7 +66,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // next-step buttons by state
   const step=async key=>(await page.locator('[data-dcv2-doc="'+key+'"] .dcv2-act > [data-fin-action]').first().innerText()).trim();
   assert.equal(await step('EMP-000071'),'＋ إضافة عقد');assert.match(await step('EMP-000012'),/^إرسال \d+ للتوقيع$/);assert.equal(await step('EMP-000011'),'تجديد');
-  if(role==='owner')assert.equal(await step('EMP-000010'),'مراجعة 2 عقود');
+  if(role==='owner')assert.equal(await step('EMP-000010'),'اعتماد الـ2 عقود');
   // chips + counts; «من غير عقد» shows only the two HR doctors
   await page.locator('[data-dcv2-filter="nocontract"]').click();await page.waitForTimeout(80);
   assert.deepEqual((await page.locator('[data-dcv2-doc]').evaluateAll(n=>n.map(x=>x.dataset.dcv2Doc))).sort(),['EMP-000071','EMP-000072']);

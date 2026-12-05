@@ -1,4 +1,4 @@
-/* «عقود الأطباء» layout (owner 2026-11-26 «طبقه», mockup docs/ui-references/mockups/doctor-contracts.html). Additive only (rule 11): nothing is removed.
+/* «عقود الأطباء والموظفين» layout (owner 2026-11-26 «طبقه», mockup docs/ui-references/mockups/doctor-contracts.html). Additive only (rule 11): nothing is removed.
    - the per-doctor buttons move into one «⋯» menu (same buttons, same data-fin-action, still in the DOM);
    - contract texts / start dates, and doctors without a contract, sit in folded sections under the list;
    - «استحقاق الفواتير» is folded and paged (50 rows per page) so thousands of rows never render at once;
