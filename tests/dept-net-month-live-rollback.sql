@@ -1,7 +1,7 @@
 -- Live dry-run for 20261205380000_dept_net_month.sql. ONE transaction ending in ROLLBACK, run as postgres (read-only function: nothing is
 -- written but the function itself). For the current month and the previous one it checks: 4 rows; revenue per department = EXACTLY the
 -- staff-target metric (public.staff_metric_actual) summed over that department's people; net = revenue − fees − cuts − supplies − overhead
--- share; the shares add up to the overhead; a signed-in user cannot call it. Prints the rows. Expected VERDICT: PASS (9/9).
+-- share; the shares add up to the overhead; a signed-in user cannot call it. Prints the rows. Expected VERDICT: PASS (12/12).
 begin;
 select set_config('net_live.in_txn', 'yes', true);
 create temp table nt_res(n serial, step text, ok boolean, detail text);
@@ -17,6 +17,37 @@ do $$ begin
      or to_regprocedure('clinic_reception.platform_cut(uuid,numeric)') is null then raise exception 'مكونات التارجت / الإيراد مش موجودة'; end if;
   if to_regprocedure('clinic_finance.dept_net_month(date)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
+
+create table clinic_finance.monthly_fixed_overhead(
+  month_key text primary key check (month_key = 'default' or month_key ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  amount numeric not null check (amount >= 0 and amount <= 100000000), note text,
+  set_by uuid references public.admins(id), set_at timestamptz not null default now());
+alter table clinic_finance.monthly_fixed_overhead enable row level security;
+revoke all on clinic_finance.monthly_fixed_overhead from public, anon, authenticated;
+
+create function public.clinic_finance_fixed_overhead(p_action text, p_payload jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); k text := nullif(btrim(coalesce(p_payload->>'month', '')), ''); amt numeric;
+begin
+  if me is null or not public.has_role('super_admin') then raise exception 'المصروفات الثابتة الشهرية للمالك (السوبر أدمن) بس' using errcode = '42501'; end if;
+  if p_action = 'set' then
+    if k is null or not (k = 'default' or k ~ '^[0-9]{4}-(0[1-9]|1[0-2])$') then raise exception 'اختار الشهر (YYYY-MM) أو default'; end if;
+    amt := (p_payload->>'amount')::numeric;
+    if amt is null or amt < 0 or amt > 100000000 or amt <> round(amt, 2) then raise exception 'المبلغ غير صالح'; end if;
+    insert into clinic_finance.monthly_fixed_overhead(month_key, amount, note, set_by, set_at) values (k, amt, nullif(btrim(coalesce(p_payload->>'note', '')), ''), me, now())
+      on conflict (month_key) do update set amount = excluded.amount, note = excluded.note, set_by = me, set_at = now();
+    insert into clinic_finance.audit(actor, action, detail) values (me, 'fixed_overhead_set', jsonb_build_object('month', k, 'amount', amt, 'note', p_payload->>'note'));
+  elsif p_action = 'clear' then
+    delete from clinic_finance.monthly_fixed_overhead where month_key = k;
+    if not found then raise exception 'مفيش مبلغ للشهر ده'; end if;
+    insert into clinic_finance.audit(actor, action, detail) values (me, 'fixed_overhead_clear', jsonb_build_object('month', k));
+  elsif p_action <> 'list' then raise exception 'إجراء غير معروف';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('month', month_key, 'amount', amount, 'note', note, 'set_at', set_at) order by month_key)
+                     from clinic_finance.monthly_fixed_overhead), '[]'::jsonb);
+end $$;
+revoke all on function public.clinic_finance_fixed_overhead(text, jsonb) from public, anon;
+grant execute on function public.clinic_finance_fixed_overhead(text, jsonb) to authenticated;
 
 -- direct costs of ONE order (full amounts; callers pro-rate)
 create function clinic_finance.order_direct_costs(p_order uuid, out fees numeric, out cuts numeric, out supplies numeric)
@@ -79,6 +110,12 @@ begin
   select coalesce(sum(l.debit - l.credit), 0) into oh
     from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id join clinic_finance.accounts a on a.code = l.account and a.kind = 'expense'
    where e.business_date between m0 and t and e.source not like 'reception\_%' and l.account <> '5233';
+  -- bridge: an open month uses at least the owner's fixed monthly amount, pro-rated to the days so far
+  if prov then
+    oh := greatest(oh, round(coalesce((select f.amount from clinic_finance.monthly_fixed_overhead f where f.month_key = to_char(m0, 'YYYY-MM')),
+                                      (select f.amount from clinic_finance.monthly_fixed_overhead f where f.month_key = 'default'), 0)
+                             * ((t - m0 + 1)::numeric / (m1 - m0 + 1)), 2));
+  end if;
   select coalesce(sum(x.revenue), 0) into tot from dnm_rows x;
   return query
   with d as (select x.dept, round(coalesce(sum(x.revenue), 0), 2) rev, round(coalesce(sum(x.fees), 0), 2) fe, round(coalesce(sum(x.cuts), 0), 2) cu, round(coalesce(sum(x.supplies), 0), 2) su
@@ -124,11 +161,33 @@ begin
   insert into nt_res(step, ok, detail) values ('a signed-in user cannot call it', ok, coalesce(e, 'ALLOWED'));
 end $t$;
 
+-- fixed monthly overhead bridge: reception refused; owner sets 300000 for this month → this month's overhead ≥ the pro-rated amount
+do $f$
+declare u uuid := (select user_id from public.admins where active and role = 'reception' order by created_at limit 1);
+  owner_u uuid := (select user_id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'); ok boolean := false; e text; r record; m0 date; m1 date; t date; expv numeric;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u::text, true);
+  execute 'set local role authenticated';
+  begin perform public.clinic_finance_fixed_overhead('set', jsonb_build_object('month', 'default', 'amount', 1)); exception when others then ok := sqlstate = '42501'; e := sqlstate; end;
+  execute 'reset role';
+  insert into nt_res(step, ok, detail) values ('fixed overhead: reception refused', ok, coalesce(e, 'ALLOWED'));
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', owner_u::text, true);
+  m0 := date_trunc('month', clinic_reception.business_day(now()))::date; m1 := (m0 + interval '1 month' - interval '1 day')::date; t := least(m1, clinic_reception.business_day(now()));
+  execute 'set local role authenticated';
+  perform public.clinic_finance_fixed_overhead('set', jsonb_build_object('month', to_char(m0, 'YYYY-MM'), 'amount', 300000, 'note', 'تجربة'));
+  execute 'reset role';
+  select * into r from clinic_finance.dept_net_month(m0) x where x.dept = 'center';
+  expv := round(300000 * ((t - m0 + 1)::numeric / (m1 - m0 + 1)), 2);
+  insert into nt_res(step, ok, detail) values ('fixed overhead: open month uses at least the pro-rated amount', r.overhead_total >= expv and (not r.provisional or r.overhead_total = greatest(r.overhead_total, expv)),
+    r.overhead_total || ' ≥ ' || expv);
+  insert into nt_res(step, ok, detail) values ('fixed overhead: audited', exists (select 1 from clinic_finance.audit where action = 'fixed_overhead_set' and detail->>'month' = to_char(m0, 'YYYY-MM')), '');
+end $f$;
+
 -- >>> rollback body >>>
 
 drop function clinic_finance.dept_net_month(date);
 drop function clinic_finance.order_direct_costs(uuid);
 -- <<< rollback body <<<
 select n, step, ok, detail from nt_res order by n;
-select case when bool_and(ok) and count(*) = 9 then 'VERDICT: PASS' else 'VERDICT: FAIL' end || ' (' || count(*) filter (where ok) || '/' || count(*) || ')' verdict from nt_res;
+select case when bool_and(ok) and count(*) = 12 then 'VERDICT: PASS' else 'VERDICT: FAIL' end || ' (' || count(*) filter (where ok) || '/' || count(*) || ')' verdict from nt_res;
 rollback;

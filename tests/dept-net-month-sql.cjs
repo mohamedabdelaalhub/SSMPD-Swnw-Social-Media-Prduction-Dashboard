@@ -13,5 +13,5 @@ assert.match(strip, /a\.kind = 'expense'/); assert.match(strip, /closed_through/
 assert.ok(!/'4190'|discount\b/.test(strip.replace(/o\.discount/g, '')), 'discounts are not deducted twice');
 assert.match(strip, /revoke all on function clinic_finance\.dept_net_month\(date\) from public, anon, authenticated/);
 assert.match(strip, /s\.rev - s\.fe - s\.cu - s\.su - s\.oh_share/, 'net = revenue − fees − cuts − supplies − overhead share');
-assert.match(live, /\nrollback;\s*$/); assert.match(live, /count\(\*\) = 9/); assert.match(live, /staff_metric_actual\(met, f, t, a\.id\)/, 'live test compares with the target metrics');
+assert.match(live, /\nrollback;\s*$/); assert.match(live, /count\(\*\) = 12/); assert.match(strip, /oh := greatest\(oh, round/, 'open month: at least the fixed amount'); assert.match(strip, /'fixed_overhead_set'/, 'audited'); assert.match(live, /staff_metric_actual\(met, f, t, a\.id\)/, 'live test compares with the target metrics');
 console.log('PASS dept net month (static): revenue per dept like the targets, overhead without per-order costs and 5233, no double discount, provisional, closed to clients, net identity, live test compares with staff_metric_actual');
