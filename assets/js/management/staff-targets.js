@@ -16,6 +16,21 @@
   // percentages / money are isolated so RTL never reorders «5% / 7.5% / 10%» (owner screenshot 2026-12-04)
   function pct(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : '<bdi dir="ltr">' + num(v, 2) + '%</bdi>'; }
   function money(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : num(v) + ' ج'; }
+  // «إزاي بيتحسب» — owner 2026-12-04 «الرقم دا من الصافي مش من الريفنيو» / «بعد كل المصروفات» / overhead «علي الاقسام»
+  var HOW = 'اللي دخل من شغل القسم − نصيب الأطباء والمنفّذين − نسبة المنصات والترشيحات − تكلفة المستلزمات − نصيب القسم من المصاريف العامة (مرتبات، إيجار، كهربا…). ' +
+    'المصاريف العامة بتتوزع على الأقسام التلاتة على قد اللي دخل من كل قسم، ونصيب الموظف = صافي قسمه على قد اللي دخل من شغله هو. الخصم للمريض مش بيتخصم تاني لأن اللي دخل محسوب بعده.';
+  function isNet(label) { return /^صافي الربح/.test(String(label || '')); }
+  function shortLabel(label) { return isNet(label) ? 'صافي الربح' : label; }
+  function howHtml() { return '<p class="st-how" data-st-how><b>إزاي بيتحسب صافي الربح:</b> ' + esc(HOW) + '</p>'; }
+  function netBox(b) {
+    var prov = b && b.provisional ? '<p class="st-muted st-small" data-st-provisional>رقم الشهر ده «لحد النهارده» — الشهر لسه ما اتقفلش، والمصاريف اللي بتتسجل آخر الشهر (زي المرتبات) هتغيّره.</p>' : '';
+    if (b && b.amounts) {
+      var row = function (l, v, cls) { return '<div class="st-eq-row' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + money(v) + '</b></div>'; };
+      return '<div class="st-eq" data-st-net-amounts>' + row('اللي دخل من شغلك', b.revenue) + row('− نصيب الأطباء والمنفّذين', b.performer_fees) + row('− نسبة المنصات والترشيحات', b.cuts) +
+        row('− مستلزمات', b.supplies) + row('− نصيبك من المصاريف العامة', b.overhead_share) + row('صافي الربح', b.net, 'st-eq-tot') + '</div>' + howHtml() + prov;
+    }
+    return howHtml() + prov;
+  }
   function monthName(y, m) { return new Date(Date.UTC(y, m, 15)).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', timeZone: 'UTC' }); }
   function monthLabel(v) { var d = new Date(String(v).slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }); }
   function rpc(name, args) {
@@ -101,9 +116,13 @@
           (days.quiet ? ' · ' + num(days.quiet) + ' يوم هادي مش محسوب' : '') + '</p>' +
           '<div class="st-seg" role="group" aria-label="المدة">' + PERIODS.map(function (p) { return '<button type="button" data-st-period="' + p[0] + '"' + (p[0] === period ? ' class="st-on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + p[1] + '</button>'; }).join('') + '</div>' +
           (x.metrics || []).map(function (m) { return metricHtml(m, x); }).join('') +
+          ((x.metrics || []).some(function (m) { return isNet(m.label); }) ? '<div data-st-net>' + (period === 'month' ? '' : howHtml()) + '</div>' : '') +
           incentiveHtml(x, tiers) +
           '</section>' + commitmentHtml(x.commitment);
         body.querySelectorAll('[data-st-period]').forEach(function (b) { b.onclick = function () { period = b.getAttribute('data-st-period'); load(); }; });
+        var nb = body.querySelector('[data-st-net]');
+        if (nb && period === 'month') rpc('staff_net_breakdown', { p_month: x.month }).then(function (b) { if (nb.isConnected) nb.innerHTML = netBox(b); })
+          .catch(function () { if (nb.isConnected) nb.innerHTML = howHtml(); });
       }).catch(function (e) { if (d.isConnected) body.innerHTML = '<p class="st-error" role="alert">' + esc(msg(e)) + '</p>'; })
         .then(function () { body.removeAttribute('aria-busy'); });
     }
@@ -141,7 +160,7 @@
         dp.metrics.forEach(function (m) { (m.pending || []).forEach(function (p) { pend.push({ id: p.id, target: p.target, by: p.by, metric: m.label, isTarget: true }); }); });
         var rg = ranges();
         return '<tr data-st-dept="' + esc(dp.dept) + '"><td class="st-dn" data-l=""><b>' + esc(dp.label) + '</b><small>' + (dp.dept === 'center' ? 'الفرع كله' : 'لكل موظف') + '</small></td>' +
-          '<td data-l="العدد (شهري)">' + (mc.month != null ? num(mc.month) + ' ' + COUNT_UNIT[dp.dept] : '—') + '</td><td data-l="' + esc(ma.label || 'المبلغ') + ' (شهري)" class="st-num">' + money(ma.month) + '</td>' +
+          '<td data-l="العدد (شهري)">' + (mc.month != null ? num(mc.month) + ' ' + COUNT_UNIT[dp.dept] : '—') + '</td><td data-l="' + esc(shortLabel(ma.label) || 'المبلغ') + ' (شهري)" class="st-num">' + money(ma.month) + '</td>' +
           '<td data-l="الربع · ' + esc(rg.q) + '">' + periodCell(mc, ma, 'quarter', COUNT_UNIT[dp.dept]) + '</td><td data-l="السنة · ' + esc(rg.y) + '">' + periodCell(mc, ma, 'year', COUNT_UNIT[dp.dept]) + '</td>' +
           '<td data-l="الحافز الشهري">' + (dp.dept === 'center' ? '—' : strip(data.settings && data.settings.incentive_month_pct)) + '</td>' +
           '<td class="st-act">' + (data.can_propose ? '<button type="button" class="st-btn" data-st-edit="' + esc(dp.dept) + '">تعديل</button>' : '') + '</td></tr>' +
@@ -152,7 +171,8 @@
       }).join('');
       var s = data.settings || {};
       var rg = ranges(), money0 = ((data.depts || [])[0] || { metrics: [] }).metrics[1] || {};
-      return '<div class="st-table-wrap"><table class="st-table st-grid"><thead><tr><th>القسم</th><th>العدد (شهري)</th><th>' + esc(money0.label || 'المبلغ') + ' (شهري)</th><th>الربع<small>' + esc(rg.q) + '</small></th><th>السنة<small>' + esc(rg.y) + '</small></th><th>الحافز الشهري</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      return '<div class="st-table-wrap"><table class="st-table st-grid"><thead><tr><th>القسم</th><th>العدد (شهري)</th><th>' + esc(shortLabel(money0.label) || 'المبلغ') + ' (شهري)</th><th>الربع<small>' + esc(rg.q) + '</small></th><th>السنة<small>' + esc(rg.y) + '</small></th><th>الحافز الشهري</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (isNet(money0.label) ? howHtml() + '<div data-st-board-prov></div>' : '') +
         '<p class="st-muted st-small" data-st-cal-note>الربع والسنة بالتقويم = مجموع شهورهم (' + esc(rg.q) + ' · ' + esc(rg.y) + '). الشهر اللي مالوش تارجت مش بيتحسب — فلو التارجت بدأ في نص الربع، الربع = الشهور اللي بعد البداية بس.</p>' +
         '<p class="st-muted st-small">إنت اللي بتحط الأرقام. التارجت الشخصي بيصغر على قد أيام الإجازة والغياب والأيام الهادية. أي تعديل من حد غيرك بيستنى اعتمادك. الحافز السنوي: ' +
           (s.incentive_year_pct ? [100, 110, 120].map(function (t, i) { return pct(s.incentive_year_pct[i]) + ' عند ' + pct(t); }).join(' · ') : '—') + ' من راتب آخر شهر في السنة.</p>' +
@@ -281,6 +301,8 @@
       var shift = function (k) { var d = new Date(String(data.month).slice(0, 10) + 'T12:00:00'); d.setMonth(d.getMonth() + k); month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; load(); };
       body.querySelector('[data-st-month-prev]').onclick = function () { shift(-1); };
       body.querySelector('[data-st-month-next]').onclick = function () { shift(1); };
+      var bp = body.querySelector('[data-st-board-prov]');
+      if (bp) rpc('staff_net_breakdown', { p_month: data.month }).then(function (b) { if (bp.isConnected && b && b.provisional) bp.innerHTML = '<p class="st-muted st-small" data-st-provisional>رقم الشهر ده «لحد النهارده» — الشهر لسه ما اتقفلش، والمصاريف اللي بتتسجل آخر الشهر (زي المرتبات) هتغيّره.</p>'; }).catch(function () {});
       body.querySelectorAll('[data-st-edit]').forEach(function (b) { b.onclick = function () { editor(b.getAttribute('data-st-edit')); }; });
       body.querySelectorAll('[data-st-approve]').forEach(function (b) {
         b.onclick = function () { var id = b.getAttribute('data-st-approve'); act(b.getAttribute('data-st-kind') === 'target' ? rpc('report_targets_admin', { p_action: 'approve', p_payload: { id: id } }) : rpc('staff_targets_admin', { p_action: 'incentive_approve', p_payload: { id: id } }), 'اتعتمد'); };

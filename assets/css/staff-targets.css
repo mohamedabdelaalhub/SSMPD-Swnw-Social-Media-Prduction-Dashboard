@@ -105,3 +105,10 @@
   .st-strip{width:170px;min-width:0;margin:0}
   .st-month{flex-wrap:wrap}
 }
+/* «إزاي بيتحسب صافي الربح» (owner 2026-12-04) */
+.st-how{font-size:12.5px;background:#E8EEFB;border-radius:12px;padding:10px 12px;line-height:2;color:#16212E;margin:10px 0 6px}
+.st-how b{color:#0F369D}
+.st-eq{display:grid;gap:2px;margin:10px 0 4px;font-size:13px}
+.st-eq-row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #E3E8F2;padding:4px 0}
+.st-eq-row b{white-space:nowrap}
+.st-eq-tot{border-bottom:0;color:#0F369D;font-weight:700}
