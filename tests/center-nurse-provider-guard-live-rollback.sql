@@ -1,6 +1,6 @@
 -- Live dry-run for 20261205370000_center_nurse_provider_guard.sql. ONE transaction ending in ROLLBACK, run as postgres; the command calls run
 -- in an authenticated window as the REAL reception account. Fixtures are real completed orders, set back to 'ordered' inside the transaction
--- only so the guard looks at them (nothing is executed: every call is refused before the inner command). Expected VERDICT: PASS (9/9).
+-- only so the guard looks at them (nothing is executed: every call is refused before the inner command). Expected VERDICT: PASS (10/10).
 begin;
 select set_config('gd_live.in_txn', 'yes', true);
 create temp table gd_res(n serial, step text, ok boolean, detail text);
@@ -33,7 +33,14 @@ create function clinic_reception.center_nurse_block(p_workspace uuid, p_order uu
 set search_path = pg_catalog, public as $$
   select 'جوه المركز خدمة التمريض بتتسجل على «التمريض» (الوحدة) من غير نسبة — اختار «التمريض» كمقدّم الخدمة، واختار الممرض/ة اللي نفّذ في «مين نفّذ الخدمة؟». الممرضة تبقى مقدّمة الخدمة بنفسها في الزيارة المنزلية بس.'
    where exists (select 1 from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id
-                  where o.id = p_order and o.workspace_id = p_workspace and o.status = 'ordered' and s.nursing)
+                  where o.id = p_order and o.workspace_id = p_workspace and o.status = 'ordered'
+                    and (s.nursing
+                         -- main chat 7 2026-12-05: ANY service whose fee would come from the nurse's HOME contract (e.g. 'قسم:الطوارئ' 20%):
+                         -- a non-nursing ER service in the centre must not pay her either. Her own non-home contracts (e.g. EEG 10%) keep working.
+                         or exists (select 1 from clinic_reception.providers pr,
+                                      lateral clinic_finance.doctor_contract_for_service(pr.doctor_key, o.snapshot->>'code', nullif(btrim(coalesce(o.snapshot->>'name', '')), ''),
+                                                                                    s.department, clinic_reception.business_day(now())) c
+                                     where pr.id = coalesce(p_provider, o.provider_id) and pr.doctor_key is not null and c.reference like 'تمريض منزلي%')))
      and clinic_reception.provider_is_nurse(coalesce(p_provider, (select provider_id from clinic_reception.orders where id = p_order)))
      and not exists (select 1 from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id
                        join clinic_reception.appointments a on a.id = v.appointment_id
@@ -79,8 +86,14 @@ select (select o.id from clinic_reception.orders o join clinic_reception.service
        (select o.id from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id join clinic_reception.providers p on p.id = o.provider_id
          where o.status = 'completed' and not s.nursing and p.doctor_key = 'EMP-000005' order by o.completed_at desc limit 1) tech_order,
        (select o.id from clinic_reception.orders o where o.status = 'completed' and o.snapshot->>'code' = 'NUR-F61284' order by o.completed_at desc limit 1) home_order;
+alter table gd_fx add column er_order uuid; update gd_fx set er_order = (select o.id from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id
+  where o.status = 'completed' and not s.nursing and s.department = 'الطوارئ' order by o.completed_at desc limit 1);
+insert into clinic_finance.doctor_contracts(doctor_key, doctor_name, service_scope, valid_from, valid_to, rate, basis, base_scope, deduction, refund_policy, reference, payload, created_by, token, status, fee_kind)
+select 'EMP-000003', 'تجربة', 'قسم:الطوارئ', date '2026-11-01', date '2027-12-31', 20, 'performed', 'service', 'none', 'proportional_revenue', 'تمريض منزلي — تجربة', '{}',
+       'bd5a528f-af8d-4ada-afe9-ce64e68b1d92', gen_random_uuid(), 'active', 'percent'
+ where not exists (select 1 from clinic_finance.doctor_contracts where doctor_key = 'EMP-000003' and service_scope = 'قسم:الطوارئ' and status = 'active');
 alter table gd_fx add column ws uuid; update gd_fx set ws = (select workspace_id from clinic_reception.orders where id = unit_order);
-update clinic_reception.orders set status = 'ordered' where id in (select unit_order from gd_fx union all select tech_order from gd_fx union all select home_order from gd_fx);
+update clinic_reception.orders set status = 'ordered' where id in (select unit_order from gd_fx union all select tech_order from gd_fx union all select home_order from gd_fx union all select er_order from gd_fx);
 grant select on gd_fx to authenticated;
 
 do $t$
@@ -94,6 +107,8 @@ begin
   insert into gd_res(step, ok, detail) values ('same order on the unit «التمريض»: allowed', w is null, coalesce(w, ''));
   w := case when fx.tech_order is null then null else clinic_reception.center_nurse_block(fx.ws, fx.tech_order, null) end;
   insert into gd_res(step, ok, detail) values ('non-nursing service by a nurse-technician (EEG): allowed', w is null, coalesce(w, ''));
+  w := case when fx.er_order is null then 'none' else clinic_reception.center_nurse_block(fx.ws, fx.er_order, fx.nurse_pv) end;
+  insert into gd_res(step, ok, detail) values ('NON-nursing ER service on a nurse with a home ''قسم:الطوارئ'' contract: blocked', w like 'جوه المركز خدمة التمريض%', coalesce(w, 'NOT BLOCKED'));
   w := clinic_reception.center_nurse_block(fx.ws, fx.home_order, null);
   insert into gd_res(step, ok, detail) values ('home visit NUR-F61284 on the nurse''s own provider: allowed', w is null, coalesce(w, ''));
   -- wiring through the real command as reception
@@ -138,5 +153,5 @@ do $r$ declare fx record; begin
 end $r$;
 
 select n, step, ok, detail from gd_res order by n;
-select case when bool_and(ok) and count(*) = 9 then 'VERDICT: PASS' else 'VERDICT: FAIL' end || ' (' || count(*) filter (where ok) || '/' || count(*) || ')' verdict from gd_res;
+select case when bool_and(ok) and count(*) = 10 then 'VERDICT: PASS' else 'VERDICT: FAIL' end || ' (' || count(*) filter (where ok) || '/' || count(*) || ')' verdict from gd_res;
 rollback;

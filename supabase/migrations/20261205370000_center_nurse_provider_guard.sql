@@ -1,6 +1,7 @@
 -- Owner 2026-12-04 (via main chat 7), verbatim: «موافق، لكن عايز الممرض اللي يشتغل علي الحالة يبقي معروف علشان المؤشرات تبقي دقيقة بعدين».
 -- Rule (same day): «التمريض مش بياخذ اي نسب علي خدمات تحدث داخل المركز ولكن بياخد من خدمات تحدث منزلية».
--- GUARD: a NURSING service (services.nursing) executed in the centre must be on the unit provider «التمريض» (0%). A nurse's OWN provider
+-- GUARD: a NURSING service (services.nursing) — or ANY service that would be paid from the nurse's HOME contract — executed in the centre
+-- must be on the unit provider «التمريض» (0%) / its doctor, never on a nurse's own provider. A nurse's OWN provider
 -- (provider.doctor_key = an HR nurse — role nursing / head_nursing, primary or extra) is accepted only when the order belongs to her home-nursing
 -- booking: the visit's appointment has performer_mode 'nurse_alone', or the visit carries the home-visit fee NUR-F61284.
 -- Otherwise 'execute' / 'execute_many' is refused (hint 'center_nurse_provider') with: «جوه المركز خدمة التمريض بتتسجل على «التمريض» (الوحدة)…».
@@ -34,7 +35,14 @@ create function clinic_reception.center_nurse_block(p_workspace uuid, p_order uu
 set search_path = pg_catalog, public as $$
   select 'جوه المركز خدمة التمريض بتتسجل على «التمريض» (الوحدة) من غير نسبة — اختار «التمريض» كمقدّم الخدمة، واختار الممرض/ة اللي نفّذ في «مين نفّذ الخدمة؟». الممرضة تبقى مقدّمة الخدمة بنفسها في الزيارة المنزلية بس.'
    where exists (select 1 from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id
-                  where o.id = p_order and o.workspace_id = p_workspace and o.status = 'ordered' and s.nursing)
+                  where o.id = p_order and o.workspace_id = p_workspace and o.status = 'ordered'
+                    and (s.nursing
+                         -- main chat 7 2026-12-05: ANY service whose fee would come from the nurse's HOME contract (e.g. 'قسم:الطوارئ' 20%):
+                         -- a non-nursing ER service in the centre must not pay her either. Her own non-home contracts (e.g. EEG 10%) keep working.
+                         or exists (select 1 from clinic_reception.providers pr,
+                                      lateral clinic_finance.doctor_contract_for_service(pr.doctor_key, o.snapshot->>'code', nullif(btrim(coalesce(o.snapshot->>'name', '')), ''),
+                                                                                    s.department, clinic_reception.business_day(now())) c
+                                     where pr.id = coalesce(p_provider, o.provider_id) and pr.doctor_key is not null and c.reference like 'تمريض منزلي%')))
      and clinic_reception.provider_is_nurse(coalesce(p_provider, (select provider_id from clinic_reception.orders where id = p_order)))
      and not exists (select 1 from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id
                        join clinic_reception.appointments a on a.id = v.appointment_id
