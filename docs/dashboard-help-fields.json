@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2270,
-    "labels": 1661,
-    "files": 195,
-    "groups": 1776
+    "definitions": 2273,
+    "labels": 1664,
+    "files": 196,
+    "groups": 1779
   },
   "fields": [
     {
@@ -7988,6 +7988,36 @@
       "tab": "human_resources",
       "article": "hr-offboarding",
       "text_sha256": "39af2148422167e26b8ff5bee8a74a897703dcc507cfda86dcc242cc3a4727aa"
+    },
+    {
+      "file": "hr-early-leave.js",
+      "label": "دوّر بالاسم أو الكود",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-early-leave",
+      "text_sha256": "99856709005bdaa581831c835cb35249910cb360c36e80c69d4528ad6d5cf116"
+    },
+    {
+      "file": "hr-early-leave.js",
+      "label": "السماح (دقايق) — أقل من كده مش بيتخصم ولا بيطلع تنبيه",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-early-leave",
+      "text_sha256": "1d920a5b4e5bb7b841a32474ab6fb8c75f26966215c0c8e331d8131ba0b931df"
+    },
+    {
+      "file": "hr-early-leave.js",
+      "label": "سبب الخروج بدري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-early-leave",
+      "text_sha256": "a03b8bc368039d787488977f4a597bb942a6d7ca59a349da646b1dc2f01f4835"
     },
     {
       "file": "hr-insurance.js",

@@ -10,7 +10,7 @@ const articles = ctx.window.SSMPDHelpData.articles;
 const PINNED = ['statement-excel-export', 'money-separation', 'staff-targets-commitment'];
 const first = articles.slice(0, 3).map(a => a.id);
 assert.deepStrictEqual(JSON.parse(JSON.stringify(first)), PINNED,
-  'Do not insert help articles at the top of dashboard-help-data.js. Put the new article right after the last article with the same "tab" (CLAUDE.md rule 13). First three are now: ' + first.join(', '));
+  'Do not insert help articles at the top. Add a new article as its own file assets/help/articles/<id>.json — scripts/build-help-data.mjs places it after the last article with the same "tab" (CLAUDE.md rule 13). First three are now: ' + first.join(', '));
 const ids = articles.map(a => a.id);
 const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
 assert.deepStrictEqual(JSON.parse(JSON.stringify(dup)), [], 'duplicate help article ids: ' + dup.join(', '));

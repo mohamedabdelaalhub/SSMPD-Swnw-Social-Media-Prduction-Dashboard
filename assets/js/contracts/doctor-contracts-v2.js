@@ -22,7 +22,7 @@
   function doctors(d) {
     var k = K(), today = k.dcToday ? k.dcToday(d) : (d.today || ''), t = testKeys(), by = {}, order = [], info = sigInfo(), sigMap = info && info.contracts || {};
     (d.doctor_contracts || []).forEach(function (c) { if (t.indexOf(c.doctor_key) >= 0) return; if (!by[c.doctor_key]) { by[c.doctor_key] = []; order.push(c.doctor_key); } by[c.doctor_key].push(c); });
-    var dept = {}; hrPeople().forEach(function (p) { if (p.contract_key) dept[p.contract_key] = p.department || ''; });
+    var dept = {}, hrName = {}; hrPeople().forEach(function (p) { if (p.contract_key) { dept[p.contract_key] = p.department || ''; if (p.full_name) hrName[p.contract_key] = p.full_name; } });
     var list = order.map(function (key) {
       var cs = by[key], st = cs.map(function (c) { return k.dcState(c, today); }), rates = [], soonDays = null;
       cs.forEach(function (c, i) { if (st[i][0] === 'old') return; if (c.fee_kind === 'fixed') rates.push('ثابت'); else rates.push(Number(c.rate)); });
@@ -34,7 +34,9 @@
       var unsigned = info ? live.filter(function (c) { var s = sigMap[c.id]; return !s || s.state !== 'accepted'; }) : [];
       var scopeDept = (cs.filter(function (c) { return String(c.service_scope || '').indexOf('قسم:') === 0; })[0] || {}).service_scope;
       var kind = pending.length ? 'pending' : unsigned.length ? 'unsigned' : soonDays != null ? 'soon' : live.length ? 'ok' : 'old';
-      return { key: key, name: cs[0].doctor_name || key, dept: dept[key] || (scopeDept ? String(scopeDept).slice(4) : ''), cs: cs, st: st, rate: rateTxt, pending: pending, live: live,
+      /* owner 2026-12-04 «موافق نوحد الأسماء»: one name per person = the HR name (other spellings still match the search) */
+      var spell = cs.reduce(function (a, c) { if (c.doctor_name && a.indexOf(c.doctor_name) < 0) a.push(c.doctor_name); return a; }, []);
+      return { key: key, name: hrName[key] || cs[0].doctor_name || key, spellings: spell, dept: dept[key] || (scopeDept ? String(scopeDept).slice(4) : ''), cs: cs, st: st, rate: rateTxt, pending: pending, live: live,
         unsigned: unsigned, soonDays: soonDays, kind: kind, attn: kind === 'pending' || kind === 'unsigned' || kind === 'soon' };
     });
     var have = {}; list.forEach(function (x) { have[x.key] = 1; });
@@ -147,7 +149,7 @@
     var depts = {}; list.forEach(function (x) { if (x.dept) depts[x.dept] = 1; });
     var shown = list.filter(function (x) {
       if (!match(x, state.filter)) return false; if (state.dept && x.dept !== state.dept) return false;
-      if (!q) return true; var k = K(); return norm([x.name, x.key, x.dept].concat(x.cs.map(function (c) { return (k.scopeText ? k.scopeText(c.service_scope) : c.service_scope); })).join(' ')).indexOf(q) >= 0;
+      if (!q) return true; var k = K(); return norm([x.name, x.key, x.dept].concat(x.spellings || []).concat(x.cs.map(function (c) { return (k.scopeText ? k.scopeText(c.service_scope) : c.service_scope); })).join(' ')).indexOf(q) >= 0;
     });
     var chips = [['all', 'الكل'], ['attn', 'محتاجين حاجة منك'], ['nocontract', 'من غير عقد'], ['unsigned', 'مش موقّع'], ['soon', 'بينتهي قريب'], ['old', 'منتهي / مرفوض']].map(function (c) {
       return '<button type="button" class="dcv2-chip' + (c[0] === 'nocontract' || c[0] === 'unsigned' || c[0] === 'soon' ? ' o' : '') + '" data-dcv2-filter="' + c[0] + '" aria-pressed="' + (state.filter === c[0]) + '">' + c[1] + ' <bdi>' + counts[c[0]] + '</bdi></button>';
