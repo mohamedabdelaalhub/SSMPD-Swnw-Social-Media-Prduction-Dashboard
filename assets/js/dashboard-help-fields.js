@@ -7600,6 +7600,36 @@
       "reviewed": true
     },
     {
+      "title": "جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)",
+      "labels": [
+        "جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)"
+      ],
+      "text": "الراسلين اللي الداشبورد بيقرا إيميلاتهم من الحساب ده — جزء من إيميل الراسل في كل سطر. أي إيميل من حد مش في القايمة مش بيتقرا خالص.",
+      "article": "expenses-claims-424",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "الجهات اللي بتتقرا — "
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "الساعة",
+      "labels": [
+        "الساعة"
+      ],
+      "text": "هذه خانات تكرار أو توقيت بحسب النموذج. في جدول دواء انقل عدد الفواصل ووحدتها والمدة وبداية الخطة والساعة من تعليمات الطبيب. وفي تكرار مهمة انقل إعداد التكرار المطلوب، ولا تستخدم نفس القيم للسياقين.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "فئة (اختياري)",
       "labels": [
         "فئة (اختياري)"
@@ -25911,9 +25941,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2268,
-    "labels": 1660,
+    "definitions": 2270,
+    "labels": 1661,
     "files": 195,
-    "groups": 1774
+    "groups": 1776
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

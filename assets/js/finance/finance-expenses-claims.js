@@ -118,11 +118,11 @@ function claimsHtml(o){var cs=(o.claims||[]).filter(function(c){return S.claimFi
   (ps.length?'<h4>سداد مطالبات مستني الاعتماد</h4><ul class="ec-list">'+ps.map(function(z){return '<li><span>'+esc(z.claim_no)+' — <bdi dir="ltr">'+money(z.amount)+'</bdi> — '+esc(MET[z.method]||z.method)+' — '+esc(z.reference||'')+' <small>طلبه '+esc(z.by||'')+'</small></span>'+(z.mine?'<small>مستني شخص تاني يعتمده</small>':'<span><button type="button" class="btn btn-primary" data-ec-cp-ok="'+esc(z.id)+'">اعتمد وسدّد</button> <button type="button" class="btn" data-ec-cp-no="'+esc(z.id)+'">ارفض</button></span>')+'</li>';}).join('')+'</ul>':'')+
   '</section>';}
 
-function panelHtml(o){return '<div class="ec" dir="rtl">'+syncHtml(o)+tilesHtml(o)+statementHtml(o)+postHtml(o)+movementsHtml(o)+messagesHtml()+claimsHtml(o)+'</div>';}
+function panelHtml(o){return '<div class="ec" dir="rtl">'+syncHtml(o)+tilesHtml(o)+statementHtml(o)+postHtml(o)+movementsHtml(o)+messagesHtml()+claimsHtml(o)+gmailHtml()+reportsHtml()+'</div>';}
 
 /* ---------- actions ---------- */
 function rerender(box){if(!S.data)return;box.innerHTML=panelHtml(S.data);wire(box);}
-function load(box){box.setAttribute('aria-busy','true');return rpc('overview').then(function(o){S.data=o||{};box.removeAttribute('aria-busy');rerender(box);loadMessages(box);},function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="ec-err">'+esc(e&&e.message||'تعذر التحميل')+'</p>';});}
+function load(box){box.setAttribute('aria-busy','true');return rpc('overview').then(function(o){S.data=o||{};box.removeAttribute('aria-busy');rerender(box);loadMessages(box);loadGmail(box);loadReports(box);},function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="ec-err">'+esc(e&&e.message||'تعذر التحميل')+'</p>';});}
 function sync(box,btn){var c=client();if(!c||!c.functions){toast('تعذر الاتصال','error');return;}btn.disabled=true;btn.textContent='بيقرا الفايل…';
  return Promise.resolve(c.functions.invoke('ec-sync',{body:{}})).then(function(r){if(r&&r.error)throw r.error;var x=r&&r.data||{};if(x.error)throw new Error(x.error);
   var rd=x.read||{};toast(rd.ok===false?'الفايل ما اتقراش: '+(rd.error||''):'اتقرا الفايل — جديد '+(+rd.new||0)+' · اتغيّر '+(+rd.changed||0),rd.ok===false?'error':'success');return load(box);},
@@ -246,10 +246,73 @@ function wireMessages(box){
   mrpc('retention',{days:+n}).then(function(){toast('اتغيّرت');loadMessages(box);},function(e){toast((e&&e.message)||'تعذر','error');});};
 }
 
+/* ---------- PR3: «الإيميلات المربوطة» (read only) ---------- */
+var G={data:null,err:''};
+var GK={personal:['إيميل محمد (الشخصي)','بيتقرا منه إيصالات Meta وجوجل بس'],center:['إيميل المركز','بيتقرا منه مطالبات المنصات بس (CliniDo وفيزيتا واكشف)']};
+var GS={not_linked:['مش مربوط','g'],linked:['مربوط','ok'],paused:['واقف','late'],error:['فيه مشكلة','bad']};
+var GKIND={card_charge:['إيصال سحبة','me'],claim:['مطالبة','late'],other:['مش إيصال','g'],error:['ما اتقراش','bad']};
+function grpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_expenses_gmail',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
+function gfn(body){var c=client();if(!c||!c.functions)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.functions.invoke('ec-gmail',{body:body})).then(function(r){if(r&&r.error)throw r.error;var x=r&&r.data||{};if(x.error)throw new Error(x.error);return x;});}
+function gmailHtml(){var g=G.data,acc=g&&g.accounts||[],ms=g&&g.messages||[],sa=g&&g.can_manage;
+ return '<section class="ec-sec" data-ec-part="gmail"><div class="ec-sh"><h3>الإيميلات المربوطة</h3>'+(g?'<button type="button" class="btn ghost" data-ec-gsync>↻ اقرا الإيميلات دلوقتي</button>':'')+'</div>'+
+  '<p class="ec-help">قراية بس: الداشبورد مش بيرد ولا بيمسح ولا بيبعت حاجة. من كل إيميل بيتقرا الجهات المحددة بس، والإيصال بيدخل «السحوبات» أو «مطالبات الشركات» لوحده من غير تكرار. الربط والجهات للمالك بس.</p>'+
+  (G.err?'<p class="ec-err">'+esc(G.err)+'</p>':'')+(g===null&&!G.err?'<p class="rse-note">جاري التحميل…</p>':'')+
+  (acc.length?'<div class="ec-gaccs">'+acc.map(function(a){var k=GK[a.kind]||[a.kind,''],st=GS[a.status]||[a.status,'g'];
+   return '<div class="ec-gacc"><b>'+esc(k[0])+'</b> '+chip(st[0],st[1])+'<small>'+esc(k[1])+'</small>'+(a.email?'<small>'+ld(a.email)+'</small>':'')+
+    '<small>الجهات: '+esc((a.senders||[]).join('، '))+'</small>'+(a.last_sync_at?'<small>آخر قراية: '+ld(dt(a.last_sync_at))+' · '+(+a.count||0)+' إيميل</small>':'')+(a.last_error?'<small class="ec-err">'+esc(a.last_error)+'</small>':'')+
+    (sa?'<div class="ec-gbtns">'+(a.status==='not_linked'?'<button type="button" class="btn btn-primary sm" data-ec-glink="'+a.kind+'">اربط</button>':'<button type="button" class="btn sm" data-ec-glink="'+a.kind+'">اربط تاني</button> <button type="button" class="btn sm" data-ec-gpause="'+a.kind+'" data-on="'+(a.status==='paused'?'0':'1')+'">'+(a.status==='paused'?'كمّل القراية':'وقّف القراية')+'</button> <button type="button" class="btn sm" data-ec-gunlink="'+a.kind+'">افصل</button>')+
+     ' <button type="button" class="btn sm ghost" data-ec-gsenders="'+a.kind+'">الجهات</button></div>':'')+'</div>';}).join('')+'</div>':'')+
+  (ms.length?'<h4>آخر الإيميلات اللي اتقرت</h4><ul class="ec-list ec-msgs">'+ms.slice(0,60).map(function(m){var k=GKIND[m.kind]||[m.kind,'g'];return '<li><button type="button" class="ec-msg-row" data-ec-gmsg="'+esc(m.id)+'"><span>'+ld(dt(m.sent_at))+' · '+esc(m.subject||'(من غير عنوان)')+'<br><small><bdi dir="auto">'+esc(m.from||'')+'</bdi></small></span><span>'+chip(k[0],k[1])+(+m.rows?' '+chip((+m.rows)+' سطر','ok'):'')+'</span></button></li>';}).join('')+'</ul>':(g?'<p class="ec-help">لسه مفيش إيميلات اتقرت.</p>':''))+'</section>';}
+function loadGmail(box){return grpc('list').then(function(x){G.data=x||{accounts:[],messages:[]};G.err='';},function(e){G.err=(e&&e.message)||'تعذر تحميل الإيميلات';}).then(function(){var sec=box&&box.querySelector('[data-ec-part="gmail"]');if(sec){sec.outerHTML=gmailHtml();wireGmail(box);}});}
+function gmailMessage(box,id){grpc('message',{id:id}).then(function(m){var x=m.extracted||{},k=GKIND[m.kind]||[m.kind,'g'];var link=((G.data||{}).messages||[]).find(function(z){return z.id===id;});
+  var body='<div class="ec-kv" data-wide><div><span>من</span><b>'+esc(m.from)+'</b></div><div><span>التاريخ</span><b>'+ld(dt(m.sent_at))+'</b></div><div><span>العنوان</span><b>'+esc(m.subject)+'</b></div><div><span>النوع</span><b>'+chip(k[0],k[1])+'</b></div></div>'+
+   (x.summary?'<p class="ec-help" data-wide>'+esc(x.summary)+'</p>':'')+(m.error?'<p class="ec-err" data-wide>'+esc(m.error)+'</p>':'')+
+   '<details data-wide class="ec-raw"><summary>نص الإيميل</summary><pre dir="auto">'+esc(m.raw_text||'')+'</pre></details>'+
+   (link&&link.link?'<p data-wide><a class="btn" href="'+esc(link.link)+'" target="_blank" rel="noopener">افتح في جيميل</a></p>':'');
+  modal('الإيميل',body,null,null);},function(e){toast((e&&e.message)||'تعذر','error');});}
+function wireGmail(box){
+ var gs=box.querySelector('[data-ec-gsync]');if(gs)gs.onclick=function(){gs.disabled=true;gs.textContent='بيقرا…';gfn({action:'sync_now'}).then(function(r){var n=(r.gmail||[]).reduce(function(t,a){return t+(+a.read||0);},0);toast('اتقرا '+n+' إيميل جديد');load(box);},function(e){gs.disabled=false;gs.textContent='↻ اقرا الإيميلات دلوقتي';toast((e&&e.message)||'تعذر','error');});};
+ box.querySelectorAll('[data-ec-glink]').forEach(function(b){b.onclick=function(){b.disabled=true;gfn({action:'auth_url',kind:b.getAttribute('data-ec-glink')}).then(function(r){w.location.assign(r.url);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
+ box.querySelectorAll('[data-ec-gpause]').forEach(function(b){b.onclick=function(){b.disabled=true;grpc('pause',{kind:b.getAttribute('data-ec-gpause'),on:b.getAttribute('data-on')==='1'}).then(function(){toast('اتغيّر');loadGmail(box);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
+ box.querySelectorAll('[data-ec-gunlink]').forEach(function(b){b.onclick=function(){if(!w.confirm('افصل الإيميل؟ الداشبورد هيبطّل يقرا منه، واللي اتقرا قبل كده بيفضل.'))return;b.disabled=true;grpc('unlink',{kind:b.getAttribute('data-ec-gunlink')}).then(function(){toast('اتفصل');loadGmail(box);},function(e){b.disabled=false;toast((e&&e.message)||'تعذر','error');});};});
+ box.querySelectorAll('[data-ec-gsenders]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-ec-gsenders'),a=((G.data||{}).accounts||[]).find(function(x){return x.kind===k;})||{};
+  modal('الجهات اللي بتتقرا — '+((GK[k]||[k])[0]),'<label data-wide>جهة في كل سطر (جزء من إيميل الراسل، زي facebookmail.com)<textarea name="senders" rows="7" required>'+esc((a.senders||[]).join('\n'))+'</textarea></label><p class="rse-note" data-wide>أي إيميل من جهة مش في القايمة دي مش بيتقرا خالص.</p>',
+   async function(v){await grpc('senders',{kind:k,senders:String(v.senders||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean)});toast('اتحفظت');loadGmail(box);},'احفظ');};});
+ box.querySelectorAll('[data-ec-gmsg]').forEach(function(b){b.onclick=function(){gmailMessage(box,b.getAttribute('data-ec-gmsg'));};});
+}
+(function backFromGoogle(){var h=String(w.location&&w.location.hash||''),m=h.match(/ec-gmail=(ok|error)&msg=([^&]*)/);if(!m)return;
+ setTimeout(function(){toast(decodeURIComponent(m[2]),m[1]==='ok'?'success':'error');try{w.history.replaceState(null,'',w.location.pathname+w.location.search);}catch(_){}},2500);})();
+
+/* ---------- PR4: «التقارير اليومية» (owner / super admin only) ---------- */
+var RP={data:null,err:''};
+function isSA(){var a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(!a)return false;return (a.roles||[a.role]).indexOf('super_admin')>=0;}
+function rrpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_expenses_reports',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
+function hourLabel(h){h=+h;var x=h%12||12;return x+':00 '+(h<12?'الصبح':h<17?'الضهر':'بالليل');}
+function reportsHtml(){if(!isSA())return '';var r=RP.data,rs=r&&r.reports||[];
+ return '<section class="ec-sec" data-ec-part="reports"><div class="ec-sh"><h3>التقارير اليومية</h3>'+(r?'<div class="ec-sync-btns"><button type="button" class="btn ghost" data-ec-rnow>اعمل تقرير النهارده دلوقتي</button><button type="button" class="btn" data-ec-rtoggle data-on="'+(r.enabled?'0':'1')+'">'+(r.enabled?'وقّف التقرير':'شغّل التقرير')+'</button></div>':'')+'</div>'+
+  '<p class="ec-help">كل يوم'+(r?' الساعة '+esc(hourLabel(r.hour)):'')+' السيرفر بيقرا إيميلات آخر 24 ساعة في الإيميلين المربوطين (قراية بس، من غير Spam والعروض والسوشيال) ويكتبلك تقرير: فواتير ومطالبات ومواعيد، رسايل محتاجة رد، تنبيهات Meta وجوجل، وأي حاجة عاجلة. الإيميلات نفسها مش بتتحفظ — التقرير بس. ليك انت بس.</p>'+
+  (RP.err?'<p class="ec-err">'+esc(RP.err)+'</p>':'')+(r===null&&!RP.err?'<p class="rse-note">جاري التحميل…</p>':'')+
+  (r?'<div class="ec-filters"><label>الساعة <select data-ec-rhour data-ss-off>'+Array.from({length:24},function(_,h){return '<option value="'+h+'"'+(h===+r.hour?' selected':'')+'>'+esc(hourLabel(h))+'</option>';}).join('')+'</select></label>'+(r.enabled?chip('شغّال','ok'):chip('واقف','late'))+(+r.linked?'':' '+chip('مفيش إيميل مربوط لسه','g'))+'</div>':'')+
+  (rs.length?'<ul class="ec-list ec-msgs">'+rs.map(function(x){return '<li><button type="button" class="ec-msg-row" data-ec-report="'+esc(x.id)+'"><span>'+ld(x.day)+' · '+esc(x.summary||'')+'</span><span>'+chip((+x.items)+' بند',+x.items?'me':'g')+(x.error?' '+chip('فيه مشكلة','bad'):'')+'</span></button></li>';}).join('')+'</ul>':(r?'<p class="ec-help">لسه مفيش تقارير.</p>':''))+'</section>';}
+function loadReports(box){if(!isSA())return Promise.resolve();return rrpc('list').then(function(x){RP.data=x;RP.err='';},function(e){RP.err=(e&&e.message)||'تعذر تحميل التقارير';}).then(function(){var sec=box&&box.querySelector('[data-ec-part="reports"]');if(sec){sec.outerHTML=reportsHtml();wireReports(box);}});}
+function openReport(id){return rrpc('get',{id:id}).then(function(r){if(!r)throw new Error('التقرير مش موجود');
+  var secs=(r.sections||[]).filter(function(x){return (x.items||[]).length;});
+  var body='<p class="rse-intro" data-wide>'+ld(r.report_day)+' — '+esc(r.summary||'')+' <small>('+(+r.mail_count)+' إيميل اتقرا)</small></p>'+(r.error?'<p class="ec-err" data-wide>'+esc(r.error)+'</p>':'')+
+   (secs.length?secs.map(function(x){return '<div data-wide class="ec-rsec"><h4>'+esc(x.title)+'</h4><ul class="ec-list">'+x.items.map(function(it){return '<li><span><b>'+esc(it.title)+'</b>'+(it.recorded?' '+chip('اتسجلت','ok'):'')+(it.due_date?' '+chip('الاستحقاق \u200E'+it.due_date+'\u200E','late'):'')+'<br><small>'+esc(it.detail||'')+'</small></span>'+(it.link?'<a class="btn sm" href="'+esc(it.link)+'" target="_blank" rel="noopener">افتح في جيميل</a>':'')+'</li>';}).join('')+'</ul></div>';}).join(''):'<p class="ec-help" data-wide>مفيش حاجة محتاجة انتباهك في التقرير ده.</p>');
+  modal('التقرير اليومي — \u200E'+r.report_day+'\u200E',body,null,null,true);},function(e){toast((e&&e.message)||'تعذر','error');});}
+function wireReports(box){
+ var rn=box.querySelector('[data-ec-rnow]');if(rn)rn.onclick=function(){rn.disabled=true;rn.textContent='بيكتب التقرير…';gfn({action:'report_now'}).then(function(){toast('التقرير اتعمل');loadReports(box);},function(e){rn.disabled=false;rn.textContent='اعمل تقرير النهارده دلوقتي';toast((e&&e.message)||'تعذر','error');});};
+ var rt=box.querySelector('[data-ec-rtoggle]');if(rt)rt.onclick=function(){rt.disabled=true;rrpc('settings',{enabled:rt.getAttribute('data-on')==='1'}).then(function(){toast('اتغيّر');loadReports(box);},function(e){rt.disabled=false;toast((e&&e.message)||'تعذر','error');});};
+ var rh=box.querySelector('[data-ec-rhour]');if(rh)rh.onchange=function(){rrpc('settings',{hour:+rh.value}).then(function(){toast('الساعة اتغيّرت');loadReports(box);},function(e){toast((e&&e.message)||'تعذر','error');});};
+ box.querySelectorAll('[data-ec-report]').forEach(function(b){b.onclick=function(){openReport(b.getAttribute('data-ec-report'));};});
+}
+
 function wire(box){
  var q=function(s){return box.querySelector(s);},all=function(s,f){box.querySelectorAll(s).forEach(f);};
  var sb=q('[data-ec-sync]');if(sb)sb.onclick=function(){sync(box,sb);};
  wireMessages(box);
+ wireGmail(box);
+ wireReports(box);
  var pp=q('[data-ec-pay-partner]');if(pp)pp.onclick=function(){payPartner(box);};
  all('[data-ec-pp-ok]',function(b){b.onclick=function(){b.disabled=true;review(box,'pay_partner_review',b.getAttribute('data-ec-pp-ok'),true);};});
  all('[data-ec-pp-no]',function(b){b.onclick=function(){review(box,'pay_partner_review',b.getAttribute('data-ec-pp-no'),false);};});
@@ -272,5 +335,5 @@ var prior=w.SSMPDFinanceControls;
 if(prior&&prior.panel){w.SSMPDFinanceControls=Object.assign({},prior,{panel:function(tab,dd,h){if(tab!=='expenses-claims')return prior.panel(tab,dd,h);
  if(!allowedRoles())return '<p class="ec-err">«مصروفات ومطالبات» للمالك والمدير المالي والسوبر أدمن بس.</p>';
  setTimeout(fill,0);return '<div class="rse ec-host" data-expenses-claims><p class="rse-note">جاري التحميل…</p></div>';}});}
-w.SSMPDExpensesClaims={load:load,allowed:allowedRoles,openCapture:function(){return openCapture();},_t:{panelHtml:panelHtml,auditBody:auditBody,xls:xls,state:S,messages:M}};
+w.SSMPDExpensesClaims={load:load,allowed:allowedRoles,openCapture:function(){return openCapture();},openReport:openReport,_t:{panelHtml:panelHtml,auditBody:auditBody,xls:xls,state:S,messages:M}};
 })(window,document);

@@ -42,6 +42,31 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
     claim_payments: cpays.map(z => Object.assign({}, z, { mine: z.by === me })), outbox_pending: 1 });
   const ALLOWED = ['financial_manager', 'super_admin'];
   const caps = [], mcalls = []; let retention = 180;
+  const rcalls = [], rset = { enabled: true, hour: 9 };
+  const rep1 = { id: 'rp1', report_day: '2026-12-01', mail_count: 4, summary: 'فاتورة CliniDo ورسالة محتاجة رد', error: null,
+    sections: [{ key: 'money', title: 'فواتير وسحوبات ومطالبات', items: [{ title: 'فاتورة CliniDo 900001', detail: '2,525 — الاستحقاق 8 ديسمبر', due_date: '2026-12-08', recorded: false, link: 'https://mail.google.com/r1' }] },
+      { key: 'reply', title: 'محتاجة رد أو قرار منك', items: [] }] };
+  const rserver = (a, p) => { if (role !== 'super_admin') { const e = new Error('للمالك بس'); e.code = '42501'; throw e; }
+    if (a === 'list') return { enabled: rset.enabled, hour: rset.hour, linked: 1, reports: [{ id: 'rp1', day: '2026-12-01', mails: 4, items: 1, summary: rep1.summary }] };
+    if (a === 'get') return rep1;
+    if (a === 'settings') { if (p.enabled !== undefined) rset.enabled = p.enabled; if (p.hour !== undefined) rset.hour = p.hour; return rset; }
+    throw new Error('unknown ' + a); };
+  const gcalls = [], gacc = [{ id: 'ga1', kind: 'personal', email: 'owner@example.com', senders: ['facebookmail.com'], status: 'linked', last_sync_at: '2026-12-01T12:00:00Z', count: 3 },
+    { id: 'ga2', kind: 'center', email: null, senders: ['clinido'], status: 'not_linked', count: 0 }];
+  const gmsgs = [{ id: 'gm1', kind: 'card_charge', account: 'personal', from: 'Meta', subject: 'Your receipt', sent_at: '2026-12-01T10:00:00Z', rows: 1, link: 'https://mail.google.com/x' },
+    { id: 'gm2', kind: 'claim', account: 'center', from: 'CliniDo', subject: 'Invoice 900001', sent_at: '2026-12-01T09:00:00Z', rows: 5, link: 'https://mail.google.com/y' }];
+  const gserver = (a, p) => {
+    if (!ALLOWED.includes(role)) { const e = new Error('ممنوع'); e.code = '42501'; throw e; }
+    const sa = role === 'super_admin';
+    if (a === 'list') return { can_manage: sa, accounts: gacc.filter(x => sa || x.kind === 'center'), messages: gmsgs.filter(x => sa || x.account === 'center') };
+    if (a === 'message') { const m = gmsgs.find(x => x.id === p.id); if (!sa && m.account !== 'center') throw new Error('ممنوع'); return Object.assign({ raw_text: 'نص الإيميل التجريبي', extracted: { summary: 'إيصال' } }, m); }
+    if (!sa) { const e = new Error('للمالك بس'); e.code = '42501'; throw e; }
+    const acc = gacc.find(x => x.kind === p.kind);
+    if (a === 'senders') { acc.senders = p.senders; return { ok: true }; }
+    if (a === 'pause') { acc.status = p.on ? 'paused' : 'linked'; return { ok: true }; }
+    if (a === 'unlink') { acc.status = 'not_linked'; acc.email = null; return { ok: true }; }
+    throw new Error('unknown ' + a);
+  };
   const mserver = (a, p) => {
     if (!ALLOWED.includes(role)) { const e = new Error('ممنوع'); e.code = '42501'; throw e; }
     if (a === 'list') return { retention_days: retention, can_edit_retention: role === 'super_admin', captures: caps.slice() };
@@ -72,10 +97,15 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   const invokes = [];
   w.URL.createObjectURL = () => 'blob:x';
   w.SSMPDDb = { client: {
-    rpc: async (n, a) => { if (n === 'clinic_finance_expenses_messages') { mcalls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); try { return { data: mserver(a.p_action, a.p) }; } catch (e) { return { error: e }; } }
+    rpc: async (n, a) => { if (n === 'clinic_finance_expenses_reports') { rcalls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); try { return { data: rserver(a.p_action, a.p) }; } catch (e) { return { error: e }; } }
+      if (n === 'clinic_finance_expenses_gmail') { gcalls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); try { return { data: gserver(a.p_action, a.p) }; } catch (e) { return { error: e }; } }
+      if (n === 'clinic_finance_expenses_messages') { mcalls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); try { return { data: mserver(a.p_action, a.p) }; } catch (e) { return { error: e }; } }
       calls.push([role, a.p_action, JSON.parse(JSON.stringify(a.p))]); assert.equal(n, 'clinic_finance_expenses_claims');
       try { return { data: server(a.p_action, a.p) }; } catch (e) { return { error: e }; } },
     functions: { invoke: async (n, o) => { invokes.push([role, n, o && o.body]);
+      if (n === 'ec-gmail') { if (o.body.action === 'auth_url') return role === 'super_admin' ? { data: { url: 'https://accounts.google.com/o/oauth2/v2/auth?x' } } : { data: { error: 'ربط الإيميل للمالك' } };
+        if (o.body.action === 'report_now') return role === 'super_admin' ? { data: { report: { ran: true, mails: 4 } } } : { data: { error: 'للمالك بس' } };
+        return { data: { gmail: [{ kind: 'center', read: 2, rows: 3 }] } }; }
       if (n === 'ec-message') { if (!ALLOWED.includes(role)) return { data: { error: 'مفيش صلاحية' } };
         if (o.body.action === 'original') return { data: { url: 'https://signed.example/x' } };
         return { data: { id: 'cap' + (caps.length + 1), raw_text: o.body.text || 'OCR النص الكامل', model: 'claude-haiku-5-5', same_file_saved_before: null,
@@ -193,6 +223,42 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   role = 'reception'; me = 'rc'; const rr = await w.SSMPDDb.client.functions.invoke('ec-message', { body: { action: 'extract', kind: 'text', text: 'xxxxxxxxxxxx' } }); assert.match(rr.data.error, /مفيش صلاحية/);
   assert.equal(typeof w.SSMPDExpensesClaims.openCapture, 'function');
   const drw = fs.readFileSync('assets/js/reception/reception-drawer.js', 'utf8'); assert.match(drw, /\['ecmsg','إضافة سحبة من رسالة'/); assert.match(drw, /function ecOnly\(a\)/);
+
+  // ---- PR3 «الإيميلات المربوطة»: FM sees the centre mailbox only and reads now; the owner (SA) links / pauses / edits senders / unlinks
+  role = 'financial_manager'; me = 'fm'; box = await open(); await tick(); await tick(); box = d.querySelector('[data-expenses-claims]');
+  let gsec = box.querySelector('[data-ec-part="gmail"]');
+  assert.match(gsec.textContent, /إيميل المركز/); assert.ok(!/إيميل محمد/.test(gsec.textContent), 'FM never sees the personal mailbox');
+  assert.ok(!gsec.querySelector('[data-ec-glink],[data-ec-gunlink],[data-ec-gsenders]'), 'FM cannot link / unlink / edit');
+  gsec.querySelector('[data-ec-gmsg="gm2"]').click(); await tick(); await tick(); assert.match(modal().textContent, /نص الإيميل التجريبي/); assert.ok(modal().querySelector('a[href="https://mail.google.com/y"]')); await x();
+  gsec.querySelector('[data-ec-gsync]').click(); await tick(); await tick(); assert.deepEqual(JSON.parse(JSON.stringify(invokes.filter(i => i[1] === 'ec-gmail').pop())), ['financial_manager', 'ec-gmail', { action: 'sync_now' }]);
+  role = 'super_admin'; me = 'sa'; box = await open(); await tick(); await tick(); box = d.querySelector('[data-expenses-claims]'); gsec = box.querySelector('[data-ec-part="gmail"]');
+  assert.match(gsec.textContent, /إيميل محمد \(الشخصي\)/);
+  let went = null; w.location.assign = u => { went = u; };
+  gsec.querySelector('[data-ec-glink="center"]').click(); await tick(); await tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(invokes.filter(i => i[1] === 'ec-gmail').pop()[2])), { action: 'auth_url', kind: 'center' });
+  gsec.querySelector('[data-ec-gpause="personal"]').click(); await tick(); await tick(); assert.equal(gacc[0].status, 'paused');
+  box = d.querySelector('[data-expenses-claims]'); gsec = box.querySelector('[data-ec-part="gmail"]');
+  gsec.querySelector('[data-ec-gsenders="personal"]').click(); await tick(); await submit({ senders: 'facebookmail.com\npayments-noreply@google.com\n' });
+  assert.deepEqual(JSON.parse(JSON.stringify(gacc[0].senders)), ['facebookmail.com', 'payments-noreply@google.com']);
+  box = d.querySelector('[data-expenses-claims]'); gsec = box.querySelector('[data-ec-part="gmail"]');
+  gsec.querySelector('[data-ec-gunlink="personal"]').click(); await tick(); await tick(); assert.equal(gacc[0].status, 'not_linked');
+  assert.deepEqual(gcalls.filter(c => c[0] === 'super_admin' && c[1] !== 'list' && c[1] !== 'message').map(c => c[1]), ['pause', 'senders', 'unlink']);
+
+  // ---- PR4 «التقارير اليومية»: the owner (SA) only — FM never sees the section
+  role = 'financial_manager'; me = 'fm'; box = await open(); await tick(); await tick(); box = d.querySelector('[data-expenses-claims]');
+  assert.ok(!box.querySelector('[data-ec-part="reports"]'), 'FM never sees the daily reports');
+  role = 'super_admin'; me = 'sa'; box = await open(); await tick(); await tick(); box = d.querySelector('[data-expenses-claims]');
+  let rsec = box.querySelector('[data-ec-part="reports"]'); assert.match(rsec.textContent, /9:00 الصبح/);
+  rsec.querySelector('[data-ec-rnow]').click(); await tick(); await tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(invokes.filter(i => i[1] === 'ec-gmail').pop()[2])), { action: 'report_now' });
+  box = d.querySelector('[data-expenses-claims]'); rsec = box.querySelector('[data-ec-part="reports"]');
+  rsec.querySelector('[data-ec-rtoggle]').click(); await tick(); await tick(); assert.equal(rset.enabled, false);
+  box = d.querySelector('[data-expenses-claims]'); rsec = box.querySelector('[data-ec-part="reports"]'); assert.match(rsec.querySelector('[data-ec-rtoggle]').textContent, /شغّل التقرير/);
+  const hs = rsec.querySelector('[data-ec-rhour]'); hs.value = '7'; hs.onchange(); await tick(); await tick(); assert.equal(rset.hour, 7);
+  box = d.querySelector('[data-expenses-claims]'); box.querySelector('[data-ec-report="rp1"]').click(); await tick(); await tick();
+  let rm = modal(); assert.match(rm.textContent, /فاتورة CliniDo 900001/); assert.ok(rm.querySelector('a[href="https://mail.google.com/r1"]')); assert.ok(!/محتاجة رد أو قرار منك/.test(rm.textContent), 'empty sections hidden');
+  await x();
+  await w.SSMPDExpensesClaims.openReport('rp1'); await tick(); assert.match(modal().textContent, /التقرير اليومي — \u200E2026-12-01/); await x();
 
   // ---- wiring: listed only for the two roles, loads before finance-cash, cache stamps, help article
   const fc = fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8');

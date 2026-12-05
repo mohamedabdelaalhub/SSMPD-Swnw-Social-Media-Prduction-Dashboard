@@ -1,6 +1,9 @@
 // Owner 2026-11-23 «طبقه»: nursing presence from HR attendance (no grace), automatic re-routing of physio / dental cases to general
 // nursing, cases general nursing already started stay with it after the section nurse clocks in, staff_today board, manual absence gone.
 // Boots like tests/doctor-assistant-nursing-sql.cjs (same chain up to the nursing screen) + stub HR attendance, then applies 20261122310000.
+// One fixed today (12:00 Cairo) for this process and its PGlite: the bookings sit at today 00:01 and the clock-ins at
+// now()-3s, which only both fall on «today» away from midnight (it failed when started 21:59:58–22:02 UTC).
+require('./helpers/fixed-day.cjs');
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const da=fs.readFileSync(path.join(__dirname,'doctor-assistant-nursing-sql.cjs'),'utf8');
 const head=da.slice(0,da.indexOf('const body=`'));

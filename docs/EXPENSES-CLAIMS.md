@@ -62,3 +62,42 @@ Kept forever per capture: every field read, the full raw text / OCR, who saved i
 The original (text file or picture) lives in the private bucket `ec-message-originals` (no storage policy: service role only) until
 `ec_settings.message_retention_days` (180 by default, super admin changes it). Drafts never saved are removed after 2 days.
 The SQL rollback leaves this bucket in place, empty: the server refuses direct deletes on storage tables (`storage.protect_delete`), so the bucket is removed with the Storage API if needed.
+
+## PR3 — «الإيميلات المربوطة» (read only)
+| Piece | File |
+|---|---|
+| DB (2 mailboxes + sender filters, OAuth nonces, kept mails, vault tokens, screen API) | `supabase/migrations/20261201170000_finance_expenses_gmail.sql` (+ rollback) |
+| Link (owner) / Google callback / «اقرا دلوقتي» | `supabase/functions/ec-gmail/` |
+| The reader (sender-only query, text, PDF invoice → Claude Haiku 5.5, raw rows) | `supabase/functions/_shared/ec-gmail.ts` (also called hourly by `ec-sync`) |
+| Tests | `tests/expenses-claims-dom.cjs` (PR3 part), `tests/ec-gmail-edge.cjs`, `tests/finance-expenses-gmail-live-rollback.sql` |
+
+* Scope `gmail.readonly` only — the code never calls modify / trash / send. Only the account's senders are queried, and each mail's From is
+  checked again. Personal: Meta + Google Ads / Payments receipts. Centre: the booking platforms. Up to 10 new mails per mailbox per run.
+* The refresh token is stored only in the vault (`swnw_ec_gmail_<account id>`); «افصل» deletes it. Kept per mail: message-id, sender,
+  subject, date, plain text (≤ 60,000 chars, no attachments), what was extracted, link to Gmail. A PDF invoice ≤ 3 MB of a platform is
+  sent to Claude to read the cases and is not stored.
+* The super admin (owner) sees both mailboxes; the financial manager only the centre's. Linking / senders / pause / unlink: super admin.
+
+### New secrets (owner approval at apply time)
+`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` on the edge functions (`ec-gmail`, `ec-sync`). Optional `DASHBOARD_URL`.
+
+### Owner steps — عمل مفتاح جوجل (مرة واحدة، من حساب المركز)
+1. افتح console.cloud.google.com بحساب المركز ← اعمل Project جديد باسم «Swnw Dashboard Mail».
+2. «APIs & Services» ← «Library» ← دوّر على «Gmail API» ← «Enable».
+3. «OAuth consent screen»: النوع External، اسم التطبيق «Swnw Dashboard»، إيميل الدعم إيميل المركز. في «Scopes» ضيف `gmail.readonly` بس. في «Test users» ضيف إيميلك وإيميل المركز.
+4. بعد ما تخلص دوس «Publish app» (In production)؛ جوجل هيقول إن التطبيق مش متراجع — ده عادي لاستخدامنا إحنا بس. لو سبته «Testing» الربط هيقف كل 7 أيام.
+5. «Credentials» ← «Create credentials» ← «OAuth client ID» ← النوع «Web application». في «Authorized redirect URIs» حط:
+   `https://api.swnwclinics.com/functions/v1/ec-gmail`
+6. هيطلعلك Client ID و Client secret — ما تبعتهمش في الشات. الشات الرئيسي هيقولك تحطهم فين على السيرفر بعد موافقتك.
+7. بعدها من «مصروفات ومطالبات» ← «الإيميلات المربوطة» دوس «اربط» لكل إيميل، وادخل بنفسك ووافق على «قراية الإيميل».
+
+## PR4 — «التقرير اليومي من الإيميلين» (owner only)
+| Piece | File |
+|---|---|
+| DB (settings on/off + hour, reports archive, owner inbox notice merged into `personal_home_inbox`) | `supabase/migrations/20261201180000_finance_expenses_daily_report.sql` (+ rollback) |
+| Generator (last 24 h, no Spam / Promotions / Social, ≤ 1500 chars per mail to Claude Haiku 5.5, only the report stored) | `supabase/functions/_shared/ec-daily-report.ts` |
+| Hourly check in Cairo time (`ec-sync`) + «اعمل تقرير النهارده دلوقتي» (`ec-gmail` report_now, super admin) | `ec-sync`, `ec-gmail` |
+| Tests | `tests/expenses-claims-dom.cjs` (PR4 part), `tests/ec-daily-report-edge.cjs`, `tests/finance-expenses-daily-report-live-rollback.sql` |
+
+No new secret (uses PR3's Google client and the vault tokens). Model override: `CLAUDE_MODEL_EC_DAILY_REPORT`.
+The notice opens the report directly (`app.js` → `SSMPDExpensesClaims.openReport`). Only the super admin sees reports, settings and the notice.
