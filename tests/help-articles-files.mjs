@@ -6,7 +6,7 @@
 // main byte for byte, a new article lands after the last one of its tab (CLAUDE.md rule 13, now automatic), a direct edit
 // fails with the new way and is never dropped by --write, and the workflows rebuild it.
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, cpSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdtempSync, cpSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { sources, build, check, order, versionOf, importPlan, OUT, SRC } from '../scripts/build-help-data.mjs';
@@ -140,6 +140,38 @@ for (const [k, text] of Object.entries(cases)) {
     assert.deepEqual(JSON.parse(readFileSync(t + '/' + a2.file, 'utf8')), edited, 'left untouched');
   }
 }
+// Any file name, not only NNNN-…: an imported "~" article or a new-style field entry edited by a later PR keeps its edit and
+// is not imported a second time (HR chat 2026-12-05, the same gap in owner decisions).
+{
+  const gitRepo = () => {
+    const t = tmpRepo(); writeFileSync(t + '/' + OUT, onDisk);
+    const g = (...x) => execFileSync('git', x, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+    g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base'); return { t, g };
+  };
+  const names = t => ['articles', 'fields'].flatMap(k => readdirSync(t + '/' + SRC + '/' + k)).sort().join();
+  const tildeArticle = src.articles.find(a => a.name.includes('~'));
+  const cases2 = [['new-style field entry', t => {
+    const f = SRC + '/fields/' + f2.obj.article + '-zz-test.json';
+    writeFileSync(t + '/' + f, JSON.stringify({ match: 'خانة تجربة', title: 'خانة تجربة', text: 'قبل', article: f2.obj.article }, null, 2) + '\n');
+    return { f, build: true, edit: o => ({ ...o, text: 'بعد التعديل في PR' }) };
+  }]];
+  if (tildeArticle) cases2.push(['imported ~ article', () => ({ f: tildeArticle.file, edit: o => ({ ...o, title: 'عنوان بعد التعديل في PR' }) })]);
+  for (const [label, setup] of cases2) {
+    const { t, g } = gitRepo();
+    const { f, build, edit } = setup(t);
+    if (build) { execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' }); g('add', '.'); g('commit', '-qm', 'built'); }
+    const before = names(t), now = edit(JSON.parse(readFileSync(t + '/' + f, 'utf8')));
+    writeFileSync(t + '/' + f, JSON.stringify(now, null, 2) + '\n'); g('commit', '-qam', 'a PR edits ' + f);
+    const out = execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { encoding: 'utf8' });
+    assert.doesNotMatch(out, /imported an entry/, label + ': ' + out);
+    assert.equal(names(t), before, label + ': no new file');
+    assert.deepEqual(JSON.parse(readFileSync(t + '/' + f, 'utf8')), now, label + ': the edit is kept');
+    const ctx = {}; new Function('window', readFileSync(t + '/' + OUT, 'utf8'))(ctx);
+    const all = [...ctx.SSMPDHelpData.articles, ...ctx.SSMPDHelpData.fields].map(o => JSON.stringify(o));
+    assert.equal(all.filter(x => x === JSON.stringify(now)).length, 1, label + ': in ' + OUT + ' once');
+  }
+}
+
 // the guard and the workflows
 assert.deepEqual(offenders(['assets/help/articles/x.json', 'docs/owner-decisions/02-work-and-accounts/2026-12-05-x.md', 'tests/a.cjs']), []);
 assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED), 'a PR whose base has the split may not edit the generated files');

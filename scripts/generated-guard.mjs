@@ -30,7 +30,7 @@ const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.
 if (isMain) {
   const i = process.argv.indexOf('--base');
   if (i < 0 || !process.argv[i + 1]) { console.error('usage: node scripts/generated-guard.mjs --base <git-ref>'); process.exit(2); }
-  const changed = execFileSync('git', ['diff', '--name-only', process.argv[i + 1] + '...HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const changed = execFileSync('git', ['diff', '--name-only', process.argv[i + 1] + '...HEAD'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
   const mb = execFileSync('git', ['merge-base', process.argv[i + 1], 'HEAD'], { encoding: 'utf8' }).trim();
   const atBase = marker => { if (!marker) return true; try { execFileSync('git', ['cat-file', '-e', mb + ':' + marker], { stdio: 'ignore' }); return true; } catch { return false; } };
   const old = changed.filter(f => GENERATED[f] && !atBase(SPLIT_MARKER[f]));
