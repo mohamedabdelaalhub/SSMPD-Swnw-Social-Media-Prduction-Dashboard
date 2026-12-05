@@ -196,3 +196,5 @@
 /* owner 2026-11-30 «استخدم الدرجة المعتمدة»: «اصرف» is the approved positive green (--c-positive) in every state; hover / focus / active only darken it */
 .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active),.acs-main .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active),#view-container .dav2 .btn.btn-primary.dav2-pay:is(:hover,:focus-visible,:active){background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;color:#fff!important;filter:brightness(.9);background-image:none!important}
 #view-container .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;background-image:none!important}
+/* owner 2026-12-04: contracts the owner approved himself (exception to maker≠checker) */
+.dc-pill.dc-owner{background:#FDE7DD;color:#B43F12}.dc-owner-note{border-inline-start:3px solid #F15A22;padding-inline-start:8px}

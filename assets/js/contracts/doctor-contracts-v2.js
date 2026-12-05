@@ -63,7 +63,7 @@
   function nextStep(x, d, b) {
     if (x.kind === 'nocontract') return d.can_create ? b('doctor-contract-for', x.person, '＋ إضافة عقد').replace('btn ghost sm', 'btn btn-primary sm dcv2-go o') : '';
     if (x.kind === 'pending') {
-      var mine = x.pending.filter(function (c) { return c.created_by !== d.me; });
+      var mine = x.pending.filter(function (c) { return (c.created_by !== d.me || d.owner_override); });
       if (d.can_review && mine.length > 1) return b('doctor-contracts-review-all', x.key, 'مراجعة ' + mine.length + ' عقود').replace('btn ghost sm', 'btn btn-primary sm dcv2-go');
       if (d.can_review && mine.length === 1) return b('doctor-contract-review', mine[0].id, 'مراجعة العقد').replace('btn ghost sm', 'btn btn-primary sm dcv2-go');
     }
@@ -80,7 +80,7 @@
     if (x.kind === 'nocontract') { if (d.can_create) items.push(b('doctor-contract-for', x.person, 'إعداد عقد')); }
     else {
       if (d.can_create || d.can_review) { items.push(b('doctor-statement', x.key, 'كشف الحساب')); items.push(b('contract-marketing', x.cs[0].id, 'الصورة والنشر')); }
-      var pend = d.can_review ? x.pending.filter(function (c) { return c.created_by !== d.me; }) : [];
+      var pend = d.can_review ? x.pending.filter(function (c) { return (c.created_by !== d.me || d.owner_override); }) : [];
       if (pend.length > 1) items.push(b('doctor-contracts-review-all', x.key, 'مراجعة كل المعلّق (' + pend.length + ')'));
       if (d.can_create) sendGroups(x).forEach(function (g, i, a) { items.push(b('contract-signature-send', g[0].id, 'إرسال للتوقيع' + (a.length > 1 ? ' (' + g[0].reference + ')' : ''))); });
       var info = sigInfo(), cc = info && info.consents && info.consents[x.key];
@@ -99,13 +99,15 @@
       (s.state !== 'accepted' ? '<small class="dcv2-sub">' + h.esc(t) + '</small>' : '') +
       (s.acceptance_id && s.state === 'accepted' ? ' ' + h.btn('contract-signed-view', s.acceptance_id, 'عرض الموقّع') : '');
   }
+  /* owner 2026-12-04: a contract the owner approved himself (exception to maker≠checker) carries a visible badge, read from the server's note */
+  function ownerMark(c) { var t = String(c.review_note || '') + ' ' + String(c.end_reason || ''); return t.indexOf('اعتماد استثنائي من المالك') >= 0 ? ' <span class="dc-pill dc-owner" data-dc-owner-override title="اعتمده المالك بنفسه — استثناء من قاعدة إن اللي بيسجّل مايعتمدش">اعتماد استثنائي من المالك</span>' : ''; }
   function contractCmds(c, d, b, list) {
     var k = K(), g = k.groupOf ? k.groupOf(c, list) : [];
     if (c.status === 'pending') {
-      if (d.can_review && c.created_by !== d.me) return b('doctor-contract-review', c.id, 'مراجعة العقد') + (g.length > 1 ? ' ' + b('doctor-contract-review-batch', c.id, 'مراجعة المجموعة (' + g.length + ')') : '');
+      if (d.can_review && (c.created_by !== d.me || d.owner_override)) return b('doctor-contract-review', c.id, 'مراجعة العقد') + (g.length > 1 ? ' ' + b('doctor-contract-review-batch', c.id, 'مراجعة المجموعة (' + g.length + ')') : '');
       return '<small class="dcv2-sub">' + (c.created_by === d.me ? 'بانتظار مراجعة حساب آخر' : 'تحتاج صلاحية المراجعة') + '</small>';
     }
-    if (c.end_request_last_day) return '<small class="dcv2-sub">طلب إنهاء — آخر يوم ' + c.end_request_last_day + '</small> ' + (d.can_review && c.end_requested_by !== d.me ? b('doctor-contract-end-review', c.id, 'مراجعة طلب الإنهاء') : '<small class="dcv2-sub">' + (c.end_requested_by === d.me ? 'بانتظار مراجعة حساب آخر' : 'تحتاج صلاحية المراجعة') + '</small>');
+    if (c.end_request_last_day) return '<small class="dcv2-sub">طلب إنهاء — آخر يوم ' + c.end_request_last_day + '</small> ' + (d.can_review && (c.end_requested_by !== d.me || d.owner_override) ? b('doctor-contract-end-review', c.id, 'مراجعة طلب الإنهاء') : '<small class="dcv2-sub">' + (c.end_requested_by === d.me ? 'بانتظار مراجعة حساب آخر' : 'تحتاج صلاحية المراجعة') + '</small>');
     if (c.status === 'active' && d.can_create) {
       var info = sigInfo(), s = info && info.contracts && info.contracts[c.id], send = info && (!s || s.state !== 'accepted') && !c.ended_at ? b('contract-signature-send', c.id, 'إرسال للتوقيع') + ' ' : '';
       return send + '<details class="dcv2-more"><summary aria-label="أوامر العقد">⋯</summary><div class="dcv2-menu">' + b('doctor-contract-revise', c.id, 'تعديل العقد') + (c.ended_at ? '' : b('doctor-contract-end', c.id, 'إنهاء العقد').replace('class="btn ghost sm"', 'class="btn ghost sm dc-danger"')) + '</div></details>';
@@ -122,7 +124,7 @@
       var st = k.dcState(c, today);
       return '<tr data-dcv2-c="' + e(c.id) + '"><td data-th="الخدمة / القسم">' + k.scopeHtml(c.service_scope, e) + (c.supersedes ? ' <small class="dcv2-sub">(إصدار معدّل)</small>' : '') + (c.ended_at ? ' <small class="dcv2-sub">(اتنهى بقرار — ' + e(c.end_reason || '') + ')</small>' : '') + '</td>' +
         '<td data-th="النسبة">' + k.feeText(c, m) + '<small class="dcv2-sub">' + e((k.basis[c.basis] || '') + (c.deduction && c.deduction !== 'none' ? ' · ' + (k.deduct[c.deduction] || '') : '')) + '</small></td>' +
-        '<td data-th="من">' + e(k.dcDate(c.valid_from)) + '</td><td data-th="إلى">' + e(k.dcDate(c.valid_to)) + '<span class="dc-pill dc-' + st[2] + '" data-dc-state="' + st[0] + '">' + e(st[1]) + '</span></td>' +
+        '<td data-th="من">' + e(k.dcDate(c.valid_from)) + '</td><td data-th="إلى">' + e(k.dcDate(c.valid_to)) + '<span class="dc-pill dc-' + st[2] + '" data-dc-state="' + st[0] + '">' + e(st[1]) + '</span>' + ownerMark(c) + '</td>' +
         '<td data-th="التوقيع">' + (c.status === 'active' && !c.ended_at ? sigCell(c, h) : '—') + '</td><td class="dcv2-cmds" data-th="الأوامر">' + contractCmds(c, d, b, all) + '</td></tr>';
     };
     var head = '<thead><tr><th>الخدمة / القسم</th><th>النسبة</th><th>من</th><th>إلى</th><th>التوقيع</th><th>الأوامر</th></tr></thead>';
@@ -164,7 +166,7 @@
         '<div class="dcv2-act">' + nextStep(x, d, b) + moreMenu(x, d, b) + '</div><span class="dcv2-chev" aria-hidden="true">‹</span></div>' + (open ? detail(x, d, h) : '') + '</div>';
     }).join('');
     var bulk = '';
-    if (d.can_review) { var n = 0, docs = {}; (d.doctor_contracts || []).forEach(function (c) { if (c.status === 'pending' && c.created_by !== d.me && testKeys().indexOf(c.doctor_key) < 0) { n++; docs[c.doctor_key] = 1; } });
+    if (d.can_review) { var n = 0, docs = {}; (d.doctor_contracts || []).forEach(function (c) { if (c.status === 'pending' && (c.created_by !== d.me || d.owner_override) && testKeys().indexOf(c.doctor_key) < 0) { n++; docs[c.doctor_key] = 1; } });
       if (n > 1) bulk = '<div class="dcu-bulk" data-dcu-bulk><span><b>' + n + ' ' + (n > 10 ? 'عقد' : 'عقود') + '</b> محتاجين اعتمادك — من ' + Object.keys(docs).length + ' دكتور</span>' + b('doctor-contracts-review-everyone', 'all', 'مراجعة كل المعلّق (' + n + ')') + '</div>'; }
     var c = d.doctor_contracts_counts, foot = '<p class="dcv2-foot" data-dc-total>عرض ' + page.length + ' من ' + shown.length + ' دكتور' + (c && c.total != null ? ' · ' + c.total + ' عقد من السيرفر بالعدد الحقيقي' : '') +
       (c && (c.truncated || (d.doctor_contracts || []).length < c.total) ? ' — <b>مش كلهم ظاهرين، حدّث الصفحة</b>' : '') + '</p>';
