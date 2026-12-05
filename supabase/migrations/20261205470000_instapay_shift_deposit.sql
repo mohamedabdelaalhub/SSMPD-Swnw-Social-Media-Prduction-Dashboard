@@ -207,6 +207,8 @@ begin
     me := clinic_finance.booking_access('create');
     select * into s from clinic_finance.shifts where cashier_id = me and status = 'open' and not is_main order by opened_at desc limit 1;
     return jsonb_build_object('shift_id', s.id, 'ended', s.ended_at is not null, 'cash', case when s.id is not null then clinic_finance.cash_limit(s.id) end,
+      'register', (select r.name from clinic_finance.registers r where r.id = s.register_id), 'me', me,
+      'workspace_id', (select w.id from clinic_reception.workspaces w where w.mode = 'live' order by w.created_at limit 1),
       'accounts', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'name', x.name, 'provider', x.provider,
            'last4', clinic_finance.instapay_mask(coalesce(nullif(x.number, ''), x.ipa)), 'pay_link', x.pay_link, 'daily_limit', x.daily_limit,
            'today', (select coalesce(sum(y.amount), 0) from clinic_finance.instapay_deposits y where y.account_id = x.id and y.status <> 'not_received'

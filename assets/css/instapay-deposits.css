@@ -1,0 +1,36 @@
+/* «توريد بانستاباي» (assets/js/finance/instapay-deposits.js) — mockup docs/ui-references/mockups/shift-instapay-deposit.html */
+.ipd-modal .modal{max-width:560px;width:calc(100% - 24px)}
+.ipd-body{display:grid;gap:12px}
+.ipd-head{margin:0;font-size:14px}
+.ipd-form{display:grid;gap:10px}.ipd-form label{display:grid;gap:4px;font-size:13px;color:#5B6676}
+.ipd-form input,.ipd-form select{font:inherit;border:1px solid #C5CDDB;border-radius:10px;padding:8px 10px;background:#fff;color:#16212E}
+.ipd-field{border:0;margin:0;padding:0;display:grid;gap:6px}.ipd-field legend{font-size:13px;color:#5B6676;padding:0;margin-bottom:4px}
+.ipd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ipd-chip{display:inline-flex!important;align-items:center;gap:6px;border:1px solid #C5CDDB;border-radius:999px;padding:5px 12px;font-size:13px;color:#16212E!important;cursor:pointer;background:#fff}
+.ipd-chip:has(input:checked){background:#16212E;color:#fff!important;border-color:#16212E}.ipd-chip.own{border-color:#F15A22;color:#B8410F!important}
+.ipd-chip input{margin:0;accent-color:#0F369D}
+.ipd-owner{display:grid;gap:8px;background:#FFF4EE;border:1px solid #F8C9B3;border-radius:12px;padding:10px 12px}
+.ipd-warn{margin:0;background:#FFF4EE;border:1px solid #F8C9B3;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#B8410F}
+.ipd-acct{display:flex;gap:12px;align-items:center;border:1px solid #E3E8F2;border-radius:12px;padding:10px;flex-wrap:wrap}
+.ipd-qr{width:184px;height:184px;display:grid;place-items:center;background:#fff;border:1px solid #C5CDDB;border-radius:10px;padding:8px;flex:none}
+.ipd-qr img,.ipd-qr canvas{width:168px;height:168px}
+.ipd-noqr{font-size:12px;color:#5B6676;text-align:center}
+.ipd-meta{display:grid;gap:4px;font-size:13px;min-width:0;flex:1}.ipd-meta small{color:#5B6676}
+.ipd-acts{display:flex;gap:8px;flex-wrap:wrap}
+.ipd-status{margin:0;color:#D0402A;font-size:13px}
+.ipd-list{display:grid;gap:6px}
+.ipd-row{display:flex;align-items:center;gap:10px;border:1px solid #E3E8F2;border-radius:12px;padding:8px 12px;background:#fff}
+.ipd-row span{flex:1;min-width:0}.ipd-row small{display:block;color:#5B6676;font-size:12px}.ipd-row b{white-space:nowrap}
+.ipd-st{font-style:normal;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.ipd-st.wait{background:#FFF4EE;color:#B8410F}.ipd-st.ok{background:#E6F7F8;color:#00808A}.ipd-st.bad{background:#FCE9E6;color:#D0402A}
+.ipd-panel{display:grid;gap:14px}.ipd-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.ipd-top h3{margin:0}
+.ipd-scroll{overflow-x:auto}.ipd-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.ipd-table th,.ipd-table td{padding:8px 6px;border-bottom:1px solid #EEF1F6;text-align:right;vertical-align:middle}.ipd-table th{color:#5B6676;font-weight:400;font-size:12px}
+.ipd-link{color:#5B6676;font-size:12px}
+.ipd-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.ipd-bar label{display:grid;gap:2px;font-size:12px;color:#5B6676}
+.ipd-bar input{font:inherit;border:1px solid #C5CDDB;border-radius:10px;padding:7px 10px}.ipd-bar input[type=search]{flex:1;min-width:180px}
+.ipd-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ipd-kpi{border:1px solid #E3E8F2;border-radius:12px;padding:10px;background:#fff}
+.ipd-kpi small{display:block;color:#5B6676;font-size:12px}.ipd-kpi b{font-size:18px}
+.ipd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ipd-grid h4{margin:0 0 6px}.ipd-grid>div{display:grid;gap:6px;align-content:start}
+.ipd-check{display:flex!important;align-items:center;gap:8px}
+@media(max-width:760px){.ipd-kpis{grid-template-columns:1fr 1fr}.ipd-grid{grid-template-columns:1fr}.ipd-qr{margin:0 auto}}

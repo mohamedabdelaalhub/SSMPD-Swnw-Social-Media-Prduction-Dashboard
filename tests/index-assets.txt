@@ -56,6 +56,7 @@ assets/css/hr-presence.css
 assets/css/hr-work-schedule.css
 assets/css/i18n.css
 assets/css/indicator-reports.css
+assets/css/instapay-deposits.css
 assets/css/instinct-assistant.css
 assets/css/inventory-look.css
 assets/css/inventory.css
@@ -254,6 +255,7 @@ assets/js/finance/finance-suppliers.js
 assets/js/finance/finance-today.js
 assets/js/finance/finance-treasury.js
 assets/js/finance/fix-visit-money.js
+assets/js/finance/instapay-deposits.js
 assets/js/finance/ledger-editor.js
 assets/js/finance/main-treasury-count.js
 assets/js/finance/month-end-accounts.js
