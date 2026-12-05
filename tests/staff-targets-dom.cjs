@@ -49,7 +49,7 @@ const SHOTS = process.env.ST_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
         let due = [{ admin_id: "P1", name: "أحمد إبراهيم", dept_label: "الاستقبال", kind: "month", month: "2026-11-01", achievement: 124.5, tier: 120, pct: 5, amount: 300, status: null, reference: "INCENT-M-x" },
           { admin_id: "P3", name: "سامي", dept_label: "التمريض", kind: "month", month: "2026-11-01", achievement: 101, tier: 100, pct: 2, amount: 90, status: "pending", reference: "INCENT-M-y" }];
         const board = () => ({ month: "2026-12-01", is_approver: !!c.owner, can_settings: c.role !== "accountant", can_propose: c.role !== "accountant",
-          settings: { quiet_day_visits: null, deduction_cap_days: 2, week_calendar_days: 7, start_day: "2026-12-06", enabled_depts: ["reception", "nursing", "customer_service"], incentive_basis: "both", updated_by: null,
+          settings: { quiet_day_visits: null, deduction_cap_days: 2, week_calendar_days: 7, start_day: "2026-12-06", target_start: window.__targetStart || "2026-12-01", enabled_depts: ["reception", "nursing", "customer_service"], incentive_basis: "both", updated_by: null,
             peer_min_cases: 3, week_extra_steps: 1, incentive_month_pct: [2, 3.5, 5], incentive_year_pct: [5, 6, 7] },
           incentives_due: due.map((x) => ({ ...x })),
           depts: [
@@ -74,8 +74,10 @@ const SHOTS = process.env.ST_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
                 c.role === "reception" ? { metric: "m2", label: "صافي الربح بعد المصاريف — مبلغ التحصيل", unit: "money", actual: 38400, target: 101538, expected: 46200, state: "late", gap: 7800 }
                   : { metric: "m2", label: "صافي الربح بعد المصاريف — إيراد الخدمات", unit: "money", state: "late", achievement: 37.8, percent_only: true, expected_pct: 45 }],
               incentive_kind: a.p_period === "year" ? "year" : a.p_period === "month" ? "month" : null, salary_known: true,
+              // «التارجت من أول يناير» (owner 2026-12-05): December 2026 / the 2026 year are a trial — nothing «reached»
+              trial: true, target_start: "2027-01-01",
               incentives: a.p_period === "quarter" ? [] : a.p_period === "year" ? [{ tier: 100, pct: 5, amount: 300, reached: false }, { tier: 110, pct: 6, amount: 360, reached: false }, { tier: 120, pct: 7, amount: 420, reached: false }]
-                : [{ tier: 100, pct: 2, amount: 120, reached: true }, { tier: 110, pct: 3.5, amount: 210, reached: false }, { tier: 120, pct: 5, amount: 300, reached: false }],
+                : [{ tier: 100, pct: 2, amount: 120, reached: false, trial: true }, { tier: 110, pct: 3.5, amount: 210, reached: false }, { tier: 120, pct: 5, amount: 300, reached: false }],
               commitment: { enabled: true, quarter_start: "2026-10-01", events: [{ from: "2026-11-12", to: "2026-11-14", occurrence: 1, action: "verbal_warning", days: 0, status: "notified" },
                 { from: "2026-11-24", to: "2026-11-26", occurrence: 3, action: "deduction", days: 0.5, status: "proposed" }] } }, error: null };
           }
@@ -140,6 +142,8 @@ const SHOTS = process.env.ST_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
           const inc = await page.locator(".st-mine [data-st-incentive]").innerText();
           if (p === "year") assert(inc.includes("الحافز السنوي (نسبة من راتب آخر شهر في السنة)") && inc.includes("7% من الراتب") && inc.includes("= 420"), "yearly incentive " + tag);
           if (p === "quarter") assert(inc.includes("الحافز شهري وسنوي"), "quarter: no incentive tiers " + tag);
+          if (p !== "quarter") assert(inc.includes("فترة تجريبية: التارجت بيبدأ يتحسب من 2027-01-01") && inc.includes("مفيش حافز عن الفترة دي")
+            && await page.locator(".st-mine [data-st-incentive] .st-got").count() === 0, "trial note, nothing reached " + p + " " + tag);
         }
         assert(await page.locator(".st-mine").evaluate((d) => d.scrollWidth <= d.clientWidth + 1), "no sideways scroll in the card " + tag);
         await page.click(".st-mine [data-st-close]"); await page.waitForSelector(".st-mine", { state: "detached", timeout: 3000 });
@@ -211,8 +215,13 @@ const SHOTS = process.env.ST_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
           await page.click('[data-st-tab="incent"]'); await page.waitForSelector("[data-st-incent]");
           t = await page.locator(".st-board [data-st-pane]").innerText();
           for (const s of ["أحمد إبراهيم", "124.5% (مستوى 120%)", "5% = 300 ج.م", "اتسجّل في المرتب (مستني مراجعة)"]) assert(t.includes(s), "incentives due «" + s + "» " + tag);
+          assert.equal(await page.locator(".st-board [data-st-trial]").count(), 0, "no trial note once targets started " + tag);
           await page.click('[data-st-pay="P1"]'); await page.waitForFunction(() => !document.querySelector('[data-st-pay="P1"]'));
           assert.deepEqual(await page.evaluate(() => calls.filter((x) => x[1].p_action === "incentive_pay").map((x) => x[1].p_payload)), [{ admin_id: "P1", kind: "month", month: "2026-12-01" }], "incentive pay " + tag);
+          // before target_start the incentives tab says it is a trial month
+          await page.evaluate(() => { window.__targetStart = "2027-01-01"; }); await page.click(".st-board [data-st-month-prev]"); await page.click('[data-st-tab="incent"]');
+          await page.waitForSelector(".st-board [data-st-trial]");
+          assert((await page.locator(".st-board [data-st-trial]").innerText()).includes("فترة تجريبية: التارجت بيبدأ يتحسب من 2027-01-01، فمفيش حوافز عن الشهر ده"), "trial note on the incentives tab " + tag);
         }
         if (c.owner) {
           await page.click('[data-st-approve="T9"]'); await page.waitForFunction(() => calls.some((x) => x[0] === "report_targets_admin" && x[1].p_action === "approve"));

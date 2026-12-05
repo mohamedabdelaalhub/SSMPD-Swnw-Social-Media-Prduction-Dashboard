@@ -27,6 +27,11 @@
 --   The revenue body is patched in place (anchor matched exactly once); its previous definition is kept in
 --   public.staff_net_saved_defs for the rollback.
 -- Targets are not touched here: the owner's money targets (PR A script) now apply to the net.
+-- * «التارجت من أول يناير» (owner 2026-12-05 via main chat 7): public.staff_commitment_settings.target_start (default 2027-01-01).
+--   A period that starts before it (December 2026, the 2026 year, Q4 2026) is «تجريبي»: the numbers stay visible (net, achievement)
+--   but no incentive tier is «reached», so staff_incentives_due (and «اعتمد الحافز» / pay) has nothing for it. The monthly
+--   incentive starts with January 2027, the yearly one with the 2027 year. public.staff_targets_for_admin is rename-wrapped
+--   (→ staff_targets_for_admin_before_trial) and adds 'trial' + 'target_start'. The commitment ladder (start_day) is not touched.
 -- Rollback: supabase/rollbacks/20261205400000_staff_targets_net.rollback.sql
 begin;
 set local lock_timeout = '5s';
@@ -157,5 +162,22 @@ begin
 end $$;
 revoke all on function public.staff_net_breakdown(date) from public, anon;
 grant execute on function public.staff_net_breakdown(date) to authenticated;
+
+-- «التارجت من أول يناير»: periods before target_start are a trial (visible, no incentive)
+alter table public.staff_commitment_settings add column target_start date not null default '2027-01-01';
+alter function public.staff_targets_for_admin(uuid, text, date) rename to staff_targets_for_admin_before_trial;
+create function public.staff_targets_for_admin(p_admin uuid, p_period text default 'month', p_day date default null) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare j jsonb := public.staff_targets_for_admin_before_trial(p_admin, p_period, p_day);
+        ts date := (select target_start from public.staff_commitment_settings where id);
+begin
+  if j is null then return null; end if;
+  if (j->>'from')::date >= ts then return j || jsonb_build_object('trial', false, 'target_start', ts); end if;
+  return j || jsonb_build_object('trial', true, 'target_start', ts,
+    'incentives', coalesce((select jsonb_agg(x || jsonb_build_object('reached', false, 'trial', true) order by i)
+                              from jsonb_array_elements(j->'incentives') with ordinality e(x, i)), '[]'::jsonb));
+end $$;
+revoke all on function public.staff_targets_for_admin_before_trial(uuid, text, date), public.staff_targets_for_admin(uuid, text, date)
+  from public, anon, authenticated;
 
 commit;

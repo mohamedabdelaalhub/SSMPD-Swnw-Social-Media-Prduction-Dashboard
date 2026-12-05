@@ -4,6 +4,7 @@
 --   sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261205400000_staff_targets_net.sql > /tmp/net_body.sql
 --   psql -v ON_ERROR_STOP=1 -v body=/tmp/net_body.sql -f tests/staff-targets-net-live-rollback.sql
 -- After it is live: -v body=/dev/null.
+-- Also checks «التارجت من أول يناير»: target_start 2027-01-01, trial before it, no incentive due.
 -- Prints, for this month and last month, every reception / nursing / customer-service person with revenue: revenue (before) → net
 -- (after); the department rows of dept_net_month; then the checks (all t). Actors (no names): the owner, a reception login, a
 -- nursing login.
@@ -65,6 +66,15 @@ select 'dept_revenue_sum_' || to_char(p.month, 'YYYYMM'), bool_and(abs(s.rev - d
   join lateral clinic_finance.dept_net_month(s.month) d on d.dept = public.staff_money_dept(s.metric) group by p.month;
 insert into nx select 'counts_unchanged', public.staff_metric_actual('reception_arrivals', :'m0'::date, :'today'::date, a.id) = public.staff_metric_actual_revenue('reception_arrivals', :'m0'::date, :'today'::date, a.id), 'arrivals'
   from public.admins a where a.active and public.staff_target_dept(a.id) = 'reception' order by a.id limit 1;
+-- «التارجت من أول يناير» (owner 2026-12-05): before target_start = trial (numbers kept, nothing reached, no incentive due)
+insert into nx select 'target_start_2027', target_start = date '2027-01-01', target_start::text from public.staff_commitment_settings where id;
+insert into nx select 'trial_flag_' || g.k, bool_and(((public.staff_targets_for_admin(a.id, g.k, :'today'::date))->>'trial')::boolean
+         = ((public.staff_targets_for_admin(a.id, g.k, :'today'::date))->>'from')::date < date '2027-01-01'), count(*)::text
+  from public.admins a, (values ('month'), ('year')) g(k) where a.active and public.staff_target_dept(a.id) is not null group by g.k;
+insert into nx select 'trial_nothing_reached', not exists (select 1 from public.admins a, jsonb_array_elements(public.staff_targets_for_admin(a.id, 'month', :'today'::date)->'incentives') x
+  where a.active and public.staff_target_dept(a.id) is not null and (x->>'reached')::boolean and :'today'::date < date '2027-01-01'), 'month';
+insert into nx select 'no_incentive_due_before_jan', public.staff_incentives_due(:'m_prev'::date) = '[]'::jsonb or :'m_prev'::date >= date '2027-01-01',
+  left(public.staff_incentives_due(:'m_prev'::date)::text, 200);
 insert into nx select 'label_net', public.report_metric_meta('reception_collected')->>'label' like 'صافي الربح بعد المصاريف — %', public.report_metric_meta('reception_collected')->>'label';
 
 -- 2. «إزاي بيتحسب» as each role

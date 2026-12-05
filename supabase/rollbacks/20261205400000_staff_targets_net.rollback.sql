@@ -5,6 +5,10 @@ set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.staff_metric_actual_revenue(text,date,date,uuid)') is null then raise exception 'التارجت بالصافي مش متطبّق'; end if;
 end $$;
+drop function public.staff_targets_for_admin(uuid, text, date);
+alter function public.staff_targets_for_admin_before_trial(uuid, text, date) rename to staff_targets_for_admin;
+revoke all on function public.staff_targets_for_admin(uuid, text, date) from public, anon, authenticated;
+alter table public.staff_commitment_settings drop column target_start;
 drop function public.staff_net_breakdown(date);
 drop function public.report_metric_meta(text);
 alter function public.report_metric_meta_before_net(text) rename to report_metric_meta;

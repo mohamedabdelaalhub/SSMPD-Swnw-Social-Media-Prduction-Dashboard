@@ -99,7 +99,9 @@
   // incentive = % of the salary (owner 2026-12-01): monthly on the month's salary, yearly on the last month of the year
   function incentiveHtml(x, tiers) {
     if (x.period === 'quarter' || !tiers.length) return '<p class="st-muted st-small" data-st-incentive>الحافز شهري وسنوي — اختار «الشهر» أو «السنة» عشان تشوفه.</p>';
-    return '<div data-st-incentive><p class="st-muted st-small">' + (x.incentive_kind === 'year' ? 'الحافز السنوي (نسبة من راتب آخر شهر في السنة)' : 'الحافز الشهري (نسبة من راتبك)') + '</p>' +
+    // «التارجت من أول يناير» (owner 2026-12-05): a period before target_start is a trial — numbers shown, no incentive
+    var trial = x.trial ? '<p class="st-trial st-small" data-st-trial>فترة تجريبية: التارجت بيبدأ يتحسب من ' + esc(day(x.target_start)) + '. الأرقام دي للمتابعة بس، ومفيش حافز عن الفترة دي.</p>' : '';
+    return '<div data-st-incentive>' + trial + '<p class="st-muted st-small">' + (x.incentive_kind === 'year' ? 'الحافز السنوي (نسبة من راتب آخر شهر في السنة)' : 'الحافز الشهري (نسبة من راتبك)') + '</p>' +
       '<div class="st-tiers">' + tiers.map(function (t) {
         return '<div class="' + (t.reached ? 'st-got' : '') + '">' + pct(t.tier) + '<br><b>' + pct(t.pct) + ' من الراتب</b>' + (t.amount != null ? '<br><span class="st-small">= ' + money(t.amount) + '</span>' : '') + '</div>';
       }).join('') + '</div>' + (x.salary_known === false ? '<p class="st-muted st-small">مرتبك مش متسجّل في عقد عمل معتمد — اسأل الموارد البشرية.</p>' : '') + '</div>';
@@ -262,8 +264,9 @@
         '<div class="st-note">الخطوات جوه الـ3 شهور: تنبيه لفظي، تنبيه لفظي، خصم نص يوم، خصم يوم، خصم يومين، وبعدين «فصل مقترح» (تنبيه ليك وللموارد البشرية بس، ومحتاج إجراءات قانونية). مش بيتحسب: أيام الإجازة والغياب المسجّل والإجازات الرسمية، والأيام اللي القسم كله كان فيها هادي أو الموظف كان لوحده. الخصم ما بيتنفذش غير لما إنت أو الموارد البشرية تعتمده، وبيدخل المرتب من مسار الجزاءات. قانون العمل حاطط سقف للخصم في الشهر — حطّه من «خيارات متقدمة» بعد ما تراجعه مع المستشار.</div>';
     }
     function incentTab() {
-      var list = data.incentives_due || [];
-      return '<h3 class="st-sub">الحوافز المستحقة — ' + esc(monthLabel(data.month)) + '</h3><div class="st-table-wrap"><table class="st-table"><thead><tr><th>الموظف</th><th>القسم</th><th>النوع</th><th>التحقيق</th><th>الحافز</th><th></th></tr></thead><tbody>' +
+      var list = data.incentives_due || [], ts = data.settings && data.settings.target_start;
+      return '<h3 class="st-sub">الحوافز المستحقة — ' + esc(monthLabel(data.month)) + '</h3>' +
+        (ts && String(data.month || '') < String(ts) ? '<p class="st-trial st-small" data-st-trial>فترة تجريبية: التارجت بيبدأ يتحسب من ' + esc(day(ts)) + '، فمفيش حوافز عن الشهر ده.</p>' : '') + '<div class="st-table-wrap"><table class="st-table"><thead><tr><th>الموظف</th><th>القسم</th><th>النوع</th><th>التحقيق</th><th>الحافز</th><th></th></tr></thead><tbody>' +
         (list.length ? list.map(function (x) {
           return '<tr data-st-incent="' + esc(x.admin_id) + '"><td>' + esc(x.name) + '</td><td>' + esc(x.dept_label) + '</td><td>' + (x.kind === 'year' ? 'سنوي' : 'شهري') + '</td><td>' + num(x.achievement, 1) + '% (مستوى ' + num(x.tier) + '%)</td><td>' +
             num(x.pct, 2) + '% = ' + (x.amount != null ? num(x.amount, 2) + ' ج.م' : '<span class="st-chip st-grey">مفيش عقد عمل بمرتب</span>') + '</td><td class="st-actions">' +
