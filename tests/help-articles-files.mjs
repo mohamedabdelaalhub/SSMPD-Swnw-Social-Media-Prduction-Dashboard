@@ -9,15 +9,16 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, cpSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { sources, build, check, order, versionOf, OUT, SRC } from '../scripts/build-help-data.mjs';
-import { GENERATED, offenders } from '../scripts/generated-guard.mjs';
+import { sources, build, check, order, versionOf, importPlan, OUT, SRC } from '../scripts/build-help-data.mjs';
+import { GENERATED, offenders, SPLIT_MARKER } from '../scripts/generated-guard.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const src = sources(), onDisk = readFileSync(root + OUT, 'utf8');
-assert.deepEqual(check(onDisk, src), [], 'every help article / field entry in ' + OUT + ' has its own file');
+assert.deepEqual(check(onDisk, src), [], 'every help article / field entry in ' + OUT + ' has its own file, or can be imported into one');
 assert.ok(src.articles.length >= 328 && src.fields.length >= 69, 'all articles and field entries of 2026-12-04 are there (rule 11)');
 const fresh = src.articles.filter(a => !/^\d{4}-/.test(a.name)).length + src.fields.filter(f => !/^\d{4}-/.test(f.name)).length;
-if (!fresh) assert.equal(build(src, versionOf(onDisk)), onDisk, OUT + ' is exactly the build of ' + SRC + '/ (node scripts/build-help-data.mjs --write)');
+const pendingImport = importPlan(onDisk, src).writes.length;   // entries written the old way by open PRs: imported after merge
+if (!fresh && !pendingImport) assert.equal(build(src, versionOf(onDisk)), onDisk, OUT + ' is exactly the build of ' + SRC + '/ (node scripts/build-help-data.mjs --write)');
 
 // rule 13, automatic: a new article goes right after the last article of its tab; a new tab goes at the end
 const mk = (id, tab) => ({ name: id + '.json', file: SRC + '/articles/' + id + '.json', obj: { id, tab }, text: JSON.stringify({ id, tab }, null, 2) + '\n' });
@@ -27,17 +28,47 @@ assert.deepEqual(ord, ['a1', 'b1', 'a2', 'a-new', 'a-next', 'c1', 'z-new']);
 assert.throws(() => order([L(1, 'a1', 'A'), { ...mk('x', 'A'), name: 'other-name.json' }]), /named after its id/);
 assert.throws(() => order([L(1, 'a1', 'A'), mk('a1', 'A')]), /duplicate help article id/);
 
-// a direct edit of the generated file: --check names it, --write refuses (nothing is lost)
-const direct = onDisk.replace('  "articles": [\n', '  "articles": [\n    {\n      "id": "written-in-the-big-file",\n      "tab": "x"\n    },\n');
-const p = check(direct, src);
-assert.equal(p.length, 1); assert.match(p[0], /assets\/help\/articles\/written-in-the-big-file\.json/);
+// An entry written straight into the generated file (old-style PR, before or after the split) is IMPORTED into its own
+// file at the same place — never lost (rule 11), open PRs keep working. A removed entry is refused (nothing written).
+const tmpRepo = () => { const t = mkdtempSync(tmpdir() + '/help-'); for (const d of ['scripts', SRC]) cpSync(root + d, t + '/' + d, { recursive: true }); mkdirSync(t + '/assets/js', { recursive: true }); return t; };
+const a2 = src.articles[1], a3 = src.articles[2], f2 = src.fields[1];
+const blk = o => JSON.stringify(o, null, 2).split('\n').map(l => '    ' + l).join('\n');
+const raw = x => x.text.replace(/\n$/, '').split('\n').map(l => '    ' + l).join('\n');   // as the entry sits in the file
+const cases = {
+  'new article in the middle': onDisk.replace(raw(a3) + ',\n', blk({ id: 'written-in-the-big-file', title: 'مقالة', tab: a2.obj.tab, steps: [] }) + ',\n' + raw(a3) + ',\n'),
+  'edited article': onDisk.replace(raw(a2), raw(a2).replace(JSON.stringify(a2.obj.title), JSON.stringify('عنوان متعدّل في الملف الكبير'))),
+  'new field entry': onDisk.replace(raw(f2), blk({ match: 'خانة جديدة', title: 'خانة جديدة', text: 'شرح', article: f2.obj.article }) + ',\n' + raw(f2)),
+};
+for (const [k, text] of Object.entries(cases)) {
+  assert.notEqual(text, onDisk, k);
+  assert.deepEqual(check(text, src), [], k + ': CI does not fail an importable direct edit');
+  const t = tmpRepo(); writeFileSync(t + '/' + OUT, text);
+  const out = execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { encoding: 'utf8' });
+  assert.match(out, /imported an entry/, k);
+  assert.equal(readFileSync(t + '/' + OUT, 'utf8'), text, k + ': rebuilt with the entry in the same place, byte for byte');
+}
 {
-  const t = mkdtempSync(tmpdir() + '/help-');
-  for (const d of ['scripts', SRC]) cpSync(root + d, t + '/' + d, { recursive: true });
-  mkdirSync(t + '/assets/js', { recursive: true }); writeFileSync(t + '/' + OUT, direct);
+  const removed = onDisk.replace(raw(a3) + ',\n', '');
+  assert.match(check(removed, src)[0], /rule 11/);
+  const t = tmpRepo(); writeFileSync(t + '/' + OUT, removed);
   let refused = false;
-  try { execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' }); } catch (e) { refused = /would be lost/.test(String(e.stderr)); }
-  assert.ok(refused, '--write refuses while an entry has no file'); assert.equal(readFileSync(t + '/' + OUT, 'utf8'), direct, 'left untouched');
+  try { execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' }); } catch (e) { refused = /NOT rebuilding/.test(String(e.stderr)); }
+  assert.ok(refused, '--write refuses when an article was removed'); assert.equal(readFileSync(t + '/' + OUT, 'utf8'), removed, 'left untouched');
+}
+// the chats' converter: a branch's added article → its own file, dashboard-help-data.js back to main; the rebuild matches
+{
+  const t = tmpRepo();
+  const g = (...x) => execFileSync('git', x, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  writeFileSync(t + '/' + OUT, onDisk); g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base');
+  writeFileSync(t + '/' + OUT, cases['new article in the middle']);
+  const out = execFileSync(process.execPath, [t + '/scripts/help-article-to-file.mjs', '--base', 'main'], { encoding: 'utf8' });
+  assert.match(out, /wrote assets\/help\/articles\/.*~01-written-in-the-big-file\.json/);
+  assert.equal(readFileSync(t + '/' + OUT, 'utf8'), onDisk, 'back to main');
+  execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' });
+  assert.equal(readFileSync(t + '/' + OUT, 'utf8'), cases['new article in the middle'], 'after the merge the rebuild puts it exactly where the PR wrote it');
+}
+{
+  const t = tmpRepo();
   // and a NEW source file is picked up by --write, canonically formatted, right after its tab
   writeFileSync(t + '/' + OUT, onDisk);
   const first = src.articles[0].obj;
@@ -52,7 +83,9 @@ assert.equal(p.length, 1); assert.match(p[0], /assets\/help\/articles\/written-i
 
 // the guard and the workflows
 assert.deepEqual(offenders(['assets/help/articles/x.json', 'docs/owner-decisions/02-work-and-accounts/2026-12-05-x.md', 'tests/a.cjs']), []);
-assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED));
+assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED), 'a PR whose base has the split may not edit the generated files');
+assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'docs/OWNER-DECISIONS.md'], () => false), [], 'a PR opened before the split may (its edit is imported after merge)');
+assert.deepEqual(Object.keys(SPLIT_MARKER).sort(), ['assets/js/dashboard-help-data.js', 'docs/OWNER-DECISIONS.md']);
 const tests = readFileSync(root + '.github/workflows/tests.yml', 'utf8'), fast = readFileSync(root + '.github/workflows/fast-lane.yml', 'utf8');
 const stamp = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
 assert.equal((tests.match(/node scripts\/build-help-data\.mjs --write/g) || []).length, 2, 'feature-syntax and every shard rebuild the help file before testing');

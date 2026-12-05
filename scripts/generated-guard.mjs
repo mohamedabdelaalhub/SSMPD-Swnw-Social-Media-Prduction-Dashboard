@@ -12,8 +12,14 @@ export const GENERATED = {
   'docs/OWNER-DECISIONS.md': 'add a NEW file docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md (edit the decision\'s own file to change it)',
 };
 
-export function offenders(changed) {
-  return changed.filter(f => Object.prototype.hasOwnProperty.call(GENERATED, f));
+// A PR opened BEFORE a file was split still edits it the old way; that is fine (the edit is imported into its own source
+// file after merge, nothing lost). Only a PR whose merge-base already has the split must use the source files.
+export const SPLIT_MARKER = {
+  'assets/js/dashboard-help-data.js': 'assets/help/_head.js',
+  'docs/OWNER-DECISIONS.md': 'docs/owner-decisions/_header.md',
+};
+export function offenders(changed, hasMarkerAtBase = () => true) {
+  return changed.filter(f => Object.prototype.hasOwnProperty.call(GENERATED, f) && hasMarkerAtBase(SPLIT_MARKER[f]));
 }
 
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
@@ -21,7 +27,11 @@ if (isMain) {
   const i = process.argv.indexOf('--base');
   if (i < 0 || !process.argv[i + 1]) { console.error('usage: node scripts/generated-guard.mjs --base <git-ref>'); process.exit(2); }
   const changed = execFileSync('git', ['diff', '--name-only', process.argv[i + 1] + '...HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
-  const bad = offenders(changed);
+  const mb = execFileSync('git', ['merge-base', process.argv[i + 1], 'HEAD'], { encoding: 'utf8' }).trim();
+  const atBase = marker => { if (!marker) return true; try { execFileSync('git', ['cat-file', '-e', mb + ':' + marker], { stdio: 'ignore' }); return true; } catch { return false; } };
+  const old = changed.filter(f => GENERATED[f] && !atBase(SPLIT_MARKER[f]));
+  for (const f of old) console.log(`generated-guard: ${f} changed by a PR opened before its split — fine, it is imported into its own source file after merge`);
+  const bad = offenders(changed, atBase);
   if (bad.length) {
     console.error('This PR changes generated file(s) — they are rebuilt after merge, so editing them makes the next PRs conflict:');
     for (const f of bad) console.error(`  - ${f}: ${GENERATED[f]}\n    undo it with: git checkout origin/main -- ${f}`);

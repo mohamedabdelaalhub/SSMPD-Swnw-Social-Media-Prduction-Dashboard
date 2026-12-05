@@ -63,38 +63,117 @@ export function build(src, version) {
 
 export const versionOf = text => (/^  "version": ("[^"]*"),$/m.exec(text || '') || [, '"h-0"'])[1].slice(1, -1);
 
-// The generated file may LAG the sources (a PR adds a file; the merge rebuilds) but must never hold an entry that has no
-// source file: that is a direct edit, and the next rebuild would drop it (owner rule 11) — so it fails with the new way.
-export function check(generatedText, src) {
+// Reads the generated file back into its entries: each top-level object of "articles" / "fields", with its raw text
+// (dedented by 4, as the source files hold it) so an imported entry keeps its exact bytes.
+export function entriesOf(generatedText) {
   const ctx = {};
   new Function('window', generatedText)(ctx);
-  const d = ctx.SSMPDHelpData, problems = [];
-  const art = new Map(src.articles.map(a => [a.obj.id, JSON.stringify(a.obj)]));
-  for (const a of d.articles) {
-    if (!art.has(a.id)) problems.push(`help article "${a.id}" is in ${OUT} but has no file — add it as ${SRC}/articles/${a.id}.json (same JSON object) and do not edit ${OUT} (it is generated after merge)`);
-    else if (art.get(a.id) !== JSON.stringify(a)) problems.push(`help article "${a.id}" was edited in ${OUT} — edit its file in ${SRC}/articles/ instead (${OUT} is generated)`);
-  }
-  const fl = new Set(src.fields.map(f => JSON.stringify(f.obj)));
-  for (const f of d.fields) if (!fl.has(JSON.stringify(f))) problems.push(`help field "${f.match}" (${f.article}) is in ${OUT} but has no file — add it as ${SRC}/fields/${f.article}-<slug>.json and do not edit ${OUT}`);
-  return problems;
+  const d = ctx.SSMPDHelpData;
+  const raws = key => {
+    const at = generatedText.indexOf('\n  "' + key + '": [');
+    const out = [];
+    if (at < 0) return out;
+    let i = generatedText.indexOf('[', at) + 1, depth = 0, inStr = false, start = -1;
+    for (; i < generatedText.length; i++) {
+      const c = generatedText[i];
+      if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
+      if (c === '"') { inStr = true; continue; }
+      if (c === '{' || c === '[') { if (depth === 0 && c === '{') start = i; depth++; continue; }
+      if (c === '}' || c === ']') {
+        if (depth === 0) break;                         // the end of this array
+        depth--;
+        if (depth === 0 && c === '}') {
+          const block = '    ' + generatedText.slice(start, i + 1);
+          const lines = block.split('\n');
+          out.push(lines.every(l => l.startsWith('    ')) ? lines.map(l => l.slice(4)).join('\n') + '\n' : null);
+        }
+      }
+    }
+    return out;
+  };
+  const ar = raws('articles'), fr = raws('fields');
+  return {
+    articles: d.articles.map((obj, k) => ({ obj, raw: ar[k] && JSON.stringify(JSON.parse(ar[k])) === JSON.stringify(obj) ? ar[k] : JSON.stringify(obj, null, 2) + '\n' })),
+    fields: d.fields.map((obj, k) => ({ obj, raw: fr[k] && JSON.stringify(JSON.parse(fr[k])) === JSON.stringify(obj) ? fr[k] : JSON.stringify(obj, null, 2) + '\n' })),
+  };
+}
+
+// An entry written straight into OUT (an old-style PR, before or after the split) is IMPORTED, never lost (owner rule 11):
+//   - an article whose id has a file but different content → that file gets the new content (edited in place);
+//   - an article or field entry with no file → a file right where it sits: "<previous file>~NN-<id>.json"
+//     ("<previous file>~NN.json" for a field entry), so the rebuild keeps it in the same place;
+//   - a field entry of the split (NNNN-…) that is gone while a new one sits at its place → updated in place.
+// A split entry (NNNN-…) that is no longer in OUT at all is a problem (removing help needs the owner's order): nothing is written.
+const LEG = /^\d{4}-/;
+export function importPlan(generatedText, src) {
+  const got = entriesOf(generatedText), writes = [], problems = [];
+  const plan = (kind, list, items, keyOf, nameFor) => {
+    const byKey = new Map(keyOf ? items.map(x => [keyOf(x.obj), x]) : []);
+    const byContent = new Map(items.map(x => [JSON.stringify(x.obj), x]));
+    const seen = new Set();
+    let prev = null, n = 0;
+    for (const e of list) {
+      const content = JSON.stringify(e.obj);
+      let hit = byContent.get(content);
+      if (hit) { seen.add(hit); prev = hit; n = 0; continue; }
+      const sameKey = keyOf && byKey.get(keyOf(e.obj));
+      if (sameKey && !seen.has(sameKey)) { writes.push({ file: sameKey.file, text: e.raw }); seen.add(sameKey); prev = sameKey; n = 0; continue; }
+      if (!keyOf) {   // field entries have no id: the split's next entry after `prev`, if it is gone from OUT, was edited here
+        const next = items[prev ? items.indexOf(prev) + 1 : 0];
+        if (next && LEG.test(next.name) && !list.some(x => JSON.stringify(x.obj) === JSON.stringify(next.obj)) && !seen.has(next)) {
+          writes.push({ file: next.file, text: e.raw }); seen.add(next); prev = next; n = 0; continue;
+        }
+      }
+      if (prev && !LEG.test(prev.name)) { problems.push(`${kind} "${keyOf ? keyOf(e.obj) : e.obj.match}" was written straight into ${OUT} after a new-style entry; add it as its own file in ${SRC}/${kind}/`); continue; }
+      const stem = prev ? prev.file.replace(/\.json$/, '') : `${SRC}/${kind}/0000`;
+      let file;
+      do { n++; file = stem + '~' + String(n).padStart(2, '0') + nameFor(e.obj) + '.json'; } while (items.some(x => x.file === file) || writes.some(w => w.file === file));
+      writes.push({ file, text: e.raw });
+      prev = { file, name: file.split('/').pop() };
+    }
+    // the split's own files only (an imported '~' file or a new file may just not be in OUT yet: the merge adds it)
+    for (const x of items) if (!seen.has(x) && /^\d{4}-[^~]*\.json$/.test(x.name) && !writes.some(w => w.file === x.file))
+      problems.push(`${x.file} is no longer in ${OUT} (removing help needs the owner's order, rule 11) — restore it there, or remove the file with the owner's words`);
+  };
+  plan('articles', got.articles, src.articles, o => o.id, o => '-' + o.id);
+  plan('fields', got.fields, src.fields, null, () => '');
+  return { writes, problems };
+}
+
+// For CI: an entry written straight into OUT is fine (it will be imported after merge); only what cannot be imported fails.
+export function check(generatedText, src) { return importPlan(generatedText, src).problems; }
+
+export function applyImport(generatedText, base = root) {
+  const plan = importPlan(generatedText, sources(base));
+  if (plan.problems.length) return plan;
+  for (const w of plan.writes) writeFileSync(join(base, w.file), w.text);
+  // proof: the files now give back OUT's entries exactly, in order (leaving out only new files OUT does not have yet)
+  const src = sources(base), got = entriesOf(generatedText);
+  const want = new Set(got.articles.map(e => JSON.stringify(e.obj))), wantF = new Set(got.fields.map(e => JSON.stringify(e.obj)));
+  const kept = { ...src, articles: src.articles.filter(a => want.has(JSON.stringify(a.obj))), fields: src.fields.filter(f => wantF.has(JSON.stringify(f.obj))) };
+  const again = build(kept, versionOf(generatedText));
+  const ctx = {}; new Function('window', again)(ctx);
+  const same = JSON.stringify(ctx.SSMPDHelpData.articles) === JSON.stringify(got.articles.map(e => e.obj)) && JSON.stringify(ctx.SSMPDHelpData.fields) === JSON.stringify(got.fields.map(e => e.obj));
+  if (!same) plan.problems.push(`after importing, ${SRC}/ does not rebuild the entries of ${OUT} in the same order — fix by hand`);
+  plan.bytes = again === generatedText;
+  return plan;
 }
 
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain) {
   const out = join(root, OUT), old = existsSync(out) ? readFileSync(out, 'utf8') : '';
-  const src = sources();
   if (process.argv.includes('--check')) {
-    const problems = check(old, src);
+    const src = sources(), problems = check(old, src);
     if (problems.length) { console.error('dashboard-help-data: ' + problems.join('\n- ')); process.exit(1); }
     console.log(`build-help-data: OK (${src.articles.length} articles, ${src.fields.length} field entries)`);
-  } else {
-    const text = build(src, versionOf(old));
-    if (process.argv.includes('--write')) {
-      // Never drop an article (owner rule 11): an old-style direct edit of OUT must get its own file first.
-      const lost = old ? check(old, src) : [];
-      if (lost.length) { console.error('build-help-data: NOT rebuilding ' + OUT + ' — it holds help entries with no file (they would be lost):\n- ' + lost.join('\n- ')); process.exit(1); }
-      if (text !== old) { writeFileSync(out, text); console.log('build-help-data: wrote ' + OUT); }
-      else console.log('build-help-data: ' + OUT + ' already up to date');
-    } else process.stdout.write(text);
-  }
+  } else if (process.argv.includes('--write') || process.argv.includes('--import')) {
+    // 1. entries written straight into OUT get their own files (nothing is lost); 2. OUT is rebuilt from all files.
+    const plan = old ? applyImport(old) : { writes: [], problems: [] };
+    if (plan.problems.length) { console.error('build-help-data: NOT rebuilding ' + OUT + ':\n- ' + plan.problems.join('\n- ')); process.exit(1); }
+    for (const w of plan.writes) console.log('build-help-data: imported an entry written straight into ' + OUT + ' → ' + w.file);
+    if (process.argv.includes('--import')) process.exit(0);
+    const text = build(sources(), versionOf(old));
+    if (text !== old) { writeFileSync(out, text); console.log('build-help-data: wrote ' + OUT); }
+    else console.log('build-help-data: ' + OUT + ' already up to date');
+  } else process.stdout.write(build(sources(), versionOf(old)));
 }
