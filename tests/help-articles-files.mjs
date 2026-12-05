@@ -107,6 +107,7 @@ const tests = readFileSync(root + '.github/workflows/tests.yml', 'utf8'), fast =
 const stamp = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
 assert.equal((tests.match(/node scripts\/build-generated\.mjs/g) || []).length, 2, 'feature-syntax and every shard rebuild the generated files before testing');
 assert.ok(tests.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/build-generated.mjs'));
+assert.ok(stamp.indexOf('run: npm ci') > 0 && stamp.indexOf('run: npm ci') < stamp.indexOf('node scripts/build-generated.mjs'), 'the stamp job installs the npm packages (typescript, for the help-field inventory) before rebuilding');
 assert.ok(stamp.indexOf('node scripts/build-generated.mjs') > 0 && stamp.indexOf('node scripts/build-generated.mjs') < stamp.indexOf('python3 scripts/stamp-versions.py'), 'rebuilt after merge, before the version stamp');
 const gen = readFileSync(root + 'scripts/build-generated.mjs', 'utf8');
 assert.ok(gen.indexOf('build-help-data.mjs') < gen.indexOf('build-dashboard-help.py') && gen.indexOf('build-dashboard-help.py') < gen.indexOf('build-owner-decisions.mjs'), 'help data first (the fields build reads it), then fields, then owner decisions');
