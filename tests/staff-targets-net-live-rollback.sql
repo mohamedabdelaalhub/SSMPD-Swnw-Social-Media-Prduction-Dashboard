@@ -69,7 +69,7 @@ insert into nx select 'counts_unchanged', public.staff_metric_actual('reception_
 -- «التارجت من أول يناير» (owner 2026-12-05): before target_start = trial (numbers kept, nothing reached, no incentive due)
 insert into nx select 'target_start_2027', target_start = date '2027-01-01', target_start::text from public.staff_commitment_settings where id;
 insert into nx select 'trial_flag_' || g.k, bool_and(((public.staff_targets_for_admin(a.id, g.k, :'today'::date))->>'trial')::boolean
-         = ((public.staff_targets_for_admin(a.id, g.k, :'today'::date))->>'from')::date < date '2027-01-01'), count(*)::text
+         = (((public.staff_targets_for_admin(a.id, g.k, :'today'::date))->>'from')::date < date '2027-01-01')), count(*)::text
   from public.admins a, (values ('month'), ('year')) g(k) where a.active and public.staff_target_dept(a.id) is not null group by g.k;
 insert into nx select 'trial_nothing_reached', not exists (select 1 from public.admins a, jsonb_array_elements(public.staff_targets_for_admin(a.id, 'month', :'today'::date)->'incentives') x
   where a.active and public.staff_target_dept(a.id) is not null and (x->>'reached')::boolean and :'today'::date < date '2027-01-01'), 'month';
