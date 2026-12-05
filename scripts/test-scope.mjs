@@ -25,6 +25,7 @@ export const SHARED_GUARDS = [
   'tests/help-article-placement.cjs',
   'tests/index-assets-guard.cjs',
   'tests/index-version-tokens.cjs',
+  'tests/live-rollback-fixtures.mjs',
   'tests/modules-map.cjs',
   'tests/stamp-versions.cjs',
 ];
