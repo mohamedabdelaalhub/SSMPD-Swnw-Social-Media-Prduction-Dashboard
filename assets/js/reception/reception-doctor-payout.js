@@ -22,7 +22,9 @@
     return Promise.resolve(c.rpc("clinic_reception_doctor_payout", { p_action: action, p_payload: payload || {}, p_token: token || null })).then(function (r) {
       if (r && r.error) throw Error(r.error.message || "تعذر التنفيذ"); return r ? r.data : null; });
   }
-  function toast(msg, bad) { if (w.SSMPDToast) return w.SSMPDToast(msg, bad ? "error" : "success"); var t = d.createElement("div"); t.className = "dp-toast" + (bad ? " is-bad" : ""); t.setAttribute("role", "status"); t.textContent = msg; d.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); }
+  /* owner bug 2026-12-05 «SSMPDToast is not a function»: the app's toast is an object (toast.js: SSMPDToast.show). Calling it as a
+     function threw after a successful «اطلب صرف» / «تم الصرف», so the screen never refreshed and the employee pressed again. */
+  function toast(msg, bad) { var T = w.SSMPDToast, k = bad ? "error" : "success"; try { if (T && typeof T.show === "function") { T.show(msg, k); return; } if (typeof T === "function") { T(msg, k); return; } } catch (_) {} var t = d.createElement("div"); t.className = "dp-toast" + (bad ? " is-bad" : ""); t.setAttribute("role", "status"); t.textContent = msg; d.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); }
 
   /* ---------- doctor strip slots ---------- */
   function slotButton(row, finished) {
