@@ -63,10 +63,18 @@ lines, so git has nothing to conflict on (only two PRs editing the very same ent
 | `docs/OWNER-DECISIONS.md` | a NEW file `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet; the `0000-NN.md` files are the 52 decisions of 2026-12-04 in their order) | `node scripts/build-owner-decisions.mjs --write` |
 
 - Reading stays the same: `docs/OWNER-DECISIONS.md` is complete on `main` (it lags a new file only until the merge).
-- A direct edit of the generated file fails `tests/owner-decisions-files.mjs` with the exact new path to use (a direct edit
-  would be lost at the next rebuild, owner rule 11).
-- **A PR must not commit a generated file**: `scripts/generated-guard.mjs` fails it (tests.yml `scope`, fast-lane `fast-lane-tests`) with the exact source path; `--write` refuses to rebuild while a generated file holds an entry with no source file, so an old-style direct edit is never dropped (the Stamp job fails with an issue instead).
-- The generated help fields (`dashboard-help-fields.{js,json}`) move the same way next.
+- **An old-style edit is never lost:** a decision written straight into `docs/OWNER-DECISIONS.md` (a PR opened before the
+  split, or a slip) is imported after merge into its own file **at the same place** (`<previous file>~NN.md`; an edited
+  `0000-NN.md` is updated in place), and the file is rebuilt byte for byte. Only a removed decision stops the job
+  (rule 11: needs the owner's order). So the PRs open on 2026-12-04 keep working as they are.
+- **To keep a PR conflict-free, convert it:** `git merge origin/main && node scripts/owner-decision-to-file.mjs` moves the
+  branch's added decisions into files and gives `OWNER-DECISIONS.md` back its `main` version; commit both.
+- The same holds for help articles / field entries written straight into `assets/js/dashboard-help-data.js`: imported
+  after merge into `assets/help/…` at the same place (`<previous file>~NN-<id>.json`; an edited article is updated in its
+  own file). Only a removed entry stops the job.
+- **A PR must not commit a generated file** — unless it was opened before the split: `scripts/generated-guard.mjs`
+  (tests.yml `scope`, fast-lane `fast-lane-tests`) fails a PR whose merge-base already has the split and that still edits
+  the generated file, with the exact source path to use. Older open PRs pass and are imported after merge.
 
 ## Tests
 - `node tests/stamp-versions.cjs` — changed file → new stamp, untouched file → same stamp, parent of a changed file changes, idempotent, missing file / git checkout / missing dir fail; on a copy of the real repository: every literal `?v=` in `index.html` is stamped, `index-assets-guard` passes, every help article id is still there in order, the repository is untouched.
