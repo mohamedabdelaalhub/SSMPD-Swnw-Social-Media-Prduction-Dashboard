@@ -19,6 +19,7 @@
 //   node scripts/build-help-data.mjs --check    exit 1 if the generated file has an entry with no source file (a direct edit)
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { nameBetween } from './build-owner-decisions.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 export const SRC = 'assets/help';
@@ -126,8 +127,8 @@ export function importPlan(generatedText, src) {
       }
       if (prev && !LEG.test(prev.name)) { problems.push(`${kind} "${keyOf ? keyOf(e.obj) : e.obj.match}" was written straight into ${OUT} after a new-style entry; add it as its own file in ${SRC}/${kind}/`); continue; }
       const stem = prev ? prev.file.replace(/\.json$/, '') : `${SRC}/${kind}/0000`;
-      let file;
-      do { n++; file = stem + '~' + String(n).padStart(2, '0') + nameFor(e.obj) + '.json'; } while (items.some(x => x.file === file) || writes.some(w => w.file === file));
+      // legacy-ordered files only (a new <id>.json is placed by its tab, not by name)
+      const file = nameBetween(stem, nameFor(e.obj) + '.json', prev && prev.file, [...items, ...writes].map(x => x.file).filter(f => LEG.test(f.split('/').pop())));
       writes.push({ file, text: e.raw });
       prev = { file, name: file.split('/').pop() };
     }
