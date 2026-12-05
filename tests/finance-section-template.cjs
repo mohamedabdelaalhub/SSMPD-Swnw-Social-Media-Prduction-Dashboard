@@ -24,8 +24,8 @@ assert.equal((await page.textContent('.fst-pager span')).trim(),'ده كل ال�
 if(process.env.FST_QA)await page.screenshot({path:process.env.FST_QA+'/fst-invoices-'+width+'.png',fullPage:true});
 // the section's own button still works (same handler)
 await page.locator('[data-fin-action="invoice"]').click();await page.waitForSelector('.fc-modal');await page.evaluate(()=>document.querySelectorAll('.fc-modal').forEach(m=>(m.closest('.fc-overlay,.modal-backdrop')||m).remove()));
-// doctors: the menu says «عقود الأطباء» (the old panel name «الأطباء والأتعاب» is gone from the heading)
-await go('doctors');await page.waitForFunction(()=>document.querySelector('[data-fc-heading]').textContent.trim()==='عقود الأطباء');assert.equal((await page.textContent('.fst-path')).trim(),'الحسابات › الصرف والمستحقات');
+// doctors: the menu says «عقود الأطباء والموظفين» (the old panel name «الأطباء والأتعاب» is gone from the heading)
+await go('doctors');await page.waitForFunction(()=>document.querySelector('[data-fc-heading]').textContent.trim()==='عقود الأطباء والموظفين');assert.equal((await page.textContent('.fst-path')).trim(),'الحسابات › الصرف والمستحقات');
 // payments: empty text
 await go('payments');await page.waitForFunction(()=>document.querySelector('[data-fc-heading]').textContent.trim()==='التحصيل');assert(await page.locator('.fc-empty',{hasText:'مفيش حاجة هنا في الفترة دي.'}).first().isVisible());
 if(process.env.FST_QA)await page.screenshot({path:process.env.FST_QA+'/fst-payments-'+width+'.png'});
