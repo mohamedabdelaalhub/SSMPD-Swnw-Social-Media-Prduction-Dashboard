@@ -122,7 +122,7 @@ begin
       if who is null then return new; end if;   -- only desk payouts filed from the reception
       label := 'صرف حساب الدكتور';
       select pr.name into subj from clinic_reception.providers pr where pr.id = v_pat; v_pat := null;
-      if nullif(r->>'amount', '') is not null then subj := concat_ws(' — ', subj, to_char((r->>'amount')::numeric, 'FM999999990.00') || ' ج'); end if;
+      if nullif(coalesce(r->>'gross', r->>'amount'), '') is not null then subj := concat_ws(' — ', subj, to_char(coalesce(r->>'gross', r->>'amount')::numeric, 'FM999999990.00') || ' ج'); end if;
     elsif tbl = 'clinic_finance.drawer_requests' then
       who := nullif(r->>'requested_by', '')::uuid; label := 'صرف من الدرج';
       if nullif(r->>'amount', '') is not null then subj := to_char((r->>'amount')::numeric, 'FM999999990.00') || ' ج'; end if;
