@@ -20,6 +20,8 @@
 - Read these first:
   - `CLAUDE.md` (rules 1–13)
   - `docs/OWNER-DECISIONS.md`
+  - **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
+  - **Help article = a NEW file** `assets/help/articles/<id>.json` (edit an existing one in its own file); never commit `assets/js/dashboard-help-data.js` — it is generated (CLAUDE.md rules 6 and 13, `docs/DASHBOARD-HELP.md`).
   - `docs/CLINIC-CASH-CONTROL.md` (the reference for the whole finance cycle)
   - `docs/NO-MERGE-CONFLICTS.md`
   - `docs/MODULES-MAP.md`

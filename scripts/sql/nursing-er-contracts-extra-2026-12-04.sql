@@ -1,3 +1,7 @@
+-- OBSOLETE — DO NOT RUN (owner 2026-12-04, relayed by main chat 7): «بيعملها دكتور الطواري والتمريض / النسب بتاعتهم ٢٠٪ منها لو
+-- خدمات خارجي / لو داخل المركز مش بياخدوا نسب عليها» and «التمريض مش بياخذ اي نسب علي خدمات تحدث داخل المركز ولكن بياخد من خدمات
+-- تحدث منزلية». Casts / splints / bandages / removals get NO nurse contracts. Kept only as the record of what was proposed (rule 11);
+-- the guard below now refuses every run, whatever owner_approved says.
 -- FOLLOW-UP (NOT APPROVED YET): nurses 20% on 32 more ER services — casts, splints, bandages, tapes, removing casts / stitches.
 -- The first 17 ER services were filed on live from scripts/sql/nursing-er-contracts-2026-12-04.sql (2026-12-04, 102 pending).
 -- These 32 wait for the owner's answer to «مين بيعمل الجبس والجبائر والأربطة؟». The script REFUSES to run until owner_approved is set
@@ -17,6 +21,7 @@ do $$ declare owner_approved boolean := false; -- << the main chat sets true ONL
   maker_user uuid := null; -- << auth.users id of the finance account that files the requests (the main chat fills it);
   today date := (now() at time zone 'Africa/Cairo')::date; x record; res text; tpl record;
 begin
+  raise exception 'ملف ملغي بقرار المالك 2026-12-04: الجبس والجبائر والأربطة مفيش عليها نسبة للتمريض — الملف ده مش بيشتغل';
   if not owner_approved then raise exception 'المالك لسه ما وافقش على الجبس والجبائر والأربطة — الملف ده مش هيشتغل'; end if;
   if maker_user is null then raise exception 'حدد حساب مسؤول الحسابات (maker_user)'; end if;
   -- nurses: linked login role nursing / head_nursing (primary or extra), active / on_leave, classified (HR chat + owner 2026-12-04)

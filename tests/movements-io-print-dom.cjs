@@ -45,7 +45,8 @@ const cells = (tr) => [...tr.querySelectorAll('th,td')].map((c) => c.textContent
   assert.match(html, /counter\(page\) " من " counter\(pages\)/, 'page x of y on every page'); assert.match(html, /طُبع بواسطة: مازن — \d{2}-\d{2}-\d{4} /, 'printed-by + time in the page footer');
   const P = new JSDOM(html).window.document;
   const meta = P.querySelector('.meta').textContent; assert.match(meta, /من:\s*03-12-2026/); assert.match(meta, /إلى:\s*03-12-2026/); assert.match(meta, /طُبع بواسطة:\s*مازن/);
-  const blocks = [...P.querySelectorAll('table.io > tbody > tr > td, table.io > tr > td')]; assert.deepEqual(blocks.map((b) => b.className), ['io-in', 'io-out'], 'الوارد first (right in RTL), المنصرف second (left)');
+  const blocks = [...P.querySelectorAll('.iop > section.io-blk')]; assert.deepEqual(blocks.map((b) => b.className), ['io-blk io-in', 'io-blk io-out'], 'الوارد full width first, المنصرف full width under it (owner 2026-12-04)');
+  assert.equal(P.querySelectorAll('table.io').length, 0, 'no side-by-side wrapper any more');
   const [bin, bout] = blocks; assert.equal(bin.querySelector('h3').textContent, 'الوارد'); assert.equal(bout.querySelector('h3').textContent, 'المنصرف');
   assert.deepEqual(cells(bin.querySelector('thead tr')), ['م', 'الفرع', 'رقم الإيصال', 'المريض', 'رقم الملف', 'التاريخ', 'الخدمة', 'الطبيب', 'جهة التعاقد', 'البيان', 'القيمة', 'الملاحظات']);
   assert.deepEqual(cells(bout.querySelector('thead tr')), ['م', 'الفرع', 'التاريخ', 'رقم الإيصال / السند', 'البيان', 'القيمة', 'الملاحظات']);
@@ -73,7 +74,7 @@ const cells = (tr) => [...tr.querySelectorAll('th,td')].map((c) => c.textContent
   host.querySelector('[data-mv-filter="cash"]').click(); host.querySelector('[data-mv-export="io"]').click();
   const M = new JSDOM(cap.html).window.document, mm = M.querySelector('.meta').textContent;
   assert.match(mm, /من:\s*01-12-2026/); assert.match(mm, /الموظف:\s*مازن/); assert.match(mm, /التصفية:\s*نقدي/); assert.match(mm, /طُبع بواسطة:\s*المدير المالي/);
-  assert.equal(M.querySelectorAll('td.io-in .io-t > tbody > tr:not(.gt)').length, 1, 'chip filter respected: cash only'); assert.equal(M.querySelectorAll('td.io-out .io-t > tbody > tr:not(.gt)').length, 4);
+  assert.equal(M.querySelectorAll('.io-in .io-t > tbody > tr:not(.gt)').length, 1, 'chip filter respected: cash only'); assert.equal(M.querySelectorAll('.io-out .io-t > tbody > tr:not(.gt)').length, 4);
   assert.match(M.querySelector('.io-net').textContent, /1,800\.00/);
   assert.deepEqual(errors, []);
   console.log('movements-io-print-dom: ok');

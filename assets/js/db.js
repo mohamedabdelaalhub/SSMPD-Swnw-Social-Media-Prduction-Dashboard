@@ -1280,6 +1280,11 @@
       var f = filters || {};
       return edgeFetch("leads-list" + qs({ stats: 1, from: f.from || undefined, to: f.to || undefined }));
     },
+    // «داشبورد الإدارة» على الفترة المختارة بأيام الشغل (المالك 2026-12-04) — public.leads_dashboard_kpis (20261205320000)
+    getLeadsDashboardKpis: function (filters) {
+      var f = filters || {};
+      return handle(client.rpc("leads_dashboard_kpis", { p_from: f.from || null, p_to: f.to || null }));
+    },
     bulkCreateLeads: function (rows) {
       invalidateRegistration();
       return edgeFetch("leads-bulk-create", { method: "POST", json: { leads: rows } });
