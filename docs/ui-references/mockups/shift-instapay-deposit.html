@@ -53,6 +53,15 @@ tr.tot td{font-weight:700;font-size:15px;border-bottom:0}
 .drop{border:2px dashed #C5CDDB;border-radius:12px;padding:14px;text-align:center;color:#5B6676;font-size:13px}
 .err{color:#D0402A;font-size:12px}
 .search{border:1px solid #C5CDDB;border-radius:10px;padding:8px 12px;color:#5B6676;background:#fff}
+
+.qr{width:104px;height:104px;display:grid;grid-template-columns:repeat(13,1fr);gap:0;padding:6px;background:#fff;border:1px solid #C5CDDB;border-radius:10px;flex:none}.qr i{background:#fff}.qr i.b{background:#16212E}
+.acct{display:flex;gap:12px;align-items:center;border:1px solid #E3E8F2;border-radius:12px;padding:10px}
+.acct .meta{display:grid;gap:2px;font-size:13px}.acct .meta small{color:#5B6676}
+.chip.own{border-color:#F15A22;color:#B8410F}
+.warnbox{background:#FFF4EE;border:1px solid #F8C9B3;border-radius:12px;padding:10px 12px;font-size:13px;display:grid;gap:4px}.warnbox b{color:#B8410F}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpi{border:1px solid #E3E8F2;border-radius:12px;padding:10px}.kpi small{display:block;color:#5B6676;font-size:12px}.kpi b{font-size:18px;direction:ltr;display:block;text-align:right}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.scroll{overflow-x:auto}}
+.scroll table{min-width:640px}
 </style></head><body><div class="wrap">
 <header style="display:grid;gap:6px">
   <span class="tag">تصور للموافقة — لسه مفيش تنفيذ</span>
@@ -80,7 +89,9 @@ tr.tot td{font-weight:700;font-size:15px;border-bottom:0}
     <h2><span class="step">2</span>تحويل انستاباي جديد<button class="x" aria-label="قفل">✕</button></h2>
     <div class="field">المبلغ<span dir="ltr" style="text-align:right">1,000</span></div>
     <div class="field">رقم العملية<span dir="ltr" style="text-align:right">4472 0177</span><span class="err" style="border:0;padding:0;background:none">لو الرقم اتسجّل قبل كده (تحصيل أو توريد): «رقم العملية ده متسجّل قبل كده» والزرار مش بيكمّل</span></div>
-    <div class="field">الحساب اللي اتحوّل عليه (حساب الشركة)<div class="chips"><span class="chip on">حساب الشركة البنكي — انستاباي</span><span class="chip">محفظة الشركة</span></div></div>
+    <div class="field">الحساب اللي اتحوّل عليه<div class="chips"><span class="chip on">حساب الشركة — البنك الأهلي ••4821</span><span class="chip">محفظة الشركة ••7730</span><span class="chip own">حساب مالك (بديل)</span></div></div>
+    <div class="acct"><div class="qr"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i></div><div class="meta"><b>حساب الشركة — البنك الأهلي</b><small>آخر 4 أرقام ••4821 · الحد اليومي 70,000</small><small>امسح الـQR بكاميرا الموبايل ← يفتح انستاباي على صفحة الدفع للحساب ده</small><span class="acts"><button class="btn sm ghost">⬇ حمّل الصورة</button><button class="btn sm ghost">مشاركة</button></span></div></div>
+    <div class="warnbox"><b>لو اخترت «حساب مالك (بديل)»</b><span>تختار المالك من القايمة + سبب إجباري («حساب الشركة مش بيستقبل» / «تخطّى الحد اليومي» / سبب تاني) — ويوصل تنبيه للمالك فوراً. المبلغ ده مش إيراد بنك: بيتسجّل «جاري الشريك» على المالك ده لحد ما يرجّعه للشركة.</span></div>
     <div class="field">صورة التحويل (إجباري)<div class="drop">📎 اسحب الصورة هنا أو صوّرها من الموبايل<br><small>من غير صورة الزرار مش بيشتغل</small></div></div>
     <div class="acts"><button class="btn">سجّل التحويل</button><button class="btn ghost">رجوع</button></div>
   </article>
@@ -112,12 +123,53 @@ tr.tot td{font-weight:700;font-size:15px;border-bottom:0}
     <p class="muted">نفس البنود بتظهر في «للمراجعة النهاردة» وفي كشف الخزينة كبند «توريد بانستاباي» (خارج من نقدية الوردية، داخل حساب الشركة لما يتأكد).</p>
   </article>
 
+  <article class="card wide" data-card>
+    <h2><span class="step">5</span>حسابات التحويل — للسوبر أدمن بس<button class="x" aria-label="قفل">✕</button></h2>
+    <div class="scroll"><table>
+      <tr><th>النوع</th><th>الاسم</th><th>البنك / المحفظة</th><th>عنوان الدفع / الرقم</th><th>لينك الدفع</th><th>الحد اليومي</th><th>الحالة</th><th></th></tr>
+      <tr><td>شركة</td><td>حساب الشركة</td><td>البنك الأهلي</td><td dir="ltr">swnw.clinics@instapay · ••4821</td><td dir="ltr">ipn.eg/S/swnw…</td><td class="n">70,000</td><td><span class="pill done">مفعّل</span></td><td><button class="btn sm ghost">تعديل</button></td></tr>
+      <tr><td>شركة</td><td>محفظة الشركة</td><td>فودافون كاش</td><td dir="ltr">010••••7730</td><td dir="ltr">—</td><td class="n">—</td><td><span class="pill done">مفعّل</span></td><td><button class="btn sm ghost">تعديل</button></td></tr>
+      <tr><td>مالك</td><td>محمد عبدالعال</td><td>CIB</td><td dir="ltr">m.abdelaal@instapay · ••1190</td><td dir="ltr">ipn.eg/S/mabd…</td><td class="n">—</td><td><span class="pill done">مفعّل</span></td><td><button class="btn sm ghost">تعديل</button></td></tr>
+      <tr><td>مالك</td><td>د.دينا حسني</td><td>بنك مصر</td><td dir="ltr">••5532</td><td dir="ltr">ipn.eg/S/dina…</td><td class="n">—</td><td><span class="pill no">موقوف</span></td><td><button class="btn sm ghost">تعديل</button></td></tr>
+    </table></div>
+    <div class="acts"><button class="btn">+ حساب جديد</button></div>
+    <p class="muted">الـQR بيتعمل أوتوماتيك من «لينك الدفع» اللي بتنسخه مرة واحدة من تطبيق انستاباي (Share payment link). كل إضافة/تعديل/إيقاف بيتسجّل. الموظف بيشوف الاسم وآخر 4 أرقام والـQR بس.</p>
+  </article>
+
   <article class="card" data-card>
-    <h2><span class="step">5</span>محتاجين منك</h2>
-    <ol style="margin:0;padding-inline-start:20px;display:grid;gap:6px">
-      <li>أسماء حسابات الشركة اللي بيتحوّل عليها (مثلاً «حساب البنك الأهلي — انستاباي» و«محفظة فودافون كاش») عشان تظهر للموظف يختار منها.</li>
-      <li>مين يدوس «اتأكد»: المحاسب والمدير المالي (وانت والمدير العام) — مش الموظف اللي حوّل.</li>
-    </ol>
+    <h2><span class="step">6</span>حساب جديد<button class="x" aria-label="قفل">✕</button></h2>
+    <div class="field">النوع<div class="chips"><span class="chip on">شركة</span><span class="chip">مالك</span></div></div>
+    <div class="field">الاسم<span>حساب الشركة</span></div>
+    <div class="field">البنك أو المحفظة<span>البنك الأهلي</span></div>
+    <div class="field">عنوان الدفع IPA (اختياري)<span dir="ltr" style="text-align:right">swnw.clinics@instapay</span></div>
+    <div class="field">رقم الموبايل / الحساب (اختياري)<span dir="ltr" style="text-align:right">••••4821</span></div>
+    <div class="field">لينك الدفع من انستاباي<span dir="ltr" style="text-align:right">https://ipn.eg/S/…</span></div>
+    <div class="acct"><div class="qr"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i></div><div class="meta"><b>الـQR اتعمل من اللينك</b><small>اتأكد إنه بيفتح انستاباي بكاميرا موبايلك قبل الحفظ</small></div></div>
+    <div class="field">الحد اليومي (اختياري)<span dir="ltr" style="text-align:right">70,000</span></div>
+    <div class="acts"><button class="btn">احفظ</button><button class="btn ghost">رجوع</button></div>
+  </article>
+
+  <article class="card wide" data-card>
+    <h2><span class="step">7</span>تقرير التوريدات — للسوبر أدمن والمدير المالي<button class="x" aria-label="قفل">✕</button></h2>
+    <div class="acts"><span class="chip on">الأسبوع ده</span><span class="chip">الشهر ده</span><span class="chip">من … لـ …</span><span class="search" style="flex:1;min-width:180px">🔍 موظف / رقم عملية / مبلغ / حساب</span><button class="btn sm ghost">Excel</button><button class="btn sm ghost">PDF</button></div>
+    <div class="kpis">
+      <div class="kpi"><small>لحساب الشركة</small><b>48,500</b></div>
+      <div class="kpi"><small>لحسابات الملاك</small><b>6,000</b></div>
+      <div class="kpi"><small>مستني تأكيد</small><b>4,500</b></div>
+      <div class="kpi"><small>ما وصلش</small><b>0</b></div>
+    </div>
+    <div class="scroll"><table>
+      <tr><th>التاريخ</th><th>الموظف</th><th>الوردية</th><th>المبلغ</th><th>الحساب</th><th>رقم العملية</th><th>صورة</th><th>الحالة</th><th>أكّد</th></tr>
+      <tr><td>5/12 10:52 م</td><td>منة</td><td>خزينة 1</td><td class="n">2,000</td><td>الشركة</td><td dir="ltr">4471 9820</td><td><span class="thumb">صورة</span></td><td><span class="pill wait">مستني تأكيد</span></td><td>—</td></tr>
+      <tr><td>5/12 10:55 م</td><td>منة</td><td>خزينة 1</td><td class="n">1,000</td><td>الشركة</td><td dir="ltr">4472 0177</td><td><span class="thumb">صورة</span></td><td><span class="pill done">اتأكد</span></td><td>محمود</td></tr>
+      <tr><td>4/12 11:40 م</td><td>مازن</td><td>خزينة 2</td><td class="n">6,000</td><td>مالك: محمد عبدالعال<br><small>السبب: تخطّى الحد اليومي</small></td><td dir="ltr">9001 2234</td><td><span class="thumb">صورة</span></td><td><span class="pill done">اتأكد</span></td><td>محمود</td></tr>
+    </table></div>
+    <table>
+      <tr><th>رصيد عند المالك (اتحوّل له ولسه مارجعش)</th><th></th></tr>
+      <tr><td>محمد عبدالعال</td><td class="n">6,000 <button class="btn sm ghost">سجّل رجوعها للشركة</button></td></tr>
+      <tr><td>د.دينا حسني</td><td class="n">0</td></tr>
+    </table>
+    <p class="muted">إجماليات تحت الجدول لكل موظف ولكل حساب. الـPDF على ورق المركز الرسمي.</p>
   </article>
 </section>
 </div></body></html>
