@@ -40,9 +40,15 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch -q origin main
             git reset -q --hard origin/main
-            # Generated files first (one source file per decision → docs/OWNER-DECISIONS.md), then the cache stamps.
-            # A decision written straight into OWNER-DECISIONS.md by an old-style PR is imported into its own file
-            # (same place) here, never lost; only a removed decision stops the job (owner rule 11).
+            # Generated files first (one source file per entry → the shared files), then the cache stamps.
+            # An entry written straight into a generated file by an old-style PR is imported into its own source file
+            # (same place) here, never lost; only a removed entry stops the job (owner rule 11).
+            rm -f gen.err
+            if ! node scripts/build-help-data.mjs --write 2> gen.err; then
+              cat gen.err
+              echo "REASON=rebuilding assets/js/dashboard-help-data.js stopped (nothing was rebuilt or stamped): $(tr '\n' ' ' < gen.err | cut -c1-300)" >> "$GITHUB_ENV"
+              exit 1
+            fi
             rm -f gen.err
             if ! node scripts/build-owner-decisions.mjs --write 2> gen.err; then
               cat gen.err
@@ -50,10 +56,10 @@ jobs:
               exit 1
             fi
             rm -f gen.err
-            git add -A docs/owner-decisions
+            git add -A docs/owner-decisions assets/help
             python3 scripts/stamp-versions.py --release-copy-with-git .
             if [ -z "$(git status --porcelain)" ]; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
-            git add -A docs/owner-decisions
+            git add -A docs/owner-decisions assets/help
             git diff --cached --stat | tail -3; git diff --stat | tail -3
             git commit -q -a -m "chore: stamp versions [skip ci]" -m "Content-based ?v= and help version for $(git rev-parse --short origin/main) (scripts/stamp-versions.py)."
             if git push -q origin HEAD:main 2> push.err; then echo "Pushed $(git rev-parse --short HEAD)"; exit 0; fi
