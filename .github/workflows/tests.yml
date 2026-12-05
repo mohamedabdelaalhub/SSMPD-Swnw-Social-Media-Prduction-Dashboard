@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 15  # was 5, then 10: ci:fast took ~4m58s serially (2026-12-03, now 4 at a time); +Chromium when a fast test needs it
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the base side of the merge: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -88,6 +90,8 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the base side of the merge: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
