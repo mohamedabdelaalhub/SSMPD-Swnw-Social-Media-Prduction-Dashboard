@@ -20,6 +20,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { nameBetween } from './build-owner-decisions.mjs';
+import { baselineReader } from './generated-baseline.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 export const SRC = 'assets/help';
@@ -106,8 +107,23 @@ export function entriesOf(generatedText) {
 //   - a field entry of the split (NNNN-…) that is gone while a new one sits at its place → updated in place.
 // A split entry (NNNN-…) that is no longer in OUT at all is a problem (removing help needs the owner's order): nothing is written.
 const LEG = /^\d{4}-/;
-export function importPlan(generatedText, src) {
-  const got = entriesOf(generatedText), writes = [], problems = [];
+// `baseline` (scripts/generated-baseline.mjs) tells which side changed when a file and its entry in OUT differ: an entry
+// whose OUT copy is still the file's text at the baseline means the FILE was edited (a PR's new way) — the file is kept.
+export function importPlan(generatedText, src, baseline = null) {
+  const got = entriesOf(generatedText), writes = [], problems = [], keep = [];
+  const J = JSON.stringify;
+  const side = (file, outObj, curObj) => {
+    const b = baseline ? baseline(file) : undefined;
+    if (b === undefined) return 'out';
+    let bo; try { bo = JSON.parse(b); } catch { return 'out'; }
+    return J(bo) === J(outObj) ? 'source' : J(bo) === J(curObj) ? 'out' : 'both';
+  };
+  const take = (x, e) => {   // OUT's entry `e` sits where file `x` is, with other content: which one is the edit?
+    const who = side(x.file, e.obj, x.obj);
+    if (who === 'source') keep.push({ file: x.file, obj: e.obj, raw: e.raw });
+    else if (who === 'both') problems.push(`${x.file} was edited, and its entry in ${OUT} was edited too (the old way): keep one of them by hand`);
+    else writes.push({ file: x.file, text: e.raw });
+  };
   const plan = (kind, list, items, keyOf, nameFor) => {
     const byKey = new Map(keyOf ? items.map(x => [keyOf(x.obj), x]) : []);
     const byContent = new Map(items.map(x => [JSON.stringify(x.obj), x]));
@@ -118,11 +134,11 @@ export function importPlan(generatedText, src) {
       let hit = byContent.get(content);
       if (hit) { seen.add(hit); prev = hit; n = 0; continue; }
       const sameKey = keyOf && byKey.get(keyOf(e.obj));
-      if (sameKey && !seen.has(sameKey)) { writes.push({ file: sameKey.file, text: e.raw }); seen.add(sameKey); prev = sameKey; n = 0; continue; }
+      if (sameKey && !seen.has(sameKey)) { take(sameKey, e); seen.add(sameKey); prev = sameKey; n = 0; continue; }
       if (!keyOf) {   // field entries have no id: the split's next entry after `prev`, if it is gone from OUT, was edited here
         const next = items[prev ? items.indexOf(prev) + 1 : 0];
         if (next && LEG.test(next.name) && !list.some(x => JSON.stringify(x.obj) === JSON.stringify(next.obj)) && !seen.has(next)) {
-          writes.push({ file: next.file, text: e.raw }); seen.add(next); prev = next; n = 0; continue;
+          take(next, e); seen.add(next); prev = next; n = 0; continue;
         }
       }
       if (prev && !LEG.test(prev.name)) { problems.push(`${kind} "${keyOf ? keyOf(e.obj) : e.obj.match}" was written straight into ${OUT} after a new-style entry; add it as its own file in ${SRC}/${kind}/`); continue; }
@@ -138,18 +154,20 @@ export function importPlan(generatedText, src) {
   };
   plan('articles', got.articles, src.articles, o => o.id, o => '-' + o.id);
   plan('fields', got.fields, src.fields, null, () => '');
-  return { writes, problems };
+  return { writes, problems, keep };
 }
 
 // For CI: an entry written straight into OUT is fine (it will be imported after merge); only what cannot be imported fails.
 export function check(generatedText, src) { return importPlan(generatedText, src).problems; }
 
 export function applyImport(generatedText, base = root) {
-  const plan = importPlan(generatedText, sources(base));
+  const plan = importPlan(generatedText, sources(base), baselineReader(base, OUT));
   if (plan.problems.length) return plan;
   for (const w of plan.writes) writeFileSync(join(base, w.file), w.text);
   // proof: the files now give back OUT's entries exactly, in order (leaving out only new files OUT does not have yet)
-  const src = sources(base), got = entriesOf(generatedText);
+  // (a kept, edited file counts as its OUT copy here: OUT is older than it, the rebuild below takes the file)
+  const asOut = x => { const k = plan.keep.find(k => k.file === x.file); return k ? { ...x, obj: k.obj, text: k.raw } : x; };
+  const src0 = sources(base), src = { ...src0, articles: src0.articles.map(asOut), fields: src0.fields.map(asOut) }, got = entriesOf(generatedText);
   const want = new Set(got.articles.map(e => JSON.stringify(e.obj))), wantF = new Set(got.fields.map(e => JSON.stringify(e.obj)));
   const kept = { ...src, articles: src.articles.filter(a => want.has(JSON.stringify(a.obj))), fields: src.fields.filter(f => wantF.has(JSON.stringify(f.obj))) };
   const again = build(kept, versionOf(generatedText));
@@ -164,7 +182,7 @@ const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.
 if (isMain) {
   const out = join(root, OUT), old = existsSync(out) ? readFileSync(out, 'utf8') : '';
   if (process.argv.includes('--check')) {
-    const src = sources(), problems = check(old, src);
+    const src = sources(), problems = importPlan(old, src, baselineReader(root, OUT)).problems;
     if (problems.length) { console.error('dashboard-help-data: ' + problems.join('\n- ')); process.exit(1); }
     console.log(`build-help-data: OK (${src.articles.length} articles, ${src.fields.length} field entries)`);
   } else if (process.argv.includes('--write') || process.argv.includes('--import')) {
@@ -172,6 +190,7 @@ if (isMain) {
     const plan = old ? applyImport(old) : { writes: [], problems: [] };
     if (plan.problems.length) { console.error('build-help-data: NOT rebuilding ' + OUT + ':\n- ' + plan.problems.join('\n- ')); process.exit(1); }
     for (const w of plan.writes) console.log('build-help-data: imported an entry written straight into ' + OUT + ' → ' + w.file);
+    for (const k of plan.keep || []) console.log('build-help-data: ' + k.file + ' was edited (newer than ' + OUT + '): kept');
     if (process.argv.includes('--import')) process.exit(0);
     const text = build(sources(), versionOf(old));
     if (text !== old) { writeFileSync(out, text); console.log('build-help-data: wrote ' + OUT); }

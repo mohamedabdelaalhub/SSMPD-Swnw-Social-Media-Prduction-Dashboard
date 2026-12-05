@@ -198,3 +198,17 @@
 #view-container .dav2 .btn.btn-primary.dav2-pay{background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;background-image:none!important}
 /* owner 2026-12-04: contracts the owner approved himself (exception to maker≠checker) */
 .dc-pill.dc-owner{background:#FDE7DD;color:#B43F12}.dc-owner-note{border-inline-start:3px solid #F15A22;padding-inline-start:8px}
+/* owner 2026-12-04 «موافق على شكل شاشة عقود الأطباء والموظفين» (mockup 20261204/contracts-bulk.html): pick people + one action for all */
+.dcv2-cb{width:36px;height:36px;display:grid;place-items:center;cursor:pointer}.dcv2-cb input{width:22px;height:22px;accent-color:#0F369D;cursor:pointer;margin:0}
+.dcv2-doc:has([data-dcv2-sel]:checked){box-shadow:0 0 0 2px #0F369D inset;border-radius:14px}
+.dcv2-counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.dcv2-counts .dcv2-pill{font-size:11.5px}
+.dcv2-chip.b bdi{background:#e7eefc;color:#0F369D}
+.dcv2-selall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 8px;padding:10px 14px;background:#eef2fb;border:1px solid #dbe3f4;border-radius:12px;font-size:13px}
+.dcv2-selall label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}.dcv2-selall input{width:20px;height:20px;accent-color:#0F369D;margin:0}
+.dcv2-selall small{font-weight:400;color:#6b7587}.dcv2-selall [data-dcv2-selcount]{margin-inline-start:auto;color:#0F369D;font-weight:700}
+.dcv2-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-top:10px;background:#fff;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 -6px 16px rgba(22,33,46,.08)}
+.dcv2-bar .btn{min-height:40px}.dcv2-bar .btn.o{background:#F15A22;border-color:#F15A22;color:#fff}.dcv2-bar [data-dcv2-bulk="approve"]{flex:2 1 160px}.dcv2-bar [data-dcv2-bulk="send"]{flex:2 1 200px}
+.dcv2-sum{background:#f4f6fa;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.9;margin-bottom:8px}
+@media (max-width:760px){.dcv2-cb{grid-area:av}.dcv2-bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:16px 16px 0 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}.dcv2-bar .btn{flex:1 1 auto}}
+@media (max-width:760px){.dcv2:has(.dcv2-bar){padding-bottom:96px}}
+.dcv2-sumr{display:block}

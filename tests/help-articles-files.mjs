@@ -98,6 +98,48 @@ for (const [k, text] of Object.entries(cases)) {
   assert.equal(readFileSync(t + '/' + OUT, 'utf8'), text, 'rebuilt byte for byte, the new article before the earlier import');
 }
 
+// A PR that EDITS an existing article file (the new way) keeps its edit: OUT still holds the file's text at the commit that
+// last changed OUT, so the file is the newer side (main chat 2026-12-05, #1150 lost its edit to 0288-nurse-performer.json).
+// An OUT edited the old way is still imported; both edited = a problem, nothing written.
+{
+  const gitRepo = () => {
+    const t = tmpRepo(); writeFileSync(t + '/' + OUT, onDisk);
+    const g = (...x) => execFileSync('git', x, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+    g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base'); return { t, g };
+  };
+  const step = 'خطوة جديدة من PR بيعدّل المقالة';
+  const edited = { ...a2.obj, steps: [...(a2.obj.steps || []), step] };
+  { // the source file edited and committed (a PR), OUT untouched
+    const { t, g } = gitRepo();
+    writeFileSync(t + '/' + a2.file, JSON.stringify(edited, null, 2) + '\n'); g('commit', '-qam', 'edit the article file');
+    const out = execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { encoding: 'utf8' });
+    assert.match(out, /was edited \(newer than/, out);
+    assert.deepEqual(JSON.parse(readFileSync(t + '/' + a2.file, 'utf8')), edited, 'the edited article file is kept');
+    assert.ok(readFileSync(t + '/' + OUT, 'utf8').includes(JSON.stringify(step)), 'and the rebuild carries the edit into ' + OUT);
+  }
+  { // the same, not committed yet (a chat running --write before committing)
+    const { t } = gitRepo();
+    writeFileSync(t + '/' + a2.file, JSON.stringify(edited, null, 2) + '\n');
+    execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' });
+    assert.deepEqual(JSON.parse(readFileSync(t + '/' + a2.file, 'utf8')), edited);
+  }
+  { // OUT edited the old way and committed: imported into the file, as before
+    const { t, g } = gitRepo();
+    writeFileSync(t + '/' + OUT, cases['edited article']); g('commit', '-qam', 'old-style edit of OUT');
+    const out = execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { encoding: 'utf8' });
+    assert.match(out, /imported an entry/);
+    assert.match(readFileSync(t + '/' + a2.file, 'utf8'), /عنوان متعدّل في الملف الكبير/);
+  }
+  { // both edited (an old-style OUT edit not imported yet, then a PR edits the same file): a problem, nothing written
+    const { t, g } = gitRepo();
+    writeFileSync(t + '/' + OUT, cases['edited article']); g('commit', '-qam', 'old-style edit of OUT');
+    writeFileSync(t + '/' + a2.file, JSON.stringify(edited, null, 2) + '\n'); g('commit', '-qam', 'a PR edits the same article file');
+    let msg = '';
+    try { execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' }); } catch (e) { msg = String(e.stderr); }
+    assert.match(msg, /edited too/);
+    assert.deepEqual(JSON.parse(readFileSync(t + '/' + a2.file, 'utf8')), edited, 'left untouched');
+  }
+}
 // the guard and the workflows
 assert.deepEqual(offenders(['assets/help/articles/x.json', 'docs/owner-decisions/02-work-and-accounts/2026-12-05-x.md', 'tests/a.cjs']), []);
 assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED), 'a PR whose base has the split may not edit the generated files');
@@ -105,6 +147,7 @@ assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashb
 assert.deepEqual(Object.keys(SPLIT_MARKER).sort(), Object.keys(GENERATED).sort(), 'every generated file has its split marker');
 const tests = readFileSync(root + '.github/workflows/tests.yml', 'utf8'), fast = readFileSync(root + '.github/workflows/fast-lane.yml', 'utf8');
 const stamp = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
+assert.equal((tests.match(/fetch-depth: 2\b/g) || []).length, 2, 'feature-syntax and the shards fetch the base side too (scripts/generated-baseline.mjs needs the commit that last changed the generated files)');
 assert.equal((tests.match(/node scripts\/build-generated\.mjs/g) || []).length, 2, 'feature-syntax and every shard rebuild the generated files before testing');
 assert.ok(tests.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/build-generated.mjs'));
 assert.ok(stamp.indexOf('run: npm ci') > 0 && stamp.indexOf('run: npm ci') < stamp.indexOf('node scripts/build-generated.mjs'), 'the stamp job installs the npm packages (typescript, for the help-field inventory) before rebuilding');
