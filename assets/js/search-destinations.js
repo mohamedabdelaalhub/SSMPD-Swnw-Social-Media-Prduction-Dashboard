@@ -5,7 +5,7 @@ var features=[
  ['ledger-chart','الشجرة المحاسبية','شجرة حساب اضافة حساب تعديل حساب حذف حساب chart accounts tree','cash','chart'],
  ['ledger-manual','الأرصدة والتصحيحات','قيد مسودة افتتاحي تصحيح عكس تعديل حذف journal draft correction','cash','manual'],
  ['ledger-trial','القيود وميزان المراجعة','قيود ميزان مراجعة ledger trial balance','cash','ledger'],
- ['doctor-contracts','الأطباء والأتعاب','عقود الأطباء اعتماد مراجعة عقد طبيب دكتور دكاترة نسب اتعاب doctors contracts','cash','doctors'],
+ ['doctor-contracts','الأطباء والأتعاب','عقود الأطباء والموظفين اعتماد مراجعة عقد طبيب دكتور دكاترة نسب اتعاب موظف موظفين عقود الموظفين ممرض تمريض doctors contracts staff','cash','doctors'],
  ['doctor-accounts','حساب الأطباء','حساب الأطباء رصيد الدكتور مستحق كشف حساب دكتور دكاترة مستحقات الأطباء doctor accounts statement','cash','doctor-accounts'],
  ['staff-tax','سداد ضريبة المرتبات','سداد ضريبة المرتبات ضريبة كسب العمل ضريبة الدخل الموظفين المصلحة income tax payroll withholding','cash','staff-tax'],
  ['staff-settlement','مخالصات الموظفين','مخالصة نهائية إنهاء خدمة استقالة شهادة خبرة تسوية الموظف settlement end of service','cash','staff-settlement'],

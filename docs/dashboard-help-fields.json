@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2269,
+    "definitions": 2270,
     "labels": 1661,
     "files": 195,
-    "groups": 1775
+    "groups": 1776
   },
   "fields": [
     {
@@ -6596,6 +6596,16 @@
       "tab": "accounting",
       "article": "expenses-claims-424",
       "text_sha256": "33406986ae20011cbc2ab1d72619e0574b5d7eb6c15fbbf95ad1bd78ed22841b"
+    },
+    {
+      "file": "finance-expenses-claims.js",
+      "label": "الساعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
     },
     {
       "file": "finance-masa-net.js",
@@ -23405,7 +23415,7 @@
       ],
       "tab": "human_resources",
       "article": "hr-manage",
-      "text_sha256": "029bb921dd51d1bbe2d6f44a4ba3945418cb5a22dc09f36d55be069ed02974b5"
+      "text_sha256": "23841418acf8faf3b2b4b57cc5bd797d9d23d5876c64f8da40a8c456679860b5"
     },
     {
       "file": "workforce-prices.js",
@@ -23587,7 +23597,7 @@
       ],
       "tab": "human_resources",
       "article": "hr-manage",
-      "text_sha256": "32860a6940ff01ba3f8fde6bb6007f3c29966b1423cf42962be1479b5011c127"
+      "text_sha256": "a9ced39bd612db9506637e4ff0a2da7c0f549f20a890c65793d1203291c7ff5c"
     },
     {
       "file": "workforce-prices.js",
