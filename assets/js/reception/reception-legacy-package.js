@@ -75,7 +75,7 @@ function canUse(ap,d){if(!ap||(ap.status!=='arrived'&&ap.status!=='completed'))r
 function openUse(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;});if(!ap)return false;
  var orders=eligibleOrders(ap,d);if(!orders.length)throw new Error('مفيش خدمة على الزيارة تتخصم من باكج');
  return rpc('clinic_reception_legacy_packages',{p_workspace:c.workspace,p_patient:ap.patient_id}).then(function(r){var sess=(r&&r.sessions)||[];
-  var pairs=[];orders.forEach(function(o){sess.filter(function(s){return s.service_id===o.service_id;}).forEach(function(s){pairs.push({o:o,s:s});});});
+  var pairs=[];orders.forEach(function(o){sess.filter(function(s){return s.service_id===o.service_id||(!!s.code&&s.code===((o.snapshot&&o.snapshot.code)||''));})/* same service across price versions = same code (mig 20261205470000) */.forEach(function(s){pairs.push({o:o,s:s});});});
   if(!pairs.length)return mismatch(c,ap,orders,sess,d);
   var name=function(o){return (o.snapshot&&o.snapshot.name)||((d.services||[]).find(function(x){return x.id===o.service_id;})||{}).name||'خدمة';};
   var body=pairs.map(function(x,i){return '<label class="rlp-ent'+(i?'':' on')+'"><input type="radio" name="rlp_pick" value="'+i+'"'+(i?'':' checked')+' required><span><b>'+esc(name(x.o))+'</b> — '+money(x.o.price*(x.o.quantity||1))+(x.o.status==='completed'?' (اتنفذت ولسه متدفعتش)':'')+
