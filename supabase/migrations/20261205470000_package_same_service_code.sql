@@ -1,4 +1,4 @@
--- «خصم الباكج القديم» (owner 2026-12-05, via main chat 7: «صلّح خصم الباكدج القديم»). منى (P-2026-002147): a package sold on
+-- «خصم الباكج القديم» (owner 2026-12-05, via main chat 7: «صلّح خصم الباكدج القديم»). A patient case: a package sold on
 -- «جلسة علاج طبيعي» at 400 could not be deducted on a session added today at 500: services are VERSIONED (a price change makes a
 -- new active row with the same code and name), the package keeps the version it was sold on, «+ إضافة خدمة» offers only the
 -- current one, and order_use_package refused «الجلسة دي لخدمة تانية» (en.service_id <> o.service_id).

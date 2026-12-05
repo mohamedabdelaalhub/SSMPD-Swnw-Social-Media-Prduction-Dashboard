@@ -4,7 +4,7 @@
 --   2. how many open package sessions sit on an OLD (inactive) service version whose code has an active version (= packages that could
 --      not be deducted until now);
 --   3. a real open case (an «ordered» order on the current version, same code, same patient, active package, unused session) — e.g.
---      منى's visit 387 — is linked through the real clinic_reception_command('order_use_package') as a plain reception account
+--      the reported visit — is linked through the real clinic_reception_command('order_use_package') as a plain reception account
 --      (docs/LIVE-TESTS.md): linked, price = the session value; skipped (and said so) when there is no such case;
 --   4. a designer is refused. Prints every step; raises if one fails. ROLLBACK at the end.
 -- Run: psql -v ON_ERROR_STOP=1 -f tests/package-same-service-code-live-rollback.sql

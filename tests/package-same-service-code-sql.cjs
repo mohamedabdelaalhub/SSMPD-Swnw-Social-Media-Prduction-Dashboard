@@ -1,6 +1,6 @@
 // ci:fast
 // 20261205470000 «خصم الباكج القديم» — PGlite, the real reception + package functions, as a RECEPTION member (admin 3).
-// منى's case: a package sold on «جلسة علاج طبيعي» v1 (400 a session); the price changes → v2 (500, same code, new id); a session
+// The case: a package sold on «جلسة علاج طبيعي» v1 (400 a session); the price changes → v2 (500, same code, new id); a session
 // added today is on v2.
 //  - before: order_use_package refuses «الجلسة دي لخدمة تانية»;
 //  - after:  the same code is the same service → the order is linked, its price becomes the session value (patient pays 0), the
