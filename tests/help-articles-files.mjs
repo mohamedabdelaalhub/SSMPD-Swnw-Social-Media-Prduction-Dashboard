@@ -8,6 +8,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, cpSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
+const made = [];   // temp copies, removed when the test ends (they used to pile up in /tmp)
+process.on('exit', () => { for (const d of made) try { rmSync(d, { recursive: true, force: true }); } catch {} });
 import { execFileSync } from 'node:child_process';
 import { sources, build, check, order, versionOf, importPlan, OUT, SRC } from '../scripts/build-help-data.mjs';
 import { GENERATED, offenders, SPLIT_MARKER } from '../scripts/generated-guard.mjs';
@@ -30,7 +33,7 @@ assert.throws(() => order([L(1, 'a1', 'A'), mk('a1', 'A')]), /duplicate help art
 
 // An entry written straight into the generated file (old-style PR, before or after the split) is IMPORTED into its own
 // file at the same place — never lost (rule 11), open PRs keep working. A removed entry is refused (nothing written).
-const tmpRepo = () => { const t = mkdtempSync(tmpdir() + '/help-'); for (const d of ['scripts', SRC]) cpSync(root + d, t + '/' + d, { recursive: true }); mkdirSync(t + '/assets/js', { recursive: true }); return t; };
+const tmpRepo = () => { const t = mkdtempSync(tmpdir() + '/help-'); made.push(t); for (const d of ['scripts', SRC]) cpSync(root + d, t + '/' + d, { recursive: true }); mkdirSync(t + '/assets/js', { recursive: true }); return t; };
 const a2 = src.articles[1], a3 = src.articles[2], f2 = src.fields[1];
 const blk = o => JSON.stringify(o, null, 2).split('\n').map(l => '    ' + l).join('\n');
 const raw = x => x.text.replace(/\n$/, '').split('\n').map(l => '    ' + l).join('\n');   // as the entry sits in the file
@@ -76,7 +79,13 @@ for (const [k, text] of Object.entries(cases)) {
   execFileSync(process.execPath, [t + '/scripts/build-help-data.mjs', '--write'], { stdio: 'pipe' });
   const ctx = {}; new Function('window', readFileSync(t + '/' + OUT, 'utf8'))(ctx);
   const ids = ctx.SSMPDHelpData.articles.map(a => a.id), tabs = ctx.SSMPDHelpData.articles.map(a => a.tab);
-  assert.equal(ids.indexOf('zz-test-new'), tabs.lastIndexOf(first.tab), 'the new article is the last of its tab');
+  // right after the last article of its tab — or after other new files of that tab that sort before it (real new
+  // articles a later PR adds), so the expected place comes from order() over the real files, not from a fixed name
+  const want = order(sources(t).articles).map(a => a.obj.id);
+  assert.deepEqual(ids, want, 'the generated order is order() of the files');
+  const legacyLast = Math.max(...src.articles.filter(a => /^\d{4}-/.test(a.name) && a.obj.tab === first.tab).map(a => want.indexOf(a.obj.id)));
+  assert.ok(ids.indexOf('zz-test-new') > legacyLast, 'the new article comes after the articles of its tab');
+  assert.ok(ids.slice(legacyLast + 1, ids.indexOf('zz-test-new') + 1).every(id => tabs[ids.indexOf(id)] === first.tab), 'and right after them (only its tab in between)');
   assert.equal(ctx.SSMPDHelpData.version, versionOf(onDisk), '--write keeps the version (stamped after merge)');
   assert.ok(readFileSync(t + '/' + OUT, 'utf8').includes('    {\n      "id": "zz-test-new",\n      "title": "جديد",'), 'new files are written as 2-space JSON like the rest');
 }

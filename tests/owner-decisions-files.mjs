@@ -28,6 +28,10 @@ if (!newOnly.length && !pendingImport) assert.equal(onDisk, built, OUT + ' is ex
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, cpSync, writeFileSync as wfs, readFileSync as rfs, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
+const made = [];   // temp copies, removed when the test ends (they used to pile up in /tmp)
+process.on('exit', () => { for (const d of made) try { rmSync(d, { recursive: true, force: true }); } catch {} });
+const mkTmp = p => { const d = mkdtempSync(p); made.push(d); return d; };
 import { importPlan, applyImport } from '../scripts/build-owner-decisions.mjs';
 const sec2 = '\n## الشغل والحسابات\n', sec3 = '\n## الواتساب والذكاء الاصطناعي\n';
 const firstOf2 = src.sections[1].entries[0].text, secondOf2 = src.sections[1].entries[1].text;
@@ -39,7 +43,7 @@ const cases = {
 };
 for (const [k, text] of Object.entries(cases)) {
   assert.notEqual(text, onDisk, k);
-  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+  const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
   wfs(t + '/' + OUT, text);
   const out = execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { encoding: 'utf8' });
   assert.equal(rfs(t + '/' + OUT, 'utf8'), text, k + ': rebuilt with the decision in the same place, byte for byte');
@@ -51,7 +55,7 @@ for (const [k, text] of Object.entries(cases)) {
 const removed = onDisk.replace(secondOf2, '');
 assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPlan(removed, src).problems[0], /rule 11/);
 {
-  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+  const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
   wfs(t + '/' + OUT, removed);
   let failed = false;
   try { execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { stdio: 'pipe' }); } catch (e) { failed = /NOT rebuilding/.test(String(e.stderr)); }
@@ -59,8 +63,9 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
 }
 // a new decision file (PR) not yet in the generated file + a direct addition from another PR: both end up in it
 {
-  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
-  wfs(t + '/' + DIR + '/02-work-and-accounts/2026-12-05-new-file.md', '- **قرار بملف جديد** (اختبار).\n');
+  const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
+  // (named to sort after every real decision file, whatever dates later PRs add: it must be the last of its section)
+  wfs(t + '/' + DIR + '/02-work-and-accounts/9999-12-31-zz-test-new-file.md', '- **قرار بملف جديد** (اختبار).\n');
   wfs(t + '/' + OUT, cases.middle);
   execFileSync(process.execPath, [t + '/scripts/build-owner-decisions.mjs', '--write'], { stdio: 'pipe' });
   const r = rfs(t + '/' + OUT, 'utf8');
@@ -68,7 +73,7 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
 }
 // the chats' converter: moves a branch's added decisions into files and gives the big file back its main version
 {
-  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+  const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
   const g = (...a) => execFileSync('git', a, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
   g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base');
   wfs(t + '/' + OUT, cases.end);
@@ -81,7 +86,7 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
 // a decision added BEFORE one an earlier import already put right after the same file (main 2026-12-05: «الخروج بدري»
 // between 0000-35 and 0000-35~01): its file must still sort between them — "0000-35~00~01.md", not "0000-35~03.md".
 {
-  const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+  const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
   const e = src.sections[1].entries.find(x => /\/0000-\d{2}\.md$/.test(x.file));
   const stem = e.file.replace(/\.md$/, '');
   wfs(t + '/' + stem + '~01.md', '- **قرار مستورد قبل كده** (اختبار).\n');
@@ -99,7 +104,7 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
 // last changed OUT, so the file is the newer side (main chat 2026-12-05, same bug as help article 0288 on #1150).
 {
   const gitRepo = () => {
-    const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+    const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
     const g = (...a) => execFileSync('git', a, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
     g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base'); return { t, g };
   };
@@ -131,7 +136,7 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
 // not imported a second time as "<prev>~00~01.md" (HR chat 2026-12-05: 0000-36~01.md showed twice).
 {
   const gitRepo = () => {
-    const t = mkdtempSync(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + 'docs', t + '/docs', { recursive: true });
+    const t = mkTmp(tmpdir() + '/od-'); cpSync(root + 'scripts', t + '/scripts', { recursive: true }); cpSync(root + DIR, t + '/' + DIR, { recursive: true }); cpSync(root + OUT, t + '/' + OUT);
     const g = (...a) => execFileSync('git', a, { cwd: t, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
     g('init', '-q', '-b', 'main'); g('add', '.'); g('commit', '-qm', 'base'); return { t, g };
   };
@@ -140,7 +145,7 @@ assert.equal(importPlan(removed, src).problems.length, 1); assert.match(importPl
   assert.ok(tilde, 'there is an imported "~" decision file to test with');
   for (const [label, setup] of [
     ['imported ~ file', () => ({ file: tilde.file })],
-    ['new-style file', t => { const f = DIR + '/02-work-and-accounts/2026-12-05-zz-test.md'; wfs(t + '/' + f, '- **قرار بملف جديد قبل التعديل** (اختبار).\n'); return { file: f, build: true }; }],
+    ['new-style file', t => { const f = DIR + '/02-work-and-accounts/9999-12-31-zz-test.md'; wfs(t + '/' + f, '- **قرار بملف جديد قبل التعديل** (اختبار).\n'); return { file: f, build: true }; }],
   ]) {
     const { t, g } = gitRepo();
     const { file, build } = setup(t);
