@@ -137,7 +137,7 @@ export function importPlan(generatedText, src, baseline = null) {
       if (sameKey && !seen.has(sameKey)) { take(sameKey, e); seen.add(sameKey); prev = sameKey; n = 0; continue; }
       if (!keyOf) {   // field entries have no id: the split's next entry after `prev`, if it is gone from OUT, was edited here
         const next = items[prev ? items.indexOf(prev) + 1 : 0];
-        if (next && LEG.test(next.name) && !list.some(x => JSON.stringify(x.obj) === JSON.stringify(next.obj)) && !seen.has(next)) {
+        if (next && (LEG.test(next.name) || (baseline && baseline(next.file) !== undefined)) && !list.some(x => JSON.stringify(x.obj) === JSON.stringify(next.obj)) && !seen.has(next)) {
           take(next, e); seen.add(next); prev = next; n = 0; continue;
         }
       }

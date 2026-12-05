@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 
 export function baselineReader(base, out) {
-  const git = (...a) => execFileSync('git', a, { cwd: base, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const git = (...a) => execFileSync('git', a, { cwd: base, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
   let commit;
   try {
     if (git('status', '--porcelain', '--', out).trim()) return null;   // edited in the work tree: newer than any commit
