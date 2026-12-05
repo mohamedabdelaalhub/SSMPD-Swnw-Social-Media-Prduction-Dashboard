@@ -18,7 +18,9 @@ for (const s of src.sections) for (const e of s.entries) assert.match(e.file, /\
 // main holds the generated file: on a branch with only NEW decision files it may lag (the merge adds them), never differ otherwise
 const built = build(src);
 const newOnly = src.sections.flatMap(s => s.entries).filter(e => !onDisk.includes(e.text));
-if (!newOnly.length) assert.equal(onDisk, built, OUT + ' is exactly the build of ' + DIR + '/ (run: node scripts/build-owner-decisions.mjs --write)');
+const { importPlan: _plan } = await import('../scripts/build-owner-decisions.mjs');
+const pendingImport = _plan(onDisk, src).writes.length;   // lines written the old way (open PRs): imported after merge
+if (!newOnly.length && !pendingImport) assert.equal(onDisk, built, OUT + ' is exactly the build of ' + DIR + '/ (run: node scripts/build-owner-decisions.mjs --write)');
 
 // A decision written straight into OWNER-DECISIONS.md (old-style PR, merged before or after the split) is IMPORTED into its
 // own file at the same place — never lost (rule 11), and the open PRs of 2026-12-04 do not break. What cannot be imported
