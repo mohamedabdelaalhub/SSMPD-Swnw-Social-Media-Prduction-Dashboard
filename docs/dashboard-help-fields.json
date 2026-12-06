@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2306,
-    "labels": 1692,
-    "files": 200,
-    "groups": 1800
+    "definitions": 2311,
+    "labels": 1696,
+    "files": 201,
+    "groups": 1803
   },
   "fields": [
     {
@@ -8567,6 +8567,56 @@
       "tab": "human_resources",
       "article": "job-catalog",
       "text_sha256": "4fc2fd9821d9aebd776f0340a9ed8d3c75c6d6c7c762deb3e20664c9c037f42b"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "رجع الشغل يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "567c3f035af850b2793d9449c8ecbdb9c58a059337a0eb0a450703230aec1970"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "الأيام اللي ترجع للرصيد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "ef31e4281255fcc4aa516485d85dc5621f35d8c617a687d56edc3a48a8b6ae54"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "بحث بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "دوّر بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
     },
     {
       "file": "hr-mission.js",

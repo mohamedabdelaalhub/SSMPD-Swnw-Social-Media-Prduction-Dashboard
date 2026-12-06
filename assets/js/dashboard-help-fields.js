@@ -9682,6 +9682,46 @@
       "reviewed": true
     },
     {
+      "title": "رجع الشغل يوم",
+      "labels": [
+        "رجع الشغل يوم"
+      ],
+      "text": "أول يوم الموظف رجع فيه الشغل. لازم يكون بعد أول يوم في الإجازة ولحد آخر يوم فيها. الإجازة بتخلص اليوم اللي قبله، ومن اليوم ده البصمة بتتحسب حضور.",
+      "article": "hr-leave-early-return",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الأيام اللي ترجع للرصيد",
+      "labels": [
+        "الأيام اللي ترجع للرصيد"
+      ],
+      "text": "بتتملي لوحدها بعدد أيام الإجازة اللي ما اتاخدتش. لو الإجازة كان فيها أيام راحة تقدر تقللها، والشاشة بتقولك أقل وأكتر رقم مسموح.",
+      "article": "hr-leave-early-return",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث بالاسم أو الكود أو القسم",
+      "labels": [
+        "بحث بالاسم أو الكود أو القسم",
+        "دوّر بالاسم أو الكود أو القسم"
+      ],
+      "text": "اكتب اسم الموظف أو كوده أو قسمه والقايمة بتتصفّى وانت بتكتب. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين الأرقام العربي والإنجليزي.",
+      "article": "hr-leave-early-return",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المدة",
       "labels": [
         "المدة"
@@ -26279,9 +26319,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2306,
-    "labels": 1692,
-    "files": 200,
-    "groups": 1800
+    "definitions": 2311,
+    "labels": 1696,
+    "files": 201,
+    "groups": 1803
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
