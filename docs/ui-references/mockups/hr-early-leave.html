@@ -1,0 +1,103 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الخروج بدري — تصور</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<style>
+body{background:#e9edf5;margin:0;padding:24px 12px}.wrap{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.eyebrow{margin:0;font-size:12px!important;color:#8a93a3!important;border-bottom:1px solid #EEF1F6;padding-bottom:8px;line-height:1.8}
+.card{background:#fff;border-radius:16px;border:1px solid #D5DEEE;padding:18px;display:grid;gap:12px;box-shadow:0 12px 30px rgba(15,54,157,.10)}
+.card h3{margin:0;font-size:17px;color:#0F369D;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{border:0;background:#F4F7FC;color:#16212E;width:32px;height:32px;border-radius:99px;font-size:16px;cursor:pointer;flex:none}
+.sub{font-size:12px;color:#5b6577;font-weight:400}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dh{font-size:11px;color:#8a93a3;text-align:center}
+.d{border:1px solid #E3E8F2;border-radius:10px;padding:6px 4px;min-height:54px;font-size:11px;text-align:center;display:grid;gap:2px;align-content:start;background:#fff}
+.d b{font-size:13px;color:#16212E}.d .tm{direction:ltr;color:#0F369D}
+.d.off{background:#F7F8FB;color:#8a93a3}
+.d.empty{border:1.5px dashed #F15A22;color:#F15A22;cursor:pointer;background:#FFF8F3}
+.d.quick{background:#FFF3E9;border-color:#F15A22}.d.quick .tm{color:#F15A22}
+.d.doc{background:#E8EEFB;border-color:#9DB2E6}
+.d.sel{outline:3px solid #F15A22}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#5b6577}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.pop{border:1px solid #F15A22;border-radius:14px;padding:14px;display:grid;gap:10px;background:#fff}
+.pop h4{margin:0;font-size:15px;color:#16212E;display:flex;justify-content:space-between;align-items:center}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f label{display:grid;gap:4px;font-size:12px;color:#5b6577}
+.f input,.f select{font:inherit;padding:8px 10px;border:1px solid #D5DEEE;border-radius:10px;direction:ltr;text-align:center}
+.f .wide{grid-column:1/-1}.f .wide input{direction:rtl;text-align:right}
+.hint{font-size:12px;background:#F4F7FC;border-radius:10px;padding:8px 12px;line-height:1.9;color:#16212E;margin:0}
+.warn{background:#FFF3E9;color:#9A3A10}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.adv{font-size:12px;color:#0F369D}
+.seg{display:flex;gap:6px}.seg span{flex:1;text-align:center;font-size:13px;padding:8px;border-radius:10px;border:1px solid #D5DEEE;color:#3B4658}.seg span.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12px;padding:4px 10px;border-radius:99px;background:#E8EEFB;color:#0F369D}
+.search{font:inherit;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #D5DEEE;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:7px 6px;border-bottom:1px solid #EEF1F6;text-align:right}th{color:#8a93a3;font-weight:400}
+td.tm{direction:ltr;text-align:right;color:#0F369D;font-weight:700}
+.st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px}.st.ok{background:#E6F2EC;color:#2F7D5C}.st.no{background:#FDEEEB;color:#D0402A}.st.wait{background:#FFF3E9;color:#F15A22}.st.mute{background:#F4F7FC;color:#5b6577}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid #E3E8F2}
+.n{font-weight:700;color:#16212E}.s{font-size:12px;color:#5b6577}
+@media(max-width:520px){.f{grid-template-columns:1fr}.d{min-height:48px;font-size:10px}.row{grid-template-columns:1fr}}
+</style>
+<style>
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid #EEF1F6;border-radius:12px;padding:10px 12px;font-size:13px}
+.row .who{display:grid;gap:2px}.row .who small{color:#5b6577;font-size:11px}
+.big{font-size:20px;font-weight:700;color:#F15A22;white-space:nowrap}
+.line{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px dashed #EEF1F6}
+.line b{white-space:nowrap}
+.pend{font-size:11px;color:#9A3A10;background:#FFF3E9;border-radius:99px;padding:2px 8px}
+.btn{white-space:nowrap;font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;background:#0F369D;color:#fff}
+.btn.ghost{background:#F4F7FC;color:#0F369D}
+.inbox{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#FFF8F3;border:1px solid #F15A22;border-radius:12px;padding:10px 12px;font-size:13px}
+@media(max-width:520px){.row{flex-wrap:wrap}.row .who{flex:1 1 100%}.line{flex-wrap:wrap}.line b{white-space:normal}}
+</style></head><body><div class="wrap">
+
+<p class="eyebrow">تصور «الخروج بدري» — قرار المالك 2026-12-04: «الخروج المبكر يتخصم بالدقيقة … يجيلي تنبيه ان في موظف خرج بدري … الا اذا بعت طلب واتوافق عليه». ردود المالك: «الدقيقة تتخصم بسعر دقيقة التأخير العادي» + «يتسامح، والخصم يبدأ من ربع ساعة وأكتر». الأرقام للتوضيح بس. مفيش حاجة اتنفذت.</p>
+
+<section class="card" id="a">
+<h3>1) عندك في «محتاج منك النهارده» (المالك / المدير العام / الموارد البشرية)</h3>
+<div class="inbox"><span>🚪 <b>1</b> خرج بدري ربع ساعة أو أكتر النهارده من غير إذن</span><button class="btn">شوف مين</button></div>
+<p class="hint">بيظهر أول ما الموظف يبصم انصراف قبل آخر ورديته بـ 15 دقيقة أو أكتر. أقل من ربع ساعة متسامح فيه ومش بيظهر. ولو الموظف عنده إذن معتمد اليوم ده، مش بيظهر هنا خالص.</p>
+</section>
+
+<section class="card" id="b">
+<h3>خرجوا بدري — النهارده <button class="x" aria-label="قفل">✕</button></h3>
+<input class="search" placeholder="دوّر بالاسم أو الكود">
+<div class="row"><div class="who"><b>هدى حمدى</b><small>التمريض · ورديتها لحد 21:30 · بصمت انصراف 20:07</small></div><span class="big">83 دقيقة</span><span class="st wait">هيتخصم 68</span><button class="btn ghost">اطّلعت</button></div>
+<div class="row"><div class="who"><b>موظفة خدمة عملاء</b><small>خدمة العملاء · لحد 22:00 · بصمت 21:00 · إذن معتمد</small></div><span class="big">60 دقيقة</span><span class="st ok">عندها إذن</span></div>
+<p class="hint">«اطّلعت» بتشيلها من قايمتك بس، والخصم بيفضل. الخصم بيتلغي في حالة واحدة بس: الموظف يقدّم «إذن» لليوم ده وحد تاني يوافق عليه قبل ما المرتب يتقفل.</p>
+</section>
+
+<section class="card" id="x">
+<h3>إزاي الربع ساعة بتتحسب — زي التأخير بالظبط</h3>
+<div class="line"><span>خرج قبل ميعاده بـ 10 دقايق</span><b>متسامح — مفيش خصم ولا تنبيه</b></div>
+<div class="line"><span>خرج قبل ميعاده بـ 20 دقيقة</span><b>يتخصم 5 دقايق (20 − 15)</b></div>
+<div class="line"><span>خرج قبل ميعاده بـ 83 دقيقة</span><b>يتخصم 68 دقيقة (83 − 15)</b></div>
+<p class="hint warn">ده نفس طريقة سماح التأخير النهارده: أول 15 دقيقة مش بتتحسب. لو عايز لما يعدّي الربع ساعة تتخصم الدقايق كلها (20 خروج ← 20 خصم)، قولّي.</p>
+</section>
+
+<section class="card" id="c">
+<h3>2) عند الموظف — الرئيسية بتاعته</h3>
+<div class="inbox"><span>خرجت بدري <b>83 دقيقة</b> يوم 27/11 — هتتخصم من مرتبك، إلا لو قدّمت طلب إذن واتوافق عليه.</span><button class="btn">قدّم طلب إذن</button></div>
+<p class="hint">الزرار بيفتح «طلب إذن» العادي على نفس اليوم، والموافقة من نفس المسار الحالي، ومحدش يوافق على طلبه هو.</p>
+</section>
+
+<section class="card" id="d">
+<h3>3) في تفاصيل المرتب</h3>
+<div class="line"><span>تأخير حضور</span><b>12 دقيقة × 1.50 ج = 18.00 ج</b></div>
+<div class="line"><span>خروج مبكر (من غير إذن)</span><b>(83 − 15) = 68 دقيقة × 1.50 ج = 102.00 ج</b></div>
+<div class="line"><span>خروج مبكر بإذن معتمد</span><b>60 دقيقة — مش بتتخصم</b></div>
+<p class="hint">سعر الدقيقة هو نفس «خصم دقيقة التأخير» في قاعدة الأجر المعتمدة للموظف. لو مفيش قاعدة أجر، مفيش خصم، وبيظهر تنبيه للموارد البشرية.</p>
+</section>
+
+<section class="card" id="e">
+<h3>4) الإعدادات — في مكان واحد (المالك بس) <span class="adv">خيارات متقدمة</span></h3>
+<label class="sub">سعر الدقيقة</label>
+<div class="seg"><span class="on">نفس سعر دقيقة التأخير</span></div>
+<label class="sub">السماح (دقايق)</label>
+<div class="seg"><span class="on">15</span></div>
+<label class="sub">يبدأ الحساب من</label>
+<div class="seg"><span class="on">6/12/2026 (اليوم النضيف)</span></div>
+<p class="hint">تقدر تغيّر السماح بعدين من هنا، وأي تغيير بيتسجل مين عمله وإمتى.</p>
+</section>
+
+</div></body></html>
