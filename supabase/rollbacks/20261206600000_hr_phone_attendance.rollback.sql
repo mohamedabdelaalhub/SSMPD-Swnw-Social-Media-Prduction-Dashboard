@@ -1,4 +1,4 @@
--- Rollback of 20261206500000_hr_phone_attendance.sql: the RPC, helpers and the four phone tables are dropped.
+-- Rollback of 20261206600000_hr_phone_attendance.sql: the RPC, helpers and the four phone tables are dropped.
 -- Punches already recorded from phones stay in clinic_people.device_punches (they are attendance like any other punch).
 begin;
 set local lock_timeout = '5s';

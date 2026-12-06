@@ -1,6 +1,6 @@
--- Rule 9 live check for 20261206500000 «حضور بالموبايل». One transaction, ends in ROLLBACK, writes nothing.
+-- Rule 9 live check for 20261206600000 «حضور بالموبايل». One transaction, ends in ROLLBACK, writes nothing.
 -- Before the migration is live:
---   sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261206500000_hr_phone_attendance.sql > /tmp/pa_body.sql
+--   sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261206600000_hr_phone_attendance.sql > /tmp/pa_body.sql
 --   psql -v ON_ERROR_STOP=1 -v body=/tmp/pa_body.sql -f tests/hr-phone-attendance-live-rollback.sql
 -- After it is live: -v body=/dev/null.
 -- Actors: a throw-away HR login (role 'reception' + has_hr_access) and a throw-away plain reception login, created inside this

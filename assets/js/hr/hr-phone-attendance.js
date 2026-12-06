@@ -1,7 +1,7 @@
 /* HR «حضور بالموبايل» — check-in / check-out from the employee's own phone, verified by location + the center's network
    (owner 2026-12-06 «نفّذ بالموقع وواي فاي المركز»; mockup docs/ui-references/mockups/hr-phone-attendance.html «موافق، 100 متر كفاية
    ومن غير سيلفي» + «ايوة ضيف ربط الموبايل»). «ستايل سونو الهادي» (class «calm»).
-   Server: public.hr_phone_attendance (20261206500000) — status / punch for the employee; admin / set_person / unbind / settings_set /
+   Server: public.hr_phone_attendance (20261206600000) — status / punch for the employee; admin / set_person / unbind / settings_set /
    network_add / network_remove for HR. The server re-checks everything (network IP, distance, accuracy, bound phone); this file
    only shows the checks and sends the coordinates. Nothing here writes except through that RPC. */
 (function (w, d) {

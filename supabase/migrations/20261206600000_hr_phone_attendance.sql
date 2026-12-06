@@ -20,7 +20,7 @@
 --     HR (clinic_people.manage()): 'admin', 'set_person' {person_id, enabled, reason}, 'unbind' {person_id, reason},
 --       'settings_set' {lat, lng, radius_m, max_accuracy_m}, 'network_add' {label}, 'network_remove' {id}, 'whoami'.
 --   Every HR change is audited in clinic_people.audit.
--- Rollback: supabase/rollbacks/20261206500000_hr_phone_attendance.rollback.sql (punches already recorded stay — they are punches).
+-- Rollback: supabase/rollbacks/20261206600000_hr_phone_attendance.rollback.sql (punches already recorded stay — they are punches).
 begin;
 do $g$ begin
   if to_regprocedure('public.hr_phone_attendance(text,jsonb)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
