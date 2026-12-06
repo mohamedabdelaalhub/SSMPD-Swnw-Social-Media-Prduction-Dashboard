@@ -17,7 +17,7 @@ h1{margin:0;font-size:24px}.sub{color:var(--mut);margin:0}h2{margin:0 0 4px;font
 .fake-body div{height:120px;border-radius:16px;background:#E9EEF7}
 .dock{position:absolute;top:72px;left:20px;display:grid;gap:12px;width:380px}
 /* the notice card */
-.nt{position:relative;background:#fff;border-radius:18px;box-shadow:0 18px 44px rgba(15,54,157,.22);border:1px solid var(--line);overflow:visible}
+.nt{position:relative;background:#fff;border-radius:18px;box-shadow:0 2px 6px rgba(22,33,46,.10),0 22px 48px rgba(22,33,46,.28);border:1px solid #D5DCE6;overflow:visible}
 .nt-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px 18px 0 0;color:#fff;font-weight:700}
 .nt-top .ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
 .nt-top .t{flex:1;font-size:15px;line-height:1.4}.nt-top small{display:block;font-weight:400;opacity:.85;font-size:12px}
@@ -25,11 +25,11 @@ h1{margin:0;font-size:24px}.sub{color:var(--mut);margin:0}h2{margin:0 0 4px;font
 .nt-b{padding:12px 14px;display:grid;gap:8px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}.kv b{color:var(--mut);font-weight:400}
 .nt-btns{display:flex;gap:8px}.btn{flex:1;border:1px solid var(--blue);border-radius:12px;padding:9px 12px;font:inherit;font-weight:700;background:#fff;color:var(--blue)}
-.btn.p{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#FFFFFF,#F1F4F8);color:var(--ink);border:1px solid #D9DFE8;border-radius:12px;padding:10px 14px;box-shadow:0 1px 2px rgba(22,33,46,.10),0 6px 16px rgba(22,33,46,.14);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;overflow:hidden}
+.btn.p{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#FFFFFF,#F1F4F8);color:var(--ink);border:1px solid #D9DFE8;border-radius:12px;padding:10px 14px;box-shadow:none;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;overflow:hidden}
 .btn.p::after{content:"←";display:inline-block;transition:transform .18s ease}
-.btn.p:hover,.btn.p.hov{transform:translateY(-2px);box-shadow:0 2px 4px rgba(22,33,46,.12),0 12px 26px rgba(22,33,46,.20);border-color:#C9D1DD}
+.btn.p:hover,.btn.p.hov{transform:translateY(-2px);background:#EEF1F5;border-color:#C9D1DD}
 .btn.p:hover::after,.btn.p.hov::after{transform:translateX(-5px)}
-.btn.p:active,.btn.p.prs{transform:translateY(1px) scale(.98);box-shadow:0 1px 2px rgba(22,33,46,.14);background:#E9EDF3}
+.btn.p:active,.btn.p.prs{transform:translateY(1px) scale(.98);background:#E3E8EF}
 .btn.p:focus-visible,.btn.p.foc{outline:3px solid var(--or);outline-offset:2px}
 .states{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.states figure{margin:0;display:grid;gap:6px;text-align:center;color:var(--mut);font-size:12.5px}
 @media (max-width:700px){.states{grid-template-columns:1fr 1fr}}
@@ -117,7 +117,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{border-top:1px 
 </div>
 
 <div class="card"><h2>زرار «فتح التفاصيل» وهو بيتفاعل</h2>
- <p class="sub">فاتح بدل الأزرق، وحواليه ضل خفيف يميّزه عن أرضية الإشعار. لما الماوس يعدّي عليه بيعلى سنة وضله بيكبر والسهم بيتحرك، ولما يتداس بينزل لتحت شوية، ولما يتوصله بالكيبورد بيظهر حواليه إطار أورنج.</p>
+ <p class="sub">فاتح بدل الأزرق ومن غير ضل. الضل حوالين الكارت كله علشان يبان على أرضية الشاشة. لما الماوس يعدّي عليه بيعلى سنة ولونه بيغمق شوية والسهم بيتحرك، ولما يتداس بينزل لتحت شوية، ولما يتوصله بالكيبورد بيظهر حواليه إطار أورنج.</p>
  <div class="states"><figure><button class="btn p">فتح التفاصيل</button><figcaption>عادي</figcaption></figure><figure><button class="btn p hov">فتح التفاصيل</button><figcaption>الماوس عليه</figcaption></figure><figure><button class="btn p prs">فتح التفاصيل</button><figcaption>وهو بيتداس</figcaption></figure><figure><button class="btn p foc">فتح التفاصيل</button><figcaption>بالكيبورد (Tab)</figcaption></figure></div>
 </div>
 
