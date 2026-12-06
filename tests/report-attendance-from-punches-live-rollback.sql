@@ -1,20 +1,10 @@
--- «تقرير الحضور والانصراف والجزاءات» reads the fingerprint (owner 2026-12-06 «موافق، ابدأ بالخمسة الأولى بالترتيب» on
--- docs/reports/2026-12-06-reports-audit-ar.md, fix 2). راجعت قرارات المالك.
---
--- Live 2026-12-06: clinic_people.attendance had 0 rows since 2026-11-01 while clinic_people.device_punches had 597, so the report
--- (which read only the HR-imported table) showed all zeros. It now evaluates the same source as the HR attendance screen
--- (public.hr_attendance_range): clinic_people.attendance_eval per day + the last exit punch.
---   * scheduled_days = days with a shift that already started (not upcoming), excluding leave and people without a fingerprint code;
---   * attended_days  = a first punch, or an approved mission covering the shift;
---   * absent_days    = status 'absent' (never 'unmapped': people without a fingerprint code are listed, not marked absent);
---   * late_days / late_minutes = status 'late' and not excused (approved permission / mission);
---   * early_minutes  = minutes between the last exit punch and the shift end (missions excluded), same formula as hr_attendance_range;
---   * overtime_minutes = APPROVED overtime requests, approved_minutes when the reviewer set it (was: requested minutes);
---   * deductions     = APPROVED deduction pay adjustments only (was: pending and rejected counted too);
---   * new keys leave_days, mission_days, unmapped_days (the screen ignores unknown keys).
--- Same signature and same result keys; the branch argument stays ignored (scope company), as before.
--- Rule 11: the previous body is kept as public.report_attendance_summary_before_punches (revoked from clients).
--- Rollback: supabase/rollbacks/20261206100000_report_attendance_from_punches.rollback.sql
+-- Live dry-run of 20261206213000_report_attendance_from_punches.sql in ONE transaction that ends in ROLLBACK (nothing persists).
+-- The migration body is copied here verbatim (tests/report-attendance-from-punches-sql.cjs checks it). Then on the live server:
+--   0) there are fingerprint punches since 2026-11-01 (597 on 2026-12-06) — otherwise the check is meaningless;
+--   1) an active super_admin gets the report for 2026-11-01..2026-12-05 from the fingerprint: scheduled and attended days > 0;
+--   2) the financial manager (seeded access) gets the same totals;
+--   3) anon cannot execute it.
+-- Prints step | ok | detail (sample totals). Run: psql -v ON_ERROR_STOP=1 -f tests/report-attendance-from-punches-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
@@ -82,4 +72,45 @@ end $$;
 revoke all on function public.report_attendance_summary(date, date, uuid) from public, anon;
 grant execute on function public.report_attendance_summary(date, date, uuid) to authenticated;
 
-commit;
+
+notify pgrst, 'reload schema';
+
+create temp table ra_result(step text, ok boolean, detail text) on commit drop;
+do $$ declare sa uuid; fm uuid; n bigint; r jsonb; r2 jsonb;
+begin
+  select count(*) into n from clinic_people.device_punches where ts >= date '2026-11-01';
+  insert into ra_result values ('0 punches since 2026-11-01 > 0', n > 0, n::text || ' punches');
+  select coalesce(user_id, id) into sa from public.admins where active and role = 'super_admin' order by id limit 1;
+  select coalesce(user_id, id) into fm from public.admins where active and (id::text like 'cfa7a0c3%' or role = 'financial_manager') order by (id::text like 'cfa7a0c3%') desc, id limit 1;
+  if sa is null or fm is null then raise exception 'super_admin / financial_manager user missing'; end if;
+
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', sa, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', sa::text, true);
+  execute 'set local role authenticated';
+  r := public.report_attendance_summary(date '2026-11-01', date '2026-12-05', null);
+  execute 'reset role';
+  insert into ra_result values ('1 super_admin: from the fingerprint, days > 0',
+    r->>'source' = 'fingerprint' and (r->'totals'->>'scheduled_days')::numeric > 0 and (r->'totals'->>'attended_days')::numeric > 0,
+    (r->'totals')::text || ' | first rows: ' || left(coalesce((r->'rows')::text, ''), 600));
+
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', fm, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', fm::text, true);
+  begin
+    execute 'set local role authenticated';
+    r2 := public.report_attendance_summary(date '2026-11-01', date '2026-12-05', null);
+    execute 'reset role';
+    insert into ra_result values ('2 financial_manager: same totals', r2->'totals' = r->'totals', (r2->'totals')::text);
+  exception when others then execute 'reset role'; insert into ra_result values ('2 financial_manager: same totals', false, sqlerrm);
+  end;
+
+  begin
+    execute 'set local role anon';
+    r2 := public.report_attendance_summary(date '2026-11-01', date '2026-12-05', null);
+    execute 'reset role';
+    insert into ra_result values ('3 anon cannot execute', false, 'NOT refused');
+  exception when insufficient_privilege then execute 'reset role'; insert into ra_result values ('3 anon cannot execute', true, sqlerrm);
+  end;
+end $$;
+select step, case when ok then 'PASS' else 'FAIL' end result, detail from ra_result order by step;
+do $$ begin if exists (select 1 from ra_result where not ok) then raise exception 'report_attendance_summary live check failed'; end if; end $$;
+rollback;

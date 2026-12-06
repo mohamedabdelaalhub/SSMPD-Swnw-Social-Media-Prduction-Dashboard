@@ -34,7 +34,7 @@ await db.exec(`insert into clinic_people.overtime_requests values
  ('${P}','2026-11-02',90,60,'approved'),('${P}','2026-11-03',120,null,'pending'),('${P}','2026-11-06',30,null,'approved');
 insert into clinic_people.pay_adjustments values
  ('${P}','2026-11-01','deduction',200,'approved'),('${P}','2026-11-01','deduction',500,'pending'),('${P}','2026-11-01','deduction',300,'rejected'),('${P}','2026-11-01','bonus',999,'approved');`);
-await db.exec(fs.readFileSync('supabase/migrations/20261206100000_report_attendance_from_punches.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261206213000_report_attendance_from_punches.sql','utf8'));
 const r=(await db.query(`select public.report_attendance_summary('2026-11-01','2026-11-30',null) v`)).rows[0].v;
 assert.equal(r.source,'fingerprint');
 const p=r.rows.find(x=>x.full_name==='موظف بصمة'),q=r.rows.find(x=>x.full_name==='موظف بلا بصمة');
@@ -50,10 +50,14 @@ assert.equal(q.absent_days,0,'people without a fingerprint code are never absent
 assert.equal(r.totals.people,2);assert.equal(r.totals.attended_days,4);assert.equal(Number(r.totals.deductions),200);
 // Rule 11: the old body is kept, and the migration refuses to run twice.
 assert.deepEqual((await db.query(`select public.report_attendance_summary_before_punches('2026-11-01','2026-11-30',null) v`)).rows[0].v,{old:true});
-await assert.rejects(()=>db.exec(fs.readFileSync('supabase/migrations/20261206100000_report_attendance_from_punches.sql','utf8')),/من قبل/);
+await assert.rejects(()=>db.exec(fs.readFileSync('supabase/migrations/20261206213000_report_attendance_from_punches.sql','utf8')),/من قبل/);
 await db.exec('rollback');
 // Rollback restores the previous function.
-await db.exec(fs.readFileSync('supabase/rollbacks/20261206100000_report_attendance_from_punches.rollback.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/rollbacks/20261206213000_report_attendance_from_punches.rollback.sql','utf8'));
 assert.deepEqual((await db.query(`select public.report_attendance_summary('2026-11-01','2026-11-30',null) v`)).rows[0].v,{old:true});
+// The live-rollback test carries the whole migration body verbatim and ends in ROLLBACK (never commits).
+{const M=fs.readFileSync('supabase/migrations/20261206213000_report_attendance_from_punches.sql','utf8'),L=fs.readFileSync('tests/report-attendance-from-punches-live-rollback.sql','utf8');
+ const body=M.slice(M.indexOf('\nbegin;\n')+1,M.lastIndexOf('\ncommit;')+1);assert.ok(body.length>500&&L.includes(body),'live file has the migration body verbatim');
+ assert.ok(/\nrollback;\n$/.test(L),'ends in rollback');assert.ok(!/^commit;/m.test(L),'never commits');}
 console.log('report attendance from punches: ok');
 })().catch(e=>{console.error(e);process.exit(1);});

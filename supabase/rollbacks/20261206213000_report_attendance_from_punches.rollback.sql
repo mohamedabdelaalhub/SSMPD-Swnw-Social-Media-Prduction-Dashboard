@@ -1,4 +1,4 @@
--- Rollback of 20261206100000_report_attendance_from_punches.sql: the attendance report reads clinic_people.attendance again.
+-- Rollback of 20261206213000_report_attendance_from_punches.sql: the attendance report reads clinic_people.attendance again.
 begin;
 set local lock_timeout = '5s';
 do $$ begin
