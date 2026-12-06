@@ -1,0 +1,93 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — خدمة شاملة / غير شاملة الأدوية والمستلزمات</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:#16212E;font:14px/1.7 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}h1{margin:0;font-size:22px}.sub{margin:0;color:#5B6676}
+.tag{justify-self:start;background:#FFF4EE;color:#F15A22;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.card{background:#fff;border:1px solid #E3E8F2;border-radius:16px;overflow:hidden;min-width:0}
+.hd{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #E3E8F2}.hd h2{margin:0;font-size:15px;color:#0F369D;flex:1}
+.x{width:34px;height:34px;border-radius:50%;border:1px solid #E3E8F2;background:#fff}
+.bd{padding:14px 16px;display:grid;gap:10px}
+.f{display:grid;gap:4px;font-size:13px}.in{border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;background:#fff}
+.new{border:2px solid #F15A22;background:#FFF9F5;border-radius:12px;padding:10px;display:grid;gap:6px}
+.new b{color:#F15A22;font-size:12px}
+.pick{display:grid;gap:4px}.opt{display:flex;justify-content:space-between;border:1px solid #E3E8F2;border-radius:8px;padding:6px 10px;font-size:13px}.opt.on{border-color:var(--c-positive);background:#EFFBFC}
+.opt small{color:#5B6676}
+.note{font-size:12px;color:#5B6676;margin:0}
+.ft{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #E3E8F2}.btn{border-radius:10px;padding:8px 14px;border:1px solid #D5DEEE;background:#fff;font:inherit}.pri{background:#0F369D;color:#fff;border-color:#0F369D}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid #EEF1F6;text-align:start}th{color:#5B6676;font-weight:400;font-size:12px}
+.chip{background:#EFFBFC;color:#007E88;border-radius:999px;padding:1px 8px;font-size:12px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.k{background:#F7F9FC;border-radius:10px;padding:8px}.k small{display:block;color:#5B6676;font-size:11px}.k b{font-size:18px}
+ol{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+
+.btno{border:1px dashed #F15A22;color:#F15A22;background:#FFF9F5;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.step{display:flex;gap:8px;align-items:flex-start}.n{flex:none;width:24px;height:24px;border-radius:50%;background:#0F369D;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.warn{background:#FFF4EE;color:#B5400F;border-radius:8px;padding:6px 10px;font-size:12px}.ok{color:#007E88}.pend{color:#F15A22}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg span{border:1px solid #D5DEEE;border-radius:999px;padding:3px 12px;font-size:13px}.seg .on{background:#0F369D;color:#fff;border-color:#0F369D}
+.line{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;border:1px solid #EEF1F6;border-radius:10px;padding:6px 10px;font-size:13px}
+.line small{display:block;color:#5B6676;font-size:11px}.qty{border:1px solid #D5DEEE;border-radius:8px;padding:2px 8px;min-width:44px;text-align:center}
+.rm{border:0;background:none;color:#D0402A;font-size:15px}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:16px;border-top:1px dashed #D5DEEE;padding-top:8px}
+.rcpt{border:1px solid #E3E8F2;border-radius:12px;padding:14px;background:#fff;font-size:12.5px;display:grid;gap:6px}
+.rcpt .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0F369D;padding-bottom:6px}
+.logo{font-weight:700;color:#0F369D;font-size:16px;letter-spacing:.5px}
+.who{display:grid;gap:6px}.who div{display:flex;gap:8px;align-items:flex-start}.who b{min-width:120px;color:#0F369D}
+.grid{align-items:stretch}.card{display:flex;flex-direction:column}.card .bd{flex:1;align-content:start}
+.q{background:#F7F9FC;border-radius:10px;padding:8px 10px;font-size:13px}
+
+.tog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tog div{border:1px solid #D5DEEE;border-radius:12px;padding:10px;font-size:13px}.tog .on{border:2px solid #0F369D;background:#F3F6FD}.tog b{display:block;color:#0F369D;margin-bottom:2px}
+.inc{background:#EFFBFC;color:#007E88;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}.bill{background:#FFF4EE;color:#C2410C;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}.b-inc{background:#EFFBFC;color:#007E88}.b-bill{background:#FFF4EE;color:#C2410C}
+</style></head><body><div class="wrap">
+<span class="tag">تصور — مش متنفذ لسه · مستني موافقة المالك</span>
+<h1>طريقة د. دينا — الخدمة «شاملة» أو «غير شاملة» الأدوية والمستلزمات</h1>
+<p class="sub">علامة واحدة على كل خدمة: الشاملة المريض بيدفع الخدمة بس والأصناف بالتكلفة، وغير الشاملة كل صنف بسعر بيعه في المخزن — ومكتوبة على الفاتورة.</p>
+<div class="grid"><section class="card"><div class="hd"><h2>1) تعريف الخدمة — علامة واحدة على الخدمة</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+ <label class="f">اسم الخدمة<input class="in" value="جلسة تنظيف بشرة هيدرافيشال"></label>
+ <div class="f">الأدوية والمستلزمات</div>
+ <div class="tog"><div class="on"><b>شاملة</b>المريض بيدفع سعر الخدمة بس — الأصناف بتتصرف من المخزن بالتكلفة.</div><div><b>غير شاملة</b>كل صنف بيتحاسب على المريض بسعر البيع بتاع المخزن.</div></div>
+ <label class="f">سعر الخدمة<input class="in" value="600"></label>
+ <div class="line"><span>ماسك هيدرا<small>الكمية في الجلسة</small></span><span class="qty">1</span><span class="inc">مشمول</span><span></span></div>
+ <div class="line"><span>سيروم فيتامين سي<small>الكمية في الجلسة</small></span><span class="qty">1</span><span class="inc">مشمول</span><span></span></div>
+ <p class="note">العلامة بتتحدد مرة واحدة على الخدمة وبتطبّق على كل أصنافها. استثناء لصنف واحد (مثلاً حقنة غالية بتتحاسب حتى في خدمة شاملة) يفضل ممكن من «استثناء لصنف» — زي ما هو النهارده.</p></div><div class="ft"><button class="btn pri">حفظ</button><button class="btn">إلغاء</button></div></section>
+<section class="card"><div class="hd"><h2>2) التنفيذ — خدمة شاملة</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+ <div><span class="badge b-inc">شاملة الأدوية والمستلزمات</span></div>
+ <div class="line"><span>ماسك هيدرا<small>من مخزن الجلدية · بالتكلفة</small></span><span class="qty">1</span><span class="inc">مشمول</span><b>0</b></div>
+ <div class="line"><span>سيروم فيتامين سي<small>من مخزن الجلدية · بالتكلفة</small></span><span class="qty">1</span><span class="inc">مشمول</span><b>0</b></div>
+ <div class="tot"><span>على المريض</span><span>600 ج</span></div>
+ <p class="note">الأصناف بتتخصم من المخزن وتكلفتها بتتسجّل على الخدمة، والمريض مش بيدفع عليها حاجة. لو استخدمت كمية أكتر، برضه مشمولة (بتتكتب في «سبب اختلاف الاستهلاك»).</p></div><div class="ft"><button class="btn pri">نفّذت ✓</button><button class="btn">رجوع</button></div></section>
+<section class="card"><div class="hd"><h2>3) التنفيذ — خدمة غير شاملة</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+ <div><span class="badge b-bill">غير شاملة — الأصناف بسعر البيع</span></div>
+ <div class="line"><span>حقنة بلازما — كيت<small>سعر البيع من المخزن</small></span><span class="qty">1</span><span class="bill">بيتحاسب</span><b>450</b></div>
+ <div class="line"><span>كريم مخدر — أنبوبة<small>سعر البيع من المخزن</small></span><span class="qty">1</span><span class="bill">بيتحاسب</span><b>85</b></div>
+ <div class="tot"><span>على المريض</span><span>1,000 + 535 = 1,535 ج</span></div>
+ <p class="note">كل صنف بيتحاسب أوتوماتيك وقت التنفيذ بسعر بيعه في المخزن — من غير خطوة موافقة زيادة، لأن الخدمة نفسها معلّمة «غير شاملة» والمريض عارف من الأول.</p></div><div class="ft"><button class="btn pri">نفّذت ✓</button><button class="btn">رجوع</button></div></section>
+<section class="card"><div class="hd"><h2>4) الفاتورة / الإيصال (فصحى، ورق المركز)</h2></div><div class="bd">
+ <div class="rcpt"><div class="top"><span class="logo">Swnw</span><span>فاتورة رقم <b>INV-…</b></span></div>
+  <table><thead><tr><th>البيان</th><th>الكمية</th><th>القيمة</th></tr></thead><tbody>
+   <tr><td>جلسة تنظيف بشرة هيدرافيشال<br><small>شاملة الأدوية والمستلزمات</small></td><td>1</td><td>600</td></tr>
+   <tr><td>جلسة بلازما الشعر</td><td>1</td><td>1,000</td></tr>
+   <tr><td>&nbsp;&nbsp;حقنة بلازما — كيت</td><td>1</td><td>450</td></tr>
+   <tr><td>&nbsp;&nbsp;كريم مخدر — أنبوبة</td><td>1</td><td>85</td></tr></tbody></table>
+  <div class="tot"><span>الإجمالي</span><span>2,135 ج</span></div></div>
+ <p class="note">الخدمة الشاملة مكتوب تحتها «شاملة الأدوية والمستلزمات». والخدمة غير الشاملة كل صنف ليها في سطر تحتها بسعره.</p></div></section>
+<section class="card"><div class="hd"><h2>5) سعر البيع في المخزن — بيزيد مع كل شراء</h2></div><div class="bd">
+ <table><thead><tr><th>الحدث</th><th>تكلفة الشراء</th><th>أعلى تكلفة</th><th>سعر البيع (هامش 35%)</th></tr></thead><tbody>
+  <tr><td>شراء أول</td><td>100</td><td>100</td><td>135</td></tr>
+  <tr><td>شراء أغلى</td><td>120</td><td>120</td><td><b>162</b></td></tr>
+  <tr><td>شراء أرخص</td><td>110</td><td>120</td><td>162 — مابينزلش</td></tr></tbody></table>
+ <p class="note">ده الموجود النهارده فعلاً: سعر البيع = أعلى تكلفة شراء × (1 + الهامش)، بيتحدّث لوحده مع كل استلام وما بينزلش بالشراء الأرخص. الأدوية هامشها 0 (سعر الجمهور)، و«سعر ثابت» مابيتغيّرش.</p></div></section>
+<section class="card"><div class="hd"><h2>6) أسئلة للمالك قبل التنفيذ</h2></div><div class="bd">
+ <div class="q">أ) الخدمات الموجودة: تبدأ كلها «شاملة» (زي ما هي النهارده تقريباً)، والحسابات تعلّم غير الشاملة؟</div>
+ <div class="q">ب) نسيب «استثناء لصنف» (صنف بيتحاسب جوه خدمة شاملة)، ولا الخدمة تبقى كلها حاجة واحدة؟</div>
+ <div class="q">ج) في الخدمة الشاملة: الفاتورة تكتب «شاملة الأدوية والمستلزمات» بس، ولا كمان أسماء الأصناف من غير سعر؟</div>
+ <div class="q">د) سعر البيع يفضل على «أعلى تكلفة» (زي النهارده) ولا «آخر تكلفة»؟</div>
+ <div class="q">هـ) مين يعلّم الخدمة: المحاسب في «الخدمات والتسعير» بس، ولا كمان د. دينا لخدماتها؟</div></div></section>
+</div></div></body></html>
