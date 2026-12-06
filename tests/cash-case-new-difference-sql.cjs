@@ -30,5 +30,9 @@ for (const f of fs.readdirSync(mig)) {
 assert.match(rb, /drop trigger cash_case_new_difference on clinic_finance\.cash_cases/);
 assert.match(rb, /drop function clinic_finance\.shift_own_difference\(uuid\)/);
 assert.match(live.trim(), /rollback;$/);
+// the live dry-run carries the migration body verbatim (main chat runs it before applying)
+const body = m.split('\nbegin;\n')[1].split('\ncommit;')[0].replace("set local lock_timeout = '5s';\n", '').replace(/^\n+|\n+$/g, '');
+assert.ok(live.includes(body), 'live test must contain the migration body verbatim');
+assert.doesNotMatch(live, /^commit;/m);
 assert.ok((live.match(/PASS \d/g) || []).length >= 5);
 console.log('cash-case-new-difference-sql: OK');
