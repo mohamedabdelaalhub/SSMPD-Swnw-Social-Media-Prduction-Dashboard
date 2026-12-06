@@ -67,6 +67,18 @@ async function graphGet(id, fields, token) {
 }
 const FULL = "likes.summary(true).limit(0),comments.summary(true).limit(0),shares";
 const NO_SHARES = "likes.summary(true).limit(0),comments.summary(true).limit(0)";
+async function countRealComments(id, token) {
+  let url = `https://graph.facebook.com/${GRAPH_VERSION}/${id}/comments?filter=stream&limit=100&fields=id&access_token=${encodeURIComponent(token)}`;
+  let n = 0;
+  for (let page = 0; page < 5 && url; page++) {
+    const res = await fetch(url);
+    const d = await res.json().catch(()=>({}));
+    if (!res.ok || d.error || !Array.isArray(d.data)) return page === 0 ? null : n;
+    n += d.data.length;
+    url = d.paging?.next || "";
+  }
+  return n;
+}
 async function fetchEngagement(postId, token) {
   let target = String(postId), fields = FULL;
   if (!target.includes("_")) {
@@ -78,10 +90,17 @@ async function fetchEngagement(postId, token) {
   let r = await graphGet(target, fields, token);
   if (!r.ok && fields === FULL) r = await graphGet(target, NO_SHARES, token);
   if (!r.ok) return { ok: false, error: r.data.error?.message || "Graph error" };
+  let comments = r.data.comments?.summary?.total_count ?? 0;
+  // 2026-11-30 fix: Facebook's summary total_count is often rounded/capped (194 posts stuck on exactly 10,
+  // 21 on exactly 20). When the number looks rounded, count the real comments (all levels) page by page.
+  if (comments > 0 && comments % 10 === 0) {
+    const real = await countRealComments(target, token);
+    if (real !== null && real > comments) comments = real;
+  }
   return {
     ok: true,
     likes: r.data.likes?.summary?.total_count ?? 0,
-    comments: r.data.comments?.summary?.total_count ?? 0,
+    comments,
     shares: r.data.shares?.count ?? 0
   };
 }
