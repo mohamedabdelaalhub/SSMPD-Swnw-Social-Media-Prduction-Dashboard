@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2306,
-    "labels": 1692,
-    "files": 200,
-    "groups": 1800
+    "definitions": 2312,
+    "labels": 1700,
+    "files": 202,
+    "groups": 1802
   },
   "fields": [
     {
@@ -8569,6 +8569,56 @@
       "text_sha256": "4fc2fd9821d9aebd776f0340a9ed8d3c75c6d6c7c762deb3e20664c9c037f42b"
     },
     {
+      "file": "hr-leave-return.js",
+      "label": "رجع الشغل يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "567c3f035af850b2793d9449c8ecbdb9c58a059337a0eb0a450703230aec1970"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "الأيام اللي ترجع للرصيد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "65dc49cdef80641ae6ad3530ae852d435abba5d60bd98c05e8b3bbb64c3759c1"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "بحث بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "دوّر بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
       "file": "hr-mission.js",
       "label": "المدة",
       "name": "mode",
@@ -16149,6 +16199,16 @@
       "text_sha256": "f31727bc10db6d0b4972dac5a300ad81cd352b717f38fdbee4b1a0198fe497b7"
     },
     {
+      "file": "reception-vezeeta-key.js",
+      "label": "أنا هحطه على موبايل المركز دلوقتي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "device-keys-vezeeta",
+      "text_sha256": "d908260d618aa3b51ede1c544b94c99a7f3b99d616c586df04b45e1e0bb1789b"
+    },
+    {
       "file": "reception-vezeeta-paste.js",
       "label": "Dear Doctor …",
       "name": "",
@@ -16200,7 +16260,7 @@
     },
     {
       "file": "reception-vezeeta-sms.js",
-      "label": "بحث في رسايل فيزيتا",
+      "label": "بحث في رسايل الحجز",
       "name": "",
       "kind": "aria",
       "forms": [],
@@ -18631,63 +18691,63 @@
     },
     {
       "file": "render-metaads.js",
-      "label": "الحساب",
+      "label": "دوّر على حملة",
       "name": "",
-      "kind": "label",
+      "kind": "aria",
       "forms": [],
       "tab": "metaads",
-      "article": "ledger-guide",
-      "text_sha256": "f1aa19ff08bf80a6e3e37b038edbc87f3983439caac252c950d5b4abe83efb6b"
+      "article": "metaads-screen",
+      "text_sha256": "0e0f487305d2f6833061e4047c1d8e3b3c86eef538153d640fc055a520dde7d4"
     },
     {
       "file": "render-metaads.js",
-      "label": "الحملة",
+      "label": "اكتب اسم الحملة…",
       "name": "",
-      "kind": "label",
+      "kind": "placeholder",
       "forms": [],
       "tab": "metaads",
-      "article": "ads-guide",
-      "text_sha256": "68fee8ad0210e6b84bebd1bb57bc0ad77ad4b9837e32c8bec53813807422aa91"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "التخصص",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "content",
-      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "الهدف (Objective)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "content-brief",
-      "text_sha256": "5dc84caab4ded7fb9057115ba33096145fe5455f593e41ccd5aa1fea9f18c7c5"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "الحالة",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "personal",
-      "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
+      "article": "metaads-screen",
+      "text_sha256": "0e0f487305d2f6833061e4047c1d8e3b3c86eef538153d640fc055a520dde7d4"
     },
     {
       "file": "render-metaads.js",
       "label": "من تاريخ البدء",
       "name": "",
-      "kind": "label",
+      "kind": "aria",
       "forms": [],
       "tab": "metaads",
       "article": "personal",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الإعلان أو الحملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الإعلان أو الحملة…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "توكن قراءة Meta",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "3f0507673ef1011aaf7199ce1aa468d3062d2106995974ad01f8e69214ef4701"
     },
     {
       "file": "render-metaads.js",

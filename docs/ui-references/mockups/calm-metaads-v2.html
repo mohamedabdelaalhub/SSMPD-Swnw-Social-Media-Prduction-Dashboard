@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إعلانات Meta — هادي v2</title>
+<!-- Mockup only (owner feedback 2026-12-06 on PR #1191: «مش ملتزم بالاستايل الهادي» + «القايمة طويلة… محتاج طريقة للتعامل مع البيانات الضخمة»).
+     Views: ?view=main (default) · ?view=all · ?view=detail · ?view=filter · add &kpis=open to expand «كل الأرقام». -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --canvas:#EEF0F3;--surface:#FFFFFF;--sunk:#F6F7F9;
+  --ink:#16212E;--ink-2:#4A5261;--ink-3:#8A919C;--ink-4:#B8BDC6;
+  --line:#E9ECF1;--line-2:#F1F3F6;
+  --blue:#0F369D;--blue-tint:#EEF2FB;--blue-soft:#D9E2F6;
+  --orange:#F15A22;--orange-tint:#FEF1EB;--orange-ink:#B8410F;
+  --c-positive:#00B0BD;--c-positive-tint:#E0F5F7;--green:var(--c-positive);--green-tint:var(--c-positive-tint);
+  --red:#D0402A;--red-tint:#FBEDEA;
+  --r-card:20px;--r-inner:14px;--r-ctl:12px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+bdi{unicode-bidi:isolate}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+.page{max-width:1200px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.view{display:none;flex-direction:column;gap:16px}
+.view.on{display:flex}
+
+/* header */
+.head{display:flex;align-items:center;gap:16px;padding:20px 24px}
+.head h1{font-size:20px;font-weight:700;line-height:1.4}
+.head p{font-size:13px;color:var(--ink-3)}
+.head .grow{flex:1;min-width:0}
+.icon-btn{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}
+.icon-btn:hover{background:var(--line);color:var(--ink)}
+
+/* halo */
+.halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--blue-tint);color:var(--blue)}
+.halo.green{background:var(--green-tint);color:var(--green)}
+.halo.orange{background:var(--orange-tint);color:var(--orange-ink)}
+.halo.grey{background:var(--sunk);color:var(--ink-2)}
+
+/* segmented */
+.seg{display:inline-flex;gap:4px;padding:4px;background:var(--sunk);border-radius:var(--r-pill)}
+.seg button{height:32px;padding:0 14px;border-radius:var(--r-pill);font-size:13px;color:var(--ink-2);white-space:nowrap}
+.seg button.on{background:#fff;color:var(--blue);font-weight:700;box-shadow:0 1px 2px rgba(22,33,46,.08)}
+
+/* ROI hero */
+.roi{padding:24px}
+.roi-h{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.roi-h h2{font-size:16px;font-weight:700}
+.roi-h p{font-size:12px;color:var(--ink-3)}
+.roi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 220px;gap:24px;align-items:stretch}
+.stat dt{font-size:13px;color:var(--ink-3)}
+.stat dd{font-size:28px;font-weight:700;line-height:1.3}
+.stat dd small{font-size:13px;font-weight:400;color:var(--ink-3);margin-inline-start:4px}
+.stat .sub{font-size:12px;color:var(--ink-3)}
+.roas{background:var(--green-tint);border-radius:var(--r-inner);padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
+.roas dt{color:var(--green);font-size:13px;font-weight:700}
+.roas dd{color:var(--green);font-size:28px;font-weight:700;line-height:1.3}
+.roas .sub{color:var(--green);font-size:12px}
+
+/* sections + filter card */
+.nav{padding:8px 16px 16px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:36px;padding:0 14px;border-radius:var(--r-pill);font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tab:hover{background:var(--sunk)}
+.tab.on{background:var(--blue-tint);color:var(--blue);font-weight:700}
+.tab .n{min-width:22px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--blue);color:#fff;font-size:12px;line-height:20px;text-align:center}
+.tab .su{font-size:12px;color:var(--orange-ink)}
+.tabs-wrap{position:relative}
+.fade{display:none}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-2);padding-top:12px}
+.chip{height:32px;padding:0 12px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:6px;font-size:13px;background:var(--sunk);color:var(--ink-2);white-space:nowrap}
+.chip.main{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700}
+.chip.main .n{background:var(--blue);color:#fff;border-radius:var(--r-pill);min-width:20px;height:20px;font-size:12px;line-height:20px;text-align:center;padding:0 6px}
+.chip.act{background:var(--blue-tint);color:var(--blue)}
+.chip.act svg{width:14px;height:14px}
+.tools .meta{margin-inline-start:auto;font-size:12px;color:var(--ink-3)}
+.quiet{font-size:13px;color:var(--ink-3);height:32px;padding:0 8px}
+
+/* KPI card */
+.kpis{padding:24px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.kpi-row .stat dd{font-size:20px}
+.more{margin-top:16px;display:flex;justify-content:center}
+.more button{height:36px;padding:0 16px;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink-2);font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.more-body{display:none;margin-top:16px;background:var(--sunk);border-radius:var(--r-inner);padding:16px 20px}
+.more-body.on{display:block}
+.more-body .kpi-row{grid-template-columns:repeat(6,minmax(0,1fr))}
+.more-body .stat dd{font-size:16px}
+
+/* best / attention */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.list-card{padding:20px 24px;display:flex;flex-direction:column}
+.lc-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.lc-h h3{font-size:16px;font-weight:700}
+.lc-h p{font-size:12px;color:var(--ink-3)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-2);width:100%;text-align:start}
+.row:first-of-type{border-top:0}
+.rank{width:28px;height:28px;border-radius:50%;background:var(--sunk);color:var(--ink-2);font-size:12px;font-weight:700;display:inline-grid;place-items:center;flex:none}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:14px;font-weight:700}
+.row .t small{display:block;font-size:12px;color:var(--ink-3)}
+.row .v{text-align:end;flex:none}
+.row .v b{display:block;font-size:16px;font-weight:700}
+.row .v small{display:block;font-size:12px;color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--sunk);color:var(--ink-2);flex:none}
+.pill.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.on{background:var(--green-tint);color:var(--green)}
+.pill.sp{font-weight:400;background:var(--blue-tint);color:var(--blue)}
+.pill.warn{background:var(--orange-tint);color:var(--orange-ink)}
+
+/* open-all card */
+.open-all{display:flex;align-items:center;gap:16px;padding:20px 24px;width:100%;text-align:start}
+.open-all .grow{flex:1;min-width:0}
+.open-all b{font-size:16px}
+.open-all p{font-size:13px;color:var(--ink-3)}
+.btn{height:40px;padding:0 18px;border-radius:var(--r-ctl);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+.btn.soft{background:var(--blue-tint);color:var(--blue)}
+.btn.quiet{color:var(--ink-3);font-weight:400}
+
+/* all ads view */
+.tools-card{padding:16px 24px;display:flex;flex-direction:column;gap:12px}
+.tools-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.search{flex:1;min-width:220px;height:44px;border-radius:var(--r-pill);background:var(--sunk);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3)}
+.search input{border:0;background:none;outline:0;flex:1;min-width:0;color:var(--ink)}
+.table-card{padding:8px 24px 16px}
+.thead,.trow{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 96px;gap:16px;align-items:center}
+.thead{font-size:12px;color:var(--ink-3);padding:12px 0;border-bottom:1px solid var(--line)}
+.thead .n,.trow .n{text-align:end}
+.trow{padding:12px 0;border-bottom:1px solid var(--line-2);width:100%;text-align:start}
+.trow:hover{background:linear-gradient(90deg,transparent,var(--sunk) 8%,var(--sunk) 92%,transparent)}
+.trow.sel{background:var(--blue-tint);border-radius:var(--r-ctl);box-shadow:-8px 0 0 var(--blue-tint),8px 0 0 var(--blue-tint)}
+.trow .t b{display:block;font-weight:700}
+.trow .t small{display:block;font-size:12px;color:var(--ink-3)}
+.trow .n b{font-weight:700}
+.trow .lbl{display:none}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;flex-wrap:wrap}
+.pager .info{font-size:13px;color:var(--ink-3)}
+.pages{display:flex;gap:4px;align-items:center}
+.pages button{min-width:36px;height:36px;border-radius:var(--r-ctl);font-size:13px;color:var(--ink-2);display:inline-grid;place-items:center}
+.pages button.on{background:var(--blue);color:#fff;font-weight:700}
+.pages span{color:var(--ink-4);padding:0 4px}
+.more-m{display:none}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(22,33,46,.32);display:none;z-index:10}
+.scrim.on{display:block}
+.sheet{position:fixed;z-index:11;background:#fff;box-shadow:var(--shadow-lift);display:none;flex-direction:column}
+.sheet.on{display:flex}
+.sheet.side{top:16px;bottom:16px;left:16px;width:440px;border-radius:var(--r-card)}
+.sheet.dialog{top:50%;left:50%;transform:translate(-50%,-50%);width:560px;max-height:calc(100vh - 48px);border-radius:var(--r-card)}
+.sh-h{display:flex;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid var(--line-2)}
+.sh-h .grow{flex:1;min-width:0}
+.sh-h h3{font-size:16px;font-weight:700}
+.sh-h p{font-size:12px;color:var(--ink-3)}
+.sh-b{padding:20px 24px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:20px}
+.sh-f{display:flex;align-items:center;gap:12px;padding:16px 24px;border-top:1px solid var(--line-2)}
+.sh-f .grow{flex:1}
+.handle{display:none}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--sunk);border-radius:var(--r-inner);padding:16px}
+.mini dt{font-size:12px;color:var(--ink-3)}
+.mini dd{font-size:18px;font-weight:700}
+.grp h4{font-size:12px;color:var(--ink-3);font-weight:700;margin-bottom:4px}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.facts div:last-child{border-bottom:0}
+.facts dt{color:var(--ink-3)}
+.facts dd{font-weight:700;text-align:end}
+.link-content{display:flex;align-items:center;gap:12px;background:var(--blue-tint);border-radius:var(--r-inner);padding:12px 16px;color:var(--blue);font-size:13px}
+.link-content b{display:block}
+.fld h4{font-size:13px;font-weight:700;margin-bottom:8px}
+.fld .hint{font-size:12px;color:var(--ink-3);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.opt{height:36px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:13px;color:var(--ink-2);background:#fff}
+.opt.on{border-color:var(--blue);background:var(--blue-tint);color:var(--blue);font-weight:700}
+.pick{border:1px solid var(--line);border-radius:var(--r-inner);overflow:hidden}
+.pick .search{border-radius:0;background:#fff;border-bottom:1px solid var(--line-2);min-width:0}
+.pick label{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;border-bottom:1px solid var(--line-2)}
+.pick label:last-child{border-bottom:0}
+.pick i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ink-4);flex:none}
+.pick label.on i{border:5px solid var(--blue)}
+.pick small{margin-inline-start:auto;color:var(--ink-3);font-size:12px}
+.date-chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--blue);background:var(--blue-tint);color:var(--blue);font-weight:700;font-size:13px}
+
+@media (max-width:1100px){
+  .roi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .roas{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px}
+  .more-body .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  .page{padding:16px}
+  .head{padding:16px}
+  .head p{display:none}
+  .roi{padding:20px 16px}
+  .roi-h{flex-direction:column;align-items:stretch}
+  .roi-h .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:var(--r-inner)}
+  .roi-h .seg button{border-radius:var(--r-ctl)}
+  .roi-grid{gap:16px}
+  .stat dd,.roas dd{font-size:22px}
+  .nav{padding:4px 12px 12px}
+  .fade{display:block;position:absolute;inset-block:0;left:0;width:48px;background:linear-gradient(to right,#fff 30%,rgba(255,255,255,0));pointer-events:none;color:var(--ink-3)}
+  .fade svg{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:16px;height:16px}
+  .tools .meta{width:100%;margin:0}
+  .kpis{padding:20px 16px}
+  .kpi-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .more-body .kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .list-card{padding:16px}
+  .row .pill.st,.row .pill.sp{display:none}
+  .open-all{padding:16px}
+  .open-all p{display:none}
+  .tools-card{padding:16px}
+  .search{min-width:0;width:100%;flex:none}
+  .tools-top .seg{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tools-top .seg button{padding:0 6px}
+  .table-card{padding:4px 16px 16px}
+  .thead{display:none}
+  .trow{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0}
+  .trow .t{grid-column:1/2}
+  .trow .stc{grid-column:2/3;grid-row:1;justify-self:end}
+  .trow .spc{display:none}
+  .trow .n{text-align:start}
+  .trow .lbl{display:inline;color:var(--ink-3);font-size:12px;margin-inline-end:4px}
+  .trow .n.s1{grid-column:1/2}
+  .trow .n.s2{grid-column:2/3;text-align:end}
+  .pages{display:none}
+  .pager{justify-content:center;flex-direction:column}
+  .more-m{display:inline-flex;width:100%}
+  .sheet.side,.sheet.dialog{top:auto;bottom:0;left:0;right:0;width:auto;transform:none;max-height:88vh;border-radius:var(--r-card) var(--r-card) 0 0}
+  .handle{display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 0}
+  .sh-h{padding:12px 16px 16px}
+  .sh-b{padding:16px}
+  .sh-f{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ═════════ MAIN VIEW ═════════ -->
+<section class="view" id="v-main">
+  <header class="card head">
+    <button class="icon-btn" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <div class="grow"><h1>إعلانات Meta Ads</h1><p>كل جنيه اتصرف على الإعلانات رجع كام ليد وكام حجز وكام إيراد</p></div>
+  </header>
+
+  <section class="card roi" aria-label="العائد على الصرف">
+    <div class="roi-h">
+      <div><h2>العائد على الصرف</h2><p>من 18 حملة</p></div>
+      <div class="seg" role="tablist"><button>آخر 7 أيام</button><button class="on">آخر 28 يوم</button><button>الشهر الحالي</button><button>من البداية</button></div>
+    </div>
+    <dl class="roi-grid">
+      <div class="stat"><dt>الصرف</dt><dd>18,420<small>ج</small></dd><span class="sub">من 18 حملة</span></div>
+      <div class="stat"><dt>الليدز</dt><dd>212</dd><span class="sub">131 ماسنجر · 81 فورم</span></div>
+      <div class="stat"><dt>الحجوزات</dt><dd>41</dd><span class="sub">19% من الليدز · حضر 33</span></div>
+      <div class="stat"><dt>الإيراد</dt><dd>96,500<small>ج</small></dd><span class="sub">تكلفة الحجز 449 ج</span></div>
+      <div class="roas"><dt>العائد على الصرف</dt><dd><bdi dir="ltr">5.2×</bdi></dd><span class="sub">كل 1 ج رجّع 5.2 ج</span></div>
+    </dl>
+  </section>
+
+  <section class="card nav" aria-label="الأقسام">
+    <div class="tabs-wrap">
+      <div class="tabs" role="tablist">
+        <button class="tab on">تفاصيل الإعلانات <span class="n">34</span></button>
+        <button class="tab">الأداء حسب التخصص</button>
+        <button class="tab">أداء الكرييتف</button>
+        <button class="tab">إسناد الليدز</button>
+        <button class="tab">العائد على الصرف</button>
+        <button class="tab">الربط بالمحتوى</button>
+        <button class="tab">ربط قراءة Meta <span class="su">للسوبر أدمن</span></button>
+      </div>
+      <span class="fade" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span>
+    </div>
+    <div class="tools">
+      <button class="chip main" data-go="filter"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>فلترة <span class="n">2</span></button>
+      <span class="chip act">التخصص: علاج طبيعي <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+      <span class="chip act">الحالة: شغال <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+      <button class="quiet">تصفير الفلاتر</button>
+      <span class="meta">34 إعلان من 128 · في 6 حملات</span>
+    </div>
+  </section>
+
+  <section class="card kpis" aria-label="الأرقام">
+    <dl class="kpi-row">
+      <div class="stat"><dt>إجمالي الإنفاق</dt><dd>6,940<small>ج</small></dd><span class="sub">على 34 إعلان</span></div>
+      <div class="stat"><dt>تكلفة المحادثة</dt><dd>71<small>ج</small></dd><span class="sub">98 محادثة ماسنجر</span></div>
+      <div class="stat"><dt>تكلفة الليد</dt><dd>188<small>ج</small></dd><span class="sub">37 ليد</span></div>
+      <div class="stat"><dt>النقرات</dt><dd>3,412</dd><span class="sub">من 211,040 ظهور</span></div>
+    </dl>
+    <div class="more-body" id="more-body">
+      <dl class="kpi-row">
+        <div class="stat"><dt>الوصول</dt><dd>84,310</dd></div>
+        <div class="stat"><dt>الظهور</dt><dd>211,040</dd></div>
+        <div class="stat"><dt>محادثات ماسنجر</dt><dd>98</dd></div>
+        <div class="stat"><dt>بيانات تواصل (ليدز)</dt><dd>37</dd></div>
+        <div class="stat"><dt>عدد الحملات</dt><dd>6</dd></div>
+        <div class="stat"><dt>عدد الإعلانات</dt><dd>34</dd></div>
+      </dl>
+    </div>
+    <div class="more"><button id="more-btn">كل الأرقام (10) <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  </section>
+
+  <div class="two">
+    <section class="card list-card" aria-label="أفضل 3">
+      <div class="lc-h"><span class="halo green"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg></span>
+        <div><h3>أفضل 3</h3><p>أقل تكلفة لكل ليد</p></div></div>
+      <div id="best"></div>
+    </section>
+    <section class="card list-card" aria-label="محتاج انتباه">
+      <div class="lc-h"><span class="halo orange"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></span>
+        <div><h3>محتاج انتباه</h3><p>بيصرف كتير وتكلفة الليد عالية</p></div></div>
+      <div id="worst"></div>
+    </section>
+  </div>
+
+  <button class="card open-all" data-go="all">
+    <span class="halo"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+    <span class="grow"><b>كل الإعلانات (34)</b><p>دوّر بالاسم، رتّب، وافتح أي إعلان تشوف كل أرقامه</p></span>
+    <span class="btn soft">افتح <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+  </button>
+</section>
+
+<!-- ═════════ ALL ADS VIEW ═════════ -->
+<section class="view" id="v-all">
+  <header class="card head">
+    <button class="icon-btn" aria-label="رجوع" title="رجوع" data-go="main"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <div class="grow"><h1>كل الإعلانات</h1><p>34 إعلان مطابق للفلترة · من 128</p></div>
+  </header>
+  <section class="card tools-card">
+    <div class="tools-top">
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="دوّر باسم الإعلان أو الحملة…"></label>
+      <div class="seg"><button class="on">الأعلى صرف</button><button>أقل تكلفة ليد</button><button>الأحدث</button></div>
+    </div>
+    <div class="tools" style="border:0;padding:0">
+      <button class="chip main" data-go="filter"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>فلترة <span class="n">2</span></button>
+      <span class="chip act">التخصص: علاج طبيعي <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+      <span class="chip act">الحالة: شغال <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+      <button class="quiet">تصفير الفلاتر</button>
+    </div>
+  </section>
+  <section class="card table-card">
+    <div class="thead"><span>الإعلان</span><span>التخصص</span><span class="n">الصرف</span><span class="n">تكلفة الليد</span><span>الحالة</span></div>
+    <div id="rows"></div>
+    <div class="pager">
+      <span class="info">عرض 1–10 من 34</span>
+      <div class="pages"><button aria-label="السابق"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="on">1</button><button>2</button><button>3</button><button>4</button><button aria-label="التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+      <button class="btn soft more-m">عرض 10 كمان</button>
+    </div>
+  </section>
+</section>
+
+</div>
+
+<!-- ═════════ SHEETS ═════════ -->
+<div class="scrim" id="scrim"></div>
+
+<aside class="sheet side" id="s-detail" aria-label="تفاصيل الإعلان">
+  <span class="handle"></span>
+  <div class="sh-h"><span class="halo"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span>
+    <div class="grow"><h3>إعلان 1 — جلسات الضهر</h3><p>علاج طبيعي — رسايل — نوفمبر</p></div>
+    <button class="icon-btn" aria-label="إغلاق" title="إغلاق" data-go="all"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <dl class="mini"><div><dt>الإنفاق</dt><dd>4,860 ج</dd></div><div><dt>محادثات</dt><dd>47</dd></div><div><dt>ليدز</dt><dd>19</dd></div></dl>
+    <div class="grp"><h4>الإعلان</h4><dl class="facts">
+      <div><dt>الحملة</dt><dd>علاج طبيعي — رسايل — نوفمبر</dd></div>
+      <div><dt>المجموعة الإعلانية</dt><dd>سيدات 25–45 — حدائق الأهرام</dd></div>
+      <div><dt>الإعلان</dt><dd>إعلان 1 — جلسات الضهر</dd></div>
+      <div><dt>الكرييتف</dt><dd>ريل — 5 تمارين للضهر</dd></div>
+      <div><dt>التخصص</dt><dd>علاج طبيعي</dd></div>
+      <div><dt>الهدف</dt><dd>رسايل</dd></div>
+      <div><dt>الحالة</dt><dd><span class="pill st on">شغال</span></dd></div>
+    </dl></div>
+    <div class="grp"><h4>الصرف والتكلفة</h4><dl class="facts">
+      <div><dt>الإنفاق</dt><dd>4,860 ج</dd></div>
+      <div><dt>تكلفة المحادثة</dt><dd>103 ج</dd></div>
+      <div><dt>تكلفة الليد</dt><dd>256 ج</dd></div>
+      <div><dt>تكلفة النقرة (CPC)</dt><dd>3.9 ج</dd></div>
+      <div><dt>تكلفة الألف ظهور (CPM)</dt><dd>69 ج</dd></div>
+    </dl></div>
+    <div class="grp"><h4>الوصول والنتائج</h4><dl class="facts">
+      <div><dt>الوصول</dt><dd>31,210</dd></div>
+      <div><dt>الظهور</dt><dd>70,430</dd></div>
+      <div><dt>النقرات</dt><dd>1,247</dd></div>
+      <div><dt>نسبة النقر (CTR)</dt><dd>1.77%</dd></div>
+      <div><dt>محادثات</dt><dd>47</dd></div>
+      <div><dt>ليدز</dt><dd>19</dd></div>
+    </dl></div>
+    <div class="grp"><h4>المحتوى المرتبط</h4>
+      <button class="link-content"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg><span><b>5 تمارين لآلام الضهر في البيت</b>افتح المادة</span></button>
+    </div>
+  </div>
+</aside>
+
+<div class="sheet dialog" id="s-filter" role="dialog" aria-label="فلترة الإعلانات">
+  <span class="handle"></span>
+  <div class="sh-h"><span class="halo"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></span>
+    <div class="grow"><h3>فلترة الإعلانات</h3><p>اختار اللي محتاجه بس — الباقي يفضل «الكل»</p></div>
+    <button class="icon-btn" aria-label="إغلاق" title="إغلاق" data-go="main"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <div class="fld"><h4>الحساب</h4><div class="chips"><button class="opt on">الكل</button><button class="opt">سونو</button><button class="opt">د. دينا</button></div></div>
+    <div class="fld"><h4>الحملة <span class="hint">· 18 حملة</span></h4>
+      <div class="pick">
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="اكتب اسم الحملة…"></label>
+        <label class="on"><i></i>الكل<small>128</small></label>
+        <label><i></i>علاج طبيعي — رسايل — نوفمبر<small>9</small></label>
+        <label><i></i>أسنان — ليدز — نوفمبر<small>7</small></label>
+        <label><i></i>جلدية — رسايل — ديسمبر<small>6</small></label>
+      </div></div>
+    <div class="fld"><h4>التخصص</h4><div class="chips"><button class="opt">الكل</button><button class="opt on">علاج طبيعي</button><button class="opt">أسنان</button><button class="opt">جلدية</button><button class="opt">تغذية</button><button class="opt">أطفال</button></div></div>
+    <div class="fld"><h4>الهدف</h4><div class="chips"><button class="opt on">الكل</button><button class="opt">رسايل</button><button class="opt">ليدز</button><button class="opt">زيارات</button></div></div>
+    <div class="fld"><h4>الحالة</h4><div class="seg"><button>الكل</button><button class="on">شغال</button><button>متوقف</button></div></div>
+    <div class="fld"><h4>من تاريخ البدء</h4><button class="date-chip"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>أي تاريخ</button></div>
+  </div>
+  <div class="sh-f"><button class="btn quiet">تصفير الفلاتر</button><span class="grow"></span><button class="btn primary" data-go="main">اعرض 34 إعلان</button></div>
+</div>
+
+<script>
+(function(){
+  var sp=["علاج طبيعي","أسنان","جلدية","تغذية","أطفال"];
+  var names=["جلسات الضهر","تبييض الأسنان","ليزر الوش","برنامج التخسيس","كشف الأطفال","تقويم شفاف","جلسات الركبة","حشو تجميلي","تنضيف بشرة","متابعة الوزن"];
+  var ads=[];
+  for(var i=0;i<34;i++){
+    var s=i%5===0?0:(i%5);
+    ads.push({n:"إعلان "+(i+1)+" — "+names[i%10],c:sp[s]+" — "+(i%2?"ليدز":"رسايل")+" — "+(i%3?"نوفمبر":"ديسمبر"),sp:sp[s],spend:4860-i*127,cpl:[96,112,131,256,240,188,410,388,520,175][i%10]+i,on:i%4!==3});
+  }
+  var f=function(n){return Number(n).toLocaleString("en-US",{maximumFractionDigits:0});};
+  function row(a,k,showSt){
+    return '<button class="row" data-go="detail"><span class="rank">'+k+'</span><span class="t"><b>'+a.n+'</b><small>'+a.c+'</small></span>'+
+      '<span class="pill sp">'+a.sp+'</span><span class="v"><b>'+f(a.cpl)+' ج</b><small>تكلفة الليد</small></span></button>';
+  }
+  var byCpl=ads.slice().sort(function(a,b){return a.cpl-b.cpl;});
+  document.getElementById("best").innerHTML=byCpl.slice(0,3).map(function(a,i){return row(a,i+1);}).join("");
+  document.getElementById("worst").innerHTML=byCpl.slice(-3).reverse().map(function(a,i){return row(a,i+1);}).join("");
+  document.getElementById("rows").innerHTML=ads.slice(0,10).map(function(a,i){
+    return '<button class="trow'+(i===0&&/detail/.test(location.search)?" sel":"")+'" data-go="detail"><span class="t"><b>'+a.n+'</b><small>'+a.c+'</small></span>'+
+      '<span class="spc"><span class="pill sp">'+a.sp+'</span></span>'+
+      '<span class="n s1"><span class="lbl">الصرف</span><b>'+f(a.spend)+' ج</b></span>'+
+      '<span class="n s2"><span class="lbl">تكلفة الليد</span><b>'+f(a.cpl)+' ج</b></span>'+
+      '<span class="stc"><span class="pill st'+(a.on?" on":"")+'">'+(a.on?"شغال":"متوقف")+'</span></span></button>';
+  }).join("");
+  var q=new URLSearchParams(location.search), view=q.get("view")||"main";
+  function show(v){
+    view=v;
+    document.getElementById("v-main").classList.toggle("on",v==="main"||v==="filter");
+    document.getElementById("v-all").classList.toggle("on",v==="all"||v==="detail");
+    document.getElementById("s-detail").classList.toggle("on",v==="detail");
+    document.getElementById("s-filter").classList.toggle("on",v==="filter");
+    document.getElementById("scrim").classList.toggle("on",v==="detail"||v==="filter");
+  }
+  document.addEventListener("click",function(e){var g=e.target.closest("[data-go]");if(g)show(g.getAttribute("data-go"));});
+  document.getElementById("scrim").onclick=function(){show(view==="detail"?"all":"main");};
+  var mb=document.getElementById("more-body"),btn=document.getElementById("more-btn");
+  function setMore(on){mb.classList.toggle("on",on);btn.firstChild.textContent=on?"أقل ":"كل الأرقام (10) ";}
+  btn.onclick=function(){setMore(!mb.classList.contains("on"));};
+  if(q.get("kpis")==="open")setMore(true);
+  show(view);
+})();
+</script>
+</body>
+</html>

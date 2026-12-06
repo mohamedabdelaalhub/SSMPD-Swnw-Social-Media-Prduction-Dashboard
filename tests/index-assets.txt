@@ -48,6 +48,7 @@ assets/css/header-v2.css
 assets/css/home-settings.css
 assets/css/hr-early-leave.css
 assets/css/hr-job-catalog.css
+assets/css/hr-leave-return.css
 assets/css/hr-lists-look.css
 assets/css/hr-look.css
 assets/css/hr-mission.css
@@ -284,6 +285,7 @@ assets/js/hr/hr-custody.js
 assets/js/hr/hr-early-leave.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
+assets/js/hr/hr-leave-return.js
 assets/js/hr/hr-mission.js
 assets/js/hr/hr-navigation.js
 assets/js/hr/hr-offboarding.js
@@ -424,6 +426,7 @@ assets/js/reception/reception-shift-expenses.js
 assets/js/reception/reception-shift-guard.js
 assets/js/reception/reception-shift-reminder.js
 assets/js/reception/reception-shifts-view.js
+assets/js/reception/reception-vezeeta-key.js
 assets/js/reception/reception-vezeeta-paste.js
 assets/js/reception/reception-vezeeta-sms.js
 assets/js/reception/reception-visit-supplies.js
