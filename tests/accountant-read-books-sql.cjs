@@ -14,6 +14,7 @@ assert.doesNotMatch(m, /'audit',case when clinic_finance\.can_view_books/, 'audi
 assert.match(m, /if clinic_finance\.allowed\('review'\) then\s+v := v \|\| jsonb_build_object\('manual_batches'/);
 assert.match(m, /if clinic_finance\.can_view_books\(\) then\s+v := v \|\| jsonb_build_object\('finance_accounts'/);
 assert.ok(m.includes("['public.clinic_finance_reports(date,date)', $a$clinic_finance.require_access('review')$a$, $a$clinic_finance.require_books()$a$]"));
+assert.ok(m.includes("['clinic_finance.statement_origin_base(uuid)', $a$perform clinic_finance.require_access('review');$a$, $a$perform clinic_finance.require_books();$a$]"), 'entry origin inner check');
 assert.ok(m.includes("['public.clinic_finance_entry_origin(uuid)', $a$perform clinic_finance.require_access('review');$a$, $a$perform clinic_finance.require_books();$a$]"));
 // Masa writes narrowed to review (accountant reads only)
 assert.ok(m.includes("['public.clinic_finance_masa_net(text,jsonb)', $a$clinic_finance.allowed('update')$a$, $a$clinic_finance.allowed('review')$a$]"));

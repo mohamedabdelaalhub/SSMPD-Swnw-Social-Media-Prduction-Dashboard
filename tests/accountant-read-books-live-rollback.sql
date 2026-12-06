@@ -10,6 +10,7 @@ do $$ begin
   if to_regprocedure('clinic_finance.can_view_books()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('clinic_finance.snapshot_base(date,date,integer)') is null or to_regprocedure('clinic_finance.advance_snapshot_base(date,date,integer)') is null
      or to_regprocedure('public.clinic_finance_reports(date,date)') is null or to_regprocedure('public.clinic_finance_entry_origin(uuid)') is null
+     or to_regprocedure('clinic_finance.statement_origin_base(uuid)') is null
      or to_regprocedure('public.clinic_finance_masa_payments(text,jsonb)') is null or to_regprocedure('public.clinic_finance_masa_net(text,jsonb)') is null then
     raise exception 'دوال الدفاتر المتوقعة مش موجودة'; end if;
 end $$;
@@ -42,6 +43,7 @@ declare
     ['clinic_finance.snapshot_base(date,date,integer)', $a$'entries',case when reviewer then$a$, $a$'entries',case when clinic_finance.can_view_books() then$a$],
     ['public.clinic_finance_reports(date,date)', $a$clinic_finance.require_access('review')$a$, $a$clinic_finance.require_books()$a$],
     ['public.clinic_finance_entry_origin(uuid)', $a$perform clinic_finance.require_access('review');$a$, $a$perform clinic_finance.require_books();$a$],
+    ['clinic_finance.statement_origin_base(uuid)', $a$perform clinic_finance.require_access('review');$a$, $a$perform clinic_finance.require_books();$a$],
     ['public.clinic_finance_masa_net(text,jsonb)', $a$clinic_finance.allowed('update')$a$, $a$clinic_finance.allowed('review')$a$]];
   f text; prev text := '';
 begin

@@ -8,7 +8,8 @@
 --   snapshot_base: 'accounts' / 'trial' / 'entries' follow can_view_books() (were reviewer only); 'audit' stays reviewer;
 --     a new key 'can_view_books' tells the screen.
 --   advance_snapshot_base: 'finance_accounts' + 'financial_reports' follow can_view_books(); 'manual_batches' stays reviewer.
---   public.clinic_finance_reports + public.clinic_finance_entry_origin: require_books() instead of require_access('review').
+--   public.clinic_finance_reports + public.clinic_finance_entry_origin + clinic_finance.statement_origin_base (called by entry_origin
+--     for every non-voucher entry): require_books() instead of require_access('review').
 --   Masa (already readable with finance view): the two NAME/CLASSIFY writes (clinic_finance_masa_payments name_cashier/name_safe
 --     + its 'admins' picker, clinic_finance_masa_net classify) move from allowed('update') to allowed('review'), so an accountant
 --     with an «update» module grant can read the tabs but not change them («يشوف بس»). FM / GM / super admin keep them.
@@ -22,6 +23,7 @@ do $$ begin
   if to_regprocedure('clinic_finance.can_view_books()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('clinic_finance.snapshot_base(date,date,integer)') is null or to_regprocedure('clinic_finance.advance_snapshot_base(date,date,integer)') is null
      or to_regprocedure('public.clinic_finance_reports(date,date)') is null or to_regprocedure('public.clinic_finance_entry_origin(uuid)') is null
+     or to_regprocedure('clinic_finance.statement_origin_base(uuid)') is null
      or to_regprocedure('public.clinic_finance_masa_payments(text,jsonb)') is null or to_regprocedure('public.clinic_finance_masa_net(text,jsonb)') is null then
     raise exception 'دوال الدفاتر المتوقعة مش موجودة'; end if;
 end $$;
@@ -54,6 +56,7 @@ declare
     ['clinic_finance.snapshot_base(date,date,integer)', $a$'entries',case when reviewer then$a$, $a$'entries',case when clinic_finance.can_view_books() then$a$],
     ['public.clinic_finance_reports(date,date)', $a$clinic_finance.require_access('review')$a$, $a$clinic_finance.require_books()$a$],
     ['public.clinic_finance_entry_origin(uuid)', $a$perform clinic_finance.require_access('review');$a$, $a$perform clinic_finance.require_books();$a$],
+    ['clinic_finance.statement_origin_base(uuid)', $a$perform clinic_finance.require_access('review');$a$, $a$perform clinic_finance.require_books();$a$],
     ['public.clinic_finance_masa_net(text,jsonb)', $a$clinic_finance.allowed('update')$a$, $a$clinic_finance.allowed('review')$a$]];
   f text; prev text := '';
 begin
