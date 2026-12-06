@@ -1,0 +1,117 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — البيع المباشر</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:#16212E;font:14px/1.7 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}h1{margin:0;font-size:22px}.sub{margin:0;color:#5B6676}
+.tag{justify-self:start;background:#FFF4EE;color:#F15A22;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.card{background:#fff;border:1px solid #E3E8F2;border-radius:16px;overflow:hidden;min-width:0}
+.hd{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #E3E8F2}.hd h2{margin:0;font-size:15px;color:#0F369D;flex:1}
+.x{width:34px;height:34px;border-radius:50%;border:1px solid #E3E8F2;background:#fff}
+.bd{padding:14px 16px;display:grid;gap:10px}
+.f{display:grid;gap:4px;font-size:13px}.in{border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;background:#fff}
+.new{border:2px solid #F15A22;background:#FFF9F5;border-radius:12px;padding:10px;display:grid;gap:6px}
+.new b{color:#F15A22;font-size:12px}
+.pick{display:grid;gap:4px}.opt{display:flex;justify-content:space-between;border:1px solid #E3E8F2;border-radius:8px;padding:6px 10px;font-size:13px}.opt.on{border-color:var(--c-positive);background:#EFFBFC}
+.opt small{color:#5B6676}
+.note{font-size:12px;color:#5B6676;margin:0}
+.ft{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #E3E8F2}.btn{border-radius:10px;padding:8px 14px;border:1px solid #D5DEEE;background:#fff;font:inherit}.pri{background:#0F369D;color:#fff;border-color:#0F369D}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid #EEF1F6;text-align:start}th{color:#5B6676;font-weight:400;font-size:12px}
+.chip{background:#EFFBFC;color:#007E88;border-radius:999px;padding:1px 8px;font-size:12px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.k{background:#F7F9FC;border-radius:10px;padding:8px}.k small{display:block;color:#5B6676;font-size:11px}.k b{font-size:18px}
+ol{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+
+.btno{border:1px dashed #F15A22;color:#F15A22;background:#FFF9F5;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.step{display:flex;gap:8px;align-items:flex-start}.n{flex:none;width:24px;height:24px;border-radius:50%;background:#0F369D;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.warn{background:#FFF4EE;color:#B5400F;border-radius:8px;padding:6px 10px;font-size:12px}.ok{color:#007E88}.pend{color:#F15A22}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg span{border:1px solid #D5DEEE;border-radius:999px;padding:3px 12px;font-size:13px}.seg .on{background:#0F369D;color:#fff;border-color:#0F369D}
+.line{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;border:1px solid #EEF1F6;border-radius:10px;padding:6px 10px;font-size:13px}
+.line small{display:block;color:#5B6676;font-size:11px}.qty{border:1px solid #D5DEEE;border-radius:8px;padding:2px 8px;min-width:44px;text-align:center}
+.rm{border:0;background:none;color:#D0402A;font-size:15px}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:16px;border-top:1px dashed #D5DEEE;padding-top:8px}
+.rcpt{border:1px solid #E3E8F2;border-radius:12px;padding:14px;background:#fff;font-size:12.5px;display:grid;gap:6px}
+.rcpt .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0F369D;padding-bottom:6px}
+.logo{font-weight:700;color:#0F369D;font-size:16px;letter-spacing:.5px}
+.who{display:grid;gap:6px}.who div{display:flex;gap:8px;align-items:flex-start}.who b{min-width:120px;color:#0F369D}
+.grid{align-items:stretch}.card{display:flex;flex-direction:column}.card .bd{flex:1;align-content:start}
+.q{background:#F7F9FC;border-radius:10px;padding:8px 10px;font-size:13px}
+</style></head><body><div class="wrap">
+<span class="tag">تصور — مش متنفذ لسه · مستني موافقة المالك</span>
+<h1>«بيع مباشر» — بيع دوا أو مستلزم من غير خدمة ولا دكتور</h1>
+<p class="sub">المريض (أو أي عميل) عايز يشتري صنف من مخزن المركز وبس: الاستقبال يختار الصنف بسعر بيعه، ويحصّل من ورديته، ويطبع إيصال — والمخزن والحسابات والتقارير بتتحدّث لوحدها.</p>
+<div class="grid">
+ <section class="card"><div class="hd"><h2>1) الزرار — في الاستقبال جنب «حجز موعد»</h2></div><div class="bd">
+  <div class="seg"><span>📅 حجز موعد</span><span>🚶 كشف بدون حجز</span><span class="on">🧾 بيع مباشر</span></div>
+  <p class="note">بيظهر لموظف الاستقبال اللي ورديته مفتوحة، وفي مساحة التشغيل (live) بس. من غير وردية مفتوحة الزرار بيقول «افتح ورديتك الأول».</p>
+  <div class="who">
+   <div><b>مين يبيع</b><span>الاستقبال (صلاحية «تحصيل» في المساحة) + المدير العام والسوبر أدمن.</span></div>
+   <div><b>مين يرجّع</b><span>نفس الموظف يطلب المرتجع، والمدير المالي أو مسؤول الوردية يعتمده (اللي طلب مايعتمدش نفسه).</span></div>
+   <div><b>مين يشوف التقارير</b><span>المحاسب والمدير المالي والمدير العام والسوبر أدمن (تكلفة الشراء والهامش ليهم بس).</span></div>
+  </div></div></section>
+
+ <section class="card"><div class="hd"><h2>2) نافذة «بيع مباشر»</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="seg"><span class="on">مريض له ملف</span><span>عميل من غير ملف</span></div>
+  <label class="f">المريض (اسم / تليفون / رقم الملف)<input class="in" value="منى تجربة — 01000000000 — ملف 1042"></label>
+  <label class="f">مخزن الصرف<select class="in"><option>صيدلية الاستقبال</option><option>مستلزمات تمريض</option></select></label>
+  <label class="f">الصنف (اكتب أول حروف الاسم)<input class="in" value="فيتامين د"></label>
+  <div class="line"><span>فيتامين د 50,000 — كبسولة<small>الرصيد 38 · أقرب صلاحية 03/2027 · سعر ثابت</small></span><span class="qty">2</span><b>90</b><button class="rm" aria-label="شيل الصنف">✕</button></div>
+  <div class="line"><span>كريم واقي شمس SPF50 — أنبوبة<small>الرصيد 6 · سعر الشراء + هامش 25%</small></span><span class="qty">1</span><b>375</b><button class="rm" aria-label="شيل الصنف">✕</button></div>
+  <div class="warn">الصنف اللي رصيده مش مكفي أو صلاحيته خلصت مايتباعش (نفس قاعدة المخزن). مفيش خصم من هنا — الخصم بطلب الخصم المعتاد واعتماده.</div>
+  <div class="tot"><span>الإجمالي</span><span>465 ج</span></div>
+  <label class="f">طريقة الدفع<select class="in"><option>كاش — درج ورديتي</option><option>فيزا</option><option>إنستا باي (برقم العملية)</option><option>محفظة</option></select></label>
+  </div><div class="ft"><button class="btn pri">حصّل واطبع الإيصال</button><button class="btn">إلغاء</button></div></section>
+
+ <section class="card"><div class="hd"><h2>3) الإيصال — نفس شكل إيصالات المركز (swnw-print)</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="rcpt">
+   <div class="top"><span class="logo">Swnw</span><span>إيصال بيع رقم <b>S-2026-000184</b></span></div>
+   <div>التاريخ: 06/12/2026 09:40 م · السيد/ة: منى تجربة · ملف 1042</div>
+   <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>القيمة</th></tr></thead><tbody>
+    <tr><td>فيتامين د 50,000 كبسولة</td><td>2</td><td>45</td><td>90</td></tr>
+    <tr><td>كريم واقي شمس SPF50</td><td>1</td><td>375</td><td>375</td></tr></tbody></table>
+   <div class="tot"><span>الإجمالي المسدَّد</span><span>465 ج</span></div>
+   <div>طريقة السداد: نقدًا · المحصِّل: موظف الاستقبال</div>
+   <p class="note">يُقبل الاسترجاع خلال 14 يومًا بأصل الإيصال للأصناف غير المفتوحة.</p>
+  </div>
+  <p class="note">ورق المركز الرسمي واللوجو من غير اسم المركز في العنوان، والكلام في المطبوع فصحى (قاعدة 7). الرقم تسلسلي من القاعدة.</p></div></section>
+
+ <section class="card"><div class="hd"><h2>4) السيستم بيعمل إيه في الضغطة دي</h2></div><div class="bd">
+  <div class="step"><span class="n">1</span><span>فاتورة «بيع مباشر» على المريض (أو «عميل نقدي») — مش مربوطة بزيارة ولا دكتور، فمفيش أتعاب طبيب.</span></div>
+  <div class="step"><span class="n">2</span><span>صرف من المخزن المختار بالأقرب صلاحية (FEFO) بتكلفة كل تشغيلة.</span></div>
+  <div class="step"><span class="n">3</span><span>تحصيل على ورديتك بطريقة الدفع — يدخل في جرد الوردية زي أي تحصيل.</span></div>
+  <div class="step"><span class="n">4</span><span>قيد واحد: إيراد «مبيعات أدوية ومستلزمات» + تكلفة البضاعة المباعة مقابل المخزون — مرة واحدة، والضغطة مرتين مابتبيعش مرتين.</span></div>
+  </div></section>
+
+ <section class="card"><div class="hd"><h2>5) المرتجع — من «مبيعات اليوم» أو برقم الإيصال</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <label class="f">رقم الإيصال<input class="in" value="S-2026-000184"></label>
+  <div class="line"><span>كريم واقي شمس SPF50<small>اتباع 1 · مرتجع قبل كده 0</small></span><span class="qty">1</span><b>375</b><span class="chip">مقفول</span></div>
+  <label class="f">السبب (إجباري)<input class="in" value="العبوة مقفولة والمريضة غيّرت رأيها"></label>
+  <label class="f">الرد<select class="in"><option>كاش من درج ورديتي</option><option>على نفس الفيزا</option><option>رصيد للمريض في ملفه</option></select></label>
+  <p class="note">المرتجع بيتبعت للاعتماد، وبعد الاعتماد بس: الصنف يرجع لنفس التشغيلة، والفلوس تترد، والإيراد يقل بإشعار دائن. مايرجعش أكتر من اللي اتباع، ولا صنف صلاحيته خلصت.</p>
+  </div><div class="ft"><button class="btn pri">ابعت المرتجع للاعتماد</button><button class="btn">رجوع</button></div></section>
+
+ <section class="card"><div class="hd"><h2>6) في التقارير</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="kpi"><div class="k"><small>مبيعات مباشرة النهارده</small><b>3,240</b></div><div class="k"><small>عدد الإيصالات</small><b>11</b></div><div class="k"><small>مرتجع</small><b>375</b></div></div>
+  <table><thead><tr><th>الصنف</th><th>كمية</th><th>مبيعات</th><th>هامش</th></tr></thead><tbody>
+   <tr><td>فيتامين د 50,000</td><td>14</td><td>630</td><td>32%</td></tr>
+   <tr><td>كريم واقي شمس</td><td>5</td><td>1,875</td><td>25%</td></tr>
+   <tr><td>محلول ملحي</td><td>9</td><td>270</td><td>40%</td></tr></tbody></table>
+  <ul class="note" style="margin:0;padding-inline-start:18px">
+   <li>إقفال الوردية: سطر «بيع مباشر» لكل طريقة دفع.</li>
+   <li>تقرير الإيراد: بند لوحده «مبيعات أدوية ومستلزمات» بعيد عن إيراد الخدمات والدكاترة.</li>
+   <li>المخزن: حركة «بيع مباشر» في كارت الصنف، والأكتر مبيعًا يقترح حد أدنى.</li>
+   <li>ملف المريض: الإيصال يظهر في مدفوعاته.</li></ul>
+  </div></section>
+
+ <section class="card"><div class="hd"><h2>7) أسئلة للمالك قبل التنفيذ</h2></div><div class="bd">
+  <div class="q">أ) نبيع لعميل من غير ملف؟ (التصور: أيوه، باسم «عميل نقدي» وتليفون اختياري)</div>
+  <div class="q">ب) مخزن البيع: «صيدلية الاستقبال» جديد، ولا من مخازن الأقسام الموجودة؟</div>
+  <div class="q">ج) مدة المرتجع: 14 يوم للأصناف المقفولة؟ والأدوية المفتوحة مابترجعش؟</div>
+  <div class="q">د) أصناف «بروشتة بس» (حقن / مضادات حيوية) تتمنع من البيع المباشر ولا عادي؟</div>
+  </div></section>
+</div></div></body></html>
