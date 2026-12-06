@@ -25,17 +25,17 @@ h1{margin:0;font-size:24px}.sub{color:var(--mut);margin:0}h2{margin:0 0 4px;font
 .nt-b{padding:12px 14px;display:grid;gap:8px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}.kv b{color:var(--mut);font-weight:400}
 .nt-btns{display:flex;gap:8px}.btn{flex:1;border:1px solid var(--blue);border-radius:12px;padding:9px 12px;font:inherit;font-weight:700;background:#fff;color:var(--blue)}
-.btn.p{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#2A3646,#16212E);color:#fff;border:0;border-radius:12px;padding:10px 14px;box-shadow:0 2px 0 rgba(22,33,46,.25),0 6px 14px rgba(22,33,46,.18);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;overflow:hidden}
+.btn.p{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#FFFFFF,#F1F4F8);color:var(--ink);border:1px solid #D9DFE8;border-radius:12px;padding:10px 14px;box-shadow:0 1px 2px rgba(22,33,46,.10),0 6px 16px rgba(22,33,46,.14);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;overflow:hidden}
 .btn.p::after{content:"←";display:inline-block;transition:transform .18s ease}
-.btn.p:hover,.btn.p.hov{transform:translateY(-2px);box-shadow:0 4px 0 rgba(22,33,46,.25),0 12px 24px rgba(22,33,46,.26)}
+.btn.p:hover,.btn.p.hov{transform:translateY(-2px);box-shadow:0 2px 4px rgba(22,33,46,.12),0 12px 26px rgba(22,33,46,.20);border-color:#C9D1DD}
 .btn.p:hover::after,.btn.p.hov::after{transform:translateX(-5px)}
-.btn.p:active,.btn.p.prs{transform:translateY(1px) scale(.98);box-shadow:0 1px 0 rgba(22,33,46,.3)}
+.btn.p:active,.btn.p.prs{transform:translateY(1px) scale(.98);box-shadow:0 1px 2px rgba(22,33,46,.14);background:#E9EDF3}
 .btn.p:focus-visible,.btn.p.foc{outline:3px solid var(--or);outline-offset:2px}
 .states{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.states figure{margin:0;display:grid;gap:6px;text-align:center;color:var(--mut);font-size:12.5px}
 @media (max-width:700px){.states{grid-template-columns:1fr 1fr}}
 .more{min-width:38px;height:38px;padding:0 8px;border-radius:999px;background:var(--or);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 4px 12px rgba(241,90,34,.45);cursor:pointer;flex:none;direction:ltr}
 .src{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;background:#EEF2FB;color:var(--blue)}
-.bk .nt-top{background:#DDE2EA;color:var(--ink);border-bottom:1px solid var(--line)}.bk .nt-top small{color:var(--mut);opacity:1}.bk .nt-top .ic{background:#fff}.bk .nt-x{background:#fff;color:var(--ink);border:1px solid var(--line)}.bk .more{border-color:#DDE2EA}
+.bk .nt-top{background:#E6EAF0;color:var(--ink);border-bottom:1px solid var(--line)}.bk .nt-top small{color:var(--mut);opacity:1}.bk .nt-top .ic{background:#fff}.bk .nt-x{background:#fff;color:var(--ink);border:1px solid var(--line)}.bk .more{border-color:#E6EAF0}
 .ok .nt-top{background:var(--pos)}.no .nt-top{background:var(--neg)}
 .note{border-radius:12px;background:#F6F8FC;padding:8px 10px;font-size:13px}
 /* the list behind +5 */
@@ -117,7 +117,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{border-top:1px 
 </div>
 
 <div class="card"><h2>زرار «فتح التفاصيل» وهو بيتفاعل</h2>
- <p class="sub">رمادي غامق بدل الأزرق. لما الماوس يعدّي عليه بيعلى سنة وضله بيكبر والسهم بيتحرك، ولما يتداس بينزل لتحت شوية، ولما يتوصله بالكيبورد بيظهر حواليه إطار أورنج.</p>
+ <p class="sub">فاتح بدل الأزرق، وحواليه ضل خفيف يميّزه عن أرضية الإشعار. لما الماوس يعدّي عليه بيعلى سنة وضله بيكبر والسهم بيتحرك، ولما يتداس بينزل لتحت شوية، ولما يتوصله بالكيبورد بيظهر حواليه إطار أورنج.</p>
  <div class="states"><figure><button class="btn p">فتح التفاصيل</button><figcaption>عادي</figcaption></figure><figure><button class="btn p hov">فتح التفاصيل</button><figcaption>الماوس عليه</figcaption></figure><figure><button class="btn p prs">فتح التفاصيل</button><figcaption>وهو بيتداس</figcaption></figure><figure><button class="btn p foc">فتح التفاصيل</button><figcaption>بالكيبورد (Tab)</figcaption></figure></div>
 </div>
 
