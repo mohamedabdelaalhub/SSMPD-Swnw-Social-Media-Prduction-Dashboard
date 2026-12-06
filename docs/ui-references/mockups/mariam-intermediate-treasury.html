@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خزينة مريم الوسيطة — تصوّر</title>
+<style>
+/* «ستايل سونو الهادي» (Swnw Calm) — shared tokens + small building blocks.
+   Owner 2026-12-06: approved the design system (mockup docs/ui-references/mockups/swnw-calm-design-system.html)
+   and asked to apply it to the four social screens first. Reference: docs/SWNW-CALM-STYLE.md.
+   Presentation only. Screens opt in by putting the class «calm» on their root element; nothing here touches
+   an element outside a «.calm» root, so every other screen stays exactly as it is. */
+:root{
+  --calm-canvas:#EEF0F3; --calm-surface:#FFFFFF; --calm-sunk:#F6F7F9;
+  --calm-ink:#16212E; --calm-ink-2:#4A5261; --calm-ink-3:#8A919C; --calm-ink-4:#B8BDC6;
+  --calm-line:#E9ECF1; --calm-line-2:#F1F3F6;
+  --calm-blue:#0F369D; --calm-blue-hover:#0B2A7D; --calm-blue-tint:#EEF2FB; --calm-blue-soft:#D9E2F6;
+  --calm-orange:#F15A22; --calm-orange-tint:#FEF1EB; --calm-orange-ink:#B8410F;
+  --calm-green:var(--c-positive); --calm-green-tint:var(--c-positive-tint); --calm-green-bright:var(--c-positive); /* positive = #00B0BD (owner 2026-11-30), never hard-coded */
+  --calm-red:#D0402A; --calm-red-tint:#FBEDEA;
+  --calm-violet:#5B3E96; --calm-violet-tint:#F1ECF8;
+  --calm-r-card:20px; --calm-r-inner:14px; --calm-r-ctl:12px; --calm-r-pill:999px;
+  --calm-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --calm-shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+  --calm-ease:cubic-bezier(.22,1,.36,1);
+
+  /* page canvas behind a calm screen */
+  
+  .calm{color:var(--calm-ink);font-variant-numeric:tabular-nums}
+  /* surfaces */
+  .calm .calm-card{background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+  .calm .calm-sunk{background:var(--calm-sunk);border-radius:var(--calm-r-inner)}
+  /* buttons */
+  .calm .calm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--calm-r-ctl);font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent;transition:transform .12s var(--calm-ease),background .18s var(--calm-ease),box-shadow .18s var(--calm-ease)}
+  .calm .calm-btn:active{transform:scale(.97)}
+  .calm .calm-btn.primary{background:var(--calm-blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+  .calm .calm-btn.primary:hover{background:var(--calm-blue-hover)}
+  .calm .calm-btn.dark{background:var(--calm-ink);color:#fff}
+  .calm .calm-btn.outline{background:#fff;color:var(--calm-ink);border-color:var(--calm-line);box-shadow:0 1px 2px rgba(22,33,46,.04)}
+  .calm .calm-btn.soft{background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-btn.quiet{background:none;color:var(--calm-ink-3);font-weight:400}
+  .calm .calm-btn.danger{background:#fff;color:var(--calm-red);border-color:#F3D3CD}
+  .calm .calm-btn[disabled]{background:var(--calm-line-2);color:var(--calm-ink-4);box-shadow:none;cursor:not-allowed}
+  .calm .calm-icon-btn{width:40px;height:40px;border-radius:var(--calm-r-ctl);display:inline-grid;place-items:center;background:var(--calm-sunk);color:var(--calm-ink-2);border:0}
+  .calm .calm-icon-btn:hover{background:var(--calm-line);color:var(--calm-ink)}
+  /* halo icon: line icon inside a light circle in the meaning colour */
+  .calm .calm-halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-halo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .calm .calm-halo.green{background:var(--calm-green-tint);color:var(--calm-green)}
+  .calm .calm-halo.orange{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+  .calm .calm-halo.red{background:var(--calm-red-tint);color:var(--calm-red)}
+  .calm .calm-halo.violet{background:var(--calm-violet-tint);color:var(--calm-violet)}
+  .calm .calm-halo.grey{background:var(--calm-sunk);color:var(--calm-ink-2)}
+  /* status pill: one word, one colour */
+  .calm .calm-status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--calm-r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--calm-sunk);color:var(--calm-ink-2)}
+  .calm .calm-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .calm .calm-status.blue{background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-status.green{background:var(--calm-green-tint);color:var(--calm-green)}
+  .calm .calm-status.orange{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+  .calm .calm-status.red{background:var(--calm-red-tint);color:var(--calm-red)}
+  /* fields */
+  .calm .calm-input{height:44px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:#fff;padding:0 14px;font:inherit;color:var(--calm-ink)}
+  .calm .calm-input:focus{outline:0;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+  .calm .calm-search{height:44px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);border:1px solid transparent;display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--calm-ink-3)}
+  .calm .calm-search:focus-within{background:#fff;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+  /* focus */
+  .calm :focus-visible{outline:2px solid var(--calm-orange);outline-offset:2px}
+}
+@media (prefers-reduced-motion:reduce){.calm *{transition:none!important}}
+@media print{.calm .calm-card{box-shadow:none;border:1px solid #ddd}}
+
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD;--c-positive-tint:#E0F5F7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--calm-canvas);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;font-size:14px;line-height:1.6;padding:32px;color:var(--calm-ink)}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1216px;margin:0 auto;display:grid;gap:24px}
+.wrap>*,.cols>*,.row.phones>*,.tiles>*{min-width:0}
+.col{overflow-x:auto}
+.pg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.pg-head h1{font-size:28px;margin:0 0 4px}
+.pg-head p{margin:0;color:var(--calm-ink-2);font-size:16px}
+.row.phones{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:start}
+.phone{margin:0}
+.phone figcaption{font-size:12px;color:var(--calm-ink-3);margin:0 4px;font-weight:700}
+.screen.dim figcaption{color:#fff;position:absolute;top:16px;right:20px}
+.screen{background:var(--calm-canvas);border-radius:32px;padding:16px;min-height:720px;box-shadow:inset 0 0 0 8px #fff,var(--calm-shadow);display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.screen.dim{background:rgba(22,33,46,.32);justify-content:flex-end}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0}
+.bar b{font-size:16px}
+.pad{padding:16px}
+.ring-row{display:flex;gap:16px;align-items:center}
+.ring{--p:60;width:112px;height:112px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--calm-blue) calc(var(--p)*1%),var(--calm-orange-tint) 0)}
+.ring>div{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;line-height:1.2}
+.ring b{font-size:20px}.ring small{font-size:12px;color:var(--calm-ink-3)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;flex:1}
+.legend li{display:flex;align-items:center;gap:8px}.legend b{margin-inline-start:auto}
+.legend .sum{border-top:1px solid var(--calm-line);padding-top:6px;font-weight:700;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.blue{background:var(--calm-blue)}.dot.orange{background:var(--calm-orange)}
+.note{font-size:13px;color:var(--calm-ink-2);margin:12px 0 0}
+.note.warn{color:var(--calm-orange-ink)}
+.btns{display:flex;gap:8px;margin-top:16px}.wide{flex:1}.full{width:100%}
+.list h3,.col h3,.post h3{font-size:16px;margin:0 0 8px}
+.mv{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--calm-line-2)}
+.mv:first-of-type{border-top:0}
+.mv>div{flex:1;min-width:0;display:grid}.mv small{font-size:12px;color:var(--calm-ink-3)}
+.amt{font-weight:700}.amt.out{color:var(--calm-ink)}.amt.in{color:var(--calm-green)}
+.sheet{background:#fff;border-radius:24px 24px 16px 16px;padding:12px 16px 16px;display:grid;gap:8px}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--calm-line);margin:0 auto 4px}
+.sheet-head{display:flex;align-items:center;gap:12px}.sheet-head>div{flex:1;display:grid}.sheet-head small{font-size:12px;color:var(--calm-ink-3)}
+.lbl{font-size:13px;font-weight:700;color:var(--calm-ink-2);margin-top:4px}.lbl em{font-style:normal;color:var(--calm-orange-ink);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--calm-sunk);font-size:13px}
+.chip.on{background:var(--calm-blue);color:#fff;font-weight:700}
+.upload{display:flex;align-items:center;gap:12px;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:10px 12px}
+.upload>div{display:grid}.upload small{font-size:12px;color:var(--calm-ink-3)}
+.hint{font-size:12px;color:var(--calm-ink-2);background:var(--calm-blue-tint);border-radius:var(--calm-r-inner);padding:10px 12px}
+.sheet-foot{display:flex;gap:8px;margin-top:4px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.steps i{height:4px;border-radius:4px;background:var(--calm-line)}.steps i.done{background:var(--calm-blue-soft)}.steps i.now{background:var(--calm-blue)}
+.kicker{font-size:12px;color:var(--calm-ink-3);margin:0}
+.pad h3{font-size:20px;margin:0}
+.den{display:grid;grid-template-columns:1fr auto;gap:4px 12px;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:12px;margin-top:12px;font-size:13px}
+.den b{text-align:left}
+.eq{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px}
+.eq>div{display:grid;text-align:center;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:8px 6px;flex:1;min-width:0}
+.eq small{font-size:12px;color:var(--calm-ink-3);line-height:1.3}.eq b{font-size:16px}
+.eq .ok{background:var(--calm-green-tint)}.eq .ok b{color:var(--calm-green)}
+.eq>span{color:var(--calm-ink-3);font-weight:700}
+.ok-line{font-size:13px;margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.foot{margin-top:auto}
+.desk{padding:24px}
+.desk-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.ttl{display:flex;gap:12px;align-items:center}.ttl h2{font-size:20px;margin:0}.ttl small{font-size:12px;color:var(--calm-ink-3)}
+.head-btns{display:flex;gap:8px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0}
+.tile{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:16px;display:grid;gap:4px;justify-items:start}
+.tile small{font-size:13px;color:var(--calm-ink-2)}.tile b{font-size:28px;line-height:1.2}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:24px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:right;font-size:12px;color:var(--calm-ink-3);font-weight:400;padding:8px;border-bottom:1px solid var(--calm-line)}
+.tbl td{padding:12px 8px;border-bottom:1px solid var(--calm-line-2)}
+.refill{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:16px;display:grid;gap:8px;align-content:start}
+.refill .note{margin:0}
+.opt{display:flex;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid var(--calm-line)}
+.opt i{width:18px;height:18px;border-radius:50%;border:2px solid var(--calm-ink-4);flex:none;margin-top:3px}
+.opt.on{border-color:var(--calm-blue);box-shadow:0 0 0 3px var(--calm-blue-tint)}.opt.on i{border:5px solid var(--calm-blue)}
+.opt>div{display:grid}.opt small{font-size:12px;color:var(--calm-ink-2)}
+.refill-sum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:4px 2px}.muted{color:var(--calm-ink-3);font-weight:400;font-size:13px}
+.post-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.post-grid>div{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:14px;display:grid;gap:4px}
+.post-grid span{font-size:13px;color:var(--calm-ink-2)}
+@media (max-width:900px){
+ body{padding:16px}
+ .row.phones{grid-template-columns:1fr}
+ .tiles{grid-template-columns:repeat(2,1fr)}
+ .cols{grid-template-columns:1fr}
+ .post-grid{grid-template-columns:1fr}
+ .pg-head{flex-direction:column}
+ .pg-head h1{font-size:20px}
+ .head-btns{flex-wrap:wrap}
+ .tbl{font-size:12px}
+ .screen{min-height:0}
+}
+
+.row.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.step{padding:16px;display:flex;gap:12px;align-items:flex-start}
+.step>div{display:grid;gap:4px;min-width:0}.step small{font-size:12px;color:var(--calm-ink-2);line-height:1.7}
+.inv{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-top:20px}
+.inv-txt{flex:1;display:grid;min-width:0}.inv-txt small{font-size:12px;color:var(--calm-ink-2)}
+.lnk{color:var(--calm-blue);font-weight:700;text-decoration:none}
+.tiles.three{grid-template-columns:repeat(3,1fr)}
+.tile.warn b{color:var(--calm-orange-ink)}
+.audit label{display:grid;gap:4px;font-size:12px;color:var(--calm-ink-2)}
+.fld{background:#fff;border:1px solid var(--calm-line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--calm-ink)}
+.fld.filled{border-color:var(--calm-blue);box-shadow:0 0 0 3px var(--calm-blue-tint)}
+.fld em{font-style:normal;font-size:12px;color:var(--calm-blue);margin-inline-start:8px}
+.fld.ph{color:var(--calm-ink-4)}
+.col h3 small{font-size:12px;color:var(--calm-ink-3);font-weight:400}
+.tbl tr.more td{color:var(--calm-ink-3)}
+.audit{display:grid;gap:10px}
+@media (max-width:900px){.row.flow{grid-template-columns:1fr}.tiles.three{grid-template-columns:1fr}}
+</style>
+<style>
+.side{display:grid;gap:16px;align-content:start}
+.box{padding:16px;display:grid;gap:8px}
+.box h3{margin:0 0 4px}
+.lim{display:flex;justify-content:space-between;gap:12px;font-size:13px;background:#fff;border-radius:12px;padding:10px 12px}
+.lim span{color:var(--calm-ink-2)}.lim b{text-align:left}
+.chk{display:flex;gap:10px;align-items:center;font-size:13px}
+.chk i{width:18px;height:18px;border-radius:6px;border:2px solid var(--calm-ink-4);flex:none}
+.chk i.ok{background:var(--calm-green);border-color:var(--calm-green)}
+h3.mt{margin-top:24px}
+@media (max-width:900px){.lim{flex-direction:column;gap:2px}.lim b{text-align:right}}
+</style>
+</head><body class="calm"><div class="wrap">
+<header class="pg-head">
+  <div>
+    <h1>خزينة مريم — الخزينة الوسيطة — تصوّر</h1>
+    <p>مريم تستلم من كل الخزن طول الأسبوع، وتصرف الأطباء والكهربا والمنصات بس في حدود المالك، وتسلّم للرئيسية مرة يوم الأربع. تفضل خزينة رئيسية واحدة للفرع.</p>
+  </div>
+  <span class="calm-status orange">تصوّر — مستني موافقتك</span>
+</header>
+
+<section class="row flow">
+  <div class="calm-card step"><span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>
+    <div><b>كل يوم</b><small>زينة / منار / مازن «سلّم كاش لزميل» ← خزينة مريم، ومريم تعدّ وتدوس «استلمت».</small></div></div>
+  <div class="calm-card step"><span class="calm-halo orange"><svg viewBox="0 0 24 24"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>
+    <div><b>الجمعة (مريم مش موجودة)</b><small>اللي بيقفل يسلّم لخزينة مريم عادي — التسليم يفضل «مستني» لحد ما مريم تعدّ وتأكد يوم السبت.</small></div></div>
+  <div class="calm-card step"><span class="calm-halo violet"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3z"/><path d="M3 11h18"/></svg></span>
+    <div><b>الصرف</b><small>أطباء · كهربا · منصات بس، من خزينة مريم، في حدود المالك، وكل صرفة يعتمدها شخص تاني.</small></div></div>
+  <div class="calm-card step"><span class="calm-halo green"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+    <div><b>الأربع</b><small>تذكير لمحمود ومريم: جرد الخزينة + التقرير الأسبوعي، ومريم تسلّم للرئيسية ومحمود يأكد.</small></div></div>
+</section>
+
+<section class="calm-card desk">
+  <div class="desk-head">
+    <div class="ttl"><span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/></svg></span><div><h2>خزينة مريم — الحسابات</h2><small>الخزائن والورديات · خزينة وسيطة (تحت الرئيسية)</small></div></div>
+    <div class="head-btns"><button class="calm-btn outline">التقرير الأسبوعي ⬇</button><button class="calm-btn primary">سلّم للرئيسية — الأربع</button><button class="calm-icon-btn" aria-label="رجوع">←</button></div>
+  </div>
+  <div class="tiles">
+    <div class="tile"><small>في الخزينة دلوقتي</small><b>18,740</b><span class="calm-status green">مطابق جرد امبارح</span></div>
+    <div class="tile"><small>استلمت الأسبوع ده</small><b>24,300</b><span class="calm-status blue">11 تسليم</span></div>
+    <div class="tile"><small>اتصرف الأسبوع ده</small><b>5,560</b><span class="calm-status">أطباء · كهربا · منصات</span></div>
+    <div class="tile"><small>التسليم الجاي</small><b>الأربع</b><span class="calm-status orange">بعد يومين</span></div>
+  </div>
+  <div class="cols">
+    <div class="col">
+      <h3>الاستلامات</h3>
+      <table class="tbl">
+        <thead><tr><th>امتى</th><th>من</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+        <tbody>
+          <tr><td>الجمعة 11:40 م</td><td>منار — تسليم نهاية الوردية</td><td>3,210</td><td><span class="calm-status orange">مستني مريم تعدّ (السبت)</span></td></tr>
+          <tr><td>الخميس 12:20 ص</td><td>زينة — تسليم نهاية الوردية</td><td>4,150</td><td><span class="calm-status green">استلمت</span></td></tr>
+          <tr><td>الخميس 4:05 م</td><td>مازن — نص الوردية</td><td>1,500</td><td><span class="calm-status green">استلمت</span></td></tr>
+        </tbody>
+      </table>
+      <h3 class="mt">المصروفات</h3>
+      <table class="tbl">
+        <thead><tr><th>البند</th><th>التفاصيل</th><th>المبلغ</th><th>الاعتماد</th></tr></thead>
+        <tbody>
+          <tr><td>أطباء</td><td>د. أحمد علي — RX-302</td><td>300</td><td><span class="calm-status green">اعتمدها محمود</span></td></tr>
+          <tr><td>كهربا</td><td>شحن كارت العداد</td><td>500</td><td><span class="calm-status green">اعتمدها محمود</span></td></tr>
+          <tr><td>منصات</td><td>اكشف — نوفمبر</td><td>1,320</td><td><span class="calm-status orange">مستني اعتماد</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col side">
+      <div class="calm-sunk box">
+        <h3>حدود الصرف (المالك بيحددها)</h3>
+        <div class="lim"><span>أطباء</span><b>حتى 3,000 للمرة · 15,000 في الأسبوع</b></div>
+        <div class="lim"><span>كهربا</span><b>حتى 1,000 للمرة</b></div>
+        <div class="lim"><span>منصات</span><b>بعد اعتماد «مراجعة الفترة» بس</b></div>
+        <p class="note">أي حاجة تانية (موردين، معمل، أسنان، ليزر، سوشيال، نسب) مش من هنا — من عند المدير المالي.</p>
+      </div>
+      <div class="calm-sunk box">
+        <h3>مراجعة الأربع (محمود)</h3>
+        <div class="chk"><i class="ok"></i>جرد الخزينة بالفئات</div>
+        <div class="chk"><i class="ok"></i>الاستلامات = تسليمات الخزن</div>
+        <div class="chk"><i></i>كل صرفة ليها إيصال واعتماد</div>
+        <div class="chk"><i></i>تسليم الرصيد للرئيسية</div>
+        <button class="calm-btn soft full">ابدأ المراجعة الأسبوعية</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="calm-card desk post">
+  <h3>القرارات المقترحة</h3>
+  <div class="post-grid">
+    <div><b>مفيش رئيسية تانية</b><span>خزينة مريم «وسيطة» تحت الرئيسية: تستلم من الكل وتصرف في حدودها وتسلّم للرئيسية الأربع. قرار «رئيسية واحدة لكل فرع» يفضل زي ما هو.</span></div>
+    <div><b>الصرف بشخصين</b><span>مريم تطلب الصرف، ومحمود (أو المدير العام / المالك) يعتمد — والصرف بيطلع من خزينتها هي بس. الحسابات العامة مش بتتفتح لها.</span></div>
+    <div><b>موافقة مريم على الناس</b><span>زي ما هي النهارده: بتعتمد تعويض العهدة وطلبات الموردين من الدرج — ومش بتعتمد حاجة هي طالباها.</span></div>
+    <div><b>الجمعة</b><span>منار / زينة يقفلوا عادي ويسلّموا لخزينة مريم، والفلوس في ظرف مقفول في الخزنة لحد ما مريم تعدّ السبت.</span></div>
+    <div><b>العهدة 1000</b><span>تاب «عهدة درج الاستقبال» فيه التقرير والتنزيل، وكل ثلاثاء يوصل ملخص (الصرف والرصيد والمستني تعويض) لمحمود ومريم.</span></div>
+    <div><b>إيه الجاهز النهارده</b><span>الاستلام من الزملاء شغال من غير تعديل، بشرط إن وردية مريم تفضل مفتوحة طول الأسبوع (حتى الجمعة). المحتاج بناء: الصرف من خزينتها بالحدود، والتقرير والتذكير بتوع الأربع والثلاثاء.</span></div>
+    <div><b>جرد يومي</b><span>(اختياري) مريم تعدّ آخر اليوم من غير تسليم، علشان أي فرق يبان في يومه مش يوم الأربع.</span></div>
+  </div>
+</section>
+</div></body></html>
