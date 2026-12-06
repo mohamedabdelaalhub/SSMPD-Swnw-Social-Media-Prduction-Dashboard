@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2298,
-    "labels": 1685,
-    "files": 199,
-    "groups": 1797
+    "definitions": 2300,
+    "labels": 1687,
+    "files": 200,
+    "groups": 1798
   },
   "fields": [
     {
@@ -495,6 +495,26 @@
       "tab": "production",
       "article": "video-guide",
       "text_sha256": "b3ae15fe91cbbc8b9442c7050041e1a7836168d79162f6b0d40912b3b77e73a5"
+    },
+    {
+      "file": "app-toasts.js",
+      "label": "دوّر في الإشعارات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "app-toasts",
+      "text_sha256": "0ee80fe20e51ba638460aeb41f289e45fe4e7fe727f0e025ffa1bab4f92fdbc7"
+    },
+    {
+      "file": "app-toasts.js",
+      "label": "اكتب اسم المريض أو الدكتور…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "app-toasts",
+      "text_sha256": "0ee80fe20e51ba638460aeb41f289e45fe4e7fe727f0e025ffa1bab4f92fdbc7"
     },
     {
       "file": "app.js",
