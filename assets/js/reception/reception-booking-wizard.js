@@ -40,7 +40,7 @@ function enhance(root,form,ctx){
  if(!root||!form||form.querySelector('[data-bw]'))return null;ctx=ctx||{};
  var modal=root.querySelector('.modal'),head=root.querySelector('.modal-head'),footer=form.querySelector(':scope > footer'),submit=footer&&footer.querySelector('[type=submit]'),status=form.querySelector('[data-rx-status]');
  if(!modal||!head||!footer||!submit)return null;
- var live=ctx.mode==='live',step=1,seen=1,quick=false,draftId=null,busy=false,submitting=false;
+ var live=ctx.mode==='live',step=1,seen=1,quick=false,draftId=null,busy=false,submitting=false,pkgOn=false,pkgReady=false;
  root.classList.add('bw-on');modal.classList.add('calm','bw-modal');
  /* header: back arrow at the far right (owner 2026-11-30 «الرجوع يمين»), title + «الخطوة N من 4», ✕ stays at the far left */
  var h3=head.querySelector('h3'),back=document.createElement('button');back.type='button';back.className='bw-back';back.setAttribute('data-bw-back','');back.innerHTML=ICON.back;
@@ -76,10 +76,10 @@ function enhance(root,form,ctx){
    if(c.tagName==='SPAN'&&c.hidden)return;if(seenU.indexOf(c)>=0)return;if(!c.querySelector('[name]')&&!c.name&&!c.textContent.trim())return;put(c,nameStep(c),999);});
   form.querySelectorAll('.rx-card').forEach(function(c){c.hidden=!Array.prototype.some.call(c.children,function(x){return x.tagName!=='H4';});});
   form.querySelectorAll('details.rx-advanced:not(.rxd)').forEach(function(d){var b=d.querySelector('.rx-advanced-body');d.hidden=!b||!b.children.length;});
-  if(quick){var qs=QUICK_UNITS();[1,2,3].forEach(function(n){Array.prototype.forEach.call(panes[n].children,function(c){if(c.classList.contains('bw-pane-h'))return;c.classList.toggle('bw-qhide',qs.indexOf(c)<0);});});}
-  else form.querySelectorAll('.bw-qhide').forEach(function(c){c.classList.remove('bw-qhide');});}
+  /* «حجز سريع»: only the marked units show; anything a module (re)inserts stays hidden by CSS from the start, so nothing jumps under the pointer */
+  form.querySelectorAll('[data-bw-keep]').forEach(function(c){c.removeAttribute('data-bw-keep');});if(quick)QUICK_UNITS().forEach(function(c){c.setAttribute('data-bw-keep','');});if(pkgReady)pkgTile();}
  place();
- var mo=new MutationObserver(function(ms){if(ms.some(function(m){return Array.prototype.some.call(m.addedNodes,function(n){return n.nodeType===1&&!(n.closest&&n.closest('[data-bw-pane]'))&&n!==box&&!(n.closest&&n.closest('.bw-nav'));});}))place();});
+ var mo=new MutationObserver(function(ms){if(pkgReady&&form.querySelector("[data-rpk] label.rpk-opt")&&!form.querySelector("[data-bw-pkg]"))pkgTile();if(ms.some(function(m){return Array.prototype.some.call(m.addedNodes,function(n){return n.nodeType===1&&((quick&&n.parentNode&&n.parentNode.hasAttribute&&n.parentNode.hasAttribute('data-bw-pane'))||(!(n.closest&&n.closest('[data-bw-pane]'))&&n!==box&&!(n.closest&&n.closest('.bw-nav'))));});}))place();});
  mo.observe(form,{childList:true,subtree:true});
 
  /* starts_at as time chips (the select stays the field the save reads) */
@@ -95,11 +95,55 @@ function enhance(root,form,ctx){
  var so=form.elements.starts_at;if(so){new MutationObserver(chips).observe(so,{childList:true});so.addEventListener('change',chips);chips();}
  form.addEventListener('click',function(e){var m=e.target.closest&&e.target.closest('[data-bw-slots-all],[data-bw-slots-few]');if(m){allSlots=m.hasAttribute('data-bw-slots-all');chips();return;}var b=e.target.closest&&e.target.closest('[data-bw-slot]');if(!b)return;var sel=form.elements.starts_at;sel.value=b.getAttribute('data-bw-slot');sel.dispatchEvent(new Event('change',{bubbles:true}));});
 
+ /* the day as 7 chips of its week (سبت…جمعة, today marked) bound to the date field; «تاريخ تاني…» opens the date field itself */
+ var WD=['سبت','أحد','اتنين','تلات','أربع','خميس','جمعة'];
+ function ymd(d){return d.toISOString().slice(0,10);}
+ function todayCairo(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());}
+ function dayChips(){var inp=form.elements.day;if(!inp||inp.type!=='date')return;var l=inp.closest('label');if(!l)return;var wrap=l.querySelector('[data-bw-days]');
+  if(!wrap){wrap=document.createElement('div');wrap.className='bw-days';wrap.setAttribute('data-bw-days','');wrap.setAttribute('role','group');wrap.setAttribute('aria-label','أيام الأسبوع');l.appendChild(wrap);l.classList.add('bw-has-days');}
+  var cur=inp.value||todayCairo(),t=todayCairo(),c=new Date(cur+'T00:00:00Z');if(isNaN(c))return;var start=new Date(c.getTime()-((c.getUTCDay()+1)%7)*864e5);
+  var html='';for(var i=0;i<7;i++){var d=new Date(start.getTime()+i*864e5),v=ymd(d),off=(inp.min&&v<inp.min)||(inp.max&&v>inp.max)||v<t;
+   html+='<button type="button" class="bw-day'+(v===cur?' on':'')+(v===t?' today':'')+'" data-bw-day="'+v+'" aria-pressed="'+(v===cur)+'"'+(off?' disabled':'')+'><span>'+WD[i]+'</span><b class="bw-num">'+d.getUTCDate()+'</b>'+(v===t?'<small>النهارده</small>':'')+'</button>';}
+  var free=l.classList.contains('bw-day-free');
+  wrap.innerHTML=html+'<button type="button" class="bw-day bw-day-more'+(free?' on':'')+'" data-bw-day-free aria-pressed="'+free+'"><span>تاريخ</span><b>تاني…</b></button>';}
+ /* the doctor's day load (reception-day-capacity.js text) as a bar under the days — the same words, no second number */
+ function capBar(){var cap=form.querySelector('[data-rx-cap]'),l=form.elements.day&&form.elements.day.closest('label');if(!l)return;var bar=l.querySelector('[data-bw-capbar]');
+  var txt=cap&&!cap.hidden?cap.textContent.trim():'',m=txt.match(/(\d+)\s*من\s*(\d+)/);
+  if(!m){if(bar)bar.hidden=true;panes[3].classList.remove('bw-capbar-on');return;}
+  if(!bar){bar=document.createElement('div');bar.className='bw-capbar';bar.setAttribute('data-bw-capbar','');bar.setAttribute('role','status');l.appendChild(bar);}
+  var pct=Math.min(100,Math.round(100*(+m[1])/Math.max(1,+m[2])));bar.hidden=false;
+  bar.innerHTML='<span>'+esc(txt.replace(/^المحجوز عند الدكتور في اليوم ده:\s*/,'يوم الدكتور: المحجوز '))+'</span><i aria-hidden="true"><b style="width:'+pct+'%"'+(pct>=100?' class="full"':'')+'></b></i>';panes[3].classList.add('bw-capbar-on');}
+ form.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bw-day],[data-bw-day-free]');if(!b)return;var inp=form.elements.day,l=inp.closest('label');
+  if(b.hasAttribute('data-bw-day-free')){l.classList.toggle('bw-day-free');dayChips();if(l.classList.contains('bw-day-free')){try{inp.focus();if(inp.showPicker)inp.showPicker();}catch(_){}}return;}
+  if(inp.value!==b.getAttribute('data-bw-day')){inp.value=b.getAttribute('data-bw-day');inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));}dayChips();});
+ if(form.elements.day){form.elements.day.addEventListener('change',dayChips);form.elements.day.addEventListener('input',dayChips);dayChips();}
+ var capEl=form.querySelector('[data-rx-cap]');if(capEl){new MutationObserver(capBar).observe(capEl,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});capBar();}
+ /* «باكج» as the 4th tile of «طريقة الدفع» (mockup). It opens the package fields that already exist (package_id / package_visit_no — the same
+    fields, the same values sent). What happens with the payment type is exactly today's rule (reception-payer-kind.js): once a package is
+    chosen the payment type is not used (its choices are disabled, nothing is sent for it) — the package is the payment. Picking كاش / تأمين /
+    نقابة again clears the package in the same click. The package's first open visit fills the service (reception-services.js). */
+ function pkgUnits(){return [lab('package_id')(form),lab('package_visit_no')(form)].map(function(x){return x&&unit(x);}).filter(Boolean);}
+ function pkgTile(){var rpk=form.querySelector('[data-rpk]'),first=rpk&&rpk.querySelector('label.rpk-opt'),pk=form.elements.package_id;if(!first||!pk)return;var grid=first.parentNode,tile=grid.querySelector('[data-bw-pkg]');
+  if(!tile){tile=document.createElement('button');tile.type='button';tile.className='rpk-opt bw-pkg-tile';tile.setAttribute('data-bw-pkg','');tile.innerHTML='<span>باكج<small>الزيارة من باكج المريض</small></span>';grid.appendChild(tile);grid.classList.add('bw-pkg-grid');}
+  var note=rpk.querySelector('[data-bw-pkg-note]');if(!note){note=document.createElement('p');note.className='bw-pkg-note';note.setAttribute('data-bw-pkg-note','');note.textContent='الحجز من باكج: اختار الباكج ورقم الزيارة تحت — الخدمة بتتحدد من زيارة الباكج، والباكج هو طريقة الدفع (مش محتاج كاش / تأمين / نقابة). لو اخترت كاش / تأمين / نقابة الباكج بيتشال.';grid.after(note);}
+  if(pk.value)pkgOn=true;pk.required=pkgOn;rpk.classList.toggle('bw-pkg-mode',pkgOn);tile.classList.toggle('is-on',pkgOn);tile.setAttribute('aria-pressed',String(pkgOn));note.hidden=!pkgOn;
+  pkgUnits().forEach(function(u){u.classList.toggle('bw-pkg-hide',!pkgOn);});}
+ form.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-bw-pkg]');if(!t)return;pkgOn=!pkgOn;var pk=form.elements.package_id;
+  if(!pkgOn&&pk&&pk.value){pk.value='';pk.dispatchEvent(new Event('change',{bubbles:true}));var vn=form.elements.package_visit_no;if(vn){vn.value='';vn.dispatchEvent(new Event('change',{bubbles:true}));}}
+  pkgTile();if(pkgOn&&pk){try{pk.focus();}catch(_){}}});
+ /* كاش / تأمين / نقابة while in package mode: the SAME click leaves package mode — the package is cleared (today's payer module enables its
+    choices again right away) and the clicked choice is picked; the package fields fold away after the click (nothing moves under the pointer) */
+ form.addEventListener('click',function(e){if(!pkgOn)return;var l=e.target.closest&&e.target.closest('[data-rpk] label.rpk-opt');if(!l)return;pkgOn=false;var pk=form.elements.package_id;
+  if(pk&&pk.value){pk.value='';pk.dispatchEvent(new Event('change',{bubbles:true}));var vn=form.elements.package_visit_no;if(vn){vn.value='';vn.dispatchEvent(new Event('change',{bubbles:true}));}}
+  var r=l.querySelector('input[type=radio]');if(r&&!r.disabled&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}
+  setTimeout(pkgTile,0);},true);
+ pkgReady=true;pkgTile();
+
  /* validation of one step: the browser's own field rules + the required «مصدر الحجز» */
- function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&el.closest('.bw-qhide'));});}
+ function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&!el.closest('[data-bw-keep]'));});}
  function visible(el){return !!(el.getClientRects&&el.getClientRects().length);}
  function bad(msg){errBox.textContent=msg;errBox.hidden=!msg;}
- function check(n,report){bad('');var list=fieldsOf(n);for(var i=0;i<list.length;i++){var el=list[i];if(el.willValidate&&!el.checkValidity()){if(report){if(visible(el))el.reportValidity();else{var l=el.closest('label,fieldset,section');bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validationMessage||'كمّل الخانة دي'));}}return false;}}
+ function check(n,report){bad('');var list=fieldsOf(n);for(var i=0;i<list.length;i++){var el=list[i];if(pkgOn&&el.name==='payer_kind')continue;if(el.willValidate&&!el.checkValidity()){if(report){if(visible(el))el.reportValidity();else{var l=el.closest('label,fieldset,section');bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validationMessage||'كمّل الخانة دي'));}}return false;}}
   if(n===1&&form.elements.source&&!quick){var v=form.elements.source.value,src=form.querySelector('[data-rx-src]');if(!v||v==='unknown'){if(report&&src){src.classList.add('is-bad');var er=src.querySelector('[data-rx-src-err]');if(er)er.hidden=false;try{src.scrollIntoView({block:'center'});}catch(_){}bad('اختار مصدر الحجز الأول — المريض جه منين؟');}return false;}
    if(v==='doctor_referral'){var rk=form.querySelector('input[name="referrer_kind"]:checked');if(!rk||!rk.value){if(report)bad('اختار الدكتور المحوِّل — من المركز أو من بره');return false;}}}
   return true;}
@@ -114,7 +158,7 @@ function enhance(root,form,ctx){
  function when3(){var f=form.elements;if(f.walk_in&&f.walk_in.checked)return 'حضور دلوقتي — أول وقت فاضي';var d=f.day&&f.day.value,t=f.starts_at&&f.starts_at.value==='__custom__'?(f.custom_time&&f.custom_time.value):txt(f.starts_at);if(!d)return '';var dd=new Date(d+'T12:00:00Z');return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(dd)+(t?' · '+String(t).replace(/\s*—.*$/,''):'');}
  function rows(){var f=form.elements,s=svc(),home=f.x_home&&f.x_home.checked;return [
   [1,'المريض',txt(f.patient_id)],[1,'المصدر',txt(f.source)],
-  [2,'الزيارة',(home?'زيارة منزلية':'في المركز')+(radioText('payer_kind')?' · '+radioText('payer_kind'):'')],
+  [2,'الزيارة',(home?'زيارة منزلية':'في المركز')+(pkgOn&&f.package_id&&f.package_id.value?' · باكج':radioText('payer_kind')?' · '+radioText('payer_kind'):'')],
   [3,'الخدمة',s?s.name:txt(f.service_id)],[3,'الدكتور',txt(f.provider_id)],[3,'الميعاد',when3()]];}
  function paintSum(){var r=rows(),s=svc();sumBox.innerHTML='<h5>ملخص الحجز</h5><dl>'+r.map(function(x){return '<div class="'+(x[2]?'':'is-empty')+'"><dt>'+esc(x[1])+'</dt><dd>'+(x[2]?esc(x[2]):'—')+'</dd></div>';}).join('')+'</dl>'+(s&&s.price!=null?'<p class="bw-sum-price"><span>سعر الخدمة</span><b class="bw-num">'+esc(money(s.price))+'</b></p>':'');}
  var NAME_LABEL={payer_kind:'طريقة الدفع',discount_kind:'الخصم',referrer_kind:'الطبيب المحوِّل',performer_mode:'مين هينفّذ',source:'مصدر الحجز',patient_id:'المريض',service_id:'الخدمة',provider_id:'الطبيب',day:'تاريخ الحجز',starts_at:'الوقت',walk_in:'حضور بدون ميعاد',x_home:'زيارة منزلية',manual_time:'ميعاد يدوي',manual_reason_kind:'سبب الميعاد اليدوي',duration_choice:'مدة الجلسة',quantity:'عدد الخدمة',source_evidence:'مصدر المعلومة',lead_id:'الليد المرتبط',device_id:'الجهاز المحجوز',package_id:'الباكج',package_visit_no:'رقم زيارة الباكج',continuation_of:'جلسة استكمال',custom_time:'الوقت اللي تختاره'};
