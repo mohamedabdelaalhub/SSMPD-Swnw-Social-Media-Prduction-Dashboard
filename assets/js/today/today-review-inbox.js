@@ -62,10 +62,11 @@
       case 'supplier': return SUP_KIND[it.kind] || it.kind;
       case 'instapay_deposit': return 'توريد بانستاباي — ' + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
       case 'source_fix': return 'تصحيح مصدر الحجز: ' + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
+      case 'supplies_mode': return '«شاملة الأدوية والمستلزمات»: ' + (it.service || '');
       default: return it.kind || 'طلب';
     }
   }
-  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's' })[it.source] || ''; }
+  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's' })[it.source] || ''; }
   function subject(it) {
     var parts = [];
     if (it.visit_no != null) parts.push('زيارة ' + it.visit_no);
@@ -87,6 +88,8 @@
     business: 'الطلب يتسجل ويترحّل في الحسابات.',
     booking_advance: 'المقدم يتأكد إنه وصل ويتسجل للمريض.',
     supplier: 'الحركة تترحّل في حساب المورد.',
+    /* «شاملة / غير شاملة» (owner 2026-12-06, mig 20261206610000) */
+    supplies_mode: 'الخدمة دي للزيارة دي بس تتحاسب «شاملة»: الأدوية والمستلزمات بتتصرف بالتكلفة والمريض بيدفع الخدمة بس، والفاتورة تكتب «شاملة الأدوية والمستلزمات» بأسماء الأصناف. لو الخدمة اتنفذت قبل الموافقة، الاعتماد مش هيمشي (اتحاسبت غير شاملة).',
     /* «تصحيح المصدر» (owner 2026-12-02, mig 20261202210000) */
     source_fix: 'مصدر الحجز بس هو اللي بيتغيّر، والزيارة تدخل في حساب المنصة آخر الشهر. الفاتورة والتحصيل وأتعاب الدكتور مش بتتلمس. بيتسجل مين طلب ومين اعتمد وامتى ومن إيه لإيه.',
     source_fix_void: 'على نفس الزيارة طلب إلغاء مفتوح — لو سببه إن المريض جه من منصة، اعتمد التصحيح هنا وارفض طلب الإلغاء.',
@@ -98,7 +101,7 @@
     instapay_deposit: 'اتأكد إن المبلغ نزل فعلاً في كشف الحساب ده الأول. «اتأكد» = بيتقيّد في حساب الشركة (أو جاري الشريك لو حساب مالك). «ما وصلش» = المبلغ يفضل عهدة على الموظف لحد ما يتحل.'
   };
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -120,6 +123,7 @@
       case 'booking_advance': return rpc('clinic_booking_command', { p_action: 'verify', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'supplier': return rpc('clinic_finance_supplier_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'instapay_deposit': return rpc('clinic_finance_instapay', { p_action: approve ? 'confirm' : 'reject', p: { id: it.id, note: note } });
+      case 'supplies_mode': return rpc('clinic_reception_supplies_mode', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
       case 'source_fix': return rpc('clinic_reception_source_fix', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
     }
     return Promise.reject(new Error('نوع طلب غير معروف'));
