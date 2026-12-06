@@ -3,20 +3,35 @@
 --   sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261206400000_hr_leave_early_return.sql > /tmp/lr_body.sql
 --   psql -v ON_ERROR_STOP=1 -v body=/tmp/lr_body.sql -f tests/hr-leave-return-live-rollback.sql
 -- After it is live: -v body=/dev/null.
--- Plain-admin picks follow docs/LIVE-TESTS.md (no privileged extra role in admin_extra_roles).
--- Actors (no names printed): HR 1 and HR 2 = two active non-super logins with has_hr_access (HR 2 falls back to the general
--- manager when there is only one), the owner (super admin), a reception login. A temporary approved 10-day leave is created on
--- the first active HR-visible employee inside the transaction (rolled back).
+-- Actors are throw-away logins created in the transaction (see below); two temporary approved leaves are created on the first
+-- active non-doctor employee. Everything is rolled back.
 -- Prints the checks (all t).
 begin;
 \i :body
-select (select a.user_id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id limit 1) as hr1_user,
-       (select a.id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id limit 1) as hr1_id,
-       coalesce((select a.user_id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id offset 1 limit 1),
-                (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'general_manager' order by a.id limit 1)) as hr2_user,
-       (select a.user_id from public.admins a where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92') as owner_user,
-       (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'reception' and not a.has_hr_access and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id limit 1) as rec_user,
-       (select p.id from clinic_people.people p where p.status = 'active' and p.kind <> 'doctor' order by p.code limit 1) as person \gset
+-- Actors: three throw-away logins created inside this rolled-back transaction (live has no plain HR login without a privileged
+-- extra role; same pattern as tests/instinct-assistant-live-rollback.sql / masa-archive-money-scope): HR 1 and HR 2 = role
+-- 'reception' + has_hr_access, a plain reception login without HR access. The owner is the real super admin.
+do $a$
+declare u uuid; k text;
+begin
+  if not exists (select 1 from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92' and user_id is not null) then raise exception 'حساب المالك مالوش user_id'; end if;
+  if not exists (select 1 from clinic_people.people where status = 'active' and kind <> 'doctor') then raise exception 'مفيش موظف نشط للاختبار'; end if;
+  -- act as the owner while creating the throw-away logins (any guard on admins sees a super admin)
+  perform set_config('request.jwt.claims', json_build_object('sub', (select user_id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'), 'role', 'authenticated')::text, true);
+  foreach k in array array['hr1', 'hr2', 'rec'] loop
+    u := case k when 'hr1' then '7e000000-0000-4000-8000-0000000000a1' when 'hr2' then '7e000000-0000-4000-8000-0000000000a2' else '7e000000-0000-4000-8000-0000000000a3' end;
+    insert into auth.users(id, aud, role, email, created_at, updated_at)
+      values (u, 'authenticated', 'authenticated', 'lr-' || k || '-dryrun@invalid.test', now(), now());
+    insert into public.admins(id, user_id, email, name, role, active, has_hr_access)
+      values (u, u, 'lr-' || k || '-dryrun@invalid.test', 'تجربة رجع بدري ' || k || ' (rollback)', 'reception', true, k <> 'rec');
+  end loop;
+end $a$;
+\set hr1_user 7e000000-0000-4000-8000-0000000000a1
+\set hr1_id 7e000000-0000-4000-8000-0000000000a1
+\set hr2_user 7e000000-0000-4000-8000-0000000000a2
+\set rec_user 7e000000-0000-4000-8000-0000000000a3
+select a.user_id as owner_user from public.admins a where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92' \gset
+select p.id as person from clinic_people.people p where p.status = 'active' and p.kind <> 'doctor' order by p.code limit 1 \gset
 create temp table lx(k text primary key, ok boolean, v text) on commit drop;
 grant all on lx to authenticated;
 -- two temporary approved leaves (the leave rules trigger needs a reason for a back-dated one)
@@ -60,7 +75,6 @@ do $$ declare r jsonb := public.hr_leave_return('request', '{"id":"7e000000-0000
   insert into lx values ('owner_direct', r->>'status' = 'approved' and r->>'to_date' = '2027-03-03' and (r->>'units')::numeric = 3, r::text); end $$;
 reset role;
 
-select 'actors' as part, :'hr1_user' is not null as hr1, :'hr2_user' is not null as hr2, :'owner_user' is not null as owner, :'rec_user' is not null as reception;
 select 'result' as part, k, ok, left(v, 200) as v from lx order by k;
 select 'all_ok' as part, bool_and(ok), count(*) from lx;
 rollback;
