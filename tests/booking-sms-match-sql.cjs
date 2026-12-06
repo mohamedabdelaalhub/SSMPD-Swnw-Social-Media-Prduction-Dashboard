@@ -6,7 +6,8 @@
 //   كلينيدو «حجزجديد على عيادة عيادة الدكتور دينا حسني, 2026-12-03  من الساعه 08:00 م - 11:59 م, …, +2011…»
 // Checks: the parser on the exact samples; matching on phone + day + doctor (حسني/حسنى, «د.»); one match → «موجود في ماسا ✓», done,
 // the booking's 'unknown' source becomes the platform, a chosen source stays; none → pending → 30 min → unmatched; a late Masa
-// booking matches by itself; two bookings → ambiguous; an unknown text → unread (never fails); the sweep is reception-only; rollback.
+// booking matches by itself; two bookings → ambiguous; an unknown text → unread (never fails); the sweep is reception-only;
+// «تغيير ميعاد» from فيزيتا (no phone/hour: name + doctor + old day, never moves the booking); rollback.
 const boot = require('./helpers/reception.cjs'), assert = require('node:assert/strict'), fs = require('fs'), { randomUUID } = require('crypto');
 const M1 = 'supabase/migrations/20261206100000_vezeeta_sms_inbox.sql', M2 = 'supabase/migrations/20261206450000_booking_sms_sources.sql',
   MIG = 'supabase/migrations/20261206500000_booking_sms_match.sql', RB = 'supabase/rollbacks/20261206500000_booking_sms_match.rollback.sql';
@@ -83,6 +84,26 @@ const AR = s => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const wd2 = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][new Date(tomorrow + 'T12:00:00Z').getUTCDay()];
   r = await ing('akshef', `إكشف: لديك حجز جديد: سارة تجربة - 01512345678 - الميعاد: ${wd2} ${td}/${tm} من: 10:00 صباحاً - الى:1:00 مساءً دكتور عمر خالد, حدائق الاهرام`, 'd');
   v = await row(r.id); assert.equal(v.match_state, 'ambiguous'); assert.equal(v.status, 'new');
+  // «تغيير ميعاد» من فيزيتا (main chat 7): the exact sample format (name made up), m/d after «غدا», year from the received time
+  p = await parse('vezeeta', AR('تغير حجز رحاب تجربة من غدا 11/27 إلى غدا 11/28 - حدائق الأهرام - دكتور أحمد سمير فى عيادات عيادات سونو التخصصية'), '2026-11-26T18:00:00Z');
+  assert.deepEqual([p.kind, p.patient_name, p.old_day, p.new_day, p.day, p.doctor, p.branch, p.phone], ['change', 'رحاب تجربة', '2026-11-27', '2026-11-28', '2026-11-27', 'أحمد سمير', 'حدائق الأهرام', null]);
+  p = await parse('akshef', 'تغير حجز رحاب تجربة من اليوم 12/31 إلى غدا 1/2 - حدائق الأهرام - دكتورة دينا حسنى فى عيادات سونو', '2026-12-31T08:00:00Z');
+  assert.deepEqual([p.old_day, p.new_day, p.doctor], ['2026-12-31', '2027-01-02', 'دينا حسنى'], 'the year crosses (Dec → Jan), any src');
+  await q("update clinic_reception.patients set name='سارة أحمد تجربة' where id=$1", [pats[0]]);
+  const after = cairo(Date.now() + 2 * 86400000), [, am, ad] = after.split('-').map(Number);
+  const chg = `تغير حجز سارة احمد تجربة من غدا ${tm}/${td} إلى غدا ${am}/${ad} - حدائق الأهرام - دكتورة دينا حسنى فى عيادات عيادات سونو التخصصية`;
+  r = await ing('vezeeta', AR(chg), '1'); v = await row(r.id);
+  assert.deepEqual([v.kind, v.match_state, v.status, v.appointment_id, v.match_note], ['change', 'matched', 'new', late, 'تغيير ميعاد من فيزيتا — حدّث ماسا/الحجز'],
+    'name + doctor + OLD day → the booking, and it stays new for reception');
+  assert.equal(cairo(Date.parse((await q('select starts_at from clinic_reception.appointments where id=$1', [late]))[0].starts_at)), tomorrow, 'the SMS never moves the booking');
+  await q("update clinic_reception.appointments set starts_at = starts_at + interval '1 day', ends_at = ends_at + interval '1 day' where id=$1", [late]);   // Masa moved it
+  await as(3); await q('select public.booking_sms_sweep($1)', [ws]); await db.exec('reset role');
+  v = await row(r.id); assert.deepEqual([v.match_state, v.status, v.appointment_id, v.match_note], ['matched', 'done', late, 'الميعاد الجديد متسجّل في ماسا ✓'], 'already on the new day → done');
+  r = await ing('vezeeta', 'تغير حجز نادية مجهولة من غدا 1/1 إلى غدا 1/2 - حدائق الأهرام - دكتور عمر خالد فى عيادات', '2'); v = await row(r.id);
+  assert.deepEqual([v.kind, v.status, v.appointment_id], ['change', 'new', null]); assert.match(v.match_note, /^تغيير ميعاد/);
+  await q("update public.vezeeta_sms set created_at = now() - interval '31 minutes' where id=$1", [r.id]);
+  await as(3); await q('select public.booking_sms_sweep($1)', [ws]); await db.exec('reset role');
+  v = await row(r.id); assert.deepEqual([v.match_state, v.match_note], ['unmatched', 'تغيير ميعاد — مش لاقي الحجز القديم في ماسا، راجعه']);
   // unknown text → unread, never fails
   r = await ing('vezeeta', 'فيزيتا: تم إلغاء الحجز رقم 123', 'e'); v = await row(r.id);
   assert.deepEqual([v.kind, v.match_state, v.status], ['other', 'unread', 'new']);
@@ -96,6 +117,6 @@ const AR = s => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   assert.equal((await q("select count(*)::int n from information_schema.columns where table_name='vezeeta_sms' and column_name='match_state'"))[0].n, 0);
   assert.equal((await q("select count(*)::int n from pg_proc where proname like 'bsms_%' or proname='booking_sms_sweep'"))[0].n, 0);
   await db.exec('set role service_role'); assert.equal((await q("select public.vezeeta_sms_ingest($1,'S','x',now(),'akshef') r", ['f'.repeat(64)]))[0].r.source, 'akshef', 'ingest works after the rollback'); await db.exec('reset role');
-  console.log('PASS booking sms match: the 3 real formats parsed (Arabic digits, d/m vs m/d, weekday, ranges, +20); phone+day+doctor match → «موجود في ماسا ✓» + platform source (chosen source kept); pending → unmatched → late Masa booking matches; ambiguous; unread; rollback.');
+  console.log('PASS booking sms match: the 3 real formats parsed (Arabic digits, d/m vs m/d, weekday, ranges, +20); phone+day+doctor match → «موجود في ماسا ✓» + platform source (chosen source kept); pending → unmatched → late Masa booking matches; ambiguous; unread; «تغيير ميعاد» (name + doctor + old day → stays new; already moved → done; none → unmatched; year wrap); rollback.');
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

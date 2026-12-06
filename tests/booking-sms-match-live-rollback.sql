@@ -1,9 +1,11 @@
 -- Live dry-run (rolled back) of 20261206500000_booking_sms_match.sql: the migration body verbatim, then on the live workspace:
 --   1. the parser on the 3 sample FORMATS (made-up names / phones) → day, time, doctor, phone read;
 --   2. a made-up SMS for a real booking's doctor + day + a made-up phone put on that booking's patient (rolled back) → «موجود في ماسا ✓»;
---   3. a PLAIN reception account runs booking_sms_sweep + lists with match_state; a plain designer is refused (or skipped).
+--   2b. a made-up «تغيير ميعاد» SMS with that booking's patient name + doctor + day → «تغيير ميعاد من فيزيتا — حدّث ماسا/الحجز», stays new, booking not moved.
+--   3. a PLAIN reception account runs booking_sms_sweep + lists with match_state; a plain designer is refused (or skipped);
 -- Nothing stays: ROLLBACK at the end.
 begin;
+
 do $$ begin
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'vezeeta_sms' and column_name = 'source') then
     raise exception 'طبّق 20261206450000 الأول'; end if;
@@ -57,10 +59,30 @@ begin
   end loop;
   return best;
 end $$;
+-- a month/day with no year (فيزيتا writes m/d): the nearest year to the day the SMS came, within [-60, +200] days
+create function clinic_reception.bsms_day_md(mo int, dd int, ref timestamptz) returns date language plpgsql stable as $$
+declare r date := (coalesce(ref, now()) at time zone 'Africa/Cairo')::date; best date; c date; y int;
+begin
+  foreach y in array array[extract(year from r)::int - 1, extract(year from r)::int, extract(year from r)::int + 1] loop
+    begin c := make_date(y, mo, dd); exception when others then continue; end;
+    if c < r - 60 or c > r + 200 then continue; end if;
+    if best is null or abs(c - r) < abs(best - r) then best := c; end if;
+  end loop;
+  return best;
+end $$;
 create function clinic_reception.bsms_parse(p_source text, p_body text, p_ref timestamptz) returns jsonb language plpgsql stable as $$
 declare t text := regexp_replace(clinic_reception.bsms_digits(p_body), '\s+', ' ', 'g'); m text[]; src text; d date;
   order_ text[] := array[coalesce(p_source, 'vezeeta')] || array['akshef', 'vezeeta', 'clinidu'];
+  d2 date;
 begin
+  -- «تغيير ميعاد» (فيزيتا): name + old m/d + new m/d + branch + doctor; no phone, no hour
+  m := regexp_match(t, 'تغ[يى]ي?ر\s*(ال)?حجز\s*:?\s*(.+)\s+من\s+(\S+\s+)?([0-9]{1,2})/([0-9]{1,2})\s+[إاأ]ل[ىي]\s+(\S+\s+)?([0-9]{1,2})/([0-9]{1,2})\s*-\s*([^-]+)-\s*(د\.?|دكتور[ةه]?)\s*(.+)$');
+  if m is not null then
+    d := clinic_reception.bsms_day_md(m[4]::int, m[5]::int, p_ref);
+    d2 := clinic_reception.bsms_day_md(m[7]::int, m[8]::int, coalesce(d::timestamptz, p_ref));
+    if d is not null and d2 is not null then return jsonb_build_object('kind', 'change', 'format', 'vezeeta_change', 'patient_name', btrim(m[2]),
+      'phone', null, 'day', d, 'old_day', d, 'new_day', d2, 'doctor', btrim(regexp_replace(m[11], '\s+ف[ىي]\s.*$', '')), 'branch', btrim(m[9])); end if;
+  end if;
   foreach src in array order_ loop
     if src = 'akshef' then
       m := regexp_match(t, 'لديك حجز جديد:\s*([^-]+)-\s*([+0-9 ]+)-\s*الميعاد:\s*(\S+)\s+([0-9]{1,2})/([0-9]{1,2})\s*من:\s*([0-9]{1,2}):([0-9]{2})\s*(صباح|مساء)\S*\s*-\s*ال[ىي]:\s*([0-9]{1,2}):([0-9]{2})\s*(صباح|مساء)\S*\s*دكتور[ةه]?\s*([^,،]+)[,،]?\s*(.*)$');
@@ -102,12 +124,58 @@ begin
   return y @> x and (cardinality(x) >= 2 or cardinality(y) = 1);
 end $$;
 
+-- «تغيير ميعاد»: name + doctor on the old day (or already on the new day); never moves the booking
+create function clinic_reception.bsms_change_find(ws uuid, nm text, doc text, dy date) returns uuid[]
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce(array_agg(distinct a.id), '{}')
+    from clinic_reception.appointments a
+    join clinic_reception.patients rp on rp.id = a.patient_id
+   where a.workspace_id = ws and a.status in ('booked', 'arrived', 'completed') and dy is not null
+     and (a.starts_at at time zone 'Africa/Cairo')::date = dy
+     and clinic_reception.bsms_same_doctor(rp.name, nm)
+     and exists (select 1 from clinic_reception.providers p where p.id = a.provider_id and doc is not null and clinic_reception.bsms_same_doctor(p.name, doc))
+$$;
+revoke all on function clinic_reception.bsms_change_find(uuid, text, text, date) from public, anon, authenticated;
+create function clinic_reception.bsms_match_change(v public.vezeeta_sms) returns text
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare ws uuid; nm text := v.parsed->>'patient_name'; doc text := v.parsed->>'doctor'; ids uuid[]; nw uuid[]; st text;
+begin
+  if v.status <> 'new' then return v.match_state; end if;
+  select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
+  if ws is null or nm is null then return v.match_state; end if;
+  ids := clinic_reception.bsms_change_find(ws, nm, doc, (v.parsed->>'old_day')::date);
+  nw := clinic_reception.bsms_change_find(ws, nm, doc, (v.parsed->>'new_day')::date);
+  -- Masa already moved it: nothing left on the old day, exactly one on the new day
+  if cardinality(ids) = 0 and cardinality(nw) = 1 and (v.parsed->>'old_day') <> (v.parsed->>'new_day') then
+    ids := nw;
+    update public.vezeeta_sms set match_state = 'matched', appointment_id = ids[1], matched_at = now(), status = 'done', reviewed_at = coalesce(reviewed_at, now()),
+      match_note = 'الميعاد الجديد متسجّل في ماسا ✓' where id = v.id;
+    return 'matched';
+  end if;
+  if cardinality(ids) = 1 then
+    update public.vezeeta_sms set match_state = 'matched', appointment_id = ids[1], matched_at = coalesce(matched_at, now()),
+      match_note = 'تغيير ميعاد من فيزيتا — حدّث ماسا/الحجز' where id = v.id
+      and (match_state, appointment_id, match_note) is distinct from ('matched', ids[1], 'تغيير ميعاد من فيزيتا — حدّث ماسا/الحجز');
+    return 'matched';
+  end if;
+  st := case when cardinality(ids) > 1 then 'ambiguous' when v.created_at < now() - interval '30 minutes' then 'unmatched' else 'pending' end;
+  update public.vezeeta_sms set match_state = st, appointment_id = null, matched_at = null,
+    match_note = case st when 'ambiguous' then 'تغيير ميعاد — فيه أكتر من حجز ممكن في ماسا، اختار الصح وحدّثه'
+                         when 'unmatched' then 'تغيير ميعاد — مش لاقي الحجز القديم في ماسا، راجعه'
+                         else 'تغيير ميعاد — بيدوّر على الحجز القديم في ماسا…' end
+   where id = v.id;
+  return st;
+end $$;
+revoke all on function clinic_reception.bsms_match_change(public.vezeeta_sms) from public, anon, authenticated;
+
 create function clinic_reception.bsms_match(p_id uuid) returns text
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare v public.vezeeta_sms%rowtype; ws uuid; ph text; dy date; doc text; provs uuid[]; ids uuid[]; aid uuid; lbl text; st text;
 begin
   select * into v from public.vezeeta_sms where id = p_id for update;
-  if not found or v.match_state = 'matched' then return v.match_state; end if;
+  if not found then return null; end if;
+  if v.parsed->>'kind' = 'change' then return clinic_reception.bsms_match_change(v); end if;
+  if v.match_state = 'matched' then return v.match_state; end if;
   if v.parsed is null or v.parsed->>'kind' is distinct from 'booking' then
     update public.vezeeta_sms set match_state = 'unread', match_note = 'مش مقروءة — راجعها بنفسك' where id = p_id and match_state <> 'unread';
     return 'unread';
@@ -178,7 +246,7 @@ declare p jsonb;
 begin
   begin
     p := clinic_reception.bsms_parse(new.source, new.body, coalesce(new.sent_at, new.received_at));
-    update public.vezeeta_sms set parsed = p, kind = case when p is null then 'other' else 'booking' end,
+    update public.vezeeta_sms set parsed = p, kind = coalesce(p->>'kind', 'other'),
       match_state = case when p is null then 'unread' else 'pending' end where id = new.id;
     perform clinic_reception.bsms_match(new.id);
   exception when others then raise warning 'bsms_on_insert skipped: %', sqlerrm;
@@ -194,7 +262,9 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare r record;
 begin
   begin
-    for r in select id from public.vezeeta_sms where match_state in ('pending', 'unmatched') and parsed->>'day' = ((new.starts_at at time zone 'Africa/Cairo')::date)::text loop
+    for r in select id from public.vezeeta_sms
+              where (match_state in ('pending', 'unmatched') or (kind = 'change' and status = 'new'))
+                and ((new.starts_at at time zone 'Africa/Cairo')::date)::text in (parsed->>'day', parsed->>'new_day') loop
       perform clinic_reception.bsms_match(r.id);
     end loop;
   exception when others then raise warning 'bsms_on_booking skipped: %', sqlerrm;
@@ -213,10 +283,10 @@ begin
   if not (public.has_role('reception') or public.has_role('customer_service') or public.has_role('general_manager') or public.has_role('super_admin')) then
     raise exception 'ليس لديك صلاحية رسايل الحجز' using errcode = '42501'; end if;
   for r in select id, source, body, sent_at, received_at, parsed from public.vezeeta_sms
-            where match_state in ('pending', 'unread', 'ambiguous') and status = 'new' and created_at > now() - interval '14 days' loop
+            where (match_state in ('pending', 'unread', 'ambiguous') or kind = 'change') and status = 'new' and created_at > now() - interval '14 days' loop
     if r.parsed is null then
       p := clinic_reception.bsms_parse(r.source, r.body, coalesce(r.sent_at, r.received_at));
-      if p is not null then update public.vezeeta_sms set parsed = p, kind = 'booking', match_state = 'pending' where id = r.id; end if;
+      if p is not null then update public.vezeeta_sms set parsed = p, kind = p->>'kind', match_state = 'pending' where id = r.id; end if;
     end if;
     perform clinic_reception.bsms_match(r.id); n := n + 1;
   end loop;
@@ -242,11 +312,12 @@ end $$;
 revoke all on function public.vezeeta_sms_list(uuid, text, integer) from public, anon;
 grant execute on function public.vezeeta_sms_list(uuid, text, integer) to authenticated;
 
+
 create temp table bmv(step text, ok boolean, detail text) on commit drop;
 grant all on bmv to authenticated, service_role;
 do $$
 declare rec_admin uuid; rec_uid uuid; dz_admin uuid; dz uuid; ws uuid; ap clinic_reception.appointments%rowtype; doc text; p1 jsonb; p2 jsonb; p3 jsonb;
-  r jsonb; v public.vezeeta_sms%rowtype; dy date; l jsonb; sw jsonb;
+  r jsonb; v public.vezeeta_sms%rowtype; dy date; l jsonb; sw jsonb; p4 jsonb; pn text; st0 timestamptz;
 begin
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
   select xr_a.id, xr_a.user_id into rec_admin, rec_uid
@@ -264,6 +335,8 @@ begin
   p3 := clinic_reception.bsms_parse('clinidu', 'حجزجديد على عيادة عيادة الدكتور دينا حسني, 2026-12-03  من الساعه 08:00 م - 11:59 م, مريض تجريبي, +201100000001', '2026-12-03T08:00:00Z');
   insert into bmv values ('1 parser', p1->>'day' = '2026-12-07' and p1->>'time_from' = '18:00' and p2->>'day' = '2026-12-03' and p2->>'time_from' = '20:05'
     and p2->>'phone' = '01500000001' and p3->>'phone' = '01100000001' and p3->>'time_to' = '23:59', p1::text || ' | ' || p2::text || ' | ' || p3::text);
+  p4 := clinic_reception.bsms_parse('vezeeta', 'تغير حجز مريض تجريبي من غدا ١١/٢٧ إلى غدا ١١/٢٨ - حدائق الأهرام - دكتور أحمد سمير فى عيادات عيادات سونو التخصصية', '2026-11-26T18:00:00Z');
+  insert into bmv values ('1b change parser', p4->>'kind' = 'change' and p4->>'old_day' = '2026-11-27' and p4->>'new_day' = '2026-11-28' and p4->>'doctor' = 'أحمد سمير', p4::text);
   select a.* into ap from clinic_reception.appointments a where a.workspace_id = ws and a.status = 'booked' and a.starts_at > now() order by a.starts_at limit 1;
   if ap.id is null then insert into bmv values ('2 match a real booking', true, 'no future booking — skipped');
   else
@@ -276,6 +349,16 @@ begin
     select * into v from public.vezeeta_sms where id = (r->>'id')::uuid;
     insert into bmv values ('2 match a real booking', v.match_state in ('matched', 'ambiguous') and (v.match_state <> 'matched' or v.appointment_id = ap.id),
       'state ' || v.match_state || ' · ' || coalesce(v.match_note, '-') || ' · doctor ' || doc);
+    select rp.name into pn from clinic_reception.patients rp where rp.id = ap.patient_id; st0 := ap.starts_at;
+    execute 'set local role service_role';
+    r := public.vezeeta_sms_ingest(repeat('d', 64), 'Vezeeta', 'تغير حجز ' || pn || ' من غدا ' || extract(month from dy) || '/' || extract(day from dy) || ' إلى غدا '
+      || extract(month from dy + 1) || '/' || extract(day from dy + 1) || ' - حدائق الأهرام - دكتور ' || regexp_replace(doc, '^(د\.\s*|د\s+|دكتور[ةه]?\s+)', '') || ' فى عيادات سونو', now(), 'vezeeta');
+    execute 'reset role';
+    select * into v from public.vezeeta_sms where id = (r->>'id')::uuid;
+    insert into bmv values ('2b change SMS', v.kind = 'change' and v.status = 'new' and v.match_state in ('matched', 'ambiguous')
+      and (v.match_state <> 'matched' or (v.appointment_id = ap.id and v.match_note = 'تغيير ميعاد من فيزيتا — حدّث ماسا/الحجز'))
+      and (select starts_at from clinic_reception.appointments where id = ap.id) = st0,
+      'state ' || v.match_state || ' · ' || coalesce(v.match_note, '-'));
   end if;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', rec_uid::text, true);
