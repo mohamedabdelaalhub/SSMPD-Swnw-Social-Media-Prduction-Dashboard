@@ -123,7 +123,9 @@
     if (!allowed()) return;
     d.querySelectorAll('[data-rx-action="book"]').forEach(function (b) {
       if (b.getAttribute('data-id') || b.closest('.rx-modal, [data-sf-modal]') || !b.parentNode || b.parentNode.querySelector(':scope > [data-sf-open]')) return;
-      var x = d.createElement('button'); x.type = 'button'; x.className = 'btn sf-open'; x.setAttribute('data-sf-open', ''); x.textContent = '🔎 زيارات مصدرها غير معروف';
+      var x = d.createElement('button'); x.type = 'button'; x.className = 'btn sf-open'; x.setAttribute('data-sf-open', ''); x.setAttribute('aria-label', 'زيارات مصدرها غير معروف'); x.title = 'زيارات مصدرها غير معروف';
+      /* owner 2026-12-06 «الزرار دا مبوظ عرض الشاشة علي الموبايل»: on a narrow screen only 🔎 shows (source-fix.css), the name stays in aria-label / title */
+      x.innerHTML = '<span class="sf-open-i" aria-hidden="true">🔎</span><span class="sf-open-t"> زيارات مصدرها غير معروف</span>';
       x.onclick = open; b.after(x);
     });
   }
