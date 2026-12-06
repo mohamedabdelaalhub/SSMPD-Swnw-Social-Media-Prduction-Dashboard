@@ -5,6 +5,9 @@
 // «اعرض N إعلان», ✕ / scrim / Esc, «كل الأرقام (10)», «أفضل 3» / «محتاج انتباه» (500 ج rule), «كل الإعلانات» (search, sort, pages /
 // «عرض 10 كمان»), «تفاصيل الإعلان» (19 fields + linked content) → ✕, specialty «كل الأرقام», (super admin) «حفظ» of the Meta read token,
 // and checks the same reads / RPC go out once. SHOTS=<dir> also saves screenshots (super_admin).
+// Tabs v2 (owner 2026-12-06 «موافق على الاتنين، كمّل», mockup calm-metaads-tabs-v2.html): «أداء الكرييتف» = «أفضل 3 تصاميم» / «محتاج انتباه»
+// (500 ج.م rule) / «كل التصاميم» (search, sort, pages / «عرض 10 كمان») → details (12 fields + linked content) → ✕; «العائد على الصرف» = calm
+// hero (period + page), «حدود الصرف», «ملخص الحالة», «أعلى 5 حملات», «كل الحملات» (search, sort, pages) → campaign details → ✕.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
 const CSS = ['styles', 'ui-motion', 'select-search', 'ads-roi', 'metaads-expert', 'dashboard-theme', 'dashboard-glass', 'swnw-calm']; // same order as index.html
 const N = 23;
@@ -39,12 +42,16 @@ async function open(browser, width, role, dpr) {
     window.SSMPDDb = {
       listMetaAdPerformance: async () => { rec('listMetaAdPerformance'); return Array.from({ length: N }, (_, i) => ad(i)); },
       listMetaSpecialtyPerformance: async () => { rec('listMetaSpecialtyPerformance'); return [{ specialty: 'أسنان', objective: 'OUTCOME_ENGAGEMENT', ads: 3, spend: 3210, msg_conv: 22, leads: 14, weighted_cost_per_msg_conv: 146, weighted_cost_per_lead: 229, ctr_pct: 1.4, cpc: 3, cpm: 40 }]; },
-      listMetaCreativePerformance: async () => { rec('listMetaCreativePerformance'); return [{ creative_group_id: 'CG-PT-HOOK', specialty: 'علاج طبيعي', hook_type: 'سؤال', content_angle: 'ألم', creative_type: 'ريل', runs: 2, spend: 4860, results: 47, msg_conv: 47, leads: 19, weighted_cost_per_result: 103 }]; },
+      listMetaCreativePerformance: async () => { rec('listMetaCreativePerformance'); return [{ creative_group_id: 'CG-PT-HOOK', specialty: 'علاج طبيعي', hook_type: 'سؤال', content_angle: 'ألم', creative_type: 'ريل', runs: 2, spend: 4860, results: 47, msg_conv: 47, leads: 19, weighted_cost_per_result: 103 }]
+        .concat(Array.from({ length: 13 }, (_, k) => { const i = k + 1, spend = i === 13 ? 300 : 3000 - i * 150, results = i === 5 || i === 12 || i === 13 ? 0 : 10 + i * 3;
+          return { creative_group_id: 'CG-' + (101 + i), specialty: ['علاج طبيعي', 'أسنان', 'جلدية'][i % 3], hook_type: ['سؤال', 'رقم صادم', 'قبل وبعد', 'قصة مريض', 'عرض'][i % 5], content_angle: ['السعر', 'النتيجة', 'الخوف'][i % 3],
+            creative_type: ['فيديو', 'صورة', 'كاروسيل'][i % 3], runs: i % 5 + 1, spend, results, msg_conv: Math.round(results * 0.6), leads: results - Math.round(results * 0.6), weighted_cost_per_result: results ? Math.round(spend / results * 100) / 100 : null }; })); },
       listMetaLeadAttribution: async () => { rec('listMetaLeadAttribution'); return [{ customer_name: 'عميل', received_at: '2026-11-20', matched_meta_ad_id: 'ad0', matched_ad_name: 'إعلان 1', matched_campaign_name: 'علاج طبيعي — رسايل — نوفمبر', matched_specialty: 'علاج طبيعي' }, { customer_name: 'عميل 2', received_at: '2026-11-21' }]; },
       listContentMetaPerformance: async () => { rec('listContentMetaPerformance'); return [{ meta_ad_id: 'ad0', content_id: 'p1', content_title: '5 تمارين لآلام الضهر في البيت' }, { creative_group_id: 'CG-PT-HOOK', content_id: 'p2', content_title: 'ريل الضهر' }]; },
       adsRoiByCampaign: async (from, to) => { rec('adsRoiByCampaign', [from == null ? 'all' : 'range']); return [
         { campaign_id: 'A', campaign_name: 'SONO | PHY1 | علاج طبيعي', brand: 'sono', spend: 12000, msg_started: 131, form_leads: 0, attributed_leads: 131, booked_leads: 30, attended_leads: 25, revenue: 70000, cost_per_booking: 400, roas: 5.8 },
-        { campaign_id: 'B', campaign_name: 'DINA | DEN1 | أسنان', brand: 'dr_dina', spend: 6420, msg_started: 0, form_leads: 81, attributed_leads: 81, booked_leads: 11, attended_leads: 8, revenue: 26500, cost_per_booking: 584, roas: 4.1 }]; },
+        { campaign_id: 'B', campaign_name: 'DINA | DEN1 | أسنان', brand: 'dr_dina', spend: 6420, msg_started: 0, form_leads: 81, attributed_leads: 81, booked_leads: 11, attended_leads: 8, revenue: 26500, cost_per_booking: 584, roas: 4.1 }]
+        .concat(Array.from({ length: 10 }, (_, k) => ({ campaign_id: 'Z' + k, campaign_name: 'SONO | TS' + k + ' | تجربة ' + (k + 1), brand: 'sono', spend: 0, msg_started: 0, form_leads: 0, attributed_leads: 0, booked_leads: 0, attended_leads: 0, revenue: 0, cost_per_booking: null, roas: null }))); },
       adsActualLimitsStatus: async () => { rec('adsActualLimitsStatus'); return [{ label: 'سونو — يومي', brand: 'sono', amount: 600, spent: 420, pct: 70 }]; },
       adsRoiTargets: async () => { rec('adsRoiTargets'); return [{ code: 'PHY1', target: 120 }]; },
       saveMetaAdsToken: async v => { rec('saveMetaAdsToken', [v.length]); return true; }
@@ -70,6 +77,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       const phone = width <= 720, tag = role + '@' + width, su = role === 'super_admin', shots = process.env.SHOTS && su;
       const { page, errors } = await open(browser, width, role, shots ? 2 : 1);
       const shot = async name => { if (shots) { await page.mouse.move(0, 0); await page.waitForTimeout(80); await page.screenshot({ path: path.join(process.env.SHOTS, 'calm-metaads-built-' + name + '-' + (phone ? 'mobile' : 'desktop') + '.png'), fullPage: name === 'main' || name === 'all' }); } };
+      const shot2 = async name => { if (shots) { await page.mouse.move(0, 0); await page.waitForTimeout(80); await page.screenshot({ path: path.join(process.env.SHOTS, 'calm-metaads-tabs-built-' + name + '-' + (phone ? 'mobile' : 'desktop') + '.png'), fullPage: !/detail/.test(name) }); } };
       // Same reads as before, once each.
       const first = await calls(page);
       for (const n of ['listMetaAdPerformance', 'listMetaSpecialtyPerformance', 'listMetaCreativePerformance', 'listMetaLeadAttribution', 'listContentMetaPerformance', 'adsRoiByCampaign:["range"]', 'adsActualLimitsStatus', 'adsRoiTargets'])
@@ -80,7 +88,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       assert(head.x + head.width - (back.x + back.width) < 40, 'back arrow far right ' + tag);
       // ROI hero card: same totals, English digits; all four periods fully visible (2×2 on phones).
       const flow = await page.locator('.mx-flow').innerText();
-      assert.match(flow, /الصرف\s*18,420/); assert.match(flow, /من 2 حملة/); assert.match(flow, /الليدز\s*212/); assert.match(flow, /131 ماسنجر · 81 فورم/);
+      assert.match(flow, /الصرف\s*18,420/); assert.match(flow, /من 12 حملة/); assert.match(flow, /الليدز\s*212/); assert.match(flow, /131 ماسنجر · 81 فورم/);
       assert.match(flow, /الحجوزات\s*41/); assert.match(flow, /19% من الليدز · حضر 33/); assert.match(flow, /الإيراد\s*96,500/); assert.match(flow, /5\.2×/); assert.match(flow, /كل 1 ج رجّع 5\.2 ج/);
       assert.equal(await visibleIn(page, '[data-ma-period]'), 4, 'all four periods visible ' + tag);
       assert(!/[٠-٩]/.test(await page.locator('.mx-shell').innerText()), 'English digits only ' + tag);
@@ -93,11 +101,12 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       assert.deepEqual(tabs, ['ads', 'specialty', 'creative', 'leads', 'roi', 'content'].concat(su ? ['token'] : []), 'tabs ' + tag);
       assert.equal(await page.locator('#ma-token').count(), su ? 1 : 0, 'token box only for the super admin');
       assert.match(await page.locator('[data-ma-tab="ads"] .mxc-n').innerText(), new RegExp('^' + N + '$'));
-      for (const [key, text] of [['specialty', 'الأداء حسب التخصص'], ['creative', 'أداء الكرييتف (حسب Creative Group)'], ['leads', 'إسناد الليدز لإعلانات Meta'], ['roi', 'العائد على الصرف'], ['content', 'الربط بالمحتوى']]) {
+      for (const [key, text] of [['specialty', 'الأداء حسب التخصص'], ['creative', 'أداء الكرييتف (حسب Creative Group)'], ['leads', 'إسناد الليدز لإعلانات Meta'], ['roi', ''], ['content', 'الربط بالمحتوى']]) {
         await page.locator(`[data-ma-tab="${key}"]`).click();
         assert(await page.locator(`[data-ma-pane="${key}"]`).isVisible(), key + ' pane visible');
         assert(await page.locator('[data-ma-pane="ads"]').isHidden(), 'ads pane hidden on ' + key);
         assert(await page.locator('#ma-tools').isHidden(), 'filter tools only on the ads tab');
+        if (key === 'roi') { await page.waitForSelector('#ma-roi .roi-tab'); assert.equal(await page.locator('#ma-roi .roi-tab h2').innerText(), 'العائد على الصرف', 'ROI card carries its own title'); continue; }
         assert.match(await page.locator(`[data-ma-pane="${key}"] .mxc-pane-h`).innerText(), new RegExp('^' + text.replace(/[()]/g, '.') + '$'));
       }
       // Specialty card: 3 numbers + «كل الأرقام» opens the other 7.
@@ -105,17 +114,124 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       const sp = page.locator('[data-ma-pane="specialty"] .mxc-sp');
       assert.match(await sp.innerText(), /رسايل · 3 إعلان/, 'objective in Arabic');
       await sp.locator('summary').click(); assert.match(await sp.innerText(), /تكلفة الألف ظهور \(CPM\)\s*40 ج/);
-      // Creative: linked content opens; leads: no technical column name.
+      // ───── «أداء الكرييتف» (tabs v2) ─────
       await page.locator('[data-ma-tab="creative"]').click();
-      await page.locator('[data-ma-pane="creative"] [data-goto-content]').click(); assert.equal(await page.evaluate(() => window.gotoContent), 'p2');
+      const crPane = page.locator('[data-ma-pane="creative"]');
+      assert.equal(await crPane.locator('table').count(), 0, 'no long table on the tab');
+      assert.deepEqual(await names(page.locator('#ma-cr-best')), ['CG-112', 'CG-111', 'CG-110'], '«أفضل 3 تصاميم» = lowest cost per result');
+      assert.deepEqual(await names(page.locator('#ma-cr-worst')), ['CG-106', 'CG-113', 'CG-102'], '500 ج.م rule: no results above 500 first (CG-114 spent 300 so it is not listed), then the highest cost per result');
+      assert.match(await page.locator('#ma-cr-worst .mxc-row').first().innerText(), /مفيش نتايج[\s\S]*صرف 2,250 ج\.م/);
+      assert.match(await page.locator('#ma-cr-best .mxc-row').first().innerText(), /31\.4 ج\.م/);
+      assert.match(await crPane.locator('[data-ma-cr-all]').innerText(), /كل التصاميم \(14\)/);
+      await noOverflow(page, tag + ' creative');
+      await shot2('creative-main');
+      // Card row → details (12 fields) → ✕.
+      await page.locator('#ma-cr-best [data-ma-cr-open]').first().click();
+      const crp = page.locator('#ma-ad-panel');
+      assert(await crp.isVisible(), 'creative details open ' + tag); assert.match(await crp.locator('h3').innerText(), /CG-112/);
+      assert.equal(await crp.getAttribute('aria-label'), 'تفاصيل التصميم');
+      await crp.locator('[data-ma-panel-close]').click(); assert(await crp.isHidden(), '✕ closes the creative details');
+      // «كل التصاميم»: 10 per page / «عرض 10 كمان», sort, typed search, details with linked content.
+      await crPane.locator('[data-ma-cr-all]').click();
+      assert.equal(await page.locator('#ma-head-title').innerText(), 'كل التصاميم');
+      assert.match(await page.locator('#ma-head-sub').innerText(), /14 تصميم/);
+      assert(await page.locator('#ma-roi-strip').isHidden() && await crPane.isHidden(), 'full view replaces the main screen');
+      const crRows = () => page.locator('#ma-cr-table [data-ma-cr]');
+      assert.equal(await crRows().count(), 10, '10 per page ' + tag);
+      assert.equal((await crRows().first().locator('.t b').innerText()), 'CG-PT-HOOK', 'highest spend first');
+      if (phone) {
+        assert.equal(await page.locator('#ma-cr-table .mxc-pages').count(), 0);
+        await page.locator('[data-ma-crmore]').click(); assert.equal(await crRows().count(), 14); assert.equal(await page.locator('[data-ma-crmore]').count(), 0);
+      } else {
+        await page.locator('[data-ma-crpage="2"]:not([aria-label])').click(); assert.equal(await crRows().count(), 4); assert.match(await page.locator('#ma-cr-table .mxc-pager .info').innerText(), /عرض 11–14 من 14/);
+        await page.locator('#ma-cr-table [aria-label="الصفحة السابقة"]').click(); assert.equal(await crRows().count(), 10);
+      }
+      await page.locator('[data-ma-crsort="cpr"]').click(); assert.equal(await crRows().first().locator('.t b').innerText(), 'CG-112', 'lowest cost per result first');
+      await page.locator('[data-ma-crsort="runs"]').click(); assert.equal(await crRows().first().locator('.t b').innerText(), 'CG-105', 'most runs first');
+      await page.locator('[data-ma-crsort="spend"]').click();
+      await page.locator('#ma-cr-q').fill('قصه'); assert.equal(await crRows().count(), 3, 'typed search on the hook (ة/ه ignored)');
+      await page.locator('#ma-cr-q').fill('ززز'); assert.match(await page.locator('#ma-cr-table').innerText(), /مفيش تصميم بالاسم ده/);
+      await page.locator('#ma-cr-q').fill('cg-pt'); assert.equal(await crRows().count(), 1, 'search by Creative Group');
+      await noOverflow(page, tag + ' creative all');
+      await page.locator('#ma-cr-q').fill('');
+      await shot2('creative-all');
+      await crRows().first().click();
+      assert(await crp.isVisible());
+      assert.deepEqual(await crp.locator('.mx-facts dt').allTextContents(), ['Creative Group', 'التخصص', 'Hook', 'الزاوية', 'النوع', 'مرّات التشغيل', 'الإنفاق', 'النتائج', 'محادثات', 'Leads', 'تكلفة النتيجة', 'المحتوى المرتبط'], 'all 12 columns');
+      assert.deepEqual(await crp.locator('.mxc-grp h4').allInnerTexts(), ['التصميم', 'الأداء', 'المحتوى المرتبط']);
+      assert.match(await crp.innerText(), /4,860 ج\.م/); assert.match(await crp.innerText(), /103 ج\.م/);
+      await noOverflow(page, tag + ' creative details');
+      await shot2('creative-detail');
+      await crp.locator('[data-goto-content]').click(); assert.equal(await page.evaluate(() => window.gotoContent), 'p2', 'linked content opens');
+      await page.keyboard.press('Escape'); assert(await crp.isHidden(), 'Esc closes');
+      await crRows().nth(1).click(); await page.locator('#ma-scrim').click({ position: { x: width - 5, y: 5 } }); assert(await crp.isHidden(), 'outside click closes');
+      await page.locator('[data-ma-page-back]').click();
+      assert.equal(await page.locator('#ma-head-title').innerText(), 'إعلانات Meta Ads', 'back → the creative tab');
+      assert(await crPane.isVisible(), 'creative tab still selected');
+      // Leads: no technical column name.
       await page.locator('[data-ma-tab="leads"]').click();
       assert(!/meta_ad_id/.test(await page.locator('[data-ma-pane="leads"]').innerText()), 'no column name in the leads note');
-      // «العائد على الصرف» section unchanged: its own period + page pills still work.
+      // ───── «العائد على الصرف» (tabs v2): same RPC rows, calm cards ─────
       await page.locator('[data-ma-tab="roi"]').click();
-      assert.equal(await page.locator('#ma-roi .roi-kpi').count(), 5);
-      await page.locator('#ma-roi [data-roi-brand="dr_dina"]').click(); await page.waitForTimeout(50);
+      const roi = page.locator('#ma-roi');
+      assert.equal(await roi.locator('.roi-kpi').count(), 5); assert.equal(await roi.locator('.roi-kpi.hero').count(), 1);
+      const roiTxt = await roi.locator('.roi-tab').innerText();
+      assert.match(roiTxt, /الصرف\s*18,420 ج\.م/); assert.match(roiTxt, /من 12 حملة/); assert.match(roiTxt, /131 ماسنجر · 81 فورم/); assert.match(roiTxt, /19% من الليدز · حضر 33/);
+      assert.match(roiTxt, /تكلفة الحجز\s*449\.27 ج\.م/); assert.match(roiTxt, /تكلفة الحضور 558\.18 ج\.م/); assert.match(roiTxt, /5\.2×/); assert.match(roiTxt, /إيراد 96,500 ج\.م/);
+      assert.equal(await visibleIn(page, '#ma-roi [data-roi-period]'), 4, 'all four periods visible ' + tag);
+      assert(await page.locator('#ma-roi-strip').isHidden(), 'top line hidden on the ROI tab (same numbers in its card)');
+      assert.match(await roi.locator('.roi-limits').innerText(), /سونو — يومي[\s\S]*آمن[\s\S]*420 من 600 ج\.م/);
+      assert.match(await roi.locator('.roi-status').innerText(), /PHY1[\s\S]*فوق الهدف[\s\S]*زيادة 280 ج\.م لكل حجز/);
+      assert.equal(await roi.locator('.roi-top [data-ma-camp]').count(), 5, '«أعلى 5 حملات»');
+      assert.match(await roi.locator('.roi-top [data-ma-camp]').first().innerText(), /PHY1[\s\S]*12,000 ج\.م[\s\S]*5\.8×/);
+      assert.match(await roi.locator('[data-ma-roi-all]').innerText(), /كل الحملات \(12\)/);
+      await noOverflow(page, tag + ' roi');
+      await shot2('roi-main');
+      await roi.locator('[data-roi-brand="dr_dina"]').click(); await page.waitForTimeout(50);
       assert.match(await page.locator('.mx-flow').innerText(), /الصرف\s*6,420/, 'top card follows the page filter');
-      await page.locator('#ma-roi [data-roi-brand=""]').click();
+      assert.equal(await roi.locator('.roi-top [data-ma-camp]').count(), 1, 'page filter keeps only د. دينا campaigns');
+      await roi.locator('[data-roi-brand=""]').click(); await page.waitForTimeout(50);
+      await roi.locator('[data-roi-period="28"]').click(); await page.waitForSelector('#ma-roi [data-roi-period="28"].on');
+      // Top-5 row → campaign details → ✕.
+      await roi.locator('.roi-top [data-ma-camp]').first().click();
+      const cpp = page.locator('#ma-ad-panel');
+      assert(await cpp.isVisible(), 'campaign details open ' + tag); assert.equal(await cpp.getAttribute('aria-label'), 'تفاصيل الحملة');
+      await cpp.locator('[data-ma-panel-close]').click(); assert(await cpp.isHidden(), '✕ closes the campaign details');
+      // «كل الحملات»: pages / «عرض 10 كمان», sort, typed search.
+      await roi.locator('[data-ma-roi-all]').click();
+      assert.equal(await page.locator('#ma-head-title').innerText(), 'كل الحملات');
+      assert.match(await page.locator('#ma-head-sub').innerText(), /12 حملة · آخر 28 يوم · الكل/);
+      const cRows = () => page.locator('#ma-camp-table [data-ma-camp]');
+      assert.equal(await cRows().count(), 10, '10 per page ' + tag);
+      assert.match(await cRows().first().innerText(), /PHY1/, 'highest spend first');
+      if (phone) {
+        await page.locator('[data-ma-campmore]').click(); assert.equal(await cRows().count(), 12);
+      } else {
+        await page.locator('[data-ma-camppage="2"]:not([aria-label])').click(); assert.equal(await cRows().count(), 2);
+        await page.locator('#ma-camp-table [aria-label="الصفحة السابقة"]').click(); assert.equal(await cRows().count(), 10);
+      }
+      await page.locator('[data-ma-campsort="cpb"]').click(); assert.match(await cRows().first().innerText(), /PHY1/, 'lowest cost per booking first');
+      await page.locator('[data-ma-campsort="roas"]').click(); assert.match(await cRows().first().innerText(), /PHY1/, 'highest return first');
+      await page.locator('[data-ma-campsort="spend"]').click();
+      await page.locator('#ma-camp-q').fill('اسنان'); assert.equal(await cRows().count(), 1, 'typed search (أ ignored)');
+      await page.locator('#ma-camp-q').fill('den1'); assert.equal(await cRows().count(), 1, 'search by code');
+      await page.locator('#ma-camp-q').fill('ززز'); assert.match(await page.locator('#ma-camp-table').innerText(), /مفيش حملة بالاسم ده/);
+      await page.locator('#ma-camp-q').fill('');
+      await noOverflow(page, tag + ' roi all');
+      await shot2('roi-all');
+      await cRows().nth(1).click();
+      assert(await cpp.isVisible());
+      assert.deepEqual(await cpp.locator('.mx-facts dt').allTextContents(), ['الحملة', 'الكود', 'الصفحة', 'الصرف', 'ليدز', 'ماسنجر', 'فورم', 'تكلفة الليد', 'حجوزات', 'حضر', 'تكلفة الحضور', 'الإيراد', 'العائد', 'تكلفة الحجز', 'الهدف', 'الحالة']);
+      const cTxt = await cpp.innerText();
+      assert.match(cTxt, /DEN1/); assert.match(cTxt, /د\. دينا/); assert.match(cTxt, /6,420 ج\.م/); assert.match(cTxt, /مفيش هدف للحملة دي/); assert.match(cTxt, /4\.1×/);
+      await noOverflow(page, tag + ' roi details');
+      await shot2('roi-detail');
+      await page.keyboard.press('Escape'); assert(await cpp.isHidden(), 'Esc closes');
+      await cRows().first().click(); assert.match(await cpp.innerText(), /فوق الهدف/);
+      await page.locator('#ma-scrim').click({ position: { x: width - 5, y: 5 } }); assert(await cpp.isHidden(), 'outside click closes');
+      await page.locator('[data-ma-page-back]').click();
+      assert.equal(await page.locator('#ma-head-title').innerText(), 'إعلانات Meta Ads', 'back → the ROI tab');
+      assert(await roi.isVisible());
       if (su) {
         await page.locator('[data-ma-tab="token"]').click();
         await page.locator('#ma-token').fill('x'.repeat(40)); await page.locator('#ma-token-save').click();
@@ -124,7 +240,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       }
       // Back arrow: another tab → «تفاصيل الإعلانات».
       await page.locator('[data-ma-page-back]').click();
-      assert(await page.locator('[data-ma-pane="ads"]').isVisible(), 'back returns to the ads tab');
+      assert(await page.locator('[data-ma-pane="ads"]').isVisible(), 'back returns to the ads tab'); assert(await page.locator('#ma-roi-strip').isVisible(), 'top line back on the ads tab');
       assert.equal(await page.locator('[data-ma-tab="ads"]').getAttribute('aria-selected'), 'true');
       assert(await page.locator('#ma-tools').isVisible());
       // Numbers: 4 always, «كل الأرقام (10)» opens the other 6 in place.
@@ -246,5 +362,5 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       await page.close();
     }
   } finally { await browser.close(); }
-  console.log('PASS Meta Ads calm v2 UI (page_manager/approver/general_manager/super_admin @1440/390): back arrow far right (full view → tab → dashboard; sheets close with ✕), ROI hero = same RPC totals + 4 periods visible, 7 tabs (token + «حفظ» only for the super admin), specialty cards + «كل الأرقام», creative linked content, ROI section unchanged, 4 numbers + «كل الأرقام (10)», «أفضل 3» / «محتاج انتباه» (500 ج rule), «فلترة» sheet (typed campaign search, Arabic objectives/statuses, Arabic date chip, chips ✕, تصفير, اعرض N, ✕/scrim/Esc), «كل الإعلانات» (search, 3 sorts, 10 per page / عرض 10 كمان), «تفاصيل الإعلان» 19 fields + linked content (✕/Esc/outside/Enter), same reads once, no new RPC, English digits, no overflow, no errors.');
+  console.log('PASS Meta Ads calm v2 UI (page_manager/approver/general_manager/super_admin @1440/390): tabs v2 — creative «أفضل 3 تصاميم» / «محتاج انتباه» (500 ج.م) / «كل التصاميم» (search, 3 sorts, pages / «عرض 10 كمان») → 12-field details + linked content; ROI calm hero (5 numbers, period + page), limits, status, «أعلى 5 حملات», «كل الحملات» (search by name/code, 3 sorts, pages) → campaign details (16 facts) ✕/Esc/outside; back arrow far right (full view → tab → dashboard; sheets close with ✕), ROI hero = same RPC totals + 4 periods visible, 7 tabs (token + «حفظ» only for the super admin), specialty cards + «كل الأرقام», creative linked content, ROI section unchanged, 4 numbers + «كل الأرقام (10)», «أفضل 3» / «محتاج انتباه» (500 ج rule), «فلترة» sheet (typed campaign search, Arabic objectives/statuses, Arabic date chip, chips ✕, تصفير, اعرض N, ✕/scrim/Esc), «كل الإعلانات» (search, 3 sorts, 10 per page / عرض 10 كمان), «تفاصيل الإعلان» 19 fields + linked content (✕/Esc/outside/Enter), same reads once, no new RPC, English digits, no overflow, no errors.');
 })().catch(e => { console.error(e); process.exit(1); });
