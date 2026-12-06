@@ -10,7 +10,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function fmtNum(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
-  function fmtMoney(n, d) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d == null ? 0 : d }) + " ج"; }
+  function fmtMoney(n, d) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d == null ? 2 : d }) + " ج.م"; }
   function fmtPct(n) { return n == null || isNaN(n) ? "—" : (Number(n) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%"; }
   function fmtDate(d) { if (!d) return "—"; try { return new Date(d).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return d; } }
   function arDate(iso) { try { return new Date(iso + "T00:00:00").toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } }

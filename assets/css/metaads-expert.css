@@ -212,7 +212,7 @@
  #view-container .mxc .mxc-roi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 220px;gap:24px;align-items:stretch;margin:0}
  #view-container .mxc .mxc-stat{min-width:0;margin:0;padding:0;background:none;border:0;box-shadow:none}
  #view-container .mxc .mxc-stat dt{font-size:13px;color:var(--calm-ink-3);font-weight:400}
- #view-container .mxc .mxc-stat dd{margin:0;font-size:28px;font-weight:700;line-height:1.3;color:var(--calm-ink);overflow-wrap:anywhere}
+ #view-container .mxc .mxc-stat dd{margin:0;font-size:28px;font-weight:700;line-height:1.3;color:var(--calm-ink);overflow-wrap:normal;word-break:normal}
  #view-container .mxc .mxc-stat dd small{font-size:13px;font-weight:400;color:var(--calm-ink-3);margin-inline-start:4px}
  #view-container .mxc .mxc-stat .sub{display:block;font-size:12px;color:var(--calm-ink-3)}
  #view-container .mxc .mxc-roas{background:var(--calm-green-tint);border-radius:var(--calm-r-inner);padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
@@ -419,3 +419,4 @@
  #view-container .mxc .mxc-sp-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){#view-container .mxc *{transition:none!important}}
+@media screen and (max-width:360px){#view-container .mxc .mxc-kpi-row .mxc-stat dd{font-size:17px}#view-container .mxc .mxc-kpi-row.six .mxc-stat dd{font-size:15px}}
