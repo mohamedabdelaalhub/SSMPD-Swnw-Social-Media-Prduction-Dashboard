@@ -281,7 +281,8 @@
  #view-container .mx-shell.calm .mx-flow>.mx-st-cell:nth-of-type(even){border-inline-start:1px solid var(--calm-line)}
  #view-container .mx-shell.calm .mx-arrow{display:none}
  #view-container .mx-shell.calm .mx-st-cell dd{font-size:20px}
- #view-container .mx-shell.calm .mx-flow>.mx-roas{grid-column:1/-1;margin:0;padding:12px 16px;border:0}
+ #view-container .mx-shell.calm .mx-flow>.mx-roas{grid-column:1/-1;margin:0;padding:12px 16px;border:0;flex-direction:row;align-items:center;justify-content:space-between}
+ #view-container .mx-shell.calm .mx-flow>.mx-roas .sub{display:none}
  #view-container .mx-shell.calm .mx-tabs{gap:20px;padding:0}
  #view-container .mx-shell.calm .mx-pane:not([hidden]){gap:12px}
  #view-container .mx-shell.calm .mx-fbar{padding:16px}

@@ -4,7 +4,7 @@
 // the content link and (super admin) «حفظ» of the Meta read token, and checks the same reads / RPC go out.
 // SHOTS=<dir> also saves screenshots.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
-const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'ads-roi', 'metaads-expert'];
+const CSS = ['styles', 'ui-motion', 'select-search', 'ads-roi', 'metaads-expert', 'dashboard-theme', 'dashboard-glass', 'swnw-calm']; // same order as index.html
 
 async function open(browser, width, role, dpr) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: dpr || 1 }), errors = [];
