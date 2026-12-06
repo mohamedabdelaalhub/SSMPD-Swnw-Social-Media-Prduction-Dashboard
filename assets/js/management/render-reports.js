@@ -98,16 +98,17 @@
       }
     },
     doctor_dues: {
-      sub: "استحقاقات الدكاترة (حساب 2120) والمصروف والتسويات والرصيد.",
+      sub: "استحقاقات الدكاترة (حساب 2120) والمصروف والتسويات. كل صف بيتجمع: رصيد أول الفترة + المستحق − التسويات − المصروف = رصيد آخر الفترة. «الرصيد النهارده» فيه كمان اللي حصل بعد الفترة.",
       range: true,
       sensitive: true,
-      cols: [C("doctor", "الدكتور"), C("accrued", "المستحق", "money"), C("adjustments", "التسويات", "money"), C("paid", "المصروف", "money"), C("balance", "الرصيد", "money")],
-      totalKeys: { accrued: 1, adjustments: 1, paid: 1, balance: 1 },
+      cols: [C("doctor", "الدكتور"), C("opening_balance", "رصيد أول الفترة", "money"), C("accrued", "المستحق", "money"), C("adjustments", "التسويات", "money"), C("paid", "المصروف", "money"),
+        C("closing_balance", "رصيد آخر الفترة", "money"), C("balance", "الرصيد النهارده", "money")],
+      totalKeys: { opening_balance: 1, accrued: 1, adjustments: 1, paid: 1, closing_balance: 1, balance: 1 },
       load: function (f) { return rpc("report_doctor_dues", { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_provider: f.provider || null }); },
       tiles: function (d) {
         var t = d.totals || {};
-        return [{ l: "الرصيد المستحق", v: money(t.balance), hero: true }, { l: "المستحق في الفترة", v: money(t.accrued) },
-          { l: "التسويات", v: money(t.adjustments) }, { l: "المصروف", v: money(t.paid) }];
+        return [{ l: "رصيد آخر الفترة", v: money(t.closing_balance != null ? t.closing_balance : t.balance), hero: true, sub: "الرصيد النهارده " + money(t.balance) },
+          { l: "المستحق في الفترة", v: money(t.accrued) }, { l: "التسويات", v: money(t.adjustments) }, { l: "المصروف", v: money(t.paid) }];
       }
     },
     cashier_variance: {
