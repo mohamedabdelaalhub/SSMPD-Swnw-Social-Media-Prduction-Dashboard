@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var state = { filter: "pending", brand: "", platform: "", section: "inbox", mfilter: "all", q: "", category: "", postRef: "", open: { inbox: "", messages: "" }, info: true, sheet: false, drafts: {}, waTemplates: null, waReq: null, waForm: null, leads: {} };
+  var state = { filter: "pending", brand: "", platform: "", section: "inbox", mfilter: "all", q: "", category: "", postRef: "", open: { inbox: "", messages: "" }, info: true, sheet: false, filterOpen: false, keys: false, lateFirst: false, limit: {}, drafts: {}, waTemplates: null, waReq: null, waForm: null, leads: {} };
   var BRANDS = { sono: "سونو", dr_dina: "د. دينا" };
   var STATUS = {
     "new": "محتاج رد", drafted: "رد مقترح", approved: "في الطريق", sending: "بيتنشر",
@@ -11,6 +11,10 @@
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function fold(v) {
+    return String(v == null ? "" : v).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); }).trim();
   }
   function when(d) {
     if (!d) return "";
@@ -91,21 +95,28 @@
       return true;
     });
 
-    // Owner 2026-11-29 («طبّق تصميم التعليقات», mockup docs/ui-references/mockups/social-comments-expert.html): one quiet top bar
-    // (title, last pull, refresh, back arrow far left), underline section tabs with counts + autopilot state, thin alert strip.
+    // Owner 2026-12-06 («موافق» on docs/ui-references/mockups/calm-comments-v2.html — «ستايل سونو الهادي»): separate floating cards
+    // on the grey canvas. Header card: back arrow far right (→, owner 2026-11-30), title, autopilot pill, «آخر سحب» pill with the
+    // pull button inside, ⌨ shortcuts popover, pill tabs with counts, and the alerts line under the tabs (red count on «تنبيهات»).
     var count = function (n, hot) { return ' <span class="cm-count' + (hot ? " hot" : "") + '">' + n + "</span>"; };
-    var tab = function (key, label, n, extra) { return '<button type="button" role="tab" class="btn sm cm-tab' + (state.section === key ? " on" : " ghost") + (extra || "") + '" aria-selected="' + (state.section === key) + '" data-section="' + key + '">' + label + (n != null ? n : "") + "</button>"; };
-    var html = '<div class="cm-head cm-bar"><div class="cm-bar-title"><h2>التعليقات</h2><p class="muted">تعليقات ورسايل فيسبوك وانستجرام — بتتحدث كل دقيقتين.</p></div>' +
-      '<div class="cm-bar-end">' + (data.lastRun ? '<span class="cm-sync" title="آخر مرة الداشبورد سحب فيها من فيسبوك وانستجرام">' + ICON.clock + "<span>آخر سحب " + esc(dkey(data.lastRun) === dkey(new Date()) ? tm(data.lastRun) : dayName(data.lastRun) + " " + tm(data.lastRun)) + "</span></span>" : "") +
-      '<button type="button" class="btn ghost sm" id="cm-refresh" title="اسحب التعليقات الجديدة دلوقتي">' + ICON.refresh + '<span class="cm-refresh-txt">اسحب التعليقات الجديدة دلوقتي</span></button>' +
-      '<button type="button" class="cm-ibtn cm-page-back" data-cm-page-back aria-label="رجوع" title="رجوع">' + ICON.back + "</button></div></div>" +
+    var tab = function (key, label, n, extra) { return '<button type="button" role="tab" class="cm-tab' + (state.section === key ? " on" : "") + (extra || "") + '" aria-selected="' + (state.section === key) + '" data-section="' + key + '">' + label + (n != null ? n : "") + "</button>"; };
+    var apOn = !!(data.autopilot.comments || data.autopilot.messages);
+    var html = '<header class="cm-top"><div class="cm-head cm-bar">' +
+      '<button type="button" class="cm-ibtn cm-page-back" data-cm-page-back aria-label="رجوع" title="رجوع">' + ICON.fwd + "</button>" +
+      '<div class="cm-bar-title"><h2>التعليقات</h2><p class="muted">تعليقات ورسايل فيسبوك وانستجرام — بتتحدث كل دقيقتين.</p></div>' +
+      '<div class="cm-bar-end"><span class="cm-autopilot' + (apOn ? " on" : "") + '" title="' + esc(autopilotNote(data.autopilot)) + '">' + (apOn ? "الرد التلقائي شغال" : "الرد التلقائي متوقف") + "</span>" +
+      '<span class="cm-syncbox">' + (data.lastRun ? '<span class="cm-sync" title="آخر مرة الداشبورد سحب فيها من فيسبوك وانستجرام">آخر سحب ' + timeHtml(data.lastRun, dkey(data.lastRun) === dkey(new Date()) ? "" : dayName(data.lastRun)) + "</span>" : "") +
+      '<button type="button" class="cm-ibtn" id="cm-refresh" title="اسحب التعليقات الجديدة دلوقتي" aria-label="اسحب التعليقات الجديدة دلوقتي">' + ICON.refresh + "</button></span>" +
+      '<span class="cm-keys-wrap"><button type="button" class="cm-ibtn" data-cm-keys aria-haspopup="dialog" aria-expanded="' + !!state.keys + '" aria-label="اختصارات الكيبورد" title="اختصارات الكيبورد">' + ICON.kbd + "</button>" +
+      (state.keys ? '<div class="cm-keys-pop" role="dialog" aria-label="اختصارات الكيبورد"><button type="button" class="cm-ibtn cm-keys-close" data-cm-keys-close aria-label="إغلاق" title="إغلاق">' + ICON.x + "</button>" + shortcutsHtml(state.section !== "messages") + "</div>" : "") +
+      "</span></div></div>" +
       '<div class="cm-tabs" role="tablist">' +
       tab("inbox", "التعليقات", pendingCount ? count(pendingCount) : "") +
       tab("messages", "الرسايل", count(convs.length)) +
       tab("templates", "الردود المعتمدة", count(data.templates.length)) +
-      tab("alerts", '<span class="cm-tab-dot" aria-hidden="true"></span>تنبيهات', alerts.length ? count(alerts.length, true) : "", alerts.length ? " danger-btn" : "") +
-      '<span class="cm-autopilot' + (data.autopilot.comments || data.autopilot.messages ? " on" : "") + '">' + esc(autopilotNote(data.autopilot)) + "</span></div>";
+      tab("alerts", "تنبيهات", alerts.length ? count(alerts.length, true) : "", alerts.length ? " danger-btn" : "") + "</div>";
     if (alerts.length && state.section !== "alerts") html += '<div class="cm-alert danger">' + ICON.warn + '<span>فيه ' + alerts.length + ' شكوى/حالة طارئة اترد عليها تلقائي ومحتاجة حد من الفريق يتواصل — <a href="#" data-section="alerts">افتح التنبيهات</a></span></div>';
+    html += "</header>";
     state.overdue = overdueCount;
 
     if (state.section === "templates") html += '<div class="cm-section-body">' + templatesHtml(data.templates) + "</div>";
@@ -160,19 +171,20 @@
     return out.sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
   }
   function alertsHtml(alerts, data) {
-    var intro = '<p class="muted">الشكاوى والحالات الطارئة بيترد عليها فوراً برد ثابت (اعتذار ووعد بالتواصل / توجيه للطوارئ). هنا لازم حد من الفريق يتواصل مع الشخص بنفسه، وبعدها يضغط "تم التعامل".</p>';
+    var intro = '<p class="muted cm-note">الشكاوى والحالات الطارئة بيترد عليها فوراً برد ثابت (اعتذار ووعد بالتواصل / توجيه للطوارئ). هنا لازم حد من الفريق يتواصل مع الشخص بنفسه، وبعدها يضغط "تم التعامل".</p>';
     if (!alerts.length) return intro + '<div class="empty">مفيش تنبيهات مفتوحة 👌</div>';
-    return intro + alerts.map(function (a) {
-      return '<div class="cm-card sensitive">' +
+    // Calm v2: one notification card per alert — red halo, who + where, the message, our automatic reply, «تم التعامل».
+    return intro + '<div class="cm-cards">' + alerts.map(function (a) {
+      return '<div class="cm-card sensitive cm-alert-card"><div class="cm-ac-head"><span class="cm-ac-halo" aria-hidden="true">' + ICON.warn + "</span>" +
+        '<div class="cm-msg"><b>' + esc(a.who || "عميل") + '</b> <span class="muted" dir="rtl">' + when(a.at) + " · " + ago(a.at) + "</span>" +
         '<div class="cm-meta"><span class="cm-badge danger">' + (CATEGORY[a.category] || "تنبيه") + "</span>" +
         '<span class="cm-badge ' + a.platform + '">' + (PLAT[a.platform] || a.platform) + " · " + (a.kind === "comment" ? "تعليق" : "رسالة") + "</span>" +
-        '<span class="cm-badge">' + (BRANDS[a.brand] || a.brand) + "</span></div>" +
-        '<div class="cm-msg"><b>' + esc(a.who || "عميل") + '</b> <span class="muted">' + when(a.at) + " · " + ago(a.at) + "</span>" +
-        (a.url ? ' <a class="cm-open" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + (a.platform === "whatsapp" ? "كلّمه على واتساب" : "افتح " + (a.kind === "comment" ? "التعليق" : "المحادثة")) + " ↗</a>" : "") +
-        "<p>" + rich(a.text) + "</p></div>" +
+        '<span class="cm-badge">' + (BRANDS[a.brand] || a.brand) + "</span></div></div></div>" +
+        '<p class="cm-ac-text">' + rich(a.text) + "</p>" +
         (a.reply ? '<div class="cm-reply page"><b>ردنا التلقائي</b><p>' + rich(a.reply) + "</p></div>" : "") +
-        '<div class="cm-actions"><button class="btn btn-primary sm" data-resolve="' + a.kind + "|" + esc(a.id) + '">تم التعامل</button></div></div>';
-    }).join("");
+        '<div class="cm-actions">' + (a.url ? '<a class="cm-open" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + (a.platform === "whatsapp" ? "كلّمه على واتساب" : "افتح " + (a.kind === "comment" ? "التعليق" : "المحادثة")) + " ↗</a>" : "") +
+        '<button class="btn btn-primary sm" data-resolve="' + a.kind + "|" + esc(a.id) + '">تم التعامل</button></div></div>';
+    }).join("") + "</div>";
   }
   function conversations(messages) {
     var by = {}, order = [];
@@ -222,6 +234,14 @@
     try { return new Date(d).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }); } catch (e) { return ""; }
   }
   function listWhen(d) { return d ? (dkey(d) === dkey(new Date()) ? tm(d) : dayName(d)) : ""; }
+  // Times read «12:30 ص» in Arabic order: always isolated as right-to-left, so an LTR parent can't flip them to «ص 12:30».
+  function timeHtml(d, prefix) { return '<bdi class="cm-t" dir="rtl">' + esc((prefix ? prefix + " " : "") + tm(d)) + "</bdi>"; }
+  // List groups (calm v2): النهارده / امبارح / أقدم — with «متأخرين» on top when the late pill sorts them first.
+  function bucket(it) {
+    if (state.lateFirst && it.late) return "متأخرين";
+    var k = dkey(it.at), now = new Date();
+    return k === dkey(now) ? "النهارده" : k === dkey(new Date(now.getTime() - 864e5)) ? "امبارح" : "أقدم";
+  }
   function initial(name) { return String(name || "؟").trim().charAt(0) || "؟"; }
   function platLabel(kind, p) {
     if (kind === "message") return p === "facebook" ? "ماسنجر" : p === "instagram" ? "انستجرام دايركت" : (PLAT[p] || p);
@@ -273,7 +293,10 @@
     refresh: SVG('<path d="M20 11a8 8 0 0 0-14.9-3.9M4 4v4h4M4 13a8 8 0 0 0 14.9 3.9M20 20v-4h-4"/>'), back: SVG('<path d="M9 6l6 6-6 6"/>'),
     warn: SVG('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
     spark: SVG('<path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>'), x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
-    phone: SVG('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/>') };
+    phone: SVG('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/>'),
+    fwd: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>'), filter: SVG('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+    kbd: SVG('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>'),
+    info: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'), search: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') };
   function windowChip(it) {
     if (it.kind !== "message" || !it.lastCust || !it.lastCust.sent_at) return "";
     var left = Math.ceil((WINDOW_MS - (Date.now() - new Date(it.lastCust.sent_at).getTime())) / 3600e3);
@@ -286,10 +309,10 @@
   }
   function convCard(it, open) {
     return '<button type="button" class="cm-conv' + (open ? " on" : "") + (it.sensitive ? " sensitive" : "") + '" data-open-conv="' + esc(it.key) + '" aria-pressed="' + open + '"' + (it.kind === "comment" ? ' data-id="' + esc(it.c.id) + '"' : "") + ">" + avatar(it) +
-      '<span class="cm-conv-mid"><span class="cm-conv-name"><b>' + esc(it.name) + '</b>' + (it.brand && it.brand !== "sono" ? '<span class="cm-conv-brand">' + esc(BRANDS[it.brand] || it.brand) + "</span>" : "") + "</span>" +
+      '<span class="cm-conv-mid"><span class="cm-conv-top"><span class="cm-conv-name"><b>' + esc(it.name) + '</b>' + (it.brand && it.brand !== "sono" ? '<span class="cm-conv-brand">' + esc(BRANDS[it.brand] || it.brand) + "</span>" : "") + "</span>" +
+      '<span class="cm-conv-time' + (it.late ? " late" : "") + '" dir="rtl">' + esc(listWhen(it.at)) + "</span></span>" +
       '<span class="cm-conv-prev">' + esc(String(it.preview || "").split("\n")[0]) + "</span>" + convTags(it) + "</span>" +
-      '<span class="cm-conv-end"><span class="cm-conv-time' + (it.late ? " late" : "") + '">' + esc(listWhen(it.at)) + "</span>" +
-      (it.pending ? '<span class="cm-conv-unread" title="محتاج رد">' + (it.unread || 1) + "</span>" : '<span class="cm-conv-done" aria-hidden="true"></span>') + "</span></button>";
+      '<span class="cm-conv-end">' + (it.pending ? '<span class="cm-conv-unread" title="محتاج رد">' + (it.unread || 1) + "</span>" : '<span class="cm-conv-done" aria-hidden="true"></span>') + "</span></button>";
   }
   // Second line under the preview: what it is and where (comments: category · post; messages: platform). Sensitive first, in red.
   function convTags(it) {
@@ -300,7 +323,7 @@
     return '<span class="cm-conv-tags">' + bits.join('<i aria-hidden="true">·</i>') + "</span>";
   }
   function bubble(side, text, at, who, extraCls) {
-    return '<div class="cm-b ' + side + (extraCls ? " " + extraCls : "") + '"><p>' + rich(text) + '</p><span class="cm-b-meta">' + (who ? '<span class="cm-b-who">' + esc(who) + "</span> · " : "") + "<time>" + esc(tm(at)) + "</time></span></div>";
+    return '<div class="cm-b ' + side + (extraCls ? " " + extraCls : "") + '"><p>' + rich(text) + '</p><span class="cm-b-meta">' + (who ? '<span class="cm-b-who">' + esc(who) + "</span> · " : "") + "<time dir=\"rtl\">" + esc(tm(at)) + "</time></span></div>";
   }
   function withDays(items) {
     var out = "", prev = "";
@@ -314,8 +337,7 @@
   function composer(key, placeholder, value, buttons, hint, extra, label) {
     return '<div class="cm-composer"><div class="cm-cbox">' + (label ? '<div class="cm-sugg-label">' + ICON.spark + label + "</div>" : "") +
       '<textarea class="cm-input" rows="3" data-draft="' + esc(key) + '" placeholder="' + esc(placeholder) + '" aria-label="' + esc(placeholder) + '">' + esc(value) + "</textarea>" +
-      '<div class="cm-cbar">' + (extra || "") + '<span class="cm-cbar-gap"></span>' + buttons + "</div></div>" +
-      '<div class="cm-composer-row"><span class="cm-hint">' + esc(hint) + "</span></div></div>";
+      '<div class="cm-cbar">' + (extra || "") + '<span class="cm-hint">' + esc(hint) + "</span>" + '<span class="cm-cbar-gap"></span>' + buttons + "</div></div></div>";
   }
   var KBD = function (k) { return '<kbd class="cm-kbd">' + k + "</kbd>"; };
   function commentChat(it, data) {
@@ -462,20 +484,21 @@
   function infoHtml(it, data) {
     var isC = it.kind === "comment", stLabel = isC ? (STATUS[it.status] || it.status) : (MSTATUS[it.status] || it.status), cat = isC ? it.c.category : it.lastCust.category;
     var first = isC ? it.c.commented_at : (it.conv.list[0] || {}).sent_at;
-    var h = '<div class="cm-info"><div class="cm-who">' + avatar(it) + "<span><h3>" + esc(it.name) + '</h3><p class="cm-info-sub">' + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</p></span></div>";
+    var h = '<div class="cm-info"><div class="cm-who">' + avatar(it) + "<span><h3>" + esc(it.name) + '</h3><p class="cm-info-sub">' + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</p></span></div>" +
+      "";
     var acts = "";
     if (it.url) acts += '<a class="cm-act" href="' + esc(it.url) + '" target="_blank" rel="noopener"><span>' + ICON.ext + "</span>" + (it.platform === "whatsapp" ? "فتح واتساب" : "فتح في ميتا") + "</a>";
     var wa = !isC && it.platform === "whatsapp" ? String(it.conv.id).replace(/^whatsapp:/, "") : "";
     if (/^\d{8,15}$/.test(wa)) acts += '<a class="cm-act" href="tel:+' + esc(wa) + '"><span>' + ICON.phone + "</span>اتصال</a>";
-    if (acts) h += '<div class="cm-acts">' + acts + "</div>";
     if (!isC) h += '<div class="cm-lead-box" data-cm-lead="' + esc(it.conv.id) + '">' + leadCard(it.conv.id) + "</div>";
-    if (it.sensitive) h += '<span class="cm-badge danger">' + esc(CATEGORY[cat] || "تنبيه") + '</span><button type="button" class="btn sm cm-send" data-resolve="' + (isC ? "comment|" + esc(it.c.id) : "message|" + esc(it.lastCust.id)) + '">تم التعامل</button>';
+    if (it.sensitive) h += '<div class="cm-resolve"><span class="cm-badge danger">' + esc(CATEGORY[cat] || "تنبيه") + '</span><button type="button" class="btn sm cm-send" data-resolve="' + (isC ? "comment|" + esc(it.c.id) : "message|" + esc(it.lastCust.id)) + '">تم التعامل</button></div>';
     h += '<dl class="cm-facts"><div><dt>الحالة</dt><dd><span class="cm-badge st-' + esc(it.status) + '">' + esc(stLabel) + "</span></dd></div>" +
       (cat ? "<div><dt>التصنيف</dt><dd>" + esc(CATEGORY[cat] || cat) + "</dd></div>" : "") +
-      (first ? "<div><dt>أول " + (isC ? "تعليق" : "رسالة") + "</dt><dd>" + esc(dayName(first) + " " + tm(first)) + "</dd></div>" : "") +
+      (first ? "<div><dt>أول " + (isC ? "تعليق" : "رسالة") + "</dt><dd>" + timeHtml(first, dayName(first)) + "</dd></div>" : "") +
       (isC ? "<div><dt>البوست</dt><dd>" + esc(it.post) + "</dd></div>" : "") + "</dl>";
+    if (acts) h += '<div class="cm-acts">' + acts + "</div>";
     if (isC && it.c.status === "replied" && it.c.final_reply) h += it.c.auto_template_id ? '<p class="muted cm-lib">✓ ضمن الردود المعتمدة</p>' : (it.c.sensitive ? "" : '<button type="button" class="btn ghost sm" data-template="' + esc(it.c.id) + '">إضافة للردود المعتمدة</button>');
-    return h + shortcutsHtml(isC) + "</div>";
+    return h + "</div>";
   }
   // Keyboard shortcuts (owner 2026-11-29, mockup social-comments-expert.html). Keys by physical position, so they work on an Arabic keyboard too.
   function shortcutsHtml(isC) {
@@ -485,40 +508,82 @@
     rows.push(["بحث", KBD("/")]);
     return '<div class="cm-keys"><h4>اختصارات الكيبورد</h4>' + rows.map(function (r) { return "<div><span>" + r[0] + "</span><span>" + r[1] + "</span></div>"; }).join("") + "</div>";
   }
+  var PAGE = 20;
   function inboxHtml(section, items, data) {
     var isC = section === "inbox", openKey = state.open[section];
+    // Newest activity first (the late pill puts the late ones on top); 20 at a time with «عرض 20 كمان» for the hundreds.
+    items = items.map(function (x, i) { x._i = i; return x; }).sort(function (a, b) {
+      if (state.lateFirst && isC && a.late !== b.late) return a.late ? -1 : 1;
+      return (new Date(b.at || 0) - new Date(a.at || 0)) || (a._i - b._i);
+    });
     if (openKey && !items.some(function (it) { return it.key === openKey; })) openKey = state.open[section] = "";
     if (!openKey && items.length && window.matchMedia && !window.matchMedia("(max-width: 760px)").matches) openKey = state.open[section] = items[0].key;
     var it = items.filter(function (x) { return x.key === openKey; })[0];
     var statusTabs = isC ? [["pending", "محتاج رد"], ["replied", "تم الرد"], ["ignored", "متجاهل"], ["all", "الكل"]] : [["all", "الكل"], ["new", "محتاج رد"], ["done", "تم الرد"]];
     var cur = isC ? state.filter : state.mfilter;
     var plats = isC ? [["", "الكل"], ["facebook", "فيسبوك"], ["instagram", "انستجرام"]] : [["", "الكل"], ["facebook", "ماسنجر"], ["instagram", "انستجرام"], ["whatsapp", "واتساب"]];
-    var head = '<div class="cm-list-head"><label class="cm-search"><input type="search" data-cm-q placeholder="دوّر باسم أو كلمة" value="' + esc(state.q) + '" aria-label="بحث"></label>' +
-      '<div class="cm-status-tabs" role="tablist">' + statusTabs.map(function (t) { return '<button type="button" role="tab" class="' + (cur === t[0] ? "on" : "") + '" aria-selected="' + (cur === t[0]) + '" data-cm-status="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>" +
-      '<div class="cm-chips">' + plats.map(function (p) { return '<button type="button" class="cm-chip' + (state.platform === p[0] ? " on" : "") + '" data-cm-plat="' + p[0] + '">' + p[1] + "</button>"; }).join("") +
-      select("cm-brand", state.brand, { "": "كل الصفحات", sono: "سونو", dr_dina: "د. دينا" }) +
-      (isC ? select("cm-category", state.category, { "": "كل التصنيفات", general: "استفسار", handoff: "محتاج حد من الفريق", medical_sensitive: "سؤال طبي", complaint: "شكوى", emergency: "طوارئ", thanks: "شكر", spam: "سبام" }) + postSelect(data) : "") + "</div></div>";
-    var overdue = isC && state.overdue ? '<div class="cm-alert cm-overdue">' + ICON.clock + "<span>فيه " + state.overdue + " تعليق مستني رد من أكتر من ساعة — الرد السريع بيفرق مع الناس.</span></div>" : "";
-    var list = overdue + '<div class="cm-convs">' + (items.length ? items.map(function (x) { return convCard(x, x.key === openKey); }).join("") : '<p class="empty">' + (isC ? "مفيش تعليقات بالفلتر ده." : "مفيش رسايل بالفلتر ده.") + "</p>") + "</div>";
-    var chat = it ? '<div class="cm-chat-head"><button type="button" class="cm-ibtn cm-back" data-cm-back aria-label="رجوع للقايمة">→</button>' + avatar(it) +
+    var posts = isC ? postOptions(data) : [];
+    var postTitle = function (k) { var p = posts.filter(function (x) { return x[0] === k; })[0]; return p ? p[1] : "بوست"; };
+    var active = [];
+    if (state.platform) active.push(["platform", (plats.filter(function (p) { return p[0] === state.platform; })[0] || [0, state.platform])[1]]);
+    if (state.brand) active.push(["brand", BRANDS[state.brand] || state.brand]);
+    if (isC && state.category) active.push(["category", CATEGORY[state.category] || state.category]);
+    if (isC && state.postRef) active.push(["post", postTitle(state.postRef)]);
+    var head = '<div class="cm-list-head">' + (isC ? "" : '<p class="muted cm-messages-intro">رسايل ماسنجر وانستجرام دايركت وواتساب. تقدر ترد من هنا خلال 24 ساعة من آخر رسالة من العميل — وعلى واتساب بعد كده بقالب معتمد.</p>') +
+      '<label class="cm-search">' + ICON.search + '<input type="search" data-cm-q placeholder="دوّر باسم أو كلمة" value="' + esc(state.q) + '" aria-label="بحث"></label>' +
+      '<div class="cm-status-tabs" role="tablist" style="--n:' + statusTabs.length + '">' + statusTabs.map(function (t) { return '<button type="button" role="tab" class="' + (cur === t[0] ? "on" : "") + '" aria-selected="' + (cur === t[0]) + '" data-cm-status="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="cm-fbar"><button type="button" class="cm-fchip' + (active.length ? " on" : "") + '" data-cm-filter-open aria-haspopup="dialog">' + ICON.filter + "<span>فلترة</span>" + (active.length ? '<span class="cm-fn">' + active.length + "</span>" : "") + "</button>" +
+      active.map(function (f) { return '<button type="button" class="cm-achip" data-cm-clear="' + f[0] + '" aria-label="شيل فلتر ' + esc(f[1]) + '" title="شيل الفلتر"><span>' + esc(f[1]) + '</span><i aria-hidden="true">✕</i></button>'; }).join("") +
+      (isC && state.overdue ? '<button type="button" class="cm-overdue' + (state.lateFirst ? " on" : "") + '" data-cm-late aria-pressed="' + !!state.lateFirst + '" title="فيه ' + state.overdue + ' تعليق مستني رد من أكتر من ساعة — الرد السريع بيفرق مع الناس. دوس عشان يطلعوا الأول.">' + ICON.clock + "<span>" + state.overdue + " متأخرين</span></button>" : "") +
+      "</div></div>";
+    var lim = (state.limit && state.limit[section]) || PAGE, shown = items.slice(0, lim), counts = {};
+    items.forEach(function (x) { var g = bucket(x); counts[g] = (counts[g] || 0) + 1; });
+    var rows = "", prevG = "";
+    shown.forEach(function (x) {
+      var g = bucket(x);
+      if (g !== prevG) { rows += '<div class="cm-grp' + (g === "متأخرين" ? " late" : "") + '"><span>' + g + "</span><span>" + counts[g] + "</span></div>"; prevG = g; }
+      rows += convCard(x, x.key === openKey);
+    });
+    var more = items.length ? '<div class="cm-more">' + (items.length > shown.length ? '<button type="button" class="cm-more-btn" data-cm-more>عرض ' + Math.min(PAGE, items.length - shown.length) + " كمان</button>" : "") +
+      "<small>ظاهر " + shown.length + " من " + items.length + " · الأحدث الأول</small></div>" : "";
+    var list = '<div class="cm-convs">' + (items.length ? rows + more : '<p class="empty">' + (isC ? "مفيش تعليقات بالفلتر ده." : "مفيش رسايل بالفلتر ده.") + "</p>") + "</div>";
+    var chat = it ? '<div class="cm-chat-head"><button type="button" class="cm-ibtn cm-back" data-cm-back aria-label="رجوع للقايمة" title="رجوع للقايمة">' + ICON.fwd + "</button>" + avatar(it) +
       '<span class="cm-chat-title"><b>' + esc(it.name) + "</b><small>" + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</small></span>" +
       '<span class="cm-badge st-' + esc(it.status) + '">' + esc(isC ? (STATUS[it.status] || it.status) : (MSTATUS[it.status] || it.status)) + "</span>" + botChip(it) + windowChip(it) +
-      (it.url ? '<a class="cm-ibtn" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="افتح على ميتا" aria-label="افتح على ميتا">↗</a>' : "") +
-      '<button type="button" class="cm-ibtn cm-info-btn" data-cm-info aria-label="بيانات العميل" title="بيانات العميل" aria-pressed="' + (state.sheet || state.info) + '">ⓘ</button></div>' + (isC ? commentChat(it, data) : messageChat(it, data))
+      '<span class="cm-chat-tools">' + (it.url ? '<a class="cm-ibtn cm-ext" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="افتح على ميتا" aria-label="افتح على ميتا">' + ICON.ext + "</a>" : "") +
+      '<button type="button" class="cm-ibtn cm-info-btn" data-cm-info aria-label="بيانات العميل" title="بيانات العميل" aria-pressed="' + (state.sheet || state.info) + '">' + ICON.info + "</button></span></div>" + (isC ? commentChat(it, data) : messageChat(it, data))
       : '<div class="cm-chat-empty"><b>اختار ' + (isC ? "تعليق" : "محادثة") + " من القايمة</b><p>هتفتح هنا زي شات واتساب.</p></div>";
     var showInfo = it && (state.info || state.sheet);
-    return (isC ? "" : '<p class="muted cm-messages-intro">رسايل ماسنجر وانستجرام دايركت وواتساب. تقدر ترد من هنا خلال 24 ساعة من آخر رسالة من العميل — وعلى واتساب بعد كده بقالب معتمد.</p>') +
-      '<div class="cm-inbox' + (showInfo ? "" : " no-info") + (openKey ? " open" : "") + (state.sheet ? " sheet" : "") + '" data-cm-inbox="' + section + '">' +
-      '<section class="cm-pane cm-list-pane" aria-label="المحادثات">' + head + list + '<div class="cm-list-foot"><span>' + KBD("J") + KBD("K") + " التالي والسابق</span><span>" + KBD("R") + " رد</span>" + (isC ? "<span>" + KBD("E") + " تجاهل</span>" : "") + "</div></section>" +
+    return '<div class="cm-inbox' + (showInfo ? "" : " no-info") + (openKey ? " open" : "") + (state.sheet ? " sheet" : "") + '" data-cm-inbox="' + section + '">' +
+      '<section class="cm-pane cm-list-pane" aria-label="المحادثات">' + head + list + "</section>" +
       '<section class="cm-pane cm-chat-pane" aria-label="المحادثة">' + chat + "</section>" +
+      (state.sheet && showInfo ? '<div class="cm-scrim" data-cm-info aria-hidden="true"></div>' : "") +
       (showInfo ? '<aside class="cm-pane cm-info-pane" aria-label="بيانات العميل"><div class="cm-info-head"><h2>بيانات العميل</h2>' +
-        (state.sheet ? '<button type="button" class="cm-ibtn cm-sheet-close" data-cm-info aria-label="إغلاق" title="إغلاق">✕</button>' : '<button type="button" class="cm-ibtn cm-info-close" data-cm-info-close aria-label="إغلاق" title="إغلاق">✕</button>') +
-        "</div>" + infoHtml(it, data) + "</aside>" : "") + "</div>";
+        (state.sheet ? '<button type="button" class="cm-ibtn cm-sheet-close" data-cm-info aria-label="إغلاق" title="إغلاق">' + ICON.x + "</button>" : '<button type="button" class="cm-ibtn cm-info-close" data-cm-info-close aria-label="إغلاق" title="إغلاق">' + ICON.x + "</button>") +
+        "</div>" + infoHtml(it, data) + "</aside>" : "") + "</div>" +
+      (state.filterOpen ? filterSheet(isC, plats, posts, items.length) : "");
   }
-  function postSelect(data) {
-    var seen = {}, opts = { "": "كل البوستات" };
-    data.comments.forEach(function (c) { var k = c.content_id || c.post_ref; if (k && !seen[k]) { seen[k] = 1; opts[k] = String(data.titles[c.content_id] || "بوست").slice(0, 40); } });
-    return select("cm-post-ref", state.postRef, opts);
+  // «فلترة» sheet (calm v2): المنصة / الصفحة / التصنيف / البوست (type-to-search, owner rule 12). Choices apply at once; ✕, the
+  // scrim, Esc and «عرض N» close it, «إلغاء الفلترة» clears them.
+  function filterSheet(isC, plats, posts, n) {
+    var opts = function (attr, cur, list) { return '<div class="cm-opts">' + list.map(function (o) { return '<button type="button" class="cm-opt' + (cur === o[0] ? " on" : "") + '" aria-pressed="' + (cur === o[0]) + '" ' + attr + '="' + esc(o[0]) + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>"; };
+    var fs = function (label, body) { return '<div class="cm-fs"><b>' + label + "</b>" + body + "</div>"; };
+    var cats = [["", "الكل"], ["general", "استفسار"], ["handoff", "محتاج حد من الفريق"], ["medical_sensitive", "سؤال طبي"], ["complaint", "شكوى"], ["emergency", "طوارئ"], ["thanks", "شكر"], ["spam", "سبام"]];
+    var pick = '<div class="cm-pick"><label class="cm-search cm-pick-q">' + ICON.search + '<input type="search" data-cm-post-q placeholder="اكتب اسم البوست" aria-label="دوّر على بوست"></label>' +
+      '<div class="cm-pick-list" role="listbox" aria-label="البوست">' + posts.map(function (o) { return '<button type="button" role="option" class="cm-pick-opt' + (state.postRef === o[0] ? " on" : "") + '" aria-selected="' + (state.postRef === o[0]) + '" data-cm-post="' + esc(o[0]) + '" data-label="' + esc(o[1]) + '">' + esc(o[1]) + (o[2] ? "<small>" + o[2] + " تعليق</small>" : "") + "</button>"; }).join("") +
+      '<p class="cm-pick-none" hidden>مفيش بوست بالاسم ده.</p></div></div>';
+    return '<div class="cm-scrim" data-cm-filter-close aria-hidden="true"></div><div class="cm-fsheet" role="dialog" aria-modal="true" aria-label="فلترة"><i class="cm-grab" aria-hidden="true"></i>' +
+      '<div class="cm-fsheet-h"><h2>فلترة ' + (isC ? "التعليقات" : "الرسايل") + '</h2><button type="button" class="cm-ibtn" data-cm-filter-close aria-label="إغلاق" title="إغلاق">' + ICON.x + "</button></div>" +
+      '<div class="cm-fsheet-b">' + fs("المنصة", opts("data-cm-plat", state.platform, plats)) +
+      fs("الصفحة", opts("data-cm-brand", state.brand, [["", "كل الصفحات"], ["sono", "سونو"], ["dr_dina", "د. دينا"]])) +
+      (isC ? fs("التصنيف", opts("data-cm-cat", state.category, cats)) + fs("البوست", pick) : "") + "</div>" +
+      '<div class="cm-fsheet-f"><button type="button" class="cm-fbtn quiet" data-cm-filter-reset>إلغاء الفلترة</button><button type="button" class="cm-fbtn primary" data-cm-filter-close>عرض ' + n + " " + (isC ? "تعليق" : "محادثة") + "</button></div></div>";
+  }
+  // Posts that have comments: [key, title, count] — newest first, «كل البوستات» first.
+  function postOptions(data) {
+    var by = {}, order = [];
+    data.comments.forEach(function (c) { var k = c.content_id || c.post_ref; if (!k || c.author_is_page || c.parent_comment_id) return; if (!by[k]) { by[k] = [k, String(data.titles[c.content_id] || "بوست").slice(0, 60), 0]; order.push(k); } by[k][2]++; });
+    return [["", "كل البوستات", 0]].concat(order.map(function (k) { return by[k]; }));
   }
 
   function select(id, value, options) {
@@ -562,9 +627,9 @@
   }
 
   function templatesHtml(templates) {
-    var intro = '<p class="muted">أي تعليق جديد شبه واحد من الأمثلة دي هيترد عليه تلقائياً بنفس الرد من غير اعتماد. التعليقات الحساسة (شكاوى أو أعراض خطيرة) عمرها ما بتترد تلقائي.</p>';
+    var intro = '<p class="muted cm-note">أي تعليق جديد شبه واحد من الأمثلة دي هيترد عليه تلقائياً بنفس الرد من غير اعتماد. التعليقات الحساسة (شكاوى أو أعراض خطيرة) عمرها ما بتترد تلقائي.</p>';
     if (!templates.length) return intro + '<div class="empty">لسه مفيش ردود معتمدة. بعد ما ترد على تعليق، اضغط "إضافة للردود المعتمدة" تحته.</div>';
-    return intro + templates.map(function (t) {
+    return intro + '<div class="cm-cards">' + templates.map(function (t) {
       return '<div class="cm-card' + (t.active ? "" : " off") + '" data-tid="' + t.id + '">' +
         '<div class="cm-meta"><span class="cm-badge">' + (BRANDS[t.brand] || t.brand) + "</span>" +
         '<span class="cm-badge ' + (t.active ? "st-replied" : "st-ignored") + '">' + (t.active ? "شغال" : "متوقف") + "</span>" +
@@ -573,7 +638,7 @@
         '<textarea class="cm-input" rows="3">' + esc(t.reply_text) + "</textarea>" +
         '<div class="cm-actions"><button class="btn ghost sm" data-tsave="' + t.id + '">حفظ تعديل الرد</button>' +
         '<button class="btn ' + (t.active ? "danger" : "") + ' sm" data-ttoggle="' + t.id + '" data-active="' + (t.active ? "1" : "0") + '">' + (t.active ? "إيقاف" : "تشغيل") + "</button></div></div>";
-    }).join("");
+    }).join("") + "</div>";
   }
 
   function wire(container, data) {
@@ -582,7 +647,7 @@
     var q = function (s) { return container.querySelectorAll(s); };
     var refresh = container.querySelector("#cm-refresh");
     if (refresh) refresh.onclick = function () {
-      refresh.disabled = true; refresh.textContent = "بيسحب من فيسبوك وانستجرام…";
+      refresh.disabled = true; refresh.classList.add("busy"); refresh.title = "بيسحب من فيسبوك وانستجرام…"; refresh.setAttribute("aria-label", refresh.title);
       db().functions.invoke("meta-comments", { body: { action: "sync" } }).catch(function () {}).then(again);
     };
     var pf = container.querySelector("#cm-platform"); if (pf) pf.onchange = function () { state.platform = pf.value; draw(container, data); };
@@ -597,7 +662,7 @@
         }).catch(fail).then(function () { b.disabled = false; b.textContent = label; });
       };
     });
-    q("[data-section]").forEach(function (b) { b.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); state.section = b.dataset.section; draw(container, data); }; });
+    q("[data-section]").forEach(function (b) { b.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); state.section = b.dataset.section; state.filterOpen = false; draw(container, data); }; });
     q("[data-resolve]").forEach(function (b) {
       b.onclick = function () {
         var parts = b.dataset.resolve.split("|");
@@ -621,18 +686,36 @@
     // Chat inbox: open a conversation, filters, search, back (phones), info pane, drafts, manual message reply.
     var redraw = function () { draw(container, data); };
     q("[data-open-conv]").forEach(function (b) { b.onclick = function () { state.open[state.section] = b.dataset.openConv; state.sheet = false; redraw(); }; });
-    q("[data-cm-status]").forEach(function (b) { b.onclick = function () { if (state.section === "messages") state.mfilter = b.dataset.cmStatus; else state.filter = b.dataset.cmStatus; redraw(); }; });
-    q("[data-cm-plat]").forEach(function (b) { b.onclick = function () { state.platform = b.dataset.cmPlat; redraw(); }; });
-    var cat = container.querySelector("#cm-category"); if (cat) cat.onchange = function () { state.category = cat.value; redraw(); };
-    var post = container.querySelector("#cm-post-ref"); if (post) post.onchange = function () { state.postRef = post.value; redraw(); };
+    // Any change to what the list shows starts again from the first 20.
+    var refilter = function () { state.limit = {}; redraw(); };
+    q("[data-cm-status]").forEach(function (b) { b.onclick = function () { if (state.section === "messages") state.mfilter = b.dataset.cmStatus; else state.filter = b.dataset.cmStatus; refilter(); }; });
+    q("[data-cm-plat]").forEach(function (b) { b.onclick = function () { state.platform = b.dataset.cmPlat; refilter(); }; });
+    q("[data-cm-brand]").forEach(function (b) { b.onclick = function () { state.brand = b.dataset.cmBrand; refilter(); }; });
+    q("[data-cm-cat]").forEach(function (b) { b.onclick = function () { state.category = b.dataset.cmCat; refilter(); }; });
+    q("[data-cm-post]").forEach(function (b) { b.onclick = function () { state.postRef = b.dataset.cmPost; refilter(); }; });
+    q("[data-cm-clear]").forEach(function (b) { b.onclick = function () { var k = b.dataset.cmClear; if (k === "post") state.postRef = ""; else state[k] = ""; refilter(); }; });
+    q("[data-cm-filter-open]").forEach(function (b) { b.onclick = function () { state.filterOpen = true; state.keys = false; redraw(); var f = container.querySelector(".cm-fsheet [data-cm-filter-close]"); if (f) f.focus(); }; });
+    q("[data-cm-filter-close]").forEach(function (b) { b.onclick = function () { state.filterOpen = false; redraw(); var o = container.querySelector("[data-cm-filter-open]"); if (o) o.focus(); }; });
+    q("[data-cm-filter-reset]").forEach(function (b) { b.onclick = function () { state.platform = state.brand = state.category = state.postRef = ""; refilter(); }; });
+    q("[data-cm-late]").forEach(function (b) { b.onclick = function () { state.lateFirst = !state.lateFirst; refilter(); }; });
+    q("[data-cm-more]").forEach(function (b) { b.onclick = function () { state.limit = state.limit || {}; state.limit[state.section] = ((state.limit[state.section]) || PAGE) + PAGE; redraw(); }; });
+    q("[data-cm-keys]").forEach(function (b) { b.onclick = function () { state.keys = !state.keys; redraw(); }; });
+    q("[data-cm-keys-close]").forEach(function (b) { b.onclick = function () { state.keys = false; redraw(); var k = container.querySelector("[data-cm-keys]"); if (k) k.focus(); }; });
+    // Post picker: type to narrow the list (Arabic letters folded like select-search.js: أ/إ/آ، ة/ه، ى/ي، no tashkeel, Arabic digits).
+    var pq = container.querySelector("[data-cm-post-q]");
+    if (pq) pq.oninput = function () {
+      var w = fold(pq.value), any = false;
+      container.querySelectorAll("[data-cm-post]").forEach(function (o) { var hit = !w || fold(o.dataset.label).indexOf(w) !== -1; o.hidden = !hit; if (hit) any = true; });
+      container.querySelector(".cm-pick-none").hidden = any;
+    };
     var search = container.querySelector("[data-cm-q]");
-    if (search) search.oninput = function () { var pos = search.selectionStart; state.q = search.value; redraw(); var again2 = container.querySelector("[data-cm-q]"); if (again2) { again2.focus(); try { again2.setSelectionRange(pos, pos); } catch (e) {} } };
+    if (search) search.oninput = function () { var pos = search.selectionStart; state.q = search.value; state.limit = {}; redraw(); var again2 = container.querySelector("[data-cm-q]"); if (again2) { again2.focus(); try { again2.setSelectionRange(pos, pos); } catch (e) {} } };
     q("[data-cm-back]").forEach(function (b) { b.onclick = function () { state.open[state.section] = ""; state.sheet = false; redraw(); }; });
     q("[data-cm-info-close]").forEach(function (b) { b.onclick = function () { state.info = false; state.sheet = false; redraw(); }; });
     // Back arrow in the screen's top bar (owner 2026-11-26: one step back inside the screen first): info sheet → open chat on phones →
     // another section → the dashboard's back arrow (previous main screen).
     q("[data-cm-page-back]").forEach(function (b) { b.onclick = function () { pageBack(container, data); }; });
-    q("[data-cm-info]").forEach(function (b) { b.onclick = function () { if (window.matchMedia && window.matchMedia("(max-width: 1100px)").matches) state.sheet = !state.sheet; else state.info = !state.info; redraw(); }; });
+    q("[data-cm-info]").forEach(function (b) { b.onclick = function () { if (window.matchMedia && window.matchMedia("(max-width: 1280px)").matches) state.sheet = !state.sheet; else state.info = !state.info; redraw(); }; });
     q("[data-draft]").forEach(function (t) { t.oninput = function () { state.drafts[t.dataset.draft] = t.value; }; });
     var msgs = container.querySelector("[data-cm-msgs]"); if (msgs) msgs.scrollTop = msgs.scrollHeight;
     q("[data-msuggest]").forEach(function (b) {
@@ -821,7 +904,8 @@
   function phoneView() { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
   function pageBack(container, data) {
     var sec = state.section;
-    if (state.sheet) state.sheet = false;
+    if (state.filterOpen || state.keys) { state.filterOpen = false; state.keys = false; }
+    else if (state.sheet) state.sheet = false;
     else if ((sec === "inbox" || sec === "messages") && state.open[sec] && phoneView()) state.open[sec] = "";
     else if (sec !== "inbox") state.section = "inbox";
     else { if (window.SSMPDBackNav && window.SSMPDBackNav.back) window.SSMPDBackNav.back(); return; }
@@ -832,6 +916,7 @@
   function onKey(e) {
     if (!current || !current.container.isConnected) return;
     var root = current.container, inbox = root.querySelector(".cm-inbox");
+    if (e.key === "Escape" && (state.filterOpen || state.keys) && root.querySelector(".cm-fsheet,.cm-keys-pop")) { e.preventDefault(); state.filterOpen = false; state.keys = false; draw(root, current.data); return; }
     if (!inbox || e.altKey || e.defaultPrevented) return;
     if (document.querySelector(".modal-backdrop:not([hidden]),[role=dialog]:not([hidden])")) return;
     var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
