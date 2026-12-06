@@ -47,6 +47,7 @@ assets/css/header-v2.css
 assets/css/home-settings.css
 assets/css/hr-early-leave.css
 assets/css/hr-job-catalog.css
+assets/css/hr-leave-return.css
 assets/css/hr-lists-look.css
 assets/css/hr-look.css
 assets/css/hr-mission.css
@@ -282,6 +283,7 @@ assets/js/hr/hr-custody.js
 assets/js/hr/hr-early-leave.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
+assets/js/hr/hr-leave-return.js
 assets/js/hr/hr-mission.js
 assets/js/hr/hr-navigation.js
 assets/js/hr/hr-offboarding.js

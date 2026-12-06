@@ -1,0 +1,45 @@
+/* HR «رجع بدري من الإجازة» (assets/js/hr/hr-leave-return.js) — «ستايل سونو الهادي»: tokens from assets/css/swnw-calm.css (.calm). */
+.lr-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(22,33,46,.32);backdrop-filter:blur(6px) saturate(1.2)}
+.lr-overlay .lr-window{width:100%;max-width:460px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:var(--calm-shadow-lift);position:relative}
+.lr-overlay.lr-panel .lr-window{max-width:720px;padding:20px}
+.lr-overlay .lr-x{position:absolute;top:14px;left:14px}
+.lr-overlay .lr-body{padding:24px 24px 12px}
+.lr-overlay .lr-center{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.lr-overlay .lr-center h4{margin:4px 0 0;font-size:16px}
+.lr-overlay .lr-center p{margin:0;font-size:13px;color:var(--calm-ink-2);line-height:1.9}
+.lr-overlay .lr-fields{display:flex;flex-direction:column;gap:12px;padding:0 24px 0}
+.lr-overlay .lr-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--calm-ink-2)}
+.lr-overlay .lr-fields .calm-input{width:100%;box-sizing:border-box}
+.lr-overlay textarea.calm-input{height:auto;min-height:64px;padding:10px 14px;resize:vertical}
+.lr-overlay .lr-sum{padding:12px 14px;font-size:13px;line-height:2;color:var(--calm-ink-2)}
+.lr-overlay .lr-sum b{color:var(--calm-ink)}
+.lr-overlay .lr-err{margin:0;color:var(--calm-red);font-size:13px;min-height:0}
+.lr-overlay .lr-err:empty{display:none}
+.lr-overlay .lr-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;margin:4px -24px 0;border-top:1px solid var(--calm-line)}
+.lr-overlay .lr-fields .lr-foot{margin:4px -24px 0}
+.lr-overlay .lr-window>.lr-foot{margin:0}
+.lr-overlay .lr-grow{flex:1}
+.lr-overlay .lr-hint{font-size:12px;color:var(--calm-ink-3)}
+.lr-overlay .lr-foot .lr-hint{flex-basis:100%;order:3}
+.lr-overlay .lr-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.lr-overlay .lr-head b{font-size:20px;flex:1}
+.lr-overlay .lr-head .lr-x{position:static}
+.lr-overlay .lr-search{margin-bottom:12px}
+.lr-overlay .lr-search input{flex:1;border:0;background:none;font:inherit;color:var(--calm-ink);outline:0;min-width:0}
+.lr-overlay .lr-list{display:flex;flex-direction:column;gap:8px}
+.lr-overlay .lr-list h3{margin:8px 0 0;font-size:14px;color:var(--calm-ink-2)}
+.lr-overlay .lr-row{display:flex;gap:12px;align-items:flex-start;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:14px}
+.lr-overlay .lr-row[hidden]{display:none}
+.lr-overlay .lr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.lr-overlay .lr-t b{font-size:14px}
+.lr-overlay .lr-t>span:not(.calm-status){font-size:12px;color:var(--calm-ink-3);line-height:1.8}
+.lr-overlay .lr-t .calm-status{align-self:flex-start}
+.lr-overlay .lr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.lr-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--calm-orange,#F15A22);color:#fff;font-size:12px;margin-inline-start:6px}
+.lr-badge[hidden]{display:none}
+@media (max-width:520px){
+  .lr-overlay{place-items:end center;padding:0}
+  .lr-overlay .lr-window{max-width:none;border-radius:28px 28px 0 0;max-height:92vh}
+}
+@media (prefers-reduced-motion:reduce){.lr-overlay *{transition:none!important}}
+@media print{.lr-overlay{display:none}}
