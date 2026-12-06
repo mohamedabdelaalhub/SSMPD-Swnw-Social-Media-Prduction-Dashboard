@@ -167,3 +167,132 @@
  #view-container .mx-shell .mx-lg-items{display:flex;flex-wrap:wrap;gap:8px 20px}
  #view-container .mx-shell .mx-ledger .kpi-card{flex:1 0 auto;min-width:max-content}
 }
+
+/* «ستايل سونو الهادي» (Swnw Calm) — owner 2026-12-06 «ابدأ تطبيقه علي شاشات السوشيال الأربعة». Reference: docs/SWNW-CALM-STYLE.md.
+   Presentation only: the shell carries the class «calm» (tokens from swnw-calm.css). Grey canvas, every block a white
+   card (radius 20, soft shadow, no dark borders), hairline dividers inside, calm segmented period choice, calm inputs,
+   calm status pills. Every label, tab, filter, field, data-* hook and button stays exactly as it was. */
+@media screen{
+ #view-container .mx-shell.calm{
+  --x-ink:var(--calm-ink); --x-ink-2:var(--calm-ink-2); --x-ink-3:var(--calm-ink-3);
+  --x-line:var(--calm-line); --x-line-2:var(--calm-line-2); --x-canvas:var(--calm-sunk);
+  --x-blue:var(--calm-blue); --x-blue-50:var(--calm-blue-tint); --x-orange:var(--calm-orange);
+  --x-green:var(--calm-green); --x-green-50:var(--calm-green-tint); --x-red:var(--calm-red);
+  --x-ease:var(--calm-ease);
+  gap:16px; background:transparent; border:0; border-radius:0; overflow:visible; box-shadow:none;
+ }
+ #view-container .mx-shell.calm .mx-ibtn{width:40px;height:40px;border:0;border-radius:var(--calm-r-ctl);background:var(--calm-surface);color:var(--calm-ink-2);box-shadow:var(--calm-shadow)}
+ #view-container .mx-shell.calm .mx-ibtn:hover{background:var(--calm-line);color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-side .mx-ibtn{background:var(--calm-sunk);box-shadow:none}
+ #view-container .mx-shell.calm .mx-side .mx-ibtn:hover{background:var(--calm-line)}
+
+ /* top bar sits on the canvas */
+ #view-container .mx-shell.calm .mx-bar{min-height:56px;padding:0 4px;border:0;background:none}
+ #view-container .mx-shell.calm .mx-bar h2{font-size:20px;color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-bar-title p{font-size:13px;color:var(--calm-ink-3)}
+
+ /* return on spend: one white card, hairline dividers, segmented period choice */
+ #view-container .mx-shell.calm .mx-roi{padding:20px 24px;border:0;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow)}
+ #view-container .mx-shell.calm .mx-roi-h{margin-bottom:16px}
+ #view-container .mx-shell.calm .mx-roi-h h3{font-size:14px;color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-seg{gap:4px;padding:4px;border-radius:var(--calm-r-ctl);background:var(--calm-sunk)}
+ #view-container .mx-shell.calm .mx-seg button{height:32px;padding:0 14px;border-radius:9px;color:var(--calm-ink-2)}
+ #view-container .mx-shell.calm .mx-seg button:hover{color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-seg button.on{background:var(--calm-surface);color:var(--calm-blue);box-shadow:0 1px 2px rgba(22,33,46,.06),0 4px 12px rgba(22,33,46,.06)}
+ #view-container .mx-shell.calm .mx-flow{gap:0}
+ #view-container .mx-shell.calm .mx-st-cell{padding:0 20px}
+ #view-container .mx-shell.calm .mx-st-cell:first-child{padding-inline-start:0}
+ #view-container .mx-shell.calm .mx-st-cell dt{font-size:12px;color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-st-cell dd{font-size:28px;line-height:1.25;color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-st-cell dd small{color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-st-cell .sub{color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-arrow{flex:none;width:1px;align-self:stretch;overflow:hidden;color:transparent;background:var(--calm-line)}
+ #view-container .mx-shell.calm .mx-roas{padding:12px 20px;margin-inline-start:20px;border:0;border-radius:var(--calm-r-inner);background:var(--calm-green-tint)}
+ #view-container .mx-shell.calm .mx-roas dt{color:var(--calm-green)}
+ #view-container .mx-shell.calm .mx-roas dd{color:var(--calm-green)}
+ #view-container .mx-shell.calm .mx-roi-note{color:var(--calm-ink-3)}
+
+ /* section tabs: underline + count pills, on the canvas */
+ #view-container .mx-shell.calm .mx-tabs{min-height:48px;padding:0 4px;gap:28px;border-bottom:1px solid #DDE1E7;background:none}
+ #view-container .mx-shell.calm .mx-tab{color:var(--calm-ink-3);border-bottom-width:2px}
+ #view-container .mx-shell.calm .mx-tab:hover{color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-tab.on{color:var(--calm-ink);border-bottom-color:var(--calm-blue)}
+ #view-container .mx-shell.calm .mx-count{min-width:22px;height:20px;padding:0 7px;border-radius:var(--calm-r-pill);background:var(--calm-surface);color:var(--calm-ink-2);line-height:20px}
+ #view-container .mx-shell.calm .mx-tab.on .mx-count{background:var(--calm-blue);color:#fff}
+ #view-container .mx-shell.calm .mx-su{border-radius:var(--calm-r-pill);background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+
+ /* panes: each block is a white card on the canvas */
+ #view-container .mx-shell.calm .mx-pane:not([hidden]){display:flex;flex-direction:column;gap:16px}
+ #view-container .mx-shell.calm .mx-pane>.section{padding:20px 24px;border:0;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow)}
+
+ /* filters: calm inputs, «تصفير الفلاتر» quiet */
+ #view-container .mx-shell.calm .mx-fbar{gap:12px;padding:16px 20px;border:0;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow)}
+ #view-container .mx-shell.calm .mx-fbar .field label{margin-bottom:6px;color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-fbar :is(select,input){height:40px;min-height:40px;padding:0 12px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:var(--calm-surface);color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-fbar :is(select,input):focus{outline:0;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+ #view-container .mx-shell.calm .mx-fbar #ma-f-reset{height:40px;min-height:40px;padding:0 14px;border-radius:var(--calm-r-ctl);background:none;color:var(--calm-ink-3);font-weight:400}
+ #view-container .mx-shell.calm .mx-fbar #ma-f-reset:hover{background:var(--calm-sunk);color:var(--calm-ink)}
+
+ /* 10 numbers in 4 groups: one card, hairlines between the groups */
+ #view-container .mx-shell.calm #ma-kpis{border:0;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow);overflow:hidden}
+ #view-container .mx-shell.calm .mx-lg-group{padding:18px 24px;border-color:var(--calm-line)}
+ #view-container .mx-shell.calm .mx-lg-group h4{margin-bottom:10px;font-size:12px;color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-ledger .kpi-card .label{color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-ledger .kpi-card .value,#view-container .mx-shell.calm .mx-ledger .kpi-card .value.small{font-size:20px;color:var(--calm-ink)}
+
+ /* table on a white card + «تفاصيل الإعلان» as a lifted white panel */
+ #view-container .mx-shell.calm .mx-split{gap:16px;align-items:start}
+ #view-container .mx-shell.calm .mx-split.with-panel{grid-template-columns:minmax(0,1fr) 340px}
+ #view-container .mx-shell.calm .mx-main{padding:20px 24px 12px;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow)}
+ #view-container .mx-shell.calm .mx-sh{margin-bottom:12px}
+ #view-container .mx-shell.calm .mx-sh p{color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm table.mx-dt th{padding:10px 12px;color:var(--calm-ink-3);border-bottom:1px solid var(--calm-line)}
+ #view-container .mx-shell.calm table.mx-dt td{padding:14px 12px;border-bottom:1px solid var(--calm-line-2)}
+ #view-container .mx-shell.calm table.mx-dt tr:last-child td{border-bottom:0}
+ #view-container .mx-shell.calm .mx-dt td.t small{color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-row:hover td{background:var(--calm-sunk)}
+ #view-container .mx-shell.calm .mx-row.on td{background:var(--calm-blue-tint)}
+ #view-container .mx-shell.calm .mx-row.on td:first-child{box-shadow:inset -3px 0 0 var(--calm-blue)}
+ #view-container .mx-shell.calm .mx-st{height:24px;padding:0 10px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);color:var(--calm-ink-2)}
+ #view-container .mx-shell.calm .mx-st.on{background:var(--calm-green-tint);color:var(--calm-green)}
+ #view-container .mx-shell.calm .mx-side{position:sticky;top:16px;border:0;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow-lift);overflow:hidden}
+ #view-container .mx-shell.calm .mx-side[hidden]{display:none}
+ #view-container .mx-shell.calm .mx-side-h{min-height:60px;padding:10px 20px;border-bottom:1px solid var(--calm-line);background:var(--calm-surface)}
+ #view-container .mx-shell.calm .mx-side-h h3{font-size:14px;color:var(--calm-ink)}
+ #view-container .mx-shell.calm .mx-side-b{padding:20px}
+ #view-container .mx-shell.calm .mx-who small{color:var(--calm-ink-3)}
+ #view-container .mx-shell.calm .mx-mini{border:0;border-radius:var(--calm-r-inner);background:var(--calm-sunk)}
+ #view-container .mx-shell.calm .mx-mini>div{padding:10px 14px;border-color:var(--calm-line)}
+ #view-container .mx-shell.calm .mx-facts>div{border-color:var(--calm-line-2)}
+ #view-container .mx-shell.calm .mx-facts dt{color:var(--calm-ink-3)}
+}
+@media screen and (max-width:1100px){
+ #view-container .mx-shell.calm .mx-split.with-panel{grid-template-columns:minmax(0,1fr)}
+ #view-container .mx-shell.calm .mx-split.with-panel .mx-side{position:fixed;inset:auto 0 0 0;max-height:80vh;overflow:auto;z-index:60;border-radius:var(--calm-r-card) var(--calm-r-card) 0 0;box-shadow:0 -12px 40px rgba(22,33,46,.16)}
+ #view-container .mx-shell.calm .mx-split.with-panel .mx-side-h{border-radius:var(--calm-r-card) var(--calm-r-card) 0 0}
+}
+@media screen and (max-width:760px){
+ #view-container .mx-shell.calm{gap:12px}
+ #view-container .mx-shell.calm .mx-bar{padding:0}
+ #view-container .mx-shell.calm .mx-roi{padding:16px}
+ #view-container .mx-shell.calm .mx-flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}
+ #view-container .mx-shell.calm .mx-st-cell{padding:0 16px}
+ #view-container .mx-shell.calm .mx-flow>.mx-st-cell:nth-of-type(odd){padding-inline-start:0}
+ #view-container .mx-shell.calm .mx-flow>.mx-st-cell:nth-of-type(even){border-inline-start:1px solid var(--calm-line)}
+ #view-container .mx-shell.calm .mx-arrow{display:none}
+ #view-container .mx-shell.calm .mx-st-cell dd{font-size:20px}
+ #view-container .mx-shell.calm .mx-flow>.mx-roas{grid-column:1/-1;margin:0;padding:12px 16px;border:0}
+ #view-container .mx-shell.calm .mx-tabs{gap:20px;padding:0}
+ #view-container .mx-shell.calm .mx-pane:not([hidden]){gap:12px}
+ #view-container .mx-shell.calm .mx-fbar{padding:16px}
+ #view-container .mx-shell.calm .mx-fbar :is(select,input){height:44px;min-height:44px}
+ #view-container .mx-shell.calm .mx-lg-group{padding:14px 16px}
+ #view-container .mx-shell.calm .mx-ledger .kpi-card .value,#view-container .mx-shell.calm .mx-ledger .kpi-card .value.small{font-size:16px}
+ #view-container .mx-shell.calm .mx-main{padding:16px 16px 4px}
+ #view-container .mx-shell.calm .mx-pane>.section{padding:16px}
+ #view-container .mx-shell.calm table.mx-dt tr.mx-row{padding:14px 0;border-bottom:1px solid var(--calm-line-2)}
+ #view-container .mx-shell.calm table.mx-dt tr.mx-row:last-child{border-bottom:0}
+ #view-container .mx-shell.calm table.mx-dt td{padding:0;border:0}
+ #view-container .mx-shell.calm .mx-row:hover td,#view-container .mx-shell.calm .mx-row.on td{background:none}
+ #view-container .mx-shell.calm .mx-row.on td:first-child{box-shadow:none}
+}

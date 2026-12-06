@@ -327,7 +327,7 @@
     var filtered = applyFilters(adRows);
     if (tab === "token" && !isSuper()) tab = "ads";
     var pane = function (key, inner) { return '<div class="mx-pane" data-ma-pane="' + key + '"' + (tab === key ? "" : " hidden") + ">" + inner + "</div>"; };
-    var html = '<div class="mx-shell" dir="rtl">' +
+    var html = '<div class="mx-shell calm" dir="rtl">' +
       "<div class=\"mx-bar\"><div class=\"mx-bar-title\"><h2> <!--ssmpd-i18n:%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA%20Meta%20Ads-->إعلانات Meta Ads</h2><p>كل جنيه اتصرف على الإعلانات رجع كام ليد وكام حجز وكام إيراد</p></div>" +
       '<button type="button" class="mx-ibtn mx-back" data-ma-page-back aria-label="رجوع" title="رجوع">' + SVG_BACK + "</button></div>" +
       '<section class="mx-roi" id="ma-roi-strip" aria-label="العائد على الصرف"></section>' +
