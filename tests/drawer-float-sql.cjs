@@ -22,6 +22,13 @@ assert.match(m, /amt := f\.target - clinic_finance\.float_balance\(f\.id\);/);
 assert.match(m, /\$b\$and not \(p_source='float_refill' and clinic_finance\.float_refill_ok\(p_source_id,p_shift,p_amount\)\) and p_source<>'shift_expense'\$b\$/);
 assert.match(m, /\$b\$and not \(e\.source='float_refill' and clinic_finance\.float_refill_ok\(e\.source_id,e\.shift_id,new\.credit\)\) and e\.source<>'shift_expense'\$b\$/);
 assert.match(m, /m\.decided_by = public\.my_admin_id\(\)/, 'the exception is only for the refill being approved now by me');
+// doctor fees: the approval pays from the shift when its cash can, else from the float (patched, saved, restored)
+assert.match(m, /if clinic_finance\.shift_cash\(q\.shift_id\) >= q\.gross - q\.withheld then\s+perform clinic_finance\.post\('doctor_payment'/);
+assert.match(m, /perform clinic_finance\.float_doctor_pay\(q\.id\);/);
+assert.match(m, /e := clinic_finance\.post\('doctor_payment', q\.id, 'صرف مستحقات طبيب من عهدة الدرج — ' \|\| q\.reference, null, '2120', f\.account_code, amt\);/);
+assert.match(m, /'paid_from', case when exists/); assert.match(m, /'pay_source', case/);
+assert.match(rb, /name = 'doctor_payout_before_review'/); assert.match(rb, /name = 'desk_payout_json'/);
+assert.match(live, /'18 doctor fee from the float'/);
 // receipts in the existing private bucket, tips without a receipt
 assert.match(m, /o\.bucket_id = 'shift-expense-receipts'/);
 // tables / helpers locked down, RPC for authenticated only

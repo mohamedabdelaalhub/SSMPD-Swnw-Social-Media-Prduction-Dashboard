@@ -11,7 +11,12 @@
 --     receipt photo in 'shift-expense-receipts' (tips: no receipt, reason ≥ 5) — ONLY when the shift's own cash cannot pay it
 --     (shift_cash < amount); otherwise the existing «مصروفات الوردية» path is used (the screen shows the source before confirming).
 --     Posts at once Dr the item's account / Cr the float (source 'float_spend', no shift). Mandatory post-review by a finance
---     reviewer (FM / GM / super admin), never the spender. Doctor fees are NOT paid from the float in this phase.
+--     reviewer (FM / GM / super admin), never the spender.
+--   * doctor fees (owner 2026-12-06 «كمّل صرف مستحقات الأطباء من العهدة»): the existing «صرف حساب الطبيب» request / approval is
+--     unchanged (approver ≠ requester, payable-now checks). At approval, when the reception shift's cash cannot pay the amount, it is
+--     paid from the float instead (if the float balance covers it): Dr 2120 / Cr the float (source 'doctor_payment', no shift) and a
+--     float spend row «مستحقات طبيب» linked to the payout (already approved, so its review is «ok»); the refill brings it back.
+--     The payout shows «من العهدة» (desk_payout_json 'paid_from' / 'pay_source') so reception hands the cash from the envelope.
 --   * refill: amount = target − book balance (= the slips spent since the last refill). Requested by a cashier, the accountant or
 --     the financial manager; approved by the financial manager or the accountant (owner), never the requester — the accountant
 --     gets THIS approval only, no other review. Sources: an open reception collection shift (Dr float / Cr that drawer — its
@@ -24,7 +29,8 @@
 --     it is NOT a cash case and nothing is posted or deducted.
 --   * report / finance view: finance view (accountant / FM / GM / super admin). Setup (target / per-expense max / name): super admin.
 -- New: account 01020812, tables clinic_finance.drawer_floats / float_moves, public.clinic_finance_drawer_float(p_action, p, p_token).
--- In-place anchor patches (saved for rollback): clinic_finance.post and clinic_finance.cash_line_guard (one anchor each).
+-- In-place anchor patches (saved for rollback): clinic_finance.post and clinic_finance.cash_line_guard (one anchor each),
+-- clinic_finance.doctor_payout_before_review (the approval's cash check + posting) and clinic_finance.desk_payout_json (one key).
 -- Nothing existing is removed; «مصروفات الوردية» keeps working exactly as before.
 -- Rollback: supabase/rollbacks/20261206350000_reception_drawer_float.rollback.sql
 begin;
@@ -43,13 +49,23 @@ begin
   if (length(d) - length(replace(d, a1, ''))) / length(a1) <> 1 then raise exception 'نقطة الربط في clinic_finance.post اتغيّرت (md5 %)', md5(d); end if;
   d := pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure);
   if (length(d) - length(replace(d, a2, ''))) / length(a2) <> 1 then raise exception 'نقطة الربط في cash_line_guard اتغيّرت (md5 %)', md5(d); end if;
+  d := pg_get_functiondef('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'::regprocedure);
+  if position($a$if clinic_finance.shift_cash(q.shift_id) < q.gross - q.withheld then raise exception 'الكاش اللي في وردية الاستقبال (%) أقل من مبلغ الصرف', clinic_finance.shift_cash(q.shift_id); end if;
+    perform clinic_finance.post('doctor_payment', q.id, 'صرف مستحقات طبيب — ' || q.reference, q.shift_id, '2120', '1111', q.gross - q.withheld);$a$ in d) = 0
+     or (length(d) - length(replace(d, $a$perform clinic_finance.post('doctor_payment', q.id,$a$, ''))) / length($a$perform clinic_finance.post('doctor_payment', q.id,$a$) <> 1 then
+    raise exception 'نقطة الربط في doctor_payout_before_review اتغيّرت (md5 %)', md5(d); end if;
+  d := pg_get_functiondef('clinic_finance.desk_payout_json(clinic_finance.doctor_payouts)'::regprocedure);
+  if (length(d) - length(replace(d, $a$'receipt_path', d.receipt_path,$a$, ''))) / length($a$'receipt_path', d.receipt_path,$a$) <> 1 then
+    raise exception 'نقطة الربط في desk_payout_json اتغيّرت (md5 %)', md5(d); end if;
 end $$;
 
 create table clinic_finance.float_saved_defs(name text primary key, def text not null);
 revoke all on clinic_finance.float_saved_defs from public, anon, authenticated;
 insert into clinic_finance.float_saved_defs values
   ('post', pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure)),
-  ('cash_line_guard', pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure));
+  ('cash_line_guard', pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure)),
+  ('doctor_payout_before_review', pg_get_functiondef('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'::regprocedure)),
+  ('desk_payout_json', pg_get_functiondef('clinic_finance.desk_payout_json(clinic_finance.doctor_payouts)'::regprocedure));
 
 insert into clinic_finance.accounts(code, name, kind) values ('01020812', 'عهدة درج الاستقبال المستديمة', 'asset');
 insert into clinic_finance.account_config(code, parent_code, is_postable, is_system) values ('01020812', '010208', true, true)
@@ -83,6 +99,7 @@ create table clinic_finance.float_moves (
   counts jsonb, expected numeric(14,2), receiver_id uuid references public.admins(id),
   decided_by uuid references public.admins(id), decided_at timestamptz, decision_note text,
   entry_id uuid references clinic_finance.entries(id),
+  payout_id uuid unique references clinic_finance.doctor_payouts(id),
   created_by uuid not null references public.admins(id), created_at timestamptz not null default now(),
   token uuid not null,
   unique (created_by, token),
@@ -125,8 +142,29 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     'receiver_name', (select name from public.admins where id = m.receiver_id),
     'source_register', (select r.name from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id where s.id = m.source_shift_id));
 $$;
+-- a reception doctor payout being approved now, when its shift's cash cannot pay: paid from the float (balance must cover it)
+create function clinic_finance.float_doctor_pay(p_payout uuid) returns uuid
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare q clinic_finance.doctor_payouts%rowtype; f clinic_finance.drawer_floats%rowtype; amt numeric; bal numeric; v uuid; e uuid;
+begin
+  select * into q from clinic_finance.doctor_payouts where id = p_payout and status = 'pending';
+  if not found or not exists (select 1 from clinic_finance.desk_payouts where payout_id = q.id) then raise exception 'طلب الصرف مش موجود'; end if;
+  select * into f from clinic_finance.drawer_floats where active order by created_at limit 1 for update;
+  amt := q.gross - q.withheld; bal := case when f.id is null then 0 else clinic_finance.float_balance(f.id) end;
+  if f.id is null or bal < amt then
+    raise exception 'الكاش اللي في وردية الاستقبال (%) والعهدة (%) أقل من مبلغ الصرف', clinic_finance.shift_cash(q.shift_id), bal; end if;
+  insert into clinic_finance.float_moves(float_id, kind, amount, item, item_label, account, reason, shift_id, status, post_review, reviewed_by, reviewed_at, review_note,
+                                         payout_id, created_by, token)
+    values (f.id, 'spend', amt, 'doctor_fee', 'مستحقات طبيب', '2120', left(q.reference, 500), q.shift_id, 'posted', 'ok', public.my_admin_id(), now(),
+            'اتعتمد قبل الصرف (صرف حساب الطبيب)', q.id, q.created_by, gen_random_uuid())
+    returning id into v;
+  e := clinic_finance.post('doctor_payment', q.id, 'صرف مستحقات طبيب من عهدة الدرج — ' || q.reference, null, '2120', f.account_code, amt);
+  update clinic_finance.float_moves set entry_id = e where id = v;
+  insert into clinic_finance.audit(actor, action, entity_id, detail) values (public.my_admin_id(), 'float_doctor_fee', v, jsonb_build_object('payout', q.id, 'amount', amt));
+  return v;
+end $$;
 revoke all on function clinic_finance.float_balance(uuid), clinic_finance.float_refill_approver(), clinic_finance.float_refill_ok(uuid, uuid, numeric),
-  clinic_finance.float_my_shift(), clinic_finance.float_row(clinic_finance.float_moves) from public, anon, authenticated;
+  clinic_finance.float_my_shift(), clinic_finance.float_row(clinic_finance.float_moves), clinic_finance.float_doctor_pay(uuid) from public, anon, authenticated;
 
 -- the cash-out exception, in the two guards (same place as the InstaPay / drawer-payout exceptions)
 do $$
@@ -138,6 +176,22 @@ begin
   d := (select def from clinic_finance.float_saved_defs where name = 'cash_line_guard');
   execute replace(d, $a$and e.source<>'shift_expense'$a$,
     $b$and not (e.source='float_refill' and clinic_finance.float_refill_ok(e.source_id,e.shift_id,new.credit)) and e.source<>'shift_expense'$b$);
+  -- doctor payout approval: the shift pays when its cash can, otherwise the float
+  d := (select def from clinic_finance.float_saved_defs where name = 'doctor_payout_before_review');
+  execute replace(d, $a$if clinic_finance.shift_cash(q.shift_id) < q.gross - q.withheld then raise exception 'الكاش اللي في وردية الاستقبال (%) أقل من مبلغ الصرف', clinic_finance.shift_cash(q.shift_id); end if;
+    perform clinic_finance.post('doctor_payment', q.id, 'صرف مستحقات طبيب — ' || q.reference, q.shift_id, '2120', '1111', q.gross - q.withheld);$a$,
+    $b$if clinic_finance.shift_cash(q.shift_id) >= q.gross - q.withheld then
+      perform clinic_finance.post('doctor_payment', q.id, 'صرف مستحقات طبيب — ' || q.reference, q.shift_id, '2120', '1111', q.gross - q.withheld);
+    else
+      perform clinic_finance.float_doctor_pay(q.id);   -- owner 2026-12-06: no cash in the shift → from the drawer float
+    end if;$b$);
+  -- the payout says where the cash comes from (approved: where it came from; pending: where it would)
+  d := (select def from clinic_finance.float_saved_defs where name = 'desk_payout_json');
+  execute replace(d, $a$'receipt_path', d.receipt_path,$a$,
+    $b$'paid_from', case when exists (select 1 from clinic_finance.float_moves fm where fm.payout_id = q.id) then 'float' when q.status = 'approved' then 'shift' end,
+    'pay_source', case when q.status <> 'pending' then null when clinic_finance.shift_cash(q.shift_id) >= q.gross - q.withheld then 'shift'
+      when exists (select 1 from clinic_finance.drawer_floats df where df.active and clinic_finance.float_balance(df.id) >= q.gross - q.withheld) then 'float' else 'none' end,
+    'receipt_path', d.receipt_path,$b$);
 end $$;
 
 create function public.clinic_finance_drawer_float(p_action text, p jsonb default '{}'::jsonb, p_token uuid default null) returns jsonb

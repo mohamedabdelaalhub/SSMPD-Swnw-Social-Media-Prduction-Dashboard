@@ -7,8 +7,11 @@ do $$ begin
   if exists (select 1 from clinic_finance.lines where account = '01020812') then raise exception 'فيه حركات على حساب العهدة — مينفعش الرجوع من غير تسويتها'; end if;
   execute (select def from clinic_finance.float_saved_defs where name = 'post');
   execute (select def from clinic_finance.float_saved_defs where name = 'cash_line_guard');
+  execute (select def from clinic_finance.float_saved_defs where name = 'doctor_payout_before_review');
+  execute (select def from clinic_finance.float_saved_defs where name = 'desk_payout_json');
 end $$;
 drop function public.clinic_finance_drawer_float(text, jsonb, uuid);
+drop function clinic_finance.float_doctor_pay(uuid);
 drop function clinic_finance.float_row(clinic_finance.float_moves);
 drop function clinic_finance.float_my_shift();
 drop function clinic_finance.float_refill_ok(uuid, uuid, numeric);
