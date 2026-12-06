@@ -5,11 +5,11 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const m = R('supabase/migrations/20261206350000_reception_drawer_float.sql');
 const rb = R('supabase/rollbacks/20261206350000_reception_drawer_float.rollback.sql');
 const live = R('tests/drawer-float-live-rollback.sql');
-// its own account under «عهد», NOT a cash account (never in shift cash / cash cases)
-assert.match(m, /values \('0102080501', '01020805', true, true\)/);
+// its own account under the group 010208 (beside «عهد»), NOT a cash account (never in shift cash / cash cases)
+assert.match(m, /values \('01020812', '010208', true, true\)/);
 assert.doesNotMatch(m, /insert into clinic_finance\.cash_accounts/, 'the float must not be a cash account');
 // owner decisions: 1,000 fixed, 300 per spend, float only when the shift's cash cannot pay, approvers FM + accountant
-assert.match(m, /values \('عهدة درج الاستقبال', '0102080501', 1000, 300\)/);
+assert.match(m, /values \('عهدة درج الاستقبال', '01020812', 1000, 300\)/);
 assert.match(m, /if clinic_finance\.shift_cash\(sh\) >= amt then raise exception 'كاش ورديتك يكفي/);
 assert.match(m, /clinic_finance\.allowed\('review'\) or \(public\.has_role\('accountant'\) and clinic_finance\.allowed\('view'\)\)/);
 // maker ≠ checker everywhere
@@ -31,7 +31,7 @@ assert.match(m, /revoke all on function public\.clinic_finance_drawer_float\(tex
 // nothing existing dropped (rule 11)
 assert.doesNotMatch(m, /\bdrop\s+(function|table|trigger|column)/i);
 // rollback: refuses with ledger lines, restores the guards, removes only what it added
-assert.match(rb, /from clinic_finance\.lines where account = '0102080501'/);
+assert.match(rb, /from clinic_finance\.lines where account = '01020812'/);
 assert.match(rb, /execute \(select def from clinic_finance\.float_saved_defs where name = 'post'\)/);
 assert.match(rb, /execute \(select def from clinic_finance\.float_saved_defs where name = 'cash_line_guard'\)/);
 // live dry-run: migration body verbatim, real roles, ends in rollback

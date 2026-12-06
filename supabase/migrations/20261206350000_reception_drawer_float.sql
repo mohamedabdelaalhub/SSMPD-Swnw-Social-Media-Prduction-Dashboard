@@ -3,7 +3,8 @@
 -- docs/ui-references/mockups/reception-drawer-float.html; decisions «موافق على العهدة: 300، المدير المالي والمحاسب، من العهدة بس في
 -- حالة ان الموظف حصل كاش يسمح بالصرف، لو مفيش كاش يسمح يصرف من العهدة» — relayed by main chat 7).
 -- An imprest float (fixed amount, 1,000 by default — the owner sets it) that stays in the reception drawer in its own envelope.
---   * Its own ledger account 0102080501 «عهدة درج الاستقبال المستديمة» under 01020805 «عهد». It is NOT a cash account
+--   * Its own ledger account 01020812 «عهدة درج الاستقبال المستديمة» under the group 010208 «مدينون و ارصدة مدينة اخرى» (beside
+--     01020805 «عهد», which is a posting account on live and cannot have children). It is NOT a cash account
 --     (clinic_finance.cash_accounts), so it never enters shift_cash / cash_limit / a shift's expected handover / cash_cases
 --     (the «خزينة مازن» lesson: a float mixed into a drawer's count makes false shortages).
 --   * spend (reception cashier, own open collection shift): a shift_expense_items() item, amount ≤ per_spend_max (300), reason,
@@ -22,7 +23,7 @@
 --     cashier confirms («استلمت») or refuses with a reason. A difference is recorded on the count (owner sees it in the report);
 --     it is NOT a cash case and nothing is posted or deducted.
 --   * report / finance view: finance view (accountant / FM / GM / super admin). Setup (target / per-expense max / name): super admin.
--- New: account 0102080501, tables clinic_finance.drawer_floats / float_moves, public.clinic_finance_drawer_float(p_action, p, p_token).
+-- New: account 01020812, tables clinic_finance.drawer_floats / float_moves, public.clinic_finance_drawer_float(p_action, p, p_token).
 -- In-place anchor patches (saved for rollback): clinic_finance.post and clinic_finance.cash_line_guard (one anchor each).
 -- Nothing existing is removed; «مصروفات الوردية» keeps working exactly as before.
 -- Rollback: supabase/rollbacks/20261206350000_reception_drawer_float.rollback.sql
@@ -33,8 +34,9 @@ do $$
 declare d text; a1 constant text := $a$and p_source<>'shift_expense'$a$; a2 constant text := $a$and e.source<>'shift_expense'$a$;
 begin
   if to_regclass('clinic_finance.drawer_floats') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if exists (select 1 from clinic_finance.accounts where code = '0102080501') then raise exception 'الحساب 0102080501 مستخدم'; end if;
-  if not exists (select 1 from clinic_finance.accounts where code = '01020805') then raise exception 'حساب «عهد» 01020805 مش موجود'; end if;
+  if exists (select 1 from clinic_finance.accounts where code = '01020812') then raise exception 'الحساب 01020812 مستخدم'; end if;
+  if not exists (select 1 from clinic_finance.account_config where code = '010208' and not is_postable and active and not archived) then
+    raise exception 'حساب التجميع 010208 «مدينون و ارصدة مدينة اخرى» مش موجود أو مش تجميع مفعّل'; end if;
   if to_regprocedure('clinic_finance.shift_expense_items()') is null or to_regprocedure('clinic_finance.cash_limit(uuid)') is null
      or to_regprocedure('clinic_finance.shift_cash(uuid)') is null then raise exception 'مكونات الخزينة المتوقعة مش موجودة'; end if;
   d := pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure);
@@ -49,8 +51,8 @@ insert into clinic_finance.float_saved_defs values
   ('post', pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure)),
   ('cash_line_guard', pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure));
 
-insert into clinic_finance.accounts(code, name, kind) values ('0102080501', 'عهدة درج الاستقبال المستديمة', 'asset');
-insert into clinic_finance.account_config(code, parent_code, is_postable, is_system) values ('0102080501', '01020805', true, true)
+insert into clinic_finance.accounts(code, name, kind) values ('01020812', 'عهدة درج الاستقبال المستديمة', 'asset');
+insert into clinic_finance.account_config(code, parent_code, is_postable, is_system) values ('01020812', '010208', true, true)
   on conflict (code) do nothing;
 
 create table clinic_finance.drawer_floats (
@@ -64,7 +66,7 @@ create table clinic_finance.drawer_floats (
   created_at timestamptz not null default now(),
   updated_by uuid references public.admins(id), updated_at timestamptz);
 revoke all on clinic_finance.drawer_floats from public, anon, authenticated;
-insert into clinic_finance.drawer_floats(name, account_code, target, per_spend_max) values ('عهدة درج الاستقبال', '0102080501', 1000, 300);
+insert into clinic_finance.drawer_floats(name, account_code, target, per_spend_max) values ('عهدة درج الاستقبال', '01020812', 1000, 300);
 
 create table clinic_finance.float_moves (
   id uuid primary key default gen_random_uuid(),

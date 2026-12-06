@@ -9,8 +9,9 @@ do $$
 declare d text; a1 constant text := $a$and p_source<>'shift_expense'$a$; a2 constant text := $a$and e.source<>'shift_expense'$a$;
 begin
   if to_regclass('clinic_finance.drawer_floats') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if exists (select 1 from clinic_finance.accounts where code = '0102080501') then raise exception 'الحساب 0102080501 مستخدم'; end if;
-  if not exists (select 1 from clinic_finance.accounts where code = '01020805') then raise exception 'حساب «عهد» 01020805 مش موجود'; end if;
+  if exists (select 1 from clinic_finance.accounts where code = '01020812') then raise exception 'الحساب 01020812 مستخدم'; end if;
+  if not exists (select 1 from clinic_finance.account_config where code = '010208' and not is_postable and active and not archived) then
+    raise exception 'حساب التجميع 010208 «مدينون و ارصدة مدينة اخرى» مش موجود أو مش تجميع مفعّل'; end if;
   if to_regprocedure('clinic_finance.shift_expense_items()') is null or to_regprocedure('clinic_finance.cash_limit(uuid)') is null
      or to_regprocedure('clinic_finance.shift_cash(uuid)') is null then raise exception 'مكونات الخزينة المتوقعة مش موجودة'; end if;
   d := pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure);
@@ -25,8 +26,8 @@ insert into clinic_finance.float_saved_defs values
   ('post', pg_get_functiondef('clinic_finance.post(text,uuid,text,uuid,text,text,numeric)'::regprocedure)),
   ('cash_line_guard', pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure));
 
-insert into clinic_finance.accounts(code, name, kind) values ('0102080501', 'عهدة درج الاستقبال المستديمة', 'asset');
-insert into clinic_finance.account_config(code, parent_code, is_postable, is_system) values ('0102080501', '01020805', true, true)
+insert into clinic_finance.accounts(code, name, kind) values ('01020812', 'عهدة درج الاستقبال المستديمة', 'asset');
+insert into clinic_finance.account_config(code, parent_code, is_postable, is_system) values ('01020812', '010208', true, true)
   on conflict (code) do nothing;
 
 create table clinic_finance.drawer_floats (
@@ -40,7 +41,7 @@ create table clinic_finance.drawer_floats (
   created_at timestamptz not null default now(),
   updated_by uuid references public.admins(id), updated_at timestamptz);
 revoke all on clinic_finance.drawer_floats from public, anon, authenticated;
-insert into clinic_finance.drawer_floats(name, account_code, target, per_spend_max) values ('عهدة درج الاستقبال', '0102080501', 1000, 300);
+insert into clinic_finance.drawer_floats(name, account_code, target, per_spend_max) values ('عهدة درج الاستقبال', '01020812', 1000, 300);
 
 create table clinic_finance.float_moves (
   id uuid primary key default gen_random_uuid(),
@@ -447,7 +448,7 @@ begin
     insert into fl_result values ('16 receiver confirms', (select holder_id from clinic_finance.drawer_floats where id = fid) = rv_id, x::text);
   exception when others then insert into fl_result values ('16 receiver confirms', false, sqlerrm); end;
   -- 17 the float never touched the shift cash, cash cases or cash accounts
-  insert into fl_result values ('17 float outside the shift cash', clinic_finance.shift_cash(sh) = 0 and not clinic_finance.is_cash_account('0102080501')
+  insert into fl_result values ('17 float outside the shift cash', clinic_finance.shift_cash(sh) = 0 and not clinic_finance.is_cash_account('01020812')
      and not exists (select 1 from clinic_finance.cash_cases where shift_id = sh), 'shift cash ' || clinic_finance.shift_cash(sh));
 end $$;
 select step, case when ok then 'PASS' else 'FAIL' end result, detail from fl_result order by step;
