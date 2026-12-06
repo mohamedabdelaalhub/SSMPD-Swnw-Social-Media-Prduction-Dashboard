@@ -24,7 +24,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
     assert.equal(card(), null, 'no card for ' + a.role);
   }
   w.SSMPDAuth = { currentAdmin: { id: 'u1', role: 'super_admin', active: true } }; c.innerHTML = ''; w.SSMPDRenderAdmin.render(c); await tick(200);
-  assert.ok(card(), 'the card for the super admin'); assert.equal(card().previousElementSibling.id, 'admin-claude-controls', 'under the top cards');
+  assert.ok(card(), 'the card for the super admin'); assert.equal(card().nextElementSibling.id, 'admin-add-user', 'without the workspace: above «إضافة مستخدم»');
   assert.match(card().textContent, /مفاتيح الأجهزة.*مفتاح موبايل فيزيتا/);
   // confirm window: ✕ / رجوع / Esc
   const open = () => card().querySelector('[data-dk-open]').click();
