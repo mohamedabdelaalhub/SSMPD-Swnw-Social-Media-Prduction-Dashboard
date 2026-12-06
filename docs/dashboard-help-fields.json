@@ -2,9 +2,9 @@
   "coverage": {
     "version": "20261117-1",
     "definitions": 2312,
-    "labels": 1697,
+    "labels": 1700,
     "files": 202,
-    "groups": 1804
+    "groups": 1802
   },
   "fields": [
     {
@@ -18691,63 +18691,63 @@
     },
     {
       "file": "render-metaads.js",
-      "label": "الحساب",
+      "label": "دوّر على حملة",
       "name": "",
-      "kind": "label",
+      "kind": "aria",
       "forms": [],
       "tab": "metaads",
-      "article": "ledger-guide",
-      "text_sha256": "f1aa19ff08bf80a6e3e37b038edbc87f3983439caac252c950d5b4abe83efb6b"
+      "article": "metaads-screen",
+      "text_sha256": "0e0f487305d2f6833061e4047c1d8e3b3c86eef538153d640fc055a520dde7d4"
     },
     {
       "file": "render-metaads.js",
-      "label": "الحملة",
+      "label": "اكتب اسم الحملة…",
       "name": "",
-      "kind": "label",
+      "kind": "placeholder",
       "forms": [],
       "tab": "metaads",
-      "article": "ads-guide",
-      "text_sha256": "68fee8ad0210e6b84bebd1bb57bc0ad77ad4b9837e32c8bec53813807422aa91"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "التخصص",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "content",
-      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "الهدف (Objective)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "content-brief",
-      "text_sha256": "5dc84caab4ded7fb9057115ba33096145fe5455f593e41ccd5aa1fea9f18c7c5"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "الحالة",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "personal",
-      "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
+      "article": "metaads-screen",
+      "text_sha256": "0e0f487305d2f6833061e4047c1d8e3b3c86eef538153d640fc055a520dde7d4"
     },
     {
       "file": "render-metaads.js",
       "label": "من تاريخ البدء",
       "name": "",
-      "kind": "label",
+      "kind": "aria",
       "forms": [],
       "tab": "metaads",
       "article": "personal",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الإعلان أو الحملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الإعلان أو الحملة…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "توكن قراءة Meta",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "3f0507673ef1011aaf7199ce1aa468d3062d2106995974ad01f8e69214ef4701"
     },
     {
       "file": "render-metaads.js",
