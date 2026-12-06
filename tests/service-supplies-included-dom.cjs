@@ -1,5 +1,5 @@
 // ci:fast
-// «خدمة شاملة / غير شاملة الأدوية والمستلزمات» (owner 2026-12-06; mig 20261206610000): assets/js/reception/reception-supplies-mode.js +
+// «خدمة شاملة / غير شاملة الأدوية والمستلزمات» (owner 2026-12-06; mig 20261206650000): assets/js/reception/reception-supplies-mode.js +
 // the finance inbox case (today/today-review-inbox.js, source 'supplies_mode'). Rule 9: each button pressed by the role that uses it —
 // RECEPTION asks «شاملة» in the execute window; the ACCOUNTANT switches a service in «الأدوية والمستلزمات (شاملة / غير شاملة)»;
 // the FINANCIAL MANAGER approves / rejects in «للمراجعة النهاردة». Rule 10: ✕ / رجوع. Rule 12: the service list has type-to-search.

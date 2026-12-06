@@ -1,5 +1,5 @@
 /* «خدمة شاملة / غير شاملة الأدوية والمستلزمات» (owner 2026-12-06 «ابدأ» on docs/ui-references/mockups/service-supplies-included.html).
-   Server: public.clinic_reception_supplies_mode (20261206610000).
+   Server: public.clinic_reception_supplies_mode (20261206650000).
    * Execute window (reception-services.js «تنفيذ»): SSMPDSuppliesMode.attach(root, context, order) shows the service's mode:
      «غير شاملة» (default — supplies billed at the stock sale price) / «شاملة» (from the accounts) / the per-visit request state,
      and «اطلب «شاملة» حسب لايحة المريض» → reason (the price list) → «ابعت للمدير المالي». Until approved the service is billed

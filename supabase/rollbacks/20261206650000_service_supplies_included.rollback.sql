@@ -1,4 +1,4 @@
--- Rollback of 20261206610000_service_supplies_included.sql: the billing rule goes back to the 20261125200000 text (item flag + per-service
+-- Rollback of 20261206650000_service_supplies_included.sql: the billing rule goes back to the 20261125200000 text (item flag + per-service
 -- exception only), the wrappers are removed and the previous functions put back; the column and the requests table go.
 -- Invoices already written with «شاملة الأدوية والمستلزمات …» keep their text (they are issued documents).
 begin;

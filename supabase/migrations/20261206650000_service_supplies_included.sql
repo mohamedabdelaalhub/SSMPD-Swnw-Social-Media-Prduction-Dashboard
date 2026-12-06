@@ -23,7 +23,7 @@
 -- public.clinic_reception_visit_supplies → clinic_reception.visit_supplies_before_supplies_mode;
 -- clinic_reception.visit_missing_billable → clinic_reception.visit_missing_billable_before_supplies_mode;
 -- public.clinic_review_inbox → clinic_reception.review_inbox_before_supplies_mode. item_billable's previous text is restored by the rollback.
--- Nothing existing is removed. Rollback: supabase/rollbacks/20261206610000_service_supplies_included.rollback.sql
+-- Nothing existing is removed. Rollback: supabase/rollbacks/20261206650000_service_supplies_included.rollback.sql
 -- Live dry-run (rolled back): tests/service-supplies-included-live-rollback.sql
 begin;
 set local lock_timeout = '5s';

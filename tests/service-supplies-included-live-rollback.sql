@@ -1,4 +1,4 @@
--- Live dry-run (rolled back) of 20261206610000_service_supplies_included.sql: the migration body verbatim, then on the LIVE workspace:
+-- Live dry-run (rolled back) of 20261206650000_service_supplies_included.sql: the migration body verbatim, then on the LIVE workspace:
 --   0. INFO (not a check): how many active services have supplies that will now be CHARGED by default («غير شاملة»), and how many items;
 --   1. an accountant lists the services and marks a real service with supplies «شاملة»; a PLAIN reception account is refused;
 --   2. the rule on that service's real items: «غير شاملة» → billed when the item has a sale price; «شاملة» → the item's own flag;
