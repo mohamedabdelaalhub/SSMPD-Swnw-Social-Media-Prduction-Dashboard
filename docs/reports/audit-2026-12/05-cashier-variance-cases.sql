@@ -2,7 +2,7 @@
 -- Per shift Nov 1 – Dec 5: handover count vs expected, the report's difference, the cash case and its status, cash moved out during the shift.
 select a.name, r.id, f.status, f.opened_at, f.ended_at, f.closed_at, f.end_expected, f.end_counted, f.end_counted - f.end_expected end_diff,
        r.expected r_expected, r.counted r_counted, r.difference r_diff, c.difference case_diff, c.status case_status, c.decision,
-       (select count(*) from clinic_finance.treasury_transfers t where t.shift_id = f.id) transfers_n
+       (select count(*) || ' / ' || coalesce(sum(t.amount),0) || ' ' || coalesce(string_agg(distinct t.status, ','),'') from clinic_finance.treasury_transfers t where t.from_shift = f.id) transfers_out
   from clinic_reception.shifts r join clinic_reception.workspaces w on w.id = r.workspace_id and w.mode = 'live'
   join clinic_finance.shifts f on f.id = r.finance_shift_id left join public.admins a on a.id = r.cashier_id
   left join clinic_finance.cash_cases c on c.shift_id = f.id
