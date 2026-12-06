@@ -1,9 +1,10 @@
 -- Live dry-run of 20261206213100_masa_archive_money_scope.sql in ONE transaction that ends in ROLLBACK (nothing persists,
 -- the lookup-log rows written by the calls are rolled back too). The migration body is copied here verbatim
 -- (tests/masa-archive-money-scope-sql.cjs checks it). Then on the live server, for a Masa patient that has invoices with amounts:
---   1) customer service (money_scope 'none') opens the file: money_hidden = true, no net/discount/paid/remaining on any invoice,
+--   1) customer service (money_scope 'none'; a real primary-role customer_service user, else an active no-money user switched to
+--      customer_service inside this rolled-back transaction) opens the file: money_hidden = true, no net/discount/paid/remaining on any invoice,
 --      no amount on any receipt, bookings/invoices/receipts counts unchanged;
---   2) reception (Mazen, admin f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb) opens the same file: amounts present, no money_hidden;
+--   2) an active reception user opens the same file: amounts present, no money_hidden;
 --   3) the kept old body is not executable by clients.
 -- Prints step | PASS/FAIL | detail. Run: psql -v ON_ERROR_STOP=1 -f tests/masa-archive-money-scope-live-rollback.sql
 begin;
@@ -41,11 +42,28 @@ grant execute on function public.masa_archive_lookup(jsonb) to authenticated;
 notify pgrst, 'reload schema';
 
 create temp table mm_result(step text, ok boolean, detail text) on commit drop;
-do $$ declare cs uuid; rc uuid; src text; pid text; arg jsonb; a jsonb; b jsonb;
+do $$ declare cs uuid; rc uuid; src text; pid text; arg jsonb; a jsonb; b jsonb; csid uuid; how text := 'real customer_service user';
 begin
-  select coalesce(user_id, id) into cs from public.admins where active and role = 'customer_service' order by id limit 1;
-  select coalesce(user_id, id) into rc from public.admins where id = 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb' or user_id = 'f0891d2c-44b5-4dd8-80e0-8035f2e4b5eb' limit 1;
-  if cs is null or rc is null then raise exception 'customer_service / reception user missing'; end if;
+  -- customer service whose money_scope() is 'none': primary role customer_service (the lookup gate reads the primary role) and no
+  -- reception / money role as an extra role.
+  select a.id into csid from public.admins a where a.active and a.user_id is not null and a.role = 'customer_service'
+     and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id
+                      and r.role in ('reception','super_admin','general_manager','financial_manager','accountant'))
+   order by a.id limit 1;
+  if csid is null then
+    -- none on live: make a no-money active user customer service INSIDE this rolled-back transaction (nothing persists)
+    select a.id into csid from public.admins a where a.active and a.user_id is not null
+       and a.role not in ('reception','super_admin','general_manager','financial_manager','accountant')
+       and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id
+                        and r.role in ('reception','super_admin','general_manager','financial_manager','accountant'))
+     order by a.id limit 1;
+    if csid is null then raise exception 'no active user without money roles found'; end if;
+    update public.admins set role = 'customer_service' where id = csid;
+    how := 'simulated: an active no-money user set to customer_service inside this transaction (rolled back)';
+  end if;
+  select user_id into cs from public.admins where id = csid;
+  select a.user_id into rc from public.admins a where a.active and a.user_id is not null and a.role = 'reception' order by a.id limit 1;
+  if rc is null then raise exception 'no active reception user'; end if;
   select m.source, m.masa_patient_id into src, pid
     from clinic_finance.masa_invoices i
     join clinic_reception.masa_patients m on m.masa_patient_id = i.masa_patient_id and (m.source = 'old') = (i.masa_invoice_id like 'old:%')
@@ -63,7 +81,7 @@ begin
     coalesce((a->>'money_hidden')::boolean, false) and jsonb_array_length(a->'invoices') > 0
       and not exists (select 1 from jsonb_array_elements(a->'invoices') e where e ?| array['net','discount','paid','remaining'])
       and not exists (select 1 from jsonb_array_elements(a->'receipts') e where e ? 'amount'),
-    'money_scope=none; invoices ' || jsonb_array_length(a->'invoices') || ', receipts ' || jsonb_array_length(a->'receipts') || ', bookings ' || jsonb_array_length(a->'bookings')
+    how || '; money_scope=none; invoices ' || jsonb_array_length(a->'invoices') || ', receipts ' || jsonb_array_length(a->'receipts') || ', bookings ' || jsonb_array_length(a->'bookings')
       || ' | first invoice: ' || coalesce((a->'invoices'->0)::text, '-'));
 
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rc, 'role', 'authenticated')::text, true);
