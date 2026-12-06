@@ -1,0 +1,38 @@
+/* «عهدة درج الاستقبال» — reception-drawer-float.js (card + modals) and finance-drawer-float.js (accounting tab). Calm tones. */
+.rdf-card{background:#fff;border:0;border-radius:20px;padding:16px;display:grid;gap:12px;margin:0 0 12px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06)}
+.rdf-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.rdf-head h4{margin:0;color:#16212E;font-size:16px}
+.rdf-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rdf-k div{background:#F6F7F9;border-radius:14px;padding:8px 10px;font-size:12px;color:#4A5261}.rdf-k b{display:block;font-size:20px;color:#16212E}
+.rdf-note{margin:0;font-size:12px;color:#4A5261;line-height:1.8}
+.rdf-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rdf-wait{font-size:12px;color:#B8410F;background:#FEF1EB;border-radius:999px;padding:4px 10px}
+.rdf-inc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#EEF2FB;border-radius:14px;padding:10px 12px;font-size:13px}
+.rdf-inc span{flex:1 1 220px}.rdf-bad{color:#D0402A;font-style:normal}
+.rdf-list{list-style:none;margin:0;padding:0;display:grid}
+.rdf-list li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;border-top:1px solid #F1F3F6;padding:6px 0}
+.rdf-list li span{display:grid}.rdf-list small{font-size:12px;color:#8A919C}
+.rdf-src{margin:0;font-size:13px;border-radius:12px;padding:10px 12px;background:#F6F7F9;color:#4A5261}
+.rdf-src[data-k=shift],.rdf-src[data-k=ok]{background:#EEF2FB;color:#0F369D}
+.rdf-src[data-k=float]{background:var(--c-positive-tint,#E0F5F7);color:#16212E}
+.rdf-src[data-k=none],.rdf-src[data-k=bad]{background:#FEF1EB;color:#B8410F}
+.rdf-den{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.rdf-den label{display:grid;gap:4px;font-size:12px}
+.dfl{display:grid;gap:16px}
+.dfl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dfl-tile{background:#F6F7F9;border-radius:14px;padding:14px;display:grid;gap:2px}
+.dfl-tile small,.dfl-tile span{font-size:12px;color:#4A5261}.dfl-tile b{font-size:24px;color:#16212E}
+.dfl-pend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#FEF1EB;border-radius:14px;padding:12px}
+.dfl-pend>div{flex:1 1 260px;display:grid}.dfl-pend small{font-size:12px;color:#4A5261}
+.dfl-muted{font-size:12px;color:#8A919C}
+.dfl-actions{display:flex;gap:8px}
+.dfl-period,.dfl-setup{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.dfl-period label,.dfl-setup label{display:grid;gap:4px;font-size:12px}
+.dfl-setup{background:#F6F7F9;border-radius:14px;padding:12px}
+.dfl-st{font-size:12px;border-radius:999px;padding:2px 10px;background:#F6F7F9;white-space:nowrap}
+.dfl-st.is-ok{background:var(--c-positive-tint,#E0F5F7)}.dfl-st.is-warn{background:#FEF1EB;color:#B8410F}.dfl-st.is-bad{background:#FBEDEA;color:#D0402A}
+.dfl-act{white-space:nowrap}
+.dfl-modal .dfl-form{display:grid;gap:10px;padding:12px 16px}
+.dfl-modal .dfl-form label{display:grid;gap:4px}.dfl-modal footer{display:flex;gap:8px;justify-content:flex-end}
+.dfl-err{color:#D0402A;margin:0;min-height:1em}
+@media (max-width:700px){.dfl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.rdf-k b{font-size:16px}}

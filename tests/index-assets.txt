@@ -25,6 +25,7 @@ assets/css/dashboard-help.css
 assets/css/dashboard-theme.css
 assets/css/design-editor.css
 assets/css/doctor-contracts-ui.css
+assets/css/drawer-float.css
 assets/css/drawer-requests.css
 assets/css/employee-debt.css
 assets/css/employee-performance.css
@@ -243,6 +244,7 @@ assets/js/finance/finance-doctor-accounts.js
 assets/js/finance/finance-doctor-dues.js
 assets/js/finance/finance-doctor-payout.js
 assets/js/finance/finance-doctors.js
+assets/js/finance/finance-drawer-float.js
 assets/js/finance/finance-expenses-claims.js
 assets/js/finance/finance-instapay-deposits.js
 assets/js/finance/finance-labels.js
@@ -390,6 +392,7 @@ assets/js/reception/reception-controls.js
 assets/js/reception/reception-day-capacity.js
 assets/js/reception/reception-decision-notices.js
 assets/js/reception/reception-doctor-payout.js
+assets/js/reception/reception-drawer-float.js
 assets/js/reception/reception-drawer.js
 assets/js/reception/reception-empty-visit.js
 assets/js/reception/reception-execute-all.js
