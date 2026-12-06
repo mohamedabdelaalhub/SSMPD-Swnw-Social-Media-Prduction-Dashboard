@@ -100,7 +100,10 @@
       '<label>السبب (إجباري لو شلت حالة أو قللت المبلغ)<input type="text" maxlength="300" data-dp-reason placeholder="مثلاً: الدكتور هيستلم الباقي بكرة"></label>' +
       '<p class="dp-muted">مينفعش أكتر من المحسوب. الطلب بيروح للي بيعتمد، وهو شايف التعديل والسبب.</p></div></section>';
   }
-  function reviewNote(p) {
+  /* «عهدة درج الاستقبال» (owner 2026-12-06): when the shift's cash cannot pay, the approval pays from the float envelope */
+    function paySource(p) { var s = p && p.pay_source; if (s === "float") return '<p class="dp-note" data-dp-source="float">كاش الوردية مش كفاية — الاعتماد هيصرف من <b>عهدة الدرج</b> (الاستقبال يدفع من ظرف العهدة).</p>';
+      if (s === "none") return '<p class="dp-note dp-warn" data-dp-source="none">كاش الوردية والعهدة مش كفاية للمبلغ ده — عدّل المبلغ أو اطلب تعويض العهدة الأول.</p>'; return ""; }
+    function reviewNote(p) {
     var v = p && p.reception_review; if (!v) return "";
     return '<p class="dp-note dp-rv-note" data-dp-rv-note>الاستقبال عدّل الطلب: المحسوب ' + money(v.computed_full) + (v.removed && v.removed.length ? " — شال " + v.removed.length + " حالة (" + v.removed.map(function (x) { return esc(x.description || x.reference); }).join("، ") + ")" : "") +
       " — طلب " + money(v.requested_gross) + " · السبب: " + esc(v.note) + "</p>";
@@ -123,7 +126,7 @@
       html += '<div class="dp-actions">' + actions + "</div>";
       var done = (r.payouts || []).filter(function (p) { return p.status === "approved"; });
       if (done.length) html += '<h3 class="dp-h">الصرف اللي اتعمل</h3><ul class="dp-list">' + done.map(function (p) {
-        return '<li><div><b>' + money(p.gross) + "</b> · " + esc(when(p.reviewed_at)) + (p.handed_at ? ' · <span class="dp-ok">اتسلّم</span>' : ' · <span class="dp-warn">لسه ما اتسلّمش</span>') + "</div><div class=\"dp-row-actions\">" +
+        return '<li><div><b>' + money(p.gross) + "</b> · " + esc(when(p.reviewed_at)) + (p.handed_at ? ' · <span class="dp-ok">اتسلّم</span>' : ' · <span class="dp-warn">لسه ما اتسلّمش</span>') + (p.paid_from === "float" ? ' · <span class="dp-warn" data-dp-float>من ظرف العهدة</span>' : "") + "</div><div class=\"dp-row-actions\">" +
           '<button type="button" class="btn btn-sm" data-dp-print="' + esc(p.id) + '">طباعة الإيصال</button>' +
           (p.handed_at ? (p.receipt_path ? '<button type="button" class="btn btn-sm" data-dp-view="' + esc(p.receipt_path) + '">عرض الإيصال الممضي</button>' : (w.SSMPDUploadBox ? '<button type="button" class="btn btn-sm dp-upload" data-dp-upbox="' + esc(p.id) + '">رفع الإيصال الممضي (اختياري)</button>' : '<label class="btn btn-sm dp-upload">رفع الإيصال الممضي (اختياري)<input type="file" accept="image/*,application/pdf" data-dp-upload="' + esc(p.id) + '" hidden></label>')) : "") + "</div></li>";
       }).join("") + "</ul>";
@@ -218,7 +221,7 @@
       if (!items.length) { m.body.innerHTML = '<p class="dp-muted">مفيش طلبات معلّقة.</p>'; return; }
       m.body.innerHTML = items.map(function (p) {
         return '<article class="dp-card" data-dp-item="' + esc(p.id) + '"><header><h3>' + esc(p.doctor_name) + '</h3><strong>' + money(p.gross) + "</strong></header>" +
-          '<p class="dp-muted">طلبه ' + esc(p.requested_by) + " — " + esc(when(p.created_at)) + "</p>" + reviewNote(p) +
+          '<p class="dp-muted">طلبه ' + esc(p.requested_by) + " — " + esc(when(p.created_at)) + "</p>" + reviewNote(p) + paySource(p) +
           '<details class="dp-details"><summary>التفاصيل (' + (p.invoices || []).length + " حالة)</summary>" + invoiceTable(p.invoices) + "</details>" +
           '<div class="dp-approve"><label>المبلغ<input type="number" min="0.01" step="0.01" value="' + esc(p.gross) + '" data-dp-gross></label><label>ملاحظة / سبب التعديل أو الرفض<input type="text" maxlength="200" data-dp-note></label></div>' +
           '<div class="dp-actions"><button type="button" class="btn btn-primary dp-ok-btn" data-dp-approve>اعتماد الصرف</button><button type="button" class="btn dp-reject" data-dp-reject>رفض</button></div></article>';

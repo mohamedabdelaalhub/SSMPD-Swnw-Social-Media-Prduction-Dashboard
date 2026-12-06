@@ -24,8 +24,8 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
   if(a==='board')return {data:{approver:isApprover,doctors:[row(),{provider_id:'d2',name:'د. سارة',linked:true,state:'ready',payable:100}]},error:null};
   if(a==='detail')return {data:Object.assign(row(),{invoices:S.state==='ready'?inv:[],payouts:S.payouts}),error:null};
   if(a==='request'){const q={id:'q1',status:'pending',gross:p.gross||500,reception_review:p.note?{computed_full:500,kept:300,requested_gross:p.gross||300,removed:[{invoice_id:'i2',reference:'B-2',description:'كشف'}],note:p.note}:undefined,requested_by:'Rec',created_at:new Date().toISOString(),invoices:inv,doctor_name:'د. رامي',reference:'صرف استقبال — د. رامي'};S.state='pending';S.pending={id:'q1',gross:500};S.payouts=[q];S.payable=0;pend=[q];return {data:q,error:null};}
-  if(a==='pending_list')return {data:{approver:isApprover,items:pend},error:null};
-  if(a==='approve'){if(p.gross&&!p.note)return {data:null,error:{message:'اكتب سبب تعديل المبلغ'}};Object.assign(S.payouts[0],{status:'approved',gross:p.gross||500,reviewed_by:'المدير المالي',reviewed_at:new Date().toISOString(),adjust_note:p.gross?p.note:null});S.state='approved';S.pending=null;S.approved={id:'q1'};pend=[];return {data:S.payouts[0],error:null};}
+  if(a==='pending_list')return {data:{approver:isApprover,items:pend.map(x=>Object.assign({pay_source:'float'},x))},error:null};/* drawer float 2026-12-06: shift cash short → the approval pays from the float */
+  if(a==='approve'){if(p.gross&&!p.note)return {data:null,error:{message:'اكتب سبب تعديل المبلغ'}};Object.assign(S.payouts[0],{paid_from:'float',status:'approved',gross:p.gross||500,reviewed_by:'المدير المالي',reviewed_at:new Date().toISOString(),adjust_note:p.gross?p.note:null});S.state='approved';S.pending=null;S.approved={id:'q1'};pend=[];return {data:S.payouts[0],error:null};}
   if(a==='handover'){S.payouts[0].handed_at=new Date().toISOString();S.state='paid';S.approved=null;S.paid_today=S.payouts[0].gross;return {data:S.payouts[0],error:null};}
   if(a==='receipt'){S.payouts[0].receipt_path=p.path;uploaded.push(p.path);return {data:S.payouts[0],error:null};}
   return {data:null,error:{message:'?'}};},
@@ -67,7 +67,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
  isApprover=true;w.SSMPDDoctorPayout._poll();await tick(40);
  assert(q('[data-dp-badge]'),'badge for approvers');assert(/1/.test(q('[data-dp-badge] b').textContent));
  q('[data-dp-badge]').click();await tick(40);
- const card=q('[data-dp-item="q1"]');assert(/الدكتور هيستلم الباقي بكرة/.test(card.querySelector('[data-dp-rv-note]').textContent),'the approver sees the reason and the removed case');card.querySelector('[data-dp-gross]').value='450';card.querySelector('[data-dp-approve]').click();await tick(40);
+ const card=q('[data-dp-item="q1"]');assert(card.querySelector('[data-dp-source="float"]')&&/عهدة الدرج/.test(card.querySelector('[data-dp-source="float"]').textContent),'the approver sees the payout will come from the drawer float');assert(/الدكتور هيستلم الباقي بكرة/.test(card.querySelector('[data-dp-rv-note]').textContent),'the approver sees the reason and the removed case');card.querySelector('[data-dp-gross]').value='450';card.querySelector('[data-dp-approve]').click();await tick(40);
  assert(calls.some(c=>c[1]==='approve'&&c[2].gross===450&&c[2].note===''),'sent the changed amount');
  card.querySelector('[data-dp-note]').value='خصم سلفة';card.querySelector('[data-dp-approve]').click();await tick(60);
  assert(calls.some(c=>c[1]==='approve'&&c[2].note==='خصم سلفة'));assert.equal(q('[data-dp-badge]'),null,'badge gone when nothing pending');
@@ -76,6 +76,7 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
  // reception: print the receipt, hand over → «تم الصرف», optional receipt upload later
  pill('d1').click();await tick(40);
  q('[data-dp-modal] [data-dp-print]').click();assert(/إيصال استلام مستحقات طبيب/.test(printed)&&/450/.test(printed)&&/توقيع الطبيب/.test(printed)&&/swnw-official-letterhead/.test(printed),'printable receipt on the letterhead (owner 2026-11-19)');
+ assert(q('[data-dp-float]')&&/ظرف العهدة/.test(q('[data-dp-float]').textContent),'reception sees «من ظرف العهدة» before handing the cash');
  q('[data-dp-hand]').click();await tick(60);
  assert.equal(w.document.querySelector('.toast')&&w.document.querySelector('.toast').textContent,'تم الصرف','the confirmation shows after «تم الصرف»');assert.equal(calls.filter(c=>c[1]==='handover').length,1,'handover sent once');
  assert.equal(pill('d1').textContent,'✓ تم الصرف');assert(pill('d1').classList.contains('is-paid'),'green');
