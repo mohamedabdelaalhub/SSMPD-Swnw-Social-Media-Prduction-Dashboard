@@ -25,7 +25,7 @@ function ledger(d,h){var b=h.btn,e=h.esc,m=h.money,trial=d.trial||[],entries=d.e
  zero=function(a){return !num(a.opening)&&!num(a.debit)&&!num(a.credit)&&!num(a.balance);},
  dr=trial.reduce(function(s,a){return s+num(a.debit);},0),cr=trial.reduce(function(s,a){return s+num(a.credit);},0),diff=Math.round((dr-cr)*100)/100,zeros=trial.filter(zero).length,
  L=window.SSMPDFinanceLabels;
- var html='<div class="fc-actions le-top">'+b('manual-new','','إضافة قيد')+b('ledger-drafts','','المسودات والمراجعة')+b('ledger-chart','','الشجرة المحاسبية')+'</div>'+
+ var html=(d.can_review?'<div class="fc-actions le-top">'+b('manual-new','','إضافة قيد')+b('ledger-drafts','','المسودات والمراجعة')+b('ledger-chart','','الشجرة المحاسبية')+'</div>':'<p class="le-readonly" data-le-readonly>عرض بس — الإضافة والتصحيح للمدير المالي.</p>')+
  '<details class="le-how"><summary>إزاي بيشتغل؟</summary><p>كل عملية في الخزينة أو الفواتير بتعمل قيد لوحدها (مكتوب جنبه «تلقائي»).</p><p>القيد اليدوي بيستنى اعتماد شخص تاني قبل ما يدخل الميزان.</p><p>الميزان لازم إجمالي المدين فيه يساوي إجمالي الدائن — لو مش متساويين بيظهر الفرق بالأحمر.</p></details>'+
  '<section class="le-card le-trial-card"><header class="le-head"><h4>ميزان المراجعة</h4><span class="le-bal '+(diff?'is-bad':'is-ok')+'" data-le-balance>'+(diff?'فيه فرق '+m(Math.abs(diff))+' — راجع القيود':'متوازن ✓')+'</span>'+(zeros?'<label class="le-zero"><input type="checkbox" data-le-zero> إظهار الحسابات الصفرية ('+zeros+')</label>':'')+'</header>'+
  '<div class="le-scroll"><table class="le-trial"><thead><tr><th>الحساب</th><th>أول الفترة</th><th>مدين</th><th>دائن</th><th>آخر الفترة</th></tr></thead><tbody>'+
