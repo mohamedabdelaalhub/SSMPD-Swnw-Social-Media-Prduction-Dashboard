@@ -54,6 +54,7 @@ assets/css/hr-look.css
 assets/css/hr-mission.css
 assets/css/hr-nav-groups.css
 assets/css/hr-people-list.css
+assets/css/hr-phone-attendance.css
 assets/css/hr-presence.css
 assets/css/hr-work-schedule.css
 assets/css/i18n.css
@@ -292,6 +293,7 @@ assets/js/hr/hr-offboarding.js
 assets/js/hr/hr-overtime.js
 assets/js/hr/hr-payroll-workspace.js
 assets/js/hr/hr-people-list.js
+assets/js/hr/hr-phone-attendance.js
 assets/js/hr/hr-presence.js
 assets/js/hr/hr-shift-swaps.js
 assets/js/hr/hr-shifts.js
