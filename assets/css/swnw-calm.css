@@ -1,0 +1,64 @@
+/* «ستايل سونو الهادي» (Swnw Calm) — shared tokens + small building blocks.
+   Owner 2026-12-06: approved the design system (mockup docs/ui-references/mockups/swnw-calm-design-system.html)
+   and asked to apply it to the four social screens first. Reference: docs/SWNW-CALM-STYLE.md.
+   Presentation only. Screens opt in by putting the class «calm» on their root element; nothing here touches
+   an element outside a «.calm» root, so every other screen stays exactly as it is. */
+:root{
+  --calm-canvas:#EEF0F3; --calm-surface:#FFFFFF; --calm-sunk:#F6F7F9;
+  --calm-ink:#16212E; --calm-ink-2:#4A5261; --calm-ink-3:#8A919C; --calm-ink-4:#B8BDC6;
+  --calm-line:#E9ECF1; --calm-line-2:#F1F3F6;
+  --calm-blue:#0F369D; --calm-blue-hover:#0B2A7D; --calm-blue-tint:#EEF2FB; --calm-blue-soft:#D9E2F6;
+  --calm-orange:#F15A22; --calm-orange-tint:#FEF1EB; --calm-orange-ink:#B8410F;
+  --calm-green:#2F7D5C; --calm-green-tint:#EAF4EF; --calm-green-bright:#34B27B;
+  --calm-red:#D0402A; --calm-red-tint:#FBEDEA;
+  --calm-violet:#5B3E96; --calm-violet-tint:#F1ECF8;
+  --calm-r-card:20px; --calm-r-inner:14px; --calm-r-ctl:12px; --calm-r-pill:999px;
+  --calm-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --calm-shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+  --calm-ease:cubic-bezier(.22,1,.36,1);
+}
+@media screen{
+  /* page canvas behind a calm screen */
+  #view-container:has(> .calm), #view-container:has(> * > .calm){background:var(--calm-canvas)}
+  .calm{color:var(--calm-ink);font-variant-numeric:tabular-nums}
+  /* surfaces */
+  .calm .calm-card{background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+  .calm .calm-sunk{background:var(--calm-sunk);border-radius:var(--calm-r-inner)}
+  /* buttons */
+  .calm .calm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--calm-r-ctl);font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent;transition:transform .12s var(--calm-ease),background .18s var(--calm-ease),box-shadow .18s var(--calm-ease)}
+  .calm .calm-btn:active{transform:scale(.97)}
+  .calm .calm-btn.primary{background:var(--calm-blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+  .calm .calm-btn.primary:hover{background:var(--calm-blue-hover)}
+  .calm .calm-btn.dark{background:var(--calm-ink);color:#fff}
+  .calm .calm-btn.outline{background:#fff;color:var(--calm-ink);border-color:var(--calm-line);box-shadow:0 1px 2px rgba(22,33,46,.04)}
+  .calm .calm-btn.soft{background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-btn.quiet{background:none;color:var(--calm-ink-3);font-weight:400}
+  .calm .calm-btn.danger{background:#fff;color:var(--calm-red);border-color:#F3D3CD}
+  .calm .calm-btn[disabled]{background:var(--calm-line-2);color:var(--calm-ink-4);box-shadow:none;cursor:not-allowed}
+  .calm .calm-icon-btn{width:40px;height:40px;border-radius:var(--calm-r-ctl);display:inline-grid;place-items:center;background:var(--calm-sunk);color:var(--calm-ink-2);border:0}
+  .calm .calm-icon-btn:hover{background:var(--calm-line);color:var(--calm-ink)}
+  /* halo icon: line icon inside a light circle in the meaning colour */
+  .calm .calm-halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-halo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .calm .calm-halo.green{background:var(--calm-green-tint);color:var(--calm-green)}
+  .calm .calm-halo.orange{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+  .calm .calm-halo.red{background:var(--calm-red-tint);color:var(--calm-red)}
+  .calm .calm-halo.violet{background:var(--calm-violet-tint);color:var(--calm-violet)}
+  .calm .calm-halo.grey{background:var(--calm-sunk);color:var(--calm-ink-2)}
+  /* status pill: one word, one colour */
+  .calm .calm-status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--calm-r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--calm-sunk);color:var(--calm-ink-2)}
+  .calm .calm-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .calm .calm-status.blue{background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-status.green{background:var(--calm-green-tint);color:var(--calm-green)}
+  .calm .calm-status.orange{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+  .calm .calm-status.red{background:var(--calm-red-tint);color:var(--calm-red)}
+  /* fields */
+  .calm .calm-input{height:44px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:#fff;padding:0 14px;font:inherit;color:var(--calm-ink)}
+  .calm .calm-input:focus{outline:0;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+  .calm .calm-search{height:44px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);border:1px solid transparent;display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--calm-ink-3)}
+  .calm .calm-search:focus-within{background:#fff;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+  /* focus */
+  .calm :focus-visible{outline:2px solid var(--calm-orange);outline-offset:2px}
+}
+@media (prefers-reduced-motion:reduce){.calm *{transition:none!important}}
+@media print{.calm .calm-card{box-shadow:none;border:1px solid #ddd}}
