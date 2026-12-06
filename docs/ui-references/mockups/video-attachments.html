@@ -63,6 +63,7 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .thumb .play svg{width:12px;height:12px;fill:currentColor;stroke:none;margin-inline-end:-2px}
 .thumb .dur{position:absolute;bottom:3px;left:3px;font-size:10px;background:rgba(22,33,46,.75);padding:0 5px;border-radius:6px;line-height:16px}
 .t-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ext{font-weight:400;color:var(--ink-3)}
 .t-name{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-meta{font-size:12px;color:var(--ink-3);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar{height:6px;border-radius:99px;background:var(--line-2);overflow:hidden}
@@ -135,13 +136,15 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
     check:'<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>'
   };
   function n(t){return '<span class="num">'+t+'</span>';}
+  // اسم الملف: الاسم العربي في <bdi> والامتداد في <bdi dir="ltr"> لوحده، علشان «صورة الجهاز.jpg» ماتتقلبش (نفس الدالة هتتعمل في البناء الحقيقي).
+  function fname(f){var i=f.lastIndexOf('.');if(i<=0)return '<bdi>'+f+'</bdi>';return '<bdi>'+f.slice(0,i)+'</bdi><bdi dir="ltr" class="ext">'+f.slice(i)+'</bdi>';}
   function thumb(kind,dur){
     if(kind==='img'||kind==='img2')return '<div class="thumb '+kind+'">'+I.img+'</div>';
     return '<div class="thumb '+kind+'"><span class="play">'+I.play+'</span><span class="dur num">'+dur+'</span></div>';
   }
   // tile(o): {k:'img'|'vid', name, meta, state:'done'|'up'|'fail'|'saved', pct, warn, dur}
   function tile(o){
-    var right='',body='<span class="t-name">'+o.name+'</span>';
+    var right='',body='<span class="t-name">'+fname(o.name)+'</span>';
     if(o.state==='up'){
       body+='<div class="bar"><i style="width:'+o.pct+'%"></i></div><span class="t-meta">'+n(o.pct+'%')+' · '+o.meta+'</span>'+(o.warn?'<span class="t-act"><span class="pill orange">'+I.wifi+'الفيديو كبير — يفضّل واي فاي</span></span>':'');
       right='<button class="x" aria-label="إلغاء الرفع">'+I.x+'</button>';
@@ -208,13 +211,13 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
     html=newModal({t:[tile(c(img1,{state:'done'})),tile(c(vidBig,{state:'fail'}))]},{t:[tile(c(img2,{state:'done'}))]},
       '<div class="note info">'+I.info+'<span>المادة اتحفظت. الملف ده بس اللي محتاج يترفع تاني — دوس «جرّب تاني».</span></div>','');
   }else if(st==='error'){
-    html=newModal({t:[tile(c(img1,{state:'pending'}))],e:'<div class="note err">'+I.warn+'<span>الفيديو «جولة طويلة.mp4» مدته '+n('1:34')+' — الحد دقيقة. قصّه وارفعه تاني.</span></div>'},
-      {t:[],e:'<div class="note err">'+I.warn+'<span>الملف «عرض سعر.pdf» مش صورة ولا فيديو — المسموح صور JPG أو PNG أو WebP، أو فيديو MP4 أو MOV.</span></div><div class="note err">'+I.warn+'<span>الفيديو «حفلة الافتتاح.mov» حجمه '+n('72 MB')+' — الحد '+n('50MB')+'.</span></div>'},'','');
+    html=newModal({t:[tile(c(img1,{state:'pending'}))],e:'<div class="note err">'+I.warn+'<span>الفيديو «'+fname('جولة طويلة.mp4')+'» مدته '+n('1:34')+' — الحد دقيقة. قصّه وارفعه تاني.</span></div>'},
+      {t:[],e:'<div class="note err">'+I.warn+'<span>الملف «'+fname('عرض سعر.pdf')+'» مش صورة ولا فيديو — المسموح صور JPG أو PNG أو WebP، أو فيديو MP4 أو MOV.</span></div><div class="note err">'+I.warn+'<span>الفيديو «'+fname('حفلة الافتتاح.mov')+'» حجمه '+n('72 MB')+' — الحد '+n('50MB')+'.</span></div>'},'','');
   }else{
     html=itemModal();
     if(st==='player'){
       html+='<div class="scrim"><div class="player" role="dialog" aria-label="تشغيل الفيديو">'+
-        '<div class="p-head"><span class="halo">'+I.play.replace('<svg','<svg style="fill:currentColor;stroke:none;width:14px;height:14px"')+'</span><b>جهاز العلاج الطبيعي.mp4</b><button class="ibtn" aria-label="قفل">'+I.x+'</button></div>'+
+        '<div class="p-head"><span class="halo">'+I.play.replace('<svg','<svg style="fill:currentColor;stroke:none;width:14px;height:14px"')+'</span><b>'+fname('جهاز العلاج الطبيعي.mp4')+'</b><button class="ibtn" aria-label="قفل">'+I.x+'</button></div>'+
         '<div class="video"><span class="bigplay">'+I.play+'</span><div class="ctrl"><span class="num">0:14</span><span class="track"><i></i></span><span class="num">0:42</span></div></div>'+
         '<div class="p-foot"><span>'+n('18.6 MB')+' · '+n('0:42')+' · رفعته مروة — '+n('6')+' ديسمبر</span><span class="sp"></span><button class="sbtn soft">فتح في تاب جديد</button></div>'+
       '</div></div>';
