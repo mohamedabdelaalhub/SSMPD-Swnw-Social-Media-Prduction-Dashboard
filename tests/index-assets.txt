@@ -418,6 +418,7 @@ assets/js/reception/reception-shift-guard.js
 assets/js/reception/reception-shift-reminder.js
 assets/js/reception/reception-shifts-view.js
 assets/js/reception/reception-vezeeta-paste.js
+assets/js/reception/reception-vezeeta-sms.js
 assets/js/reception/reception-visit-supplies.js
 assets/js/reception/reception-visit-usage.js
 assets/js/reception/reception-workspace.js
