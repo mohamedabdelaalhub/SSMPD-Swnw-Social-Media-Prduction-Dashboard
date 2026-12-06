@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مرفقات صور وفيديو</title>
+<!-- تصور «مرفقات تصميم Claude» بصور أو فيديو — ستايل سونو الهادي (docs/SWNW-CALM-STYLE.md). تصور بس، مفيش تنفيذ قبل موافقة المالك.
+     ?state=new|uploading|warn|failed|done|player|error بيعرض حالة واحدة. بيانات تجريبية.
+     حدود متفق عليها: صور JPG/PNG/WebP لحد 20MB، فيديو MP4/MOV لحد 50MB ودقيقة (bucket video-inputs على السيرفر الحي = 50MB). -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --c-positive:#00B0BD;--c-positive-tint:#E0F5F7;
+  --canvas:#EEF0F3;--surface:#FFFFFF;--sunk:#F6F7F9;
+  --ink:#16212E;--ink-2:#4A5261;--ink-3:#8A919C;--ink-4:#B8BDC6;
+  --line:#E9ECF1;--line-2:#F1F3F6;
+  --blue:#0F369D;--blue-tint:#EEF2FB;--blue-soft:#D9E2F6;
+  --orange:#F15A22;--orange-tint:#FEF1EB;--orange-ink:#B8410F;
+  --green:var(--c-positive);--green-tint:var(--c-positive-tint);
+  --red:#D0402A;--red-tint:#FBEDEA;
+  --r-card:20px;--r-inner:14px;--r-ctl:12px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;padding:24px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+
+.modal{max-width:880px;margin:0 auto;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.m-head{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line)}
+.m-head h1{font-size:20px;font-weight:700;flex:1;min-width:0}
+.m-head small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.ibtn{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}
+.m-body{padding:24px;display:flex;flex-direction:column;gap:16px}
+.field label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px}
+.inp{height:44px;border:1px solid var(--line);border-radius:var(--r-ctl);padding:0 14px;display:flex;align-items:center;color:var(--ink)}
+.sec{border:1px solid var(--line);border-radius:var(--r-inner);padding:16px;display:flex;flex-direction:column;gap:12px}
+.sec-h{display:flex;align-items:center;gap:10px}
+.halo{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--blue-tint);color:var(--blue);flex:none}
+.sec-h b{font-size:16px}
+.sec-h p{font-size:12px;color:var(--ink-3)}
+.zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.zone{display:flex;flex-direction:column;gap:10px;min-width:0}
+.zone>b{font-size:14px}
+.drop{border:1.5px dashed var(--blue-soft);background:var(--blue-tint);border-radius:var(--r-inner);padding:14px;display:flex;align-items:center;gap:12px;color:var(--blue)}
+.drop .halo{background:#fff}
+.drop strong{font-size:14px;display:block}
+.drop span{font-size:12px;color:var(--ink-2)}
+.hint{font-size:12px;color:var(--ink-3)}
+.tiles{display:flex;flex-direction:column;gap:8px}
+.tile{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;min-width:0}
+.thumb{width:56px;height:56px;border-radius:10px;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff}
+.thumb.img{background:linear-gradient(135deg,#C9D6F2,#8FA7DA)}
+.thumb.img2{background:linear-gradient(135deg,#F7D9C9,#E7A487)}
+.thumb.vid{background:linear-gradient(160deg,#2B3A55,#0F369D)}
+.thumb.vid2{background:linear-gradient(160deg,#3A2B4F,#5B3E96)}
+.thumb .play{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);display:grid;place-items:center}
+.thumb .play svg{width:12px;height:12px;fill:currentColor;stroke:none;margin-inline-end:-2px}
+.thumb .dur{position:absolute;bottom:3px;left:3px;font-size:10px;background:rgba(22,33,46,.75);padding:0 5px;border-radius:6px;line-height:16px}
+.t-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ext{font-weight:400;color:var(--ink-3)}
+.t-name{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-meta{font-size:12px;color:var(--ink-3);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{height:6px;border-radius:99px;background:var(--line-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.ok{color:var(--green);font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap}
+.pill.orange{background:var(--orange-tint);color:var(--orange-ink)}
+.pill.red{background:var(--red-tint);color:var(--red)}
+.pill.green{background:var(--green-tint);color:#00808A}
+.pill svg{width:14px;height:14px}
+.x{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--ink-3);background:var(--sunk);flex:none}
+.x svg{width:14px;height:14px}
+.t-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.sbtn.soft{background:var(--blue-tint);color:var(--blue)}
+.sbtn.quiet{color:var(--ink-3);font-weight:400}
+.sbtn.danger{color:var(--red);font-weight:400}
+.note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r-ctl);font-size:13px}
+.note.info{background:var(--sunk);color:var(--ink-2)}
+.note.err{background:var(--red-tint);color:var(--red)}
+.note svg{margin-top:2px}
+.m-foot{display:flex;align-items:center;gap:12px;padding:14px 24px;border-top:1px solid var(--line)}
+.btn{white-space:nowrap;height:44px;padding:0 20px;border-radius:var(--r-ctl);font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.quiet{color:var(--ink-3);font-weight:400}
+.sp{flex:1}
+.err-line{font-size:12px;color:var(--red)}
+
+/* player dialog */
+.scrim{position:fixed;inset:0;background:rgba(22,33,46,.45);display:grid;place-items:center;padding:24px}
+.player{width:min(720px,100%);background:#fff;border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.p-head{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.p-head b{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.video{aspect-ratio:16/9;background:linear-gradient(160deg,#2B3A55,#0F369D);position:relative;display:grid;place-items:center;color:#fff}
+.video .bigplay{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);display:grid;place-items:center}
+.video .bigplay svg{width:24px;height:24px;fill:currentColor;stroke:none;margin-inline-end:-4px}
+.ctrl{position:absolute;inset-inline:0;bottom:0;display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.55));font-size:12px;direction:ltr}
+.ctrl .track{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.35);overflow:hidden}
+.ctrl .track i{display:block;width:32%;height:100%;background:#fff}
+.p-foot{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:12px;color:var(--ink-3);flex-wrap:wrap}
+
+@media (max-width:640px){
+  body{padding:16px}
+  .m-head,.m-body,.m-foot{padding-inline:16px}
+  .zones{grid-template-columns:minmax(0,1fr)}
+  .m-foot{flex-wrap:wrap}
+  .m-foot .hint{flex-basis:100%}
+  .m-foot .hint:empty{display:none}
+  .scrim{padding:0;align-items:end}
+  .player{border-radius:var(--r-card) var(--r-card) 0 0}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+  var st=(new URLSearchParams(location.search).get('state'))||'new';
+  var I={
+    x:'<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    back:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    up:'<svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>',
+    spark:'<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+    play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
+    img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+    wifi:'<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg>',
+    warn:'<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>',
+    info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    retry:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>'
+  };
+  function n(t){return '<span class="num">'+t+'</span>';}
+  // اسم الملف: الاسم العربي في <bdi> والامتداد في <bdi dir="ltr"> لوحده، علشان «صورة الجهاز.jpg» ماتتقلبش (نفس الدالة هتتعمل في البناء الحقيقي).
+  function fname(f){var i=f.lastIndexOf('.');if(i<=0)return '<bdi>'+f+'</bdi>';return '<bdi>'+f.slice(0,i)+'</bdi><bdi dir="ltr" class="ext">'+f.slice(i)+'</bdi>';}
+  function thumb(kind,dur){
+    if(kind==='img'||kind==='img2')return '<div class="thumb '+kind+'">'+I.img+'</div>';
+    return '<div class="thumb '+kind+'"><span class="play">'+I.play+'</span><span class="dur num">'+dur+'</span></div>';
+  }
+  // tile(o): {k:'img'|'vid', name, meta, state:'done'|'up'|'fail'|'saved', pct, warn, dur}
+  function tile(o){
+    var right='',body='<span class="t-name">'+fname(o.name)+'</span>';
+    if(o.state==='up'){
+      body+='<div class="bar"><i style="width:'+o.pct+'%"></i></div><span class="t-meta">'+n(o.pct+'%')+' · '+o.meta+'</span>'+(o.warn?'<span class="t-act"><span class="pill orange">'+I.wifi+'الفيديو كبير — يفضّل واي فاي</span></span>':'');
+      right='<button class="x" aria-label="إلغاء الرفع">'+I.x+'</button>';
+    }else if(o.state==='fail'){
+      body+='<span class="t-meta">'+o.meta+'</span><span class="t-act"><span class="pill red">'+I.warn+'الرفع وقف — النت قطع</span><button class="sbtn soft">'+I.retry+'جرّب تاني</button></span>';
+      right='<button class="x" aria-label="شيل الملف">'+I.x+'</button>';
+    }else if(o.state==='saved'){
+      var isVid=o.k.indexOf('vid')===0;
+      body+='<span class="t-meta">'+o.meta+'</span><span class="t-act"><button class="sbtn soft">'+(isVid?'▶ شغّل':'فتح')+'</button><button class="sbtn danger">حذف</button></span>';
+    }else if(o.state==='pending'){
+      body+='<span class="t-meta">'+o.meta+' · هيترفع مع حفظ المادة</span>';
+      right='<button class="x" aria-label="شيل الملف">'+I.x+'</button>';
+    }else{
+      body+='<span class="t-meta"><span class="ok">'+'اترفع ✓'+'</span>'+o.meta+'</span>';
+      right='<button class="x" aria-label="شيل الملف">'+I.x+'</button>';
+    }
+    return '<div class="tile">'+thumb(o.k,o.dur)+'<div class="t-main">'+body+'</div>'+right+'</div>';
+  }
+  function zone(title,tiles,extra){
+    return '<div class="zone"><b>'+title+'</b>'+
+      '<button class="drop">'+'<span class="halo">'+I.up+'</span><span><strong>اختار صور أو فيديو</strong><span>دوس هنا أو اسحب الملفات</span></span></button>'+
+      (extra||'')+(tiles.length?'<div class="tiles">'+tiles.join('')+'</div>':'')+'</div>';
+  }
+  var LIMIT='<p class="hint">صور JPG أو PNG أو WebP لحد '+n('20MB')+' · فيديو MP4 أو MOV لحد '+n('50MB')+' ومدته لحد دقيقة</p>';
+  var Z1='صور أو فيديو تتستخدم في التصميم', Z2='مثال للشكل المطلوب';
+  var vid1={k:'vid',name:'جهاز العلاج الطبيعي.mp4',dur:'0:42',meta:n('18.6 MB')};
+  var vidBig={k:'vid2',name:'جولة في العيادة.mov',dur:'0:55',meta:n('38.4 MB')};
+  var img1={k:'img',name:'صورة الجهاز.jpg',meta:n('1.2 MB')};
+  var img2={k:'img2',name:'مثال بوست عرض.png',meta:n('640 KB')};
+  function c(o,ext){var r={};for(var k in o)r[k]=o[k];for(var k2 in ext)r[k2]=ext[k2];return r;}
+
+  function newModal(z1,z2,notes,footNote){
+    return '<div class="modal">'+
+      '<div class="m-head"><h1>مادة جديدة<small>إنتاج المحتوى</small></h1><button class="ibtn" aria-label="قفل">'+I.x+'</button></div>'+
+      '<div class="m-body">'+
+        '<div class="field"><label>عنوان المادة</label><div class="inp"><span>عرض جلسات العلاج الطبيعي — '+n('6')+' بسعر '+n('5')+'</span></div></div>'+
+        '<div class="sec"><div class="sec-h"><span class="halo">'+I.spark+'</span><div><b>تصميم Claude</b><p>مرفقات اختيارية — بتترفع مع حفظ المادة</p></div></div>'+
+          (notes||'')+
+          '<div class="zones">'+zone(Z1,z1.t,z1.e)+zone(Z2,z2.t,z2.e)+'</div>'+LIMIT+
+        '</div>'+
+      '</div>'+
+      '<div class="m-foot"><span class="hint">'+(footNote||'')+'</span><span class="sp"></span><button class="btn quiet">إلغاء</button><button class="btn primary">احفظ المادة</button></div>'+
+    '</div>';
+  }
+  function itemModal(){
+    return '<div class="modal">'+
+      '<div class="m-head"><button class="ibtn" aria-label="رجوع">'+I.back+'</button><h1>عرض جلسات العلاج الطبيعي — '+n('6')+' بسعر '+n('5')+'<small>قيد التصميم · المرفقات بتظهر هنا وفي شاشة المصمم</small></h1><button class="ibtn" aria-label="قفل">'+I.x+'</button></div>'+
+      '<div class="m-body">'+
+        '<div class="sec"><div class="sec-h"><span class="halo">'+I.spark+'</span><div><b>مرفقات لتصميم Claude</b><p>دوس على الفيديو يشتغل هنا من غير ما تنزّله</p></div></div>'+
+          '<div class="zones">'+zone(Z1,[tile(c(vid1,{state:'saved'})),tile(c(img1,{state:'saved'}))])+zone(Z2,[tile(c(img2,{state:'saved'})),tile(c(vidBig,{state:'saved'}))])+'</div>'+LIMIT+
+        '</div>'+
+      '</div></div>';
+  }
+  var html='';
+  if(st==='new'){
+    html=newModal({t:[]},{t:[]});
+  }else if(st==='uploading'){
+    html=newModal({t:[tile(c(img1,{state:'done'})),tile(c(vid1,{state:'up',pct:46}))]},{t:[tile(c(img2,{state:'up',pct:80}))]},'',
+      'المادة اتحفظت — المرفقات بترفع دلوقتي');
+  }else if(st==='warn'){
+    html=newModal({t:[tile(c(vidBig,{state:'up',pct:18,warn:true}))]},{t:[tile(c(img2,{state:'done'}))]},'',
+      'تقدر تقفل الشاشة — الرفع بيكمل وانت فيها بس');
+  }else if(st==='failed'){
+    html=newModal({t:[tile(c(img1,{state:'done'})),tile(c(vidBig,{state:'fail'}))]},{t:[tile(c(img2,{state:'done'}))]},
+      '<div class="note info">'+I.info+'<span>المادة اتحفظت. الملف ده بس اللي محتاج يترفع تاني — دوس «جرّب تاني».</span></div>','');
+  }else if(st==='error'){
+    html=newModal({t:[tile(c(img1,{state:'pending'}))],e:'<div class="note err">'+I.warn+'<span>الفيديو «'+fname('جولة طويلة.mp4')+'» مدته '+n('1:34')+' — الحد دقيقة. قصّه وارفعه تاني.</span></div>'},
+      {t:[],e:'<div class="note err">'+I.warn+'<span>الملف «'+fname('عرض سعر.pdf')+'» مش صورة ولا فيديو — المسموح صور JPG أو PNG أو WebP، أو فيديو MP4 أو MOV.</span></div><div class="note err">'+I.warn+'<span>الفيديو «'+fname('حفلة الافتتاح.mov')+'» حجمه '+n('72 MB')+' — الحد '+n('50MB')+'.</span></div>'},'','');
+  }else{
+    html=itemModal();
+    if(st==='player'){
+      html+='<div class="scrim"><div class="player" role="dialog" aria-label="تشغيل الفيديو">'+
+        '<div class="p-head"><span class="halo">'+I.play.replace('<svg','<svg style="fill:currentColor;stroke:none;width:14px;height:14px"')+'</span><b>'+fname('جهاز العلاج الطبيعي.mp4')+'</b><button class="ibtn" aria-label="قفل">'+I.x+'</button></div>'+
+        '<div class="video"><span class="bigplay">'+I.play+'</span><div class="ctrl"><span class="num">0:14</span><span class="track"><i></i></span><span class="num">0:42</span></div></div>'+
+        '<div class="p-foot"><span>'+n('18.6 MB')+' · '+n('0:42')+' · رفعته مروة — '+n('6')+' ديسمبر</span><span class="sp"></span><button class="sbtn soft">فتح في تاب جديد</button></div>'+
+      '</div></div>';
+    }
+  }
+  document.getElementById('app').innerHTML=html;
+})();
+</script>
+</body>
+</html>

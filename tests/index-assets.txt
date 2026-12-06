@@ -24,6 +24,7 @@ assets/css/dashboard-glass.css
 assets/css/dashboard-help.css
 assets/css/dashboard-theme.css
 assets/css/design-editor.css
+assets/css/design-inputs.css
 assets/css/doctor-contracts-ui.css
 assets/css/drawer-float.css
 assets/css/drawer-requests.css
