@@ -46,10 +46,15 @@ do $$ declare cs uuid; rc uuid; src text; pid text; arg jsonb; a jsonb; b jsonb;
 begin
   -- customer service whose money_scope() is 'none': primary role customer_service (the lookup gate reads the primary role) and no
   -- reception / money role as an extra role.
-  select a.id into csid from public.admins a where a.active and a.user_id is not null and a.role = 'customer_service'
-     and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id
-                      and r.role in ('reception','super_admin','general_manager','financial_manager','accountant'))
-   order by a.id limit 1;
+  -- plain-admin pick (docs/LIVE-TESTS.md) + no reception extra role either (reception sees money): active, role = 'customer_service'
+  select xr_a.id into csid
+    from public.admins xr_a
+   where xr_a.active and xr_a.role = 'customer_service' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                      where xr_e.admin_id = xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception'))
+   order by xr_a.created_at, xr_a.id
+   limit 1;
   if csid is null then
     -- none on live: a throw-away auth user + a NEW admin row with role customer_service, inserted inside this rolled-back
     -- transaction (no real admin row is changed, no trigger is bypassed; same pattern as tests/instinct-assistant-live-rollback.sql)
@@ -62,8 +67,16 @@ begin
     how := 'temporary customer_service admin inserted inside this transaction (rolled back)';
   end if;
   select user_id into cs from public.admins where id = csid;
-  select a.user_id into rc from public.admins a where a.active and a.user_id is not null and a.role = 'reception' order by a.id limit 1;
-  if rc is null then raise exception 'no active reception user'; end if;
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
+  select xr_a.user_id into rc
+    from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                      where xr_e.admin_id = xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id
+   limit 1;
+  if rc is null then raise exception 'no plain reception account to test with'; end if;
   select m.source, m.masa_patient_id into src, pid
     from clinic_finance.masa_invoices i
     join clinic_reception.masa_patients m on m.masa_patient_id = i.masa_patient_id and (m.source = 'old') = (i.masa_invoice_id like 'old:%')
