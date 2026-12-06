@@ -105,7 +105,7 @@
 
     // Owner 2026-11-29 (mockup docs/ui-references/mockups/social-performance-expert.html): quiet top bar with the weekly-plan
     // button (filled by SSMPDOpsPanels.learningPanel) and the back arrow at the far left.
-    var html = '<div class="cm-wrap pf-wrap pf-shell" dir="rtl"><div class="cm-head pf-bar"><div class="pf-bar-title"><h2>أداء البوستات</h2>' +
+    var html = '<div class="cm-wrap pf-wrap pf-shell calm" dir="rtl"><div class="cm-head pf-bar"><div class="pf-bar-title"><h2>أداء البوستات</h2>' +
       '<p class="muted">إحصائيات البوستات المنشورة من الداشبورد حسب بيانات الأداء المتاحة.</p></div>' +
       '<div class="pf-bar-end"><span class="pf-weekly-slot" data-pf-weekly-slot></span>' +
       '<button type="button" class="pf-ibtn pf-page-back" data-pf-page-back aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>';

@@ -153,3 +153,95 @@
  .pf-shell .pf-table td[colspan]{grid-column:1/-1}
  .pf-memory{padding:0 16px 16px}
 }
+
+/* «ستايل سونو الهادي» (Swnw Calm) — owner 2026-12-06: «ابدأ تطبيقه علي شاشات السوشيال الأربعة».
+   The screen root carries «calm» (assets/css/swnw-calm.css, docs/SWNW-CALM-STYLE.md): grey canvas, each section its own
+   white card (radius 20, soft shadow, no hard borders, no cards inside cards), one gap everywhere, one blue primary button
+   (the weekly plan). Presentation only: every label, button, filter, sort and data-* hook above stays as it is. */
+@media screen {
+ #view-container .pf-shell.calm,.pf-shell.calm{
+  --px-ink:var(--calm-ink); --px-ink-2:var(--calm-ink-2); --px-ink-3:var(--calm-ink-3); --px-line:var(--calm-line); --px-line-2:var(--calm-line-2);
+  --px-canvas:var(--calm-sunk); --px-side:var(--calm-surface); --px-blue:var(--calm-blue); --px-blue-50:var(--calm-blue-tint); --px-blue-300:var(--calm-blue-soft);
+  --px-orange:var(--calm-orange); --px-orange-50:var(--calm-orange-tint); --px-orange-ink:var(--calm-orange-ink); --px-red:var(--calm-red);
+  --pf-gap:16px;
+  display:flex; flex-direction:column; gap:var(--pf-gap); background:transparent; border:0; border-radius:0; overflow:visible; box-shadow:none; padding:0;
+ }
+ /* the white cards */
+ #view-container .pf-shell.calm .cm-head.pf-bar,
+ #view-container .pf-shell.calm .pf-filters,
+ #view-container .pf-shell.calm .pf-kpis,
+ #view-container .pf-shell.calm .pf-grid .cm-card.pf-q,
+ #view-container .pf-shell.calm .pf-table-wrap,
+ #view-container .pf-shell.calm .pf-memory:not(:empty){background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+ #view-container .pf-shell.calm .cm-head.pf-bar{min-height:72px;padding:12px 24px}
+ #view-container .pf-shell.calm .pf-bar h2{font-size:20px}
+ /* weekly plan = the one primary action; back arrow = calm icon button */
+ #view-container .pf-shell.calm .pf-weekly-slot .btn{height:40px;min-height:40px;padding:0 18px;border-radius:var(--calm-r-ctl);background:var(--calm-blue);border:1px solid var(--calm-blue);color:#fff;font-size:14px;box-shadow:0 1px 2px rgba(15,54,157,.25);transition:background .18s var(--calm-ease),transform .12s var(--calm-ease)}
+ #view-container .pf-shell.calm .pf-weekly-slot .btn:hover{background:var(--calm-blue-hover)}
+ #view-container .pf-shell.calm .pf-weekly-slot .btn:active,.pf-shell.calm .pf-filter-actions .btn:active{transform:scale(.97)}
+ .pf-shell.calm .pf-ibtn{width:40px;height:40px;border:0;border-radius:var(--calm-r-ctl);background:var(--calm-sunk);color:var(--calm-ink-2)}
+ .pf-shell.calm .pf-ibtn:hover{background:var(--calm-line);color:var(--calm-ink)}
+ .pf-shell.calm .pf-ibtn svg{width:18px;height:18px}
+ /* filters: calm fields, «عرض النتائج» soft blue, «إلغاء الفلترة» quiet text */
+ #view-container .pf-shell.calm .pf-filters{padding:20px 24px;gap:12px 16px}
+ .pf-shell.calm .pf-filters label{color:var(--calm-ink-3);font-size:12px}
+ .pf-shell.calm .pf-filters :is(input,select){height:44px;min-height:44px;padding:0 14px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:#fff;color:var(--calm-ink)}
+ .pf-shell.calm .pf-filters :is(input,select):focus{outline:0;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+ .pf-shell.calm .pf-filter-actions .btn{height:44px;min-height:44px;padding:0 18px;border-radius:var(--calm-r-ctl);font-size:14px;box-shadow:none;transition:background .18s var(--calm-ease),transform .12s var(--calm-ease)}
+ .pf-shell.calm .pf-filter-actions button[type=submit]{background:var(--calm-blue-tint);border-color:transparent;color:var(--calm-blue)}
+ .pf-shell.calm .pf-filter-actions button[type=submit]:hover{background:var(--calm-blue-soft)}
+ .pf-shell.calm .pf-filter-actions [data-pf-reset]{background:none;border-color:transparent;color:var(--calm-ink-3);font-weight:400}
+ .pf-shell.calm .pf-filter-actions [data-pf-reset]:hover{background:var(--calm-sunk);color:var(--calm-ink)}
+ /* scope line sits on the canvas; the «أولية» note is a soft orange tint */
+ .pf-shell.calm .pf-scope{padding:0 8px;border:0;color:var(--calm-ink-3);font-size:13px}
+ .pf-shell.calm .pf-note{padding:12px 20px;border:0;border-radius:var(--calm-r-inner);background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+ /* four numbers: one card, hairline dividers */
+ #view-container .pf-shell.calm .pf-kpis{overflow:hidden}
+ #view-container .pf-shell.calm .pf-kpis .kpi-card{padding:20px 24px;background:transparent;border-color:var(--calm-line-2)}
+ #view-container .pf-shell.calm .pf-kpis .value{font-size:28px;color:var(--calm-ink)}
+ /* the three questions: three cards with the same gap */
+ #view-container .pf-shell.calm .pf-grid{gap:var(--pf-gap);background:transparent;border:0}
+ #view-container .pf-shell.calm .pf-grid .cm-card.pf-q{padding:20px 24px;min-width:0}
+ .pf-shell.calm .pf-grid h4{font-size:14px}
+ .pf-shell.calm .pf-rank .meter{height:6px;border-radius:var(--calm-r-pill);background:var(--calm-line-2)}
+ .pf-shell.calm .pf-rank .meter i{border-radius:var(--calm-r-pill)}
+ .pf-shell.calm .pf-cols .bar-c{border-bottom-color:var(--calm-line)}
+ .pf-shell.calm .pf-cols .bar-c i{border-radius:6px 6px 0 0}
+ /* all posts: heading on the canvas, the table in one card, quiet header, hairline rows */
+ .pf-shell.calm .pf-sh{padding:8px 8px 0}
+ #view-container .pf-shell.calm .pf-table-wrap{overflow-x:auto}
+ .pf-shell.calm .pf-table th{background:var(--calm-surface);border-bottom:1px solid var(--calm-line)}
+ .pf-shell.calm .pf-sort{height:48px;color:var(--calm-ink-3)}
+ .pf-shell.calm .pf-table td{border-bottom-color:var(--calm-line-2)}
+ .pf-shell.calm .pf-table tbody tr:last-child td{border-bottom:0}
+ .pf-shell.calm .pf-table tbody tr{transition:background .18s var(--calm-ease)}
+ .pf-shell.calm .pf-table tbody tr:hover td{background:var(--calm-blue-tint)}
+ /* content memory: its own card under the table; «تعطيل» is a quiet danger word */
+ #view-container .pf-shell.calm .pf-memory:not(:empty){padding:4px 24px 20px}
+ #view-container .pf-shell.calm .pf-memory .ops-card{margin:0;padding:16px 0 0;border-top:0}
+ .pf-shell.calm .ops-rule{border-bottom-color:var(--calm-line-2)}
+ .pf-shell.calm .ops-chip{border-radius:var(--calm-r-pill);font-weight:700}
+ .pf-shell.calm .ops-off{height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--calm-r-ctl);background:none;color:var(--calm-ink-3);font-weight:400}
+ .pf-shell.calm .ops-off:hover{background:var(--calm-red-tint);border-color:#F3D3CD;color:var(--calm-red)}
+}
+@media screen and (max-width:1100px){
+ #view-container .pf-shell.calm .pf-grid .cm-card.pf-q{border-top:0}
+}
+@media screen and (max-width:760px){
+ #view-container .pf-shell.calm,.pf-shell.calm{--pf-gap:12px}
+ #view-container .pf-shell.calm .cm-head.pf-bar,
+ #view-container .pf-shell.calm .pf-filters,
+ #view-container .pf-shell.calm .pf-kpis,
+ #view-container .pf-shell.calm .pf-grid .cm-card.pf-q,
+ #view-container .pf-shell.calm .pf-table-wrap,
+ #view-container .pf-shell.calm .pf-memory:not(:empty){border-radius:var(--calm-r-card)}
+ #view-container .pf-shell.calm .cm-head.pf-bar{min-height:64px;padding:8px 16px}
+ #view-container .pf-shell.calm .pf-weekly-slot .btn{width:40px;padding:0;font-size:0;justify-content:center}
+ #view-container .pf-shell.calm .pf-filters{padding:16px}
+ #view-container .pf-shell.calm .pf-kpis .kpi-card{padding:16px}
+ #view-container .pf-shell.calm .pf-kpis .value{font-size:20px}
+ #view-container .pf-shell.calm .pf-grid .cm-card.pf-q{padding:16px}
+ #view-container .pf-shell.calm .pf-memory:not(:empty){padding:4px 16px 16px}
+ .pf-shell.calm .pf-sh{padding:4px 4px 0}
+ .pf-shell.calm .pf-table tbody tr:last-child{border-bottom:0}
+}

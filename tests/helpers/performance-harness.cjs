@@ -2,7 +2,7 @@
 // order, with demo data and a mocked Supabase client that records every query. No network.
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
-const CSS = ['styles', 'ui-motion', 'ops-panels', 'select-search', 'dashboard-theme', 'dashboard-glass', 'comments-workspace', 'comments-expert', 'performance-expert'];
+const CSS = ['styles', 'ui-motion', 'ops-panels', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert', 'performance-expert'];
 
 async function openPerformance(browser, width, height, opts = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: opts.dpr || 1, timezoneId: 'Africa/Cairo' }), errors = [];
