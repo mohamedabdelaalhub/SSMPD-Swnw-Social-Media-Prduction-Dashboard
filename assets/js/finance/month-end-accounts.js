@@ -49,7 +49,7 @@ function linesModal(box,s,key){var p=(s.parties||[]).find(function(x){return x.k
     rpc('void_item',{id:b.getAttribute('data-mea-void'),reason:n.trim()}).then(function(){toast('اتلغى');root.remove();load(box);},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
  },function(e){toast(e.message||'تعذر','error');});}
 function settleModal(box,s,key){var p0=(s.parties||[]).find(function(x){return x.key===key;})||{},I=window.SSMPDFinanceIntermediate;
- // 20261206600000: a platform can also be paid in cash from the caller's own open intermediate treasury («الخزينة الوسيطة»)
+ // 20261206620000: a platform can also be paid in cash from the caller's own open intermediate treasury («الخزينة الوسيطة»)
  if(p0.platform&&p0.direction!=='receivable'&&I&&I.myShift)return I.myShift().then(function(mine){return settleModalWith(box,s,key,mine);});
  return settleModalWith(box,s,key,null);}
 function settleModalWith(box,s,key,mine){var p=(s.parties||[]).find(function(x){return x.key===key;})||{},recv=p.direction==='receivable',cashOk=!!(s.main_shift||mine);

@@ -1,10 +1,10 @@
--- Live dry-run for 20261206600000_intermediate_treasury.sql («الخزينة الوسيطة» — خزينة مريم) — self-contained: the migration body
+-- Live dry-run for 20261206620000_intermediate_treasury.sql («الخزينة الوسيطة» — خزينة مريم) — self-contained: the migration body
 -- verbatim (without begin/commit), then the full cycle with REAL roles (Mariam = the register's accountant cashier, the financial manager,
 -- the general manager, the owner) + a TEMPORARY plain accountant inserted inside the transaction, then ROLLBACK. Nothing stays: the
 -- fixture cash, requests, payouts, deposit, reminders and notifications are all rolled back; no WhatsApp number is set, so nothing is queued.
 begin;
 set local lock_timeout = '5s';
--- ===== migration 20261206600000 body (verbatim, without begin/commit) =====
+-- ===== migration 20261206620000 body (verbatim, without begin/commit) =====
 -- «الخزينة الوسيطة» — خزينة مريم (owner 2026-12-06 in main chat 7: «محمود والمدير العام وأنا بس، ونفّذ خزينة مريم»; mockup
 -- docs/ui-references/mockups/mariam-intermediate-treasury.html @f08ac3a5 + the owner's answers relayed by main chat 7).
 --   * Mariam's register («خزينة مريم — الحسابات», account 0102010201) STAYS a collection register under the ONE main treasury. It becomes
@@ -33,7 +33,7 @@ set local lock_timeout = '5s';
 -- when clinic_finance.intermediate_pay_ok(): an open intermediate shift, the poster is FM / GM / super admin, and the source row is that
 -- shift's own PENDING cash doctor payout / electricity general expense / platform settlement, not created by the poster, same amount.
 -- Request creation: register_direction('pay') is skipped only for the cashier's own open intermediate shift and only for those kinds.
--- Nothing removed. In-place anchor patches with saved defs. Rollback: supabase/rollbacks/20261206600000_intermediate_treasury.rollback.sql
+-- Nothing removed. In-place anchor patches with saved defs. Rollback: supabase/rollbacks/20261206620000_intermediate_treasury.rollback.sql
 -- Live dry-run (ROLLBACK): tests/intermediate-treasury-live-rollback.sql
 
 do $$ begin

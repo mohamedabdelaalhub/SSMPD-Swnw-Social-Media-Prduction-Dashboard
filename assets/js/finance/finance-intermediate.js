@@ -1,5 +1,5 @@
 /* «الخزينة الوسيطة» — خزينة مريم — accounting tab 'intermediate' (owner 2026-12-06 «محمود والمدير العام وأنا بس، ونفّذ خزينة مريم»;
-   mockup docs/ui-references/mockups/mariam-intermediate-treasury.html @f08ac3a5; server public.clinic_finance_intermediate, mig 20261206600000).
+   mockup docs/ui-references/mockups/mariam-intermediate-treasury.html @f08ac3a5; server public.clinic_finance_intermediate, mig 20261206620000).
    Layer on SSMPDFinanceControls (like finance-drawer-float.js): the tab returns a container and fills it.
    - The cashier (Mariam, accountant login) on her open shift: tiles (cash now / received this week / paid / deposited), «كهربا» and
      «سداد منصة» requests from her shift (existing request paths, shift_id = hers), «صرف لطبيب» (opens «الأطباء والأتعاب»),

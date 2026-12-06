@@ -119,7 +119,7 @@
         var own = f.elements.account.value === '__owner', a = chosen();
         f.querySelector('[data-ipd-owner]').hidden = !own;
         f.querySelector('[data-ipd-other]').hidden = !(own && f.elements.why.value === 'other');
-        var bank = f.elements.method && f.elements.method.value === 'bank_cash';   // 20261206600000: cash deposited at the bank counter
+        var bank = f.elements.method && f.elements.method.value === 'bank_cash';   // 20261206620000: cash deposited at the bank counter
         f.querySelector('[data-ipd-reflabel]').textContent = bank ? 'رقم إيصال الإيداع' : 'رقم العملية';
         f.querySelector('[data-ipd-prooflabel]').textContent = bank ? 'صورة إيصال الإيداع (إجباري)' : 'صورة التحويل (إجباري)';
         var box = f.querySelector('[data-ipd-acct]'); box.hidden = !a || bank;

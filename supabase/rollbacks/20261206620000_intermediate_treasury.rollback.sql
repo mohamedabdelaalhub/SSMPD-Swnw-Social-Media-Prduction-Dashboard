@@ -1,4 +1,4 @@
--- Rollback of 20261206600000_intermediate_treasury.sql («الخزينة الوسيطة» — خزينة مريم).
+-- Rollback of 20261206620000_intermediate_treasury.sql («الخزينة الوسيطة» — خزينة مريم).
 -- Restores the 7 saved function definitions and the notification kinds, drops the schedule, triggers, helpers and tables.
 -- Refuses if a «إيداع نقدي في البنك» deposit already exists (its method would be lost) or a treasury notification can't be dropped.
 -- Money already posted through the three payout kinds / deposits stays booked exactly as it is (nothing is reversed here).

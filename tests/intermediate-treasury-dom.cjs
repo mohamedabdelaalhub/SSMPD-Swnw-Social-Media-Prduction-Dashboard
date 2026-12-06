@@ -1,5 +1,5 @@
 // ci:fast
-// «الخزينة الوسيطة» — خزينة مريم (mig 20261206600000) — rules 9/10/12 with the real role data the server returns (live mode):
+// «الخزينة الوسيطة» — خزينة مريم (mig 20261206620000) — rules 9/10/12 with the real role data the server returns (live mode):
 //  Mariam (accountant, the register's cashier, open shift): tiles; «كهربا» → clinic_finance_request general_expense electricity cash on HER
 //    shift; «سداد منصة» → clinic_finance_month_end settle_request method cash with shift_id = her shift; «صرف لطبيب» opens «الأطباء والأتعاب»;
 //    «ورّد للبنك» opens the deposit window; «سلّم للرئيسية» opens the handover window; «⬇ التقرير الأسبوعي» → report → CSV; «← رجوع».

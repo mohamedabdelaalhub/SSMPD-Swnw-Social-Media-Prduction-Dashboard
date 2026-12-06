@@ -26,7 +26,7 @@
 -- when clinic_finance.intermediate_pay_ok(): an open intermediate shift, the poster is FM / GM / super admin, and the source row is that
 -- shift's own PENDING cash doctor payout / electricity general expense / platform settlement, not created by the poster, same amount.
 -- Request creation: register_direction('pay') is skipped only for the cashier's own open intermediate shift and only for those kinds.
--- Nothing removed. In-place anchor patches with saved defs. Rollback: supabase/rollbacks/20261206600000_intermediate_treasury.rollback.sql
+-- Nothing removed. In-place anchor patches with saved defs. Rollback: supabase/rollbacks/20261206620000_intermediate_treasury.rollback.sql
 -- Live dry-run (ROLLBACK): tests/intermediate-treasury-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
