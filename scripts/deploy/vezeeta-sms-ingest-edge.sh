@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Deploy edge function «vezeeta-sms-ingest» (PR #1184, «رسايل فيزيتا») to the self-hosted Supabase. Run on the server as root,
 # AFTER migration 20261206100000_vezeeta_sms_inbox is applied (the function calls public.vezeeta_sms_ingest).
-#   sudo bash vezeeta-sms-ingest-edge.sh                  # deploy
-#   sudo bash vezeeta-sms-ingest-edge.sh --rollback DIR   # undo (DIR = the backup folder the deploy printed)
-# Env (optional): FUNCTIONS_DIR (auto), STACK_DIR (auto: the folder with docker-compose.yml), CONTAINER (auto: edge runtime),
-#                 DB_CONTAINER (auto: supabase-db), API (https://api.swnwclinics.com)
+# Runs as the server user «swnw» (the bridge user, has docker) — NO sudo:
+#   FUNCTIONS_DIR=/home/swnw/selfhost/supabase/volumes/functions CONTAINER=supabase-edge-functions bash vezeeta-sms-ingest-edge.sh
+#   … bash vezeeta-sms-ingest-edge.sh --rollback DIR   # undo (DIR = the backup folder the deploy printed)
+# Env (optional): FUNCTIONS_DIR (default /home/swnw/selfhost/supabase/volumes/functions), STACK_DIR (default
+#                 /home/swnw/selfhost/supabase), CONTAINER (auto: edge runtime), DB_CONTAINER (auto: supabase-db),
+#                 SWNW_HOME (default /home/swnw), API (https://api.swnwclinics.com)
 # Steps:
 #  1) the embedded index.ts must be md5 fc978ec1a98f4e559bbc53e9b53788bc; backup; write volumes/functions/vezeeta-sms-ingest/index.ts.
 #  2) verify_jwt=false: self-hosted edge-runtime has NO per-function config.toml; its volumes/functions/main/index.ts decides.
@@ -12,27 +14,32 @@
 #     - main has a per-function exception list that already names website-request-ingest (the same machine-to-machine kind)
 #       → «vezeeta-sms-ingest» is added next to it in that list only (backup of main/index.ts first);
 #     - anything else → STOP and print what was found (nothing is changed globally).
-#  3) VEZEETA_SMS_SECRET = openssl rand -hex 24, kept in /root/.swnw-secrets/VEZEETA_SMS_SECRET (dir 0700, file 0600), and added
-#     to the SAME env file the edge runtime already reads WEBSITE_REQUEST_SECRET from (found by grep; STOP if not exactly one).
+#  3) VEZEETA_SMS_SECRET = openssl rand -hex 24, kept in /home/swnw/.swnw-secrets/VEZEETA_SMS_SECRET (dir 0700, file 0600), and
+#     added to the SAME env file under /home/swnw/selfhost/supabase that already holds WEBSITE_REQUEST_SECRET (grep there only, no
+#     volumes / examples; STOP if not exactly one). Backups: /home/swnw/swnw-deploy-backups/ (0700).
 #     If a value already exists it is kept (re-run safe). The log shows only its first 4 characters.
 #  4) the edge-functions service is recreated so it loads the new env (docker compose up -d --no-deps <service>; plain
 #     «docker restart» does not re-read env), then: POST without the header → 401; POST with the header and text «TEST» from
 #     sender «TEST-DEPLOY» → 200 {created:true}; that test row is then DELETED from public.vezeeta_sms (not marked done), so
 #     reception never sees it.
 #  5) --rollback DIR: removes the function folder (or restores the old one), restores main/index.ts and the env file from DIR,
-#     recreates the service. The stored secret file is kept (delete /root/.swnw-secrets/VEZEETA_SMS_SECRET by hand if wanted).
+#     recreates the service. The stored secret file is kept (delete /home/swnw/.swnw-secrets/VEZEETA_SMS_SECRET by hand if wanted).
 set -euo pipefail
 WANT=fc978ec1a98f4e559bbc53e9b53788bc
 FN=vezeeta-sms-ingest
 API=${API:-https://api.swnwclinics.com}
-SECRET_FILE=/root/.swnw-secrets/VEZEETA_SMS_SECRET
+SWNW_HOME=${SWNW_HOME:-/home/swnw}
+SECRETS_DIR=$SWNW_HOME/.swnw-secrets
+SECRET_FILE=$SECRETS_DIR/VEZEETA_SMS_SECRET
+BACKUPS=$SWNW_HOME/swnw-deploy-backups
 log(){ printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die(){ log "STOP: $*"; exit 1; }
-[ "$(id -u)" = 0 ] || die "run as root (sudo)"
+command -v docker >/dev/null || die "docker not found for $(id -un)"
+docker ps >/dev/null 2>&1 || die "$(id -un) cannot use docker"
 
 find_dir(){
   if [ -n "${FUNCTIONS_DIR:-}" ]; then echo "$FUNCTIONS_DIR"; return; fi
-  for d in /opt/supabase/docker/volumes/functions /srv/supabase/docker/volumes/functions /root/supabase/docker/volumes/functions \
+  for d in /home/swnw/selfhost/supabase/volumes/functions /opt/supabase/docker/volumes/functions /srv/supabase/docker/volumes/functions \
            /home/*/supabase/docker/volumes/functions /opt/*/docker/volumes/functions /opt/*/volumes/functions; do
     [ -d "$d/website-request-ingest" ] && { echo "$d"; return; }
   done
@@ -58,7 +65,8 @@ recreate(){
 }
 
 DIR=$(find_dir); [ -n "$DIR" ] || die "functions dir not found (set FUNCTIONS_DIR=/path/to/volumes/functions)"
-STACK=${STACK_DIR:-$(cd "$DIR/../.." && pwd)}
+STACK=${STACK_DIR:-/home/swnw/selfhost/supabase}
+[ -d "$STACK" ] || STACK=$(cd "$DIR/../.." && pwd)
 [ -f "$STACK/docker-compose.yml" ] || [ -f "$STACK/docker-compose.yaml" ] || die "no docker-compose.yml in $STACK (set STACK_DIR)"
 C=$(find_container || true); [ -n "$C" ] || die "edge-runtime container not found (set CONTAINER=name)"
 MAIN="$DIR/main/index.ts"
@@ -78,9 +86,13 @@ aW1wb3J0ICJqc3I6QHN1cGFiYXNlL2Z1bmN0aW9ucy1qcy9lZGdlLXJ1bnRpbWUuZC50cyI7CmltcG9y
 B64
 GOT=$(md5sum "$TMP/index.ts" | cut -d' ' -f1); [ "$GOT" = "$WANT" ] || die "embedded file md5 $GOT ≠ $WANT"
 log "embedded index.ts md5 OK ($GOT) · functions dir $DIR · stack $STACK · container $C"
-BK=/root/swnw-deploy-backups/$FN-$(date +%Y%m%d-%H%M%S); mkdir -p "$BK"; chmod 700 "$BK"
+mkdir -p "$BACKUPS"; chmod 700 "$BACKUPS"
+BK=$BACKUPS/$FN-$(date +%Y%m%d-%H%M%S); mkdir -p "$BK"; chmod 700 "$BK"
 log "backup dir: $BK"
 
+# pre-flight: exactly one env file under the stack holds WEBSITE_REQUEST_SECRET (checked before anything is written)
+mapfile -t HITS < <(grep -rlE '^[[:space:]]*(export[[:space:]]+)?WEBSITE_REQUEST_SECRET=' "$STACK" --exclude-dir=volumes --exclude-dir=.git --include='*.env' --include='.env*' --include='*env*' --exclude='*example*' --exclude='*.bak*' --exclude='*.sample' 2>/dev/null || true)
+[ "${#HITS[@]}" = 1 ] || die "WEBSITE_REQUEST_SECRET is defined in ${#HITS[@]} env files (${HITS[*]:-none}) — set VEZEETA_SMS_SECRET there by hand from $SECRET_FILE"
 # 1) the function
 [ -d "$DIR/$FN" ] && cp -a "$DIR/$FN" "$BK/$FN.old"
 mkdir -p "$DIR/$FN"; install -m 0644 "$TMP/index.ts" "$DIR/$FN/index.ts"
@@ -106,12 +118,10 @@ else
 fi
 
 # 3) the secret, in the env file that already holds WEBSITE_REQUEST_SECRET
-mkdir -p /root/.swnw-secrets; chmod 700 /root/.swnw-secrets
+mkdir -p "$SECRETS_DIR"; chmod 700 "$SECRETS_DIR"
 if [ ! -s "$SECRET_FILE" ]; then (umask 077; openssl rand -hex 24 > "$SECRET_FILE"); log "generated a new VEZEETA_SMS_SECRET"; else log "keeping the existing VEZEETA_SMS_SECRET"; fi
 chmod 600 "$SECRET_FILE"; SECRET=$(tr -d '\n' < "$SECRET_FILE")
 [ "${#SECRET}" -ge 32 ] || die "secret too short in $SECRET_FILE"
-mapfile -t HITS < <(grep -rlE '^[[:space:]]*(export[[:space:]]+)?WEBSITE_REQUEST_SECRET=' "$STACK" --exclude-dir=volumes --exclude-dir=.git --exclude='*example*' --exclude='*.bak*' --include='*.env' --include='.env*' --include='*env*' 2>/dev/null || true)
-[ "${#HITS[@]}" = 1 ] || die "WEBSITE_REQUEST_SECRET is defined in ${#HITS[@]} env files (${HITS[*]:-none}) — set VEZEETA_SMS_SECRET there by hand from $SECRET_FILE"
 EF=${HITS[0]}; cp -a "$EF" "$BK/envfile.bak"; echo "$EF" > "$BK/envfile.path"
 if grep -qE '^[[:space:]]*(export[[:space:]]+)?VEZEETA_SMS_SECRET=' "$EF"; then
   sed -i -E "s|^([[:space:]]*(export[[:space:]]+)?VEZEETA_SMS_SECRET=).*|\1$SECRET|" "$EF"
