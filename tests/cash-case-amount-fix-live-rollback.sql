@@ -93,7 +93,7 @@ end $$;
 
 -- ===== checks (read; everything is rolled back) =====
 select f.kind, x.id case_id, left(x.shift_id::text, 8) shift, r.name register, (select name from public.admins where id = s.cashier_id) cashier,
-       (s.opened_at at time zone 'Africa/Cairo')::date day, f.before->>'difference' was, x.difference now, f.own_difference own,
+       (s.opened_at at time zone 'Africa/Cairo')::date as shift_day, f.before->>'difference' as was, x.difference as now_amount, f.own_difference as own,
        x.status, x.carried_duplicate dup, f.reason
   from clinic_finance.cash_case_fixes f join clinic_finance.cash_cases x on x.id = f.case_id
   join clinic_finance.shifts s on s.id = x.shift_id join clinic_finance.registers r on r.id = s.register_id
