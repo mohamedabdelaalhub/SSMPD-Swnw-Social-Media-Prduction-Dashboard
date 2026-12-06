@@ -10929,6 +10929,19 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الموظفين بالاسم أو الكود أو القسم",
+      "labels": [
+        "بحث في الموظفين بالاسم أو الكود أو القسم"
+      ],
+      "text": "اكتب اسم الموظف أو كوده أو قسمه والقايمة بتتصفّى وانت بتكتب. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين الأرقام العربي والإنجليزي.",
+      "article": "hr-phone-attendance",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اختر الموظف",
       "labels": [
         "اختر الموظف"
@@ -26449,9 +26462,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2330,
-    "labels": 1713,
-    "files": 204,
-    "groups": 1812
+    "definitions": 2332,
+    "labels": 1714,
+    "files": 205,
+    "groups": 1813
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
