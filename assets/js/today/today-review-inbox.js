@@ -60,7 +60,7 @@
       case 'business': return BIZ_KIND[it.kind] || it.kind;
       case 'booking_advance': return 'مقدم حجز';
       case 'supplier': return SUP_KIND[it.kind] || it.kind;
-      case 'instapay_deposit': return 'توريد بانستاباي — ' + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
+      case 'instapay_deposit': return (it.method === 'bank_cash' ? 'إيداع نقدي في البنك — ' : 'توريد بانستاباي — ') + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
       case 'source_fix': return 'تصحيح مصدر الحجز: ' + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
       default: return it.kind || 'طلب';
     }
@@ -131,6 +131,8 @@
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
     else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
+    // 20261206620000: a deposit from the intermediate treasury is confirmed only by the FM / GM / owner (server can_confirm)
+    else if (it.source === 'instapay_deposit' && !it.mine && it.can_confirm === false) acts = '<span class="tri-mine" data-tri-manager-only>توريد الخزينة الوسيطة — يأكده المدير المالي أو المدير العام أو المالك</span>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';

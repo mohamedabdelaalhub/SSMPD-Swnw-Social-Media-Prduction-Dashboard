@@ -48,15 +48,22 @@ function linesModal(box,s,key){var p=(s.parties||[]).find(function(x){return x.k
   root.querySelectorAll('[data-mea-void]').forEach(function(b){b.onclick=function(){var n=w.prompt('سبب الإلغاء؟');if(!n||n.trim().length<3)return;b.disabled=true;
     rpc('void_item',{id:b.getAttribute('data-mea-void'),reason:n.trim()}).then(function(){toast('اتلغى');root.remove();load(box);},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
  },function(e){toast(e.message||'تعذر','error');});}
-function settleModal(box,s,key){var p=(s.parties||[]).find(function(x){return x.key===key;})||{},recv=p.direction==='receivable';
+function settleModal(box,s,key){var p0=(s.parties||[]).find(function(x){return x.key===key;})||{},I=window.SSMPDFinanceIntermediate;
+ // 20261206620000: a platform can also be paid in cash from the caller's own open intermediate treasury («الخزينة الوسيطة»)
+ if(p0.platform&&p0.direction!=='receivable'&&I&&I.myShift)return I.myShift().then(function(mine){return settleModalWith(box,s,key,mine);});
+ return settleModalWith(box,s,key,null);}
+function settleModalWith(box,s,key,mine){var p=(s.parties||[]).find(function(x){return x.key===key;})||{},recv=p.direction==='receivable',cashOk=!!(s.main_shift||mine);
  var opts=recv?['wallet','bank','cash']:['cash','bank','wallet'];
  var body='<p class="rse-intro" data-wide>'+esc(p.name)+' — المتبقي للشهر ده <b dir="ltr">'+money(p.remaining)+'</b> جنيه'+(s.main_shift||!recv?'':'')+'</p>'+
   fld('amount','المبلغ (جنيه)','number',p.remaining,'required min="0.01" max="'+esc(p.remaining)+'" step="0.01" inputmode="decimal"')+
-  '<label>'+(recv?'هيتحصل إزاي؟':'هيتسدد إزاي؟')+'<select name="method" required>'+opts.map(function(m){return '<option value="'+m+'"'+(m==='cash'&&!s.main_shift?' disabled':'')+'>'+esc(MET[m])+(m==='cash'&&!s.main_shift?' — مفيش وردية رئيسية مفتوحة':'')+'</option>';}).join('')+'</select></label>'+
+  '<label>'+(recv?'هيتحصل إزاي؟':'هيتسدد إزاي؟')+'<select name="method" required>'+opts.map(function(m){var off=m==='cash'&&!cashOk;return '<option value="'+m+'"'+(off?' disabled':'')+'>'+esc(MET[m])+(off?' — مفيش وردية رئيسية مفتوحة':'')+'</option>';}).join('')+'</select></label>'+
+  (mine?'<label data-me-from>الكاش منين؟<select name="from">'+(s.main_shift?'<option value="main">الخزينة الرئيسية</option>':'')+'<option value="mine">'+esc(mine.name||'خزنتي')+' (فيها '+money(mine.cash)+')</option></select></label>':'')+
   fld('reference','المرجع (رقم التحويل / الإيصال / الكشف)','text','','required minlength="2" maxlength="120"')+fld('note','ملاحظة','text','','maxlength="300"')+
   '<p class="rse-note" data-wide>الطلب بيتسجل لما شخص تاني (المدير المالي أو المدير العام أو السوبر أدمن) يعتمده.</p>';
  modal(recv?'طلب تحصيل — '+p.name:'طلب سداد — '+p.name,body,async function(v,k){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');if(amt>+p.remaining)throw new Error('المبلغ أكبر من المتبقي');
-   await rpc('settle_request',{party:key,month:s.month,amount:amt,method:v.method,reference:v.reference,note:v.note||'',token:k});toast('الطلب اتبعت للاعتماد');load(box);},'ابعت للاعتماد');}
+   var pl={party:key,month:s.month,amount:amt,method:v.method,reference:v.reference,note:v.note||'',token:k};
+   if(mine&&v.method==='cash'&&(v.from==='mine'||!s.main_shift)){if(amt>+mine.cash)throw new Error('المبلغ أكبر من الكاش اللي في خزنتك');pl.shift_id=mine.id;}
+   await rpc('settle_request',pl);toast('الطلب اتبعت للاعتماد');load(box);},'ابعت للاعتماد');}
 /* ---------- booking platforms: period audit (help 306) ---------- */
 var DK={income:'حساب الشركة'};
 function ym(v){return v?String(v).slice(0,7):'';}

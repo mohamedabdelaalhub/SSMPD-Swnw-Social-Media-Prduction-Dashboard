@@ -62,6 +62,7 @@ assets/css/i18n.css
 assets/css/indicator-reports.css
 assets/css/instapay-deposits.css
 assets/css/instinct-assistant.css
+assets/css/intermediate-treasury.css
 assets/css/inventory-look.css
 assets/css/inventory.css
 assets/css/lab-link-review.css
@@ -250,6 +251,7 @@ assets/js/finance/finance-doctors.js
 assets/js/finance/finance-drawer-float.js
 assets/js/finance/finance-expenses-claims.js
 assets/js/finance/finance-instapay-deposits.js
+assets/js/finance/finance-intermediate.js
 assets/js/finance/finance-labels.js
 assets/js/finance/finance-masa-net.js
 assets/js/finance/finance-masa-payments.js
