@@ -5,7 +5,7 @@
 // اعتماد / رفض / تعديل, the recommendation and escalation buttons and the pairing code; asserts the same db calls go out.
 // SHOT=<dir> also saves screenshots.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
-const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'comments-workspace', 'comments-expert', 'mediabuyer-expert'];
+const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert', 'mediabuyer-expert'];
 
 async function open(browser, width, role, dpr) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: dpr || 1 }), errors = [];
@@ -70,6 +70,8 @@ const ROLES = ['page_manager', 'approver', 'general_manager', 'super_admin'], DE
         await page.screenshot({ path: process.env.SHOT + '/mbx-' + name + '.png', fullPage: true });
         if (w < 500) { await page.locator('[data-open-plan="p1"]').click(); await page.screenshot({ path: process.env.SHOT + '/mbx-mobile-plan.png', fullPage: true }); }
         await page.locator('[data-mbx-tab="recs"]').click(); await page.screenshot({ path: process.env.SHOT + '/mbx-' + name + '-recs.png', fullPage: true });
+        await page.locator('[data-mbx-tab="plans"]').click();
+        await page.locator('[data-edit-plan="p1"]').click(); await page.screenshot({ path: process.env.SHOT + '/mbx-' + name + '-edit.png' });
         await page.close();
       }
     }

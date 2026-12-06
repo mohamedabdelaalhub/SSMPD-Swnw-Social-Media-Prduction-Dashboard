@@ -213,7 +213,8 @@
     if (s === "rejected" || s === "failed" || s === "cancelled") return "b-bad";
     return "b-mute";
   }
-  function planBadge(p) { return '<span class="mbx-badge ' + badgeClass(p.status) + '">' + statusLabel(p.status) + "</span>"; }
+  function calmTone(s) { var b = badgeClass(s); return b === "b-new" ? "orange" : b === "b-ok" ? "green" : b === "b-bad" ? "red" : ""; }
+  function planBadge(p) { return '<span class="mbx-badge calm-status ' + calmTone(p.status) + " " + badgeClass(p.status) + '">' + statusLabel(p.status) + "</span>"; }
   function planSub(p) { return (p.brand ? escapeHtml(p.brand) + " · " : "") + (p.specialty ? escapeHtml(p.specialty) + " · " : "") + escapeHtml(p.objective); }
   function planActionsHtml(p) {
     var canAct = canApprove() && p.status === "pending_approval";
@@ -340,14 +341,15 @@
   // ---------- تعديل خطة (نص/ميزانية/تواريخ) ----------
   function openEditPlanModal(p) {
     var backdrop = document.createElement("div");
-    backdrop.className = "modal-backdrop";
-    backdrop.innerHTML = '<div class="modal"><button type="button" class="modal-close" id="mb-e-x" aria-label="إغلاق" title="إغلاق">✕</button><h3>تعديل خطة</h3>' +
+    backdrop.className = "modal-backdrop calm mbx-modal";
+    backdrop.innerHTML = '<div class="modal"><button type="button" class="modal-close" id="mb-e-x" aria-label="إغلاق" title="إغلاق">✕</button>' +
+      '<span class="calm-halo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span><h3>تعديل خطة</h3>' +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B9%D9%86%D9%88%D8%A7%D9%86-->العنوان</label><input id=\"mb-e-title\" value=\"" + escapeHtml(p.title) + '"></div>' +
       '<div class="field"><label>الميزانية اليومية</label><input id="mb-e-daily" type="number" value="' + (p.daily_budget || "") + '"></div>' +
       '<div class="field"><label>الميزانية الإجمالية</label><input id="mb-e-total" type="number" value="' + (p.total_budget || "") + '"></div>' +
       '<div class="field"><label>ملخص الاستهداف</label><textarea id="mb-e-targeting">' + escapeHtml(p.targeting_summary || "") + '</textarea></div>' +
       '<div class="field"><label>ملخص الاستراتيجية</label><textarea id="mb-e-strategy">' + escapeHtml(p.strategy_summary || "") + '</textarea></div>' +
-      "<div style=\"margin-top:12px;\"><button class=\"btn\" id=\"mb-e-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn ghost\" id=\"mb-e-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
+      "<div class=\"mbx-mfoot\"><button class=\"btn\" id=\"mb-e-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn ghost\" id=\"mb-e-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
     backdrop.querySelector("#mb-e-cancel").onclick = function () { backdrop.remove(); };
@@ -525,9 +527,9 @@
   function renderAll(el, adRows) {
     lastAdRows = adRows;
     var h = workerHealth(), lr = h.lastRun;
-    var status = '<span class="mbx-status mbx-h-' + h.color + '">' + h.label + '<i aria-hidden="true">|</i>آخر تشغيل ' + fmtWhen(lr && lr.started_at) +
+    var status = '<span class="mbx-status mbx-h-' + h.color + '"><b class="calm-status ' + (h.color === "green" ? "green" : h.color === "yellow" ? "orange" : "red") + '">' + h.label + '</b><i aria-hidden="true">|</i>آخر تشغيل ' + fmtWhen(lr && lr.started_at) +
       '<i aria-hidden="true">|</i>وقت التشغيل القادم (تقديري) ' + fmtWhen(h.nextEstimate) + "</span>";
-    var html = '<div class="mbx-shell" dir="rtl">' +
+    var html = '<div class="mbx-shell calm" dir="rtl">' +
       '<div class="mbx-bar"><h2>وكيل الإعلانات</h2>' + status +
       '<button type="button" class="mbx-ibtn mbx-back" data-mbx-back aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
       tabsHtml() +

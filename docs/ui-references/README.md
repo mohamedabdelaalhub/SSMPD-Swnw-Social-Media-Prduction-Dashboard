@@ -16,6 +16,7 @@ Status: **Motion & sound foundations APPROVED by the owner (2026-11-17).** Emplo
 | Charts «ملف الشارتات» | `CHARTS.md` → reference code `assets/js/employee-profile.js` (#545) | https://claude.ai/artifact/4rzx6VYe8uVPFKavrPb3Fo |
 | Layout QA | `tools/layout-check.cjs` (one gutter, aligned edges, equal column ends, no clipping) | — |
 | Printed invoices & receipts «شكل الفواتير والإيصالات» | `PRINT-DOCUMENTS.md` → `assets/js/swnw-print.js` (owner rule 2026-11-19) | — |
+| «ستايل سونو الهادي» Swnw Calm (owner 2026-12-06) | `mockups/swnw-calm-design-system.html` → `assets/css/swnw-calm.css`, rules in `docs/SWNW-CALM-STYLE.md` | — |
 | Mockups | `mockups/` (presence, home, employee profile, invoices, receipts) | — |
 
 ## Sources

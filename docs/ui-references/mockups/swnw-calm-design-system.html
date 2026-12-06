@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ستايل سونو الهادي</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+
+/* ── tokens ─────────────────────────────────────────────── */
+:root{
+  /* surfaces */
+  --canvas:#EEF0F3; --surface:#FFFFFF; --sunk:#F6F7F9;
+  /* ink */
+  --ink:#16212E; --ink-2:#4A5261; --ink-3:#8A919C; --ink-4:#B8BDC6;
+  /* lines */
+  --line:#E9ECF1; --line-2:#F1F3F6;
+  /* brand + status */
+  --blue:#0F369D; --blue-tint:#EEF2FB; --blue-soft:#D9E2F6;
+  --orange:#F15A22; --orange-tint:#FEF1EB; --orange-ink:#B8410F;
+  --green:#2F7D5C; --green-tint:#EAF4EF; --green-bright:#34B27B;
+  --red:#D0402A; --red-tint:#FBEDEA;
+  --violet:#5B3E96; --violet-tint:#F1ECF8;
+  /* shape */
+  --r-card:20px; --r-inner:14px; --r-ctl:12px; --r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+  /* motion */
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+.page{max-width:1440px;margin:0 auto;padding:40px 32px 64px;display:flex;flex-direction:column;gap:24px}
+.hero h1{font-size:28px;font-weight:700;line-height:1.35}
+.hero p{margin-top:8px;max-width:880px;color:var(--ink-2)}
+main>section{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:28px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:20px}
+.sh h2{font-size:20px;font-weight:700}
+.sh p{font-size:13px;color:var(--ink-3)}
+.sub{font-size:12px;font-weight:700;color:var(--ink-3);margin:20px 0 10px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stage{background:var(--canvas);border-radius:var(--r-inner);padding:24px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.cap{font-size:12px;color:var(--ink-3);text-align:center}
+
+/* ── foundations ─────────────────────────────────────────── */
+.swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.sw{border-radius:var(--r-inner);overflow:hidden;border:1px solid var(--line)}
+.sw i{display:block;height:64px}
+.sw div{padding:8px 12px;font-size:12px}
+.sw b{display:block;font-size:13px}
+.sw span{color:var(--ink-3)}
+.type{display:flex;flex-direction:column;gap:8px}
+.type div{display:flex;align-items:baseline;gap:16px;padding-bottom:8px;border-bottom:1px solid var(--line-2)}
+.type small{width:88px;flex:none;font-size:12px;color:var(--ink-3)}
+.tokens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tok{border:1px solid var(--line);border-radius:var(--r-inner);padding:14px 16px;display:flex;align-items:center;gap:14px}
+.tok i{width:48px;height:48px;background:var(--sunk);flex:none;border:1px solid var(--line)}
+.tok b{display:block;font-size:13px}
+.tok span{font-size:12px;color:var(--ink-3)}
+
+/* ── buttons ─────────────────────────────────────────────── */
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:var(--r-ctl);font-size:15px;font-weight:700;white-space:nowrap;transition:transform .12s var(--ease),background .18s var(--ease),box-shadow .18s var(--ease)}
+.btn:active{transform:scale(.97)}
+.b-blue{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+.b-blue:hover{background:#0B2A7D}
+.b-dark{background:var(--ink);color:#fff}
+.b-out{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 2px rgba(22,33,46,.04)}
+.b-soft{background:var(--blue-tint);color:var(--blue)}
+.b-text{color:var(--ink-3);font-weight:400;padding:0 8px}
+.b-text.strong{color:var(--ink);font-weight:700}
+.b-danger{background:#fff;color:var(--red);border:1px solid #F3D3CD}
+.b-ok{background:var(--green-tint);color:var(--green);border:1px solid #CFE6DA}
+.pill{border-radius:var(--r-pill)}
+.sm{height:36px;padding:0 14px;font-size:13px;border-radius:10px}
+.lg{height:56px;padding:0 28px;font-size:16px;border-radius:var(--r-pill)}
+.icon-b{width:44px;height:44px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2)}
+.icon-b.round{border-radius:50%}
+.icon-b.big{width:56px;height:56px;border-radius:50%}
+.b-off{background:var(--line-2);color:var(--ink-4);box-shadow:none}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%}
+
+/* ── icons ───────────────────────────────────────────────── */
+.icons{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+.ic-cell{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:var(--r-inner);font-size:12px;color:var(--ink-2);text-align:center}
+.halo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+.halo svg{width:22px;height:22px}
+.h-blue{background:var(--blue-tint);color:var(--blue)}
+.h-green{background:var(--green-tint);color:var(--green)}
+.h-orange{background:var(--orange-tint);color:var(--orange-ink)}
+.h-red{background:var(--red-tint);color:var(--red)}
+.h-violet{background:var(--violet-tint);color:var(--violet)}
+.h-grey{background:var(--sunk);color:var(--ink-2)}
+.h-solid-green{background:var(--green-bright);color:#fff}
+.h-solid-blue{background:var(--blue);color:#fff}
+.ring{box-shadow:0 0 0 6px rgba(255,255,255,.9),0 2px 6px rgba(22,33,46,.08)}
+.rules{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2)}
+.rules li{list-style:none}
+.rules li::before{content:"·";color:var(--blue);font-weight:700;margin-inline-end:8px}
+
+/* ── dialogs & notifications ─────────────────────────────── */
+.dialog{width:100%;max-width:480px;background:#fff;border-radius:var(--r-card);box-shadow:var(--shadow-lift);overflow:hidden}
+.d-body{padding:28px 28px 22px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.d-body h4{font-size:18px;font-weight:700;margin-top:6px}
+.d-body p{color:var(--ink-2);font-size:14px;line-height:1.7}
+.d-foot{display:flex;align-items:center;gap:10px;padding:16px 20px;border-top:1px solid var(--line)}
+.d-foot .grow{flex:1}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+.dots i.on{background:var(--blue);width:18px;border-radius:4px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--ink-4);flex:none}
+.box.on{background:var(--blue);border-color:var(--blue);display:grid;place-items:center}
+.box.on::after{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.toast{width:100%;max-width:480px;background:#fff;border-radius:var(--r-card);box-shadow:var(--shadow-lift);padding:18px 20px;display:grid;grid-template-columns:48px minmax(0,1fr) 28px;gap:14px;align-items:start;position:relative;overflow:hidden}
+.toast.t-blue{background:linear-gradient(120deg,#EEF2FB 0%,#fff 38%)}
+.toast.t-green{background:linear-gradient(120deg,#E7F5EE 0%,#fff 42%)}
+.toast.t-orange{background:linear-gradient(120deg,#FEF1EB 0%,#fff 42%)}
+.toast h5{font-size:15px;font-weight:700;line-height:1.5}
+.toast h5 em{font-style:normal;color:var(--blue)}
+.toast p{font-size:13px;color:var(--ink-2)}
+.toast .x{width:28px;height:28px;display:grid;place-items:center;color:var(--ink-3);border-radius:8px}
+.bar{height:6px;border-radius:3px;background:var(--line-2);margin:10px 0 6px;overflow:hidden;direction:ltr}
+.bar i{display:block;height:100%;border-radius:3px}
+.toast small{font-size:12px;color:var(--ink-3)}
+.t-acts{display:flex;gap:16px;margin-top:10px;font-size:14px}
+.t-acts .q{color:var(--ink-3)}
+.t-acts .s{font-weight:700}
+.bell-list{width:100%;max-width:480px;background:#fff;border-radius:var(--r-card);box-shadow:var(--shadow-lift);overflow:hidden}
+.bl-h{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.bl-h b{font-size:15px}
+.bl-h .count{font-size:12px;background:var(--orange);color:#fff;border-radius:9px;padding:0 7px;line-height:18px}
+.bl-h .grow{flex:1}
+.bl-h a{font-size:12px;color:var(--blue);text-decoration:none}
+.bl-i{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line-2);align-items:start}
+.bl-i:last-child{border-bottom:0}
+.bl-i .halo{width:40px;height:40px}
+.bl-i .halo svg{width:18px;height:18px}
+.bl-i b{font-size:14px;display:block}
+.bl-i p{font-size:12px;color:var(--ink-3)}
+.bl-i time{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.bl-i.unread{background:linear-gradient(90deg,#fff 70%,#F5F8FE)}
+.bl-i.unread b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-inline-start:8px;vertical-align:middle}
+
+/* ── journey timeline ───────────────────────────────────── */
+.journey{width:100%;max-width:440px;background:#fff;border-radius:24px;box-shadow:var(--shadow-lift);padding:22px}
+.j-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.j-head .chip{border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 14px;font-size:13px;box-shadow:0 1px 2px rgba(22,33,46,.04)}
+.j-head .dash{flex:1;border-top:1.5px dashed var(--line)}
+.status{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:4px 12px 4px 10px;font-size:13px;font-weight:700}
+.st-blue{background:var(--blue-tint);color:var(--blue)}
+.st-green{background:var(--green-tint);color:var(--green)}
+.st-orange{background:var(--orange-tint);color:var(--orange-ink)}
+.st-grey{background:var(--sunk);color:var(--ink-3)}
+.status svg{width:14px;height:14px;stroke-width:2.2}
+.steps{list-style:none;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;position:relative;padding-bottom:20px}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;right:21px;top:46px;bottom:4px;width:2px;background:var(--line);border-radius:1px}
+.step:last-child::before{display:none}
+.step.done::before{background:var(--blue)}
+.step .halo{width:44px;height:44px;border:1.5px dashed var(--line);background:#fff;color:var(--ink-3)}
+.step .halo svg{width:19px;height:19px}
+.step.done .halo{border:0;background:var(--blue-tint);color:var(--blue)}
+.step.now .halo{border:0;background:var(--blue);color:#fff;box-shadow:0 0 0 5px var(--blue-tint)}
+.step b{display:block;font-size:15px;line-height:1.45}
+.step p{font-size:12px;color:var(--ink-3)}
+.step time{font-size:12px;color:var(--ink-3);white-space:nowrap;padding-top:2px}
+.step.now b{color:var(--blue)}
+.step.wait b{color:var(--ink-3);font-weight:400}
+.j-cta{margin-top:18px;width:100%;height:52px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:700}
+.j-cta.blue{background:var(--blue);color:#fff}
+.j-cta.green{background:var(--green-tint);color:var(--green);border:1px solid #CFE6DA}
+.hjourney{display:flex;align-items:flex-start;width:100%}
+.hstep{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;font-size:12px;color:var(--ink-3);text-align:center}
+.hstep::after{content:"";position:absolute;top:15px;left:50%;width:100%;height:2px;background:var(--line);z-index:0}
+.hstep:first-child::after{display:none}
+.hstep.done::after,.hstep.now::after{background:var(--blue)}
+.hstep i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px dashed var(--ink-4);position:relative;z-index:1;font-style:normal}
+.hstep.done i{background:var(--blue);border:0;color:#fff}
+.hstep.done i svg{width:14px;height:14px;stroke-width:2.5}
+.hstep.now i{background:#fff;border:2px solid var(--blue);box-shadow:0 0 0 4px var(--blue-tint)}
+.hstep.now i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.hstep.now{color:var(--blue);font-weight:700}
+.hstep.done{color:var(--ink)}
+
+/* ── phone frames ───────────────────────────────────────── */
+.phone{width:100%;max-width:360px;background:#fff;border-radius:40px;box-shadow:var(--shadow-lift);overflow:hidden;display:flex;flex-direction:column;border:8px solid #fff;outline:1px solid var(--line)}
+.status-bar{display:flex;justify-content:space-between;padding:10px 18px 4px;font-size:13px;font-weight:700;direction:ltr}
+.p-top{display:flex;align-items:center;gap:10px;padding:8px 16px 12px}
+.p-top h3{font-size:20px;font-weight:700}
+.p-top .grow{flex:1}
+.seg-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 16px 14px}
+.seg-progress i{height:4px;border-radius:2px;background:var(--line);display:block}
+.seg-progress i.on{background:var(--ink)}
+.p-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px;flex:1}
+.sumcard{background:var(--sunk);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:13px}
+.sumcard b{font-size:15px}
+.sumcard .r{text-align:left;color:var(--ink-2)}
+.sumcard .r b{color:var(--ink)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-pill);font-size:13px;font-weight:700}
+.badge svg{width:15px;height:15px}
+.lbl{font-size:13px;font-weight:700;color:var(--ink-2)}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slots span{height:44px;border-radius:var(--r-ctl);display:grid;place-items:center;font-size:14px;background:var(--sunk)}
+.slots span.on{background:var(--ink);color:#fff;font-weight:700}
+.slots span.off{color:var(--ink-4);text-decoration:line-through}
+.price{background:linear-gradient(160deg,#E7F5EE,#fff 70%);border-radius:18px;padding:16px;text-align:center}
+.price small{font-size:12px;color:var(--ink-2)}
+.price b{display:block;font-size:30px;line-height:1.3}
+.price>span{display:inline-block;margin-top:4px;font-size:12px;background:rgba(22,33,46,.06);border-radius:var(--r-pill);padding:2px 10px;color:var(--ink-2)}
+.p-foot{display:flex;gap:10px;padding:12px 16px 20px}
+.p-foot .main{flex:1;height:52px;border-radius:var(--r-pill);background:var(--ink);color:#fff;font-size:15px;font-weight:700}
+.p-foot .sec{width:64px;height:52px;border-radius:var(--r-pill);background:var(--sunk);display:grid;place-items:center}
+.home-ind{width:120px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+
+/* schedule */
+.grp{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.gcount{font-size:12px;background:var(--sunk);color:var(--ink-2);border-radius:9px;padding:0 8px;line-height:20px}
+.grp i{width:8px;height:8px;border-radius:50%}
+.grp .dash{flex:1;border-top:1.5px dashed var(--line)}
+.grp .chev{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.grp .chev svg{width:14px;height:14px}
+.appt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px}
+.date{display:flex;flex-direction:column;align-items:center;gap:4px}
+.date small{font-size:10px;color:var(--ink-3);letter-spacing:.04em}
+.date b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px}
+.date .rail{width:3px;flex:1;border-radius:2px;min-height:40px}
+.acard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:0 1px 2px rgba(22,33,46,.04)}
+.acard .t{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.acard .t span{color:var(--ink-3);font-weight:400}
+.acard h6{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 8px;line-height:18px}
+.tg-v{background:var(--violet-tint);color:var(--violet)}
+.tg-b{background:var(--blue-tint);color:var(--blue)}
+.acard p{font-size:12px;color:var(--ink-3)}
+.payrow{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 8px;margin-top:6px}
+.payrow small{display:block;font-size:11px;color:var(--ink-3)}
+.payrow b{font-size:15px}
+.paid{font-size:12px;color:var(--green);font-weight:700}
+.paid::before{content:"● ";font-size:9px}
+
+/* day picker + day timeline */
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%}
+.days span{background:#fff;border-radius:16px;padding:10px 0;text-align:center;font-size:11px;color:var(--ink-3);box-shadow:0 1px 2px rgba(22,33,46,.05)}
+.days span b{display:block;font-size:20px;color:var(--ink)}
+.days span.on{background:var(--blue);color:#D9E2F6;box-shadow:0 8px 18px rgba(15,54,157,.25)}
+.days span.on b{color:#fff}
+.dayline{width:100%;display:flex;flex-direction:column}
+.hr{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;min-height:58px;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line-2);padding-top:6px}
+.hr .ev{background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 1px 2px rgba(22,33,46,.05);border-inline-start:3px solid var(--blue);color:var(--ink)}
+.hr .ev.or{border-inline-start-color:var(--orange)}
+.hr .ev.vi{border-inline-start-color:var(--violet)}
+.hr .ev b{font-size:13px;display:block}
+.hr .ev small{font-size:11px;color:var(--ink-3)}
+.now-line{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:11px;color:var(--blue);font-weight:700}
+.now-line::after{content:"";flex:1;height:2px;background:var(--blue);border-radius:1px}
+
+/* fields */
+.field{display:flex;flex-direction:column;gap:6px}
+.input{height:48px;border:1px solid var(--line);border-radius:var(--r-ctl);padding:0 14px;display:flex;align-items:center;gap:10px;background:#fff;font-size:14px;color:var(--ink-3)}
+.input.focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-tint);color:var(--ink)}
+.input.err{border-color:var(--red);box-shadow:0 0 0 4px var(--red-tint);color:var(--ink)}
+.hint{font-size:12px;color:var(--ink-3)}
+.hint.err{color:var(--red)}
+.search{height:48px;border-radius:var(--r-pill);background:var(--sunk);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink-3);font-size:14px}
+.segc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--sunk);border-radius:var(--r-ctl)}
+.segc span{height:36px;display:grid;place-items:center;border-radius:9px;font-size:13px;color:var(--ink-2)}
+.segc span.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(22,33,46,.1)}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--blue);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.toggle.off{background:var(--ink-4)}
+.toggle.off::after{left:auto;right:3px}
+.radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink-4);flex:none}
+.radio.on{border:6px solid var(--blue)}
+.choice{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:var(--r-inner)}
+.choice.on{border-color:var(--blue);background:var(--blue-tint)}
+.choice b{display:block;font-size:14px}
+.choice small{font-size:12px;color:var(--ink-3)}
+
+/* navigation */
+.topbar{width:100%;display:flex;align-items:center;gap:12px;background:#fff;border-radius:var(--r-inner);padding:12px 16px;box-shadow:0 1px 2px rgba(22,33,46,.05)}
+.topbar h3{font-size:18px;font-weight:700}
+.topbar small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.topbar .grow{flex:1}
+.tabs{width:100%;display:flex;gap:24px;border-bottom:1px solid var(--line);padding:0 4px}
+.tabs span{padding:10px 0;font-size:14px;color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
+.tabs span.on{color:var(--ink);font-weight:700;border-bottom-color:var(--blue)}
+.tabs em{font-style:normal;font-size:11px;background:var(--sunk);border-radius:9px;padding:0 7px;line-height:18px;color:var(--ink-2)}
+.tabs span.on em{background:var(--blue-tint);color:var(--blue)}
+.bnav{width:100%;max-width:360px;background:#fff;border-radius:24px;box-shadow:var(--shadow-lift);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:10px 6px 12px}
+.bnav span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--ink-3)}
+.bnav span.on{color:var(--blue);font-weight:700}
+.bnav .plus{width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;margin-top:-30px;box-shadow:0 10px 22px rgba(15,54,157,.35);border:4px solid #fff}
+.bnav .plus svg{width:24px;height:24px;stroke-width:2.2}
+.sheet{width:100%;max-width:360px;background:#fff;border-radius:28px 28px 0 0;box-shadow:var(--shadow-lift);padding:10px 18px 20px}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sheet-h b{font-size:16px;flex:1}
+
+/* do / don't */
+.dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dd div{border-radius:var(--r-inner);padding:16px 18px;font-size:13px;line-height:1.9}
+.dd .do{background:var(--green-tint);color:#1F5A41}
+.dd .dont{background:var(--red-tint);color:#8E2A1B}
+.dd b{display:block;font-size:14px;margin-bottom:4px}
+
+@media (max-width:1100px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.swatches{grid-template-columns:repeat(3,minmax(0,1fr))}.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:760px){
+  .page{padding:20px 12px 40px;gap:16px}
+  .hero h1{font-size:22px}
+  main>section{padding:18px 14px;border-radius:18px}
+  .sh{flex-direction:column;gap:2px}
+  .g2,.g3,.tokens,.dd{grid-template-columns:minmax(0,1fr)}
+  .swatches{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage{padding:16px 12px}
+  .type div{gap:10px}
+  .type small{width:64px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="hero">
+  <h1>ستايل سونو الهادي</h1>
+  <p>ديزاين سيستم واحد لكل الداشبورد، متاخد من التصاميم اللي بعتها: خلفية رمادي فاتح، كروت بيضا مدوّرة بظل ناعم، أيقونات خطوط جوه دواير فاتحة، زرار أساسي واحد واضح، وتايم لاين للرحلة. بهوية سونو نفسها: الأزرق والبرتقالي والخطوط المحلية، والأرقام إنجليزي، والعربي من اليمين. الأسامي والأرقام أمثلة.</p>
+</header>
+
+<!-- 1. foundations -->
+<section>
+  <div class="sh"><h2>الأساس</h2><p>الألوان، والخط، والمسافات، والاستدارة، والظل</p></div>
+  <div class="swatches">
+    <div class="sw"><i style="background:#EEF0F3"></i><div><b>الخلفية</b><span class="num">#EEF0F3</span></div></div>
+    <div class="sw"><i style="background:#FFFFFF"></i><div><b>الكارت</b><span class="num">#FFFFFF</span></div></div>
+    <div class="sw"><i style="background:#16212E"></i><div><b>النص والزرار الغامق</b><span class="num">#16212E</span></div></div>
+    <div class="sw"><i style="background:#0F369D"></i><div><b>الأزرق — الإجراء الأساسي</b><span class="num">#0F369D</span></div></div>
+    <div class="sw"><i style="background:#F15A22"></i><div><b>البرتقالي — تنبيه ومتأخر</b><span class="num">#F15A22</span></div></div>
+    <div class="sw"><i style="background:#2F7D5C"></i><div><b>الأخضر — خلص وتم</b><span class="num">#2F7D5C</span></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:20px">
+    <div class="type">
+      <div><small>عنوان الشاشة</small><span style="font-size:28px;font-weight:700">تشغيل اليوم</span></div>
+      <div><small>عنوان كارت</small><span style="font-size:20px;font-weight:700">رحلة المريض</span></div>
+      <div><small>عنوان عنصر</small><span style="font-size:16px;font-weight:700">كشف علاج طبيعي</span></div>
+      <div><small>كلام عادي</small><span style="font-size:14px">المريض وصل ومستني في الاستقبال</span></div>
+      <div><small>كلام صغير</small><span style="font-size:12px;color:var(--ink-3)">النهارده · <span class="num">11:40</span> ص</span></div>
+    </div>
+    <div class="tokens">
+      <div class="tok"><i style="border-radius:20px"></i><span><b>كارت</b><span class="num">20px</span></span></div>
+      <div class="tok"><i style="border-radius:14px"></i><span><b>جوه الكارت</b><span class="num">14px</span></span></div>
+      <div class="tok"><i style="border-radius:12px"></i><span><b>زرار وخانة</b><span class="num">12px</span></span></div>
+      <div class="tok"><i style="border-radius:999px"></i><span><b>زرار كبير وشارة</b>دايرة كاملة</span></div>
+      <div class="tok"><i style="border-radius:14px;box-shadow:var(--shadow);background:#fff;border:0"></i><span><b>ظل ناعم</b>للكروت</span></div>
+      <div class="tok"><i style="border-radius:14px;background:#fff;border:0;box-shadow:inset 0 0 0 1px var(--line)"></i><span><b>المسافات</b>مضاعفات <span class="num">4</span> و <span class="num">8</span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. buttons -->
+<section>
+  <div class="sh"><h2>الزراير</h2><p>زرار أساسي واحد في كل شاشة، والباقي أهدى منه</p></div>
+  <div class="sub">الأنواع</div>
+  <div class="row">
+    <button class="btn b-blue">احفظ</button>
+    <button class="btn b-dark">الخطوة الجاية</button>
+    <button class="btn b-out">إلغاء</button>
+    <button class="btn b-soft">اقترح رد</button>
+    <button class="btn b-text strong">رفع تاني</button>
+    <button class="btn b-text">تجاهل</button>
+    <button class="btn b-danger">ألغِ الحجز</button>
+    <button class="btn b-ok">تم التعامل</button>
+  </div>
+  <div class="sub">الأحجام والأشكال</div>
+  <div class="row">
+    <button class="btn b-blue lg">حصّل <span class="num">500</span> ج.م</button>
+    <button class="btn b-dark pill">انضم</button>
+    <button class="btn b-blue sm">تأكيد</button>
+    <button class="btn b-out sm">تعديل</button>
+    <span class="icon-b" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+    <span class="icon-b round" aria-label="اتصال"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/></svg></span>
+    <span class="icon-b" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+    <span class="icon-b" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+  </div>
+  <div class="sub">الحالات</div>
+  <div class="row">
+    <button class="btn b-blue">عادي</button>
+    <button class="btn b-blue" style="background:#0B2A7D">لما تقف عليه</button>
+    <button class="btn b-blue" style="transform:scale(.97)">لما تدوس</button>
+    <button class="btn b-blue"><span class="spin"></span>بيحفظ…</button>
+    <button class="btn b-blue" style="background:var(--green)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg>اتحفظ</button>
+    <button class="btn b-off">مقفول</button>
+  </div>
+</section>
+
+<!-- 3. icons -->
+<section>
+  <div class="sh"><h2>الأيقونات</h2><p>خط واحد رفيع، جوه دايرة فاتحة بلون المعنى</p></div>
+  <div class="icons">
+    <div class="ic-cell"><span class="halo h-green"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>تم</div>
+    <div class="ic-cell"><span class="halo h-blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span>معلومة</div>
+    <div class="ic-cell"><span class="halo h-orange"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>تنبيه</div>
+    <div class="ic-cell"><span class="halo h-red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg></span>غلط</div>
+    <div class="ic-cell"><span class="halo h-grey"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>مريض</div>
+    <div class="ic-cell"><span class="halo h-blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>حجز</div>
+    <div class="ic-cell"><span class="halo h-green"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/></svg></span>تحصيل</div>
+    <div class="ic-cell"><span class="halo h-violet"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>باكج</div>
+    <div class="ic-cell"><span class="halo h-orange"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>علامات حيوية</div>
+    <div class="ic-cell"><span class="halo h-blue"><svg viewBox="0 0 24 24"><path d="M9 3h6v4l4 9a3 3 0 0 1-3 4H8a3 3 0 0 1-3-4l4-9z"/><path d="M7 14h10"/></svg></span>معمل</div>
+    <div class="ic-cell"><span class="halo h-grey"><svg viewBox="0 0 24 24"><path d="M12 13V3M8 7l4-4 4 4"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg></span>رفع ملف</div>
+    <div class="ic-cell"><span class="halo h-blue"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>إشعار</div>
+    <div class="ic-cell"><span class="halo h-grey"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/></svg></span>اتصال</div>
+    <div class="ic-cell"><span class="halo h-green"><svg viewBox="0 0 24 24"><path d="M6 18l1-3a6 6 0 1 1 2 2z"/></svg></span>واتساب</div>
+    <div class="ic-cell"><span class="halo h-solid-green ring"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span>خلص (مليان)</div>
+    <div class="ic-cell"><span class="halo h-solid-blue ring"><svg viewBox="0 0 24 24"><path d="M12 13V3M8 7l4-4 4 4"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg></span>شغال (مليان)</div>
+  </div>
+  <ul class="rules" style="margin-top:16px">
+    <li>خط سُمكه <span class="num">1.75</span>، ومن غير ألوان جوه الأيقونة. اللون للدايرة بس.</li>
+    <li>الدايرة الفاتحة للعادي، والمليانة للحالة اللي بتحصل دلوقتي أو اللي خلصت.</li>
+    <li>الأخضر لخلص وتم، والبرتقالي لمستني ومتأخر، والأحمر لغلط بس، والأزرق للباقي.</li>
+  </ul>
+</section>
+
+<!-- 4. dialogs & notifications -->
+<section>
+  <div class="sh"><h2>النوافذ والإشعارات</h2><p>زي التصاميم اللي بعتها: أيقونة فوق، عنوان، سطرين، وتحت خط فيه الزراير</p></div>
+  <div class="grid g3">
+    <div class="stage">
+      <div class="dialog">
+        <div class="d-body"><span class="halo h-green"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span><h4>اتسجل وصول المريض</h4><p>سلمى عادل وصلت <span class="num">11:40</span> ص. الخطوة الجاية: نادي عليها لما الدكتور يبقى جاهز.</p></div>
+        <div class="d-foot"><span class="dots"><i></i><i class="on"></i><i></i></span><span class="grow"></span><button class="btn b-out sm">بعدين</button><button class="btn b-dark sm">نادي عليها</button></div>
+      </div>
+      <div class="dialog">
+        <div class="d-body"><span class="halo h-blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span><h4>خاصية جديدة: زراير المريض</h4><p>دوّر على المريض بالاسم أو التليفون، وكل اللي محتاجه هيبقى قدامك في مكان واحد.</p></div>
+        <div class="d-foot"><span class="check"><span class="box"></span>ماتورّينيش ده تاني</span><span class="grow"></span><button class="btn b-out sm">قفل</button><button class="btn b-blue sm">وريني</button></div>
+      </div>
+      <p class="cap">نافذة التأكيد ونافذة الخبر الجديد</p>
+    </div>
+    <div class="stage">
+      <div class="toast">
+        <span class="halo h-grey ring"><svg viewBox="0 0 24 24"><path d="M12 13V3M8 7l4-4 4 4"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg></span>
+        <div><h5>بيرفع «<em><bdi dir="ltr">visa-receipt.jpg</bdi></em>»</h5><p>استنى ثانية…</p><div class="bar"><i style="width:2%;background:var(--ink-4)"></i></div><small><span class="num">0%</span></small><div class="t-acts"><span class="q">إلغاء</span><span class="s">ارفع كمان</span></div></div>
+        <span class="x" aria-label="إغلاق">✕</span>
+      </div>
+      <div class="toast t-blue">
+        <span class="halo h-solid-blue ring"><svg viewBox="0 0 24 24"><path d="M12 13V3M8 7l4-4 4 4"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg></span>
+        <div><h5>بيرفع «<em><bdi dir="ltr">visa-receipt.jpg</bdi></em>»</h5><p>الصورة بتترفع وبتتسمّى لوحدها.</p><div class="bar"><i style="width:50%;background:var(--blue)"></i></div><small><span class="num">50%</span></small><div class="t-acts"><span class="q">إلغاء</span><span class="s">ارفع كمان</span></div></div>
+        <span class="x" aria-label="إغلاق">✕</span>
+      </div>
+      <div class="toast t-green">
+        <span class="halo h-solid-green ring"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span>
+        <div><h5>اترفع «<em><bdi dir="ltr">visa-receipt.jpg</bdi></em>»</h5><p>الصورة جاهزة ومتسمية.</p><div class="bar"><i style="width:100%;background:var(--green-bright)"></i></div><small><span class="num">100%</span></small></div>
+        <span class="x" aria-label="إغلاق">✕</span>
+      </div>
+      <p class="cap">إشعار بيتحرك: بيبدأ رمادي، يبقى أزرق وهو شغال، وأخضر لما يخلص</p>
+    </div>
+    <div class="stage">
+      <div class="bell-list">
+        <div class="bl-h"><b>الإشعارات</b><span class="count num">3</span><span class="grow"></span><a href="#">علّم الكل اتقرا</a></div>
+        <div class="bl-i unread"><span class="halo h-green"><svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="m5 12 5 5L20 7"/></svg></span><span><b>طلبك اتقبل</b><p>تصحيح مبلغ إيصال <span class="num">RC-000901</span> · المدير المالي</p></span><time>من <span class="num">5</span> د</time></div>
+        <div class="bl-i unread"><span class="halo h-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>مريض مستني من ساعة</b><p>كريم فتحي · ليزر · من <span class="num">12:50</span></p></span><time>من <span class="num">12</span> د</time></div>
+        <div class="bl-i unread"><span class="halo h-blue"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span><b>حجز جديد من الواتساب</b><p>منى علي · بكرة <span class="num">6:00</span> م · جلدية</p></span><time>من <span class="num">20</span> د</time></div>
+        <div class="bl-i"><span class="halo h-red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg></span><span><b>طلبك اترفض</b><p>استرداد <span class="num">150</span> ج.م · السبب: مفيش رصيد</p></span><time>امبارح</time></div>
+      </div>
+      <p class="cap">قايمة الجرس: الجديد عليه نقطة برتقالي، وكل نوع بلون أيقونته</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. journey -->
+<section>
+  <div class="sh"><h2>تايم لاين رحلة المريض</h2><p>من الحجز لحد ما يخلص، والخطوة اللي دلوقتي واضحة</p></div>
+  <div class="grid g2">
+    <div class="stage">
+      <div class="journey">
+        <div class="j-head"><span class="chip">رحلة سلمى عادل</span><span class="dash"></span><span class="status st-blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>في الكشف</span></div>
+        <ol class="steps">
+          <li class="step done"><span class="halo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span><b>اتحجز</b><p>من الواتساب · علاج طبيعي</p></span><time>امبارح <span class="num">8:10</span> م</time></li>
+          <li class="step done"><span class="halo"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></span><span><b>وصلت</b><p>الاستقبال · منار</p></span><time><span class="num">11:40</span> ص</time></li>
+          <li class="step done"><span class="halo"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span><b>العلامات الحيوية</b><p>الضغط <span class="num">120/80</span> · النبض <span class="num">78</span></p></span><time><span class="num">11:48</span> ص</time></li>
+          <li class="step now"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>في الكشف</b><p>د. تجريبي · من <span class="num">12</span> دقيقة</p></span><time><span class="num">12:05</span> م</time></li>
+          <li class="step wait"><span class="halo"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/></svg></span><span><b>التحصيل</b><p>جلسة من الباكج — مفيش فلوس</p></span><time>—</time></li>
+          <li class="step wait"><span class="halo"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span><b>خلصت</b><p>والجلسة الجاية الخميس</p></span><time>—</time></li>
+        </ol>
+        <button class="j-cta blue">إنهاء الزيارة</button>
+      </div>
+      <p class="cap">في لوحة المريض: كل خطوة بوقتها ومين عملها، والزرار تحت هو الخطوة الجاية</p>
+    </div>
+    <div class="stage">
+      <div class="journey">
+        <div class="j-head"><span class="chip">رحلة كريم فتحي</span><span class="dash"></span><span class="status st-green"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>خلصت</span></div>
+        <div class="hjourney">
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>اتحجز</div>
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>وصل</div>
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>الكشف</div>
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>اتحصّل</div>
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>خلص</div>
+        </div>
+        <button class="j-cta green"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/></svg>ابعت له تقييم الزيارة</button>
+      </div>
+      <div class="journey">
+        <div class="j-head"><span class="chip">رحلة منى أحمد</span><span class="dash"></span><span class="status st-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>مستنية من ساعة</span></div>
+        <div class="hjourney">
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>اتحجز</div>
+          <div class="hstep done"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></i>وصلت</div>
+          <div class="hstep now"><i></i>مستنية</div>
+          <div class="hstep"><i></i>الكشف</div>
+          <div class="hstep"><i></i>التحصيل</div>
+        </div>
+      </div>
+      <p class="cap">النسخة القصيرة: سطر واحد للكارت والقوايم، والحالة بلونها فوق</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. multi-step -->
+<section>
+  <div class="sh"><h2>الشاشات المتتالية</h2><p>شريط تقدّم فوق، ✕ للقفل، ورجوع، وزرار واحد غامق كبير تحت</p></div>
+  <div class="grid g3">
+    <div class="stage">
+      <div class="phone">
+        <div class="status-bar"><span class="num">9:41</span><span>●●●</span></div>
+        <div class="p-top"><span class="icon-b" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="grow"></span><h3>حجز جديد</h3></div>
+        <div class="seg-progress"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="p-body">
+          <div class="sumcard"><b>سلمى عادل</b><span class="r">علاج طبيعي</span><span style="color:var(--ink-3)">ملف <span class="num">10234</span></span><span class="r">د. <b>تجريبي</b></span></div>
+          <div class="badges"><span class="badge st-blue"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/></svg>من الباكج</span><span class="badge st-green"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>مفيش تكرار</span></div>
+          <span class="lbl">الخميس <span class="num">3</span> ديسمبر — اختار الساعة</span>
+          <div class="slots"><span class="num off">4:00</span><span class="num">4:30</span><span class="num">5:00</span><span class="num off">5:30</span><span class="num on">6:00</span><span class="num">6:30</span></div>
+          <div class="price"><small>المريض هيدفع</small><b><span class="num">0</span> ج.م</b><span>الجلسة <span class="num">4</span> من <span class="num">6</span> في الباكج</span></div>
+        </div>
+        <div class="p-foot"><span class="sec" aria-label="اتصال"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/></svg></span><button class="main">الخطوة الجاية: المراجعة</button></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="cap">الخطوة <span class="num">3</span> من <span class="num">4</span>: شريط مقسوم بعدد الخطوات</p>
+    </div>
+    <div class="stage">
+      <div class="dialog" style="max-width:360px">
+        <div class="d-body" style="align-items:stretch;text-align:right;gap:14px">
+          <div style="display:flex;align-items:center;gap:10px"><span class="icon-b" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span class="grow"></span><span class="dots"><i></i><i></i><i></i><i class="on"></i></span></div>
+          <h4 style="text-align:right;margin:0">راجع قبل ما تحفظ</h4>
+          <div class="choice on"><span class="radio on"></span><span><b>من الباكج</b><small>الجلسة <span class="num">4</span> من <span class="num">6</span></small></span></div>
+          <div class="choice"><span class="radio"></span><span><b>كشف عادي</b><small><span class="num">350</span> ج.م</small></span></div>
+        </div>
+        <div class="d-foot"><button class="btn b-out sm">رجوع</button><span class="grow"></span><button class="btn b-blue sm">احجز</button></div>
+      </div>
+      <p class="cap">نافذة بخطوات على الكمبيوتر: نقط فوق، ورجوع وزرار أساسي تحت</p>
+    </div>
+    <div class="stage">
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-h"><b>إيه اللي غلط؟</b><span class="icon-b" style="width:36px;height:36px" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="choice on"><span class="radio on"></span><span><b>المبلغ اتكتب غلط</b><small>بيروح للمدير المالي أو الإدارة</small></span></div>
+          <div class="choice"><span class="radio"></span><span><b>الخدمة أو السعر غلط</b><small>الفرق يفضل رصيد</small></span></div>
+        </div>
+        <button class="btn b-dark lg" style="width:100%;margin-top:16px">التالي</button>
+      </div>
+      <p class="cap">على الموبايل: نافذة بتطلع من تحت، فيها مقبض و✕</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. schedule -->
+<section>
+  <div class="sh"><h2>المواعيد والأيام</h2><p>كارت لكل ميعاد، وتاريخ في دايرة، وخط بلون الحالة</p></div>
+  <div class="grid g3">
+    <div class="stage">
+      <div class="phone">
+        <div class="status-bar"><span class="num">9:09</span><span>●●●</span></div>
+        <div class="p-top"><h3>مواعيد سلمى</h3><span class="grow"></span><span class="icon-b round" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <div class="p-body">
+          <div class="grp"><i style="background:var(--blue)"></i>الجاية <span class="gcount num">2</span><span class="dash"></span><span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></div>
+          <div class="appt"><div class="date"><small>ديسمبر</small><b style="background:var(--blue)" class="num">3</b><span class="rail" style="background:var(--blue)"></span></div>
+            <div class="acard"><div class="t"><span class="num" style="color:var(--ink);font-weight:700">6:00 – 6:30</span><span class="num">#RSV10102</span></div><h6>جلسة علاج طبيعي <span class="tag tg-v">باكج</span></h6><p>الجلسة <span class="num">4</span> من <span class="num">6</span> · د. تجريبي</p></div></div>
+          <div class="grp"><i style="background:var(--green)"></i>خلصت <span class="gcount num">1</span><span class="dash"></span><span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></div>
+          <div class="appt"><div class="date"><small>نوفمبر</small><b style="background:var(--green)" class="num">29</b><span class="rail" style="background:var(--green)"></span></div>
+            <div class="acard"><div class="t"><span class="num" style="color:var(--ink);font-weight:700">11:00 – 12:00</span><span class="num">#RSV10090</span></div><h6>كشف استشاري <span class="tag tg-b">مرة واحدة</span></h6><p>د. تجريبي</p>
+              <div class="payrow"><span><small>عليها</small><b class="num">360</b> ج.م</span><button class="btn b-blue sm">حصّل</button></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="days"><span>أربع<b class="num">2</b></span><span class="on">خميس<b class="num">3</b></span><span>جمعة<b class="num">4</b></span><span>سبت<b class="num">5</b></span><span>أحد<b class="num">6</b></span></div>
+      <div class="dayline">
+        <div class="hr"><span class="num">10:00</span><div class="ev"><b>كشف استشاري — منى أحمد</b><small><span class="num">10:00 – 10:30</span> · د. تجريبي</small></div></div>
+        <div class="hr"><span class="num">11:00</span><div class="ev vi"><b>جلسة ليزر — كريم فتحي</b><small><span class="num">11:00 – 11:45</span> · جهاز <span class="num">2</span></small></div></div>
+        <div class="now-line">الآن <span class="num">11:52</span></div>
+        <div class="hr"><span class="num">12:00</span><div class="ev or"><b>متابعة — رحاب سمير</b><small>متأخرة <span class="num">10</span> دقايق</small></div></div>
+        <div class="hr"><span class="num">1:00</span><span></span></div>
+      </div>
+      <p class="cap">اختيار اليوم فوق، والساعات تحت، وخط «الآن» بالأزرق</p>
+    </div>
+    <div class="stage">
+      <div class="acard" style="width:100%;max-width:340px">
+        <div class="t"><span class="num" style="color:var(--ink);font-weight:700">12:00 – 12:30</span><span class="status st-orange" style="font-size:12px;padding:2px 10px">متأخرة</span></div>
+        <h6>متابعة جلدية</h6><p>رحاب سمير · د. تجريبي</p>
+      </div>
+      <div class="acard" style="width:100%;max-width:340px">
+        <div class="t"><span class="num" style="color:var(--ink);font-weight:700">1:00 – 1:30</span><span class="paid">اتدفع</span></div>
+        <h6>رسم قلب</h6><p>أحمد جمال</p>
+      </div>
+      <div class="acard" style="width:100%;max-width:340px;opacity:.6">
+        <div class="t"><span class="num" style="color:var(--ink);font-weight:700">2:00 – 2:30</span><span class="status st-grey" style="font-size:12px;padding:2px 10px">اتلغى</span></div>
+        <h6 style="text-decoration:line-through">كشف عظام</h6><p>المريض اعتذر</p>
+      </div>
+      <p class="cap">حالات الكارت: متأخر برتقالي، اتدفع أخضر، الملغي باهت ومشطوب</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. fields -->
+<section>
+  <div class="sh"><h2>الخانات والاختيارات</h2><p>بحث بالكتابة في أي قايمة كبيرة، والغلط بيبان تحت الخانة</p></div>
+  <div class="grid g3">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>دوّر بالاسم أو التليفون أو رقم الملف</div>
+      <div class="field"><span class="lbl">التليفون</span><div class="input focus"><span class="num">01000000001</span></div><span class="hint">هنبعت عليه تأكيد الحجز</span></div>
+      <div class="field"><span class="lbl">المبلغ اللي اتدفع</span><div class="input err"><span class="num">700</span></div><span class="hint err">أكبر من المطلوب (<span class="num">600</span>). اكتب المبلغ الصح.</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <span class="lbl">طريقة الدفع</span>
+      <div class="segc"><span class="on">كاش</span><span>فيزا</span><span>إنستا باي</span></div>
+      <div class="choice on"><span class="radio on"></span><span><b>من رصيده</b><small>له <span class="num">150</span> ج.م</small></span></div>
+      <div class="choice"><span class="radio"></span><span><b>تحصيل جديد</b><small>كاش أو فيزا</small></span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="choice"><span style="flex:1"><b>ابعت تأكيد على الواتساب</b><small>قبل الميعاد بساعتين</small></span><span class="toggle"></span></div>
+      <div class="choice"><span style="flex:1"><b>صوت الإشعارات</b><small>مقفول</small></span><span class="toggle off"></span></div>
+      <div class="badges"><span class="badge st-blue">جديد</span><span class="badge st-green">اتدفع</span><span class="badge st-orange">مستني</span><span class="badge" style="background:var(--red-tint);color:var(--red)">مرفوض</span><span class="badge st-grey">اتلغى</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. navigation -->
+<section>
+  <div class="sh"><h2>التنقل</h2><p>شريط فوق فيه سهم الرجوع في أقصى الشمال، وتابات، وشريط تحت للموبايل</p></div>
+  <div class="grid g2">
+    <div class="stage">
+      <div class="topbar"><span><h3>تشغيل اليوم</h3><small>الخميس <span class="num">3</span> ديسمبر · <span class="num">14</span> مريض</small></span><span class="grow"></span><button class="btn b-blue sm">حجز جديد</button><span class="icon-b" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+      <div class="tabs"><span class="on">الكل <em class="num">14</em></span><span>مستني <em class="num">3</em></span><span>في الكشف <em class="num">2</em></span><span>خلص <em class="num">9</em></span></div>
+      <p class="cap">على الكمبيوتر</p>
+    </div>
+    <div class="stage">
+      <div class="bnav">
+        <span class="on"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</span>
+        <span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>المرضى</span>
+        <span><i class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></span>
+        <span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>المواعيد</span>
+        <span><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>الإشعارات</span>
+      </div>
+      <p class="cap">على الموبايل: الزرار اللي في النص هو أكتر حاجة بتتعمل (حجز جديد للاستقبال)</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10. rules -->
+<section>
+  <div class="sh"><h2>القواعد</h2><p>علشان كل الشاشات تبان من نفس العيلة</p></div>
+  <div class="dd">
+    <div class="do"><b>اعمل</b>زرار أساسي واحد في الشاشة · الخلفية رمادي فاتح والكروت بيضا · أيقونة خطوط جوه دايرة فاتحة · خط بين المحتوى والزراير في النوافذ · ✕ أو رجوع في كل شاشة · الأرقام إنجليزي · بحث بالكتابة في القوايم الكبيرة · الحالة بكلمة واحدة ولون واحد</div>
+    <div class="dont"><b>ماتعملش</b>أكتر من زرار ملوّن جنب بعض · كروت جوه كروت جوه كروت · ظل تقيل أو حدود غامقة · ألوان كتير في نفس الكارت · كلام مبرمجين في الشاشة · تخبية حاجة مهمة في «خيارات متقدمة» · حركة طويلة أو صوت على الوقوف بالماوس</div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
