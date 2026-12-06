@@ -230,6 +230,7 @@
   .pf-shell .pfc-tools .pfc-r+.pfc-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .pf-shell .pfc-tools .pfc-r+.pfc-r .pfc-chip{width:100%;justify-content:space-between}
   .pf-shell .pfc-tools .pfc-chip.sel select{max-width:none;min-width:0;flex:1}
+  .pf-shell .pfc-tools .pfc-r+.pfc-r .pfc-chip.sel:has(select[data-pf-col]){grid-column:1/-1}
   .pf-shell .pfc-list-h{display:none}
   .pf-shell .pfc-lrow{grid-template-columns:minmax(0,1fr) 20px;padding:12px 4px}
   .pf-shell .pfc-c{display:none}
