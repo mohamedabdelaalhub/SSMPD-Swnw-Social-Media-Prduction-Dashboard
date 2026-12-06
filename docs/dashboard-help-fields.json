@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2326,
-    "labels": 1709,
+    "definitions": 2330,
+    "labels": 1713,
     "files": 204,
-    "groups": 1810
+    "groups": 1812
   },
   "fields": [
     {
@@ -18878,6 +18878,46 @@
       "tab": "metaads",
       "article": "metaads-screen",
       "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر في التصاميم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "835036fd3c431270af438056528dc6dfe3f8b2b72a0f44451faf52cb4b8d4219"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر بـ Creative Group أو الـHook أو الزاوية…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "835036fd3c431270af438056528dc6dfe3f8b2b72a0f44451faf52cb4b8d4219"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر في الحملات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "ads-roi",
+      "text_sha256": "2c95aaf415040eb93747d78308ea46fe3daab9f56015b0dbffe0057042f58ade"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الحملة أو الكود…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "ads-roi",
+      "text_sha256": "2c95aaf415040eb93747d78308ea46fe3daab9f56015b0dbffe0057042f58ade"
     },
     {
       "file": "render-metaads.js",
