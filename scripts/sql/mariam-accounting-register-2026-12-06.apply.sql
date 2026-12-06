@@ -3,7 +3,7 @@
 -- New collection register «خزينة مريم — الحسابات», assigned to 55b4f324, parent = الخزينة الرئيسية (055cee1f), same branch as the
 -- reception registers (it takes the parent's branch — stamp_branch). The reception account ab667624 and «خزينة مريم» are NOT touched.
 -- Through the REAL paths, as the owner (super admin):
---   1. public.clinic_finance_ledger_command('account_child') — a new postable asset account under 01020102 «الصناديق»
+--   1. public.clinic_finance_ledger_command('account_child', auto_code) — a new postable asset account under 01020102 «الصناديق»
 --      (next free code, 0102010201 when read on 2026-12-06), named «خزينة مريم — الحسابات — تحصيل».
 --   2. public.clinic_finance_treasury_command('register_save') — the register (register_guard: active asset account, active assignee,
 --      main parent; operation_mode forced to 'receive'; the account is added to cash_accounts).
@@ -32,7 +32,7 @@ begin
   perform set_config('request.jwt.claim.sub', owner_u::text, true);
   execute 'set local role authenticated';
   acc := public.clinic_finance_ledger_command('account_child', jsonb_build_object('parent_code', '01020102', 'kind', 'asset',
-           'name', 'خزينة مريم — الحسابات — تحصيل', 'is_postable', true, 'active', true), md5('mariam-accounting-register-2026-12-06|account')::uuid);
+           'name', 'خزينة مريم — الحسابات — تحصيل', 'is_postable', true, 'active', true, 'auto_code', true), md5('mariam-accounting-register-2026-12-06|account')::uuid);
   v_code := acc->>'code';
   reg := public.clinic_finance_treasury_command('register_save', jsonb_build_object('name', nm, 'limit', 0, 'treasury_kind', 'collection',
            'account_code', v_code, 'assigned_to', mariam, 'parent_register_id', main_reg), md5('mariam-accounting-register-2026-12-06|register')::uuid);
