@@ -56,6 +56,7 @@ assets/css/hr-presence.css
 assets/css/hr-work-schedule.css
 assets/css/i18n.css
 assets/css/indicator-reports.css
+assets/css/instapay-deposits.css
 assets/css/instinct-assistant.css
 assets/css/inventory-look.css
 assets/css/inventory.css
@@ -240,6 +241,7 @@ assets/js/finance/finance-doctor-dues.js
 assets/js/finance/finance-doctor-payout.js
 assets/js/finance/finance-doctors.js
 assets/js/finance/finance-expenses-claims.js
+assets/js/finance/finance-instapay-deposits.js
 assets/js/finance/finance-labels.js
 assets/js/finance/finance-masa-net.js
 assets/js/finance/finance-masa-payments.js
