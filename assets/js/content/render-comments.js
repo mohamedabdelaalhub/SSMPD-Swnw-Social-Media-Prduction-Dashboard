@@ -114,7 +114,7 @@
     // comments and messages are conversation cards; tapping one opens a side chat pane with a reply box.
     else if (state.section === "messages") html += inboxHtml("messages", messageItems(convs, data), data);
     else html += inboxHtml("inbox", commentItems(list, byParent, data), data);
-    container.innerHTML = '<div class="cm-wrap cm-shell" dir="rtl">' + html + "</div>";
+    container.innerHTML = '<div class="cm-wrap cm-shell calm" dir="rtl">' + html + "</div>";
     current = { container: container, data: data };
     wire(container, data);
   }

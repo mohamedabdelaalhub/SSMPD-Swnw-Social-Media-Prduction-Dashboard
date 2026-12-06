@@ -238,3 +238,80 @@
  #view-container .cm-shell .cm-cbar{flex-wrap:nowrap;gap:4px}
  #view-container .cm-shell .cm-cbar .btn{padding:0 10px;font-size:13px;min-height:36px;height:36px}
 }
+/* «ستايل سونو الهادي» (owner 2026-12-06, docs/SWNW-CALM-STYLE.md): the inbox on the grey canvas as one white calm card,
+   soft shadow instead of hard borders, calm buttons / pills / halos. Presentation only; the --cx-* names are remapped to the
+   shared --calm-* tokens so every rule above follows. Per-platform reply colours (owner 2026-11-22) are untouched. */
+@media screen {
+ .cm-shell.calm{
+  --cx-ink:var(--calm-ink); --cx-ink-2:var(--calm-ink-2); --cx-ink-3:var(--calm-ink-3);
+  --cx-line:var(--calm-line); --cx-line-2:var(--calm-line-2); --cx-canvas:var(--calm-sunk);
+  --cx-blue:var(--calm-blue); --cx-blue-50:var(--calm-blue-tint); --cx-blue-100:var(--calm-blue-soft);
+  --cx-orange:var(--calm-orange); --cx-orange-50:var(--calm-orange-tint); --cx-orange-ink:var(--calm-orange-ink);
+  --cx-green:var(--calm-green); --cx-green-50:var(--calm-green-tint); --cx-red:var(--calm-red); --cx-red-50:var(--calm-red-tint);
+  border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);background:var(--calm-surface)
+ }
+ #view-container:has(.cm-shell.calm){background:var(--calm-canvas)}
+ /* top bar + tabs */
+ #view-container .cm-shell.calm .cm-head{border-bottom-color:var(--calm-line-2)}
+ #view-container .cm-shell.calm .cm-head .btn,.cm-shell.calm #cm-refresh{height:40px;min-height:40px;border-radius:var(--calm-r-ctl);border:1px solid var(--calm-line);background:#fff;box-shadow:0 1px 2px rgba(22,33,46,.04)}
+ .cm-shell.calm .cm-ibtn{width:40px;height:40px;min-width:40px;min-height:40px;border-radius:var(--calm-r-ctl);background:var(--calm-sunk);color:var(--calm-ink-2)}
+ .cm-shell.calm .cm-ibtn:hover{background:var(--calm-line);color:var(--calm-ink)}
+ .cm-shell.calm .cm-page-back{border:0}
+ #view-container .cm-shell.calm .cm-tabs{border-bottom-color:var(--calm-line-2)}
+ .cm-shell.calm .cm-count{border-radius:var(--calm-r-pill);background:var(--calm-sunk)}
+ /* alert strips: tinted, no harsh lines */
+ .cm-shell.calm .cm-alert.danger{border-bottom:0;margin:12px 16px 0;border-radius:var(--calm-r-inner);background:var(--calm-red-tint)}
+ .cm-shell.calm .cm-alert.cm-overdue{border-bottom:0;margin:0 12px 8px;border-radius:var(--calm-r-ctl);background:var(--calm-orange-tint)}
+ .cm-shell.calm .cm-messages-intro{border-bottom-color:var(--calm-line-2)}
+ /* panes keep hairlines, softer */
+ .cm-shell.calm .cm-list-pane{border-inline-end-color:var(--calm-line-2)}
+ .cm-shell.calm .cm-info-pane{border-inline-start-color:var(--calm-line-2);background:var(--calm-sunk)}
+ .cm-shell.calm .cm-inbox{border-radius:0 0 var(--calm-r-card) var(--calm-r-card);overflow:hidden}
+ /* list head: search pill, segmented status, chips */
+ .cm-shell.calm .cm-list-head{border-bottom-color:var(--calm-line-2)}
+ .cm-shell.calm .cm-search{height:44px;min-height:44px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);border:1px solid transparent;padding:0 16px}
+ .cm-shell.calm .cm-search:focus-within{background:#fff;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+ .cm-shell.calm .cm-status-tabs{border-radius:var(--calm-r-ctl);padding:4px;background:var(--calm-sunk)}
+ .cm-shell.calm .cm-status-tabs button{height:32px;border-radius:9px}
+ .cm-shell.calm .cm-status-tabs button.on{box-shadow:0 1px 3px rgba(22,33,46,.1)}
+ .cm-shell.calm .cm-chip,.cm-shell.calm .cm-chips select{height:30px;border-radius:var(--calm-r-pill)}
+ .cm-shell.calm .cm-chip.on{background:var(--calm-ink);border-color:var(--calm-ink)}
+ /* rows + avatars as halos */
+ .cm-shell.calm .cm-conv{border-bottom-color:var(--calm-line-2)}
+ .cm-shell.calm .cm-conv.on{background:var(--calm-blue-tint)}
+ .cm-shell.calm .cm-conv .cm-av,.cm-shell.calm .cm-chat-head .cm-av,.cm-shell.calm .cm-who .cm-av{background:var(--calm-sunk);color:var(--calm-ink-2);box-shadow:0 0 0 3px #fff}
+ .cm-shell.calm .cm-conv.on .cm-av{background:#fff;color:var(--calm-blue)}
+ .cm-shell.calm .cm-conv-unread{border-radius:var(--calm-r-pill)}
+ /* status badge in the chat head → calm pill */
+ .cm-shell.calm .cm-chat-head .cm-badge{height:24px;min-height:24px;padding:0 10px;border-radius:var(--calm-r-pill);display:inline-flex;align-items:center;gap:6px}
+ .cm-shell.calm .cm-chat-head .cm-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+ .cm-shell.calm .cm-chat-head{border-bottom-color:var(--calm-line-2)}
+ /* thread */
+ .cm-shell.calm .cm-post-ref{border:0;border-radius:var(--calm-r-inner);background:var(--calm-sunk)}
+ .cm-shell.calm .cm-b p{border-radius:var(--calm-r-inner)}
+ .cm-shell.calm .cm-b.them p{background:var(--calm-sunk)}
+ /* composer: box radius 14, one blue primary, soft suggest, quiet ignore */
+ .cm-shell.calm .cm-cbox{border-radius:var(--calm-r-inner);border-color:var(--calm-line);box-shadow:var(--calm-shadow)}
+ .cm-shell.calm .cm-cbox:focus-within{border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+ .cm-shell.calm .cm-cbar{border-top-color:var(--calm-line-2)}
+ .cm-shell.calm .cm-cbar .btn{height:40px;min-height:40px;border-radius:var(--calm-r-ctl)}
+ .cm-wrap.cm-shell.calm .cm-cbar .cm-send{background:var(--calm-blue);border-color:var(--calm-blue);box-shadow:0 1px 2px rgba(15,54,157,.25)}
+ .cm-wrap.cm-shell.calm .cm-cbar .cm-send:hover{background:var(--calm-blue-hover)}
+ .cm-shell.calm .cm-cbar .cm-sug{background:var(--calm-blue-tint);border-color:transparent;color:var(--calm-blue)}
+ .cm-shell.calm .cm-cbar .cm-sug:hover{background:var(--calm-blue-soft)}
+ .cm-shell.calm .cm-cbar .cm-quiet{color:var(--calm-ink-3)}
+ .cm-shell.calm .cm-closed{border-radius:var(--calm-r-inner)}
+ /* details pane */
+ .cm-shell.calm .cm-info-head{border-bottom-color:var(--calm-line-2)}
+ .cm-shell.calm .cm-facts>div{border-bottom-color:var(--calm-line)}
+ .cm-shell.calm .cm-act{border-radius:var(--calm-r-ctl);height:40px;border-color:var(--calm-line);box-shadow:0 1px 2px rgba(22,33,46,.04)}
+ .cm-shell.calm .cm-kbd{border-color:var(--calm-line)}
+ .cm-shell.calm .cm-lead{border-radius:var(--calm-r-inner);border-color:var(--calm-line);background:#fff}
+ /* templates / alerts sections: calm cards */
+ .cm-shell.calm .cm-section-body .cm-card{border:0;border-radius:var(--calm-r-inner);box-shadow:var(--calm-shadow)}
+}
+@media screen and (max-width:760px){
+ .cm-shell.calm{border-radius:0;box-shadow:none}
+ .cm-shell.calm .cm-inbox{border-radius:0}
+ .cm-shell.calm .cm-alert.danger{margin:8px 12px 0}
+}
