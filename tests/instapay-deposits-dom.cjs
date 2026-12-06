@@ -76,7 +76,7 @@ const pick = (t, sel) => { const el = t.d.querySelector(sel); el.checked = true;
     f.elements.amount.value = '500'; submit(t, f); await tick(60);
     assert.equal(t.uploads.length, 1); assert.equal(t.uploads[0][0], 'payment-proofs'); assert(t.uploads[0][1].startsWith(WS + '/' + ME + '/instapay-') && t.uploads[0][1].endsWith('.png'), 'proof in my folder of payment-proofs');
     const cr = t.calls.find(c => c[1].p_action === 'create'); assert(cr, 'create sent');
-    assert.deepEqual({ ...cr[1].p, proof_path: undefined }, { shift_id: SH, account_id: 'ac-3', amount: 500, reference: '9001 2234', proof_path: undefined, reason: 'تخطّى الحد اليومي' });
+    assert.deepEqual({ ...cr[1].p, proof_path: undefined }, { shift_id: SH, account_id: 'ac-3', amount: 500, reference: '9001 2234', proof_path: undefined, reason: 'تخطّى الحد اليومي', method: 'instapay' });
     assert(cr[1].p_token, 'idempotency token');
     assert(t.toasts.some(x => /اتسجّل التحويل/.test(x[0])), 'success toast'); await tick();
     // ✕ closes (rule 10)

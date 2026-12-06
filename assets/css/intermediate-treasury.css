@@ -1,0 +1,28 @@
+/* «الخزينة الوسيطة» — finance-intermediate.js (accounting tab 'intermediate'). Swnw Calm tones, same family as drawer-float.css. */
+.int{display:grid;gap:14px}
+.int-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.int-head h3{margin:0;font-size:20px;color:#16212E}.int-head small{font-size:12px;color:#8A919C}
+.int-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.int-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.int-tile{background:#F6F7F9;border-radius:14px;padding:14px;display:grid;gap:2px}
+.int-tile small,.int-tile span{font-size:12px;color:#4A5261}.int-tile b{font-size:24px;color:#16212E}
+.int-pay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#EEF2FB;border-radius:14px;padding:12px}
+.int-pay small{flex:1 1 100%;font-size:12px;color:#4A5261;line-height:1.8}
+.int-note{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;font-size:13px;color:#4A5261;background:#F6F7F9;border-radius:14px;padding:10px 12px}
+.int-note span{flex:1 1 240px}.int-note.is-warn{background:#FEF1EB;color:#B8410F}
+.int h4{margin:6px 0 0;font-size:16px;color:#16212E}
+.int-st{font-size:12px;border-radius:999px;padding:2px 10px;background:#F6F7F9;white-space:nowrap}
+.int-st.is-ok{background:var(--c-positive-tint,#E0F5F7)}.int-st.is-warn{background:#FEF1EB;color:#B8410F}.int-st.is-bad{background:#FBEDEA;color:#D0402A}
+.int-rem{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.int-rem li{display:grid;gap:4px;background:#F6F7F9;border-radius:14px;padding:10px 12px;font-size:13px}
+.int-rem small{font-size:12px;color:#8A919C}
+.int-who{display:grid;gap:2px}.int-who em{font-style:normal;font-size:12px;color:#4A5261}
+.int-set{display:grid;gap:10px;background:#F6F7F9;border-radius:14px;padding:12px}
+.int-set label{display:grid;gap:4px;font-size:12px}.int-set small{font-size:12px;color:#4A5261;line-height:1.8}
+.int-people{display:grid;gap:8px}
+.int-person{background:#fff;border-radius:12px;padding:8px 10px}
+.int-chk{display:flex;gap:6px;align-items:center;font-size:12px}
+.int-modal .int-form{display:grid;gap:10px;padding:12px 16px}
+.int-modal .int-form label{display:grid;gap:4px}.int-modal footer{display:flex;gap:8px;justify-content:flex-end}
+.int-err{color:#D0402A;margin:0;min-height:1em}
+@media (max-width:700px){.int-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.int-tile b{font-size:18px}}

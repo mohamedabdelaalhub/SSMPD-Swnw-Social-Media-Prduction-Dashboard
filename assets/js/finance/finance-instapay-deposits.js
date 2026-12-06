@@ -96,6 +96,7 @@
         (owners.length ? '<label class="ipd-chip own"><input type="radio" name="account" value="__owner"> حساب مالك (بديل)</label>' : '');
       var html = '<p class="ipd-head">وردية «' + esc(o.register || '') + '» — الكاش اللي في الدرج دلوقتي <b dir="ltr">' + money(o.cash) + '</b>' + (sent ? ' · اتحوّل بانستاباي <b dir="ltr">' + money(sent) + '</b>' : '') + '</p>' + list +
         (accts.length ? '<form class="ipd-form" data-ipd-form autocomplete="off" novalidate>' +
+          '<fieldset class="ipd-field" data-ipd-method><legend>طريقة التوريد</legend><div class="ipd-chips"><label class="ipd-chip"><input type="radio" name="method" value="instapay" checked> انستاباي</label><label class="ipd-chip"><input type="radio" name="method" value="bank_cash"> إيداع نقدي في البنك</label></div></fieldset>' +
           '<fieldset class="ipd-field"><legend>الحساب اللي هتحوّل عليه</legend><div class="ipd-chips">' + chips + '</div></fieldset>' +
           '<div class="ipd-owner" data-ipd-owner hidden><label>المالك<select name="owner">' + owners.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.owner || a.name) + ' — ' + esc(a.name) + (a.last4 ? ' ' + esc(a.last4) : '') + '</option>'; }).join('') + '</select></label>' +
           '<div class="ipd-chips">' + REASONS.map(function (r) { return '<label class="ipd-chip"><input type="radio" name="why" value="' + esc(r) + '"> ' + esc(r) + '</label>'; }).join('') + '<label class="ipd-chip"><input type="radio" name="why" value="other"> سبب تاني</label></div>' +
@@ -104,8 +105,8 @@
           '<span class="ipd-acts"><a class="btn sm ghost" data-ipd-open target="_blank" rel="noopener noreferrer">افتح انستاباي</a><button type="button" class="btn sm ghost" data-ipd-dl>⬇ حمّل الصورة</button><button type="button" class="btn sm ghost" data-ipd-share>مشاركة</button></span></div></div>' +
           '<p class="ipd-warn" data-ipd-limit hidden></p>' +
           '<label>المبلغ<input name="amount" type="number" min="0.01" step="0.01" max="' + esc(o.cash) + '" required inputmode="decimal"></label>' +
-          '<label>رقم العملية<input name="reference" required maxlength="40" inputmode="numeric"></label>' +
-          '<label>صورة التحويل (إجباري)<input name="proof" type="file" accept="image/*,application/pdf" required></label>' +
+          '<label><span data-ipd-reflabel>رقم العملية</span><input name="reference" required maxlength="40" inputmode="numeric"></label>' +
+          '<label><span data-ipd-prooflabel>صورة التحويل (إجباري)</span><input name="proof" type="file" accept="image/*,application/pdf" required></label>' +
           '<p class="ipd-status" data-ipd-status hidden></p><div class="ipd-acts"><button type="submit" class="btn btn-primary">سجّل التحويل</button><button type="button" class="btn" data-ipd-close>رجوع</button></div></form>'
           : '<p class="ipd-warn">مفيش حسابات تحويل متسجّلة لسه — المالك يضيفها من الحسابات ← الإعدادات ← «حسابات التحويل».</p><div class="ipd-acts"><button type="button" class="btn" data-ipd-close>رجوع</button></div>');
       var m = modal('توريد بانستاباي', html, 'ipd-cashier'), f = m.body.querySelector('[data-ipd-form]');
@@ -118,7 +119,10 @@
         var own = f.elements.account.value === '__owner', a = chosen();
         f.querySelector('[data-ipd-owner]').hidden = !own;
         f.querySelector('[data-ipd-other]').hidden = !(own && f.elements.why.value === 'other');
-        var box = f.querySelector('[data-ipd-acct]'); box.hidden = !a;
+        var bank = f.elements.method && f.elements.method.value === 'bank_cash';   // 20261206600000: cash deposited at the bank counter
+        f.querySelector('[data-ipd-reflabel]').textContent = bank ? 'رقم إيصال الإيداع' : 'رقم العملية';
+        f.querySelector('[data-ipd-prooflabel]').textContent = bank ? 'صورة إيصال الإيداع (إجباري)' : 'صورة التحويل (إجباري)';
+        var box = f.querySelector('[data-ipd-acct]'); box.hidden = !a || bank;
         if (a && shown !== a.id) {
           shown = a.id; box.querySelector('[data-ipd-name]').textContent = (a.kind === 'owner' ? 'مالك: ' + (a.owner || '') + ' — ' : '') + a.name;
           box.querySelector('[data-ipd-sub]').textContent = [a.provider, a.last4 ? 'آخر 4 ' + a.last4 : '', a.daily_limit ? 'الحد اليومي ' + money(a.daily_limit) : ''].filter(Boolean).join(' · ');
@@ -141,7 +145,8 @@
         if (a.kind === 'owner' && (why || '').length < 3) return status(m.body, 'اكتب ليه حوّلت لحساب مالك');
         if (!(amt > 0)) return status(m.body, 'اكتب المبلغ');
         if (amt > (+o.cash || 0)) return status(m.body, 'المبلغ أكبر من الكاش اللي في الدرج (' + money(o.cash) + ')');
-        if (ref.replace(/\D/g, '').length < 4 && ref.length < 4) return status(m.body, 'اكتب رقم العملية من رسالة انستاباي');
+        if (f.elements.method && f.elements.method.value === 'bank_cash' && a.kind !== 'company') return status(m.body, 'الإيداع النقدي في البنك لحساب الشركة البنكي بس');
+        if (ref.replace(/\D/g, '').length < 4 && ref.length < 4) return status(m.body, f.elements.method && f.elements.method.value === 'bank_cash' ? 'اكتب رقم إيصال الإيداع' : 'اكتب رقم العملية من رسالة انستاباي');
         if (!file) return status(m.body, 'صورة التحويل إجباري');
         if (file.size > 10 * 1024 * 1024) return status(m.body, 'الصورة أكبر من ١٠ ميجا');
         busy = true; status(m.body, 'جاري رفع الصورة…');
@@ -150,7 +155,7 @@
         Promise.resolve(client().storage.from('payment-proofs').upload(path, file, { upsert: true, contentType: file.type || undefined })).then(function (r) {
           if (r && r.error) throw new Error('تعذر رفع الصورة — جرّب تاني');
           status(m.body, 'جاري التسجيل…');
-          return rpc('create', { shift_id: o.shift_id, account_id: a.id, amount: amt, reference: ref, proof_path: path, reason: why }, token);
+          return rpc('create', { shift_id: o.shift_id, account_id: a.id, amount: amt, reference: ref, proof_path: path, reason: why, method: (f.elements.method && f.elements.method.value) || 'instapay' }, token);
         }).then(function (row) {
           toast('اتسجّل التحويل ' + money(row.amount) + ' — مستني تأكيد الحسابات');
           m.close(); if (w.SSMPDShiftReminder && w.SSMPDShiftReminder.refresh) w.SSMPDShiftReminder.refresh();
