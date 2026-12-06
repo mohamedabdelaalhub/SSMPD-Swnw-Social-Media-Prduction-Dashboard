@@ -3,18 +3,19 @@
 --   sed '/^begin;$/d;/^commit;$/d' supabase/migrations/20261206400000_hr_leave_early_return.sql > /tmp/lr_body.sql
 --   psql -v ON_ERROR_STOP=1 -v body=/tmp/lr_body.sql -f tests/hr-leave-return-live-rollback.sql
 -- After it is live: -v body=/dev/null.
+-- Plain-admin picks follow docs/LIVE-TESTS.md (no privileged extra role in admin_extra_roles).
 -- Actors (no names printed): HR 1 and HR 2 = two active non-super logins with has_hr_access (HR 2 falls back to the general
 -- manager when there is only one), the owner (super admin), a reception login. A temporary approved 10-day leave is created on
 -- the first active HR-visible employee inside the transaction (rolled back).
 -- Prints the checks (all t).
 begin;
 \i :body
-select (select a.user_id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' order by a.id limit 1) as hr1_user,
-       (select a.id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' order by a.id limit 1) as hr1_id,
-       coalesce((select a.user_id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' order by a.id offset 1 limit 1),
+select (select a.user_id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id limit 1) as hr1_user,
+       (select a.id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id limit 1) as hr1_id,
+       coalesce((select a.user_id from public.admins a where a.active and a.user_id is not null and a.has_hr_access and a.role <> 'super_admin' and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id offset 1 limit 1),
                 (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'general_manager' order by a.id limit 1)) as hr2_user,
        (select a.user_id from public.admins a where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92') as owner_user,
-       (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'reception' and not a.has_hr_access order by a.id limit 1) as rec_user,
+       (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'reception' and not a.has_hr_access and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by a.id limit 1) as rec_user,
        (select p.id from clinic_people.people p where p.status = 'active' and p.kind <> 'doctor' order by p.code limit 1) as person \gset
 create temp table lx(k text primary key, ok boolean, v text) on commit drop;
 grant all on lx to authenticated;

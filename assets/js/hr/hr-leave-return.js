@@ -151,7 +151,7 @@
   var panelBox = null;
   function panel() {
     var o = overlay('lr-panel', 'رجع بدري من الإجازة', '<header class="lr-head"><b>رجع بدري من الإجازة</b>' + X + '</header>' +
-      '<label class="calm-search lr-search"><span aria-hidden="true">⌕</span><input type="search" data-lr-search placeholder="دوّر بالاسم أو الكود أو القسم" aria-label="بحث"></label>' +
+      '<div class="calm-search lr-search"><span aria-hidden="true">⌕</span><input type="search" data-lr-search placeholder="دوّر بالاسم أو الكود أو القسم" aria-label="بحث بالاسم أو الكود أو القسم"></div>' +
       '<div class="lr-list" data-lr-list aria-busy="true"><p class="lr-hint">بيحمّل…</p></div>');
     panelBox = o.box;
     o.box.addEventListener('click', function (e) {
