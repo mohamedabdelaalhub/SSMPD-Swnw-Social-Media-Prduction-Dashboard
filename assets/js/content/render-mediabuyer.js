@@ -31,6 +31,14 @@
   var AD_STATUS_LABELS = { ACTIVE: "شغّال", PAUSED: "متوقف", ARCHIVED: "مؤرشف", DELETED: "ممسوح", CAMPAIGN_PAUSED: "الحملة متوقفة", ADSET_PAUSED: "المجموعة متوقفة", IN_PROCESS: "بيتراجع", WITH_ISSUES: "فيه مشكلة", DISAPPROVED: "مرفوض من Meta", PENDING_REVIEW: "بيتراجع" };
   var CONFIDENCE_LABELS = { high: "عالية", medium: "متوسطة", low: "منخفضة" };
   var AUTHOR_LABELS = { "claude-media-buyer": "وكيل الإعلانات" };
+  // Same Arabic objective labels as the Meta Ads screen (owner 2026-12-06); unknown values show as stored.
+  var OBJECTIVE_LABELS = {
+    OUTCOME_ENGAGEMENT: "رسايل", MESSAGES: "رسايل ماسنجر", OUTCOME_LEADS: "ليدز (فورم)", LEAD_GENERATION: "ليدز (فورم)",
+    OUTCOME_TRAFFIC: "زيارات", LINK_CLICKS: "زيارات", OUTCOME_AWARENESS: "وعي بالبراند", BRAND_AWARENESS: "وعي بالبراند", REACH: "وصول",
+    VIDEO_VIEWS: "مشاهدات فيديو", POST_ENGAGEMENT: "تفاعل مع البوست", PAGE_LIKES: "لايكات الصفحة", OUTCOME_SALES: "مبيعات", CONVERSIONS: "مبيعات",
+    OUTCOME_APP_PROMOTION: "تطبيق", APP_INSTALLS: "تطبيق"
+  };
+  function objLabel(v) { return v ? (OBJECTIVE_LABELS[String(v).toUpperCase()] || v) : "—"; }
 
   function escapeHtml(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -43,8 +51,10 @@
     var h = x.getHours(), m = x.getMinutes(), h12 = h % 12 || 12;
     return '<bdi class="mbv-num">' + h12 + ":" + (m < 10 ? "0" : "") + m + "</bdi> " + (h < 12 ? "ص" : "م");
   }
-  function fmtDate(d) { var x = new Date(d); return isNaN(x) ? "—" : '<bdi class="mbv-num">' + x.getDate() + "/" + (x.getMonth() + 1) + "/" + x.getFullYear() + "</bdi>"; }
-  function fmtDateTime(d) { if (!d) return "—"; var x = new Date(d); if (isNaN(x)) return escapeHtml(d); return fmtDate(x) + " " + fmtTime(x); }
+  var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  // «25 نوفمبر 2026» — English digits, each number isolated so the order reads right inside Arabic text.
+  function fmtDate(d) { var x = new Date(d); return isNaN(x) ? "—" : '<bdi class="mbv-num">' + x.getDate() + "</bdi> " + MONTHS[x.getMonth()] + ' <bdi class="mbv-num">' + x.getFullYear() + "</bdi>"; }
+  function fmtDateTime(d) { if (!d) return "—"; var x = new Date(d); if (isNaN(x)) return escapeHtml(d); return '<bdi dir="rtl">' + fmtDate(x) + " · " + fmtTime(x) + "</bdi>"; }
   function dayKey(d) { var x = new Date(d); return x.getFullYear() + "-" + x.getMonth() + "-" + x.getDate(); }
   function fmtWhen(d) {
     if (!d) return "—";
@@ -150,7 +160,8 @@
       '<div class="mbv-sgrp">حالة الوكيل</div>' +
       sumRow("الحالة", pill(h.label, h.tone)) + sumRow("آخر تشغيل", lr ? fmtDateTime(lr.started_at) : "—") +
       sumRow("آخر اتصال ناجح", ls ? fmtDateTime(ls.started_at) : "—") + sumRow("التشغيل الجاي (تقديري)", h.nextEstimate ? fmtDateTime(h.nextEstimate) : "—") +
-      sumRow("حملات / مجموعات / إعلانات اتفحصت", ls ? fmtNum(ls.campaigns_checked) + " / " + fmtNum(ls.adsets_checked) + " / " + fmtNum(ls.ads_checked) : "—") +
+      sumRow("حملات اتفحصت", ls ? fmtNum(ls.campaigns_checked) : "—") + sumRow("مجموعات اتفحصت", ls ? fmtNum(ls.adsets_checked) : "—") +
+      sumRow("إعلانات اتفحصت", ls ? fmtNum(ls.ads_checked) : "—") +
       sumRow("صفوف بيانات الأداء", ls ? fmtNum(ls.insight_rows) : "—") +
       (lr && lr.status === "failed" ? '<p class="mbv-fail">آخر تشغيل فشل: ' + escapeHtml(lr.error_code || "") + (lr.error_message ? (" — " + escapeHtml(lr.error_message)) : "") + "</p>" : "") +
       "</div></aside></div>";
@@ -176,7 +187,7 @@
     return t === "orange" ? halo("mega", "orange", sm) : t === "green" ? halo("check", "green", sm) : t === "red" ? halo("ban", "grey", sm) : halo("mega", "grey", sm);
   }
   function planBadge(p) { return pill(statusLabel(p.status), calmTone(p.status)); }
-  function planSub(p) { return (p.brand ? escapeHtml(p.brand) + " · " : "") + (p.specialty ? escapeHtml(p.specialty) + " · " : "") + escapeHtml(p.objective); }
+  function planSub(p) { return (p.brand ? escapeHtml(p.brand) + " · " : "") + (p.specialty ? escapeHtml(p.specialty) + " · " : "") + escapeHtml(objLabel(p.objective)); }
   function planActionsHtml(p) {
     var canAct = canApprove() && p.status === "pending_approval";
     var edit = '<button type="button" class="calm-btn quiet" data-edit-plan="' + p.id + '">' + ic("pen") + "تعديل</button>";
@@ -200,7 +211,7 @@
       '<button type="button" class="calm-icon-btn" data-close-plan aria-label="إغلاق" title="إغلاق">' + ic("x") + "</button></div>" +
       '<div class="mbv-d-b">' +
       '<dl class="mbv-tiles"><div><dt>الميزانية اليومية</dt><dd>' + fmtMoney(p.daily_budget) + "</dd></div>" +
-      "<div><dt>الإجمالية</dt><dd>" + fmtMoney(p.total_budget) + " <small>(" + escapeHtml(p.currency || "EGP") + ")</small></dd></div>" +
+      "<div><dt>الإجمالية</dt><dd>" + fmtMoney(p.total_budget) + (p.currency && p.currency !== "EGP" ? " <small>(" + escapeHtml(p.currency) + ")</small>" : "") + "</dd></div>" +
       '<div class="mbv-per-w"><dt>الفترة</dt><dd class="mbv-per"><bdi dir="ltr">' + escapeHtml(p.start_date || "—") + " → " + escapeHtml(p.end_date || "—") + "</bdi></dd></div></dl>" +
       '<div class="mbv-prose"><div><h3>المحتوى</h3><p>' + (p.content_item_id ? contentLinkHtml(p.content_item_id) : (p.creative_group_id ? escapeHtml(p.creative_group_id) : "—")) + "</p></div>" +
       (p.targeting_summary ? "<div><h3>الاستهداف</h3><p>" + escapeHtml(p.targeting_summary) + "</p></div>" : "") +
@@ -214,7 +225,7 @@
   function planSearchHit(p) {
     if (!ui.q) return true;
     var q = norm(ui.q).trim();
-    return norm([p.title, p.brand, p.specialty, p.objective].join(" ")).indexOf(q) !== -1;
+    return norm([p.title, p.brand, p.specialty, p.objective, objLabel(p.objective)].join(" ")).indexOf(q) !== -1;
   }
   function planProposalsHtml() {
     if (!plans.length) return '<section class="mbv-card mbv-pane"><p class="mbv-none">لا توجد خطط مقترحة حالياً.</p></section>';
@@ -295,7 +306,7 @@
     return head + '<div class="mbv-rows">' + open.map(function (e) {
       var evidence = (e.metrics_snapshot ? "<div><b>المؤشرات:</b> <code>" + escapeHtml(JSON.stringify(e.metrics_snapshot)) + "</code></div>" : "") +
         (e.historical_evidence ? "<div><b>الدليل التاريخي:</b> <code>" + escapeHtml(JSON.stringify(e.historical_evidence)) + "</code></div>" : "");
-      return '<div class="mbv-row mbv-esc">' + halo("alert", "red", true) + '<div class="mbv-b"><b><bdi>' + escapeHtml(e.objective || "—") + '</bdi> — <bdi dir="ltr">Meta ID: ' + escapeHtml(e.target_platform_id || "—") + "</bdi></b>" +
+      return '<div class="mbv-row mbv-esc">' + halo("alert", "red", true) + '<div class="mbv-b"><b><bdi>' + escapeHtml(objLabel(e.objective)) + '</bdi> — <bdi dir="ltr">Meta ID: ' + escapeHtml(e.target_platform_id || "—") + "</bdi></b>" +
         "<small>" + fmtDateTime(e.created_at) + " · <bdi dir=\"rtl\">KPI مرشّح: <bdi dir=\"ltr\">" + escapeHtml(e.kpi_candidate || "—") + "</bdi></bdi></small>" +
         "<small>السبب: " + escapeHtml(e.reason) + "</small>" +
         (evidence ? '<details class="mbv-ev"><summary>المؤشرات والدليل التاريخي</summary>' + evidence + "</details>" : "") + "</div>" +

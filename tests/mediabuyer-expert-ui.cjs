@@ -109,10 +109,11 @@ async function shots(browser, dir) {
       await page.locator('[data-mbx-summary]').click();
       const sum = await page.locator('.mbv-side').innerText();
       for (const l of ['الخطط', 'خطط نشطة', 'بانتظار الاعتماد', 'حملات شغّالة', 'إجمالي الميزانيات المخططة', 'التوصيات', 'معتمدة بانتظار التنفيذ', 'موصى بإيقافها', 'موصى بتوسيعها',
-        'توصيات جديدة (آخر تشغيل)', 'مكرّرة (اتخطّت)', 'تصعيدات مفتوحة', 'حالة الوكيل', 'الحالة', 'آخر تشغيل', 'آخر اتصال ناجح', 'التشغيل الجاي (تقديري)', 'حملات / مجموعات / إعلانات اتفحصت', 'صفوف بيانات الأداء'])
+        'توصيات جديدة (آخر تشغيل)', 'مكرّرة (اتخطّت)', 'تصعيدات مفتوحة', 'حالة الوكيل', 'الحالة', 'آخر تشغيل', 'آخر اتصال ناجح', 'التشغيل الجاي (تقديري)', 'حملات اتفحصت', 'مجموعات اتفحصت', 'إعلانات اتفحصت', 'صفوف بيانات الأداء'])
         assert(sum.includes(l), 'summary row ' + l + ' ' + tag);
-      assert.match(sum, /22 \/ 31 \/ 38/); assert.match(sum, /1,140/);
-      assert.equal(await page.locator('.mbv-sum').count(), 16);
+      assert.match(sum, /حملات اتفحصت\s*22[\s\S]*مجموعات اتفحصت\s*31[\s\S]*إعلانات اتفحصت\s*38/); assert.match(sum, /1,140/);
+      assert.match(sum, /آخر تشغيل\s*25 نوفمبر 2026 · 11:00 ص/, 'Arabic-friendly date ' + tag);
+      assert.equal(await page.locator('.mbv-sum').count(), 18);
       await page.locator('[data-mbx-sheet-x]').click(); assert.equal(await page.locator('.mbv-side').count(), 0, 'summary ✕ ' + tag);
       await page.locator('[data-mbx-summary]').click(); await page.keyboard.press('Escape'); assert.equal(await page.locator('.mbv-side').count(), 0, 'summary Esc ' + tag);
       await page.locator('[data-mbx-summary]').click(); await page.mouse.click(width - 5, phone ? 20 : 300); assert.equal(await page.locator('.mbv-side').count(), 0, 'summary outside ' + tag);
@@ -141,7 +142,8 @@ async function shots(browser, dir) {
       if (phone) assert(await page.locator('.mbv-sheet-detail').isVisible(), 'phone: detail is a bottom sheet');
       const det = await page.locator('.mbx-detail').innerText();
       for (const label of ['الميزانية اليومية', 'الإجمالية', 'الفترة', 'المحتوى', '5 تمارين لآلام الضهر في البيت', 'الاستهداف', 'الاستراتيجية', 'ليه Claude بيرشحها', 'الثقة: متوسطة', 'اقترحها: وكيل الإعلانات']) assert(det.includes(label), label + ' ' + tag);
-      assert.match(det, /200 ج\.م/); assert.match(det, /4,200 ج\.م\s*\(EGP\)/); assert.match(det, /2026-12-01 → 2026-12-30/);
+      assert.match(det, /200 ج\.م/); assert.match(det, /4,200 ج\.م/); assert(!det.includes('EGP'), 'no stray (EGP) next to ج.م'); assert(det.includes('رسايل ماسنجر') && !det.includes('MESSAGES'), 'objective in Arabic ' + tag);
+      assert(!(await page.locator('.mbx-list').innerText()).includes('MESSAGES'), 'list objective in Arabic'); assert.match(det, /2026-12-01 → 2026-12-30/);
       await page.locator('.mbx-detail [data-goto-content="c1"]').click(); assert.equal(await page.evaluate(() => window.gotoContent), 'c1', 'content chip opens the content');
       // Decision bar: only for roles the server lets decide (rule 9); «اعتماد» is the only primary button.
       assert.equal(await page.locator('.mbx-detail [data-approve-plan]').count(), decides ? 1 : 0, 'approve visibility ' + tag);
