@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2296,
-    "labels": 1683,
-    "files": 198,
-    "groups": 1796
+    "definitions": 2306,
+    "labels": 1692,
+    "files": 200,
+    "groups": 1800
   },
   "fields": [
     {
@@ -495,6 +495,26 @@
       "tab": "production",
       "article": "video-guide",
       "text_sha256": "b3ae15fe91cbbc8b9442c7050041e1a7836168d79162f6b0d40912b3b77e73a5"
+    },
+    {
+      "file": "app-toasts.js",
+      "label": "دوّر في الإشعارات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "app-toasts",
+      "text_sha256": "0ee80fe20e51ba638460aeb41f289e45fe4e7fe727f0e025ffa1bab4f92fdbc7"
+    },
+    {
+      "file": "app-toasts.js",
+      "label": "اكتب اسم المريض أو الدكتور…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "app-toasts",
+      "text_sha256": "0ee80fe20e51ba638460aeb41f289e45fe4e7fe727f0e025ffa1bab4f92fdbc7"
     },
     {
       "file": "app.js",
@@ -16179,6 +16199,26 @@
       "text_sha256": "35f821c7e1d2a18a12ec310cf851d4118ce75a9aeb9d1410e831e3031c783331"
     },
     {
+      "file": "reception-vezeeta-sms.js",
+      "label": "بحث في رسايل فيزيتا",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "vezeeta-sms-inbox",
+      "text_sha256": "767b49c438b7f55ccd90d666c793d5a243232fda27a910e4f6305b434d0ddbd6"
+    },
+    {
+      "file": "reception-vezeeta-sms.js",
+      "label": "ابحث في الرسايل (اسم، دكتور، ميعاد…)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "vezeeta-sms-inbox",
+      "text_sha256": "767b49c438b7f55ccd90d666c793d5a243232fda27a910e4f6305b434d0ddbd6"
+    },
+    {
       "file": "reception-visit-supplies.js",
       "label": "الخدمة",
       "name": "",
@@ -17581,6 +17621,26 @@
       "tab": "comments",
       "article": "social-chat-inbox",
       "text_sha256": "06ffca44d5b1f9d993f1181ddb36bdcc5576b8ada89f23b759b3c8c1ba6d9aa9"
+    },
+    {
+      "file": "render-comments.js",
+      "label": "دوّر على بوست",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "comments",
+      "article": "social-chat-inbox",
+      "text_sha256": "97e4778de84024e4b03ba88d39f966d9244c2ab88b2eecd43761efce39b79036"
+    },
+    {
+      "file": "render-comments.js",
+      "label": "اكتب اسم البوست",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "comments",
+      "article": "social-chat-inbox",
+      "text_sha256": "97e4778de84024e4b03ba88d39f966d9244c2ab88b2eecd43761efce39b79036"
     },
     {
       "file": "render-comments.js",
@@ -20401,26 +20461,6 @@
     },
     {
       "file": "render-performance.js",
-      "label": "الصفحة",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "performance",
-      "article": "content",
-      "text_sha256": "4e4f815ac6b6ea83cc5a805557e246039b91eb7550059f83b6c18fcfdb1ac53f"
-    },
-    {
-      "file": "render-performance.js",
-      "label": "نطاق العرض",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "performance",
-      "article": "indicators",
-      "text_sha256": "8b8e14e67615acbfe106c90108d180b09679fcd6d625a37e76878d3e9d0e886a"
-    },
-    {
-      "file": "render-performance.js",
       "label": "عدد البوستات",
       "name": "",
       "kind": "html",
@@ -20451,13 +20491,73 @@
     },
     {
       "file": "render-performance.js",
-      "label": "ترتيب حسب",
+      "label": "ترتيب بعمود تاني",
       "name": "",
       "kind": "aria",
       "forms": [],
       "tab": "performance",
       "article": "post-performance-screen",
-      "text_sha256": "a5b19bdd852f864eb5dc060a3853ccd12b07d85d5210c45beacf2e005cd47e71"
+      "text_sha256": "7147045dfd3f5526e1c6770cf7e790e15d9b5a31e5a6dc84bf8c313f4eeb25ba"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "دوّر باسم البوست",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "post-performance-screen",
+      "text_sha256": "7fc7d3d5ef7989214c5ae4b1da63c31731023e36c8c79dbf144aa8b9aac21ed1"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "دوّر باسم البوست…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "performance",
+      "article": "post-performance-screen",
+      "text_sha256": "7fc7d3d5ef7989214c5ae4b1da63c31731023e36c8c79dbf144aa8b9aac21ed1"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "الصفحة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "content",
+      "text_sha256": "4e4f815ac6b6ea83cc5a805557e246039b91eb7550059f83b6c18fcfdb1ac53f"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "الصفحة:",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "performance",
+      "article": "content",
+      "text_sha256": "4e4f815ac6b6ea83cc5a805557e246039b91eb7550059f83b6c18fcfdb1ac53f"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "النوع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "patient-records",
+      "text_sha256": "68c593718f9e4a670d874fc33a5fb6254f39083bbe1ac70792f1b87046e5dd54"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "النوع:",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "performance",
+      "article": "patient-records",
+      "text_sha256": "68c593718f9e4a670d874fc33a5fb6254f39083bbe1ac70792f1b87046e5dd54"
     },
     {
       "file": "render-production.js",
