@@ -11,7 +11,7 @@ const report={from:'2026-01-01',to:'2026-11-20',group_by:'month',source:null,tot
  w.SSMPDFinanceControls={panel:(t)=>t==='masa-payments'?'<div class="mp" data-masa-payments>x</div>':'other',act(){},due(){},ledger(){}};
  w.SSMPDToast={show(){}};w.eval(src);
  assert.equal(w.SSMPDFinanceControls.panel('other'),'other');
- d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-payments');
+ d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-payments',{can_review:true});
  assert.ok(d.querySelector('[data-mn-pane="net"][hidden]'),'net view hidden by default');
  d.querySelector('[data-mn-view="net"]').click();await tick();
  assert.equal(calls[0][0],'clinic_finance_masa_net');assert.equal(calls[0][1].p_action,'report');assert.equal(calls[0][1].p.group_by,'month');assert.equal(calls[0][1].p.source,undefined);
@@ -32,10 +32,10 @@ const report={from:'2026-01-01',to:'2026-11-20',group_by:'month',source:null,tot
  // unclassified list modal
  d.querySelector('[data-mn-classify]').click();assert.ok(d.querySelector('[data-mn-un="0"]'));
  // تاب «صافي ماسا» في القايمة يفتح تقرير الصافي مباشرة
- d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-net');assert.ok(d.querySelector('[data-mn-pane="net"]:not([hidden])'),'masa-net tab opens net view');
+ d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-net',{can_review:true});assert.ok(d.querySelector('[data-mn-pane="net"]:not([hidden])'),'masa-net tab opens net view');
  // فتح «تحصيل ماسا» من القايمة يرجع لدفعات التحصيل، وفتح «صافي القديم» تاني يفتح الصافي حتى لو ماسا مفتوح
- d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-payments');assert.ok(d.querySelector('[data-mn-pane="pay"]:not([hidden])'),'masa-payments opens pay view');
- d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-net');assert.ok(d.querySelector('[data-mn-pane="net"]:not([hidden])'),'masa-net reopens net view');
+ d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-payments',{can_review:true});assert.ok(d.querySelector('[data-mn-pane="pay"]:not([hidden])'),'masa-payments opens pay view');
+ d.getElementById('host').innerHTML=w.SSMPDFinanceControls.panel('masa-net',{can_review:true});assert.ok(d.querySelector('[data-mn-pane="net"]:not([hidden])'),'masa-net reopens net view');
  const fc=fs.readFileSync(__dirname+'/../assets/js/finance/finance-cash.js','utf8');assert.ok(/id:'reports'[^}]*items:\['reports','masa-payments','masa-net','audit'\]/.test(fc),'masa-net is in the reports group so the nav can open it');
  console.log('PASS masa net report UI: tabs, tiles, source filter, popups, day drill, classify.');w.close();
 })().catch(e=>{console.error(e);process.exit(1);});
