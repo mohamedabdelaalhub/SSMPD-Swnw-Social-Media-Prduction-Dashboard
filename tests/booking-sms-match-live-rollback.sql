@@ -5,6 +5,7 @@
 --       same hour (first day of the next 7 the reception chain accepts), done «اتنقل تلقائي ✓», a «moved» corner card, audit by the
 --       auto-booking account; a Masa re-queue on the old day is held (when that booking has a Masa row);
 --   2c. CANCEL: «إلغاء» for another real free booking → cancelled («إلغاء من فيزيتا (رسالة)»), a «cancelled» card;
+--   2b'. the same SMS delivered twice → one row, one move; 2e. a normal Masa edit on ANOTHER booking still re-queues (guard is SMS-only);
 --   2d. a real checked-in / arrived booking → NOT cancelled («راجعه»);
 --   3. a PLAIN reception account runs booking_sms_sweep + lists with match_state; a plain designer is refused (or skipped).
 -- Nothing stays: ROLLBACK at the end (no message is sent, the moved / cancelled bookings come back).
@@ -577,6 +578,25 @@ begin
       update clinic_reception.external_bookings set state = 'pending', starts_at = c.starts_at + interval '30 minutes' where id = eb;
       insert into bmv values ('2b Masa hold', (select state from clinic_reception.external_bookings where id = eb) = ebst, 'state kept ' || ebst);
     end if;
+  end if;
+  -- 2b twice: the SAME SMS delivered again (same key) → not a new row, no second move
+  if moved is not null then
+    execute 'set local role service_role';
+    r := public.vezeeta_sms_ingest(lpad(to_hex(n), 64, 'a'), 'Vezeeta', v.body, now(), 'vezeeta');
+    execute 'reset role';
+    insert into bmv values ('2b same SMS twice', not coalesce((r->>'created')::boolean, true)
+      and (select count(*) from public.booking_notices b where b.appointment_id = moved and b.event = 'moved') = 1
+      and (select (starts_at at time zone 'Africa/Cairo')::date from clinic_reception.appointments where id = moved) = nd, r::text);
+  end if;
+  -- 2e the Masa guard touches ONLY SMS-moved / cancelled bookings: a normal Masa edit on another booking still re-queues
+  select x.id into eb from clinic_reception.external_bookings x
+   where x.state in ('booked', 'merged') and x.appointment_id is not null and x.appointment_id is distinct from moved
+     and not exists (select 1 from public.vezeeta_sms s where s.appointment_id = x.appointment_id and s.sms_action is not null)
+   order by x.created_at desc nulls last limit 1;
+  if eb is null then insert into bmv values ('2e other Masa bookings untouched', true, 'no other Masa row — skipped');
+  else
+    update clinic_reception.external_bookings set state = 'pending', starts_at = starts_at + interval '30 minutes' where id = eb;
+    insert into bmv values ('2e other Masa bookings untouched', (select state from clinic_reception.external_bookings where id = eb) = 'pending', eb::text);
   end if;
   -- 2c CANCEL: another real free booking
   select a.id, a.starts_at, rp.name pn, pr.name dn into c from clinic_reception.appointments a

@@ -132,6 +132,14 @@ const AR = s => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   assert.equal((await row(r.id)).match_note, 'اتنقل تلقائي ✓ — بس ماسا لسه على الميعاد القديم، حدّث ماسا');
   await q("update clinic_reception.external_bookings set state='pending', starts_at=$2 where id=$1", [eb, at(after, '20:05')]);
   assert.equal((await q('select state from clinic_reception.external_bookings where id=$1', [eb]))[0].state, 'pending', 'Masa on the new day passes');
+  // the SAME SMS delivered twice (same key) → stored once, acted once
+  const again = await ing('vezeeta', AR(chg), '1'); assert.equal(again.created, false, 'a repeated delivery is not a new row');
+  assert.equal((await q("select count(*)::int n from public.booking_notices where appointment_id=$1 and event='moved'", [late]))[0].n, 1, 'one move, one card');
+  assert.equal(cairo(Date.parse((await appt(late)).starts_at)), after, 'not moved a second time');
+  // the guard holds ONLY a booking an SMS moved / cancelled: a normal Masa edit on another booking still re-queues
+  const ebOther = (await q("insert into clinic_reception.external_bookings(source, appointment_id, state, starts_at) values ('masa',$1,'booked',$2) returning id", [bk1, at(today, '18:00')]))[0].id;
+  await q("update clinic_reception.external_bookings set state='pending', starts_at=$2 where id=$1", [ebOther, at(today, '19:00')]);
+  assert.equal((await q('select state from clinic_reception.external_bookings where id=$1', [ebOther]))[0].state, 'pending', 'other bookings untouched');
   // the same change SMS again → already on the new day → done, no second move
   r = await ing('vezeeta', AR(chg) + ' ', '3'); v = await row(r.id);
   assert.deepEqual([v.status, v.match_note, v.sms_action], ['done', 'الميعاد الجديد متسجّل خلاص ✓', null]);
