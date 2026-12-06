@@ -18013,6 +18013,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في رسايل فيزيتا",
+      "labels": [
+        "بحث في رسايل فيزيتا",
+        "ابحث في الرسايل (اسم، دكتور، ميعاد…)"
+      ],
+      "text": "اكتب أي كلمة من الرسالة (اسم المريض، اسم الدكتور، الميعاد) والقايمة بتتصفّى وانت بتكتب. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين الأرقام العربي والإنجليزي.",
+      "article": "vezeeta-sms-inbox",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "السبب (اختياري)",
       "labels": [
         "السبب (اختياري)"
@@ -26221,9 +26235,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2296,
-    "labels": 1683,
-    "files": 198,
-    "groups": 1796
+    "definitions": 2298,
+    "labels": 1685,
+    "files": 199,
+    "groups": 1797
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
