@@ -9,7 +9,7 @@
   --calm-line:#E9ECF1; --calm-line-2:#F1F3F6;
   --calm-blue:#0F369D; --calm-blue-hover:#0B2A7D; --calm-blue-tint:#EEF2FB; --calm-blue-soft:#D9E2F6;
   --calm-orange:#F15A22; --calm-orange-tint:#FEF1EB; --calm-orange-ink:#B8410F;
-  --calm-green:#2F7D5C; --calm-green-tint:#EAF4EF; --calm-green-bright:#34B27B;
+  --calm-green:var(--c-positive); --calm-green-tint:var(--c-positive-tint); --calm-green-bright:var(--c-positive); /* positive = #00B0BD (owner 2026-11-30), never hard-coded */
   --calm-red:#D0402A; --calm-red-tint:#FBEDEA;
   --calm-violet:#5B3E96; --calm-violet-tint:#F1ECF8;
   --calm-r-card:20px; --calm-r-inner:14px; --calm-r-ctl:12px; --calm-r-pill:999px;
