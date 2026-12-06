@@ -47,7 +47,7 @@ const limits = [{ label: "سونو — يومي", brand: "sono", amount: 200, sp
 
   // 3) فلتر الصفحة
   el.querySelector('[data-roi-brand="dr_dina"]').click(); await tick();
-  ok(el.querySelectorAll(".roi-tbl tbody tr").length === 1 && el.textContent.includes("XX9"), "brand filter keeps only dr_dina campaigns");
+  ok(el.querySelectorAll(".roi-tbl [data-ma-camp]").length === 1 && el.textContent.includes("XX9"), "brand filter keeps only dr_dina campaigns");
   ok(!el.textContent.includes("سونو — يومي"), "brand filter also filters limits");
 
   // 4) الدالة مش متطبقة

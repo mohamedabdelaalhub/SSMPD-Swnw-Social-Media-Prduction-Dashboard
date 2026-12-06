@@ -420,3 +420,17 @@
 }
 @media (prefers-reduced-motion:reduce){#view-container .mxc *{transition:none!important}}
 @media screen and (max-width:360px){#view-container .mxc .mxc-kpi-row .mxc-stat dd{font-size:17px}#view-container .mxc .mxc-kpi-row.six .mxc-stat dd{font-size:15px}}
+/* «أداء الكرييتف» + «العائد على الصرف» بالستايل الهادي (المالك 2026-12-06 «موافق على الاتنين، كمّل»؛ calm-metaads-tabs-v2.html) */
+@media screen{
+ #view-container .mxc .mxc-halo.violet{background:var(--calm-violet-tint);color:var(--calm-violet)}
+ #view-container .mxc .mxc-halo.sm{width:36px;height:36px}
+ #view-container .mxc .mxc-halo.sm svg{width:16px;height:16px}
+ #view-container .mxc .mxc-thead.cr5,#view-container .mxc .mxc-trow.cr5{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr)}
+ #view-container .mxc .mxc-thead.roi6,#view-container .mxc .mxc-trow.roi6{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,1.3fr) 72px}
+ #view-container .mxc .mxc-trow.roi6 .t small bdi{direction:ltr}
+}
+@media screen and (max-width:720px){
+ #view-container .mxc .mxc-trow.cr5,#view-container .mxc .mxc-trow.roi6{grid-template-columns:minmax(0,1fr) auto}
+ #view-container .mxc .mxc-trow .hide-m{display:none}
+ #view-container .mxc .mxc-row .mxc-halo.sm{display:none}
+}
