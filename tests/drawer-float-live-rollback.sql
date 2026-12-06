@@ -370,14 +370,18 @@ do $$
 declare rc uuid; rc_id uuid; rv uuid; rv_id uuid; fm uuid; acc uuid; acc_id uuid; how text := 'real accountant'; reg uuid; sh uuid; mainsh uuid; x jsonb; fid uuid;
   b0 numeric; mcash0 numeric; rid uuid; sid uuid; cid uuid;
 begin
-  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role — the cashier and the receiver
-  select xr_a.id, xr_a.user_id into rc_id, rc from public.admins xr_a
-   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role — the cashier, together
+  -- with HIS OWN collection register (treasury_shift_assignment: registers.assigned_to = the cashier) that has no open shift and at
+  -- least one earlier shift row to copy
+  select xr_a.id, xr_a.user_id, xr_r.id into rc_id, rc, reg from public.admins xr_a join clinic_finance.registers xr_r on xr_r.assigned_to = xr_a.id
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null and xr_r.treasury_kind = 'collection'
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
      and not exists (select 1 from clinic_finance.shifts s where s.cashier_id = xr_a.id and s.status = 'open')
+     and not exists (select 1 from clinic_finance.shifts s where s.register_id = xr_r.id and s.status = 'open')
+     and exists (select 1 from clinic_finance.shifts s where s.register_id = xr_r.id)
    order by xr_a.created_at, xr_a.id limit 1;
-  if rc_id is null then raise exception 'no plain reception account without an open shift to test with'; end if;
+  if rc_id is null then raise exception 'no plain reception cashier with his own collection register free of an open shift — run when one reception shift is closed'; end if;
   select xr_a.id, xr_a.user_id into rv_id, rv from public.admins xr_a
    where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null and xr_a.id <> rc_id
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
@@ -402,14 +406,13 @@ begin
   end if;
   select user_id into acc from public.admins where id = acc_id;
   -- a fresh open collection shift for the cashier (copied from an existing collection shift row, inside the rolled-back txn), cash 0
-  select r.id into reg from clinic_finance.registers r where r.treasury_kind = 'collection'
-     and not exists (select 1 from clinic_finance.shifts s where s.register_id = r.id and s.status = 'open') order by r.name limit 1;
-  if reg is null then raise exception 'no collection register without an open shift'; end if;
   create temp table fl_shift on commit drop as select * from clinic_finance.shifts where register_id = reg order by opened_at desc limit 1;
   sh := gen_random_uuid();
   update fl_shift set id = sh, cashier_id = rc_id, status = 'open', opened_at = now(), ended_at = null, closed_at = null, opening_book = 0,
     end_counted = null, end_expected = null, end_counts = null, counted = null, reviewed_at = null, reviewed_by = null, review_note = null, token = gen_random_uuid();
   insert into clinic_finance.shifts select * from fl_shift;
+  if not exists (select 1 from clinic_finance.shifts where id = sh and cashier_id = rc_id and status = 'open' and ended_at is null) then
+    raise exception 'the test shift for the cashier was not created'; end if;
   select s.id into mainsh from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id
    where r.treasury_kind = 'main' and s.status = 'open' and s.ended_at is null order by s.opened_at desc limit 1;
   select id into fid from clinic_finance.drawer_floats limit 1;
