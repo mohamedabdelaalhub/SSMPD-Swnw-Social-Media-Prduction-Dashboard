@@ -13,13 +13,14 @@
   /* «فيزيتا + اكشف + كلينيدو» (mig 20261206450000): the same phone app, one rule per platform (…?src=) */
   var SRC = { vezeeta: "فيزيتا", akshef: "اكشف", clinidu: "كلينيدو" };
   function srcOf(r) { return SRC[r && r.source] || SRC.vezeeta; }
-  function isChange(r) { return !!(r && (r.kind === "change" || (r.parsed && r.parsed.kind === "change"))); }
+  function kindOf(r) { return (r && (r.kind || (r.parsed && r.parsed.kind))) || ""; }
+  function isChange(r) { var k = kindOf(r); return k === "change" || k === "cancel"; }
   function newTitle() {
-    var by = {}, ch = 0; rows().filter(function (r) { return r.status === "new"; }).forEach(function (r) { if (isChange(r)) { ch++; return; } var k = srcOf(r); by[k] = (by[k] || 0) + 1; });
+    var by = {}, ch = 0, cn = 0; rows().filter(function (r) { return r.status === "new"; }).forEach(function (r) { if (kindOf(r) === "change") { ch++; return; } if (kindOf(r) === "cancel") { cn++; return; } var k = srcOf(r); by[k] = (by[k] || 0) + 1; });
     var ks = Object.keys(by);
-    /* «تغيير ميعاد» من فيزيتا (mig 20261206500000 §6): counted apart — reception updates the booking itself */
-    var chT = ch ? "تغيير ميعاد" + (ch > 1 ? " " + ch : "") + " من فيزيتا" : "";
-    if (!ks.length) return chT + " — حدّث ماسا/الحجز";
+    /* «تغيير ميعاد» / «إلغاء» (mig 20261206500000 §6): done by themselves when sure; what is left here needs reception — counted apart */
+    var chT = [ch ? "تغيير ميعاد" + (ch > 1 ? " " + ch : "") : "", cn ? "إلغاء" + (cn > 1 ? " " + cn : "") : ""].filter(Boolean).join(" · ");
+    if (!ks.length) return chT + " — راجعه";
     var bk = ks.length === 1 ? "حجز جديد من " + ks[0] : "حجز جديد (" + ks.map(function (k) { return k + " " + by[k]; }).join(" · ") + ")";
     return bk + (chT ? " · " + chT : "") + " — راجعه";
   }
@@ -77,6 +78,7 @@
   function summary(r) {
     var p = r && r.parsed; if (!p) return "";
     if (p.kind === "change") return [p.patient_name, docTxt(p), "من " + dayTxt(p.old_day) + " ← إلى " + dayTxt(p.new_day)].filter(Boolean).join(" · ");
+    if (p.kind === "cancel") return [p.patient_name, docTxt(p), "إلغاء " + dayTxt(p.day)].filter(Boolean).join(" · ");
     if (p.kind !== "booking") return "";
     return [p.patient_name, docTxt(p), [dayTxt(p.day), hm12(p.time_from) + (p.time_to ? " – " + hm12(p.time_to) : "")].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   }
@@ -100,7 +102,7 @@
   function detailHtml() {
     var r = rows().filter(function (x) { return x.id === state.detail; })[0]; if (!r) return "";
     var acts = r.status === "new" && isChange(r)
-      ? '<button type="button" class="btn" data-vz-set="done">حدّثت الحجز خلاص</button><button type="button" class="btn" data-vz-set="ignored">مش محتاجة</button>'
+      ? '<button type="button" class="btn" data-vz-set="done">' + (kindOf(r) === "cancel" ? "لغيت الحجز خلاص" : "حدّثت الحجز خلاص") + '</button><button type="button" class="btn" data-vz-set="ignored">مش محتاجة</button>'
       : r.status === "new"
       ? (state.ctx && typeof state.ctx.book === "function" ? '<button type="button" class="btn btn-primary" data-vz-book>احجز في الداشبورد</button>' : "") +
         '<button type="button" class="btn" data-vz-set="done">اتسجّلت خلاص</button><button type="button" class="btn" data-vz-set="ignored">مش حجز</button>'
@@ -131,7 +133,7 @@
     var s = q("[data-vz-q]"); if (s) s.oninput = function () { state.q = s.value; var pos = s.selectionStart; paint(box); var n = q("[data-vz-q]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* old browsers */ } } };
     all("[data-vz-id]").forEach(function (b) { b.onclick = function () { state.detail = b.getAttribute("data-vz-id"); paint(box); }; });
     all("[data-vz-set]").forEach(function (b) { b.onclick = function () { b.disabled = true; mark(state.detail, b.getAttribute("data-vz-set")).then(function (ok) { state.error = ok ? "" : "ما قدرتش أغيّر الحالة. جرّب تاني."; paint(box); }); }; });
-    var ap = q("[data-vz-appt]"); if (ap) ap.onclick = function () { var r = rows().filter(function (x) { return x.id === state.detail; })[0]; shut(box); if (r) Promise.resolve(w.SSMPDReception.openAppointment(r.appointment_id, r.parsed && (isChange(r) && r.status === "done" ? r.parsed.new_day : r.parsed.day))).catch(function () {}); };
+    var ap = q("[data-vz-appt]"); if (ap) ap.onclick = function () { var r = rows().filter(function (x) { return x.id === state.detail; })[0]; shut(box); if (r) Promise.resolve(w.SSMPDReception.openAppointment(r.appointment_id, r.parsed && (kindOf(r) === "change" && r.status === "done" ? r.parsed.new_day : r.parsed.day))).catch(function () {}); };
     var bo = q("[data-vz-book]"); if (bo) bo.onclick = function () { var ctx = state.ctx; shut(box); try { ctx.book(); } catch (e) { /* booking window unavailable */ } };
   }
   function refresh(box) { return load().then(function () { if (box.isConnected) paint(box); }); }

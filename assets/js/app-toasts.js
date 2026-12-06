@@ -58,11 +58,21 @@
     var el = d.getElementById('app-toasts'); if (el) return el;
     el = d.createElement('div'); el.id = 'app-toasts'; el.className = 'atx-dock'; el.setAttribute('aria-live', 'polite'); d.body.appendChild(el); return el;
   }
+  /* «رسايل الحجز» (mig 20261206500000): a booking moved / cancelled by itself from a platform SMS is a card too (owner 2026-12-06) */
+  function bkTitle(b) {
+    return (b.event === 'moved' ? 'تم تغيير موعد حجز من ' : b.event === 'cancelled' ? 'تم إلغاء حجز من ' : 'حجز جديد من ');
+  }
+  function bkWhen(b) {
+    var at = function (t) { return t ? dayWord(t) + ' ' + hm(t) : ''; };
+    if (b.event === 'moved') return 'من ' + at(b.old_starts_at) + ' ← إلى ' + at(b.starts_at);
+    if (b.event === 'cancelled') return 'كان ' + at(b.starts_at);
+    return at(b.starts_at);
+  }
   function bookingCard(b, more) {
     var who = [b.patient_name, [b.provider_name, b.department].filter(Boolean).join(' — ')].filter(Boolean).join(' · ');
-    var when = b.starts_at ? dayWord(b.starts_at) + ' ' + hm(b.starts_at) : '';
+    var when = b.starts_at ? bkWhen(b) : '';
     return '<div class="atx bk" role="status" data-atx="booking" data-id="' + esc(b.id) + '"><span class="atx-ic">' + ICON.booking + '</span>' +
-      '<div class="atx-t">حجز جديد من <em>' + esc(b.source_label) + '</em></div>' +
+      '<div class="atx-t">' + esc(bkTitle(b)) + '<em>' + esc(b.source_label) + '</em></div>' +
       '<div class="atx-end">' + (more ? '<button type="button" class="atx-n" data-atx-more="booking" aria-label="' + more + ' حجوزات تانية">+' + more + '</button>' : '') +
       '<button type="button" class="atx-x" data-atx-x aria-label="قفل">✕</button></div>' +
       '<div class="atx-m">' + esc(who) + '</div><div class="atx-s">' + esc([when, b.service_name, ago(b.created_at)].filter(Boolean).join(' · ')) + '</div>' +
@@ -81,8 +91,8 @@
   function listHtml(kind) {
     var all = (kind === 'booking' ? state.bookings : state.decisions).slice(1), q = norm(state.q.trim());
     var rows = all.filter(function (x) { return !q || norm(JSON.stringify(x)).indexOf(q) !== -1; }).map(function (x) {
-      if (kind === 'booking') return '<div class="atx-row"><span class="atx-src">' + esc(x.source_label) + '</span><span class="w"><b>' + esc([x.patient_name, x.provider_name].filter(Boolean).join(' — ')) +
-        '</b><small>' + esc([x.starts_at ? dayWord(x.starts_at) + ' ' + hm(x.starts_at) : '', x.service_name].filter(Boolean).join(' · ')) + '</small></span><button type="button" class="atx-go" data-atx-pick="' + esc(x.id) + '">افتح</button></div>';
+      if (kind === 'booking') return '<div class="atx-row"><span class="atx-src">' + esc((x.event === 'moved' ? 'تغيير ميعاد · ' : x.event === 'cancelled' ? 'إلغاء · ' : '') + x.source_label) + '</span><span class="w"><b>' + esc([x.patient_name, x.provider_name].filter(Boolean).join(' — ')) +
+        '</b><small>' + esc([x.starts_at ? bkWhen(x) : '', x.service_name].filter(Boolean).join(' · ')) + '</small></span><button type="button" class="atx-go" data-atx-pick="' + esc(x.id) + '">افتح</button></div>';
       var ok = x.decision === 'approved';
       return '<div class="atx-row"><span class="atx-src ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'اتقبل' : 'اترفض') + '</span><span class="w"><b>' + esc(x.kind_label) + '</b><small>' + esc([x.subject, hm(x.created_at)].filter(Boolean).join(' · ')) +
         '</small></span><button type="button" class="atx-go" data-atx-pick="' + esc(x.id) + '">افتح</button></div>';
