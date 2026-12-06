@@ -41,7 +41,9 @@ const SHOTS = process.env.LR_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
         const L = [
           { id: "L1", person_id: "P1", name: "أحمد إبراهيم", code: "EMP-000101", department: "الاستقبال", leave_type: "annual", from_date: "2026-12-01", to_date: "2026-12-10", units: 10, return_status: null },
           { id: "L2", person_id: "P2", name: "منى سامي", code: "EMP-000102", department: "التمريض", leave_type: "casual", from_date: "2026-12-04", to_date: "2026-12-09", units: 6,
-            return_status: "pending", return_date: "2026-12-07", return_units_back: 3, return_reason: "رجعت بدري", return_by: "A-HR1", return_by_name: "HR1" }];
+            return_status: "pending", return_date: "2026-12-07", return_units_back: 3, return_reason: "رجعت بدري", return_by: "A-HR1", return_by_name: "HR1" },
+          // recorded with 1 day of balance for 31 calendar days (the live case of 2026-12-06)
+          { id: "L3", person_id: "P3", name: "محمود عبدالباري", code: "EMP-000008", department: "التمريض", leave_type: "annual", from_date: "2026-11-15", to_date: "2026-12-15", units: 1, return_status: null }];
         const err = (m) => ({ data: null, error: { message: m } });
         window.SSMPDDb = { client: { rpc: async (n, a) => {
           calls.push([n, JSON.parse(JSON.stringify(a))]);
@@ -52,10 +54,11 @@ const SHOTS = process.env.LR_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
             leaves: L.map((l) => ({ ...l, can_review: l.return_status === "pending" && (l.return_by !== c.id || !!c.sup), can_cancel: l.return_status === "pending" && (l.return_by === c.id || !!c.sup) })) }, error: null };
           if (a.p_action === "request") {
             if (!p.reason || p.reason.length < 3) return err("اكتب سبب الرجوع");
-            Object.assign(x, { return_status: "pending", return_date: p.return_date, return_units_back: p.units_back, return_reason: p.reason, return_by: c.id, return_by_name: c.role });
+            const rest = Math.round((Date.parse(x.to_date) - Date.parse(p.return_date)) / 864e5) + 1, ub = p.units_back == null ? Math.min(x.units, rest) : p.units_back;
+            Object.assign(x, { return_status: "pending", return_date: p.return_date, return_units_back: ub, return_reason: p.reason, return_by: c.id, return_by_name: c.role });
             if (c.sup) { const nt = new Date(p.return_date + "T12:00:00Z"); nt.setUTCDate(nt.getUTCDate() - 1);
-              Object.assign(x, { original_to_date: x.to_date, to_date: nt.toISOString().slice(0, 10), units: x.units - p.units_back, return_status: "approved" });
-              return { data: { id: x.id, status: "approved", to_date: x.to_date, units: x.units, units_back: p.units_back, refund: 0 }, error: null }; }
+              Object.assign(x, { original_to_date: x.to_date, to_date: nt.toISOString().slice(0, 10), units: x.units - ub, return_status: "approved" });
+              return { data: { id: x.id, status: "approved", to_date: x.to_date, units: x.units, units_back: ub, refund: 0 }, error: null }; }
             return { data: { id: x.id, status: "pending" }, error: null };
           }
           if (a.p_action === "review") {
@@ -74,12 +77,13 @@ const SHOTS = process.env.LR_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
       // the leave rows of «الإجازات والطلبات» render through SSMPDLeaveRules.extra; the entry is mounted on the requests shell
       await page.evaluate(() => {
         const rows = [{ id: "L1", kind: "leave", status: "approved", from_date: "2026-12-01", to_date: "2026-12-10" }, { id: "L2", kind: "leave", status: "approved", from_date: "2026-12-04", to_date: "2026-12-09" },
+          { id: "L3", kind: "leave", status: "approved", from_date: "2026-11-15", to_date: "2026-12-15" },
           { id: "L9", kind: "leave", status: "pending", from_date: "2026-12-01", to_date: "2026-12-02" }];
         document.querySelector("[data-rows]").innerHTML = rows.map((r) => '<tr data-r="' + r.id + '"><td>' + r.id + "</td><td>" + window.SSMPDLeaveRules.extra(r, () => "") + "</td></tr>").join("");
         window.SSMPDLeaveReturn.mount(document.querySelector("[data-requests]"));
       });
       if (!c.hr) {
-        await page.waitForFunction(() => calls.length > 0 && document.querySelectorAll("[data-lr-slot][data-lr-done]").length === 2);
+        await page.waitForFunction(() => calls.length > 0 && document.querySelectorAll("[data-lr-slot][data-lr-done]").length === 3);
         assert(await page.locator("[data-lr-entry]").isHidden(), "no entry for " + tag);
         assert.equal(await page.locator("[data-rows] [data-lr-open],[data-rows] [data-lr-panel]").count(), 0, "no row button for " + tag);
         assert.deepEqual(errors, [], "no page errors " + tag); await page.close(); continue;
@@ -98,21 +102,29 @@ const SHOTS = process.env.LR_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
         assert(await page.locator(".lr-form").evaluate((n) => n.classList.contains("calm")), "calm style " + tag);
         assert(await page.locator(".lr-form [data-lr-close].lr-x").isVisible(), "✕ visible (rule 10) " + tag);
         assert.equal(await page.inputValue('.lr-form [name="return_date"]'), "2026-12-06", "default return day = today " + tag);
-        assert.equal(await page.inputValue('.lr-form [name="units_back"]'), "5", "units back filled " + tag);
+        // owner «عايز الايام ترجع اوتوماتيك»: no field to fill — the days come from the dates, «تعديل» for an exception
+        assert(await page.locator('.lr-form [name="units_back"]').isHidden(), "units back is text, not a field " + tag);
+        assert(await page.locator(".lr-form [data-lr-warn]").isHidden(), "no warning on a normal leave " + tag);
         let sum = await page.locator(".lr-form [data-lr-sum]").innerText();
-        assert(sum.includes("من 1 ديسمبر 2026 لـ 5 ديسمبر 2026") && sum.includes("5 أيام"), "summary " + tag + ": " + sum);
+        assert(sum.includes("من 1 ديسمبر 2026 لـ 5 ديسمبر 2026 · 5 أيام") && sum.includes("اتشال منها 5 أيام") && sum.includes("يرجع للرصيد 5 أيام"), "summary " + tag + ": " + sum);
         await page.fill('.lr-form [name="return_date"]', "2026-12-08");
-        assert.equal(await page.inputValue('.lr-form [name="units_back"]'), "3", "units back follows the day " + tag);
-        await page.fill('.lr-form [name="units_back"]', "9"); await page.click(".lr-form [data-lr-send]");
-        { const m = await page.locator(".lr-form .lr-err").innerText(); assert(m.includes("الأيام اللي ترجع للرصيد من 3 لـ 3"), "units bound " + tag + ": " + m); }
-        await page.fill('.lr-form [name="units_back"]', "3"); await page.click(".lr-form [data-lr-send]");
+        sum = await page.locator(".lr-form [data-lr-sum]").innerText();
+        assert(sum.includes("· 7 أيام") && sum.includes("اتشال منها 3 أيام") && sum.includes("يرجع للرصيد 3 أيام"), "days follow the date " + tag + ": " + sum);
+        if (c.sup) {
+          await page.click(".lr-form [data-lr-edit]"); assert(await page.locator('.lr-form [name="units_back"]').isVisible(), "«تعديل» shows the field " + tag);
+          assert.equal(await page.inputValue('.lr-form [name="units_back"]'), "3", "field starts at the computed days " + tag);
+          await page.fill('.lr-form [name="units_back"]', "9"); await page.click(".lr-form [data-lr-send]");
+          { const m = await page.locator(".lr-form .lr-err").innerText(); assert(m.includes("الأيام اللي ترجع للرصيد من 3 لـ 3"), "units bound " + tag + ": " + m); }
+          await page.fill('.lr-form [name="units_back"]', "3");
+        }
+        await page.click(".lr-form [data-lr-send]");
         assert((await page.locator(".lr-form .lr-err").innerText()).includes("اكتب سبب الرجوع"), "reason required " + tag);
         await page.fill('.lr-form [name="reason"]', "رجع بطلب منه");
         assert.equal(await page.locator(".lr-form [data-lr-send]").innerText(), c.sup ? "اعتمد الرجوع" : "ابعت للمراجعة", "send label " + tag);
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "form-" + c.role + "-" + width + ".png") });
         await page.click(".lr-form [data-lr-send]"); await page.waitForSelector(".lr-form", { state: "detached" });
         const req = await page.evaluate(() => calls.filter((x) => x[1].p_action === "request").pop()[1].p_payload);
-        assert.deepEqual(req, { id: "L1", return_date: "2026-12-08", units_back: 3, reason: "رجع بطلب منه" }, "request payload " + tag);
+        assert.deepEqual(req, c.sup ? { id: "L1", return_date: "2026-12-08", reason: "رجع بطلب منه", units_back: 3 } : { id: "L1", return_date: "2026-12-08", reason: "رجع بطلب منه" }, "request payload (the server computes the days unless «تعديل») " + tag);
         if (c.sup) {
           await page.waitForSelector(".lr-done");
           assert((await page.locator(".lr-done").innerText()).includes("الإجازة اتقصّرت"), "result window " + tag);
@@ -130,6 +142,15 @@ const SHOTS = process.env.LR_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
         }
       }
       if (c.role === "hr2") {
+        // a leave recorded with fewer balance days than its calendar days: the dates still drive the cut, with a clear warning
+        await page.click('[data-r="L3"] [data-lr-open="L3"]'); await page.waitForSelector(".lr-form .lr-window");
+        const hd = await page.locator(".lr-form .lr-body").innerText(); assert(hd.includes("من 15 نوفمبر 2026 لـ 15 ديسمبر 2026 · 31 يوم"), "header shows calendar days " + tag + ": " + hd);
+        const s3 = await page.locator(".lr-form [data-lr-sum]").innerText();
+        assert(s3.includes("من 15 نوفمبر 2026 لـ 5 ديسمبر 2026 · 21 يوم") && s3.includes("اتشال منها 10 أيام") && s3.includes("يرجع للرصيد يوم واحد"), "odd leave summary " + tag + ": " + s3);
+        const w3 = await page.locator(".lr-form [data-lr-warn]").innerText();
+        assert(w3.includes("متسجلة بـيوم واحد بس في الرصيد مع إنها 31 يوم"), "warning " + tag + ": " + w3);
+        if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "form-odd-" + width + ".png") });
+        await page.click(".lr-form .lr-x"); await page.waitForSelector(".lr-form", { state: "detached" });
         await page.click("[data-lr-entry] [data-lr-panel]"); await page.waitForSelector('.lr-panel [data-lr-row="L2"] [data-lr-act="approve"]');
         assert((await page.locator(".lr-panel [data-lr-list]").innerText()).includes("محتاجة مراجعتك (1)"), "review section " + tag);
         assert(await page.locator(".lr-panel .lr-head [data-lr-close]").isVisible(), "✕ on the panel " + tag);

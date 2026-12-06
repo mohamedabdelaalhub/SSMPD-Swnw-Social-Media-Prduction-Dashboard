@@ -43,3 +43,7 @@
 }
 @media (prefers-reduced-motion:reduce){.lr-overlay *{transition:none!important}}
 @media print{.lr-overlay{display:none}}
+.lr-overlay .lr-warn{margin:0;padding:10px 14px;border-radius:var(--calm-r-inner);background:var(--calm-orange-tint);color:var(--calm-orange-ink);font-size:13px;line-height:1.9}
+.lr-overlay .lr-warn[hidden]{display:none}
+.lr-overlay .lr-edit{height:auto;padding:0 6px;color:var(--calm-blue);font-weight:700;text-decoration:underline}
+.lr-overlay .lr-fields label[hidden]{display:none}
