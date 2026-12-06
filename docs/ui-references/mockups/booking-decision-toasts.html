@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — إشعار الحجز الجديد وإشعار اعتماد الطلب</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--blue:#0F369D;--or:#F15A22;--ink:#16212E;--pos:#00B0BD;--neg:#D0402A;--mut:#5B6676;--line:#E3E8F2}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:var(--ink);font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1232px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{margin:0;font-size:24px}.sub{color:var(--mut);margin:0}h2{margin:0 0 4px;font-size:17px}
+.tagx{display:inline-block;justify-self:start;background:#FFF4EE;color:var(--or);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.stage{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:560px}
+.fake-head{height:56px;background:var(--blue);display:flex;align-items:center;padding:0 20px;color:#fff;font-weight:700;gap:10px}
+.fake-body{padding:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;opacity:.35}
+.fake-body div{height:120px;border-radius:16px;background:#E9EEF7}
+.dock{position:absolute;top:72px;left:20px;display:grid;gap:12px;width:380px}
+/* the notice card */
+.nt{position:relative;background:#fff;border-radius:18px;box-shadow:0 18px 44px rgba(15,54,157,.22);border:1px solid var(--line);overflow:visible}
+.nt-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px 18px 0 0;color:#fff;font-weight:700}
+.nt-top .ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.nt-top .t{flex:1;font-size:15px;line-height:1.4}.nt-top small{display:block;font-weight:400;opacity:.85;font-size:12px}
+.nt-x{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none}
+.nt-b{padding:12px 14px;display:grid;gap:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}.kv b{color:var(--mut);font-weight:400}
+.nt-btns{display:flex;gap:8px}.btn{flex:1;border:1px solid var(--blue);border-radius:12px;padding:9px 12px;font:inherit;font-weight:700;background:#fff;color:var(--blue)}
+.btn.p{background:var(--blue);color:#fff}
+.more{min-width:38px;height:38px;padding:0 8px;border-radius:999px;background:var(--or);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 4px 12px rgba(241,90,34,.45);cursor:pointer;flex:none;direction:ltr}
+.src{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;background:#EEF2FB;color:var(--blue)}
+.bk .nt-top{background:var(--blue)}
+.ok .nt-top{background:var(--pos)}.no .nt-top{background:var(--neg)}
+.note{border-radius:12px;background:#F6F8FC;padding:8px 10px;font-size:13px}
+/* the list behind +5 */
+.list{position:absolute;top:72px;left:420px;width:400px;background:#fff;border-radius:18px;box-shadow:0 18px 44px rgba(15,54,157,.22);border:1px solid var(--line);overflow:hidden}
+.list-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--or);color:#fff;font-weight:700}
+.list-h .t{flex:1}.list-h .nt-x{background:rgba(255,255,255,.25)}
+.search{margin:10px 14px 4px;border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.row .w{flex:1}.row .w b{display:block;font-size:13.5px}.row .w small{color:var(--mut)}
+.row .go{border:1px solid var(--blue);color:var(--blue);background:#fff;border-radius:10px;padding:5px 10px;font:inherit;font-weight:700;font-size:12.5px}
+.arrow{position:absolute;top:96px;left:380px;color:var(--or);font-weight:700;font-size:13px;width:40px;text-align:center}
+.legend{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;align-content:start}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{border-top:1px solid var(--line);padding:8px;text-align:right;vertical-align:top}th{color:var(--mut);font-weight:400}
+.phone{width:390px;justify-self:center;background:#fff;border:1px solid var(--line);border-radius:28px;overflow:hidden;position:relative;min-height:760px}
+.phone .fake-head{height:52px}
+.phone .dock{position:static;width:auto;padding:12px;gap:12px}
+.phone .fake-body{grid-template-columns:1fr;padding:12px}
+.mobile-only{display:none}
+@media (max-width:700px){.wrap{padding:12px;gap:12px}.stage,.desk{display:none}.mobile-only{display:block}.legend{grid-template-columns:1fr}.phone{width:100%;border-radius:0;border:0}}
+</style></head><body><div class="wrap">
+<span class="tagx">تصور — مفيش تنفيذ قبل موافقة المالك</span>
+<h1>إشعار «حجز جديد» وإشعار «اعتماد الطلب»</h1>
+<p class="sub">الإشعار بيظهر كامل في ركن الشاشة، وبيفضل ظاهر لحد ما الموظف يفتح التفاصيل أو يدوس ✕. لو جه أكتر من واحد ورا بعض، بيظهر أقدمهم ومعاه دايرة أورنج فيها عدد الباقيين.</p>
+
+<div class="stage desk" data-desk>
+ <div class="fake-head">لوحة سونو · تشغيل اليوم</div>
+ <div class="fake-body"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+ <div class="dock">
+  <div class="nt bk" data-nt="booking">
+   <div class="nt-top"><span class="ic">📅</span><span class="t">حجز جديد من فيزيتا<small>من دقيقتين · 10:42 ص</small></span><span class="more" title="5 حجوزات تانية — دوس تختار">+5</span><button class="nt-x" aria-label="قفل">✕</button></div>
+   <div class="nt-b">
+    <div class="kv"><b>المريض</b><span>سارة م. (اسم تجريبي)</span><b>الدكتور</b><span>د. دينا حسني — جلدية</span><b>الميعاد</b><span>النهارده 6:30 م · كشف</span><b>المصدر</b><span><span class="src">فيزيتا</span></span></div>
+    <div class="nt-btns"><button class="btn p">فتح التفاصيل</button></div>
+   </div>
+  </div>
+  <div class="nt ok" data-nt="decision">
+   <div class="nt-top"><span class="ic">✅</span><span class="t">تم اعتماد الطلب<small>طلب صرف عهدة · 11:05 ص</small></span><span class="more" title="طلبين تانيين">+2</span><button class="nt-x" aria-label="قفل">✕</button></div>
+   <div class="nt-b">
+    <div class="kv"><b>الطلب</b><span>صرف عهدة 750 ج — شراء مستلزمات</span><b>اعتمده</b><span>المدير المالي</span><b>ملاحظة</b><span>اتصرف من خزنة الوردية</span></div>
+    <div class="nt-btns"><button class="btn p">فتح التفاصيل</button></div>
+   </div>
+  </div>
+ </div>
+ <div class="list" data-list>
+  <div class="list-h"><span class="t">5 حجوزات جديدة تانية (بعد دوسة الدايرة <span dir="ltr">+5</span>)</span><button class="nt-x" aria-label="قفل">✕</button></div>
+  <div class="search">🔍 اكتب اسم المريض أو الدكتور…</div>
+  <div class="row"><span class="src">اكشف</span><span class="w"><b>أحمد ع. — د. عمر خالد</b><small>بكرة 5:00 م · كشف</small></span><button class="go">افتح</button></div>
+  <div class="row"><span class="src">كلينيدو</span><span class="w"><b>منة ا. — د. أمل</b><small>النهارده 8:15 م · متابعة</small></span><button class="go">افتح</button></div>
+  <div class="row"><span class="src">ماسا</span><span class="w"><b>يوسف ح. — المعمل</b><small>النهارده 7:00 م · الخدمة تتحدد عند الحضور</small></span><button class="go">افتح</button></div>
+  <div class="row"><span class="src">الموقع</span><span class="w"><b>نور س. — د. دينا حسني</b><small>السبت 4:30 م · كشف</small></span><button class="go">افتح</button></div>
+  <div class="row"><span class="src">وكيل الواتساب</span><span class="w"><b>كريم م. — د. أحمد علي</b><small>بكرة 11:00 ص · كشف</small></span><button class="go">افتح</button></div>
+ </div>
+</div>
+
+<div class="card desk">
+ <h2>إشعار رفض الطلب (نفس الشكل، أحمر)</h2>
+ <div class="nt no" style="max-width:380px">
+  <div class="nt-top"><span class="ic">⛔</span><span class="t">اترفض الطلب<small>طلب صرف مستحقات دكتور · 12:20 م</small></span><button class="nt-x" aria-label="قفل">✕</button></div>
+  <div class="nt-b"><div class="kv"><b>الطلب</b><span>مستحقات د. عمر خالد — 1,200 ج</span><b>رفضه</b><span>المدير العام</span></div>
+   <div class="note">السبب: الفاتورة الأصلية مش مرفقة</div><div class="nt-btns"><button class="btn p">فتح التفاصيل</button></div></div>
+ </div>
+</div>
+
+<div class="phone mobile-only">
+ <div class="fake-head">لوحة سونو</div>
+ <div class="dock">
+  <div class="nt bk"><div class="nt-top"><span class="ic">📅</span><span class="t">حجز جديد من فيزيتا<small>10:42 ص</small></span><span class="more">+5</span><button class="nt-x" aria-label="قفل">✕</button></div>
+   <div class="nt-b"><div class="kv"><b>المريض</b><span>سارة م. (تجريبي)</span><b>الدكتور</b><span>د. دينا حسني</span><b>الميعاد</b><span>النهارده 6:30 م · كشف</span></div>
+    <div class="nt-btns"><button class="btn p">فتح التفاصيل</button></div></div></div>
+  <div class="nt ok"><div class="nt-top"><span class="ic">✅</span><span class="t">تم اعتماد الطلب<small>صرف عهدة · 11:05 ص</small></span><button class="nt-x" aria-label="قفل">✕</button></div>
+   <div class="nt-b"><div class="kv"><b>الطلب</b><span>صرف عهدة 750 ج</span><b>اعتمده</b><span>المدير المالي</span></div><div class="nt-btns"><button class="btn p">فتح التفاصيل</button></div></div></div>
+ </div>
+ <div class="dock"><div class="nt"><div class="list-h" style="border-radius:18px 18px 0 0"><span class="t">بعد دوسة <span dir="ltr">+5</span>: 5 حجوزات تانية</span><button class="nt-x" aria-label="قفل">✕</button></div>
+  <div class="search">🔍 اكتب اسم المريض أو الدكتور…</div>
+  <div class="row"><span class="src">اكشف</span><span class="w"><b>أحمد ع. — د. عمر خالد</b><small>بكرة 5:00 م</small></span><button class="go">افتح</button></div>
+  <div class="row"><span class="src">كلينيدو</span><span class="w"><b>منة ا. — د. أمل</b><small>النهارده 8:15 م</small></span><button class="go">افتح</button></div>
+  <div class="row"><span class="src">ماسا</span><span class="w"><b>يوسف ح. — المعمل</b><small>النهارده 7:00 م</small></span><button class="go">افتح</button></div></div></div>
+</div>
+
+<div class="legend">
+ <div class="card"><h2>مين بيشوف إيه</h2>
+  <table><tr><th>الإشعار</th><th>بيظهر لـ</th></tr>
+  <tr><td>حجز جديد (فيزيتا، اكشف، كلينيدو، ماسا، الموقع، وكيل الواتساب، بوابة المرضى)</td><td>الاستقبال، وخدمة العملاء، والمدير العام، والسوبر أدمن. والدكتور بيشوف حجوزاته هو بس (اقتراح)</td></tr>
+  <tr><td>تم اعتماد الطلب / اترفض الطلب</td><td>صاحب الطلب بس (الموظف اللي قدّمه)، زي جرس #1172</td></tr></table></div>
+ <div class="card"><h2>بيشتغل إزاي</h2>
+  <ul style="margin:0;padding-inline-start:18px;line-height:2">
+   <li>بيظهر لحظي (Realtime) أول ما الحجز يتسجّل أو الطلب يتقرر.</li>
+   <li>بيفضل ظاهر لحد «فتح التفاصيل» أو ✕. اللي اتقفل مش بيرجع تاني، حتى لو فتحت من جهاز تاني.</li>
+   <li>الدايرة الأورنج: عدد الإشعارات المستنية من نفس النوع. لما تدوسها بتفتح القايمة (فيها بحث بالكتابة) وتختار واحد.</li>
+   <li>الحجوزات والاعتمادات في كارتين منفصلين فوق بعض.</li>
+   <li>الجرس بيفضل زي ما هو. ده إضافة فوقه، مش بديل.</li>
+  </ul></div>
+</div>
+</div></body></html>
