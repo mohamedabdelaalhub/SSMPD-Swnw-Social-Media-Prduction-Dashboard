@@ -25,7 +25,7 @@ const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
  assert.equal(await page.locator('.cm-chat-pane .cm-input').inputValue(),'مسودة محفوظة');await page.locator('.cm-chat-pane .cm-input').fill('مسودة بعد التنسيق');await page.locator('[data-suggest]').click();
  await page.waitForFunction(()=>apiCalls.length===1);await page.waitForFunction(()=>document.querySelector('.cm-chat-pane .cm-input').value==='رد مقترح للاختبار');assert.equal((await page.evaluate(()=>apiCalls[0])).payload.body.id,'c1');
  await ok('comments');if(phone){await page.locator('[data-cm-back]').click();assert(await page.locator('.cm-list-pane').isVisible());}
- await page.locator('#cm-brand').selectOption('dr_dina');assert.equal(await page.locator('.cm-conv').count(),0,'page filter kept');await page.locator('#cm-brand').selectOption('');
+ await page.locator('[data-cm-filter-open]').click();await page.locator('[data-cm-brand="dr_dina"]').click();assert.equal(await page.locator('.cm-conv').count(),0,'page filter kept');await page.locator('[data-cm-brand=""]').click();await page.locator('.cm-fsheet .cm-ibtn[data-cm-filter-close]').click();
  // Messages tab
  await page.locator('[data-section="messages"]').click();await page.waitForSelector('.cm-conv');assert.equal(await page.locator('.cm-conv').count(),4);assert.equal(await page.locator('.cm-conv img,.cm-chat-pane img').count(),0,'customer content escaped');
  assert.equal(await page.locator('.cm-conv').first().locator('b').innerText(),'سارة محمود','newest first');assert.equal(await page.locator('.cm-conv').first().locator('.cm-conv-unread').innerText(),'1','unread count');
@@ -50,7 +50,7 @@ const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
  if(process.env.RECEPTION_QA){await page.waitForSelector('.cm-inbox');await page.screenshot({path:process.env.RECEPTION_QA+'/chat-inbox-'+width+'.png'});}
  // Filters on messages
  await page.waitForSelector('.cm-inbox');if(phone&&await page.locator('[data-cm-back]').isVisible())await page.locator('[data-cm-back]').click();await page.waitForSelector('[data-cm-status="new"]');await page.locator('[data-cm-status="new"]').click();assert.equal(await page.locator('.cm-conv').count(),2,'new + failed send');await page.locator('[data-cm-status="all"]').click();
- await page.locator('[data-cm-plat="whatsapp"]').click();assert.equal(await page.locator('.cm-conv').count(),1);await page.locator('[data-cm-plat=""]').click();
+ await page.locator('[data-cm-filter-open]').click();await page.locator('[data-cm-plat="whatsapp"]').click();assert.equal(await page.locator('.cm-conv').count(),1);await page.locator('[data-cm-plat=""]').click();await page.locator('.cm-fsheet .cm-ibtn[data-cm-filter-close]').click();
  await page.locator('[data-cm-q]').fill('فيسبوك');assert.equal(await page.locator('.cm-conv').count(),1);assert(await page.evaluate(()=>document.activeElement.matches('[data-cm-q]')),'search keeps focus');await page.locator('[data-cm-q]').fill('');
  // Templates + alerts unchanged
  await page.locator('[data-section="templates"]').click();await page.locator('.cm-card .cm-input').fill('تعديل تجريبي');await page.locator('[data-tsave]').click();await page.waitForFunction(()=>apiCalls.length===4);assert.equal((await page.evaluate(()=>apiCalls[3])).name,'social_reply_template_set');

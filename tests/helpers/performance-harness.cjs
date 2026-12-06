@@ -2,7 +2,7 @@
 // order, with demo data and a mocked Supabase client that records every query. No network.
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
-const CSS = ['styles', 'ui-motion', 'ops-panels', 'select-search', 'dashboard-theme', 'dashboard-glass', 'comments-workspace', 'comments-expert', 'performance-expert'];
+const CSS = ['styles', 'ui-motion', 'ops-panels', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert', 'performance-expert'];
 
 async function openPerformance(browser, width, height, opts = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: opts.dpr || 1, timezoneId: 'Africa/Cairo' }), errors = [];
@@ -10,7 +10,7 @@ async function openPerformance(browser, width, height, opts = {}) {
   await page.route('**/*', r => {
     const u = new URL(r.request().url());
     if (u.origin === 'https://pf.test') {
-      if (u.pathname === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;background:#F4F7FD"><main id="view-container" class="view"></main></body></html>' });
+      if (u.pathname === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;background:#EEF0F3"><main id="view-container" class="view"></main></body></html>' });
       const f = path.join(ROOT, u.pathname);
       if (f.startsWith(path.join(ROOT, 'assets') + path.sep) && fs.existsSync(f)) return r.fulfill({ path: f });
     }
@@ -41,7 +41,7 @@ async function openPerformance(browser, width, height, opts = {}) {
   }, opts.role || 'page_manager');
   for (const f of ['today/ops-panels', 'hr/render-performance']) await page.addScriptTag({ url: '/assets/js/' + f + '.js' });
   await page.evaluate(() => SSMPDRenderPerformance.render(document.querySelector('main')));
-  await page.waitForSelector('.pf-table');
+  await page.waitForSelector('.pf-shell .pfc-kpis');
   await page.waitForFunction(() => document.querySelector('[data-pf-weekly-slot] [data-ops-weekly]'));
   return { page, errors };
 }
