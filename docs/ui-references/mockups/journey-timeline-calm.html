@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رحلة المريض — ستايل سونو الهادي</title>
+<!-- Mockup only (owner 2026-12-06: «مش عايزك تلغي التايملاين اللي معمول دلوقتي، قولي تصور لتحسينه بالاستايل الجديد»).
+     Same content as today's «الحساب والخط الزمني» / «رحلة <المريض>» windows (today-operations.js accountModal + timelineHtml),
+     re-laid out in Swnw Calm. States: ?state=in_consult | waiting_lab | done | no_show | empty . Map: journey-timeline-calm-fields.md -->
+<link rel="stylesheet" href="../../../assets/css/swnw-calm.css">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+/* the real page defines these in styles.css (owner 2026-11-30: positive = #00B0BD, always through the variable) */
+:root{--c-positive:#00B0BD;--c-positive-tint:#E0F5F7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--calm-canvas);color:var(--calm-ink);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+/* faded board behind the window */
+.board{max-width:1180px;margin:0 auto;padding:24px;display:grid;gap:16px;opacity:.55;filter:saturate(.6)}
+.board .bar{height:64px;border-radius:20px;background:#fff}
+.board .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.board .cards i{display:block;height:150px;border-radius:20px;background:#fff}
+.scrim{position:fixed;inset:0;background:rgba(22,33,46,.32);display:grid;place-items:center;padding:24px}
+/* window */
+.jw{width:min(760px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--calm-surface);border-radius:24px;box-shadow:0 24px 64px rgba(22,33,46,.22);display:flex;flex-direction:column}
+.jw-handle{display:none}
+.jw-head{display:flex;align-items:flex-start;gap:14px;padding:22px 24px 16px}
+.jw-who{flex:1;min-width:0}
+.jw-name{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.jw-name h2{margin:0;font-size:20px;line-height:1.35}
+.jw-line{margin:4px 0 0;color:var(--calm-ink-2);font-size:13px}
+.jw-line2{margin:2px 0 0;color:var(--calm-ink-3);font-size:12px}
+.jw-x{flex:none}
+.nw{white-space:nowrap}
+.calm .calm-halo.av{width:44px;height:44px;font-weight:700;font-size:16px}
+.calm .calm-status.pos{background:var(--c-positive-tint);color:var(--c-positive)}
+.calm .calm-status.grey{background:var(--calm-sunk);color:var(--calm-ink-2)}
+.jw-body{padding:0 24px 8px;display:grid;gap:16px}
+.sec{border-radius:var(--calm-r-inner);background:var(--calm-sunk);padding:16px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:13px;color:var(--calm-ink-3);font-weight:400}
+/* stepper */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.st::before{content:"";position:absolute;top:15px;inset-inline-start:50%;width:100%;height:2px;background:var(--calm-blue-soft);z-index:0}
+.st:last-child::before{display:none}
+.st.done::before{background:var(--calm-blue)}
+.st .dot{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px dashed var(--calm-ink-4);color:var(--calm-ink-4)}
+.st.done .dot{background:var(--calm-blue-tint);border:0;color:var(--calm-blue)}
+.st.now .dot{background:var(--calm-blue);border:0;color:#fff;box-shadow:0 0 0 6px var(--calm-blue-tint)}
+.st.bad .dot{background:var(--calm-red);border:0;color:#fff;box-shadow:0 0 0 6px var(--calm-red-tint)}
+.st.fin .dot{background:var(--c-positive);border:0;color:#fff;box-shadow:0 0 0 6px var(--c-positive-tint)}
+.st svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st b{font-size:12px;font-weight:700;color:var(--calm-ink)}
+.st:not(.done):not(.now):not(.bad):not(.fin) b{color:var(--calm-ink-3);font-weight:400}
+.st small{font-size:11px;color:var(--calm-ink-3);direction:rtl}
+.st .side{margin-top:2px}
+.st .side .calm-status{height:22px;font-size:11px;padding:0 8px}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--calm-line);font-size:13px;color:var(--calm-ink-2)}
+.chip b{color:var(--calm-ink);font-weight:700}
+.chip.warn{background:var(--calm-orange-tint);border-color:transparent;color:var(--calm-orange-ink)}
+.chip.warn b{color:var(--calm-orange-ink)}
+.chips .note{font-size:11px;color:var(--calm-ink-3);margin-inline-start:auto}
+/* account strip */
+.acc{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.acc dl{display:flex;gap:20px;margin:0;flex:1;min-width:0;flex-wrap:wrap}
+.acc dt{font-size:12px;color:var(--calm-ink-3)}
+.acc dd{margin:0;font-weight:700;font-size:16px}
+.acc dd.due{color:var(--calm-orange-ink)}
+.acc dd.paid{color:var(--c-positive)}
+/* timeline */
+.tl{position:relative;margin:0;padding:0;list-style:none}
+.tl-hour{display:flex;align-items:center;gap:10px;margin:6px 0 8px;color:var(--calm-ink-3);font-size:12px}
+.tl-hour::after{content:"";flex:1;height:1px;background:var(--calm-line)}
+.ev{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:0 0 16px;align-items:start}
+.ev::before{content:"";position:absolute;inset-inline-start:19px;top:40px;bottom:0;width:2px;background:var(--calm-line)}
+.ev:last-child::before{display:none}
+.ev .calm-halo{width:40px;height:40px}
+.ev .calm-halo.pos{background:var(--c-positive-tint);color:var(--c-positive)}
+.ev .calm-halo.now{background:var(--calm-blue);color:#fff;box-shadow:0 0 0 5px var(--calm-blue-tint)}
+.ev-t b{display:block;font-size:14px}
+.ev-t small{display:block;color:var(--calm-ink-3);font-size:12px;margin-top:2px}
+.ev-t .mist{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#525B6F;color:#fff;font-size:11px;font-weight:400;margin-inline-start:6px;vertical-align:2px}
+.ev.is-mist .ev-t b{color:var(--calm-ink-3);text-decoration:line-through;text-decoration-color:var(--calm-ink-4)}
+.ev-time{text-align:left;white-space:nowrap}
+.ev-time time{display:block;font-weight:700;font-size:13px}
+.ev-time span{display:block;font-size:11px;color:var(--calm-ink-3)}
+.ev.next .calm-halo{background:#fff;border:2px dashed var(--calm-ink-4);color:var(--calm-ink-4)}
+.ev.next .ev-t b{color:var(--calm-ink-3);font-weight:400}
+.ev.next::before{background:repeating-linear-gradient(to bottom,var(--calm-ink-4) 0 4px,transparent 4px 8px)}
+.empty{display:flex;align-items:center;gap:12px;color:var(--calm-ink-3);padding:8px 0}
+/* footer */
+.jw-foot{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:14px 24px;border-top:1px solid var(--calm-line);background:#fff;margin-top:8px}
+.jw-foot .spacer{flex:1}
+.jw-foot .hint{font-size:12px;color:var(--calm-ink-3)}
+/* legend under window */
+.cap{position:fixed;bottom:12px;inset-inline:0;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+/* phone: bottom sheet */
+@media (max-width:600px){
+  .board{display:none}
+  .scrim{place-items:end stretch;padding:0}
+  .jw{width:100%;max-height:92vh;border-radius:24px 24px 0 0}
+  .jw-handle{display:block;width:40px;height:4px;border-radius:4px;background:var(--calm-line);margin:10px auto 0}
+  .jw-head{padding:12px 16px 12px;gap:12px}
+  .jw-name h2{font-size:18px}
+  .jw-line2 .nw{display:block}.jw-line2 .sep{display:none}
+  .jw-body{padding:0 16px 8px;gap:12px}
+  .sec{padding:14px 12px}
+  .st b{font-size:11px}.st small{font-size:10px}
+  .st .dot{width:28px;height:28px}.st::before{top:13px}
+  .st .side .calm-status{font-size:10px;padding:0 6px}
+  .chips .note{flex-basis:100%;margin:0}
+  .acc dl{gap:14px}
+  .acc .calm-btn{width:100%}
+  .ev{grid-template-columns:36px minmax(0,1fr) auto;gap:10px}
+  .ev .calm-halo{width:36px;height:36px}.ev::before{inset-inline-start:17px;top:36px}
+  .jw-foot{padding:12px 16px}
+  .cap{display:none}
+}
+</style>
+</head>
+<body class="calm">
+<div class="scrim"><section class="jw calm" role="dialog" aria-modal="true" aria-labelledby="jw-title" id="jw"></section></div>
+<script>
+(function(){
+  var ICON={
+    way:'<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+    arrive:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>',
+    call:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
+    consult:'<path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v3a3 3 0 0 0 6 0v-1"/><circle cx="18" cy="15" r="2"/>',
+    hold:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+    review:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    lab:'<path d="M9 3h6"/><path d="M10 3v6L5 18a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3L14 9V3"/>',
+    imaging:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/>',
+    procedure:'<path d="M4 20l7-7"/><path d="M14 4l6 6-8 8-6-6z"/>',
+    service:'<path d="M12 5v14M5 12h14"/>',
+    result:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/>',
+    priority:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/>',
+    done:'<path d="M20 6 9 17l-5-5"/>',
+    x:'<path d="M18 6 6 18M6 6l12 12"/>',
+    book:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    resched:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M12 14v3l2 1"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    keys:'<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'
+  };
+  function svg(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';}
+  // Labels verbatim from timelineHtml (today-operations.js) + translateTimeline (today-operations-v2.js)
+  var T={
+    'patient.on_the_way':['المريض في الطريق','way',''],
+    'patient.arrived':['وصل المريض','arrive',''],
+    'queue.called':['تم استدعاء المريض','call',''],
+    'consultation.started':['بدأ الكشف','consult',''],
+    'consultation.on_hold':['انتظار تحليل أو إجراء','hold','orange'],
+    'consultation.review':['عودة للطبيب','review',''],
+    'visit.completed':['انتهت الزيارة','done','pos'],
+    'appointment.no_show':['لم يحضر','x','red'],
+    'appointment.cancelled':['ألغي الحجز','x','red'],
+    'appointment.rescheduled':['تم تغيير الموعد','resched','grey'],
+    'queue.priority_changed':['تغيرت الأولوية','priority','violet'],
+    'patient.help_requested':['طلب مساعدة','help','orange'],
+    'lab.requested':['تم طلب تحليل','lab','violet'],
+    'imaging.requested':['تم طلب أشعة','imaging','violet'],
+    'procedure.requested':['طلب إجراء','procedure','violet'],
+    'service.requested':['تم طلب خدمة','service','violet'],
+    'result.ready':['ظهرت النتيجة','result','pos']
+  };
+  // source → Arabic display (raw value kept in the tooltip; today it shows raw, e.g. «dashboard»)
+  var SRC={dashboard:'من الداشبورد',patient_app:'من المريض (الموبايل)',qr:'من كود QR',agent:'من وكيل الحجز',system:'تلقائي'};
+  var BASE=22*60+48; // booking time 10:48 م (minutes from midnight), dummy
+  function hm(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60,ap=h>=12?'م':'ص';h=h%12||12;return '<bdi dir="ltr">'+h+':'+(mm<10?'0':'')+mm+'</bdi> '+ap;}
+  function dur(n){return n<60?n+' د':Math.floor(n/60)+' س '+(n%60?(n%60)+' د':'');}
+  var S={
+    in_consult:{status:['في الكشف','blue'],step:3,side:null,due:150,
+      ev:[['patient.on_the_way',-15,'patient_app'],['patient.arrived',-2],['queue.called',16],['consultation.started',20]],
+      next:['انتهت الزيارة'],chips:[['انتظار',18],['كشف لحد دلوقتي',12,'now']]},
+    waiting_lab:{status:['انتظار تحليل','orange'],step:3,side:['انتظار تحليل','orange'],due:150,
+      ev:[['patient.on_the_way',-15,'patient_app'],['patient.arrived',-2],['queue.priority_changed',5],['queue.called',16],['consultation.started',20],['lab.requested',30],['consultation.on_hold',31],['patient.help_requested',44],['consultation.review',47,null,true],['result.ready',58],['consultation.review',62]],
+      next:['انتهت الزيارة'],chips:[['انتظار',18],['كشف',11],['انتظار التحليل',31,'warn'],['إجمالي لحد دلوقتي',64]]},
+    done:{status:['خلصت','pos'],step:5,side:null,due:0,
+      ev:[['patient.arrived',-2],['queue.called',16],['consultation.started',20],['imaging.requested',28],['visit.completed',46]],
+      next:[],chips:[['انتظار',18],['كشف',26],['إجمالي',48]]},
+    no_show:{status:['لم يحضر','red'],step:1,side:['لم يحضر','red'],due:0,noAcc:true,
+      ev:[['appointment.rescheduled',-1440],['appointment.no_show',30]],
+      next:[],chips:[]},
+    empty:{status:['متوقع','grey'],step:0,side:null,due:0,ev:[],next:['وصل المريض'],chips:[]}
+  };
+  var key=(new URLSearchParams(location.search).get('state'))||'in_consult';var s=S[key]||S.in_consult;
+  var STEPS=[['حجز','book'],['وصل','arrive'],['اتنادى','call'],['في الكشف','consult'],['خلص','done']];
+  // stage times from events
+  var at={};s.ev.forEach(function(e){var m=BASE+e[1];if(e[0]==='patient.arrived')at[1]=m;if(e[0]==='queue.called')at[2]=m;if(e[0]==='consultation.started')at[3]=m;if(e[0]==='visit.completed')at[4]=m;});at[0]=BASE-60*3;
+  var steps='<ol class="steps" aria-label="مراحل الزيارة">'+STEPS.map(function(x,i){
+    var cls=i<s.step?'done':(i===s.step?'now':'');
+    if(key==='done'&&i===4)cls='fin';
+    if(s.side&&i===s.step&&s.side[1]==='red')cls='bad';
+    var icon=cls==='done'?svg('done'):cls==='bad'?svg('x'):svg(x[1]);
+    var t=at[i]!=null&&(cls==='done'||cls==='now'||cls==='fin')?'<small>'+hm(at[i])+'</small>':(cls===''?'<small>جاي</small>':'');
+    if(i===0)t='<small>'+hm(BASE)+' · الموعد</small>';
+    var side=s.side&&i===s.step?'<div class="side"><span class="calm-status '+s.side[1]+'">'+s.side[0]+'</span></div>':'';
+    return '<li class="st '+cls+'"><span class="dot">'+icon+'</span><b>'+x[0]+'</b>'+t+side+'</li>';}).join('')+'</ol>';
+  var chips=s.chips.length?'<div class="chips">'+s.chips.map(function(c){return '<span class="chip'+(c[2]==='warn'?' warn':'')+'">'+c[0]+' <b>'+dur(c[1])+'</b></span>';}).join('')+'<span class="note">محسوبة من الأحداث — للعرض بس</span></div>':'';
+  var acc=s.noAcc?'':'<section class="sec" aria-label="الحساب"><p class="sec-h">الحساب</p><div class="acc"><dl><div><dt>المطلوب من المريض</dt><dd>350.00 ج.م</dd></div><div><dt>المدفوع</dt><dd class="paid">'+(s.due?'200.00':'350.00')+' ج.م</dd></div><div><dt>المتبقي</dt><dd class="'+(s.due?'due':'')+'">'+(s.due?'150.00':'0.00')+' ج.م</dd></div></dl>'+(s.due?'<button type="button" class="calm-btn primary">تحصيل المتبقي</button>':'')+'</div></section>';
+  var prev=null,lastHour=null,rows='';
+  s.ev.forEach(function(e,i){var t=T[e[0]],m=BASE+e[1],h=Math.floor((((m%1440)+1440)%1440)/60);
+    if(s.ev.length>6&&h!==lastHour){rows+='<li class="tl-hour" aria-hidden="true">'+(h%12||12)+' '+(h>=12?'م':'ص')+'</li>';lastHour=h;}
+    var gap=prev!=null&&!e[3]?'<span>بعد '+dur(m-prev)+'</span>':(e[1]<-60?'<span>امبارح</span>':'');
+    var src=e[2]||'dashboard',isLast=i===s.ev.length-1&&key!=='done'&&key!=='no_show';
+    var tone=isLast&&t[2]===''?'now':t[2];
+    rows+='<li class="ev'+(e[3]?' is-mist':'')+'"><span class="calm-halo '+tone+'">'+svg(t[1])+'</span><div class="ev-t"><b>'+t[0]+(e[3]?'<span class="mist">بالغلط — مش بيتحسب</span>':'')+'</b><small title="'+src+'">'+(SRC[src]||src)+'</small></div><div class="ev-time"><time>'+hm(m)+'</time>'+gap+'</div></li>';
+    if(!e[3]&&t[1]!=='resched')prev=m;});
+  s.next.forEach(function(n){rows+='<li class="ev next"><span class="calm-halo">'+svg('done')+'</span><div class="ev-t"><b>'+n+'</b><small>اللي جاي</small></div><div class="ev-time"></div></li>';});
+  var tl=s.ev.length?'<ol class="tl">'+rows+'</ol>':'<div class="empty"><span class="calm-halo grey">'+svg('keys')+'</span>لا توجد أحداث مسجلة بعد.</div>'+(rows?'<ol class="tl">'+rows+'</ol>':'');
+  document.getElementById('jw').innerHTML='<div class="jw-handle" aria-hidden="true"></div>'+
+    '<header class="jw-head"><span class="calm-halo av">س</span><div class="jw-who"><div class="jw-name"><h2 id="jw-title">سلمى عادل</h2><span class="calm-status '+s.status[1]+'">'+s.status[0]+'</span></div>'+
+    '<p class="jw-line">د. رانيا فوزي · جلسة علاج طبيعي · الموعد '+hm(BASE)+'</p><p class="jw-line2"><span class="nw">رقم الملف <bdi dir="ltr">P-2026-010234</bdi></span><span class="sep"> · </span><span class="nw"><bdi dir="ltr">01000000000</bdi></span></p></div>'+
+    '<button type="button" class="calm-icon-btn jw-x" aria-label="إغلاق">'+'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>'+
+    '<div class="jw-body"><section class="sec" aria-label="المراحل">'+steps+'</section>'+chips+acc+
+    '<section aria-label="الخط الزمني"><p class="sec-h">الخط الزمني <span>'+s.ev.length+' حدث</span></p>'+tl+'</section></div>'+
+    '<footer class="jw-foot"><span class="hint">Esc أو ✕ للقفل</span><span class="spacer"></span><button type="button" class="calm-btn outline">إغلاق</button></footer>';
+})();
+</script>
+</body>
+</html>
