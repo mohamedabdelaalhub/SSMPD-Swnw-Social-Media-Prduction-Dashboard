@@ -1,8 +1,8 @@
 -- Live dry-run of 20261206213100_masa_archive_money_scope.sql in ONE transaction that ends in ROLLBACK (nothing persists,
 -- the lookup-log rows written by the calls are rolled back too). The migration body is copied here verbatim
 -- (tests/masa-archive-money-scope-sql.cjs checks it). Then on the live server, for a Masa patient that has invoices with amounts:
---   1) customer service (money_scope 'none'; a real primary-role customer_service user, else an active no-money user switched to
---      customer_service inside this rolled-back transaction) opens the file: money_hidden = true, no net/discount/paid/remaining on any invoice,
+--   1) customer service (money_scope 'none'; a real primary-role customer_service user, else a temporary
+--      customer_service admin + auth user inserted inside this rolled-back transaction — no real row changed, no guard bypassed) opens the file: money_hidden = true, no net/discount/paid/remaining on any invoice,
 --      no amount on any receipt, bookings/invoices/receipts counts unchanged;
 --   2) an active reception user opens the same file: amounts present, no money_hidden;
 --   3) the kept old body is not executable by clients.
@@ -51,15 +51,15 @@ begin
                       and r.role in ('reception','super_admin','general_manager','financial_manager','accountant'))
    order by a.id limit 1;
   if csid is null then
-    -- none on live: make a no-money active user customer service INSIDE this rolled-back transaction (nothing persists)
-    select a.id into csid from public.admins a where a.active and a.user_id is not null
-       and a.role not in ('reception','super_admin','general_manager','financial_manager','accountant')
-       and not exists (select 1 from public.admin_extra_roles r where r.admin_id = a.id
-                        and r.role in ('reception','super_admin','general_manager','financial_manager','accountant'))
-     order by a.id limit 1;
-    if csid is null then raise exception 'no active user without money roles found'; end if;
-    update public.admins set role = 'customer_service' where id = csid;
-    how := 'simulated: an active no-money user set to customer_service inside this transaction (rolled back)';
+    -- none on live: a throw-away auth user + a NEW admin row with role customer_service, inserted inside this rolled-back
+    -- transaction (no real admin row is changed, no trigger is bypassed; same pattern as tests/instinct-assistant-live-rollback.sql)
+    cs := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at)
+      values (cs, 'authenticated', 'authenticated', 'masa-cs-dryrun-' || left(cs::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(user_id, email, name, role, active)
+      values (cs, 'masa-cs-dryrun-' || left(cs::text, 8) || '@invalid.test', 'تجربة خدمة عملاء (rollback)', 'customer_service', true)
+      returning id into csid;
+    how := 'temporary customer_service admin inserted inside this transaction (rolled back)';
   end if;
   select user_id into cs from public.admins where id = csid;
   select a.user_id into rc from public.admins a where a.active and a.user_id is not null and a.role = 'reception' order by a.id limit 1;
