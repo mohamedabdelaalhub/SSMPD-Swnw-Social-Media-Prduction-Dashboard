@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // «كارت مفتاح فيزيتا» (owner 2026-12-06 «اعمل كارت مفتاح فيزيتا»). Returns the phone key of «رسايل فيزيتا» (Edge env
 // VEZEETA_SMS_SECRET — the same value vezeeta-sms-ingest checks) to an ACTIVE SUPER ADMIN (base role) only, at most 3 times a day,
 // every reveal logged (public.secret_reveal_log → secret_reveals + a 🔔 notice to every super admin). The key is never stored in the
-// database and never logged. The dashboard shows it for 60 seconds (assets/js/admin/device-keys.js).
+// database and never logged. The dashboard shows it for 60 seconds (assets/js/reception/reception-vezeeta-key.js).
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;

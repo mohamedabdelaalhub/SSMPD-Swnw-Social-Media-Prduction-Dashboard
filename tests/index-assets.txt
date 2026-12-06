@@ -139,7 +139,6 @@ assets/css/video-studio.css
 assets/css/website-requests.css
 assets/css/workforce-prices.css
 assets/css/workspace-navigation.css
-assets/js/admin/device-keys.js
 assets/js/app-toasts.js
 assets/js/app.js
 assets/js/approvals-banner.js
@@ -420,6 +419,7 @@ assets/js/reception/reception-shift-expenses.js
 assets/js/reception/reception-shift-guard.js
 assets/js/reception/reception-shift-reminder.js
 assets/js/reception/reception-shifts-view.js
+assets/js/reception/reception-vezeeta-key.js
 assets/js/reception/reception-vezeeta-paste.js
 assets/js/reception/reception-vezeeta-sms.js
 assets/js/reception/reception-visit-supplies.js

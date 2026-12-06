@@ -1,5 +1,5 @@
 // ci:fast
-// «مفاتيح الأجهزة» → «مفتاح موبايل فيزيتا» (owner 2026-12-06 «اعمل كارت مفتاح فيزيتا»): assets/js/admin/device-keys.js on top of the
+// «مفاتيح الأجهزة» → «مفتاح موبايل فيزيتا» (owner 2026-12-06 «اعمل كارت مفتاح فيزيتا»): assets/js/reception/reception-vezeeta-key.js on top of the
 // admin screen, as the SUPER ADMIN (base role). Clicks every button:
 //  - the card shows under «المستخدمون والصلاحيات» for a super admin only (not reception, not a super admin by an extra role);
 //  - «اعرض المفتاح» → the confirm window: «اعرض» stays off until «أنا هحطه على موبايل المركز دلوقتي»; «رجوع» / ✕ / Esc close it;
@@ -17,7 +17,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
   let answer = { data: { ok: true, headers_line: KEY, webhook_url: 'https://api.swnwclinics.com/functions/v1/vezeeta-sms-ingest', left_today: 2, seconds: 60 } };
   w.SSMPDDb = { client: { functions: { invoke: (n, o) => { calls.push(n); return Promise.resolve(answer); } } } };
   w.SSMPDRenderAdmin = { render: c => { setTimeout(() => { c.innerHTML = '<h2>المستخدمون والصلاحيات</h2><div id="admin-design-budget"></div><div id="admin-claude-controls"></div><div class="section" id="admin-add-user"></div>'; }, 5); } };
-  w.eval(fs.readFileSync('assets/js/admin/device-keys.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/reception/reception-vezeeta-key.js', 'utf8'));
   const c = d.getElementById('c'), card = () => c.querySelector('#admin-device-keys'), pop = () => d.querySelector('[data-dk-pop]');
   for (const a of [{ role: 'reception' }, { role: 'general_manager', extra_roles: ['super_admin'] }]) {
     w.SSMPDAuth = { currentAdmin: a }; c.innerHTML = ''; w.SSMPDRenderAdmin.render(c); await tick(400);
