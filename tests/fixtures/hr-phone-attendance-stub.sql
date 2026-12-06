@@ -1,0 +1,14 @@
+do $$ begin create role authenticated; exception when others then null; end $$;
+do $$ begin create role anon; exception when others then null; end $$;
+create schema clinic_people;
+create table public.admins(id uuid primary key, name text, role text);
+insert into public.admins values ('00000000-0000-0000-0000-0000000000a1','HR','hr'),('00000000-0000-0000-0000-0000000000a2','EMP','nursing'),('00000000-0000-0000-0000-0000000000a3','EMP2','reception');
+create function public.my_admin_id() returns uuid language sql stable as $$ select nullif(current_setting('t.me', true),'')::uuid $$;
+create function clinic_people.manage() returns boolean language sql stable as $$ select exists(select 1 from public.admins where id=public.my_admin_id() and role='hr') $$;
+create function clinic_people.visible(uuid) returns boolean language sql stable as $$ select true $$;
+create table clinic_people.people(id uuid primary key, admin_id uuid, code text, full_name text, department text, status text default 'active', kind text default 'employee');
+insert into clinic_people.people values ('00000000-0000-0000-0000-00000000000e','00000000-0000-0000-0000-0000000000a2','EMP-1','شهد','التمريض'),('00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-0000000000a3','EMP-2','منار','الاستقبال');
+create table clinic_people.audit(id bigint generated always as identity, actor_id uuid not null, action text, record_id uuid, before_data jsonb, after_data jsonb, created_at timestamptz default now());
+create table clinic_people.device_punches(id bigint generated always as identity primary key, device_id text not null, device_user_id integer not null, ts timestamptz not null, punch smallint not null, status smallint not null default 0, received_at timestamptz default now(), unique(device_id,device_user_id,ts,punch));
+create table clinic_people.device_user_map(device_id text not null, device_user_id integer not null, person_id uuid not null, created_by uuid, created_at timestamptz default now(), primary key(device_id,device_user_id), unique(device_id,person_id));
+insert into clinic_people.device_user_map(device_id,device_user_id,person_id) values ('k14pro-205',26,'00000000-0000-0000-0000-00000000000e');

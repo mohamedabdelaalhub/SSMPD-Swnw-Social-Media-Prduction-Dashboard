@@ -10929,6 +10929,19 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الموظفين بالاسم أو الكود أو القسم",
+      "labels": [
+        "بحث في الموظفين بالاسم أو الكود أو القسم"
+      ],
+      "text": "اكتب اسم الموظف أو كوده أو قسمه والقايمة بتتصفّى وانت بتكتب. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين الأرقام العربي والإنجليزي.",
+      "article": "hr-phone-attendance",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اختر الموظف",
       "labels": [
         "اختر الموظف"
@@ -20655,6 +20668,34 @@
       "reviewed": true
     },
     {
+      "title": "دوّر في التصاميم",
+      "labels": [
+        "دوّر في التصاميم",
+        "دوّر بـ Creative Group أو الـHook أو الزاوية…"
+      ],
+      "text": "اكتب جزء من اسم الـCreative Group أو الـHook أو الزاوية أو النوع أو التخصص والقايمة بتختصر وانت بتكتب (مش مهم أ/إ/آ أو ة/ه). البحث بيشتغل مع الترتيب اللي مختاره.",
+      "article": "metaads-screen",
+      "tabs": [
+        "metaads"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر في الحملات",
+      "labels": [
+        "دوّر في الحملات",
+        "دوّر باسم الحملة أو الكود…"
+      ],
+      "text": "اكتب جزء من اسم الحملة أو كودها (زي PHY1 أو DEN1) والقايمة بتختصر وانت بتكتب (مش مهم أ/إ/آ أو ة/ه). الحملات هي نفسها اللي في الفترة والصفحة المختارين في تاب «العائد على الصرف».",
+      "article": "ads-roi",
+      "tabs": [
+        "metaads"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "توكن قراءة Meta",
       "labels": [
         "توكن قراءة Meta"
@@ -26421,9 +26462,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2326,
-    "labels": 1709,
-    "files": 204,
-    "groups": 1810
+    "definitions": 2332,
+    "labels": 1714,
+    "files": 205,
+    "groups": 1813
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

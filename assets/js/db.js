@@ -171,6 +171,30 @@
   }
 
   // Phase 3a: copy a fresh upload to our server; any error is swallowed (see Db.mirrorToServer).
+  // Storage upload with progress + cancel (same request supabase-js makes for a Blob: multipart «cacheControl» + file, x-upsert false).
+  function xhrStorageUpload(bucket, path, file, opts) {
+    return getAccessToken().then(function (token) {
+      return new Promise(function (resolve, reject) {
+        var xhr = new XMLHttpRequest(), fd = new FormData();
+        fd.append("cacheControl", "3600");
+        fd.append("", file);
+        xhr.open("POST", cfg.url + "/storage/v1/object/" + bucket + "/" + String(path).split("/").map(encodeURIComponent).join("/"));
+        xhr.setRequestHeader("Authorization", "Bearer " + (token || cfg.anonKey));
+        xhr.setRequestHeader("apikey", cfg.anonKey);
+        xhr.setRequestHeader("x-upsert", "false");
+        if (xhr.upload && opts.onProgress) xhr.upload.onprogress = function (e) { if (e.lengthComputable) opts.onProgress(Math.min(99, Math.round(e.loaded / e.total * 100))); };
+        xhr.onload = function () {
+          if (xhr.status >= 200 && xhr.status < 300) { if (opts.onProgress) opts.onProgress(100); return resolve(); }
+          var msg = "HTTP " + xhr.status; try { var j = JSON.parse(xhr.responseText); msg = j.message || j.error || msg; } catch (e) {}
+          reject(new Error(msg));
+        };
+        xhr.onerror = function () { reject(new Error("network")); };
+        xhr.onabort = function () { var e = new Error("اتلغى"); e.name = "AbortError"; reject(e); };
+        if (opts.signal) { if (opts.signal.aborted) return xhr.onabort(); opts.signal.addEventListener("abort", function () { xhr.abort(); }); }
+        xhr.send(fd);
+      });
+    });
+  }
   function mirrorUpload(bucket, path, file) { try { if (window.SSMPDDb && window.SSMPDDb.mirrorToServer) window.SSMPDDb.mirrorToServer(bucket, path, file); } catch (e) { /* ignore */ } }
 
   var Db = {
@@ -249,12 +273,18 @@
     listClaudeDesignInputs: function (contentId) {
       return handle(client.from("claude_design_inputs").select("*").eq("content_id", contentId).order("created_at", { ascending: true }));
     },
-    uploadClaudeDesignInput: function (contentId, adminId, kind, file) {
-      var safeName = String(file.name || "image").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "image";
-      var storagePath = adminId + "/claude-inputs/" + contentId + "/" + kind + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-" + safeName;
+    // opts (اختياري): { onProgress(pct 0..100), signal: AbortSignal } — بيرفع بـXHR علشان شريط التقدّم والإلغاء،
+    // لنفس مسار الـstorage اللي supabase-js بيستخدمه (POST /storage/v1/object/video-inputs/<path>، multipart). الفيديو مساره فيه «-video-»
+    // علشان مهمة Claude Creative تعرف تتجاهله (اتفاق الشات الرئيسي 2026-12-06).
+    uploadClaudeDesignInput: function (contentId, adminId, kind, file, opts) {
+      opts = opts || {};
+      var isVid = /^video\//.test(file.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(file.name || "");
+      var safeName = String(file.name || (isVid ? "video" : "image")).replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || (isVid ? "video" : "image");
+      var storagePath = adminId + "/claude-inputs/" + contentId + "/" + kind + (isVid ? "-video" : "") + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-" + safeName;
       var bucket = client.storage.from("video-inputs");
-      return bucket.upload(storagePath, file, { cacheControl: "3600", upsert: false, contentType: file.type || undefined }).then(function (res) {
-        if (res.error) throw res.error;
+      var put = (opts.onProgress || opts.signal) && typeof XMLHttpRequest !== "undefined" ? xhrStorageUpload("video-inputs", storagePath, file, opts)
+        : bucket.upload(storagePath, file, { cacheControl: "3600", upsert: false, contentType: file.type || undefined }).then(function (res) { if (res.error) throw res.error; });
+      return put.then(function () {
         mirrorUpload("video-inputs", storagePath, file);
         return handle(client.from("claude_design_inputs").insert({
           content_id: contentId, kind: kind, storage_path: storagePath, file_name: file.name || safeName, created_by: adminId
