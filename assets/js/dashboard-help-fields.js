@@ -19455,6 +19455,20 @@
       "reviewed": true
     },
     {
+      "title": "دوّر على بوست",
+      "labels": [
+        "دوّر على بوست",
+        "اكتب اسم البوست"
+      ],
+      "text": "في نافذة «فلترة» بتاعة التعليقات: اكتب جزء من اسم البوست والقايمة اللي تحت بتصغر وانت بتكتب (بتتجاهل الفرق بين أ/إ/آ وة/ه وى/ي والتشكيل)، وجنب كل بوست عدد تعليقاته. دوس على البوست تشوف تعليقاته بس، أو «كل البوستات» ترجّعهم كلهم.",
+      "article": "social-chat-inbox",
+      "tabs": [
+        "comments"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "تصنيف جهة التعاقد",
       "labels": [
         "تصنيف جهة التعاقد"
@@ -26265,9 +26279,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2304,
-    "labels": 1690,
+    "definitions": 2306,
+    "labels": 1692,
     "files": 200,
-    "groups": 1799
+    "groups": 1800
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2304,
-    "labels": 1690,
+    "definitions": 2306,
+    "labels": 1692,
     "files": 200,
-    "groups": 1799
+    "groups": 1800
   },
   "fields": [
     {
@@ -17621,6 +17621,26 @@
       "tab": "comments",
       "article": "social-chat-inbox",
       "text_sha256": "06ffca44d5b1f9d993f1181ddb36bdcc5576b8ada89f23b759b3c8c1ba6d9aa9"
+    },
+    {
+      "file": "render-comments.js",
+      "label": "دوّر على بوست",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "comments",
+      "article": "social-chat-inbox",
+      "text_sha256": "97e4778de84024e4b03ba88d39f966d9244c2ab88b2eecd43761efce39b79036"
+    },
+    {
+      "file": "render-comments.js",
+      "label": "اكتب اسم البوست",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "comments",
+      "article": "social-chat-inbox",
+      "text_sha256": "97e4778de84024e4b03ba88d39f966d9244c2ab88b2eecd43761efce39b79036"
     },
     {
       "file": "render-comments.js",
