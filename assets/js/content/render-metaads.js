@@ -512,6 +512,7 @@
     var api = window.SSMPDAdsRoi, s = api && api.summary ? api.summary() : null;
     var periods = [["7", "آخر 7 أيام"], ["28", "آخر 28 يوم"], ["month", "الشهر الحالي"], ["all", "من البداية"]];
     var n = function (v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
+    var m = function (v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); }; // فلوس: لحد رقمين عشريين + «ج.م» زي تاب العائد
     var head = '<div class="mxc-roi-h"><div><h2>العائد على الصرف</h2>' + (s && !s.loading && !s.error && s.count ? "<p>من " + n(s.count) + " حملة</p>" : "") + "</div>" +
       '<div class="mxc-seg" role="tablist" aria-label="الفترة">' + periods.map(function (p) {
         var on = s && s.period === p[0];
@@ -523,12 +524,12 @@
     if (!s.count || (t.spend === 0 && t.leads === 0)) return head + '<p class="mxc-note">لسه مفيش صرف على الإعلانات — أول ما تبدأ حملة تصرف، الأرقام هتظهر هنا.</p>';
     var st = function (label, value, sub) { return '<div class="mxc-stat"><dt>' + label + "</dt><dd>" + value + '</dd><span class="sub">' + sub + "</span></div>"; };
     return head + '<dl class="mxc-roi-grid mx-flow">' +
-      st("الصرف", n(t.spend) + "<small>ج</small>", "من " + n(s.count) + " حملة") +
+      st("الصرف", m(t.spend) + "<small>ج.م</small>", "من " + n(s.count) + " حملة") +
       st("الليدز", n(t.leads), n(t.msg) + " ماسنجر · " + n(t.form) + " فورم") +
       st("الحجوزات", n(t.booked), (t.leads ? Math.round(100 * t.booked / t.leads) + "% من الليدز" : "—") + " · حضر " + n(t.attended)) +
-      st("الإيراد", n(t.revenue) + "<small>ج</small>", t.cpb == null ? "تكلفة الحجز —" : "تكلفة الحجز " + n(t.cpb) + " ج") +
+      st("الإيراد", m(t.revenue) + "<small>ج.م</small>", t.cpb == null ? "تكلفة الحجز —" : "تكلفة الحجز " + m(t.cpb) + " ج.م") +
       '<div class="mxc-roas"><dt>العائد على الصرف</dt><dd>' + (t.roas == null ? "—" : '<bdi dir="ltr">' + t.roas.toFixed(1) + "×</bdi>") + "</dd>" +
-      '<span class="sub">' + (t.roas == null ? "&nbsp;" : "كل 1 ج رجّع " + '<bdi dir="ltr">' + t.roas.toFixed(1) + "</bdi> ج") + "</span></div></dl>";
+      '<span class="sub">' + (t.roas == null ? "&nbsp;" : "كل 1 ج.م رجّع " + '<bdi dir="ltr">' + t.roas.toFixed(1) + "</bdi> ج.م") + "</span></div></dl>";
   }
   function paintStrip() {
     var box = document.getElementById("ma-roi-strip"); if (!box) return;

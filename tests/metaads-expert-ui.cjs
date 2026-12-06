@@ -88,8 +88,8 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       assert(head.x + head.width - (back.x + back.width) < 40, 'back arrow far right ' + tag);
       // ROI hero card: same totals, English digits; all four periods fully visible (2×2 on phones).
       const flow = await page.locator('.mx-flow').innerText();
-      assert.match(flow, /الصرف\s*18,420/); assert.match(flow, /من 12 حملة/); assert.match(flow, /الليدز\s*212/); assert.match(flow, /131 ماسنجر · 81 فورم/);
-      assert.match(flow, /الحجوزات\s*41/); assert.match(flow, /19% من الليدز · حضر 33/); assert.match(flow, /الإيراد\s*96,500/); assert.match(flow, /5\.2×/); assert.match(flow, /كل 1 ج رجّع 5\.2 ج/);
+      assert.match(flow, /الصرف\s*18,420\s*ج\.م/); assert.match(flow, /من 12 حملة/); assert.match(flow, /الليدز\s*212/); assert.match(flow, /131 ماسنجر · 81 فورم/);
+      assert.match(flow, /الحجوزات\s*41/); assert.match(flow, /19% من الليدز · حضر 33/); assert.match(flow, /الإيراد\s*96,500/); assert.match(flow, /5\.2×/); assert.match(flow, /كل 1 ج\.م رجّع 5\.2 ج\.م/); assert.match(flow, /الإيراد\s*96,500\s*ج\.م/); assert.match(flow, /تكلفة الحجز 449\.27 ج\.م/); assert(!/\d\s*ج(?!\.م)/.test(flow), "money in the top line is always ج.م");
       assert.equal(await visibleIn(page, '[data-ma-period]'), 4, 'all four periods visible ' + tag);
       assert(!/[٠-٩]/.test(await page.locator('.mx-shell').innerText()), 'English digits only ' + tag);
       await page.locator('[data-ma-period="all"]').click();
