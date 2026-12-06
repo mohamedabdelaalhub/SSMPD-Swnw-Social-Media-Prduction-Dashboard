@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وكيل الإعلانات — تصور هادي 2</title>
+<!-- Mockup only (owner 2026-12-06: the calm reskin was rejected — «محتاج طريقة للتعامل مع البيانات الضخمة مش ترصهم»).
+     Same sections, fields and buttons as assets/js/content/render-mediabuyer.js — re-laid out, nothing removed.
+     States: #detail (phone: detail sheet) · #summary · #edit · #tab=recs|esc|live|history|pair -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --canvas:#EEF0F3; --surface:#FFFFFF; --sunk:#F6F7F9;
+  --ink:#16212E; --ink-2:#4A5261; --ink-3:#8A919C; --ink-4:#B8BDC6;
+  --line:#E9ECF1; --line-2:#F1F3F6;
+  --blue:#0F369D; --blue-hover:#0B2A7D; --blue-tint:#EEF2FB; --blue-soft:#D9E2F6;
+  --orange:#F15A22; --orange-tint:#FEF1EB; --orange-ink:#B8410F;
+  --green:#2F7D5C; --green-tint:#EAF4EF;
+  --red:#D0402A; --red-tint:#FBEDEA;
+  --violet:#5B3E96; --violet-tint:#F1ECF8;
+  --r-card:20px; --r-inner:14px; --r-ctl:12px; --r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.12);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --gap:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--canvas)}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+
+.page{max-width:1280px;margin:0 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:var(--gap)}
+.page > *{min-width:0}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow)}
+
+/* header */
+.head{display:flex;align-items:center;gap:16px;padding:16px 20px}
+.icon-btn{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}
+.icon-btn:hover{background:var(--line);color:var(--ink)}
+.head-t{flex:1;min-width:0}
+.head .note{align-self:center}
+.head-t h1{font-size:20px;font-weight:700;line-height:1.4}
+.head-s{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--ink-3);margin-top:2px}
+.head-s .dot{width:4px;height:4px;border-radius:50%;background:var(--ink-4)}
+.status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--sunk);color:var(--ink-2)}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.green{background:var(--green-tint);color:var(--green)}
+.status.orange{background:var(--orange-tint);color:var(--orange-ink)}
+.status.red{background:var(--red-tint);color:var(--red)}
+.status.blue{background:var(--blue-tint);color:var(--blue)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-ctl);font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent;transition:transform .12s var(--ease),background .18s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+.btn.primary:hover{background:var(--blue-hover)}
+.btn.outline{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.soft{background:var(--blue-tint);color:var(--blue)}
+.btn.quiet{color:var(--ink-3);font-weight:400;padding:0 10px}
+.btn.quiet:hover{color:var(--ink)}
+.btn.danger{background:#fff;color:var(--red);border-color:#F3D3CD}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.link{color:var(--blue);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.link svg{width:16px;height:16px}
+
+/* halo */
+.halo{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--blue-tint);color:var(--blue)}
+.halo svg{width:20px;height:20px}
+.halo.sm{width:36px;height:36px}.halo.sm svg{width:18px;height:18px}
+.halo.orange{background:var(--orange-tint);color:var(--orange-ink)}
+.halo.red{background:var(--red-tint);color:var(--red)}
+.halo.green{background:var(--green-tint);color:var(--green)}
+.halo.violet{background:var(--violet-tint);color:var(--violet)}
+.halo.grey{background:var(--sunk);color:var(--ink-2)}
+
+/* big numbers */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center;padding:24px 28px;gap:24px}
+.stat{display:flex;align-items:center;gap:14px;min-width:0}
+.stat + .stat{border-inline-start:1px solid var(--line-2);padding-inline-start:24px}
+.stat b{display:block;font-size:28px;font-weight:700;line-height:1.2}
+.stat b small{font-size:14px;font-weight:400;color:var(--ink-3);margin-inline-start:4px}
+.stat > div > span{font-size:13px;color:var(--ink-3)}
+
+/* tabs + note */
+.bar{display:block;padding:8px;border-radius:var(--r-card)}
+.tabs-wrap{position:relative;min-width:0;flex:1 1 0;max-width:100%}
+.tabs-wrap > .tabs{max-width:100%}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:40px;padding:0 16px;border-radius:var(--r-inner);font-size:14px;color:var(--ink-2);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tab:hover{background:var(--sunk);color:var(--ink)}
+.tab.on{background:var(--blue-tint);color:var(--blue);font-weight:700}
+.cnt{min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);font-size:12px;font-weight:700;line-height:20px;text-align:center;background:var(--line);color:var(--ink-2)}
+.cnt.orange{background:var(--orange-tint);color:var(--orange-ink)}
+.cnt.red{background:var(--red);color:#fff}
+.note{position:relative;flex:none}
+.note-pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 12px;border-radius:var(--r-pill);background:var(--blue-tint);color:var(--blue);font-size:12px;font-weight:700}
+.note-pill svg{width:16px;height:16px}
+.pop{position:absolute;top:38px;inset-inline-end:0;width:340px;max-width:calc(100vw - 32px);background:#fff;border-radius:var(--r-inner);box-shadow:var(--shadow-lift);padding:16px;font-size:13px;color:var(--ink-2);z-index:20}
+.pop b{display:block;color:var(--ink);margin-bottom:6px}
+.pop .x{position:absolute;top:8px;inset-inline-end:8px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--ink-3)}
+.pop .x svg{width:16px;height:16px}
+
+/* work area */
+.work{display:grid;grid-template-columns:420px minmax(0,1fr);gap:var(--gap);align-items:stretch}
+.list{display:flex;flex-direction:column;padding:16px 0 8px;min-width:0}
+.list-h{padding:0 16px 12px;display:flex;flex-direction:column;gap:12px}
+.search{height:44px;border-radius:var(--r-pill);background:var(--sunk);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3)}
+.search input{border:0;background:none;outline:0;flex:1;min-width:0;font-size:14px;color:var(--ink)}
+.search:focus-within{background:#fff;box-shadow:0 0 0 1px var(--blue),0 0 0 4px var(--blue-tint)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--sunk);border-radius:var(--r-ctl)}
+.seg button{height:34px;border-radius:9px;font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(22,33,46,.1)}
+.seg .n{font-size:11px;font-weight:700;color:var(--orange-ink)}
+.grp{font-size:12px;font-weight:700;color:var(--ink-3);padding:12px 20px 6px;display:flex;justify-content:space-between}
+.item{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 16px;margin:0 8px;width:calc(100% - 16px);border-radius:var(--r-inner);text-align:start;transition:background .15s var(--ease)}
+.item:hover{background:var(--sunk)}
+.item.on{background:var(--blue-tint)}
+.item-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-b > b{font-size:14px;font-weight:700;line-height:1.5}
+.item-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.item small{font-size:12px;color:var(--ink-3)}
+.item .money{font-size:13px;color:var(--ink-2)}
+.more{margin:8px 16px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink-3)}
+
+/* detail */
+.detail{display:flex;flex-direction:column;min-width:0}
+.d-scroll{flex:1}
+.d-h{display:flex;align-items:flex-start;gap:14px;padding:20px 24px 16px}
+.d-h .t{flex:1;min-width:0}
+.d-h h2{font-size:20px;font-weight:700;line-height:1.4}
+.d-h small{font-size:13px;color:var(--ink-3)}
+.d-b{padding:0 24px 20px;display:flex;flex-direction:column;gap:20px;flex:1}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--sunk);border-radius:var(--r-inner);padding:16px 4px}
+.tiles div{padding:0 16px}
+.tiles div + div{border-inline-start:1px solid var(--line)}
+.tiles dt{font-size:12px;color:var(--ink-3)}
+.tiles dd{font-size:20px;font-weight:700;margin-top:2px;white-space:nowrap}
+.tiles dd small{font-size:12px;font-weight:400;color:var(--ink-3)}
+.tiles dd.per{font-size:15px}
+.prose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+.prose h3{font-size:12px;font-weight:700;color:var(--ink-3);margin-bottom:4px}
+.prose p{font-size:14px;color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-pill);background:var(--sunk);font-size:13px;color:var(--ink)}
+.chip svg{width:16px;height:16px;color:var(--ink-3)}
+.why{display:flex;gap:12px;background:var(--blue-tint);border-radius:var(--r-inner);padding:14px 16px}
+.why h3{font-size:13px;font-weight:700;color:var(--blue)}
+.why p{font-size:14px;color:var(--ink)}
+.meta{font-size:12px;color:var(--ink-3);display:flex;gap:16px;flex-wrap:wrap}
+.decide{display:flex;align-items:center;gap:8px;padding:14px 24px;border-top:1px solid var(--line-2)}
+.decide .grow{flex:1}
+
+/* other tabs (one card body) */
+.pane{padding:20px 24px}
+.pane-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pane-h h2{font-size:16px;font-weight:700;flex:1}
+.pane-h p{font-size:12px;color:var(--ink-3);width:100%}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--line-2)}
+.row:last-child{border-bottom:0}
+.row .b{flex:1;min-width:0}
+.row .b b{display:block;font-size:14px}
+.row .b small{font-size:12px;color:var(--ink-3)}
+.kv{display:flex;gap:20px;font-size:12px;color:var(--ink-3);text-align:center}
+.kv b{display:block;font-size:14px;color:var(--ink)}
+.notes{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:13px;min-width:0;flex:1}
+.esc-a{display:flex;gap:8px;align-items:center;margin-top:10px}
+.esc-a.acts{margin-top:0}
+.tl{display:flex;flex-direction:column}
+.tl-d{font-size:12px;font-weight:700;color:var(--ink-3);padding:12px 0 4px}
+.tl-i{display:flex;gap:12px;align-items:center;padding:8px 0}
+.tl-i time{font-size:12px;color:var(--ink-3);width:64px;flex:none}
+
+/* overlays */
+.scrim{position:fixed;inset:0;background:rgba(22,33,46,.28);z-index:30;display:flex;justify-content:flex-end;align-items:stretch}
+.side{width:420px;max-width:100%;background:#fff;height:100%;overflow:auto;box-shadow:var(--shadow-lift);display:flex;flex-direction:column}
+[dir=rtl] .scrim{justify-content:flex-end}
+.side-h{display:flex;align-items:center;gap:12px;padding:20px 24px;position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line-2)}
+.side-h b{flex:1;font-size:16px}
+.side-b{padding:8px 24px 24px}
+.sgrp{font-size:12px;font-weight:700;color:var(--ink-3);margin:16px 0 4px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-2);font-size:14px;color:var(--ink-2)}
+.sum b{color:var(--ink);font-size:15px;white-space:nowrap}
+.dlg-scrim{position:fixed;inset:0;background:rgba(22,33,46,.28);z-index:40;display:grid;place-items:center;padding:16px}
+.dlg{width:520px;max-width:100%;background:#fff;border-radius:var(--r-card);box-shadow:var(--shadow-lift);position:relative}
+.dlg-top{padding:24px 24px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.dlg-top h2{font-size:20px;font-weight:700}
+.dlg-top p{font-size:13px;color:var(--ink-3)}
+.dlg .x{position:absolute;top:16px;inset-inline-end:16px}
+.dlg-b{padding:16px 24px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:13px;font-weight:700;color:var(--ink-2)}
+.inp{height:44px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;padding:0 14px;font-size:14px;width:100%}
+textarea.inp{height:76px;padding:10px 14px;resize:vertical;line-height:1.6}
+.inp:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-tint)}
+.dlg-f{display:flex;gap:8px;padding:14px 24px;border-top:1px solid var(--line-2);justify-content:flex-end}
+.handle{display:none;width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
+
+/* phone */
+@media (max-width:760px){
+  :root{--gap:12px}
+  .page{padding:12px 12px 32px}
+  .head{padding:12px 14px;gap:12px}
+  .head{flex-wrap:wrap}
+  .head .note{flex-basis:100%;order:3}
+  .note-pill{height:auto;min-height:30px;padding:5px 8px 5px 12px;white-space:normal;text-align:start;line-height:1.5}
+  .pop{inset-inline-end:auto;inset-inline-start:0}
+  .head-t h1{font-size:18px}
+  .head-s .opt{display:none}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 10px;gap:0}
+  .stat{flex-direction:column;align-items:center;text-align:center;gap:8px;padding:0 6px}
+  .stat + .stat{padding-inline-start:6px}
+  .stat b{font-size:20px}
+  .stat b small{font-size:11px;margin-inline-start:2px}
+  .stat > div > span{font-size:12px;line-height:1.4;display:block}
+  .stats .all{grid-column:1/-1;justify-self:center;margin-top:12px}
+  .halo{width:36px;height:36px}.halo svg{width:18px;height:18px}
+  .bar{padding:6px}
+  .tabs-wrap{width:100%}
+  .tabs-wrap::after{content:"";position:absolute;inset-block:0;left:0;width:36px;background:linear-gradient(to left,rgba(255,255,255,0),#fff);pointer-events:none}
+  .note{align-self:flex-start}
+  .work{grid-template-columns:minmax(0,1fr)}
+  .work .detail{display:none}
+  .seg button{font-size:12px}
+  .pane{padding:16px}
+  .kv{gap:12px}
+  .kv .hide-s{display:none}
+  .esc-a{flex-wrap:wrap;width:100%;padding-inline-start:50px}
+  .esc-a .notes{flex-basis:100%;height:40px}
+  .esc-a.acts{margin-top:8px;justify-content:flex-end}
+  .esc-a .btn.primary,.esc-a .btn.danger{flex:1}
+  .scrim,.dlg-scrim{align-items:flex-end;padding:0}
+  .side,.dlg{width:100%;height:auto;max-height:92vh;border-radius:28px 28px 0 0}
+  .handle{display:block}
+  .side-h{padding:8px 16px 12px}
+  .side-b{padding:4px 16px 20px}
+  .dlg-b{grid-template-columns:minmax(0,1fr)}
+  .dlg-top{padding:8px 16px 0}
+  .dlg-b{padding:14px 16px}
+  .dlg-f{padding:12px 16px}
+  .dlg-f .btn{flex:1}
+  /* detail as a sheet */
+  .sheet-detail{position:fixed;inset:0;z-index:30;background:rgba(22,33,46,.28);display:flex;align-items:flex-end}
+  .sheet-detail .detail{display:flex;width:100%;max-height:94vh;border-radius:28px 28px 0 0;overflow:hidden;box-shadow:var(--shadow-lift)}
+  .sheet-detail .d-scroll{overflow:auto;flex:1}
+  .d-h{padding:8px 16px 12px}
+  .d-h h2{font-size:18px}
+  .d-h{flex-wrap:wrap}
+  .d-h .t{flex:1 1 200px}
+  .d-h > .status{order:5;margin-inline-start:58px;margin-top:-6px}
+  .d-b{padding:0 16px 16px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  .tiles .per-w{grid-column:1/-1;border-inline-start:0!important;border-top:1px solid var(--line);padding-top:12px}
+  .prose{grid-template-columns:minmax(0,1fr)}
+  .decide{padding:12px 16px;background:#fff;position:sticky;bottom:0}
+  .decide .btn.primary,.decide .btn.danger{flex:1}
+  .decide .grow{display:none}
+}
+@media (min-width:761px){ .sheet-detail{display:contents} .sheet-detail .handle{display:none} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+</svg>
+
+<div class="page">
+  <!-- header: back arrow far right (owner 2026-11-30 «الرجوع يمين») -->
+  <header class="card head">
+    <button class="icon-btn" aria-label="رجوع" title="رجوع"><svg><use href="#i-back"/></svg></button>
+    <div class="head-t">
+      <h1>وكيل الإعلانات</h1>
+      <div class="head-s"><span class="status green">يعمل</span><span class="opt">آخر تشغيل <span class="num">11:00</span> ص</span><i class="dot opt"></i><span>التشغيل الجاي <span class="num">2:00</span> م</span></div>
+    </div>
+    <div class="note">
+      <button class="note-pill" data-open="note"><svg><use href="#i-info"/></svg>الاعتماد هنا بيسجّل القرار بس — التنفيذ على Meta لسه يدوي</button>
+      <div class="pop" id="pop-note" hidden role="dialog" aria-label="توضيح">
+        <button class="x" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+        <b>يعني إيه «اعتماد» هنا؟</b>
+        لما تدوس «اعتماد» القرار بيتسجّل في الداشبورد بس. مفيش أي اتصال بـMeta ولا تنفيذ تلقائي دلوقتي — التنفيذ الفعلي على الإعلانات بيحصل بعدين من نظام تنفيذ منفصل (المرحلة الجاية).
+      </div>
+    </div>
+  </header>
+
+  <!-- three numbers only; the other rows live in «ملخص كامل» -->
+  <section class="card stats" aria-label="ملخص">
+    <div class="stat"><span class="halo orange"><svg><use href="#i-clock"/></svg></span><div><b class="num">3</b><span>بانتظار اعتمادك</span></div></div>
+    <div class="stat"><span class="halo red"><svg><use href="#i-alert"/></svg></span><div><b class="num">1</b><span>حالات تحتاج مراجعة</span></div></div>
+    <div class="stat"><span class="halo"><svg><use href="#i-wallet"/></svg></span><div><b><span class="num">46,200</span><small>ج.م</small></b><span>ميزانية مخططة</span></div></div>
+    <button class="btn soft sm all" data-open="summary"><svg style="width:16px;height:16px"><use href="#i-list"/></svg>ملخص كامل</button>
+  </section>
+
+  <div class="card bar">
+    <div class="tabs-wrap"><nav class="tabs" role="tablist" aria-label="أقسام وكيل الإعلانات">
+      <button class="tab on" data-tab="plans">اقتراحات الحملات <span class="cnt orange">2</span></button>
+      <button class="tab" data-tab="recs">توصيات الوكيل <span class="cnt">2</span></button>
+      <button class="tab" data-tab="esc">حالات تحتاج مراجعة <span class="cnt red">1</span></button>
+      <button class="tab" data-tab="live">المراقبة الحية</button>
+      <button class="tab" data-tab="history">سجل القرارات</button>
+      <button class="tab" data-tab="pair">ربط وكيل Meta</button>
+    </nav></div>
+  </div>
+
+  <!-- plans tab -->
+  <div class="work" id="t-plans">
+    <section class="card list" aria-label="اقتراحات الحملات">
+      <div class="list-h">
+        <label class="search"><svg><use href="#i-search"/></svg><input placeholder="دوّر باسم الخطة أو التخصص…"></label>
+        <div class="seg" role="tablist">
+          <button class="on">الكل</button><button>بانتظار الاعتماد <span class="n">2</span></button><button>معتمدة</button><button>مرفوضة</button>
+        </div>
+      </div>
+      <div class="grp"><span>بانتظار الاعتماد</span><span class="num">2</span></div>
+      <button class="item on" data-open="detail">
+        <span class="halo sm orange"><svg><use href="#i-mega"/></svg></span>
+        <span class="item-b"><b>علاج طبيعي — أطفال — ديسمبر</b><small>سونو · علاج طبيعي · رسايل</small><span class="item-f"><span class="money"><span class="num">350</span> ج.م يومياً</span><span class="status orange">بانتظار الاعتماد</span></span></span>
+      </button>
+      <button class="item" data-open="detail">
+        <span class="halo sm orange"><svg><use href="#i-mega"/></svg></span>
+        <span class="item-b"><b>تقويم الأسنان — إعادة اختبار</b><small>د. دينا · أسنان · رسايل</small><span class="item-f"><span class="money"><span class="num">200</span> ج.م يومياً</span><span class="status orange">بانتظار الاعتماد</span></span></span>
+      </button>
+      <div class="grp"><span>اتقرر قبل كده</span><span class="num">16</span></div>
+      <button class="item">
+        <span class="halo sm green"><svg><use href="#i-check"/></svg></span>
+        <span class="item-b"><b>كشف تغذية — نوفمبر</b><small>سونو · تغذية · ليدز</small><span class="item-f"><span class="money"><span class="num">250</span> ج.م يومياً</span><span class="status green">معتمدة</span></span></span>
+      </button>
+      <button class="item">
+        <span class="halo sm green"><svg><use href="#i-check"/></svg></span>
+        <span class="item-b"><b>جلدية — ليزر — عرض الشتا</b><small>سونو · جلدية · رسايل</small><span class="item-f"><span class="money"><span class="num">400</span> ج.م يومياً</span><span class="status green">شغّالة</span></span></span>
+      </button>
+      <button class="item">
+        <span class="halo sm grey"><svg><use href="#i-ban"/></svg></span>
+        <span class="item-b"><b>عظام — كبار السن</b><small>سونو · عظام · رسايل</small><span class="item-f"><span class="money"><span class="num">300</span> ج.م يومياً</span><span class="status">مرفوضة</span></span></span>
+      </button>
+      <div class="more"><span>ظاهر <span class="num">5</span> من <span class="num">18</span></span><button class="btn outline sm">عرض 10 كمان</button></div>
+    </section>
+
+    <div class="sheet-detail" id="sheet-detail">
+    <section class="card detail" aria-label="تفاصيل الخطة">
+      <div class="handle"></div>
+      <div class="d-scroll">
+      <div class="d-h">
+        <span class="halo orange"><svg><use href="#i-mega"/></svg></span>
+        <div class="t"><h2>علاج طبيعي — أطفال — ديسمبر</h2><small>سونو · علاج طبيعي · رسايل</small></div>
+        <span class="status orange">بانتظار الاعتماد</span>
+        <button class="icon-btn" data-close-detail aria-label="إغلاق" title="إغلاق"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <div class="d-b">
+        <dl class="tiles">
+          <div><dt>الميزانية اليومية</dt><dd><span class="num">350</span> <small>ج.م</small></dd></div>
+          <div><dt>الإجمالية</dt><dd><span class="num">10,500</span> <small>ج.م</small></dd></div>
+          <div class="per-w"><dt>الفترة</dt><dd class="per"><span class="num">1</span> ديسمبر ← <span class="num">30</span> ديسمبر</dd></div>
+        </dl>
+        <div class="prose">
+          <div><h3>المحتوى</h3><p><button class="chip"><svg><use href="#i-img"/></svg>5 تمارين لآلام الضهر في البيت</button></p></div>
+          <div><h3>الاستهداف</h3><p>أمهات 25–45 سنة · حدائق الأهرام وأكتوبر</p></div>
+          <div><h3>الاستراتيجية</h3><p>ريل بيوصل لسؤال واحد واضح، والرد على الرسايل في نفس الساعة.</p></div>
+        </div>
+        <div class="why"><span class="halo sm"><svg><use href="#i-spark"/></svg></span><div><h3>ليه Claude بيرشحها</h3><p>تكلفة المحادثة في الأطفال الشهر اللي فات كانت الأقل (<span class="num">86</span> ج.م)، والريلز بتجيب ضعف الرسايل.</p></div></div>
+        <div class="meta"><span>الثقة: متوسطة</span><span>اقترحها: وكيل الإعلانات</span></div>
+      </div>
+      </div>
+      <div class="decide">
+        <button class="btn quiet" data-open="edit"><svg style="width:16px;height:16px"><use href="#i-pen"/></svg>تعديل</button>
+        <span class="grow"></span>
+        <button class="btn danger">رفض</button>
+        <button class="btn primary">اعتماد</button>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <!-- recommendations -->
+  <section class="card pane" id="t-recs" hidden>
+    <div class="pane-h"><h2>توصيات الوكيل</h2><p>على حملات شغّالة: زوّد (Scale) · ثبّت (Hold) · جرّب تاني (Retest) · وقّف (Pause)</p></div>
+    <div class="rows">
+      <div class="row" style="flex-wrap:wrap"><span class="halo sm green"><svg><use href="#i-up"/></svg></span><div class="b"><b>زوّد الميزانية — جلدية ليزر</b><small>الميزانية الجديدة المقترحة <span class="num">500</span> ج.م · السبب: تكلفة المحادثة نزلت <span class="num">20%</span></small></div><span class="status orange">مقترحة</span><div class="esc-a acts"><button class="btn danger sm">رفض</button><button class="btn primary sm">اعتماد</button></div></div>
+      <div class="row"><span class="halo sm grey"><svg><use href="#i-pause"/></svg></span><div class="b"><b>ثبّت — تغذية نوفمبر</b><small>توصية استشارية بس — مفيش تعديل فعلي على Meta مرتبط بيها</small></div><span class="status green">معتمدة</span></div>
+    </div>
+  </section>
+
+  <!-- escalations -->
+  <section class="card pane" id="t-esc" hidden>
+    <div class="pane-h"><h2>حالات تحتاج مراجعة</h2></div>
+    <div class="rows">
+      <div class="row" style="flex-wrap:wrap"><span class="halo sm red"><svg><use href="#i-alert"/></svg></span><div class="b"><b>رسايل — أسنان</b><small>السبب: تكلفة المحادثة ضعف المتوسط <span class="num">3</span> أيام ورا بعض · مؤشر مرشّح: تكلفة المحادثة</small></div><span class="status red">مفتوحة</span>
+        <div class="esc-a" style="width:100%"><input class="notes" placeholder="ملاحظات الحل (مطلوبة للحل/الرفض)"><button class="btn quiet sm">تحت المراجعة</button><button class="btn danger sm">رفض</button><button class="btn primary sm">حل</button></div></div>
+    </div>
+  </section>
+
+  <!-- live monitoring: big data → paged rows, all columns in the row sheet -->
+  <section class="card pane" id="t-live" hidden>
+    <div class="pane-h"><h2>المراقبة الحية</h2><label class="search" style="flex:0 1 320px"><svg><use href="#i-search"/></svg><input placeholder="دوّر بالحملة أو الإعلان…"></label></div>
+    <div class="rows">
+      <div class="row"><div class="b"><b>جلدية ليزر — إعلان 2</b><small>جلدية — عرض الشتا · <span class="status green">ACTIVE</span></small></div><div class="kv"><div><b class="num">1,240</b>الإنفاق</div><div><b class="num">31</b>محادثات</div><div class="hide-s"><b class="num">40</b>تكلفة المحادثة</div></div><svg style="color:var(--ink-4)"><use href="#i-chev"/></svg></div>
+      <div class="row"><div class="b"><b>علاج طبيعي — ريل الضهر</b><small>علاج طبيعي — نوفمبر · <span class="status">PAUSED</span></small></div><div class="kv"><div><b class="num">860</b>الإنفاق</div><div><b class="num">12</b>محادثات</div><div class="hide-s"><b class="num">72</b>تكلفة المحادثة</div></div><svg style="color:var(--ink-4)"><use href="#i-chev"/></svg></div><div class="row"><div class="b"><b>تغذية — ريل الوجبات</b><small>تغذية — نوفمبر · <span class="status green">ACTIVE</span></small></div><div class="kv"><div><b class="num">720</b>الإنفاق</div><div><b class="num">18</b>محادثات</div><div class="hide-s"><b class="num">40</b>تكلفة المحادثة</div></div><svg style="color:var(--ink-4)"><use href="#i-chev"/></svg></div><div class="row"><div class="b"><b>أسنان — تقويم شفاف</b><small>أسنان — إعادة اختبار · <span class="status green">ACTIVE</span></small></div><div class="kv"><div><b class="num">640</b>الإنفاق</div><div><b class="num">9</b>محادثات</div><div class="hide-s"><b class="num">71</b>تكلفة المحادثة</div></div><svg style="color:var(--ink-4)"><use href="#i-chev"/></svg></div><div class="row"><div class="b"><b>جلدية ليزر — إعلان 1</b><small>جلدية — عرض الشتا · <span class="status green">ACTIVE</span></small></div><div class="kv"><div><b class="num">590</b>الإنفاق</div><div><b class="num">14</b>محادثات</div><div class="hide-s"><b class="num">42</b>تكلفة المحادثة</div></div><svg style="color:var(--ink-4)"><use href="#i-chev"/></svg></div><div class="row"><div class="b"><b>عظام — ركبة</b><small>عظام — أكتوبر · <span class="status">PAUSED</span></small></div><div class="kv"><div><b class="num">310</b>الإنفاق</div><div><b class="num">3</b>محادثات</div><div class="hide-s"><b class="num">103</b>تكلفة المحادثة</div></div><svg style="color:var(--ink-4)"><use href="#i-chev"/></svg></div>
+    </div>
+    <div class="more" style="margin:12px 0 0"><span>ظاهر <span class="num">10</span> من <span class="num">38</span> إعلان — دوس على أي سطر تشوف كل أرقامه (<span class="num">15</span> عمود)</span><button class="btn outline sm">عرض 10 كمان</button></div>
+  </section>
+
+  <!-- history -->
+  <section class="card pane" id="t-history" hidden>
+    <div class="pane-h"><h2>سجل القرارات</h2></div>
+    <div class="tl">
+      <div class="tl-d">النهارده</div>
+      <div class="tl-i"><time class="num">10:40</time><span class="halo sm"><svg><use href="#i-spark"/></svg></span><span>Claude اقترح خطة «علاج طبيعي — أطفال — ديسمبر»</span></div>
+      <div class="tl-i"><time class="num">09:15</time><span class="halo sm green"><svg><use href="#i-check"/></svg></span><span>تم اعتماد خطة «كشف تغذية — نوفمبر»</span></div>
+      <div class="tl-d">امبارح</div>
+      <div class="tl-i"><time class="num">18:02</time><span class="halo sm grey"><svg><use href="#i-ban"/></svg></span><span>تم رفض خطة «عظام — كبار السن» — الجمهور واسع</span></div>
+    </div>
+    <div class="more" style="margin:12px 0 0"><span>آخر <span class="num">60</span> حدث</span><button class="btn outline sm">عرض 20 كمان</button></div>
+  </section>
+
+  <!-- pairing (approvers only) -->
+  <section class="card pane" id="t-pair" hidden>
+    <div class="pane-h"><h2>ربط وكيل Meta</h2></div>
+    <div style="display:flex;gap:14px;align-items:flex-start"><span class="halo violet"><svg><use href="#i-link"/></svg></span><div style="flex:1"><p style="color:var(--ink-2);font-size:13px">كود ربط لمرة واحدة صالح <span class="num">10</span> دقايق بس. الوكيل الخارجي بيستخدمه مرة واحدة علشان يسجّل مفتاحه. الكود بيظهر هنا مرة واحدة ومش بيتخزن.</p><div style="margin-top:12px;display:flex;gap:8px"><button class="btn primary">إنشاء كود ربط</button><button class="btn outline" disabled style="opacity:.5">نسخ حزمة الربط</button></div></div></div>
+  </section>
+</div>
+
+<!-- full summary (every row of «ملخص تنفيذي» + «حالة وكيل الإعلانات») -->
+<div class="scrim" id="ov-summary" hidden>
+  <aside class="side" role="dialog" aria-label="ملخص كامل">
+    <div class="handle"></div>
+    <div class="side-h"><span class="halo sm"><svg><use href="#i-list"/></svg></span><b>ملخص كامل</b><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></div>
+    <div class="side-b">
+      <div class="sgrp">الخطط</div>
+      <div class="sum">خطط نشطة<b class="num">1</b></div>
+      <div class="sum">بانتظار الاعتماد<b class="num">3</b></div>
+      <div class="sum">حملات شغّالة<b class="num">1</b></div>
+      <div class="sum">إجمالي الميزانيات المخططة<b><span class="num">46,200</span> ج.م</b></div>
+      <div class="sgrp">التوصيات</div>
+      <div class="sum">معتمدة بانتظار التنفيذ<b class="num">1</b></div>
+      <div class="sum">موصى بإيقافها<b class="num">0</b></div>
+      <div class="sum">موصى بتوسيعها<b class="num">1</b></div>
+      <div class="sum">توصيات جديدة (آخر تشغيل)<b class="num">2</b></div>
+      <div class="sum">مكرّرة (اتخطّت)<b class="num">3</b></div>
+      <div class="sum">تصعيدات مفتوحة<b class="num">1</b></div>
+      <div class="sgrp">حالة الوكيل</div>
+      <div class="sum">الحالة<b><span class="status green">يعمل</span></b></div>
+      <div class="sum">آخر تشغيل<b><span class="num">6/12 11:00</span> ص</b></div>
+      <div class="sum">آخر اتصال ناجح<b><span class="num">6/12 11:00</span> ص</b></div>
+      <div class="sum">التشغيل الجاي (تقديري)<b><span class="num">6/12 2:00</span> م</b></div>
+      <div class="sum">حملات / مجموعات / إعلانات اتفحصت<b class="num">4 / 9 / 38</b></div>
+      <div class="sum">صفوف بيانات الأداء<b class="num">312</b></div>
+    </div>
+  </aside>
+</div>
+
+<!-- edit dialog -->
+<div class="dlg-scrim" id="ov-edit" hidden>
+  <div class="dlg" role="dialog" aria-label="تعديل الخطة">
+    <div class="handle"></div>
+    <button class="icon-btn x" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+    <div class="dlg-top"><span class="halo"><svg><use href="#i-pen"/></svg></span><h2>تعديل الخطة</h2><p>التعديل بيتحفظ والخطة بتفضل مستنية اعتمادك.</p></div>
+    <div class="dlg-b">
+      <div class="fld full"><label>العنوان</label><input class="inp" value="علاج طبيعي — أطفال — ديسمبر"></div>
+      <div class="fld"><label>الميزانية اليومية</label><input class="inp num" value="350" style="text-align:right"></div>
+      <div class="fld"><label>الميزانية الإجمالية</label><input class="inp num" value="10500" style="text-align:right"></div>
+      <div class="fld full"><label>ملخص الاستهداف</label><textarea class="inp">أمهات 25–45 سنة · حدائق الأهرام وأكتوبر</textarea></div>
+      <div class="fld full"><label>ملخص الاستراتيجية</label><textarea class="inp">ريل بيوصل لسؤال واحد واضح، والرد على الرسايل في نفس الساعة.</textarea></div>
+    </div>
+    <div class="dlg-f"><button class="btn quiet" data-close>إلغاء</button><button class="btn primary">حفظ</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var phone=function(){return matchMedia('(max-width:760px)').matches};
+  var sheet=document.getElementById('sheet-detail');
+  function show(id,on){var e=document.getElementById(id);if(e)e.hidden=!on}
+  function tab(t){document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);if(b.dataset.tab===t){var n=b.parentNode,br=b.getBoundingClientRect(),nr=n.getBoundingClientRect();if(br.left<nr.left+24)n.scrollLeft-=(nr.left+24-br.left)}});
+    ['plans','recs','esc','live','history','pair'].forEach(function(k){show('t-'+k,k===t)})}
+  function closeAll(){show('ov-summary',0);show('ov-edit',0);show('pop-note',0);if(phone())sheet.hidden=true}
+  if(phone())sheet.hidden=true;
+  document.addEventListener('click',function(e){
+    var o=e.target.closest('[data-open]'),c=e.target.closest('[data-close]'),t=e.target.closest('[data-tab]'),cd=e.target.closest('[data-close-detail]');
+    if(t){tab(t.dataset.tab);return}
+    if(c){c.closest('#pop-note')?show('pop-note',0):(c.closest('#ov-edit')?show('ov-edit',0):show('ov-summary',0));return}
+    if(cd){if(phone())sheet.hidden=true;return}
+    if(o){var k=o.dataset.open;if(k==='summary')show('ov-summary',1);else if(k==='edit')show('ov-edit',1);else if(k==='note')show('pop-note',document.getElementById('pop-note').hidden);else if(k==='detail'&&phone())sheet.hidden=false}
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+  var h=location.hash.slice(1);
+  if(h.indexOf('tab=')===0)tab(h.slice(4));
+  else if(h==='detail'&&phone())sheet.hidden=false;
+  else if(h==='summary')show('ov-summary',1);
+  else if(h==='edit'){if(phone())sheet.hidden=true;show('ov-edit',1)}
+  else if(h==='note')show('pop-note',1);
+})();
+</script>
+</body>
+</html>
