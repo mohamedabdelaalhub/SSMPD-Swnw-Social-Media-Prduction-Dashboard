@@ -83,7 +83,7 @@ function boot(role,canRequest){
  const grp=D.querySelector('[data-tri-grp="requests"]');if(grp&&grp.getAttribute('aria-expanded')!=='true')grp.click();
  const card=D.querySelector('[data-tri-item="source_fix:s1"]');assert(card,'source fix listed in the inbox');assert.match(card.textContent,/تصحيح مصدر الحجز: غير معروف ← كلينيدو/);assert.match(card.textContent,/زيارة 281/);
  D.querySelector('[data-tri-key="source_fix:s1"][data-tri-do="approve"]').click();
- const mod=D.querySelector('.tri-modal');assert.match(mod.textContent,/مصدر الحجز بس هو اللي بيتغيّر/);assert.match(mod.textContent,/طلب إلغاء مفتوح/);
+ const mod=D.querySelector('.tri-modal');assert.match(mod.textContent,/مصدر الحجز هو اللي بيتغيّر/);assert.match(mod.textContent,/أتعاب الدكتور بتتحسب تاني/);assert.match(mod.textContent,/طلب إلغاء مفتوح/);
  let fm2=mod.querySelector('form');fm2.elements.note.value='راجعت كشف كلينيدو';cur={...cur,requests:[item('s2')]};fm2.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick(80);
  let call=calls.find(c=>c[0]==='clinic_reception_source_fix');
  assert.deepEqual(call[1],{p_workspace:WS,p_action:'approve',p_payload:{id:'s1',note:'راجعت كشف كلينيدو'}});assert(!D.querySelector('[data-tri-item="source_fix:s1"]'),'decided item gone');
