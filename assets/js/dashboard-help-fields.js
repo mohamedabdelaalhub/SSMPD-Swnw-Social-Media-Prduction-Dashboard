@@ -7502,6 +7502,79 @@
       "reviewed": true
     },
     {
+      "title": "حركات من يوم",
+      "labels": [
+        "حركات من يوم",
+        "حركات لحد يوم"
+      ],
+      "text": "الفترة اللي تظهر حركاتها وتتنزّل في CSV. الطلبات والمصروفات اللي لسه مستنية بتظهر دايماً.",
+      "article": "accounting-drawer-float",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مبلغ العهدة الثابت",
+      "labels": [
+        "مبلغ العهدة الثابت",
+        "حد الصرف من غير إذن"
+      ],
+      "text": "المبلغ اللي العهدة بترجعله بعد كل تعويض، وأكبر مبلغ يتصرف منها مرة واحدة من غير إذن. المالك بس اللي يغيّرهم.",
+      "article": "accounting-drawer-float",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المصدر",
+      "labels": [
+        "المصدر"
+      ],
+      "text": "المكان الذي ستخرج منه الكمية فعليًا؛ يجب أن يحتوي الرصيد الصحيح للصنف والدفعة.",
+      "article": "transfer",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الوردية",
+      "labels": [
+        "الوردية"
+      ],
+      "text": "اختر وردية مفتوحة مناسبة للخزينة والمستخدم ونوع العملية؛ عدم ظهورها قد يعني عدم فتحها أو نقص الصلاحية.",
+      "article": "cash-shifts-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة",
+      "labels": [
+        "ملاحظة",
+        "ملاحظة (اختياري)"
+      ],
+      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "شهر السحوبات",
       "labels": [
         "شهر السحوبات"
@@ -13386,20 +13459,6 @@
       "reviewed": true
     },
     {
-      "title": "ملاحظة (اختياري)",
-      "labels": [
-        "ملاحظة (اختياري)"
-      ],
-      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
-      "article": "ledger-guide",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "مثلاً: مطابقة بدون فرق",
       "labels": [
         "مثلاً: مطابقة بدون فرق",
@@ -15768,6 +15827,7 @@
       "title": "ملاحظات",
       "labels": [
         "ملاحظات",
+        "ملاحظة",
         "ملاحظة (اختياري)",
         "التفاصيل"
       ],
@@ -15839,6 +15899,59 @@
       ],
       "text": "للي بيعتمد بس: اكتب سبب تغيير المبلغ أو سبب الرفض (3 حروف على الأقل). الاعتماد بالمبلغ زي ما هو مش محتاج ملاحظة.",
       "article": "doctor-payout-approve",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مبلغ الصرف (جنيه)",
+      "labels": [
+        "مبلغ الصرف (جنيه)"
+      ],
+      "text": "المبلغ اللي هيتصرف. تحته بيظهر هيتصرف منين: تحصيل ورديتك لو الكاش يكفي، أو العهدة لو مايكفيش (حد العهدة للمرة 300).",
+      "article": "reception-drawer-float",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: كارت عداد الدور الأول خلص",
+      "labels": [
+        "مثلاً: كارت عداد الدور الأول خلص",
+        "سبب الصرف وتفاصيله"
+      ],
+      "text": "اكتب اتصرف على إيه وليه. في الإكراميات اكتب لمين وليه (٥ حروف على الأقل) لأنها من غير إيصال.",
+      "article": "reception-drawer-float",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "📷 صورة إيصال الصرف (إجباري)",
+      "labels": [
+        "📷 صورة إيصال الصرف (إجباري)"
+      ],
+      "text": "صوّر الفاتورة أو الإيصال — إجباري لكل البنود ما عدا الإكراميات. الحسابات بتراجع الصرف بيها.",
+      "article": "reception-drawer-float",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اللي هيستلم العهدة",
+      "labels": [
+        "اللي هيستلم العهدة"
+      ],
+      "text": "الزميل اللي هيمسك العهدة بعدك. بيلاقي «استلمت العهدة» عنده، ولو رفض بيكتب السبب.",
+      "article": "reception-drawer-float",
       "tabs": [
         "reception_services"
       ],
@@ -26308,9 +26421,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2312,
-    "labels": 1700,
-    "files": 202,
-    "groups": 1802
+    "definitions": 2326,
+    "labels": 1709,
+    "files": 204,
+    "groups": 1810
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

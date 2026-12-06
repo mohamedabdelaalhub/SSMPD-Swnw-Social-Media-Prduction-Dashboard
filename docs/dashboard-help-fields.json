@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2312,
-    "labels": 1700,
-    "files": 202,
-    "groups": 1802
+    "definitions": 2326,
+    "labels": 1709,
+    "files": 204,
+    "groups": 1810
   },
   "fields": [
     {
@@ -6524,6 +6524,86 @@
       "tab": "accounting",
       "article": "collections",
       "text_sha256": "86f699e6a6d037d190585ba6e797e12829620ca904b65369af181b61d25216b9"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "حركات من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "e9dc30837f5f5e202076d2d2c00d48e68ed5392afd4b930a0f301b50155069a3"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "حركات لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "e9dc30837f5f5e202076d2d2c00d48e68ed5392afd4b930a0f301b50155069a3"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "مبلغ العهدة الثابت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "4050751c4a6cba485244a1a520a7bc7e3bb22208bbfc96d41cf1d7717caac590"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "حد الصرف من غير إذن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "4050751c4a6cba485244a1a520a7bc7e3bb22208bbfc96d41cf1d7717caac590"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "المصدر",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "transfer",
+      "text_sha256": "37c3384fd479180498f85b57b91b568f8357524d56e5ee61ae8ee15afb4a107a"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "الوردية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "cash-shifts-guide",
+      "text_sha256": "f95a87b83000d36397e5e1fbf4e414b4a2e1f039aa2d3de77d3b5eb90f11dc52"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "الحساب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "f1aa19ff08bf80a6e3e37b038edbc87f3983439caac252c950d5b4abe83efb6b"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "finance-expenses-claims.js",
@@ -13957,6 +14037,66 @@
       "tab": "reception_services",
       "article": "doctor-payout-approve",
       "text_sha256": "16acf166859302c040bd994ba6b0461be39ccdfa4ef5c86b2307136d17db4d5f"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "مبلغ الصرف (جنيه)",
+      "name": "amount",
+      "kind": "helper",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "ed9ed1f18df8b12169850cc7bdd4341fa7212e5bae03a8edb95a1833c99de9c9"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "مثلاً: كارت عداد الدور الأول خلص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "ed0228d4fb5c17c881693a8e1907be3e90cea7880a116fc17dae5bb4e8f2e5b2"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "سبب الصرف وتفاصيله",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "ed0228d4fb5c17c881693a8e1907be3e90cea7880a116fc17dae5bb4e8f2e5b2"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "📷 صورة إيصال الصرف (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "aa9d531535e904e7a9903b4f04fc6bb81e6665d50293aa0aad048c9bcdfb9386"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "اللي هيستلم العهدة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "e59b4a548b1a189d2f84b92850fe30b6f2797fb09e79f2871bcc7ca185a49e88"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "reception-drawer.js",
