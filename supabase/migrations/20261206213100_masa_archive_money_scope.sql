@@ -10,7 +10,7 @@
 -- 'all' and 'reception' are unchanged (reception handles collection and receipts). Search results carry no money: unchanged.
 -- Rule 11: the previous body is kept as public.masa_archive_lookup_before_money_scope (revoked from clients); it still checks the
 -- role and writes the lookup log, so access and audit are unchanged.
--- Rollback: supabase/rollbacks/20261206110000_masa_archive_money_scope.rollback.sql
+-- Rollback: supabase/rollbacks/20261206213100_masa_archive_money_scope.rollback.sql
 begin;
 set local lock_timeout = '5s';
 

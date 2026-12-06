@@ -36,7 +36,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  const call=(p)=>one("select public.masa_archive_lookup($1) r",[p]).then(x=>x.r);
  // money_scope stub (the real one: 20261201140000): all = super/GM/FM/accountant, reception, none = everyone else
  await db.exec(`create function public.money_scope() returns text language sql stable as $$select case when public.my_role() in ('super_admin','general_manager','financial_manager','accountant') then 'all' when public.my_role()='reception' then 'reception' else 'none' end$$;`);
- const W=fs.readFileSync('supabase/migrations/20261206110000_masa_archive_money_scope.sql','utf8');
+ const W=fs.readFileSync('supabase/migrations/20261206213100_masa_archive_money_scope.sql','utf8');
  await db.exec(W);await assert.rejects(()=>db.exec(W),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  // customer service: amounts stripped, flags kept, money_hidden set; search untouched; still logged
  await as(cs);
@@ -59,7 +59,10 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  await as(des);await assert.rejects(()=>call({action:'open',source:'old',masa_patient_id:'10'}),/أرشيف ماسا لموظفي/);
  await assert.rejects(()=>db.exec("set role authenticated;select public.masa_archive_lookup_before_money_scope('{}'::jsonb)"),/permission denied/);await db.exec('reset role');
  // rollback restores amounts for everyone
- await db.exec(fs.readFileSync('supabase/rollbacks/20261206110000_masa_archive_money_scope.rollback.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/rollbacks/20261206213100_masa_archive_money_scope.rollback.sql','utf8'));
  await as(cs);r=await call({action:'open',source:'old',masa_patient_id:'10'});assert.equal(Number(r.invoices[0].net),500);
+ // The live-rollback test carries the whole migration body verbatim and ends in ROLLBACK (never commits).
+ {const L=fs.readFileSync('tests/masa-archive-money-scope-live-rollback.sql','utf8');const body=W.slice(W.indexOf('\nbegin;\n')+1,W.lastIndexOf('\ncommit;')+1);
+  assert.ok(body.length>500&&L.includes(body),'live file has the migration body verbatim');assert.ok(/\nrollback;\n$/.test(L));assert.ok(!/^commit;/m.test(L));}
  console.log('masa archive money scope ok');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

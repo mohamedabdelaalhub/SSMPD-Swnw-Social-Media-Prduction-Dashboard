@@ -1,4 +1,4 @@
--- Rollback of 20261206110000_masa_archive_money_scope.sql: «أرشيف ماسا» returns amounts to every allowed role again.
+-- Rollback of 20261206213100_masa_archive_money_scope.sql: «أرشيف ماسا» returns amounts to every allowed role again.
 begin;
 set local lock_timeout = '5s';
 do $$ begin
