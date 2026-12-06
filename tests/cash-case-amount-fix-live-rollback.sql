@@ -112,7 +112,8 @@ begin
   insert into cf_result values ('02 no entry was posted by the fix', not exists (select 1 from clinic_finance.entries e where e.created_at >= now() - interval '1 minute'
       and e.source_id in (select case_id from clinic_finance.cash_case_fixes)), 'ok');
   insert into cf_result values ('03 decided / settled cases untouched', not exists (select 1 from clinic_finance.cash_case_fixes f where f.kind = 'skipped'
-      and (select to_jsonb(c) - 'original_difference' - 'carried_duplicate' from clinic_finance.cash_cases c where c.id = f.case_id) <> f.before), 'ok');
+      and (select to_jsonb(c) from clinic_finance.cash_cases c where c.id = f.case_id) <> f.before),
+    (select string_agg(left(case_id::text, 8), ', ') from clinic_finance.cash_case_fixes where kind = 'skipped') || ' unchanged');
   -- a duplicate refuses a settlement (as the financial manager)
   select x.id into d from clinic_finance.cash_cases x where x.carried_duplicate limit 1;
   if d is null then insert into cf_result values ('04 duplicate cannot be settled', true, 'no duplicate found');
