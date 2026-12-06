@@ -121,6 +121,11 @@ verify_jwt = false
 # The function rejects every request whose X-VO-Worker-Secret header doesn't match VO_WORKER_SECRET.
 verify_jwt = false
 
+[functions.vezeeta-sms-ingest]
+# Machine-to-machine: the center's Android phone («SMS to URL Forwarder», docs/VEZEETA-SMS.md) posts each Vezeeta SMS here with
+# its own X-Vezeeta-Sms-Secret header; no dashboard user JWT is involved.
+verify_jwt = false
+
 [functions.website-request-ingest]
 # Machine-to-machine: the new website server posts «اتصل بنا» / الوظايف here with its own X-Website-Request-Secret header;
 # no dashboard user JWT is involved.
