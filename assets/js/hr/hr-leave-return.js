@@ -55,39 +55,50 @@
     var def = String(data && data.today || '') > minRet && String(data && data.today || '') <= maxRet ? data.today : minRet;
     var o = overlay('lr-form', 'رجع بدري من الإجازة',
       '<div class="lr-body lr-center">' + X + ICON_BACK + '<h4>رجع بدري من الإجازة</h4><p>' + esc(leave.name) + ' · إجازة ' + esc(TYPES[leave.leave_type] || '') +
-        ' من ' + esc(fdate(leave.from_date)) + ' لـ ' + esc(fdate(leave.to_date)) + ' · ' + esc(days(leave.units)) + '</p></div>' +
+        ' من ' + esc(fdate(leave.from_date)) + ' لـ ' + esc(fdate(leave.to_date)) + ' · ' + esc(days(span(leave.from_date, leave.to_date))) + '</p></div>' +
       '<form class="lr-fields" novalidate>' +
         '<label>رجع الشغل يوم<input class="calm-input" type="date" name="return_date" required min="' + minRet + '" max="' + maxRet + '" value="' + def + '"></label>' +
-        '<label>الأيام اللي ترجع للرصيد<input class="calm-input" type="number" name="units_back" required min="0" step="0.5" inputmode="decimal"></label>' +
+        '<label data-lr-back hidden>الأيام اللي ترجع للرصيد<input class="calm-input" type="number" name="units_back" min="0" step="0.5" inputmode="decimal"></label>' +
         '<label>السبب<textarea class="calm-input" name="reason" required minlength="3" maxlength="500" rows="2"></textarea></label>' +
-        '<div class="calm-sunk lr-sum" data-lr-sum></div><p class="lr-err" role="alert"></p>' +
+        '<div class="calm-sunk lr-sum" data-lr-sum></div><p class="lr-warn" data-lr-warn hidden></p><p class="lr-err" role="alert"></p>' +
         '<div class="lr-foot"><span class="lr-hint">' + (sup ? 'إنت سوبر أدمن: الرجوع بيتسجل ويتعتمد على طول' : 'مفيش تغيير غير لما حد تاني من الموارد البشرية يعتمد') + '</span><span class="lr-grow"></span>' +
           '<button type="button" class="calm-btn outline" data-lr-close>إلغاء</button><button type="submit" class="calm-btn primary" data-lr-send>' + (sup ? 'اعتمد الرجوع' : 'ابعت للمراجعة') + '</button></div>' +
       '</form>');
     var f = o.box.querySelector('form'), sum = o.box.querySelector('[data-lr-sum]'), err = o.box.querySelector('.lr-err'), touched = false;
     function maxBack(ret) { return Math.min(Number(leave.units), Math.max(0, span(ret, leave.to_date))); }
     function minBack(ret) { return Math.max(0, Number(leave.units) - (span(leave.from_date, ret) - 1)); }
+    // owner 2026-12-06 «عايز الايام ترجع اوتوماتيك انا مش هقعد اعد اللي باقي»: the days come from the dates; «تعديل» only for an exception
+    var odd = Number(leave.units) < span(leave.from_date, leave.to_date);
     function upd() {
       var ret = f.elements.return_date.value, ok = ret && ret >= minRet && ret <= maxRet;
       if (!ok) { sum.innerHTML = 'اختار يوم بين ' + esc(fdate(minRet)) + ' و' + esc(fdate(maxRet)) + '.'; return; }
-      var mx = maxBack(ret), mn = minBack(ret);
+      var mx = maxBack(ret), mn = minBack(ret), rest = span(ret, leave.to_date), kept = span(leave.from_date, ret) - 1;
       f.elements.units_back.max = mx; f.elements.units_back.min = mn;
       if (!touched) f.elements.units_back.value = mx;
-      var back = Number(f.elements.units_back.value || 0), left = Number(leave.units) - back;
-      sum.innerHTML = 'الإجازة هتبقى <b>من ' + esc(fdate(leave.from_date)) + ' لـ ' + esc(fdate(addDays(ret, -1))) + ' · ' + esc(days(left)) + '</b><br>' +
-        'يرجع للرصيد <b>' + esc(days(back)) + '</b><br>من ' + esc(fdate(ret)) + ' شغل عادي: البصمة حضور، ومن غير بصمة غياب.';
+      var back = Number(f.elements.units_back.value || 0);
+      sum.innerHTML = 'الإجازة هتبقى <b>من ' + esc(fdate(leave.from_date)) + ' لـ ' + esc(fdate(addDays(ret, -1))) + ' · ' + esc(days(kept)) + '</b><br>' +
+        'اتشال منها <b>' + esc(days(rest)) + '</b> (من ' + esc(fdate(ret)) + ' لـ ' + esc(fdate(leave.to_date)) + ')<br>' +
+        'يرجع للرصيد <b data-lr-back-val>' + esc(days(back)) + '</b>' + (touched ? '' : ' <button type="button" class="calm-btn quiet lr-edit" data-lr-edit>تعديل</button>') + '<br>' +
+        'من ' + esc(fdate(ret)) + ' شغل عادي: البصمة حضور، ومن غير بصمة غياب.';
+      var ed = sum.querySelector('[data-lr-edit]'); if (ed) ed.onclick = function () { touched = true; f.querySelector('[data-lr-back]').hidden = false; f.elements.units_back.focus(); upd(); };
+      var w = o.box.querySelector('[data-lr-warn]');
+      w.hidden = !odd;
+      if (odd) w.textContent = 'تنبيه: الإجازة دي متسجلة بـ' + days(leave.units) + ' بس في الرصيد مع إنها ' + days(span(leave.from_date, leave.to_date)) +
+        ' على التقويم، فاللي يرجع للرصيد مايزيدش عن ' + days(Math.min(Number(leave.units), rest)) + '. لو عدد أيامها متسجل غلط، اتصحح الأول.';
     }
-    f.elements.return_date.oninput = function () { touched = false; upd(); };
+    f.elements.return_date.oninput = function () { touched = false; f.querySelector('[data-lr-back]').hidden = true; upd(); };
     f.elements.units_back.oninput = function () { touched = true; upd(); };
     upd();
     f.onsubmit = function (e) {
       e.preventDefault(); err.textContent = '';
       var v = { return_date: f.elements.return_date.value, units_back: Number(f.elements.units_back.value), reason: f.elements.reason.value.trim() };
       if (!v.return_date || v.return_date < minRet || v.return_date > maxRet) { err.textContent = 'يوم الرجوع لازم يكون بين ' + fdate(minRet) + ' و' + fdate(maxRet); return; }
+      if (!touched) v.units_back = maxBack(v.return_date);
       if (!(v.units_back >= minBack(v.return_date) && v.units_back <= maxBack(v.return_date))) { err.textContent = 'الأيام اللي ترجع للرصيد من ' + num(minBack(v.return_date)) + ' لـ ' + num(maxBack(v.return_date)); return; }
       if (v.reason.length < 3) { err.textContent = 'اكتب سبب الرجوع'; return; }
       var btn = f.querySelector('[data-lr-send]'); btn.disabled = true;
-      call('request', { id: leave.id, return_date: v.return_date, units_back: v.units_back, reason: v.reason }).then(function (r) {
+      var payload = { id: leave.id, return_date: v.return_date, reason: v.reason }; if (touched) payload.units_back = v.units_back;
+      call('request', payload).then(function (r) {
         o.close(); after(r && r.status === 'approved' ? done(leave, r) : null,
           r && r.status === 'approved' ? 'الإجازة اتقصّرت' : 'اتبعت للمراجعة — مستني حد تاني من الموارد البشرية يعتمد');
       }).catch(function (x) { btn.disabled = false; err.textContent = (x && x.message) || 'تعذر الحفظ'; });
