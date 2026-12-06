@@ -40,7 +40,7 @@ function enhance(root,form,ctx){
  if(!root||!form||form.querySelector('[data-bw]'))return null;ctx=ctx||{};
  var modal=root.querySelector('.modal'),head=root.querySelector('.modal-head'),footer=form.querySelector(':scope > footer'),submit=footer&&footer.querySelector('[type=submit]'),status=form.querySelector('[data-rx-status]');
  if(!modal||!head||!footer||!submit)return null;
- var live=ctx.mode==='live',step=1,seen=1,quick=false,draftId=null,busy=false,submitting=false,pkgOn=false,pkgReady=false;
+ var live=ctx.mode==='live',step=1,seen=1,quick=false,draftId=null,busy=false,submitting=false,pkgOn=false,pkgReady=false,polishReady=false;
  root.classList.add('bw-on');modal.classList.add('calm','bw-modal');
  /* header: back arrow at the far right (owner 2026-11-30 «الرجوع يمين»), title + «الخطوة N من 4», ✕ stays at the far left */
  var h3=head.querySelector('h3'),back=document.createElement('button');back.type='button';back.className='bw-back';back.setAttribute('data-bw-back','');back.innerHTML=ICON.back;
@@ -77,7 +77,7 @@ function enhance(root,form,ctx){
   form.querySelectorAll('.rx-card').forEach(function(c){c.hidden=!Array.prototype.some.call(c.children,function(x){return x.tagName!=='H4';});});
   form.querySelectorAll('details.rx-advanced:not(.rxd)').forEach(function(d){var b=d.querySelector('.rx-advanced-body');d.hidden=!b||!b.children.length;});
   /* «حجز سريع»: only the marked units show; anything a module (re)inserts stays hidden by CSS from the start, so nothing jumps under the pointer */
-  form.querySelectorAll('[data-bw-keep]').forEach(function(c){c.removeAttribute('data-bw-keep');});if(quick)QUICK_UNITS().forEach(function(c){c.setAttribute('data-bw-keep','');});if(pkgReady)pkgTile();}
+  form.querySelectorAll('[data-bw-keep]').forEach(function(c){c.removeAttribute('data-bw-keep');});if(quick)QUICK_UNITS().forEach(function(c){c.setAttribute('data-bw-keep','');});if(pkgReady)pkgTile();if(polishReady)polish();}
  place();
  var mo=new MutationObserver(function(ms){if(pkgReady&&form.querySelector("[data-rpk] label.rpk-opt")&&!form.querySelector("[data-bw-pkg]"))pkgTile();if(ms.some(function(m){return Array.prototype.some.call(m.addedNodes,function(n){return n.nodeType===1&&((quick&&n.parentNode&&n.parentNode.hasAttribute&&n.parentNode.hasAttribute('data-bw-pane'))||(!(n.closest&&n.closest('[data-bw-pane]'))&&n!==box&&!(n.closest&&n.closest('.bw-nav'))));});}))place();});
  mo.observe(form,{childList:true,subtree:true});
@@ -139,6 +139,49 @@ function enhance(root,form,ctx){
   setTimeout(pkgTile,0);},true);
  pkgReady=true;pkgTile();
 
+ /* ── polish (coordinator review of the approved mockup) — every control below drives the EXISTING field; same values sent ── */
+ var HALO={center:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/><path d="M12 8v4M10 10h4"/></svg>',
+  home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>',
+  doc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>',
+  multi:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M14 16.5l2 2 4-4"/></svg>'};
+ /* 1) «مكان الخدمة»: two big cards bound to the existing x_home checkbox (its sub-fields stay right under them) */
+ function placeCards(){var cb=form.elements.x_home;if(!cb||cb.type!=='checkbox')return;var lab0=cb.closest('label');var box2=form.querySelector('[data-bw-place]');
+  if(!box2){box2=document.createElement('div');box2.className='bw-place';box2.setAttribute('data-bw-place','');box2.setAttribute('data-wide','');
+   box2.innerHTML='<h5 class="bw-sec">مكان الخدمة <b class="bw-req">*</b></h5><div class="bw-tiles" role="radiogroup" aria-label="مكان الخدمة"><button type="button" class="bw-tile" role="radio" data-bw-home="0"><span class="bw-halo">'+HALO.center+'</span><span><b>في المركز</b><small>المريض جاي العيادة</small></span></button><button type="button" class="bw-tile" role="radio" data-bw-home="1"><span class="bw-halo">'+HALO.home+'</span><span><b>زيارة منزلية</b><small>بيتحدد مين هيروح، والعنوان، ووقت الطريق</small></span></button></div>';
+   put(box2,2,10.5);}
+  if(lab0)lab0.classList.add('bw-home-src');
+  box2.querySelectorAll('[data-bw-home]').forEach(function(b){var on=(b.getAttribute('data-bw-home')==='1')===cb.checked;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.disabled=cb.disabled;});}
+ form.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bw-home]');if(!b)return;var cb=form.elements.x_home,want=b.getAttribute('data-bw-home')==='1';if(cb&&!cb.disabled&&cb.checked!==want){cb.checked=want;cb.dispatchEvent(new Event('change',{bubbles:true}));}placeCards();});
+ /* 2) «خصم»: one chips row (مفيش خصم + the existing discount_kind choices) bound to the existing switch + discount_kind radios */
+ function discChips(){var rbd=form.querySelector('[data-rbd]'),sw=rbd&&rbd.querySelector('[data-rbd-on]');if(!sw)return;var row=rbd.querySelector('[data-bw-disc]');
+  var radios=Array.prototype.slice.call(rbd.querySelectorAll('input[name="discount_kind"]'));
+  if(!row){row=document.createElement('div');row.className='bw-disc';row.setAttribute('data-bw-disc','');rbd.insertBefore(row,rbd.firstChild);rbd.classList.add('bw-disc-on');}
+  var cur=sw.checked?((radios.find(function(r){return r.checked;})||{}).value||''):'';
+  row.innerHTML='<h5 class="bw-sec">خصم <small>— اختياري</small></h5><div class="bw-chips" role="radiogroup" aria-label="الخصم">'+[['','مفيش خصم']].concat(radios.map(function(r){var t=r.closest('label');return [r.value,(t&&t.textContent||r.value).trim()];})).map(function(c){var on=c[0]===cur;return '<button type="button" class="bw-chip'+(on?' on':'')+'" role="radio" aria-checked="'+on+'" data-bw-disc-v="'+esc(c[0])+'">'+esc(c[1])+'</button>';}).join('')+'</div>';}
+ form.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bw-disc-v]');if(!b)return;var rbd=form.querySelector('[data-rbd]'),sw=rbd.querySelector('[data-rbd-on]'),v=b.getAttribute('data-bw-disc-v');
+  if(!v){if(sw.checked){sw.checked=false;sw.dispatchEvent(new Event('change',{bubbles:true}));}}
+  else{if(!sw.checked){sw.checked=true;sw.dispatchEvent(new Event('change',{bubbles:true}));}var r=rbd.querySelector('input[name="discount_kind"][value="'+v+'"]');if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}}
+  discChips();});
+ /* 4) doctors as cards (name + grade) when the list is short; the searchable list stays for long lists (rule 12) */
+ function docCards(){var sel=form.elements.provider_id;if(!sel)return;var l=sel.closest('label');if(!l)return;var wrap=l.querySelector('[data-bw-docs]');
+  var opts=Array.prototype.filter.call(sel.options,function(o){return o.value&&!o.disabled;});
+  if(!wrap){wrap=document.createElement('div');wrap.className='bw-docs';wrap.setAttribute('data-bw-docs','');wrap.setAttribute('role','radiogroup');wrap.setAttribute('aria-label','الطبيب');l.appendChild(wrap);}
+  var use=opts.length>0&&opts.length<=8;l.classList.toggle('bw-has-docs',use);if(!use){wrap.innerHTML='';return;}
+  wrap.innerHTML=opts.map(function(o){var parts=o.textContent.split(' — '),name=parts[0].trim(),extra=parts.slice(1).join(' — ').trim(),on=o.value===sel.value;
+   return '<button type="button" class="bw-doc'+(on?' on':'')+'" role="radio" aria-checked="'+on+'" data-bw-doc="'+esc(o.value)+'"><span class="bw-av" aria-hidden="true">'+esc(name.replace(/^د\.\s*/,'').charAt(0))+'</span><span class="bw-doc-n"><b>'+esc(name)+'</b>'+(extra?'<small>'+esc(extra)+'</small>':'')+'</span></button>';}).join('');}
+ form.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bw-doc]');if(!b)return;var sel=form.elements.provider_id,v=b.getAttribute('data-bw-doc');if(sel.value!==v){sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));}docCards();});
+ if(form.elements.provider_id){new MutationObserver(docCards).observe(form.elements.provider_id,{childList:true,subtree:true,characterData:true});form.elements.provider_id.addEventListener('change',docCards);}
+ /* 5) the permanent patient note: one line «+ ملاحظة دائمة للمريض» that opens it (open by itself when it already has text) */
+ function noteRow(){var n=form.querySelector('[data-rxe-note]');if(!n)return;var ta=n.querySelector('textarea');var b=form.querySelector('[data-bw-note]');
+  if(!b){b=document.createElement('button');b.type='button';b.className='bw-addline';b.setAttribute('data-bw-note','');b.innerHTML='<span aria-hidden="true">+</span> ملاحظة دائمة للمريض <small>(اختياري)</small>';}
+  if(b.nextSibling!==n)n.parentNode.insertBefore(b,n);if(n.getAttribute('data-bw-i'))b.setAttribute('data-bw-i',String(+n.getAttribute('data-bw-i')-0.5));
+  var open=n.classList.contains('bw-note-open')||!!(ta&&ta.value.trim());n.classList.toggle('bw-note-open',open);b.hidden=open;}
+ form.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bw-note]');if(!b)return;var n=form.querySelector('[data-rxe-note]');n.classList.add('bw-note-open');noteRow();var ta=n.querySelector('textarea');if(ta)try{ta.focus();}catch(_){}});
+ function polish(){placeCards();discChips();docCards();noteRow();var mp=form.querySelector('[data-mp-booking]');if(mp&&!mp.querySelector('svg')){mp.classList.add('bw-quiet');mp.innerHTML=HALO.multi+'<span>'+esc(mp.textContent.replace(/^[☑\s]+/,''))+'</span>';}var ad=form.querySelector('[data-rx-add-extra]');if(ad)ad.classList.add('bw-quiet');
+  var rxd=form.querySelector('details.rxd');if(rxd&&!rxd.querySelector('[data-bw-docbtn]')){var sm=rxd.querySelector('summary');if(sm){var t=sm.textContent;sm.innerHTML='<span class="bw-halo sm">'+HALO.doc+'</span><span class="bw-rxd-t"><b>مستندات المريض</b><small>اختياري — '+esc(t.replace(/^.*?—\s*/,''))+'</small></span><span class="bw-out" data-bw-docbtn>اختار ملف</span>';}}}
+ form.addEventListener('change',function(e){var n=e.target&&e.target.name;if(n==='x_home')placeCards();if(n==='discount_kind'||(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-rbd-on')))discChips();});
+ polishReady=true;polish();
+
  /* validation of one step: the browser's own field rules + the required «مصدر الحجز» */
  function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&!el.closest('[data-bw-keep]'));});}
  function visible(el){return !!(el.getClientRects&&el.getClientRects().length);}
@@ -181,7 +224,7 @@ function enhance(root,form,ctx){
   prevB.hidden=quick||step===1;nextB.hidden=quick||step===4;submit.hidden=!(quick||step===4);submit.textContent=quick?'احجز دلوقتي':'سجّل الحجز';
   nextB.innerHTML='<span>التالي — '+esc(TITLES[step]||'')+'</span>'+ICON.next;laterB.disabled=busy;
   if(step===4&&!quick)review();paintSum();}
- function go(n,validate){if(n<1||n>4||n===step)return;if(validate&&n>step){for(var k=step;k<n;k++)if(!check(k,true)){if(k!==step){step=k;paint();check(k,true);}return;}}bad('');step=n;seen=Math.max(seen,n);paint();/* focus the step title (a search list must not pop open by itself) */var hh=panes[n].querySelector('.bw-pane-h');if(hh){hh.tabIndex=-1;try{hh.focus({preventScroll:true});}catch(_){}}try{modal.scrollTop=0;}catch(_){}}
+ function go(n,validate){if(n<1||n>4||n===step)return;if(validate&&n>step){for(var k=step;k<n;k++)if(!check(k,true)){if(k!==step){step=k;paint();check(k,true);}return;}}bad('');step=n;seen=Math.max(seen,n);paint();/* focus the step title (a search list must not pop open by itself) */var hh=panes[n].querySelector('.bw-pane-h');if(hh){hh.tabIndex=-1;try{hh.focus({preventScroll:true});}catch(_){}}try{modal.scrollTop=0;box.scrollTop=0;}catch(_){}}
  function next(){go(step+1,true);}
  function setQuick(on){quick=!!on;var f=form.elements;if(quick){if(f.walk_in&&!f.walk_in.checked){f.walk_in.checked=true;f.walk_in.dispatchEvent(new Event('change',{bubbles:true}));}if(f.source&&f.source.value!=='walk_in'){f.source.value='walk_in';f.source.dispatchEvent(new Event('change',{bubbles:true}));}}
   else if(f.walk_in&&f.walk_in.checked){f.walk_in.checked=false;f.walk_in.dispatchEvent(new Event('change',{bubbles:true}));}
