@@ -247,6 +247,7 @@ SSMPD - Swnw Social Media Prduction Dashboard/   (الفولدر الجذر — 
 - **معايير الشكل والحركة والصوت والشارتات (معتمدة من المالك 2026-11-17)**: قبل أي تعديل في الشكل اقرأ `docs/ui-references/README.md` — فيه «ملف الأصوات» (`assets/js/ui-motion.js`)، «ملف الألوان» (`docs/ui-references/color-picker.html`)، «ملف الشارتات» (`docs/ui-references/CHARTS.md`)، وأداة الفحص `docs/ui-references/tools/layout-check.cjs` اللي لازم تعدّي قبل ما تبعت أي صورة للمالك. تصور الأول ومفيش تنفيذ قبل موافقته.
 - **ستايل سونو الزجاجي (Sonu Glass)**: لما المالك يطلب «الاستايل الزجاجي» اشتغل من `docs/SONU-GLASS-STYLE.md`
   (الملفات المرجعية: `dashboard-theme.css` ثم `dashboard-glass.css` بعد CSS الشاشة)
+- **ستايل سونو الهادي (Swnw Calm)**: معتمد 2026-12-06 — اشتغل من `docs/SWNW-CALM-STYLE.md` (ملف `assets/css/swnw-calm.css` تحت الكلاس `calm`)
 
 ---
 
