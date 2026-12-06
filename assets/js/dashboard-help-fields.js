@@ -7630,6 +7630,221 @@
       "reviewed": true
     },
     {
+      "title": "حساب مالك (بديل)",
+      "labels": [
+        "حساب مالك (بديل)",
+        "المالك"
+      ],
+      "text": "استخدمه بس لو حساب الشركة مش بيستقبل أو الحد اليومي خلص: اختار المالك اللي حوّلت على حسابه. السبب إجباري ويوصله تنبيه، والمبلغ بيتسجّل عليه «جاري الشريك» مش إيراد بنك.",
+      "article": "instapay-shift-deposit",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب تاني",
+      "labels": [
+        "سبب تاني",
+        "سبب التحويل لحساب المالك"
+      ],
+      "text": "اكتب ليه ماحوّلتش على حساب الشركة (٣ حروف على الأقل) — بيظهر للمالك وفي «تقرير التوريدات».",
+      "article": "instapay-shift-deposit",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ",
+      "labels": [
+        "المبلغ"
+      ],
+      "text": "القيمة بالجنيه لهذا الإجراء فقط؛ راجع المستحق أو المعتمد والحدود قبل الحفظ، ولا تدخل إجمالي فاتورة إذا كنت تسدد جزءًا.",
+      "article": "collections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم العملية",
+      "labels": [
+        "رقم العملية"
+      ],
+      "text": "انسخه من رسالة أو إيصال انستاباي. السيستم بيرفضه لو اتسجّل قبل كده في أي تحصيل أو توريد (بيتجاهل المسافات والشرط).",
+      "article": "instapay-shift-deposit",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "صورة التحويل (إجباري)",
+      "labels": [
+        "صورة التحويل (إجباري)"
+      ],
+      "text": "صورة شاشة التحويل من انستاباي (أو PDF) — من غيرها التوريد مش بيتسجّل. الحسابات بتشوفها وهي بتأكد.",
+      "article": "instapay-shift-deposit",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يتقيّد على",
+      "labels": [
+        "يتقيّد على"
+      ],
+      "text": "حساب الشركة اللي التحويل بيتقيّد فيه لما يتأكد: البنك (1112) أو المحافظ والتحويلات (1115).",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المالك (حساب الشريك)",
+      "labels": [
+        "المالك (حساب الشريك)"
+      ],
+      "text": "حساب الشريك (جاري الشريك) اللي فلوس التحويل بتتسجّل عليه — مش إيراد بنك. الرجوع للشركة من «حساب الشريك» ← «توريد من الشريك».",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التنبيه والتأكيد يروحوا لـ",
+      "labels": [
+        "التنبيه والتأكيد يروحوا لـ"
+      ],
+      "text": "الشخص اللي يوصله تنبيه لما موظف يحوّل على الحساب ده، وهو (أو المدير المالي) اللي يأكد التحويل. لو فاضي: السوبر أدمن.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "البنك أو المحفظة",
+      "labels": [
+        "البنك أو المحفظة"
+      ],
+      "text": "اسم البنك أو المحفظة اللي الحساب عليها — بيظهر للموظف جنب اسم الحساب.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عنوان الدفع IPA (اختياري)",
+      "labels": [
+        "عنوان الدفع IPA (اختياري)",
+        "رقم الموبايل / الحساب (اختياري)"
+      ],
+      "text": "عنوان انستاباي (xxx@instapay) أو رقم الموبايل / الحساب. الموظف بيشوف آخر 4 أرقام بس.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "https://ipn.eg/S/…",
+      "labels": [
+        "https://ipn.eg/S/…",
+        "لينك الدفع من انستاباي"
+      ],
+      "text": "انسخه مرة واحدة من تطبيق انستاباي (مشاركة لينك الدفع)، ولازم يبدأ بـ https://. الداشبورد بيعمل منه الـQR اللي بيفتح انستاباي لما يتمسح — اتأكد منه بكاميرا موبايلك قبل الحفظ.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الحد اليومي (اختياري)",
+      "labels": [
+        "الحد اليومي (اختياري)"
+      ],
+      "text": "أقصى مبلغ ينفع يتحوّل على الحساب ده في اليوم. لو التحويلات هتعدّيه بيظهر تنبيه للموظف يحوّل الباقي على حساب تاني.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التوريدات من يوم",
+      "labels": [
+        "التوريدات من يوم",
+        "لحد يوم"
+      ],
+      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث",
+      "labels": [
+        "بحث"
+      ],
+      "text": "اكتب اسم القسم أو جزءًا من اسم السجل المطلوب. النتائج تعتمد على صلاحية حسابك والبيانات المتاحة، والبحث لا يغير السجلات.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر: موظف / رقم عملية / مبلغ / حساب",
+      "labels": [
+        "دوّر: موظف / رقم عملية / مبلغ / حساب"
+      ],
+      "text": "اكتب اسم الموظف أو رقم العملية أو المبلغ أو اسم الحساب — الجدول بيتفلتر وانت بتكتب.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "فئة (اختياري)",
       "labels": [
         "فئة (اختياري)"
@@ -26006,9 +26221,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2275,
-    "labels": 1665,
-    "files": 197,
-    "groups": 1781
+    "definitions": 2296,
+    "labels": 1683,
+    "files": 198,
+    "groups": 1796
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

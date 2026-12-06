@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2275,
-    "labels": 1665,
-    "files": 197,
-    "groups": 1781
+    "definitions": 2296,
+    "labels": 1683,
+    "files": 198,
+    "groups": 1796
   },
   "fields": [
     {
@@ -6606,6 +6606,216 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "حساب مالك (بديل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "99e2fdcd21763326208c7b687a6961668b22546d87acd45b6cd15e312ee6a6b9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "المالك",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "99e2fdcd21763326208c7b687a6961668b22546d87acd45b6cd15e312ee6a6b9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "سبب تاني",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "2576ce3a429236f3caa9a57820c15e40efc6299bdb31f4660266fcb6d829a71e"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "سبب التحويل لحساب المالك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "2576ce3a429236f3caa9a57820c15e40efc6299bdb31f4660266fcb6d829a71e"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "رقم العملية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "e2758e4aec8b48cb081d1f67676fdcddabc2cf35c601f3c73a8b345ba5a04fc5"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "صورة التحويل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "d9a2ef7a7ecdfba6cf774c9ad97314b4109e796eede85b7f59ca2c65194d7a91"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "الاسم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supply-map",
+      "text_sha256": "edc721754fff0d043fe910b92a4627b1c8f15376bcaed30a237bf5e5acc283c7"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "يتقيّد على",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "92a97f8fe840a2fb7167433804bd7eaa92c2bdfe2908c8ee326afe1125186f46"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "المالك (حساب الشريك)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "183f1695ec9cf002fa69249e2d1ee0b7e94d2c3e07a82ed91c7e5764103272ca"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "التنبيه والتأكيد يروحوا لـ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a0d1cb0b6acdfb4a114acdb30dceeca43fbbda6e9ecccb54233d2b8af906e3e4"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "البنك أو المحفظة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "cb82b384fc174054624d0a6a65fa684f4fd787aa871dbd3638f1fde2f5e9c0ba"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "عنوان الدفع IPA (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "0e7daf8a38aad4d91d2b36473bea683a18c0faa0715f97890438ea761a179cdf"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "رقم الموبايل / الحساب (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "0e7daf8a38aad4d91d2b36473bea683a18c0faa0715f97890438ea761a179cdf"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "https://ipn.eg/S/…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "9880e8df33fb46451353c8f6b832e4a1f391bdec155836967f3d85c15d59f5b5"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "لينك الدفع من انستاباي",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "9880e8df33fb46451353c8f6b832e4a1f391bdec155836967f3d85c15d59f5b5"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "الحد اليومي (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "cf306b7a281611d4327a3bfec7df0741e3c68fe5337f354cc352854db4d07f22"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "التوريدات من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "دوّر: موظف / رقم عملية / مبلغ / حساب",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "ff17e2736733279b0b80ec2b7d6cb828e291ab7db867d24423ad69e38fafbc43"
     },
     {
       "file": "finance-masa-net.js",
