@@ -47,6 +47,7 @@ assets/css/header-v2.css
 assets/css/home-settings.css
 assets/css/hr-early-leave.css
 assets/css/hr-job-catalog.css
+assets/css/hr-leave-return.css
 assets/css/hr-lists-look.css
 assets/css/hr-look.css
 assets/css/hr-mission.css
@@ -93,6 +94,7 @@ assets/css/publication-preview.css
 assets/css/reception-auto-book.css
 assets/css/reception-booking-discount.css
 assets/css/reception-booking-plus.css
+assets/css/reception-booking-wizard.css
 assets/css/reception-drawer.css
 assets/css/reception-execute-all.css
 assets/css/reception-follow-ups.css
@@ -281,6 +283,7 @@ assets/js/hr/hr-custody.js
 assets/js/hr/hr-early-leave.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
+assets/js/hr/hr-leave-return.js
 assets/js/hr/hr-mission.js
 assets/js/hr/hr-navigation.js
 assets/js/hr/hr-offboarding.js
@@ -380,6 +383,7 @@ assets/js/reception/reception-arrived-collect.js
 assets/js/reception/reception-auto-book.js
 assets/js/reception/reception-booking-discount.js
 assets/js/reception/reception-booking-plus.js
+assets/js/reception/reception-booking-wizard.js
 assets/js/reception/reception-bridge.js
 assets/js/reception/reception-card-top.js
 assets/js/reception/reception-collect-once.js
@@ -419,6 +423,7 @@ assets/js/reception/reception-shift-expenses.js
 assets/js/reception/reception-shift-guard.js
 assets/js/reception/reception-shift-reminder.js
 assets/js/reception/reception-shifts-view.js
+assets/js/reception/reception-vezeeta-key.js
 assets/js/reception/reception-vezeeta-paste.js
 assets/js/reception/reception-vezeeta-sms.js
 assets/js/reception/reception-visit-supplies.js

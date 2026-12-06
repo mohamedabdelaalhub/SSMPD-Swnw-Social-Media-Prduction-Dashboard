@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التعليقات — الستايل الهادي (تصور 2)</title>
+<!-- Mockup only (owner 2026-12-06: «انت مش ملتزم بالاستايل الهادي»). Calm = re-layout: separate floating cards on the grey
+     canvas, fewer things visible at once, filters folded into one chip, airy grouped list built for hundreds of comments.
+     States: #chat (mobile conversation) · #filter (filter sheet) · #info (customer sheet ≤1280) · #keys (shortcuts popover). -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --canvas:#EEF0F3; --surface:#FFFFFF; --sunk:#F6F7F9;
+  --ink:#16212E; --ink-2:#4A5261; --ink-3:#8A919C; --ink-4:#B8BDC6;
+  --line:#E9ECF1; --line-2:#F1F3F6;
+  --blue:#0F369D; --blue-hover:#0B2A7D; --blue-tint:#EEF2FB; --blue-soft:#D9E2F6;
+  --orange:#F15A22; --orange-tint:#FEF1EB; --orange-ink:#B8410F;
+  --green:#2F7D5C; --green-tint:#EAF4EF;
+  --red:#D0402A; --red-tint:#FBEDEA;
+  --violet:#5B3E96; --violet-tint:#F1ECF8;
+  --r-card:20px; --r-inner:14px; --r-ctl:12px; --r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --gap:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--canvas)}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+.app{max-width:1440px;margin:0 auto;padding:24px 32px 40px;display:flex;flex-direction:column;gap:var(--gap)}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow)}
+
+/* ── header card ───────────────────────────────────── */
+.top{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.top-row{display:flex;align-items:center;gap:12px}
+.ibtn{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none;position:relative}
+.ibtn:hover{background:var(--line);color:var(--ink)}
+.ttl{display:flex;flex-direction:column;min-width:0}
+.ttl h1{font-size:20px;font-weight:700;line-height:1.4}
+.ttl p{font-size:13px;color:var(--ink-3)}
+.top-end{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
+.sync{display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 14px;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink-2);font-size:13px}
+.sync .ibtn{width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(22,33,46,.08)}
+.sync .ibtn svg{width:16px;height:16px}
+.auto{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--green);background:var(--green-tint);height:28px;padding:0 12px;border-radius:var(--r-pill);white-space:nowrap}
+.auto::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+
+.tabs{display:flex;gap:6px;padding:4px;background:var(--sunk);border-radius:var(--r-pill);width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tab{height:36px;padding:0 16px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);white-space:nowrap}
+.tab.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(22,33,46,.08)}
+.cnt{min-width:22px;height:20px;padding:0 7px;border-radius:var(--r-pill);background:var(--line);color:var(--ink-2);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.tab.on .cnt{background:var(--blue);color:#fff}
+.cnt.red{background:var(--red);color:#fff}
+
+/* ── body grid ─────────────────────────────────────── */
+.body{display:grid;grid-template-columns:380px minmax(0,1fr) 300px;gap:var(--gap);height:calc(100vh - 210px);min-height:680px}
+.col{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+/* list card */
+.lh{padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.search{height:44px;border-radius:var(--r-pill);background:var(--sunk);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3)}
+.search input{border:0;background:none;outline:0;flex:1;min-width:0;color:var(--ink)}
+.search input::placeholder{color:var(--ink-3)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:3px;background:var(--sunk);border-radius:var(--r-ctl)}
+.seg button{height:34px;border-radius:10px;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(22,33,46,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{height:32px;padding:0 12px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:6px;font-size:13px;background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.chip svg{width:16px;height:16px}
+.chip.act{background:var(--blue-tint);border-color:transparent;color:var(--blue);font-weight:700}
+.chip.act .x{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;background:rgba(15,54,157,.12)}
+.late{height:32px;padding:0 12px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:var(--orange-tint);color:var(--orange-ink);margin-inline-start:auto}
+.late svg{width:15px;height:15px}
+
+.list{flex:1;overflow:auto;padding:0 8px 8px}
+.grp{font-size:12px;font-weight:700;color:var(--ink-3);padding:14px 12px 6px;display:flex;justify-content:space-between}
+.row{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px;border-radius:var(--r-inner);text-align:start;position:relative}
+.row:hover{background:var(--sunk)}
+.row.on{background:var(--blue-tint)}
+.halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--blue-tint);color:var(--blue);position:relative}
+.halo.ig{background:var(--violet-tint);color:var(--violet)}
+.row.on .halo{background:#fff}
+.halo .pl{position:absolute;bottom:-2px;inset-inline-start:-2px;width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:var(--blue)}
+.halo.ig .pl{background:var(--violet)}
+.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rtop{display:flex;align-items:baseline;gap:8px}
+.rtop b{font-size:14px;font-weight:700}
+.rtop time{margin-inline-start:auto;font-size:12px;color:var(--ink-3);white-space:nowrap}
+.prev{font-size:13px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.meta{font-size:12px;color:var(--ink-3)}
+.meta .sens{color:var(--red);font-weight:700}
+.dot{position:absolute;top:18px;inset-inline-end:12px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
+.row .dot + .rmain time{margin-inline-end:14px}
+.more{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 8px}
+.more small{font-size:12px;color:var(--ink-3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-ctl);font-size:14px;font-weight:700;white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+.btn.soft{background:var(--blue-tint);color:var(--blue)}
+.btn.outline{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.quiet{color:var(--ink-3);font-weight:400;padding:0 12px}
+.btn.dark{background:var(--ink);color:#fff}
+
+/* conversation card */
+.ch{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line-2)}
+.ch .who{display:flex;flex-direction:column;min-width:0}
+.ch .who b{font-size:16px}
+.ch .who small{font-size:12px;color:var(--ink-3)}
+.st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--orange-tint);color:var(--orange-ink)}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ch-end{margin-inline-start:auto;display:flex;gap:8px}
+.back-list{display:none}
+.msgs{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(var(--surface),var(--surface))}
+.post{display:flex;gap:12px;align-items:center;align-self:center;max-width:420px;width:100%;padding:10px;border-radius:var(--r-inner);background:var(--sunk)}
+.thumb{width:48px;height:48px;border-radius:10px;flex:none;background:linear-gradient(135deg,#0F369D,#5B7BD5)}
+.post small{display:block;font-size:12px;color:var(--ink-3)}
+.post b{font-size:13px}
+.day{align-self:center;font-size:12px;color:var(--ink-3);background:var(--sunk);padding:2px 12px;border-radius:var(--r-pill)}
+.bub{max-width:70%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.7}
+.bub small{display:block;font-size:11px;color:var(--ink-3);margin-top:4px}
+.them{align-self:flex-start;background:var(--sunk);border-start-start-radius:6px}
+.composer{margin:0 20px 20px;padding:14px 16px;border-radius:var(--r-inner);background:#fff;box-shadow:var(--shadow-lift);display:flex;flex-direction:column;gap:10px}
+.sug{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3)}
+.sug b{color:var(--blue)}
+.sug svg{width:14px;height:14px;color:var(--blue)}
+.composer p.txt{font-size:14px;line-height:1.8;color:var(--ink)}
+.acts{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line-2)}
+.acts .primary{margin-inline-start:auto}
+kbd{font-family:inherit;font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.18)}
+.btn.quiet kbd,.btn.soft kbd{background:var(--line-2);color:var(--ink-3)}
+.note{font-size:12px;color:var(--ink-3)}
+
+/* customer card */
+.cust{padding:20px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.cust-h{display:flex;align-items:center;justify-content:space-between}
+.cust-h h2{font-size:16px;font-weight:700}
+.who2{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:8px 0}
+.who2 .halo{width:56px;height:56px}
+.who2 .halo svg{width:24px;height:24px}
+.who2 b{font-size:16px}
+.who2 small{font-size:12px;color:var(--ink-3)}
+.facts{display:flex;flex-direction:column;gap:2px;background:var(--sunk);border-radius:var(--r-inner);padding:6px 14px}
+.facts div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px}
+.facts div+div{border-top:1px solid var(--line)}
+.facts dt{color:var(--ink-3)}
+.facts dd{font-weight:700;text-align:end}
+.cust .btn{width:100%}
+
+/* popover + sheets */
+.pop{display:none;position:absolute;top:48px;inset-inline-end:0;width:260px;background:#fff;border-radius:var(--r-inner);box-shadow:var(--shadow-lift);padding:14px 16px;z-index:5;text-align:start;color:var(--ink);cursor:default}
+.pop h3{font-size:13px;font-weight:700;margin-bottom:6px}
+.pop div{display:flex;justify-content:space-between;font-size:13px;padding:5px 0}
+.pop kbd{background:var(--sunk);color:var(--ink-2);margin-inline-start:4px}
+body.keys .pop{display:block}
+.scrim{display:none;position:fixed;inset:0;background:rgba(22,33,46,.32);z-index:10}
+.sheet{display:none;position:fixed;z-index:11;background:#fff;box-shadow:var(--shadow-lift)}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sheet-h h2{font-size:16px;font-weight:700}
+.fs{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.fs > b{font-size:12px;color:var(--ink-3)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{height:36px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center}
+.opt.on{border-color:var(--blue);background:var(--blue-tint);color:var(--blue);font-weight:700}
+.pick{height:44px;border:1px solid var(--line);border-radius:var(--r-ctl);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--ink-3);font-size:14px}
+.sheet-f{display:flex;gap:8px;padding-top:14px;border-top:1px solid var(--line-2)}
+.sheet-f .primary{flex:1}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px;display:none}
+.filter-sheet{top:50%;left:50%;transform:translate(-50%,-50%);width:440px;border-radius:var(--r-card);padding:20px 24px}
+body.filter .scrim,body.filter .filter-sheet{display:block}
+.info-sheet{top:0;bottom:0;inset-inline-end:0;width:340px;border-radius:var(--r-card) 0 0 var(--r-card);overflow:auto}
+[dir=rtl] .info-sheet{border-radius:0 var(--r-card) var(--r-card) 0}
+
+/* ── ≤1280: customer card → side sheet ─────────────── */
+@media (max-width:1280px){
+  .body{grid-template-columns:340px minmax(0,1fr)}
+  .body > .cust-col{display:none}
+  body.info .scrim,body.info .info-sheet{display:block}
+}
+/* ── phone ─────────────────────────────────────────── */
+@media (max-width:760px){
+  :root{--gap:16px}
+  .app{padding:12px 12px 24px}
+  .top{padding:14px 14px}
+  .ttl h1{font-size:20px}
+  .ttl p,.sync span,.auto{display:none}
+  .sync{padding:0;background:none}
+  .sync .ibtn{width:40px;height:40px;border-radius:var(--r-ctl);background:var(--sunk);box-shadow:none}
+  .tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:var(--r-inner)}
+  .tab{padding:0 12px;font-size:13px;justify-content:center;border-radius:10px}
+  body.chat .app{padding-bottom:0}
+  .body{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+  .list{overflow:visible}
+  .chat-col{display:none}
+  body.chat .list-col,body.chat .top{display:none}
+  body.chat .chat-col{display:flex;min-height:calc(100vh - 24px)}
+  body.chat .app{padding:0}
+  body.chat .chat-col{border-radius:0;box-shadow:none}
+  .back-list{display:inline-grid}
+  .ch{padding:12px 14px}
+  .ch-end .ext{display:none}
+  .msgs{padding:16px 14px}
+  .bub{max-width:86%}
+  .composer{position:sticky;bottom:0;margin:0;border-radius:var(--r-card) var(--r-card) 0 0;padding:14px}
+  .acts{flex-wrap:wrap}
+  .acts .note{display:none}
+  .acts .primary{flex:1;margin-inline-start:0}
+  kbd{display:none}
+  .filter-sheet,.info-sheet{top:auto;bottom:0;left:0;right:0;transform:none;width:auto;border-radius:var(--r-card) var(--r-card) 0 0;padding:12px 16px 20px;max-height:88vh;overflow:auto}
+  .grab{display:block}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- header card -->
+  <header class="card top">
+    <div class="top-row">
+      <button class="ibtn" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <div class="ttl"><h1>التعليقات</h1><p>فيسبوك وانستجرام · بتتحدث كل دقيقتين</p></div>
+      <div class="top-end">
+        <span class="auto">الرد التلقائي شغال</span>
+        <div class="sync" title="آخر مرة الداشبورد سحب فيها من فيسبوك وانستجرام"><span>آخر سحب <b class="num">1:31</b> ص</span>
+          <button class="ibtn" aria-label="اسحب التعليقات الجديدة دلوقتي" title="اسحب التعليقات الجديدة دلوقتي"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button></div>
+        <button class="ibtn kb" aria-label="اختصارات الكيبورد" title="اختصارات الكيبورد" onclick="document.body.classList.toggle('keys')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>
+          <span class="pop" role="dialog" aria-label="اختصارات الكيبورد"><h3>اختصارات الكيبورد</h3>
+            <div>التعليق التالي / السابق<span><kbd>J</kbd><kbd>K</kbd></span></div><div>اكتب الرد<span><kbd>R</kbd></span></div>
+            <div>اقترح رد تاني<span><kbd>S</kbd></span></div><div>اعتمد وانشر<span><kbd>Ctrl ↵</kbd></span></div>
+            <div>تجاهل<span><kbd>E</kbd></span></div><div>بحث<span><kbd>/</kbd></span></div></span></button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" role="tab" aria-selected="true">التعليقات <span class="cnt num">184</span></button>
+      <button class="tab" role="tab">الرسايل <span class="cnt num">12</span></button>
+      <button class="tab" role="tab">الردود المعتمدة <span class="cnt num">9</span></button>
+      <button class="tab" role="tab">تنبيهات <span class="cnt red num">2</span></button>
+    </nav>
+  </header>
+
+  <div class="body">
+    <!-- list card -->
+    <section class="card col list-col" aria-label="التعليقات">
+      <div class="lh">
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="دوّر باسم أو كلمة"></label>
+        <div class="seg" role="tablist">
+          <button class="on">محتاج رد</button><button>تم الرد</button><button>متجاهل</button><button>الكل</button>
+        </div>
+        <div class="chips">
+          <button class="chip" onclick="document.body.classList.add('filter')"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>فلترة</button>
+          <span class="chip act">فيسبوك <span class="x">✕</span></span>
+          <span class="late"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="num">3</span> متأخرين</span>
+        </div>
+      </div>
+      <div class="list">
+        <div class="grp"><span>النهارده</span><span class="num">6</span></div>
+        <button class="row on" onclick="document.body.classList.add('chat')"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+          <span class="rmain"><span class="rtop"><b>منى أحمد</b><time class="num">12:30 ص</time></span><span class="prev">السعر كام والحجز بيتم إزاي؟ ابني عنده 9 سنين</span><span class="meta">استفسار · عرض جلسات العلاج الطبيعي</span></span><i class="dot"></i></button>
+        <button class="row"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+          <span class="rmain"><span class="rtop"><b>نور محمد</b><time class="num">12:17 ص</time></span><span class="prev">استنيت ساعتين في الاستقبال ومحدش رد عليا</span><span class="meta"><span class="sens">شكوى</span> · تبييض الأسنان</span></span><i class="dot"></i></button>
+        <button class="row"><span class="halo ig"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+          <span class="rmain"><span class="rtop"><b>عمر سعيد</b><time class="num">11:48 م</time></span><span class="prev">التبييض بيقعد قد إيه؟ وهل بيأثر على الحساسية؟</span><span class="meta">سؤال طبي · د. دينا</span></span></button>
+        <button class="row"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+          <span class="rmain"><span class="rtop"><b>هبة عادل</b><time class="num">10:54 م</time></span><span class="prev">فيه متابعة تغذية أونلاين ولا لازم أجي المركز؟</span><span class="meta">استفسار · برنامج التغذية العلاجية</span></span></button>
+        <div class="grp"><span>امبارح</span><span class="num">41</span></div>
+        <button class="row"><span class="halo ig"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+          <span class="rmain"><span class="rtop"><b>سارة خالد</b><time class="num">9:12 م</time></span><span class="prev">ممكن أعرف مواعيد دكتور العظام يوم الخميس؟</span><span class="meta">استفسار · مواعيد عيادة العظام</span></span></button>
+        <button class="row"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+          <span class="rmain"><span class="rtop"><b>مستخدم فيسبوك</b><time class="num">6:40 م</time></span><span class="prev">شكراً على الاهتمام 🙏</span><span class="meta">شكر · افتتاح عيادة الجلدية</span></span></button>
+        <div class="more"><button class="btn outline">عرض 20 كمان</button><small>ظاهر <span class="num">10</span> من <span class="num">184</span> · الأحدث الأول</small></div>
+      </div>
+    </section>
+
+    <!-- conversation card -->
+    <section class="card col chat-col" aria-label="المحادثة">
+      <div class="ch">
+        <button class="ibtn back-list" aria-label="رجوع للقايمة" onclick="document.body.classList.remove('chat')"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><i class="pl"></i></span>
+        <span class="who"><b>منى أحمد</b><small>تعليق فيسبوك · سونو</small></span>
+        <span class="st">رد مقترح</span>
+        <span class="ch-end">
+          <a class="ibtn ext" href="#" aria-label="افتح على ميتا" title="افتح على ميتا"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          <button class="ibtn info-btn" aria-label="بيانات العميل" title="بيانات العميل" onclick="document.body.classList.add('info')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+        </span>
+      </div>
+      <div class="msgs">
+        <div class="post"><span class="thumb"></span><span><small>تعليق على بوست</small><b>عرض جلسات العلاج الطبيعي — 6 جلسات بسعر 5</b></span></div>
+        <span class="day">النهارده</span>
+        <div class="bub them">السعر كام والحجز بيتم إزاي؟ ابني عنده 9 سنين وعنده تقوّس في الضهر<small class="num">12:30 ص</small></div>
+      </div>
+      <div class="composer">
+        <div class="sug"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg><b>رد مقترح</b> — عدّله أو انشره زي ما هو</div>
+        <p class="txt">أهلاً بحضرتك يا أستاذة منى 🌿 جلسات العلاج الطبيعي للأطفال بتبدأ بكشف تقييم عند الأخصائي، وبعده بيتحدد عدد الجلسات. يوم السبت متاح من <span class="num">12</span> الضهر لـ <span class="num">8</span> بالليل، ابعتيلنا على الواتساب ونحجزلك.</p>
+        <div class="acts">
+          <button class="btn quiet">تجاهل <kbd>E</kbd></button>
+          <span class="note">بيانات الحجز بتتضاف لوحدها في آخر الرد</span>
+          <button class="btn soft"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>اقترح رد تاني</button>
+          <button class="btn primary">اعتمد وانشر <kbd>Ctrl ↵</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- customer card (≥1281) -->
+    <aside class="card col cust-col" aria-label="بيانات العميل">
+      <div class="cust" id="cust-src">
+        <div class="cust-h"><h2>بيانات العميل</h2><button class="ibtn" aria-label="إغلاق" title="إغلاق" onclick="document.body.classList.remove('info')">✕</button></div>
+        <div class="who2"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><b>منى أحمد</b><small>تعليق فيسبوك · سونو</small></div>
+        <dl class="facts">
+          <div><dt>الحالة</dt><dd>رد مقترح</dd></div>
+          <div><dt>التصنيف</dt><dd>استفسار</dd></div>
+          <div><dt>أول تعليق</dt><dd>النهارده <span class="num">12:30</span> ص</dd></div>
+          <div><dt>البوست</dt><dd>عرض جلسات العلاج الطبيعي</dd></div>
+        </dl>
+        <button class="btn outline"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/></svg>فتح في ميتا</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="scrim" onclick="document.body.classList.remove('filter','info')"></div>
+<div class="sheet filter-sheet" role="dialog" aria-label="فلترة">
+  <i class="grab"></i>
+  <div class="sheet-h"><h2>فلترة التعليقات</h2><button class="ibtn" aria-label="إغلاق" onclick="document.body.classList.remove('filter')">✕</button></div>
+  <div class="fs"><b>المنصة</b><div class="opts"><span class="opt">الكل</span><span class="opt on">فيسبوك</span><span class="opt">انستجرام</span></div></div>
+  <div class="fs"><b>الصفحة</b><div class="opts"><span class="opt on">كل الصفحات</span><span class="opt">سونو</span><span class="opt">د. دينا</span></div></div>
+  <div class="fs"><b>التصنيف</b><div class="opts"><span class="opt on">الكل</span><span class="opt">استفسار</span><span class="opt">محتاج حد من الفريق</span><span class="opt">سؤال طبي</span><span class="opt">شكوى</span><span class="opt">طوارئ</span><span class="opt">شكر</span><span class="opt">سبام</span></div></div>
+  <div class="fs"><b>البوست</b><label class="pick"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>كل البوستات — اكتب اسم البوست</label></div>
+  <div class="sheet-f"><button class="btn quiet">إلغاء الفلترة</button><button class="btn primary">عرض <span class="num">96</span> تعليق</button></div>
+</div>
+<div class="sheet info-sheet" role="dialog" aria-label="بيانات العميل"><i class="grab"></i></div>
+
+<script>
+// copy the customer card into the side/bottom sheet (≤1280) and open the state named in the hash
+document.querySelector('.info-sheet').insertAdjacentHTML('beforeend', document.getElementById('cust-src').outerHTML.replace('id="cust-src"', ''));
+(location.hash.slice(1) || '').split(',').filter(Boolean).forEach(function (s) { document.body.classList.add(s); });
+</script>
+</body>
+</html>
