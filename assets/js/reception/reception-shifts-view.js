@@ -16,7 +16,7 @@
     var rows = list.map(function (s) {
       var st = STATUS[s.status] || [String(s.status || ''), 'done', 'done'], g = st[2]; cnt[g]++; if (s.status !== 'open') total += num(s.difference);
       var reg = e(c.lookup('registers', s.register_id)), when = s.opened_at || s.created_at, sub = s.status === 'open' ? 'وردية مفتوحة' : s.status === 'submitted' ? 'اتسلمت — مستنية مراجعة مستقلة' : 'اتسلمت واتراجعت';
-      var res = s.status === 'open' ? 'العدّ بيتم عند الإغلاق<small>الفرق هيظهر بعد التسليم</small>' : 'الفعلي: <b dir="ltr">' + m(s.counted) + '</b><small>الفرق: ' + diffHtml(m, s.difference) + '</small>';
+      var res = s.status === 'open' ? 'العدّ بيتم عند الإغلاق<small>الفرق هيظهر بعد التسليم</small>' : 'الفعلي: <b dir="ltr">' + m(s.counted) + '</b><small data-rsv-diff="' + e(s.id) + '" data-rsv-total="' + num(s.difference) + '">الفرق: ' + diffHtml(m, s.difference) + '</small>';
       var act = s.status === 'open' ? b('shift_close', s.id, 'إغلاق وعد النقدية') : s.status === 'submitted' && dd.can_manage ? b('shift_review', s.id, 'مراجعة مستقلة') : s.status === 'submitted' ? '<span class="rsv-wait">مستنية مراجعة من المدير المالي</span>' : '';
       return { g: g, html: '<div class="rsv-row" data-rsv-row="' + g + '" data-rsv-text="' + e(norm(c.lookup('registers', s.register_id) + ' ' + st[0])) + '"><div class="rsv-who"><b>' + reg + '</b><small>' + sub + (when ? ' · ' + e(c.stamp ? c.stamp(when) : when) : '') + '</small></div><span class="rsv-chip ' + st[1] + '">' + e(st[0]) + '</span><div class="rsv-res">' + res + '</div><div class="rsv-act">' + act + '</div></div>' };
     });
@@ -51,11 +51,30 @@
     body.appendChild(wrap); body.__rsvDone = true;
     var sm = host.querySelector('details.rx-more-tools > summary'); if (sm && !/\(\d+\)/.test(sm.textContent)) sm.textContent = 'أدوات إضافية (' + btns.length + ')';
   }
-  function decorate(c) { if (c && c.host && c.host.querySelector('[data-rsv]')) regroup(c.host); }
+  /* «صلّح عرض العجز القديم» (owner 2026-12-06, mig 20261206630000): the colour and «فرق الوردية دي» follow the shift's OWN difference;
+     the rest of the register's running total is shown under it as «عجز / زيادة قديمة مرحّلة» with the day of its open case. */
+  function money(v) { return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function ownHtml(own, total, day) {
+    var carried = Math.round((total - own) * 100) / 100;
+    return 'فرق الوردية دي: ' + diffHtml(money, own) + (carried ? '<br><span class="rsv-carried" data-rsv-carried>' + (carried < 0 ? 'عجز قديم مرحّل: ' : 'زيادة قديمة مرحّلة: ') +
+      '<bdi dir="ltr">' + money(Math.abs(carried)) + '</bdi>' + (day ? ' (حالة ' + day + ' مفتوحة)' : '') + '</span>' : '');
+  }
+  function owns(host) {
+    var els = [].slice.call(host.querySelectorAll('[data-rsv-diff]:not([data-rsv-own])')), c = w.SSMPDDb && w.SSMPDDb.client;
+    if (!els.length || !c) return Promise.resolve(null);
+    var ids = els.map(function (el) { return el.getAttribute('data-rsv-diff'); });
+    return Promise.resolve(c.rpc('clinic_finance_own_differences', { p_ids: ids })).then(function (r) {
+      var map = (r && !r.error && r.data) || {};
+      els.forEach(function (el) { var o = map[el.getAttribute('data-rsv-diff')]; el.setAttribute('data-rsv-own', ''); if (!o || o.own == null) return;
+        el.innerHTML = ownHtml(num(o.own), num(el.getAttribute('data-rsv-total')), o.case_day || ''); });
+      return map;
+    }, function () { return null; });
+  }
+  function decorate(c) { if (c && c.host && c.host.querySelector('[data-rsv]')) { regroup(c.host); owns(c.host); } }
   if (!w.__rsvBound) {
     w.__rsvBound = true;
     d.addEventListener('click', function (ev) { var t = ev.target.closest && ev.target.closest('[data-rsv-f]'); if (!t) return; var root = t.closest('[data-rsv]'); if (!root) return; var f = t.getAttribute('data-rsv-f'); root.setAttribute('data-rsv-filter', root.getAttribute('data-rsv-filter') === f && t.classList.contains('rsv-tile') ? 'all' : f); apply(root); });
     d.addEventListener('input', function (ev) { var t = ev.target; if (t && t.matches && t.matches('[data-rsv-q]')) { var root = t.closest('[data-rsv]'); if (root) apply(root); } });
   }
-  w.SSMPDReceptionShiftsView = { panel: panel, decorate: decorate, apply: apply };
+  w.SSMPDReceptionShiftsView = { panel: panel, decorate: decorate, apply: apply, owns: owns, ownHtml: ownHtml };
 })(window, document);

@@ -80,3 +80,4 @@
 .tri-grp-body[hidden]{display:none}
 /* phones: keep «استلام» / «اعتماد» clear of the floating shelf (46px at left:12px) */
 @media (max-width:520px){body.fd-has-dock .tri-fold>.tri{padding-inline-end:52px}}
+.tri-carried{font-size:12px;color:#8A919C}

@@ -19,3 +19,4 @@
 @media(max-width:760px){.rsv-tile{grid-template-columns:1fr;padding:10px}.rsv-ico{display:none}.rsv-tiles{gap:8px}.rsv-tile b{font-size:22px}.rsv-row{grid-template-columns:1fr auto;gap:8px}.rsv-res,.rsv-act{grid-column:1/-1}.rx-more-tools .rsv-tools{grid-template-columns:1fr}.rsv-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.rsv-fb{white-space:nowrap}.rsv-go{order:-1;flex:1 1 100%}.rsv-go .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.rsv *{transition:none!important}}
 @media(prefers-contrast:more){.rsv-card{background:#fff;box-shadow:none}}
+.rsv-carried{display:inline-block;margin-top:2px;font-size:12px;color:#8A919C}
