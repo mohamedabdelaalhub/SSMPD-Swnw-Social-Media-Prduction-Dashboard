@@ -77,7 +77,7 @@ const SHOTS=!!process.env.SHOTS,DIR='docs/ui-references/mockups/booking-wizard-b
    await page.locator(`${M} [data-bw-day-free]`).click();assert.equal(await page.locator(`${M} input[name=day]`).isVisible(),false);
    await page.waitForSelector(`${M} [data-bw-capbar]:not([hidden])`);assert.match(await page.locator(`${M} [data-bw-capbar]`).textContent(),/9 من 12/,'doctor day load as a bar');}
   await page.waitForSelector(`${M} [data-bw-slot]`);const chip=page.locator(`${M} [data-bw-slot]:not([data-bw-slot="__custom__"])`).nth(1);const cv=await chip.getAttribute('data-bw-slot');await chip.click();
-  assert.equal(await page.inputValue(`${M} select[name=starts_at]`),cv,'time chip sets the time');assert.equal(await chip.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.inputValue(`${M} select[name=starts_at]`),cv,'time chip sets the time');assert.equal(await page.locator(`${M} [data-bw-slot="${cv}"]`).getAttribute('aria-pressed'),'true','the chosen chip (found by its value — the chip row is re-drawn on change)');
   assert.match(await page.locator(`${M} [data-bw-sum]`).textContent(),/حجز تليفون/,'summary grows');await page.locator(`${M} [data-bw]`).evaluate(b=>b.scrollTop=0);await shot('step3');
   await page.locator(`${M} [data-bw-go="1"]`).click();await onStep(1);await page.locator(`${M} [data-bw-go="3"]`).click();await onStep(3);
   await next();await onStep(4);
