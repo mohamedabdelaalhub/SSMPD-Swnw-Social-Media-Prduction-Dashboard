@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2311,
-    "labels": 1696,
-    "files": 201,
-    "groups": 1803
+    "definitions": 2312,
+    "labels": 1697,
+    "files": 202,
+    "groups": 1804
   },
   "fields": [
     {
@@ -16197,6 +16197,16 @@
       "tab": "reception_services",
       "article": "reception-shifts-view",
       "text_sha256": "f31727bc10db6d0b4972dac5a300ad81cd352b717f38fdbee4b1a0198fe497b7"
+    },
+    {
+      "file": "reception-vezeeta-key.js",
+      "label": "أنا هحطه على موبايل المركز دلوقتي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "device-keys-vezeeta",
+      "text_sha256": "d908260d618aa3b51ede1c544b94c99a7f3b99d616c586df04b45e1e0bb1789b"
     },
     {
       "file": "reception-vezeeta-paste.js",

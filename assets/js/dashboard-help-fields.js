@@ -18038,6 +18038,19 @@
       "reviewed": true
     },
     {
+      "title": "أنا هحطه على موبايل المركز دلوقتي",
+      "labels": [
+        "أنا هحطه على موبايل المركز دلوقتي"
+      ],
+      "text": "علّمها بس وانت ماسك موبايل المركز وهتحط المفتاح في البرنامج دلوقتي. من غيرها زرار «اعرض» مش بيشتغل. وكل عرض بيتسجّل باسمك وبيوصل إشعار لكل السوبر أدمن.",
+      "article": "device-keys-vezeeta",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "Dear Doctor …",
       "labels": [
         "Dear Doctor …",
@@ -26319,9 +26332,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2311,
-    "labels": 1696,
-    "files": 201,
-    "groups": 1803
+    "definitions": 2312,
+    "labels": 1697,
+    "files": 202,
+    "groups": 1804
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
