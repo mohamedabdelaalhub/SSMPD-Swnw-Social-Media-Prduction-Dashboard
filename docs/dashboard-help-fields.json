@@ -8586,7 +8586,7 @@
       "forms": [],
       "tab": "human_resources",
       "article": "hr-leave-early-return",
-      "text_sha256": "ef31e4281255fcc4aa516485d85dc5621f35d8c617a687d56edc3a48a8b6ae54"
+      "text_sha256": "65dc49cdef80641ae6ad3530ae852d435abba5d60bd98c05e8b3bbb64c3759c1"
     },
     {
       "file": "hr-leave-return.js",
