@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2296,
-    "labels": 1683,
-    "files": 198,
-    "groups": 1796
+    "definitions": 2298,
+    "labels": 1685,
+    "files": 199,
+    "groups": 1797
   },
   "fields": [
     {
@@ -16177,6 +16177,26 @@
       "tab": "reception_services",
       "article": "reception-vezeeta-paste",
       "text_sha256": "35f821c7e1d2a18a12ec310cf851d4118ce75a9aeb9d1410e831e3031c783331"
+    },
+    {
+      "file": "reception-vezeeta-sms.js",
+      "label": "بحث في رسايل فيزيتا",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "vezeeta-sms-inbox",
+      "text_sha256": "767b49c438b7f55ccd90d666c793d5a243232fda27a910e4f6305b434d0ddbd6"
+    },
+    {
+      "file": "reception-vezeeta-sms.js",
+      "label": "ابحث في الرسايل (اسم، دكتور، ميعاد…)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "vezeeta-sms-inbox",
+      "text_sha256": "767b49c438b7f55ccd90d666c793d5a243232fda27a910e4f6305b434d0ddbd6"
     },
     {
       "file": "reception-visit-supplies.js",
