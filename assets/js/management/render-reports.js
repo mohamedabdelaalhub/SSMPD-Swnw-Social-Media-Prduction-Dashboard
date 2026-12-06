@@ -864,10 +864,11 @@
       state.loading = false; state.error = errMsg(e); state.data = null; paintBody(root, code);
     });
   }
+  // Every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
+  // every entry not made at the reception (G&A, payroll, suppliers, treasury) and the stock reports dropped the central store.
   function openReport(root, code) {
-    var firstBranch = (state.catalog.branches || [])[0];
     state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = "";
-    state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: firstBranch ? firstBranch.id : "", specialty: "", provider: "", payer: "", dockey: "" };
+    state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: "", specialty: "", provider: "", payer: "", dockey: "" };
     root.innerHTML = reportHtml(code); bindFilters(root, code); wire(root); load(root, code);
   }
   function showHome(root) {

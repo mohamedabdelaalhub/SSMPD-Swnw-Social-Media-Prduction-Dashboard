@@ -39,7 +39,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   const call = calls.filter(c => c[0] === 'report_deferred_revenue').pop();
   const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   assert.equal(call[1].p_as_of, today, 'as-of report defaults to today');
-  assert.equal(call[1].p_branch, 'b1');
+  assert.equal(call[1].p_branch, null, 'opens on «كل الفروع»');
   assert.match(host.textContent, /لحد يوم/);
   assert.match(host.textContent, /متجمدة/, 'package status label');
   assert.match(host.querySelector('tfoot').textContent, /800/);
