@@ -7,10 +7,13 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // Optional Edge secret VEZEETA_SMS_SENDERS = comma list of allowed sender names (case-insensitive). Any other sender is answered
 // ok and stored nowhere (the phone filter is the first gate; this is the second).
 // Stores the SMS as it came (public.vezeeta_sms_ingest, idempotent on a sha-256 of sender | text | sent time). Never logs the text.
+// «فيزيتا + اكشف + كلينيدو» (mig 20261206450000): one app rule per platform sender, same URL + ?src=vezeeta | akshef | clinidu
+// (also "source" in the body); none = vezeeta. Same key for all three.
 
 const SECRET = Deno.env.get("VEZEETA_SMS_SECRET");
 const SENDERS = (Deno.env.get("VEZEETA_SMS_SENDERS") || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const MAX_BODY = 8000;
+const SOURCES: Record<string, string> = { vezeeta: "vezeeta", akshef: "akshef", ekshef: "akshef", clinidu: "clinidu", clinido: "clinidu" };
 
 function serviceKey(): string | null {
   const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -46,8 +49,11 @@ Deno.serve(async (req) => {
   const from = String(b.from ?? "").trim().slice(0, 60), text = String(b.text ?? "").trim();
   if (!from || !text) return json({ ok: false, error: "invalid" }, 400);
   if (SENDERS.length && !SENDERS.includes(from.toLowerCase())) return json({ ok: true, skipped: true });
+  const rawSrc = String(new URL(req.url).searchParams.get("src") || b.source || "vezeeta").trim().toLowerCase();
+  const source = Object.prototype.hasOwnProperty.call(SOURCES, rawSrc) ? SOURCES[rawSrc] : null;
+  if (!source) return json({ ok: false, error: "invalid_source" }, 400);
   const sent = stamp(b.sentStamp) || stamp(b.receivedStamp);
-  const args = { p_key: await sha256(from + "|" + text + "|" + (sent || "")), p_sender: from, p_body: text.slice(0, 2000), p_sent_at: sent };
+  const args = { p_key: await sha256(from + "|" + text + "|" + (sent || "")), p_sender: from, p_body: text.slice(0, 2000), p_sent_at: sent, p_source: source };
   const key = serviceKey(); if (!key) return json({ ok: false, error: "MISCONFIGURED" }, 500);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, key, { auth: { persistSession: false } });
   const { data, error } = await db.rpc("vezeeta_sms_ingest", args);

@@ -10,6 +10,14 @@
 (function (w, d) {
   "use strict";
   var ST = { new: "جديد", done: "اتسجّلت", ignored: "مش حجز" };
+  /* «فيزيتا + اكشف + كلينيدو» (mig 20261206450000): the same phone app, one rule per platform (…?src=) */
+  var SRC = { vezeeta: "فيزيتا", akshef: "اكشف", clinidu: "كلينيدو" };
+  function srcOf(r) { return SRC[r && r.source] || SRC.vezeeta; }
+  function newTitle() {
+    var by = {}; rows().filter(function (r) { return r.status === "new"; }).forEach(function (r) { var k = srcOf(r); by[k] = (by[k] || 0) + 1; });
+    var ks = Object.keys(by);
+    return ks.length === 1 ? "حجز جديد من " + ks[0] + " — راجعه" : "حجز جديد (" + ks.map(function (k) { return k + " " + by[k]; }).join(" · ") + ") — راجعه";
+  }
   var state = { ws: null, rows: null, error: "", open: false, status: "all", q: "", detail: null, ctx: null, timer: null };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
@@ -28,7 +36,7 @@
       ".vz-body{padding:12px 16px;display:grid;gap:10px}.vz-q{border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;font:inherit}" +
       ".vz-chips{display:flex;gap:6px;flex-wrap:wrap}.vz-chip{border:1px solid #D5DEEE;background:#fff;border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;cursor:pointer}.vz-chip.on{background:#16212E;color:#fff;border-color:#16212E}" +
       ".vz-item{display:grid;gap:2px;text-align:start;border:1px solid #ECEEF1;border-radius:12px;padding:10px 12px;background:#fff;font:inherit;color:inherit;cursor:pointer}.vz-item.new{border-color:#F8D3C2}" +
-      ".vz-item small{color:#5B6676}.vz-top{display:flex;gap:8px;align-items:center}.vz-top b{flex:1}" +
+      ".vz-item small{color:#5B6676}.vz-src{font-size:11.5px;font-weight:700;color:#F15A22;background:#FFF4EE;border-radius:999px;padding:1px 9px;white-space:nowrap}.vz-top{display:flex;gap:8px;align-items:center}.vz-top b{flex:1}" +
       ".vz-badge{border-radius:999px;padding:1px 9px;font-size:12px;white-space:nowrap}.vz-new{background:#F15A22;color:#fff}.vz-done{background:#E6F7F8;color:#00808A}.vz-ignored{background:#F1F2F4;color:#5B6676}" +
       ".vz-sms{white-space:pre-wrap;border-radius:12px;background:#F7F8F9;padding:12px;line-height:1.9;font-size:14.5px}" +
       ".vz-acts{display:flex;gap:8px;flex-wrap:wrap}.vz-acts .btn{flex:1;min-width:140px}.vz-err{margin:0;padding:6px 10px;border-radius:8px;background:#FDEDEA;color:#D0402A;font-size:13px}.vz-empty{color:#5B6676;margin:0}";
@@ -37,8 +45,8 @@
   function load() {
     var c = client(); if (!c || !state.ws) return Promise.resolve();
     return Promise.resolve(c.rpc("vezeeta_sms_list", { p_workspace: state.ws, p_status: null, p_limit: 300 })).then(function (r) {
-      if (r && r.error) { state.error = "مش قادر أجيب رسايل فيزيتا دلوقتي."; state.rows = state.rows || []; } else { state.error = ""; state.rows = (r && r.data) || []; }
-    }, function () { state.error = "مش قادر أجيب رسايل فيزيتا دلوقتي."; state.rows = state.rows || []; });
+      if (r && r.error) { state.error = "مش قادر أجيب رسايل الحجز دلوقتي."; state.rows = state.rows || []; } else { state.error = ""; state.rows = (r && r.data) || []; }
+    }, function () { state.error = "مش قادر أجيب رسايل الحجز دلوقتي."; state.rows = state.rows || []; });
   }
   function mark(id, status) {
     var c = client(); if (!c) return Promise.resolve(false);
@@ -57,14 +65,14 @@
   }
   function listHtml() {
     var q = norm(state.q.trim());
-    var shown = rows().filter(function (r) { return (state.status === "all" || r.status === state.status) && (!q || norm(r.body + " " + r.sender).indexOf(q) !== -1); });
+    var shown = rows().filter(function (r) { return (state.status === "all" || r.status === state.status) && (!q || norm(r.body + " " + r.sender + " " + srcOf(r)).indexOf(q) !== -1); });
     var chips = [["all", "الكل"], ["new", "جديد"], ["done", "اتسجّلت"], ["ignored", "مش حجز"]].map(function (c) {
       return '<button type="button" class="vz-chip' + (state.status === c[0] ? " on" : "") + '" data-vz-status="' + c[0] + '">' + c[1] + " " + count(c[0]) + "</button>";
     }).join("");
     var items = shown.map(function (r) {
-      return '<button type="button" class="vz-item ' + esc(r.status) + '" data-vz-id="' + esc(r.id) + '"><span class="vz-top"><b>' + esc(when(r.received_at)) + '</b><span class="vz-badge vz-' + esc(r.status) + '">' + esc(ST[r.status] || r.status) + "</span></span><small>" + esc(first(r)) + "</small></button>";
+      return '<button type="button" class="vz-item ' + esc(r.status) + '" data-vz-id="' + esc(r.id) + '"><span class="vz-top"><span class="vz-src">' + esc(srcOf(r)) + '</span><b>' + esc(when(r.received_at)) + '</b><span class="vz-badge vz-' + esc(r.status) + '">' + esc(ST[r.status] || r.status) + "</span></span><small>" + esc(first(r)) + "</small></button>";
     }).join("") || '<p class="vz-empty">مفيش رسايل بالشكل ده.</p>';
-    return pop("رسايل فيزيتا", '<input type="search" class="vz-q" data-vz-q placeholder="ابحث في الرسايل (اسم، دكتور، ميعاد…)" aria-label="بحث في رسايل فيزيتا" value="' + esc(state.q) + '"><div class="vz-chips">' + chips + "</div>" + items, false);
+    return pop("رسايل الحجز", '<input type="search" class="vz-q" data-vz-q placeholder="ابحث في الرسايل (اسم، دكتور، ميعاد…)" aria-label="بحث في رسايل الحجز" value="' + esc(state.q) + '"><div class="vz-chips">' + chips + "</div>" + items, false);
   }
   function detailHtml() {
     var r = rows().filter(function (x) { return x.id === state.detail; })[0]; if (!r) return "";
@@ -72,15 +80,15 @@
       ? (state.ctx && typeof state.ctx.book === "function" ? '<button type="button" class="btn btn-primary" data-vz-book>احجز في الداشبورد</button>' : "") +
         '<button type="button" class="btn" data-vz-set="done">اتسجّلت خلاص</button><button type="button" class="btn" data-vz-set="ignored">مش حجز</button>'
       : '<button type="button" class="btn" data-vz-set="new">رجّعها جديدة</button>';
-    return pop("رسالة فيزيتا", '<p><span class="vz-badge vz-' + esc(r.status) + '">' + esc(ST[r.status] || r.status) + "</span> <small>وصلت " + esc(when(r.received_at)) + " · من " + esc(r.sender) +
+    return pop("رسالة " + srcOf(r), '<p><span class="vz-badge vz-' + esc(r.status) + '">' + esc(ST[r.status] || r.status) + "</span> <small>وصلت " + esc(when(r.received_at)) + " · من " + esc(r.sender) +
       (r.reviewed_by_name ? " · راجعها " + esc(r.reviewed_by_name) : "") + '</small></p><div class="vz-sms" data-vz-sms>' + esc(r.body) + '</div><div class="vz-acts">' + acts + "</div>", true);
   }
   function paint(box) {
     css();
     var n = state.rows ? count("new") : 0;
-    box.innerHTML = '<section class="vz-card' + (n ? " is-new" : "") + '" aria-label="رسايل فيزيتا">' +
-      (n ? '<span class="vz-n">' + n + "</span><b>حجز فيزيتا جديد — راجعه</b><span class=\"vz-sp\"></span><button type=\"button\" class=\"btn btn-primary\" data-vz-open>راجع</button>"
-         : "<b>رسايل فيزيتا</b><small>" + (state.rows ? "مفيش جديد" : "بيحمّل…") + '</small><span class="vz-sp"></span><button type="button" class="btn" data-vz-open>عرض الكل</button>') +
+    box.innerHTML = '<section class="vz-card' + (n ? " is-new" : "") + '" aria-label="رسايل الحجز">' +
+      (n ? '<span class="vz-n">' + n + "</span><b>" + esc(newTitle()) + "</b><span class=\"vz-sp\"></span><button type=\"button\" class=\"btn btn-primary\" data-vz-open>راجع</button>"
+         : "<b>رسايل الحجز (فيزيتا · اكشف · كلينيدو)</b><small>" + (state.rows ? "مفيش جديد" : "بيحمّل…") + '</small><span class="vz-sp"></span><button type="button" class="btn" data-vz-open>عرض الكل</button>') +
       "</section>" + (state.detail ? detailHtml() : state.open ? listHtml() : "");
     wire(box);
   }
