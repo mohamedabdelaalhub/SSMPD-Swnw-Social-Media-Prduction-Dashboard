@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فواتير منصات الحجز من الرسايل — تصوّر</title>
+<style>
+/* «ستايل سونو الهادي» (Swnw Calm) — shared tokens + small building blocks.
+   Owner 2026-12-06: approved the design system (mockup docs/ui-references/mockups/swnw-calm-design-system.html)
+   and asked to apply it to the four social screens first. Reference: docs/SWNW-CALM-STYLE.md.
+   Presentation only. Screens opt in by putting the class «calm» on their root element; nothing here touches
+   an element outside a «.calm» root, so every other screen stays exactly as it is. */
+:root{
+  --calm-canvas:#EEF0F3; --calm-surface:#FFFFFF; --calm-sunk:#F6F7F9;
+  --calm-ink:#16212E; --calm-ink-2:#4A5261; --calm-ink-3:#8A919C; --calm-ink-4:#B8BDC6;
+  --calm-line:#E9ECF1; --calm-line-2:#F1F3F6;
+  --calm-blue:#0F369D; --calm-blue-hover:#0B2A7D; --calm-blue-tint:#EEF2FB; --calm-blue-soft:#D9E2F6;
+  --calm-orange:#F15A22; --calm-orange-tint:#FEF1EB; --calm-orange-ink:#B8410F;
+  --calm-green:var(--c-positive); --calm-green-tint:var(--c-positive-tint); --calm-green-bright:var(--c-positive); /* positive = #00B0BD (owner 2026-11-30), never hard-coded */
+  --calm-red:#D0402A; --calm-red-tint:#FBEDEA;
+  --calm-violet:#5B3E96; --calm-violet-tint:#F1ECF8;
+  --calm-r-card:20px; --calm-r-inner:14px; --calm-r-ctl:12px; --calm-r-pill:999px;
+  --calm-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --calm-shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+  --calm-ease:cubic-bezier(.22,1,.36,1);
+
+  /* page canvas behind a calm screen */
+  
+  .calm{color:var(--calm-ink);font-variant-numeric:tabular-nums}
+  /* surfaces */
+  .calm .calm-card{background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+  .calm .calm-sunk{background:var(--calm-sunk);border-radius:var(--calm-r-inner)}
+  /* buttons */
+  .calm .calm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--calm-r-ctl);font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent;transition:transform .12s var(--calm-ease),background .18s var(--calm-ease),box-shadow .18s var(--calm-ease)}
+  .calm .calm-btn:active{transform:scale(.97)}
+  .calm .calm-btn.primary{background:var(--calm-blue);color:#fff;box-shadow:0 1px 2px rgba(15,54,157,.25)}
+  .calm .calm-btn.primary:hover{background:var(--calm-blue-hover)}
+  .calm .calm-btn.dark{background:var(--calm-ink);color:#fff}
+  .calm .calm-btn.outline{background:#fff;color:var(--calm-ink);border-color:var(--calm-line);box-shadow:0 1px 2px rgba(22,33,46,.04)}
+  .calm .calm-btn.soft{background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-btn.quiet{background:none;color:var(--calm-ink-3);font-weight:400}
+  .calm .calm-btn.danger{background:#fff;color:var(--calm-red);border-color:#F3D3CD}
+  .calm .calm-btn[disabled]{background:var(--calm-line-2);color:var(--calm-ink-4);box-shadow:none;cursor:not-allowed}
+  .calm .calm-icon-btn{width:40px;height:40px;border-radius:var(--calm-r-ctl);display:inline-grid;place-items:center;background:var(--calm-sunk);color:var(--calm-ink-2);border:0}
+  .calm .calm-icon-btn:hover{background:var(--calm-line);color:var(--calm-ink)}
+  /* halo icon: line icon inside a light circle in the meaning colour */
+  .calm .calm-halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-halo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .calm .calm-halo.green{background:var(--calm-green-tint);color:var(--calm-green)}
+  .calm .calm-halo.orange{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+  .calm .calm-halo.red{background:var(--calm-red-tint);color:var(--calm-red)}
+  .calm .calm-halo.violet{background:var(--calm-violet-tint);color:var(--calm-violet)}
+  .calm .calm-halo.grey{background:var(--calm-sunk);color:var(--calm-ink-2)}
+  /* status pill: one word, one colour */
+  .calm .calm-status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--calm-r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--calm-sunk);color:var(--calm-ink-2)}
+  .calm .calm-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .calm .calm-status.blue{background:var(--calm-blue-tint);color:var(--calm-blue)}
+  .calm .calm-status.green{background:var(--calm-green-tint);color:var(--calm-green)}
+  .calm .calm-status.orange{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+  .calm .calm-status.red{background:var(--calm-red-tint);color:var(--calm-red)}
+  /* fields */
+  .calm .calm-input{height:44px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:#fff;padding:0 14px;font:inherit;color:var(--calm-ink)}
+  .calm .calm-input:focus{outline:0;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+  .calm .calm-search{height:44px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);border:1px solid transparent;display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--calm-ink-3)}
+  .calm .calm-search:focus-within{background:#fff;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint)}
+  /* focus */
+  .calm :focus-visible{outline:2px solid var(--calm-orange);outline-offset:2px}
+}
+@media (prefers-reduced-motion:reduce){.calm *{transition:none!important}}
+@media print{.calm .calm-card{box-shadow:none;border:1px solid #ddd}}
+
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD;--c-positive-tint:#E0F5F7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--calm-canvas);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;font-size:14px;line-height:1.6;padding:32px;color:var(--calm-ink)}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1216px;margin:0 auto;display:grid;gap:24px}
+.wrap>*,.cols>*,.row.phones>*,.tiles>*{min-width:0}
+.col{overflow-x:auto}
+.pg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.pg-head h1{font-size:28px;margin:0 0 4px}
+.pg-head p{margin:0;color:var(--calm-ink-2);font-size:16px}
+.row.phones{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:start}
+.phone{margin:0}
+.phone figcaption{font-size:12px;color:var(--calm-ink-3);margin:0 4px;font-weight:700}
+.screen.dim figcaption{color:#fff;position:absolute;top:16px;right:20px}
+.screen{background:var(--calm-canvas);border-radius:32px;padding:16px;min-height:720px;box-shadow:inset 0 0 0 8px #fff,var(--calm-shadow);display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.screen.dim{background:rgba(22,33,46,.32);justify-content:flex-end}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0}
+.bar b{font-size:16px}
+.pad{padding:16px}
+.ring-row{display:flex;gap:16px;align-items:center}
+.ring{--p:60;width:112px;height:112px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--calm-blue) calc(var(--p)*1%),var(--calm-orange-tint) 0)}
+.ring>div{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;line-height:1.2}
+.ring b{font-size:20px}.ring small{font-size:12px;color:var(--calm-ink-3)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;flex:1}
+.legend li{display:flex;align-items:center;gap:8px}.legend b{margin-inline-start:auto}
+.legend .sum{border-top:1px solid var(--calm-line);padding-top:6px;font-weight:700;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.blue{background:var(--calm-blue)}.dot.orange{background:var(--calm-orange)}
+.note{font-size:13px;color:var(--calm-ink-2);margin:12px 0 0}
+.note.warn{color:var(--calm-orange-ink)}
+.btns{display:flex;gap:8px;margin-top:16px}.wide{flex:1}.full{width:100%}
+.list h3,.col h3,.post h3{font-size:16px;margin:0 0 8px}
+.mv{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--calm-line-2)}
+.mv:first-of-type{border-top:0}
+.mv>div{flex:1;min-width:0;display:grid}.mv small{font-size:12px;color:var(--calm-ink-3)}
+.amt{font-weight:700}.amt.out{color:var(--calm-ink)}.amt.in{color:var(--calm-green)}
+.sheet{background:#fff;border-radius:24px 24px 16px 16px;padding:12px 16px 16px;display:grid;gap:8px}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--calm-line);margin:0 auto 4px}
+.sheet-head{display:flex;align-items:center;gap:12px}.sheet-head>div{flex:1;display:grid}.sheet-head small{font-size:12px;color:var(--calm-ink-3)}
+.lbl{font-size:13px;font-weight:700;color:var(--calm-ink-2);margin-top:4px}.lbl em{font-style:normal;color:var(--calm-orange-ink);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--calm-sunk);font-size:13px}
+.chip.on{background:var(--calm-blue);color:#fff;font-weight:700}
+.upload{display:flex;align-items:center;gap:12px;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:10px 12px}
+.upload>div{display:grid}.upload small{font-size:12px;color:var(--calm-ink-3)}
+.hint{font-size:12px;color:var(--calm-ink-2);background:var(--calm-blue-tint);border-radius:var(--calm-r-inner);padding:10px 12px}
+.sheet-foot{display:flex;gap:8px;margin-top:4px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.steps i{height:4px;border-radius:4px;background:var(--calm-line)}.steps i.done{background:var(--calm-blue-soft)}.steps i.now{background:var(--calm-blue)}
+.kicker{font-size:12px;color:var(--calm-ink-3);margin:0}
+.pad h3{font-size:20px;margin:0}
+.den{display:grid;grid-template-columns:1fr auto;gap:4px 12px;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:12px;margin-top:12px;font-size:13px}
+.den b{text-align:left}
+.eq{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px}
+.eq>div{display:grid;text-align:center;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:8px 6px;flex:1;min-width:0}
+.eq small{font-size:12px;color:var(--calm-ink-3);line-height:1.3}.eq b{font-size:16px}
+.eq .ok{background:var(--calm-green-tint)}.eq .ok b{color:var(--calm-green)}
+.eq>span{color:var(--calm-ink-3);font-weight:700}
+.ok-line{font-size:13px;margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.foot{margin-top:auto}
+.desk{padding:24px}
+.desk-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.ttl{display:flex;gap:12px;align-items:center}.ttl h2{font-size:20px;margin:0}.ttl small{font-size:12px;color:var(--calm-ink-3)}
+.head-btns{display:flex;gap:8px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0}
+.tile{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:16px;display:grid;gap:4px;justify-items:start}
+.tile small{font-size:13px;color:var(--calm-ink-2)}.tile b{font-size:28px;line-height:1.2}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:24px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:right;font-size:12px;color:var(--calm-ink-3);font-weight:400;padding:8px;border-bottom:1px solid var(--calm-line)}
+.tbl td{padding:12px 8px;border-bottom:1px solid var(--calm-line-2)}
+.refill{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:16px;display:grid;gap:8px;align-content:start}
+.refill .note{margin:0}
+.opt{display:flex;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid var(--calm-line)}
+.opt i{width:18px;height:18px;border-radius:50%;border:2px solid var(--calm-ink-4);flex:none;margin-top:3px}
+.opt.on{border-color:var(--calm-blue);box-shadow:0 0 0 3px var(--calm-blue-tint)}.opt.on i{border:5px solid var(--calm-blue)}
+.opt>div{display:grid}.opt small{font-size:12px;color:var(--calm-ink-2)}
+.refill-sum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:4px 2px}.muted{color:var(--calm-ink-3);font-weight:400;font-size:13px}
+.post-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.post-grid>div{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:14px;display:grid;gap:4px}
+.post-grid span{font-size:13px;color:var(--calm-ink-2)}
+@media (max-width:900px){
+ body{padding:16px}
+ .row.phones{grid-template-columns:1fr}
+ .tiles{grid-template-columns:repeat(2,1fr)}
+ .cols{grid-template-columns:1fr}
+ .post-grid{grid-template-columns:1fr}
+ .pg-head{flex-direction:column}
+ .pg-head h1{font-size:20px}
+ .head-btns{flex-wrap:wrap}
+ .tbl{font-size:12px}
+ .screen{min-height:0}
+}
+
+.row.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.step{padding:16px;display:flex;gap:12px;align-items:flex-start}
+.step>div{display:grid;gap:4px;min-width:0}.step small{font-size:12px;color:var(--calm-ink-2);line-height:1.7}
+.inv{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-top:20px}
+.inv-txt{flex:1;display:grid;min-width:0}.inv-txt small{font-size:12px;color:var(--calm-ink-2)}
+.lnk{color:var(--calm-blue);font-weight:700;text-decoration:none}
+.tiles.three{grid-template-columns:repeat(3,1fr)}
+.tile.warn b{color:var(--calm-orange-ink)}
+.audit label{display:grid;gap:4px;font-size:12px;color:var(--calm-ink-2)}
+.fld{background:#fff;border:1px solid var(--calm-line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--calm-ink)}
+.fld.filled{border-color:var(--calm-blue);box-shadow:0 0 0 3px var(--calm-blue-tint)}
+.fld em{font-style:normal;font-size:12px;color:var(--calm-blue);margin-inline-start:8px}
+.fld.ph{color:var(--calm-ink-4)}
+.col h3 small{font-size:12px;color:var(--calm-ink-3);font-weight:400}
+.tbl tr.more td{color:var(--calm-ink-3)}
+.audit{display:grid;gap:10px}
+@media (max-width:900px){.row.flow{grid-template-columns:1fr}.tiles.three{grid-template-columns:1fr}}
+</style></head>
+<body class="calm"><div class="wrap">
+<header class="pg-head">
+  <div>
+    <h1>فواتير منصات الحجز من الرسايل — تصوّر</h1>
+    <p>رسالة «اكشف» بالفاتورة الشهرية بتتسجّل لوحدها في «حسابات آخر الشهر» جنب حسابنا للمنصة. مفيش قيد ولا دفع غير بعد المراجعة والاعتماد.</p>
+  </div>
+  <span class="calm-status orange">تصوّر — مستني موافقتك</span>
+</header>
+
+<section class="row flow">
+  <div class="calm-card step"><span class="calm-halo grey"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+    <div><b>١ · الرسالة توصل</b><small>«تم اصدار فاتورة شهر نوفمبر بقيمة 1320 ج.م الدفع والتفاصيل من هنا: ekshef.com/payment.php…»</small></div></div>
+  <div class="calm-card step"><span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+    <div><b>٢ · السيستم يقراها</b><small>المنصة: اكشف · الشهر: نوفمبر 2026 · المبلغ: 1,320 · الرابط. ولو نفس الشهر وصل تاني مايتسجلش مرتين.</small></div></div>
+  <div class="calm-card step"><span class="calm-halo orange"><svg viewBox="0 0 24 24"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>
+    <div><b>٣ · تستنى المراجعة</b><small>تظهر في «حسابات آخر الشهر» ← اكشف، جنب رقمنا والفرق. مفيش قيد لسه.</small></div></div>
+  <div class="calm-card step"><span class="calm-halo green"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+    <div><b>٤ · مراجعة واعتماد ثم سداد</b><small>«مراجعة الفترة» بتفتح والرقم والرابط مكتوبين. يعتمدها شخص تاني، وبعدها «طلب سداد» العادي.</small></div></div>
+</section>
+
+<section class="calm-card desk">
+  <div class="desk-head">
+    <div class="ttl"><span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></span><div><h2>حسابات آخر الشهر — اكشف</h2><small>الحسابات ← الصرف والمستحقات ← حسابات آخر الشهر</small></div></div>
+    <button class="calm-icon-btn" aria-label="رجوع">←</button>
+  </div>
+
+  <div class="inv calm-sunk">
+    <span class="calm-halo orange"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+    <div class="inv-txt"><b>وصلت فاتورة اكشف — نوفمبر 2026</b><small>من رسالة على موبايل المركز · 1 ديسمبر 10:42 ص · <a href="#" class="lnk">فتح الفاتورة على اكشف ↗</a></small></div>
+    <span class="calm-status orange">مستنية مراجعة</span>
+  </div>
+
+  <div class="tiles three">
+    <div class="tile"><small>فاتورتهم</small><b>1,320</b><span class="calm-status">من الرسالة</span></div>
+    <div class="tile"><small>حسابنا (25% من كشوفات اكشف)</small><b>1,350</b><span class="calm-status blue">27 كشف</span></div>
+    <div class="tile warn"><small>الفرق</small><b dir="ltr">−30</b><span class="calm-status green">فاتورتهم أقل</span></div>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+      <h3>الكشوفات اللي حاسبينها</h3>
+      <table class="tbl">
+        <thead><tr><th>اليوم</th><th>الكشف</th><th>بعد الخصم</th><th>25%</th></tr></thead>
+        <tbody>
+          <tr><td>3 نوفمبر</td><td>كشف باطنة</td><td>200</td><td>50</td></tr>
+          <tr><td>5 نوفمبر</td><td>كشف أطفال</td><td>200</td><td>50</td></tr>
+          <tr><td>9 نوفمبر</td><td>كشف جلدية</td><td>250</td><td>62.5</td></tr>
+          <tr class="more"><td colspan="4">+ 24 كشف تاني · المجموع 1,350</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col audit">
+      <h3>مراجعة الفترة <small>(الموجودة — بتفتح مكتوب فيها)</small></h3>
+      <label>الفترة<span class="fld">نوفمبر 2026</span></label>
+      <label>رقمهم (الفاتورة)<span class="fld filled">1,320 <em>من الرسالة</em></span></label>
+      <label>مرجع الفاتورة<span class="fld filled">ekshef · فاتورة نوفمبر <em>الرابط محفوظ</em></span></label>
+      <label>المتفق عليه<span class="fld">1,320</span></label>
+      <label>السبب<span class="fld ph">مثلاً: كشفين اتلغوا عندهم</span></label>
+      <button class="calm-btn primary full">ابعت للاعتماد</button>
+      <p class="note">يعتمدها شخص تاني (المدير المالي / العام / المالك). بعد الاعتماد بس بيتقيّد المستحق، والسداد بعدها بـ«طلب سداد» العادي.</p>
+    </div>
+  </div>
+</section>
+
+<section class="calm-card desk post">
+  <h3>القواعد</h3>
+  <div class="post-grid">
+    <div><b>مفيش قيد من الرسالة</b><span>الرسالة بتتسجّل كـ«فاتورة منصة مستنية مراجعة» بس. القيد زي النهارده: عند اعتماد مراجعة الفترة.</span></div>
+    <div><b>مفيش دفع تلقائي</b><span>السداد بـ«طلب سداد» من المحاسب أو المدير المالي، وموافقة شخص تاني.</span></div>
+    <div><b>مرة واحدة لكل شهر</b><span>نفس المنصة ونفس الشهر = فاتورة واحدة. لو وصلت تاني بنفس المبلغ تتجاهل، ولو بمبلغ مختلف تظهر «اتغيّرت القيمة» للمراجعة.</span></div>
+    <div><b>فيزيتا وكلينيدو</b><span>نفس الطريق لما يبعتوا فواتير بنفس الشكل — بنضيف شكل رسالتهم لما توصل أول رسالة حقيقية.</span></div>
+    <div><b>الاستقبال</b><span>رسالة الفاتورة مش حجز: بتتعلّم «مش حجز» أوتوماتيك ومش بتظهر في «رسايل الحجز».</span></div>
+    <div><b>مين يشوفها</b><span>المحاسب والمدير المالي والمدير العام وإنت. والمدير المالي بيوصله تنبيه «وصلت فاتورة اكشف».</span></div>
+  </div>
+</section>
+</div></body></html>
