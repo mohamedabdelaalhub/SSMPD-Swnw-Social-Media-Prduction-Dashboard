@@ -184,10 +184,18 @@ class UploadServiceTest(StoreTest):
             try:
                 with urllib.request.urlopen(req) as r:return r.status,json.load(r)
             except urllib.error.HTTPError as e:return e.code,json.load(e)
+            except (urllib.error.URLError,ConnectionError) as e:
+                # The server refuses an over-limit body from its Content-Length header without reading it, answers 400 and
+                # closes; a client still sending the big body can see that as a reset / broken pipe instead of the 400
+                # (CI flake 2026-12-07, BrokenPipeError). Both mean «refused»; anything else is still an error.
+                if isinstance(getattr(e,'reason',e),(ConnectionError,OSError)) and not isinstance(e,urllib.error.HTTPError):return 'refused',None
+                raise
+        refused=(400,'refused')
         try:
             code,out=post('/rooms/%s/attachments'%room,payload(PNG+b'1'*200000));self.assertEqual(code,200,out)
-            code,_=post('/rooms/%s/attachments'%room,{'name':'a.png','data':'A'*(uploads.MAX_REQUEST+10)});self.assertEqual(code,400)
-            code,_=post('/rooms',{'title':'x'*30000,'agents':[]});self.assertEqual(code,400)   # other routes keep the 24 KB cap
+            code,_=post('/rooms/%s/attachments'%room,{'name':'a.png','data':'A'*(uploads.MAX_REQUEST+10)});self.assertIn(code,refused)
+            code,_=post('/rooms',{'title':'x'*30000,'agents':[]});self.assertIn(code,refused)   # other routes keep the 24 KB cap
+            code,out=post('/rooms/%s/attachments'%room,payload(PNG+b'2'*1000));self.assertEqual(code,200,out)   # and the server still serves
         finally:server.shutdown();server.server_close()
 
 
@@ -210,9 +218,13 @@ class LongMessageTest(StoreTest):
             try:
                 with urllib.request.urlopen(req) as r:return r.status
             except urllib.error.HTTPError as e:return e.code
+            except (urllib.error.URLError,ConnectionError) as e:   # refused before the body was read (see test_http_body_limits)
+                if isinstance(getattr(e,'reason',e),(ConnectionError,OSError)):return 'refused'
+                raise
         try:
             self.assertEqual(post({'body':'س'*190000,'request_key':'request-5000'}),200)
-            self.assertEqual(post({'body':'س'*200001,'request_key':'request-5001'}),400)
+            self.assertIn(post({'body':'س'*200001,'request_key':'request-5001'}),(400,'refused'))
+            self.assertEqual(post({'body':'بعد الرفض','request_key':'request-5002'}),200)   # the server still serves
         finally:server.shutdown();server.server_close()
 
 
