@@ -1,7 +1,7 @@
 -- Live dry-run for 20261206700000_accounting_corrections.sql («تعديلات الحسابات») — self-contained: the migration body verbatim
 -- (without begin/commit), then the whole cycle with REAL roles (a reception user, Mariam = accountant, the financial manager, the general
--- manager, the owner; customer service if one is active) on two real live visits, then ROLLBACK. Inside the transaction only: visit B is
--- moved 40 days back (for the 30-day rule) and visit A's doctor is «paid» what he is owed (for the deduction from his next payout).
+-- manager, the owner; customer service if one is active) on two real live visits, then ROLLBACK. Inside the transaction only: visit B's
+-- visit / invoice dates are moved 40 days back (for the 30-day rule) and visit A's doctor is «paid» what he is owed (for the deduction from his next payout).
 -- Nothing stays: reports, requests, postings, source change and the fixture edits are all rolled back.
 begin;
 set local lock_timeout = '5s';
@@ -525,7 +525,7 @@ begin
    order by a.starts_at desc limit 1;
   if invA is null or invB is null then raise exception 'no suitable live visits for the check'; end if;
   insert into ac_result values ('00 fixtures', true, 'A ' || apA || ' fee ' || feeA || ' / B ' || apB);
-  update clinic_reception.appointments set starts_at = starts_at - interval '40 days' where id = apB;
+  -- (the appointment itself is not moved: clinic_reception.appointments_respect_gap; the 30-day rule of a service correction reads the visit / invoice)
   update clinic_reception.visits set opened_at = opened_at - interval '40 days' where id = visB;
   update clinic_reception.invoices set created_at = created_at - interval '40 days' where id = invB;
 
@@ -564,10 +564,10 @@ begin
     perform set_config('request.jwt.claims', jsonb_build_object('sub', cs_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', cs_u::text, true);
     begin
       x := public.clinic_reception_source_fix(ws, 'request', jsonb_build_object('appointment_id', apB, 'source', 'phone', 'reason', 'تجربة خدمة العملاء'));
-      insert into ac_result values ('06 customer service source_fix still allowed, > 30 days flagged', (select needs_owner from clinic_reception.source_fixes where id = (x->>'id')::uuid), x::text);
+      insert into ac_result values ('06 customer service source_fix still allowed, age recorded', (select age_days is not null and needs_owner = (age_days > 30) from clinic_reception.source_fixes where id = (x->>'id')::uuid), x::text);
       delete from clinic_reception.audit where entity_id = apB and action = 'source_fix_requested';
       delete from clinic_reception.source_fixes where id = (x->>'id')::uuid;
-    exception when others then insert into ac_result values ('06 customer service source_fix still allowed, > 30 days flagged', sqlerrm like '%نفس المصدر%', sqlerrm); end;
+    exception when others then insert into ac_result values ('06 customer service source_fix still allowed, age recorded', sqlerrm like '%نفس المصدر%', sqlerrm); end;
   else insert into ac_result values ('06 customer service source_fix still allowed', true, 'no active customer service account — skipped'); end if;
 
   -- 07 Mariam: list / context / impact / prepare (settle required when the patient gets money back)
