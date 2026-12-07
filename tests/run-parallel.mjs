@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runParallel, jobCount } from '../scripts/run-parallel.mjs';
+import { runParallel, jobCount, brief } from '../scripts/run-parallel.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'run-parallel-'));
 const w = (name, body) => { writeFileSync(join(dir, name), body); return name; };
@@ -54,6 +54,11 @@ try {
   const l5 = [];
   const r5 = await runParallel(['flaky.cjs'], { cwd: dir, jobs: 1, retry: true, log: l => l5.push(l) });
   assert.deepEqual(r5.passed, ['flaky.cjs']); assert.ok(l5.some(l => l.startsWith('RETRY-PASS flaky.cjs')));
+
+  // the line that says what failed is shown even after many passing lines
+  const many = Array.from({ length: 30 }, (_, i) => '✓ step ' + i).join('\n') + '\n❌ FAIL: the real reason\n    at x (y.js:1:1)';
+  assert.ok(brief(many).includes('❌ FAIL: the real reason') && !brief(many).includes('    at x'), 'failure lines first');
+  assert.ok(brief('a\nb').includes('a'), 'no failure line: the start of the output');
 
   assert.equal(jobCount({ TEST_JOBS: '1' }), 1, 'TEST_JOBS=1 = the old one-by-one order');
   assert.ok(jobCount({}) >= 1);

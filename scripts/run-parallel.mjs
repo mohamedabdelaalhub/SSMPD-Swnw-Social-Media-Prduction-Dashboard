@@ -41,7 +41,14 @@ function runOne(file, cwd, timeoutMs) {
   });
 }
 
-const brief = out => out.split('\n').filter(l => !/^\s+at /.test(l)).slice(0, 12).join('\n');
+// A failing file's output, shortened for the log: the lines that say what failed come first (main 8e4ece12,
+// 2026-12-07: the first 12 lines were all «✓ …» and the «❌ FAIL» line was cut off), then the start of the output.
+export const brief = out => {
+  const lines = out.split('\n').filter(l => l.trim() && !/^\s+at /.test(l) && !/^Could not load link/.test(l));
+  const bad = lines.filter(l => /❌|\bFAIL\b|Error\b|ERR_|UNHANDLED|timed out|not ok\b|expected|actual:/i.test(l));
+  const rest = lines.filter(l => !bad.includes(l));
+  return [...bad.slice(0, 20), ...(bad.length ? ['  … first lines of the output:'] : []), ...rest.slice(0, 8)].join('\n');
+};
 
 // known: { 'tests/x.cjs': 'why it fails on main' } → reported as KNOWN-FAIL, never counted, never retried.
 // runKnown (the full suite, scripts/run-tests.mjs): a known file is still RUN once; failing = KNOWN-FAIL as above, passing
