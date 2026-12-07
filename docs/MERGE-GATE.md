@@ -19,7 +19,7 @@
    ولو check لسه شغال، الحالة «مستني». ولو check وقع، الحالة أحمر، إلا لو المسار التاني لسه ممكن يخضر.
 
 ## الأمان
-- الـworkflow بيشتغل بـ`pull_request_target` و`workflow_run` و`issues`، وده معناه إن النسخة اللي بتشتغل هي اللي على `main` دايماً، مش النسخة اللي جوه الـPR. وكمان بيعمل checkout لـ`main` بس، ومابيشغّلش كود من الـPR خالص. فالـPR مايقدرش يغيّر طريقة الحكم عليه.
+- الـworkflow بيشتغل بـ`workflow_run` و`issues` بس، وده معناه إن النسخة اللي بتشتغل هي اللي على `main` دايماً، مش النسخة اللي جوه الـPR. الـlabel والـpush بيوصلوله عن طريق `merge-gate-trigger.yml`، وده workflow فاضي على `pull_request` مابيعملش حاجة غير إنه يخلص. اتعمل كده لإن GitHub بيقفل `pull_request_target` على الريبوهات الـpublic من الأول (startup_failure يوم 2026-12-07). وكمان بيعمل checkout لـ`main` بس، ومابيشغّلش كود من الـPR خالص. فالـPR مايقدرش يغيّر طريقة الحكم عليه.
 - الـruleset (`docs/merge-gate-ruleset.json`) بيطلب `merge-gate` قبل أي دمج على `main`، ومابيغيّرش أي حاجة تانية.
   - **bypass للـadmin** (المالك والشات الرئيسي) للطوارئ، **من خلال PR بس** (`pull_request`).
   - **bypass لـGitHub Actions** (التطبيق 15368)، عشان «Stamp versions» يقدر يعمل push للـcommit بتاعه على `main`.

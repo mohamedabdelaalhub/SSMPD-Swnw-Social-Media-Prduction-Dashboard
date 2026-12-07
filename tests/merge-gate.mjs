@@ -43,7 +43,12 @@ assert.ok(d({}).description.length <= 140);
 
 // the workflow: runs main's copy only, never merges, posts the status the ruleset requires
 const yml = readFileSync(new URL('../.github/workflows/merge-gate.yml', import.meta.url), 'utf8');
-assert.ok(/pull_request_target:/.test(yml) && !/^\s+pull_request:/m.test(yml), 'pull_request_target (main\'s workflow), not pull_request');
+assert.ok(!/^\s+pull_request(_target)?:/m.test(yml), 'no pull_request / pull_request_target: only events that run main\'s copy (pull_request_target is blocked on public repos)');
+assert.ok(/workflows: \[Tests, Fast lane, Merge gate trigger\]/.test(yml), 'woken by the tests and by label / push events (through the trigger workflow)');
+const trig = readFileSync(new URL('../.github/workflows/merge-gate-trigger.yml', import.meta.url), 'utf8');
+assert.ok(/^name: Merge gate trigger$/m.test(trig) && /permissions: \{\}/.test(trig), 'the trigger has no permissions');
+assert.ok(!/uses:|checkout|GITHUB_TOKEN|statuses/.test(trig), 'the trigger runs nothing: it only finishes');
+assert.ok(/types: \[opened, reopened, synchronize, labeled, unlabeled\]/.test(trig));
 assert.ok(/ref: \$\{\{ github\.event\.repository\.default_branch \}\}/.test(yml), 'checks out main only');
 assert.ok(!/head\.sha|head_ref|pull_request\.head/.test(yml.replace(/workflow_run\.head_sha/g, '')), 'never checks out PR code');
 assert.ok(!/merge_method|pulls\/[^\s]*\/merge|gh pr merge|contents: write/.test(yml), 'the workflow never merges');
