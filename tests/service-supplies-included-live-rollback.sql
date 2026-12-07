@@ -1,7 +1,9 @@
 -- Live dry-run (rolled back) of 20261206650000_service_supplies_included.sql: the migration body verbatim, then on the LIVE workspace:
---   0. INFO (not a check): how many active services have supplies that will now be CHARGED by default («غير شاملة»), and how many items;
---   1. an accountant lists the services and marks a real service with supplies «شاملة»; a PLAIN reception account is refused;
---   2. the rule on that service's real items: «غير شاملة» → billed when the item has a sale price; «شاملة» → the item's own flag;
+--   0. INFO (not a check): how many items have a sale price and are not «يتحاسب على المريض» (billed by default from now on whenever
+--      they are given with a «غير شاملة» service), and how many services have components today;
+--   1. an accountant lists the services and marks a real active service «شاملة»; a PLAIN reception account is refused;
+--   2. the rule with that service and a real priced item that is not «يتحاسب على المريض» (no component list needed):
+--      «غير شاملة» → billed; «شاملة» → the item's own flag (not billed);
 --   3. a real not-yet-executed order (if any): PLAIN reception asks «شاملة», cannot approve; the inbox lists it for a financial manager,
 --      who approves → that order (and only it) counts as «شاملة».
 -- Nothing stays: ROLLBACK at the end.
@@ -260,13 +262,10 @@ declare ws uuid; rec_admin uuid; rec_uid uuid; acc_admin uuid; acc_uid uuid; fin
   n_svc int; n_items int; b_before boolean; b_after boolean; it record; rq uuid; ib jsonb;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
-  -- 0) info: services whose supplies are charged from now on (no exception set) and the items behind them
-  select count(distinct s.id), count(distinct (x->>'item_id')) into n_svc, n_items
-    from clinic_reception.services s cross join lateral jsonb_array_elements(coalesce(s.bom, '[]'::jsonb)) x
-    join clinic_reception.items i on i.id = (x->>'item_id')::uuid
-   where s.workspace_id = ws and s.active and coalesce(i.sale_price, 0) > 0 and not coalesce(i.patient_billable, false)
-     and not exists (select 1 from clinic_reception.service_billing b where b.service_id = s.id and b.item_id = i.id);
-  insert into ssi values ('0 INFO newly charged by default', true, n_svc || ' services · ' || n_items || ' items (were included at cost, now billed at sale price until the accounts mark the service «شاملة»)');
+  -- 0) info
+  select count(*) into n_items from clinic_reception.items i where i.workspace_id = ws and coalesce(i.sale_price, 0) > 0 and not coalesce(i.patient_billable, false);
+  select count(*) into n_svc from clinic_reception.services s where s.workspace_id = ws and s.active and jsonb_array_length(coalesce(s.bom, '[]'::jsonb)) > 0;
+  insert into ssi values ('0 INFO', true, n_items || ' priced items not «يتحاسب على المريض» (billed by default with a «غير شاملة» service) · ' || n_svc || ' services with components today');
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
   select xr_a.id, xr_a.user_id into rec_admin, rec_uid
     from public.admins xr_a
@@ -283,15 +282,14 @@ begin
   select xr_f.id, xr_f.user_id into fin_admin, fin_uid from public.admins xr_f where xr_f.active and xr_f.role = 'financial_manager' and xr_f.user_id is not null and xr_f.id <> rec_admin
    order by xr_f.created_at, xr_f.id limit 1;
   if acc_admin is null or fin_admin is null then raise exception 'no accountant / financial manager to test with'; end if;
-  -- a real service with supplies that have a sale price
-  select s.id, s.name into sv from clinic_reception.services s
-   where s.workspace_id = ws and s.active and exists (select 1 from jsonb_array_elements(coalesce(s.bom, '[]'::jsonb)) x join clinic_reception.items i on i.id = (x->>'item_id')::uuid
-                                                      where coalesce(i.sale_price, 0) > 0)
-   order by s.name limit 1;
-  if sv.id is null then raise exception 'no service with priced supplies to test with'; end if;
-  select i.id, i.name, i.sale_price, i.patient_billable into it from clinic_reception.services s cross join lateral jsonb_array_elements(coalesce(s.bom, '[]'::jsonb)) x
-    join clinic_reception.items i on i.id = (x->>'item_id')::uuid where s.id = sv.id and coalesce(i.sale_price, 0) > 0
-     and not exists (select 1 from clinic_reception.service_billing b where b.service_id = s.id and b.item_id = i.id) limit 1;
+  -- a real active service and a real priced item that is not «يتحاسب على المريض» and has no per-service exception with it
+  select s.id, s.name into sv from clinic_reception.services s where s.workspace_id = ws and s.active and not s.supplies_included order by s.name limit 1;
+  if sv.id is null then raise exception 'no active service to test with'; end if;
+  select i.id, i.name, i.sale_price, i.patient_billable into it from clinic_reception.items i
+   where i.workspace_id = ws and coalesce(i.sale_price, 0) > 0 and not coalesce(i.patient_billable, false)
+     and not exists (select 1 from clinic_reception.service_billing b where b.service_id = sv.id and b.item_id = i.id)
+   order by i.name limit 1;
+  if it.id is null then raise exception 'no priced item to test with'; end if;
   b_before := clinic_reception.item_billable(sv.id, it.id);
 
   -- 1) reception refused; the accountant marks it «شاملة»

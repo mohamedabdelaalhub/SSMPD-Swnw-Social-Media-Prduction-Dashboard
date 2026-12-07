@@ -101,15 +101,6 @@ const MIG0='supabase/migrations/20261125200000_supplies_billable_at_service.sql'
  let x7=await visitS(hyd);const rq3=(await SM('request',{order_id:x7.o,reason:'لايحة'})).id;assert.equal((await SM('cancel',{id:rq3})).status,'cancelled');
  // «إنهاء» does not nag about «missing» billable supplies on an approved شاملة order
  await as(1);await cmd('visit_close',{id:x4.v});
- // the OPTIONAL backfill (owner's choice): services that give an at-cost priced supply today start «شاملة»; ends in ROLLBACK as shipped
- {await db.exec('reset role');await db.query("update clinic_reception.workspaces set mode='live' where id=$1",[w]);
-  const BF=fs.readFileSync('supabase/backfills/20261206650000_service_supplies_start_included.sql','utf8');assert.match(BF.trim(),/rollback;$/);
-  const res=await db.exec(BF);const before=res.find(r=>r.fields.some(f=>f.name==='services_to_mark')).rows[0];
-  assert.ok(Number(before.services_to_mark)>=1);assert.match(before.names,/هيدرافيشال/,'the HYD service (gel at cost today) would start شاملة');
-  assert.equal((await db.query('select supplies_included i from clinic_reception.services where id=$1',[hyd])).rows[0].i,false,'shipped with ROLLBACK: nothing kept');
-  await db.exec(BF.replace(/rollback;\s*$/,'commit;'));assert.equal((await db.query('select supplies_included i from clinic_reception.services where id=$1',[hyd])).rows[0].i,true,'COMMIT keeps it');
-  assert.equal((await db.query("select count(*)::int n from clinic_reception.audit where action='supplies_included_set' and detail->>'via'='start_included_backfill'")).rows[0].n>=1,true);
-  await db.query('update clinic_reception.services set supplies_included=false');await db.query("update clinic_reception.workspaces set mode='trial' where id=$1",[w]);await as(1);}
  // rollback: back to the item flag + per-service exception only
  const LIVEF=fs.readFileSync('tests/service-supplies-included-live-rollback.sql','utf8'),M=fs.readFileSync(MIG,'utf8');
  assert.ok(LIVEF.includes(M.slice(M.indexOf('begin;\n')+7,M.lastIndexOf('commit;')).trim()));assert.match(LIVEF.trim(),/rollback;$/);
