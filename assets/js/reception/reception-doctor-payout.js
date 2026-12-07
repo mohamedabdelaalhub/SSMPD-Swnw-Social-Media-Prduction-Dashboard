@@ -73,7 +73,11 @@
   function invoiceTable(list) {
     if (!list || !list.length) return '<p class="dp-muted">مفيش حالات مستحقة دلوقتي.</p>';
     return '<table class="dp-table"><thead><tr><th>الحالة</th><th>التاريخ</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th></tr></thead><tbody>' + list.map(function (i) {
-      return "<tr><td>" + esc(i.description) + ' <small class="dp-muted">' + esc(i.reference) + "</small></td><td>" + esc(when(i.created_at)) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong></td></tr>";
+      /* owner 2026-12-07 «ادوس على اسم الحالة يطلع لي تفاصيلها»: the case name + RX open «تفاصيل الحجز» (reception-case-details.js) */
+      var rxNo = /^RX-(\d+)$/.exec(String(i.reference || "")), CD = w.SSMPDCaseDetails;
+      var name = esc(i.description) + ' <small class="dp-muted">' + esc(i.reference) + "</small>";
+      if (CD && (i.invoice_id || rxNo)) name = CD.link('data-case-invoice="' + esc(i.invoice_id || "") + '" data-case-no="' + esc(rxNo ? rxNo[1] : "") + '" data-case-at="' + esc(i.created_at || "") + '"', name);
+      return "<tr><td>" + name + "</td><td>" + esc(when(i.created_at)) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong></td></tr>";
     }).join("") + "</tbody></table>";
   }
   function stateLine(r) {
