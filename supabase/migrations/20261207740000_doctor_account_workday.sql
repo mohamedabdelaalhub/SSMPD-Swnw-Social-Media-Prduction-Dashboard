@@ -96,7 +96,7 @@ end $$;
 -- adds the work-day keys to each case of an array (a case keeps every key it had)
 create function clinic_finance.workday_cases(p_list jsonb) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select case when jsonb_typeof(p_list) <> 'array' then p_list else coalesce((
+  select case when jsonb_typeof(p_list) is distinct from 'array' then p_list else coalesce((
     select jsonb_agg(case when jsonb_typeof(e) = 'object' and nullif(e->>'invoice_id', '') is not null
                           then e || clinic_finance.workday_case((e->>'invoice_id')::uuid)
                           else e end order by n)
@@ -106,7 +106,7 @@ $$;
 -- adds the work-day keys to a payout object and to its cases
 create function clinic_finance.workday_payout_json(p jsonb) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select case when jsonb_typeof(p) <> 'object' or nullif(p->>'id', '') is null then p
+  select case when jsonb_typeof(p) is distinct from 'object' or nullif(p->>'id', '') is null then p
     else p || clinic_finance.workday_payout((p->>'id')::uuid)
            || case when jsonb_typeof(p->'invoices') = 'array' then jsonb_build_object('invoices', clinic_finance.workday_cases(p->'invoices')) else '{}'::jsonb end end
 $$;
@@ -123,7 +123,7 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare out jsonb; me uuid; ws uuid; wf date; wt date; today date; opened timestamptz; list jsonb;
 begin
   out := clinic_finance.doctor_payout_before_workday(p_action, p_payload, p_token);   -- every access check and every amount first
-  if jsonb_typeof(out) <> 'object' then return out; end if;
+  if jsonb_typeof(out) is distinct from 'object' then return out; end if;   -- not an object (null, array, scalar): unchanged
   if p_action = 'detail' then
     begin
       wf := nullif(p_payload->>'work_from', '')::date;
@@ -137,15 +137,15 @@ begin
     select s.opened_at into opened from clinic_reception.shifts s
      where s.workspace_id = ws and s.cashier_id = me and s.status = 'open' order by s.opened_at desc limit 1;
     today := clinic_reception.business_day(coalesce(opened, now()));
-    list := clinic_finance.workday_cases(coalesce(out->'invoices', '[]'::jsonb));
-    list := coalesce((select jsonb_agg(e || jsonb_build_object('in_range', wf is null or ((e->>'work_day')::date between wf and wt)) order by n)
+    list := case when jsonb_typeof(out->'invoices') = 'array' then clinic_finance.workday_cases(out->'invoices') else '[]'::jsonb end;
+    list := coalesce((select jsonb_agg(case when jsonb_typeof(e) = 'object' then e || jsonb_build_object('in_range', wf is null or e->>'work_day' is null or ((e->>'work_day')::date between wf and wt)) else e end order by n)
                         from jsonb_array_elements(list) with ordinality t(e, n)), '[]'::jsonb);
-    out := out || jsonb_build_object('invoices', list, 'work_today', today, 'work_from', wf, 'work_to', wt,
+    out := out || case when jsonb_typeof(out->'invoices') = 'array' then jsonb_build_object('invoices', list) else '{}'::jsonb end || jsonb_build_object('work_today', today, 'work_from', wf, 'work_to', wt,
       'work_days', coalesce((select jsonb_agg(jsonb_build_object('day', d.day, 'count', d.n, 'fee', d.fee, 'owners', d.owners, 'in_range', d.in_range) order by d.day desc)
          from (select (e->>'work_day')::date as day, count(*) as n, sum(coalesce((e->>'fee')::numeric, 0)) as fee,
                       coalesce(jsonb_agg(distinct e->'shift_owner') filter (where e->>'shift_owner' is not null), '[]'::jsonb) as owners,
                       bool_and((e->>'in_range')::boolean) as in_range
-                 from jsonb_array_elements(list) e where e->>'work_day' is not null group by 1) d), '[]'::jsonb));
+                 from jsonb_array_elements(list) e where jsonb_typeof(e) = 'object' and e->>'work_day' is not null group by 1) d), '[]'::jsonb));
     if jsonb_typeof(out->'payouts') = 'array' then
       out := jsonb_set(out, '{payouts}', coalesce((select jsonb_agg(clinic_finance.workday_payout_json(e) order by n)
                from jsonb_array_elements(out->'payouts') with ordinality t(e, n)), '[]'::jsonb));

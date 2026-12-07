@@ -45,6 +45,15 @@ const INV = { a: U(31), late: U(32), past: U(33), noshift: U(34), fin: U(35) };
     begin
       if (select role from public.admins where id = public.my_admin_id()) is distinct from 'reception' and (select role from public.admins where id = public.my_admin_id()) is distinct from 'accountant' then
         raise exception 'حساب الطبيب متاح للاستقبال والحسابات بس' using errcode = '42501'; end if;
+      -- other answer shapes (the accountant's answer on live was not the reception one): passed through, never an error
+      if p_payload->>'shape' = 'null' then return null; elsif p_payload->>'shape' = 'array' then return '[1, {"a": 2}]'::jsonb;
+      elsif p_payload->>'shape' = 'string' then return '"x"'::jsonb;
+      elsif p_payload->>'shape' = 'odd' then return jsonb_build_object('state', 'nothing', 'payable', 0, 'invoices', jsonb_build_object('a', 1), 'payouts', '"x"'::jsonb);
+      elsif p_payload->>'shape' = 'mixed' then return jsonb_build_object('payable', 5, 'invoices', jsonb_build_array('x', 3, null, jsonb_build_object('fee', 5), jsonb_build_object('invoice_id', '${INV.a}', 'fee', 200)),
+        'payouts', jsonb_build_array('y', jsonb_build_object('gross', 1), jsonb_build_object('id', '${U(41)}', 'gross', 500, 'invoices', 'z')));
+      elsif p_payload->>'shape' = 'nolists' then return jsonb_build_object('state', 'unlinked', 'name', 'x');
+      end if;
+      if p_action = 'pending_list' and p_payload->>'shape' = 'items' then return jsonb_build_object('approver', false, 'items', jsonb_build_array('q', null)); end if;
       if p_action = 'detail' then return jsonb_build_object('state', 'ready', 'payable', 1930, 'held', 300, 'paid_today', 500, 'name', 'د. هالة',
         'invoices', jsonb_build_array(
           jsonb_build_object('invoice_id', '${INV.a}', 'reference', 'RX-5101', 'fee', 200, 'amount', 400, 'created_at', '2026-12-05T16:20:00Z'),
@@ -118,6 +127,18 @@ const INV = { a: U(31), late: U(32), past: U(33), noshift: U(34), fin: U(35) };
   const pl = await call(ACC, 'pending_list', {});
   assert.equal(pl.items[0].shift_owner, 'mahmoud@x'); assert.equal(pl.items[0].gross, 500);
   assert.deepEqual(await call(REC, 'request', { x: 1 }), { ok: 'request' }, 'other actions unchanged');
+  // any other answer shape passes through without an error (live dry-run 2026-12-07: «cannot call jsonb_each on a non-object»)
+  for (const who of [ACC, REC]) {
+    assert.equal(await call(who, 'detail', { workspace_id: WS, shape: 'null' }), null);
+    assert.deepEqual(await call(who, 'detail', { workspace_id: WS, shape: 'array' }), [1, { a: 2 }]);
+    assert.equal(await call(who, 'detail', { workspace_id: WS, shape: 'string' }), 'x');
+    const odd = await call(who, 'detail', { workspace_id: WS, shape: 'odd' }); assert.deepEqual(odd.invoices, { a: 1 }); assert.equal(odd.payouts, 'x'); assert.deepEqual(odd.work_days, []);
+    const mixed = await call(who, 'detail', { workspace_id: WS, shape: 'mixed' });
+    assert.deepEqual(mixed.invoices.slice(0, 3), ['x', 3, null]); assert.equal(mixed.invoices[3].fee, 5); assert.equal(mixed.invoices[4].shift_owner, 'زينة');
+    assert.equal(mixed.payouts[0], 'y'); assert.deepEqual(mixed.payouts[1], { gross: 1 }); assert.equal(mixed.payouts[2].invoices, 'z'); assert.equal(mixed.payouts[2].shift_owner, 'mahmoud@x');
+    const nl = await call(who, 'detail', { workspace_id: WS, shape: 'nolists' }); assert.equal(nl.invoices, undefined); assert.equal(nl.state, 'unlinked'); assert.ok(nl.work_today);
+    assert.deepEqual((await call(who, 'pending_list', { shape: 'items' })).items, ['q', null]);
+  }
   await assert.rejects(() => call(CS, 'detail', { workspace_id: WS }), /متاح للاستقبال والحسابات بس/);
   await assert.rejects(() => as(null, `select public.clinic_reception_doctor_payout('detail', '{}'::jsonb, null)`), /permission denied/);
 

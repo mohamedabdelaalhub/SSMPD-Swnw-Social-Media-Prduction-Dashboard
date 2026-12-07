@@ -27,18 +27,21 @@ begin
    order by xr_a.created_at, xr_a.id
    limit 1;
   if rec_admin is null then raise exception 'no plain reception account to test with'; end if;
-  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'customer_service', signed in, no privileged extra role
+  -- plain-admin pick (docs/LIVE-TESTS.md), widened: there is no plain customer_service login on live, so ANY active signed-in account
+  -- whose role AND extra roles give no access to this screen (money_scope() = 'none': not super / GM / FM / accountant / reception)
   select xr_a.id, xr_a.user_id into cs_admin, cs_uid
     from public.admins xr_a
-   where xr_a.active and xr_a.role = 'customer_service' and xr_a.user_id is not null
+   where xr_a.active and xr_a.user_id is not null
+     and xr_a.role not in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception')
      and not exists (select 1 from public.admin_extra_roles xr_e
                       where xr_e.admin_id = xr_a.id
                         and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception'))
-   order by xr_a.created_at, xr_a.id
+   order by (xr_a.role in ('customer_service','page_manager','designer','approver')) desc, xr_a.created_at, xr_a.id
    limit 1;
+  if cs_admin is null then raise exception 'no account without access to «حساب الطبيب» to test the refusal with'; end if;
   select xr_a.id, xr_a.user_id into acc_admin, acc_uid from public.admins xr_a
    where xr_a.active and xr_a.role = 'accountant' and xr_a.user_id is not null order by xr_a.created_at, xr_a.id limit 1;
-  insert into wd_people values ('reception', rec_admin, rec_uid), ('accountant', acc_admin, acc_uid), ('customer_service', cs_admin, cs_uid);
+  insert into wd_people values ('reception', rec_admin, rec_uid), ('accountant', acc_admin, acc_uid), ('no_access', cs_admin, cs_uid);
   select pr.id into prov from clinic_reception.providers pr
    where pr.workspace_id = ws and pr.active and pr.doctor_key is not null
    order by (select count(*) from clinic_finance.desk_payable(pr.doctor_key)) desc,
@@ -46,8 +49,8 @@ begin
    limit 1;
   perform set_config('wd_live.ws', coalesce(ws::text, ''), true); perform set_config('wd_live.prov', coalesce(prov::text, ''), true);
   insert into wd_res(step, expected, actual, ok) values ('fixture', 'live workspace + plain reception + accountant + a linked doctor',
-    coalesce(ws::text, 'no ws') || ' / ' || coalesce(rec_admin::text, '-') || ' / ' || coalesce(acc_admin::text, 'no accountant') || ' / ' || coalesce(cs_admin::text, 'no customer service') || ' / ' || coalesce(prov::text, 'no doctor'),
-    ws is not null and rec_admin is not null and acc_admin is not null and prov is not null);
+    coalesce(ws::text, 'no ws') || ' / ' || coalesce(rec_admin::text, '-') || ' / ' || coalesce(acc_admin::text, 'no accountant') || ' / ' || coalesce(cs_admin::text, 'no account without access') || ' / ' || coalesce(prov::text, 'no doctor'),
+    ws is not null and rec_admin is not null and acc_admin is not null and cs_admin is not null and prov is not null);
 end
 $p$;
 create or replace function pg_temp.wd_call(p_phase text, p_who text, p_call text, p_payload jsonb) returns void language plpgsql as $probe$
@@ -74,7 +77,7 @@ begin
   perform pg_temp.wd_call(p_phase, 'reception', 'detail', base);
   perform pg_temp.wd_call(p_phase, 'accountant', 'detail', base);
   perform pg_temp.wd_call(p_phase, 'accountant', 'pending_list', '{}'::jsonb);
-  perform pg_temp.wd_call(p_phase, 'customer_service', 'detail', base);
+  perform pg_temp.wd_call(p_phase, 'no_access', 'detail', base);
 end
 $probe2$;
 create temp table wd_money(phase text, payable numeric, held numeric, cases int, fee numeric);
@@ -162,7 +165,7 @@ end $$;
 -- adds the work-day keys to each case of an array (a case keeps every key it had)
 create function clinic_finance.workday_cases(p_list jsonb) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select case when jsonb_typeof(p_list) <> 'array' then p_list else coalesce((
+  select case when jsonb_typeof(p_list) is distinct from 'array' then p_list else coalesce((
     select jsonb_agg(case when jsonb_typeof(e) = 'object' and nullif(e->>'invoice_id', '') is not null
                           then e || clinic_finance.workday_case((e->>'invoice_id')::uuid)
                           else e end order by n)
@@ -172,7 +175,7 @@ $$;
 -- adds the work-day keys to a payout object and to its cases
 create function clinic_finance.workday_payout_json(p jsonb) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select case when jsonb_typeof(p) <> 'object' or nullif(p->>'id', '') is null then p
+  select case when jsonb_typeof(p) is distinct from 'object' or nullif(p->>'id', '') is null then p
     else p || clinic_finance.workday_payout((p->>'id')::uuid)
            || case when jsonb_typeof(p->'invoices') = 'array' then jsonb_build_object('invoices', clinic_finance.workday_cases(p->'invoices')) else '{}'::jsonb end end
 $$;
@@ -189,7 +192,7 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare out jsonb; me uuid; ws uuid; wf date; wt date; today date; opened timestamptz; list jsonb;
 begin
   out := clinic_finance.doctor_payout_before_workday(p_action, p_payload, p_token);   -- every access check and every amount first
-  if jsonb_typeof(out) <> 'object' then return out; end if;
+  if jsonb_typeof(out) is distinct from 'object' then return out; end if;   -- not an object (null, array, scalar): unchanged
   if p_action = 'detail' then
     begin
       wf := nullif(p_payload->>'work_from', '')::date;
@@ -203,15 +206,15 @@ begin
     select s.opened_at into opened from clinic_reception.shifts s
      where s.workspace_id = ws and s.cashier_id = me and s.status = 'open' order by s.opened_at desc limit 1;
     today := clinic_reception.business_day(coalesce(opened, now()));
-    list := clinic_finance.workday_cases(coalesce(out->'invoices', '[]'::jsonb));
-    list := coalesce((select jsonb_agg(e || jsonb_build_object('in_range', wf is null or ((e->>'work_day')::date between wf and wt)) order by n)
+    list := case when jsonb_typeof(out->'invoices') = 'array' then clinic_finance.workday_cases(out->'invoices') else '[]'::jsonb end;
+    list := coalesce((select jsonb_agg(case when jsonb_typeof(e) = 'object' then e || jsonb_build_object('in_range', wf is null or e->>'work_day' is null or ((e->>'work_day')::date between wf and wt)) else e end order by n)
                         from jsonb_array_elements(list) with ordinality t(e, n)), '[]'::jsonb);
-    out := out || jsonb_build_object('invoices', list, 'work_today', today, 'work_from', wf, 'work_to', wt,
+    out := out || case when jsonb_typeof(out->'invoices') = 'array' then jsonb_build_object('invoices', list) else '{}'::jsonb end || jsonb_build_object('work_today', today, 'work_from', wf, 'work_to', wt,
       'work_days', coalesce((select jsonb_agg(jsonb_build_object('day', d.day, 'count', d.n, 'fee', d.fee, 'owners', d.owners, 'in_range', d.in_range) order by d.day desc)
          from (select (e->>'work_day')::date as day, count(*) as n, sum(coalesce((e->>'fee')::numeric, 0)) as fee,
                       coalesce(jsonb_agg(distinct e->'shift_owner') filter (where e->>'shift_owner' is not null), '[]'::jsonb) as owners,
                       bool_and((e->>'in_range')::boolean) as in_range
-                 from jsonb_array_elements(list) e where e->>'work_day' is not null group by 1) d), '[]'::jsonb));
+                 from jsonb_array_elements(list) e where jsonb_typeof(e) = 'object' and e->>'work_day' is not null group by 1) d), '[]'::jsonb));
     if jsonb_typeof(out->'payouts') = 'array' then
       out := jsonb_set(out, '{payouts}', coalesce((select jsonb_agg(clinic_finance.workday_payout_json(e) order by n)
                from jsonb_array_elements(out->'payouts') with ordinality t(e, n)), '[]'::jsonb));
@@ -297,15 +300,23 @@ begin
     insert into wd_res(step, expected, actual, ok) select 'filter from > to', 'refused', status || ' ' || coalesce(val::text, ''), status like 'error%' from wd_calls where phase = 'filter-bad';
   exception when others then insert into wd_res(step, expected, actual, ok) values ('filter', 'no error', sqlerrm, false);
   end;
-  -- 4) a role without access is refused (before and after)
+  -- 4) a role without access to the screen is refused (before and after) — never skipped
   insert into wd_res(step, expected, actual, ok)
-  select 'customer service detail (' || phase || ')', 'error 42501', status, case when status = 'no account' then null else status = 'error 42501' end
-    from wd_calls where who = 'customer_service' order by phase;
+  select 'no-access role (' || coalesce((select a.role from public.admins a join wd_people pp on pp.admin_id = a.id where pp.label = 'no_access'), '?') || ') detail (' || ph.phase || ')',
+         'error 42501 (money_scope = none)', coalesce(c.status, 'not called') || ' ' || coalesce(c.val::text, ''), coalesce(c.status = 'error 42501', false)
+    from (values ('before'), ('after')) ph(phase) left join wd_calls c on c.who = 'no_access' and c.phase = ph.phase and c.call = 'detail';
   -- 5) money identical before and after
-  for x in select to_jsonb(c) c from wd_calls c where phase = 'after' and who <> 'customer_service' loop
+  for x in select to_jsonb(c) c from wd_calls c where phase = 'after' and who <> 'no_access' loop
     select val into b from wd_calls where phase = 'before' and who = x->>'who' and call = x->>'call';
     y := x->'val';
     begin
+      if x->>'status' <> 'ok' or jsonb_typeof(y) is distinct from 'object' or jsonb_typeof(b) is distinct from 'object' then
+        -- not an object answer (e.g. the account has no reception access to this workspace): the same answer before and after
+        ok_all := x->>'status' = (select status from wd_calls where phase = 'before' and who = x->>'who' and call = x->>'call') and y is not distinct from b;
+        insert into wd_res(step, expected, actual, ok) values ('money ' || (x->>'who') || ' ' || (x->>'call'), 'same answer before / after (not an object: ' || coalesce(jsonb_typeof(y), 'null') || ')',
+          (x->>'status') || ' / before ' || coalesce((select status from wd_calls where phase = 'before' and who = x->>'who' and call = x->>'call'), '-') || ' ' || left(coalesce(y::text, ''), 80), coalesce(ok_all, false));
+        continue;
+      end if;
       if x->>'call' = 'detail' then
         ok_all := (y->'payable') = (b->'payable') and (y->'held') = (b->'held') and (y->'paid_today') = (b->'paid_today') and (y->'state') = (b->'state')
           and (select coalesce(jsonb_agg(jsonb_build_object('id', e->'invoice_id', 'fee', e->'fee', 'amount', e->'amount', 'ref', e->'reference') order by n2), '[]') from jsonb_array_elements(y->'invoices') with ordinality t(e, n2))
