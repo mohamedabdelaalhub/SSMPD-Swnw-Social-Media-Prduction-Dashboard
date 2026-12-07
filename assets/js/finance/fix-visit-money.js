@@ -22,6 +22,8 @@
     var c = client(); if (!c) return Promise.reject(new Error('مفيش اتصال'));
     return Promise.resolve(c.rpc(name, args)).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r ? r.data : null; });
   }
+  /* owner 2026-12-06 (1أ, mig 20261206700000): «تصحيح مبلغ إيصال» is filed by the accounts — a reception-only login reports it with «في غلطة» */
+  function recOnly() { return !!(w.SSMPDErrorReport && w.SSMPDErrorReport.receptionOnly()); }
   function request(ws, payload) { return rpc('clinic_reception_command', { p_workspace: ws, p_action: 'request', p_payload: payload, p_token: uuid() }); }
   function css() {
     if (d.getElementById('fvm-css')) return;
@@ -237,11 +239,11 @@
       if (!host.isConnected || !ctx || !(ctx.receipts || []).length) return null;
       host.hidden = false;
       host.innerHTML = '<div class="fvm" data-fvm><p class="fvm-t">غلط في الفلوس؟ اختار اللي حصل:</p>' +
-        '<button type="button" class="fvm-opt" data-fvm-opt="amount"><span><b>المبلغ اللي اتحصّل اتكتب غلط</b><small>كتبت في الإيصال رقم غير اللي المريض دفعه فعلاً</small></span><em>←</em></button>' +
+        (recOnly() ? '' : '<button type="button" class="fvm-opt" data-fvm-opt="amount"><span><b>المبلغ اللي اتحصّل اتكتب غلط</b><small>كتبت في الإيصال رقم غير اللي المريض دفعه فعلاً</small></span><em>←</em></button>') +
         '<button type="button" class="fvm-opt" data-fvm-opt="price"><span><b>الخدمة اتسجلت غلط / بسعر غلط</b><small>الخدمة نفسها أو سعرها مش الصح، والمريض دفع خلاص</small></span><em>←</em></button>' +
         '<button type="button" class="fvm-opt" data-fvm-opt="refund"><span><b>رجّعت فلوس لمريض</b><small>المريض أخد فلوس منك من الدرج</small></span><em>←</em></button></div>';
       var again = function () { mount(host, appointmentId, ws); };
-      host.querySelector('[data-fvm-opt="amount"]').onclick = function () { amountWrong(ctx, ws, again); };
+      var amountBtn = host.querySelector('[data-fvm-opt="amount"]'); if (amountBtn) amountBtn.onclick = function () { amountWrong(ctx, ws, again); };
       host.querySelector('[data-fvm-opt="price"]').onclick = function () { priceWrong(ctx, ws, again); };
       host.querySelector('[data-fvm-opt="refund"]').onclick = function () { refund(ctx, ws, again); };
       return ctx;
@@ -249,6 +251,6 @@
   }
   /* «زراير المريض» → «تصليح خدمة أو سعر» opens the same three windows from its own «إيه اللي غلط؟» list (one context fetch). */
   function context(appointmentId, ws) { return rpc('clinic_reception_receipt_fix_context', { p_workspace: ws, p_appointment: appointmentId }); }
-  function choose(kind, ctx, ws, done) { return kind === 'amount' ? amountWrong(ctx, ws, done) : kind === 'price' ? priceWrong(ctx, ws, done) : kind === 'refund' ? refund(ctx, ws, done) : null; }
+  function choose(kind, ctx, ws, done) { return kind === 'amount' && !recOnly() ? amountWrong(ctx, ws, done) : kind === 'price' ? priceWrong(ctx, ws, done) : kind === 'refund' ? refund(ctx, ws, done) : null; }
   w.SSMPDFixVisitMoney = { mount: mount, context: context, choose: choose, _t: { amountWrong: amountWrong, priceWrong: priceWrong, refund: refund } };
 })(window, document);
