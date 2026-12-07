@@ -1,12 +1,12 @@
 -- Live dry-run for 20261205410000_dept_net_month_cs.sql (needs 20261205380000 + HR 20261205400000 applied). ONE transaction ending in ROLLBACK.
 -- Checks, for this month and the previous one, that customer_service revenue = Σ HR's staff_metric_actual_revenue('cs_revenue') over CS people (role or extra role),
--- and that the other departments did not move. Expected VERDICT: PASS (5/5).
+-- that CS is indicative only (owner 2026-12-07: not in the center, not in the overhead split, net = revenue), and that the other
+-- departments' revenue did not move. Expected VERDICT: PASS (13/13).
 begin;
 create temp table cs_res(n serial, step text, ok boolean, detail text);
 create temp table cs_before as select 'this' m, * from clinic_finance.dept_net_month(clinic_reception.business_day(now()))
   union all select 'prev', * from clinic_finance.dept_net_month((date_trunc('month', clinic_reception.business_day(now())) - interval '1 day')::date);
 -- >>> migration body >>>
-
 do $$ begin
   if to_regprocedure('clinic_finance.dept_net_month(date)') is null then raise exception 'طبّق 20261205380000 الأول'; end if;
   if to_regprocedure('clinic_reception.lead_sourced(uuid)') is null then raise exception 'طبّق ملف الموارد البشرية 20261205400000 الأول (lead_sourced)'; end if;
@@ -63,10 +63,8 @@ begin
      and public.staff_target_dept(coalesce(o.performed_by, o.executed_by)) = 'nursing';
   -- customer service (owner 2026-12-05 «الحجز من الليد يتحسب لخدمة العملاء»): lead-sourced collections credited to a CS person (HR's rule)
   insert into dnm_rows
-  select 'customer_service', r.collected, r.doctor, r.referral + r.platform,
-         coalesce(least(r.collected / nullif(i.amount, 0), 1) * (select c.supplies from clinic_finance.order_direct_costs(i.order_id) c), 0)
+  select 'customer_service', r.collected, 0, 0, 0
     from clinic_reception.lead_revenue_rows(m0, t) r left join public.leads l on l.id = r.lead_id
-    left join clinic_reception.invoices i on i.id = r.invoice_id
    where clinic_reception.lead_sourced(r.appointment_id) and clinic_reception.lead_cs_responsible(r.appointment_id, r.lead_id) is not null;
   -- overhead: every expense line of the month not already counted per order
   select coalesce(sum(l.debit - l.credit), 0) into oh
@@ -78,18 +76,20 @@ begin
                                       (select f.amount from clinic_finance.monthly_fixed_overhead f where f.month_key = 'default'), 0)
                              * ((t - m0 + 1)::numeric / (m1 - m0 + 1)), 2));
   end if;
-  select coalesce(sum(x.revenue), 0) into tot from dnm_rows x;
+  select coalesce(sum(x.revenue), 0) into tot from dnm_rows x where x.dept <> 'customer_service';   -- CS is indicative (owner 2026-12-07)
   return query
   with d as (select x.dept, round(coalesce(sum(x.revenue), 0), 2) rev, round(coalesce(sum(x.fees), 0), 2) fe, round(coalesce(sum(x.cuts), 0), 2) cu, round(coalesce(sum(x.supplies), 0), 2) su
                from (select unnest(array['reception', 'nursing', 'customer_service']) dept, 0::numeric revenue, 0::numeric fees, 0::numeric cuts, 0::numeric supplies
                      union all select * from dnm_rows) x group by x.dept),
-  s as (select d.*, case when tot > 0 then round(oh * d.rev / tot, 2) else 0 end oh_share from d)
+  s as (select d.*, case when d.dept <> 'customer_service' and tot > 0 then round(oh * d.rev / tot, 2) else 0 end oh_share from d)
   select s.dept, s.rev, s.fe, s.cu, s.su, s.oh_share, s.rev - s.fe - s.cu - s.su - s.oh_share, prov, round(oh, 2), m0, t from s
   union all
-  select 'center', sum(s.rev), sum(s.fe), sum(s.cu), sum(s.su), sum(s.oh_share), sum(s.rev - s.fe - s.cu - s.su - s.oh_share), prov, round(oh, 2), m0, t from s
+  select 'center', sum(s.rev), sum(s.fe), sum(s.cu), sum(s.su), sum(s.oh_share), sum(s.rev - s.fe - s.cu - s.su - s.oh_share), prov, round(oh, 2), m0, t
+    from s where s.dept <> 'customer_service'
   order by 1;
 end $$;
 revoke all on function clinic_finance.dept_net_month(date) from public, anon, authenticated;
+
 
 -- <<< migration body <<<
 create temp table cs_after as select 'this' m, * from clinic_finance.dept_net_month(clinic_reception.business_day(now()))
@@ -106,9 +106,24 @@ do $t$ declare mm text; f date; t date; exp numeric; got numeric; begin
     insert into cs_res(step, ok, detail) values (mm || ': CS revenue = HR cs_revenue exactly', got = exp, got || ' / ' || exp);
     insert into cs_res(step, ok, detail) select mm || ': reception + nursing unchanged', bool_and(a.revenue = b.revenue), ''
       from cs_after a join cs_before b on b.m = a.m and b.dept = a.dept where a.m = mm and a.dept in ('reception', 'nursing');
+    -- owner 2026-12-07: CS is indicative — not in the center, not in the overhead split, no costs, net = revenue
+    insert into cs_res(step, ok, detail) select mm || ': center = reception + nursing (CS not added)',
+      c.revenue = r.revenue + n.revenue and c.net = r.net + n.net and c.overhead_share = r.overhead_share + n.overhead_share,
+      'center ' || c.revenue || ' = ' || r.revenue || ' + ' || n.revenue || ' (CS ' || s.revenue || ' indicative)'
+      from cs_after c, cs_after r, cs_after n, cs_after s where c.m = mm and r.m = mm and n.m = mm and s.m = mm
+       and c.dept = 'center' and r.dept = 'reception' and n.dept = 'nursing' and s.dept = 'customer_service';
+    insert into cs_res(step, ok, detail) select mm || ': CS indicative — no costs, no overhead, net = revenue',
+      s.performer_fees = 0 and s.cuts = 0 and s.supplies = 0 and s.overhead_share = 0 and s.net = s.revenue, s.revenue::text
+      from cs_after s where s.m = mm and s.dept = 'customer_service';
+    insert into cs_res(step, ok, detail) select mm || ': the whole overhead is split on reception + nursing only',
+      abs(c.overhead_share - c.overhead_total) <= 0.05 or c.revenue = 0, c.overhead_share || ' / ' || c.overhead_total
+      from cs_after c where c.m = mm and c.dept = 'center';
+    insert into cs_res(step, ok, detail) select mm || ': center revenue unchanged by the CS rule (= before without CS)',
+      a.revenue = (select sum(b.revenue) from cs_before b where b.m = mm and b.dept in ('reception', 'nursing')), a.revenue::text
+      from cs_after a where a.m = mm and a.dept = 'center';
   end loop;
   insert into cs_res(step, ok, detail) values ('lead_cs_responsible closed to clients', not has_function_privilege('authenticated', 'clinic_reception.lead_cs_responsible(uuid,uuid)', 'execute'), '');
 end $t$;
 select n, step, ok, detail from cs_res order by n;
-select case when bool_and(ok) and count(*) = 5 then 'VERDICT: PASS' else 'VERDICT: FAIL' end || ' (' || count(*) filter (where ok) || '/' || count(*) || ')' verdict from cs_res;
+select case when bool_and(ok) and count(*) = 13 then 'VERDICT: PASS' else 'VERDICT: FAIL' end || ' (' || count(*) filter (where ok) || '/' || count(*) || ')' verdict from cs_res;
 rollback;

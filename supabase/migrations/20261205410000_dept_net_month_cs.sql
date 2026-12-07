@@ -3,6 +3,10 @@
 -- and clinic_reception.lead_cs_responsible(appointment, lead) is not null — booked_by if CS, else the last real CS attempt before the booking,
 -- else assigned_to if CS, else nobody. lead_cs_responsible is shipped here with the IDENTICAL body HR ships (create or replace; HR's rollback no longer
 -- drops it), so the order of the two files does not matter. Everything else of dept_net_month is unchanged (columns too).
+-- Owner 2026-12-07 («الارقام بتاعت خدمة العملاء دي ملهاش علاقة بالحسابات، دي ارقام استرشادية عشان اعرف مين شغال ودخل كام، ولو في تارجت في
+-- خدمة العملاء يطلع له فلوس عليه … الاصل في الحسابات هو الريسبشن والتحصيل من الريسبشن»): the customer_service row is INDICATIVE only —
+-- revenue = HR's cs_revenue, no costs, no overhead share, net = revenue (so HR's net / revenue ratio for a CS target is 1); it is NOT added to
+-- the 'center' row and NOT part of the overhead split (the same money is already in reception's collections — never counted twice).
 -- Needs 20261205380000 (dept_net_month) and clinic_reception.lead_sourced (HR #1153). Rollback restores the 20261205380000 body.
 begin;
 do $$ begin
@@ -61,10 +65,8 @@ begin
      and public.staff_target_dept(coalesce(o.performed_by, o.executed_by)) = 'nursing';
   -- customer service (owner 2026-12-05 «الحجز من الليد يتحسب لخدمة العملاء»): lead-sourced collections credited to a CS person (HR's rule)
   insert into dnm_rows
-  select 'customer_service', r.collected, r.doctor, r.referral + r.platform,
-         coalesce(least(r.collected / nullif(i.amount, 0), 1) * (select c.supplies from clinic_finance.order_direct_costs(i.order_id) c), 0)
+  select 'customer_service', r.collected, 0, 0, 0
     from clinic_reception.lead_revenue_rows(m0, t) r left join public.leads l on l.id = r.lead_id
-    left join clinic_reception.invoices i on i.id = r.invoice_id
    where clinic_reception.lead_sourced(r.appointment_id) and clinic_reception.lead_cs_responsible(r.appointment_id, r.lead_id) is not null;
   -- overhead: every expense line of the month not already counted per order
   select coalesce(sum(l.debit - l.credit), 0) into oh
@@ -76,15 +78,16 @@ begin
                                       (select f.amount from clinic_finance.monthly_fixed_overhead f where f.month_key = 'default'), 0)
                              * ((t - m0 + 1)::numeric / (m1 - m0 + 1)), 2));
   end if;
-  select coalesce(sum(x.revenue), 0) into tot from dnm_rows x;
+  select coalesce(sum(x.revenue), 0) into tot from dnm_rows x where x.dept <> 'customer_service';   -- CS is indicative (owner 2026-12-07)
   return query
   with d as (select x.dept, round(coalesce(sum(x.revenue), 0), 2) rev, round(coalesce(sum(x.fees), 0), 2) fe, round(coalesce(sum(x.cuts), 0), 2) cu, round(coalesce(sum(x.supplies), 0), 2) su
                from (select unnest(array['reception', 'nursing', 'customer_service']) dept, 0::numeric revenue, 0::numeric fees, 0::numeric cuts, 0::numeric supplies
                      union all select * from dnm_rows) x group by x.dept),
-  s as (select d.*, case when tot > 0 then round(oh * d.rev / tot, 2) else 0 end oh_share from d)
+  s as (select d.*, case when d.dept <> 'customer_service' and tot > 0 then round(oh * d.rev / tot, 2) else 0 end oh_share from d)
   select s.dept, s.rev, s.fe, s.cu, s.su, s.oh_share, s.rev - s.fe - s.cu - s.su - s.oh_share, prov, round(oh, 2), m0, t from s
   union all
-  select 'center', sum(s.rev), sum(s.fe), sum(s.cu), sum(s.su), sum(s.oh_share), sum(s.rev - s.fe - s.cu - s.su - s.oh_share), prov, round(oh, 2), m0, t from s
+  select 'center', sum(s.rev), sum(s.fe), sum(s.cu), sum(s.su), sum(s.oh_share), sum(s.rev - s.fe - s.cu - s.su - s.oh_share), prov, round(oh, 2), m0, t
+    from s where s.dept <> 'customer_service'
   order by 1;
 end $$;
 revoke all on function clinic_finance.dept_net_month(date) from public, anon, authenticated;
