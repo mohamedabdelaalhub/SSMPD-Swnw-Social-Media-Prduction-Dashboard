@@ -3,6 +3,7 @@
 ```json
 {
   "cover": true,
+  "letterhead": "swnw",
   "meta": {
     "doc_title": "PDF/Word document title",
     "kicker": "optional small orange label above the title (only if the owner gave one)",
@@ -27,6 +28,8 @@
 ```
 
 Notes
+- `letterhead`: `"swnw"` (default, عيادات سونو) or `"naqaha"` (شركة دار النقاهة الطبية). Same style either way; only the letterhead image changes.
+- Section options: `"title": ""` = no heading; `"break_before": true` = start on a new page.
 - Consecutive `bullet` blocks form one list. `split` is exactly two highlighted cards (blue then orange). `table` accepts any number of columns (first column is the bold row label).
 - Keep Arabic text as given (including «» quotes and Latin terms); do not add diacritics or change digits.
 - `meta.title` is split on the first " — ": the first part becomes the big blue cover title, the second the orange line.
