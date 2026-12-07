@@ -2,7 +2,8 @@
 // The fast-lane rules (scripts/fast-lane.mjs, docs/FAST-LANE.md): only small UI fixes qualify; anything touching money,
 // auth/roles, the data layer, migrations, server code, CI or adding a database write goes to the normal lane.
 import assert from 'node:assert/strict';
-import { classify, relatedTests, untestedJs, MAX_FILES } from '../scripts/fast-lane.mjs';
+import { classify, relatedTests, untestedJs, MAX_FILES, MAX_TEST_SECONDS, estimateSeconds } from '../scripts/fast-lane.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const yes = (files, added = []) => assert.equal(classify(files, added).fast, true, files.join(', ') + ' should be fast: ' + classify(files, added).reasons);
 const no = (files, added = [], why) => { const v = classify(files, added); assert.equal(v.fast, false, files.join(', ') + ' must NOT be fast'); if (why) assert.ok(v.reasons.some(r => r.includes(why)), v.reasons.join(' | ')); };
@@ -39,4 +40,15 @@ assert.deepEqual(untestedJs(['assets/js/approvals-banner.js', 'tests/approvals-b
 assert.deepEqual(untestedJs(['assets/js/approvals-banner.js'], rd), ['assets/js/approvals-banner.js']);
 assert.deepEqual(untestedJs(['assets/js/approvals-banner.js', 'tests/other.cjs'], rd), ['assets/js/approvals-banner.js']);
 assert.deepEqual(untestedJs(['assets/js/dashboard-help-data.js', 'assets/css/x.css'], rd), [], 'help text and CSS do not need a new test');
+// Size by expected time, not by count (2026-12-07): every related test still runs; only the cap changed.
+const pw = "require('playwright')", dom = "require('jsdom')";
+assert.equal(estimateSeconds([pw, pw, dom, dom]), (6 + 6 + 1 + 1) / 4);
+assert.ok(estimateSeconds(Array(56).fill(dom)) <= MAX_TEST_SECONDS, 'many quick jsdom tests stay in the fast lane');
+assert.ok(estimateSeconds(Array(100).fill(pw)) > MAX_TEST_SECONDS, 'a change that needs 100 browser tests is too broad');
+// the real case that started this: reception-workspace.js (one file, many quick tests) fits
+const all = ['test', 'tests'].flatMap(d => readdirSync(new URL('../' + d, import.meta.url)).filter(f => /\.(cjs|mjs|js)$/.test(f)).map(f => d + '/' + f));
+const rd2 = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const rw = relatedTests(['assets/js/reception/reception-workspace.js'], all, rd2).map(rd2).filter(t => t.split('\n', 1)[0].trim() !== '// ci:fast');
+assert.ok(rw.length > 40, 'reception-workspace.js has more than 40 related tests (' + rw.length + ')');
+assert.ok(estimateSeconds(rw) <= MAX_TEST_SECONDS, 'reception-workspace.js related tests fit the fast lane: ' + estimateSeconds(rw) + 's');
 console.log('fast-lane-rules: OK');

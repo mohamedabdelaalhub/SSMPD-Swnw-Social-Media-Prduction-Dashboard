@@ -8,13 +8,15 @@
 //   2. no changed path matches DENIED_NAME (money, auth/roles/permissions, database layer, config);
 //   3. no ADDED line in a changed assets/js file calls the database to write or a server function
 //      (.rpc( .insert( .update( .upsert( .delete( ) — reading screens stay fast, new writes do not;
-//   4. at most MAX_FILES changed files and at most MAX_TESTS related tests (a broad change is not "small");
+//   4. at most MAX_FILES changed files, and its related tests (every one of them runs) fit in MAX_TEST_SECONDS at 4 at
+//      a time, estimated per file by weightOf (2026-12-07: was «at most 40 related tests», which sent a one-line fix in
+//      reception-workspace.js — 56 related tests, ~35s of work — to the full suite; the tests run are the same);
 //   5. accuracy first (owner: «الدقة أهم شيء في شغلنا»): every changed screen JS file (help text files excepted) is
 //      covered by a test file ADDED or CHANGED in the same PR that names it — speed comes from less waiting, never
 //      from less checking. Rules 9-12 of CLAUDE.md still apply in full (docs/FAST-LANE.md).
 // Anything else → normal lane (full suite before merge). The verdict and every reason are printed.
 import { execFileSync } from 'node:child_process';
-import { runParallel } from './run-parallel.mjs';
+import { runParallel, weightOf } from './run-parallel.mjs';
 import { readdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
@@ -33,7 +35,10 @@ export const ALLOWED = [
 export const DENIED_NAME = /(^|\/)(auth|roles|db|config|supabase|app)\.js$|finance|treasury|payroll|cash|ledger|accounting|invoice|payment|refund|salary|wallet|money|billing|collect|drawer|custody|advance|debt|credit|price|permission|grant|access|security|patient-portal|portal-auth/i;
 export const WRITE_CALL = /\.(rpc|insert|update|upsert|delete)\s*\(/;
 export const MAX_FILES = 15;
-export const MAX_TESTS = 40;
+// The related tests (not counting "// ci:fast" ones, which always run) must fit in this many seconds at FAST_JOBS at a time.
+export const MAX_TEST_SECONDS = 120;
+export const FAST_JOBS = 4;   // GitHub's ubuntu-24.04 runner
+export const estimateSeconds = texts => texts.reduce((s, t) => s + weightOf(t), 0) / FAST_JOBS;
 
 export function classify(files, addedJsLines) {
   const reasons = [];
@@ -92,9 +97,11 @@ if (isMain) {
   for (const f of untestedJs(files, t => readFileSync(join(root, t), 'utf8')))
     { verdict.fast = false; verdict.reasons.push('no test added or changed in this PR covers ' + f + ' (a fast PR must add/update a test that names it)'); }
   const tests = relatedTests(files, listTests(), f => readFileSync(join(root, f), 'utf8'));
-  const marked = tests.filter(t => readFileSync(join(root, t), 'utf8').split('\n', 1)[0].trim() === '// ci:fast').length;
-  if (tests.length - marked > MAX_TESTS) {
-    verdict.fast = false; verdict.reasons.push(`more than ${MAX_TESTS} related tests: the change is too broad for the fast lane`);
+  const related = tests.map(t => readFileSync(join(root, t), 'utf8')).filter(t => t.split('\n', 1)[0].trim() !== '// ci:fast');
+  const est = estimateSeconds(related);
+  console.log(`Related tests (not ci:fast): ${related.length}, about ${Math.round(est)}s at ${FAST_JOBS} at a time (max ${MAX_TEST_SECONDS}s)`);
+  if (est > MAX_TEST_SECONDS) {
+    verdict.fast = false; verdict.reasons.push(`related tests need about ${Math.round(est)}s (max ${MAX_TEST_SECONDS}s at ${FAST_JOBS} at a time): the change is too broad for the fast lane`);
   }
   console.log('Changed files (' + files.length + '):\n  ' + files.join('\n  '));
   console.log('\nFAST LANE: ' + (verdict.fast ? 'YES' : 'NO'));

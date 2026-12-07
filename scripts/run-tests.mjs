@@ -1,8 +1,9 @@
-// Runs every automated test in test/ and tests/ and prints one summary line per file.
+// Runs every automated test in test/ and tests/ (N at a time, TEST_JOBS=1 = one by one) and prints one line per file.
 // Used by `npm test` and by the GitHub "Tests" workflow on every pull request.
-import { readdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runParallel, jobCount, weightOf } from './run-parallel.mjs';
+export { weightOf };
 
 const root = new URL('..', import.meta.url).pathname;
 const skip = new Set([]);
@@ -24,15 +25,28 @@ const files = ['test', 'tests'].flatMap(dir =>
     .filter(f => !f.startsWith('.') && /\.(cjs|mjs|js)$/.test(f) && !skip.has(f))
     .map(f => join(dir, f)));
 
-// Sharding (CI runs the suite as N parallel jobs): TEST_SHARD="i/n" (1-based) keeps every n-th file of the sorted list,
-// starting at the i-th. The n shards together are exactly the full list — no file is dropped (owner rule 11);
-// tests/test-shards.cjs proves it. Without TEST_SHARD everything runs, as before.
-export function shardOf(all, spec) {
+// Sharding (CI runs the suite as N parallel jobs): TEST_SHARD="i/n" (1-based). The files are spread by their expected
+// time, not by count (2026-12-07: by count, one shard took 720s while another took 500s): heaviest first, each to the
+// shard with the least time so far (ties → the lower shard). The weight comes from the file itself (weightOf), so there
+// is no shared timings file to conflict on. The n shards together are exactly the full list — no file is dropped (owner
+// rule 11); tests/test-shards.mjs proves it. Without TEST_SHARD everything runs, as before.
+// weightOf (scripts/run-parallel.mjs) gives each file's expected seconds from what it loads.
+const fileWeight = f => { try { return weightOf(readFileSync(join(root, f), 'utf8')); } catch { return 2; } };
+export function shardOf(all, spec, weight = fileWeight) {
   if (!spec) return all;
   const m = /^(\d+)\/(\d+)$/.exec(String(spec).trim());
   if (!m || +m[1] < 1 || +m[1] > +m[2]) throw new Error('TEST_SHARD must look like "2/6", got: ' + spec);
   const i = +m[1] - 1, n = +m[2];
-  return all.filter((_, k) => k % n === i);
+  const w = new Map(all.map(f => [f, weight(f)]));
+  const order = all.slice().sort((a, b) => w.get(b) - w.get(a) || (a < b ? -1 : a > b ? 1 : 0));
+  const load = Array(n).fill(0), mine = new Set();
+  for (const f of order) {
+    let k = 0;
+    for (let j = 1; j < n; j++) if (load[j] < load[k]) k = j;
+    load[k] += w.get(f);
+    if (k === i) mine.add(f);
+  }
+  return all.filter(f => mine.has(f));
 }
 export const allTestFiles = () => files.slice().sort();
 // Module scope (scripts/test-scope.mjs, a PR that touches one module): TEST_LIST is a JSON array of the module's tests
@@ -52,21 +66,14 @@ if (!isMain) { /* imported by a test: list helpers only */ } else {
 if (process.env.TEST_LIST) console.log('module scope (scripts/test-scope.mjs): ' + scoped.length + ' of ' + files.length + ' test files');
 if (process.env.TEST_SHARD) console.log('shard ' + process.env.TEST_SHARD + ': ' + selected.length + ' of ' + scoped.length + ' test files');
 
-let failed = [], knownFailing = [];
-for (const file of selected) {
-  const exec = () => spawnSync(process.execPath, [file], { cwd: root, encoding: 'utf8', timeout: 180000 });
-  let run = exec();
-  // browser tests can time out on a busy machine: one retry before calling it a failure
-  if (run.status !== 0 && !known[file]) run = exec();
-  const ok = run.status === 0;
-  if (!ok && known[file]) { console.log('KNOWN-FAIL ' + file + ' - ' + known[file]); knownFailing.push(file); continue; }
-  if (ok && known[file]) { console.log('FAIL ' + file + ' - now passes: remove it from the known list in scripts/run-tests.mjs'); failed.push(file); continue; }
-  console.log((ok ? 'PASS ' : 'FAIL ') + file);
-  if (!ok) {
-    failed.push(file);
-    console.log(((run.stderr || '') + (run.stdout || '')).split('\n').filter(l => !/^\s+at /.test(l)).slice(0, 12).join('\n'));
-  }
-}
+// N files at a time (scripts/run-parallel.mjs; TEST_JOBS, else the CPU count — 4 on GitHub's runner; TEST_JOBS=1 = one by
+// one, as before 2026-12-07). Same checks as the old loop: every file runs, one retry for a failing file (browser tests
+// can time out on a busy machine), known failures are still run and reported, and a known file that passes fails the run.
+// Heaviest files start first so a long one does not start last.
+const w = new Map(selected.map(f => [f, fileWeight(f)]));
+const queue = selected.slice().sort((a, b) => w.get(b) - w.get(a) || (a < b ? -1 : 1));
+console.log('running ' + jobCount() + ' at a time');
+const { failed, known: knownFailing } = await runParallel(queue, { cwd: root, retry: true, known, runKnown: true });
 console.log(`\n${selected.length - failed.length - knownFailing.length}/${selected.length} test files passed, ${knownFailing.length} known failures (documented), ${failed.length} new failures.`);
 if (failed.length) process.exit(1);
 }

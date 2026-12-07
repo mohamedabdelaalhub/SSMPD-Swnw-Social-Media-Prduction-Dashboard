@@ -43,6 +43,18 @@ try {
   const r3 = await runParallel(['hang.cjs'], { cwd: dir, jobs: 1, retry: false, timeoutMs: 500, log: () => {} });
   assert.deepEqual(r3.failed, ['hang.cjs']);
 
+  // runKnown (the full suite): a known file is still run; failing → KNOWN-FAIL, passing → a failure (remove it from the list)
+  w('fixed.cjs', 'process.exit(0);');
+  const l4 = [];
+  const r4 = await runParallel(['known.cjs', 'fixed.cjs'], { cwd: dir, jobs: 2, runKnown: true, known: { 'known.cjs': 'why', 'fixed.cjs': 'why' }, log: l => l4.push(l) });
+  assert.deepEqual(r4.known, ['known.cjs']); assert.deepEqual(r4.failed, ['fixed.cjs']);
+  assert.ok(l4.some(l => l.includes('fixed.cjs') && l.includes('now passes')));
+  // a test that passes only on the retry is named in the log (to be fixed in its own PR), and still counts as passed
+  rmSync(join(dir, 'flaky.count'));
+  const l5 = [];
+  const r5 = await runParallel(['flaky.cjs'], { cwd: dir, jobs: 1, retry: true, log: l => l5.push(l) });
+  assert.deepEqual(r5.passed, ['flaky.cjs']); assert.ok(l5.some(l => l.startsWith('RETRY-PASS flaky.cjs')));
+
   assert.equal(jobCount({ TEST_JOBS: '1' }), 1, 'TEST_JOBS=1 = the old one-by-one order');
   assert.ok(jobCount({}) >= 1);
   console.log('run-parallel: OK (' + ms + 'ms for 4×0.7s at 4 at a time)');
