@@ -1,0 +1,177 @@
+-- Booking inside a Messenger / Instagram conversation (owner 2026-12-07 «موافق على شكل المساعد وحجز ماسنجر», mockup
+-- docs/ui-references/mockups/messenger-booking.html). Contract agreed with the WhatsApp-agent chat (option A, main chat 7):
+--   the agent books on Masa exactly like WhatsApp (or booking-fallback when Masa is down); the booking reaches reception through
+--   the existing auto-book queue (booking-sync-ingest → auto_book_enqueue → auto_book_one). Then the agent calls
+--   public.clinic_reception_social_booking_link (service role, through the clinic-reception-agent edge allowlist) with the
+--   conversation: channel, conversation id, transcript, last customer message.
+-- What this adds:
+--   clinic_reception.social_booking_links  one row per agent booking request (booking_request_id), attached to its external booking
+--                                          as soon as that exists (on the call, or by trigger when it arrives later).
+--   the call runs the SAME auto-book step right away for a pending booking (system account, same chain as the 5-minute cron), so a
+--   clear booking (known file, free slot, known service) is answered 'confirmed' in the same call and is on «تشغيل اليوم»;
+--   anything unclear stays in the auto-book review for reception ('waiting_reception').
+--   public.clinic_reception_social_links  reception: list (badge ماسنجر / إنستجرام, status, the conversation, Meta's 24-hour window)
+--                                          and «تمت المتابعة».
+-- No message is sent from here; prices / discounts / medical words are the agent's rules. Rollback:
+-- supabase/rollbacks/20261207710000_social_booking_link.rollback.sql
+do $$ begin
+  if to_regclass('clinic_reception.external_bookings') is null or to_regprocedure('clinic_reception.auto_book_one(uuid)') is null then
+    raise exception 'طبّق الحجز التلقائي (20261120130000) الأول'; end if;
+  if to_regclass('clinic_reception.social_booking_links') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+end $$;
+
+create table clinic_reception.social_booking_links (
+  booking_request_id text primary key check (length(booking_request_id) between 1 and 200),
+  channel text not null check (channel in ('messenger', 'instagram')),
+  conversation_id text not null check (length(conversation_id) between 3 and 120),
+  official_booking_id text check (official_booking_id is null or length(official_booking_id) <= 200),
+  customer_name text check (customer_name is null or length(customer_name) <= 180),
+  phone text check (phone is null or length(phone) <= 40),
+  for_whom text check (for_whom is null or for_whom in ('self', 'child', 'other')),
+  transcript jsonb not null default '[]' check (jsonb_typeof(transcript) = 'array' and octet_length(transcript::text) <= 60000),
+  last_customer_message_at timestamptz,
+  external_booking_id uuid references clinic_reception.external_bookings(id),
+  followed_up_by uuid references public.admins(id),
+  followed_up_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index social_booking_links_eb_idx on clinic_reception.social_booking_links (external_booking_id);
+create index social_booking_links_created_idx on clinic_reception.social_booking_links (created_at desc);
+alter table clinic_reception.social_booking_links enable row level security;
+revoke all on clinic_reception.social_booking_links from public, anon, authenticated;
+
+-- the external booking of a link: the agent's request id (= external_id for agent / fallback bookings) or the Masa booking number
+create function clinic_reception.social_link_booking(p_request text, p_official text) returns uuid
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select b.id from clinic_reception.external_bookings b
+   where b.external_id = p_request or (p_official is not null and (b.official_booking_id = p_official or b.external_id = p_official))
+   order by (b.state in ('booked', 'merged')) desc, b.updated_at desc limit 1
+$$;
+revoke all on function clinic_reception.social_link_booking(text, text) from public, anon, authenticated;
+
+-- an external booking that arrives AFTER the agent's call finds its link (never blocks the queue)
+create function clinic_reception.social_link_on_booking() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  update clinic_reception.social_booking_links l set external_booking_id = new.id, updated_at = now()
+   where l.external_booking_id is null
+     and (l.booking_request_id = new.external_id or (l.official_booking_id is not null and l.official_booking_id in (new.official_booking_id, new.external_id)));
+  return new;
+exception when others then
+  raise warning 'social link skipped: %', sqlerrm;
+  return new;
+end $$;
+create trigger social_link_on_booking after insert or update of official_booking_id on clinic_reception.external_bookings
+  for each row execute function clinic_reception.social_link_on_booking();
+
+-- the auto-book step for ONE booking, now, as the system account (same as auto_book_run; claims restored on every path)
+create function clinic_reception.social_book_now(p_id uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare sys uuid; on_ boolean; oc text := current_setting('request.jwt.claims', true); os text := current_setting('request.jwt.claim.sub', true);
+begin
+  select s.enabled, a.user_id into on_, sys from clinic_reception.auto_book_settings s join public.admins a on a.id = s.system_admin_id and a.active where s.id;
+  if not coalesce(on_, false) or sys is null then return; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', sys, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', sys::text, true);
+  begin
+    perform clinic_reception.auto_book_one(p_id);
+  exception when others then
+    update clinic_reception.external_bookings set state = 'failed', reason = left(sqlerrm, 300), attempts = attempts + 1, updated_at = now() where id = p_id;
+  end;
+  perform set_config('request.jwt.claims', coalesce(oc, ''), true); perform set_config('request.jwt.claim.sub', coalesce(os, ''), true);
+end $$;
+revoke all on function clinic_reception.social_book_now(uuid) from public, anon, authenticated;
+
+-- one link as the answer the agent / the screen use
+create function clinic_reception.social_link_view(l clinic_reception.social_booking_links) returns jsonb
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select jsonb_build_object(
+    'status', case when b.id is null or b.state = 'pending' then 'received'
+                   when b.state in ('booked', 'merged') and a.status <> 'cancelled' then 'confirmed'
+                   when b.state = 'cancelled' or b.ext_status = 'cancelled' or a.status = 'cancelled' then 'cancelled'
+                   else 'waiting_reception' end,
+    'appointment_id', a.id, 'starts_at', coalesce(a.starts_at, b.starts_at), 'doctor', p.name,
+    'booking_no', case when a.id is null then null else coalesce(nullif(b.official_booking_id, ''), 'B-' || upper(substr(replace(a.id::text, '-', ''), 1, 6))) end,
+    'reason', case when b.state in ('review', 'needs_time', 'failed', 'skipped') then b.reason end,
+    'state', b.state, 'review_kind', b.review_kind)
+  from (select (l).*) x
+  left join clinic_reception.external_bookings b on b.id = x.external_booking_id
+  left join clinic_reception.appointments a on a.id = b.appointment_id
+  left join clinic_reception.providers p on p.id = coalesce(a.provider_id, b.provider_id)
+$$;
+revoke all on function clinic_reception.social_link_view(clinic_reception.social_booking_links) from public, anon, authenticated;
+
+-- the agent (service role, through clinic-reception-agent): link the conversation to its booking; book now when it is waiting
+create function public.clinic_reception_social_booking_link(p jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare req text := btrim(coalesce(p->>'booking_request_id', '')); ch text := p->>'channel'; conv text := btrim(coalesce(p->>'conversation_id', ''));
+  tr jsonb := coalesce(p->'transcript', '[]'::jsonb); clean jsonb; l clinic_reception.social_booking_links%rowtype; eb uuid; st text;
+begin
+  if jsonb_typeof(coalesce(p, 'null'::jsonb)) <> 'object' then return jsonb_build_object('ok', false, 'error', 'bad_request'); end if;
+  if ch is null or ch not in ('messenger', 'instagram') then return jsonb_build_object('ok', false, 'error', 'bad_channel'); end if;
+  if length(req) < 1 or length(req) > 200 or length(conv) < 3 or length(conv) > 120 then return jsonb_build_object('ok', false, 'error', 'missing_key'); end if;
+  if jsonb_typeof(tr) <> 'array' then return jsonb_build_object('ok', false, 'error', 'bad_transcript'); end if;
+  -- the last 20 messages, text only, each at most 1000 characters
+  select coalesce(jsonb_agg(m order by n), '[]'::jsonb) into clean from (
+    select n, jsonb_build_object('from', case when e->>'from' = 'customer' then 'customer' else 'agent' end,
+                                 'text', left(coalesce(e->>'text', ''), 1000), 'at', e->>'at') m
+      from jsonb_array_elements(tr) with ordinality as t(e, n)
+     where jsonb_typeof(e) = 'object' order by n desc limit 20) z;
+  insert into clinic_reception.social_booking_links as s (booking_request_id, channel, conversation_id, official_booking_id, customer_name, phone, for_whom,
+      transcript, last_customer_message_at)
+    values (req, ch, conv, nullif(btrim(coalesce(p->>'official_booking_id', '')), ''), left(nullif(btrim(coalesce(p->>'customer_name', '')), ''), 180),
+            left(nullif(btrim(coalesce(p->>'phone', '')), ''), 40), case when p->>'for_whom' in ('self', 'child', 'other') then p->>'for_whom' end,
+            clean, nullif(p->>'last_customer_message_at', '')::timestamptz)
+  on conflict (booking_request_id) do update set
+    channel = excluded.channel, conversation_id = excluded.conversation_id,
+    official_booking_id = coalesce(excluded.official_booking_id, s.official_booking_id),
+    customer_name = coalesce(excluded.customer_name, s.customer_name), phone = coalesce(excluded.phone, s.phone),
+    for_whom = coalesce(excluded.for_whom, s.for_whom),
+    transcript = case when jsonb_array_length(excluded.transcript) > 0 then excluded.transcript else s.transcript end,
+    last_customer_message_at = greatest(excluded.last_customer_message_at, s.last_customer_message_at), updated_at = now()
+  returning * into l;
+  eb := coalesce(l.external_booking_id, clinic_reception.social_link_booking(l.booking_request_id, l.official_booking_id));
+  if eb is not null then
+    update clinic_reception.social_booking_links set external_booking_id = eb where booking_request_id = req and external_booking_id is distinct from eb;
+    select state into st from clinic_reception.external_bookings where id = eb;
+    if st in ('pending', 'failed') then perform clinic_reception.social_book_now(eb); end if;
+  end if;
+  select * into l from clinic_reception.social_booking_links where booking_request_id = req;
+  return jsonb_build_object('ok', true) || (clinic_reception.social_link_view(l) - 'state' - 'review_kind');
+end $$;
+revoke all on function public.clinic_reception_social_booking_link(jsonb) from public, anon, authenticated;
+grant execute on function public.clinic_reception_social_booking_link(jsonb) to service_role;
+
+-- reception: the list (ماسنجر / إنستجرام) and «تمت المتابعة»
+create function public.clinic_reception_social_links(p_workspace uuid, p_action text default 'list', p_payload jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := clinic_reception.access(p_workspace, 'view'); req text;
+begin
+  if p_action = 'list' then
+    return jsonb_build_object('links', coalesce((select jsonb_agg(v order by (v->>'created_at') desc) from (
+      select clinic_reception.social_link_view(l) || jsonb_build_object('booking_request_id', l.booking_request_id, 'channel', l.channel,
+               'conversation_id', l.conversation_id, 'customer_name', l.customer_name, 'phone', l.phone, 'for_whom', l.for_whom,
+               'transcript', l.transcript, 'last_customer_message_at', l.last_customer_message_at,
+               'window_ends_at', l.last_customer_message_at + interval '24 hours',
+               'followed_up_at', l.followed_up_at, 'followed_up_by_name', fa.name, 'created_at', l.created_at) v
+        from clinic_reception.social_booking_links l
+        left join clinic_reception.external_bookings b on b.id = l.external_booking_id
+        left join clinic_reception.appointments a on a.id = b.appointment_id
+        left join public.admins fa on fa.id = l.followed_up_by
+       where (a.id is null or a.workspace_id = p_workspace)
+         and (l.created_at > now() - interval '3 days' or coalesce(a.starts_at, b.starts_at) >= now() - interval '1 day')
+       order by l.created_at desc limit 200) z), '[]'::jsonb));
+  elsif p_action = 'followed' then
+    req := nullif(btrim(coalesce(p_payload->>'booking_request_id', '')), '');
+    update clinic_reception.social_booking_links set followed_up_by = me, followed_up_at = now(), updated_at = now()
+     where booking_request_id = req and followed_up_at is null;
+    if not found then raise exception 'الطلب مش موجود أو اتعلّم قبل كده'; end if;
+    insert into clinic_reception.audit (workspace_id, actor_id, action, entity_id, detail)
+      values (p_workspace, me, 'social_followed', null, jsonb_build_object('booking_request_id', req));
+    return jsonb_build_object('ok', true);
+  end if;
+  raise exception 'إجراء غير معروف';
+end $$;
+revoke all on function public.clinic_reception_social_links(uuid, text, jsonb) from public, anon;
+grant execute on function public.clinic_reception_social_links(uuid, text, jsonb) to authenticated;
