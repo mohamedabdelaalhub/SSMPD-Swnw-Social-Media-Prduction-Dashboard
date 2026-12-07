@@ -8,7 +8,8 @@ const allowed = new Set([
   "clinic_reception_agent_health",
   "clinic_reception_agent_set_communications",
   "clinic_reception_pbx_event",
-  "clinic_reception_social_booking_link"
+  "clinic_reception_social_booking_link",
+  "clinic_reception_agent_messages_flags"
 ]);
 const json = (body, status = 200)=>new Response(JSON.stringify(body), {
     status,
