@@ -15,7 +15,10 @@ const MIG='supabase/migrations/20261207720000_package_session_count.sql',RB='sup
  let s=await snap();const patient=s.patients[0].id,provider=s.providers[0].id,dept=s.providers[0].department;
  await cmd('member',{admin_id:id(2),capabilities:['view','manage','review','warehouse','execute','collect','book']});
  const svc=(await cmd('service',{code:'PT1',name:'جلسة علاج طبيعي تجربة',department:dept,price:350,minutes:30,bom:[]})).id;
- const ag=(await cmd('agreement',{provider_id:provider,service_code:'PT1',rate:40,deduct_material_cost:false,from:ago(1),to:'2030-01-01',reference:'PT-AG'})).id;await as(2);await cmd('agreement_review',{id:ag,approve:true});await as(1);
+ // from:ago(2): «date» is tomorrow in Cairo, and «تنفيذ» checks the agreement against the database's current_date (UTC
+ // here). Between 22:00 and 24:00 UTC, ago(1) is still tomorrow in UTC and the agreement did not cover today yet (CI red
+ // at 22:05 UTC on 2026-12-07: «يلزم عقد أتعاب معتمد للخدمة المنفذة»).
+ const ag=(await cmd('agreement',{provider_id:provider,service_code:'PT1',rate:40,deduct_material_cost:false,from:ago(2),to:'2030-01-01',reference:'PT-AG'})).id;await as(2);await cmd('agreement_review',{id:ag,approve:true});await as(1);
  await cmd('availability',{provider_id:provider,starts_at:date+'T04:00:00Z',ends_at:date+'T21:00:00Z'});
  const T=(await cmd('template',{code:'PT12',name:'باقة علاج طبيعي 12 جلسة',price:'4200',visits:12,validity_days:120,terms:'تجربة',lines:[...Array(12)].map((_,i)=>({visit_no:i+1,service_id:svc,quantity:'1'}))})).id;
  const P=(await cmd('package_sell',{patient_id:patient,template_id:T})).id;
