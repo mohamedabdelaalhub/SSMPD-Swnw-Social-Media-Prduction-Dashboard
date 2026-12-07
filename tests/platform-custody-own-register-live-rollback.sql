@@ -50,7 +50,7 @@ create trigger zz_platform_custody_register_lock before update on clinic_finance
 
 -- the ONE custody register: created the first time, afterwards only its person in charge changes (same register)
 create function clinic_finance.platform_custody_ensure_register(p_holder uuid) returns uuid language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); reg uuid; g clinic_finance.registers%rowtype; mainr clinic_finance.registers%rowtype; parent text; v_code text; n int; who text;
+declare me uuid := public.my_admin_id(); reg uuid; g clinic_finance.registers%rowtype; mainr clinic_finance.registers%rowtype; parent text; v_code text; n int; who text busy numeric;
 begin
   if not exists (select 1 from public.admins a where a.id = p_holder and a.active) then raise exception 'اختار المسؤول عن العهدة'; end if;
   select d.register_id into reg from clinic_finance.platform_custody_registers d;
@@ -60,6 +60,10 @@ begin
       select a.name into who from clinic_finance.shifts s join public.admins a on a.id = s.cashier_id
        where s.register_id = reg and s.status <> 'reviewed' order by s.opened_at desc limit 1;
       if found then raise exception 'اقفل وردية % على «عهدة المنصات» الأول (تتقفل وتتراجع) — بعدها غيّر المسؤول', who; end if;
+      select coalesce(sum(h.held + h.in_transit + h.pending_pay + h.returning_), 0) into busy from clinic_finance.platform_custody_held() h;
+      if busy <> 0 then
+        raise exception 'عهدة المنصات مع % لسه فيها فلوس أو حاجة مستنية (%) — تتسلّم أو تتسدّد الأول، بعدها غيّر المسؤول',
+          (select a.name from public.admins a where a.id = g.assigned_to), busy; end if;
       perform set_config('ssmpd.platform_custody_setup', 'on', true);
       update clinic_finance.registers set assigned_to = p_holder where id = reg;
       perform set_config('ssmpd.platform_custody_setup', '', true);
