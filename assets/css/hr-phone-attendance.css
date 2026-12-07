@@ -31,6 +31,26 @@
 .pa-overlay .pa-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pa-overlay .pa-grow{flex:1}
 .pa-overlay .pa-refused{margin:0;padding:0 18px;font-size:12px;color:var(--calm-ink-3);line-height:2}
+.pa-card .pa-under{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--calm-ink-3)}
+.pa-card .pa-res .calm-status{align-self:center}
+/* selfie (2026-12-07): camera window, archive with the photos, photo viewer */
+.pa-overlay.pa-cam .pa-window{max-width:440px}
+.pa-overlay .pa-cam-view{border-radius:var(--calm-r-inner);overflow:hidden;background:var(--calm-ink);aspect-ratio:3/4;max-height:56vh;margin:0 auto;width:100%}
+.pa-overlay .pa-cam-view video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.pa-overlay .pa-filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-bottom:8px}
+.pa-overlay .pa-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--calm-ink-3);flex:1 1 140px;min-width:0}
+.pa-overlay .pa-filters .calm-input{width:100%;box-sizing:border-box;min-width:0}
+.pa-overlay .pa-filters .pa-wide{flex:1 1 100%;margin:0}
+.pa-overlay .pa-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:12px;overflow:hidden;border:0;padding:0;background:var(--calm-surface);cursor:zoom-in;display:grid;place-items:center}
+.pa-overlay .pa-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pa-overlay .pa-thumb.pa-nophoto{cursor:default;font-size:12px;color:var(--calm-ink-3);text-align:center;line-height:1.4}
+.pa-overlay .pa-code{white-space:nowrap;font-weight:400;font-size:12px;color:var(--calm-ink-3);margin-inline-start:4px}
+.pa-overlay .pa-why{color:var(--calm-red)!important}
+.pa-overlay .pa-more{width:100%;margin-top:10px}.pa-overlay .pa-more[hidden]{display:none}
+.pa-overlay.pa-photo .pa-window{max-width:560px}
+.pa-overlay.pa-photo .pa-head b,.pa-overlay.pa-cam .pa-head b{font-size:16px}
+.pa-overlay .pa-photo-view{display:grid;place-items:center}
+.pa-overlay .pa-photo-view img{max-width:100%;max-height:70vh;border-radius:var(--calm-r-inner);display:block}
 @media (max-width:520px){.pa-overlay{place-items:end center;padding:0}.pa-overlay .pa-window{max-width:none;border-radius:28px 28px 0 0;max-height:92vh}}
 @media (prefers-reduced-motion:reduce){.pa-overlay *,.pa-card *{transition:none!important}}
 @media print{.pa-overlay,.pa-card{display:none}}

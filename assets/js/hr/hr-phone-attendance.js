@@ -3,10 +3,17 @@
    ومن غير سيلفي» + «ايوة ضيف ربط الموبايل»). «ستايل سونو الهادي» (class «calm»).
    Server: public.hr_phone_attendance (20261206600000) — status / punch for the employee; admin / set_person / unbind / settings_set /
    network_add / network_remove for HR. The server re-checks everything (network IP, distance, accuracy, bound phone); this file
-   only shows the checks and sends the coordinates. Nothing here writes except through that RPC. */
+   only shows the checks and sends the coordinates. Nothing here writes except through that RPC.
+   Selfie + archive (owner 2026-12-07, migration 20261207450000): every punch needs a front-camera selfie taken in the page (no
+   second approval). The photo is shrunk to 640px JPEG (~0.7) and uploaded to the employee's OWN folder of the private bucket
+   «hr-phone-selfies» (<person_id>/<yyyy-mm-dd>/<uuid>.jpg), then 'punch' is sent with selfie_path; the server checks the photo.
+   Camera refused → the punch is refused (the server logs the attempt) with «لازم صورة سيلفي». ✕ on the camera window cancels
+   (nothing sent). «أرشيف الحضور بالموبايل» (HR / GM / super admin, 'archive') and «سجلي» (the employee, 'my_archive') list the
+   attempts with the photos, read through 120-second signed URLs only. */
 (function (w, d) {
   'use strict';
-  var KEY = 'swnw-phone-att-key', memKey = null;
+  var KEY = 'swnw-phone-att-key', memKey = null, BUCKET = 'hr-phone-selfies', SIGN_S = 120;
+  var CAM_MSG = 'لازم صورة سيلفي وقت التسجيل — اسمح للمتصفح يستخدم الكاميرا وجرّب تاني';
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(m, k) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, k); }
   function call(action, payload) {
@@ -34,6 +41,66 @@
       w.navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }); },
         function (e) { no(Error(e && e.code === 1 ? 'اسمح للمتصفح يعرف موقعك (من إعدادات الموبايل) وجرّب تاني' : 'الموقع مش واصل — افتح الموقع (GPS) وجرّب تاني')); },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  }
+  function cairoDay(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d || new Date()); }
+  function addDays(day, n) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function uuid() {
+    if (w.crypto && w.crypto.randomUUID) return w.crypto.randomUUID();
+    var b = new Uint8Array(16); if (w.crypto && w.crypto.getRandomValues) w.crypto.getRandomValues(b); else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function bucket() { return w.SSMPDDb.client.storage.from(BUCKET); }
+  // a short signed URL for one photo (the bucket is private; the server returns paths only)
+  function signed(path) {
+    return bucket().createSignedUrl(path, SIGN_S).then(function (r) { if (r.error || !r.data) throw Error('الصورة مش متاحة'); return r.data.signedUrl || r.data.signedURL; });
+  }
+  // the video frame → JPEG ≤ 640px, quality 0.7 (0.5 if still big)
+  function shrink(v) {
+    return new Promise(function (ok, no) {
+      var vw = v.videoWidth, vh = v.videoHeight;
+      if (!vw || !vh) { no(Error('الكاميرا لسه بتفتح — استنى ثانية وجرّب تاني')); return; }
+      var k = Math.min(1, 640 / Math.max(vw, vh)), c = d.createElement('canvas'); c.width = Math.round(vw * k); c.height = Math.round(vh * k);
+      var g = c.getContext('2d'); if (!g) { no(Error('تعذر أخذ الصورة — جرّب تاني')); return; }
+      g.drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (b) {
+        if (!b) { no(Error('تعذر أخذ الصورة — جرّب تاني')); return; }
+        if (b.size <= 580000) { ok(b); return; }
+        c.toBlob(function (b2) { if (b2) ok(b2); else no(Error('تعذر أخذ الصورة — جرّب تاني')); }, 'image/jpeg', 0.5);
+      }, 'image/jpeg', 0.7);
+    });
+  }
+  // front-camera window: resolves the photo; rejects {denied} when the camera is refused / missing, {cancel} on ✕ / إلغاء
+  function camera(kind) {
+    return new Promise(function (ok, no) {
+      var md = w.navigator.mediaDevices;
+      function denied() { var e = Error(CAM_MSG); e.denied = true; no(e); }
+      if (!md || !md.getUserMedia) { denied(); return; }
+      md.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } }, audio: false }).then(function (stream) {
+        var done = false;
+        var o = overlay('pa-cam', 'صورة سيلفي', '<header class="pa-head"><b>صورة سيلفي ل' + (kind === 'in' ? 'تسجيل الحضور' : 'تسجيل الانصراف') + '</b>' + X + '</header>' +
+          '<div class="pa-cam-view"><video data-pa-video autoplay playsinline muted></video></div>' +
+          '<p class="pa-hint">بصّ للكاميرا ووشّك باين كويس. الصورة بتتحفظ مع التسجيل، وبتشوفها إنت والموارد البشرية بس.</p><p class="pa-err" role="alert"></p>' +
+          '<div class="pa-foot"><span class="pa-grow"></span><button type="button" class="calm-btn outline" data-pa-close>إلغاء</button>' +
+          '<button type="button" class="calm-btn primary" data-pa-shot>صوّر وسجّل ' + (kind === 'in' ? 'حضور' : 'انصراف') + '</button></div>', function () {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            if (!done) { var e = Error('cancel'); e.cancel = true; no(e); }
+          });
+        var v = o.box.querySelector('[data-pa-video]'), err = o.box.querySelector('.pa-err');
+        try { v.srcObject = stream; var pl = v.play && v.play(); if (pl && pl.catch) pl.catch(function () {}); } catch (e) {}
+        o.box.querySelector('[data-pa-shot]').onclick = function () {
+          var b = this; b.disabled = true;
+          shrink(v).then(function (blob) { done = true; o.close(); ok(blob); }).catch(function (e) { b.disabled = false; err.textContent = e.message; });
+        };
+      }, denied);
+    });
+  }
+  function upload(personId, blob) {
+    var path = personId + '/' + cairoDay() + '/' + uuid() + '.jpg';
+    return bucket().upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '3600' }).then(function (r) {
+      if (r && r.error) throw Error('صورة السيلفي ما اترفعتش — اتأكد من النت وجرّب تاني'); return path;
     });
   }
   var OK = '<span class="calm-halo green"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span>';
@@ -65,7 +132,7 @@
         slot.innerHTML = '<section class="calm pa-card calm-card" data-pa-card><div class="pa-res">' + (good ? OK : WARN) + '<h4>' +
           (good ? (result.kind === 'in' ? 'اتسجل حضورك' : 'اتسجل انصرافك') : 'ما اتسجلش') + '</h4><p>' +
           (good ? esc(time(result.at)) + ' · جوه المركز · واي فاي المركز<br>بيتحسب زي البصمة بالظبط في الحضور والمرتب.' + (result.bound_now ? '<br>الموبايل ده اتربط بحسابك.' : '') : esc(result.reason || '')) +
-          '</p></div><button type="button" class="calm-btn ' + (good ? 'outline' : 'primary') + ' pa-big" data-pa-again>' + (good ? 'تمام' : 'جرّب تاني') + '</button></section>';
+          '</p>' + (result.selfie_ok ? '<span class="calm-status blue">بصورة سيلفي</span>' : '') + '</div><button type="button" class="calm-btn ' + (good ? 'outline' : 'primary') + ' pa-big" data-pa-again>' + (good ? 'تمام' : 'جرّب تاني') + '</button></section>';
         slot.querySelector('[data-pa-again]').onclick = function () { result = null; refresh(); };
         return;
       }
@@ -77,15 +144,32 @@
         '<button type="button" class="calm-btn ' + (next === 'in' ? 'primary' : 'dark') + ' pa-big" data-pa-punch="' + next + '"' + (ready ? '' : ' disabled') + '>' +
           (busy ? 'بيسجّل…' : next === 'in' ? 'سجّل حضور' : 'سجّل انصراف') + '</button>' +
         (loc.ok && net.ok ? '' : '<button type="button" class="calm-btn outline pa-big" data-pa-retry>جرّب تاني</button>') +
-        '<p class="pa-today">النهارده: ' + (today ? esc(today) : 'لسه ما سجلتش حضور') + '</p></section>';
+        '<p class="pa-today">النهارده: ' + (today ? esc(today) : 'لسه ما سجلتش حضور') + '</p>' +
+        '<div class="pa-under"><span>التسجيل بصورة سيلفي من الكاميرا الأمامية</span><button type="button" class="calm-btn quiet" data-pa-mine>سجلي</button></div></section>';
       var b = slot.querySelector('[data-pa-punch]'); if (b) b.onclick = function () { punch(next); };
+      slot.querySelector('[data-pa-mine]').onclick = function () { archive('mine'); };
       var r = slot.querySelector('[data-pa-retry]'); if (r) r.onclick = refresh;
     }
     function punch(kind) {
-      if (busy) return; busy = true; draw();
-      locate().then(function (p) { pos = p; return call('punch', { kind: kind, lat: p.lat, lng: p.lng, accuracy: p.accuracy, device_key: deviceKey() }); })
-        .then(function (r) { busy = false; result = r; if (r && r.ok) toast(kind === 'in' ? 'اتسجل حضورك' : 'اتسجل انصرافك', 'success'); return call('status', {}).then(function (s) { st = s; draw(); }); })
-        .catch(function (e) { busy = false; result = { ok: false, reason: (e && e.message) || 'تعذر التسجيل' }; draw(); });
+      if (busy) return;
+      function send(extra) {
+        return locate().catch(function (e) { if (extra.selfie_path) throw e; return pos || {}; }).then(function (p) {
+          pos = p.lat == null ? pos : p;
+          return call('punch', Object.assign({ kind: kind, lat: p.lat, lng: p.lng, accuracy: p.accuracy, device_key: deviceKey() }, extra));
+        });
+      }
+      camera(kind).then(function (blob) {
+        busy = true; draw();
+        return upload(st.person_id, blob).then(function (path) { return send({ selfie_path: path }); });
+      }, function (e) {
+        if (e && e.cancel) return null;            // ✕ / إلغاء on the camera window: nothing sent
+        busy = true; draw();                       // camera refused: the server refuses and logs the attempt
+        return send({}).catch(function () { return { ok: false, reason: CAM_MSG, kind: kind }; });
+      }).then(function (r) {
+        if (!r) return;
+        busy = false; result = r; if (r.ok) toast(kind === 'in' ? 'اتسجل حضورك' : 'اتسجل انصرافك', 'success');
+        return call('status', {}).then(function (s) { st = s; draw(); });
+      }).catch(function (e) { busy = false; result = { ok: false, reason: (e && e.message) || 'تعذر التسجيل' }; draw(); });
     }
     function refresh() {
       pos = null; posErr = null;
@@ -98,12 +182,12 @@
   }
 
   /* ---------- HR: «حضور بالموبايل» settings ---------- */
-  function overlay(cls, label, inner) {
+  function overlay(cls, label, inner, onClose) {
     var origin = d.activeElement, box = d.createElement('div');
     box.className = 'calm pa-overlay ' + cls; box.setAttribute('data-pa-overlay', cls);
     box.innerHTML = '<section class="pa-window calm-card" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' + inner + '</section>';
     d.body.append(box);
-    function close() { box.remove(); if (origin && origin.isConnected) origin.focus(); }
+    function close() { if (!box.isConnected) return; box.remove(); if (onClose) onClose(); if (origin && origin.isConnected) origin.focus(); }
     box.addEventListener('click', function (e) { if (e.target === box || e.target.closest('[data-pa-close]')) close(); });
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
     var first = box.querySelector('input,textarea,button'); if (first) first.focus();
@@ -183,14 +267,80 @@
         return call('settings_set', { lat: pp.lat, lng: pp.lng });
       }).then(function () { return done('اتحدد مكان المركز'); }).catch(function (x) { b.disabled = false; toast((x && x.message) || 'تعذر التنفيذ'); }); }
   }
+  /* ---------- archive with the photos: HR / GM / super admin ('archive') and the employee's own («سجلي», 'my_archive') ---------- */
+  function photo(path, title) {
+    var o = overlay('pa-photo', 'الصورة', '<header class="pa-head"><b>' + esc(title) + '</b>' + X + '</header><div class="pa-photo-view" aria-busy="true"><p class="pa-hint">بيحمّل…</p></div>');
+    signed(path).then(function (u) {
+      var v = o.box.querySelector('.pa-photo-view'); v.removeAttribute('aria-busy');
+      v.innerHTML = '<img data-pa-big alt="' + esc('صورة سيلفي — ' + title) + '">'; v.querySelector('img').src = u;
+    }).catch(function (e) { o.box.querySelector('.pa-photo-view').innerHTML = '<p class="pa-err" role="alert">' + esc(e.message) + '</p>'; });
+    return o;
+  }
+  function archive(mode) {
+    var mine = mode === 'mine', to = cairoDay(), from = addDays(to, -6), rows = [], total = 0, offset = 0, people = null, timer = null, seq = 0;
+    var o = overlay('pa-archive', mine ? 'سجلي' : 'أرشيف الحضور بالموبايل', '<header class="pa-head"><b>' + (mine ? 'سجلي — الحضور بالموبايل' : 'أرشيف الحضور بالموبايل') + '</b>' + X + '</header>' +
+      '<div class="pa-filters">' +
+      (mine ? '' : '<div class="calm-search pa-search pa-wide"><span aria-hidden="true">⌕</span><input type="search" data-pa-aq placeholder="دوّر باسم الموظف أو كوده" aria-label="بحث في الأرشيف باسم الموظف أو كوده"></div>' +
+        '<label>الموظف<select class="calm-input" data-pa-aperson data-searchable aria-label="الموظف في الأرشيف"><option value="">كل الموظفين</option></select></label>') +
+      '<label>من<input type="date" class="calm-input" data-pa-afrom value="' + from + '"></label><label>إلى<input type="date" class="calm-input" data-pa-ato value="' + to + '"></label>' +
+      (mine ? '' : '<label>النتيجة<select class="calm-input" data-pa-ares aria-label="نتيجة المحاولة"><option value="all">الكل</option><option value="ok">اتسجلت</option><option value="refused">اترفضت</option></select></label>') +
+      '</div><p class="pa-hint" data-pa-acount aria-live="polite">بيحمّل…</p><p class="pa-err" role="alert" data-pa-aerr></p><div class="pa-list" data-pa-arows></div>' +
+      '<button type="button" class="calm-btn outline pa-more" data-pa-amore hidden>عرض أكتر</button>' +
+      '<p class="pa-hint">' + (mine ? 'دي محاولاتك إنت بس، اللي اتسجلت واللي اترفضت، بصورها.' : 'كل محاولة من الموبايل — اللي اتسجلت واللي اترفضت — بصورتها. دوس على الصورة تكبر.') + '</p>');
+    var box = o.box, q = function (s) { return box.querySelector(s); };
+    function val(s) { var n = q(s); return n ? n.value : ''; }
+    function rowHtml(r) {
+      var t = (r.kind === 'in' ? 'حضور' : 'انصراف') + ' · ' + dateTime(r.at) + (r.distance_m != null ? ' · على بعد ' + Math.round(r.distance_m) + ' متر' : '');
+      var who = mine ? (r.kind === 'in' ? 'حضور' : 'انصراف') : (r.name || '—') + (r.code ? ' · ' + r.code : '');
+      return '<div class="pa-row pa-arow" data-pa-arow="' + esc(r.id) + '">' +
+        (r.selfie_path ? '<button type="button" class="pa-thumb" data-pa-photo="' + esc(r.selfie_path) + '" data-title="' + esc(who + ' · ' + dateTime(r.at)) + '" aria-label="كبّر الصورة"><img alt="صورة سيلفي" data-pa-img="' + esc(r.selfie_path) + '"></button>'
+          : '<span class="pa-thumb pa-nophoto">بدون صورة</span>') +
+        '<div class="pa-t"><b>' + (mine ? esc(who) : esc(r.name || '—') + (r.code ? ' <bdi class="pa-code">' + esc(r.code) + '</bdi>' : '')) + '</b><span>' + esc(mine ? dateTime(r.at) + (r.distance_m != null ? ' · على بعد ' + Math.round(r.distance_m) + ' متر' : '') : t) + '</span>' +
+        (r.ok ? '' : '<span class="pa-why">' + esc(r.reason || '') + '</span>') + '</div>' +
+        '<span class="calm-status ' + (r.ok ? 'green' : 'red') + '">' + (r.ok ? 'اتسجلت' : 'اترفضت') + '</span></div>';
+    }
+    function draw() {
+      q('[data-pa-arows]').innerHTML = rows.map(rowHtml).join('') || '<p class="pa-hint">مفيش محاولات في الفترة دي.</p>';
+      q('[data-pa-acount]').textContent = total ? 'ظاهر ' + rows.length + ' من ' + total : '';
+      q('[data-pa-amore]').hidden = rows.length >= total;
+      box.querySelectorAll('img[data-pa-img]').forEach(function (img) {
+        if (img.src) return;
+        signed(img.dataset.paImg).then(function (u) { img.src = u; }).catch(function () { img.closest('.pa-thumb').classList.add('pa-nophoto'); });
+      });
+    }
+    function load(more) {
+      var my = ++seq, payload = { from: val('[data-pa-afrom]'), to: val('[data-pa-ato]'), limit: 50, offset: more ? rows.length : 0 };
+      if (!mine) { payload.q = val('[data-pa-aq]').trim(); payload.person_id = val('[data-pa-aperson]') || null; payload.result = val('[data-pa-ares]') || 'all'; }
+      q('[data-pa-aerr]').textContent = ''; q('[data-pa-amore]').disabled = true;
+      return call(mine ? 'my_archive' : 'archive', payload).then(function (r) {
+        if (my !== seq || !box.isConnected) return;
+        rows = (more ? rows : []).concat(r.rows || []); total = r.total || 0; q('[data-pa-amore]').disabled = false;
+        if (!mine && !people) {
+          people = r.people || [];
+          var sel = q('[data-pa-aperson]');
+          people.forEach(function (p) { var op = d.createElement('option'); op.value = p.person_id; op.textContent = p.name + (p.code ? ' · ' + p.code : ''); op.dataset.code = p.code || ''; sel.append(op); });
+        }
+        draw();
+      }).catch(function (e) { if (my !== seq) return; q('[data-pa-amore]').disabled = false; q('[data-pa-acount]').textContent = ''; q('[data-pa-aerr]').textContent = (e && e.message) || 'تعذر التحميل'; });
+    }
+    box.addEventListener('input', function (e) { if (e.target.matches('[data-pa-aq]')) { clearTimeout(timer); timer = setTimeout(function () { load(false); }, 300); } });
+    box.addEventListener('change', function (e) { if (e.target.matches('[data-pa-aperson],[data-pa-afrom],[data-pa-ato],[data-pa-ares]')) load(false); });
+    box.addEventListener('click', function (e) {
+      var ph = e.target.closest('[data-pa-photo]'); if (ph) { photo(ph.dataset.paPhoto, ph.dataset.title || ''); return; }
+      if (e.target.closest('[data-pa-amore]')) load(true);
+    });
+    load(false);
+    return o;
+  }
   // entry for HR (the server refuses 'admin' to anyone else — the button only shows when it answers)
   function mount(host) {
     if (!host || host.querySelector('[data-pa-entry]')) return;
     var c = d.createElement('div'); c.className = 'wp-actions pa-entry'; c.dataset.paEntry = ''; c.hidden = true;
-    c.innerHTML = '<button type="button" class="btn ghost" data-pa-open>حضور بالموبايل</button>';
+    c.innerHTML = '<button type="button" class="btn ghost" data-pa-open>حضور بالموبايل</button><button type="button" class="btn ghost" data-pa-archive>أرشيف الحضور بالموبايل</button>';
     c.querySelector('[data-pa-open]').onclick = panel;
+    c.querySelector('[data-pa-archive]').onclick = function () { archive('all'); };
     host.append(c);
     call('admin', {}).then(function (r) { adm = r; c.hidden = !(r && r.can_manage); }).catch(function () { c.hidden = true; });
   }
-  w.SSMPDPhoneAttendance = { mountHome: mountHome, mount: mount, panel: panel };
+  w.SSMPDPhoneAttendance = { mountHome: mountHome, mount: mount, panel: panel, archive: archive };
 })(window, document);
