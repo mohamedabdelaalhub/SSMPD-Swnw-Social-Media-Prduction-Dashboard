@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-suppliers.js",
+  "after": "inventory-batch-dates.js"
+}

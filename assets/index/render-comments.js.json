@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/render-comments.js",
+  "after": "render-publish.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/leads/leads-latest-booking.js",
+  "after": "leads-booking-funnel.js"
+}

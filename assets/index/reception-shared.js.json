@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-shared.js",
+  "after": "indicator-reports.js"
+}

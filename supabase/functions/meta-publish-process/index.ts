@@ -400,6 +400,27 @@ function carouselSlideUrls(contentId: string, slides: unknown): string[] {
   return slides.filter((u): u is string => typeof u === "string" && u.startsWith(prefix) && u.endsWith("/output.png")).slice(0, 10);
 }
 
+// Formats that are published as media (image / carousel / reel). link_post and items without a format may go out as text.
+const MEDIA_FORMATS = ["image_post", "carousel", "video"];
+const DESIGN_MISSING_CODE = "DESIGN_MISSING";
+const DESIGN_MISSING_MESSAGE = "مفيش تصميم — ماتنشرش: المادة دي مالهاش تصميم مرفوع، فمانشرناش أي حاجة على أي منصة (ولا ستوري). ارفع التصميم الأول وبعدين اعمل إعادة محاولة.";
+function designMissing(format: string | null, imageUrl: string | null, carouselUrls: string[], videoUrl: string | null): boolean {
+  if (!format || MEDIA_FORMATS.indexOf(format) === -1) return false;
+  return !imageUrl && !videoUrl && !(carouselUrls && carouselUrls.length);
+}
+
+// «⏸ ماتجدولهاش يا Claude» (claude_hold) at publish time (main chat 7, after the 2026-12-06 incident: the run set the hold on
+// an item it had already scheduled, but the job already existed and went out). A job Claude made — or for an item Claude
+// scheduled — publishes NOTHING while the item is held. A person who schedules a held item from the dashboard (scheduled_by /
+// created_by = that person) still publishes as before: the hold only ever stopped Claude.
+const CLAUDE_ADMIN_ID = "a0fbdfee-d147-4282-b988-186a9ae3e88c";
+const CLAUDE_HOLD_CODE = "CLAUDE_HOLD";
+const CLAUDE_HOLD_MESSAGE = "المادة موقوفة عن Claude (⏸ ماتجدولهاش يا Claude) — مانشرناش أي حاجة على أي منصة. لو عايز تنشرها: دوس «سيب Claude يجدولها» أو جدولها بنفسك من تاب النشر، وبعدين إعادة محاولة.";
+function claudeHoldBlocks(job: { created_by?: string | null }, content: { claude_hold?: boolean | null; scheduled_by?: string | null }): boolean {
+  if (content.claude_hold !== true) return false;
+  return job.created_by === CLAUDE_ADMIN_ID || content.scheduled_by === CLAUDE_ADMIN_ID;
+}
+
 async function processJob(admin: ReturnType<typeof createClient>, job: any) {
   const patch: Record<string, unknown> = {};
   const errors: string[] = [];
@@ -426,10 +447,14 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
     return;
   }
 
-  const contentRes = await admin.from("content_items").select("title, brand, body, caption_text, cta_text, hook_text, design_file_url, published_url, published_urls, content_format, carousel_slides, cover_settings, agent_raw_output").eq("id", job.content_id).maybeSingle();
+  const contentRes = await admin.from("content_items").select("title, brand, body, caption_text, cta_text, hook_text, design_file_url, published_url, published_urls, content_format, carousel_slides, cover_settings, agent_raw_output, claude_hold, scheduled_by").eq("id", job.content_id).maybeSingle();
   const content = contentRes.data as { title: string; brand: string | null; hook_text: string | null; body: string | null; caption_text: string | null; cta_text: string | null; design_file_url: string | null; published_url: string | null; published_urls: Record<string, string> | null; content_format: string | null; carousel_slides: unknown } | null;
   if (!content) {
     await admin.from("meta_publish_jobs").update({ status: "failed", error_code: "CONTENT_NOT_FOUND", error_message: "مادة المحتوى غير موجودة." }).eq("id", job.id);
+    return;
+  }
+  if (claudeHoldBlocks(job, content as { claude_hold?: boolean | null; scheduled_by?: string | null })) {
+    await admin.from("meta_publish_jobs").update({ status: "failed", error_code: CLAUDE_HOLD_CODE, error_message: CLAUDE_HOLD_MESSAGE }).eq("id", job.id);
     return;
   }
   // Read the approved immutable design version, including edits after idea creation.
@@ -495,6 +520,13 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
       }).eq("id", job.id);
       return;
     }
+  }
+
+  // «مفيش تصميم — مفيش نشر» (owner 2026-12-07): a post / carousel / reel with no design resolved publishes NOTHING on any
+  // platform (no text-only Facebook post), the job fails with one clear message and no story is tried. Never "partial".
+  if (designMissing(content.content_format, imageUrl, carouselUrls, videoUrl)) {
+    await admin.from("meta_publish_jobs").update({ status: "failed", error_code: DESIGN_MISSING_CODE, error_message: DESIGN_MISSING_MESSAGE }).eq("id", job.id);
+    return;
   }
 
   if (nativeStoryOnly) {

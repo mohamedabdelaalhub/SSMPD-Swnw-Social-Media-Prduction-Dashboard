@@ -163,14 +163,19 @@ function openFinish(id){
  modeModel(selectedDay()).then(function(model){
   var workspace=modeWorkspace(model);
   return rpc('clinic_reception_journey_prepare_finish',{p_workspace:workspace,p_appointment:id,p_token:token()}).then(function(prep){
-   if(!prep||prep.ready!==true){
+   var notReady=!prep||prep.ready!==true;
+   var cantFinish=function(){
     var rows=(prep&&prep.open_orders)||[],names=rows.map(function(x){return x.name||'خدمة مفتوحة';}).join('، ');
     c.modal('لا يمكن إنهاء الزيارة الآن','<p data-wide>يوجد طلب خدمة لم يُنفذ أو يُلغ بعد'+(names?' — '+esc(names):'')+'. افتح تفاصيل الزيارة وأنهِ الطلب أولًا.</p>',function(){return Promise.resolve();});
-    return;
-   }
+   };
    /* owner 2026-11-25 supplies: missing billable supply → two confirmations, then close with missing_ack */
-   var VS=window.SSMPDVisitSupplies,guard=VS&&!c.sandbox?VS.finishGuard({c:c,workspace:workspace,payload:{appointment_id:id}}):Promise.resolve({ack:false});
+   var VS=window.SSMPDVisitSupplies,live=VS&&!c.sandbox&&journeyMode()==='live';
+   /* owner 2026-12-05 «نفّذ وحصّل»: services still waiting → the gate shows «✓ نفّذ وحصّل» / «اقفل من غير تنفيذ» (reception-empty-visit.js) */
+   if(notReady&&!live){cantFinish();return;}
+   var guard=VS&&!c.sandbox?VS.finishGuard({c:c,workspace:workspace,payload:{appointment_id:id}}):Promise.resolve({ack:false});
    return guard.then(function(g){if(!g)return;
+    if(g.direct)return afterCommand(modeCommand(model,'visit_complete',{appointment_id:id,reason:'انتهت الزيارة'})).then(function(r){if(window.SSMPDEmptyVisit)window.SSMPDEmptyVisit.after({c:c,workspace:c.workspace,appointment_id:id});else owedAfter(c,id);return r;});
+    if(notReady){cantFinish();return;}
     if(g.ack)return afterCommand(modeCommand(model,'visit_complete',{appointment_id:id,reason:'انتهت الزيارة',missing_ack:true})).then(function(r){owedAfter(c,id);return r;});
    c.modal('تأكيد: إنهاء الزيارة','<p data-wide>الزيارة هتتقفل ومش بترجّع من الشاشة. يمكن إنهاؤها الآن بدون طلب خدمة إضافية. إذا كان الكشف الأساسي هو الخدمة الوحيدة البسيطة فسيتم تثبيت تنفيذه تلقائيًا قبل الإغلاق.</p>'+c.field('reason','ملاحظة اختيارية','text','',' '),function(v){
      var payload={appointment_id:id,reason:String(v.reason||'').trim()||'انتهت الزيارة بعد الكشف دون خدمات إضافية'};
@@ -204,7 +209,7 @@ function translateTimeline(){
  var map={'appointment.rescheduled':'تم تغيير الموعد','result.ready':'ظهرت النتيجة','service.requested':'تم طلب خدمة','lab.requested':'تم طلب تحليل','imaging.requested':'تم طلب أشعة'};
  document.querySelectorAll('.journey-timeline strong').forEach(function(x){if(map[x.textContent])x.textContent=map[x.textContent];});
 }
-function enhance(){var r=journeyRoot();if(!r)return;labelPriority(r);addButtons(r);translateTimeline();/* «⚠ مستني تحصيل» (arrival-collect.js) */if(window.SSMPDArrivalCollect&&lastContext&&journeyMode()==='live')window.SSMPDArrivalCollect.decorateBoard(r,lastContext);}
+function enhance(){var r=journeyRoot();if(!r)return;labelPriority(r);addButtons(r);translateTimeline();/* «⚠ مستني تحصيل» (arrival-collect.js) */if(window.SSMPDArrivalCollect&&lastContext&&journeyMode()==='live')window.SSMPDArrivalCollect.decorateBoard(r,lastContext);/* «التحاليل في نفس الحجز» (reception-appointment-extras.js) */if(window.SSMPDApptExtras&&lastContext&&journeyMode()==='live')window.SSMPDApptExtras.decorateBoard(r,lastContext);}
 var observer=new MutationObserver(function(){enhance();});observer.observe(document.documentElement,{childList:true,subtree:true});setInterval(enhance,1000);enhance();
 
 document.addEventListener('click',function(e){

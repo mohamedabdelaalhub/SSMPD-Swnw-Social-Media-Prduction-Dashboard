@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-attendance-reports.js",
+  "after": "hr-shifts.js"
+}

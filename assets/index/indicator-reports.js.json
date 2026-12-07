@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/management/indicator-reports.js",
+  "after": "job-duties.js"
+}

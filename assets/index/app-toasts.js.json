@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/app-toasts.js",
+  "after": "reception-decision-notices.js"
+}

@@ -28,7 +28,7 @@ function boot(role,canRequest){
  assert.equal(open[0].previousElementSibling.getAttribute('data-rx-action'),'book');assert.match(open[0].textContent,/زيارات مصدرها غير معروف/);
  open[0].click();await tick();
  const m=d.querySelector('[data-sf-modal]');assert(m,'list window opens');
- assert.deepEqual(t.calls[0],['clinic_reception_source_fix',{p_workspace:null,p_action:'list',p_payload:{filter:'all',q:''}}]);
+ assert.deepEqual(t.calls[0],['clinic_reception_source_fix',{p_workspace:null,p_action:'list',p_payload:{filter:'all',q:'',scope:'unknown'}}]);
  assert.deepEqual([...m.querySelectorAll('.sf-kpi b')].map(b=>b.textContent),['3','1','1'],'counts');
  assert(!/[٠-٩]/.test(m.textContent),'English digits only');
  const r1=m.querySelector(`[data-sf-row="${A1}"]`),r2=m.querySelector(`[data-sf-row="${A2}"]`),r3=m.querySelector(`[data-sf-row="${A3}"]`);
@@ -38,16 +38,16 @@ function boot(role,canRequest){
  assert(r3.querySelector('button[disabled]')&&r3.textContent.includes('اتبعت')&&r3.textContent.includes('مستني اعتماد: اكشف'),'pending → «اتبعت» disabled');
  // filters + typed search
  m.querySelector('[data-sf-filter="suggested"]').click();await tick();
- assert.deepEqual(t.calls.at(-1)[1].p_payload,{filter:'suggested',q:''});assert.equal(m.querySelector('[data-sf-filter="suggested"]').getAttribute('aria-pressed'),'true');
+ assert.deepEqual(t.calls.at(-1)[1].p_payload,{filter:'suggested',q:'',scope:'unknown'});assert.equal(m.querySelector('[data-sf-filter="suggested"]').getAttribute('aria-pressed'),'true');
  m.querySelector('[data-sf-filter="pending"]').click();await tick();assert.equal(t.calls.at(-1)[1].p_payload.filter,'pending');
  m.querySelector('[data-sf-filter="all"]').click();await tick();
  const qi=m.querySelector('[data-sf-q]');qi.value='10452';qi.dispatchEvent(new t.w.Event('input'));await tick(400);
- assert.deepEqual(t.calls.at(-1)[1].p_payload,{filter:'all',q:'10452'},'typed search sent');
+ assert.deepEqual(t.calls.at(-1)[1].p_payload,{filter:'all',q:'10452',scope:'unknown'},'typed search sent');
  // request with the Masa suggestion preselected
  d.querySelector(`[data-sf-row="${A2}"] [data-sf-fix]`).click();
  let rq=d.querySelector('[data-sf-req]');assert(rq,'request window opens');
  assert.equal(rq.querySelector('[data-sf-src="vezeeta"]').getAttribute('aria-pressed'),'true','suggestion preselected');
- assert.match(rq.textContent,/ده بيغيّر المصدر بس/);
+ assert.match(rq.textContent,/الفاتورة والتحصيل زي ما هم/);
  rq.querySelector('[data-sf-req-close]').click();assert(!d.querySelector('[data-sf-req]'),'✕ closes the request window');assert(d.querySelector('[data-sf-modal]'),'list stays');
  d.querySelector(`[data-sf-row="${A2}"] [data-sf-fix]`).click();d.querySelector('[data-sf-req-back]').click();assert(!d.querySelector('[data-sf-req]'),'«رجوع» closes it');
  // the visit with an open cancel request: no source preset, the warning shows, both fields required
@@ -83,7 +83,7 @@ function boot(role,canRequest){
  const grp=D.querySelector('[data-tri-grp="requests"]');if(grp&&grp.getAttribute('aria-expanded')!=='true')grp.click();
  const card=D.querySelector('[data-tri-item="source_fix:s1"]');assert(card,'source fix listed in the inbox');assert.match(card.textContent,/تصحيح مصدر الحجز: غير معروف ← كلينيدو/);assert.match(card.textContent,/زيارة 281/);
  D.querySelector('[data-tri-key="source_fix:s1"][data-tri-do="approve"]').click();
- const mod=D.querySelector('.tri-modal');assert.match(mod.textContent,/مصدر الحجز بس هو اللي بيتغيّر/);assert.match(mod.textContent,/طلب إلغاء مفتوح/);
+ const mod=D.querySelector('.tri-modal');assert.match(mod.textContent,/مصدر الحجز هو اللي بيتغيّر/);assert.match(mod.textContent,/أتعاب الدكتور بتتحسب تاني/);assert.match(mod.textContent,/طلب إلغاء مفتوح/);
  let fm2=mod.querySelector('form');fm2.elements.note.value='راجعت كشف كلينيدو';cur={...cur,requests:[item('s2')]};fm2.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick(80);
  let call=calls.find(c=>c[0]==='clinic_reception_source_fix');
  assert.deepEqual(call[1],{p_workspace:WS,p_action:'approve',p_payload:{id:'s1',note:'راجعت كشف كلينيدو'}});assert(!D.querySelector('[data-tri-item="source_fix:s1"]'),'decided item gone');

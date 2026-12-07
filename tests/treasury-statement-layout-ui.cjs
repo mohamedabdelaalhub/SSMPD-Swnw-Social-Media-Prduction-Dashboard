@@ -19,7 +19,7 @@ const lines = async function(page){return page.evaluate(()=>{const out=[];docume
       await p.goto('http://localhost:' + port + '/p'); await p.waitForSelector('.fas-noncash');
       const ms = await lines(p); assert.ok(ms.length > 50, 'cells measured'); assert.deepEqual(ms.filter((x) => x.lines > 2), [], width + ': no screen cell on more than two lines');
       const ths = await p.$$eval('.fas-view th', (a) => a.map((x) => x.textContent));
-      assert.ok(ths.includes('القيد / السند') && ths.includes('مين عمل الحركة') && !ths.includes('الخزينة') && !ths.includes('الحساب') && !ths.includes('طريقة الدفع'), 'compact columns');
+      assert.ok(ths.includes('القيد / السند') && ths.includes('عملها') && ths.includes('اعتمدها') && !ths.includes('الخزينة') && !ths.includes('الحساب') && !ths.includes('طريقة الدفع'), 'compact columns');
       assert.match(await p.textContent('.fas-head'), /طريقة الدفع\s*نقدي/, 'same method on every row → head');
       assert.match(await p.textContent('.fas-head'), /حدائق الأهرام/); assert.equal(await p.locator('[data-fas-entry]').count(), 6, '«فتح المستند» on every row');
       assert.ok(await p.locator('.fc-modal .modal-close').isVisible(), '✕ visible');

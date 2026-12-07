@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-contract-signature.js",
+  "after": "doctor-contracts-ui.js"
+}

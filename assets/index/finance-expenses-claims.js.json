@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-expenses-claims.js",
+  "after": "month-end-accounts.js"
+}

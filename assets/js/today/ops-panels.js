@@ -27,6 +27,8 @@
       if (!rows.length) return;
       var el = mk("ops-issues", '<h3>⚠️ نشر محتاج متابعة <span class="ops-count">' + rows.length + '</span></h3><div class="ops-rows">' + rows.map(function (r) {
         var st = STATUS[r.status] || [r.status, "mid"], why = r.status === "published" ? (r.story_error || "") : (r.error_message || "");
+        // «مفيش تصميم — مفيش نشر» (2026-12-07): the publisher refused the job because the item has no design.
+        if (r.status === "failed" && /^مفيش تصميم/.test(String(r.error_message || ""))) st = ["مفيش تصميم — ماتنشرش", "bad"];
         return '<div class="ops-row"><div class="ops-main"><b>' + esc(r.title || "—") + '</b><span class="ops-meta"><span class="ops-chip ' + st[1] + '">' + esc(st[0]) + '</span><span class="ops-chip">' + esc(BRANDS[r.brand] || r.brand) + '</span>' +
           (r.exhausted ? '<span class="ops-chip bad">خلّصت المحاولات التلقائية</span>' : '<span class="ops-chip">محاولة ' + (r.attempt_count || 0) + '</span>') + '</span>' +
           '<small title="' + esc(why) + '">' + esc(String(why).slice(0, 180)) + '</small></div><button type="button" class="btn sm" data-ops-retry="' + esc(r.id) + '">إعادة المحاولة</button></div>';
@@ -53,6 +55,7 @@
   function learningPanel(container, opts) {
     if (!container || !window.SSMPDDb || !window.SSMPDDb.contentLearnings) return;
     var barSlot = opts && opts.barSlot;
+    if (opts && opts.calm) return calmLearning(container, barSlot);
     var canEdit = role() === "super_admin" || role() === "general_manager";
     window.SSMPDDb.contentLearnings().then(function (rows) {
       if (!container.isConnected) return;
@@ -73,6 +76,46 @@
       if (rows.length) html += '</details>';
       var el = mk("ops-learn", html); place(container, el);
       var wb = el.querySelector("[data-ops-weekly]"); if (wb) wb.onclick = function () { if (window.SSMPDWeeklyPlan) window.SSMPDWeeklyPlan.open(); };
+      el.querySelectorAll("[data-ops-off]").forEach(function (b) {
+        b.onclick = function () { b.disabled = true; window.SSMPDDb.setLearningActive(b.getAttribute("data-ops-off"), false).then(function () { var r = b.closest(".ops-rule"); if (r) r.remove(); }).catch(function (e) { b.disabled = false; alert((e && e.message) || "تعذر التعطيل"); }); };
+      });
+    }).catch(function () {});
+  }
+
+  // «ستايل سونو الهادي» (post performance v2, owner 2026-12-06): the weekly-plan button is the screen's one primary button, and the content
+  // memory is a closed card (count + «عرض») that opens on the same rules and the same «تعطيل» (super admin / general manager only).
+  var CALM_TONE = { good: "green", mid: "orange", bad: "red", info: "blue" };
+  var CALM_SVG = { cal: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/>', brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>' };
+  function csvg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + CALM_SVG[k] + "</svg>"; }
+  function calmLearning(container, barSlot) {
+    var canEdit = role() === "super_admin" || role() === "general_manager";
+    if (barSlot && barSlot.isConnected) {
+      barSlot.innerHTML = '<button type="button" class="calm-btn primary" data-ops-weekly title="خطة الأسبوع القادم (Brief للوكيل) — بتستخدم ذاكرة الأداء وتقرير الجمعة وجدول النشر">' + csvg("cal") + "<span>خطة الأسبوع القادم</span></button>";
+      barSlot.querySelector("[data-ops-weekly]").onclick = function () { if (window.SSMPDWeeklyPlan) window.SSMPDWeeklyPlan.open(); };
+    }
+    window.SSMPDDb.contentLearnings().then(function (rows) {
+      if (!container.isConnected) return;
+      rows = rows || [];
+      var old = container.querySelector(".ops-learn"); if (old) old.remove();
+      var byBrand = {}; rows.forEach(function (r) { (byBrand[r.brand] = byBrand[r.brand] || []).push(r); });
+      var html = '<div class="ops-calm-h"><span class="calm-halo violet">' + csvg("brain") + '</span><div class="ops-calm-t"><h3>ذاكرة المحتوى <span class="calm-status ops-count">' + rows.length + " قاعدة</span></h3><p>القواعد اللي اتعلّمناها من أداء المنشورات</p></div>" +
+        (rows.length ? '<button type="button" class="calm-btn soft" data-ops-mem aria-expanded="false">عرض</button>' : "") + "</div>";
+      if (!rows.length) html += '<p class="ops-note">لسه مفيش قواعد اتعلّمناها.</p>';
+      else {
+        html += '<div class="ops-calm-b" data-ops-mem-body hidden><p class="ops-note">بتتحسب يوميًا من أداء المنشورات (3 منشورات فأكتر لكل قاعدة) وبتتقرا لمّا بنولّد أفكار جديدة. «قوي» = 5 منشورات فأكتر وفرق واضح. لو قاعدة مش منطقية، عطّلها.</p>';
+        Object.keys(byBrand).forEach(function (b) {
+          html += "<h4>" + esc(BRANDS[b] || (b === "all" ? "كل الصفحات" : b)) + '</h4><div class="ops-rules">' + byBrand[b].map(function (r) {
+            var v = VERDICT[r.verdict] || [r.verdict, "info"], ev = r.evidence || {};
+            return '<div class="ops-rule"><span class="calm-status ' + (CALM_TONE[v[1]] || "") + '">' + esc(v[0]) + "</span><b>" + esc(DIM[r.dimension] || r.dimension) + ": " + esc(valueLabel(r)) + "</b>" + (r.confidence === "strong" ? '<span class="calm-status blue">قوي</span>' : '<span class="calm-status">مبدئي</span>') +
+              "<small>" + (ev.posts ? ev.posts + " منشورات" : "") + (ev.ratio ? " · " + ev.ratio + "× متوسط الصفحة" : "") + (r.source === "claude" ? " · Claude" : "") + "</small>" +
+              (canEdit ? '<button type="button" class="calm-btn quiet ops-off" data-ops-off="' + esc(r.id) + '" title="تعطيل القاعدة">تعطيل</button>' : "") + "</div>";
+          }).join("") + "</div>";
+        });
+        html += "</div>";
+      }
+      var el = mk("ops-learn", html); el.classList.add("ops-calm"); place(container, el);
+      var tg = el.querySelector("[data-ops-mem]"), body = el.querySelector("[data-ops-mem-body]");
+      if (tg) tg.onclick = function () { var open = body.hidden; body.hidden = !open; tg.textContent = open ? "إخفاء" : "عرض"; tg.setAttribute("aria-expanded", String(open)); };
       el.querySelectorAll("[data-ops-off]").forEach(function (b) {
         b.onclick = function () { b.disabled = true; window.SSMPDDb.setLearningActive(b.getAttribute("data-ops-off"), false).then(function () { var r = b.closest(".ops-rule"); if (r) r.remove(); }).catch(function (e) { b.disabled = false; alert((e && e.message) || "تعذر التعطيل"); }); };
       });

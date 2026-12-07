@@ -134,12 +134,34 @@ function serviceKey(): string | null {
 }
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
+// 2026-12-06 incident: upload_image / upload_cover answered 502 all night while upload_video worked, and nothing in the server
+// logs said why. Storage's own answer (status + message) is now logged on the edge-functions container and returned to the
+// caller (storage_status / storage_error / hint); the gateway status stays 502 so existing callers behave the same.
+export class StorageUploadError extends Error {
+  bucket: string; path: string; status: number; detail: string;
+  constructor(bucket: string, path: string, status: number, detail: string) {
+    super(`upload ${status} ${detail}`);
+    this.bucket = bucket; this.path = path; this.status = status; this.detail = detail;
+  }
+}
+export function describeUploadFailure(op: string, e: StorageUploadError) {
+  const d = e.detail.toLowerCase();
+  const hint = /row-level security|rls|unauthori[sz]ed/.test(d)
+    ? `storage refused the insert (RLS) on bucket ${e.bucket}: check the item's stage/format and the bucket's storage.objects policies for the Claude account`
+    : /bucket not found|does not exist/.test(d) ? `bucket ${e.bucket} is missing on the storage server`
+    : /mime|content type/.test(d) ? `bucket ${e.bucket} rejects this content type`
+    : e.status === 413 || /payload too large|maximum allowed size|entitytoolarge/.test(d) ? `file is over bucket ${e.bucket}'s size limit`
+    : e.status >= 500 ? `storage server error on bucket ${e.bucket} (check supabase-storage logs, disk space and the bucket folder permissions)`
+    : `storage answered ${e.status}`;
+  return { ok: false, error: e.message, op, bucket: e.bucket, path: e.path, storage_status: e.status, storage_error: e.detail, hint };
+}
+
 async function store(jwt: string, bucket: string, path: string, bytes: Uint8Array, type: string, runToken = "") {
   const r = await fetch(`${SB}/storage/v1/object/${bucket}/${path}`, {
     method: "POST", body: bytes,
     headers: { apikey: ANON, Authorization: `Bearer ${jwt}`, "Content-Type": type, "x-upsert": "false" },
   });
-  if (!r.ok) throw new Error(`upload ${r.status} ${(await r.text()).slice(0, 300)}`);
+  if (!r.ok) throw new StorageUploadError(bucket, path, r.status, (await r.text()).slice(0, 300));
   if (runToken) mirrorCopy(bucket, path, bytes, runToken);
   return `${SB}/storage/v1/object/authenticated/${bucket}/${path}`;
 }
@@ -467,6 +489,12 @@ Deno.serve(async (req) => {
       return json({ ok: true, url: await store(jwt, "video-inputs", `${CLAUDE_ADMIN_ID}/${crypto.randomUUID()}/reel.mp4`, bytes, "video/mp4", tok) });
     }
   } catch (e) {
+    if (e instanceof StorageUploadError) {
+      const out = describeUploadFailure(op, e);
+      console.error("claude-automation upload failed", JSON.stringify(out));
+      return json(out, 502);
+    }
+    console.error("claude-automation", op, "failed", String((e as Error)?.message || e).slice(0, 300));
     return json({ ok: false, error: String((e as Error).message || e) }, 502);
   }
 

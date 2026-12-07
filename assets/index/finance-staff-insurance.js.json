@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-staff-insurance.js",
+  "after": "finance-doctor-accounts.js"
+}

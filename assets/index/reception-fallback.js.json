@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-fallback.js",
+  "after": "reception-patient-search.js"
+}

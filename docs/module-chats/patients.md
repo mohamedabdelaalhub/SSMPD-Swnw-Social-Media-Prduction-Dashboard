@@ -6,6 +6,8 @@ The permanent chat for this module since 2026-12-04, appointed by main chat 7.
   - change its model without the main chat's agreement;
   - write to the live database;
   - merge anything.
+- **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
+- **Help article = a NEW file** `assets/help/articles/<id>.json` (edit an existing one in its own file); never commit `assets/js/dashboard-help-data.js` — it is generated (CLAUDE.md rules 6 and 13, `docs/DASHBOARD-HELP.md`).
 - **Every permission or data change ships with:**
   - a live-rollback SQL test (`tests/*-live-rollback.sql`);
   - a rule-9 table (button + real role + RPC proven) in the PR body;
@@ -77,6 +79,7 @@ The permanent chat for this module since 2026-12-04, appointed by main chat 7.
 - Every save of the 3 forms sends `diagnosis_icd_code` and `diagnosis_icd_release`. The UI must never be released ahead of that migration.
 - **Release mechanics:**
   - Do not touch existing `?v=` or the help `version`; a new script gets `?v=1` and `stamp-versions` fixes it after merge.
+  - New script/stylesheet (since 2026-12-07): add ONE file `assets/index/<file name>.json` with `src` and `after` — never edit `index.html` or `tests/index-assets.txt` (generated; `docs/NO-MERGE-CONFLICTS.md` phase 4).
   - New files go inside `assets/js/patients/` (`tests/modules-map.cjs`).
 - Migration timestamps collide across parallel PRs. Check `main` and every open PR before naming one: `20261204130000` was taken.
 - Fixture reads in a live-rollback test run as postgres (`reset role`), because `authenticated` lacks USAGE on some schemas.

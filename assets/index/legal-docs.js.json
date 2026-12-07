@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/legal-docs.js",
+  "after": "claude-controls.js"
+}

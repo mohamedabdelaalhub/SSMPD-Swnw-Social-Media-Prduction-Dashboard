@@ -148,6 +148,14 @@ const { window } = dom;
 if (typeof window.requestAnimationFrame !== "function") { window.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16); window.cancelAnimationFrame = (id) => clearTimeout(id); }
 window.onerror = (msg, src, line, col, err) => { console.error("WINDOW ERROR:", msg, line, err && err.stack); };
 process.on("unhandledRejection", (e) => console.error("UNHANDLED:", e && e.stack || e));
+// The schedule save goes through several awaits (mock database, Drive log, publish job); a fixed 700 ms was not always
+// enough with 4 test files at a time on CI (main 8e4ece12, 2026-12-07). Wait for the result itself (at most 15 s),
+// then 300 ms for the screen; the checks that follow are unchanged and still fail if it never comes.
+function waitUntil(cond, fn) {   // (a third argument, the old fixed wait, is ignored)
+  const start = Date.now();
+  const tick = () => { let ok = false; try { ok = !!cond(); } catch (e) {} if (ok || Date.now() - start > 15000) setTimeout(fn, 300); else setTimeout(tick, 50); };
+  setTimeout(tick, 50);
+}
 
 // نضحّي بمكتبة Supabase الحقيقية ونحقن نسخة مموّهة قبل تحميل db.js
 window.supabase = { createClient: () => fakeClient };
@@ -297,7 +305,7 @@ setTimeout(() => {
             assert(!!confirmPreview, "معاينة \"تأكيد الجدولة\" ظهرت قبل الحفظ");
             if (confirmPreview) confirmPreview.click();
 
-            setTimeout(() => {
+            waitUntil(() => TABLES.content_items.find(i => i.id === "c3").stage === "scheduled" && window.document.querySelector('[data-sched-hist="c3"]'), () => {
               const c3 = TABLES.content_items.find(i => i.id === "c3");
               assert(c3.stage === "scheduled", "المادة c3 بقت في حالة \"مجدولة\" في قاعدة البيانات المموّهة بعد الجدولة");
               assert(!!c3.scheduled_publish_at, "معاد النشر المجدول اتسجّل على المادة");
@@ -309,7 +317,8 @@ setTimeout(() => {
               assert(!!doc.querySelector('[data-sched-hist="c3"]'), "قسم \"الجدولة وسجل التعديلات\" ظاهر على كارت المادة المجدولة");
               assert(/ميعاد النشر المجدول/.test(doc.querySelector('[data-sched-hist="c3"]').textContent), "الميعاد المجدول ظاهر في القسم");
               doc.querySelector('[data-sched-hist="c3"]').open = true;
-              setTimeout(() => {
+              // opening the section loads the log (another await): wait for it too
+              waitUntil(() => /جدولة للنشر/.test((doc.querySelector('[data-sched-hist="c3"] [data-sched-log]') || {}).textContent || ""), () => {
                 const log = doc.querySelector('[data-sched-hist="c3"] [data-sched-log]').textContent;
                 assert(/جدولة للنشر — ميعاد النشر 2026-12-01 \d\d:\d\d \(توقيت القاهرة\)/.test(log), "سجل الجدولة فيه الإجراء بميعاده");
                 assert(log.indexOf(ME.name) !== -1, "سجل الجدولة فيه اسم اللي جدول");

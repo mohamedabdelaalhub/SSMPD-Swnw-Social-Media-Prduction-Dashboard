@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/contract-price-rules.js",
+  "after": "leads-edit-details.js"
+}

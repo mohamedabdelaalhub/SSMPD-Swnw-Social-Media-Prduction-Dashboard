@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/db.js",
+  "after": "content-text.js"
+}

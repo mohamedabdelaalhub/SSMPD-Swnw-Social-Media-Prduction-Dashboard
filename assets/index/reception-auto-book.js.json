@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-auto-book.js",
+  "after": "reception-fallback.js"
+}

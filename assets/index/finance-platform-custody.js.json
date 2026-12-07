@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-platform-custody.js",
+  "after": "finance-corrections.js"
+}

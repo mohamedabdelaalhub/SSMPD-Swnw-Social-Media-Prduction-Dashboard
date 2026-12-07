@@ -34,3 +34,7 @@
 .sf-safe{margin:0;background:#E6F8F9;color:#00737B;border-radius:10px;padding:8px 10px;font-size:12px}
 .sf-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:560px){.sf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sf-row{grid-template-columns:auto 1fr}.sf-row .sf-b{grid-column:1/-1;justify-self:start}.sf-kpis{grid-template-columns:1fr 1fr 1fr}.sf-kpi b{font-size:16px}}
+/* owner 2026-12-06 «الزرار دا مبوظ عرض الشاشة علي الموبايل بالكامل»: the entry button never widens the reception head — it may shrink,
+   and on a narrow screen it is 🔎 alone (the full name stays in aria-label / title). */
+.sf-open{max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){.sf-open{padding-inline:0;width:40px;min-width:40px;min-height:40px;justify-content:center}.sf-open .sf-open-t{display:none}}

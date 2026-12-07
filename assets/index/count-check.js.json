@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/count-check.js",
+  "after": "account-breakdown.js"
+}

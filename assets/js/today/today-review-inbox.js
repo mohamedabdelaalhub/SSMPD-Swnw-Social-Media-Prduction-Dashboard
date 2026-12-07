@@ -60,11 +60,13 @@
       case 'business': return BIZ_KIND[it.kind] || it.kind;
       case 'booking_advance': return 'مقدم حجز';
       case 'supplier': return SUP_KIND[it.kind] || it.kind;
+      case 'instapay_deposit': return (it.method === 'bank_cash' ? 'إيداع نقدي في البنك — ' : 'توريد بانستاباي — ') + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
       case 'source_fix': return 'تصحيح مصدر الحجز: ' + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
+      case 'supplies_mode': return '«شاملة الأدوية والمستلزمات»: ' + (it.service || '');
       default: return it.kind || 'طلب';
     }
   }
-  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's' })[it.source] || ''; }
+  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's' })[it.source] || ''; }
   function subject(it) {
     var parts = [];
     if (it.visit_no != null) parts.push('زيارة ' + it.visit_no);
@@ -82,20 +84,24 @@
     rx_cross_payment: 'شخص واحد دفع عن زيارات أكتر من مريض بتحويل/إيصال واحد. المراجعة دي للاطلاع بس — مفيش فلوس بتتحرك.',
     fin_request: 'الطلب يترحّل في الحسابات بعد موافقتك.',
     doctor_payout: 'المبلغ يتصرف للدكتور ويتخصم من رصيده.',
-    desk_payout: 'الاستقبال يصرف المبلغ للدكتور من كاش الوردية.',
+    desk_payout: 'الاستقبال يصرف المبلغ للدكتور من كاش الوردية — ولو الكاش مش كفاية من عهدة الدرج.',
     business: 'الطلب يتسجل ويترحّل في الحسابات.',
     booking_advance: 'المقدم يتأكد إنه وصل ويتسجل للمريض.',
     supplier: 'الحركة تترحّل في حساب المورد.',
+    /* «شاملة / غير شاملة» (owner 2026-12-06, mig 20261206650000) */
+    supplies_mode: 'الخدمة دي للزيارة دي بس تتحاسب «شاملة»: الأدوية والمستلزمات بتتصرف بالتكلفة والمريض بيدفع الخدمة بس، والفاتورة تكتب «شاملة الأدوية والمستلزمات» بأسماء الأصناف. لو الخدمة اتنفذت قبل الموافقة، الاعتماد مش هيمشي (اتحاسبت غير شاملة).',
     /* «تصحيح المصدر» (owner 2026-12-02, mig 20261202210000) */
-    source_fix: 'مصدر الحجز بس هو اللي بيتغيّر، والزيارة تدخل في حساب المنصة آخر الشهر. الفاتورة والتحصيل وأتعاب الدكتور مش بتتلمس. بيتسجل مين طلب ومين اعتمد وامتى ومن إيه لإيه.',
+    source_fix: 'مصدر الحجز هو اللي بيتغيّر، والزيارة تدخل في حساب المنصة آخر الشهر. الفاتورة والتحصيل زي ما هم. لو الخدمة اتنفذت، أتعاب الدكتور بتتحسب تاني على المصدر الجديد بقيد تصحيح (20261206560000). بيتسجل مين طلب ومين اعتمد وامتى ومن إيه لإيه.',
     source_fix_void: 'على نفس الزيارة طلب إلغاء مفتوح — لو سببه إن المريض جه من منصة، اعتمد التصحيح هنا وارفض طلب الإلغاء.',
     receipt_amount_fix: 'مبلغ الإيصال يتصحح للمبلغ اللي اتدفع فعلاً (نفس رقم الإيصال): الفرق يتشال من الدرج ويرجع مطلوب على المريض، أو لو المريض دفع أكتر يتزود للدرج ويبقى رصيد للمريض. بيظهر في التقارير «تصحيح مبلغ إيصال» مش استرداد.',
     credit_note_refund: 'سعر الخدمة يقل بالفرق، والفلوس اللي الموظف رجّعها كاش للمريض تتسجل استرداد من درجه في نفس القرار.',
     shift: 'الوردية تتقفل كمراجَعة، وأي فرق بيتسجل بسبب — من غير خصم تلقائي.',
-    handover: 'المبلغ يتنقل من خزنة الوردية للخزينة الرئيسية (لازم تكون فاتح الخزينة الرئيسية باسمك).'
+    handover: 'المبلغ يتنقل من خزنة الوردية للخزينة الرئيسية (لازم تكون فاتح الخزينة الرئيسية باسمك).',
+    /* «توريد بانستاباي» (20261205470000) */
+    instapay_deposit: 'اتأكد إن المبلغ نزل فعلاً في كشف الحساب ده الأول. «اتأكد» = بيتقيّد في حساب الشركة (أو جاري الشريك لو حساب مالك). «ما وصلش» = المبلغ يفضل عهدة على الموظف لحد ما يتحل.'
   };
-  function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
+  function effect(it) { if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -116,6 +122,8 @@
       case 'business': return rpc('clinic_finance_business_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'booking_advance': return rpc('clinic_booking_command', { p_action: 'verify', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'supplier': return rpc('clinic_finance_supplier_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
+      case 'instapay_deposit': return rpc('clinic_finance_instapay', { p_action: approve ? 'confirm' : 'reject', p: { id: it.id, note: note } });
+      case 'supplies_mode': return rpc('clinic_reception_supplies_mode', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
       case 'source_fix': return rpc('clinic_reception_source_fix', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
     }
     return Promise.reject(new Error('نوع طلب غير معروف'));
@@ -127,6 +135,8 @@
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
     else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
+    // 20261206620000: a deposit from the intermediate treasury is confirmed only by the FM / GM / owner (server can_confirm)
+    else if (it.source === 'instapay_deposit' && !it.mine && it.can_confirm === false) acts = '<span class="tri-mine" data-tri-manager-only>توريد الخزينة الوسيطة — يأكده المدير المالي أو المدير العام أو المالك</span>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';
@@ -142,7 +152,7 @@
       sub = '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
-    var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
+    var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.source === 'instapay_deposit' && it.proof_path ? ' <button type="button" class="btn tri-sm" data-tri-proof="' + esc(it.proof_path) + '">شوف صورة التحويل</button>' + (it.reason ? '<br>السبب: ' + esc(it.reason) : '') : '') + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
     return '<div class="tri-item" data-tri-item="' + esc(k) + '"><div class="tri-it">' + head + '</div>' + (sub ? '<div class="tri-sub">' + sub + '</div>' : '') + why + details + '<div class="tri-acts">' + acts + '</div></div>';
   }
   /* Owner 2026-11-30 («الورديات يا عم، طويلة»): each waiting shift is ONE short line «وردية مازن · قفلت 29 نوفمبر 16:34 · 1,000 ✓» with a
@@ -322,6 +332,7 @@
   /* ---------- actions ---------- */
   function wire(h) {
     h.querySelectorAll('[data-tri-details]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tri-details'); state.open[k] = !state.open[k]; h.__tri = null; paint(); }; });
+    h.querySelectorAll('[data-tri-proof]').forEach(function (b) { b.onclick = function () { if (window.SSMPDPaymentProof && window.SSMPDPaymentProof.open) window.SSMPDPaymentProof.open(b.getAttribute('data-tri-proof')); }; });
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
     h.querySelectorAll('[data-tri-grp]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tri-grp'); grpSet(g, !grpOpen(g)); h.__tri = null; paint(); }; });

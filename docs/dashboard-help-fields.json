@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2269,
-    "labels": 1661,
-    "files": 195,
-    "groups": 1775
+    "definitions": 2390,
+    "labels": 1761,
+    "files": 212,
+    "groups": 1862
   },
   "fields": [
     {
@@ -495,6 +495,26 @@
       "tab": "production",
       "article": "video-guide",
       "text_sha256": "b3ae15fe91cbbc8b9442c7050041e1a7836168d79162f6b0d40912b3b77e73a5"
+    },
+    {
+      "file": "app-toasts.js",
+      "label": "دوّر في الإشعارات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "app-toasts",
+      "text_sha256": "0ee80fe20e51ba638460aeb41f289e45fe4e7fe727f0e025ffa1bab4f92fdbc7"
+    },
+    {
+      "file": "app-toasts.js",
+      "label": "اكتب اسم المريض أو الدكتور…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "app-toasts",
+      "text_sha256": "0ee80fe20e51ba638460aeb41f289e45fe4e7fe727f0e025ffa1bab4f92fdbc7"
     },
     {
       "file": "app.js",
@@ -5726,6 +5746,126 @@
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
     },
     {
+      "file": "finance-corrections.js",
+      "label": "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "d1a905df527527ffc991caced22f0a262853cdcc39d1acc8fb2ed01f331e1b25"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "سبب التعديل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "19ca030b571bc20eff35a2893f8086ccb00afd0e48ec08b826b50b563e928e8a"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "تفضل رصيد للمريض (يستخدمها في زيارة جاية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "591a020a43423a5f662f087f73eba6e1c42daaaa3173d77e30d8b2ac410197fa"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "cb0d54697f9f829f5a4cd10cfae9694aff1d0a4492a4ec12fa7fd748d13ddf35"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "مثلاً 300 لو السعر الصح 300 بدل 600",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "6d1e79255149325d62462a06227195323d837c1ed6466f141af96587c543ca9c"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "قيمة التخفيض (ج)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "3bb65bf8432d12b551823ccacf3d1879910a6b89143bd1f20bf10ff4bd93d2b2"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الإيصال",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "30d7b582a4e7c28470dcf3aca014365be81ef9ee4f32c982ac3fc4c01fbf5553"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "المبلغ اللي المريض دفعه فعلاً (ج)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "5aa086664d8c1b35216a8e6cd4323544ed1dbabb8f6e3b782137479734421e8e"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "طريقة الدفع الصح",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "a521ac55a53543eda473a989a9222e5b46089a77f993873a5c6a453154aab42c"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "رقم العملية (فيزا / تحويل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "7f3089a39c41fc3178d2001f98662be4e9f3a5b7c35f7d52e406089746b48e34"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "المصدر الصح",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "6d1fafe995cbe7e2aa217ea40f004e92799b1c78d535b29f532b4fe788fba909"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "ملاحظتك (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "de42a0f3cf569b06d8607177de9ec20c36d1622da05d569b6b6b815386b619d8"
+    },
+    {
       "file": "finance-day-movements.js",
       "label": "دوّر باسم المريض أو رقم الملف أو الدكتور",
       "name": "",
@@ -6506,6 +6646,86 @@
       "text_sha256": "86f699e6a6d037d190585ba6e797e12829620ca904b65369af181b61d25216b9"
     },
     {
+      "file": "finance-drawer-float.js",
+      "label": "حركات من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "e9dc30837f5f5e202076d2d2c00d48e68ed5392afd4b930a0f301b50155069a3"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "حركات لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "e9dc30837f5f5e202076d2d2c00d48e68ed5392afd4b930a0f301b50155069a3"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "مبلغ العهدة الثابت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "4050751c4a6cba485244a1a520a7bc7e3bb22208bbfc96d41cf1d7717caac590"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "حد الصرف من غير إذن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-drawer-float",
+      "text_sha256": "4050751c4a6cba485244a1a520a7bc7e3bb22208bbfc96d41cf1d7717caac590"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "المصدر",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "transfer",
+      "text_sha256": "37c3384fd479180498f85b57b91b568f8357524d56e5ee61ae8ee15afb4a107a"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "الوردية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "cash-shifts-guide",
+      "text_sha256": "f95a87b83000d36397e5e1fbf4e414b4a2e1f039aa2d3de77d3b5eb90f11dc52"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "الحساب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "f1aa19ff08bf80a6e3e37b038edbc87f3983439caac252c950d5b4abe83efb6b"
+    },
+    {
+      "file": "finance-drawer-float.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
       "file": "finance-expenses-claims.js",
       "label": "شهر السحوبات",
       "name": "",
@@ -6598,6 +6818,386 @@
       "text_sha256": "33406986ae20011cbc2ab1d72619e0574b5d7eb6c15fbbf95ad1bd78ed22841b"
     },
     {
+      "file": "finance-expenses-claims.js",
+      "label": "الساعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "حساب مالك (بديل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "99e2fdcd21763326208c7b687a6961668b22546d87acd45b6cd15e312ee6a6b9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "انستاباي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "d53d34565852ff1d1ac4ebabf32473f91db0fa7dcd4195674392bee9393f4c93"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "إيداع نقدي في البنك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "d53d34565852ff1d1ac4ebabf32473f91db0fa7dcd4195674392bee9393f4c93"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "المالك",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "99e2fdcd21763326208c7b687a6961668b22546d87acd45b6cd15e312ee6a6b9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "سبب تاني",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "2576ce3a429236f3caa9a57820c15e40efc6299bdb31f4660266fcb6d829a71e"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "سبب التحويل لحساب المالك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "2576ce3a429236f3caa9a57820c15e40efc6299bdb31f4660266fcb6d829a71e"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "رقم العملية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "e2758e4aec8b48cb081d1f67676fdcddabc2cf35c601f3c73a8b345ba5a04fc5"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "صورة التحويل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "d9a2ef7a7ecdfba6cf774c9ad97314b4109e796eede85b7f59ca2c65194d7a91"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "الاسم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supply-map",
+      "text_sha256": "edc721754fff0d043fe910b92a4627b1c8f15376bcaed30a237bf5e5acc283c7"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "يتقيّد على",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "92a97f8fe840a2fb7167433804bd7eaa92c2bdfe2908c8ee326afe1125186f46"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "المالك (حساب الشريك)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "183f1695ec9cf002fa69249e2d1ee0b7e94d2c3e07a82ed91c7e5764103272ca"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "التنبيه والتأكيد يروحوا لـ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a0d1cb0b6acdfb4a114acdb30dceeca43fbbda6e9ecccb54233d2b8af906e3e4"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "البنك أو المحفظة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "cb82b384fc174054624d0a6a65fa684f4fd787aa871dbd3638f1fde2f5e9c0ba"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "عنوان الدفع IPA (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "0e7daf8a38aad4d91d2b36473bea683a18c0faa0715f97890438ea761a179cdf"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "رقم الموبايل / الحساب (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "0e7daf8a38aad4d91d2b36473bea683a18c0faa0715f97890438ea761a179cdf"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "https://ipn.eg/S/…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "9880e8df33fb46451353c8f6b832e4a1f391bdec155836967f3d85c15d59f5b5"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "لينك الدفع من انستاباي",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "9880e8df33fb46451353c8f6b832e4a1f391bdec155836967f3d85c15d59f5b5"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "الحد اليومي (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "cf306b7a281611d4327a3bfec7df0741e3c68fe5337f354cc352854db4d07f22"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "التوريدات من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "دوّر: موظف / رقم عملية / مبلغ / حساب",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-accounts-report",
+      "text_sha256": "ff17e2736733279b0b80ec2b7d6cb828e291ab7db867d24423ad69e38fafbc43"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "تنبيه لو الصرفة فوق (ج)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "68ec5aebcce4119c3670d259aacb308261e1a49372014e16d17a9b91641864cd"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "قالب واتساب معتمد (لما الرسالة العادية متتبعتش بعد 24 ساعة)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "a1652c2747529975600ceaa1997e4c1c23bb92f97e895ba9fe36efd202bddda9"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "البند",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "40d9b0c0657254886f013cd2b90433eaed4dfee1b61c111030ac8e796e9a0f06"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "ae94a2d09c4272ff2fe3b35fd99f3328f97753580da51e257d1aa05ef58f686c"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "البيان",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "f6dfb5edebc997c58c9516f134d288eceb8bcb3050356613d0d7c3be87c93de4"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "رقم الإيصال / الكارت",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "b3fe9a8cf7a327d64c14484143fe9152f64abf78aa739e39d2e2955b89eb5d1f"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المنصة",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "1b2d8504150da43eb22924ad4ca1bc70ce4588a3914011731b07bb5d9a8d2df6"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "الشهر",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "1b2d8504150da43eb22924ad4ca1bc70ce4588a3914011731b07bb5d9a8d2df6"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المرجع (رقم الفاتورة / الإيصال)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "1b2d8504150da43eb22924ad4ca1bc70ce4588a3914011731b07bb5d9a8d2df6"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
       "file": "finance-masa-net.js",
       "label": "من",
       "name": "",
@@ -6658,6 +7258,96 @@
       "tab": "accounting",
       "article": "masa-payments",
       "text_sha256": "955924e757c0d741792cebe65efc48be2beeb3789bb077d7426c431aa7286174"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "كاش لمندوب المنصة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "ff6d14c1ef6c8496e35cc5486d7a639d7d84767cf1a84007da29788c139b9774"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "تحويل بنكي لحساب المنصة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "c5a95572498bdf24ae5d1ae8b3f0ea2da56441ae2a6abe0ff0da062200e46e56"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "المبلغ (ج)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5f26f3d91aea3c17ddd4ea2df973e4c6fd2ea7f7ff02872a974d4d955ffc7363"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "مثلاً: أحمد — إيصال 7781",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "95f1ffa8c236a212152bd75348f2aa21b3413b3c7e4fe4083c790af067436080"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "اسم المندوب ورقم إيصاله (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "3d41c6990a2236fa89c4fb88b49542f73ef3ce8aa9f7f889a80688c7d7007922"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5105ee1900850bb5c0839cb923f154e020cbd935a5619d99aeb053e578bf9458"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "السبب (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "صاحبة العهدة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "bd39e83fbbd759e60f3bf33eed2e31a87eeeda2251b4e26df7908ee570b20ddd"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
     },
     {
       "file": "finance-reports.js",
@@ -7980,6 +8670,36 @@
       "text_sha256": "39af2148422167e26b8ff5bee8a74a897703dcc507cfda86dcc242cc3a4727aa"
     },
     {
+      "file": "hr-early-leave.js",
+      "label": "دوّر بالاسم أو الكود",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-early-leave",
+      "text_sha256": "99856709005bdaa581831c835cb35249910cb360c36e80c69d4528ad6d5cf116"
+    },
+    {
+      "file": "hr-early-leave.js",
+      "label": "السماح (دقايق) — أقل من كده مش بيتخصم ولا بيطلع تنبيه",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-early-leave",
+      "text_sha256": "1d920a5b4e5bb7b841a32474ab6fb8c75f26966215c0c8e331d8131ba0b931df"
+    },
+    {
+      "file": "hr-early-leave.js",
+      "label": "سبب الخروج بدري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-early-leave",
+      "text_sha256": "a03b8bc368039d787488977f4a597bb942a6d7ca59a349da646b1dc2f01f4835"
+    },
+    {
       "file": "hr-insurance.js",
       "label": "النوع",
       "name": "ins_type",
@@ -8297,6 +9017,56 @@
       "tab": "human_resources",
       "article": "job-catalog",
       "text_sha256": "4fc2fd9821d9aebd776f0340a9ed8d3c75c6d6c7c762deb3e20664c9c037f42b"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "رجع الشغل يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "567c3f035af850b2793d9449c8ecbdb9c58a059337a0eb0a450703230aec1970"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "الأيام اللي ترجع للرصيد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "65dc49cdef80641ae6ad3530ae852d435abba5d60bd98c05e8b3bbb64c3759c1"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "بحث بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-leave-return.js",
+      "label": "دوّر بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
     },
     {
       "file": "hr-mission.js",
@@ -9217,6 +9987,106 @@
       "tab": "human_resources",
       "article": "hr-payroll",
       "text_sha256": "d52ae50ec92a05eabbee8af7a6fa1b1045a0199a542fd3ada58ebca7bc2e554c"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "بحث في الموظفين بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "دوّر بالاسم أو الكود أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-leave-early-return",
+      "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "بحث في الأرشيف باسم الموظف أو كوده",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "628b96836c5200b8f2b55eb068283f09e899db9c7fe1d215257c9a3a002f553e"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "دوّر باسم الموظف أو كوده",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "e077f5cddf93312cafc13c1623ff5e2271a012884bd8bfc7d14cdf6278db32da"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "الموظف في الأرشيف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "b3aa4902cff61b776a7741e14b71664005c2dc6604741dec5e21995eb8086750"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "الموظف",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "payroll",
+      "text_sha256": "0bebb1d1c5ab3b012283d97c05868f2efdf999e5577aad040d7d7e49bca4524c"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "نتيجة المحاولة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "5753387eb1f435d7804c9a22babf0aab88512e7bae6d66779e81c15bafba245d"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "النتيجة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "indicators",
+      "text_sha256": "091242a245236510a2ae59c647ac21a4172c3278ac41f4791a128e8d681d5eaf"
     },
     {
       "file": "hr-presence.js",
@@ -11400,6 +12270,16 @@
     },
     {
       "file": "main-treasury-count.js",
+      "label": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-treasury-count",
+      "text_sha256": "1918d70a75bf4bae0eb4ba40876c2ea32c265c44caa6b0191fa8fb5a3ab28d20"
+    },
+    {
+      "file": "main-treasury-count.js",
       "label": "مثلاً: أجازة لحد الخميس",
       "name": "",
       "kind": "placeholder",
@@ -11577,6 +12457,16 @@
       "tab": "production",
       "article": "month-end-accounts",
       "text_sha256": "a9253f7f65835cb24e2ff477add1e1b104449f86578657c743c6a485411ef676"
+    },
+    {
+      "file": "month-end-accounts.js",
+      "label": "الكاش منين؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "172044ecbeb837fd8dcd8767050eba5b61d197e76313e761d4f800f67f539efb"
     },
     {
       "file": "month-end-accounts.js",
@@ -12551,6 +13441,56 @@
       "tab": "reception_services",
       "article": "patient",
       "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "اكتب طلبك للمساعد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "4e1d79d3021a74bec6be9d68bc7579a0785e470295786a69f50be85b10a0da9e"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "4e1d79d3021a74bec6be9d68bc7579a0785e470295786a69f50be85b10a0da9e"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "الحد اليومي بالدولار",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "1a0a9d7a532a8cfa66084a67bf4f2a91840f2ae8804d4b2b91483bdcd47ef8bf"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "رقم المرجع أو الإيصال للتحصيل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "a27b62f8f850bfc87bb7697dc69120f57363d0b4c6e80cae49d66794b9d2d348"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "رقم المرجع / الإيصال",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "a27b62f8f850bfc87bb7697dc69120f57363d0b4c6e80cae49d66794b9d2d348"
     },
     {
       "file": "reception-auto-book.js",
@@ -13639,6 +14579,66 @@
       "text_sha256": "16acf166859302c040bd994ba6b0461be39ccdfa4ef5c86b2307136d17db4d5f"
     },
     {
+      "file": "reception-drawer-float.js",
+      "label": "مبلغ الصرف (جنيه)",
+      "name": "amount",
+      "kind": "helper",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "ed9ed1f18df8b12169850cc7bdd4341fa7212e5bae03a8edb95a1833c99de9c9"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "مثلاً: كارت عداد الدور الأول خلص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "ed0228d4fb5c17c881693a8e1907be3e90cea7880a116fc17dae5bb4e8f2e5b2"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "سبب الصرف وتفاصيله",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "ed0228d4fb5c17c881693a8e1907be3e90cea7880a116fc17dae5bb4e8f2e5b2"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "📷 صورة إيصال الصرف (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "aa9d531535e904e7a9903b4f04fc6bb81e6665d50293aa0aad048c9bcdfb9386"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "اللي هيستلم العهدة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-drawer-float",
+      "text_sha256": "e59b4a548b1a189d2f84b92850fe30b6f2797fb09e79f2871bcc7ca185a49e88"
+    },
+    {
+      "file": "reception-drawer-float.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
       "file": "reception-drawer.js",
       "label": "دوّر",
       "name": "",
@@ -13657,6 +14657,36 @@
       "tab": "reception_services",
       "article": "reception-drawer",
       "text_sha256": "5b49034ab79315a3c229085217aee88b15d2120a5545b2823968582971d3a9a9"
+    },
+    {
+      "file": "reception-empty-visit.js",
+      "label": "سبب إلغاء الخدمات المستنية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "finish-execute-collect",
+      "text_sha256": "90b03f951d7baf9574ee463b77251c6de1e41232ce9e6c4e4fb8cb7733efee35"
+    },
+    {
+      "file": "reception-error-report.js",
+      "label": "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-error-report",
+      "text_sha256": "8c6794933b67dfe4dd0afd9fa6986a9b41dac160a8987d97ad55a65239d68e1a"
+    },
+    {
+      "file": "reception-error-report.js",
+      "label": "اكتب اللي حصل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-error-report",
+      "text_sha256": "89a3622ba5152dd62b106a5151636be8698ecd0260eb50ccf7c00cb6e69ae59a"
     },
     {
       "file": "reception-execute-all.js",
@@ -14287,6 +15317,26 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-patient-search.js",
+      "label": "بحث في حالات اليوم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-same-file",
+      "text_sha256": "20f235abb32bf4613e9f21a56fdc17bebed4615bb4ee071d1b388fdadf23e82c"
+    },
+    {
+      "file": "reception-patient-search.js",
+      "label": "اكتب اسم المريض أو رقم الملف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-same-file",
+      "text_sha256": "20f235abb32bf4613e9f21a56fdc17bebed4615bb4ee071d1b388fdadf23e82c"
     },
     {
       "file": "reception-payer-kind.js",
@@ -15869,6 +16919,56 @@
       "text_sha256": "f31727bc10db6d0b4972dac5a300ad81cd352b717f38fdbee4b1a0198fe497b7"
     },
     {
+      "file": "reception-supplies-mode.js",
+      "label": "اللايحة أو السبب لطلب شاملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "d0376c4dc4ab8f9b129cf1a4da79d725bd77f1d052d3defb7cea8fc8ba24563b"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "cc9a3876e90255bf6e523a0281a7798b6b1017f5aec86cfb50c32003c93896bd"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "دوّر على خدمة في شاملة / غير شاملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "6932f9b9f210bbc0f504438482757adef8726e6f67bae1bd52d67754a1d5e53b"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "اكتب اسم الخدمة أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "996284bd640123e09c029f687169f78cb70c72bb454431805d23d60d5080988c"
+    },
+    {
+      "file": "reception-vezeeta-key.js",
+      "label": "أنا هحطه على موبايل المركز دلوقتي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "device-keys-vezeeta",
+      "text_sha256": "d908260d618aa3b51ede1c544b94c99a7f3b99d616c586df04b45e1e0bb1789b"
+    },
+    {
       "file": "reception-vezeeta-paste.js",
       "label": "Dear Doctor …",
       "name": "",
@@ -15917,6 +17017,26 @@
       "tab": "reception_services",
       "article": "reception-vezeeta-paste",
       "text_sha256": "35f821c7e1d2a18a12ec310cf851d4118ce75a9aeb9d1410e831e3031c783331"
+    },
+    {
+      "file": "reception-vezeeta-sms.js",
+      "label": "بحث في رسايل الحجز",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "vezeeta-sms-inbox",
+      "text_sha256": "767b49c438b7f55ccd90d666c793d5a243232fda27a910e4f6305b434d0ddbd6"
+    },
+    {
+      "file": "reception-vezeeta-sms.js",
+      "label": "ابحث في الرسايل (اسم، دكتور، ميعاد…)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "vezeeta-sms-inbox",
+      "text_sha256": "767b49c438b7f55ccd90d666c793d5a243232fda27a910e4f6305b434d0ddbd6"
     },
     {
       "file": "reception-visit-supplies.js",
@@ -17324,6 +18444,26 @@
     },
     {
       "file": "render-comments.js",
+      "label": "دوّر على بوست",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "comments",
+      "article": "social-chat-inbox",
+      "text_sha256": "97e4778de84024e4b03ba88d39f966d9244c2ab88b2eecd43761efce39b79036"
+    },
+    {
+      "file": "render-comments.js",
+      "label": "اكتب اسم البوست",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "comments",
+      "article": "social-chat-inbox",
+      "text_sha256": "97e4778de84024e4b03ba88d39f966d9244c2ab88b2eecd43761efce39b79036"
+    },
+    {
+      "file": "render-comments.js",
       "label": "اكتب الرد…",
       "name": "",
       "kind": "placeholder",
@@ -18211,6 +19351,16 @@
     },
     {
       "file": "render-leads.js",
+      "label": "القسم",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "leads",
+      "article": "leads-dashboard-look",
+      "text_sha256": "f2aeeda257ebe951d932ed12556070ac447703caca0e597177d3d94ddcae5374"
+    },
+    {
+      "file": "render-leads.js",
       "label": "الاسم من كلمتين",
       "name": "",
       "kind": "html",
@@ -18301,63 +19451,103 @@
     },
     {
       "file": "render-metaads.js",
-      "label": "الحساب",
+      "label": "دوّر على حملة",
       "name": "",
-      "kind": "label",
+      "kind": "aria",
       "forms": [],
       "tab": "metaads",
-      "article": "ledger-guide",
-      "text_sha256": "f1aa19ff08bf80a6e3e37b038edbc87f3983439caac252c950d5b4abe83efb6b"
+      "article": "metaads-screen",
+      "text_sha256": "0e0f487305d2f6833061e4047c1d8e3b3c86eef538153d640fc055a520dde7d4"
     },
     {
       "file": "render-metaads.js",
-      "label": "الحملة",
+      "label": "اكتب اسم الحملة…",
       "name": "",
-      "kind": "label",
+      "kind": "placeholder",
       "forms": [],
       "tab": "metaads",
-      "article": "ads-guide",
-      "text_sha256": "68fee8ad0210e6b84bebd1bb57bc0ad77ad4b9837e32c8bec53813807422aa91"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "التخصص",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "content",
-      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "الهدف (Objective)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "content-brief",
-      "text_sha256": "5dc84caab4ded7fb9057115ba33096145fe5455f593e41ccd5aa1fea9f18c7c5"
-    },
-    {
-      "file": "render-metaads.js",
-      "label": "الحالة",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "metaads",
-      "article": "personal",
-      "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
+      "article": "metaads-screen",
+      "text_sha256": "0e0f487305d2f6833061e4047c1d8e3b3c86eef538153d640fc055a520dde7d4"
     },
     {
       "file": "render-metaads.js",
       "label": "من تاريخ البدء",
       "name": "",
-      "kind": "label",
+      "kind": "aria",
       "forms": [],
       "tab": "metaads",
       "article": "personal",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الإعلان أو الحملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الإعلان أو الحملة…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "6bff5244c2bf6abcba6654d398a16d31e4d8a4e6f8e843137ce07880b0e1082e"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر في التصاميم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "835036fd3c431270af438056528dc6dfe3f8b2b72a0f44451faf52cb4b8d4219"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر بـ Creative Group أو الـHook أو الزاوية…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "835036fd3c431270af438056528dc6dfe3f8b2b72a0f44451faf52cb4b8d4219"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر في الحملات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "ads-roi",
+      "text_sha256": "2c95aaf415040eb93747d78308ea46fe3daab9f56015b0dbffe0057042f58ade"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "دوّر باسم الحملة أو الكود…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "metaads",
+      "article": "ads-roi",
+      "text_sha256": "2c95aaf415040eb93747d78308ea46fe3daab9f56015b0dbffe0057042f58ade"
+    },
+    {
+      "file": "render-metaads.js",
+      "label": "توكن قراءة Meta",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "metaads",
+      "article": "metaads-screen",
+      "text_sha256": "3f0507673ef1011aaf7199ce1aa468d3062d2106995974ad01f8e69214ef4701"
     },
     {
       "file": "render-metaads.js",
@@ -20131,26 +21321,6 @@
     },
     {
       "file": "render-performance.js",
-      "label": "الصفحة",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "performance",
-      "article": "content",
-      "text_sha256": "4e4f815ac6b6ea83cc5a805557e246039b91eb7550059f83b6c18fcfdb1ac53f"
-    },
-    {
-      "file": "render-performance.js",
-      "label": "نطاق العرض",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "performance",
-      "article": "indicators",
-      "text_sha256": "8b8e14e67615acbfe106c90108d180b09679fcd6d625a37e76878d3e9d0e886a"
-    },
-    {
-      "file": "render-performance.js",
       "label": "عدد البوستات",
       "name": "",
       "kind": "html",
@@ -20181,13 +21351,73 @@
     },
     {
       "file": "render-performance.js",
-      "label": "ترتيب حسب",
+      "label": "ترتيب بعمود تاني",
       "name": "",
       "kind": "aria",
       "forms": [],
       "tab": "performance",
       "article": "post-performance-screen",
-      "text_sha256": "a5b19bdd852f864eb5dc060a3853ccd12b07d85d5210c45beacf2e005cd47e71"
+      "text_sha256": "7147045dfd3f5526e1c6770cf7e790e15d9b5a31e5a6dc84bf8c313f4eeb25ba"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "دوّر باسم البوست",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "post-performance-screen",
+      "text_sha256": "7fc7d3d5ef7989214c5ae4b1da63c31731023e36c8c79dbf144aa8b9aac21ed1"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "دوّر باسم البوست…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "performance",
+      "article": "post-performance-screen",
+      "text_sha256": "7fc7d3d5ef7989214c5ae4b1da63c31731023e36c8c79dbf144aa8b9aac21ed1"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "الصفحة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "content",
+      "text_sha256": "4e4f815ac6b6ea83cc5a805557e246039b91eb7550059f83b6c18fcfdb1ac53f"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "الصفحة:",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "performance",
+      "article": "content",
+      "text_sha256": "4e4f815ac6b6ea83cc5a805557e246039b91eb7550059f83b6c18fcfdb1ac53f"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "النوع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "performance",
+      "article": "patient-records",
+      "text_sha256": "68c593718f9e4a670d874fc33a5fb6254f39083bbe1ac70792f1b87046e5dd54"
+    },
+    {
+      "file": "render-performance.js",
+      "label": "النوع:",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "performance",
+      "article": "patient-records",
+      "text_sha256": "68c593718f9e4a670d874fc33a5fb6254f39083bbe1ac70792f1b87046e5dd54"
     },
     {
       "file": "render-production.js",
@@ -23405,7 +24635,7 @@
       ],
       "tab": "human_resources",
       "article": "hr-manage",
-      "text_sha256": "029bb921dd51d1bbe2d6f44a4ba3945418cb5a22dc09f36d55be069ed02974b5"
+      "text_sha256": "23841418acf8faf3b2b4b57cc5bd797d9d23d5876c64f8da40a8c456679860b5"
     },
     {
       "file": "workforce-prices.js",
@@ -23587,7 +24817,7 @@
       ],
       "tab": "human_resources",
       "article": "hr-manage",
-      "text_sha256": "32860a6940ff01ba3f8fde6bb6007f3c29966b1423cf42962be1479b5011c127"
+      "text_sha256": "a9ced39bd612db9506637e4ff0a2da7c0f549f20a890c65793d1203291c7ff5c"
     },
     {
       "file": "workforce-prices.js",

@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/dashboard-glass.css",
+  "after": "dashboard-theme.css"
+}

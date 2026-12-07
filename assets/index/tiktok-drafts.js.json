@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/tiktok-drafts.js",
+  "after": "tiktok-post-panel.js"
+}

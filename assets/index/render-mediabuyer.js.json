@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/render-mediabuyer.js",
+  "after": "render-patient-verification.js"
+}

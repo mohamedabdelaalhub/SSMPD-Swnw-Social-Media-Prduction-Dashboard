@@ -47,7 +47,8 @@
           '<label class="peer-mode"><input type="radio" name="mode" value="part" checked> جزء من التحصيل (وأكمّل ورديتي)</label>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="end"> إنهاء ورديتي وتسليم كل الكاش</label>' +
           '<label data-peer-amount>المبلغ<input name="amount" type="number" min="0.01" step="0.01" max="' + esc(o.shift.available) + '"></label>' +
-          '<div data-peer-counts hidden><p>عدّ الكاش اللي معاك فئة فئة:</p><div class="fc-counts">' + DEN.map(function (n) { return '<label>فئة ' + n + '<input name="c' + n + '" type="number" min="0" step="1" value="0"></label>'; }).join("") + '</div><p data-peer-total></p><p class="fc-note" data-peer-zero hidden>الدرج فاضي؟ ينفع تقفل بصفر للخزينة الرئيسية بس — اكتب السبب في الملاحظة، والفرق بيروح للمراجعة من غير خصم.</p></div>' +
+          '<div data-peer-counts hidden><div data-pcu-host hidden></div><p>عدّ الكاش اللي معاك فئة فئة:</p><div class="fc-counts">' + DEN.map(function (n) { return '<label>فئة ' + n + '<input name="c' + n + '" type="number" min="0" step="1" value="0"></label>'; }).join("") + '</div><p data-peer-total></p><p class="fc-note" data-peer-zero hidden>الدرج فاضي؟ ينفع تقفل بصفر للخزينة الرئيسية بس — اكتب السبب في الملاحظة، والفرق بيروح للمراجعة من غير خصم.</p></div>' +
+          (w.SSMPDInstapay ? '<p class="peer-instapay">حوّلت جزء من الكاش بانستاباي لحساب الشركة؟ <button type="button" class="btn" data-peer-instapay>+ توريد بانستاباي</button></p>' : '') +
           '<label><span data-peer-note-label>ملاحظة (اختياري)</span><input name="note" maxlength="500"></label>' +
           '<div class="shift-reminder-actions"><button type="submit" class="btn btn-primary">سلّم</button><button type="button" class="btn" data-peer-close>إلغاء</button></div></form>'
           : '<p>مفيش زميل فاتح وردية دلوقتي. زميلك لازم يفتح ورديته الأول.</p><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>تمام</button></div>');
@@ -56,6 +57,8 @@
       Array.prototype.forEach.call(box.querySelectorAll("[data-peer-cancel]"), function (b) {
         b.onclick = function () { b.disabled = true; rpc("cancel", { id: b.getAttribute("data-peer-cancel") }, uuid()).then(function () { close(box); toast("اتلغى التسليم"); openSend(); }, function (e) { b.disabled = false; status(box, e.message); }); };
       });
+      /* «توريد بانستاباي» (20261205470000): record the transfer first (the drawer cash drops), then come back and hand over the rest */
+      Array.prototype.forEach.call(box.querySelectorAll("[data-peer-instapay]"), function (b) { b.onclick = function () { close(box); w.SSMPDInstapay.cashier({ onDone: function () { openSend(opts); }, onClose: function () { openSend(opts); } }); }; });
       var f = box.querySelector("[data-peer-form]"); if (!f) return;
       function total() { return DEN.reduce(function (n, k) { return n + Number(k) * (Math.max(0, Math.floor(+f.elements["c" + k].value || 0))); }, 0); }
       function sync() {
@@ -68,6 +71,8 @@
       if ((opts.to === "main" || opts.only === "main") && main) f.elements.to.value = "main";   // opened from a «سلّم الكاش» nudge / «تسليم للخزينة الرئيسية»
       else if (opts.only === "peer" && cols.length === 1) f.elements.to.value = cols[0].shift_id;
       f.addEventListener("change", sync); f.addEventListener("input", sync); sync();
+      /* «عهدة المنصات» (mig 20261207100000): the platform share of this drawer leaves it before the end-of-shift count */
+      var pcu = null; if (w.SSMPDPlatformShare) w.SSMPDPlatformShare.banner(f.querySelector("[data-pcu-host]"), o.shift.id).then(function (x) { pcu = x; });
       var token = uuid();
       f.onsubmit = function (e) {
         e.preventDefault(); if (state.busy) return; var end = f.elements.mode.value === "end", p = { from_shift: o.shift.id, to_shift: f.elements.to.value, note: f.elements.note.value };
@@ -78,10 +83,14 @@
             if ((p.note || "").trim().length < 5) { status(box, "الدرج فاضي؟ اكتب السبب في الملاحظة (مثلاً: الفلوس اتسلمت قبل كده) وبعدين دوس سلّم"); f.elements.note.focus(); return; }
           } }
         else p.amount = Number(f.elements.amount.value);
+        /* «عهدة المنصات»: take the platform share out of the drawer first, so the count and the expected cash agree */
+        if (end && pcu && Number(pcu.total) > 0 && !p.__pcu) { state.busy = true; status(box, "بنطلّع نسبة المنصات لعهدة " + (pcu.holder || "شروق") + "…");
+          w.SSMPDPlatformShare.hand(o.shift.id).then(function (x) { p.__pcu = true; state.busy = false; var hh = x && x.handover; if (hh) toast("اتسلّم لعهدة " + (x.holder || "شروق") + " " + money(hh.total) + " — مستني تأكيدها"); pcu = null; f.onsubmit(e); },
+            function (e2) { state.busy = false; status(box, e2.message); }); return; }
         /* 20261125110000 «جرد الوردية»: review the count + blind «عدّ تاني» before ending the shift */
         if (end && w.SSMPDCountCheck && !p.__cc) { state.busy = true; w.SSMPDCountCheck.gate(o.shift.id, p.counts, p.note).then(function (n) { p.note = n; p.__cc = true; state.busy = false; proceed(); }, function (e2) { state.busy = false; status(box, e2.message); }); return; }
         proceed();
-        function proceed() { delete p.__cc;
+        function proceed() { delete p.__cc; delete p.__pcu;
         state.busy = true; status(box, "جاري التسليم…");
         if (f.elements.to.value === "main") {
           var cmd = end ? ["end_shift", { shift_id: o.shift.id, counts: p.counts, note: p.note }]

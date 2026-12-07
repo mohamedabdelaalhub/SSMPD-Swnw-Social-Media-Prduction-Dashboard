@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-supplies-mode.js",
+  "after": "pharmacy-buy.js"
+}

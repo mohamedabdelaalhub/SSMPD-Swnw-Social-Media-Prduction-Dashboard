@@ -21,7 +21,7 @@ var L={
  stock_revenue:'بيع مستلزمات',stock_cost:'تكلفة مستلزمات',patient_stock_return:'مرتجع مستلزمات من مريض',inventory_purchase:'شراء مخزون',inventory_usage:'صرف مخزون للاستخدام',inventory_waste:'هالك مخزون',inventory_count:'تسوية جرد',
  pos_net:'تسوية فيزا',pos_fee:'عمولة فيزا',payroll_gross:'استحقاق مرتبات',payroll_attendance_deduction:'خصم حضور من المرتب',tax_assessment:'ربط ضريبي',depreciation:'إهلاك',
  legacy_asset_cost:'أصل قديم — التكلفة',legacy_asset_accumulated:'أصل قديم — مجمع الإهلاك',cash_voucher:'سند صرف',cash_voucher_withholding:'خصم من سند صرف',
- advance_receipt:'مقدم حجز',advance_allocation:'استخدام مقدم على فاتورة',advance_refund:'رد مقدم حجز',treasury_transfer_in:'تحويل وارد للخزينة',treasury_transfer_out:'تحويل صادر من الخزينة',
+ advance_receipt:'مقدم حجز',advance_allocation:'استخدام مقدم على فاتورة',advance_refund:'رد مقدم حجز',treasury_transfer_in:'تحويل وارد للخزينة',shift_instapay_deposit:'توريد بانستاباي',instapay_deposit_confirm:'تأكيد توريد بانستاباي',doctor_payment_reduce:'تخفيض صرف مستحقات طبيب',treasury_transfer_out:'تحويل صادر من الخزينة',
  claim_correction:'تصحيح مطالبة',method_fix:'تصحيح طريقة الدفع',receipt_amount_fix:'تصحيح مبلغ إيصال',receipt_amount_fix_ar:'تصحيح مبلغ إيصال',staff:'موظف',system:'تلقائي من النظام',auto:'تلقائي',reception_services:'خدمات الاستقبال',shift_close:'إقفال وردية',handover:'تسليم نقدية'
 };
 var PREFIX=[['reception_','الاستقبال'],['payroll_','المرتبات'],['business_','عمليات الإدارة'],['manual_','قيد يدوي'],['treasury_','الخزينة'],['insurance_','التأمين'],['doctor_','الأطباء'],['supplier_','الموردين'],['inventory_','المخزن']];

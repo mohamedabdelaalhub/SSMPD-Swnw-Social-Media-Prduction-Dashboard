@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/service-invoice-print.js",
+  "after": "service-orders-rules.js"
+}

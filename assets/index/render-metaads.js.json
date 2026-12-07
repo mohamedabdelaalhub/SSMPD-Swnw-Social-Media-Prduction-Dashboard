@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/render-metaads.js",
+  "after": "render-adsroi.js"
+}

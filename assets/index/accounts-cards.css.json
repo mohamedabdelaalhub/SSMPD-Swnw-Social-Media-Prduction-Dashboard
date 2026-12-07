@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/accounts-cards.css",
+  "after": "instapay-deposits.css"
+}

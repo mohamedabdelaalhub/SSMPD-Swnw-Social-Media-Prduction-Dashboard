@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/drive.js",
+  "after": "auth.js"
+}

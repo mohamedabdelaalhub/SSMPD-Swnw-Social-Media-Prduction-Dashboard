@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-shift-expenses.js",
+  "after": "upload-box.js"
+}

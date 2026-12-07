@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/render-tasks.js",
+  "after": "task-work.js"
+}

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — إشعار الحجز الجديد وإشعار اعتماد الطلب</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--or:#F15A22;--ink:#16212E;--pos:#00B0BD;--neg:#D0402A;--mut:#6B7480;--line:#ECEEF1}
+*{box-sizing:border-box}body{margin:0;background:#ECEDEE;color:var(--ink);font:14px/1.6 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1232px;margin:0 auto;padding:28px 24px;display:grid;gap:20px}
+h1{margin:0;font-size:24px}.sub{color:var(--mut);margin:0}h2{margin:0 0 6px;font-size:16px}
+.tagx{display:inline-block;justify-self:start;background:#FFF4EE;color:var(--or);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.cols{display:grid;grid-template-columns:500px 1fr;gap:28px;align-items:start}
+.stack{display:grid;gap:16px}
+/* the notice: a plain white card, a soft tint in the corner, a shadow around the whole card */
+.nt{--tint:#9AA3AE;position:relative;background:#fff;border-radius:24px;padding:20px 20px 16px;display:grid;grid-template-columns:52px 1fr auto;gap:4px 16px;
+  box-shadow:0 1px 2px rgba(22,33,46,.06),0 14px 34px rgba(22,33,46,.12);overflow:hidden}
+.nt::before{content:"";position:absolute;top:0;inset-inline-start:0;width:240px;height:180px;pointer-events:none;
+  background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--tint) 20%,transparent),transparent 70%)}
+.nt::after{content:"";position:absolute;top:0;inset-inline-start:0;width:130px;height:110px;pointer-events:none;opacity:.6;
+  background-image:linear-gradient(color-mix(in srgb,var(--tint) 22%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--tint) 22%,transparent) 1px,transparent 1px);background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%);mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%)}
+.nt>*{position:relative;z-index:1}
+.ic{grid-row:1/4;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(22,33,46,.12);display:flex;align-items:center;justify-content:center}
+.ic svg{width:24px;height:24px}
+.ttl{font-size:16px;font-weight:700;line-height:1.5;padding-top:2px}.ttl em{font-style:normal;color:var(--tint)}
+.msg{color:var(--mut);font-size:14.5px;grid-column:2}
+.meta{grid-column:2;color:var(--mut);font-size:13px;margin-top:2px}
+.end{grid-row:1;grid-column:3;display:flex;align-items:center;gap:6px;align-self:start}
+.x{border:0;background:transparent;color:#4A5360;font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.x:hover{background:#F1F2F4}
+.more{min-width:30px;height:30px;padding:0 7px;border-radius:999px;background:var(--or);color:#fff;font:inherit;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;direction:ltr;cursor:pointer;border:0}
+.acts{grid-column:2/4;display:flex;gap:18px;margin-top:10px;align-items:center}
+.lnk{border:0;background:transparent;font:inherit;font-size:15px;padding:6px 10px;margin-inline-start:-10px;border-radius:10px;color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:background .15s}
+.lnk::after{content:"←";transition:transform .15s}
+.lnk:hover,.lnk.hov{background:#F1F2F4}.lnk:hover::after,.lnk.hov::after{transform:translateX(-4px)}
+.lnk:active,.lnk.prs{background:#E6E8EB}
+.lnk:focus-visible,.lnk.foc{outline:2px solid var(--or);outline-offset:2px}
+.bk{--tint:#8B95A1}.ok{--tint:var(--pos)}.no{--tint:var(--neg)}
+.bk .ttl em{color:var(--or)}
+/* the list behind +5, same style */
+.list{background:#fff;border-radius:24px;box-shadow:0 1px 2px rgba(22,33,46,.06),0 14px 34px rgba(22,33,46,.12);overflow:hidden}
+.list-h{display:flex;align-items:center;gap:10px;padding:18px 20px 8px}.list-h b{flex:1;font-size:16px}
+.search{margin:6px 20px 10px;border:1px solid var(--line);background:#F7F8F9;border-radius:12px;padding:9px 12px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line)}
+.row .w{flex:1}.row .w b{display:block;font-size:14px}.row .w small{color:var(--mut);font-size:12.5px}
+.src{font-size:12px;font-weight:700;color:var(--or);background:#FFF4EE;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.row .lnk{font-size:14px}
+.card{background:#fff;border-radius:20px;padding:20px;display:grid;gap:10px;align-content:start;box-shadow:0 1px 2px rgba(22,33,46,.05)}
+.states{display:flex;flex-wrap:wrap;gap:22px}.states figure{margin:0;display:grid;gap:4px;color:var(--mut);font-size:12.5px;justify-items:start}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{border-top:1px solid var(--line);padding:8px;text-align:right;vertical-align:top}th{color:var(--mut);font-weight:400}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:700px){.wrap{padding:16px 12px}.cols,.legend{grid-template-columns:1fr}.nt{padding:16px 14px 12px;grid-template-columns:44px 1fr auto;gap:2px 12px}.ic{width:44px;height:44px}}
+</style></head><body><div class="wrap">
+<span class="tagx">تصور — مفيش تنفيذ قبل موافقة المالك</span>
+<h1>إشعار «حجز جديد» وإشعار «اعتماد الطلب»</h1>
+<p class="sub">كارت أبيض بسيط، وضل حوالين الكارت كله، ولون خفيف في الركن حسب النوع. بيفضل ظاهر لحد «فتح التفاصيل» أو ✕.</p>
+
+<div class="cols">
+ <div class="stack">
+  <div class="nt bk">
+   <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#16212E" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+   <div class="ttl">حجز جديد من <em>فيزيتا</em></div>
+   <div class="end"><button class="more" title="5 حجوزات تانية">+5</button><button class="x" aria-label="قفل">✕</button></div>
+   <div class="msg">سارة م. (تجريبي) · د. دينا حسني — جلدية</div>
+   <div class="meta">النهارده 6:30 م · كشف · من دقيقتين</div>
+   <div class="acts"><button class="lnk">فتح التفاصيل</button></div>
+  </div>
+  <div class="nt ok">
+   <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#00B0BD"/><path d="M7 12.5l3.2 3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   <div class="ttl">تم اعتماد <em>طلب صرف العهدة</em></div>
+   <div class="end"><button class="more" title="طلبين تانيين">+2</button><button class="x" aria-label="قفل">✕</button></div>
+   <div class="msg">750 ج — شراء مستلزمات · اعتمده المدير المالي</div>
+   <div class="meta">ملاحظة: اتصرف من خزنة الوردية · 11:05 ص</div>
+   <div class="acts"><button class="lnk">فتح التفاصيل</button></div>
+  </div>
+  <div class="nt no">
+   <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#D0402A"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+   <div class="ttl">اترفض <em>طلب مستحقات الدكتور</em></div>
+   <div class="end"><button class="x" aria-label="قفل">✕</button></div>
+   <div class="msg">د. عمر خالد — 1,200 ج · رفضه المدير العام</div>
+   <div class="meta">السبب: الفاتورة الأصلية مش مرفقة · 12:20 م</div>
+   <div class="acts"><button class="lnk">فتح التفاصيل</button></div>
+  </div>
+ </div>
+
+ <div class="stack">
+  <div class="list">
+   <div class="list-h"><b>5 حجوزات جديدة تانية <span class="sub" style="font-weight:400;font-size:13px">(بعد دوسة <span dir="ltr">+5</span>)</span></b><button class="x" aria-label="قفل">✕</button></div>
+   <div class="search">🔍 اكتب اسم المريض أو الدكتور…</div>
+   <div class="row"><span class="src">اكشف</span><span class="w"><b>أحمد ع. — د. عمر خالد</b><small>بكرة 5:00 م · كشف</small></span><button class="lnk">افتح</button></div>
+   <div class="row"><span class="src">كلينيدو</span><span class="w"><b>منة ا. — د. أمل</b><small>النهارده 8:15 م · متابعة</small></span><button class="lnk">افتح</button></div>
+   <div class="row"><span class="src">ماسا</span><span class="w"><b>يوسف ح. — المعمل</b><small>النهارده 7:00 م · الخدمة تتحدد عند الحضور</small></span><button class="lnk">افتح</button></div>
+   <div class="row"><span class="src">الموقع</span><span class="w"><b>نور س. — د. دينا حسني</b><small>السبت 4:30 م · كشف</small></span><button class="lnk">افتح</button></div>
+   <div class="row"><span class="src">وكيل الواتساب</span><span class="w"><b>كريم م. — د. أحمد علي</b><small>بكرة 11:00 ص · كشف</small></span><button class="lnk">افتح</button></div>
+  </div>
+  <div class="card"><h2>زرار «فتح التفاصيل»</h2>
+   <p class="sub">كلمة غامقة وسهم، من غير لون ولا ضل. لما الماوس يعدّي عليه بتظهر وراه أرضية رمادي خفيف والسهم بيتحرك.</p>
+   <div class="states"><figure><button class="lnk">فتح التفاصيل</button>عادي</figure><figure><button class="lnk hov">فتح التفاصيل</button>الماوس عليه</figure><figure><button class="lnk prs">فتح التفاصيل</button>وهو بيتداس</figure><figure><button class="lnk foc">فتح التفاصيل</button>بالكيبورد</figure></div>
+  </div>
+ </div>
+</div>
+
+<div class="legend">
+ <div class="card"><h2>مين بيشوف إيه</h2>
+  <table><tr><th>الإشعار</th><th>بيظهر لـ</th></tr>
+  <tr><td>حجز جديد (فيزيتا، اكشف، كلينيدو، ماسا، الموقع، وكيل الواتساب، بوابة المرضى)</td><td>الاستقبال، وخدمة العملاء، والمدير العام، والسوبر أدمن. والدكتور بيشوف الحجوزات اللي معاه هو بس</td></tr>
+  <tr><td>تم اعتماد الطلب / اترفض الطلب</td><td>صاحب الطلب بس (الموظف اللي قدّمه)</td></tr></table></div>
+ <div class="card"><h2>بيشتغل إزاي</h2>
+  <ul style="margin:0;padding-inline-start:18px;line-height:2">
+   <li>بيظهر لحظي أول ما الحجز يتسجّل أو الطلب يتقرر.</li>
+   <li>بيفضل ظاهر لحد «فتح التفاصيل» أو ✕، واللي اتقفل مش بيرجع تاني.</li>
+   <li>الدايرة الأورنج: عدد الإشعارات المستنية من نفس النوع، ولما تدوسها بتفتح القايمة.</li>
+   <li>الجرس بيفضل زي ما هو. ده إضافة فوقه.</li>
+  </ul></div>
+</div>
+</div></body></html>

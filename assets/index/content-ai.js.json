@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/content-ai.js",
+  "after": "doctor-content.js"
+}

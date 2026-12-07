@@ -16,9 +16,11 @@
   ];
   var RED = { rejected: 1, invalid_number: 1 };
   function cairoDay(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date()); }
+  // business day (owner 2026-11-27: the day ends at 04:00 Cairo, same as the reports) — 01:30 still belongs to yesterday
+  function businessDay(now) { return cairoDay(new Date((now ? now.getTime() : Date.now()) - 4 * 3600000)); }
   // quick periods → {from, to}
   function period(key, now) {
-    var today = cairoDay(now), t = new Date(today + 'T12:00:00Z');
+    var today = businessDay(now), t = new Date(today + 'T12:00:00Z');
     if (key === 'today') return { from: today, to: today };
     if (key === 'week') { var s = new Date(t.getTime() - 6 * 86400000); return { from: s.toISOString().slice(0, 10), to: today }; }
     if (key === 'month') return { from: today.slice(0, 8) + '01', to: today };
@@ -26,6 +28,8 @@
   }
   function activePeriod(d, now) {
     var keys = ['today', 'week', 'month', 'all'];
+    // the pill that was pressed wins when two pills give the same dates (on day 7 «آخر 7 أيام» = «الشهر ده»)
+    if (d.pk && keys.indexOf(d.pk) >= 0) { var q = period(d.pk, now); if (q.from === (d.from || '') && q.to === (d.to || '')) return d.pk; }
     for (var i = 0; i < keys.length; i++) { var p = period(keys[i], now); if (p.from === (d.from || '') && p.to === (d.to || '')) return keys[i]; }
     return '';
   }
@@ -35,16 +39,39 @@
       return '<button type="button" class="ldl-pill' + (on === p[0] ? ' on' : '') + '" data-ldl-period="' + p[0] + '" aria-pressed="' + (on === p[0]) + '">' + p[1] + '</button>';
     }).join('');
   }
-  function tiles(res, money) {
+  // the period the tiles are on (owner 2026-12-04): chip name, or «من 29/11 إلى 05/12»; «الوضع الحالي» only when the
+  // per-period server figures are not there (res.period_ok false)
+  function dm(v) { var p = String(v || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : String(v || ''); }
+  function periodLabel(d, res, now) {
+    if (res && res.period_ok === false) return 'الوضع الحالي';
+    var k = activePeriod(d || {}, now);
+    if (k) return { today: 'اليوم', week: 'آخر 7 أيام', month: 'الشهر ده', all: 'كل الوقت' }[k];
+    if (d && d.from && d.to) return 'من ' + dm(d.from) + ' إلى ' + dm(d.to);
+    if (d && d.from) return 'من ' + dm(d.from);
+    if (d && d.to) return 'لحد ' + dm(d.to);
+    return 'كل الوقت';
+  }
+  // edge stats (leads-list?stats=1) + per-period server figures (leads_dashboard_kpis): the period ones win when present
+  function mergePeriod(stats, kpis) {
+    var out = {}, k; stats = stats || {};
+    for (k in stats) out[k] = stats[k];
+    if (!kpis || typeof kpis !== 'object') { out.period_ok = false; return out; }
+    ['open', 'closed', 'booked', 'by_status', 'by_acquisition_type', 'invoices_count', 'income_by_employee', 'income_by_department'].forEach(function (f) { if (kpis[f] != null) out[f] = kpis[f]; });
+    if (kpis.money_hidden) { out.money_hidden = true; delete out.total_income; } else if (kpis.total_income != null) out.total_income = kpis.total_income;
+    out.period_ok = true;
+    return out;
+  }
+  function tiles(res, money, label) {
+    label = label || 'الوضع الحالي';
     var tile = function (cls, label, value, sub, attr) {
       return '<div class="ldl-kpi' + cls + '"' + (attr || '') + '><span>' + label + '</span><b>' + value + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</div>';
     };
     return '<div class="ldl-kpis" data-ldl-kpis>' +
-      tile(' hero', 'ليدز مفتوحة', num(res.open), 'الوضع الحالي') +
-      tile('', 'ليدز مغلقة', num(res.closed), 'الوضع الحالي') +
-      tile('', 'تم الحجز', num(res.booked), 'الوضع الحالي') +
-      (money ? tile('', 'فواتير مسجّلة يدويًا', num(res.total_income) + ' <small>ج.م</small>', res.invoices_count != null ? num(res.invoices_count) + ' فاتورة' : '')
-             : tile('', 'عدد الفواتير المسجّلة يدويًا', num(res.invoices_count), '', ' data-ld-money-hidden')) +
+      tile(' hero', 'ليدز مفتوحة', num(res.open), esc(label)) +
+      tile('', 'ليدز مغلقة', num(res.closed), esc(label)) +
+      tile('', 'تم الحجز', num(res.booked), esc(label)) +
+      (money ? tile('', 'فواتير مسجّلة يدويًا', num(res.total_income) + ' <small>ج.م</small>', (res.invoices_count != null ? num(res.invoices_count) + ' فاتورة · ' : '') + esc(label))
+             : tile('', 'عدد الفواتير المسجّلة يدويًا', num(res.invoices_count), esc(label), ' data-ld-money-hidden')) +
       '</div>';
   }
   function alertBox(list, hours, nameOf) {
@@ -86,7 +113,7 @@
     var total = parts.reduce(function (s, p) { return s + p.n; }, 0);
     return '<section class="ldl-card" data-ldl-source><h3>مصدر الليدز</h3>' + seg(parts) +
       '<div class="ldl-src">' + parts.map(function (p) { return '<div><span>' + esc(p.label) + '</span><b>' + num(p.n) + ' <small>' + pct(p.n, total) + '</small></b></div>'; }).join('') + '</div>' +
-      '<p class="ldl-note">الفلتر فوق بيأثر على توزيع الحالة ومصدر الليدز والدخل. أما «مفتوحة / مغلقة / تم الحجز» فبتفضل الحالة اللحظية دايماً.</p></section>';
+      '<p class="ldl-note">كل الأرقام في الصفحة دي على الفترة اللي فوق (يوم الشغل بيقفل 4 الفجر): «مفتوحة» = ليدز اتسجلت في الفترة ولسه مفتوحة، «مغلقة» = اتقفلت في الفترة، «تم الحجز» = خدمة العملاء جابت حجزها في الفترة.</p></section>';
   }
   // rows: [{name, count, total}]; money=false → counts only
   function listBlock(title, head, rows, money, empty, attr, note) {
@@ -95,9 +122,9 @@
       '<div class="ldl-list' + (money ? '' : ' nomoney') + '"><div class="ldl-row h"><div>' + head + '</div><div class="bh"></div><div class="cnt">عدد الفواتير</div>' + (money ? '<div class="amt">إجمالي الدخل</div>' : '') + '</div>' +
       rows.map(function (r) {
         var v = money ? (+r.total || 0) : (+r.count || 0), unk = /^(غير معروف|غير محدد|—)?$/.test(String(r.name || '').trim());
-        return '<div class="ldl-row' + (unk ? ' unk' : '') + '" data-ldl-row><div class="n">' + esc(r.name || '—') + '</div><div class="t"><i style="width:' + Math.max(Math.round(v * 100 / max), v > 0 ? 1 : 0) + '%"></i></div>' +
+        return '<div class="ldl-row' + (unk ? ' unk' : '') + '" data-ldl-row><div class="n">' + esc(r.name || '—') + (r.sub ? '<small class="ldl-sub" data-ldl-sub>' + esc(r.sub) + '</small>' : '') + '</div><div class="t"><i style="width:' + Math.max(Math.round(v * 100 / max), v > 0 ? 1 : 0) + '%"></i></div>' +
           '<div class="cnt">' + num(r.count) + '</div>' + (money ? '<div class="amt">' + num(r.total) + ' ج.م</div>' : '') + '</div>';
       }).join('') + '</div>') + (note ? '<p class="ldl-note">' + note + '</p>' : '') + '</section>';
   }
-  w.SSMPDLeadDash = { pills: pills, period: period, activePeriod: activePeriod, tiles: tiles, alertBox: alertBox, statusBlock: statusBlock, sourceBlock: sourceBlock, listBlock: listBlock };
+  w.SSMPDLeadDash = { pills: pills, period: period, activePeriod: activePeriod, periodLabel: periodLabel, mergePeriod: mergePeriod, businessDay: businessDay, tiles: tiles, alertBox: alertBox, statusBlock: statusBlock, sourceBlock: sourceBlock, listBlock: listBlock };
 })(window);

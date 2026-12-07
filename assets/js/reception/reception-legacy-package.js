@@ -75,8 +75,8 @@ function canUse(ap,d){if(!ap||(ap.status!=='arrived'&&ap.status!=='completed'))r
 function openUse(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;});if(!ap)return false;
  var orders=eligibleOrders(ap,d);if(!orders.length)throw new Error('مفيش خدمة على الزيارة تتخصم من باكج');
  return rpc('clinic_reception_legacy_packages',{p_workspace:c.workspace,p_patient:ap.patient_id}).then(function(r){var sess=(r&&r.sessions)||[];
-  var pairs=[];orders.forEach(function(o){sess.filter(function(s){return s.service_id===o.service_id;}).forEach(function(s){pairs.push({o:o,s:s});});});
-  if(!pairs.length)throw new Error('المريض مالوش جلسات باكج للخدمات دي');
+  var pairs=[];orders.forEach(function(o){sess.filter(function(s){return s.service_id===o.service_id||(!!s.code&&s.code===((o.snapshot&&o.snapshot.code)||''));})/* same service across price versions = same code (mig 20261205480000) */.forEach(function(s){pairs.push({o:o,s:s});});});
+  if(!pairs.length)return mismatch(c,ap,orders,sess,d);
   var name=function(o){return (o.snapshot&&o.snapshot.name)||((d.services||[]).find(function(x){return x.id===o.service_id;})||{}).name||'خدمة';};
   var body=pairs.map(function(x,i){return '<label class="rlp-ent'+(i?'':' on')+'"><input type="radio" name="rlp_pick" value="'+i+'"'+(i?'':' checked')+' required><span><b>'+esc(name(x.o))+'</b> — '+money(x.o.price*(x.o.quantity||1))+(x.o.status==='completed'?' (اتنفذت ولسه متدفعتش)':'')+
    '<small>'+esc(x.s.package)+' · '+(x.s.pulses?'فاضل '+num(x.s.remaining)+' نبضة من '+num(x.s.quantity)+' (بيتخصم اللي اتضرب فعلاً من عداد الجهاز)':'فاضل '+x.s.left+' من '+x.s.of+' · قيمة الجلسة '+money(x.s.value))+'</small></span>'+(x.s.legacy_paid_on?'<em class="rlp-badge">مدفوع قبل التشغيل</em>':'')+'</label>';}).join('')+
@@ -84,5 +84,28 @@ function openUse(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(
   c.modal('خصم من باكج المريض',body,function(v){var x=pairs[+v.rlp_pick];
    return c.command('order_use_package',{order_id:x.o.id,entitlement_id:x.s.entitlement_id},crypto.randomUUID()).then(function(res){if(w.SSMPDToast)w.SSMPDToast.show(res&&res.pulses?'اتربطت بنبضات الباكج ✓ — فاضل '+num(res.remaining)+' نبضة. عند «تنفيذ» اكتب قراءة العداد قبل وبعد':'الجلسة اتخصمت من الباكج ✓ — فاضل '+(res&&res.left)+' من '+x.s.of);return res;});},null,{ok:'خصم من الباكج'});
  }).catch(function(e){w.alert((e&&e.message)||e);});}
-w.SSMPDLegacyPackage={openRequest:openRequest,approvals:approvals,canUse:canUse,openUse:openUse};
+/* owner 2026-12-05 «توضيح للموظف وتوجيه للإجراء السليم بشكل مباشر» (was an alert «المريض مالوش جلسات باكج للخدمات دي»):
+   say WHY and WHAT TO DO. A package line on the same service (same code, or the same name) but another price version → the package was
+   sold at an older price: «احجز الجلسة من الباكج» opens «حجز / تسجيل» with the package chosen (that booking carries the package's own
+   service), and says to cancel the added order with «إلغاء الطلب». Nothing on the patient's packages → «هتتحصّل عادي». ✕ / «تمام». */
+function mismatch(c,ap,orders,sess,d){
+ var svc=function(id){return (d.services||[]).find(function(x){return x.id===id;})||{};},nm=function(o){return (o.snapshot&&o.snapshot.name)||svc(o.service_id).name||'خدمة';};
+ var code=function(o){return (o.snapshot&&o.snapshot.code)||svc(o.service_id).code||'';};
+ var same=[];orders.forEach(function(o){sess.forEach(function(s){var sc=s.code||svc(s.service_id).code||'';if((sc&&sc===code(o))||(s.service&&s.service===nm(o)))same.push({o:o,s:s});});});
+ var e=esc,body,opts,save;
+ if(same.length){var x=same[0];
+  body='<div class="rlp-why" data-rlp-why data-wide><p><b>ليه مش بتتخصم؟</b> الخدمة اللي على الزيارة «'+e(nm(x.o))+'» ('+money(x.o.price*(x.o.quantity||1))+') هي نفس خدمة الباكج، بس اتضافت بسعرها الجديد. الباكج «'+e(x.s.package)+'» اتباع على سعر قديم (قيمة الجلسة '+money(x.s.value)+')، فالسيستم مش بيخصمها من على الطلب ده.</p>'+
+   '<p><b>اعمل كده:</b></p><ol><li>دوس «احجز الجلسة من الباكج» ← الحجز بيفتح والباكج متختار، اختار الدكتور والوقت ← «حفظ» ← «وصل».</li><li>الطلب اللي اتضاف هنا: من «تفاصيل الزيارة» ← ⋯ جنبه ← «إلغاء الطلب» واكتب السبب.</li></ol>'+
+   '<p class="rlp-left">فاضل في الباكج: '+e(x.s.left)+' من '+e(x.s.of)+'</p></div>';
+  opts={ok:'احجز الجلسة من الباكج',cancel:'تمام'};
+  save=function(){if(!c.book)return Promise.reject(new Error('افتح «حجز / تسجيل» واختار الباكج من «الباكج إن وجد»'));
+   return Promise.resolve(true).then(function(){setTimeout(function(){c.book(ap.patient_id);var n=0;(function pick(){var m=document.querySelector('.rx-modal [name="package_id"]');
+    if(!m){if(++n<40)setTimeout(pick,100);return;}m.value=x.s.package_id;m.dispatchEvent(new Event('change',{bubbles:true}));})();},80);return true;});};}
+ else{
+  body='<div class="rlp-why" data-rlp-why data-wide><p><b>الخدمة دي مش في باكج المريض — هتتحصّل عادي.</b></p><p>'+orders.map(function(o){return '«'+e(nm(o))+'»';}).join('، ')+' مش من خدمات الباكج'+(sess.length?' (الباكج فيه: '+Array.from(new Set(sess.map(function(s){return s.service;}))).map(e).join('، ')+')':'')+'.</p></div>';
+  opts={ok:'تمام',cancel:'رجوع'};save=function(){return Promise.resolve(true);};}
+ var root=c.modal(same.length?'الجلسة دي مش بتتخصم من الباكج كده':'مش من الباكج',body,save,null,opts);
+ if(root&&!same.length){var cn=root.querySelector('[data-rx-cancel]');if(cn)cn.hidden=true;}
+ return root;}
+w.SSMPDLegacyPackage={openRequest:openRequest,approvals:approvals,canUse:canUse,openUse:openUse,_mismatch:mismatch};
 })(window);

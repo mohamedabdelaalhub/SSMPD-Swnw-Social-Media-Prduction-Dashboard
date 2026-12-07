@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/render-patient-verification.js",
+  "after": "reception-vezeeta-key.js"
+}

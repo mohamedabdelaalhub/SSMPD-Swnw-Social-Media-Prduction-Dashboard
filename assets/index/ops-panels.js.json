@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/today/ops-panels.js",
+  "after": "weekly-plan.js"
+}

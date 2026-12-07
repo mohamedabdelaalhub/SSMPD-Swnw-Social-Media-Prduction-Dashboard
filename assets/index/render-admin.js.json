@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/render-admin.js",
+  "after": "admin-workspace.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/doctor-schedule.js",
+  "after": "render-summary.js"
+}

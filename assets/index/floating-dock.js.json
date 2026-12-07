@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/floating-dock.js",
+  "after": "scroll-top.js"
+}

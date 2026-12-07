@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/weekly-plan.js",
+  "after": "render-staffkpi.js"
+}

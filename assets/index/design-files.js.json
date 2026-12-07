@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/design-files.js",
+  "after": "design-composer.js"
+}

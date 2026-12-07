@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/file-drop-paste.js",
+  "after": "floating-dock.js"
+}

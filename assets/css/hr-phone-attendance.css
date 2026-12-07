@@ -1,0 +1,57 @@
+/* HR «حضور بالموبايل» (assets/js/hr/hr-phone-attendance.js) — «ستايل سونو الهادي»: tokens from assets/css/swnw-calm.css (.calm). */
+.pa-card{padding:18px;display:flex;flex-direction:column;gap:12px;margin:0 0 12px}
+.pa-card .pa-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pa-card .pa-h b{font-size:16px;flex:1}
+.pa-card .pa-checks{display:flex;flex-direction:column;gap:8px}
+.calm .pa-chk{display:flex;align-items:center;gap:10px;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:10px 12px}
+.calm .pa-chk .calm-halo{width:32px;height:32px}.calm .pa-chk .calm-halo svg{width:16px;height:16px}
+.calm .pa-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.calm .pa-t b{font-size:13px}.calm .pa-t span{font-size:12px;color:var(--calm-ink-3);line-height:1.7}
+.pa-card .pa-big{width:100%;height:52px;border-radius:999px;font-size:16px}
+.pa-card .pa-today{margin:0;font-size:12px;color:var(--calm-ink-3);text-align:center}
+.pa-card .pa-res{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.pa-card .pa-res h4{margin:2px 0 0;font-size:16px}.pa-card .pa-res p{margin:0;font-size:13px;color:var(--calm-ink-2);line-height:1.9}
+.pa-card .pa-res .calm-halo{width:48px;height:48px}
+.pa-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(22,33,46,.32);backdrop-filter:blur(6px) saturate(1.2)}
+.pa-overlay .pa-window{width:100%;max-width:720px;max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:var(--calm-shadow-lift)}
+.pa-overlay.pa-ask .pa-window{max-width:440px}
+.pa-overlay .pa-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}.pa-overlay .pa-head b{font-size:20px;flex:1}
+.pa-overlay.pa-ask .pa-head b{font-size:16px}
+.pa-overlay h3{margin:16px 0 8px;font-size:14px;color:var(--calm-ink-2)}
+.pa-overlay .pa-search{margin-bottom:8px}.pa-overlay .pa-search input{flex:1;border:0;background:none;font:inherit;color:var(--calm-ink);outline:0;min-width:0}
+.pa-overlay .pa-list{display:flex;flex-direction:column;gap:8px}
+.pa-overlay .pa-row{display:flex;align-items:center;gap:10px;background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:12px 14px;flex-wrap:wrap}
+.pa-overlay .pa-row[hidden]{display:none}
+.pa-overlay .pa-t b{font-size:14px}
+.pa-overlay .pa-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;color:var(--calm-ink-2);margin-bottom:10px}.pa-overlay .pa-kv b{color:var(--calm-ink)}
+.pa-overlay .pa-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pa-overlay .pa-hint{font-size:12px;color:var(--calm-ink-3);line-height:1.8;margin:8px 0 0}
+.pa-overlay .pa-err{margin:0;color:var(--calm-red);font-size:13px}.pa-overlay .pa-err:empty{display:none}
+.pa-overlay .pa-fields{display:flex;flex-direction:column;gap:12px}
+.pa-overlay .pa-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--calm-ink-2)}
+.pa-overlay .pa-fields .calm-input{width:100%;box-sizing:border-box}
+.pa-overlay .pa-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pa-overlay .pa-grow{flex:1}
+.pa-overlay .pa-refused{margin:0;padding:0 18px;font-size:12px;color:var(--calm-ink-3);line-height:2}
+.pa-card .pa-under{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--calm-ink-3)}
+.pa-card .pa-res .calm-status{align-self:center}
+/* selfie (2026-12-07): camera window, archive with the photos, photo viewer */
+.pa-overlay.pa-cam .pa-window{max-width:440px}
+.pa-overlay .pa-cam-view{border-radius:var(--calm-r-inner);overflow:hidden;background:var(--calm-ink);aspect-ratio:3/4;max-height:56vh;margin:0 auto;width:100%}
+.pa-overlay .pa-cam-view video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.pa-overlay .pa-filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-bottom:8px}
+.pa-overlay .pa-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--calm-ink-3);flex:1 1 140px;min-width:0}
+.pa-overlay .pa-filters .calm-input{width:100%;box-sizing:border-box;min-width:0}
+.pa-overlay .pa-filters .pa-wide{flex:1 1 100%;margin:0}
+.pa-overlay .pa-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:12px;overflow:hidden;border:0;padding:0;background:var(--calm-surface);cursor:zoom-in;display:grid;place-items:center}
+.pa-overlay .pa-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pa-overlay .pa-thumb.pa-nophoto{cursor:default;font-size:12px;color:var(--calm-ink-3);text-align:center;line-height:1.4}
+.pa-overlay .pa-code{white-space:nowrap;font-weight:400;font-size:12px;color:var(--calm-ink-3);margin-inline-start:4px}
+.pa-overlay .pa-why{color:var(--calm-red)!important}
+.pa-overlay .pa-more{width:100%;margin-top:10px}.pa-overlay .pa-more[hidden]{display:none}
+.pa-overlay.pa-photo .pa-window{max-width:560px}
+.pa-overlay.pa-photo .pa-head b,.pa-overlay.pa-cam .pa-head b{font-size:16px}
+.pa-overlay .pa-photo-view{display:grid;place-items:center}
+.pa-overlay .pa-photo-view img{max-width:100%;max-height:70vh;border-radius:var(--calm-r-inner);display:block}
+@media (max-width:520px){.pa-overlay{place-items:end center;padding:0}.pa-overlay .pa-window{max-width:none;border-radius:28px 28px 0 0;max-height:92vh}}
+@media (prefers-reduced-motion:reduce){.pa-overlay *,.pa-card *{transition:none!important}}
+@media print{.pa-overlay,.pa-card{display:none}}
+.pa-overlay .pa-msg{margin:0 0 10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.7;background:var(--calm-soft,#eef2fb);color:var(--calm-ink,#16212E)}.pa-overlay .pa-msg:empty{display:none}.pa-overlay .pa-msg.is-bad{background:var(--calm-red-tint,#FBEDEA);color:var(--calm-red,#D0402A)}.pa-overlay .pa-msg.is-ok{background:color-mix(in srgb,var(--c-positive,#00B0BD) 12%,#fff);color:var(--calm-ink,#16212E)}

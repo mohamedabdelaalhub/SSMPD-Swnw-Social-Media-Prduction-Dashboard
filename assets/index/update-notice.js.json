@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/update-notice.js",
+  "after": "employee-performance.js"
+}

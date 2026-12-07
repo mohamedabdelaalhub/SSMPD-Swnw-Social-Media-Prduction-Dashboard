@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-minicards.js",
+  "after": "reception-home-tiles.js"
+}

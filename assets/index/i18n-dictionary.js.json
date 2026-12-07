@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/i18n-dictionary.js",
+  "after": "latin-digits.js"
+}

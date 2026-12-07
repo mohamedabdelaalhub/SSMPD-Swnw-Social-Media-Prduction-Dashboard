@@ -5,10 +5,13 @@
  *   الموقع  : clinic_reception_fallback list (source website) + public.customer_bookings of the website form (2026-11-22):
  *             channel 'website', or channel 'other' with a wa_id starting «web:» (the ingest has no 'website' channel, the agent sends 'other')
  *   البوابة : patient-portal-booking edge op staff_list (the existing confirm/cancel screen is reused inside the panel)
+ *   ماسنجر / إنستجرام (owner 2026-12-07): public.clinic_reception_social_links — the agent's bookings made inside the conversation
+ *             (clear → booked by itself and on «تشغيل اليوم»; unclear → waits for reception), the conversation and Meta's 24-hour window.
  * Actions on fallback bookings stay in المواعيد ← الحجوزات الاحتياطية (button below jumps there). */
 (function (w, d) {
   "use strict";
-  var CH = [["whatsapp", "واتساب"], ["website", "الموقع"], ["portal", "بوابة المرضى"]];
+  var CH = [["whatsapp", "واتساب"], ["website", "الموقع"], ["portal", "بوابة المرضى"], ["social", "ماسنجر / إنستجرام"]];
+  var SOC = { confirmed: "✓ اتأكد لوحده — على «تشغيل اليوم»", waiting_reception: "محتاج الاستقبال", received: "لسه بيوصل للاستقبال", cancelled: "ملغي" };
   var FB = { pending: "مستني يتسجل على ماسا", replayed: "اتسجل على ماسا", conflict: "⚠ ماسا رفض الميعاد", cancel_pending: "اتلغى — مستني ماسا", cancelled: "ملغي" };
   var CB = { confirmed: "متأكد على ماسا", rescheduled: "اتغيّر ميعاده", cancelled: "ملغي", arrived: "وصل", completed: "خلص", no_show: "محضرش" };
   var PAY = { insurance: "تأمين", membership: "عضوية", entity: "جهة متعاقدة", direct: "دفع مباشر" };
@@ -20,6 +23,13 @@
     var c = client(); if (!c || !ws) return Promise.resolve([]);
     return Promise.resolve(c.rpc("clinic_reception_fallback", { p_workspace: ws, p_action: "list", p_payload: {} }))
       .then(function (r) { return r && !r.error && r.data && r.data.bookings || []; }, function () { return []; });
+  }
+  function social(ws) {
+    var c = client(); if (!c || !ws) return Promise.resolve([]);
+    try {
+      return Promise.resolve(c.rpc("clinic_reception_social_links", { p_workspace: ws, p_action: "list", p_payload: {} }))
+        .then(function (r) { return r && !r.error && r.data && r.data.links || []; }, function () { return []; });
+    } catch (e) { return Promise.resolve([]); }
   }
   // Which card a customer_bookings mirror row belongs to. The website form's rows come as channel 'other' + wa_id 'web:…'.
   function mirrorChannel(b) {
@@ -79,8 +89,10 @@
     var fb = function (src) { return data.fallback.filter(function (b) { return b.source === src && live(b); }); };
     var wf = fb("whatsapp"), sf = fb("website"), wm = mirrorOf(data, "whatsapp"), sm = mirrorOf(data, "website");
     var need = function (list) { return list.filter(function (b) { return b.status === "conflict" || (!b.reception_confirmed && b.status !== "cancel_pending"); }).length; };
-    var p = data.portal || [];
+    var p = data.portal || [], so = (data.social || []).filter(function (l) { return l.status !== "cancelled"; });
+    var cairo = function (iso) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(iso)); } catch (e) { return ""; } };
     return {
+      social: { need: so.filter(function (l) { return l.status === "waiting_reception" && !l.followed_up_at; }).length, today: so.filter(function (l) { return l.starts_at && cairo(l.starts_at) === t; }).length, total: so.length },
       whatsapp: { need: need(wf), today: wf.filter(function (b) { return b.appointment_date === t; }).length + wm.filter(function (b) { return b.appointment_date === t; }).length, total: wf.length + wm.length },
       website: { need: need(sf), today: sf.filter(function (b) { return b.appointment_date === t; }).length + sm.filter(function (b) { return b.appointment_date === t; }).length, total: sf.length + sm.length },
       portal: { need: p.filter(function (r) { return r.status === "pending" || r.status === "slot_unavailable"; }).length, today: p.filter(function (r) { return r.requested_date === t && r.status !== "cancelled_by_patient" && r.status !== "cancelled_by_staff"; }).length, total: p.length, off: data.portal === null }
@@ -96,6 +108,42 @@
       esc(b.doctor_name || "") + (b.specialty_name ? " (" + esc(b.specialty_name) + ")" : "") + ' — ' + esc(b.appointment_date || "") + ' ' + esc(b.appointment_time || "") +
       ' ' + payBadge(b) + vzBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) + '</div></article>';
   }
+  // ماسنجر / إنستجرام: one row per conversation booking — status, the time, the number told to the customer, Meta's 24-hour window
+  // Meta's 24-hour window: hours while ≥ 1 hour is left, then minutes (never «خلصت» while there is still time)
+  function windowLeft(iso) {
+    if (!iso) return "";
+    var ms = Date.parse(iso) - Date.now();
+    if (!(ms > 0)) return "مهلة ميتا خلصت — اتصل بالتليفون";
+    return "باقي " + (ms >= 3600000 ? Math.floor(ms / 3600000) + " ساعة" : Math.max(1, Math.floor(ms / 60000)) + " دقيقة") + " على مهلة ميتا (24 ساعة) للرد في المحادثة";
+  }
+  function socRow(l) {
+    var last = (l.transcript || []).filter(function (m) { return m.from === "customer"; }).pop();
+    var when = l.starts_at ? new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(l.starts_at)) : "";
+    return '<article class="ab-row ab-soc ' + esc(l.status) + '" data-ab-soc="' + esc(l.booking_request_id) + '"><div>' +
+      '<span class="ab-pay ab-ch">' + (l.channel === "instagram" ? "إنستجرام" : "ماسنجر") + '</span> ' + (l.brand === "dr_dina" ? '<span class="ab-pay ab-ch">صفحة د. دينا</span> ' : "") + '<span class="ab-pay ab-st-' + esc(l.status) + '">' + esc(SOC[l.status] || l.status) + '</span><br>' +
+      '<strong>' + esc(l.customer_name || "—") + '</strong> <span dir="ltr">' + esc(l.phone || "") + '</span>' + (l.for_whom && l.for_whom !== "self" ? ' <small>(الحجز ' + (l.for_whom === "child" ? "لطفل" : "لحد تاني") + ')</small>' : "") + '<br>' +
+      esc(l.doctor || "") + (when ? ' — ' + esc(when) : "") + (l.booking_no ? ' · <span class="ab-no">رقم الحجز <b dir="ltr">' + esc(l.booking_no) + '</b></span>' : "") +
+      (l.status === "waiting_reception" && l.reason ? '<br><small class="ab-why">' + esc(l.reason) + ' — كمّله من «الحجوزات التلقائية المحتاجة إجراء»</small>' : "") +
+      (last ? '<br><small class="ab-last">آخر رسالة: «' + esc(String(last.text || "").slice(0, 120)) + '»</small>' : "") +
+      '<br><small>' + windowLeft(l.window_ends_at) +
+      (l.followed_up_at ? " · ✓ اتابعه " + esc(l.followed_up_by_name || "") : "") + '</small>' +
+      '<div class="ab-acts"><button type="button" class="btn ghost sm" data-ab-conv="' + esc(l.booking_request_id) + '">عرض المحادثة</button>' +
+      (l.followed_up_at ? "" : '<button type="button" class="btn sm" data-ab-follow="' + esc(l.booking_request_id) + '">تمت المتابعة ✓</button>') + '</div></div></article>';
+  }
+  function conversation(l) {
+    var old = d.querySelector("[data-ab-convbox]"); if (old) old.remove();
+    var box = d.createElement("div"); box.className = "ab-conv-back"; box.setAttribute("data-ab-convbox", "");
+    box.innerHTML = '<section class="ab-conv" role="dialog" aria-modal="true" aria-label="المحادثة مع العميل"><header><b>' + (l.channel === "instagram" ? "إنستجرام" : "ماسنجر") + ' — ' + esc(l.customer_name || "") + '</b>' +
+      '<button type="button" class="ab-conv-x" data-ab-conv-close aria-label="قفل المحادثة">✕</button></header><div class="ab-conv-log">' +
+      ((l.transcript || []).map(function (m) { return '<p class="' + (m.from === "customer" ? "cu" : "ag") + '"><span>' + esc(m.text) + '</span>' + (m.at ? '<small>' + esc(hm(m.at)) + '</small>' : "") + '</p>'; }).join("") || '<p class="ab-empty">مفيش رسايل محفوظة.</p>') +
+      '</div><p class="ab-conv-note">للاطلاع بس — الرد على العميل من صندوق رسايل الصفحة.</p></section>';
+    d.body.appendChild(box);
+    var close = function () { box.remove(); };
+    box.querySelector("[data-ab-conv-close]").onclick = close;
+    box.onclick = function (e) { if (e.target === box) close(); };
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    box.querySelector("[data-ab-conv-close]").focus();
+  }
   function panel(box, key) {
     var host = box.querySelector("[data-ab-panel]"); if (!host) return;
     if (!key) { host.innerHTML = ""; host.hidden = true; return; }
@@ -103,6 +151,20 @@
     if (key === "portal") {
       if (w.SSMPDPortalBookingRequests && w.SSMPDPortalBookingRequests.render) { host.innerHTML = '<div data-ab-portal></div>'; w.SSMPDPortalBookingRequests.render(host.querySelector("[data-ab-portal]")); }
       else host.innerHTML = '<p class="ab-empty">شاشة طلبات البوابة مش متاحة.</p>';
+      return;
+    }
+    if (key === "social") {
+      var links = (state.data && state.data.social) || [];
+      host.innerHTML = links.length ? '<h5>حجوزات اتعملت جوه محادثة ماسنجر / إنستجرام</h5>' + links.map(socRow).join("") : '<p class="ab-empty">مفيش حجوزات جاية من ماسنجر أو إنستجرام دلوقتي.</p>';
+      host.querySelectorAll("[data-ab-conv]").forEach(function (b) { b.onclick = function () { var id = b.getAttribute("data-ab-conv"); conversation(links.filter(function (l) { return l.booking_request_id === id; })[0] || {}); }; });
+      host.querySelectorAll("[data-ab-follow]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          Promise.resolve(client().rpc("clinic_reception_social_links", { p_workspace: state.ws, p_action: "followed", p_payload: { booking_request_id: b.getAttribute("data-ab-follow") } }))
+            .then(function (r) { if (r && r.error) throw new Error(r.error.message); return refresh(box); })
+            .catch(function (e) { b.disabled = false; b.textContent = (e && e.message) || "تعذر"; });
+        };
+      });
       return;
     }
     var data = state.data || { fallback: [], mirror: [] };
@@ -143,9 +205,9 @@
   }
   function refresh(box) {
     paint(box);
-    return Promise.all([fallback(state.ws), mirror(), portal()]).then(function (r) {
+    return Promise.all([fallback(state.ws), mirror(), portal(), social(state.ws)]).then(function (r) {
       return entities(r[1]).then(function (ents) {
-        state.data = { fallback: r[0] || [], mirror: r[1] || [], portal: r[2], entities: ents };
+        state.data = { fallback: r[0] || [], mirror: r[1] || [], portal: r[2], entities: ents, social: r[3] || [] };
         if (box.isConnected) paint(box);
       });
     });

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/home-charts.js",
+  "after": "section-icons.js"
+}

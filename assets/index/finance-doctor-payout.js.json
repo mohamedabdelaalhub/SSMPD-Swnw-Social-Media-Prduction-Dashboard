@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-doctor-payout.js",
+  "after": "finance-channels.js"
+}

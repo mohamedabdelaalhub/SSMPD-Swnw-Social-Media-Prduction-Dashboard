@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الحجز بخطوات</title>
+<!-- تصور «حجز موعد» بخطوات متتالية — ستايل سونو الهادي (docs/SWNW-CALM-STYLE.md). تصور بس، مفيش تنفيذ قبل موافقة المالك.
+     ?step=1..4 / ?step=quick / ?step=error بيعرض شاشة واحدة (للصور). من غيرها بيعرض الكل تحت بعض. بيانات تجريبية. -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --canvas:#EEF0F3;--surface:#FFFFFF;--sunk:#F6F7F9;
+  --ink:#16212E;--ink-2:#4A5261;--ink-3:#8A919C;--ink-4:#B8BDC6;
+  --line:#E9ECF1;--line-2:#F1F3F6;
+  --blue:#0F369D;--blue-tint:#EEF2FB;--blue-soft:#D9E2F6;
+  --orange:#F15A22;--orange-tint:#FEF1EB;--orange-ink:#B8410F;
+  --green:#2F7D5C;--green-tint:#EAF4EF;
+  --red:#D0402A;--red-tint:#FBEDEA;
+  --r-card:20px;--r-inner:14px;--r-ctl:12px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+.page{max-width:1120px;margin:0 auto;padding:32px 24px 48px;display:flex;flex-direction:column;gap:24px}
+.intro{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:24px 28px}
+.intro h1{font-size:20px;line-height:1.4}
+.intro p{color:var(--ink-2);margin-top:6px}
+.intro ul{margin:10px 18px 0 0;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.cap{font-size:13px;color:var(--ink-3);padding:12px 20px;border-top:1px solid var(--line-2);background:var(--sunk);border-radius:0 0 var(--r-card) var(--r-card)}
+.quick .cap{margin:0 -20px -16px;padding:12px 20px}
+.drafts .cap{margin:0 -20px -20px;padding:12px 20px}
+body.one .cap{display:none}
+
+/* ── the wizard window ─────────────────────────────── */
+.wiz{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);display:flex;flex-direction:column}
+.w-top{display:flex;align-items:center;gap:12px;padding:16px 20px 12px}
+.w-top h2{font-size:16px;line-height:1.4}
+.w-top .sub{font-size:12px;color:var(--ink-3)}
+.w-top .sub .m{display:none}
+.next{white-space:nowrap}
+.later{color:var(--ink-2)}
+/* drafts */
+.drafts{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:14px}
+.dr-head{display:flex;align-items:center;gap:10px}
+.dr-head h3{font-size:16px}
+.dr-row{display:grid;grid-template-columns:40px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:var(--r-inner);padding:12px 14px}
+.dr-row .av{width:40px;height:40px;border-radius:50%;background:var(--orange-tint);color:var(--orange-ink);display:grid;place-items:center;font-weight:700}
+.dr-row b{display:block}
+.dr-row small{font-size:12px;color:var(--ink-3);display:block}
+.dr-acts{display:flex;gap:8px;align-items:center}
+.mini{display:flex;gap:3px}.mini i{width:14px;height:4px;border-radius:2px;background:var(--line);display:block}.mini i.on{background:var(--ink)}
+.toast{position:fixed;left:24px;bottom:24px;background:var(--ink);color:#fff;border-radius:var(--r-inner);padding:12px 14px;display:flex;gap:12px;align-items:flex-start;max-width:420px;box-shadow:var(--shadow);font-size:13px;z-index:5}
+.toast .halo{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none;color:#7FD3A8}
+.toast small{display:block;color:#C3C8D0;font-size:12px}
+.toast .x{color:#C3C8D0;width:28px;height:28px;display:grid;place-items:center;flex:none}
+body:not(.one) .toast{display:none}
+body.one .page>.toast.show{display:flex}
+.grow{flex:1}
+.ib{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}
+.ib:hover{background:var(--line);color:var(--ink)}
+.ib[disabled]{color:var(--ink-4);cursor:default}
+
+/* step tabs: segmented progress with labels, done steps clickable */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 20px 16px}
+.st{display:flex;flex-direction:column;gap:8px;text-align:right;color:var(--ink-3);font-size:12px}
+.st i{height:4px;border-radius:2px;background:var(--line);display:block}
+.st b{font-weight:700;display:flex;align-items:center;gap:6px}
+.st .n{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--sunk);font-size:12px;flex:none}
+.st.done{color:var(--ink-2)} .st.done i{background:var(--ink)} .st.done .n{background:var(--green-tint);color:var(--green)}
+.st.done:hover b{color:var(--blue);text-decoration:underline}
+.st.on{color:var(--ink)} .st.on i{background:var(--blue)} .st.on .n{background:var(--blue);color:#fff}
+.st.bad .n{background:var(--red-tint);color:var(--red)} .st.bad i{background:var(--red)}
+
+.w-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:4px 20px 20px;border-top:1px solid var(--line-2);padding-top:20px}
+.main{display:flex;flex-direction:column;gap:20px;min-width:0}
+.blk{display:flex;flex-direction:column;gap:10px}
+.blk>h3{font-size:14px;display:flex;align-items:center;gap:8px}
+.blk>h3 small{font-weight:400;color:var(--ink-3);font-size:12px}
+.req{color:var(--red)}
+.hint{font-size:12px;color:var(--ink-3)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2);min-width:0}
+.in{height:44px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;padding:0 14px;display:flex;align-items:center;gap:8px;color:var(--ink);min-width:0}
+.in.ph{color:var(--ink-3)}
+.in.sel::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-left:1.75px solid var(--ink-3);border-bottom:1.75px solid var(--ink-3);transform:rotate(-45deg) translateY(-2px)}
+.in.bad{border-color:var(--red);box-shadow:0 0 0 4px var(--red-tint)}
+.search{height:48px;border-radius:var(--r-pill);background:var(--sunk);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink-3)}
+.search.on{background:#fff;border:1px solid var(--blue);box-shadow:0 0 0 4px var(--blue-tint);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:36px;padding:0 14px;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.chip.on{background:var(--blue);color:#fff;font-weight:700}
+.chip.plat{background:var(--orange-tint);color:var(--orange-ink)}
+.chip.plat.on{background:var(--orange);color:#fff}
+.chip.doc{background:var(--blue-tint);color:var(--blue)}
+.chips .lbl{font-size:12px;color:var(--ink-3);align-self:center}
+
+/* big choice tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tile{border:1px solid var(--line);border-radius:var(--r-inner);padding:14px;display:flex;gap:12px;align-items:flex-start;text-align:right;background:#fff;min-width:0}
+.tile .halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--sunk);color:var(--ink-2)}
+.tile b{display:block;font-size:14px}
+.tile small{display:block;font-size:12px;color:var(--ink-3);line-height:1.5}
+.tile.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
+.tile.on .halo{background:var(--blue);color:#fff}
+.tiles.t4 .tile{flex-direction:column;gap:8px}
+
+.pick{border:1px solid var(--line);border-radius:var(--r-inner);padding:12px 14px;display:flex;align-items:center;gap:12px;background:#fff}
+.pick .av{width:40px;height:40px;border-radius:50%;background:var(--blue-tint);color:var(--blue);display:grid;place-items:center;font-weight:700;flex:none}
+.pick b{display:block}
+.pick small{color:var(--ink-3);font-size:12px}
+.pick.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
+.list{display:flex;flex-direction:column;gap:8px}
+
+.status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--sunk);color:var(--ink-2)}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.blue{background:var(--blue-tint);color:var(--blue)} .status.green{background:var(--green-tint);color:var(--green)}
+.status.orange{background:var(--orange-tint);color:var(--orange-ink)} .status.red{background:var(--red-tint);color:var(--red)}
+
+.note{background:var(--sunk);border-radius:var(--r-inner);padding:12px 14px;font-size:13px;color:var(--ink-2);display:flex;gap:10px;align-items:flex-start}
+.note.orange{background:var(--orange-tint);color:var(--orange-ink)}
+.note.red{background:var(--red-tint);color:var(--red)}
+.note.blue{background:var(--blue-tint);color:var(--blue)}
+.note .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+.toggle{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+.sw{width:36px;height:22px;border-radius:11px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--blue)} .sw.on::after{right:17px}
+
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.slots span{height:40px;border-radius:var(--r-ctl);display:grid;place-items:center;border:1px solid var(--line);font-size:13px;background:#fff}
+.slots span.off{color:var(--ink-4);background:var(--sunk);border-color:transparent;text-decoration:line-through}
+.slots span.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+.slots span.sug{border-color:var(--green);color:var(--green);font-weight:700}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.days span{border-radius:var(--r-ctl);padding:6px 0;text-align:center;font-size:12px;color:var(--ink-2);background:var(--sunk);display:flex;flex-direction:column}
+.days span b{font-size:16px;color:var(--ink)}
+.days span.on{background:var(--ink);color:#fff} .days span.on b{color:#fff}
+.cap-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-2)}
+.cap-bar .bar{flex:1;height:6px;border-radius:3px;background:var(--line);position:relative}
+.cap-bar .bar i{position:absolute;inset:0 0 0 auto;border-radius:3px;background:var(--orange);display:block}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r-ctl);font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.btn.out{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.soft{background:var(--blue-tint);color:var(--blue)}
+.btn.quiet{color:var(--ink-3);font-weight:400;padding:0 8px}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+
+/* summary (grows each step) */
+.sum{background:var(--sunk);border-radius:var(--r-inner);padding:16px;display:flex;flex-direction:column;gap:12px;align-self:start}
+.sum h4{font-size:13px;color:var(--ink-3);font-weight:700}
+.sum dl{display:flex;flex-direction:column;gap:10px}
+.sum dl div{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.sum dt{color:var(--ink-3);width:64px;flex:none}
+.sum dd{color:var(--ink);font-weight:700;min-width:0}
+.sum dd small{display:block;font-weight:400;color:var(--ink-3);font-size:12px}
+.sum .empty dd{color:var(--ink-4);font-weight:400}
+.sum .total{border-top:1px dashed var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:baseline}
+.sum .total b{font-size:20px}
+
+/* footer: back + one big dark next */
+.w-foot{display:flex;align-items:center;gap:12px;padding:16px 20px;border-top:1px solid var(--line-2)}
+.w-foot .kbd{font-size:12px;color:var(--ink-3)}
+.w-foot .kbd span{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:system-ui}
+.next{height:52px;padding:0 28px;border-radius:var(--r-pill);background:var(--ink);color:#fff;font-size:16px;font-weight:700;display:inline-flex;align-items:center;gap:10px;min-width:240px;justify-content:center}
+.next.blue{background:var(--blue)}
+
+/* review */
+.rv{display:flex;flex-direction:column;gap:12px}
+.rv-sec{border:1px solid var(--line);border-radius:var(--r-inner);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.rv-sec header{display:flex;align-items:center;gap:8px}
+.rv-sec header b{font-size:14px}
+.rv-sec ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;font-size:13px;color:var(--ink-2)}
+.rv-sec li b{color:var(--ink)}
+.price{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.price div{display:flex;justify-content:space-between}
+.price .pay{border-top:1px dashed var(--line);padding-top:8px;font-size:16px;font-weight:700}
+
+/* quick booking: one line */
+.quick{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.q-line{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr) auto auto;gap:10px;align-items:end}
+.q-head{display:flex;align-items:center;gap:10px}
+.q-head b{font-size:14px}
+
+@media (max-width:900px){
+  .w-body{grid-template-columns:minmax(0,1fr)}
+  .sum{order:-1}
+  .tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .q-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .page{padding:16px 12px 32px;gap:16px}
+  .cap{padding:10px 12px}
+  .intro{padding:18px}
+  .w-top{padding:12px 12px 10px}
+  .steps{padding:0 12px 12px;gap:6px}
+  .st b .t{display:none}
+  .w-top .sub .m{display:inline}
+  .sum dd small,.sum .empty{display:none}
+  .sum dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+  .sum dl div{flex-direction:column;gap:0}
+  .sum dt{width:auto;font-size:12px}
+  .next .nx{display:none}
+  .w-foot .later{order:3;width:100%}
+  .dr-row{grid-template-columns:40px minmax(0,1fr) auto}
+  .dr-row .who{grid-column:2/4}
+  .toast{right:12px;left:12px;bottom:12px}
+  .w-body{padding:16px 12px}
+  .row,.row3,.tiles{grid-template-columns:minmax(0,1fr)}
+  .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .days span{font-size:11px}
+  .rv-sec ul{grid-template-columns:minmax(0,1fr)}
+  .w-foot{padding:12px;flex-wrap:wrap}
+  .w-foot .kbd{display:none}
+  .next{min-width:0;flex:1}
+  .sum{padding:12px}
+  .sum dl{gap:6px}
+  .q-line{grid-template-columns:minmax(0,1fr)}
+}
+/* single-screen mode for screenshots */
+body.one .page>*{display:none}
+body.one .page>.show{display:flex}
+</style>
+</head>
+<body class="calm">
+<main class="page">
+
+<section class="intro">
+  <h1>حجز موعد بخطوات — تصور</h1>
+  <p>بدل الشاشة الطويلة: 4 خطوات واضحة، كل خطوة فيها حاجات قليلة، و«التالي» بيتأكد إن الخطوة كاملة قبل ما ينقل.</p>
+  <ul>
+    <li>شريط الخطوات فوق: اللي خلص أخضر وتقدر تدوس عليه ترجع تعدّله، واللي إنت فيه أزرق.</li>
+    <li>سهم الرجوع → في أقصى اليمين بيرجّع خطوة، و✕ في الشمال بيقفل. Enter = «التالي».</li>
+    <li>ملخص الحجز على الجنب بيكبر مع كل خطوة (على الموبايل فوق).</li>
+    <li>«السابق» في كل خطوة بعد الأولى، وكل اللي اتكتب بيفضل زي ما هو. «استكمل لاحقاً» بيحفظ مسودة (المريض + الخطوة) بتظهر في «حجوزات مش مكتملة» — من غير ما يحجز الميعاد.</li>
+    <li>مفيش أي خانة اتشالت: كل خانة في الشاشة الحالية ليها مكان في خطوة (جدول الحقول في booking-wizard-fields.md).</li>
+  </ul>
+</section>
+
+<!-- ═════════ STEP 1 ═════════ -->
+<section class="wiz" id="s1">
+  <div class="w-top">
+    <button class="ib" aria-label="رجوع" disabled><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><h2>حجز موعد</h2><div class="sub">الخطوة <span class="num">1</span> من <span class="num">4</span><span class="m"> · المريض</span></div></div>
+    <span class="grow"></span>
+    <button class="btn quiet sm"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>الصق رسالة فيزيتا</button>
+    <button class="ib" aria-label="قفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="steps">
+    <button class="st on"><i></i><b><span class="n num">1</span><span class="t">المريض</span></b></button>
+    <button class="st"><i></i><b><span class="n num">2</span><span class="t">نوع الزيارة والدفع</span></b></button>
+    <button class="st"><i></i><b><span class="n num">3</span><span class="t">الدكتور والخدمة والميعاد</span></b></button>
+    <button class="st"><i></i><b><span class="n num">4</span><span class="t">مراجعة وتأكيد</span></b></button>
+  </div>
+  <div class="w-body">
+    <div class="main">
+      <div class="blk">
+        <h3>المريض <span class="req">*</span> <small>— بالاسم أو رقم الملف أو التليفون</small></h3>
+        <div class="search on"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>سلمى</span></div>
+        <div class="chips"><span class="lbl">مرضى النهارده:</span><span class="chip">منى فؤاد</span><span class="chip">كريم حسن</span><span class="chip">يوسف طارق</span></div>
+        <div class="list">
+          <div class="pick on"><span class="av">س</span><div class="grow"><b>سلمى عادل</b><small>ملف <span class="num">P-2026-010234</span> · <span class="num">0100 000 0000</span></small></div><span class="status green">مطابق تماماً</span></div>
+          <div class="pick"><span class="av">س</span><div class="grow"><b>سلمى عادل محمود</b><small>ملف <span class="num">P-2026-008812</span> · <span class="num">0111 000 0000</span></small></div></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft sm">+ مريض جديد (نموذج الأرشيف)</button></div>
+        <div class="note orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>المريضة دي عندها زيارة مفتوحة النهارده مع <b>د. هالة منصور</b> (أسنان). لو هتضيف خدمة لنفس المكان ضيفها على الزيارة دي.<div class="acts"><button class="btn out sm">ضيف على الزيارة المفتوحة</button><button class="btn quiet sm">لأ، حجز جديد</button></div></div></div>
+      </div>
+      <div class="blk">
+        <h3>مصدر الحجز <span class="req">*</span> <small>— المريض جه منين؟</small></h3>
+        <div class="chips">
+          <span class="chip plat">فيزيتا</span><span class="chip plat">اكشف</span><span class="chip plat">كلينيدو</span><span class="chip plat">كفارة وسلامتك</span>
+          <span class="chip on">فيسبوك</span><span class="chip">إنستجرام</span><span class="chip">واتساب</span><span class="chip">حجز تليفون</span><span class="chip">حضور مباشر</span><span class="chip">ترشيح</span>
+          <span class="chip doc">تحويل من دكتور</span><span class="chip doc">مريض الدكتور نفسه</span><span class="chip">حجز من الموقع</span><span class="chip">نادي</span><span class="chip">نقابة</span>
+        </div>
+        <p class="hint">المنصات (برتقاني فاتح) بتدخل في حساب المنصات آخر الشهر. «تحويل من دكتور» بيفتح هنا «الدكتور المحوِّل» إجباري، و«مريض الدكتور نفسه» بيفتح «الدكتور صاحب المريض».</p>
+        <div class="row">
+          <label class="f">مصدر المعلومة<span class="in sel">إفادة المريض</span></label>
+          <label class="f">الليد المرتبط بنفس الملف<span class="in sel">ليد فيسبوك — <span class="num">2</span> ديسمبر</span></label>
+        </div>
+      </div>
+    </div>
+    <aside class="sum">
+      <h4>ملخص الحجز</h4>
+      <dl>
+        <div><dt>المريض</dt><dd>سلمى عادل<small>ملف <span class="num">P-2026-010234</span></small></dd></div>
+        <div><dt>المصدر</dt><dd>فيسبوك<small>إفادة المريض · ليد مربوط</small></dd></div>
+        <div class="empty"><dt>الزيارة</dt><dd>—</dd></div>
+        <div class="empty"><dt>الدكتور</dt><dd>—</dd></div>
+        <div class="empty"><dt>الميعاد</dt><dd>—</dd></div>
+      </dl>
+    </aside>
+  </div>
+  <div class="w-foot">
+    <span class="kbd"><span>Enter</span> = التالي</span><span class="grow"></span>
+    <button class="btn quiet later"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>استكمل لاحقاً</button>
+    <button class="next">التالي<span class="nx"> — نوع الزيارة</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+<p class="cap">الخطوة 1 — المريض ومصدره. لو المريض مختار من ملفه، الخطوة دي بتبقى متملية وبيبدأ من الخطوة 2.</p>
+</section>
+
+<!-- ═════════ ERROR STATE (step 1) ═════════ -->
+<section class="wiz" id="err">
+  <div class="w-top">
+    <button class="ib" aria-label="رجوع" disabled><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><h2>حجز موعد</h2><div class="sub">الخطوة <span class="num">1</span> من <span class="num">4</span><span class="m"> · المريض</span></div></div>
+    <span class="grow"></span>
+    <button class="ib" aria-label="قفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="steps">
+    <button class="st on bad"><i></i><b><span class="n num">1</span><span class="t">المريض</span></b></button>
+    <button class="st"><i></i><b><span class="n num">2</span><span class="t">نوع الزيارة والدفع</span></b></button>
+    <button class="st"><i></i><b><span class="n num">3</span><span class="t">الدكتور والخدمة والميعاد</span></b></button>
+    <button class="st"><i></i><b><span class="n num">4</span><span class="t">مراجعة وتأكيد</span></b></button>
+  </div>
+  <div class="w-body">
+    <div class="main">
+      <div class="note red" role="alert"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div><b>ناقص حاجة قبل «التالي»:</b> اختار مصدر الحجز الأول — المريض جه منين؟ (لو مش عارف اسأل المريض)</div></div>
+      <div class="blk">
+        <h3>المريض <span class="req">*</span></h3>
+        <div class="pick on"><span class="av">ك</span><div class="grow"><b>كريم حسن</b><small>ملف <span class="num">P-2026-004410</span></small></div><button class="btn quiet sm">تغيير المريض</button></div>
+      </div>
+      <div class="blk">
+        <h3 style="color:var(--red)">مصدر الحجز <span class="req">*</span> <small>— المريض جه منين؟</small></h3>
+        <div class="chips" style="outline:2px solid var(--red-tint);outline-offset:6px;border-radius:12px">
+          <span class="chip plat">فيزيتا</span><span class="chip plat">اكشف</span><span class="chip plat">كلينيدو</span><span class="chip plat">كفارة وسلامتك</span>
+          <span class="chip">فيسبوك</span><span class="chip">إنستجرام</span><span class="chip">واتساب</span><span class="chip">حجز تليفون</span><span class="chip">حضور مباشر</span><span class="chip">ترشيح</span>
+          <span class="chip doc">تحويل من دكتور</span><span class="chip doc">مريض الدكتور نفسه</span><span class="chip">حجز من الموقع</span><span class="chip">نادي</span><span class="chip">نقابة</span>
+        </div>
+      </div>
+    </div>
+    <aside class="sum">
+      <h4>ملخص الحجز</h4>
+      <dl>
+        <div><dt>المريض</dt><dd>كريم حسن<small>ملف <span class="num">P-2026-004410</span></small></dd></div>
+        <div class="empty"><dt>المصدر</dt><dd style="color:var(--red);font-weight:700">ناقص</dd></div>
+      </dl>
+    </aside>
+  </div>
+  <div class="w-foot">
+    <span class="kbd">«التالي» بيوقف هنا ويوريك الناقص بالأحمر</span><span class="grow"></span>
+    <button class="btn quiet later"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>استكمل لاحقاً</button>
+    <button class="next">التالي<span class="nx"> — نوع الزيارة</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+<p class="cap">حالة غلط: «التالي» مابينقلش، والخانة الناقصة بتتعلّم بالأحمر ومعاها جملة بتقول المطلوب، والخطوة في الشريط بتبقى حمرا.</p>
+</section>
+
+<!-- ═════════ STEP 2 ═════════ -->
+<section class="wiz" id="s2">
+  <div class="w-top">
+    <button class="ib" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><h2>حجز موعد</h2><div class="sub">الخطوة <span class="num">2</span> من <span class="num">4</span><span class="m"> · نوع الزيارة والدفع</span></div></div>
+    <span class="grow"></span>
+    <button class="ib" aria-label="قفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="steps">
+    <button class="st done"><i></i><b><span class="n">✓</span><span class="t">المريض</span></b></button>
+    <button class="st on"><i></i><b><span class="n num">2</span><span class="t">نوع الزيارة والدفع</span></b></button>
+    <button class="st"><i></i><b><span class="n num">3</span><span class="t">الدكتور والخدمة والميعاد</span></b></button>
+    <button class="st"><i></i><b><span class="n num">4</span><span class="t">مراجعة وتأكيد</span></b></button>
+  </div>
+  <div class="w-body">
+    <div class="main">
+      <div class="blk">
+        <h3>مكان الخدمة <span class="req">*</span></h3>
+        <div class="tiles">
+          <button class="tile on"><span class="halo"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg></span><span><b>في المركز</b><small>المريض جاي العيادة</small></span></button>
+          <button class="tile"><span class="halo"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg></span><span><b>زيارة منزلية</b><small>بيفتح: مين هينفّذ (الطبيب / ممرض لوحده / ممرض مع طبيب)، الممرض/ة، ووقت الطريق</small></span></button>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>مين بيدفع؟ <span class="req">*</span></h3>
+        <div class="tiles t4">
+          <button class="tile"><span class="halo"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><span><b>كاش</b><small>المريض بيدفع</small></span></button>
+          <button class="tile on"><span class="halo"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span><b>تأمين / تعاقد</b><small>جهة بتغطي</small></span></button>
+          <button class="tile"><span class="halo"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/></svg></span><span><b>نقابات / نوادي</b><small>كاش بخصم 30%</small></span></button>
+          <button class="tile"><span class="halo"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><b>باكج</b><small>الدكتور والخدمة من الباكج</small></span></button>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>بيانات الجهة <small>— بتظهر لـ«تأمين / تعاقد» بس</small></h3>
+        <div class="row">
+          <label class="f"><span>الجهة / العقد <b class="req">*</b></span><span class="in sel">شركة تأمين تجريبية — عقد 2026</span></label>
+          <label class="f">نسبة تحمّل الجهة %<span class="in"><span class="num">80</span></span></label>
+        </div>
+        <div class="row3">
+          <label class="f">رقم الكارنيه<span class="in"><span class="num">INS-55120</span></span></label>
+          <label class="f">انتهاء الكارنيه<span class="in"><span class="num">2027-06-30</span></span></label>
+          <label class="f">رقم الموافقة<span class="in ph">لو موجود</span></label>
+        </div>
+        <label class="f">رقم الكوبون<span class="in ph">لو موجود</span></label>
+        <p class="hint">«نقابات / نوادي» بيفتح بدلها: النقابة / النادي (أو «أخرى» + الاسم). «باكج» بيفتح: الباكج + رقم زيارة الباكج.</p>
+      </div>
+      <div class="blk">
+        <h3>خصم <small>— اختياري</small></h3>
+        <div class="chips"><span class="chip on">مفيش خصم</span><span class="chip">فيزيتا شامل</span><span class="chip">كارت العيلة</span><span class="chip">خصم العاملين بالمركز</span><span class="chip">خصم خاص</span><span class="chip">خصم نقابة / نادي</span></div>
+        <p class="hint">كل نوع بيفتح خاناته زي دلوقتي: النسبة، السبب، الموظف، صلة القرابة، رقم وانتهاء الكارت وصورته، اسم الجهة، والإثبات.</p>
+      </div>
+      <div class="blk">
+        <h3>مستندات المريض <small>— اختياري: بطاقة، كارنيه، موافقة…</small></h3>
+        <button class="btn out sm" style="align-self:flex-start"><svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>اختار ملف</button>
+      </div>
+    </div>
+    <aside class="sum">
+      <h4>ملخص الحجز</h4>
+      <dl>
+        <div><dt>المريض</dt><dd>سلمى عادل<small>ملف <span class="num">P-2026-010234</span></small></dd></div>
+        <div><dt>المصدر</dt><dd>فيسبوك</dd></div>
+        <div><dt>الزيارة</dt><dd>في المركز<small>تأمين — الجهة بتدفع <span class="num">80%</span></small></dd></div>
+        <div class="empty"><dt>الدكتور</dt><dd>—</dd></div>
+        <div class="empty"><dt>الميعاد</dt><dd>—</dd></div>
+      </dl>
+    </aside>
+  </div>
+  <div class="w-foot">
+    <button class="btn out">السابق</button>
+    <span class="kbd"><span>Enter</span> = التالي</span><span class="grow"></span>
+    <button class="btn quiet later"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>استكمل لاحقاً</button>
+    <button class="next">التالي<span class="nx"> — الدكتور والميعاد</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+<p class="cap">الخطوة 2 — في المركز ولا منزلي، ومين بيدفع (كاش / تأمين / نقابة / باكج) والخصم. الخانات بتظهر حسب الاختيار بس.</p>
+</section>
+
+<!-- ═════════ STEP 3 ═════════ -->
+<section class="wiz" id="s3">
+  <div class="w-top">
+    <button class="ib" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><h2>حجز موعد</h2><div class="sub">الخطوة <span class="num">3</span> من <span class="num">4</span><span class="m"> · الدكتور والخدمة والميعاد</span></div></div>
+    <span class="grow"></span>
+    <button class="ib" aria-label="قفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="steps">
+    <button class="st done"><i></i><b><span class="n">✓</span><span class="t">المريض</span></b></button>
+    <button class="st done"><i></i><b><span class="n">✓</span><span class="t">نوع الزيارة والدفع</span></b></button>
+    <button class="st on"><i></i><b><span class="n num">3</span><span class="t">الدكتور والخدمة والميعاد</span></b></button>
+    <button class="st"><i></i><b><span class="n num">4</span><span class="t">مراجعة وتأكيد</span></b></button>
+  </div>
+  <div class="w-body">
+    <div class="main">
+      <div class="blk">
+        <h3>الخدمة <span class="req">*</span></h3>
+        <div class="row">
+          <label class="f">القسم / التخصص<span class="in sel">علاج طبيعي</span></label>
+          <label class="f">الخدمة<span class="in sel">جلسة علاج طبيعي — <span class="num">350</span> ج</span></label>
+        </div>
+        <div class="row3">
+          <label class="f">العدد<span class="in"><span class="num">1</span></span></label>
+          <label class="f">مدة الجلسة<span class="in sel">مدة الخدمة الأساسية</span></label>
+          <label class="f">الجهاز المحجوز<span class="in sel">بدون جهاز</span></label>
+        </div>
+        <div class="chips">
+          <span class="toggle"><span class="sw"></span>الخدمة تتحدد عند الحضور</span>
+          <span class="toggle"><span class="sw"></span>جلسة استكمال</span>
+          <span class="toggle"><span class="sw"></span>خدمة خارجية (مبلغ إضافي)</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft sm">+ إضافة خدمة</button><button class="btn quiet sm">＋ خدمات متعددة (تحاليل)</button></div>
+      </div>
+      <div class="blk">
+        <h3>الدكتور <span class="req">*</span></h3>
+        <div class="list">
+          <div class="pick on"><span class="av">ر</span><div class="grow"><b>د. رانيا فوزي</b><small>علاج طبيعي · أول ميعاد فاضي النهارده <span class="num">6:00</span></small></div><span class="status blue">استشاري</span></div>
+          <div class="pick"><span class="av">م</span><div class="grow"><b>د. مصطفى عادل</b><small>علاج طبيعي · أول ميعاد فاضي بكرة <span class="num">11:00</span></small></div><span class="status">أخصائي</span></div>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>الميعاد <span class="req">*</span></h3>
+        <span class="toggle"><span class="sw"></span>حضور بدون ميعاد — المريض موجود دلوقتي (أول وقت فاضي مع الدكتور)</span>
+        <div class="days">
+          <span>سبت<b class="num">5</b></span><span class="on">أحد<b class="num">6</b></span><span>اتنين<b class="num">7</b></span><span>تلات<b class="num">8</b></span><span>أربع<b class="num">9</b></span><span>خميس<b class="num">10</b></span><span>جمعة<b class="num">11</b></span>
+        </div>
+        <div class="cap-bar"><span>يوم الدكتور: المحجوز <b class="num">9</b> من <b class="num">12</b></span><span class="bar"><i style="width:75%"></i></span></div>
+        <div class="slots"><span class="num off">4:00</span><span class="num off">4:30</span><span class="num off">5:00</span><span class="num off">5:30</span><span class="num on">6:00</span><span class="num">6:30</span><span class="num">7:00</span><span class="num off">7:30</span><span class="num">8:00</span><span class="num">8:30</span><span class="num">9:00</span><span>وقت تاني…</span></div>
+        <p class="hint">أول ميعاد فاضي (<span class="num">6:00</span>) متختار لوحده. «وقت تاني…» بيفتح خانة الوقت، و«ميعاد بره المواعيد» بيطلب السبب (اتفاق مع الدكتور / الدكتور جاي في ميعاد تاني / أخرى) زي دلوقتي.</p>
+      </div>
+    </div>
+    <aside class="sum">
+      <h4>ملخص الحجز</h4>
+      <dl>
+        <div><dt>المريض</dt><dd>سلمى عادل<small>ملف <span class="num">P-2026-010234</span></small></dd></div>
+        <div><dt>المصدر</dt><dd>فيسبوك</dd></div>
+        <div><dt>الزيارة</dt><dd>في المركز<small>تأمين — الجهة بتدفع <span class="num">80%</span></small></dd></div>
+        <div><dt>الدكتور</dt><dd>د. رانيا فوزي<small>جلسة علاج طبيعي</small></dd></div>
+        <div><dt>الميعاد</dt><dd>الأحد <span class="num">6</span> ديسمبر<small><span class="num">6:00</span> م</small></dd></div>
+      </dl>
+      <div class="total"><span>المريض يدفع</span><b><span class="num">70</span> ج</b></div>
+    </aside>
+  </div>
+  <div class="w-foot">
+    <button class="btn out">السابق</button>
+    <span class="kbd"><span>Enter</span> = التالي</span><span class="grow"></span>
+    <button class="btn quiet later"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>استكمل لاحقاً</button>
+    <button class="next">التالي<span class="nx"> — المراجعة</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+<p class="cap">الخطوة 3 — الخدمة والدكتور والميعاد. لو اختار «باكج» في الخطوة 2، الخدمة والدكتور بيتملوا من الباكج ويفضل الميعاد بس.</p>
+</section>
+
+<!-- ═════════ STEP 4 ═════════ -->
+<section class="wiz" id="s4">
+  <div class="w-top">
+    <button class="ib" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><h2>حجز موعد</h2><div class="sub">الخطوة <span class="num">4</span> من <span class="num">4</span><span class="m"> · مراجعة وتأكيد</span></div></div>
+    <span class="grow"></span>
+    <button class="ib" aria-label="قفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="steps">
+    <button class="st done"><i></i><b><span class="n">✓</span><span class="t">المريض</span></b></button>
+    <button class="st done"><i></i><b><span class="n">✓</span><span class="t">نوع الزيارة والدفع</span></b></button>
+    <button class="st done"><i></i><b><span class="n">✓</span><span class="t">الدكتور والخدمة والميعاد</span></b></button>
+    <button class="st on"><i></i><b><span class="n num">4</span><span class="t">مراجعة وتأكيد</span></b></button>
+  </div>
+  <div class="w-body">
+    <div class="main rv">
+      <div class="rv-sec"><header><b>المريض</b><span class="grow"></span><button class="btn quiet sm">تعديل</button></header>
+        <ul><li>الاسم: <b>سلمى عادل</b></li><li>الملف: <b class="num">P-2026-010234</b></li><li>المصدر: <b>فيسبوك</b> (إفادة المريض)</li><li>الليد: <b>مربوط</b></li></ul></div>
+      <div class="rv-sec"><header><b>نوع الزيارة والدفع</b><span class="grow"></span><button class="btn quiet sm">تعديل</button></header>
+        <ul><li>المكان: <b>في المركز</b></li><li>الدفع: <b>تأمين — شركة تأمين تجريبية</b></li><li>الكارنيه: <b class="num">INS-55120</b></li><li>الخصم: <b>مفيش</b></li></ul></div>
+      <div class="rv-sec"><header><b>الدكتور والخدمة والميعاد</b><span class="grow"></span><button class="btn quiet sm">تعديل</button></header>
+        <ul><li>الخدمة: <b>جلسة علاج طبيعي × <span class="num">1</span></b></li><li>الدكتور: <b>د. رانيا فوزي</b></li><li>اليوم: <b>الأحد <span class="num">6</span> ديسمبر</b></li><li>الوقت: <b class="num">6:00</b> م (<span class="num">30</span> دقيقة)</li></ul></div>
+      <div class="note blue"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg><div>مفيش حجز تاني للمريضة النهارده — مفيش تكرار.</div></div>
+    </div>
+    <aside class="sum">
+      <h4>الحساب</h4>
+      <div class="price">
+        <div><span>السعر</span><span><span class="num">350</span> ج</span></div>
+        <div><span>الجهة بتدفع (<span class="num">80%</span>)</span><span>− <span class="num">280</span> ج</span></div>
+        <div class="pay"><span>المريض يدفع</span><span><span class="num">70</span> ج</span></div>
+      </div>
+      <p class="hint">الدفع نفسه بيتحصّل عند الوصول زي دلوقتي — التسجيل هنا حجز بس.</p>
+    </aside>
+  </div>
+  <div class="w-foot">
+    <button class="btn out">السابق</button>
+    <span class="kbd"><span>Enter</span> = سجّل الحجز</span><span class="grow"></span>
+    <button class="btn quiet later"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>استكمل لاحقاً</button>
+    <button class="next blue"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>سجّل الحجز</button>
+  </div>
+<p class="cap">الخطوة 4 — مراجعة كل حاجة مع «تعديل» جنب كل جزء، والحساب، وزرار أساسي واحد أزرق «سجّل الحجز».</p>
+</section>
+
+<!-- ═════════ QUICK BOOKING ═════════ -->
+<section class="quick" id="quick">
+  <div class="q-head"><span class="status orange">حجز سريع</span><b>مريض معروف جه دلوقتي من غير ميعاد</b><span class="grow"></span><button class="btn quiet sm">افتح الحجز بالخطوات</button></div>
+  <div class="q-line">
+    <label class="f">المريض<span class="in sel">كريم حسن — <span class="num">P-2026-004410</span></span></label>
+    <label class="f">الدكتور والخدمة<span class="in sel">د. هالة منصور — كشف أسنان</span></label>
+    <label class="f">الدفع<span class="in sel">كاش</span></label>
+    <label class="f">الميعاد<span class="in">أول وقت فاضي (<span class="num">5:30</span>)</span></label>
+    <button class="btn out">رجوع</button>
+    <button class="btn blue">احجز دلوقتي</button>
+  </div>
+  <p class="hint">المصدر بيتحط «حضور مباشر» لوحده. ده نفس «حضور بدون ميعاد» اللي موجود دلوقتي في سطر واحد — أي حاجة زيادة (تأمين، خصم، خدمة تانية) → «افتح الحجز بالخطوات».</p>
+<p class="cap">حجز سريع: سطر واحد فوق شاشة المواعيد للحالات المتكررة.</p>
+</section>
+
+<!-- ═════════ DRAFTS (reception screen) ═════════ -->
+<section class="drafts" id="drafts">
+  <div class="dr-head"><span class="status orange">مسودات</span><h3>حجوزات مش مكتملة</h3><span class="grow"></span><span class="hint">تتمسح لوحدها بعد 24 ساعة</span></div>
+  <div class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>المسودة <b>مش بتحجز الميعاد</b> — الميعاد بيتحجز بس لما حد يدوس «سجّل الحجز». ظاهرة لكل موظفي الاستقبال علشان اللي بعدك في الوردية يقدر يكمّلها، ومكتوب مين بدأها.</div></div>
+  <div class="dr-row"><span class="av">س</span><div><b>سلمى عادل</b><small>ملف <span class="num">P-2026-010234</span></small></div><div><span class="mini"><i class="on"></i><i class="on"></i><i></i><i></i></span><small>وقفت عند الخطوة <span class="num">2</span> من <span class="num">4</span></small></div><div class="who"><b>نهى (استقبال)</b><small>النهارده <span class="num">3:42</span> م</small></div><div class="dr-acts"><button class="btn blue sm">كمّل</button><button class="ib" aria-label="امسح المسودة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
+  <div class="dr-row"><span class="av">م</span><div><b>منى فؤاد</b><small>مريض جديد — لسه من غير ملف</small></div><div><span class="mini"><i class="on"></i><i></i><i></i><i></i></span><small>وقفت عند الخطوة <span class="num">1</span> من <span class="num">4</span></small></div><div class="who"><b>أحمد (استقبال)</b><small>النهارده <span class="num">11:05</span> ص</small></div><div class="dr-acts"><button class="btn blue sm">كمّل</button><button class="ib" aria-label="امسح المسودة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
+  <div class="dr-row"><span class="av">ي</span><div><b>يوسف طارق</b><small>ملف <span class="num">P-2026-007731</span></small></div><div><span class="mini"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><small>وقفت عند الخطوة <span class="num">3</span> من <span class="num">4</span></small></div><div class="who"><b>نهى (استقبال)</b><small>امبارح <span class="num">8:20</span> م</small></div><div class="dr-acts"><button class="btn blue sm">كمّل</button><button class="ib" aria-label="امسح المسودة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
+  <p class="cap">«كمّل» بيفتح الحجز على نفس الخطوة وكل اللي اتكتب موجود. ✕ بيمسح المسودة (بيسأل الأول). المسح بعد 24 ساعة اقتراح — مستني تأكيد المالك.</p>
+</section>
+
+<div class="toast" id="toast" role="status"><span class="halo"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><div><b>اتحفظت مسودة الحجز — سلمى عادل</b><small>وقفت عند الخطوة 2 من 4. تلاقيها في «حجوزات مش مكتملة». الميعاد لسه مش محجوز.</small></div><button class="x" aria-label="قفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+
+</main>
+<script>
+(function(){var s=new URLSearchParams(location.search).get('step');if(!s)return;var id={1:'s1',2:'s2',3:'s3',4:'s4',quick:'quick',error:'err',drafts:'drafts',later:'s2'}[s];var el=id&&document.getElementById(id);if(!el)return;document.body.classList.add('one');el.classList.add('show');if(s==='later')document.getElementById('toast').classList.add('show');})();
+</script>
+</body>
+</html>

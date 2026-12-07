@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/drawer-requests.js",
+  "after": "accounts-cards.js"
+}

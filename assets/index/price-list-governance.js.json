@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/price-list-governance.js",
+  "after": "service-mapping-review.js"
+}

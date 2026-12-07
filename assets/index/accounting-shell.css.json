@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/accounting-shell.css",
+  "after": "booking-cash-view.css"
+}

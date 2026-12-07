@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/ai-clips.js",
+  "after": "media-thumbs.js"
+}

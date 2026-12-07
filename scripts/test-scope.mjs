@@ -25,16 +25,17 @@ export const SHARED_GUARDS = [
   'tests/help-article-placement.cjs',
   'tests/index-assets-guard.cjs',
   'tests/index-version-tokens.cjs',
+  'tests/live-rollback-fixtures.mjs',
   'tests/modules-map.cjs',
   'tests/stamp-versions.cjs',
 ];
 // Help text (owner rule 6 makes nearly every UI PR touch these): they add the help guards, they do not force full.
 // scripts/build-dashboard-help.py only regenerates those help files (help-field rules), checked by the same help guards.
-export const HELP_TEXT = /^(assets\/js\/dashboard-help-(data|fields)\.js|docs\/dashboard-help-fields\.json|scripts\/build-dashboard-help\.py)$/;
+export const HELP_TEXT = /^(assets\/js\/dashboard-help-(data|fields)\.js|docs\/dashboard-help-fields\.json|scripts\/build-dashboard-help\.py|assets\/help\/(articles|fields)\/[A-Za-z0-9._-]+\.json)$/;
 // tests/x.cjs itself (it is added to the run), docs, markdown. A test HELPER or fixture (tests/helpers/…, tests/*.html)
 // can be used by many tests → full.
 const NEUTRAL = /^tests?\/[^/]+\.(cjs|mjs|js)$|^docs\/|\.md$|^tests\/index-assets\.txt$/;
-const HELP_GUARDS = ['tests/dashboard-help-dom.cjs', 'tests/dashboard-help-fields-dom.cjs'];
+const HELP_GUARDS = ['tests/dashboard-help-dom.cjs', 'tests/dashboard-help-fields-dom.cjs', 'tests/help-articles-files.mjs'];
 
 export const moduleKeys = () => MODULES.map(m => m[0]);
 
@@ -47,6 +48,12 @@ export function decide(files, indexLines, moduleFiles) {
     const m = /^assets\/js\/([a-z][a-z0-9-]*)\/[^/]+\.js$/.exec(f);
     if (m && keys.has(m[1])) { mods.add(m[1]); continue; }
     if (HELP_TEXT.test(f) || NEUTRAL.test(f) || f === 'index.html') continue;
+    // assets/index/<file name>.json (one line of index.html): counts for the module that owns that script / stylesheet
+    const ix = /^assets\/index\/([A-Za-z0-9._-]+\.(js|css))\.json$/.exec(f);
+    if (ix) {
+      const owner = [...keys].find(k => moduleFiles(k).some(n => n === ix[1] || stemOf(n) + '.css' === ix[1]));
+      if (owner) { mods.add(owner); continue; }
+    }
     const css = /^assets\/css\/([^/]+)\.css$/.exec(f);
     if (css) {
       const owner = [...keys].find(k => moduleFiles(k).some(n => stemOf(n) === css[1]));

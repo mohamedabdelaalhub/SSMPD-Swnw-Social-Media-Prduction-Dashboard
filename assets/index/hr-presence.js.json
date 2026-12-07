@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-presence.js",
+  "after": "hr-actions.js"
+}

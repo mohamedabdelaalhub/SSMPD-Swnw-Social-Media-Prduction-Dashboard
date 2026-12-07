@@ -38,6 +38,26 @@ function countForm(){
   '<div class="mc-actions"><button type="submit" class="btn btn-primary">حفظ الجرد</button><button type="button" class="btn" data-mc-cancel>إلغاء</button></div></form>';
 }
 function reviewForm(id){return '<form data-mc-review-form data-id="'+esc(id)+'"><label>نتيجة المراجعة<input name="note" required minlength="3" maxlength="1000" placeholder="مثلاً: مطابقة بدون فرق"></label><div class="mc-actions"><button type="submit" class="btn btn-primary">حفظ المراجعة</button><button type="button" class="btn" data-mc-cancel>إلغاء</button></div></form>';}
+/* «مراجعة» opens a clear window (owner bug 2026-12-07: «لا عارف دا ايه ولا بيفتح» — the inline form opened far below, out of sight):
+   what this count is, in plain Arabic, what the review does and does not do, the result note, ✕ / «رجوع» / Esc. Same server call. */
+function reviewWindow(p,onSave){
+ var old=d.querySelector('[data-mc-rw]');if(old)old.remove();
+ var df=Number(p.counted)-Number(p.expected),m=d.createElement('div');m.className='mc-rw-back';m.setAttribute('data-mc-rw','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','مراجعة جرد الخزينة الرئيسية');
+ m.innerHTML='<div class="mc-rw"><div class="mc-rw-h"><b>مراجعة جرد الخزينة الرئيسية</b><button type="button" class="btn sm" data-mc-rw-x aria-label="قفل">✕</button></div>'+
+  '<p class="mc-rw-what" data-mc-rw-what>ده جرد عمله <b>'+esc(p.by||'')+'</b> يوم '+esc(stamp(p.closed_at))+': عدّ في الخزينة الرئيسية <b>'+money(p.counted)+'</b> ج، والمفروض حسب الدفاتر <b>'+money(p.expected)+'</b> ج'+
+  (df?' — يعني <b class="mc-diff">'+(df<0?'ناقص ':'زيادة ')+money(Math.abs(df))+'</b> ج.':' — مطابق.')+'</p>'+
+  '<ul class="mc-rw-list"><li>المراجعة معناها إنك شفت الجرد ده واتأكدت منه، وبتكتب النتيجة. هي مش بتغيّر أي رقم ولا بتشيل الفرق.</li>'+
+  (df?'<li>الفرق ده اتسجّل لوحده في «فروق الخزينة» وقت الجرد، وبيتقفل من هناك.</li><li>لو الجرد نفسه اتعمل غلط (رقم اتكتب غلط): اكتب كده هنا، وخلي اللي ماسك الخزينة يعيد «جرد الخزينة الرئيسية» بالرقم الصح.</li>':'')+
+  '</ul><form data-mc-review-form data-id="'+esc(p.id)+'"><label>نتيجة المراجعة<input name="note" required minlength="3" maxlength="1000" placeholder="مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد"></label>'+
+  '<p class="mc-rw-err" data-mc-rw-err role="alert"></p><div class="mc-actions"><button type="submit" class="btn btn-primary">اعتمد المراجعة</button><button type="button" class="btn" data-mc-rw-back>رجوع</button></div></form></div>';
+ d.body.appendChild(m);
+ function close(){m.remove();d.removeEventListener('keydown',key);}function key(e){if(e.key==='Escape')close();}
+ m.querySelector('[data-mc-rw-x]').onclick=close;m.querySelector('[data-mc-rw-back]').onclick=close;m.addEventListener('click',function(e){if(e.target===m)close();});d.addEventListener('keydown',key);
+ var f=m.querySelector('form'),inp=f.elements.note;try{inp.focus();}catch(_){}
+ f.onsubmit=function(e){e.preventDefault();var note=String(inp.value||'').trim(),er=m.querySelector('[data-mc-rw-err]'),btn=f.querySelector('[type=submit]');
+  if(note.length<3){er.textContent='اكتب نتيجة المراجعة (3 حروف على الأقل).';return;}btn.disabled=true;er.textContent='';
+  onSave(note).then(function(){close();},function(x){btn.disabled=false;er.textContent=errText(x);});};
+ return m;}
 function counts(form){var out={},t=0;DEN.forEach(function(c){var n=Math.max(0,Math.floor(Number(form.elements['c_'+c.replace('.','_')].value)||0));out[c]=n;t+=n*Number(c);});return {counts:out,total:Math.round(t*100)/100};}
 
 /* «استلام عهدة الخزينة الرئيسية» (owner 2026-11-30, approved mockup main-custody-handover.html; server 20261130320000
@@ -100,9 +120,8 @@ function wire(box,v,o){
   rpc('clinic_finance_treasury_command',{p_action:'transfer_review',p_payload:{id:b.getAttribute('data-mcu-receive'),approve:true,note:'استلمت المبلغ في الخزينة الرئيسية'},p_token:uuid()})
    .then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-custody',source:'transfer'}}));}catch(_){}done('اتسجّل الاستلام.');}).catch(function(e){b.disabled=false;status.textContent=errText(e);});};});
  var sn=box.querySelector('[data-mcu-seen]');if(sn)sn.onclick=function(){sn.disabled=true;custodyRpc('seen').then(function(){done('');}).catch(function(e){sn.disabled=false;status.textContent=errText(e);});};
- box.querySelectorAll('[data-mc-review]').forEach(function(b){b.onclick=function(){panel.innerHTML=reviewForm(b.getAttribute('data-mc-review'));panel.hidden=false;var f=panel.querySelector('form');panel.querySelector('[data-mc-cancel]').onclick=cancel;
-  f.onsubmit=function(e){e.preventDefault();var btn=f.querySelector('[type=submit]');btn.disabled=true;
-   rpc('clinic_finance_review_shift',{p_shift:f.getAttribute('data-id'),p_note:f.elements.note.value}).then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-count',source:'shift'}}));}catch(_){}done('اتسجّلت المراجعة.');}).catch(function(e){btn.disabled=false;status.textContent=errText(e);});};};});
+ box.querySelectorAll('[data-mc-review]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-mc-review'),p=(v.pending||[]).filter(function(x){return String(x.id)===id;})[0]||{id:id};
+  reviewWindow(p,function(note){return rpc('clinic_finance_review_shift',{p_shift:id,p_note:note}).then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-count',source:'shift'}}));}catch(_){}done('اتسجّلت المراجعة.');});});};});
 }
 
 /* «شغلي النهارده» task(s) from the same status: custodian → the count task; reviewer → counts waiting (hot after 24h) */
@@ -114,6 +133,6 @@ function tasks(v){
  if(forMe&&late)t.push({title:'جرد الرئيسية مستني مراجعتك',count:late,sub:'فيه جرد مستني من أكتر من 24 ساعة — راجعه قبل قفل الشهر.',btn:'راجع',attr:'data-ft-main-count'});
  return t;
 }
-var M={mount:mount,html:html,tasks:tasks,custodyHtml:custodyHtml,status:function(){return rpc('clinic_finance_main_count_status');},autoOpen:false,DEN:DEN};
+var M={mount:mount,html:html,tasks:tasks,custodyHtml:custodyHtml,reviewWindow:reviewWindow,status:function(){return rpc('clinic_finance_main_count_status');},autoOpen:false,DEN:DEN};
 w.SSMPDMainCount=M;
 })(window,document);

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-patient-search.js",
+  "after": "masa-archive.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/reception-payer-kind.css",
+  "after": "reception-legacy-package.css"
+}

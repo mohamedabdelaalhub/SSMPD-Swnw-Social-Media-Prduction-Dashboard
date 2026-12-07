@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-masa-net.js",
+  "after": "finance-masa-payments.js"
+}

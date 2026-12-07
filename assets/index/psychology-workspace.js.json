@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/psychology-workspace.js",
+  "after": "psychology-workspace.css"
+}

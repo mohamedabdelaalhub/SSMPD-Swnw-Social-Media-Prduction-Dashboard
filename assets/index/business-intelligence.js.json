@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/management/business-intelligence.js",
+  "after": "content-ai.js"
+}

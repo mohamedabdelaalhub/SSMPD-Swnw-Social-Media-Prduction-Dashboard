@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/contract-marketing.js",
+  "after": "my-contract.js"
+}

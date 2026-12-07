@@ -1,0 +1,18 @@
+name: Merge gate trigger
+
+# Does nothing but finish, so that «Merge gate» (merge-gate.yml) runs from main through workflow_run when a PR is
+# labelled, unlabelled, opened or pushed to. GitHub blocks pull_request_target on public repositories by default
+# (startup_failure, 2026-12-07), and a PR's own copy of a workflow must never judge that PR: this file only wakes the
+# gate; the judging always runs main's copy. docs/MERGE-GATE.md.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "merge-gate will judge ${{ github.event.pull_request.head.sha }}"

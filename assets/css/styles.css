@@ -366,7 +366,8 @@ table.simple tr:hover{background:var(--c-bg);}
 .toast{
   position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
   background:var(--c-dark); color:#fff; padding:10px 20px; border-radius:10px;
-  font-size:13px; z-index:200; box-shadow:var(--shadow); max-width:90vw; text-align:center;
+  font-size:13px; z-index:2147483000; box-shadow:var(--shadow); max-width:90vw; text-align:center;
+  pointer-events:none; /* فوق أي نافذة (overlay) — الرسالة كانت بتطلع ورا لوحة الحضور بالموبايل؛ ومش بتمسك الدوس */
 }
 .toast.toast-error{background:var(--c-negative);}
 

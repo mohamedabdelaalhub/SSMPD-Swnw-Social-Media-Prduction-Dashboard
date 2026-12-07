@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/auth.js",
+  "after": "turnstile-gate.js"
+}

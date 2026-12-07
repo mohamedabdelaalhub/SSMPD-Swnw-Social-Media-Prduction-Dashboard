@@ -11,11 +11,14 @@
 - Replies to the owner (Mohamed) are in **Egyptian Arabic only**. Code, commits, PRs and chat-to-chat messages may stay English.
 - Main chat 7 assigns models. Do not change the model without its agreement.
 - Read first: `CLAUDE.md` (rules 1–13), `docs/OWNER-DECISIONS.md`, `docs/NO-MERGE-CONFLICTS.md`, `docs/MODULES-MAP.md`, `docs/CLINIC-CASH-CONTROL.md`.
+- **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
+- **Help article = a NEW file** `assets/help/articles/<id>.json` (edit an existing one in its own file); never commit `assets/js/dashboard-help-data.js` — it is generated (CLAUDE.md rules 6 and 13, `docs/DASHBOARD-HELP.md`).
 - **Never write to the live DB and never merge.** Main chat 7 does every live dry-run, apply, merge and release, and only with the owner's exact words. Hand it: the migration, its md5, the rollback and the live-rollback test.
 - Mockup first, then the owner's approval, then code. Ship through a PR.
 - Every money or permission change needs a `tests/*-live-rollback.sql` (one transaction ending in `ROLLBACK`, containing every migration statement, run with real roles in the live workspace) and a rule-9 table in the PR body.
 - No patient names or phones in the repo, PRs or mockups. Use test data only.
 - Rule 2 / rule 6 (since 2026-12-04): never touch an existing `?v=`, the help `"version"` or `DATA_FILES`. New tags get `?v=1`. Stamps are computed after merge.
+- New script/stylesheet (since 2026-12-07): add ONE file `assets/index/<file name>.json` with `src` and `after` — never edit `index.html` or `tests/index-assets.txt` (generated; `docs/NO-MERGE-CONFLICTS.md` phase 4).
 
 ## 1. What is live
 

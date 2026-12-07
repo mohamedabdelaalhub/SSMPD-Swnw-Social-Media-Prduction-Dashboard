@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/tips-coach.js",
+  "after": "training-videos.js"
+}

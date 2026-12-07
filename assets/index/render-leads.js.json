@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/leads/render-leads.js",
+  "after": "leads-dashboard-look.js"
+}

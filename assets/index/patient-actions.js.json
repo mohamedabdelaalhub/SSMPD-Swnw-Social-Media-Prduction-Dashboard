@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/patient-actions.js",
+  "after": "fix-visit-money.js"
+}

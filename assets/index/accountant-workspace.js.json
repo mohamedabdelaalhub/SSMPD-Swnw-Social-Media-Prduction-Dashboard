@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/accountant-workspace.js",
+  "after": "ledger-editor.js"
+}

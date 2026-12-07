@@ -1,0 +1,27 @@
+/* «عهدة المنصات — شروق شلتوت» — Swnw Calm (docs/SWNW-CALM-STYLE.md), mockup docs/ui-references/mockups/platform-custody.html. Scoped to .pcu-*. */
+.pcu{display:grid;gap:16px;color:#16212E}
+.pcu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.pcu-head h3{margin:0 0 4px}.pcu-head small{color:#8A919C;font-size:12px}
+.pcu-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pcu-total{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);padding:16px 20px;display:grid;gap:2px}
+.pcu-total small{color:#8A919C;font-size:12px}.pcu-total b{font-size:28px}
+.pcu-plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.pcu-plat{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);padding:16px;display:grid;gap:8px;align-content:start}
+.pcu-ph{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.pcu-kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px;background:#F6F7F9;border-radius:14px;padding:10px 12px}.pcu-kv span{color:#4A5261}
+.pcu-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pcu-note{margin:0;font-size:12px;color:#4A5261;line-height:1.8}
+.pcu-warn{margin:0;font-size:12px;color:#B8410F;background:#FEF1EB;border-radius:12px;padding:8px 12px}
+.pcu-h4{margin:4px 0 0;font-size:14px}
+.pcu-list{display:grid;gap:8px}
+.pcu-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #E9ECF1;border-radius:14px;padding:10px 12px;font-size:13px}
+.pcu-row span{display:grid;gap:2px}.pcu-row small{color:#8A919C;font-size:12px}
+.pcu-banner{display:grid;gap:4px;background:#FEF1EB;border-radius:14px;padding:10px 12px;margin:0 0 10px;color:#16212E;font-size:13px;line-height:1.7}
+.pcu-banner small{color:#B8410F}
+.pcu-modal{position:fixed;inset:0;z-index:1200;background:rgba(22,33,46,.32);display:flex;align-items:center;justify-content:center;padding:16px}
+.pcu-box{background:#fff;border-radius:20px;box-shadow:0 18px 40px rgba(22,33,46,.12);width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;display:grid;gap:12px}
+.pcu-mh{display:flex;justify-content:space-between;align-items:center;gap:12px}.pcu-mh b{font-size:16px}
+.pcu-x{width:40px;height:40px;border-radius:12px;border:0;background:#F6F7F9;color:#4A5261;font-size:16px;cursor:pointer}
+.pcu-l{display:grid;gap:6px;font-size:13px;font-weight:700;color:#4A5261}.pcu-l em{font-style:normal;font-weight:400;font-size:11px;color:#B8410F}
+.pcu-in{width:100%;box-sizing:border-box;border:1px solid #E9ECF1;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px}
+.pcu-way{border:1px solid #E9ECF1;border-radius:14px;padding:10px 12px;display:grid;gap:8px;margin:0}.pcu-way legend{font-size:13px;font-weight:700;padding:0 6px}.pcu-way label{font-size:13px;display:flex;gap:8px;align-items:center}
+.pcu-err{margin:0;color:#D0402A;font-size:13px}.pcu-foot{display:flex;gap:8px;flex-wrap:wrap}

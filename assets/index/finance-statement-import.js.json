@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-statement-import.js",
+  "after": "accountant-workspace.js"
+}

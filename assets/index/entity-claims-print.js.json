@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/entity-claims-print.js",
+  "after": "contract-navigation.js"
+}

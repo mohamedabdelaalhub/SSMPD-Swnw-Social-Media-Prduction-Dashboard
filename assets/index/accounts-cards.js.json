@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/accounts-cards.js",
+  "after": "finance-instapay-deposits.js"
+}

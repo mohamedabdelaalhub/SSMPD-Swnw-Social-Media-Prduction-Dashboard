@@ -20,6 +20,8 @@
 - Read these first:
   - `CLAUDE.md` (rules 1–13)
   - `docs/OWNER-DECISIONS.md`
+  - **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
+  - **Help article = a NEW file** `assets/help/articles/<id>.json` (edit an existing one in its own file); never commit `assets/js/dashboard-help-data.js` — it is generated (CLAUDE.md rules 6 and 13, `docs/DASHBOARD-HELP.md`).
   - `docs/CLINIC-CASH-CONTROL.md` (the reference for the whole finance cycle)
   - `docs/NO-MERGE-CONFLICTS.md`
   - `docs/MODULES-MAP.md`
@@ -35,6 +37,7 @@
 - No patient names or phones in the repo or in PRs.
 - Every new file goes inside `assets/js/finance/`. Reception is in `assets/js/reception/` and contracts are in `assets/js/contracts/`.
 - New `<script>` tags use `?v=1`. **Never change an existing `?v=`** or the help `"version"` (rule 2). Stamps are computed after merge.
+- New script/stylesheet (since 2026-12-07): add ONE file `assets/index/<file name>.json` with `src` and `after` — never edit `index.html` or `tests/index-assets.txt` (generated; `docs/NO-MERGE-CONFLICTS.md` phase 4).
 - The help article is mandatory in the same PR. Put it right after the last article with the same `"tab"` (rules 6 and 13).
 - Every PR has a section «اللي اتشال» (rule 11). Update PRs with a merge commit only; force-push is refused.
 

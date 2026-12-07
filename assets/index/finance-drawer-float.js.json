@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-drawer-float.js",
+  "after": "finance-masa-net.js"
+}

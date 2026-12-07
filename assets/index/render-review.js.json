@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/render-review.js",
+  "after": "comment-lessons.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/multi-service-pick.js",
+  "after": "collect-visit.js"
+}

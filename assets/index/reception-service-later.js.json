@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-service-later.js",
+  "after": "reception-referrer.js"
+}

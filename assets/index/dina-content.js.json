@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/dina-content.js",
+  "after": "carousel-content.js"
+}

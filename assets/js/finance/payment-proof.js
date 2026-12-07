@@ -72,10 +72,15 @@ function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector
   freeRef(m,base).then(function(v){if(ref.dataset.ppBase===base&&ref.dataset.ppKind==='auto'&&canFill())put(v,'auto');});}
  function say(cls,html){if(!readBox)return;readBox.className='pp-read'+(cls?' '+cls:'');readBox.innerHTML=html;readBox.hidden=!html;}
  function readPhoto(file){var me=++readSeq;if(!ref||!file||!/^image\//.test(file.type||'')||method.value==='cash'){say('','');return;}
-  if(ref.dataset.ppTyped==='1'){say('','');return;}
   say('wait','⏳ بقرا رقم العملية من الصورة… (أول مرة بس بتاخد ثواني لحد ما أداة القراية تتحمّل)');
   ocrText(file,function(pc){if(me===readSeq)say('wait','⏳ بقرا رقم العملية من الصورة… '+pc+'%');}).then(function(text){if(me!==readSeq)return;var r=parseReceipt(text),m=method.value,L=LETTER[m]||'TX';
-   if(r.numbers.length){var best=r.numbers[0];if(!put(best.value)){say('','');return;}
+   if(r.numbers.length){var best=r.numbers[0];if(!put(best.value)){
+     /* owner 2026-12-05 «عايز الرقم المرجعي اللي في الصورة يتملي أوتوماتيك»: the employee had typed something else → ask, never a silent skip */
+     var typed=String(ref.value||'').trim();if(!typed||typed===best.value){say('','');return;}
+     say('ask','🔎 اتقرا من الصورة: «'+esc(best.label)+' '+esc(best.value)+'» — والخانة فيها «<b dir="ltr">'+esc(typed)+'</b>» انت كاتبه. نحط الرقم اللي اتقرا؟ <span class="pp-chips"><button type="button" class="pp-chip on" data-pp-use="'+esc(best.value)+'">أيوه، حط '+esc(best.value)+'</button><button type="button" class="pp-chip" data-pp-keep>لأ، سيب اللي كتبته</button></span>');
+     readBox.querySelector('[data-pp-use]').onclick=function(){ref.dataset.ppTyped='';ref.setAttribute('data-pp-filled','1');put(best.value,'read');say('','🔎 اتحط الرقم اللي اتقرا من الصورة: «'+esc(best.label)+' '+esc(best.value)+'» — راجعه قبل الحفظ.');};
+     readBox.querySelector('[data-pp-keep]').onclick=function(){say('','');};
+     return;}
     var chips=r.numbers.length>1?'<div class="pp-chips">'+r.numbers.map(function(x,i){return '<button type="button" class="pp-chip'+(i?'':' on')+'" data-pp-chip="'+esc(x.value)+'">'+esc(x.label)+' '+esc(x.value)+'</button>';}).join('')+'</div>':'';
     say('','🔎 اتقرا من الصورة: «'+esc(best.label)+' '+esc(best.value)+'» — راجعه قبل الحفظ.'+(chips?' لقيت أكتر من رقم — لو الصح غيره دوس عليه:'+chips:''));
     readBox.querySelectorAll('[data-pp-chip]').forEach(function(b){b.onclick=function(){if(ref.dataset.ppTyped==='1')return;ref.dataset.ppTyped='';ref.setAttribute('data-pp-filled','1');put(b.dataset.ppChip);readBox.querySelectorAll('[data-pp-chip]').forEach(function(x){x.classList.toggle('on',x===b);});};});return;}

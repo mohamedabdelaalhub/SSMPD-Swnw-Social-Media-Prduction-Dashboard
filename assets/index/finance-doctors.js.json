@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-doctors.js",
+  "after": "finance-controls.js"
+}

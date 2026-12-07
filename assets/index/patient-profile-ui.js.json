@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/patient-profile-ui.js",
+  "after": "patient-file-look.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-follow-up.js",
+  "after": "patient-actions-nursing.js"
+}

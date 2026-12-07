@@ -1,0 +1,55 @@
+name: Merge gate
+
+# «الدمج التلقائي» (owner 2026-12-07). docs/MERGE-GATE.md. Posts the commit status "merge-gate" on a PR's head
+# (scripts/merge-gate.mjs); a ruleset on main requires it, and GitHub auto-merge (turned on by the main chat only) merges
+# when it turns green. This workflow never merges anything.
+#
+# Safety:
+# - workflow_run / issues / workflow_dispatch all run THIS file and the script from main, never a PR's copy, and the
+#   job checks out main only (no PR code is ever run here), so a PR cannot change how it is judged. Label and push
+#   events reach it through «Merge gate trigger» (merge-gate-trigger.yml, a do-nothing pull_request workflow):
+#   GitHub blocks pull_request_target on public repositories by default (startup_failure on 2026-12-07).
+# - green needs the label automerge-<sha7> for the CURRENT head: a push after the main chat's review makes it pending.
+on:
+  workflow_run:
+    workflows: [Tests, Fast lane, Merge gate trigger]
+    types: [completed]
+  issues:
+    types: [closed, reopened, labeled, unlabeled]   # a main-red issue opens/closes the fast lane
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number (empty = every open PR with an automerge-* label)
+        required: false
+
+permissions:
+  contents: read
+  statuses: write
+  checks: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: merge-gate-${{ github.event.workflow_run.head_sha || inputs.pr || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'main-red') || github.event.label.name == 'main-red'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Judge the PR(s) and post the "merge-gate" status
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$PR" ]; then node scripts/merge-gate.mjs --pr "$PR"
+          elif [ "$EVENT" = workflow_run ]; then node scripts/merge-gate.mjs --sha "$SHA"
+          else node scripts/merge-gate.mjs --all; fi

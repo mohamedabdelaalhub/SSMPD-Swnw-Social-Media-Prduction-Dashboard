@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/website-requests.js",
+  "after": "reception-shifts-view.js"
+}

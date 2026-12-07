@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-doctor-payout.js",
+  "after": "reception-drawer.js"
+}

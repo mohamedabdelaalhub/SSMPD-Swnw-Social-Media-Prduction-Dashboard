@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/toast.js",
+  "after": "config.js"
+}

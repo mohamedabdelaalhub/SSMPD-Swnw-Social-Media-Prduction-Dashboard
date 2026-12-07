@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/select-search.css",
+  "after": "service-select-search.css"
+}
