@@ -89,6 +89,12 @@ const change = (w, el, v) => { if (v !== undefined) el.value = v; el.dispatchEve
   click(w, $('[data-rs-debts] [data-case-invoice="i350"]')); assert.equal(S.opened.pop().invoice, 'i350');
   assert.ok(!/[٠-٩]/.test(card.textContent), 'latin digits');
   click(w, $('[data-dp-modal] .dp-x'));
+  // with #1266 («المخصوم» already lists RX-189 in [data-dp-why]) the card does not repeat it; the refund debt stays; the total follows
+  const vd = w.SSMPDRefundSettlement.visibleDebts({ name: 'x', remaining: 60, debts: [{ kind: 'refund', source: 'doctor_receivable_refund', remaining: 60 },
+    { kind: 'void_after_payout', source: 'service_void', remaining: 0 }, { kind: 'credit_after_payout', source: 'doctor_receivable_doctor_credit_note', remaining: 15 }] }, true);
+  assert.deepEqual([vd.debts.map(x => x.kind), vd.remaining, vd.hidden], [['refund', 'credit_after_payout'], 75, 1], 'one line per debt across «المخصوم» and the debts card');
+  assert.equal(w.SSMPDRefundSettlement.visibleDebts({ debts: [{ kind: 'void_after_payout', source: 'service_void' }], remaining: 5 }, false).debts.length, 1, 'without #1266 the card shows it');
+  assert.match(w.SSMPDRefundSettlement.debtsHtml(vd), /ظاهرة فوق في «المخصوم»/);
 
   // ---------------- accountant
   P = page('accountant'); ({ w, d, S, $, $$ } = P);

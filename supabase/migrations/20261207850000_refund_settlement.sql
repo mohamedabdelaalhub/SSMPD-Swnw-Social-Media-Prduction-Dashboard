@@ -328,7 +328,7 @@ revoke all on function clinic_reception.review_operation(uuid, jsonb, uuid) from
 -- ---------------------------------------------------------------- the doctor's debts (read only, ONE list)
 create function clinic_finance.doctor_debts(p_doctor text) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare v_debts jsonb := '[]'::jsonb; v_rem numeric[] := '{}'; v_at timestamptz[] := '{}'; v_logs jsonb[] := '{}'; v_n int; k int; v_take numeric;
+declare v_debts jsonb := '[]'::jsonb; v_rem numeric[] := '{}'; v_at timestamptz[] := '{}'; v_case uuid[] := '{}'; v_logs jsonb[] := '{}'; v_n int; k int; v_take numeric;
   v_left numeric; x record; ac record; v_fifo numeric := 0; v_owed numeric; v_gap numeric; v_out jsonb := '[]'::jsonb; v_total numeric := 0;
 begin
   if p_doctor is null or btrim(p_doctor) = '' then return jsonb_build_object('debts', '[]'::jsonb, 'total', 0, 'remaining', 0); end if;
@@ -380,6 +380,7 @@ begin
   if v_n = 0 then return jsonb_build_object('debts', '[]'::jsonb, 'total', 0, 'remaining', 0); end if;
   for k in 0 .. v_n - 1 loop
     v_rem := v_rem || (v_debts->k->>'amount')::numeric; v_at := v_at || (v_debts->k->>'at')::timestamptz; v_logs := v_logs || '[]'::jsonb;
+    v_case := v_case || nullif(v_debts->k->>'invoice_id', '')::uuid;
     v_total := v_total + (v_debts->k->>'amount')::numeric;
   end loop;
   -- his later fees pay the debts back, oldest debt first
@@ -395,7 +396,8 @@ begin
     v_left := ac.amount;
     for k in 1 .. v_n loop
       exit when v_left <= 0;
-      continue when v_rem[k] <= 0 or v_at[k] > ac.created_at;
+      -- a later fee pays the debt back; never the debt's own case fee (same timestamp inside one transaction / clock tick)
+      continue when v_rem[k] <= 0 or v_at[k] > ac.created_at or ac.invoice_id is not distinct from v_case[k];
       v_take := least(v_left, v_rem[k]); v_rem[k] := v_rem[k] - v_take; v_left := v_left - v_take;
       v_logs[k] := v_logs[k] || jsonb_build_array(jsonb_build_object('kind', 'fee', 'amount', v_take, 'at', ac.created_at, 'invoice_id', ac.invoice_id,
                      'reference', clinic_reception.refund_rx(ac.invoice_id),

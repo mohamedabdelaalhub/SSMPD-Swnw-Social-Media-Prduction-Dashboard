@@ -47,10 +47,10 @@ function install(w, opt) {
     quote({ invoice_id: 'i311', amount: 300, fee_policy: 'center', channel: 'pocket', paid_by: 'a-sho', paid_at: '2026-12-06T13:00:00Z' })),
     { id: 'seed2', request_id: 'rseed2', created_by: 'a-rec', created_by_name: 'منار (تجريبي)', status: 'approved', custody_status: 'owed', decided_by_name: 'مدير مالي (تجريبي)', decided_at: '2026-12-06T15:00:00Z' }));
   const debts = { name: 'د. منى حسن (اسم وهمي)', total: 700, remaining: 60, debts: [
-    { id: 'd1', kind: 'refund', invoice_id: 'i303', reference: 'RX-303', request_id: 'rseed1', reason_kind: 'service', reason_label: 'شكوى من الخدمة', reason: 'المريض اشتكى إن الكشف كان سريع ومفيش شرح',
+    { id: 'd1', kind: 'refund', source: 'doctor_receivable_refund', invoice_id: 'i303', reference: 'RX-303', request_id: 'rseed1', reason_kind: 'service', reason_label: 'شكوى من الخدمة', reason: 'المريض اشتكى إن الكشف كان سريع ومفيش شرح',
       amount: 200, at: '2026-12-07T19:02:00Z', remaining: 60, case: 'مريض تجريبي', service: 'كشف الاستشاري', settlement: { paid_at: '2026-12-07T18:15:00Z', paid_by_name: 'شروق (تجريبي)', channel: 'pocket', timing: 'other_day' },
       deductions: [{ kind: 'fee', amount: 140, at: '2026-12-08T11:20:00Z', invoice_id: 'i350', reference: 'RX-350', service: 'كشف الاستشاري', fee: 140, left: 60 }] },
-    { id: 'd2', kind: 'void_after_payout', invoice_id: 'i189', reference: 'RX-189', request_id: 'rv189', reason: 'الخدمة اتسجلت بالغلط', amount: 500, at: '2026-12-02T10:00:00Z', remaining: 0,
+    { id: 'd2', kind: 'void_after_payout', source: 'service_void', invoice_id: 'i189', reference: 'RX-189', request_id: 'rv189', reason: 'الخدمة اتسجلت بالغلط', amount: 500, at: '2026-12-02T10:00:00Z', remaining: 0,
       case: 'مريض تجريبي 9', service: 'جلسة ليزر', deductions: [{ kind: 'earlier_dues', amount: 300, at: '2026-12-02T10:00:00Z', left: 200 }, { kind: 'fee', amount: 200, at: '2026-12-04T12:00:00Z', invoice_id: 'i240', reference: 'RX-240', service: 'كشف', fee: 200, left: 0 }] }] };
   w.SSMPDAuth = { currentAdmin: { id: me, role } };
   w.SSMPDToast = { show: (m, k) => calls.push(['toast', k, m]) };

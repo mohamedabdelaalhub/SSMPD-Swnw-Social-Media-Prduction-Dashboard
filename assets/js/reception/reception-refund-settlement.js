@@ -343,12 +343,22 @@
     if (x.kind === 'correction') return c + ': اتصلّحت بعد ما الطبيب أخد أتعابها (السبب: ' + esc(x.reason || '—') + ')،' + tail;
     return 'مبلغ على ' + esc(doc || 'الطبيب') + ' ' + amt + ': ' + esc(x.description || x.reason || '') + '. بيتخصم لوحده من أتعابه الجاية.';
   }
+  /* one line per debt across screens: when «حساب الطبيب» already lists «المخصوم — فلوس اتصرفت قبل كده على حالة اتلغت» (PR #1266,
+     [data-dp-why], from clinic_finance.desk_overpaid_cases = a void / credit note after the payout with NO 1194 row), those cases are not
+     repeated here; the refund / correction / 1194 debts stay. The total is the sum of the lines shown. */
+  function visibleDebts(r, hasWhy) {
+    var all = (r && r.debts) || [];
+    if (!hasWhy) return { name: r && r.name, debts: all, remaining: r && r.remaining, hidden: 0 };
+    var shown = all.filter(function (x) { return !((x.kind === 'void_after_payout' || x.kind === 'credit_after_payout') && !/^doctor_receivable/.test(String(x.source || ''))); });
+    return { name: r && r.name, debts: shown, remaining: Math.round(shown.reduce(function (t, x) { return t + (Number(x.remaining) || 0); }, 0) * 100) / 100, hidden: all.length - shown.length };
+  }
   function debtsHtml(r) {
     var list = (r && r.debts) || []; if (!list.length) return '';
     var rem = Number(r.remaining) || 0;
     return '<section class="rs-dbt calm" data-rs-debts aria-label="مديونية على الطبيب"><div class="rs-dbt-sum"><span>' + (rem > 0 ? 'عليه مديونية' : 'المديونيات اتقفلت') + '</span>' +
       '<button type="button" class="rs-num" data-rs-debt-total aria-expanded="true" title="شوف الحالات">' + money(rem) + '</button>' +
-      '<small>' + (rem > 0 ? 'بتتخصم لوحدها من أتعابه الجاية — «المستحق للصرف» فوق محسوب بعد الخصم.' : 'كل اللي كان عليه اتخصم من أتعابه.') + '</small></div>' +
+      '<small>' + (rem > 0 ? 'بتتخصم لوحدها من أتعابه الجاية — «المستحق للصرف» فوق محسوب بعد الخصم.' : 'كل اللي كان عليه اتخصم من أتعابه.') +
+      (r.hidden ? ' الحالات اللي اتلغت بعد الصرف (' + r.hidden + ') ظاهرة فوق في «المخصوم».' : '') + '</small></div>' +
       '<div class="rs-dbt-list" data-rs-debt-list>' + list.map(function (x) {
         var amt = Number(x.amount) || 0, left = Number(x.remaining) || 0, pct = amt > 0 ? Math.round((amt - left) / amt * 100) : 100;
         return '<article class="rs-dbt-line' + (left <= 0 ? ' closed' : '') + '" data-rs-debt="' + esc(x.id) + '"><div class="rs-dbt-head"><b>' + debtTitle(x) + (left <= 0 ? ' <span class="calm-status green">اتقفلت</span>' : '') + '</b>' +
@@ -371,7 +381,7 @@
     var key = lastDoctor.ws + '|' + lastDoctor.provider, mark = d.createElement('span'); mark.hidden = true; mark.setAttribute('data-rs-debts-wait', ''); facts.after(mark);
     var c = debtCache[key]; if (!c || Date.now() - c.at > 15000) { c = debtCache[key] = { at: Date.now(), p: call('clinic_reception_doctor_debts', { p_workspace: lastDoctor.ws, p_provider: lastDoctor.provider }) }; c.p.catch(function () { delete debtCache[key]; }); }
     c.p.then(function (r) {
-      if (!mark.isConnected) return; var h = debtsHtml(r); if (!h) { mark.remove(); return; }
+      if (!mark.isConnected) return; var h = debtsHtml(visibleDebts(r, !!modal.querySelector('[data-dp-why]'))); if (!h) { mark.remove(); return; }
       var t = d.createElement('div'); t.innerHTML = h; var sec = t.firstChild; mark.replaceWith(sec);
       var btn = sec.querySelector('[data-rs-debt-total]'), lst = sec.querySelector('[data-rs-debt-list]');
       btn.onclick = function () { var shown = !lst.hidden; lst.hidden = shown; btn.setAttribute('aria-expanded', shown ? 'false' : 'true'); if (!shown && lst.scrollIntoView) lst.scrollIntoView({ block: 'nearest' }); };
@@ -402,5 +412,5 @@
   function start() { scan(); if (w.MutationObserver) new w.MutationObserver(later).observe(d.body, { childList: true, subtree: true }); }
   if (d.body) start(); else d.addEventListener('DOMContentLoaded', start);
   w.SSMPDRefundSettlement = { open: open, openList: function (ws) { return open(ws, { tab: 'list' }); }, openCustody: function (ws) { return open(ws, { tab: 'custody' }); },
-    debtsHtml: debtsHtml, sentence: sentence, cairoISO: cairoISO, _scan: scan };
+    debtsHtml: debtsHtml, visibleDebts: visibleDebts, sentence: sentence, cairoISO: cairoISO, _scan: scan };
 })(window, document);
