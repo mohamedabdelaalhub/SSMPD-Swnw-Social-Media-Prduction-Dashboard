@@ -5,15 +5,16 @@
 --   B1 plain reception «سجّل» a booking (tomorrow or later, a free slot of a real doctor) → a real appointment, assistant_pending,
 --      its patient / doctor messages held (outbox draft)
 --   B2 the same slot from the normal booking → refused (held)
---   B3 «أكّد» by the same reception account → confirmed, ✦ tag (assistant_confirmed_by), messages released
---   B4 another hold (ANOTHER patient, so the same-day same-service guard does not refuse it), 15 minutes pass (expires_at moved back)
---      → the sweep cancels it, slot free
+--   B3 «أكّد» by the same reception account → state confirmed, assistant_pending FALSE (f), assistant_confirmed_by = that account (t),
+--      held messages released (0 left in draft)
+--   B4 another hold (ANOTHER patient with nothing booked that day, so the same-day same-service guard does not refuse it), 15 minutes
+--      pass (expires_at moved back) → assistant_sweep cancels it: status cancelled, pending f, state expired, one 'assistant_expire' audit row
 --   G0 INFO: the plain reception account's real grants in the live workspace (members.capabilities + role) — explains K1 / C3
 --   C3 the same reception account: preparing a collection follows its real 'collect' grant — refused without it, held with it
 --   C1 the CASHIER of a real open shift (a plain account with 'collect') «سجّل» a cash collection on a real open invoice → no payment,
 --      amount = the invoice due
 --   C2 the same cashier «أكّد» with a dry-run reference + that shift → a cash payment with the ✦ tag (assistant_action_id), due 0
---      (no open shift today → falls back to a plain accountant, bank; the server reason, e.g. a proof, is shown instead)
+--      (no open shift → a plain accountant, bank, with a dry-run transfer proof registered first) — must end in a tagged payment
 --   U1 the reception account reads the assistant's own budget: $5 limit, cannot change it
 begin;
 set local lock_timeout = '5s';
@@ -395,7 +396,7 @@ end $$;
 create temp table dry(step text, expected text, actual text, ok boolean);
 do $t$
 declare ws uuid; rec_admin uuid; rec_uid uuid; acc_admin uuid; acc_uid uuid; pr record; sv record; pat uuid; pat2 uuid; t timestamptz; t2 timestamptz;
-  r jsonb; h jsonb; ap record; n int; inv uuid; due0 numeric; sh record; col_uid uuid; meth text;
+  r jsonb; h jsonb; ap record; n int; inv uuid; due0 numeric; sh record; col_uid uuid; col_admin uuid; meth text; ref text;
   as_user constant text := 'select set_config(''request.jwt.claims'', jsonb_build_object(''sub'', $1, ''role'', ''authenticated'')::text, true), set_config(''request.jwt.claim.sub'', $1::text, true)';
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
@@ -480,8 +481,10 @@ begin
       update clinic_reception.assistant_actions set expires_at = now() - interval '1 second' where id = (h->>'id')::uuid;
       perform clinic_reception.assistant_sweep();
       select * into ap from clinic_reception.appointments where id = (h->>'appointment_id')::uuid;
-      insert into dry values ('B4 15 minutes pass', 'cancelled / pending f / expired', concat_ws(' / ', ap.status, ap.assistant_pending,
-        (select state from clinic_reception.assistant_actions where id = (h->>'id')::uuid)), ap.status = 'cancelled' and not ap.assistant_pending);
+      insert into dry values ('B4 15 minutes pass', 'status cancelled / pending f / state expired / audit assistant_expire 1', concat_ws(' / ', ap.status, ap.assistant_pending,
+        (select state from clinic_reception.assistant_actions where id = (h->>'id')::uuid),
+        (select count(*) from clinic_reception.audit where action = 'assistant_expire' and entity_id = ap.id)),
+        ap.status = 'cancelled' and not ap.assistant_pending and (select count(*) from clinic_reception.audit where action = 'assistant_expire' and entity_id = ap.id) = 1);
     exception when others then
       insert into dry values ('B4 15 minutes pass', 'cancelled by itself', sqlerrm, false);
     end;
@@ -503,13 +506,14 @@ begin
   end if;
   if inv is null then insert into dry values ('C1 collect', 'an open invoice', 'none found — skipped', null); return; end if;
   -- C1 / C2: the cashier of a real open shift (cash), else a plain accountant (bank)
-  select s.id shift_id, a.user_id into sh from clinic_reception.shifts s join clinic_reception.registers g on g.id = s.register_id
+  select s.id shift_id, a.user_id, a.id admin_id into sh from clinic_reception.shifts s join clinic_reception.registers g on g.id = s.register_id
     join public.admins a on a.id = s.cashier_id and a.active and a.user_id is not null
    where s.workspace_id = ws and s.status = 'open'
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id
                        and xr_e.role in ('super_admin','general_manager','financial_manager','owner'))
    order by s.opened_at desc nulls last limit 1;
-  col_uid := coalesce(sh.user_id, acc_uid); meth := case when sh.user_id is not null then 'cash' else 'bank' end;
+  col_uid := coalesce(sh.user_id, acc_uid); col_admin := coalesce(sh.admin_id, acc_admin); meth := case when sh.user_id is not null then 'cash' else 'bank' end;
+  ref := 'ASST-DRY-' || substr(md5(random()::text), 1, 8);
   if col_uid is null then insert into dry values ('C1 collect', 'an open shift or a plain accountant', 'none — skipped', null); return; end if;
   execute as_user using col_uid;
   r := public.clinic_reception_assistant(ws, 'can', '{}');
@@ -520,14 +524,15 @@ begin
     insert into dry values ('C1 prepare collection (' || meth || ')', 'amount = due / no payment', concat_ws(' / ', h->>'amount', due0, (select count(*) from clinic_reception.payments where workspace_id = ws) = n),
                             (h->>'amount')::numeric = due0 and (select count(*) from clinic_reception.payments where workspace_id = ws) = n);
     begin
-      r := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', h->>'id', 'reference', 'ASST-DRY-' || substr(md5(random()::text), 1, 8),
-             'shift_id', sh.shift_id));
+      -- bank (no open shift): the transfer screenshot is registered first, as on the collect screen (metadata only, rolled back)
+      if meth <> 'cash' and to_regprocedure('public.clinic_reception_payment_proof(uuid,text,text)') is not null then perform public.clinic_reception_payment_proof(ws, ref, ws::text || '/' || col_admin::text || '/' || ref || '.jpg'); end if;
+      r := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', h->>'id', 'reference', ref, 'shift_id', sh.shift_id));
       insert into dry values ('C2 confirm collection (' || meth || ')', 'confirmed / due 0 / ✦ tag t', concat_ws(' / ', r->>'state', clinic_reception.due(inv),
         (select assistant_action_id from clinic_reception.payments where id = (r->>'payment_id')::uuid) = (h->>'id')::uuid),
         r->>'state' = 'confirmed' and clinic_reception.due(inv) = 0
           and (select assistant_action_id from clinic_reception.payments where id = (r->>'payment_id')::uuid) = (h->>'id')::uuid);
     exception when others then
-      insert into dry values ('C2 confirm collection (' || meth || ')', 'payment with ✦ tag (or the server reason)', sqlerrm, case when meth = 'cash' then false end);
+      insert into dry values ('C2 confirm collection (' || meth || ')', 'confirmed / due 0 / ✦ tag t', sqlerrm, false);
     end;
   exception when others then
     insert into dry values ('C1 prepare collection', 'no payment, amount = due', sqlerrm, false);
