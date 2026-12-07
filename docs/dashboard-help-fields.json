@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
+    "definitions": 2346,
+    "labels": 1724,
     "files": 206,
-    "groups": 1823
+    "groups": 1824
   },
   "fields": [
     {
@@ -11953,6 +11953,16 @@
       "tab": "accounting",
       "article": "main-treasury-count",
       "text_sha256": "539484bf949b68a63a254e1b32371f4832050afffb6f39f326ea5d1b79078e04"
+    },
+    {
+      "file": "main-treasury-count.js",
+      "label": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-treasury-count",
+      "text_sha256": "1918d70a75bf4bae0eb4ba40876c2ea32c265c44caa6b0191fa8fb5a3ab28d20"
     },
     {
       "file": "main-treasury-count.js",

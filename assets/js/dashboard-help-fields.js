@@ -13628,6 +13628,20 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "labels": [
+        "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد"
+      ],
+      "text": "اكتب اللي اتأكدت منه في الجرد ده: الفرق حقيقي، أو الرقم اتكتب غلط والجرد هيتعاد. المراجعة مش بتغيّر أي رقم؛ الفرق بيتقفل من «فروق الخزينة».",
+      "article": "main-treasury-count",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: أجازة لحد الخميس",
       "labels": [
         "مثلاً: أجازة لحد الخميس"
@@ -26616,9 +26630,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
+    "definitions": 2346,
+    "labels": 1724,
     "files": 206,
-    "groups": 1823
+    "groups": 1824
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
