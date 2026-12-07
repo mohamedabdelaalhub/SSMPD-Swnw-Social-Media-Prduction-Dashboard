@@ -23,32 +23,41 @@ const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'�
    await db.query("update clinic_reception.workspaces set mode='live' where id=$1",[inv.workspace_id]);
    // finance stand-in: the doctor's account lists this real case
    await db.exec(`create or replace function public.clinic_reception_doctor_payout(p_action text,p_payload jsonb,p_token uuid) returns jsonb language sql security definer as $f$
-     select jsonb_build_object('name','د. تجربة','state','nothing','paid_today',0,'payouts','[]'::jsonb,'invoices','[]'::jsonb,'held',200,'held_cases',jsonb_build_array(jsonb_build_object(
+     select jsonb_build_object('name','د. تجربة','state','nothing','paid_today',0,'payouts','[]'::jsonb,'invoices',jsonb_build_array(jsonb_build_object('invoice_id',i.id,'reference','RX-339','description',i.description,'created_at',i.created_at,'amount',500,'fee',390)),'held',200,'held_cases',jsonb_build_array(jsonb_build_object(
        'invoice_id',i.id,'source','reception','reference','RX-256','case','مريض تجربة — DEMO-001','service',i.description,'created_at',i.created_at,'fee',200,
        'patient_open',i.amount,'insurer_open',0,'reason','المريض لسه ما دفعش')),
        'payable',1540,'limit',jsonb_build_object('balance',2040,'held',500,'finance',0,'cap',1540),'overpaid_total',500,
-       'overpaid_cases',jsonb_build_array(jsonb_build_object('invoice_id',i.id,'reference','RX-189','created_at',i.created_at,'paid',500,'fee_now',0,'overpaid',500,
-         'voided_at','2026-12-02T14:16:00Z','reason','الخدمة اتسجلت بالغلط')),
-       'not_today',jsonb_build_array(jsonb_build_object('invoice_id',i.id,'reference','RX-338','created_at',i.created_at,'case','مريض تجربة 6 — F-6','service','كشف','fee',350,'in_today',0,'left_out',350,'reason','الرصيد مش مكفّي — هتتصرف لما الرصيد يسمح'),
-         jsonb_build_object('invoice_id',i.id,'reference','RX-339','created_at',i.created_at,'case','مريض تجربة 4 — F-4','service','كشف','fee',500,'in_today',390,'left_out',110,'reason','الرصيد مش مكفّي — هتتصرف لما الرصيد يسمح')))
+       'overpaid_cases',jsonb_build_array(jsonb_build_object('invoice_id',i.id,'reference','RX-189','created_at','2026-12-01T09:00:00Z','paid',500,'fee_now',0,'overpaid',500,'service','كشف','case','مريض تجربة 5 — F-5',
+         'paid_at','2026-12-01T10:00:00Z','voided_at','2026-12-02T14:16:00Z','reason','الخدمة اتسجلت بالغلط (كان رسم مخ مش كشف)')),
+       'not_today',jsonb_build_array(jsonb_build_object('invoice_id',i.id,'reference','RX-338','created_at','2026-12-07T10:00:00Z','case','مريض تجربة 6 — F-6','service','كشف','fee',350,'in_today',0,'left_out',350,'reason','الرصيد مش مكفّي — هتتصرف لما الرصيد يسمح'),
+         jsonb_build_object('invoice_id',i.id,'reference','RX-339','created_at','2026-12-07T11:00:00Z','case','مريض تجربة 4 — F-4','service','كشف','fee',500,'in_today',390,'left_out',110,'reason','الرصيد مش مكفّي — هتتصرف لما الرصيد يسمح')))
      from clinic_reception.invoices i where i.id='${inv.id}' $f$;grant execute on function public.clinic_reception_doctor_payout(text,jsonb,uuid) to authenticated;`);
  }});
  const {page,errors,calls}=h;
  await page.evaluate(([w,p,d])=>window.SSMPDDoctorPayout.open(w,p,d),[h.w,h.provider,h.today]);
- // «ليه المستحق 1,540؟»: the cap, the overpaid line (→ the case), the cases left out today (→ list with ✕)
+ // «ليه اللي هيتصرف النهارده 1,540؟»: the explanation, then each number opens its cases with a full sentence (owner 2026-12-07 rule)
  const why=page.locator('[data-dp-why]');await why.waitFor();const wt=await why.innerText();
- for(const want of ['ليه المستحق 1,540 ج؟','2,040 ج','محجوز 500 ج','1,540 ج','مخصوم: صرف زيادة على RX-189 (اتلغت 2/12) — 500 ج','الخدمة اتسجلت بالغلط','حالات مستحقة مش داخلة النهارده (2) — 460 ج'])assert(wt.includes(want),'why shows '+want+'\n'+wt);
- await why.locator('[data-dp-over] [data-case-open]').click();await page.locator('.rx-sp-backdrop').waitFor();
- await page.locator('.rx-sp-backdrop [data-sp-x]').click();await page.waitForFunction(()=>!document.querySelector('.rx-sp-backdrop'));
- await why.locator('[data-dp-nt]').click();const ntl=page.locator('[data-dp-nt-list]');await ntl.waitFor();const nt=await ntl.innerText();
- for(const want of ['RX-338','350 ج','RX-339','110 ج','داخل 390 ج من 500 ج','الرصيد مش مكفّي — هتتصرف لما الرصيد يسمح','تفاصيل الحالة'])assert(nt.includes(want),'not today shows '+want+'\n'+nt);
+ for(const want of ['ليه اللي هيتصرف النهارده 1,540 ج؟','كل أتعاب الدكتور اللي لسه ما اتصرفتش 2,040 ج (بعد ما اتخصم منها 500 ج)','ناقص المحجوز 500 ج','يفضل 1,540 ج',
+   'محجوز لحد ما المرضى يدفعوا 200 ج — شوف الحالات (1)','مخصوم: فلوس اتصرفت قبل كده على حالة اتلغت 500 ج — شوف الحالات (1)','مستحق بس مش داخل النهارده 460 ج — شوف الحالات (2)'])assert(wt.includes(want),'why shows '+want+'\n'+wt);
+ const colors=await page.evaluate(()=>['held','over','nt'].map(k=>getComputedStyle(document.querySelector('[data-dp-list="'+k+'"]')).backgroundColor));
+ assert.equal(new Set(colors).size,3,'held / deducted / not today in different colours '+colors);
+ const openK=async k=>{await why.locator('[data-dp-list="'+k+'"]').click();const b=page.locator('[data-dp-list-box="'+k+'"]');await b.waitFor();return b;};
+ let box2=await openK('over');let lt=await box2.innerText();
+ assert(lt.includes('كشف 1 ديسمبر (RX-189) — الدكتور أخد أتعابه 500 ج يوم 1 ديسمبر، وبعدين الحالة اتلغت يوم 2 ديسمبر لأن الخدمة اتسجلت بالغلط (كان رسم مخ مش كشف) — فالـ500 ج دي بتتخصم من مستحقاته الجديدة.'),lt);
+ assert(!/محجوز/.test(lt),'deducted is never called held');
+ await box2.locator('[data-case-open]').click();await page.locator('.rx-sp-backdrop').waitFor();await page.locator('.rx-sp-backdrop [data-sp-x]').click();await page.waitForFunction(()=>!document.querySelector('.rx-sp-backdrop'));
+ box2=await openK('nt');lt=await box2.innerText();
+ assert(lt.includes('كشف 7 ديسمبر (RX-338) — مستحق 350 ج، بس مش هيتصرف النهارده لأن الـ500 ج المخصومة اتشالت من فلوس الدكتور — هيتصرف في الصرف الجاي.'),lt);
+ assert(lt.includes('كشف 7 ديسمبر (RX-339) — مستحق 500 ج، داخل منه النهارده 390 ج بس، والباقي 110 ج مش هيتصرف النهارده لأن'),lt);
  if(SHOTS)await page.screenshot({path:SHOTS+'/why-'+width+'.png'});
- await ntl.locator('[data-dp-nt-x]').click();await page.waitForFunction(()=>!document.querySelector('[data-dp-nt-list]'));
+ await box2.locator('[data-dp-list-x]').click();await page.waitForFunction(()=>!document.querySelector('[data-dp-list-box]'));
+ // the big payable number opens «التفاصيل»
+ await page.locator('[data-dp-payable]').click();assert(await page.evaluate(()=>document.querySelector('.dp-details').open),'payable opens the cases');
  const btn=page.locator('[data-dp-held]');await btn.waitFor();
  assert.match(await btn.innerText(),/200 ج — شوف الحالات \(1\)/);
- await btn.click();const list=page.locator('[data-dp-held-list]');await list.waitFor();
+ await btn.click();const list=page.locator('[data-dp-list-box="held"]');await list.waitFor();
  const t=await list.innerText();
- for(const want of ['الحالات المحجوزة لحد ما تتدفع','مريض تجربة — DEMO-001','RX-256',String(Number(inv.amount))+' ج','200 ج','المريض لسه ما دفعش','تفاصيل الحالة'])assert(t.includes(want),'shows '+want+'\n'+t);
+ for(const want of ['المحجوز — مستني المرضى يدفعوا','مريض تجربة — DEMO-001','(RX-256) — المريض لسه ما دفعش '+Number(inv.amount).toLocaleString('en-US')+' ج — أتعاب الدكتور 200 ج هتتصرف أول ما المريض يدفع.','تفاصيل الحالة'])assert(t.includes(want),'shows '+want+'\n'+t);
  if(SHOTS)await page.screenshot({path:SHOTS+'/held-cases-'+width+'.png'});
  assert(await page.evaluate(()=>{const m=document.querySelector('.dp-modal');return m.scrollWidth<=m.clientWidth+1;}),'no sideways scroll in the window '+width);
  // «تفاصيل الحالة» → the real case
@@ -58,9 +67,9 @@ const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'�
  const used=calls.slice(c0).map(c=>c.n);assert(used.includes('clinic_reception_snapshot')&&used.includes('clinic_reception_appointment_details'),'real reads');
  await box.locator('[data-sp-x]').click();await page.waitForFunction(()=>!document.querySelector('.rx-sp-backdrop'));
  // ✕ closes the list, the button toggles it back
- await list.locator('[data-dp-held-x]').click();await page.waitForFunction(()=>!document.querySelector('[data-dp-held-list]'));
+ await list.locator('[data-dp-list-x]').click();await page.waitForFunction(()=>!document.querySelector('[data-dp-list-box]'));
  assert.equal(await btn.getAttribute('aria-expanded'),'false');
- await btn.click();await list.waitFor();await btn.click();await page.waitForFunction(()=>!document.querySelector('[data-dp-held-list]'));
+ await btn.click();await list.waitFor();await btn.click();await page.waitForFunction(()=>!document.querySelector('[data-dp-list-box]'));
  await page.locator('.dp-x').first().click();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+width);
  assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[]);await page.close();await h.db.close();}

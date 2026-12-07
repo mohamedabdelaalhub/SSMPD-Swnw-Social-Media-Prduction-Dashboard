@@ -27,7 +27,7 @@ const U = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
       ('${U(62)}', '${U(9)}', '2026-12-02T14:16Z', '{"invoice_id":"${U(25)}","provider_id":"${U(1)}","request_id":"${U(51)}"}'),
       ('${U(63)}', '${U(9)}', '2026-11-30T11:00Z', '{"invoice_id":"${U(26)}","provider_id":"${U(1)}"}');
     insert into clinic_reception.journal_lines values ('${U(61)}', '2120', 0, 500), ('${U(62)}', '2120', 500, 0), ('${U(63)}', '2120', 0, 300);
-    create table clinic_finance.doctor_payouts(id uuid primary key, status text); insert into clinic_finance.doctor_payouts values ('${U(71)}', 'approved'), ('${U(72)}', 'rejected');
+    create table clinic_finance.doctor_payouts(id uuid primary key, status text, created_at timestamptz); insert into clinic_finance.doctor_payouts values ('${U(71)}', 'approved', '2026-12-01T10:00Z'), ('${U(72)}', 'rejected', '2026-12-01T09:00Z');
     create table clinic_finance.desk_payout_rx(payout_id uuid, rx_invoice_id uuid, doctor_key text, fee numeric);
     insert into clinic_finance.desk_payout_rx values ('${U(71)}', '${U(25)}', 'EMP-1', 500), ('${U(71)}', '${U(26)}', 'EMP-1', 300), ('${U(72)}', '${U(25)}', 'EMP-1', 500);
     create function clinic_finance.doctor_balance(p text) returns numeric language sql stable as $$ select case when p = 'EMP-1' then 2040::numeric else 0 end $$;
@@ -83,7 +83,7 @@ const U = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
   // overpaid: RX-189 paid 500 in an approved payout, voided after it; RX-186 paid 300 and still 300 → not overpaid; the rejected payout does not count
   assert.deepEqual(d.overpaid_cases.map(c => [c.reference, Number(c.paid), Number(c.fee_now), Number(c.overpaid), c.reason, c.case]),
     [['RX-189', 500, 0, 500, 'الخدمة اتسجلت بالغلط', 'مريض تجربة 5 — F-5']]);
-  assert.equal(Number(d.overpaid_total), 500); assert.match(d.overpaid_cases[0].voided_at, /^2026-12-02/);
+  assert.equal(Number(d.overpaid_total), 500); assert.match(d.overpaid_cases[0].voided_at, /^2026-12-02/); assert.match(d.overpaid_cases[0].paid_at, /^2026-12-01T10/, 'paid_at = the approved payout');
   // not today: RX-338 whole, RX-339 110 of 500
   assert.deepEqual(d.not_today.map(c => [c.reference, Number(c.left_out), Number(c.in_today)]), [['RX-338', 350, 0], ['RX-339', 110, 390]]);
   assert.equal(d.not_today[0].reason, 'الرصيد مش مكفّي — هتتصرف لما الرصيد يسمح');

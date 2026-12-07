@@ -18,7 +18,7 @@ set local lock_timeout = '5s';
 --       held_cases[]     — the cases behind «held» (the same lines clinic_finance.desk_held sums; reception: RX, date, fee, patient owes,
 --                          insurer, reason «المريض لسه ما دفعش» / «مستني شركة التأمين» / both; accounting invoices not fully paid);
 --       overpaid_cases[] + overpaid_total — reception cases paid to the doctor in an approved payout and voided after it: RX, case, paid,
---                          fee now, overpaid, voided_at, reason (the void request's reason);
+--                          paid_at (the payout), fee now, overpaid, voided_at, reason (the void request's reason, null if none);
 --       not_today[]      — payable cases the cap leaves out today (all or part): RX, date, case, left_out, reason;
 --       limit            — balance, held, finance fees, cap (= what the desk pays now).
 --   * clinic_finance.doctor_dues (→ public.clinic_finance_doctor_dues, the accounting screen) ADDS overpaid_cases[] / overpaid_total, and
@@ -63,8 +63,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
            'case', (select pt.name || coalesce(' — ' || pt.file_no, '') from clinic_reception.patients pt where pt.id = i.patient_id),
            'service', coalesce((select o.snapshot->>'name' from clinic_reception.orders o where o.id = i.order_id), i.description),
            'paid', x.paid, 'fee_now', greatest(x.fee_now, 0), 'overpaid', x.paid - greatest(x.fee_now, 0), 'voided_at', v.at,
-           'reason', coalesce(v.reason, 'الحالة اتلغت بعد ما اتصرف حسابها')) order by v.at nulls last, i.created_at), '[]'::jsonb)
-  from (select k.rx_invoice_id inv, sum(k.fee) paid,
+           'paid_at', x.paid_at, 'reason', v.reason) order by v.at nulls last, i.created_at), '[]'::jsonb)
+  from (select k.rx_invoice_id inv, sum(k.fee) paid, max(q.created_at) paid_at,
                coalesce((select sum(l.credit - l.debit) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id and l.account = '2120'
                            join clinic_reception.workspaces w on w.id = j.workspace_id and w.mode = 'live'
                            join clinic_reception.providers p on p.id = nullif(j.dimensions->>'provider_id', '')::uuid and p.workspace_id = w.id and p.doctor_key = p_doctor
