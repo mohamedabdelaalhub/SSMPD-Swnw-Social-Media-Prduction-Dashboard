@@ -52,7 +52,7 @@
 - **التشغيل بالتوازي (2026-12-04):** الاختبارات بتشتغل 4 في نفس الوقت بدل واحد ورا التاني (`scripts/run-parallel.mjs`). نفس الاختبارات بالظبط، ونفس الإعادة مرة واحدة لو اختبار وقع في `fast-lane-tests`، ومن غير إعادة في `feature-syntax` زي ما كان. `feature-syntax` نزل من ~386 ثانية لحوالي 130. ولو عايز الترتيب القديم واحد ورا التاني: `TEST_JOBS=1`.
 
 ## طابور الدمج: الـPR يبقى جاهز إمتى؟ (المالك 2026-12-04 — بالظبط اللي الطابور بيشوفه)
-مفيش branch protection على `main`، فالطابور (الشات الرئيسي) هو اللي بيقرر. على **الـhead الحالي** للـPR:
+مفيش branch protection على `main`، فالطابور (الشات الرئيسي) هو اللي بيقرر. **من 2026-12-07:** الطابور بيعلّم الـPR، وبوابة `merge-gate` بتطبّق القواعد دي أوتوماتيك على الـhead الحالي، وGitHub بيدمج (`docs/MERGE-GATE.md`). على **الـhead الحالي** للـPR:
 
 ```
 gh api "repos/mohamedabdelaalhub/SSMPD-Swnw-Social-Media-Prduction-Dashboard/commits/<HEAD_SHA>/check-runs?per_page=100" \
