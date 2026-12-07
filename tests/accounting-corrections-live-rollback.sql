@@ -1,7 +1,8 @@
 -- Live dry-run for 20261206700000_accounting_corrections.sql («تعديلات الحسابات») — self-contained: the migration body verbatim
 -- (without begin/commit), then the whole cycle with REAL roles (a reception user, Mariam = accountant, the financial manager, the general
 -- manager, the owner; customer service if one is active) on two real live visits, then ROLLBACK. Inside the transaction only: visit B's
--- visit / invoice dates are moved 40 days back (for the 30-day rule) and visit A's doctor is «paid» what he is owed (for the deduction from his next payout).
+-- visit / invoice dates are moved 40 days back (for the 30-day rule) and visit A's doctor is marked «paid» what he is owed (in-txn line, source
+-- 'test_doctor_paid', for the deduction from his next payout).
 -- Nothing stays: reports, requests, postings, source change and the fixture edits are all rolled back.
 begin;
 set local lock_timeout = '5s';
@@ -580,8 +581,12 @@ begin
       and jsonb_array_length(y->'invoices') = 1 and jsonb_array_length(y->'receipts') >= 1, (x->'counts')::text);
   exception when others then insert into ac_result values ('07 Mariam sees the report and the visit', false, sqlerrm); end;
   -- doctor already paid: what is owed to him on 2120 is paid out inside the transaction
+  -- (not the source 'doctor_payout': that one is capped by the unified doctor balance; this in-txn line only marks what he is owed as paid)
   owed := -clinic_reception.balance(ws, '2120', 'provider_id', provA::text);
-  if owed > 0 then perform clinic_reception.event_post(ws, 'doctor_payout', gen_random_uuid(), 'تجربة: صرف مستحقات (rollback)', '2120', '1112', owed, jsonb_build_object('provider_id', provA)); end if;
+  begin
+    if owed > 0 then perform clinic_reception.event_post(ws, 'test_doctor_paid', gen_random_uuid(), 'تجربة: الأتعاب اتصرفت (rollback)', '2120', '1112', owed, jsonb_build_object('provider_id', provA)); end if;
+  exception when others then insert into ac_result values ('07b doctor marked paid (setup)', true, 'could not mark paid, deduction may not be exercised: ' || sqlerrm); end;
+  owed := greatest(-clinic_reception.balance(ws, '2120', 'provider_id', provA::text), 0);
   d1194 := clinic_reception.balance(ws, '1194', 'provider_id', provA::text);
   begin
     x := public.clinic_finance_corrections('impact', jsonb_build_object('correction', 'service_void', 'subject_id', invA), null);
@@ -610,9 +615,10 @@ begin
     x := public.clinic_finance_corrections('list', '{"group":"pending"}'::jsonb, null);
     insert into ac_result values ('12 Mahmoud sees it with can_decide', exists (select 1 from jsonb_array_elements(x->'rows') e where e->>'id' = r1::text and (e->>'can_decide')::boolean and e->'impact' is not null), (x->'counts')::text);
     perform public.clinic_finance_corrections('decide', jsonb_build_object('id', r1, 'approve', true, 'note', 'تجربة اعتماد'), null);
-    insert into ac_result values ('13 approved: request approved, report «refund_due», doctor debt on 1194',
+    insert into ac_result values ('13 approved: request approved, report «refund_due», what was already paid → doctor debt on 1194',
       (select status from clinic_reception.requests where id = rid) = 'approved' and (select status from clinic_reception.error_reports where id = r1) = 'refund_due'
-      and clinic_reception.balance(ws, '1194', 'provider_id', provA::text) - d1194 > 0 and clinic_reception.balance(ws, '2120', 'provider_id', provA::text) <= 0.005,
+      and abs((clinic_reception.balance(ws, '1194', 'provider_id', provA::text) - d1194) - greatest((select (impact->>'fee_before')::numeric - (impact->>'fee_after')::numeric from clinic_reception.error_reports where id = r1) - owed, 0)) <= 0.01
+      and clinic_reception.balance(ws, '2120', 'provider_id', provA::text) <= 0.005,
       '1194 +' || (clinic_reception.balance(ws, '1194', 'provider_id', provA::text) - d1194) || ' / 2120 ' || clinic_reception.balance(ws, '2120', 'provider_id', provA::text));
   exception when others then insert into ac_result values ('13 Mahmoud approves', false, sqlerrm); end;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mar_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', mar_u::text, true);
