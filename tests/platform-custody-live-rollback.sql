@@ -454,8 +454,10 @@ begin
   select r.id into dreg from clinic_finance.registers r where r.treasury_kind = 'collection' and r.id <> cust
      and not exists (select 1 from clinic_finance.shifts s where s.register_id = r.id and s.status = 'open') order by r.created_at limit 1;
   if cust is null or dreg is null then raise exception 'need two collection registers with nothing open'; end if;
-  update clinic_finance.registers set assigned_to = sho where id = cust;
-  update clinic_finance.registers set assigned_to = fm where id = dreg;
+  begin
+    update clinic_finance.registers set assigned_to = sho where id = cust;
+    update clinic_finance.registers set assigned_to = fm where id = dreg;
+  exception when others then insert into pc_result values ('00b registers assigned (setup)', false, sqlerrm); end;
 
   -- 01 settings: FM yes, Mariam no
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mar_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', mar_u::text, true);
@@ -471,8 +473,10 @@ begin
   begin
     dsh := (public.clinic_finance_open_shift(dreg, gen_random_uuid()))::uuid;
   exception when others then insert into pc_result values ('03a open test drawer', false, sqlerrm); end;
-  perform clinic_finance.post('fund', gen_random_uuid(), 'تجربة: كاش في درج الاختبار (rollback)', dsh, '1111', '1119', 50000);
-  update clinic_reception.shifts set finance_shift_id = dsh where id = rs;
+  begin
+    perform clinic_finance.post('fund', gen_random_uuid(), 'تجربة: كاش في درج الاختبار (rollback)', dsh, '1111', '1119', 50000);
+    update clinic_reception.shifts set finance_shift_id = dsh where id = rs;
+  exception when others then insert into pc_result values ('03b test drawer cash (setup)', false, sqlerrm); end;
   select coalesce(sum(share), 0) into expct from clinic_finance.platform_share_rows(dreg, d0);
   -- 03 preview on the drawer: the cash share only
   begin x := public.clinic_finance_platform_custody('preview', jsonb_build_object('shift_id', dsh), null);
@@ -486,7 +490,8 @@ begin
        and clinic_reception.platform_cut(o.id, coalesce(o.net_revenue, round(o.price * o.quantity * (1 - o.discount / 100), 2))) > 0), 'platform_cut');
 
   -- 05 end of the drawer's day: the share leaves the drawer before the close (Dr 1119 / Cr drawer)
-  cash0 := clinic_finance.shift_cash(dsh); expct := least(expct, clinic_finance.cash_limit(dsh));
+  begin cash0 := clinic_finance.shift_cash(dsh); expct := least(expct, clinic_finance.cash_limit(dsh));
+  exception when others then insert into pc_result values ('04b drawer cash (setup)', false, sqlerrm); end;
   begin
     perform public.clinic_finance_close_shift(dsh, '{"1":"0"}'::jsonb, 'تجربة قفل (rollback)');
     select * into h from clinic_finance.platform_handovers where from_shift = dsh;
@@ -507,19 +512,26 @@ begin
       and heldp >= (select coalesce(sum(amount), 0) from clinic_finance.platform_handover_lines where handover_id = h.id and platform = plat)
       and exists (select 1 from clinic_finance.lines l where l.entry_id = (y->>'in_entry')::uuid and l.account = '1119' and l.credit = h.total), 'held ' || plat || ' ' || heldp);
   exception when others then insert into pc_result values ('07 Shorouk receives', false, sqlerrm); end;
+  select held into heldp from clinic_finance.platform_custody_held() where platform = plat;
 
   -- 08 a source correction after the handover: the platform shows the excess, nothing more is due from the drawer
   select source into src0 from clinic_reception.appointments where id = ap;
-  update clinic_reception.appointments set source = 'phone' where id = ap;
-  x := public.clinic_finance_platform_custody('status', '{}'::jsonb, null);
-  insert into pc_result values ('08 source fix after handover → excess at the custody, drawer due 0',
-    exists (select 1 from jsonb_array_elements(x->'held') e where e->>'platform' = plat and (e->>'excess')::numeric > 0)
-    and (select coalesce(sum(due), 0) from clinic_finance.platform_share_due(dreg)) = 0, (select e::text from jsonb_array_elements(x->'held') e where e->>'platform' = plat));
-  update clinic_reception.appointments set source = src0 where id = ap;
+  begin
+    update clinic_reception.appointments set source = 'phone' where id = ap;
+    x := public.clinic_finance_platform_custody('status', '{}'::jsonb, null);
+    insert into pc_result values ('08 source fix after handover → excess at the custody, drawer due 0',
+      exists (select 1 from jsonb_array_elements(x->'held') e where e->>'platform' = plat and (e->>'excess')::numeric > 0)
+      and (select coalesce(sum(due), 0) from clinic_finance.platform_share_due(dreg)) = 0, (select e::text from jsonb_array_elements(x->'held') e where e->>'platform' = plat));
+    update clinic_reception.appointments set source = src0 where id = ap;
+  exception when others then insert into pc_result values ('08 source fix after handover', false, sqlerrm); end;
 
   -- 09 payment from the custody: an approved «مراجعة الفترة» balance exists (in this transaction), Shorouk files it, more than held refused
-  insert into clinic_finance.platform_audits(party, from_month, to_month, ours, theirs, theirs_ref, agreed_mode, agreed_value, agreed, reason, created_by, token, status, reviewed_by, reviewed_at)
-    values (plat, date_trunc('month', d0)::date, date_trunc('month', d0)::date, heldp, heldp, 'تجربة', 'amount', heldp, heldp, 'تجربة (rollback)', fm, gen_random_uuid(), 'approved', fm, now());
+  heldp := coalesce(heldp, 0);
+  begin
+    if heldp <= 0 then raise exception 'nothing held for % (step 07 failed?)', plat; end if;
+    insert into clinic_finance.platform_audits(party, from_month, to_month, ours, theirs, theirs_ref, agreed_mode, agreed_value, agreed, reason, created_by, token, status, reviewed_by, reviewed_at)
+      values (plat, date_trunc('month', d0)::date, date_trunc('month', d0)::date, heldp, heldp, 'تجربة', 'amount', heldp, heldp, 'تجربة (rollback)', fm, gen_random_uuid(), 'approved', fm, now());
+  exception when others then insert into pc_result values ('08b in-txn approved audit (setup)', false, sqlerrm); end;
   begin
     perform public.clinic_finance_month_end('settle_request', jsonb_build_object('party', plat, 'amount', heldp + 100, 'method', 'cash', 'shift_id', csh, 'reference', 'مندوب — تجربة', 'month', d0, 'token', gen_random_uuid()));
     insert into pc_result values ('09 more than she holds refused', false, 'NOT refused');
@@ -552,8 +564,9 @@ begin
     tr := public.clinic_finance_platform_custody('return', jsonb_build_object('platform', plat, 'amount', (select free from clinic_finance.platform_custody_held() where platform = plat), 'note', 'خصم مراجعة الفترة (تجربة)'), gen_random_uuid());
     insert into pc_result values ('14 return of the excess filed', tr->>'status' = 'pending', tr::text);
   exception when others then insert into pc_result values ('14 return filed', false, sqlerrm); tr := null; end;
-  select a.user_id into main_u from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'main' join public.admins a on a.id = s.cashier_id
+  begin select a.user_id into main_u from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'main' join public.admins a on a.id = s.cashier_id
    where s.status = 'open' and s.ended_at is null order by s.opened_at desc limit 1;
+  exception when others then main_u := null; end;
   if main_u is not null and tr is not null then
     perform set_config('request.jwt.claims', jsonb_build_object('sub', main_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', main_u::text, true);
     begin
