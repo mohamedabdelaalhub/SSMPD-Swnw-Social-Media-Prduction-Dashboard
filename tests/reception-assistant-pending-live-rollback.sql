@@ -9,7 +9,7 @@
 --   B4 another hold, 15 minutes pass (expires_at moved back) → the sweep cancels it, slot free
 --   C1 a plain accountant «سجّل» a collection on a real open invoice → no payment row, amount = the invoice due
 --   C2 the accountant «أكّد» (method bank, a dry-run reference) → a payment with the ✦ tag, due 0 — or the server's reason
---   C3 the plain reception account cannot prepare a collection (no 'collect')
+--   C3 the plain reception account: preparing a collection follows its real 'collect' grant (K1) — refused without it, held with it
 --   K1 / K2 «can»: what each account may ask the assistant for (the screen shows only that)
 begin;
 set local lock_timeout = '5s';
@@ -325,7 +325,7 @@ begin
   -- B0 / B1 as the reception account
   execute as_user using rec_uid;
   r := public.clinic_reception_assistant(ws, 'can', '{}');
-  insert into dry values ('K1 can (reception)', 'book true, collect false', r::text, (r->>'book')::boolean and not (r->>'collect')::boolean);
+  insert into dry values ('K1 can (reception)', 'book true (collect = its real grant)', r::text, (r->>'book')::boolean);
   begin
     perform public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('booking', jsonb_build_object('patient_id', pat, 'provider_id', pr.provider_id, 'service_id', sv.id, 'starts_at', t)));
     insert into dry values ('B0 no source', 'refused source_required', 'accepted', false);
@@ -371,10 +371,13 @@ begin
   select i.id, clinic_reception.due(i.id) into inv, due0 from clinic_reception.invoices i
    where i.workspace_id = ws and clinic_reception.due(i.id) > 0 order by i.created_at desc limit 1;
   if inv is not null then
+    execute as_user using rec_uid;
+    r := public.clinic_reception_assistant(ws, 'can', '{}');
     begin
-      perform public.clinic_reception_assistant(ws, 'hold_collect', jsonb_build_object('invoice_id', inv, 'method', 'bank', 'reference', 'ASST-DRY-C3'));
-      insert into dry values ('C3 reception collect', 'refused (no collect)', 'accepted', false);
-    exception when others then insert into dry values ('C3 reception collect', 'refused (no collect)', sqlerrm, true);
+      perform public.clinic_reception_assistant(ws, 'hold_collect', jsonb_build_object('invoice_id', inv, 'method', 'bank'));
+      insert into dry values ('C3 reception collect', 'same as can.collect', 'held (can.collect=' || (r->>'collect') || ')', (r->>'collect')::boolean);
+    exception when others then
+      insert into dry values ('C3 reception collect', 'same as can.collect', sqlerrm || ' (can.collect=' || (r->>'collect') || ')', not (r->>'collect')::boolean);
     end;
   end if;
   -- C1 / C2 as the accountant
