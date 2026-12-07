@@ -145,14 +145,16 @@
   /* «الإعداد» (FM / super admin) */
   function settings(box, s) {
     var c = s.custody || {}, W = win('إعداد عهدة المنصات');
-    W.body.innerHTML = '<label class="pcu-l">الخزينة (تحصيل — استلام فقط)<select class="pcu-in" data-pcu-reg>' + (s.registers || []).map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === c.register_id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></label>' +
+    /* owner 2026-12-07: no register picker — the system makes a separate register «عهدة المنصات — <name>» for the holder */
+    W.body.innerHTML = '<div class="pcu-l">خزنة العهدة<p class="pcu-note" data-pcu-reg-auto>' + (c.register ? 'الحالية: «' + esc(c.register) + '». ' : '') +
+        'السيستم بيعمل خزنة منفصلة باسم صاحبة العهدة («عهدة المنصات — الاسم») ومش بتتربط بخزنة أي موظف.</p></div>' +
       '<label class="pcu-l">صاحبة العهدة<select class="pcu-in" data-pcu-holder>' + (s.people || []).map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.holder_id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="pcu-l">من يوم<input class="pcu-in" type="date" data-pcu-start value="' + esc(c.start_date || today()) + '"></label>' +
       '<p class="pcu-note">من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع لعهدتها آخر يوم الدرج.</p>' + foot('<button type="button" class="btn" data-pcu-send>حفظ</button>');
     W.body.querySelector('[data-pcu-cancel]').onclick = W.close;
     var send = W.body.querySelector('[data-pcu-send]');
     send.onclick = function () { send.disabled = true;
-      rpc('settings', { register_id: W.body.querySelector('[data-pcu-reg]').value, holder_id: W.body.querySelector('[data-pcu-holder]').value, start_date: W.body.querySelector('[data-pcu-start]').value })
+      rpc('settings', { holder_id: W.body.querySelector('[data-pcu-holder]').value, start_date: W.body.querySelector('[data-pcu-start]').value })
         .then(function () { toast('اتحفظ ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); }); };
   }
   function fill() { d.querySelectorAll('[data-platform-custody]:not([data-ready])').forEach(function (b) { b.setAttribute('data-ready', ''); load(b); }); }
