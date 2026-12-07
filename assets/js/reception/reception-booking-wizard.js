@@ -38,6 +38,9 @@ function nameStep(el){var ns=el.querySelectorAll?el.querySelectorAll('[name]'):[
 
 function enhance(root,form,ctx){
  if(!root||!form||form.querySelector('[data-bw]'))return null;ctx=ctx||{};
+ /* owner 2026-12-07 «شيل بوكس البحث تحت المريض»: «المريض» is already a searching combo with ✕ — no extra «اكتب للبحث…» box from select-search.js
+    under it (it attaches on the next frame; this runs before). The archive search above stays. */
+ if(form.elements.patient_id&&form.elements.patient_id.tagName==='SELECT')form.elements.patient_id.setAttribute('data-ss-off','');
  var modal=root.querySelector('.modal'),head=root.querySelector('.modal-head'),footer=form.querySelector(':scope > footer'),submit=footer&&footer.querySelector('[type=submit]'),status=form.querySelector('[data-rx-status]');
  if(!modal||!head||!footer||!submit)return null;
  var live=ctx.mode==='live',step=1,seen=1,quick=false,draftId=null,busy=false,submitting=false,pkgOn=false,pkgReady=false,polishReady=false;
