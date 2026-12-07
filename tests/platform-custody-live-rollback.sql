@@ -489,22 +489,30 @@ begin
      where coalesce(a.discount_kind, '') = 'vezeeta' and a.created_at > now() - interval '60 days'
        and clinic_reception.platform_cut(o.id, coalesce(o.net_revenue, round(o.price * o.quantity * (1 - o.discount / 100), 2))) > 0), 'platform_cut');
 
-  -- 05 end of the drawer's day: the share leaves the drawer before the close (Dr 1119 / Cr drawer)
+  -- 05 end of the drawer's day — the real path the drawer uses («إنهاء الوردية وتسليم النقد» = treasury_command 'end_shift' with the count):
+  --    the wrap takes the share out of the drawer FIRST (Dr 1119 / Cr drawer), then the existing end_shift runs on the lower cash
   begin cash0 := clinic_finance.shift_cash(dsh); expct := least(expct, clinic_finance.cash_limit(dsh));
   exception when others then insert into pc_result values ('04b drawer cash (setup)', false, sqlerrm); end;
   begin
-    perform public.clinic_finance_close_shift(dsh, '{"1":"0"}'::jsonb, 'تجربة قفل (rollback)');
+    x := public.clinic_finance_treasury_command('end_shift', jsonb_build_object('shift_id', dsh,
+           'counts', jsonb_build_object('1', greatest(floor(coalesce(cash0, 0) - coalesce(expct, 0)), 0)), 'note', 'تجربة إنهاء وردية (rollback)'), gen_random_uuid());
     select * into h from clinic_finance.platform_handovers where from_shift = dsh;
-    insert into pc_result values ('05 close: share handed to transit, drawer expected lower', h.id is not null and h.total = expct and h.status = 'in_transit'
+    insert into pc_result values ('05 end_shift: share handed to transit BEFORE the count, in the response', h.id is not null and h.total = expct and h.status = 'in_transit'
+      and (x->'platform_handover'->>'id')::uuid = h.id
       and exists (select 1 from clinic_finance.lines l where l.entry_id = h.out_entry and l.account = '1119' and l.debit = h.total)
-      and (select coalesce(sum(amount), 0) from clinic_finance.platform_handover_lines where handover_id = h.id) = h.total, 'handed ' || h.total || ' of cash ' || cash0);
-  exception when others then insert into pc_result values ('05 close', false, sqlerrm); end;
+      and exists (select 1 from clinic_finance.shifts s where s.id = dsh and s.ended_at is not null)
+      and (select coalesce(sum(amount), 0) from clinic_finance.platform_handover_lines where handover_id = h.id) = h.total,
+      'handed ' || coalesce(h.total::text, 'null') || ' of cash ' || coalesce(cash0::text, 'null') || ' expected ' || coalesce(expct::text, 'null'));
+  exception when others then insert into pc_result values ('05 end_shift', false, sqlerrm); end;
   insert into pc_result values ('06 nothing due twice', (select coalesce(sum(due), 0) from clinic_finance.platform_share_due(dreg)) = 0, 'due 0');
 
   -- 07 Shorouk: opens her custody shift, sees it in transit, «استلمت»
   perform set_config('request.jwt.claims', jsonb_build_object('sub', sho_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', sho_u::text, true);
   begin
     csh := (public.clinic_finance_open_shift(cust, gen_random_uuid()))::uuid;
+  exception when others then insert into pc_result values ('07a Shorouk opens her custody shift (setup)', false, sqlerrm); csh := null; end;
+  begin
+    if h.id is null then raise exception 'no handover from step 05'; end if;
     x := public.clinic_finance_platform_custody('status', '{}'::jsonb, null);
     y := public.clinic_finance_platform_custody('receive', jsonb_build_object('id', h.id), null);
     select held into heldp from clinic_finance.platform_custody_held() where platform = plat;
@@ -530,12 +538,12 @@ begin
   begin
     if heldp <= 0 then raise exception 'nothing held for % (step 07 failed?)', plat; end if;
     insert into clinic_finance.platform_audits(party, from_month, to_month, ours, theirs, theirs_ref, agreed_mode, agreed_value, agreed, reason, created_by, token, status, reviewed_by, reviewed_at)
-      values (plat, date_trunc('month', d0)::date, date_trunc('month', d0)::date, heldp, heldp, 'تجربة', 'amount', heldp, heldp, 'تجربة (rollback)', fm, gen_random_uuid(), 'approved', fm, now());
+      values (plat, date_trunc('month', d0)::date, date_trunc('month', d0)::date, heldp + 1000, heldp + 1000, 'تجربة', 'amount', heldp + 1000, heldp + 1000, 'تجربة (rollback)', fm, gen_random_uuid(), 'approved', fm, now());
   exception when others then insert into pc_result values ('08b in-txn approved audit (setup)', false, sqlerrm); end;
   begin
     perform public.clinic_finance_month_end('settle_request', jsonb_build_object('party', plat, 'amount', heldp + 100, 'method', 'cash', 'shift_id', csh, 'reference', 'مندوب — تجربة', 'month', d0, 'token', gen_random_uuid()));
     insert into pc_result values ('09 more than she holds refused', false, 'NOT refused');
-  exception when others then insert into pc_result values ('09 more than she holds refused', sqlerrm like '%أكبر من%', sqlerrm); end;
+  exception when others then insert into pc_result values ('09 more than she holds refused (by the custody check)', sqlerrm like '%أكبر من اللي معاكي%', sqlerrm); end;
   begin
     st := public.clinic_finance_month_end('settle_request', jsonb_build_object('party', plat, 'amount', heldp - least(10, round(heldp / 2, 2)), 'method', 'cash', 'shift_id', csh, 'reference', 'مندوب أحمد — إيصال 7781 (تجربة)', 'month', d0, 'token', gen_random_uuid()));
     insert into pc_result values ('10 Shorouk files «طلب سداد» from her custody (cash to the rep)', st->>'status' = 'pending' and (st->>'shift_id')::uuid = csh, st::text);
@@ -543,13 +551,13 @@ begin
   begin
     perform public.clinic_finance_month_end('settle_review', jsonb_build_object('id', st->>'id', 'ok', true, 'note', 'تجربة'));
     insert into pc_result values ('11 Shorouk cannot approve her own', false, 'NOT refused');
-  exception when others then insert into pc_result values ('11 Shorouk cannot approve her own', true, sqlerrm); end;
+  exception when others then insert into pc_result values ('11 Shorouk cannot approve her own (maker ≠ checker)', st is not null and sqlerrm like '%مينفعش تعتمد طلب انت عامله%', sqlerrm); end;
   -- 12 Mariam cannot pay from Shorouk's custody
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mar_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', mar_u::text, true);
   begin
     perform public.clinic_finance_month_end('settle_request', jsonb_build_object('party', plat, 'amount', 1, 'method', 'cash', 'shift_id', csh, 'reference', 'تجربة', 'month', d0, 'token', gen_random_uuid()));
     insert into pc_result values ('12 another person cannot pay from the custody', false, 'NOT refused');
-  exception when others then insert into pc_result values ('12 another person cannot pay from the custody', true, sqlerrm); end;
+  exception when others then insert into pc_result values ('12 another person cannot pay from the custody (not her shift)', csh is not null and sqlerrm like '%السداد النقدي يا من الخزينة الرئيسية%', sqlerrm); end;
   -- 13 the FM approves → paid from the custody, the platform's remaining drops
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);
   begin
@@ -574,7 +582,7 @@ begin
       insert into pc_result values ('15 main custodian confirms → custody back to 0 for the platform', (select held from clinic_finance.platform_custody_held() where platform = plat) = 0,
         (select row_to_json(z)::text from clinic_finance.platform_custody_held() z where z.platform = plat));
     exception when others then insert into pc_result values ('15 main custodian confirms', false, sqlerrm); end;
-  else insert into pc_result values ('15 main custodian confirms', true, 'no open main shift / no return — skipped'); end if;
+  else insert into pc_result values ('15 main custodian confirms', false, case when tr is null then 'no return filed (step 14)' else 'no open main shift with a login' end); end if;
   -- 16 who may see the screen
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mar_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', mar_u::text, true);
   begin x := public.clinic_finance_platform_custody('status', '{}'::jsonb, null);
