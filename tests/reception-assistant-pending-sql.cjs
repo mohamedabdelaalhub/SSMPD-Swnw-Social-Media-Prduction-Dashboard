@@ -64,10 +64,11 @@ const MIG='supabase/migrations/20261207700000_reception_assistant_pending.sql',R
  const i1=await inv(500);
  await as(4);await assert.rejects(()=>asst('hold_collect',{invoice_id:i1,method:'bank',reference:'TR-1'}),/صلاحي|غير مسموح|ليس لديك/,'no collect capability');
  await as(2);await assert.rejects(()=>asst('hold_collect',{invoice_id:i1,method:'bank',reference:'TR-1',amount:'600'}),/عليها 500/);
- const p0=await pays();const k1=await asst('hold_collect',{invoice_id:i1,method:'bank',reference:'TR-1',summary:{said:450}});
+ const p0=await pays();const k1=await asst('hold_collect',{invoice_id:i1,method:'bank',summary:{said:450}});
  assert.deepEqual([k1.due,k1.amount],[500,500],'amount from the invoice');assert.equal(await pays(),p0,'no money yet');assert.equal(await due(i1),500);
  await as(4);await assert.rejects(()=>asst('confirm',{id:k1.id}),/للي طلب العملية بس/);
- await as(2);const kc=await asst('confirm',{id:k1.id});assert(kc.payment_id,'collected');assert.equal(await due(i1),0);
+ await as(2);await assert.rejects(()=>asst('confirm',{id:k1.id}),/رقم المرجع/,'the reference is asked on the card');assert.equal(await pays(),p0);
+ const kc=await asst('confirm',{id:k1.id,reference:'TR-1'});assert(kc.payment_id,'collected');assert.equal(await due(i1),0);
  assert.equal((await owner('select assistant_action_id from clinic_reception.payments where id=$1',[kc.payment_id]))[0].assistant_action_id,k1.id,'✦ tag on the payment');
  // invoice changed between «سجّل» and «أكّد» → refused, nothing collected
  const i2=await inv(300);const k2=await asst('hold_collect',{invoice_id:i2,method:'bank',reference:'TR-2'});
