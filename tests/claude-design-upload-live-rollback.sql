@@ -1,4 +1,4 @@
--- Live dry-run (rolled back) of 20261207500000_claude_design_upload.sql: the migration body verbatim, then on the live data,
+-- Live dry-run (rolled back) of 20261207600000_claude_design_upload.sql: the migration body verbatim, then on the live data,
 -- each upload is a real INSERT into storage.objects under the caller's own JWT (role authenticated), the same row the storage
 -- server writes for the gateway's op=upload_image (bucket content-designs, <item>/<uuid>/output.png, owner_id = the caller):
 --   0. BEFORE the migration: Claude Creative uploads output.png for an unassigned image_post in in_design created by a plain
@@ -7,13 +7,19 @@
 --   1. AFTER: the same upload by Claude Creative passes;
 --   2. Claude is still refused for a scheduled item, for an item assigned to another person, and for a video item;
 --   3. the plain page_manager's own upload (staff path) still passes; nothing else is widened for him (scheduled → refused);
---   4. can_write_private_design() and the «private design upload» policy are unchanged (rule 11).
+--   4. can_write_private_design() and the «private design upload» policy are unchanged (rule 11); the two save RPCs differ
+--      from their live body only by the one permission check;
+--   5. Claude calls save_private_design_version (image) and save_private_carousel (2 slides) for unassigned staff items in
+--      in_design → both succeed and design_file_url / carousel_slides are set; both refused for a scheduled item.
 -- Fixture rows are inserted under the service role BEFORE the migration body and never edited. Nothing is published, no
--- meta_publish_jobs row, no file is written to disk (only rows inside this transaction). ROLLBACK at the end.
+-- meta_publish_jobs row, no file is written to disk (only rows inside this transaction; the design_versions / activity_log
+-- rows the save RPCs write are rolled back too). ROLLBACK at the end.
 begin;
 create temp table cdu_before as
   select pg_get_functiondef('public.can_write_private_design(uuid)'::regprocedure) d,
-         (select with_check from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'private design upload') p;
+         (select with_check from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'private design upload') p,
+         pg_get_functiondef('public.save_private_design_version(uuid,text,text,uuid,jsonb,uuid)'::regprocedure) sv,
+         pg_get_functiondef('public.save_private_carousel(uuid,text[],jsonb)'::regprocedure) sc;
 create temp table cdf (k text primary key, id uuid);
 create temp table cdu (step text, ok boolean, detail text);
 create temp table cdx (pm_admin uuid, pm_uid uuid, claude_uid uuid);
@@ -51,12 +57,15 @@ begin
   insert into public.content_items (title, brand, created_by, stage, content_format, design_execution)
     values ('zz live test — video in design', 'sono', pm_admin, 'in_design', 'video', 'human') returning id into x;
   insert into cdf values ('video', x);
+  insert into public.content_items (title, brand, created_by, stage, content_format, design_execution)
+    values ('zz live test — unassigned carousel in design (staff idea)', 'sono', pm_admin, 'in_design', 'carousel', 'human') returning id into x;
+  insert into cdf values ('car', x);
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.role', '', true);
 end $$;
 
--- upload helper: one storage.objects row as <uid> (role authenticated); returns null when it went in, else the error text
-create function pg_temp.cdu_upload(p_uid uuid, p_item uuid, p_file text) returns text language plpgsql as $$
+-- upload helpers: one storage.objects row as <uid> (role authenticated); null when it went in, else the error text
+create function pg_temp.cdu_put(p_uid uuid, p_name text) returns text language plpgsql as $$
 declare msg text;
 begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
@@ -64,8 +73,25 @@ begin
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   execute 'set local role authenticated';
   begin
-    insert into storage.objects (bucket_id, name, owner_id)
-      values ('content-designs', p_item::text || '/' || gen_random_uuid()::text || '/' || p_file, p_uid::text);
+    insert into storage.objects (bucket_id, name, owner_id) values ('content-designs', p_name, p_uid::text);
+  exception when others then msg := sqlstate || ' ' || sqlerrm; end;
+  execute 'reset role';
+  return msg;
+end $$;
+create function pg_temp.cdu_upload(p_uid uuid, p_item uuid, p_file text) returns text language plpgsql as $$
+begin
+  return pg_temp.cdu_put(p_uid, p_item::text || '/' || gen_random_uuid()::text || '/' || p_file);
+end $$;
+-- RPC helper: runs one statement as <uid> (role authenticated); null when it worked, else the error text
+create function pg_temp.cdu_call(p_uid uuid, p_sql text) returns text language plpgsql as $$
+declare msg text;
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  execute 'set local role authenticated';
+  begin
+    execute p_sql;
   exception when others then msg := sqlstate || ' ' || sqlerrm; end;
   execute 'reset role';
   return msg;
@@ -92,10 +118,14 @@ end $$;
 
 -- ===== migration body (verbatim) =====
 do $$ begin
-  if to_regclass('storage.objects') is null or to_regclass('public.content_items') is null then
-    raise exception 'شغّل الملف ده على قاعدة الداشبورد (storage.objects و content_items)'; end if;
+  if to_regclass('storage.objects') is null or to_regclass('public.content_items') is null
+     or to_regprocedure('public.can_write_private_design(uuid)') is null
+     or to_regprocedure('public.save_private_design_version(uuid,text,text,uuid,jsonb,uuid)') is null
+     or to_regprocedure('public.save_private_carousel(uuid,text[],jsonb)') is null then
+    raise exception 'شغّل الملف ده على قاعدة الداشبورد (storage.objects و content_items ودوال حفظ التصميم)'; end if;
   if exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'claude design upload')
-     or to_regprocedure('public.claude_can_upload_design(uuid)') is not null then
+     or to_regprocedure('public.claude_can_upload_design(uuid)') is not null
+     or to_regclass('public.claude_design_upload_saved_defs') is not null then
     raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
@@ -118,13 +148,35 @@ $function$;
 revoke all on function public.claude_can_upload_design(uuid) from public, anon;
 grant execute on function public.claude_can_upload_design(uuid) to authenticated;
 comment on function public.claude_can_upload_design(uuid) is
-  'Claude Creative only: may upload <item>/<uuid>/(output|source).png to content-designs for a non-video sono/dr_dina item in in_design/needs_revision/final_approval that is unassigned, assigned to Claude, or created by Claude (2026-12-07).';
+  'Claude Creative only: may upload/save <item>/<uuid>/(output|source).png in content-designs for a non-video sono/dr_dina item in in_design/needs_revision/final_approval that is unassigned, assigned to Claude, or created by Claude (2026-12-07).';
 
 create policy "claude design upload" on storage.objects for insert to authenticated with check (
   bucket_id = 'content-designs' and owner_id = (auth.uid())::text
   and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/(output|source)[.]png$'
   and public.claude_can_upload_design(case when split_part(name, '/', 1) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
                                            then split_part(name, '/', 1)::uuid end));
+
+-- the exact live bodies of the two save RPCs, for the rollback (no client access)
+create table public.claude_design_upload_saved_defs (name text primary key, def text not null, saved_at timestamptz not null default now());
+alter table public.claude_design_upload_saved_defs enable row level security;
+revoke all on public.claude_design_upload_saved_defs from public, anon, authenticated;
+
+do $$
+declare
+  f text; d text; n int;
+  old_check constant text := 'public.can_write_private_design(p_content_id)';
+  new_check constant text := '(public.can_write_private_design(p_content_id) or public.claude_can_upload_design(p_content_id))';
+begin
+  foreach f in array array['public.save_private_design_version(uuid,text,text,uuid,jsonb,uuid)', 'public.save_private_carousel(uuid,text[],jsonb)'] loop
+    d := pg_get_functiondef(f::regprocedure);
+    n := (length(d) - length(replace(d, old_check, ''))) / length(old_check);
+    if n <> 1 then
+      raise exception '% : expected the check % exactly once in the live body, found % — review before applying', f, old_check, n;
+    end if;
+    insert into public.claude_design_upload_saved_defs (name, def) values (f, d);
+    execute replace(d, old_check, new_check);
+  end loop;
+end $$;
 -- ===== end of migration body =====
 
 do $$
@@ -151,10 +203,62 @@ begin
   msg := pg_temp.cdu_upload(v.pm_uid, (select id from cdf where k = 'sched'), 'output.png');
   insert into cdu values ('3b page_manager still refused for his scheduled item', coalesce(msg, '') like '42501%', coalesce(msg, 'went in'));
   -- 4. rule 11
-  insert into cdu values ('4 can_write_private_design + «private design upload» unchanged',
+  insert into cdu values ('4a can_write_private_design + «private design upload» unchanged',
     (select d from cdu_before) = pg_get_functiondef('public.can_write_private_design(uuid)'::regprocedure)
     and (select p from cdu_before) is not distinct from
         (select with_check from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'private design upload'), '');
+  insert into cdu values ('4b the save RPCs changed only in their one permission check',
+    replace((select sv from cdu_before), 'public.can_write_private_design(p_content_id)', '(public.can_write_private_design(p_content_id) or public.claude_can_upload_design(p_content_id))')
+      = pg_get_functiondef('public.save_private_design_version(uuid,text,text,uuid,jsonb,uuid)'::regprocedure)
+    and replace((select sc from cdu_before), 'public.can_write_private_design(p_content_id)', '(public.can_write_private_design(p_content_id) or public.claude_can_upload_design(p_content_id))')
+      = pg_get_functiondef('public.save_private_carousel(uuid,text[],jsonb)'::regprocedure), '');
+end $$;
+
+-- 5. the save RPCs the runs call right after upload_image
+do $$
+declare
+  v cdx%rowtype; msg text; pre_v text; pre_c text; nm text; nm1 text; nm2 text; got text; slides jsonb;
+  img uuid; car uuid; sch uuid;
+begin
+  select * into v from cdx;
+  select id into img from cdf where k = 'open';
+  select id into car from cdf where k = 'car';
+  select id into sch from cdf where k = 'sched';
+  pre_v := substring((select sv from cdu_before) from $re$prefix constant text\s*:=\s*'([^']*)'$re$);
+  pre_c := substring((select sc from cdu_before) from $re$prefix constant text\s*:=\s*'([^']*)'$re$);
+  if pre_v is null or pre_c is null then raise exception 'could not read the URL prefix of the live save RPCs'; end if;
+
+  -- 5a image: upload (as Claude) then save_private_design_version
+  nm := img::text || '/' || gen_random_uuid()::text || '/output.png';
+  msg := pg_temp.cdu_put(v.claude_uid, nm);
+  if msg is null then
+    msg := pg_temp.cdu_call(v.claude_uid, format('select public.save_private_design_version(%L::uuid, %L, null, null, %L::jsonb, %L::uuid)',
+      img, pre_v || nm, '{"source":"live-test"}',
+      (select xr_v.id from public.design_versions xr_v where xr_v.content_id = img order by xr_v.created_at desc, xr_v.id desc limit 1)));
+  end if;
+  select design_file_url into got from public.content_items where id = img;
+  insert into cdu values ('5a Claude saves the image design (save_private_design_version)', msg is null and got = pre_v || nm,
+    coalesce(msg, 'ok') || ' · design_file_url set ' || (got is not distinct from pre_v || nm)::text);
+
+  -- 5b carousel: two slides uploaded by Claude then save_private_carousel
+  nm1 := car::text || '/' || gen_random_uuid()::text || '/output.png';
+  nm2 := car::text || '/' || gen_random_uuid()::text || '/output.png';
+  msg := coalesce(pg_temp.cdu_put(v.claude_uid, nm1), pg_temp.cdu_put(v.claude_uid, nm2));
+  if msg is null then
+    msg := pg_temp.cdu_call(v.claude_uid, format('select public.save_private_carousel(%L::uuid, %L::text[], %L::jsonb)',
+      car, array[pre_c || nm1, pre_c || nm2], '{"source":"live-test"}'));
+  end if;
+  select carousel_slides into slides from public.content_items where id = car;
+  insert into cdu values ('5b Claude saves the carousel (save_private_carousel)', msg is null and slides = to_jsonb(array[pre_c || nm1, pre_c || nm2]),
+    coalesce(msg, 'ok') || ' · carousel_slides set ' || (slides is not distinct from to_jsonb(array[pre_c || nm1, pre_c || nm2]))::text);
+
+  -- 5c/5d still refused for a scheduled item (the permission check comes first in both RPCs)
+  msg := pg_temp.cdu_call(v.claude_uid, format('select public.save_private_design_version(%L::uuid, %L, null, null, %L::jsonb, null)',
+    sch, pre_v || sch::text || '/' || gen_random_uuid()::text || '/output.png', '{}'));
+  insert into cdu values ('5c Claude refused: save_private_design_version on a scheduled item', coalesce(msg, '') like '%غير مسموح بتعديل التصميم%', coalesce(msg, 'went through'));
+  msg := pg_temp.cdu_call(v.claude_uid, format('select public.save_private_carousel(%L::uuid, %L::text[], %L::jsonb)',
+    sch, array[pre_c || sch::text || '/a/output.png', pre_c || sch::text || '/b/output.png'], '{}'));
+  insert into cdu values ('5d Claude refused: save_private_carousel on a scheduled item', coalesce(msg, '') like '%غير مسموح بتعديل التصميم%', coalesce(msg, 'went through'));
 end $$;
 select step, ok, detail from cdu order by step;
 do $$ begin if exists (select 1 from cdu where not ok) then raise exception 'claude-design-upload live check failed'; end if; end $$;
