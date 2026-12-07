@@ -63,7 +63,7 @@ create trigger zz_platform_custody_register_lock before update on clinic_finance
 
 -- the ONE custody register: created the first time, afterwards only its person in charge changes (same register)
 create function clinic_finance.platform_custody_ensure_register(p_holder uuid) returns uuid language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); reg uuid; g clinic_finance.registers%rowtype; mainr clinic_finance.registers%rowtype; parent text; v_code text; n int; who text busy numeric;
+declare me uuid := public.my_admin_id(); reg uuid; g clinic_finance.registers%rowtype; mainr clinic_finance.registers%rowtype; parent text; v_code text; n int; who text; busy numeric;
 begin
   if not exists (select 1 from public.admins a where a.id = p_holder and a.active) then raise exception 'اختار المسؤول عن العهدة'; end if;
   select d.register_id into reg from clinic_finance.platform_custody_registers d;
