@@ -306,7 +306,10 @@
         '<div style="display:flex;gap:8px;"><button class="btn" id="rv-approve">اعتماد أولي — أرسل للتصميم</button>' +
         '<button class="btn danger" id="rv-reject">طلب تعديل</button></div>';
     } else if (item.stage === "final_approval") {
-      actionsHtml = '<div style="display:flex;gap:8px;"><button class="btn" id="rv-approve">اعتماد نهائي — جاهز للنشر</button>' +
+      // «مفيش تصميم — مفيش نشر» (2026-12-07): the database refuses final approval without a design, so the button is not shown.
+      actionsHtml = (W.missingDesign && W.missingDesign(item))
+        ? W.noDesignNoticeHtml() + '<div style="display:flex;gap:8px;"><button class="btn danger" id="rv-reject">طلب تعديل</button></div>'
+        : '<div style="display:flex;gap:8px;"><button class="btn" id="rv-approve">اعتماد نهائي — جاهز للنشر</button>' +
         '<button class="btn danger" id="rv-reject">طلب تعديل</button></div>';
     } else if (aiActive) {
       actionsHtml = '<p>جهة التنفيذ — وكيل التصميم بالذكاء الاصطناعي</p>' +

@@ -494,6 +494,7 @@
     if (!job) return "";
     var st = JOB_STATUS_LABELS[job.status] || { label: job.status, cls: "draft" };
     var html = '<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--c-border);border-radius:8px;font-size:12px;">' +
+      (job.error_code === "DESIGN_MISSING" ? '<div class="no-design-job" style="color:var(--c-negative);font-weight:800;margin-bottom:4px;">⛔ مفيش تصميم — ماتنشرش (مانشرناش أي حاجة على أي منصة)</div>' : '') +
       '<div><b>حالة النشر التلقائي:</b> <span class="status-pill ' + st.cls + '">' + escapeHtml(st.label) + '</span>' +
       (job.last_attempt_at ? ' <span style="color:var(--c-muted);">— آخر محاولة: ' + new Date(job.last_attempt_at).toLocaleString("ar-EG-u-nu-latn") + '</span>' : '') + '</div>';
     if (job.publish_facebook && (job.facebook_permalink || !job.story_facebook_id)) {
@@ -587,7 +588,11 @@
     var jobIsLive = job && ["pending", "processing", "published", "partial"].indexOf(job.status) !== -1;
 
     var actionsHtml;
-    if (mode === "ready") {
+    var noDesign = !!(W.missingDesign && W.missingDesign(i));
+    if (mode === "ready" && noDesign) {
+      // «مفيش تصميم — مفيش نشر» (2026-12-07): the database refuses scheduling / publishing without a design → no buttons.
+      actionsHtml = W.noDesignNoticeHtml() + jobHtml;
+    } else if (mode === "ready") {
       actionsHtml =
         "<div class=\"field\" id=\"pb-brand-wrap-" + i.id + "\" data-content-format=\"" + escapeHtml(i.content_format || "") + "\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D8%A7%D8%AF%D8%A9%20%D8%AF%D9%8A%20%D9%84%D8%B5%D9%81%D8%AD%D8%A9-->المادة دي لصفحة</label>" + W.brandSelectHtml("pb-brand-" + i.id, i.brand || "") + '</div>' +
         '<div class="field"><label>هتتنشر على (تقدر تختار أكتر من منصة)</label><div id="pb-platform-' + i.id + '">' + socialPlatformCheckboxes("pb-platform-" + i.id, i.publish_platforms || i.publish_platform || []) + '</div></div>' +
@@ -626,8 +631,9 @@
           '<button class="btn ghost" data-cancel-schedule="' + i.id + '" data-job="' + job.id + '" data-meta-job="' + (job.meta_job_id||"") + '" data-tiktok-job="' + (job.tiktok_job_id||"") + '" data-youtube-job="' + (job.youtube_job_id||"") + '">إلغاء الجدولة</button>' +
           '</div>';
       }
+      if (noDesign) actionsHtml = W.noDesignNoticeHtml() + actionsHtml;
       if (!jobIsLive) {
-        if (manualScheduled.length) {
+        if (manualScheduled.length && !noDesign) {
           actionsHtml +=
             '<div class="field"><label>رابط المنشور للمنصات اليدوية فقط</label><input placeholder="https://..." id="pb-url-' + i.id + '"></div>' +
             '<div style="display:flex;gap:8px;margin-top:6px;">' +
@@ -656,6 +662,7 @@
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
       '<span class="status-pill ' + (mode === "scheduled" ? "received" : "approved") + '">' + statusLabel + '</span>' +
       (i.claude_hold ? '<span class="status-pill draft" title="Claude مش هيجدول المادة دي لحد ما تسمح له">⏸ موقوفة عن Claude</span>' : '') +
+      (noDesign ? '<span class="status-pill revision no-design-pill">⛔ مفيش تصميم — ماتنشرش</span>' : '') +
       scheduledLine +
       '</div>' +
       '</div>' +

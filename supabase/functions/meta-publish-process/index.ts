@@ -400,6 +400,15 @@ function carouselSlideUrls(contentId: string, slides: unknown): string[] {
   return slides.filter((u): u is string => typeof u === "string" && u.startsWith(prefix) && u.endsWith("/output.png")).slice(0, 10);
 }
 
+// Formats that are published as media (image / carousel / reel). link_post and items without a format may go out as text.
+const MEDIA_FORMATS = ["image_post", "carousel", "video"];
+const DESIGN_MISSING_CODE = "DESIGN_MISSING";
+const DESIGN_MISSING_MESSAGE = "مفيش تصميم — ماتنشرش: المادة دي مالهاش تصميم مرفوع، فمانشرناش أي حاجة على أي منصة (ولا ستوري). ارفع التصميم الأول وبعدين اعمل إعادة محاولة.";
+function designMissing(format: string | null, imageUrl: string | null, carouselUrls: string[], videoUrl: string | null): boolean {
+  if (!format || MEDIA_FORMATS.indexOf(format) === -1) return false;
+  return !imageUrl && !videoUrl && !(carouselUrls && carouselUrls.length);
+}
+
 async function processJob(admin: ReturnType<typeof createClient>, job: any) {
   const patch: Record<string, unknown> = {};
   const errors: string[] = [];
@@ -495,6 +504,13 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
       }).eq("id", job.id);
       return;
     }
+  }
+
+  // «مفيش تصميم — مفيش نشر» (owner 2026-12-07): a post / carousel / reel with no design resolved publishes NOTHING on any
+  // platform (no text-only Facebook post), the job fails with one clear message and no story is tried. Never "partial".
+  if (designMissing(content.content_format, imageUrl, carouselUrls, videoUrl)) {
+    await admin.from("meta_publish_jobs").update({ status: "failed", error_code: DESIGN_MISSING_CODE, error_message: DESIGN_MISSING_MESSAGE }).eq("id", job.id);
+    return;
   }
 
   if (nativeStoryOnly) {
