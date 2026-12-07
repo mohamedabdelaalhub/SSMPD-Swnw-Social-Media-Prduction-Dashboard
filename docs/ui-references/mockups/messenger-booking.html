@@ -1,0 +1,107 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — الحجز من ماسنجر</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-primary:#0F369D;--c-alert:#F15A22;--c-ink:#16212E;--c-positive:#00B0BD;--c-negative:#D0402A;--c-muted:#5B6676;--c-line:#E3E8F2;--c-ai:#6B4BD8}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:var(--c-ink);font:14px/1.7 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}h1{margin:0;font-size:22px}.sub{margin:0;color:var(--c-muted)}
+.tag{justify-self:start;background:#FFF4EE;color:var(--c-alert);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:stretch}
+.card{background:#fff;border:1px solid var(--c-line);border-radius:16px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--c-line)}.hd h2{margin:0;font-size:15px;color:var(--c-primary);flex:1}
+.x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--c-line);background:#fff;font:inherit;color:var(--c-ink)}
+.bd{padding:14px 16px;display:grid;gap:10px;flex:1;align-content:start}
+.note{font-size:12px;color:var(--c-muted);margin:0}
+.btn{border-radius:10px;padding:7px 14px;border:1px solid #D5DEEE;background:#fff;font:inherit;color:var(--c-ink)}.pri{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.danger{color:var(--c-negative);border-color:#F3C9C1}
+.ai{color:var(--c-ai);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{max-width:88%;border-radius:14px;padding:8px 12px;font-size:13.5px}
+.me{justify-self:start;background:var(--c-primary);color:#fff;border-end-start-radius:4px}
+.bot{justify-self:end;background:#F4F1FE;border:1px solid #E3DBFB;border-end-end-radius:4px}
+.bot ul{margin:4px 0;padding-inline-start:18px}.bot li{margin:1px 0}
+.assume{color:var(--c-alert);font-size:12px;font-weight:700}
+.warn{background:#FFF4EE;color:#B5400F;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.bad{background:#FDECEA;color:#A32A17;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.okb{background:#E8F8F9;color:#007E88;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.pend{border:2px dashed var(--c-ai);background:#FAF8FF;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.done{border:1px solid #BFE9EC;background:#F3FCFC;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px}.kv b{color:var(--c-muted);font-weight:400}
+.sign{font-size:12px;color:var(--c-ai)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:#EEF2FB;color:var(--c-primary)}
+.chip.ai{background:#F1ECFE;color:var(--c-ai)}.chip.ok{background:#E8F8F9;color:#007E88}.chip.al{background:#FFF4EE;color:var(--c-alert)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid #EEF1F6;text-align:start;vertical-align:top}th{color:var(--c-muted);font-weight:400;font-size:12px}
+.wide{grid-column:1/-1}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.msg{max-width:94%}}
+</style>
+<style>
+.phone{justify-self:center;width:100%;max-width:360px;border:10px solid #16212E;border-radius:30px;overflow:hidden;background:#fff;display:grid;grid-template-rows:auto 1fr auto}
+.mh{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--c-line)}.av{width:30px;height:30px;border-radius:50%;background:var(--c-primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.mh b{flex:1;font-size:13px}.mh small{display:block;color:var(--c-muted);font-size:11px;font-weight:400}
+.mc{display:grid;gap:6px;padding:10px;align-content:start;background:#fff}
+.cu{justify-self:start;background:#0084FF;color:#fff;border-radius:16px;padding:6px 11px;font-size:13px;max-width:80%}
+.pg{justify-self:end;background:#F0F0F0;border-radius:16px;padding:6px 11px;font-size:13px;max-width:86%}
+.qr{justify-self:end;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:94%}.qr span{border:1px solid #0084FF;color:#0084FF;border-radius:999px;padding:2px 10px;font-size:12px;background:#fff}
+.qr .human{border-color:var(--c-alert);color:var(--c-alert)}
+.sum{justify-self:end;border:1px solid var(--c-line);border-radius:14px;overflow:hidden;max-width:92%;font-size:12.5px}.sum div{padding:7px 10px}.sum .t{background:#F7F9FC;font-weight:700}
+.sum .a{border-top:1px solid var(--c-line);text-align:center;color:#0084FF;font-weight:700}
+.map{height:70px;background:linear-gradient(135deg,#DCEBD9,#EDF3E6);display:flex;align-items:center;justify-content:center;color:#3F6B36;font-size:12px}
+.mi{display:flex;gap:6px;padding:8px;border-top:1px solid var(--c-line)}.mi div{flex:1;background:#F0F0F0;border-radius:999px;padding:5px 12px;color:var(--c-muted);font-size:12px}
+.sys{justify-self:center;color:var(--c-muted);font-size:11px}
+.req{border:1px solid var(--c-line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}.req.auto{border-inline-start:4px solid var(--c-positive)}.req.man{border-inline-start:4px solid var(--c-alert)}
+.conv{background:#F7F9FC;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--c-muted)}
+</style></head><body><div class="wrap">
+<span class="tag">تصور — مش متنفذ لسه · مستني موافقة المالك</span>
+<h1>الحجز جوه محادثة ماسنجر / إنستجرام — العميل مايخرجش من المحادثة</h1>
+<p class="sub">سؤال واحد كل مرة، والمواعيد الفاضية كزراير. لو كل حاجة واضحة (مريض معروف، ميعاد فاضي، خدمة معروفة) الحجز بيتأكد لوحده وبينزل على «تشغيل اليوم». لو مش واضحة بيفضل طلب للاستقبال. كل الأسامي والأرقام تجريبية.</p>
+<div class="grid">
+
+ <section class="card"><div class="hd"><h2>1) محادثة العميل على ماسنجر (موبايل)</h2></div><div class="bd">
+  <div class="phone"><div class="mh"><span class="av">S</span><b>Swnw Clinics<small>بيرد في دقايق</small></b></div>
+   <div class="mc">
+    <div class="cu">عايزة أحجز كشف جلدية</div>
+    <div class="pg">أهلاً بيكي 🌸 تمام نحجزلك. الاسم بالكامل إيه؟</div>
+    <div class="qr"><span class="human">عايز أكلّم حد</span></div>
+    <div class="cu">منى تجربة</div>
+    <div class="pg">رقم التليفون؟ (هنكلمك عليه بس لو احتجنا)</div>
+    <div class="cu"><span dir="ltr">01000000042</span></div>
+    <div class="pg">الحجز ليكي ولا لحد تاني؟</div>
+    <div class="qr"><span>ليّا</span><span>لحد تاني</span></div>
+    <div class="cu">ليّا</div>
+    <div class="pg">عندك دكتور معيّن؟</div>
+    <div class="qr"><span>د. أحمد مثال</span><span>د. ليلى تجربة</span><span>أي دكتور</span></div>
+    <div class="cu">أي دكتور</div>
+    <div class="pg">دي أقرب مواعيد فاضية:</div>
+    <div class="qr"><span>بكرة 5:00 م</span><span>بكرة 6:30 م</span><span>الخميس 4:00 م</span><span>مواعيد تانية</span></div>
+    <div class="cu">بكرة 5:00 م</div>
+    <div class="sum"><div class="t">ملخص الحجز</div><div>منى تجربة — <span dir="ltr">01000000042</span><br>كشف جلدية — 300 ج.م<br>د. أحمد مثال — الثلاثاء 8/12 5:00 م</div><div class="a">أكّد</div><div class="a" style="color:var(--c-muted)">غيّر حاجة</div></div>
+    <div class="cu">أكّد</div>
+    <div class="pg">✓ اتأكد حجزك — رقم الحجز <b>B-0193</b><br>العنوان: حدائق الأهرام — البوابة الرابعة<br>ياريت تيجي قبل الميعاد بـ10 دقايق.</div>
+    <div class="sum"><div class="map">📍 لوكيشن المركز</div><div class="a">افتح الخريطة</div></div>
+   </div>
+   <div class="mi"><div>اكتب رسالة…</div></div></div>
+ </div></section>
+
+ <section class="card"><div class="hd"><h2>2) حالات خاصة في نفس المحادثة</h2></div><div class="bd">
+  <div class="msg bot"><b>«عايز أكلّم حد»</b> — في أي لحظة: «تمام، حد من الاستقبال هيرد عليكي حالاً» والمحادثة بتتحوّل لموظف فوراً ومعاها اللي اتقال.</div>
+  <div class="msg bot"><b>سؤال طبي</b> («ينفع الكريم ده؟»): «مقدرش أقول رأي طبي، الدكتور هيجاوبك في الكشف» — ومفيش أي نصيحة.</div>
+  <div class="msg bot"><b>سعر أو خصم</b>: بيقول سعر قايمة سونو بس، ومفيش خصم ولا وعد بخصم — «الخصومات بيحددها الاستقبال».</div>
+  <div class="msg bot"><b>مش واضح</b> (اسم بيطابق أكتر من ملف، خدمة مش في القايمة، ميعاد اتاخد): «طلبك وصل للاستقبال وهيأكدوا معاكي» — والطلب يفضل في «طلبات الحجز الآلية».</div>
+  <div class="warn">مهلة ميتا 24 ساعة: لو العميل ماردش 24 ساعة من آخر رسالة ليه، مفيش رسايل تتبعت له من البوت؛ الطلب يفضل للاستقبال يتصل بالتليفون.</div>
+  <p class="note">نفس المحادثة بالظبط على إنستجرام (Quick Replies نفسها).</p>
+ </div></section>
+
+ <section class="card wide"><div class="hd"><h2>3) في «طلبات الحجز الآلية»</h2></div><div class="bd">
+  <div class="req auto"><div class="row"><span class="chip ok">✓ اتأكد لوحده</span><span class="chip">ماسنجر</span><span class="note">نزل على «تشغيل اليوم» · بكرة 5:00 م</span></div>
+   <div class="kv"><b>المريض</b><span>منى تجربة — P-2026-001042 (ملف موجود)</span><b>الخدمة</b><span>كشف جلدية — 300 ج.م</span><b>الدكتور والميعاد</b><span>د. أحمد مثال — الثلاثاء 8/12 5:00 م</span><b>رقم الحجز</b><span>B-0193</span></div>
+   <div class="conv">آخر المحادثة: «أكّد» — 3:12 م</div>
+   <div class="row"><button class="btn">عرض المحادثة</button><button class="btn">افتح الحجز</button><button class="btn">تمت المتابعة ✓</button></div></div>
+  <div class="req man"><div class="row"><span class="chip al">محتاج الاستقبال</span><span class="chip">إنستجرام</span><span class="note">السبب: الاسم بيطابق ملفين</span></div>
+   <div class="kv"><b>العميل</b><span>سارة مثال — <span dir="ltr">0101****021</span></span><b>طلبت</b><span>متابعة أسنان — الخميس 4:00 م (الميعاد لسه فاضي)</span></div>
+   <div class="conv">آخر المحادثة: «طلبك وصل للاستقبال» — 2:48 م · باقي 21 ساعة على مهلة ميتا</div>
+   <div class="row"><button class="btn pri">كمّل الحجز</button><button class="btn">عرض المحادثة</button><button class="btn">رد في المحادثة</button><button class="btn danger">رفض</button></div></div>
+ </div></section>
+</div></div></body></html>
