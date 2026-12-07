@@ -419,6 +419,7 @@
 
   // ───── «كل الحملات» (من تاب «العائد على الصرف»): نفس صفوف ads_roi_by_campaign المحمّلة — مفيش نداء جديد ─────
   function roiApi() { return window.SSMPDAdsRoi || null; }
+  function roiHidden() { var a = roiApi(); return window.SSMPDAdsMoneyHidden === true || !!(a && a.moneyHidden && a.moneyHidden()); }
   function campAll() { var api = roiApi(); return api && api.rows ? api.rows() : []; }
   function findCamp(id) { return campAll().filter(function (r) { return String(r.campaign_id) === String(id); })[0] || null; }
   function campSorted() {
@@ -428,8 +429,10 @@
     var cmp = {
       spend: function (a, b) { return Number(b.spend || 0) - Number(a.spend || 0); },
       cpb: function (a, b) { var x = nv(a.cost_per_booking), y = nv(b.cost_per_booking); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return x - y; },
-      roas: function (a, b) { var x = nv(a.roas), y = nv(b.roas); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return y - x; }
-    }[campSort];
+      roas: function (a, b) { var x = nv(a.roas), y = nv(b.roas); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return y - x; },
+      booked: function (a, b) { return Number(b.booked_leads || 0) - Number(a.booked_leads || 0) || Number(b.attributed_leads || 0) - Number(a.attributed_leads || 0); },
+      leads: function (a, b) { return Number(b.attributed_leads || 0) - Number(a.attributed_leads || 0); }
+    }[roiHidden() && !/^(booked|leads)$/.test(campSort) ? "booked" : campSort];
     return list.sort(function (a, b) { return cmp(a, b) || String(a.campaign_id).localeCompare(String(b.campaign_id)); });
   }
   function campRowsHtml() {
@@ -444,7 +447,9 @@
   function campAllViewHtml() {
     return '<section class="mxc-card mxc-tools-card"><div class="mxc-tools-top"><label class="mxc-search">' + SVG.search +
       '<input id="ma-camp-q" type="search" autocomplete="off" placeholder="دوّر باسم الحملة أو الكود…" aria-label="دوّر في الحملات" value="' + escapeHtml(campAllQ) + '"></label>' +
-      sortSeg("campsort", [["spend", "الأعلى صرف"], ["cpb", "أقل تكلفة حجز"], ["roas", "الأعلى عائد"]], campSort) + "</div></section>" +
+      // من غير صلاحية الفلوس: الترتيب بالأعداد بس (الصرف والتكلفة والعائد مش بيوصلوا أصلاً)
+      (roiHidden() ? sortSeg("campsort", [["booked", "الأكتر حجوزات"], ["leads", "الأكتر ليدز"]], /^(booked|leads)$/.test(campSort) ? campSort : "booked")
+        : sortSeg("campsort", [["spend", "الأعلى صرف"], ["cpb", "أقل تكلفة حجز"], ["roas", "الأعلى عائد"]], campSort)) + "</div></section>" +
       '<section class="mxc-card mxc-table-card" id="ma-camp-table"><div class="roi-tbl">' + campRowsHtml() + "</div></section>";
   }
   function campPanelHtml(r) {
@@ -512,7 +517,9 @@
     var api = window.SSMPDAdsRoi, s = api && api.summary ? api.summary() : null;
     var periods = [["7", "آخر 7 أيام"], ["28", "آخر 28 يوم"], ["month", "الشهر الحالي"], ["all", "من البداية"]];
     var n = function (v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
-    var m = function (v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); }; // فلوس: لحد رقمين عشريين + «ج.م» زي تاب العائد
+    // فلوس: لحد رقمين عشريين + «ج.م» زي تاب العائد — و«—» لموظف الصفحات/المصمم/المعتمد (فصل الأرقام المالية، المالك 2026-12-06)
+    var hid = roiHidden(), cur = hid ? "" : "<small>ج.م</small>";
+    var m = function (v) { return hid ? "—" : Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); };
     var head = '<div class="mxc-roi-h"><div><h2>العائد على الصرف</h2>' + (s && !s.loading && !s.error && s.count ? "<p>من " + n(s.count) + " حملة</p>" : "") + "</div>" +
       '<div class="mxc-seg" role="tablist" aria-label="الفترة">' + periods.map(function (p) {
         var on = s && s.period === p[0];
@@ -521,15 +528,15 @@
     if (!s || s.loading) return head + '<p class="mxc-note">بيحمّل العائد على الصرف…</p>';
     if (s.error) return head + '<p class="mxc-note">' + escapeHtml(s.error) + "</p>";
     var t = s.totals;
-    if (!s.count || (t.spend === 0 && t.leads === 0)) return head + '<p class="mxc-note">لسه مفيش صرف على الإعلانات — أول ما تبدأ حملة تصرف، الأرقام هتظهر هنا.</p>';
+    if (!s.count || (t.spend === 0 && t.leads === 0)) return head + '<p class="mxc-note">' + (hid ? "لسه مفيش ليدز من الإعلانات — أول ما حملة تجيب ليدز، الأرقام هتظهر هنا." : "لسه مفيش صرف على الإعلانات — أول ما تبدأ حملة تصرف، الأرقام هتظهر هنا.") + "</p>";
     var st = function (label, value, sub) { return '<div class="mxc-stat"><dt>' + label + "</dt><dd>" + value + '</dd><span class="sub">' + sub + "</span></div>"; };
     return head + '<dl class="mxc-roi-grid mx-flow">' +
-      st("الصرف", m(t.spend) + "<small>ج.م</small>", "من " + n(s.count) + " حملة") +
+      st("الصرف", m(t.spend) + cur, "من " + n(s.count) + " حملة") +
       st("الليدز", n(t.leads), n(t.msg) + " ماسنجر · " + n(t.form) + " فورم") +
       st("الحجوزات", n(t.booked), (t.leads ? Math.round(100 * t.booked / t.leads) + "% من الليدز" : "—") + " · حضر " + n(t.attended)) +
-      st("الإيراد", m(t.revenue) + "<small>ج.م</small>", t.cpb == null ? "تكلفة الحجز —" : "تكلفة الحجز " + m(t.cpb) + " ج.م") +
-      '<div class="mxc-roas"><dt>العائد على الصرف</dt><dd>' + (t.roas == null ? "—" : '<bdi dir="ltr">' + t.roas.toFixed(1) + "×</bdi>") + "</dd>" +
-      '<span class="sub">' + (t.roas == null ? "&nbsp;" : "كل 1 ج.م رجّع " + '<bdi dir="ltr">' + t.roas.toFixed(1) + "</bdi> ج.م") + "</span></div></dl>";
+      st("الإيراد", m(t.revenue) + cur, hid || t.cpb == null ? "تكلفة الحجز —" : "تكلفة الحجز " + m(t.cpb) + " ج.م") +
+      '<div class="mxc-roas"><dt>العائد على الصرف</dt><dd>' + (hid || t.roas == null ? "—" : '<bdi dir="ltr">' + t.roas.toFixed(1) + "×</bdi>") + "</dd>" +
+      '<span class="sub">' + (hid || t.roas == null ? "&nbsp;" : "كل 1 ج.م رجّع " + '<bdi dir="ltr">' + t.roas.toFixed(1) + "</bdi> ج.م") + "</span></div></dl>";
   }
   function paintStrip() {
     var box = document.getElementById("ma-roi-strip"); if (!box) return;

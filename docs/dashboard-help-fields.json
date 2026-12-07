@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2332,
-    "labels": 1714,
-    "files": 205,
-    "groups": 1813
+    "definitions": 2345,
+    "labels": 1723,
+    "files": 206,
+    "groups": 1823
   },
   "fields": [
     {
@@ -6719,6 +6719,26 @@
     },
     {
       "file": "finance-instapay-deposits.js",
+      "label": "انستاباي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "d53d34565852ff1d1ac4ebabf32473f91db0fa7dcd4195674392bee9393f4c93"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
+      "label": "إيداع نقدي في البنك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "d53d34565852ff1d1ac4ebabf32473f91db0fa7dcd4195674392bee9393f4c93"
+    },
+    {
+      "file": "finance-instapay-deposits.js",
       "label": "المالك",
       "name": "",
       "kind": "html",
@@ -6916,6 +6936,122 @@
       "tab": "accounting",
       "article": "instapay-accounts-report",
       "text_sha256": "ff17e2736733279b0b80ec2b7d6cb828e291ab7db867d24423ad69e38fafbc43"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "تنبيه لو الصرفة فوق (ج)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "68ec5aebcce4119c3670d259aacb308261e1a49372014e16d17a9b91641864cd"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "قالب واتساب معتمد (لما الرسالة العادية متتبعتش بعد 24 ساعة)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "a1652c2747529975600ceaa1997e4c1c23bb92f97e895ba9fe36efd202bddda9"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "كهربا — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "البيان",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "كهربا — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "f6dfb5edebc997c58c9516f134d288eceb8bcb3050356613d0d7c3be87c93de4"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "رقم الإيصال / الكارت",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "كهربا — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "b3fe9a8cf7a327d64c14484143fe9152f64abf78aa739e39d2e2955b89eb5d1f"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المنصة",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "1b2d8504150da43eb22924ad4ca1bc70ce4588a3914011731b07bb5d9a8d2df6"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "الشهر",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "1b2d8504150da43eb22924ad4ca1bc70ce4588a3914011731b07bb5d9a8d2df6"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "المرجع (رقم الفاتورة / الإيصال)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "1b2d8504150da43eb22924ad4ca1bc70ce4588a3914011731b07bb5d9a8d2df6"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "finance-masa-net.js",
@@ -11997,6 +12133,16 @@
       "tab": "production",
       "article": "month-end-accounts",
       "text_sha256": "a9253f7f65835cb24e2ff477add1e1b104449f86578657c743c6a485411ef676"
+    },
+    {
+      "file": "month-end-accounts.js",
+      "label": "الكاش منين؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "172044ecbeb837fd8dcd8767050eba5b61d197e76313e761d4f800f67f539efb"
     },
     {
       "file": "month-end-accounts.js",

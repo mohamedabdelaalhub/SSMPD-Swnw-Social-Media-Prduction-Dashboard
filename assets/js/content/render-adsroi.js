@@ -9,7 +9,12 @@
   var DEFAULT_TARGETS = { "PHY1": 120, "LZF1-F": 45, "DEN1": 105 };
   var CODE_RE = /(?:^|[\s|])([A-Z]{2,4}\d(?:-[A-Z])?)(?=$|[\s|])/;
 
-  var state = { period: "7", brand: "", rows: [], limits: [], targets: DEFAULT_TARGETS, error: "", loading: true, el: null };
+  var state = { period: "7", brand: "", rows: [], limits: [], targets: DEFAULT_TARGETS, error: "", loading: true, el: null, moneyHidden: false, scope: null };
+
+  // «فصل الأرقام المالية» (المالك 2026-12-06 «صلّح الفلوس في تاب العائد كمان»): موظف الصفحات والمصمم والمعتمد يشوفوا الأعداد
+  // (ليدز، حجوزات، حضر) من غير الصرف والإيراد وتكلفة الحجز والعائد والحدود والأهداف — زي باقي شاشة إعلانات Meta
+  // (window.SSMPDAdsMoneyHidden من ads_safe_rows، أو public.money_scope() لو التاب اتفتح قبل أي قراءة تانية).
+  function moneyHidden() { return window.SSMPDAdsMoneyHidden === true || state.moneyHidden === true; }
 
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function num(n) { return n == null || isNaN(n) ? 0 : Number(n); }
@@ -27,7 +32,7 @@
   }
 
   function codeOf(name) { var m = CODE_RE.exec(String(name || "")); return m ? m[1] : ""; }
-  function targetOf(name) { var c = codeOf(name); return c && state.targets[c] ? state.targets[c] : null; }
+  function targetOf(name) { var c = codeOf(name); return !moneyHidden() && c && state.targets[c] ? state.targets[c] : null; }
 
   function visibleRows() {
     return state.rows.filter(function (r) { return !state.brand || r.brand === state.brand; });
@@ -47,9 +52,10 @@
 
   // ───── ستايل سونو الهادي (المالك 2026-12-06 «موافق على الاتنين، كمّل»؛ docs/ui-references/mockups/calm-metaads-tabs-v2.html) ─────
   // نفس البيانات ونفس النداءات؛ العرض بس اتغيّر: كارت أرقام هادي، حدود الصرف وملخص الحالة جنب بعض، أعلى 5 حملات + «كل الحملات».
-  function fmtMoney(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
+  function fmtMoney(n) { return moneyHidden() || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
   var PERIODS = [["7", "آخر 7 أيام"], ["28", "آخر 28 يوم"], ["month", "الشهر الحالي"], ["all", "من البداية"]];
   var BRANDS = [["", "الكل"], ["sono", "سونو"], ["dr_dina", "د. دينا"]];
+  function roasTxt(v) { return moneyHidden() || v == null || isNaN(v) ? "—" : ltr(num(v).toFixed(1) + "×"); }
   function labelOf(list, v) { var x = list.filter(function (p) { return p[0] === v; })[0]; return x ? x[1] : ""; }
   function brandName(b) { return b === "sono" ? "سونو" : b === "dr_dina" ? "د. دينا" : (b || ""); }
   var ICON = {
@@ -70,7 +76,9 @@
     return '<div class="mxc-stat roi-kpi' + (cls ? " " + cls : "") + '"><dt>' + esc(label) + "</dt><dd>" + value + '</dd><span class="sub">' + note + "</span></div>";
   }
 
+  var MONEY_ONLY = '<p class="roi-muted">بتظهر لمدير المركز والحسابات بس (فصل الأرقام المالية).</p>';
   function limitsHtml() {
+    if (moneyHidden()) return MONEY_ONLY;
     var rows = state.limits.filter(function (l) { return !state.brand || l.brand === state.brand; });
     if (!rows.length) return '<p class="roi-muted">مفيش حدود صرف مفعّلة.</p>';
     return rows.map(function (l) {
@@ -86,6 +94,7 @@
   }
 
   function summaryHtml(rows) {
+    if (moneyHidden()) return MONEY_ONLY;
     var items = rows.filter(function (r) { return targetOf(r.campaign_name) && r.cost_per_booking != null; });
     if (!items.length) return '<p class="roi-muted">لسه مفيش حجوزات منسوبة لحملات ليها هدف — الملخص هيظهر أول ما يبقى فيه حجز.</p>';
     return items.map(function (r) {
@@ -116,12 +125,12 @@
       '<span class="n hide-m"><b>' + fmtN(r.attributed_leads) + "</b></span>" +
       '<span class="n hide-m"><b>' + fmtN(r.booked_leads) + '</b><small class="code">حضر ' + fmtN(r.attended_leads) + "</small></span>" +
       '<span class="n hide-m">' + cell + "</span>" +
-      '<span class="n s2"><span class="lbl">العائد</span><b>' + (r.roas == null ? "—" : ltr(num(r.roas).toFixed(1) + "×")) + "</b></span></button>";
+      '<span class="n s2"><span class="lbl">العائد</span><b>' + roasTxt(r.roas) + "</b></span></button>";
   }
   // تفاصيل حملة (كل الأرقام + الهدف + الحالة) — نافذة في شاشة إعلانات Meta.
   function campDetail(r) {
     var tg = targetOf(r.campaign_name), c = r.cost_per_booking == null ? null : num(r.cost_per_booking), ok = tg && c != null ? c <= tg : null;
-    var roas = r.roas == null ? "—" : ltr(num(r.roas).toFixed(1) + "×");
+    var roas = roasTxt(r.roas);
     var money = function (v) { return v == null ? "—" : fmtMoney(v); };
     var facts = function (list) { return '<dl class="mxc-facts mx-facts">' + list.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + f[1] + "</dd></div>"; }).join("") + "</dl>"; };
     return '<dl class="mxc-mini"><div><dt>الصرف</dt><dd>' + fmtMoney(r.spend) + "</dd></div><div><dt>الحجوزات</dt><dd>" + fmtN(r.booked_leads) + "</dd></div><div><dt>العائد</dt><dd>" + roas + "</dd></div></dl>" +
@@ -129,9 +138,10 @@
         ["الصفحة", esc(brandName(r.brand) || "—")], ["الصرف", fmtMoney(r.spend)], ["ليدز", fmtN(r.attributed_leads)], ["ماسنجر", fmtN(r.msg_started)], ["فورم", fmtN(r.form_leads)],
         ["تكلفة الليد", money(r.cost_per_lead)], ["حجوزات", fmtN(r.booked_leads)], ["حضر", fmtN(r.attended_leads)], ["تكلفة الحضور", money(r.cost_per_attended)],
         ["الإيراد", fmtMoney(r.revenue)], ["العائد", roas]]) + "</div>" +
-      '<div class="mxc-grp"><h4>تكلفة الحجز مقابل الهدف</h4>' + facts([["تكلفة الحجز", money(c)], ["الهدف", tg ? fmtMoney(tg) : "مفيش هدف للحملة دي"],
-        ["الحالة", ok == null ? "—" : '<span class="roi-chip ' + (ok ? "ok" : "bad") + '">' + (ok ? "داخل الهدف" : "فوق الهدف") + "</span>"]]) + "</div>";
+      '<div class="mxc-grp"><h4>تكلفة الحجز مقابل الهدف</h4>' + (moneyHidden() ? MONEY_ONLY : facts([["تكلفة الحجز", money(c)], ["الهدف", tg ? fmtMoney(tg) : "مفيش هدف للحملة دي"],
+        ["الحالة", ok == null ? "—" : '<span class="roi-chip ' + (ok ? "ok" : "bad") + '">' + (ok ? "داخل الهدف" : "فوق الهدف") + "</span>"]])) + "</div>";
   }
+  function byBooked(a, b) { return num(b.booked_leads) - num(a.booked_leads) || num(b.attributed_leads) - num(a.attributed_leads); }
   function byRoas(a, b) { var x = a.roas == null ? -1 : num(a.roas), y = b.roas == null ? -1 : num(b.roas); return y - x || num(b.spend) - num(a.spend); }
 
   function html() {
@@ -141,18 +151,18 @@
     var rows = visibleRows(), t = totals(rows), empty = !rows.length || (t.spend === 0 && t.leads === 0);
     var limits = '<section class="mxc-card mxc-list roi-limits"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.gauge + '</span><div><h3>حدود الصرف</h3><p>الصرف الفعلي مقابل كل حد</p></div></div>' + limitsHtml() + "</section>";
     if (empty) {
-      return '<section class="mxc-card roi-tab">' + head + '<div class="roi-empty"><h4>لسه مفيش صرف على الإعلانات</h4><p>أول ما تفعّل حملة وتبدأ تصرف، الأرقام هتظهر هنا لوحدها (المزامنة كل يوم الساعة 6 الصبح).</p></div></section>' + limits;
+      return '<section class="mxc-card roi-tab">' + head + '<div class="roi-empty"><h4>' + (moneyHidden() ? "لسه مفيش ليدز من الإعلانات" : "لسه مفيش صرف على الإعلانات") + '</h4><p>أول ما تفعّل حملة وتبدأ تصرف، الأرقام هتظهر هنا لوحدها (المزامنة كل يوم الساعة 6 الصبح).</p></div></section>' + limits;
     }
     var out = '<section class="mxc-card roi-tab">' + head + '<dl class="roi-kpis">' +
       kpi("الصرف", fmtMoney(t.spend), "من " + fmtN(rows.length) + " حملة") +
       kpi("الليدز", fmtN(t.leads), fmtN(t.msg) + " ماسنجر · " + fmtN(t.form) + " فورم") +
       kpi("الحجوزات", fmtN(t.booked), (t.leads ? Math.round(100 * t.booked / t.leads) + "% من الليدز" : "—") + " · حضر " + fmtN(t.attended)) +
       kpi("تكلفة الحجز", t.cpb == null ? "—" : fmtMoney(Math.round(t.cpb * 100) / 100), t.cpa == null ? "تكلفة الحضور —" : "تكلفة الحضور " + fmtMoney(Math.round(t.cpa * 100) / 100), "hero") +
-      kpi("العائد على الصرف", t.roas == null ? "—" : ltr(t.roas.toFixed(1) + "×"), "إيراد " + fmtMoney(t.revenue), "roas") + "</dl></section>";
+      kpi("العائد على الصرف", roasTxt(t.roas), "إيراد " + fmtMoney(t.revenue), "roas") + "</dl></section>";
     out += '<div class="mxc-two">' + limits +
       '<section class="mxc-card mxc-list roi-status"><div class="mxc-lc-h"><span class="mxc-halo green">' + ICON.flag + '</span><div><h3>ملخص الحالة</h3><p>تكلفة الحجز مقابل هدف كل حملة</p></div></div>' + summaryHtml(rows) + "</section></div>";
-    var top = rows.slice().sort(byRoas).slice(0, 5);
-    out += '<section class="mxc-card mxc-table-card roi-top"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.trophy + '</span><div><h3>أعلى 5 حملات في العائد</h3><p>' +
+    var top = rows.slice().sort(moneyHidden() ? byBooked : byRoas).slice(0, 5);
+    out += '<section class="mxc-card mxc-table-card roi-top"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.trophy + '</span><div><h3>' + (moneyHidden() ? "أعلى 5 حملات في الحجوزات" : "أعلى 5 حملات في العائد") + '</h3><p>' +
       (rows.length > 5 ? "الحملات الباقية في «كل الحملات»" : "كل الحملات في الفترة دي") + '</p></div></div><div class="roi-tbl">' + campHead() + top.map(function (r) { return campRow(r); }).join("") + "</div></section>";
     out += '<button type="button" class="mxc-card mxc-open-all" data-ma-roi-all><span class="mxc-halo">' + ICON.list + '</span><span class="grow"><b>كل الحملات (' + fmtN(rows.length) + ')</b><p>دوّر بالاسم أو الكود، رتّب، وافتح أي حملة تشوف أرقامها كلها</p></span><span class="mxc-btn soft">افتح ' + ICON.open + "</span></button>";
     return out;
@@ -173,8 +183,10 @@
     Promise.all([
       db.adsRoiByCampaign(r.from, r.to),
       db.adsActualLimitsStatus().catch(function () { return []; }),
-      (db.adsRoiTargets ? db.adsRoiTargets() : Promise.resolve(null)).catch(function () { return null; })
+      (db.adsRoiTargets ? db.adsRoiTargets() : Promise.resolve(null)).catch(function () { return null; }),
+      (typeof window.SSMPDAdsMoneyHidden !== "boolean" && state.scope == null && db.moneyScope ? db.moneyScope() : Promise.resolve(null)).catch(function () { return null; })
     ]).then(function (res) {
+      if (res[3] != null) { state.scope = String(res[3]); state.moneyHidden = state.scope !== "all"; }
       state.rows = res[0] || []; state.limits = res[1] || []; state.error = ""; state.loading = false;
       var t = res[2];
       state.targets = Object.assign({}, DEFAULT_TARGETS);
@@ -200,6 +212,6 @@
   function rows() { return visibleRows().slice(); }
   function labels() { return { period: labelOf(PERIODS, state.period), brand: labelOf(BRANDS, state.brand) }; }
 
-  window.SSMPDAdsRoi = { mount: mount, summary: summary, setPeriod: setPeriod, onPaint: null, rows: rows, labels: labels, campHead: campHead, campRow: campRow, campDetail: campDetail,
+  window.SSMPDAdsRoi = { mount: mount, moneyHidden: moneyHidden, summary: summary, setPeriod: setPeriod, onPaint: null, rows: rows, labels: labels, campHead: campHead, campRow: campRow, campDetail: campDetail,
     codeOf: codeOf, _html: html, _state: state, _totals: totals, _codeOf: codeOf, _targetOf: targetOf };
 })();
