@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2352,
-    "labels": 1729,
-    "files": 207,
-    "groups": 1830
+    "definitions": 2366,
+    "labels": 1743,
+    "files": 209,
+    "groups": 1844
   },
   "fields": [
     {
@@ -5744,6 +5744,126 @@
       "tab": "accounting",
       "article": "requests",
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "d1a905df527527ffc991caced22f0a262853cdcc39d1acc8fb2ed01f331e1b25"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "سبب التعديل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "19ca030b571bc20eff35a2893f8086ccb00afd0e48ec08b826b50b563e928e8a"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "تفضل رصيد للمريض (يستخدمها في زيارة جاية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "591a020a43423a5f662f087f73eba6e1c42daaaa3173d77e30d8b2ac410197fa"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "cb0d54697f9f829f5a4cd10cfae9694aff1d0a4492a4ec12fa7fd748d13ddf35"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "مثلاً 300 لو السعر الصح 300 بدل 600",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "6d1e79255149325d62462a06227195323d837c1ed6466f141af96587c543ca9c"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "قيمة التخفيض (ج)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "3bb65bf8432d12b551823ccacf3d1879910a6b89143bd1f20bf10ff4bd93d2b2"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الإيصال",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "30d7b582a4e7c28470dcf3aca014365be81ef9ee4f32c982ac3fc4c01fbf5553"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "المبلغ اللي المريض دفعه فعلاً (ج)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "5aa086664d8c1b35216a8e6cd4323544ed1dbabb8f6e3b782137479734421e8e"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "طريقة الدفع الصح",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "a521ac55a53543eda473a989a9222e5b46089a77f993873a5c6a453154aab42c"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "رقم العملية (فيزا / تحويل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "7f3089a39c41fc3178d2001f98662be4e9f3a5b7c35f7d52e406089746b48e34"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "المصدر الصح",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "6d1fafe995cbe7e2aa217ea40f004e92799b1c78d535b29f532b4fe788fba909"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "ملاحظتك (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "de42a0f3cf569b06d8607177de9ec20c36d1622da05d569b6b6b815386b619d8"
     },
     {
       "file": "finance-day-movements.js",
@@ -14327,6 +14447,26 @@
       "tab": "reception_services",
       "article": "finish-execute-collect",
       "text_sha256": "90b03f951d7baf9574ee463b77251c6de1e41232ce9e6c4e4fb8cb7733efee35"
+    },
+    {
+      "file": "reception-error-report.js",
+      "label": "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-error-report",
+      "text_sha256": "8c6794933b67dfe4dd0afd9fa6986a9b41dac160a8987d97ad55a65239d68e1a"
+    },
+    {
+      "file": "reception-error-report.js",
+      "label": "اكتب اللي حصل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-error-report",
+      "text_sha256": "89a3622ba5152dd62b106a5151636be8698ecd0260eb50ccf7c00cb6e69ae59a"
     },
     {
       "file": "reception-execute-all.js",

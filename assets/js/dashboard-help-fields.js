@@ -6593,6 +6593,174 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد",
+      "labels": [
+        "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد"
+      ],
+      "text": "مثال للسبب: اكتبي اللي اتأكدتي منه في الزيارة.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب التعديل (إجباري)",
+      "labels": [
+        "سبب التعديل (إجباري)"
+      ],
+      "text": "اكتبي ليه التعديل ده هو الصح (5 حروف على الأقل). السبب بيظهر للمدير المالي وهو بيعتمد، وبيتسجّل في السجل.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تفضل رصيد للمريض (يستخدمها في زيارة جاية)",
+      "labels": [
+        "تفضل رصيد للمريض (يستخدمها في زيارة جاية)"
+      ],
+      "text": "بعد الاعتماد الفلوس الزيادة بتبقى رصيد للمريض، يستخدمه في زيارة جاية من «استخدام رصيد سابق».",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)",
+      "labels": [
+        "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)"
+      ],
+      "text": "بعد الاعتماد البلاغ بيروح «الفلوس هترجع»، والاستقبال يرجّع الفلوس من «رجّعت فلوس لمريض»، وبعدها المحاسب يدوس «اترجعت للمريض».",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً 300 لو السعر الصح 300 بدل 600",
+      "labels": [
+        "مثلاً 300 لو السعر الصح 300 بدل 600"
+      ],
+      "text": "مثال: السعر المسجّل 600 والصح 300 ← التخفيض 300.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قيمة التخفيض (ج)",
+      "labels": [
+        "قيمة التخفيض (ج)"
+      ],
+      "text": "الفرق بين السعر المسجّل والسعر الصح. مثلاً الخدمة اتسجلت 600 والصح 300 ← اكتب 300. أتعاب الدكتور بتقل بنفس النسبة.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الإيصال",
+      "labels": [
+        "الإيصال"
+      ],
+      "text": "الإيصال اللي اتحصّل على الزيارة دي ومحتاج تصحيح. إيصال الباكج أو اللي عليه طلب مستني مش بيظهر.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ اللي المريض دفعه فعلاً (ج)",
+      "labels": [
+        "المبلغ اللي المريض دفعه فعلاً (ج)"
+      ],
+      "text": "المبلغ اللي المريض دفعه فعلاً. لو أقل من الإيصال، الباقي يفضل مطلوب على الزيارة والخزنة تقل؛ لو أكتر، الفرق يبقى للمريض.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "طريقة الدفع الصح",
+      "labels": [
+        "طريقة الدفع الصح"
+      ],
+      "text": "الطريقة اللي المريض دفع بيها فعلاً (كاش / فيزا / إنستا باي / محفظة / تحويل). لو الكاش اتغيّر، الخزنة بتتظبط بعد الاعتماد.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم العملية (فيزا / تحويل)",
+      "labels": [
+        "رقم العملية (فيزا / تحويل)"
+      ],
+      "text": "رقم إيصال الفيزا أو التحويل — مطلوب لو الطريقة الصح مش كاش.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المصدر الصح",
+      "labels": [
+        "المصدر الصح"
+      ],
+      "text": "المصدر اللي المريض جه منه فعلاً. بعد الاعتماد أتعاب الدكتور بتتحسب تاني على المصدر ده، والزيارة بتدخل في حساب المنصة آخر الشهر.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظتك (إجباري)",
+      "labels": [
+        "ملاحظتك (إجباري)"
+      ],
+      "text": "اكتب ملاحظتك على التعديل (3 حروف على الأقل) قبل «اعتماد» أو «رفض». الرفض بيرجّع البلاغ للمحاسب.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر باسم المريض أو رقم الملف أو الدكتور",
       "labels": [
         "دوّر باسم المريض أو رقم الملف أو الدكتور"
@@ -16204,6 +16372,32 @@
       ],
       "text": "اكتب ليه هتقفل الزيارة من غير ما الخدمات المستنية تتنفّذ (مثلاً المريض مشي). السبب ده بيتسجّل على إلغاء كل خدمة مستنية، وبعدها الزيارة بتتقفل. لو جلسة باكيدج اتلغت مش بتتخصم من الباكيدج ومفيش نسبة للدكتور.",
       "article": "finish-execute-collect",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»",
+      "labels": [
+        "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»"
+      ],
+      "text": "مثال للبلاغ: اكتب اللي غلط وإيه الصح.",
+      "article": "reception-error-report",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب اللي حصل (إجباري)",
+      "labels": [
+        "اكتب اللي حصل (إجباري)"
+      ],
+      "text": "اكتب الغلطة بالظبط (5 حروف على الأقل)، علشان الحسابات تعرف تصلّحها. البلاغ مش بيغيّر حاجة لوحده.",
+      "article": "reception-error-report",
       "tabs": [
         "reception_services"
       ],
@@ -26714,9 +26908,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2352,
-    "labels": 1729,
-    "files": 207,
-    "groups": 1830
+    "definitions": 2366,
+    "labels": 1743,
+    "files": 209,
+    "groups": 1844
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
