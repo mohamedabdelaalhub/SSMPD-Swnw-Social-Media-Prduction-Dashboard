@@ -30,7 +30,8 @@ const MIG='supabase/migrations/20261205450000_lab_one_visit.sql',RB='supabase/ro
  const later=(await cmd('book',{patient_id:patient,provider_id:provider,service_id:S('LATER-1'),starts_at:day+'T08:00Z'})).id;
  const appt=(await cmd('book',{patient_id:patient,provider_id:provider,service_id:S('CBC'),starts_at:day+'T09:00Z',same_day_ok:true})).id;
  let l=await X('add',{appointment_id:appt,items:[{service_id:S('URN')},{service_id:S('STL')}]});
- assert.deepEqual(l.rows.map(r=>[r.code,r.added,r.provider_id]),[['URN',false,provider],['STL',false,provider]]);
+ // both lines are added in one statement → same created_at; the list breaks the tie by id (random), so compare without order
+ assert.deepEqual(l.rows.map(r=>[r.code,r.added,r.provider_id]).sort((a,b)=>a[0]<b[0]?-1:1),[['STL',false,provider],['URN',false,provider]]);
  assert.equal((await q("select count(*)::int c from clinic_reception.appointments where workspace_id=$1 and patient_id=$2",[ws,patient]))[0].c,2,'no extra appointments');
  const visit=(await cmd('arrive',{id:appt})).id;
  let orders=await q("select s.code,o.status from clinic_reception.orders o join clinic_reception.services s on s.id=o.service_id where o.visit_id=$1 order by o.created_at,s.code",[visit]);
