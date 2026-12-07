@@ -1,0 +1,52 @@
+/* «تعديلات الحسابات» — «في غلطة» sheet (reception) + «بلاغات الغلطات» (accounts). Swnw Calm (docs/SWNW-CALM-STYLE.md),
+   mockup docs/ui-references/mockups/accounting-corrections.html. Scoped to .er-* / .cr-* only. */
+.er-sheet,.cr-modal{position:fixed;inset:0;z-index:1200;background:rgba(22,33,46,.32);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+@media (min-width:720px){.er-sheet,.cr-modal{align-items:center}}
+.er-box,.cr-box{background:#fff;border-radius:20px;box-shadow:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;display:grid;gap:12px;color:#16212E}
+.er-h,.cr-mh{display:flex;align-items:flex-start;gap:12px}.er-h>div,.cr-mh>div{flex:1;display:grid;gap:2px;min-width:0}
+.er-h b,.cr-mh b{font-size:16px}.er-h small,.cr-mh small{font-size:12px;color:#8A919C}
+.er-x,.cr-x{width:40px;height:40px;border-radius:12px;border:0;background:#F6F7F9;color:#4A5261;font-size:16px;cursor:pointer;flex:none}
+.er-l,.cr-l{font-size:13px;font-weight:700;color:#4A5261;display:grid;gap:6px}.er-l em,.cr-l em{font-style:normal;font-weight:400;font-size:11px;color:#B8410F}
+.er-chips{display:flex;flex-wrap:wrap;gap:8px}
+.er-chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#16212E;font:inherit;font-size:13px;cursor:pointer}
+.er-chip.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.er-in,.cr-in{width:100%;box-sizing:border-box;border:1px solid #E9ECF1;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;color:#16212E;background:#fff}
+.er-in:focus,.cr-in:focus{outline:0;border-color:#0F369D;box-shadow:0 0 0 3px #EEF2FB}
+.er-hint,.cr-hint{margin:0;font-size:12px;line-height:1.8;color:#4A5261;background:#EEF2FB;border-radius:14px;padding:10px 12px}
+.er-err,.cr-err{margin:0;font-size:13px;color:#D0402A}
+.er-foot,.cr-foot{display:flex;gap:8px;flex-wrap:wrap}
+.er-btn{height:40px;padding:0 18px;border-radius:12px;border:1px solid #E9ECF1;background:#fff;color:#16212E;font:inherit;font-weight:700;cursor:pointer}
+.er-btn.primary{flex:1;background:#0F369D;border-color:#0F369D;color:#fff}.er-btn[disabled]{background:#F1F3F6;border-color:#F1F3F6;color:#B8BDC6;cursor:not-allowed}
+.er-done{margin:0;font-size:14px;line-height:1.8}
+.er-mine{display:grid;gap:6px;border-top:1px solid #F1F3F6;padding-top:10px}.er-mine>b{font-size:13px}
+.er-mi{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:#4A5261}.er-mi small{flex-basis:100%;color:#8A919C}
+.er-st,.cr-st{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;background:#F6F7F9;color:#4A5261;white-space:nowrap}
+.er-st.is-warn,.cr-st.is-warn{background:#FEF1EB;color:#B8410F}.er-st.is-ok,.cr-st.is-ok{background:var(--c-positive-tint,#E0F6F8);color:var(--c-positive,#00B0BD)}
+/* accounts tab */
+.cr{display:grid;gap:16px}
+.cr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.cr-head h3{margin:0 0 4px}.cr-head small{color:#8A919C;font-size:12px}
+.cr-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.cr-tab{height:36px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#16212E;font:inherit;font-size:13px;cursor:pointer}
+.cr-tab.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.cr-q{width:100%;box-sizing:border-box;border:1px solid #E9ECF1;border-radius:12px;padding:10px 12px;font:inherit}
+.cr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.cr-row{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);padding:16px;display:grid;gap:6px;align-content:start;min-width:0}
+.cr-rh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cr-rh small{color:#8A919C;font-size:12px;margin-inline-start:auto}
+.cr-kind{font-size:12px;font-weight:700;color:#B8410F;background:#FEF1EB;border-radius:999px;padding:2px 10px}
+.cr-vl{font-size:14px}.cr-vl2,.cr-who,.cr-note{font-size:12px;color:#4A5261}.cr-owner{color:#B8410F}
+.cr-desc{margin:0;font-size:13px;line-height:1.7;color:#16212E}
+.cr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cr-imp{border:1px solid #E9ECF1;border-radius:14px;overflow:hidden}
+.cr-imp>div{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;font-size:13px;border-top:1px solid #F1F3F6}.cr-imp>div:first-child{border-top:0}
+.cr-imp span{color:#4A5261}.cr-imp .pos{color:var(--c-positive,#00B0BD)}.cr-imp .neg{color:#D0402A}
+.cr-warn{margin:0;font-size:12px;color:#B8410F;background:#FEF1EB;border-radius:12px;padding:8px 12px}
+.cr-fixes{display:grid;gap:8px}
+.cr-fix{display:flex;gap:10px;align-items:flex-start;border:1px solid #E9ECF1;border-radius:14px;padding:10px 12px;cursor:pointer}
+.cr-fix span{display:grid;gap:2px}.cr-fix small{font-size:12px;color:#8A919C}
+.cr-fix:has(input:checked){border-color:#0F369D;background:#EEF2FB}
+.cr-settle{border:1px solid #E9ECF1;border-radius:14px;padding:10px 12px;display:grid;gap:8px;margin:0}.cr-settle legend{font-size:13px;font-weight:700;padding:0 6px}
+.cr-settle label{font-size:13px;display:flex;gap:8px;align-items:center}
+.cr-tw{overflow-x:auto}.cr-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.cr-tbl th{text-align:right;font-size:12px;color:#8A919C;font-weight:400;padding:8px;border-bottom:1px solid #E9ECF1;white-space:nowrap}
+.cr-tbl td{padding:10px 8px;border-bottom:1px solid #F1F3F6;white-space:nowrap}
+.fv-report{width:100%}

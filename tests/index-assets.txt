@@ -1,4 +1,5 @@
 assets/css/accountant-workspace.css
+assets/css/accounting-corrections.css
 assets/css/accounting-shell.css
 assets/css/accounts-cards.css
 assets/css/admin-workspace.css
@@ -243,6 +244,7 @@ assets/js/finance/finance-cash.js
 assets/js/finance/finance-channels.js
 assets/js/finance/finance-contract-signature.js
 assets/js/finance/finance-controls.js
+assets/js/finance/finance-corrections.js
 assets/js/finance/finance-day-movements.js
 assets/js/finance/finance-doctor-accounts.js
 assets/js/finance/finance-doctor-dues.js
@@ -402,6 +404,7 @@ assets/js/reception/reception-doctor-payout.js
 assets/js/reception/reception-drawer-float.js
 assets/js/reception/reception-drawer.js
 assets/js/reception/reception-empty-visit.js
+assets/js/reception/reception-error-report.js
 assets/js/reception/reception-execute-all.js
 assets/js/reception/reception-fallback.js
 assets/js/reception/reception-family-legacy.js

@@ -210,7 +210,8 @@ function paintFix(m,id,b,x,again){var box=d.querySelector('[data-pa-box]');if(!b
  var TAG='<span class="pa-tag pa-tag-acc">بيروح للمدير المالي أو الإدارة</span>';
  var ch=[];
  if(rc.length){
-  ch.push({k:'amount',on:true,b:'المبلغ اللي اتحصّل اتكتب غلط',s:'كتبت في الإيصال رقم غير اللي المريض دفعه — شغال حتى من درج استلام فقط',tag:TAG});
+  var recOnly=!!(w.SSMPDErrorReport&&w.SSMPDErrorReport.receptionOnly());/* owner 1أ (2026-12-06): «مبلغ الإيصال» is the accounts' now */
+  if(!recOnly)ch.push({k:'amount',on:true,b:'المبلغ اللي اتحصّل اتكتب غلط',s:'كتبت في الإيصال رقم غير اللي المريض دفعه — شغال حتى من درج استلام فقط',tag:TAG});
   ch.push({k:'price',on:paid.length>0,b:'الخدمة اتسجلت غلط / بسعر غلط',s:paid.length?(canPay?'خدمة تانية أو سعر تاني — الفرق يرجع كاش أو يفضل رصيد':'خدمة تانية أو سعر تاني — الفرق يفضل رصيد للمريض'):'مفيش خدمة مدفوعة على الزيارة',tag:TAG});
   var why=!canPay?(x.my_shift_id?'مقفول: درجك استلام فقط':'مقفول: مفيش وردية مفتوحة ليك'):cr<=0?'مقفول: مفيش رصيد للمريض':'';
   ch.push({k:'refund',on:!why,b:'رجّعت فلوس لمريض',s:why?why+' — جرّب «الخدمة اتسجلت غلط»':'لحد رصيده '+money(cr)+' — من درجك',tag:why?'<span class="pa-tag">مقفول</span>':TAG});
@@ -222,12 +223,14 @@ function paintFix(m,id,b,x,again){var box=d.querySelector('[data-pa-box]');if(!b
   strip.map(function(t){return '<div class="pa-auto pa-auto-'+t[0]+'" data-pa-strip>'+esc(t[1])+'</div>';}).join('')+
   ch.map(function(o){return '<button type="button" class="pa-choice'+(o.on?'':' is-off')+'" data-pa-fix="'+o.k+'"'+(o.on?'':' aria-disabled="true"')+'><span class="pa-ct"><b>'+esc(o.b)+'</b><small>'+esc(o.s)+'</small></span>'+o.tag+'</button>';}).join('')+
   direct.map(function(o,i){return '<button type="button" class="pa-choice" data-pa-direct="'+i+'"><span class="pa-ct"><b>'+esc(o.b)+'</b><small>'+esc(o.s)+'</small></span><span class="pa-tag pa-tag-now">علطول</span></button>';}).join('')+
+  (w.SSMPDErrorReport&&m.a&&m.a.visit_id?'<button type="button" class="pa-choice" data-pa-report><span class="pa-ct"><b>في غلطة — بلّغ الحسابات</b><small>خدمة أو دوا أو سعر أو مصدر غلط — الحسابات تعدّل والمدير المالي يعتمد</small></span><span class="pa-tag pa-tag-acc">بلاغ</span></button>':'')+
   (!ch.length&&!direct.length?'<p class="pa-note">مفيش تصليح متاح على الزيارة دي دلوقتي.</p>':'')+
   (w.SSMPDFixVisit&&w.SSMPDFixVisit.openFor?'<button type="button" class="pa-small pa-all" data-pa-fvall>كل التصليحات — «في غلط في زيارة أو حساب مريض»</button>':'')+'</div>';
  wireWin(box,id);
  box.querySelectorAll('[data-pa-fix]').forEach(function(el){el.onclick=function(){var k=el.getAttribute('data-pa-fix'),o=ch.filter(function(z){return z.k===k;})[0];if(!o||!o.on)return;M.choose(k,x,c.workspace,again);};});
  box.querySelectorAll('[data-pa-direct]').forEach(function(el){el.onclick=function(){press(direct[+el.getAttribute('data-pa-direct')].x);};});
- var all=box.querySelector('[data-pa-fvall]');if(all)all.onclick=function(){close();w.SSMPDFixVisit.openFor(id);};}
+ var all=box.querySelector('[data-pa-fvall]');if(all)all.onclick=function(){close();w.SSMPDFixVisit.openFor(id);};
+ var rep=box.querySelector('[data-pa-report]');if(rep)rep.onclick=function(){close();w.SSMPDErrorReport.open(id,[m.a.patient_name,m.a.provider_name,m.a.service_name].filter(Boolean).join(' · '));};}
 
 /* «حجز / تسجيل»: the patient's own active package is chosen and shown next to the service (not under «خيارات متقدمة»); the field is moved, not copied. */
 function smartBooking(pid){var tries=0;(function look(){var f=null;d.querySelectorAll('.rx-modal form').forEach(function(x){if(x.elements&&x.elements.package_id)f=x;});
