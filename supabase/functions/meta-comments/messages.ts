@@ -10,7 +10,9 @@ import { isCoolingDown, startCooldown } from "./cooldown.ts";
 const LEAD_NAME_PLACEHOLDER = "عميل ماسنجر";
 const WINDOW_MS = 23.5 * 3600e3; // stay inside Meta's 24h standard messaging window
 
-export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean) {
+// agent = this page is handed to the WhatsApp agent (agent.mjs): sync only — no autopilot reply, flow, reminders or handoff review.
+export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false) {
+  if (agent) autopilot = false;
   if (!cfg?.facebook_page_id) return;
   const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id;
   for (const platform of ["messenger", "instagram"] as const) {
@@ -146,6 +148,7 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
       }
     }
   }
+  if (agent) return; // the WhatsApp agent answers this page's DMs
   await sendFlowReminders(db, brand, pageId, token, report).catch((e) => report.errors.push(`${brand} flow reminders: ${e?.message}`));
   await reviewHandoffs(db, brand, token, new Set([pageId, igId].filter(Boolean)), report).catch((e) => report.errors.push(`${brand} flow review: ${e?.message}`));
 }

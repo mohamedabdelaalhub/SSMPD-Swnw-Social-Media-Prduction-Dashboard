@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { decideReply, clinicInfo, withContact } from "./ai.ts";
 import { syncMessages, sendManualMessage, suggestMessage } from "./messages.ts";
+import { agentOn, messagesAutopilot, agentCommentDecision } from "./agent.mjs";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
 import { readFbThreads } from "./fb-comments.ts";
 import { gget, gpost } from "./graph.ts";
@@ -282,7 +283,7 @@ async function raiseAiAlert(db: any, text: string) {
 }
 // Autopilot: answer waiting comments directly (owner's decision). Complaints/emergencies get the fixed
 // templates and a red alert in the dashboard; spam is ignored.
-async function autopilotComments(db: any, report: any) {
+async function autopilotComments(db: any, report: any, agent: any = {}) {
   const since = new Date(Date.now() - 60 * 864e5).toISOString();
   const { data } = await db.from("social_comments").select("*").in("status", ["new", "drafted"]).eq("author_is_page", false)
     .is("parent_comment_id", null).gte("commented_at", since)
@@ -291,7 +292,8 @@ async function autopilotComments(db: any, report: any) {
   const info = await clinicInfo();
   let consecutive = 0, lastError = "";
   for (const c of data || []) {
-    const d = await safeDecide({ brand: c.brand, channel: "comment", text: c.message, post: await postContext(db, c), clinicInfo: info });
+    const d0 = await safeDecide({ brand: c.brand, channel: "comment", text: c.message, post: await postContext(db, c), clinicInfo: info });
+    const d: any = agentOn(agent, c.brand) ? agentCommentDecision(d0) : d0; // page handed to the WhatsApp agent → «كلّمنا في الرسايل»
     const now = new Date().toISOString();
     if (!d.ok) {
       // One bad comment must not block the queue: record why, skip it, try the next. 3 failures in a row = real outage.
@@ -315,6 +317,11 @@ async function autopilotComments(db: any, report: any) {
 async function autopilotSettings(db: any): Promise<{ comments: boolean; messages: boolean }> {
   const { data } = await db.from("social_settings").select("value").eq("key", "autopilot").maybeSingle();
   return { comments: data?.value?.comments !== false, messages: data?.value?.messages !== false };
+}
+// Pages handed to the WhatsApp agent (social_settings 'agent_messages', default false for both — see agent.mjs).
+async function agentSettings(db: any): Promise<any> {
+  const { data } = await db.from("social_settings").select("value").eq("key", "agent_messages").maybeSingle();
+  return data?.value || {};
 }
 // New comments get a suggestion ready before anyone opens the tab (a few per run to keep cost low).
 async function autoSuggest(db: any, report: any) {
@@ -351,6 +358,7 @@ async function runSync(db: any, report: any) {
   for (const c of cfgs || []) byBrand[c.brand] ||= [];
   for (const j of jobs || []) (byBrand[j.brand] ||= []).push(j);
   const auto = await autopilotSettings(db);
+  const agent = await agentSettings(db).catch(() => ({}));
   RUN_LOG = createRunLog(db);
   const t0 = Date.now(), over = () => Date.now() - t0 > RUN_BUDGET_MS;
   // The edge runtime cuts a run off after about a minute, so: (1) replies staff already approved go out first (cheap, also releases stuck
@@ -370,13 +378,13 @@ async function runSync(db: any, report: any) {
   // Replies to comments come BEFORE the heavy private-message sync: with the message sync first (~40 s) autoReply/autopilot were skipped every run.
   await budgeted("autoReply", () => autoReply(db, report));
   if (auto.comments) {
-    await budgeted("autopilotComments", () => autopilotComments(db, report));
+    await budgeted("autopilotComments", () => autopilotComments(db, report, agent));
     await budgeted("sendApproved (autopilot)", () => sendApproved(db, report)); // replies the autopilot just approved go out in this run
   }
   for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     const token = pageToken(brand);
-    if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, auto.messages));
+    if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand)));
   }
 }
 
