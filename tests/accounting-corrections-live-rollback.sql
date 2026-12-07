@@ -507,12 +507,26 @@ begin
   select id, user_id into fm, fm_u from public.admins where active and role = 'financial_manager' and user_id is not null order by created_at limit 1;
   select id, user_id into gm, gm_u from public.admins where active and role = 'general_manager' and user_id is not null order by created_at limit 1;
   -- a reception-ONLY login (no finance / management role, also via extra roles): checked with the real has_role under its own claims
-  for rec, rec_u in select a.id, a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null order by a.created_at loop
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role (and reception_only() under its own claims)
+  for rec, rec_u in select xr_a.id, xr_a.user_id from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                    where xr_e.admin_id = xr_a.id
+                      and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
     exit when clinic_reception.reception_only();
     rec := null; rec_u := null;
   end loop;
-  select id, user_id into cs, cs_u from public.admins where active and role = 'customer_service' and user_id is not null order by created_at limit 1;
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'customer_service', signed in, no privileged extra role
+  select xr_a.id, xr_a.user_id into cs, cs_u
+    from public.admins xr_a
+   where xr_a.active and xr_a.role = 'customer_service' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                    where xr_e.admin_id = xr_a.id
+                      and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id
+   limit 1;
   if ws is null or mar_u is null or own_u is null or fm_u is null or gm_u is null or rec_u is null then raise exception 'live workspace / Mariam / owner / FM / GM / reception account missing'; end if;
   insert into ac_result values ('00 owner override exists (owner approves > 30 days)', exists (select 1 from clinic_finance.owner_override o where o.admin_id = own), 'owner_override');
 
