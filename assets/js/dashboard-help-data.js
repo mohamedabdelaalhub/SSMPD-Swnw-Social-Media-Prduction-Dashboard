@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "h-02381bbfe17c",
+  "version": "h-97d57c93ebbb",
   "articles": [
     {
         "id": "statement-excel-export",
@@ -8407,6 +8407,12 @@ window.SSMPDHelpData={
       "article": "accounting-intermediate-treasury"
     },
     {
+      "match": "البند",
+      "title": "بند المصروف",
+      "text": "نوع المصروف اللي هيتقيّد عليه: كهربا، أو مية، أو غاز، أو نفايات، أو إيجار، أو مصاريف عمومية تانية (زي النت والتليفونات). الصرف بيحصل بعد الاعتماد.",
+      "article": "accounting-intermediate-treasury"
+    },
+    {
       "match": "رقم الإيصال / الكارت",
       "title": "رقم الإيصال",
       "text": "رقم إيصال الشحن أو رقم كارت العداد، علشان اللي بيعتمد يقدر يطابق الصرفة.",
@@ -8422,6 +8428,12 @@ window.SSMPDHelpData={
       "match": "المنصة|الشهر|المرجع (رقم الفاتورة / الإيصال)",
       "title": "سداد منصة",
       "text": "المنصة اللي هتتدفع لها (فيزيتا، كلينيدو، اكشف، كفارة وسلامتك)، والشهر اللي الفاتورة عنه، ورقم فاتورتهم أو إيصالهم. المبلغ مايعدّيش المستحق المعتمد من «مراجعة الفترة».",
+      "article": "accounting-intermediate-treasury"
+    },
+    {
+      "match": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "title": "البيان",
+      "text": "مثال للبيان: اكتب الصرفة دي إيه بالظبط علشان اللي بيعتمد يعرفها (شحن كارت الكهربا، فاتورة النت…).",
       "article": "accounting-intermediate-treasury"
     },
     {

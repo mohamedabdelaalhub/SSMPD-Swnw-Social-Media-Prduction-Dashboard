@@ -7986,7 +7986,39 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "البند",
+      "labels": [
+        "البند"
+      ],
+      "text": "اختر سطر المستند الأصلي الذي ستستلم أو تعالج كميته، مع مراجعة الصنف والمطلوب والمتبقي من نفس الطلب.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "labels": [
+        "مثلاً: شحن كارت الكهربا / فاتورة النت"
+      ],
+      "text": "مثال للبيان: اكتب الصرفة دي إيه بالظبط علشان اللي بيعتمد يعرفها (شحن كارت الكهربا، فاتورة النت…).",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8002,7 +8034,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8018,7 +8050,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -26630,9 +26662,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2346,
-    "labels": 1724,
+    "definitions": 2348,
+    "labels": 1725,
     "files": 206,
-    "groups": 1824
+    "groups": 1826
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
