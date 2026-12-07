@@ -8303,6 +8303,146 @@
       "reviewed": true
     },
     {
+      "title": "كاش لمندوب المنصة",
+      "labels": [
+        "كاش لمندوب المنصة"
+      ],
+      "text": "شروق سلّمت المبلغ كاش لمندوب المنصة — اكتبي اسمه ورقم إيصاله.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تحويل بنكي لحساب المنصة",
+      "labels": [
+        "تحويل بنكي لحساب المنصة"
+      ],
+      "text": "شروق حوّلت المبلغ من فلوس العهدة لحساب المنصة في البنك — اكتبي رقم التحويل.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ (ج)",
+      "labels": [
+        "المبلغ (ج)"
+      ],
+      "text": "المبلغ بالجنيه. في السداد: مش أكتر من اللي معاكي للمنصة والمستحق المعتمد بعد «مراجعة الفترة». في رجوع الزيادة: مش أكتر من اللي معاكي للمنصة.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: أحمد — إيصال 7781",
+      "labels": [
+        "مثلاً: أحمد — إيصال 7781"
+      ],
+      "text": "مثال: اسم المندوب ورقم إيصاله.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم المندوب ورقم إيصاله (إجباري)",
+      "labels": [
+        "اسم المندوب ورقم إيصاله (إجباري)"
+      ],
+      "text": "اسم مندوب المنصة اللي استلم الكاش ورقم الإيصال اللي ادّاه — أو رقم التحويل البنكي لو اخترتي «تحويل بنكي». بيتكتب على طلب السداد علشان المدير المالي يراجعه.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "labels": [
+        "مثلاً: خصم مراجعة الفترة / تصحيح مصدر"
+      ],
+      "text": "مثال للسبب.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "السبب (إجباري)",
+      "labels": [
+        "السبب (إجباري)"
+      ],
+      "text": "ليه الفلوس دي زيادة في العهدة: خصم في «مراجعة الفترة» أو تصحيح مصدر زيارة بعد التسليم.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخزينة (تحصيل — استلام فقط)",
+      "labels": [
+        "الخزينة (تحصيل — استلام فقط)"
+      ],
+      "text": "خزينة التحصيل (استلام فقط) اللي هتبقى عهدة المنصات. صاحبة العهدة بتفتح عليها وردية علشان تستلم وتدفع.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "صاحبة العهدة",
+      "labels": [
+        "صاحبة العهدة"
+      ],
+      "text": "الشخص اللي بيستلم نسبة المنصات من الأدراج ويدفع للمنصات (شروق شلتوت).",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "من يوم",
+      "labels": [
+        "من يوم"
+      ],
+      "text": "من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع للعهدة. اللي قبله ما بيتحسبش.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "القرار",
       "labels": [
         "القرار"
@@ -26908,9 +27048,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2366,
-    "labels": 1743,
-    "files": 209,
-    "groups": 1844
+    "definitions": 2376,
+    "labels": 1751,
+    "files": 210,
+    "groups": 1854
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

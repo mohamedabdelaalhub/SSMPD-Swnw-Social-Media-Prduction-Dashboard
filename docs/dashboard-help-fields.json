@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2366,
-    "labels": 1743,
-    "files": 209,
-    "groups": 1844
+    "definitions": 2376,
+    "labels": 1751,
+    "files": 210,
+    "groups": 1854
   },
   "fields": [
     {
@@ -7258,6 +7258,106 @@
       "tab": "accounting",
       "article": "masa-payments",
       "text_sha256": "955924e757c0d741792cebe65efc48be2beeb3789bb077d7426c431aa7286174"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "كاش لمندوب المنصة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "ff6d14c1ef6c8496e35cc5486d7a639d7d84767cf1a84007da29788c139b9774"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "تحويل بنكي لحساب المنصة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "c5a95572498bdf24ae5d1ae8b3f0ea2da56441ae2a6abe0ff0da062200e46e56"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "المبلغ (ج)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5f26f3d91aea3c17ddd4ea2df973e4c6fd2ea7f7ff02872a974d4d955ffc7363"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "مثلاً: أحمد — إيصال 7781",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "95f1ffa8c236a212152bd75348f2aa21b3413b3c7e4fe4083c790af067436080"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "اسم المندوب ورقم إيصاله (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "3d41c6990a2236fa89c4fb88b49542f73ef3ce8aa9f7f889a80688c7d7007922"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5105ee1900850bb5c0839cb923f154e020cbd935a5619d99aeb053e578bf9458"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "السبب (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "الخزينة (تحصيل — استلام فقط)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "15c49491475bb064c354ed442deb5f5ac84225cf2f83e9a4e4a7863aa7cee418"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "صاحبة العهدة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "bd39e83fbbd759e60f3bf33eed2e31a87eeeda2251b4e26df7908ee570b20ddd"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
     },
     {
       "file": "finance-reports.js",
