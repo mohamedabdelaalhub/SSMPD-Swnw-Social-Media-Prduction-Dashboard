@@ -1,0 +1,223 @@
+/* «✦ مساعد الاستقبال» (owner 2026-12-07 «موافق على شكل المساعد»; mockup docs/ui-references/mockups/reception-assistant.html).
+   The staff member writes (or says) what they want; the edge function reception-assistant answers with a PROPOSAL (nothing saved).
+   «سجّل» → public.clinic_reception_assistant('hold_book' | 'hold_collect') with the member's own token: a held booking (slot taken 15 min)
+   or a prepared collection (no money). «أكّد» (same member) makes it final; «إلغاء» drops it; 15 minutes without «أكّد» → released.
+   Shown on «الرئيسية», «الحجز والاستقبال», «الخزنة والتحصيل» for reception / accountant / customer service / general manager / super admin;
+   what is offered follows clinic_reception_assistant('can') (no button the server would refuse). Every record carries
+   «✦ أجراه Claude بالنيابة عن X — أكّده X». Pending bookings are marked on the day timeline (dashed purple). */
+(function (w, d) {
+  'use strict';
+  if (w.SSMPDReceptionAssistant) return;
+  var TABS = ['home', 'reception_services', 'booking_cash'];
+  var ROLES = ['reception', 'accountant', 'customer_service', 'general_manager', 'super_admin'];
+  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0;
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
+  function allowed() {
+    var a = admin(), R = w.SSMPDRoles;
+    if (!a) return false;
+    if (R && R.hasAnyRole) return R.hasAnyRole(a, ROLES);
+    return ROLES.indexOf(a.role) >= 0;
+  }
+  function currentTab() { var b = d.querySelector('.tab-btn.active'); return b ? b.getAttribute('data-tab') : null; }
+  function client() { return w.SSMPDDb && w.SSMPDDb.client; }
+  function uuid() { return (w.crypto && w.crypto.randomUUID) ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  function clock(iso) { return new Date(iso).toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }); }
+  function left(iso) { var s = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+  async function workspace() {
+    if (ws) return ws;
+    var list = w.SSMPDDb && w.SSMPDDb.receptionWorkspaces ? await w.SSMPDDb.receptionWorkspaces() : [];
+    var live = (list || []).filter(function (x) { return x.mode === 'live'; })[0];
+    if (!live) throw new Error('مساحة الاستقبال الفعلية مش متاحة لحسابك');
+    ws = live.id; return ws;
+  }
+  async function rpc(action, payload) {
+    var r = await client().rpc('clinic_reception_assistant', { p_workspace: await workspace(), p_action: action, p_payload: payload || {} });
+    if (r.error) throw new Error(r.error.message || 'حصلت مشكلة');
+    return r.data;
+  }
+
+  // ---------- shell ----------
+  function sync() {
+    var on = allowed() && TABS.indexOf(currentTab()) >= 0;
+    if (on && !fab) {
+      fab = d.createElement('button'); fab.type = 'button'; fab.className = 'rxa-fab'; fab.setAttribute('data-rxa-fab', '');
+      fab.innerHTML = '<span aria-hidden="true">✦</span> مساعد الاستقبال'; fab.onclick = open; d.body.appendChild(fab);
+    }
+    if (fab) fab.hidden = !on;
+    if (!on && panel && !panel.hidden) close();
+  }
+  function build() {
+    panel = d.createElement('section'); panel.className = 'rxa-panel'; panel.hidden = true;
+    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'مساعد الاستقبال'); panel.setAttribute('data-rxa-panel', '');
+    panel.innerHTML = '<header class="rxa-head"><button type="button" class="rxa-back" data-rxa-back aria-label="رجوع">→</button><b><span aria-hidden="true">✦</span> مساعد الاستقبال</b>'
+      + '<button type="button" class="rxa-x" data-rxa-close aria-label="قفل المساعد">✕</button></header>'
+      + '<p class="rxa-budget" data-rxa-budget hidden></p>'
+      + '<div class="rxa-log" data-rxa-log aria-live="polite"></div>'
+      + '<form class="rxa-in" data-rxa-form><input type="text" data-rxa-input maxlength="600" autocomplete="off" aria-label="اكتب طلبك للمساعد" placeholder="اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)">'
+      + '<button type="button" class="rxa-mic" data-rxa-mic aria-label="اتكلّم بدل الكتابة" hidden>🎤</button>'
+      + '<button type="submit" class="btn btn-primary rxa-send" data-rxa-send>ابعت</button></form>';
+    d.body.appendChild(panel);
+    log = panel.querySelector('[data-rxa-log]'); input = panel.querySelector('[data-rxa-input]');
+    panel.querySelector('[data-rxa-close]').onclick = close; panel.querySelector('[data-rxa-back]').onclick = close;
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    panel.querySelector('[data-rxa-form]').onsubmit = function (e) { e.preventDefault(); send(input.value); };
+    var SR = w.SpeechRecognition || w.webkitSpeechRecognition, mic = panel.querySelector('[data-rxa-mic]');
+    if (SR) {
+      mic.hidden = false;
+      mic.onclick = function () {
+        try {
+          var r = new SR(); r.lang = 'ar-EG'; r.interimResults = false; mic.classList.add('on');
+          r.onresult = function (ev) { input.value = (input.value ? input.value + ' ' : '') + ev.results[0][0].transcript; };
+          r.onend = function () { mic.classList.remove('on'); input.focus(); };
+          r.start();
+        } catch (_) { mic.classList.remove('on'); }
+      };
+    }
+  }
+  async function open() {
+    if (!panel) build();
+    panel.hidden = false; if (fab) fab.hidden = true; input.focus();
+    if (!log.childElementCount) {
+      say('bot', '<p>اكتب أو قول طلبك، وأنا أجهّز التفاصيل قبل ما يتسجّل أي حاجة.</p>');
+      try {
+        can = await rpc('can', {});
+        var ex = [can.book ? '«احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»' : null, can.collect ? '«حصّل من منى تجربة كاش»' : null].filter(Boolean);
+        say('bot', ex.length ? '<p class="rxa-note">مثلاً: ' + ex.map(esc).join(' أو ') + '</p>' : '<p class="rxa-note">حسابك مالوش صلاحية الحجز ولا التحصيل في الاستقبال.</p>');
+        await loadPending();
+        budget();
+      } catch (e) { say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); }
+    }
+  }
+  function close() { if (panel) panel.hidden = true; if (fab) fab.hidden = !(allowed() && TABS.indexOf(currentTab()) >= 0); if (fab && !fab.hidden) fab.focus(); }
+  function say(who, html) { var m = d.createElement('div'); m.className = 'rxa-msg ' + (who === 'me' ? 'rxa-me' : 'rxa-bot'); m.innerHTML = html; log.appendChild(m); log.scrollTop = log.scrollHeight; return m; }
+
+  // ---------- its own daily limit (owner «الحد 5 دولار»): today's spend for everyone, the super admin changes the limit ----------
+  async function budget(cap) {
+    var el = panel.querySelector('[data-rxa-budget]');
+    try {
+      var r = await client().rpc('clinic_reception_assistant_budget', { p_cap: cap == null ? null : cap });
+      if (r.error) throw new Error(r.error.message);
+      var b = r.data || {}, spent = Number(b.spent_usd || 0), lim = Number(b.cap_usd || 0);
+      el.hidden = false;
+      el.innerHTML = '<span>الحد اليومي: صرف <b dir="ltr">$' + spent.toFixed(2) + '</b> من <b dir="ltr">$' + lim.toFixed(2) + '</b></span>'
+        + (b.can_edit ? '<label class="rxa-cap">الحد اليومي بالدولار<input type="number" min="0" max="1000" step="0.5" data-rxa-cap value="' + lim + '"></label><button type="button" class="btn" data-rxa-cap-save>حفظ الحد</button>' : '');
+      el.classList.toggle('near', lim > 0 && spent >= 0.8 * lim);
+      var save = el.querySelector('[data-rxa-cap-save]');
+      if (save) save.onclick = function () { var v = Number(el.querySelector('[data-rxa-cap]').value); if (v >= 0 && v <= 1000) budget(v); };
+    } catch (e) { el.hidden = false; el.textContent = e.message; }
+  }
+
+  // ---------- conversation ----------
+  async function send(text, silent) {
+    text = String(text || '').trim();
+    if (busy || text.length < 3) return;
+    busy = true; if (!silent) { say('me', esc(text)); input.value = ''; }
+    lastMessage = text;
+    var wait = say('bot', '<p class="rxa-note">بجهّز التفاصيل…</p>');
+    try {
+      var r = await client().functions.invoke('reception-assistant', { body: { workspace_id: await workspace(), message: text } });
+      var p = r.data || {};
+      if (r.error && !p.message) { try { p = await r.error.context.json(); } catch (_) { p = { ok: false, message: 'حصلت مشكلة — جرّب تاني' }; } }
+      wait.remove(); budget();
+      if (!p.ok) { say('bot', '<p class="rxa-bad">' + esc(p.message || 'حصلت مشكلة') + '</p>'); return; }
+      proposal(p);
+    } catch (e) { wait.remove(); say('bot', '<p class="rxa-bad">' + esc(e.message || 'حصلت مشكلة') + '</p>'); }
+    finally { busy = false; }
+  }
+  function proposal(p) {
+    var h = '<p>' + esc(p.reply) + '</p>';
+    if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
+    if (p.warnings && p.warnings.length) h += p.warnings.map(function (x) { return '<p class="rxa-warn">⚠ ' + esc(x) + '</p>'; }).join('');
+    if (p.candidates && p.candidates.length) h += '<div class="rxa-pick">' + p.candidates.map(function (c, i) { return '<div><span><b>' + esc(c.name) + '</b><small>' + esc(c.file_no) + ' · <span dir="ltr">' + esc(c.phone) + '</span>' + (c.last_visit ? ' · آخر زيارة ' + esc(c.last_visit) : '') + '</small></span><button type="button" class="btn" data-rxa-cand="' + i + '">ده</button></div>'; }).join('') + '</div>';
+    if (p.alternatives && p.alternatives.length) h += '<div class="rxa-row">' + p.alternatives.map(function (a, i) { return '<button type="button" class="btn" data-rxa-alt="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>';
+    if (p.ready) h += '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-hold>سجّل</button><button type="button" class="btn" data-rxa-edit>عدّل</button></div>';
+    var m = say('bot', h), base = lastMessage;
+    m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true); }; });
+    m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true); }; });
+    var edit = m.querySelector('[data-rxa-edit]'); if (edit) edit.onclick = function () { input.value = base; input.focus(); };
+    var hold = m.querySelector('[data-rxa-hold]');
+    if (hold) hold.onclick = async function () {
+      hold.disabled = true;
+      try {
+        var payload = Object.assign({}, p.payload, { token: uuid(), summary: { bullets: p.bullets, warnings: p.warnings } });
+        var r = await rpc(p.action, payload);
+        m.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        say('bot', '<p>اتسجّل — راجع التفاصيل قبل التأكيد.</p>');
+        card(Object.assign({ summary: { bullets: p.bullets } }, r));
+      } catch (e) { hold.disabled = false; say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); }
+    };
+  }
+
+  // ---------- pending / confirmed cards ----------
+  function card(a) {
+    var me = admin() || {}, bullets = (a.summary && a.summary.bullets) || [];
+    var box = say('bot', ''); box.classList.add('rxa-card-wrap');
+    function render() {
+      var isBook = a.kind === 'book';
+      if (a.state === 'pending') {
+        box.innerHTML = '<div class="rxa-pend" data-rxa-pending="' + esc(a.id) + '"><p class="rxa-row"><span class="rxa-chip">✦ مستني تأكيد ' + esc(me.name || 'الموظف') + '</span>'
+          + '<span class="rxa-note">' + (isBook ? 'الميعاد محجوز لحد ' + clock(a.expires_at) + ' (باقي <b data-rxa-left>' + left(a.expires_at) + '</b>) وبعدها يتفك لوحده' : 'مفيش فلوس اتحركت لسه · باقي <b data-rxa-left>' + left(a.expires_at) + '</b>') + '</span></p>'
+          + (bullets.length ? '<ul class="rxa-list">' + bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + '</li>'; }).join('') + '</ul>' : '')
+          + (isBook ? '' : '<label class="rxa-ref">رقم المرجع / الإيصال<input type="text" data-rxa-ref maxlength="60" autocomplete="off" aria-label="رقم المرجع أو الإيصال للتحصيل"></label>')
+          + '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-confirm>' + (isBook ? 'أكّد الحجز' : 'أكّد التحصيل') + '</button>'
+          + '<button type="button" class="btn rxa-danger" data-rxa-cancel>إلغاء</button></div><p class="rxa-bad" data-rxa-err hidden></p></div>';
+        box.querySelector('[data-rxa-confirm]').onclick = function () { decide('confirm'); };
+        box.querySelector('[data-rxa-cancel]').onclick = function () { decide('cancel'); };
+      } else if (a.state === 'confirmed') {
+        box.innerHTML = '<div class="rxa-done"><p class="rxa-row"><span class="rxa-chip ok">✓ ' + (isBook ? 'حجز مؤكد' : 'تم التحصيل') + '</span></p>'
+          + '<p class="rxa-sign">✦ أجراه Claude بالنيابة عن ' + esc(a.requested_by_name || me.name || '') + ' — أكّده ' + esc(a.decided_by_name || me.name || '') + ' · ' + clock(a.decided_at || new Date().toISOString()) + '</p></div>';
+      } else {
+        box.innerHTML = '<div class="rxa-done off"><p>' + (a.state === 'expired' ? 'المهلة خلصت (15 دقيقة) واتلغى — اطلبه تاني لو لسه محتاجه.' : 'اتلغى.') + '</p></div>';
+      }
+      pending[a.id] = a; mark();
+    }
+    async function decide(what) {
+      var err = box.querySelector('[data-rxa-err]'), ref = box.querySelector('[data-rxa-ref]');
+      box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      try {
+        var r = await rpc(what, { id: a.id, reference: ref ? ref.value.trim() : undefined });
+        a.state = r.state; a.decided_at = new Date().toISOString(); a.decided_by_name = (admin() || {}).name;
+        if (r.message && r.state !== 'confirmed') a.state = r.state;
+        render();
+      } catch (e) {
+        box.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+        if (err) { err.hidden = false; err.textContent = e.message; }
+      }
+    }
+    render();
+    return box;
+  }
+  async function loadPending() {
+    var r = await rpc('list', {});
+    (r.actions || []).filter(function (a) { return a.state === 'pending' && a.requested_by === (admin() || {}).id; }).forEach(card);
+  }
+
+  // ---------- the day timeline: a held booking is dashed purple «✦ Claude — مستني تأكيد X» ----------
+  function mark() {
+    var me = admin() || {};
+    Object.keys(pending).forEach(function (id) {
+      var a = pending[id]; if (!a.appointment_id) return;
+      d.querySelectorAll('[data-tl-open="' + a.appointment_id + '"],[data-tl-card="' + a.appointment_id + '"]').forEach(function (el) {
+        var on = a.state === 'pending';
+        el.classList.toggle('rxa-held', on);
+        var tag = el.querySelector(':scope > .rxa-held-tag');
+        if (on && !tag) { tag = d.createElement('span'); tag.className = 'rxa-held-tag'; tag.textContent = '✦ Claude — مستني تأكيد ' + (a.requested_by_name || me.name || ''); el.appendChild(tag); }
+        if (!on && tag) tag.remove();
+      });
+    });
+  }
+  function tick() {
+    d.querySelectorAll('[data-rxa-left]').forEach(function (b) { var box = b.closest('[data-rxa-pending]'), a = box && pending[box.getAttribute('data-rxa-pending')]; if (a) b.textContent = left(a.expires_at); });
+    mark();
+  }
+
+  function start() {
+    sync(); timer = w.setInterval(tick, 1000);
+    var raf = 0; new MutationObserver(function () { if (raf) return; raf = w.requestAnimationFrame(function () { raf = 0; sync(); mark(); }); }).observe(d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+  w.SSMPDReceptionAssistant = { open: open, close: close, _proposal: function (p) { if (!panel) build(); proposal(p); }, _card: function (a) { if (!panel) build(); return card(a); } };
+})(window, document);
