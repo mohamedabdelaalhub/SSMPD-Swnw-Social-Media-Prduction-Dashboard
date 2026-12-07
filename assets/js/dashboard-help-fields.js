@@ -18364,6 +18364,58 @@
       "reviewed": true
     },
     {
+      "title": "اللايحة أو السبب لطلب شاملة",
+      "labels": [
+        "اللايحة أو السبب لطلب شاملة"
+      ],
+      "text": "اكتب اسم اللايحة اللي المريض بيتعامل بيها، أو سبب إن الخدمة تبقى «شاملة الأدوية والمستلزمات» للزيارة دي. الطلب بيروح للمدير المالي.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات",
+      "labels": [
+        "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات"
+      ],
+      "text": "اكتب اسم اللايحة اللي المريض بيتعامل بيها وإن الخدمة فيها شاملة الأدوية والمستلزمات.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر على خدمة في شاملة / غير شاملة",
+      "labels": [
+        "دوّر على خدمة في شاملة / غير شاملة"
+      ],
+      "text": "اكتب جزء من اسم الخدمة أو القسم علشان تلاقيها في قايمة «شاملة / غير شاملة».",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب اسم الخدمة أو القسم",
+      "labels": [
+        "اكتب اسم الخدمة أو القسم"
+      ],
+      "text": "اكتب جزء من اسم الخدمة أو اسم القسم، والقايمة بتتصفّى وانت بتكتب.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "أنا هحطه على موبايل المركز دلوقتي",
       "labels": [
         "أنا هحطه على موبايل المركز دلوقتي"
@@ -26662,9 +26714,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2348,
-    "labels": 1725,
-    "files": 206,
-    "groups": 1826
+    "definitions": 2352,
+    "labels": 1729,
+    "files": 207,
+    "groups": 1830
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
