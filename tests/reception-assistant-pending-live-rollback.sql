@@ -10,6 +10,7 @@
 --   C1 a plain accountant «سجّل» a collection on a real open invoice → no payment row, amount = the invoice due
 --   C2 the accountant «أكّد» (method bank, a dry-run reference) → a payment with the ✦ tag, due 0 — or the server's reason
 --   C3 the plain reception account cannot prepare a collection (no 'collect')
+--   K1 / K2 «can»: what each account may ask the assistant for (the screen shows only that)
 begin;
 set local lock_timeout = '5s';
 -- >>> BEGIN migration body <<<
@@ -146,6 +147,12 @@ begin
 end $$;
 revoke all on function clinic_reception.assistant_source_check(jsonb) from public, anon, authenticated;
 
+-- true when access(ws, action) lets this member through (it raises otherwise)
+create function clinic_reception.assistant_can(p_ws uuid, p_what text) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin perform clinic_reception.access(p_ws, p_what); return true; exception when others then return false; end $$;
+revoke all on function clinic_reception.assistant_can(uuid, text) from public, anon, authenticated;
+
 create function public.clinic_reception_assistant(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); a clinic_reception.assistant_actions%rowtype; bp jsonb; r jsonb; appt uuid; held uuid[];
@@ -249,6 +256,9 @@ begin
     return jsonb_build_object('id', a.id, 'kind', a.kind, 'state', case when p_action = 'confirm' then 'confirmed' else 'cancelled' end,
       'appointment_id', a.appointment_id, 'payment_id', a.payment_id);
 
+  elsif p_action = 'can' then  -- what this member may ask the assistant for (the screen shows only these)
+    return jsonb_build_object('book', clinic_reception.assistant_can(p_workspace, 'book'), 'collect', clinic_reception.assistant_can(p_workspace, 'collect'));
+
   elsif p_action = 'list' then
     perform clinic_reception.access(p_workspace, 'view');
     return jsonb_build_object('actions', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'state', x.state,
@@ -310,6 +320,8 @@ begin
 
   -- B0 / B1 as the reception account
   execute as_user using rec_uid;
+  r := public.clinic_reception_assistant(ws, 'can', '{}');
+  insert into dry values ('K1 can (reception)', 'book true, collect false', r::text, (r->>'book')::boolean and not (r->>'collect')::boolean);
   begin
     perform public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('booking', jsonb_build_object('patient_id', pat, 'provider_id', pr.provider_id, 'service_id', sv.id, 'starts_at', t)));
     insert into dry values ('B0 no source', 'refused source_required', 'accepted', false);
@@ -366,6 +378,8 @@ begin
     insert into dry values ('C1 collect', 'an open invoice + a plain accountant', 'none found — skipped', null); return;
   end if;
   execute as_user using acc_uid;
+  r := public.clinic_reception_assistant(ws, 'can', '{}');
+  insert into dry values ('K2 can (accountant)', 'collect true', r::text, (r->>'collect')::boolean);
   select count(*) into n from clinic_reception.payments where workspace_id = ws;
   begin
     h := public.clinic_reception_assistant(ws, 'hold_collect', jsonb_build_object('invoice_id', inv, 'method', 'bank', 'reference', 'ASST-DRY-' || substr(md5(random()::text), 1, 8)));
