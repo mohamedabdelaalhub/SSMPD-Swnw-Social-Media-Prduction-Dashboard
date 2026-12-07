@@ -29,21 +29,24 @@ const WS='11111111-1111-4111-8111-111111111111',O='00000000-0000-4000-8000-00000
   st={...st,request:{id:'q1',status:'approved'}};const r2=d.createElement('div');r2.innerHTML='<form><p>x</p></form>';d.body.appendChild(r2);await w.SSMPDSuppliesMode.attach(r2,{workspace:WS,data:{workspace:{mode:'live'}}},{id:O});await tick();
   assert.equal(r2.querySelector('[data-sm-mode]').textContent,'شاملة — موافقة المدير المالي ✓');
   st={...st,service_included:true,request:null};const r3=d.createElement('div');r3.innerHTML='<form><p>x</p></form>';d.body.appendChild(r3);await w.SSMPDSuppliesMode.attach(r3,{workspace:WS,data:{workspace:{mode:'live'}}},{id:O});await tick();
-  assert.equal(r3.querySelector('[data-sm-mode]').textContent,'شاملة الأدوية والمستلزمات');assert.equal(r3.querySelector('[data-sm-ask]'),null);}
+  assert.equal(r3.querySelector('[data-sm-mode]').textContent,'شاملة الأدوية والمستلزمات');assert.equal(r3.querySelector('[data-sm-ask]'),null);
+  st={...st,service_included:false,text_included:true,price_text:'جلسة نضارة (شامل المستلزمات)',can_request:false};const r4=d.createElement('div');r4.innerHTML='<form><p>x</p></form>';d.body.appendChild(r4);await w.SSMPDSuppliesMode.attach(r4,{workspace:WS,data:{workspace:{mode:'live'}}},{id:O});await tick();
+  assert.equal(r4.querySelector('[data-sm-mode]').textContent,'شاملة الأدوية والمستلزمات (من نص قايمة الأسعار)');assert.match(r4.textContent,/جلسة نضارة \(شامل المستلزمات\)/);assert.equal(r4.querySelector('[data-sm-ask]'),null);}
  // ---------- accountant: the accounts window ----------
  {const dom=new JSDOM('<!doctype html><html><body><div class="acc-tools"><button class="btn btn-primary" id="acc-add-service">+ إضافة خدمة</button></div></body></html>',{runScripts:'outside-only',pretendToBeVisual:true,url:'https://t.invalid/'});
-  const w=dom.window,d=w.document,calls=[];let rows=[{id:'s1',name:'جلسة هيدرافيشال',department:'جلدية',included:false,supplies:3},{id:'s2',name:'جلسة علاج طبيعي',department:'علاج طبيعي',included:true,supplies:1}];
+  const w=dom.window,d=w.document,calls=[];let rows=[{id:'s1',name:'جلسة هيدرافيشال',department:'جلدية',included:false,supplies:3},{id:'s2',name:'جلسة علاج طبيعي',department:'علاج طبيعي',included:true,supplies:1},{id:'s3',name:'اختبار حساسية',department:'جلدية',included:false,by_text:true,supplies:0}];
   w.SSMPDAuth={currentAdmin:{id:'a1',role:'accountant'}};
-  w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);if(a.p_action==='services')return Promise.resolve({data:{rows:JSON.parse(JSON.stringify(rows)),can_set:true,counts:{included:rows.filter(r=>r.included).length,not_included:rows.filter(r=>!r.included).length}}});
+  w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);if(a.p_action==='services')return Promise.resolve({data:{rows:JSON.parse(JSON.stringify(rows)),can_set:true,counts:{included:rows.filter(r=>r.included||r.by_text).length,not_included:rows.filter(r=>!(r.included||r.by_text)).length}}});
     if(a.p_action==='set'){rows=rows.map(r=>r.id===a.p_payload.service_id?{...r,included:a.p_payload.included}:r);return Promise.resolve({data:{ok:true}});}return Promise.resolve({data:{}});}}};
   w.eval(read('reception/reception-supplies-mode.js'));await tick();
   const open=d.querySelector('[data-sm-open]');assert.ok(open,'button next to «+ إضافة خدمة»');assert.equal(open.previousElementSibling.id,'acc-add-service');
   open.click();await tick();const m=d.querySelector('[data-sm-accounts]');assert.ok(m);
-  assert.match(m.textContent,/شاملة: 1/);assert.match(m.textContent,/غير شاملة: 1/);
+  assert.match(m.textContent,/شاملة: 2/);assert.match(m.textContent,/غير شاملة: 1/);
   const q=m.querySelector('[data-sm-q]');q.value='هيدرا';q.dispatchEvent(new w.Event('input'));assert.equal(m.querySelectorAll('[data-sm-svc]').length,1,'type-to-search');
   m.querySelector('[data-sm-toggle="s1"]').click();await tick(80);
   assert.deepEqual(calls.find(c=>c[1].p_action==='set')[1],{p_workspace:null,p_action:'set',p_payload:{service_id:'s1',included:true}});
-  q.value='';q.dispatchEvent(new w.Event('input'));assert.match(m.querySelector('[data-sm-svc="s1"]').textContent,/شاملة/);assert.match(m.textContent,/شاملة: 2/);
+  q.value='';q.dispatchEvent(new w.Event('input'));assert.match(m.querySelector('[data-sm-svc="s1"]').textContent,/شاملة/);assert.match(m.textContent,/شاملة: 3/);
+  assert.equal(m.querySelector('[data-sm-svc="s3"] [data-sm-state]').textContent,'شاملة (من نص قايمة سونو)');assert.equal(m.querySelector('[data-sm-toggle="s3"]'),null,'text decides: no manual button');
   m.querySelector('[data-sm-close]').click();assert.equal(d.querySelector('[data-sm-accounts]'),null,'✕');
   open.click();await tick();d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(d.querySelector('[data-sm-accounts]'),null,'Esc');
   // read only for others

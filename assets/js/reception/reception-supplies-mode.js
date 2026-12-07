@@ -40,7 +40,9 @@
   function stateHtml(st) {
     if (!st) return '<p class="sm-note">جاري التحميل…</p>';
     var rq = st.request, chip, note = '', btn = '';
-    if (st.service_included) { chip = '<span class="sm-chip sm-inc" data-sm-mode="service">شاملة الأدوية والمستلزمات</span>'; note = 'الخدمة دي معلّمة «شاملة» من الحسابات: الأصناف بتتصرف بالتكلفة والمريض بيدفع الخدمة بس.'; }
+    /* «من نص قايمة الأسعار» (د. دينا 2026-12-07, mig 20261206670000): the text of the visit's price list decides first */
+    if (st.text_included) { chip = '<span class="sm-chip sm-inc" data-sm-mode="text">شاملة الأدوية والمستلزمات (من نص قايمة الأسعار)</span>'; note = (st.price_text ? 'الخدمة في القايمة: «' + esc(st.price_text) + '». ' : '') + 'الأصناف بتتصرف بالتكلفة والمريض بيدفع الخدمة بس.'; }
+    else if (st.service_included) { chip = '<span class="sm-chip sm-inc" data-sm-mode="service">شاملة الأدوية والمستلزمات</span>'; note = 'الخدمة دي معلّمة «شاملة» من الحسابات: الأصناف بتتصرف بالتكلفة والمريض بيدفع الخدمة بس.'; }
     else if (rq && rq.status === 'approved') { chip = '<span class="sm-chip sm-inc" data-sm-mode="approved">شاملة — موافقة المدير المالي ✓</span>'; note = 'الزيارة دي بس: الأصناف بتتصرف بالتكلفة والمريض بيدفع الخدمة بس.'; }
     else if (rq && rq.status === 'pending') { chip = '<span class="sm-chip sm-wait" data-sm-mode="pending">مستني موافقة المدير المالي على «شاملة»</span>'; note = 'لحد ما يوافق، الخدمة بتتحاسب «غير شاملة» — الأصناف بسعر البيع.'; }
     else {
@@ -88,10 +90,10 @@
     return '<div class="sm-kpis"><span class="sm-kpi">شاملة: <b>' + (acc.counts.included || 0) + '</b></span><span class="sm-kpi">غير شاملة: <b>' + (acc.counts.not_included || 0) + '</b></span></div>' +
       (rows.length ? '<div class="sm-list">' + rows.map(function (r) {
         return '<div class="sm-item" data-sm-svc="' + esc(r.id) + '"><b>' + esc(r.name) + '<br><small>' + esc(r.department || '') + (r.supplies ? ' · ' + r.supplies + ' صنف في مكوناتها' : '') + '</small></b>' +
-          '<span class="sm-chip ' + (r.included ? 'sm-inc' : 'sm-bill') + '">' + (r.included ? 'شاملة' : 'غير شاملة') + '</span>' +
-          (acc.canSet ? '<button type="button" class="btn" data-sm-toggle="' + esc(r.id) + '" data-sm-to="' + (!r.included) + '">' + (r.included ? 'خليها غير شاملة' : 'علّمها شاملة') + '</button>' : '') + '</div>';
+          '<span class="sm-chip ' + (r.included || r.by_text ? 'sm-inc' : 'sm-bill') + '" data-sm-state="' + (r.by_text ? 'text' : r.included ? 'manual' : 'not') + '">' + (r.by_text ? 'شاملة (من نص قايمة سونو)' : r.included ? 'شاملة' : 'غير شاملة') + '</span>' +
+          (acc.canSet && !r.by_text ? '<button type="button" class="btn" data-sm-toggle="' + esc(r.id) + '" data-sm-to="' + (!r.included) + '">' + (r.included ? 'خليها غير شاملة' : 'علّمها شاملة') + '</button>' : '') + '</div>';
       }).join('') + '</div>' : '<p class="sm-note">مفيش خدمات بالاسم ده.</p>') +
-      '<p class="sm-note">الافتراضي «غير شاملة»: كل صنف ليه سعر بيع بيتحاسب على المريض. «شاملة»: الأصناف بالتكلفة والمريض بيدفع الخدمة بس، إلا الصنف المستثنى. ' +
+      '<p class="sm-note">الخدمة اللي اسمها في قايمة الأسعار فيه «شامل/شاملة المستلزمات أو الأدوية» بتبقى شاملة لوحدها (قايمة سونو هنا؛ وقايمة الشركة أو التأمين للزيارة اللي متسعّرة بيها). غير كده الافتراضي «غير شاملة»: كل صنف ليه سعر بيع بيتحاسب على المريض. «شاملة»: الأصناف بالتكلفة والمريض بيدفع الخدمة بس، إلا الصنف المستثنى. ' +
       (acc.canSet ? '' : 'التعليم للحسابات بس.') + '</p>';
   }
   function accDraw() {
