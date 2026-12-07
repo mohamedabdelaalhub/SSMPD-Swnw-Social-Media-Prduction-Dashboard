@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-assistant.js",
+  "after": "reception-supplies-mode.js"
+}
