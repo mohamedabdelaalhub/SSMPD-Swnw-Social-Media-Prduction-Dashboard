@@ -232,3 +232,10 @@ button.dm-r{width:100%;border:0;border-top:1px solid #eef1f6;background:#fff;fon
 .mcu-fh{display:flex;align-items:center;justify-content:space-between;gap:8px}.mcu-x{min-width:36px}
 .mcu-reasons{border:0;padding:0;margin:8px 0;display:flex;gap:10px;flex-wrap:wrap}.mcu-reasons legend{font-size:13px;color:#5B6676;margin-bottom:4px}
 .mcu-reasons label{display:inline-flex;align-items:center;gap:6px;border:1px solid #C5CDDB;border-radius:999px;padding:4px 12px;cursor:pointer}
+/* «مراجعة جرد الخزينة الرئيسية» window (2026-12-07) */
+.mc-rw-back{position:fixed;inset:0;z-index:1200;background:rgba(22,33,46,.32);display:flex;align-items:center;justify-content:center;padding:16px}
+.mc-rw{background:#fff;border-radius:20px;box-shadow:0 18px 40px rgba(22,33,46,.12);width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;display:grid;gap:12px;color:#16212E}
+.mc-rw-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.mc-rw-h b{font-size:16px}
+.mc-rw-what{margin:0;font-size:14px;line-height:1.9}.mc-rw-list{margin:0;padding-inline-start:18px;display:grid;gap:6px;font-size:13px;color:#4A5261;line-height:1.8}
+.mc-rw form{display:grid;gap:10px}.mc-rw label{display:grid;gap:6px;font-size:13px;font-weight:700}.mc-rw input{border:1px solid #E9ECF1;border-radius:12px;padding:10px 12px;font:inherit}
+.mc-rw-err{margin:0;color:#D0402A;font-size:13px;min-height:0}

@@ -33,8 +33,8 @@ const base={configured:true,register_id:'R',register:'الخزينة الرئي�
  answer.clinic_finance_main_count_status={...base,is_custodian:false,can_count:false,open_shift:{...base.open_shift,mine:false},overdue_reviews:1,pending:[{id:'P9',closed_at:old,counted:2400,expected:2500,mine:false,by:'محمود'}]};
  await M.mount(box,{onDone:()=>done++});assert.equal(box.querySelector('[data-mc-count]'),null,'reviewer has no count button');
  assert.ok(box.querySelector('.mc-fact.is-late'));assert.match(box.textContent,/1 من أكتر من 24 ساعة/);assert.ok(box.querySelector('.mc-p.is-late'));assert.match(box.querySelector('.mc-p').textContent,/فرق \u200e?-100.00/);
- box.querySelector('[data-mc-review="P9"]').click();const rf=box.querySelector('[data-mc-review-form]');rf.elements.note.value='مراجعة: نقص 100 اتحوّل لفروق الخزينة';answer.clinic_finance_review_shift='P9';
- rf.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();const rv=calls.filter(x=>x[0]==='clinic_finance_review_shift')[0][1];assert.equal(JSON.stringify([rv.p_shift,rv.p_note]),JSON.stringify(['P9','مراجعة: نقص 100 اتحوّل لفروق الخزينة']));assert.equal(done,3);
+ box.querySelector('[data-mc-review="P9"]').click();const rf=doc.querySelector('[data-mc-rw] [data-mc-review-form]');/* opens a window now (2026-12-07) */rf.elements.note.value='مراجعة: نقص 100 اتحوّل لفروق الخزينة';answer.clinic_finance_review_shift='P9';
+ rf.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();const rv=calls.filter(x=>x[0]==='clinic_finance_review_shift')[0][1];assert.equal(JSON.stringify([rv.p_shift,rv.p_note]),JSON.stringify(['P9','مراجعة: نقص 100 اتحوّل لفروق الخزينة']));assert.equal(done,3);assert.equal(doc.querySelector('[data-mc-rw]'),null,'window closes after saving');
  // staff without the right: nothing; failure: hidden
  answer.clinic_finance_main_count_status={...base,is_custodian:false,can_review:false,can_count:false};await M.mount(box,{});assert.equal(box.hidden,true);assert.equal(box.innerHTML,'');
  answer.clinic_finance_main_count_status=new Error('x');await M.mount(box,{});assert.equal(box.hidden,true);
