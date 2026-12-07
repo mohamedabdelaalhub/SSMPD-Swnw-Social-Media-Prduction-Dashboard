@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-vezeeta-sms.js",
+  "after": "website-requests.js"
+}

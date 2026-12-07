@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/masa-booking-source.js",
+  "after": "booking-actions.js"
+}

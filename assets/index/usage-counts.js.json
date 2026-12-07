@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/usage-counts.js",
+  "after": "usage-heatmap.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-permissions.js",
+  "after": "ui-titles.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-later-merge.js",
+  "after": "arrival-collect.js"
+}

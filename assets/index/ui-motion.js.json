@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/ui-motion.js",
+  "after": "toast.js"
+}

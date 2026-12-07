@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/fix-visit-money.js",
+  "after": "fix-visit.js"
+}

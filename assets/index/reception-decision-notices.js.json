@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-decision-notices.js",
+  "after": "reception-visit-supplies.js"
+}

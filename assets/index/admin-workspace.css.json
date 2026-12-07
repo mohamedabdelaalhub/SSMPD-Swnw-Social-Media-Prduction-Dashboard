@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/admin-workspace.css",
+  "after": "claude-controls.css"
+}

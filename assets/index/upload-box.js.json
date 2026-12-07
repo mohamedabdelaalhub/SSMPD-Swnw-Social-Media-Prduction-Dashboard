@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/upload-box.js",
+  "after": "count-check.js"
+}

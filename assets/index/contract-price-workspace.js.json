@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/contract-price-workspace.js",
+  "after": "service-search-picker.js"
+}

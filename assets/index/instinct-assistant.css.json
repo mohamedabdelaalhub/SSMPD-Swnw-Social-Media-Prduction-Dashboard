@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/instinct-assistant.css",
+  "after": "training-evaluation.css"
+}

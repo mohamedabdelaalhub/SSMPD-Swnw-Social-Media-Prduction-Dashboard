@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/schedule-history.js",
+  "after": "content-sources.js"
+}

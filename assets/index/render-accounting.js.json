@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/render-accounting.js",
+  "after": "finance-today.js"
+}

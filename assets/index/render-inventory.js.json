@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inventory/render-inventory.js",
+  "after": "inventory-fixed-price.js"
+}

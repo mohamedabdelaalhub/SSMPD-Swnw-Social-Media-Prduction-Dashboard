@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-shifts.js",
+  "after": "hr-shift-swaps.js"
+}

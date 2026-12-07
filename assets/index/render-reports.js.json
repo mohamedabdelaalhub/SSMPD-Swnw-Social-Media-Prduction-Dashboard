@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/management/render-reports.js",
+  "after": "multi-payment-note.js"
+}

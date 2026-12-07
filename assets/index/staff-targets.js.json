@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/management/staff-targets.js",
+  "after": "personal-home.js"
+}

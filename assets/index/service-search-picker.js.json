@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/service-search-picker.js",
+  "after": "price-list-governance.js"
+}

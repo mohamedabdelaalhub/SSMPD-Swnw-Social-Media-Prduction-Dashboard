@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-day-movements.js",
+  "after": "finance-shift-movements.js"
+}

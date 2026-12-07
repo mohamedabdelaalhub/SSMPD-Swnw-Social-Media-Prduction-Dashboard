@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/lab-link-review.js",
+  "after": "entity-claims.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-booking-discount.js",
+  "after": "reception-card-top.js"
+}

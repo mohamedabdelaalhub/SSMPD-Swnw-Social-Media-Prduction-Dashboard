@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-execute-all.js",
+  "after": "reception-collect-review.js"
+}

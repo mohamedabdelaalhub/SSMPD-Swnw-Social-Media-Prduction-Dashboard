@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/i18n.js",
+  "after": "i18n-dictionary.js"
+}

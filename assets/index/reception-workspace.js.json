@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-workspace.js",
+  "after": "doctor-grades.js"
+}

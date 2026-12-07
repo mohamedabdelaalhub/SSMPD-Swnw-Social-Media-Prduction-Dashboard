@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-phone-attendance.js",
+  "after": "hr-leave-return.js"
+}

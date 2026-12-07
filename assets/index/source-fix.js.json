@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/source-fix.js",
+  "after": "masa-booking-source.js"
+}

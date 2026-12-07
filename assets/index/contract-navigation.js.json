@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/contract-navigation.js",
+  "after": "hr-navigation.js"
+}

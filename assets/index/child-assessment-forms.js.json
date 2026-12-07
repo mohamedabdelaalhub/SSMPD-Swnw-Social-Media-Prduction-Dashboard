@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/child-assessment-forms.js",
+  "after": "render-archive.js"
+}

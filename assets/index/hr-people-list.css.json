@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/hr-people-list.css",
+  "after": "hr-nav-groups.css"
+}

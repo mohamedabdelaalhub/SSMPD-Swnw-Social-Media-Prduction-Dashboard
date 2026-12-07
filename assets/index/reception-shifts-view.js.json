@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-shifts-view.js",
+  "after": "reception-look.js"
+}

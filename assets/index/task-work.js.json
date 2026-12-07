@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/task-work.js",
+  "after": "render-accounting.js"
+}

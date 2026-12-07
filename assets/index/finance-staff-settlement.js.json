@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-staff-settlement.js",
+  "after": "hr-offboarding.js"
+}

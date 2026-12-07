@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/fix-visit.js",
+  "after": "reception-error-report.js"
+}

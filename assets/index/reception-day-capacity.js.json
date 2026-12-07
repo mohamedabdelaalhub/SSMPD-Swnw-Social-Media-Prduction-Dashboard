@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-day-capacity.js",
+  "after": "reception-manual-time.js"
+}

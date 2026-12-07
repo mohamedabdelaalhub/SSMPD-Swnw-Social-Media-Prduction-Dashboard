@@ -48,6 +48,12 @@ export function decide(files, indexLines, moduleFiles) {
     const m = /^assets\/js\/([a-z][a-z0-9-]*)\/[^/]+\.js$/.exec(f);
     if (m && keys.has(m[1])) { mods.add(m[1]); continue; }
     if (HELP_TEXT.test(f) || NEUTRAL.test(f) || f === 'index.html') continue;
+    // assets/index/<file name>.json (one line of index.html): counts for the module that owns that script / stylesheet
+    const ix = /^assets\/index\/([A-Za-z0-9._-]+\.(js|css))\.json$/.exec(f);
+    if (ix) {
+      const owner = [...keys].find(k => moduleFiles(k).some(n => n === ix[1] || stemOf(n) + '.css' === ix[1]));
+      if (owner) { mods.add(owner); continue; }
+    }
     const css = /^assets\/css\/([^/]+)\.css$/.exec(f);
     if (css) {
       const owner = [...keys].find(k => moduleFiles(k).some(n => stemOf(n) === css[1]));

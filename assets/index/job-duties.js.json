@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/job-duties.js",
+  "after": "job-duties-data.js"
+}

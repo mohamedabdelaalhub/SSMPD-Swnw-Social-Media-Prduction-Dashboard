@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inventory/inventory-workspace.js",
+  "after": "inventory-direct-invoice.js"
+}

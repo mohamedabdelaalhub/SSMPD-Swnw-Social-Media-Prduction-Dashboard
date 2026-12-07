@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-attendance-core.js",
+  "after": "center-master-review.js"
+}

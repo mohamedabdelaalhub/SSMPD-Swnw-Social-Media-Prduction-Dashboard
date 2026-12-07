@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-vezeeta-key.js",
+  "after": "render-admin.js"
+}

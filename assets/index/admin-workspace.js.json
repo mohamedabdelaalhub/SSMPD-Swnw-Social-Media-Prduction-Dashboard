@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/management/admin-workspace.js",
+  "after": "legal-docs.js"
+}

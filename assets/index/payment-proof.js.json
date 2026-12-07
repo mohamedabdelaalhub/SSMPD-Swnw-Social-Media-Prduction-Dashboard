@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/payment-proof.js",
+  "after": "finance-labels.js"
+}

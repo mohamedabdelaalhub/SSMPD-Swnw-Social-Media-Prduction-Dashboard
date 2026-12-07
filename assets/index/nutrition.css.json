@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/nutrition.css",
+  "after": "xlsx.full.min.js"
+}

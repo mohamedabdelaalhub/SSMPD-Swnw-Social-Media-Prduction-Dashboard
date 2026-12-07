@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/employee-performance.js",
+  "after": "staff-profile.js"
+}

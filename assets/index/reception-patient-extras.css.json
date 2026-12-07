@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/reception-patient-extras.css",
+  "after": "reception-same-patient.css"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/service-mapping-review.js",
+  "after": "price-import-reader.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/portal-visibility-controls.js",
+  "after": "patient-files-prewarm.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/design-expansion.js",
+  "after": "design-copy.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-overbook.js",
+  "after": "reception-patient-extras.js"
+}

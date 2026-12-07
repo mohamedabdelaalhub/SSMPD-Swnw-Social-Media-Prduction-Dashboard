@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/swnw-print.js",
+  "after": "render-metaads.js"
+}

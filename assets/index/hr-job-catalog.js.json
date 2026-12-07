@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-job-catalog.js",
+  "after": "hr-overtime.js"
+}

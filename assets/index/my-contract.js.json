@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/my-contract.js",
+  "after": "finance-contract-signature.js"
+}

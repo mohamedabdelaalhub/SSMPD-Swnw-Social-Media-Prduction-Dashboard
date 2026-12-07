@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-treasury.js",
+  "after": "booking-cash-view.js"
+}

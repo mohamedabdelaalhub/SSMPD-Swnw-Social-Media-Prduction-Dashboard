@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/patient-file-look.js",
+  "after": "child-assessment-forms.js"
+}

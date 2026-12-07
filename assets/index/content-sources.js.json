@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/content-sources.js",
+  "after": "before-after-content.js"
+}

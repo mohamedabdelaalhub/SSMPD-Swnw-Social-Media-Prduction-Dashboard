@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/render-production.js",
+  "after": "video-studio.js"
+}

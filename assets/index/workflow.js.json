@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/workflow.js",
+  "after": "learning-brief.js"
+}

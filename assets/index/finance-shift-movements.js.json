@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-shift-movements.js",
+  "after": "nav-state.js"
+}

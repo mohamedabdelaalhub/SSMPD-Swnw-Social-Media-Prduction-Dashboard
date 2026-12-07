@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/center-master-review.js",
+  "after": "hr-payroll-workspace.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/contracting-partnership-pdf.js",
+  "after": "contracting-partnership-letterhead.js"
+}

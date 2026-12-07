@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/days-cards.js",
+  "after": "schedule-history.js"
+}

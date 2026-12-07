@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-corrections.js",
+  "after": "finance-intermediate.js"
+}

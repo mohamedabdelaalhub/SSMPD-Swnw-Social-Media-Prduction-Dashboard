@@ -18,6 +18,7 @@
 - Every money or permission change needs a `tests/*-live-rollback.sql` (one transaction ending in `ROLLBACK`, containing every migration statement, run with real roles in the live workspace) and a rule-9 table in the PR body.
 - No patient names or phones in the repo, PRs or mockups. Use test data only.
 - Rule 2 / rule 6 (since 2026-12-04): never touch an existing `?v=`, the help `"version"` or `DATA_FILES`. New tags get `?v=1`. Stamps are computed after merge.
+- New script/stylesheet (since 2026-12-07): add ONE file `assets/index/<file name>.json` with `src` and `after` — never edit `index.html` or `tests/index-assets.txt` (generated; `docs/NO-MERGE-CONFLICTS.md` phase 4).
 
 ## 1. What is live
 

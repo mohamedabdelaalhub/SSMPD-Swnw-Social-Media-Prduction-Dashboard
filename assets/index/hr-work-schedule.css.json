@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/hr-work-schedule.css",
+  "after": "hr-phone-attendance.css"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-tax.js",
+  "after": "hr-insurance.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-mission.js",
+  "after": "hr-attendance-core.js"
+}

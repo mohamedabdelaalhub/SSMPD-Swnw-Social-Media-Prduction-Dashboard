@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/multi-payment-note.js",
+  "after": "render-org-legal.js"
+}

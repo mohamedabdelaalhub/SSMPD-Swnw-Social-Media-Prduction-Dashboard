@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-payroll-workspace.js",
+  "after": "price-name-review.js"
+}

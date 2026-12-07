@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/patient-files-prewarm.js",
+  "after": "patient-reception-visits.js"
+}

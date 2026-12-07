@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/reception-referrer.css",
+  "after": "reception-payer-kind.css"
+}

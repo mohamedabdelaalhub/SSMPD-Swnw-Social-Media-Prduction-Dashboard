@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/patient-invoice-print.js",
+  "after": "service-invoice-print.js"
+}

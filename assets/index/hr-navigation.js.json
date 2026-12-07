@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-navigation.js",
+  "after": "hr-people-list.js"
+}

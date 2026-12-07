@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/price-name-review.js",
+  "after": "contract-price-workspace.js"
+}

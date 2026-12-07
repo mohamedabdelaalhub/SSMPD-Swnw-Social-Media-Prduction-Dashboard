@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/render-patients.js",
+  "after": "icd11-picker.js"
+}

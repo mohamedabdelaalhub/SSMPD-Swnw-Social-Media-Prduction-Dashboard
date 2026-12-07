@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/peer-handover.js",
+  "after": "reception-arrived-collect.js"
+}
