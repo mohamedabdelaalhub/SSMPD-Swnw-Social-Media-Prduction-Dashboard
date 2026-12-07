@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2377,
-    "labels": 1752,
+    "definitions": 2385,
+    "labels": 1756,
     "files": 211,
-    "groups": 1854
+    "groups": 1859
   },
   "fields": [
     {
@@ -10007,6 +10007,86 @@
       "tab": "human_resources",
       "article": "hr-leave-early-return",
       "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "بحث في الأرشيف باسم الموظف أو كوده",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "628b96836c5200b8f2b55eb068283f09e899db9c7fe1d215257c9a3a002f553e"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "دوّر باسم الموظف أو كوده",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "e077f5cddf93312cafc13c1623ff5e2271a012884bd8bfc7d14cdf6278db32da"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "الموظف في الأرشيف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "b3aa4902cff61b776a7741e14b71664005c2dc6604741dec5e21995eb8086750"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "الموظف",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "payroll",
+      "text_sha256": "0bebb1d1c5ab3b012283d97c05868f2efdf999e5577aad040d7d7e49bca4524c"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "نتيجة المحاولة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-phone-attendance-archive",
+      "text_sha256": "5753387eb1f435d7804c9a22babf0aab88512e7bae6d66779e81c15bafba245d"
+    },
+    {
+      "file": "hr-phone-attendance.js",
+      "label": "النتيجة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "indicators",
+      "text_sha256": "091242a245236510a2ae59c647ac21a4172c3278ac41f4791a128e8d681d5eaf"
     },
     {
       "file": "hr-presence.js",
