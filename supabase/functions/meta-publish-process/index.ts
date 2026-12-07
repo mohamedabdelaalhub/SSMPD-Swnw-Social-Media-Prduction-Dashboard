@@ -223,7 +223,58 @@ async function saveNow(admin: any, jobId: string, fields: Record<string, unknown
 // "meta-publish-assets") عشان يبقى عندنا رابط ثابت Meta تقدر تجيبه مباشرة
 // (Google Drive share links مش مضمونة تترجع bytes الصورة الخام لـfetch
 // خارجي). لو الفشل حصل، الـjob بيفشل برسالة واضحة — مفيش تخمين.
+// Network blips while copying the design (source fetch or the upload to our storage) must not fail a post for good
+// (main chat 2026-12-07: Dr. Dina reel job 6d2e6aeb failed on «فشل رفع الملف لـSupabase Storage: … connection reset» for a 3MB file).
+// A network-class error is retried here twice with a short backoff; if it still fails, the job goes back to the queue
+// (status pending, a few minutes later) up to UPLOAD_MAX_ATTEMPTS runs. A missing/broken source (HTTP 4xx, wrong type, empty
+// file) is never retried and keeps its final *_FETCH_ERROR.
+const UPLOAD_RETRY_DELAYS_MS = [500, 1500];
+const UPLOAD_MAX_ATTEMPTS = 4;
+const UPLOAD_REQUEUE_MINUTES = [2, 5, 10];
+let uploadSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+class TransientUploadError extends Error { transient = true; }
+// A source that answered 4xx is missing/forbidden: final, even if its body happens to mention «timeout».
+class SourceFetchError extends Error { transient = false; }
+function isTransientUploadError(e: unknown): boolean {
+  if (!e) return false;
+  if ((e as any).transient === true) return true;
+  if ((e as any).transient === false) return false;
+  const name = String((e as any).name || "");
+  const msg = String((e as any).message || e);
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  if (e instanceof TypeError && /fetch|network|connect|request/i.test(msg)) return true;
+  return /connection (reset|closed|refused)|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|EAI_AGAIN|socket hang up|SendRequest|error sending request|timed? ?out|network|fetch failed|HTTP (5\d\d|429)|status(Code)?:? ?(5\d\d|429)|Bad Gateway|Service Unavailable|Gateway Time-?out/i.test(msg);
+}
+async function withUploadRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (i >= UPLOAD_RETRY_DELAYS_MS.length || !isTransientUploadError(e)) throw e;
+      console.warn(JSON.stringify({ event: "asset_upload_retry", try: i + 1, error: String(e instanceof Error ? e.message : e).slice(0, 160) }));
+      await uploadSleep(UPLOAD_RETRY_DELAYS_MS[i]);
+    }
+  }
+}
+// The catch of a design copy: network-class → back to the queue (until UPLOAD_MAX_ATTEMPTS), anything else → failed as before.
+async function failOrRequeueAsset(admin: any, job: any, finalCode: string, e: unknown) {
+  const message = e instanceof Error ? e.message : String(e);
+  const attempt = job.attempt_count || 0;
+  if (isTransientUploadError(e) && attempt < UPLOAD_MAX_ATTEMPTS) {
+    const minutes = UPLOAD_REQUEUE_MINUTES[Math.min(Math.max(attempt - 1, 0), UPLOAD_REQUEUE_MINUTES.length - 1)];
+    await admin.from("meta_publish_jobs").update({
+      status: "pending", scheduled_at: new Date(Date.now() + minutes * 60_000).toISOString(),
+      error_code: "ASSET_UPLOAD_RETRY",
+      error_message: `النت قطع وإحنا بنجهّز الملف — هنحاول تاني بعد ${minutes} دقايق (محاولة ${attempt} من ${UPLOAD_MAX_ATTEMPTS}): ${message}`.slice(0, 500)
+    }).eq("id", job.id);
+    return;
+  }
+  await admin.from("meta_publish_jobs").update({ status: "failed", error_code: finalCode, error_message: message }).eq("id", job.id);
+}
+
 async function rehostImageToStorage(admin: ReturnType<typeof createClient>, jobId: string, sourceUrl: string, suffix = "", allowVideo = false): Promise<string> {
+  return await withUploadRetry(() => rehostOnce(admin, jobId, sourceUrl, suffix, allowVideo));
+}
+async function rehostOnce(admin: ReturnType<typeof createClient>, jobId: string, sourceUrl: string, suffix = "", allowVideo = false): Promise<string> {
   const driveId = googleDriveFileId(sourceUrl);
 
   let res: Response;
@@ -247,7 +298,8 @@ async function rehostImageToStorage(admin: ReturnType<typeof createClient>, jobI
 
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(
+    const Err = res.status >= 500 || res.status === 429 ? TransientUploadError : SourceFetchError;
+    throw new Err(
       `تعذّر تحميل ملف التصميم${driveId ? " من Google Drive بحساب الخدمة" : ""} (HTTP ${res.status})` +
       (body ? `: ${body.slice(0, 180)}` : "")
     );
@@ -493,7 +545,7 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
       const cover = (content as any).cover_settings?.cover_image_url;
       if (typeof cover === "string" && cover) { try { coverUrl = await rehostImageToStorage(admin, job.id, cover, "-cover"); } catch { coverUrl = null; } }
     } catch (e) {
-      await admin.from("meta_publish_jobs").update({ status: "failed", error_code: "VIDEO_FETCH_ERROR", error_message: e instanceof Error ? e.message : String(e) }).eq("id", job.id);
+      await failOrRequeueAsset(admin, job, "VIDEO_FETCH_ERROR", e);
       return;
     }
   } else if (content.content_format === "carousel") {
@@ -505,19 +557,14 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
     try {
       for (let i = 0; i < slides.length; i++) carouselUrls.push(await rehostImageToStorage(admin, job.id, slides[i], `_${i + 1}`));
     } catch (e) {
-      await admin.from("meta_publish_jobs").update({ status: "failed", error_code: "IMAGE_FETCH_ERROR", error_message: e instanceof Error ? e.message : String(e) }).eq("id", job.id);
+      await failOrRequeueAsset(admin, job, "IMAGE_FETCH_ERROR", e);
       return;
     }
   } else if (content.design_file_url) {
     try {
       imageUrl = await rehostImageToStorage(admin, job.id, content.design_file_url);
     } catch (e) {
-      const imageError = e instanceof Error ? e.message : String(e);
-      await admin.from("meta_publish_jobs").update({
-        status: "failed",
-        error_code: "IMAGE_FETCH_ERROR",
-        error_message: imageError
-      }).eq("id", job.id);
+      await failOrRequeueAsset(admin, job, "IMAGE_FETCH_ERROR", e);
       return;
     }
   }
