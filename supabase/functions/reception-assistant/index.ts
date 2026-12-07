@@ -53,6 +53,8 @@ Deno.serve(async (req) => {
   const snapRes = await user.rpc("clinic_reception_snapshot", { p_workspace: ws, p_from: cairoDay(now), p_to: to });
   if (snapRes.error) return json({ ok: false, reason: "error", message: snapRes.error.message || "مالكش صلاحية المساحة دي" }, 403);
 
+  const canRes = await user.rpc("clinic_reception_assistant", { p_workspace: ws, p_action: "can", p_payload: {} });
+  const can = (canRes.data as { book: boolean; collect: boolean }) || { book: false, collect: false };
   const { text, map } = redactMessage(message);
   const service = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const record = async (row: UsageRow) => {
@@ -64,7 +66,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return json({ ok: false, reason: "error", message: MESSAGES.error });
   try {
-    return json(propose(r.data, snapRes.data as Snapshot, map, String(meRes.data), now));
+    return json(propose(r.data, snapRes.data as Snapshot, map, String(meRes.data), now, can));
   } catch {
     return json({ ok: false, reason: "error", message: MESSAGES.error });
   }

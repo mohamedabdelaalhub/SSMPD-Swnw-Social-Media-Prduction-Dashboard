@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typ
 const dir='supabase/functions/reception-assistant/';
 for(const f of ['index.ts','logic.ts']){const src=fs.readFileSync(dir+f,'utf8');const ast=ts.createSourceFile(f,src,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TS);assert.equal(ast.parseDiagnostics.length,0,f+' parses');}
 const idx=fs.readFileSync(dir+'index.ts','utf8');
-assert(!/\.from\(|\.insert\(|\.update\(|\.delete\(|clinic_reception_assistant"/.test(idx),'index.ts writes nothing and never holds');
+assert(!/\.from\(|\.insert\(|\.update\(|\.delete\(|hold_|confirm/.test(idx),'index.ts writes nothing and never holds');assert(/p_action: "can"/.test(idx),'asks what the member may do');
 assert(/user\.rpc\("clinic_reception_snapshot"/.test(idx),'snapshot as the user');
 assert(idx.indexOf('staff_assistant_usage_take')<idx.indexOf('llmJson<'),'cap before the model');
 assert(/claudeModel: "claude-sonnet-5-5"/.test(idx),'Sonnet');assert(/redactMessage\(message\)/.test(idx)&&/input: text/.test(idx),'only the redacted text goes to the model');
@@ -74,5 +74,8 @@ assert.equal(p.bullets.find(b=>b.label==='الطريقة').assumed,true);
 p=P(ex({intent:'collect',patient_name:'منى تجربة'}),snap,{},'someone-else',now);assert(p.warnings.some(w=>/مفيش وردية مفتوحة باسمك/.test(w)));
 p=P(ex({intent:'collect',patient_name:'سارة مثال'}),snap,{},'me',now);assert.equal(p.candidates.length,2);
 p=P(ex({intent:'collect',patient_phone:'01122222740'}),snap,{},'me',now);assert.match(p.reply,/مفيش فاتورة مفتوحة/);
+// a member without collect / book is told so, nothing proposed
+p=P(ex({intent:'collect',patient_name:'منى تجربة'}),snap,{},'me',now,{book:true,collect:false});assert.equal(p.action,null);assert.match(p.reply,/مالوش صلاحية التحصيل/);
+p=P(ex({patient_name:'منى تجربة'}),snap,{},'me',now,{book:false,collect:false});assert.match(p.reply,/مالوش صلاحية الحجز/);
 Date.now=realNow;
 console.log('PASS reception-assistant edge: parses; writes nothing, snapshot as the user, cap before the model, Sonnet, redacted text only; proposal from the snapshot (patient / same-name list, doctor, service + price, consult assumed, free slot + nearest, source required, old invoice / supplies / doctor-not-there warnings), collection from the invoice (said ≠ due warned, never more), no-shift warning, payloads for hold_book / hold_collect.');

@@ -176,9 +176,12 @@ function lastVisit(snap: Snapshot, patient: string): string | null {
 }
 
 // ---- the proposal ----
-export function propose(raw: Extract, snap: Snapshot, map: Record<string, string>, me: string, now = new Date()): Proposal {
+export function propose(raw: Extract, snap: Snapshot, map: Record<string, string>, me: string, now = new Date(), can: { book: boolean; collect: boolean } = { book: true, collect: true }): Proposal {
   const ex: Extract = { ...raw, patient_phone: restore(raw.patient_phone, map), patient_file: restore(raw.patient_file, map) };
   const base: Proposal = { ok: true, kind: ex.intent, ready: false, reply: "", bullets: [], warnings: [], missing: [], candidates: [], alternatives: [], action: null, payload: null };
+  // what the server allows THIS member (clinic_reception_assistant 'can'): nothing the RPC would refuse is proposed
+  if (ex.intent === "collect" && !can.collect) return { ...base, reply: "الحساب ده مالوش صلاحية التحصيل — التحصيل من الخزنة أو الحسابات." };
+  if (ex.intent === "book" && !can.book) return { ...base, reply: "الحساب ده مالوش صلاحية الحجز." };
   if (ex.intent === "unknown") return { ...base, reply: "أقدر أساعدك في حجز ميعاد أو تحصيل فلوس من مريض. اكتب مثلاً: «احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»." };
 
   // patient
