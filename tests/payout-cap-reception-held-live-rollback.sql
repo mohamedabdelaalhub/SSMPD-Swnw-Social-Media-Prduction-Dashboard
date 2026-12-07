@@ -61,14 +61,14 @@ begin
   execute 'set local role authenticated';
   begin
     pid := public.clinic_finance_doctor_command('payout', jsonb_build_object('doctor_key', dina, 'gross', 2000, 'tax_pct', 0, 'withholding_pct', 0, 'withheld', 0, 'net', 2000,
-           'method', 'bank', 'reference', 'DRY-RUN-CAP-2000'), gen_random_uuid()); err := 'accepted';
+           'from', current_date - 30, 'to', current_date, 'method', 'bank', 'reference', 'DRY-RUN-CAP-2000'), gen_random_uuid()); err := 'accepted';
   exception when others then err := sqlerrm; end;
   reset role;
   insert into dry values ('C3 2,000 for Dr. Dina', 'refused «يتجاوز المستحق»', err, err like '%يتجاوز المستحق%');
   execute 'set local role authenticated';
   begin
     pid := public.clinic_finance_doctor_command('payout', jsonb_build_object('doctor_key', dina, 'gross', a, 'tax_pct', 0, 'withholding_pct', 0, 'withheld', 0, 'net', a,
-           'method', 'bank', 'reference', 'DRY-RUN-CAP-OK'), gen_random_uuid()); err := 'accepted';
+           'from', current_date - 30, 'to', current_date, 'method', 'bank', 'reference', 'DRY-RUN-CAP-OK'), gen_random_uuid()); err := 'accepted';
   exception when others then err := sqlerrm; end;
   reset role;
   insert into dry values ('C4 the new payable now (' || a || ') for Dr. Dina', 'accepted (rolled back)', err, case when err = 'accepted' then true when err like '%يتجاوز%' then false end);
