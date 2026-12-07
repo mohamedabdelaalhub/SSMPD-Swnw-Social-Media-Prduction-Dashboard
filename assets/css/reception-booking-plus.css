@@ -1,6 +1,8 @@
 /* «العدد» / «جلسة استكمال» / «لم يرد» — reception-booking-plus.js */
 .rbp-row{display:grid;grid-template-columns:1fr 132px;gap:12px;align-items:end}
 .rbp-row>.rx-combo-field{min-width:0}
+/* owner 2026-12-07: nothing but the service and its quantity shares the row; any other box inside it (e.g. «الخدمة تتحدد عند الحضور», which reception-service-later.js puts right before the service) spans the full row, so «الخدمة» keeps its full width under it instead of the 132px column */
+.rbp-row>:not(.rx-combo-field):not(.rbp-qty){grid-column:1/-1}
 .rx-modal .rbp-row{order:3;grid-column:1/-1}
 .rx-modal .rbp-row>.rx-c-svc{order:0;grid-column:auto}
 .rx-modal .rbp-total{order:3;grid-column:1/-1;color:#0F369D}
