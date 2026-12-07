@@ -497,7 +497,12 @@ begin
   select user_id into own_u from public.admins where id = own and active;
   select id, user_id into fm, fm_u from public.admins where active and role = 'financial_manager' and user_id is not null order by created_at limit 1;
   select id, user_id into gm, gm_u from public.admins where active and role = 'general_manager' and user_id is not null order by created_at limit 1;
-  select id, user_id into rec, rec_u from public.admins where active and role = 'reception' and user_id is not null order by created_at limit 1;
+  -- a reception-ONLY login (no finance / management role, also via extra roles): checked with the real has_role under its own claims
+  for rec, rec_u in select a.id, a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null order by a.created_at loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
+    exit when clinic_reception.reception_only();
+    rec := null; rec_u := null;
+  end loop;
   select id, user_id into cs, cs_u from public.admins where active and role = 'customer_service' and user_id is not null order by created_at limit 1;
   if ws is null or mar_u is null or own_u is null or fm_u is null or gm_u is null or rec_u is null then raise exception 'live workspace / Mariam / owner / FM / GM / reception account missing'; end if;
   insert into ac_result values ('00 owner override exists (owner approves > 30 days)', exists (select 1 from clinic_finance.owner_override o where o.admin_id = own), 'owner_override');
@@ -514,6 +519,12 @@ begin
      and not exists (select 1 from clinic_reception.requests q where q.subject_id = i.id and q.status in ('pending', 'approved'))
      and not exists (select 1 from clinic_reception.source_fixes sx where sx.appointment_id = a.id and sx.status = 'pending')
      and exists (select 1 from clinic_reception.allocations al join clinic_reception.payments pp on pp.id = al.payment_id where al.invoice_id = i.id and pp.package_id is null)
+
+     and not exists (select 1 from clinic_reception.requests q2 join clinic_reception.allocations al2 on al2.payment_id = q2.subject_id join clinic_reception.invoices i2 on i2.id = al2.invoice_id
+                       where i2.visit_id = v.id and q2.status = 'pending')
+     and not exists (select 1 from clinic_reception.requests q3 join clinic_reception.invoices i3 on i3.id = q3.subject_id where i3.visit_id = v.id and q3.status = 'pending')
+     and not exists (select 1 from clinic_reception.source_fixes sx2 where sx2.appointment_id = a.id and sx2.status = 'pending')
+     and not exists (select 1 from clinic_reception.requests q4 where q4.status = 'pending' and (q4.payload->>'visit_id' = v.id::text or q4.payload->>'appointment_id' = a.id::text))
    order by a.starts_at desc limit 1;
   select al.payment_id into payA from clinic_reception.allocations al join clinic_reception.payments pp on pp.id = al.payment_id where al.invoice_id = invA and pp.package_id is null limit 1;
   -- visit B: another executed visit (made 40 days old inside this transaction)
@@ -523,6 +534,11 @@ begin
    where a.workspace_id = ws and a.status = 'completed' and a.id <> apA and o.status = 'completed' and coalesce(i.payer_amount, 0) = 0 and i.amount >= 50
      and not exists (select 1 from clinic_reception.claims c where c.invoice_id = i.id)
      and not exists (select 1 from clinic_reception.requests q where q.subject_id = i.id and q.status in ('pending', 'approved'))
+     and not exists (select 1 from clinic_reception.requests q2 join clinic_reception.allocations al2 on al2.payment_id = q2.subject_id join clinic_reception.invoices i2 on i2.id = al2.invoice_id
+                       where i2.visit_id = v.id and q2.status = 'pending')
+     and not exists (select 1 from clinic_reception.requests q3 join clinic_reception.invoices i3 on i3.id = q3.subject_id where i3.visit_id = v.id and q3.status = 'pending')
+     and not exists (select 1 from clinic_reception.source_fixes sx2 where sx2.appointment_id = a.id and sx2.status = 'pending')
+     and not exists (select 1 from clinic_reception.requests q4 where q4.status = 'pending' and (q4.payload->>'visit_id' = v.id::text or q4.payload->>'appointment_id' = a.id::text))
    order by a.starts_at desc limit 1;
   if invA is null or invB is null then raise exception 'no suitable live visits for the check'; end if;
   insert into ac_result values ('00 fixtures', true, 'A ' || apA || ' fee ' || feeA || ' / B ' || apB);
@@ -552,6 +568,8 @@ begin
   begin
     perform public.clinic_reception_source_fix(ws, 'request', jsonb_build_object('appointment_id', apA, 'source', src, 'reason', 'تجربة'));
     insert into ac_result values ('04 reception source_fix refused', false, 'NOT refused');
+    delete from clinic_reception.audit where entity_id = apA and action = 'source_fix_requested';
+    delete from clinic_reception.source_fixes where appointment_id = apA and status = 'pending';
   exception when others then insert into ac_result values ('04 reception source_fix refused', sqlerrm like '%بقى من الحسابات%', sqlerrm); end;
   begin
     perform public.clinic_finance_corrections('list', '{}'::jsonb, null);
@@ -629,14 +647,16 @@ begin
 
   -- 15 older than 30 days: Mahmoud cannot approve, the owner can
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
-  r2 := (public.clinic_finance_corrections('report', jsonb_build_object('appointment_id', apB, 'kind', 'price', 'description', 'السعر غلط (تجربة)'), null)->>'id')::uuid;
+  begin r2 := (public.clinic_finance_corrections('report', jsonb_build_object('appointment_id', apB, 'kind', 'price', 'description', 'السعر غلط (تجربة)'), null)->>'id')::uuid;
+  exception when others then insert into ac_result values ('15a reception reports visit B', false, sqlerrm); end;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mar_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', mar_u::text, true);
   begin
     x := public.clinic_finance_corrections('prepare', jsonb_build_object('id', r2, 'correction', 'credit_note', 'subject_id', invB, 'amount', '10', 'reason', 'السعر الصح أقل 10', 'settle', 'credit'), null);
     insert into ac_result values ('15 > 30 days flagged for the owner', (x->>'needs_owner')::boolean and (select (payload->>'needs_owner')::boolean from clinic_reception.requests where id = (x->>'correction_id')::uuid), x::text);
   exception when others then insert into ac_result values ('15 > 30 days flagged for the owner', false, sqlerrm); end;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);
-  x := public.clinic_finance_corrections('list', '{"group":"pending"}'::jsonb, null);
+  begin x := public.clinic_finance_corrections('list', '{"group":"pending"}'::jsonb, null);
+  exception when others then insert into ac_result values ('16a Mahmoud list', false, sqlerrm); x := '{"rows":[]}'; end;
   begin
     perform public.clinic_finance_corrections('decide', jsonb_build_object('id', r2, 'approve', true, 'note', 'تجربة'), null);
     insert into ac_result values ('16 Mahmoud refused on > 30 days (and no button)', false, 'NOT refused');
@@ -650,10 +670,13 @@ begin
 
   -- 18 Mahmoud files a correction himself → he cannot approve it, the general manager can (source fix through the accounts)
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
-  r3 := (public.clinic_finance_corrections('report', jsonb_build_object('appointment_id', apA, 'kind', 'source', 'description', 'المصدر غلط (تجربة)'), null)->>'id')::uuid;
+  begin r3 := (public.clinic_finance_corrections('report', jsonb_build_object('appointment_id', apA, 'kind', 'source', 'description', 'المصدر غلط (تجربة)'), null)->>'id')::uuid;
+  exception when others then insert into ac_result values ('18a reception reports the source', false, sqlerrm); end;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);
-  x := public.clinic_finance_corrections('prepare', jsonb_build_object('id', r3, 'correction', 'source_fix', 'source', src, 'reason', 'المصدر الصح (تجربة)'), null);
-  y := public.clinic_finance_corrections('list', '{"group":"pending"}'::jsonb, null);
+  begin
+    x := public.clinic_finance_corrections('prepare', jsonb_build_object('id', r3, 'correction', 'source_fix', 'source', src, 'reason', 'المصدر الصح (تجربة)'), null);
+    y := public.clinic_finance_corrections('list', '{"group":"pending"}'::jsonb, null);
+  exception when others then insert into ac_result values ('18b Mahmoud files the source fix', false, sqlerrm); x := '{}'; y := '{"rows":[]}'; end;
   begin
     perform public.clinic_finance_corrections('decide', jsonb_build_object('id', r3, 'approve', true, 'note', 'تجربة'), null);
     insert into ac_result values ('18 Mahmoud cannot approve his own correction', false, 'NOT refused');
@@ -668,7 +691,8 @@ begin
 
   -- 20 rejected → back to Mariam; «مفيش غلطة» closes it; the log
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
-  r4 := (public.clinic_finance_corrections('report', jsonb_build_object('appointment_id', apB, 'kind', 'other', 'description', 'غلطة تانية (تجربة)'), null)->>'id')::uuid;
+  begin r4 := (public.clinic_finance_corrections('report', jsonb_build_object('appointment_id', apB, 'kind', 'other', 'description', 'غلطة تانية (تجربة)'), null)->>'id')::uuid;
+  exception when others then insert into ac_result values ('20a reception reports another', false, sqlerrm); end;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mar_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', mar_u::text, true);
   begin
     x := public.clinic_finance_corrections('prepare', jsonb_build_object('id', r4, 'correction', 'credit_note', 'subject_id', invB, 'amount', '5', 'reason', 'تجربة رفض', 'settle', 'credit'), null);
