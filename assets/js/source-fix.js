@@ -24,7 +24,8 @@
   function day(iso) { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
   function label(k) { var o = SOURCES.find(function (x) { return x[0] === k; }); return o ? o[1] : k; }
   function roles() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a) return []; return w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]; }
-  function allowed() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
+  /* owner 2026-12-06 (1أ, mig 20261206700000): a reception-only login no longer files «تصحيح المصدر» — it reports with «في غلطة» */
+  function allowed() { var r = roles(); if (w.SSMPDErrorReport && w.SSMPDErrorReport.receptionOnly()) return false; return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()); }
   function rpc(action, payload) {
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(new Error('تعذر الاتصال'));
