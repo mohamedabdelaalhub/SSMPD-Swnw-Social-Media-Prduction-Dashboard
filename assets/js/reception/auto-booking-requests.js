@@ -120,7 +120,7 @@
     var last = (l.transcript || []).filter(function (m) { return m.from === "customer"; }).pop();
     var when = l.starts_at ? new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(l.starts_at)) : "";
     return '<article class="ab-row ab-soc ' + esc(l.status) + '" data-ab-soc="' + esc(l.booking_request_id) + '"><div>' +
-      '<span class="ab-pay ab-ch">' + (l.channel === "instagram" ? "إنستجرام" : "ماسنجر") + '</span> <span class="ab-pay ab-st-' + esc(l.status) + '">' + esc(SOC[l.status] || l.status) + '</span><br>' +
+      '<span class="ab-pay ab-ch">' + (l.channel === "instagram" ? "إنستجرام" : "ماسنجر") + '</span> ' + (l.brand === "dr_dina" ? '<span class="ab-pay ab-ch">صفحة د. دينا</span> ' : "") + '<span class="ab-pay ab-st-' + esc(l.status) + '">' + esc(SOC[l.status] || l.status) + '</span><br>' +
       '<strong>' + esc(l.customer_name || "—") + '</strong> <span dir="ltr">' + esc(l.phone || "") + '</span>' + (l.for_whom && l.for_whom !== "self" ? ' <small>(الحجز ' + (l.for_whom === "child" ? "لطفل" : "لحد تاني") + ')</small>' : "") + '<br>' +
       esc(l.doctor || "") + (when ? ' — ' + esc(when) : "") + (l.booking_no ? ' · <span class="ab-no">رقم الحجز <b dir="ltr">' + esc(l.booking_no) + '</b></span>' : "") +
       (l.status === "waiting_reception" && l.reason ? '<br><small class="ab-why">' + esc(l.reason) + ' — كمّله من «الحجوزات التلقائية المحتاجة إجراء»</small>' : "") +

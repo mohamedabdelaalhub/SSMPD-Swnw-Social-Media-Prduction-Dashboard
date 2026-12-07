@@ -80,7 +80,7 @@ const MIG='supabase/migrations/20261207710000_social_booking_link.sql',RB='supab
  assert.equal((await svc({...base,booking_request_id:'req-2',official_booking_id:'M-77001',channel:'instagram',conversation_id:'ig:17800000000001'})).status,'cancelled');
 
  // 3) reception: list + «تمت المتابعة» once
- const list=(await staff('list')).links;assert.equal(list.length,3);
+ const list=(await staff('list')).links;assert.equal(list.length,3);assert(list.every(x=>x.brand==='sono'));
  const w3=list.find(x=>x.booking_request_id==='req-3');assert.deepEqual([w3.channel,w3.status,w3.conversation_id],['messenger','waiting_reception','fb:900000000000001']);
  assert(Math.abs(Date.parse(w3.window_ends_at)-(Date.parse(w3.last_customer_message_at)+86400000))<1000,'24-hour window');assert.equal(w3.transcript.length,20);
  assert.equal(list.find(x=>x.booking_request_id==='req-2').channel,'instagram');
@@ -90,10 +90,25 @@ const MIG='supabase/migrations/20261207710000_social_booking_link.sql',RB='supab
  assert.equal(+(await one(`select count(*) n from clinic_reception.audit where action='social_followed'`)).n,1);
  await db.exec('set role anon');await assert.rejects(()=>q(`select public.clinic_reception_social_links($1,'list','{}'::jsonb)`,[ws]),/permission denied/);await db.exec('reset role');
 
+ // 4) Dr. Dina's page books Dr. Dina only (owner 2026-12-07): another doctor → reception, never booked by itself (on the call and on late arrival)
+ const dina='00000000-0000-4000-8000-0000000000d2';await q(`insert into clinic_reception.providers values($1,$2,'د. دينا حسنى','تغذية',true)`,[dina,ws]);
+ await q(`insert into clinic_reception.external_bookings(source,external_id,provider_id,starts_at,customer_name) values('whatsapp','dina-1',$1,$2,'هالة واضح')`,[doc,tomorrow]);
+ r=await svc({...base,booking_request_id:'dina-1',customer_name:'هالة واضح',page_id:'351361291398271'});
+ assert.equal(r.status,'waiting_reception','another doctor from Dina\'s page waits');assert.equal(r.reason,'صفحة دينا لحجز د. دينا بس');assert.equal(r.appointment_id,null,'not booked by itself');
+ assert.equal((await one(`select review_kind k from clinic_reception.external_bookings where external_id='dina-1'`)).k,'doctor');
+ await q(`insert into clinic_reception.external_bookings(source,external_id,provider_id,starts_at,customer_name) values('whatsapp','dina-2',$1,$2,'رنا واضح')`,[dina,tomorrow]);
+ r=await svc({...base,booking_request_id:'dina-2',customer_name:'رنا واضح',channel:'instagram',conversation_id:'ig:17800000000009',brand:'dr_dina'});
+ assert.equal(r.status,'confirmed','Dr. Dina from her page is booked (ي/ى ignored)');
+ r=await svc({...base,booking_request_id:'dina-3',customer_name:'منى واضح',page_id:'17841468013973493'});assert.equal(r.status,'received');
+ await q(`insert into clinic_reception.external_bookings(source,external_id,provider_id,starts_at,customer_name) values('whatsapp','dina-3',$1,$2,'منى واضح')`,[doc,tomorrow]);
+ assert.deepEqual(Object.values(await one(`select state,reason from clinic_reception.external_bookings where external_id='dina-3'`)),['review','صفحة دينا لحجز د. دينا بس'],'late arrival guarded before the cron');
+ assert.equal((await svc({...base,booking_request_id:'dina-3',customer_name:'منى واضح'})).status,'waiting_reception','stays with reception on a later call');
+ assert.equal((await staff('list')).links.find(x=>x.booking_request_id==='dina-1').brand,'dr_dina');
+
  // rollback: links and functions go, the bookings stay
  await db.exec(fs.readFileSync(RB,'utf8'));
  assert.equal((await one(`select to_regclass('clinic_reception.social_booking_links') r`)).r,null);
- assert.equal(+(await one(`select count(*) n from clinic_reception.external_bookings`)).n,3,'bookings stay');
+ assert.equal(+(await one(`select count(*) n from clinic_reception.external_bookings`)).n,6,'bookings stay');
  await q(`insert into clinic_reception.external_bookings(source,external_id,customer_name) values('whatsapp','after-rb','x')`);
- console.log('PASS social booking link (mig 20261207710000): service role only, bad input answered, call before the booking arrives → received + attached by trigger, booked in the same call when auto-book is on (system account, claims restored) → confirmed + B-XXXXXX / Masa number + doctor + time, unclear → waiting_reception + reason, cancelled, one row per request (last 20 messages, text only, ≤1000), reception list (channel, 24h window, transcript) + «تمت المتابعة» once + audit, rollback keeps the bookings.');
+ console.log('PASS social booking link (mig 20261207710000): service role only, bad input answered, call before the booking arrives → received + attached by trigger, booked in the same call when auto-book is on (system account, claims restored) → confirmed + B-XXXXXX / Masa number + doctor + time, unclear → waiting_reception + reason, cancelled, one row per request (last 20 messages, text only, ≤1000), reception list (channel, 24h window, transcript) + «تمت المتابعة» once + audit, Dr. Dina page books Dr. Dina only (other doctor → reception, on the call and on late arrival), rollback keeps the bookings.');
 })().catch(e=>{console.error(e);process.exit(1);});

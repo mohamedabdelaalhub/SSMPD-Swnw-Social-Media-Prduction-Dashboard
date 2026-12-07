@@ -5,6 +5,8 @@
 --   L2 the same for the newest booking waiting for reception (review / needs_time), if any → 'waiting_reception' + reason
 --   R1 a PLAIN reception account lists the links (both rows, channel, 24-hour window); R2 «تمت المتابعة» saved once
 --   A0 authenticated cannot call the agent's RPC
+--   D0 INFO: which live doctor(s) count as د. دينا حسني (name match); D1 a booking from Dr. Dina's page (page_id) for ANOTHER doctor
+--      (a dry-run pending row, rolled back) → waiting_reception «صفحة دينا لحجز د. دينا بس», queue row moved to review (never booked by itself)
 begin;
 set local lock_timeout = '5s';
 -- >>> BEGIN migration body <<<
@@ -22,6 +24,9 @@ set local lock_timeout = '5s';
 --   anything unclear stays in the auto-book review for reception ('waiting_reception').
 --   public.clinic_reception_social_links  reception: list (badge ماسنجر / إنستجرام, status, the conversation, Meta's 24-hour window)
 --                                          and «تمت المتابعة».
+-- Dr. Dina's page (owner 2026-12-07 via main chat 7): bookings from her Messenger / Instagram page (page id 351361291398271 / Instagram
+-- 17841468013973493, or brand 'dr_dina') are for د. دينا حسني only — any other doctor is never confirmed by itself: it goes to the
+-- reception review «صفحة دينا لحجز د. دينا بس» (on the call, and when the booking reaches the queue later, before the cron books it).
 -- No message is sent from here; prices / discounts / medical words are the agent's rules. Rollback:
 -- supabase/rollbacks/20261207710000_social_booking_link.rollback.sql
 do $$ begin
@@ -38,6 +43,8 @@ create table clinic_reception.social_booking_links (
   customer_name text check (customer_name is null or length(customer_name) <= 180),
   phone text check (phone is null or length(phone) <= 40),
   for_whom text check (for_whom is null or for_whom in ('self', 'child', 'other')),
+  page_id text check (page_id is null or length(page_id) <= 40),
+  brand text check (brand is null or brand in ('sono', 'dr_dina')),
   transcript jsonb not null default '[]' check (jsonb_typeof(transcript) = 'array' and octet_length(transcript::text) <= 60000),
   last_customer_message_at timestamptz,
   external_booking_id uuid references clinic_reception.external_bookings(id),
@@ -60,13 +67,42 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.social_link_booking(text, text) from public, anon, authenticated;
 
+-- Dr. Dina's page books Dr. Dina only: true when the link comes from her page
+create function clinic_reception.social_is_dina_page(l clinic_reception.social_booking_links) returns boolean
+language sql immutable set search_path = pg_catalog, public as $$
+  select coalesce(l.brand = 'dr_dina', false) or coalesce(l.page_id in ('351361291398271', '17841468013973493'), false)
+$$;
+-- the doctor is د. دينا حسني (by name; ي / ى and the «د.» are ignored)
+create function clinic_reception.social_is_dina_doctor(p_provider uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce((select translate(p.name, 'ىأإآ', 'يااا') like '%دينا%حسني%' from clinic_reception.providers p where p.id = p_provider), false)
+$$;
+-- a waiting booking from Dr. Dina's page for another doctor goes to reception instead of being booked by itself
+create function clinic_reception.social_dina_guard(l clinic_reception.social_booking_links, p_eb uuid) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare b clinic_reception.external_bookings%rowtype;
+begin
+  if p_eb is null or not clinic_reception.social_is_dina_page(l) then return false; end if;
+  select * into b from clinic_reception.external_bookings where id = p_eb;
+  if not found or b.provider_id is null or clinic_reception.social_is_dina_doctor(b.provider_id) then return false; end if;
+  if b.state in ('pending', 'failed') then
+    update clinic_reception.external_bookings set state = 'review', review_kind = 'doctor', reason = 'صفحة دينا لحجز د. دينا بس', updated_at = now()
+     where id = p_eb;
+  end if;
+  return true;
+end $$;
+revoke all on function clinic_reception.social_dina_guard(clinic_reception.social_booking_links, uuid) from public, anon, authenticated;
+
 -- an external booking that arrives AFTER the agent's call finds its link (never blocks the queue)
 create function clinic_reception.social_link_on_booking() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
+declare l clinic_reception.social_booking_links%rowtype;
 begin
-  update clinic_reception.social_booking_links l set external_booking_id = new.id, updated_at = now()
-   where l.external_booking_id is null
-     and (l.booking_request_id = new.external_id or (l.official_booking_id is not null and l.official_booking_id in (new.official_booking_id, new.external_id)));
+  update clinic_reception.social_booking_links s set external_booking_id = new.id, updated_at = now()
+   where s.external_booking_id is null
+     and (s.booking_request_id = new.external_id or (s.official_booking_id is not null and s.official_booking_id in (new.official_booking_id, new.external_id)))
+  returning * into l;
+  if found then perform clinic_reception.social_dina_guard(l, new.id); end if;
   return new;
 exception when others then
   raise warning 'social link skipped: %', sqlerrm;
@@ -129,23 +165,26 @@ begin
       from jsonb_array_elements(tr) with ordinality as t(e, n)
      where jsonb_typeof(e) = 'object' order by n desc limit 20) z;
   insert into clinic_reception.social_booking_links as s (booking_request_id, channel, conversation_id, official_booking_id, customer_name, phone, for_whom,
-      transcript, last_customer_message_at)
+      transcript, last_customer_message_at, page_id, brand)
     values (req, ch, conv, nullif(btrim(coalesce(p->>'official_booking_id', '')), ''), left(nullif(btrim(coalesce(p->>'customer_name', '')), ''), 180),
             left(nullif(btrim(coalesce(p->>'phone', '')), ''), 40), case when p->>'for_whom' in ('self', 'child', 'other') then p->>'for_whom' end,
-            clean, nullif(p->>'last_customer_message_at', '')::timestamptz)
+            clean, nullif(p->>'last_customer_message_at', '')::timestamptz, left(nullif(btrim(coalesce(p->>'page_id', '')), ''), 40),
+            case when p->>'brand' in ('sono', 'dr_dina') then p->>'brand' end)
   on conflict (booking_request_id) do update set
     channel = excluded.channel, conversation_id = excluded.conversation_id,
     official_booking_id = coalesce(excluded.official_booking_id, s.official_booking_id),
     customer_name = coalesce(excluded.customer_name, s.customer_name), phone = coalesce(excluded.phone, s.phone),
     for_whom = coalesce(excluded.for_whom, s.for_whom),
     transcript = case when jsonb_array_length(excluded.transcript) > 0 then excluded.transcript else s.transcript end,
-    last_customer_message_at = greatest(excluded.last_customer_message_at, s.last_customer_message_at), updated_at = now()
+    last_customer_message_at = greatest(excluded.last_customer_message_at, s.last_customer_message_at),
+    page_id = coalesce(excluded.page_id, s.page_id), brand = coalesce(excluded.brand, s.brand), updated_at = now()
   returning * into l;
   eb := coalesce(l.external_booking_id, clinic_reception.social_link_booking(l.booking_request_id, l.official_booking_id));
   if eb is not null then
     update clinic_reception.social_booking_links set external_booking_id = eb where booking_request_id = req and external_booking_id is distinct from eb;
+    select * into l from clinic_reception.social_booking_links where booking_request_id = req;
     select state into st from clinic_reception.external_bookings where id = eb;
-    if st in ('pending', 'failed') then perform clinic_reception.social_book_now(eb); end if;
+    if not clinic_reception.social_dina_guard(l, eb) and st in ('pending', 'failed') then perform clinic_reception.social_book_now(eb); end if;
   end if;
   select * into l from clinic_reception.social_booking_links where booking_request_id = req;
   return jsonb_build_object('ok', true) || (clinic_reception.social_link_view(l) - 'state' - 'review_kind');
@@ -161,7 +200,7 @@ begin
   if p_action = 'list' then
     return jsonb_build_object('links', coalesce((select jsonb_agg(v order by (v->>'created_at') desc) from (
       select clinic_reception.social_link_view(l) || jsonb_build_object('booking_request_id', l.booking_request_id, 'channel', l.channel,
-               'conversation_id', l.conversation_id, 'customer_name', l.customer_name, 'phone', l.phone, 'for_whom', l.for_whom,
+               'conversation_id', l.conversation_id, 'brand', case when clinic_reception.social_is_dina_page(l) then 'dr_dina' else coalesce(l.brand, 'sono') end, 'customer_name', l.customer_name, 'phone', l.phone, 'for_whom', l.for_whom,
                'transcript', l.transcript, 'last_customer_message_at', l.last_customer_message_at,
                'window_ends_at', l.last_customer_message_at + interval '24 hours',
                'followed_up_at', l.followed_up_at, 'followed_up_by_name', fa.name, 'created_at', l.created_at) v
@@ -190,7 +229,7 @@ grant execute on function public.clinic_reception_social_links(uuid, text, jsonb
 create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
-declare ws uuid; rec_uid uuid; r jsonb; b record; c record; now_ text := now()::text;
+declare ws uuid; rec_uid uuid; r jsonb; b record; c record; now_ text := now()::text; other uuid; eb record;
   tr constant jsonb := '[{"from":"customer","text":"تجربة — dry run","at":"2026-12-07T10:00:00Z"}]';
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
@@ -225,6 +264,21 @@ begin
     reset role;
     insert into dry values ('L2 real booking waiting', 'waiting_reception + reason', concat_ws(' / ', r->>'status', r->>'reason' is not null), r->>'status' = 'waiting_reception');
   else insert into dry values ('L2 real booking waiting', 'a booking in review', 'none — skipped', null); end if;
+  -- D0 / D1: Dr. Dina's page books Dr. Dina only
+  insert into dry values ('D0 INFO د. دينا حسني', 'the doctor(s) matched by name', coalesce((select string_agg(p.name, ' · ') from clinic_reception.providers p
+     where p.workspace_id = ws and p.active and clinic_reception.social_is_dina_doctor(p.id)), '(none matched — check the name)'), null);
+  select p.id into other from clinic_reception.providers p where p.workspace_id = ws and p.active and not clinic_reception.social_is_dina_doctor(p.id) order by p.name limit 1;
+  if other is not null then
+    insert into clinic_reception.external_bookings(source, external_id, provider_id, day, starts_at, customer_name)
+      values ('whatsapp', 'DRY-DINA-' || md5(now_), other, (now() + interval '2 days')::date, now() + interval '2 days', 'تجربة');
+    set local role service_role;
+    r := public.clinic_reception_social_booking_link(jsonb_build_object('channel', 'messenger', 'conversation_id', 'fb:dry-run-dina', 'booking_request_id', 'DRY-DINA-' || md5(now_),
+           'page_id', '351361291398271', 'transcript', tr, 'last_customer_message_at', now()));
+    reset role;
+    select state, reason, appointment_id into eb from clinic_reception.external_bookings where external_id = 'DRY-DINA-' || md5(now_);
+    insert into dry values ('D1 Dina page → other doctor', 'waiting_reception / review / no appointment', concat_ws(' / ', r->>'status', eb.state, eb.appointment_id is null, r->>'reason'),
+                            r->>'status' = 'waiting_reception' and eb.state = 'review' and eb.appointment_id is null and r->>'reason' = 'صفحة دينا لحجز د. دينا بس');
+  else insert into dry values ('D1 Dina page → other doctor', 'another active doctor', 'none — skipped', null); end if;
   -- A0: not callable by a signed-in account
   if rec_uid is not null then
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true);
