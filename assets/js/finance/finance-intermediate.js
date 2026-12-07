@@ -9,7 +9,8 @@
      («اتبعت» only when the outbox row is 'sent'). Every window has ✕ (rule 10); the page has ← رجوع. */
 (function(w,d){'use strict';var prior=w.SSMPDFinanceControls;if(!prior||w.SSMPDFinanceIntermediate)return;
 var PLAT=[['vezeeta','فيزيتا'],['clinidu','كلينيدو'],['akshef','اكشف'],['kafaret','كفارة وسلامتك']];
-var KIND={doctor:'أطباء',electricity:'كهربا',platform:'منصات',general_expense:'مصروف عام',expense:'نثريات',refund:'استرداد'};
+var KIND={doctor:'أطباء',electricity:'كهربا',platform:'منصات',supplier:'موردين',general_expense:'مصروف',expense:'نثريات',refund:'استرداد'};
+var CAT=[['electricity','الكهرباء'],['water','المياه'],['gas','الغاز'],['waste','النفايات'],['rent','الإيجار'],['other','مصاريف عمومية أخرى (نت، تليفونات، …)']];
 var ST={pending:['مستني اعتماد','warn'],approved:['اتعتمد','ok'],rejected:['اترفض','bad'],accepted:['استلمت','ok'],cancelled:['اتلغى','bad'],confirmed:['اتأكد','ok'],not_received:['ما وصلش','bad']};
 var WA={sent:['اتبعت على الواتساب','ok'],queued:['في الطابور — لسه ما اتبعتش','warn'],leased:['الوكيل بيبعته دلوقتي','warn'],failed:['ما اتبعتش','bad'],window_closed:['ما اتبعتش — محتاج قالب معتمد','bad'],unknown:['حالة الواتساب مش معروفة','warn']};
 var state={data:null,cache:null};
@@ -25,7 +26,7 @@ function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Africa/
 function st(s){var b=ST[s]||[s,'warn'];return '<span class="int-st is-'+b[1]+'">'+esc(b[0])+'</span>';}
 function goTab(id){var b=d.querySelector('[data-fc-tab="'+id+'"]');if(b){b.click();return true;}return false;}
 function tile(label,val,sub){return '<div class="int-tile"><small>'+esc(label)+'</small><b dir="ltr">'+val+'</b><span>'+sub+'</span></div>';}
-function html(s){var me=s.me||{},wk=s.week||{},sh=s.shift,cashier=!!(me.cashier&&sh&&sh.mine),paid=(+wk.doctors||0)+(+wk.electricity||0)+(+wk.platforms||0);
+function html(s){var me=s.me||{},wk=s.week||{},sh=s.shift,cashier=!!(me.cashier&&sh&&sh.mine),paid=(+wk.doctors||0)+(+wk.electricity||0)+(+wk.platforms||0)+(+wk.suppliers||0)+(+wk.other_paid||0);
  var h='<div class="int" data-int-ready><div class="int-head"><div><h3>'+esc((s.register||{}).name||'الخزينة الوسيطة')+'</h3><small>خزينة وسيطة تحت الرئيسية · أمينتها '+esc((s.register||{}).cashier||'')+'</small></div>'+
   '<div class="int-btns"><button type="button" class="btn ghost" data-int-csv>⬇ التقرير الأسبوعي</button>'+
   (cashier?'<button type="button" class="btn ghost" data-int-deposit>ورّد للبنك</button><button type="button" class="btn" data-int-main>سلّم للرئيسية</button>':'')+
@@ -33,10 +34,10 @@ function html(s){var me=s.me||{},wk=s.week||{},sh=s.shift,cashier=!!(me.cashier&
  if(me.cashier&&!sh)h+='<div class="int-note is-warn" data-int-noshift><span>مفيش وردية مفتوحة على خزنتك — الاستلام من زمايلك والصرف محتاجين وردية مفتوحة طول الأسبوع.</span><button type="button" class="btn" data-int-open>افتح ورديتك</button></div>';
  h+='<div class="int-tiles">'+tile('في الخزينة دلوقتي',sh?money(sh.cash):'—',sh?'وردية من '+esc(dt(sh.opened_at)):'مفيش وردية مفتوحة')+
   tile('استلمت الأسبوع ده',money(wk.received),esc(wk.received_count||0)+' تسليم'+(+wk.waiting_count?' · مستني '+esc(wk.waiting_count):''))+
-  tile('اتصرف الأسبوع ده',money(paid),'أطباء '+money(wk.doctors)+' · كهربا '+money(wk.electricity)+' · منصات '+money(wk.platforms))+
+  tile('اتصرف الأسبوع ده',money(paid),'أطباء '+money(wk.doctors)+' · مصروفات '+money(wk.electricity)+' · موردين '+money(wk.suppliers)+' · منصات '+money(wk.platforms))+
   tile('اتورّد للبنك',money(wk.deposited),(+wk.deposits_pending?'مستني تأكيد '+money(wk.deposits_pending):'التسليم للرئيسية الأربعاء'))+'</div>';
- if(cashier)h+='<div class="int-pay"><b>صرف من خزنتي</b><button type="button" class="btn" data-int-doctor>صرف لطبيب</button><button type="button" class="btn" data-int-elec>كهربا</button><button type="button" class="btn" data-int-platform>سداد منصة</button>'+
-  '<small>الحد هو الكاش اللي في الخزينة بس، وكل صرفة بيعتمدها محمود أو المدير العام أو المالك. فوق '+money(s.alert_amount)+' بيوصلهم تنبيه (من غير منع). أي صرف تاني (موردين، معمل، أسنان، ليزر، سوشيال، نسب) من عند المدير المالي.</small></div>';
+ if(cashier)h+='<div class="int-pay"><b>صرف من خزنتي</b><button type="button" class="btn" data-int-doctor>صرف لطبيب</button><button type="button" class="btn" data-int-elec>مصروف</button><button type="button" class="btn" data-int-supplier>سداد مورد</button><button type="button" class="btn" data-int-platform>سداد منصة</button>'+
+  '<small>أي مصروف بطلب (مصروفات، موردين، معمل، أسنان، ليزر، سوشيال، نسب، أطباء، منصات) يتصرف من خزنتك: الحد هو الكاش اللي في الخزينة بس، وكل صرفة بيعتمدها محمود أو المدير العام أو المالك. فوق '+money(s.alert_amount)+' بيوصلهم تنبيه (من غير منع). من الشاشات التانية اختاري ورديتك كمصدر الكاش.</small></div>';
  else if(me.approver)h+='<p class="int-note">اعتماد صرف وتوريدات الخزينة دي من «للمراجعة النهاردة» — للمدير المالي والمدير العام والمالك بس، ومش لطالب الصرف.</p>';
  var rc=s.receipts||[];h+='<h4>الاستلامات</h4>'+(rc.length?'<div class="fc-table"><table class="simple int-table" data-int-receipts><thead><tr><th>امتى</th><th>من</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>'+rc.map(function(x){return '<tr><td>'+esc(dt(x.created_at))+'</td><td>'+esc(x.from_name||'')+' — '+esc(x.from_register||'')+(x.end_of_shift?' · نهاية الوردية':'')+'</td><td dir="ltr">'+money(x.amount)+'</td><td>'+st(x.status)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="fc-empty">لسه مفيش استلامات.</p>');
  var po=s.payouts||[];h+='<h4>المصروفات</h4>'+(po.length?'<div class="fc-table"><table class="simple int-table" data-int-payouts><thead><tr><th>امتى</th><th>البند</th><th>التفاصيل</th><th>المبلغ</th><th>الاعتماد</th></tr></thead><tbody>'+po.map(function(x){return '<tr><td>'+esc(dt(x.at))+'</td><td>'+esc(KIND[x.kind]||x.kind)+'</td><td>'+esc(x.details||'')+' · '+esc(x.by||'')+'</td><td dir="ltr">'+money(x.amount)+(x.over_alert?' <span class="int-st is-warn">فوق حد التنبيه</span>':'')+'</td><td>'+st(x.status)+(x.reviewed_by?' <small>'+esc(x.reviewed_by)+'</small>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="fc-empty">لسه مفيش مصروفات.</p>');
@@ -59,12 +60,13 @@ function modal(title,body,save,label){var root=d.createElement('div');root.class
  root.querySelectorAll('[data-int-close]').forEach(function(b){b.onclick=close;});
  var key=uuid(),f=root.querySelector('form');f.onsubmit=function(e){e.preventDefault();var v={};new FormData(f).forEach(function(val,k){v[k]=val;});var btn=f.querySelector('[type=submit]');btn.disabled=true;
    Promise.resolve().then(function(){return save(v,key);}).then(function(){close();},function(er){btn.disabled=false;f.querySelector('.int-err').textContent=er.message||'تعذر';});};return root;}
-function elecModal(box,s){return modal('كهربا — من خزنتي','<p>من الكاش اللي في خزنتك (<b dir="ltr">'+money(s.shift.cash)+'</b>). الصرف بيحصل لما محمود أو المدير العام أو المالك يعتمد.</p>'+
+function elecModal(box,s){return modal('مصروف — من خزنتي','<p>من الكاش اللي في خزنتك (<b dir="ltr">'+money(s.shift.cash)+'</b>). الصرف بيحصل لما محمود أو المدير العام أو المالك يعتمد.</p>'+
   '<label>المبلغ<input name="amount" type="number" min="0.01" step="0.01" max="'+esc(s.shift.cash)+'" required inputmode="decimal"></label>'+
-  '<label>البيان<input name="reason" required minlength="3" maxlength="300" value="شحن كارت الكهربا"></label>'+
+  '<label>البند<select name="category" required>'+CAT.map(function(c){return '<option value="'+c[0]+'">'+esc(c[1])+'</option>';}).join('')+'</select></label>'+
+  '<label>البيان<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: شحن كارت الكهربا / فاتورة النت"></label>'+
   '<label>رقم الإيصال / الكارت<input name="evidence" required minlength="2" maxlength="200"></label>',
   function(v,key){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');if(amt>+s.shift.cash)throw new Error('المبلغ أكبر من الكاش اللي في الخزينة');
-   return call('clinic_finance_request',{p_payload:{kind:'general_expense',category:'electricity',method:'cash',shift_id:s.shift.id,amount:amt,reason:(v.reason||'').trim(),evidence:(v.evidence||'').trim()},p_token:key}).then(function(){toast('اتبعت طلب الكهربا للاعتماد');load(box);});});}
+   return call('clinic_finance_request',{p_payload:{kind:'general_expense',category:v.category||'electricity',method:'cash',shift_id:s.shift.id,amount:amt,reason:(v.reason||'').trim(),evidence:(v.evidence||'').trim()},p_token:key}).then(function(){toast('اتبعت طلب المصروف للاعتماد');load(box);});});}
 function platformModal(box,s){var m=today().slice(0,7)+'-01';return modal('سداد منصة — من خزنتي','<p>بعد اعتماد «مراجعة الفترة» بس — المبلغ مايعدّيش المستحق المعتمد للمنصة. الصرف بيحصل لما شخص تاني يعتمد.</p>'+
   '<label>المنصة<select name="party" required>'+PLAT.map(function(p){return '<option value="'+p[0]+'">'+esc(p[1])+'</option>';}).join('')+'</select></label>'+
   '<label>الشهر<input name="month" type="month" required value="'+esc(m.slice(0,7))+'"></label>'+
@@ -83,6 +85,7 @@ function wire(box,s){var q=function(sel){return box.querySelector(sel);},on=func
  on('[data-int-main]',function(){if(w.SSMPDPeerHandover&&w.SSMPDPeerHandover.openSend)w.SSMPDPeerHandover.openSend();else toast('شاشة التسليم مش محمّلة — حدّث الصفحة','error');});
  on('[data-int-elec]',function(){elecModal(box,s);});
  on('[data-int-platform]',function(){platformModal(box,s);});
+ on('[data-int-supplier]',function(){if(goTab('suppliers'))toast('اعمل السداد من هنا (نقدي) واختار ورديتك «'+((s.register||{}).name||'')+'» كمصدر الكاش');else toast('افتح «الموردون والمرتجعات»','warning');});
  on('[data-int-doctor]',function(){if(goTab('doctors'))toast('اعمل الصرف من هنا واختار ورديتك «'+((s.register||{}).name||'')+'» كمصدر الكاش');else toast('افتح «الأطباء والأتعاب»','warning');});
  var sf=q('[data-int-settings]');if(sf)sf.onsubmit=function(e){e.preventDefault();var t=(sf.elements.wa_template.value||'').split('|');
    var contacts=[].map.call(sf.querySelectorAll('[data-int-wa]'),function(i){return {admin_id:i.getAttribute('data-int-wa'),wa_id:i.value.trim()};});
