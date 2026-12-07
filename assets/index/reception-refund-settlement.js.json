@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-refund-settlement.js",
+  "after": "reception-doctor-payout.js"
+}

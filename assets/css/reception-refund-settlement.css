@@ -1,0 +1,118 @@
+/* «تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + the doctor's debts card (assets/js/reception/reception-refund-settlement.js, mig 20261207850000).
+   Owner 2026-12-07 «نفّذ الاسترداد» on docs/ui-references/mockups/refund-settlement.html. Swnw Calm (docs/SWNW-CALM-STYLE.md); the window
+   shell is the real «حساب الطبيب» one (.dp-backdrop / .dp-modal / .dp-x / .dp-body in styles.css). The debt colour is violet so it never
+   reads as «محجوز» (orange). Phones: everything stacks, no sideways scroll. */
+.rs-backdrop{z-index:9150}
+.rs-modal{width:min(720px,100%)}
+.dp-x{min-width:40px;min-height:40px}
+.rs-body>*{min-width:0}
+.rs-body [hidden],.rs-dbt [hidden]{display:none!important}
+.rs-body bdi{white-space:nowrap}
+.rs-tabs-top{display:flex;flex-wrap:wrap;gap:8px}
+.rs-ttab{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#4A5261;cursor:pointer}
+.rs-ttab.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.rs-banner,.rs-approve{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;border-radius:14px;font-size:13.5px;line-height:1.8}
+.rs-banner{background:#FEF1EB;color:#7A2E0C}
+.rs-approve{background:#F6F7F9;color:#4A5261;font-size:13px}
+.rs-banner .calm-halo,.rs-approve .calm-halo{width:36px;height:36px}
+.rs-f{display:grid;gap:6px;align-content:start;font-size:13px;font-weight:700;color:#4A5261;min-width:0}
+.rs-f>small{font-weight:400;color:#8A919C;font-size:12px;line-height:1.6}
+.rs-l{display:block}
+.rs-req{color:#D0402A}
+.rs-in{font:inherit;font-size:14px;font-weight:400;color:#16212E;min-height:42px;padding:0 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;width:100%;min-width:0;box-sizing:border-box}
+textarea.rs-in{padding:10px 12px;min-height:72px;resize:vertical;line-height:1.7}
+.rs-in:focus{outline:2px solid #0F369D;outline-offset:1px}
+.rs-results{display:grid;gap:6px;max-height:260px;overflow:auto;padding:2px}
+.rs-case{font:inherit;display:grid;gap:2px;text-align:start;padding:8px 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;color:#16212E;cursor:pointer}
+.rs-case b{font-size:13.5px}.rs-case small{font-size:12px;color:#8A919C;line-height:1.6}
+.rs-case.on{border-color:#0F369D;background:#EEF2FB}
+.rs-case-card{display:grid;gap:6px;padding:12px 14px;border-radius:14px;background:#F6F7F9;font-size:13px;color:#4A5261;line-height:1.7}
+.rs-case-card>b{font-size:15px;color:#16212E}
+.rs-case-card .kv{display:flex;flex-wrap:wrap;gap:4px 16px}
+.rs-case-card .kv b{color:#16212E}
+.rs-2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rs-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rs-chip{font:inherit;font-size:13px;font-weight:700;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#4A5261;cursor:pointer}
+.rs-chip.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.rs-src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rs-opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;font-size:13.5px;font-weight:700;color:#16212E;cursor:pointer}
+.rs-opt input{width:18px;height:18px;margin:2px 0 0;accent-color:#0F369D}
+.rs-opt small{grid-column:2;font-weight:400;font-size:12px;color:#8A919C;line-height:1.6}
+.rs-opt.on{border-color:#0F369D;background:#EEF2FB}
+.rs-custody{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:#EEF2FB;color:#0F369D;font-size:13px;line-height:1.7}
+.rs-when{display:grid;gap:10px;padding:14px;border:1px solid #D9E2F6;border-radius:14px;background:#FAFBFE}
+.rs-when:empty{display:none}
+.rs-when-h{display:grid;gap:2px}.rs-when-h b{font-size:14.5px;color:#0F369D}.rs-when-h small{font-size:12px;color:#8A919C;line-height:1.6}
+.rs-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rs-tab{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;color:#4A5261;min-width:0}
+.rs-tab>b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:#F6F7F9;font-size:13px}
+.rs-tab span{display:grid;font-size:13px;font-weight:700;line-height:1.5;min-width:0}.rs-tab small{font-weight:400;font-size:11.5px;color:#8A919C}
+.rs-tab.on{border-color:#0F369D;background:#EEF2FB;color:#0F369D}.rs-tab.on>b{background:#0F369D;color:#fff}
+.rs-route{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #E9ECF1;font-size:13px}
+.rs-route .arr{color:#8A919C;font-weight:700}
+.rs-rule{display:grid;gap:6px;padding:12px;border-radius:12px;background:#FEF1EB;color:#7A2E0C;font-size:13px;line-height:1.75}
+.rs-rule ul{margin:0;padding-inline-start:18px;display:grid;gap:2px}
+.rs-case-text{margin:0;font-size:13px;line-height:1.85;color:#16212E}
+.rs-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rs-who:empty{display:none}
+.rs-pol{display:grid;gap:8px;align-content:start;padding:14px;border:1.5px solid #E9ECF1;border-radius:14px;background:#fff;cursor:pointer;font-weight:400}
+.rs-pol>span{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700;color:#16212E}
+.rs-pol input{width:18px;height:18px;margin:0;accent-color:#0F369D}
+.rs-pol p{margin:0;font-size:13px;color:#4A5261;line-height:1.7}
+.rs-pol.on{border-color:#0F369D;background:#FAFBFE;box-shadow:0 0 0 3px #D9E2F6}
+.rs-math{display:grid;gap:2px;font-size:13px;color:#16212E}
+.rs-math>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #E9ECF1}
+.rs-math>div:last-child{border-bottom:0}
+.rs-math b{white-space:nowrap}
+.rs-math .tot{font-size:14px;color:#0F369D}.rs-math .tot b{font-size:16px}
+.rs-math .loss b{color:#D0402A}
+.rs-sum{display:grid;gap:8px;padding:14px;border-radius:14px;background:#EEF2FB}
+.rs-sum:empty{display:none}
+.rs-sum h3{margin:0;font-size:15px;color:#0F369D}
+.rs-sum ol{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:13.5px;line-height:1.75;color:#16212E}
+.rs-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-top:12px;border-top:1px solid #E9ECF1}
+.rs-foot .calm-btn{min-height:44px}
+.rs-done{display:grid;gap:8px;justify-items:start;padding:8px 0}.rs-done>b{font-size:16px;color:#0F369D}.rs-done p{margin:0;font-size:13.5px;line-height:1.85}
+.rs-done .rs-foot{width:100%}
+.rs-list{display:grid;gap:10px}
+.rs-row{display:grid;gap:8px;padding:12px 14px;border:1px solid #E9ECF1;border-radius:14px;background:#fff}
+.rs-row-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.rs-row-meta{font-size:12px;color:#8A919C}
+.rs-st{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700}
+.rs-st.is-warn{background:#FEF1EB;color:#B8410F}.rs-st.is-ok{background:var(--c-positive-tint,#E6F7F8);color:var(--c-positive)}.rs-st.is-bad{background:#FBEDEA;color:#D0402A}.rs-st.is-info{background:#F6F7F9;color:#4A5261}
+.rs-decide,.rs-repay{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.rs-repay{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}
+.rs-repay [hidden]{display:none}
+.rs-num{font-size:15px;font-weight:800;color:#16212E}
+/* «حساب الطبيب»: the debts card — violet, never the «محجوز» orange */
+.rs-dbt{display:grid;gap:10px;padding:14px;border:1.5px solid #D9CCEB;border-radius:14px;background:#FAF7FD}
+.rs-dbt-sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13.5px;color:#5B3E96;font-weight:700}
+.rs-dbt-sum small{flex:1 1 100%;font-weight:400;color:#4A5261;font-size:12.5px;line-height:1.7}
+button.rs-num{font:inherit;font-size:18px;font-weight:800;color:#5B3E96;background:#F1ECF8;border:1px solid #D9CCEB;border-radius:10px;padding:2px 12px;cursor:pointer}
+.rs-dbt-list{display:grid;gap:10px}
+.rs-dbt-line{display:grid;gap:8px;padding:12px;border-radius:12px;background:#fff;border:1px solid #EDE6F6}
+.rs-dbt-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.rs-dbt-head b{font-size:14px;line-height:1.7;color:#16212E}
+.rs-dbt-head strong{font-size:18px;color:#5B3E96;white-space:nowrap}
+.rs-dbt-bar{height:8px;border-radius:999px;background:#EDE6F6;overflow:hidden}
+.rs-dbt-bar i{display:block;height:100%;background:#5B3E96;border-radius:999px}
+.rs-dbt-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rs-dbt-log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#FAFBFE;border:1px solid #F1F3F6;font-size:13px}
+.rs-dbt-log li small{display:block;color:#8A919C;font-size:12px}
+.rs-dbt-log li b{white-space:nowrap}
+.rs-dbt-log .dot{width:10px;height:10px;border-radius:999px;background:#5B3E96}
+.rs-dbt-log .dot.start{background:#D0402A}.rs-dbt-log .dot.done{background:var(--c-positive)}
+.rs-cut{color:#5B3E96;font-weight:700;white-space:nowrap}
+.rs-dbt-line.closed{border-color:#BFE9EC;background:#F5FCFD}
+.rs-dbt-line.closed .rs-dbt-head strong{color:var(--c-positive)}
+.rs-dbt-line.closed .rs-dbt-bar i{background:var(--c-positive)}
+@media (max-width:640px){
+  .rs-modal{width:100%}
+  .rs-2{grid-template-columns:1fr 1fr}
+  .rs-2>.rs-f:first-child{grid-column:1/-1}
+  .rs-src,.rs-who{grid-template-columns:1fr}
+  .rs-tab{flex-direction:column;text-align:center;padding:8px 4px;gap:4px}
+  .rs-foot .calm-btn{flex:1 1 100%}
+  .rs-decide,.rs-repay{grid-template-columns:1fr}
+  .rs-dbt-head{grid-template-columns:1fr}
+}
