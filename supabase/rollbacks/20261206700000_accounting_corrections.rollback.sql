@@ -34,6 +34,8 @@ drop function clinic_reception.correction_doctor_receivable(uuid, uuid, uuid);
 drop trigger trg_zz_source_fix_gate on clinic_reception.source_fixes;
 drop function clinic_reception.source_fix_gate();
 drop trigger trg_zz_correction_gate on clinic_reception.requests;
+drop trigger trg_00_correction_role_gate on clinic_reception.requests;
+drop function clinic_reception.correction_role_gate();
 drop function clinic_reception.correction_gate();
 drop function clinic_reception.correction_age_days(text, uuid);
 drop function clinic_reception.reception_only();

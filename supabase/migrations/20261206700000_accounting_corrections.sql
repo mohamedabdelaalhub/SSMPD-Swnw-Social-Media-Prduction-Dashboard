@@ -79,12 +79,22 @@ revoke all on function clinic_reception.reception_only() from public, anon, auth
 revoke all on function clinic_reception.correction_age_days(text, uuid) from public, anon, authenticated;
 
 -- requests: reception-only users no longer file «طريقة الدفع» / «مبلغ الإيصال»; older than 30 days → owner approval
+-- the role is checked FIRST (trigger name sorts before every other insert check), so a reception-only login always gets this clear
+-- message whatever the data; the 30-day flag is set LAST (after the existing checks rebuilt the payload)
+create function clinic_reception.correction_role_gate() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if new.status = 'pending' and clinic_reception.reception_only() then
+    raise exception 'التصحيح ده بقى من الحسابات — دوس «في غلطة» وابعت البلاغ' using errcode = '42501', hint = 'correction_by_accounts';
+  end if;
+  return new;
+end $$;
+revoke all on function clinic_reception.correction_role_gate() from public, anon, authenticated;
+create trigger trg_00_correction_role_gate before insert on clinic_reception.requests for each row
+  when (new.kind in ('method_fix', 'receipt_amount_fix')) execute function clinic_reception.correction_role_gate();
+
 create function clinic_reception.correction_gate() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 declare age int;
 begin
-  if new.status = 'pending' and new.kind in ('method_fix', 'receipt_amount_fix') and clinic_reception.reception_only() then
-    raise exception 'التصحيح ده بقى من الحسابات — دوس «في غلطة» وابعت البلاغ' using errcode = '42501', hint = 'correction_by_accounts';
-  end if;
   age := clinic_reception.correction_age_days(new.kind, new.subject_id);
   if new.status = 'pending' and age > 30 then
     new.payload := coalesce(new.payload, '{}'::jsonb) || jsonb_build_object('needs_owner', true, 'age_days', age);
