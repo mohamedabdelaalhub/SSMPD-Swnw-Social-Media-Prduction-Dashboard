@@ -88,8 +88,7 @@
     o.querySelector(".dp-x").focus();
     return { el: o, body: o.querySelector(".dp-body"), close: close };
   }
-  function invoiceTable(list, cut) {
-    var part = {}; (cut || []).forEach(function (c) { if (Number(c.in_today) > 0) part[c.invoice_id] = c; });
+  function invoiceTable(list) {
     if (!list || !list.length) return '<p class="dp-muted">مفيش حالات مستحقة دلوقتي.</p>';
     var work = list.some(function (i) { return i.work_day; });
     function row(i) {
@@ -97,57 +96,10 @@
       var rxNo = /^RX-(\d+)$/.exec(String(i.reference || "")), CD = w.SSMPDCaseDetails;
       var name = esc(i.description) + ' <small class="dp-muted"><bdi dir="ltr">' + esc(i.reference) + "</bdi></small>";
       if (CD && (i.invoice_id || rxNo)) name = CD.link('data-case-invoice="' + esc(i.invoice_id || "") + '" data-case-no="' + esc(rxNo ? rxNo[1] : "") + '" data-case-at="' + esc(i.created_at || "") + '"', name);
-      return "<tr><td>" + name + "</td><td>" + whenCell(i, i.created_at) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong>" + (part[i.invoice_id] ? '<small class="dp-muted dp-cut"> من ' + money(part[i.invoice_id].fee) + " — الباقي " + money(part[i.invoice_id].left_out) + " مش داخل النهارده</small>" : "") + "</td></tr>";
+      return "<tr><td>" + name + "</td><td>" + whenCell(i, i.created_at) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong></td></tr>";
     }
     return '<table class="dp-table"><thead><tr><th>الحالة</th><th>' + (work ? "التاريخ والوردية" : "التاريخ") + "</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th></tr></thead><tbody>" +
       (work ? byDay(list).map(function (g) { return '<tr class="dp-wd-row" data-dp-wd-group="' + esc(g.day) + '"><td colspan="4">' + groupHead(g.day, g.list, true) + "</td></tr>" + g.list.map(row).join(""); }).join("") : list.map(row).join("")) + "</tbody></table>";
-  }
-  /* owner 2026-12-07 (Dr. Dina 1,540 vs 2,000) + the owner's rule «الناس مش حاوية… اللي شغال الصبح غير اللي شغال بالليل، فلازم كل حاجة
-     تبقى واضحة لأي حد جديد»: every number opens its cases, every case says WHY in one full sentence, «محجوز» (waiting for the patient)
-     and «مخصوم» (money already paid on a case cancelled later) are separate, in different colours. Read only (mig 20261207750000). */
-  function dm(v) { return v ? new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" }).format(new Date(v)) : ""; }
-  function caseHead(i) { return [i.service || i.description || "حالة", dm(i.created_at)].filter(Boolean).join(" ") + " (" + (i.reference || "") + ")"; }
-  function heldSentence(i) {
-    var po = Number(i.patient_open) || 0, io = Number(i.insurer_open) || 0, ins = i.insurer ? "شركة " + i.insurer : "شركة التأمين", who, then;
-    if (i.source === "finance" || i.patient_open == null) { who = "الفاتورة لسه ما اتدفعتش بالكامل"; then = "أول ما الفاتورة تتدفع"; }
-    else if (po > 0 && io > 0) { who = "المريض لسه ما دفعش " + money(po) + " و" + ins + " لسه ما دفعتش " + money(io); then = "أول ما المريض و" + ins + " يدفعوا"; }
-    else if (io > 0) { who = ins + " لسه ما دفعتش " + money(io); then = "أول ما " + ins + " تدفع"; }
-    else { who = "المريض لسه ما دفعش " + money(po); then = "أول ما المريض يدفع"; }
-    return caseHead(i) + " — " + who + " — أتعاب الدكتور " + money(i.fee) + " هتتصرف " + then + ".";
-  }
-  function overSentence(i) {
-    var part = Number(i.fee_now) > 0;
-    return caseHead(i) + " — الدكتور أخد أتعابه " + money(i.paid) + (i.paid_at ? " يوم " + dm(i.paid_at) : "") + "، وبعدين " + (part ? "جزء من الحالة اتلغى" : "الحالة اتلغت") +
-      (i.voided_at ? " يوم " + dm(i.voided_at) : "") + (i.reason ? " لأن " + i.reason : "") + " — فالـ" + money(i.overpaid) + " دي بتتخصم من مستحقاته الجديدة.";
-  }
-  function ntSentence(i, ovTotal) {
-    var why = ovTotal > 0 ? "الـ" + money(ovTotal) + " المخصومة اتشالت من فلوس الدكتور" : "فلوس الدكتور اللي ينفع تتصرف النهارده خلصت";
-    return caseHead(i) + " — مستحق " + money(i.fee) + (Number(i.in_today) > 0 ? "، داخل منه النهارده " + money(i.in_today) + " بس، والباقي " + money(i.left_out) + " مش هيتصرف النهارده" : "، بس مش هيتصرف النهارده") +
-      " لأن " + why + " — هيتصرف في الصرف الجاي.";
-  }
-  var KINDS = {
-    held: { title: "المحجوز — مستني المرضى يدفعوا", cls: "is-held", list: function (r) { return r.held_cases || []; }, say: heldSentence },
-    over: { title: "المخصوم — فلوس اتصرفت قبل كده على حالة اتلغت", cls: "is-over", list: function (r) { return r.overpaid_cases || []; }, say: overSentence },
-    nt: { title: "مش داخل النهارده — هيتصرف في الصرف الجاي", cls: "is-nt", list: function (r) { return r.not_today || []; }, say: function (i, r) { return ntSentence(i, Number(r.overpaid_total) || 0); } }
-  };
-  function caseList(kind, r) {
-    var K = KINDS[kind], CD = w.SSMPDCaseDetails, list = K.list(r);
-    return '<section class="dp-cases ' + K.cls + '" data-dp-list-box="' + kind + '"><header><h3>' + esc(K.title) + '</h3><button type="button" class="dp-x dp-held-x" data-dp-list-x aria-label="قفل الحالات">✕</button></header>' +
-      (list.length ? "<ul>" + list.map(function (i) {
-        var open = CD && i.invoice_id && i.source !== "finance" ? CD.link('data-case-invoice="' + esc(i.invoice_id) + '" data-case-at="' + esc(i.created_at || "") + '"', "تفاصيل الحالة") : "";
-        return '<li><p>' + esc(K.say(i, r)) + "</p>" + (i["case"] ? '<small class="dp-muted">' + esc(i["case"]) + "</small> " : "") + open + "</li>";
-      }).join("") + "</ul>" : '<p class="dp-muted">مفيش حالات.</p>') + "</section>";
-  }
-  function sumOf(list, k) { return (list || []).reduce(function (t, i) { return t + Number(i[k] || 0); }, 0); }
-  function whyBox(r) {
-    var held = Number(r.held) || 0, ov = Number(r.overpaid_total) || 0, nt = sumOf(r.not_today, "left_out"), L = r.limit;
-    if (!held && !ov && !nt) return "";
-    var btn = function (kind, label, amount, n) { return '<button type="button" class="dp-why-btn ' + KINDS[kind].cls + '" data-dp-list="' + kind + '" aria-expanded="false">' + esc(label) + " <b>" + money(amount) + "</b> — شوف الحالات (" + n + ")</button>"; };
-    return '<section class="dp-why" data-dp-why><h3>ليه اللي هيتصرف النهارده ' + money(r.payable) + "؟</h3>" +
-      (L ? "<p>كل أتعاب الدكتور اللي لسه ما اتصرفتش " + money(L.balance) + (ov ? " (بعد ما اتخصم منها " + money(ov) + ")" : "") + "، ناقص المحجوز " + money(L.held) + " (حالات المرضى لسه ما دفعوهاش)، يفضل <b>" + money(L.cap) + "</b> تتصرف النهارده.</p>" : "") +
-      (held ? btn("held", "محجوز لحد ما المرضى يدفعوا", held, (r.held_cases || []).length) : "") +
-      (ov ? btn("over", "مخصوم: فلوس اتصرفت قبل كده على حالة اتلغت", ov, (r.overpaid_cases || []).length) : "") +
-      (nt ? btn("nt", "مستحق بس مش داخل النهارده", nt, (r.not_today || []).length) : "") + "</section>";
   }
   function stateLine(r) {
     return { ready: "جاهز للصرف", pending: "معلّق — مستني اعتماد المدير المالي أو المدير العام أو السوبر أدمن", approved: "اتعتمد — سلّم الفلوس للدكتور واطبع الإيصال",
@@ -229,11 +181,10 @@
       var rng = work ? range(lastToday) : null, all = r.invoices || [];
       var inR = function (i) { return !work || !i.work_day || (i.work_day >= rng.from && i.work_day <= rng.to); };
       var cases = all.filter(inR), other = all.filter(function (i) { return !inR(i); }), review = !(r.state === "pending" && cur) && !(r.state === "approved" && cur) && Number(r.payable) > 0 && !r.pending;
-      var html = (work ? pickerHtml(r, rng) : "") + '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + ((r.invoices || []).length ? '<button type="button" class="dp-pay-btn" data-dp-payable title="الحالات اللي هتتصرف">' + money(r.payable) + "</button>" : money(r.payable)) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
-        whyBox(r) +
-        '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: ' + (Number(r.held) > 0 && Array.isArray(r.held_cases) ? '<button type="button" class="dp-held-btn" data-dp-held aria-expanded="false" title="الحالات المحجوزة"><b>' + money(r.held) + "</b> — شوف الحالات (" + r.held_cases.length + ")</button>" : "<b>" + money(r.held) + "</b>") + "</span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
-        '<details class="dp-details"' + (work ? " open" : "") + '><summary>التفاصيل (' + cases.length + " حالة)</summary>" + invoiceTable(cases, r.not_today) + "</details>" +
-        (other.length && !review ? '<details class="dp-details" data-dp-other><summary>حالات أيام شغل تانية (' + other.length + " حالة)</summary>" + invoiceTable(other, r.not_today) + "</details>" : "");
+      var html = (work ? pickerHtml(r, rng) : "") + '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + money(r.payable) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
+        '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: <b>' + money(r.held) + "</b></span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
+        '<details class="dp-details"' + (work ? " open" : "") + '><summary>التفاصيل (' + cases.length + " حالة)</summary>" + invoiceTable(cases) + "</details>" +
+        (other.length && !review ? '<details class="dp-details" data-dp-other><summary>حالات أيام شغل تانية (' + other.length + " حالة)</summary>" + invoiceTable(other) + "</details>" : "");
       var actions = "";
       if (r.state === "pending" && cur) actions += '<p class="dp-note">طلب ' + money(cur.gross) + " من " + esc(cur.requested_by) + " — " + esc(when(cur.created_at)) + "</p>" + reviewNote(cur) + (approver.is ? '<button type="button" class="btn" data-dp-approvals>افتح الاعتماد</button>' : "");
       else if (r.state === "approved" && cur) actions += '<p class="dp-note">اتعتمد ' + money(cur.gross) + " من " + esc(cur.reviewed_by) + (cur.adjust_note ? " — اتعدّل: " + esc(cur.adjust_note) : "") + '</p>' + reviewNote(cur) + '<button type="button" class="btn" data-dp-print="' + esc(cur.id) + '">اطبع إيصال الاستلام</button><button type="button" class="btn btn-primary dp-go" data-dp-hand="' + esc(cur.id) + '">سلّمت الفلوس للدكتور</button>';
@@ -246,20 +197,6 @@
           (p.handed_at ? (p.receipt_path ? '<button type="button" class="btn btn-sm" data-dp-view="' + esc(p.receipt_path) + '">عرض الإيصال الممضي</button>' : (w.SSMPDUploadBox ? '<button type="button" class="btn btn-sm dp-upload" data-dp-upbox="' + esc(p.id) + '">رفع الإيصال الممضي (اختياري)</button>' : '<label class="btn btn-sm dp-upload">رفع الإيصال الممضي (اختياري)<input type="file" accept="image/*,application/pdf" data-dp-upload="' + esc(p.id) + '" hidden></label>')) : "") + "</div></li>";
       }).join("") + "</ul>";
       m.body.innerHTML = html;
-      /* owner 2026-12-07 «ندوس على ال 500 يفتح لي المحجوزة»: every number opens its cases (one list at a time, ✕ closes it) */
-      function openList(kind, from) {
-        var cur = m.body.querySelector("[data-dp-list-box]"), was = cur && cur.getAttribute("data-dp-list-box");
-        if (cur) cur.remove(); m.body.querySelectorAll("[data-dp-list],[data-dp-held]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
-        if (was === kind) return;
-        var holder = d.createElement("div"); holder.innerHTML = caseList(kind, r); var box = holder.firstChild;
-        (m.body.querySelector("[data-dp-why]") || from.closest(".dp-facts") || from).insertAdjacentElement("afterend", box); from.setAttribute("aria-expanded", "true");
-        box.querySelector("[data-dp-list-x]").onclick = function () { box.remove(); from.setAttribute("aria-expanded", "false"); from.focus(); };
-      }
-      m.body.querySelectorAll("[data-dp-list]").forEach(function (b) { b.onclick = function () { openList(b.getAttribute("data-dp-list"), b); }; });
-      var heldBtn = m.body.querySelector("[data-dp-held]");
-      if (heldBtn) heldBtn.onclick = function () { openList("held", heldBtn); };
-      var payBtn = m.body.querySelector("[data-dp-payable]");
-      if (payBtn) payBtn.onclick = function () { var det = m.body.querySelector(".dp-details"); if (det) { det.open = true; det.scrollIntoView({ block: "nearest" }); var sm = det.querySelector("summary"); if (sm) sm.focus(); } };
       var by = function (sel, fn) { m.body.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { fn(b); }; }); };
       var rv = m.body.querySelector("[data-dp-review]"), reqBtn = m.body.querySelector("[data-dp-request]"), reqKey = uuid();
       function kept() { var t = 0; if (rv) rv.querySelectorAll("[data-dp-case]").forEach(function (row) { if (!row.classList.contains("is-off")) t += Number(row.getAttribute("data-fee")) || 0; }); return Math.round(t * 100) / 100; }
