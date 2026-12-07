@@ -230,6 +230,10 @@ begin
         update clinic_reception.outbox set status = 'approved' where id = any(a.held_outbox) and status = 'draft';
       else
         perform clinic_reception.access(p_workspace, 'collect');
+        -- the receipt / transfer reference and the shift are given on the pending card, right before «أكّد التحصيل»
+        if length(btrim(coalesce(p_payload->>'reference', ''))) >= 2 then a.payload := a.payload || jsonb_build_object('reference', btrim(p_payload->>'reference')); end if;
+        if nullif(p_payload->>'shift_id', '') is not null then a.payload := a.payload || jsonb_build_object('shift_id', p_payload->>'shift_id'); end if;
+        if length(btrim(coalesce(a.payload->>'reference', ''))) < 2 then raise exception 'اكتب رقم المرجع / الإيصال قبل التأكيد' using hint = 'reference_required'; end if;
         due := coalesce(clinic_reception.due(a.invoice_id), 0);
         if due < (a.payload->>'amount')::numeric or due is distinct from (a.summary->>'due')::numeric then
           raise exception 'الفاتورة اتغيّرت من وقت ما اتجهّز التحصيل — اطلبه تاني' using hint = 'invoice_changed'; end if;
@@ -237,7 +241,7 @@ begin
         update clinic_reception.payments set assistant_action_id = a.id where id = nullif(r->>'id', '')::uuid;
         a.payment_id := nullif(r->>'id', '')::uuid;
       end if;
-      update clinic_reception.assistant_actions set state = 'confirmed', decided_by = me, decided_at = now(), payment_id = a.payment_id where id = a.id;
+      update clinic_reception.assistant_actions set state = 'confirmed', decided_by = me, decided_at = now(), payment_id = a.payment_id, payload = a.payload where id = a.id;
     else
       if a.requested_by <> me and not boss then raise exception 'الإلغاء للي طلب العملية أو المدير العام'; end if;
       if a.kind = 'book' then
