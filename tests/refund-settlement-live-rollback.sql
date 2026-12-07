@@ -158,14 +158,13 @@ begin
   if v_pay.shift_id is not null then select * into v_osh from clinic_reception.shifts where id = v_pay.shift_id; end if;
   v_at := coalesce(nullif(p->>'paid_at', '')::timestamptz, now());
   v_who := nullif(p->>'paid_by', '')::uuid; v_ch := nullif(p->>'channel', ''); v_sid := nullif(p->>'shift_id', '')::uuid;
+  -- the paying drawer is ONLY the shift chosen for a drawer refund (never «the payer's / caller's open shift»): «same shift» = that drawer
+  -- shift IS the shift that collected the receipt, and it is still open; pocket / InstaPay / bank on the same day = «another shift»
   if v_ch = 'shift' and v_sid is not null then
     select * into v_psh from clinic_reception.shifts where id = v_sid and workspace_id = p_workspace;
-  elsif v_who is not null then
-    select * into v_psh from clinic_reception.shifts where workspace_id = p_workspace and cashier_id = v_who and opened_at <= v_at
-       and (closed_at is null or closed_at >= v_at) order by opened_at desc limit 1;
   end if;
   v_timing := case when clinic_reception.cairo_day(v_at) <> clinic_reception.cairo_day(v_origin_at) then 'other_day'
-                   when v_osh.id is not null and v_psh.id = v_osh.id and v_osh.status = 'open' then 'same_shift'
+                   when v_ch = 'shift' and v_osh.id is not null and v_psh.id = v_osh.id and v_osh.status = 'open' then 'same_shift'
                    else 'other_shift' end;
   return jsonb_build_object(
     'invoice_id', v_inv.id, 'reference', clinic_reception.refund_rx(v_inv.id), 'patient', v_pt.name, 'file_no', v_pt.file_no,
@@ -366,7 +365,7 @@ begin
               join clinic_reception.providers p on p.id = nullif(j.dimensions->>'provider_id', '')::uuid and p.workspace_id = w.id and p.doctor_key = p_doctor
               left join clinic_reception.invoices i1 on i1.id = nullif(j.dimensions->>'invoice_id', '')::uuid
               left join clinic_reception.invoices i2 on i2.order_id = j.source_id
-             where j.source in ('doctor_fee', 'referral_fee', 'home_nurse_fee') and j.created_at > v_at[1]
+             where j.source in ('doctor_fee', 'referral_fee', 'home_nurse_fee') and j.created_at >= v_at[1]
              order by j.created_at, j.id loop
     v_left := ac.amount;
     for k in 1 .. v_n loop
@@ -559,7 +558,7 @@ create temp table rs_result(step text, ok boolean, detail text) on commit drop;
 do $$
 declare ws uuid; rec uuid; rec_u uuid; mar uuid := '55b4f324-bb44-4890-9a4c-e5b4fcb1f750'; mar_u uuid; fm uuid; fm_u uuid; na uuid; na_u uuid;
   invA uuid; provA uuid; keyA text; feeA numeric; amtA numeric; payA uuid; oshA uuid; oshA_row jsonb; invB uuid; amtB numeric; invC uuid; amtC numeric;
-  sh_open uuid; sh_cashier uuid; po uuid; x jsonb; y jsonb; z jsonb; rid uuid; sid uuid; sid2 uuid; sid3 uuid; n int; e text; dbt numeric; t0 timestamptz;
+  sh_open uuid; sh_cashier uuid; sh2 uuid; qa jsonb; v_next numeric := 140; v_before numeric; po uuid; x jsonb; y jsonb; z jsonb; rid uuid; sid uuid; sid2 uuid; sid3 uuid; n int; e text; dbt numeric; t0 timestamptz;
   fee_id uuid; fee_inv uuid; drw clinic_reception.shifts%rowtype; v_ref text := 'TEST-RS-' || left(replace(gen_random_uuid()::text, '-', ''), 10);
 begin
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1;
@@ -655,8 +654,20 @@ begin
   begin
     x := public.clinic_reception_refund_settlement(ws, 'quote', jsonb_build_object('invoice_id', invB, 'amount', amtB, 'channel', 'shift', 'shift_id', sh_open, 'paid_by', sh_cashier, 'paid_at', now()), null);
     insert into rs_result values ('03 timing «نفس الوردية ولسه مفتوحة»', x->>'timing' = 'same_shift', coalesce(x->>'timing', '-') || ' · ' || coalesce(x#>>'{origin,owner}', '-'));
-    x := public.clinic_reception_refund_settlement(ws, 'quote', jsonb_build_object('invoice_id', invB, 'amount', amtB, 'channel', 'pocket', 'paid_by', fm, 'paid_at', now()), null);
-    insert into rs_result values ('04 timing «وردية تانية في نفس اليوم»', x->>'timing' = 'other_shift', coalesce(x->>'timing', '-') || ' · حصّلها ' || coalesce(x#>>'{origin,owner}', '-'));
+    -- another drawer: an existing open shift other than the collecting one, else a test shift opened here on another register
+    select sh.id into sh2 from clinic_reception.shifts sh where sh.workspace_id = ws and sh.status = 'open' and sh.id <> sh_open order by sh.opened_at desc limit 1;
+    if sh2 is null then
+      insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, status, opened_at)
+        select ws, rg.id, mar, 'open', now() - interval '1 minute' from clinic_reception.registers rg
+         where rg.workspace_id = ws order by (rg.id = (select register_id from clinic_reception.shifts where id = sh_open)), rg.name limit 1
+        returning id into sh2;
+    end if;
+    x := public.clinic_reception_refund_settlement(ws, 'quote', jsonb_build_object('invoice_id', invB, 'amount', amtB, 'channel', 'shift', 'shift_id', sh2, 'paid_by', fm, 'paid_at', now()), null);
+    y := public.clinic_reception_refund_settlement(ws, 'quote', jsonb_build_object('invoice_id', invB, 'amount', amtB, 'channel', 'pocket', 'paid_by', sh_cashier, 'paid_at', now()), null);
+    insert into rs_result values ('04 timing «وردية تانية في نفس اليوم» (another drawer; and a pocket refund by the collecting cashier)',
+      x->>'timing' = 'other_shift' and y->>'timing' = 'other_shift' and x#>>'{origin,shift_id}' = sh_open::text and x#>>'{paying,shift_id}' = sh2::text,
+      'drawer: ' || coalesce(x->>'timing', '-') || ' · حصّلها ' || coalesce(x#>>'{origin,owner}', '-') || ' (' || sh_open || ') ← رجّعها ' || coalesce(x#>>'{paying,owner}', '-') || ' (' || sh2 || ')'
+      || ' · pocket: ' || coalesce(y->>'timing', '-'));
   exception when others then insert into rs_result values ('03/04 timings same shift / other shift', false, sqlerrm); end;
 
   -- 05 reason required
@@ -669,6 +680,7 @@ begin
   -- 06 the reception files A (refunded from her pocket, the doctor pays his share back)
   t0 := clock_timestamp();
   begin
+    qa := public.clinic_reception_refund_settlement(ws, 'quote', jsonb_build_object('invoice_id', invA, 'amount', amtA, 'fee_policy', 'doctor', 'channel', 'pocket', 'paid_by', rec), null);
     x := public.clinic_reception_refund_settlement(ws, 'file', jsonb_build_object('invoice_id', invA, 'amount', amtA, 'paid_at', now() - interval '10 minutes', 'paid_by', rec,
       'channel', 'pocket', 'reason_kind', 'service', 'reason', 'تجربة: المريض اشتكى من الخدمة وأخد فلوسه', 'fee_policy', 'doctor'), gen_random_uuid());
     sid := (x->>'id')::uuid; rid := (x->>'request_id')::uuid;
@@ -689,22 +701,34 @@ begin
   begin
     perform public.clinic_reception_command(ws, 'request_review', jsonb_build_object('id', rid, 'approve', true, 'note', 'تجربة اعتماد'), gen_random_uuid());
     select x2.debt_amount into dbt from clinic_reception.refund_settlements x2 where x2.id = sid;
-    insert into rs_result values ('08 FM approves: credit note, pocket → custody 2135, settlement approved',
-      (select status from clinic_reception.refund_settlements where id = sid) = 'approved' and (select custody_status from clinic_reception.refund_settlements where id = sid) = 'owed'
-      and exists (select 1 from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.source = 'refund_settlement' and j.source_id = sid and l.account = '2135' and l.credit = amtA)
-      and exists (select 1 from clinic_reception.journal j where j.source in ('credit_note_credit', 'credit_note_ar') and j.source_id = rid)
-      and not exists (select 1 from clinic_reception.journal j where j.source_id in (sid, rid) and j.created_at < t0),
-      'debt ' || dbt);
-    insert into rs_result values ('09 «تتحصّل من الطبيب»: fee reversed + the paid part is a 1194 debt tagged with the case + reason',
-      exists (select 1 from clinic_reception.journal j where j.source = 'doctor_credit_note' and j.source_id = rid)
-      and (dbt = 0 or exists (select 1 from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id and l.account = '1194' and l.debit > 0
-                               where (j.source_id = sid or j.dimensions->>'request_id' = rid::text) and j.dimensions->>'invoice_id' = invA::text)),
-      coalesce((select j.description from clinic_reception.journal j where j.source = 'doctor_receivable_refund' and j.source_id = sid), 'no 1194 row (debt ' || dbt || ')'));
+    select jsonb_build_object(
+      'request', (select status from clinic_reception.requests where id = rid),
+      'settlement', (select status from clinic_reception.refund_settlements where id = sid),
+      'custody', (select custody_status from clinic_reception.refund_settlements where id = sid),
+      'cr2135', (select coalesce(sum(l.credit), 0) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.source = 'refund_settlement' and j.source_id = sid and l.account = '2135'),
+      'dr2150', (select coalesce(sum(l.debit), 0) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.source = 'refund_settlement' and j.source_id = sid and l.account = '2150'),
+      'credit_note', (select coalesce(sum(l.credit), 0) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.source in ('credit_note_credit', 'credit_note_ar') and j.source_id = rid and l.account in ('2150', '1122')),
+      'fee_reversed', (select coalesce(sum(l.debit), 0) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.source = 'doctor_credit_note' and j.source_id = rid and l.account = '2120'),
+      'debt_1194', (select coalesce(sum(l.debit), 0) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id and l.account = '1194'
+                     where j.source_id in (sid, rid) or j.dimensions->>'request_id' = rid::text),
+      'not_today', (select count(*) from clinic_reception.journal j where j.source_id in (sid, rid) and clinic_reception.cairo_day(j.created_at) <> clinic_reception.cairo_day(now()))) into z;
+    -- expected: the money = the amount; the debt = only the part of the reversed fee he had already TAKEN (paid out), from the quote
+    insert into rs_result values ('08 FM approves: credit note, pocket → custody 2135, settlement approved, booked today',
+      z->>'request' = 'approved' and z->>'settlement' = 'approved' and z->>'custody' = 'owed' and (z->>'cr2135')::numeric = amtA and (z->>'dr2150')::numeric = amtA
+      and (z->>'credit_note')::numeric = amtA and (z->>'not_today')::int = 0,
+      'expected amount ' || amtA || ' · got ' || z::text);
+    insert into rs_result values ('09 «تتحصّل من الطبيب»: fee reversed pro-rata; ONLY the paid-out part is the 1194 debt (tagged with the case + reason)',
+      (z->>'fee_reversed')::numeric = (qa->>'fee_reversed')::numeric and dbt = (qa->>'debt')::numeric and (z->>'debt_1194')::numeric = dbt
+      and (dbt = 0 or exists (select 1 from clinic_reception.journal j where j.source = 'doctor_receivable_refund' and j.source_id = sid and j.dimensions->>'invoice_id' = invA::text
+                                and j.description like '%' || (select x3.reason from clinic_reception.refund_settlements x3 where x3.id = sid) || '%')),
+      'fee ' || (qa->>'fee') || ' · paid out ' || (qa->>'paid_out') || ' · reversed expected ' || (qa->>'fee_reversed') || ' got ' || (z->>'fee_reversed')
+      || ' · debt expected ' || (qa->>'debt') || ' (cancelled ' || (qa->>'fee_cancelled') || ') got ' || dbt || ' / 1194 ' || (z->>'debt_1194')
+      || ' · ' || coalesce((select j.description from clinic_reception.journal j where j.source = 'doctor_receivable_refund' and j.source_id = sid), 'no 1194 row'));
   exception when others then insert into rs_result values ('08 FM approves: credit note, pocket → custody 2135, settlement approved', false, sqlerrm); end;
 
   -- 10 the closed shift of the original receipt is untouched
   insert into rs_result values ('10 the original (closed) shift is never edited', oshA is null or ((select to_jsonb(sh) from clinic_reception.shifts sh where sh.id = oshA) = oshA_row
-      and not exists (select 1 from clinic_reception.journal j where j.created_at >= t0 and j.dimensions->>'shift_id' = oshA::text)), coalesce(oshA_row->>'status', 'no shift'));
+      and not exists (select 1 from clinic_reception.journal j where j.created_at >= now() and j.dimensions->>'shift_id' = oshA::text)), coalesce(oshA_row->>'status', 'no shift'));
 
   -- 11 the doctor's debts: the refund line, then his next fee nets it (real offset row + a log row)
   begin
@@ -712,15 +736,18 @@ begin
     select (z2->>'remaining')::numeric into dbt from jsonb_array_elements(x->'debts') z2 where z2->>'kind' = 'refund' and z2->>'invoice_id' = invA::text;
     insert into rs_result values ('11 «حساب الطبيب» shows «مديونية: استرداد RX-…»', (select count(*) from jsonb_array_elements(x->'debts') z2 where z2->>'invoice_id' = invA::text and z2->>'kind' = 'refund') = 1
       or (select debt_amount from clinic_reception.refund_settlements where id = sid) = 0, 'remaining ' || coalesce(dbt::text, '-') || ' of total ' || (x->>'remaining'));
+    v_before := (x->>'remaining')::numeric;
     fee_id := gen_random_uuid();
     select i.id into fee_inv from clinic_reception.invoices i join clinic_reception.orders o on o.id = i.order_id where o.provider_id = provA and i.id <> invA order by i.created_at desc limit 1;
-    perform clinic_reception.post(ws, 'doctor_fee', fee_id, 'تجربة: أتعاب جديدة', '5111', '2120', 140, jsonb_build_object('provider_id', provA, 'invoice_id', fee_inv));
+    perform clinic_reception.post(ws, 'doctor_fee', fee_id, 'تجربة: أتعاب جديدة', '5111', '2120', v_next, jsonb_build_object('provider_id', provA, 'invoice_id', fee_inv));
     y := public.clinic_reception_doctor_debts(ws, provA);
-    insert into rs_result values ('12 the next fee nets the debt automatically (offset row + log row)',
-      (clinic_reception.balance(ws, '1194', 'provider_id', provA::text) + 140 <= 0
-       or exists (select 1 from clinic_reception.journal j where j.source = 'doctor_receivable_offset' and j.source_id = fee_id))
-      and ((x->>'remaining')::numeric = 0 or exists (select 1 from jsonb_array_elements(y->'debts') z2, jsonb_array_elements(z2->'deductions') dd where dd->>'kind' = 'fee' and dd->>'invoice_id' = fee_inv::text)),
-      'remaining ' || (x->>'remaining') || ' → ' || (y->>'remaining'));
+    insert into rs_result values ('12 the next fee nets the debt automatically (offset row + a «fee» log row; remaining = max(0, before − next fee))',
+      (y->>'remaining')::numeric = greatest(0, v_before - v_next)
+      and (v_before = 0 or (exists (select 1 from clinic_reception.journal j where j.source = 'doctor_receivable_offset' and j.source_id = fee_id)
+                            and exists (select 1 from jsonb_array_elements(y->'debts') z2, jsonb_array_elements(z2->'deductions') dd where dd->>'kind' = 'fee' and dd->>'invoice_id' = fee_inv::text))),
+      'next fee ' || v_next || ' · remaining ' || v_before || ' → ' || (y->>'remaining') || ' (expected ' || greatest(0, v_before - v_next) || ')'
+      || ' · offset ' || coalesce((select sum(l.credit)::text from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id and l.account = '1194'
+                                     where j.source = 'doctor_receivable_offset' and j.source_id = fee_id), '0'));
   exception when others then insert into rs_result values ('11/12 doctor debts + auto-netting', false, sqlerrm); end;
 
   -- 13 RX-189 (Dr. Dina, EMP-000046): the void after payout shows on the same kind of line

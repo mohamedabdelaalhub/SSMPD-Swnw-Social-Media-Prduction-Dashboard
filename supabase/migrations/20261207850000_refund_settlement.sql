@@ -183,14 +183,13 @@ begin
   if v_pay.shift_id is not null then select * into v_osh from clinic_reception.shifts where id = v_pay.shift_id; end if;
   v_at := coalesce(nullif(p->>'paid_at', '')::timestamptz, now());
   v_who := nullif(p->>'paid_by', '')::uuid; v_ch := nullif(p->>'channel', ''); v_sid := nullif(p->>'shift_id', '')::uuid;
+  -- the paying drawer is ONLY the shift chosen for a drawer refund (never «the payer's / caller's open shift»): «same shift» = that drawer
+  -- shift IS the shift that collected the receipt, and it is still open; pocket / InstaPay / bank on the same day = «another shift»
   if v_ch = 'shift' and v_sid is not null then
     select * into v_psh from clinic_reception.shifts where id = v_sid and workspace_id = p_workspace;
-  elsif v_who is not null then
-    select * into v_psh from clinic_reception.shifts where workspace_id = p_workspace and cashier_id = v_who and opened_at <= v_at
-       and (closed_at is null or closed_at >= v_at) order by opened_at desc limit 1;
   end if;
   v_timing := case when clinic_reception.cairo_day(v_at) <> clinic_reception.cairo_day(v_origin_at) then 'other_day'
-                   when v_osh.id is not null and v_psh.id = v_osh.id and v_osh.status = 'open' then 'same_shift'
+                   when v_ch = 'shift' and v_osh.id is not null and v_psh.id = v_osh.id and v_osh.status = 'open' then 'same_shift'
                    else 'other_shift' end;
   return jsonb_build_object(
     'invoice_id', v_inv.id, 'reference', clinic_reception.refund_rx(v_inv.id), 'patient', v_pt.name, 'file_no', v_pt.file_no,
@@ -391,7 +390,7 @@ begin
               join clinic_reception.providers p on p.id = nullif(j.dimensions->>'provider_id', '')::uuid and p.workspace_id = w.id and p.doctor_key = p_doctor
               left join clinic_reception.invoices i1 on i1.id = nullif(j.dimensions->>'invoice_id', '')::uuid
               left join clinic_reception.invoices i2 on i2.order_id = j.source_id
-             where j.source in ('doctor_fee', 'referral_fee', 'home_nurse_fee') and j.created_at > v_at[1]
+             where j.source in ('doctor_fee', 'referral_fee', 'home_nurse_fee') and j.created_at >= v_at[1]
              order by j.created_at, j.id loop
     v_left := ac.amount;
     for k in 1 .. v_n loop

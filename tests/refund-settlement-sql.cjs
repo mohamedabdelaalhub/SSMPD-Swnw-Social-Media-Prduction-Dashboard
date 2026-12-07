@@ -181,6 +181,8 @@ select clinic_reception.post('${WS}', 'doctor_fee', '${U(700 + n)}', 'أتعاب
   assert.equal(v.timing, 'same_shift', 'same open shift');
   v = await rs(REC, 'quote', { invoice_id: U(804), amount: 400, channel: 'shift', shift_id: U(603), paid_by: U(11), paid_at: '2026-12-07T11:00:00Z' });
   assert.deepEqual([v.timing, v.origin.owner, v.paying.owner], ['other_shift', 'شروق', 'منار'], 'another shift the same day: «حصّلها شروق — رجّعها منار»');
+  v = await rs(REC, 'quote', { invoice_id: U(804), amount: 400, channel: 'pocket', paid_by: U(12), paid_at: '2026-12-07T11:00:00Z' });
+  assert.deepEqual([v.timing, v.paying.shift_id], ['other_shift', null], 'a pocket refund by the collecting cashier is NOT «same shift» (only the drawer shift id counts, never the owner)');
   v = await rs(REC, 'quote', { invoice_id: U(803), amount: 300, fee_policy: 'doctor' });
   assert.deepEqual([+v.fee_reversed, +v.debt], [112.5, 87.5], 'half refund: half the fee reversed, debt = 200 − 112.5');
 
