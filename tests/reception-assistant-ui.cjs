@@ -14,7 +14,7 @@ const tomorrow=cairoDay(new Date(Date.now()+86400000));
 (async()=>{const browser=await chromium.launch();try{
  for(const [width,role] of [[1280,'reception'],[390,'reception'],[1280,'super_admin']]){
   const h=await openBooking(browser,{width,height:width<500?844:900,dpr:SHOTS?2:1,role,capabilities:['view','book','execute'],
-   seed:async({db,cmd,at,snap})=>{await db.exec('reset role');await db.exec("do $$ begin if to_regprocedure('public.has_role(text)') is null then execute $f$create function public.has_role(p text) returns boolean language sql stable as 'select false'$f$; end if; end $$;");await db.exec(MIG);
+   seed:async({db,cmd,at,snap})=>{await db.exec('reset role');await db.exec("do $$ begin if to_regprocedure('public.has_role(text)') is null then execute $f$create function public.has_role(p text) returns boolean language sql stable as 'select p in (''super_admin'',''general_manager'') and public.my_admin_id()=''61000000-0000-4000-8000-000000000001'''$f$; end if; end $$;");await db.exec("do $$ begin if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role; end if; end $$;");await db.exec(MIG);
      await cmd('availability',{provider_id:snap.providers[0].id,starts_at:new Date(Date.parse(at('00:05'))+86400000).toISOString(),ends_at:new Date(Date.parse(at('23:55'))+86400000).toISOString()});}});
   const {page,errors,db,w,snap}=h,P='[data-rxa-panel]';
   const prov=snap.providers[0],svc=snap.services.find(s=>s.department===prov.department&&/كشف|CONSULT/.test(s.name+s.code))||snap.services[0],pat=snap.patients[0];
@@ -53,6 +53,12 @@ const tomorrow=cairoDay(new Date(Date.now()+86400000));
   // ✕ closes, the button comes back; Esc too
   await page.locator('[data-rxa-close]').click();assert(await page.locator(P).isHidden());assert(await fab.isVisible());
   await fab.click();await page.keyboard.press('Escape');assert(await page.locator(P).isHidden(),'Esc closes');await fab.click();
+  // its own daily limit: everyone sees today's spend; only the super admin changes the limit
+  await page.waitForFunction(()=>{const b=document.querySelector('[data-rxa-budget]');return b&&!b.hidden&&/الحد اليومي/.test(b.textContent);});
+  assert.match(await page.locator('[data-rxa-budget]').textContent(),/صرف \$0\.00 من \$5\.00/);
+  if(role==='super_admin'){await page.fill('[data-rxa-cap]','7');await page.click('[data-rxa-cap-save]');await page.waitForFunction(()=>/من \$7\.00/.test(document.querySelector('[data-rxa-budget]').textContent));
+   await db.exec('reset role');assert.equal(+(await db.query('select daily_cap_usd from clinic_reception.assistant_settings')).rows[0].daily_cap_usd,7,'super admin set the limit');}
+  else assert.equal(await page.locator('[data-rxa-cap]').count(),0,'only the super admin edits the limit '+tag);
   if(width<500){assert(await page.locator('[data-rxa-back]').isVisible(),'← back on the phone');const box=await page.locator(P).boundingBox();assert(box.width>=389,'full screen on the phone');}
 
   if(role==='reception'){
@@ -102,5 +108,5 @@ const tomorrow=cairoDay(new Date(Date.now()+86400000));
   }
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+tag);
   assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[]);await page.close();}
- console.log('PASS reception assistant UI (reception user + super admin, live workspace, real server functions, real logic.ts, 1280/390): button on the allowed tab only, panel ✕/←/Esc, reception gets no collect, bullets with «(افتراضي — اتأكد)», «سجّل» = real held booking + pending card, «أكّد الحجز» = confirmed + ✦ tag, «إلغاء» cancels, taken time → nearest free buttons, collection: no money at «سجّل», reference asked, «أكّد التحصيل» goes to the server (its answer shown, no money without the live bridge), «إلغاء» drops it.');
+ console.log('PASS reception assistant UI (reception user + super admin, live workspace, real server functions, real logic.ts, 1280/390): button on the allowed tab only, panel ✕/←/Esc, daily limit shown (super admin changes it), reception gets no collect, bullets with «(افتراضي — اتأكد)», «سجّل» = real held booking + pending card, «أكّد الحجز» = confirmed + ✦ tag, «إلغاء» cancels, taken time → nearest free buttons, collection: no money at «سجّل», reference asked, «أكّد التحصيل» goes to the server (its answer shown, no money without the live bridge), «إلغاء» drops it.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

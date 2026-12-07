@@ -54,6 +54,7 @@
     panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'مساعد الاستقبال'); panel.setAttribute('data-rxa-panel', '');
     panel.innerHTML = '<header class="rxa-head"><button type="button" class="rxa-back" data-rxa-back aria-label="رجوع">→</button><b><span aria-hidden="true">✦</span> مساعد الاستقبال</b>'
       + '<button type="button" class="rxa-x" data-rxa-close aria-label="قفل المساعد">✕</button></header>'
+      + '<p class="rxa-budget" data-rxa-budget hidden></p>'
       + '<div class="rxa-log" data-rxa-log aria-live="polite"></div>'
       + '<form class="rxa-in" data-rxa-form><input type="text" data-rxa-input maxlength="600" autocomplete="off" aria-label="اكتب طلبك للمساعد" placeholder="اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)">'
       + '<button type="button" class="rxa-mic" data-rxa-mic aria-label="اتكلّم بدل الكتابة" hidden>🎤</button>'
@@ -86,11 +87,28 @@
         var ex = [can.book ? '«احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»' : null, can.collect ? '«حصّل من منى تجربة كاش»' : null].filter(Boolean);
         say('bot', ex.length ? '<p class="rxa-note">مثلاً: ' + ex.map(esc).join(' أو ') + '</p>' : '<p class="rxa-note">حسابك مالوش صلاحية الحجز ولا التحصيل في الاستقبال.</p>');
         await loadPending();
+        budget();
       } catch (e) { say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); }
     }
   }
   function close() { if (panel) panel.hidden = true; if (fab) fab.hidden = !(allowed() && TABS.indexOf(currentTab()) >= 0); if (fab && !fab.hidden) fab.focus(); }
   function say(who, html) { var m = d.createElement('div'); m.className = 'rxa-msg ' + (who === 'me' ? 'rxa-me' : 'rxa-bot'); m.innerHTML = html; log.appendChild(m); log.scrollTop = log.scrollHeight; return m; }
+
+  // ---------- its own daily limit (owner «الحد 5 دولار»): today's spend for everyone, the super admin changes the limit ----------
+  async function budget(cap) {
+    var el = panel.querySelector('[data-rxa-budget]');
+    try {
+      var r = await client().rpc('clinic_reception_assistant_budget', { p_cap: cap == null ? null : cap });
+      if (r.error) throw new Error(r.error.message);
+      var b = r.data || {}, spent = Number(b.spent_usd || 0), lim = Number(b.cap_usd || 0);
+      el.hidden = false;
+      el.innerHTML = '<span>الحد اليومي: صرف <b dir="ltr">$' + spent.toFixed(2) + '</b> من <b dir="ltr">$' + lim.toFixed(2) + '</b></span>'
+        + (b.can_edit ? '<label class="rxa-cap">الحد اليومي بالدولار<input type="number" min="0" max="1000" step="0.5" data-rxa-cap value="' + lim + '"></label><button type="button" class="btn" data-rxa-cap-save>حفظ الحد</button>' : '');
+      el.classList.toggle('near', lim > 0 && spent >= 0.8 * lim);
+      var save = el.querySelector('[data-rxa-cap-save]');
+      if (save) save.onclick = function () { var v = Number(el.querySelector('[data-rxa-cap]').value); if (v >= 0 && v <= 1000) budget(v); };
+    } catch (e) { el.hidden = false; el.textContent = e.message; }
+  }
 
   // ---------- conversation ----------
   async function send(text, silent) {
@@ -103,7 +121,7 @@
       var r = await client().functions.invoke('reception-assistant', { body: { workspace_id: await workspace(), message: text } });
       var p = r.data || {};
       if (r.error && !p.message) { try { p = await r.error.context.json(); } catch (_) { p = { ok: false, message: 'حصلت مشكلة — جرّب تاني' }; } }
-      wait.remove();
+      wait.remove(); budget();
       if (!p.ok) { say('bot', '<p class="rxa-bad">' + esc(p.message || 'حصلت مشكلة') + '</p>'); return; }
       proposal(p);
     } catch (e) { wait.remove(); say('bot', '<p class="rxa-bad">' + esc(e.message || 'حصلت مشكلة') + '</p>'); }
