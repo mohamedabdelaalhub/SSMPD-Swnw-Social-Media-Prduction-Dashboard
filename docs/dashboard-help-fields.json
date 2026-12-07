@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2397,
-    "labels": 1766,
-    "files": 212,
-    "groups": 1865
+    "definitions": 2416,
+    "labels": 1782,
+    "files": 213,
+    "groups": 1875
   },
   "fields": [
     {
@@ -15569,6 +15569,196 @@
       "tab": "reception_services",
       "article": "reception-referring-doctor",
       "text_sha256": "69fe73e0dd6f32f980047b67af2d5c8487f940a68b1b1e23d5b03457c7a4554b"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "دوّر على الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "6b4cae11f72d4c9c66f2772e219fe5e10a0078038f9f8db702ca891992e4dd7d"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "اكتب رقم الـRX أو اسم المريض أو تليفونه أو رقم الملف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "6b4cae11f72d4c9c66f2772e219fe5e10a0078038f9f8db702ca891992e4dd7d"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "المبلغ اللي رجع *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "d14a7daac0727821060bf11bd1279fd40d441709bee46477d76f1801114a5e44"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "اتدفع يوم *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "1a50e8c0addaee13ea6ecb86c8a0b67d12fcfc4c095083a673999302b4517497"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "الساعة *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient-records",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "الموظف اللي دفع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "366d2ed2156f9e8705829e5cd034cd1699494993773494e5d0c1d2f582174153"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "مين اللي دفع؟ *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "366d2ed2156f9e8705829e5cd034cd1699494993773494e5d0c1d2f582174153"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "درج الوردية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "5c6f835b975b567e38b5e16021a1d5e8ff868547477a19a8ce8da3c5520779d3"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "أنهي درج؟ * الدروج المفتوحة دلوقتي بس — الوردية المقفولة ما بتتعدلش.",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "5c6f835b975b567e38b5e16021a1d5e8ff868547477a19a8ce8da3c5520779d3"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "أنهي درج؟ *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "5c6f835b975b567e38b5e16021a1d5e8ff868547477a19a8ce8da3c5520779d3"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "رقم العملية / التحويل *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "15e5c0fd4d76b9c7156455a4660d6e131a546d390173399309e8a6c8bccfd454"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "اكتب اللي حصل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "3a30133e1139a2f10dfa5224a493bad11d017870ce70ffc3b04253c3717d15d8"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "اكتب اللي حصل — مثلاً: المريض اشتكى إن الكشف كان سريع وطلب فلوسه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "3a30133e1139a2f10dfa5224a493bad11d017870ce70ffc3b04253c3717d15d8"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "سبب القرار",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "سبب القرار (إجباري)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "9a0f943bf451bd1545ffeef167f070f38c822496fc8122a2342dc00c48e20d89"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "هترجّعها إزاي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "ba20eba040766406044891f5f52c614e3d54d10026ea4c65c882646a59e80558"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "الخزينة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "cash-shifts-guide",
+      "text_sha256": "d4e9634900d12fe8d49e042a72066ba6c8d43f7e2ead0f5deaf50a08965f38a4"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "رقم العملية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "e2758e4aec8b48cb081d1f67676fdcddabc2cf35c601f3c73a8b345ba5a04fc5"
+    },
+    {
+      "file": "reception-refund-settlement.js",
+      "label": "رقم العملية / التحويل",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "refund-settlement",
+      "text_sha256": "15e5c0fd4d76b9c7156455a4660d6e131a546d390173399309e8a6c8bccfd454"
     },
     {
       "file": "reception-service-later.js",

@@ -115,6 +115,7 @@ assets/css/reception-overbook.css
 assets/css/reception-patient-extras.css
 assets/css/reception-payer-kind.css
 assets/css/reception-referrer.css
+assets/css/reception-refund-settlement.css
 assets/css/reception-reminders.css
 assets/css/reception-same-patient.css
 assets/css/reception-service-later.css
@@ -429,6 +430,7 @@ assets/js/reception/reception-patient-extras.js
 assets/js/reception/reception-patient-search.js
 assets/js/reception/reception-payer-kind.js
 assets/js/reception/reception-referrer.js
+assets/js/reception/reception-refund-settlement.js
 assets/js/reception/reception-reminders.js
 assets/js/reception/reception-same-patient.js
 assets/js/reception/reception-service-later.js
