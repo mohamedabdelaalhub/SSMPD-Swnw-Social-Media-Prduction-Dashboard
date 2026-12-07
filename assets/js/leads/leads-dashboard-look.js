@@ -28,6 +28,8 @@
   }
   function activePeriod(d, now) {
     var keys = ['today', 'week', 'month', 'all'];
+    // the pill that was pressed wins when two pills give the same dates (on day 7 «آخر 7 أيام» = «الشهر ده»)
+    if (d.pk && keys.indexOf(d.pk) >= 0) { var q = period(d.pk, now); if (q.from === (d.from || '') && q.to === (d.to || '')) return d.pk; }
     for (var i = 0; i < keys.length; i++) { var p = period(keys[i], now); if (p.from === (d.from || '') && p.to === (d.to || '')) return keys[i]; }
     return '';
   }
