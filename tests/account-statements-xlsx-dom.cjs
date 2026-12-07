@@ -36,7 +36,7 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     const ths = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('th')].map((t) => t.textContent);
     // compact view: entry no. + ref in one column; account / treasury / branch (same on every row) move to the head, «مين عمل الحركة»
     const T = kind === 'treasury-statement';   // treasury: «نقدي» on every row → the method moves to the head
-    assert.deepEqual(ths, ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'القيد / السند'].concat(T ? [] : ['طريقة الدفع'], ['المريض', 'القسم', 'الطبيب', 'الخدمة', 'البيان / الحساب المقابل', 'مدين / قبض', 'دائن / صرف', 'الرصيد مدين / (دائن)', 'مين عمل الحركة', 'الإجراء']));
+    assert.deepEqual(ths, ['مسلسل', 'نوع الحركة', 'التاريخ والوقت', 'القيد / السند'].concat(T ? [] : ['طريقة الدفع'], ['المريض', 'القسم', 'الطبيب', 'الخدمة', 'البيان / الحساب المقابل', 'مدين / قبض', 'دائن / صرف', 'الرصيد مدين / (دائن)', 'عملها', 'اعتمدها', 'الإجراء']));
     if (T) assert.match(q('.fas-head').textContent, /طريقة الدفع\s*نقدي/);
     const head = q('.fas-head').textContent; assert.ok(head.includes('الحساب') && head.includes('901 — الخزينة الرئيسية') && head.includes('حدائق الأهرام'), 'repeated values in the head');
     const tr = [...d.querySelectorAll('[data-fas-output] table')[0].querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
@@ -69,7 +69,7 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     assert.deepEqual([cell('L7').t, cell('L7').v, cell('L7').z], ['n', 1250.5, '#,##0.00']); assert.deepEqual([cell('N9').t, cell('N9').v], ['n', 12201]);
     assert.deepEqual([cell('M9').t, cell('M9').v], ['n', 300]);
     assert.equal(cell('E8').v, "'=HYPERLINK(\"x\")", 'formula-looking text keeps a leading quote'); assert.equal(cell('K9').v, "'-خصم — المستفيد: محل تجريبي / إيرادات");
-    assert.equal(cell('O7').v, 'سارة'); assert.equal(cell('Q7').v, 'حدائق الأهرام');
+    assert.equal(cell('O7').v, 'سارة'); assert.equal(cell('P7') ? cell('P7').v : '', ''); assert.equal(cell('R7').v, 'حدائق الأهرام');
     // second sheet: non-cash (treasury only)
     if (kind === 'treasury-statement') {
       assert.deepEqual(written.wb.SheetNames, ['كشف الخزينة', 'غير نقدي']); const s2 = written.wb.Sheets['غير نقدي'];
