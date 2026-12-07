@@ -11,7 +11,7 @@ for(const f of ['index.ts','logic.ts']){const src=fs.readFileSync(dir+f,'utf8');
 const idx=fs.readFileSync(dir+'index.ts','utf8');
 assert(!/\.from\(|\.insert\(|\.update\(|\.delete\(|hold_|confirm/.test(idx),'index.ts writes nothing and never holds');assert(/p_action: "can"/.test(idx),'asks what the member may do');
 assert(/user\.rpc\("clinic_reception_snapshot"/.test(idx),'snapshot as the user');
-assert(idx.indexOf('staff_assistant_usage_take')<idx.indexOf('llmJson<'),'cap before the model');
+assert(idx.indexOf('clinic_reception_assistant_usage_take')>0&&idx.indexOf('clinic_reception_assistant_usage_take')<idx.indexOf('llmJson<'),'its own cap before the model');assert(/service\.rpc\("clinic_reception_assistant_usage_record"/.test(idx)&&!/staff_assistant_usage/.test(idx),'its own budget, not «اسأل المساعد»');
 assert(/claudeModel: "claude-sonnet-5-5"/.test(idx),'Sonnet');assert(/redactMessage\(message\)/.test(idx)&&/input: text/.test(idx),'only the redacted text goes to the model');
 const out=ts.transpileModule(fs.readFileSync(dir+'logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const m={exports:{}};vm.runInNewContext(out,{module:m,exports:m.exports,require,Intl,Date,Math,JSON,String,Number,Object,Array,RegExp});const L=m.exports;

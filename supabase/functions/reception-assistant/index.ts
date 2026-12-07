@@ -7,7 +7,8 @@
 // - The model (Claude Sonnet through _shared/llm.ts, structured output) only reads the sentence into fields. Phones and file
 //   numbers are replaced by placeholders before it sees the text (logic.ts redactMessage). Patient / doctor / service / price / time /
 //   invoice are matched HERE against the member's own snapshot (public.clinic_reception_snapshot, as the user).
-// - Usage: the same daily cap as «اسأل المساعد» (staff_assistant_usage_take as the user, _usage_record with the service key).
+// - Usage: its OWN daily limit (owner «الحد 5 دولار»): clinic_reception_assistant_usage_take as the user before the model,
+//   clinic_reception_assistant_usage_record with the service key after it (real Sonnet prices; 80% notice to the super admins).
 // Deploy (edge functions are not part of a release): copy index.ts + logic.ts to
 //   ~/selfhost/supabase/volumes/functions/reception-assistant/  and  ../_shared/llm.ts (already there), then restart the functions container.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -18,7 +19,7 @@ import { cairoDay, EXTRACT_SCHEMA, propose, redactMessage, SYSTEM, type Extract,
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const MESSAGES = { cap: "المساعد خلّص رصيده النهارده — كمّل من الشاشة العادية.", off: "المساعد مقفول دلوقتي.", error: "حصلت مشكلة — جرّب تاني أو كمّل من الشاشة العادية." };
+const MESSAGES = { cap: "المساعد وصل للحد اليومي — كمّل من الشاشة العادية (السوبر أدمن يقدر يزوّد الحد).", off: "المساعد مقفول دلوقتي.", error: "حصلت مشكلة — جرّب تاني أو كمّل من الشاشة العادية." };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
   // who am I (the open shift belongs to me) + today's cap, both as the user
   const meRes = await user.rpc("my_admin_id");
   if (meRes.error || !meRes.data) return json({ ok: false, reason: "error", message: "سجّل دخول الأول" }, 401);
-  const take = await user.rpc("staff_assistant_usage_take");
+  const take = await user.rpc("clinic_reception_assistant_usage_take");
   if (take.error) return json({ ok: false, reason: "error", message: "سجّل دخول الأول" }, 401);
   const t = take.data as { ok: boolean; reason?: "cap" | "off" };
   if (!t.ok) return json({ ok: false, reason: t.reason || "cap", message: MESSAGES[t.reason || "cap"] });
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
   const { text, map } = redactMessage(message);
   const service = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const record = async (row: UsageRow) => {
-    try { await service.rpc("staff_assistant_usage_record", { p_input: row.input_tokens, p_output: row.output_tokens, p_cache_read: row.cache_read_tokens, p_cache_write: row.cache_write_tokens }); } catch { /* best effort */ }
+    try { await service.rpc("clinic_reception_assistant_usage_record", { p_input: row.input_tokens, p_output: row.output_tokens, p_cache_read: row.cache_read_tokens, p_cache_write: row.cache_write_tokens }); } catch { /* best effort */ }
   };
   const r = await llmJson<Extract>({
     fn: "reception-assistant", system: SYSTEM, input: text, schemaName: "reception_request", schema: EXTRACT_SCHEMA,
