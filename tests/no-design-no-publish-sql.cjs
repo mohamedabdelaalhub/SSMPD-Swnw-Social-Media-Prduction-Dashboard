@@ -124,6 +124,13 @@ const NO_DESIGN=/مفيش تصميم مرفوع — ارفع التصميم ال
   insert into public.admin_extra_roles values('a0fbdfee-d147-4282-b988-186a9ae3e88c','designer'),('a0fbdfee-d147-4282-b988-186a9ae3e88c','approver'),('00000000-0000-4000-8000-0000000000a3','super_admin');`);
  await live.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261110_claude_design_direct.sql'),'utf8'));
  await live.exec('create trigger content_items_guard before update on public.content_items for each row execute function public.guard_content_transition();');
+ // the live triggers that matter for the fixtures: no edits of ready/scheduled items (guard_prepublication_revision, real source)
+ const prep=fs.readFileSync(path.join(root,'supabase/migrations/20261008_prepublication_revision.sql'),'utf8');
+ const ps=prep.indexOf('create or replace function public.guard_prepublication_revision()'),pe=prep.indexOf('end $$;',ps)+7;
+ await live.exec(`alter table public.content_items add column body text, add column specialty text, add column caption_text text, add column hook_text text, add column cta_text text, add column cta_type text, add column script_text text,
+   add column content_angle text, add column topic_service text, add column advertising_objective text, add column hypothesis_reason text, add column video_template text, add column target_duration_min_seconds int, add column target_duration_max_seconds int;
+  create table public.meta_publish_jobs(content_id uuid,status text);`+prep.slice(ps,pe)+`
+  create trigger content_items_prepublication_revision before update on public.content_items for each row execute function public.guard_prepublication_revision();`);
  const steps=await live.exec(LIVE);const rows=steps.find(r=>r.fields&&r.fields.some(f=>f.name==='step')).rows;
  assert.equal(rows.length,6);for(const r of rows)assert.equal(r.ok,true,r.step+': '+r.detail);
  assert.ok(!rows.some(r=>/skipped/.test(r.detail)),'nothing skipped on the stub');
