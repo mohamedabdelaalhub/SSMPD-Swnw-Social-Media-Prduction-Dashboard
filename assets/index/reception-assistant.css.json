@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/reception-assistant.css",
+  "after": "reception-workspace.css"
+}

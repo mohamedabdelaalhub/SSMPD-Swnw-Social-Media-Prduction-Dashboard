@@ -366,7 +366,8 @@ table.simple tr:hover{background:var(--c-bg);}
 .toast{
   position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
   background:var(--c-dark); color:#fff; padding:10px 20px; border-radius:10px;
-  font-size:13px; z-index:200; box-shadow:var(--shadow); max-width:90vw; text-align:center;
+  font-size:13px; z-index:2147483000; box-shadow:var(--shadow); max-width:90vw; text-align:center;
+  pointer-events:none; /* فوق أي نافذة (overlay) — الرسالة كانت بتطلع ورا لوحة الحضور بالموبايل؛ ومش بتمسك الدوس */
 }
 .toast.toast-error{background:var(--c-negative);}
 
@@ -817,6 +818,13 @@ table.simple.acc-table td.acc-col-num{text-align:left;}
 .dp-facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:#3B4658}
 .dp-details summary{cursor:pointer;font-weight:700;color:#0F369D;padding:6px 0}
 .dp-table{width:100%;border-collapse:collapse;font-size:13px}.dp-table th,.dp-table td{padding:7px 6px;border-bottom:1px solid rgba(22,33,46,.08);text-align:start}.dp-table th{color:#7A8496;font-weight:700}
+.dp-why{border:1px solid #D5DEEE;background:#F4F7FC;border-radius:12px;padding:10px 12px;display:grid;gap:6px;font-size:13.5px;color:#16212E}.dp-why h3{margin:0;font-size:14px;color:#0F369D}.dp-why p{margin:0}.dp-why-over .rx-case-link{color:#D0402A}.dp-cut{display:block}
+.dp-why-btn{display:block;width:100%;text-align:start;border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer;border:1px solid}.dp-why-btn.is-held{background:#FFF8EC;border-color:#F5D9A8;color:#8A4B08}.dp-why-btn.is-over{background:#FDF0EE;border-color:#F2C4BC;color:#B4321F}.dp-why-btn.is-nt{background:#EEF3FC;border-color:#C9D6F0;color:#0F369D}
+.dp-cases{border:1px solid;border-radius:12px;padding:10px 12px;display:grid;gap:8px}.dp-cases header{display:flex;align-items:center;justify-content:space-between;gap:8px}.dp-cases h3{margin:0;font-size:14px}.dp-cases ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}.dp-cases li{border-top:1px dashed rgba(22,33,46,.15);padding-top:8px}.dp-cases li:first-child{border-top:0;padding-top:0}.dp-cases li p{margin:0 0 4px;line-height:1.8;color:#16212E}
+.dp-cases.is-held{background:#FFF8EC;border-color:#F5D9A8}.dp-cases.is-held h3{color:#8A4B08}.dp-cases.is-over{background:#FDF0EE;border-color:#F2C4BC}.dp-cases.is-over h3{color:#B4321F}.dp-cases.is-nt{background:#EEF3FC;border-color:#C9D6F0}.dp-cases.is-nt h3{color:#0F369D}
+.dp-pay-btn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.dp-held-btn{background:none;border:0;padding:0;font:inherit;color:#0F369D;text-decoration:underline;cursor:pointer}.dp-held{border:1px solid #F5D9A8;background:#FFF8EC;border-radius:12px;padding:10px 12px;display:grid;gap:8px}.dp-held header{display:flex;align-items:center;justify-content:space-between;gap:8px}.dp-held h3{margin:0;font-size:14px;color:#B45309}.dp-held-x{font-size:20px}
+@media (max-width:600px){.dp-held-t thead{display:none}.dp-held-t tr{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid rgba(22,33,46,.08)}.dp-held-t td{border:0;padding:0}.dp-held-t td[data-l]::before{content:attr(data-l) ": ";color:#7A8496}}
 .dp-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dp-actions .dp-go,.dp-ok-btn{background:#F15A22;border-color:#F15A22;color:#fff;min-height:44px;padding:0 20px;font-weight:800}
 .dp-ok-btn{background:var(--c-positive);border-color:var(--c-positive)}.dp-reject{color:#D0402A;border-color:#D0402A}
@@ -832,6 +840,35 @@ table.simple.acc-table td.acc-col-num{text-align:left;}
 .dp-badge{position:fixed;left:16px;bottom:200px;z-index:1198;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#0F369D;color:#fff;font:inherit;font-weight:800;box-shadow:0 10px 26px rgba(15,54,157,.35);cursor:pointer}
 .dp-badge b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:#F15A22;color:#fff;font-size:13px}
 .dp-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9200;padding:10px 18px;border-radius:12px;background:var(--c-positive);color:#fff;font-weight:700}.dp-toast.is-bad{background:#D0402A}
+/* «حساب الطبيب» by work day (owner 2026-12-07 «نفّذ شكل يوم الشغل», mockup doctor-account-work-day.html) — Swnw Calm touches */
+.dp-modal{border-radius:20px}.dp-modal>header{border-radius:20px 20px 0 0}
+.dp-x{width:40px;height:40px;border-radius:12px;background:#F6F7F9;font-size:22px;display:grid;place-items:center;flex:none}
+.dp-body>*{min-width:0}
+.dp-wd{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#F6F7F9}.dp-wd>b{font-size:14px}
+.dp-wd-seg{display:flex;flex-wrap:wrap;gap:8px}
+.dp-wd-seg button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#4A5261;cursor:pointer}
+.dp-wd-seg button.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.dp-wd-range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#4A5261}.dp-wd-range label{display:inline-flex;align-items:center;gap:6px}
+.dp-wd-range input{font:inherit;font-size:13px;height:36px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;color:#16212E;width:150px;max-width:100%}
+.dp-wd-cap{margin:0;font-size:13px;color:#4A5261;line-height:1.7}
+.dp-wh{display:block;font-weight:700;white-space:nowrap}.dp-sh{display:block;font-size:12px;color:#8A919C}
+.dp-mid{display:block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#FEF1EB;color:#B8410F;font-size:12px;font-weight:700;line-height:1.6}
+.dp-table tr.dp-wd-row td{background:#EEF2FB;color:#0F369D;font-weight:700;font-size:13px;padding:8px 10px}.dp-table tr.dp-wd-row small{font-weight:400;color:#4A5261;margin-inline-start:6px}
+.dp-rv-head{margin:4px 0 0;font-size:13px;font-weight:700;color:#0F369D}.dp-rv-head small{font-weight:400;color:#4A5261;margin-inline-start:6px}
+.dp-rv-name small{display:block}.dp-po{display:grid;gap:2px}
+.dp-modal bdi{white-space:nowrap}
+.dp-past{border:1px dashed #9DB2E6;border-radius:14px;padding:12px;display:grid;gap:10px;background:#FAFBFE}
+.dp-past>summary{cursor:pointer;font-weight:700;color:#0F369D;font-size:14px}.dp-past>summary small{font-weight:400;color:#4A5261}
+.dp-past-pick{display:grid;gap:4px;font-size:12.5px;color:#4A5261}
+.dp-past-pick select{font:inherit;font-size:14px;height:40px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;width:100%;min-width:0}
+.dp-past-day{display:grid;gap:8px}.dp-past-day[hidden]{display:none}
+.dp-ck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;font-size:13px;cursor:pointer}
+.dp-ck input{width:18px;height:18px;margin:2px 0 0}.dp-ck.is-off{opacity:.8}.dp-ck .dp-fee{white-space:nowrap}
+@media(max-width:640px){.dp-table thead{display:none}.dp-table,.dp-table tbody{display:block}
+ .dp-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid rgba(22,33,46,.08)}
+ .dp-table td{border:0;padding:0 4px}.dp-table td:nth-child(1),.dp-table td:nth-child(2){grid-column:1/-1}
+ .dp-table tr.dp-wd-row{padding:0;border:0}.dp-table tr.dp-wd-row td{grid-column:1/-1;border-radius:10px}
+ .dp-wd-range input{width:140px}}
 /* Owner 2026-11-18: «الساعات الإضافية» (hr-overtime.js). */
 .ot{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}.ot-card{min-width:0}
 .ot-lead{margin:0;font-size:14px;line-height:1.8;color:#3B4658}.ot-on{color:var(--c-positive)}.ot-off{color:#D0402A}

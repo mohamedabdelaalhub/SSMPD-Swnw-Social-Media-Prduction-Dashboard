@@ -15,6 +15,7 @@
     { sel: '#ssmpd-scroll-top', tip: 'لأول الصفحة', reserve: true },
     { sel: '[data-qa-fab]', tip: 'إجراءات سريعة', acc: true, icon: 'bolt' },
     { sel: '[data-sa-fab]', tip: 'اسأل المساعد', icon: 'help' },
+    { sel: '[data-rxa-fab]', tip: '✦ مساعد الاستقبال — حجز وتحصيل', wide: true },
     { sel: '.ssmpd-aa-launch', tip: 'سيا — المساعد الإداري' },
     { sel: '[data-chat-launcher]', tip: 'دردشة الفريق' },
     { sel: '[data-shift-fab]', tip: 'تذكير الوردية' },
@@ -22,7 +23,7 @@
     { sel: '.ssmpd-ea-launch', tip: 'اسأل مساعد سونو' }
   ];
   var MODAL = '#ssmpd-refresh-notice,.rx-modal,.fc-modal,.mn-backdrop,.ma-backdrop,.modal-backdrop,.shift-reminder-backdrop,.sa-owner-pop,.wp-overlay,dialog[open],[aria-modal="true"]',
-    NOT_MODAL = '.sa-panel,.ssmpd-aa-panel,.ssmpd-ea-panel,.dc-window',
+    NOT_MODAL = '.sa-panel,.rxa-panel,.ssmpd-aa-panel,.ssmpd-ea-panel,.dc-window',
     GAP = 10, SIZE = 46, raf = 0, press = null, longPressed = false;
   function mobile() { return w.innerWidth <= 640; }
   function shown(el) { return !!(el && el.isConnected && !el.hidden && el.getClientRects().length); }

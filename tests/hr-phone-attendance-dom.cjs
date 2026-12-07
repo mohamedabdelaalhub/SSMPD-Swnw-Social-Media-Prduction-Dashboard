@@ -179,7 +179,33 @@ const CENTER = { latitude: 29.9792, longitude: 31.1342 };
         await page.click('.pa-panel [data-pa-act="net-add"]'); await page.waitForSelector(".pa-ask");
         await page.fill(".pa-ask [name=v]", "المركز — الدور التاني"); await page.click(".pa-ask [data-pa-ok]"); await page.waitForSelector(".pa-ask", { state: "detached" });
         await page.waitForFunction(() => document.querySelector(".pa-panel").innerText.includes("المركز — الدور التاني"));
-        await page.click('.pa-panel [data-pa-act="center"]'); await page.waitForFunction(() => calls.some((x) => x[1].p_action === "settings_set"));
+        // «مكاني دلوقتي» (main chat 7, 2026-12-07: the message was hidden behind the panel): the real SSMPDToast + styles.css —
+        // the toast is above the .pa-overlay and is the element on top at its own spot; the result is also written inside the panel;
+        // the button reads «بيحدد مكانك…» while it waits and comes back after.
+        await page.addScriptTag({ url: "/assets/js/toast.js" });
+        await page.evaluate(() => { const real = window.SSMPDToast.show; window.SSMPDToast = { show: (t, k) => { toasts.push(t); real(t, k); } }; });
+        const onTop = () => page.evaluate(() => { const t = document.querySelector(".toast"), o = document.querySelector(".pa-overlay"); if (!t || !o) return "missing";
+          const pe = getComputedStyle(t).pointerEvents; t.style.pointerEvents = "auto"; // the toast lets taps through; hit-test it as visible paint
+          const r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); t.style.pointerEvents = "";
+          return { pe, z: +getComputedStyle(t).zIndex, oz: +getComputedStyle(o).zIndex, top: hit === t || t.contains(hit), text: t.innerText }; });
+        await ctx.setGeolocation({ ...CENTER, accuracy: 480 });
+        await page.click('.pa-panel [data-pa-act="center"]'); await page.waitForSelector(".pa-panel [data-pa-msg].is-bad");
+        assert((await page.locator(".pa-panel [data-pa-msg]").innerText()).includes("مش دقيق كفاية (480 متر)"), "error written inside the panel " + tag);
+        let t1 = await onTop(); assert(t1.z > t1.oz && t1.top && t1.pe === "none" && t1.text.includes("مش دقيق كفاية"), "error toast above the panel " + tag + " " + JSON.stringify(t1));
+        assert(await page.locator('.pa-panel [data-pa-act="center"]').isEnabled() && (await page.locator('.pa-panel [data-pa-act="center"]').innerText()).includes("مكاني دلوقتي"), "button back after the error " + tag);
+        assert(!(await page.evaluate(() => calls.some((x) => x[1].p_action === "settings_set"))), "inaccurate → nothing sent " + tag);
+        await ctx.setGeolocation({ ...CENTER, accuracy: 12 });
+        await page.evaluate(() => { const rpc = SSMPDDb.client.rpc; window.releaseSet = null;
+          SSMPDDb.client.rpc = (n, a) => a.p_action === "settings_set" ? new Promise((ok) => { window.releaseSet = () => ok(rpc(n, a)); }) : rpc(n, a); });
+        await page.click('.pa-panel [data-pa-act="center"]'); await page.waitForFunction(() => !!window.releaseSet);
+        const busyBtn = page.locator('.pa-panel [data-pa-act="center"]');
+        assert((await busyBtn.innerText()).includes("بيحدد مكانك…") && await busyBtn.isDisabled(), "«بيحدد مكانك…» while waiting " + tag);
+        assert((await page.locator(".pa-panel [data-pa-msg]").innerText()).includes("بيحدد مكانك"), "waiting line in the panel " + tag);
+        await page.evaluate(() => window.releaseSet());
+        await page.waitForSelector(".pa-panel [data-pa-msg].is-ok");
+        assert((await page.locator(".pa-panel [data-pa-msg]").innerText()).includes("اتحدد مكان المركز"), "success written inside the panel " + tag);
+        t1 = await onTop(); assert(t1.z > t1.oz && t1.top && t1.text.includes("اتحدد مكان المركز"), "success toast above the panel " + tag + " " + JSON.stringify(t1));
+        await page.waitForSelector('.pa-panel [data-pa-act="center"]:not([disabled])');
         await page.click('.pa-panel [data-pa-act="net-remove"][data-id="N1"]'); await page.waitForFunction(() => calls.some((x) => x[1].p_action === "network_remove"));
         const sent = await page.evaluate(() => calls.filter((x) => x[1].p_action !== "admin" && x[1].p_action !== "status").map((x) => [x[1].p_action, x[1].p_payload]));
         assert.deepEqual(sent.map((x) => x[0]), ["set_person", "unbind", "network_add", "settings_set", "network_remove"], "HR actions " + tag);
@@ -226,5 +252,5 @@ const CENTER = { latitude: 29.9792, longitude: 31.1342 };
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log("PASS hr phone attendance DOM: selfie (fake front camera → ≤640px JPEG in own folder → selfie_path; camera refused → refused; ✕ sends nothing), «سجلي» + archive (search, result, person, more, photo ✕), nurse in/out (location + Wi-Fi ✓, same phone key), off-network / far refused, reception no card, HR panel (search, switch on with reason, unbind, network add/remove, center = my position, ✕/Esc), 1280/390, English digits.");
+  console.log("PASS hr phone attendance DOM: selfie (fake front camera → ≤640px JPEG in own folder → selfie_path; camera refused → refused; ✕ sends nothing), «سجلي» + archive (search, result, person, more, photo ✕), nurse in/out (location + Wi-Fi ✓, same phone key), off-network / far refused, reception no card, HR panel (search, switch on with reason, unbind, network add/remove, center = my position with «بيحدد مكانك…» + message inside the panel + real toast above the overlay, ✕/Esc), 1280/390, English digits.");
 })().catch((e) => { console.error(e); process.exit(1); });

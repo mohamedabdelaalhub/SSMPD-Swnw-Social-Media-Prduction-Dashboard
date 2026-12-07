@@ -19,11 +19,15 @@
   function details(a){var kv=[['المريض',[a.patient,a.file_no].filter(Boolean).join(' · ')],['الخدمة',a.service],['الطبيب',a.doctor?'د. '+a.doctor:''],
       ['الميعاد',day(a.starts_at)+' · '+hm(a.starts_at)+(a.ends_at?' – '+hm(a.ends_at):'')],['الحالة',(STATUS[a.status]||a.status||'')+(a.confirmed?' · متأكد':'')],
       ['المصدر',SOURCE[a.source]||a.source],['سجّله',[a.booked_by,a.booked_at?stamp(a.booked_at):''].filter(Boolean).join(' · ')],['ملاحظة',a.note]]
-      .filter(function(x){return x[1];});
-    var b=overlay('<header class="modal-head"><h3>تفاصيل الحجز</h3></header><div class="rx-sp-kv">'+kv.map(function(x){return '<b>'+esc(x[0])+'</b><span>'+(x[0]==='الميعاد'?'<bdi dir="ltr">':'')+esc(x[1])+(x[0]==='الميعاد'?'</bdi>':'')+'</span>';}).join('')+
-      '</div><footer class="rx-sp-act"><button type="button" class="btn" data-sp-close>إغلاق</button></footer>');
+      .concat(a.extra||[]).filter(function(x){return x[1];});
+    // owner 2026-12-07 «ادوس على اسم الحالة يطلع لي تفاصيلها» (reception-case-details.js): extra rows (package, invoice, paid, left,
+    // referral) + «مين وامتى» for every step, and a ✕ in the header (rule 10).
+    var steps=(a.steps||[]).filter(function(x){return x&&x[0];});
+    var b=overlay('<header class="modal-head"><h3>تفاصيل الحجز</h3><button type="button" class="modal-close rx-sp-x" data-sp-x aria-label="قفل التفاصيل">✕</button></header><div class="rx-sp-kv">'+kv.map(function(x){return '<b>'+esc(x[0])+'</b><span>'+(x[0]==='الميعاد'?'<bdi dir="ltr">':'')+esc(x[1])+(x[0]==='الميعاد'?'</bdi>':'')+'</span>';}).join('')+
+      '</div>'+(steps.length?'<div class="rx-sp-steps" data-sp-steps><b>مين عمل إيه وامتى</b><ol>'+steps.map(function(x){return '<li><span>'+esc(x[0])+'</span><small>'+esc([x[1],x[2]?stamp(x[2]):''].filter(Boolean).join(' · '))+'</small></li>';}).join('')+'</ol></div>':'')+
+      '<footer class="rx-sp-act"><button type="button" class="btn" data-sp-close>إغلاق</button></footer>');
     return new Promise(function(ok){function close(){b.remove();document.removeEventListener('keydown',key);ok();}function key(ev){if(ev.key==='Escape')close();}
-      b.querySelector('[data-sp-close]').onclick=close;b.addEventListener('click',function(ev){if(ev.target===b)close();});document.addEventListener('keydown',key);});}
+      b.querySelector('[data-sp-close]').onclick=close;b.querySelector('[data-sp-x]').onclick=close;b.addEventListener('click',function(ev){if(ev.target===b)close();});document.addEventListener('keydown',key);});}
   function ask(e,payload,opt){var items=list(e);opt=opt||{};
     var nw=[opt.service,opt.doctor?'د. '+opt.doctor:'',opt.time?'الساعة '+opt.time:''].filter(Boolean).join(' · ');
     var b=overlay('<header class="modal-head"><h3>⚠️ المريض ده عنده حجز تاني '+(opt.today?'النهارده':'في نفس اليوم')+'</h3></header><p class="rx-sp-p">اتأكد إن ده نفس المريض وإنها خدمة تانية قبل ما تكمّل.</p>'+

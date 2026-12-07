@@ -3,6 +3,7 @@
 """Swnw official letterhead document builder: cover page + body on the official A4 letterhead.
 
 usage: python3 swnw_doc.py content.json OUTDIR [basename]
+Letterhead: "letterhead" in the JSON: "swnw" (default, عيادات سونو) or "naqaha" (دار النقاهة الطبية).
 Outputs OUTDIR/<basename>.pdf (ready to send) and OUTDIR/<basename>.docx (editable).
 Text is typeset verbatim from the JSON; this tool never rewrites wording.
 """
@@ -10,7 +11,11 @@ import json, os, subprocess, sys, html, tempfile, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=HERE, capture_output=True, text=True).stdout.strip() or os.path.abspath(os.path.join(HERE, '..', '..', '..', '..'))
-LETTERHEAD = os.path.join(ROOT, 'assets/img/swnw-official-letterhead.png')
+LETTERHEADS = {
+    'swnw': os.path.join(ROOT, 'assets/img/swnw-official-letterhead.png'),      # عيادات سونو التخصصية
+    'naqaha': os.path.join(ROOT, 'assets/img/naqaha-official-letterhead.png'),  # شركة دار النقاهة الطبية (owner-approved 2026-12-07)
+}
+LETTERHEAD = LETTERHEADS['swnw']
 FONT_R = os.path.join(ROOT, 'assets/fonts/BigVesta-Regular.woff2')
 FONT_B = os.path.join(ROOT, 'assets/fonts/BigVesta-Bold.woff2')
 FADE = 0.55           # how much the big background figure is washed out (0 = original, 1 = gone)
@@ -78,7 +83,9 @@ td:first-child{{font-weight:700;color:#0F369D;background:#F4F6FC;width:30%}}
             if m.get(k): o.append('<div class="card">%s</div>' % e(m[k]))
         o.append('</section>')
     for sec in c['sections']:
-        o.append('<h2>%s</h2>' % e(sec['title'])); ul = []
+        if sec.get('break_before'): o.append('<div style="break-before:page"></div>')
+        if sec.get('title'): o.append('<h2>%s</h2>' % e(sec['title']))
+        ul = []
         def flush():
             nonlocal ul
             if ul: o.append('<ul>' + ''.join(ul) + '</ul>'); ul = []
@@ -172,8 +179,10 @@ def build_docx(c, lh_png, out_docx):
         s1 = d.sections[0]; va = OxmlElement('w:vAlign'); va.set(qn('w:val'), 'center'); s1._sectPr.append(va)
         d.add_section(WD_SECTION.NEW_PAGE)
     for s in c['sections']:
-        p = para(s['title'], bold=True, size=12.5, color=BLUE, after=4, align=WD_ALIGN_PARAGRAPH.RIGHT, keep=True); p.paragraph_format.space_before = Pt(10)
-        bd = OxmlElement('w:pBdr'); r = OxmlElement('w:right'); r.set(qn('w:val'), 'single'); r.set(qn('w:sz'), '24'); r.set(qn('w:space'), '6'); r.set(qn('w:color'), 'F15A22'); bd.append(r); p._p.get_or_add_pPr().append(bd)
+        if s.get('break_before'): d.add_page_break()
+        if s.get('title'):
+            p = para(s['title'], bold=True, size=12.5, color=BLUE, after=4, align=WD_ALIGN_PARAGRAPH.RIGHT, keep=True); p.paragraph_format.space_before = Pt(10)
+            bd = OxmlElement('w:pBdr'); r = OxmlElement('w:right'); r.set(qn('w:val'), 'single'); r.set(qn('w:sz'), '24'); r.set(qn('w:space'), '6'); r.set(qn('w:color'), 'F15A22'); bd.append(r); p._p.get_or_add_pPr().append(bd)
         for b in s['blocks']:
             k = b['type']
             if k == 'p': para(b['text'])
@@ -204,6 +213,11 @@ def build_docx(c, lh_png, out_docx):
 def main():
     if len(sys.argv) < 3: print(__doc__); sys.exit(1)
     c = json.load(open(sys.argv[1], encoding='utf8')); out = os.path.abspath(sys.argv[2]); base = sys.argv[3] if len(sys.argv) > 3 else 'swnw-document'
+    global LETTERHEAD
+    key = c.get('letterhead', 'swnw')
+    if key not in LETTERHEADS: sys.exit('unknown letterhead %r (use one of %s)' % (key, ', '.join(LETTERHEADS)))
+    LETTERHEAD = LETTERHEADS[key]
+    if not os.path.exists(LETTERHEAD): sys.exit('letterhead file missing: ' + LETTERHEAD)
     os.makedirs(out, exist_ok=True); work = tempfile.mkdtemp(prefix='swnwdoc-'); lh_png = os.path.join(work, 'letterhead-light.png')
     try:
         light_letterhead(lh_png)

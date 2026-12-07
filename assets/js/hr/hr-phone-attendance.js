@@ -209,7 +209,7 @@
   }
   var panelBox = null, adm = null;
   function panel() {
-    var o = overlay('pa-panel', 'حضور بالموبايل', '<header class="pa-head"><b>حضور بالموبايل</b>' + X + '</header><div data-pa-body aria-busy="true"><p class="pa-hint">بيحمّل…</p></div>');
+    var o = overlay('pa-panel', 'حضور بالموبايل', '<header class="pa-head"><b>حضور بالموبايل</b>' + X + '</header><p class="pa-msg" role="alert" aria-live="assertive" data-pa-msg></p><div data-pa-body aria-busy="true"><p class="pa-hint">بيحمّل…</p></div>');
     panelBox = o.box;
     o.box.addEventListener('click', onPanelClick);
     load();
@@ -254,18 +254,28 @@
   function onPanelClick(e) {
     var b = e.target.closest('[data-pa-act]'); if (!b || b.disabled) return;
     var a = b.dataset.paAct, id = b.dataset.id, p = (adm.people || []).find(function (x) { return x.person_id === id; });
-    var done = function (m) { toast(m, 'success'); return load(); };
+    var done = function (m) { say(m, true); toast(m, 'success'); return load(); };
+    var fail = function (x) { var m = (x && x.message) || 'تعذر التنفيذ'; say(m, false); toast(m, 'error'); };
     if (a === 'on' || a === 'off') ask(a === 'on' ? 'تفعيل الحضور بالموبايل — ' + p.name : 'إيقاف الحضور بالموبايل — ' + p.name, 'السبب', a === 'on' ? 'فعّل' : 'وقّف', a === 'off',
       function (v) { return call('set_person', { person_id: id, enabled: a === 'on', reason: v }).then(function () { return done(a === 'on' ? 'اتفعّل' : 'اتوقّف'); }); });
     else if (a === 'unbind') ask('فك ربط الموبايل — ' + p.name, 'السبب', 'فك الربط', true,
       function (v) { return call('unbind', { person_id: id, reason: v }).then(function () { return done('اتفك ربط الموبايل — أول تسجيل جاي هيربط الموبايل الجديد'); }); });
     else if (a === 'net-add') ask('سجّل شبكة المركز من هنا', 'اسم الشبكة', 'سجّل', false,
       function (v) { return call('network_add', { label: v }).then(function () { return done('اتسجلت شبكة المركز'); }); });
-    else if (a === 'net-remove') call('network_remove', { id: id }).then(function () { return done('اتشالت الشبكة'); }).catch(function (x) { toast((x && x.message) || 'تعذر التنفيذ'); });
-    else if (a === 'center') { b.disabled = true; locate().then(function (pp) {
-        if (pp.accuracy > 100) throw Error('الموقع مش دقيق كفاية (' + Math.round(pp.accuracy) + ' متر) — قرّب من شباك وجرّب تاني');
+    else if (a === 'net-remove') call('network_remove', { id: id }).then(function () { return done('اتشالت الشبكة'); }).catch(fail);
+    else if (a === 'center') {
+      var label = b.textContent, maxAcc = (adm.settings && adm.settings.max_accuracy_m) || 100;
+      b.disabled = true; b.textContent = 'بيحدد مكانك…'; b.setAttribute('aria-busy', 'true'); say('بيحدد مكانك… (ممكن ياخد لحد 15 ثانية)', null);
+      var back = function () { b.disabled = false; b.textContent = label; b.removeAttribute('aria-busy'); };
+      locate().then(function (pp) {
+        if (pp.accuracy > maxAcc) throw Error('الموقع مش دقيق كفاية (' + Math.round(pp.accuracy) + ' متر) — قرّب من شباك وجرّب تاني');
         return call('settings_set', { lat: pp.lat, lng: pp.lng });
-      }).then(function () { return done('اتحدد مكان المركز'); }).catch(function (x) { b.disabled = false; toast((x && x.message) || 'تعذر التنفيذ'); }); }
+      }).then(function () { back(); return done('اتحدد مكان المركز'); }).catch(function (x) { back(); fail(x); }); }
+  }
+  /* the panel's own message line (above its body, survives the redraw) — the toast alone can be missed on a phone */
+  function say(m, ok) {
+    var n = panelBox && panelBox.querySelector('[data-pa-msg]'); if (!n) return;
+    n.textContent = m || ''; n.className = 'pa-msg' + (ok === true ? ' is-ok' : ok === false ? ' is-bad' : '');
   }
   /* ---------- archive with the photos: HR / GM / super admin ('archive') and the employee's own («سجلي», 'my_archive') ---------- */
   function photo(path, title) {
