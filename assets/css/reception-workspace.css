@@ -381,6 +381,18 @@
 .rx-archive-exact-head span{background:#E6F8F9;color:#00737B;border-radius:999px;padding:0 8px;font-size:12px}
 .rx-archive-today{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#576579}
 .rx-archive-today .btn{min-height:32px;padding:4px 10px;font-size:13px}
+/* «مرضى النهارده (N)» → one button opening a list (owner 2026-12-07) */
+.rx-archive-today{position:relative}
+.rx-today-pop{position:absolute;inset-inline-start:0;top:calc(100% + 4px);z-index:30;width:min(340px,calc(100vw - 48px));max-height:min(360px,60vh);display:flex;flex-direction:column;gap:6px;padding:10px;background:#fff;border:1px solid #d9e0ea;border-radius:12px;box-shadow:0 10px 28px rgba(22,33,46,.16)}
+.rx-today-pop[hidden]{display:none}
+.rx-today-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#16212E;font-size:14px}
+.rx-today-pop-x{min-width:36px;min-height:36px;border:0;border-radius:8px;background:#f1f4f8;color:#16212E;font-size:16px;cursor:pointer}
+.rx-today-pop input{width:100%;min-height:38px;box-sizing:border-box}
+.rx-today-pop-list{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0}
+.rx-today-pop-list .btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:40px;text-align:start}
+.rx-today-pop-list .btn[hidden]{display:none}
+.rx-today-pop-list small{color:#576579;font-size:12px}
+.rx-today-pop-none{margin:0;color:#576579;font-size:13px}
 .rx-archive-chosen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;border:1px solid #C9D3E6;border-radius:12px;background:#F7F9FD;grid-column:1/-1}
 /* click counts under the usage-ranked buttons — super_admin only (owner 2026-12-04), usage-counts.js */
 .uc-n{display:block;font-size:11px;font-weight:400;color:#667085;line-height:1.3;margin-top:2px}
