@@ -53,9 +53,17 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       const { page, errors } = await boot(role, width), tag = role + "@" + width;
       await page.locator('[data-sub="cs"]').click();
       await page.waitForSelector("[data-lcf]");
-      await page.waitForTimeout(200);
-      const rpc = await page.evaluate(() => calls.filter((c) => c[0] === "lead_card_facts"));
-      assert.equal(rpc.length, 1, tag + " one call"); assert.deepEqual(rpc[0][1].p_ids.slice().sort(), [1, 2, 3, 4, 5].map(id).sort(), tag + " ids on the page");
+      // On a busy machine the list can render twice (the second render replaces the cards), and the new cards are
+      // filled with a second batch call — CI flake 2026-12-07 ([5,5]). What matters: ONE batch call per render with every
+      // lead on the screen (never a call per card), and no endless calls once the screen is still.
+      const lcfCalls = () => page.evaluate(() => calls.filter((c) => c[0] === "lead_card_facts"));
+      await page.waitForFunction(() => document.querySelectorAll("[data-lcf]").length === 5);
+      await page.waitForTimeout(600);
+      const rpc = await lcfCalls();
+      assert.ok(rpc.length >= 1 && rpc.length <= 2, tag + " one batch call per list render (" + rpc.length + ")");
+      for (const c of rpc) assert.deepEqual(c[1].p_ids.slice().sort(), [1, 2, 3, 4, 5].map(id).sort(), tag + " every call is one batch with all the ids on the page");
+      await page.waitForTimeout(600);
+      assert.equal((await lcfCalls()).length, rpc.length, tag + " no more calls once the screen is still");
       const t1 = await card(page, 1).innerText();
       assert.match(t1, /⚠ محدش كلمه لسه — وصل من 3 أيام/, tag + " nobody called"); assert.match(t1, /المسؤول: زينة/); assert.match(t1, /0 محاولات/);
       const t2 = await card(page, 2).innerText();
@@ -75,7 +83,8 @@ const fs = require("fs"), path = require("path"), assert = require("node:assert/
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, tag + " no sideways scroll");
       if (process.env.LCF_SHOT && width === 390 && role === "customer_service") await page.locator("#ld-sub-view").screenshot({ path: "docs/ui-references/mockups/lead-card-last-action-built-mobile.png" });
       // «فتح» unchanged
-      await page.locator('[data-open="' + id(2) + '"]').first().click(); await page.waitForTimeout(100);
+      await page.locator('[data-open="' + id(2) + '"]').first().click();
+      await page.waitForFunction((lid) => opened.includes(lid) || document.querySelector(".modal"), id(2), { timeout: 5000 }).catch(() => {});
       assert.ok((await page.evaluate(() => opened)).includes(id(2)) || await page.locator(".modal").count() > 0, tag + " «فتح» still opens the lead");
       const cardsCount = await page.locator(".ac-card [data-lcf]").count(); if (process.env.LCF_SHOT) console.log(tag, "cards:", cardsCount);
       assert.deepEqual(errors.filter((e) => !/stop/.test(e)), [], tag + " no page errors");
