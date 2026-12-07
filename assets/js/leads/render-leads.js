@@ -552,13 +552,13 @@
 
     document.getElementById("ld-dash-apply").onclick = function () {
       d.from = document.getElementById("ld-dash-from").value;
-      d.to = document.getElementById("ld-dash-to").value;
+      d.to = document.getElementById("ld-dash-to").value; d.pk = "";
       renderDashboardScreen(view, container);
     };
     var clearBtn = document.getElementById("ld-dash-clear");
-    if (clearBtn) clearBtn.onclick = function () { d.from = ""; d.to = ""; renderDashboardScreen(view, container); };
+    if (clearBtn) clearBtn.onclick = function () { d.pk = ""; d.from = ""; d.to = ""; renderDashboardScreen(view, container); };
     view.querySelectorAll("[data-ldl-period]").forEach(function (b) {
-      b.onclick = function () { var p = L.period(b.getAttribute("data-ldl-period")); d.from = p.from; d.to = p.to; renderDashboardScreen(view, container); };
+      b.onclick = function () { var k = b.getAttribute("data-ldl-period"), p = L.period(k); d.pk = k; d.from = p.from; d.to = p.to; renderDashboardScreen(view, container); };
     });
 
     if (isManager()) renderActivityReport(document.getElementById("ld-activity"), d);
