@@ -70,14 +70,36 @@
     o.querySelector(".dp-x").focus();
     return { el: o, body: o.querySelector(".dp-body"), close: close };
   }
-  function invoiceTable(list) {
+  function invoiceTable(list, cut) {
+    var part = {}; (cut || []).forEach(function (c) { if (Number(c.in_today) > 0) part[c.invoice_id] = c; });
     if (!list || !list.length) return '<p class="dp-muted">مفيش حالات مستحقة دلوقتي.</p>';
     return '<table class="dp-table"><thead><tr><th>الحالة</th><th>التاريخ</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th></tr></thead><tbody>' + list.map(function (i) {
       /* owner 2026-12-07 «ادوس على اسم الحالة يطلع لي تفاصيلها»: the case name + RX open «تفاصيل الحجز» (reception-case-details.js) */
       var rxNo = /^RX-(\d+)$/.exec(String(i.reference || "")), CD = w.SSMPDCaseDetails;
       var name = esc(i.description) + ' <small class="dp-muted">' + esc(i.reference) + "</small>";
       if (CD && (i.invoice_id || rxNo)) name = CD.link('data-case-invoice="' + esc(i.invoice_id || "") + '" data-case-no="' + esc(rxNo ? rxNo[1] : "") + '" data-case-at="' + esc(i.created_at || "") + '"', name);
-      return "<tr><td>" + name + "</td><td>" + esc(when(i.created_at)) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong></td></tr>";
+      return "<tr><td>" + name + "</td><td>" + esc(when(i.created_at)) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong>" + (part[i.invoice_id] ? '<small class="dp-muted dp-cut"> من ' + money(part[i.invoice_id].fee) + " — الباقي " + money(part[i.invoice_id].left_out) + " مش داخل النهارده</small>" : "") + "</td></tr>";
+    }).join("") + "</tbody></table>";
+  }
+  /* owner 2026-12-07 (Dr. Dina 1,540 vs 2,000): why the payable is what it is — the cap (balance − held), money paid on a case voided
+     afterwards («مخصوم: صرف زيادة»), and the payable cases left out today. Read only (mig 20261207750000). */
+  function whyBox(r) {
+    var ov = r.overpaid_cases || [], nt = r.not_today || [], L = r.limit; if (!ov.length && !nt.length) return "";
+    var CD = w.SSMPDCaseDetails, link = function (i, t) { return CD && i.invoice_id ? CD.link('data-case-invoice="' + esc(i.invoice_id) + '" data-case-at="' + esc(i.created_at || "") + '"', t) : t; };
+    var day = function (v) { if (!v) return ""; var p = {}; new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", day: "numeric", month: "numeric" }).formatToParts(new Date(v)).forEach(function (x) { p[x.type] = x.value; }); return (+p.day) + "/" + (+p.month); };
+    var ntSum = nt.reduce(function (t, i) { return t + Number(i.left_out || 0); }, 0);
+    return '<section class="dp-why" data-dp-why><h3>ليه المستحق ' + money(r.payable) + "؟</h3>" +
+      (L ? "<p>المستحق محدود برصيد الدكتور في الحسابات " + money(L.balance) + " − محجوز " + money(L.held) + " = <b>" + money(L.cap) + "</b>.</p>" : "") +
+      ov.map(function (i) { return '<p class="dp-why-over" data-dp-over>' + link(i, "مخصوم: صرف زيادة على " + esc(i.reference) + (i.voided_at ? " (اتلغت " + esc(day(i.voided_at)) + ")" : "") + " — " + money(i.overpaid)) + (i.reason ? ' <small class="dp-muted">' + esc(i.reason) + "</small>" : "") + "</p>"; }).join("") +
+      (nt.length ? '<button type="button" class="dp-held-btn" data-dp-nt aria-expanded="false">حالات مستحقة مش داخلة النهارده (' + nt.length + ") — " + money(ntSum) + "</button>" : "") + "</section>";
+  }
+  function notTodayTable(list) {
+    var CD = w.SSMPDCaseDetails;
+    return '<table class="dp-table dp-held-t"><thead><tr><th>الحالة</th><th>التاريخ</th><th>مش داخل النهارده</th><th>السبب</th></tr></thead><tbody>' + list.map(function (i) {
+      var open = CD && i.invoice_id ? CD.link('data-case-invoice="' + esc(i.invoice_id) + '" data-case-at="' + esc(i.created_at || "") + '"', "تفاصيل الحالة") : "";
+      return "<tr><td>" + esc(i["case"] || "") + ' <small class="dp-muted">' + esc(i.service || "") + " " + esc(i.reference) + "</small>" + (open ? "<div>" + open + "</div>" : "") +
+        '</td><td data-l="التاريخ">' + esc(when(i.created_at)) + '</td><td data-l="مش داخل النهارده">' + money(i.left_out) + (Number(i.in_today) > 0 ? ' <small class="dp-muted">(داخل ' + money(i.in_today) + " من " + money(i.fee) + ")</small>" : "") +
+        '</td><td data-l="السبب">' + esc(i.reason || "") + "</td></tr>";
     }).join("") + "</tbody></table>";
   }
   function heldTable(list) {
@@ -131,8 +153,9 @@
       m.el.querySelector("h2").textContent = "حساب الطبيب — " + (r.name || "");
       var cur = r.pending ? (r.payouts || []).find(function (p) { return p.id === r.pending.id; }) : r.approved ? (r.payouts || []).find(function (p) { return p.id === r.approved.id; }) : null;
       var html = '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + money(r.payable) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
+        whyBox(r) +
         '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: ' + (Number(r.held) > 0 && Array.isArray(r.held_cases) ? '<button type="button" class="dp-held-btn" data-dp-held aria-expanded="false" title="الحالات المحجوزة"><b>' + money(r.held) + "</b> — شوف الحالات (" + r.held_cases.length + ")</button>" : "<b>" + money(r.held) + "</b>") + "</span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
-        '<details class="dp-details"><summary>التفاصيل (' + (r.invoices || []).length + " حالة)</summary>" + invoiceTable(r.invoices) + "</details>";
+        '<details class="dp-details"><summary>التفاصيل (' + (r.invoices || []).length + " حالة)</summary>" + invoiceTable(r.invoices, r.not_today) + "</details>";
       var actions = "";
       if (r.state === "pending" && cur) actions += '<p class="dp-note">طلب ' + money(cur.gross) + " من " + esc(cur.requested_by) + " — " + esc(when(cur.created_at)) + "</p>" + reviewNote(cur) + (approver.is ? '<button type="button" class="btn" data-dp-approvals>افتح الاعتماد</button>' : "");
       else if (r.state === "approved" && cur) actions += '<p class="dp-note">اتعتمد ' + money(cur.gross) + " من " + esc(cur.reviewed_by) + (cur.adjust_note ? " — اتعدّل: " + esc(cur.adjust_note) : "") + '</p>' + reviewNote(cur) + '<button type="button" class="btn" data-dp-print="' + esc(cur.id) + '">اطبع إيصال الاستلام</button><button type="button" class="btn btn-primary dp-go" data-dp-hand="' + esc(cur.id) + '">سلّمت الفلوس للدكتور</button>';
@@ -155,6 +178,15 @@
         box.innerHTML = '<header><h3>الحالات المحجوزة لحد ما تتدفع</h3><button type="button" class="dp-x dp-held-x" data-dp-held-x aria-label="قفل الحالات المحجوزة">✕</button></header>' + heldTable(r.held_cases);
         heldBtn.closest(".dp-facts").insertAdjacentElement("afterend", box); heldBtn.setAttribute("aria-expanded", "true");
         box.querySelector("[data-dp-held-x]").onclick = function () { box.remove(); heldBtn.setAttribute("aria-expanded", "false"); heldBtn.focus(); };
+      };
+      var ntBtn = m.body.querySelector("[data-dp-nt]");
+      if (ntBtn) ntBtn.onclick = function () {
+        var open = m.body.querySelector("[data-dp-nt-list]");
+        if (open) { open.remove(); ntBtn.setAttribute("aria-expanded", "false"); return; }
+        var box = d.createElement("section"); box.className = "dp-held"; box.setAttribute("data-dp-nt-list", "");
+        box.innerHTML = '<header><h3>حالات مستحقة مش داخلة النهارده</h3><button type="button" class="dp-x dp-held-x" data-dp-nt-x aria-label="قفل الحالات المش داخلة">✕</button></header>' + notTodayTable(r.not_today || []);
+        ntBtn.closest("[data-dp-why]").insertAdjacentElement("afterend", box); ntBtn.setAttribute("aria-expanded", "true");
+        box.querySelector("[data-dp-nt-x]").onclick = function () { box.remove(); ntBtn.setAttribute("aria-expanded", "false"); ntBtn.focus(); };
       };
       var by = function (sel, fn) { m.body.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { fn(b); }; }); };
       var rv = m.body.querySelector("[data-dp-review]"), reqBtn = m.body.querySelector("[data-dp-request]"), reqKey = uuid();
