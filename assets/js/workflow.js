@@ -596,6 +596,24 @@
     if (/image|post|بوست|صورة/.test(raw)) return "image_post";
     return "";
   }
+  // «مفيش تصميم — مفيش نشر» (owner 2026-12-07): same rule as the database trigger guard_design_before_publish()
+  // (supabase/migrations/20261207400000_no_design_no_publish.sql) and the publisher. image_post / video need design_file_url,
+  // carousel needs 2+ slides. link_post and items without a format are text/link posts. A field that was not loaded
+  // (undefined) never counts as missing, so a partial row never hides a button by mistake.
+  var NO_DESIGN_MESSAGE = "مفيش تصميم مرفوع — ارفع التصميم الأول";
+  function missingDesign(item) {
+    item = item || {};
+    var f = item.content_format;
+    if (f !== "image_post" && f !== "carousel" && f !== "video") return false;
+    if (f === "carousel" && Array.isArray(item.carousel_slides)) {
+      return item.carousel_slides.filter(function (u) { return typeof u === "string" && u.trim(); }).length < 2;
+    }
+    if (item.design_file_url === undefined) return false;
+    return !String(item.design_file_url || "").trim();
+  }
+  function noDesignNoticeHtml() {
+    return '<div class="no-design-notice" role="alert" style="margin:8px 0;padding:8px 10px;border:1px solid var(--c-negative);border-radius:8px;color:var(--c-negative);font-weight:800;">⛔ مفيش تصميم — ماتنشرش. ' + NO_DESIGN_MESSAGE + '</div>';
+  }
   function contentFormatBadgeHtml(item) {
     var key = contentFormatKey(item);
     var format = CONTENT_FORMATS[key];
@@ -1491,6 +1509,9 @@ function ciCopyFallbackBrief(ctx, returnOnly) {
     contentFormatDetailsHtml: contentFormatDetailsHtml,
     contentFormatBadgeHtml: contentFormatBadgeHtml,
     contentFormatKey: contentFormatKey,
+    missingDesign: missingDesign,
+    noDesignNoticeHtml: noDesignNoticeHtml,
+    NO_DESIGN_MESSAGE: NO_DESIGN_MESSAGE,
     specialtySelectHtml: specialtySelectHtml,
     platformSelectHtml: platformSelectHtml,
     platformCheckboxesHtml: platformCheckboxesHtml,

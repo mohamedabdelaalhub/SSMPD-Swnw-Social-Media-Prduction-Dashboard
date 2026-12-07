@@ -358,3 +358,8 @@ Staff can tick «Claude يصمم المادة دي على طول» while creatin
 
 ## Video writing styles in the Brief (Mohamed, 2026-11-17)
 If the item's `angle` starts with a style marker (`[curiosity_loop]`, `[health_story]`, `[health_twist]`, `[egyptian_catchphrase]`, `[numbered_content]`), follow `docs/claude-video-styles.md` for the edit points, on-screen label and delivery notes. No marker = the usual way.
+
+## No design, no publish (Mohamed, 2026-12-07 — after the 2026-12-06 nightly incident)
+- Before ANY PATCH to `final_approval`, `ready_to_publish`, `scheduled` or `published`, re-read the item (GET content_items) and check the design is really saved: image_post / video → `design_file_url` is not empty; carousel → `carousel_slides` has 2+ URLs. If the upload or `save_private_design_version` / `save_private_carousel` failed or was skipped, STOP: leave the item in `in_design`, do not create a `meta_publish_jobs` row, and report the item as failed.
+- The database enforces it (trigger `guard_design_before_publish`, migration 20261207400000): the PATCH is refused with «مفيش تصميم مرفوع — ارفع التصميم الأول». Treat that error as "stop this item", never retry around it.
+- The publisher also refuses: a post / carousel / reel job with no design publishes nothing on any platform (no text-only Facebook post, no story) and fails with error_code `DESIGN_MISSING`.
