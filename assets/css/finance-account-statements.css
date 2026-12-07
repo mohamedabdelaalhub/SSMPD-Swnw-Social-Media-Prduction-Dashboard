@@ -29,3 +29,4 @@
 [data-fas-methods] .fas-dl-row{grid-template-columns:2fr 1fr}.fas-note{font-size:12px;color:#5B6676;margin:6px 0 0}
 @media(max-width:600px){.fas-digest .fas-totals{grid-template-columns:1fr}}
 .fas-modal .fas-view td.c-p{white-space:normal;min-width:80px;max-width:130px}
+.fas-midnight{display:grid;gap:4px;background:#FEF1EB;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;color:#16212E}.fas-midnight span{color:#4A5261;font-size:12px}.fas-midnight button{justify-self:start}

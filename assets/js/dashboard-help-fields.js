@@ -7986,7 +7986,39 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "البند",
+      "labels": [
+        "البند"
+      ],
+      "text": "اختر سطر المستند الأصلي الذي ستستلم أو تعالج كميته، مع مراجعة الصنف والمطلوب والمتبقي من نفس الطلب.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "labels": [
+        "مثلاً: شحن كارت الكهربا / فاتورة النت"
+      ],
+      "text": "مثال للبيان: اكتب الصرفة دي إيه بالظبط علشان اللي بيعتمد يعرفها (شحن كارت الكهربا، فاتورة النت…).",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8002,7 +8034,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8018,7 +8050,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -13628,6 +13660,20 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "labels": [
+        "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد"
+      ],
+      "text": "اكتب اللي اتأكدت منه في الجرد ده: الفرق حقيقي، أو الرقم اتكتب غلط والجرد هيتعاد. المراجعة مش بتغيّر أي رقم؛ الفرق بيتقفل من «فروق الخزينة».",
+      "article": "main-treasury-count",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: أجازة لحد الخميس",
       "labels": [
         "مثلاً: أجازة لحد الخميس"
@@ -18311,6 +18357,58 @@
       ],
       "text": "اكتب جزء من اسم الخزينة والقايمة بتصغر على المطابق (بيتجاهل الفرق بين أ/إ/آ وة/ه). امسح الخانة ترجع كل الورديات.",
       "article": "reception-shifts-view",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اللايحة أو السبب لطلب شاملة",
+      "labels": [
+        "اللايحة أو السبب لطلب شاملة"
+      ],
+      "text": "اكتب اسم اللايحة اللي المريض بيتعامل بيها، أو سبب إن الخدمة تبقى «شاملة الأدوية والمستلزمات» للزيارة دي. الطلب بيروح للمدير المالي.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات",
+      "labels": [
+        "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات"
+      ],
+      "text": "اكتب اسم اللايحة اللي المريض بيتعامل بيها وإن الخدمة فيها شاملة الأدوية والمستلزمات.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر على خدمة في شاملة / غير شاملة",
+      "labels": [
+        "دوّر على خدمة في شاملة / غير شاملة"
+      ],
+      "text": "اكتب جزء من اسم الخدمة أو القسم علشان تلاقيها في قايمة «شاملة / غير شاملة».",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب اسم الخدمة أو القسم",
+      "labels": [
+        "اكتب اسم الخدمة أو القسم"
+      ],
+      "text": "اكتب جزء من اسم الخدمة أو اسم القسم، والقايمة بتتصفّى وانت بتكتب.",
+      "article": "service-supplies-included",
       "tabs": [
         "reception_services"
       ],
@@ -26616,9 +26714,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
-    "files": 206,
-    "groups": 1823
+    "definitions": 2352,
+    "labels": 1729,
+    "files": 207,
+    "groups": 1830
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

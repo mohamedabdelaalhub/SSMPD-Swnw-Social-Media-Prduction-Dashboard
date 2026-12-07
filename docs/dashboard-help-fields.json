@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
-    "files": 206,
-    "groups": 1823
+    "definitions": 2352,
+    "labels": 1729,
+    "files": 207,
+    "groups": 1830
   },
   "fields": [
     {
@@ -6963,7 +6963,7 @@
       "name": "",
       "kind": "html",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "collections",
@@ -6971,11 +6971,35 @@
     },
     {
       "file": "finance-intermediate.js",
+      "label": "البند",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "40d9b0c0657254886f013cd2b90433eaed4dfee1b61c111030ac8e796e9a0f06"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "ae94a2d09c4272ff2fe3b35fd99f3328f97753580da51e257d1aa05ef58f686c"
+    },
+    {
+      "file": "finance-intermediate.js",
       "label": "البيان",
       "name": "",
       "kind": "label",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "accounting-intermediate-treasury",
@@ -6987,7 +7011,7 @@
       "name": "",
       "kind": "label",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "accounting-intermediate-treasury",
@@ -11956,6 +11980,16 @@
     },
     {
       "file": "main-treasury-count.js",
+      "label": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-treasury-count",
+      "text_sha256": "1918d70a75bf4bae0eb4ba40876c2ea32c265c44caa6b0191fa8fb5a3ab28d20"
+    },
+    {
+      "file": "main-treasury-count.js",
       "label": "مثلاً: أجازة لحد الخميس",
       "name": "",
       "kind": "placeholder",
@@ -16503,6 +16537,46 @@
       "tab": "reception_services",
       "article": "reception-shifts-view",
       "text_sha256": "f31727bc10db6d0b4972dac5a300ad81cd352b717f38fdbee4b1a0198fe497b7"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "اللايحة أو السبب لطلب شاملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "d0376c4dc4ab8f9b129cf1a4da79d725bd77f1d052d3defb7cea8fc8ba24563b"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "cc9a3876e90255bf6e523a0281a7798b6b1017f5aec86cfb50c32003c93896bd"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "دوّر على خدمة في شاملة / غير شاملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "6932f9b9f210bbc0f504438482757adef8726e6f67bae1bd52d67754a1d5e53b"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "اكتب اسم الخدمة أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "996284bd640123e09c029f687169f78cb70c72bb454431805d23d60d5080988c"
     },
     {
       "file": "reception-vezeeta-key.js",
