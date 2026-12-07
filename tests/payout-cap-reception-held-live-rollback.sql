@@ -2,7 +2,8 @@
 -- (the payout rows a creator inserts here are rolled back with everything else). Output: ONE table (step, expected, actual, ok).
 --   C1 every doctor: payable now after ≤ before (tighten only), and how many went down
 --   C2 Dr. Dina (EMP-000046): payable now before → after (expected 2,040 → 1,540)
---   C3 a REAL creator account (the first active account clinic_finance.allowed('create') accepts) asks the accounting payout
+--   C1x one row per doctor whose payable now went down: doctor_key, before → after
+--   C3 the REAL general manager account (as in tests/doctor-partial-payout-live-rollback.sql; raises if none) asks the accounting payout
 --      (public.clinic_finance_doctor_command 'payout', method bank, 0% tax) for 2,000 → refused «يتجاوز المستحق»
 --   C4 the same account asks for the new payable now (1,540) → accepted (a payout id), or the server's other reason (ok = null)
 begin;
@@ -42,33 +43,29 @@ revoke all on function clinic_finance.doctor_held_fees(text) from public, anon, 
 create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
-declare n int; down int; up int; b numeric; a numeric; uid uuid; aid uuid; pid uuid; err text; cand record; dina constant text := 'EMP-000046';
+declare n int; down int; up int; b numeric; a numeric; uid uuid; pid uuid; err text; dina constant text := 'EMP-000046';
 begin
   select count(*), count(*) filter (where clinic_finance.doctor_payable_now(c.k) < c.v), count(*) filter (where clinic_finance.doctor_payable_now(c.k) > c.v)
     into n, down, up from cap_before c;
   insert into dry values ('C1 every doctor: tighten only', 'none higher', n || ' doctors / ' || down || ' lower / ' || up || ' higher', up = 0);
   select c.v into b from cap_before c where c.k = dina; a := clinic_finance.doctor_payable_now(dina);
   insert into dry values ('C2 Dr. Dina payable now', 'before 2040 → after 1540', coalesce(b::text, 'none') || ' → ' || coalesce(a::text, 'none'), b is not null and a < b);
-  -- a real creator
-  for cand in select x.id, x.user_id from public.admins x where x.active and x.user_id is not null order by x.created_at, x.id loop
-    perform set_config('request.jwt.claims', jsonb_build_object('sub', cand.user_id, 'role', 'authenticated')::text, true);
-    perform set_config('request.jwt.claim.sub', cand.user_id::text, true);
-    set local role authenticated;
-    begin if clinic_finance.allowed('create') then uid := cand.user_id; aid := cand.id; end if; exception when others then null; end;
-    reset role;
-    exit when uid is not null;
-  end loop;
-  if uid is null or a is null then insert into dry values ('C3 / C4 payout as a creator', 'a creator account', 'none — skipped', null); return; end if;
+  insert into dry select 'C1x ' || c.k, 'lower (reception held)', c.v || ' → ' || clinic_finance.doctor_payable_now(c.k), true
+    from cap_before c where clinic_finance.doctor_payable_now(c.k) < c.v order by c.k;
+  -- the real general manager (creates accounting payouts in tests/doctor-partial-payout-live-rollback.sql)
+  select x.user_id into uid from public.admins x where x.active and x.user_id is not null and x.role = 'general_manager' order by x.created_at limit 1;
+  if uid is null then raise exception 'dry-run: no active general_manager'; end if;
+  if a is null then raise exception 'dry-run: % has no payable now', dina; end if;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', uid::text, true);
-  set local role authenticated;
+  execute 'set local role authenticated';
   begin
     pid := public.clinic_finance_doctor_command('payout', jsonb_build_object('doctor_key', dina, 'gross', 2000, 'tax_pct', 0, 'withholding_pct', 0, 'withheld', 0, 'net', 2000,
            'method', 'bank', 'reference', 'DRY-RUN-CAP-2000'), gen_random_uuid()); err := 'accepted';
   exception when others then err := sqlerrm; end;
   reset role;
   insert into dry values ('C3 2,000 for Dr. Dina', 'refused «يتجاوز المستحق»', err, err like '%يتجاوز المستحق%');
-  set local role authenticated;
+  execute 'set local role authenticated';
   begin
     pid := public.clinic_finance_doctor_command('payout', jsonb_build_object('doctor_key', dina, 'gross', a, 'tax_pct', 0, 'withholding_pct', 0, 'withheld', 0, 'net', a,
            'method', 'bank', 'reference', 'DRY-RUN-CAP-OK'), gen_random_uuid()); err := 'accepted';
