@@ -77,7 +77,8 @@ jobs:
         run: node scripts/generated-guard.mjs --base "origin/${{ github.base_ref }}"
 
   # The full suite is split into parallel shards so a PR waits ~1/6 of the time (was ~50 min in one job).
-  # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. The named browser steps are
+  # Every test file is in exactly one shard (tests/test-shards.mjs); nothing is skipped. Files are spread by expected
+  # time, and each shard runs 4 files at a time (scripts/run-tests.mjs → run-parallel.mjs, 2026-12-07: ~10 min → ~3 min). The named browser steps are
   # spread over the shards that finished earliest (shards 3-6 ~8.5 min vs shard 1 ~12.5 min when it ran all five).
   tests-shard:
     name: tests (shard ${{ matrix.shard }}/6)
