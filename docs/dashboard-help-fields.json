@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2391,
-    "labels": 1762,
+    "definitions": 2397,
+    "labels": 1766,
     "files": 212,
-    "groups": 1863
+    "groups": 1865
   },
   "fields": [
     {
@@ -14547,6 +14547,66 @@
       "tab": "reception_services",
       "article": "review-before-money",
       "text_sha256": "042222b376a65a86f9aafbea50958a02443b54eba69eb1c475e4e2aaa8f17297"
+    },
+    {
+      "file": "reception-doctor-payout.js",
+      "label": "يوم شغل فات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "doctor-account-workday",
+      "text_sha256": "3d78a1c5de57c2323363a985d95489345550ed6fabb71f2b4c3cf53f06ac07b1"
+    },
+    {
+      "file": "reception-doctor-payout.js",
+      "label": "اختار يوم الشغل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "doctor-account-workday",
+      "text_sha256": "3d78a1c5de57c2323363a985d95489345550ed6fabb71f2b4c3cf53f06ac07b1"
+    },
+    {
+      "file": "reception-doctor-payout.js",
+      "label": "من يوم شغل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "doctor-account-workday",
+      "text_sha256": "b6df7f6a81e6c4f8438a970fee94d426912d3dde9af3b2c733c129cfc3b4085c"
+    },
+    {
+      "file": "reception-doctor-payout.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "reception-doctor-payout.js",
+      "label": "لحد يوم شغل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "doctor-account-workday",
+      "text_sha256": "b6df7f6a81e6c4f8438a970fee94d426912d3dde9af3b2c733c129cfc3b4085c"
+    },
+    {
+      "file": "reception-doctor-payout.js",
+      "label": "لـ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
     },
     {
       "file": "reception-doctor-payout.js",
