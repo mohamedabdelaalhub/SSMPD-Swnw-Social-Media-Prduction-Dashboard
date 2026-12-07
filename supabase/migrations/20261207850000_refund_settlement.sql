@@ -31,7 +31,7 @@
 -- Wrap (saved, nothing removed): clinic_reception.review_operation → clinic_reception.review_operation_before_refund_settlement.
 -- New: clinic_reception.refund_settlements, public.clinic_reception_refund_settlement(ws, action, payload, token),
 --      public.clinic_reception_doctor_debts(ws, provider), clinic_finance.doctor_debts(text). Nothing existing is removed.
--- Rollback: supabase/rollbacks/20261207800000_refund_settlement.rollback.sql — Live dry-run: tests/refund-settlement-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261207850000_refund_settlement.rollback.sql — Live dry-run: tests/refund-settlement-live-rollback.sql
 begin;
 -- >>> body (copied verbatim into tests/refund-settlement-live-rollback.sql) >>>
 set local lock_timeout = '5s';

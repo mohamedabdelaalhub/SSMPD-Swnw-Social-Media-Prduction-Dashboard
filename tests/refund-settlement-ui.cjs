@@ -1,4 +1,4 @@
-// «تسوية استرداد اتدفع خلاص» + the debts card on «حساب الطبيب» (owner 2026-12-07 «نفّذ الاسترداد», mig 20261207800000): Playwright (Chromium)
+// «تسوية استرداد اتدفع خلاص» + the debts card on «حساب الطبيب» (owner 2026-12-07 «نفّذ الاسترداد», mig 20261207850000): Playwright (Chromium)
 // on tests/refund-settlement-fixture.html — the REAL reception-refund-settlement.js + reception-doctor-payout.js + CSS, server mocked as after
 // the migration. Roles: RECEPTION (files a pocket refund, doctor pays his share), ACCOUNTANT (repays the custody, prints), FINANCIAL MANAGER
 // (approves with a note); plus the doctor's account. 1280 and 390. Checks: no horizontal scroll, ✕ visible / inside the screen / closes,

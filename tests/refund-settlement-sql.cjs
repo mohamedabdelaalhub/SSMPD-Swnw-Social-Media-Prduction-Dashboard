@@ -1,5 +1,5 @@
 // ci:fast
-// «تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + the doctor's debts (20261207800000, PGlite, check_function_bodies on): the REAL migration
+// «تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + the doctor's debts (20261207850000, PGlite, check_function_bodies on): the REAL migration
 // and rollback over stand-ins of the live pieces (requests + the credit-note branch of financial_review_operation with the real fee line,
 // clinic_reception.post with the real 1194 offset rule, cash_line_guard with its real anchor, desk payouts, doctor_balance).
 //   - quote: the three timings (same open shift / another shift the same day / another day), both fee policies (center: fee kept, loss 600;
@@ -14,8 +14,8 @@
 //   - custody: the accountant pays Shorouk back from the main treasury; nobody repays himself;
 //   - grants, re-apply refused, rollback (refused while approved; else back to the saved bodies), the live test's DO blocks compile.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
-const MIG = fs.readFileSync('supabase/migrations/20261207800000_refund_settlement.sql', 'utf8');
-const RB = fs.readFileSync('supabase/rollbacks/20261207800000_refund_settlement.rollback.sql', 'utf8');
+const MIG = fs.readFileSync('supabase/migrations/20261207850000_refund_settlement.sql', 'utf8');
+const RB = fs.readFileSync('supabase/rollbacks/20261207850000_refund_settlement.rollback.sql', 'utf8');
 const LIVE = fs.readFileSync('tests/refund-settlement-live-rollback.sql', 'utf8');
 const U = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
 const WS = U(1), REC = U(101), SHO = U(102), FM = U(103), ACC = U(104), CS = U(105);
@@ -138,8 +138,8 @@ insert into clinic_finance.registers values ('${U(501)}', 'خزينة الاست
 insert into clinic_finance.shifts values ('${U(511)}', '${U(501)}', '${U(12)}', 'open', null, true), ('${U(512)}', '${U(502)}', '${U(13)}', 'open', null, false), ('${U(513)}', '${U(501)}', '${U(11)}', 'open', null, true);
 -- Zeina's closed shift (5 Dec), Shorouk's open shift (today), Manar's open shift (today)
 insert into clinic_reception.shifts values ('${U(601)}', '${WS}', '${U(401)}', '${U(11)}', 'reviewed', '2026-12-05T10:00Z', '2026-12-05T20:00Z', null),
-  ('${U(602)}', '${WS}', '${U(401)}', '${U(12)}', 'open', now() - interval '3 hours', null, '${U(511)}'),
-  ('${U(603)}', '${WS}', '${U(401)}', '${U(11)}', 'open', now() - interval '2 hours', null, '${U(513)}');
+  ('${U(602)}', '${WS}', '${U(401)}', '${U(12)}', 'open', '2026-12-07T08:00Z', null, '${U(511)}'),
+  ('${U(603)}', '${WS}', '${U(401)}', '${U(11)}', 'open', '2026-12-07T08:30Z', null, '${U(513)}');
 `;
 // a case: invoice + order (fee) + receipt + the fee accrual
 const kase = (n, no, amount, fee, prov, at, method, shift) => `
@@ -164,8 +164,8 @@ select clinic_reception.post('${WS}', 'doctor_fee', '${U(700 + n)}', 'أتعاب
     where j.source = $1 and j.source_id = $2 order by l.debit desc`, [source, sid])).rows;
   await db.exec(STUBS); await db.exec(SEED);
   await db.exec(kase(3, 303, 600, 225, P1, "'2026-12-05T17:40Z'", 'instapay', U(601)));     // RX-303, 5 Dec, Zeina's shift (closed)
-  await db.exec(kase(4, 304, 400, 150, P1, "now() - interval '1 hour'", 'cash', U(602)));   // RX-304, today, Shorouk's open shift
-  await db.exec(kase(5, 305, 300, 100, P1, "now() - interval '1 hour'", 'cash', U(603)));   // RX-305, today, Manar's open shift
+  await db.exec(kase(4, 304, 400, 150, P1, "'2026-12-07T10:00Z'", 'cash', U(602)));   // RX-304, today, Shorouk's open shift
+  await db.exec(kase(5, 305, 300, 100, P1, "'2026-12-07T10:00Z'", 'cash', U(603)));   // RX-305, today, Manar's open shift
   // the doctor took 200 of RX-303's 225 (approved desk payout)
   await db.exec(`insert into clinic_finance.doctor_payouts values ('${U(1001)}', 'EMP-46', 'approved', 200); insert into clinic_finance.desk_payout_rx values ('${U(1001)}', '${U(803)}', 'EMP-46', 200);`);
   const guardBefore = (await q(`select md5(pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure)) a, md5(pg_get_functiondef('clinic_reception.financial_review_operation(uuid,jsonb,uuid)'::regprocedure)) b`)).rows[0];
@@ -177,9 +177,9 @@ select clinic_reception.post('${WS}', 'doctor_fee', '${U(700 + n)}', 'أتعاب
   assert.deepEqual([v.reference, v.timing, +v.fee, +v.fee_reversed, +v.paid_out, +v.debt, +v.fee_cancelled, +v.center_loss, v.origin.owner, v.origin.open],
     ['RX-303', 'other_day', 225, 225, 200, 200, 25, 375, 'منار', false], 'RX-303 refunded another day: 225 reversed, debt 200, 25 cancelled, loss 375');
   assert.deepEqual([+v.fee_if_center.loss, +v.fee_if_center.still_due, +v.fee_if_doctor.debt], [600, 25, 200], 'center: loss 600, the 25 still due to him');
-  v = await rs(REC, 'quote', { invoice_id: U(804), amount: 400, channel: 'shift', shift_id: U(602), paid_by: U(12), paid_at: new Date().toISOString() });
+  v = await rs(REC, 'quote', { invoice_id: U(804), amount: 400, channel: 'shift', shift_id: U(602), paid_by: U(12), paid_at: '2026-12-07T11:00:00Z' });
   assert.equal(v.timing, 'same_shift', 'same open shift');
-  v = await rs(REC, 'quote', { invoice_id: U(804), amount: 400, channel: 'shift', shift_id: U(603), paid_by: U(11), paid_at: new Date().toISOString() });
+  v = await rs(REC, 'quote', { invoice_id: U(804), amount: 400, channel: 'shift', shift_id: U(603), paid_by: U(11), paid_at: '2026-12-07T11:00:00Z' });
   assert.deepEqual([v.timing, v.origin.owner, v.paying.owner], ['other_shift', 'شروق', 'منار'], 'another shift the same day: «حصّلها شروق — رجّعها منار»');
   v = await rs(REC, 'quote', { invoice_id: U(803), amount: 300, fee_policy: 'doctor' });
   assert.deepEqual([+v.fee_reversed, +v.debt], [112.5, 87.5], 'half refund: half the fee reversed, debt = 200 − 112.5');
@@ -244,7 +244,7 @@ select clinic_reception.post('${WS}', 'doctor_fee', '${U(700 + n)}', 'أتعاب
   await refused(rs(REC, 'file', { ...base, invoice_id: U(805), amount: 300, channel: 'bank', reference: 'DUP', paid_at: new Date().toISOString() }, U(2004)), /مستخدم بالفعل/, 'a used bank reference is refused');
 
   // ---- drawer, same open shift (receive-only drawer: only this exemption passes the guard)
-  const s3 = await rs(REC, 'file', { ...base, invoice_id: U(805), amount: 300, channel: 'shift', shift_id: U(603), paid_by: U(11), paid_at: new Date().toISOString(), fee_policy: 'center', reason_kind: 'wait', reason: 'انتظر ساعتين ومشي' }, U(2005));
+  const s3 = await rs(REC, 'file', { ...base, invoice_id: U(805), amount: 300, channel: 'shift', shift_id: U(603), paid_by: U(11), paid_at: '2026-12-07T11:00:00Z', fee_policy: 'center', reason_kind: 'wait', reason: 'انتظر ساعتين ومشي' }, U(2005));
   assert.equal(s3.timing, 'same_shift');
   await review(FM, s3.request_id, true);
   const fe = (await q("select e.shift_id, l.account, l.credit::float c from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.source = 'reception_refund_settlement' and l.credit > 0")).rows;
@@ -317,5 +317,5 @@ select clinic_reception.post('${WS}', 'doctor_fee', '${U(700 + n)}', 'أتعاب
   await db.exec('create temp table rs_result(step text, ok boolean, detail text)');
   for (const [k, b] of blocks.entries()) await db.exec(`create function pg_temp.rs_live_${k}() returns void language plpgsql as $c$ ${b} $c$;`);
   await db.close();
-  console.log('PASS refund settlement (mig 20261207800000, PGlite): quote (3 timings, both fee policies, half refund), file (reason required, closed drawer / CS refused, idempotent, one pending per case), maker ≠ checker, FM approval (credit note + pocket custody 2135 / InstaPay 1112 / drawer 1111 through one exemption + debt 1194 tagged, booked today), center = no fee reversal, closed-before-approval refused, doctor_debts (earlier dues, 140 → 60, 225 → 0, RX-189 «إلغاء بعد الصرف» once), custody repay (no self-repay), grants, re-apply refused, rollback, live DO blocks compile.');
+  console.log('PASS refund settlement (mig 20261207850000, PGlite): quote (3 timings, both fee policies, half refund), file (reason required, closed drawer / CS refused, idempotent, one pending per case), maker ≠ checker, FM approval (credit note + pocket custody 2135 / InstaPay 1112 / drawer 1111 through one exemption + debt 1194 tagged, booked today), center = no fee reversal, closed-before-approval refused, doctor_debts (earlier dues, 140 → 60, 225 → 0, RX-189 «إلغاء بعد الصرف» once), custody repay (no self-repay), grants, re-apply refused, rollback, live DO blocks compile.');
 })().catch(e => { console.error(e); process.exit(1); });

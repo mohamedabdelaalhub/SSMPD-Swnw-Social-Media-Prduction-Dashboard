@@ -1,4 +1,4 @@
-// Mocked backend for «تسوية استرداد اتدفع خلاص» (mig 20261207800000): the answers of public.clinic_reception_refund_settlement,
+// Mocked backend for «تسوية استرداد اتدفع خلاص» (mig 20261207850000): the answers of public.clinic_reception_refund_settlement,
 // public.clinic_reception_doctor_debts, public.clinic_reception_command('request_review') and the «حساب الطبيب» detail, shaped as the live
 // server gives them after the migration. FAKE names and numbers. Shared by tests/refund-settlement-dom.cjs (jsdom) and
 // tests/refund-settlement-ui.cjs (Playwright). install(window, {role}) puts SSMPDDb / SSMPDAuth / a recording SSMPDCaseDetails on the window.

@@ -1,5 +1,5 @@
 // ci:fast
-// «تسوية استرداد اتدفع خلاص» (owner 2026-12-07 «نفّذ الاسترداد», mig 20261207800000) — jsdom on the REAL reception-refund-settlement.js
+// «تسوية استرداد اتدفع خلاص» (owner 2026-12-07 «نفّذ الاسترداد», mig 20261207850000) — jsdom on the REAL reception-refund-settlement.js
 // (+ the real reception-doctor-payout.js for the debts card), server mocked as after the migration (tests/helpers/refund-settlement-mock.cjs).
 // Clicks every new button with the real roles:
 //   reception  — «إجراءات سريعة» row → the form: type-to-search the case, pick it, who paid (searchable select), the four channels (drawer list,

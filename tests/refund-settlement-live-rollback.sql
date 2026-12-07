@@ -1,4 +1,4 @@
--- Live dry-run for 20261207800000_refund_settlement.sql («تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + doctor debts) — self-contained:
+-- Live dry-run for 20261207850000_refund_settlement.sql («تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + doctor debts) — self-contained:
 -- the migration body verbatim (without begin/commit), then the whole cycle with REAL roles (a plain reception user, Mariam = accountant,
 -- the financial manager, and an account WITHOUT access — customer service, else any account whose money scope is 'none') on real live
 -- cases, then ROLLBACK. Inside the transaction only: when no approved desk payout covers case A, one line «the doctor took 80 % of this
@@ -7,7 +7,7 @@
 -- Nothing stays: settlements, requests, postings (credit note, money out, custody, doctor debt, offset), fixtures — all rolled back.
 begin;
 set local lock_timeout = '5s';
--- ===== migration 20261207800000 body (verbatim, without begin/commit) =====
+-- ===== migration 20261207850000 body (verbatim, without begin/commit) =====
 -- >>> body (copied verbatim into tests/refund-settlement-live-rollback.sql) >>>
 set local lock_timeout = '5s';
 
@@ -650,7 +650,7 @@ begin
     insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, status, opened_at)
       select ws, rg.id, rec, 'open', now() - interval '1 hour' from clinic_reception.registers rg where rg.workspace_id = ws order by rg.name limit 1 returning id, cashier_id into sh_open, sh_cashier;
   end if;
-  update clinic_reception.payments py set shift_id = sh_open, created_at = now() - interval '30 minutes'
+  update clinic_reception.payments py set shift_id = sh_open, created_at = now() - interval '1 minute'
    where py.id = (select al.payment_id from clinic_reception.allocations al join clinic_reception.payments p2 on p2.id = al.payment_id where al.invoice_id = invB and p2.package_id is null order by p2.created_at desc limit 1);
   begin
     x := public.clinic_reception_refund_settlement(ws, 'quote', jsonb_build_object('invoice_id', invB, 'amount', amtB, 'channel', 'shift', 'shift_id', sh_open, 'paid_by', sh_cashier, 'paid_at', now()), null);

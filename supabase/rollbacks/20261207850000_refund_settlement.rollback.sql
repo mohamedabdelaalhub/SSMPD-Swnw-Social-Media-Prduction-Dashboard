@@ -1,4 +1,4 @@
--- Rollback of 20261207800000_refund_settlement.sql («تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + doctor debts on «حساب الطبيب»).
+-- Rollback of 20261207850000_refund_settlement.sql («تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + doctor debts on «حساب الطبيب»).
 -- Puts back the previous clinic_reception.review_operation (saved as review_operation_before_refund_settlement), the saved bodies of
 -- clinic_finance.cash_line_guard() and clinic_reception.financial_review_operation(), and drops what the file added.
 -- Refused while an APPROVED settlement exists (its postings — money out, custody 2135, doctor debt 1194 — are real books; reverse them

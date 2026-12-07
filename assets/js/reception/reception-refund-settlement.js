@@ -1,6 +1,6 @@
 /* «تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟» + the doctor's debts on «حساب الطبيب» (owner 2026-12-07 «نفّذ الاسترداد» on the mockup
    docs/ui-references/mockups/refund-settlement.html, PR #1264; server public.clinic_reception_refund_settlement + public.clinic_reception_doctor_debts,
-   mig 20261207800000). The money already left OUTSIDE the system («ياخد فلوسه ويمشي وبعدين احنا نسوي الحدوته»); this records it after the fact:
+   mig 20261207850000). The money already left OUTSIDE the system («ياخد فلوسه ويمشي وبعدين احنا نسوي الحدوته»); this records it after the fact:
    the case (type-to-search by RX / patient / phone / file), the amount, when (date + time), who paid, from where (درج وردية فلان / من جيب فلان =
    عهدة تترجعله / إنستا باي / تحويل بنكي), a REQUIRED reason, and «الأتعاب على مين؟» with the numbers live from the server. «امتى اتدفع الاسترداد؟»
    (same shift / another shift the same day / another day) is detected by the server, never chosen. It goes to approval like «إشعار دائن»
