@@ -1,0 +1,24 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار تسوية الاسترداد — بيانات محاكاة</title>
+<!-- Test page (mocked server, FAKE data): the REAL «تسوية استرداد اتدفع خلاص» window + the debts card on the REAL «حساب الطبيب»
+     (reception-refund-settlement.js + reception-doctor-payout.js + their CSS), mig 20261207800000.
+     ?role=reception|accountant|financial_manager  ?view=form|list|custody|doctor. Used by tests/refund-settlement-ui.cjs and layout-check.cjs. -->
+<link rel="stylesheet" href="../assets/css/styles.css?v=1">
+<link rel="stylesheet" href="../assets/css/swnw-calm.css?v=1">
+<link rel="stylesheet" href="../assets/css/reception-same-patient.css?v=1">
+<link rel="stylesheet" href="../assets/css/service-select-search.css?v=1">
+<link rel="stylesheet" href="../assets/css/select-search.css?v=1">
+<link rel="stylesheet" href="../assets/css/reception-refund-settlement.css?v=1">
+</head><body>
+<p class="dp-muted" style="padding:16px">بيانات محاكاة فقط — مفيش اتصال بالسيرفر.</p>
+<script src="../assets/js/latin-digits.js?v=1"></script>
+<script src="helpers/refund-settlement-mock.cjs?v=1"></script>
+<script>var Q = new URLSearchParams(location.search); window.__rs = window.__rsInstall(window, { role: Q.get('role') || 'reception' });</script>
+<script src="../assets/js/select-search.js?v=1"></script>
+<script src="../assets/js/reception/reception-doctor-payout.js?v=1"></script>
+<script src="../assets/js/reception/reception-refund-settlement.js?v=1"></script>
+<script>
+  var V = Q.get('view') || 'form';
+  if (V === 'doctor') window.SSMPDDoctorPayout.open('ws1', 'd1', '2026-12-07');
+  else window.SSMPDRefundSettlement.open('ws1', { tab: V === 'form' ? 'new' : V });
+</script>
+</body></html>
