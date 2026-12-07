@@ -12,6 +12,8 @@ export const GENERATED = {
   'assets/js/dashboard-help-fields.js': 'it is rebuilt from the screens\' field labels and the help sources (python3 scripts/build-dashboard-help.py) — explain a new field in assets/help/fields/ or with a rule in scripts/build-dashboard-help.py',
   'docs/dashboard-help-fields.json': 'same as assets/js/dashboard-help-fields.js (python3 scripts/build-dashboard-help.py writes both)',
   'docs/OWNER-DECISIONS.md': 'add a NEW file docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md (edit the decision\'s own file to change it)',
+  'index.html': 'add ONE file assets/index/<file name>.json per new script/stylesheet: {"src": "assets/js/…/x.js", "after": "<name of the line it loads after>.js"} (docs/NO-MERGE-CONFLICTS.md) — node scripts/build-index.mjs --write rebuilds index.html locally for testing',
+  'tests/index-assets.txt': 'it is rebuilt from assets/index/ with index.html (node scripts/build-index.mjs --write)',
 };
 
 // A PR opened BEFORE a file was split still edits it the old way; that is fine (the edit is imported into its own source
@@ -21,6 +23,8 @@ export const SPLIT_MARKER = {
   'assets/js/dashboard-help-fields.js': 'scripts/build-generated.mjs',
   'docs/dashboard-help-fields.json': 'scripts/build-generated.mjs',
   'docs/OWNER-DECISIONS.md': 'docs/owner-decisions/_header.md',
+  'index.html': 'assets/index/_page.html',
+  'tests/index-assets.txt': 'assets/index/_page.html',
 };
 export function offenders(changed, hasMarkerAtBase = () => true) {
   return changed.filter(f => Object.prototype.hasOwnProperty.call(GENERATED, f) && hasMarkerAtBase(SPLIT_MARKER[f]));

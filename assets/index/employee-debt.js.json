@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/employee-debt.js",
+  "after": "reception-drawer-float.js"
+}

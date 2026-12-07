@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/service-orders-rules.js",
+  "after": "reception-bridge.js"
+}

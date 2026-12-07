@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-reminders.js",
+  "after": "reception-appointment-extras.js"
+}

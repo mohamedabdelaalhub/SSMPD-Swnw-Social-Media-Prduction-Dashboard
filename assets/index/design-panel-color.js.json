@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/design-panel-color.js",
+  "after": "design-doctor-template.js"
+}

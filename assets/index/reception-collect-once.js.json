@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-collect-once.js",
+  "after": "service-select-search.js"
+}

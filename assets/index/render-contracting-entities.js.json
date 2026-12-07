@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/render-contracting-entities.js",
+  "after": "contract-price-rules.js"
+}

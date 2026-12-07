@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-drawer-float.js",
+  "after": "drawer-requests.js"
+}

@@ -183,8 +183,8 @@ for (const [k, text] of Object.entries(cases)) {
 
 // the guard and the workflows
 assert.deepEqual(offenders(['assets/help/articles/x.json', 'docs/owner-decisions/02-work-and-accounts/2026-12-05-x.md', 'tests/a.cjs']), []);
-assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md']), Object.keys(GENERATED), 'a PR whose base has the split may not edit the generated files');
-assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md'], () => false), [], 'a PR opened before the split may (its edit is imported, or the file rebuilt, after merge)');
+assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md', 'index.html', 'tests/index-assets.txt']), Object.keys(GENERATED), 'a PR whose base has the split may not edit the generated files');
+assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashboard-help-fields.js', 'docs/dashboard-help-fields.json', 'docs/OWNER-DECISIONS.md', 'index.html', 'tests/index-assets.txt'], () => false), [], 'a PR opened before the split may (its edit is imported, or the file rebuilt, after merge)');
 assert.deepEqual(Object.keys(SPLIT_MARKER).sort(), Object.keys(GENERATED).sort(), 'every generated file has its split marker');
 const tests = readFileSync(root + '.github/workflows/tests.yml', 'utf8'), fast = readFileSync(root + '.github/workflows/fast-lane.yml', 'utf8');
 const stamp = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');

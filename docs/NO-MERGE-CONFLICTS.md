@@ -46,7 +46,7 @@ Safety:
 
 ### The rule for PRs (CLAUDE.md rules 2 and 6)
 - Never change an existing `?v=` value, `"version"` in `dashboard-help-data.js`, or `DATA_FILES` in `dashboard-help.js`.
-- A new `<script>`/`<link>` is written with `?v=1` (any token; it must exist — `tests/index-version-tokens.cjs`).
+- A new `<script>`/`<link>` is a new file in `assets/index/` (phase 4); the build gives it `?v=1` until it is stamped.
 - The help article itself is still mandatory in the same PR.
 
 Rollback: delete `.github/workflows/stamp-versions.yml` and bump `?v=` by hand again (old rule).
@@ -78,6 +78,26 @@ lines, so git has nothing to conflict on (only two PRs editing the very same ent
   the generated file, with the exact source path to use. Older open PRs pass and are imported after merge.
 - **One command rebuilds them all, in order:** `node scripts/build-generated.mjs` (help data → help fields → owner decisions). CI runs it before the tests; Stamp versions runs it after every merge, before the `?v=` stamps.
 - Next: the field-explanation rules inside `scripts/build-dashboard-help.py` (`rule(...)` / `frule(...)` lines) move to one file each too.
+
+## Phase 4 — index.html, one file per script / stylesheet (main chat 7 + owner 2026-12-07)
+
+Measured on the 71 PRs merged 2026-12-05 → 2026-12-07: 12 resolved a conflict in `index.html` and 10 in
+`tests/index-assets.txt` (two PRs adding next to each other, or a PR adding a line next to one the stamp commit had just
+re-stamped). Now both are **generated** (`scripts/build-index.mjs`, run by `scripts/build-generated.mjs` in CI and in
+Stamp versions) from:
+
+- `assets/index/_page.html` — the page, with a marker per run of asset lines (`head-top`, `head`, `body`);
+- `assets/index/<file name>.json` — ONE line of the page each, named after the asset: `{"src": "assets/js/finance/x.js",
+  "after": "<name of the line it loads right after>"}`; the first line of a run has `"run"` instead; a line that is not a
+  plain local script/stylesheet (CDN script, icon) keeps its exact `"line"`.
+
+A PR adds a script/stylesheet by adding **one file** with `"after"` (load order is explicit). Two new files with the same
+`"after"` both go right after it, by name, before the line that was already there — no conflict. The `?v=` stamps are
+kept from the current `index.html` (new line: `?v=1`) and computed after merge as before. `scripts/generated-guard.mjs`
+fails a PR that edits `index.html` / `tests/index-assets.txt`; an old-style branch is converted by
+`node scripts/index-asset-to-file.mjs` (or imported after merge, at the same place). A deleted `assets/index` file is a
+problem, never a silent drop (rule 11). The split itself: `index.html` rebuilt byte for byte, same 480 lines, same order
+(`tests/index-split.mjs`).
 
 ## Tests
 - `node tests/stamp-versions.cjs` — changed file → new stamp, untouched file → same stamp, parent of a changed file changes, idempotent, missing file / git checkout / missing dir fail; on a copy of the real repository: every literal `?v=` in `index.html` is stamped, `index-assets-guard` passes, every help article id is still there in order, the repository is untouched.

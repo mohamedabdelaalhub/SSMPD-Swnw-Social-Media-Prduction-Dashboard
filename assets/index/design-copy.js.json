@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/design-copy.js",
+  "after": "design-editor-layout.js"
+}

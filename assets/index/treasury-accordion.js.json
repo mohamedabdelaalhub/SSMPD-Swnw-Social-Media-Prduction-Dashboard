@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/treasury-accordion.js",
+  "after": "payment-proof.js"
+}

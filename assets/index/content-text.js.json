@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/content-text.js",
+  "after": "publication-text.js"
+}

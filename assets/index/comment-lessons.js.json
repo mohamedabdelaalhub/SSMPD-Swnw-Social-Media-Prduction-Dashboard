@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/comment-lessons.js",
+  "after": "render-production.js"
+}

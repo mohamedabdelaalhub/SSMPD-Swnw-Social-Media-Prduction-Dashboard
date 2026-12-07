@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-controls.js",
+  "after": "reception-service-orders.js"
+}

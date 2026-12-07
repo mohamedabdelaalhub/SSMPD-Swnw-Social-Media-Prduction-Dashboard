@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inventory/medicines-pricing.js",
+  "after": "inventory-look.js"
+}

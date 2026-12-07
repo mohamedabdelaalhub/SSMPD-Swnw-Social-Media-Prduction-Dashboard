@@ -256,8 +256,8 @@ SSMPD - Swnw Social Media Prduction Dashboard/   (الفولدر الجذر — 
 1. **`config.js` لا تُعِد كتابته بالكامل** — فيه مفاتيح Supabase الحقيقية.
    عدّل سطراً بعينه فقط.
 2. **بصمة الكاش `?v=` بتتحسب أوتوماتيك وقت النشر (المالك 2026-12-04)** — ممنوع أي PR يغيّر قيمة `?v=` موجودة
-   في `index.html` أو أي ملف تاني. أي `<script>`/`<link>` جديد يتكتب بـ`?v=1` (أي قيمة، بس لازم تبقى موجودة —
-   `tests/index-version-tokens.cjs`). بعد كل دمج على `main`، الـworkflow `Stamp versions` بيشغّل `scripts/stamp-versions.py`
+   في `index.html` أو أي ملف تاني. أي `<script>`/`<link>` جديد = **ملف جديد** `assets/index/<اسم الملف>.json` فيه `src` و`after` (بيتحمّل بعد مين) —
+   `index.html` و`tests/index-assets.txt` **بيتولّدوا** ومحدّش يعدّلهم في PR (المالك 2026-12-07، `docs/NO-MERGE-CONFLICTS.md` phase 4). بعد كل دمج على `main`، الـworkflow `Stamp versions` بيشغّل `scripts/stamp-versions.py`
    وبيعمل commit «chore: stamp versions [skip ci]» فيه بصمة من محتوى كل ملف (`?v=h-…`)، فأي ملف اتغيّر المتصفح بيحمّله
    جديد. الـrelease يتعمل بعد ما الـcommit ده ينزل. التفاصيل: `docs/NO-MERGE-CONFLICTS.md`.
 3. **مفاتيح `stage` الثمانية ثابتة** — أي تغيير يكسر الحارس في SQL وكل
@@ -290,7 +290,7 @@ node test/smoke.js
 يغطّي: شاشة الدخول، الشِل العام والتابات حسب الدور، الملخص العام،
 الأرشيف (الكالندر)، Kanban السبع أعمدة.
 
-**تقليل التعارضات (2026-12-02، `docs/NO-MERGE-CONFLICTS.md`)**: اختبار سريع جديد يتضاف للـCI بإن أول سطر فيه يبقى `// ci:fast` — ماتزوّدش سطر في `.github/workflows/tests.yml`. و`tests/index-assets.txt` مترتب أبجدياً: الملف الجديد يتحط في مكانه مش في الآخر. وبصمات `?v=` ونسخة الدليل بتتحسب أوتوماتيك بعد الدمج (قاعدة 2 و6).
+**تقليل التعارضات (2026-12-02، `docs/NO-MERGE-CONFLICTS.md`)**: اختبار سريع جديد يتضاف للـCI بإن أول سطر فيه يبقى `// ci:fast` — ماتزوّدش سطر في `.github/workflows/tests.yml`. و`index.html` و`tests/index-assets.txt` بيتولّدوا من `assets/index/` (ملف لكل سكريبت/ستايل). وبصمات `?v=` ونسخة الدليل بتتحسب أوتوماتيك بعد الدمج (قاعدة 2 و6).
 
 **المسار السريع (المالك 2026-12-04، `docs/FAST-LANE.md`)**: تصليح واجهة صغير (من غير migration ولا فلوس ولا صلاحيات ولا كتابة جديدة على القاعدة، ومعاه اختبار متلمس بيغطي كل ملف JS اتغيّر، والقواعد 9–12 كاملة — «الدقة أهم شيء») بيتدمج بعد check `fast-lane-tests` الأخضر (3–5 دقايق) من غير ما يستنى `tests` الكامل؛ الفرز أوتوماتيك بـ`scripts/fast-lane.mjs`.
 

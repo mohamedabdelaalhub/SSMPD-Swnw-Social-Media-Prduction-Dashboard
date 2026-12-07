@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/dashboard-theme.css",
+  "after": "hr-job-catalog.css"
+}

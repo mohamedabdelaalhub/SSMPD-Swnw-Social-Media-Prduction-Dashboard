@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-manual-time.js",
+  "after": "reception-service-later.js"
+}

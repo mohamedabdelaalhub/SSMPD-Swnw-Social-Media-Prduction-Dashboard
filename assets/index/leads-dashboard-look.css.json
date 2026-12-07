@@ -1,0 +1,4 @@
+{
+  "src": "assets/css/leads-dashboard-look.css",
+  "after": "leads-latest-booking.css"
+}

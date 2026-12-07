@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/navigation-ui.js",
+  "after": "search-destinations.js"
+}

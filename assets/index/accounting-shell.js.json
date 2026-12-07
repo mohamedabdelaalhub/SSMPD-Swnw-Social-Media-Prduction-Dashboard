@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/accounting-shell.js",
+  "after": "approvals-banner.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inventory/pharmacy-buy.js",
+  "after": "reception-shift-expenses.js"
+}

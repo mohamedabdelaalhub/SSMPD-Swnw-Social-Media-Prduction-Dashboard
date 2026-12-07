@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-controls.js",
+  "after": "swnw-print.js"
+}

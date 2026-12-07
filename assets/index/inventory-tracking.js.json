@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inventory/inventory-tracking.js",
+  "after": "render-tasks.js"
+}

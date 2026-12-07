@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-shift-reminder.js",
+  "after": "reception-shift-guard.js"
+}

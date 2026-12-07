@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/service-select-search.js",
+  "after": "reception-family-legacy.js"
+}

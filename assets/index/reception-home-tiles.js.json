@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-home-tiles.js",
+  "after": "finance-expenses-claims.js"
+}

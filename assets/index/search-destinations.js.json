@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/search-destinations.js",
+  "after": "reception-doctor-payout.js"
+}

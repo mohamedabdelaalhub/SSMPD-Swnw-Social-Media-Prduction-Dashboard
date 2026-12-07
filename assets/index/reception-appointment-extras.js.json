@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-appointment-extras.js",
+  "after": "reception-later-merge.js"
+}

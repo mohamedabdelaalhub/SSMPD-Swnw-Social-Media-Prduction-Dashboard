@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-error-report.js",
+  "after": "reception-vezeeta-paste.js"
+}

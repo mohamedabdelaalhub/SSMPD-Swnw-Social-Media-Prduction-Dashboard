@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/carousel-content.js",
+  "after": "days-cards.js"
+}

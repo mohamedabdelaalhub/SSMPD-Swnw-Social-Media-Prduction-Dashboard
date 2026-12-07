@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-activity-log.js",
+  "after": "select-search.js"
+}

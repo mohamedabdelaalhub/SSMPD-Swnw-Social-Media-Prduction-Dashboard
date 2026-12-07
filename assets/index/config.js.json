@@ -1,0 +1,4 @@
+{
+  "src": "config.js",
+  "after": "i18n.js"
+}

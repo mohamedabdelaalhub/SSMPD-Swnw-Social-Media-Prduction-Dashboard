@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-today-inbox.js",
+  "after": "hr-job-catalog.js"
+}

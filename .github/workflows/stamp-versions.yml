@@ -56,10 +56,10 @@ jobs:
               exit 1
             fi
             cat gen.log; rm -f gen.log
-            git add -A docs/owner-decisions assets/help
+            git add -A docs/owner-decisions assets/help assets/index
             python3 scripts/stamp-versions.py --release-copy-with-git .
             if [ -z "$(git status --porcelain)" ]; then echo "Nothing to stamp: main is already stamped."; exit 0; fi
-            git add -A docs/owner-decisions assets/help
+            git add -A docs/owner-decisions assets/help assets/index
             git diff --cached --stat | tail -3; git diff --stat | tail -3
             git commit -q -a -m "chore: stamp versions [skip ci]" -m "Content-based ?v= and help version for $(git rev-parse --short origin/main) (scripts/stamp-versions.py)."
             if git push -q origin HEAD:main 2> push.err; then echo "Pushed $(git rev-parse --short HEAD)"; exit 0; fi

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/studio-storyboard.js",
+  "after": "video-storyboard.js"
+}

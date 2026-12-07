@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/publication-preview.js",
+  "after": "ai-clips.js"
+}

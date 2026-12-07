@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-intermediate.js",
+  "after": "finance-drawer-float.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/nurse-performer.js",
+  "after": "reception-controls.js"
+}

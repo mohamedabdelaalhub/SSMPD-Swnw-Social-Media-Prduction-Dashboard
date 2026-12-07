@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/contracting-partnership-runtime-fix.js",
+  "after": "render-contracting-entities.js"
+}

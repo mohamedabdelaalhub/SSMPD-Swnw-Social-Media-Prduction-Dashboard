@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/design-doctor-template.js",
+  "after": "doctor-template-map.js"
+}

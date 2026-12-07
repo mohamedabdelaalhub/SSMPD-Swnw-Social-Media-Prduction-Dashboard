@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-same-patient.js",
+  "after": "reception-day-capacity.js"
+}

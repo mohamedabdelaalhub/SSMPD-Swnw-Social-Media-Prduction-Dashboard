@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/dashboard-help.js",
+  "after": "quick-actions-fab.js"
+}

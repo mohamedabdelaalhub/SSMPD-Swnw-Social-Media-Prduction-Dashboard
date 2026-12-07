@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/auto-booking-requests.js",
+  "after": "portal-booking-requests.js"
+}

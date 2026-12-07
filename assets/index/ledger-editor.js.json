@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/ledger-editor.js",
+  "after": "finance-treasury.js"
+}

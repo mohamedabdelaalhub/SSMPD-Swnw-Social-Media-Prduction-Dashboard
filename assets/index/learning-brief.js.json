@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/learning-brief.js",
+  "after": "finance-permissions.js"
+}

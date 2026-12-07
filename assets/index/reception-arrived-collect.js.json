@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-arrived-collect.js",
+  "after": "reception-activity-log.js"
+}

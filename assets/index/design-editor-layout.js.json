@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/design-editor-layout.js",
+  "after": "publication-preview.js"
+}

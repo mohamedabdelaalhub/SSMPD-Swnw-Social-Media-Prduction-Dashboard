@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/select-search.js",
+  "after": "reception-workspace.js"
+}

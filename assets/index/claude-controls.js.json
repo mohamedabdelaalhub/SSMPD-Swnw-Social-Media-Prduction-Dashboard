@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/claude-controls.js",
+  "after": "inventory-supplies.js"
+}

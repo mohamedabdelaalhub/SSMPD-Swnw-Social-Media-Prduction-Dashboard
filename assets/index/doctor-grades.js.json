@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/doctor-grades.js",
+  "after": "reception-booking-wizard.js"
+}

@@ -24,6 +24,7 @@ export const ALLOWED = [
   /^assets\/css\/[A-Za-z0-9._-]+\.css$/,
   /^assets\/img\/[A-Za-z0-9._\/-]+$/,
   /^assets\/help\/(articles|fields)\/[A-Za-z0-9._-]+\.json$/,   // help sources (one file per article / field entry)
+  /^assets\/index\/[A-Za-z0-9._-]+\.json$/,                    // index.html sources (one file per script / stylesheet)
   /^index\.html$/,
   /^tests?\/[A-Za-z0-9._\/-]+$/,
   /^docs\/.+/,
@@ -65,7 +66,7 @@ export function relatedTests(files, testFiles, read) {
     if (text.split('\n', 1)[0].trim() === '// ci:fast') picked.add(t);
     else if (stems.some(s => text.includes(s))) picked.add(t);
   }
-  if (files.includes('index.html')) for (const t of testFiles) if (/index-assets|index-version|smoke/.test(t)) picked.add(t);
+  if (files.some(f => f === 'index.html' || f.startsWith('assets/index/'))) for (const t of testFiles) if (/index-assets|index-version|smoke/.test(t)) picked.add(t);
   if (files.some(f => f.startsWith('assets/help/'))) for (const t of testFiles) if (/dashboard-help|help-article|help-articles-files/.test(t)) picked.add(t);
   return [...picked].sort();
 }

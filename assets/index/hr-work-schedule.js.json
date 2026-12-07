@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-work-schedule.js",
+  "after": "hr-phone-attendance.js"
+}

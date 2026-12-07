@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/render-summary.js",
+  "after": "comments.js"
+}

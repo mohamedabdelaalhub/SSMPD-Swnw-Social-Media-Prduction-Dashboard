@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/training-evaluation.js",
+  "after": "training-course-data.js"
+}

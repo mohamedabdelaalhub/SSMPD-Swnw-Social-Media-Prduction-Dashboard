@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/account-breakdown.js",
+  "after": "finance-account-statements.js"
+}

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/render-mykpi.js",
+  "after": "ops-panels.js"
+}

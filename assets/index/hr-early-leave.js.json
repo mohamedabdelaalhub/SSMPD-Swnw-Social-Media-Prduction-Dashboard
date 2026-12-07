@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-early-leave.js",
+  "after": "staff-targets.js"
+}

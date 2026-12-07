@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-people-list.js",
+  "after": "hr-today-inbox.js"
+}

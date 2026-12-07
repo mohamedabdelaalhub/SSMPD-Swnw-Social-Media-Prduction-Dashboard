@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/usage-heatmap.js",
+  "after": "tips-coach.js"
+}
