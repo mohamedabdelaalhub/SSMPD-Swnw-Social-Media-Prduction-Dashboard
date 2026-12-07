@@ -6,11 +6,15 @@
 --      its patient / doctor messages held (outbox draft)
 --   B2 the same slot from the normal booking → refused (held)
 --   B3 «أكّد» by the same reception account → confirmed, ✦ tag (assistant_confirmed_by), messages released
---   B4 another hold, 15 minutes pass (expires_at moved back) → the sweep cancels it, slot free
---   C1 a plain accountant «سجّل» a collection on a real open invoice → no payment row, amount = the invoice due
---   C2 the accountant «أكّد» (method bank, a dry-run reference) → a payment with the ✦ tag, due 0 — or the server's reason
---   C3 the plain reception account: preparing a collection follows its real 'collect' grant (K1) — refused without it, held with it
---   K1 / K2 «can»: what each account may ask the assistant for (the screen shows only that)
+--   B4 another hold (ANOTHER patient, so the same-day same-service guard does not refuse it), 15 minutes pass (expires_at moved back)
+--      → the sweep cancels it, slot free
+--   G0 INFO: the plain reception account's real grants in the live workspace (members.capabilities + role) — explains K1 / C3
+--   C3 the same reception account: preparing a collection follows its real 'collect' grant — refused without it, held with it
+--   C1 the CASHIER of a real open shift (a plain account with 'collect') «سجّل» a cash collection on a real open invoice → no payment,
+--      amount = the invoice due
+--   C2 the same cashier «أكّد» with a dry-run reference + that shift → a cash payment with the ✦ tag (assistant_action_id), due 0
+--      (no open shift today → falls back to a plain accountant, bank; the server reason, e.g. a proof, is shown instead)
+--   U1 the reception account reads the assistant's own budget: $5 limit, cannot change it
 begin;
 set local lock_timeout = '5s';
 -- >>> BEGIN migration body <<<
@@ -32,6 +36,9 @@ set local lock_timeout = '5s';
 -- member's own token, after the server matched patient / service / price / time.
 -- «مصدر الحجز» is enforced here: the screen-call check of public.clinic_reception_command (20261206660000) is skipped when another
 -- database function is the caller, so the same rules (source, referrer, doctor of «مريض الدكتور نفسه») are checked before 'book'.
+-- Budget (owner 2026-12-07 «الحد 5 دولار»): a daily limit of its OWN (not «اسأل المساعد»'s), $5 by default, priced at the real
+-- claude-sonnet-5-5 rates ($2 in / $10 out / $0.10 cache read / $2.50 cache write per million tokens); the super admin changes it
+-- (public.clinic_reception_assistant_budget); at 80% the super admins get one notification a day (kind 'assistant_budget').
 -- Rollback: supabase/rollbacks/20261207700000_reception_assistant_pending.rollback.sql
 do $$ begin
   if to_regprocedure('public.clinic_reception_command(uuid,text,jsonb,uuid)') is null or to_regprocedure('clinic_reception.due(uuid)') is null
@@ -279,6 +286,105 @@ end $$;
 revoke all on function public.clinic_reception_assistant(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_assistant(uuid, text, jsonb) to authenticated;
 
+-- ------------------------------------------------------------------ the assistant's own daily budget
+create table clinic_reception.assistant_settings (
+  id boolean primary key default true check (id),
+  daily_cap_usd numeric(10,2) not null default 5 check (daily_cap_usd >= 0 and daily_cap_usd <= 1000),
+  updated_by uuid references public.admins(id),
+  updated_at timestamptz
+);
+insert into clinic_reception.assistant_settings (id) values (true);
+create table clinic_reception.assistant_usage_daily (
+  day date primary key,
+  questions int not null default 0, refused int not null default 0,
+  input_tokens bigint not null default 0, output_tokens bigint not null default 0,
+  cache_read_tokens bigint not null default 0, cache_write_tokens bigint not null default 0,
+  cost_usd numeric(14,6) not null default 0,
+  alerted_80 boolean not null default false
+);
+alter table clinic_reception.assistant_settings enable row level security;
+alter table clinic_reception.assistant_usage_daily enable row level security;
+revoke all on clinic_reception.assistant_settings, clinic_reception.assistant_usage_daily from public, anon, authenticated;
+
+-- one more notification kind, rebuilt from the live list (nothing dropped)
+do $$
+declare d text := (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conname = 'staff_notifications_kind_check'
+                     and c.conrelid = to_regclass('public.staff_notifications'));
+begin
+  if d is not null and position('''assistant_budget''' in d) = 0 then
+    if position('''booking_today''::text' in d) = 0 then raise exception 'قيد أنواع الإشعارات اتغيّر — راجع'; end if;
+    alter table public.staff_notifications drop constraint staff_notifications_kind_check;
+    execute 'alter table public.staff_notifications add constraint staff_notifications_kind_check '
+      || replace(d, '''booking_today''::text', '''booking_today''::text, ''assistant_budget''::text');
+  end if;
+end $$;
+
+create function clinic_reception.assistant_today() returns date language sql stable as $$ select (now() at time zone 'Africa/Cairo')::date $$;
+
+-- as the staff member, before the model is called: refused once today's spend reached the limit
+create function public.clinic_reception_assistant_usage_take() returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); cap numeric; u clinic_reception.assistant_usage_daily%rowtype; t date := clinic_reception.assistant_today();
+begin
+  if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'سجّل دخولك الأول'; end if;
+  select daily_cap_usd into cap from clinic_reception.assistant_settings where id;
+  insert into clinic_reception.assistant_usage_daily (day) values (t) on conflict (day) do nothing;
+  select * into u from clinic_reception.assistant_usage_daily where day = t for update;
+  if u.cost_usd >= coalesce(cap, 5) then
+    update clinic_reception.assistant_usage_daily set refused = refused + 1 where day = t;
+    return jsonb_build_object('ok', false, 'reason', 'cap');
+  end if;
+  update clinic_reception.assistant_usage_daily set questions = questions + 1 where day = t;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.clinic_reception_assistant_usage_take() from public, anon;
+grant execute on function public.clinic_reception_assistant_usage_take() to authenticated;
+
+-- the edge function (service key) after each model call: tokens → dollars at Sonnet prices; 80% → one notice a day to super admins
+create function public.clinic_reception_assistant_usage_record(p_input bigint, p_output bigint, p_cache_read bigint, p_cache_write bigint) returns void
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare t date := clinic_reception.assistant_today(); cap numeric; c numeric; warn boolean;
+begin
+  insert into clinic_reception.assistant_usage_daily (day) values (t) on conflict (day) do nothing;
+  update clinic_reception.assistant_usage_daily set
+    input_tokens = input_tokens + greatest(coalesce(p_input, 0), 0), output_tokens = output_tokens + greatest(coalesce(p_output, 0), 0),
+    cache_read_tokens = cache_read_tokens + greatest(coalesce(p_cache_read, 0), 0), cache_write_tokens = cache_write_tokens + greatest(coalesce(p_cache_write, 0), 0),
+    cost_usd = cost_usd + (greatest(coalesce(p_input, 0), 0) * 2.00 + greatest(coalesce(p_output, 0), 0) * 10.00
+                         + greatest(coalesce(p_cache_read, 0), 0) * 0.10 + greatest(coalesce(p_cache_write, 0), 0) * 2.50) / 1000000.0
+  where day = t returning cost_usd into c;
+  select daily_cap_usd into cap from clinic_reception.assistant_settings where id;
+  update clinic_reception.assistant_usage_daily set alerted_80 = true where day = t and not alerted_80 and c >= 0.8 * coalesce(cap, 5) returning true into warn;
+  if coalesce(warn, false) and to_regclass('public.staff_notifications') is not null then
+    insert into public.staff_notifications (recipient_admin_id, kind, title)
+    select a.id, 'assistant_budget', left(format('«✦ مساعد الاستقبال» صرف %s$ من حد النهارده (%s$) — 80%%', round(c, 2), cap), 200)
+      from public.admins a
+     where a.active and (a.role = 'super_admin' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'super_admin'));
+  end if;
+end $$;
+revoke all on function public.clinic_reception_assistant_usage_record(bigint, bigint, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.clinic_reception_assistant_usage_record(bigint, bigint, bigint, bigint) to service_role;
+
+-- today's spend for anyone who may use the assistant; the super admin changes the limit (p_cap)
+create function public.clinic_reception_assistant_budget(p_cap numeric default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); su boolean := coalesce(public.has_role('super_admin'), false); s clinic_reception.assistant_settings%rowtype;
+  u clinic_reception.assistant_usage_daily%rowtype;
+begin
+  if me is null then raise exception 'سجّل دخولك الأول'; end if;
+  if p_cap is not null then
+    if not su then raise exception 'تعديل الحد للسوبر أدمن بس'; end if;
+    if p_cap < 0 or p_cap > 1000 then raise exception 'الحد لازم يكون بين 0 و1000 دولار'; end if;
+    update clinic_reception.assistant_settings set daily_cap_usd = round(p_cap, 2), updated_by = me, updated_at = now() where id;
+    update clinic_reception.assistant_usage_daily set alerted_80 = alerted_80 and cost_usd >= 0.8 * round(p_cap, 2) where day = clinic_reception.assistant_today();
+  end if;
+  select * into s from clinic_reception.assistant_settings where id;
+  select * into u from clinic_reception.assistant_usage_daily where day = clinic_reception.assistant_today();
+  return jsonb_build_object('cap_usd', s.daily_cap_usd, 'spent_usd', round(coalesce(u.cost_usd, 0), 4), 'questions', coalesce(u.questions, 0),
+    'refused', coalesce(u.refused, 0), 'can_edit', su, 'updated_at', s.updated_at);
+end $$;
+revoke all on function public.clinic_reception_assistant_budget(numeric) from public, anon;
+grant execute on function public.clinic_reception_assistant_budget(numeric) to authenticated;
+
 -- every minute: release holds nobody confirmed (the RPC also sweeps on each call)
 do $$ begin
   if to_regprocedure('cron.schedule(text,text,text)') is not null then
@@ -286,11 +392,10 @@ do $$ begin
   end if;
 end $$;
 -- >>> END migration body <<<
-
 create temp table dry(step text, expected text, actual text, ok boolean);
 do $t$
-declare ws uuid; rec_admin uuid; rec_uid uuid; acc_admin uuid; acc_uid uuid; pr record; sv record; pat uuid; t timestamptz; t2 timestamptz;
-  r jsonb; h jsonb; ap record; n int; inv uuid; due0 numeric; err text;
+declare ws uuid; rec_admin uuid; rec_uid uuid; acc_admin uuid; acc_uid uuid; pr record; sv record; pat uuid; pat2 uuid; t timestamptz; t2 timestamptz;
+  r jsonb; h jsonb; ap record; n int; inv uuid; due0 numeric; sh record; col_uid uuid; meth text;
   as_user constant text := 'select set_config(''request.jwt.claims'', jsonb_build_object(''sub'', $1, ''role'', ''authenticated'')::text, true), set_config(''request.jwt.claim.sub'', $1::text, true)';
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
@@ -313,16 +418,26 @@ begin
     continue when sv.id is null;
     select g into t from generate_series(pr.starts_at, pr.ends_at - make_interval(mins => sv.minutes) - interval '30 minutes', interval '15 minutes') g
      where not exists (select 1 from clinic_reception.appointments a where a.provider_id = pr.provider_id and a.status not in ('cancelled','no_show')
-                         and a.starts_at < g + make_interval(mins => sv.minutes) + interval '30 minutes' and a.ends_at > g - interval '30 minutes')
+                         and a.starts_at < g + make_interval(mins => sv.minutes) * 2 + interval '60 minutes' and a.ends_at > g - interval '30 minutes')
      order by g limit 1;
     exit when t is not null;
   end loop;
-  select id into pat from clinic_reception.patients where workspace_id = ws order by created_at desc limit 1;
-  insert into dry values ('S0 setup', 'live workspace, plain reception + accountant, free slot', concat_ws(' / ', ws is not null, rec_uid is not null, acc_uid is not null, t is not null, pat is not null),
-                          ws is not null and rec_uid is not null and t is not null and pat is not null);
-  if t is null or rec_uid is null then return; end if;
+  -- two patients with nothing booked that day (the second one for B4)
+  select p.id into pat from clinic_reception.patients p where p.workspace_id = ws
+     and not exists (select 1 from clinic_reception.appointments a where a.patient_id = p.id and a.status not in ('cancelled','no_show')
+                       and (a.starts_at at time zone 'Africa/Cairo')::date = (t at time zone 'Africa/Cairo')::date)
+   order by p.created_at desc limit 1;
+  select p.id into pat2 from clinic_reception.patients p where p.workspace_id = ws and p.id <> pat
+     and not exists (select 1 from clinic_reception.appointments a where a.patient_id = p.id and a.status not in ('cancelled','no_show')
+                       and (a.starts_at at time zone 'Africa/Cairo')::date = (t at time zone 'Africa/Cairo')::date)
+   order by p.created_at desc limit 1;
+  insert into dry values ('S0 setup', 'live workspace, plain reception, free slot, 2 patients', concat_ws(' / ', ws is not null, rec_uid is not null, acc_uid is not null, t is not null, pat is not null, pat2 is not null),
+                          ws is not null and rec_uid is not null and t is not null and pat is not null and pat2 is not null);
+  if t is null or rec_uid is null or pat is null then return; end if;
+  insert into dry values ('G0 INFO reception grants', 'members.capabilities in the live workspace', coalesce((select array_to_string(m.capabilities, ',') from clinic_reception.members m
+     where m.workspace_id = ws and m.admin_id = rec_admin), '(no member row — role rules only)') || ' · role reception', null);
 
-  -- B0 / B1 as the reception account
+  -- K1 / B0 / B1 as the reception account
   execute as_user using rec_uid;
   r := public.clinic_reception_assistant(ws, 'can', '{}');
   insert into dry values ('K1 can (reception)', 'book true (collect = its real grant)', r::text, (r->>'book')::boolean);
@@ -334,44 +449,50 @@ begin
   end;
   begin
     h := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('booking', jsonb_build_object('patient_id', pat, 'provider_id', pr.provider_id,
-           'service_id', sv.id, 'starts_at', t, 'source', 'phone', 'same_day_ok', true), 'summary', jsonb_build_object('dry_run', true)));
+           'service_id', sv.id, 'starts_at', t, 'source', 'phone'), 'summary', jsonb_build_object('dry_run', true)));
     select * into ap from clinic_reception.appointments where id = (h->>'appointment_id')::uuid;
     select count(*) into n from clinic_reception.outbox where appointment_id = ap.id and status = 'approved';
-    insert into dry values ('B1 hold booking', 'booked + pending + no approved message', concat_ws(' / ', ap.status, ap.assistant_pending, n), ap.status = 'booked' and ap.assistant_pending and n = 0);
+    insert into dry values ('B1 hold booking', 'booked / pending t / approved messages 0', concat_ws(' / ', ap.status, ap.assistant_pending, n), ap.status = 'booked' and ap.assistant_pending and n = 0);
   exception when others then
     insert into dry values ('B1 hold booking', 'booked + pending', sqlerrm, false); return;
   end;
   begin
-    perform public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', pr.provider_id, 'service_id', sv.id,
-      'starts_at', t, 'source', 'phone', 'same_day_ok', true), gen_random_uuid());
-    insert into dry values ('B2 same slot', 'refused (held)', 'accepted', false);
+    perform public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat2, 'provider_id', pr.provider_id, 'service_id', sv.id,
+      'starts_at', t, 'source', 'phone'), gen_random_uuid());
+    insert into dry values ('B2 same slot (another patient)', 'refused (held)', 'accepted', false);
   exception when others then
-    insert into dry values ('B2 same slot', 'refused (held)', sqlerrm, true);
+    insert into dry values ('B2 same slot (another patient)', 'refused (held)', sqlerrm, true);
   end;
   r := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', h->>'id'));
   select * into ap from clinic_reception.appointments where id = (h->>'appointment_id')::uuid;
   select count(*) into n from clinic_reception.outbox where appointment_id = ap.id and status = 'draft' and id = any(
     coalesce((select held_outbox from clinic_reception.assistant_actions where id = (h->>'id')::uuid), '{}'::uuid[]));
-  insert into dry values ('B3 confirm', 'confirmed + tag + messages released', concat_ws(' / ', r->>'state', ap.assistant_pending, ap.assistant_confirmed_by = rec_admin, n),
+  -- after «أكّد»: assistant_pending = f (not waiting any more), confirmed_by = this account (t), held messages left in draft = 0
+  insert into dry values ('B3 confirm', 'confirmed / pending f / confirmed_by me t / held drafts 0', concat_ws(' / ', r->>'state', ap.assistant_pending, ap.assistant_confirmed_by = rec_admin, n),
                           r->>'state' = 'confirmed' and not ap.assistant_pending and ap.assistant_confirmed_by = rec_admin and n = 0);
-  -- B4 expiry
-  t2 := t + make_interval(mins => sv.minutes) + interval '30 minutes';
-  begin
-    h := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('booking', jsonb_build_object('patient_id', pat, 'provider_id', pr.provider_id,
-           'service_id', sv.id, 'starts_at', t2, 'source', 'phone', 'same_day_ok', true)));
-    update clinic_reception.assistant_actions set expires_at = now() - interval '1 second' where id = (h->>'id')::uuid;
-    perform clinic_reception.assistant_sweep();
-    select * into ap from clinic_reception.appointments where id = (h->>'appointment_id')::uuid;
-    insert into dry values ('B4 15 minutes pass', 'cancelled by itself, slot free', concat_ws(' / ', ap.status, ap.assistant_pending,
-      (select state from clinic_reception.assistant_actions where id = (h->>'id')::uuid)), ap.status = 'cancelled' and not ap.assistant_pending);
-  exception when others then
-    insert into dry values ('B4 15 minutes pass', 'cancelled by itself', sqlerrm, false);
-  end;
-  -- C3 reception cannot prepare a collection
+  -- B4 expiry, ANOTHER patient, the next free slot
+  t2 := t + make_interval(mins => sv.minutes) + interval '15 minutes';
+  if pat2 is null then insert into dry values ('B4 15 minutes pass', 'a second patient', 'none — skipped', null);
+  else
+    begin
+      h := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('booking', jsonb_build_object('patient_id', pat2, 'provider_id', pr.provider_id,
+             'service_id', sv.id, 'starts_at', t2, 'source', 'phone')));
+      update clinic_reception.assistant_actions set expires_at = now() - interval '1 second' where id = (h->>'id')::uuid;
+      perform clinic_reception.assistant_sweep();
+      select * into ap from clinic_reception.appointments where id = (h->>'appointment_id')::uuid;
+      insert into dry values ('B4 15 minutes pass', 'cancelled / pending f / expired', concat_ws(' / ', ap.status, ap.assistant_pending,
+        (select state from clinic_reception.assistant_actions where id = (h->>'id')::uuid)), ap.status = 'cancelled' and not ap.assistant_pending);
+    exception when others then
+      insert into dry values ('B4 15 minutes pass', 'cancelled by itself', sqlerrm, false);
+    end;
+  end if;
+  -- U1 the assistant's own budget, read by reception
+  r := public.clinic_reception_assistant_budget(null);
+  insert into dry values ('U1 budget (reception)', 'cap 5.00, can_edit false', r::text, (r->>'cap_usd')::numeric = 5 and not (r->>'can_edit')::boolean);
+  -- C3 reception collect follows can.collect
   select i.id, clinic_reception.due(i.id) into inv, due0 from clinic_reception.invoices i
    where i.workspace_id = ws and clinic_reception.due(i.id) > 0 order by i.created_at desc limit 1;
   if inv is not null then
-    execute as_user using rec_uid;
     r := public.clinic_reception_assistant(ws, 'can', '{}');
     begin
       perform public.clinic_reception_assistant(ws, 'hold_collect', jsonb_build_object('invoice_id', inv, 'method', 'bank'));
@@ -380,25 +501,33 @@ begin
       insert into dry values ('C3 reception collect', 'same as can.collect', sqlerrm || ' (can.collect=' || (r->>'collect') || ')', not (r->>'collect')::boolean);
     end;
   end if;
-  -- C1 / C2 as the accountant
-  if inv is null or acc_uid is null then
-    insert into dry values ('C1 collect', 'an open invoice + a plain accountant', 'none found — skipped', null); return;
-  end if;
-  execute as_user using acc_uid;
+  if inv is null then insert into dry values ('C1 collect', 'an open invoice', 'none found — skipped', null); return; end if;
+  -- C1 / C2: the cashier of a real open shift (cash), else a plain accountant (bank)
+  select s.id shift_id, a.user_id into sh from clinic_reception.shifts s join clinic_reception.registers g on g.id = s.register_id
+    join public.admins a on a.id = s.cashier_id and a.active and a.user_id is not null
+   where s.workspace_id = ws and s.status = 'open'
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id
+                       and xr_e.role in ('super_admin','general_manager','financial_manager','owner'))
+   order by s.opened_at desc nulls last limit 1;
+  col_uid := coalesce(sh.user_id, acc_uid); meth := case when sh.user_id is not null then 'cash' else 'bank' end;
+  if col_uid is null then insert into dry values ('C1 collect', 'an open shift or a plain accountant', 'none — skipped', null); return; end if;
+  execute as_user using col_uid;
   r := public.clinic_reception_assistant(ws, 'can', '{}');
-  insert into dry values ('K2 can (accountant)', 'collect true', r::text, (r->>'collect')::boolean);
+  insert into dry values ('K2 can (collector, ' || meth || ')', 'collect true', r::text, (r->>'collect')::boolean);
   select count(*) into n from clinic_reception.payments where workspace_id = ws;
   begin
-    h := public.clinic_reception_assistant(ws, 'hold_collect', jsonb_build_object('invoice_id', inv, 'method', 'bank', 'reference', 'ASST-DRY-' || substr(md5(random()::text), 1, 8)));
-    insert into dry values ('C1 prepare collection', 'no payment, amount = due', concat_ws(' / ', h->>'amount', due0, (select count(*) from clinic_reception.payments where workspace_id = ws) = n),
+    h := public.clinic_reception_assistant(ws, 'hold_collect', jsonb_build_object('invoice_id', inv, 'method', meth));
+    insert into dry values ('C1 prepare collection (' || meth || ')', 'amount = due / no payment', concat_ws(' / ', h->>'amount', due0, (select count(*) from clinic_reception.payments where workspace_id = ws) = n),
                             (h->>'amount')::numeric = due0 and (select count(*) from clinic_reception.payments where workspace_id = ws) = n);
     begin
-      r := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', h->>'id'));
-      insert into dry values ('C2 confirm collection', 'payment with ✦ tag, due 0', concat_ws(' / ', r->>'state', clinic_reception.due(inv),
+      r := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', h->>'id', 'reference', 'ASST-DRY-' || substr(md5(random()::text), 1, 8),
+             'shift_id', sh.shift_id));
+      insert into dry values ('C2 confirm collection (' || meth || ')', 'confirmed / due 0 / ✦ tag t', concat_ws(' / ', r->>'state', clinic_reception.due(inv),
         (select assistant_action_id from clinic_reception.payments where id = (r->>'payment_id')::uuid) = (h->>'id')::uuid),
-        r->>'state' = 'confirmed' and clinic_reception.due(inv) = 0);
+        r->>'state' = 'confirmed' and clinic_reception.due(inv) = 0
+          and (select assistant_action_id from clinic_reception.payments where id = (r->>'payment_id')::uuid) = (h->>'id')::uuid);
     exception when others then
-      insert into dry values ('C2 confirm collection', 'payment with ✦ tag (or the server reason)', sqlerrm, null);
+      insert into dry values ('C2 confirm collection (' || meth || ')', 'payment with ✦ tag (or the server reason)', sqlerrm, case when meth = 'cash' then false end);
     end;
   exception when others then
     insert into dry values ('C1 prepare collection', 'no payment, amount = due', sqlerrm, false);

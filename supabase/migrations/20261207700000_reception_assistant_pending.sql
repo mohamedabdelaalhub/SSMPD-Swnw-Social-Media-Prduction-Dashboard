@@ -16,6 +16,9 @@
 -- member's own token, after the server matched patient / service / price / time.
 -- «مصدر الحجز» is enforced here: the screen-call check of public.clinic_reception_command (20261206660000) is skipped when another
 -- database function is the caller, so the same rules (source, referrer, doctor of «مريض الدكتور نفسه») are checked before 'book'.
+-- Budget (owner 2026-12-07 «الحد 5 دولار»): a daily limit of its OWN (not «اسأل المساعد»'s), $5 by default, priced at the real
+-- claude-sonnet-5-5 rates ($2 in / $10 out / $0.10 cache read / $2.50 cache write per million tokens); the super admin changes it
+-- (public.clinic_reception_assistant_budget); at 80% the super admins get one notification a day (kind 'assistant_budget').
 -- Rollback: supabase/rollbacks/20261207700000_reception_assistant_pending.rollback.sql
 do $$ begin
   if to_regprocedure('public.clinic_reception_command(uuid,text,jsonb,uuid)') is null or to_regprocedure('clinic_reception.due(uuid)') is null
@@ -262,6 +265,105 @@ begin
 end $$;
 revoke all on function public.clinic_reception_assistant(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_assistant(uuid, text, jsonb) to authenticated;
+
+-- ------------------------------------------------------------------ the assistant's own daily budget
+create table clinic_reception.assistant_settings (
+  id boolean primary key default true check (id),
+  daily_cap_usd numeric(10,2) not null default 5 check (daily_cap_usd >= 0 and daily_cap_usd <= 1000),
+  updated_by uuid references public.admins(id),
+  updated_at timestamptz
+);
+insert into clinic_reception.assistant_settings (id) values (true);
+create table clinic_reception.assistant_usage_daily (
+  day date primary key,
+  questions int not null default 0, refused int not null default 0,
+  input_tokens bigint not null default 0, output_tokens bigint not null default 0,
+  cache_read_tokens bigint not null default 0, cache_write_tokens bigint not null default 0,
+  cost_usd numeric(14,6) not null default 0,
+  alerted_80 boolean not null default false
+);
+alter table clinic_reception.assistant_settings enable row level security;
+alter table clinic_reception.assistant_usage_daily enable row level security;
+revoke all on clinic_reception.assistant_settings, clinic_reception.assistant_usage_daily from public, anon, authenticated;
+
+-- one more notification kind, rebuilt from the live list (nothing dropped)
+do $$
+declare d text := (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conname = 'staff_notifications_kind_check'
+                     and c.conrelid = to_regclass('public.staff_notifications'));
+begin
+  if d is not null and position('''assistant_budget''' in d) = 0 then
+    if position('''booking_today''::text' in d) = 0 then raise exception 'قيد أنواع الإشعارات اتغيّر — راجع'; end if;
+    alter table public.staff_notifications drop constraint staff_notifications_kind_check;
+    execute 'alter table public.staff_notifications add constraint staff_notifications_kind_check '
+      || replace(d, '''booking_today''::text', '''booking_today''::text, ''assistant_budget''::text');
+  end if;
+end $$;
+
+create function clinic_reception.assistant_today() returns date language sql stable as $$ select (now() at time zone 'Africa/Cairo')::date $$;
+
+-- as the staff member, before the model is called: refused once today's spend reached the limit
+create function public.clinic_reception_assistant_usage_take() returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); cap numeric; u clinic_reception.assistant_usage_daily%rowtype; t date := clinic_reception.assistant_today();
+begin
+  if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'سجّل دخولك الأول'; end if;
+  select daily_cap_usd into cap from clinic_reception.assistant_settings where id;
+  insert into clinic_reception.assistant_usage_daily (day) values (t) on conflict (day) do nothing;
+  select * into u from clinic_reception.assistant_usage_daily where day = t for update;
+  if u.cost_usd >= coalesce(cap, 5) then
+    update clinic_reception.assistant_usage_daily set refused = refused + 1 where day = t;
+    return jsonb_build_object('ok', false, 'reason', 'cap');
+  end if;
+  update clinic_reception.assistant_usage_daily set questions = questions + 1 where day = t;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.clinic_reception_assistant_usage_take() from public, anon;
+grant execute on function public.clinic_reception_assistant_usage_take() to authenticated;
+
+-- the edge function (service key) after each model call: tokens → dollars at Sonnet prices; 80% → one notice a day to super admins
+create function public.clinic_reception_assistant_usage_record(p_input bigint, p_output bigint, p_cache_read bigint, p_cache_write bigint) returns void
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare t date := clinic_reception.assistant_today(); cap numeric; c numeric; warn boolean;
+begin
+  insert into clinic_reception.assistant_usage_daily (day) values (t) on conflict (day) do nothing;
+  update clinic_reception.assistant_usage_daily set
+    input_tokens = input_tokens + greatest(coalesce(p_input, 0), 0), output_tokens = output_tokens + greatest(coalesce(p_output, 0), 0),
+    cache_read_tokens = cache_read_tokens + greatest(coalesce(p_cache_read, 0), 0), cache_write_tokens = cache_write_tokens + greatest(coalesce(p_cache_write, 0), 0),
+    cost_usd = cost_usd + (greatest(coalesce(p_input, 0), 0) * 2.00 + greatest(coalesce(p_output, 0), 0) * 10.00
+                         + greatest(coalesce(p_cache_read, 0), 0) * 0.10 + greatest(coalesce(p_cache_write, 0), 0) * 2.50) / 1000000.0
+  where day = t returning cost_usd into c;
+  select daily_cap_usd into cap from clinic_reception.assistant_settings where id;
+  update clinic_reception.assistant_usage_daily set alerted_80 = true where day = t and not alerted_80 and c >= 0.8 * coalesce(cap, 5) returning true into warn;
+  if coalesce(warn, false) and to_regclass('public.staff_notifications') is not null then
+    insert into public.staff_notifications (recipient_admin_id, kind, title)
+    select a.id, 'assistant_budget', left(format('«✦ مساعد الاستقبال» صرف %s$ من حد النهارده (%s$) — 80%%', round(c, 2), cap), 200)
+      from public.admins a
+     where a.active and (a.role = 'super_admin' or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'super_admin'));
+  end if;
+end $$;
+revoke all on function public.clinic_reception_assistant_usage_record(bigint, bigint, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.clinic_reception_assistant_usage_record(bigint, bigint, bigint, bigint) to service_role;
+
+-- today's spend for anyone who may use the assistant; the super admin changes the limit (p_cap)
+create function public.clinic_reception_assistant_budget(p_cap numeric default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); su boolean := coalesce(public.has_role('super_admin'), false); s clinic_reception.assistant_settings%rowtype;
+  u clinic_reception.assistant_usage_daily%rowtype;
+begin
+  if me is null then raise exception 'سجّل دخولك الأول'; end if;
+  if p_cap is not null then
+    if not su then raise exception 'تعديل الحد للسوبر أدمن بس'; end if;
+    if p_cap < 0 or p_cap > 1000 then raise exception 'الحد لازم يكون بين 0 و1000 دولار'; end if;
+    update clinic_reception.assistant_settings set daily_cap_usd = round(p_cap, 2), updated_by = me, updated_at = now() where id;
+    update clinic_reception.assistant_usage_daily set alerted_80 = alerted_80 and cost_usd >= 0.8 * round(p_cap, 2) where day = clinic_reception.assistant_today();
+  end if;
+  select * into s from clinic_reception.assistant_settings where id;
+  select * into u from clinic_reception.assistant_usage_daily where day = clinic_reception.assistant_today();
+  return jsonb_build_object('cap_usd', s.daily_cap_usd, 'spent_usd', round(coalesce(u.cost_usd, 0), 4), 'questions', coalesce(u.questions, 0),
+    'refused', coalesce(u.refused, 0), 'can_edit', su, 'updated_at', s.updated_at);
+end $$;
+revoke all on function public.clinic_reception_assistant_budget(numeric) from public, anon;
+grant execute on function public.clinic_reception_assistant_budget(numeric) to authenticated;
 
 -- every minute: release holds nobody confirmed (the RPC also sweeps on each call)
 do $$ begin
