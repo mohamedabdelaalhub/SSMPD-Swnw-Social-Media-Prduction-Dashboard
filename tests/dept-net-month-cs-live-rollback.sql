@@ -1,5 +1,5 @@
 -- Live dry-run for 20261205410000_dept_net_month_cs.sql (needs 20261205380000 + HR 20261205400000 applied). ONE transaction ending in ROLLBACK.
--- Checks, for this month and the previous one, that customer_service revenue = Σ HR's staff_metric_actual_revenue('cs_revenue') over CS people,
+-- Checks, for this month and the previous one, that customer_service revenue = Σ HR's staff_metric_actual_revenue('cs_revenue') over CS people (role or extra role),
 -- and that the other departments did not move. Expected VERDICT: PASS (5/5).
 begin;
 create temp table cs_res(n serial, step text, ok boolean, detail text);
@@ -98,7 +98,10 @@ select * from cs_after order by m, dept;
 do $t$ declare mm text; f date; t date; exp numeric; got numeric; begin
   foreach mm in array array['this', 'prev'] loop
     select period_from, period_to into f, t from cs_after where m = mm and dept = 'center';
-    select round(coalesce(sum(public.staff_metric_actual_revenue('cs_revenue', f, t, a.id)), 0), 2) into exp from public.admins a where public.staff_target_dept(a.id) = 'customer_service';
+    -- Σ HR cs_revenue over EVERY person lead_cs_responsible can credit (customer_service as the role OR as an extra role — live, all CS
+    -- people are reception-first, so staff_target_dept() never says 'customer_service' and that filter summed nobody: 4070 / 0 in November)
+    select round(coalesce(sum(public.staff_metric_actual_revenue('cs_revenue', f, t, a.id)), 0), 2) into exp from public.admins a
+     where a.role = 'customer_service' or exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role = 'customer_service');
     select revenue into got from cs_after where m = mm and dept = 'customer_service';
     insert into cs_res(step, ok, detail) values (mm || ': CS revenue = HR cs_revenue exactly', got = exp, got || ' / ' || exp);
     insert into cs_res(step, ok, detail) select mm || ': reception + nursing unchanged', bool_and(a.revenue = b.revenue), ''
