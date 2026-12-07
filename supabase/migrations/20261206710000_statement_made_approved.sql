@@ -7,18 +7,20 @@
 --     debts, advance uses, manual batches, POS settlements, claim payments, cash-case settlements) — matched by id = entries.source_id;
 --   * reception movements: the reception journal line (actor) and, when it carries a request_id, that request's maker / reviewer;
 --   * otherwise: made_by = the entry's poster, approved_by empty.
--- Same access as the statement (clinic_finance view). Nothing written, nothing removed. Rollback: supabase/rollbacks/20261206710000_statement_made_approved.rollback.sql
+-- Same access as the statement / books (clinic_finance.can_view_books). Nothing written, nothing removed. Rollback: supabase/rollbacks/20261206710000_statement_made_approved.rollback.sql
 begin;
 set local lock_timeout = '5s';
 
 do $$ begin
   if to_regprocedure('public.clinic_finance_entry_people(uuid[])') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('clinic_finance.can_view_books()') is null then raise exception 'clinic_finance.can_view_books مش موجودة'; end if;
 end $$;
 
 create function public.clinic_finance_entry_people(p_entries uuid[]) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare me uuid := clinic_finance.require_access('view');
 begin
+  -- the same people who can open the statement / the books (clinic_finance.can_view_books: reviewers, and the accountant read-only)
+  if public.my_admin_id() is null or not clinic_finance.can_view_books() then raise exception 'ليس لديك صلاحية لهذه العملية المالية' using errcode = '42501'; end if;
   if p_entries is null or cardinality(p_entries) = 0 then return '{}'::jsonb; end if;
   if cardinality(p_entries) > 1000 then raise exception 'طلب كبير — 1000 حركة بالكتير'; end if;
   return coalesce((
