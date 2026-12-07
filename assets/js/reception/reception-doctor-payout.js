@@ -80,6 +80,16 @@
       return "<tr><td>" + name + "</td><td>" + esc(when(i.created_at)) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong></td></tr>";
     }).join("") + "</tbody></table>";
   }
+  function heldTable(list) {
+    if (!list || !list.length) return '<p class="dp-muted">مفيش حالات محجوزة.</p>';
+    var CD = w.SSMPDCaseDetails;
+    return '<table class="dp-table dp-held-t"><thead><tr><th>الحالة</th><th>التاريخ</th><th>المطلوب من المريض</th><th>أتعاب الطبيب</th><th>السبب</th></tr></thead><tbody>' + list.map(function (i) {
+      var name = esc(i["case"] || i.description || "") + (i.service && i.service !== i["case"] ? ' <small class="dp-muted">' + esc(i.service) + "</small>" : "") + ' <small class="dp-muted">' + esc(i.reference) + "</small>";
+      var open = CD && i.source === "reception" && i.invoice_id ? CD.link('data-case-invoice="' + esc(i.invoice_id) + '" data-case-at="' + esc(i.created_at || "") + '"', "تفاصيل الحالة") : "";
+      var owes = i.patient_open == null ? "—" : money(i.patient_open) + (Number(i.insurer_open) > 0 ? ' <small class="dp-muted">+ ' + money(i.insurer_open) + " على " + esc(i.insurer || "شركة التأمين") + "</small>" : "");
+      return "<tr><td>" + name + (open ? "<div>" + open + "</div>" : "") + "</td><td data-l=\"التاريخ\">" + esc(when(i.created_at)) + "</td><td data-l=\"المطلوب من المريض\">" + owes + "</td><td data-l=\"أتعاب الطبيب\">" + money(i.fee) + "</td><td data-l=\"السبب\">" + esc(i.reason || "") + "</td></tr>";
+    }).join("") + "</tbody></table>";
+  }
   function stateLine(r) {
     return { ready: "جاهز للصرف", pending: "معلّق — مستني اعتماد المدير المالي أو المدير العام أو السوبر أدمن", approved: "اتعتمد — سلّم الفلوس للدكتور واطبع الإيصال",
       paid: "تم الصرف", partial: "صرف جزئي — فيه جزء من حسابه لسه", nothing: "مفيش مبلغ مستحق دلوقتي", unlinked: "الدكتور مش مربوط بعقد أتعاب في الحسابات" }[r.state] || "";
@@ -121,7 +131,7 @@
       m.el.querySelector("h2").textContent = "حساب الطبيب — " + (r.name || "");
       var cur = r.pending ? (r.payouts || []).find(function (p) { return p.id === r.pending.id; }) : r.approved ? (r.payouts || []).find(function (p) { return p.id === r.approved.id; }) : null;
       var html = '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + money(r.payable) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
-        '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: <b>' + money(r.held) + "</b></span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
+        '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: ' + (Number(r.held) > 0 && Array.isArray(r.held_cases) ? '<button type="button" class="dp-held-btn" data-dp-held aria-expanded="false" title="الحالات المحجوزة"><b>' + money(r.held) + "</b> — شوف الحالات (" + r.held_cases.length + ")</button>" : "<b>" + money(r.held) + "</b>") + "</span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
         '<details class="dp-details"><summary>التفاصيل (' + (r.invoices || []).length + " حالة)</summary>" + invoiceTable(r.invoices) + "</details>";
       var actions = "";
       if (r.state === "pending" && cur) actions += '<p class="dp-note">طلب ' + money(cur.gross) + " من " + esc(cur.requested_by) + " — " + esc(when(cur.created_at)) + "</p>" + reviewNote(cur) + (approver.is ? '<button type="button" class="btn" data-dp-approvals>افتح الاعتماد</button>' : "");
@@ -135,6 +145,17 @@
           (p.handed_at ? (p.receipt_path ? '<button type="button" class="btn btn-sm" data-dp-view="' + esc(p.receipt_path) + '">عرض الإيصال الممضي</button>' : (w.SSMPDUploadBox ? '<button type="button" class="btn btn-sm dp-upload" data-dp-upbox="' + esc(p.id) + '">رفع الإيصال الممضي (اختياري)</button>' : '<label class="btn btn-sm dp-upload">رفع الإيصال الممضي (اختياري)<input type="file" accept="image/*,application/pdf" data-dp-upload="' + esc(p.id) + '" hidden></label>')) : "") + "</div></li>";
       }).join("") + "</ul>";
       m.body.innerHTML = html;
+      /* owner 2026-12-07 «محجوز … يبقى بيتداس»: the held cases (mig 20261207750000 held_cases) — case, date, what the patient owes, why,
+         and «تفاصيل الحالة» (reception-case-details.js) to collect from there. ✕ closes the list. */
+      var heldBtn = m.body.querySelector("[data-dp-held]");
+      if (heldBtn) heldBtn.onclick = function () {
+        var open = m.body.querySelector("[data-dp-held-list]");
+        if (open) { open.remove(); heldBtn.setAttribute("aria-expanded", "false"); return; }
+        var box = d.createElement("section"); box.className = "dp-held"; box.setAttribute("data-dp-held-list", "");
+        box.innerHTML = '<header><h3>الحالات المحجوزة لحد ما تتدفع</h3><button type="button" class="dp-x dp-held-x" data-dp-held-x aria-label="قفل الحالات المحجوزة">✕</button></header>' + heldTable(r.held_cases);
+        heldBtn.closest(".dp-facts").insertAdjacentElement("afterend", box); heldBtn.setAttribute("aria-expanded", "true");
+        box.querySelector("[data-dp-held-x]").onclick = function () { box.remove(); heldBtn.setAttribute("aria-expanded", "false"); heldBtn.focus(); };
+      };
       var by = function (sel, fn) { m.body.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { fn(b); }; }); };
       var rv = m.body.querySelector("[data-dp-review]"), reqBtn = m.body.querySelector("[data-dp-request]"), reqKey = uuid();
       function kept() { var t = 0; if (rv) rv.querySelectorAll("[data-dp-case]").forEach(function (row) { if (!row.classList.contains("is-off")) t += Number(row.getAttribute("data-fee")) || 0; }); return Math.round(t * 100) / 100; }
