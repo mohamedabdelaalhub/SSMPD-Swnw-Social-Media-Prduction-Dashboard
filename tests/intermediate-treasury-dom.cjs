@@ -21,7 +21,7 @@ function status(o){return Object.assign({register:{id:REG,name:'خزينة مر�
  reminders:[{id:'r1',kind:'review_wednesday',for_date:'2026-12-02',message:'تذكير من داشبورد سونو — مراجعة خزينة مريم',recipients:[
    {name:'محمود عبدالعال',dashboard:true,wa_status:'sent'},{name:'Mariam Hisham',dashboard:true,wa_status:'failed',wa_error:'عدّى 24 ساعة من آخر رسالة'},{name:'شروق',dashboard:true,wa_status:'queued'}]}],
  settings:null},o||{});}
-function env(st){const w=new JSDOM('<div id="tabs"><button data-fc-tab="doctors">الأطباء</button><button data-fc-tab="shifts">الخزائن</button></div><div id="host"></div>',{runScripts:'outside-only',url:'https://x.test/'}).window,d=w.document,calls=[],seen={tab:[],back:0,deposit:0,send:0,csv:0};
+function env(st){const w=new JSDOM('<div id="tabs"><button data-fc-tab="doctors">الأطباء</button><button data-fc-tab="shifts">الخزائن</button><button data-fc-tab="suppliers">الموردون</button></div><div id="host"></div>',{runScripts:'outside-only',url:'https://x.test/'}).window,d=w.document,calls=[],seen={tab:[],back:0,deposit:0,send:0,csv:0};
  w.crypto={randomUUID:()=>'11111111-2222-4333-8444-555555555555'};
  w.SSMPDDb={client:{rpc:(fn,a)=>{calls.push([fn,a]);let data=null;
    if(fn==='clinic_finance_intermediate'&&a.p_action==='status')data=st;
@@ -60,17 +60,22 @@ async function mount(e){const h=e.d.getElementById('host');h.innerHTML=e.w.SSMPD
  // deposit + handover windows
  box.querySelector('[data-int-deposit]').click();assert.equal(e.seen.deposit,1,'deposit window opened');assert.equal(typeof e.seen.depositOpts.onDone,'function');
  box.querySelector('[data-int-main]').click();assert.equal(e.seen.send,1,'handover window opened');
- // doctor → «الأطباء والأتعاب»
+ // doctor → «الأطباء والأتعاب», supplier → «الموردون والمرتجعات» (20261206640000: every expense kind)
  box.querySelector('[data-int-doctor]').click();assert.deepEqual(e.seen.tab,['doctors']);
+ box.querySelector('[data-int-supplier]').click();assert.deepEqual(e.seen.tab,['doctors','suppliers']);
+ // any expense category: the internet bill (other)
+ box.querySelector('[data-int-elec]').click();{const m0=e.d.querySelector('.int-modal'),f0=m0.querySelector('form');f0.elements.category.value='other';f0.elements.amount.value='550';f0.elements.reason.value='فاتورة النت';f0.elements.evidence.value='فاتورة 9';
+ f0.dispatchEvent(new e.w.Event('submit'));await tick();const r0=e.calls.filter(c=>c[0]==='clinic_finance_request').pop();assert.equal(r0[1].p_payload.category,'other');assert.equal(r0[1].p_payload.amount,550);
+ e.calls.splice(e.calls.indexOf(r0),1);box=e.d.querySelector('[data-intermediate]');}
  // electricity
  box.querySelector('[data-int-elec]').click();let m=e.d.querySelector('.int-modal');assert.ok(m.querySelector('.modal-close'),'electricity window has ✕');
- let f=m.querySelector('form');f.elements.amount.value='500';f.elements.evidence.value='كارت 123';f.dispatchEvent(new e.w.Event('submit'));await tick();
+ let f=m.querySelector('form');f.elements.amount.value='500';f.elements.reason.value='شحن كارت الكهربا';f.elements.evidence.value='كارت 123';f.dispatchEvent(new e.w.Event('submit'));await tick();
  let rq=e.calls.find(c=>c[0]==='clinic_finance_request');assert.ok(rq,'electricity request sent');
  assert.deepEqual(J(rq[1].p_payload),{kind:'general_expense',category:'electricity',method:'cash',shift_id:SH,amount:500,reason:'شحن كارت الكهربا',evidence:'كارت 123'});
  assert.match(rq[1].p_token,/^[0-9a-f-]{36}$/,'a request token is sent');assert.ok(!e.d.querySelector('.int-modal'),'window closed after sending');
  // over the cash → refused in the window
  box=e.d.querySelector('[data-intermediate]');box.querySelector('[data-int-elec]').click();m=e.d.querySelector('.int-modal');f=m.querySelector('form');
- f.elements.amount.value='99999';f.elements.evidence.value='x1';f.dispatchEvent(new e.w.Event('submit'));await tick();
+ f.elements.amount.value='99999';f.elements.reason.value='فاتورة النت';f.elements.evidence.value='x1';f.dispatchEvent(new e.w.Event('submit'));await tick();
  assert.match(m.querySelector('.int-err').textContent,/أكبر من الكاش/);m.querySelector('.modal-close').click();assert.ok(!e.d.querySelector('.int-modal'),'✕ closes');
  // platform settlement from her shift
  box.querySelector('[data-int-platform]').click();m=e.d.querySelector('.int-modal');f=m.querySelector('form');

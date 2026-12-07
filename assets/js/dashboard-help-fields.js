@@ -7986,7 +7986,39 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "البند",
+      "labels": [
+        "البند"
+      ],
+      "text": "اختر سطر المستند الأصلي الذي ستستلم أو تعالج كميته، مع مراجعة الصنف والمطلوب والمتبقي من نفس الطلب.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "labels": [
+        "مثلاً: شحن كارت الكهربا / فاتورة النت"
+      ],
+      "text": "مثال للبيان: اكتب الصرفة دي إيه بالظبط علشان اللي بيعتمد يعرفها (شحن كارت الكهربا، فاتورة النت…).",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8002,7 +8034,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8018,7 +8050,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -13619,6 +13651,20 @@
         "نتيجة المراجعة"
       ],
       "text": "اكتب نتيجة مراجعتك لجرد الخزينة الرئيسية (مطابق أو فيه فرق واتحوّل لفروق الخزينة). المراجعة من شخص غير اللي عدّ، ومبتخصمش حاجة من حد.",
+      "article": "main-treasury-count",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "labels": [
+        "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد"
+      ],
+      "text": "اكتب اللي اتأكدت منه في الجرد ده: الفرق حقيقي، أو الرقم اتكتب غلط والجرد هيتعاد. المراجعة مش بتغيّر أي رقم؛ الفرق بيتقفل من «فروق الخزينة».",
       "article": "main-treasury-count",
       "tabs": [
         "accounting",
@@ -26616,9 +26662,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
+    "definitions": 2348,
+    "labels": 1725,
     "files": 206,
-    "groups": 1823
+    "groups": 1826
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

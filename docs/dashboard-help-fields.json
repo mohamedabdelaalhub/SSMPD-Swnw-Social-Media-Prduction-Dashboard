@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
+    "definitions": 2348,
+    "labels": 1725,
     "files": 206,
-    "groups": 1823
+    "groups": 1826
   },
   "fields": [
     {
@@ -6963,7 +6963,7 @@
       "name": "",
       "kind": "html",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "collections",
@@ -6971,11 +6971,35 @@
     },
     {
       "file": "finance-intermediate.js",
+      "label": "البند",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "40d9b0c0657254886f013cd2b90433eaed4dfee1b61c111030ac8e796e9a0f06"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "ae94a2d09c4272ff2fe3b35fd99f3328f97753580da51e257d1aa05ef58f686c"
+    },
+    {
+      "file": "finance-intermediate.js",
       "label": "البيان",
       "name": "",
       "kind": "label",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "accounting-intermediate-treasury",
@@ -6987,7 +7011,7 @@
       "name": "",
       "kind": "label",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "accounting-intermediate-treasury",
@@ -11953,6 +11977,16 @@
       "tab": "accounting",
       "article": "main-treasury-count",
       "text_sha256": "539484bf949b68a63a254e1b32371f4832050afffb6f39f326ea5d1b79078e04"
+    },
+    {
+      "file": "main-treasury-count.js",
+      "label": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-treasury-count",
+      "text_sha256": "1918d70a75bf4bae0eb4ba40876c2ea32c265c44caa6b0191fa8fb5a3ab28d20"
     },
     {
       "file": "main-treasury-count.js",
