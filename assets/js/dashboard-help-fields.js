@@ -18687,6 +18687,19 @@
       "reviewed": true
     },
     {
+      "title": "عدد الجلسات من الباقة (1–3)",
+      "labels": [
+        "عدد الجلسات من الباقة (1–3)"
+      ],
+      "text": "كام جلسة ورا بعض من الباقة في نفس الحجز (1 لـ 3). الحجز بيتعمل مرة واحدة ومدته المدة × العدد، وبيتخصم من الباقة بالعدد عند التنفيذ. 1 = حجز عادي. بتظهر بس لما تختار باقة.",
+      "article": "package-session-count",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المبلغ (جنيه)",
       "labels": [
         "المبلغ (جنيه)"
@@ -27155,9 +27168,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2390,
-    "labels": 1761,
+    "definitions": 2391,
+    "labels": 1762,
     "files": 212,
-    "groups": 1862
+    "groups": 1863
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
