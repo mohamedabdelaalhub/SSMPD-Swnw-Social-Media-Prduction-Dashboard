@@ -15350,6 +15350,47 @@
       "reviewed": true
     },
     {
+      "title": "اكتب طلبك للمساعد",
+      "labels": [
+        "اكتب طلبك للمساعد",
+        "اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)"
+      ],
+      "text": "اكتب اللي عايزه زي ما بتقوله: حجز ميعاد (المريض، الدكتور أو الخدمة، اليوم والساعة، المريض جه منين) أو تحصيل من مريض. المساعد بيجهّز التفاصيل بس ومفيش حاجة بتتسجّل قبل «سجّل» و«أكّد».",
+      "article": "reception-assistant",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الحد اليومي بالدولار",
+      "labels": [
+        "الحد اليومي بالدولار"
+      ],
+      "text": "أقصى مصروف يومي للمساعد بالدولار (بأسعار Claude Sonnet الحقيقية). لما يوصله المساعد بيقف لحد تاني يوم، والسوبر أدمن بيوصله تنبيه عند 80%. التعديل للسوبر أدمن بس.",
+      "article": "reception-assistant",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم المرجع أو الإيصال للتحصيل",
+      "labels": [
+        "رقم المرجع أو الإيصال للتحصيل",
+        "رقم المرجع / الإيصال"
+      ],
+      "text": "رقم الإيصال أو رقم التحويل/العملية — نفس اللي بتكتبه في شاشة التحصيل العادية. لازم قبل «أكّد التحصيل».",
+      "article": "reception-assistant",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "وقت تاني في نفس اليوم",
       "labels": [
         "وقت تاني في نفس اليوم"
@@ -27114,9 +27155,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2385,
-    "labels": 1756,
-    "files": 211,
-    "groups": 1859
+    "definitions": 2390,
+    "labels": 1761,
+    "files": 212,
+    "groups": 1862
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

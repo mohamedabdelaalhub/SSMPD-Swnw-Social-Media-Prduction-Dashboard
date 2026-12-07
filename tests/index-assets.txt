@@ -97,6 +97,7 @@ assets/css/platform-custody.css
 assets/css/price-name-review.css
 assets/css/psychology-workspace.css
 assets/css/publication-preview.css
+assets/css/reception-assistant.css
 assets/css/reception-auto-book.css
 assets/css/reception-booking-discount.css
 assets/css/reception-booking-plus.css
@@ -391,6 +392,7 @@ assets/js/reception/peer-handover.js
 assets/js/reception/reception-activity-log.js
 assets/js/reception/reception-appointment-extras.js
 assets/js/reception/reception-arrived-collect.js
+assets/js/reception/reception-assistant.js
 assets/js/reception/reception-auto-book.js
 assets/js/reception/reception-booking-discount.js
 assets/js/reception/reception-booking-plus.js

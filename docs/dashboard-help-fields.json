@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2385,
-    "labels": 1756,
-    "files": 211,
-    "groups": 1859
+    "definitions": 2390,
+    "labels": 1761,
+    "files": 212,
+    "groups": 1862
   },
   "fields": [
     {
@@ -13441,6 +13441,56 @@
       "tab": "reception_services",
       "article": "patient",
       "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "اكتب طلبك للمساعد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "4e1d79d3021a74bec6be9d68bc7579a0785e470295786a69f50be85b10a0da9e"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "4e1d79d3021a74bec6be9d68bc7579a0785e470295786a69f50be85b10a0da9e"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "الحد اليومي بالدولار",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "1a0a9d7a532a8cfa66084a67bf4f2a91840f2ae8804d4b2b91483bdcd47ef8bf"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "رقم المرجع أو الإيصال للتحصيل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "a27b62f8f850bfc87bb7697dc69120f57363d0b4c6e80cae49d66794b9d2d348"
+    },
+    {
+      "file": "reception-assistant.js",
+      "label": "رقم المرجع / الإيصال",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-assistant",
+      "text_sha256": "a27b62f8f850bfc87bb7697dc69120f57363d0b4c6e80cae49d66794b9d2d348"
     },
     {
       "file": "reception-auto-book.js",
