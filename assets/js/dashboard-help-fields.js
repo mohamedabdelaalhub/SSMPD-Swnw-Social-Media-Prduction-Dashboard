@@ -8401,20 +8401,6 @@
       "reviewed": true
     },
     {
-      "title": "الخزينة (تحصيل — استلام فقط)",
-      "labels": [
-        "الخزينة (تحصيل — استلام فقط)"
-      ],
-      "text": "خزينة التحصيل (استلام فقط) اللي هتبقى عهدة المنصات. صاحبة العهدة بتفتح عليها وردية علشان تستلم وتدفع.",
-      "article": "accounting-platform-custody",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "صاحبة العهدة",
       "labels": [
         "صاحبة العهدة"
@@ -27062,9 +27048,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2378,
-    "labels": 1753,
+    "definitions": 2377,
+    "labels": 1752,
     "files": 211,
-    "groups": 1855
+    "groups": 1854
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

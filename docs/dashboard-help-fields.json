@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2378,
-    "labels": 1753,
+    "definitions": 2377,
+    "labels": 1752,
     "files": 211,
-    "groups": 1855
+    "groups": 1854
   },
   "fields": [
     {
@@ -7328,16 +7328,6 @@
       "tab": "accounting",
       "article": "accounting-platform-custody",
       "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
-    },
-    {
-      "file": "finance-platform-custody.js",
-      "label": "الخزينة (تحصيل — استلام فقط)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "accounting",
-      "article": "accounting-platform-custody",
-      "text_sha256": "15c49491475bb064c354ed442deb5f5ac84225cf2f83e9a4e4a7863aa7cee418"
     },
     {
       "file": "finance-platform-custody.js",
