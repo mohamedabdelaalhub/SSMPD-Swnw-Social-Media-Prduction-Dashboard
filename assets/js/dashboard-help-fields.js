@@ -7732,6 +7732,21 @@
       "reviewed": true
     },
     {
+      "title": "انستاباي",
+      "labels": [
+        "انستاباي",
+        "إيداع نقدي في البنك"
+      ],
+      "text": "انستاباي (رقم العملية وصورة التحويل)، أو «إيداع نقدي في البنك» في الشباك (رقم إيصال الإيداع وصورته، ولحساب الشركة البنكي بس). في الحالتين المبلغ بيخرج من الدرج على طول، وبيتقيّد في البنك بعد التأكيد.",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "سبب تاني",
       "labels": [
         "سبب تاني",
@@ -7929,6 +7944,132 @@
         "booking_cash"
       ],
       "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تنبيه لو الصرفة فوق (ج)",
+      "labels": [
+        "تنبيه لو الصرفة فوق (ج)"
+      ],
+      "text": "أي طلب صرف من الخزينة الوسيطة أكبر من المبلغ ده بيوصل عنه تنبيه للمدير المالي والمدير العام والمالك. التنبيه مش بيمنع الصرف، والحد الحقيقي هو الكاش اللي في الخزينة.",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قالب واتساب معتمد (لما الرسالة العادية متتبعتش بعد 24 ساعة)",
+      "labels": [
+        "قالب واتساب معتمد (لما الرسالة العادية متتبعتش بعد 24 ساعة)"
+      ],
+      "text": "ميتا مش بتسمح برسالة عادية لرقم ما بعتش للمركز في آخر 24 ساعة، فساعتها بيتبعت القالب المعتمد ده بدلها. ولو مفيش قالب، التذكير بيظهر «ما اتبعتش» وبيفضل على الداشبورد بس.",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ",
+      "labels": [
+        "المبلغ"
+      ],
+      "text": "القيمة بالجنيه لهذا الإجراء فقط؛ راجع المستحق أو المعتمد والحدود قبل الحفظ، ولا تدخل إجمالي فاتورة إذا كنت تسدد جزءًا.",
+      "article": "collections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "كهربا — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "البيان",
+      "labels": [
+        "البيان"
+      ],
+      "text": "وصف قصير للصرفة علشان اللي بيعتمد يعرف هي إيه (مثلاً: شحن كارت الكهربا، أو فاتورة النت).",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "كهربا — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الإيصال / الكارت",
+      "labels": [
+        "رقم الإيصال / الكارت"
+      ],
+      "text": "رقم إيصال الشحن أو رقم كارت العداد، علشان اللي بيعتمد يقدر يطابق الصرفة.",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "كهربا — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "المنصة",
+      "labels": [
+        "المنصة",
+        "الشهر",
+        "المرجع (رقم الفاتورة / الإيصال)"
+      ],
+      "text": "المنصة اللي هتتدفع لها (فيزيتا، كلينيدو، اكشف، كفارة وسلامتك)، والشهر اللي الفاتورة عنه، ورقم فاتورتهم أو إيصالهم. المبلغ مايعدّيش المستحق المعتمد من «مراجعة الفترة».",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ",
+      "labels": [
+        "المبلغ"
+      ],
+      "text": "القيمة بالجنيه لهذا الإجراء فقط؛ راجع المستحق أو المعتمد والحدود قبل الحفظ، ولا تدخل إجمالي فاتورة إذا كنت تسدد جزءًا.",
+      "article": "collections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة",
+      "labels": [
+        "ملاحظة"
+      ],
+      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "سداد منصة — من خزنتي"
+      ],
       "reviewed": true
     },
     {
@@ -13691,6 +13832,19 @@
       ],
       "text": "الشهر اللي عايز تشوف حساباته. المستحق والسداد والطلبات كلها للشهر ده.",
       "article": "month-end-accounts",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الكاش منين؟",
+      "labels": [
+        "الكاش منين؟"
+      ],
+      "text": "السداد النقدي للمنصة يا من الخزينة الرئيسية يا من خزنتك الوسيطة المفتوحة. لو اخترتي خزنتك، المبلغ بيخرج منها بعد الاعتماد.",
+      "article": "accounting-intermediate-treasury",
       "tabs": [
         "production"
       ],
@@ -26462,9 +26616,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2332,
-    "labels": 1714,
-    "files": 205,
-    "groups": 1813
+    "definitions": 2345,
+    "labels": 1723,
+    "files": 206,
+    "groups": 1823
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

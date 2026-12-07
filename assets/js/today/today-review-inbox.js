@@ -60,7 +60,7 @@
       case 'business': return BIZ_KIND[it.kind] || it.kind;
       case 'booking_advance': return 'مقدم حجز';
       case 'supplier': return SUP_KIND[it.kind] || it.kind;
-      case 'instapay_deposit': return 'توريد بانستاباي — ' + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
+      case 'instapay_deposit': return (it.method === 'bank_cash' ? 'إيداع نقدي في البنك — ' : 'توريد بانستاباي — ') + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
       case 'source_fix': return 'تصحيح مصدر الحجز: ' + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
       case 'supplies_mode': return '«شاملة الأدوية والمستلزمات»: ' + (it.service || '');
       default: return it.kind || 'طلب';
@@ -91,7 +91,7 @@
     /* «شاملة / غير شاملة» (owner 2026-12-06, mig 20261206650000) */
     supplies_mode: 'الخدمة دي للزيارة دي بس تتحاسب «شاملة»: الأدوية والمستلزمات بتتصرف بالتكلفة والمريض بيدفع الخدمة بس، والفاتورة تكتب «شاملة الأدوية والمستلزمات» بأسماء الأصناف. لو الخدمة اتنفذت قبل الموافقة، الاعتماد مش هيمشي (اتحاسبت غير شاملة).',
     /* «تصحيح المصدر» (owner 2026-12-02, mig 20261202210000) */
-    source_fix: 'مصدر الحجز بس هو اللي بيتغيّر، والزيارة تدخل في حساب المنصة آخر الشهر. الفاتورة والتحصيل وأتعاب الدكتور مش بتتلمس. بيتسجل مين طلب ومين اعتمد وامتى ومن إيه لإيه.',
+    source_fix: 'مصدر الحجز هو اللي بيتغيّر، والزيارة تدخل في حساب المنصة آخر الشهر. الفاتورة والتحصيل زي ما هم. لو الخدمة اتنفذت، أتعاب الدكتور بتتحسب تاني على المصدر الجديد بقيد تصحيح (20261206560000). بيتسجل مين طلب ومين اعتمد وامتى ومن إيه لإيه.',
     source_fix_void: 'على نفس الزيارة طلب إلغاء مفتوح — لو سببه إن المريض جه من منصة، اعتمد التصحيح هنا وارفض طلب الإلغاء.',
     receipt_amount_fix: 'مبلغ الإيصال يتصحح للمبلغ اللي اتدفع فعلاً (نفس رقم الإيصال): الفرق يتشال من الدرج ويرجع مطلوب على المريض، أو لو المريض دفع أكتر يتزود للدرج ويبقى رصيد للمريض. بيظهر في التقارير «تصحيح مبلغ إيصال» مش استرداد.',
     credit_note_refund: 'سعر الخدمة يقل بالفرق، والفلوس اللي الموظف رجّعها كاش للمريض تتسجل استرداد من درجه في نفس القرار.',
@@ -135,6 +135,8 @@
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
     else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
+    // 20261206620000: a deposit from the intermediate treasury is confirmed only by the FM / GM / owner (server can_confirm)
+    else if (it.source === 'instapay_deposit' && !it.mine && it.can_confirm === false) acts = '<span class="tri-mine" data-tri-manager-only>توريد الخزينة الوسيطة — يأكده المدير المالي أو المدير العام أو المالك</span>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';

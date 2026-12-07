@@ -634,6 +634,10 @@
     adsRoiTargets: function () {
       return handle(client.rpc("report_campaign_targets"));
     },
+    // «فصل الأرقام المالية»: نطاق الفلوس للمستخدم الحالي (all / reception / none) — public.money_scope() (2026-12-01).
+    moneyScope: function () {
+      return handle(client.rpc("money_scope"));
+    },
     adsActualLimitsStatus: function () {
       return handle(client.rpc("ads_actual_limits_status"));
     },
