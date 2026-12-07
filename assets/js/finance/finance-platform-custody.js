@@ -145,9 +145,9 @@
   /* «الإعداد» (FM / super admin) */
   function settings(box, s) {
     var c = s.custody || {}, W = win('إعداد عهدة المنصات');
-    /* owner 2026-12-07: no register picker — the system makes a separate register «عهدة المنصات — <name>» for the holder */
-    W.body.innerHTML = '<div class="pcu-l">خزنة العهدة<p class="pcu-note" data-pcu-reg-auto>' + (c.register ? 'الحالية: «' + esc(c.register) + '». ' : '') +
-        'السيستم بيعمل خزنة منفصلة باسم صاحبة العهدة («عهدة المنصات — الاسم») ومش بتتربط بخزنة أي موظف.</p></div>' +
+    /* owner 2026-12-07: no register picker — ONE separate register «عهدة المنصات»; the setup only changes who is in charge of it */
+    W.body.innerHTML = '<div class="pcu-l">خزنة العهدة<p class="pcu-note" data-pcu-reg-auto>' +
+        'خزنة واحدة منفصلة اسمها «عهدة المنصات» — السيستم بيعملها أول مرة، ومش بتتربط بخزنة أي موظف. تغيير المسؤول بيغيّره على نفس الخزنة (بعد ما ورديته عليها تتقفل).</p></div>' +
       '<label class="pcu-l">صاحبة العهدة<select class="pcu-in" data-pcu-holder>' + (s.people || []).map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.holder_id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="pcu-l">من يوم<input class="pcu-in" type="date" data-pcu-start value="' + esc(c.start_date || today()) + '"></label>' +
       '<p class="pcu-note">من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع لعهدتها آخر يوم الدرج.</p>' + foot('<button type="button" class="btn" data-pcu-send>حفظ</button>');
