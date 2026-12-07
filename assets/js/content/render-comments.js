@@ -350,8 +350,8 @@
   // One bar: text + buttons; the note (and secondary buttons like «تجاهل» / «رجّع للبوت») underneath.
   // Owner 2026-11-29 (mockup social-comments-expert.html): the text box on top (the suggested reply already inside it, labelled),
   // one action bar under it — secondary action on the right, «اقترح رد» + the main action on the left — and the note underneath.
-  function composer(key, placeholder, value, buttons, hint, extra, label) {
-    return '<div class="cm-composer"><div class="cm-cbox">' + (label ? '<div class="cm-sugg-label">' + ICON.spark + label + "</div>" : "") +
+  function composer(key, placeholder, value, buttons, hint, extra, label, top) {
+    return '<div class="cm-composer"><div class="cm-cbox">' + (label ? '<div class="cm-sugg-label">' + ICON.spark + label + "</div>" : "") + (top || "") +
       '<textarea class="cm-input" rows="3" data-draft="' + esc(key) + '" placeholder="' + esc(placeholder) + '" aria-label="' + esc(placeholder) + '">' + esc(value) + "</textarea>" +
       '<div class="cm-cbar">' + (extra || "") + '<span class="cm-hint">' + esc(hint) + "</span>" + '<span class="cm-cbar-gap"></span>' + buttons + "</div></div></div>";
   }
@@ -369,9 +369,10 @@
       '<button type="button" class="btn ghost sm cm-sug" data-suggest="' + esc(c.id) + '">' + ICON.spark + "<span>" + (c.suggested_reply ? "اقترح رد تاني" : "اقترح رد") + "</span></button>" +
       '<button type="button" class="btn sm cm-send" data-approve="' + esc(c.id) + '">اعتمد وانشر' + KBD("Ctrl ↵") + "</button>",
       "بيانات الحجز (العنوان + التليفون + الواتساب) بتتضاف لوحدها في آخر الرد لو مش موجودة.",
-      '<button type="button" class="btn ghost sm cm-quiet" data-ignore="' + esc(c.id) + '">تجاهل' + KBD("E") + "</button>" +
-      '<button type="button" class="btn ghost sm cm-quiet cm-dm-line" data-dm-line="' + esc(it.key) + '" title="' + esc(DM_LINE) + '">💬 كلّمنا في الرسايل</button>',
-      c.suggested_reply && !draftOwn ? 'رد مقترح <span>— عدّله أو انشره زي ما هو</span>' : "");
+      '<button type="button" class="btn ghost sm cm-quiet" data-ignore="' + esc(c.id) + '">تجاهل' + KBD("E") + "</button>",
+      c.suggested_reply && !draftOwn ? 'رد مقترح <span>— عدّله أو انشره زي ما هو</span>' : "",
+      // ready line chip above the box (not in the button bar, so «اعتمد وانشر» always fits on a phone)
+      '<div class="cm-chips"><button type="button" class="cm-dm-line" data-dm-line="' + esc(it.key) + '" title="' + esc(DM_LINE) + '">💬 كلّمنا في الرسايل</button></div>');
     else if (c.status === "approved" || c.status === "sending") foot += '<div class="cm-closed">الرد في الطريق للنشر…</div>';
     else if (c.status === "ignored") foot += '<div class="cm-closed">التعليق ده اتجاهل.</div>';
     return '<div class="cm-msgs pl-' + esc(it.platform) + '" data-cm-msgs><div class="cm-post-ref"><span class="cm-post-thumb" aria-hidden="true"></span><span><small>تعليق على بوست</small><b>' + esc(it.post) + "</b></span></div>" + withDays(items) + "</div>" + foot;
@@ -645,7 +646,7 @@
 
   function templatesHtml(templates) {
     var ready = '<div class="cm-card cm-ready-line" data-cm-ready><div class="cm-meta"><span class="cm-badge">رد جاهز — استخدام يدوي</span></div>' +
-      '<p>' + esc(DM_LINE) + '</p><div class="muted">لتحويل العميل للرسايل. موجود كزرار «💬 كلّمنا في الرسايل» تحت أي تعليق، ومش بيترد بيه تلقائياً إلا على صفحة الوكيل ماسك رسايلها.</div></div>';
+      '<p>' + esc(DM_LINE) + '</p><div class="muted">لتحويل العميل للرسايل. موجود كزرار «💬 كلّمنا في الرسايل» فوق خانة الرد على أي تعليق، ومش بيترد بيه تلقائياً إلا على صفحة الوكيل ماسك رسايلها.</div></div>';
     return ready + templatesListHtml(templates);
   }
   function templatesListHtml(templates) {

@@ -8,10 +8,12 @@
 // Real render-comments.js + the page stylesheets, mocked Supabase, page_manager and super_admin at 1440 and 390.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert'];
+// SHOTS=1 → real-screen screenshots (super_admin, dsf 2) in docs/ui-references/mockups/comments-agent-*.png
+const SHOTS = !!process.env.SHOTS, shot = (pg, role, name, width) => SHOTS && role === 'super_admin' ? pg.screenshot({ path: 'docs/ui-references/mockups/comments-agent-' + name + '-' + (width > 800 ? 'desktop' : 'mobile') + '.png' }) : null;
 const LINE = 'أهلاً بحضرتك 🌷 كلّمنا في الرسايل وهنحجزلك على طول';
 
 async function open(browser, width, role, agent) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = [];
+  const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', r => {
     const u = new URL(r.request().url());
@@ -60,6 +62,7 @@ async function open(browser, width, role, agent) {
       }
       const { page, errors } = await open(browser, width, role, { sono: false, dr_dina: true });
       assert.equal(await page.locator('[data-cm-agent]').innerText(), 'رسايل دينا: الوكيل بيرد');
+      await shot(page, role, 'header', width);
       assert.equal(await page.locator('[data-cm-agent]').getAttribute('title'), 'رسايل سونو: الداشبورد بيرد · رسايل دينا: الوكيل بيرد');
       assert.match(await page.locator('.cm-autopilot').first().getAttribute('title'), /رسايل دينا: الوكيل بيرد/);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no page overflow');
@@ -69,6 +72,7 @@ async function open(browser, width, role, agent) {
       assert.equal(await btn.innerText(), '💬 كلّمنا في الرسايل'); assert.equal(await btn.getAttribute('title'), LINE);
       await btn.click();
       assert.equal(await page.locator('.cm-chat-pane .cm-input').inputValue(), LINE);
+      await shot(page, role, 'composer', width);
       assert.deepEqual(await page.evaluate(() => apiCalls), [], 'filling the box sends nothing');
       await page.locator('.cm-chat-pane [data-approve]').click();
       await page.waitForFunction(() => apiCalls.length > 0);
@@ -80,6 +84,7 @@ async function open(browser, width, role, agent) {
       await t.page.locator('[data-section="templates"]').click();
       assert.equal(await t.page.locator('[data-cm-ready] p').innerText(), LINE);
       assert.match(await t.page.locator('[data-cm-ready]').innerText(), /رد جاهز — استخدام يدوي/);
+      await shot(t.page, role, 'templates', width);
       assert.deepEqual(t.errors, []); await t.page.close();
     }
   } finally { await browser.close(); }
