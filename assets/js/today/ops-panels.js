@@ -27,6 +27,8 @@
       if (!rows.length) return;
       var el = mk("ops-issues", '<h3>⚠️ نشر محتاج متابعة <span class="ops-count">' + rows.length + '</span></h3><div class="ops-rows">' + rows.map(function (r) {
         var st = STATUS[r.status] || [r.status, "mid"], why = r.status === "published" ? (r.story_error || "") : (r.error_message || "");
+        // «مفيش تصميم — مفيش نشر» (2026-12-07): the publisher refused the job because the item has no design.
+        if (r.status === "failed" && /^مفيش تصميم/.test(String(r.error_message || ""))) st = ["مفيش تصميم — ماتنشرش", "bad"];
         return '<div class="ops-row"><div class="ops-main"><b>' + esc(r.title || "—") + '</b><span class="ops-meta"><span class="ops-chip ' + st[1] + '">' + esc(st[0]) + '</span><span class="ops-chip">' + esc(BRANDS[r.brand] || r.brand) + '</span>' +
           (r.exhausted ? '<span class="ops-chip bad">خلّصت المحاولات التلقائية</span>' : '<span class="ops-chip">محاولة ' + (r.attempt_count || 0) + '</span>') + '</span>' +
           '<small title="' + esc(why) + '">' + esc(String(why).slice(0, 180)) + '</small></div><button type="button" class="btn sm" data-ops-retry="' + esc(r.id) + '">إعادة المحاولة</button></div>';
