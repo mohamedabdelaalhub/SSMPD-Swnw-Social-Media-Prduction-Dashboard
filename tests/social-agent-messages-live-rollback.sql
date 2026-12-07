@@ -1,4 +1,4 @@
--- Live check for supabase/migrations/20261207700000_social_agent_messages.sql — SELF-CONTAINED (docs/LIVE-TESTS.md):
+-- Live check for supabase/migrations/20261207870000_social_agent_messages.sql — SELF-CONTAINED (docs/LIVE-TESTS.md):
 -- one begin, the migration body pasted verbatim (without its own begin/commit), real-role checks with PASS/FAIL notices, rollback.
 -- Checks: the seed exists; if the row already existed its value is unchanged; autopilot is untouched; a plain page_manager reads it
 -- through RLS; a signed-in user cannot write it.

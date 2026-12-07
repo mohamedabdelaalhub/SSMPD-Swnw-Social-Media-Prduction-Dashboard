@@ -21,7 +21,7 @@ const fs = require("fs"), assert = require("node:assert/strict");
   for (const keep of [{ ok: true, category: "spam", reply: "" }, { ok: true, category: "complaint", reply: "قالب شكوى" }, { ok: true, category: "emergency", reply: "طوارئ" }, { ok: false, error: "x" }])
     assert.deepEqual(a.agentCommentDecision(keep), keep, "spam / complaint / emergency / failures keep the normal path");
 
-  const MIG = "supabase/migrations/20261207700000_social_agent_messages.sql", LIVE = "tests/social-agent-messages-live-rollback.sql";
+  const MIG = "supabase/migrations/20261207870000_social_agent_messages.sql", LIVE = "tests/social-agent-messages-live-rollback.sql";
   const mig = fs.readFileSync(MIG, "utf8"), live = fs.readFileSync(LIVE, "utf8"), L = mig.split("\n"), bi = L.indexOf("begin;"), ci = L.lastIndexOf("commit;");
   assert(bi >= 0 && ci > bi); const body = L.slice(bi + 1, ci).join("\n");
   assert(live.includes(body), "live test carries the migration body verbatim");
@@ -31,7 +31,7 @@ const fs = require("fs"), assert = require("node:assert/strict");
   assert.match(mig, /on conflict \(key\) do nothing/, "never overwrites a live value");
   assert.match(mig, /'\{"sono":false,"dr_dina":false\}'/, "seeded false = no behaviour change");
   assert.doesNotMatch(mig, /'autopilot'/, "autopilot settings untouched");
-  assert(fs.existsSync("supabase/rollbacks/20261207700000_social_agent_messages.rollback.sql"));
+  assert(fs.existsSync("supabase/rollbacks/20261207870000_social_agent_messages.rollback.sql"));
 
   const idx = fs.readFileSync("supabase/functions/meta-comments/index.ts", "utf8"), msg = fs.readFileSync("supabase/functions/meta-comments/messages.ts", "utf8");
   assert.match(idx, /eq\("key", "agent_messages"\)/);

@@ -1,4 +1,4 @@
--- Rollback of supabase/migrations/20261207700000_social_agent_messages.sql.
+-- Rollback of supabase/migrations/20261207870000_social_agent_messages.sql.
 -- Removes the seed only while it is still the untouched default (both pages false); a value someone already changed is kept.
 begin;
 delete from public.social_settings
