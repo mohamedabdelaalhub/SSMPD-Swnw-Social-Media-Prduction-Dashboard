@@ -92,6 +92,7 @@ assets/css/patient-profile-ui.css
 assets/css/performance-expert.css
 assets/css/personal-home.css
 assets/css/pharmacy-buy.css
+assets/css/platform-custody.css
 assets/css/price-name-review.css
 assets/css/psychology-workspace.css
 assets/css/publication-preview.css
@@ -256,6 +257,7 @@ assets/js/finance/finance-labels.js
 assets/js/finance/finance-masa-net.js
 assets/js/finance/finance-masa-payments.js
 assets/js/finance/finance-permissions.js
+assets/js/finance/finance-platform-custody.js
 assets/js/finance/finance-reports.js
 assets/js/finance/finance-shift-movements.js
 assets/js/finance/finance-staff-insurance.js

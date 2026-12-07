@@ -323,6 +323,16 @@ begin
       'mine_today', coalesce((select jsonb_agg(jsonb_build_object('id', hh.id, 'total', hh.total, 'status', hh.status, 'at', hh.created_at) order by hh.created_at desc)
                                 from clinic_finance.platform_handovers hh where hh.from_shift = sh), '[]'::jsonb));
 
+  elsif p_action = 'hand' then               -- the drawer's own «end of day» screen: take the share out NOW, before the count
+    select s.id into sh from clinic_finance.shifts s where s.id = nullif(p->>'shift_id', '')::uuid and s.cashier_id = me and s.status = 'open' and s.ended_at is null;
+    if sh is null then raise exception 'اختار ورديتك المفتوحة'; end if;
+    perform clinic_finance.lock_day();
+    e := clinic_finance.platform_share_out(sh);
+    return jsonb_build_object('handover', (select to_jsonb(hh) || jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('platform', l.platform, 'amount', l.amount))
+                                                  from clinic_finance.platform_handover_lines l where l.handover_id = hh.id))
+                                            from clinic_finance.platform_handovers hh where hh.id = e),
+                              'cash', clinic_finance.shift_cash(sh), 'holder', (select name from public.admins where id = c.holder_id));
+
   elsif p_action = 'status' then
     if not (mgr or holder or public.has_role('general_manager') or clinic_finance.allowed('view')) then raise exception 'الشاشة دي للمدير المالي وصاحبة العهدة' using errcode = '42501'; end if;
     sh := clinic_finance.platform_custody_shift();
@@ -356,7 +366,11 @@ begin
                  union all
                  select jsonb_build_object('kind', 'return', 'id', q.id, 'at', q.created_at, 'amount', q.amount, 'platform', q.platform, 'status', t.status)
                    from clinic_finance.platform_custody_returns q join clinic_finance.treasury_transfers t on t.id = q.transfer_id where q.created_at > now() - interval '45 days') zz), '[]'::jsonb),
-      'can_receive', (holder or mgr) and sh is not null, 'can_settings', mgr, 'can_return', (holder or mgr) and sh is not null);
+      'can_receive', (holder or mgr) and sh is not null, 'can_settings', mgr, 'can_return', (holder or mgr) and sh is not null,
+      'registers', case when mgr then (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name) order by r.name), '[]'::jsonb) from clinic_finance.registers r
+                                        where r.treasury_kind = 'collection' and r.operation_mode = 'receive') end,
+      'people', case when mgr then (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name) order by a.name), '[]'::jsonb) from public.admins a
+                                     where a.active and a.role in ('general_manager', 'financial_manager', 'accountant', 'super_admin')) end);
 
   elsif p_action = 'receive' then           -- «استلمت»
     if not (holder or mgr) then raise exception 'الاستلام لصاحبة العهدة أو المدير المالي' using errcode = '42501'; end if;
