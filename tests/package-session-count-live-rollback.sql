@@ -146,12 +146,16 @@ begin
                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
    order by xr_a.created_at, xr_a.id limit 1;
   -- a package with ≥ 2 free sessions of one service (helper reads as postgres)
-  select p.id, p.patient_id, (array_agg(e.visit_no order by e.visit_no))[1] first_visit, e.service_id, count(*) free
+  -- grouped by the service CODE (services are versioned by price; the package keeps the version it was sold on), and booked on the
+  -- CURRENT active, priced version of that code — exactly what «حجز موعد» sends (package_visit_no → the current service with the same code)
+  select p.id, p.patient_id, (array_agg(e.visit_no order by e.visit_no))[1] first_visit, e.snapshot->>'code' code, cur.id service_id, count(*) free
     into pk
     from clinic_reception.packages p join clinic_reception.entitlements e on e.package_id = p.id and e.used < e.quantity
+    join lateral (select s.id from clinic_reception.services s where s.workspace_id = ws and s.code = e.snapshot->>'code' and s.active
+                    and s.pricing_service_id is not null order by s.id limit 1) cur on true
    where p.workspace_id = ws and p.status = 'active' and p.expires_on > current_date + 2
      and not (e.visit_no = any(clinic_reception.package_taken_visits(p.id, null)))
-   group by p.id, p.patient_id, e.service_id having count(*) >= 2 order by count(*) desc limit 1;
+   group by p.id, p.patient_id, e.snapshot->>'code', cur.id having count(*) >= 2 order by count(*) desc limit 1;
   if pk.id is null then insert into dry values ('S0 setup', 'a package with 2 free sessions', 'none found — skipped', null); return; end if;
   select s.id, s.minutes, s.department into svc from clinic_reception.services s where s.id = pk.service_id;
   for pr in select v.provider_id, v.starts_at, v.ends_at from clinic_reception.availability v join clinic_reception.providers p on p.id = v.provider_id and p.active
@@ -208,9 +212,9 @@ begin
   end;
   -- P4 more than what is left
   select count(*) into free_left from clinic_reception.entitlements e
-   where e.package_id = pk.id and e.service_id = pk.service_id and e.used < e.quantity and not (e.visit_no = any(clinic_reception.package_taken_visits(pk.id, null)));
+   where e.package_id = pk.id and e.snapshot->>'code' = pk.code and e.used < e.quantity and not (e.visit_no = any(clinic_reception.package_taken_visits(pk.id, null)));
   if free_left between 1 and 2 then
-    n := (select min(e.visit_no) from clinic_reception.entitlements e where e.package_id = pk.id and e.service_id = pk.service_id and e.used < e.quantity
+    n := (select min(e.visit_no) from clinic_reception.entitlements e where e.package_id = pk.id and e.snapshot->>'code' = pk.code and e.used < e.quantity
             and not (e.visit_no = any(clinic_reception.package_taken_visits(pk.id, null))));
     set local role authenticated;
     begin
