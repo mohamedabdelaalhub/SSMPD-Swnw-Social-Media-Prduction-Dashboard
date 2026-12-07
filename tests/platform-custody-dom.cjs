@@ -72,8 +72,9 @@ async function wait(fn){for(let n=0;n<200;n++){if(fn())return;await tick(10);}th
    registers:[{id:'RC',name:'عهدة المنصات'},{id:'R2',name:'خزينة تانية'}],people:[{id:'SHO',name:'شروق شلتوت'},{id:'FM',name:'محمود'}]});const box=await mount(e);
   assert.ok(!box.querySelector('[data-pcu-pay]'),'only the holder pays from her custody');
   box.querySelector('[data-pcu-settings]').click();const W=e.d.querySelector('[data-pcu-win]');assert.ok(W.querySelector('[data-pcu-x]'));
+  assert.equal(W.querySelector('[data-pcu-reg]'),null,'no register picker (owner 2026-12-07)');assert.match(W.querySelector('[data-pcu-reg-auto]').textContent,/خزنة واحدة منفصلة اسمها «عهدة المنصات»/);
   W.querySelector('[data-pcu-start]').value='2026-12-08';W.querySelector('[data-pcu-send]').click();await tick(30);
-  assert.deepEqual(last(e,'clinic_finance_platform_custody','settings')[1].p,{register_id:'RC',holder_id:'SHO',start_date:'2026-12-08'});}
+  assert.deepEqual(last(e,'clinic_finance_platform_custody','settings')[1].p,{holder_id:'SHO',start_date:'2026-12-08'},'holder + start day only');}
  // accountant: read-only
  {const e=env('accountant',{...base,me:{holder:false,manager:false},shift:{id:'CS',mine:false,cash:3150},can_receive:false,can_return:false,can_settings:false});const box=await mount(e);
   assert.equal(box.querySelectorAll('[data-pcu-receive],[data-pcu-pay],[data-pcu-return],[data-pcu-settings]').length,0,'no buttons');}
