@@ -17112,6 +17112,20 @@
       "reviewed": true
     },
     {
+      "title": "بحث في حالات اليوم",
+      "labels": [
+        "بحث في حالات اليوم",
+        "اكتب اسم المريض أو رقم الملف"
+      ],
+      "text": "بتظهر لما حالات اليوم يبقوا ٩ أو أكتر. اكتب جزء من اسم المريض أو رقم الملف والقايمة بتتصفّى؛ Enter بيختار أول اسم ظاهر. البحث مش بيفرّق بين أ وا، ولا ة وه، ولا ى وي.",
+      "article": "booking-same-file",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الجهة (العقود المتفعّلة بس)",
       "labels": [
         "الجهة (العقود المتفعّلة بس)"
@@ -27048,9 +27062,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2376,
-    "labels": 1751,
-    "files": 210,
-    "groups": 1854
+    "definitions": 2378,
+    "labels": 1753,
+    "files": 211,
+    "groups": 1855
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
