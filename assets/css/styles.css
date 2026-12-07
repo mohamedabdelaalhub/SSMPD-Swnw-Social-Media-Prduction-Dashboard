@@ -840,6 +840,35 @@ table.simple.acc-table td.acc-col-num{text-align:left;}
 .dp-badge{position:fixed;left:16px;bottom:200px;z-index:1198;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#0F369D;color:#fff;font:inherit;font-weight:800;box-shadow:0 10px 26px rgba(15,54,157,.35);cursor:pointer}
 .dp-badge b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:#F15A22;color:#fff;font-size:13px}
 .dp-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9200;padding:10px 18px;border-radius:12px;background:var(--c-positive);color:#fff;font-weight:700}.dp-toast.is-bad{background:#D0402A}
+/* «حساب الطبيب» by work day (owner 2026-12-07 «نفّذ شكل يوم الشغل», mockup doctor-account-work-day.html) — Swnw Calm touches */
+.dp-modal{border-radius:20px}.dp-modal>header{border-radius:20px 20px 0 0}
+.dp-x{width:40px;height:40px;border-radius:12px;background:#F6F7F9;font-size:22px;display:grid;place-items:center;flex:none}
+.dp-body>*{min-width:0}
+.dp-wd{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#F6F7F9}.dp-wd>b{font-size:14px}
+.dp-wd-seg{display:flex;flex-wrap:wrap;gap:8px}
+.dp-wd-seg button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#4A5261;cursor:pointer}
+.dp-wd-seg button.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.dp-wd-range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#4A5261}.dp-wd-range label{display:inline-flex;align-items:center;gap:6px}
+.dp-wd-range input{font:inherit;font-size:13px;height:36px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;color:#16212E;width:150px;max-width:100%}
+.dp-wd-cap{margin:0;font-size:13px;color:#4A5261;line-height:1.7}
+.dp-wh{display:block;font-weight:700;white-space:nowrap}.dp-sh{display:block;font-size:12px;color:#8A919C}
+.dp-mid{display:block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#FEF1EB;color:#B8410F;font-size:12px;font-weight:700;line-height:1.6}
+.dp-table tr.dp-wd-row td{background:#EEF2FB;color:#0F369D;font-weight:700;font-size:13px;padding:8px 10px}.dp-table tr.dp-wd-row small{font-weight:400;color:#4A5261;margin-inline-start:6px}
+.dp-rv-head{margin:4px 0 0;font-size:13px;font-weight:700;color:#0F369D}.dp-rv-head small{font-weight:400;color:#4A5261;margin-inline-start:6px}
+.dp-rv-name small{display:block}.dp-po{display:grid;gap:2px}
+.dp-modal bdi{white-space:nowrap}
+.dp-past{border:1px dashed #9DB2E6;border-radius:14px;padding:12px;display:grid;gap:10px;background:#FAFBFE}
+.dp-past>summary{cursor:pointer;font-weight:700;color:#0F369D;font-size:14px}.dp-past>summary small{font-weight:400;color:#4A5261}
+.dp-past-pick{display:grid;gap:4px;font-size:12.5px;color:#4A5261}
+.dp-past-pick select{font:inherit;font-size:14px;height:40px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;width:100%;min-width:0}
+.dp-past-day{display:grid;gap:8px}.dp-past-day[hidden]{display:none}
+.dp-ck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;font-size:13px;cursor:pointer}
+.dp-ck input{width:18px;height:18px;margin:2px 0 0}.dp-ck.is-off{opacity:.8}.dp-ck .dp-fee{white-space:nowrap}
+@media(max-width:640px){.dp-table thead{display:none}.dp-table,.dp-table tbody{display:block}
+ .dp-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid rgba(22,33,46,.08)}
+ .dp-table td{border:0;padding:0 4px}.dp-table td:nth-child(1),.dp-table td:nth-child(2){grid-column:1/-1}
+ .dp-table tr.dp-wd-row{padding:0;border:0}.dp-table tr.dp-wd-row td{grid-column:1/-1;border-radius:10px}
+ .dp-wd-range input{width:140px}}
 /* Owner 2026-11-18: «الساعات الإضافية» (hr-overtime.js). */
 .ot{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}.ot-card{min-width:0}
 .ot-lead{margin:0;font-size:14px;line-height:1.8;color:#3B4658}.ot-on{color:var(--c-positive)}.ot-off{color:#D0402A}

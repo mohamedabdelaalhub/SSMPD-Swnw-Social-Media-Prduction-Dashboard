@@ -16019,6 +16019,7 @@
       "labels": [
         "من",
         "إلى",
+        "لـ",
         "اليوم"
       ],
       "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
@@ -16474,6 +16475,34 @@
       ],
       "text": "ليه شلت حالة أو طلبت أقل من المحسوب. إجباري في الحالتين، والمعتمد بيشوفه مع الطلب.",
       "article": "review-before-money",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يوم شغل فات",
+      "labels": [
+        "يوم شغل فات",
+        "اختار يوم الشغل"
+      ],
+      "text": "أيام الشغل اللي فيها حالات للدكتور لسه ما اتصرفتش، كل يوم بوردية مين وعدد حالاته. اختار اليوم وعلّم على الحالة اللي عايز تضيفها للطلب؛ اللي مش متعلّم عليها بتفضل للصرف الجاي.",
+      "article": "doctor-account-workday",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "من يوم شغل",
+      "labels": [
+        "من يوم شغل",
+        "لحد يوم شغل"
+      ],
+      "text": "يوم الشغل هو يوم الوردية اللي الحالة اتعملت فيها، حتى لو الساعة عدّت 12 بالليل. اختار من يوم لحد يوم علشان تشوف حالاتهم.",
+      "article": "doctor-account-workday",
       "tabs": [
         "reception_services"
       ],
@@ -27168,9 +27197,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2391,
-    "labels": 1762,
+    "definitions": 2397,
+    "labels": 1766,
     "files": 212,
-    "groups": 1863
+    "groups": 1865
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

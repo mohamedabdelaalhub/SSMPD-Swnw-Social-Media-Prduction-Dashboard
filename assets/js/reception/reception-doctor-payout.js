@@ -15,7 +15,25 @@
   function db() { return w.SSMPDDb && w.SSMPDDb.client; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(v) { return Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " ج"; }
-  function when(v) { return v ? new Date(v).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; }
+  /* «يوم الشغل» (owner 2026-12-07 «نفّذ شكل يوم الشغل», mockup docs/ui-references/mockups/doctor-account-work-day.html, Dr. Dina: the work
+     passes midnight and people get confused): every case and payout shows the full date AND time («6 ديسمبر 2:49 ص») and under it the
+     shift and its owner and its work day; cases are grouped by work day (mig 20261207740000: work_day / shift_owner / after_midnight). */
+  var TZ = "Africa/Cairo", LOC = "ar-EG-u-nu-latn";
+  function parts(v, opts) { var o = {}; try { new Intl.DateTimeFormat(LOC, Object.assign({ timeZone: TZ }, opts)).formatToParts(new Date(v)).forEach(function (x) { o[x.type] = x.value; }); } catch (_) {} return o; }
+  function clock(v) { if (!v) return ""; var p = parts(v, { hour: "numeric", minute: "2-digit", hour12: true }); return p.hour ? p.hour + ":" + p.minute + (p.dayPeriod ? " " + p.dayPeriod : "") : ""; }
+  function when(v) { if (!v) return ""; var p = parts(v, { day: "numeric", month: "long" }); return (p.day ? p.day + " " + p.month + " " : "") + clock(v); }
+  function dayName(s, week) { if (!s) return ""; var p = parts(String(s).slice(0, 10) + "T12:00:00Z", week ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long" }); return (p.weekday ? p.weekday + " " : "") + (p.day || "") + " " + (p.month || ""); }
+  function cairoDay(v) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(v ? new Date(v) : new Date()); } catch (_) { return ""; } }
+  function addDays(s, n) { var t = new Date(String(s).slice(0, 10) + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function shiftLine(x) { return x && x.work_day ? '<span class="dp-sh">' + (x.shift_owner ? "وردية " + esc(x.shift_owner) + " — " : "") + "يوم الشغل " + esc(dayName(x.work_day)) + "</span>" : ""; }
+  function midLine(x, at, paid) {
+    if (!x || !x.after_midnight || !x.work_day) return "";
+    return '<span class="dp-mid" data-dp-mid>' + (paid ? "اتصرف " : "الحالة دي اتعملت ") + esc(clock(at)) + " — " + (paid ? "محسوب" : "محسوبة") + " على يوم " + esc(dayName(x.work_day)) + (x.shift_owner ? " (وردية " + esc(x.shift_owner) + ")" : "") + "</span>";
+  }
+  function whenCell(x, at, paid) { return '<span class="dp-wh">' + esc(when(at)) + "</span>" + shiftLine(x) + midLine(x, at, paid); }
+  function byDay(list) { var g = {}, order = []; (list || []).forEach(function (i) { var k = i.work_day || ""; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(i); }); order.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; }); return order.map(function (k) { return { day: k, list: g[k] }; }); }
+  function owners(list) { var o = []; (list || []).forEach(function (i) { if (i.shift_owner && o.indexOf(i.shift_owner) < 0) o.push(i.shift_owner); }); return o; }
+  function groupHead(day, list, week) { var o = owners(list); return "يوم الشغل " + esc(dayName(day, week)) + (o.length ? ' <small>' + o.map(function (n) { return "وردية " + esc(n); }).join("، ") + "</small>" : ""); }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()) + Math.random(); }
   function rpc(action, payload, token) {
     var c = db(); if (!c) return Promise.reject(Error("الاتصال غير متاح"));
@@ -73,13 +91,16 @@
   function invoiceTable(list, cut) {
     var part = {}; (cut || []).forEach(function (c) { if (Number(c.in_today) > 0) part[c.invoice_id] = c; });
     if (!list || !list.length) return '<p class="dp-muted">مفيش حالات مستحقة دلوقتي.</p>';
-    return '<table class="dp-table"><thead><tr><th>الحالة</th><th>التاريخ</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th></tr></thead><tbody>' + list.map(function (i) {
+    var work = list.some(function (i) { return i.work_day; });
+    function row(i) {
       /* owner 2026-12-07 «ادوس على اسم الحالة يطلع لي تفاصيلها»: the case name + RX open «تفاصيل الحجز» (reception-case-details.js) */
       var rxNo = /^RX-(\d+)$/.exec(String(i.reference || "")), CD = w.SSMPDCaseDetails;
-      var name = esc(i.description) + ' <small class="dp-muted">' + esc(i.reference) + "</small>";
+      var name = esc(i.description) + ' <small class="dp-muted"><bdi dir="ltr">' + esc(i.reference) + "</bdi></small>";
       if (CD && (i.invoice_id || rxNo)) name = CD.link('data-case-invoice="' + esc(i.invoice_id || "") + '" data-case-no="' + esc(rxNo ? rxNo[1] : "") + '" data-case-at="' + esc(i.created_at || "") + '"', name);
-      return "<tr><td>" + name + "</td><td>" + esc(when(i.created_at)) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong>" + (part[i.invoice_id] ? '<small class="dp-muted dp-cut"> من ' + money(part[i.invoice_id].fee) + " — الباقي " + money(part[i.invoice_id].left_out) + " مش داخل النهارده</small>" : "") + "</td></tr>";
-    }).join("") + "</tbody></table>";
+      return "<tr><td>" + name + "</td><td>" + whenCell(i, i.created_at) + "</td><td>" + money(i.amount) + "</td><td><strong>" + money(i.fee) + "</strong>" + (part[i.invoice_id] ? '<small class="dp-muted dp-cut"> من ' + money(part[i.invoice_id].fee) + " — الباقي " + money(part[i.invoice_id].left_out) + " مش داخل النهارده</small>" : "") + "</td></tr>";
+    }
+    return '<table class="dp-table"><thead><tr><th>الحالة</th><th>' + (work ? "التاريخ والوردية" : "التاريخ") + "</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th></tr></thead><tbody>" +
+      (work ? byDay(list).map(function (g) { return '<tr class="dp-wd-row" data-dp-wd-group="' + esc(g.day) + '"><td colspan="4">' + groupHead(g.day, g.list, true) + "</td></tr>" + g.list.map(row).join(""); }).join("") : list.map(row).join("")) + "</tbody></table>";
   }
   /* owner 2026-12-07 (Dr. Dina 1,540 vs 2,000) + the owner's rule «الناس مش حاوية… اللي شغال الصبح غير اللي شغال بالليل، فلازم كل حاجة
      تبقى واضحة لأي حد جديد»: every number opens its cases, every case says WHY in one full sentence, «محجوز» (waiting for the patient)
@@ -136,21 +157,50 @@
      doctor share; «شيل الحالة» leaves a case for the next payout, «المبلغ» can only go LOWER, and any change needs a reason. The request
      still waits for the approver, who sees the change (reception_review). */
   function pct(fee, base) { return base > 0 ? Math.round(fee / base * 100) + "%" : ""; }
-  function reviewHtml(r) {
-    var list = r.invoices || [];
-    return '<section class="dp-review" data-dp-review><h3 class="dp-h">راجع قبل ما تطلب الصرف</h3><div class="dp-rv-list">' + list.map(function (i) {
+  function reviewHtml(r, list, other) {
+    list = list || r.invoices || []; other = other || [];
+    function rvRow(i) {
       var base = Number(i.amount) || 0, cut = Number(i.discount) || 0;
       return '<div class="dp-rv-row" data-dp-case="' + esc(i.invoice_id) + '" data-fee="' + esc(i.fee) + '"><span class="dp-rv-name">' + esc(i.description) + (i.patient ? " — " + esc(i.patient) : "") +
-        '<small>' + esc(i.reference) + " · " + esc(when(i.created_at)) + "</small></span>" +
+        '<small><bdi dir="ltr">' + esc(i.reference) + "</bdi> · " + esc(when(i.created_at)) + "</small>" + shiftLine(i) + midLine(i, i.created_at) + "</span>" +
         '<span class="dp-rv-num">' + money(i.gross != null ? i.gross : base) + (cut > 0 ? '<small class="dp-neg">خصم <bdi dir="ltr">−' + money(cut) + "</bdi></small>" : "") + "</span>" +
         '<span class="dp-rv-num"><b>' + money(i.fee) + "</b><small>" + esc(pct(Number(i.fee), base)) + (base ? " من " + money(base) : "") + "</small></span>" +
         '<button type="button" class="btn btn-sm dp-rv-x" data-dp-drop>✕ شيل الحالة</button></div>';
-    }).join("") + "</div>" +
+    }
+    var work = list.concat(other).some(function (i) { return i.work_day; });
+    var rows = work ? byDay(list).map(function (g) { return '<p class="dp-rv-head">' + groupHead(g.day, g.list, true) + "</p>" + g.list.map(rvRow).join(""); }).join("") : list.map(rvRow).join("");
+    if (!list.length) rows = '<p class="dp-muted" data-dp-none>مفيش حالات في يوم الشغل ده — اختار من «اصرف حالات يوم فات» تحت.</p>';
+    return '<section class="dp-review" data-dp-review><h3 class="dp-h">راجع قبل ما تطلب الصرف</h3><div class="dp-rv-list">' + rows + "</div>" + pastHtml(other) +
       '<p class="dp-muted">الحالة اللي بتتشال مبتضيعش: بتفضل للدكتور وتظهر في الصرف الجاي.</p>' +
       '<div class="dp-facts"><span>المحسوب للحالات دي: <b data-dp-kept>' + money(r.payable) + "</b></span><span>محجوز لحد ما المرضى يدفعوا: <b>" + money(r.held) + "</b></span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
       '<div class="dp-rv-ask"><label>المبلغ اللي هتطلبه<input type="number" min="0.01" step="0.01" inputmode="decimal" data-dp-amount value="' + esc(r.payable) + '"></label>' +
       '<label>السبب (إجباري لو شلت حالة أو قللت المبلغ)<input type="text" maxlength="300" data-dp-reason placeholder="مثلاً: الدكتور هيستلم الباقي بكرة"></label>' +
       '<p class="dp-muted">مينفعش أكتر من المحسوب. الطلب بيروح للي بيعتمد، وهو شايف التعديل والسبب.</p></div></section>';
+  }
+  /* «اصرف حالات يوم فات»: the cases of the other work days, one day at a time; tick a case to add it to this request. A case left
+     unticked stays the doctor's and shows in the next payout (the request sends it in «remove», like «✕ شيل الحالة»). */
+  function pastHtml(other) {
+    if (!other.length) return "";
+    var days = byDay(other);
+    return '<details class="dp-past" data-dp-past open><summary>اصرف حالات يوم فات <small>(' + other.length + " حالة في " + days.length + " يوم)</small></summary>" +
+      '<label class="dp-past-pick">اختار يوم الشغل<select data-dp-past-day name="past_work_case_day" aria-label="يوم شغل فات">' + days.map(function (g) {
+        var o = owners(g.list); return '<option value="' + esc(g.day) + '">' + esc(dayName(g.day, true)) + (o.length ? " — وردية " + esc(o.join(" / ")) : "") + " (" + g.list.length + " حالة لسه ما اتصرفتش)</option>"; }).join("") + "</select></label>" +
+      days.map(function (g, n) {
+        return '<div class="dp-past-day" data-dp-past-group="' + esc(g.day) + '"' + (n ? " hidden" : "") + ">" + g.list.map(function (i) {
+          return '<label class="dp-ck is-off" data-dp-case="' + esc(i.invoice_id) + '" data-fee="' + esc(i.fee) + '" data-dp-past-case><input type="checkbox" data-dp-tick aria-label="' + esc(i.reference) + '">' +
+            '<span>' + esc(i.description) + (i.patient ? " — " + esc(i.patient) : "") + ' <small class="dp-muted"><bdi dir="ltr">' + esc(i.reference) + "</bdi></small>" + whenCell(i, i.created_at) + "</span><b class=\"dp-fee\">" + money(i.fee) + "</b></label>";
+        }).join("") + "</div>";
+      }).join("") +
+      '<p class="dp-muted">الحالات اللي هتعلّم عليها بتنضاف للطلب ده، وبتفضل مكتوب عليها يوم شغلها الأصلي في الطلب والإيصال. اللي مش متعلّم عليها بتفضل للدكتور وتظهر في الصرف الجاي.</p></details>';
+  }
+  function pickerHtml(r, rng) {
+    var t = r.work_today, y = addDays(t, -1), mode = rng.mode, nowDay = cairoDay();
+    function b(m, label) { return '<button type="button" class="' + (mode === m ? "on" : "") + '" data-dp-wd-mode="' + m + '" aria-pressed="' + (mode === m) + '">' + label + "</button>"; }
+    return '<section class="dp-wd" data-dp-wd aria-label="يوم الشغل"><b>يوم الشغل:</b><div class="dp-wd-seg" role="group">' +
+      b("today", "النهارده — " + esc(dayName(t, true))) + b("yesterday", "امبارح — " + esc(dayName(y, true))) + b("range", "من … لـ …") + "</div>" +
+      '<div class="dp-wd-range"><label>من<input type="date" data-dp-wd-from aria-label="من يوم شغل" value="' + esc(rng.from) + '" max="' + esc(t) + '"></label><label>لـ<input type="date" data-dp-wd-to aria-label="لحد يوم شغل" value="' + esc(rng.to) + '" max="' + esc(t) + '"></label></div>' +
+      '<p class="dp-wd-cap">' + (nowDay && nowDay !== t ? "الساعة دلوقتي <b>" + esc(when(new Date())) + "</b> بس الوردية لسه مفتوحة، فـ«النهارده» لسه <b>يوم الشغل " + esc(dayName(t)) + "</b> لحد ما الوردية تتقفل."
+        : "يوم الشغل = يوم الوردية اللي الحالة اتعملت فيها، حتى لو عدّت نص الليل.") + "</p></section>";
   }
   /* «عهدة درج الاستقبال» (owner 2026-12-06): when the shift's cash cannot pay, the approval pays from the float envelope */
     function paySource(p) { var s = p && p.pay_source; if (s === "float") return '<p class="dp-note" data-dp-source="float">كاش الوردية مش كفاية — الاعتماد هيصرف من <b>عهدة الدرج</b> (الاستقبال يدفع من ظرف العهدة).</p>';
@@ -161,25 +211,37 @@
       " — طلب " + money(v.requested_gross) + " · السبب: " + esc(v.note) + "</p>";
   }
   function open(ws, providerId, day) {
-    var m = overlay("حساب الطبيب");
+    var m = overlay("حساب الطبيب"), wsel = { mode: "today", from: "", to: "" }, lastToday = "";
+    function range(today) {
+      if (wsel.mode === "yesterday") { var y = addDays(today, -1); return { mode: "yesterday", from: y, to: y }; }
+      if (wsel.mode === "range") { var f = wsel.from || today, t = wsel.to || today; if (f > t) { var x = f; f = t; t = x; } return { mode: "range", from: f, to: t }; }
+      return { mode: "today", from: today, to: today };
+    }
     function load() {
-      return rpc("detail", { workspace_id: ws, provider_id: providerId, day: day }).then(function (r) { draw(r); }).catch(function (e) { m.body.innerHTML = '<p class="dp-error" role="alert">' + esc(e.message) + "</p>"; });
+      var pl = { workspace_id: ws, provider_id: providerId, day: day };
+      if (lastToday) { var g = range(lastToday); pl.work_from = g.from; pl.work_to = g.to; }
+      return rpc("detail", pl).then(function (r) { draw(r); }).catch(function (e) { m.body.innerHTML = '<p class="dp-error" role="alert">' + esc(e.message) + "</p>"; });
     }
     function draw(r) {
       m.el.querySelector("h2").textContent = "حساب الطبيب — " + (r.name || "");
       var cur = r.pending ? (r.payouts || []).find(function (p) { return p.id === r.pending.id; }) : r.approved ? (r.payouts || []).find(function (p) { return p.id === r.approved.id; }) : null;
-      var html = '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + ((r.invoices || []).length ? '<button type="button" class="dp-pay-btn" data-dp-payable title="الحالات اللي هتتصرف">' + money(r.payable) + "</button>" : money(r.payable)) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
+      var work = !!r.work_today; if (work) lastToday = String(r.work_today).slice(0, 10);
+      var rng = work ? range(lastToday) : null, all = r.invoices || [];
+      var inR = function (i) { return !work || !i.work_day || (i.work_day >= rng.from && i.work_day <= rng.to); };
+      var cases = all.filter(inR), other = all.filter(function (i) { return !inR(i); }), review = !(r.state === "pending" && cur) && !(r.state === "approved" && cur) && Number(r.payable) > 0 && !r.pending;
+      var html = (work ? pickerHtml(r, rng) : "") + '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + ((r.invoices || []).length ? '<button type="button" class="dp-pay-btn" data-dp-payable title="الحالات اللي هتتصرف">' + money(r.payable) + "</button>" : money(r.payable)) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
         whyBox(r) +
         '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: ' + (Number(r.held) > 0 && Array.isArray(r.held_cases) ? '<button type="button" class="dp-held-btn" data-dp-held aria-expanded="false" title="الحالات المحجوزة"><b>' + money(r.held) + "</b> — شوف الحالات (" + r.held_cases.length + ")</button>" : "<b>" + money(r.held) + "</b>") + "</span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
-        '<details class="dp-details"><summary>التفاصيل (' + (r.invoices || []).length + " حالة)</summary>" + invoiceTable(r.invoices, r.not_today) + "</details>";
+        '<details class="dp-details"' + (work ? " open" : "") + '><summary>التفاصيل (' + cases.length + " حالة)</summary>" + invoiceTable(cases, r.not_today) + "</details>" +
+        (other.length && !review ? '<details class="dp-details" data-dp-other><summary>حالات أيام شغل تانية (' + other.length + " حالة)</summary>" + invoiceTable(other, r.not_today) + "</details>" : "");
       var actions = "";
       if (r.state === "pending" && cur) actions += '<p class="dp-note">طلب ' + money(cur.gross) + " من " + esc(cur.requested_by) + " — " + esc(when(cur.created_at)) + "</p>" + reviewNote(cur) + (approver.is ? '<button type="button" class="btn" data-dp-approvals>افتح الاعتماد</button>' : "");
       else if (r.state === "approved" && cur) actions += '<p class="dp-note">اتعتمد ' + money(cur.gross) + " من " + esc(cur.reviewed_by) + (cur.adjust_note ? " — اتعدّل: " + esc(cur.adjust_note) : "") + '</p>' + reviewNote(cur) + '<button type="button" class="btn" data-dp-print="' + esc(cur.id) + '">اطبع إيصال الاستلام</button><button type="button" class="btn btn-primary dp-go" data-dp-hand="' + esc(cur.id) + '">سلّمت الفلوس للدكتور</button>';
-      else if (Number(r.payable) > 0 && !r.pending) actions += reviewHtml(r) + '<button type="button" class="btn btn-primary dp-go" data-dp-request>اطلب صرف ' + money(r.payable) + "</button>";
+      else if (Number(r.payable) > 0 && !r.pending) actions += reviewHtml(r, cases, other) + '<button type="button" class="btn btn-primary dp-go" data-dp-request>اطلب صرف ' + money(r.payable) + "</button>";
       html += '<div class="dp-actions">' + actions + "</div>";
       var done = (r.payouts || []).filter(function (p) { return p.status === "approved"; });
       if (done.length) html += '<h3 class="dp-h">الصرف اللي اتعمل</h3><ul class="dp-list">' + done.map(function (p) {
-        return '<li><div><b>' + money(p.gross) + "</b> · " + esc(when(p.reviewed_at)) + (p.handed_at ? ' · <span class="dp-ok">اتسلّم</span>' : ' · <span class="dp-warn">لسه ما اتسلّمش</span>') + (p.paid_from === "float" ? ' · <span class="dp-warn" data-dp-float>من ظرف العهدة</span>' : "") + "</div><div class=\"dp-row-actions\">" +
+        return '<li><div class="dp-po"><span><b>' + money(p.gross) + "</b>" + (p.handed_at ? ' · <span class="dp-ok">اتسلّم</span>' : ' · <span class="dp-warn">لسه ما اتسلّمش</span>') + (p.paid_from === "float" ? ' · <span class="dp-warn" data-dp-float>من ظرف العهدة</span>' : "") + "</span>" + whenCell(p, p.reviewed_at || p.created_at, true) + "</div><div class=\"dp-row-actions\">" +
           '<button type="button" class="btn btn-sm" data-dp-print="' + esc(p.id) + '">طباعة الإيصال</button>' +
           (p.handed_at ? (p.receipt_path ? '<button type="button" class="btn btn-sm" data-dp-view="' + esc(p.receipt_path) + '">عرض الإيصال الممضي</button>' : (w.SSMPDUploadBox ? '<button type="button" class="btn btn-sm dp-upload" data-dp-upbox="' + esc(p.id) + '">رفع الإيصال الممضي (اختياري)</button>' : '<label class="btn btn-sm dp-upload">رفع الإيصال الممضي (اختياري)<input type="file" accept="image/*,application/pdf" data-dp-upload="' + esc(p.id) + '" hidden></label>')) : "") + "</div></li>";
       }).join("") + "</ul>";
@@ -203,14 +265,33 @@
       function kept() { var t = 0; if (rv) rv.querySelectorAll("[data-dp-case]").forEach(function (row) { if (!row.classList.contains("is-off")) t += Number(row.getAttribute("data-fee")) || 0; }); return Math.round(t * 100) / 100; }
       function sync() { if (!rv || !reqBtn) return; var k = kept(), a = rv.querySelector("[data-dp-amount]"), v = Number(a.value);
         rv.querySelector("[data-dp-kept]").textContent = money(k); if (!(v > 0) || v > k || a.__auto) { a.value = k; a.__auto = true; v = k; }
-        reqBtn.textContent = "اطلب صرف " + money(v); reqBtn.disabled = !(k > 0); }
+        reqBtn.textContent = "اطلب صرف " + money(v); reqBtn.disabled = !(k > 0); autoWhy(); }
+      /* the cases of other work days left unticked go back to the doctor's next payout: the reason is filled for the employee (editable);
+         a case removed by hand («✕ شيل الحالة») still needs the employee's own reason */
+      function autoWhy() {
+        var why = rv && rv.querySelector("[data-dp-reason]"); if (!why || !rng) return;
+        var past = rv.querySelectorAll("[data-dp-past-case].is-off").length, own = rv.querySelectorAll(".dp-rv-row.is-off").length;
+        var txt = "صرف يوم الشغل " + (rng.from === rng.to ? dayName(rng.from) : "من " + dayName(rng.from) + " لـ " + dayName(rng.to)) + " — حالات الأيام التانية للصرف الجاي";
+        if (past && !own && (!why.value.trim() || why.__auto)) { why.value = txt; why.__auto = true; }
+        else if (why.__auto && (!past || own)) { why.value = ""; why.__auto = false; }
+      }
       if (rv) {
         rv.querySelectorAll("[data-dp-drop]").forEach(function (b) { b.onclick = function () { var row = b.closest("[data-dp-case]"), off = row.classList.toggle("is-off");
           b.textContent = off ? "↺ رجّعها" : "✕ شيل الحالة"; reqKey = uuid(); sync(); }; });
         var amt = rv.querySelector("[data-dp-amount]"); amt.__auto = true; amt.oninput = function () { amt.__auto = false; reqKey = uuid(); var v = Number(amt.value); if (v > 0 && v <= kept()) reqBtn.textContent = "اطلب صرف " + money(v); };
         amt.onchange = function () { var v = Number(amt.value), k = kept(); if (!(v > 0) || v > k) { toast("المبلغ لازم يكون أكبر من صفر ومش أكتر من " + money(k), true); amt.__auto = true; } sync(); };
-        rv.querySelector("[data-dp-reason]").oninput = function () { reqKey = uuid(); };
+        rv.querySelector("[data-dp-reason]").oninput = function () { this.__auto = false; reqKey = uuid(); };
+        rv.querySelectorAll("[data-dp-tick]").forEach(function (cb) { cb.onchange = function () { cb.closest("[data-dp-case]").classList.toggle("is-off", !cb.checked); reqKey = uuid(); sync(); }; });
+        var pick = rv.querySelector("[data-dp-past-day]");
+        if (pick) pick.onchange = function () { rv.querySelectorAll("[data-dp-past-group]").forEach(function (g) { g.hidden = g.getAttribute("data-dp-past-group") !== pick.value; }); };
+        if (rng) sync();
       }
+      m.body.querySelectorAll("[data-dp-wd-mode]").forEach(function (b) { b.onclick = function () { wsel.mode = b.getAttribute("data-dp-wd-mode");
+        if (wsel.mode === "range") { var f = m.body.querySelector("[data-dp-wd-from]"), t = m.body.querySelector("[data-dp-wd-to]"); wsel.from = f && f.value || lastToday; wsel.to = t && t.value || lastToday; }
+        load(); }; });
+      m.body.querySelectorAll("[data-dp-wd-from],[data-dp-wd-to]").forEach(function (inp) { inp.onchange = function () {
+        var f = m.body.querySelector("[data-dp-wd-from]").value, t = m.body.querySelector("[data-dp-wd-to]").value; if (!f && !t) return;
+        wsel = { mode: "range", from: f || t, to: t || f }; load(); }; });
       function payload() {
         var pl = { workspace_id: ws, provider_id: providerId }; if (!rv) return pl;
         var rm = [], k = kept(), v = Number(rv.querySelector("[data-dp-amount]").value), why = rv.querySelector("[data-dp-reason]").value.trim();
@@ -288,7 +369,7 @@
       if (!items.length) { m.body.innerHTML = '<p class="dp-muted">مفيش طلبات معلّقة.</p>'; return; }
       m.body.innerHTML = items.map(function (p) {
         return '<article class="dp-card" data-dp-item="' + esc(p.id) + '"><header><h3>' + esc(p.doctor_name) + '</h3><strong>' + money(p.gross) + "</strong></header>" +
-          '<p class="dp-muted">طلبه ' + esc(p.requested_by) + " — " + esc(when(p.created_at)) + "</p>" + reviewNote(p) + paySource(p) +
+          '<p class="dp-muted">طلبه ' + esc(p.requested_by) + " — " + esc(when(p.created_at)) + "</p>" + (p.work_day ? '<p class="dp-muted">' + shiftLine(p) + "</p>" : "") + reviewNote(p) + paySource(p) +
           '<details class="dp-details"><summary>التفاصيل (' + (p.invoices || []).length + " حالة)</summary>" + invoiceTable(p.invoices) + "</details>" +
           '<div class="dp-approve"><label>المبلغ<input type="number" min="0.01" step="0.01" value="' + esc(p.gross) + '" data-dp-gross></label><label>ملاحظة / سبب التعديل أو الرفض<input type="text" maxlength="200" data-dp-note></label></div>' +
           '<div class="dp-actions"><button type="button" class="btn btn-primary dp-ok-btn" data-dp-approve>اعتماد الصرف</button><button type="button" class="btn dp-reject" data-dp-reject>رفض</button></div></article>';

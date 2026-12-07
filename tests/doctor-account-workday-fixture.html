@@ -1,0 +1,18 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار حساب الطبيب بيوم الشغل — بيانات محاكاة</title>
+<!-- Test page (mocked server, FAKE data): the REAL «حساب الطبيب» window (reception-doctor-payout.js + its CSS) by work day, mig 20261207740000.
+     ?role=reception|accountant  ?many=1 (11 past work days). Used by tests/doctor-account-workday-ui.cjs and layout-check.cjs. -->
+<link rel="stylesheet" href="../assets/css/styles.css?v=1">
+<link rel="stylesheet" href="../assets/css/review-before-money.css?v=1">
+<link rel="stylesheet" href="../assets/css/reception-same-patient.css?v=1">
+<link rel="stylesheet" href="../assets/css/select-search.css?v=1">
+</head><body>
+<p class="dp-muted" style="padding:16px">بيانات محاكاة فقط — مفيش اتصال بالسيرفر.</p>
+<script src="../assets/js/latin-digits.js?v=1"></script>
+<script src="../assets/js/toast.js?v=1"></script>
+<script src="helpers/doctor-workday-mock.cjs?v=1"></script>
+<script>var Q = new URLSearchParams(location.search); window.__wd = window.__wdInstall(window, { role: Q.get('role') || 'reception', manyDays: Q.has('many') });</script>
+<script src="../assets/js/select-search.js?v=1"></script>
+<script src="../assets/js/reception/reception-case-details.js?v=1"></script>
+<script src="../assets/js/reception/reception-doctor-payout.js?v=1"></script>
+<script>window.SSMPDDoctorPayout.open('ws1', 'd1', '2026-12-05');</script>
+</body></html>

@@ -2,6 +2,7 @@
 -- Output: ONE table (step, expected, actual, ok). No patient names.
 --   H1 every doctor with a held amount: the held cases add up to clinic_finance.desk_held (= «محجوز» on the screen), count
 --   H2 a PLAIN reception account (xr_a / xr_e pick) opens 'detail' of a doctor with held cases → held_cases[] sum = held, keys kept
+--      (incl. the work-day keys of 20261207740000 when it is applied: this wrapper sits on top of it)
 --   H3 another action (board) as the same account still answers (no error)
 --   D1 every doctor with reception or accounting fees: the desk payable (clinic_finance.desk_payable, what «حساب الطبيب» pays) vs
 --      the payable lines of the accounting dues (rx_dues paid left_fee + accounting invoices): ok when equal, or when the gap is exactly
@@ -180,8 +181,9 @@ begin
     else
       select coalesce(sum((x->>'fee')::numeric), 0) into s from jsonb_array_elements(r->'held_cases') x;
       insert into dry values ('H2 plain reception opens detail', 'held_cases sum = held, payable/state/invoices kept',
-        concat_ws(' / ', jsonb_array_length(r->'held_cases'), s, r->>'held', r ? 'payable', r ? 'state', r ? 'invoices'),
-        s = (r->>'held')::numeric and r ? 'payable' and r ? 'state' and r ? 'invoices');
+        concat_ws(' / ', jsonb_array_length(r->'held_cases'), s, r->>'held', r ? 'payable', r ? 'state', r ? 'invoices', 'work_today ' || (r ? 'work_today'), 'not_today ' || (r ? 'not_today')),
+        s = (r->>'held')::numeric and r ? 'payable' and r ? 'state' and r ? 'invoices' and r ? 'not_today' and r ? 'overpaid_cases'
+          and (to_regprocedure('clinic_finance.doctor_payout_before_workday(text,jsonb,uuid)') is null or r ? 'work_today'));
       set local role authenticated;
       begin perform public.clinic_reception_doctor_payout('board', jsonb_build_object('workspace_id', ws), null); err := 'ok';
       exception when others then err := sqlerrm; end;
