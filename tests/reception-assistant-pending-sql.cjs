@@ -75,6 +75,10 @@ const MIG='supabase/migrations/20261207700000_reception_assistant_pending.sql',R
  await as(2);const p1=await pays();await assert.rejects(()=>asst('confirm',{id:k2.id}),/اتغيّرت/);assert.equal(await pays(),p1);
  await assert.rejects(()=>asst('hold_collect',{invoice_id:i1,method:'bank',reference:'TR-3'}),/مدفوعة بالكامل/);
 
+ // ── «can»: what each member may ask for (the screen shows only that)
+ await as(4);assert.deepEqual(JSON.parse(JSON.stringify(await asst('can',{}))),{book:true,collect:false});
+ await as(2);assert.deepEqual(JSON.parse(JSON.stringify(await asst('can',{}))),{book:true,collect:true});
+
  // ── list + audit
  await as(4);const L=await asst('list',{});assert(L.actions.every(x=>x.requested_by===id(4)),'a member sees own actions');assert(L.actions.length>=3);
  await as(1);const LA=await asst('list',{});assert(LA.actions.some(x=>x.requested_by===id(2)),'super admin sees all');

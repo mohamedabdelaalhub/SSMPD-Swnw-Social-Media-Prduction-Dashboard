@@ -131,6 +131,12 @@ begin
 end $$;
 revoke all on function clinic_reception.assistant_source_check(jsonb) from public, anon, authenticated;
 
+-- true when access(ws, action) lets this member through (it raises otherwise)
+create function clinic_reception.assistant_can(p_ws uuid, p_what text) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin perform clinic_reception.access(p_ws, p_what); return true; exception when others then return false; end $$;
+revoke all on function clinic_reception.assistant_can(uuid, text) from public, anon, authenticated;
+
 create function public.clinic_reception_assistant(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); a clinic_reception.assistant_actions%rowtype; bp jsonb; r jsonb; appt uuid; held uuid[];
@@ -233,6 +239,9 @@ begin
               jsonb_build_object('action_id', a.id, 'kind', a.kind, 'requested_by', a.requested_by, 'payment_id', a.payment_id));
     return jsonb_build_object('id', a.id, 'kind', a.kind, 'state', case when p_action = 'confirm' then 'confirmed' else 'cancelled' end,
       'appointment_id', a.appointment_id, 'payment_id', a.payment_id);
+
+  elsif p_action = 'can' then  -- what this member may ask the assistant for (the screen shows only these)
+    return jsonb_build_object('book', clinic_reception.assistant_can(p_workspace, 'book'), 'collect', clinic_reception.assistant_can(p_workspace, 'collect'));
 
   elsif p_action = 'list' then
     perform clinic_reception.access(p_workspace, 'view');
