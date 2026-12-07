@@ -54,3 +54,4 @@
 @media (max-width:520px){.pa-overlay{place-items:end center;padding:0}.pa-overlay .pa-window{max-width:none;border-radius:28px 28px 0 0;max-height:92vh}}
 @media (prefers-reduced-motion:reduce){.pa-overlay *,.pa-card *{transition:none!important}}
 @media print{.pa-overlay,.pa-card{display:none}}
+.pa-overlay .pa-msg{margin:0 0 10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.7;background:var(--calm-soft,#eef2fb);color:var(--calm-ink,#16212E)}.pa-overlay .pa-msg:empty{display:none}.pa-overlay .pa-msg.is-bad{background:var(--calm-red-tint,#FBEDEA);color:var(--calm-red,#D0402A)}.pa-overlay .pa-msg.is-ok{background:color-mix(in srgb,var(--c-positive,#00B0BD) 12%,#fff);color:var(--calm-ink,#16212E)}
