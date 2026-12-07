@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
-    "files": 206,
-    "groups": 1823
+    "definitions": 2376,
+    "labels": 1751,
+    "files": 210,
+    "groups": 1854
   },
   "fields": [
     {
@@ -5746,6 +5746,126 @@
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
     },
     {
+      "file": "finance-corrections.js",
+      "label": "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "d1a905df527527ffc991caced22f0a262853cdcc39d1acc8fb2ed01f331e1b25"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "سبب التعديل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "19ca030b571bc20eff35a2893f8086ccb00afd0e48ec08b826b50b563e928e8a"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "تفضل رصيد للمريض (يستخدمها في زيارة جاية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "591a020a43423a5f662f087f73eba6e1c42daaaa3173d77e30d8b2ac410197fa"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "cb0d54697f9f829f5a4cd10cfae9694aff1d0a4492a4ec12fa7fd748d13ddf35"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "مثلاً 300 لو السعر الصح 300 بدل 600",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "6d1e79255149325d62462a06227195323d837c1ed6466f141af96587c543ca9c"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "قيمة التخفيض (ج)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "3bb65bf8432d12b551823ccacf3d1879910a6b89143bd1f20bf10ff4bd93d2b2"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الإيصال",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "30d7b582a4e7c28470dcf3aca014365be81ef9ee4f32c982ac3fc4c01fbf5553"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "المبلغ اللي المريض دفعه فعلاً (ج)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "5aa086664d8c1b35216a8e6cd4323544ed1dbabb8f6e3b782137479734421e8e"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "طريقة الدفع الصح",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "a521ac55a53543eda473a989a9222e5b46089a77f993873a5c6a453154aab42c"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "رقم العملية (فيزا / تحويل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "7f3089a39c41fc3178d2001f98662be4e9f3a5b7c35f7d52e406089746b48e34"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "المصدر الصح",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "6d1fafe995cbe7e2aa217ea40f004e92799b1c78d535b29f532b4fe788fba909"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "ملاحظتك (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "de42a0f3cf569b06d8607177de9ec20c36d1622da05d569b6b6b815386b619d8"
+    },
+    {
       "file": "finance-day-movements.js",
       "label": "دوّر باسم المريض أو رقم الملف أو الدكتور",
       "name": "",
@@ -6963,7 +7083,7 @@
       "name": "",
       "kind": "html",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "collections",
@@ -6971,11 +7091,35 @@
     },
     {
       "file": "finance-intermediate.js",
+      "label": "البند",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "40d9b0c0657254886f013cd2b90433eaed4dfee1b61c111030ac8e796e9a0f06"
+    },
+    {
+      "file": "finance-intermediate.js",
+      "label": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "tab": "accounting",
+      "article": "accounting-intermediate-treasury",
+      "text_sha256": "ae94a2d09c4272ff2fe3b35fd99f3328f97753580da51e257d1aa05ef58f686c"
+    },
+    {
+      "file": "finance-intermediate.js",
       "label": "البيان",
       "name": "",
       "kind": "label",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "accounting-intermediate-treasury",
@@ -6987,7 +7131,7 @@
       "name": "",
       "kind": "label",
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "tab": "accounting",
       "article": "accounting-intermediate-treasury",
@@ -7114,6 +7258,106 @@
       "tab": "accounting",
       "article": "masa-payments",
       "text_sha256": "955924e757c0d741792cebe65efc48be2beeb3789bb077d7426c431aa7286174"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "كاش لمندوب المنصة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "ff6d14c1ef6c8496e35cc5486d7a639d7d84767cf1a84007da29788c139b9774"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "تحويل بنكي لحساب المنصة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "c5a95572498bdf24ae5d1ae8b3f0ea2da56441ae2a6abe0ff0da062200e46e56"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "المبلغ (ج)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5f26f3d91aea3c17ddd4ea2df973e4c6fd2ea7f7ff02872a974d4d955ffc7363"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "مثلاً: أحمد — إيصال 7781",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "95f1ffa8c236a212152bd75348f2aa21b3413b3c7e4fe4083c790af067436080"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "اسم المندوب ورقم إيصاله (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "3d41c6990a2236fa89c4fb88b49542f73ef3ce8aa9f7f889a80688c7d7007922"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5105ee1900850bb5c0839cb923f154e020cbd935a5619d99aeb053e578bf9458"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "السبب (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "الخزينة (تحصيل — استلام فقط)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "15c49491475bb064c354ed442deb5f5ac84225cf2f83e9a4e4a7863aa7cee418"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "صاحبة العهدة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "bd39e83fbbd759e60f3bf33eed2e31a87eeeda2251b4e26df7908ee570b20ddd"
+    },
+    {
+      "file": "finance-platform-custody.js",
+      "label": "من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-platform-custody",
+      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
     },
     {
       "file": "finance-reports.js",
@@ -11956,6 +12200,16 @@
     },
     {
       "file": "main-treasury-count.js",
+      "label": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "main-treasury-count",
+      "text_sha256": "1918d70a75bf4bae0eb4ba40876c2ea32c265c44caa6b0191fa8fb5a3ab28d20"
+    },
+    {
+      "file": "main-treasury-count.js",
       "label": "مثلاً: أجازة لحد الخميس",
       "name": "",
       "kind": "placeholder",
@@ -14295,6 +14549,26 @@
       "text_sha256": "90b03f951d7baf9574ee463b77251c6de1e41232ce9e6c4e4fb8cb7733efee35"
     },
     {
+      "file": "reception-error-report.js",
+      "label": "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-error-report",
+      "text_sha256": "8c6794933b67dfe4dd0afd9fa6986a9b41dac160a8987d97ad55a65239d68e1a"
+    },
+    {
+      "file": "reception-error-report.js",
+      "label": "اكتب اللي حصل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-error-report",
+      "text_sha256": "89a3622ba5152dd62b106a5151636be8698ecd0260eb50ccf7c00cb6e69ae59a"
+    },
+    {
       "file": "reception-execute-all.js",
       "label": "صورة شاشة الجهاز (اختياري)",
       "name": "",
@@ -16503,6 +16777,46 @@
       "tab": "reception_services",
       "article": "reception-shifts-view",
       "text_sha256": "f31727bc10db6d0b4972dac5a300ad81cd352b717f38fdbee4b1a0198fe497b7"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "اللايحة أو السبب لطلب شاملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "d0376c4dc4ab8f9b129cf1a4da79d725bd77f1d052d3defb7cea8fc8ba24563b"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "cc9a3876e90255bf6e523a0281a7798b6b1017f5aec86cfb50c32003c93896bd"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "دوّر على خدمة في شاملة / غير شاملة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "6932f9b9f210bbc0f504438482757adef8726e6f67bae1bd52d67754a1d5e53b"
+    },
+    {
+      "file": "reception-supplies-mode.js",
+      "label": "اكتب اسم الخدمة أو القسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-supplies-included",
+      "text_sha256": "996284bd640123e09c029f687169f78cb70c72bb454431805d23d60d5080988c"
     },
     {
       "file": "reception-vezeeta-key.js",

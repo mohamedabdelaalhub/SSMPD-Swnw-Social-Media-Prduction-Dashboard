@@ -115,7 +115,9 @@
         rows(t).forEach(function (r) { ix.forEach(function (i, j) { if (i >= 0) sums[j] += num(cellText(r, i)); }); });
         return [['المستحق', fmt(sums[0]), 'blue'], ['اتسدد', fmt(sums[1]), 'green'], ['مستني اعتماد', fmt(sums[2]), 'orange'], ['المتبقي', fmt(sums[3]), 'red']]; } }
   };
-  function clean(root) { root.querySelectorAll('[data-ac-layer]').forEach(function (n) { n.remove(); }); root.querySelectorAll('[data-ac-lh]').forEach(function (n) { n.hidden = false; n.removeAttribute('data-ac-lh'); }); root.querySelectorAll('[data-ac-hid]').forEach(function (n) { n.hidden = false; n.removeAttribute('data-ac-hid'); }); }
+  /* a second decorate() (e.g. «حسابات آخر الشهر» after the audits load) first puts every moved button back in its table cell — otherwise the
+     rebuilt cards come from a table that lost its buttons and show none (owner bug 2026-12-07, rule 9/11) */
+  function clean(root) { root.querySelectorAll('[data-ac-layer] [data-ac-act] > *').forEach(function (n) { if (n.__acHome && n.__acHome.isConnected) n.__acHome.appendChild(n); }); root.querySelectorAll('[data-ac-layer]').forEach(function (n) { n.remove(); }); root.querySelectorAll('[data-ac-lh]').forEach(function (n) { n.hidden = false; n.removeAttribute('data-ac-lh'); }); root.querySelectorAll('[data-ac-hid]').forEach(function (n) { n.hidden = false; n.removeAttribute('data-ac-hid'); }); }
   function cardFor(tr, hs, o, ti) {
     function pick(names) { for (var k = 0; k < (names || []).length; k++) { var j = hs.indexOf(names[k]); if (j >= 0) return j; } return -1; }
     var cells = Array.prototype.slice.call(tr.children), tIdx = o.titleAny ? Math.max(0, pick(o.titleAny)) : Math.max(0, hs.indexOf((o.titleCols && o.titleCols[ti]) || o.titleCol || hs[0])), aName = (o.amountCols && o.amountCols[ti]) || o.amount, aIdx = o.amountAny ? pick(o.amountAny) : (aName ? hs.indexOf(aName) : -1);
@@ -136,7 +138,7 @@
       kv += '<div><small>' + esc(hs[i] || '') + '</small><b>' + c2.innerHTML + '</b></div>';
     });
     el.innerHTML = h + (chips ? '<div class="ac-chips">' + chips + '</div>' : '') + (kv ? '<div class="ac-kv">' + kv + '</div>' : '') + '<div class="ac-act" data-ac-act></div>';
-    var box = el.querySelector('[data-ac-act]'); acts.forEach(function (c) { Array.prototype.slice.call(c.childNodes).forEach(function (n) { if (n.nodeType === 1 && n.matches('button,a')) box.appendChild(n); else if (n.nodeType === 1 && n.querySelector('button,a')) box.appendChild(n); }); });
+    var box = el.querySelector('[data-ac-act]'); acts.forEach(function (c) { Array.prototype.slice.call(c.childNodes).forEach(function (n) { if (n.nodeType === 1 && (n.matches('button,a') || n.querySelector('button,a'))) { n.__acHome = c; box.appendChild(n); } }); });
     if (!box.children.length) box.remove();
     el.setAttribute('data-ac-q', cells.map(function (c) { return c.textContent; }).join(' ')); var fI = o.filter ? hs.indexOf(o.filter) : -1; el.setAttribute('data-ac-f', fI >= 0 ? cellText(tr, fI) : '');
     return el;

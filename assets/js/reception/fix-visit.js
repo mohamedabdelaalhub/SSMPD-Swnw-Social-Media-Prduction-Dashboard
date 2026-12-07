@@ -60,8 +60,11 @@ function panel(m,id){var a=T().appointments().filter(function(x){return x.id===i
  body.innerHTML='<button type="button" class="btn fv-back" data-fv-back>← مريض تاني</button>'+'<div data-fv-money hidden></div>'+stepsHtml(a.queue_status)+'<p class="fv-why" data-fv-why>'+esc(whyHtml(a))+'</p>'+
   (next?'<button type="button" class="btn btn-primary fv-next" data-fv-act="'+esc(next.name)+'" data-fv-id="'+esc(next.id)+'" data-fv-v2="'+(next.v2?'1':'')+'">الخطوة الجاية: '+esc(next.label)+'</button>':'')+
   (btns?'<div class="fv-acts">'+btns+'</div>':(next?'':'<p class="fv-note">مفيش إجراء متاح ليك على الزيارة دي دلوقتي.</p>'))+
+  (a.visit_id&&w.SSMPDErrorReport&&!(T().isTrial&&T().isTrial())?'<button type="button" class="btn fv-act fv-report" data-fv-report><span>في غلطة — بلّغ الحسابات</span><small>خدمة أو دوا أو سعر أو مصدر غلط — الحسابات تعدّل والمدير المالي يعتمد</small></button>':'')+
   (canFix?'<p class="fv-note">نسبة الدكتور بتتحسب من عقده ومابتتعدّلش لزيارة واحدة. لو الخدمة أو السعر غلط، صلّحهم من الأزرار اللي فوق والنسبة بتتحسب تاني من العقد.</p>':'');
  body.querySelector('[data-fv-back]').onclick=function(){picker(m);};
+ /* «في غلطة» (owner 2026-12-06, reception-error-report.js): the reception reports, the accounts correct */
+ var rep=body.querySelector('[data-fv-report]');if(rep)rep.onclick=function(){close();w.SSMPDErrorReport.open(a.id,[a.patient_name,a.provider_name,a.service_name].filter(Boolean).join(' · '),{onBack:function(){openFor(a.id);}});};
  /* «غلط في الفلوس؟» (owner approved 2026-11-29, fix-visit-money.js): shown only when the visit has a receipt and the user may collect */
  var cx=T().context&&T().context(),mh=body.querySelector('[data-fv-money]');if(w.SSMPDFixVisitMoney&&cx&&cx.workspace&&!(T().isTrial&&T().isTrial()))w.SSMPDFixVisitMoney.mount(mh,a.id,cx.workspace);
  body.querySelectorAll('[data-fv-act]').forEach(function(b){b.onclick=function(){var name=b.getAttribute('data-fv-act'),v2=!!b.getAttribute('data-fv-v2'),aid=b.getAttribute('data-fv-id')||a.id;close();

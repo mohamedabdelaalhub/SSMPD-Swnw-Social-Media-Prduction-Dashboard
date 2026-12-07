@@ -6593,6 +6593,174 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد",
+      "labels": [
+        "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد"
+      ],
+      "text": "مثال للسبب: اكتبي اللي اتأكدتي منه في الزيارة.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب التعديل (إجباري)",
+      "labels": [
+        "سبب التعديل (إجباري)"
+      ],
+      "text": "اكتبي ليه التعديل ده هو الصح (5 حروف على الأقل). السبب بيظهر للمدير المالي وهو بيعتمد، وبيتسجّل في السجل.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تفضل رصيد للمريض (يستخدمها في زيارة جاية)",
+      "labels": [
+        "تفضل رصيد للمريض (يستخدمها في زيارة جاية)"
+      ],
+      "text": "بعد الاعتماد الفلوس الزيادة بتبقى رصيد للمريض، يستخدمه في زيارة جاية من «استخدام رصيد سابق».",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)",
+      "labels": [
+        "تترجع له (الاستقبال يرجّعها من «رجّعت فلوس لمريض» بعد الاعتماد)"
+      ],
+      "text": "بعد الاعتماد البلاغ بيروح «الفلوس هترجع»، والاستقبال يرجّع الفلوس من «رجّعت فلوس لمريض»، وبعدها المحاسب يدوس «اترجعت للمريض».",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً 300 لو السعر الصح 300 بدل 600",
+      "labels": [
+        "مثلاً 300 لو السعر الصح 300 بدل 600"
+      ],
+      "text": "مثال: السعر المسجّل 600 والصح 300 ← التخفيض 300.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قيمة التخفيض (ج)",
+      "labels": [
+        "قيمة التخفيض (ج)"
+      ],
+      "text": "الفرق بين السعر المسجّل والسعر الصح. مثلاً الخدمة اتسجلت 600 والصح 300 ← اكتب 300. أتعاب الدكتور بتقل بنفس النسبة.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الإيصال",
+      "labels": [
+        "الإيصال"
+      ],
+      "text": "الإيصال اللي اتحصّل على الزيارة دي ومحتاج تصحيح. إيصال الباكج أو اللي عليه طلب مستني مش بيظهر.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ اللي المريض دفعه فعلاً (ج)",
+      "labels": [
+        "المبلغ اللي المريض دفعه فعلاً (ج)"
+      ],
+      "text": "المبلغ اللي المريض دفعه فعلاً. لو أقل من الإيصال، الباقي يفضل مطلوب على الزيارة والخزنة تقل؛ لو أكتر، الفرق يبقى للمريض.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "طريقة الدفع الصح",
+      "labels": [
+        "طريقة الدفع الصح"
+      ],
+      "text": "الطريقة اللي المريض دفع بيها فعلاً (كاش / فيزا / إنستا باي / محفظة / تحويل). لو الكاش اتغيّر، الخزنة بتتظبط بعد الاعتماد.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم العملية (فيزا / تحويل)",
+      "labels": [
+        "رقم العملية (فيزا / تحويل)"
+      ],
+      "text": "رقم إيصال الفيزا أو التحويل — مطلوب لو الطريقة الصح مش كاش.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المصدر الصح",
+      "labels": [
+        "المصدر الصح"
+      ],
+      "text": "المصدر اللي المريض جه منه فعلاً. بعد الاعتماد أتعاب الدكتور بتتحسب تاني على المصدر ده، والزيارة بتدخل في حساب المنصة آخر الشهر.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظتك (إجباري)",
+      "labels": [
+        "ملاحظتك (إجباري)"
+      ],
+      "text": "اكتب ملاحظتك على التعديل (3 حروف على الأقل) قبل «اعتماد» أو «رفض». الرفض بيرجّع البلاغ للمحاسب.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر باسم المريض أو رقم الملف أو الدكتور",
       "labels": [
         "دوّر باسم المريض أو رقم الملف أو الدكتور"
@@ -7986,7 +8154,39 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "البند",
+      "labels": [
+        "البند"
+      ],
+      "text": "اختر سطر المستند الأصلي الذي ستستلم أو تعالج كميته، مع مراجعة الصنف والمطلوب والمتبقي من نفس الطلب.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: شحن كارت الكهربا / فاتورة النت",
+      "labels": [
+        "مثلاً: شحن كارت الكهربا / فاتورة النت"
+      ],
+      "text": "مثال للبيان: اكتب الصرفة دي إيه بالظبط علشان اللي بيعتمد يعرفها (شحن كارت الكهربا، فاتورة النت…).",
+      "article": "accounting-intermediate-treasury",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8002,7 +8202,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8018,7 +8218,7 @@
         "booking_cash"
       ],
       "forms": [
-        "كهربا — من خزنتي"
+        "مصروف — من خزنتي"
       ],
       "reviewed": true
     },
@@ -8095,6 +8295,146 @@
       ],
       "text": "اختار طريقة الدفع اللي عايز تشوف إيصالاتها: نقدي، أو فيزا، أو المحافظ (انستا باي وفودافون كاش). «الكل» بيعرض كل الطرق.",
       "article": "masa-payments",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كاش لمندوب المنصة",
+      "labels": [
+        "كاش لمندوب المنصة"
+      ],
+      "text": "شروق سلّمت المبلغ كاش لمندوب المنصة — اكتبي اسمه ورقم إيصاله.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تحويل بنكي لحساب المنصة",
+      "labels": [
+        "تحويل بنكي لحساب المنصة"
+      ],
+      "text": "شروق حوّلت المبلغ من فلوس العهدة لحساب المنصة في البنك — اكتبي رقم التحويل.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ (ج)",
+      "labels": [
+        "المبلغ (ج)"
+      ],
+      "text": "المبلغ بالجنيه. في السداد: مش أكتر من اللي معاكي للمنصة والمستحق المعتمد بعد «مراجعة الفترة». في رجوع الزيادة: مش أكتر من اللي معاكي للمنصة.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: أحمد — إيصال 7781",
+      "labels": [
+        "مثلاً: أحمد — إيصال 7781"
+      ],
+      "text": "مثال: اسم المندوب ورقم إيصاله.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم المندوب ورقم إيصاله (إجباري)",
+      "labels": [
+        "اسم المندوب ورقم إيصاله (إجباري)"
+      ],
+      "text": "اسم مندوب المنصة اللي استلم الكاش ورقم الإيصال اللي ادّاه — أو رقم التحويل البنكي لو اخترتي «تحويل بنكي». بيتكتب على طلب السداد علشان المدير المالي يراجعه.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "labels": [
+        "مثلاً: خصم مراجعة الفترة / تصحيح مصدر"
+      ],
+      "text": "مثال للسبب.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "السبب (إجباري)",
+      "labels": [
+        "السبب (إجباري)"
+      ],
+      "text": "ليه الفلوس دي زيادة في العهدة: خصم في «مراجعة الفترة» أو تصحيح مصدر زيارة بعد التسليم.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخزينة (تحصيل — استلام فقط)",
+      "labels": [
+        "الخزينة (تحصيل — استلام فقط)"
+      ],
+      "text": "خزينة التحصيل (استلام فقط) اللي هتبقى عهدة المنصات. صاحبة العهدة بتفتح عليها وردية علشان تستلم وتدفع.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "صاحبة العهدة",
+      "labels": [
+        "صاحبة العهدة"
+      ],
+      "text": "الشخص اللي بيستلم نسبة المنصات من الأدراج ويدفع للمنصات (شروق شلتوت).",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "من يوم",
+      "labels": [
+        "من يوم"
+      ],
+      "text": "من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع للعهدة. اللي قبله ما بيتحسبش.",
+      "article": "accounting-platform-custody",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -13628,6 +13968,20 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد",
+      "labels": [
+        "مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد"
+      ],
+      "text": "اكتب اللي اتأكدت منه في الجرد ده: الفرق حقيقي، أو الرقم اتكتب غلط والجرد هيتعاد. المراجعة مش بتغيّر أي رقم؛ الفرق بيتقفل من «فروق الخزينة».",
+      "article": "main-treasury-count",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: أجازة لحد الخميس",
       "labels": [
         "مثلاً: أجازة لحد الخميس"
@@ -16165,6 +16519,32 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»",
+      "labels": [
+        "مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»"
+      ],
+      "text": "مثال للبلاغ: اكتب اللي غلط وإيه الصح.",
+      "article": "reception-error-report",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب اللي حصل (إجباري)",
+      "labels": [
+        "اكتب اللي حصل (إجباري)"
+      ],
+      "text": "اكتب الغلطة بالظبط (5 حروف على الأقل)، علشان الحسابات تعرف تصلّحها. البلاغ مش بيغيّر حاجة لوحده.",
+      "article": "reception-error-report",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "صورة شاشة الجهاز (اختياري)",
       "labels": [
         "صورة شاشة الجهاز (اختياري)"
@@ -18311,6 +18691,58 @@
       ],
       "text": "اكتب جزء من اسم الخزينة والقايمة بتصغر على المطابق (بيتجاهل الفرق بين أ/إ/آ وة/ه). امسح الخانة ترجع كل الورديات.",
       "article": "reception-shifts-view",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اللايحة أو السبب لطلب شاملة",
+      "labels": [
+        "اللايحة أو السبب لطلب شاملة"
+      ],
+      "text": "اكتب اسم اللايحة اللي المريض بيتعامل بيها، أو سبب إن الخدمة تبقى «شاملة الأدوية والمستلزمات» للزيارة دي. الطلب بيروح للمدير المالي.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات",
+      "labels": [
+        "مثلاً: لايحة عقد شركة … — الخدمة شاملة الأدوية والمستلزمات"
+      ],
+      "text": "اكتب اسم اللايحة اللي المريض بيتعامل بيها وإن الخدمة فيها شاملة الأدوية والمستلزمات.",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر على خدمة في شاملة / غير شاملة",
+      "labels": [
+        "دوّر على خدمة في شاملة / غير شاملة"
+      ],
+      "text": "اكتب جزء من اسم الخدمة أو القسم علشان تلاقيها في قايمة «شاملة / غير شاملة».",
+      "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب اسم الخدمة أو القسم",
+      "labels": [
+        "اكتب اسم الخدمة أو القسم"
+      ],
+      "text": "اكتب جزء من اسم الخدمة أو اسم القسم، والقايمة بتتصفّى وانت بتكتب.",
+      "article": "service-supplies-included",
       "tabs": [
         "reception_services"
       ],
@@ -26616,9 +27048,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2345,
-    "labels": 1723,
-    "files": 206,
-    "groups": 1823
+    "definitions": 2376,
+    "labels": 1751,
+    "files": 210,
+    "groups": 1854
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
