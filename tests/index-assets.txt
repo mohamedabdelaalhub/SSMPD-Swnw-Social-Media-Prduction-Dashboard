@@ -138,6 +138,7 @@ assets/css/staff-targets.css
 assets/css/styles.css
 assets/css/summary-v2.css
 assets/css/swnw-calm.css
+assets/css/system-guides.css
 assets/css/tasks-v2.css
 assets/css/tasks.css
 assets/css/tips-coach.css
@@ -455,6 +456,7 @@ assets/js/reception/service-orders-rules.js
 assets/js/reception/service-search-picker.js
 assets/js/reception/service-select-search.js
 assets/js/render-admin.js
+assets/js/render-guides.js
 assets/js/render-summary.js
 assets/js/role-landing.js
 assets/js/roles.js
