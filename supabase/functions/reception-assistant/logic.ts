@@ -72,6 +72,7 @@ export const SYSTEM = [
   "report_error: error_kind = نوع الغلطة زي ما اتقال، reason = اللي حصل بالتفصيل. void_service: service = الخدمة اللي هتتلغي، reason = السبب.",
   "refund لو فلوس رجعت لمريض خلاص (المريض أخد فلوسه): amount_said = المبلغ اللي رجع، day / time = امتى اتدفع، refund_from = اتدفع منين، paid_by_name = مين اللي دفع لو حد غير المتكلم، reason = السبب، fee_on = الأتعاب على مين، reference = رقم التحويل، service = الخدمة لو اتقالت.",
   "cancel: day / time = ميعاد الحجز اللي هيتلغي لو اتقال، reason = السبب زي ما اتقال. reschedule: old_day / old_time = الميعاد القديم لو اتقال، day / time = الميعاد الجديد، doctor / service = الجديد لو اتغيّر بس.",
+  "«حجز باسم X» أو «باسم X»: اسم المريض هو X — كلمة «باسم» هنا معناها «بالاسم» ومش جزء من الاسم.",
   "اكتب كل حقل زي ما الموظف قاله بالظبط. أي حاجة ماتقالتش = null. ممنوع تخمّن اسم أو دكتور أو سعر أو ميعاد.",
   "الأرقام اللي على شكل [PHONE_1] أو [FILE_1] حطها زي ما هي في patient_phone / patient_file.",
   "الوقت بصيغة 24 ساعة: «5 العصر/المغرب/بالليل» = 17:00، «10 الصبح» = 10:00، «5» لوحدها في مركز عيادات = 17:00.",
@@ -86,6 +87,8 @@ export function digits(v: unknown): string {
   return String(v ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "").replace(/^0020/, "0").replace(/^20(?=1\d{9}$)/, "0");
 }
 export function maskPhone(p: unknown): string { const d = digits(p); return d.length >= 7 ? d.slice(0, 4) + "****" + d.slice(-3) : "—"; }
+// inside an Arabic sentence the masked number keeps its left-to-right order (a Unicode isolate, invisible)
+const ltr = (v: string) => "\u2066" + v + "\u2069";
 
 // phones, file numbers and national ids leave the sentence as placeholders before the model sees it; the server keeps the map
 export function redactMessage(text: string): { text: string; map: Record<string, string> } {
@@ -128,15 +131,27 @@ export function timeLabel(iso: string): string {
 }
 
 // ---- matching ----
+// select-search rules (owner report 2026-12-08: «محمد عبدالعال» not found): أ/إ/آ = ا, ة = ه, ى = ي, no diacritics, AND spaces
+// ignored («عبد العال» = «عبدالعال»). The list = the workspace's patients + the archive files found for this sentence
+// (clinic_reception_patient_lookup, index.ts) — a file appears once.
+export const nameKey = (v: unknown) => fold(v).replace(/ /g, "");
 export function matchPatients(snap: Snapshot, ex: Extract): Row[] {
   const ps = (snap.patients || []);
   const ph = digits(ex.patient_phone), fl = String(ex.patient_file || "").trim().toLowerCase();
   if (fl) { const hit = ps.filter((p) => String(p.file_no || "").toLowerCase() === fl); if (hit.length) return hit; }
-  if (ph.length >= 10) { const hit = ps.filter((p) => digits(p.phone) === ph); if (hit.length) { const n = fold(ex.patient_name); const byName = n ? hit.filter((p) => fold(p.name).includes(n)) : []; return byName.length ? byName : hit; } }
-  const n = fold(ex.patient_name); if (n.length < 2) return [];
-  const words = n.split(" ");
-  const exact = ps.filter((p) => fold(p.name) === n); if (exact.length) return exact;
-  return ps.filter((p) => { const pn = fold(p.name); return words.every((w) => pn.includes(w)); }).slice(0, 8);
+  if (ph.length >= 10) { const hit = ps.filter((p) => digits(p.phone) === ph); if (hit.length) { const n = nameKey(ex.patient_name); const byName = n ? hit.filter((p) => nameKey(p.name).includes(n)) : []; return byName.length ? byName : hit; } }
+  const byWords = (name: string) => {
+    const n = fold(name); if (n.length < 2) return [];
+    const k = n.replace(/ /g, ""), words = n.split(" ").map((w) => w.replace(/ /g, "")).filter(Boolean);
+    // every file with all the words, the exact spelling first (a longer name like «محمد عبدالعال حسن» is still offered)
+    const all = ps.filter((p) => { const pn = nameKey(p.name); return words.every((w) => pn.includes(w)); });
+    return all.filter((p) => nameKey(p.name) === k).concat(all.filter((p) => nameKey(p.name) !== k)).slice(0, 8);
+  };
+  const said = String(ex.patient_name || "");
+  const hit = byWords(said);
+  // «حجز باسم محمد …»: «باسم» is the word «by the name», not part of the name (unless a file really is called «باسم …»)
+  if (!hit.length && /^\s*باسم\s+/.test(said)) return byWords(said.replace(/^\s*باسم\s+/, ""));
+  return hit;
 }
 export function matchProvider(snap: Snapshot, ex: Extract): Row[] {
   const ps = (snap.providers || []).filter((p) => p.active !== false);
@@ -212,11 +227,18 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
 
   // patient
   const pats = matchPatients(snap, ex);
-  if (pats.length > 1) return { ...base, reply: `فيه ${pats.length} مرضى بنفس الاسم — اختر المريض:`, candidates: pats.map((p) => ({ id: p.id, name: p.name, file_no: p.file_no, phone: maskPhone(p.phone), last_visit: lastVisit(snap, p.id) })) };
-  const pat = pats[0] || null;
-  if (!pat) return { ...base, reply: ex.patient_name || ex.patient_phone || ex.patient_file ? "مالقيتش ملف للمريض ده. ابحث عنه في «بحث في أرشيف المرضى» أو اعمله ملف الأول." : "اكتب اسم المريض أو تليفونه أو رقم الملف.", missing: ["patient"] };
-  const who = `${pat.name} — ${pat.file_no}${pat.phone ? " — " + maskPhone(pat.phone) : ""}`;
-  const olds = openInvoices(snap, pat.id);
+  if (pats.length > 1) return { ...base, reply: `فيه ${pats.length} مرضى بنفس الاسم — اختر المريض:`, candidates: pats.map((p) => ({ id: p.id || p.archive_patient_id, name: p.name, file_no: p.file_no, phone: maskPhone(p.phone), last_visit: lastVisit(snap, p.id) })) };
+  let pat = pats[0] || null;
+  // owner 2026-12-08 «اشتغل على اللي ما بيعملوش ده وخليه يعمله»: no file at all for a booking → a NEW file (the booking screen's
+  // own patients-create, from the page) — the one question is the mobile number; then «نفّذ» makes the file and books
+  const newName = String(ex.patient_name || "").replace(/^\s*باسم\s+/, "").trim();
+  if (!pat && ex.intent === "book" && newName.length >= 3 && !ex.patient_file) {
+    const ph = digits(ex.patient_phone);
+    pat = { id: null, new: true, name: newName, file_no: "ملف جديد", phone: ph.length >= 10 ? ph : "" };
+  }
+  if (!pat) return { ...base, reply: ex.patient_name || ex.patient_phone || ex.patient_file ? "مالقيتش ملف للمريض ده — اكتب رقم الملف أو تليفون المريض." : "اكتب اسم المريض أو تليفونه أو رقم الملف.", missing: ["patient"] };
+  const who = pat.new ? `ملف جديد — ${pat.name}${pat.phone ? " — " + ltr(maskPhone(pat.phone)) : ""}` : `${pat.name} — ${pat.file_no}${pat.phone ? " — " + ltr(maskPhone(pat.phone)) : ""}`;
+  const olds = pat.id ? openInvoices(snap, pat.id) : [];
 
   if (ex.intent === "cancel" || ex.intent === "reschedule") return changeBooking(ex, snap, pat, who, base, now);
   if (ex.intent === "report_error" || ex.intent === "void_service") return fixVisit(ex, snap, pat, who, base, now);
@@ -245,8 +267,9 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   }
 
   // booking
-  const b: Bullet[] = [{ label: "المريض", value: who }];
+  const b: Bullet[] = [{ label: "المريض", value: pat.new && !pat.phone ? `مالقيتش ملف باسم «${pat.name}» — اكتب رقم موبايل المريض وأنا أعمله ملف جديد وأحجز` : who }];
   const missing: string[] = [], warnings: string[] = [];
+  if (pat.new && !pat.phone) missing.push("phone");
   const provs = matchProvider(snap, ex);
   let prov: Row | null = provs.length === 1 ? provs[0] : null;
   if (provs.length > 1) { missing.push("doctor"); b.push({ label: "الدكتور", value: "اختر الطبيب: " + provs.slice(0, 5).map((p) => p.name).join("، ") }); }
@@ -261,9 +284,23 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   else {
     starts = cairoISO(day, hhmm);
     const mins = sv.service ? Number(sv.service.minutes) || 15 : 15;
-    const st = prov ? slotFree(snap, prov.id, starts, mins, pat.id) : "free";
-    b.push({ label: "الميعاد", value: `${dayLabel(day)} — ${timeLabel(starts)}${st === "free" && prov ? " (فاضي ✓)" : ""}` });
-    if (prov && st !== "free") {
+    let st = prov ? slotFree(snap, prov.id, starts, mins, pat.id || undefined) : "free", evening = "", handled = false;
+    // owner 2026-12-08: «اليوم الساعة 11» said at 5 pm — 11 in the morning is gone: it means 11 at night if the doctor works then
+    const h = +hhmm.slice(0, 2);
+    if (st === "past" && day === cairoDay(now) && h >= 1 && h < 12) {
+      const pm = cairoISO(day, String(h + 12).padStart(2, "0") + hhmm.slice(2)), st2 = prov ? slotFree(snap, prov.id, pm, mins, pat.id || undefined) : "free";
+      if (st2 === "free") { starts = pm; st = st2; evening = ` (${h} الصبح عدّت — فهمتها ${h} بالليل)`; }
+      else if (prov) {
+        const soon = new Date(Math.ceil((now.getTime() + 10 * 60000) / 900000) * 900000).toISOString();   // the next quarter hour, ≥ 10 min ahead
+        const alt = nearestFree(snap, prov.id, soon, mins);
+        warnings.push(`الساعة ${h} الصبح عدّت، و${prov.name} ${st2 === "no_hours" ? "مش موجود" : "مش فاضي"} الساعة ${h} بالليل` + (alt.length ? " — أقرب ميعاد فاضي " + alt.map((a) => `${dayLabel(cairoDay(new Date(a)))} ${timeLabel(a)}`).join(" أو ") + "." : "."));
+        base.alternatives = alt.map((a) => ({ starts_at: a, label: `${dayLabel(cairoDay(new Date(a)))} ${timeLabel(a)}` }));
+        handled = true;
+      }
+    }
+    b.push({ label: "الميعاد", value: `${dayLabel(cairoDay(new Date(starts)))} — ${timeLabel(starts)}${st === "free" && prov && !handled ? " (فاضي ✓)" : ""}${evening}` });
+    if (handled) { missing.push("time"); starts = null; }
+    else if (prov && st !== "free") {
       const alt = nearestFree(snap, prov.id, starts, mins);
       warnings.push((st === "no_hours" ? `${prov.name} مش موجود في الميعاد ده` : st === "past" ? "الميعاد ده عدّى" : "الميعاد ده محجوز") + (alt.length ? " — أقرب ميعاد فاضي " + alt.map((a) => `${dayLabel(cairoDay(new Date(a)))} ${timeLabel(a)}`).join(" أو ") + "." : "."));
       base.alternatives = alt.map((a) => ({ starts_at: a, label: `${dayLabel(cairoDay(new Date(a)))} ${timeLabel(a)}` }));
@@ -281,7 +318,8 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const ready = !missing.length && !!prov && !!sv.service && !!starts && !!source;
   return { ...base, ready, reply: ready ? "تفاصيل الحجز قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, warnings, missing,
     action: ready ? "hold_book" : null,
-    payload: ready ? { booking: { patient_id: pat.id, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" } } : null };
+    payload: ready ? { booking: { patient_id: pat.id || null, archive_patient_id: !pat.id && pat.archive_patient_id ? pat.archive_patient_id : undefined, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" },
+      new_patient: pat.new ? { full_name: pat.name, phone: pat.phone } : undefined } : null };
 }
 
 // ---- cancel / reschedule a booking (owner 2026-12-08) ----

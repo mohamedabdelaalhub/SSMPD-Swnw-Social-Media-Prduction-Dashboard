@@ -146,6 +146,7 @@
   var PLACEHOLDER = 'اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)';
   var followUp = null;   // the one question waiting for its answer: {base sentence, pick}
   function proposal(p, auto, pick) {
+    if (p.payload && p.payload.new_patient) auto = false;   // a NEW file is made only on «نفّذ» (owner 2026-12-08), never by itself
     var h = '<p>' + esc(p.reply) + '</p>';
     if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
     if (p.warnings && p.warnings.length) h += p.warnings.map(function (x) { return '<p class="rxa-warn">⚠ ' + esc(x) + '</p>'; }).join('');
@@ -165,7 +166,7 @@
     var m = say('bot', p.ready && auto ? '<p class="rxa-note" data-rxa-running>بنفّذ…</p>' : h), base = lastMessage;
     if (p.ready && auto) m.__full = h;
     if (asks) { followUp = { base: base, pick: pick || null }; input.placeholder = 'اكتب الناقص هنا…'; input.focus(); }
-    m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true); }; });
+    m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true, pick, true); }; });   // owner 2026-12-08: the chosen file continues the booking at once
     m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true, pick, true); }; });
     m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : bk.pick === 'invoice' ? { invoice_id: bk.id } : { appointment_id: bk.id }, true); }; });
     var edit = m.querySelector('[data-rxa-edit]'); if (edit) edit.onclick = function () { input.value = base; input.focus(); };
@@ -190,7 +191,19 @@
   async function run(p, m, ref) {
     m.querySelectorAll('button,input').forEach(function (b) { b.disabled = true; });
     var a;
-    try { a = await rpc(p.action, Object.assign({}, p.payload, { token: uuid(), summary: { bullets: p.bullets, warnings: p.warnings } })); }
+    try {
+      var payload = Object.assign({}, p.payload, { token: uuid(), summary: { bullets: p.bullets, warnings: p.warnings } });
+      /* owner 2026-12-08: no file → «نفّذ» makes it first with the booking screen's own path (patients-create: name + mobile,
+         same rights and phone checks), then the booking is held on that archive file (the server attaches it) and confirmed */
+      if (payload.new_patient) {
+        var made = w.SSMPDDb && w.SSMPDDb.createPatientArchive ? await w.SSMPDDb.createPatientArchive({ full_name: payload.new_patient.full_name, phone: payload.new_patient.phone }) : null;
+        var np = made && (made.patient || made.data || made);
+        if (!np || !np.id) throw new Error((made && made.error) || 'مقدرتش أعمل ملف المريض');
+        payload.booking = Object.assign({}, payload.booking, { patient_id: null, archive_patient_id: np.id }); delete payload.new_patient;
+        p.payload = Object.assign({}, p.payload, { booking: payload.booking, new_patient: undefined });   // a retry does not make a second file
+      }
+      a = await rpc(p.action, payload);
+    }
     catch (e) { if (m.__full) { m.innerHTML = m.__full; m.querySelectorAll('[data-rxa-bk],[data-rxa-alt],[data-rxa-cand]').forEach(function (b) { b.disabled = true; }); } else m.querySelectorAll('button,input').forEach(function (b) { b.disabled = false; }); say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); return; }
     if (m.__full) m.remove();
     a = Object.assign({ summary: { bullets: p.bullets } }, a);
