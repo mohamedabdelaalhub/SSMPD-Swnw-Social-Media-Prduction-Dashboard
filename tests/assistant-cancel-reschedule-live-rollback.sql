@@ -5,7 +5,7 @@
 --   C2 hold_cancel on a real future «booked» appointment → pending, the appointment unchanged («سجّل» changes nothing)
 --   C3 confirm → the real cancel: status cancelled, cancel_reason = the reason
 --   R1 hold_reschedule of another real future booking to a free slot of the same doctor → pending, unchanged; R2 confirm → moved
---   R3 hold_reschedule into a slot that overlaps another booking of the same doctor → refused by the real command (or skipped)
+--   R3 the reception account books another patient on the same doctor (in this transaction); moving onto that slot → refused (no skip)
 --   X1 an «arrived» appointment → refused «المريض وصل خلاص — ده بقى «إلغاء خدمة»» (or skipped)
 begin;
 set local lock_timeout = '5s';
@@ -151,7 +151,7 @@ grant execute on function public.clinic_reception_assistant(uuid, text, jsonb) t
 create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
-declare ws uuid; rec_uid uuid; r jsonb; c jsonb; a1 record; a2 record; ov record; ar record; t timestamptz; mins int; err text;
+declare ws uuid; rec_uid uuid; r jsonb; c jsonb; nb jsonb; a1 record; a2 record; ar record; t timestamptz; t2 timestamptz; other_pat uuid; mins int; err text;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select xr_a.user_id into rec_uid from public.admins xr_a
@@ -214,16 +214,24 @@ begin
           (select starts_at = t and status = 'booked' and source is not distinct from a2.source from clinic_reception.appointments where id = a2.id));
       end if;
     end if;
-    -- R3 overlapping another booking of the same doctor
-    select * into ov from clinic_reception.appointments where workspace_id = ws and provider_id = a2.provider_id and status = 'booked' and id <> a2.id and starts_at > now() + interval '1 hour' order by starts_at limit 1;
-    if ov.id is null then insert into dry values ('R3 overlap refused', 'another booking of the same doctor', 'none — skipped', null);
-    else
-      set local role authenticated;
-      begin r := public.clinic_reception_assistant(ws, 'hold_reschedule', jsonb_build_object('appointment_id', a2.id, 'booking', jsonb_build_object('starts_at', ov.starts_at))); err := 'accepted';
-      exception when others then err := sqlerrm; end;
-      reset role;
-      insert into dry values ('R3 overlap refused', 'refused by the real command', err, err <> 'accepted');
-    end if;
+    -- R3: the real reception account books ANOTHER patient on the same doctor at a free slot (inside this transaction), then moving a2
+    --     onto that slot must be refused by the real command
+    select g into t2 from clinic_reception.availability v, generate_series(v.starts_at, v.ends_at - make_interval(mins => mins), interval '15 minutes') g
+     where v.workspace_id = ws and v.provider_id = a2.provider_id and g > now() + interval '1 hour'
+       and not exists (select 1 from clinic_reception.appointments x where x.provider_id = a2.provider_id and x.status not in ('cancelled','no_show')
+                         and x.starts_at < g + make_interval(mins => mins) and x.ends_at > g)
+     order by g limit 1;
+    select p.id into other_pat from clinic_reception.patients p where p.workspace_id = ws and p.id <> a2.patient_id
+       and not exists (select 1 from clinic_reception.appointments x where x.patient_id = p.id and x.status not in ('cancelled','no_show') and x.starts_at < t2 + make_interval(mins => mins) and x.ends_at > t2)
+     order by p.created_at desc limit 1;
+    if t2 is null or other_pat is null then raise exception 'dry-run R3: no free slot (%) or other patient (%) for the doctor', t2, other_pat; end if;
+    set local role authenticated;
+    nb := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', other_pat, 'provider_id', a2.provider_id, 'service_id', a2.service_id,
+            'starts_at', t2, 'source', 'phone', 'source_evidence', 'patient', 'same_day_ok', true, 'confirm_duplicate', true), gen_random_uuid());
+    begin r := public.clinic_reception_assistant(ws, 'hold_reschedule', jsonb_build_object('appointment_id', a2.id, 'booking', jsonb_build_object('starts_at', t2))); err := 'accepted';
+    exception when others then err := sqlerrm; end;
+    reset role;
+    insert into dry values ('R3 overlap refused', 'refused by the real command', 'booked ' || coalesce(nb->>'id', '?') || ' at the slot → ' || err, nb->>'id' is not null and err <> 'accepted');
   end if;
   -- X1 arrived
   select * into ar from clinic_reception.appointments where workspace_id = ws and status = 'arrived' order by starts_at desc limit 1;
