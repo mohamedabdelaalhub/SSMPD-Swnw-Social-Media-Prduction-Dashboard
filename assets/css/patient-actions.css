@@ -121,3 +121,6 @@
 .pa-rest-x{width:34px;height:34px;border-radius:50%;border:1px solid #E4E7EC;background:#fff;cursor:pointer;flex:none}
 .pa-rest-none{margin:0;color:#667085;font-size:12px;flex:1 1 100%}
 .pa-rest-menu .pa-small[hidden]{display:none}
+/* «ملف أرشيف من غير تليفون» (2026-12-08): the mobile before «حجز / تسجيل» */
+.pa-phone{display:grid;gap:6px;margin:0 0 10px;padding:10px;border-radius:10px;background:#FFF4EE;border:1px solid #F7C9B3;font-size:13px;color:#16212E}
+.pa-phone input{width:100%;min-height:40px;padding:6px 10px;border:1px solid #dce3eb;border-radius:8px;font:inherit;text-align:left}

@@ -417,3 +417,10 @@
 .rx-tl-name{flex-wrap:wrap;row-gap:2px;min-width:0;max-width:100%;border-radius:18px}
 .rx-tl-name .rx-tl-pn{flex:0 1 auto;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
 .rx-tl-name .rx-disc-tag{white-space:normal;max-width:100%;margin-inline-start:0}
+/* «ملف أرشيف من غير تليفون» (2026-12-08): the mobile asked in the same step, full width under the file */
+.rx-archive-phone{display:grid;align-content:start;gap:8px;padding:10px;border-radius:10px;background:#FFF4EE;border:1px solid #F7C9B3}
+.rx-archive-phone label{display:grid;gap:6px;font-size:13px;color:#16212E}
+.rx-archive-phone input{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--c-border,#dce3eb);border-radius:8px;font:inherit;text-align:left}
+.rx-archive-phone-row{display:flex;gap:8px;flex-wrap:wrap}
+.rx-archive-phone-err{margin:0;color:#D0402A;font-size:13px}
+.rx-archive-phone-who{margin:0;font-size:14px}.rx-archive-phone-row .btn{min-height:40px}

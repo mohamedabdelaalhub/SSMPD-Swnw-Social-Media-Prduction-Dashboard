@@ -142,9 +142,14 @@ function chooser(m,id){var box=d.querySelector('[data-pa-box]');if(!box)return;
 /* a patient from the archive with no booking on the day shown: only «حجز / تسجيل» (same path as «ملفات المرضى» → «اختيار نفس الملف») */
 function renderPatient(p){var box=sheet().querySelector('[data-pa-box]'),ok=can('book')&&live();
  box.innerHTML=head(p.full_name,[p.patient_code?'ملف '+p.patient_code:'',p.phone||''].filter(Boolean).join(' · '))+'<div class="pa-b"><div class="pa-facts"><span class="pa-f pa-f-neutral">مفيش حجز في اليوم المعروض</span></div>'+
+  (ok&&!String(p.phone||'').replace(/\D/g,'')?'<label class="pa-phone">الملف ده مالوش تليفون — اكتب رقم موبايل المريض (هيتسجّل في الاستقبال بس)<input type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="off" placeholder="01xxxxxxxxx" data-pa-phone aria-label="رقم موبايل المريض"></label>':'')+
   (ok?'<div class="pa-acts"><button type="button" class="pa-act" data-pa-bookp><span class="pa-ic">'+svg('book')+'</span><b>حجز / تسجيل</b><small>حجز جديد على نفس الملف — من غير ملف مكرر</small></button></div>':'<p class="pa-note">الحجز من الاستقبال.</p>')+'</div>';
  box.querySelector('[data-pa-close]').onclick=close;
- var b=box.querySelector('[data-pa-bookp]');if(b)b.onclick=function(){var c=ctx();if(!c)return;b.disabled=true;
+ var b=box.querySelector('[data-pa-bookp]');if(b)b.onclick=function(){var c=ctx();if(!c)return;
+  /* a file with no phone (2026-12-08): the mobile goes on the reception's copy only (patient_attach {phone}, mig 20261208140000) */
+  var ph=box.querySelector('[data-pa-phone]');if(ph){var dg=String(ph.value||'').replace(/[٠-٩]/g,function(n){return '٠١٢٣٤٥٦٧٨٩'.indexOf(n);}).replace(/\D/g,'').replace(/^0020/,'0').replace(/^20(?=1\d{9}$)/,'0');
+   if(!/^01[0125]\d{8}$/.test(dg)){toast('اكتب رقم موبايل صحيح (01xxxxxxxxx).','error');ph.focus();return;}(w.SSMPDAttachPhones=w.SSMPDAttachPhones||{})[p.id]=dg;}
+  b.disabled=true;
   var known=(c.data.patients||[]).find(function(x){return x.archive_patient_id===p.id||x.id===p.id;});
   Promise.resolve(known?known.id:c.command('patient_attach',{patient_id:p.id},crypto.randomUUID()).then(function(linked){return Promise.resolve(c.load&&c.load()).then(function(){return linked.id;});}))
    .then(function(pid){close();(ctx()||c).book(pid);smartBooking(pid);}).catch(function(e){b.disabled=false;toast((e&&e.message)||'تعذر فتح الحجز','error');});};

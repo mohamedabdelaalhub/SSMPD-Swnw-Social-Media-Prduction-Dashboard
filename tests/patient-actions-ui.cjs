@@ -17,7 +17,7 @@ async function open(browser,width,role){
   window.SSMPDToast={show:(m,k)=>window.calls.push(['toast',m,k||''])};
   window.SSMPDAuth={currentAdmin:{id:'u1',role}};window.SSMPDRoles={rolesOf:()=>[role],hasRole:(a,r)=>r===role,hasAnyRole:(a,l)=>l.includes(role),canSeeTab:()=>true};
   window.SSMPDDb={client:{rpc:async name=>name==='clinic_reception_journey_hub_snapshot'?{data:JSON.parse(JSON.stringify(model)),error:null}:{data:null,error:null}},
-   receptionDirectory:async(ws,term)=>{window.calls.push(['directory',ws,term]);return /قديمة|0109/.test(term)?[{id:'arch1',full_name:'سلمى قديمة',patient_code:'F900',phone:'0109'}]:[];}};
+   receptionDirectory:async(ws,term)=>{window.calls.push(['directory',ws,term]);return /قديمة|0109/.test(term)?[{id:'arch1',full_name:'سلمى قديمة',patient_code:'F900',phone:'0109'}]:/بدون/.test(term)?[{id:'arch2',full_name:'سلمى بدون تليفون',patient_code:'F901',phone:null}]:[];}};
   window.SSMPDReceptionLook={_state:{}};window.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};
   /* package check: the real canUse needs the whole visit/invoice model; here: «patient 1 has a usable package» */
   window.SSMPDLegacyPackage={canUse:a=>!!a&&a.id==='1',openUse:()=>true};
@@ -63,6 +63,15 @@ const noOverflow=async(page,m)=>assert(await page.evaluate(()=>document.document
    const cs=await calls(page);assert.deepEqual(cs.find(c=>c[0]==='command'),['command','patient_attach','{"patient_id":"arch1"}']);assert.deepEqual(cs.find(c=>c[0]==='book'),['book','p900']);}
   else assert.equal(await page.locator('[data-pa-bookp]').count(),0,'nursing: no booking '+tag);
   await page.evaluate(()=>window.SSMPDPatientActions.close());await q.fill('');
+  // an archive file with NO phone (2026-12-08): «حجز / تسجيل» asks the mobile first; it rides on patient_attach (reception copy only)
+  if(staff){await q.pressSequentially('بدون');await page.waitForSelector('[data-pa-arch]');await page.locator('[data-pa-arch]').first().click();await page.waitForSelector('[data-pa-phone]');
+   assert.match(await page.locator('.pa-phone').innerText(),/الملف ده مالوش تليفون — اكتب رقم موبايل المريض/);
+   await reset(page);await page.locator('[data-pa-bookp]').click();await page.waitForFunction(()=>window.calls.some(c=>c[0]==='toast'));
+   assert(!(await calls(page)).some(c=>c[0]==='command'),'no attach without a mobile '+tag);assert.match((await calls(page)).find(c=>c[0]==='toast')[1],/اكتب رقم موبايل صحيح/);
+   await page.fill('[data-pa-phone]','01099999990');await reset(page);await page.locator('[data-pa-bookp]').click();await page.waitForFunction(()=>window.calls.some(c=>c[0]==='book'));
+   assert.deepEqual((await calls(page)).find(c=>c[0]==='command'),['command','patient_attach','{"patient_id":"arch2"}']);
+   assert.equal(await page.evaluate(()=>(window.SSMPDAttachPhones||{}).arch2),'01099999990','the mobile is registered for db.js (patient_attach {phone})');
+   await page.evaluate(()=>window.SSMPDPatientActions.close());await q.fill('');}
   // 2) a booked patient, opened by tapping the card
   await openFor(page,'2',true);
   assert.match(await page.locator('[data-pa] .pa-h').innerText(),/خالد محمود/);assert(await page.locator('[data-pa] .pa-x').isVisible(),'✕ visible');
