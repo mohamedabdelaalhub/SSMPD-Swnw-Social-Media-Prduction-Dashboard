@@ -13,6 +13,8 @@ export type Extract = {
   doctor: string | null; department: string | null; service: string | null;
   day: string | null; time: string | null;
   source: string | null; payment_method: string | null; amount_said: number | null;
+  // «فيزيتا شامل» (owner report 2026-12-08): the staff said «شامل» about Vezeeta — the 40% «فيزيتا شامل» discount of the booking screen
+  vezeeta_inclusive?: boolean | null;
   // cancel / reschedule (owner 2026-12-08): the booking meant (old_day / old_time for a reschedule; day / time for a cancel), the reason,
   // and the booking the member picked from a list (never from the model)
   old_day?: string | null; old_time?: string | null; reason?: string | null; appointment_id?: string | null;
@@ -46,7 +48,7 @@ const SOURCE_AR: Record<string, string> = { facebook: "فيسبوك", instagram:
 
 export const EXTRACT_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["intent", "patient_name", "patient_phone", "patient_file", "doctor", "department", "service", "day", "time", "source", "payment_method", "amount_said", "old_day", "old_time", "reason", "error_kind", "refund_from", "paid_by_name", "fee_on", "reference"],
+  required: ["intent", "patient_name", "patient_phone", "patient_file", "doctor", "department", "service", "day", "time", "source", "payment_method", "amount_said", "old_day", "old_time", "reason", "error_kind", "refund_from", "paid_by_name", "fee_on", "reference", "vezeeta_inclusive"],
   properties: {
     intent: { type: "string", enum: ["book", "collect", "cancel", "reschedule", "report_error", "void_service", "refund", "unknown"] },
     patient_name: { type: ["string", "null"] }, patient_phone: { type: ["string", "null"] }, patient_file: { type: ["string", "null"] },
@@ -63,8 +65,17 @@ export const EXTRACT_SCHEMA = {
     paid_by_name: { type: ["string", "null"], description: "refund only: who handed the money, as said; «أنا» / not said = null" },
     fee_on: { type: ["string", "null"], description: "refund only: the doctor's fee on whom, as said (على المركز / على الدكتور)" },
     reference: { type: ["string", "null"], description: "refund only: the InstaPay / bank transfer number, as said" },
+    vezeeta_inclusive: { type: ["boolean", "null"], description: "true only when the staff said «شامل» about Vezeeta («فيزيتا شامل»); otherwise null" },
   },
 };
+
+// a follow-up typed while a request is open in the chat keeps that request (owner report 2026-12-08: «مازن جي من فيزيتا شامل» after the
+// time buttons got the general help text): the page sends the draft's kind; a follow-up the model could not place stays that request
+const DRAFT_KINDS = ["book", "collect", "cancel", "reschedule", "report_error", "void_service", "refund"];
+export function withDraft(ex: Extract, draftIntent?: unknown): Extract {
+  const k = String(draftIntent || "");
+  return ex.intent === "unknown" && DRAFT_KINDS.includes(k) ? { ...ex, intent: k as Extract["intent"] } : ex;
+}
 
 export const SYSTEM = [
   "أنت بتقرأ جملة موظف استقبال في مركز عيادات وبتطلّع منها الحقول بس — مش بتقرر ولا بتحجز ولا بتحصّل.",
@@ -76,6 +87,9 @@ export const SYSTEM = [
   "اكتب كل حقل زي ما الموظف قاله بالظبط. أي حاجة ماتقالتش = null. ممنوع تخمّن اسم أو دكتور أو سعر أو ميعاد.",
   "الأرقام اللي على شكل [PHONE_1] أو [FILE_1] حطها زي ما هي في patient_phone / patient_file.",
   "الوقت بصيغة 24 ساعة: «5 العصر/المغرب/بالليل» = 17:00، «10 الصبح» = 10:00، «5» لوحدها في مركز عيادات = 17:00.",
+  "لو الجملة فيها « — »: اللي قبلها طلب لسه ما خلصش، واللي بعدها تكملة لنفس الطلب من الموظف (مش طلب جديد): خلّي الـintent وكل الحقول اللي قبلها زي ما هي، وحدّث بس اللي التكملة قالته (المصدر، الميعاد، الخدمة، الدفع…). لو التكملة قالت ميعاد جديد هو اللي يتحسب.",
+  "اسم في أول التكملة من غير أي فعل حجز (زي «مازن جي من فيزيتا» أو «يا مازن …») ده اسم الموظف أو حد بيتكلم معاه — تجاهله، ماتحطهوش اسم المريض. «جي من X» / «جاي من X» = المصدر X.",
+  "«فيزيتا شامل» أو «شامل» مع فيزيتا: source = «فيزيتا» و vezeeta_inclusive = true.",
 ].join("\n");
 
 export function fold(v: unknown): string {
@@ -315,10 +329,17 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
     }
   }
   if (prov) b.splice(1, 0, { label: "الدكتور", value: prov.name });
-  const source = wordMap(ex.source, SOURCES);
+  const vzIncl = ex.vezeeta_inclusive === true;
+  const source = wordMap(ex.source, SOURCES) || (vzIncl ? "vezeeta" : null);
   if (!source) { missing.push("source"); b.push({ label: "المصدر", value: "اكتب مصدر الحجز (فيسبوك، تليفون، فيزيتا…)" }); }
   else if (source === "doctor_referral") { missing.push("source"); b.push({ label: "المصدر", value: "تحويل من دكتور — اختار الدكتور المحوِّل من «حجز موعد»" }); }
   else b.push({ label: "المصدر", value: SOURCE_AR[source] || source });
+  // «فيزيتا شامل» (owner report 2026-12-08): the booking screen's 40% discount needs the Vezeeta SMS pasted — the assistant does not
+  // apply it; it says where (the booking itself, after it is made) so nothing is guessed
+  if (vzIncl && source === "vezeeta") {
+    b.push({ label: "الخصم", value: `فيزيتا شامل ${ltr("40%")} — بيتسجّل من الحجز نفسه برسالة فيزيتا` });
+    warnings.push(`خصم «فيزيتا شامل» (${ltr("40%")}) ما بيتسجّلش من هنا: بعد الحجز افتح «⋯» ← «تعديل الحجز» ← «خصم» ← «فيزيتا شامل» والصق رسالة فيزيتا (SMS).`);
+  }
   const method = wordMap(ex.payment_method, METHODS);
   b.push({ label: "الدفع", value: METHOD_AR[method || "cash"], assumed: !method });
   if (olds.length) { const sum = olds.reduce((s, i) => s + Number(i.due), 0); warnings.unshift(`عند ${pat.name} ${olds.length > 1 ? olds.length + " فواتير مفتوحة" : "فاتورة قديمة مفتوحة"} بـ${money(sum)}.`); }
