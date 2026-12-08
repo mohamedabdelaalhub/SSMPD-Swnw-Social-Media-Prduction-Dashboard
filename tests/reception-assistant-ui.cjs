@@ -44,8 +44,8 @@ await db.exec('reset role');await db.exec("do $$ begin if to_regprocedure('publi
   const tag=(role==='super_admin'?'super ':'reception ')+width;
   const fab=page.locator('[data-rxa-fab]');await page.waitForTimeout(500);
   await fab.waitFor();assert.match(await fab.textContent(),/مساعد الاستقبال/);
-  // not on other tabs
-  await page.evaluate(()=>window.__go('human_resources'));await page.waitForTimeout(100);assert(await fab.isHidden(),'hidden on other tabs '+tag);
+  // on every tab (owner 2026-12-08 «خلي زرار المساعد يظهر في كل الشاشات» — it used to hide on the others; tests/assistant-button-everywhere-ui.cjs walks them all)
+  await page.evaluate(()=>window.__go('human_resources'));await page.waitForTimeout(100);assert(await fab.isVisible(),'shown on other tabs too '+tag);
   await page.evaluate(()=>window.__go('reception_services'));await page.waitForTimeout(100);
   await fab.click();await page.waitForSelector(P,{state:'visible'});
   await page.waitForFunction(()=>/مثلاً/.test(document.querySelector('[data-rxa-log]').textContent));
