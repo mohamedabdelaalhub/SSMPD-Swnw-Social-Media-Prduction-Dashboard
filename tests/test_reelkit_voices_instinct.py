@@ -26,7 +26,7 @@ def gateway(answers):
 
 class InstinctTests(unittest.TestCase):
     def setUp(self):
-        V._instinct_tried.clear(); V.JOBS.clear(); V.JOBS_FILE = None; V.VO.update(engine="instinct", voice="auto", energy="moderate", notes="", timeout=1800, interval=20)
+        V._instinct_tried.clear(); V.JOBS.clear(); V.JOBS_FILE = None; V.VO.update(engine="instinct", voice="auto", energy="moderate", notes="", timeout=3600, interval=20, wait=3600)  # wait = timeout: the blocking mode
         self.el = []
         V.speak_direct = lambda voice, text, out: (self.el.append(("direct", voice)) or None)
         V.speak_gateway = lambda voice, text, out: (self.el.append(("gateway", voice)) or {"chars": list(text), "start": [0] * len(text), "end": [0] * len(text), "source": "el"})
@@ -54,8 +54,8 @@ class InstinctTests(unittest.TestCase):
     def test_timeout_falls_back_to_elevenlabs(self):
         r, calls, c = self.run_speak([])  # always "sent"
         self.assertEqual(r["source"], "el"); self.assertEqual(self.el, [("direct", "narrator"), ("gateway", "narrator")])
-        self.assertGreaterEqual(c.t, 1800); self.assertLessEqual(c.t, 1820)
-        self.assertEqual(len([x for x in calls if x[0] == "vo_fetch"]), 90)
+        self.assertGreaterEqual(c.t, 3600); self.assertLessEqual(c.t, 3620)  # owner 2026-12-08: 60 min, not 30
+        self.assertEqual(len([x for x in calls if x[0] == "vo_fetch"]), 180)
 
     def test_server_timeout_or_failure_falls_back_at_once(self):
         for st in ("timeout", "failed"):
@@ -89,7 +89,7 @@ class InstinctTests(unittest.TestCase):
         d = tempfile.mkdtemp(); V.load_jobs(os.path.join(d, "vo_jobs.json"))
         http, calls = gateway([])
         job = V.submit_instinct("سُونُو معاك.", http)
-        self.assertEqual(json.load(open(os.path.join(d, "vo_jobs.json"))), {V._key("سُونُو معاك."): job})
+        self.assertEqual(json.load(open(os.path.join(d, "vo_jobs.json"))), {V._key("سُونُو معاك."): {"job_id": job, "asked_at": V.JOBS[V._key("سُونُو معاك.")]["asked_at"]}})
         self.assertEqual(V.submit_instinct("سُونُو معاك.", http), job); self.assertEqual(len(calls), 1, "asked once")
         r, calls2, _ = self.run_speak([(200, "audio/mpeg", None)])
         self.assertEqual([c[0] for c in calls2], ["vo_fetch"], "the build fetches the early job, no second submit")
@@ -113,6 +113,105 @@ class InstinctTests(unittest.TestCase):
         text = "واحد.\n\nاتنين."
         a = V.align_to_audio(text, 4.0, [])
         self.assertAlmostEqual(a["start"][0], 0.0, places=3); self.assertAlmostEqual(a["end"][-1], 4.0, places=3)
+
+
+JOB = "11111111-1111-4111-8111-111111111111"
+
+
+class AsyncWaitTests(unittest.TestCase):
+    """Owner 2026-12-08: the fallback waits 60 min from the request, but a run only polls a few minutes (VO["wait"]); a voice that
+    is still coming raises VoPending (no ElevenLabs) and the next run resumes the same job from vo_jobs.json (id + asked_at).
+    Fake clock: t = 0 is "now"; asked_at = -N*60 means the job was asked for N minutes ago by an earlier run."""
+    def setUp(self):
+        V._instinct_tried.clear(); V.JOBS.clear(); V.JOBS_FILE = None
+        V.VO.update(engine="instinct", voice="auto", energy="moderate", notes="", timeout=3600, interval=20, wait=300)
+        self.el = []
+        self._saved = (V.speak_direct, V.speak_gateway, V.instinct_timing)
+        V.speak_direct = lambda voice, text, out: (self.el.append(("direct", voice)) or None)
+        V.speak_gateway = lambda voice, text, out: (self.el.append(("gateway", voice)) or {"chars": list(text), "start": [0] * len(text), "end": [0] * len(text), "source": "el"})
+        V.instinct_timing = lambda text, mp3: {"chars": list(text), "start": [0] * len(text), "end": [1] * len(text), "source": "instinct"}
+        self.out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "vo_test_async.mp3")
+        self.text = "سُونُو معاك."
+
+    def tearDown(self):
+        V.speak_direct, V.speak_gateway, V.instinct_timing = self._saved
+
+    def asked(self, minutes_ago, legacy=False):
+        """an earlier run already asked for this text (vo_jobs.json restored from the request's vo_wait)"""
+        V.JOBS[V._key(self.text)] = JOB if legacy else {"job_id": JOB, "asked_at": -minutes_ago * 60.0}
+
+    def run_speak(self, answers):
+        http, calls = gateway(answers); c = Clock()
+        real = V.speak_instinct
+        V.speak_instinct = lambda t, o: real(t, o, http=http, sleep=c.sleep, clock=c.time)
+        try: return V.speak("narrator", self.text, self.out), calls, c
+        finally: V.speak_instinct = real
+
+    def test_pending_at_10_min_waits_without_fallback(self):
+        self.asked(10)
+        with self.assertRaises(V.VoPending) as e:
+            self.run_speak([])  # always "sent"
+        self.assertEqual(self.el, [], "no ElevenLabs call while Instinct still has time")
+        self.assertEqual(e.exception.job_id, JOB); self.assertEqual(e.exception.asked_at, -600.0)
+        self.assertEqual(e.exception.waited, 300, "this run polled VO['wait'] = 5 min, not the whole hour")
+        self.assertEqual(V.JOBS[V._key(self.text)]["job_id"], JOB, "the job is kept for the next run")
+
+    def test_new_request_pending_after_the_short_wait(self):
+        with self.assertRaises(V.VoPending) as e:
+            self.run_speak([])
+        self.assertEqual(self.el, []); self.assertEqual(e.exception.asked_at, 0.0); self.assertEqual(e.exception.waited, 300)
+
+    def test_done_at_40_min_uses_the_instinct_take(self):
+        self.asked(40)
+        r, calls, c = self.run_speak([(200, "application/json", {"ok": True, "status": "sent"}), (200, "audio/mpeg", None)])
+        self.assertEqual(r["source"], "instinct"); self.assertEqual(self.el, [])
+        self.assertEqual([x[0] for x in calls], ["vo_fetch", "vo_fetch"], "resumed: no second vo_submit")
+        self.assertEqual(c.t, 40)
+
+    def test_still_pending_at_61_min_falls_back_to_elevenlabs(self):
+        self.asked(61)
+        r, calls, _ = self.run_speak([])
+        self.assertEqual(r["source"], "el"); self.assertEqual(self.el, [("direct", "narrator"), ("gateway", "narrator")])
+        self.assertNotIn(V._key(self.text), V.JOBS, "the expired job is dropped")
+
+    def test_resume_at_70_min_falls_back_at_once(self):
+        # the design queue's stuck rule (status working, updated_at older than 2 h) can only bring a request back after more than
+        # 60 min: it never meets a job that still has time, and falls back right away (no extra wait).
+        self.asked(70)
+        r, calls, c = self.run_speak([])
+        self.assertEqual(r["source"], "el"); self.assertEqual(calls, []); self.assertEqual(c.t, 0)
+
+    def test_58_min_polls_until_60_then_falls_back_not_pending(self):
+        self.asked(58)
+        r, calls, c = self.run_speak([])
+        self.assertEqual(r["source"], "el"); self.assertEqual(c.t, 120)
+        self.assertEqual(len([x for x in calls if x[0] == "vo_fetch"]), 6)
+
+    def test_server_timeout_falls_back_at_once(self):
+        self.asked(20)
+        r, _, c = self.run_speak([(200, "application/json", {"ok": True, "status": "timeout"})])
+        self.assertEqual(r["source"], "el"); self.assertEqual(c.t, 20)
+
+    def test_old_vo_jobs_file_without_asked_at(self):
+        self.asked(0, legacy=True)
+        with self.assertRaises(V.VoPending) as e:
+            self.run_speak([])
+        self.assertEqual(e.exception.job_id, JOB); self.assertEqual(self.el, [])
+
+    def test_regenerate_after_pending_never_waits_twice(self):
+        self.asked(10)
+        with self.assertRaises(V.VoPending):
+            self.run_speak([])
+        r, calls, _ = self.run_speak([])  # same process, same text again -> ElevenLabs, as before
+        self.assertEqual(calls, []); self.assertEqual(r["source"], "el")
+
+    def test_defaults(self):
+        import importlib
+        os.environ.pop("RK_VO_WAIT", None); m = importlib.reload(V)
+        self.assertEqual(m.VO["timeout"], 3600); self.assertEqual(m.VO["wait"], 300)
+        os.environ["RK_VO_WAIT"] = "3600"
+        try: self.assertEqual(importlib.reload(V).VO["wait"], 3600)
+        finally: os.environ.pop("RK_VO_WAIT", None); importlib.reload(V)
 
 
 if __name__ == "__main__":

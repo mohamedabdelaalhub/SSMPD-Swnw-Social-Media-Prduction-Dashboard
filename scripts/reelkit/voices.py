@@ -41,8 +41,8 @@ def speak(voice, text, out_mp3):
     Narrator: Instinct human voice-over first (VO below), once per text; then ElevenLabs as before.
     Others: direct ElevenLabs first (secret injected by the proxy); if that fails, the gateway."""
     if voice == "narrator" and VO["engine"] == "instinct" and text not in _instinct_tried:
-        _instinct_tried.add(text)  # a regenerate (speech check) of the same text goes to ElevenLabs: never wait 30 min twice
-        r = speak_instinct(text, out_mp3)
+        _instinct_tried.add(text)  # a regenerate (speech check) of the same text goes to ElevenLabs: never wait 60 min twice
+        r = speak_instinct(text, out_mp3)  # may raise VoPending (the voice is still coming: no fallback in this run)
         if r: return r
         print("Instinct narrator unavailable -> ElevenLabs op=tts fallback")
     r = speak_direct(voice, text, out_mp3)
@@ -52,12 +52,28 @@ def speak(voice, text, out_mp3):
 # The gateway queues the script (?op=vo_submit) for the voice-over worker on swnw-vps, which e-mails Instinct and stores
 # the MP3 (?op=vo_fetch). voice "auto" alternates male/female reel by reel. Storyboard meta.vo overrides these
 # (e.g. {"energy": "energetic"}); RK_NARRATOR=elevenlabs switches Instinct off for a run.
+# Owner 2026-12-08: Instinct often needs 25-30 min or more, so the fallback waits 60 min ("timeout", counted from the request).
+# A run does not sit through the 60 min: it polls for "wait" seconds (RK_VO_WAIT, default 5 min), then raises VoPending —
+# build.py saves OUT/vo_wait.json and exits 75 — and the next run resumes the SAME job (OUT/vo_jobs.json keeps id + asked_at).
+# Only a job with no mp3 60 min after it was asked for (or timeout/failed/refused) falls back to ElevenLabs.
+# RK_VO_WAIT=3600 = the old blocking behaviour (wait the whole 60 min in one run).
 VO = {"engine": os.environ.get("RK_NARRATOR", "instinct"), "voice": "auto", "energy": "moderate", "notes": "",
-      "timeout": 30 * 60, "interval": 20}
+      "timeout": 60 * 60, "interval": 20, "wait": int(os.environ.get("RK_VO_WAIT") or 5 * 60)}
 _instinct_tried = set()
-JOBS = {}  # sha1(narrator text) -> Instinct job id (OUT/vo_jobs.json: `build.py --vo-submit` asks early, the build reuses it)
+JOBS = {}  # sha1(narrator text) -> {"job_id", "asked_at" (epoch s)} (OUT/vo_jobs.json: `build.py --vo-submit` asks early, the build
+           # and the next run reuse it). An old file with a bare job id string still works (asked_at unknown: the server's 60 min decide).
 JOBS_FILE = None
+
+class VoPending(Exception):
+    """The Instinct take is not ready yet and the 60 minutes are not over: leave the item waiting, no fallback, resume next run."""
+    def __init__(self, job_id, asked_at, waited):
+        super().__init__(job_id); self.job_id, self.asked_at, self.waited = job_id, asked_at, waited
+
 def _key(text): return __import__("hashlib").sha1(text.encode()).hexdigest()
+def job_entry(v):
+    """vo_jobs.json value (new dict or old bare id) -> (job_id, asked_at or None)."""
+    if isinstance(v, dict): return v.get("job_id"), v.get("asked_at")
+    return (v or None), None
 def load_jobs(path):
     global JOBS_FILE; JOBS_FILE = path
     try: JOBS.update(json.load(open(path)))
@@ -65,14 +81,15 @@ def load_jobs(path):
 def _save_jobs():
     if JOBS_FILE: json.dump(JOBS, open(JOBS_FILE, "w"), indent=1)
 
-def submit_instinct(text, http=None):
-    """-> job id (reused if this exact text was already asked for), or None."""
-    http = http or _gw
-    if JOBS.get(_key(text)): return JOBS[_key(text)]
+def submit_instinct(text, http=None, clock=None):
+    """-> job id (reused if this exact text was already asked for), or None. Saves {job_id, asked_at} in OUT/vo_jobs.json."""
+    http = http or _gw; clock = clock or __import__("time").time
+    job, _ = job_entry(JOBS.get(_key(text)))
+    if job: return job
     code, _, d = http("vo_submit", "", {"script": text, "voice": VO["voice"], "energy": VO["energy"], "notes": VO["notes"] or None})
     if code != 200 or not d or not d.get("ok"):
         print("Instinct vo_submit refused:", (d or {}).get("error") or code); return None
-    JOBS[_key(text)] = d["job_id"]; _save_jobs(); return d["job_id"]
+    JOBS[_key(text)] = {"job_id": d["job_id"], "asked_at": clock()}; _save_jobs(); return d["job_id"]
 
 def vo_status(job, http=None):
     """-> {status, voice, clips:[{url, source, kind?, id?}]} — clips = Instinct's suggested shots (optional ideas)."""
@@ -103,13 +120,20 @@ def _gw(op, query="", body=None, out_path=None):
             if os.path.exists(f): os.remove(f)
 
 def speak_instinct(text, out_mp3, http=None, sleep=None, clock=None):
-    """Instinct take for the narrator -> timing dict, or None (timeout 30 min / refused / error) so the caller falls back."""
+    """Instinct take for the narrator -> timing dict, or None (no mp3 60 min after the request / refused / error) so the caller
+    falls back. Raises VoPending when this run's wait (VO["wait"]) is over but the 60 min are not: no fallback, resume next run."""
     http = http or _gw; sleep = sleep or __import__("time").sleep; clock = clock or __import__("time").time
     try:
-        job = submit_instinct(text, http)
+        job = submit_instinct(text, http, clock)
         if not job: return None
-        t0 = clock(); print("Instinct job", job, "voice", VO["voice"], "energy", VO["energy"])
-        while clock() - t0 < VO["timeout"]:
+        t0 = clock(); asked = job_entry(JOBS.get(_key(text)))[1]
+        if asked is None: asked = t0  # old vo_jobs.json without asked_at: the server's own 60 min still answer "timeout"
+        print("Instinct job", job, "voice", VO["voice"], "energy", VO["energy"], "asked", int((t0 - asked) // 60), "min ago")
+        while clock() - asked < VO["timeout"]:
+            if clock() - t0 >= VO["wait"]:
+                print("Instinct job", job, "still coming after", int((clock() - asked) // 60), "min: VO pending, no fallback before",
+                      VO["timeout"] // 60, "min")
+                raise VoPending(job, asked, int(clock() - t0))
             sleep(VO["interval"])
             code, ctype, d = http("vo_fetch", "&job_id=" + job, {}, out_mp3)
             if code == 200 and ctype.startswith("audio/"):
@@ -121,7 +145,10 @@ def speak_instinct(text, out_mp3, http=None, sleep=None, clock=None):
                 print("Instinct job", job, st or code, (d or {}).get("error") or "")
                 if st == "timeout": JOBS.pop(_key(text), None); _save_jobs()  # a later run asks again
                 return None
-        print("Instinct job", job, "no voice within", VO["timeout"] // 60, "min"); return None
+        print("Instinct job", job, "no voice within", VO["timeout"] // 60, "min")
+        JOBS.pop(_key(text), None); _save_jobs(); return None
+    except VoPending:
+        raise
     except Exception as e:
         print("Instinct error:", type(e).__name__); return None
 
