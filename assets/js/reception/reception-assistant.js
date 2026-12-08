@@ -86,7 +86,8 @@
         can = await rpc('can', {});
         var ex = [can.book ? '«احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»' : null, can.collect ? '«حصّل من منى تجربة كاش»' : null,
           can.cancel ? '«ألغي حجز منى تجربة بكرة عشان اعتذرت»' : null, can.reschedule ? '«أجّل حجز منى تجربة بكرة للساعة 6»' : null,
-          can.report ? '«في غلطة في سعر منى تجربة النهارده — خصم النقابة ناقص»' : null, can['void'] ? '«ألغي خدمة الصبغة من زيارة منى تجربة — ما اتعملتش»' : null].filter(Boolean);
+          can.report ? '«في غلطة في سعر منى تجربة النهارده — خصم النقابة ناقص»' : null, can['void'] ? '«ألغي خدمة الصبغة من زيارة منى تجربة — ما اتعملتش»' : null,
+          can.refund ? '«منى تجربة أخدت 200 جنيه النهارده الساعة 3 من درج ورديتي — شكوى من الخدمة، الأتعاب على المركز»' : null].filter(Boolean);
         say('bot', ex.length ? '<p class="rxa-note">مثلاً: ' + ex.map(esc).join(' أو ') + '</p>' : '<p class="rxa-note">حسابك مالوش صلاحية الحجز ولا التحصيل في الاستقبال.</p>');
         await loadPending();
         budget();
@@ -141,7 +142,7 @@
     var m = say('bot', h), base = lastMessage;
     m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true); }; });
     m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true); }; });
-    m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : { appointment_id: bk.id }); }; });
+    m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : bk.pick === 'invoice' ? { invoice_id: bk.id } : { appointment_id: bk.id }); }; });
     var edit = m.querySelector('[data-rxa-edit]'); if (edit) edit.onclick = function () { input.value = base; input.focus(); };
     var hold = m.querySelector('[data-rxa-hold]');
     if (hold) hold.onclick = async function () {
@@ -161,11 +162,12 @@
     var me = admin() || {}, bullets = (a.summary && a.summary.bullets) || [];
     var box = say('bot', ''); box.classList.add('rxa-card-wrap');
     function render() {
-      var isBook = a.kind === 'book', isChange = a.kind === 'cancel' || a.kind === 'reschedule' || a.kind === 'report' || a.kind === 'void';
+      var isBook = a.kind === 'book', isChange = a.kind === 'cancel' || a.kind === 'reschedule' || a.kind === 'report' || a.kind === 'void' || a.kind === 'refund';
       /* owner 2026-12-08: report / void — a report goes to the accounts and waits for the financial manager (said plainly) */
       var toAccounts = a.kind === 'report' || (a.kind === 'void' && a.mode === 'report');
-      var OKL = { book: 'أكّد الحجز', collect: 'أكّد التحصيل', cancel: 'أكّد الإلغاء', reschedule: 'أكّد التعديل', report: 'ابعت البلاغ', void: toAccounts ? 'ابعت طلب الإلغاء' : 'أكّد إلغاء الخدمة' },
-        DONE = { book: 'حجز مؤكد', collect: 'تم التحصيل', cancel: 'الحجز اتلغى', reschedule: 'الميعاد اتغيّر', report: 'البلاغ اتبعت للحسابات — مستني الاعتماد', void: toAccounts ? 'طلب الإلغاء اتبعت للحسابات — مستني الاعتماد' : 'الخدمة اتلغت' };
+      /* owner 2026-12-08: refund — the screen's «ابعت للاعتماد»: an ordinary credit-note request for the financial manager */
+      var OKL = { book: 'أكّد الحجز', collect: 'أكّد التحصيل', cancel: 'أكّد الإلغاء', reschedule: 'أكّد التعديل', report: 'ابعت البلاغ', void: toAccounts ? 'ابعت طلب الإلغاء' : 'أكّد إلغاء الخدمة', refund: 'ابعت الاسترداد للاعتماد' },
+        DONE = { book: 'حجز مؤكد', collect: 'تم التحصيل', cancel: 'الحجز اتلغى', reschedule: 'الميعاد اتغيّر', report: 'البلاغ اتبعت للحسابات — مستني الاعتماد', void: toAccounts ? 'طلب الإلغاء اتبعت للحسابات — مستني الاعتماد' : 'الخدمة اتلغت', refund: 'الاسترداد اتبعت للاعتماد — مستني المدير المالي' };
       if (a.state === 'pending') {
         box.innerHTML = '<div class="rxa-pend" data-rxa-pending="' + esc(a.id) + '"><p class="rxa-row"><span class="rxa-chip">✦ مستني تأكيد ' + esc(me.name || 'الموظف') + '</span>'
           + '<span class="rxa-note">' + (isBook ? 'الميعاد محجوز لحد ' + clock(a.expires_at) + ' (باقي <b data-rxa-left>' + left(a.expires_at) + '</b>) وبعدها يتفك لوحده' : isChange ? 'مفيش حاجة اتغيّرت لسه · باقي <b data-rxa-left>' + left(a.expires_at) + '</b>' : 'مفيش فلوس اتحركت لسه · باقي <b data-rxa-left>' + left(a.expires_at) + '</b>') + '</span></p>'
