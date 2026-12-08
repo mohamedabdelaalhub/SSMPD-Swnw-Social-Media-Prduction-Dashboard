@@ -33,4 +33,6 @@
  .app-shell .topbar .user-menu-icon[data-health="red"]{--hdot:#D0402A}
  .app-shell .topbar .user-menu-icon .hcount{display:block;position:absolute;top:-11px;inset-inline-start:-11px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;border:2px solid #fff;font:700 10px/12px system-ui;color:#fff;background:var(--hdot);box-sizing:content-box;text-align:center}
  .user-dropdown .ud-diag{display:flex}
+ /* the global search panel opens under the full two-row bar (app.js openPanel sets --gs-top from the real .topbar bottom) */
+ .app-shell .topbar #global-search-panel{top:var(--gs-top,calc(env(safe-area-inset-top,0px) + 118px));max-height:calc(100dvh - var(--gs-top,126px) - 12px)}
 }
