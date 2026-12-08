@@ -9,6 +9,10 @@
 --   H1 the same phoneless file + a test mobile (booking.patient_phone) → the mobile is on the RECEPTION's copy only
 --      (clinic_reception.patients), the archive file is untouched, the audit says «phone_from assistant»; booked + confirmed (one tap)
 --   H2 an archive file WITH a phone → attached and booked + confirmed (no phone sent)
+--   E0 a reception copy whose phone is '' (the live H1 state, set up here) keeps a typed mobile when sync_native_links runs
+--   X2 a reception copy with phone '' booked by patient_id without a mobile → refused «رقم موبايل المريض مطلوب» (it is asked)
+--   H3 the same copy + a test mobile → the mobile is written on that copy (not ''), archive untouched, audit, booked + confirmed
+--   H4 another phoneless archive file whose reception copy has phone '', booked by archive_patient_id + a mobile → the same
 -- (A brand-new file is made by the patients-create function from the page — not SQL; covered by the Playwright test.)
 begin;
 set local lock_timeout = '5s';
@@ -31,6 +35,14 @@ set local lock_timeout = '5s';
 --     has no right to edit archive files). The attach is the same as «patient_attach» (same checks: 'book', live workspace, the attach
 --     rights, an active file) with that mobile, and the audit row says the mobile came from the assistant.
 --     Without it: «رقم موبايل المريض مطلوب» (hint phone_required), nothing attached.
+--     The same for a file already on the reception list whose phone is '' (NOT NULL but empty — live dry-run 2026-12-08, H1): an empty
+--     phone counts as no phone on the archive file AND on the reception's copy (nullif(btrim(phone), '')); the assistant asks the mobile
+--     and it is written on that copy (booking.patient_id + booking.patient_phone, gate 'book' — the same gate as «تعديل بيانات المريض»
+--     for the reception file; the archive file is not touched), with an audit row.
+--   * clinic_reception.patients: a typed mobile is no longer wiped. clinic_reception.sync_native_links (runs on every hold/confirm)
+--     copies coalesce(archive.phone, '') onto every reception copy, so a phoneless archive file blanked the mobile the member had just
+--     typed (that is why H1 read reception_phone=''). A BEFORE UPDATE trigger keeps the copy's phone when the new value is empty/null
+--     and the old one is not. A real phone still replaces it; nothing else changes.
 -- A new patient (no file at all) is created by the booking screen's own path (the patients-create function, from the page) before
 -- «نفّذ» holds the booking with that new archive id — no new write path here.
 -- Rename-wrap: the previous body is kept as clinic_reception.assistant_before_patient_lookup (revoked). Nothing removed.
@@ -79,20 +91,41 @@ alter function public.clinic_reception_assistant(uuid, text, jsonb) rename to as
 alter function public.assistant_before_patient_lookup(uuid, text, jsonb) set schema clinic_reception;
 revoke all on function clinic_reception.assistant_before_patient_lookup(uuid, text, jsonb) from public, anon, authenticated;
 
+-- an empty phone never replaces a phone the reception copy already has (sync_native_links copies coalesce(archive.phone, ''))
+create function clinic_reception.keep_reception_phone() returns trigger language plpgsql set search_path = pg_catalog as $$
+begin
+  if nullif(btrim(coalesce(new.phone, '')), '') is null and nullif(btrim(coalesce(old.phone, '')), '') is not null then new.phone := old.phone; end if;
+  return new;
+end $$;
+revoke all on function clinic_reception.keep_reception_phone() from public, anon, authenticated;
+create trigger keep_reception_phone before update of phone on clinic_reception.patients
+  for each row execute function clinic_reception.keep_reception_phone();
+
+-- the mobile the member typed for a file with no phone (the archive's, or '' on the reception copy): digits, an Egyptian mobile, or null
+create function clinic_reception.typed_mobile(p text) returns text language sql immutable set search_path = pg_catalog as $$
+  select case when x ~ '^01[0125]\d{8}$' then x end
+    from (select regexp_replace(regexp_replace(regexp_replace(translate(coalesce(p, ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g'), '^0020', '0'), '^20(?=1\d{9}$)', '0') x) t
+$$;
+revoke all on function clinic_reception.typed_mobile(text) from public, anon, authenticated;
+
 create function public.clinic_reception_assistant(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare bp jsonb; arch uuid; r jsonb; d text; me uuid; rid uuid; person public.patients%rowtype;
+declare bp jsonb; arch uuid; pid uuid; r jsonb; d text; me uuid; rid uuid; cur text; person public.patients%rowtype;
 begin
   if p_action = 'hold_book' and jsonb_typeof(p_payload->'booking') = 'object' and nullif(p_payload#>>'{booking,patient_id}', '') is null
      and nullif(p_payload#>>'{booking,archive_patient_id}', '') is not null then
     begin arch := (p_payload#>>'{booking,archive_patient_id}')::uuid; exception when others then raise exception 'ملف المريض غير متاح'; end;
-    -- the archive file has no phone: the reception's copy gets the mobile the member typed; the archive file stays as it is
     select * into person from public.patients p where p.id = arch and p.status = 'active';
     if not found then raise exception 'ملف المريض غير متاح'; end if;
-    if nullif(btrim(coalesce(person.phone, '')), '') is null then
-      d := regexp_replace(translate(coalesce(p_payload#>>'{booking,patient_phone}', ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g');
-      d := regexp_replace(regexp_replace(d, '^0020', '0'), '^20(?=1\d{9}$)', '0');
-      if d !~ '^01[0125]\d{8}$' then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
+    select rp.id, rp.phone into rid, cur from clinic_reception.patients rp where rp.workspace_id = p_workspace and rp.patient_id = arch;
+    if nullif(btrim(coalesce(person.phone, '')), '') is null and nullif(btrim(coalesce(cur, '')), '') is not null then
+      -- the archive file has no phone but the reception copy already has one: book on that copy as it is
+      perform clinic_reception.access(p_workspace, 'book');
+      r := jsonb_build_object('id', rid);
+    elsif nullif(btrim(coalesce(person.phone, '')), '') is null then
+      -- no phone on the archive file nor on the reception copy: the copy gets the mobile the member typed; the archive file stays as it is
+      d := clinic_reception.typed_mobile(p_payload#>>'{booking,patient_phone}');
+      if d is null then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
       -- the checks of «patient_attach» (20261017044739), then the same row with the typed mobile
       me := clinic_reception.access(p_workspace, 'book');
       if not exists (select 1 from clinic_reception.workspaces where id = p_workspace and mode = 'live') then raise exception 'لا تنقل بيانات مرضى حقيقية إلى مساحة التجربة'; end if;
@@ -113,6 +146,23 @@ begin
     bp := (p_payload->'booking') - 'archive_patient_id' - 'patient_phone' || jsonb_build_object('patient_id', r->>'id');
     return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action, p_payload || jsonb_build_object('booking', bp));
   end if;
+  if p_action = 'hold_book' and jsonb_typeof(p_payload->'booking') = 'object' and nullif(p_payload#>>'{booking,patient_id}', '') is not null then
+    begin pid := (p_payload#>>'{booking,patient_id}')::uuid; exception when others then pid := null; end;
+    select rp.phone into cur from clinic_reception.patients rp where rp.id = pid and rp.workspace_id = p_workspace;
+    if found and nullif(btrim(coalesce(cur, '')), '') is null then
+      -- a file on the reception list whose phone is '': the mobile the member typed goes on that copy (gate 'book', like «تعديل بيانات
+      -- المريض» for the reception file); the archive file is not touched
+      d := clinic_reception.typed_mobile(p_payload#>>'{booking,patient_phone}');
+      if d is null then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
+      me := clinic_reception.access(p_workspace, 'book');
+      update clinic_reception.patients set phone = d where id = pid;
+      insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        values (p_workspace, me, 'patient_phone', pid, jsonb_build_object('phone_from', 'assistant', 'before', coalesce(cur, ''),
+                'note', 'الموبايل اتكتب من مساعد الاستقبال — نسخة الاستقبال كانت من غير تليفون (الأرشيف ما اتعدّلش)'));
+    end if;
+    return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action,
+      p_payload || jsonb_build_object('booking', (p_payload->'booking') - 'patient_phone'));
+  end if;
   return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action, p_payload);
 end $$;
 revoke all on function public.clinic_reception_assistant(uuid, text, jsonb) from public, anon;
@@ -123,7 +173,7 @@ create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
 declare ws uuid; rec_uid uuid; rec_id uuid; l1 jsonb; l2 jsonb; l3 jsonb; old int; err text; src record; g timestamptz; g2 timestamptz; slots timestamptz[]; mins int; r jsonb; c jsonb; appt uuid;
-  nophone uuid; withphone uuid; bk jsonb;
+  nophone uuid; withphone uuid; bk jsonb; e2 uuid; e3 uuid; c2 uuid; c3 uuid; g3 timestamptz; g4 timestamptz;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select xr_a.user_id, xr_a.id into rec_uid, rec_id from public.admins xr_a
@@ -166,6 +216,9 @@ begin
   if coalesce(array_length(slots, 1), 0) < 2 then raise exception 'dry-run H: fewer than 2 free slots'; end if;
   g := slots[1]; g2 := (select x from unnest(slots) x where x >= slots[1] + make_interval(mins => mins) order by x limit 1);
   if g2 is null then raise exception 'dry-run H: no second free slot'; end if;
+  g3 := (select x from unnest(slots) x where x >= g2 + make_interval(mins => mins) order by x limit 1);
+  g4 := (select x from unnest(slots) x where x >= g3 + make_interval(mins => mins) order by x limit 1);
+  if g4 is null then raise exception 'dry-run H: fewer than 4 free slots'; end if;
   -- a phoneless archive file not in the workspace yet (prefer one of L1), and one WITH a phone
   select p.id into nophone from public.patients p where p.status = 'active' and nullif(btrim(coalesce(p.phone, '')), '') is null
      and not exists (select 1 from clinic_reception.patients rp where rp.workspace_id = ws and rp.patient_id = p.id)
@@ -175,6 +228,28 @@ begin
      and not exists (select 1 from public.patients q where q.id <> p.id and q.status = 'active' and q.phone = p.phone)
    order by (p.id::text in (select x->>'archive_patient_id' from jsonb_array_elements(coalesce(l1, '[]')) x)) desc, p.id limit 1;
   if nophone is null or withphone is null then raise exception 'dry-run H: no phoneless (%) or phone (%) archive file outside the workspace', nophone, withphone; end if;
+  -- two more phoneless archive files (prefer ones already on the reception list); their reception copies are set to phone '' here
+  -- (the state the live H1 showed) with the new keep-phone trigger off — rolled back with everything else
+  select p.id into e2 from public.patients p where p.status = 'active' and nullif(btrim(coalesce(p.phone, '')), '') is null and p.id <> nophone
+   order by exists (select 1 from clinic_reception.patients rp where rp.workspace_id = ws and rp.patient_id = p.id) desc, p.id limit 1;
+  select p.id into e3 from public.patients p where p.status = 'active' and nullif(btrim(coalesce(p.phone, '')), '') is null and p.id not in (nophone, e2)
+   order by exists (select 1 from clinic_reception.patients rp where rp.workspace_id = ws and rp.patient_id = p.id) desc, p.id limit 1;
+  if e2 is null or e3 is null then raise exception 'dry-run E: fewer than 3 phoneless archive files'; end if;
+  alter table clinic_reception.patients disable trigger keep_reception_phone;
+  insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, gender, created_by)
+    select ws, p.id, p.patient_code, p.full_name, '', p.gender, rec_id from public.patients p where p.id in (e2, e3)
+    on conflict (workspace_id, patient_id) do update set phone = '';
+  alter table clinic_reception.patients enable trigger keep_reception_phone;
+  select id into c2 from clinic_reception.patients where workspace_id = ws and patient_id = e2;
+  select id into c3 from clinic_reception.patients where workspace_id = ws and patient_id = e3;
+  -- E0 the sync that runs on every hold/confirm no longer blanks a typed mobile
+  update clinic_reception.patients set phone = '01099999993' where id = c3;
+  perform clinic_reception.sync_native_links(ws);
+  insert into dry values ('E0 sync keeps a typed mobile (archive phoneless)', 'reception copy still 01099999993 after sync_native_links',
+    coalesce((select phone from clinic_reception.patients where id = c3), 'none'), (select phone from clinic_reception.patients where id = c3) = '01099999993');
+  alter table clinic_reception.patients disable trigger keep_reception_phone;
+  update clinic_reception.patients set phone = '' where id = c3;
+  alter table clinic_reception.patients enable trigger keep_reception_phone;
   bk := jsonb_build_object('provider_id', src.provider_id, 'service_id', src.service_id, 'source', 'phone', 'source_evidence', 'patient', 'same_day_ok', true, 'confirm_duplicate', true);
 
   -- X1 phoneless without a mobile → refused, nothing attached
@@ -217,6 +292,50 @@ begin
     coalesce(c->>'state', err) || ' / ' || coalesce((select a.status || ' attached=' || (p.patient_id = withphone) from clinic_reception.appointments a join clinic_reception.patients p on p.id = a.patient_id where a.id = appt), 'none'),
     c->>'state' = 'confirmed' and exists (select 1 from clinic_reception.appointments a join clinic_reception.patients p on p.id = a.patient_id
       where a.id = appt and a.status = 'booked' and p.patient_id = withphone and a.assistant_confirmed_by = rec_id));
+
+  -- X2 a reception copy with phone '' booked by its own id, no mobile → asked (refused), the copy stays ''
+  set local role authenticated;
+  begin r := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('token', gen_random_uuid(), 'booking', bk || jsonb_build_object('patient_id', c2, 'starts_at', g3))); err := 'accepted';
+  exception when others then err := sqlerrm; end;
+  reset role;
+  insert into dry values ('X2 reception copy with phone '''', no mobile', 'refused «رقم موبايل المريض مطلوب»', err || ' / reception_phone=' || coalesce((select phone from clinic_reception.patients where id = c2), 'none'),
+    err like 'رقم موبايل المريض مطلوب%' and (select phone from clinic_reception.patients where id = c2) = '');
+
+  -- H3 the same copy + a test mobile → written on that copy, archive untouched, audit, booked (one tap)
+  set local role authenticated;
+  begin
+    r := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('token', gen_random_uuid(), 'booking', bk || jsonb_build_object('patient_id', c2, 'patient_phone', '01099999991', 'starts_at', g3)));
+    c := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', r->>'id')); err := null;
+  exception when others then c := null; err := sqlerrm; end;
+  reset role;
+  appt := (r->>'appointment_id')::uuid;
+  insert into dry values ('H3 reception copy '''' + mobile (one tap)', 'mobile on that copy, archive untouched, audit, booked by the member',
+    coalesce(c->>'state', err) || ' / archive_phone=' || coalesce(nullif(btrim(coalesce((select phone from public.patients where id = e2), '')), ''), 'empty')
+      || ' / reception_phone=' || coalesce((select phone from clinic_reception.patients where id = c2), 'none')
+      || ' / audit=' || exists (select 1 from clinic_reception.audit where workspace_id = ws and action = 'patient_phone' and entity_id = c2 and detail->>'phone_from' = 'assistant')
+      || ' / ' || coalesce((select a.status || ' by_member=' || (a.assistant_confirmed_by = rec_id) from clinic_reception.appointments a where a.id = appt), 'none'),
+    c->>'state' = 'confirmed'
+      and nullif(btrim(coalesce((select phone from public.patients where id = e2), '')), '') is null
+      and (select phone from clinic_reception.patients where id = c2) = '01099999991'
+      and exists (select 1 from clinic_reception.audit where workspace_id = ws and action = 'patient_phone' and entity_id = c2 and detail->>'phone_from' = 'assistant')
+      and exists (select 1 from clinic_reception.appointments a where a.id = appt and a.status = 'booked' and a.patient_id = c2 and a.assistant_confirmed_by = rec_id));
+
+  -- H4 a phoneless archive file whose reception copy has phone '', booked by archive_patient_id + a mobile → the same
+  set local role authenticated;
+  begin
+    r := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('token', gen_random_uuid(), 'booking', bk || jsonb_build_object('archive_patient_id', e3, 'patient_phone', '01099999992', 'starts_at', g4)));
+    c := public.clinic_reception_assistant(ws, 'confirm', jsonb_build_object('id', r->>'id')); err := null;
+  exception when others then c := null; err := sqlerrm; end;
+  reset role;
+  appt := (r->>'appointment_id')::uuid;
+  insert into dry values ('H4 archive file, copy '''' + mobile (one tap)', 'mobile on that copy, archive untouched, booked by the member',
+    coalesce(c->>'state', err) || ' / archive_phone=' || coalesce(nullif(btrim(coalesce((select phone from public.patients where id = e3), '')), ''), 'empty')
+      || ' / reception_phone=' || coalesce((select phone from clinic_reception.patients where id = c3), 'none')
+      || ' / ' || coalesce((select a.status || ' same_copy=' || (a.patient_id = c3) from clinic_reception.appointments a where a.id = appt), 'none'),
+    c->>'state' = 'confirmed'
+      and nullif(btrim(coalesce((select phone from public.patients where id = e3), '')), '') is null
+      and (select phone from clinic_reception.patients where id = c3) = '01099999992'
+      and exists (select 1 from clinic_reception.appointments a where a.id = appt and a.status = 'booked' and a.patient_id = c3 and a.assistant_confirmed_by = rec_id));
 end $t$;
 select * from dry;
 rollback;

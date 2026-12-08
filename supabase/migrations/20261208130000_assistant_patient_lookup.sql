@@ -16,6 +16,14 @@
 --     has no right to edit archive files). The attach is the same as «patient_attach» (same checks: 'book', live workspace, the attach
 --     rights, an active file) with that mobile, and the audit row says the mobile came from the assistant.
 --     Without it: «رقم موبايل المريض مطلوب» (hint phone_required), nothing attached.
+--     The same for a file already on the reception list whose phone is '' (NOT NULL but empty — live dry-run 2026-12-08, H1): an empty
+--     phone counts as no phone on the archive file AND on the reception's copy (nullif(btrim(phone), '')); the assistant asks the mobile
+--     and it is written on that copy (booking.patient_id + booking.patient_phone, gate 'book' — the same gate as «تعديل بيانات المريض»
+--     for the reception file; the archive file is not touched), with an audit row.
+--   * clinic_reception.patients: a typed mobile is no longer wiped. clinic_reception.sync_native_links (runs on every hold/confirm)
+--     copies coalesce(archive.phone, '') onto every reception copy, so a phoneless archive file blanked the mobile the member had just
+--     typed (that is why H1 read reception_phone=''). A BEFORE UPDATE trigger keeps the copy's phone when the new value is empty/null
+--     and the old one is not. A real phone still replaces it; nothing else changes.
 -- A new patient (no file at all) is created by the booking screen's own path (the patients-create function, from the page) before
 -- «نفّذ» holds the booking with that new archive id — no new write path here.
 -- Rename-wrap: the previous body is kept as clinic_reception.assistant_before_patient_lookup (revoked). Nothing removed.
@@ -64,20 +72,41 @@ alter function public.clinic_reception_assistant(uuid, text, jsonb) rename to as
 alter function public.assistant_before_patient_lookup(uuid, text, jsonb) set schema clinic_reception;
 revoke all on function clinic_reception.assistant_before_patient_lookup(uuid, text, jsonb) from public, anon, authenticated;
 
+-- an empty phone never replaces a phone the reception copy already has (sync_native_links copies coalesce(archive.phone, ''))
+create function clinic_reception.keep_reception_phone() returns trigger language plpgsql set search_path = pg_catalog as $$
+begin
+  if nullif(btrim(coalesce(new.phone, '')), '') is null and nullif(btrim(coalesce(old.phone, '')), '') is not null then new.phone := old.phone; end if;
+  return new;
+end $$;
+revoke all on function clinic_reception.keep_reception_phone() from public, anon, authenticated;
+create trigger keep_reception_phone before update of phone on clinic_reception.patients
+  for each row execute function clinic_reception.keep_reception_phone();
+
+-- the mobile the member typed for a file with no phone (the archive's, or '' on the reception copy): digits, an Egyptian mobile, or null
+create function clinic_reception.typed_mobile(p text) returns text language sql immutable set search_path = pg_catalog as $$
+  select case when x ~ '^01[0125]\d{8}$' then x end
+    from (select regexp_replace(regexp_replace(regexp_replace(translate(coalesce(p, ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g'), '^0020', '0'), '^20(?=1\d{9}$)', '0') x) t
+$$;
+revoke all on function clinic_reception.typed_mobile(text) from public, anon, authenticated;
+
 create function public.clinic_reception_assistant(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare bp jsonb; arch uuid; r jsonb; d text; me uuid; rid uuid; person public.patients%rowtype;
+declare bp jsonb; arch uuid; pid uuid; r jsonb; d text; me uuid; rid uuid; cur text; person public.patients%rowtype;
 begin
   if p_action = 'hold_book' and jsonb_typeof(p_payload->'booking') = 'object' and nullif(p_payload#>>'{booking,patient_id}', '') is null
      and nullif(p_payload#>>'{booking,archive_patient_id}', '') is not null then
     begin arch := (p_payload#>>'{booking,archive_patient_id}')::uuid; exception when others then raise exception 'ملف المريض غير متاح'; end;
-    -- the archive file has no phone: the reception's copy gets the mobile the member typed; the archive file stays as it is
     select * into person from public.patients p where p.id = arch and p.status = 'active';
     if not found then raise exception 'ملف المريض غير متاح'; end if;
-    if nullif(btrim(coalesce(person.phone, '')), '') is null then
-      d := regexp_replace(translate(coalesce(p_payload#>>'{booking,patient_phone}', ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g');
-      d := regexp_replace(regexp_replace(d, '^0020', '0'), '^20(?=1\d{9}$)', '0');
-      if d !~ '^01[0125]\d{8}$' then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
+    select rp.id, rp.phone into rid, cur from clinic_reception.patients rp where rp.workspace_id = p_workspace and rp.patient_id = arch;
+    if nullif(btrim(coalesce(person.phone, '')), '') is null and nullif(btrim(coalesce(cur, '')), '') is not null then
+      -- the archive file has no phone but the reception copy already has one: book on that copy as it is
+      perform clinic_reception.access(p_workspace, 'book');
+      r := jsonb_build_object('id', rid);
+    elsif nullif(btrim(coalesce(person.phone, '')), '') is null then
+      -- no phone on the archive file nor on the reception copy: the copy gets the mobile the member typed; the archive file stays as it is
+      d := clinic_reception.typed_mobile(p_payload#>>'{booking,patient_phone}');
+      if d is null then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
       -- the checks of «patient_attach» (20261017044739), then the same row with the typed mobile
       me := clinic_reception.access(p_workspace, 'book');
       if not exists (select 1 from clinic_reception.workspaces where id = p_workspace and mode = 'live') then raise exception 'لا تنقل بيانات مرضى حقيقية إلى مساحة التجربة'; end if;
@@ -97,6 +126,23 @@ begin
     end if;
     bp := (p_payload->'booking') - 'archive_patient_id' - 'patient_phone' || jsonb_build_object('patient_id', r->>'id');
     return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action, p_payload || jsonb_build_object('booking', bp));
+  end if;
+  if p_action = 'hold_book' and jsonb_typeof(p_payload->'booking') = 'object' and nullif(p_payload#>>'{booking,patient_id}', '') is not null then
+    begin pid := (p_payload#>>'{booking,patient_id}')::uuid; exception when others then pid := null; end;
+    select rp.phone into cur from clinic_reception.patients rp where rp.id = pid and rp.workspace_id = p_workspace;
+    if found and nullif(btrim(coalesce(cur, '')), '') is null then
+      -- a file on the reception list whose phone is '': the mobile the member typed goes on that copy (gate 'book', like «تعديل بيانات
+      -- المريض» for the reception file); the archive file is not touched
+      d := clinic_reception.typed_mobile(p_payload#>>'{booking,patient_phone}');
+      if d is null then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
+      me := clinic_reception.access(p_workspace, 'book');
+      update clinic_reception.patients set phone = d where id = pid;
+      insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        values (p_workspace, me, 'patient_phone', pid, jsonb_build_object('phone_from', 'assistant', 'before', coalesce(cur, ''),
+                'note', 'الموبايل اتكتب من مساعد الاستقبال — نسخة الاستقبال كانت من غير تليفون (الأرشيف ما اتعدّلش)'));
+    end if;
+    return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action,
+      p_payload || jsonb_build_object('booking', (p_payload->'booking') - 'patient_phone'));
   end if;
   return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action, p_payload);
 end $$;

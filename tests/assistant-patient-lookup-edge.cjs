@@ -18,7 +18,7 @@ const base={providers:[dina],services:[svc],appointments:[],invoices:[],shifts:[
 const ex=o=>({intent:'book',patient_name:'محمد عبدالعال',patient_phone:null,patient_file:null,doctor:'دينا حسني',department:null,service:null,day:'اليوم',time:'11:00',source:'تليفون',payment_method:null,amount_said:null,old_day:null,old_time:null,reason:null,error_kind:null,...o});
 const lb=p=>Object.fromEntries(p.bullets.map(b=>[b.label,b.value]));
 // 1) the workspace file is spelled «محمد عبد العال» — found (spaces ignored); 11 → 23:00 (the doctor works then)
-let snap={...base,patients:[{id:'p1',name:'محمّد عبد العال',file_no:'P-2026-000101',phone:'01000000101'},{id:'p9',name:'أحمد سمير',file_no:'P-9',phone:''}]};
+let snap={...base,patients:[{id:'p1',name:'محمّد عبد العال',file_no:'P-2026-000101',phone:'01000000101'},{id:'p9',name:'أحمد سمير',file_no:'P-9',phone:'01000000909'}]};
 let p=P(ex(),snap,{},'me',now);
 assert.equal(p.ready,true,JSON.stringify(p));assert.equal(p.payload.booking.patient_id,'p1');assert.equal(p.payload.booking.starts_at,at('23:00'));
 assert.match(lb(p)['الميعاد'],/11 الصبح عدّت — فهمتها 11 بالليل/);assert.equal(p.payload.new_patient,undefined);
@@ -36,6 +36,12 @@ snap={...base,patients:[{id:null,archive_patient_id:'a7',name:'محمد عبدا
 p=P(ex(),snap,{},'me',now);assert.equal(p.ready,false);assert.deepEqual(p.missing,['phone']);assert.match(lb(p)['المريض'],/P-107 — الملف مالوش تليفون: اكتب رقم موبايل المريض/);
 p=P(ex({patient_phone:'01055544433'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual([p.payload.booking.archive_patient_id,p.payload.booking.patient_phone],['a7','01055544433']);
 assert.match(lb(p)['المريض'],/الموبايل \u20660105\*\*\*\*433\u2069 \(هيتسجّل في الاستقبال بس — ملف الأرشيف مش هيتعدّل\)/);
+// 2c) a file already on the reception list whose phone is '' (live dry-run H1) → asked too; the booking carries it with its own id
+snap={...base,patients:[{id:'p5',archive_patient_id:'a5',name:'محمد عبدالعال',file_no:'P-105',phone:''}]};
+p=P(ex(),snap,{},'me',now);assert.equal(p.ready,false);assert.deepEqual(p.missing,['phone']);assert.match(lb(p)['المريض'],/P-105 — الملف مالوش تليفون: اكتب رقم موبايل المريض/);
+p=P(ex({patient_phone:'01055544422'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual([p.payload.booking.patient_id,p.payload.booking.archive_patient_id,p.payload.booking.patient_phone],['p5',undefined,'01055544422']);
+snap={...base,patients:[{id:'p6',name:'محمد عبدالعال',file_no:'P-106',phone:'  '}]};
+p=P(ex(),snap,{},'me',now);assert.deepEqual(p.missing,['phone']);
 // a file WITH a phone never asks it, and sends none
 snap={...base,patients:[{id:null,archive_patient_id:'a8',name:'محمد عبدالعال',file_no:'P-108',phone:'01000000108'}]};
 p=P(ex(),snap,{},'me',now);assert.equal(p.ready,true);assert.equal(p.payload.booking.patient_phone,undefined);
@@ -46,7 +52,7 @@ assert(!/اعمله ملف/.test(JSON.stringify(p)));
 p=P(ex({patient_phone:'01012345678'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual(p.payload.new_patient,{full_name:'محمد عبدالعال',phone:'01012345678'});
 assert.equal(p.payload.booking.patient_id,null);assert.match(lb(p)['المريض'],/^ملف جديد — محمد عبدالعال — \u20660101\*\*\*\*678\u2069/);
 // 4) the doctor does not work at 23:00 → one line + the nearest free time, nothing booked
-snap={...base,availability:[{provider_id:'d1',starts_at:at('09:00'),ends_at:at('21:00')}],patients:[{id:'p1',name:'محمد عبد العال',file_no:'P-101',phone:''}]};
+snap={...base,availability:[{provider_id:'d1',starts_at:at('09:00'),ends_at:at('21:00')}],patients:[{id:'p1',name:'محمد عبد العال',file_no:'P-101',phone:'01000000101'}]};
 p=P(ex(),snap,{},'me',now);assert.equal(p.ready,false);assert.match(p.warnings.join(' '),/الساعة 11 الصبح عدّت، ود\. دينا حسني مش موجود الساعة 11 بالليل — أقرب ميعاد فاضي/);
 assert(p.alternatives.length>=1&&Date.parse(p.alternatives[0].starts_at)>now.getTime(),'the nearest free time is after now');
 // a time still ahead today is untouched (no evening guess)
