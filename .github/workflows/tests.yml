@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2   # the base side of the merge: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit)
+          fetch-depth: 30   # the base side of the merge back to its last Stamp: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit; the shallow edge is not trusted)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2   # the base side of the merge: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit)
+          fetch-depth: 30   # the base side of the merge back to its last Stamp: scripts/generated-baseline.mjs (a PR that edits a help/decision file keeps its edit; the shallow edge is not trusted)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
