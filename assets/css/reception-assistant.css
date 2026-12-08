@@ -2,8 +2,8 @@
    full screen (phone); the held booking on the day timeline is dashed purple. Colours: brand blue + an assistant violet. */
 .rxa-fab{position:fixed;left:18px;bottom:18px;z-index:90;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#6B4BD8,#0F369D);color:#fff;font:inherit;font-weight:700;box-shadow:0 8px 24px rgba(15,54,157,.28);cursor:pointer}
 .rxa-fab[hidden]{display:none}
-/* in the floating shelf (floating-dock.css hides a button's own spans): the ✦ stays next to the words, on every tab (owner 2026-12-08) */
-.fd-item.fd-wide.rxa-fab>span.rxa-star{display:inline!important;font-size:15px!important;line-height:1!important}
+/* outside the floating shelf (a page without floating-dock.js) the icon sits before the words */
+.rxa-fab>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .rxa-panel{position:fixed;inset-block:0;left:auto;right:0;z-index:1300;width:min(420px,100vw);display:grid;grid-template-rows:auto auto 1fr auto;background:#fff;border-inline-end:1px solid #E3E8F2;box-shadow:0 0 40px rgba(22,33,46,.18);font:14px/1.7 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
 .rxa-panel[hidden]{display:none}
 .rxa-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #E3E8F2;background:#FAF8FF}
