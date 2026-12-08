@@ -70,6 +70,25 @@ Deno.serve(async (req) => {
     claudeModel: "claude-sonnet-5-5", openaiModel: "gpt-5.6-sol", effort: "low", maxTokens: 800, timeoutMs: 30000, retries: 1, record,
   });
   if (!r.ok) return json({ ok: false, reason: "error", message: MESSAGES.error });
+  // the patient: the workspace list + the ARCHIVE files for this sentence (owner report 2026-12-08: «محمد عبدالعال» was in the archive
+  // but not in the workspace list) — the same search gate as the booking screen, as the user; select-search folding on the server
+  const snap = snapRes.data as Snapshot;
+  if (r.data.intent !== "unknown" && !(body.pick && (body.pick.appointment_id || body.pick.order_id || body.pick.invoice_id))) {
+    const said = (v: string | null) => (v ? String(v).replace(/\[(PHONE|FILE)_\d+\]/g, (k) => map[k] || "") : "");
+    const terms = [said(r.data.patient_file), said(r.data.patient_phone), String(r.data.patient_name || "").replace(/^\s*باسم\s+/, "").trim(), String(r.data.patient_name || "").trim()]
+      .filter((t, i, all) => t.length >= 2 && all.indexOf(t) === i).slice(0, 3);
+    const known = new Set((snap.patients || []).map((p) => p.id));
+    for (const term of terms) {
+      const lk = await user.rpc("clinic_reception_patient_lookup", { p_workspace: ws, p_term: term });
+      if (lk.error || !Array.isArray(lk.data)) continue;   // no archive rights → the workspace list only (as the booking screen)
+      for (const f of lk.data as Record<string, unknown>[]) {
+        if (f.id && known.has(f.id as string)) continue;
+        known.add((f.id || f.archive_patient_id) as string);
+        (snap.patients = snap.patients || []).push({ id: f.id || null, archive_patient_id: f.archive_patient_id, name: f.name, file_no: f.file_no, phone: f.phone });
+      }
+      if ((lk.data as unknown[]).length) break;
+    }
+  }
   // a refund: the cases / staff / open drawers exactly as the screen «فلوس رجعت لمريض خلاص» serves them to THIS member
   let refund: RefundCtx | undefined;
   if (r.data.intent === "refund" && can.refund) {
@@ -83,7 +102,7 @@ Deno.serve(async (req) => {
     refund = { cases: (cs.data as { cases?: [] }).cases || [], staff: (op.data as { staff?: [] }).staff || [], shifts: (op.data as { shifts?: [] }).shifts || [] };
   }
   try {
-    return json(propose({ ...r.data, appointment_id: pickId, order_id: pickOrder, invoice_id: pickInvoice }, snapRes.data as Snapshot, map, String(meRes.data), now, can, refund));
+    return json(propose({ ...r.data, appointment_id: pickId, order_id: pickOrder, invoice_id: pickInvoice }, snap, map, String(meRes.data), now, can, refund));
   } catch {
     return json({ ok: false, reason: "error", message: MESSAGES.error });
   }
