@@ -5,6 +5,9 @@
 --   A1 the same file + a test mobile → the reception's copy has the mobile, the ARCHIVE file is untouched, audit phone_from reception
 --   A2 the same token + the same payload → the same answer (idempotent)
 --   A3 a file WITH a phone → the original attach (the archive phone on the reception copy)
+--   A4 the A1 file booked on the booking screen's own command (clinic_reception_command 'book'), then clinic_reception.sync_native_links
+--      (what every booking runs) → the booking is there and the reception copy STILL has the typed mobile (the sync no longer wipes it —
+--      the keep_reception_phone trigger of 20261208130000, which must be applied first)
 begin;
 set local lock_timeout = '5s';
 -- >>> BEGIN migration body <<<
@@ -18,12 +21,17 @@ set local lock_timeout = '5s';
 --   * without a mobile: «رقم موبايل المريض مطلوب — الملف ده مالوش تليفون» (hint phone_required) instead of the NOT NULL error; the
 --     screen asks the mobile in the same step and sends it again.
 --   * a file WITH a phone: exactly the original attach (the phone in the payload, if any, is ignored).
+--   * needs 20261208130000 (#1282): its trigger keep_reception_phone stops clinic_reception.sync_native_links (runs on every booking)
+--     from writing coalesce(archive.phone, '') = '' back over the mobile typed here. Without it the mobile would be wiped at the first
+--     booking (live dry-run of #1282, H1) — so this file refuses to apply before it.
 -- Rename-wrap: the previous body is kept as clinic_reception.command_before_attach_phone (revoked). Nothing removed.
 -- Rollback: supabase/rollbacks/20261208140000_attach_phoneless_patient.rollback.sql
 -- Live dry-run (rolled back): tests/attach-phoneless-patient-live-rollback.sql
 do $$ begin
   if to_regprocedure('public.clinic_reception_command(uuid,text,jsonb,uuid)') is null then raise exception 'clinic_reception_command مش موجود'; end if;
   if to_regprocedure('clinic_reception.command_before_attach_phone(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if not exists (select 1 from pg_trigger where tgname = 'keep_reception_phone' and tgrelid = 'clinic_reception.patients'::regclass and not tgisinternal) then
+    raise exception 'طبّق 20261208130000 الأول (trigger keep_reception_phone)'; end if;
 end $$;
 
 alter function public.clinic_reception_command(uuid, text, jsonb, uuid) rename to command_before_attach_phone;
@@ -84,7 +92,7 @@ create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
 declare ws uuid; rec_uid uuid; rec_id uuid; nophone public.patients%rowtype; withphone public.patients%rowtype; k uuid := gen_random_uuid();
-  r jsonb; r2 jsonb; r3 jsonb; err text;
+  r jsonb; r2 jsonb; r3 jsonb; r4 jsonb; err text; src record; g timestamptz;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select xr_a.user_id, xr_a.id into rec_uid, rec_id from public.admins xr_a
@@ -134,6 +142,35 @@ begin
   insert into dry values ('A3 ' || coalesce(withphone.patient_code, '?') || ' has a phone', 'the original attach (its own phone)',
     coalesce(err, 'ok') || ' / same_as_archive=' || coalesce(((select phone from clinic_reception.patients where id = (r3->>'id')::uuid) = withphone.phone)::text, 'none'),
     r3 is not null and (select phone from clinic_reception.patients where id = (r3->>'id')::uuid) = withphone.phone);
+
+  -- A4 book the A1 file (the booking screen's own command) + the sync every booking runs → the typed mobile stays
+  select a.provider_id, a.service_id, greatest(15, (extract(epoch from a.ends_at - a.starts_at) / 60)::int) m into src
+    from clinic_reception.appointments a join clinic_reception.services s on s.id = a.service_id
+   where a.workspace_id = ws and s.active
+     and exists (select 1 from clinic_reception.availability v where v.workspace_id = ws and v.provider_id = a.provider_id and v.ends_at > now() + interval '2 hours')
+   order by a.created_at desc limit 1;
+  if src.provider_id is null then raise exception 'dry-run A4: no booking of a doctor with future hours'; end if;
+  select gg into g from clinic_reception.availability v, generate_series(v.starts_at, v.ends_at - make_interval(mins => src.m), interval '15 minutes') gg
+   where v.workspace_id = ws and v.provider_id = src.provider_id and gg > now() + interval '1 hour'
+     and not exists (select 1 from clinic_reception.appointments x where x.provider_id = src.provider_id and x.status not in ('cancelled','no_show')
+                       and x.starts_at < gg + make_interval(mins => src.m) and x.ends_at > gg)
+   order by gg limit 1;
+  if g is null then raise exception 'dry-run A4: no free slot'; end if;
+  set local role authenticated;
+  begin
+    r4 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', r->>'id', 'provider_id', src.provider_id, 'service_id', src.service_id,
+            'starts_at', g, 'source', 'phone', 'source_evidence', 'patient', 'same_day_ok', true, 'confirm_duplicate', true), gen_random_uuid());
+    err := null;
+  exception when others then r4 := null; err := sqlerrm; end;
+  reset role;
+  perform clinic_reception.sync_native_links(ws);
+  insert into dry values ('A4 ' || coalesce(nophone.patient_code, '?') || ' booked + sync', 'booked, reception copy still has the typed mobile',
+    coalesce(err, 'booked=' || exists (select 1 from clinic_reception.appointments a where a.workspace_id = ws and a.patient_id = (r->>'id')::uuid and a.starts_at = g and a.status = 'booked'))
+      || ' / reception_phone=' || coalesce((select phone from clinic_reception.patients where id = (r->>'id')::uuid), 'none')
+      || ' / archive_phone=' || coalesce(nullif(btrim(coalesce((select phone from public.patients where id = nophone.id), '')), ''), 'empty'),
+    err is null and exists (select 1 from clinic_reception.appointments a where a.workspace_id = ws and a.patient_id = (r->>'id')::uuid and a.starts_at = g and a.status = 'booked')
+      and (select phone from clinic_reception.patients where id = (r->>'id')::uuid) = '01099999990'
+      and nullif(btrim(coalesce((select phone from public.patients where id = nophone.id), '')), '') is null);
 end $t$;
 select * from dry;
 rollback;

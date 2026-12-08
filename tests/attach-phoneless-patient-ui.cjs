@@ -15,6 +15,9 @@ const SHOTS=process.env.RECEPTION_QA;
  const source=fs.readFileSync('supabase/migrations/202610130002_financial_roles_permissions.sql','utf8');await db.exec('reset role');
  await db.exec(source.slice(source.indexOf('create or replace function public.is_controlled_finance()'),source.indexOf('create or replace function public.finance_module_allowed')));
  await db.exec(source.slice(source.indexOf('create or replace function public.search_patients_basic'),source.indexOf('drop policy if exists "finance restrict select" on public.task_projects')));
+ // 20261208130000 (#1282) first — its keep_reception_phone trigger is this file's precondition
+ await assert.rejects(()=>db.exec(MIG),/طبّق 20261208130000 الأول/);await db.exec('rollback').catch(()=>{});
+ {const m=fs.readFileSync('supabase/migrations/20261208130000_assistant_patient_lookup.sql','utf8');await db.exec(m.slice(m.indexOf('-- an empty phone never replaces'),m.indexOf('-- the mobile the member typed for a file')));}
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback').catch(()=>{});
  // a RECEPTION member with archive access (as the live reception accounts)
  await b.as(1);await call('clinic_reception_command',[live,'member',{admin_id:id(3),capabilities:['view','book']},key()]);

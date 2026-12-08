@@ -8,12 +8,17 @@
 --   * without a mobile: «رقم موبايل المريض مطلوب — الملف ده مالوش تليفون» (hint phone_required) instead of the NOT NULL error; the
 --     screen asks the mobile in the same step and sends it again.
 --   * a file WITH a phone: exactly the original attach (the phone in the payload, if any, is ignored).
+--   * needs 20261208130000 (#1282): its trigger keep_reception_phone stops clinic_reception.sync_native_links (runs on every booking)
+--     from writing coalesce(archive.phone, '') = '' back over the mobile typed here. Without it the mobile would be wiped at the first
+--     booking (live dry-run of #1282, H1) — so this file refuses to apply before it.
 -- Rename-wrap: the previous body is kept as clinic_reception.command_before_attach_phone (revoked). Nothing removed.
 -- Rollback: supabase/rollbacks/20261208140000_attach_phoneless_patient.rollback.sql
 -- Live dry-run (rolled back): tests/attach-phoneless-patient-live-rollback.sql
 do $$ begin
   if to_regprocedure('public.clinic_reception_command(uuid,text,jsonb,uuid)') is null then raise exception 'clinic_reception_command مش موجود'; end if;
   if to_regprocedure('clinic_reception.command_before_attach_phone(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if not exists (select 1 from pg_trigger where tgname = 'keep_reception_phone' and tgrelid = 'clinic_reception.patients'::regclass and not tgisinternal) then
+    raise exception 'طبّق 20261208130000 الأول (trigger keep_reception_phone)'; end if;
 end $$;
 
 alter function public.clinic_reception_command(uuid, text, jsonb, uuid) rename to command_before_attach_phone;
