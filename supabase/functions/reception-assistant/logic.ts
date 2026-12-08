@@ -34,6 +34,8 @@ export type Proposal = {
   alternatives: { starts_at: string; label: string }[];
   bookings?: { id: string; label: string; pick?: "appointment" | "order" | "invoice" }[];
   action: "hold_book" | "hold_collect" | "hold_cancel" | "hold_reschedule" | "hold_report" | "hold_void" | "hold_refund" | null; payload: Row | null;
+  // «فيزيتا شامل»: the booking carries the 40% discount; the page asks the Vezeeta SMS (never sent to the model) before «نفّذ»
+  need_sms?: boolean;
 };
 
 export const SOURCES: Record<string, string> = {
@@ -334,20 +336,22 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   if (!source) { missing.push("source"); b.push({ label: "المصدر", value: "اكتب مصدر الحجز (فيسبوك، تليفون، فيزيتا…)" }); }
   else if (source === "doctor_referral") { missing.push("source"); b.push({ label: "المصدر", value: "تحويل من دكتور — اختار الدكتور المحوِّل من «حجز موعد»" }); }
   else b.push({ label: "المصدر", value: SOURCE_AR[source] || source });
-  // «فيزيتا شامل» (owner report 2026-12-08): the booking screen's 40% discount needs the Vezeeta SMS pasted — the assistant does not
-  // apply it; it says where (the booking itself, after it is made) so nothing is guessed
-  if (vzIncl && source === "vezeeta") {
-    b.push({ label: "الخصم", value: `فيزيتا شامل ${ltr("40%")} — بيتسجّل من الحجز نفسه برسالة فيزيتا` });
-    warnings.push(`خصم «فيزيتا شامل» (${ltr("40%")}) ما بيتسجّلش من هنا: بعد الحجز افتح «⋯» ← «تعديل الحجز» ← «خصم» ← «فيزيتا شامل» والصق رسالة فيزيتا (SMS).`);
-  }
+  // «فيزيتا شامل» (owner 2026-12-08: «اشتغل على اللي ما بيعملوش ده وخليه يعمله»): the booking screen's «خصم ← فيزيتا شامل» — 40%, proved
+  // by the Vezeeta SMS. The booking carries discount_kind / discount_percent exactly as the screen sends them; the page asks the SMS in
+  // the input line (it stays in the page — never sent to the model) and adds it as discount_proof_text; the server checks it with the
+  // screen's own rule (clinic_reception.vezeeta_sms_ok: Shamel + Hadayek El-Ahram + the patient's phone) in the same «نفّذ».
+  const needSms = vzIncl && source === "vezeeta";
+  if (needSms) b.push({ label: "الخصم", value: `فيزيتا شامل ${ltr("40%")} — برسالة فيزيتا (SMS)` });
   const method = wordMap(ex.payment_method, METHODS);
   b.push({ label: "الدفع", value: METHOD_AR[method || "cash"], assumed: !method });
   if (olds.length) { const sum = olds.reduce((s, i) => s + Number(i.due), 0); warnings.unshift(`عند ${pat.name} ${olds.length > 1 ? olds.length + " فواتير مفتوحة" : "فاتورة قديمة مفتوحة"} بـ${money(sum)}.`); }
   const ready = !missing.length && !!prov && !!sv.service && !!starts && !!source;
   return { ...base, ready, reply: ready ? "تفاصيل الحجز قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, warnings, missing,
     action: ready ? "hold_book" : null,
+    need_sms: ready && needSms ? true : undefined,
     payload: ready ? { booking: { patient_id: pat.id || null, archive_patient_id: !pat.id && pat.archive_patient_id ? pat.archive_patient_id : undefined,
-      patient_phone: noPhone ? saidPhone : undefined, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" },
+      patient_phone: noPhone ? saidPhone : undefined, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient",
+      ...(needSms ? { discount_kind: "vezeeta", discount_percent: 40 } : {}) },
       new_patient: pat.new ? { full_name: pat.name, phone: pat.phone } : undefined } : null };
 }
 

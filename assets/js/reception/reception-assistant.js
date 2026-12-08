@@ -127,6 +127,7 @@
     text = String(text || '').trim();
     if (busy || (text.length < 3 && !followUp)) return;
     var draftIntent = null;
+    if (followUp && followUp.sms && !silent && !pick) { smsAnswer(text); return; }   // the Vezeeta SMS: checked here, never sent to the model
     if (followUp && !silent && !pick) {   // the answer to the one question / anything typed while a request is open: the SAME request
       say('me', esc(text)); input.value = ''; input.placeholder = PLACEHOLDER;
       draftIntent = followUp.kind || null;
@@ -148,8 +149,32 @@
   }
   var PLACEHOLDER = 'اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)';
   var followUp = null;   // the one question waiting for its answer: {base sentence, pick}
+  /* «فيزيتا شامل» (owner 2026-12-08 «اشتغل على اللي ما بيعملوش ده وخليه يعمله»): the booking screen's «خصم ← فيزيتا شامل». The SMS is
+     asked in the input line, checked with the screen's own rules and words (SSMPDVezeetaPaste + Shamel + Hadayek) and sent as
+     discount_proof_text with the booking — the server checks it again (clinic_reception.vezeeta_sms_ok: + the patient's phone) in the
+     same «نفّذ» (hold + confirm). It stays in the page: never sent to the model. */
+  function smsCheck(t) {
+    var P = w.SSMPDVezeetaPaste, r = null;
+    if (P && typeof P.parse === 'function') { try { r = P.parse(t, new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())); } catch (_) { r = null; } }
+    if (t.length < 20) return { err: 'الصق رسالة فيزيتا كاملة' };
+    if (!(r ? r.shamel : /shamel/i.test(t))) return { err: 'الرسالة دي مش «فيزيتا شامل» — رسالة الشامل فيها كلمة Shamel' };
+    if (!/hadayek/i.test(t)) return { err: 'الرسالة دي لفرع تاني — مش بتتحجز هنا' };
+    return { ok: true, r: r };
+  }
+  function smsAnswer(text) {
+    var f = followUp, p = f.p;
+    say('me', 'رسالة فيزيتا (SMS)');   // the patient's data stays out of the chat line input.value = '';
+    var c = smsCheck(text);
+    if (!c.ok) { say('bot', '<p class="rxa-bad" data-rxa-sms-err>' + esc(c.err) + '</p><p class="rxa-ask">الصق رسالة «فيزيتا شامل» كاملة في السطر تحت.</p>'); input.focus(); return; }
+    followUp = null; input.placeholder = PLACEHOLDER;
+    var q = Object.assign({}, p, { need_sms: false, payload: Object.assign({}, p.payload, { booking: Object.assign({}, p.payload.booking, { discount_proof_text: text }) }) });
+    q.bullets = (p.bullets || []).map(function (b) { return b.label === 'الخصم' ? { label: 'الخصم', value: 'فيزيتا شامل \u206640%\u2069 — ✓ رسالة فيزيتا' + (c.r && c.r.patient ? ' — ' + c.r.patient : '') } : b; });
+    proposal(q, false, f.pick);
+  }
   function proposal(p, auto, pick) {
     if (p.payload && p.payload.new_patient) auto = false;   // a NEW file is made only on «نفّذ» (owner 2026-12-08), never by itself
+    var needSms = !!(p.ready && p.need_sms && p.payload && p.payload.booking && !p.payload.booking.discount_proof_text), sp = p;
+    if (needSms) { p = Object.assign({}, p, { ready: false }); auto = false; }
     var h = '<p>' + esc(p.reply) + '</p>';
     if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
     if (p.warnings && p.warnings.length) h += p.warnings.map(function (x) { return '<p class="rxa-warn">⚠ ' + esc(x) + '</p>'; }).join('');
@@ -164,7 +189,8 @@
       + '<div class="rxa-row"><button type="button" class="btn btn-primary rxa-do" data-rxa-do>نفّذ</button><button type="button" class="rxa-link" data-rxa-edit>عدّل</button>'
       + '<button type="button" class="rxa-link" data-rxa-hold>سجّل لبعدين</button></div>';
     var asks = !p.ready && p.missing && p.missing.length && !(p.candidates && p.candidates.length) && !(p.bookings && p.bookings.length) && !(p.alternatives && p.alternatives.length) && p.bullets && p.bullets.length;
-    if (asks) h += '<p class="rxa-ask" data-rxa-ask>اكتب الناقص في السطر تحت وابعت — وأنا أكمّل على طول.</p>';
+    if (needSms) h += '<p class="rxa-ask" data-rxa-ask-sms>الصق رسالة فيزيتا (SMS) هنا — في السطر تحت، وأنا أسجّل الحجز والخصم مع بعض في «نفّذ».</p>';
+    else if (asks) h += '<p class="rxa-ask" data-rxa-ask>اكتب الناقص في السطر تحت وابعت — وأنا أكمّل على طول.</p>';
     /* owner report 2026-12-08 («المفروض انه بيفهم يعني»): a request with time buttons is still OPEN — what the member types next
        («مازن جي من فيزيتا شامل») completes it; the buttons stay the way to pick the time */
     var openDraft = !p.ready && p.kind && p.kind !== 'unknown' && p.bullets && p.bullets.length;
@@ -173,6 +199,7 @@
     var m = say('bot', p.ready && auto ? '<p class="rxa-note" data-rxa-running>بنفّذ…</p>' : h), base = lastMessage;
     if (p.ready && auto) m.__full = h;
     if (openDraft) { followUp = { base: base, pick: pick || null, kind: p.kind }; input.placeholder = 'اكتب الناقص هنا…'; if (asks) input.focus(); }
+    if (needSms) { followUp = { sms: true, p: sp, base: base, pick: pick || null, kind: p.kind }; input.placeholder = 'الصق رسالة فيزيتا (SMS) هنا'; input.focus(); }
     m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true, pick, true); }; });   // owner 2026-12-08: the chosen file continues the booking at once
     m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true, pick, true); }; });
     m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : bk.pick === 'invoice' ? { invoice_id: bk.id } : { appointment_id: bk.id }, true); }; });
