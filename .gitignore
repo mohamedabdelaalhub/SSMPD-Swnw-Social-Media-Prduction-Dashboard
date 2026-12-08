@@ -4,3 +4,6 @@ node_modules/
 node_modules
 __pycache__/
 *.pyc
+
+# «دليل النظام» publish script dry-run output (scripts/publish-guide.mjs)
+.guide-out/

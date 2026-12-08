@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل النظام — تصور</title>
+<!-- Mockup only (owner 2026-12-08 «اعمل شكل دليل النظام»). Swnw Calm. States: ?state=reception|admin|reader|reader-mobile|search|reads -->
+<link rel="stylesheet" href="../../../assets/css/swnw-calm.css">
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{--c-positive:#00B0BD;--c-positive-tint:#E0F5F7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--calm-canvas);color:var(--calm-ink);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+bdi{unicode-bidi:isolate}
+/* top bar — same layout as the live dashboard */
+.top{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 1px 0 var(--calm-line);display:flex;align-items:center;gap:16px;padding:12px 24px}
+.top .brand{display:flex;align-items:center;gap:12px;min-width:0}
+.top .brand img{width:40px;height:40px}
+.top .brand small{display:block;font-size:12px;color:var(--calm-ink-3)}
+.top .brand b{font-size:20px}
+.top .find{flex:1;max-width:520px;margin-inline:auto;height:44px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--calm-ink-3)}
+.top .ends{display:flex;align-items:center;gap:8px}
+.ibtn{width:40px;height:40px;border-radius:var(--calm-r-ctl);border:1px solid var(--calm-line);background:#fff;display:inline-grid;place-items:center;color:var(--calm-ink-2)}
+.ibtn.ghost{border:0;background:var(--calm-sunk)}
+.me{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 6px;border:1px solid var(--calm-line);border-radius:var(--calm-r-pill);font-weight:700;white-space:nowrap}
+.me i{width:32px;height:32px;border-radius:50%;background:var(--calm-blue-tint);display:grid;place-items:center;font-style:normal;color:var(--calm-blue)}
+.me small{display:block;font-weight:400;font-size:12px;color:var(--calm-ink-3);line-height:1.2}
+/* page */
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;padding:24px;max-width:1440px;margin:0 auto}
+.rail{align-self:stretch}.rail .c{height:100%}
+.rail .c{padding:12px}
+.rail a{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:var(--calm-r-ctl);color:var(--calm-ink-2);text-decoration:none}
+.rail a.on{background:var(--calm-blue-tint);color:var(--calm-blue);font-weight:700}
+.rail a .new{margin-inline-start:auto;font-size:11px;font-weight:700;color:var(--calm-orange-ink);background:var(--calm-orange-tint);border-radius:var(--calm-r-pill);padding:0 8px}
+main{display:grid;gap:24px;min-width:0;align-content:start}
+.c{background:#fff;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);padding:24px;min-width:0}
+.head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.head h1{margin:0;font-size:28px;line-height:1.3}
+.head p{margin:2px 0 0;color:var(--calm-ink-2)}
+.head .grow{flex:1;min-width:0}
+.search{display:flex;align-items:center;gap:10px;height:48px;border-radius:var(--calm-r-pill);background:var(--calm-sunk);padding:0 18px;color:var(--calm-ink-3);margin-top:20px;border:1px solid transparent}
+.search.on{background:#fff;border-color:var(--calm-blue);box-shadow:0 0 0 4px var(--calm-blue-tint);color:var(--calm-ink)}
+.search b{font-weight:700;color:var(--calm-ink)}
+.search .x{margin-inline-start:auto}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{height:36px;padding:0 14px;border-radius:var(--calm-r-pill);border:1px solid var(--calm-line);background:#fff;color:var(--calm-ink-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill.on{background:var(--calm-blue);border-color:var(--calm-blue);color:#fff;font-weight:700}
+.pill em{font-style:normal;font-size:12px;opacity:.8}
+.sec{display:flex;align-items:baseline;gap:8px;margin:0 0 16px}
+.sec h2{margin:0;font-size:20px}
+.sec span{color:var(--calm-ink-3);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:24px}
+.g{display:flex;flex-direction:column;border-radius:var(--calm-r-card);background:#fff;box-shadow:var(--calm-shadow);overflow:hidden;min-width:0}
+.g .th{position:relative;height:200px;background:linear-gradient(160deg,var(--calm-sunk) 0%,var(--calm-blue-tint) 100%);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:16px}
+.g .th img{height:100%;width:auto;display:block;border-radius:6px;box-shadow:0 1px 2px rgba(22,33,46,.08),0 8px 20px rgba(22,33,46,.12)}
+.g .th .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:24px;background:linear-gradient(160deg,#fff 0%,var(--calm-blue-tint) 100%)}
+.g .th .ph b{font-size:20px;color:var(--calm-blue);line-height:1.35}
+.g .th .ph small{color:var(--calm-ink-3)}
+.g .th .tags{position:absolute;top:12px;inset-inline-start:12px;display:flex;gap:6px}
+.g .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.g .bd b{font-size:16px}
+.g .bd p{margin:0;color:var(--calm-ink-2);font-size:13px}
+.g .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;color:var(--calm-ink-3);font-size:12px}
+.g .meta .read{margin-inline-start:auto}
+.calm .calm-status.pos{background:var(--c-positive-tint);color:#00737B}
+.role{font-size:12px;color:var(--calm-ink-3)}
+/* reader */
+.reader{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px}
+.rh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rh .grow{flex:1;min-width:0}
+.rh h1{margin:0;font-size:20px}
+.rh small{color:var(--calm-ink-3)}
+.toc{padding:16px}
+.toc h3{margin:4px 8px 10px;font-size:14px;color:var(--calm-ink-3);font-weight:400}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:620px;overflow:auto}
+.toc li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:var(--calm-r-ctl);color:var(--calm-ink-2);font-size:13px}
+.toc li em{font-style:normal;color:var(--calm-ink-4);min-width:22px;text-align:center}
+.toc li.on{background:var(--calm-blue-tint);color:var(--calm-blue);font-weight:700}
+.toc li.on em{color:var(--calm-blue)}
+.toc li.done em{color:var(--c-positive)}
+.page{display:flex;flex-direction:column;gap:16px;align-items:center}
+.page .sheet{width:100%;max-width:640px;border-radius:var(--calm-r-inner);box-shadow:0 1px 2px rgba(22,33,46,.06),0 8px 24px rgba(22,33,46,.08);overflow:hidden;background:#fff}
+.page .sheet img{width:100%;display:block}
+.nav{display:flex;align-items:center;gap:12px;width:100%;max-width:640px}
+.nav .bar{flex:1;height:6px;border-radius:3px;background:var(--calm-line-2);overflow:hidden}
+.nav .bar i{display:block;height:100%;background:var(--calm-blue);border-radius:3px}
+.nav .ct{white-space:nowrap;color:var(--calm-ink-2)}
+.done-card{width:100%;max-width:640px;display:flex;align-items:center;gap:12px;padding:16px;border-radius:var(--calm-r-inner);background:var(--calm-sunk)}
+.done-card p{margin:0;flex:1;color:var(--calm-ink-2)}
+/* sheet (mobile TOC) */
+.scrim{position:fixed;inset:0;background:rgba(22,33,46,.35);z-index:20}
+.bsheet{position:fixed;inset-inline:0;bottom:0;z-index:21;background:#fff;border-radius:24px 24px 0 0;padding:8px 16px 20px;max-height:78vh;display:flex;flex-direction:column}
+.bsheet .handle{width:40px;height:4px;border-radius:2px;background:var(--calm-line);margin:6px auto 10px}
+.bsheet .hd{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.bsheet .hd b{flex:1;font-size:16px}
+.bsheet ol{overflow:auto;max-height:none}
+/* search results */
+.res{display:grid;gap:8px}
+.hit{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--calm-r-inner);background:var(--calm-sunk)}
+.hit .tx{flex:1;min-width:0}
+.hit .tx b{display:block}
+.hit .tx small{color:var(--calm-ink-3)}
+.hit mark{background:var(--calm-orange-tint);color:var(--calm-orange-ink);border-radius:4px;padding:0 3px}
+.hit .pg{white-space:nowrap;color:var(--calm-blue);font-weight:700;font-size:13px}
+/* reads matrix */
+.mx{width:100%;border-collapse:separate;border-spacing:0}
+.mx th{font-weight:400;color:var(--calm-ink-3);font-size:12px;text-align:center;padding:10px 8px;border-bottom:1px solid var(--calm-line)}
+.mx th:first-child,.mx td:first-child{text-align:start}
+.mx td{padding:12px 8px;border-bottom:1px solid var(--calm-line-2);text-align:center}
+.mx td:first-child b{display:block}
+.mx td:first-child small{color:var(--calm-ink-3)}
+.ok{color:#00737B;font-weight:700}
+.no{color:var(--calm-ink-4)}
+.cnt{font-weight:700}
+.pager{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:16px;color:var(--calm-ink-3);font-size:13px;flex-wrap:wrap}
+.pager .ps{display:flex;gap:6px}
+.pager .ps span{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--calm-line);color:var(--calm-ink-2)}
+.pager .ps span.on{background:var(--calm-blue);color:#fff;border-color:var(--calm-blue)}
+.mcards{display:none}
+.mcard{padding:14px;border-radius:var(--calm-r-inner);background:var(--calm-sunk)}
+.mcard b{display:block}
+.mcard .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.sum .c b{display:block;font-size:28px}
+.sum .c span{color:var(--calm-ink-3)}
+.calm .only-m{display:none}.ph-s{display:none}
+@media (max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}.rail{display:none}.reader{grid-template-columns:minmax(0,1fr)}.reader .toc{display:none}.calm .only-m{display:inline-grid}}
+@media (max-width:760px){
+ .top{padding:10px 16px;gap:8px}.top .find,.me small,.me span{display:none}.top .brand b{font-size:18px}.top .brand small{display:none}.me{padding:0 6px}
+ .wrap{padding:16px 16px 24px;gap:16px}main{gap:16px}.c{padding:18px}
+ .head h1{font-size:22px}.grid{gap:16px;grid-template-columns:minmax(0,1fr)}
+ .g{flex-direction:row}.g .th{width:104px;height:auto;min-height:150px;flex:none;padding:10px}.g .th img{height:auto;width:100%}.g .th .ph{padding:10px}.g .th .ph b{font-size:13px}.g .th .ph small{display:none}.g .th .tags{top:8px;inset-inline-start:8px}
+ .pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}
+ .rh .dl span{display:none}.ph-l{display:none}.ph-s{display:inline}
+ .mx{display:none}.mcards{display:grid;gap:8px}
+ .sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.sum .c{padding:12px}.sum .c b{font-size:20px}.sum .c span{font-size:12px;line-height:1.4;display:block}
+ main>section:not(.c)>.sec{display:none}
+ .hit{flex-wrap:wrap}.hit .pg{width:100%}
+}
+</style>
+</head>
+<body class="calm">
+<header class="top">
+  <button class="ibtn" aria-label="رجوع"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <div class="brand"><img src="../../../assets/img/mark.svg" alt=""><div><small>مركز عيادات سونو التخصصية</small><b>دليل النظام</b></div></div>
+  <div class="find"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث في الأقسام…</div>
+  <div class="ends">
+    <button class="ibtn ghost" aria-label="مساعدة"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+    <button class="ibtn ghost" aria-label="الإشعارات"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg></button>
+    <div class="me" id="me"></div>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="rail"><div class="c" id="rail"></div></nav>
+  <main id="main"></main>
+</div>
+<div id="layer"></div>
+<script>
+const P='system-guides-assets/';
+const ROLES={reception:'الاستقبال',accounts:'الحسابات',hr:'الموارد البشرية',nursing:'التمريض',social:'السوشيال'};
+const BK=['الغلاف','المحتوى','الحجز العادي — خطوة 1: المريض','مصدر الحجز — المريض جه منين؟','التحويل من دكتور','خطوة 2: نوع الزيارة والدفع','الزيارة المنزلية','الخصم','النقابات والنوادي والتعاقدات','الباكج ورقم الزيارة و«عدد الجلسات»','خطوة 3: القسم والخدمة','خطوة 3: الدكتور واليوم والساعة','الجهاز','خطوة 4: مراجعة وتأكيد','«الخدمة دي موجودة بالفعل»','حجز سريع (مريض موجود دلوقتي)','استكمل لاحقًا','حجوزات مش مكتملة','كارت الحجز','إعادة الجدولة — «تعديل الحجز»','إلغاء الحجز','تسجيل الحضور','الزيارة المفتوحة','الدفع مقدّم','التصليحات: «في غلطة في الزيارة دي»','التصليحات: إلغاء خدمة','تسوية استرداد اتدفع خالص','تسوية استرداد — الأتعاب على مين؟'];
+const AS=['الغلاف','المحتوى','افتح المساعد','شاشة المساعد','تكتب إيه؟ أمثلة جمل','راجع النقاط قبل «سجّل»','«سجّل» = حجز معلّق 15 دقيقة','بعد التأكيد — العلامة ✦','لو ناقص حاجة','أكتر من مريض بنفس الاسم','الميعاد مش فاضي','التحصيل — المراجعة','التحصيل — رقم المرجع والتأكيد','الرسايل اللي ممكن تطلع'];
+const G=[
+ {id:'bk',t:'حجز موعد — كل الخيارات',s:'الحجز بالخطوات من أول المريض لحد التأكيد، والتصليحات',role:'reception',pages:28,up:'7 ديسمبر 2026',fresh:true,read:false,img:'bk-01.jpg'},
+ {id:'as',t:'مساعد الاستقبال ✦',s:'تكتب الحجز بكلامك والمساعد يجهّزه ويحصّله',role:'reception',pages:14,up:'6 ديسمبر 2026',fresh:true,read:true,img:'as-01.jpg'},
+ {id:'col',t:'التحصيل',s:'كاش وفيزا وإنستاباي، ورقم المرجع وصورة الإيصال',role:'reception',pages:12,up:'28 نوفمبر 2026',read:true},
+ {id:'sh',t:'تقفيل الوردية',s:'تعدّ الخزنة وتقفل وتسلّم للوردية اللي بعدك',role:'reception',pages:9,up:'22 نوفمبر 2026',read:false},
+ {id:'pay',t:'الصرف',s:'طلب صرف، والاعتماد، والصرف من الخزنة',role:'accounts',pages:11,up:'30 نوفمبر 2026',read:false},
+ {id:'ref',t:'الاسترداد',s:'استرداد فلوس مريض، وتسوية الأتعاب',role:'accounts',pages:10,up:'4 ديسمبر 2026',fresh:true,read:false},
+ {id:'doc',t:'حساب الطبيب',s:'مستحقات الدكتور، والخصومات، والتسوية آخر الشهر',role:'accounts',pages:16,up:'25 نوفمبر 2026',read:true},
+ {id:'att',t:'الحضور بالموبايل',s:'تسجّل حضورك وانصرافك من الموبايل جوه المركز',role:'hr',pages:6,up:'20 نوفمبر 2026',read:true},
+ {id:'nr',t:'متابعة التمريض',s:'استلام المريض، والقياسات، وتسليم الدكتور',role:'nursing',pages:8,up:'18 نوفمبر 2026',read:false},
+ {id:'cm',t:'التعليقات والرسايل',s:'الرد على التعليقات والرسايل، والردود المعتمدة',role:'social',pages:10,up:'7 ديسمبر 2026',fresh:true,read:false}
+];
+const ICON={guide:'<svg class="i" viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></svg>',
+ x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ dl:'<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+ list:'<svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+ prev:'<svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',next:'<svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',
+ search:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ users:'<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/></svg>',
+ home:'<svg class="i" viewBox="0 0 24 24"><path d="m4 11 8-7 8 7v9H4z"/></svg>',cal:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ money:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',chat:'<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',check:'<svg class="i" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>'};
+const state=new URLSearchParams(location.search).get('state')||'reception';
+const admin=['admin','reads'].includes(state);
+const $=s=>document.querySelector(s);
+$('#me').innerHTML='<i>'+(admin?'م':'ن')+'</i><div><span>'+(admin?'محمد عبدالعال':'نهى سامي')+'</span><small>'+(admin?'سوبر أدمن':'الاستقبال')+'</small></div>';
+$('#rail').innerHTML=[['home','الرئيسية'],['cal','الحجز والاستقبال'],['money','التحصيل والخزنة'],['chat','التعليقات والرسايل']].map(([i,t])=>'<a href="#">'+ICON[i]+t+'</a>').join('')+'<a class="on" href="#">'+ICON.guide+'دليل النظام<span class="new">جديد</span></a>';
+const card=g=>'<article class="g"><div class="th">'+(g.img?'<img src="'+P+g.img+'" alt="">':'<div class="ph"><b>'+g.t+'</b><small>دليل '+ROLES[g.role]+'</small></div>')+
+ '<div class="tags">'+(g.fresh?'<span class="calm-status orange">جديد</span>':'')+'</div></div><div class="bd"><b>'+g.t+'</b><p>'+g.s+'</p>'+(admin?'<span class="role">'+ROLES[g.role]+'</span>':'')+
+ '<div class="meta"><span>اتحدّث <bdi>'+g.up+'</bdi></span><span><bdi>'+g.pages+'</bdi> صفحة</span><span class="read">'+(g.read?'<span class="calm-status pos">قريته ✓</span>':'<span class="calm-status">لسه</span>')+'</span></div></div></article>';
+const head=(sub,extra)=>'<section class="c"><div class="head"><span class="calm-halo">'+ICON.guide+'</span><div class="grow"><h1>دليل النظام</h1><p>'+sub+'</p></div>'+(extra||'')+'</div>'+
+ '<div class="search'+(state==='search'?' on':'')+'">'+ICON.search+(state==='search'?'<b>الخصم</b><span class="x calm-icon-btn" style="width:32px;height:32px">'+ICON.x+'</span>':'<span class="ph-l">دوّر في الأدلة وعناوين الصفحات… (مثلاً: الخصم، تقفيل، الحضور)</span><span class="ph-s">دوّر في الأدلة والصفحات…</span>')+'</div>'+
+ (admin?'<div class="pills"><span class="pill on">الكل <em>10</em></span>'+Object.entries(ROLES).map(([k,v])=>'<span class="pill">'+v+' <em>'+G.filter(g=>g.role===k).length+'</em></span>').join('')+'</div>':
+ '<div class="pills"><span class="pill on">كل أدلتك <em>4</em></span><span class="pill">لسه ماقريتهاش <em>2</em></span><span class="pill">جديد <em>2</em></span></div>')+'</section>';
+let html='';
+if(state==='reception'){
+ html=head('الأدلة الخاصة بدورك: الاستقبال')+'<section><div class="grid">'+G.filter(g=>g.role==='reception').map(card).join('')+'</div></section>';
+}else if(state==='admin'){
+ html=head('كل أدلة المركز — اختار الدور من تحت','<button class="calm-btn outline">'+ICON.users+'مين قرا إيه</button>');
+ for(const k of Object.keys(ROLES)){const l=G.filter(g=>g.role===k);html+='<section><div class="sec"><h2>'+ROLES[k]+'</h2><span>'+l.length+(l.length>1?' أدلة':' دليل')+'</span></div><div class="grid">'+l.map(card).join('')+'</div></section>';}
+}else if(state==='search'){
+ html=head('الأدلة الخاصة بدورك: الاستقبال')+'<section class="c"><div class="sec"><h2>نتايج «الخصم»</h2><span>4 نتايج في دليلين</span></div><div class="res">'+
+ [['حجز موعد — كل الخيارات','<mark>الخصم</mark> — فيزيتا شامل، كارت العيلة، خصم العاملين، خصم خاص','8'],['حجز موعد — كل الخيارات','النقابات والنوادي — <mark>خصم</mark> النقابة بيتحسب لوحده','9'],['حجز موعد — كل الخيارات','خطوة 4: مراجعة وتأكيد — السعر بعد <mark>الخصم</mark>','14'],['مساعد الاستقبال ✦','لو ناقص حاجة — المساعد بيسأل عن نوع <mark>الخصم</mark>','9']].map(([g,t,p])=>
+ '<div class="hit"><span class="calm-halo">'+ICON.guide+'</span><div class="tx"><b>'+t+'</b><small>'+g+'</small></div><span class="pg">صفحة <bdi>'+p+'</bdi> ←</span></div>').join('')+'</div></section>';
+}else if(state==='reads'){
+ const emps=[['نهى سامي','الاستقبال',[1,1,1,0]],['أحمد فتحي','الاستقبال',[1,0,1,1]],['مريم عادل','الاستقبال',[0,0,1,0]],['سارة حسن','الاستقبال',[1,1,1,1]],['محمود جمال','الاستقبال',[1,1,0,0]],['هبة علي','الاستقبال',[0,1,1,1]],['كريم يوسف','الاستقبال',[1,1,1,1]],['رنا خالد','الاستقبال',[0,0,0,0]]];
+ const gs=G.filter(g=>g.role==='reception');
+ html='<section class="c"><div class="head"><span class="calm-halo">'+ICON.users+'</span><div class="grow"><h1>مين قرا إيه</h1><p>كل موظف قدام الأدلة الخاصة بدوره</p></div><button class="calm-icon-btn" aria-label="قفل">'+ICON.x+'</button></div>'+
+ '<div class="search">'+ICON.search+'دوّر باسم الموظف…</div><div class="pills"><span class="pill">الكل</span><span class="pill on">الاستقبال <em>14</em></span><span class="pill">الحسابات <em>5</em></span><span class="pill">الموارد البشرية <em>3</em></span><span class="pill">التمريض <em>9</em></span><span class="pill">السوشيال <em>2</em></span></div></section>'+
+ '<div class="sum"><div class="c"><b>6 من 14</b><span>قروا كل أدلتهم</span></div><div class="c"><b>2</b><span>أدلة جديدة الأسبوع ده</span></div><div class="c"><b>3</b><span>لسه ماقروش ولا دليل</span></div></div>'+
+ '<section class="c"><table class="mx"><thead><tr><th>الموظف</th>'+gs.map(g=>'<th>'+g.t+'</th>').join('')+'<th>المجموع</th></tr></thead><tbody>'+
+ emps.map(([n,r,a])=>'<tr><td><b>'+n+'</b><small>'+r+'</small></td>'+a.map(x=>'<td>'+(x?'<span class="ok">✓</span>':'<span class="no">لسه</span>')+'</td>').join('')+'<td class="cnt"><bdi dir="ltr">'+a.filter(Boolean).length+' / 4</bdi></td></tr>').join('')+'</tbody></table>'+
+ '<div class="mcards">'+emps.map(([n,r,a])=>'<div class="mcard"><b>'+n+' · <bdi dir="ltr">'+a.filter(Boolean).length+' / 4</bdi></b><div class="row">'+gs.map((g,i)=>'<span class="calm-status '+(a[i]?'pos':'')+'">'+g.t.split(' — ')[0]+(a[i]?' ✓':' · لسه')+'</span>').join('')+'</div></div>').join('')+'</div>'+
+ '<div class="pager"><span>ظاهر 8 من 14</span><div class="ps"><span class="on">1</span><span>2</span></div></div></section>';
+}else{ // reader / reader-mobile
+ const pg=3,tot=28;
+ html='<section class="c"><div class="rh"><button class="calm-icon-btn only-m" aria-label="المحتوى">'+ICON.list+'</button><div class="grow"><h1>حجز موعد — كل الخيارات</h1><small>صفحة <bdi>'+pg+' من '+tot+'</bdi> · '+BK[pg-1]+'</small></div>'+
+ '<button class="calm-btn outline dl">'+ICON.dl+'<span>تنزيل PDF</span></button><button class="calm-icon-btn" aria-label="قفل">'+ICON.x+'</button></div></section>'+
+ '<div class="reader"><aside class="c toc"><h3>فهرس الصفحات</h3><ol>'+BK.map((t,i)=>'<li class="'+(i+1===pg?'on':i+1<pg?'done':'')+'"><em>'+(i+1<pg?'✓':i+1)+'</em>'+t+'</li>').join('')+'</ol></aside>'+
+ '<section class="c page"><div class="sheet"><img src="'+P+'bk-03.jpg" alt="صفحة 3"></div>'+
+ '<div class="nav"><button class="calm-btn outline">'+ICON.prev+'السابقة</button><div class="bar"><i style="width:'+(pg/tot*100)+'%"></i></div><span class="ct"><bdi dir="ltr">'+pg+' / '+tot+'</bdi></span><button class="calm-btn primary">التالية'+ICON.next+'</button></div>'+
+ '<div class="done-card"><span class="calm-halo green" style="background:var(--c-positive-tint);color:#00737B">'+ICON.check+'</span><p>في آخر صفحة هيظهر زرار «قريته ✓» علشان الإدارة تعرف إنك خلصت الدليل.</p><button class="calm-btn soft">قريته ✓</button></div></section></div>';
+ if(state==='reader-mobile'){
+  document.getElementById('layer').innerHTML='<div class="scrim"></div><div class="bsheet" role="dialog" aria-label="فهرس الصفحات"><div class="handle"></div><div class="hd"><b>فهرس الصفحات</b><button class="calm-icon-btn" aria-label="قفل">'+ICON.x+'</button></div><div class="toc" style="padding:0"><ol>'+BK.map((t,i)=>'<li class="'+(i+1===pg?'on':i+1<pg?'done':'')+'"><em>'+(i+1<pg?'✓':i+1)+'</em>'+t+'</li>').join('')+'</ol></div></div>';
+ }
+}
+$('#main').innerHTML=html;
+</script>
+</body>
+</html>
