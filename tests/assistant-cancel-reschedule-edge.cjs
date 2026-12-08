@@ -30,7 +30,7 @@ p=P(ex({reason:'اعتذرت',appointment_id:'a2'}),snap,{},'me',now);
 assert.equal(p.ready,true);assert.equal(p.action,'hold_cancel');assert.deepEqual(p.payload,{appointment_id:'a2',reason:'اعتذرت'});
 assert.equal(lb(p)['السبب'],'اعتذرت');assert.match(lb(p)['الاعتماد'],/مش محتاج/);
 // day named → that booking; no reason → asked
-p=P(ex({day:'بكرة'}),snap,{},'me',now);assert.equal(p.ready,false);assert.equal(lb(p)['السبب'],'ليه هيتلغي؟');assert.match(lb(p)['الحجز'],/كشف جلدية/);
+p=P(ex({day:'بكرة'}),snap,{},'me',now);assert.equal(p.ready,false);assert.equal(lb(p)['السبب'],'اكتب سبب الإلغاء');assert.match(lb(p)['الحجز'],/كشف جلدية/);
 // reschedule: old day → new time same day, free (its own slot does not block)
 const rx=o=>ex({intent:'reschedule',...o});
 p=P(rx({old_day:'بكرة',time:'13:15'}),snap,{},'me',now);

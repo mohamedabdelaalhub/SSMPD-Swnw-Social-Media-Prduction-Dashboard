@@ -36,3 +36,5 @@
 .rxa-held-tag{display:block;color:#6B4BD8;font-size:11.5px;font-weight:700}
 @media (max-width:640px){.rxa-panel{width:100vw;border:0}.rxa-back{display:inline-block}.rxa-x{display:inline-block}.rxa-fab{bottom:14px}}
 .rxa-pick button{flex:0 0 auto;white-space:nowrap}.rxa-pick span{min-width:0}
+/* owner 2026-12-08: the limit line is hidden for staff — fixed rows so the log keeps the free space and the input stays one line */
+.rxa-panel>.rxa-head{grid-row:1}.rxa-panel>.rxa-budget{grid-row:2}.rxa-panel>.rxa-log{grid-row:3}.rxa-panel>.rxa-in{grid-row:4}

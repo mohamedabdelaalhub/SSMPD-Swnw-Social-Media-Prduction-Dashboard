@@ -45,6 +45,9 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
    await db.exec('reset role');O1=(await db.query('select id from clinic_reception.orders where visit_id=$1',[v])).rows[0].id;await as(1);
    await cmd('order_add',{visit_id:v,service_id:svc.id,provider_id:pro,quantity:1});await cmd('execute',{id:O1});await db.exec('reset role');
    O2=(await db.query("select id from clinic_reception.orders where visit_id=$1 and status='ordered'",[v])).rows[0].id;
+   // a second visit today (its service executed) → the report asks «اختر الحالة المراد الإبلاغ عنها»
+   await as(1);const AP2=(await cmd('book',{patient_id:pat,provider_id:pro,service_id:svc.id,starts_at:at('01:00'),source:'phone',same_day_ok:true,confirm_duplicate:true})).id;const v2=(await cmd('arrive',{id:AP2})).id;
+   await db.exec('reset role');const o3=(await db.query('select id from clinic_reception.orders where visit_id=$1',[v2])).rows[0].id;await as(1);await cmd('execute',{id:o3});await db.exec('reset role');
    await db.query("update clinic_reception.workspaces set mode='live' where id=(select workspace_id from clinic_reception.appointments where id=$1)",[AP]);}});
  const {page,errors,db,w,snap}=h,P='[data-rxa-panel]',pat=snap.patients[0];
  const ex=o=>({intent:'report_error',patient_name:null,patient_phone:null,patient_file:pat.file_no,doctor:null,department:null,service:null,day:null,time:null,source:null,payment_method:null,amount_said:null,old_day:null,old_time:null,reason:null,error_kind:null,...o});
@@ -63,9 +66,13 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await page.waitForFunction(()=>/في غلطة/.test(document.querySelector('[data-rxa-log]').textContent),null,{timeout:8000});
  const shot=async n=>{if(SHOTS){await page.evaluate(()=>{const l=document.querySelector('[data-rxa-log]');l.scrollTop=l.scrollHeight;});await page.screenshot({path:SHOTS+'/assistant-'+n+'-'+width+'.png'});await page.evaluate(()=>document.querySelectorAll('[data-gk]').forEach(x=>x.remove()));}};
  // ── report
- await page.fill('[data-rxa-input]','في غلطة في سعر الزيارة — خصم النقابة ناقص');await page.click('[data-rxa-send]');await page.waitForSelector('[data-rxa-hold]');
+ await page.fill('[data-rxa-input]','في غلطة في سعر الزيارة — خصم النقابة ناقص');await page.click('[data-rxa-send]');
+ await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-bk]').length>=2);assert(!/الحد اليومي/.test(await page.locator(P).textContent()),'no limit line for the staff member');
+ assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الحالة المراد الإبلاغ عنها:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['بلاغ']);
+ await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('report-pick');
+ await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').first().click();await page.waitForSelector('[data-rxa-hold]');
  let bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['ده البلاغ اللي هبعته للحسابات:','الزيارة:','نوع الغلطة: سعر / خصم غلط','اللي حصل: خصم النقابة ناقص','الاعتماد: الحسابات بتراجع وتصلّح، والمدير المالي بيعتمد'])assert(bot.includes(want),'shows '+want+'\n'+bot);
+ for(const want of ['تفاصيل البلاغ قبل إرساله للحسابات:','الزيارة:','نوع الغلطة: سعر / خصم غلط','اللي حصل: خصم النقابة ناقص','الاعتماد: الحسابات بتراجع وتصلّح، والمدير المالي بيعتمد'])assert(bot.includes(want),'shows '+want+'\n'+bot);
  await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]',n:2}]);await shot('report-review');
  await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
  assert.equal((await q('select count(*)::int n from clinic_reception.error_reports'))[0].n,0,'«سجّل» files nothing');
@@ -77,9 +84,10 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await page.fill('[data-rxa-input]','ألغي خدمة من زيارة النهارده عشان ما اتعملتش');await page.click('[data-rxa-send]');
  await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-bk]').length>=2);
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('void-pick');
+ assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الخدمة المراد إلغاؤها:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['إلغاء']);
  const labels=await page.locator('.rxa-bot:last-of-type .rxa-pick b').allTextContents();const iNot=labels.findIndex(t=>/لسه ما اتنفذتش/.test(t));assert(iNot>=0,labels.join('|'));
  await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').nth(iNot).click();await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length===1);
- bot=await page.locator('.rxa-bot').last().textContent();for(const want of ['دي الخدمة اللي هلغيها:','لسه ما اتنفذتش','السبب: ما اتعملتش','بتتلغي من الزيارة على طول','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
+ bot=await page.locator('.rxa-bot').last().textContent();for(const want of ['تفاصيل إلغاء الخدمة قبل التسجيل:','لسه ما اتنفذتش','السبب: ما اتعملتش','بتتلغي من الزيارة على طول','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
  await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]:not([disabled])',n:2}]);await shot('void-review');
  await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
  assert.equal((await q('select status from clinic_reception.orders where id=$1',[O2]))[0].status,'ordered','«سجّل» changes nothing');

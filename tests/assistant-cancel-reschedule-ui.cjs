@@ -23,7 +23,7 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
    A1=(await bk('11:00')).id;A2=(await bk('13:00')).id;A3=(await bk('16:00')).id;}});
  const {page,errors,db,w,snap}=h,P='[data-rxa-panel]',pat=snap.patients[0];
  const ex=o=>({intent:'cancel',patient_name:null,patient_phone:null,patient_file:pat.file_no,doctor:null,department:null,service:null,day:null,time:null,source:null,payment_method:null,amount_said:null,old_day:null,old_time:null,reason:null,...o});
- const EX={'ألغي حجز بكرة عشان اعتذر':ex({day:tomorrow,reason:'المريض اعتذر'}),'أجّل حجز بكرة الساعة 1 للساعة 3':ex({intent:'reschedule',old_day:tomorrow,old_time:'13:00',day:tomorrow,time:'15:00'})};
+ const EX={'ألغي حجز بكرة عشان اعتذر':ex({day:tomorrow,reason:'المريض اعتذر'}),'أجّل حجز بكرة الساعة 1 للساعة 3':ex({intent:'reschedule',old_day:tomorrow,old_time:'13:00',day:tomorrow,time:'15:00'}),'أجّل حجز بكرة للساعة 3':ex({intent:'reschedule',old_day:tomorrow,day:tomorrow,time:'15:00'})};
  await page.evaluate(({LOGIC,EX,w})=>{const m={exports:{}};new Function('module','exports',LOGIC)(m,m.exports);const L=m.exports;
   const rpc=(n,a)=>window.rxRpc(n,a).then(data=>({data,error:null}),e=>({data:null,error:{message:String(e&&e.message||e)}}));
   window.SSMPDDb=Object.assign(window.SSMPDDb||{},{receptionWorkspaces:async()=>[{id:w,mode:'live'}],client:{rpc,functions:{invoke:async(name,{body})=>{
@@ -39,11 +39,12 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  const shot=async n=>{if(SHOTS){await page.evaluate(()=>{const l=document.querySelector('[data-rxa-log]');l.scrollTop=l.scrollHeight;});await page.screenshot({path:SHOTS+'/assistant-'+n+'-'+width+'.png'});await page.evaluate(()=>document.querySelectorAll('[data-gk]').forEach(x=>x.remove()));}};
  // ── cancel: two bookings tomorrow → pick list
  await page.fill('[data-rxa-input]','ألغي حجز بكرة عشان اعتذر');await page.click('[data-rxa-send]');
- await page.waitForSelector('[data-rxa-bk]');assert.equal(await page.locator('[data-rxa-bk]').count(),3,'all of tomorrow\'s booked bookings listed');
+ await page.waitForSelector('[data-rxa-bk]');assert.equal(await page.locator('[data-rxa-bk]').count(),3,'all of tomorrow\'s booked bookings listed');assert(!/الحد اليومي/.test(await page.locator(P).textContent()),'no limit line for the staff member');
+ assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الحجز المراد إلغاؤه:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['إلغاء'],'the pick says the action (owner «بدل دا»)');
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1},{sel:'[data-rxa-bk]',n:2,side:'left'}]);await shot('cancel-pick');
  await page.locator('[data-rxa-bk]').first().click();await page.waitForSelector('[data-rxa-hold]');
  let bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['ده الحجز اللي هلغيه:','الحجز:','السبب: المريض اعتذر','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
+ for(const want of ['تفاصيل الإلغاء قبل التسجيل:','الحجز:','السبب: المريض اعتذر','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
  await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]',n:2},{sel:'[data-rxa-edit]',n:3,side:'left'}]);await shot('cancel-review');
  await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-pending]');
  assert.equal((await appt(A1)).status,'booked','«سجّل» changes nothing');
@@ -52,11 +53,16 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await page.click('[data-rxa-pending] [data-rxa-confirm]');await page.waitForFunction(()=>/الحجز اتلغى/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
  let A=await appt(A1);assert.deepEqual([A.status,A.cancel_reason],['cancelled','المريض اعتذر'],'really cancelled with the reason');
  assert.match(await page.locator('.rxa-done').last().textContent(),/✦ أجراه Claude بالنيابة عن/);await shot('cancel-done');
+ // ── reschedule: more than one booking → «اختر الحجز المراد تعديله» with «تعديل» buttons (shot only)
+ await page.fill('[data-rxa-input]','أجّل حجز بكرة للساعة 3');await page.click('[data-rxa-send]');
+ await page.waitForFunction(()=>/اختر الحجز المراد تعديله/.test(document.querySelector('[data-rxa-log]').lastElementChild.textContent));
+ assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['تعديل']);
+ await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('reschedule-pick');
  // ── reschedule: before → after → «تراجع» → again → «أكّد التعديل»
  const resched=async()=>{await page.fill('[data-rxa-input]','أجّل حجز بكرة الساعة 1 للساعة 3');await page.click('[data-rxa-send]');
    await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length===1);};
  await resched();bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['ده التعديل اللي هعمله:','قبل:','بعد:','(فاضي ✓)','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
+ for(const want of ['تفاصيل التعديل قبل التسجيل:','قبل:','بعد:','(فاضي ✓)','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
  await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]:not([disabled])',n:2}]);await shot('reschedule-review');
  await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-cancel]');
  assert.match(await page.locator('[data-rxa-pending] [data-rxa-cancel]').textContent(),/تراجع — سيبه زي ما هو/);

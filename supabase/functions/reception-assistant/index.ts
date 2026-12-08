@@ -14,7 +14,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { llmJson, type UsageRow } from "../_shared/llm.ts";
-import { cairoDay, EXTRACT_SCHEMA, propose, redactMessage, SYSTEM, type Extract, type Snapshot } from "./logic.ts";
+import { cairoDay, EXTRACT_SCHEMA, propose, redactMessage, SYSTEM, type Extract, type RefundCtx, type Snapshot } from "./logic.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -33,11 +33,11 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, reason: "error", message: MESSAGES.error }, 405);
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ ok: false, reason: "error", message: "سجّل دخول الأول" }, 401);
-  let body: { workspace_id?: string; message?: string; pick?: { appointment_id?: string; order_id?: string } };
+  let body: { workspace_id?: string; message?: string; pick?: { appointment_id?: string; order_id?: string; invoice_id?: string } };
   try { body = await req.json(); } catch { return json({ ok: false, reason: "error", message: "طلب غير مفهوم" }, 400); }
   const ws = String(body.workspace_id || "");
   const message = String(body.message || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(ws) || message.length < 3 || message.length > 600) return json({ ok: false, reason: "error", message: "اكتب طلبك (حجز، تحصيل، إلغاء، تغيير ميعاد، بلاغ غلطة، أو إلغاء خدمة)" }, 400);
+  if (!/^[0-9a-f-]{36}$/i.test(ws) || message.length < 3 || message.length > 600) return json({ ok: false, reason: "error", message: "اكتب طلبك (حجز، تحصيل، إلغاء، تغيير ميعاد، بلاغ غلطة، إلغاء خدمة، أو فلوس رجعت لمريض)" }, 400);
 
   const user = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   // who am I (the open shift belongs to me) + today's cap, both as the user
@@ -55,10 +55,11 @@ Deno.serve(async (req) => {
   if (snapRes.error) return json({ ok: false, reason: "error", message: snapRes.error.message || "مالكش صلاحية المساحة دي" }, 403);
 
   const canRes = await user.rpc("clinic_reception_assistant", { p_workspace: ws, p_action: "can", p_payload: {} });
-  const can = (canRes.data as { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean; report?: boolean; void?: boolean }) || { book: false, collect: false };
+  const can = (canRes.data as { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean; report?: boolean; void?: boolean; refund?: boolean }) || { book: false, collect: false };
   // a booking the member picked from the list («ده») — never from the model
   const pickId = body.pick && /^[0-9a-f-]{36}$/i.test(String(body.pick.appointment_id || "")) ? String(body.pick.appointment_id) : null;
   const pickOrder = body.pick && /^[0-9a-f-]{36}$/i.test(String(body.pick.order_id || "")) ? String(body.pick.order_id) : null;
+  const pickInvoice = body.pick && /^[0-9a-f-]{36}$/i.test(String(body.pick.invoice_id || "")) ? String(body.pick.invoice_id) : null;
   const { text, map } = redactMessage(message);
   const service = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const record = async (row: UsageRow) => {
@@ -69,8 +70,20 @@ Deno.serve(async (req) => {
     claudeModel: "claude-sonnet-5-5", openaiModel: "gpt-5.6-sol", effort: "low", maxTokens: 800, timeoutMs: 30000, retries: 1, record,
   });
   if (!r.ok) return json({ ok: false, reason: "error", message: MESSAGES.error });
+  // a refund: the cases / staff / open drawers exactly as the screen «فلوس رجعت لمريض خلاص» serves them to THIS member
+  let refund: RefundCtx | undefined;
+  if (r.data.intent === "refund" && can.refund) {
+    const said = (v: string | null) => (v ? String(v).replace(/\[(PHONE|FILE)_\d+\]/g, (k) => map[k] || "") : "");
+    const q = said(r.data.patient_file) || said(r.data.patient_phone) || String(r.data.patient_name || "");
+    const [cs, op] = await Promise.all([
+      user.rpc("clinic_reception_refund_settlement", { p_workspace: ws, p_action: "cases", p_payload: { q }, p_token: null }),
+      user.rpc("clinic_reception_refund_settlement", { p_workspace: ws, p_action: "options", p_payload: {}, p_token: null }),
+    ]);
+    if (cs.error || op.error) return json({ ok: false, reason: "error", message: (cs.error || op.error)!.message || MESSAGES.error });
+    refund = { cases: (cs.data as { cases?: [] }).cases || [], staff: (op.data as { staff?: [] }).staff || [], shifts: (op.data as { shifts?: [] }).shifts || [] };
+  }
   try {
-    return json(propose({ ...r.data, appointment_id: pickId, order_id: pickOrder }, snapRes.data as Snapshot, map, String(meRes.data), now, can));
+    return json(propose({ ...r.data, appointment_id: pickId, order_id: pickOrder, invoice_id: pickInvoice }, snapRes.data as Snapshot, map, String(meRes.data), now, can, refund));
   } catch {
     return json({ ok: false, reason: "error", message: MESSAGES.error });
   }

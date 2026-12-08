@@ -39,7 +39,7 @@ assert.match(lb(p)['اللي هيحصل'],/بتتلغي من الزيارة عل
 p=P(vx({order_id:'o1',reason:'اتسجل بالغلط'}),snap,{},'me',now);
 assert.equal(p.ready,true);assert.match(lb(p)['اللي هيحصل'],/بلاغ للحسابات/);assert.match(lb(p)['الاعتماد'],/المدير المالي بيعتمد/);
 // reason required
-p=P(vx({service:'صبغة'}),snap,{},'me',now);assert.equal(p.ready,false);assert.equal(lb(p)['السبب'],'ليه هتتلغي؟');
+p=P(vx({service:'صبغة'}),snap,{},'me',now);assert.equal(p.ready,false);assert.equal(lb(p)['السبب'],'اكتب سبب الإلغاء');
 // rights
 p=P(ex({error_kind:'سعر',reason:'السعر غلط خالص'}),snap,{},'me',now,{book:true,collect:false,report:false,void:false});assert.match(p.reply,/مالوش صلاحية البلاغات/);
 console.log('PASS assistant report / void logic: today\'s visit, error kind from the words (price / source / other), what happened required, accounts + financial manager approval line, no visit today, service pick list (cancelled hidden), by name, not executed = at once, executed = request to the accounts, reason required, rights.');
