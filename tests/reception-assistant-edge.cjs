@@ -42,7 +42,7 @@ let p=P(ex({patient_name:'منى تجربة',doctor:'د. أحمد مثال',serv
 assert.equal(p.ready,true,JSON.stringify(p));assert.equal(p.action,'hold_book');
 assert.deepEqual(p.payload,{booking:{patient_id:'p1',provider_id:'d1',service_id:'s1',starts_at:at(tomorrow,'13:00'),source:'facebook',source_evidence:'patient'}});
 const lbl=Object.fromEntries(p.bullets.map(b=>[b.label,b]));
-assert.match(lbl['المريض'].value,/منى تجربة — P-2026-001042 — 0100\*\*\*\*042/);assert.match(lbl['الخدمة'].value,/كشف جلدية — 300 ج\.م/);assert.match(lbl['الميعاد'].value,/فاضي ✓/);
+assert.match(lbl['المريض'].value,/منى تجربة — P-2026-001042 — \u2066?0100\*\*\*\*042/);assert.match(lbl['الخدمة'].value,/كشف جلدية — 300 ج\.م/);assert.match(lbl['الميعاد'].value,/فاضي ✓/);
 assert.equal(lbl['الدفع'].assumed,true,'payment not said → (افتراضي — اتأكد)');assert.equal(lbl['المصدر'].value,'فيسبوك');
 assert(p.warnings.some(w=>/فاتورة قديمة مفتوحة بـ500 ج\.م/.test(w)),'old open invoice warned');
 // phone placeholder restored server-side
@@ -61,7 +61,7 @@ p=P(ex({patient_name:'منى تجربة',doctor:'أحمد',service:'ليزر',da
 assert.equal(p.ready,false);assert(p.missing.includes('source'));assert(p.warnings.some(w=>/شاملة المستلزمات/.test(w)));
 // unknown doctor / unknown patient / not a booking
 p=P(ex({patient_name:'منى تجربة',doctor:'د. مش موجود',day:'بكرة',time:'13:00',source:'فيسبوك'}),snap,{},'me',now);assert(p.missing.includes('doctor'));assert.equal(p.ready,false);
-p=P(ex({patient_name:'حد مش موجود'}),snap,{},'me',now);assert.match(p.reply,/مالقيتش ملف/);
+p=P(ex({patient_name:'حد مش موجود'}),snap,{},'me',now);assert.match(p.bullets[0].value,/مالقيتش ملف باسم «حد مش موجود» — اكتب رقم موبايل المريض/);assert(p.missing.includes('phone'),'a new file: one question, the mobile (owner 2026-12-08)');
 p=P(ex({intent:'unknown'}),snap,{},'me',now);assert.match(p.reply,/حجز ميعاد، تحصيل فلوس، إلغاء حجز، تغيير ميعاد، بلاغ غلطة، إلغاء خدمة، أو تسجيل فلوس رجعت لمريض/);
 
 // collection — amount from the invoice, said ≠ due warned, never more than due

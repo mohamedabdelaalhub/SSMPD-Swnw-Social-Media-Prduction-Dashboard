@@ -24,7 +24,7 @@
     check: '<path d="M20 6L9 17l-5-5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'
   };
-  var st = { el: null, guides: [], reads: {}, covers: {}, filter: 'all', group: '', q: '', reader: null, sheet: false, view: 'list',
+  var st = { el: null, guides: [], reads: {}, covers: {}, filter: 'all', group: '', q: '', reader: null, sheet: false, view: 'list', tocHidden: false,
              mx: { role: '', q: '', offset: 0, limit: 20, data: null, busy: false }, keyHook: null };
 
   function e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -82,7 +82,9 @@
   }
 
   function shell(inner) { return '<div class="calm sg" dir="rtl">' + inner + '</div>'; }
-  function body(inner) { var root = st.el.querySelector('.sg'); if (root) root.innerHTML = inner; else st.el.innerHTML = shell(inner); }
+  function body(inner) { var root = st.el.querySelector('.sg'); if (root) root.innerHTML = inner; else st.el.innerHTML = shell(inner);
+    // the reader is a full-screen page on phones (owner 2026-12-08 «صفحة كبيرة»); every other view gives the root back
+    root = st.el.querySelector('.sg'); if (root) root.classList.toggle('sg-reading', !!st.reader && st.view !== 'reads'); }
 
   // ── list ──
   function card(g) {
@@ -146,7 +148,7 @@
   // ── reader ──
   function openGuide(id, page) {
     var g = st.guides.filter(function (x) { return x.id === id; })[0]; if (!g) return;
-    st.reader = { g: g, page: Math.max(1, Math.min(page || 1, g.pages || 1)), urls: {}, items: [], pdf: null, busy: true };
+    st.reader = { g: g, page: Math.max(1, Math.min(page || 1, g.pages || 1)), urls: {}, items: [], pdf: null, busy: true, anim: '', pre: {} };
     paintReader();
     rpc('guide_page_urls', { p_guide: g.id, p_from: 1, p_to: g.pages || null }).then(function (r) {
       st.reader.items = (r && r.items) || [];
@@ -155,28 +157,88 @@
     }).catch(function (err) { toast(msg(err), true); }).then(function () { if (st.reader) { st.reader.busy = false; paintReader(); } });
   }
   function closeReader() { st.reader = null; st.sheet = false; paint(); }
-  function go(n) { var R = st.reader; if (!R) return; var max = R.g.pages || 1; R.page = Math.max(1, Math.min(max, n)); st.sheet = false; paintReader(); var s = st.el.querySelector('.sg-sheet-page'); if (s && s.scrollIntoView) try { s.scrollIntoView({ block: 'start' }); } catch (x) {} }
+  // how: 'next' / 'prev' → the new page slides in from that side (buttons, keys); 'swipe' → the finger already moved it; '' → jump (TOC, search)
+  function go(n, how) {
+    var R = st.reader; if (!R) return; var max = R.g.pages || 1, to = Math.max(1, Math.min(max, n));
+    R.anim = (how === 'next' || how === 'prev') && to !== R.page ? how : ''; R.page = to; st.sheet = false; paintReader();
+    var s = st.el.querySelector('.sg-slide.cur'); if (s && s.scrollIntoView && how !== 'swipe') try { s.scrollIntoView({ block: 'nearest' }); } catch (x) {}
+  }
+  // the pages around the current one are fetched before the finger gets there (n-1 and n+1 are also in the track, n+2 here)
+  function preload(R) {
+    [R.page - 1, R.page + 1, R.page + 2].forEach(function (n) {
+      var u = R.urls[n]; if (!u || R.pre[n]) return; var im = new Image(); im.decoding = 'async'; im.src = u; R.pre[n] = im;
+    });
+  }
+  function slide(R, n, cls) {
+    var t = titles(R.g)[n - 1] || '', url = R.urls[n], cur = cls === 'cur';
+    return '<div class="sg-slide ' + cls + (cur && R.anim ? ' in-' + R.anim : '') + '"' + (cur ? '' : ' aria-hidden="true"') + ' data-sg-n="' + n + '">' +
+      '<div class="sg-sheet-page">' + (url ? '<img alt="' + (cur ? 'صفحة ' + n + ': ' + e(t) : '') + '" src="' + e(url) + '" draggable="false">' :
+        (cur ? '<p class="sg-muted" role="status">' + (R.busy ? 'جاري تحميل الصفحة…' : 'الصفحة دي مش متاحة دلوقتي.') + '</p>' : '')) + '</div></div>';
+  }
   function tocHtml(R) {
     var ts = titles(R.g), n = R.g.pages || ts.length;
     var li = []; for (var i = 1; i <= n; i++) li.push('<li><button type="button" class="' + (i === R.page ? 'on' : i < R.page ? 'done' : '') + '" data-sg-go="' + i + '"' + (i === R.page ? ' aria-current="page"' : '') + '><em><bdi dir="ltr">' + i + '</bdi></em><span>' + e(ts[i - 1] || ('صفحة ' + i)) + '</span>' + (i < R.page ? ic('check', 14) : '') + '</button></li>');
     return '<ol class="sg-toc-list">' + li.join('') + '</ol>';
   }
   function paintReader() {
-    var R = st.reader, g = R.g, n = g.pages || 1, t = titles(g)[R.page - 1] || '', url = R.urls[R.page], last = R.page >= n, read = isRead(g);
-    var head = '<section class="calm-card sg-card sg-rh"><div class="sg-grow"><h2>' + e(g.title) + '</h2><small>صفحة <bdi dir="ltr">' + R.page + '</bdi> من <bdi dir="ltr">' + n + '</bdi>' + (t ? ' · ' + e(t) : '') + ' · ' + e(groupOf(g)[1]) + '</small></div>' +
-      '<button type="button" class="calm-btn outline sg-only-m" data-sg-toc>' + ic('list') + 'الفهرس</button>' +
-      '<button type="button" class="calm-btn outline" data-sg-pdf' + (R.pdf ? '' : ' disabled') + '>' + ic('dl') + '<span class="sg-dl">تنزيل PDF</span></button>' +
+    var R = st.reader, g = R.g, n = g.pages || 1, t = titles(g)[R.page - 1] || '', last = R.page >= n, read = isRead(g);
+    var head = '<section class="calm-card sg-card sg-rh"><div class="sg-grow"><h2>' + e(g.title) + '</h2><small>صفحة <bdi dir="ltr">' + R.page + '</bdi> من <bdi dir="ltr">' + n + '</bdi>' + (t ? '<span class="sg-rt"> · ' + e(t) + '</span>' : '') + '<span class="sg-rg"> · ' + e(groupOf(g)[1]) + '</span></small></div>' +
+      '<button type="button" class="calm-btn outline sg-only-d" data-sg-tocside aria-pressed="' + !st.tocHidden + '">' + ic('list') + (st.tocHidden ? 'إظهار الفهرس' : 'إخفاء الفهرس') + '</button>' +
+      '<button type="button" class="calm-btn outline sg-pdfb" data-sg-pdf' + (R.pdf ? '' : ' disabled') + ' aria-label="تنزيل PDF">' + ic('dl') + '<span class="sg-dl">تنزيل PDF</span></button>' +
       '<button type="button" class="calm-icon-btn" data-sg-close aria-label="قفل الدليل">' + ic('x') + '</button></section>';
-    var page = '<section class="calm-card sg-card sg-page"><div class="sg-sheet-page">' + (url ? '<img alt="صفحة ' + R.page + ': ' + e(t) + '" src="' + e(url) + '">' : '<p class="sg-muted" role="status">' + (R.busy ? 'جاري تحميل الصفحة…' : 'الصفحة دي مش متاحة دلوقتي.') + '</p>') + '</div>' +
-      '<div class="sg-nav"><button type="button" class="calm-btn outline" data-sg-prev' + (R.page <= 1 ? ' disabled' : '') + '>' + ic('prev') + 'السابقة</button>' +
+    // one big page. The track holds next | current | previous from left to right: in an Arabic book the next page comes from the left,
+    // so dragging the finger to the RIGHT brings the next page and to the LEFT goes back (owner 2026-12-08).
+    var track = '<div class="sg-track" dir="ltr">' + (R.page < n ? slide(R, R.page + 1, 'nx') : '') + slide(R, R.page, 'cur') + (R.page > 1 ? slide(R, R.page - 1, 'pv') : '') + '</div>';
+    var page = '<section class="calm-card sg-card sg-page"><div class="sg-stage" data-sg-stage aria-roledescription="صفحات الدليل — اسحب يمين للصفحة الجاية وشمال للي فاتت">' + track + '</div>' +
+      '<div class="sg-nav"><button type="button" class="calm-btn outline" data-sg-prev' + (R.page <= 1 ? ' disabled' : '') + ' aria-label="الصفحة اللي فاتت">' + ic('prev') + '<span>السابقة</span></button>' +
       '<span class="sg-bar" aria-hidden="true"><i style="width:' + Math.round(R.page / n * 100) + '%"></i></span><span class="sg-ct"><bdi dir="ltr">' + R.page + ' / ' + n + '</bdi></span>' +
-      '<button type="button" class="calm-btn primary" data-sg-next' + (last ? ' disabled' : '') + '>التالية' + ic('next') + '</button></div>' +
-      '<div class="sg-done"><span class="calm-halo green">' + ic('check') + '</span><p>' + (read ? 'قريت النسخة دي من الدليل ✓' : last ? 'خلصت الدليل؟ دوس «قريته ✓» علشان الإدارة تعرف.' : 'في آخر صفحة هيظهر زرار «قريته ✓» علشان الإدارة تعرف إنك خلصت الدليل.') + '</p>' +
+      '<button type="button" class="calm-btn outline sg-only-m" data-sg-toc aria-label="فهرس الصفحات">' + ic('list') + '<span>الفهرس</span></button>' +
+      '<button type="button" class="calm-btn primary" data-sg-next' + (last ? ' disabled' : '') + ' aria-label="الصفحة الجاية"><span>التالية</span>' + ic('next') + '</button></div>' +
+      '<div class="sg-done' + (last || read ? '' : ' sg-hint') + '"><span class="calm-halo green">' + ic('check') + '</span><p>' + (read ? 'قريت النسخة دي من الدليل ✓' : last ? 'خلصت الدليل؟ دوس «قريته ✓» علشان الإدارة تعرف.' : 'اسحب الصفحة يمين للي بعدها وشمال للي فاتت. في آخر صفحة هيظهر زرار «قريته ✓» علشان الإدارة تعرف إنك خلصت الدليل.') + '</p>' +
       (last && !read ? '<button type="button" class="calm-btn primary" data-sg-mark>قريته ✓</button>' : '') + '</div></section>';
     var toc = '<aside class="calm-card sg-card sg-toc"><h3>فهرس الصفحات</h3>' + tocHtml(R) + '</aside>';
     var sheet = st.sheet ? '<div class="sg-scrim" data-sg-sheetx></div><div class="sg-bsheet" role="dialog" aria-modal="true" aria-label="فهرس الصفحات"><span class="sg-handle"></span>' +
       '<div class="sg-bhd"><b>فهرس الصفحات</b><button type="button" class="calm-icon-btn" data-sg-sheetx aria-label="قفل الفهرس">' + ic('x') + '</button></div>' + tocHtml(R) + '</div>' : '';
-    body(head + '<div class="sg-reader">' + toc + page + '</div>' + sheet); wire();
+    body(head + '<div class="sg-reader' + (st.tocHidden ? ' no-toc' : '') + '">' + toc + page + '</div>' + sheet); R.anim = ''; wire(); wireSwipe(); preload(R);
+    // the soft skeleton behind a page stops as soon as its image is in
+    st.el.querySelectorAll('.sg-sheet-page img').forEach(function (img) {
+      function ok() { if (img.parentNode) img.parentNode.classList.add('ok'); }
+      if (img.complete && img.naturalWidth) ok(); else img.addEventListener('load', ok, { once: true });
+    });
+  }
+  // swipe (owner 2026-12-08 «اسحب الصفحات يمين وشمال»): one finger, mostly sideways, page not zoomed → the track follows the finger;
+  // past 20 % of the width (or a quick flick) it slides on, otherwise it snaps back. Two fingers / zoomed page / vertical drag are left
+  // alone, so pinch-zoom and scrolling keep working (the stage is touch-action: pan-y pinch-zoom).
+  function wireSwipe() {
+    var R = st.reader, stage = st.el.querySelector('[data-sg-stage]'), track = stage && stage.querySelector('.sg-track'); if (!R || !track) return;
+    var max = R.g.pages || 1, s = null;
+    // not zoomed in, and the page itself is not wider than the screen (then a sideways move pans the page, it doesn't turn it)
+    function free() { var vv = w.visualViewport, pg = track.querySelector('.sg-slide.cur .sg-sheet-page'); return !(vv && vv.scale > 1.01) && !(pg && pg.getBoundingClientRect().width > stage.clientWidth + 1); }
+    function snap(x, done) {
+      track.classList.remove('drag'); track.classList.add('snap'); track.style.transform = 'translateX(' + x + 'px)';
+      var fin = false; function f() { if (fin) return; fin = true; track.classList.remove('snap'); if (done) done(); }
+      track.addEventListener('transitionend', f, { once: true }); setTimeout(f, 320);
+    }
+    function cancel() { if (s && s.lock === 'x') snap(0); s = null; }
+    stage.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length !== 1 || !free()) { cancel(); return; }
+      var p = ev.touches[0]; s = { x: p.clientX, y: p.clientY, t: Date.now(), dx: 0, lock: null, wd: stage.clientWidth || 1 };
+    }, { passive: true });
+    stage.addEventListener('touchmove', function (ev) {
+      if (!s) return; if (ev.touches.length !== 1 || !free()) { cancel(); return; }
+      var p = ev.touches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
+      if (!s.lock) { if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) return; s.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (s.lock === 'x') track.classList.add('drag'); }
+      if (s.lock !== 'x') return;
+      if (ev.cancelable) ev.preventDefault();
+      var can = dx > 0 ? R.page < max : R.page > 1; s.dx = can ? dx : dx * 0.25; track.style.transform = 'translateX(' + s.dx + 'px)';
+    }, { passive: false });
+    stage.addEventListener('touchend', function () {
+      if (!s) return; var S = s; s = null; if (S.lock !== 'x') return;
+      var dir = S.dx > 0 ? 1 : -1, to = R.page + dir, fast = Math.abs(S.dx) / Math.max(1, Date.now() - S.t) > 0.5;
+      if ((Math.abs(S.dx) > S.wd * 0.2 || (fast && Math.abs(S.dx) > 30)) && to >= 1 && to <= max) snap(dir * S.wd, function () { if (st.reader === R) go(to, 'swipe'); });
+      else snap(0);
+    }, { passive: true });
+    stage.addEventListener('touchcancel', cancel, { passive: true });
   }
   function downloadPdf() {
     var R = st.reader; if (!R || !R.pdf) return; var c = client(); if (!c) return;
@@ -241,8 +303,9 @@
       else if (t.hasAttribute('data-sg-group')) { st.group = t.getAttribute('data-sg-group'); paint(); }
       else if (t.hasAttribute('data-sg-qx')) { st.q = ''; paint(); focusQ(); }
       else if (t.hasAttribute('data-sg-close')) closeReader();
-      else if (t.hasAttribute('data-sg-prev')) go(st.reader.page - 1);
-      else if (t.hasAttribute('data-sg-next')) go(st.reader.page + 1);
+      else if (t.hasAttribute('data-sg-prev')) go(st.reader.page - 1, 'prev');
+      else if (t.hasAttribute('data-sg-next')) go(st.reader.page + 1, 'next');
+      else if (t.hasAttribute('data-sg-tocside')) { st.tocHidden = !st.tocHidden; paintReader(); }
       else if (t.hasAttribute('data-sg-go')) go(+t.getAttribute('data-sg-go'));
       else if (t.hasAttribute('data-sg-toc')) { st.sheet = true; paintReader(); }
       else if (t.hasAttribute('data-sg-sheetx')) { st.sheet = false; paintReader(); }
@@ -262,7 +325,7 @@
   function onKey(ev) {
     if (!st.el || !document.body.contains(st.el)) { document.removeEventListener('keydown', onKey); st.keyHook = null; return; }
     if (ev.key === 'Escape') { if (st.sheet) { st.sheet = false; paintReader(); } else if (st.reader) closeReader(); else if (st.view === 'reads') { st.view = 'list'; paint(); } }
-    else if (st.reader && !/input|textarea|select/i.test((ev.target && ev.target.tagName) || '')) { if (ev.key === 'ArrowLeft') go(st.reader.page + 1); else if (ev.key === 'ArrowRight') go(st.reader.page - 1); }
+    else if (st.reader && !st.sheet && !/input|textarea|select/i.test((ev.target && ev.target.tagName) || '')) { if (ev.key === 'ArrowLeft') go(st.reader.page + 1, 'next'); else if (ev.key === 'ArrowRight') go(st.reader.page - 1, 'prev'); }
   }
 
   function render(container) {
