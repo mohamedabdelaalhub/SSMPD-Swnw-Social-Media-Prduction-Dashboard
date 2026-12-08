@@ -8,19 +8,23 @@
 export type Row = Record<string, any>;
 export type Snapshot = { patients?: Row[]; providers?: Row[]; services?: Row[]; availability?: Row[]; appointments?: Row[]; invoices?: Row[]; shifts?: Row[] };
 export type Extract = {
-  intent: "book" | "collect" | "unknown";
+  intent: "book" | "collect" | "cancel" | "reschedule" | "unknown";
   patient_name: string | null; patient_phone: string | null; patient_file: string | null;
   doctor: string | null; department: string | null; service: string | null;
   day: string | null; time: string | null;
   source: string | null; payment_method: string | null; amount_said: number | null;
+  // cancel / reschedule (owner 2026-12-08): the booking meant (old_day / old_time for a reschedule; day / time for a cancel), the reason,
+  // and the booking the member picked from a list (never from the model)
+  old_day?: string | null; old_time?: string | null; reason?: string | null; appointment_id?: string | null;
 };
 export type Bullet = { label: string; value: string; assumed?: boolean };
 export type Proposal = {
-  ok: true; kind: "book" | "collect" | "unknown"; ready: boolean; reply: string;
+  ok: true; kind: "book" | "collect" | "cancel" | "reschedule" | "unknown"; ready: boolean; reply: string;
   bullets: Bullet[]; warnings: string[]; missing: string[];
   candidates: { id: string; name: string; file_no: string; phone: string; last_visit?: string | null }[];
   alternatives: { starts_at: string; label: string }[];
-  action: "hold_book" | "hold_collect" | null; payload: Row | null;
+  bookings?: { id: string; label: string }[];
+  action: "hold_book" | "hold_collect" | "hold_cancel" | "hold_reschedule" | null; payload: Row | null;
 };
 
 export const SOURCES: Record<string, string> = {
@@ -35,21 +39,25 @@ const SOURCE_AR: Record<string, string> = { facebook: "فيسبوك", instagram:
 
 export const EXTRACT_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["intent", "patient_name", "patient_phone", "patient_file", "doctor", "department", "service", "day", "time", "source", "payment_method", "amount_said"],
+  required: ["intent", "patient_name", "patient_phone", "patient_file", "doctor", "department", "service", "day", "time", "source", "payment_method", "amount_said", "old_day", "old_time", "reason"],
   properties: {
-    intent: { type: "string", enum: ["book", "collect", "unknown"] },
+    intent: { type: "string", enum: ["book", "collect", "cancel", "reschedule", "unknown"] },
     patient_name: { type: ["string", "null"] }, patient_phone: { type: ["string", "null"] }, patient_file: { type: ["string", "null"] },
     doctor: { type: ["string", "null"] }, department: { type: ["string", "null"] }, service: { type: ["string", "null"] },
     day: { type: ["string", "null"], description: "today | tomorrow | after_tomorrow | YYYY-MM-DD | an Arabic weekday name, exactly as said" },
     time: { type: ["string", "null"], description: "HH:MM 24h; «5» in the evening = 17:00, «الصبح» = morning" },
     source: { type: ["string", "null"], description: "the word the staff used for where the patient came from (فيسبوك، تليفون…)" },
     payment_method: { type: ["string", "null"] }, amount_said: { type: ["number", "null"] },
+    old_day: { type: ["string", "null"], description: "reschedule only: the day of the booking being moved, as said" },
+    old_time: { type: ["string", "null"], description: "reschedule only: the time of the booking being moved, HH:MM 24h" },
+    reason: { type: ["string", "null"], description: "cancel: why, in the staff's words" },
   },
 };
 
 export const SYSTEM = [
   "أنت بتقرأ جملة موظف استقبال في مركز عيادات وبتطلّع منها الحقول بس — مش بتقرر ولا بتحجز ولا بتحصّل.",
-  "intent: book لو عايز يحجز ميعاد، collect لو عايز يحصّل فلوس من مريض، unknown لأي حاجة تانية.",
+  "intent: book لو عايز يحجز ميعاد، collect لو عايز يحصّل فلوس من مريض، cancel لو عايز يلغي حجز، reschedule لو عايز يغيّر ميعاد حجز (أو الدكتور / الخدمة قبل الحضور)، unknown لأي حاجة تانية.",
+  "cancel: day / time = ميعاد الحجز اللي هيتلغي لو اتقال، reason = السبب زي ما اتقال. reschedule: old_day / old_time = الميعاد القديم لو اتقال، day / time = الميعاد الجديد، doctor / service = الجديد لو اتغيّر بس.",
   "اكتب كل حقل زي ما الموظف قاله بالظبط. أي حاجة ماتقالتش = null. ممنوع تخمّن اسم أو دكتور أو سعر أو ميعاد.",
   "الأرقام اللي على شكل [PHONE_1] أو [FILE_1] حطها زي ما هي في patient_phone / patient_file.",
   "الوقت بصيغة 24 ساعة: «5 العصر/المغرب/بالليل» = 17:00، «10 الصبح» = 10:00، «5» لوحدها في مركز عيادات = 17:00.",
@@ -176,13 +184,14 @@ function lastVisit(snap: Snapshot, patient: string): string | null {
 }
 
 // ---- the proposal ----
-export function propose(raw: Extract, snap: Snapshot, map: Record<string, string>, me: string, now = new Date(), can: { book: boolean; collect: boolean } = { book: true, collect: true }): Proposal {
+export function propose(raw: Extract, snap: Snapshot, map: Record<string, string>, me: string, now = new Date(), can: { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean } = { book: true, collect: true }): Proposal {
   const ex: Extract = { ...raw, patient_phone: restore(raw.patient_phone, map), patient_file: restore(raw.patient_file, map) };
   const base: Proposal = { ok: true, kind: ex.intent, ready: false, reply: "", bullets: [], warnings: [], missing: [], candidates: [], alternatives: [], action: null, payload: null };
   // what the server allows THIS member (clinic_reception_assistant 'can'): nothing the RPC would refuse is proposed
   if (ex.intent === "collect" && !can.collect) return { ...base, reply: "الحساب ده مالوش صلاحية التحصيل — التحصيل من الخزنة أو الحسابات." };
   if (ex.intent === "book" && !can.book) return { ...base, reply: "الحساب ده مالوش صلاحية الحجز." };
-  if (ex.intent === "unknown") return { ...base, reply: "أقدر أساعدك في حجز ميعاد أو تحصيل فلوس من مريض. اكتب مثلاً: «احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»." };
+  if ((ex.intent === "cancel" || ex.intent === "reschedule") && !(can[ex.intent] ?? can.book)) return { ...base, reply: "الحساب ده مالوش صلاحية تعديل الحجوزات." };
+  if (ex.intent === "unknown") return { ...base, reply: "أقدر أساعدك في حجز ميعاد، تحصيل فلوس، إلغاء حجز، أو تغيير ميعاد. اكتب مثلاً: «احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك» أو «ألغي حجز منى تجربة بكرة عشان اعتذرت»." };
 
   // patient
   const pats = matchPatients(snap, ex);
@@ -191,6 +200,8 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   if (!pat) return { ...base, reply: ex.patient_name || ex.patient_phone || ex.patient_file ? "مالقيتش ملف للمريض ده. ابحث عنه في «بحث في أرشيف المرضى» أو اعمله ملف الأول." : "مين المريض؟ (الاسم أو التليفون أو رقم الملف)", missing: ["patient"] };
   const who = `${pat.name} — ${pat.file_no}${pat.phone ? " — " + maskPhone(pat.phone) : ""}`;
   const olds = openInvoices(snap, pat.id);
+
+  if (ex.intent === "cancel" || ex.intent === "reschedule") return changeBooking(ex, snap, pat, who, base, now);
 
   if (ex.intent === "collect") {
     const b: Bullet[] = [{ label: "المريض", value: who }];
@@ -252,4 +263,66 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   return { ...base, ready, reply: ready ? "دي تفاصيل الحجز اللي هسجّلها:" : "محتاج أعرف كمان:", bullets: b, warnings, missing,
     action: ready ? "hold_book" : null,
     payload: ready ? { booking: { patient_id: pat.id, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" } } : null };
+}
+
+// ---- cancel / reschedule a booking (owner 2026-12-08) ----
+const hhmmOf = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+function bookingLabel(snap: Snapshot, a: Row, prov?: Row | null, svc?: Row | null): string {
+  const p = prov || (snap.providers || []).find((x) => x.id === a.provider_id), s = svc || (snap.services || []).find((x) => x.id === a.service_id);
+  return [s ? s.name : (a.service_name || "حجز"), p ? p.name : null, `${dayLabel(cairoDay(new Date(a.starts_at)))} ${timeLabel(a.starts_at)}`].filter(Boolean).join(" — ");
+}
+function changeBooking(ex: Extract, snap: Snapshot, pat: Row, who: string, base: Proposal, now: Date): Proposal {
+  const kind = ex.intent as "cancel" | "reschedule";
+  const upcoming = (snap.appointments || []).filter((a) => a.patient_id === pat.id && a.status === "booked" && Date.parse(a.starts_at) > now.getTime() - 3600000)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  let list = upcoming;
+  if (ex.appointment_id) list = upcoming.filter((a) => a.id === ex.appointment_id);
+  else {
+    const d = resolveDay(kind === "cancel" ? ex.day : (ex.old_day ?? null), now), t = kind === "cancel" ? ex.time : (ex.old_time ?? null);
+    if (d) list = list.filter((a) => cairoDay(new Date(a.starts_at)) === d);
+    if (t && /^\d{1,2}:\d{2}$/.test(t) && list.length > 1) list = list.filter((a) => hhmmOf(a.starts_at) === t.padStart(5, "0"));
+  }
+  const pick = (xs: Row[]) => xs.map((a) => ({ id: a.id, label: bookingLabel(snap, a) }));
+  if (!upcoming.length) return { ...base, reply: `مفيش حجز جاي لـ${pat.name}.`, bullets: [{ label: "المريض", value: who }] };
+  if (!list.length) return { ...base, reply: "مالقيتش حجز في الميعاد ده — اختار الحجز:", bookings: pick(upcoming) };
+  if (list.length > 1) return { ...base, reply: `${pat.name} عنده أكتر من حجز — اختار الحجز:`, bookings: pick(list) };
+  const ap = list[0], b: Bullet[] = [{ label: "المريض", value: who }], missing: string[] = [], warnings: string[] = [];
+  if (kind === "cancel") {
+    b.push({ label: "الحجز", value: bookingLabel(snap, ap) });
+    const why = (ex.reason || "").trim();
+    if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "ليه هيتلغي؟" }); }
+    b.push({ label: "الاعتماد", value: "مش محتاج — بيتلغي لما تدوس «أكّد الإلغاء»" });
+    const ready = !missing.length;
+    return { ...base, ready, reply: ready ? "ده الحجز اللي هلغيه:" : "محتاج أعرف كمان:", bullets: b, missing, warnings,
+      action: ready ? "hold_cancel" : null, payload: ready ? { appointment_id: ap.id, reason: why } : null };
+  }
+  // reschedule: new doctor / service only if said; new day = said, else the same day; new time = said
+  const provs = ex.doctor ? matchProvider(snap, ex) : [];
+  const prov = provs.length === 1 ? provs[0] : (snap.providers || []).find((x) => x.id === ap.provider_id) || null;
+  if (ex.doctor && provs.length !== 1) { missing.push("doctor"); warnings.push(provs.length > 1 ? "مين فيهم؟ " + provs.slice(0, 5).map((p) => p.name).join("، ") : `مالقيتش «${ex.doctor}»`); }
+  let svc = (snap.services || []).find((x) => x.id === ap.service_id) || null;
+  if (ex.service) { const sv = matchService(snap, ex, prov); if (sv.service) svc = sv.service; else { missing.push("service"); warnings.push(`مالقيتش «${ex.service}» عند الدكتور ده`); } }
+  const day = resolveDay(ex.day, now) || (ex.time ? cairoDay(new Date(ap.starts_at)) : null);
+  const hhmm = ex.time && /^\d{1,2}:\d{2}$/.test(ex.time) ? ex.time.padStart(5, "0") : null;
+  b.push({ label: "قبل", value: bookingLabel(snap, ap) });
+  let starts: string | null = null;
+  if (!day || !hhmm) { missing.push("time"); b.push({ label: "بعد", value: "الميعاد الجديد إمتى؟ (اليوم والساعة)" }); }
+  else {
+    starts = cairoISO(day, hhmm);
+    const others: Snapshot = { ...snap, appointments: (snap.appointments || []).filter((a) => a.id !== ap.id) };
+    const mins = svc ? Number(svc.minutes) || 15 : 15;
+    const st = prov ? slotFree(others, prov.id, starts, mins, pat.id) : "free";
+    b.push({ label: "بعد", value: bookingLabel(snap, { ...ap, starts_at: starts }, prov, svc) + (st === "free" ? " (فاضي ✓)" : "") });
+    if (prov && st !== "free") {
+      const alt = nearestFree(others, prov.id, starts, mins);
+      warnings.push((st === "no_hours" ? `${prov.name} مش موجود في الميعاد ده` : st === "past" ? "الميعاد ده عدّى" : "الميعاد ده محجوز") + (alt.length ? " — أقرب ميعاد فاضي " + alt.map((a) => `${dayLabel(cairoDay(new Date(a)))} ${timeLabel(a)}`).join(" أو ") + "." : "."));
+      base.alternatives = alt.map((a) => ({ starts_at: a, label: `${dayLabel(cairoDay(new Date(a)))} ${timeLabel(a)}` }));
+      missing.push("time"); starts = null;
+    }
+  }
+  b.push({ label: "الاعتماد", value: "مش محتاج — الميعاد بيتغيّر لما تدوس «أكّد التعديل»" });
+  const ready = !missing.length && !!starts;
+  return { ...base, ready, reply: ready ? "ده التعديل اللي هعمله:" : "محتاج أعرف كمان:", bullets: b, missing, warnings,
+    action: ready ? "hold_reschedule" : null,
+    payload: ready ? { appointment_id: ap.id, booking: { starts_at: starts, provider_id: prov && prov.id !== ap.provider_id ? prov.id : null, service_id: svc && svc.id !== ap.service_id ? svc.id : null } } : null };
 }

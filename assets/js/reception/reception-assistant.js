@@ -84,7 +84,8 @@
       say('bot', '<p>اكتب أو قول طلبك، وأنا أجهّز التفاصيل قبل ما يتسجّل أي حاجة.</p>');
       try {
         can = await rpc('can', {});
-        var ex = [can.book ? '«احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»' : null, can.collect ? '«حصّل من منى تجربة كاش»' : null].filter(Boolean);
+        var ex = [can.book ? '«احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك»' : null, can.collect ? '«حصّل من منى تجربة كاش»' : null,
+          can.cancel ? '«ألغي حجز منى تجربة بكرة عشان اعتذرت»' : null, can.reschedule ? '«أجّل حجز منى تجربة بكرة للساعة 6»' : null].filter(Boolean);
         say('bot', ex.length ? '<p class="rxa-note">مثلاً: ' + ex.map(esc).join(' أو ') + '</p>' : '<p class="rxa-note">حسابك مالوش صلاحية الحجز ولا التحصيل في الاستقبال.</p>');
         await loadPending();
         budget();
@@ -111,14 +112,14 @@
   }
 
   // ---------- conversation ----------
-  async function send(text, silent) {
+  async function send(text, silent, pick) {
     text = String(text || '').trim();
     if (busy || text.length < 3) return;
     busy = true; if (!silent) { say('me', esc(text)); input.value = ''; }
     lastMessage = text;
     var wait = say('bot', '<p class="rxa-note">بجهّز التفاصيل…</p>');
     try {
-      var r = await client().functions.invoke('reception-assistant', { body: { workspace_id: await workspace(), message: text } });
+      var r = await client().functions.invoke('reception-assistant', { body: { workspace_id: await workspace(), message: text, pick: pick || undefined } });
       var p = r.data || {};
       if (r.error && !p.message) { try { p = await r.error.context.json(); } catch (_) { p = { ok: false, message: 'حصلت مشكلة — جرّب تاني' }; } }
       wait.remove(); budget();
@@ -132,11 +133,14 @@
     if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
     if (p.warnings && p.warnings.length) h += p.warnings.map(function (x) { return '<p class="rxa-warn">⚠ ' + esc(x) + '</p>'; }).join('');
     if (p.candidates && p.candidates.length) h += '<div class="rxa-pick">' + p.candidates.map(function (c, i) { return '<div><span><b>' + esc(c.name) + '</b><small>' + esc(c.file_no) + ' · <span dir="ltr">' + esc(c.phone) + '</span>' + (c.last_visit ? ' · آخر زيارة ' + esc(c.last_visit) : '') + '</small></span><button type="button" class="btn" data-rxa-cand="' + i + '">ده</button></div>'; }).join('') + '</div>';
+    /* owner 2026-12-08: cancel / reschedule — the patient has more than one booking: pick it («ده» sends its id, never guessed) */
+    if (p.bookings && p.bookings.length) h += '<div class="rxa-pick">' + p.bookings.map(function (bk, i) { return '<div><span><b>' + esc(bk.label) + '</b></span><button type="button" class="btn" data-rxa-bk="' + i + '">ده</button></div>'; }).join('') + '</div>';
     if (p.alternatives && p.alternatives.length) h += '<div class="rxa-row">' + p.alternatives.map(function (a, i) { return '<button type="button" class="btn" data-rxa-alt="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>';
     if (p.ready) h += '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-hold>سجّل</button><button type="button" class="btn" data-rxa-edit>عدّل</button></div>';
     var m = say('bot', h), base = lastMessage;
     m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true); }; });
     m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true); }; });
+    m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; say('me', esc(bk.label)); send(base, true, { appointment_id: bk.id }); }; });
     var edit = m.querySelector('[data-rxa-edit]'); if (edit) edit.onclick = function () { input.value = base; input.focus(); };
     var hold = m.querySelector('[data-rxa-hold]');
     if (hold) hold.onclick = async function () {
@@ -156,18 +160,19 @@
     var me = admin() || {}, bullets = (a.summary && a.summary.bullets) || [];
     var box = say('bot', ''); box.classList.add('rxa-card-wrap');
     function render() {
-      var isBook = a.kind === 'book';
+      var isBook = a.kind === 'book', isChange = a.kind === 'cancel' || a.kind === 'reschedule';
+      var OKL = { book: 'أكّد الحجز', collect: 'أكّد التحصيل', cancel: 'أكّد الإلغاء', reschedule: 'أكّد التعديل' }, DONE = { book: 'حجز مؤكد', collect: 'تم التحصيل', cancel: 'الحجز اتلغى', reschedule: 'الميعاد اتغيّر' };
       if (a.state === 'pending') {
         box.innerHTML = '<div class="rxa-pend" data-rxa-pending="' + esc(a.id) + '"><p class="rxa-row"><span class="rxa-chip">✦ مستني تأكيد ' + esc(me.name || 'الموظف') + '</span>'
-          + '<span class="rxa-note">' + (isBook ? 'الميعاد محجوز لحد ' + clock(a.expires_at) + ' (باقي <b data-rxa-left>' + left(a.expires_at) + '</b>) وبعدها يتفك لوحده' : 'مفيش فلوس اتحركت لسه · باقي <b data-rxa-left>' + left(a.expires_at) + '</b>') + '</span></p>'
+          + '<span class="rxa-note">' + (isBook ? 'الميعاد محجوز لحد ' + clock(a.expires_at) + ' (باقي <b data-rxa-left>' + left(a.expires_at) + '</b>) وبعدها يتفك لوحده' : isChange ? 'مفيش حاجة اتغيّرت لسه · باقي <b data-rxa-left>' + left(a.expires_at) + '</b>' : 'مفيش فلوس اتحركت لسه · باقي <b data-rxa-left>' + left(a.expires_at) + '</b>') + '</span></p>'
           + (bullets.length ? '<ul class="rxa-list">' + bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + '</li>'; }).join('') + '</ul>' : '')
-          + (isBook ? '' : '<label class="rxa-ref">رقم المرجع / الإيصال<input type="text" data-rxa-ref maxlength="60" autocomplete="off" aria-label="رقم المرجع أو الإيصال للتحصيل"></label>')
-          + '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-confirm>' + (isBook ? 'أكّد الحجز' : 'أكّد التحصيل') + '</button>'
-          + '<button type="button" class="btn rxa-danger" data-rxa-cancel>إلغاء</button></div><p class="rxa-bad" data-rxa-err hidden></p></div>';
+          + (isBook || isChange ? '' : '<label class="rxa-ref">رقم المرجع / الإيصال<input type="text" data-rxa-ref maxlength="60" autocomplete="off" aria-label="رقم المرجع أو الإيصال للتحصيل"></label>')
+          + '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-confirm>' + (OKL[a.kind] || 'أكّد') + '</button>'
+          + '<button type="button" class="btn rxa-danger" data-rxa-cancel>' + (isChange ? 'تراجع — سيبه زي ما هو' : 'إلغاء') + '</button></div><p class="rxa-bad" data-rxa-err hidden></p></div>';
         box.querySelector('[data-rxa-confirm]').onclick = function () { decide('confirm'); };
         box.querySelector('[data-rxa-cancel]').onclick = function () { decide('cancel'); };
       } else if (a.state === 'confirmed') {
-        box.innerHTML = '<div class="rxa-done"><p class="rxa-row"><span class="rxa-chip ok">✓ ' + (isBook ? 'حجز مؤكد' : 'تم التحصيل') + '</span></p>'
+        box.innerHTML = '<div class="rxa-done"><p class="rxa-row"><span class="rxa-chip ok">✓ ' + (DONE[a.kind] || 'تم') + '</span></p>'
           + '<p class="rxa-sign">✦ أجراه Claude بالنيابة عن ' + esc(a.requested_by_name || me.name || '') + ' — أكّده ' + esc(a.decided_by_name || me.name || '') + ' · ' + clock(a.decided_at || new Date().toISOString()) + '</p></div>';
       } else {
         box.innerHTML = '<div class="rxa-done off"><p>' + (a.state === 'expired' ? 'المهلة خلصت (15 دقيقة) واتلغى — اطلبه تاني لو لسه محتاجه.' : 'اتلغى.') + '</p></div>';
