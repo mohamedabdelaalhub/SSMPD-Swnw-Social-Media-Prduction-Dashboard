@@ -2,7 +2,7 @@
 // «دليل النظام» and it was not there: it showed on «الرئيسية» / «الحجز والاستقبال» / «الخزنة والتحصيل» only). Covers
 // assets/js/reception/reception-assistant.js (sync / close) with the real shelf assets/js/floating-dock.js.
 // The REAL app (index.html's scripts and styles in order, app.js + roles.js) on the smoke test's in-memory fixture, as RECEPTION and as
-// SUPER ADMIN, 1280 + 390: every tab the role can open (its own tab buttons) → the button is shown, sits in the shelf without touching
+// SUPER ADMIN, 1280 + 1024 + 390 (no fake .tab-btn — the current shell navigates by [data-goto] / the search): every tab the role can open (its own tab buttons) → the button is shown, sits in the shelf without touching
 // any other floating button (⚡ / ؟ / ✦ اسأل المساعد / …) and inside the screen; pressing it opens the panel (✕ closes it, the button is
 // back). A role outside the assistant's roles (designer) never sees it. Shots of «دليل النظام» with RECEPTION_QA=<dir>.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
@@ -35,13 +35,15 @@ async function app(browser,width,role){
 // the shelf, as the user sees it: every floating button that is on screen
 const shelf=page=>page.evaluate(()=>{
  const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
- const items=[...document.querySelectorAll('.fd-item')].filter(vis).map(e=>{const r=e.getBoundingClientRect();return {tip:e.getAttribute('data-fd-tip')||e.className,l:r.left,t:r.top,r:r.right,b:r.bottom};});
+ // the shelf's own fixed order, bottom → top (floating-dock.js ITEMS)
+ const ORDER=['#ssmpd-scroll-top','[data-qa-fab]','[data-sa-fab]','[data-rxa-fab]','.ssmpd-aa-launch','[data-chat-launcher]','[data-shift-fab]','[data-dp-badge]','.ssmpd-ea-launch'];
+ const items=[...document.querySelectorAll('.fd-item')].filter(vis).map(e=>{const r=e.getBoundingClientRect();return {tip:e.getAttribute('data-fd-tip')||e.className,rank:ORDER.findIndex(q=>e.matches(q)),l:r.left,t:r.top,r:r.right,b:r.bottom};});
  const fab=document.querySelector('[data-rxa-fab]');
  return {items,fab:fab&&vis(fab)?(()=>{const r=fab.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,text:fab.innerText.trim(),label:fab.getAttribute('aria-label'),star:vis(fab.querySelector('.rxa-star'))};})():null,W:innerWidth,H:innerHeight};
 });
 const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});let tabsSeen={};try{
- for(const role of ['reception','super_admin'])for(const width of [1280,390]){
+ for(const role of (process.env.ROLES||'reception,super_admin').split(','))for(const width of [1280,1024,390]){
   const {page,errors}=await app(browser,width,role);
   // every screen the role can open = its own navigation entries (app.js renders only what roles.js allows)
   const tabs=await page.$$eval('[data-goto]',b=>[...new Set(b.map(x=>x.getAttribute('data-goto')))]);
@@ -61,6 +63,10 @@ const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
    for(let i=0;i<s.items.length;i++)for(let j=i+1;j<s.items.length;j++)
     assert(!hit(s.items[i],s.items[j]),`${role} ${width} «${tab}»: «${s.items[i].tip}» and «${s.items[j].tip}» overlap`);
    assert(s.items.some(x=>/مساعد الاستقبال/.test(x.tip)),`${role} ${width} «${tab}»: the button is in the shelf`);
+   // fixed order: ⚡ at the bottom, then ؟ «اسأل المساعد», then the «✦ مساعد الاستقبال» pill (words, not an icon — never mixed up with سيا's ✦), then سيا …
+   const up=[...s.items].sort((a,b)=>b.t-a.t).map(x=>x.rank);
+   assert.deepEqual(up,[...up].sort((a,b)=>a-b),`${role} ${width} «${tab}»: the shelf keeps its order ${JSON.stringify(s.items.map(x=>x.tip))}`);
+   assert(s.fab.r-s.fab.l>90,`${role} ${width} «${tab}»: a pill with the words, not a bare ✦ icon`);
   }
   // pressed on a tab it never was on before (the owner's): the panel opens; ✕ closes it and the button is back
   await page.evaluate(()=>document.querySelector('[data-goto="system_guides"]').click());
@@ -86,5 +92,5 @@ const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
  {const {page}=await app(browser,1280,'designer');await page.waitForTimeout(600);
   assert.equal((await shelf(page)).fab,null,'designer: no «✦ مساعد الاستقبال»');await page.close();}
 }finally{await browser.close();}
-console.log('PASS «✦ مساعد الاستقبال» on every tab (reception '+tabsSeen.reception+' tabs, super admin '+tabsSeen.super_admin+' tabs, 1280 + 390): shown, in the shelf without touching any other floating button, inside the screen; pressed on «دليل النظام» → the panel opens, ✕ closes it; designer never sees it.');
+console.log('PASS «✦ مساعد الاستقبال» on every tab (reception '+tabsSeen.reception+' tabs, super admin '+tabsSeen.super_admin+' tabs, 1280 + 1024 + 390): shown as the «✦ مساعد الاستقبال» pill, in the shelf in its fixed order without touching any other floating button, inside the screen; pressed on «دليل النظام» → the panel opens, ✕ closes it; designer never sees it.');
 })().catch(e=>{console.error(e);process.exit(1);});
