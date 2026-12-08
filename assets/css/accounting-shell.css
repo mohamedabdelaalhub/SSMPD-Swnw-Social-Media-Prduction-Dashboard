@@ -234,3 +234,6 @@ body:has(.modal-backdrop) :is(.ssmpd-ea-launch,.ssmpd-aa-launch,.shift-fab,.dp-b
 /* a date cell like «08‏/12، 11:00 ص» (dir=ltr) read «/12، 11:00 ص08» on the card: each value picks its own direction from its first
    letter (the date → right-to-left, a plain amount → left-to-right), same text, no script change */
 @media (max-width:860px){.acs-main table[data-acs-flow] td[dir="ltr"]{unicode-bidi:plaintext}}
+/* «كل الطلبات في الفترة» (drawer-requests.js .rdr-row): the date «08‏/12، 11:00 ص» sits in a dir=ltr span and read «/12، 11:00 ص08» —
+   it takes its direction from its own first letter instead (every width) */
+.acs-main .rdr-row > span[dir="ltr"]:first-child{unicode-bidi:plaintext}
