@@ -4,7 +4,7 @@
 // Phones (390): REAL touch input through CDP Input.dispatchTouchEvent — RTL book direction: finger to the RIGHT = next page, to the LEFT =
 // previous; a vertical drag and a two-finger move do not turn the page; the neighbouring pages are fetched before the finger gets there;
 // the page fills the screen; ✕ / Esc close. Computers (1280): big page, ← (ArrowLeft) = next, → (ArrowRight) = previous, buttons, the
-// table of contents can be hidden and shown again, «قريته ✓» still calls mark_guide_read. Roles: reception + super_admin.
+// table of contents can be hidden and shown again, reaching the last page still records mark_guide_read (by itself). Roles: reception + super_admin.
 // SHOTS=1 writes docs/ui-references/mockups/system-guides-swipe-*.png.
 const assert = require('node:assert/strict'), { chromium } = require('playwright'), { openGuides, GUIDES } = require('./helpers/system-guides-harness.cjs');
 const SHOTS = !!process.env.SHOTS, DIR = 'docs/ui-references/mockups/';
@@ -67,10 +67,10 @@ async function drag(cdp, from, to, opts = {}) {
         await page.click('[data-sg-next]'); assert.equal(await ct(page), '2 / ' + BOOK.pages, 'next button ' + tag);
         await page.click('[data-sg-prev]'); assert.equal(await ct(page), '1 / ' + BOOK.pages, 'prev button ' + tag);
         if (SHOTS && role === 'reception') { await page.waitForTimeout(300); await page.screenshot({ path: DIR + 'system-guides-swipe-page-mobile.png' }); }
-        // TOC sheet (kept, ✕) → jump to the last page → «قريته ✓» in the bottom area → mark_guide_read
+        // TOC sheet (kept, ✕) → jump to the last page → recorded by itself → «تم الاطلاع على الدليل ✓»
         await page.click('[data-sg-toc]'); await page.waitForSelector('.sg-bsheet');
         await page.click('.sg-bsheet [data-sg-go="' + BOOK.pages + '"]'); assert.equal(await ct(page), BOOK.pages + ' / ' + BOOK.pages, 'TOC jump ' + tag);
-        await page.click('[data-sg-mark]'); await page.waitForFunction(() => !document.querySelector('[data-sg-mark]'));
+        await page.waitForSelector('.sg-seen:not(.sg-fail)');
         assert.deepEqual(await page.evaluate(() => window.calls.filter(c => c.rpc === 'mark_guide_read').pop().args), { p_guide: BOOK.id, p_version: BOOK.version }, 'mark read ' + tag);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll ' + tag);
         // ✕ closes and gives the screen back
@@ -100,7 +100,7 @@ async function drag(cdp, from, to, opts = {}) {
         await page.click('[data-sg-tocside]'); assert.equal(await page.locator('.sg-toc').isVisible(), false, 'TOC hidden ' + tag);
         const w2 = (await page.locator('.sg-slide.cur .sg-sheet-page').boundingBox()).width; assert(w2 >= w1, 'page grows without the TOC ' + tag);
         await page.click('[data-sg-tocside]'); assert.equal(await page.locator('.sg-toc').isVisible(), true, 'TOC back ' + tag);
-        await page.click('.sg-toc [data-sg-go="' + BOOK.pages + '"]'); await page.click('[data-sg-mark]'); await page.waitForFunction(() => !document.querySelector('[data-sg-mark]'));
+        await page.click('.sg-toc [data-sg-go="' + BOOK.pages + '"]'); await page.waitForSelector('.sg-seen:not(.sg-fail)');
         assert((await page.evaluate(() => window.calls)).some(c => c.rpc === 'mark_guide_read'), 'mark read ' + tag);
         await page.click('[data-sg-pdf]'); await page.waitForTimeout(50);
         assert((await page.evaluate(() => window.calls)).some(c => c.signOne && c.download), '«تنزيل PDF» ' + tag);
@@ -108,6 +108,6 @@ async function drag(cdp, from, to, opts = {}) {
         assert.deepEqual(errors, [], 'no errors ' + tag); await page.close(); done.push(tag);
       }
     }
-    console.log('PASS system guides swipe reader (' + done.join(', ') + '): one big page (full screen on phones), real touch swipe — finger right = next, left = previous (RTL book), vertical drag / two fingers / short drag do not turn the page, neighbours preloaded, ← / → buttons + ArrowLeft = next / ArrowRight = previous, TOC kept (sheet on phones, hide/show on computers), «قريته ✓» → mark_guide_read, «تنزيل PDF», ✕ / Esc.');
+    console.log('PASS system guides swipe reader (' + done.join(', ') + '): one big page (full screen on phones), real touch swipe — finger right = next, left = previous (RTL book), vertical drag / two fingers / short drag do not turn the page, neighbours preloaded, ← / → buttons + ArrowLeft = next / ArrowRight = previous, TOC kept (sheet on phones, hide/show on computers), last page → mark_guide_read, «تنزيل PDF», ✕ / Esc.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
