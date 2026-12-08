@@ -18,8 +18,13 @@ const SAY='عايز اعمل حجز باسم محمد عبدالعال عند د
 const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{const lg=document.querySelector('[data-rxa-log]');if(lg)lg.scrollTop=lg.scrollHeight;document.querySelectorAll('[data-gk]').forEach(x=>x.remove());ms.forEach(m=>{const all=[...document.querySelectorAll(m.sel)].filter(e=>e.getClientRects().length),el=m.nth==='last'?all[all.length-1]:all[m.nth||0];if(!el)return;const r=el.getBoundingClientRect();
  const b=document.createElement('div');b.setAttribute('data-gk','');Object.assign(b.style,{position:'fixed',left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px',border:'3px solid #F15A22',borderRadius:'12px',zIndex:2147483646,pointerEvents:'none'});
  const d=document.createElement('div');d.setAttribute('data-gk','');d.textContent=m.n;Object.assign(d.style,{position:'fixed',left:Math.max(2,Math.min(innerWidth-34,(m.side==='left'?r.left-20:r.right-12)))+'px',top:Math.max(2,r.top-20)+'px',width:'32px',height:'32px',borderRadius:'50%',background:'#F15A22',color:'#fff',font:'700 18px/32px system-ui',textAlign:'center',zIndex:2147483647,border:'2px solid #fff'});document.body.append(b,d);});},ms);};
-// «الساعة 11» is read as 11:00; when the test runs before 11 or after 22 Cairo time the morning-passed case can't happen, so the reading
-// uses the nearest hour that has passed this morning (same rule, same sentence on screen)
+// The clock is PINNED to the owner's report time — today 17:19 Cairo — in node (so the PGlite now() of the harness follows) and in the
+// page (logic.ts reads «الساعة 11» against it). Without it the test depended on the hour CI ran: after ~22:00 Cairo both 11 in the
+// morning and 11 at night had passed, the assistant rightly offered the nearest free times instead of asking the source, and the test
+// timed out on every PR (2026-12-08 ~21:00Z, shard 6/6) — a test problem, not a code one (same failure on #1282's own commit then).
+const PIN=Date.parse(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())+'T17:19:00+02:00'),OFF=PIN-Date.now();
+{const R=Date;class F extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+OFF);}static now(){return R.now()+OFF;}}global.Date=F;}
+// «الساعة 11» is read as 11:00; at 17:19 the morning has passed → 11 at night (the rule below stays for a run with another pin)
 const cairoHour=+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:false}).format(new Date());
 const SAID=cairoHour>=11&&cairoHour<=21?11:Math.max(1,Math.min(10,cairoHour>=12?cairoHour-12+1:cairoHour-1)),EVENING=cairoHour>=2&&cairoHour<=21;
 const NEW=NEW0+Math.max(1,SAID-1)+' جاي من تليفون';   // the 2nd booking an hour earlier (step 1 took '+SAID+' at night)
@@ -107,6 +112,7 @@ const NEW=NEW0+Math.max(1,SAID-1)+' جاي من تليفون';   // the 2nd book
      A.push((await db.query("insert into public.patients(id,full_name,patient_code,phone,status) values(gen_random_uuid(),$1,$2,$3,'active') returning id",[n,c,ph])).rows[0].id);
    await db.query("update clinic_reception.providers set name='د. دينا حسني' where id=$1",[snap.providers[0].id]);}});
  const {page,errors,db,w,snap}=h,P='[data-rxa-panel]';
+ await page.evaluate(off=>{const R=Date;class F extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off);}static now(){return R.now()+off;}}window.Date=F;},OFF);   // the page on the same pinned clock
  const prov=snap.providers[0],svc=snap.services.find(s=>s.department===prov.department)||snap.services[0];
  const ex=o=>({intent:'book',patient_name:'محمد عبدالعال',patient_phone:null,patient_file:null,doctor:'دينا حسني',department:null,service:svc.name,day:'اليوم',time:String(SAID).padStart(2,'0')+':00',source:null,payment_method:null,amount_said:null,old_day:null,old_time:null,reason:null,error_kind:null,refund_from:null,paid_by_name:null,fee_on:null,reference:null,...o});
  const EX={[SAY]:ex({}),[SAY+' — ملف P-2026-000202']:ex({patient_file:'P-2026-000202'}),[SAY+' — ملف P-2026-000202 — تليفون']:ex({patient_file:'P-2026-000202',source:'تليفون'}),
