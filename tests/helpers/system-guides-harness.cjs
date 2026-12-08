@@ -1,4 +1,4 @@
-// Real «دليل النظام» screen (assets/js/guides/render-guides.js + roles.js + the page stylesheets in index order) with a mocked
+// Real «دليل النظام» screen (assets/js/render-guides.js + roles.js + the page stylesheets in index order) with a mocked
 // server that behaves like the migration: RLS by role on system_guides / guide_reads, guide_page_urls paths, signed URLs, mark read,
 // matrix for super_admin / general_manager only. Page images = the real guide pages in docs/ui-references/mockups/system-guides-assets.
 const fs=require('fs'),path=require('path');
@@ -56,7 +56,7 @@ async function openGuides(browser,width,height,role,opts={}){
    return Promise.resolve({data:null,error:{message:'unexpected rpc '+name}});}
   window.SSMPDDb={client:{from:q,rpc,storage}};
  },[role,GUIDES,opts.reads||[]]);
- await page.addScriptTag({url:'/assets/js/guides/render-guides.js'});
+ await page.addScriptTag({url:'/assets/js/render-guides.js'});
  await page.evaluate(()=>window.SSMPDSystemGuides.render(document.getElementById('view-container')));
  return {page,errors};
 }

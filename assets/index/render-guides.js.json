@@ -1,4 +1,4 @@
 {
-  "src": "assets/js/guides/render-guides.js",
+  "src": "assets/js/render-guides.js",
   "after": "training-evaluation.js"
 }
