@@ -97,20 +97,23 @@
   function close() { if (panel) panel.hidden = true; if (fab) fab.hidden = !(allowed() && TABS.indexOf(currentTab()) >= 0); if (fab && !fab.hidden) fab.focus(); }
   function say(who, html) { var m = d.createElement('div'); m.className = 'rxa-msg ' + (who === 'me' ? 'rxa-me' : 'rxa-bot'); m.innerHTML = html; log.appendChild(m); log.scrollTop = log.scrollHeight; return m; }
 
-  // ---------- its own daily limit (owner «الحد 5 دولار»): today's spend for everyone, the super admin changes the limit ----------
+  // ---------- its own daily limit (owner «الحد 5 دولار»): shown to the super admin only (owner 2026-12-08), who changes it ----------
   async function budget(cap) {
     var el = panel.querySelector('[data-rxa-budget]');
     try {
       var r = await client().rpc('clinic_reception_assistant_budget', { p_cap: cap == null ? null : cap });
       if (r.error) throw new Error(r.error.message);
       var b = r.data || {}, spent = Number(b.spent_usd || 0), lim = Number(b.cap_usd || 0);
+      /* owner 2026-12-08 «شيل حد الاستخدام من عند الموظف»: the line is for the super admin only (can_edit); the limit itself still works
+         on the server and its message still shows when it is reached */
+      if (!b.can_edit) { el.hidden = true; el.innerHTML = ''; return; }
       el.hidden = false;
       el.innerHTML = '<span>الحد اليومي: صرف <b dir="ltr">$' + spent.toFixed(2) + '</b> من <b dir="ltr">$' + lim.toFixed(2) + '</b></span>'
         + (b.can_edit ? '<label class="rxa-cap">الحد اليومي بالدولار<input type="number" min="0" max="1000" step="0.5" data-rxa-cap value="' + lim + '"></label><button type="button" class="btn" data-rxa-cap-save>حفظ الحد</button>' : '');
       el.classList.toggle('near', lim > 0 && spent >= 0.8 * lim);
       var save = el.querySelector('[data-rxa-cap-save]');
       if (save) save.onclick = function () { var v = Number(el.querySelector('[data-rxa-cap]').value); if (v >= 0 && v <= 1000) budget(v); };
-    } catch (e) { el.hidden = false; el.textContent = e.message; }
+    } catch (e) { el.hidden = true; el.textContent = ''; }
   }
 
   // ---------- conversation ----------
@@ -134,9 +137,11 @@
     var h = '<p>' + esc(p.reply) + '</p>';
     if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
     if (p.warnings && p.warnings.length) h += p.warnings.map(function (x) { return '<p class="rxa-warn">⚠ ' + esc(x) + '</p>'; }).join('');
-    if (p.candidates && p.candidates.length) h += '<div class="rxa-pick">' + p.candidates.map(function (c, i) { return '<div><span><b>' + esc(c.name) + '</b><small>' + esc(c.file_no) + ' · <span dir="ltr">' + esc(c.phone) + '</span>' + (c.last_visit ? ' · آخر زيارة ' + esc(c.last_visit) : '') + '</small></span><button type="button" class="btn" data-rxa-cand="' + i + '">ده</button></div>'; }).join('') + '</div>';
+    if (p.candidates && p.candidates.length) h += '<div class="rxa-pick">' + p.candidates.map(function (c, i) { return '<div><span><b>' + esc(c.name) + '</b><small>' + esc(c.file_no) + ' · <span dir="ltr">' + esc(c.phone) + '</span>' + (c.last_visit ? ' · آخر زيارة ' + esc(c.last_visit) : '') + '</small></span><button type="button" class="btn" data-rxa-cand="' + i + '">اختيار</button></div>'; }).join('') + '</div>';
     /* owner 2026-12-08: cancel / reschedule — the patient has more than one booking: pick it («ده» sends its id, never guessed) */
-    if (p.bookings && p.bookings.length) h += '<div class="rxa-pick">' + p.bookings.map(function (bk, i) { return '<div><span><b>' + esc(bk.label) + '</b></span><button type="button" class="btn" data-rxa-bk="' + i + '">ده</button></div>'; }).join('') + '</div>';
+    /* owner 2026-12-08 «بدل دا حط استرداد مثلا»: the pick button says the action itself */
+    var VERB = { cancel: 'إلغاء', reschedule: 'تعديل', report_error: 'بلاغ', void_service: 'إلغاء', refund: 'استرداد', collect: 'تحصيل' }, verb = VERB[p.kind] || 'اختيار';
+    if (p.bookings && p.bookings.length) h += '<div class="rxa-pick">' + p.bookings.map(function (bk, i) { return '<div><span><b>' + esc(bk.label) + '</b></span><button type="button" class="btn" data-rxa-bk="' + i + '">' + verb + '</button></div>'; }).join('') + '</div>';
     if (p.alternatives && p.alternatives.length) h += '<div class="rxa-row">' + p.alternatives.map(function (a, i) { return '<button type="button" class="btn" data-rxa-alt="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>';
     if (p.ready) h += '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-hold>سجّل</button><button type="button" class="btn" data-rxa-edit>عدّل</button></div>';
     var m = say('bot', h), base = lastMessage;

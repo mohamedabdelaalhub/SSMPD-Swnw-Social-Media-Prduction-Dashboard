@@ -53,9 +53,10 @@ const tomorrow=cairoDay(new Date(Date.now()+86400000));
   // ✕ closes, the button comes back; Esc too
   await page.locator('[data-rxa-close]').click();assert(await page.locator(P).isHidden());assert(await fab.isVisible());
   await fab.click();await page.keyboard.press('Escape');assert(await page.locator(P).isHidden(),'Esc closes');await fab.click();
-  // its own daily limit: everyone sees today's spend; only the super admin changes the limit
-  await page.waitForFunction(()=>{const b=document.querySelector('[data-rxa-budget]');return b&&!b.hidden&&/الحد اليومي/.test(b.textContent);});
-  assert.match(await page.locator('[data-rxa-budget]').textContent(),/صرف \$0\.00 من \$5\.00/);
+  // its own daily limit: the super admin only sees and changes it (owner 2026-12-08 «شيل حد الاستخدام من عند الموظف»)
+  if(role==='super_admin'){await page.waitForFunction(()=>{const b=document.querySelector('[data-rxa-budget]');return b&&!b.hidden&&/الحد اليومي/.test(b.textContent);});
+   assert.match(await page.locator('[data-rxa-budget]').textContent(),/صرف \$0\.00 من \$5\.00/);}
+  else{await page.waitForTimeout(600);assert(await page.locator('[data-rxa-budget]').isHidden(),'no limit line for the staff member '+tag);assert(!/الحد اليومي/.test(await page.locator(P).textContent()),'no limit text '+tag);}
   if(role==='super_admin'){await page.fill('[data-rxa-cap]','7');await page.click('[data-rxa-cap-save]');await page.waitForFunction(()=>/من \$7\.00/.test(document.querySelector('[data-rxa-budget]').textContent));
    await db.exec('reset role');assert.equal(+(await db.query('select daily_cap_usd from clinic_reception.assistant_settings')).rows[0].daily_cap_usd,7,'super admin set the limit');}
   else assert.equal(await page.locator('[data-rxa-cap]').count(),0,'only the super admin edits the limit '+tag);
@@ -65,7 +66,7 @@ const tomorrow=cairoDay(new Date(Date.now()+86400000));
    // booking → bullets → «سجّل» → held → «أكّد الحجز»
    await page.fill('[data-rxa-input]','احجز لمريض كشف بكرة 1');await page.click('[data-rxa-send]');
    await page.waitForSelector('[data-rxa-hold]');const bot=await page.locator('.rxa-bot').last().textContent();
-   assert.match(bot,/دي تفاصيل الحجز اللي هسجّلها/);assert.match(bot,/الدفع: كاش \(افتراضي — اتأكد\)/);assert.match(bot,/فاضي ✓/);
+   assert.match(bot,/تفاصيل الحجز قبل التسجيل/);assert.match(bot,/الدفع: كاش \(افتراضي — اتأكد\)/);assert.match(bot,/فاضي ✓/);
    await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-pending]');
    assert.match(await page.locator(P).textContent(),/اتسجّل — راجع التفاصيل قبل التأكيد/);assert.match(await page.locator('[data-rxa-pending]').textContent(),/مستني تأكيد/);
    await db.exec('reset role');let A=(await db.query("select a.status,a.assistant_pending from clinic_reception.appointments a join clinic_reception.assistant_actions x on x.appointment_id=a.id order by x.created_at desc limit 1")).rows[0];

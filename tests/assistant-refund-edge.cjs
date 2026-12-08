@@ -35,11 +35,11 @@ assert.match(lb(p)['اللي هيحصل'],/مفيش أي رقم بيتغيّر �
 // by service name → the case without the pick
 assert.equal(P(ex({...full,service:'صبغة'}),snap,{},'me',now,CAN,ctx).payload.invoice_id,'i2');
 // the fee on whom is never assumed
-p=P(ex({...full,invoice_id:'i1',fee_on:null}),snap,{},'me',now,CAN,ctx);assert.equal(p.ready,false);assert(p.missing.includes('fee_policy'));assert.match(lb(p)['الأتعاب على مين'],/المركز يتحمّل ولا تتحصّل من الطبيب/);
+p=P(ex({...full,invoice_id:'i1',fee_on:null}),snap,{},'me',now,CAN,ctx);assert.equal(p.ready,false);assert(p.missing.includes('fee_policy'));assert.match(lb(p)['الأتعاب على مين'],/حدّد: المركز يتحمّل، أو تتحصّل من الطبيب/);
 p=P(ex({...full,invoice_id:'i1',fee_on:'على الدكتور'}),snap,{},'me',now,CAN,ctx);assert.equal(p.payload.fee_policy,'doctor');assert.match(lb(p)['الأتعاب على مين'],/مديونية عليه/);
 // amount / when / reason missing → asked
 p=P(ex({...full,invoice_id:'i1',amount_said:null}),snap,{},'me',now,CAN,ctx);assert(p.missing.includes('amount'));
-p=P(ex({...full,invoice_id:'i1',time:null}),snap,{},'me',now,CAN,ctx);assert(p.missing.includes('paid_at'));assert.match(lb(p)['امتى اتدفع'],/الساعة كام/);
+p=P(ex({...full,invoice_id:'i1',time:null}),snap,{},'me',now,CAN,ctx);assert(p.missing.includes('paid_at'));assert.match(lb(p)['امتى اتدفع'],/اكتب الساعة/);
 p=P(ex({...full,invoice_id:'i1',reason:'زعل'}),snap,{},'me',now,CAN,ctx);assert(p.missing.includes('reason'));
 // in the future → refused; yesterday → yesterday
 p=P(ex({...full,invoice_id:'i1',time:'23:00'}),snap,{},'me',now,CAN,ctx);assert(p.missing.includes('paid_at'));assert.match(lb(p)['امتى اتدفع'],/لسه ماجاش/);

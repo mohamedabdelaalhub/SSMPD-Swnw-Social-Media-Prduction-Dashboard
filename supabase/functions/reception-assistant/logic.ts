@@ -202,19 +202,19 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const ex: Extract = { ...raw, patient_phone: restore(raw.patient_phone, map), patient_file: restore(raw.patient_file, map) };
   const base: Proposal = { ok: true, kind: ex.intent, ready: false, reply: "", bullets: [], warnings: [], missing: [], candidates: [], alternatives: [], action: null, payload: null };
   // what the server allows THIS member (clinic_reception_assistant 'can'): nothing the RPC would refuse is proposed
-  if (ex.intent === "collect" && !can.collect) return { ...base, reply: "الحساب ده مالوش صلاحية التحصيل — التحصيل من الخزنة أو الحسابات." };
-  if (ex.intent === "book" && !can.book) return { ...base, reply: "الحساب ده مالوش صلاحية الحجز." };
-  if ((ex.intent === "cancel" || ex.intent === "reschedule") && !(can[ex.intent] ?? can.book)) return { ...base, reply: "الحساب ده مالوش صلاحية تعديل الحجوزات." };
-  if (ex.intent === "report_error" && can.report === false) return { ...base, reply: "الحساب ده مالوش صلاحية البلاغات." };
-  if (ex.intent === "void_service" && can.void === false) return { ...base, reply: "الحساب ده مالوش صلاحية إلغاء الخدمات." };
-  if (ex.intent === "refund" && !can.refund) return { ...base, reply: "الحساب ده مالوش صلاحية تسجيل الاسترداد." };
+  if (ex.intent === "collect" && !can.collect) return { ...base, reply: "حسابك مالوش صلاحية التحصيل — التحصيل من الخزنة أو الحسابات." };
+  if (ex.intent === "book" && !can.book) return { ...base, reply: "حسابك مالوش صلاحية الحجز." };
+  if ((ex.intent === "cancel" || ex.intent === "reschedule") && !(can[ex.intent] ?? can.book)) return { ...base, reply: "حسابك مالوش صلاحية تعديل الحجوزات." };
+  if (ex.intent === "report_error" && can.report === false) return { ...base, reply: "حسابك مالوش صلاحية البلاغات." };
+  if (ex.intent === "void_service" && can.void === false) return { ...base, reply: "حسابك مالوش صلاحية إلغاء الخدمات." };
+  if (ex.intent === "refund" && !can.refund) return { ...base, reply: "حسابك مالوش صلاحية تسجيل الاسترداد." };
   if (ex.intent === "unknown") return { ...base, reply: "أقدر أساعدك في حجز ميعاد، تحصيل فلوس، إلغاء حجز، تغيير ميعاد، بلاغ غلطة، إلغاء خدمة، أو تسجيل فلوس رجعت لمريض. اكتب مثلاً: «احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك» أو «ألغي حجز منى تجربة بكرة عشان اعتذرت» أو «في غلطة في سعر منى تجربة النهارده — الخصم ناقص»." };
 
   // patient
   const pats = matchPatients(snap, ex);
-  if (pats.length > 1) return { ...base, reply: `لقيت ${pats.length} بنفس الاسم — اختار الصح:`, candidates: pats.map((p) => ({ id: p.id, name: p.name, file_no: p.file_no, phone: maskPhone(p.phone), last_visit: lastVisit(snap, p.id) })) };
+  if (pats.length > 1) return { ...base, reply: `فيه ${pats.length} مرضى بنفس الاسم — اختر المريض:`, candidates: pats.map((p) => ({ id: p.id, name: p.name, file_no: p.file_no, phone: maskPhone(p.phone), last_visit: lastVisit(snap, p.id) })) };
   const pat = pats[0] || null;
-  if (!pat) return { ...base, reply: ex.patient_name || ex.patient_phone || ex.patient_file ? "مالقيتش ملف للمريض ده. ابحث عنه في «بحث في أرشيف المرضى» أو اعمله ملف الأول." : "مين المريض؟ (الاسم أو التليفون أو رقم الملف)", missing: ["patient"] };
+  if (!pat) return { ...base, reply: ex.patient_name || ex.patient_phone || ex.patient_file ? "مالقيتش ملف للمريض ده. ابحث عنه في «بحث في أرشيف المرضى» أو اعمله ملف الأول." : "اكتب اسم المريض أو تليفونه أو رقم الملف.", missing: ["patient"] };
   const who = `${pat.name} — ${pat.file_no}${pat.phone ? " — " + maskPhone(pat.phone) : ""}`;
   const olds = openInvoices(snap, pat.id);
 
@@ -240,7 +240,7 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
     const m = method || "cash";
     if ((m === "cash" || m === "pos") && !shift) warnings.push("مفيش وردية مفتوحة باسمك — افتح ورديتك قبل التأكيد.");
     if (m !== "cash") warnings.push("التحصيل ده محتاج رقم مرجع (والصورة لو محفظة/إنستاباي) قبل «أكّد».");
-    return { ...base, ready: true, reply: "دي تفاصيل التحصيل اللي هسجّله:", bullets: b, warnings,
+    return { ...base, ready: true, reply: "تفاصيل التحصيل قبل التسجيل:", bullets: b, warnings,
       action: "hold_collect", payload: { invoice_id: inv.id, amount: String(amount), method: m, shift_id: shift ? shift.id : null } };
   }
 
@@ -249,15 +249,15 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const missing: string[] = [], warnings: string[] = [];
   const provs = matchProvider(snap, ex);
   let prov: Row | null = provs.length === 1 ? provs[0] : null;
-  if (provs.length > 1) { missing.push("doctor"); b.push({ label: "الدكتور", value: "مين فيهم؟ " + provs.slice(0, 5).map((p) => p.name).join("، ") }); }
-  else if (!prov) { missing.push("doctor"); b.push({ label: "الدكتور", value: ex.doctor ? `مالقيتش «${ex.doctor}»` : "مين الدكتور؟" }); }
+  if (provs.length > 1) { missing.push("doctor"); b.push({ label: "الدكتور", value: "اختر الطبيب: " + provs.slice(0, 5).map((p) => p.name).join("، ") }); }
+  else if (!prov) { missing.push("doctor"); b.push({ label: "الدكتور", value: ex.doctor ? `مالقيتش «${ex.doctor}»` : "اكتب اسم الطبيب" }); }
   const sv = matchService(snap, ex, prov);
   if (sv.service) b.push({ label: "الخدمة", value: `${sv.service.name} — ${money(+sv.service.price)}`, assumed: sv.assumed });
-  else { missing.push("service"); b.push({ label: "الخدمة", value: sv.options.length ? "أنهي فيهم؟ " + sv.options.map((s) => s.name).join("، ") : (ex.service ? `مالقيتش «${ex.service}» عند الدكتور ده` : "إيه الخدمة؟") }); }
+  else { missing.push("service"); b.push({ label: "الخدمة", value: sv.options.length ? "اختر الخدمة: " + sv.options.map((s) => s.name).join("، ") : (ex.service ? `مالقيتش «${ex.service}» عند الطبيب ده` : "اكتب الخدمة المطلوبة") }); }
   if (sv.service && sv.service.supplies_included) warnings.push(`«${sv.service.name}» خدمة شاملة المستلزمات — مفيش مستلزمات هتتحسب عليها.`);
   const day = resolveDay(ex.day, now); const hhmm = ex.time && /^\d{1,2}:\d{2}$/.test(ex.time) ? ex.time.padStart(5, "0") : null;
   let starts: string | null = null;
-  if (!day || !hhmm) { missing.push("time"); b.push({ label: "الميعاد", value: !day ? "أنهي يوم؟" : "الساعة كام؟" }); }
+  if (!day || !hhmm) { missing.push("time"); b.push({ label: "الميعاد", value: !day ? "اكتب اليوم" : "اكتب الساعة" }); }
   else {
     starts = cairoISO(day, hhmm);
     const mins = sv.service ? Number(sv.service.minutes) || 15 : 15;
@@ -272,14 +272,14 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   }
   if (prov) b.splice(1, 0, { label: "الدكتور", value: prov.name });
   const source = wordMap(ex.source, SOURCES);
-  if (!source) { missing.push("source"); b.push({ label: "المصدر", value: "المريض جه منين؟ (فيسبوك، تليفون، فيزيتا…)" }); }
+  if (!source) { missing.push("source"); b.push({ label: "المصدر", value: "اكتب مصدر الحجز (فيسبوك، تليفون، فيزيتا…)" }); }
   else if (source === "doctor_referral") { missing.push("source"); b.push({ label: "المصدر", value: "تحويل من دكتور — اختار الدكتور المحوِّل من «حجز موعد»" }); }
   else b.push({ label: "المصدر", value: SOURCE_AR[source] || source });
   const method = wordMap(ex.payment_method, METHODS);
   b.push({ label: "الدفع", value: METHOD_AR[method || "cash"], assumed: !method });
   if (olds.length) { const sum = olds.reduce((s, i) => s + Number(i.due), 0); warnings.unshift(`عند ${pat.name} ${olds.length > 1 ? olds.length + " فواتير مفتوحة" : "فاتورة قديمة مفتوحة"} بـ${money(sum)}.`); }
   const ready = !missing.length && !!prov && !!sv.service && !!starts && !!source;
-  return { ...base, ready, reply: ready ? "دي تفاصيل الحجز اللي هسجّلها:" : "محتاج أعرف كمان:", bullets: b, warnings, missing,
+  return { ...base, ready, reply: ready ? "تفاصيل الحجز قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, warnings, missing,
     action: ready ? "hold_book" : null,
     payload: ready ? { booking: { patient_id: pat.id, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" } } : null };
 }
@@ -303,24 +303,24 @@ function changeBooking(ex: Extract, snap: Snapshot, pat: Row, who: string, base:
   }
   const pick = (xs: Row[]) => xs.map((a) => ({ id: a.id, label: bookingLabel(snap, a) }));
   if (!upcoming.length) return { ...base, reply: `مفيش حجز جاي لـ${pat.name}.`, bullets: [{ label: "المريض", value: who }] };
-  if (!list.length) return { ...base, reply: "مالقيتش حجز في الميعاد ده — اختار الحجز:", bookings: pick(upcoming) };
-  if (list.length > 1) return { ...base, reply: `${pat.name} عنده أكتر من حجز — اختار الحجز:`, bookings: pick(list) };
+  if (!list.length) return { ...base, reply: kind === "cancel" ? "مالقيتش حجز في الميعاد ده — اختر الحجز المراد إلغاؤه:" : "مالقيتش حجز في الميعاد ده — اختر الحجز المراد تعديله:", bookings: pick(upcoming) };
+  if (list.length > 1) return { ...base, reply: kind === "cancel" ? "اختر الحجز المراد إلغاؤه:" : "اختر الحجز المراد تعديله:", bookings: pick(list) };
   const ap = list[0], b: Bullet[] = [{ label: "المريض", value: who }], missing: string[] = [], warnings: string[] = [];
   if (kind === "cancel") {
     b.push({ label: "الحجز", value: bookingLabel(snap, ap) });
     const why = (ex.reason || "").trim();
-    if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "ليه هيتلغي؟" }); }
+    if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "اكتب سبب الإلغاء" }); }
     b.push({ label: "الاعتماد", value: "مش محتاج — بيتلغي لما تدوس «أكّد الإلغاء»" });
     const ready = !missing.length;
-    return { ...base, ready, reply: ready ? "ده الحجز اللي هلغيه:" : "محتاج أعرف كمان:", bullets: b, missing, warnings,
+    return { ...base, ready, reply: ready ? "تفاصيل الإلغاء قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, missing, warnings,
       action: ready ? "hold_cancel" : null, payload: ready ? { appointment_id: ap.id, reason: why } : null };
   }
   // reschedule: new doctor / service only if said; new day = said, else the same day; new time = said
   const provs = ex.doctor ? matchProvider(snap, ex) : [];
   const prov = provs.length === 1 ? provs[0] : (snap.providers || []).find((x) => x.id === ap.provider_id) || null;
-  if (ex.doctor && provs.length !== 1) { missing.push("doctor"); warnings.push(provs.length > 1 ? "مين فيهم؟ " + provs.slice(0, 5).map((p) => p.name).join("، ") : `مالقيتش «${ex.doctor}»`); }
+  if (ex.doctor && provs.length !== 1) { missing.push("doctor"); warnings.push(provs.length > 1 ? "اختر الطبيب: " + provs.slice(0, 5).map((p) => p.name).join("، ") : `مالقيتش «${ex.doctor}»`); }
   let svc = (snap.services || []).find((x) => x.id === ap.service_id) || null;
-  if (ex.service) { const sv = matchService(snap, ex, prov); if (sv.service) svc = sv.service; else { missing.push("service"); warnings.push(`مالقيتش «${ex.service}» عند الدكتور ده`); } }
+  if (ex.service) { const sv = matchService(snap, ex, prov); if (sv.service) svc = sv.service; else { missing.push("service"); warnings.push(`مالقيتش «${ex.service}» عند الطبيب ده`); } }
   const day = resolveDay(ex.day, now) || (ex.time ? cairoDay(new Date(ap.starts_at)) : null);
   const hhmm = ex.time && /^\d{1,2}:\d{2}$/.test(ex.time) ? ex.time.padStart(5, "0") : null;
   b.push({ label: "قبل", value: bookingLabel(snap, ap) });
@@ -341,7 +341,7 @@ function changeBooking(ex: Extract, snap: Snapshot, pat: Row, who: string, base:
   }
   b.push({ label: "الاعتماد", value: "مش محتاج — الميعاد بيتغيّر لما تدوس «أكّد التعديل»" });
   const ready = !missing.length && !!starts;
-  return { ...base, ready, reply: ready ? "ده التعديل اللي هعمله:" : "محتاج أعرف كمان:", bullets: b, missing, warnings,
+  return { ...base, ready, reply: ready ? "تفاصيل التعديل قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, missing, warnings,
     action: ready ? "hold_reschedule" : null,
     payload: ready ? { appointment_id: ap.id, booking: { starts_at: starts, provider_id: prov && prov.id !== ap.provider_id ? prov.id : null, service_id: svc && svc.id !== ap.service_id ? svc.id : null } } : null };
 }
@@ -359,16 +359,16 @@ function fixVisit(ex: Extract, snap: Snapshot, pat: Row, who: string, base: Prop
   const why = (ex.reason || "").trim(), b: Bullet[] = [{ label: "المريض", value: who }], missing: string[] = [];
   if (ex.intent === "report_error") {
     let list = withAppt; if (ex.appointment_id) list = list.filter((v) => v.appointment_id === ex.appointment_id);
-    if (list.length > 1 || !list.length) return { ...base, reply: `${pat.name} عنده أكتر من زيارة النهارده — اختار الزيارة:`, bookings: withAppt.map((v) => ({ id: v.appointment_id, label: bookingLabel(snap, apOf(v)!), pick: "appointment" as const })) };
+    if (list.length > 1 || !list.length) return { ...base, reply: "اختر الحالة المراد الإبلاغ عنها:", bookings: withAppt.map((v) => ({ id: v.appointment_id, label: bookingLabel(snap, apOf(v)!), pick: "appointment" as const })) };
     const ap = apOf(list[0])!;
     const kind = wordMap(ex.error_kind || null, ERROR_KINDS) || (ex.error_kind ? "other" : null);
     b.push({ label: "الزيارة", value: bookingLabel(snap, ap) });
-    if (kind) b.push({ label: "نوع الغلطة", value: KIND_AR[kind] + (ex.error_kind && kind === "other" ? ` (${ex.error_kind})` : "") }); else { missing.push("kind"); b.push({ label: "نوع الغلطة", value: "إيه اللي غلط؟ (سعر، خصم، مصدر، خدمة، دوا، دافع)" }); }
+    if (kind) b.push({ label: "نوع الغلطة", value: KIND_AR[kind] + (ex.error_kind && kind === "other" ? ` (${ex.error_kind})` : "") }); else { missing.push("kind"); b.push({ label: "نوع الغلطة", value: "حدّد نوع الغلطة (سعر، خصم، مصدر، خدمة، دوا، دافع)" }); }
     const desc = why || (ex.error_kind || "");
-    if (desc.length >= 5) b.push({ label: "اللي حصل", value: desc }); else { missing.push("reason"); b.push({ label: "اللي حصل", value: "احكي اللي حصل في جملة" }); }
+    if (desc.length >= 5) b.push({ label: "اللي حصل", value: desc }); else { missing.push("reason"); b.push({ label: "اللي حصل", value: "اكتب اللي حصل في جملة" }); }
     b.push({ label: "الاعتماد", value: "الحسابات بتراجع وتصلّح، والمدير المالي بيعتمد — مفيش حاجة بتتغيّر من الاستقبال" });
     const ready = !missing.length;
-    return { ...base, ready, reply: ready ? "ده البلاغ اللي هبعته للحسابات:" : "محتاج أعرف كمان:", bullets: b, missing,
+    return { ...base, ready, reply: ready ? "تفاصيل البلاغ قبل إرساله للحسابات:" : "محتاج البيانات دي كمان:", bullets: b, missing,
       action: ready ? "hold_report" : null, payload: ready ? { appointment_id: ap.id, kind, description: desc } : null };
   }
   // void_service: the visit's services (not cancelled)
@@ -379,14 +379,14 @@ function fixVisit(ex: Extract, snap: Snapshot, pat: Row, who: string, base: Prop
   else if (ex.service) { const f = fold(ex.service), m = orders.filter((o) => fold(svcName(o)).includes(f) || f.includes(fold(svcName(o)))); if (m.length) orders = m; }
   if (!orders.length) return { ...base, reply: "مالقيتش خدمة في زيارة النهارده.", bullets: [{ label: "المريض", value: who }] };
   const lab = (o: Row) => `${svcName(o)} — ${o.status === "completed" ? "اتنفذت" : "لسه ما اتنفذتش"}`;
-  if (orders.length > 1) return { ...base, reply: "أنهي خدمة؟", bookings: orders.map((o) => ({ id: o.id, label: lab(o), pick: "order" as const })) };
+  if (orders.length > 1) return { ...base, reply: "اختر الخدمة المراد إلغاؤها:", bookings: orders.map((o) => ({ id: o.id, label: lab(o), pick: "order" as const })) };
   const o = orders[0], done = o.status === "completed";
   b.push({ label: "الخدمة", value: lab(o) });
-  if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "ليه هتتلغي؟" }); }
+  if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "اكتب سبب الإلغاء" }); }
   b.push({ label: "اللي هيحصل", value: done ? "بلاغ للحسابات إن الخدمة دي تتلغي — هما اللي بيلغوها ويظبطوا الفاتورة" : "الخدمة بتتلغي من الزيارة على طول (زي «إلغاء الطلب»)" });
   b.push({ label: "الاعتماد", value: done ? "الحسابات بتصلّح والمدير المالي بيعتمد" : "مش محتاج — لسه ما اتنفذتش" });
   const ready = !missing.length;
-  return { ...base, ready, reply: ready ? (done ? "ده طلب إلغاء الخدمة اللي هبعته:" : "دي الخدمة اللي هلغيها:") : "محتاج أعرف كمان:", bullets: b, missing,
+  return { ...base, ready, reply: ready ? (done ? "تفاصيل طلب إلغاء الخدمة قبل إرساله:" : "تفاصيل إلغاء الخدمة قبل التسجيل:") : "محتاج البيانات دي كمان:", bullets: b, missing,
     action: ready ? "hold_void" : null, payload: ready ? { order_id: o.id, reason: why } : null };
 }
 
@@ -415,19 +415,19 @@ function refundCase(ex: Extract, pat: Row, who: string, base: Proposal, now: Dat
   else if (ex.service) { const f = fold(ex.service), m = cases.filter((c) => fold(c.service).includes(f) || f.includes(fold(c.service))); if (m.length) cases = m; }
   if (!cases.length) return { ...base, reply: `مالقيتش حالة مدفوعة لـ${pat.name} في آخر 60 يوم — الاسترداد على فاتورة خدمة اتدفعت.`, bullets: b };
   const lab = (c: Row) => `${c.reference} — ${c.service || "خدمة"}${c.doctor ? " — " + c.doctor : ""} — مدفوع ${money(+c.paid)} — ${dayLabel(cairoDay(new Date(c.created_at)))}`;
-  if (cases.length > 1) return { ...base, reply: "أنهي حالة؟", bullets: b, bookings: cases.slice(0, 8).map((c) => ({ id: c.invoice_id, label: lab(c), pick: "invoice" as const })) };
+  if (cases.length > 1) return { ...base, reply: "اختر الحالة المراد الاسترداد لها:", bullets: b, bookings: cases.slice(0, 8).map((c) => ({ id: c.invoice_id, label: lab(c), pick: "invoice" as const })) };
   const c = cases[0];
   b.push({ label: "الحالة", value: lab(c) });
   const amt = ex.amount_said != null ? Number(ex.amount_said) : null;
   if (amt != null && amt > 0) {
     b.push({ label: "المبلغ اللي رجع", value: money(amt) });
     if (amt > Number(c.paid)) warnings.push(`المريض دافع ${money(+c.paid)} بس على الحالة دي — مينفعش يرجع أكتر من كده.`);
-  } else { missing.push("amount"); b.push({ label: "المبلغ اللي رجع", value: "رجع كام؟" }); }
+  } else { missing.push("amount"); b.push({ label: "المبلغ اللي رجع", value: "اكتب المبلغ اللي رجع" }); }
   // when (never in the future), who, from where
   const day = pastDay(ex.day, now) || (ex.time ? cairoDay(now) : null);
   const hhmm = ex.time && /^\d{1,2}:\d{2}$/.test(ex.time) ? ex.time.padStart(5, "0") : null;
   let paidAt: string | null = null;
-  if (!day || !hhmm) { missing.push("paid_at"); b.push({ label: "امتى اتدفع", value: !day ? "اتدفع امتى؟ (النهارده، امبارح… والساعة)" : "الساعة كام؟" }); }
+  if (!day || !hhmm) { missing.push("paid_at"); b.push({ label: "امتى اتدفع", value: !day ? "اكتب اليوم والساعة اللي اتدفع فيهم (النهارده، امبارح…)" : "اكتب الساعة" }); }
   else {
     paidAt = cairoISO(day, hhmm);
     if (Date.parse(paidAt) > now.getTime() + 5 * 60000) { missing.push("paid_at"); b.push({ label: "امتى اتدفع", value: `${dayLabel(day)} ${timeLabel(paidAt)} لسه ماجاش — اكتب الوقت اللي اتدفع فيه فعلاً` }); paidAt = null; }
@@ -440,13 +440,13 @@ function refundCase(ex: Extract, pat: Row, who: string, base: Proposal, now: Dat
   else {
     const hits = staff.filter((x) => pn.split(" ").every((w) => fold(x.name).includes(w)));
     if (hits.length === 1) payer = hits[0];
-    else { missing.push("paid_by"); b.push({ label: "مين اللي دفع", value: hits.length ? "مين فيهم؟ " + hits.slice(0, 5).map((x) => x.name).join("، ") : `مالقيتش «${ex.paid_by_name}» في الموظفين` }); }
+    else { missing.push("paid_by"); b.push({ label: "مين اللي دفع", value: hits.length ? "اختر الموظف: " + hits.slice(0, 5).map((x) => x.name).join("، ") : `مالقيتش «${ex.paid_by_name}» في الموظفين` }); }
   }
   if (payer) b.push({ label: "مين اللي دفع", value: payer.name + (payer.id === me ? " (إنت)" : ""), assumed: !pn });
   const ch = wordMap(ex.refund_from || null, CHANNELS);
   let shiftId: string | null = null;
   const ref = (ex.reference || "").trim();
-  if (!ch) { missing.push("channel"); b.push({ label: "اتدفع منين", value: "من درج الوردية، ولا من جيب حد، ولا إنستا باي، ولا تحويل بنكي؟" }); }
+  if (!ch) { missing.push("channel"); b.push({ label: "اتدفع منين", value: "حدّد: درج الوردية، من جيب موظف، إنستا باي، أو تحويل بنكي" }); }
   else if (ch === "shift") {
     const sh = payer ? (ctx.shifts || []).find((x) => x.cashier_id === payer!.id) : null;
     if (!sh) { missing.push("channel"); b.push({ label: "اتدفع منين", value: `مفيش درج مفتوح باسم ${payer ? payer.name : "اللي دفع"} — الوردية المقفولة ما بتتعدلش. لو اتدفع من جيبه قول «من جيبه» وتبقى عهدة تترجعله` }); }
@@ -456,16 +456,16 @@ function refundCase(ex: Extract, pat: Row, who: string, base: Proposal, now: Dat
   else b.push({ label: "اتدفع منين", value: `${CHANNEL_AR[ch]} — رقم العملية ${ref}` });
   const why = (ex.reason || "").trim();
   const rk = wordMap(why || null, REFUND_REASONS) || "other";
-  if (why.length >= 5) b.push({ label: "السبب", value: fold(why).includes(fold(REASON_AR[rk])) ? why : `${why} (${REASON_AR[rk]})` }); else { missing.push("reason"); b.push({ label: "السبب", value: "الفلوس رجعت ليه؟ (شكوى من الخدمة، السعر، الانتظار…)" }); }
+  if (why.length >= 5) b.push({ label: "السبب", value: fold(why).includes(fold(REASON_AR[rk])) ? why : `${why} (${REASON_AR[rk]})` }); else { missing.push("reason"); b.push({ label: "السبب", value: "اكتب سبب الاسترداد (شكوى من الخدمة، السعر، الانتظار…)" }); }
   const f = fold(ex.fee_on);
   const fee = f.includes("مركز") ? "center" : (f.includes("دكتور") || f.includes("طبيب")) ? "doctor" : null;
   if (fee === "center") b.push({ label: "الأتعاب على مين", value: "المركز يتحمّل بالكامل — أتعاب الطبيب على الحالة دي ما بتتلغيش" });
   else if (fee === "doctor") b.push({ label: "الأتعاب على مين", value: "تتحصّل من الطبيب — نصيبه بيتلغي بنسبة الاسترداد، واللي كان اتصرف له منها بيتسجل مديونية عليه بالحالة والسبب" });
-  else { missing.push("fee_policy"); b.push({ label: "الأتعاب على مين", value: "المركز يتحمّل ولا تتحصّل من الطبيب؟" }); }
+  else { missing.push("fee_policy"); b.push({ label: "الأتعاب على مين", value: "حدّد: المركز يتحمّل، أو تتحصّل من الطبيب" }); }
   b.push({ label: "اللي هيحصل", value: "بيروح للاعتماد كإشعار دائن — مفيش أي رقم بيتغيّر قبل الاعتماد، وبعده كل حاجة بتتسجل بتاريخ يوم الاعتماد" });
   b.push({ label: "الاعتماد", value: "المدير المالي بيعتمد أو يرفض — اللي سجّل الطلب ما يعتمدوش" });
   const ready = !missing.length && !!payer && !!paidAt && !!fee && !!ch && amt != null && amt > 0;
-  return { ...base, ready, reply: ready ? "ده الاسترداد اللي هبعته للاعتماد:" : "محتاج أعرف كمان:", bullets: b, warnings, missing,
+  return { ...base, ready, reply: ready ? "تفاصيل الاسترداد قبل إرساله للاعتماد:" : "محتاج البيانات دي كمان:", bullets: b, warnings, missing,
     action: ready ? "hold_refund" : null,
     payload: ready ? { invoice_id: c.invoice_id, amount: String(amt), paid_at: paidAt, paid_by: payer!.id, channel: ch, shift_id: shiftId,
       reference: ch === "instapay" || ch === "bank" ? ref : null, reason_kind: rk, reason: why, fee_policy: fee } : null };

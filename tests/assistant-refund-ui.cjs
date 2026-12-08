@@ -3,7 +3,7 @@
 // user, LIVE workspace, real server functions (20261207700000 + 20261208100000 + 20261208110000 + 20261208120000), the REAL logic.ts in the
 // page; only the model's field reading is a fixed table per sentence; public.clinic_reception_refund_settlement is a stand-in with the live
 // 'cases' query and the 'file' checks (tests/assistant-refund-sql.cjs; the live dry-run uses the real one). 1280 + 390.
-//   two paid cases → pick list («ده» sends the invoice) → bullets (الحالة / المبلغ / امتى / مين / منين / السبب / الأتعاب على مين / اللي هيحصل /
+//   two paid cases → pick list («استرداد» sends the invoice) → bullets (الحالة / المبلغ / امتى / مين / منين / السبب / الأتعاب على مين / اللي هيحصل /
 //   الاعتماد) → «سجّل» (nothing filed) → «ابعت للاعتماد» → one settlement by the member waiting for the financial manager.
 const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const BASE=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8'),MIGA=fs.readFileSync('supabase/migrations/20261208100000_assistant_cancel_reschedule.sql','utf8'),MIGB=fs.readFileSync('supabase/migrations/20261208110000_assistant_report_void.sql','utf8'),MIG=fs.readFileSync('supabase/migrations/20261208120000_assistant_refund.sql','utf8');
@@ -107,11 +107,13 @@ const paid=new Date(Date.now()-30*60e3),pday=cairoDay(paid),phm=new Intl.DateTim
  // two paid cases → pick list
  await page.fill('[data-rxa-input]',SAY);await page.click('[data-rxa-send]');
  await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-bk]').length>=2);
+ assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الحالة المراد الاسترداد لها:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['استرداد']);assert(!/الحد اليومي/.test(await page.locator(P).textContent()),'no limit line for the staff member');
  const labels=await page.locator('.rxa-bot:last-of-type .rxa-pick b').allTextContents();assert.equal(labels.length,2,labels.join('|'));for(const l of labels)assert.match(l,/^RX-\w+ — .+ — مدفوع \d+/);
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('refund-pick');
+ assert((await page.locator('[data-rxa-input]').boundingBox()).height<70,'the input stays one line when the limit line is hidden');
  await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').nth(1).click();await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length===1);
  let bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['ده الاسترداد اللي هبعته للاعتماد:','الحالة: RX-','المبلغ اللي رجع: 50 ج.م','امتى اتدفع:','مين اللي دفع: ','(إنت)','(افتراضي — اتأكد)','اتدفع منين: من جيب','عهدة على المركز','السبب: شكوى من الخدمة — المريضة مش راضية','الأتعاب على مين: المركز يتحمّل بالكامل','اللي هيحصل: بيروح للاعتماد كإشعار دائن','الاعتماد: المدير المالي بيعتمد أو يرفض'])assert(bot.includes(want),'shows '+want+'\n'+bot);
+ for(const want of ['تفاصيل الاسترداد قبل إرساله للاعتماد:','الحالة: RX-','المبلغ اللي رجع: 50 ج.م','امتى اتدفع:','مين اللي دفع: ','(إنت)','(افتراضي — اتأكد)','اتدفع منين: من جيب','عهدة على المركز','السبب: شكوى من الخدمة — المريضة مش راضية','الأتعاب على مين: المركز يتحمّل بالكامل','اللي هيحصل: بيروح للاعتماد كإشعار دائن','الاعتماد: المدير المالي بيعتمد أو يرفض'])assert(bot.includes(want),'shows '+want+'\n'+bot);
  await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]:not([disabled])',n:2}]);await shot('refund-review');
  await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
  assert.equal((await q('select count(*)::int n from clinic_reception.refund_settlements'))[0].n,0,'«سجّل» files nothing');
