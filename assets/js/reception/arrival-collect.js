@@ -90,11 +90,13 @@ function openArrival(c,ws,info,reasonFirst){css();
  root.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ac]');if(!b)return;var a=b.getAttribute('data-ac');
   if(a==='later'){showReason(true);var r=reason.querySelector('input');if(r)r.focus();}
   if(a==='collect'){root.remove();waitNoModal().then(function(){collectNow(c,info);});}});
+ /* an employee / first-degree relative: «على حساب الموظف (يتخصم من المرتب)» on the visit (employee-debt.js, owner report 2026-12-08) */
+ if(!reasonFirst&&w.SSMPDEmployeeDebt&&typeof w.SSMPDEmployeeDebt.arrival==='function')w.SSMPDEmployeeDebt.arrival(c,ws,info,root,function(){state.boardAt=0;});
  return root;}
 
 function afterArrive(o){o=o||{};var c=o.c,ws=o.workspace||wsOf(c);if(!c||!ws||typeof c.modal!=='function'||!canCollect()||!live(c))return Promise.resolve(null);
  var key=o.visit_id?{visit_id:o.visit_id}:{appointment_id:o.appointment_id};
- return waitNoModal().then(function(){return rpc(ws,'due',key);}).then(function(info){state.boardAt=0;if(!info||!info.visit_id||!(+info.to_collect>0))return null;
+ return waitNoModal().then(function(){return rpc(ws,'due',key);}).then(function(info){state.boardAt=0;if(!info||!info.visit_id||!(+info.to_collect>0)||info.employee_debt)return null;
   return waitNoModal().then(function(){return openArrival(c,ws,info,false);});}).catch(function(){return null;});}
 
 /* the old «تحصيل» button on the arrived card — money only, no «تنفيذ» (owner: «خلّي زرار التحصيل ياخد الفلوس بس من غير تنفيذ») */
@@ -120,9 +122,10 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
  var cards=[].slice.call(root.querySelectorAll('.journey-card[data-appointment]')).filter(function(card){return card.querySelector('.journey-badge-waiting,.journey-badge-called,.journey-badge-in_service,.journey-badge-on_hold');});
  var ids=cards.map(function(x){return x.dataset.appointment;}),key=ids.join(',');
  var paint=function(){cards.forEach(function(card){var r=state.board[card.dataset.appointment],old=card.querySelector('[data-ac-card]');
-  var sig=r?r.state+'|'+(r.reason_code||'')+'|'+(r.reason_text||''):'';if(old&&old.getAttribute('data-sig')===sig)return;if(old)old.remove();
+  var sig=r?r.state+'|'+(r.reason_code||'')+'|'+(r.reason_text||'')+'|'+((r.employee_debt&&r.employee_debt.status)||''):'';if(old&&old.getAttribute('data-sig')===sig)return;if(old)old.remove();
   if(!r||r.state==='paid')return;var box=d.createElement('div');box.className='ac-card';box.setAttribute('data-ac-card','');box.setAttribute('data-sig',sig);
-  box.innerHTML=r.state==='waiting'?'<span class="ac-chip warn">⚠ مستني تحصيل — لسه محدش كتب سبب</span><button type="button" class="btn btn-orange" data-ac-board="collect" data-id="'+esc(r.visit_id)+'">حصّل</button><button type="button" class="btn" data-ac-board="reason" data-id="'+esc(r.visit_id)+'">اكتب السبب</button>'
+  box.innerHTML=r.state==='employee'?'<span class="ac-chip" data-ac-employee>على حساب الموظف — '+esc((r.employee_debt&&r.employee_debt.person_name)||'')+' — '+(r.employee_debt&&r.employee_debt.status==='approved'?'اتعتمد':'مستني الموافقة')+'</span>'
+   :r.state==='waiting'?'<span class="ac-chip warn">⚠ مستني تحصيل — لسه محدش كتب سبب</span><button type="button" class="btn btn-orange" data-ac-board="collect" data-id="'+esc(r.visit_id)+'">حصّل</button><button type="button" class="btn" data-ac-board="reason" data-id="'+esc(r.visit_id)+'">اكتب السبب</button>'
    :'<span class="ac-chip">مدفعش عند الوصول — '+esc(reasonText(r.reason_code,r.reason_text))+'</span><button type="button" class="btn btn-orange" data-ac-board="collect" data-id="'+esc(r.visit_id)+'">حصّل</button>';
   (card.querySelector('.journey-card-actions')||card).appendChild(box);});};
  if(!ids.length)return;
