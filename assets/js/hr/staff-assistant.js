@@ -52,7 +52,8 @@
     if (m.kind === 'me') return '<div class="sa-m sa-me">' + (m.ctx ? '<span class="sa-ctx">📍 ' + esc(m.ctx) + '</span><br>' : '') + (m.shot ? '<div class="sa-shot">📷 صورة الشاشة اتحفظت مع الطلب</div>' : '') + esc(m.text) + '</div>';
     if (m.kind === 'steps') {
       return '<div class="sa-m sa-bot"><b>الخطوات:</b><ol class="sa-steps">' + m.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol><div class="sa-row">' +
-        (m.open ? '<button type="button" class="btn sa-pri" data-sa-open="' + esc(m.open) + '" data-sa-art="' + esc(m.article || '') + '">ودّيني هناك ←</button>' : '') +
+        (m.go ? '<button type="button" class="btn sa-pri" data-sa-go="' + esc(m.go) + '">ودّيني هناك ←</button>' : '') +
+        (m.open && !m.go ? '<button type="button" class="btn sa-pri" data-sa-open="' + esc(m.open) + '" data-sa-art="' + esc(m.article || '') + '">ودّيني هناك ←</button>' : '') +
         (m.article ? '<button type="button" class="btn" data-sa-article="' + esc(m.article) + '">افتح الشرح</button>' : '') +
         (m.suggest ? '<button type="button" class="btn" data-sa-newreq="' + esc(m.q) + '">ده محتاج تعديل؟ افتح طلب</button>' : '') +
         '</div>' + (m.article ? '<div class="sa-src">المصدر: دليل الشرح' + (m.title ? ' — ' + esc(m.title) : '') + '</div>' : '') + (m.note ? '<div class="sa-src">' + esc(m.note) + '</div>' : '') + '<div class="sa-safe">أنا بشرح بس. مش بعدّل بيانات ومش بحرّك فلوس.</div></div>';
@@ -68,13 +69,62 @@
     box.innerHTML = list.map(msgHtml).join('') + (S.reqs.length && !S.msgs.length ? '<div class="sa-m sa-bot"><b>طلباتي:</b>' + S.reqs.slice(0, 5).map(reqCard).join('') + '</div>' : '');
     box.scrollTop = box.scrollHeight;
   }
+  /* owner 2026-12-08 «لما يسأل سؤال عايز اروح الحتة الفلانية، يطلع له زرار وديني هناك»: «عايز أروح / ودّيني / افتح / فين …» is matched on
+     the device against the SAME catalogue as the top search (SSMPDSearchDestinations: every tab this member can see + the accounting /
+     reception sub-screens), role-checked there. No model call. */
+  var NAV_WORDS = /(^| )(اروح|روح|وديني|ودني|ودديني|افتح|افتحلي|اوصل|فين|مكان)( |$)/;
+  var NAV_STOP = { 'عايز': 1, 'عاوز': 1, 'عايزه': 1, 'عاوزه': 1, 'محتاج': 1, 'اروح': 1, 'روح': 1, 'وديني': 1, 'ودني': 1, 'ودديني': 1, 'افتح': 1, 'افتحلي': 1, 'اوصل': 1, 'فين': 1, 'مكان': 1,
+    'شاشه': 1, 'صفحه': 1, 'تاب': 1, 'قسم': 1, 'على': 1, 'علي': 1, 'الى': 1, 'في': 1, 'هو': 1, 'هي': 1, 'لو': 1, 'سمحت': 1, 'فضلك': 1, 'من': 1, 'انا': 1, 'هناك': 1, 'بتاع': 1, 'بتاعه': 1 };
+  function fold(v) { return String(v || '').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?!.,،«»]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function navTarget(q) {
+    var Sd = w.SSMPDSearchDestinations, T = w.SSMPDUITitles, a = admin(), t = fold(q);
+    if (!Sd || !Sd.find || !T || !NAV_WORDS.test(t)) return null;
+    var words = t.split(' ').filter(function (x) { return x && !NAV_STOP[x]; }).map(function (x) { return /^لل\S{2,}/.test(x) ? x.slice(2) : x; });
+    if (!words.length) return null;
+    // the screen whose NAME has the word wins over one that only lists it as a search word (خزنة → «خزينة الاستقبال…», not «التقارير»)
+    var tabs = Object.keys(T.tabs || {}), sk = function (x) { return fold(x).replace(/(^| )ال/g, '$1').replace(/[اوي]/g, ''); };
+    var best = function (list, ws) { var k = ws.map(sk), q = k.join(' '); return list.map(function (r, i) { var l = sk(r.label); return { r: r, s: (l === q ? 0 : k.every(function (x) { return l.indexOf(x) >= 0; }) ? 1 : 2) * 100 + i }; }).sort(function (x, y) { return x.s - y.s; }).map(function (x) { return x.r; })[0]; };
+    // «لإدارة المحتوى» / «لجهات التعاقد»: try the words without the «ل» of «لـ» first, then as written
+    var bare = words.map(function (x) { return x.length >= 4 && /^ل/.test(x) ? x.slice(1) : x; }), hit = null;
+    [bare, words].forEach(function (ws) { if (!hit) hit = best(Sd.find(ws.join(' '), a, tabs), ws); });
+    for (var i = 0; !hit && i < words.length; i++) {
+      var wd = words.slice().sort(function (x, y) { return y.length - x.length; })[i];
+      hit = best(Sd.find(wd, a, tabs), [wd]) || (wd.length > 3 && /^ل/.test(wd) ? best(Sd.find(wd.slice(1), a, tabs), [wd.slice(1)]) : null);
+    }
+    return hit ? { id: hit.id, label: hit.label, path: hit.path } : null;
+  }
+  function goTo(id) {
+    var Sd = w.SSMPDSearchDestinations, T = w.SSMPDUITitles; close();
+    if (Sd && Sd.open && Sd.open(id, admin(), Object.keys((T && T.tabs) || {}), openScreen)) return;
+    if (/^tab-/.test(id)) openScreen(id.slice(4));
+  }
   function send() {
     var inp = S.panel.querySelector('[data-sa-input]'), q = inp.value.trim(); if (!q) return;
     var c = S.ctx ? screenContext() : null; inp.value = '';
     S.msgs.push({ kind: 'me', text: redact(q), ctx: c && c.title ? 'الشاشة: ' + c.title : '', shot: !!S.shot }); draw();
+    /* owner 2026-12-08 «لما يطلب منه احجز، المفروض على طول يشتغل المساعد»: an order (احجز / ألغي / أجّل / حصّل / رجّعت فلوس / في غلطة /
+       ألغي الخدمة) goes straight to «✦ مساعد الاستقبال» with the same sentence when this member may do it there; else the explanation stays */
+    var RA = w.SSMPDReceptionAssistant, act = RA && RA.intentOf ? RA.intentOf(q) : null;
+    if (act && RA.handoff) {
+      Promise.resolve(RA.handoff(q, act)).catch(function () { return false; }).then(function (ok) {
+        if (ok) { S.msgs.push({ kind: 'bot', text: 'فتحتلك «✦ مساعد الاستقبال» وبعتله طلبك — كمّل معاه هناك.' }); close(); return; }
+        ask(q, c, act);
+      });
+      return;
+    }
+    var nav = navTarget(q);
+    if (nav) { S.msgs.push({ kind: 'steps', q: q, steps: ['مكانها: «' + nav.label + '»' + (nav.path && nav.path !== 'فتح القسم' ? ' — ' + nav.path : '') + '.'], go: nav.id }); draw(); return; }
+    ask(q, c, null);
+  }
+  var ACT_AR = { book: 'الحجز', cancel: 'إلغاء الحجز', reschedule: 'تغيير الميعاد', collect: 'التحصيل', refund: 'تسجيل الاسترداد', report: 'بلاغ الغلطة', 'void': 'إلغاء الخدمة' };
+  function ask(q, c, act) {
     A.ask(redact(q), c ? c.title : null, c ? { tab: c.tab, labels: c.labels } : null).then(function (r) {
       if (!r || r.ok === false) { var reason = r && r.reason; S.msgs.push({ kind: 'bot', text: reason === 'cap' || reason === 'off' ? 'المساعد واقف النهارده — ابعت طلب للإدارة لو الحاجة مستعجلة' : ((r && r.message) || 'مقدرتش أجاوب دلوقتي.') }); S.msgs.push({ kind: 'steps', q: q, steps: [], suggest: true }); draw(); return; }
       var tab = r.open && r.open.tab, a = admin(), can = tab && w.SSMPDRoles && w.SSMPDRoles.canSeeTab(a, tab);
+      if (act) {   // an order this member can't do through «✦ مساعد الاستقبال»: the explanation, never «مالقيتش … افتح طلب»
+        var steps = (r.steps && r.steps.length) ? r.steps : ['حسابك مالوش صلاحية ' + ACT_AR[act] + ' من «✦ مساعد الاستقبال» — اطلبه من موظف الاستقبال أو من الشاشة بتاعته لو ظاهرة عندك.'];
+        S.msgs.push({ kind: 'steps', q: q, steps: steps, article: r.help_article_id, title: r.help_title, open: can ? tab : '', suggest: false }); draw(); return;
+      }
       S.msgs.push({ kind: 'steps', q: q, steps: r.steps || [], article: r.help_article_id, title: r.help_title, note: r.note, open: can ? tab : '', suggest: !!r.suggest_request }); draw();
     }).catch(function () { S.msgs.push({ kind: 'bot', text: 'مقدرتش أجاوب دلوقتي. تقدر تفتح طلب للإدارة.' }); S.msgs.push({ kind: 'steps', q: q, steps: [], suggest: true }); draw(); });
   }
@@ -113,6 +163,7 @@
     p.onclick = function (e) {
       var t = e.target.closest('button,label'); if (!t) return;
       if (t.hasAttribute('data-sa-close')) close(); else if (t.hasAttribute('data-sa-send')) send();
+      else if (t.hasAttribute('data-sa-go')) goTo(t.getAttribute('data-sa-go'));
       else if (t.hasAttribute('data-sa-open')) openAnswer(t.getAttribute('data-sa-open'), t.getAttribute('data-sa-art'));
       else if (t.hasAttribute('data-sa-article')) { if (w.SSMPDDashboardHelp) w.SSMPDDashboardHelp.open(t.getAttribute('data-sa-article')); }
       else if (t.hasAttribute('data-sa-reply')) { var id = t.getAttribute('data-sa-reply'), v = t.parentNode.querySelector('[data-sa-rtext]').value.trim(); if (v.length < 1) return; A.reply(id, v).then(function () { toast('اتبعت التوضيح', 'success'); return A.mine(); }).then(function (rows) { S.reqs = rows || S.reqs; S.msgs.push({ kind: 'bot', text: 'اتبعت التوضيح للمالك.' }); draw(); }).catch(function (er) { toast(er.message, 'error'); }); }
@@ -172,7 +223,7 @@
     }).catch(function () { return false; });
   }
   function dispose() { close(); if (S.owner) { S.owner.remove(); S.owner = null; } if (S.btn) { S.btn.remove(); S.btn = null; } S.ok = false; S.msgs = []; S.reqs = []; }
-  w.SSMPDStaffAssistant = { mount: mount, open: open, close: close, dispose: dispose, redact: redact, _adapter: A };
+  w.SSMPDStaffAssistant = { mount: mount, open: open, close: close, dispose: dispose, redact: redact, _adapter: A, _navTarget: navTarget };
   function boot() { var t = 0, iv = setInterval(function () { if (admin()) { clearInterval(iv); mount(); } else if (++t > 60) clearInterval(iv); }, 1000); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
 })(window);

@@ -10,7 +10,7 @@
   if (w.SSMPDReceptionAssistant) return;
   var TABS = ['home', 'reception_services', 'booking_cash'];
   var ROLES = ['reception', 'accountant', 'customer_service', 'general_manager', 'super_admin'];
-  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0;
+  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0, forced = false;
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
@@ -47,7 +47,7 @@
       fab.innerHTML = '<span aria-hidden="true">✦</span> مساعد الاستقبال'; fab.onclick = open; d.body.appendChild(fab);
     }
     if (fab) fab.hidden = !on;
-    if (!on && panel && !panel.hidden) close();
+    if (!on && panel && !panel.hidden && !forced) close();   // opened from «اسأل المساعد» (handoff): stays until closed
   }
   function build() {
     panel = d.createElement('section'); panel.className = 'rxa-panel'; panel.hidden = true;
@@ -92,7 +92,7 @@
       } catch (e) { say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); }
     }
   }
-  function close() { if (panel) panel.hidden = true; if (fab) fab.hidden = !(allowed() && TABS.indexOf(currentTab()) >= 0); if (fab && !fab.hidden) fab.focus(); }
+  function close() { forced = false; if (panel) panel.hidden = true; if (fab) fab.hidden = !(allowed() && TABS.indexOf(currentTab()) >= 0); if (fab && !fab.hidden) fab.focus(); }
   function say(who, html) { var m = d.createElement('div'); m.className = 'rxa-msg ' + (who === 'me' ? 'rxa-me' : 'rxa-bot'); m.innerHTML = html; log.appendChild(m); log.scrollTop = log.scrollHeight; return m; }
 
   // ---------- its own daily limit (owner «الحد 5 دولار»): today's spend for everyone, the super admin changes the limit ----------
@@ -224,5 +224,34 @@
     var raf = 0; new MutationObserver(function () { if (raf) return; raf = w.requestAnimationFrame(function () { raf = 0; sync(); mark(); }); }).observe(d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
-  w.SSMPDReceptionAssistant = { open: open, close: close, _proposal: function (p) { if (!panel) build(); proposal(p); }, _card: function (a) { if (!panel) build(); return card(a); } };
+  /* owner 2026-12-08 «اربط المساعدين … لما يطلب منه احجز، المفروض على طول يشتغل المساعد»: «اسأل المساعد» hands an action sentence
+     over. intentOf = a plain word rule on the device (no model): an order (احجز / ألغي / أجّل / حصّل / رجّعت فلوس / في غلطة / ألغي الخدمة),
+     never a «إزاي / ليه / فين» question. handoff = only when this member may do it (clinic_reception_assistant 'can', the same rule as the
+     buttons here); then the panel opens and the SAME sentence is sent — the assistant itself reads it. Otherwise false (the explanation stays). */
+  function foldText(v) { return String(v == null ? '' : v).toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[؟?!.,،]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function intentOf(text) {
+    var t = ' ' + foldText(text) + ' ';
+    if (/ (ازاي|ازاى|كيف|ليه|طريقه|خطوات|فين|ينفع|اقدر|يعني ايه|بيتعمل) /.test(t)) return null;
+    if (/ (رجعت|رجعنا|رجعتله|رجعتلها|رجعناله|رجعنالها|استرداد|استرجع|استرجعت) /.test(t) || / (اخد|اخدت|خد|خدت) \S* ?(فلوسه|فلوسها|\d+ جنيه)/.test(t) && / (رجع|رجعت|درج|جيبي|جيب) /.test(t)) return 'refund';
+    if (/ (في|فيه) غلطه | غلطه في | بلغ عن /.test(t)) return 'report';
+    if (/ (الغي|الغيلي|الغاء|شيل|شيلي) (ال)?خدمه /.test(t)) return 'void';
+    if (/ (الغي|الغيلي|الغيي|كنسل|كنسلي) /.test(t) || / الغاء (ال)?حجز /.test(t)) return 'cancel';
+    if (/ (اجل|اجلي|اجلها|اجله|انقل|انقلي|غير|غيري|عدل|عدلي) /.test(t) && / (حجز|ميعاد|معاد|موعد|الساعه|لبكره|ليوم) /.test(t)) return 'reschedule';
+    if (/ (حصل|حصلي|اقبض) (من|\d)/.test(t)) return 'collect';
+    if (/ (احجز|احجزي|احجزلي|احجزيلي|احجزله|احجزلها) /.test(t) || / اعمل(ي|لي|يلي)? (حجز|ميعاد|معاد|موعد) /.test(t) || / (عايز|عاوز|محتاج|عايزه|عاوزه) احجز /.test(t) || / حجز (باسم|ل\S+) /.test(t)) return 'book';
+    return null;
+  }
+  async function handoff(text, kind) {
+    kind = kind || intentOf(text);
+    if (!kind || !allowed() || !client()) return false;
+    var c;
+    try { c = await rpc('can', {}); } catch (_) { return false; }
+    var ok = c && (c[kind] != null ? !!c[kind] : (kind === 'cancel' || kind === 'reschedule') ? !!c.book : false);
+    if (!ok) return false;
+    forced = true;
+    await open();
+    await send(text);
+    return true;
+  }
+  w.SSMPDReceptionAssistant = { open: open, close: close, intentOf: intentOf, handoff: handoff, _proposal: function (p) { if (!panel) build(); proposal(p); }, _card: function (a) { if (!panel) build(); return card(a); } };
 })(window, document);
