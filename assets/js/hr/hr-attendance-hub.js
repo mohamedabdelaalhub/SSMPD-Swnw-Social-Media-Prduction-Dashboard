@@ -18,6 +18,8 @@
     root.innerHTML = C.sprite() + '<header class="hero"><div class="hero-top"><div><h1>' + ico('check', '') + ' الحضور اللحظي</h1><p data-att-today></p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="live" data-att-live></div>' +
       '<button type="button" class="hbtn" data-att="refresh">' + ico('refresh') + 'تحديث</button></div></div><nav class="tabs-main" role="tablist" data-att-tabs></nav></header><div class="att-panel" data-att-panel></div>';
     shell.append(root);
+    // «أرشيف الحضور بالموبايل (بالصور)» + today's selfie thumbs (hr-phone-attendance.js; shows only for who the server allows)
+    if (w.SSMPDPhoneAttendance && w.SSMPDPhoneAttendance.mountPresence) w.SSMPDPhoneAttendance.mountPresence(root);
     var panel = root.querySelector('[data-att-panel]');
 
     function ago(m) { return m == null ? '—' : C.dur(m); }

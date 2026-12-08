@@ -352,5 +352,50 @@
     host.append(c);
     call('admin', {}).then(function (r) { adm = r; c.hidden = !(r && r.can_manage); }).catch(function () { c.hidden = true; });
   }
-  w.SSMPDPhoneAttendance = { mountHome: mountHome, mount: mount, panel: panel, archive: archive };
+  /* ---------- «الحضور اللحظي» (owner 2026-12-08 «خلي الأرشيف يظهر في الحضور اللحظي»): the archive button in the hub's header for
+     the same people the server lets read it ('archive' = clinic_people.manage(): HR / GM / super admin) — shown only when today's
+     'archive' answers — and, next to each person in «الآن (مباشر)», a small thumb of today's last accepted phone selfie (tap → big).
+     The «الإعدادات» entry (mount) stays as it is. Read only: nothing is written. */
+  function mountPresence(hub) {
+    if (!hub || hub.querySelector('[data-pa-presence]')) return;
+    var host = hub.querySelector('[data-att]') ? hub.querySelector('[data-att]').parentNode : hub;
+    var b = d.createElement('button'); b.type = 'button'; b.className = 'hbtn'; b.dataset.paPresence = ''; b.hidden = true;
+    b.textContent = 'أرشيف الحضور بالموبايل (بالصور)';
+    b.onclick = function () { archive('all'); };
+    host.insertBefore(b, host.firstChild);
+    var last = {}, urls = {}, busy = false, obs = null, timer = null;
+    function url(path) {
+      var c = urls[path]; if (c && Date.now() - c.t < (SIGN_S - 30) * 1000) return c.p;
+      var pr = signed(path); urls[path] = { p: pr, t: Date.now() }; pr.catch(function () { delete urls[path]; }); return pr;
+    }
+    function decorate() {
+      hub.querySelectorAll('[data-presence-person][data-pp]').forEach(function (li) {
+        var path = last[li.dataset.pp], nm = li.querySelector('.nm'), old = li.querySelector('[data-pa-pthumb]');
+        if (!nm || (old && old.dataset.paPhoto === path)) return;
+        if (old) old.remove();
+        if (!path) { nm.classList.remove('pa-has'); return; }
+        var name = (li.querySelector('.nm .t') || {}).textContent || '';
+        var t = d.createElement('button'); t.type = 'button'; t.className = 'pa-pthumb'; t.dataset.paPthumb = ''; t.dataset.paPhoto = path;
+        t.setAttribute('aria-label', 'صورة سيلفي آخر تسجيل بالموبايل النهارده — ' + name);
+        t.title = 'آخر تسجيل بالموبايل النهارده';
+        t.innerHTML = '<img alt="">';
+        t.onclick = function (e) { e.stopPropagation(); photo(path, name + ' · آخر تسجيل بالموبايل النهارده'); };
+        t.onkeydown = function (e) { e.stopPropagation(); };
+        nm.classList.add('pa-has'); nm.append(t);
+        url(path).then(function (u) { var i = t.querySelector('img'); if (i) i.src = u; }).catch(function () { t.remove(); nm.classList.remove('pa-has'); });
+      });
+    }
+    function probe() {
+      if (busy) return; busy = true; var day = cairoDay();
+      call('archive', { from: day, to: day, result: 'ok', limit: 200, offset: 0 }).then(function (r) {
+        busy = false; b.hidden = false; last = {};
+        (r.rows || []).forEach(function (x) { if (x.person_id && x.selfie_path && !last[x.person_id]) last[x.person_id] = x.selfie_path; });
+        decorate();
+        if (!obs && w.MutationObserver) { obs = new MutationObserver(function () { if (!hub.isConnected) { obs.disconnect(); clearInterval(timer); return; } decorate(); }); obs.observe(hub, { childList: true, subtree: true }); }
+      }).catch(function () { busy = false; b.hidden = true; last = {}; decorate(); });
+    }
+    probe();
+    timer = setInterval(function () { if (!hub.isConnected) { clearInterval(timer); if (obs) obs.disconnect(); return; } if (!d.hidden) probe(); }, 120000);
+  }
+  w.SSMPDPhoneAttendance = { mountHome: mountHome, mount: mount, panel: panel, archive: archive, mountPresence: mountPresence };
 })(window, document);
