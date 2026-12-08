@@ -55,3 +55,6 @@
 @media (prefers-reduced-motion:reduce){.pa-overlay *,.pa-card *{transition:none!important}}
 @media print{.pa-overlay,.pa-card{display:none}}
 .pa-overlay .pa-msg{margin:0 0 10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.7;background:var(--calm-soft,#eef2fb);color:var(--calm-ink,#16212E)}.pa-overlay .pa-msg:empty{display:none}.pa-overlay .pa-msg.is-bad{background:var(--calm-red-tint,#FBEDEA);color:var(--calm-red,#D0402A)}.pa-overlay .pa-msg.is-ok{background:color-mix(in srgb,var(--c-positive,#00B0BD) 12%,#fff);color:var(--calm-ink,#16212E)}
+.att-hub [data-pa-presence][hidden]{display:none}.att-hub .nm.pa-has{display:flex;align-items:center;gap:8px}.att-hub .nm.pa-has .t{flex:1;min-width:0}
+.pa-pthumb{flex:0 0 34px;width:34px;height:34px;border-radius:9px;overflow:hidden;border:1px solid #E0E6EF;padding:0;background:#EEF1F6;cursor:zoom-in;display:block}.pa-pthumb img{width:100%;height:100%;object-fit:cover;display:block}.pa-pthumb:focus-visible{outline:2px solid #0F369D;outline-offset:2px}
+

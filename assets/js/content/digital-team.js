@@ -7,7 +7,7 @@
   function roles(a){var r=Array.isArray(a&&a.roles)?a.roles.slice():[];if(a&&a.role&&r.indexOf(a.role)===-1)r.push(a.role);return r;}
   function isManager(a){var r=roles(a);return r.indexOf('super_admin')!==-1||r.indexOf('general_manager')!==-1;}
   function currentAdmin(){return w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;}
-  function initClient(){if(client)return client;var c=w.SSMPD_CONFIG&&w.SSMPD_CONFIG.supabase;if(!c||!w.supabase)return null;client=w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});return client;}
+  function initClient(){if(client)return client;var c=w.SSMPD_CONFIG&&w.SSMPD_CONFIG.supabase;if(!c||!w.supabase)return null;client=((w.SSMPDDb&&w.SSMPDDb.client)||w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}}));return client;}
   function n(v){return Number(v||0).toLocaleString('en-US');}
   function rel(iso){if(!iso)return 'لا يوجد نشاط مسجل';var m=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000));if(m<1)return 'الآن';if(m<60)return 'من '+m+' دقيقة';var h=Math.round(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.round(h/24)+' يوم';}
   function roleLabel(r){return {page_manager:'مسؤول المحتوى',designer:'مصمم جرافيك',approver:'مسؤول اعتماد',digital_agent:'موظف رقمي'}[r]||r||'';}

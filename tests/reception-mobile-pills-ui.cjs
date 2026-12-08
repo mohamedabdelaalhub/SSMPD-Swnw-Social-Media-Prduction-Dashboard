@@ -56,7 +56,7 @@ const LONG = 'محمد محمد صلاح جاد سعد عبد الرحمن';
         const n = document.getElementById('notif-bell-btn'); n.hidden = false; const g = document.getElementById('notif-badge'); g.hidden = false; g.textContent = '74'; });
       await page.addScriptTag({ content: fs.readFileSync('assets/js/back-nav.js', 'utf8') }); await page.waitForTimeout(200);
       const r = await page.evaluate(() => { const t = document.querySelector('.brand-section').getBoundingClientRect(), s = document.getElementById('global-search-toggle').getBoundingClientRect();
-        return { sw: document.documentElement.scrollWidth, iw: innerWidth, overlap: !(s.right <= t.left || s.left >= t.right), tl: t.left, tr: t.right }; });
+        return { sw: document.documentElement.scrollWidth, iw: innerWidth, overlap: !(s.right <= t.left || s.left >= t.right || s.bottom <= t.top || s.top >= t.bottom) /* mobile header B (owner 2026-12-08): the search pill is in row 2 under the title, so only a real 2-D overlap counts */, tl: t.left, tr: t.right }; });
       assert.ok(r.sw <= r.iw, 'header ' + width + ': no horizontal scroll'); assert.equal(r.overlap, false, 'header ' + width + ': 🔍 does not cover the title');
       assert.ok(r.tl >= 0 && r.tr <= r.iw, 'header ' + width + ': the title is inside the screen');
       await page.close();

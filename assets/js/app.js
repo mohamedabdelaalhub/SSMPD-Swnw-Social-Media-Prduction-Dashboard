@@ -133,7 +133,10 @@
         action = window.SSMPDAuth.signIn(email, pass);
       }
 
-      action.then(function () { try{sessionStorage.removeItem(ACTIVE_TAB_KEY);}catch(e){} if(window.SSMPDNavState)window.SSMPDNavState.clear(); return bootAfterAuth(); })
+      action.then(function () { try{sessionStorage.removeItem(ACTIVE_TAB_KEY);}catch(e){} if(window.SSMPDNavState)window.SSMPDNavState.clear();
+        // «جلستك انتهت — سجّل دخولك تاني» → «سجّل دخول» (db.js): back to the same screen — only for the same member (the owner check in boot)
+        try{var rl=JSON.parse(sessionStorage.getItem('ssmpd_relogin')||'null');sessionStorage.removeItem('ssmpd_relogin');if(rl&&rl.tab&&rl.owner){sessionStorage.setItem(ACTIVE_TAB_KEY,rl.tab);sessionStorage.setItem('ssmpd_active_tab_owner',rl.owner);}}catch(e){}
+        return bootAfterAuth(); })
         .catch(function (err) {
           showAuthScreen(mode, translateAuthError(err));
         });
@@ -661,7 +664,7 @@
     if(!input||!toggle||!panel||!resultsBox)return;
     var navigationOnly=R.isControlledFinance(admin);
     function closePanel(focus){clearTimeout(timer);revision++;panel.hidden=true;toggle.setAttribute('aria-expanded','false');hideResults();if(focus)toggle.focus();}
-    function openPanel(){panel.hidden=false;toggle.setAttribute('aria-expanded','true');input.focus();input.select();if(input.value.trim().length>=2)runSearch(input.value);}
+    function openPanel(){var tbar=document.querySelector('.topbar');if(tbar)panel.style.setProperty('--gs-top',Math.round(tbar.getBoundingClientRect().bottom+8)+'px');/* mobile header B: the panel opens under the real (two-row) bar */panel.hidden=false;toggle.setAttribute('aria-expanded','true');input.focus();input.select();if(input.value.trim().length>=2)runSearch(input.value);}
     toggle.onclick=function(){if(panel.hidden)openPanel();else closePanel(true);};
     var gsClose=document.getElementById('global-search-close');if(gsClose)gsClose.onclick=function(){closePanel(true);};
 

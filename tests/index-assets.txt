@@ -79,6 +79,7 @@ assets/css/masa-archive.css
 assets/css/mediabuyer-expert.css
 assets/css/medicines-pricing.css
 assets/css/metaads-expert.css
+assets/css/mobile-header-b.css
 assets/css/month-end-accounts.css
 assets/css/multi-service-pick.css
 assets/css/nurse-performer.css

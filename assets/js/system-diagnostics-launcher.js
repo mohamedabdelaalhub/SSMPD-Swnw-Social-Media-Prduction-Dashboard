@@ -42,7 +42,25 @@
     node.dataset.healthLevel=status.level;node.title=m.label+(status.count?" — "+status.count+" تنبيه":"");node.setAttribute("aria-label",node.title);
     node.style.background=m.color;node.style.color="#fff";node.style.border="0";node.style.borderRadius="999px";node.style.minWidth="34px";node.style.width="34px";node.style.height="34px";node.style.padding="0";node.style.display="inline-flex";node.style.alignItems="center";node.style.justifyContent="center";node.style.fontWeight="900";node.style.boxShadow="0 0 0 3px rgba(255,255,255,.8),0 2px 8px rgba(0,0,0,.12)";if(node.textContent!==m.symbol)node.textContent=m.symbol; /* writing the same text still fires a childList mutation, which re-ran every observer on the page forever */
   }
-  function refreshStatus(){var s=isSuperAdmin()?getStatus():{level:"neutral",count:0};paintIndicator(document.getElementById("system-diagnostics-toggle"),s);var badge=document.querySelector("[data-system-diagnostics-admin-status]");if(badge){var m=statusMeta(s.level);var bt=m.label+(s.count?" — "+s.count+" تنبيه":"");if(badge.textContent!==bt)badge.textContent=bt;badge.style.color=m.color;}}
+  /* Mobile header B (owner 2026-12-08): on phones the circle is hidden (mobile-header-b.css); the same status shows as a dot on the
+     user-menu button (super_admin only) and as the first item «تشخيص النظام» of the user menu → the same openDiagnostics(). */
+  function paintMenu(status){
+    var um=document.getElementById("user-menu-btn"),m=statusMeta(status.level),label=m.label+(status.count?" — "+status.count+" تنبيه":"");
+    if(um){
+      if(status.level==="neutral"){if(um.dataset.health)delete um.dataset.health;}else if(um.dataset.health!==status.level)um.dataset.health=status.level;
+      var c=um.querySelector(".hcount"),n=status.level!=="neutral"&&status.level!=="green"&&status.count?String(status.count):"";
+      if(n){if(!c){c=document.createElement("span");c.className="hcount";c.setAttribute("aria-hidden","true");um.appendChild(c);}if(c.textContent!==n)c.textContent=n;}else if(c)c.remove();
+    }
+    var dd=document.getElementById("user-dropdown");if(!dd)return;
+    var it=dd.querySelector(".ud-diag");
+    if(!it){it=document.createElement("button");it.type="button";it.className="ud-diag";it.innerHTML='<span class="dg" aria-hidden="true"></span><span>تشخيص النظام<small></small></span>';
+      it.onclick=function(){dd.classList.remove("open");openDiagnostics();};
+      var items=dd.querySelector(".ud-items");dd.insertBefore(it,items||dd.firstChild);}
+    var dg=it.querySelector(".dg"),sm=it.querySelector("small"),sub=status.level==="neutral"?"اختبار الاتصال والصلاحيات":label;
+    if(dg.textContent!==m.symbol)dg.textContent=m.symbol;dg.style.background=m.color;if(sm.textContent!==sub)sm.textContent=sub;
+    it.dataset.healthLevel=status.level;it.setAttribute("aria-label","تشخيص النظام — "+sub);
+  }
+  function refreshStatus(){var s=isSuperAdmin()?getStatus():{level:"neutral",count:0};paintIndicator(document.getElementById("system-diagnostics-toggle"),s);paintMenu(s);var badge=document.querySelector("[data-system-diagnostics-admin-status]");if(badge){var m=statusMeta(s.level);var bt=m.label+(s.count?" — "+s.count+" تنبيه":"");if(badge.textContent!==bt)badge.textContent=bt;badge.style.color=m.color;}}
 
   function addLoginLink(){
     var box=document.querySelector(".auth-box");if(!box||box.querySelector("[data-system-diagnostics-login]"))return;
