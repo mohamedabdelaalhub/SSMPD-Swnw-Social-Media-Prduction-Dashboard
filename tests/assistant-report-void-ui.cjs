@@ -70,14 +70,11 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-bk]').length>=2);assert(!/الحد اليومي/.test(await page.locator(P).textContent()),'no limit line for the staff member');
  assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الحالة المراد الإبلاغ عنها:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['بلاغ']);
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('report-pick');
- await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').first().click();await page.waitForSelector('[data-rxa-hold]');
- let bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['تفاصيل البلاغ قبل إرساله للحسابات:','الزيارة:','نوع الغلطة: سعر / خصم غلط','اللي حصل: خصم النقابة ناقص','الاعتماد: الحسابات بتراجع وتصلّح، والمدير المالي بيعتمد'])assert(bot.includes(want),'shows '+want+'\n'+bot);
- await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]',n:2}]);await shot('report-review');
- await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
- assert.equal((await q('select count(*)::int n from clinic_reception.error_reports'))[0].n,0,'«سجّل» files nothing');
- assert.match(await page.locator('[data-rxa-pending] [data-rxa-confirm]').textContent(),/ابعت البلاغ/);
- await page.click('[data-rxa-pending] [data-rxa-confirm]');await page.waitForFunction(()=>/البلاغ اتبعت للحسابات — مستني الاعتماد/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
+ // owner 2026-12-08: «بلاغ» on the right visit SENDS the report at once (nothing missing) — still only to the accounts, awaiting approval
+ await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').first().click();
+ await page.waitForFunction(()=>/البلاغ اتبعت للحسابات — مستني الاعتماد/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')),null,{timeout:15000});
+ let bot=await page.locator('.rxa-done').last().textContent();
+ for(const want of ['الزيارة:','نوع الغلطة: سعر / خصم غلط','اللي حصل: خصم النقابة ناقص','الاعتماد: الحسابات بتراجع وتصلّح، والمدير المالي بيعتمد'])assert(bot.includes(want),'the done card: '+want+'\n'+bot);
  const R=await q('select kind,status,reported_by from clinic_reception.error_reports');assert.deepEqual(R.map(r=>[r.kind,r.status]),[['price','open']],'filed, at the accounts');
  await MARK(page,[{sel:'.rxa-done:last-of-type',n:1}]);await shot('report-done');
  // ── void: two services → pick the one not executed
@@ -86,18 +83,14 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('void-pick');
  assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الخدمة المراد إلغاؤها:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['إلغاء']);
  const labels=await page.locator('.rxa-bot:last-of-type .rxa-pick b').allTextContents();const iNot=labels.findIndex(t=>/لسه ما اتنفذتش/.test(t));assert(iNot>=0,labels.join('|'));
- await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').nth(iNot).click();await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length===1);
- bot=await page.locator('.rxa-bot').last().textContent();for(const want of ['تفاصيل إلغاء الخدمة قبل التسجيل:','لسه ما اتنفذتش','السبب: ما اتعملتش','بتتلغي من الزيارة على طول','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
- await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]:not([disabled])',n:2}]);await shot('void-review');
- await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
- assert.equal((await q('select status from clinic_reception.orders where id=$1',[O2]))[0].status,'ordered','«سجّل» changes nothing');
- assert.match(await page.locator('[data-rxa-pending] [data-rxa-confirm]').textContent(),/أكّد إلغاء الخدمة/);
- await page.click('[data-rxa-pending] [data-rxa-confirm]');await page.waitForFunction(()=>/الخدمة اتلغت/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
+ await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').nth(iNot).click();   // «إلغاء» on it → cancelled at once (reason said, not executed)
+ await page.waitForFunction(()=>/الخدمة اتلغت/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')),null,{timeout:15000});
+ bot=await page.locator('.rxa-done').last().textContent();for(const want of ['الخدمة اتلغت','لسه ما اتنفذتش','السبب: ما اتعملتش'])assert(bot.includes(want),'the done card: '+want+'\n'+bot);
  assert.equal((await q('select status from clinic_reception.orders where id=$1',[O2]))[0].status,'cancelled','the real «إلغاء الطلب»');
  assert.equal((await q('select status from clinic_reception.orders where id=$1',[O1]))[0].status,'completed','the executed one untouched');
  await shot('void-done');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+width);
  assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[]);await page.close();await db.close();}
- console.log('PASS assistant report / void UI (reception user, live workspace, real server functions + logic.ts, 1280/390): report bullets → «سجّل» files nothing → «ابعت البلاغ» files it, «مستني الاعتماد»; void pick list → not executed → «سجّل» changes nothing → «أكّد إلغاء الخدمة» = the real «إلغاء الطلب», executed one untouched.');
+ console.log('PASS assistant report / void UI (reception user, live workspace, real server functions + logic.ts, 1280/390): «بلاغ» on the right visit files the report at once (to the accounts, awaiting approval); «إلغاء» on the not-executed service = the real «إلغاء الطلب» at once, executed one untouched; done cards say what was done.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
 function cairoISO(day,hhmm){const [y,mo,d]=day.split('-').map(Number),[h,mi]=hhmm.split(':').map(Number);const guess=Date.UTC(y,mo-1,d,h-2,mi);const off=new Date(guess).toLocaleString('en-US',{timeZone:'Africa/Cairo',hour12:false,hour:'2-digit'});return new Date(guess+(h-((+off)%24))*3600e3).toISOString();}

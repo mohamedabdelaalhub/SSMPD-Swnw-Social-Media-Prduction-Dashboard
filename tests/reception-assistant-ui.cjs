@@ -88,17 +88,18 @@ const tomorrow=cairoDay(new Date(Date.now()+86400000));
    await page.waitForFunction(()=>/الميعاد ده محجوز/.test(document.querySelector('[data-rxa-log]').lastElementChild.textContent));
    const alt=page.locator('[data-rxa-alt]').first();assert(await alt.count(),'nearest free time offered '+tag);await alt.click();
    await page.waitForFunction(()=>window.__asked.length&&/يوم \S+ الساعة/.test(window.__asked[window.__asked.length-1]));
-   await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length>=1);
+   // owner 2026-12-08: a free time picked from the list books at once (one tap) — no second review
+   await page.waitForFunction(()=>[...document.querySelectorAll('.rxa-done:not(.off)')].filter(x=>/حجز مؤكد/.test(x.textContent)).length>=2,null,{timeout:15000});
   }else{
    // super admin: collection — «سجّل» moves no money, the card asks the reference, «أكّد التحصيل» collects
    await db.exec('reset role');const inv=(await db.query("insert into clinic_reception.invoices(workspace_id,patient_id,kind,amount,description) values($1,$2,'service',500,'كشف') returning id",[w,pat.id])).rows[0].id;
    const pays=async()=>+(await db.query('select count(*) n from clinic_reception.payments')).rows[0].n;const p0=await pays();
    await page.fill('[data-rxa-input]','حصّل 450 تحويل');await page.click('[data-rxa-send]');await page.waitForSelector('[data-rxa-hold]');
    const bot=await page.locator('.rxa-bot').last().textContent();assert.match(bot,/الفاتورة بـ500 ج\.م — هتحصّل 450 ج\.م بس/);assert.match(bot,/الطريقة: تحويل بنكي/);assert.match(bot,/محتاج رقم مرجع/);
-   await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-ref]');assert.equal(await pays(),p0,'no money at «سجّل»');
+   await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-pending] [data-rxa-ref]');assert.equal(await pays(),p0,'no money at «سجّل»');
    await page.click('[data-rxa-confirm]');await page.waitForFunction(()=>/رقم المرجع/.test(document.querySelector('[data-rxa-err]').textContent));assert.equal(await pays(),p0);
    if(SHOTS)await page.screenshot({path:SHOTS+'/assistant-collect-'+width+'.png'});
-   await page.fill('[data-rxa-ref]','TR-77');await page.click('[data-rxa-confirm]');
+   await page.fill('[data-rxa-pending] [data-rxa-ref]','TR-77');await page.click('[data-rxa-confirm]');
    await page.waitForFunction(()=>/تم التحصيل/.test(document.querySelector('[data-rxa-log]').textContent)||!document.querySelector('[data-rxa-err]')?.hidden);
    const err=await page.locator('[data-rxa-err]').last();
    // this harness has no live finance bridge, so the server answers with its live-posting reason; the real collection by this RPC is

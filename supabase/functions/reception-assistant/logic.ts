@@ -239,7 +239,7 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
     const shift = (snap.shifts || []).find((s) => s.cashier_id === me && s.status === "open");
     const m = method || "cash";
     if ((m === "cash" || m === "pos") && !shift) warnings.push("مفيش وردية مفتوحة باسمك — افتح ورديتك قبل التأكيد.");
-    if (m !== "cash") warnings.push("التحصيل ده محتاج رقم مرجع (والصورة لو محفظة/إنستاباي) قبل «أكّد».");
+    if (m !== "cash") warnings.push("التحصيل ده محتاج رقم مرجع (والصورة لو محفظة/إنستاباي) — اكتبه في الخانة قبل «نفّذ».");
     return { ...base, ready: true, reply: "تفاصيل التحصيل قبل التسجيل:", bullets: b, warnings,
       action: "hold_collect", payload: { invoice_id: inv.id, amount: String(amount), method: m, shift_id: shift ? shift.id : null } };
   }
@@ -310,7 +310,7 @@ function changeBooking(ex: Extract, snap: Snapshot, pat: Row, who: string, base:
     b.push({ label: "الحجز", value: bookingLabel(snap, ap) });
     const why = (ex.reason || "").trim();
     if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "اكتب سبب الإلغاء" }); }
-    b.push({ label: "الاعتماد", value: "مش محتاج — بيتلغي لما تدوس «أكّد الإلغاء»" });
+    b.push({ label: "الاعتماد", value: "مش محتاج — بيتلغي على طول" });
     const ready = !missing.length;
     return { ...base, ready, reply: ready ? "تفاصيل الإلغاء قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, missing, warnings,
       action: ready ? "hold_cancel" : null, payload: ready ? { appointment_id: ap.id, reason: why } : null };
@@ -339,7 +339,7 @@ function changeBooking(ex: Extract, snap: Snapshot, pat: Row, who: string, base:
       missing.push("time"); starts = null;
     }
   }
-  b.push({ label: "الاعتماد", value: "مش محتاج — الميعاد بيتغيّر لما تدوس «أكّد التعديل»" });
+  b.push({ label: "الاعتماد", value: "مش محتاج — الميعاد بيتغيّر على طول" });
   const ready = !missing.length && !!starts;
   return { ...base, ready, reply: ready ? "تفاصيل التعديل قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, missing, warnings,
     action: ready ? "hold_reschedule" : null,
