@@ -4,7 +4,7 @@
 if(w.SSMPDTaskScanSummary)return;
 var client=null,state='needs_action',busy=false;
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-function db(){if(client)return client;var c=w.SSMPD_CONFIG?.supabase;return client=w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});}
+function db(){if(client)return client;var c=w.SSMPD_CONFIG?.supabase;return client=((w.SSMPDDb&&w.SSMPDDb.client)||w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}}));}
 function root(){return document.querySelector('.digital-team');}
 function shell(){
  var r=root();if(!r||!w.SSMPDDigitalTeam?.isOwner?.()||r.querySelector('[data-scan-summary]'))return;
