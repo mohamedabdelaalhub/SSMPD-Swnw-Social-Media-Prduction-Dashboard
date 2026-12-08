@@ -11,5 +11,5 @@ import voices as V
 if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] != "status": sys.exit(__doc__)
     arg = sys.argv[2]; f = os.path.join(arg, "vo_jobs.json")
-    ids = list(json.load(open(f)).values()) if os.path.isdir(arg) and os.path.exists(f) else [arg]
+    ids = [V.job_entry(v)[0] for v in json.load(open(f)).values()] if os.path.isdir(arg) and os.path.exists(f) else [arg]  # {job_id, asked_at} or an old bare id
     for j in ids: print(json.dumps({"job_id": j, **V.vo_status(j)}, ensure_ascii=False, indent=1))

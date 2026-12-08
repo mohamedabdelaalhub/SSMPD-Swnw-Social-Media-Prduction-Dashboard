@@ -26,7 +26,7 @@ import { makeKitStore } from "./kit-store.ts";
 //        Instinct human voice-over (narrator). The voice-over worker on swnw-vps e-mails it and stores the MP3;
 //        voice "auto" alternates male/female job by job. Scripts only: 8+ digits in a row (phone / ID) is refused.
 //   POST ?op=vo_fetch&job_id=<uuid>                              -> MP3 bytes when done (X-VO-Voice header), else
-//        {ok, status: queued|leased|sent|timeout|failed, error?}. Not done 30 min after vo_submit = "timeout":
+//        {ok, status: queued|leased|sent|timeout|failed, error?}. Not done 60 min after vo_submit = "timeout" (owner 2026-12-08):
 //        then use op=tts as before.
 //   POST ?op=vo_status&job_id=<uuid>                             -> {ok, status, voice, clips:[{url, source, kind?, id?}]}
 //        clips = suggested shot links Instinct sent with the take (optional ideas, never required). Pixabay links carry

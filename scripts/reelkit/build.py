@@ -82,6 +82,21 @@ if args.vo_submit:  # ask early: Instinct's suggested shots come back with the j
         if spk.split(chr(35))[0] == "narrator" and V.VO["engine"] == "instinct":
             print("Instinct job", spk, V.submit_instinct("\n\n".join(voice_text(x[2], PRON) for x in lst)))
     sys.exit(0)
+VO_PENDING_EXIT = 75  # owner 2026-12-08: the Instinct voice is still coming (< 60 min) -> no fallback, the next run resumes
+def speak_line(spk, text, mp3):
+    """V.speak; when Instinct is still working (VoPending) save OUT/vo_wait.json and stop the build with exit code 75."""
+    try:
+        return V.speak(spk, text, mp3)
+    except V.VoPending as p:
+        import datetime as _dt
+        age = __import__("time").time() - p.asked_at if p.asked_at else 0
+        left = max(0, int((V.VO["timeout"] - age) // 60))
+        state = {"job_id": p.job_id, "asked_at": _dt.datetime.fromtimestamp(p.asked_at, _dt.timezone.utc).isoformat() if p.asked_at else None,
+                 "waited_s": p.waited, "fallback_after_min": V.VO["timeout"] // 60, "left_min": left, "vo_jobs": V.JOBS}
+        json.dump(state, open(os.path.join(args.out, "vo_wait.json"), "w"), indent=1)
+        print(f"VO_PENDING job={p.job_id} left_min={left} -> {os.path.join(args.out, 'vo_wait.json')}: leave the request 'working', "
+              "no ElevenLabs fallback; the next run resumes the same job (docs/claude-content-style.md, Instinct VO wait)")
+        sys.exit(VO_PENDING_EXIT)
 hl_of = {(si, bi): sb["scenes"][si]["beats"][bi]["say"].get("hl") for lst in lines.values() for si, bi, _ in lst}
 for spk, lst in lines.items():
     joined = "\n\n".join(voice_text(x[2], PRON) for x in lst); mp3 = os.path.join(args.out, f"voice_{spk.replace(chr(35), chr(95))}.mp3"); al = None
@@ -93,13 +108,13 @@ for spk, lst in lines.items():
         instinct = spk.split(chr(35))[0] == "narrator" and V.VO["engine"] == "instinct"  # the Instinct narrator does not use ElevenLabs characters
         if left is not None and left < len(joined) + 50 and not instinct: print("WARNING: ElevenLabs quota too low, using dry timing for", spk)
         else:
-            al = V.speak(spk.split(chr(35))[0], joined, mp3); shown = " ".join(TASHKEEL.sub("", x[2]) for x in lst)
+            al = speak_line(spk.split(chr(35))[0], joined, mp3); shown = " ".join(TASHKEEL.sub("", x[2]) for x in lst)
             for attempt in range(7):
                 if al is None: break
                 good, sc = speech_ok(mp3, shown)
                 print(f"speech check {spk}: score={sc} {'ok' if good else 'MISMATCH - regenerating'}")
                 if good or attempt == 6: break
-                al = V.speak(spk.split(chr(35))[0], joined, mp3)
+                al = speak_line(spk.split(chr(35))[0], joined, mp3)
         if al is None: print("WARNING: voice failed for", spk, "-> dry timing (no audio)")
     dry = al is None
     if not dry: json.dump(al, open(os.path.join(args.out, f'voice_{spk.replace(chr(35), chr(95))}.json'), 'w'))  # kept for debugging caption timing
