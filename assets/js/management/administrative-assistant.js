@@ -14,7 +14,7 @@
   function relative(iso){if(!iso)return '';var m=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000));if(m<1)return 'الآن';if(m<60)return 'من '+m+' دقيقة';var h=Math.round(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.round(h/24)+' يوم';}
   function currentAdmin(){return w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;}
   function cfg(){return w.SSMPD_CONFIG&&w.SSMPD_CONFIG.supabase;}
-  function initClient(){if(client)return client;var c=cfg();if(!c||!w.supabase)return null;client=w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});return client;}
+  function initClient(){if(client)return client;var c=cfg();if(!c||!w.supabase)return null;client=((w.SSMPDDb&&w.SSMPDDb.client)||w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}}));return client;}
   function actionLabel(a){return {approved:'اعتمد',returned:'رجع للتعديل',needs_owner:'يحتاجك',overdue_nudge:'طلب تحديث'}[a]||a||'إجراء';}
   function reviewSummaryHtml(run){if(!run)return '<div class="ssmpd-aa-empty">لم تُسجّل دورة مراجعة بعد.</div>';var actions=Array.isArray(run.actions)?run.actions:[];return '<div class="ssmpd-aa-review-kpis"><span>اعتمد <b>'+Number(run.approved||0)+'</b></span><span>رجع <b>'+Number(run.returned||0)+'</b></span><span>يحتاجك <b>'+Number(run.needs_owner||0)+'</b></span><span>متأخر <b>'+Number(run.overdue_nudged||0)+'</b></span></div><small>آخر دورة '+relative(run.completed_at||run.started_at)+'</small>'+actions.slice(0,6).map(function(a){return '<div class="ssmpd-aa-item compact"><b>'+esc(actionLabel(a.action))+' · '+esc(a.title||'مهمة')+'</b><div>'+esc(a.summary||a.owner_followup||'')+'</div></div>';}).join('');}
   function shell(){

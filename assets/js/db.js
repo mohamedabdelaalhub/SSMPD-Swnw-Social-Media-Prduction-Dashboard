@@ -3,8 +3,79 @@
   "use strict";
 
   var cfg = window.SSMPD_CONFIG.supabase;
-  var client = window.supabase.createClient(cfg.url, cfg.anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true }
+
+  // ---------- the login session (2026-12-08: «permission denied for function clinic_reception_command» on «تسجيل حضور المريض») ----------
+  // The page had 12 clients refreshing the SAME login token (this one + 11 modules with their own createClient). With refresh-token
+  // rotation two of them refreshing at once → one loses → signed out → the next save goes out with the anon key only → Postgres
+  // answers «permission denied …» (live dry-run: as the reception member the same call is accepted; as anon it is exactly that text).
+  //   * the modules now use THIS client (window.SSMPDDb.client) — one auto-refresh for one token;
+  //   * every database request (/rest/v1/) that comes back as «no session» (401 JWT expired / PGRST301 / PGRST303, or 42501
+  //     «permission denied» on a request that went out with the anon key) while a member is logged in: the session is refreshed ONCE
+  //     and the SAME request is sent again (same body = same idempotency token, nothing done twice). If that fails, the member sees
+  //     «جلستك انتهت — سجّل دخولك تاني» + «سجّل دخول» (back to the same screen after the login) instead of the raw English text.
+  var SESSION_MSG = "جلستك انتهت — سجّل دخولك تاني";
+  var rawFetch = function (a, b) { return window.fetch(a, b); }, client = null, refreshing = null, expiredShown = false;
+  function signedIn() { return !!(window.SSMPDAuth && window.SSMPDAuth.currentAdmin); }
+  function headersOf(input, init) {
+    var h = new Headers((init && init.headers) || (input && typeof input !== "string" && input.headers) || {});
+    return h;
+  }
+  async function sessionProblem(res, sentAnon) {
+    if (res.status !== 401 && res.status !== 403) return false;
+    var body = null; try { body = await res.clone().json(); } catch (e) { return res.status === 401; }
+    var code = String((body && body.code) || ""), msg = String((body && (body.message || body.msg)) || "");
+    if (code === "PGRST301" || code === "PGRST303" || /jwt expired|invalid jwt|jwt.*(missing|malformed)/i.test(msg)) return true;
+    return code === "42501" && sentAnon && /permission denied/i.test(msg);
+  }
+  function refreshOnce() {
+    if (!refreshing) {
+      refreshing = Promise.resolve().then(function () { return client.auth.refreshSession(); })
+        .then(function (r) { return r && r.data && r.data.session && r.data.session.access_token ? r.data.session : null; }, function () { return null; })
+        .then(function (s) { setTimeout(function () { refreshing = null; }, 0); return s; });
+    }
+    return refreshing;
+  }
+  function sessionExpired() {
+    if (expiredShown || !document.body) return; expiredShown = true;
+    var box = document.createElement("div");
+    box.setAttribute("data-session-expired", ""); box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", SESSION_MSG);
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(22,33,46,.45);padding:16px";
+    box.innerHTML = '<div dir="rtl" style="position:relative;box-sizing:border-box;width:min(400px,100%);background:#fff;border-radius:18px;padding:26px 22px 20px;box-shadow:0 20px 60px rgba(15,54,157,.28);font:inherit;color:#16212E;text-align:center">'
+      + '<button type="button" data-session-close aria-label="قفل" style="position:absolute;top:10px;left:10px;width:36px;height:36px;border:0;border-radius:50%;background:#EEF0F3;color:#16212E;font:inherit;font-size:16px;cursor:pointer">✕</button>'
+      + '<p style="margin:6px 0 6px;font-size:18px;font-weight:700">' + SESSION_MSG + '</p>'
+      + '<p style="margin:0 0 18px;font-size:14px;color:#4B5563">اللي كنت بتحفظه ما اتسجّلش. سجّل دخولك وهترجع لنفس الشاشة، وبعدها احفظ تاني.</p>'
+      + '<button type="button" data-session-login style="min-height:46px;padding:0 26px;border:0;border-radius:999px;background:#0F369D;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer">سجّل دخول</button></div>';
+    document.body.appendChild(box);
+    box.querySelector("[data-session-close]").onclick = function () { box.remove(); expiredShown = false; };
+    box.querySelector("[data-session-login]").onclick = function () {
+      var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin, tab = null;
+      try { tab = sessionStorage.getItem("ssmpd_active_tab"); } catch (e) {}
+      try { sessionStorage.setItem("ssmpd_relogin", JSON.stringify({ tab: tab, owner: a ? a.id : null })); } catch (e) {}
+      var go = function () { location.reload(); };
+      Promise.resolve().then(function () { return client.auth.signOut({ scope: "local" }); }).then(go, go);
+    };
+    var btn = box.querySelector("[data-session-login]"); if (btn && btn.focus) btn.focus();
+  }
+  async function guardedFetch(input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input || "");
+    var res = await rawFetch(input, init);
+    if (!/\/rest\/v1\//.test(url) || (res.status !== 401 && res.status !== 403) || !client || !signedIn()) return res;
+    var h = headersOf(input, init), bearer = String(h.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    var sentAnon = !bearer || bearer === cfg.anonKey;
+    if (!(await sessionProblem(res, sentAnon))) return res;
+    var s = await refreshOnce();
+    if (s) {
+      h.set("Authorization", "Bearer " + s.access_token);
+      var again = await rawFetch(url, Object.assign({}, init || {}, { headers: h }));   // the SAME request (same body / token)
+      if (!(await sessionProblem(again, false))) return again;
+    }
+    sessionExpired();
+    return new Response(JSON.stringify({ code: "SESSION_EXPIRED", message: SESSION_MSG, details: null, hint: null }),
+      { status: 401, headers: { "Content-Type": "application/json" } });
+  }
+  client = window.supabase.createClient(cfg.url, cfg.anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true },
+    global: { fetch: guardedFetch }
   });
 
   function adsSafeRows(source, filter) {

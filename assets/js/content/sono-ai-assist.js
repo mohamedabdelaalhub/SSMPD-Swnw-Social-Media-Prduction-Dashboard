@@ -4,7 +4,7 @@
 'use strict';
 if(w.SSMPDSonoAI)return;
 var base='/api/digital-team',TITLE='سونو الذكي — إرشاد',db=null,roomId=null,usable=false,probing=null;
-function client(){if(db)return db;var c=w.SSMPD_CONFIG&&w.SSMPD_CONFIG.supabase;if(!c||!w.supabase)throw Error('سجّل الدخول أولًا');return db=w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});}
+function client(){if(db)return db;var c=w.SSMPD_CONFIG&&w.SSMPD_CONFIG.supabase;if(!c||!w.supabase)throw Error('سجّل الدخول أولًا');return db=((w.SSMPDDb&&w.SSMPDDb.client)||w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}}));}
 async function api(path,body){
  if(w.location.hostname!=='dashboard.swnwclinics.com'&&(!w.SSMPD_CONFIG||w.SSMPD_CONFIG.digitalTeamServer!==true))throw Error('غير متاح في هذه النسخة');
  var session=await client().auth.getSession(),token=session.data&&session.data.session&&session.data.session.access_token;

@@ -133,7 +133,10 @@
         action = window.SSMPDAuth.signIn(email, pass);
       }
 
-      action.then(function () { try{sessionStorage.removeItem(ACTIVE_TAB_KEY);}catch(e){} if(window.SSMPDNavState)window.SSMPDNavState.clear(); return bootAfterAuth(); })
+      action.then(function () { try{sessionStorage.removeItem(ACTIVE_TAB_KEY);}catch(e){} if(window.SSMPDNavState)window.SSMPDNavState.clear();
+        // «جلستك انتهت — سجّل دخولك تاني» → «سجّل دخول» (db.js): back to the same screen — only for the same member (the owner check in boot)
+        try{var rl=JSON.parse(sessionStorage.getItem('ssmpd_relogin')||'null');sessionStorage.removeItem('ssmpd_relogin');if(rl&&rl.tab&&rl.owner){sessionStorage.setItem(ACTIVE_TAB_KEY,rl.tab);sessionStorage.setItem('ssmpd_active_tab_owner',rl.owner);}}catch(e){}
+        return bootAfterAuth(); })
         .catch(function (err) {
           showAuthScreen(mode, translateAuthError(err));
         });
