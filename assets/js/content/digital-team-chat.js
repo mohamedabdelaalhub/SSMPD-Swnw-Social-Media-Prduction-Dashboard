@@ -5,7 +5,7 @@ if(w.SSMPDDigitalChat)return;
 var client=null,threads=[],people={},active='',shown=false,processing=false,timer=null,seq=0,showCreate=false;
 var agents={sia:'سيا',hapi:'حابي',claude_creative:'Claude Creative',hor:'حور',hotep:'حتب',nefer:'نفر',maat:'ماعت'};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-function db(){if(client)return client;var c=w.SSMPD_CONFIG?.supabase;if(!c||!w.supabase)return null;client=w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});return client;}
+function db(){if(client)return client;var c=w.SSMPD_CONFIG?.supabase;if(!c||!w.supabase)return null;client=((w.SSMPDDb&&w.SSMPDDb.client)||w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}}));return client;}
 function host(){return document.querySelector('.digital-team');}
 function panel(){return host()?.querySelector('[data-chat-window]');}
 function textStatus(msg){var e=panel()?.querySelector('[data-chat-status]');if(e)e.textContent=msg||'';}

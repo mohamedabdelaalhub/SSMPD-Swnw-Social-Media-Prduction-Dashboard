@@ -6,7 +6,7 @@
   var stops=norm('انا عايز عاوز اعمل ازاي ليه ايه هو هي في من علي على عن الي اللي دا ده دي لو لما لكن علشان المفروض عندي ممكن فيه مش ما هوه ان بيبقي يبقى اكتب هنا عايزه عايزها اعمله اعملها').split(' ');
   function admin(){return w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;}
   function cfg(){return w.SSMPD_CONFIG&&w.SSMPD_CONFIG.supabase;}
-  function db(){if(client)return client;var c=cfg();if(!c||!w.supabase)return null;client=w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});return client;}
+  function db(){if(client)return client;var c=cfg();if(!c||!w.supabase)return null;client=((w.SSMPDDb&&w.SSMPDDb.client)||w.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true}}));return client;}
   function currentTab(){try{return sessionStorage.getItem('ssmpd_active_tab')||'';}catch(e){return '';}}
   function allowedTabs(){var a=admin();if(!a||!w.SSMPDRoles)return [];var labels=['human_resources','price_lists','home','summary','production','review','design','publish','comments','clinic_info','performance','indicator_reports','staff_kpi','my_kpi','archive','patients','leads','contracting_entities','admin','metaads','mediabuyer','reception_services','booking_cash','accounting','tasks','inventory'];return labels.filter(function(t){return w.SSMPDRoles.canSeeTab(a,t);});}
   function taskContext(){var modal=Array.from(document.querySelectorAll('.tsk-modal,[role="dialog"]')).filter(function(x){return !x.hidden&&x.offsetParent!==null;}).pop();if(!modal)return '';var c=modal.cloneNode(true);c.querySelectorAll('button,input,select,textarea,script,style').forEach(function(n){n.remove();});return String(c.textContent||'').replace(/\s+/g,' ').trim().slice(0,1400);}

@@ -39,7 +39,7 @@ const shelf=page=>page.evaluate(()=>{
  const ORDER=['#ssmpd-scroll-top','[data-qa-fab]','[data-sa-fab]','[data-rxa-fab]','.ssmpd-aa-launch','[data-chat-launcher]','[data-shift-fab]','[data-dp-badge]','.ssmpd-ea-launch'];
  const items=[...document.querySelectorAll('.fd-item')].filter(vis).map(e=>{const r=e.getBoundingClientRect();return {tip:e.getAttribute('data-fd-tip')||e.className,rank:ORDER.findIndex(q=>e.matches(q)),l:r.left,t:r.top,r:r.right,b:r.bottom};});
  const fab=document.querySelector('[data-rxa-fab]');
- return {items,fab:fab&&vis(fab)?(()=>{const r=fab.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,text:fab.innerText.trim(),label:fab.getAttribute('aria-label'),star:vis(fab.querySelector('.rxa-star'))};})():null,W:innerWidth,H:innerHeight};
+ return {items,fab:fab&&vis(fab)?(()=>{const r=fab.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,text:fab.innerText.trim(),label:fab.getAttribute('aria-label'),icon:vis(fab.querySelector('svg')),tip:fab.getAttribute('data-fd-tip')};})():null,W:innerWidth,H:innerHeight};
 });
 const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});let tabsSeen={};try{
@@ -57,16 +57,20 @@ const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
    await page.evaluate(()=>{const x=document.querySelector('.modal-backdrop [data-close],.modal-backdrop .modal-close');if(x)x.click();});
    let s=null;for(let i=0;i<25;i++){await page.waitForTimeout(120);s=await shelf(page);if(s.fab)break;}
    assert(s.fab,`${role} ${width} «${tab}»: «✦ مساعد الاستقبال» is shown`);
-   assert.match(s.fab.text,/^✦\s*مساعد الاستقبال$/,`${role} ${width} «${tab}»: the button says what it is, with its ✦`);
-   assert(s.fab.star,`${role} ${width} «${tab}»: the ✦ is visible on the button`);
+   assert.equal(s.fab.label,'✦ مساعد الاستقبال — حجز وتحصيل',`${role} ${width} «${tab}»: its name (aria-label / tooltip)`);
+   assert(s.fab.icon,`${role} ${width} «${tab}»: its own calendar-✦ icon`);
+   assert.equal(s.fab.tip,'✦ مساعد الاستقبال — حجز وتحصيل',`${role} ${width} «${tab}»: the shelf's tooltip / long press shows the name`);
    assert(s.fab.l>=0&&s.fab.t>=0&&s.fab.r<=s.W&&s.fab.b<=s.H,`${role} ${width} «${tab}»: inside the screen ${JSON.stringify(s.fab)}`);
    for(let i=0;i<s.items.length;i++)for(let j=i+1;j<s.items.length;j++)
     assert(!hit(s.items[i],s.items[j]),`${role} ${width} «${tab}»: «${s.items[i].tip}» and «${s.items[j].tip}» overlap`);
    assert(s.items.some(x=>/مساعد الاستقبال/.test(x.tip)),`${role} ${width} «${tab}»: the button is in the shelf`);
-   // fixed order: ⚡ at the bottom, then ؟ «اسأل المساعد», then the «✦ مساعد الاستقبال» pill (words, not an icon — never mixed up with سيا's ✦), then سيا …
+   // fixed order: ⚡ at the bottom, then ؟ «اسأل المساعد», then «✦ مساعد الاستقبال» (its own calendar icon — never mixed up with سيا's ✦), then سيا …
    const up=[...s.items].sort((a,b)=>b.t-a.t).map(x=>x.rank);
    assert.deepEqual(up,[...up].sort((a,b)=>a-b),`${role} ${width} «${tab}»: the shelf keeps its order ${JSON.stringify(s.items.map(x=>x.tip))}`);
-   assert(s.fab.r-s.fab.l>90,`${role} ${width} «${tab}»: a pill with the words, not a bare ✦ icon`);
+   // a circle like its neighbours (owner 2026-12-08 «خليه زي اخواته»): the same width and height as every other shelf button
+   const others=s.items.filter(x=>!/مساعد الاستقبال/.test(x.tip));
+   for(const o of others)assert(Math.abs((o.r-o.l)-(s.fab.r-s.fab.l))<1&&Math.abs((o.b-o.t)-(s.fab.b-s.fab.t))<1,`${role} ${width} «${tab}»: same size as «${o.tip}» (${o.r-o.l} vs ${s.fab.r-s.fab.l})`);
+   assert(Math.abs((s.fab.r-s.fab.l)-46)<1,`${role} ${width} «${tab}»: a 46px circle`);
   }
   // pressed on a tab it never was on before (the owner's): the panel opens; ✕ closes it and the button is back
   await page.evaluate(()=>document.querySelector('[data-goto="system_guides"]').click());
@@ -92,5 +96,5 @@ const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
  {const {page}=await app(browser,1280,'designer');await page.waitForTimeout(600);
   assert.equal((await shelf(page)).fab,null,'designer: no «✦ مساعد الاستقبال»');await page.close();}
 }finally{await browser.close();}
-console.log('PASS «✦ مساعد الاستقبال» on every tab (reception '+tabsSeen.reception+' tabs, super admin '+tabsSeen.super_admin+' tabs, 1280 + 1024 + 390): shown as the «✦ مساعد الاستقبال» pill, in the shelf in its fixed order without touching any other floating button, inside the screen; pressed on «دليل النظام» → the panel opens, ✕ closes it; designer never sees it.');
+console.log('PASS «✦ مساعد الاستقبال» on every tab (reception '+tabsSeen.reception+' tabs, super admin '+tabsSeen.super_admin+' tabs, 1280 + 1024 + 390): shown as a 46px circle like its neighbours (calendar-✦ icon, name in the tooltip), in the shelf in its fixed order without touching any other floating button, inside the screen; pressed on «دليل النظام» → the panel opens, ✕ closes it; designer never sees it.');
 })().catch(e=>{console.error(e);process.exit(1);});
