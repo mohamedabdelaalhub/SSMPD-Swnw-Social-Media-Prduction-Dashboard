@@ -1604,7 +1604,9 @@
     receptionSnapshot: function(workspace,from,to){return handle(client.rpc("clinic_reception_snapshot",{p_workspace:workspace,p_from:from,p_to:to}));},
     receptionExternalEnabled: function(){return handle(client.rpc('clinic_reception_external_enabled',{}));},
     receptionPatientBasic: function(workspace,action,payload){return handle(client.rpc("clinic_reception_patient_basic",{p_workspace:workspace,p_action:action,p_payload:payload}));},
-    receptionCommand: function(workspace,action,payload,token){return handle(client.rpc("clinic_reception_command",{p_workspace:workspace,p_action:action,p_payload:payload,p_token:token}));},
+    /* «ملف أرشيف من غير تليفون» (2026-12-08): the mobile the member typed for that file (reception-patient-search.js / patient-actions.js)
+       rides on patient_attach — the server uses it for the reception's copy only, never the archive file (mig 20261208140000) */
+    receptionCommand: function(workspace,action,payload,token){var ph=window.SSMPDAttachPhones;if(action==="patient_attach"&&payload&&!payload.phone&&ph&&ph[payload.patient_id])payload=Object.assign({},payload,{phone:ph[payload.patient_id]});return handle(client.rpc("clinic_reception_command",{p_workspace:workspace,p_action:action,p_payload:payload,p_token:token}));},
     serviceOrdersCatalog: function(workspace){return handle(client.rpc("clinic_reception_so_catalog",{p_workspace:workspace}));},
     serviceOrderAttach: function(workspace,order,ext){return handle(client.rpc("clinic_reception_so_attach",{p_workspace:workspace,p_order:order,p_ext:ext}));},
     serviceOrderStatus: function(workspace,order,to){return handle(client.rpc("clinic_reception_so_set_status",{p_workspace:workspace,p_order:order,p_to:to}));},
