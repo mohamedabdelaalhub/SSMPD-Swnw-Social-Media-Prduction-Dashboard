@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/modal-layers.js",
+  "after": "app-toasts.js"
+}

@@ -1,0 +1,25 @@
+/* SSMPD — floating layers (owner 2026-12-08). One fixed order, bottom → top:
+     page · floating buttons (--z-float) · corner notifications (--z-toast) · popup scrim + its card (each module's own, ≥1000)
+   and, while a popup is open (modal-layers.js → html.has-open-modal), the corner notifications WAIT: hidden, not dismissed — they
+   come back the moment the popup closes. So a notification is never over a popup again, on any screen.
+   On ≤860px every popup card found by modal-layers.js ([data-ml-sheet] inside [data-ml-overlay]) is a bottom sheet: full width,
+   stuck to the bottom, no side shift, scrolls inside, long text wraps instead of being cut. */
+:root{--z-float:1190;--z-toast:9000}
+.atx-dock{z-index:var(--z-toast)}
+html.has-open-modal .atx-dock{display:none!important}
+
+/* «شرح النموذج» lives inside the card's head (dashboard-help.js puts it there), never floating on the scrim */
+[data-ml-sheet]>.dh-form-help{position:static!important;display:inline-flex;align-items:center;justify-self:start;align-self:flex-start;width:fit-content!important;max-width:100%;min-height:32px;margin:0 0 10px;padding:5px 10px;font-size:12px}
+.dh-form-help[data-dh-in-head]{margin:0!important;margin-inline-start:auto!important;margin-inline-end:8px!important;flex:none;min-height:32px;padding:5px 10px;font-size:12px;white-space:nowrap}
+/* only ONE «شرح النموذج» on screen: popups under the top one hide theirs */
+[data-ml-overlay]:not([data-ml-top]) .dh-form-help{visibility:hidden}
+
+@media (max-width:860px){
+  [data-ml-overlay]{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-end!important;padding:0!important;overflow:hidden!important}
+  [data-ml-overlay]>[data-ml-sheet]{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;transform:none!important;translate:none!important;box-sizing:border-box!important;max-height:92dvh!important;overflow-y:auto!important;overflow-x:hidden!important;
+    overscroll-behavior:contain;border-radius:20px 20px 0 0!important;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  [data-ml-sheet] :where(h1,h2,h3,h4,p,label,li,dd,dt,td,th,div,span){overflow-wrap:break-word;min-width:0}
+  [data-ml-sheet] :where(input,select,textarea){max-width:100%;box-sizing:border-box}
+}
+@media print{html.has-open-modal .atx-dock{display:none!important}}
