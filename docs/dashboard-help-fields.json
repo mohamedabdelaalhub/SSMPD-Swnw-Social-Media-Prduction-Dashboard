@@ -24415,7 +24415,7 @@
       "name": "",
       "kind": "placeholder",
       "forms": [
-        "<h3>"
+        "<div class=\"tri-ch\"><h3>"
       ],
       "tab": "production",
       "article": "today-review-inbox",

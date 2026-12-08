@@ -25902,7 +25902,7 @@
         "production"
       ],
       "forms": [
-        "<h3>"
+        "<div class=\"tri-ch\"><h3>"
       ],
       "reviewed": true
     },
