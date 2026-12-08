@@ -118,7 +118,7 @@ Other deliverables, not merged on the dashboard:
   - **The source is LOST.** The old chat's container restarted and took `mou.html`, the v6 PDF and the fonts with it. No `.docx` was ever made (old chat confirmed 2026-12-08).
   - If an edit is asked: ask the owner to upload the v6 PDF again; it was sent to him in the old chat.
   - Then rebuild the HTML: A4, 14 pages; BigVesta for titles and body; Hiragino for digits and Latin text (no Tajawal); the official letterhead (skill `swnw-official-cover-letter`); signatures without a table, with room to sign, kept on the page before even if the text shrinks.
-  - Commit the source to a branch this time, so it is not lost again.
+  - Push the source to the branch `claude/zamzam-mou-source` this time, so it is not lost again (main chat 8, 2026-12-08).
 - **Mockup branches (reference only, never merge):**
   - `claude/calm-social-base` @ c5f45b28
   - `claude/mobile-header-mockup` @ 2ad75b73
