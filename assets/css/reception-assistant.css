@@ -38,3 +38,8 @@
 .rxa-pick button{flex:0 0 auto;white-space:nowrap}.rxa-pick span{min-width:0}
 /* owner 2026-12-08: the limit line is hidden for staff — fixed rows so the log keeps the free space and the input stays one line */
 .rxa-panel>.rxa-head{grid-row:1}.rxa-panel>.rxa-budget{grid-row:2}.rxa-panel>.rxa-log{grid-row:3}.rxa-panel>.rxa-in{grid-row:4}
+/* owner 2026-12-08 «مش عايز الموظف يدوس على زراير كتير»: one «نفّذ», small text links for «عدّل» / «سجّل لبعدين», the one question */
+.rxa-do{min-width:120px;font-weight:700}
+.rxa-link{background:none;border:0;padding:6px 4px;color:#0F369D;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.rxa-link:disabled{color:#8A94A6;cursor:default}
+.rxa-ask{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:#FFF4EE;color:#B5400F;font-size:13px}

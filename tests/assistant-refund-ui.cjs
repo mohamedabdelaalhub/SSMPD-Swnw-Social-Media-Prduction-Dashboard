@@ -111,16 +111,11 @@ const paid=new Date(Date.now()-30*60e3),pday=cairoDay(paid),phm=new Intl.DateTim
  const labels=await page.locator('.rxa-bot:last-of-type .rxa-pick b').allTextContents();assert.equal(labels.length,2,labels.join('|'));for(const l of labels)assert.match(l,/^RX-\w+ — .+ — مدفوع \d+/);
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('refund-pick');
  assert((await page.locator('[data-rxa-input]').boundingBox()).height<70,'the input stays one line when the limit line is hidden');
- await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').nth(1).click();await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length===1);
- let bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['تفاصيل الاسترداد قبل إرساله للاعتماد:','الحالة: RX-','المبلغ اللي رجع: 50 ج.م','امتى اتدفع:','مين اللي دفع: ','(إنت)','(افتراضي — اتأكد)','اتدفع منين: من جيب','عهدة على المركز','السبب: شكوى من الخدمة — المريضة مش راضية','الأتعاب على مين: المركز يتحمّل بالكامل','اللي هيحصل: بيروح للاعتماد كإشعار دائن','الاعتماد: المدير المالي بيعتمد أو يرفض'])assert(bot.includes(want),'shows '+want+'\n'+bot);
- await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]:not([disabled])',n:2}]);await shot('refund-review');
- await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
- assert.equal((await q('select count(*)::int n from clinic_reception.refund_settlements'))[0].n,0,'«سجّل» files nothing');
- assert.equal((await q("select count(*)::int n from clinic_reception.requests where kind='credit_note'"))[0].n,0);
- assert.match(await page.locator('[data-rxa-pending] [data-rxa-confirm]').textContent(),/ابعت الاسترداد للاعتماد/);
- await MARK(page,[{sel:'[data-rxa-pending] [data-rxa-confirm]',n:1}]);await shot('refund-pending');
- await page.click('[data-rxa-pending] [data-rxa-confirm]');await page.waitForFunction(()=>/الاسترداد اتبعت للاعتماد — مستني المدير المالي/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
+ // owner 2026-12-08: «استرداد» on the right case SENDS it for approval at once (nothing missing) — the financial manager still approves
+ await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').nth(1).click();
+ await page.waitForFunction(()=>/الاسترداد اتبعت للاعتماد — مستني المدير المالي/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')),null,{timeout:15000});
+ let bot=await page.locator('.rxa-done').last().textContent();
+ for(const want of ['الحالة: RX-','المبلغ اللي رجع: 50 ج.م','امتى اتدفع:','مين اللي دفع: ','اتدفع منين: من جيب','عهدة على المركز','السبب: شكوى من الخدمة — المريضة مش راضية','الأتعاب على مين: المركز يتحمّل بالكامل','اللي هيحصل: بيروح للاعتماد كإشعار دائن','الاعتماد: المدير المالي بيعتمد أو يرفض'])assert(bot.includes(want),'the done card: '+want+'\n'+bot);
  const R=await q('select s.invoice_id,s.amount,s.channel,s.fee_policy,s.reason_kind,s.created_by,s.paid_by,q.status from clinic_reception.refund_settlements s join clinic_reception.requests q on q.id=s.request_id');
  const me=await page.evaluate(()=>window.SSMPDAuth.currentAdmin.id),picked=INV.map(x=>x.id).filter(x=>x!==undefined);
  assert.equal(R.length,1);assert.deepEqual([Number(R[0].amount),R[0].channel,R[0].fee_policy,R[0].reason_kind,R[0].created_by,R[0].paid_by,R[0].status],[50,'pocket','center','service',me,me,'pending'],'filed as the member, waiting for the financial manager');
@@ -128,6 +123,6 @@ const paid=new Date(Date.now()-30*60e3),pday=cairoDay(paid),phm=new Intl.DateTim
  await MARK(page,[{sel:'.rxa-done:last-of-type',n:1}]);await shot('refund-done');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+width);
  assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[]);await page.close();await db.close();}
- console.log('PASS assistant refund UI (reception user, live workspace, real server functions + logic.ts, 1280/390): two paid cases → pick list → bullets (case, amount, when, payer = you, from your pocket = custody, reason, fee on the centre, what happens, approval) → «سجّل» files nothing → «ابعت للاعتماد» → one settlement by the member waiting for the financial manager.');
+ console.log('PASS assistant refund UI (reception user, live workspace, real server functions + logic.ts, 1280/390): two paid cases → «استرداد» on the right one sends it for approval at once → one settlement by the member waiting for the financial manager; the done card shows case, amount, when, payer, pocket = custody, reason, fee on the centre, what happens, approval.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
 function cairoISO(day,hhmm){const [y,mo,d]=day.split('-').map(Number),[h,mi]=hhmm.split(':').map(Number);const guess=Date.UTC(y,mo-1,d,h-2,mi);const off=new Date(guess).toLocaleString('en-US',{timeZone:'Africa/Cairo',hour12:false,hour:'2-digit'});return new Date(guess+(h-((+off)%24))*3600e3).toISOString();}

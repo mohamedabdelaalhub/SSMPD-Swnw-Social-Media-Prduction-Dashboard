@@ -10,7 +10,7 @@
   if (w.SSMPDReceptionAssistant) return;
   var TABS = ['home', 'reception_services', 'booking_cash'];
   var ROLES = ['reception', 'accountant', 'customer_service', 'general_manager', 'super_admin'];
-  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0;
+  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0, followUp = null;
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
@@ -117,10 +117,20 @@
   }
 
   // ---------- conversation ----------
-  async function send(text, silent, pick) {
+  /* owner 2026-12-08 «مش عايز الموظف يدوس على زراير كتير جوه الشات، يكتب الطلب والزرار المناسب يطلع له او الاجراء المناسب يتعمل اوتوماتيك»:
+     - a complete request → ONE button «نفّذ» (hold + confirm in one tap: the same RPCs, checks, rights and ✦ mark); «عدّل» is a small link;
+     - a pick that names the action («إلغاء» / «تعديل» / «بلاغ» / «استرداد») or a free time → runs at once when nothing is missing (auto);
+     - something missing → ONE question; the answer typed in the input line is added to the same request, and it runs (auto).
+     Approvals stay approvals (report / executed service / refund are SENT for approval, nothing is approved here). */
+  async function send(text, silent, pick, auto) {
     text = String(text || '').trim();
-    if (busy || text.length < 3) return;
+    if (busy || (text.length < 3 && !followUp)) return;
+    if (followUp && !silent && !pick) {   // the answer to the one question: added to the same request
+      say('me', esc(text)); input.value = ''; input.placeholder = PLACEHOLDER;
+      pick = followUp.pick; auto = true; text = followUp.base + ' — ' + text; silent = true; followUp = null;
+    }
     busy = true; if (!silent) { say('me', esc(text)); input.value = ''; }
+    followUp = null; if (input) input.placeholder = PLACEHOLDER;
     lastMessage = text;
     var wait = say('bot', '<p class="rxa-note">بجهّز التفاصيل…</p>');
     try {
@@ -129,11 +139,12 @@
       if (r.error && !p.message) { try { p = await r.error.context.json(); } catch (_) { p = { ok: false, message: 'حصلت مشكلة — جرّب تاني' }; } }
       wait.remove(); budget();
       if (!p.ok) { say('bot', '<p class="rxa-bad">' + esc(p.message || 'حصلت مشكلة') + '</p>'); return; }
-      proposal(p);
+      proposal(p, auto, pick);
     } catch (e) { wait.remove(); say('bot', '<p class="rxa-bad">' + esc(e.message || 'حصلت مشكلة') + '</p>'); }
     finally { busy = false; }
   }
-  function proposal(p) {
+  var PLACEHOLDER = 'اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)';
+  function proposal(p, auto, pick) {
     var h = '<p>' + esc(p.reply) + '</p>';
     if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
     if (p.warnings && p.warnings.length) h += p.warnings.map(function (x) { return '<p class="rxa-warn">⚠ ' + esc(x) + '</p>'; }).join('');
@@ -143,23 +154,50 @@
     var VERB = { cancel: 'إلغاء', reschedule: 'تعديل', report_error: 'بلاغ', void_service: 'إلغاء', refund: 'استرداد', collect: 'تحصيل' }, verb = VERB[p.kind] || 'اختيار';
     if (p.bookings && p.bookings.length) h += '<div class="rxa-pick">' + p.bookings.map(function (bk, i) { return '<div><span><b>' + esc(bk.label) + '</b></span><button type="button" class="btn" data-rxa-bk="' + i + '">' + verb + '</button></div>'; }).join('') + '</div>';
     if (p.alternatives && p.alternatives.length) h += '<div class="rxa-row">' + p.alternatives.map(function (a, i) { return '<button type="button" class="btn" data-rxa-alt="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>';
-    if (p.ready) h += '<div class="rxa-row"><button type="button" class="btn btn-primary" data-rxa-hold>سجّل</button><button type="button" class="btn" data-rxa-edit>عدّل</button></div>';
-    var m = say('bot', h), base = lastMessage;
+    var needRef = p.ready && p.action === 'hold_collect' && p.payload && p.payload.method && p.payload.method !== 'cash';
+    if (p.ready && !auto) h += (needRef ? '<label class="rxa-ref">رقم المرجع / الإيصال<input type="text" data-rxa-ref maxlength="60" autocomplete="off" aria-label="رقم المرجع أو الإيصال للتحصيل"></label>' : '')
+      + '<div class="rxa-row"><button type="button" class="btn btn-primary rxa-do" data-rxa-do>نفّذ</button><button type="button" class="rxa-link" data-rxa-edit>عدّل</button>'
+      + '<button type="button" class="rxa-link" data-rxa-hold>سجّل لبعدين</button></div>';
+    var asks = !p.ready && p.missing && p.missing.length && !(p.candidates && p.candidates.length) && !(p.bookings && p.bookings.length) && !(p.alternatives && p.alternatives.length) && p.bullets && p.bullets.length;
+    if (asks) h += '<p class="rxa-ask" data-rxa-ask>اكتب الناقص في السطر تحت وابعت — وأنا أكمّل على طول.</p>';
+    // a pick / an answer that completes the request runs at once: one short line, the done card then says everything (no duplicate list)
+    var m = say('bot', p.ready && auto ? '<p class="rxa-note" data-rxa-running>بنفّذ…</p>' : h), base = lastMessage;
+    if (p.ready && auto) m.__full = h;
+    if (asks) { followUp = { base: base, pick: pick || null }; input.placeholder = 'اكتب الناقص هنا…'; input.focus(); }
     m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true); }; });
-    m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true); }; });
-    m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : bk.pick === 'invoice' ? { invoice_id: bk.id } : { appointment_id: bk.id }); }; });
+    m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true, pick, true); }; });
+    m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : bk.pick === 'invoice' ? { invoice_id: bk.id } : { appointment_id: bk.id }, true); }; });
     var edit = m.querySelector('[data-rxa-edit]'); if (edit) edit.onclick = function () { input.value = base; input.focus(); };
+    var go = m.querySelector('[data-rxa-do]');
+    if (go) go.onclick = function () { var ref = m.querySelector('[data-rxa-ref]'); run(p, m, ref ? ref.value.trim() : ''); };
+    if (p.ready && auto) run(p, m, '');
     var hold = m.querySelector('[data-rxa-hold]');
     if (hold) hold.onclick = async function () {
       hold.disabled = true;
       try {
         var payload = Object.assign({}, p.payload, { token: uuid(), summary: { bullets: p.bullets, warnings: p.warnings } });
         var r = await rpc(p.action, payload);
-        m.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        m.querySelectorAll('button,input').forEach(function (b) { b.disabled = true; });
         say('bot', '<p>اتسجّل — راجع التفاصيل قبل التأكيد.</p>');
         card(Object.assign({ summary: { bullets: p.bullets } }, r));
       } catch (e) { hold.disabled = false; say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); }
     };
+  }
+
+  // one tap: the hold and the confirm, one after the other, as this member (if the confirm is refused, the held card stays with
+  // the server's message, «أكّد» and «تراجع» — nothing is lost and nothing is forced)
+  async function run(p, m, ref) {
+    m.querySelectorAll('button,input').forEach(function (b) { b.disabled = true; });
+    var a;
+    try { a = await rpc(p.action, Object.assign({}, p.payload, { token: uuid(), summary: { bullets: p.bullets, warnings: p.warnings } })); }
+    catch (e) { if (m.__full) { m.innerHTML = m.__full; m.querySelectorAll('[data-rxa-bk],[data-rxa-alt],[data-rxa-cand]').forEach(function (b) { b.disabled = true; }); } else m.querySelectorAll('button,input').forEach(function (b) { b.disabled = false; }); say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); return; }
+    if (m.__full) m.remove();
+    a = Object.assign({ summary: { bullets: p.bullets } }, a);
+    try {
+      var c = await rpc('confirm', { id: a.id, reference: ref || undefined });
+      if (c && c.state === 'confirmed') { card(Object.assign(a, { state: 'confirmed', decided_at: new Date().toISOString(), decided_by_name: (admin() || {}).name, one_tap: !!m.__full })); return; }
+      card(Object.assign(a, { state: (c && c.state) || a.state }));
+    } catch (e) { var box = card(a), err = box.querySelector('[data-rxa-err]'); if (err) { err.hidden = false; err.textContent = e.message; } }
   }
 
   // ---------- pending / confirmed cards ----------
@@ -184,6 +222,7 @@
         box.querySelector('[data-rxa-cancel]').onclick = function () { decide('cancel'); };
       } else if (a.state === 'confirmed') {
         box.innerHTML = '<div class="rxa-done"><p class="rxa-row"><span class="rxa-chip ok">✓ ' + (DONE[a.kind] || 'تم') + '</span></p>'
+          + (a.one_tap && bullets.length ? '<ul class="rxa-list">' + bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + '</li>'; }).join('') + '</ul>' : '')
           + '<p class="rxa-sign">✦ أجراه Claude بالنيابة عن ' + esc(a.requested_by_name || me.name || '') + ' — أكّده ' + esc(a.decided_by_name || me.name || '') + ' · ' + clock(a.decided_at || new Date().toISOString()) + '</p></div>';
       } else {
         box.innerHTML = '<div class="rxa-done off"><p>' + (a.state === 'expired' ? 'المهلة خلصت (15 دقيقة) واتلغى — اطلبه تاني لو لسه محتاجه.' : 'اتلغى.') + '</p></div>';

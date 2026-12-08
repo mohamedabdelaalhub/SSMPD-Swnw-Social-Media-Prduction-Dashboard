@@ -42,15 +42,12 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await page.waitForSelector('[data-rxa-bk]');assert.equal(await page.locator('[data-rxa-bk]').count(),3,'all of tomorrow\'s booked bookings listed');assert(!/الحد اليومي/.test(await page.locator(P).textContent()),'no limit line for the staff member');
  assert.match(await page.locator('.rxa-bot').last().textContent(),/اختر الحجز المراد إلغاؤه:/);assert.deepEqual([...new Set(await page.locator('.rxa-bot:last-of-type [data-rxa-bk]').allTextContents())],['إلغاء'],'the pick says the action (owner «بدل دا»)');
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1},{sel:'[data-rxa-bk]',n:2,side:'left'}]);await shot('cancel-pick');
- await page.locator('[data-rxa-bk]').first().click();await page.waitForSelector('[data-rxa-hold]');
- let bot=await page.locator('.rxa-bot').last().textContent();
- for(const want of ['تفاصيل الإلغاء قبل التسجيل:','الحجز:','السبب: المريض اعتذر','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
- await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]',n:2},{sel:'[data-rxa-edit]',n:3,side:'left'}]);await shot('cancel-review');
- await page.click('[data-rxa-hold]');await page.waitForSelector('[data-rxa-pending]');
- assert.equal((await appt(A1)).status,'booked','«سجّل» changes nothing');
- assert.match(await page.locator('[data-rxa-pending]').textContent(),/مفيش حاجة اتغيّرت لسه/);
- await MARK(page,[{sel:'[data-rxa-pending] [data-rxa-confirm]',n:1},{sel:'[data-rxa-pending] [data-rxa-cancel]',n:2,side:'left'}]);await shot('cancel-pending');
- await page.click('[data-rxa-pending] [data-rxa-confirm]');await page.waitForFunction(()=>/الحجز اتلغى/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
+ // owner 2026-12-08 «مش عايز الموظف يدوس على زراير كتير»: «إلغاء» on the right booking cancels it at once (the reason was said) — no review
+ await page.locator('[data-rxa-bk]').first().click();
+ await page.waitForFunction(()=>/الحجز اتلغى/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')),null,{timeout:15000});
+ let bot=await page.locator('.rxa-done').last().textContent();
+ for(const want of ['الحجز اتلغى','الحجز:','السبب: المريض اعتذر'])assert(bot.includes(want),'the done card says what was done: '+want+'\n'+bot);
+ assert.equal(await page.locator('[data-rxa-hold]:not([disabled]),[data-rxa-do]:not([disabled]),[data-rxa-confirm]').count(),0,'no second button');
  let A=await appt(A1);assert.deepEqual([A.status,A.cancel_reason],['cancelled','المريض اعتذر'],'really cancelled with the reason');
  assert.match(await page.locator('.rxa-done').last().textContent(),/✦ أجراه Claude بالنيابة عن/);await shot('cancel-done');
  // ── reschedule: more than one booking → «اختر الحجز المراد تعديله» with «تعديل» buttons (shot only)
@@ -60,20 +57,21 @@ const MARK=async(page,ms)=>{if(!SHOTS)return;await page.evaluate(ms=>{document.q
  await MARK(page,[{sel:'.rxa-bot:last-of-type .rxa-pick',n:1}]);await shot('reschedule-pick');
  // ── reschedule: before → after → «تراجع» → again → «أكّد التعديل»
  const resched=async()=>{await page.fill('[data-rxa-input]','أجّل حجز بكرة الساعة 1 للساعة 3');await page.click('[data-rxa-send]');
-   await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-hold]:not([disabled])').length===1);};
+   await page.waitForFunction(()=>document.querySelectorAll('[data-rxa-do]:not([disabled])').length===1);};
  await resched();bot=await page.locator('.rxa-bot').last().textContent();
  for(const want of ['تفاصيل التعديل قبل التسجيل:','قبل:','بعد:','(فاضي ✓)','الاعتماد: مش محتاج'])assert(bot.includes(want),'shows '+want+'\n'+bot);
- await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-hold]:not([disabled])',n:2}]);await shot('reschedule-review');
+ await MARK(page,[{sel:'.rxa-bot:last-of-type ul',n:1},{sel:'[data-rxa-do]:not([disabled])',n:2}]);await shot('reschedule-review');
+ // «سجّل لبعدين» (secondary) → held → «تراجع»
  await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-cancel]');
  assert.match(await page.locator('[data-rxa-pending] [data-rxa-cancel]').textContent(),/تراجع — سيبه زي ما هو/);
  await page.locator('[data-rxa-pending] [data-rxa-cancel]').click();await page.waitForFunction(()=>/اتلغى\./.test([...document.querySelectorAll('.rxa-done.off')].map(x=>x.textContent).join('')));
  assert.equal(Date.parse((await appt(A2)).starts_at),Date.parse(new Date(Date.parse(cairoISO(tomorrow,'13:00'))).toISOString()),'«تراجع» changes nothing');
- await resched();await page.locator('[data-rxa-hold]:not([disabled])').click();await page.waitForSelector('[data-rxa-pending] [data-rxa-confirm]');
- await page.click('[data-rxa-pending] [data-rxa-confirm]');await page.waitForFunction(()=>/الميعاد اتغيّر/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
+ // the full sentence → ONE «نفّذ» (hold + confirm in one tap)
+ await resched();await page.locator('[data-rxa-do]:not([disabled])').click();await page.waitForFunction(()=>/الميعاد اتغيّر/.test([...document.querySelectorAll('.rxa-done')].map(x=>x.textContent).join('')));
  A=await appt(A2);assert.equal(Date.parse(A.starts_at),Date.parse(cairoISO(tomorrow,'15:00')),'moved to 3');assert.equal(A.source,'phone','its own fields kept');
  await shot('reschedule-done');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+width);
  assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[]);await page.close();await db.close();}
- console.log('PASS assistant cancel / reschedule UI (reception user, live workspace, real server functions + logic.ts, 1280/390): pick list → bullets → «سجّل» changes nothing → «أكّد الإلغاء» cancels with the reason + ✦; reschedule before → after (فاضي ✓) → «تراجع» changes nothing → «أكّد التعديل» moves it, own fields kept.');
+ console.log('PASS assistant cancel / reschedule UI (reception user, live workspace, real server functions + logic.ts, 1280/390): «إلغاء» on the right booking cancels it at once with the reason + ✦ (done card lists it, no second button); reschedule before → after (فاضي ✓) → «سجّل لبعدين» → «تراجع» changes nothing → «نفّذ» moves it in one tap, its own fields kept.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
 function cairoISO(day,hhmm){const [y,mo,d]=day.split('-').map(Number),[h,mi]=hhmm.split(':').map(Number);const guess=Date.UTC(y,mo-1,d,h-2,mi);const off=new Date(guess).toLocaleString('en-US',{timeZone:'Africa/Cairo',hour12:false,hour:'2-digit'});return new Date(guess+(h-((+off)%24))*3600e3).toISOString();}
