@@ -1,8 +1,8 @@
 /* «دليل النظام» (owner 2026-12-08: «اعمل شكل دليل النظام» → approved mockup docs/ui-references/mockups/system-guides.html, «موافق»).
    Every role has the tab. The server decides what each employee sees (RLS on system_guides: his roles, or everything for super_admin
    / general_manager — supabase/migrations/20261208300000_system_guides.sql). Pages are images in the private bucket «system-guides»:
-   guide_page_urls() checks access and returns paths, the browser asks Storage for short signed URLs. «قريته ✓» = mark_guide_read().
-   «مين قرا إيه» (guide_reads_matrix) shows only for super_admin / general_manager — the same roles the server allows. */
+   guide_page_urls() checks access and returns paths, the browser asks Storage for short signed URLs. reaching the last page = mark_guide_read() automatically, once («تم الاطلاع على الدليل ✓» — owner 2026-12-08).
+   «مين اطّلع على إيه» (guide_reads_matrix) shows only for super_admin / general_manager — the same roles the server allows. */
 (function (w) {
   'use strict';
   var BUCKET = 'system-guides';
@@ -94,7 +94,7 @@
         (isNew(g) ? '<span class="calm-status orange sg-tag">جديد</span>' : '') + '</button>' +
       '<div class="sg-bd"><b>' + e(g.title) + '</b>' + (g.summary ? '<p>' + e(g.summary) + '</p>' : '') +
       '<div class="sg-meta"><span>اتحدّث ' + e(day(g.updated_at)) + '</span><span><bdi dir="ltr">' + (g.pages || 0) + '</bdi> صفحة</span>' +
-      (isRead(g) ? '<span class="calm-status sg-pos sg-read">قريته ✓</span>' : '<span class="calm-status sg-read">لسه</span>') + '</div>' +
+      (isRead(g) ? '<span class="calm-status sg-pos sg-read">تم الاطلاع ✓</span>' : '<span class="calm-status sg-read">لم يطّلع بعد</span>') + '</div>' +
       '<button type="button" class="calm-btn soft sg-open" data-sg-open="' + e(g.id) + '">' + ic('book') + 'افتح الدليل</button></div></article>';
   }
   function paint() {
@@ -103,11 +103,11 @@
     var boss = isBoss(), all = st.guides, unread = all.filter(function (g) { return !isRead(g); }), fresh = all.filter(isNew);
     var head = '<section class="calm-card sg-card sg-head"><div class="sg-hrow"><span class="calm-halo">' + ic('book') + '</span><div class="sg-grow"><h2>دليل النظام</h2>' +
       '<p>' + (boss ? 'كل الأدلة — اختار الدور أو دوّر' : 'الأدلة الخاصة بدورك: ' + e(myGroupLabel())) + '</p></div>' +
-      (boss ? '<button type="button" class="calm-btn outline" data-sg-reads>' + ic('users') + 'مين قرا إيه</button>' : '') + '</div>' +
+      (boss ? '<button type="button" class="calm-btn outline" data-sg-reads>' + ic('users') + 'مين اطّلع على إيه</button>' : '') + '</div>' +
       '<label class="calm-search sg-search">' + ic('search') + '<input type="search" data-sg-q value="' + e(st.q) + '" placeholder="دوّر في الأدلة وعناوين الصفحات… (مثلاً: الخصم، تقفيل، الحضور)" aria-label="دوّر في الأدلة وعناوين الصفحات">' +
       (st.q ? '<button type="button" class="calm-icon-btn sg-x" data-sg-qx aria-label="امسح البحث">' + ic('x', 16) + '</button>' : '') + '</label>' +
       '<div class="sg-pills" role="group" aria-label="فلترة">' +
-      pill('all', 'كل ' + (boss ? 'الأدلة' : 'أدلتك'), all.length) + pill('unread', 'لسه ماقريتهاش', unread.length) + pill('new', 'جديد', fresh.length) + '</div>' +
+      pill('all', 'كل ' + (boss ? 'الأدلة' : 'أدلتك'), all.length) + pill('unread', 'لم يطّلع بعد', unread.length) + pill('new', 'جديد', fresh.length) + '</div>' +
       (boss ? '<div class="sg-pills sg-roles" role="group" aria-label="الدور">' + rolePill('', 'كل الأدوار') +
         GROUPS.filter(function (gr) { return all.some(function (g) { return groupOf(g)[0] === gr[0]; }); }).map(function (gr) { return rolePill(gr[0], gr[1]); }).join('') + '</div>' : '') +
       '</section>';
@@ -194,12 +194,15 @@
       '<span class="sg-bar" aria-hidden="true"><i style="width:' + Math.round(R.page / n * 100) + '%"></i></span><span class="sg-ct"><bdi dir="ltr">' + R.page + ' / ' + n + '</bdi></span>' +
       '<button type="button" class="calm-btn outline sg-only-m" data-sg-toc aria-label="فهرس الصفحات">' + ic('list') + '<span>الفهرس</span></button>' +
       '<button type="button" class="calm-btn primary" data-sg-next' + (last ? ' disabled' : '') + ' aria-label="الصفحة الجاية"><span>التالية</span>' + ic('next') + '</button></div>' +
-      '<div class="sg-done' + (last || read ? '' : ' sg-hint') + '"><span class="calm-halo green">' + ic('check') + '</span><p>' + (read ? 'قريت النسخة دي من الدليل ✓' : last ? 'خلصت الدليل؟ دوس «قريته ✓» علشان الإدارة تعرف.' : 'اسحب الصفحة يمين للي بعدها وشمال للي فاتت. في آخر صفحة هيظهر زرار «قريته ✓» علشان الإدارة تعرف إنك خلصت الدليل.') + '</p>' +
-      (last && !read ? '<button type="button" class="calm-btn primary" data-sg-mark>قريته ✓</button>' : '') + '</div></section>';
+      // owner 2026-12-08: «شيل الجملة بتاعت قريته دي خالص، لما يخلص يظهر فقط تم الاطلاع علي الدليل» — no hint, no button: reaching the
+      // last page records it by itself; afterwards (and on any page of a guide already seen at this version) only a small line.
+      (read ? '<div class="sg-seen" role="status">تم الاطلاع على الدليل ✓</div>' :
+        R.markErr ? '<div class="sg-seen sg-fail" role="status"><button type="button" class="calm-btn quiet" data-sg-retry>ماتسجّلش — حاول تاني</button></div>' : '') + '</section>';
     var toc = '<aside class="calm-card sg-card sg-toc"><h3>فهرس الصفحات</h3>' + tocHtml(R) + '</aside>';
     var sheet = st.sheet ? '<div class="sg-scrim" data-sg-sheetx></div><div class="sg-bsheet" role="dialog" aria-modal="true" aria-label="فهرس الصفحات"><span class="sg-handle"></span>' +
       '<div class="sg-bhd"><b>فهرس الصفحات</b><button type="button" class="calm-icon-btn" data-sg-sheetx aria-label="قفل الفهرس">' + ic('x') + '</button></div>' + tocHtml(R) + '</div>' : '';
     body(head + '<div class="sg-reader' + (st.tocHidden ? ' no-toc' : '') + '">' + toc + page + '</div>' + sheet); R.anim = ''; wire(); wireSwipe(); preload(R);
+    if (last && !read && !R.marking && !R.markErr) markRead();
     // the soft skeleton behind a page stops as soon as its image is in
     st.el.querySelectorAll('.sg-sheet-page img').forEach(function (img) {
       function ok() { if (img.parentNode) img.parentNode.classList.add('ok'); }
@@ -246,14 +249,15 @@
       if (r.error) throw r.error; var a = document.createElement('a'); a.href = r.data.signedUrl; a.rel = 'noopener'; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove();
     }).catch(function (err) { toast(msg(err), true); });
   }
-  function markRead(btn) {
-    var R = st.reader; if (!R) return; if (btn) btn.disabled = true;
+  // called once when the last page is reached (never twice: R.marking while it runs, then the guide is «تم الاطلاع» at this version)
+  function markRead() {
+    var R = st.reader; if (!R || R.marking || isRead(R.g)) return; R.marking = true; R.markErr = false;
     rpc('mark_guide_read', { p_guide: R.g.id, p_version: R.g.version }).then(function () {
-      st.reads[R.g.id + ':' + R.g.version] = true; toast('اتسجّل إنك قريت «' + R.g.title + '» ✓'); paintReader();
-    }).catch(function (err) { if (btn) btn.disabled = false; toast(msg(err), true); });
+      st.reads[R.g.id + ':' + R.g.version] = true; R.marking = false; if (st.reader === R) paintReader();
+    }).catch(function () { R.marking = false; R.markErr = true; if (st.reader === R) paintReader(); });
   }
 
-  // ── «مين قرا إيه» (super_admin / general_manager) ──
+  // ── «مين اطّلع على إيه» (super_admin / general_manager) ──
   function openReads() { if (!isBoss()) return; st.view = 'reads'; st.mx.offset = 0; loadReads(); }
   function loadReads() {
     var M = st.mx; M.busy = true; paintReads();
@@ -267,9 +271,9 @@
     var M = st.mx, d = M.data || { rows: [], total: 0 }, rows = d.rows || [];
     var cols = []; rows.forEach(function (r) { (r.guides || []).forEach(function (g) { if (!cols.some(function (c) { return c.guide_id === g.guide_id; })) cols.push({ guide_id: g.guide_id, title: g.title }); }); });
     var done = 0, tot = 0; rows.forEach(function (r) { (r.guides || []).forEach(function (g) { tot++; if (g.read) done++; }); });
-    var head = '<section class="calm-card sg-card sg-rh"><div class="sg-grow"><h2>مين قرا إيه</h2><small>كل موظف × أدلة دوره — ✓ قراها، أو لسه</small></div>' +
+    var head = '<section class="calm-card sg-card sg-rh"><div class="sg-grow"><h2>مين اطّلع على إيه</h2><small>كل موظف × أدلة دوره — ✓ تم الاطلاع، أو لم يطّلع بعد</small></div>' +
       '<button type="button" class="calm-icon-btn" data-sg-readsx aria-label="رجوع للأدلة">' + ic('x') + '</button></section>';
-    var sum = '<div class="sg-sum"><div class="calm-card sg-card"><b><bdi dir="ltr">' + (d.total || 0) + '</bdi></b><span>موظف</span></div><div class="calm-card sg-card"><b><bdi dir="ltr">' + done + '</bdi></b><span>قراءة ✓ في الصفحة دي</span></div><div class="calm-card sg-card"><b><bdi dir="ltr">' + (tot - done) + '</bdi></b><span>لسه</span></div></div>';
+    var sum = '<div class="sg-sum"><div class="calm-card sg-card"><b><bdi dir="ltr">' + (d.total || 0) + '</bdi></b><span>موظف</span></div><div class="calm-card sg-card"><b><bdi dir="ltr">' + done + '</bdi></b><span>تم الاطلاع ✓ في الصفحة دي</span></div><div class="calm-card sg-card"><b><bdi dir="ltr">' + (tot - done) + '</bdi></b><span>لم يطّلع بعد</span></div></div>';
     var tools = '<label class="calm-search sg-search">' + ic('search') + '<input type="search" data-sg-mq value="' + e(M.q) + '" placeholder="دوّر باسم الموظف…" aria-label="دوّر باسم الموظف"></label>' +
       '<div class="sg-pills" role="group" aria-label="الدور">' + ['', 'reception', 'finance', 'nursing', 'doctors', 'social'].map(function (k) {
         var gr = GROUPS.filter(function (x) { return x[0] === k; })[0]; return '<button type="button" class="sg-pill' + (M.role === k ? ' on' : '') + '" data-sg-mrole="' + k + '" aria-pressed="' + (M.role === k) + '">' + (gr ? e(gr[1]) : 'كل الأدوار') + '</button>';
@@ -279,11 +283,11 @@
       rows.map(function (r) {
         var by = {}; (r.guides || []).forEach(function (g) { by[g.guide_id] = g.read; });
         return '<tr><td><b>' + e(r.name || '—') + '</b><small>' + e((w.SSMPDRoles && w.SSMPDRoles.ALL[r.role]) || r.role || '') + '</small></td>' + cols.map(function (c) {
-          return '<td>' + (!(c.guide_id in by) ? '<span class="sg-na">—</span>' : by[c.guide_id] ? '<span class="sg-ok">✓</span>' : '<span class="sg-no">لسه</span>') + '</td>';
+          return '<td>' + (!(c.guide_id in by) ? '<span class="sg-na">—</span>' : by[c.guide_id] ? '<span class="sg-ok">✓</span>' : '<span class="sg-no">لم يطّلع بعد</span>') + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="sg-mcards">' + rows.map(function (r) {
-        return '<div class="sg-mcard"><b>' + e(r.name || '—') + '</b><div class="sg-row">' + (r.guides || []).map(function (g) { return '<span class="calm-status' + (g.read ? ' sg-pos' : '') + '">' + e(g.title) + (g.read ? ' ✓' : ' · لسه') + '</span>'; }).join('') + '</div></div>';
+        return '<div class="sg-mcard"><b>' + e(r.name || '—') + '</b><div class="sg-row">' + (r.guides || []).map(function (g) { return '<span class="calm-status' + (g.read ? ' sg-pos' : '') + '">' + e(g.title) + (g.read ? ' · تم الاطلاع ✓' : ' · لم يطّلع بعد') + '</span>'; }).join('') + '</div></div>';
       }).join('') + '</div>';
     var pages = Math.max(1, Math.ceil((d.total || 0) / M.limit)), cur = Math.floor(M.offset / M.limit) + 1;
     var pager = (d.total || 0) > M.limit ? '<div class="sg-pager"><span>عرض <bdi dir="ltr">' + (M.offset + 1) + '–' + Math.min(M.offset + M.limit, d.total) + '</bdi> من <bdi dir="ltr">' + d.total + '</bdi></span>' +
@@ -310,7 +314,7 @@
       else if (t.hasAttribute('data-sg-toc')) { st.sheet = true; paintReader(); }
       else if (t.hasAttribute('data-sg-sheetx')) { st.sheet = false; paintReader(); }
       else if (t.hasAttribute('data-sg-pdf')) downloadPdf();
-      else if (t.hasAttribute('data-sg-mark')) markRead(t);
+      else if (t.hasAttribute('data-sg-retry')) { st.reader.markErr = false; markRead(); }
       else if (t.hasAttribute('data-sg-reads')) openReads();
       else if (t.hasAttribute('data-sg-readsx')) { st.view = 'list'; paint(); }
       else if (t.hasAttribute('data-sg-mrole')) { st.mx.role = t.getAttribute('data-sg-mrole'); st.mx.offset = 0; loadReads(); }

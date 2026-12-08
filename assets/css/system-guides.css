@@ -87,9 +87,10 @@
 .sg .sg-bar{flex:1;height:6px;border-radius:3px;background:var(--calm-line-2);overflow:hidden}
 .sg .sg-bar i{display:block;height:100%;background:var(--calm-blue);border-radius:3px}
 .sg .sg-ct{white-space:nowrap;color:var(--calm-ink-2)}
-.sg .sg-done{width:100%;max-width:960px;display:flex;align-items:center;gap:12px;padding:16px;border-radius:var(--calm-r-inner);background:var(--calm-sunk)}
-.sg .sg-done p{margin:0;flex:1;color:var(--calm-ink-2)}
-.sg .sg-done .calm-halo.green{background:var(--c-positive-tint);color:var(--c-positive)}
+/* «تم الاطلاع على الدليل ✓» — a small line only (owner 2026-12-08), recorded by itself on the last page */
+.sg .sg-seen{display:inline-flex;align-items:center;gap:6px;align-self:center;padding:6px 14px;border-radius:var(--calm-r-pill);background:var(--c-positive-tint);color:var(--c-positive);font-size:13px;font-weight:700}
+.sg .sg-seen.sg-fail{background:none;padding:0}
+.sg .sg-seen .calm-btn.quiet{height:32px;padding:0 10px;font-size:13px;color:var(--calm-ink-3);text-decoration:underline}
 .sg .sg-only-m{display:none}
 .sg .sg-only-d{display:inline-flex}
 .sg .sg-scrim{position:fixed;inset:0;background:rgba(22,33,46,.35);z-index:1200}
@@ -149,10 +150,8 @@
  .sg.sg-reading .sg-nav [data-sg-prev] span,.sg.sg-reading .sg-nav [data-sg-toc] span{display:none}
  .sg.sg-reading .sg-bar{display:none}
  .sg.sg-reading .sg-ct{flex:1;text-align:center;font-weight:700}
- .sg.sg-reading .sg-done{flex:none;max-width:none;border-radius:0;padding:8px 12px;background:#fff;box-shadow:0 -1px 0 var(--calm-line-2)}
- .sg.sg-reading .sg-done.sg-hint{display:none}
- .sg.sg-reading .sg-done .calm-halo{display:none}
- .sg.sg-reading .sg-done p{font-size:13px}
+ .sg.sg-reading .sg-seen{flex:none;align-self:stretch;justify-content:center;border-radius:0;padding:8px 12px;box-shadow:0 -1px 0 var(--calm-line-2)}
+ .sg.sg-reading .sg-seen.sg-fail{background:#fff}
 }
 }
 @media (prefers-reduced-motion:reduce){.sg *{transition:none!important;animation:none!important}}
