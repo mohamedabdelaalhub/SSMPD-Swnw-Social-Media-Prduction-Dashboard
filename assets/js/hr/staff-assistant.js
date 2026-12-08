@@ -50,6 +50,8 @@
   }
   function msgHtml(m) {
     if (m.kind === 'me') return '<div class="sa-m sa-me">' + (m.ctx ? '<span class="sa-ctx">📍 ' + esc(m.ctx) + '</span><br>' : '') + (m.shot ? '<div class="sa-shot">📷 صورة الشاشة اتحفظت مع الطلب</div>' : '') + esc(m.text) + '</div>';
+    /* «ودّيني هناك» (main chat 7 review): one line «مكانها: «…»» and the button — no «الخطوات» title, no number */
+    if (m.kind === 'place') return '<div class="sa-m sa-bot sa-place"><p>مكانها: «' + esc(m.label) + '»' + (m.path ? ' — ' + esc(m.path) : '') + '</p><div class="sa-row"><button type="button" class="btn sa-pri" data-sa-go="' + esc(m.go) + '">ودّيني هناك ←</button></div></div>';
     if (m.kind === 'steps') {
       return '<div class="sa-m sa-bot"><b>الخطوات:</b><ol class="sa-steps">' + m.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol><div class="sa-row">' +
         (m.go ? '<button type="button" class="btn sa-pri" data-sa-go="' + esc(m.go) + '">ودّيني هناك ←</button>' : '') +
@@ -113,7 +115,7 @@
       return;
     }
     var nav = navTarget(q);
-    if (nav) { S.msgs.push({ kind: 'steps', q: q, steps: ['مكانها: «' + nav.label + '»' + (nav.path && nav.path !== 'فتح القسم' ? ' — ' + nav.path : '') + '.'], go: nav.id }); draw(); return; }
+    if (nav) { S.msgs.push({ kind: 'place', label: nav.label, path: nav.path && nav.path !== 'فتح القسم' ? nav.path : '', go: nav.id }); draw(); return; }
     ask(q, c, null);
   }
   var ACT_AR = { book: 'الحجز', cancel: 'إلغاء الحجز', reschedule: 'تغيير الميعاد', collect: 'التحصيل', refund: 'تسجيل الاسترداد', report: 'بلاغ الغلطة', 'void': 'إلغاء الخدمة' };

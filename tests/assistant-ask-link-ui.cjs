@@ -57,8 +57,8 @@ const askIt=async(page,text)=>{if(!(await page.locator('.sa-panel').count()))awa
  await page.click('[data-rxa-close]');assert(await page.locator('[data-rxa-panel]').isHidden(),'✕ closes it '+tag);
  // 2) «عايز أروح للخزنة» → «ودّيني هناك ←» (no model) → goes there
  await askIt(page,'عايز أروح للخزنة');await page.waitForSelector('[data-sa-go]');
- assert.match(await page.locator('.sa-panel').textContent(),/مكانها: «خزينة الاستقبال والحجوزات»/);assert.deepEqual(await page.evaluate(()=>window.__asked),[],'no model for a place '+tag);
- await MARK(page,[{sel:'.sa-steps',n:1},{sel:'[data-sa-go]',n:2}]);if(role==='reception')await shotOf(page,'3-go',width);
+ const place=await page.locator('.sa-place').last().textContent();assert.match(place,/^مكانها: «خزينة الاستقبال والحجوزات»/);assert(!/الخطوات|1\./.test(place),'one line, no title, no number '+tag);assert.equal(await page.locator('.sa-place').last().locator('ol').count(),0);assert.deepEqual(await page.evaluate(()=>window.__asked),[],'no model for a place '+tag);
+ await MARK(page,[{sel:'.sa-place p',n:1},{sel:'[data-sa-go]',n:2}]);if(role==='reception')await shotOf(page,'3-go',width);
  await page.click('[data-sa-go]');assert.deepEqual(await page.evaluate(()=>window.__went),['booking_cash'],'went there '+tag);assert.equal(await page.locator('.sa-panel').count(),0);
  for(const [q,want] of [['فين شاشة المخزن','المخزن والجرد'],['ودّيني الحسابات','الحسابات'],['عايز أروح للتقارير','التقارير']]){
   await askIt(page,q);await page.waitForFunction(n=>document.querySelectorAll('[data-sa-go]').length>=n,1);
