@@ -15,6 +15,17 @@ js = os.path.join(out, "cover_shot.js")
 open(js, "w").write("""const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1920}});
 await p.goto('file://'+process.argv[2]);await p.evaluate(()=>document.fonts.ready);
 const ok=await p.evaluate(()=>document.fonts.check('700 80px BV'));if(!ok){console.error('FONT NOT LOADED');process.exit(2)}
+await p.addScriptTag({path:process.argv[4]});require('fs').writeFileSync(process.argv[5],JSON.stringify({samples:[await p.evaluate(()=>SwnwReelQA.probe(null))]}));
 await p.screenshot({path:process.argv[3]});await b.close()})()""")
-subprocess.run(["node", js, os.path.abspath(hp), os.path.abspath(os.path.join(out, "reel-cover.png"))], check=True)
-print("cover:", os.path.join(out, "reel-cover.png"))
+png = os.path.abspath(os.path.join(out, "reel-cover.png")); probe = os.path.abspath(os.path.join(out, "cover-probe.json"))
+subprocess.run(["node", js, os.path.abspath(hp), png, os.path.join(REPO, "scripts/reel-qa/probe.js"), probe], check=True)
+print("cover:", png)
+# QA gate (owner complaint 2026-12-08): full-bleed photo (no empty band at the top/sides), brand fonts only, nothing on top of
+# each other. A failure stops here (exit 3): do NOT upload the cover.
+sys.path.insert(0, os.path.join(REPO, "scripts", "reel-qa")); import reel_qa as QA, json as _json
+brand = "dina" if "--brand" in sys.argv and sys.argv[sys.argv.index("--brand") + 1] == "dina" else "sono"
+_cp = _json.load(open(probe, encoding="utf-8"))
+_probs = QA.check_cover(png) + QA.check_fonts(_cp, brand, "الغلاف") + QA.check_layout(_cp, scenes=False, where="الغلاف")
+if _probs:
+    print("REEL QA: FAIL — ماترفعش الغلاف:"); [print(" - " + x) for x in _probs]; sys.exit(3)
+print("REEL QA: cover PASS")

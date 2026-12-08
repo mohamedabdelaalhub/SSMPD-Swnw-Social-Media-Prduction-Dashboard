@@ -264,3 +264,14 @@ else:
                     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", final], check=True)
 print("DONE", final)
 json.dump(dict(title=sb.get("meta", {}).get("title"), dur=tl.dur, tags=sb.get("meta", {}).get("tags", {})), open(os.path.join(args.out, "info.json"), "w"), ensure_ascii=False)
+
+# ---------------------------------------------------------------- QA gate (owner complaint 2026-12-08: a part playing again, empty first frame)
+# Length follows the voice, no repeated (looped) footage, frame 0 not empty. A failure stops here (exit 3): do NOT upload.
+sys.path.insert(0, os.path.join(args.repo, "scripts", "reel-qa"))
+import reel_qa as QA
+_ending = None if args.no_end else QA.duration(os.path.join(args.kit, "sono_outro.mp4"))
+_probs = QA.check_timing(final, os.path.join(args.out, "audio.wav"), _ending)
+QA.contact_sheet(final, os.path.join(args.out, "qa-sheet.png"))
+if _probs:
+    print("REEL QA: FAIL — ماترفعش الريل. صلّح ده وارندر تاني:"); [print(" - " + p) for p in _probs]; sys.exit(3)
+print("REEL QA: PASS (contact sheet: " + os.path.join(args.out, "qa-sheet.png") + ")")

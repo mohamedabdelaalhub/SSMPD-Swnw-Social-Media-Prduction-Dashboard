@@ -157,6 +157,38 @@ A published Swnw reel showed its Arabic captions in a substitute font. Every fra
 - **Never** burn Arabic with ffmpeg `drawtext`: it does not join or shape the letters.
 - Before uploading, extract one captioned frame (`ffmpeg -ss 3 -i out.mp4 -frames:v 1 check.png`) and LOOK at it. Letters must be joined, right-to-left, and in the brand font. If not, fix and re-render.
 
+## Reel QA gate — automatic, before EVERY upload_video / upload_cover (owner complaint 2026-12-08)
+The Swnw reel «وجع الأذن عند طفلك؟ إمتى تقلقي» went out with four problems:
+- its captions and card text were in **Tajawal**;
+- frame 0 was the empty blue background with only the caption, which is what Facebook shows when no cover is sent;
+- the title slid up under the caption box;
+- the owner saw a part playing again.
+
+`document.fonts.check(BV)` could not catch the font problem: BigVesta loaded fine, the text just used Tajawal.
+
+From now on, `scripts/reel-qa/reel_qa.py` must pass first. On exit code 3, do NOT upload: fix and re-render.
+- **Swnw text = BigVesta Arabic (headlines AND body, captions, cards, buttons) + Hiragino Kaku (numbers / English / small text). Tajawal is Dr. Dina's font only.** The `swnw-reel-scenes` skill says «body Tajawal» for Sono; that line is wrong, and these docs win.
+- Build Swnw captions with `docs/templates/reel-caption/caption.html?brand=sono`, which loads BigVesta. Do not hand-make a caption box.
+- **First frame**: the first scene is fully visible at t=0, with no fade-in on the first scene. Animations start from the second scene.
+- **Caption zone**: the caption box sits in the bottom zone (`bottom:300px`, swnw-reel-scenes §1), below the content stage (`inset:300px 80px 470px`), and never inside it.
+- **Length**: build the scenes to the voice. Never use `-stream_loop`, `-loop`, a looped clip or a repeated scene to stretch to the voice length. One clip / photo per scene (no clip twice in one reel).
+- **Hand-built scenes (HTML/Playwright)**: inject the probe once with `await page.addScriptTag({path:'scripts/reel-qa/probe.js'})`. Then:
+  - At t=0 and at the middle of every scene (after setting `currentTime`), push `await page.evaluate(t => SwnwReelQA.probe(t), t)` into `samples`, and save `{"samples": samples}` as `scenes.json`.
+  - Do the same once on the cover page and save it as `cover.json`.
+  - Then run:
+  ```
+  python3 scripts/reel-qa/reel_qa.py --brand sono|dina --video final.mp4 --voice voice.mp3 --ending <contact+outro seconds> \
+      --cover reel-cover.png --probe scenes.json --cover-probe cover.json --sheet qa-sheet.png
+  ```
+  It checks:
+  - (أ) the cover photo reaches the top and side edges, and the photo really loaded;
+  - (ب) only brand fonts are used, and each one is really loaded;
+  - (ج) the length follows the voice, no part plays again (frame comparison), and frame 0 is not empty;
+  - (د) nothing sits on top of something else (text / card / caption), nothing sits on the logo or in the bottom 300px, and frame 0 shows the title.
+
+  Open `qa-sheet.png` (12 frames + the cover) with Read before uploading.
+- `scripts/reelkit/build.py` and `scripts/reelkit/cover.py` run the same checks themselves and stop with exit 3.
+
 ## Reel text styles — two options (Mohamed, 2026-10-11)
 Read `content_items.cover_settings.caption_style` (staff pick it on the video item):
 - `box` → white rounded caption box that hugs the words, short 2–5 word chunks (see "Reel on-screen look").

@@ -32,3 +32,6 @@ python3 scripts/reelkit/build.py story.json OUTDIR --kit BRANDKIT [--dry] [--no-
 `python3 scripts/reelkit/from_dialogue.py dialogue.json story.json` يحوّل حوار «المتكلم: الجملة» لـstoryboard كامل (تنويع + أصوات معتمدة + الأطفال بيتفاعلوا بصمت). أمثلة في `dialogues/`. التفاصيل في `docs/claude-character-videos.md` §4d.
 ## الغلاف
 `python3 scripts/reelkit/cover.py OUT "العنوان مع *كلمة* مفتاحية" "التاج" "سطر فرعي"` بعد `build.py` ← `OUT/reel-cover.png` بقالب غلاف الريل المعتمد (يرفع بـ `?op=upload_cover`). `build.py` بيحفظ كمان `speech check` (نسخ الصوت ومقارنته بالنص) و`voice_<speaker>.json` للتشخيص.
+
+## فحص الجودة قبل الرفع (المالك 2026-12-08)
+`build.py` و`cover.py` بيشغّلوا `scripts/reel-qa/reel_qa.py` في الآخر: الطول على قد الصوت، مفيش جزء بيتعاد، أول فريم مش فاضي، الغلاف واصل للحافة، خطوط الهوية بس، ومفيش حاجة راكبة على حاجة. لو طلع exit 3 ماترفعش. التفاصيل في `docs/claude-content-style.md` («Reel QA gate»).
