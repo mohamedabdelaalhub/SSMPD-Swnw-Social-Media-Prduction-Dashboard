@@ -6,9 +6,9 @@
 // ('hold_book' / 'hold_collect'), which the screen sends with the staff member's token after «سجّل».
 
 export type Row = Record<string, any>;
-export type Snapshot = { patients?: Row[]; providers?: Row[]; services?: Row[]; availability?: Row[]; appointments?: Row[]; invoices?: Row[]; shifts?: Row[] };
+export type Snapshot = { patients?: Row[]; providers?: Row[]; services?: Row[]; availability?: Row[]; appointments?: Row[]; invoices?: Row[]; shifts?: Row[]; visits?: Row[]; orders?: Row[] };
 export type Extract = {
-  intent: "book" | "collect" | "cancel" | "reschedule" | "unknown";
+  intent: "book" | "collect" | "cancel" | "reschedule" | "report_error" | "void_service" | "unknown";
   patient_name: string | null; patient_phone: string | null; patient_file: string | null;
   doctor: string | null; department: string | null; service: string | null;
   day: string | null; time: string | null;
@@ -16,15 +16,17 @@ export type Extract = {
   // cancel / reschedule (owner 2026-12-08): the booking meant (old_day / old_time for a reschedule; day / time for a cancel), the reason,
   // and the booking the member picked from a list (never from the model)
   old_day?: string | null; old_time?: string | null; reason?: string | null; appointment_id?: string | null;
+  // report_error / void_service (owner 2026-12-08): what is wrong in the staff's words; the service picked from a list (never the model)
+  error_kind?: string | null; order_id?: string | null;
 };
 export type Bullet = { label: string; value: string; assumed?: boolean };
 export type Proposal = {
-  ok: true; kind: "book" | "collect" | "cancel" | "reschedule" | "unknown"; ready: boolean; reply: string;
+  ok: true; kind: "book" | "collect" | "cancel" | "reschedule" | "report_error" | "void_service" | "unknown"; ready: boolean; reply: string;
   bullets: Bullet[]; warnings: string[]; missing: string[];
   candidates: { id: string; name: string; file_no: string; phone: string; last_visit?: string | null }[];
   alternatives: { starts_at: string; label: string }[];
-  bookings?: { id: string; label: string }[];
-  action: "hold_book" | "hold_collect" | "hold_cancel" | "hold_reschedule" | null; payload: Row | null;
+  bookings?: { id: string; label: string; pick?: "appointment" | "order" }[];
+  action: "hold_book" | "hold_collect" | "hold_cancel" | "hold_reschedule" | "hold_report" | "hold_void" | null; payload: Row | null;
 };
 
 export const SOURCES: Record<string, string> = {
@@ -39,9 +41,9 @@ const SOURCE_AR: Record<string, string> = { facebook: "فيسبوك", instagram:
 
 export const EXTRACT_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["intent", "patient_name", "patient_phone", "patient_file", "doctor", "department", "service", "day", "time", "source", "payment_method", "amount_said", "old_day", "old_time", "reason"],
+  required: ["intent", "patient_name", "patient_phone", "patient_file", "doctor", "department", "service", "day", "time", "source", "payment_method", "amount_said", "old_day", "old_time", "reason", "error_kind"],
   properties: {
-    intent: { type: "string", enum: ["book", "collect", "cancel", "reschedule", "unknown"] },
+    intent: { type: "string", enum: ["book", "collect", "cancel", "reschedule", "report_error", "void_service", "unknown"] },
     patient_name: { type: ["string", "null"] }, patient_phone: { type: ["string", "null"] }, patient_file: { type: ["string", "null"] },
     doctor: { type: ["string", "null"] }, department: { type: ["string", "null"] }, service: { type: ["string", "null"] },
     day: { type: ["string", "null"], description: "today | tomorrow | after_tomorrow | YYYY-MM-DD | an Arabic weekday name, exactly as said" },
@@ -50,13 +52,15 @@ export const EXTRACT_SCHEMA = {
     payment_method: { type: ["string", "null"] }, amount_said: { type: ["number", "null"] },
     old_day: { type: ["string", "null"], description: "reschedule only: the day of the booking being moved, as said" },
     old_time: { type: ["string", "null"], description: "reschedule only: the time of the booking being moved, HH:MM 24h" },
-    reason: { type: ["string", "null"], description: "cancel: why, in the staff's words" },
+    reason: { type: ["string", "null"], description: "cancel / void_service: why; report_error: what happened — in the staff's words" },
+    error_kind: { type: ["string", "null"], description: "report_error: what is wrong, as said (سعر، خصم، نقابة، مصدر، خدمة، دوا، دافع…)" },
   },
 };
 
 export const SYSTEM = [
   "أنت بتقرأ جملة موظف استقبال في مركز عيادات وبتطلّع منها الحقول بس — مش بتقرر ولا بتحجز ولا بتحصّل.",
-  "intent: book لو عايز يحجز ميعاد، collect لو عايز يحصّل فلوس من مريض، cancel لو عايز يلغي حجز، reschedule لو عايز يغيّر ميعاد حجز (أو الدكتور / الخدمة قبل الحضور)، unknown لأي حاجة تانية.",
+  "intent: book لو عايز يحجز ميعاد، collect لو عايز يحصّل فلوس من مريض، cancel لو عايز يلغي حجز، reschedule لو عايز يغيّر ميعاد حجز (أو الدكتور / الخدمة قبل الحضور)، report_error لو بيبلّغ عن غلطة في زيارة (سعر غلط، خصم ناقص، نقابة/تعاقد، مصدر غلط، دافع غلط، خدمة أو دوا غلط)، void_service لو عايز يلغي خدمة من زيارة المريض، unknown لأي حاجة تانية.",
+  "report_error: error_kind = نوع الغلطة زي ما اتقال، reason = اللي حصل بالتفصيل. void_service: service = الخدمة اللي هتتلغي، reason = السبب.",
   "cancel: day / time = ميعاد الحجز اللي هيتلغي لو اتقال، reason = السبب زي ما اتقال. reschedule: old_day / old_time = الميعاد القديم لو اتقال، day / time = الميعاد الجديد، doctor / service = الجديد لو اتغيّر بس.",
   "اكتب كل حقل زي ما الموظف قاله بالظبط. أي حاجة ماتقالتش = null. ممنوع تخمّن اسم أو دكتور أو سعر أو ميعاد.",
   "الأرقام اللي على شكل [PHONE_1] أو [FILE_1] حطها زي ما هي في patient_phone / patient_file.",
@@ -184,14 +188,16 @@ function lastVisit(snap: Snapshot, patient: string): string | null {
 }
 
 // ---- the proposal ----
-export function propose(raw: Extract, snap: Snapshot, map: Record<string, string>, me: string, now = new Date(), can: { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean } = { book: true, collect: true }): Proposal {
+export function propose(raw: Extract, snap: Snapshot, map: Record<string, string>, me: string, now = new Date(), can: { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean; report?: boolean; void?: boolean } = { book: true, collect: true }): Proposal {
   const ex: Extract = { ...raw, patient_phone: restore(raw.patient_phone, map), patient_file: restore(raw.patient_file, map) };
   const base: Proposal = { ok: true, kind: ex.intent, ready: false, reply: "", bullets: [], warnings: [], missing: [], candidates: [], alternatives: [], action: null, payload: null };
   // what the server allows THIS member (clinic_reception_assistant 'can'): nothing the RPC would refuse is proposed
   if (ex.intent === "collect" && !can.collect) return { ...base, reply: "الحساب ده مالوش صلاحية التحصيل — التحصيل من الخزنة أو الحسابات." };
   if (ex.intent === "book" && !can.book) return { ...base, reply: "الحساب ده مالوش صلاحية الحجز." };
   if ((ex.intent === "cancel" || ex.intent === "reschedule") && !(can[ex.intent] ?? can.book)) return { ...base, reply: "الحساب ده مالوش صلاحية تعديل الحجوزات." };
-  if (ex.intent === "unknown") return { ...base, reply: "أقدر أساعدك في حجز ميعاد، تحصيل فلوس، إلغاء حجز، أو تغيير ميعاد. اكتب مثلاً: «احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك» أو «ألغي حجز منى تجربة بكرة عشان اعتذرت»." };
+  if (ex.intent === "report_error" && can.report === false) return { ...base, reply: "الحساب ده مالوش صلاحية البلاغات." };
+  if (ex.intent === "void_service" && can.void === false) return { ...base, reply: "الحساب ده مالوش صلاحية إلغاء الخدمات." };
+  if (ex.intent === "unknown") return { ...base, reply: "أقدر أساعدك في حجز ميعاد، تحصيل فلوس، إلغاء حجز، تغيير ميعاد، بلاغ غلطة، أو إلغاء خدمة. اكتب مثلاً: «احجز لمنى تجربة كشف جلدية بكرة 5 مع د. أحمد، جاية من فيسبوك» أو «ألغي حجز منى تجربة بكرة عشان اعتذرت» أو «في غلطة في سعر منى تجربة النهارده — الخصم ناقص»." };
 
   // patient
   const pats = matchPatients(snap, ex);
@@ -202,6 +208,7 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const olds = openInvoices(snap, pat.id);
 
   if (ex.intent === "cancel" || ex.intent === "reschedule") return changeBooking(ex, snap, pat, who, base, now);
+  if (ex.intent === "report_error" || ex.intent === "void_service") return fixVisit(ex, snap, pat, who, base, now);
 
   if (ex.intent === "collect") {
     const b: Bullet[] = [{ label: "المريض", value: who }];
@@ -325,4 +332,48 @@ function changeBooking(ex: Extract, snap: Snapshot, pat: Row, who: string, base:
   return { ...base, ready, reply: ready ? "ده التعديل اللي هعمله:" : "محتاج أعرف كمان:", bullets: b, missing, warnings,
     action: ready ? "hold_reschedule" : null,
     payload: ready ? { appointment_id: ap.id, booking: { starts_at: starts, provider_id: prov && prov.id !== ap.provider_id ? prov.id : null, service_id: svc && svc.id !== ap.service_id ? svc.id : null } } : null };
+}
+
+// ---- mistake report / service cancel on a visit (owner 2026-12-08) ----
+export const ERROR_KINDS: Record<string, string> = { "سعر": "price", "خصم": "price", "نقابه": "price", "تعاقد": "price", "كوبون": "price", "مبلغ": "price",
+  "مصدر": "source", "خدمه": "service", "كشف": "service", "دوا": "medicine", "دواء": "medicine", "علاج": "medicine", "دافع": "other", "جهه": "other", "تامين": "other" };
+const KIND_AR: Record<string, string> = { price: "سعر / خصم غلط", source: "مصدر الحجز غلط", service: "خدمة غلط", medicine: "دوا غلط", other: "غلطة تانية" };
+function fixVisit(ex: Extract, snap: Snapshot, pat: Row, who: string, base: Proposal, now: Date): Proposal {
+  const today = cairoDay(now);
+  const visits = (snap.visits || []).filter((v) => v.patient_id === pat.id && cairoDay(new Date(v.opened_at || now)) === today);
+  const apOf = (v: Row) => (snap.appointments || []).find((a) => a.id === v.appointment_id);
+  const withAppt = visits.filter((v) => apOf(v));
+  if (!withAppt.length) return { ...base, reply: `مالقيتش زيارة النهارده لـ${pat.name} — البلاغ وإلغاء الخدمة على زيارة المريض وصل فيها.`, bullets: [{ label: "المريض", value: who }] };
+  const why = (ex.reason || "").trim(), b: Bullet[] = [{ label: "المريض", value: who }], missing: string[] = [];
+  if (ex.intent === "report_error") {
+    let list = withAppt; if (ex.appointment_id) list = list.filter((v) => v.appointment_id === ex.appointment_id);
+    if (list.length > 1 || !list.length) return { ...base, reply: `${pat.name} عنده أكتر من زيارة النهارده — اختار الزيارة:`, bookings: withAppt.map((v) => ({ id: v.appointment_id, label: bookingLabel(snap, apOf(v)!), pick: "appointment" as const })) };
+    const ap = apOf(list[0])!;
+    const kind = wordMap(ex.error_kind || null, ERROR_KINDS) || (ex.error_kind ? "other" : null);
+    b.push({ label: "الزيارة", value: bookingLabel(snap, ap) });
+    if (kind) b.push({ label: "نوع الغلطة", value: KIND_AR[kind] + (ex.error_kind && kind === "other" ? ` (${ex.error_kind})` : "") }); else { missing.push("kind"); b.push({ label: "نوع الغلطة", value: "إيه اللي غلط؟ (سعر، خصم، مصدر، خدمة، دوا، دافع)" }); }
+    const desc = why || (ex.error_kind || "");
+    if (desc.length >= 5) b.push({ label: "اللي حصل", value: desc }); else { missing.push("reason"); b.push({ label: "اللي حصل", value: "احكي اللي حصل في جملة" }); }
+    b.push({ label: "الاعتماد", value: "الحسابات بتراجع وتصلّح، والمدير المالي بيعتمد — مفيش حاجة بتتغيّر من الاستقبال" });
+    const ready = !missing.length;
+    return { ...base, ready, reply: ready ? "ده البلاغ اللي هبعته للحسابات:" : "محتاج أعرف كمان:", bullets: b, missing,
+      action: ready ? "hold_report" : null, payload: ready ? { appointment_id: ap.id, kind, description: desc } : null };
+  }
+  // void_service: the visit's services (not cancelled)
+  const ids = new Set(withAppt.map((v) => v.id));
+  const svcName = (o: Row) => (o.snapshot && o.snapshot.name) || ((snap.services || []).find((s) => s.id === o.service_id) || {}).name || "خدمة";
+  let orders = (snap.orders || []).filter((o) => ids.has(o.visit_id) && o.status !== "cancelled");
+  if (ex.order_id) orders = orders.filter((o) => o.id === ex.order_id);
+  else if (ex.service) { const f = fold(ex.service), m = orders.filter((o) => fold(svcName(o)).includes(f) || f.includes(fold(svcName(o)))); if (m.length) orders = m; }
+  if (!orders.length) return { ...base, reply: "مالقيتش خدمة في زيارة النهارده.", bullets: [{ label: "المريض", value: who }] };
+  const lab = (o: Row) => `${svcName(o)} — ${o.status === "completed" ? "اتنفذت" : "لسه ما اتنفذتش"}`;
+  if (orders.length > 1) return { ...base, reply: "أنهي خدمة؟", bookings: orders.map((o) => ({ id: o.id, label: lab(o), pick: "order" as const })) };
+  const o = orders[0], done = o.status === "completed";
+  b.push({ label: "الخدمة", value: lab(o) });
+  if (why.length >= 3) b.push({ label: "السبب", value: why }); else { missing.push("reason"); b.push({ label: "السبب", value: "ليه هتتلغي؟" }); }
+  b.push({ label: "اللي هيحصل", value: done ? "بلاغ للحسابات إن الخدمة دي تتلغي — هما اللي بيلغوها ويظبطوا الفاتورة" : "الخدمة بتتلغي من الزيارة على طول (زي «إلغاء الطلب»)" });
+  b.push({ label: "الاعتماد", value: done ? "الحسابات بتصلّح والمدير المالي بيعتمد" : "مش محتاج — لسه ما اتنفذتش" });
+  const ready = !missing.length;
+  return { ...base, ready, reply: ready ? (done ? "ده طلب إلغاء الخدمة اللي هبعته:" : "دي الخدمة اللي هلغيها:") : "محتاج أعرف كمان:", bullets: b, missing,
+    action: ready ? "hold_void" : null, payload: ready ? { order_id: o.id, reason: why } : null };
 }
