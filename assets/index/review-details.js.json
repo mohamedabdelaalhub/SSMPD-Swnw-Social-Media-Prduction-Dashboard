@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/today/review-details.js",
+  "after": "main-treasury-count.js"
+}
