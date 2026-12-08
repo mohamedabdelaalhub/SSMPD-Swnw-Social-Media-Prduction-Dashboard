@@ -11,9 +11,11 @@
 --     workspace patient: the file is attached first by the SAME clinic_reception_command('patient_attach') the booking screen runs
 --     when a file is picked from the archive (same rights), then the booking is held as before. Nothing else changes.
 --     An archive file with NO phone cannot be attached (clinic_reception.patients.phone is NOT NULL — the booking screen's attach
---     fails the same way; live dry-run 2026-12-08): the assistant asks the mobile once and sends it as booking.patient_phone; it is
---     written on that archive file (phone + phone_normalized, only when the file has none, only for a member with archive rights),
---     then the file is attached. Without it: «رقم موبايل المريض مطلوب» (hint phone_required).
+--     fails the same way; live dry-run 2026-12-08): the assistant asks the mobile once and sends it as booking.patient_phone. It is
+--     written ONLY on the reception's copy (clinic_reception.patients.phone) — the archive file is NOT touched (main chat 7: reception
+--     has no right to edit archive files). The attach is the same as «patient_attach» (same checks: 'book', live workspace, the attach
+--     rights, an active file) with that mobile, and the audit row says the mobile came from the assistant.
+--     Without it: «رقم موبايل المريض مطلوب» (hint phone_required), nothing attached.
 -- A new patient (no file at all) is created by the booking screen's own path (the patients-create function, from the page) before
 -- «نفّذ» holds the booking with that new archive id — no new write path here.
 -- Rename-wrap: the previous body is kept as clinic_reception.assistant_before_patient_lookup (revoked). Nothing removed.
@@ -64,27 +66,35 @@ revoke all on function clinic_reception.assistant_before_patient_lookup(uuid, te
 
 create function public.clinic_reception_assistant(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare bp jsonb; arch uuid; r jsonb; ph text; d text;
+declare bp jsonb; arch uuid; r jsonb; d text; me uuid; rid uuid; person public.patients%rowtype;
 begin
   if p_action = 'hold_book' and jsonb_typeof(p_payload->'booking') = 'object' and nullif(p_payload#>>'{booking,patient_id}', '') is null
      and nullif(p_payload#>>'{booking,archive_patient_id}', '') is not null then
     begin arch := (p_payload#>>'{booking,archive_patient_id}')::uuid; exception when others then raise exception 'ملف المريض غير متاح'; end;
-    -- the archive file has no phone: the mobile the member typed is written on it first (attach copies it; the workspace needs one)
-    select nullif(btrim(coalesce(p.phone, '')), '') into ph from public.patients p where p.id = arch and p.status = 'active';
+    -- the archive file has no phone: the reception's copy gets the mobile the member typed; the archive file stays as it is
+    select * into person from public.patients p where p.id = arch and p.status = 'active';
     if not found then raise exception 'ملف المريض غير متاح'; end if;
-    if ph is null then
+    if nullif(btrim(coalesce(person.phone, '')), '') is null then
       d := regexp_replace(translate(coalesce(p_payload#>>'{booking,patient_phone}', ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g');
       d := regexp_replace(regexp_replace(d, '^0020', '0'), '^20(?=1\d{9}$)', '0');
       if d !~ '^01[0125]\d{8}$' then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
-      perform clinic_reception.access(p_workspace, 'book');
-      if not (public.has_archive_access() or public.has_archive_review_access()) then raise exception 'لا توجد صلاحية لتعديل ملف المريض'; end if;
-      update public.patients set phone = d where id = arch and nullif(btrim(coalesce(phone, '')), '') is null;
-      if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'patients' and column_name = 'phone_normalized') then
-        execute 'update public.patients set phone_normalized = $1 where id = $2 and phone_normalized is null' using '+2' || d, arch;
-      end if;
+      -- the checks of «patient_attach» (20261017044739), then the same row with the typed mobile
+      me := clinic_reception.access(p_workspace, 'book');
+      if not exists (select 1 from clinic_reception.workspaces where id = p_workspace and mode = 'live') then raise exception 'لا تنقل بيانات مرضى حقيقية إلى مساحة التجربة'; end if;
+      if not (public.has_archive_access() or public.has_archive_review_access() or public.can_access_leads() or public.has_role('nursing')) then
+        raise exception 'لا توجد صلاحية لربط ملف المريض'; end if;
+      insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, gender, created_by)
+        values (p_workspace, person.id, person.patient_code, person.full_name, d, person.gender, me)
+        on conflict (workspace_id, patient_id) do update set file_no = excluded.file_no, name = excluded.name, phone = excluded.phone, gender = excluded.gender
+        returning id into rid;
+      insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        values (p_workspace, me, 'patient_attach', rid, jsonb_build_object('archive_patient_id', person.id, 'phone_from', 'assistant',
+                'note', 'الموبايل اتكتب من مساعد الاستقبال — ملف الأرشيف مالوش تليفون (الأرشيف ما اتعدّلش)'));
+      r := jsonb_build_object('id', rid);
+    else
+      -- the booking screen's own step when a file is picked from the archive (same rights, idempotent per file)
+      r := public.clinic_reception_command(p_workspace, 'patient_attach', jsonb_build_object('patient_id', arch), gen_random_uuid());
     end if;
-    -- the booking screen's own step when a file is picked from the archive (same rights, idempotent per file)
-    r := public.clinic_reception_command(p_workspace, 'patient_attach', jsonb_build_object('patient_id', arch), gen_random_uuid());
     bp := (p_payload->'booking') - 'archive_patient_id' - 'patient_phone' || jsonb_build_object('patient_id', r->>'id');
     return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action, p_payload || jsonb_build_object('booking', bp));
   end if;

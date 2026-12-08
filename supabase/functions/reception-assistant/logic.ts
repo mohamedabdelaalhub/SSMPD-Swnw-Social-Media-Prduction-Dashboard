@@ -270,10 +270,11 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const b: Bullet[] = [{ label: "المريض", value: pat.new && !pat.phone ? `مالقيتش ملف باسم «${pat.name}» — اكتب رقم موبايل المريض وأنا أعمله ملف جديد وأحجز` : who }];
   const missing: string[] = [], warnings: string[] = [];
   if (pat.new && !pat.phone) missing.push("phone");
-  // an archive file with NO phone can't join the reception list without one (live dry-run 2026-12-08): ask it once, it goes on the file
+  // an archive file with NO phone can't join the reception list without one (live dry-run 2026-12-08): ask it once; it goes on the
+  // reception's copy only (the archive file is not edited)
   const saidPhone = digits(ex.patient_phone), noPhone = !pat.new && !pat.id && !!pat.archive_patient_id && !digits(pat.phone);
   if (noPhone) {
-    if (/^01[0125]\d{8}$/.test(saidPhone)) b[0] = { label: "المريض", value: `${pat.name} — ${pat.file_no} — الموبايل ${ltr(maskPhone(saidPhone))} (هيتسجّل على الملف)` };
+    if (/^01[0125]\d{8}$/.test(saidPhone)) b[0] = { label: "المريض", value: `${pat.name} — ${pat.file_no} — الموبايل ${ltr(maskPhone(saidPhone))} (هيتسجّل في الاستقبال بس — ملف الأرشيف مش هيتعدّل)` };
     else { missing.push("phone"); b[0] = { label: "المريض", value: `${pat.name} — ${pat.file_no} — الملف مالوش تليفون: اكتب رقم موبايل المريض` }; }
   }
   const provs = matchProvider(snap, ex);

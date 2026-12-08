@@ -6,8 +6,8 @@
 --   L2 «محمد عبد العال» (with the space) → exactly the same files as L1 (spaces ignored, select-search folding)
 --   L3 «عبدالعال» → at least the L1 files
 --   X1 an archive file with NO phone, booked without a mobile → refused «رقم موبايل المريض مطلوب» (nothing attached)
---   H1 the same phoneless file + a test mobile (booking.patient_phone) → the mobile is written on the file, it is attached (the booking
---      screen's own «patient_attach») and booked + confirmed by the member (one tap)
+--   H1 the same phoneless file + a test mobile (booking.patient_phone) → the mobile is on the RECEPTION's copy only
+--      (clinic_reception.patients), the archive file is untouched, the audit says «phone_from assistant»; booked + confirmed (one tap)
 --   H2 an archive file WITH a phone → attached and booked + confirmed (no phone sent)
 -- (A brand-new file is made by the patients-create function from the page — not SQL; covered by the Playwright test.)
 begin;
@@ -26,9 +26,11 @@ set local lock_timeout = '5s';
 --     workspace patient: the file is attached first by the SAME clinic_reception_command('patient_attach') the booking screen runs
 --     when a file is picked from the archive (same rights), then the booking is held as before. Nothing else changes.
 --     An archive file with NO phone cannot be attached (clinic_reception.patients.phone is NOT NULL — the booking screen's attach
---     fails the same way; live dry-run 2026-12-08): the assistant asks the mobile once and sends it as booking.patient_phone; it is
---     written on that archive file (phone + phone_normalized, only when the file has none, only for a member with archive rights),
---     then the file is attached. Without it: «رقم موبايل المريض مطلوب» (hint phone_required).
+--     fails the same way; live dry-run 2026-12-08): the assistant asks the mobile once and sends it as booking.patient_phone. It is
+--     written ONLY on the reception's copy (clinic_reception.patients.phone) — the archive file is NOT touched (main chat 7: reception
+--     has no right to edit archive files). The attach is the same as «patient_attach» (same checks: 'book', live workspace, the attach
+--     rights, an active file) with that mobile, and the audit row says the mobile came from the assistant.
+--     Without it: «رقم موبايل المريض مطلوب» (hint phone_required), nothing attached.
 -- A new patient (no file at all) is created by the booking screen's own path (the patients-create function, from the page) before
 -- «نفّذ» holds the booking with that new archive id — no new write path here.
 -- Rename-wrap: the previous body is kept as clinic_reception.assistant_before_patient_lookup (revoked). Nothing removed.
@@ -79,27 +81,35 @@ revoke all on function clinic_reception.assistant_before_patient_lookup(uuid, te
 
 create function public.clinic_reception_assistant(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare bp jsonb; arch uuid; r jsonb; ph text; d text;
+declare bp jsonb; arch uuid; r jsonb; d text; me uuid; rid uuid; person public.patients%rowtype;
 begin
   if p_action = 'hold_book' and jsonb_typeof(p_payload->'booking') = 'object' and nullif(p_payload#>>'{booking,patient_id}', '') is null
      and nullif(p_payload#>>'{booking,archive_patient_id}', '') is not null then
     begin arch := (p_payload#>>'{booking,archive_patient_id}')::uuid; exception when others then raise exception 'ملف المريض غير متاح'; end;
-    -- the archive file has no phone: the mobile the member typed is written on it first (attach copies it; the workspace needs one)
-    select nullif(btrim(coalesce(p.phone, '')), '') into ph from public.patients p where p.id = arch and p.status = 'active';
+    -- the archive file has no phone: the reception's copy gets the mobile the member typed; the archive file stays as it is
+    select * into person from public.patients p where p.id = arch and p.status = 'active';
     if not found then raise exception 'ملف المريض غير متاح'; end if;
-    if ph is null then
+    if nullif(btrim(coalesce(person.phone, '')), '') is null then
       d := regexp_replace(translate(coalesce(p_payload#>>'{booking,patient_phone}', ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g');
       d := regexp_replace(regexp_replace(d, '^0020', '0'), '^20(?=1\d{9}$)', '0');
       if d !~ '^01[0125]\d{8}$' then raise exception 'رقم موبايل المريض مطلوب — الملف ده مالوش تليفون' using hint = 'phone_required'; end if;
-      perform clinic_reception.access(p_workspace, 'book');
-      if not (public.has_archive_access() or public.has_archive_review_access()) then raise exception 'لا توجد صلاحية لتعديل ملف المريض'; end if;
-      update public.patients set phone = d where id = arch and nullif(btrim(coalesce(phone, '')), '') is null;
-      if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'patients' and column_name = 'phone_normalized') then
-        execute 'update public.patients set phone_normalized = $1 where id = $2 and phone_normalized is null' using '+2' || d, arch;
-      end if;
+      -- the checks of «patient_attach» (20261017044739), then the same row with the typed mobile
+      me := clinic_reception.access(p_workspace, 'book');
+      if not exists (select 1 from clinic_reception.workspaces where id = p_workspace and mode = 'live') then raise exception 'لا تنقل بيانات مرضى حقيقية إلى مساحة التجربة'; end if;
+      if not (public.has_archive_access() or public.has_archive_review_access() or public.can_access_leads() or public.has_role('nursing')) then
+        raise exception 'لا توجد صلاحية لربط ملف المريض'; end if;
+      insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, gender, created_by)
+        values (p_workspace, person.id, person.patient_code, person.full_name, d, person.gender, me)
+        on conflict (workspace_id, patient_id) do update set file_no = excluded.file_no, name = excluded.name, phone = excluded.phone, gender = excluded.gender
+        returning id into rid;
+      insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        values (p_workspace, me, 'patient_attach', rid, jsonb_build_object('archive_patient_id', person.id, 'phone_from', 'assistant',
+                'note', 'الموبايل اتكتب من مساعد الاستقبال — ملف الأرشيف مالوش تليفون (الأرشيف ما اتعدّلش)'));
+      r := jsonb_build_object('id', rid);
+    else
+      -- the booking screen's own step when a file is picked from the archive (same rights, idempotent per file)
+      r := public.clinic_reception_command(p_workspace, 'patient_attach', jsonb_build_object('patient_id', arch), gen_random_uuid());
     end if;
-    -- the booking screen's own step when a file is picked from the archive (same rights, idempotent per file)
-    r := public.clinic_reception_command(p_workspace, 'patient_attach', jsonb_build_object('patient_id', arch), gen_random_uuid());
     bp := (p_payload->'booking') - 'archive_patient_id' - 'patient_phone' || jsonb_build_object('patient_id', r->>'id');
     return clinic_reception.assistant_before_patient_lookup(p_workspace, p_action, p_payload || jsonb_build_object('booking', bp));
   end if;
@@ -175,7 +185,7 @@ begin
   insert into dry values ('X1 phoneless file, no mobile', 'refused «رقم موبايل المريض مطلوب», not attached', err || ' / attached=' || exists (select 1 from clinic_reception.patients where workspace_id = ws and patient_id = nophone),
     err like 'رقم موبايل المريض مطلوب%' and not exists (select 1 from clinic_reception.patients where workspace_id = ws and patient_id = nophone));
 
-  -- H1 the same file + a test mobile → written, attached, booked (one tap)
+  -- H1 the same file + a test mobile → on the reception copy only, archive untouched, booked (one tap)
   set local role authenticated;
   begin
     r := public.clinic_reception_assistant(ws, 'hold_book', jsonb_build_object('token', gen_random_uuid(), 'booking', bk || jsonb_build_object('archive_patient_id', nophone, 'patient_phone', '01099999990', 'starts_at', g)));
@@ -183,10 +193,15 @@ begin
   exception when others then c := null; err := sqlerrm; end;
   reset role;
   appt := (r->>'appointment_id')::uuid;
-  insert into dry values ('H1 phoneless file + mobile (one tap)', 'phone on the file, attached, booked by the member',
-    coalesce(c->>'state', err) || ' / file_phone=' || coalesce((select phone from public.patients where id = nophone), 'null') || ' / ' || coalesce((select a.status || ' attached=' || (p.patient_id = nophone) || ' by_member=' || (a.assistant_confirmed_by = rec_id)
-      from clinic_reception.appointments a join clinic_reception.patients p on p.id = a.patient_id where a.id = appt), 'none'),
-    c->>'state' = 'confirmed' and (select phone from public.patients where id = nophone) = '01099999990'
+  insert into dry values ('H1 phoneless file + mobile (one tap)', 'mobile on the reception copy only, archive untouched, audit, booked by the member',
+    coalesce(c->>'state', err) || ' / archive_phone=' || coalesce(nullif(btrim(coalesce((select phone from public.patients where id = nophone), '')), ''), 'empty')
+      || ' / reception_phone=' || coalesce((select phone from clinic_reception.patients where workspace_id = ws and patient_id = nophone), 'none')
+      || ' / audit=' || exists (select 1 from clinic_reception.audit where workspace_id = ws and action = 'patient_attach' and detail->>'phone_from' = 'assistant' and detail->>'archive_patient_id' = nophone::text)
+      || ' / ' || coalesce((select a.status || ' by_member=' || (a.assistant_confirmed_by = rec_id) from clinic_reception.appointments a where a.id = appt), 'none'),
+    c->>'state' = 'confirmed'
+      and nullif(btrim(coalesce((select phone from public.patients where id = nophone), '')), '') is null
+      and (select phone from clinic_reception.patients where workspace_id = ws and patient_id = nophone) = '01099999990'
+      and exists (select 1 from clinic_reception.audit where workspace_id = ws and action = 'patient_attach' and detail->>'phone_from' = 'assistant' and detail->>'archive_patient_id' = nophone::text)
       and exists (select 1 from clinic_reception.appointments a join clinic_reception.patients p on p.id = a.patient_id
                    where a.id = appt and a.status = 'booked' and p.patient_id = nophone and p.workspace_id = ws and a.assistant_confirmed_by = rec_id));
 

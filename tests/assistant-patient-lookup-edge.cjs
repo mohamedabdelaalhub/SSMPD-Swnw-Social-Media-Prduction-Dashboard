@@ -31,11 +31,11 @@ snap={...base,patients:[{id:'p1',name:'محمد عبد العال',file_no:'P-10
 p=P(ex(),snap,{},'me',now);assert.equal(p.candidates.length,3);assert.match(p.reply,/اختر المريض/);assert.deepEqual(p.candidates.map(c=>c.file_no),['P-101','P-102','P-103']);
 // picked an archive file → books by archive id (the server attaches it)
 p=P(ex({patient_file:'P-102'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual([p.payload.booking.patient_id,p.payload.booking.archive_patient_id],[null,'a2']);
-// 2b) an archive file with NO phone → ONE question (the mobile) → the booking carries it (written on the file by the server)
+// 2b) an archive file with NO phone → ONE question (the mobile) → the booking carries it (the reception's copy only)
 snap={...base,patients:[{id:null,archive_patient_id:'a7',name:'محمد عبدالعال',file_no:'P-107',phone:null}]};
 p=P(ex(),snap,{},'me',now);assert.equal(p.ready,false);assert.deepEqual(p.missing,['phone']);assert.match(lb(p)['المريض'],/P-107 — الملف مالوش تليفون: اكتب رقم موبايل المريض/);
 p=P(ex({patient_phone:'01055544433'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual([p.payload.booking.archive_patient_id,p.payload.booking.patient_phone],['a7','01055544433']);
-assert.match(lb(p)['المريض'],/الموبايل \u20660105\*\*\*\*433\u2069 \(هيتسجّل على الملف\)/);
+assert.match(lb(p)['المريض'],/الموبايل \u20660105\*\*\*\*433\u2069 \(هيتسجّل في الاستقبال بس — ملف الأرشيف مش هيتعدّل\)/);
 // a file WITH a phone never asks it, and sends none
 snap={...base,patients:[{id:null,archive_patient_id:'a8',name:'محمد عبدالعال',file_no:'P-108',phone:'01000000108'}]};
 p=P(ex(),snap,{},'me',now);assert.equal(p.ready,true);assert.equal(p.payload.booking.patient_phone,undefined);
