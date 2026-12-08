@@ -104,7 +104,53 @@ async function layout(page) {
       assert.deepEqual(errors, [], role + ' ' + width + ': no page errors');
       await page.close();
     }
+    // ---- owner 2026-12-08 «تكملة الخرا.»: a fresh load on a real phone (isMobile: an over-wide page widens the layout viewport) ----
+    for (const width of [360, 390]) {
+      const { page, errors } = await H.open(browser, { width, role: 'super_admin', mobile: true, scale: SHOTS && width === 390 ? 2 : 1, height: 800,
+        before: () => { try { localStorage.setItem('ssmpd_acs_closed_me', JSON.stringify(['home', 'cash', 'review', 'accounting', 'reports', 'pricing', 'inventory', 'settings'])); } catch (_) {} } });
+      const where = 'fresh ' + width;
+      const fresh = async (tag) => page.evaluate(() => { const r = document.querySelector('.acs-rail'), m = document.querySelector('.acs-main').getBoundingClientRect(), rs = getComputedStyle(r);
+        return { open: document.body.classList.contains('acs-drawer-open'), vis: rs.visibility, scrim: getComputedStyle(document.querySelector('.acs-scrim')).visibility, iw: innerWidth, sw: document.scrollingElement.scrollWidth, main: [m.left, m.right] }; });
+      let f = await fresh();
+      assert.ok(!f.open && f.vis === 'hidden' && f.scrim === 'hidden', where + ': no drawer/rail on load (desktop-collapsed groups remembered) ' + JSON.stringify(f));
+      assert.equal(f.iw, width, where + ': the page is not wider than the phone');
+      assert.ok(f.main[0] <= 20 && f.main[1] >= width - 20, where + ': content takes the full width ' + f.main);
+      // even if some block inside a section is too wide, the page does not widen and the closed drawer never shows
+      await page.evaluate(() => { const x = document.createElement('div'); x.id = 'too-wide'; x.style.width = '900px'; x.style.height = '4px'; document.querySelector('#acc-sub-view').prepend(x); });
+      f = await fresh();
+      assert.ok(f.iw === width && f.sw <= width && f.vis === 'hidden', where + ': a too-wide block stays inside the content ' + JSON.stringify(f));
+      await page.evaluate(() => document.getElementById('too-wide').remove());
+      // section name in the bar: on its own line (no «…الحساباتطلبات») on these widths
+      await H.go(page, 'drawer-requests');
+      const bar = await page.evaluate(() => { const s = document.querySelector('.acs-open span').getBoundingClientRect(), b = document.querySelector('.acs-open b').getBoundingClientRect(); return { below: b.top >= s.bottom - 2, b: document.querySelector('.acs-open b').textContent }; });
+      assert.ok(bar.below && bar.b === 'طلبات صرف من الدرج', where + ': section name on its own line under «أقسام الحسابات»');
+      assert.match(await page.textContent('.fst-path'), /الحسابات › الصرف والمستحقات/, where + ': page path keeps its ›');
+      if (SHOTS && width === 390) { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: path.join(SHOTS, 'after2-fresh-load.png') }); }
+      // the drawer opens over the page with readable names and a scrim
+      await page.click('[data-acs-open]'); await page.waitForTimeout(450);
+      const o = await page.evaluate(() => { const r = document.querySelector('.acs-rail').getBoundingClientRect(); const labels = [...document.querySelectorAll('.acs-rail .acs-l')].filter(l => l.offsetParent && l.getBoundingClientRect().height);
+        return { vis: getComputedStyle(document.querySelector('.acs-rail')).visibility, scrim: [getComputedStyle(document.querySelector('.acs-scrim')).visibility, getComputedStyle(document.querySelector('.acs-scrim')).opacity], rail: [r.left, r.right, r.width],
+          n: labels.length, cut: labels.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().left < r.left || l.getBoundingClientRect().right > r.right).map(l => l.textContent), named: labels.some(l => l.textContent === 'طلبات صرف من الدرج') }; });
+      assert.ok(o.vis === 'visible' && o.scrim[0] === 'visible' && o.scrim[1] === '1', where + ': drawer + scrim visible when opened');
+      assert.ok(o.rail[0] >= 0 && o.rail[1] <= width + 0.5 && o.rail[2] >= 250, where + ': drawer wide and fully on screen ' + o.rail);
+      assert.ok(o.n > 10 && o.named && !o.cut.length, where + ': section names readable in the drawer ' + o.cut.join('،'));
+      if (SHOTS && width === 390) await page.screenshot({ path: path.join(SHOTS, 'after2-drawer-open.png') });
+      await page.click('[data-acs-go="payroll"]'); await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => document.body.classList.contains('acs-drawer-open') + '|' + getComputedStyle(document.querySelector('.acs-rail')).visibility), 'false|hidden', where + ': drawer closes after choosing');
+      // a booking card («حجز جديد من ماسا», app-toasts.js) never covers the header
+      await page.addScriptTag({ path: path.join(H.ROOT, 'assets/js/app-toasts.js') });
+      await page.evaluate(() => { const S = window.SSMPDAppToasts.state; S.me = { id: 'me' }; S.bookings = [{ id: 'b1', patient_name: 'منار موسى', provider_name: 'د. دينا', department: 'تغذية', source_label: 'ماسا', created_at: new Date().toISOString() }]; S.decisions = []; window.SSMPDAppToasts.paint(); window.scrollTo(0, 0); });
+      const t = await page.evaluate(() => { const a = document.querySelector('#app-toasts .atx').getBoundingClientRect(), h = document.querySelector('.topbar').getBoundingClientRect(); return { a: [a.top, a.bottom, a.left, a.right], h: [h.top, h.bottom], ih: innerHeight }; });
+      assert.ok(t.a[0] >= t.h[1] && t.a[1] <= t.ih && t.a[2] >= 0 && t.a[3] <= width, where + ': booking card below the header and on screen ' + JSON.stringify(t));
+      if (SHOTS && width === 390) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(SHOTS, 'after2-booking-toast.png') }); }
+      assert.deepEqual(errors, [], where + ': no page errors');
+      await page.close();
+    }
+    // between 441 and 860 the bar keeps one line with a › between «أقسام الحسابات» and the section
+    { const { page } = await H.open(browser, { width: 700, role: 'financial_manager', mobile: true, section: 'drawer-requests' });
+      const sep = await page.evaluate(() => getComputedStyle(document.querySelector('.acs-open b'), '::before').content);
+      assert.equal(sep, '"›"', '700: › between «أقسام الحسابات» and the section'); await page.close(); }
     assert.ok(checked >= 60, 'checked ' + checked + ' screens');
-    console.log('PASS finance on phones (' + checked + ' screen checks, super_admin + financial_manager, 360/390/1280): «الصرف والمستحقات» never wider than the screen, no clipped text; drawer over the content (closes on item / ✕ / scrim); tables → cards ≤860 and tables at 1280; card buttons work');
+    console.log('PASS finance on phones (' + checked + ' screen checks, super_admin + financial_manager, 360/390/1280): «الصرف والمستحقات» never wider than the screen, no clipped text; drawer over the content (closes on item / ✕ / scrim); fresh phone load with remembered desktop groups: no rail strip, full-width content, readable drawer + scrim, too-wide block contained, bar name on its own line / ›, booking card under the header; tables → cards ≤860 and tables at 1280; card buttons work');
   } catch (e) { console.error(e); process.exitCode = 1; } finally { await browser.close(); }
 })();

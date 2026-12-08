@@ -45,7 +45,7 @@ function fixture(role) {
 }
 async function open(browser, opts) {
   const { width, role, section } = opts, { css, fin } = lists(), fx = fixture(role);
-  const page = await browser.newPage({ viewport: { width, height: opts.height || 860 }, deviceScaleFactor: opts.scale || 1 }), errors = [];
+  const page = await browser.newPage({ viewport: { width, height: opts.height || 860 }, deviceScaleFactor: opts.scale || 1, isMobile: !!opts.mobile, hasTouch: !!opts.mobile }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('https://fmd.test/**', r => {
     const u = new URL(r.request().url());
@@ -55,6 +55,7 @@ async function open(browser, opts) {
     return r.fulfill({ status: 404, body: '' });
   });
   await page.goto('https://fmd.test/');
+  if (opts.before) await page.evaluate(opts.before);
   for (const c of css) await page.addStyleTag({ url: '/' + c });
   await page.addScriptTag({ content: `window.FX=${JSON.stringify(fx)};window.rpcCalls=[];
     window.SSMPDAuth={currentAdmin:{id:'me',name:'محمد عبدالعال',role:${JSON.stringify(role)},active:true}};window.SSMPD_CONFIG={centerName:'سونو'};
@@ -85,7 +86,7 @@ async function open(browser, opts) {
   for (const f of ['navigation-ui', 'back-nav']) await page.addScriptTag({ path: path.join(ROOT, 'assets/js', f + '.js') });
   for (const f of fin) { try { await page.addScriptTag({ path: path.join(opts.root || ROOT, f) }); } catch (e) { errors.push(f + ': ' + e.message); } }
   await page.evaluate(() => { const v = document.getElementById('view-container') || document.querySelector('main'); SSMPDRenderAccounting.render(v); });
-  await page.waitForSelector('.acs [data-acs-go]');
+  await page.waitForSelector('.acs [data-acs-go]',{state:'attached'});
   if (section) await go(page, section);
   return { page, errors };
 }
