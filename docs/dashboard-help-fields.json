@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2416,
-    "labels": 1782,
+    "definitions": 2422,
+    "labels": 1784,
     "files": 213,
-    "groups": 1875
+    "groups": 1878
   },
   "fields": [
     {
@@ -12822,6 +12822,36 @@
     },
     {
       "file": "patient-actions.js",
+      "label": "رقم موبايل المريض",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "62e88f37cc3d7683abe4772d59e1e588478b7262a58093014e06040a376c6eaf"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "01xxxxxxxxx",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "0b6bc0aa47bf65fe1a7046763cba6c4b3c72fcfa83c07ac7f13982db564a0a14"
+    },
+    {
+      "file": "patient-actions.js",
+      "label": "الملف ده مالوش تليفون — اكتب رقم موبايل المريض (هيتسجّل في الاستقبال بس)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "62e88f37cc3d7683abe4772d59e1e588478b7262a58093014e06040a376c6eaf"
+    },
+    {
+      "file": "patient-actions.js",
       "label": "دوّر على مريض بالاسم أو التليفون أو رقم الملف",
       "name": "",
       "kind": "aria",
@@ -15397,6 +15427,36 @@
       "tab": "reception_services",
       "article": "booking-same-file",
       "text_sha256": "20f235abb32bf4613e9f21a56fdc17bebed4615bb4ee071d1b388fdadf23e82c"
+    },
+    {
+      "file": "reception-patient-search.js",
+      "label": "رقم موبايل المريض",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-phoneless-file",
+      "text_sha256": "62e88f37cc3d7683abe4772d59e1e588478b7262a58093014e06040a376c6eaf"
+    },
+    {
+      "file": "reception-patient-search.js",
+      "label": "01xxxxxxxxx",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient",
+      "text_sha256": "0b6bc0aa47bf65fe1a7046763cba6c4b3c72fcfa83c07ac7f13982db564a0a14"
+    },
+    {
+      "file": "reception-patient-search.js",
+      "label": "الملف ده مالوش تليفون — اكتب رقم موبايل المريض (هيتسجّل في الاستقبال بس)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-phoneless-file",
+      "text_sha256": "62e88f37cc3d7683abe4772d59e1e588478b7262a58093014e06040a376c6eaf"
     },
     {
       "file": "reception-payer-kind.js",

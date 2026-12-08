@@ -14600,6 +14600,38 @@
       "reviewed": true
     },
     {
+      "title": "رقم موبايل المريض",
+      "labels": [
+        "رقم موبايل المريض",
+        "الملف ده مالوش تليفون — اكتب رقم موبايل المريض (هيتسجّل في الاستقبال بس)"
+      ],
+      "text": "الملف اللي اخترته من الأرشيف مالوش تليفون. اكتب موبايل المريض (01xxxxxxxxx) ودوس «كمّل»: الرقم بيتسجّل في الاستقبال بس وملف الأرشيف ما بيتعدّلش.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "01xxxxxxxxx",
+      "labels": [
+        "01xxxxxxxxx",
+        "رقم الهاتف"
+      ],
+      "text": "اكتب رقم التواصل الصحيح مع كود الدولة إذا طلبه النموذج. راجع صاحب الرقم والغرض منه، فقد تستخدم الأسرة رقمًا واحدًا لأكثر من مريض.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر على مريض بالاسم أو التليفون أو رقم الملف",
       "labels": [
         "دوّر على مريض بالاسم أو التليفون أو رقم الملف"
@@ -17243,6 +17275,33 @@
       ],
       "text": "بتظهر لما حالات اليوم يبقوا ٩ أو أكتر. اكتب جزء من اسم المريض أو رقم الملف والقايمة بتتصفّى؛ Enter بيختار أول اسم ظاهر. البحث مش بيفرّق بين أ وا، ولا ة وه، ولا ى وي.",
       "article": "booking-same-file",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم موبايل المريض",
+      "labels": [
+        "رقم موبايل المريض",
+        "الملف ده مالوش تليفون — اكتب رقم موبايل المريض (هيتسجّل في الاستقبال بس)"
+      ],
+      "text": "الملف اللي اخترته من الأرشيف مالوش تليفون. اكتب موبايل المريض (01xxxxxxxxx) ودوس «كمّل»: الرقم بيتسجّل في الاستقبال بس وملف الأرشيف ما بيتعدّلش.",
+      "article": "booking-phoneless-file",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "01xxxxxxxxx",
+      "labels": [
+        "01xxxxxxxxx"
+      ],
+      "text": "اكتب رقم التواصل الصحيح مع كود الدولة إذا طلبه النموذج. راجع صاحب الرقم والغرض منه، فقد تستخدم الأسرة رقمًا واحدًا لأكثر من مريض.",
+      "article": "patient",
       "tabs": [
         "reception_services"
       ],
@@ -21719,22 +21778,6 @@
         "الاسم زي ما هيتطبع"
       ],
       "text": "اكتب اسم المريض بعد مطابقته مع ملفه ومستنده. راجع تهجئة الاسم قبل حفظ أو طباعة التقرير؛ لا تنشئ ملفًا ثانيًا لتصحيح حرف.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "01xxxxxxxxx",
-      "labels": [
-        "01xxxxxxxxx",
-        "رقم الهاتف"
-      ],
-      "text": "اكتب رقم التواصل الصحيح مع كود الدولة إذا طلبه النموذج. راجع صاحب الرقم والغرض منه، فقد تستخدم الأسرة رقمًا واحدًا لأكثر من مريض.",
       "article": "patient-records",
       "tabs": [
         "patients",
@@ -27335,9 +27378,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2416,
-    "labels": 1782,
+    "definitions": 2422,
+    "labels": 1784,
     "files": 213,
-    "groups": 1875
+    "groups": 1878
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
