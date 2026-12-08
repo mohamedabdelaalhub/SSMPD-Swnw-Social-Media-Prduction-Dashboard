@@ -45,7 +45,9 @@
     var on = allowed();   // every tab (owner 2026-12-08); who sees it did not change
     if (on && !fab) {
       fab = d.createElement('button'); fab.type = 'button'; fab.className = 'rxa-fab'; fab.setAttribute('data-rxa-fab', '');
-      fab.innerHTML = '<span class="rxa-star" aria-hidden="true">✦</span> مساعد الاستقبال'; fab.setAttribute('aria-label', '✦ مساعد الاستقبال'); fab.onclick = open; d.body.appendChild(fab);
+      // a circle in the floating shelf like its neighbours (owner 2026-12-08 «خليه زي اخواته»): a calendar with a small ✦ — not سيا's ✦;
+      // the name is the tooltip / long press (floating-dock.js) and the aria-label
+      fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M12 12.6l.85 1.95 1.95.85-1.95.85-.85 1.95-.85-1.95-1.95-.85 1.95-.85z"/></svg><span class="rxa-name">✦ مساعد الاستقبال</span>'; fab.setAttribute('aria-label', '✦ مساعد الاستقبال — حجز وتحصيل'); fab.onclick = open; d.body.appendChild(fab);
     }
     if (fab) fab.hidden = !on;
     if (!on && panel && !panel.hidden && !forced) close();   // opened from «اسأل المساعد» (handoff): stays until closed

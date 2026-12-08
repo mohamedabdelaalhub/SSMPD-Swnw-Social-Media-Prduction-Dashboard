@@ -15,7 +15,7 @@
     { sel: '#ssmpd-scroll-top', tip: 'لأول الصفحة', reserve: true },
     { sel: '[data-qa-fab]', tip: 'إجراءات سريعة', acc: true, icon: 'bolt' },
     { sel: '[data-sa-fab]', tip: 'اسأل المساعد', icon: 'help' },
-    { sel: '[data-rxa-fab]', tip: '✦ مساعد الاستقبال — حجز وتحصيل', wide: true },
+    { sel: '[data-rxa-fab]', tip: '✦ مساعد الاستقبال — حجز وتحصيل' },   /* a circle like the others (owner 2026-12-08 «خليه زي اخواته»); its own calendar-✦ icon */
     { sel: '.ssmpd-aa-launch', tip: 'سيا — المساعد الإداري' },
     { sel: '[data-chat-launcher]', tip: 'دردشة الفريق' },
     { sel: '[data-shift-fab]', tip: 'تذكير الوردية' },
