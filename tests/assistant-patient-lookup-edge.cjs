@@ -31,6 +31,14 @@ snap={...base,patients:[{id:'p1',name:'محمد عبد العال',file_no:'P-10
 p=P(ex(),snap,{},'me',now);assert.equal(p.candidates.length,3);assert.match(p.reply,/اختر المريض/);assert.deepEqual(p.candidates.map(c=>c.file_no),['P-101','P-102','P-103']);
 // picked an archive file → books by archive id (the server attaches it)
 p=P(ex({patient_file:'P-102'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual([p.payload.booking.patient_id,p.payload.booking.archive_patient_id],[null,'a2']);
+// 2b) an archive file with NO phone → ONE question (the mobile) → the booking carries it (written on the file by the server)
+snap={...base,patients:[{id:null,archive_patient_id:'a7',name:'محمد عبدالعال',file_no:'P-107',phone:null}]};
+p=P(ex(),snap,{},'me',now);assert.equal(p.ready,false);assert.deepEqual(p.missing,['phone']);assert.match(lb(p)['المريض'],/P-107 — الملف مالوش تليفون: اكتب رقم موبايل المريض/);
+p=P(ex({patient_phone:'01055544433'}),snap,{},'me',now);assert.equal(p.ready,true);assert.deepEqual([p.payload.booking.archive_patient_id,p.payload.booking.patient_phone],['a7','01055544433']);
+assert.match(lb(p)['المريض'],/الموبايل \u20660105\*\*\*\*433\u2069 \(هيتسجّل على الملف\)/);
+// a file WITH a phone never asks it, and sends none
+snap={...base,patients:[{id:null,archive_patient_id:'a8',name:'محمد عبدالعال',file_no:'P-108',phone:'01000000108'}]};
+p=P(ex(),snap,{},'me',now);assert.equal(p.ready,true);assert.equal(p.payload.booking.patient_phone,undefined);
 // 3) no file at all → ONE question: the mobile; never «اعمله ملف الأول»
 snap={...base,patients:[]};
 p=P(ex(),snap,{},'me',now);assert.equal(p.ready,false);assert.deepEqual(p.missing,['phone']);assert.match(lb(p)['المريض'],/مالقيتش ملف باسم «محمد عبدالعال» — اكتب رقم موبايل المريض/);
@@ -45,4 +53,4 @@ assert(p.alternatives.length>=1&&Date.parse(p.alternatives[0].starts_at)>now.get
 p=P(ex({time:'18:00'}),{...base,patients:snap.patients},{},'me',now);assert.equal(p.payload.booking.starts_at,at('18:00'));assert(!/بالليل/.test(lb(p)['الميعاد']));
 // other kinds keep the plain reply (no new file) — and never «اعمله ملف الأول»
 p=P(ex({intent:'cancel'}),{...base,patients:[]},{},'me',now,{book:true,collect:true,cancel:true});assert.match(p.reply,/مالقيتش ملف للمريض ده — اكتب رقم الملف أو تليفون المريض/);
-console.log('PASS assistant patient lookup (logic.ts): «محمد عبدالعال» finds «محمّد عبد العال» (spaces / shadda / alef / ta marbuta / ya), «باسم X» = X, several → «اختر المريض» with codes, an archive file books by archive id, none → one question «رقم الموبايل» then a ready booking with a new file (never «اعمله ملف الأول»), «اليوم الساعة 11» at 17:19 → 23:00 if the doctor works, else one line + nearest free.');
+console.log('PASS assistant patient lookup (logic.ts): an archive file with no phone asks the mobile once and carries it; «محمد عبدالعال» finds «محمّد عبد العال» (spaces / shadda / alef / ta marbuta / ya), «باسم X» = X, several → «اختر المريض» with codes, an archive file books by archive id, none → one question «رقم الموبايل» then a ready booking with a new file (never «اعمله ملف الأول»), «اليوم الساعة 11» at 17:19 → 23:00 if the doctor works, else one line + nearest free.');

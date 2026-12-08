@@ -270,6 +270,12 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const b: Bullet[] = [{ label: "المريض", value: pat.new && !pat.phone ? `مالقيتش ملف باسم «${pat.name}» — اكتب رقم موبايل المريض وأنا أعمله ملف جديد وأحجز` : who }];
   const missing: string[] = [], warnings: string[] = [];
   if (pat.new && !pat.phone) missing.push("phone");
+  // an archive file with NO phone can't join the reception list without one (live dry-run 2026-12-08): ask it once, it goes on the file
+  const saidPhone = digits(ex.patient_phone), noPhone = !pat.new && !pat.id && !!pat.archive_patient_id && !digits(pat.phone);
+  if (noPhone) {
+    if (/^01[0125]\d{8}$/.test(saidPhone)) b[0] = { label: "المريض", value: `${pat.name} — ${pat.file_no} — الموبايل ${ltr(maskPhone(saidPhone))} (هيتسجّل على الملف)` };
+    else { missing.push("phone"); b[0] = { label: "المريض", value: `${pat.name} — ${pat.file_no} — الملف مالوش تليفون: اكتب رقم موبايل المريض` }; }
+  }
   const provs = matchProvider(snap, ex);
   let prov: Row | null = provs.length === 1 ? provs[0] : null;
   if (provs.length > 1) { missing.push("doctor"); b.push({ label: "الدكتور", value: "اختر الطبيب: " + provs.slice(0, 5).map((p) => p.name).join("، ") }); }
@@ -318,7 +324,8 @@ export function propose(raw: Extract, snap: Snapshot, map: Record<string, string
   const ready = !missing.length && !!prov && !!sv.service && !!starts && !!source;
   return { ...base, ready, reply: ready ? "تفاصيل الحجز قبل التسجيل:" : "محتاج البيانات دي كمان:", bullets: b, warnings, missing,
     action: ready ? "hold_book" : null,
-    payload: ready ? { booking: { patient_id: pat.id || null, archive_patient_id: !pat.id && pat.archive_patient_id ? pat.archive_patient_id : undefined, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" },
+    payload: ready ? { booking: { patient_id: pat.id || null, archive_patient_id: !pat.id && pat.archive_patient_id ? pat.archive_patient_id : undefined,
+      patient_phone: noPhone ? saidPhone : undefined, provider_id: prov!.id, service_id: sv.service!.id, starts_at: starts, source, source_evidence: "patient" },
       new_patient: pat.new ? { full_name: pat.name, phone: pat.phone } : undefined } : null };
 }
 
