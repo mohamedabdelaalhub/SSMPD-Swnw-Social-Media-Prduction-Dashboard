@@ -10,7 +10,7 @@
   if (w.SSMPDReceptionAssistant) return;
   var TABS = ['home', 'reception_services', 'booking_cash'];
   var ROLES = ['reception', 'accountant', 'customer_service', 'general_manager', 'super_admin'];
-  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0, followUp = null;
+  var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0;
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
@@ -144,6 +144,7 @@
     finally { busy = false; }
   }
   var PLACEHOLDER = 'اكتب طلبك… (مثلاً: احجز لمنى كشف بكرة 5)';
+  var followUp = null;   // the one question waiting for its answer: {base sentence, pick}
   function proposal(p, auto, pick) {
     var h = '<p>' + esc(p.reply) + '</p>';
     if (p.bullets && p.bullets.length) h += '<ul class="rxa-list">' + p.bullets.map(function (b) { return '<li><b>' + esc(b.label) + ':</b> ' + esc(b.value) + (b.assumed ? ' <span class="rxa-assume">(افتراضي — اتأكد)</span>' : '') + '</li>'; }).join('') + '</ul>';
