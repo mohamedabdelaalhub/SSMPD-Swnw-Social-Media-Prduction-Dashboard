@@ -2,13 +2,14 @@
    The staff member writes (or says) what they want; the edge function reception-assistant answers with a PROPOSAL (nothing saved).
    «سجّل» → public.clinic_reception_assistant('hold_book' | 'hold_collect') with the member's own token: a held booking (slot taken 15 min)
    or a prepared collection (no money). «أكّد» (same member) makes it final; «إلغاء» drops it; 15 minutes without «أكّد» → released.
-   Shown on «الرئيسية», «الحجز والاستقبال», «الخزنة والتحصيل» for reception / accountant / customer service / general manager / super admin;
+   Shown on EVERY tab (owner 2026-12-08 «خلي زرار المساعد يظهر في كل الشاشات» — it was on «الرئيسية», «الحجز والاستقبال» and «الخزنة والتحصيل»
+   only) for reception / accountant / customer service / general manager / super admin — the roles did not change; the button sits in the
+   floating shelf (floating-dock.js) with the other floating buttons, so it never covers them;
    what is offered follows clinic_reception_assistant('can') (no button the server would refuse). Every record carries
    «✦ أجراه Claude بالنيابة عن X — أكّده X». Pending bookings are marked on the day timeline (dashed purple). */
 (function (w, d) {
   'use strict';
   if (w.SSMPDReceptionAssistant) return;
-  var TABS = ['home', 'reception_services', 'booking_cash'];
   var ROLES = ['reception', 'accountant', 'customer_service', 'general_manager', 'super_admin'];
   var fab = null, panel = null, log = null, input = null, ws = null, can = null, lastMessage = '', busy = false, pending = {}, timer = 0, forced = false;
 
@@ -41,10 +42,10 @@
 
   // ---------- shell ----------
   function sync() {
-    var on = allowed() && TABS.indexOf(currentTab()) >= 0;
+    var on = allowed();   // every tab (owner 2026-12-08); who sees it did not change
     if (on && !fab) {
       fab = d.createElement('button'); fab.type = 'button'; fab.className = 'rxa-fab'; fab.setAttribute('data-rxa-fab', '');
-      fab.innerHTML = '<span aria-hidden="true">✦</span> مساعد الاستقبال'; fab.onclick = open; d.body.appendChild(fab);
+      fab.innerHTML = '<span class="rxa-star" aria-hidden="true">✦</span> مساعد الاستقبال'; fab.setAttribute('aria-label', '✦ مساعد الاستقبال'); fab.onclick = open; d.body.appendChild(fab);
     }
     if (fab) fab.hidden = !on;
     if (!on && panel && !panel.hidden && !forced) close();   // opened from «اسأل المساعد» (handoff): stays until closed
@@ -94,7 +95,7 @@
       } catch (e) { say('bot', '<p class="rxa-bad">' + esc(e.message) + '</p>'); }
     }
   }
-  function close() { forced = false; if (panel) panel.hidden = true; if (fab) fab.hidden = !(allowed() && TABS.indexOf(currentTab()) >= 0); if (fab && !fab.hidden) fab.focus(); }
+  function close() { forced = false; if (panel) panel.hidden = true; if (fab) fab.hidden = !allowed(); if (fab && !fab.hidden) fab.focus(); }
   function say(who, html) { var m = d.createElement('div'); m.className = 'rxa-msg ' + (who === 'me' ? 'rxa-me' : 'rxa-bot'); m.innerHTML = html; log.appendChild(m); log.scrollTop = log.scrollHeight; return m; }
 
   // ---------- its own daily limit (owner «الحد 5 دولار»): shown to the super admin only (owner 2026-12-08), who changes it ----------
