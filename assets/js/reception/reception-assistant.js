@@ -126,8 +126,10 @@
   async function send(text, silent, pick, auto) {
     text = String(text || '').trim();
     if (busy || (text.length < 3 && !followUp)) return;
-    if (followUp && !silent && !pick) {   // the answer to the one question: added to the same request
+    var draftIntent = null;
+    if (followUp && !silent && !pick) {   // the answer to the one question / anything typed while a request is open: the SAME request
       say('me', esc(text)); input.value = ''; input.placeholder = PLACEHOLDER;
+      draftIntent = followUp.kind || null;
       pick = followUp.pick; auto = true; text = followUp.base + ' — ' + text; silent = true; followUp = null;
     }
     busy = true; if (!silent) { say('me', esc(text)); input.value = ''; }
@@ -135,7 +137,7 @@
     lastMessage = text;
     var wait = say('bot', '<p class="rxa-note">بجهّز التفاصيل…</p>');
     try {
-      var r = await client().functions.invoke('reception-assistant', { body: { workspace_id: await workspace(), message: text, pick: pick || undefined } });
+      var r = await client().functions.invoke('reception-assistant', { body: { workspace_id: await workspace(), message: text, pick: pick || undefined, draft_intent: draftIntent || undefined } });
       var p = r.data || {};
       if (r.error && !p.message) { try { p = await r.error.context.json(); } catch (_) { p = { ok: false, message: 'حصلت مشكلة — جرّب تاني' }; } }
       wait.remove(); budget();
@@ -163,10 +165,14 @@
       + '<button type="button" class="rxa-link" data-rxa-hold>سجّل لبعدين</button></div>';
     var asks = !p.ready && p.missing && p.missing.length && !(p.candidates && p.candidates.length) && !(p.bookings && p.bookings.length) && !(p.alternatives && p.alternatives.length) && p.bullets && p.bullets.length;
     if (asks) h += '<p class="rxa-ask" data-rxa-ask>اكتب الناقص في السطر تحت وابعت — وأنا أكمّل على طول.</p>';
+    /* owner report 2026-12-08 («المفروض انه بيفهم يعني»): a request with time buttons is still OPEN — what the member types next
+       («مازن جي من فيزيتا شامل») completes it; the buttons stay the way to pick the time */
+    var openDraft = !p.ready && p.kind && p.kind !== 'unknown' && p.bullets && p.bullets.length;
+    if (openDraft && p.alternatives && p.alternatives.length) h += '<p class="rxa-ask" data-rxa-ask-time>اختار الميعاد من الزراير — أو اكتب ميعاد تاني، وأي حاجة تانية ناقصة اكتبها هنا وأنا أكمّل نفس الحجز.</p>';
     // a pick / an answer that completes the request runs at once: one short line, the done card then says everything (no duplicate list)
     var m = say('bot', p.ready && auto ? '<p class="rxa-note" data-rxa-running>بنفّذ…</p>' : h), base = lastMessage;
     if (p.ready && auto) m.__full = h;
-    if (asks) { followUp = { base: base, pick: pick || null }; input.placeholder = 'اكتب الناقص هنا…'; input.focus(); }
+    if (openDraft) { followUp = { base: base, pick: pick || null, kind: p.kind }; input.placeholder = 'اكتب الناقص هنا…'; if (asks) input.focus(); }
     m.querySelectorAll('[data-rxa-cand]').forEach(function (b) { b.onclick = function () { var c = p.candidates[+b.dataset.rxaCand]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(c.name + ' — ' + c.file_no)); send(base + ' — ملف ' + c.file_no, true, pick, true); }; });   // owner 2026-12-08: the chosen file continues the booking at once
     m.querySelectorAll('[data-rxa-alt]').forEach(function (b) { b.onclick = function () { var a = p.alternatives[+b.dataset.rxaAlt], t = new Date(a.starts_at); m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(t); say('me', esc(a.label)); send(base + ' — يوم ' + day + ' الساعة ' + hm, true, pick, true); }; });
     m.querySelectorAll('[data-rxa-bk]').forEach(function (b) { b.onclick = function () { var bk = p.bookings[+b.dataset.rxaBk]; m.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); say('me', esc(bk.label)); send(base, true, bk.pick === 'order' ? { order_id: bk.id } : bk.pick === 'invoice' ? { invoice_id: bk.id } : { appointment_id: bk.id }, true); }; });

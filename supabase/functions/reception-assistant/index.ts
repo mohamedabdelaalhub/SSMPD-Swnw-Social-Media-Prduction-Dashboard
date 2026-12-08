@@ -14,7 +14,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { llmJson, type UsageRow } from "../_shared/llm.ts";
-import { cairoDay, EXTRACT_SCHEMA, propose, redactMessage, SYSTEM, type Extract, type RefundCtx, type Snapshot } from "./logic.ts";
+import { cairoDay, EXTRACT_SCHEMA, propose, redactMessage, SYSTEM, withDraft, type Extract, type RefundCtx, type Snapshot } from "./logic.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, reason: "error", message: MESSAGES.error }, 405);
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ ok: false, reason: "error", message: "سجّل دخول الأول" }, 401);
-  let body: { workspace_id?: string; message?: string; pick?: { appointment_id?: string; order_id?: string; invoice_id?: string } };
+  let body: { workspace_id?: string; message?: string; draft_intent?: string; pick?: { appointment_id?: string; order_id?: string; invoice_id?: string } };
   try { body = await req.json(); } catch { return json({ ok: false, reason: "error", message: "طلب غير مفهوم" }, 400); }
   const ws = String(body.workspace_id || "");
   const message = String(body.message || "").trim();
@@ -70,6 +70,9 @@ Deno.serve(async (req) => {
     claudeModel: "claude-sonnet-5-5", openaiModel: "gpt-5.6-sol", effort: "low", maxTokens: 800, timeoutMs: 30000, retries: 1, record,
   });
   if (!r.ok) return json({ ok: false, reason: "error", message: MESSAGES.error });
+  // a request still open in the chat (owner report 2026-12-08: «مازن جي من فيزيتا شامل» after the time buttons → the general help text):
+  // the page sends the draft's kind with the follow-up; a follow-up the model could not place stays THAT request, never «أقدر أساعدك…»
+  r.data = withDraft(r.data, body.draft_intent);
   // the patient: the workspace list + the ARCHIVE files for this sentence (owner report 2026-12-08: «محمد عبدالعال» was in the archive
   // but not in the workspace list) — the same search gate as the booking screen, as the user; select-search folding on the server
   const snap = snapRes.data as Snapshot;
