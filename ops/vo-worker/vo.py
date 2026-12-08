@@ -7,7 +7,7 @@ Scripts only - never patient data.
 Database jobs (2026-11-22, migration 20261122100000_vo_jobs.sql): the reel task asks through the gateway (?op=vo_submit);
 with ~/vo-worker/.vo-worker-secret present (mode 600, = Edge secret VO_WORKER_SECRET) every tick leases them from the
 vo-worker edge function, writes them here as queue/db-<uuid>.json and reports them back: sent (voice + Message-ID),
-done (the mp3, base64) or fail. A database job with no mp3 30 minutes after it was taken is reported "timeout"
+done (the mp3, base64) or fail. A database job with no mp3 60 minutes after it was taken is reported "timeout"
 (the reel task has already fallen back to ElevenLabs by then). No secret file = folder jobs only, exactly as before.
 Suggested shots (owner 2026-11-22): Instinct also sends links to footage that fits the script. Every link in a reply on the
 job's thread (text or HTML, before, with or after the mp3, up to 2 hours after done) is kept in the job file ("clips") and,
@@ -20,7 +20,7 @@ from email.message import EmailMessage
 BASE = os.path.expanduser("~/vo-worker"); ADDR = "swnw.voiceover@gmail.com"; TO = "ryxq6r@mail.instinct.com"
 API = os.environ.get("VO_API", "https://api.swnwclinics.com/functions/v1/vo-worker")
 NOTIFY_API = os.environ.get("INSTINCT_NOTIFY_API", "https://api.swnwclinics.com/functions/v1/instinct-notify")
-DB_TIMEOUT = 30 * 60  # owner 2026-11-22: wait 30 min before the fallback
+DB_TIMEOUT = 60 * 60  # owner 2026-12-08: wait 60 min before the fallback (was 30 min, 2026-11-22)
 def log(*a): print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), *a, flush=True)
 def jobs(): return sorted(glob.glob(os.path.join(BASE, "queue", "*.json")))
 def save(p, j):
@@ -72,7 +72,7 @@ def pull_db():
                  "notes": dj.get("notes") or "", "taken_at": time.time()})
         log("db job", name)
 def report_db():
-    """Retry reports that did not reach the database, and time out database jobs with no mp3 after 30 minutes."""
+    """Retry reports that did not reach the database, and time out database jobs with no mp3 after 60 minutes."""
     if not secret(): return
     for p in jobs():
         j = json.load(open(p))
@@ -85,7 +85,7 @@ def report_db():
             r = api("sent", {"id": j["db_id"], "voice": j["voice"], "message_id": j["message_id"]})
             if r is not None: j["db_sent_reported"] = True; save(p, j)
         if time.time() - j.get("taken_at", time.time()) > DB_TIMEOUT:
-            r = api("fail", {"id": j["db_id"], "reason": "timeout", "error": "no mp3 from Instinct within 30 minutes"})
+            r = api("fail", {"id": j["db_id"], "reason": "timeout", "error": "no mp3 from Instinct within 60 minutes"})
             if r is not None: j["timeout"] = True; finish(p, j); log("db timeout", os.path.basename(p))
 
 # ---- «مساعد إنستنكت»: one-line e-mail per new staff question ----
