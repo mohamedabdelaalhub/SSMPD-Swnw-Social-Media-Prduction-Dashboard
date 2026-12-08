@@ -62,7 +62,7 @@ assert.equal(p.ready,false);assert(p.missing.includes('source'));assert(p.warnin
 // unknown doctor / unknown patient / not a booking
 p=P(ex({patient_name:'منى تجربة',doctor:'د. مش موجود',day:'بكرة',time:'13:00',source:'فيسبوك'}),snap,{},'me',now);assert(p.missing.includes('doctor'));assert.equal(p.ready,false);
 p=P(ex({patient_name:'حد مش موجود'}),snap,{},'me',now);assert.match(p.reply,/مالقيتش ملف/);
-p=P(ex({intent:'unknown'}),snap,{},'me',now);assert.match(p.reply,/حجز ميعاد، تحصيل فلوس، إلغاء حجز، أو تغيير ميعاد/);
+p=P(ex({intent:'unknown'}),snap,{},'me',now);assert.match(p.reply,/حجز ميعاد، تحصيل فلوس، إلغاء حجز، تغيير ميعاد، بلاغ غلطة، أو إلغاء خدمة/);
 
 // collection — amount from the invoice, said ≠ due warned, never more than due
 p=P(ex({intent:'collect',patient_name:'منى تجربة',amount_said:450,payment_method:'كاش'}),snap,{},'me',now);

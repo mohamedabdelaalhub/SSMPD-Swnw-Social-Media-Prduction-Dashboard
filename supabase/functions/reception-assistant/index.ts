@@ -33,11 +33,11 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, reason: "error", message: MESSAGES.error }, 405);
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ ok: false, reason: "error", message: "سجّل دخول الأول" }, 401);
-  let body: { workspace_id?: string; message?: string; pick?: { appointment_id?: string } };
+  let body: { workspace_id?: string; message?: string; pick?: { appointment_id?: string; order_id?: string } };
   try { body = await req.json(); } catch { return json({ ok: false, reason: "error", message: "طلب غير مفهوم" }, 400); }
   const ws = String(body.workspace_id || "");
   const message = String(body.message || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(ws) || message.length < 3 || message.length > 600) return json({ ok: false, reason: "error", message: "اكتب طلبك (حجز، تحصيل، إلغاء أو تغيير ميعاد)" }, 400);
+  if (!/^[0-9a-f-]{36}$/i.test(ws) || message.length < 3 || message.length > 600) return json({ ok: false, reason: "error", message: "اكتب طلبك (حجز، تحصيل، إلغاء، تغيير ميعاد، بلاغ غلطة، أو إلغاء خدمة)" }, 400);
 
   const user = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   // who am I (the open shift belongs to me) + today's cap, both as the user
@@ -55,9 +55,10 @@ Deno.serve(async (req) => {
   if (snapRes.error) return json({ ok: false, reason: "error", message: snapRes.error.message || "مالكش صلاحية المساحة دي" }, 403);
 
   const canRes = await user.rpc("clinic_reception_assistant", { p_workspace: ws, p_action: "can", p_payload: {} });
-  const can = (canRes.data as { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean }) || { book: false, collect: false };
+  const can = (canRes.data as { book: boolean; collect: boolean; cancel?: boolean; reschedule?: boolean; report?: boolean; void?: boolean }) || { book: false, collect: false };
   // a booking the member picked from the list («ده») — never from the model
   const pickId = body.pick && /^[0-9a-f-]{36}$/i.test(String(body.pick.appointment_id || "")) ? String(body.pick.appointment_id) : null;
+  const pickOrder = body.pick && /^[0-9a-f-]{36}$/i.test(String(body.pick.order_id || "")) ? String(body.pick.order_id) : null;
   const { text, map } = redactMessage(message);
   const service = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const record = async (row: UsageRow) => {
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return json({ ok: false, reason: "error", message: MESSAGES.error });
   try {
-    return json(propose({ ...r.data, appointment_id: pickId }, snapRes.data as Snapshot, map, String(meRes.data), now, can));
+    return json(propose({ ...r.data, appointment_id: pickId, order_id: pickOrder }, snapRes.data as Snapshot, map, String(meRes.data), now, can));
   } catch {
     return json({ ok: false, reason: "error", message: MESSAGES.error });
   }
