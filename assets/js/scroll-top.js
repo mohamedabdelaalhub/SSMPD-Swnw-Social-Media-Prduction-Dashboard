@@ -42,14 +42,14 @@
   }
   if (!document.querySelector('script[data-ssmpd-sono-ai]')) {
     var sonoAiScript = document.createElement('script');
-    sonoAiScript.src = 'assets/js/content/sono-ai-assist.js?v=h-0f1dd6ccc9d6';
+    sonoAiScript.src = 'assets/js/content/sono-ai-assist.js?v=h-e11884739e57';
     sonoAiScript.defer = true;
     sonoAiScript.setAttribute('data-ssmpd-sono-ai', 'script');
     document.body.appendChild(sonoAiScript);
   }
   if (!document.querySelector('script[data-ssmpd-ea]')) {
     var employeeScript = document.createElement('script');
-    employeeScript.src = 'assets/js/hr/employee-assistant.js?v=h-902bc459cdef';
+    employeeScript.src = 'assets/js/hr/employee-assistant.js?v=h-37bc9c758f64';
     employeeScript.defer = true;
     employeeScript.setAttribute('data-ssmpd-ea', 'script');
     document.body.appendChild(employeeScript);
