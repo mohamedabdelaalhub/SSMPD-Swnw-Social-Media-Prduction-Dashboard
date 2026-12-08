@@ -10,7 +10,7 @@
 >
 > **Why this file exists:** owner rule 2026-12-08 — «اي شات جديدة تاخد التعليمات من القديمة وتشوف ايه اللي فاضل مستني موافقتي ومخلصش، وايه اللي خلص عشان ما نعيدوش تاني، والشات اللي عملت حاجة تسلمها للشات اللي بعدها … بكل التفاصيل. واي تعليمة انا قلتها … تتنقل للشتات الجديدة.»
 >
-> Last updated 2026-12-08.
+> Last updated 2026-12-08 (successor «خبير التصميم والموبايل 2»).
 
 ## 0. Hard rules (copy them into any sub-chat)
 - **Every reply to the owner (Mohamed) is in Egyptian Arabic only, never English** (owner 2026-11-16). Code, commits, PRs and messages between chats may stay in English.
@@ -109,11 +109,16 @@ The full list is `docs/owner-decisions/01-look-and-use/*` (generated into `docs/
 | #1281 | d67555169 | Guides swipe reader |
 | #1284 | 0cad2c48d | Guides auto-read (owner order to remove «قريته ✓») |
 | #1286 | cb77323f1 | Mobile header B (`mobile-header-b.css`, health dot on 👤 + «تشخيص النظام» first in the menu) |
+| #1300 | 270ae5d2d | Phones: the page never grows sideways (`overflow-x:clip` ≤860) — merged after the handover |
 | #1297 | 3b54efe40 | Instinct voice 60-minute timeout + async wait (`vo_wait`, exit 75). The `vo.py` diff for the worker is in the PR |
 
 Other deliverables, not merged on the dashboard:
 - **Job ad:** branch `claude/job-ad-assets` @ `1b0ce85f0`, folder `job-ad-assets/`. Contains posts at 1350 and 1080, the cover, a 20 s silent reel and `caption.txt`. The brand music and outro could not be fetched here (proxy 403) and went to route 2.
-- **Zamzam MoU:** v6 PDF, 14 pages, BigVesta and Hiragino. The owner said «خلاص تمام كده مظبوط». The source HTML stayed in the old chat's scratchpad and is **not** in the repo.
+- **Zamzam MoU:** v6 PDF, 14 pages, BigVesta and Hiragino. The owner said «خلاص تمام كده مظبوط». The signatures were moved onto the page before in v6 and sent to the owner. No reply was recorded after that.
+  - **The source is LOST.** The old chat's container restarted and took `mou.html`, the v6 PDF and the fonts with it. No `.docx` was ever made (old chat confirmed 2026-12-08).
+  - If an edit is asked: ask the owner to upload the v6 PDF again; it was sent to him in the old chat.
+  - Then rebuild the HTML: A4, 14 pages; BigVesta for titles and body; Hiragino for digits and Latin text (no Tajawal); the official letterhead (skill `swnw-official-cover-letter`); signatures without a table, with room to sign, kept on the page before even if the text shrinks.
+  - Commit the source to a branch this time, so it is not lost again.
 - **Mockup branches (reference only, never merge):**
   - `claude/calm-social-base` @ c5f45b28
   - `claude/mobile-header-mockup` @ 2ad75b73
@@ -126,7 +131,6 @@ Other deliverables, not merged on the dashboard:
 ## 3. Waiting for the owner's approval (the exact words he needs to say in the main chat)
 | PR | Head | What | The owner says |
 |---|---|---|---|
-| #1300 | 270ae5d2d | Phones: the page never grows sideways (`html,body{overflow-x:clip}` ≤860). The cut header and titles were caused by any wide table, not by #1286 (same numbers before and after it) | «نزّل تصليح الموبايل اللي الصفحة ماتتوسعش للجنب (#1300)» |
 | #1303 | 70fc1cdbc | Toasts wait behind popups; one «شرح النموذج» in the popup header; popups are bottom sheets on ≤860; ✕ added to «اعتماد/رفض» | «نزّل تصليح طبقات الموبايل (#1303)» |
 | #1252 | 7bc9465fd | Auto-reply to messages per page + the «كلّمنا في الرسايل» template. Migration `20261207870000_social_agent_messages.sql` (md5 68f08202) | «نزّل الرد التلقائي على الرسايل (#1252)» |
 | #1304 | 895bd3853 | Reel QA guards: full-bleed cover, brand fonts only, no repeated segment, no overlap — stops the upload | «نزّل فحص الريلز قبل الرفع» (then main chat 8 edits the scheduled tasks itself) |
