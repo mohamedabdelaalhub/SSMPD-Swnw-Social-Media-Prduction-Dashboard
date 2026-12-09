@@ -38,7 +38,7 @@ assert(/مفيش لسه «مصروف شهري متكرر»/.test(text), 'the art
 assert(!/[٠-٩]/.test(JSON.stringify(A)), 'English digits only (rule 8)');
 // ── 2a. the guide source: titles = one per PDF page, publish command names the same slug / titles / finance roles ──
 const titles = JSON.parse(rd('scripts/guides/expenses.titles.json')), build = rd('docs/guides/expenses-guide-v2/build.cjs'), shots = rd('docs/guides/expenses-guide-v2/shots.cjs');
-assert.equal(titles.length, 30, 'one title per PDF page (v2: a phone screen on every page)'); assert.deepEqual(titles.slice(0, 2), ['الغلاف', 'المحتوى']);
+assert.equal(titles.length, 31, 'one title per PDF page (v2: a phone screen on every page)'); assert.deepEqual(titles.slice(0, 2), ['الغلاف', 'المحتوى']);
 assert(titles.includes('«طلب صرف مرتب»') && titles.includes('المصروفات الثابتة — «طلبات الصرف»') && titles.includes('«⋯» — طلب صرف وإجراءات سريعة'));
 // v2 (owner 2026-12-09 «اي دليل يبقى فيه شاشة الموبايل»): every page of the guide has a real phone screenshot with numbered call-outs
 assert.equal((build.match(/^page\(/gm) || []).length, titles.length - 2, 'one screen per page after the cover and the contents');
