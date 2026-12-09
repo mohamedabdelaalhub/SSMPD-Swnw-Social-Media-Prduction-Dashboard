@@ -1,3 +1,6 @@
+-- OWNER EXCEPTION (2026-12-09, main chat, verbatim): «موافق على الاستثناء» — step 5's platform-offset posting (Dr 2111 / Cr 2112 3,855
+-- with clinic_finance.post, no maker-checker) is approved ONE TIME for this lenos invoice only. It is not a general path: any other
+-- supplier settlement goes through the reviewed supplier-payment / manual-journal screens.
 -- Ops 2026-12-09 — «lenos» beauty consumables invoice (owner decisions: docs/owner-decisions/02-work-and-accounts/2026-12-09-beauty-supplies-lenos.md,
 -- «انت اللي هتسجل يا باشا»). APPLY — run ONCE, after the dry-run (supabase/ops/20261209_lenos_beauty_supplies_dry_run.sql) came back all_ok.
 -- Data only, no schema change. One transaction, same RPCs as the screens, as the owner's super-admin account:
@@ -6,7 +9,12 @@
 --   3. «فاتورة مورد مباشرة» LENOS-20261206 dated 06/12/2026, 1 pack each = 3,855 into «رئيسي مستلزمات»
 --                                                                      public.inventory_direct_invoice('save',…)  → Dr 1131 / Cr 2111
 --      GEL CARBOXY 2 at 0 as on the invoice, note «سعره الطبيعي 500» (inventory_audit_events on the receipt and the item).
---   4. paid in cash outside the drawers from the November platform money held by Shorouk (before «عهدة المنصات» 07/12):
+--   4. FINISHED (owner 2026-12-09 «ما قالت مفيش يا سيدي»): all 10 used inside services, none billed to patients — each item's 250 ml
+--      is issued as service consumption in Dr. Khuloud's name, the same path as the card's «خلص» (issue movement → the existing usage
+--      trigger posts Dr 5123 / Cr 1131 at cost; GEL CARBOXY 2 cost 0 posts nothing). Every balance ends at 0. Note «خلصت جوه الخدمات —
+--      تأكيد المالك 09/12». No purchase request / low_stock alert: the card migration's auto trigger (when applied) is suppressed with its
+--      own transaction setting beauty_supplies.reporting = on, and the script fails if any request / alert for these items appears.
+--   5. paid in cash outside the drawers from the November platform money held by Shorouk (before «عهدة المنصات» 07/12):
 --      Dr 2111 مستحقات الموردين / Cr 2112 مستحقات منصات الحجز 3,855 (the center still owes the platforms; settled later), plus the
 --      matching supplier detail (−3,855) so the supplier statement is 0. No drawer, shift, bank or expense account.
 -- Guards: refuses if the supplier (phone or name), an invoice of this supplier with this reference / date + total, or any of the
@@ -39,7 +47,8 @@ declare
     {"name":"محلول نضارة","price":150},
     {"name":"مون لايت","price":230},
     {"name":"ميزو هير البوستر","price":1000}]';
-  uid uuid; sup uuid; item uuid; l jsonb; inv_lines jsonb := '[]'; r jsonb; rcpt uuid; e uuid; s numeric;
+  dr_admin  constant uuid := '350078a9-50c6-48cf-878b-b7bbc8d4f979';   -- د. خلود شلتوت (sono_doctor) — the sessions' doctor
+  uid uuid; sup uuid; item uuid; l jsonb; inv_lines jsonb := '[]'; r jsonb; rcpt uuid; e uuid; s numeric; dr_uid uuid; a record; n int; used numeric := 0;
 begin
   -- ------------------------------------------------------------------ guards (never record twice)
   if exists (select 1 from clinic_finance.supplier_receipts sr join public.inventory_suppliers s2 on s2.id = sr.supplier_id
@@ -101,7 +110,39 @@ begin
     select x.id, 'invoice_line_note', rec_admin, 'فاتورة ' || inv_ref || ': GEL CARBOXY 2 بسعر 0 زي الفاتورة — سعره الطبيعي 500'
       from (select rcpt as id union all select id from public.inventory_items where name = 'GEL CARBOXY 2' and category = cat) x;
 
-  -- 4) settlement — paid in cash OUTSIDE the drawers from the November platform money Shorouk held before «عهدة المنصات» (07/12).
+  -- 4) owner 2026-12-09 «ما قالت مفيش يا سيدي»: the 10 items are FINISHED — all used inside services, none billed to patients.
+  --    Each item's full 250 ml is issued as service consumption, exactly like the card's «خلص» (public.beauty_supplies_report
+  --    'empty'): «issue» movements FEFO from the store, in Dr. Khuloud's name → the existing usage trigger posts Dr 5123 / Cr 1131
+  --    at cost (GEL CARBOXY 2 cost 0 → nothing). Balances end at 0.
+  --    No purchase request / low_stock alert: the card migration's auto trigger (if already applied) is suppressed with the same
+  --    transaction setting it uses itself (beauty_supplies.reporting = on), and step 4b fails if any request / alert appeared anyway.
+  select user_id into dr_uid from public.admins where id = dr_admin and active;
+  if dr_uid is null then raise exception 'حساب د. خلود مش نشط أو من غير تسجيل دخول'; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', dr_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', dr_uid::text, true);
+  perform set_config('beauty_supplies.reporting', 'on', true);
+  for l in select value from jsonb_array_elements(lines_def) loop
+    select id into item from public.inventory_items where name = l->>'name' and category = cat;
+    for a in select * from public.inventory_allocate_at(central, item, 250, true, null) loop
+      insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, note, created_by)
+        values (item, central, a.lot_id, 'issue', -a.qty, a.unit_cost, 'خامات التجميل — خلصت جوه الخدمات — تأكيد المالك 09/12', dr_admin);
+      used := used + a.qty;
+    end loop;
+    if public.inventory_on_hand(item) <> 0 then raise exception 'رصيد «%» مش صفر بعد الاستهلاك', l->>'name'; end if;
+  end loop;
+  perform set_config('beauty_supplies.reporting', '', true);
+  if used <> 2500 then raise exception 'الاستهلاك % مش 2500 ml', used; end if;
+  -- 4b) nothing but the invoice's own (completed) purchase order, and no alert
+  select count(*) into n from public.inventory_requests rq join public.inventory_request_lines rl on rl.request_id = rq.id
+    join public.inventory_items ii on ii.id = rl.item_id
+   where ii.category = cat and rq.id <> (r->>'order_id')::uuid;
+  if n > 0 then raise exception 'اتعمل % طلب شراء لخامات التجميل — مش مفروض', n; end if;
+  select count(*) into n from public.inventory_alerts al join public.inventory_items ii on ii.id = al.item_id where ii.category = cat;
+  if n > 0 then raise exception 'اتعمل % تنبيه مخزن لخامات التجميل — مش مفروض', n; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+
+  -- 5) settlement — paid in cash OUTSIDE the drawers from the November platform money Shorouk held before «عهدة المنصات» (07/12).
   --    The center still owes the platforms this amount: Dr 2111 مستحقات الموردين / Cr 2112 مستحقات منصات الحجز = 3,855.
   --    No drawer, shift, bank or expense line. The supplier detail gets the matching −3,855 so its statement reads 0.
   --    (The manual journal refuses 2111 «الحساب التشغيلي يُصحح من قسمه» and supplier payment only credits 1111 / 1112, so this owner-

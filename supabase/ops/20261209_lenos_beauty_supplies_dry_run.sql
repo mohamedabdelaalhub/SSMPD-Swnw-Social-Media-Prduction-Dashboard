@@ -7,7 +7,12 @@
 --   3. «فاتورة مورد مباشرة» LENOS-20261206 dated 06/12/2026, 1 pack each = 3,855 into «رئيسي مستلزمات»
 --                                                                      public.inventory_direct_invoice('save',…)  → Dr 1131 / Cr 2111
 --      GEL CARBOXY 2 at 0 as on the invoice, note «سعره الطبيعي 500» (inventory_audit_events on the receipt and the item).
---   4. paid in cash outside the drawers from the November platform money held by Shorouk (before «عهدة المنصات» 07/12):
+--   4. FINISHED (owner 2026-12-09 «ما قالت مفيش يا سيدي»): all 10 used inside services, none billed to patients — each item's 250 ml
+--      is issued as service consumption in Dr. Khuloud's name, the same path as the card's «خلص» (issue movement → the existing usage
+--      trigger posts Dr 5123 / Cr 1131 at cost; GEL CARBOXY 2 cost 0 posts nothing). Every balance ends at 0. Note «خلصت جوه الخدمات —
+--      تأكيد المالك 09/12». No purchase request / low_stock alert: the card migration's auto trigger (when applied) is suppressed with its
+--      own transaction setting beauty_supplies.reporting = on, and the script fails if any request / alert for these items appears.
+--   5. paid in cash outside the drawers from the November platform money held by Shorouk (before «عهدة المنصات» 07/12):
 --      Dr 2111 مستحقات الموردين / Cr 2112 مستحقات منصات الحجز 3,855 (the center still owes the platforms; settled later), plus the
 --      matching supplier detail (−3,855) so the supplier statement is 0. No drawer, shift, bank or expense account.
 -- Guards: refuses if the supplier (phone or name), an invoice of this supplier with this reference / date + total, or any of the
@@ -40,7 +45,8 @@ declare
     {"name":"محلول نضارة","price":150},
     {"name":"مون لايت","price":230},
     {"name":"ميزو هير البوستر","price":1000}]';
-  uid uuid; sup uuid; item uuid; l jsonb; inv_lines jsonb := '[]'; r jsonb; rcpt uuid; e uuid; s numeric;
+  dr_admin  constant uuid := '350078a9-50c6-48cf-878b-b7bbc8d4f979';   -- د. خلود شلتوت (sono_doctor) — the sessions' doctor
+  uid uuid; sup uuid; item uuid; l jsonb; inv_lines jsonb := '[]'; r jsonb; rcpt uuid; e uuid; s numeric; dr_uid uuid; a record; n int; used numeric := 0;
 begin
   -- ------------------------------------------------------------------ guards (never record twice)
   if exists (select 1 from clinic_finance.supplier_receipts sr join public.inventory_suppliers s2 on s2.id = sr.supplier_id
@@ -102,7 +108,39 @@ begin
     select x.id, 'invoice_line_note', rec_admin, 'فاتورة ' || inv_ref || ': GEL CARBOXY 2 بسعر 0 زي الفاتورة — سعره الطبيعي 500'
       from (select rcpt as id union all select id from public.inventory_items where name = 'GEL CARBOXY 2' and category = cat) x;
 
-  -- 4) settlement — paid in cash OUTSIDE the drawers from the November platform money Shorouk held before «عهدة المنصات» (07/12).
+  -- 4) owner 2026-12-09 «ما قالت مفيش يا سيدي»: the 10 items are FINISHED — all used inside services, none billed to patients.
+  --    Each item's full 250 ml is issued as service consumption, exactly like the card's «خلص» (public.beauty_supplies_report
+  --    'empty'): «issue» movements FEFO from the store, in Dr. Khuloud's name → the existing usage trigger posts Dr 5123 / Cr 1131
+  --    at cost (GEL CARBOXY 2 cost 0 → nothing). Balances end at 0.
+  --    No purchase request / low_stock alert: the card migration's auto trigger (if already applied) is suppressed with the same
+  --    transaction setting it uses itself (beauty_supplies.reporting = on), and step 4b fails if any request / alert appeared anyway.
+  select user_id into dr_uid from public.admins where id = dr_admin and active;
+  if dr_uid is null then raise exception 'حساب د. خلود مش نشط أو من غير تسجيل دخول'; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', dr_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', dr_uid::text, true);
+  perform set_config('beauty_supplies.reporting', 'on', true);
+  for l in select value from jsonb_array_elements(lines_def) loop
+    select id into item from public.inventory_items where name = l->>'name' and category = cat;
+    for a in select * from public.inventory_allocate_at(central, item, 250, true, null) loop
+      insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, note, created_by)
+        values (item, central, a.lot_id, 'issue', -a.qty, a.unit_cost, 'خامات التجميل — خلصت جوه الخدمات — تأكيد المالك 09/12', dr_admin);
+      used := used + a.qty;
+    end loop;
+    if public.inventory_on_hand(item) <> 0 then raise exception 'رصيد «%» مش صفر بعد الاستهلاك', l->>'name'; end if;
+  end loop;
+  perform set_config('beauty_supplies.reporting', '', true);
+  if used <> 2500 then raise exception 'الاستهلاك % مش 2500 ml', used; end if;
+  -- 4b) nothing but the invoice's own (completed) purchase order, and no alert
+  select count(*) into n from public.inventory_requests rq join public.inventory_request_lines rl on rl.request_id = rq.id
+    join public.inventory_items ii on ii.id = rl.item_id
+   where ii.category = cat and rq.id <> (r->>'order_id')::uuid;
+  if n > 0 then raise exception 'اتعمل % طلب شراء لخامات التجميل — مش مفروض', n; end if;
+  select count(*) into n from public.inventory_alerts al join public.inventory_items ii on ii.id = al.item_id where ii.category = cat;
+  if n > 0 then raise exception 'اتعمل % تنبيه مخزن لخامات التجميل — مش مفروض', n; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+
+  -- 5) settlement — paid in cash OUTSIDE the drawers from the November platform money Shorouk held before «عهدة المنصات» (07/12).
   --    The center still owes the platforms this amount: Dr 2111 مستحقات الموردين / Cr 2112 مستحقات منصات الحجز = 3,855.
   --    No drawer, shift, bank or expense line. The supplier detail gets the matching −3,855 so its statement reads 0.
   --    (The manual journal refuses 2111 «الحساب التشغيلي يُصحح من قسمه» and supplier payment only credits 1111 / 1112, so this owner-
@@ -128,7 +166,7 @@ create temp table bsl_verify(n int, step text, ok boolean, detail text) on commi
 do $v$
 declare
   cat constant text := 'خامات التجميل';
-  sup uuid; rcpt clinic_finance.supplier_receipts%rowtype; ents uuid[]; n int; x numeric; y numeric; t text;
+  sup uuid; rcpt clinic_finance.supplier_receipts%rowtype; ents uuid[]; n int; m_alerts int; x numeric; y numeric; t text;
 begin
   select id into sup from public.inventory_suppliers where name = 'lenos' and phone = '01010233660' and active;
   insert into bsl_verify values (1, 'المورد lenos اتعمل (01010233660)', sup is not null, coalesce(sup::text, 'مش موجود'));
@@ -139,8 +177,8 @@ begin
   insert into bsl_verify values (2, '10 أصناف: ml · 250 في العبوة · حد أدنى 50 · مش على المريض', n = 10, n || ' صنف');
 
   select count(*) into n from public.inventory_items i where i.category = cat
-     and public.inventory_location_balance('00000000-0000-4000-8000-000000000001', i.id) = 250 and public.inventory_on_hand(i.id) = 250;
-  insert into bsl_verify values (3, 'المخزن +250 ml لكل صنف (رئيسي مستلزمات)', n = 10, n || ' صنف رصيده 250');
+     and (select sum(m.quantity_delta) from public.inventory_movements m where m.item_id = i.id and m.movement_type = 'receipt') = 250;
+  insert into bsl_verify values (3, 'المخزن +250 ml لكل صنف من الفاتورة (رئيسي مستلزمات)', n = 10, n || ' صنف استلم 250');
 
   select * into rcpt from clinic_finance.supplier_receipts where supplier_id = sup and reference = 'LENOS-20261206';
   insert into bsl_verify values (4, 'الفاتورة 3,855 بتاريخ 06/12/2026', rcpt.invoice_total = 3855 and rcpt.invoice_date = '2026-12-06',
@@ -154,26 +192,49 @@ begin
 
   select array_agg(e.id) into ents from clinic_finance.entries e
    where (e.source = 'inventory_purchase' and e.source_id in (select m.id from public.inventory_movements m where m.reference_type = 'purchase' and m.reference_id = rcpt.order_id))
-      or (e.source = 'supplier_platform_offset' and e.source_id = rcpt.id);
+      or (e.source = 'supplier_platform_offset' and e.source_id = rcpt.id)
+      or (e.source = 'inventory_usage' and e.source_id in (select m.id from public.inventory_movements m join public.inventory_items i on i.id = m.item_id
+                                                             where i.category = cat and m.movement_type = 'issue'));
   select coalesce(sum(debit), 0), coalesce(sum(credit), 0) into x, y from clinic_finance.lines where entry_id = any(ents);
   select count(*) into n from (select entry_id from clinic_finance.lines where entry_id = any(ents) group by 1 having sum(debit) <> sum(credit)) z;
-  insert into bsl_verify values (6, 'القيود متوازنة (مدين = دائن)', x = y and x = 7710 and n = 0 and cardinality(ents) = 10,
+  insert into bsl_verify values (6, 'القيود متوازنة (مدين = دائن)', x = y and x = 11565 and n = 0 and cardinality(ents) = 19,
     cardinality(ents) || ' قيد · مدين ' || x || ' · دائن ' || y);
 
   select string_agg(distinct l.account, ',' order by l.account) into t from clinic_finance.lines l where l.entry_id = any(ents);
   select count(*) into n from clinic_finance.entries where id = any(ents) and shift_id is not null;
-  insert into bsl_verify values (7, 'مفيش أي خزنة / وردية / كاش اتلمس', t = '1131,2111,2112' and n = 0, 'الحسابات: ' || t || ' · قيود على وردية: ' || n);
+  insert into bsl_verify values (7, 'مفيش أي خزنة / وردية / كاش / بنك اتلمس', t = '1131,2111,2112,5123' and n = 0, 'الحسابات: ' || t || ' · قيود على وردية: ' || n);
 
   select coalesce(sum(l.credit) - sum(l.debit), 0) into x from clinic_finance.lines l where l.entry_id = any(ents) and l.account = '2112';
   insert into bsl_verify values (8, 'مستحقات منصات الحجز 2112 دائن 3,855', x = 3855, x::text);
 
   select coalesce(sum(l.credit) - sum(l.debit), 0) into x from clinic_finance.lines l where l.entry_id = any(ents) and l.account = '1131';
   select coalesce(sum(l.credit) - sum(l.debit), 0) into y from clinic_finance.lines l where l.entry_id = any(ents) and l.account = '2111';
-  insert into bsl_verify values (9, 'المخزون 1131 مدين 3,855 · المورد 2111 صافي صفر · رصيد المورد صفر', x = -3855 and y = 0 and clinic_finance.supplier_balance(sup) = 0,
+  insert into bsl_verify values (9, 'المخزون 1131 صافي صفر (فاتورة 3,855 − استهلاك 3,855) · المورد 2111 صافي صفر · رصيد المورد صفر', x = 0 and y = 0 and clinic_finance.supplier_balance(sup) = 0,
     '1131: ' || (-x) || ' · 2111: ' || y || ' · رصيد المورد: ' || clinic_finance.supplier_balance(sup));
 
   select count(*) into n from clinic_finance.supplier_receipts sr where sr.supplier_id = sup;
   insert into bsl_verify values (10, 'فاتورة واحدة بس للمورد', n = 1, n::text);
+
+  select count(*) into n from public.inventory_items i where i.category = cat and public.inventory_on_hand(i.id) = 0
+     and exists (select 1 from public.inventory_movements m where m.item_id = i.id and m.movement_type = 'issue'
+                  and m.created_by = '350078a9-50c6-48cf-878b-b7bbc8d4f979' and m.note like '%خلصت جوه الخدمات — تأكيد المالك 09/12%');
+  insert into bsl_verify values (11, 'الـ10 أصناف رصيدهم صفر — خلصت جوه الخدمات باسم د. خلود', n = 10, n || ' صنف');
+
+  select coalesce(sum(l.debit) - sum(l.credit), 0) into x from clinic_finance.lines l where l.entry_id = any(ents) and l.account = '5123';
+  insert into bsl_verify values (12, 'استهلاك المستلزمات 5123 زاد 3,855', x = 3855, x::text);
+
+  select count(*) into n from clinic_finance.lines l where l.entry_id = any(ents) and l.account in ('1111','1112','1113','1114','1115','1116','1117','1118','1119','0102010202');
+  insert into bsl_verify values (13, 'مفيش سطر خزنة / كاش / بنك / محفظة / عهدة', n = 0, n::text);
+
+  select count(*) into n from public.inventory_requests rq join public.inventory_request_lines rl on rl.request_id = rq.id
+    join public.inventory_items ii on ii.id = rl.item_id where ii.category = cat and rq.id <> rcpt.order_id;
+  select count(*) into m_alerts from public.inventory_alerts al join public.inventory_items ii on ii.id = al.item_id where ii.category = cat;
+  insert into bsl_verify values (14, 'مفيش طلب شراء ولا تنبيه مخزن اتعمل', n = 0 and m_alerts = 0, 'طلبات ' || n || ' · تنبيهات ' || m_alerts);
+
+  select count(*) into n from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id
+   where e.source = 'supplier_platform_offset' and e.source_id = rcpt.id
+     and ((l.account = '2111' and l.debit = 3855) or (l.account = '2112' and l.credit = 3855));
+  insert into bsl_verify values (15, 'التسوية مدين 2111 / دائن 2112 = 3,855 زي ما هي', n = 2, n || ' سطر');
 end $v$;
 select n, step, ok, detail from bsl_verify order by n;
 select bool_and(ok) as all_ok from bsl_verify;
