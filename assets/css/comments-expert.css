@@ -547,3 +547,7 @@
 .cm-ao .cm-ao-log{margin:0;padding:0 18px 0 0;font-size:12.5px;line-height:1.8;max-height:200px;overflow:auto}
 .cm-ao .cm-ao-seg .btn[aria-pressed="true"]{background:var(--c-primary,#0F369D);border-color:var(--c-primary,#0F369D);color:#fff}
 .cm-ao .cm-ao-seg .btn[aria-pressed="true"]::before{content:"✓ "}
+/* 2026-12-07: ready-line chip «💬 كلّمنا في الرسايل» above the reply box (comments only) */
+:is(#view-container,body) .cm-shell .cm-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0}
+:is(#view-container,body) .cm-shell .cm-dm-line{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--calm-line,#E9ECF1);border-radius:999px;background:#fff;color:var(--calm-ink-2,#4A5261);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+:is(#view-container,body) .cm-shell .cm-dm-line:hover{background:var(--calm-blue-tint,#EEF2FB);color:var(--calm-blue,#0F369D)}
