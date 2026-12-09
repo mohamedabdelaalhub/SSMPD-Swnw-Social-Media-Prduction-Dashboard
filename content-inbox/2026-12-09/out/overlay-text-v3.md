@@ -13,4 +13,4 @@
 - The old end card (7.08–10.08 s) is NOT shown: the patient shot (6.04–7.07 s) is slowed to 4.03 s with motion interpolation so it covers the rest of the speech.
 - No diacritics on screen.
 - reel_qa.py --brand dina → PASS (cover, Tajawal only, layout, first frame, timing/loops). The contact sheet is `qa-contact-sheet-v3.png`.
-- The cover is unchanged: `reel-cover.png`.
+- Cover: `reel-cover-v3.png` on the kit cover_template.png — «عيادة د. **دينا حسني** / للمخ والأعصاب والعمود الفقري» (reel_qa cover check PASS).
