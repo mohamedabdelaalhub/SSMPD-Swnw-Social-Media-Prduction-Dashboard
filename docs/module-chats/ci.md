@@ -52,6 +52,8 @@
 | #1259 | df956d7e | Flaky `test/schedule-views`: wait for the schedule save and its log. Failing test logs now show the ❌ / FAIL lines first |
 | #1268 | 9d5fcf31 | Flaky `test_digital_team_uploads`: an over-limit body can be refused with a reset; the server must still serve afterwards |
 | #1269 | 1be28920 | `package-session-count-sql` was red 22:00–24:00 UTC (agreement `ago(1)` vs UTC `current_date`); now `ago(2)` |
+| #1307 | 367db43c | Shallow CI clone: the edge commit (no parent) was blamed for `index.html`, so a merge that added a script/style file just before Stamp looked like «no longer loaded» (red #1305). The shallow-edge commit is never the baseline; `tests.yml` fetches 30 commits |
+| (this PR) | — | Flaky `comments-expert-ui`: red 00:00–00:02 (browser local time) — «آخر سحب» was 2 min ago = yesterday. The page clock is fixed at local noon |
 
 Also measured and fixed in #1242: `tests/digital-team-server.cjs` python timeout raised from 30 s to 150 s.
 
