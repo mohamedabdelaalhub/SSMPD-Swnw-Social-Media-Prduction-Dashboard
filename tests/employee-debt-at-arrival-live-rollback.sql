@@ -226,22 +226,30 @@ do $t$
 declare ws uuid; rec_uid uuid; rec_id uuid; fm_uid uuid; vis record; o jsonb; r jsonb; r2 jsonb; b jsonb; dd jsonb; err text; tok uuid := gen_random_uuid();
   pay0 int; alloc0 int; jr0 int;
 begin
-  select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
-  select xr_a.user_id, xr_a.id into rec_uid, rec_id from public.admins xr_a
-   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
-     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
-                       and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-   order by xr_a.created_at, xr_a.id limit 1;
-  select a.user_id into fm_uid from public.admins a where a.active and a.user_id is not null and a.role = 'financial_manager' and a.id <> rec_id order by a.created_at limit 1;
-  if ws is null or rec_uid is null then raise exception 'dry-run: no live workspace or plain reception account'; end if;
-  select v.id, v.visit_no, v.appointment_id into vis from clinic_reception.visits v
-   where v.workspace_id = ws and v.status = 'open'
+  -- the visit first (any live workspace), then a PLAIN reception account that really has 'collect' on THAT workspace
+  select v.id, v.visit_no, v.appointment_id, v.workspace_id into vis from clinic_reception.visits v
+    join clinic_reception.workspaces w on w.id = v.workspace_id and w.mode = 'live'
+   where v.status = 'open'
      and not exists (select 1 from clinic_reception.invoices i where i.visit_id = v.id and i.kind = 'service')
      and not exists (select 1 from clinic_reception.appointments a where a.id = v.appointment_id and a.package_id is not null)
      and exists (select 1 from clinic_reception.staff_for_patient(v.patient_id, (now() at time zone 'Africa/Cairo')::date))
      and clinic_reception.visit_to_collect(v.id) > 0
    order by (v.visit_no::text = '445') desc, v.opened_at desc limit 1;
   if vis.id is null then raise exception 'dry-run: no open, not executed visit of an employee / relative with an amount on live right now'; end if;
+  ws := vis.workspace_id;
+  for rec_uid, rec_id in
+    select xr_a.user_id, xr_a.id from public.admins xr_a
+     where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+       and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
+                         and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+     order by xr_a.created_at, xr_a.id
+  loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', rec_uid::text, true);
+    begin perform clinic_reception.access(ws, 'collect'); exit; exception when others then rec_uid := null; rec_id := null; end;
+  end loop;
+  select a.user_id into fm_uid from public.admins a where a.active and a.user_id is not null and a.role = 'financial_manager' and a.id is distinct from rec_id order by a.created_at limit 1;
+  if rec_uid is null then raise exception 'dry-run: no plain reception account with collect access on the visit workspace'; end if;
   select count(*) into pay0 from clinic_reception.payments;
   select count(*) into alloc0 from clinic_reception.allocations a join clinic_reception.invoices i on i.id = a.invoice_id where i.visit_id = vis.id;
   select count(*) into jr0 from clinic_reception.journal where source like 'employee_debt%';
