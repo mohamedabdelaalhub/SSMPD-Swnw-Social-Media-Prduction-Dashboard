@@ -131,13 +131,13 @@
   function fail(W, e) { var er = W.body.querySelector('[data-cr-err]'); er.hidden = false; er.textContent = (e && e.message) || 'حصل خطأ'; }
 
   /* screen 3: the correction */
-  function edit(box, r, done) {
+  function edit(box, r) {
     if (!r) return;
     var W = win('تعديل: ' + (KIND[r.kind] || r.kind), (r.patient || '') + ' · ' + visitLine(r));
     W.body.innerHTML = '<p class="cr-note">بيجيب فلوس الزيارة…</p>';
-    rpc('context', { id: r.id }).then(function (c) { paintEdit(box, W, r, c, done); }, function (e) { W.body.innerHTML = foot(''); fail(W, e); W.body.querySelector('[data-cr-cancel]').onclick = W.close; });
+    rpc('context', { id: r.id }).then(function (c) { paintEdit(box, W, r, c); }, function (e) { W.body.innerHTML = foot(''); fail(W, e); W.body.querySelector('[data-cr-cancel]').onclick = W.close; });
   }
-  function paintEdit(box, W, r, c, done) {
+  function paintEdit(box, W, r, c) {
     var inv = c.invoices || [], rc = c.receipts || [], fix = SUGGEST[r.kind] || null, imp = null, seq = 0;
     W.body.innerHTML = '<p class="cr-desc"><b>البلاغ:</b> ' + esc(r.description) + '</p>' +
       (num(c.age_days) > 30 ? '<p class="cr-warn" data-cr-old>الزيارة دي من ' + esc(c.age_days) + ' يوم (أكتر من 30) — التعديل هيروح للمالك يعتمده.</p>' : '') +
@@ -211,9 +211,7 @@
     send.onclick = function () {
       if (!ready()) return; send.disabled = true;
       rpc('prepare', payload(), uuid()).then(function (x) {
-        toast(x && x.needs_owner ? 'اتبعت — مستني اعتماد المالك' : 'اتبعت للاعتماد ✓'); W.close();
-        if (box) { state.group = 'pending'; load(box); }
-        if (typeof done === 'function') done(x);
+        toast(x && x.needs_owner ? 'اتبعت — مستني اعتماد المالك' : 'اتبعت للاعتماد ✓'); W.close(); state.group = 'pending'; load(box);
       }, function (e) { fail(W, e); send.disabled = false; });
     };
     paintFields();
@@ -257,7 +255,5 @@
   function fill() { d.querySelectorAll('[data-corrections]:not([data-ready])').forEach(function (b) { b.setAttribute('data-ready', ''); load(b); }); }
   function panel(tab, dd, h) { if (tab !== 'corrections') return prior.panel(tab, dd, h); setTimeout(fill, 0); return '<div data-corrections><p class="fc-empty">جاري التحميل…</p></div>'; }
   w.SSMPDFinanceControls = Object.assign({}, prior, { panel: panel });
-  /* opened from outside the accounts screen (the orange approvals bar, mig 20261209300000): the same «تعديل» window, no list to reload */
-  function openReport(r, done) { edit(null, r, done); }
-  w.SSMPDFinanceCorrections = { load: load, html: html, impactHtml: impactHtml, openReport: openReport, _state: state };
+  w.SSMPDFinanceCorrections = { load: load, html: html, impactHtml: impactHtml, _state: state };
 })(window, document);

@@ -6,8 +6,8 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const ts = require('typescript');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ecg-'));
-require('./helpers/esbuild.cjs')(['supabase/functions/_shared/ec-gmail.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${dir}/g.cjs`], { stdio: 'inherit' });
-require('./helpers/esbuild.cjs')(['supabase/functions/_shared/llm.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${dir}/l.cjs`], { stdio: 'inherit' });
+execFileSync('npx', ['-y', 'esbuild', 'supabase/functions/_shared/ec-gmail.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${dir}/g.cjs`], { stdio: 'inherit' });
+execFileSync('npx', ['-y', 'esbuild', 'supabase/functions/_shared/llm.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${dir}/l.cjs`], { stdio: 'inherit' });
 const G = require(dir + '/g.cjs'), L = require(dir + '/l.cjs');
 (async () => {
   const q = G.senderQuery({ senders: ['facebookmail.com', 'payments-noreply@google.com', 'bad"; rm'], read_after: '2026-11-01T00:00:00Z', last_sync_at: null });

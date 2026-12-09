@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bd-"));
-const b = (src, name) => { const out = path.join(dir, name + ".cjs"); require('./helpers/esbuild.cjs')([src, "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" }); return require(out); };
+const b = (src, name) => { const out = path.join(dir, name + ".cjs"); execFileSync("npx", ["-y", "esbuild", src, "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" }); return require(out); };
 const pool = b("supabase/functions/meta-comments/pool.ts", "pool"), fb = b("supabase/functions/meta-comments/fb-comments.ts", "fb");
 (async () => {
   // mapPool: order kept, never more than `limit` in flight, really parallel

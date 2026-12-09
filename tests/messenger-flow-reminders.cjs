@@ -5,7 +5,7 @@ const fs = require("node:fs"), path = require("node:path"), os = require("node:o
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mfr-"));
 const out = path.join(dir, "messages.cjs"), stub = path.join(dir, "supabase-stub.cjs");
 fs.writeFileSync(stub, "exports.createClient = () => ({});");
-require('./helpers/esbuild.cjs')(["supabase/functions/meta-comments/messages.ts", "--bundle", "--platform=node", "--external:npm:*", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
+execFileSync("npx", ["-y", "esbuild", "supabase/functions/meta-comments/messages.ts", "--bundle", "--platform=node", "--external:npm:*", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
 const Module = require("node:module"), orig = Module._resolveFilename;
 Module._resolveFilename = function (req, ...rest) { return String(req).startsWith("npm:") ? stub : orig.call(this, req, ...rest); };
 globalThis.Deno = { env: { get: () => undefined } };
