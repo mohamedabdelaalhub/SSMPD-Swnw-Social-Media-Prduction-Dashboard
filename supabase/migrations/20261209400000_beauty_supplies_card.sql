@@ -9,7 +9,8 @@
 --                 movement).
 --   Never twice: while an open low_stock alert / open purchase request for the item exists, nothing new is created.
 --   Notices (only when a new request is created): the existing 🔔 bell (public.personal_home_inbox, same merge pattern as
---   20261205430000) of every active general manager (Shorouk) / financial manager / accountant by PRIMARY role.
+--   20261205430000), wrapped ON TOP of the current chain — runs after 20261209200000 «تنبيه النظام» (#1315), whose
+--   system-alert merge stays below and keeps working — of every active general manager (Shorouk) / financial manager / accountant by PRIMARY role.
 -- Who may report: an admin listed in public.beauty_supply_doctors (seeded: Dr. Khuloud Shaltout 350078a9…), or inventory staff
 -- (inventory_is_manager / manager of the central store). Nothing else: no price, invoice, payment, treasury or permission change,
 -- no new financial right (the request is «pending» and goes through the normal inventory review and «فاتورة مورد»).

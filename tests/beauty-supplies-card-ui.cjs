@@ -1,4 +1,4 @@
-// «خامات التجميل» in the browser (Playwright, real personal-home.js + beauty-supplies-card.js + Swnw Calm CSS, RPCs mocked like
+// «خامات التجميل» in the browser (Playwright, real personal-home.js + inventory-beauty-supplies.js + Swnw Calm CSS, RPCs mocked like
 // public.beauty_supplies_card / beauty_supplies_report of 20261209400000 — the real ones are proven in beauty-supplies-card-sql.cjs
 // and the live dry-run tests/beauty-supplies-card-live-rollback.sql). At 1280 and 390, as Dr. Khuloud (sono_doctor): the card is on
 // her home, «قرب يخلص» and «خلص» (window with ✕, then «أيوه خلص») call the right RPC and the card refreshes; no sideways scroll, English
@@ -22,8 +22,8 @@ window.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a]);const dr=SSMPDAuth.cu
  if(n==='operations_home_snapshot'||n==='personal_home_snapshot')return {data:{generated_at:new Date().toISOString(),tasks:{open:0,late:0,review:0,team_open:0,team_late:0,blocked:0,mine:[],reviews:[],team:[]},content:null,supplies:[]}};
  return {data:null};}}};</script>`;
 const page = (admin, base) => `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-${['styles', 'dashboard-theme', 'personal-home', 'swnw-calm', 'beauty-supplies-card'].map(f => `<link rel="stylesheet" href="${base}assets/css/${f}.css">`).join('')}</head>
-<body><main id="view-container"></main>${mock(admin, base)}<script src="${base}assets/js/latin-digits.js"></script><script src="${base}assets/js/personal-home.js"></script><script src="${base}assets/js/inventory/beauty-supplies-card.js"></script>
+${['styles', 'dashboard-theme', 'personal-home', 'swnw-calm', 'inventory-beauty-supplies'].map(f => `<link rel="stylesheet" href="${base}assets/css/${f}.css">`).join('')}</head>
+<body><main id="view-container"></main>${mock(admin, base)}<script src="${base}assets/js/latin-digits.js"></script><script src="${base}assets/js/personal-home.js"></script><script src="${base}assets/js/inventory/inventory-beauty-supplies.js"></script>
 <script>SSMPDPersonalHome.render(document.getElementById('view-container'));</script></body></html>`;
 const DR = { id: '350078a9-50c6-48cf-878b-b7bbc8d4f979', name: 'د. خلود شلتوت', role: 'sono_doctor' }, REC = { id: 'rec', name: 'موظفة استقبال', role: 'reception' };
 if (process.env.BSC_PREVIEW) fs.writeFileSync(process.env.BSC_PREVIEW, page(DR, 'file://' + root + '/'));

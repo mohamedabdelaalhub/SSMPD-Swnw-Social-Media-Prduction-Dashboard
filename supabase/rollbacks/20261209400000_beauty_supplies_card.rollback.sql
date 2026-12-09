@@ -1,4 +1,6 @@
--- Rollback for 20261209400000_beauty_supplies_card.sql: the bell returns to the exact previous chain, the auto trigger and the two
+-- Rollback for 20261209400000_beauty_supplies_card.sql: the bell returns to the exact previous chain (the function this migration
+-- renamed to clinic_finance.home_inbox_before_beauty_supplies is moved back unchanged — i.e. the version live after #1315
+-- 20261209200000 «تنبيه النظام», whose system-alert merge sits below it and is not touched), the auto trigger and the two
 -- RPCs go, the two tables go. Inventory alerts, purchase requests and «خلص» stock movements already recorded stay (they are normal
 -- inventory records, reviewed and received in the inventory screens).
 begin;

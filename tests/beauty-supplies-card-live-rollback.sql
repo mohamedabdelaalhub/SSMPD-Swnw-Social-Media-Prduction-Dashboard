@@ -1,5 +1,5 @@
 -- Live dry-run for 20261209400000_beauty_supplies_card.sql («خامات التجميل» on the doctor's home). ONE transaction ending in ROLLBACK,
--- run as postgres BEFORE the migration is live. Nothing is kept: no item, request, alert, notice, movement or ledger line survives.
+-- run as postgres BEFORE the migration is live and AFTER 20261209200000 (#1315 «تنبيه النظام», which wraps the bell first). Nothing is kept: no item, request, alert, notice, movement or ledger line survives.
 -- The migration body is copied verbatim between the markers (tests/beauty-supplies-card-sql.cjs checks it).
 -- Real accounts: Dr. Khuloud Shaltout (350078a9…, sono_doctor, seeded by the migration), a plain reception account (no access,
 -- docs/LIVE-TESTS.md snippet), the general manager (Shorouk) and the financial manager (first active of each primary role).
@@ -318,6 +318,10 @@ begin
     perform public.personal_home_read(array(select z->>'key' from jsonb_array_elements(inbox->'notices') z where z->>'key' like 'bsn:%'));
     select count(*) into n from jsonb_array_elements(public.personal_home_inbox()->'notices') z where z->>'key' like 'bsn:%' and not (z->>'read')::boolean;
     insert into bsc_res(step, ok, detail) values ('FM marks it read', n = 0, n::text);
+    -- #1315 «تنبيه النظام» (20261209200000) is under our wrap: a system alert for the FM must still reach the bell
+    insert into public.system_alert_notices(recipient_admin_id, kind, message) values (fm, 'bridge_reminder', 'bsc live test — system alert');
+    select count(*) into n from jsonb_array_elements(public.personal_home_inbox()->'notices') z where z->>'key' like 'sys:%' and z->>'type' = 'sys_alert';
+    insert into bsc_res(step, ok, detail) values ('FM bell still shows system alerts (#1315) under the beauty wrap', n >= 1, n::text);
     perform set_config('request.jwt.claims', jsonb_build_object('sub', gm_uid, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', gm_uid::text, true);
     select count(*) into n from jsonb_array_elements(public.personal_home_inbox()->'notices') z where z->>'key' like 'bsn:%' and z->>'type' = 'inventory_request';

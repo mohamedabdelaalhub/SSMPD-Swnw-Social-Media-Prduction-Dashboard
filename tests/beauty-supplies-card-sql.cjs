@@ -2,7 +2,7 @@
 // the direct-invoice migrations): only the assigned doctor or inventory staff report; «قرب يخلص» = one low_stock alert + one
 // pending purchase request (1 pack, last supplier, last cost) + bell notices to GM / FM / accountant; repeat = nothing new;
 // «خلص» = the remaining ml consumed in her name (5123 ← 1131 at cost), no second request; auto below minimum once; the bell merge
-// keeps the previous inbox; the rollback restores the exact previous personal_home_inbox; the live dry-run carries the body verbatim.
+// keeps the previous inbox; the bell keeps #1315's system alerts; the rollback restores the exact #1315 personal_home_inbox; the live dry-run carries the body verbatim.
 const scenario=require('./reception-management-pilot.cjs'),assert=require('node:assert/strict'),fs=require('fs');
 const mig=f=>fs.readFileSync('supabase/migrations/'+f,'utf8');
 const M=mig('20261209400000_beauty_supplies_card.sql'),RB=fs.readFileSync('supabase/rollbacks/20261209400000_beauty_supplies_card.rollback.sql','utf8');
@@ -19,6 +19,10 @@ create table if not exists public.personal_notice_reads(admin_id uuid not null,n
 create function public.personal_home_inbox() returns jsonb language sql stable security definer set search_path=pg_catalog,public as $f$select jsonb_build_object('notices',jsonb_build_array(jsonb_build_object('key','task:x','type','task','id','x','at',now()-interval '1 hour','message','مهمة قديمة','read',false)),'unread',1,'limited',false)$f$;
 grant execute on function public.personal_home_inbox() to authenticated;
 insert into admins(id,name,role) values('350078a9-50c6-48cf-878b-b7bbc8d4f979','د. خلود','sono_doctor');`);
+// the live chain first: #1315 «تنبيه النظام» (20261209200000) wraps the bell, then ours goes on top of it
+await ex("create table if not exists public.admin_extra_roles(admin_id uuid,role text);");
+await ex(mig('20261209200000_system_alert_notices.sql'));
+assert.match((await owner("select pg_get_functiondef('public.personal_home_inbox()'::regprocedure) d"))[0].d,/system_alert_inbox_merge/);
 const inboxDef=async()=>(await owner("select md5(pg_get_functiondef('public.personal_home_inbox()'::regprocedure)) d"))[0].d;
 const before=await inboxDef();
 await ex(M);await assert.rejects(()=>ex(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
@@ -51,10 +55,11 @@ const r2=await call('beauty_supplies_report',[g1,'low']);assert.equal(r2.request
 assert.equal(+(await owner("select count(*) n from inventory_alerts where item_id=$1 and alert_type='low_stock' and resolved_at is null",[g1]))[0].n,1);
 assert.equal(+(await owner('select count(*) n from beauty_supply_notices where item_id=$1',[g1]))[0].n,3,'no duplicate notices');
 card=await call('beauty_supplies_card');assert.equal(card.items.find(i=>i.id===g1).request.status,'pending');assert.equal(card.items.find(i=>i.id===g1).alert,true);
-// the bell: FM → accounting tab, GM → the request; the previous inbox stays; read marks work
+// the bell: FM → accounting tab, GM → the request; the previous inbox (task + #1315 system alert) stays; read marks work
+await owner("select ops_private.system_alert_fanout('bridge_down','ربط مسا وقع')");
 await as(3);let inbox=await call('personal_home_inbox');let n=inbox.notices.find(z=>/^bsn:/.test(z.key));
-assert(n&&n.type==='tab'&&n.id==='accounting'&&/GEL CARBOXY 1/.test(n.message)&&/قرب يخلص/.test(n.message)&&n.read===false);assert(inbox.notices.some(z=>z.key==='task:x'));assert.equal(inbox.unread,2);
-await owner('insert into personal_notice_reads(admin_id,notice_key) values($1,$2)',[id(3),n.key]);inbox=await call('personal_home_inbox');assert.equal(inbox.unread,1);
+assert(n&&n.type==='tab'&&n.id==='accounting'&&/GEL CARBOXY 1/.test(n.message)&&/قرب يخلص/.test(n.message)&&n.read===false);assert(inbox.notices.some(z=>z.key==='task:x'));assert(inbox.notices.some(z=>/^sys:/.test(z.key)&&z.type==='sys_alert'),'system alert still in the bell');assert.equal(inbox.unread,3);
+await owner('insert into personal_notice_reads(admin_id,notice_key) values($1,$2)',[id(3),n.key]);inbox=await call('personal_home_inbox');assert.equal(inbox.unread,2);
 const gm=(await owner("select id from admins where role='general_manager' limit 1"))[0].id;
 await db.exec('reset role');await db.query("select set_config('test.admin',$1,false)",[gm]);await db.exec('set role authenticated');
 inbox=await call('personal_home_inbox');n=inbox.notices.find(z=>/^bsn:/.test(z.key));assert(n&&n.type==='inventory_request'&&n.id===r1.request_id);
@@ -82,7 +87,7 @@ assert.equal(+(await owner("select count(*) n from inventory_alerts where item_i
 await ex(RB);assert.equal(await inboxDef(),before);
 assert.equal((await owner("select to_regclass('public.beauty_supply_notices') t"))[0].t,null);
 assert.equal(+(await owner("select count(*) n from pg_trigger where tgname='zz_beauty_supplies_auto'"))[0].n,0);
-await as(1);inbox=await call('personal_home_inbox');assert.equal(inbox.notices[0].key,'task:x');
+await as(3);inbox=await call('personal_home_inbox');assert(inbox.notices.some(z=>z.key==='task:x'));assert(inbox.notices.some(z=>/^sys:/.test(z.key)),'system alerts after rollback');assert(!inbox.notices.some(z=>/^bsn:/.test(z.key)));
 await ex(M);
 console.log('PASS beauty supplies card: doctor/inventory staff only (reception, accountant refused), low = alert + 1-pack request from lenos at last cost + notices to GM/FM/accountant, repeat = nothing new, empty = remaining ml consumed in her name (5123 ← 1131) without a second request, auto below 50 ml once, bell merge, rollback exact, live body verbatim.');
 process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

@@ -1,5 +1,5 @@
 // ci:fast
-// «خامات التجميل» card (assets/js/inventory/beauty-supplies-card.js, migration 20261209400000, help home-beauty-supplies): mounted by
+// «خامات التجميل» card (assets/js/inventory/inventory-beauty-supplies.js, migration 20261209400000, help home-beauty-supplies): mounted by
 // personal-home.js into [data-beauty-supplies]; shown only when public.beauty_supplies_card() says doctor; «قرب يخلص» →
 // beauty_supplies_report(item,'low'); «خلص» → confirm window with ✕ / رجوع / Esc → «أيوه خلص» → beauty_supplies_report(item,'empty');
 // type-to-search (Arabic folded) when the list is long; English digits only; a server refusal shows the message and re-enables.
@@ -7,8 +7,8 @@ const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:a
 const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
 const home = fs.readFileSync('assets/js/personal-home.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
 assert.ok(home.includes('<div data-beauty-supplies hidden></div>') && home.includes('window.SSMPDBeautySupplies.mountHome(root,admin)'), 'home slot + mount call');
-assert.ok(html.indexOf('assets/js/inventory/beauty-supplies-card.js?v=') > html.indexOf('assets/js/personal-home.js?v='), 'loads after personal-home.js');
-assert.ok(html.includes('assets/css/beauty-supplies-card.css?v=') && html.indexOf('assets/css/beauty-supplies-card.css?v=') > html.indexOf('assets/css/swnw-calm.css?v='), 'css after swnw-calm');
+assert.ok(html.indexOf('assets/js/inventory/inventory-beauty-supplies.js?v=') > html.indexOf('assets/js/personal-home.js?v='), 'loads after personal-home.js');
+assert.ok(html.includes('assets/css/inventory-beauty-supplies.css?v=') && html.indexOf('assets/css/inventory-beauty-supplies.css?v=') > html.indexOf('assets/css/swnw-calm.css?v='), 'css after swnw-calm');
 assert.ok(fs.existsSync('assets/help/articles/home-beauty-supplies.json'), 'help article');
 const item = (id, name, remaining, extra) => Object.assign({ id, name, unit: 'ml', pack: 250, pack_unit: 'عبوة', minimum: 50, remaining, supplier: 'lenos', request: null, alert: false }, extra || {});
 const LIST = [item('i1', 'GEL CARBOXY 1', 250), item('i2', 'GEL CARBOXY 2', 40), item('i3', 'اكني بيل', 0, { request: { id: 'r3', status: 'pending' }, alert: true }),
@@ -23,7 +23,7 @@ const LIST = [item('i1', 'GEL CARBOXY 1', 250), item('i2', 'GEL CARBOXY 2', 40),
       if (name === 'beauty_supplies_report') { if (refuse) return Promise.resolve({ error: { message: refuse, code: '42501' } });
         return Promise.resolve({ data: { request_id: 'r1', request_created: args.p_action === 'low', alert_created: true, supplier: 'lenos', consumed: args.p_action === 'empty' ? 250 : 0, remaining: 0 } }); }
       return Promise.resolve({ error: { message: 'unexpected ' + name } }); } } };
-    w.eval(fs.readFileSync('assets/js/inventory/beauty-supplies-card.js', 'utf8'));
+    w.eval(fs.readFileSync('assets/js/inventory/inventory-beauty-supplies.js', 'utf8'));
     await w.SSMPDBeautySupplies.mountHome(d.getElementById('root'), { id: 'dr', role: 'sono_doctor' }); await tick();
     await fn({ w, d, calls, toasts, slot: d.querySelector('[data-beauty-supplies]'), refuse: (m) => { refuse = m; } });
   };
