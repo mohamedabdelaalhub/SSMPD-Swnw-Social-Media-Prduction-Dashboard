@@ -34,11 +34,11 @@ for (const [file, labels] of Object.entries(SRC)) { const src = rd(file); for (c
 // shift-expense item names come from the server list (20261126010000)
 const items = rd('supabase/migrations/20261126010000_shift_expense_more_items.sql');
 for (const l of ['شحن كارت الكهرباء', 'فاتورة المية', 'الإنترنت', 'صيانة', 'تليفونات وباقات موبايل', 'إكراميات']) { assert(items.includes(l)); assert(text.includes(l), l); }
-assert(/مفيش لسه «مصروف شهري متكرر»/.test(text), 'the article says there is no recurring template yet (no promise of a missing feature)');
+assert(/«مصروفات شهرية متكررة»/.test(text) && /من قالب/.test(text), 'the article sends the fixed monthly amounts to «مصروفات شهرية متكررة» (owner 2026-12-09)');
 assert(!/[٠-٩]/.test(JSON.stringify(A)), 'English digits only (rule 8)');
 // ── 2a. the guide source: titles = one per PDF page, publish command names the same slug / titles / finance roles ──
 const titles = JSON.parse(rd('scripts/guides/expenses.titles.json')), build = rd('docs/guides/expenses-guide-v2/build.cjs'), shots = rd('docs/guides/expenses-guide-v2/shots.cjs');
-assert.equal(titles.length, 31, 'one title per PDF page (v2: a phone screen on every page)'); assert.deepEqual(titles.slice(0, 2), ['الغلاف', 'المحتوى']);
+assert.equal(titles.length, 37, 'one title per PDF page (v2: a phone screen on every page)'); assert.deepEqual(titles.slice(0, 2), ['الغلاف', 'المحتوى']);
 assert(titles.includes('«طلب صرف مرتب»') && titles.includes('المصروفات الثابتة — «طلبات الصرف»') && titles.includes('«⋯» — طلب صرف وإجراءات سريعة'));
 // v2 (owner 2026-12-09 «اي دليل يبقى فيه شاشة الموبايل»): every page of the guide has a real phone screenshot with numbered call-outs
 assert.equal((build.match(/^page\(/gm) || []).length, titles.length - 2, 'one screen per page after the cover and the contents');

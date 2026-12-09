@@ -9,6 +9,10 @@ file_rules={}
 def frule(files,labels,text,article):
  # File-scoped explanation: the same label can mean different things on other screens.
  for f in files.split('|'):file_rules.setdefault(f,[]).append((set(labels.split('|')),text,article))
+frule('finance-recurring.js','اسم المصروف','اسم يعرّف المصروف الشهري (زي «إيجار المركز» أو «النت»). بيتكتب في أول سبب الطلب اللي بيتعمل كل شهر: «من قالب: <الاسم>».','expenses-recurring')
+frule('finance-recurring.js','يوم الشهر (1 – 28)','اليوم اللي بيتعمل فيه طلب الصرف كل شهر (من 1 لـ 28 علشان كل الشهور فيها اليوم ده). لو اليوم عدّى من غير طلب، بيتعمل في أول تشغيل بعده في نفس الشهر.','expenses-recurring')
+frule('finance-recurring.js','المرجع الثابت','مرجع ثابت للمصروف (رقم العقد أو العداد أو الحساب). كل شهر بيتكتب في خانة مستند الطلب ومعاه الشهر، زي RENT-2026-12.','expenses-recurring')
+frule('finance-recurring.js','البيان (اختياري)','سطر يوضّح المصروف للي هيراجع (زي «إيجار الدور الأول»). بيتكتب في سبب الطلب بعد اسم القالب.','expenses-recurring')
 frule('instinct-assistant.js','لمين','الفريق اللي هتظهر له الملاحظة بعد ما المالك ينشرها: كل الموظفين أو الاستقبال أو خدمة العملاء أو فريق المحتوى أو الحسابات أو الإدارة.','instinct-assistant')
 frule('instinct-assistant.js','النص','نص ملاحظة إرشادية من مساعد إنستنكت. ممنوع أي اسم أو رقم أو بيانات مريض؛ السيرفر بيرفض أرقام الموبايل وأكواد الملفات والأرقام القومية.','instinct-assistant')
 rule('ملاحظات الخزينة','اكتب وصفًا للعهدة أو تعليمات الاستلام. الملاحظة لا تغير صلاحيات الخزينة.','ledger-guide')
