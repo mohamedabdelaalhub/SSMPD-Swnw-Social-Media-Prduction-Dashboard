@@ -1,7 +1,0 @@
-example_03.png
-example_04.png
-example_05.png
-example_06.png
-frame_3_blob_pinkjacket_bahatlak.png
-frame_4_whitecoat_sual_gawab.png
-frame_6to12_fullbleed_footer.png
