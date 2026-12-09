@@ -424,3 +424,11 @@
 .rx-archive-phone-row{display:flex;gap:8px;flex-wrap:wrap}
 .rx-archive-phone-err{margin:0;color:#D0402A;font-size:13px}
 .rx-archive-phone-who{margin:0;font-size:14px}.rx-archive-phone-row .btn{min-height:40px}
+/* «عايز شريط الايام دا سكرول» (owner 2026-12-09): the week strip scrolls sideways through the days (7 fill the width), snaps to a
+   day, no page sideways scroll; RTL (earlier days on the right). The arrows / today outline / dots / holidays are unchanged. */
+.rx-tl-week.rx-tl-strip{display:flex;grid-template-columns:none;--tl-gap:4px;gap:var(--tl-gap);overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;
+  scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x pan-y;cursor:grab}
+.rx-tl-week.rx-tl-strip::-webkit-scrollbar{display:none}
+.rx-tl-week.rx-tl-strip.dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.rx-tl-strip .rx-tl-wd{flex:0 0 calc((100% - 6 * var(--tl-gap)) / 7);scroll-snap-align:start}
+.rx-tl-strip .rx-tl-wd.wk{box-shadow:inset -1px 0 0 rgba(15,54,157,.10)}
