@@ -1,0 +1,55 @@
+/* «راجع هنا قبل ما تقرر» inside the approval window (today-review-details.js, owner 2026-12-08). Colours: blue #0F369D action, orange #F15A22
+   waiting / warning, var(--c-positive) ok, #D0402A wrong only. Every block wraps at 390 px (no table, no horizontal scroll). */
+.tri-box.has-rvd{width:min(780px,100%)}
+.tri-dh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tri-dh h3{flex:1;min-width:0;overflow-wrap:anywhere}
+.tri-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #D5DEEE;background:#fff;color:#16212E;font-size:16px;line-height:1;cursor:pointer}
+.tri-x:hover,.tri-x:focus-visible{border-color:#0F369D;color:#0F369D}
+.rvd{display:grid;gap:10px;min-width:0}
+.rvd>h4{margin:4px 0 0;font-size:14px;color:#0F369D}
+.rvd-muted{margin:0;font-size:12px;color:#5B6577;line-height:1.7}
+.rvd-box{border:1px solid #E3E9F4;border-radius:14px;padding:10px 12px;display:grid;gap:6px;background:#FBFCFE;min-width:0}
+.rvd-box h5{margin:0;font-size:13px;color:#16212E}
+.rvd-kv{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;font-size:13px;min-width:0}
+.rvd-kv>span{color:#5B6577;overflow-wrap:anywhere}
+.rvd-kv>b{font-weight:600;color:#16212E;text-align:end;overflow-wrap:anywhere;min-width:0}
+.rvd-kv small{display:block;font-weight:400;color:#5B6577;font-size:12px}
+.rvd-num{font:inherit;font-weight:700;color:#0F369D;background:none;border:0;border-bottom:1px dashed rgba(15,54,157,.45);padding:0 1px;cursor:pointer;text-align:inherit;overflow-wrap:anywhere}
+.rvd-num:focus-visible{outline:2px solid #0F369D;outline-offset:2px;border-radius:4px}
+.rvd-num.is-main{font-size:15px}
+.rvd-num.is-warn,.rvd-num.is-held{color:#B4440F;border-bottom-color:rgba(241,90,34,.55)}
+.rvd-num.is-bad{color:#D0402A;border-bottom-color:rgba(208,64,42,.55)}
+.rvd-num.is-over{color:#7A3FB0;border-bottom-color:rgba(122,63,176,.5)}
+.rvd-say{margin:0;font-size:12.5px;line-height:1.8;background:#EEF3FD;color:#16212E;border-radius:10px;padding:6px 10px}
+.rvd-line{margin:0;font-size:13px;line-height:1.8;border-radius:10px;padding:6px 10px;background:#F4F7FC;color:#16212E}
+.rvd-line.is-ok{background:var(--c-positive-tint,#E0F5F7);color:#0B5F66}
+.rvd-line.is-warn{background:#FFF3E9;color:#8A3A12}
+.rvd-line.is-bad{background:#FDECEA;color:#D0402A;font-weight:700}
+.rvd-cases{display:grid;gap:8px}
+.rvd-case{border:1px solid #E3E9F4;border-radius:12px;background:#fff;padding:8px 10px;display:grid;gap:6px;min-width:0}
+.rvd-case>header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px}
+.rvd-case>header span{color:#3B4658;overflow-wrap:anywhere;flex:1;min-width:0}
+.rvd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 16px}
+.rvd-tag{font-size:12px;font-weight:700;color:#5B6577}
+.rvd-tag.is-ok{color:#0B7F88}
+.rvd-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rvd-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13px}
+.rvd-list li>span{overflow-wrap:anywhere;min-width:0}
+.rvd-cases-say{border-radius:12px;padding:8px 10px;background:#FFF7F1;border:1px solid #F7D2BD;display:grid;gap:6px}
+.rvd-cases-say.is-over{background:#F6F0FB;border-color:#DCC8EE}
+.rvd-cases-say>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.rvd-cases-say ul{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:12.5px;line-height:1.8}
+.rvd-cases-say p{margin:0;font-size:12.5px}
+.rvd-x{width:30px;height:30px;border-radius:50%;border:1px solid #D5DEEE;background:#fff;cursor:pointer;flex:none}
+.btn.rvd-sm{padding:3px 10px;font-size:12px}
+.rvd-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rvd-links small{font-size:12px;color:#5B6577}
+.btn.rvd-link{border-color:#0F369D;color:#0F369D;background:#fff;font-weight:700}
+/* «افتح حساب الطبيب» as a side panel: the approval window stays open next to it (desktop) / under it (phone, ✕ brings it back) */
+.dp-backdrop.rvd-side{z-index:10050;background:transparent;pointer-events:none;place-items:stretch;justify-items:end;padding:0}
+.dp-backdrop.rvd-side .dp-modal{pointer-events:auto;width:min(600px,100vw);height:100vh;max-height:100vh;border-radius:0;box-shadow:0 0 0 1px rgba(15,54,157,.12),0 24px 60px rgba(15,54,157,.28)}
+.dp-backdrop.rvd-side .dp-modal>header{border-radius:0}
+.tri-modal.rvd-split{justify-items:start}
+@media (min-width:1100px){.tri-modal.rvd-split .tri-box{width:min(560px,calc(100vw - 640px))}}
+.rx-sp-backdrop.rvd-top{z-index:10070}
+.rvd-grid>[data-rvd-wide]{grid-column:1/-1}
