@@ -5,8 +5,21 @@
 // caption only), GOOD = BigVesta everywhere, title shown from t=0, caption in its own zone. reel_qa.py must fail / pass them.
 const { spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert/strict');
 const ROOT = path.resolve(__dirname, '..');
+// reel_qa.py needs numpy + Pillow (the content tasks' machines have them; the CI runner's python3 does not): install them for
+// this user when missing — no change to the shared workflow file (docs/NO-MERGE-CONFLICTS.md). A failed install fails the test.
+const probeDeps = spawnSync('python3', ['-c', 'import numpy, PIL'], { cwd: ROOT, encoding: 'utf8' });
+if (probeDeps.error && probeDeps.error.code === 'ENOENT') { console.log('SKIP python3 not installed'); process.exit(0); }
+if (probeDeps.status !== 0) {
+  // venv: plain install; system python: --user; PEP 668 (Ubuntu 24 runners): --user --break-system-packages (user site only)
+  let pip, log = '';
+  for (const extra of [[], ['--user'], ['--user', '--break-system-packages']]) {
+    pip = spawnSync('python3', ['-m', 'pip', 'install', ...extra, '--quiet', '--disable-pip-version-check', 'numpy', 'Pillow'], { cwd: ROOT, encoding: 'utf8' });
+    log += (pip.stdout || '') + (pip.stderr || '');
+    if (pip.status === 0 && spawnSync('python3', ['-c', 'import numpy, PIL'], { cwd: ROOT }).status === 0) break;
+  }
+  if (spawnSync('python3', ['-c', 'import numpy, PIL'], { cwd: ROOT }).status !== 0) { process.stderr.write(log); console.error('FAIL could not install numpy / Pillow for reel_qa.py'); process.exit(1); }
+}
 const py = spawnSync('python3', ['-m', 'unittest', '-q', 'tests/test_reel_qa.py'], { cwd: ROOT, encoding: 'utf8' });
-if (py.error && py.error.code === 'ENOENT') { console.log('SKIP python3 not installed'); process.exit(0); }
 process.stdout.write(py.stdout || ''); process.stderr.write(py.stderr || '');
 if (py.status !== 0) process.exit(py.status || 1);
 
