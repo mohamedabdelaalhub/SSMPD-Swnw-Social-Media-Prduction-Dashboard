@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التقرير اليومي للإعلانات — تصور</title>
+<!-- Mockup only (owner 2026-12-09 «عايز تقرير الإعلانات اليومي وأداء الإعلانات اليومي ... في إعلانات ميتا أو وكيل الإعلانات»).
+     States: ?view=card|sheet|all|info|alerts  &role=admin|page_manager  &screen=metaads|mediabuyer
+     Spend of the two real ads on 2026-12-08 is taken from Meta; every other count is illustrative only. -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --canvas:#EEF0F3;--surface:#FFFFFF;--sunk:#F6F7F9;
+  --ink:#16212E;--ink-2:#4A5261;--ink-3:#8A919C;--ink-4:#B8BDC6;
+  --line:#E9ECF1;--line-2:#F1F3F6;
+  --blue:#0F369D;--blue-tint:#EEF2FB;--blue-soft:#D9E2F6;
+  --orange:#F15A22;--orange-tint:#FEF1EB;--orange-ink:#B8410F;
+  --c-positive:#00B0BD;--c-positive-tint:#E0F5F7;--green:var(--c-positive);--green-tint:var(--c-positive-tint);
+  --red:#D0402A;--red-tint:#FBEDEA;
+  --r-card:20px;--r-inner:14px;--r-ctl:12px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+  --shadow-lift:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.page{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h1{font-size:20px;font-weight:700;flex:1}
+.top .sub{font-size:13px;color:var(--ink-3)}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:20px}
+.halo{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--blue-tint);color:var(--blue)}
+.halo.green{background:var(--green-tint);color:var(--green)}.halo.orange{background:var(--orange-tint);color:var(--orange-ink)}.halo.red{background:var(--red-tint);color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-ctl);font-size:14px;font-weight:700;white-space:nowrap}
+.btn.primary{background:var(--blue);color:#fff}.btn.soft{background:var(--blue-tint);color:var(--blue)}.btn.outline{background:#fff;border:1px solid var(--line)}
+.icon-btn{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2)}
+.status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--sunk);color:var(--ink-2)}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.green{background:var(--green-tint);color:var(--green)}.status.orange{background:var(--orange-tint);color:var(--orange-ink)}.status.red{background:var(--red-tint);color:var(--red)}.status.blue{background:var(--blue-tint);color:var(--blue)}
+/* entry card on the screen */
+.entry{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.entry h2{font-size:16px;font-weight:700}
+.entry p{font-size:13px;color:var(--ink-3)}
+.entry .mini{display:flex;gap:24px;margin-top:8px;flex-wrap:wrap}
+.entry .mini b{font-size:16px}.entry .mini span{display:block;font-size:12px;color:var(--ink-3)}
+.below{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ghost{height:96px;opacity:.55}
+.ghost i{display:block;height:10px;border-radius:6px;background:var(--line);margin:8px 0;width:60%}
+/* overlay sheet */
+.scrim{position:fixed;inset:0;background:rgba(22,33,46,.36);display:none;align-items:flex-start;justify-content:center;padding:32px 16px;overflow:auto}
+.scrim.on{display:flex}
+.sheet{background:var(--canvas);border-radius:24px;width:100%;max-width:920px;box-shadow:var(--shadow-lift);padding:0 0 24px}
+.sh-head{position:sticky;top:0;background:var(--surface);border-radius:24px 24px 0 0;padding:16px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--line-2);z-index:2}
+.sh-head h3{font-size:16px;font-weight:700}
+.sh-head small{display:block;font-size:12px;color:var(--ink-3)}
+.grab{display:none}
+.sh-body{padding:16px 20px;display:grid;gap:16px}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--surface);border-radius:var(--r-pill);padding:4px;box-shadow:var(--shadow)}
+.seg button{height:32px;padding:0 14px;border-radius:var(--r-pill);font-size:13px;color:var(--ink-2)}
+.seg button.on{background:var(--blue);color:#fff;font-weight:700}
+.date{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--r-pill);background:var(--surface);box-shadow:var(--shadow);font-size:13px}
+.fresh{margin-inline-start:auto;font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.fresh.stale{color:var(--orange-ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{position:relative}
+.kpi .lbl{font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:28px;font-weight:700;line-height:1.3;margin:4px 0}
+.kpi .val small{font-size:14px;color:var(--ink-3);font-weight:400}
+.cmp{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
+.cmp span{display:flex;justify-content:space-between;gap:8px}.cmp i{font-style:normal}
+.up,.down,.flat{white-space:nowrap}
+.up{color:var(--green);font-weight:700}.down{color:var(--red);font-weight:700}.flat{color:var(--ink-3);font-weight:700}
+.info{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-3);font-size:12px;font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sec-h h4{font-size:16px;font-weight:700;flex:1}
+.sec-h .count{font-size:12px;color:var(--ink-3)}
+.alert{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line-2)}
+.alert:first-of-type{border-top:0}
+.alert b{font-size:14px}.alert p{font-size:13px;color:var(--ink-3)}
+.ads{display:grid;gap:0}
+.ad{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:12px 0;border-top:1px solid var(--line-2);align-items:center;text-align:start;width:100%}
+.ad:first-child{border-top:0}
+.ad .nm{font-weight:700;font-size:14px}
+.ad .meta{font-size:12px;color:var(--ink-3);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ad .nums{display:flex;gap:20px;text-align:center}
+.ad .nums b{display:block;font-size:14px}.ad .nums span{font-size:12px;color:var(--ink-3)}
+.flag{font-size:12px;color:var(--orange-ink);font-weight:700}
+.more{margin-top:12px;display:flex;justify-content:center}
+.allnums{display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px}
+.allnums div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line-2);font-size:13px}
+.allnums div span{color:var(--ink-2)}
+.search{height:44px;border-radius:var(--r-pill);background:var(--surface);box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3);flex:1;min-width:200px}
+.search input{border:0;outline:0;background:none;flex:1;color:var(--ink)}
+.pager{display:flex;justify-content:center;gap:8px;margin-top:12px;font-size:13px;color:var(--ink-3);align-items:center}
+.pop{position:absolute;inset-inline-start:0;top:32px;width:300px;background:var(--ink);color:#fff;border-radius:var(--r-inner);padding:12px 14px;font-size:13px;line-height:1.7;box-shadow:var(--shadow-lift);z-index:5}
+.pop b{display:block;margin-bottom:4px}
+.pop .src{color:#B8BDC6;font-size:12px;margin-top:6px;display:block}
+.hidden-money{color:var(--ink-3);font-size:12px}
+@media (max-width:860px){
+  .page{padding:16px 16px 40px}
+  .entry{grid-template-columns:auto 1fr}
+  .entry .go{grid-column:1/-1}.entry .go .btn{width:100%}
+  .below{grid-template-columns:1fr 1fr}
+  .scrim{align-items:flex-end;padding:0}
+  .sheet{border-radius:24px 24px 0 0;max-height:92vh;overflow:auto}
+  .grab{display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 8px;grid-column:1/-1}
+  .sh-body{padding:16px}
+  .kpis{grid-template-columns:1fr 1fr;gap:12px}
+  .kpi .val{font-size:20px}
+  .row2{grid-template-columns:1fr}
+  .fresh{margin-inline-start:0;width:100%}
+  .ad{grid-template-columns:1fr}
+  .ad .nums{justify-content:space-between}
+  .allnums{grid-template-columns:1fr}
+  .pop{width:calc(100vw - 64px)}
+}
+</style>
+</head>
+<body>
+<div class="page" id="page"></div>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+const view = q.get('view') || 'card', role = q.get('role') || 'admin', screen = q.get('screen') || 'metaads';
+const money = role !== 'page_manager';
+const I = {
+  chart:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  warn:'<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  ban:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+  coin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.6-3 1.9-3 .9-3 1.9 1.3 1.8 3 1.8 3-.8 3-1.8M12 6v12"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
+const egp = n => '<bdi dir="ltr">' + n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}) + '</bdi> ج.م';
+const nf = n => n.toLocaleString('en-US');
+const arrow = (now, ref, goodUp = true) => {
+  if (!ref) return '<span class="flat">—</span>';
+  const p = Math.round((now - ref) / ref * 100);
+  if (p === 0) return '<span class="flat">= 0%</span>';
+  const good = (p > 0) === goodUp;
+  return '<span class="' + (good ? 'up' : 'down') + '">' + (p > 0 ? '▲ ' : '▼ ') + '<bdi dir="ltr">' + Math.abs(p) + '%</bdi></span>';
+};
+// Day = 2026-12-08 (yesterday). Spend per ad is the real figure from Meta; counts are illustrative.
+const K = [
+  { id:'spend', lbl:'الصرف', val:147.87, prev:178.51, avg:118.52, money:true, goodUp:false, what:'إجمالي اللي اتصرف على إعلانات الصفحة في اليوم ده.', src:'من Meta (جدول الصرف اليومي) — بيتحدّث مع كل سحب.' },
+  { id:'msg', lbl:'محادثات واتساب/ماسنجر', val:21, prev:24, avg:14, what:'عدد الناس اللي بدأوا محادثة من الإعلان.', src:'من Meta: «محادثات بدأت» خلال 7 أيام من الضغط.' },
+  { id:'book', lbl:'حجوزات', val:4, prev:3, avg:2.6, what:'ليدز جاية من الإعلانات واتحجزلها ميعاد في اليوم ده.', src:'من إدارة الليدز، بنفس قاعدة «العائد على الصرف».' },
+  { id:'cpb', lbl:'تكلفة الحجز', val:36.97, prev:59.50, avg:45.58, money:true, goodUp:false, what:'الصرف ÷ عدد الحجوزات.', src:'محسوبة هنا من الرقمين اللي فوق.' },
+];
+const ALL = [
+  ['الظهور', nf(18420)], ['الوصول', nf(11960)], ['الضغطات', nf(312)], ['محادثات واتساب/ماسنجر', '21'], ['فورمات (ليدز)', '0'],
+  ['ليدز اتسجلت في الداشبورد', '19'], ['حجوزات', '4'], ['حضور', '2'], ['تكلفة المحادثة', money ? egp(7.04) : '—'], ['تكلفة الليد', money ? egp(7.78) : '—'], ['تكلفة الحجز', money ? egp(36.97) : '—'], ['تكلفة الحضور', money ? egp(73.94) : '—'],
+];
+const ADS = [
+  { nm:'ريل تقويم ولا زراعة — بوست أصلي', camp:'واتساب — ديسمبر 2026', st:['green','شغال'], spend:111.60, res:17, resL:'محادثة', cpr:6.56, flag:'' },
+  { nm:'ريل التأمين والتعاقدات — واتساب', camp:'واتساب — ثابت', st:['green','شغال'], spend:36.27, res:4, resL:'محادثة', cpr:9.07, flag:'' },
+  { nm:'LZF1-F ريل ليزر — موجة 1', camp:'ليزر كانديلا — فورم فيسبوك', st:['', 'متوقف'], spend:0, res:0, resL:'فورم', cpr:0, flag:'اتوقف من 5/12' },
+  { nm:'PHY1 ريل علاج طبيعي — موجة 1', camp:'علاج طبيعي — ماسنجر', st:['', 'متوقف'], spend:0, res:0, resL:'محادثة', cpr:0, flag:'اتوقف من 5/12' },
+];
+function kpiHtml(k){
+  const v = k.money && !money ? '<span class="hidden-money">مخفي حسب الصلاحية</span>' : (k.money ? egp(k.val).replace('</bdi> ج.م','</bdi><small> ج.م</small>') : nf(k.val));
+  const cmp = k.money && !money ? '' : '<div class="cmp"><span><i>عن اليوم قبله</i>' + arrow(k.val, k.prev, k.goodUp !== false) + '</span><span><i>عن متوسط أسبوع</i>' + arrow(k.val, k.avg, k.goodUp !== false) + '</span></div>';
+  const pop = view === 'info' && k.id === 'book' ? '<div class="pop"><b>' + k.lbl + '</b>' + k.what + '<span class="src">جاي منين: ' + k.src + '</span></div>' : '';
+  return '<div class="card kpi"><div class="lbl">' + k.lbl + ' <button class="info" aria-label="الرقم ده إيه">؟</button></div><div class="val">' + v + '</div>' + cmp + pop + '</div>';
+}
+const kpis = (money ? K : K.filter(k => !k.money).concat([{ id:'att', lbl:'حضور', val:2, prev:2, avg:1.4, what:'', src:'' }, { id:'leads', lbl:'ليدز اتسجلت', val:19, prev:22, avg:12.1, what:'', src:'' }]));
+function adRow(a){
+  const sp = money ? egp(a.spend) : '—';
+  const cpr = money ? (a.res ? egp(a.cpr) : '—') : '—';
+  return '<button class="ad"><div><div class="nm">' + a.nm + '</div><div class="meta"><span class="status ' + a.st[0] + '">' + a.st[1] + '</span><span>' + a.camp + '</span>' + (a.flag ? '<span class="flag">● ' + a.flag + '</span>' : '') + '</div></div>' +
+    '<div class="nums">' + (money ? '<div><b>' + sp + '</b><span>الصرف</span></div>' : '') + '<div><b>' + a.res + '</b><span>' + a.resL + '</span></div>' + (money ? '<div><b>' + cpr + '</b><span>تكلفة النتيجة</span></div>' : '') + '</div></button>';
+}
+const alerts = [
+  { c:'orange', i:I.coin, t:'إعلان صرف ومجابش نتايج', d:'«ريل الحشو العصبي» صرف ' + (money ? '42 ج.م' : '') + ' النهارده ومفيش ولا محادثة لحد دلوقتي.' },
+  { c:'red', i:I.ban, t:'إعلان اترفض من Meta', d:'«عرض الأسنان — كاروسيل» حالته «مرفوض». لازم يتعدّل ويتبعت تاني.' },
+  { c:'orange', i:I.warn, t:'تكلفة الحجز فوق الهدف', d:'صفحة د. دينا: تكلفة الحجز ' + (money ? '96 ج.م والهدف 60 ج.م' : 'فوق الهدف') + '.' },
+];
+const screenName = screen === 'mediabuyer' ? 'وكيل الإعلانات' : 'إعلانات ميتا';
+document.getElementById('page').innerHTML =
+  '<div class="top"><h1>' + screenName + '</h1><span class="sub">الشاشة زي ما هي — الكارت الجديد بس فوق</span></div>' +
+  '<div class="card entry"><span class="halo">' + I.chart + '</span><div><h2>التقرير اليومي للإعلانات</h2><p>امبارح الثلاثاء 8/12 · سونو + د. دينا</p><div class="mini">' +
+  (money ? '<div><b>147.87 ج.م</b><span>الصرف ' + arrow(147.87,178.51,false) + '</span></div>' : '') +
+  '<div><b>21</b><span>محادثة ' + arrow(21,24) + '</span></div><div><b>4</b><span>حجوزات ' + arrow(4,3) + '</span></div><div><b>3</b><span>تنبيهات</span></div></div></div>' +
+  '<div class="go"><button class="btn primary">افتح التقرير</button></div></div>' +
+  '<div class="below">' + '<div class="card ghost"><i></i><i style="width:40%"></i></div>'.repeat(4) + '</div>';
+if (view !== 'card') {
+  document.getElementById('scrim').classList.add('on');
+  const head = '<div class="sh-head"><span class="grab"></span><span class="halo">' + I.chart + '</span><div><h3>' + (view === 'all' ? 'أداء كل إعلان — 8/12' : 'التقرير اليومي للإعلانات') + '</h3><small>' + screenName + '</small></div><button class="icon-btn" aria-label="قفل">' + I.x + '</button></div>';
+  const ctrls = '<div class="ctrls"><div class="seg"><button>النهارده لحد دلوقتي</button><button class="on">امبارح</button></div><span class="date">' + I.cal + ' الثلاثاء 8/12/2026</span><div class="seg"><button class="on">الكل</button><button>سونو</button><button>د. دينا</button></div>' +
+    '<span class="fresh">' + I.clock + ' آخر تحديث من Meta: 9/12 06:00 ص</span></div>';
+  let body = '';
+  if (view === 'all') {
+    body = '<div class="ctrls"><label class="search">' + I.search + '<input placeholder="دوّر باسم الإعلان أو الحملة"></label><div class="seg"><button class="on">الأعلى صرف</button><button>الأقل تكلفة</button></div></div>' +
+      '<div class="card"><div class="ads">' + ADS.concat(ADS.slice(0,2).map(a => ({...a, nm:a.nm.replace('ريل','بوست'), spend:+(a.spend*.4).toFixed(2), res:Math.max(1,Math.round(a.res*.4))}))).map(adRow).join('') + '</div><div class="pager">1–6 من 6</div></div>';
+  } else {
+    body = ctrls + '<div class="kpis">' + kpis.map(kpiHtml).join('') + '</div>' +
+      '<div class="row2"><div class="card"><div class="sec-h"><h4>أداء كل إعلان</h4><span class="count">2 شغالين · 2 متوقفين</span></div><div class="ads">' + ADS.slice(0,3).map(adRow).join('') + '</div><div class="more"><button class="btn soft">عرض الكل (4)</button></div></div>' +
+      '<div class="card"><div class="sec-h"><h4>تنبيهات</h4><span class="count">' + alerts.length + '</span></div>' + alerts.map(a => '<div class="alert"><span class="halo ' + a.c + '">' + a.i + '</span><div><b>' + a.t + '</b><p>' + a.d + '</p></div></div>').join('') + '</div></div>' +
+      '<div class="card"><div class="sec-h"><h4>كل الأرقام</h4><span class="count">' + (money ? '' : 'الفلوس مخفية حسب الصلاحية') + '</span></div><div class="allnums">' + ALL.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div></div>';
+  }
+  document.getElementById('sheet').innerHTML = head + '<div class="sh-body">' + body + '</div>';
+}
+</script>
+</body>
+</html>
