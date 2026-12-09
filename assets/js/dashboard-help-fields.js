@@ -20540,6 +20540,20 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: الوكيل بقى جاهز على الصفحة دي",
+      "labels": [
+        "مثلاً: الوكيل بقى جاهز على الصفحة دي",
+        "سبب التغيير (اختياري)"
+      ],
+      "text": "سبب تغيير «مين بيرد على الرسايل؟» — اختياري، لحد 300 حرف. بيتسجّل مع اسمك ووقت التغيير في «آخر التغييرات» عشان أي حد يعرف ليه الصفحة اتنقلت للوكيل أو رجعت للداشبورد. ماتكتبش أسماء أو أرقام عملاء.",
+      "article": "agent-owns-page",
+      "tabs": [
+        "comments"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "نص القالب (بالعربي، من غير متغيرات)",
       "labels": [
         "نص القالب (بالعربي، من غير متغيرات)"
@@ -27378,9 +27392,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2422,
-    "labels": 1784,
+    "definitions": 2424,
+    "labels": 1786,
     "files": 213,
-    "groups": 1878
+    "groups": 1879
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
