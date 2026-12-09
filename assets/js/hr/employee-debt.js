@@ -169,5 +169,24 @@ function wire(box){
 function fill(){var box=d.querySelector('[data-employee-debts]');if(box)load(box);}
 var prior=w.SSMPDFinanceControls;
 if(prior&&prior.panel){w.SSMPDFinanceControls=Object.assign({},prior,{panel:function(tab,dd,h){var html=prior.panel(tab,dd,h);if(tab!=='drawer-requests')return html;setTimeout(fill,0);return html+'<div class="rse emd" data-employee-debts><p class="rse-note">جاري التحميل…</p></div>';}});}
-w.SSMPDEmployeeDebt={decorate:decorate,load:load,enhanceCollect:enhanceCollect,_t:{cardHtml:cardHtml,panelHtml:panelHtml,changeHtml:changeHtml,reschedModal:reschedModal,planBlock:planBlock,addMonths:addMonths,monthName:monthName}};
+/* ---------- 4) «تحصيل عند الوصول» (owner report 2026-12-08, visit 445: «مفيش اوبشن يتخصم من المرتب») ----------
+   Before «تنفيذ» there is no invoice: the same request is made on the VISIT (clinic_finance_employee_debt 'request' {visit_id},
+   20261208150000) — same employee block, same approval (financial manager / owner, never the requester), no cash into the drawer.
+   At «تنفيذ» it is tied to the visit's invoice by the server; the arrival card then says «على حساب الموظف — مستني الموافقة». */
+function arrival(c,ws,info,root,done){if(!c||!root||!info||!info.visit_id||typeof c.modal!=='function')return;
+ var acts=root.querySelector('.ac-acts');if(!acts||acts.querySelector('[data-emd-arrival]'))return;
+ rpc('visit_options',{visit_id:info.visit_id}).then(function(o){if(!o||!o.live||!root.isConnected)return;
+  if(o.open){acts.insertAdjacentHTML('afterend','<p class="emd-wait" data-emd-arrival-open>على حساب الموظف — '+esc(o.open.person_name)+' — '+(o.open.status==='pending'?'مستني الموافقة':'اتعتمد')+'</p>');return;}
+  if(!(o.staff||[]).length||o.package||o.executed||!(+o.amount>0))return;
+  var b=d.createElement('button');b.type='button';b.className='btn';b.setAttribute('data-emd-arrival','');b.textContent='على حساب الموظف (يتخصم من المرتب)';acts.appendChild(b);
+  b.onclick=function(){root.remove();var amount=+o.amount,m=null;
+   m=c.modal('على حساب الموظف — يتخصم من المرتب','<p class="rse-note" data-wide>المريض هو الموظف أو قريبه من الدرجة الأولى (نفس شرط خصم العاملين). مفيش فلوس بتدخل الدرج — المبلغ بيتسجل مديونية على الموظف بعد الموافقة، وبيتربط بفاتورة الزيارة لما تتنفذ.</p><div data-emd-host data-wide></div>',
+    function(v,key){var x=planValues(m);if(x.reason.length<3)throw new Error('اكتب السبب');
+     return rpc('request',Object.assign({kind:'service',visit_id:info.visit_id,token:key},x));},
+    function(){toast('اتبعت للموافقة — على حساب الموظف (يتخصم من المرتب)');if(done)done();},{ok:'ابعت للموافقة',cancel:'رجوع'});
+   if(!m)return;var host=m.querySelector('[data-emd-host]');
+   host.innerHTML=planBlock(o,amount,'درج الكاش: مفيش فلوس دخلت','مدينو المرضى / تحصيل الخدمة (1122)');bindPlan(host,amount);
+   var r=host.querySelector('[name=emd_reason]');r.required=true;};
+ }).catch(function(){});}
+w.SSMPDEmployeeDebt={decorate:decorate,load:load,enhanceCollect:enhanceCollect,arrival:arrival,_t:{cardHtml:cardHtml,panelHtml:panelHtml,changeHtml:changeHtml,reschedModal:reschedModal,planBlock:planBlock,addMonths:addMonths,monthName:monthName}};
 })(window,document);
