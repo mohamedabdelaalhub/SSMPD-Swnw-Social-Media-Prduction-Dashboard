@@ -7,7 +7,7 @@
 const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'waa-')),out=path.join(dir,'waa.cjs'),stub=path.join(dir,'sb.cjs');
 fs.writeFileSync(stub,"exports.createClient=(...a)=>globalThis.__client(...a);");
-execFileSync('npx',['-y','esbuild','supabase/functions/whatsapp-alert/index.ts','--bundle','--platform=node','--external:npm:*','--external:jsr:*','--format=cjs','--log-level=error','--outfile='+out],{stdio:'inherit'});
+require('./helpers/esbuild.cjs')(['supabase/functions/whatsapp-alert/index.ts','--bundle','--platform=node','--external:npm:*','--external:jsr:*','--format=cjs','--log-level=error','--outfile='+out],{stdio:'inherit'});
 const Module=require('node:module'),orig=Module._resolveFilename;
 Module._resolveFilename=function(req,...rest){const s=String(req);if(s.startsWith('npm:'))return stub;if(s.startsWith('jsr:'))return stub;return orig.call(this,req,...rest);};
 let handler=null;const env={WHATSAPP_ALERT_SECRET:'s3cret',SUPABASE_URL:'https://x.test',SUPABASE_SERVICE_ROLE_KEY:'k',WHATSAPP_ALERT_STAFF_NTFY_URL:'https://ntfy.test/staff-topic'};

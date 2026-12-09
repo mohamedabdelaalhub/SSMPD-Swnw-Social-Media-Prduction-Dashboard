@@ -5,7 +5,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const ts = require('typescript');
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'llm-')), 'llm.cjs');
-execFileSync('npx', ['-y', 'esbuild', 'supabase/functions/_shared/llm.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${out}`], { stdio: 'inherit' });
+require('./helpers/esbuild.cjs')(['supabase/functions/_shared/llm.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${out}`], { stdio: 'inherit' });
 const L = require(out);
 (async () => {
   const schema = { type: 'object', additionalProperties: false, required: ['amount'], properties: { amount: { type: 'string' } } };
