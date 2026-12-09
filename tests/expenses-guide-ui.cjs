@@ -20,13 +20,16 @@ const SRC = { 'assets/js/finance/accounting-shell.js': ['الصرف والمست
   'assets/js/finance/finance-cash.js': ['طلب صرف أو استرداد'],
   'assets/js/finance/finance-treasury.js': ['مصاريف عمومية', 'نوع الطلب', 'بند المصروف', 'الإيجار', 'الكهرباء', 'المياه', 'الغاز', 'النفايات', 'مصاريف عمومية أخرى', 'طريقة السداد', 'الوردية النقدية', 'المبلغ بالجنيه', 'سبب الطلب / بيان المستند', 'مستني مراجعة', 'راجع', 'نثريات', 'إنستا باي'],
   'assets/js/finance/finance-intermediate.js': ['صرف من خزنتي', 'مصروف', 'البند', 'البيان', 'رقم الإيصال / الكارت', 'ابعت للاعتماد'],
-  'assets/js/hr/hr-payroll-workspace.js': ['الحضور وحساب المرتبات', 'حساب مرتب من الحضور', 'حساب من السجلات المعتمدة', 'إرسال الاستحقاق للحسابات', 'مكافأة أو خصم أو نسبة خدمة', 'رفع مكافآت وخصومات ونسب', 'مراجعة قواعد الأجر والبنود'],
+  'assets/js/hr/hr-navigation.js': ['المالية', 'الرواتب والاستحقاقات'],
+  'assets/js/hr/hr-payroll-workspace.js': ['حساب مرتب من الحضور', 'حساب من السجلات المعتمدة', 'إرسال الاستحقاق للحسابات', 'مكافأة أو خصم أو نسبة خدمة', 'رفع مكافآت وخصومات ونسب', 'مراجعة قواعد الأجر والبنود'],
   'assets/js/finance/finance-business.js': ['سجّل عقد أو مرتب أو سلفة', 'مرتب شهر لموظف', 'عقد موظف جديد', 'طلب صرف مرتب', 'هيتصرف إزاي؟', 'تسجيل طلب', 'سلفة لموظف'],
   'assets/js/finance/drawer-requests.js': ['طلب صرف من الدرج', 'سلفة موظف', 'حافز / باقي نسبة', 'فاتورة مورد'],
-  'assets/js/reception/reception-drawer.js': ['درجي', 'إجراءات سريعة', 'اشتريت حاجة للعيادة من الدرج'],
-  'assets/js/reception/reception-shift-expenses.js': ['− صرف من مصروفات الوردية', 'مصروفات الوردية', 'اتراجع ✓', 'رفض'],
+  'assets/js/reception/reception-drawer.js': ['درجي', '− مصروف', 'إجراءات سريعة', 'اشتريت حاجة للعيادة من الدرج'],
+  'assets/js/reception/reception-home-tiles.js': ['سجّل مصروف'],
+  'assets/js/finance/finance-staff-insurance.js': ['تسجيل سداد للجهة'],
+  'assets/js/reception/reception-shift-expenses.js': ['صرف من مصروفات الوردية', 'مصروفات الوردية', 'اتراجع ✓', 'رفض'],
   'assets/js/finance/finance-suppliers.js': ['طلب سداد مورد'],
-  'assets/js/finance/ledger-editor.js': ['إضافة قيد'] };
+  'assets/js/finance/ledger-editor.js': ['إضافة قيد — مسودة'] };
 for (const [file, labels] of Object.entries(SRC)) { const src = rd(file); for (const l of labels) { assert(src.includes(l), l + ' is a real label in ' + file); assert(text.includes(l), l + ' is named in the article'); } }
 // shift-expense item names come from the server list (20261126010000)
 const items = rd('supabase/migrations/20261126010000_shift_expense_more_items.sql');
@@ -34,11 +37,15 @@ for (const l of ['شحن كارت الكهرباء', 'فاتورة المية', 
 assert(/مفيش لسه «مصروف شهري متكرر»/.test(text), 'the article says there is no recurring template yet (no promise of a missing feature)');
 assert(!/[٠-٩]/.test(JSON.stringify(A)), 'English digits only (rule 8)');
 // ── 2a. the guide source: titles = one per PDF page, publish command names the same slug / titles / finance roles ──
-const titles = JSON.parse(rd('scripts/guides/expenses.titles.json')), build = rd('docs/guides/expenses-guide-v1/build.cjs');
-assert.equal(titles.length, 15); assert.deepEqual(titles.slice(0, 2), ['الغلاف', 'المحتوى']);
-assert(titles.includes('المرتبات — الخطوة التانية: صرف المرتب') && titles.includes('المصروفات الثابتة كل شهر — فتح الطلب'));
+const titles = JSON.parse(rd('scripts/guides/expenses.titles.json')), build = rd('docs/guides/expenses-guide-v2/build.cjs'), shots = rd('docs/guides/expenses-guide-v2/shots.cjs');
+assert.equal(titles.length, 30, 'one title per PDF page (v2: a phone screen on every page)'); assert.deepEqual(titles.slice(0, 2), ['الغلاف', 'المحتوى']);
+assert(titles.includes('«طلب صرف مرتب»') && titles.includes('المصروفات الثابتة — «طلبات الصرف»') && titles.includes('«⋯» — طلب صرف وإجراءات سريعة'));
+// v2 (owner 2026-12-09 «اي دليل يبقى فيه شاشة الموبايل»): every page of the guide has a real phone screenshot with numbered call-outs
+assert.equal((build.match(/^page\(/gm) || []).length, titles.length - 2, 'one screen per page after the cover and the contents');
+assert(/width: W, height: H/.test(shots) && /const W = 390, H = 844, DPR = 2/.test(shots) && /mark\(page, marks/.test(shots), 'phone width 390, scale 2, numbered marks (guide-kit)');
+assert(!/محمد عبدالعال|منار|دينا/.test(shots.replace(/const NAMES = \[[^\n]*\n/, '')), 'no real staff names in the screenshot data');
 assert(/--slug expenses --title "إزاي تسجّل المصروفات"/.test(build) && /--roles accountant,financial_manager --titles scripts\/guides\/expenses\.titles\.json/.test(build));
-const pdf = path.join(ROOT, '.guide-out/expenses-src/تسجيل-المصروفات.pdf');
+const pdf = path.join(ROOT, '.guide-out/expenses-src/تسجيل-المصروفات.pdf');   // built locally by build.cjs (git-ignored)
 if (fs.existsSync(pdf)) { const pages = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length; assert.equal(pages, titles.length, 'built PDF has one page per title'); }
 
 const G = { id: '73000000-0000-4000-8000-000000000060', slug: 'expenses', title: 'إزاي تسجّل المصروفات', summary: 'الثابتة كل شهر، المرتبات، والمصروف اللي بيحصل مرة — خطوة بخطوة',
@@ -83,7 +90,7 @@ const G = { id: '73000000-0000-4000-8000-000000000060', slug: 'expenses', title:
       assert.match(await page.textContent('.sg'), /إزاي تسجّل المصروفات/);
       await page.fill('[data-sg-q]', 'المرتبات');
       await page.waitForTimeout(350);
-      const n = titles.indexOf('المرتبات — الخطوة التانية: صرف المرتب') + 1;
+      const n = titles.indexOf('المرتبات — في الحسابات') + 1;
       const hit = page.locator('.sg-hit[data-sg-open="' + G.id + '"][data-sg-page="' + n + '"]');
       assert.equal(await hit.count(), 1, 'typing «المرتبات» finds the salary page of the guide');
       await hit.click();
