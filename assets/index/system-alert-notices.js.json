@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/system-alert-notices.js",
+  "after": "reception-decision-notices.js"
+}
