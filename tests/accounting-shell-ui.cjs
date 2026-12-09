@@ -12,7 +12,7 @@ window.SSMPDDb={financeSnapshot:async function(from,to,offset){calls.push({from,
 window.invCalls=[];window.SSMPDRenderInventory={_v:'overview',go(id){invCalls.push(id);this._v=id;},group(){return this._v;},render(el,o){el.innerHTML='<div class="inv-shell" data-inv="'+this._v+'" data-shell="'+!!(o&&o.shell)+'"><h4 data-inv-heading>inv</h4></div>';}};`});
 for(const f of ['finance/finance-controls','finance/finance-doctors','inventory/inventory-batch-dates','finance/finance-suppliers','finance/finance-bank','finance/finance-business','finance/finance-reports','finance/finance-advances','finance/finance-treasury','finance/finance-cash','finance/accounting-shell','finance/render-accounting'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
 await page.evaluate(()=>SSMPDRenderAccounting.render(document.querySelector('#root')));
-await page.waitForSelector('.acs [data-acs-go]');
+await page.waitForSelector('.acs [data-acs-go]',{state:'attached'});
 // no old navigation layers
 assert.equal(await page.locator('[data-sub]').count(),0,'no sub-tab bar');
 assert.equal(await page.locator('.fc-section-card,[data-acc-back],[data-acc-section]').count(),0,'pricing opens a section directly: no cards, no back');

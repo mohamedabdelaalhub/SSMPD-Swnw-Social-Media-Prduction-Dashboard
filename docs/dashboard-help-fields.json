@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2422,
-    "labels": 1784,
-    "files": 213,
-    "groups": 1878
+    "definitions": 2427,
+    "labels": 1788,
+    "files": 215,
+    "groups": 1881
   },
   "fields": [
     {
@@ -1009,6 +1009,16 @@
       "tab": "comments",
       "article": "content",
       "text_sha256": "e79614fb796da87d60501c5ba2ebef5c044e7711461b0d08dcc4c69669efcb4a"
+    },
+    {
+      "file": "content-ads-daily-report.js",
+      "label": "اليوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
     },
     {
       "file": "content-ai.js",
@@ -11111,6 +11121,26 @@
       "text_sha256": "15e2120ae5b03c869c9dd19fa22f51906b582f4d7b4b978f5888c1c9f9c52d6b"
     },
     {
+      "file": "inventory-beauty-supplies.js",
+      "label": "بحث في خامات التجميل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "home-beauty-supplies",
+      "text_sha256": "be67bcee143b26e7f24d29282a3d77ddcba9e1ec13dd53bcf716790c2a7fdfef"
+    },
+    {
+      "file": "inventory-beauty-supplies.js",
+      "label": "دوّري باسم الخامة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "home-beauty-supplies",
+      "text_sha256": "be67bcee143b26e7f24d29282a3d77ddcba9e1ec13dd53bcf716790c2a7fdfef"
+    },
+    {
       "file": "inventory-catalog-import.js",
       "label": "المخزن المسؤول عن الإضافة",
       "name": "",
@@ -18744,6 +18774,26 @@
     },
     {
       "file": "render-comments.js",
+      "label": "مثلاً: الوكيل بقى جاهز على الصفحة دي",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "comments",
+      "article": "agent-owns-page",
+      "text_sha256": "52b8c2f997a83efff0c6321c6364e922912d0eab98a19074601c2a58cb2561d8"
+    },
+    {
+      "file": "render-comments.js",
+      "label": "سبب التغيير (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "comments",
+      "article": "agent-owns-page",
+      "text_sha256": "52b8c2f997a83efff0c6321c6364e922912d0eab98a19074601c2a58cb2561d8"
+    },
+    {
+      "file": "render-comments.js",
       "label": "نص القالب (بالعربي، من غير متغيرات)",
       "name": "",
       "kind": "html",
@@ -24415,7 +24465,7 @@
       "name": "",
       "kind": "placeholder",
       "forms": [
-        "<h3>"
+        "<div class=\"tri-ch\"><h3>"
       ],
       "tab": "production",
       "article": "today-review-inbox",

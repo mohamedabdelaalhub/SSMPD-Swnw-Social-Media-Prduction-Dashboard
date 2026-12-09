@@ -8,7 +8,7 @@ const BK=JSON.parse(fs.readFileSync(path.join(ROOT,'scripts/guides/booking.title
 const AS=JSON.parse(fs.readFileSync(path.join(ROOT,'scripts/guides/reception-assistant.titles.json'),'utf8'));
 const G=(n)=>'73000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const day=d=>new Date(Date.now()-d*864e5).toISOString();
-const GUIDES=[
+const DEFAULT_GUIDES=[
  {id:G(1),slug:'booking',title:'حجز موعد — كل الخيارات',summary:'الحجز بالخطوات من أول المريض لحد التأكيد، والتصليحات',roles:['reception','customer_service'],pages:28,page_titles:BK,version:1,sort:10,updated_at:day(1),img:'bk'},
  {id:G(2),slug:'reception-assistant',title:'مساعد الاستقبال ✦',summary:'تكتب الحجز بكلامك والمساعد يجهّزه ويحصّله',roles:['reception'],pages:14,page_titles:AS,version:2,sort:20,updated_at:day(2),img:'as'},
  {id:G(3),slug:'shift-close',title:'تقفيل الوردية',summary:'تعدّ الخزنة وتقفل وتسلّم للي بعدك',roles:['reception'],pages:9,page_titles:Array.from({length:9},(_,i)=>'تقفيل — صفحة '+(i+1)),version:1,sort:30,updated_at:day(20)},
@@ -16,6 +16,7 @@ const GUIDES=[
  {id:G(5),slug:'phone-attendance',title:'الحضور بالموبايل',summary:'تسجيل الحضور والانصراف بالسيلفي',roles:['reception','nursing','page_manager','designer','accountant','financial_manager'],pages:6,page_titles:Array.from({length:6},(_,i)=>'الحضور — صفحة '+(i+1)),version:1,sort:50,updated_at:day(10)}
 ];
 async function openGuides(browser,width,height,role,opts={}){
+ const GUIDES=opts.guides||DEFAULT_GUIDES;   // a test may add its own guide rows (e.g. tests/expenses-guide-ui.cjs)
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:opts.dpr||1,timezoneId:'Africa/Cairo'}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text());});
  await page.route('**/*',r=>{const u=new URL(r.request().url());
@@ -60,4 +61,4 @@ async function openGuides(browser,width,height,role,opts={}){
  await page.evaluate(()=>window.SSMPDSystemGuides.render(document.getElementById('view-container')));
  return {page,errors};
 }
-module.exports={openGuides,GUIDES};
+module.exports={openGuides,GUIDES:DEFAULT_GUIDES};

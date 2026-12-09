@@ -58,6 +58,14 @@
  .acs-open b{margin-inline-start:auto;font-weight:600;color:#16212E;overflow:hidden;text-overflow:ellipsis;min-width:0}
  .acs-rail{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(320px,88vw);max-height:none;border-radius:0;z-index:1200;transform:translateX(104%);transition:transform .38s var(--acs-ease);box-shadow:-20px 0 50px rgba(15,25,45,.18);padding-bottom:40px}
  body.acs-drawer-open .acs-rail{transform:none}
+ /* closed = gone, not just slid off the edge (owner 2026-12-08 «تكملة الخرا.»): when anything made the page wider than the phone,
+    the phone widened the page and the «closed» drawer showed up as a strip on the right with its names cut. Open = on top, at once. */
+ .acs-rail{visibility:hidden;transition:transform .38s var(--acs-ease),visibility 0s linear .38s}
+ body.acs-drawer-open .acs-rail{visibility:visible;transition:transform .38s var(--acs-ease),visibility 0s}
+ .acs-scrim{visibility:hidden;transition:opacity .3s,visibility 0s linear .3s}
+ body.acs-drawer-open .acs-scrim{visibility:visible;transition:opacity .3s,visibility 0s}
+ /* safety net: a wide block inside a section scrolls/clips inside the content, it never widens the whole page */
+ .acs>.acs-main{overflow-x:clip;max-width:100%}
  .acs-rail-head{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px}.acs-rail-head b{font-size:16px}
  .acs-close{width:36px;height:36px;border-radius:10px;border:1px solid var(--acs-line);background:#fff;font-size:20px;cursor:pointer;color:#16212E}
  .acs-scrim{display:block;position:fixed;inset:0;background:rgba(15,25,45,.38);z-index:1199;opacity:0;pointer-events:none;transition:opacity .3s}
@@ -204,3 +212,37 @@ body:has(.modal-backdrop) :is(.ssmpd-ea-launch,.ssmpd-aa-launch,.shift-fab,.dp-b
  .acs-main table.acc-table[data-acs-cards] td:empty,.acs-main .inv-scroll table[data-acs-cards] td:empty{display:none}
  .acs-main .acc-actions,.acs-main .acc-card-head{flex-wrap:wrap;gap:8px}
 }
+/* ===== «الصرف والمستحقات» on phones (owner 2026-12-08 «وليه الشاشة بتبوظ كدة»): every table there is one card per row
+   (accounting-shell.js gives each cell its column title in data-th) — label: value lines, the row's buttons full width inside the card,
+   nothing wider than the screen. The side menu is a drawer over the page (above); it never narrows the content. ===== */
+@media (max-width:860px){
+ .acs-main :is(.table-wrap,.fc-table,div[style*="overflow"]):has(> table[data-acs-flow]){overflow:visible!important;border:0;max-width:100%}
+ .acs-main table[data-acs-flow]{display:block;width:100%;min-width:0!important;max-width:100%;border:0;background:none;table-layout:auto}
+ .acs-main table[data-acs-flow] thead{display:none}
+ .acs-main table[data-acs-flow] :is(tbody,tfoot){display:flex;flex-direction:column;gap:12px}
+ .acs-main table[data-acs-flow] tfoot{margin-top:12px}
+ .acs-main table[data-acs-flow] tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;background:#fff;border:1px solid #E6E8EE;border-radius:14px;padding:12px 14px;min-width:0}
+ .acs-main table[data-acs-flow] tr[hidden]{display:none}
+ .acs-main table[data-acs-flow] td{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0!important;border:0!important;background:none!important;min-width:0;max-width:none;width:auto;font-size:13.5px;text-align:start;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+ .acs-main table[data-acs-flow] td[data-th]::before{content:attr(data-th);font-size:12px;color:#6B7483;font-weight:400;white-space:normal}
+ .acs-main table[data-acs-flow] td:first-child{grid-column:1/-1;font-weight:700;font-size:14px}
+ .acs-main table[data-acs-flow] td:empty{display:none}
+ .acs-main table[data-acs-flow] td small{display:block;white-space:normal}
+ .acs-main table[data-acs-flow] td br{display:none}
+ .acs-main table[data-acs-flow] td .rdr-st{white-space:nowrap}
+ /* the row's buttons: one full-width line inside the card, wrapping when there are two */
+ .acs-main table[data-acs-flow] td:has(> :is(button,.btn,a.btn)){grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+ .acs-main table[data-acs-flow] td:has(> :is(button,.btn,a.btn))::before{flex-basis:100%}
+ .acs-main table[data-acs-flow] td > :is(button,.btn,a.btn){flex:1 1 140px;min-height:44px;white-space:normal;text-align:center}
+}
+@media (max-width:860px){.acs-main table[data-acs-flow] td[dir="ltr"]{align-items:flex-end}}
+@media (max-width:480px){.acs-main .rdr-top{flex-wrap:wrap}.acs-main .rdr-top .rdr-amt{flex-basis:100%;text-align:start}}
+/* narrow phones: the current section's name gets its own line under «أقسام الحسابات» instead of being cut («طلبات صرف من الدرج» at 360) */
+@media (min-width:441px) and (max-width:860px){.acs-open b::before{content:"›";margin-inline-end:8px;color:#9AA3B2;font-weight:400}}
+@media (max-width:440px){.acs-open{flex-wrap:wrap;row-gap:2px}.acs-open b{flex-basis:100%;margin-inline-start:28px;text-align:start;font-size:13.5px}}
+/* a date cell like «08‏/12، 11:00 ص» (dir=ltr) read «/12، 11:00 ص08» on the card: each value picks its own direction from its first
+   letter (the date → right-to-left, a plain amount → left-to-right), same text, no script change */
+@media (max-width:860px){.acs-main table[data-acs-flow] td[dir="ltr"]{unicode-bidi:plaintext}}
+/* «كل الطلبات في الفترة» (drawer-requests.js .rdr-row): the date «08‏/12، 11:00 ص» sits in a dir=ltr span and read «/12، 11:00 ص08» —
+   it takes its direction from its own first letter instead (every width) */
+.acs-main .rdr-row > span[dir="ltr"]:first-child{unicode-bidi:plaintext}

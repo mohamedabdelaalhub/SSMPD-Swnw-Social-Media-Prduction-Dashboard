@@ -536,3 +536,18 @@
 }
 @media (prefers-reduced-motion:reduce){:is(#view-container,body) .cm-shell.calm #cm-refresh.busy svg{animation:none}}
 @media print{.cm-shell.calm .cm-pane,.cm-shell.calm .cm-top{box-shadow:none;border:1px solid #ddd}}
+/* «مين بيرد على الرسايل؟» (GM / super admin) — per-page switch between the dashboard auto-reply and the WhatsApp agent */
+.cm-agent-owns-btn{white-space:nowrap}
+.cm-ao .cm-ao-intro{font-size:13px;line-height:1.8;margin:0 0 12px}
+.cm-ao .cm-ao-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E6E9EF}
+.cm-ao .cm-ao-name{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px}
+.cm-ao .cm-ao-name small{font-size:12px;line-height:1.6}
+.cm-ao .cm-ao-seg{display:inline-flex;gap:6px}
+.cm-ao h4{margin:14px 0 6px;font-size:14px}
+.cm-ao .cm-ao-log{margin:0;padding:0 18px 0 0;font-size:12.5px;line-height:1.8;max-height:200px;overflow:auto}
+.cm-ao .cm-ao-seg .btn[aria-pressed="true"]{background:var(--c-primary,#0F369D);border-color:var(--c-primary,#0F369D);color:#fff}
+.cm-ao .cm-ao-seg .btn[aria-pressed="true"]::before{content:"✓ "}
+/* 2026-12-07: ready-line chip «💬 كلّمنا في الرسايل» above the reply box (comments only) */
+:is(#view-container,body) .cm-shell .cm-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0}
+:is(#view-container,body) .cm-shell .cm-dm-line{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--calm-line,#E9ECF1);border-radius:999px;background:#fff;color:var(--calm-ink-2,#4A5261);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+:is(#view-container,body) .cm-shell .cm-dm-line:hover{background:var(--calm-blue-tint,#EEF2FB);color:var(--calm-blue,#0F369D)}

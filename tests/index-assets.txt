@@ -3,6 +3,7 @@ assets/css/accounting-corrections.css
 assets/css/accounting-shell.css
 assets/css/accounts-cards.css
 assets/css/admin-workspace.css
+assets/css/ads-daily-report.css
 assets/css/ads-roi.css
 assets/css/approvals-banner.css
 assets/css/attendance-hub.css
@@ -64,6 +65,7 @@ assets/css/indicator-reports.css
 assets/css/instapay-deposits.css
 assets/css/instinct-assistant.css
 assets/css/intermediate-treasury.css
+assets/css/inventory-beauty-supplies.css
 assets/css/inventory-look.css
 assets/css/inventory.css
 assets/css/lab-link-review.css
@@ -80,6 +82,8 @@ assets/css/mediabuyer-expert.css
 assets/css/medicines-pricing.css
 assets/css/metaads-expert.css
 assets/css/mobile-header-b.css
+assets/css/mobile-layers.css
+assets/css/mobile-no-sideways.css
 assets/css/month-end-accounts.css
 assets/css/multi-service-pick.css
 assets/css/nurse-performer.css
@@ -163,6 +167,7 @@ assets/js/content/before-after-content.js
 assets/js/content/carousel-content.js
 assets/js/content/comment-lessons.js
 assets/js/content/comments.js
+assets/js/content/content-ads-daily-report.js
 assets/js/content/content-ai.js
 assets/js/content/content-proofreading.js
 assets/js/content/content-rating.js
@@ -331,6 +336,7 @@ assets/js/i18n.js
 assets/js/icd11-picker.js
 assets/js/instinct-assistant.js
 assets/js/inventory/inventory-batch-dates.js
+assets/js/inventory/inventory-beauty-supplies.js
 assets/js/inventory/inventory-catalog-import.js
 assets/js/inventory/inventory-direct-invoice.js
 assets/js/inventory/inventory-fixed-price.js
@@ -358,6 +364,7 @@ assets/js/management/business-intelligence.js
 assets/js/management/indicator-reports.js
 assets/js/management/render-reports.js
 assets/js/management/staff-targets.js
+assets/js/modal-layers.js
 assets/js/nav-state.js
 assets/js/navigation-ui.js
 assets/js/nutrition-view.js
@@ -468,6 +475,7 @@ assets/js/select-search.js
 assets/js/source-fix.js
 assets/js/summary-v2.js
 assets/js/swnw-print.js
+assets/js/system-alert-notices.js
 assets/js/test-records.js
 assets/js/tips-coach.js
 assets/js/toast.js

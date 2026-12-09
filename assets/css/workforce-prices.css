@@ -6,3 +6,8 @@
 .wp-modal header [data-close]{flex:none;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid #D5DEEE;border-radius:10px;background:#fff;color:#16212E;font-size:23px;line-height:1;cursor:pointer}
 .wp-modal header [data-close]:hover{background:#F1F4F8}
 .wp-sum{margin:0;padding:10px 12px;border-radius:12px;background:#F1F4F8;font-size:14px;line-height:1.7;overflow-wrap:anywhere}.wp-sum span{color:#5b6b82;font-size:13px}
+/* «حساب مرتب» result (hr-payroll-workspace.js calculate(), owner 2026-12-09 «صلحها»): a two-column table (البند / القيمة) — the shared
+   .wp-table min-width (560px, for the wide HR lists) pushed the value column out of a phone-width window. Here only: no min-width, the long
+   label wraps, the value keeps its own LTR line and stays visible. */
+.wp-modal [data-calc]{display:block;min-width:0}.wp-modal [data-calc] .wp-table table{min-width:0}.wp-modal [data-calc] td:first-child{overflow-wrap:anywhere}
+.wp-modal [data-calc] th:last-child,.wp-modal [data-calc] td:last-child{width:1%;white-space:nowrap;unicode-bidi:plaintext;text-align:end;font-variant-numeric:tabular-nums}

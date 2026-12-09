@@ -5,8 +5,12 @@
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert'];
 
+const NOW = (d => { d.setHours(12, 0, 0, 0); return d; })(new Date());
 async function open(browser, width, role, extra) {
   const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = [];
+  // The page reads «now» at local noon: «آخر سحب» (2 min ago) and the day groups (النهارده/امبارح/أقدم) must not
+  // depend on the hour CI runs (main 5fc4e28 ran 00:00–00:02 UTC → «آخر سحب امبارح 11:59 م», red).
+  await page.clock.setFixedTime(NOW);
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', r => {
     const u = new URL(r.request().url());
