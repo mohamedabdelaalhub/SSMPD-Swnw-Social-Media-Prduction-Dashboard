@@ -12633,6 +12633,21 @@
       "reviewed": true
     },
     {
+      "title": "بحث في خامات التجميل",
+      "labels": [
+        "بحث في خامات التجميل",
+        "دوّري باسم الخامة"
+      ],
+      "text": "اكتبي جزء من اسم الخامة والقايمة بتتصفّى وانتي بتكتبي. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين الأرقام العربي والإنجليزي، وبيخفي الصفوف بس ومابيغيّرش أي رصيد.",
+      "article": "home-beauty-supplies",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المخزن المسؤول عن الإضافة",
       "labels": [
         "المخزن المسؤول عن الإضافة"
@@ -27405,9 +27420,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2425,
-    "labels": 1786,
-    "files": 214,
-    "groups": 1880
+    "definitions": 2427,
+    "labels": 1788,
+    "files": 215,
+    "groups": 1881
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

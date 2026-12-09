@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2425,
-    "labels": 1786,
-    "files": 214,
-    "groups": 1880
+    "definitions": 2427,
+    "labels": 1788,
+    "files": 215,
+    "groups": 1881
   },
   "fields": [
     {
@@ -11119,6 +11119,26 @@
       "tab": "inventory",
       "article": "batch",
       "text_sha256": "15e2120ae5b03c869c9dd19fa22f51906b582f4d7b4b978f5888c1c9f9c52d6b"
+    },
+    {
+      "file": "inventory-beauty-supplies.js",
+      "label": "بحث في خامات التجميل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "home-beauty-supplies",
+      "text_sha256": "be67bcee143b26e7f24d29282a3d77ddcba9e1ec13dd53bcf716790c2a7fdfef"
+    },
+    {
+      "file": "inventory-beauty-supplies.js",
+      "label": "دوّري باسم الخامة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "home-beauty-supplies",
+      "text_sha256": "be67bcee143b26e7f24d29282a3d77ddcba9e1ec13dd53bcf716790c2a7fdfef"
     },
     {
       "file": "inventory-catalog-import.js",
