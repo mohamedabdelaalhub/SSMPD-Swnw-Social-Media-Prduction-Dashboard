@@ -1,0 +1,23 @@
+/* «مصروفات شهرية متكررة» (finance-recurring.js) — the finance card look (fc-*), one card per template, phone first */
+.rec{display:grid;gap:12px;min-width:0}
+.rec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rec-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.rec-card{background:#fff;border:1px solid #E4E9F2;border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.rec-card.is-off{background:#F8FAFC;opacity:.85}
+.rec-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.rec-name{display:grid;gap:4px;min-width:0}.rec-name b{font-size:16px;color:#16212E}.rec-name small{color:#5B6B82;font-size:12.5px}
+.rec-amt{text-align:end;flex:none}.rec-amt b{display:block;font-size:20px;color:#0F369D;unicode-bidi:plaintext}.rec-amt small{color:#5B6B82;font-size:12px}
+.rec-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:#475467;align-items:center}
+.rec-chip{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#EEF1F5;color:#475467}
+.rec-chip.ok{background:var(--c-positive-tint,#E0F6F7);color:var(--c-positive,#00B0BD)}.rec-chip.off{background:#FDECEA;color:#D0402A}
+.rec-err{margin:0;background:#FDF0EE;border-inline-start:4px solid #D0402A;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#8A2A1C}
+.rec-runs{list-style:none;margin:0;padding:0;display:grid;gap:4px}.rec-runs li{display:flex;justify-content:space-between;gap:8px;font-size:13px;border-top:1px dashed #E4E9F2;padding-top:4px}
+.rec-st{font-size:12px;font-weight:700}.rec-st.is-warn{color:#B54708}.rec-st.is-ok{color:var(--c-positive,#00B0BD)}.rec-st.is-bad{color:#D0402A}
+.rec-none{margin:0;font-size:12.5px;color:#6B7788}
+.rec-btns{display:flex;flex-wrap:wrap;gap:8px}.rec-btns .rec-del{color:#D0402A}
+.rec-ro{margin:0;font-size:13px;color:#475467;background:#F4F7FD;border-radius:10px;padding:8px 10px}
+.rec-empty{display:grid;gap:4px;text-align:center;padding:24px 12px;background:#fff;border:1px dashed #D5DEEE;border-radius:16px;color:#475467}
+.rec-foot{margin:0}
+.rec-q{margin:0 0 8px;line-height:1.7}
+.fc-rq-tpl{display:inline-block;margin-inline-end:4px;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:700;background:#EFE5FF;color:#6600FF}
+@media(max-width:420px){.rec-card{padding:12px}.rec-amt b{font-size:18px}}

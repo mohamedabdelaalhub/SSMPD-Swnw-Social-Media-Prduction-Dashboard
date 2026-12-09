@@ -63,6 +63,13 @@ const FIN = {
     week: { received: 21000, received_count: 6, waiting_count: 1, doctors: 0, electricity: 1850, suppliers: 0, platforms: 0, other_paid: 0, deposited: 5000, deposits_pending: 0 },
     receipts: [{ created_at: ago(4), from_name: 'استقبال تجربة', from_register: 'خزنة الاستقبال 1', amount: 3500, status: 'accepted' }],
     payouts: [{ at: ago(20), kind: 'electricity', details: 'شحن كارت الكهربا', by: 'أمينة خزينة تجربة', amount: 1850, status: 'approved' }], deposits: [], reminders: [] },
+  recurring: { can_manage: true, today: '2026-12-09', templates: [
+    { id: 't1', name: 'إيجار المركز', category: 'rent', amount: 25000, day_of_month: 1, method: 'bank', reference: 'RENT', note: 'إيجار الدور الأول', active: true, starts_month: '2026-11-01',
+      owner_name: 'مدير مالي تجربة', next_month: '2027-01-01', runs: [{ month: '2026-12-01', status: 'pending' }, { month: '2026-11-01', status: 'approved' }] },
+    { id: 't2', name: 'النت والتليفونات', category: 'other', amount: 900, day_of_month: 5, method: 'instapay', reference: 'NET-01', note: '', active: true, starts_month: '2026-12-01',
+      owner_name: 'مدير مالي تجربة', next_month: '2026-12-01', runs: [] },
+    { id: 't3', name: 'كارت الكهربا', category: 'electricity', amount: 1850, day_of_month: 10, method: 'bank', reference: 'EL-77', note: '', active: false, starts_month: '2026-11-01',
+      owner_name: 'سوبر أدمن تجربة', next_month: '2026-12-01', runs: [{ month: '2026-11-01', status: 'approved' }] }] },
   insurance: { month: '2026-11-01', employee_total: 2200, center_total: 0, total_due: 2200, payroll_withheld: 2200, paid_approved: 0, paid_pending: 0, remaining: 2200, liability_balance: 2200, items: [], payments: [] },
   shiftExp: { from: '2026-12-01', to: '2026-12-09', can_review: true, items: [],
     registers: [{ id: 'reg-rx1', name: 'خزنة الاستقبال 1', allowance: 500, max: 300 }],
@@ -90,6 +97,7 @@ async function openFinance(browser) {
       financeSnapshot:async()=>FX.snap,financeInsuranceMonth:async()=>FX.insurance,financeTaxMonth:async()=>({}),listPricingSupplies:async()=>({data:[]}),listPricingServices:async()=>({data:[]}),listPricingPackages:async()=>({data:[]}),receptionCatalogIssues:async()=>({data:[]}),
       client:{rpc:async(n,a)=>{rpcCalls.push(n+':'+(a&&a.p_action||''));const act=a&&a.p_action;
         if(n==='clinic_finance_intermediate')return {data:act==='status'?FX.intermediate:{}};
+        if(n==='clinic_finance_recurring_expense')return {data:act==='list'?FX.recurring:{id:'t1'}};
         if(n==='clinic_finance_shift_expense')return {data:act==='list'?FX.shiftExp:{}};
         if(n==='clinic_finance_insurance_month')return {data:FX.insurance};
         if(n==='clinic_finance_drawer_request')return {data:act==='status'?{shift_id:null,mine:[],inbox:[]}:{items:[]}};
@@ -179,6 +187,26 @@ async function finance(browser) {
   await shot(page, 'suppliers', [{ sel: '[data-fin-action="open-disbursement"][data-id="supplier_payment"]', n: 1 }], async () => { await center(page, '[data-fin-action="open-disbursement"][data-id="supplier_payment"]'); });
   await go(page, 'manual');
   await shot(page, 'manual', [{ sel: '[data-fin-action="manual-new"]', n: 1 }], async () => { await center(page, '[data-fin-action="manual-new"]'); });
+  // «مصروفات شهرية متكررة» (owner 2026-12-09 «اعمل المصروف الشهري المتكرر»)
+  await shot(page, 'rec-menu', [{ sel: '.acs-rail [data-acs-go="recurring"]', n: 1 }], async () => { await page.click('[data-acs-open]'); await page.waitForTimeout(500); await center(page, '.acs-rail [data-acs-go="recurring"]'); });
+  await page.evaluate(() => { const c = document.querySelector('[data-acs-close]'); if (c && c.getClientRects().length) c.click(); });
+  await go(page, 'recurring'); await page.waitForSelector('[data-rec-ready]');
+  await shot(page, 'rec-list', [{ sel: '[data-rec-new]', n: 1 }, { sel: '.rec-card[data-rec="t1"] .rec-amt', n: 2 }, { sel: '.rec-card[data-rec="t1"] .rec-meta', n: 3, pad: 2 }],
+    async () => { await center(page, '[data-rec-new]'); });
+  await shot(page, 'rec-card', [{ sel: '.rec-card[data-rec="t1"] .rec-runs', n: 1, pad: 2 }, { sel: '.rec-card[data-rec="t1"] [data-rec-edit]', n: 2 }, { sel: '.rec-card[data-rec="t1"] [data-rec-pause]', n: 3 }, { sel: '.rec-card[data-rec="t1"] [data-rec-del]', n: 4 }],
+    async () => { await center(page, '.rec-card[data-rec="t1"] .rec-btns'); });
+  await page.click('[data-rec-new]'); await page.waitForSelector('.fc-modal form');
+  { const M = '.fc-modal', fill = async (k, v) => { const el = page.locator(`${M} [name=${k}]`); if (await el.evaluate(e => e.tagName) === 'SELECT') await el.selectOption(v); else await el.fill(v); };
+    await fill('name', 'إيجار المركز'); await fill('category', 'rent'); await fill('amount', '25000'); await fill('day_of_month', '1'); await fill('method', 'bank'); await fill('reference', 'RENT'); await fill('note', 'إيجار الدور الأول');
+    await shot(page, 'rec-form-1', [{ sel: `${M} [name=name]`, n: 1 }, { sel: `${M} [name=category]`, n: 2 }, { sel: `${M} [name=amount]`, n: 3 }, { sel: `${M} [name=day_of_month]`, n: 4 }], async () => { await top(page); });
+    await shot(page, 'rec-form-2', [{ sel: `${M} [name=method]`, n: 5 }, { sel: `${M} [name=reference]`, n: 6 }, { sel: `${M} [name=note]`, n: 7 }, { sel: `${M} [type=submit]`, n: 8 }], async () => { await center(page, `${M} [name=reference]`); }); }
+  await page.evaluate(() => document.querySelectorAll('.fc-modal').forEach(x => x.remove()));
+  // the request it made, in «طلبات الصرف» (the reviewer's view)
+  await page.evaluate(() => { FX.snap.disbursements.unshift({ id: 'rq-t1', kind: 'general_expense', category: 'rent', status: 'pending', amount: 25000, reason: 'من قالب: إيجار المركز — إيجار الدور الأول — شهر 12-2026',
+    reference: 'RENT-2026-12', created_by: 'fm', creator_name: 'مدير مالي تجربة', created_at: new Date(Date.now() - 5 * 3600e3).toISOString(), details: { method: 'bank', source: 'recurring' } }); });
+  await go(page, 'requests');
+  await shot(page, 'rec-request', [{ sel: '.fc-rq:has(.fc-rq-tpl) .fc-rq-tpl', n: 1 }, { sel: '.fc-rq:has(.fc-rq-tpl) [data-fin-action="disbursement-review"]', n: 2 }],
+    async () => { await center(page, '.fc-rq:has(.fc-rq-tpl)'); });
   if (errors.length) console.log('fin errors', errors.slice(0, 5));
   return page;
 }
