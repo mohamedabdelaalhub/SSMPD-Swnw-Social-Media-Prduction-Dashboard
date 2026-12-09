@@ -1253,6 +1253,19 @@
       "reviewed": true
     },
     {
+      "title": "اليوم",
+      "labels": [
+        "اليوم"
+      ],
+      "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
+      "article": "personal",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "هدف البوست",
       "labels": [
         "هدف البوست",
@@ -27392,9 +27405,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2424,
+    "definitions": 2425,
     "labels": 1786,
-    "files": 213,
-    "groups": 1879
+    "files": 214,
+    "groups": 1880
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

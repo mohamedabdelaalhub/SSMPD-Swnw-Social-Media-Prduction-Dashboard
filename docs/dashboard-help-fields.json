@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2424,
+    "definitions": 2425,
     "labels": 1786,
-    "files": 213,
-    "groups": 1879
+    "files": 214,
+    "groups": 1880
   },
   "fields": [
     {
@@ -1009,6 +1009,16 @@
       "tab": "comments",
       "article": "content",
       "text_sha256": "e79614fb796da87d60501c5ba2ebef5c044e7711461b0d08dcc4c69669efcb4a"
+    },
+    {
+      "file": "content-ads-daily-report.js",
+      "label": "اليوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
     },
     {
       "file": "content-ai.js",

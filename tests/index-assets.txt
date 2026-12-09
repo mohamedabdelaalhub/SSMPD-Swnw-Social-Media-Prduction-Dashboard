@@ -3,6 +3,7 @@ assets/css/accounting-corrections.css
 assets/css/accounting-shell.css
 assets/css/accounts-cards.css
 assets/css/admin-workspace.css
+assets/css/ads-daily-report.css
 assets/css/ads-roi.css
 assets/css/approvals-banner.css
 assets/css/attendance-hub.css
@@ -165,6 +166,7 @@ assets/js/content/before-after-content.js
 assets/js/content/carousel-content.js
 assets/js/content/comment-lessons.js
 assets/js/content/comments.js
+assets/js/content/content-ads-daily-report.js
 assets/js/content/content-ai.js
 assets/js/content/content-proofreading.js
 assets/js/content/content-rating.js
