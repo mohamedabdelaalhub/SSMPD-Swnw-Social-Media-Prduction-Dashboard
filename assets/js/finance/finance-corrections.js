@@ -179,9 +179,6 @@
     function payload() {
       var p = { id: r.id, correction: fix, reason: String(why.value || '').trim() }, s = fields.querySelector('[data-cr-subject]');
       if (s) p.subject_id = s.value;
-      /* «مصدر الحجز» has no subject picker: the server's 'impact' looks the booking up by subject_id ('prepare' uses the report's own
-         booking), so without it the impact said «الزيارة مش موجودة» and «ابعت للاعتماد» never enabled (owner 2026-12-09, visit 464). */
-      if (fix === 'source_fix') p.subject_id = r.appointment_id || '';
       var a = fields.querySelector('[data-cr-amount]'); if (a) p.amount = String(a.value || '').trim();
       var t = fields.querySelector('[data-cr-amount-to]'); if (t) p.amount_to = String(t.value || '').trim();
       var mth = fields.querySelector('[data-cr-method]'); if (mth) p.method = mth.value;
