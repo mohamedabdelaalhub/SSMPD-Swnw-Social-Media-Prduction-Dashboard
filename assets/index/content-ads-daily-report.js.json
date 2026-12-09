@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/content-ads-daily-report.js",
+  "after": "render-adsroi.js"
+}

@@ -36,3 +36,6 @@
  /* the global search panel opens under the full two-row bar (app.js openPanel sets --gs-top from the real .topbar bottom) */
  .app-shell .topbar #global-search-panel{top:var(--gs-top,calc(env(safe-area-inset-top,0px) + 118px));max-height:calc(100dvh - var(--gs-top,126px) - 12px)}
 }
+/* the booking / decision cards (app-toasts.js «حجز جديد من ماسا») sat at top:62px — on top of this taller two-row header and the banner
+   under it. On phones they come up from the bottom instead (owner 2026-12-08). */
+@media (max-width:860px){#app-toasts.atx-dock{top:auto;bottom:max(16px,env(safe-area-inset-bottom));inset-inline:12px;width:auto;max-height:calc(100vh - 140px);overflow:auto}}

@@ -662,6 +662,8 @@
     el.innerHTML = '<div class="mx-shell calm mxc" dir="rtl">' +
       '<header class="mxc-card mxc-head"><button type="button" class="mxc-icon-btn" data-ma-page-back aria-label="رجوع" title="رجوع">' + SVG.back + "</button>" +
       '<div class="grow"><h2 id="ma-head-title">إعلانات Meta Ads</h2><p id="ma-head-sub"></p></div></header>' +
+      // «التقرير اليومي للإعلانات» (المالك 2026-12-09): كارت فوق بيفتح نفس التقرير اللي في «وكيل الإعلانات» (content-ads-daily-report.js)
+      '<div class="mxc-main-only" id="ma-daily"></div>' +
       '<section class="mxc-card mxc-roi mxc-main-only" id="ma-roi-strip" aria-label="العائد على الصرف"' + (tab === "roi" ? " hidden" : "") + '></section>' +
       '<section class="mxc-card mxc-nav mxc-main-only" aria-label="الأقسام"><div class="mxc-tabs-wrap"><div class="mxc-tabs" role="tablist" aria-label="أقسام الإعلانات">' + tabsList(filtered.length).map(function (t) {
         return '<button type="button" role="tab" class="mxc-tab' + (tab === t[0] ? " on" : "") + '" aria-selected="' + (tab === t[0]) + '" data-ma-tab="' + t[0] + '">' + t[1] + (t[2] != null ? ' <span class="mxc-n">' + fmtNum(t[2]) + "</span>" : "") + "</button>";
@@ -684,6 +686,7 @@
       '<div class="mxc-sheet dialog" id="ma-filter-sheet" role="dialog" aria-label="فلترة الإعلانات" hidden></div>' +
       "</div>";
     // بعد كل رسم للعائد: السطر اللي فوق + أزرار التاب («كل الحملات» وصفوف الحملات) + الشاشة الكاملة لو مفتوحة.
+    if (window.SSMPDAdsDaily) window.SSMPDAdsDaily.mountCard(document.getElementById("ma-daily"), "metaads");
     if (window.SSMPDAdsRoi) { window.SSMPDAdsRoi.onPaint = function () { paintStrip(); if (rootEl && view === "roi-all") paint(); else if (rootEl) wire(); }; window.SSMPDAdsRoi.mount(document.getElementById("ma-roi")); }
     paintStrip();
     el.querySelectorAll("[data-ma-tab]").forEach(function (b) { b.onclick = function () { showTab(el, b.getAttribute("data-ma-tab")); }; });

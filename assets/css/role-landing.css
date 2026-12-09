@@ -18,6 +18,11 @@
 .rl-rows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .rl-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border:1px solid #E6EBF3;border-inline-start:4px solid #F15A22;border-radius:14px;padding:10px 12px}
 .rl-row b{display:block;font-size:14px}.rl-row small{display:block;color:#667085;font-size:12px;line-height:1.6}
+/* «خصم من المرتب / تغيير أقساط — مستني موافقتك» (owner 2026-12-08): one line per request, no count bubble */
+.rl-row.rl-debt{grid-template-columns:minmax(0,1fr) auto;background:#FFF8F3}
+.rl-row.rl-debt b{overflow-wrap:anywhere}
+/* the request opened from «شغلي النهارده» inside «طلبات صرف من الدرج» */
+tr.rl-focus>td{background:#FFF1E8!important;box-shadow:inset 0 2px 0 #F15A22,inset 0 -2px 0 #F15A22}
 .rl-n{min-width:32px;height:32px;border-radius:999px;background:#FFF1E8;color:#C2410C;font-weight:700;display:inline-grid;place-items:center;padding:0 8px}
 .rl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .rl-tiles button{border:0;background:#F3F6FB;border-radius:14px;min-height:56px;font:inherit;font-weight:600;color:#16212E;text-align:start;padding:10px 12px;cursor:pointer;min-width:0;overflow-wrap:anywhere}

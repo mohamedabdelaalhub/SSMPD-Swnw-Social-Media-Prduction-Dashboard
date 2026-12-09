@@ -2,7 +2,7 @@
 .tri{display:grid;gap:12px;margin:12px 0}
 .tri[hidden]{display:none}
 .tri-card{background:#fff;border:1px solid #D5DEEE;border-radius:16px;padding:12px;display:grid;gap:10px}
-.tri-ch{display:flex;align-items:center;gap:8px}.tri-ch h3{margin:0;font-size:16px;flex:1;color:#16212E}
+.tri-ch{display:flex;align-items:center;gap:8px}.tri-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#4A5360;font-size:19px;line-height:1;cursor:pointer}.tri-x:hover{background:#F1F2F4}.tri-ch h3{margin:0;font-size:16px;flex:1;color:#16212E}
 .tri-cnt{font-size:12px;font-weight:700;background:#FFF3E9;color:#8A3A12;border-radius:99px;padding:2px 9px}
 .tri-muted{font-size:12px;color:#5b6577}
 .tri-tre{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}

@@ -709,6 +709,10 @@
     moneyScope: function () {
       return handle(client.rpc("money_scope"));
     },
+    // «التقرير اليومي للإعلانات» (المالك 2026-12-09): دالة قراءة بس ads_daily_report — الفلوس بتتشال من السيرفر لغير أدوار الحسابات.
+    adsDailyReport: function (day, targets) {
+      return handle(client.rpc("ads_daily_report", { p_day: day || null, p_targets: targets || {} }));
+    },
     adsActualLimitsStatus: function () {
       return handle(client.rpc("ads_actual_limits_status"));
     },

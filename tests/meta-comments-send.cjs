@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sd-")), "cs.cjs");
-execFileSync("npx", ["-y", "esbuild", "supabase/functions/meta-comments/comment-store.ts", "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
+require('./helpers/esbuild.cjs')(["supabase/functions/meta-comments/comment-store.ts", "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
 const cs = require(out);
 function fakeDb(n, extra = {}) {
   const rows = Array.from({ length: n }, (_, i) => ({ id: "facebook:" + i, brand: i % 2 ? "dr_dina" : "sono", platform: "facebook", platform_comment_id: "c" + i, parent_comment_id: null, final_reply: "رد " + i, status: "approved", ...extra }));

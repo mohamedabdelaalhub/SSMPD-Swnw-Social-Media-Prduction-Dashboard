@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inventory/inventory-beauty-supplies.js",
+  "after": "hr-early-leave.js"
+}

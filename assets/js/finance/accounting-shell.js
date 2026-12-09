@@ -24,6 +24,7 @@ function closedKey(){var a=window.SSMPDAuth&&window.SSMPDAuth.currentAdmin;retur
 function readClosed(){try{return JSON.parse(localStorage.getItem(closedKey())||'[]')||[];}catch(_){return [];}}
 function writeClosed(list){try{localStorage.setItem(closedKey(),JSON.stringify(list));}catch(_){}}
 function sound(on){var M=window.SSMPDMotion;try{if(M&&M.sound&&M.sound.toggle)M.sound.toggle(on);}catch(_){}}
+function groupOf(id){for(var i=0;i<GROUPS.length;i++)for(var j=0;j<GROUPS[i].items.length;j++)if(GROUPS[i].items[j][0]===id)return GROUPS[i].id;return '';}
 function label(id){for(var i=0;i<GROUPS.length;i++)for(var j=0;j<GROUPS[i].items.length;j++)if(GROUPS[i].items[j][0]===id)return GROUPS[i].items[j][1];return '';}
 
 /* mount(container,{allowed:fn(id)->bool, active:id, onSelect:fn(id)}) → {view, setActive, setBadges, refresh} */
@@ -53,18 +54,26 @@ function mount(container,opts){
  q.addEventListener('input',filter);
  root.querySelector('[data-acs-open]').onclick=function(){open(true);};root.querySelector('[data-acs-close]').onclick=function(){open(false);};root.querySelector('[data-acs-scrim]').onclick=function(){open(false);};
  railEl.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('acs-drawer-open')){open(false);root.querySelector('[data-acs-open]').focus();}});
- var api={view:root.querySelector('#acc-sub-view'),setActive:function(id){active=id;rail.querySelectorAll('.acs-i').forEach(function(b){if(b.dataset.acsGo===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});var g=rail.querySelector('[data-acs-go="'+id+'"]');g=g&&g.closest('.acs-g');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.acs-gh').setAttribute('aria-expanded','true');}root.querySelector('[data-acs-current]').textContent=label(id);},
+ var api={view:root.querySelector('#acc-sub-view'),setActive:function(id){active=id;rail.querySelectorAll('.acs-i').forEach(function(b){if(b.dataset.acsGo===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});var g=rail.querySelector('[data-acs-go="'+id+'"]');g=g&&g.closest('.acs-g');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.acs-gh').setAttribute('aria-expanded','true');}root.querySelector('[data-acs-current]').textContent=label(id);root.setAttribute('data-acs-grp',groupOf(id));},
   setBadges:function(map){badges=map||{};draw();},refresh:draw};
  /* phones (owner 2026-11-18): every treasury table turns into one card per row. Each cell gets its column title
     (data-th) so the card can show «الرصيد 1,000» instead of a sideways-scrolling table. */
  /* in-page shortcuts to another section: <button data-acs-jump="doctors"> */
  root.addEventListener('click',function(e){var j=e.target.closest('[data-acs-jump]');if(!j)return;var id=j.getAttribute('data-acs-jump');if(!opts.allowed(id))return;if(active!==id)hist.push(active);api.setActive(id);opts.onSelect(id);window.scrollTo(0,0);if(window.SSMPDBackNav)window.SSMPDBackNav.repaint();});
- function labelTables(){api.view.querySelectorAll('.fc-table table:not([data-acs-cards]),.rx-table table:not([data-acs-cards]),table.acc-table:not([data-acs-cards]),.inv-scroll table:not([data-acs-cards])').forEach(function(t){var th=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim();});if(!th.length)return;t.setAttribute('data-acs-cards','');t.querySelectorAll('tbody tr').forEach(function(tr){[].forEach.call(tr.children,function(td,i){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);});});});}
+ function labelTables(){api.view.querySelectorAll('.fc-table table:not([data-acs-cards]),.rx-table table:not([data-acs-cards]),table.acc-table:not([data-acs-cards]),.inv-scroll table:not([data-acs-cards])').forEach(function(t){var th=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim();});if(!th.length)return;t.setAttribute('data-acs-cards','');t.querySelectorAll('tbody tr').forEach(function(tr){[].forEach.call(tr.children,function(td,i){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);});});});
+  /* «الصرف والمستحقات» on phones (owner 2026-12-08 «وليه الشاشة بتبوظ كدة»): every other table there (employee debt, month end,
+     expenses…) becomes one card per row too. Only the column title is added (data-th); the table, its rows and buttons stay as they are.
+     Tables with their own phone layout, or a header the cells can't be matched to (colspan / two header rows), are left alone.
+     Rows redrawn later inside a card table get their titles on the next pass. */
+  if(root.getAttribute('data-acs-grp')!=='dues')return;
+  api.view.querySelectorAll('table:not([data-acs-cards]):not([data-acs-keep]),table[data-acs-flow]').forEach(function(t){if(t.closest('.dcv2-ct,.le-trial,.fc-doctor-group,.dp-table,.dp-held-t,.modal-backdrop'))return;var rows=t.querySelectorAll('thead tr');if(rows.length!==1||rows[0].querySelector('[colspan]'))return;
+   var th=[].map.call(rows[0].children,function(x){return x.textContent.trim();});t.setAttribute('data-acs-cards','');t.setAttribute('data-acs-flow','');
+   t.querySelectorAll('tbody tr,tfoot tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);i+=+td.getAttribute('colspan')||1;});});});}
  if(window.MutationObserver){var mo=new MutationObserver(function(){if(!root.isConnected){mo.disconnect();return;}labelTables();if(window.SSMPDFinanceLabels)window.SSMPDFinanceLabels.translate(api.view);});mo.observe(api.view,{childList:true,subtree:true});}
  /* back arrow (help 298): sections first, then the screen before accounting (SSMPDBackNav) */
  var sb=root.querySelector('[data-acs-back]');if(sb)sb.onclick=function(){if(window.SSMPDBackNav)window.SSMPDBackNav.back();};
  if(window.SSMPDBackNav)window.SSMPDBackNav.setLocal({canBack:function(){return hist.some(function(x){return opts.allowed(x);});},back:function(){var prev=hist.pop();while(prev&&!opts.allowed(prev))prev=hist.pop();if(prev){api.setActive(prev);opts.onSelect(prev);window.scrollTo(0,0);}}});
- document.body.classList.remove('acs-drawer-open');draw();return api;
+ document.body.classList.remove('acs-drawer-open');root.setAttribute('data-acs-grp',groupOf(active));draw();return api;
 }
 /* floating help / assistant buttons (owner 2026-11-18): on phones they slide away while you scroll down and come
    back when you scroll up, so they never sit on an amount or a button you are reading */

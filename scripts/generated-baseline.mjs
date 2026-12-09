@@ -10,9 +10,12 @@
 // With no git, no history, or the generated file changed in the work tree, there is no baseline (null) and the importer
 // does what it did before (imports).
 //
-// CI checkouts need the commit that last changed the generated file: on a PR's merge commit, fetch-depth 2 gives the
-// base side (the PR does not change the generated file), or the merge commit itself (an old-style PR that does).
+// CI checkouts need the commit that last changed the generated file: on a PR's merge commit it is on the base side (the
+// PR does not change the generated file), or the merge commit itself (an old-style PR that does). tests.yml fetches
+// 30 commits so that the last Stamp commit is inside the clone; a commit at the shallow edge is never trusted.
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 
 export function baselineReader(base, out) {
   const git = (...a) => execFileSync('git', a, { cwd: base, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
@@ -22,6 +25,18 @@ export function baselineReader(base, out) {
     commit = git('log', '-1', '--format=%H', '--', out).trim();
   } catch { return null; }
   if (!commit) return null;
+  // A shallow clone's oldest commit has no parent here, so `git log -- out` names it even when it did NOT change out
+  // (seen on #1305: CI's depth-2 merge ref sat on #1300's merge, which added assets/index/mobile-no-sideways.css.json
+  // before Stamp rebuilt index.html; the importer read that unbuilt state as «no longer loaded»). Such a commit tells
+  // nothing about which side changed → no baseline (the importer does what it did before). CI fetches enough history
+  // (tests.yml fetch-depth) that the real baseline is normally inside it.
+  try {
+    if (git('rev-parse', '--is-shallow-repository').trim() === 'true') {
+      const edge = git('rev-parse', '--git-path', 'shallow').trim();
+      const shallow = readFileSync(isAbsolute(edge) ? edge : join(base, edge), 'utf8').split('\n');
+      if (shallow.includes(commit)) return null;
+    }
+  } catch { return null; }
   const read = file => { try { return git('show', commit + ':' + file); } catch { return undefined; } };
   read.commit = commit;
   return read;

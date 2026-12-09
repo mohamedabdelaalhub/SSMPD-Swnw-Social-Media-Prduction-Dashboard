@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "llm-")), "llm.cjs");
-execFileSync("npx", ["-y", "esbuild", "supabase/functions/_shared/llm.ts", "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
+require('./helpers/esbuild.cjs')(["supabase/functions/_shared/llm.ts", "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
 const L = require(out);
 const SCHEMA = { type: "object", additionalProperties: false, required: ["category", "reply"], properties: { category: { type: "string", enum: ["general", "spam"] }, reply: { type: "string" } } };
 const base = (extra = {}) => ({ fn: "meta-comments", system: "RULES TEXT", input: '{"text":"بكام الكشف؟"}', schemaName: "reply_decision", schema: SCHEMA, claudeModel: "claude-sonnet-5-5", openaiModel: "gpt-5.6-sol", sleep: async () => {}, ...extra });

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ecr-'));
-execFileSync('npx', ['-y', 'esbuild', 'supabase/functions/_shared/ec-daily-report.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${dir}/r.cjs`], { stdio: 'inherit' });
+require('./helpers/esbuild.cjs')(['supabase/functions/_shared/ec-daily-report.ts', '--bundle', '--format=cjs', '--log-level=error', `--outfile=${dir}/r.cjs`], { stdio: 'inherit' });
 (async () => {
   const b64 = s => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   const long = 'سطر '.repeat(1000);

@@ -188,7 +188,7 @@ assert.deepEqual(offenders(['assets/js/dashboard-help-data.js', 'assets/js/dashb
 assert.deepEqual(Object.keys(SPLIT_MARKER).sort(), Object.keys(GENERATED).sort(), 'every generated file has its split marker');
 const tests = readFileSync(root + '.github/workflows/tests.yml', 'utf8'), fast = readFileSync(root + '.github/workflows/fast-lane.yml', 'utf8');
 const stamp = readFileSync(root + '.github/workflows/stamp-versions.yml', 'utf8');
-assert.equal((tests.match(/fetch-depth: 2\b/g) || []).length, 2, 'feature-syntax and the shards fetch the base side too (scripts/generated-baseline.mjs needs the commit that last changed the generated files)');
+assert.equal((tests.match(/fetch-depth: 30\b/g) || []).length, 2, 'feature-syntax and the shards fetch the base side too (scripts/generated-baseline.mjs needs the commit that last changed the generated files)');
 assert.equal((tests.match(/node scripts\/build-generated\.mjs/g) || []).length, 2, 'feature-syntax and every shard rebuild the generated files before testing');
 assert.ok(tests.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/generated-guard.mjs --base') && fast.includes('node scripts/build-generated.mjs'));
 assert.ok(stamp.indexOf('run: npm ci') > 0 && stamp.indexOf('run: npm ci') < stamp.indexOf('node scripts/build-generated.mjs'), 'the stamp job installs the npm packages (typescript, for the help-field inventory) before rebuilding');
