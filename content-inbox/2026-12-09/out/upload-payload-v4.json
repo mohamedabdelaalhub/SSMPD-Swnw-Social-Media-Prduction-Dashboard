@@ -1,0 +1,13 @@
+{
+  "page": "dr_dina",
+  "status": "draft / pending owner approval (do NOT publish, do NOT schedule)",
+  "content_format": "video",
+  "title": "عيادة د. دينا حسني للمخ والأعصاب والعمود الفقري",
+  "topic_service": "dina_clinic_spine_neuro_intro",
+  "hook": "في عيادة الدكتورة دينا حسني للمخ والأعصاب والعمود الفقري",
+  "video": "content-inbox/2026-12-09/out/dina-owner-video-01-final-v4.mp4",
+  "cover": "content-inbox/2026-12-09/out/reel-cover-v3.png",
+  "caption_file": "content-inbox/2026-12-09/out/caption-v3.txt",
+  "source": "owner video 2026-12-09 (dina-owner-video-01.mp4)",
+  "notes": "v4: same as v3 (owner lines, cover v3) with the text boxes moved to the bottom (y 1446–1614) on a lighter gradient so the doctor, her hands and the spine model show in full. Source frames are 720x1280 scaled exactly to 1080x1920 (no zoom/crop)."
+}
