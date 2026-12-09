@@ -105,6 +105,7 @@
       '<button type="button" class="cm-ibtn cm-page-back" data-cm-page-back aria-label="رجوع" title="رجوع">' + ICON.fwd + "</button>" +
       '<div class="cm-bar-title"><h2>التعليقات</h2><p class="muted">تعليقات ورسايل فيسبوك وانستجرام — بتتحدث كل دقيقتين.</p></div>' +
       '<div class="cm-bar-end"><span class="cm-autopilot' + (apOn ? " on" : "") + '" title="' + esc(autopilotNote(data.autopilot)) + '">' + (apOn ? "الرد التلقائي شغال" : "الرد التلقائي متوقف") + "</span>" +
+      (canAgentOwns() ? '<button type="button" class="btn ghost sm cm-agent-owns-btn" data-cm-agent-owns aria-haspopup="dialog" title="مين بيرد تلقائي على رسايل كل صفحة: الداشبورد ولا وكيل الواتساب">مين بيرد على الرسايل؟</button>' : "") +
       '<span class="cm-syncbox">' + (data.lastRun ? '<span class="cm-sync" title="آخر مرة الداشبورد سحب فيها من فيسبوك وانستجرام">آخر سحب ' + timeHtml(data.lastRun, dkey(data.lastRun) === dkey(new Date()) ? "" : dayName(data.lastRun)) + "</span>" : "") +
       '<button type="button" class="cm-ibtn" id="cm-refresh" title="اسحب التعليقات الجديدة دلوقتي" aria-label="اسحب التعليقات الجديدة دلوقتي">' + ICON.refresh + "</button></span>" +
       '<span class="cm-keys-wrap"><button type="button" class="cm-ibtn" data-cm-keys aria-haspopup="dialog" aria-expanded="' + !!state.keys + '" aria-label="اختصارات الكيبورد" title="اختصارات الكيبورد">' + ICON.kbd + "</button>" +
@@ -370,6 +371,78 @@
     var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
     if (!a) return false;
     return window.SSMPDRoles && window.SSMPDRoles.hasRole ? !!window.SSMPDRoles.hasRole(a, "super_admin") : a.role === "super_admin";
+  }
+  // «مين بيرد على الرسايل؟» (owner via main chat 2026-12-09): per page, either the dashboard auto-replies (and sends the
+  // follow-up reminders) or the WhatsApp agent owns the page's messages and the dashboard stays quiet. GM / super admin only;
+  // every change is logged with who and when (rpc social_agent_owns, migration 20261209100000).
+  function canAgentOwns() {
+    var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
+    if (!a) return false;
+    var has = function (r) { return window.SSMPDRoles && window.SSMPDRoles.hasRole ? !!window.SSMPDRoles.hasRole(a, r) : a.role === r; };
+    return has("general_manager") || has("super_admin");
+  }
+  function agentOwnsHtml(d) {
+    var owns = d.agent_owns || {}, ap = d.autopilot_messages !== false;
+    var row = function (pg) {
+      var agent = owns[pg] === true;
+      var now = agent ? "وكيل الواتساب هو اللي بيرد — الداشبورد مش بيبعت رد تلقائي ولا رسايل تذكير على الصفحة دي"
+        : (ap ? "الداشبورد هو اللي بيرد تلقائي وبيبعت رسايل التذكير" : "الداشبورد هو المسؤول، بس الرد التلقائي للرسايل متوقف دلوقتي — الردود بتستنى اعتماد");
+      return '<div class="cm-ao-row" data-ao-page="' + pg + '"><div class="cm-ao-name"><b>صفحة ' + BRANDS[pg] + '</b><small class="muted" data-ao-now>' + now + "</small></div>" +
+        '<div class="cm-ao-seg" role="group" aria-label="مين بيرد على صفحة ' + BRANDS[pg] + '">' +
+        '<button type="button" class="btn sm' + (agent ? " ghost" : "") + '" data-ao-set="' + pg + '" data-ao-val="0" aria-pressed="' + !agent + '">الداشبورد</button>' +
+        '<button type="button" class="btn sm' + (agent ? "" : " ghost") + '" data-ao-set="' + pg + '" data-ao-val="1" aria-pressed="' + agent + '">وكيل الواتساب</button></div></div>';
+    };
+    var log = (d.log || []).map(function (l) {
+      return "<li><b>" + esc(l.by || "—") + "</b> خلّى صفحة " + esc(BRANDS[l.page] || l.page) + " " + (l.agent_owns ? "على وكيل الواتساب" : "على الداشبورد") +
+        ' <span class="muted">' + when(l.at) + "</span>" + (l.note ? '<div class="muted">' + esc(l.note) + "</div>" : "") + "</li>";
+    }).join("");
+    return '<p class="cm-ao-intro">لكل صفحة اختار مين يرد تلقائي على رسايل ماسنجر وانستجرام: <b>الداشبورد</b> (الرد التلقائي ورسايل التذكير زي دلوقتي) ولا <b>وكيل الواتساب</b> (الداشبورد يسكت على الصفحة دي والوكيل يرد). ' +
+      "سحب الرسايل للصندوق والرد اليدوي من هنا بيفضلوا شغالين في الحالتين.</p>" +
+      row("sono") + row("dr_dina") +
+      '<div class="field"><label for="cm-ao-note">سبب التغيير (اختياري)</label><input id="cm-ao-note" maxlength="300" placeholder="مثلاً: الوكيل بقى جاهز على الصفحة دي"></div>' +
+      "<h4>آخر التغييرات</h4>" + (log ? '<ul class="cm-ao-log" data-ao-log>' + log + "</ul>" : '<p class="muted" data-ao-log>لسه محدش غيّر حاجة.</p>');
+  }
+  function openAgentOwns(opener) {
+    var back = document.createElement("div");
+    back.className = "modal-backdrop cm-ao";
+    back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="مين بيرد على الرسايل؟" style="max-width:520px" dir="rtl">' +
+      '<div class="modal-head"><h3>مين بيرد على الرسايل؟</h3><button type="button" class="modal-close" data-ao-close aria-label="إغلاق" title="إغلاق">×</button></div>' +
+      '<div data-ao-body><div class="loading">بيحمّل…</div></div></div>';
+    document.body.appendChild(back);
+    var body = back.querySelector("[data-ao-body]");
+    var close = function () { document.removeEventListener("keydown", esc_); back.remove(); if (opener && opener.focus) opener.focus(); };
+    var esc_ = function (e) { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    document.addEventListener("keydown", esc_);
+    back.querySelector("[data-ao-close]").onclick = close;
+    back.addEventListener("click", function (e) { if (e.target === back) close(); });
+    var show = function (d) {
+      body.innerHTML = agentOwnsHtml(d);
+      body.querySelectorAll("[data-ao-set]").forEach(function (b) {
+        b.onclick = function () {
+          var pg = b.dataset.aoSet, val = b.dataset.aoVal === "1";
+          if (b.getAttribute("aria-pressed") === "true") return;
+          var msg = val ? "صفحة " + BRANDS[pg] + ": الداشبورد هيبطّل الرد التلقائي ورسايل التذكير، ووكيل الواتساب هو اللي هيرد. متأكد؟"
+            : "صفحة " + BRANDS[pg] + ": الداشبورد هيرجع يرد تلقائي ويبعت رسايل التذكير، ووكيل الواتساب هيبطّل يرد عليها. متأكد؟";
+          if (!window.confirm(msg)) return;
+          var note = (back.querySelector("#cm-ao-note") || {}).value || "";
+          body.querySelectorAll("[data-ao-set]").forEach(function (x) { x.disabled = true; });
+          call("set", { page: pg, agent_owns: val, note: note.trim() });
+        };
+      });
+    };
+    var call = function (action, p) {
+      return db().rpc("social_agent_owns", { p_action: action, p: p || {} }).then(function (r) {
+        if (r.error) throw r.error;
+        show(r.data || {});
+        if (action === "set" && window.SSMPDToast) window.SSMPDToast.show("اتحفظ — هيطبّق من أول سحب جاي (خلال دقيقتين)");
+      }).catch(function (e) {
+        var m = (e && e.message) || "حصل خطأ";
+        if (action === "get") body.innerHTML = '<div class="err-msg">' + esc(m) + "</div>";
+        else { alert(m); body.querySelectorAll("[data-ao-set]").forEach(function (x) { x.disabled = false; }); }
+      });
+    };
+    call("get");
+    return back;
   }
   function tplTextError(text) {
     var t = String(text || "").trim();
@@ -699,6 +772,7 @@
     q("[data-cm-filter-reset]").forEach(function (b) { b.onclick = function () { state.platform = state.brand = state.category = state.postRef = ""; refilter(); }; });
     q("[data-cm-late]").forEach(function (b) { b.onclick = function () { state.lateFirst = !state.lateFirst; refilter(); }; });
     q("[data-cm-more]").forEach(function (b) { b.onclick = function () { state.limit = state.limit || {}; state.limit[state.section] = ((state.limit[state.section]) || PAGE) + PAGE; redraw(); }; });
+    q("[data-cm-agent-owns]").forEach(function (b) { b.onclick = function () { openAgentOwns(b); }; });
     q("[data-cm-keys]").forEach(function (b) { b.onclick = function () { state.keys = !state.keys; redraw(); }; });
     q("[data-cm-keys-close]").forEach(function (b) { b.onclick = function () { state.keys = false; redraw(); var k = container.querySelector("[data-cm-keys]"); if (k) k.focus(); }; });
     // Post picker: type to narrow the list (Arabic letters folded like select-search.js: أ/إ/آ، ة/ه، ى/ي، no tashkeel, Arabic digits).

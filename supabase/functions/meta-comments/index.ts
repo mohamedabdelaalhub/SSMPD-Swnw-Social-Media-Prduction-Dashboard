@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { decideReply, clinicInfo, withContact } from "./ai.ts";
-import { syncMessages, sendManualMessage, suggestMessage } from "./messages.ts";
+import { syncMessages, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
 import { readFbThreads } from "./fb-comments.ts";
 import { gget, gpost } from "./graph.ts";
@@ -312,6 +312,12 @@ async function autopilotComments(db: any, report: any) {
     report.autopilot = (report.autopilot || 0) + 1;
   }
 }
+// «مين بيرد على الرسايل؟» (social_settings 'agent_owns', 20261209100000): pages the WhatsApp agent answers. Read defensively: a missing row /
+// key / non-boolean = false (the dashboard keeps replying as before). The agent itself does not reply unless this is true for the page.
+async function agentOwnsSettings(db: any): Promise<Record<string, boolean>> {
+  try { const { data } = await db.from("social_settings").select("value").eq("key", "agent_owns").maybeSingle(); return agentOwnsOf(data?.value); }
+  catch { return agentOwnsOf(null); }
+}
 async function autopilotSettings(db: any): Promise<{ comments: boolean; messages: boolean }> {
   const { data } = await db.from("social_settings").select("value").eq("key", "autopilot").maybeSingle();
   return { comments: data?.value?.comments !== false, messages: data?.value?.messages !== false };
@@ -350,7 +356,7 @@ async function runSync(db: any, report: any) {
   const byBrand: Record<string, any[]> = {};
   for (const c of cfgs || []) byBrand[c.brand] ||= [];
   for (const j of jobs || []) (byBrand[j.brand] ||= []).push(j);
-  const auto = await autopilotSettings(db);
+  const auto = await autopilotSettings(db), owns = await agentOwnsSettings(db);
   RUN_LOG = createRunLog(db);
   const t0 = Date.now(), over = () => Date.now() - t0 > RUN_BUDGET_MS;
   // The edge runtime cuts a run off after about a minute, so: (1) replies staff already approved go out first (cheap, also releases stuck
@@ -376,7 +382,7 @@ async function runSync(db: any, report: any) {
   for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     const token = pageToken(brand);
-    if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, auto.messages));
+    if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, auto.messages, owns[brand] === true));
   }
 }
 

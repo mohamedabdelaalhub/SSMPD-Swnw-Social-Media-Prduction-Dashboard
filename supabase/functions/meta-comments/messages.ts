@@ -10,8 +10,16 @@ import { isCoolingDown, startCooldown } from "./cooldown.ts";
 const LEAD_NAME_PLACEHOLDER = "عميل ماسنجر";
 const WINDOW_MS = 23.5 * 3600e3; // stay inside Meta's 24h standard messaging window
 
-export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean) {
+// agentOwns (social_settings 'agent_owns', 20261209100000): the WhatsApp agent is the one replying on this page — the dashboard keeps
+// syncing the inbox (and staff can still reply by hand) but sends NO automatic reply and NO reminder here, so a customer never gets two.
+// Only a real boolean true hands a page to the agent; a missing row or any other value keeps the dashboard replying (fail open here,
+// the agent itself fails closed).
+export function agentOwnsOf(value: any): Record<string, boolean> {
+  return { sono: value?.sono === true, dr_dina: value?.dr_dina === true };
+}
+export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agentOwns = false) {
   if (!cfg?.facebook_page_id) return;
+  if (agentOwns) { autopilot = false; (report.agentOwnsPages ||= []).push(brand); }
   const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id;
   for (const platform of ["messenger", "instagram"] as const) {
     if (platform === "instagram" && !igId) continue;
@@ -146,7 +154,7 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
       }
     }
   }
-  await sendFlowReminders(db, brand, pageId, token, report).catch((e) => report.errors.push(`${brand} flow reminders: ${e?.message}`));
+  if (!agentOwns) await sendFlowReminders(db, brand, pageId, token, report).catch((e) => report.errors.push(`${brand} flow reminders: ${e?.message}`));
   await reviewHandoffs(db, brand, token, new Set([pageId, igId].filter(Boolean)), report).catch((e) => report.errors.push(`${brand} flow review: ${e?.message}`));
 }
 

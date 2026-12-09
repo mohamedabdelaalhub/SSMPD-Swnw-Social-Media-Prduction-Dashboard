@@ -536,3 +536,14 @@
 }
 @media (prefers-reduced-motion:reduce){:is(#view-container,body) .cm-shell.calm #cm-refresh.busy svg{animation:none}}
 @media print{.cm-shell.calm .cm-pane,.cm-shell.calm .cm-top{box-shadow:none;border:1px solid #ddd}}
+/* «مين بيرد على الرسايل؟» (GM / super admin) — per-page switch between the dashboard auto-reply and the WhatsApp agent */
+.cm-agent-owns-btn{white-space:nowrap}
+.cm-ao .cm-ao-intro{font-size:13px;line-height:1.8;margin:0 0 12px}
+.cm-ao .cm-ao-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E6E9EF}
+.cm-ao .cm-ao-name{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px}
+.cm-ao .cm-ao-name small{font-size:12px;line-height:1.6}
+.cm-ao .cm-ao-seg{display:inline-flex;gap:6px}
+.cm-ao h4{margin:14px 0 6px;font-size:14px}
+.cm-ao .cm-ao-log{margin:0;padding:0 18px 0 0;font-size:12.5px;line-height:1.8;max-height:200px;overflow:auto}
+.cm-ao .cm-ao-seg .btn[aria-pressed="true"]{background:var(--c-primary,#0F369D);border-color:var(--c-primary,#0F369D);color:#fff}
+.cm-ao .cm-ao-seg .btn[aria-pressed="true"]::before{content:"✓ "}
