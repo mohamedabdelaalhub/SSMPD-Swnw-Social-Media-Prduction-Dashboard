@@ -42,6 +42,7 @@ assets/css/finance-doctors-look.css
 assets/css/finance-expenses-claims.css
 assets/css/finance-masa-net.css
 assets/css/finance-masa-payments.css
+assets/css/finance-recurring.css
 assets/css/finance-reports.css
 assets/css/finance-section-template.css
 assets/css/finance-today.css
@@ -270,6 +271,7 @@ assets/js/finance/finance-masa-net.js
 assets/js/finance/finance-masa-payments.js
 assets/js/finance/finance-permissions.js
 assets/js/finance/finance-platform-custody.js
+assets/js/finance/finance-recurring.js
 assets/js/finance/finance-reports.js
 assets/js/finance/finance-shift-movements.js
 assets/js/finance/finance-staff-insurance.js
