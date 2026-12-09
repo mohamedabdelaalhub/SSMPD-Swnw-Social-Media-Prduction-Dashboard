@@ -7,7 +7,17 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // public.social_messages (platform "whatsapp", alert = true) and shows in the dashboard's red alerts.
 
 const SECRET = Deno.env.get("WHATSAPP_ALERT_SECRET");
-const CATEGORIES = new Set(["complaint", "emergency", "handoff", "medical_sensitive", "general"]);
+const CATEGORIES = new Set(["complaint", "emergency", "handoff", "medical_sensitive", "general", "system"]);
+// «تنبيه النظام» (mig 20261209200000, owner 2026-12-09 «اعمل التنبيه لو الربط وقع»): the agent watches the Masa bridge /health and sends
+// system_kind (or, from older agent builds, reason = "bridge_down"). Besides the red alert below, every system alert is fanned out to
+// the 🔔 bell of the super admin / financial manager / accountant + the named extra recipients (public.system_alert_notify,
+// service_role; the same kind within 10 minutes is sent once). A failing fan-out never fails the request.
+const SYSTEM_KINDS = new Set(["bridge_down", "bridge_reminder", "bridge_up"]);
+export function systemKindOf(b: any): string | null {
+  const k = typeof b?.system_kind === "string" ? b.system_kind.trim() : "";
+  if (SYSTEM_KINDS.has(k)) return k;
+  return typeof b?.reason === "string" && b.reason.trim() === "bridge_down" ? "bridge_down" : null;
+}
 
 function serviceKey(): string | null {
   const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -50,5 +60,12 @@ Deno.serve(async (req) => {
     updated_at: new Date().toISOString()
   }, { onConflict: "id", ignoreDuplicates: true });
   if (error) return json({ ok: false, error: "save failed" }, 500);
+  const kind = systemKindOf(b);
+  if (kind) {
+    const text = clip(b.customer_message, 300) || (reason && reason !== kind ? reason.slice(0, 300) : "") || null;
+    let sent: number | null = null;
+    try { const r = await db.rpc("system_alert_notify", { p_kind: kind, p_message: text }); sent = r.error ? null : (r.data?.sent ?? null); } catch { /* best effort */ }
+    return json({ ok: true, system_kind: kind, notified: sent });
+  }
   return json({ ok: true });
 });
