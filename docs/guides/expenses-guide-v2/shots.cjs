@@ -194,7 +194,7 @@ async function hr(browser) {
   await page.goto('https://ghr.test/');
   for (const c of css) await page.addStyleTag({ url: '/' + c });
   const people = [{ id: 'p1', admin_id: 'a1', full_name: EMP[0], code: 'EMP-000101', kind: 'employee', status: 'active', revision: 1, leave_balance: 5 }, { id: 'p2', admin_id: 'a2', full_name: EMP[1], code: 'EMP-000102', kind: 'employee', status: 'active', revision: 1, leave_balance: 5 }];
-  const calc = { person_id: 'p1', subject: 'EMP-000101', contract_id: 'ec1', month: '2026-11-01', base: 6000, approved_shifts: 24, late_minutes: 35, absent_shifts: 0, overtime_hours: 4, bonus: 300, commission: 0, allowance: 450, salary_deduction: 70, pre_tax_net: 6380, scope: 'من الحضور المعتمد والبنود المعتمدة للشهر ده.' };
+  const calc = { person_id: 'p1', subject: 'EMP-000101', contract_id: 'ec1', month: '2026-11-01', base: 6000, approved_shifts: 24, late_minutes: 35, absent_shifts: 0, overtime_hours: 4, bonus: 300, commission: 0, unpaid_leave_days: 1, unpaid_leave_deduction: 200, early_leave_minutes: 12, early_leave_deduction: 18, allowance: 450, salary_deduction: 288, pre_tax_net: 6162, scope: 'من الحضور المعتمد والبنود المعتمدة للشهر ده.' };
   await page.addScriptTag({ content: `window.SSMPDAuth={currentAdmin:{id:'hr',name:'موارد بشرية تجربة',role:'super_admin',has_hr_access:true}};window.SSMPDToast={show(){}};window.SSMPD_CONFIG={};
     window.HRD={can_manage:true,people:${JSON.stringify(people)},requests:[],attendance:[],documents:[],accounts:[],doctor_keys:[],employee_keys:[]};window.CALC=${JSON.stringify(calc)};
     window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},client:{rpc:async(fn,a)=>{
@@ -219,6 +219,8 @@ async function hr(browser) {
   await page.click('.wp-modal [data-hrp="calc-now"]'); await page.waitForTimeout(700);
   await page.fill(F('note'), 'راجعت ورديات الشهر والمستندات'); await page.fill(F('tax'), '120');
   await shot(page, 'hr-calc', [{ sel: F('person_id'), n: 1 }, { sel: '.wp-modal [data-hrp="calc-now"]', n: 2 }], async () => { await page.locator(F('person_id')).evaluate(e => e.scrollIntoView({ block: 'center' })); });
+  // the result table (fits a phone since #1318 «حساب مرتب» table fix — scoped CSS in workforce-prices.css)
+  await shot(page, 'hr-result', [{ sel: '.wp-modal [data-calc] table', n: 3, pad: 2 }], async () => { await page.locator('.wp-modal [data-calc] table').evaluate(e => e.scrollIntoView({ block: 'start' })); });
   await shot(page, 'hr-send', [{ sel: F('tax'), n: 4 }, { sel: F('insurance'), n: 5 }, { sel: F('recovery'), n: 6 }, { sel: '.wp-modal [type=submit]', n: 7 }], async () => { await center(page, F('recovery')); });
   if (errors.length) console.log('hr errors', errors.slice(0, 5));
 }
