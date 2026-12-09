@@ -473,6 +473,7 @@ assets/js/select-search.js
 assets/js/source-fix.js
 assets/js/summary-v2.js
 assets/js/swnw-print.js
+assets/js/system-alert-notices.js
 assets/js/test-records.js
 assets/js/tips-coach.js
 assets/js/toast.js

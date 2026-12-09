@@ -135,7 +135,7 @@
   }
 
   var PLAT = { facebook: "فيسبوك", instagram: "انستجرام", whatsapp: "واتساب" };
-  var CATEGORY = { handoff: "محتاج حد من الفريق", general: "استفسار", medical_sensitive: "سؤال طبي", emergency: "طوارئ", complaint: "شكوى", thanks: "شكر", spam: "سبام" };
+  var CATEGORY = { handoff: "محتاج حد من الفريق", general: "استفسار", medical_sensitive: "سؤال طبي", emergency: "طوارئ", complaint: "شكوى", thanks: "شكر", spam: "سبام", system: "تنبيه النظام" };
   function autopilotNote(a, agent) {
     var on = [];
     if (a.comments) on.push("التعليقات"); if (a.messages) on.push("الرسايل");
