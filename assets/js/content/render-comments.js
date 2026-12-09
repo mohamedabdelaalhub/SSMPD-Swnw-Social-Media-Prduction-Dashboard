@@ -54,12 +54,14 @@
       db().from("social_messages").select("*").order("sent_at", { ascending: false }).limit(400),
       db().from("social_settings").select("value").eq("key", "autopilot").maybeSingle(),
       db().from("admins").select("id,name"),
-      db().from("social_settings").select("value").eq("key", "comments_last_run").maybeSingle()
+      db().from("social_settings").select("value").eq("key", "comments_last_run").maybeSingle(),
+      db().from("social_settings").select("value").eq("key", "agent_owns").maybeSingle()
     ]).then(function (r) {
       if (r[0].error) throw r[0].error;
       return {
         comments: r[0].data || [], templates: r[1].data || [], titles: (r[2].data || []).reduce(function (m, c) { m[c.id] = c.title; return m; }, {}),
         messages: r[3].error ? [] : (r[3].data || []), autopilot: (r[4] && r[4].data && r[4].data.value) || {},
+        agent: (r[7] && !r[7].error && r[7].data && r[7].data.value) || {},
         staff: (r[5] && !r[5].error ? (r[5].data || []) : []).reduce(function (m, a) { m[a.id] = a.name; return m; }, {}),
         lastRun: (r[6] && !r[6].error && r[6].data && r[6].data.value && (r[6].data.value.started_at || r[6].data.value.at)) || ""
       };
@@ -100,11 +102,13 @@
     // pull button inside, ⌨ shortcuts popover, pill tabs with counts, and the alerts line under the tabs (red count on «تنبيهات»).
     var count = function (n, hot) { return ' <span class="cm-count' + (hot ? " hot" : "") + '">' + n + "</span>"; };
     var tab = function (key, label, n, extra) { return '<button type="button" role="tab" class="cm-tab' + (state.section === key ? " on" : "") + (extra || "") + '" aria-selected="' + (state.section === key) + '" data-section="' + key + '">' + label + (n != null ? n : "") + "</button>"; };
-    var apOn = !!(data.autopilot.comments || data.autopilot.messages);
+    var apOn = !!(data.autopilot.comments || data.autopilot.messages), apAgent = agentLines(data.autopilot, data.agent);
     var html = '<header class="cm-top"><div class="cm-head cm-bar">' +
       '<button type="button" class="cm-ibtn cm-page-back" data-cm-page-back aria-label="رجوع" title="رجوع">' + ICON.fwd + "</button>" +
       '<div class="cm-bar-title"><h2>التعليقات</h2><p class="muted">تعليقات ورسايل فيسبوك وانستجرام — بتتحدث كل دقيقتين.</p></div>' +
-      '<div class="cm-bar-end"><span class="cm-autopilot' + (apOn ? " on" : "") + '" title="' + esc(autopilotNote(data.autopilot)) + '">' + (apOn ? "الرد التلقائي شغال" : "الرد التلقائي متوقف") + "</span>" +
+      '<div class="cm-bar-end"><span class="cm-autopilot' + (apOn ? " on" : "") + '" title="' + esc(autopilotNote(data.autopilot, data.agent)) + '">' + (apOn ? "الرد التلقائي شغال" : "الرد التلقائي متوقف") + "</span>" +
+      (apAgent.length ? '<span class="cm-autopilot cm-agent-pill" data-cm-agent title="' + esc(apAgent.join(" · ")) + '">' + esc(apAgent.filter(function (x) { return /الوكيل/.test(x); }).join(" · ")) + "</span>" : "") +
+      (canAgentOwns() ? '<button type="button" class="btn ghost sm cm-agent-owns-btn" data-cm-agent-owns aria-haspopup="dialog" title="مين بيرد تلقائي على رسايل كل صفحة: الداشبورد ولا وكيل الواتساب">مين بيرد على الرسايل؟</button>' : "") +
       '<span class="cm-syncbox">' + (data.lastRun ? '<span class="cm-sync" title="آخر مرة الداشبورد سحب فيها من فيسبوك وانستجرام">آخر سحب ' + timeHtml(data.lastRun, dkey(data.lastRun) === dkey(new Date()) ? "" : dayName(data.lastRun)) + "</span>" : "") +
       '<button type="button" class="cm-ibtn" id="cm-refresh" title="اسحب التعليقات الجديدة دلوقتي" aria-label="اسحب التعليقات الجديدة دلوقتي">' + ICON.refresh + "</button></span>" +
       '<span class="cm-keys-wrap"><button type="button" class="cm-ibtn" data-cm-keys aria-haspopup="dialog" aria-expanded="' + !!state.keys + '" aria-label="اختصارات الكيبورد" title="اختصارات الكيبورد">' + ICON.kbd + "</button>" +
@@ -132,10 +136,23 @@
 
   var PLAT = { facebook: "فيسبوك", instagram: "انستجرام", whatsapp: "واتساب" };
   var CATEGORY = { handoff: "محتاج حد من الفريق", general: "استفسار", medical_sensitive: "سؤال طبي", emergency: "طوارئ", complaint: "شكوى", thanks: "شكر", spam: "سبام" };
-  function autopilotNote(a) {
+  function autopilotNote(a, agent) {
     var on = [];
     if (a.comments) on.push("التعليقات"); if (a.messages) on.push("الرسايل");
-    return on.length ? "الرد التلقائي شغال على: " + on.join(" و") + "." : "الرد التلقائي متوقف — الردود بتستنى اعتماد.";
+    var base = on.length ? "الرد التلقائي شغال على: " + on.join(" و") + "." : "الرد التلقائي متوقف — الردود بتستنى اعتماد.";
+    var per = agentLines(a, agent);
+    return per.length ? base + " " + per.join(" · ") : base;
+  }
+  // 2026-12-07 (main chat + WhatsApp agent chat), key renamed 2026-12-09: social_settings 'agent_owns' = {"sono":bool,"dr_dina":bool}. A page handed
+  // to the WhatsApp agent: its DMs still come into the inbox and staff can still reply by hand, but the dashboard's own bot is quiet
+  // there, and its comment autopilot answers with «كلّمنا في الرسايل». The pill is display only; GM / super admin flip it from «مين بيرد على الرسايل؟».
+  var DM_LINE = "أهلاً بحضرتك 🌷 كلّمنا في الرسايل وهنحجزلك على طول";
+  function agentLines(a, agent) {
+    agent = agent || {};
+    if (!agent.sono && !agent.dr_dina) return [];
+    return Object.keys(BRANDS).map(function (b) {
+      return "رسايل " + (b === "dr_dina" ? "دينا" : BRANDS[b]) + ": " + (agent[b] === true ? "الوكيل بيرد" : (a.messages === false ? "متوقف" : "الداشبورد بيرد"));
+    });
   }
   // تنبيهات حمرا: شكاوى/طوارئ اترد عليها تلقائياً ولسه محدش من الفريق اتعامل معاها.
   // Meta hides most Facebook commenters' names from the page (Standard Access): show a clear label instead of an empty name.
@@ -334,8 +351,8 @@
   // One bar: text + buttons; the note (and secondary buttons like «تجاهل» / «رجّع للبوت») underneath.
   // Owner 2026-11-29 (mockup social-comments-expert.html): the text box on top (the suggested reply already inside it, labelled),
   // one action bar under it — secondary action on the right, «اقترح رد» + the main action on the left — and the note underneath.
-  function composer(key, placeholder, value, buttons, hint, extra, label) {
-    return '<div class="cm-composer"><div class="cm-cbox">' + (label ? '<div class="cm-sugg-label">' + ICON.spark + label + "</div>" : "") +
+  function composer(key, placeholder, value, buttons, hint, extra, label, top) {
+    return '<div class="cm-composer"><div class="cm-cbox">' + (label ? '<div class="cm-sugg-label">' + ICON.spark + label + "</div>" : "") + (top || "") +
       '<textarea class="cm-input" rows="3" data-draft="' + esc(key) + '" placeholder="' + esc(placeholder) + '" aria-label="' + esc(placeholder) + '">' + esc(value) + "</textarea>" +
       '<div class="cm-cbar">' + (extra || "") + '<span class="cm-hint">' + esc(hint) + "</span>" + '<span class="cm-cbar-gap"></span>' + buttons + "</div></div></div>";
   }
@@ -354,7 +371,9 @@
       '<button type="button" class="btn sm cm-send" data-approve="' + esc(c.id) + '">اعتمد وانشر' + KBD("Ctrl ↵") + "</button>",
       "بيانات الحجز (العنوان + التليفون + الواتساب) بتتضاف لوحدها في آخر الرد لو مش موجودة.",
       '<button type="button" class="btn ghost sm cm-quiet" data-ignore="' + esc(c.id) + '">تجاهل' + KBD("E") + "</button>",
-      c.suggested_reply && !draftOwn ? 'رد مقترح <span>— عدّله أو انشره زي ما هو</span>' : "");
+      c.suggested_reply && !draftOwn ? 'رد مقترح <span>— عدّله أو انشره زي ما هو</span>' : "",
+      // ready line chip above the box (not in the button bar, so «اعتمد وانشر» always fits on a phone)
+      '<div class="cm-chips"><button type="button" class="cm-dm-line" data-dm-line="' + esc(it.key) + '" title="' + esc(DM_LINE) + '">💬 كلّمنا في الرسايل</button></div>');
     else if (c.status === "approved" || c.status === "sending") foot += '<div class="cm-closed">الرد في الطريق للنشر…</div>';
     else if (c.status === "ignored") foot += '<div class="cm-closed">التعليق ده اتجاهل.</div>';
     return '<div class="cm-msgs pl-' + esc(it.platform) + '" data-cm-msgs><div class="cm-post-ref"><span class="cm-post-thumb" aria-hidden="true"></span><span><small>تعليق على بوست</small><b>' + esc(it.post) + "</b></span></div>" + withDays(items) + "</div>" + foot;
@@ -370,6 +389,78 @@
     var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
     if (!a) return false;
     return window.SSMPDRoles && window.SSMPDRoles.hasRole ? !!window.SSMPDRoles.hasRole(a, "super_admin") : a.role === "super_admin";
+  }
+  // «مين بيرد على الرسايل؟» (owner via main chat 2026-12-09): per page, either the dashboard auto-replies (and sends the
+  // follow-up reminders) or the WhatsApp agent owns the page's messages and the dashboard stays quiet. GM / super admin only;
+  // every change is logged with who and when (rpc social_agent_owns, migration 20261209100000).
+  function canAgentOwns() {
+    var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
+    if (!a) return false;
+    var has = function (r) { return window.SSMPDRoles && window.SSMPDRoles.hasRole ? !!window.SSMPDRoles.hasRole(a, r) : a.role === r; };
+    return has("general_manager") || has("super_admin");
+  }
+  function agentOwnsHtml(d) {
+    var owns = d.agent_owns || {}, ap = d.autopilot_messages !== false;
+    var row = function (pg) {
+      var agent = owns[pg] === true;
+      var now = agent ? "وكيل الواتساب هو اللي بيرد — الداشبورد مش بيبعت رد تلقائي ولا رسايل تذكير على الصفحة دي"
+        : (ap ? "الداشبورد هو اللي بيرد تلقائي وبيبعت رسايل التذكير" : "الداشبورد هو المسؤول، بس الرد التلقائي للرسايل متوقف دلوقتي — الردود بتستنى اعتماد");
+      return '<div class="cm-ao-row" data-ao-page="' + pg + '"><div class="cm-ao-name"><b>صفحة ' + BRANDS[pg] + '</b><small class="muted" data-ao-now>' + now + "</small></div>" +
+        '<div class="cm-ao-seg" role="group" aria-label="مين بيرد على صفحة ' + BRANDS[pg] + '">' +
+        '<button type="button" class="btn sm' + (agent ? " ghost" : "") + '" data-ao-set="' + pg + '" data-ao-val="0" aria-pressed="' + !agent + '">الداشبورد</button>' +
+        '<button type="button" class="btn sm' + (agent ? "" : " ghost") + '" data-ao-set="' + pg + '" data-ao-val="1" aria-pressed="' + agent + '">وكيل الواتساب</button></div></div>';
+    };
+    var log = (d.log || []).map(function (l) {
+      return "<li><b>" + esc(l.by || "—") + "</b> خلّى صفحة " + esc(BRANDS[l.page] || l.page) + " " + (l.agent_owns ? "على وكيل الواتساب" : "على الداشبورد") +
+        ' <span class="muted">' + when(l.at) + "</span>" + (l.note ? '<div class="muted">' + esc(l.note) + "</div>" : "") + "</li>";
+    }).join("");
+    return '<p class="cm-ao-intro">لكل صفحة اختار مين يرد تلقائي على رسايل ماسنجر وانستجرام: <b>الداشبورد</b> (الرد التلقائي ورسايل التذكير زي دلوقتي) ولا <b>وكيل الواتساب</b> (الداشبورد يسكت على الصفحة دي والوكيل يرد). ' +
+      "سحب الرسايل للصندوق والرد اليدوي من هنا بيفضلوا شغالين في الحالتين. وعلى صفحة الوكيل، الرد التلقائي على التعليقات بيبقى «كلّمنا في الرسايل» (الشكاوى والطوارئ ليها ردها الثابت).</p>" +
+      row("sono") + row("dr_dina") +
+      '<div class="field"><label for="cm-ao-note">سبب التغيير (اختياري)</label><input id="cm-ao-note" maxlength="300" placeholder="مثلاً: الوكيل بقى جاهز على الصفحة دي"></div>' +
+      "<h4>آخر التغييرات</h4>" + (log ? '<ul class="cm-ao-log" data-ao-log>' + log + "</ul>" : '<p class="muted" data-ao-log>لسه محدش غيّر حاجة.</p>');
+  }
+  function openAgentOwns(opener) {
+    var back = document.createElement("div");
+    back.className = "modal-backdrop cm-ao";
+    back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="مين بيرد على الرسايل؟" style="max-width:520px" dir="rtl">' +
+      '<div class="modal-head"><h3>مين بيرد على الرسايل؟</h3><button type="button" class="modal-close" data-ao-close aria-label="إغلاق" title="إغلاق">×</button></div>' +
+      '<div data-ao-body><div class="loading">بيحمّل…</div></div></div>';
+    document.body.appendChild(back);
+    var body = back.querySelector("[data-ao-body]");
+    var close = function () { document.removeEventListener("keydown", esc_); back.remove(); if (opener && opener.focus) opener.focus(); };
+    var esc_ = function (e) { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    document.addEventListener("keydown", esc_);
+    back.querySelector("[data-ao-close]").onclick = close;
+    back.addEventListener("click", function (e) { if (e.target === back) close(); });
+    var show = function (d) {
+      body.innerHTML = agentOwnsHtml(d);
+      body.querySelectorAll("[data-ao-set]").forEach(function (b) {
+        b.onclick = function () {
+          var pg = b.dataset.aoSet, val = b.dataset.aoVal === "1";
+          if (b.getAttribute("aria-pressed") === "true") return;
+          var msg = val ? "صفحة " + BRANDS[pg] + ": الداشبورد هيبطّل الرد التلقائي ورسايل التذكير، ووكيل الواتساب هو اللي هيرد. متأكد؟"
+            : "صفحة " + BRANDS[pg] + ": الداشبورد هيرجع يرد تلقائي ويبعت رسايل التذكير، ووكيل الواتساب هيبطّل يرد عليها. متأكد؟";
+          if (!window.confirm(msg)) return;
+          var note = (back.querySelector("#cm-ao-note") || {}).value || "";
+          body.querySelectorAll("[data-ao-set]").forEach(function (x) { x.disabled = true; });
+          call("set", { page: pg, agent_owns: val, note: note.trim() });
+        };
+      });
+    };
+    var call = function (action, p) {
+      return db().rpc("social_agent_owns", { p_action: action, p: p || {} }).then(function (r) {
+        if (r.error) throw r.error;
+        show(r.data || {});
+        if (action === "set" && window.SSMPDToast) window.SSMPDToast.show("اتحفظ — هيطبّق من أول سحب جاي (خلال دقيقتين)");
+      }).catch(function (e) {
+        var m = (e && e.message) || "حصل خطأ";
+        if (action === "get") body.innerHTML = '<div class="err-msg">' + esc(m) + "</div>";
+        else { alert(m); body.querySelectorAll("[data-ao-set]").forEach(function (x) { x.disabled = false; }); }
+      });
+    };
+    call("get");
+    return back;
   }
   function tplTextError(text) {
     var t = String(text || "").trim();
@@ -627,6 +718,11 @@
   }
 
   function templatesHtml(templates) {
+    var ready = '<div class="cm-card cm-ready-line" data-cm-ready><div class="cm-meta"><span class="cm-badge">رد جاهز — استخدام يدوي</span></div>' +
+      '<p>' + esc(DM_LINE) + '</p><div class="muted">لتحويل العميل للرسايل. موجود كزرار «💬 كلّمنا في الرسايل» فوق خانة الرد على أي تعليق، ومش بيترد بيه تلقائياً إلا على صفحة الوكيل ماسك رسايلها.</div></div>';
+    return ready + templatesListHtml(templates);
+  }
+  function templatesListHtml(templates) {
     var intro = '<p class="muted cm-note">أي تعليق جديد شبه واحد من الأمثلة دي هيترد عليه تلقائياً بنفس الرد من غير اعتماد. التعليقات الحساسة (شكاوى أو أعراض خطيرة) عمرها ما بتترد تلقائي.</p>';
     if (!templates.length) return intro + '<div class="empty">لسه مفيش ردود معتمدة. بعد ما ترد على تعليق، اضغط "إضافة للردود المعتمدة" تحته.</div>';
     return intro + '<div class="cm-cards">' + templates.map(function (t) {
@@ -651,6 +747,14 @@
       db().functions.invoke("meta-comments", { body: { action: "sync" } }).catch(function () {}).then(again);
     };
     var pf = container.querySelector("#cm-platform"); if (pf) pf.onchange = function () { state.platform = pf.value; draw(container, data); };
+    // «💬 كلّمنا في الرسايل»: puts the ready line in the reply box (staff still presses «اعتمد وانشر»).
+    q("[data-dm-line]").forEach(function (b) {
+      b.onclick = function () {
+        var box = (b.closest(".cm-composer") || b.closest(".cm-chat-pane") || container).querySelector("textarea.cm-input");
+        if (!box) return;
+        box.value = DM_LINE; state.drafts[b.getAttribute("data-dm-line")] = DM_LINE; box.focus();
+      };
+    });
     q("[data-suggest]").forEach(function (b) {
       b.onclick = function () {
         var box = (b.closest(".cm-card") || b.closest(".cm-chat-pane")).querySelector(".cm-input");
@@ -699,6 +803,7 @@
     q("[data-cm-filter-reset]").forEach(function (b) { b.onclick = function () { state.platform = state.brand = state.category = state.postRef = ""; refilter(); }; });
     q("[data-cm-late]").forEach(function (b) { b.onclick = function () { state.lateFirst = !state.lateFirst; refilter(); }; });
     q("[data-cm-more]").forEach(function (b) { b.onclick = function () { state.limit = state.limit || {}; state.limit[state.section] = ((state.limit[state.section]) || PAGE) + PAGE; redraw(); }; });
+    q("[data-cm-agent-owns]").forEach(function (b) { b.onclick = function () { openAgentOwns(b); }; });
     q("[data-cm-keys]").forEach(function (b) { b.onclick = function () { state.keys = !state.keys; redraw(); }; });
     q("[data-cm-keys-close]").forEach(function (b) { b.onclick = function () { state.keys = false; redraw(); var k = container.querySelector("[data-cm-keys]"); if (k) k.focus(); }; });
     // Post picker: type to narrow the list (Arabic letters folded like select-search.js: أ/إ/آ، ة/ه، ى/ي، no tashkeel, Arabic digits).
