@@ -1397,6 +1397,7 @@ frule('reception-workspace.js','الدكتور صاحب المريض *','الد�
 frule('pharmacy-buy.js','سعر بيع ثابت (اختياري)','لو كتبته الصنف بيبقى «سعر ثابت» والمريض بيتحاسب بالسعر ده مهما اتغيّر سعر الشراء.','pharmacy-buy')
 frule('pharmacy-buy.js','أو هامش الربح % (اختياري)','لو مش عايز سعر ثابت: نسبة الربح فوق أعلى سعر شراء، وسعر البيع بيتحسب منها.','pharmacy-buy')
 frule('pharmacy-buy.js','الحد (ج.م) — أي شراء أكبر منه محتاج موافقة','أي شراء من صيدلية إجماليه أكبر من الرقم ده بيتسجّل بعلامة «محتاج موافقة». البداية 500 جنيه (قرار المالك).','pharmacy-buy')
+frule('beauty-supplies-card.js','بحث في خامات التجميل|دوّري باسم الخامة','اكتبي جزء من اسم الخامة والقايمة بتتصفّى وانتي بتكتبي. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين الأرقام العربي والإنجليزي، وبيخفي الصفوف بس ومابيغيّرش أي رصيد.','home-beauty-supplies')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'
