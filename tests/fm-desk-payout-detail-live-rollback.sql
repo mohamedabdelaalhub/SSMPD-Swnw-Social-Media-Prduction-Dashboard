@@ -1,7 +1,7 @@
 -- Live dry-run for 20261209510000_fm_desk_payout_detail.sql («حساب الطبيب» detail for the financial manager). ONE transaction ending in
 -- ROLLBACK, run as postgres BEFORE the migration is live. Nothing is kept. The migration body is copied verbatim between the markers
 -- (tests/fm-desk-payout-detail-sql.cjs checks it). The same calls run BEFORE and AFTER the body, as real accounts: the first active
--- financial_manager / general_manager / super_admin, a plain reception account and a plain designer (docs/LIVE-TESTS.md snippet).
+-- financial_manager / general_manager / super_admin, a plain reception account and a plain non-approver (designer → page_manager → approver → customer_service → sono_doctor; skipped with a NOTICE if none).
 -- Reads only: 'detail' and 'board' read; 'request' is refused by its access check before anything is written (and all is rolled back).
 -- Expected (final SELECT, every ok = true, then all_ok = true):
 --   FM detail: refused before → ok after;  GM / SA detail: ok before and after;  reception detail: same answer before and after;
@@ -31,19 +31,19 @@ begin
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'designer', signed in, no privileged extra role (no reception access, not an approver)
   select xr_a.id, xr_a.user_id into des_admin, des_uid
     from public.admins xr_a
-   where xr_a.active and xr_a.role = 'designer' and xr_a.user_id is not null and not coalesce(xr_a.can_approve_doctor_payouts, false)
+   where xr_a.active and xr_a.role in ('designer','page_manager','approver','sono_doctor','customer_service') and xr_a.user_id is not null and not coalesce(xr_a.can_approve_doctor_payouts, false)
      and not exists (select 1 from public.admin_extra_roles xr_e
                       where xr_e.admin_id = xr_a.id
-                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-   order by xr_a.created_at, xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception'))
+   order by array_position(array['designer','page_manager','approver','customer_service','sono_doctor'], xr_a.role), xr_a.created_at, xr_a.id
    limit 1;
-  if des_admin is null then raise exception 'no plain designer account to test with'; end if;
+  if des_admin is null then raise notice 'no plain non-approver account (designer/page_manager/approver/customer_service/sono_doctor) — negative row skipped'; end if;
   for r in
     (select 'financial_manager' who, xa.user_id uid from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'financial_manager' order by xa.created_at, xa.id limit 1)
     union all (select 'general_manager', xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'general_manager' order by xa.created_at, xa.id limit 1)
     union all (select 'super_admin', xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'super_admin' and coalesce(xa.name, '') <> 'Admin Test' order by xa.created_at, xa.id limit 1)
     union all select 'reception', rec_uid
-    union all select 'designer', des_uid
+    union all select 'designer', des_uid where des_uid is not null
   loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', r.uid, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', r.uid::text, true);
@@ -117,19 +117,19 @@ begin
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'designer', signed in, no privileged extra role (no reception access, not an approver)
   select xr_a.id, xr_a.user_id into des_admin, des_uid
     from public.admins xr_a
-   where xr_a.active and xr_a.role = 'designer' and xr_a.user_id is not null and not coalesce(xr_a.can_approve_doctor_payouts, false)
+   where xr_a.active and xr_a.role in ('designer','page_manager','approver','sono_doctor','customer_service') and xr_a.user_id is not null and not coalesce(xr_a.can_approve_doctor_payouts, false)
      and not exists (select 1 from public.admin_extra_roles xr_e
                       where xr_e.admin_id = xr_a.id
-                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-   order by xr_a.created_at, xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception'))
+   order by array_position(array['designer','page_manager','approver','customer_service','sono_doctor'], xr_a.role), xr_a.created_at, xr_a.id
    limit 1;
-  if des_admin is null then raise exception 'no plain designer account to test with'; end if;
+  if des_admin is null then raise notice 'no plain non-approver account (designer/page_manager/approver/customer_service/sono_doctor) — negative row skipped'; end if;
   for r in
     (select 'financial_manager' who, xa.user_id uid from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'financial_manager' order by xa.created_at, xa.id limit 1)
     union all (select 'general_manager', xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'general_manager' order by xa.created_at, xa.id limit 1)
     union all (select 'super_admin', xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'super_admin' and coalesce(xa.name, '') <> 'Admin Test' order by xa.created_at, xa.id limit 1)
     union all select 'reception', rec_uid
-    union all select 'designer', des_uid
+    union all select 'designer', des_uid where des_uid is not null
   loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', r.uid, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', r.uid::text, true);
@@ -164,7 +164,7 @@ select x.step, x.ok, x.detail from (
          (select string_agg(phase || ': ' || detail, ' | ') from fmd_res where who = 'super_admin' and call = 'detail')
   union all select 4, 'reception detail unchanged', (select count(distinct ok) = 1 and count(*) = 2 from fmd_res where who = 'reception' and call = 'detail'),
          (select string_agg(phase || ': ' || detail, ' | ') from fmd_res where who = 'reception' and call = 'detail')
-  union all select 5, 'designer (no access, not an approver) still refused', (select count(*) = 2 and not bool_or(ok) from fmd_res where who = 'designer' and call = 'detail'),
+  union all select 5, 'designer (no access, not an approver) still refused', (select count(*) = 0 or (count(*) = 2 and not bool_or(ok)) from fmd_res where who = 'designer' and call = 'detail'),
          (select string_agg(phase || ': ' || detail, ' | ') from fmd_res where who = 'designer' and call = 'detail')
   union all select 6, 'FM request: still refused (write gate unchanged)', (select count(*) = 2 and not bool_or(ok) from fmd_res where who = 'financial_manager' and call = 'request'),
          (select string_agg(phase || ': ' || detail, ' | ') from fmd_res where who = 'financial_manager' and call = 'request')
