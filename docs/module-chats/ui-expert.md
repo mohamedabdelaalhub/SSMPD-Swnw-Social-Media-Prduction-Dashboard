@@ -10,7 +10,7 @@
 >
 > **Why this file exists:** owner rule 2026-12-08 — «اي شات جديدة تاخد التعليمات من القديمة وتشوف ايه اللي فاضل مستني موافقتي ومخلصش، وايه اللي خلص عشان ما نعيدوش تاني، والشات اللي عملت حاجة تسلمها للشات اللي بعدها … بكل التفاصيل. واي تعليمة انا قلتها … تتنقل للشتات الجديدة.»
 >
-> Last updated 2026-12-08 (successor «خبير التصميم والموبايل 2»).
+> Last updated 2026-12-09 (successor «خبير التصميم والموبايل 2», session_01UqVZHWzdCpXKqTxc3MnwvX).
 
 ## 0. Hard rules (copy them into any sub-chat)
 - **Every reply to the owner (Mohamed) is in Egyptian Arabic only, never English** (owner 2026-11-16). Code, commits, PRs and messages between chats may stay in English.
@@ -110,6 +110,7 @@ The full list is `docs/owner-decisions/01-look-and-use/*` (generated into `docs/
 | #1284 | 0cad2c48d | Guides auto-read (owner order to remove «قريته ✓») |
 | #1286 | cb77323f1 | Mobile header B (`mobile-header-b.css`, health dot on 👤 + «تشخيص النظام» first in the menu) |
 | #1300 | 270ae5d2d | Phones: the page never grows sideways (`overflow-x:clip` ≤860) — merged after the handover |
+| #1304 | f3bb683ae | Reel QA gate (`scripts/reel-qa/reel_qa.py` + `probe.js`). Merged 2026-12-09 by main chat 8 on the owner's «نزّل فحص الريلز قبل الرفع». The test installs numpy/Pillow when CI lacks them. The prompt paragraph for the 2 scheduled tasks was sent to main chat 8 (it edits them) |
 | #1297 | 3b54efe40 | Instinct voice 60-minute timeout + async wait (`vo_wait`, exit 75). The `vo.py` diff for the worker is in the PR |
 
 Other deliverables, not merged on the dashboard:
@@ -132,8 +133,21 @@ Other deliverables, not merged on the dashboard:
 | PR | Head | What | The owner says |
 |---|---|---|---|
 | #1303 | 70fc1cdbc | Toasts wait behind popups; one «شرح النموذج» in the popup header; popups are bottom sheets on ≤860; ✕ added to «اعتماد/رفض» | «نزّل تصليح طبقات الموبايل (#1303)» |
-| #1252 | 7bc9465fd | Auto-reply to messages per page + the «كلّمنا في الرسايل» template. Migration `20261207870000_social_agent_messages.sql` (md5 68f08202) | «نزّل الرد التلقائي على الرسايل (#1252)» |
-| #1304 | 895bd3853 | Reel QA guards: full-bleed cover, brand fonts only, no repeated segment, no overlap — stops the upload | «نزّل فحص الريلز قبل الرفع» (then main chat 8 edits the scheduled tasks itself) |
+
+## 3b. Opened by the successor chat (2026-12-09)
+| PR / branch | Head | What | State |
+|---|---|---|---|
+| #1313 `claude/ads-daily-report` | 2d99281da | «التقرير اليومي للإعلانات»: one card + sheet in «إعلانات ميتا» and «وكيل الإعلانات». Read-only RPC `ads_daily_report` (migration 20261209120000, rollback, live dry-run `tests/ads-daily-report-live-rollback.sql`). Bookings use the live `lead_counts_booked`. The owner approved the mockup «موافق، ابدأ» | Waiting: main chat 8 live dry-run as the real roles, then the owner's OK to merge/apply. Separate item: make the meta-ads-sync cron hourly (main chat 8 + owner) |
+| `claude/ads-daily-report-mockup` | 7d2f2a5ee | Mockup of the above | Reference only, never merge |
+| `claude/content-inbox-dina` | aa5052ba / 7ba03d85 | Dr Dina owner video: v4 final (text follows the clip speech; line 3 «علاج آلام العمود الفقري» per owner; boxes at the bottom so the subject shows in full), cover v3, caption v3, upload payloads | Delivered. Main chat 8 uploads it as a draft |
+| #1252 | 7bc9465fd | Superseded by #1312 (reception chat). It contains #1252 and renames the key to `agent_owns`. Skip migration 20261207870000 | Close #1252 after #1312 |
+
+Lessons from 2026-12-09:
+- Dr Dina reels use the kit as-is (owner «في اوترو وكفر وتواصل جاهزين…»): outro.mp4, contact_video.jpg and cover_template.png. Tajawal only.
+- Don't let text boxes cover the subject: keep them at the bottom, above the 300 px player zone, with entrances that don't slide through that zone.
+- In probe.js an <img> whose data: src happens to contain «logo» counts as a logo. Use CSS backgrounds for full-frame layers.
+- There is no speech-to-text here or on the server. Ask the owner for the words.
+- The swnw-reel-scenes skill line «Sono … body Tajawal» still needs fixing by someone with skill access.
 
 ## 4. Not finished / open offers
 - **Reel quality complaint** (reel «وجع الأذن عند طفلك؟», 2026-12-08). Evidence is on `claude/reel-evidence-1208` (`docs/evidence/reel-2026-12-08/`; evidence only, never merge). Confirmed causes are in the #1304 body: (1) frame 0 is empty because the title fades in, and Facebook gets no cover (`meta-publish-process/index.ts:420`); (2) the caption is Tajawal because the skill `swnw-reel-scenes` SKILL.md §2 says «body Tajawal» — the owner or main chat must fix that skill line; (3) the repeat is NOT confirmed (43.37 s video ≈ 43.38 s voice) — needs the full MP4; (4) the caption box (y≈1352–1490) overlaps the content area (to 1450). **Scheduled tasks are edited by main chat 8 only, after the owner approves.**
