@@ -1,4 +1,4 @@
--- Rollback for 20261209500000_fm_desk_payout_detail.sql: clinic_finance.doctor_payout_before_review gets back the EXACT body it had
+-- Rollback for 20261209510000_fm_desk_payout_detail.sql: clinic_finance.doctor_payout_before_review gets back the EXACT body it had
 -- before the migration (saved in clinic_finance.fm_desk_detail_saved_defs), so 'detail' again needs reception «book» access.
 begin;
 set local lock_timeout = '5s';

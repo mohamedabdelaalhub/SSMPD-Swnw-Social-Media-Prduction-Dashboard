@@ -1,4 +1,4 @@
--- Live dry-run for 20261209500000_fm_desk_payout_detail.sql («حساب الطبيب» detail for the financial manager). ONE transaction ending in
+-- Live dry-run for 20261209510000_fm_desk_payout_detail.sql («حساب الطبيب» detail for the financial manager). ONE transaction ending in
 -- ROLLBACK, run as postgres BEFORE the migration is live. Nothing is kept. The migration body is copied verbatim between the markers
 -- (tests/fm-desk-payout-detail-sql.cjs checks it). The same calls run BEFORE and AFTER the body, as real accounts: the first active
 -- financial_manager / general_manager / super_admin, a plain reception account and a plain designer (docs/LIVE-TESTS.md snippet).
@@ -85,7 +85,7 @@ do $$
 declare
   d text := pg_get_functiondef('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'::regprocedure);
   a text := E'  elsif p_action = ''detail'' then\n    perform clinic_reception.access(ws, ''book'');\n';
-  b text := E'  elsif p_action = ''detail'' then\n    -- 20261209500000: desk approvers (FM / GM / super_admin) may READ the detail without reception «book» access\n'
+  b text := E'  elsif p_action = ''detail'' then\n    -- 20261209510000: desk approvers (FM / GM / super_admin) may READ the detail without reception «book» access\n'
             || E'    if not clinic_finance.desk_approver() then perform clinic_reception.access(ws, ''book''); end if;\n';
   n int;
 begin

@@ -1,5 +1,5 @@
 // ci:fast
-// 20261209500000 «حساب الطبيب» detail for the financial manager (PGlite): the migration patches the LIVE body of
+// 20261209510000 «حساب الطبيب» detail for the financial manager (PGlite): the migration patches the LIVE body of
 // clinic_finance.doctor_payout_before_review (tests/fixtures/fm-desk-detail-before-review-live.sql, read 2026-12-09 through the
 // mailbox) with stand-ins of what it calls. After it:
 //   - 'detail': FM / GM / super_admin (desk_approver) read it without reception «book»; a reception user with «book» still reads it;
@@ -8,8 +8,8 @@
 //   - the anchor appears once, a second run is refused, the rollback restores the exact previous body; the live dry-run carries the
 //     migration body verbatim.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
-const MIG = fs.readFileSync('supabase/migrations/20261209500000_fm_desk_payout_detail.sql', 'utf8');
-const RB = fs.readFileSync('supabase/rollbacks/20261209500000_fm_desk_payout_detail.rollback.sql', 'utf8');
+const MIG = fs.readFileSync('supabase/migrations/20261209510000_fm_desk_payout_detail.sql', 'utf8');
+const RB = fs.readFileSync('supabase/rollbacks/20261209510000_fm_desk_payout_detail.rollback.sql', 'utf8');
 const LIVE_DEF = fs.readFileSync('tests/fixtures/fm-desk-detail-before-review-live.sql', 'utf8');
 const LIVE = fs.readFileSync('tests/fm-desk-payout-detail-live-rollback.sql', 'utf8');
 assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), MIG.slice(MIG.indexOf('begin;\n') + 7, MIG.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');

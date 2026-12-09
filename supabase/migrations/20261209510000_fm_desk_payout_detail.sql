@@ -7,7 +7,7 @@
 -- access as before. Every other action keeps its exact gate ('board', 'request', 'handover', 'receipt', 'approve', 'reject', …): a
 -- desk approver without «book» is still refused on 'request' / 'board' / 'handover'. The provider must still belong to the workspace.
 -- Exact anchor patch with a count check; the previous body is saved for the rollback.
--- Rollback: supabase/rollbacks/20261209500000_fm_desk_payout_detail.rollback.sql — live dry-run: tests/fm-desk-payout-detail-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261209510000_fm_desk_payout_detail.rollback.sql — live dry-run: tests/fm-desk-payout-detail-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
@@ -27,7 +27,7 @@ do $$
 declare
   d text := pg_get_functiondef('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'::regprocedure);
   a text := E'  elsif p_action = ''detail'' then\n    perform clinic_reception.access(ws, ''book'');\n';
-  b text := E'  elsif p_action = ''detail'' then\n    -- 20261209500000: desk approvers (FM / GM / super_admin) may READ the detail without reception «book» access\n'
+  b text := E'  elsif p_action = ''detail'' then\n    -- 20261209510000: desk approvers (FM / GM / super_admin) may READ the detail without reception «book» access\n'
             || E'    if not clinic_finance.desk_approver() then perform clinic_reception.access(ws, ''book''); end if;\n';
   n int;
 begin
