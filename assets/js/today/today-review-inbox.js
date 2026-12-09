@@ -63,10 +63,18 @@
       case 'instapay_deposit': return (it.method === 'bank_cash' ? 'إيداع نقدي في البنك — ' : 'توريد بانستاباي — ') + (it.account_kind === 'owner' ? 'حساب مالك: ' + (it.owner || it.account) : (it.account || '')) + (it.reference ? ' · ' + it.reference : '');
       case 'source_fix': return 'تصحيح مصدر الحجز: ' + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
       case 'supplies_mode': return '«شاملة الأدوية والمستلزمات»: ' + (it.service || '');
+      /* reception requests added to the orange card (owner 2026-12-09, mig 20261209300000) */
+      case 'legacy_package': return 'باكج مدفوع قبل السيستم';
+      case 'family_legacy': return 'زيارات كارت العيلة القديمة: ' + it.visits + (it.old_visits != null ? ' (بدل ' + it.old_visits + ')' : '');
+      case 'patient_note': return it.new_note == null ? 'مسح ملاحظة المريض' : 'تعديل ملاحظة المريض';
+      case 'follow_up_ext': return 'مدّ صلاحية المتابعة ' + it.days + (it.days === 1 ? ' يوم' : ' أيام');
+      case 'pharmacy': return 'شراء من برا (صيدلية)';
+      case 'error_report': return 'بلاغ غلطة من الاستقبال: ' + (REPORT_KIND[it.kind] || 'تاني');
+      case 'drawer': return (DRAWER_KIND[it.kind] || 'صرف من الدرج') + (it.kind !== 'supplier' ? ' — موافقة ' + (it.step === 2 ? 'تانية' : 'أولى') : '');
       default: return it.kind || 'طلب';
     }
   }
-  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's' })[it.source] || ''; }
+  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's', legacy_package: 'p', family_legacy: 's', patient_note: 'v', follow_up_ext: 's', pharmacy: 'p', drawer: 'd', error_report: 'v' })[it.source] || ''; }
   function subject(it) {
     var parts = [];
     if (it.visit_no != null) parts.push('زيارة ' + it.visit_no);
@@ -74,6 +82,7 @@
     else if (it.patient) parts.push(it.patient);
     if (it.doctor) parts.push(it.doctor);
     if (it.supplier) parts.push(it.supplier);
+    else if (it.source === 'drawer' && it.subject) parts.push(it.subject);
     if (it.service) parts.push(it.service);
     return parts.join(' · ') || title(it);
   }
@@ -100,6 +109,17 @@
     /* «توريد بانستاباي» (20261205470000) */
     instapay_deposit: 'اتأكد إن المبلغ نزل فعلاً في كشف الحساب ده الأول. «اتأكد» = بيتقيّد في حساب الشركة (أو جاري الشريك لو حساب مالك). «ما وصلش» = المبلغ يفضل عهدة على الموظف لحد ما يتحل.'
   };
+  var NO_AMOUNT = { family_legacy: 1, patient_note: 1, follow_up_ext: 1 };   /* no money in these requests: no «0» amount */
+  var REPORT_KIND = { service: 'خدمة غلط', medicine: 'دوا غلط', price: 'سعر غلط', source: 'مصدر غلط', other: 'تاني' };
+  var DRAWER_KIND = { advance: 'صرف سلفة من الدرج', incentive: 'صرف حافز من الدرج', supplier: 'صرف لمورد من الدرج' };
+  /* reception requests added to the orange card (owner 2026-12-09, mig 20261209300000): what each decision does */
+  EFFECT.legacy_package = 'الباكج يتسجل للمريض بالجلسات اللي اتدفعت قبل السيستم، والمبلغ يتسجل في الحسابات بتاريخ الاعتماد. اللي سجّله ما يقدرش يعتمده.';
+  EFFECT.family_legacy = 'عدد زيارات العيلة القديمة يدخل في حساب خصم كارت العيلة. لو محتاج أكتر من اعتماد، الطلب يفضل مستني لحد ما يكمل.';
+  EFFECT.patient_note = 'الملاحظة الدائمة للمريض تتغيّر (أو تتمسح) زي ما الاستقبال طلب.';
+  EFFECT.follow_up_ext = 'صلاحية المتابعة المجانية تتمد بعدد الأيام ده.';
+  EFFECT.pharmacy = 'الشراء اتسجل بالفعل (الفلوس والمخزن) — الاعتماد بيأكده، والرفض بيسجّل الملاحظة للمراجعة.';
+  EFFECT.error_report = 'الاستقبال بلّغ عن غلطة في الزيارة. «افتح وعدّل» بيفتح شاشة «تعديل» بتاعة الحسابات: تختار نوع التعديل وتشوف الأثر قبل ما تبعته للاعتماد — أو «مفيش غلطة» من «بلاغات الغلطات».';
+  EFFECT.drawer = 'الكاشير يقدر يصرف المبلغ من درجه بعد الموافقة الأخيرة بس. السلفة والحافز محتاجين موافقتين: المدير العام أو السوبر أدمن، وبعدها المدير المالي.';
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
   function effect(it) { if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
@@ -125,6 +145,13 @@
       case 'instapay_deposit': return rpc('clinic_finance_instapay', { p_action: approve ? 'confirm' : 'reject', p: { id: it.id, note: note } });
       case 'supplies_mode': return rpc('clinic_reception_supplies_mode', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
       case 'source_fix': return rpc('clinic_reception_source_fix', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
+      /* each kind's EXISTING review RPC (mig 20261209300000 only lists them) */
+      case 'legacy_package': return rpc('clinic_reception_legacy_package_review', { p_id: it.id, p_approve: approve, p_note: note });
+      case 'family_legacy': return rpc('clinic_reception_family_legacy_review', { p_id: it.id, p_approve: approve, p_note: note });
+      case 'patient_note': return rpc('clinic_reception_patient_extras', { p_workspace: it.workspace_id, p_action: 'note_review', p_payload: { id: it.id, approve: approve, review_note: note } });
+      case 'follow_up_ext': return rpc('clinic_reception_follow_up', { p_workspace: it.workspace_id, p_action: 'extend_review', p_payload: { id: it.id, approve: approve, note: note } });
+      case 'pharmacy': return rpc('clinic_reception_pharmacy_review', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
+      case 'drawer': return rpc('clinic_finance_drawer_request', { p_action: 'review', p: { id: it.id, ok: approve, note: note } });
     }
     return Promise.reject(new Error('نوع طلب غير معروف'));
   }
@@ -137,6 +164,9 @@
     else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
     // 20261206620000: a deposit from the intermediate treasury is confirmed only by the FM / GM / owner (server can_confirm)
     else if (it.source === 'instapay_deposit' && !it.mine && it.can_confirm === false) acts = '<span class="tri-mine" data-tri-manager-only>توريد الخزينة الوسيطة — يأكده المدير المالي أو المدير العام أو المالك</span>';
+    /* «في غلطة» (mig 20261209300000): no approve / reject here — open the accounts' own «تعديل» window for this report */
+    else if (it.source === 'error_report') acts = it.mine ? '<span class="tri-mine">بلاغك — لازم حد تاني يعدّله</span>' : '<button type="button" class="btn tri-ok" data-tri-report="' + esc(it.id) + '">افتح وعدّل</button>' +
+      '<button type="button" class="btn tri-sm" data-tri-details="' + esc(k) + '">تفاصيل</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';
@@ -148,7 +178,7 @@
       head = '<span class="tri-kind s">تسليم للرئيسية</span><b>' + esc(it.by || '') + '</b><span class="tri-amt">' + money(it.amount) + '</span>';
       sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '');
     } else {
-      head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b><span class="tri-amt">' + money(it.amount) + '</span>';
+      head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (NO_AMOUNT[it.source] ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
       sub = '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
@@ -351,7 +381,7 @@
   function dialog(it, approve) {
     var verb = it.group === 'shift' ? 'استلام' : verbOf(it, approve);
     var m = modal('<div class="tri-ch"><h3>' + verb + ' — ' + esc(it.group === 'shift' ? 'وردية ' + (it.cashier || '') : it.group === 'handover' ? 'تسليم للرئيسية' : title(it)) + '</h3><button type="button" class="tri-x" data-tri-x aria-label="قفل">✕</button></div>' +
-      '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + ' · ' + money(it.amount != null ? it.amount : it.counted) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
+      '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + (NO_AMOUNT[it.source] ? '' : ' · ' + money(it.amount != null ? it.amount : it.counted)) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
       (it.reason ? '<div class="tri-why">السبب: «' + esc(it.reason) + '»</div>' : '') +
       (approve ? '<p class="tri-note">اللي هيحصل: ' + esc(effect(it)) + '</p>' : '') +
       '<form data-tri-form><label>' + (it.source === 'rx_cross_payment' ? (approve ? 'تعليقك (إجباري)' : 'الملاحظة (إجباري)') : approve ? 'سبب القرار (إجباري)' : 'سبب الرفض (إجباري)') + '<input name="note" maxlength="300" required placeholder="مثلاً: راجعت الفاتورة"></label>' +
@@ -415,6 +445,17 @@
   }
   /* 2026-12-02 «شريط الموافقات» (approvals-banner.js): the same requests / item card / decision window, read-only access */
   function pendingRequests() { var v = state.data; return v && v.visible ? items(v.requests, 'request') : []; }
+  /* «افتح وعدّل» on a reception error report (orange bar window or تشغيل اليوم): the EXISTING «تعديل» window of الحسابات
+     (finance-corrections.js openReport → clinic_finance_corrections context / impact / prepare); after «ابعت للاعتماد» the inbox reloads. */
+  d.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-tri-report]') : null; if (!b) return;
+    var it = find('error_report:' + b.getAttribute('data-tri-report'));
+    var C = w.SSMPDFinanceCorrections;
+    if (!it || !C || !C.openReport) { toast('افتح «الحسابات» ← «بلاغات الغلطات»', true); return; }
+    /* the orange bar's list window sits above any page modal: close it first so «تعديل» is on top (the bar itself stays) */
+    if (w.SSMPDApprovalsBanner && w.SSMPDApprovalsBanner.close && d.querySelector('[data-apb-modal]')) w.SSMPDApprovalsBanner.close();
+    C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
+  });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
     eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();

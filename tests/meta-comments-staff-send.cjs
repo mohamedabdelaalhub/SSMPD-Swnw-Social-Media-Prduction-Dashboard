@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ss-"));
 const out = path.join(dir, "cooldown.cjs");
-execFileSync("npx", ["-y", "esbuild", "supabase/functions/meta-comments/cooldown.ts", "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
+require('./helpers/esbuild.cjs')(["supabase/functions/meta-comments/cooldown.ts", "--bundle", "--format=cjs", "--log-level=error", `--outfile=${out}`], { stdio: "inherit" });
 const cd = require(out);
 async function unit() {
   const store = {}; let clock = 1_000_000;
