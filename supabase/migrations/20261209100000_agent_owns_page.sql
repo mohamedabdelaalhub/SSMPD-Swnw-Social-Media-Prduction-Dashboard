@@ -10,8 +10,10 @@
 --     (anyone else: refused). Every change is logged in public.social_agent_owns_log (who / when / what / note).
 --   * public.clinic_reception_agent_messages_flags() — what the agent reads (service_role only, unchanged) — now says exactly one
 --     thing per field (version 2): agent_owns per page, and dashboard_autoreply per page (= autopilot.messages AND NOT agent_owns);
---     the old top-level "sono" / "dr_dina" keep their meaning («the dashboard auto-replies on this page») and are now TRUE to it.
--- Nothing removed. Rollback: supabase/rollbacks/20261209100000_agent_owns_page.rollback.sql
+--     the old top-level "sono" / "dr_dina" are REMOVED from the answer on purpose («وكيل الواتساب 2», 2026-12-09): the live agent reads
+--     them as «the agent answers this page», so with them absent it stays silent (fail closed) until it reads agent_owns.
+-- Removed (needs the owner's OK, rule 11): the top-level "sono" / "dr_dina" keys of clinic_reception_agent_messages_flags() — see above.
+-- Rollback: supabase/rollbacks/20261209100000_agent_owns_page.rollback.sql
 -- Live dry-run (rolled back): tests/agent-owns-page-live-rollback.sql
 do $$ begin
   if to_regclass('public.social_settings') is null or to_regprocedure('public.clinic_reception_agent_messages_flags()') is null then
@@ -85,8 +87,6 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     'version', 2,
     'agent_owns', o.v,
     'dashboard_autoreply', jsonb_build_object('sono', a.on_ and not (o.v->>'sono')::boolean, 'dr_dina', a.on_ and not (o.v->>'dr_dina')::boolean),
-    'sono', a.on_ and not (o.v->>'sono')::boolean,
-    'dr_dina', a.on_ and not (o.v->>'dr_dina')::boolean,
     'changed_at', (select max(l.changed_at) from public.social_agent_owns_log l),
     'changed_by', (select a2.name from public.social_agent_owns_log l join public.admins a2 on a2.id = l.changed_by order by l.changed_at desc, l.id desc limit 1))
   from o, a

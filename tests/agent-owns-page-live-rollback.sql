@@ -8,7 +8,7 @@
 --   A5 GM → set Sono = agent → agent_owns.sono true + 1 log row with GM's name
 --   A6 service_role (the clinic-reception-agent edge function) → flags v2: agent_owns.sono true, dashboard_autoreply.sono false
 --   A7 super admin → set Sono back = dashboard (other direction) → agent_owns.sono false + 2 log rows, last by SA
---   A8 flags v2 after A7: dashboard_autoreply follows the live autopilot.messages, legacy sono/dr_dina = dashboard_autoreply
+--   A8 flags v2 after A7: dashboard_autoreply follows the live autopilot.messages; no top-level sono / dr_dina keys
 --   A9 authenticated (GM) cannot call the agent's flags RPC directly
 begin;
 set local lock_timeout = '5s';
@@ -25,8 +25,10 @@ set local lock_timeout = '5s';
 --     (anyone else: refused). Every change is logged in public.social_agent_owns_log (who / when / what / note).
 --   * public.clinic_reception_agent_messages_flags() — what the agent reads (service_role only, unchanged) — now says exactly one
 --     thing per field (version 2): agent_owns per page, and dashboard_autoreply per page (= autopilot.messages AND NOT agent_owns);
---     the old top-level "sono" / "dr_dina" keep their meaning («the dashboard auto-replies on this page») and are now TRUE to it.
--- Nothing removed. Rollback: supabase/rollbacks/20261209100000_agent_owns_page.rollback.sql
+--     the old top-level "sono" / "dr_dina" are REMOVED from the answer on purpose («وكيل الواتساب 2», 2026-12-09): the live agent reads
+--     them as «the agent answers this page», so with them absent it stays silent (fail closed) until it reads agent_owns.
+-- Removed (needs the owner's OK, rule 11): the top-level "sono" / "dr_dina" keys of clinic_reception_agent_messages_flags() — see above.
+-- Rollback: supabase/rollbacks/20261209100000_agent_owns_page.rollback.sql
 -- Live dry-run (rolled back): tests/agent-owns-page-live-rollback.sql
 do $$ begin
   if to_regclass('public.social_settings') is null or to_regprocedure('public.clinic_reception_agent_messages_flags()') is null then
@@ -100,15 +102,12 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     'version', 2,
     'agent_owns', o.v,
     'dashboard_autoreply', jsonb_build_object('sono', a.on_ and not (o.v->>'sono')::boolean, 'dr_dina', a.on_ and not (o.v->>'dr_dina')::boolean),
-    'sono', a.on_ and not (o.v->>'sono')::boolean,
-    'dr_dina', a.on_ and not (o.v->>'dr_dina')::boolean,
     'changed_at', (select max(l.changed_at) from public.social_agent_owns_log l),
     'changed_by', (select a2.name from public.social_agent_owns_log l join public.admins a2 on a2.id = l.changed_by order by l.changed_at desc, l.id desc limit 1))
   from o, a
 $$;
 revoke all on function public.clinic_reception_agent_messages_flags() from public, anon, authenticated;
 grant execute on function public.clinic_reception_agent_messages_flags() to service_role;
-
 -- >>> END migration body <<<
 
 create temp table dry(step text, expected text, actual text, ok boolean);
@@ -174,9 +173,9 @@ begin
   begin r := public.clinic_reception_agent_messages_flags(); err := null;
   exception when others then r := null; err := sqlerrm; end;
   reset role;
-  insert into dry values ('A6 service_role flags after A5', 'version 2, agent_owns.sono true, dashboard_autoreply.sono false, legacy sono false',
+  insert into dry values ('A6 service_role flags after A5', 'version 2, agent_owns.sono true, dashboard_autoreply.sono false, NO top-level sono / dr_dina',
     coalesce(r::text, err),
-    (r->>'version') = '2' and (r->'agent_owns'->>'sono')::boolean and not (r->'dashboard_autoreply'->>'sono')::boolean and not (r->>'sono')::boolean
+    (r->>'version') = '2' and (r->'agent_owns'->>'sono')::boolean and not (r->'dashboard_autoreply'->>'sono')::boolean and not (r ? 'sono') and not (r ? 'dr_dina')
     and r->'changed_at' is not null and r->>'changed_at' <> '');
 
   -- A7 super admin → other direction
@@ -195,11 +194,11 @@ begin
   begin r := public.clinic_reception_agent_messages_flags(); err := null;
   exception when others then r := null; err := sqlerrm; end;
   reset role;
-  insert into dry values ('A8 service_role flags after A7', 'dashboard_autoreply.sono = ' || ap || ', legacy keys = dashboard_autoreply',
+  insert into dry values ('A8 service_role flags after A7', 'dashboard_autoreply.sono = ' || ap || ', no top-level page keys',
     coalesce(r::text, err),
     (r->'dashboard_autoreply'->>'sono')::boolean = ap
     and (r->'dashboard_autoreply'->>'dr_dina')::boolean = (ap and not coalesce((v0->>'dr_dina')::boolean, false))
-    and (r->'sono') = (r->'dashboard_autoreply'->'sono') and (r->'dr_dina') = (r->'dashboard_autoreply'->'dr_dina'));
+    and not (r ? 'sono') and not (r ? 'dr_dina'));
   -- A9 GM cannot call the agent RPC
   perform set_config('request.jwt.claims', jsonb_build_object('sub', gm_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', coalesce(gm_uid::text, ''), true);

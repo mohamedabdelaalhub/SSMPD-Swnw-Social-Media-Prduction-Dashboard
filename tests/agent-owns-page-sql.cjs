@@ -20,7 +20,8 @@ const MIG0='supabase/migrations/20261207730000_agent_messages_flags.sql',MIG='su
  const flags=async()=>{await db.exec('set role service_role');try{return (await db.query('select public.clinic_reception_agent_messages_flags() v')).rows[0].v;}finally{await db.exec('reset role');}};
  // default: false/false, the dashboard keeps replying (autopilot row missing = on)
  let f=await flags();
- assert.deepEqual({v:f.version,ao:f.agent_owns,d:f.dashboard_autoreply,s:f.sono,dd:f.dr_dina,by:f.changed_by,at:f.changed_at},{v:2,ao:{sono:false,dr_dina:false},d:{sono:true,dr_dina:true},s:true,dd:true,by:null,at:null});
+ assert.deepEqual(f,{version:2,agent_owns:{sono:false,dr_dina:false},dashboard_autoreply:{sono:true,dr_dina:true},changed_at:null,changed_by:null});
+ assert.deepEqual(Object.keys(f).sort(),['agent_owns','changed_at','changed_by','dashboard_autoreply','version'],'no top-level page keys (the live agent reads them as «agent replies»)');
  // role gate: reception / no login refused (read and write); flags not callable by authenticated
  await assert.rejects(()=>ao(REC,'reception','get'),/للمدير العام أو السوبر أدمن بس/);
  await assert.rejects(()=>ao(REC,'reception','set',{page:'sono',agent_owns:true}),/للمدير العام أو السوبر أدمن بس/);
@@ -37,7 +38,7 @@ const MIG0='supabase/migrations/20261207730000_agent_messages_flags.sql',MIG='su
  let g=await ao(GM,'general_manager','set',{page:'sono',agent_owns:true,note:'  الوكيل جاهز  '});
  assert.deepEqual(g.agent_owns,{sono:true,dr_dina:false});assert.deepEqual(g.dashboard_autoreply,{sono:false,dr_dina:true});
  assert.equal(g.log.length,1);assert.deepEqual([g.log[0].page,g.log[0].agent_owns,g.log[0].by,g.log[0].note],['sono',true,'GM One','الوكيل جاهز']);assert(g.log[0].at);
- f=await flags();assert.deepEqual([f.agent_owns,f.dashboard_autoreply,f.sono,f.dr_dina,f.changed_by],[{sono:true,dr_dina:false},{sono:false,dr_dina:true},false,true,'GM One']);assert(f.changed_at);
+ f=await flags();assert.deepEqual([f.agent_owns,f.dashboard_autoreply,f.sono,f.dr_dina,f.changed_by],[{sono:true,dr_dina:false},{sono:false,dr_dina:true},undefined,undefined,'GM One']);assert(f.changed_at);
  // same value again: no new log row
  g=await ao(GM,'general_manager','set',{page:'sono',agent_owns:true});assert.equal(g.log.length,1,'no-op is not logged');
  // SA hands Dr Dina over too, then direction 2: SA gives Sono back to the dashboard
@@ -47,7 +48,7 @@ const MIG0='supabase/migrations/20261207730000_agent_messages_flags.sql',MIG='su
  f=await flags();assert.deepEqual([f.agent_owns,f.dashboard_autoreply,f.changed_by],[{sono:false,dr_dina:true},{sono:true,dr_dina:false},'SA Two']);
  // autopilot messages off: the dashboard replies on no page, agent_owns unchanged
  await db.query(`insert into public.social_settings(key,value) values('autopilot','{"comments":true,"messages":false}')`);
- f=await flags();assert.deepEqual([f.agent_owns,f.dashboard_autoreply,f.sono,f.dr_dina],[{sono:false,dr_dina:true},{sono:false,dr_dina:false},false,false]);
+ f=await flags();assert.deepEqual([f.agent_owns,f.dashboard_autoreply,f.sono,f.dr_dina],[{sono:false,dr_dina:true},{sono:false,dr_dina:false},undefined,undefined]);
  g=await ao(GM,'general_manager','get');assert.equal(g.autopilot_messages,false);
  // a broken stored value reads as false (dashboard replies) and the next set repairs it
  await db.query(`update public.social_settings set value='{"sono":"yes","dr_dina":1}' where key='agent_owns'`);
@@ -63,5 +64,5 @@ const MIG0='supabase/migrations/20261207730000_agent_messages_flags.sql',MIG='su
  assert.deepEqual(await flags(),{sono:false,dr_dina:false},'v1 shape back');
  assert.equal((await db.query(`select count(*)::int n from public.social_agent_owns_log`)).rows[0].n,4,'history kept');
  await assert.rejects(()=>as(GM,'general_manager','select public.clinic_reception_agent_messages_flags()'),/permission denied/);
- console.log('PASS agent owns page (mig 20261209100000): GM/SA only, set/get both directions, change log with who+when, no-op not logged, default false/false, flags v2 per page + autopilot, bad value → false, guard, rollback to v1.');
+ console.log('PASS agent owns page (mig 20261209100000): GM/SA only, set/get both directions, change log with who+when, no-op not logged, default false/false, flags v2 per page + autopilot (no top-level page keys), bad value → false, guard, rollback to v1.');
 })().catch(e=>{console.error(e);process.exit(1);});
