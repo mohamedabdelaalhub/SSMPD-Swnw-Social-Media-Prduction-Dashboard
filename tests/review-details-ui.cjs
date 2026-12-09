@@ -1,5 +1,5 @@
 // «راجع هنا قبل ما تقرر» in the approval window (owner 2026-12-08): Playwright (Chromium) on tests/review-details-fixture.html — the REAL
-// today-review-inbox.js + review-details.js + approvals-banner.js + reception-doctor-payout.js and their CSS, server mocked (FAKE data).
+// today-review-inbox.js + today-review-details.js + approvals-banner.js + reception-doctor-payout.js and their CSS, server mocked (FAKE data).
 // Roles: FINANCIAL_MANAGER (the approver) and SUPER_ADMIN (the owner); 1280 and 390. Path: «افتح الطلبات» → «اعتماد» on «صرف من الديسك»
 // (د.دينا حسني · 375 · Zeina Badr). Checks: the details show before «سبب القرار» (2 cases: file, visit, time, service, price, share,
 // paid, collector), total = request, every number opens a sentence, «محجوز» opens its cases (✕ closes), the cash line, «افتح حساب الطبيب»

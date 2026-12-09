@@ -1,10 +1,10 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار «راجع هنا قبل ما تقرر» — بيانات محاكاة</title>
 <!-- Test page (mocked server, FAKE data): the REAL approval window («طلبات مستنية موافقتك» → «اعتماد — صرف من الديسك») with the REAL
-     today-review-inbox.js + review-details.js + approvals-banner.js + reception-doctor-payout.js and their CSS.
+     today-review-inbox.js + today-review-details.js + approvals-banner.js + reception-doctor-payout.js and their CSS.
      ?role=financial_manager|super_admin  ?short=1 (request ≠ cases + not enough cash)  ?open=desk_payout:dp1 (opens that window). Used by tests/review-details-ui.cjs and layout-check. -->
 <link rel="stylesheet" href="../assets/css/styles.css?v=1">
 <link rel="stylesheet" href="../assets/css/today-review-inbox.css?v=1">
-<link rel="stylesheet" href="../assets/css/review-details.css?v=1">
+<link rel="stylesheet" href="../assets/css/today-review-details.css?v=1">
 <link rel="stylesheet" href="../assets/css/approvals-banner.css?v=1">
 <link rel="stylesheet" href="../assets/css/review-before-money.css?v=1">
 <link rel="stylesheet" href="../assets/css/reception-same-patient.css?v=1">
@@ -17,7 +17,7 @@
 <script>var Q = new URLSearchParams(location.search); window.__rvd = window.__rvdInstall(window, { role: Q.get('role') || 'financial_manager', short: Q.has('short') });</script>
 <script src="../assets/js/reception/reception-case-details.js?v=1"></script>
 <script src="../assets/js/reception/reception-doctor-payout.js?v=1"></script>
-<script src="../assets/js/today/review-details.js?v=1"></script>
+<script src="../assets/js/today/today-review-details.js?v=1"></script>
 <script src="../assets/js/today/today-review-inbox.js?v=1"></script>
 <script src="../assets/js/approvals-banner.js?v=1"></script>
 <script>/* ?open=desk_payout:dp1 → opens that approval window directly (layout-check) */

@@ -1,4 +1,4 @@
-/* «راجع هنا قبل ما تقرر» inside the approval window (review-details.js, owner 2026-12-08). Colours: blue #0F369D action, orange #F15A22
+/* «راجع هنا قبل ما تقرر» inside the approval window (today-review-details.js, owner 2026-12-08). Colours: blue #0F369D action, orange #F15A22
    waiting / warning, var(--c-positive) ok, #D0402A wrong only. Every block wraps at 390 px (no table, no horizontal scroll). */
 .tri-box.has-rvd{width:min(780px,100%)}
 .tri-dh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}

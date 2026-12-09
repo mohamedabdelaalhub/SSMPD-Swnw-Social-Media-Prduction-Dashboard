@@ -1,5 +1,5 @@
 // ci:fast
-// «راجع هنا قبل ما تقرر» (review-details.js + today-review-inbox.js dialog, owner 2026-12-08 «طب ما يبقى في التفاصيل بتاعت الكشف والحجز
+// «راجع هنا قبل ما تقرر» (today-review-details.js + today-review-inbox.js dialog, owner 2026-12-08 «طب ما يبقى في التفاصيل بتاعت الكشف والحجز
 // والتفاصيل اللي محتاجها عشان يراجع»): inside the approval window, BEFORE «سبب القرار», the reviewer sees every case of a desk doctor
 // payout (file, visit, date + time, service, price, the doctor's share, paid / held, who collected), the total vs the request (red on a
 // difference), the doctor's balance before / after + «محجوز» / «مخصوم» (every number opens a sentence or its cases, ✕ closes), the shift's
@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('jsdom');
 const root = path.join(__dirname, '..');
 const inbox = fs.readFileSync(path.join(root, 'assets/js/today/today-review-inbox.js'), 'utf8');
-const details = fs.readFileSync(path.join(root, 'assets/js/today/review-details.js'), 'utf8');
+const details = fs.readFileSync(path.join(root, 'assets/js/today/today-review-details.js'), 'utf8');
 const WS = '11111111-1111-4111-8111-111111111111';
 const AT = '2026-12-07T19:40:00Z';
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
