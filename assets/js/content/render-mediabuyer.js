@@ -614,7 +614,9 @@
     lastAdRows = adRows;
     if (ui.tab !== "live") ui.ad = -1;
     var sheet = ui.sheet === "summary" ? summarySheetHtml() : (ui.ad >= 0 ? adSheetHtml(adRows) : "");
-    el.innerHTML = '<div class="mbx-shell calm mbv" dir="rtl">' + headerHtml() + statsHtml() + tabsHtml() + tabBodyHtml(adRows) + sheet + "</div>";
+    // «التقرير اليومي للإعلانات» (المالك 2026-12-09): نفس كارت وتقرير «إعلانات ميتا» (content-ads-daily-report.js)، تحت الهيدر على طول
+    el.innerHTML = '<div class="mbx-shell calm mbv" dir="rtl">' + headerHtml() + '<div id="mb-daily"></div>' + statsHtml() + tabsHtml() + tabBodyHtml(adRows) + sheet + "</div>";
+    if (window.SSMPDAdsDaily) window.SSMPDAdsDaily.mountCard(el.querySelector("#mb-daily"), "mediabuyer");
     wireActions(el);
     wireEscalationsActions(el);
     wirePairingSection(el);

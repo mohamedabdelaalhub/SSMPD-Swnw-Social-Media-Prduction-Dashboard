@@ -1,0 +1,39 @@
+/* «خامات التجميل» card on the doctor's personal home (assets/js/inventory/inventory-beauty-supplies.js) — Swnw Calm tokens
+   from assets/css/swnw-calm.css (docs/SWNW-CALM-STYLE.md). Scoped to .bsc / .bsc-back only. */
+.bsc{padding:20px;display:grid;gap:16px;min-width:0}
+.bsc .bsc-head{display:flex;gap:12px;align-items:flex-start}
+.bsc .bsc-head h2{margin:0;font-size:16px;color:var(--calm-ink)}
+.bsc .bsc-head p{margin:4px 0 0;font-size:13px;color:var(--calm-ink-2);line-height:1.6}
+.bsc .bsc-search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:14px;color:var(--calm-ink);outline:none}
+.bsc .bsc-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.bsc .bsc-row{background:var(--calm-sunk);border-radius:var(--calm-r-inner);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bsc .bsc-row[hidden]{display:none}
+.bsc .bsc-main{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.bsc .bsc-name{font-size:14px;color:var(--calm-ink);overflow-wrap:anywhere;min-width:0}
+.bsc .bsc-main .calm-status{flex:none}
+.bsc .bsc-left{display:grid;gap:4px}
+.bsc .bsc-ml{font-size:13px;color:var(--calm-ink-2);text-align:start}
+.bsc .bsc-ml b{font-size:16px;color:var(--calm-ink)}
+.bsc .bsc-of{font-size:12px;color:var(--calm-ink-3)}
+.bsc .bsc-bar{display:block;height:6px;border-radius:var(--calm-r-pill);background:var(--calm-line);overflow:hidden}
+.bsc .bsc-bar i{display:block;height:100%;background:var(--calm-blue);border-radius:inherit}
+.bsc .bsc-note{margin:0;font-size:12px;color:var(--calm-ink-2)}
+.bsc .bsc-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.bsc .bsc-acts .calm-btn{min-height:36px;width:100%;justify-content:center}
+.bsc .bsc-empty{margin:0;font-size:13px;color:var(--calm-ink-3)}
+.bsc-back{position:fixed;inset:0;z-index:2147483000;background:rgba(22,33,46,.32);display:grid;place-items:center;padding:16px}
+.bsc-back .bsc-dialog{position:relative;width:min(420px,100%);padding:24px;display:grid;gap:12px;justify-items:start}
+.bsc-back .bsc-dialog h3{margin:0;font-size:16px;color:var(--calm-ink)}
+.bsc-back .bsc-dialog p{margin:0;font-size:14px;line-height:1.7;color:var(--calm-ink-2)}
+.bsc-back .bsc-x{position:absolute;top:12px;left:12px}
+.bsc-back .bsc-grip{display:none}
+.bsc-back .bsc-dacts{display:flex;gap:8px;justify-content:flex-end;width:100%;border-top:1px solid var(--calm-line);padding-top:12px}
+@media (max-width:700px){
+  .bsc{padding:16px}
+  .bsc .bsc-list{grid-template-columns:1fr}
+  .bsc-back{place-items:end stretch;padding:0}
+  .bsc-back .bsc-dialog{width:100%;border-radius:20px 20px 0 0;padding:20px 16px 24px}
+  .bsc-back .bsc-grip{display:block;justify-self:center;width:40px;height:4px;border-radius:999px;background:var(--calm-line)}
+  .bsc-back .bsc-dacts .calm-btn{flex:1}
+}
+@media (prefers-reduced-motion:no-preference){.bsc .bsc-bar i{transition:width .2s var(--calm-ease)}}

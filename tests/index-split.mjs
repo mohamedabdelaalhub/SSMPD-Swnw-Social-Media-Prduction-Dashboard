@@ -65,6 +65,17 @@ for (const withGit of [false, true]) {
   assert.match(err, /was deleted: index\.html would stop loading/);
   assert.equal(readFileSync(t + '/' + OUT, 'utf8'), html, 'index.html left untouched');
 }
+{ // a shallow clone whose edge commit added a file before Stamp rebuilt index.html (CI on #1305, depth-2 merge ref on
+  // #1300's merge): the edge commit has no parent, so git blames it for index.html — not a baseline, the file is new
+  const { t, g } = repo(true);
+  writeFileSync(t + '/' + DIR + '/zz-new-sheet.css.json', JSON.stringify({ src: 'assets/css/zz-new-sheet.css', after: anchor }, null, 2) + '\n');
+  g('add', '.'); g('commit', '-qm', 'a PR adds a stylesheet file (merged, Stamp not run yet)');
+  const s = mkdtempSync(tmpdir() + '/idx-shallow-'); made.push(s); rmSync(s, { recursive: true, force: true });
+  execFileSync('git', ['clone', '-q', '--depth', '1', 'file://' + t, s], { stdio: 'pipe' });
+  const out = run(s, '--write');
+  assert.doesNotMatch(out, /no longer loaded/);
+  assert.ok(readFileSync(s + '/' + OUT, 'utf8').includes('<link rel="stylesheet" href="assets/css/zz-new-sheet.css?v=1">'), 'the new file is built into ' + OUT);
+}
 { // the converter: the branch's direct line → its own file; index.html and the list back to main
   const { t, g } = repo(true);
   writeFileSync(t + '/' + OUT, oldStyle);
