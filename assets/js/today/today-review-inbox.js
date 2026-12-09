@@ -141,9 +141,9 @@
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';
     if (it.group === 'shift') {
-      var diff = Number(it.difference || 0);
+      var diff = ownDiff(it), hasOwn = it.own_difference != null, car = carriedHtml(it);
       head = '<span class="tri-kind s">' + esc(it.register || 'خزنة') + '</span><b>وردية ' + esc(it.cashier || '') + '</b><span class="tri-amt">' + money(it.counted) + '</span>';
-      sub = 'قفلت ' + esc(when(it.closed_at)) + ' · المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · <span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>' : ' · مظبوط ✓');
+      sub = 'قفلت ' + esc(when(it.closed_at)) + ' · المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · ' + diffLabel(diff, hasOwn) : ' · ' + (hasOwn ? 'فرق الوردية دي: ' : '') + 'مظبوط ✓') + (car ? ' · ' + car : '');
     } else if (it.group === 'handover') {
       head = '<span class="tri-kind s">تسليم للرئيسية</span><b>' + esc(it.by || '') + '</b><span class="tri-amt">' + money(it.amount) + '</span>';
       sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '');
@@ -169,10 +169,27 @@
       (n ? '<span class="tri-cnt">' + n + '</span>' : '') + (urg ? '<span class="tri-fold-urgent">⚠ ' + urg + '</span>' : '') + '<span class="tri-fold-caret" aria-hidden="true">' + (on ? '▴' : '▾') + '</span></button>' +
       '<div class="tri-grp-body"' + (on ? '' : ' hidden') + '>' + inner + '</div></section>';
   }
-  function shiftFlag(it) { return Number(it.difference || 0) !== 0 || old(it.closed_at); }
+  /* «صلّح عرض العجز القديم» (owner 2026-12-06, mig 20261206630000): a collection shift is judged by its OWN difference; the carried rest of
+     the register's total (an older open case) is shown on its own line. own_difference is null where it does not apply → the total. */
+  function owns(v) {
+    var list = (v && v.shifts) || [], ids = list.map(function (x) { return x.id; }).filter(Boolean);
+    if (!ids.length) return v;
+    return rpc('clinic_finance_own_differences', { p_ids: ids }).then(function (map) {
+      list.forEach(function (x) { var o = map && map[x.id]; if (o && o.own != null) { x.own_difference = Number(o.own); x.carried_case_day = o.case_day || ''; } });
+      return v;
+    }, function () { return v; });
+  }
+  function ownDiff(it) { return it.own_difference != null ? Number(it.own_difference) : Number(it.difference || 0); }
+  function carriedHtml(it) {
+    if (it.own_difference == null) return '';
+    var c = Math.round((Number(it.difference || 0) - Number(it.own_difference)) * 100) / 100; if (!c) return '';
+    return '<span class="tri-carried" data-tri-carried>' + (c < 0 ? 'عجز قديم مرحّل ' : 'زيادة قديمة مرحّلة ') + money(Math.abs(c)) + (it.carried_case_day ? ' (حالة ' + esc(it.carried_case_day) + ' مفتوحة)' : '') + '</span>';
+  }
+  function diffLabel(diff, own) { return '<span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (own ? 'فرق الوردية دي: ' : '') + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>'; }
+  function shiftFlag(it) { return ownDiff(it) !== 0 || old(it.closed_at); }
   function shiftRow(it, showReg) {
-    var k = key(it), diff = Number(it.difference || 0), open = !!state.open[k];
-    var tail = diff ? '<span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>' : '<span class="tri-okmark">✓</span>';
+    var k = key(it), diff = ownDiff(it), open = !!state.open[k], car = carriedHtml(it);
+    var tail = (diff ? diffLabel(diff, it.own_difference != null) : '<span class="tri-okmark">✓</span>') + (car ? ' ' + car : '');
     var act = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok tri-sm" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
     var det = open ? '<div class="tri-details">' + (showReg ? esc(it.register || 'خزنة') + ' · ' : '') + 'المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · ' + tail : ' · مظبوط ✓') + '<br>' + esc(effect(it)) + (it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' : '';
     return '<div class="tri-row' + (shiftFlag(it) ? ' is-flag' : '') + '" data-tri-item="' + esc(k) + '" data-tri-name="' + esc((it.cashier || '') + ' ' + (it.register || '')) + '">' +
@@ -210,7 +227,7 @@
     var nReq = reqs.filter(function (x) { return !x.mine; }).length;
     var out = treasuryHtml(v.treasury);
     if (shifts.length || hand.length || openS.length) {
-      var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || old(x.closed_at || x.at)); }).length;
+      var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (ownDiff(x) !== 0 || old(x.closed_at || x.at)); }).length;
       out += grpHtml('shifts', 'ورديات مستنية استلام', nShift, shUrg, '<div data-tri-shifts>' + shiftsHtml(shifts) + hand.map(itemHtml).join('') +
         openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
     }
@@ -392,7 +409,7 @@
     if (state.loading) { if (force) state.again = true; return Promise.resolve(state.data); }   // a decision while a read is in flight → read again after it
     if (!force && Date.now() - state.at < 5000) return Promise.resolve(state.data);
     state.loading = true; var started = Date.now();
-    return rpc('clinic_review_inbox').then(function (v) {
+    return rpc('clinic_review_inbox').then(owns).then(function (v) {
       state.data = v || null; state.at = Date.now();
       // 2026-11-29 (financial manager: «لازم اعتمد واعمل ريفريش»): a read that STARTED before a decision must not bring the decided item back
       Object.keys(state.hidden).forEach(function (k) { if (state.hidden[k] < started) delete state.hidden[k]; });
