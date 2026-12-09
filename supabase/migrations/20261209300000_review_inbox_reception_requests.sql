@@ -15,6 +15,11 @@
 --                    (public.clinic_reception_pharmacy_review 'approve' / 'reject')
 --   drawer           clinic_finance.drawer_requests: supplier 'pending' → accountant / FM; others 'pending' → GM / super admin (step 1),
 --                    'first_ok' → FM, not the step-1 approver (step 2) (public.clinic_finance_drawer_request 'review')
+--   error_report     clinic_reception.error_reports 'open' «في غلطة» (main chat 8: what the owner really meant — reception reports he had to
+--                    dig out of الحسابات) → the roles that may file the correction (the 'list' can_prepare rule: correction staff with
+--                    finance view, and finance create / GM / super admin). Its card opens the EXISTING «تعديل» window of الحسابات
+--                    (public.clinic_finance_corrections 'context' / 'impact' / 'prepare'); once sent, the correction already reaches
+--                    this inbox as the usual rx_request / source_fix item.
 -- Each item is listed only for the roles its OWN review RPC accepts (the same checks); the requester sees it as «طلبك» and it is not counted
 -- for them. The decision buttons call each request's EXISTING review RPC — no new money logic, nothing changes in those RPCs.
 -- Rename-wrap: the previous inbox is kept as clinic_reception.review_inbox_before_reception_requests. Nothing removed.
@@ -121,6 +126,29 @@ begin
         left join clinic_reception.patients pt on pt.id = v.patient_id
         left join public.admins ad on ad.id = x.created_by
        where x.status = 'needs_approval';
+      out_rows := out_rows || part;
+    end if;
+  exception when others then null; end;
+
+  -- بلاغات الغلطات من الاستقبال «في غلطة» (open → the accountant files the correction from the «تعديل» window)
+  begin
+    if coalesce(clinic_reception.correction_staff(), false)
+       and (coalesce(clinic_finance.allowed('view'), false) or gm or sa)
+       and (coalesce(clinic_finance.allowed('create'), false) or gm or sa) then
+      select coalesce(jsonb_agg(jsonb_build_object('source', 'error_report', 'id', x.id, 'kind', x.kind, 'workspace_id', x.workspace_id,
+          'amount', (select coalesce(sum(i.amount), 0) from clinic_reception.invoices i where i.visit_id = v.id and i.kind = 'service'),
+          'visit_no', v.visit_no, 'patient', pt.name, 'doctor', pr.name, 'service', sv.name, 'reason', x.description,
+          'by', coalesce(nullif(trim(ad.name), ''), ad.email), 'at', x.reported_at, 'mine', x.reported_by = me,
+          'report', clinic_reception.error_report_row(x)) order by x.reported_at), '[]'::jsonb)
+        into part
+        from clinic_reception.error_reports x
+        join clinic_reception.appointments a on a.id = x.appointment_id
+        left join clinic_reception.visits v on v.appointment_id = a.id
+        left join clinic_reception.patients pt on pt.id = a.patient_id
+        left join clinic_reception.providers pr on pr.id = a.provider_id
+        left join clinic_reception.services sv on sv.id = a.service_id
+        left join public.admins ad on ad.id = x.reported_by
+       where x.status = 'open';
       out_rows := out_rows || part;
     end if;
   exception when others then null; end;

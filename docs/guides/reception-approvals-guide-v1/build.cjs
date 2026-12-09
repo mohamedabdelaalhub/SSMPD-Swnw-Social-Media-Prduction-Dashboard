@@ -22,11 +22,16 @@ async function shots(browser) {
       { source: 'legacy_package', id: 'lp1', kind: 'legacy_package', workspace_id: WS, amount: 3000, patient: 'مريض تجريبي 2', service: 'باكج ليزر 6 جلسات', reason: 'باكج ليزر 6 جلسات — مدفوع 2026-10-01 · إيصال R-9', by: 'موظف استقبال', at: ago(240), mine: false },
       { source: 'follow_up_ext', id: 'fu1', kind: 'follow_up_ext', workspace_id: WS, days: 2, visit_no: 498, patient: 'مريض تجريبي 5', doctor: 'د. تجريبي', reason: 'مدّ 2 أيام — المريض مسافر', by: 'موظف استقبال', at: ago(90), mine: false },
       { source: 'drawer', id: 'dr1', kind: 'advance', step: 1, amount: 500, subject: 'موظف تجريبي', reason: 'سلفة', by: 'كاشير', at: ago(30), mine: false },
-      { source: 'drawer', id: 'dr2', kind: 'incentive', step: 1, amount: 200, subject: 'المدير', reason: 'طلب تجريبي', by: 'المدير', at: ago(10), mine: true }];
-    window.__inbox = { visible: true, can_review: true, treasury: { configured: false }, shifts: [], open_shifts: [], handovers: [], requests: R, counts: { total: 4, requests: 4 } };
+      { source: 'drawer', id: 'dr2', kind: 'incentive', step: 1, amount: 200, subject: 'المدير', reason: 'طلب تجريبي', by: 'المدير', at: ago(10), mine: true },
+      { source: 'error_report', id: 'er1', kind: 'source', workspace_id: WS, amount: 800, visit_no: 464, patient: 'مريض تجريبي 7', doctor: 'د. تجريبي', service: 'جلسة', reason: 'بدل واتساب لترشيح من الدكتورة', by: 'موظف استقبال', at: ago(5), mine: false,
+        report: { id: 'er1', kind: 'source', description: 'بدل واتساب لترشيح من الدكتورة', status: 'open', appointment_id: 'ap-1', visit_no: 464, patient: 'مريض تجريبي 7', doctor: 'د. تجريبي', service: 'جلسة', amount: 800 } }];
+    window.__inbox = { visible: true, can_review: true, treasury: { configured: false }, shifts: [], open_shifts: [], handovers: [], requests: R, counts: { total: 5, requests: 5 } };
     function q(t) { const s = { single: false, p: new Proxy({}, { get(_, k) { if (k === 'then') return (ok, no) => Promise.resolve({ data: t === 'admins' ? (s.single ? ME : [ME]) : (s.single ? null : []), error: null }).then(ok, no); if (k === 'single' || k === 'maybeSingle') return () => { s.single = true; return s.p; }; return () => s.p; } }) }; return s.p; }
     window.__fake = { from: q, auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: ME.user_id, email: ME.email } } } }), signInWithPassword: () => Promise.resolve({ data: {}, error: null }), signOut: () => Promise.resolve({}), onAuthStateChange: () => {} },
-      rpc: n => Promise.resolve({ data: n === 'list_admins_basic' ? [ME] : n === 'clinic_review_inbox' ? window.__inbox : n === 'app_toasts_feed' ? { bookings: [], decisions: [] } : [], error: null }),
+      rpc: (n, a) => { if (n === 'clinic_finance_corrections') { const p = (a && a.p_payload) || {};
+          if (a.p_action === 'context') return Promise.resolve({ data: { age_days: 0, source: 'whatsapp', source_label: 'واتساب', credit: 0, invoices: [], receipts: [] }, error: null });
+          if (a.p_action === 'impact') return Promise.resolve({ data: { kind: 'source_fix', credit: 0, drawer: 0, lines: [{ key: 'source', label: 'مصدر الحجز', before: 'واتساب', after: 'تحويل من دكتور' }, { key: 'drawer', label: 'الخزنة', change: 0 }] }, error: null }); }
+        return Promise.resolve({ data: n === 'list_admins_basic' ? [ME] : n === 'clinic_review_inbox' ? window.__inbox : n === 'app_toasts_feed' ? { bookings: [], decisions: [] } : [], error: null }); },
       storage: { from: () => ({}) }, functions: { invoke: () => Promise.resolve({ data: null, error: null }) }, channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {} };
   }, WS);
   await page.goto('https://app.test/'); await page.waitForSelector('#view-container', { timeout: 30000 });
@@ -34,12 +39,26 @@ async function shots(browser) {
   await page.waitForFunction(() => window.SSMPDReviewInbox && window.SSMPDApprovalsBanner);
   await page.evaluate(() => window.SSMPDReviewInbox.load(true)); await page.evaluate(() => window.SSMPDApprovalsBanner.tick());
   await page.waitForSelector('[data-apb-bar]');
-  const snap = async (name, marks) => { await K.mark(page, marks); await page.waitForTimeout(150); await page.screenshot({ path: path.join(D, name) }); await K.clear(page); };
+  const snap = async (name, marks) => { await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur()); await K.mark(page, marks); await page.waitForTimeout(150); await page.screenshot({ path: path.join(D, name) }); await K.clear(page); };
   await snap('s1-bar.png', [{ sel: '[data-apb-bar] .apb-n', n: 1 }, { sel: '[data-apb-open]', n: 2, side: 'left' }, { sel: '[data-apb-bell]', n: 3 }]);
   await page.click('[data-apb-open]'); await page.waitForSelector('[data-apb-modal] [data-apb-item]');
   await snap('s2-window.png', [{ sel: '[data-apb-title]', n: 1 }, { sel: '[data-apb-item] .tri-kind', n: 2, nth: 1 }, { sel: '[data-tri-do="approve"]', n: 3, nth: 1 }, { sel: '[data-tri-do="reject"]', n: 4, nth: 1, side: 'left' }, { sel: '[data-apb-close]', n: 5, side: 'left' }]);
   await page.evaluate(() => { const it = [...document.querySelectorAll('[data-apb-item]')].pop(); it.scrollIntoView({ block: 'center' }); });
   await snap('s3-mine.png', [{ sel: '[data-apb-item] .tri-mine', n: 1 }]);
+  await page.evaluate(() => document.querySelector('[data-tri-key="legacy_package:lp1"][data-tri-do="approve"]').scrollIntoView({ block: 'center' }));
+  await page.click('[data-tri-key="legacy_package:lp1"][data-tri-do="approve"]'); await page.waitForSelector('.tri-modal form');
+  await page.fill('.tri-modal input[name=note]', 'راجعت الإيصال');
+  await page.click('.tri-modal [data-tri-x]'); await page.waitForTimeout(100);
+  await page.evaluate(() => document.querySelector('[data-tri-report="er1"]').scrollIntoView({ block: 'center' }));
+  await snap('s5-report.png', [{ sel: '[data-tri-report="er1"]', n: 1 }]);
+  await page.click('[data-tri-report="er1"]'); await page.waitForSelector('[data-cr-win] [data-cr-impact]');
+  await page.selectOption('[data-cr-win] [data-cr-source]', 'doctor_referral').catch(() => {}); await page.fill('[data-cr-win] [data-cr-why]', 'المريض جاي بترشيح من الدكتورة'); await page.waitForTimeout(250);
+  await page.evaluate(() => document.querySelector('[data-cr-win] [name=cr-fix][value="source_fix"]').scrollIntoView({ block: 'start' }));
+  await snap('s6-edit.png', [{ sel: '[data-cr-win] [name=cr-fix][value="source_fix"]', n: 1, pad: 10 }, { sel: '[data-cr-win] [data-cr-source]', n: 2 }]);
+  await page.evaluate(() => document.querySelector('[data-cr-win] [data-cr-send]').scrollIntoView({ block: 'end' }));
+  await snap('s7-send.png', [{ sel: '[data-cr-win] [data-cr-impact]', n: 3 }, { sel: '[data-cr-win] [data-cr-send]', n: 4 }]);
+  await page.click('[data-cr-win] [data-cr-x]');
+  await page.click('[data-apb-open]').catch(() => {}); await page.waitForSelector('[data-apb-modal] [data-apb-item]');
   await page.evaluate(() => document.querySelector('[data-tri-key="legacy_package:lp1"][data-tri-do="approve"]').scrollIntoView({ block: 'center' }));
   await page.click('[data-tri-key="legacy_package:lp1"][data-tri-do="approve"]'); await page.waitForSelector('.tri-modal form');
   await page.fill('.tri-modal input[name=note]', 'راجعت الإيصال');
@@ -75,6 +94,16 @@ P.push(['الاعتماد أو الرفض', K.step({ img: 's4-decide.png', n: 5,
   `${k(3)} دوس الزرار — الطلب بيختفي من القايمة والعدد بيقل.`,
   `${k(4)} ✕ يرجّعك للقايمة من غير ما يحصل حاجة.`],
   warn: 'لو السيرفر رفض (مثلاً الطلب اتراجع من حد تاني)، السبب بيظهر بالأحمر جوه النافذة ومفيش حاجة بتتنفذ.' })]);
+P.push(['بلاغ غلطة من الاستقبال', K.step({ img: 's5-report.png', n: 6, title: 'بلاغ غلطة من الاستقبال', items: [
+  `لما الاستقبال يدوس ${b('في غلطة')} على زيارة، البلاغ بيظهر هنا: ${b('بلاغ غلطة من الاستقبال: مصدر غلط')} مثلاً، ومعاه الزيارة والمبلغ واللي بلّغ.`,
+  `${k(1)} مفيهوش اعتماد ورفض — فيه ${b('افتح وعدّل')} بيفتح شاشة ${b('تعديل')} بتاعة الحسابات على نفس البلاغ.`] })]);
+P.push(['شاشة «تعديل»', K.step({ img: 's6-edit.png', n: 7, title: 'شاشة «تعديل»', items: [
+  `${k(1)} نوع التعديل بيبقى متختار لوحده من نوع البلاغ (مصدر غلط ← ${b('مصدر الحجز')}) — وتقدر تغيّره.`,
+  `${k(2)} اختار المصدر الصح (بتقدر تكتب للبحث).`, 'اكتب سبب التعديل (إجباري).'] })]);
+P.push(['الأثر و«ابعت للاعتماد»', K.step({ img: 's7-send.png', n: 8, title: 'الأثر و«ابعت للاعتماد»', items: [
+  `${k(3)} ${b('الأثر لو اتعتمد')}: إيه اللي هيتغيّر بالظبط قبل ما تبعت.`,
+  `${k(4)} ${b('ابعت للاعتماد')} — التعديل نفسه بيظهر في الشريط البرتقاني للي هيعتمده (المدير المالي).`],
+  tip: 'لو المريض ليه فلوس زيادة بيظهر سؤال: تفضل رصيد ولا تترجع له — لازم تختار قبل ما الزرار يشتغل.' })]);
 fs.mkdirSync(D, { recursive: true });
 const titles = ['الغلاف', 'المحتوى'].concat(P.map(p => p[0]));
 fs.writeFileSync(path.join(K.ROOT, 'scripts/guides/reception-approvals.titles.json'), JSON.stringify(titles, null, 1) + '\n');

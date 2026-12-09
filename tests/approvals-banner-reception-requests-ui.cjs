@@ -35,12 +35,19 @@ const EXPECT = {
           { source: 'follow_up_ext', id: 'fu1', kind: 'follow_up_ext', workspace_id: WS, days: 2, visit_no: 498, patient: 'مريض تجريبي 5', doctor: 'د. تجريبي', reason: 'مدّ 2 أيام — المريض مسافر', by: 'سارة', at: ago(90), mine: false },
           { source: 'pharmacy', id: 'ph1', kind: 'pharmacy', workspace_id: WS, amount: 650, visit_no: 520, patient: 'مريض تجريبي 6', service: 'مرهم', reason: 'صيدلية تجريبية — فوق حد الاعتماد 500', by: 'سارة', at: ago(60), mine: false },
           { source: 'drawer', id: 'dr1', kind: 'advance', step: 1, amount: 500, subject: 'موظف تجريبي', reason: 'سلفة', by: 'منار', at: ago(30), mine: false },
-          { source: 'drawer', id: 'dr2', kind: 'incentive', step: 1, amount: 200, subject: 'محمد', reason: 'طلبي', by: 'محمد', at: ago(10), mine: true }];
-        window.__inbox = { visible: true, can_review: true, treasury: { configured: false }, shifts: [], open_shifts: [], handovers: [], requests: R, counts: { total: 7, requests: 7 } };
+          { source: 'drawer', id: 'dr2', kind: 'incentive', step: 1, amount: 200, subject: 'محمد', reason: 'طلبي', by: 'محمد', at: ago(10), mine: true },
+          { source: 'error_report', id: 'er1', kind: 'source', workspace_id: WS, amount: 800, visit_no: 464, patient: 'مريض تجريبي 7', doctor: 'د. تجريبي', service: 'جلسة', reason: 'بدل واتساب لترشيح من الدكتورة', by: 'استقبال', at: ago(5), mine: false,
+            report: { id: 'er1', kind: 'source', description: 'بدل واتساب لترشيح من الدكتورة', status: 'open', appointment_id: 'ap-464', visit_no: 464, patient: 'مريض تجريبي 7', doctor: 'د. تجريبي', service: 'جلسة', amount: 800 } }];
+        window.__inbox = { visible: true, can_review: true, treasury: { configured: false }, shifts: [], open_shifts: [], handovers: [], requests: R, counts: { total: 8, requests: 8 } };
         window.__toasts = { bookings: [], decisions: [] }; window.__calls = [];
         function q(t) { const s = { single: false, p: new Proxy({}, { get(_, k) { if (k === 'then') return (ok, no) => Promise.resolve({ data: t === 'admins' ? (s.single ? ME : [ME]) : (s.single ? null : []), error: null }).then(ok, no); if (k === 'single' || k === 'maybeSingle') return () => { s.single = true; return s.p; }; return () => s.p; } }) }; return s.p; }
         window.__fake = { from: q, auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: ME.user_id, email: ME.email } } } }), signInWithPassword: () => Promise.resolve({ data: {}, error: null }), signOut: () => Promise.resolve({}), onAuthStateChange: () => {} },
-          rpc: (n, a) => { window.__calls.push([n, JSON.parse(JSON.stringify(a || {}))]); return Promise.resolve({ data: n === 'list_admins_basic' ? [ME] : n === 'clinic_review_inbox' ? window.__inbox : n === 'app_toasts_feed' ? window.__toasts : n === 'clinic_review_inbox' ? null : [], error: null }); },
+          rpc: (n, a) => { window.__calls.push([n, JSON.parse(JSON.stringify(a || {}))]);
+            if (n === 'clinic_finance_corrections') { const p = (a && a.p_payload) || {};   /* answers like the real one (20261206700000) */
+              if (a.p_action === 'context') return Promise.resolve({ data: { age_days: 0, source: 'whatsapp', source_label: 'واتساب', credit: 0, invoices: [], receipts: [] }, error: null });
+              if (a.p_action === 'impact') return Promise.resolve(p.subject_id === 'ap-464' ? { data: { kind: 'source_fix', credit: 0, drawer: 0, lines: [{ key: 'source', label: 'مصدر الحجز', before: 'واتساب', after: p.source }] }, error: null } : { data: null, error: { message: 'الزيارة مش موجودة' } });
+              if (a.p_action === 'prepare') return Promise.resolve({ data: { id: p.id, status: 'sent', needs_owner: false }, error: null }); }
+            return Promise.resolve({ data: n === 'list_admins_basic' ? [ME] : n === 'clinic_review_inbox' ? window.__inbox : n === 'app_toasts_feed' ? window.__toasts : [], error: null }); },
           storage: { from: () => ({}) }, functions: { invoke: () => Promise.resolve({ data: null, error: null }) }, channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {} };
       }, WS);
       await page.goto('https://app.test/'); await page.waitForSelector('#view-container', { timeout: 30000 });
@@ -48,22 +55,23 @@ const EXPECT = {
       await page.waitForFunction(() => window.SSMPDReviewInbox && window.SSMPDApprovalsBanner);
       await page.evaluate(() => window.SSMPDReviewInbox.load(true)); await page.evaluate(() => window.SSMPDApprovalsBanner.tick());
       const bar = page.locator('[data-apb-bar]'); await bar.waitFor();
-      assert.equal(await bar.locator('.apb-n').innerText(), '7', W + ': 7 waiting (own request not counted)');
+      assert.equal(await bar.locator('.apb-n').innerText(), '8', W + ': 8 waiting (own request not counted)');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), W + ': no sideways overflow');
       if (SHOTS && phone) await page.screenshot({ path: path.join(SHOTS, '01-bar.png') });
       await bar.locator('[data-apb-open]').click();
       const win = page.locator('[data-apb-modal]'); await win.waitFor();
-      assert.match(await win.locator('[data-apb-title]').innerText(), /طلبات مستنية موافقتك \(7\)/);
-      assert.equal(await win.locator('[data-apb-item]').count(), 8);
+      assert.match(await win.locator('[data-apb-title]').innerText(), /طلبات مستنية موافقتك \(8\)/);
+      assert.equal(await win.locator('[data-apb-item]').count(), 9);
       const text = await win.innerText();
       for (const k of Object.keys(EXPECT)) assert.ok(text.includes(EXPECT[k][0]), W + ': title ' + EXPECT[k][0]);
       assert.match(text, /طلبك — لازم حد تاني يعتمده/, 'own request: no buttons');
+      assert.match(text, /بلاغ غلطة من الاستقبال: مصدر غلط/);
       for (const k of ['family_legacy', 'patient_note', 'follow_up_ext']) assert.equal(await win.locator('[data-apb-item]:has([data-tri-key^="' + k + ':"]) .tri-amt').count(), 0, k + ': no «0» amount');
       assert.equal(await win.locator('[data-apb-item]:has([data-tri-key="legacy_package:lp1"]) .tri-amt').innerText(), '3,000');
       assert.ok(await win.locator('[data-apb-close]').isVisible(), '✕');
       assert(await page.evaluate(() => { const b = document.querySelector('[data-apb-modal] .apb-box'); const r = b.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }), W + ': window inside the screen');
       if (SHOTS && phone) await page.screenshot({ path: path.join(SHOTS, '02-window.png') });
-      let left = 7, i = 0;
+      let left = 8, i = 0;
       for (const [k, [ttl, rpc, args]] of Object.entries(EXPECT)) {
         const id = { legacy_package: 'lp1', family_legacy: 'fl1', patient_note: 'pn1', follow_up_ext: 'fu1', pharmacy: 'ph1', drawer: 'dr1' }[k];
         const approve = i++ % 2 === 0;   /* half approve, half reject */
@@ -86,12 +94,30 @@ const EXPECT = {
         await page.waitForFunction(n => { const e = document.querySelector('[data-apb-title]'); return e && e.textContent.includes('(' + n + ')'); }, left);
         assert.equal(await win.locator('[data-tri-key="' + k + ':' + id + '"]').count(), 0, k + ' gone from the list');
       }
+      // «في غلطة» report: «افتح وعدّل» → the accounts' «تعديل» window → «مصدر الحجز» impact for the report booking → «ابعت للاعتماد» → prepare
+      const rb = win.locator('[data-tri-report="er1"]'); await rb.scrollIntoViewIfNeeded(); assert.equal(await win.locator('[data-tri-key^="error_report:"][data-tri-do]').count(), 0, 'no approve / reject on a report');
+      await rb.click(); const cw = page.locator('[data-cr-win]'); await cw.waitFor();
+      assert.equal(await page.locator('[data-apb-modal]').count(), 0, 'the list window closes so «تعديل» is on top');
+      assert.match(await cw.innerText(), /تعديل: مصدر غلط/); assert.ok(await cw.locator('[data-cr-x]').isVisible(), '✕ on «تعديل»');
+      assert.equal(await cw.locator('[name=cr-fix]:checked').getAttribute('value'), 'source_fix');
+      await page.waitForSelector('[data-cr-win] [data-cr-impact]'); assert.equal(await cw.locator('[data-cr-imp-err]').count(), 0, 'no «الزيارة مش موجودة»');
+      assert.equal(await cw.locator('[data-cr-settle]').isVisible(), false, '«فلوس زيادة» hidden');
+      if (SHOTS && phone) await page.screenshot({ path: path.join(SHOTS, '04-report.png') });
+      await cw.locator('[data-cr-why]').fill('المريض جاي بترشيح من الدكتورة');
+      await page.waitForFunction(() => !document.querySelector('[data-cr-send]').disabled);
+      const src = await cw.locator('[data-cr-source]').inputValue();
+      await page.evaluate(() => { window.__inbox.requests = window.__inbox.requests.filter(r => r.id !== 'er1'); });
+      await cw.locator('[data-cr-send]').click(); await page.waitForFunction(() => !document.querySelector('[data-cr-win]'));
+      const prep = await page.evaluate(() => window.__calls.filter(c => c[0] === 'clinic_finance_corrections' && c[1].p_action === 'prepare').pop()[1].p_payload);
+      assert.deepEqual(prep, { id: 'er1', correction: 'source_fix', reason: 'المريض جاي بترشيح من الدكتورة', source: src, subject_id: 'ap-464' }, 'prepare = the existing accounts call');
+      left--; await page.waitForFunction(n => { const e = document.querySelector('[data-apb-bar] .apb-n'); return e && e.textContent === String(n); }, left);
       assert.equal(left, 1, 'only the source fix waits');
+      await bar.locator('[data-apb-open]').click(); await win.waitFor();
       await win.locator('[data-apb-close]').click(); assert.equal(await page.locator('[data-apb-modal]').count(), 0, '✕ closes');
       assert.equal(await bar.locator('.apb-n').innerText(), '1');
       assert.deepEqual(errors, [], W + ': page errors');
       await ctx.close();
     }
-    console.log('PASS approvals banner + 6 reception kinds (1280 / 390): bar counts them, window lists titles, own request without buttons, approve / reject → each EXISTING RPC with its own args, item leaves + count drops, ✕, no overflow.');
+    console.log('PASS approvals banner + 6 reception kinds + «في غلطة» reports (→ the accounts «تعديل» window → prepare) (1280 / 390): bar counts them, window lists titles, own request without buttons, approve / reject → each EXISTING RPC with its own args, item leaves + count drops, ✕, no overflow.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,7 +1,7 @@
 -- Live dry-run of 20261209300000_review_inbox_reception_requests.sql. ONE transaction ending in ROLLBACK, run as postgres. Nothing is kept.
 -- Output: ONE table (step, expected, actual, ok). Accounts / requests shown as codes and counts only.
 --   L0 the super admin's inbox keeps every item it had before (chain intact) — only the six new sources are added
---   L1 the super admin sees exactly the pending rows of the six kinds his role may decide (counted per kind)
+--   L1 the super admin sees exactly the pending rows of the six kinds his role may decide + the OPEN reception error reports («في غلطة»)
 --   L2 a plain reception account: no new item (and the inbox answer is the same shape as before)
 --   L3 the financial manager (if any): legacy packages + step-2 drawer requests listed, step-1 drawer requests not
 --   L4 end-to-end on a TEST row: a plain reception account files a «مسح ملاحظة» request on a test patient → the super admin sees it in the
@@ -35,6 +35,11 @@ end $$;
 --                    (public.clinic_reception_pharmacy_review 'approve' / 'reject')
 --   drawer           clinic_finance.drawer_requests: supplier 'pending' → accountant / FM; others 'pending' → GM / super admin (step 1),
 --                    'first_ok' → FM, not the step-1 approver (step 2) (public.clinic_finance_drawer_request 'review')
+--   error_report     clinic_reception.error_reports 'open' «في غلطة» (main chat 8: what the owner really meant — reception reports he had to
+--                    dig out of الحسابات) → the roles that may file the correction (the 'list' can_prepare rule: correction staff with
+--                    finance view, and finance create / GM / super admin). Its card opens the EXISTING «تعديل» window of الحسابات
+--                    (public.clinic_finance_corrections 'context' / 'impact' / 'prepare'); once sent, the correction already reaches
+--                    this inbox as the usual rx_request / source_fix item.
 -- Each item is listed only for the roles its OWN review RPC accepts (the same checks); the requester sees it as «طلبك» and it is not counted
 -- for them. The decision buttons call each request's EXISTING review RPC — no new money logic, nothing changes in those RPCs.
 -- Rename-wrap: the previous inbox is kept as clinic_reception.review_inbox_before_reception_requests. Nothing removed.
@@ -144,6 +149,29 @@ begin
     end if;
   exception when others then null; end;
 
+  -- بلاغات الغلطات من الاستقبال «في غلطة» (open → the accountant files the correction from the «تعديل» window)
+  begin
+    if coalesce(clinic_reception.correction_staff(), false)
+       and (coalesce(clinic_finance.allowed('view'), false) or gm or sa)
+       and (coalesce(clinic_finance.allowed('create'), false) or gm or sa) then
+      select coalesce(jsonb_agg(jsonb_build_object('source', 'error_report', 'id', x.id, 'kind', x.kind, 'workspace_id', x.workspace_id,
+          'amount', (select coalesce(sum(i.amount), 0) from clinic_reception.invoices i where i.visit_id = v.id and i.kind = 'service'),
+          'visit_no', v.visit_no, 'patient', pt.name, 'doctor', pr.name, 'service', sv.name, 'reason', x.description,
+          'by', coalesce(nullif(trim(ad.name), ''), ad.email), 'at', x.reported_at, 'mine', x.reported_by = me,
+          'report', clinic_reception.error_report_row(x)) order by x.reported_at), '[]'::jsonb)
+        into part
+        from clinic_reception.error_reports x
+        join clinic_reception.appointments a on a.id = x.appointment_id
+        left join clinic_reception.visits v on v.appointment_id = a.id
+        left join clinic_reception.patients pt on pt.id = a.patient_id
+        left join clinic_reception.providers pr on pr.id = a.provider_id
+        left join clinic_reception.services sv on sv.id = a.service_id
+        left join public.admins ad on ad.id = x.reported_by
+       where x.status = 'open';
+      out_rows := out_rows || part;
+    end if;
+  exception when others then null; end;
+
   -- صرف من الدرج (خطوتين)
   begin
     select coalesce(jsonb_agg(jsonb_build_object('source', 'drawer', 'id', x.id, 'kind', x.kind, 'step', case when x.status = 'first_ok' then 2 else 1 end,
@@ -190,7 +218,7 @@ create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
 declare ph_ok boolean; fam_ok boolean; sa_uid uuid; sa_id uuid; fm_uid uuid; rec_uid uuid; rec_id uuid; r jsonb; err text; want jsonb; got jsonb; n int; ws uuid; pat uuid; nid uuid; old_note text;
-  new6 text[] := array['legacy_package', 'family_legacy', 'patient_note', 'follow_up_ext', 'pharmacy', 'drawer'];
+  new6 text[] := array['legacy_package', 'family_legacy', 'patient_note', 'follow_up_ext', 'pharmacy', 'drawer', 'error_report'];
 begin
   select a.user_id, a.id into sa_uid, sa_id from public.admins a where a.active and a.user_id is not null and a.role = 'super_admin' order by a.created_at, a.id limit 1;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', sa_uid, 'role', 'authenticated')::text, true);
@@ -213,9 +241,10 @@ begin
     'patient_note', (select count(*) from clinic_reception.patient_note_requests where status = 'pending'),
     'follow_up_ext', (select count(*) from clinic_reception.follow_up_extensions where status = 'pending'),
     'pharmacy', (select count(*) from clinic_reception.pharmacy_purchases where ph_ok and status = 'needs_approval'),
-    'drawer', (select count(*) from clinic_finance.drawer_requests where (kind <> 'supplier' and status = 'pending') or (status in ('pending', 'first_ok') and requested_by = sa_id)));
+    'drawer', (select count(*) from clinic_finance.drawer_requests where (kind <> 'supplier' and status = 'pending') or (status in ('pending', 'first_ok') and requested_by = sa_id)),
+    'error_report', (select count(*) from clinic_reception.error_reports where status = 'open'));
   select coalesce(jsonb_object_agg(k, (select count(*) from jsonb_array_elements(r->'requests') x where x.value->>'source' = k)), '{}') into got from unnest(new6) k;
-  insert into dry values ('L1 super admin: the six kinds', want::text, got::text, got = want);
+  insert into dry values ('L1 super admin: the six kinds + open error reports', want::text, got::text, got = want);
 
   -- L2 plain reception
   select xr_a.user_id, xr_a.id into rec_uid, rec_id from public.admins xr_a
