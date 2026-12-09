@@ -1,8 +1,0 @@
-[Unit]
-Description=swnw auto-deploy: request a dashboard update when main has a new settled commit (never deploys itself)
-
-[Service]
-Type=oneshot
-ExecStart=%h/.local/bin/swnw-auto-deploy.sh
-TimeoutStartSec=90
-Nice=10
