@@ -51,6 +51,11 @@ const UID = id => id.replace(/^00000000/, '11111111');
       else coalesce((select array_agg(ab.branch_id order by b.sort) from public.admin_branches ab join clinic_finance.branch_list b on b.id = ab.branch_id and b.active where ab.admin_id = public.my_admin_id()), array[public.default_branch_id()]) end $$;
     create function public.active_branch_id() returns uuid language sql stable as $$ select coalesce((select a.branch_id from public.admin_active_branch a where a.admin_id = public.my_admin_id() and a.branch_id = any(public.my_branch_ids())),
       case when cardinality(public.my_branch_ids()) = 1 then (public.my_branch_ids())[1] end) $$;
+    create table public.branch_doc_counters(branch_id uuid, kind text, year int, last bigint, primary key (branch_id, kind, year));
+    create function public.branch_doc_no(p_branch uuid, p_kind text) returns text language plpgsql as $$ declare b record; y int := extract(year from now())::int; n bigint; begin
+      select * into b from clinic_finance.branch_list where id = p_branch;
+      insert into public.branch_doc_counters values (b.id, p_kind, y, 1) on conflict (branch_id, kind, year) do update set last = public.branch_doc_counters.last + 1 returning last into n;
+      return b.doc_prefix || '-' || p_kind || '-' || y || '-' || lpad(n::text, 6, '0'); end $$;
     create sequence public.patient_code_seq;
     create table public.patients(id uuid primary key default gen_random_uuid(), patient_code text not null unique default ('P-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.patient_code_seq')::text, 6, '0')),
       full_name text not null, phone text, age int, status text not null default 'active', phone_owner text, phone_owner_note text, created_at timestamptz not null default now());
