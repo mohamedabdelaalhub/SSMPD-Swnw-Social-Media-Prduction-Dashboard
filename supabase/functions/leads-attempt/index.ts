@@ -24,6 +24,17 @@ const VALID_RESULTS = [
   "call_back_later",
   "other"
 ];
+// «الليدز لكل فرع» B1b-2 (owner 2026-12-10 «كل فرع لوحده ف الليدز»): this function works with the service role (RLS off), so it asks the
+// database AS THE CALLER which branches they read now (public.branch_read_ids(): null = no limit) and never reads or changes a lead of
+// another branch; a new lead goes to the caller's write branch (public.write_branch_id()). Every lead is Sono today → nothing changes for Sono.
+const DEFAULT_BRANCH = "00000000-0000-4000-8000-000000000002"; // public.default_branch_id() (Sono)
+async function callerRpc(req, fn) {
+  const uc = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await uc.rpc(fn);
+  if (error) throw new Error("تعذر تحديد فرع الليدز: " + error.message);
+  return data ?? null;
+}
+const inScope = (scope, branch) => scope === null || (Array.isArray(scope) && scope.includes(branch));
 async function getCallerAdmin(req) {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return null;
@@ -88,10 +99,13 @@ Deno.serve(async (req)=>{
     error: `result لازم يكون واحد من: ${VALID_RESULTS.join(", ")}`
   }, 400);
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: lead, error: leadErr } = await admin.from("leads").select("id, assigned_to, current_status").eq("id", leadId).maybeSingle();
+  const { data: lead, error: leadErr } = await admin.from("leads").select("id, assigned_to, current_status, branch_id").eq("id", leadId).maybeSingle();
   if (leadErr || !lead) return json({
     error: "الليد غير موجود"
   }, 404);
+  let scope;
+  try { scope = await callerRpc(req, "branch_read_ids"); } catch (e) { return json({ error: (e as Error).message }, 500); }
+  if (!inScope(scope, lead.branch_id)) return json({ error: "الليد ده مش متاح لحسابك" }, 403);
   if (!archiveAccess && caller.role === "customer_service" && lead.assigned_to !== caller.id) return json({
     error: "الليد ده مش مُسند لك"
   }, 403);
