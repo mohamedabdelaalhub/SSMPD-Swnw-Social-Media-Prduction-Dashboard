@@ -32,7 +32,7 @@ async function open(browser, width, role) {
   await page.addScriptTag({ content: `window.SSMPDAuth={currentAdmin:{id:'me',name:'موظف',role:${JSON.stringify(role)},active:true}};window.SSMPD_CONFIG={centerName:'سونو'};
     window.SSMPDPersonalHome={render:el=>el.innerHTML='<p id="zz-home">الرئيسية</p>',mountNotifications(){}};
     window.__rpc=[];window.SSMPDDb=new Proxy({subscribeTable:()=>null,unsubscribe(){}},{get(t,k){if(k in t)return t[k];return async function(){window.__rpc.push(String(k));return null;};}});` });
-  for (const f of ['roles', 'i18n-dictionary', 'i18n', 'ui-titles', 'section-icons', 'inpatient/inpatient-services']) await page.addScriptTag({ path: path.join(ROOT, 'assets/js', f + '.js') });
+  for (const f of ['roles', 'i18n-dictionary', 'i18n', 'ui-titles', 'section-icons', 'inpatient-services']) await page.addScriptTag({ path: path.join(ROOT, 'assets/js', f + '.js') });
   let app = fs.readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8');
   app = app.slice(0, app.indexOf('  // ---------- تشغيل ----------')) + 'window.__t={shell:renderShell,go:switchTab};})();';
   await page.addScriptTag({ content: app });
