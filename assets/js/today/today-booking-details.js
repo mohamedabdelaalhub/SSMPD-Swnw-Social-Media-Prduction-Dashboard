@@ -44,6 +44,7 @@ function css(){if(document.getElementById('swnw-booking-details-style'))return;v
  '.bd-rc li b{font-variant-numeric:tabular-nums}.bd-tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:700;background:#FFF3E9;color:#8A3A12}'+
  '.bd-not{color:#8a93a3;font-weight:400}.bd-hist{list-style:none;margin:0;padding:0;display:grid;gap:4px}.bd-hist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:12.5px;border-inline-start:3px solid #D5DEEE;padding:2px 8px}.bd-hist li.is-mist{opacity:.55;text-decoration:line-through}'+
  '.bd-ok{color:var(--c-positive)}.bd-due{color:#F15A22}.bd-note{font-size:12.5px;color:#5b6577;margin:0}.bd-tot{border-top:1px solid #E3E8F2;padding-top:6px}'+
+ '.bd-foot{display:flex;gap:8px;flex-wrap:wrap}.bd-foot .btn{flex:1 1 140px;min-height:44px}'+
  '.bd-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bd-split>div{border-radius:12px;padding:8px 10px;background:#F6F8FD;display:grid;gap:2px;min-width:0}'+
  '.bd-split small{color:#5b6577;font-size:12px}.bd-split b{font-size:15px;color:#0F369D;font-variant-numeric:tabular-nums}.bd-split .bd-c b{color:#16212E}';
  document.head.appendChild(s);}
@@ -91,13 +92,22 @@ function messagesSec(d){var m=d.messages||[],f=d.follow_ups||[],l=d.linked||{};
   (f.length?f.map(function(x){return row('متابعة '+esc(x.due_date||''),esc(FU_ST[x.status]||x.status)+(x.service?' · '+esc(x.service):'')+(x.note?' · '+esc(x.note):''));}).join(''):rowL('متابعة بعد الزيارة',''))+
   (l.package?row('باكج',l.package_visit_no!=null?'زيارة رقم '+esc(l.package_visit_no):'أيوه'):'')+'</section>';}
 function html(d){return '<div class="bd-win" data-bd-win data-wide>'+bookingSec(d)+patientSec(d)+placeSec(d)+historySec(d)+servicesSec(d)+moneyMoreSec(d)+sharesSec(d)+notesSec(d)+messagesSec(d)+'</div>';}
+function footer(m,c,id,a,d){var f=m.querySelector('form footer');if(!f)return;var act=d.actions||{},T=window.SSMPDTodayOps,ER=window.SSMPDErrorReport,h='';
+ if(act.edit&&T&&T.press)h+='<button type="button" class="btn btn-primary" data-bd-edit>تعديل</button>';
+ if(act.report&&ER&&ER.open)h+='<button type="button" class="btn btn-primary" data-bd-report>طلب إصلاح</button>';
+ if(!h)return;var row=document.createElement('div');row.className='bd-foot';row.innerHTML=h;f.insertBefore(row,f.firstChild);
+ var close=function(){m.remove();};
+ var e=row.querySelector('[data-bd-edit]');if(e)e.onclick=function(){close();T.press('reschedule',id,true);};
+ var r=row.querySelector('[data-bd-report]');if(r)r.onclick=function(){close();ER.open(id,[a&&a.patient_name,a&&a.provider_name,a&&a.service_name].filter(Boolean).join(' · '),{onBack:function(){open(c,id,a);}});};}
 function open(c,id,a){
  if(!c||!c.workspace||!id)return null;css();
  var m=c.modal('تفاصيل الحجز'+(a&&a.patient_name?' — '+a.patient_name:''),'<div class="bd-win" data-bd-win data-wide><p class="journey-loading" data-bd-loading>جاري تحميل التفاصيل…</p></div>',function(){return Promise.resolve();});
- if(!m)return null;var sub=m.querySelector('[type="submit"]');if(sub)sub.hidden=true;var cancel=m.querySelector('[data-rx-cancel]');if(cancel)cancel.textContent='إغلاق';
+ if(!m)return null;var sub=m.querySelector('[type="submit"]');if(sub)sub.hidden=true;
+ /* owner 2026-12-10: the bottom «إغلاق» is replaced by «تعديل» (before the visit) / «طلب إصلاح» (after it); ✕ on top closes */
+ var cancel=m.querySelector('[data-rx-cancel]');if(cancel)cancel.hidden=true;
  m.dataset.bdModal=id;
  window.SSMPDDb.client.rpc('clinic_reception_booking_details',{p_workspace:c.workspace,p_appointment:id}).then(function(r){if(r.error)throw r.error;
-  var box=m.querySelector('[data-bd-win]');if(box&&m.isConnected)box.outerHTML=html(r.data||{});
+  var box=m.querySelector('[data-bd-win]');if(box&&m.isConnected){box.outerHTML=html(r.data||{});footer(m,c,id,a,r.data||{});}
  }).catch(function(e){var box=m.querySelector('[data-bd-win]');var msg=String((e&&e.message)||'');if(box&&m.isConnected)box.innerHTML='<p class="bd-note" data-bd-error>'+esc(/[؀-ۿ]/.test(msg)?msg:'تعذر تحميل التفاصيل، حاول تاني')+'</p>';});
  return m;}
 window.SSMPDTodayBookingDetails={open:open,html:html};

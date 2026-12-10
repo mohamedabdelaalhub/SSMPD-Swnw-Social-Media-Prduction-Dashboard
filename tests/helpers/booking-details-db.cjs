@@ -1,7 +1,7 @@
 // Real public.clinic_reception_booking_details (20261210700000) on PGlite with a small sample: one booked appointment (WhatsApp, an active
 // 40% agreement) and one executed + paid appointment (stored doctor_fee 144 / net_revenue 360, cash 200 + InstaPay 100). Used by
 // tests/reception-booking-details-sql.cjs and tests/today-booking-details-ui.cjs (so the UI test shows the server's real answers).
-// Accounts: 1 super_admin, 3 reception, 5 general_manager, 6 customer_service, 7 accountant (all members of the workspace).
+// Accounts: 1 super_admin, 3 reception, 5 general_manager, 6 customer_service, 7 accountant (members with view/book/collect), 9 nursing (view only).
 const fs=require('fs'),boot=require('./reception.cjs');
 const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.endsWith(n)),'utf8');
 module.exports=async function(){const {db,id,as,rpc}=await boot(['reception_services_packages','reception_contracts_controls']);
@@ -13,6 +13,8 @@ module.exports=async function(){const {db,id,as,rpc}=await boot(['reception_serv
  await q(`alter table clinic_reception.payments add column if not exists receipt_no text`);
  const ws=(await q(`insert into clinic_reception.workspaces(name,mode,owner_id) values('trial','trial',$1) returning id`,[id(1)]))[0].id;
  for(const n of [3,5,6,7])await q(`insert into clinic_reception.members(workspace_id,admin_id,capabilities) values($1,$2,'{view,book,collect}')`,[ws,id(n)]);
+ /* 9 = nursing, a board member that may only VIEW (no 'book'): «تعديل» must not show for it */
+ await q(`insert into admins values($1,'nursing',true)`,[id(9)]);await q(`insert into clinic_reception.members(workspace_id,admin_id,capabilities) values($1,$2,'{view}')`,[ws,id(9)]);
  const pt=(await q(`insert into clinic_reception.patients(workspace_id,file_no,name,phone,created_by) values($1,'F-1','مريض تجريبي','01000000001',$2) returning id`,[ws,id(1)]))[0].id;
  const pr=(await q(`insert into clinic_reception.providers(workspace_id,name,doctor_key,department,branch) values($1,'د. تجريبي','DOC-1','جلدية','حدائق الأهرام') returning id`,[ws]))[0].id;
  const sv=(await q(`insert into clinic_reception.services(workspace_id,code,name,department,price,minutes) values($1,'CONSULT','كشف','جلدية',400,15) returning id`,[ws]))[0].id;

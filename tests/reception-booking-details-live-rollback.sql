@@ -6,6 +6,7 @@
 -- Expected:
 --   super / GM / FM / accountant: money + shares; executed order → doctor_amount = orders.doctor_fee, center_amount = net_revenue − fee.
 --   reception: money (collected / receipts / refunds / insurance), NO share key at all (doctor_amount / doctor_percent / center_* / share_totals).
+--   buttons: exec → actions.report true / edit false; book → report false, edit only for a 'book' member (reschedule gate).
 --   every account: messages carry kind / status / times / error_code only (no body / last_error / phone).
 --   no-money member: neither money nor share keys; patient name still there (same as the board).
 --   an account that is not a member of the workspace: refused (42501). Every call: no other error.
@@ -158,6 +159,11 @@ begin
 
   return jsonb_build_object(
     'appointment_id', ap.id, 'visit_no', v_visit.visit_no, 'money_hidden', not v_money, 'shares_hidden', not v_shares,
+    -- owner 2026-12-10: the window's two buttons, only when the server would accept them for this caller:
+    --   edit   → «تغيير يوم وموعد الحجز» = public.clinic_reception_journey_reschedule (needs 'book'), booked and not arrived yet
+    --   report → «في غلطة — بلّغ الحسابات» = public.clinic_finance_corrections('report') (needs 'view' + a visit, not cancelled / no-show)
+    'actions', jsonb_build_object('edit', can_book and v_visit.id is null and ap.status = 'booked',
+                                  'report', v_visit.id is not null and ap.status not in ('cancelled', 'no_show')),
     'booking', jsonb_build_object(
       'starts_at', ap.starts_at, 'status', ap.status, 'arrived_at', ap.arrived_at, 'cancel_reason', ap.cancel_reason,
       'source', ap.source, 'source_evidence', ap.source_evidence, 'attribution', ap.attribution,
@@ -244,6 +250,18 @@ begin
         case p.scope when 'all' then 'ok, money + shares' when 'reception' then 'ok, money, NO shares' else 'ok, no money, no shares' end,
         st || ' | money ' || has_money || ' | shares ' || has_share || ' | services ' || coalesce(jsonb_array_length(v->'services'),0),
         st = 'ok' and has_money = (p.scope <> 'none') and has_share = (p.scope = 'all') and v->'patient'->>'name' is not null);
+      -- may this account 'book' (clinic_reception.access: a member with book / manage, or the owner who is super / GM)?
+      select exists (select 1 from public.admins ad join clinic_reception.members m on m.admin_id = ad.id and m.workspace_id = ws
+                      where ad.user_id = p.user_id and ('book' = any(m.capabilities) or 'manage' = any(m.capabilities)))
+          or exists (select 1 from public.admins ad join clinic_reception.workspaces w2 on w2.owner_id = ad.id and w2.id = ws
+                      where ad.user_id = p.user_id and (ad.role in ('super_admin','general_manager')
+                        or exists (select 1 from public.admin_extra_roles x where x.admin_id = ad.id and x.role in ('super_admin','general_manager'))))
+        into has_share;   -- reused as «can book» for the next row only
+      insert into bd_res(step, who, expected, actual, ok) values (k || ' buttons', p.label,
+        case k when 'exec' then 'report true, edit false' else 'report false, edit ' || has_share end,
+        coalesce((v->'actions')::text, 'none'),
+        st = 'ok' and case k when 'exec' then coalesce((v->'actions'->>'report')::boolean, false) and not coalesce((v->'actions'->>'edit')::boolean, true)
+                             else not coalesce((v->'actions'->>'report')::boolean, true) and (v->'actions'->>'edit')::boolean = has_share end);
       insert into bd_res(step, who, expected, actual, ok) values (k || ' messages', p.label, 'no message text / number (body, last_error, phone keys) in messages',
         coalesce((select string_agg(distinct kk, ', ') from jsonb_array_elements(coalesce(v->'messages','[]')) m, jsonb_object_keys(m) kk where kk in ('body','last_error','phone','to')), 'none'),
         not exists (select 1 from jsonb_array_elements(coalesce(v->'messages','[]')) m, jsonb_object_keys(m) kk where kk in ('body','last_error','phone','to')));

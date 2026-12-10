@@ -3,13 +3,13 @@
 // assets/js/today/today-operations.js. Real Chromium, every index.html stylesheet, the real today layers. The window shows the REAL answer
 // of public.clinic_reception_booking_details (20261210700000, run on PGlite as the same role — tests/helpers/booking-details-db.cjs).
 // Rule 9: the button is clicked as reception, general manager and customer service (a board member with no money role), on a booked
-// card and a collected card. Rule 10: ✕ and «إغلاق» close it. Rule 8: digits 0-9 only. Phone 390 + desktop 1280: nothing wider than the screen.
+// card and a collected card + nursing (view only). Rule 10: ✕ closes it. Owner 2026-12-10: bottom «تعديل» (booked, 'book') / «طلب إصلاح» (visit) — both pressed. Rule 8: digits 0-9 only. Phone 390 + desktop 1280: nothing wider than the screen.
 // SHOTS=<folder> writes phone screenshots of the button and the window there.
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/booking-details-db.cjs');
 const ROOT=path.resolve(__dirname,'..'),SHOTS=process.env.SHOTS||'';
 const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),css=[...idx.matchAll(/href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]);
-const LAYERS=['latin-digits','today/today-operations','today/today-operations-consistency','today/today-operations-display','today/today-operations-unified','today/today-operations-finalize','today/today-operations-queue'];
-const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_service',6,'none']];
+const LAYERS=['latin-digits','reception/reception-error-report','today/today-operations','today/today-operations-consistency','today/today-operations-display','today/today-operations-unified','today/today-operations-finalize','today/today-operations-queue'];
+const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_service',6,'none'],['nursing',9,'none']];
 (async()=>{const S=await boot();await S.apply();
  const a1=await S.book('whatsapp'),a2=await S.seedPaid(),answers={};
  await S.q(`alter table clinic_reception.outbox add column if not exists delivered_at timestamptz, add column if not exists last_error text`);
@@ -29,6 +29,7 @@ const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_
    window.__snap={day,settings:{},can_view_finance:fin,doctor_sessions:[],help_requests:[],events:[],outbox:[],appointments:[ap(a1,'expected',{booking_source:'whatsapp'}),ap(a2,'completed',{visit_id:'v2',booking_source:'facebook'})]};
    window.__calls=[];window.SSMPDAuth={currentAdmin:{id:'u1',role}};window.SSMPDRoles={rolesOf:()=>[role],hasRole:(a,r)=>r===role,hasAnyRole:(a,l)=>(l||[]).includes(role)};
    window.SSMPDDb={client:{rpc:async(n,args)=>{window.__calls.push([n,args]);if(n==='clinic_reception_journey_hub_snapshot')return {data:JSON.parse(JSON.stringify(window.__snap)),error:null};
+    if(n==='clinic_finance_corrections')return {data:{id:'er1',status:'open'},error:null};
     if(n==='clinic_reception_booking_details'){await new Promise(r=>setTimeout(r,60));return {data:answers[args.p_appointment],error:null};}
     if(n==='clinic_reception_queue')return {data:args.p_action==='state'?{rooms:[],doctors:[],departments:[],dept_tickets:[],calls:[]}:{bookings:[]},error:null};return {data:{bookings:[],rows:[]},error:null};}}};
    const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -36,7 +37,11 @@ const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_
    const modal=(title,body)=>{if(document.querySelector('.rx-modal'))return null;const r=document.createElement('div');r.className='modal-backdrop rx-modal';r.innerHTML='<section class="modal" role="dialog" aria-modal="true"><header class="modal-head"><h3>'+esc(title)+'</h3><button type="button" class="modal-close" aria-label="إغلاق">×</button></header><form class="rx-form">'+body+'<p role="status" data-rx-status></p><footer><button class="btn btn-primary" type="submit">حفظ</button><button class="btn" type="button" data-rx-cancel>إلغاء</button></footer></form></section>';document.body.appendChild(r);r.querySelector('.modal-close').onclick=()=>r.remove();r.querySelector('[data-rx-cancel]').onclick=()=>r.remove();r.querySelector('form').onsubmit=e=>e.preventDefault();return r;};
    window.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false,bookingFields:()=>'',bookingWire:()=>{}};window.__modal=modal;},{role,answers:answers[role],a1,a2});
   for(const f of LAYERS)await p.addScriptTag({path:path.join(ROOT,'assets/js/'+f+'.js')});
-  await p.evaluate(()=>{const host=document.querySelector('#host');host.innerHTML=window.SSMPDReceptionModules.panel('journey',{host,workspace:'ws-live',data:{invoices:[]},modal:window.__modal,field:()=>'',select:()=>''});});
+  await p.waitForFunction(()=>!!window.__SWNWTodayOperationsUXV2);/* the live app loads the v2 layer (reschedule) before the board opens */
+  await p.evaluate(()=>{const host=document.querySelector('#host');const ap=window.__snap.appointments.map(x=>({id:x.id,patient_id:x.patient_id,provider_id:x.provider_id,service_id:'s1',starts_at:x.starts_at,status:'booked'}));
+   /* same shape as the reception helpers c.field / c.select (reception-workspace.js) */
+   const field=(n,l,t,v)=>'<label>'+l+'<input name="'+n+'" type="'+(t||'text')+'" value="'+(v||'')+'"></label>',select=(n,l,o)=>'<label>'+l+'<select name="'+n+'">'+(o||[]).map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label>';
+   host.innerHTML=window.SSMPDReceptionModules.panel('journey',{host,workspace:'ws-live',data:{invoices:[],appointments:ap},modal:window.__modal,field,select});});
   await p.waitForSelector('.journey-hour .journey-chip');await p.waitForFunction(()=>!!window.SSMPDTodayBookingDetails);
   const openCard=async id=>{const chip=p.locator(`.journey-card[data-appointment="${id}"] [data-journey-open]`);if(!(await p.locator(`.journey-card[data-appointment="${id}"].is-open`).count()))await chip.click();};
   const win='.rx-modal [data-bd-win]';
@@ -65,8 +70,20 @@ const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways page @'+width);
    const box=await p.locator('.rx-modal .modal').boundingBox();assert(box.x>=-1&&box.x+box.width<=width+1,'window inside the screen @'+width);
    if(SHOTS&&mobile&&role==='general_manager'&&paid){await p.screenshot({path:path.join(SHOTS,'today-booking-details-window.png')});}
-   // rule 10: ✕ closes; «إغلاق» closes
-   if(paid){await p.locator('.rx-modal .modal-close').click();}else{assert.equal((await p.locator('.rx-modal [data-rx-cancel]').textContent()).trim(),'إغلاق');assert.equal(await p.locator('.rx-modal [type="submit"]').isVisible(),false,'no «حفظ» in a read-only window');await p.locator('.rx-modal [data-rx-cancel]').click();}
+   // owner 2026-12-10: no bottom «إغلاق»; «تعديل» before the visit (roles with 'book'), «طلب إصلاح» after it; ✕ closes (rule 10)
+   assert.equal(await p.locator('.rx-modal [data-rx-cancel]').isVisible(),false,'bottom «إغلاق» replaced');assert.equal(await p.locator('.rx-modal [type="submit"]').isVisible(),false,'no «حفظ»');
+   const canBook=role!=='nursing',ed=p.locator('.rx-modal [data-bd-edit]'),rp=p.locator('.rx-modal [data-bd-report]');
+   assert.equal(await ed.count(),!paid&&canBook?1:0,'«تعديل» only before the visit and only for a role the reschedule RPC accepts ('+role+')');
+   assert.equal(await rp.count(),paid?1:0,'«طلب إصلاح» only after the visit ('+role+')');
+   if(SHOTS&&mobile&&role==='reception'){await p.locator('.rx-modal form footer').scrollIntoViewIfNeeded();await p.screenshot({path:path.join(SHOTS,'today-booking-details-'+(paid?'report':'edit')+'.png')});}
+   if(!paid&&canBook&&width===1280){await ed.click();await p.waitForSelector('.rx-modal');assert.match(await p.locator('.rx-modal h3').innerText(),/تغيير يوم وموعد الحجز/,'«تعديل» opens the existing reschedule');await p.locator('.rx-modal .modal-close').click();}
+   else if(paid&&width===1280){await rp.click();await p.waitForSelector('[data-er]');assert.equal(await p.locator('.rx-modal').count(),0,'details closed');
+     await p.locator('[data-er-kind="price"]').click();await p.locator('[data-er-desc]').fill('السعر اتسجل غلط على الكشف');await p.locator('[data-er-send]').click();
+     await p.waitForFunction(()=>window.__calls.some(c=>c[0]==='clinic_finance_corrections'&&c[1].p_action==='report'));
+     const rc=await p.evaluate(()=>window.__calls.filter(c=>c[0]==='clinic_finance_corrections'&&c[1].p_action==='report').pop()[1]);
+     assert.equal(rc.p_action,'report');assert.equal(rc.p_payload.appointment_id,a2);assert.equal(rc.p_payload.kind,'price');
+     await p.waitForFunction(()=>!document.querySelector('[data-er]')||true);if(await p.locator('[data-er] [data-er-close]').count())await p.locator('[data-er] [data-er-close]').click();}
+   else await p.locator('.rx-modal .modal-close').click();
    assert.equal(await p.locator('.rx-modal').count(),0,'closed');
   }
   if(SHOTS&&mobile&&role==='general_manager'){await openCard(a2);await p.screenshot({path:path.join(SHOTS,'today-booking-details-button.png')});}

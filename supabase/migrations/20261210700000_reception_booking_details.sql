@@ -17,6 +17,8 @@
 --   * money+   : refunds / voids / credit notes (only the ones clinic_reception_snapshot already lists to the caller: manager, 'review'
 --                member, creator, finance 'all') and the insurance / company share — money roles only (keys not sent to others).
 --                Booking / patient notes need the 'book' capability (same as clinic_reception_patient_extras 'get').
+--   * actions  : edit (booked, not arrived, caller has 'book' — the reschedule RPC's own gate) / report (a visit exists and it is
+--                not cancelled / no-show — clinic_finance_corrections 'report' gate). The window shows «تعديل» / «طلب إصلاح» from these.
 --   * shares   : ONLY when public.money_scope() = 'all' (super / GM / financial manager / accountant — the roles that see doctor_fee
 --                today; reception lost it in 20261205220500). Executed service: the stored orders.doctor_fee and its agreement rate,
 --                centre = orders.net_revenue − doctor_fee. Not executed yet: estimate from the active reception agreement
@@ -170,6 +172,11 @@ begin
 
   return jsonb_build_object(
     'appointment_id', ap.id, 'visit_no', v_visit.visit_no, 'money_hidden', not v_money, 'shares_hidden', not v_shares,
+    -- owner 2026-12-10: the window's two buttons, only when the server would accept them for this caller:
+    --   edit   → «تغيير يوم وموعد الحجز» = public.clinic_reception_journey_reschedule (needs 'book'), booked and not arrived yet
+    --   report → «في غلطة — بلّغ الحسابات» = public.clinic_finance_corrections('report') (needs 'view' + a visit, not cancelled / no-show)
+    'actions', jsonb_build_object('edit', can_book and v_visit.id is null and ap.status = 'booked',
+                                  'report', v_visit.id is not null and ap.status not in ('cancelled', 'no_show')),
     'booking', jsonb_build_object(
       'starts_at', ap.starts_at, 'status', ap.status, 'arrived_at', ap.arrived_at, 'cancel_reason', ap.cancel_reason,
       'source', ap.source, 'source_evidence', ap.source_evidence, 'attribution', ap.attribution,

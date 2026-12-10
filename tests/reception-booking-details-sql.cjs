@@ -47,6 +47,12 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
  assert.ok(m3.services[0].receipts.every(r=>'register' in r),'register per receipt');
  assert.equal(m6.refunds,undefined,'no money role: no refunds key');assert.equal(m6.insurance,undefined,'no money role: no insurance key');assert.deepEqual(m6.place,m1.place);
  assert.equal(keys(m3),null,'reception: still no share key');
+ // ---- the window's buttons (owner 2026-12-10): edit = booked + 'book' (reschedule RPC gate); report = a visit, not cancelled / no-show ----
+ assert.deepEqual((await det(3,a1)).actions,{edit:true,report:false},'booked: «تعديل» for a booking member');
+ assert.deepEqual((await det(9,a1)).actions,{edit:false,report:false},'view-only member: no «تعديل»');
+ assert.deepEqual((await det(3,a2)).actions,{edit:false,report:true},'visit: «طلب إصلاح»');assert.deepEqual((await det(9,a2)).actions,{edit:false,report:true},'report needs only view');
+ await q(`update clinic_reception.appointments set status='cancelled' where id=$1`,[a1]);assert.deepEqual((await det(3,a1)).actions,{edit:false,report:false},'cancelled: neither');
+ await q(`update clinic_reception.appointments set status='booked' where id=$1`,[a1]);
  // ---- access: not a member → refused; another workspace's appointment → not found ----
  await q(`insert into admins values($1,'reception',true)`,[id(8)]);await assert.rejects(()=>det(8,a1),/صلاحية/);
  await assert.rejects(()=>det(1,'00000000-0000-4000-8000-000000000000'),/الحجز مش موجود/);
