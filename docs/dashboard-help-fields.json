@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2449,
-    "labels": 1802,
+    "definitions": 2453,
+    "labels": 1805,
     "files": 219,
-    "groups": 1899
+    "groups": 1902
   },
   "fields": [
     {
@@ -5864,6 +5864,26 @@
       "tab": "accounting",
       "article": "accounting-corrections",
       "text_sha256": "6d1fafe995cbe7e2aa217ea40f004e92799b1c78d535b29f532b4fe788fba909"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الدكتور صاحب الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "source-fix",
+      "text_sha256": "0d92c14910c3d30caa5908ee4621e9ab755b54f5a86976a53ebec4e24aec97cc"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الدكتور صاحب الحالة (إجباري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "1d18f3acd78ace810eab791107c69278a269744c27846034e45bd4205bfc3b52"
     },
     {
       "file": "finance-corrections.js",
@@ -23484,6 +23504,26 @@
       "tab": "production",
       "article": "source-fix",
       "text_sha256": "87ea383816511fbf24e95c8f8f4397d2abda94f71c7ecef690f546db1387ef7e"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "الدكتور صاحب الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "0d92c14910c3d30caa5908ee4621e9ab755b54f5a86976a53ebec4e24aec97cc"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "الدكتور صاحب الحالة *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "0d92c14910c3d30caa5908ee4621e9ab755b54f5a86976a53ebec4e24aec97cc"
     },
     {
       "file": "source-fix.js",
