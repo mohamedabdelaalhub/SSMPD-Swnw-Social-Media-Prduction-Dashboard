@@ -266,8 +266,18 @@ function dayText(day){
  return (rel?rel+' · ':'')+label;
 }
 function pickDay(root){var i=root&&root.querySelector('[data-journey-day]');if(!i)return;try{if(i.showPicker){i.showPicker();return;}}catch(e){}i.focus();i.click();}
+/* owner 2026-12-10 «بترعش / مش ثابتة»: the silent refresh (every 60 s) rewrites the whole board; between the rewrite and paintBoard() the
+   board is empty for a moment and the sticky-top measure below forces a layout, so the browser clamped the page back to the top.
+   A re-paint of a board that is already on screen now keeps where the user was (the page and any scrolling parent). */
+function keepScroll(root){var list=[],n=root.parentElement,se=document.scrollingElement||document.documentElement,y=se.scrollTop;
+ while(n&&n!==document.body&&n!==document.documentElement){if(n.scrollTop>0)list.push([n,n.scrollTop]);n=n.parentElement;}
+ return function(){list.forEach(function(x){if(x[0].scrollTop!==x[1])x[0].scrollTop=x[1];});if(se.scrollTop!==y)se.scrollTop=y;};}
 function paint(c){
  var root=currentRoot();if(!root)return;
+ var restoreScroll=root.querySelector('[data-journey-board-host]')?keepScroll(root):null;
+ var oldTiles=root.querySelector('[data-tds-tiles]'),tilesHtml=oldTiles&&oldTiles.__tdsHtml;
+ /* the open side panel keeps its scroll; the rooms/queue section (another layer's node) is carried over instead of being rebuilt */
+ var openKey=root.dataset.tdsOpen,openPanel=openKey&&root.querySelector('[data-tds-panel~="'+openKey+'"]'),panelTop=openPanel?openPanel.scrollTop:0,oldQueue=root.querySelector('.journey-layout>aside>[data-journey-queue]');
  c=effectiveContext(c);root.dataset.journeyMode=c.sandbox?'trial':'live';
  if(state.error){root.innerHTML=sandboxChoice()+'<section class="journey-error"><p>'+esc(state.error.message||'تعذر تحميل تشغيل اليوم')+'</p>'+action('refresh','','إعادة المحاولة','btn-primary')+'</section>';bind(root,c);return;}
  var d=state.data||{},open=root.querySelector('details.journey-tools[open]');
@@ -284,9 +294,14 @@ function paint(c){
  if(open){var t=root.querySelector('details.journey-tools');if(t)t.open=true;}
  {var rdb=root.querySelector('[data-rd-bar-slot]');if(rdb&&window.SSMPDReceptionDrawer)window.SSMPDReceptionDrawer.mountBar(rdb);}
  var tb=document.querySelector('.topbar');root.style.setProperty('--journey-sticky-top',(tb?tb.getBoundingClientRect().height:0)+'px');
+ /* keep the shortcut tiles (today-shortcuts.js redraws them ~60 ms later) so the sticky top does not shrink and grow back */
+ if(tilesHtml){var nt=root.querySelector('[data-tds-tiles]');if(nt){nt.innerHTML=tilesHtml;nt.__tdsHtml=tilesHtml;}}
+ if(oldQueue&&!c.sandbox){var na=root.querySelector('.journey-layout>aside');if(na&&!na.querySelector('[data-journey-queue]'))na.appendChild(oldQueue);}
  paintBoard(c);
  if(c.sandbox){var aside=root.querySelector('aside');aside.lastElementChild.remove();aside.insertAdjacentHTML('beforeend',window.SWNJourneySandbox.messages(state.sandbox));}
  bind(root,c);
+ if(restoreScroll)restoreScroll();
+ if(panelTop){var np=root.querySelector('[data-tds-panel~="'+openKey+'"]');if(np&&np.scrollTop!==panelTop)np.scrollTop=panelTop;}
 }
 function bind(root,c){
  root.onclick=function(e){
