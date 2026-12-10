@@ -323,11 +323,11 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('key', 'hr_licence:' || n.id || ':' || n.stage, 'type', 'hr_licence', 'id', n.id::text,
            'at', ((n.day::timestamp + time '08:00') at time zone 'Africa/Cairo'), 'native_read', false,
            'message', case when n.own then
-               case n.stage when 'exp' then '🪪 ترخيص مزاولة المهنة بتاعك انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية'
-                 else '🪪 ترخيص مزاولة المهنة بتاعك هينتهي يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية' end
-             else case n.stage when 'exp' then '🪪 ترخيص منتهي: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD')
-                 when '7' then '🪪 باقي أسبوع على انتهاء ترخيص ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD')
-                 else '🪪 ترخيص هينتهي بعد شهر: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD') end end,
+               case n.stage when 'exp' then 'ترخيص مزاولة المهنة بتاعك انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية'
+                 else 'ترخيص مزاولة المهنة بتاعك هينتهي يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية' end
+             else case n.stage when 'exp' then 'ترخيص منتهي: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD')
+                 when '7' then 'باقي أسبوع على انتهاء ترخيص ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD')
+                 else 'ترخيص هينتهي بعد شهر: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD') end end,
            'read', ('hr_licence:' || n.id || ':' || n.stage) = any(rd)) order by n.day desc), '[]'::jsonb)
     into out_rows from n where n.day <= t and n.day > t - 60;
   return out_rows;
@@ -420,6 +420,12 @@ insert into lc_res(step, ok, detail) select 'D the owner''s bell has the Sono do
 select pg_temp.lc_try('gmz', 'select public.personal_home_inbox()');
 insert into lc_res(step, ok, detail) select 'D the Zamzam manager''s bell has no temp-doctor notice', not exists (select 1 from jsonb_array_elements(pg_temp.lc_j(r)->'notices') x where x->>'key' like 'hr_licence:' || pg_temp.lc_id('lso') || '%'), left(r, 160) from lc_r order by n desc limit 1;
 insert into lc_res(step, ok, detail) select 'D a plain login''s inbox identical before / after', pg_temp.lc_try('plain', 'select public.personal_home_inbox()') = b.plain_inbox, left(b.plain_inbox, 120) from lc_before b;
+select pg_temp.lc_try('doc', format('select public.hr_licence_notice(%L)', pg_temp.lc_id('lso')));
+insert into lc_res(step, ok, detail) select 'D the doctor opens his notice (own, no board button)', (pg_temp.lc_j(r)->>'own')::boolean and not (pg_temp.lc_j(r)->>'can_open_board')::boolean, left(r, 160) from lc_r order by n desc limit 1;
+select pg_temp.lc_try('gmz', format('select public.hr_licence_notice(%L)', pg_temp.lc_id('lso')));
+insert into lc_res(step, ok, detail) select 'D the Zamzam manager cannot open a Sono licence notice', r like 'ERR 42501%', r from lc_r order by n desc limit 1;
+select pg_temp.lc_try('sa', format('select public.hr_licence_notice(%L)', pg_temp.lc_id('lso')));
+insert into lc_res(step, ok, detail) select 'D the owner opens it with the board button', (pg_temp.lc_j(r)->>'can_open_board')::boolean and not (pg_temp.lc_j(r)->>'own')::boolean, left(r, 160) from lc_r order by n desc limit 1;
 -- E
 select pg_temp.lc_try('hr', format('select public.hr_licences(''renew'', %L)', jsonb_build_object('person_id', pg_temp.lc_id('dso'), 'licence_id', pg_temp.lc_id('lso'), 'number', 'TEST-4', 'expires_on', (clinic_people.licence_today() + 1825)::text)));
 insert into lc_res(step, ok, detail) select 'E renew: valid, the old one in «older», log renew', pg_temp.lc_j(r)->>'state' = 'valid' and (pg_temp.lc_j(r)#>>'{older,0,id}') = pg_temp.lc_id('lso') and pg_temp.lc_j(r)#>>'{log,0,action}' = 'renew'

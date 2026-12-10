@@ -867,6 +867,7 @@
     if(type==='kpi'){if(R.canSeeTab(admin,'staff_kpi'))switchTab('staff_kpi');return;}
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
+    if(type==='hr_licence'){if(window.SSMPDHrLicences)window.SSMPDHrLicences.openNotice(id,R.canSeeTab(admin,'human_resources')?function(){if(window.SSMPDNavState)window.SSMPDNavState.set('hr',{section:'licences'});switchTab('human_resources');}:null);return;}  // «تراخيص الأطباء» (owner 2026-12-10)
     if(type==='hr_early'){if(window.SSMPDEarlyLeave)window.SSMPDEarlyLeave.open(id);return;}
     if(type==='hr_early_me'){if(window.SSMPDEarlyLeave)window.SSMPDEarlyLeave.openMine(id);return;}
     if(type==='ec_daily_report'){if(window.SSMPDExpensesClaims&&window.SSMPDExpensesClaims.openReport&&R.hasAnyRole(admin,['super_admin']))window.SSMPDExpensesClaims.openReport(id);return;}  // «التقرير اليومي من الإيميلين» (help 424)

@@ -267,11 +267,11 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('key', 'hr_licence:' || n.id || ':' || n.stage, 'type', 'hr_licence', 'id', n.id::text,
            'at', ((n.day::timestamp + time '08:00') at time zone 'Africa/Cairo'), 'native_read', false,
            'message', case when n.own then
-               case n.stage when 'exp' then '🪪 ترخيص مزاولة المهنة بتاعك انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية'
-                 else '🪪 ترخيص مزاولة المهنة بتاعك هينتهي يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية' end
-             else case n.stage when 'exp' then '🪪 ترخيص منتهي: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD')
-                 when '7' then '🪪 باقي أسبوع على انتهاء ترخيص ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD')
-                 else '🪪 ترخيص هينتهي بعد شهر: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD') end end,
+               case n.stage when 'exp' then 'ترخيص مزاولة المهنة بتاعك انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية'
+                 else 'ترخيص مزاولة المهنة بتاعك هينتهي يوم ' || to_char(n.expires_on, 'YYYY-MM-DD') || ' — ابعت التجديد للموارد البشرية' end
+             else case n.stage when 'exp' then 'ترخيص منتهي: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — انتهى يوم ' || to_char(n.expires_on, 'YYYY-MM-DD')
+                 when '7' then 'باقي أسبوع على انتهاء ترخيص ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD')
+                 else 'ترخيص هينتهي بعد شهر: ' || n.full_name || coalesce(nullif(' · ' || n.branch, ' · '), '') || ' — ' || to_char(n.expires_on, 'YYYY-MM-DD') end end,
            'read', ('hr_licence:' || n.id || ':' || n.stage) = any(rd)) order by n.day desc), '[]'::jsonb)
     into out_rows from n where n.day <= t and n.day > t - 60;
   return out_rows;
