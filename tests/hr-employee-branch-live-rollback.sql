@@ -215,7 +215,7 @@ insert into fd_res(step, ok, detail) select 'B the temp Sono file exists for the
 insert into fd_r(r) select pg_temp.fd_try('hr', format($q$select public.hr_save_employee(jsonb_build_object('id', %L, 'revision', %s, 'full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار تعديل'), 'none')$q$,
       (select id from fd_tmp where k = 'saved'), (select p.revision from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved'))));
 insert into fd_res(step, ok, detail) select 'B hr_save_employee (edit an existing file) works, branch unchanged', r like '{%' and (select p.department from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = 'اختبار تعديل'
-    and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = public.default_branch_id(), r
+    and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = public.default_branch_id(), r || ' | expected department «اختبار تعديل» + Sono; now: ' || coalesce((select p.department || ' / ' || p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')), '∅')
   from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 insert into fd_r(r) select pg_temp.fd_try('none', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع خدمة', (select admin_id from fd_people where label = 'hr'))$q$);
 insert into fd_res(step, ok, detail) select 'B a creator with no admin_branches row and no signed-in person → Sono without error',
@@ -245,7 +245,7 @@ insert into fd_r(r) select pg_temp.fd_try('fm', format($q$select public.hr_set_e
 insert into fd_res(step, ok, detail) select 'D no reason refused', r like 'ERR %اكتب سبب النقل%', r
   from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 insert into fd_r(r) select pg_temp.fd_try('fm', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', 'اختبار مؤقت نقل')$q$, (select id from fd_tmp where k = 'p')));
-insert into fd_res(step, ok, detail) select 'D FM moves the temp person Sono → Zamzam', r like '{%' and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'p')) = 'b0000000-0000-4000-8000-000000000002'::uuid, r
+insert into fd_res(step, ok, detail) select 'D FM moves the temp person Sono → Zamzam', r like '{%' and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'p')) = 'b0000000-0000-4000-8000-000000000002'::uuid, r || ' | expected Zamzam; now: ' || coalesce((select p.branch_id::text from clinic_people.people p where p.id = (select id from fd_tmp where k = 'p')), '∅')
   from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 insert into fd_res(step, ok, detail) select 'D the move is logged (who / from / to / reason)',
   exists (select 1 from clinic_people.people_branch_log l where l.person_id = (select id from fd_tmp where k = 'p') and l.changed_by = (select admin_id from fd_people where label = 'fm')
