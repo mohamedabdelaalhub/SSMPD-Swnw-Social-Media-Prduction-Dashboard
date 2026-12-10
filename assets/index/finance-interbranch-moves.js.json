@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-interbranch-moves.js",
+  "after": "count-check.js"
+}
