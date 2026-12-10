@@ -1,8 +1,10 @@
 # HR module chat — handover file
 
 > Owner of this file: the permanent **«HR module» chat** (started 2026-12-04 by main chat 7,
-> `session_01UqVZHYF9MtEwcAjb4un9MQ`). Any chat that touches `assets/js/hr/` or the
+> `session_01UqVZHYF9MtEwcAjb4un9MQ`; main chats 8 then **9** = `session_01UqVZHWRwgVK6qCQ76CCZ4u`
+> took over — report to the current main chat only). Any chat that touches `assets/js/hr/` or the
 > `clinic_people` / HR SQL reads this file first and updates it in the same PR.
+> Last full update: 2026-12-10.
 >
 > Scope: employees, shifts and templates, fingerprint attendance, targets / commitment /
 > incentives, custody, appraisals and penalties, credentialing and licence expiry.
@@ -14,8 +16,16 @@
   `docs/MODULES-MAP.md` first.
 - **New owner decision = a NEW file** `docs/owner-decisions/<NN>-<section>/YYYY-MM-DD-<slug>.md` (one «- …» bullet). Never edit `docs/OWNER-DECISIONS.md`: it is generated after merge (owner 2026-12-04, `docs/NO-MERGE-CONFLICTS.md` phase 3).
 - **Help article = a NEW file** `assets/help/articles/<id>.json` (edit an existing one in its own file); never commit `assets/js/dashboard-help-data.js` — it is generated (CLAUDE.md rules 6 and 13, `docs/DASHBOARD-HELP.md`).
-- **Never write to the live DB and never merge.** Main chat 7 does every live dry-run, apply,
-  merge and release, and only with the owner's exact words.
+- **Never write to the live DB and never merge.** The main chat does every live dry-run, apply,
+  merge and release, and only with the owner's exact words. The owner's approval written in this
+  chat is only relayed — the main chat needs it repeated in its own chat.
+- `index.html` and `tests/index-assets.txt` are **generated** from `assets/index/<file>.json`
+  (`src` + `after`); a new `<script>`/`<link>` = a new json file. Never touch an existing `?v=`.
+- Any guide (`docs/guides/`) has real phone screens with numbered call-outs (owner 2026-12-09,
+  `docs/guides/README.md`); the main chat publishes from a `claude/guide-*-pages` branch
+  (`<slug>/guide.pdf`, `meta.json`, `p-NNN.webp` at 1200 px).
+- Anything touching the DB: PR + migration + rollback + live-rollback test + list of changed
+  functions; send the main chat the PR, head and md5s.
 - Accuracy first: every change that touches salary, money or permissions ships a
   `tests/*-live-rollback.sql` (one transaction, ends in `ROLLBACK`, every row `t`) and a
   rule-9 table (button · role · RPC).
@@ -148,6 +158,69 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
     100 / 300 / 1200 count and 60000 / 180000 / 720000 amount (month / quarter / year); branch
     300 / 900 / 4000 visits and 200000 / 600000 / 2500000 net.
 
+### Leave (2026-12-05 → 12-07)
+- All leave is unpaid: payroll deducts units/span × days in month (closures excluded) × day wage
+  (contract ÷ 30); balance = 30/yr + credits − approved annual/casual units. Owner confirmed
+  2026-12-07 «أ» (decision file, #1249).
+- **«رجع بدري من الإجازة»** — #1196, mig `20261206400000_hr_leave_early_return` (live): return
+  columns on requests, `clinic_people.leave_unpaid_days(from,to,units,month)`,
+  `clinic_people.leave_return_apply(id,actor,note)`, `public.hr_leave_return(action,payload)`; a
+  second HR person approves, **super admin approves alone** (owner). Payroll-sent months get a
+  refund adjustment. UI `hr-leave-return.js` (+ «رجع بدري» next to an approved leave in the file);
+  `workforce-prices.js` calls `(w.SSMPDLeaveRules.extra||leaveExtra)`. Days back computed from the
+  dates, «تعديل» for the rare case, orange warning when units < span — #1204.
+- EMP-000008 leave corrected to 20 days — #1205 (script; already applied, re-run wrote nothing).
+  Unpaid 16 days Nov = 4,000, 4 days Dec = 1,000; balance 10 after it.
+- November attendance preview (ROLLBACK only) — #1194: 243 attendance rows, 68 absences, 77 late,
+  16 without exit; one unmapped person («أ. لينا الحسيني») must be mapped to a device code before
+  HR's «تحويل بصمات الشهر للمراجعة» (real conversion = HR button + second reviewer).
+
+### Phone attendance «حضور بالموبايل» (2026-12-06 → 12-08)
+- #1216, mig `20261206600000_hr_phone_attendance` (live): `phone_att_settings` (center lat/lng,
+  radius 100 m, max accuracy 100 m), `phone_att_networks` (center IPs), `phone_att_people`
+  (switched on with a reason; `device_hash` = bound phone), `phone_att_log`;
+  `clinic_people.client_ip()` (cf-connecting-ip → first x-forwarded-for → x-real-ip — the gateway
+  is behind a Cloudflare Tunnel), `clinic_people.geo_distance_m()`, `public.hr_phone_attendance`
+  (status / punch / admin / whoami / set_person / unbind / settings_set / network_add /
+  network_remove). A punch lands on the person's **own fingerprint device code** in
+  `device_punches` (no duplicate attendance rows). Owner: 100 m enough; phone binding.
+- Selfie required at punch + photo archive («أرشيف الحضور بالموبايل» / «سجلي») — #1248, mig
+  `20261207450000_hr_phone_selfie`: private bucket `hr-phone-selfies`, 120-s signed URLs; RPC
+  actions `archive` (= `clinic_people.manage()`: HR / GM / super admin) and `my_archive`.
+- Messages above the panel (`.toast` z-index 2147483000 + `pointer-events:none`) and «بيحدد
+  مكانك…» on «مكاني دلوقتي = مكان المركز» — #1256.
+- Archive button + selfie thumbs in «الحضور اللحظي» — #1291, then **removed by owner order**
+  «شيل الأرشيف من الحضور اللحظي» — #1292 (guard `tests/hr-presence-no-phone-archive.cjs`). The
+  archive lives **only** in «الإعدادات».
+- UI: `assets/js/hr/hr-phone-attendance.js` (`mountHome` / `mount` / `panel` / `archive`),
+  `assets/css/hr-phone-attendance.css`; entry in `hr-navigation.js` settings (manager only).
+
+### Branches (2026-12-10)
+- **H1** «فرع الموظف الأساسي» — #1348 (finance chat 2), mig `20261210520000` (live):
+  `people.branch_id` (all existing = Sono), `people_branch_log`, trigger `people_aa_branch_stamp`
+  (insert = creator's branch; an UPDATE of `branch_id` only through the RPC),
+  `hr_employee_branch` / `hr_set_employee_branch` (owners, FM, HR manager with `has_hr_access`;
+  scoped ones only between their branches), card «الفرع الأساسي (المرتب والحسابات)» +
+  «نقل لفرع تاني» in the file (`hr-employee-branch.js`).
+- #1349, mig `20261210600000_hr_branch_new_employee_users` (live):
+  - `hr_new_employee_branches()` + `hr_save_employee_in_branch(...)` — branch picker in the NEW
+    file («الوظيفة والعمل» step, under the free-text «الفرع»); null branch = exactly
+    `hr_save_employee`; otherwise create + H1 audited move «فرع الموظف عند تسجيله».
+  - Trigger `hr_account_jobs_branch` → `clinic_people.login_follow_branch()`: every NEW login made
+    by «إنشاء مستخدم وإرسال دعوة تلقائيًا» follows its employee's branch (admin_branches +
+    admin_active_branch) when it is not the default; Sono unchanged; old logins never re-scoped.
+    The edge function `hr-staff-account` only sends the invite (unchanged).
+  - `admin_users_branches()` (super_admin) — «كل الفروع» + one button per branch in «لوحة التحكم
+    ← المستخدمون والصلاحيات» (the **cards** screen of `management/admin-workspace.js`, which
+    removes the table — `admin-users-branches.js` `attach()`; `mount()` for the plain table).
+  - Guide «فرع الموظف الجديد والمستخدمين حسب الفرع» (`docs/guides/hr-branches-guide-v1`,
+    published as `hr-branches` v1).
+
+### Other (2026-12-05)
+- Targets B: money targets on net profit + «إزاي بيتحسب»; targets count from 2027-01-01
+  (`staff_commitment_settings.target_start`, trial note before) — #1153.
+- Internal-medicine titles (EMP-000020 «استشاري باطنة») — #1169 (script, applied).
+
 ### Custody
 - Custody register (phase 1 of offboarding) — #386; one primary action + ⋯ — #838.
 - (Main-treasury custody `main_custody` belongs to finance, not HR.)
@@ -159,7 +232,13 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
 - **Appraisals and penalties** — only the commitment ladder and the nursing attendance KPI
   penalty exist. A general appraisal / penalties register is not built.
 - Open PRs touching HR: #427 (presence v2 draft, old), #587 / #624 (training center, open),
-  #1053 (money-scope PR4 — HR flags; owned by the finance-separation work).
+  #1053 (money-scope PR4 — HR flags; owned by the finance-separation work), #1212 (phone
+  attendance mockup, docs only — the feature itself is live; the main chat decides to merge/close).
+- Branches: a login whose `admin_branches` differ from its HR file's `branch_id` shows an orange
+  warning in the users screen; moving a person (H1) does **not** move their login — by design for
+  now, owner not asked.
+- Phone attendance: `tests/hr-phone-attendance-live-rollback.sql` proves the RPC as real roles;
+  the center location / networks are set by HR on site.
 - Flex shifts:
   - Hoda Hamdy (dental nursing): main chat said it would add her 27/11 shift 13:30–21:30 by hand
     on the server — still open (2026-12-04); main chat will ask the owner.
@@ -191,6 +270,18 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
 - Switching on nursing execution recording (owner + manager).
 
 ## Known traps
+- **Help importer overwrites sources.** `scripts/build-help-data.mjs` imports a stale generated
+  `assets/js/dashboard-help-data.js` back into `assets/help/articles/*.json` (it treats it as an
+  old-way edit). Always `git checkout` the generated files **before** editing an article, then
+  rebuild (`node scripts/build-generated.mjs`) only to test, and restore them before committing.
+- **Digital-team source index** (`tests/digital-team-server.cjs` →
+  `test_owner_reaches_docs_and_code`) fails only after the generated files are built: a new help
+  article that ranks high for one of its 10 questions (e.g. «صلاحيات المستخدمين») can fill the
+  9000-char budget and push out the only `doc:` item. Keep such words out of the title/terms.
+- `management/admin-workspace.js` replaces the users table with cards — anything added to
+  `#admin-users` must hook into it (state + `paint()`), not the table.
+- The HR new-file form is split into steps by `hr-navigation.js` `wizard()` by field name; a new
+  field must move itself next to an existing one (else it lands above the steps).
 - **Wrapped bodies.** `attendance_eval` and `hr_payroll_calculate` are wrapped layer by layer;
   old bodies are kept (`attendance_eval_before_day_shifts`, `payroll_before_flex_shifts`,
   `flex_saved_defs`). Patch the outermost layer and save the old body for the rollback.
@@ -240,13 +331,23 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
   nurse — «ايوة يتعملها عقد زي بقية الممرضين». Nurse = role `nursing` or `head_nursing`, primary
   or extra.
 - Mockup first, owner approval before any implementation.
+- Leave (2026-12-06/07): every leave unpaid, 30 days/yr; early return needs a second HR approval,
+  super admin alone is enough; days back computed automatically («عايز الايام ترجع اوتوماتيك»).
+- Phone attendance (2026-12-06/07): location 100 m + center Wi-Fi + bound phone; selfie required;
+  archive only in «الإعدادات» («شيل الأرشيف من الحضور اللحظي», 2026-12-08).
+- Branches (2026-12-10): one primary branch per person, whole salary on it; owners, FM **and** the
+  HR manager may move people (audited); pick the branch when registering; users grouped by branch;
+  a new login is created in its employee's branch.
 
 ## Tests
 - SQL (PGlite / Postgres): `tests/hr-*-sql.cjs`, `tests/nursing-attendance-*-sql.cjs`,
   `tests/employee-*-sql.cjs`, `tests/staff-*-sql.cjs`.
-- DOM: `tests/hr-*-dom.cjs`, `tests/staff-targets-dom.cjs` (7 roles × 1280/390),
+- DOM: `tests/hr-*-dom.cjs`, `tests/admin-users-branches-dom.cjs` (cards + table),
+  `tests/staff-targets-dom.cjs` (7 roles × 1280/390),
   `tests/employee-*-dom.cjs`, `tests/payroll-plain.cjs`, `tests/hr-lists-look.cjs`.
-- Live rollback (run by main chat only): `tests/hr-flex-shifts-live-rollback.sql`,
+- Live rollback (run by main chat only): `tests/hr-leave-return-live-rollback.sql`,
+  `tests/hr-phone-attendance-live-rollback.sql`, `tests/hr-branch-new-employee-users-live-rollback.sql`,
+  `tests/hr-flex-shifts-live-rollback.sql`,
   `tests/hr-external-mission-live-rollback.sql`, `tests/staff-targets-commitment-live-rollback.sql`,
   `tests/staff-targets-amount-percent-live-rollback.sql`,
   `tests/staff-targets-owner-rules-live-rollback.sql`, `tests/employee-debt*-live-rollback.sql`.
