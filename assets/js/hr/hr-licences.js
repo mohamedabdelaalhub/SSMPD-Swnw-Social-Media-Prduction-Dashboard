@@ -56,7 +56,7 @@
   function openForm(mode, person, name, lic, done) {
     var l = mode === 'edit' ? lic || {} : {}, title = (mode === 'renew' ? 'تجديد ترخيص — ' : mode === 'edit' ? 'تعديل ترخيص — ' : 'تسجيل ترخيص — ') + name;
     var body = '<form class="hl-form" novalidate>' +
-      '<label class="w">النوع<input class="calm-input" value="ترخيص مزاولة المهنة" readonly></label>' +
+      '<label class="w">نوع الترخيص<input class="calm-input" value="ترخيص مزاولة المهنة" readonly></label>' +
       '<label>الرقم<input class="calm-input" name="number" required maxlength="60" value="' + esc(l.number || '') + '" dir="ltr"></label>' +
       '<label>الجهة<input class="calm-input" name="issuer" maxlength="120" value="' + esc(l.issuer || 'وزارة الصحة') + '"></label>' +
       '<label>تاريخ الإصدار<input class="calm-input" type="date" name="issued_on" value="' + esc(l.issued_on || '') + '"></label>' +
@@ -164,8 +164,8 @@
           : (x.state === 'expired' || x.state === 'soon' ? '<button type="button" class="calm-btn soft" data-hl-act="renew" data-id="' + esc(x.person_id) + '">تجديد</button>' : '') +
             '<button type="button" class="calm-btn outline" data-hl-act="edit" data-id="' + esc(x.person_id) + '">تعديل</button>';
         if (l && l.file_path) act += '<button type="button" class="calm-btn quiet" data-hl-act="photo" data-id="' + esc(x.person_id) + '">الصورة</button>';
-        return '<tr data-hl-row="' + esc(x.person_id) + '"><td>' + esc(x.full_name) + (x.department ? ' · ' + esc(x.department) : '') + '</td><td>' + esc(x.branch_name) + '</td><td>' + (l ? bdi(l.number) : '—') + '</td>' +
-          '<td>' + (l && l.expires_on ? bdi(l.expires_on) : '—') + '</td><td>' + chip(x.state, l) + '</td><td class="hl-acts">' + act + '</td></tr>';
+        return '<tr data-hl-row="' + esc(x.person_id) + '"><td>' + esc(x.full_name) + (x.department ? ' · ' + esc(x.department) : '') + '</td><td data-l="الفرع">' + esc(x.branch_name) + '</td><td data-l="رقم الترخيص">' + (l ? bdi(l.number) : '—') + '</td>' +
+          '<td data-l="ينتهي">' + (l && l.expires_on ? bdi(l.expires_on) : (l ? 'من غير تاريخ' : '—')) + '</td><td>' + chip(x.state, l) + '</td><td class="hl-acts">' + act + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     }
     function paint() {
@@ -173,7 +173,7 @@
       host.innerHTML = '<p class="hl-intro">ترخيص مزاولة المهنة لكل الأطباء' + (data.all_branches ? ' في كل الفروع' : ' في فرعك') + '. ' + (data.can_edit ? 'الموارد البشرية بس هي اللي بتسجّل.' : 'للاطلاع بس — التسجيل من الموارد البشرية.') + '</p>' +
         '<div class="hl-kpis"><div class="hl-kpi"><b class="red">' + (c.expired || 0) + '</b><span>منتهي</span></div><div class="hl-kpi"><b class="orange">' + (c.soon || 0) + '</b><span>هينتهي خلال شهر</span></div>' +
         '<div class="hl-kpi"><b>' + (c.ok || 0) + '</b><span>ساري أو من غير تاريخ انتهاء</span></div><div class="hl-kpi"><b class="muted">' + (c.missing || 0) + '</b><span>طبيب من غير ترخيص متسجل</span></div></div>' +
-        '<div class="hl-tools"><label class="hl-search"><span aria-hidden="true">⌕</span><input type="search" data-hl-q placeholder="دوّر بالاسم أو الكود أو رقم الترخيص" value="' + esc(f.q) + '" aria-label="بحث"></label>' +
+        '<div class="hl-tools"><label class="hl-search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-hl-q placeholder="دوّر بالاسم أو الكود أو رقم الترخيص" value="' + esc(f.q) + '" aria-label="بحث"></label>' +
         (br.length > 1 ? '<select class="calm-input" data-hl-branch aria-label="الفرع" data-ss-off><option value="">كل الفروع</option>' + br.map(function (b) { return '<option value="' + esc(b.id) + '"' + (f.branch === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select>' : '') +
         '<select class="calm-input" data-hl-state-f aria-label="الحالة" data-ss-off><option value="">كل الحالات</option>' + [['expired', 'منتهي'], ['soon', 'هينتهي خلال شهر'], ['ok', 'ساري'], ['no_expiry', 'من غير تاريخ انتهاء'], ['missing', 'ناقص']].map(function (o) {
           return '<option value="' + o[0] + '"' + (f.state === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
@@ -236,7 +236,7 @@
       '.hl-search input{border:0;outline:0;flex:1;height:38px;background:none;font:inherit}.hl-tools select{width:auto}' +
       '.hl-tw{overflow-x:auto}.hl-t{width:100%;border-collapse:collapse;font-size:13px}.hl-t th{color:var(--calm-ink-3,#5b6675);font-weight:400;font-size:12px;text-align:right;padding:8px 6px;border-bottom:1px solid var(--calm-line,#d8dee8)}' +
       '.hl-t td{padding:8px 6px;border-bottom:1px solid var(--calm-line-2,#eef1f5)}.hl-intro{margin:4px 0;font-size:13px;color:var(--calm-ink-3,#5b6675)}.hl-empty{color:var(--calm-ink-3,#5b6675)}' +
-      '@media (max-width:640px){.hl-kpis{grid-template-columns:1fr 1fr}.hl-form{grid-template-columns:1fr}.hl-t thead{display:none}.hl-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--calm-line,#d8dee8)}.hl-t td{display:block;border:0;padding:3px 0}}';
+      '@media (max-width:640px){.hl-kpis{grid-template-columns:1fr 1fr}.hl-form{grid-template-columns:1fr}.hl-t thead{display:none}.hl-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--calm-line,#d8dee8)}.hl-t td{display:block;border:0;padding:3px 0}.hl-t td[data-l]::before{content:attr(data-l) ": ";color:var(--calm-ink-3,#5b6675);font-size:12px}.hl-t td:first-child{font-weight:700}}';
     d.head.appendChild(st);
   }
   function scan(root) { (root.querySelectorAll ? root : d).querySelectorAll('.wp-detail').forEach(attach); if (root.matches && root.matches('.wp-detail')) attach(root); }
