@@ -1,0 +1,106 @@
+# request zt-1796933749 on swnw-vps at 2026-12-10T20:16:18Z
+BEGIN
+SET
+CREATE TABLE
+DO
+q	who	run	ms	bytes	err	fn
+01 timing	other_reception	1	2837.3	6943979		clinic_reception_snapshot(uuid,date,date)
+01 timing	other_reception	2	2730.1	6943979		clinic_reception_snapshot(uuid,date,date)
+01 timing	other_reception	1	904.5	6847918		clinic_reception.bridge_snapshot(uuid,date,date)
+01 timing	other_reception	2	741.4	6847918		clinic_reception.bridge_snapshot(uuid,date,date)
+01 timing	other_reception	1	1064.3	6919225		clinic_reception.clinic_reception_snapshot_before_catalog(uuid,date,date)
+01 timing	other_reception	2	1216.2	6919225		clinic_reception.clinic_reception_snapshot_before_catalog(uuid,date,date)
+01 timing	other_reception	1	387.4	6833460		clinic_reception.controls_snapshot(uuid,date,date)
+01 timing	other_reception	2	385.8	6833460		clinic_reception.controls_snapshot(uuid,date,date)
+01 timing	other_reception	1	284.0	4801314		clinic_reception.packages_snapshot(uuid,date,date)
+01 timing	other_reception	2	249.6	4801314		clinic_reception.packages_snapshot(uuid,date,date)
+01 timing	other_reception	1	819.4	6903005		clinic_reception.reporting_snapshot(uuid,date,date)
+01 timing	other_reception	2	750.3	6903005		clinic_reception.reporting_snapshot(uuid,date,date)
+01 timing	other_reception	1	2808.0	6929834		clinic_reception.snapshot_before_basic_services(uuid,date,date)
+01 timing	other_reception	2	2833.6	6929834		clinic_reception.snapshot_before_basic_services(uuid,date,date)
+01 timing	other_reception	1	1523.9	6919280		clinic_reception.snapshot_before_catalog_readiness(uuid,date,date)
+01 timing	other_reception	2	1425.0	6919280		clinic_reception.snapshot_before_catalog_readiness(uuid,date,date)
+01 timing	other_reception	1	2090.5	6929818		clinic_reception.snapshot_before_closures(uuid,date,date)
+01 timing	other_reception	2	2140.1	6929818		clinic_reception.snapshot_before_closures(uuid,date,date)
+01 timing	other_reception	1	1657.3	6917221		clinic_reception.snapshot_before_consultation_scopes(uuid,date,date)
+01 timing	other_reception	2	1589.1	6917221		clinic_reception.snapshot_before_consultation_scopes(uuid,date,date)
+01 timing	other_reception	1	3119.8	6943448		clinic_reception.snapshot_before_er_nursing(uuid,date,date)
+01 timing	other_reception	2	2902.2	6943448		clinic_reception.snapshot_before_er_nursing(uuid,date,date)
+01 timing	other_reception	1	2734.7	6943307		clinic_reception.snapshot_before_home_split(uuid,date,date)
+01 timing	other_reception	2	2698.4	6943307		clinic_reception.snapshot_before_home_split(uuid,date,date)
+01 timing	other_reception	1	2337.9	6931097		clinic_reception.snapshot_before_lab_units(uuid,date,date)
+01 timing	other_reception	2	2262.7	6931097		clinic_reception.snapshot_before_lab_units(uuid,date,date)
+01 timing	other_reception	1	6855.8	6942997		clinic_reception.snapshot_before_lead_booking(uuid,date,date)
+01 timing	other_reception	2	4842.6	6942997		clinic_reception.snapshot_before_lead_booking(uuid,date,date)
+01 timing	other_reception	1	1452.1	6919225		clinic_reception.snapshot_before_management_pilot(uuid,date,date)
+01 timing	other_reception	2	1406.1	6919225		clinic_reception.snapshot_before_management_pilot(uuid,date,date)
+01 timing	other_reception	1	2609.6	6944130		clinic_reception.snapshot_before_money_scope(uuid,date,date)
+01 timing	other_reception	2	2724.0	6944130		clinic_reception.snapshot_before_money_scope(uuid,date,date)
+01 timing	other_reception	1	2307.4	6920171		clinic_reception.snapshot_before_orthodontics(uuid,date,date)
+01 timing	other_reception	2	2568.4	6920171		clinic_reception.snapshot_before_orthodontics(uuid,date,date)
+01 timing	other_reception	1	1795.2	6919307		clinic_reception.snapshot_before_patient_supplies(uuid,date,date)
+01 timing	other_reception	2	1736.2	6919307		clinic_reception.snapshot_before_patient_supplies(uuid,date,date)
+01 timing	other_reception	1	1926.8	6920512		clinic_reception.snapshot_before_plan_amendments(uuid,date,date)
+01 timing	other_reception	2	2034.0	6920512		clinic_reception.snapshot_before_plan_amendments(uuid,date,date)
+01 timing	other_reception	1	1904.3	6920545		clinic_reception.snapshot_before_provider_scopes(uuid,date,date)
+01 timing	other_reception	2	1992.4	6920545		clinic_reception.snapshot_before_provider_scopes(uuid,date,date)
+01 timing	other_reception	1	2583.8	6943018		clinic_reception.snapshot_before_restricted_scope(uuid,date,date)
+01 timing	other_reception	2	2683.7	6943018		clinic_reception.snapshot_before_restricted_scope(uuid,date,date)
+01 timing	other_reception	1	3359.4	6938389		clinic_reception.snapshot_before_service_later(uuid,date,date)
+01 timing	other_reception	2	3206.9	6938389		clinic_reception.snapshot_before_service_later(uuid,date,date)
+01 timing	other_reception	1	2665.3	6943430		clinic_reception.snapshot_before_shift_ended(uuid,date,date)
+01 timing	other_reception	2	2661.6	6943430		clinic_reception.snapshot_before_shift_ended(uuid,date,date)
+01 timing	other_reception	1	2371.4	6920458		clinic_reception.snapshot_before_split_receipt(uuid,date,date)
+01 timing	other_reception	2	2045.8	6920458		clinic_reception.snapshot_before_split_receipt(uuid,date,date)
+01 timing	other_reception	1	130.9	4047303		clinic_reception.workspace_snapshot(uuid,date,date)
+01 timing	other_reception	2	135.3	4047303		clinic_reception.workspace_snapshot(uuid,date,date)
+(50 rows)
+q	id	role	extra	memberships	caps	branches	picked
+(0 rows)
+q	oid	est_rows	size
+03 size	clinic_reception.masa_archive_bookings	37847	9456 kB
+03 size	clinic_reception.masa_patients	23306	4688 kB
+03 size	clinic_reception.services	8694	25 MB
+03 size	clinic_reception.audit	5424	1824 kB
+03 size	clinic_reception.commands	3538	1712 kB
+03 size	clinic_reception.outbox	2511	1824 kB
+03 size	clinic_reception.journal_lines	1552	296 kB
+03 size	clinic_reception.availability	1316	384 kB
+03 size	clinic_reception.journey_events	972	720 kB
+03 size	clinic_reception.journal	835	824 kB
+03 size	clinic_reception.queue_entries	785	528 kB
+03 size	clinic_reception.appointments	780	512 kB
+03 size	clinic_reception.masa_schedule_days	695	168 kB
+03 size	clinic_reception.provider_service_scopes	695	160 kB
+03 size	clinic_reception.masa_bookings	640	248 kB
+03 size	clinic_reception.external_bookings	629	448 kB
+03 size	clinic_reception.template_lines	543	1160 kB
+03 size	clinic_reception.patients	414	5440 kB
+03 size	clinic_reception.service_specialties	394	120 kB
+03 size	clinic_reception.provider_scope_autofill	345	128 kB
+03 size	clinic_reception.orders	312	984 kB
+03 size	clinic_reception.visits	271	232 kB
+03 size	clinic_reception.movements	243	224 kB
+03 size	clinic_reception.items	241	2104 kB
+03 size	clinic_reception.queue_calls	235	136 kB
+(25 rows)
+DO
+ROLLBACK
+q	calls	mean_ms	max_ms	query
+04 pss	4	370233.7	757920.6	create temp table masa_chk as select e.id, e.provider_id, s.department svc_dept, s.code, s.name svc_name, s.is_home, s.placeholder from clinic_reception.external_bookings e join clinic_reception.providers p on p.id = e.p
+04 pss	4	241655.3	248398.3	create temp table apod_before as select p.id provider_id, p.name, p.department, clinic_reception.auto_time_service(p.workspace_id, p.id, $1) svc from clinic_reception.providers p join clinic_reception.workspaces w on w.i
+04 pss	1	104029.2	104029.2	do $$ declare ws uuid; d date := (now() at time zone 'Africa/Cairo')::date; p record; f record; t0 timestamptz; v jsonb; e text; i int; begin select id into ws from clinic_reception.workspaces where mode = 'live' and bra
+04 pss	5	24239.8	35516.0	do $$ declare cfg clinic_reception.auto_book_settings%rowtype; sys uuid; old_claims text; old_sub text; r record; begin select * into cfg from clinic_reception.auto_book_settings where id; if not found or not cfg.enabled
+04 pss	2	4621.0	5233.0	do $$ declare r record; f jsonb; b jsonb; begin for r in select x.id, x.user_id, left(x.id::text, 8) tag from public.admins x where x.user_id is not null and (x.id::text like 'bd5a528f%' or x.id::text like 'fefb0277%') l
+04 pss	1843	3978.4	7977.3	WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_workspace", "p_from", "p_to" FROM json_to_record(pgrst_payload.json_data) AS _("p_workspace" uuid, "p_f
+04 pss	135	3134.1	5767.7	WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_workspace", "p_from", "p_to" FROM json_to_record(pgrst_payload.json_data) AS _("p_workspace" uuid, "p_f
+04 pss	2129	3003.4	7946.3	WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_workspace", "p_from", "p_to" FROM json_to_record(pgrst_payload.json_data) AS _("p_workspace" uuid, "p_f
+04 pss	1	2629.3	2629.3	do $t$ declare ws constant uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; rec_uid uuid; xsvc uuid; vis uuid; other uuid; pat2 uuid; p record; err text; n int; r jsonb; ok_all boolean := true; det text := ''; e_other tex
+04 pss	324	2514.3	6914.8	WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_workspace", "p_from", "p_to" FROM json_to_record(pgrst_payload.json_data) AS _("p_workspace" uuid, "p_f
+04 pss	1	2442.1	2442.1	do $t$ declare ws constant uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; rec_uid uuid; xsvc uuid; vis uuid; other uuid; pat2 uuid; p record; err text; n int; r jsonb; ok_all boolean := true; det text := ''; e_other tex
+04 pss	8	1907.3	2501.9	create temp table masa_chk as with pairs as (select e.provider_id, e.needed_service, count(*) n from clinic_reception.external_bookings e where e.source = $1 and e.created_at >= now() - interval $2 and e.provider_id is n
+04 pss	1127	1847.7	7780.5	WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_workspace", "p_from", "p_to" FROM json_to_record(pgrst_payload.json_data) AS _("p_workspace" uuid, "p_f
+04 pss	1	1842.8	1842.8	do $p$ declare ws constant uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; rec record; other record; svc uuid; xsvc uuid; dsvc uuid; pat1 uuid; pat2 uuid; d1 record; r jsonb; ap uuid; vis uuid; err text; e_other text; n 
+04 pss	2	1686.1	2051.5	do $$ declare ws uuid; rec uuid; rec_u uuid; mar uuid := '55b4f324-bb44-4890-9a4c-e5b4fcb1f750'; mar_u uuid; fm uuid; fm_u uuid; na uuid; na_u uuid; invA uuid; provA uuid; keyA text; feeA numeric; amtA numeric; payA uuid
+(15 rows)
+# exit 0 at 2026-12-10T20:18:03Z
