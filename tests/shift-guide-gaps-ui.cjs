@@ -21,7 +21,7 @@ function lists() {
   const css = [...html.matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m => m[1]);
   const js = [...html.matchAll(/<script[^>]*src="(assets\/js\/[^"?]+)/g)].map(m => m[1]);
   const a = js.indexOf('assets/js/finance/finance-controls.js'), b = js.indexOf('assets/js/inventory/render-inventory.js');
-  assert(js.includes('assets/js/finance/interbranch-moves.js'), 'interbranch-moves.js is loaded by index.html');
+  assert(js.includes('assets/js/finance/finance-interbranch-moves.js'), 'interbranch-moves.js is loaded by index.html');
   return { css, fin: js.slice(a, b + 1).filter(f => /\/(finance|hr|inventory)\//.test(f) || /branch-selector\.js$/.test(f)).concat(['assets/js/reception/peer-handover.js']) };
 }
 function snapshot(me, o) {
