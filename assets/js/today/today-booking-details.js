@@ -11,7 +11,7 @@
 if(window.SSMPDTodayBookingDetails)return;
 var SRC={unknown:'مباشر (مش متسجل المصدر)',walk_in:'حضور مباشر',phone:'تليفون',whatsapp:'واتساب',messenger:'ماسنجر',facebook:'فيسبوك',instagram:'إنستجرام',
  website:'الموقع',portal:'بوابة المرضى',patient_portal:'بوابة المرضى',meta_form:'فورم ميتا',referral:'ترشيح',doctor_referral:'تحويل من دكتور',
- own_patient:'مريض الدكتور نفسه',tiktok:'تيك توك',google:'جوجل',vezeeta:'فيزيتا',masa:'ماسا',lead:'الليدز'};
+ own_patient:'مريض الدكتور نفسه',agent:'وكيل الحجز الآلي',fallback:'حجز احتياطي (وقت ما ماسا كان واقف)',masa_import:'ماسا (مستورد)',other:'تاني',tiktok:'تيك توك',google:'جوجل',vezeeta:'فيزيتا',masa:'ماسا',lead:'الليدز'};
 var STATUS={booked:'محجوز',arrived:'وصل',completed:'خلص',cancelled:'ملغي',no_show:'لم يحضر'};
 var SV={booked:'محجوزة (لسه موصلش)',ordered:'لسه متنفذتش',completed:'اتنفذت',cancelled:'اتلغت'};
 var METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
@@ -92,14 +92,16 @@ function messagesSec(d){var m=d.messages||[],f=d.follow_ups||[],l=d.linked||{};
   (f.length?f.map(function(x){return row('متابعة '+esc(x.due_date||''),esc(FU_ST[x.status]||x.status)+(x.service?' · '+esc(x.service):'')+(x.note?' · '+esc(x.note):''));}).join(''):rowL('متابعة بعد الزيارة',''))+
   (l.package?row('باكج',l.package_visit_no!=null?'زيارة رقم '+esc(l.package_visit_no):'أيوه'):'')+'</section>';}
 function html(d){return '<div class="bd-win" data-bd-win data-wide>'+bookingSec(d)+patientSec(d)+placeSec(d)+historySec(d)+servicesSec(d)+moneyMoreSec(d)+sharesSec(d)+notesSec(d)+messagesSec(d)+'</div>';}
-function footer(m,c,id,a,d){var f=m.querySelector('form footer');if(!f)return;var act=d.actions||{},T=window.SSMPDTodayOps,ER=window.SSMPDErrorReport,h='';
- if(act.edit&&T&&T.press)h+='<button type="button" class="btn btn-primary" data-bd-edit>تعديل</button>';
+function footer(m,c,id,a,d,opts){var f=m.querySelector('form footer');if(!f)return;opts=opts||{};var act=d.actions||{},T=window.SSMPDTodayOps,ER=window.SSMPDErrorReport,h='';
+ /* «تعديل»: the caller's own edit (reception card → its «تعديل الحجز»), else the day board's reschedule */
+ var edit=opts.onEdit||(T&&T.press?function(){T.press('reschedule',id,true);}:null);
+ if(act.edit&&edit)h+='<button type="button" class="btn btn-primary" data-bd-edit>تعديل</button>';
  if(act.report&&ER&&ER.open)h+='<button type="button" class="btn btn-primary" data-bd-report>طلب إصلاح</button>';
  if(!h)return;var row=document.createElement('div');row.className='bd-foot';row.innerHTML=h;f.insertBefore(row,f.firstChild);
  var close=function(){m.remove();};
- var e=row.querySelector('[data-bd-edit]');if(e)e.onclick=function(){close();T.press('reschedule',id,true);};
- var r=row.querySelector('[data-bd-report]');if(r)r.onclick=function(){close();ER.open(id,[a&&a.patient_name,a&&a.provider_name,a&&a.service_name].filter(Boolean).join(' · '),{onBack:function(){open(c,id,a);}});};}
-function open(c,id,a){
+ var e=row.querySelector('[data-bd-edit]');if(e)e.onclick=function(){close();edit();};
+ var r=row.querySelector('[data-bd-report]');if(r)r.onclick=function(){close();ER.open(id,[a&&a.patient_name,a&&a.provider_name,a&&a.service_name].filter(Boolean).join(' · '),{onBack:function(){open(c,id,a,opts);}});};}
+function open(c,id,a,opts){
  if(!c||!c.workspace||!id)return null;css();
  var m=c.modal('تفاصيل الحجز'+(a&&a.patient_name?' — '+a.patient_name:''),'<div class="bd-win" data-bd-win data-wide><p class="journey-loading" data-bd-loading>جاري تحميل التفاصيل…</p></div>',function(){return Promise.resolve();});
  if(!m)return null;var sub=m.querySelector('[type="submit"]');if(sub)sub.hidden=true;
@@ -107,8 +109,49 @@ function open(c,id,a){
  var cancel=m.querySelector('[data-rx-cancel]');if(cancel)cancel.hidden=true;
  m.dataset.bdModal=id;
  window.SSMPDDb.client.rpc('clinic_reception_booking_details',{p_workspace:c.workspace,p_appointment:id}).then(function(r){if(r.error)throw r.error;
-  var box=m.querySelector('[data-bd-win]');if(box&&m.isConnected){box.outerHTML=html(r.data||{});footer(m,c,id,a,r.data||{});}
+  var box=m.querySelector('[data-bd-win]');if(box&&m.isConnected){box.outerHTML=html(r.data||{});footer(m,c,id,a,r.data||{},opts);}
  }).catch(function(e){var box=m.querySelector('[data-bd-win]');var msg=String((e&&e.message)||'');if(box&&m.isConnected)box.innerHTML='<p class="bd-note" data-bd-error>'+esc(/[؀-ۿ]/.test(msg)?msg:'تعذر تحميل التفاصيل، حاول تاني')+'</p>';});
  return m;}
-window.SSMPDTodayBookingDetails={open:open,html:html};
+/* ---- owner 2026-12-10 «أي مريض جي من ماسا ولا فيزيتا ولا الموقع ولا من أي داهية أقدر أشوف تفاصيله، مفيهاش خيار وفقوس» ----
+   Every booking row, whatever its source and whatever list draws it, gets the same «تفاصيل» link (rowLink). On click:
+     1. the row already knows its reception appointment (appointment_id) → the full window above (same RPC, same role gates);
+     2. a Masa / WhatsApp / website mirror row (customer_booking_id) → the EXISTING public.clinic_reception_booking_actions 'state'
+        (access 'view') says which appointment it became → the full window;
+     3. not an appointment yet (or the lookup is refused) → a window from the row the list already shows (no new read): the real
+        source name, patient, doctor, day / time, status and notes, and «لسه» for the visit, collection and split.
+   Nothing here writes anything. */
+var ROWS={},rowSeq=0;
+function rowLink(row){if(!row)return '';var k='r'+(++rowSeq);ROWS[k]=row;return '<button type="button" class="journey-details-link" data-bd-row="'+k+'">تفاصيل</button>';}
+function rpcC(){return window.SSMPDDb&&window.SSMPDDb.client;}
+function ownModal(title,body){/* same markup / close behaviour as the reception modal (✕ on top, Esc, click outside) */
+ var old=document.querySelector('.rx-modal[data-bd-local]');if(old)old.remove();css();var r=document.createElement('div');r.className='modal-backdrop rx-modal';r.setAttribute('data-bd-local','');
+ r.innerHTML='<section class="modal" role="dialog" aria-modal="true" aria-labelledby="bd-local-title"><header class="modal-head"><h3 id="bd-local-title">'+esc(title)+'</h3><button type="button" class="modal-close" aria-label="إغلاق">×</button></header><form class="rx-form" onsubmit="return false">'+body+'<footer></footer></form></section>';
+ document.body.appendChild(r);var close=function(){r.remove();document.removeEventListener('keydown',key);},key=function(e){if(e.key==='Escape')close();};
+ r.querySelector('.modal-close').onclick=close;r.addEventListener('click',function(e){if(e.target===r)close();});document.addEventListener('keydown',key);return r;}
+function rowHtml(x){var src=x.source_label||SRC[String(x.source||'')]||x.source||'—';
+ return '<div class="bd-win" data-bd-win data-bd-local-win data-wide>'+
+  '<section class="bd-sec" data-bd-sec="booking"><h4>الحجز</h4>'+rowL('الميعاد',esc([x.date,x.time].filter(Boolean).join(' · ')))+row('الدكتور',esc(x.doctor||''))+row('القسم',esc(x.department||''))+row('الخدمة',esc(x.service||''))+
+   rowL('الحالة',esc(x.status_label||''))+row('الحجز جه منين',esc(src))+(x.reference?row('رقم الحجز','<bdi dir="ltr">'+esc(x.reference)+'</bdi>'):'')+(x.created_at?row('اتسجل',esc(when(x.created_at))):'')+(x.payment?row('طريقة الدفع',esc(x.payment)):'')+(x.approval_no?row('رقم الموافقة','<bdi dir="ltr">'+esc(x.approval_no)+'</bdi>'):'')+'</section>'+
+  '<section class="bd-sec" data-bd-sec="patient"><h4>المريض</h4>'+row('الاسم',esc(x.patient||''))+(x.phone?row('التليفون','<bdi dir="ltr">'+esc(x.phone)+'</bdi>'):'')+(x.age!=null&&x.age!==''?row('السن',esc(x.age)+' سنة'):'')+'</section>'+
+  '<section class="bd-sec" data-bd-sec="visit"><h4>الزيارة والتحصيل</h4>'+rowL('وصل','')+rowL('اتحصّل','')+'<p class="bd-note">الحجز ده لسه ما بقاش موعد في الداشبورد — أول ما يتسجل وصوله التفاصيل الكاملة (التحصيل والتوزيع) بتظهر هنا.</p></section>'+
+  ((x.notes||[]).filter(Boolean).length?'<section class="bd-sec" data-bd-sec="notes"><h4>ملاحظات</h4>'+x.notes.filter(Boolean).map(function(t){return '<p class="bd-note">'+esc(t)+'</p>';}).join('')+'</section>':'')+'</div>';}
+function openRow(x,opts){opts=opts||{};if(!x)return null;
+ /* the workspace: the row's own, else the open reception / day board one */
+ if(!x.workspace){var oc=opts.ctx||(window.SSMPDTodayOps&&window.SSMPDTodayOps.context&&window.SSMPDTodayOps.context())||null;if(oc&&oc.workspace)x.workspace=oc.workspace;else if(window.SSMPDReception&&window.SSMPDReception.workspace)x.workspace=typeof window.SSMPDReception.workspace==='function'?window.SSMPDReception.workspace():window.SSMPDReception.workspace;}
+ var full=function(apId){var c=opts.ctx||(window.SSMPDTodayOps&&window.SSMPDTodayOps.context&&window.SSMPDTodayOps.context())||null,ws=x.workspace||(c&&c.workspace);
+  if(!ws)return local();c=c&&c.modal?Object.assign({},c,{workspace:ws}):{workspace:ws,modal:function(t,b){return ownModal(t,b);}};
+  return open(c,apId,{patient_name:x.patient,provider_name:x.doctor,service_name:x.service},opts);};
+ var local=function(){return ownModal('تفاصيل الحجز'+(x.patient?' — '+x.patient:''),rowHtml(x));};
+ if(x.appointment_id)return full(x.appointment_id);
+ var cl=rpcC();
+ if(x.customer_booking_id&&x.workspace&&cl){var m=ownModal('تفاصيل الحجز'+(x.patient?' — '+x.patient:''),'<div class="bd-win" data-bd-win><p class="journey-loading">جاري تحميل التفاصيل…</p></div>');
+  Promise.resolve(cl.rpc('clinic_reception_booking_actions',{p_workspace:x.workspace,p_action:'state',p_payload:{ids:[x.customer_booking_id]}})).then(function(r){
+   var id=r&&!r.error&&r.data&&(r.data.rows||[])[0]&&r.data.rows[0].appointment_id;m.remove();if(id)full(id);else local();
+  },function(){m.remove();local();});return m;}
+ return local();}
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-bd-row]');if(!b)return;e.preventDefault();e.stopPropagation();openRow(ROWS[b.getAttribute('data-bd-row')]);},true);
+window.SSMPDTodayBookingDetails={open:open,html:html,rowLink:rowLink,openRow:openRow};
+(function linkCss(){if(document.getElementById('swnw-booking-details-link'))return;var s=document.createElement('style');s.id='swnw-booking-details-link';
+ s.textContent='.rx-tl-details{margin:6px 0 0}.rx-tl-details .journey-details-link,.journey-details-link{font:inherit;font-size:13px;font-weight:700;color:#0F369D;background:#EEF2FB;border:1px solid rgba(15,54,157,.18);border-radius:999px;padding:4px 14px;min-height:32px;cursor:pointer;line-height:1.4}.journey-details-link:hover{background:#E1E8F8}.journey-details-link:focus-visible{outline:3px solid rgba(15,54,157,.35);outline-offset:2px}';
+ (document.head||document.documentElement).appendChild(s);})();
 })();

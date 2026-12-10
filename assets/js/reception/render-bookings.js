@@ -101,7 +101,8 @@
       '</tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr class="booking-row" data-booking-id="' + r.id + '" style="cursor:pointer;">' +
-          '<td><b>' + esc(r.customer_name || "—") + '</b><div class="meta">' + esc(r.phone || r.wa_id || "—") + '</div></td>' +
+          /* owner 2026-12-10: «تفاصيل» on every booking row, whatever the source (today-booking-details.js) */
+          '<td><b>' + esc(r.customer_name || "—") + '</b><div class="meta">' + esc(r.phone || r.wa_id || "—") + '</div>' + (window.SSMPDTodayBookingDetails && window.SSMPDTodayBookingDetails.rowLink ? window.SSMPDTodayBookingDetails.rowLink({ customer_booking_id: r.id, patient: r.customer_name, phone: r.phone, doctor: r.doctor_name, department: r.specialty_name, date: dateText(r), status_label: statusLabel(r.status), source: r.channel === 'other' && String(r.wa_id || '').indexOf('web:') === 0 ? 'website' : (r.channel || 'agent'), source_label: 'وكيل الحجز الآلي — ' + (String(r.wa_id || '').indexOf('web:') === 0 ? 'الموقع' : r.channel === 'messenger' ? 'ماسنجر' : r.channel === 'instagram' ? 'إنستجرام' : 'واتساب') + ' (ماسا)', reference: r.booking_reference || r.official_booking_id }) : '') + '</td>' +
           '<td>' + esc(r.specialty_name || "—") + '<div class="meta">' + esc(r.doctor_name || "—") + '</div></td>' +
           '<td>' + esc(dateText(r)) + '</td>' +
           '<td><span class="status-pill ' + statusClass(r.status) + '">' + esc(statusLabel(r.status)) + '</span></td>' +
