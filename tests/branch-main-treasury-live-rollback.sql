@@ -120,7 +120,7 @@ end $$;
 notify pgrst, 'reload schema';
 -- <<< body <<<
 do $t$
-declare r record; v text[]; sono_main uuid; zm uuid := 'b0000000-0000-4000-8000-000000000002'; zmain uuid; code text; fm uuid; sa_uid uuid; reg uuid; msg text;
+declare r record; v text[]; sono_main uuid; zm uuid := 'b0000000-0000-4000-8000-000000000002'; zmain uuid; v_code text; fm uuid; sa_uid uuid; reg uuid; msg text;
 begin
   select id into sono_main from clinic_finance.registers where treasury_kind = 'main';
   for r in select * from bm_people order by label loop
@@ -130,13 +130,13 @@ begin
   end loop;
   -- add Zamzam's main exactly like the data script (own GL account under the treasuries' parent, explicit branch)
   select admin_id into fm from bm_people where label = 'financial_manager';
-  select x.code into code from (select '01020102' || lpad(n::text, 2, '0') as code from generate_series(1, 99) n) x
+  select x.code into v_code from (select '01020102' || lpad(n::text, 2, '0') as code from generate_series(1, 99) n) x
    where not exists (select 1 from clinic_finance.accounts a where a.code = x.code) order by x.code limit 1;
-  insert into clinic_finance.accounts(code, name, kind) values (code, 'الخزينة الرئيسية — زمزم', 'asset');
-  insert into clinic_finance.account_config(code, parent_code, is_system) values (code, '01020102', false);
+  insert into clinic_finance.accounts(code, name, kind) values (v_code, 'الخزينة الرئيسية — زمزم', 'asset');
+  insert into clinic_finance.account_config(code, parent_code, is_system) values (v_code, '01020102', false);
   insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, account_code, branch_id)
-    values ('الخزينة الرئيسية — زمزم', 10000, fm, 'main', code, zm) returning id into zmain;
-  insert into bm_res(step, ok, detail) values ('Zamzam main created on Zamzam (explicit branch)', (select branch_id = zm and responsible_role = 'financial_manager' from clinic_finance.registers where id = zmain), code);
+    values ('الخزينة الرئيسية — زمزم', 10000, fm, 'main', v_code, zm) returning id into zmain;
+  insert into bm_res(step, ok, detail) values ('Zamzam main created on Zamzam (explicit branch)', (select branch_id = zm and responsible_role = 'financial_manager' from clinic_finance.registers where id = zmain), v_code);
   for r in select * from bm_people order by label loop
     begin
       v := pg_temp.bm_view(r.label);
@@ -158,10 +158,10 @@ begin
   insert into bm_res(step, ok, detail) values ('super_admin back on «all branches» → Sono''s main', v = (select b.v from bm_v b where b.label = 'super_admin'), array_to_string(v, ' '));
   -- registers under Zamzam's main
   insert into clinic_finance.accounts(code, name, kind) select '01020102' || lpad(n::text, 2, '0'), 'تحصيل تجربة', 'asset' from generate_series(1, 99) n
-   where not exists (select 1 from clinic_finance.accounts a where a.code = '01020102' || lpad(n::text, 2, '0')) order by n limit 1 returning code into code;
-  insert into clinic_finance.account_config(code, parent_code, is_system) values (code, '01020102', false);
+   where not exists (select 1 from clinic_finance.accounts a where a.code = '01020102' || lpad(n::text, 2, '0')) order by n limit 1 returning accounts.code into v_code;
+  insert into clinic_finance.account_config(code, parent_code, is_system) values (v_code, '01020102', false);
   insert into clinic_finance.registers(name, created_by, treasury_kind, account_code, assigned_to, parent_register_id)
-    values ('تحصيل زمزم تجربة', fm, 'collection', code, (select admin_id from bm_people where label = 'reception'), zmain) returning id into reg;
+    values ('تحصيل زمزم تجربة', fm, 'collection', v_code, (select admin_id from bm_people where label = 'reception'), zmain) returning id into reg;
   insert into bm_res(step, ok, detail) values ('collection register under Zamzam''s main → Zamzam', (select branch_id = zm from clinic_finance.registers where id = reg), reg::text);
   msg := null;
   begin
@@ -171,7 +171,7 @@ begin
   msg := null;
   begin
     insert into clinic_finance.registers(name, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id)
-      values ('غلط تجربة', fm, 'collection', code, (select admin_id from bm_people where label = 'reception'), zmain, (select default_branch_id from (select public.default_branch_id()) d(default_branch_id)));
+      values ('غلط تجربة', fm, 'collection', v_code, (select admin_id from bm_people where label = 'reception'), zmain, (select default_branch_id from (select public.default_branch_id()) d(default_branch_id)));
   exception when others then msg := sqlerrm; end;
   insert into bm_res(step, ok, detail) values ('explicit Sono branch under Zamzam''s main refused', msg like '%الخزنة الفرعية لازم تتبع الخزينة الرئيسية بتاعة نفس الفرع%', coalesce(msg, 'not refused'));
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
