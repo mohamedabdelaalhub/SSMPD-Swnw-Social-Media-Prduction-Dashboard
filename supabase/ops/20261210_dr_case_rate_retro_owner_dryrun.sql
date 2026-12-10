@@ -604,8 +604,8 @@ begin
     raise exception 'orders 5ee4bb54 / 65b920d6 are not both executed this month (from %)', m1; end if;
   -- the owner: THE single active super_admin with the contracts override (what is_owner_override() checks)
   select count(*), min(a.id::text)::uuid, min(a.user_id::text)::uuid into n, own_admin, own_uid
-    from clinic_finance.owner_override o join public.admins a on a.id = o.admin_id
-   where o.scope = 'contracts' and a.active and a.user_id is not null
+    from clinic_finance.owner_override xov join public.admins a on a.id = xov.admin_id
+   where xov.scope = 'contracts' and a.active and a.user_id is not null
      and (a.role = 'super_admin' or exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role = 'super_admin'));
   if n <> 1 then raise exception 'owner account: % rows (expected exactly 1 active super_admin in clinic_finance.owner_override)', n; end if;
   insert into ro(step, ok, detail) select '0 rows found', true, 'owner ' || left(own_admin::text, 8) || ' · cases this month on the contract: ' ||

@@ -621,7 +621,7 @@ begin
         'net_revenue', case when k = 2 then 800 else 1000 end, 'doctor_fee', case when k = 2 then 480 else 600 end, 'agreement_id', ag_id, 'status', 'completed',
         'completed_at', now() - interval '1 hour'))).*
       from clinic_reception.orders x where x.workspace_id = ws and x.status = 'completed' and x.agreement_id is not null order by x.id limit 1;
-    insert into clinic_reception.invoices select (jsonb_populate_record(null::clinic_reception.invoices, to_jsonb(x) || jsonb_build_object('id', ii,
+    insert into clinic_reception.invoices overriding system value select (jsonb_populate_record(null::clinic_reception.invoices, to_jsonb(x) || jsonb_build_object('id', ii,
         'visit_id', vv, 'order_id', oo, 'patient_id', pt_id, 'finance_invoice_id', null, 'invoice_no', 990000000 + floor(random() * 9000000)::int))).*
       from clinic_reception.invoices x where x.workspace_id = ws and x.order_id is not null order by x.id limit 1;
     insert into clinic_reception.journal(workspace_id, source, source_id, description, dimensions, actor_id)
