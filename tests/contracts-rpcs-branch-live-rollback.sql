@@ -188,10 +188,15 @@ begin
     insert into cr_res(step, ok, detail) values ('fixture: Sono reader — activate of the Zamzam contract refused (42501)', err = '42501', err);
   end if;
   perform pg_temp.cr_as(null); perform pg_temp.cr_pick(ow.admin_id, null);
+  -- a plain reception account may have no archive access: the function's own (unchanged) guard then refuses it before any branch filter
+  -- (42501 «not allowed»); either way it must never get the Zamzam contract
   perform pg_temp.cr_as(rec.user_id);
-  insert into cr_res(step, ok, detail) values ('fixture: reception (Sono) — Zamzam contract not in the registration list',
-    not exists (select 1 from public.list_active_contracts_for_registration() x where x.contract_id = zc), '');
+  begin
+    err := case when exists (select 1 from public.list_active_contracts_for_registration() x where x.contract_id = zc) then 'listed' else 'not listed' end;
+  exception when others then err := sqlstate; end;
   perform pg_temp.cr_as(null);
+  insert into cr_res(step, ok, detail) values ('fixture: reception (Sono) — Zamzam contract not in the registration list (or no access: 42501)',
+    err in ('not listed', '42501'), err);
 end $f$;
 select n, step, ok, left(detail, 200) detail from cr_res
 union all select 999, 'all checks', bool_and(ok), count(*) || ' checks' from cr_res
