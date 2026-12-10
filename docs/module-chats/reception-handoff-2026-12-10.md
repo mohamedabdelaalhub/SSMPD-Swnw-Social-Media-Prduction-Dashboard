@@ -80,3 +80,42 @@
 - Edge functions with the service role ignore RLS — every one that reads branch data must ask `…_ids()` AS THE CALLER (anon key + JWT) and
   filter; mocks in tests must answer `rpc`.
 - CI watcher used: `gh api repos/<repo>/commits/<sha>/check-runs` loop; flaky `test/schedule-views.cjs` → re-run failed jobs.
+
+---
+
+## Update by «شات الاستقبال الدائم 2» (session_01UqVZHWmjoutBPsckC2ymU4), 2026-12-10 evening — report to main chat 9 (session_01UqVZHWRwgVK6qCQ76CCZ4u; main 8 retired)
+
+New standing notes:
+- Live reads: NEVER the Supabase MCP / ops_mailbox (main 9 refused it — the old project is closed). Write a READ-ONLY bash script (first line
+  `# READ-ONLY`, psql heredoc, `begin transaction read only` … `rollback`; temp tables need plain `begin`), push it to this branch under
+  `docs/module-chats/readonly/`, send main 9 the path + md5. Ask for RAW `pg_get_functiondef` output and verify each body's md5 before anchoring.
+- Main 9 can put long outputs in this repo (branch claude/admiring-knuth-1a8mu6, `docs/module-chats/readonly-output/`) — read with
+  `gh api repos/<repo>/contents/<path>?ref=<branch> -H "Accept: application/vnd.github.raw"`. Other repos (swnw-infra) are out of scope.
+- Live tests: switching role inside DO blocks = `set_config('role','authenticated',true)` and back to `'postgres'` (inside begin/exception);
+  never call pg_temp functions or write temp tables while role = authenticated. Fixture copies of real rows must re-draw EVERY column of a
+  UNIQUE index, including expression indexes (`lower(name)`) — detect with `pg_get_indexdef`.
+- Edge deploys: main 9 checks drift of the live file first; two live leads files were TS-stripped Nov-10 copies (identical tokens) → overwritten
+  with the owner's words.
+
+DONE (merged; applied / deployed where noted):
+| PR | What |
+|---|---|
+| #1347 | booking notices (app_toasts_feed) per branch + `workspace_in_scope()` — applied, released |
+| #1350 | bell 🔔 staff-KPI alerts per branch (`staff_in_scope()`), bell reloads on branch change — applied, released |
+| #1354 | B1b-1: the 10 leads-screen definer RPCs (+ `lead_row_in_scope()`) — applied, released |
+| #1355 | B1b-2: the 7 leads Edge functions (scope check, write_branch_id for new leads, branch assignee) — merged + deployed 15:44Z; no-write smoke proposed to main 9 (not run by us) |
+| #1356 | B1b-3: leads parts of report_daily_flash / lead_response / staff_productivity / ad_funnel follow the report's p_branch — applied |
+| #1357 | B2-1: contracting_entities.branch_id + restrictive `contracts_branch_scope` RLS (FK-found tables) + stamp — applied, released 831a359 |
+Owner decision: rq_decision notices (own requests) stay visible in every branch.
+
+WAITING:
+- #1358 B2-2 (9 contracts-screen RPCs, migration 20261210550000; needs #1357 — applied): live dry-run PASS 38/38 at 716922c; CI + owner words.
+
+NEXT:
+1. B2-3: the other contracts definer RPCs (inventory = 75; see main 9's list): insurance_* / entity_billing_* / entity_claims_* / clinic_reception
+   payer_* / set_payer / price-rules (contract_price_rules_*, price_contract_list_command) / partner (contracting_partner_*) — reception ones are
+   workspace-bound. Then tables referencing entities outside the contracting_* names (entity_claim_name_mode, fallback_bookings / customer_bookings
+   payer_entity_id, entity service claims). Then remove `contracting_entities` from the B0 list in `assets/js/branch-scope.js`.
+2. B1b leftovers: leads-ingest / meta-leadgen-sync (need the owner's Zamzam pages / numbers), staff_kpis / staff_comprehensive_performance /
+   business_owner_snapshot / kpi_hub_aggregates (signatures only read), then remove `leads` from the B0 list.
+3. B3 price lists, B4 chatbot, A5b leftovers, other screens (home tiles / approvals bar / dock, inventory) — as in the list above.
