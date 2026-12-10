@@ -84,6 +84,18 @@
       return (r && r.rows) || [];
     });
   }
+  // «حساب كل فرع لوحده» (owner 2026-12-09; migration 20261210140000): the doctor statement / detail / dues follow the top-bar branch —
+  // p_branch = the branch picked there (null = every branch: only owners / the FM can have that; the server checks who may see what).
+  // Before the migration is live the 4-arg RPC does not exist → the same call without p_branch, exactly as before.
+  function doctorBranchRpc(name, args, branch) {
+    var B = window.SSMPDBranches, c = B && typeof B.context === "function" ? B.context() : null;
+    var b = branch !== undefined ? branch : (c && c.active_branch_id) || null;
+    return Promise.resolve(client.rpc(name, Object.assign({}, args, { p_branch: b }))).then(function (r) {
+      var e = r && r.error;
+      if (e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || "")))) return client.rpc(name, args);
+      return r;
+    });
+  }
   function handle(promise) {
     return promise.then(function (res) {
       if (res.error) throw res.error;
@@ -1623,9 +1635,9 @@
     financeSupplierCommand: function(action,payload,token){return handle(client.rpc('clinic_finance_supplier_command',{p_action:action,p_payload:payload,p_token:token}));},
     financeDoctorCommand: function(action,payload,token){return handle(client.rpc('clinic_finance_doctor_command',{p_action:action,p_payload:payload,p_token:token}));},
     financeDoctorContractEnd: function(action,payload,token){return handle(client.rpc('clinic_finance_doctor_contract_end',{p_action:action,p_payload:payload,p_token:token}));},
-    financeDoctorStatement: function(doctorKey,from,to){return handle(client.rpc('clinic_finance_doctor_statement',{p_doctor_key:doctorKey,p_from:from,p_to:to}));},
-    financeDoctorStatementDetail: function(doctorKey,from,to){return handle(client.rpc('clinic_finance_doctor_statement_detail',{p_doctor_key:doctorKey,p_from:from,p_to:to}));},
-    financeDoctorDues: function(doctorKey,from,to){return handle(client.rpc('clinic_finance_doctor_dues',{p_doctor_key:doctorKey,p_from:from,p_to:to}));},
+    financeDoctorStatement: function(doctorKey,from,to,branch){return handle(doctorBranchRpc('clinic_finance_doctor_statement',{p_doctor_key:doctorKey,p_from:from,p_to:to},branch));},
+    financeDoctorStatementDetail: function(doctorKey,from,to,branch){return handle(doctorBranchRpc('clinic_finance_doctor_statement_detail',{p_doctor_key:doctorKey,p_from:from,p_to:to},branch));},
+    financeDoctorDues: function(doctorKey,from,to,branch){return handle(doctorBranchRpc('clinic_finance_doctor_dues',{p_doctor_key:doctorKey,p_from:from,p_to:to},branch));},
     financeTestOverview: function(){return handle(client.rpc('clinic_finance_test_overview'));},
     financeTestFind: function(type,q){return handle(client.rpc('clinic_finance_test_find',{p_type:type,p_q:q}));},
     financeTestScan: function(type,key){return handle(client.rpc('clinic_finance_test_scan',{p_type:type,p_key:key}));},
