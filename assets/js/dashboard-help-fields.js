@@ -10362,6 +10362,136 @@
       "reviewed": true
     },
     {
+      "title": "نوع الترخيص",
+      "labels": [
+        "نوع الترخيص"
+      ],
+      "text": "نوع واحد بس دلوقتي: «ترخيص مزاولة المهنة» (المالك 2026-12-10) — مكتوب لوحده ومش بيتغيّر.",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الرقم",
+      "labels": [
+        "الرقم"
+      ],
+      "text": "رقم ترخيص مزاولة المهنة زي ما هو مكتوب على الترخيص بالظبط (حروف وأرقام).",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الجهة",
+      "labels": [
+        "الجهة"
+      ],
+      "text": "اختار الجهة صاحبة الاتفاق أو اكتب اسمها عند تعريفها، مع مطابقة المستند وبيانات التواصل. لا تخلط موردًا بجهة تأمين أو جهة تعاقد أخرى.",
+      "article": "entities",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تاريخ الإصدار",
+      "labels": [
+        "تاريخ الإصدار"
+      ],
+      "text": "التاريخ المكتوب على الترخيص إنه اتصدر فيه. اختياري، ولازم ميكونش في المستقبل.",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تاريخ الانتهاء (اختياري — من الترخيص نفسه)",
+      "labels": [
+        "تاريخ الانتهاء (اختياري — من الترخيص نفسه)"
+      ],
+      "text": "انقله من الترخيص الحقيقي. لو مش مكتوب على الترخيص تاريخ انتهاء، سيبه فاضي وعلّم «الترخيص ده مش مكتوب عليه تاريخ انتهاء» — ومفيش تنبيه عليه. لازم يكون بعد تاريخ الإصدار.",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "صورة الترخيص (صورة أو PDF، اختياري)",
+      "labels": [
+        "صورة الترخيص (صورة أو PDF، اختياري)"
+      ],
+      "text": "صورة أو PDF للترخيص لحد 5 ميجا. بتتحفظ في مكان خاص، والموارد البشرية والإدارة ومدير الفرع والطبيب نفسه بس اللي يقدروا يفتحوها. في «تعديل» لو مختارتش صورة جديدة القديمة بتفضل.",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اختياري",
+      "labels": [
+        "اختياري"
+      ],
+      "text": "أي ملاحظة قصيرة (لحد 500 حرف) — مثلاً «اتصحح من الورقة». مش لازمة.",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة",
+      "labels": [
+        "ملاحظة"
+      ],
+      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
+      "article": "personal",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر بالاسم أو الكود أو رقم الترخيص",
+      "labels": [
+        "دوّر بالاسم أو الكود أو رقم الترخيص"
+      ],
+      "text": "اكتب اسم الطبيب أو كوده أو رقم ترخيصه والقايمة بتتصفّى وانت بتكتب. البحث مش بيفرّق بين أ وا، ولا بين ة وه.",
+      "article": "hr-doctor-licences",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الفرع",
+      "labels": [
+        "الفرع"
+      ],
+      "text": "حدد الفرع الذي يخص السجل أو المخزن أو الطبيب. راجع أن المكان والتكليف تابعان لنفس الفرع عند تنفيذ حركة.",
+      "article": "inventory-count",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المدة",
       "labels": [
         "المدة"
@@ -27532,9 +27662,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2438,
-    "labels": 1796,
-    "files": 218,
-    "groups": 1889
+    "definitions": 2449,
+    "labels": 1802,
+    "files": 219,
+    "groups": 1899
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

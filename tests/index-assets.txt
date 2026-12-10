@@ -312,6 +312,7 @@ assets/js/hr/hr-employee-branch.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
 assets/js/hr/hr-leave-return.js
+assets/js/hr/hr-licences.js
 assets/js/hr/hr-mission.js
 assets/js/hr/hr-navigation.js
 assets/js/hr/hr-new-employee-branch.js
