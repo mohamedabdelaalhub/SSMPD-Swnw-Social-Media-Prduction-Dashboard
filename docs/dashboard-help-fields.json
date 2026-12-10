@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2427,
-    "labels": 1788,
-    "files": 215,
-    "groups": 1881
+    "definitions": 2434,
+    "labels": 1792,
+    "files": 216,
+    "groups": 1885
   },
   "fields": [
     {
@@ -7358,6 +7358,76 @@
       "tab": "accounting",
       "article": "accounting-platform-custody",
       "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "اسم المصروف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-recurring",
+      "text_sha256": "130e3118d3bbdc41a3a298cd14933024fdda522bdaf87bd539fbb72e8b5f2262"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "بند المصروف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "04822ea347dae78b74489d9430657c886e7d822ff8201cc74c8f54bd41d7c05e"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "المبلغ بالجنيه",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "b47c6d8af7ca107e50995fdb2fdf58658355b7be8a74af13c67f9e5b23d0b671"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "يوم الشهر (1 – 28)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-recurring",
+      "text_sha256": "6d13179bcf2624100f625fa0758e1abcef6a1b0aafcf3b0da59ff7ee87368398"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "طريقة السداد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "1ab8138b1a334822a7f5c1302e62560c0452a695e15cbaf3dadeeeff9ffdbfe0"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "المرجع الثابت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-recurring",
+      "text_sha256": "1e47c514782e6b020b34294ced94d9d846cfb1b621206fa4f8eddb05dbeed3e8"
+    },
+    {
+      "file": "finance-recurring.js",
+      "label": "البيان (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "expenses-recurring",
+      "text_sha256": "f06bf50327a02091f2d259d24cb6b87d89a4cf58dc9ab42b576c783f08c57956"
     },
     {
       "file": "finance-reports.js",

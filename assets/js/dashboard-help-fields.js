@@ -8442,6 +8442,76 @@
       "reviewed": true
     },
     {
+      "title": "اسم المصروف",
+      "labels": [
+        "اسم المصروف"
+      ],
+      "text": "اسم يعرّف المصروف الشهري (زي «إيجار المركز» أو «النت»). بيتكتب في أول سبب الطلب اللي بيتعمل كل شهر: «من قالب: <الاسم>».",
+      "article": "expenses-recurring",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بند المصروف",
+      "labels": [
+        "بند المصروف"
+      ],
+      "text": "اختر التصنيف الحقيقي للمصروف، مثل كهرباء أو مياه أو غاز أو نفايات. التصنيف يحدد عرض التكلفة في التقارير، ولا يغني عن المستند والاعتماد.",
+      "article": "requests",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يوم الشهر (1 – 28)",
+      "labels": [
+        "يوم الشهر (1 – 28)"
+      ],
+      "text": "اليوم اللي بيتعمل فيه طلب الصرف كل شهر (من 1 لـ 28 علشان كل الشهور فيها اليوم ده). لو اليوم عدّى من غير طلب، بيتعمل في أول تشغيل بعده في نفس الشهر.",
+      "article": "expenses-recurring",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المرجع الثابت",
+      "labels": [
+        "المرجع الثابت"
+      ],
+      "text": "مرجع ثابت للمصروف (رقم العقد أو العداد أو الحساب). كل شهر بيتكتب في خانة مستند الطلب ومعاه الشهر، زي RENT-2026-12.",
+      "article": "expenses-recurring",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "البيان (اختياري)",
+      "labels": [
+        "البيان (اختياري)"
+      ],
+      "text": "سطر يوضّح المصروف للي هيراجع (زي «إيجار الدور الأول»). بيتكتب في سبب الطلب بعد اسم القالب.",
+      "article": "expenses-recurring",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "القرار",
       "labels": [
         "القرار"
@@ -9326,20 +9396,6 @@
       ],
       "text": "اختر المورد المسجل صاحب الفاتورة ليرتبط الالتزام بحسابه. لا تكتب اسم مورد جديد بدل اختيار الموجود.",
       "article": "purchases",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "بند المصروف",
-      "labels": [
-        "بند المصروف"
-      ],
-      "text": "اختر التصنيف الحقيقي للمصروف، مثل كهرباء أو مياه أو غاز أو نفايات. التصنيف يحدد عرض التكلفة في التقارير، ولا يغني عن المستند والاعتماد.",
-      "article": "requests",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -27420,9 +27476,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2427,
-    "labels": 1788,
-    "files": 215,
-    "groups": 1881
+    "definitions": 2434,
+    "labels": 1792,
+    "files": 216,
+    "groups": 1885
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-recurring.js",
+  "after": "finance-platform-custody.js"
+}
