@@ -307,6 +307,7 @@ assets/js/hr/hr-attendance-reports.js
 assets/js/hr/hr-closures.js
 assets/js/hr/hr-custody.js
 assets/js/hr/hr-early-leave.js
+assets/js/hr/hr-employee-branch.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
 assets/js/hr/hr-leave-return.js
