@@ -1,0 +1,191 @@
+# request zt2-1796934076 on swnw-vps at 2026-12-10T20:22:21Z
+BEGIN
+SET
+CREATE TABLE
+DO
+q	who	ms	bytes	keys	err
+00 total	other_reception	3222.6	6943979	64	
+(1 row)
+q	key	typ	n	bytes
+01 key	services	array	1399	3871693
+01 key	outbox	array	2533	2027674
+01 key	templates	array	27	275615
+01 key	patients	array	406	159098
+01 key	invoices	array	250	151081
+01 key	packages	array	6	114314
+01 key	items	array	241	86345
+01 key	allocations	array	234	55070
+01 key	appointments	array	23	53220
+01 key	stock	array	186	47502
+01 key	orders	array	8	27412
+01 key	provider_service_scopes	object	49	15864
+01 key	providers	array	50	14976
+01 key	availability	array	37	9657
+01 key	service_later	array	21	4589
+01 key	device_uses	array	10	4339
+01 key	attributions	array	6	4268
+01 key	payments	array	5	3964
+01 key	visits	array	6	3102
+01 key	consultation_scopes	object	50	2925
+01 key	invoice_materials	array	10	1882
+01 key	basic_service_ids	array	31	1240
+01 key	actors	array	13	1059
+01 key	locations	array	5	1020
+01 key	provider_restricted	object	1	880
+01 key	discounts	array	2	825
+01 key	provider_departments	object	9	712
+01 key	devices	array	3	678
+01 key	shifts	array	1	478
+01 key	workspace	object	7	335
+01 key	attended_package_visits	object	5	258
+01 key	registers	array	1	220
+01 key	invoice_credit_notes	array	1	189
+01 key	workspaces	array	1	154
+01 key	home_visit_split	array	1	101
+01 key	bridge	object	3	70
+01 key	can_review	boolean		5
+01 key	can_manage	boolean		5
+01 key	money_hidden	boolean		5
+01 key	management_pilot	boolean		4
+(40 rows)
+q	key	field	n	bytes
+02 field	invoices	description	250	11773
+02 field	invoices	visit_id	250	9500
+02 field	invoices	id	250	9500
+02 field	invoices	workspace_id	250	9500
+02 field	invoices	order_id	250	9500
+02 field	invoices	patient_id	250	9500
+02 field	invoices	created_at	250	8482
+02 field	invoices	kind	250	2250
+02 field	invoices	package_id	250	1578
+02 field	invoices	amount	250	1501
+02 field	invoices	due	250	1029
+02 field	invoices	credit_amount	250	1012
+02 field	outbox	body	2533	346883
+02 field	outbox	payload	2533	251960
+02 field	outbox	workspace_id	2533	96254
+02 field	outbox	appointment_id	2533	96254
+02 field	outbox	created_by	2533	96254
+02 field	outbox	id	2533	96254
+02 field	outbox	approved_by	2533	96254
+02 field	outbox	created_at	2533	85868
+02 field	outbox	version	2533	82792
+02 field	outbox	kind	2533	38246
+02 field	outbox	status	2533	26349
+02 field	outbox	last_error	2533	10132
+02 field	packages	lines	6	109125
+02 field	packages	terms	6	1026
+02 field	packages	name	6	347
+02 field	packages	patient_id	6	228
+02 field	packages	workspace_id	6	228
+02 field	packages	id	6	228
+02 field	packages	created_by	6	228
+02 field	packages	template_id	6	228
+02 field	packages	purchased_at	6	204
+02 field	packages	expires_on	6	72
+02 field	packages	status	6	48
+02 field	packages	contract_price	6	42
+02 field	patients	workspace_id	406	15428
+02 field	patients	created_by	406	15428
+02 field	patients	id	406	15428
+02 field	patients	created_at	406	13771
+02 field	patients	name	406	12730
+02 field	patients	file_no	406	6090
+02 field	patients	phone	406	5319
+02 field	patients	gender	406	2328
+02 field	patients	archive_patient_id	406	1624
+02 field	patients	birth_date	406	1624
+02 field	patients	due	406	887
+02 field	patients	credit	406	639
+02 field	services	pricing_evidence	1399	3045502
+02 field	services	name	1399	57902
+02 field	services	id	1399	53162
+02 field	services	workspace_id	1399	53162
+02 field	services	pricing_service_id	1399	53162
+02 field	services	source_fingerprint	1399	47566
+02 field	services	created_at	1399	47566
+02 field	services	department	1399	31816
+02 field	services	code	1399	12598
+02 field	services	price	1399	9027
+02 field	services	supplies_included	1399	6995
+02 field	services	requires_device	1399	6995
+02 field	templates	lines	27	253339
+02 field	templates	terms	27	5659
+02 field	templates	name	27	2213
+02 field	templates	code	27	1134
+02 field	templates	pricing_package_id	27	1026
+02 field	templates	id	27	1026
+02 field	templates	workspace_id	27	1026
+02 field	templates	source_fingerprint	27	918
+02 field	templates	price	27	179
+02 field	templates	min_first_percent	27	155
+02 field	templates	variable_visits	27	135
+02 field	templates	orthodontic	27	135
+(72 rows)
+q	workspace_id	mode	active	n	row_bytes
+03 svc rows	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3	live	f	7283	9445 kB
+03 svc rows	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3	live	t	1399	2394 kB
+03 svc rows	0cbfcc4b-8c86-4b14-9a99-66fdd37f09fc	trial	t	2	306 bytes
+03 svc rows	d0588ff9-b0e1-4a75-9d46-ed56abca417a	trial	t	2	306 bytes
+03 svc rows	88feaebc-af06-4c2f-a874-a01441c82cad	trial	t	2	306 bytes
+03 svc rows	4efc95ef-7e61-4bfe-b9a1-4b2a3ea75f67	trial	t	2	306 bytes
+03 svc rows	88feaebc-af06-4c2f-a874-a01441c82cad	trial	f	1	193 bytes
+03 svc rows	0cbfcc4b-8c86-4b14-9a99-66fdd37f09fc	trial	f	1	193 bytes
+03 svc rows	d0588ff9-b0e1-4a75-9d46-ed56abca417a	trial	f	1	193 bytes
+03 svc rows	4efc95ef-7e61-4bfe-b9a1-4b2a3ea75f67	trial	f	1	193 bytes
+(10 rows)
+DO
+q	col	total	avg_b
+03 svc col	requires_device	8694 bytes	1.0
+03 svc col	active	8694 bytes	1.0
+03 svc col	is_home	8694 bytes	1.0
+03 svc col	supplies_included	8694 bytes	1.0
+03 svc col	nursing	8694 bytes	1.0
+03 svc col	placeholder	8694 bytes	1.0
+03 svc col	code	68 kB	8.0
+03 svc col	created_at	68 kB	8.0
+03 svc col	bom	43 kB	5.0
+03 svc col	price	43 kB	5.0
+03 svc col	name	348 kB	41.0
+03 svc col	minutes	34 kB	4.0
+03 svc col	version	34 kB	4.0
+03 svc col	source_fingerprint	279 kB	33.0
+03 svc col	department	186 kB	21.9
+(15 rows)
+q	id	role	active	has_login	extra	memberships
+04 zeina	29652669-7e84-489d-86fa-d5cdddf893b7	page_manager	t	t	customer_service,page_manager,reception	1
+(1 row)
+QUERY PLAN
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=59
+  InitPlan 1
+    ->  Limit (actual rows=1 loops=1)
+          Buffers: shared hit=3
+          ->  Index Scan using reception_single_live_workspace on workspaces (actual rows=1 loops=1)
+                Filter: (branch_id = default_branch_id())
+                Buffers: shared hit=3
+  ->  Nested Loop (actual rows=0 loops=1)
+        Buffers: shared hit=59
+        ->  Hash Right Join (actual rows=23 loops=1)
+              Hash Cond: (ad.id = a.created_by)
+              Buffers: shared hit=36
+              ->  Seq Scan on admins ad (actual rows=53 loops=1)
+                    Buffers: shared hit=2
+              ->  Hash (actual rows=23 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                    Buffers: shared hit=34
+                    ->  Seq Scan on appointments a (actual rows=23 loops=1)
+                          Filter: ((workspace_id = (InitPlan 1).col1) AND (((starts_at AT TIME ZONE 'Africa/Cairo'::text))::date >= ((now() AT TIME ZONE 'Africa/Cairo'::text))::date) AND (((starts_at AT TIME ZONE 'Africa/Cairo'::text))::date <= ((now() AT TIME ZONE 'Africa/Cairo'::text))::date))
+                          Rows Removed by Filter: 762
+                          Buffers: shared hit=34
+        ->  Index Scan using attributions_pkey on attributions t (actual rows=0 loops=23)
+              Index Cond: (appointment_id = a.id)
+              Filter: (lead_id IS NOT NULL)
+              Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.380 ms
+Execution Time: 0.618 ms
+(30 rows)
+ROLLBACK
+# exit 0 at 2026-12-10T20:22:25Z
