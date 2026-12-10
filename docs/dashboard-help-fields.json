@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2438,
-    "labels": 1796,
-    "files": 218,
-    "groups": 1889
+    "definitions": 2449,
+    "labels": 1802,
+    "files": 219,
+    "groups": 1899
   },
   "fields": [
     {
@@ -9171,6 +9171,116 @@
       "tab": "human_resources",
       "article": "hr-leave-early-return",
       "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "نوع الترخيص",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "fa480ba8955078f41dafe7343cf1c9d55e223fb71effb867b38ede7551d892e2"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الرقم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "1ee3bd9d516983882a8ca693e648ac985fdd28e9a610b1a0bc616778612b8dd6"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الجهة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "entities",
+      "text_sha256": "0c8e704082c2882c4b56cdf9d09ac275fd9c54607c48aa2c20b77bf3d05490d4"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "تاريخ الإصدار",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "6159d4d6f1e51b710e88053435c954b6cd81f8273ee6bba9b55de1a51b448008"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "تاريخ الانتهاء (اختياري — من الترخيص نفسه)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "cc8831902cbfc8d97785c203692d08769a6953499ca88bc248abf7bfffe2140a"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "صورة الترخيص (صورة أو PDF، اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "3de4a29ae4379c05a5297943ddabd01fe0bb224e3240d1065bcab3972a6b236c"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "اختياري",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "a23389282d5281a216b1c12db240cf6af65e8152086163dede6d8431f8e61136"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "دوّر بالاسم أو الكود أو رقم الترخيص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "54a39c797ba4e41830ea6806aa950526e1f91b9fab56fbd82b314aad4b564d9c"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الفرع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "inventory-count",
+      "text_sha256": "14cfdaf767928f9bc93bd051469bc4360f9c6c34a1aa4ed381628bf5d6de0e0e"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
     },
     {
       "file": "hr-mission.js",
