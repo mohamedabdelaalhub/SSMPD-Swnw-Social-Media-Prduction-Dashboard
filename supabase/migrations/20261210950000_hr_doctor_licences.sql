@@ -15,7 +15,7 @@
 -- RPC public.hr_licences(p_action, p_payload): board / person / mine / save / renew.
 -- Photo of the licence: private bucket «hr-licences», <person_id>/<uuid>.<jpg|png|webp|pdf>, 5 MB; INSERT = the licence editor,
 -- SELECT = whoever may read that doctor's licence; no UPDATE / DELETE policy (append-only). The browser reads it with a short signed URL.
--- Rollback: supabase/rollbacks/20261210800000_hr_doctor_licences.rollback.sql.
+-- Rollback: supabase/rollbacks/20261210950000_hr_doctor_licences.rollback.sql.
 begin;
 do $g$ begin
   if to_regclass('clinic_people.people') is null or to_regprocedure('public.my_branch_ids()') is null

@@ -1,5 +1,5 @@
 // ci:fast
-// «تراخيص الأطباء» screens (assets/js/hr/hr-licences.js, migration 20261210800000) — jsdom, rules 9 / 10 / 12, with each role's server answer:
+// «تراخيص الأطباء» screens (assets/js/hr/hr-licences.js, migration 20261210950000) — jsdom, rules 9 / 10 / 12, with each role's server answer:
 //   - HR in a doctor file: «+ تسجيل الترخيص» → the window (✕, إلغاء, Esc all close it); the box «مش مكتوب عليه تاريخ انتهاء» empties and
 //     locks the date; no date and no box → the message, nothing sent; a photo is uploaded to «hr-licences/<person>/<uuid>.jpg» first, then
 //     hr_licences('save') with that path; a server refusal shows in the window and keeps it open; «تعديل» sends licence_id; «تجديد» → 'renew';

@@ -217,7 +217,7 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
     published as `hr-branches` v1).
 
 ### Doctor licences «تراخيص الأطباء» (2026-12-10)
-- Mockup #1352 approved by the owner («نموذج التراخيص موافق عليه»); build PR = mig `20261210800000_hr_doctor_licences`
+- Mockup #1352 approved by the owner («نموذج التراخيص موافق عليه»); build PR = mig `20261210950000_hr_doctor_licences`
   (additive): `clinic_people.licences` (kind `practice` only; `expires_on` optional ⇔ `no_expiry`; one `current` per doctor;
   renew = old row `replaced` + `replaced_by`, FK deferrable), `clinic_people.licence_log` (add / edit / renew, before / after, actor),
   private bucket `hr-licences` (`<person_id>/<uuid>.jpg|png|webp|pdf`, 5 MB; insert = editor, select = whoever may read; no

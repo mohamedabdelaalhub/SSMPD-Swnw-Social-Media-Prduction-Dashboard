@@ -1,5 +1,5 @@
 // ci:fast
-// 20261210800000 «تراخيص الأطباء» (PGlite). Owner 2026-12-10 (mockup #1352 approved): one type «ترخيص مزاولة المهنة», required for
+// 20261210950000 «تراخيص الأطباء» (PGlite). Owner 2026-12-10 (mockup #1352 approved): one type «ترخيص مزاولة المهنة», required for
 // doctors; HR alone enters it (never their own); expiry date OPTIONAL — a date or «مش مكتوب عليه تاريخ انتهاء», one of the two;
 // alerts 30 d + 7 d, red when expired, nothing blocked; branch manager (scoped general_manager) sees only his branch's doctors.
 //   - board: who may open it, which doctors (doctor / both, not ended, scoped), counts, can_edit;
@@ -9,7 +9,7 @@
 //   - photo bucket rules; grants; second run refused; rollback refused with licences, exact otherwise (bell back to the layer below).
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
-const MIG = R('supabase/migrations/20261210800000_hr_doctor_licences.sql'), RB = R('supabase/rollbacks/20261210800000_hr_doctor_licences.rollback.sql');
+const MIG = R('supabase/migrations/20261210950000_hr_doctor_licences.sql'), RB = R('supabase/rollbacks/20261210950000_hr_doctor_licences.rollback.sql');
 const LIVE = R('tests/hr-doctor-licences-live-rollback.sql');
 assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), MIG.slice(MIG.indexOf('begin;\n') + 7, MIG.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
 assert.equal(LIVE.slice(LIVE.indexOf('-- >>> rollback >>>\n') + 20, LIVE.indexOf('\n-- <<< rollback <<<')).trim(), RB.slice(RB.indexOf('begin;\n') + 7, RB.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact rollback body');

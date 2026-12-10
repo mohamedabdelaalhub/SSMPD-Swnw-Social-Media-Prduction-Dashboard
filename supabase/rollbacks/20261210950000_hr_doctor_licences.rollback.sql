@@ -1,4 +1,4 @@
--- Rollback of 20261210800000_hr_doctor_licences.sql: the bell chain goes back to the layer below; the RPCs, helpers, storage policies
+-- Rollback of 20261210950000_hr_doctor_licences.sql: the bell chain goes back to the layer below; the RPCs, helpers, storage policies
 -- and both tables are dropped. Refused when a licence is already recorded (the rows would be lost) — export / confirm first.
 -- The «hr-licences» bucket is kept when it holds a file (Storage objects are not deleted from SQL); an empty bucket is removed.
 begin;

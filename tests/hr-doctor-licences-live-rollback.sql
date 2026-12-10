@@ -1,4 +1,4 @@
--- Live dry-run for 20261210800000_hr_doctor_licences.sql («تراخيص الأطباء», owner 2026-12-10, mockup #1352 approved). ONE transaction
+-- Live dry-run for 20261210950000_hr_doctor_licences.sql («تراخيص الأطباء», owner 2026-12-10, mockup #1352 approved). ONE transaction
 -- ending in ROLLBACK, run as postgres. The migration body and the rollback body are copied verbatim between the markers
 -- (tests/hr-doctor-licences-sql.cjs checks it). Nothing is uploaded and no real doctor's data is touched: the 2 doctors are temp files
 -- made inside the transaction («طبيب تجربة …»), every row is rolled back.

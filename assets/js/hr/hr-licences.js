@@ -1,4 +1,4 @@
-/* «تراخيص الأطباء» (owner 2026-12-10, mockup #1352 approved «نموذج التراخيص موافق عليه»; migration 20261210800000).
+/* «تراخيص الأطباء» (owner 2026-12-10, mockup #1352 approved «نموذج التراخيص موافق عليه»; migration 20261210950000).
    One type for now: «ترخيص مزاولة المهنة», required for doctors. HR alone enters it (the server decides: can_edit), never their own.
    The expiry date is OPTIONAL: a date copied from the real licence, or the box «الترخيص ده مش مكتوب عليه تاريخ انتهاء».
    Alerts: 30 days + 7 days before, red when expired — alerts only, nothing is blocked. The branch manager sees his branch's doctors.
