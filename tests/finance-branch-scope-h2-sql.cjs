@@ -58,9 +58,9 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
     create table clinic_finance.blind_count_settings(id boolean primary key, enabled boolean); insert into clinic_finance.blind_count_settings values (true, true);
     create table clinic_finance.tax_types(code text primary key, name text, liability_account text, active boolean default true); insert into clinic_finance.tax_types values ('salary_income','كسب العمل','2142',true);
     create table clinic_people.people(id uuid primary key, code text, full_name text, finance_subject text, branch_id uuid not null default '${SONO}');
-    create table clinic_people.tax_entries(person_id uuid, month date, tax_type text, amount numeric, taxable_base numeric, reference text);
-    create table clinic_people.insurance_enrollments(person_id uuid, insurance_type text, insurance_number text, employee_deduction numeric, center_share numeric, started_on date, stopped_on date);
-    create table clinic_finance.business_requests(id uuid primary key, kind text, status text, payload jsonb, review_note text, subject text, amount numeric);
+    create table clinic_people.tax_entries(person_id uuid not null, month date not null check (month = date_trunc('month', month)::date), tax_type text, amount numeric not null check (amount >= 0 and amount < 1e8), taxable_base numeric, reference text check (length(reference) <= 200));
+    create table clinic_people.insurance_enrollments(person_id uuid not null, insurance_type text not null check (insurance_type in ('social','medical')), insurance_number text check (length(insurance_number) <= 100), employee_deduction numeric check (employee_deduction >= 0 and employee_deduction < 1e8), center_share numeric check (center_share >= 0 and center_share < 1e8), started_on date not null, stopped_on date, status text not null default 'active' check (status in ('active','stopped')), check ((status = 'active' and stopped_on is null) or (status = 'stopped' and stopped_on is not null and stopped_on >= started_on)));
+    create table clinic_finance.business_requests(id uuid primary key, kind text not null check (kind in ('employment','payroll','salary_payment','advance','asset','depreciation','tax','tax_payment','statutory_payment')), status text check (status in ('pending','approved','rejected')), payload jsonb, review_note text, subject text, amount numeric check (amount >= 0));
     create table clinic_finance.tax_payments(id uuid primary key, request_id uuid, month date, tax_type text, amount numeric, reference text, note text, created_at timestamptz default now());
     create table clinic_finance.insurance_payments(id uuid primary key, request_id uuid, month date, amount numeric, reference text, note text, created_at timestamptz default now());
     create table clinic_finance.month_end_parties(key text primary key, name text, sort int, percent numeric, direction text);
@@ -113,7 +113,7 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
     insert into clinic_finance.requests values ('${U(32)}','${SONO}'),('${U(42)}','${ZM}');
     insert into clinic_people.people values ('${U(61)}','EMP-1','موظف سونو','EMP-1');
     insert into clinic_people.tax_entries values ('${U(61)}', ${m}, 'salary_income', 700, 7000, 'T-1');
-    insert into clinic_people.insurance_enrollments values ('${U(61)}', 'اجتماعي', 'INS-1', 300, 600, ${m} - 60, null);
+    insert into clinic_people.insurance_enrollments values ('${U(61)}', 'social', 'INS-1', 300, 600, ${m} - 60, null);
     insert into clinic_finance.business_requests values ('${U(72)}','payroll','approved', jsonb_build_object('month', ${m}::text, 'tax', 700, 'insurance', 300), null, 'EMP-1', 9000),
       ('${U(73)}','employment','approved','{}', null, 'EMP-1', 9000), ('${U(74)}','asset','approved','{}', null, 'جهاز', 1000);
     insert into clinic_finance.entries values ('${U(91)}','${SONO}'); insert into clinic_finance.lines values ('${U(91)}','2142',0,700),('${U(91)}','2143',0,900);
@@ -161,7 +161,7 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
   // a Zamzam employee
   await db.exec(`insert into clinic_people.people values ('${U(62)}','EMP-2','موظف زمزم','EMP-Z','${ZM}');
     insert into clinic_people.tax_entries values ('${U(62)}', ${m}, 'salary_income', 400, 4000, 'T-Z');
-    insert into clinic_people.insurance_enrollments values ('${U(62)}', 'اجتماعي', 'INS-Z', 150, 250, ${m} - 30, null);
+    insert into clinic_people.insurance_enrollments values ('${U(62)}', 'social', 'INS-Z', 150, 250, ${m} - 30, null);
     insert into clinic_finance.business_requests values ('${U(75)}','payroll','approved', jsonb_build_object('month', ${m}::text, 'tax', 400, 'insurance', 150), null, 'EMP-Z', 5000),
       ('${U(76)}','employment','approved','{}', null, 'EMP-Z', 5000);
     insert into clinic_finance.entries values ('${U(92)}','${ZM}'); insert into clinic_finance.lines values ('${U(92)}','2142',0,400),('${U(92)}','2143',0,150);`);

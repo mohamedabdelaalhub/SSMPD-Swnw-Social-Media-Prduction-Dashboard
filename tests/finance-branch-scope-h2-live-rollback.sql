@@ -272,7 +272,7 @@ begin
     values (pid, 'TEST-ZM-EMP', 'موظف زمزم اختبار مؤقت', 'TEST-ZM-SUBJ', zm, sa);
   insert into clinic_people.tax_entries(person_id, month, tax_type, amount, taxable_base, reference, created_by) values (pid, m, 'salary_income', 400, 4000, 'TEST-ZM-TAX', sa);
   insert into clinic_people.insurance_enrollments(person_id, insurance_type, insurance_number, employee_deduction, center_share, started_on, created_by)
-    values (pid, 'اجتماعي', 'TEST-ZM-INS', 150, 250, m - 30, sa);
+    values (pid, 'social', 'TEST-ZM-INS', 150, 250, m - 30, sa);
   insert into clinic_finance.business_requests(id, kind, subject, reference, amount, payload, created_by, token, status)
     values (gen_random_uuid(), 'payroll', 'TEST-ZM-SUBJ', 'TEST-ZM-PAY', 5000, jsonb_build_object('month', m::text, 'tax', 400, 'insurance', 150), sa, gen_random_uuid(), 'approved'),
            (gen_random_uuid(), 'employment', 'TEST-ZM-SUBJ', 'TEST-ZM-EMPL', 5000, '{}'::jsonb, sa, gen_random_uuid(), 'approved');
