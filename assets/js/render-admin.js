@@ -165,6 +165,7 @@
       html += '<div class="section" id="admin-legal-docs"></div>';
       if (window.SSMPDRenderReports && window.SSMPDRoles && typeof window.SSMPDRoles.hasRole === 'function' && window.SSMPDRoles.hasRole(window.SSMPDAuth.currentAdmin, 'super_admin')) html += '<div class="section" id="admin-report-access"></div>';if (window.SSMPDRenderReports && window.SSMPDRenderReports.mountTargets && window.SSMPDRoles && typeof window.SSMPDRoles.hasRole === 'function' && window.SSMPDRoles.hasRole(window.SSMPDAuth.currentAdmin, 'super_admin')) html += '<div class="section" id="admin-report-targets"></div>';
       container.innerHTML = html;
+      if(window.SSMPDAdminUsersBranches)window.SSMPDAdminUsersBranches.mount(container);
       if(window.SSMPDDesignBudget)window.SSMPDDesignBudget.mount(container.querySelector('#admin-design-budget'));
       if(window.SSMPDClaudeControls)window.SSMPDClaudeControls.mount(container.querySelector('#admin-claude-controls'));
       renderBrandLogos(container.querySelector('#brand-logo-settings'));
