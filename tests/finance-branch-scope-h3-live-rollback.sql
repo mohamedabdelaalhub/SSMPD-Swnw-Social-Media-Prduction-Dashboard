@@ -413,7 +413,7 @@ begin
   -- the same columns clinic_finance.post() writes (every other column has its default); branch set explicitly (no stamp under replica)
   set local session_replication_role = replica;
   insert into clinic_finance.entries(id, source, source_id, description, shift_id, created_by, branch_id)
-    values (eid, 'payroll_insurance', null, 'TEST-H3-SEED', null, (select fp.admin_id from fd_people fp where fp.label = 'sa'), public.default_branch_id());
+    values (eid, 'payroll_insurance', eid, 'TEST-H3-SEED', null, (select fp.admin_id from fd_people fp where fp.label = 'sa'), public.default_branch_id());
   insert into clinic_finance.lines(entry_id, account, debit, credit, branch_id)
     values (eid, '2143', 0, 100, public.default_branch_id()), (eid, '3199', 100, 0, public.default_branch_id());
   set local session_replication_role = origin;
