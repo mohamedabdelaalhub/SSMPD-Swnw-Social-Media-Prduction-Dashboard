@@ -160,6 +160,9 @@
     }
   }
   d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.list) { state.list = null; state.q = ''; paint(); } });
+  /* owner 2026-12-10 «ليه اشعارات الحجوزات في سونو بتظهر في زمزم»: the feed is per branch on the server (20261210470000) — another branch picked
+     in the top bar → reload at once so no other branch's booking stays on screen */
+  w.addEventListener('ssmpd:branch-change', function () { if (!state.me) return; state.bookings = []; paint(); state.busy = false; load(); });
   w.setInterval(check, 3000);
   state.timer = w.setInterval(function () { if (d.visibilityState !== 'hidden') load(); }, 90000);
   check();
