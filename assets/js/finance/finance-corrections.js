@@ -169,9 +169,16 @@
         else h += '<label class="cr-l">طريقة الدفع الصح<select class="cr-in" data-cr-method>' + opt(METHOD) + '</select></label><label class="cr-l">رقم العملية (فيزا / تحويل)<input type="text" class="cr-in" data-cr-ref maxlength="60"></label>';
       } else if (k === 'source_fix') {
         h += '<p class="cr-note">المصدر دلوقتي: <b>' + esc(c.source_label || c.source || '') + '</b></p>' + (c.source_pending ? '<p class="cr-warn">فيه تصحيح مصدر مستني الاعتماد على الزيارة دي.</p>' : '') +
-          '<label class="cr-l">المصدر الصح<select class="cr-in" data-cr-source>' + opt(SOURCES.filter(function (s) { return s[0] !== c.source; })) + '</select></label>';
+          /* owner 2026-12-10 (mig 20261210900000): «تحويل من دكتور» stays in the list even when it is the current source — the fix may only set
+             «الدكتور صاحب الحالة» (a center doctor whose own case it is → her contract's own-patient rate) */
+          '<label class="cr-l">المصدر الصح<select class="cr-in" data-cr-source>' + opt(SOURCES.filter(function (s) { return s[0] !== c.source || s[0] === 'doctor_referral'; })) + '</select></label>' +
+          '<label class="cr-l" data-cr-case-box hidden>الدكتور صاحب الحالة <em>(إجباري)</em><select class="cr-in" data-cr-case data-searchable aria-label="الدكتور صاحب الحالة"><option value="">اختار الدكتور</option>' +
+          opt((c.case_doctors || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>';
       } else h += '<p class="cr-note">اختار نوع التعديل اللي يصلّح البلاغ ده، أو «مفيش غلطة» من القايمة.</p>';
       fields.innerHTML = h;
+      var srcSel = fields.querySelector('[data-cr-source]'), caseBox = fields.querySelector('[data-cr-case-box]');
+      if (srcSel && caseBox) { var syncCase = function () { caseBox.hidden = srcSel.value !== 'doctor_referral'; }; srcSel.addEventListener('change', syncCase); syncCase();
+        var cs = caseBox.querySelector('[data-cr-case]'); if (c.case_provider_id && cs) cs.value = c.case_provider_id; }
       fields.querySelectorAll('select,input').forEach(function (el) { el.oninput = el.onchange = refresh; });
       if (w.SSMPDSelectSearch && w.SSMPDSelectSearch.scan) try { w.SSMPDSelectSearch.scan(fields); } catch (_) {}
       refresh();
@@ -187,6 +194,7 @@
       var mth = fields.querySelector('[data-cr-method]'); if (mth) p.method = mth.value;
       var ref = fields.querySelector('[data-cr-ref]'); if (ref) p.reference = String(ref.value || '').trim();
       var so = fields.querySelector('[data-cr-source]'); if (so) p.source = so.value;
+      var cd = fields.querySelector('[data-cr-case]'); if (so && so.value === 'doctor_referral' && cd && cd.value) p.case_provider_id = cd.value;
       var se = W.body.querySelector('[name=cr-settle]:checked'); if (se) p.settle = se.value;
       return p;
     }
