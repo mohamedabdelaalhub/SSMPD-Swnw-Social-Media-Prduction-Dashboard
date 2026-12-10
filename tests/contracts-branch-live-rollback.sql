@@ -169,9 +169,14 @@ begin
   if j is null then
     insert into cb_res(step, ok, detail) values ('fixture: no entity to copy — skipped', true, '');
   else
-    for u in select distinct a.attname, format_type(a.atttypid, a.atttypmod) typ from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
-              where i.indrelid = 'public.contracting_entities'::regclass and i.indisunique and a.attname not in ('id') loop
-      j := j || jsonb_build_object(u.attname, case when u.typ = 'uuid' then to_jsonb(gen_random_uuid()) when u.typ in ('text', 'character varying') then to_jsonb('b2-' || md5(random()::text)) else 'null'::jsonb end);
+    -- every column in a UNIQUE index — plain or expression (e.g. lower(name)) — gets a fresh value; the name always does
+    for u in select a.attname, format_type(a.atttypid, a.atttypmod) typ from pg_attribute a
+              where a.attrelid = 'public.contracting_entities'::regclass and a.attnum > 0 and not a.attisdropped and a.attname <> 'id'
+                and (a.attname = 'name' or exists (select 1 from pg_index i where i.indrelid = a.attrelid and i.indisunique
+                       and (a.attnum = any(i.indkey) or pg_get_indexdef(i.indexrelid) ~ ('\m' || a.attname || '\M')))) loop
+      j := j || jsonb_build_object(u.attname, case when u.typ = 'uuid' then to_jsonb(gen_random_uuid())
+                                                   when u.typ in ('text', 'character varying') then to_jsonb('zz-branch-test-' || gen_random_uuid())
+                                                   else 'null'::jsonb end);
     end loop;
     select string_agg(quote_ident(a.attname), ', ' order by a.attnum) into cols from pg_attribute a
      where a.attrelid = 'public.contracting_entities'::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.attidentity = '';
@@ -221,11 +226,16 @@ begin
   begin
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec.user_id, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', rec.user_id::text, true); perform set_config('role', 'authenticated', true);
-    execute format('insert into public.contracting_entities(id, branch_id) values (%L, %L)', gen_random_uuid(), zm);
+    if j is null then
+      execute format('insert into public.contracting_entities(id, branch_id) values (%L, %L)', gen_random_uuid(), zm);
+    else
+      execute format('insert into public.contracting_entities(%s) select %s from jsonb_populate_record(null::public.contracting_entities, $1)', cols, cols)
+        using j || jsonb_build_object('id', gen_random_uuid(), 'name', 'zz-branch-test-' || gen_random_uuid(), 'partner_code', 'zz-' || gen_random_uuid(), 'partner_slug', 'zz-' || gen_random_uuid());
+    end if;
     err := 'inserted';
     perform set_config('role', 'postgres', true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   exception when others then err := sqlstate; end;
-  insert into cb_res(step, ok, detail) values ('reception cannot create a Zamzam entity', err <> 'inserted', err);
+  insert into cb_res(step, ok, detail) values ('reception cannot create a Zamzam entity (42501 = branch rule / RLS)', err = '42501', err);
 end $f$;
 select n, step, ok, left(detail, 200) detail from cb_res
 union all select 999, 'all checks', bool_and(ok), count(*) || ' checks' from cb_res
