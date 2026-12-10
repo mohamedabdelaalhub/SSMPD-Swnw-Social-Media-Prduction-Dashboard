@@ -2,9 +2,9 @@
 -- ending in ROLLBACK, run as postgres. The migration body and the rollback body are copied verbatim between the markers
 -- (tests/hr-doctor-licences-sql.cjs checks it). Nothing is uploaded and no real doctor's data is touched: the 2 doctors are temp files
 -- made inside the transaction («طبيب تجربة …»), every row is rolled back.
--- Real accounts: the first super_admin (no «Admin Test»); three plain logins (docs/LIVE-TESTS.md plain pick, role reception /
--- customer_service, no privileged extra role, no HR file) made inside the transaction: «HR» (has_hr_access), «branch manager Zamzam»
--- (role general_manager + admin_branches = Zamzam only) and «the doctor» (the Sono temp doctor's login).
+-- Accounts: the real first super_admin (no «Admin Test»); 4 THROW-AWAY logins created inside the transaction (auth.users + admins,
+-- «…-dryrun-…@invalid.test»): «HR» (reception + has_hr_access), «branch manager Zamzam» (general_manager + admin_branches = Zamzam),
+-- «the doctor» (reception, linked to the Sono temp doctor) and «plain» (reception) — all rolled back.
 -- Expected (final SELECT, every ok = true, then all_ok = true):
 --   A. board: owner sees both temp doctors (missing) and can_edit; HR can_edit; the Zamzam manager sees the Zamzam doctor only, can_edit
 --      false; the doctor login and anon are refused; anon has no EXECUTE;
@@ -22,25 +22,28 @@ create temp table lc_people(label text, admin_id uuid, user_id uuid) on commit d
 create temp table lc_r(n serial, r text) on commit drop;
 create temp table lc_ids(label text primary key, id uuid) on commit drop;
 do $p$
-declare rec record; i int := 0; owner_id uuid;
+declare k text; u uuid; a uuid; owner_id uuid;
 begin
   insert into lc_people select 'sa', xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'super_admin' and coalesce(xa.name, '') <> 'Admin Test' order by xa.created_at, xa.id limit 1;
-  for rec in select xr_a.id, xr_a.user_id from public.admins xr_a
-     where xr_a.active and xr_a.role in ('reception', 'customer_service') and xr_a.user_id is not null and not xr_a.has_hr_access
-       and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
-                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-       and not exists (select 1 from clinic_people.people xp where xp.admin_id = xr_a.id)
-     order by xr_a.created_at, xr_a.id limit 4 loop
-    i := i + 1; insert into lc_people values (case i when 1 then 'hr' when 2 then 'gmz' when 3 then 'doc' else 'plain' end, rec.id, rec.user_id);
-  end loop;
-  if (select count(*) from lc_people) <> 5 then raise exception 'missing a test account (need the owner + 4 plain logins without an HR file)'; end if;
+  if not exists (select 1 from lc_people where label = 'sa') then raise exception 'no super_admin login to test with'; end if;
   if not exists (select 1 from clinic_finance.branch_list where id = 'b0000000-0000-4000-8000-000000000002' and active) then raise exception 'Zamzam branch not active'; end if;
+  -- 4 throw-away logins made inside this transaction (auth user + admins row), never depending on how many real logins exist
+  foreach k in array array['hr', 'gmz', 'doc', 'plain'] loop
+    u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at)
+      values (u, 'authenticated', 'authenticated', 'lic-' || k || '-dryrun-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(user_id, email, name, role, active)
+      values (u, 'lic-' || k || '-dryrun-' || left(u::text, 8) || '@invalid.test', 'تجربة تراخيص ' || k || ' (rollback)',
+              case k when 'gmz' then 'general_manager' else 'reception' end, true)
+      returning id into a;
+    insert into lc_people values (k, a, u);
+  end loop;
   set local session_replication_role = replica;
   update public.admins set has_hr_access = true where id = (select admin_id from lc_people where label = 'hr');
-  update public.admins set role = 'general_manager' where id = (select admin_id from lc_people where label = 'gmz');
   set local session_replication_role = origin;
   delete from public.admin_branches where admin_id = (select admin_id from lc_people where label = 'gmz');
   insert into public.admin_branches(admin_id, branch_id) values ((select admin_id from lc_people where label = 'gmz'), 'b0000000-0000-4000-8000-000000000002');
+  if not (select has_hr_access from public.admins where id = (select admin_id from lc_people where label = 'hr')) then raise exception 'temp HR login has no has_hr_access'; end if;
   select admin_id into owner_id from lc_people where label = 'sa';
   insert into clinic_people.people(admin_id, full_name, kind, department, branch_id, created_by)
   values ((select admin_id from lc_people where label = 'doc'), 'طبيب تجربة سونو', 'doctor', 'الباطنة', public.default_branch_id(), owner_id);

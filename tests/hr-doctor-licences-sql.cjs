@@ -188,11 +188,12 @@ const IMG = (p, n) => p + '/' + U(900 + n) + '.jpg';
 
   // the live dry-run file itself, on a fresh database shaped like live (sign-in by JWT sub → admins.user_id)
   const lv = new PGlite();
-  await lv.exec(`create role authenticated; create role anon; create schema clinic_finance; create schema clinic_people; create schema storage;
-    create table public.admins(id uuid primary key, user_id uuid, email text, role text, name text, active boolean default true, has_hr_access boolean default false, created_at timestamptz default now());
+  await lv.exec(`create role authenticated; create role anon; create schema clinic_finance; create schema clinic_people; create schema storage; create schema auth;
+    create table auth.users(id uuid primary key, aud text, role text, email text, created_at timestamptz, updated_at timestamptz);
+    create table public.admins(id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id), email text, role text, name text, active boolean default true, has_hr_access boolean default false, created_at timestamptz default now());
     create table public.admin_extra_roles(admin_id uuid, role text);
-    insert into public.admins(id, user_id, role, name, created_at) values ('${SA}','${U(101)}','super_admin','مالك','2026-01-01'),('${U(11)}','${U(111)}','reception','ر1','2026-01-02'),
-      ('${U(12)}','${U(112)}','reception','ر2','2026-01-03'),('${U(13)}','${U(113)}','customer_service','ر3','2026-01-04'),('${U(14)}','${U(114)}','reception','ر4','2026-01-05');
+    insert into auth.users(id) values ('${U(101)}');
+    insert into public.admins(id, user_id, role, name, created_at) values ('${SA}','${U(101)}','super_admin','مالك','2026-01-01');
     create function public.my_admin_id() returns uuid language sql stable as $$ select id from public.admins where user_id = nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create function public.has_role(r text) returns boolean language sql stable as $$ select exists (select 1 from public.admins where id = public.my_admin_id() and role = r) $$;
     create table public.inventory_branches(id uuid primary key, name text, active boolean default true);
