@@ -17,6 +17,8 @@ begin;
 create temp table fd_res(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table fd_people(label text, admin_id uuid, user_id uuid) on commit drop;
 create temp table fd_tmp(k text primary key, id uuid) on commit drop;
+-- each call runs in its OWN statement (fd_r) and is checked in the next one, so the check sees what the call changed
+create temp table fd_r(n serial, r text) on commit drop;
 do $p$
 declare rec_admin uuid; rec_uid uuid; acc_admin uuid; acc_uid uuid;
 begin
@@ -188,49 +190,63 @@ select 'A every other column byte-identical, no people trigger ran', b.m = a.m a
 insert into fd_res(step, ok, detail)
 select 'A every person on Sono', count(*) filter (where branch_id is distinct from public.default_branch_id()) = 0, count(*)::text from clinic_people.people;
 -- B
+insert into fd_r(r) select pg_temp.fd_try('hr', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع سونو', (select admin_id from fd_people where label = 'hr'))$q$);
 insert into fd_res(step, ok, detail) select 'B HR manager new person → Sono', r = 'OK' and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع سونو') = public.default_branch_id(), r
-  from (select pg_temp.fd_try('hr', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع سونو', (select admin_id from fd_people where label = 'hr'))$q$) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('hr', $q$insert into clinic_people.people(full_name, created_by, branch_id) values ('اختبار مؤقت فرع ممنوع', (select admin_id from fd_people where label = 'hr'), 'b0000000-0000-4000-8000-000000000002')$q$);
 insert into fd_res(step, ok, detail) select 'B Sono-only HR manager into Zamzam refused', r like 'ERR 42501%ليس لديك صلاحية على هذا الفرع%', r
-  from (select pg_temp.fd_try('hr', $q$insert into clinic_people.people(full_name, created_by, branch_id) values ('اختبار مؤقت فرع ممنوع', (select admin_id from fd_people where label = 'hr'), 'b0000000-0000-4000-8000-000000000002')$q$) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 update public.admin_branches set branch_id = 'b0000000-0000-4000-8000-000000000002' where admin_id = (select admin_id from fd_people where label = 'hr');
+insert into fd_r(r) select pg_temp.fd_try('hr', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع زمزم', (select admin_id from fd_people where label = 'hr'))$q$);
 insert into fd_res(step, ok, detail) select 'B Zamzam-only HR manager new person → Zamzam', r = 'OK' and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع زمزم') = 'b0000000-0000-4000-8000-000000000002'::uuid, r
-  from (select pg_temp.fd_try('hr', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع زمزم', (select admin_id from fd_people where label = 'hr'))$q$) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('hr', $q$select public.hr_save_employee(jsonb_build_object('full_name', 'اختبار مؤقت فرع حفظ زمزم', 'kind', 'employee', 'department', 'اختبار'), 'none')$q$);
 insert into fd_res(step, ok, detail) select 'B hr_save_employee (create, Zamzam-only HR manager) → Zamzam', r like '{%' and (select p.branch_id from clinic_people.people p where p.id = (r::jsonb->>'person_id')::uuid) = 'b0000000-0000-4000-8000-000000000002'::uuid, r
-  from (select pg_temp.fd_try('hr', $q$select public.hr_save_employee(jsonb_build_object('full_name', 'اختبار مؤقت فرع حفظ زمزم', 'kind', 'employee', 'department', 'اختبار'), 'none')$q$) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 update public.admin_branches set branch_id = public.default_branch_id() where admin_id = (select admin_id from fd_people where label = 'hr');
+insert into fd_r(r) select pg_temp.fd_try('hr', $q$select public.hr_save_employee(jsonb_build_object('full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار'), 'none')$q$);
 insert into fd_res(step, ok, detail) select 'B hr_save_employee (create, Sono HR manager) → Sono, insert + update in one call not blocked', r like '{%' and (select p.branch_id from clinic_people.people p where p.id = (r::jsonb->>'person_id')::uuid) = public.default_branch_id()
     and (select p.department from clinic_people.people p where p.id = (r::jsonb->>'person_id')::uuid) = 'اختبار', r
-  from (select pg_temp.fd_try('hr', $q$select public.hr_save_employee(jsonb_build_object('full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار'), 'none')$q$) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 insert into fd_tmp select 'saved', p.id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع حفظ سونو';
 -- the person every C / D / E step works on: the Sono file made by the REAL hr_save_employee above (fails loudly if it is missing)
 insert into fd_tmp select 'p', p.id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع حفظ سونو';
 insert into fd_res(step, ok, detail) select 'B the temp Sono file exists for the next steps', exists (select 1 from fd_tmp where k = 'p' and id is not null), null;
-insert into fd_res(step, ok, detail) select 'B hr_save_employee (edit an existing file) works, branch unchanged', r like '{%' and (select p.job_title from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = 'اختبار تعديل'
+insert into fd_r(r) select pg_temp.fd_try('hr', format($q$select public.hr_save_employee(jsonb_build_object('id', %L, 'revision', %s, 'full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار تعديل'), 'none')$q$,
+      (select id from fd_tmp where k = 'saved'), (select p.revision from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved'))));
+insert into fd_res(step, ok, detail) select 'B hr_save_employee (edit an existing file) works, branch unchanged', r like '{%' and (select p.department from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = 'اختبار تعديل'
     and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = public.default_branch_id(), r
-  from (select pg_temp.fd_try('hr', format($q$select public.hr_save_employee(jsonb_build_object('id', %L, 'revision', %s, 'full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار', 'job_title', 'اختبار تعديل'), 'none')$q$,
-      (select id from fd_tmp where k = 'saved'), (select p.revision from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('none', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع خدمة', (select admin_id from fd_people where label = 'hr'))$q$);
 insert into fd_res(step, ok, detail) select 'B a creator with no admin_branches row and no signed-in person → Sono without error',
-  pg_temp.fd_try('none', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع خدمة', (select admin_id from fd_people where label = 'hr'))$q$) = 'OK'
+  (select fd_r.r from fd_r order by fd_r.n desc limit 1) = 'OK'
   and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع خدمة') = public.default_branch_id(), null;
 -- C
+insert into fd_r(r) select pg_temp.fd_try('sa', format($q$with u as (update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'C plain UPDATE of branch_id refused (super_admin)', r like 'ERR 42501%نقل لفرع تاني%', r
-  from (select pg_temp.fd_try('sa', format($q$with u as (update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('none', format($q$with u as (update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'C plain UPDATE of branch_id refused (no signed-in person)', r like 'ERR 42501%نقل لفرع تاني%', r
-  from (select pg_temp.fd_try('none', format($q$with u as (update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('hr', format($q$with u as (update clinic_people.people set status = 'ended', end_date = current_date where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'saved')));
 insert into fd_res(step, ok, detail) select 'C offboarding-style update (status / end_date) still works (1 row)', r = '{"rows": 1}', r
-  from (select pg_temp.fd_try('hr', format($q$with u as (update clinic_people.people set status = 'ended', end_date = current_date where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'saved'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('none', format($q$with u as (update clinic_people.people set notes = 'اختبار مؤقت' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'C other columns still update (1 row)', r = '{"rows": 1}', r
-  from (select pg_temp.fd_try('none', format($q$with u as (update clinic_people.people set notes = 'اختبار مؤقت' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 -- D
 insert into fd_res(step, ok, detail)
 select 'D ' || l || ' move refused', r like 'ERR 42501%للملاك والمدير المالي ومدير الموارد البشرية بس%', r
   from unnest(array['gm','accountant']) l, lateral (select pg_temp.fd_try(l, format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', 'اختبار مؤقت')$q$, (select id from fd_tmp where k = 'p'))) r) x;
+insert into fd_r(r) select pg_temp.fd_try('hr', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', 'اختبار مؤقت')$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'D Sono-only HR manager move to Zamzam refused', r like 'ERR 42501%ليس لديك صلاحية على هذا الفرع%', r
-  from (select pg_temp.fd_try('hr', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', 'اختبار مؤقت')$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('fm', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', '')$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'D no reason refused', r like 'ERR %اكتب سبب النقل%', r
-  from (select pg_temp.fd_try('fm', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', '')$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('fm', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', 'اختبار مؤقت نقل')$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'D FM moves the temp person Sono → Zamzam', r like '{%' and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'p')) = 'b0000000-0000-4000-8000-000000000002'::uuid, r
-  from (select pg_temp.fd_try('fm', format($q$select public.hr_set_employee_branch(%L, 'b0000000-0000-4000-8000-000000000002', 'اختبار مؤقت نقل')$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 insert into fd_res(step, ok, detail) select 'D the move is logged (who / from / to / reason)',
   exists (select 1 from clinic_people.people_branch_log l where l.person_id = (select id from fd_tmp where k = 'p') and l.changed_by = (select admin_id from fd_people where label = 'fm')
             and l.from_branch = public.default_branch_id() and l.to_branch = 'b0000000-0000-4000-8000-000000000002'::uuid and l.reason = 'اختبار مؤقت نقل'), null;
@@ -240,16 +256,19 @@ insert into fd_res(step, ok, detail) select 'D grants: anon no EXECUTE, authenti
   and has_function_privilege('authenticated', 'public.hr_set_employee_branch(uuid,uuid,text)', 'execute') and has_function_privilege('authenticated', 'public.hr_employee_branch(uuid)', 'execute')
   and not has_table_privilege('authenticated', 'clinic_people.people_branch_log', 'select'), null;
 -- E
+insert into fd_r(r) select pg_temp.fd_try('sa', format($q$select public.hr_employee_branch(%L)$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'E SA reads the branch, the log and can_move', r like '{%' and (r::jsonb->>'branch_id') = 'b0000000-0000-4000-8000-000000000002'
     and jsonb_array_length(r::jsonb->'log') = 1 and (r::jsonb->>'can_move')::boolean and jsonb_array_length(r::jsonb->'branches') >= 2, left(r, 300)
-  from (select pg_temp.fd_try('sa', format($q$select public.hr_employee_branch(%L)$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
+insert into fd_r(r) select pg_temp.fd_try('accountant', format($q$select public.hr_employee_branch(%L)$q$, (select id from fd_tmp where k = 'p')));
 insert into fd_res(step, ok, detail) select 'E accountant refused', r like 'ERR 42501%الموظف غير موجود%', r
-  from (select pg_temp.fd_try('accountant', format($q$select public.hr_employee_branch(%L)$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 -- F
-insert into fd_res(step, ok, detail) select 'F rollback refuses after a move', r like 'ERR %اتنقلوا لفرع تاني%' and exists (select 1 from clinic_people.people_branch_log), r
-  from (select pg_temp.fd_try('none', $q$do $r$ begin
+insert into fd_r(r) select pg_temp.fd_try('none', $q$do $r$ begin
     if exists (select 1 from clinic_people.people where branch_id is distinct from public.default_branch_id()) or exists (select 1 from clinic_people.people_branch_log)
-      then raise exception 'فيه موظفين اتنقلوا لفرع تاني — الرجوع هيضيّع النقل ده، راجع المالك الأول'; end if; end $r$$q$) r) x;
+      then raise exception 'فيه موظفين اتنقلوا لفرع تاني — الرجوع هيضيّع النقل ده، راجع المالك الأول'; end if; end $r$$q$);
+insert into fd_res(step, ok, detail) select 'F rollback refuses after a move', r like 'ERR %اتنقلوا لفرع تاني%' and exists (select 1 from clinic_people.people_branch_log), r
+  from (select fd_r.r from fd_r order by fd_r.n desc limit 1) x;
 set local session_replication_role = replica;
 delete from clinic_people.people where full_name like 'اختبار مؤقت فرع%';
 set local session_replication_role = origin;
