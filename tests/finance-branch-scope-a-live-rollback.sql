@@ -304,8 +304,9 @@ begin
     values (rq, 'expense', 10, 'اختبار مؤقت زمزم', 'TEST-ZM', '{}'::jsonb, x, gen_random_uuid(), ms, 'pending', zm);
   insert into clinic_finance.treasury_transfers(id, from_shift, to_register, amount, reference, reason, status, created_by, branch_id)
     values (tr, cs, m, 10, 'TEST-ZM-' || tr::text, 'اختبار مؤقت', 'pending', x, zm);
+  -- live check main_custody_log_check: from_admin <> to_admin
   insert into clinic_finance.main_custody_log(id, register_id, from_admin, to_admin, closed_shift, new_shift, counted, expected, reason)
-    values (cl, m, x, x, ss, ms, 0, 0, 'other');
+    values (cl, m, x, sa, ss, ms, 0, 0, 'other');
   insert into clinic_finance.cash_cases(id, shift_id, difference) values (cc, ss, -5);
   -- patient-linked money (owner 2026-12-10: the patient archive is per branch): a Zamzam invoice + its payment, with a patient name
   insert into clinic_finance.invoices(id, reference, patient_ref, description, amount, created_by, token, branch_id)

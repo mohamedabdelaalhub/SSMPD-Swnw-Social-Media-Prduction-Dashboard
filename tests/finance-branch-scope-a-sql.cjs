@@ -1,6 +1,7 @@
 // ci:fast
 // 20261210150000 «فصل الفروع في الحسابات — PR A» (PGlite) on the LIVE bodies of the 8 functions it patches (read 2026-12-10 through the
-// mailbox, tests/fixtures/finance-branch-scope-a-functions-live.sql). Owner 2026-12-10: «عايز فصل تام بين الفروع وموظفي فرع مايشوفوش
+// mailbox, tests/fixtures/finance-branch-scope-a-functions-live.sql). The temp tables carry the live check constraints the live dry-run's
+// temp rows must pass (main_custody_log from <> to, cash_cases difference / status) — the first live run stopped on from = to. Owner 2026-12-10: «عايز فصل تام بين الفروع وموظفي فرع مايشوفوش
 // تفاصيل الفرع التاني» / «عايز الفصل يبقي آمن تماما».
 //   1) Sono only (today's live data): every output (snapshot, overview, open drawers, custody, count status) is BYTE-IDENTICAL before and
 //      after the migration for a Sono accountant, the FM, a super_admin on «all» and on Sono, and reception.
@@ -58,8 +59,8 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
     create table clinic_finance.audit(id bigserial primary key, actor uuid, action text, entity_id uuid, detail jsonb, created_at timestamptz default now());
     create table clinic_finance.periods(closed_through date);
     create table clinic_finance.blind_count_settings(id boolean primary key, enabled boolean); insert into clinic_finance.blind_count_settings values (true, true);
-    create table clinic_finance.main_custody_log(id uuid primary key default gen_random_uuid(), register_id uuid, from_admin uuid, to_admin uuid, counted numeric, expected numeric, reason text, note text, created_at timestamptz default now(), seen_at timestamptz);
-    create table clinic_finance.cash_cases(id uuid primary key, shift_id uuid, difference numeric, status text default 'open');
+    create table clinic_finance.main_custody_log(id uuid primary key default gen_random_uuid(), register_id uuid not null, from_admin uuid not null, to_admin uuid not null, counted numeric, expected numeric, reason text not null check (reason in ('vacation','absent','return','other')), note text, created_at timestamptz default now(), seen_at timestamptz, check (from_admin <> to_admin));
+    create table clinic_finance.cash_cases(id uuid primary key, shift_id uuid not null unique, difference numeric not null check (difference <> 0), status text not null default 'recorded' check (status in ('recorded','reviewed','responsibility','decided')));
     create table clinic_finance.count_attempts(id uuid primary key default gen_random_uuid(), shift_id uuid, counted numeric, counts jsonb, matched boolean, created_by uuid, created_at timestamptz default now());
     create table clinic_finance.count_check_settings(id boolean primary key, enabled boolean, updated_at timestamptz, updated_by uuid); insert into clinic_finance.count_check_settings values (true, true, now(), null);
     create table clinic_finance.doctor_payouts(gross numeric, withheld numeric, created_at timestamptz default now(), status text, shift_id uuid);
@@ -110,7 +111,7 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
     insert into clinic_finance.lines values ('${U(34)}','0102010201',200,0),('${U(34)}','0501',0,200);
     insert into clinic_finance.treasury_transfers values ('${U(35)}','${SSH_COL}','${SMAIN}',null,100,'H-S1','pending',null,'${REC}',now(),'${SONO}');
     insert into clinic_finance.main_custody_log(register_id, from_admin, to_admin, counted, expected, reason) values ('${SMAIN}','${FM}','${SA}',100,100,'vacation');
-    insert into clinic_finance.cash_cases values ('${U(36)}','${SSH_SUB}',-10,'open');
+    insert into clinic_finance.cash_cases values ('${U(36)}','${SSH_SUB}',-10,'recorded');
     insert into clinic_finance.count_attempts(shift_id, counted, matched, created_by) values ('${SSH_SUB}',90,false,'${REC}');
     insert into clinic_finance.audit(actor, action, entity_id) values ('${ACC}','shift_submitted','${SSH_SUB}');
     insert into clinic_reception.shifts values ('${U(37)}','${SSH_COL}');
@@ -150,7 +151,7 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
     insert into clinic_finance.lines values ('${U(44)}','0102010204',500,0),('${U(44)}','0501',0,500);
     insert into clinic_finance.treasury_transfers values ('${U(45)}','${ZSH_COL}','${ZMAIN}',null,400,'H-Z1','pending',null,'${ZREC}',now(),'${ZM}');
     insert into clinic_finance.main_custody_log(register_id, from_admin, to_admin, counted, expected, reason) values ('${ZMAIN}','${SA}','${FM}',400,400,'return');
-    insert into clinic_finance.cash_cases values ('${U(46)}','${ZSH_SUB}',-30,'open');
+    insert into clinic_finance.cash_cases values ('${U(46)}','${ZSH_SUB}',-30,'recorded');
     insert into clinic_finance.count_attempts(shift_id, counted, matched, created_by) values ('${ZSH_SUB}',70,false,'${ZREC}');
     insert into clinic_finance.audit(actor, action, entity_id) values ('${SA}','shift_submitted','${ZSH_SUB}');
     insert into clinic_finance.doctor_payouts values (80, 0, now(), 'pending', '${ZSH_MAIN}');
