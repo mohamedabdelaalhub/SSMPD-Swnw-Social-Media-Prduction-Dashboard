@@ -1,7 +1,7 @@
 // supabase/ops/20261209_contracts_excel{,_dry_run}.sql + migration 20261210010000_contract_volume_tiers_yearly on PGlite.
 // The contract-pricing functions are the REAL ones from the migrations (service_group, can_edit_contract_rules,
 // resolve_contract_rules, contract_price_rules_command); tables, permissions and resolve() are minimal stand-ins, seeded with the
-// live ids / names / rules read on 2026-12-09 (no patient data). Checks: the apply refuses before the migration; the dry run's
+// live ids / names / rules / list items read on 2026-12-09/10 (no patient data). Checks: the apply refuses before the migration; the dry run's
 // (step, ok, detail) table is all true and leaves nothing; the apply then lands; a second apply / dry run is refused; the
 // migration's rollback refuses while yearly tiers exist; tests/contract-volume-tiers-yearly-live-rollback.sql is all PASS on a
 // fresh database with the live (pre-migration) bodies of the two incentive functions.
@@ -79,7 +79,8 @@ insert into public.pricing_services values
  ('d473662e-c053-4f88-8a84-df4f46cf5f53','SVC-0001369','رسوم تسجيل المريض','خدمات الكشف',50),
  ('aaaa0001-0000-4000-8000-000000000001','SVC-9000001','CBC','التحاليل',200),
  ('aaaa0001-0000-4000-8000-000000000002','SVC-9000002','حشو','الاسنان',800),
- ('aaaa0001-0000-4000-8000-000000000003','SVC-9000003','جلسة علاج طبيعي','العلاج الطبيعي',500);
+ ('aae9fa3f-a51d-44d9-83e9-b8538b05b7bc','SVC-0001166','جلسة علاج طبيعي','العلاج الطبيعي',500),
+ ('b49857a5-4457-4fa3-875d-768a2d37aafb','SVC-0001169','جلسة كشف وتقييم علاج طبيعي','العلاج الطبيعي',500);
 -- lists
 insert into clinic_prices.lists(id,name,status,list_kind,issue_year,contract_id) values
  ('b6bdacd9-8693-4ebb-8699-883bf359bedc','لائحة نقابة الأطباء 2023','draft','reference',2023,null),
@@ -96,15 +97,20 @@ insert into clinic_prices.lists(id,name,status,list_kind,issue_year,contract_id)
  ('4385028b-1133-43e4-9e1c-8ec53f16e616','قائمة أسعار مصر لتامينات الحياة','active','reference',2026,'ee8c1760-1be7-4769-a865-b3ff7b25662d');
 insert into clinic_prices.sections(list_id,name) values ('0f6bee47-14e3-4a5a-b53e-e2843ad203e5','الكشف');
 insert into clinic_prices.items(list_id,service_id,fixed_price) select '0bb1bf6a-458b-480b-9b1d-8e6ef30dc8e6', id, base_price from public.pricing_services;
-insert into clinic_prices.items(list_id,service_id,fixed_price) select l, s, p from (values
- ('0f6bee47-14e3-4a5a-b53e-e2843ad203e5'::uuid,'1afb3b14-508c-4b81-880f-2a47b5a471f4'::uuid,300),('0f6bee47-14e3-4a5a-b53e-e2843ad203e5','b45d4577-c34b-4064-8dd4-208c2a0a1f7b',300),
- ('0f6bee47-14e3-4a5a-b53e-e2843ad203e5','e2ae44da-8306-44c3-b1e2-45bb4579ca96',300),('0f6bee47-14e3-4a5a-b53e-e2843ad203e5','aaaa0001-0000-4000-8000-000000000003',100),
- ('85d30f15-4b99-4259-bf73-f6aa12ae81c2','7c5afa3c-dcc6-4203-a771-6772a66a8d12',50),('85d30f15-4b99-4259-bf73-f6aa12ae81c2','aaaa0001-0000-4000-8000-000000000001',90),
- ('204a6972-c817-4074-a1dd-c3ff1c8fc3b9','7c5afa3c-dcc6-4203-a771-6772a66a8d12',30),('204a6972-c817-4074-a1dd-c3ff1c8fc3b9','e2ae44da-8306-44c3-b1e2-45bb4579ca96',250),
- ('9a06e47f-ea94-4f0e-9585-310556696b0a','e2ae44da-8306-44c3-b1e2-45bb4579ca96',250),('9a06e47f-ea94-4f0e-9585-310556696b0a','aaaa0001-0000-4000-8000-000000000001',110),
- ('72d6419a-22e1-4255-be9d-aac9be684a8c','1afb3b14-508c-4b81-880f-2a47b5a471f4',230),('80be4064-7d30-414b-87de-c665a89306cb','1afb3b14-508c-4b81-880f-2a47b5a471f4',150),
- ('4385028b-1133-43e4-9e1c-8ec53f16e616','aaaa0001-0000-4000-8000-000000000001',95),
- ('708a29bf-9b91-458e-9d56-39a742fdb107','aaaa0001-0000-4000-8000-000000000001',120)) v(l,s,p);
+insert into clinic_prices.items(id,list_id,service_id,fixed_price) select i, l, s, p from (values
+ ('9e62ac51-f0e5-409f-ac0e-cfb2aba34561'::uuid,'0f6bee47-14e3-4a5a-b53e-e2843ad203e5'::uuid,'1afb3b14-508c-4b81-880f-2a47b5a471f4'::uuid,300),
+ ('45d80a0f-dde7-4476-9876-b9f7726acc19','0f6bee47-14e3-4a5a-b53e-e2843ad203e5','b45d4577-c34b-4064-8dd4-208c2a0a1f7b',300),
+ ('8c967953-274f-4c69-9b33-524277d2c9af','0f6bee47-14e3-4a5a-b53e-e2843ad203e5','e2ae44da-8306-44c3-b1e2-45bb4579ca96',300),
+ ('f9013caa-2243-4a36-8fcb-adb0a3384b34','0f6bee47-14e3-4a5a-b53e-e2843ad203e5','aae9fa3f-a51d-44d9-83e9-b8538b05b7bc',100),
+ (gen_random_uuid(),'85d30f15-4b99-4259-bf73-f6aa12ae81c2','7c5afa3c-dcc6-4203-a771-6772a66a8d12',50),(gen_random_uuid(),'85d30f15-4b99-4259-bf73-f6aa12ae81c2','aaaa0001-0000-4000-8000-000000000001',90),
+ (gen_random_uuid(),'204a6972-c817-4074-a1dd-c3ff1c8fc3b9','7c5afa3c-dcc6-4203-a771-6772a66a8d12',30),(gen_random_uuid(),'204a6972-c817-4074-a1dd-c3ff1c8fc3b9','e2ae44da-8306-44c3-b1e2-45bb4579ca96',250),
+ ('5eb823f8-3ed4-4754-89aa-32ca2e2604e9','204a6972-c817-4074-a1dd-c3ff1c8fc3b9','aae9fa3f-a51d-44d9-83e9-b8538b05b7bc',60),
+ ('e1886f8b-c2a2-43c5-b351-798422ea83f0','204a6972-c817-4074-a1dd-c3ff1c8fc3b9','b49857a5-4457-4fa3-875d-768a2d37aafb',120),
+ (gen_random_uuid(),'9a06e47f-ea94-4f0e-9585-310556696b0a','e2ae44da-8306-44c3-b1e2-45bb4579ca96',250),(gen_random_uuid(),'9a06e47f-ea94-4f0e-9585-310556696b0a','aaaa0001-0000-4000-8000-000000000001',110),
+ ('b59f6f40-8281-453c-ae06-d1d1f21bfcec','9a06e47f-ea94-4f0e-9585-310556696b0a','b49857a5-4457-4fa3-875d-768a2d37aafb',120),
+ (gen_random_uuid(),'72d6419a-22e1-4255-be9d-aac9be684a8c','1afb3b14-508c-4b81-880f-2a47b5a471f4',230),(gen_random_uuid(),'80be4064-7d30-414b-87de-c665a89306cb','1afb3b14-508c-4b81-880f-2a47b5a471f4',150),
+ (gen_random_uuid(),'4385028b-1133-43e4-9e1c-8ec53f16e616','aaaa0001-0000-4000-8000-000000000001',95),
+ (gen_random_uuid(),'708a29bf-9b91-458e-9d56-39a742fdb107','aaaa0001-0000-4000-8000-000000000001',120)) v(i,l,s,p);
 -- entities + contracts (ids as on live 2026-12-09)
 insert into public.contracting_entities(id,name,entity_type,category) values
  ('bbe11a38-cf2f-4408-9358-434ba5a6a6bc','نقابة الصحفيين','other','unions'),('0af40dd7-d069-446e-943f-b95baf0122be','لميتلس كير','other','insurance'),
@@ -167,6 +173,9 @@ async function fresh(){const db=new PGlite();await db.exec(SEED);
   await db.exec(APPLY);
   assert.equal((await db.query("select count(*)::int n from public.contracting_incentive_tiers where period_basis='yearly'")).rows[0].n,17);
   assert.equal((await db.query("select name from public.contracting_entities where id='1f597410-ce50-445b-8539-70ef565362b5'")).rows[0].name,'نقابة التجاريين (AMIS)');
+  assert.deepEqual((await db.query("select booking_billing_kind k, admin_fee_percent::text f from public.contracting_entity_contracts where entity_id='bbe11a38-cf2f-4408-9358-434ba5a6a6bc' order by 1")).rows,
+    [{k:'discount',f:'0.00'},{k:'insurer',f:'5.00'}],'Press: cash contract kept + a second deferred contract');
+  assert.equal((await db.query("select count(*)::int n from public.contracting_incentive_tiers where period_basis='yearly' and preset_key='insurer_yearly_cashback'")).rows[0].n,17,'tiers are labelled yearly cashback');
   await refuses(db,APPLY,/اتطبق قبل كده/,'second apply');
   await refuses(db,DRY,/اتطبق قبل كده/,'dry run after apply');
   await refuses(db,fs.readFileSync('supabase/rollbacks/20261210010000_contract_volume_tiers_yearly.rollback.sql','utf8'),/yearly volume tiers exist/,'migration rollback with yearly tiers');
