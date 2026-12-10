@@ -119,9 +119,16 @@
     if (c.end_request_last_day) return '<small class="dcv2-sub">طلب إنهاء — آخر يوم ' + c.end_request_last_day + '</small> ' + (d.can_review && (c.end_requested_by !== d.me || d.owner_override) ? b('doctor-contract-end-review', c.id, 'مراجعة طلب الإنهاء') : '<small class="dcv2-sub">' + (c.end_requested_by === d.me ? 'بانتظار مراجعة حساب آخر' : 'تحتاج صلاحية المراجعة') + '</small>');
     if (c.status === 'active' && d.can_create) {
       var info = sigInfo(), s = info && info.contracts && info.contracts[c.id], send = info && (!s || s.state !== 'accepted') && !c.ended_at ? b('contract-signature-send', c.id, 'إرسال للتوقيع') + ' ' : '';
-      return send + '<details class="dcv2-more"><summary aria-label="أوامر العقد">⋯</summary><div class="dcv2-menu">' + b('doctor-contract-revise', c.id, 'تعديل العقد') + (c.ended_at ? '' : b('doctor-contract-end', c.id, 'إنهاء العقد').replace('class="btn ghost sm"', 'class="btn ghost sm dc-danger"')) + '</div></details>';
+      return send + '<details class="dcv2-more"><summary aria-label="أوامر العقد">⋯</summary><div class="dcv2-menu">' + b('doctor-contract-revise', c.id, 'تعديل العقد') + (c.ended_at ? '' : b('doctor-contract-end', c.id, 'إنهاء العقد').replace('class="btn ghost sm"', 'class="btn ghost sm dc-danger"')) + retroBtn(c, d, b) + '</div></details>';
     }
+    if (c.status === 'active' && d.can_review && retroBtn(c, d, b)) return retroBtn(c, d, b);
     return '—';
+  }
+  /* owner 2026-12-10 (option ج, mig 20261210910000): «تطبيق نسبة حالة الدكتور بأثر رجعي» — an active percent contract without an own-case
+     rate; the accountant files it, the financial manager reviews it from the same button (finance-doctors.js 'doctor-contract-retro') */
+  function retroBtn(c, d, b) {
+    if (c.status !== 'active' || (c.fee_kind && c.fee_kind !== 'percent') || (c.own_patient_rate != null && c.own_patient_rate !== '') || c.ended_at) return '';
+    return (d.can_create || d.can_review) ? b('doctor-contract-retro', c.id, 'تطبيق نسبة حالة الدكتور بأثر رجعي') : '';
   }
   function detail(x, d, h) {
     var k = K(), e = h.esc, b = h.btn, m = h.money, today = k.dcToday(d), all = d.doctor_contracts || [];
