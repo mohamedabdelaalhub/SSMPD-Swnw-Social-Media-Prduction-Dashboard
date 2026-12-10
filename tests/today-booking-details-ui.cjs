@@ -12,6 +12,10 @@ const LAYERS=['latin-digits','today/today-operations','today/today-operations-co
 const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_service',6,'none']];
 (async()=>{const S=await boot();await S.apply();
  const a1=await S.book('whatsapp'),a2=await S.seedPaid(),answers={};
+ await S.q(`alter table clinic_reception.outbox add column if not exists delivered_at timestamptz, add column if not exists last_error text`);
+ await S.q(`insert into clinic_reception.outbox(workspace_id,appointment_id,kind,version,body,status,created_by,last_error) values($1,$2,'reminder','v1','نص سري 01000000001','approved',$3,'WA_131026 recipient 01000000001')`,[S.ws,a2,S.id(1)]);
+ const inv2=(await S.q(`select i.id from clinic_reception.invoices i join clinic_reception.visits v on v.id=i.visit_id where v.appointment_id=$1`,[a2]))[0].id;
+ await S.q(`insert into clinic_reception.requests(workspace_id,kind,subject_id,amount,payload,reason,evidence,created_by) values($1,'refund',$2,50,'{}','المريض اتأخر عليه','-',$3)`,[S.ws,inv2,S.id(3)]);
  for(const [role,who] of ROLES)answers[role]={[a1]:await S.det(who,a1),[a2]:await S.det(who,a2)};
  const browser=await chromium.launch();try{
  for(const [role,,scope] of ROLES)for(const width of [1280,390]){const mobile=width<500;
@@ -49,6 +53,12 @@ const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_
      if(paid){assert.match(st,/نصيب الدكتور · 40%/);assert.match(st,/144 ج\.م/);assert.match(st,/نصيب المركز · 60%/);assert.match(st,/216 ج\.م/);assert.match(st,/متسجّل/);}
      else{assert.match(st,/تقديري/);assert.match(st,/160 ج\.م/);assert.match(st,/240 ج\.م/);}}
    else assert.equal(shares,0,role+' never sees the doctor / centre split');
+   for(const sec of ['booking','patient','place','history','services','messages'])assert.equal(await p.locator(win+` [data-bd-sec="${sec}"]`).count(),1,sec+' section for '+role);
+   assert.match(t,/المكان والمواعيد/);assert.match(t,/جلدية/);assert.match(t,/حدائق الأهرام/);assert.match(t,/سجل الحالة/);
+   if(!paid){assert.match(t,/لسه/,'empty «before collection» fields say «لسه»');}
+   else{assert.match(t,/تذكير/);assert.match(t,/خطأ WA_131026/);assert.doesNotMatch(t,/نص سري|recipient/,'never the message text');}
+   assert.equal(await p.locator(win+' [data-bd-sec="refunds"]').count(),scope==='none'?0:1,'refunds/insurance only for money roles');
+   if(scope!=='none'&&paid){const rt=await p.locator(win+' [data-bd-sec="refunds"]').innerText();assert.match(rt,/استرداد فلوس/);assert.match(rt,/مستني المراجعة/);assert.match(rt,/50 ج\.م/);}
    if(scope==='none'){assert.equal(await p.locator(win+' [data-bd-money-hidden]').count(),1);assert.doesNotMatch(t,/اتحصّل|إيصال/);}
    else if(paid){assert.equal(await p.locator(win+' [data-bd-receipt]').count(),2,'both receipts');assert.match(t,/نقدي/);assert.match(t,/إنستا باي/);assert.match(t,/RC-1/);assert.match(t,/300 ج\.م/);assert.match(t,/الباقي على المريض/);assert.match(t,/60 ج\.م/);}
    else assert.match(t,/لسه متحصّلش حاجة/);

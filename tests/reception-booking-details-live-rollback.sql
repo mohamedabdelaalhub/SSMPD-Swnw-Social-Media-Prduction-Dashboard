@@ -5,7 +5,8 @@
 -- appointment that has an EXECUTED order with a payment, and the latest still-booked appointment.
 -- Expected:
 --   super / GM / FM / accountant: money + shares; executed order → doctor_amount = orders.doctor_fee, center_amount = net_revenue − fee.
---   reception: money (collected / receipts), NO share key at all (doctor_amount / doctor_percent / center_* / share_totals).
+--   reception: money (collected / receipts / refunds / insurance), NO share key at all (doctor_amount / doctor_percent / center_* / share_totals).
+--   every account: messages carry kind / status / times / error_code only (no body / last_error / phone).
 --   no-money member: neither money nor share keys; patient name still there (same as the board).
 --   an account that is not a member of the workspace: refused (42501). Every call: no other error.
 begin;
@@ -22,12 +23,19 @@ create function public.clinic_reception_booking_details(p_workspace uuid, p_appo
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare
   me uuid; ap clinic_reception.appointments%rowtype; scope text; v_money boolean; v_shares boolean;
-  v_visit clinic_reception.visits%rowtype; v_services jsonb; day date;
+  v_visit clinic_reception.visits%rowtype; v_services jsonb; day date; pv clinic_reception.providers%rowtype;
+  v_times jsonb := '{}'; v_history jsonb := '[]'; v_room text; v_messages jsonb := '[]'; v_follow jsonb := '[]'; v_notes jsonb := '{}';
+  v_refunds jsonb := '[]'; v_insurance jsonb := '[]'; v_inv uuid[]; can_book boolean := false; can_requests boolean := false;
 begin
   me := clinic_reception.access(p_workspace, 'view');
   select * into ap from clinic_reception.appointments where id = p_appointment and workspace_id = p_workspace;
   if not found then raise exception 'الحجز مش موجود' using errcode = 'P0002'; end if;
   scope := public.money_scope(); v_money := scope <> 'none'; v_shares := scope = 'all';
+  -- same gates the existing readers use: booking / patient notes need 'book' (clinic_reception_patient_extras 'get'); requests are
+  -- listed to the manager, a 'review' member, their creator (clinic_reception_snapshot) and the finance side ('all')
+  begin perform clinic_reception.access(p_workspace, 'book'); can_book := true; exception when others then can_book := false; end;
+  can_requests := v_shares or exists (select 1 from clinic_reception.members m where m.workspace_id = p_workspace and m.admin_id = me and ('review' = any(m.capabilities) or 'manage' = any(m.capabilities)))
+    or exists (select 1 from clinic_reception.workspaces w where w.id = p_workspace and w.owner_id = me);
   day := (ap.starts_at at time zone 'Africa/Cairo')::date;
   select * into v_visit from clinic_reception.visits where appointment_id = ap.id;
 
@@ -37,13 +45,20 @@ begin
         'name', coalesce(o.snapshot->>'name', s.name, 'خدمة'), 'provider', po.name, 'status', o.status, 'quantity', o.quantity,
         'gross', round(o.price * o.quantity, 2), 'discount_percent', o.discount,
         'discount', round(o.price * o.quantity * o.discount / 100, 2),
-        'due', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)))
+        'due', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)),
+        'ordered_at', o.created_at, 'completed_at', o.completed_at,
+        'ordered_by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from public.admins d where d.id = o.created_by),
+        'executed_by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from public.admins d where d.id = o.executed_by),
+        'discount_approved_by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from clinic_reception.discount_requests q join public.admins d on d.id = q.reviewed_by
+                                 where q.order_id = o.id and q.status = 'approved' order by q.percent desc limit 1))
       || case when v_money and i.id is not null then jsonb_build_object(
         'collected', coalesce((select sum(a.amount) from clinic_reception.allocations a where a.invoice_id = i.id), 0),
         'remaining', clinic_reception.due(i.id),
         'payer_amount', i.payer_amount,
         'receipts', coalesce((select jsonb_agg(jsonb_build_object('source', a.source, 'method', p.method, 'amount', a.amount, 'at', a.created_at,
                        'receipt_no', p.receipt_no,
+                       'register', (select g.name from clinic_reception.shifts sh join clinic_reception.registers g on g.id = sh.register_id where sh.id = p.shift_id),
+                       'shift_opened_at', (select sh.opened_at from clinic_reception.shifts sh where sh.id = p.shift_id),
                        'by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from public.admins d where d.id = p.created_by))
                        order by a.created_at)
                      from clinic_reception.allocations a left join clinic_reception.payments p on p.id = a.payment_id where a.invoice_id = i.id), '[]'))
@@ -86,6 +101,60 @@ begin
       from clinic_reception.services s join clinic_reception.providers pr on pr.id = ap.provider_id where s.id = ap.service_id;
   end if;
   v_services := coalesce(v_services, '[]');
+  select * into pv from clinic_reception.providers where id = ap.provider_id;
+
+  -- ---- times + queue (journey tables: guarded, they live outside the base reception migrations) ----
+  v_times := jsonb_build_object('booked_at', ap.created_at, 'arrived_at', ap.arrived_at, 'visit_opened_at', v_visit.opened_at, 'visit_closed_at', v_visit.closed_at);
+  if to_regclass('clinic_reception.queue_entries') is not null then
+    execute $q$select coalesce((select jsonb_build_object('queued_at', q.queued_at, 'called_at', q.called_at, 'started_at', q.service_started_at, 'ended_at', q.service_ended_at,
+               'queue_status', q.status, 'priority', q.priority, 'priority_reason', q.priority_reason, 'checkin_method', to_jsonb(q)->>'checkin_method')
+               from clinic_reception.queue_entries q where q.appointment_id = $1 limit 1), '{}')$q$ into v_notes using ap.id;
+    v_times := v_times || v_notes; v_notes := '{}';
+  end if;
+  if to_regclass('clinic_reception.journey_events') is not null then
+    execute $q$select coalesce(jsonb_agg(jsonb_build_object('type', e.event_type, 'at', e.event_at, 'source', e.source,
+               'by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from public.admins d where d.id = e.actor_id),
+               'mistaken', coalesce((e.metadata->>'mistaken')::boolean, false)) order by e.event_at), '[]')
+               from (select * from clinic_reception.journey_events where appointment_id = $1 order by event_at limit 100) e$q$ into v_history using ap.id;
+  end if;
+  if to_regclass('clinic_reception.room_assignments') is not null and to_regclass('clinic_reception.rooms') is not null then
+    execute $q$select r.label from clinic_reception.room_assignments a join clinic_reception.rooms r on r.id = a.room_id
+               where a.provider_id = $1 and a.service_date = $2 order by a.ended_at is null desc limit 1$q$ into v_room using ap.provider_id, day;
+  end if;
+  -- ---- messages: kind / status / times / error CODE only (never the text or the number) ----
+  select coalesce(jsonb_agg(jsonb_build_object('kind', o.kind, 'status', o.status, 'created_at', o.created_at,
+           'approved_at', to_jsonb(o)->'approved_at', 'sent_at', to_jsonb(o)->'sent_at', 'delivered_at', to_jsonb(o)->'delivered_at',
+           'error_code', nullif(substring(coalesce(to_jsonb(o)->>'last_error', '') from '([A-Za-z_]*[0-9]{2,}|[A-Z_]{4,})'), '')) order by o.created_at), '[]')
+    into v_messages from clinic_reception.outbox o where o.appointment_id = ap.id;
+  -- ---- follow-ups opened from this booking ----
+  if to_regclass('clinic_reception.follow_ups') is not null then
+    execute $q$select coalesce(jsonb_agg(jsonb_build_object('due_date', f.due_date, 'status', f.status, 'note', f.note, 'attempts', f.attempts,
+               'service', (select s.name from clinic_reception.services s where s.id = f.service_id)) order by f.due_date), '[]')
+               from clinic_reception.follow_ups f where f.source_appointment_id = $1$q$ into v_follow using ap.id;
+  end if;
+  -- ---- notes shown on the board card today ----
+  v_notes := jsonb_build_object('cancel_reason', ap.cancel_reason, 'visit_close_note', to_jsonb(v_visit)->>'close_note');
+  if can_book and to_regclass('clinic_reception.appointment_extras') is not null then
+    execute $q$select jsonb_build_object('booking_note', (select x.note from clinic_reception.appointment_extras x where x.appointment_id = $1),
+               'home_visit', coalesce((select x.home from clinic_reception.appointment_extras x where x.appointment_id = $1), false),
+               'patient_note', (select pp.note from clinic_reception.patient_profile pp where pp.patient_id = $2))$q$ into v_refunds using ap.id, ap.patient_id;
+    v_notes := v_notes || coalesce(v_refunds, '{}'); v_refunds := '[]';
+  end if;
+  -- ---- money roles: refunds / voids / credit notes and insurance / company share ----
+  if v_money and v_visit.id is not null then
+    select array_agg(i.id) into v_inv from clinic_reception.invoices i where i.visit_id = v_visit.id;
+    select coalesce(jsonb_agg(jsonb_build_object('kind', q.kind, 'status', q.status, 'amount', q.amount, 'reason', q.reason, 'at', q.created_at,
+             'by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from public.admins d where d.id = q.created_by),
+             'reviewed_by', (select coalesce(nullif(trim(to_jsonb(d)->>'name'), ''), 'موظف') from public.admins d where d.id = q.reviewed_by)) order by q.created_at), '[]')
+      into v_refunds from clinic_reception.requests q
+     where q.workspace_id = p_workspace and q.kind in ('refund', 'credit_note', 'service_void') and (can_requests or q.created_by = me)
+       and (q.subject_id = any(coalesce(v_inv, '{}')) or q.subject_id = v_visit.id or q.subject_id = ap.id
+            or q.payload->>'invoice_id' = any(select x::text from unnest(coalesce(v_inv, '{}')) x) or q.payload->>'visit_id' = v_visit.id::text);
+    select coalesce(jsonb_agg(jsonb_build_object('service', i.description, 'payer_amount', i.payer_amount, 'credit_amount', i.credit_amount,
+             'claim_amount', c.amount, 'claim_paid', c.paid, 'claim_status', c.status, 'entity', e.name) order by i.created_at), '[]')
+      into v_insurance from clinic_reception.invoices i left join clinic_reception.claims c on c.invoice_id = i.id left join clinic_reception.entities e on e.id = c.entity_id
+     where i.visit_id = v_visit.id and (i.payer_amount > 0 or c.id is not null or i.credit_amount > 0);
+  end if;
 
   return jsonb_build_object(
     'appointment_id', ap.id, 'visit_no', v_visit.visit_no, 'money_hidden', not v_money, 'shares_hidden', not v_shares,
@@ -102,8 +171,12 @@ begin
         'name', coalesce((select pr.name from clinic_reception.providers pr where pr.id = nullif(to_jsonb(ap)->>'referrer_provider_id', '')::uuid), to_jsonb(ap)->>'referrer_name'),
         'specialty', to_jsonb(ap)->>'referrer_specialty', 'clinic', to_jsonb(ap)->>'referrer_clinic') end),
     'patient', (select jsonb_build_object('name', p.name, 'file_no', p.file_no, 'phone', p.phone) from clinic_reception.patients p where p.id = ap.patient_id),
-    'services', v_services)
-  || case when v_money then jsonb_build_object(
+    'services', v_services,
+    'place', jsonb_build_object('department', pv.department, 'branch', pv.branch, 'room', v_room),
+    'times', v_times, 'history', v_history, 'messages', v_messages, 'follow_ups', v_follow, 'notes', v_notes,
+    'linked', jsonb_build_object('package', ap.package_id is not null, 'package_visit_no', to_jsonb(ap)->'package_visit_no',
+      'services_on_visit', jsonb_array_length(v_services)))
+  || case when v_money then jsonb_build_object('refunds', v_refunds, 'insurance', v_insurance,
        'totals', jsonb_build_object(
          'due', (select coalesce(sum((x->>'due')::numeric), 0) from jsonb_array_elements(v_services) x where x->>'status' <> 'cancelled'),
          'collected', (select coalesce(sum((x->>'collected')::numeric), 0) from jsonb_array_elements(v_services) x),
@@ -150,7 +223,7 @@ end $p$;
 do $p$
 declare p record; ap uuid; v jsonb; st text; ws uuid := nullif(current_setting('bd.ws', true),'')::uuid; k text; s jsonb; o record;
   share_keys text[] := array['doctor_amount','doctor_percent','center_amount','center_percent','share_totals'];
-  money_keys text[] := array['collected','remaining','receipts','totals'];
+  money_keys text[] := array['collected','remaining','receipts','totals','refunds','insurance'];
   has_share boolean; has_money boolean;
 begin
   for p in select * from bd_people loop
@@ -171,6 +244,9 @@ begin
         case p.scope when 'all' then 'ok, money + shares' when 'reception' then 'ok, money, NO shares' else 'ok, no money, no shares' end,
         st || ' | money ' || has_money || ' | shares ' || has_share || ' | services ' || coalesce(jsonb_array_length(v->'services'),0),
         st = 'ok' and has_money = (p.scope <> 'none') and has_share = (p.scope = 'all') and v->'patient'->>'name' is not null);
+      insert into bd_res(step, who, expected, actual, ok) values (k || ' messages', p.label, 'no message text / number (body, last_error, phone keys) in messages',
+        coalesce((select string_agg(distinct kk, ', ') from jsonb_array_elements(coalesce(v->'messages','[]')) m, jsonb_object_keys(m) kk where kk in ('body','last_error','phone','to')), 'none'),
+        not exists (select 1 from jsonb_array_elements(coalesce(v->'messages','[]')) m, jsonb_object_keys(m) kk where kk in ('body','last_error','phone','to')));
       if st = 'ok' and k = 'exec' and p.scope = 'all' then
         for o in select o.doctor_fee, o.net_revenue, coalesce(o.snapshot->>'name','خدمة') nm from clinic_reception.orders o join clinic_reception.visits vv on vv.id = o.visit_id
                   where vv.appointment_id = ap and o.status = 'completed' loop
