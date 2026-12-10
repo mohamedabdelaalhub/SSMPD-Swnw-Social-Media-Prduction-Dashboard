@@ -25,21 +25,32 @@ function sameView(a,b){return JSON.stringify(a&&[a.all,a.id,a.isDefault,a.ids])=
 /* «ألوان زمزم» (owner 2026-12-10 «وعايز اميز شاشات زمزم بألوان زمزم»): body.branch-zamzam + the Zamzam name in the header while Zamzam is picked */
 function isZamzam(){var s=current();return !!(s&&!s.all&&s.id===ZAMZAM);}
 function brandName(){return isZamzam()?'مستشفى زمزم التخصصي — شبرا الخيمة':null;}
-/* «الايقونات في زمزم بلاش الأزرق» (owner 2026-12-10): modules hard-code blue on their SVG icons, so while Zamzam is picked every
-   SVG part whose computed stroke / fill / colour is blue (hue 200–250°, saturated — purple / teal / red / green untouched) gets the
+/* «الايقونات في زمزم بلاش الأزرق» (owner 2026-12-10): modules hard-code blue, so while Zamzam is picked every
+   element (SVG parts included) whose computed stroke / fill / colour / background / border is blue (hue 200–250°, saturated — purple / teal / red / green untouched) gets the
    darker Zamzam teal inline (!important), marked data-zz-ic so switching back to Sono restores it. New icons are caught by a throttled
    MutationObserver that only runs while Zamzam is on. */
-var ICON_PROPS=['stroke','fill','color'];
+var PROPS=['stroke','fill','color','background-color','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color'];
 function isBlue(v){var m=String(v).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);if(!m)return false;if(m[4]!=null&&+m[4]<0.05)return false;
   var r=m[1]/255,g=m[2]/255,b=m[3]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),c=mx-mn;if(c<0.25||mx!==b)return false;
   var h=60*(((r-g)/c)+4);return h>=200&&h<=250;}
-function recolor(root){if(!isZamzam()||!root||!root.querySelectorAll)return;var list=[].slice.call(root.querySelectorAll('svg, svg *'));if(root.tagName&&/svg/i.test(root.tagName))list.push(root);
-  list.forEach(function(el){var cs=w.getComputedStyle(el),done=[];ICON_PROPS.forEach(function(p){if(isBlue(cs.getPropertyValue(p))){el.style.setProperty(p,'var(--zz-ink-d,#026A71)','important');done.push(p);}});
-    if(done.length)el.setAttribute('data-zz-ic',((el.getAttribute('data-zz-ic')||'')+' '+done.join(' ')).trim());});}
+function blueGradient(v){if(!v||v==='none')return false;var all=String(v).match(/rgba?\([^)]*\)/g)||[];return all.some(isBlue);}
+/* a blue colour → the same-alpha Zamzam teal: light blues → #037C84, dark blues → #026A71 (white text on both ≥ 4.98:1); a faint
+   blue wash (alpha 0.06) stays a faint teal wash — never a solid fill */
+function teal(v){var m=String(v).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);if(!m)return v;var a=m[4]==null?1:+m[4],dark=(+m[1]*0.2126+(+m[2])*0.7152+(+m[3])*0.0722)<60;
+  var c=dark?'2, 106, 113':'3, 124, 132';return a<1?'rgba('+c+', '+a+')':'rgb('+c+')';}
+/* owner follow-up «بلاش الأزرق» (2026-12-10): not only icons — any element whose colour / background / border / gradient is blue
+   (the home hero gradient, navy-blue card titles, hard-coded blue primary buttons) takes the Zamzam teal, alpha kept.
+   Orange CTAs are not blue → untouched. */
+function recolorEl(el){var cs=w.getComputedStyle(el),done=[];
+  PROPS.forEach(function(p){var v=cs.getPropertyValue(p);if(isBlue(v)){el.style.setProperty(p,teal(v),'important');done.push(p);}});
+  var bi=cs.getPropertyValue('background-image');if(blueGradient(bi)){el.style.setProperty('background-image',bi.replace(/rgba?\([^)]*\)/g,function(c){return isBlue(c)?teal(c):c;}),'important');done.push('background-image');}
+  if(done.length)el.setAttribute('data-zz-ic',((el.getAttribute('data-zz-ic')||'')+' '+done.join(' ')).trim());}
+function recolor(root){if(!isZamzam()||!root||!root.querySelectorAll)return;var list=[].slice.call(root.querySelectorAll('*'));if(root.nodeType===1&&root!==d.body)list.push(root);
+  list.forEach(function(el){if(!el.hasAttribute('data-zz-ic'))recolorEl(el);});}
 function uncolor(){d.querySelectorAll('[data-zz-ic]').forEach(function(el){el.getAttribute('data-zz-ic').split(' ').forEach(function(p){if(p)el.style.removeProperty(p);});el.removeAttribute('data-zz-ic');});}
 var mo=null,moT=null,moQ=[];function watchIcons(on){if(!on){if(mo){mo.disconnect();mo=null;}uncolor();return;}
-  if(!mo&&typeof MutationObserver!=='undefined'&&d.body){mo=new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.nodeType===1)moQ.push(n);});});
-    if(moT)return;moT=setTimeout(function(){moT=null;var q=moQ;moQ=[];q.forEach(function(n){if(n.isConnected)recolor(n);});},120);});mo.observe(d.body,{childList:true,subtree:true});}
+  if(!mo&&typeof MutationObserver!=='undefined'&&d.body){mo=new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'){if(m.target.nodeType===1)moQ.push(m.target);return;}[].forEach.call(m.addedNodes,function(n){if(n.nodeType===1)moQ.push(n);});});
+    if(moT)return;moT=setTimeout(function(){moT=null;var q=moQ;moQ=[];q.forEach(function(n){if(!n.isConnected)return;recolorEl(n);recolor(n);});},120);});mo.observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-current','aria-pressed','aria-selected']});}
   recolor(d.body);}
 function theme(){if(!d.body)return;var z=isZamzam();d.body.classList.toggle('branch-zamzam',z);watchIcons(z);}
 /* a branch-limited tab: shown only when that branch is picked, or «كل الفروع» includes it. Unknown selection → hidden. */
@@ -73,5 +84,5 @@ var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=sh
 function start(){theme();var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
 w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;}theme();});
 wrapAll();if(d.body)theme();else d.addEventListener('DOMContentLoaded',theme);
-w.SSMPDBranchScope={isBlue:isBlue,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
+w.SSMPDBranchScope={isBlue:isBlue,blueGradient:blueGradient,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
 })(window,document);

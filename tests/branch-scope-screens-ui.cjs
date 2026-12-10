@@ -84,6 +84,10 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       // «الايقونات في زمزم بلاش الأزرق»: home tiles, dock, header, menu — no blue icon left
       await go(page, 'home'); await page.waitForTimeout(400);
       assert.deepEqual(await blueIcons(page), [], tag + ' no blue icon on home');
+      // «بلاش الأزرق» everywhere: no element of home has a blue colour / fill / border / gradient (hero card, titles, buttons)
+      const blueAny = await page.evaluate(() => { const B = window.SSMPDBranchScope, out = []; document.querySelectorAll('body *').forEach(e => { if (!e.getClientRects().length) return; const cs = getComputedStyle(e); ['color', 'background-color', 'border-top-color', 'stroke', 'fill'].forEach(p => { if (B.isBlue(cs.getPropertyValue(p))) out.push((e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className) + ' ' + p); }); if (B.blueGradient(cs.backgroundImage)) out.push(e.className + ' gradient'); }); return out; });
+      assert.deepEqual(blueAny, [], tag + ' nothing blue on home');
+      assert(await page.evaluate(() => [...document.querySelectorAll('button')].some(b => b.getClientRects().length && /254, 82, 35|241, 90, 34|240, 90, 34/.test(getComputedStyle(b).backgroundColor))), tag + ' the orange CTA stays orange');
       if (SHOTS) await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-home-' + width + '.png') });
       await page.click('#user-menu-btn'); await page.waitForTimeout(400);
       assert.deepEqual(await blueIcons(page), [], tag + ' no blue icon in the menu');
