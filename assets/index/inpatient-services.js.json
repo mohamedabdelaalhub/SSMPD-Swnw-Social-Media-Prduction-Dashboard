@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/inpatient-services.js",
+  "after": "reception-workspace.js"
+}

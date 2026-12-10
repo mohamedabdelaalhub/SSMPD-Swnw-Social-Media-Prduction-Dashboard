@@ -3,7 +3,7 @@
 // each popup showing the real card with a ✕ that closes it (and Esc), nothing removed, and the tile refreshing after a spend.
 const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
 (async () => {
-  const dom = new JSDOM('<!doctype html><body><div id="host"><header class="rx-header"><div><h2>الاستقبال والخدمات</h2></div><div class="rx-actions"><button class="btn">شرح الاستخدام</button><button class="btn">تحديث</button></div></header><section id="rest">باقي الصفحة</section></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM('<!doctype html><body><div id="host"><header class="rx-header"><div><h2>خدمات العيادات الخارجية</h2></div><div class="rx-actions"><button class="btn">شرح الاستخدام</button><button class="btn">تحديث</button></div></header><section id="rest">باقي الصفحة</section></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, d = w.document, calls = [], tick = (ms = 40) => new Promise(r => setTimeout(r, ms));
   let spent = 0, items = [{ party: 'tahera', ref: 'R1', description: 'أشعة', amount: 100 }, { party: 'dental_lab', ref: 'L1', description: 'زيركون', amount: 900 }, { party: 'dental_lab', ref: 'L2', description: 'ملغي', amount: 50, voided: true }];
   const reqs = [{ id: 'q1', kind: 'advance', subject_name: 'منار', amount: 400, status: 'pending', mine: true }, { id: 'q2', kind: 'supplier', supplier: 'صيدلية', amount: 150, status: 'approved', mine: true }];
@@ -25,7 +25,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   assert(!host.querySelector('.rx-header [data-rse],.rx-header [data-rdr],.rx-header [data-mea-card]'), 'the cards left the hero'); assert([...host.querySelectorAll('[data-rse],[data-rdr],[data-mea-card]')].every(c => c.hidden), 'and are hidden, not removed');
   assert.equal(host.querySelectorAll('[data-rse],[data-rdr],[data-mea-card]').length, 3, 'all three original cards are still in the page (rule 11)');
   const tiles = [...row.querySelectorAll('[data-rht-tile]')]; assert.deepEqual(tiles.map(t => t.dataset.rhtTile), ['rse', 'rdr', 'mea'], 'three tiles in order');
-  assert.equal(host.querySelector('.rx-header').textContent.replace(/\s+/g, ' ').trim(), 'الاستقبال والخدماتشرح الاستخدامتحديث', 'hero is clean: title + the two buttons');
+  assert.equal(host.querySelector('.rx-header').textContent.replace(/\s+/g, ' ').trim(), 'خدمات العيادات الخارجيةشرح الاستخدامتحديث', 'hero is clean: title + the two buttons');
   const t1 = () => row.querySelector('[data-rht-tile=rse]'), big = t => t.querySelector('.rht-num');
   assert(t1().textContent.includes('مصروفات الوردية') && t1().textContent.includes('خزينة مازن') && t1().textContent.includes('هامش 500') && t1().textContent.includes('باقي 500'), t1().textContent);
   assert.equal(big(t1()).querySelector('bdi').textContent, '0'); assert(!big(t1()).classList.contains('rht-hot'), '«اتصرف» is navy while nothing is spent');

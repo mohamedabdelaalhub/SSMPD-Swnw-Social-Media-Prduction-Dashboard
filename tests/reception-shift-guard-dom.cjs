@@ -1,11 +1,11 @@
-// «وردية الخزينة — قفل بعد ساعة» UI (reception-shift-guard.js): lock card on «الاستقبال والخدمات» and «تشغيل اليوم» with «افتح وردية»,
+// «وردية الخزينة — قفل بعد ساعة» UI (reception-shift-guard.js): lock card on «خدمات العيادات الخارجية» and «تشغيل اليوم» with «افتح وردية»,
 // stale-shift card with «سلّم الوردية», desk actions stopped before the server (others pass), server refusal refreshes the card,
 // manager «ورديات محتاجة متابعة». Sample data only.
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-shift-guard.js','utf8');
 const tick=(n=20)=>new Promise(r=>setTimeout(r,n));
 async function run(role,guard,watch){
- const dom=new JSDOM('<!doctype html><html><body><div class="rx-shell"><header class="rx-header"><h2>الاستقبال والخدمات</h2></header></div><div data-journey-root><div class="journey-top"></div></div><div data-journey-root data-journey-mode="trial"><div class="journey-top"></div></div></body></html>',{runScripts:'outside-only',pretendToBeVisual:true});
+ const dom=new JSDOM('<!doctype html><html><body><div class="rx-shell"><header class="rx-header"><h2>خدمات العيادات الخارجية</h2></header></div><div data-journey-root><div class="journey-top"></div></div><div data-journey-root data-journey-mode="trial"><div class="journey-top"></div></div></body></html>',{runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,calls=[],toasts=[],opened=[];let g=guard;
  w.SSMPDAuth={currentAdmin:{id:'a1',role}};w.SSMPDRoles={rolesOf:a=>[a.role]};w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  const nav=w.document.createElement('button');nav.dataset.goto='booking_cash';nav.onclick=()=>{opened.push(['tab','booking_cash']);setTimeout(()=>{if(w.document.querySelector('[data-fin-action="booking-open"]'))return;const b=w.document.createElement('button');b.dataset.finAction='booking-open';b.onclick=()=>{opened.push(['form','booking-open']);w.SSMPDDb.client.rpc('clinic_booking_shift',{p_action:'open',p_payload:{register_id:'fr1'},p_token:'t'});};w.document.body.appendChild(b);},50);};w.document.body.appendChild(nav);w.SSMPDPeerHandover={openSend:()=>opened.push(['handover'])};

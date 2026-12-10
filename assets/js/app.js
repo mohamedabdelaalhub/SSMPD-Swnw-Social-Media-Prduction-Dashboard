@@ -39,6 +39,7 @@
     metaads: window.SSMPDRenderMetaAds,
     mediabuyer: window.SSMPDRenderMediaBuyer,
     reception_services: window.SSMPDReception,
+    inpatient_services: window.SSMPDInpatientServices,
     booking_cash: window.SSMPDBookingCash,
     accounting: window.SSMPDRenderAccounting,
     tasks: window.SSMPDRenderTasks,
@@ -71,7 +72,8 @@
     admin: "لوحة التحكم",
     metaads: "إعلانات Meta Ads",
     mediabuyer: "وكيل الإعلانات",
-    reception_services: "الاستقبال والخدمات",
+    reception_services: "خدمات العيادات الخارجية",
+    inpatient_services: "خدمات الإقامة الداخلية",
     booking_cash: "خزينة الاستقبال والحجوزات",
     accounting: "الحسابات",
     tasks: "المهام",
@@ -219,7 +221,7 @@
     // القائمة المنسدلة فقط — اتشالوا من شريط التابات العادي (وقائمة الموبايل
     // القديمة) عشان ميبقوش متكررين في مكانين، ويبانوا بس في المكان اللي
     // المستخدم طلبه (جوه القائمة المنسدلة).
-    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
+    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
 
     function tabButtonsHtml() {
       return mainSuiteTabs.map(function (t) { return '<button class="tab-btn" data-tab="' + t + '">' + window.SSMPDI18n.textHtml(TAB_LABELS[t]) + '</button>'; }).join("");
@@ -243,7 +245,8 @@
     if (tabs.indexOf("org_legal") !== -1) ddItems += '<button class="ud-item" data-goto="org_legal">' + window.SSMPDI18n.textHtml(TAB_LABELS.org_legal) + "</button>";
     if (tabs.indexOf("reports") !== -1) ddItems += '<button class="ud-item" data-goto="reports">' + window.SSMPDI18n.textHtml(TAB_LABELS.reports) + "</button>";
     if (tabs.indexOf("accounting") !== -1) ddItems += "<button class=\"ud-item\" data-goto=\"accounting\"> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8%D8%A7%D8%AA-->الحسابات</button>";
-    if (tabs.indexOf("reception_services") !== -1) ddItems += '<button class="ud-item" data-goto="reception_services">الاستقبال والخدمات</button>';
+    if (tabs.indexOf("reception_services") !== -1) ddItems += '<button class="ud-item" data-goto="reception_services">خدمات العيادات الخارجية</button>';
+    if (tabs.indexOf("inpatient_services") !== -1) ddItems += '<button class="ud-item" data-goto="inpatient_services">خدمات الإقامة الداخلية</button>';
     if (tabs.indexOf("booking_cash") !== -1) ddItems += '<button class="ud-item" data-goto="booking_cash">خزينة الاستقبال والحجوزات</button>';
     // لوحة مؤشرات الاستثمار (sono-dashboard): بقت على سيرفرنا جوه الداشبورد (/sono-dashboard/) وبتستخدم نفس جلسة الدخول — تاب جديد، للسوبر أدمن والمدير العام بس
     if (R.isSuperAdmin(admin) || admin.role === "general_manager") {
@@ -833,7 +836,7 @@
 
     // فصل بصري: تابات السويت الرئيسي (SSMPD) بتتخفي تماماً لما نكون جوه موديول
     // منفصل (أرشيف المرضى / الليدز / لوحة التحكم) عشان ميظهرش هيدر حاجتين مع بعض
-    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
+    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
     var tabsBar = document.getElementById("tabs-bar");
     if (tabsBar) tabsBar.style.display = isSeparateModule ? "none" : "";
     var mmTabs = document.querySelector("#mobile-menu .mm-tabs");
