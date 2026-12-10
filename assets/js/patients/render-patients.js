@@ -43,6 +43,8 @@
     var c = CATEGORIES.filter(function (c) { return c.key === key; })[0];
     return c ? c.label : key;
   }
+  /* «أرشيف المرضى لكل فرع» (2026-12-10): the branch badge an owner sees with «كل الفروع» (branch-scope.js) */
+  function branchBadge(p) { var B = window.SSMPDBranchScope; return B && B.patientBadge ? B.patientBadge(p) : ''; }
   function escapeHtml(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
@@ -198,7 +200,7 @@
       } else {
         html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D9%83%D9%88%D8%AF%20%D8%A7%D9%84%D9%85%D8%B1%D9%8A%D8%B6-->كود المريض</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A7%D8%B3%D9%85-->الاسم</th><th>أضاف المريض</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81-->الهاتف</th><th> <!--ssmpd-i18n:%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE-->تاريخ</th></tr></thead><tbody>";
         patients.forEach(function (p) {
-          html += '<tr><td>' + escapeHtml(p.patient_code || "—") + '</td><td>' + patientNameLink(p.id, p.full_name) + '</td><td>' + escapeHtml(p.created_by_name || 'غير مسجل') + '</td>' +
+          html += '<tr><td>' + escapeHtml(p.patient_code || "—") + branchBadge(p) + '</td><td>' + patientNameLink(p.id, p.full_name) + '</td><td>' + escapeHtml(p.created_by_name || 'غير مسجل') + '</td>' +
             '<td>' + escapeHtml(p.phone || "—") + '</td><td style="font-size:11px;color:var(--c-muted);">' + fmtDate(p.created_at) + '</td></tr>';
         });
         html += '</tbody></table>';
@@ -3091,7 +3093,7 @@
           var canDeleteBrowse = window.SSMPDRoles.hasRole(me, "super_admin");
           html += "<table class=\"simple\"><thead><tr><th> <!--ssmpd-i18n:%D9%83%D9%88%D8%AF%20%D8%A7%D9%84%D9%85%D8%B1%D9%8A%D8%B6-->كود المريض</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A7%D8%B3%D9%85-->الاسم</th><th>أضاف المريض</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81-->الهاتف</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%B3%D9%86-->السن</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%86%D9%88%D8%B9-->النوع</th><th>الرقم الطبي</th><th>آخر زيارة</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A9-->الحالة</th><th></th></tr></thead><tbody>";
           patients.forEach(function (p) {
-            html += '<tr><td>' + escapeHtml(p.patient_code || "—") + '</td><td>' + patientNameLink(p.id, p.full_name) + '</td><td>' + escapeHtml(p.created_by_name || 'غير مسجل') + '</td>' +
+            html += '<tr><td>' + escapeHtml(p.patient_code || "—") + branchBadge(p) + '</td><td>' + patientNameLink(p.id, p.full_name) + '</td><td>' + escapeHtml(p.created_by_name || 'غير مسجل') + '</td>' +
               '<td>' + escapeHtml(p.phone || "—") + '</td>' +
               '<td>' + escapeHtml(p.age != null ? String(p.age) : "—") + '</td>' +
               '<td>' + (p.gender === "male" ? "ذكر" : p.gender === "female" ? "أنثى" : "—") + '</td>' +
