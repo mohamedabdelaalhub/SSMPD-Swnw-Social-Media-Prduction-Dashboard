@@ -102,6 +102,15 @@ async function uploadViaBridge(
 }
 
 
+// «أرشيف المرضى لكل فرع» (owner 2026-12-10, migrations 20261210400000/20261210410000): this function works with the service role (RLS off),
+// so it asks the database AS THE CALLER whether the patient is in their branch scope (public.patient_in_scope). Fails closed.
+async function patientInScope(req: Request, patientId: string): Promise<boolean> {
+  const c = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await c.rpc("patient_in_scope", { p_patient: patientId });
+  if (error) throw new Error("تعذر التأكد من فرع المريض: " + error.message);
+  return data === true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -146,6 +155,7 @@ Deno.serve(async (req) => {
     .eq("id", patientId)
     .maybeSingle();
   if (patientErr || !patient) return json({ error: "المريض غير موجود" }, 404);
+  try { if (!(await patientInScope(req, patientId))) return json({ error: "المريض غير موجود" }, 404); } catch (e) { return json({ error: (e as Error).message }, 500); }
 
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());

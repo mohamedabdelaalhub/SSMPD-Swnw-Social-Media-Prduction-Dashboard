@@ -100,10 +100,23 @@ Deno.serve(async (req) => {
   const nationalIdHash = nationalId ? await hashNationalId(nationalId) : null;
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
+  // «أرشيف المرضى لكل فرع» (owner 2026-12-10): the new patient belongs to the caller's branch (asked AS THE CALLER — the service role
+  // would otherwise stamp the default branch); the «same phone» check only looks inside that scope (no cross-branch hint).
+  let scope: string[] | null;
+  {
+    const uc = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+    const { data: ids, error: sErr } = await uc.rpc("patient_branch_ids");
+    if (sErr) return json({ error: "تعذر تحديد فرع المريض: " + sErr.message }, 500);
+    scope = ids === null ? null : (ids as string[]);
+  }
+  if (scope && scope.length === 0) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
+
   // «صاحب الرقم» (owner 2026-11-21): a phone already used by another active file needs the relationship.
   if (phoneOwner && !OWNERS.includes(phoneOwner)) return json({ error: "صاحب الرقم غير معروف" }, 400);
   if (!phoneOwner && phoneNormalized) {
-    const { data: peers } = await admin.from("patients").select("id").eq("phone_normalized", phoneNormalized).eq("status", "active");
+    let peersQuery = admin.from("patients").select("id").eq("phone_normalized", phoneNormalized).eq("status", "active");
+    if (scope) peersQuery = peersQuery.in("branch_id", scope);
+    const { data: peers } = await peersQuery;
     if (peers && peers.length) return json({ error: "الرقم ده متسجّل على ملف تاني — اختار صاحب الرقم (نفس المريض / الزوج / الزوجة / الأم / الأب / أخرى)", code: "phone_owner_required" }, 400);
   }
 
@@ -118,6 +131,7 @@ Deno.serve(async (req) => {
     medical_record_no: medicalRecordNo,
     last_visit_date: new Date().toISOString().slice(0, 10),
     created_by: caller.id,
+    ...(scope ? { branch_id: scope[0] } : {}),
     phone_owner: phoneOwner,
     phone_owner_note: phoneOwner === "other" ? phoneOwnerNote : null,
   }).select("id, patient_code, full_name, phone, email, status, gender, age, medical_record_no, last_visit_date, created_at").single();
