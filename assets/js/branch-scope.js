@@ -10,7 +10,10 @@
 var ZAMZAM='b0000000-0000-4000-8000-000000000002',KEY='ssmpd_branch_scope_v1';
 /* «أرشيف المرضى» left this list on 2026-12-10 (A7): the server now keeps each branch's archive apart (20261210410000), so the archive screen
    shows the picked branch's own patients (Zamzam: its own, still empty, archive) instead of a blanket empty state. */
-var OUTPATIENT={reception_services:'لسه مفيش عيادات خارجية مسجّلة لـ',booking_cash:'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـ'};
+var OUTPATIENT={reception_services:'لسه مفيش عيادات خارجية مسجّلة لـ',booking_cash:'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـ',
+  /* owner 2026-12-10 «الحاجات دي كلها المفروض ما تظهرش في زمزم» («كل فرع لوحده ف الليدز والشات بوت والاسعار» + contracts): until each gets
+     its own branch column on the server (plan B), their data is Sono's — another branch picked shows a clear empty state instead */
+  leads:'لسه مفيش ليدز مسجّلة لـ',contracting_entities:'لسه مفيش جهات تعاقد مسجّلة لـ',price_lists:'لسه مفيش لوائح أسعار وخدمات مسجّلة لـ',clinic_info:'لسه مفيش بيانات شات بوت مسجّلة لـ'};
 var LIMITED={inpatient_services:ZAMZAM};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function me(){var A=w.SSMPDAuth;return A&&A.currentAdmin||null;}
@@ -73,21 +76,21 @@ function empty(container,tab,b){css();var title=(w.SSMPDUITitles&&w.SSMPDUITitle
    '<button type="button" class="bsc-x" data-bsc-close aria-label="قفل" title="قفل">✕</button></div><p>'+esc(b.text)+'</p>'+
    (b.def?'<p class="bsc-hint">بيانات «'+esc(b.def)+'» بتظهر لما تختاره من «الفرع» فوق.</p>':'')+'</div></section>';
   container.querySelector('[data-bsc-close]').onclick=close;}
-function wrap(obj,tab){if(!obj||typeof obj.render!=='function'||obj.__branchScope)return;var orig=obj.render;obj.__branchScope=true;
+function wrap(obj,tab){if(!obj||typeof obj.render!=='function'||obj.render.__branchScope)return;var orig=obj.render;
   obj.render=function(container){var self=this,args=arguments,s=current();
     var b=blocked(tab);if(b){empty(container,tab,b);return;}
     if(container&&container.closest&&container.closest('[data-branch-host]'))return orig.apply(self,args);/* an in-place refresh (today-operations-display) */
     if(s&&s.all&&s.ids.length>1&&s.defaultName){css();container.innerHTML='<div class="bsc-note" data-branch-note>📍 بيانات فرع: '+esc(s.defaultName)+'</div><div data-branch-host></div>';
       return orig.apply(self,[container.querySelector('[data-branch-host]')].concat([].slice.call(args,1)));}
-    return orig.apply(self,args);};}
-function wrapAll(){wrap(w.SSMPDReception,'reception_services');wrap(w.SSMPDBookingCash,'booking_cash');}
+    return orig.apply(self,args);};obj.render.__branchScope=true;}
+function wrapAll(){wrap(w.SSMPDReception,'reception_services');wrap(w.SSMPDBookingCash,'booking_cash');wrap(w.SSMPDRenderLeads,'leads');wrap(w.SSMPDRenderContractingEntities,'contracting_entities');wrap(w.SSMPDPriceLists,'price_lists');wrap(w.SSMPDRenderClinicInfo,'clinic_info');}
 /* the owner with «كل الفروع» sees both archives: a small badge with the branch of every patient that is not the default branch */
 function patientBadge(p){var c=ctx(),s=current();if(!p||!c||!s||!s.all||!p.branch_id)return '';var b=(c.branches||[]).find(function(x){return x.id===p.branch_id;});
   if(!b||b.is_default)return '';return ' <span class="bsc-badge" data-branch-badge title="الفرع">'+esc(b.name_ar)+'</span>';}
 /* when the real context arrives (or changes elsewhere) and the view it implies differs from what the screen was drawn with → redraw */
 var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=shown||remembered();remember(s);shown=s;
   theme();if(!sameView(before,s)){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}}
-function start(){theme();var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
+function start(){wrapAll();theme();var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
 w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;}theme();});
 wrapAll();if(d.body)theme();else d.addEventListener('DOMContentLoaded',theme);
 w.SSMPDBranchScope={patientBadge:patientBadge,isBlue:isBlue,blueGradient:blueGradient,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};

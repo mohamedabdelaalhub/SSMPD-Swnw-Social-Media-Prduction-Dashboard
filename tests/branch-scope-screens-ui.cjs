@@ -1,7 +1,8 @@
 // ci:fast
 // «كل شاشة تتبع الفرع المختار» (owner 2026-12-10: «فيه خلط بين الفروع، وانا بختار سونو بيظهرلي خدمات الداخلي زمزم، وانا بختار زمزم بيظهرلي
 // كل تفاصيل سونو»). Real app (index.html, every script / stylesheet), fake backend (branches_context / set_active_branch + a small reception
-// snapshot), at 390 and 1280:
+// snapshot), at 390 and 1280 — also «إدارة الليدز والتواصل», «جهات التعاقد», «الخدمات ولوائح الأسعار», «تحديث بيانات الشات بوت» (owner
+// «الحاجات دي كلها المفروض ما تظهرش في زمزم»):
 //  - super_admin, Sono picked: no «خدمات الإقامة الداخلية» in the menu; «خدمات العيادات الخارجية» shows the reception screen;
 //  - picks «زمزم» in the top bar: «خدمات الإقامة الداخلية» appears and opens; «خدمات العيادات الخارجية», «خزينة الاستقبال والحجوزات» and
 //    (and, since A7, «أرشيف المرضى» is the real archive: the server returns only Zamzam's own patients) show «لسه مفيش … لـزمزم.» with ✕
@@ -98,7 +99,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       tabs = await visibleTabs(page);
       assert(tabs.includes('inpatient_services'), tag + ' inpatient tab ' + tabs);
       assert.equal(await page.locator('.rx-shell').count(), 0, tag + ' the open Sono screen is gone');
-      for (const [t, text] of [['reception_services', 'لسه مفيش عيادات خارجية مسجّلة لـزمزم.'], ['booking_cash', 'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـزمزم.']]) {
+      for (const [t, text] of [['reception_services', 'لسه مفيش عيادات خارجية مسجّلة لـزمزم.'], ['booking_cash', 'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـزمزم.'], ['leads', 'لسه مفيش ليدز مسجّلة لـزمزم.'], ['contracting_entities', 'لسه مفيش جهات تعاقد مسجّلة لـزمزم.'], ['price_lists', 'لسه مفيش لوائح أسعار وخدمات مسجّلة لـزمزم.'], ['clinic_info', 'لسه مفيش بيانات شات بوت مسجّلة لـزمزم.']]) {
         await page.evaluate(() => { window.__calls = []; });
         await go(page, t);
         await page.waitForSelector('[data-branch-empty="' + t + '"]');
@@ -110,7 +111,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
         if (SHOTS && t === 'reception_services') await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-outpatient-' + width + '.png') });
       }
       await page.click('[data-bsc-close]'); await page.waitForTimeout(300);
-      assert.equal(await page.locator('[data-branch-empty="booking_cash"]').count(), 0, tag + ' ✕ closes the empty state (back to the previous screen)');
+      assert.equal(await page.locator('[data-branch-empty="clinic_info"]').count(), 0, tag + ' ✕ closes the empty state (back to the previous screen)');
       // A7: «أرشيف المرضى» under Zamzam is the real archive screen (the server returns Zamzam's own patients only) — no blanket empty state
       await go(page, 'patients'); await page.waitForTimeout(400);
       assert.equal(await page.locator('[data-branch-empty]').count(), 0, tag + ' archive: the real (branch-scoped) screen');
