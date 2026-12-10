@@ -69,7 +69,7 @@ begin
   begin
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec.user_id, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', (rec.user_id)::text, true); perform set_config('role', 'authenticated', true);
     r := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pat1, 'provider_id', d1.id, 'service_id', dsvc, 'same_day_ok', true,
-           'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
+           'source', 'walk_in', 'source_evidence', 'unknown'), gen_random_uuid());
     ap := coalesce(nullif(r->>'id', '')::uuid, nullif(r->>'appointment_id', '')::uuid);
     r := public.clinic_reception_command(ws, 'arrive', jsonb_build_object('id', ap, 'encounter_type', 'checkup'), gen_random_uuid());
     vis := (r->>'id')::uuid;
@@ -199,7 +199,7 @@ begin
   begin
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', (rec_uid)::text, true); perform set_config('role', 'authenticated', true);
     r := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pat2, 'provider_id', (select v::uuid from dx_ctx where k = 'd1'), 'service_id', xsvc,
-           'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
+           'same_day_ok', true, 'source', 'walk_in', 'source_evidence', 'unknown'), gen_random_uuid());
     err := 'booked';
     perform set_config('role', 'postgres', true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   exception when others then err := sqlerrm; end;
