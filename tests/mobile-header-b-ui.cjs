@@ -10,7 +10,7 @@
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = !!process.env.SHOTS, OUT = path.join(ROOT, 'docs/ui-references/mockups');
-const TITLES = ['الاستقبال والخدمات', 'خزينة الاستقبال والحجوزات'];
+const TITLES = ['خدمات العيادات الخارجية', 'خزينة الاستقبال والحجوزات'];
 function cssList() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const list = [...html.matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m => m[1]);

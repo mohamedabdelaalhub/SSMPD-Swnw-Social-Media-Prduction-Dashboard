@@ -29,7 +29,7 @@ async function session(browser,width,role,caps){
   const real=(n,a)=>window.rxRpc(n,a).then(data=>({data,error:null}),e=>({data:null,error:{message:String(e&&e.message||e)}}));
   const rpc=(n,a)=>/^staff_assistant_/.test(n)?Promise.resolve({data:n==='staff_assistant_my_requests'?[]:{ok:true},error:null}):real(n,a);
   window.SSMPDDb=Object.assign(window.SSMPDDb||{},{receptionWorkspaces:async()=>[{id:w,mode:'live'}],client:Object.assign({},window.SSMPDDb.client,{rpc,functions:{invoke:async(name,{body})=>{
-   if(name==='assistant-answer'){window.__asked.push(body.question);return {data:{ok:true,steps:/ازاي|إزاي/.test(body.question)?['افتح «الاستقبال والخدمات»','دوس «حجز موعد»']:[],help_article_id:null,help_title:null,open:null,suggest_request:true,note:'ما لقيتش في مقالات المساعد — افتح طلب للإدارة'},error:null};}
+   if(name==='assistant-answer'){window.__asked.push(body.question);return {data:{ok:true,steps:/ازاي|إزاي/.test(body.question)?['افتح «خدمات العيادات الخارجية»','دوس «حجز موعد»']:[],help_article_id:null,help_title:null,open:null,suggest_request:true,note:'ما لقيتش في مقالات المساعد — افتح طلب للإدارة'},error:null};}
    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const snap=(await rpc('clinic_reception_snapshot',{p_workspace:w,p_from:today,p_to:new Date(Date.now()+5*864e5).toISOString().slice(0,10)})).data;
    const can=(await rpc('clinic_reception_assistant',{p_workspace:w,p_action:'can',p_payload:{}})).data;

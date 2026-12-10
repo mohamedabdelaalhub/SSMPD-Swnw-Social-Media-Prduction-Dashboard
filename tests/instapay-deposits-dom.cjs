@@ -143,7 +143,7 @@ const pick = (t, sel) => { const el = t.d.querySelector(sel); el.checked = true;
   }
   // ------------------------------------------------------------------ «للمراجعة النهاردة»: اتأكد / ما وصلش go to clinic_finance_instapay
   {
-    const dom = new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">الاستقبال والخدمات</button></div><section><div data-journey-root><div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div data-journey-staff-host></div></div></section></body></html>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://ssmpd.test/' });
+    const dom = new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">خدمات العيادات الخارجية</button></div><section><div data-journey-root><div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div data-journey-staff-host></div></div></section></body></html>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://ssmpd.test/' });
     const w = dom.window, d = w.document, calls = [], opened = [];
     const item = { source: 'instapay_deposit', kind: 'instapay_deposit', id: 'dep-1', amount: 2000, reference: '4471 9820', account: 'حساب الشركة', account_kind: 'company', by: 'موظفة أ', at: new Date().toISOString(), mine: false, proof_path: WS + '/a/1.png', rpc: 'clinic_finance_instapay' };
     const data = { visible: true, can_review: true, treasury: null, shifts: [], open_shifts: [], handovers: [], requests: [item], counts: { total: 1, requests: 1 } };

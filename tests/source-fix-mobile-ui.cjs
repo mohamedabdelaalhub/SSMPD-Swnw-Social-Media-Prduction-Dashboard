@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const page = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/reception-workspace.css"><link rel="stylesheet" href="/assets/css/source-fix.css"></head>
-<body><main class="rx-shell"><section class="rx-tl"><div class="rx-tl-head"><div><h2 class="rx-tl-title">الاستقبال والخدمات</h2><p>الأسبوع ده</p></div>
+<body><main class="rx-shell"><section class="rx-tl"><div class="rx-tl-head"><div><h2 class="rx-tl-title">خدمات العيادات الخارجية</h2><p>الأسبوع ده</p></div>
 <div class="rx-tl-nav"><button type="button" class="btn ghost rx-tl-arrow" aria-label="الأسبوع اللي فات">→</button><button type="button" class="btn ghost rx-tl-arrow" aria-label="الأسبوع الجاي">←</button>
 <details class="rx-tl-menu"><summary class="btn ghost rx-tl-arrow" aria-label="المزيد">…</summary></details><button type="button" class="btn btn-primary rx-tl-book" data-rx-action="book">حجز موعد</button></div></div>
 <div style="height:200px"></div></section></main>

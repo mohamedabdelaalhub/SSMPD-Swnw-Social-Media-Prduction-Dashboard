@@ -6,7 +6,7 @@
 // Before: that pill became a ~440 px circle (208 px tall), the name broke one word per line, the page was 386 px wide at 360.
 // Now at 360 / 390 / 1280: no horizontal page scroll; the name is ONE line (ellipsis if needed); the discount tag is inside the pill
 // (a second line on a phone); the pill is not taller than 2 lines; pressing the pill (reception) opens its card; the header
-// (app.js renderShell + every stylesheet) fits: no scroll, 🔍 does not cover «الاستقبال والخدمات».
+// (app.js renderShell + every stylesheet) fits: no scroll, 🔍 does not cover «خدمات العيادات الخارجية».
 const assert = require('node:assert/strict'), fs = require('fs'), { chromium } = require('playwright');
 const { openBooking } = require('./helpers/booking-wizard-harness.cjs');
 const LONG = 'محمد محمد صلاح جاد سعد عبد الرحمن';
@@ -52,7 +52,7 @@ const LONG = 'محمد محمد صلاح جاد سعد عبد الرحمن';
       for (const f of ['roles', 'i18n-dictionary', 'i18n']) await page.addScriptTag({ content: fs.readFileSync('assets/js/' + f + '.js', 'utf8') });
       let app = fs.readFileSync('assets/js/app.js', 'utf8'); app = app.slice(0, app.indexOf('  // ---------- تشغيل ----------')) + 'window.__header={shell:renderShell};})();';
       await page.addScriptTag({ content: app });
-      await page.evaluate(() => { __header.shell(); document.getElementById('brand-section-name').innerHTML = '<span class="brand-center">مركز عيادات سونو التخصصية</span><span class="brand-section">الاستقبال والخدمات</span>';
+      await page.evaluate(() => { __header.shell(); document.getElementById('brand-section-name').innerHTML = '<span class="brand-center">مركز عيادات سونو التخصصية</span><span class="brand-section">خدمات العيادات الخارجية</span>';
         const n = document.getElementById('notif-bell-btn'); n.hidden = false; const g = document.getElementById('notif-badge'); g.hidden = false; g.textContent = '74'; });
       await page.addScriptTag({ content: fs.readFileSync('assets/js/back-nav.js', 'utf8') }); await page.waitForTimeout(200);
       const r = await page.evaluate(() => { const t = document.querySelector('.brand-section').getBoundingClientRect(), s = document.getElementById('global-search-toggle').getBoundingClientRect();

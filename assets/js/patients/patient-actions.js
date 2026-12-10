@@ -114,7 +114,7 @@ function smalls(m){var row=m.extra.map(function(x,i){return '<button type="butto
  var rest=restMenu(m.rest,'data-pa-rest');
  return (row||rest)?'<div class="pa-smalls">'+(row?'<span class="pa-lbl">كمان</span>'+row:'')+rest+'</div>':'';}
 function press(x){close();if(!T().press(x.name,x.id,x.v2))toast('تعذر فتح الإجراء — افتح «تشغيل اليوم» وجرّب تاني.','error');}
-function act(name,id){var c=ctx();close();if(!c||!c.act){toast('افتح «الاستقبال والخدمات» وجرّب تاني.','error');return;}c.act(name,id);}
+function act(name,id){var c=ctx();close();if(!c||!c.act){toast('افتح «خدمات العيادات الخارجية» وجرّب تاني.','error');return;}c.act(name,id);}
 function render(id){/* phase 4: nursing roles get their own buttons (العلامات الحيوية / تنفيذ / صرف مستلزمات) — patient-actions-nursing.js */
  if(w.SSMPDPatientActionsNursing&&w.SSMPDPatientActionsNursing.mine()){w.SSMPDPatientActionsNursing.open(id);return;}
  var m=model(id);if(!m){close();toast('الحجز ده مش ظاهر في اليوم المعروض','error');return;}openId=id;
