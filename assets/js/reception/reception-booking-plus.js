@@ -55,8 +55,10 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbp]'))return;var
  if(!live){cb.disabled=true;box.hidden=true;}
  function svc(){return (data.services||[]).find(function(s){return s.id===form.elements.service_id.value;});}
  function pkg(){return !!(form.elements.package_id&&form.elements.package_id.value);}
- function qty(){var n=Math.floor(+input.value||1);return Math.min(99,Math.max(1,n));}
- function paint(){var p=pkg(),s=svc(),on=cb.checked;q.hidden=p||on;box.hidden=p||!live;if(p||on){input.value=1;}
+ /* «عدد الخدمة» limit: 9999 for a laser pulse service, 99 otherwise (owner 2026-12-10, SSMPDQtyCap, mig 20261210990000) */
+ function cap(){var s=svc(),C=w.SSMPDQtyCap;return Math.max(C&&C.max?C.max(ctx.workspace,s&&s.code):99,ap&&+ap.quantity>99&&s&&s.id===ap.service_id?+ap.quantity:0);}
+ function qty(){var n=Math.floor(+input.value||1);return Math.min(cap(),Math.max(1,n));}
+ function paint(){var p=pkg(),s=svc(),on=cb.checked;input.max=String(cap());q.hidden=p||on;box.hidden=p||!live;if(p||on){input.value=1;}
   var n=qty();total.hidden=!(s&&n>1&&!on&&!p);if(!total.hidden)total.innerHTML='<span>'+n+' × '+esc(money(s.price))+'</span><b>الإجمالي '+esc(money(n*(+s.price||0)))+'</b>';}
  function choose(id){hid.value=id||'';pick.querySelectorAll('[data-rbp-id]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-rbp-id')===hid.value));});}
  function load(){var v=++ver,pid=form.elements.patient_id&&form.elements.patient_id.value,sid=form.elements.service_id.value;hid.value='';
@@ -68,9 +70,10 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbp]'))return;var
    pick.innerHTML='<span class="rbp-hint">استكمال لأنهي جلسة؟</span>'+list.map(function(c){return '<button type="button" data-rbp-id="'+esc(c.id)+'" aria-pressed="false"><i aria-hidden="true"></i>'+esc(c.service)+' — '+esc(day(c.at))+(c.doctor?' مع '+esc(c.doctor):'')+' · اتدفع '+esc(money(c.amount))+'</button>';}).join('');
    pick.querySelectorAll('[data-rbp-id]').forEach(function(b){b.onclick=function(){choose(b.getAttribute('data-rbp-id'));};});
    choose(list.some(function(c){return c.id===want;})?want:list[0].id);},function(e){if(v===ver)pick.innerHTML='<p class="rbp-warn">'+esc(e&&e.message||'تعذر تحميل الجلسات السابقة')+'</p>';});}
- q.querySelectorAll('[data-rbp-step]').forEach(function(b){b.onclick=function(){input.value=Math.min(99,Math.max(1,qty()+(+b.getAttribute('data-rbp-step'))));paint();};});
+ q.querySelectorAll('[data-rbp-step]').forEach(function(b){b.onclick=function(){input.value=Math.min(cap(),Math.max(1,qty()+(+b.getAttribute('data-rbp-step'))));paint();};});
  input.addEventListener('input',paint);input.addEventListener('change',function(){input.value=qty();paint();});
  cb.onchange=function(){paint();load();};
+ if(w.SSMPDQtyCap&&w.SSMPDQtyCap.load)w.SSMPDQtyCap.load(ctx.workspace).then(function(){if(form.isConnected)paint();});
  form.elements.service_id.addEventListener('change',function(){paint();if(cb.checked)load();});
  if(form.elements.patient_id)form.elements.patient_id.addEventListener('change',function(){if(cb.checked)load();});
  if(form.elements.package_id)form.elements.package_id.addEventListener('change',paint);
