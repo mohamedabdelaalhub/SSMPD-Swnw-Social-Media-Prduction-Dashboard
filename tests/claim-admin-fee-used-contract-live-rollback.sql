@@ -39,6 +39,7 @@ begin
   for spec in select * from (values ('x_def', rx, ec_def), ('x_cash', rx, ec_cash), ('x_none', rx, null::uuid), ('y_quoted', ry, ec_one), ('y_none', ry, null)) v(k, ent, ec) loop
     ord := case when spec.ec is null then null else gen_random_uuid() end;
     insert into clinic_reception.invoices(workspace_id, patient_id, order_id, kind, amount, description, invoice_no, created_at)
+    overriding system value
     values (w, gen_random_uuid(), ord, 'service', 1000, 'vt-fee', -900000000 - (random() * 1000000)::int, '2026-12-05 10:00+02') returning id into inv;
     if ord is not null then
       insert into clinic_reception.order_quotes(order_id, workspace_id, contract_id, snapshot, authorization_ref, quoted_by) values (ord, w, spec.ec, '{}', 'vt', me);
