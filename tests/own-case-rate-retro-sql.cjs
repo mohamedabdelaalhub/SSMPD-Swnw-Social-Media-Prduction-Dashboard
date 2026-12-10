@@ -43,9 +43,9 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   create function public.clinic_review_inbox() returns jsonb language sql stable as $$select jsonb_build_object('visible',true,'requests','[]'::jsonb,'counts',jsonb_build_object('requests',0,'total',0))$$;
   create table clinic_finance.month_end_parties(key text primary key,percent numeric);insert into clinic_finance.month_end_parties values('vezeeta',25);
   create table clinic_finance.doctor_contracts(id uuid primary key default gen_random_uuid(),doctor_key text default 'EMP-1',rate numeric,fee_kind text not null default 'percent',own_patient_rate numeric,status text default 'active',valid_from date default '2026-01-01',valid_to date default '2027-12-31');
-  create table clinic_reception.doctor_agreements(id uuid primary key default gen_random_uuid(),rate numeric,finance_contract_id uuid);
+  create table clinic_reception.doctor_agreements(id uuid primary key default gen_random_uuid(),rate numeric,finance_contract_id uuid,provider_id uuid);
   create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,service_id uuid,status text,price numeric,quantity numeric default 1,discount numeric default 0,
-    net_revenue numeric,doctor_fee numeric,agreement_id uuid,provider_id uuid,completed_at timestamptz);
+    net_revenue numeric,doctor_fee numeric,agreement_id uuid,provider_id uuid,completed_at timestamptz,snapshot jsonb);
   create table clinic_reception.order_ext(order_id uuid primary key,priced jsonb);
   create table clinic_reception.journal(id uuid primary key default gen_random_uuid(),workspace_id uuid,source text,source_id uuid,description text,dimensions jsonb,actor_id uuid,unique(workspace_id,source,source_id));
   create table clinic_reception.journal_lines(entry_id uuid,account text,debit numeric,credit numeric);
@@ -98,7 +98,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  const C3=(await one("insert into clinic_finance.doctor_contracts(doctor_key,rate) values('EMP-3',60) returning id")).id;
  const CF=(await one("insert into clinic_finance.doctor_contracts(doctor_key,rate,fee_kind) values('EMP-4',0,'fixed') returning id")).id;
  const CO=(await one("insert into clinic_finance.doctor_contracts(doctor_key,rate,own_patient_rate) values('EMP-5',60,70) returning id")).id;
- const ag=async c=>(await one('insert into clinic_reception.doctor_agreements(rate,finance_contract_id) values(60,$1) returning id',[c])).id;
+ const ag=async c=>(await one('insert into clinic_reception.doctor_agreements(rate,finance_contract_id,provider_id) values(60,$1,$2) returning id',[c,DR])).id;
  const AG=await ag(C),AG2=await ag(C2);
  const mk=async({src,sv=SESSION,net=1000,a=AG,performer=DR,ref=null,at='now()',paid=null})=>{
    const ap=(await one('insert into clinic_reception.appointments(workspace_id,patient_id,provider_id,service_id,source) values($1,$2,$3,$4,$5) returning id',[LIVE,P,performer,sv,src])).id;
@@ -115,7 +115,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  const bal=async acc=>+(await one("select clinic_reception.balance($1,$2,'provider_id',$3) b",[LIVE,acc,DR])).b;
  const fee=async o=>+(await one('select doctor_fee f from clinic_reception.orders where id=$1',[o])).f;
  // her cases this month: 457 (session, whatsapp → doctor_referral), 464 (session, already PAID OUT), 456 walk-in
- const v457=await mk({src:'whatsapp'}),v464=await mk({src:'whatsapp',net:800,paid:'approved'}),v456=await mk({src:'walk_in'});
+ const v457=await mk({src:'doctor_referral'}),v464=await mk({src:'doctor_referral',net:800,paid:'approved'}),v456=await mk({src:'walk_in'});   // like live: doctor_referral, NO referrer
  const vOld=await mk({src:'doctor_referral',ref:DR,at:`'${today.l} 12:00+02'`});                 // last month — never touched
  const vEste=await mk({src:'doctor_referral',ref:DR,sv:ESTE});                                      // استشارة — normal rate
  const vDr2=await mk({src:'doctor_referral',ref:DR2});                                              // referred by another doctor
@@ -129,15 +129,26 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  await db.exec("create or replace function clinic_reception.fee_rate(p_order uuid,p_contract uuid,p_rate numeric) returns numeric language sql stable as $$select p_rate$$");
  await assert.rejects(()=>db.exec(M2),/fee_rate اتغيرت على السيرفر/);await db.exec('rollback');await db.exec(mid);
  // the referrer first, the normal way (#1361 «تصحيح المصدر» same source path is covered there; here: whatsapp → doctor_referral + doctor)
- for(const x of [v457,v464]){await as(A.gm);const f=(await fix('request',{appointment_id:x.a,source:'doctor_referral',reason:'حالة الدكتورة',case_provider_id:DR})).id;await as(A.fin);await fix('approve',{id:f});}
- assert.deepEqual([await fee(v457.o),await fee(v464.o)],[600,480],'contract has no own rate yet → nothing changes');
+ assert.deepEqual([await fee(v457.o),await fee(v464.o)],[600,480],'before');
  await db.exec(M2);await assert.rejects(()=>db.exec(M2),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const all0=(await q('select id,doctor_fee from clinic_reception.orders order by id')).rows;
  const j0=+(await one('select count(*) n from clinic_reception.journal')).n;
  // request (accountant)
  await as(A.acc);
  let L=await ret('list',{contract_id:C});assert.equal(L.can_request,true);assert.equal(L.pending,null);assert.equal(L.min_from,today.m);
- const pv=(await ret('preview',{contract_id:C,rate:70,effective_from:today.m})).orders;
+ assert.deepEqual(L.candidates.map(x=>x.order_id).sort(),[v457.o,v464.o].sort(),'checkboxes: her doctor_referral cases with no referrer (not the walk-in, not one with a referrer)');
+ assert.equal((await ret('preview',{contract_id:C,rate:70,effective_from:today.m})).orders.length,0,'no case marked → nothing is her own case yet');
+ const OWN=[v457.o,v464.o];
+ const bad=async(list,re,msg)=>assert.rejects(()=>ret('preview',{contract_id:C,rate:70,effective_from:today.m,own_case_orders:list}),re,msg);
+ await bad([v456.o],/مصدرها مش «تحويل من دكتور»/,'the walk-in cannot be marked (source unchanged by this path)');
+ await bad([vDr2.o],/محوِّل تاني/,'another referrer refused');
+ await bad([vOtherC.o],/مش من حالات العقد ده/,'another contract refused');
+ await bad([vOld.o],/مش من حالات العقد ده/,'last month refused');
+ await bad([v457.o,v457.o],/متكررة/,'duplicate refused');
+ await bad(['x'],/من القايمة/,'not an id');
+ const pv=(await ret('preview',{contract_id:C,rate:70,effective_from:today.m,own_case_orders:OWN})).orders;
+ assert.ok(pv.every(x=>x.marked===true),'marked in the preview');
+ assert.equal(+(await one("select count(*) n from clinic_reception.appointments where id=any($1) and referrer_kind is not null",[[v457.a,v464.a]])).n,0,'the preview marks nothing for real');
  assert.deepEqual(pv.map(x=>[x.order_id,+x.old_fee,+x.new_fee,x.paid_out]).sort(),[[v457.o,600,700,null],[v464.o,480,560,'approved']].sort(),'preview: only her 2 own cases, 464 flagged paid out');
  assert.equal(+(await one("select count(*) n from clinic_finance.own_case_rate_retro")).n,0,'preview leaves nothing');
  await assert.rejects(()=>ret('request',{contract_id:C,rate:70,effective_from:today.l,reason:'نسبة حالة الدكتورة'}),/من أول الشهر ده بس/);
@@ -147,8 +158,9 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  await assert.rejects(()=>ret('request',{contract_id:CF,rate:70,effective_from:today.m,reason:'نسبة حالة الدكتورة'}),/بالنسبة المئوية بس/);
  await assert.rejects(()=>ret('request',{contract_id:CO,rate:75,effective_from:today.m,reason:'نسبة حالة الدكتورة'}),/فيه نسبة حالة الدكتور بالفعل/);
  const tok='99999999-0000-4000-8000-000000000001';
- const R1=await ret('request',{contract_id:C,rate:70,effective_from:today.m,reason:'قرار المالك: 70% بأثر رجعي'},tok);assert.equal(R1.status,'pending');
- assert.equal((await ret('request',{contract_id:C,rate:70,effective_from:today.m,reason:'قرار المالك: 70% بأثر رجعي'},tok)).id,R1.id,'same token = same request');
+ const R1=await ret('request',{contract_id:C,rate:70,effective_from:today.m,reason:'قرار المالك: 70% بأثر رجعي',own_case_orders:OWN},tok);assert.equal(R1.status,'pending');
+ assert.equal((await ret('request',{contract_id:C,rate:70,effective_from:today.m,reason:'قرار المالك: 70% بأثر رجعي',own_case_orders:OWN},tok)).id,R1.id,'same token = same request');
+ assert.deepEqual((await one('select own_case_orders o from clinic_finance.own_case_rate_retro where id=$1',[R1.id])).o.sort(),OWN.slice().sort(),'stored');
  await assert.rejects(()=>ret('request',{contract_id:C,rate:70,effective_from:today.m,reason:'طلب تاني للعقد'}),/فيه طلب أثر رجعي/);
  assert.equal(await rate(v457.o,C,60),60,'pending → still 60');
  await assert.rejects(()=>ret('review',{id:R1.id,approve:true,note:'موافق'}),/ليس لديك صلاحية/,'the accountant cannot review');
@@ -167,6 +179,10 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  // the financial manager sees the pending one with its orders and approves
  await as(A.fin);L=await ret('list',{contract_id:C});assert.equal(L.pending.id,R1.id);assert.equal(L.pending.orders.length,2);assert.equal(L.can_request,false);
  const AP=await ret('review',{id:R1.id,approve:true,note:'قرار المالك'});
+ assert.deepEqual(AP.marked.map(x=>x.order_id).sort(),OWN.slice().sort(),'both bookings marked on approval');
+ assert.equal(+(await one("select count(*) n from clinic_reception.appointments where id=any($1) and referrer_kind='internal' and referrer_provider_id=$2 and referrer_by=$3",[[v457.a,v464.a],DR,A.fin])).n,2);
+ assert.equal(+(await one("select count(*) n from clinic_reception.audit where action='own_case_retro_referrer' and actor_id=$1 and detail->>'retro'=$2",[A.fin,R1.id])).n,2,'audited under the request');
+ assert.equal((await one('select referrer_kind k from clinic_reception.appointments where id=$1',[v456.a])).k,null,'walk-in untouched');
  assert.equal(AP.status,'approved');assert.equal(+AP.total_diff,180);
  assert.deepEqual(AP.fees.map(x=>[x.order_id,+x.old_fee,+x.new_fee]),[[v457.o,600,700]]);
  assert.deepEqual(AP.paid_out.map(x=>[x.order_id,+x.old_fee,+x.new_fee,x.payout]),[[v464.o,480,560,'approved']]);assert.match(AP.paid_out[0].note,/يتصرف في الصرف الجاي/);
@@ -185,10 +201,14 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  await assert.rejects(()=>ret('review',{id:R1.id,approve:true,note:'تاني'}),/مش مستني/,'once');
  // a LOWER retro rate on an already paid-out case → the debt pattern (2120 then 1194)
  const C9=(await one("insert into clinic_finance.doctor_contracts(doctor_key,rate) values('EMP-9',60) returning id")).id,AG9=await ag(C9);
- const vLow=await mk({src:'doctor_referral',ref:DR,a:AG9,paid:'approved'});
+ const vLow=await mk({src:'doctor_referral',a:AG9,paid:'approved'});
  const owed=-(await bal('2120'));
- await as(A.acc);const RL=await ret('request',{contract_id:C9,rate:50,effective_from:today.m,reason:'نسبة أقل للتجربة'});
- await as(A.fin);const ALw=await ret('review',{id:RL.id,approve:true,note:'موافق'});
+ // … filed AND approved by the owner alone (the existing contracts exception), marking the case on the request
+ await as(A.own);const RL=await ret('request',{contract_id:C9,rate:50,effective_from:today.m,reason:'نسبة أقل للتجربة',own_case_orders:[vLow.o]});
+ const ALw=await ret('review',{id:RL.id,approve:true,note:'موافق'});
+ const rl=await one('select requested_by,reviewed_by,review_note from clinic_finance.own_case_rate_retro where id=$1',[RL.id]);
+ assert.deepEqual([rl.requested_by,rl.reviewed_by],[A.own,A.own]);assert.match(rl.review_note,/^اعتماد استثنائي من المالك/);
+ assert.equal((await one("select referrer_by b from clinic_reception.appointments where id=$1",[vLow.a])).b,A.own,'marked by the owner');
  assert.equal(+ALw.paid_out[0].new_fee,500);assert.equal(+ALw.paid_out[0].diff,-100);assert.match(ALw.paid_out[0].note,/يتخصم من صرفه الجاي/);
  assert.equal(+ALw.paid_out[0].receivable,Math.max(0,100-Math.max(owed,0)),'what is not owed any more → 1194');
  // live test + ops dry-run carry both bodies verbatim; exact rollback; re-apply
@@ -199,12 +219,17 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  assert.equal(OD.slice(OD.indexOf('-- >>> body 1 >>>')+17,OD.indexOf('-- <<< body 1 <<<')).trim(),body(M1),'ops body 1');
  assert.equal(OD.slice(OD.indexOf('-- >>> body 2 >>>')+17,OD.indexOf('-- <<< body 2 <<<')).trim(),body(M2),'ops body 2');assert.match(OD.trim(),/rollback;$/);
  assert.match(fs.readFileSync('supabase/ops/20261210_dr_case_rate_retro2_apply.sql','utf8'),/DO NOT RUN/);
+ for(const f of ['supabase/ops/20261210_dr_case_rate_retro_owner_dryrun.sql']){const t=fs.readFileSync(f,'utf8');
+   assert.equal(t.slice(t.indexOf('-- >>> body 1 >>>')+17,t.indexOf('-- <<< body 1 <<<')).trim(),body(M1),f+' body 1');
+   assert.equal(t.slice(t.indexOf('-- >>> body 2 >>>')+17,t.indexOf('-- <<< body 2 <<<')).trim(),body(M2),f+' body 2');assert.match(t.trim(),/rollback;$/);}
+ {const t=fs.readFileSync('supabase/ops/20261210_dr_case_rate_retro_owner_apply.sql','utf8');assert.match(t,/DO NOT RUN/);assert.match(t,/ssmpd\.owner_confirmed/);assert.match(t.trim(),/commit;$/);
+  assert.ok(!/-- >>> body/.test(t),'apply needs the migrations applied, carries no body');}
  await db.exec(fs.readFileSync('supabase/rollbacks/20261210910000_own_case_rate_retro.rollback.sql','utf8'));
  assert.equal((await one("select pg_get_functiondef('clinic_reception.fee_rate(uuid,uuid,numeric)'::regprocedure) d")).d,mid,'fee_rate byte-for-byte');
  assert.equal((await one("select to_regprocedure('public.clinic_finance_own_case_retro(text,jsonb,uuid)') r")).r,null);
  assert.equal(await rate(vNew.o,C,60),60);
  assert.equal(+(await one('select count(*) n from clinic_finance.own_case_rate_retro')).n>0,true,'records kept');
  await db.exec(M2);assert.equal(await rate(vNew.o,C,60),70,'re-apply (approved row kept)');
- console.log('PASS own case rate retro: request (accountant) with month / future / rate / reason / contract guards, preview rolled back, token idempotent, maker ≠ checker (owner exception only), cancel, FM approves → only her 2 own cases this month re-feed 600→700 and 480→560 (paid-out one listed apart), Dr 5111 / Cr 2120, exactly 2 orders changed, walk-in / استشارة / other doctor / last month / other contract untouched, lower rate on a paid-out case → 1194 debt, md5 guard, exact rollback + re-apply.');
+ console.log('PASS own case rate retro: candidates + own_case_orders marking (walk-in / other referrer / other contract / last month / duplicate refused, preview marks nothing, approval marks + audits), request (accountant) with month / future / rate / reason / contract guards, preview rolled back, token idempotent, maker ≠ checker (owner exception only), cancel, FM approves → only her 2 own cases this month re-feed 600→700 and 480→560 (paid-out one listed apart), Dr 5111 / Cr 2120, exactly 2 orders changed, walk-in / استشارة / other doctor / last month / other contract untouched, lower rate on a paid-out case → 1194 debt, md5 guard, exact rollback + re-apply.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

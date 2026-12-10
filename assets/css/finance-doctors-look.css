@@ -215,3 +215,5 @@
 /* «تطبيق نسبة حالة الدكتور بأثر رجعي» (owner 2026-12-10, mig 20261210910000): the cases it changes */
 .dc-retro{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0;table-layout:fixed}.dc-retro th,.dc-retro td{padding:4px 6px;border-bottom:1px solid #E9ECF1;text-align:start;overflow-wrap:anywhere}
 .dc-retro tr[data-retro-paid] td{background:#FFF4EE}
+.dc-retro-cases{display:grid;gap:6px;border:1px solid #E9ECF1;border-radius:10px;padding:8px 10px;margin:6px 0}.dc-retro-cases[hidden],.dc-retro-cases label[hidden]{display:none}
+.dc-retro-cases label{display:flex;gap:6px;align-items:flex-start;font-size:13px;overflow-wrap:anywhere}
