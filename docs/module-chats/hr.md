@@ -216,6 +216,23 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
   - Guide «فرع الموظف الجديد والمستخدمين حسب الفرع» (`docs/guides/hr-branches-guide-v1`,
     published as `hr-branches` v1).
 
+### Doctor licences «تراخيص الأطباء» (2026-12-10)
+- Mockup #1352 approved by the owner («نموذج التراخيص موافق عليه»); build PR = mig `20261210950000_hr_doctor_licences`
+  (additive): `clinic_people.licences` (kind `practice` only; `expires_on` optional ⇔ `no_expiry`; one `current` per doctor;
+  renew = old row `replaced` + `replaced_by`, FK deferrable), `clinic_people.licence_log` (add / edit / renew, before / after, actor),
+  private bucket `hr-licences` (`<person_id>/<uuid>.jpg|png|webp|pdf`, 5 MB; insert = editor, select = whoever may read; no
+  update / delete).
+- Who: editor = `has_hr_access` or super_admin, never their own file; every branch = editor / super_admin / financial_manager;
+  **branch manager = a `general_manager` login, scoped by `my_branch_ids()`** (doctors whose `people.branch_id` is his); the doctor
+  himself = read-only (`mine`). Doctors = `people.kind in (doctor, both)`, not ended.
+- RPC `public.hr_licences(action, payload)`: board / person / mine / save / renew; `public.hr_licence_notice(id)`.
+- Bell: layer `clinic_finance.home_inbox_before_hr_licences` (merge `clinic_people.licence_inbox_merge`), type `hr_licence`, key
+  `hr_licence:<id>:30|7|exp` — only the latest stage, shown 60 days. «محتاج متابعتك» row `licences` (red when one is expired).
+- UI `assets/js/hr/hr-licences.js`: card in the doctor file (after «الفرع الأساسي»), the window (✕ / إلغاء / Esc), HR section
+  «التراخيص» (group «شؤون الموظفين»), notice window. Help `hr-doctor-licences`. Tests `tests/hr-doctor-licences-{sql,dom}.cjs`,
+  live `tests/hr-doctor-licences-live-rollback.sql` (also executed in PGlite by the sql test).
+- Real expiry dates are copied only from the actual licences — never guessed (the 5-year MoH renewal is not confirmed).
+
 ### Other (2026-12-05)
 - Targets B: money targets on net profit + «إزاي بيتحسب»; targets count from 2027-01-01
   (`staff_commitment_settings.target_start`, trial note before) — #1153.
@@ -226,9 +243,7 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
 - (Main-treasury custody `main_custody` belongs to finance, not HR.)
 
 ## Open items
-- **Credentialing and licence expiry — not built.** Needed by the Zamzam v5 addendum before
-  Zamzam opens. Nothing exists yet in `clinic_people` for licences / syndicate cards / expiry
-  alerts. Needs a mockup and owner approval first.
+- **Doctor licences** — built (see «Doctor licences» above); waiting for the live dry-run + the owner's apply words.
 - **Appraisals and penalties** — only the commitment ladder and the nursing attendance KPI
   penalty exist. A general appraisal / penalties register is not built.
 - Open PRs touching HR: #427 (presence v2 draft, old), #587 / #624 (training center, open),
@@ -263,8 +278,8 @@ Code: `assets/js/management/staff-targets.js` + `assets/css/staff-targets.css`, 
     real employee has used them in production yet.
 
 ## Pending owner decisions
-- Credentialing scope for Zamzam (which licences, who enters them, how early the alert, does an
-  expired licence block scheduling).
+- Credentialing: decided 2026-12-10 (practice licence only, doctors, HR enters, 30 + 7 days, red only, branch manager gets
+  his branch, expiry optional). Still open: more licence types later; whether HR should be branch-scoped like H1.
 - Appraisal form and penalty list (none decided yet).
 - Monthly deduction cap (`deduction_cap_days`) — after the legal adviser.
 - Switching on nursing execution recording (owner + manager).
