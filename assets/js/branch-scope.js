@@ -25,7 +25,23 @@ function sameView(a,b){return JSON.stringify(a&&[a.all,a.id,a.isDefault,a.ids])=
 /* «ألوان زمزم» (owner 2026-12-10 «وعايز اميز شاشات زمزم بألوان زمزم»): body.branch-zamzam + the Zamzam name in the header while Zamzam is picked */
 function isZamzam(){var s=current();return !!(s&&!s.all&&s.id===ZAMZAM);}
 function brandName(){return isZamzam()?'مستشفى زمزم التخصصي — شبرا الخيمة':null;}
-function theme(){if(d.body)d.body.classList.toggle('branch-zamzam',isZamzam());}
+/* «الايقونات في زمزم بلاش الأزرق» (owner 2026-12-10): modules hard-code blue on their SVG icons, so while Zamzam is picked every
+   SVG part whose computed stroke / fill / colour is blue (hue 200–250°, saturated — purple / teal / red / green untouched) gets the
+   darker Zamzam teal inline (!important), marked data-zz-ic so switching back to Sono restores it. New icons are caught by a throttled
+   MutationObserver that only runs while Zamzam is on. */
+var ICON_PROPS=['stroke','fill','color'];
+function isBlue(v){var m=String(v).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);if(!m)return false;if(m[4]!=null&&+m[4]<0.05)return false;
+  var r=m[1]/255,g=m[2]/255,b=m[3]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),c=mx-mn;if(c<0.25||mx!==b)return false;
+  var h=60*(((r-g)/c)+4);return h>=200&&h<=250;}
+function recolor(root){if(!isZamzam()||!root||!root.querySelectorAll)return;var list=[].slice.call(root.querySelectorAll('svg, svg *'));if(root.tagName&&/svg/i.test(root.tagName))list.push(root);
+  list.forEach(function(el){var cs=w.getComputedStyle(el),done=[];ICON_PROPS.forEach(function(p){if(isBlue(cs.getPropertyValue(p))){el.style.setProperty(p,'var(--zz-ink-d,#026A71)','important');done.push(p);}});
+    if(done.length)el.setAttribute('data-zz-ic',((el.getAttribute('data-zz-ic')||'')+' '+done.join(' ')).trim());});}
+function uncolor(){d.querySelectorAll('[data-zz-ic]').forEach(function(el){el.getAttribute('data-zz-ic').split(' ').forEach(function(p){if(p)el.style.removeProperty(p);});el.removeAttribute('data-zz-ic');});}
+var mo=null,moT=null,moQ=[];function watchIcons(on){if(!on){if(mo){mo.disconnect();mo=null;}uncolor();return;}
+  if(!mo&&typeof MutationObserver!=='undefined'&&d.body){mo=new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.nodeType===1)moQ.push(n);});});
+    if(moT)return;moT=setTimeout(function(){moT=null;var q=moQ;moQ=[];q.forEach(function(n){if(n.isConnected)recolor(n);});},120);});mo.observe(d.body,{childList:true,subtree:true});}
+  recolor(d.body);}
+function theme(){if(!d.body)return;var z=isZamzam();d.body.classList.toggle('branch-zamzam',z);watchIcons(z);}
 /* a branch-limited tab: shown only when that branch is picked, or «كل الفروع» includes it. Unknown selection → hidden. */
 function tabAllowed(tab){var need=LIMITED[tab];if(!need)return true;var s=current();if(!s)return false;return s.all?s.ids.indexOf(need)>=0:s.id===need;}
 /* an outpatient screen with another branch picked → the empty-state text; else null */
@@ -57,5 +73,5 @@ var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=sh
 function start(){theme();var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
 w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;}theme();});
 wrapAll();if(d.body)theme();else d.addEventListener('DOMContentLoaded',theme);
-w.SSMPDBranchScope={brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
+w.SSMPDBranchScope={isBlue:isBlue,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
 })(window,document);

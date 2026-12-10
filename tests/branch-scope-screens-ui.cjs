@@ -53,6 +53,8 @@ async function pick(page, id) {
 async function closeGuide(page) { await page.waitForTimeout(300); await page.evaluate(() => document.querySelectorAll('.rx-guide').forEach(g => { const x = [...g.querySelectorAll('button')].find(b => /^[✕×]$/.test(b.textContent.trim())); if (x) x.click(); else g.remove(); })); await page.waitForTimeout(150); }
 async function go(page, tab) { await page.evaluate(t => window.SSMPDGotoTab(t), tab); await page.waitForTimeout(500); }
 const look = page => page.evaluate(() => ({ zz: document.body.classList.contains('branch-zamzam'), brand: (document.querySelector('#brand-section-name .brand-center') || {}).textContent || '', primary: getComputedStyle(document.body).getPropertyValue('--c-primary').trim(), band: getComputedStyle(document.querySelector('.app-shell .topbar')).borderTopColor }));
+// every visible SVG part: is its stroke / fill / colour blue? (same test the app uses)
+const blueIcons = page => page.evaluate(() => { const B = window.SSMPDBranchScope, out = []; document.querySelectorAll('svg, svg *').forEach(e => { if (!e.getClientRects().length) return; const cs = getComputedStyle(e); ['stroke', 'fill', 'color'].forEach(p => { if (B.isBlue(cs.getPropertyValue(p))) out.push((e.closest('[class]') && (e.closest('[class]').className.baseVal ?? e.closest('[class]').className)) + ' ' + p); }); }); return out; });
 const noSide = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -70,6 +72,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       assert.equal(await page.locator('[data-branch-empty],[data-branch-note]').count(), 0, tag + ' plain screen');
       let lk = await look(page);
       assert.equal(lk.zz, false, tag + ' Sono look'); assert.equal(lk.brand.trim(), 'مركز عيادات سونو التخصصية', tag + ' Sono name'); assert.equal(lk.primary.toUpperCase(), '#0F369D', tag + ' Sono primary');
+      assert((await blueIcons(page)).length > 0, tag + ' Sono keeps its blue icons');
       if (SHOTS) await page.screenshot({ path: path.join(OUT, 'branch-scope-sono-' + width + '.png') });
       // pick Zamzam
       await pick(page, ZAMZAM); tag = width + '/SA/zamzam';
@@ -78,6 +81,15 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       assert.equal(lk.zz, true, tag + ' Zamzam colours'); assert.equal(lk.brand.trim(), 'مستشفى زمزم التخصصي — شبرا الخيمة', tag + ' Zamzam name in the header');
       assert.equal(lk.primary.toUpperCase(), '#037C84', tag + ' teal primary (AA on white)'); assert.equal(lk.band, 'rgb(5, 169, 180)', tag + ' teal band');
       assert(await page.locator('#brand-section-name .brand-center').isVisible(), tag + ' Zamzam name visible');
+      // «الايقونات في زمزم بلاش الأزرق»: home tiles, dock, header, menu — no blue icon left
+      await go(page, 'home'); await page.waitForTimeout(400);
+      assert.deepEqual(await blueIcons(page), [], tag + ' no blue icon on home');
+      if (SHOTS) await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-home-' + width + '.png') });
+      await page.click('#user-menu-btn'); await page.waitForTimeout(400);
+      assert.deepEqual(await blueIcons(page), [], tag + ' no blue icon in the menu');
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll('.nav-dot')].filter(e => e.getClientRects().length && window.SSMPDBranchScope.isBlue(getComputedStyle(e).backgroundColor)).length), 0, tag + ' no blue group dot');
+      if (SHOTS && width === 390) await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-menu-390.png') });
+      await page.keyboard.press('Escape'); await page.evaluate(() => { const x = document.querySelector('.user-dropdown.open .nav-menu-head button'); if (x) x.click(); }); await page.waitForTimeout(200);
       tabs = await visibleTabs(page);
       assert(tabs.includes('inpatient_services'), tag + ' inpatient tab ' + tabs);
       assert.equal(await page.locator('.rx-shell').count(), 0, tag + ' the open Sono screen is gone');
@@ -114,6 +126,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       await go(page, 'reception_services'); await page.waitForSelector('.rx-shell'); await closeGuide(page);
       assert.equal(await page.locator('[data-branch-note],[data-branch-empty]').count(), 0, tag);
       assert.equal((await look(page)).zz, false, tag + ' Sono look again');
+      assert.equal(await page.locator('[data-zz-ic]').count(), 0, tag + ' Zamzam icon colours restored');
       assert.deepEqual(errors, [], width + ' SA no page errors');
       await ctx.close();
       // ---- general manager locked to Zamzam (admin_branches = Zamzam) ----

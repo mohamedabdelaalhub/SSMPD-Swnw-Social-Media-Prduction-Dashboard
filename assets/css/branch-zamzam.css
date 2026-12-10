@@ -24,3 +24,17 @@ body.branch-zamzam .ips-title,body.branch-zamzam .bsc-card h2,body.branch-zamzam
 body.branch-zamzam .ips-parts li{background:var(--zz-tint)}
 /* header icons (back, search, bell, help) take the teal ink too */
 body.branch-zamzam .app-shell .topbar .header-icon,body.branch-zamzam .app-shell .topbar #back-nav-btn,body.branch-zamzam .app-shell .topbar #global-search-toggle,body.branch-zamzam .app-shell .topbar .user-menu-icon{color:var(--zz-ink)}
+/* «الايقونات في زمزم بلاش الأزرق فيها … درجة غامقة شوية من الفيروزي» (owner 2026-12-10): no blue on any icon while Zamzam is picked.
+   Icons take --zz-ink-d (#026A71, 6.4:1 on white). Inline group colours (section-icons: #0F369D / #2563EB via --c / --nav-c) are
+   re-pointed with !important (beats the inline value); hard-coded blue SVG attributes too; the floating dock and header icons. */
+body.branch-zamzam [style*="--c:#0F369D" i],body.branch-zamzam [style*="--c:#2563EB" i],body.branch-zamzam [style*="--c: #0F369D" i],body.branch-zamzam [style*="--c: #2563EB" i]{--c:var(--zz-ink-d)!important;--t:var(--zz-tint)!important}
+body.branch-zamzam [style*="--nav-c:#0F369D" i],body.branch-zamzam [style*="--nav-c:#2563EB" i],body.branch-zamzam [style*="--nav-c: #0F369D" i],body.branch-zamzam [style*="--nav-c: #2563EB" i],body.branch-zamzam [style*="--nav-c: rgb(15, 54, 157)"],body.branch-zamzam [style*="--nav-c: rgb(37, 99, 235)"]{--nav-c:var(--zz-ink-d)!important;--nav-t:var(--zz-tint)!important}
+body.branch-zamzam svg [stroke="#0F369D" i],body.branch-zamzam svg[stroke="#0F369D" i],body.branch-zamzam svg [stroke="#2563EB" i],body.branch-zamzam svg[stroke="#2563EB" i]{stroke:var(--zz-ink-d)}
+body.branch-zamzam svg [fill="#0F369D" i],body.branch-zamzam svg[fill="#0F369D" i],body.branch-zamzam svg [fill="#2563EB" i],body.branch-zamzam svg[fill="#2563EB" i]{fill:var(--zz-ink-d)}
+body.branch-zamzam .fd-item,body.branch-zamzam .fd-item svg,body.branch-zamzam .app-shell .topbar .header-icon svg,body.branch-zamzam .app-shell .topbar svg{color:var(--zz-ink-d)}
+body.branch-zamzam [style*="background:#0F369D" i],body.branch-zamzam [style*="background:#2563EB" i]{background:var(--zz-ink-d)!important}
+/* the menu: avatar circle, the current item and the search focus ring */
+body.branch-zamzam .nav-av{background:linear-gradient(135deg,var(--zz-ink-d),var(--zz-brand));box-shadow:0 0 0 3px var(--zz-tint)}
+body.branch-zamzam .app-shell .user-dropdown.nav2 .ud-item[aria-current="page"]{background:var(--zz-tint);color:var(--zz-ink-d)}
+body.branch-zamzam .app-shell .user-dropdown.nav2 .ud-item[aria-current="page"]::after{background:var(--zz-ink)}
+body.branch-zamzam .nav-menu-search input:focus{border-color:var(--zz-line);box-shadow:0 0 0 4px rgba(3,124,132,.1)}
