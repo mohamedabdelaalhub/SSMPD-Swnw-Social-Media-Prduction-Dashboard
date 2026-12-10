@@ -10483,6 +10483,32 @@
       "reviewed": true
     },
     {
+      "title": "الفرع الأساسي للموظف الجديد",
+      "labels": [
+        "الفرع الأساسي للموظف الجديد"
+      ],
+      "text": "اختار الفرع اللي الموظف الجديد تابع ليه ومرتبه وحساباته عليه. بيبدأ على الفرع اللي إنت شغال عليه، ولو إنت على فرع واحد بيبان مقفول عليه. للملاك والمدير المالي ومدير الموارد البشرية بس.",
+      "article": "hr-new-employee-branch",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الفرع الأساسي (المرتب والحسابات)",
+      "labels": [
+        "الفرع الأساسي (المرتب والحسابات)"
+      ],
+      "text": "الفرع اللي الموظف الجديد بيتسجل عليه — مرتبه وضرايبه وتأميناته على الفرع ده. لو عملت له حساب دخول جديد في نفس الخطوة، الحساب بيشتغل على نفس الفرع. الموظف الموجود يتنقل من «نقل لفرع تاني» في ملفه.",
+      "article": "hr-new-employee-branch",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الموظف",
       "labels": [
         "الموظف"
@@ -27506,9 +27532,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2436,
-    "labels": 1794,
-    "files": 217,
-    "groups": 1887
+    "definitions": 2438,
+    "labels": 1796,
+    "files": 218,
+    "groups": 1889
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

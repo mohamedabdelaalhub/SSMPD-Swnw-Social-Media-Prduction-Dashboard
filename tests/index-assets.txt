@@ -159,6 +159,7 @@ assets/css/video-studio.css
 assets/css/website-requests.css
 assets/css/workforce-prices.css
 assets/css/workspace-navigation.css
+assets/js/admin-users-branches.js
 assets/js/app-toasts.js
 assets/js/app.js
 assets/js/approvals-banner.js
@@ -313,6 +314,7 @@ assets/js/hr/hr-job-catalog.js
 assets/js/hr/hr-leave-return.js
 assets/js/hr/hr-mission.js
 assets/js/hr/hr-navigation.js
+assets/js/hr/hr-new-employee-branch.js
 assets/js/hr/hr-offboarding.js
 assets/js/hr/hr-overtime.js
 assets/js/hr/hr-payroll-workspace.js

@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2436,
-    "labels": 1794,
-    "files": 217,
-    "groups": 1887
+    "definitions": 2438,
+    "labels": 1796,
+    "files": 218,
+    "groups": 1889
   },
   "fields": [
     {
@@ -9265,6 +9265,26 @@
       "tab": "human_resources",
       "article": "personal",
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "hr-new-employee-branch.js",
+      "label": "الفرع الأساسي للموظف الجديد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-new-employee-branch",
+      "text_sha256": "e63ff4038116c2eca7a00b579818646d7a223166997e21212192ca4ebc26b858"
+    },
+    {
+      "file": "hr-new-employee-branch.js",
+      "label": "الفرع الأساسي (المرتب والحسابات)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-new-employee-branch",
+      "text_sha256": "c861647cfe26ffbe6f08b7c02ee8d30b583470c57052bab473a3f56b76effb96"
     },
     {
       "file": "hr-offboarding.js",
