@@ -38,6 +38,16 @@ async function getCallerAdmin(req: Request) {
   return { ...row, extra_roles: (extra ?? []).map((r: { role: string }) => r.role) };
 }
 
+// «أرشيف المرضى لكل فرع» (owner 2026-12-10, migration 20261210410000): this function reads with the service role (RLS off), so it asks
+// the database — as the caller — which patient branches they may read now: null = no branch limit (an owner with «كل الفروع»),
+// [] = none (the financial manager), else their branch(es) narrowed by the branch picked in the top bar. Fails closed.
+async function patientBranchScope(req: Request): Promise<string[] | null> {
+  const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await userClient.rpc("patient_branch_ids");
+  if (error) throw new Error("تعذر تحديد فرع الأرشيف: " + error.message);
+  return data === null ? null : (data as string[]);
+}
+
 function isSuperAdmin(caller: { role: string; extra_roles?: string[] }): boolean {
   return caller.role === "super_admin" || (caller.extra_roles ?? []).includes("super_admin");
 }
@@ -66,6 +76,12 @@ Deno.serve(async (req) => {
   const reception = !!caller.has_archive_reception_access;
   const allowed = caller.has_archive_access || canReview || caller.has_archive_view_only || nursing || reception;
   if (!allowed) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
+  let scope: string[] | null;
+  try { scope = await patientBranchScope(req); } catch (e) { return json({ error: (e as Error).message }, 500); }
+  if (scope && scope.length === 0) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
+  const inScope = (b: string | null | undefined) => !scope || (!!b && scope.includes(b));
+  // patient_files has no branch: filter through the embedded patient (inner join) when a branch limit applies
+  const filesOf = (sel: string) => scope ? sel.replace("patients(full_name, patient_code)", "patients!inner(full_name, patient_code, branch_id)") : sel;
   // "طبيب سونو" بمعاينة فقط (من غير أرشيف كامل/مراجعة) — يشوف بس المرضى
   // المحالين له (patient_doctor_assignments)، مش الأرشيف كله
   const doctorOnly = caller.has_archive_view_only && !caller.has_archive_access && !canReview && !reception;
@@ -94,11 +110,11 @@ Deno.serve(async (req) => {
   if (statsMode) {
     const [{ count: totalPatients }, { count: totalFiles }, { count: pendingReview }, recentPatients, recentFiles] =
       await Promise.all([
-        admin.from("patients").select("id", { count: "exact", head: true }),
-        admin.from("patient_files").select("id", { count: "exact", head: true }),
-        admin.from("patient_files").select("id", { count: "exact", head: true }).eq("review_status", "pending"),
-        admin.from("patients").select("id, patient_code, full_name, phone, email, created_at, creator:admins!created_by(name)").order("created_at", { ascending: false }).limit(8),
-        admin.from("patient_files").select("id, file_name, category, review_status, uploaded_at, patient_id, patients(full_name, patient_code), uploader:admins!uploaded_by(name)").order("uploaded_at", { ascending: false }).limit(8),
+        (scope ? admin.from("patients").select("id", { count: "exact", head: true }).in("branch_id", scope) : admin.from("patients").select("id", { count: "exact", head: true })),
+        (scope ? admin.from("patient_files").select("id, patients!inner(branch_id)", { count: "exact", head: true }).in("patients.branch_id", scope) : admin.from("patient_files").select("id", { count: "exact", head: true })),
+        (scope ? admin.from("patient_files").select("id, patients!inner(branch_id)", { count: "exact", head: true }).eq("review_status", "pending").in("patients.branch_id", scope) : admin.from("patient_files").select("id", { count: "exact", head: true }).eq("review_status", "pending")),
+        (scope ? admin.from("patients").select("id, patient_code, full_name, phone, email, created_at, branch_id, creator:admins!created_by(name)").in("branch_id", scope).order("created_at", { ascending: false }).limit(8) : admin.from("patients").select("id, patient_code, full_name, phone, email, created_at, branch_id, creator:admins!created_by(name)").order("created_at", { ascending: false }).limit(8)),
+        (scope ? admin.from("patient_files").select(filesOf("id, file_name, category, review_status, uploaded_at, patient_id, patients(full_name, patient_code), uploader:admins!uploaded_by(name)")).in("patients.branch_id", scope).order("uploaded_at", { ascending: false }).limit(8) : admin.from("patient_files").select("id, file_name, category, review_status, uploaded_at, patient_id, patients(full_name, patient_code), uploader:admins!uploaded_by(name)").order("uploaded_at", { ascending: false }).limit(8)),
       ]);
     return json({
       total_patients: totalPatients ?? 0,
@@ -123,10 +139,10 @@ Deno.serve(async (req) => {
     }
     const { data: patient, error: pErr } = await admin
       .from("patients")
-      .select("id, patient_code, full_name, phone, email, status, gender, age, medical_record_no, last_visit_date, sent_to_nursing_at, created_at, phone_owner, phone_owner_note")
+      .select("id, patient_code, full_name, phone, email, status, gender, age, medical_record_no, last_visit_date, sent_to_nursing_at, created_at, phone_owner, phone_owner_note, branch_id")
       .eq("id", patientId)
       .maybeSingle();
-    if (pErr || !patient) return json({ error: "المريض غير موجود" }, 404);
+    if (pErr || !patient || !inScope((patient as { branch_id?: string }).branch_id)) return json({ error: "المريض غير موجود" }, 404);
 
     let filesQuery = admin
       .from("patient_files")
@@ -160,10 +176,12 @@ Deno.serve(async (req) => {
   if (reviewStatus) {
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
-    const { data: rawFiles, error, count } = await admin
+    let reviewQuery = admin
       .from("patient_files")
-      .select("id, category, file_name, file_size, mime_type, uploaded_at, uploaded_by, review_status, other_description, patient_id, patients(full_name, patient_code), uploader:admins!uploaded_by(name)", { count: "exact" })
-      .eq("review_status", reviewStatus)
+      .select(filesOf("id, category, file_name, file_size, mime_type, uploaded_at, uploaded_by, review_status, other_description, patient_id, patients(full_name, patient_code), uploader:admins!uploaded_by(name)"), { count: "exact" })
+      .eq("review_status", reviewStatus);
+    if (scope) reviewQuery = reviewQuery.in("patients.branch_id", scope);
+    const { data: rawFiles, error, count } = await reviewQuery
       .order("uploaded_at", { ascending: true })
       .range(from, to);
     if (error) return json({ error: error.message }, 500);
@@ -180,13 +198,13 @@ Deno.serve(async (req) => {
   if (doctorOnly) {
     const { data: rows, error } = await admin
       .from("patient_doctor_assignments")
-      .select("id, assigned_at, patients(id, patient_code, full_name, phone, email, status, created_at)")
+      .select("id, assigned_at, patients(id, patient_code, full_name, phone, email, status, created_at, branch_id)")
       .eq("doctor_id", caller.id)
       .eq("status", "pending")
       .order("assigned_at", { ascending: true });
     if (error) return json({ error: error.message }, 500);
     const patients = (rows ?? [])
-      .filter((r: any) => r.patients)
+      .filter((r: any) => r.patients && inScope(r.patients.branch_id))
       .map((r: any) => ({ ...r.patients, assignment_id: r.id, assigned_at: r.assigned_at }));
     return json({ patients, total: patients.length, page: 1, page_size: patients.length });
   }
@@ -194,8 +212,9 @@ Deno.serve(async (req) => {
   // من غير patient_id: قائمة/بحث المرضى (اسم أو رقم أو patient_code)
   let query = admin
     .from("patients")
-    .select("id, patient_code, full_name, phone, email, status, gender, age, medical_record_no, last_visit_date, sent_to_nursing_at, created_at, phone_owner, phone_owner_note, creator:admins!created_by(name)", { count: "exact" })
+    .select("id, patient_code, full_name, phone, email, status, gender, age, medical_record_no, last_visit_date, sent_to_nursing_at, created_at, phone_owner, phone_owner_note, branch_id, creator:admins!created_by(name)", { count: "exact" })
     .order("created_at", { ascending: false });
+  if (scope) query = query.in("branch_id", scope);
 
   if (search) {
     // ملحوظة: template literal هنا كان بيفشل نشر Edge Function بخطأ "Expected unicode

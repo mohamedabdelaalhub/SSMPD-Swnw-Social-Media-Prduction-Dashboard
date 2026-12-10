@@ -4,7 +4,8 @@
 // snapshot), at 390 and 1280:
 //  - super_admin, Sono picked: no «خدمات الإقامة الداخلية» in the menu; «خدمات العيادات الخارجية» shows the reception screen;
 //  - picks «زمزم» in the top bar: «خدمات الإقامة الداخلية» appears and opens; «خدمات العيادات الخارجية», «خزينة الاستقبال والحجوزات» and
-//    «أرشيف المرضى» show «لسه مفيش … لـزمزم.» with ✕ and NEVER the Sono screen (no reception / patients RPC is even called);
+//    (and, since A7, «أرشيف المرضى» is the real archive: the server returns only Zamzam's own patients) show «لسه مفيش … لـزمزم.» with ✕
+//    and NEVER the Sono screen (no reception snapshot RPC is even called); with «كل الفروع» the archive badges non-Sono patients;
 //  - picks «كل الفروع»: both tabs; the outpatient screen shows its data with «📍 بيانات فرع: الفرع الرئيسي - حدائق الأهرام»;
 //  - back to Sono: the inpatient tab is gone again and the open inpatient screen falls back to home;
 //  - a staff member locked to Zamzam: no Sono data, inpatient follows TAB_ACCESS (reception role → hidden); locked to Sono: as before.
@@ -97,7 +98,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       tabs = await visibleTabs(page);
       assert(tabs.includes('inpatient_services'), tag + ' inpatient tab ' + tabs);
       assert.equal(await page.locator('.rx-shell').count(), 0, tag + ' the open Sono screen is gone');
-      for (const [t, text] of [['reception_services', 'لسه مفيش عيادات خارجية مسجّلة لـزمزم.'], ['booking_cash', 'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـزمزم.'], ['patients', 'لسه مفيش ملفات مرضى مسجّلة لـزمزم.']]) {
+      for (const [t, text] of [['reception_services', 'لسه مفيش عيادات خارجية مسجّلة لـزمزم.'], ['booking_cash', 'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـزمزم.']]) {
         await page.evaluate(() => { window.__calls = []; });
         await go(page, t);
         await page.waitForSelector('[data-branch-empty="' + t + '"]');
@@ -109,7 +110,10 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
         if (SHOTS && t === 'reception_services') await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-outpatient-' + width + '.png') });
       }
       await page.click('[data-bsc-close]'); await page.waitForTimeout(300);
-      assert.equal(await page.locator('[data-branch-empty="patients"]').count(), 0, tag + ' ✕ closes the empty state (back to the previous screen)');
+      assert.equal(await page.locator('[data-branch-empty="booking_cash"]').count(), 0, tag + ' ✕ closes the empty state (back to the previous screen)');
+      // A7: «أرشيف المرضى» under Zamzam is the real archive screen (the server returns Zamzam's own patients only) — no blanket empty state
+      await go(page, 'patients'); await page.waitForTimeout(400);
+      assert.equal(await page.locator('[data-branch-empty]').count(), 0, tag + ' archive: the real (branch-scoped) screen');
       await go(page, 'inpatient_services'); await page.waitForSelector('[data-inpatient-services]');
       if (SHOTS) await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-inpatient-' + width + '.png') });
       // all branches
@@ -119,7 +123,10 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       assert.equal(await page.locator('[data-inpatient-services]').count(), 1, tag + ' inpatient stays open');
       await go(page, 'reception_services'); await page.waitForSelector('.rx-shell'); await closeGuide(page);
       assert.equal((await page.locator('[data-branch-note]').innerText()).trim(), '📍 بيانات فرع: الفرع الرئيسي - حدائق الأهرام', tag + ' branch label');
-      lk = await look(page); assert.equal(lk.zz, false, tag + ' «كل الفروع» keeps the Sono look'); assert.equal(lk.brand.trim(), 'مركز عيادات سونو التخصصية', tag);
+      lk = await look(page); assert.equal(lk.zz, false, tag + ' «كل الفروع» keeps the Sono look');
+      // A7: with «كل الفروع» the owner's archive shows the branch of every non-Sono patient
+      assert.match(await page.evaluate(z => window.SSMPDBranchScope.patientBadge({ branch_id: z }), ZAMZAM), /data-branch-badge[^>]*>زمزم</, tag + ' Zamzam patient badge');
+      assert.equal(await page.evaluate(z => window.SSMPDBranchScope.patientBadge({ branch_id: z }), SONO), '', tag + ' no badge on a Sono patient'); assert.equal(lk.brand.trim(), 'مركز عيادات سونو التخصصية', tag);
       assert(await noSide(page), tag + ' no sideways scroll');
       if (SHOTS && width === 390) await page.screenshot({ path: path.join(OUT, 'branch-scope-all-390.png') });
       // back to Sono while inpatient is open → it goes away
