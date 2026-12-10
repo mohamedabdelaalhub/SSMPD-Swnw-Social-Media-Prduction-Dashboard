@@ -7,8 +7,9 @@
 -- Change — additive, NO timeout raised, nothing removed (owner 2026-12-10 «تحميل المزيد»):
 --   1) clinic_reception.workspace_snapshot: each service keeps every column; pricing_evidence keeps its plain values (source, ids,
 --      names, numbers) and drops only its nested objects/arrays (clinic_reception.snapshot_light_service).
---   2) clinic_reception.controls_snapshot: outbox = every draft (still needs «اعتماد المسودة») + every message about an appointment
---      in the period + every message created from 14 days before the period start; new key outbox_older = how many others exist.
+--   2) clinic_reception.controls_snapshot: outbox = every message about an appointment in the period + every message created from
+--      14 days before the period start + every draft whose appointment is not older than that; new key outbox_older = how many others
+--      exist (live 2026-12-10: 2,533 → 1,828 kept + 705 older with drafts always kept, so old drafts of past appointments now page too).
 --   3) public.clinic_reception_outbox_more(ws, from, to, offset, limit): the older messages page by page, same access check as the
 --      snapshot (clinic_reception.access(ws,'view')) — the «تحميل رسائل أقدم» button in «المتابعة».
 -- In-place text patch (each anchor exactly once, old bodies saved for the exact rollback), the same method as 20261122240000.
@@ -30,14 +31,15 @@ language sql immutable set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.snapshot_light_service(jsonb) from public, anon, authenticated;
 
--- which outbox rows the snapshot carries: every draft (still needs «اعتماد المسودة»), every message about an appointment in the
--- period, and every message created from 14 days before the period start. The rest is «older» (the «تحميل رسائل أقدم» pages).
+-- which outbox rows the snapshot carries: every message about an appointment in the period, every message created from 14 days
+-- before the period start, and every draft (still needs «اعتماد المسودة») whose appointment is not older than that. The rest —
+-- history and drafts for appointments long past — is «older» (the «تحميل رسائل أقدم» pages; a paged draft keeps its button).
 create function clinic_reception.outbox_in_snapshot(p_workspace uuid, p_status text, p_created timestamptz, p_appointment uuid, p_from date, p_to date)
 returns boolean language sql stable set search_path = pg_catalog, public as $$
-  select p_status = 'draft'
-      or p_created >= ((coalesce(p_from, date '2000-01-01') - 14)::timestamp at time zone 'Africa/Cairo')
+  select p_created >= ((coalesce(p_from, date '2000-01-01') - 14)::timestamp at time zone 'Africa/Cairo')
       or exists (select 1 from clinic_reception.appointments a where a.id = p_appointment and a.workspace_id = p_workspace
-                  and (a.starts_at at time zone 'Africa/Cairo')::date between p_from and p_to)
+                  and ((a.starts_at at time zone 'Africa/Cairo')::date between p_from and p_to
+                       or (p_status = 'draft' and a.starts_at >= ((coalesce(p_from, date '2000-01-01') - 14)::timestamp at time zone 'Africa/Cairo'))))
 $$;
 revoke all on function clinic_reception.outbox_in_snapshot(uuid, text, timestamptz, uuid, date, date) from public, anon, authenticated;
 
@@ -62,7 +64,7 @@ begin
   execute replace(d, oa, ob);
 end $$;
 
--- «تحميل رسائل أقدم»: the messages the snapshot left out (not drafts, created before the cutoff), newest first
+-- «تحميل رسائل أقدم»: the messages the snapshot left out (clinic_reception.outbox_in_snapshot false), newest first
 create function public.clinic_reception_outbox_more(p_workspace uuid, p_from date, p_to date, p_offset integer default 0, p_limit integer default 200)
 returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare me uuid := clinic_reception.access(p_workspace, 'view'); lim int := least(greatest(coalesce(p_limit, 200), 1), 500);

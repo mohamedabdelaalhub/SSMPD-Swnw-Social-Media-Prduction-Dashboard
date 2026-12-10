@@ -1,17 +1,40 @@
 -- Live dry-run of 20261210970000_reception_snapshot_light — ONE transaction ending in ROLLBACK (nothing stays, no message is sent).
 -- For up to 3 real viewers of the live Sono workspace (a plain reception member, the owner, a customer_service member if any), as
 -- their own JWT (role authenticated): public.clinic_reception_snapshot(ws, today, today) BEFORE and AFTER the migration body, then:
---   keys: after = before + outbox_older; every key except services / outbox byte-identical (a live write by staff during the run can
---   make one differ — rerun once if so); services: same ids, every column identical except pricing_evidence, whose «source» is
+--   keys: after = before + outbox_older; every key except services / outbox identical to before (as a set of rows — jsonb_agg without
+--   ORDER BY may return rows in another order after the functions are replaced); a key that already differs between two snapshots
+--   taken one after the other BEFORE the change is time-dependent (live counters, a limit with ties) and is reported, not failed —
+--   04b lists for each such key which rows / fields changed; services: same ids, every column identical except pricing_evidence, whose «source» is
 --   identical; outbox: after ⊆ before, every draft kept, |after| + outbox_older = |before|, and the «تحميل رسائل أقدم» pages
 --   (public.clinic_reception_outbox_more) give back exactly the rest; plus bytes / ms before and after.
 -- Output: one table (check / viewer / ok / detail) + «999 all checks». Ids / counts / bytes / ms only.
 begin;
 set local statement_timeout = '300s';
 create temp table sl_res(n serial, chk text, viewer text, ok boolean, detail text) on commit drop;
-create temp table sl_before(viewer text primary key, uid uuid, v jsonb, ms numeric) on commit drop;
+create temp table sl_before(viewer text primary key, uid uuid, v jsonb, ms numeric, v2 jsonb) on commit drop;
+-- comparison helpers (called only while the role is back to postgres)
+create function pg_temp.clinic_reception_sl_same(a jsonb, b jsonb) returns boolean language sql immutable as $f$
+  select case when jsonb_typeof(a) = 'array' and jsonb_typeof(b) = 'array'
+    then jsonb_array_length(a) = jsonb_array_length(b)
+         and not exists (select 1 from (select e, count(*) n from jsonb_array_elements(a) e group by e) x
+                          full join (select e, count(*) n from jsonb_array_elements(b) e group by e) y on x.e = y.e
+                          where x.n is distinct from y.n)
+    else a is not distinct from b end $f$;
+create function pg_temp.clinic_reception_sl_diff(a jsonb, b jsonb) returns text language sql immutable as $f$
+  select case when jsonb_typeof(a) = 'array' and jsonb_typeof(b) = 'array' then
+    'rows ' || jsonb_array_length(a) || '->' || jsonb_array_length(b)
+    || '; only before ' || (select count(*) from jsonb_array_elements(a) x where not exists (select 1 from jsonb_array_elements(b) y where y->>'id' = x->>'id'))
+    || '; only after ' || (select count(*) from jsonb_array_elements(b) y where not exists (select 1 from jsonb_array_elements(a) x where x->>'id' = y->>'id'))
+    || '; same id other content ' || (select count(*) from jsonb_array_elements(a) x join jsonb_array_elements(b) y on y->>'id' = x->>'id' where x <> y)
+    || '; fields ' || coalesce((select string_agg(distinct f.key, ',') from jsonb_array_elements(a) x join jsonb_array_elements(b) y on y->>'id' = x->>'id' and x <> y,
+                                lateral jsonb_each(case when jsonb_typeof(x) = 'object' then x else '{}' end) f
+                               where jsonb_typeof(y) = 'object' and y->f.key is distinct from f.value), '-')
+    || '; same rows other order ' || (jsonb_array_length(a) = jsonb_array_length(b) and pg_temp.clinic_reception_sl_same(a, b))::text
+  when jsonb_typeof(a) = 'object' and jsonb_typeof(b) = 'object' then
+    'object keys differing: ' || coalesce((select string_agg(k, ',') from (select key k from jsonb_each(a) union select key from jsonb_each(b)) z where a->k is distinct from b->k), '-')
+  else coalesce(jsonb_typeof(a), 'null') || ' ' || left(coalesce(a::text, ''), 60) || ' -> ' || coalesce(jsonb_typeof(b), 'null') || ' ' || left(coalesce(b::text, ''), 60) end $f$;
 do $pre$
-declare ws uuid; d date := (now() at time zone 'Africa/Cairo')::date; p record; v jsonb; t0 timestamptz; ms numeric; err text;
+declare ws uuid; d date := (now() at time zone 'Africa/Cairo')::date; p record; v jsonb; v2 jsonb; t0 timestamptz; ms numeric; err text;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   for p in
@@ -31,14 +54,15 @@ begin
   loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', p.user_id, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', p.user_id::text, true);
-    v := null; err := null; t0 := clock_timestamp();
+    v := null; v2 := null; err := null; t0 := clock_timestamp();
     begin
       perform set_config('role', 'authenticated', true);
       v := public.clinic_reception_snapshot(ws, d, d);
+      ms := round(extract(epoch from clock_timestamp() - t0) * 1000, 1);
+      v2 := public.clinic_reception_snapshot(ws, d, d);   -- calibration: what differs between two calls with no change at all
       perform set_config('role', 'postgres', true);
     exception when others then err := left(sqlstate || ' ' || sqlerrm, 160); perform set_config('role', 'postgres', true); end;
-    ms := round(extract(epoch from clock_timestamp() - t0) * 1000, 1);
-    if err is null then insert into sl_before values (p.who, p.user_id, v, ms);
+    if err is null then insert into sl_before values (p.who, p.user_id, v, ms, v2);
     else insert into sl_res(chk, viewer, ok, detail) values ('00 before snapshot', p.who, false, err); end if;
   end loop;
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
@@ -61,14 +85,15 @@ language sql immutable set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.snapshot_light_service(jsonb) from public, anon, authenticated;
 
--- which outbox rows the snapshot carries: every draft (still needs «اعتماد المسودة»), every message about an appointment in the
--- period, and every message created from 14 days before the period start. The rest is «older» (the «تحميل رسائل أقدم» pages).
+-- which outbox rows the snapshot carries: every message about an appointment in the period, every message created from 14 days
+-- before the period start, and every draft (still needs «اعتماد المسودة») whose appointment is not older than that. The rest —
+-- history and drafts for appointments long past — is «older» (the «تحميل رسائل أقدم» pages; a paged draft keeps its button).
 create function clinic_reception.outbox_in_snapshot(p_workspace uuid, p_status text, p_created timestamptz, p_appointment uuid, p_from date, p_to date)
 returns boolean language sql stable set search_path = pg_catalog, public as $$
-  select p_status = 'draft'
-      or p_created >= ((coalesce(p_from, date '2000-01-01') - 14)::timestamp at time zone 'Africa/Cairo')
+  select p_created >= ((coalesce(p_from, date '2000-01-01') - 14)::timestamp at time zone 'Africa/Cairo')
       or exists (select 1 from clinic_reception.appointments a where a.id = p_appointment and a.workspace_id = p_workspace
-                  and (a.starts_at at time zone 'Africa/Cairo')::date between p_from and p_to)
+                  and ((a.starts_at at time zone 'Africa/Cairo')::date between p_from and p_to
+                       or (p_status = 'draft' and a.starts_at >= ((coalesce(p_from, date '2000-01-01') - 14)::timestamp at time zone 'Africa/Cairo'))))
 $$;
 revoke all on function clinic_reception.outbox_in_snapshot(uuid, text, timestamptz, uuid, date, date) from public, anon, authenticated;
 
@@ -93,7 +118,7 @@ begin
   execute replace(d, oa, ob);
 end $$;
 
--- «تحميل رسائل أقدم»: the messages the snapshot left out (not drafts, created before the cutoff), newest first
+-- «تحميل رسائل أقدم»: the messages the snapshot left out (clinic_reception.outbox_in_snapshot false), newest first
 create function public.clinic_reception_outbox_more(p_workspace uuid, p_from date, p_to date, p_offset integer default 0, p_limit integer default 200)
 returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare me uuid := clinic_reception.access(p_workspace, 'view'); lim int := least(greatest(coalesce(p_limit, 200), 1), 500);
@@ -115,7 +140,7 @@ notify pgrst, 'reload schema';
 
 do $post$
 declare ws uuid; d date := (now() at time zone 'Africa/Cairo')::date; b record; v jsonb; t0 timestamptz; ms numeric; err text;
-  extra text[]; missing text[]; diffk text[]; bad int; nb int; na int; older int; drafts_lost int; paged jsonb := '[]'; pg jsonb; off int;
+  extra text[]; missing text[]; diffk text[]; volk text[]; bad int; nb int; na int; older int; drafts_lost int; paged jsonb := '[]'; pg jsonb; off int;
   pg_err text; rest_ok boolean;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
@@ -144,8 +169,16 @@ begin
     insert into sl_res(chk, viewer, ok, detail) values ('03 keys = before + outbox_older', b.viewer,
       coalesce(missing, '{}') = '{}' and coalesce(extra, '{}') <@ array['outbox_older'] and (not b.v ? 'outbox' or v ? 'outbox_older'),
       'missing ' || coalesce(array_to_string(missing, ','), '-') || '; extra ' || coalesce(array_to_string(extra, ','), '-'));
-    select array_agg(k) into diffk from jsonb_object_keys(b.v) k where k not in ('services', 'outbox') and v->k is distinct from b.v->k;
-    insert into sl_res(chk, viewer, ok, detail) values ('04 every other key identical', b.viewer, diffk is null, coalesce(array_to_string(diffk, ','), 'all identical'));
+    -- 04: every other key the same set of rows as before; keys that differ already between two calls before the change are «volatile»
+    select array_agg(k) into diffk from jsonb_object_keys(b.v) k
+     where k not in ('services', 'outbox') and not pg_temp.clinic_reception_sl_same(v->k, b.v->k) and pg_temp.clinic_reception_sl_same(b.v2->k, b.v->k);
+    select array_agg(k) into volk from jsonb_object_keys(b.v) k where k not in ('services', 'outbox') and not pg_temp.clinic_reception_sl_same(b.v2->k, b.v->k);
+    insert into sl_res(chk, viewer, ok, detail) values ('04 every other key identical (as a set)', b.viewer, diffk is null,
+      coalesce('changed: ' || array_to_string(diffk, ','), 'all identical') || '; volatile before the change: ' || coalesce(array_to_string(volk, ','), 'none'));
+    -- 04b: for every key that differs before → after (volatile or not), what exactly differs (rows by id, fields) — info only
+    insert into sl_res(chk, viewer, ok, detail)
+    select '04b diff ' || k, b.viewer, true, pg_temp.clinic_reception_sl_diff(b.v->k, v->k) || ' | calib: ' || pg_temp.clinic_reception_sl_diff(b.v->k, b.v2->k)
+      from jsonb_object_keys(b.v) k where k not in ('services', 'outbox') and not pg_temp.clinic_reception_sl_same(v->k, b.v->k);
     select count(*) into bad from jsonb_array_elements(coalesce(b.v->'services', '[]')) o
      where not exists (select 1 from jsonb_array_elements(coalesce(v->'services', '[]')) a
                         where a->>'id' = o->>'id' and (a - 'pricing_evidence') = (o - 'pricing_evidence')

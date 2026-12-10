@@ -1,6 +1,6 @@
 /* «تحميل رسائل أقدم» in «المتابعة والتواصل» (owner 2026-12-10 «تحميل المزيد», mig 20261210970000).
-   The reception snapshot now carries only the messages that matter for the period (every draft, every message about an appointment
-   in the period, and the last 14 days before it) plus outbox_older = how many others exist. This button pages the older ones in
+   The reception snapshot now carries only the messages that matter for the period (messages about an appointment in the period,
+   the last 14 days before it, and drafts whose appointment is not long past) plus outbox_older = how many others exist. This button pages the older ones in
    (public.clinic_reception_outbox_more, same access check as the snapshot) and appends them to the same table — nothing is lost.
    It shows only while outbox_older > 0, so before the migration (no outbox_older key) the section is exactly as it was. */
 (function (w) {
@@ -40,7 +40,7 @@
       var h = base.panel ? base.panel(section, c) : '';
       if (section !== 'followup' || !c || !older(c.data)) return h;
       return h + '<div class="rx-actions" data-rx-outbox-more>' + c.btn('outbox-more', '', 'تحميل رسائل أقدم (' + String(older(c.data)) + ')') +
-        '</div><p class="rx-guide-tip">ظاهر هنا المسودات ورسائل مواعيد الفترة وآخر 14 يوم قبلها. الأقدم بيتحمّل بالزرار.</p>';
+        '</div><p class="rx-guide-tip">ظاهر هنا رسائل مواعيد الفترة، ورسائل آخر 14 يوم قبلها، والمسودات اللي مواعيدها لسه ماعدّتش. الأقدم (ومنه مسودات مواعيد عدّت من زمان) بيتحمّل بالزرار ويتعتمد من نفس الجدول.</p>';
     };
     wrapped.act = function (action, id, c) {
       if (action === 'outbox-more') { more(c); return true; }

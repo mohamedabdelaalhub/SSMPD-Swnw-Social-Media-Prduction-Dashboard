@@ -3,7 +3,7 @@
 // Stand-ins carry the exact 'services' line of workspace_snapshot (20261017041224) and the exact 'outbox' line of controls_snapshot
 // (20261122020000), like live. Checks:
 //   - services: every column kept, pricing_evidence keeps its plain values (source stays) and drops nested objects/arrays only;
-//   - outbox: drafts + messages about period appointments + last 14 days before the period; outbox_older counts the rest;
+//   - outbox: messages about period appointments + last 14 days before the period + drafts of not-long-past appointments; outbox_older;
 //   - clinic_reception_outbox_more pages exactly the rest (no overlap, nothing lost), access-checked like the snapshot;
 //   - every other key byte-identical; refused when an anchor is not found exactly once; exact rollback (bodies byte-identical);
 //   - the live dry-run carries the migration body verbatim.
@@ -52,10 +52,11 @@ end $$;`;
   await db.query(`insert into clinic_reception.services values ($1,$2,'0000005','أشعة أسنان',300,true,$3),($4,$2,'0000006','كشف',200,true,null),($5,$2,'0000007','قديم',100,false,$3),($6,$7,'0000005','أشعة',300,true,$3)`,
     [U(11), WS, JSON.stringify(ev), U(12), U(13), U(14), WS2]);
   // period 2026-12-10; appointments: one in the period, one long before
-  await db.query(`insert into clinic_reception.appointments values ($1,$2,'2026-12-10 09:00+02'),($3,$2,'2026-10-01 09:00+02')`, [U(21), WS, U(22)]);
+  await db.query(`insert into clinic_reception.appointments values ($1,$2,'2026-12-10 09:00+02'),($3,$2,'2026-10-01 09:00+02'),($4,$2,'2026-12-20 09:00+02')`, [U(21), WS, U(22), U(23)]);
   await db.exec(`insert into clinic_reception.tasks values ('${U(31)}','${WS}','متابعة')`);
   const msgs = [
-    [U(41), U(22), 'draft', '2026-09-01 10:00+02'],      // old draft → kept (needs «اعتماد المسودة»)
+    [U(41), U(22), 'draft', '2026-09-01 10:00+02'],      // old draft of a long-past appointment → older (paged, keeps its button)
+    [U(48), U(23), 'draft', '2026-09-01 09:00+02'],      // old draft of an upcoming appointment → kept
     [U(42), U(22), 'approved', '2026-09-01 10:00+02'],   // old, other appointment → older
     [U(43), U(21), 'approved', '2026-09-02 10:00+02'],   // old but about a period appointment → kept
     [U(44), U(22), 'approved', '2026-11-27 00:30+02'],   // 13 days before the period start → kept
@@ -67,7 +68,7 @@ end $$;`;
   const snap = async () => (await db.query(`select clinic_reception.controls_snapshot('${WS}','2026-12-10','2026-12-10') v`)).rows[0].v;
   const defs = async () => (await db.query(`select pg_get_functiondef('clinic_reception.workspace_snapshot(uuid,date,date)'::regprocedure) w, pg_get_functiondef('clinic_reception.controls_snapshot(uuid,date,date)'::regprocedure) c`)).rows[0];
   const before = await snap(), defs0 = await defs();
-  assert.equal(before.outbox.length, 6);
+  assert.equal(before.outbox.length, 7);
 
   await db.exec(MIG);
   const after = await snap();
@@ -86,15 +87,16 @@ end $$;`;
   }
   assert.ok(JSON.stringify(after.services).length < JSON.stringify(before.services).length, 'services lighter');
   // outbox: the right subset + the count of the rest
-  assert.deepEqual(after.outbox.map(x => x.id).sort(), [U(41), U(43), U(44)].sort(), 'drafts + period appointments + last 14 days');
+  assert.deepEqual(after.outbox.map(x => x.id).sort(), [U(43), U(44), U(48)].sort(), 'period appointments + last 14 days + drafts of upcoming appointments');
   for (const x of after.outbox) assert.deepEqual(x, before.outbox.find(o => o.id === x.id), 'kept rows unchanged');
-  assert.equal(after.outbox_older, 3);
+  assert.equal(after.outbox_older, 4);
   // «تحميل رسائل أقدم»: pages the rest, newest first, nothing lost, no overlap
   const more = async (off, lim) => (await db.query(`select public.clinic_reception_outbox_more('${WS}','2026-12-10','2026-12-10',${off},${lim}) v`)).rows[0].v;
   const p1 = await more(0, 2), p2 = await more(2, 2);
-  assert.deepEqual(p1.rows.map(x => x.id), [U(45), U(42)], 'newest first');
-  assert.equal(p1.total, 3); assert.equal(p1.remaining, 1);
-  assert.deepEqual(p2.rows.map(x => x.id), [U(46)]); assert.equal(p2.remaining, 0);
+  assert.deepEqual(p1.rows.map(x => x.id), [U(45), U(41)], 'newest first (ties by id)');
+  assert.equal(p1.total, 4); assert.equal(p1.remaining, 2);
+  assert.deepEqual(p2.rows.map(x => x.id), [U(42), U(46)]); assert.equal(p2.remaining, 0);
+  assert.ok(p1.rows.some(x => x.status === 'draft'), 'an old draft is paged (its «اعتماد المسودة» button shows in the same table)');
   const all = [...after.outbox, ...p1.rows, ...p2.rows];
   assert.deepEqual(all.map(x => x.id).sort(), before.outbox.map(x => x.id).sort(), 'snapshot + pages = every message');
   for (const x of [...p1.rows, ...p2.rows]) assert.deepEqual(x, before.outbox.find(o => o.id === x.id), 'paged rows unchanged');
