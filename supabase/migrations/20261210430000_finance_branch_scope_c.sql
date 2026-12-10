@@ -6,20 +6,24 @@
 -- default branch's (Sono), and by the rule of PR A a row with no branch counts as Sono. So:
 --   * a person who sees Sono (Sono staff, super_admin / financial_manager on «كل الفروع» or on Sono, cron): NOTHING changes
 --     (byte-identical, the patched code returns before touching anything);
---   * a person who does not see Sono (a Zamzam-only person, or the owner / FM with «زمزم» picked) gets those reads EMPTY (lists) or a
---     clear refusal (whole screens that are Sono's), never Sono's details.
--- Where the rows DO have a branch (insurance / entity claims → their finance invoice), they are filtered by it for everybody.
+--   * a person who does not see Sono (a Zamzam-only person, or the owner / FM with «زمزم» picked) gets those reads EMPTY: empty lists,
+--     and whole screens that are Sono's come back as an empty view (same keys, lists [], numbers 0, ids null), never Sono's details.
+-- Where the rows DO have a branch (insurance / entity claims → their finance invoice), they are filtered by it for EVERY scoped viewer,
+-- Sono people included (a Zamzam claim never reaches a Sono screen, also not inside the snapshot's claim lists / insurer aging sums).
 -- Patched (exact anchors, counts checked, previous bodies saved for the rollback):
 --   public.clinic_finance_snapshot: the PR A body + clinic_finance.branch_scope_company → for a non-Sono viewer: payroll
 --     (business_requests, employee_balances, employment_contracts), suppliers (suppliers, supplier_actions, supplier_invoices,
---     stock_receipts, purchase_orders), bank (bank_statements, bank_unmatched, pos_settlements), claims (claim_tracking, insurance_claims,
---     insurance_aging, insurance_actions), journals (manual_batches, journal_corrections, journal_drafts), assets (fixed_assets,
---     legacy_assets), channels (channel_allocations, channel_payables), doctor_allocations → [], financial_reports removed (as for a
---     person without the books); «audit» and «disbursements» keep only rows that point to a visible branch row;
+--     stock_receipts, purchase_orders), bank (bank_statements, bank_unmatched, pos_settlements), journals (manual_batches,
+--     journal_corrections, journal_drafts), assets (fixed_assets, legacy_assets), channels (channel_allocations, channel_payables),
+--     doctor_allocations → [], financial_reports removed (as for a person without the books); «audit» and «disbursements» keep only rows
+--     that point to a visible branch row; and for EVERY scoped viewer (clinic_finance.branch_scope_claims) the claim lists
+--     (insurance_claims, claim_tracking, insurance_actions) lose the claims of an invisible branch's invoice and «insurance_aging» is summed
+--     again without them;
 --   clinic_finance.tax_month / clinic_finance.insurance_month (via the public wrappers): a non-Sono viewer gets the month with 0 and no
 --     lines / payments;
 --   public.clinic_finance_month_end (statement / lines / platforms / audits / audit_preview) and public.clinic_finance_expenses_claims
---     (overview / claim_audit): a non-Sono viewer is refused with a message (these screens are Sono's); every write action untouched;
+--     (overview / claim_audit): a non-Sono viewer gets the empty view (clinic_finance.branch_blank of the same answer; the permission
+--     checks inside still refuse who was refused before); every write action and my_items untouched;
 --   public.entity_claims_workspace (totals / invoices / batches) and public.insurance_claims_workspace (claims): only the claims whose
 --     finance invoice is on a visible branch (patient names included).
 -- Not here: payroll / tax / insurance per branch for Zamzam's own staff (needs an employee → branch link; HR), doctor balances
@@ -44,17 +48,70 @@ create function clinic_finance.sees_default_branch() returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
   select clinic_finance.in_branches(null, clinic_finance.visible_branches()) $$;
 
+-- the insurance-claim lists of the snapshot carry the claim id (claim_tracking / insurance_claims) or claim_id (insurance_actions) but not
+-- always the invoice, and «insurance_aging» is a sum per insurer: for ANY scoped viewer (vis not null) the claims of an invisible
+-- branch's invoice are dropped and the aging groups they touched are summed again without them (same rule as the snapshot: due > 0,
+-- lateness from the last follow-up). Nothing foreign → the SAME value (byte-identical).
+create function clinic_finance.branch_scope_claims(v jsonb, vis uuid[]) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare fc jsonb; k text; ik text; ag jsonb;
+begin
+  if vis is null or jsonb_typeof(v) is distinct from 'object' then return v; end if;
+  select coalesce(jsonb_object_agg(c.id::text, true), '{}'::jsonb) into fc
+    from clinic_finance.insurance_claims c join clinic_finance.invoices i on i.id = c.invoice_id
+   where not (coalesce(i.branch_id, public.default_branch_id()) = any(vis));
+  if fc = '{}'::jsonb then return v; end if;
+  foreach k in array array['insurance_claims', 'claim_tracking', 'insurance_actions'] loop
+    ik := case when k = 'insurance_actions' then 'claim_id' else 'id' end;
+    if jsonb_typeof(v->k) = 'array' and exists (select 1 from jsonb_array_elements(v->k) e where fc ? coalesce(e->>ik, '')) then
+      v := jsonb_set(v, array[k], (select coalesce(jsonb_agg(e order by o), '[]'::jsonb) from jsonb_array_elements(v->k) with ordinality t(e, o)
+        where not (fc ? coalesce(e->>ik, ''))));
+    end if;
+  end loop;
+  if jsonb_typeof(v->'insurance_aging') = 'array' and v->'insurance_aging' <> '[]'::jsonb then
+    with z as (
+      select c.id, c.insurer, clinic_finance.claim_due(c.id) due,
+             greatest(0, current_date - coalesce((select f.due_date from clinic_finance.claim_followups f where f.claim_id = c.id order by f.created_at desc, f.id desc limit 1),
+                                                 (c.created_at at time zone 'Africa/Cairo')::date)) days_late
+        from clinic_finance.insurance_claims c
+       where exists (select 1 from clinic_finance.insurance_claims c2 where fc ? c2.id::text and c2.insurer is not distinct from c.insurer)),
+    b as (select z.id, z.insurer, z.due, case when z.days_late = 0 then 'غير متأخر' when z.days_late <= 30 then '1–30' when z.days_late <= 60 then '31–60'
+                 when z.days_late <= 90 then '61–90' else 'أكثر من 90' end bucket from z where z.due > 0),
+    hit as (select distinct b.insurer, b.bucket from b where fc ? b.id::text),
+    kept as (select b.insurer, b.bucket, sum(b.due) amount, count(*) claims from b where not (fc ? b.id::text) group by b.insurer, b.bucket)
+    select coalesce(jsonb_agg(case when h.hit then t.e || jsonb_build_object('amount', kp.amount, 'claims', kp.claims) else t.e end order by t.o)
+                      filter (where not h.hit or kp.claims is not null), '[]'::jsonb) into ag
+      from jsonb_array_elements(v->'insurance_aging') with ordinality t(e, o)
+      cross join lateral (select exists (select 1 from hit where hit.insurer is not distinct from t.e->>'insurer' and hit.bucket = t.e->>'bucket') hit) h
+      left join kept kp on h.hit and kp.insurer is not distinct from t.e->>'insurer' and kp.bucket = t.e->>'bucket';
+    if ag is distinct from v->'insurance_aging' then v := jsonb_set(v, '{insurance_aging}', ag); end if;
+  end if;
+  return v;
+end $$;
+
+-- a screen that is Sono's, for a person who does not see Sono: the same keys, every list empty, every number 0, every id null
+-- (flags, dates and words stay) — an empty view, not a refusal
+create function clinic_finance.branch_blank(v jsonb) returns jsonb
+language sql immutable as $$
+  select case jsonb_typeof(v)
+    when 'array' then '[]'::jsonb
+    when 'number' then '0'::jsonb
+    when 'string' then case when clinic_finance.try_uuid(v #>> '{}') is not null then 'null'::jsonb else v end
+    when 'object' then (select coalesce(jsonb_object_agg(e.key, clinic_finance.branch_blank(e.value)), '{}'::jsonb) from jsonb_each(v) e)
+    else v end $$;
+
 -- the snapshot for a person who does not see Sono: the lists of rows without a branch of their own (all Sono's today) are emptied,
 -- «audit» / «disbursements» keep only rows pointing to a visible branch row. A person who sees Sono: untouched.
 create function clinic_finance.branch_scope_company(v jsonb) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare vis uuid[]; vids jsonb; k text;
 begin
-  if jsonb_typeof(v) is distinct from 'object' or clinic_finance.sees_default_branch() then return v; end if;
+  if jsonb_typeof(v) is distinct from 'object' then return v; end if;
   vis := clinic_finance.visible_branches();
+  v := clinic_finance.branch_scope_claims(v, vis);
+  if clinic_finance.sees_default_branch() then return v; end if;
   foreach k in array array['business_requests','employee_balances','employment_contracts','suppliers','supplier_actions','supplier_invoices',
-      'stock_receipts','purchase_orders','bank_statements','bank_unmatched','pos_settlements','claim_tracking','insurance_claims','insurance_aging',
-      'insurance_actions','manual_batches','journal_corrections','journal_drafts','fixed_assets','legacy_assets','channel_allocations',
+      'stock_receipts','purchase_orders','bank_statements','bank_unmatched','pos_settlements','manual_batches','journal_corrections','journal_drafts','fixed_assets','legacy_assets','channel_allocations',
       'channel_payables','doctor_allocations'] loop
     if jsonb_typeof(v->k) = 'array' and v->k <> '[]'::jsonb then v := jsonb_set(v, array[k], '[]'::jsonb); end if;
   end loop;
@@ -76,14 +133,21 @@ begin
   return v;
 end $$;
 
-revoke all on function clinic_finance.sees_default_branch(), clinic_finance.branch_scope_company(jsonb) from public, anon, authenticated;
+revoke all on function clinic_finance.sees_default_branch(), clinic_finance.branch_scope_claims(jsonb, uuid[]), clinic_finance.branch_blank(jsonb),
+  clinic_finance.branch_scope_company(jsonb) from public, anon, authenticated;
 
 do $$
 declare
   p record; d text; n int; done text[] := '{}';
   ec text := 'public.entity_claims_workspace(uuid,date,date,text)';
-  ms text := 'حسابات آخر الشهر دي بتاعة الفرع الرئيسي — اختار «كل الفروع» أو الفرع الرئيسي من زرار الفرع';
-  xs text := 'المصروفات والمطالبات دي بتاعة الفرع الرئيسي — اختار «كل الفروع» أو الفرع الرئيسي من زرار الفرع';
+  -- a read of a Sono screen by a person who does not see Sono: the function answers itself once (a transaction-local flag stops the
+  -- second turn; an error rolls the flag back with its subtransaction) and the answer goes out blank (clinic_finance.branch_blank)
+  bl text := E'  if p_action in (''statement'', ''lines'', ''platforms'', ''audits'', ''audit_preview'') and not clinic_finance.sees_default_branch()\n'
+    || E'     and coalesce(current_setting(''clinic_finance.branch_blank'', true), '''') <> ''on'' then\n'
+    || E'    perform set_config(''clinic_finance.branch_blank'', ''on'', true);\n'
+    || E'    @R@ := clinic_finance.branch_blank(public.clinic_finance_month_end(p_action, p));\n'
+    || E'    perform set_config(''clinic_finance.branch_blank'', '''', true);\n'
+    || E'    return @R@;\n  end if;\n';
 begin
   for p in
     select * from (values
@@ -100,10 +164,11 @@ begin
           || E'\n  if not clinic_finance.sees_default_branch() then return jsonb_build_object(''month'', m, ''employee_total'', 0, ''center_total'', 0, ''total_due'', 0, ''payroll_withheld'', 0,\n    ''paid_approved'', 0, ''paid_pending'', 0, ''remaining'', 0, ''liability_balance'', 0, ''lines'', ''[]''::jsonb, ''payments'', ''[]''::jsonb); end if;', 1),
       ('public.clinic_finance_month_end(text,jsonb)',
         E'  p := coalesce(p, ''{}''::jsonb);\n',
-        E'  p := coalesce(p, ''{}''::jsonb);\n  if p_action in (''statement'', ''lines'', ''platforms'', ''audits'', ''audit_preview'') and not clinic_finance.sees_default_branch() then\n    raise exception ''' || ms || E''' using errcode = ''42501''; end if;\n', 1),
+        E'  p := coalesce(p, ''{}''::jsonb);\n' || replace(bl, '@R@', 'r'), 1),
       ('public.clinic_finance_expenses_claims(text,jsonb)',
         E'\n  if p_action = ''overview'' then\n',
-        E'\n  if p_action in (''overview'', ''claim_audit'') and not clinic_finance.sees_default_branch() then\n    raise exception ''' || xs || E''' using errcode = ''42501''; end if;\n  if p_action = ''overview'' then\n', 1),
+        E'\n' || replace(replace(replace(bl, '@R@', 'res'), 'clinic_finance_month_end', 'clinic_finance_expenses_claims'),
+          '(''statement'', ''lines'', ''platforms'', ''audits'', ''audit_preview'')', '(''overview'', ''claim_audit'')') || E'  if p_action = ''overview'' then\n', 1),
       (ec, 'totals jsonb;begin', 'totals jsonb;bv uuid[]:=clinic_finance.visible_branches();begin', 1),
       (ec, 'where (clinic_finance.allowed(''review'') or x.created_by=me) and (p_entity is null or x.entity_id=p_entity) and',
            'where (clinic_finance.allowed(''review'') or x.created_by=me) and clinic_finance.in_branches(i.branch_id,bv) and (p_entity is null or x.entity_id=p_entity) and', 2),
