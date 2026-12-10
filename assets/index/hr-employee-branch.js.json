@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-employee-branch.js",
+  "after": "workforce-prices.js"
+}
