@@ -16,7 +16,7 @@ create temp table dx_ctx(k text primary key, v text) on commit drop;
 create temp table dx_snap(k text primary key, v text) on commit drop;
 do $p$
 declare ws constant uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; rec record; other record; svc uuid; xsvc uuid; dsvc uuid; pat1 uuid; pat2 uuid;
-  d1 record; r jsonb; ap uuid; vis uuid; err text; e_other text; n int; s text;
+  d1 record; r jsonb; ap uuid; vis uuid; err text; e_other text; n int;
 begin
   -- a plain reception member of the Sono live workspace (docs/LIVE-TESTS.md plain-admin pick + membership)
   select xr_a.id, xr_a.user_id into rec
@@ -173,7 +173,7 @@ end $$;
 -- <<< body <<<
 do $t$
 declare ws constant uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; rec_uid uuid; xsvc uuid; vis uuid; other uuid; pat2 uuid; p record; err text; n int; r jsonb;
-  ok_all boolean := true; det text := ''; e_other text; c record;
+  ok_all boolean := true; det text := ''; e_other text; cr record;
 begin
   select v::uuid into rec_uid from dx_ctx where k = 'rec_uid'; select v::uuid into xsvc from dx_ctx where k = 'xsvc';
   select v::uuid into vis from dx_ctx where k = 'vis'; select v::uuid into other from dx_ctx where k = 'other'; select v::uuid into pat2 from dx_ctx where k = 'pat2';
@@ -227,11 +227,11 @@ begin
   insert into dx_res(step, ok, detail) values ('(d) 4 scope rows for the 4 dentists', n = 4, n::text);
   -- (d) the contracts and the share
   ok_all := true; det := '';
-  for c in select pp.doctor_key, x.* from clinic_reception.providers pp,
+  for cr in select pp.doctor_key, x.* from clinic_reception.providers pp,
              lateral (select count(*) n, max(f.rate) rate, max(f.service_scope) scope from clinic_finance.doctor_contract_for_service(pp.doctor_key, '0000005', null, 'الاشعة', clinic_reception.today()) f) x
             where pp.id in ('deb27ee9-d513-4a88-8324-933ccb4bfc90', '6e19d8ca-690f-471b-a673-74ab30a20bf3', 'aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4', 'f4dac349-90a4-4b3d-b859-4d8943ef149a') order by pp.doctor_key loop
-    ok_all := ok_all and c.n = 1 and c.scope = '0000005' and c.rate = 30 and round(300 * c.rate / 100, 2) = 90;
-    det := det || c.doctor_key || ':' || c.n || '×' || coalesce(c.scope, '-') || '@' || coalesce(c.rate::text, '-') || '; ';
+    ok_all := ok_all and cr.n = 1 and cr.scope = '0000005' and cr.rate = 30 and round(300 * cr.rate / 100, 2) = 90;
+    det := det || cr.doctor_key || ':' || cr.n || '×' || coalesce(cr.scope, '-') || '@' || coalesce(cr.rate::text, '-') || '; ';
   end loop;
   insert into dx_res(step, ok, detail) values ('(d) the contract for 0000005 = the new one, 30% → 90 on 300 (each dentist)', ok_all, left(det, 200));
   insert into dx_res(step, ok, detail)
