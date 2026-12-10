@@ -1,4 +1,5 @@
 // ci:fast
+// Covers assets/js/today/today-operations.js, assets/js/today/today-operations-queue.js and assets/js/today/today-auto-bookings.js (loaded by the first).
 // «تشغيل اليوم» shook / jumped while scrolling (owner 2026-12-10 «بترعش / مش ثابتة», Chrome on a Mac, desktop width).
 // Causes found in a real browser:
 //  1. the silent refresh every 60 s rewrote the whole board; while the board was empty the sticky-top measure forced a layout and the
