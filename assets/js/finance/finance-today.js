@@ -76,5 +76,8 @@ function wireCashier(host){
   var hit=[].filter.call(host.querySelectorAll('h3,h4'),function(x){return re.test(x.textContent);})[0];if(hit&&hit.scrollIntoView)hit.scrollIntoView({behavior:'smooth',block:'start'});};});
 }
 
+/* Finance branch separation PR A (owner 2026-12-10): the «النهارده» band re-asks the server when the top-bar branch changes. */
+var lastMount=null,mount0=mountAccounting;mountAccounting=function(host,o){lastMount={host:host,o:o};return mount0(host,o);};
+if(!w.__ftBranchHook){w.__ftBranchHook=true;w.addEventListener('ssmpd:branch-change',function(){var l=lastMount;if(l&&l.host&&l.host.isConnected)mountAccounting(l.host,l.o);});}
 w.SSMPDFinanceToday={mountAccounting:mountAccounting,financeTasks:financeTasks,cashierHtml:cashierHtml,wireCashier:wireCashier};
 })(window,document);

@@ -71,5 +71,10 @@ function cols(s,days){var W=Math.round(s.getBoundingClientRect().width)||600,H=2
 function animate(root,days){root.querySelectorAll('[data-aco-count]').forEach(count);root.querySelectorAll('[data-aco-spark]').forEach(spark);var c=root.querySelector('[data-aco-cols]');if(c)cols(c,days);
  setTimeout(function(){root.querySelectorAll('[data-aco-w]').forEach(function(i){i.style.width=i.dataset.acoW+'%';});},80);
  if(window.ResizeObserver){var last={},ro=new ResizeObserver(function(es){if(!root.isConnected){ro.disconnect();return;}es.forEach(function(e){var t=e.target,w=Math.round(e.contentRect.width),k=t.dataset.acoSpark?'s'+[].indexOf.call(root.querySelectorAll('[data-aco-spark]'),t):'c';if(!w||last[k]===w)return;var first=!(k in last);last[k]=w;if(first)return;if(t.dataset.acoSpark)spark(t);else cols(t,days);});});root.querySelectorAll('[data-aco-spark],[data-aco-cols]').forEach(function(x){ro.observe(x);});}}
+/* Finance branch separation PR A (owner 2026-12-10 «عايز فصل تام بين الفروع»): the numbers come from the server per branch; when the
+   top-bar branch picker changes («ssmpd:branch-change»), the overview on screen asks the server again — no stale branch on screen. */
+var lastRender=null;function remember(host,opts){lastRender={host:host,opts:opts};}
+if(!window.__acoBranchHook){window.__acoBranchHook=true;window.addEventListener('ssmpd:branch-change',function(){var l=lastRender;if(l&&l.host&&l.host.isConnected)render(l.host,l.opts);});}
+var render0=render;render=function(host,opts){remember(host,opts);return render0(host,opts);};
 window.SSMPDAccountingOverview={render:render};
 })();
