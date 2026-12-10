@@ -66,7 +66,7 @@ declare v jsonb;
 begin
   perform pg_temp.fd_sign(p_label);
   begin
-    if p_sql ~* '^\s*select' then execute p_sql into v; else execute p_sql; end if;
+    if p_sql ~* '^\s*(select|with)' then execute p_sql into v; else execute p_sql; end if;
     perform pg_temp.fd_sign('none'); return coalesce(v::text, 'OK');
   exception when others then perform pg_temp.fd_sign('none'); return 'ERR ' || sqlstate || ' ' || sqlerrm; end;
 end $f$;
@@ -202,6 +202,9 @@ insert into fd_res(step, ok, detail) select 'B hr_save_employee (create, Sono HR
     and (select p.department from clinic_people.people p where p.id = (r::jsonb->>'person_id')::uuid) = 'اختبار', r
   from (select pg_temp.fd_try('hr', $q$select public.hr_save_employee(jsonb_build_object('full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار'), 'none')$q$) r) x;
 insert into fd_tmp select 'saved', p.id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع حفظ سونو';
+-- the person every C / D / E step works on: the Sono file made by the REAL hr_save_employee above (fails loudly if it is missing)
+insert into fd_tmp select 'p', p.id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع حفظ سونو';
+insert into fd_res(step, ok, detail) select 'B the temp Sono file exists for the next steps', exists (select 1 from fd_tmp where k = 'p' and id is not null), null;
 insert into fd_res(step, ok, detail) select 'B hr_save_employee (edit an existing file) works, branch unchanged', r like '{%' and (select p.job_title from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = 'اختبار تعديل'
     and (select p.branch_id from clinic_people.people p where p.id = (select id from fd_tmp where k = 'saved')) = public.default_branch_id(), r
   from (select pg_temp.fd_try('hr', format($q$select public.hr_save_employee(jsonb_build_object('id', %L, 'revision', %s, 'full_name', 'اختبار مؤقت فرع حفظ سونو', 'kind', 'employee', 'department', 'اختبار', 'job_title', 'اختبار تعديل'), 'none')$q$,
@@ -209,16 +212,15 @@ insert into fd_res(step, ok, detail) select 'B hr_save_employee (edit an existin
 insert into fd_res(step, ok, detail) select 'B a creator with no admin_branches row and no signed-in person → Sono without error',
   pg_temp.fd_try('none', $q$insert into clinic_people.people(full_name, created_by) values ('اختبار مؤقت فرع خدمة', (select admin_id from fd_people where label = 'hr'))$q$) = 'OK'
   and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع خدمة') = public.default_branch_id(), null;
-insert into fd_tmp select 'p', p.id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع سونو';
 -- C
 insert into fd_res(step, ok, detail) select 'C plain UPDATE of branch_id refused (super_admin)', r like 'ERR 42501%نقل لفرع تاني%', r
-  from (select pg_temp.fd_try('sa', format($q$update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select pg_temp.fd_try('sa', format($q$with u as (update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p'))) r) x;
 insert into fd_res(step, ok, detail) select 'C plain UPDATE of branch_id refused (no signed-in person)', r like 'ERR 42501%نقل لفرع تاني%', r
-  from (select pg_temp.fd_try('none', format($q$update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L$q$, (select id from fd_tmp where k = 'p'))) r) x;
-insert into fd_res(step, ok, detail) select 'C offboarding-style update (status / end_date) still works', r = 'OK', r
-  from (select pg_temp.fd_try('hr', format($q$update clinic_people.people set status = 'ended', end_date = current_date where id = %L$q$, (select id from fd_tmp where k = 'saved'))) r) x;
-insert into fd_res(step, ok, detail) select 'C other columns still update', r = 'OK', r
-  from (select pg_temp.fd_try('none', format($q$update clinic_people.people set notes = 'اختبار مؤقت' where id = %L$q$, (select id from fd_tmp where k = 'p'))) r) x;
+  from (select pg_temp.fd_try('none', format($q$with u as (update clinic_people.people set branch_id = 'b0000000-0000-4000-8000-000000000002' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p'))) r) x;
+insert into fd_res(step, ok, detail) select 'C offboarding-style update (status / end_date) still works (1 row)', r = '{"rows": 1}', r
+  from (select pg_temp.fd_try('hr', format($q$with u as (update clinic_people.people set status = 'ended', end_date = current_date where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'saved'))) r) x;
+insert into fd_res(step, ok, detail) select 'C other columns still update (1 row)', r = '{"rows": 1}', r
+  from (select pg_temp.fd_try('none', format($q$with u as (update clinic_people.people set notes = 'اختبار مؤقت' where id = %L returning 1) select jsonb_build_object('rows', count(*)) from u$q$, (select id from fd_tmp where k = 'p'))) r) x;
 -- D
 insert into fd_res(step, ok, detail)
 select 'D ' || l || ' move refused', r like 'ERR 42501%للملاك والمدير المالي ومدير الموارد البشرية بس%', r
@@ -244,7 +246,7 @@ insert into fd_res(step, ok, detail) select 'E SA reads the branch, the log and 
 insert into fd_res(step, ok, detail) select 'E accountant refused', r like 'ERR 42501%الموظف غير موجود%', r
   from (select pg_temp.fd_try('accountant', format($q$select public.hr_employee_branch(%L)$q$, (select id from fd_tmp where k = 'p'))) r) x;
 -- F
-insert into fd_res(step, ok, detail) select 'F rollback refuses after a move', r like 'ERR %اتنقلوا لفرع تاني%', r
+insert into fd_res(step, ok, detail) select 'F rollback refuses after a move', r like 'ERR %اتنقلوا لفرع تاني%' and exists (select 1 from clinic_people.people_branch_log), r
   from (select pg_temp.fd_try('none', $q$do $r$ begin
     if exists (select 1 from clinic_people.people where branch_id is distinct from public.default_branch_id()) or exists (select 1 from clinic_people.people_branch_log)
       then raise exception 'فيه موظفين اتنقلوا لفرع تاني — الرجوع هيضيّع النقل ده، راجع المالك الأول'; end if; end $r$$q$) r) x;
