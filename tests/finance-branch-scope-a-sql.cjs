@@ -94,7 +94,10 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
         'registers', (select coalesce(jsonb_agg(to_jsonb(r) order by name), '[]') from clinic_finance.registers r),
         'treasury_transfers', (select coalesce(jsonb_agg(to_jsonb(t) order by created_at desc), '[]') from clinic_finance.treasury_transfers t),
         'treasury_staff', (select jsonb_agg(jsonb_build_object('id', id, 'name', name) order by name) from public.admins),
-        'disbursements', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'shift_id', r.shift_id, 'amount', r.amount)), '[]') from clinic_finance.requests r)) $$;
+        'disbursements', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'shift_id', r.shift_id, 'amount', r.amount)), '[]') from clinic_finance.requests r),
+        -- the live shape that leaked in the first live dry-run: the booking snapshot embedded as «advance_data», its registers WITHOUT branch_id
+        'advance_data', jsonb_build_object('can_review', true, 'registers', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name, 'operation_mode', 'both') order by r.name), '[]') from clinic_finance.registers r),
+          'shifts', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'status', s.status, 'register', jsonb_build_object('id', s.register_id))), '[]') from clinic_finance.shifts s))) $$;
     insert into clinic_finance.accounts values ('0102010101','الخزينة الرئيسية','asset'),('0102010201','تحصيل','asset'),('0501','مصروفات','expense'),('0102010203','الخزينة الرئيسية — زمزم','asset'),('0102010204','تحصيل زمزم','asset');
     insert into clinic_reception.workspaces values ('${U(90)}','live');`);
   for (const f of FX) await db.exec(f);
@@ -170,6 +173,7 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
   const z = await outputs(SA), zs = JSON.parse(z.snapshot), zo = JSON.parse(z.overview);
   for (const id of [SMAIN, SCOL, SSH_MAIN, SSH_COL, SSH_SUB, U(31), U(32), U(33), U(34), U(35)]) for (const part of ['snapshot', 'drawers']) assert.ok(!z[part].includes(id), `SA on Zamzam: Sono row ${id} in ${part}`);
   assert.deepEqual(zs.registers.map(r => r.id).sort(), [ZMAIN, ZCOL].sort());
+  assert.deepEqual(zs.advance_data.registers.map(r => r.id).sort(), [ZMAIN, ZCOL].sort(), 'nested lists (advance_data.registers, no branch_id) are scoped too');
   assert.equal(zs.requests.filter(r => r.status === 'pending').length, 1, 'badge «طلبات»: 1 (Zamzam)'); assert.equal(zs.shifts.filter(r => r.status === 'submitted').length, 1, 'badge «ورديات»: 1 (Zamzam)');
   assert.deepEqual(zs.treasury_transfers.map(t => t.id), [U(45)]); assert.equal(zs.treasury_staff.length, 5, 'plain lists (staff) are kept');
   assert.deepEqual(zs.trial.filter(t => +t.debit || +t.credit).map(t => [t.code, +t.debit, +t.credit]), [['0102010204', 500, 0], ['0501', 0, 500]], 'trial balance: Zamzam lines only');

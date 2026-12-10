@@ -7,8 +7,9 @@
 --     one-branch person his branch); else my_branch_ids().
 --   clinic_finance.in_branches(branch, vis): vis null → true; a row with no branch counts as the DEFAULT branch (Sono) — all old data is
 --     Sono, so Sono people lose nothing and another branch never sees it.
---   clinic_finance.branch_scope_json(v): the final snapshot — every top-level list loses the elements that belong to a row of a branch
---     table (registers / shifts / requests / invoices / payments / entries / treasury_transfers / recurring_expenses), found by the
+--   clinic_finance.branch_scope_json(v) / branch_scope_walk: the final snapshot — every list, at ANY depth up to 4 (e.g. the booking
+--     snapshot embedded as «advance_data».registers — the first live dry-run showed a Zamzam main there for SA on Sono), loses the
+--     elements that belong to a row of a branch table, and a nested object that is such a row becomes null (registers / shifts / requests / invoices / payments / entries / treasury_transfers / recurring_expenses), found by the
 --     element's branch_id or its register_id / shift_id / from_shift / … / id. Elements that match no such row (accounts, settings, staff,
 --     people…) are kept. With vis null, or when nothing is removed, the list is returned untouched (byte-identical).
 -- Patched (exact anchors, each count checked, previous bodies saved for the rollback):
@@ -85,22 +86,50 @@ begin
   return null;
 end $$;
 
-create function clinic_finance.branch_scope_json(v jsonb) returns jsonb
+-- walks a finance JSON value: in every list (at any depth up to 4) an element that is a row of an invisible branch is removed, and a
+-- nested object that is such a row becomes null; everything else is kept and walked. Nothing changed → the same value (byte-identical).
+create function clinic_finance.branch_scope_walk(v jsonb, vis uuid[], depth int) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare vis uuid[] := clinic_finance.visible_branches(); k text; a jsonb; kept jsonb; n int;
+declare k text; x jsonb; nx jsonb; b uuid; e jsonb; o bigint; acc jsonb; changed boolean := false;
 begin
-  if vis is null or jsonb_typeof(v) is distinct from 'object' then return v; end if;
-  for k, a in select key, value from jsonb_each(v) where jsonb_typeof(value) = 'array' loop
-    select coalesce(jsonb_agg(e order by o), '[]'::jsonb), count(*) into kept, n
-      from jsonb_array_elements(a) with ordinality t(e, o)
-     where coalesce(clinic_finance.json_row_branch(e) = any(vis), true);
-    if n <> jsonb_array_length(a) then v := jsonb_set(v, array[k], kept); end if;
-  end loop;
+  if depth > 4 then return v; end if;
+  if jsonb_typeof(v) = 'object' then
+    for k, x in select key, value from jsonb_each(v) where jsonb_typeof(value) in ('object', 'array') loop
+      if jsonb_typeof(x) = 'object' then
+        b := clinic_finance.json_row_branch(x);
+        nx := case when b is not null and not (b = any(vis)) then 'null'::jsonb else clinic_finance.branch_scope_walk(x, vis, depth + 1) end;
+      else
+        nx := clinic_finance.branch_scope_walk(x, vis, depth + 1);
+      end if;
+      if nx is distinct from x then v := jsonb_set(v, array[k], nx); end if;
+    end loop;
+    return v;
+  elsif jsonb_typeof(v) = 'array' then
+    acc := '[]'::jsonb;
+    for e, o in select t.e, t.o from jsonb_array_elements(v) with ordinality t(e, o) loop
+      if jsonb_typeof(e) = 'object' then
+        b := clinic_finance.json_row_branch(e);
+        if b is not null and not (b = any(vis)) then changed := true; continue; end if;
+      end if;
+      nx := case when jsonb_typeof(e) in ('object', 'array') then clinic_finance.branch_scope_walk(e, vis, depth + 1) else e end;
+      if nx is distinct from e then changed := true; end if;
+      acc := acc || jsonb_build_array(nx);
+    end loop;
+    return case when changed then acc else v end;
+  end if;
   return v;
 end $$;
 
+create function clinic_finance.branch_scope_json(v jsonb) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare vis uuid[] := clinic_finance.visible_branches();
+begin
+  if vis is null or jsonb_typeof(v) is distinct from 'object' then return v; end if;
+  return clinic_finance.branch_scope_walk(v, vis, 0);
+end $$;
+
 revoke all on function clinic_finance.visible_branches(), clinic_finance.in_branches(uuid, uuid[]), clinic_finance.branch_visible(uuid),
-  clinic_finance.try_uuid(text), clinic_finance.json_row_branch(jsonb), clinic_finance.branch_scope_json(jsonb) from public, anon, authenticated;
+  clinic_finance.try_uuid(text), clinic_finance.json_row_branch(jsonb), clinic_finance.branch_scope_walk(jsonb, uuid[], int), clinic_finance.branch_scope_json(jsonb) from public, anon, authenticated;
 
 do $$
 declare

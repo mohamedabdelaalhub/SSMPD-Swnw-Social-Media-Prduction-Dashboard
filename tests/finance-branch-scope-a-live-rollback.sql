@@ -15,7 +15,9 @@
 --      byte-identical to before and contain none of the temp ids → it is SAFE to create Zamzam's main treasury after this migration.
 --   C. sa_zamzam sees ONLY Zamzam: registers / shifts / drawers / handovers are the temp rows only; badges: 1 request, 1 shift to review;
 --      overview needs: 1 shift, 1 handover, 1 request, 1 cash case. sa_all and FM see both branches.
---   D. Direct calls by the Sono accountant with Zamzam ids: shift movements refused, count repeat refused, count attempts empty.
+--   D. Direct calls by the Sono accountant with Zamzam ids: shift movements refused, count repeat refused, count attempts empty or refused;
+--      a branch-scoped reviewer (general_manager, Sono only): count attempts of a Zamzam case empty (a Sono case still answered),
+--      shift movements of a Zamzam shift refused.
 --   Patient-linked money (owner 2026-12-10, archive per branch): a temp Zamzam invoice + payment with a patient name never reaches the
 --   accountant / sa_sono / reception (B), and sa_zamzam sees exactly them (C).
 begin;
@@ -49,8 +51,15 @@ begin
    limit 1;
   if rec_admin is null then raise exception 'no plain reception account to test with'; end if;
   insert into fb_people values ('reception', rec_admin, rec_uid);
-  if (select count(*) from fb_people) <> 4 then raise exception 'missing a test account'; end if;
-  if (select count(*) from clinic_finance.registers where branch_id <> public.default_branch_id()) <> 0 then raise exception 'expected Sono-only finance data before the test'; end if;
+  -- a branch-scoped reviewer: general_manager without an all-branches extra role, Sono only (admin_branches) inside the transaction
+  insert into fb_people select 'gm', xa.id, xa.user_id from public.admins xa
+   where xa.active and xa.user_id is not null and xa.role = 'general_manager'
+     and not exists (select 1 from public.admin_extra_roles xe where xe.admin_id = xa.id and xe.role in ('super_admin','financial_manager','owner'))
+   order by xa.created_at, xa.id limit 1;
+  if not exists (select 1 from fb_people where label = 'gm') then raise exception 'no plain general_manager account to test with'; end if;
+  delete from public.admin_branches where admin_id = (select admin_id from fb_people where label = 'gm');
+  insert into public.admin_branches(admin_id, branch_id) select admin_id, public.default_branch_id() from fb_people where label = 'gm';
+    if (select count(*) from clinic_finance.registers where branch_id <> public.default_branch_id()) <> 0 then raise exception 'expected Sono-only finance data before the test'; end if;
   -- the accountant: Sono only (admin_branches), inside the transaction
   delete from public.admin_branches where admin_id = acc_admin;
   insert into public.admin_branches(admin_id, branch_id) values (acc_admin, public.default_branch_id());
@@ -168,22 +177,50 @@ begin
   return null;
 end $$;
 
-create function clinic_finance.branch_scope_json(v jsonb) returns jsonb
+-- walks a finance JSON value: in every list (at any depth up to 4) an element that is a row of an invisible branch is removed, and a
+-- nested object that is such a row becomes null; everything else is kept and walked. Nothing changed → the same value (byte-identical).
+create function clinic_finance.branch_scope_walk(v jsonb, vis uuid[], depth int) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare vis uuid[] := clinic_finance.visible_branches(); k text; a jsonb; kept jsonb; n int;
+declare k text; x jsonb; nx jsonb; b uuid; e jsonb; o bigint; acc jsonb; changed boolean := false;
 begin
-  if vis is null or jsonb_typeof(v) is distinct from 'object' then return v; end if;
-  for k, a in select key, value from jsonb_each(v) where jsonb_typeof(value) = 'array' loop
-    select coalesce(jsonb_agg(e order by o), '[]'::jsonb), count(*) into kept, n
-      from jsonb_array_elements(a) with ordinality t(e, o)
-     where coalesce(clinic_finance.json_row_branch(e) = any(vis), true);
-    if n <> jsonb_array_length(a) then v := jsonb_set(v, array[k], kept); end if;
-  end loop;
+  if depth > 4 then return v; end if;
+  if jsonb_typeof(v) = 'object' then
+    for k, x in select key, value from jsonb_each(v) where jsonb_typeof(value) in ('object', 'array') loop
+      if jsonb_typeof(x) = 'object' then
+        b := clinic_finance.json_row_branch(x);
+        nx := case when b is not null and not (b = any(vis)) then 'null'::jsonb else clinic_finance.branch_scope_walk(x, vis, depth + 1) end;
+      else
+        nx := clinic_finance.branch_scope_walk(x, vis, depth + 1);
+      end if;
+      if nx is distinct from x then v := jsonb_set(v, array[k], nx); end if;
+    end loop;
+    return v;
+  elsif jsonb_typeof(v) = 'array' then
+    acc := '[]'::jsonb;
+    for e, o in select t.e, t.o from jsonb_array_elements(v) with ordinality t(e, o) loop
+      if jsonb_typeof(e) = 'object' then
+        b := clinic_finance.json_row_branch(e);
+        if b is not null and not (b = any(vis)) then changed := true; continue; end if;
+      end if;
+      nx := case when jsonb_typeof(e) in ('object', 'array') then clinic_finance.branch_scope_walk(e, vis, depth + 1) else e end;
+      if nx is distinct from e then changed := true; end if;
+      acc := acc || jsonb_build_array(nx);
+    end loop;
+    return case when changed then acc else v end;
+  end if;
   return v;
 end $$;
 
+create function clinic_finance.branch_scope_json(v jsonb) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare vis uuid[] := clinic_finance.visible_branches();
+begin
+  if vis is null or jsonb_typeof(v) is distinct from 'object' then return v; end if;
+  return clinic_finance.branch_scope_walk(v, vis, 0);
+end $$;
+
 revoke all on function clinic_finance.visible_branches(), clinic_finance.in_branches(uuid, uuid[]), clinic_finance.branch_visible(uuid),
-  clinic_finance.try_uuid(text), clinic_finance.json_row_branch(jsonb), clinic_finance.branch_scope_json(jsonb) from public, anon, authenticated;
+  clinic_finance.try_uuid(text), clinic_finance.json_row_branch(jsonb), clinic_finance.branch_scope_walk(jsonb, uuid[], int), clinic_finance.branch_scope_json(jsonb) from public, anon, authenticated;
 
 do $$
 declare
@@ -365,8 +402,19 @@ insert into fb_res(step, ok, detail)
 select 'D accountant: count repeat on a Zamzam shift refused', v like 'ERR 42501%', v
   from pg_temp.fb_call(format('select public.clinic_finance_count_repeat(%L::uuid, ''{"100":1}''::jsonb)', (select t.id from fb_tmp t where t.k = 'submitted_shift'))) v;
 insert into fb_res(step, ok, detail)
-select 'D accountant: count attempts of a Zamzam case = []', v = '[]', v
+select 'D accountant: count attempts of a Zamzam case = [] or refused (reviewers only)', v = '[]' or v like 'ERR 42501%', v
   from pg_temp.fb_call(format('select public.clinic_finance_count_check(''attempts'', jsonb_build_object(''case_ids'', jsonb_build_array(%L)))', (select t.id from fb_tmp t where t.k = 'cash_case'))) v;
+-- the same with a branch-scoped REVIEWER (general_manager is scoped since 20261210120000; given admin_branches = Sono here)
+select pg_temp.fb_sign('gm');
+insert into fb_res(step, ok, detail)
+select 'D general_manager (reviewer, Sono only): count attempts of a Zamzam case = []', v = '[]', v
+  from pg_temp.fb_call(format('select public.clinic_finance_count_check(''attempts'', jsonb_build_object(''case_ids'', jsonb_build_array(%L)))', (select t.id from fb_tmp t where t.k = 'cash_case'))) v;
+insert into fb_res(step, ok, detail)
+select 'D general_manager: count attempts of a Sono case still answered (not refused)', v not like 'ERR %', left(v, 200)
+  from pg_temp.fb_call(format('select public.clinic_finance_count_check(''attempts'', jsonb_build_object(''case_ids'', coalesce((select jsonb_agg(cc.id) from clinic_finance.cash_cases cc where cc.shift_id not in (select t.id from fb_tmp t)), ''[]''::jsonb)))')) v;
+insert into fb_res(step, ok, detail)
+select 'D general_manager: shift movements of a Zamzam shift refused', v like 'ERR 42501%', v
+  from pg_temp.fb_call(format('select public.clinic_finance_shift_movements(%L::uuid)', (select t.id from fb_tmp t where t.k = 'drawer_shift'))) v;
 select pg_temp.fb_sign('cron');
 select n, step, ok, detail from fb_res order by n;
 select bool_and(ok) as all_ok, count(*) as steps, count(*) filter (where not ok) as failed from fb_res;

@@ -20,7 +20,7 @@ Read paths only. No write path changes. Rollback: `supabase/rollbacks/2026121015
 - `clinic_finance.in_branches(branch, vis)`: a row with no branch counts as the default branch (Sono), so old data stays with Sono and never shows on Zamzam.
 - `clinic_finance.branch_visible(branch)`: the same check for the signed-in person.
 - `clinic_finance.json_row_branch(x)`: finds the branch of one element of a JSON list. It uses the element's `branch_id`, or else the branch of the first branch-table row its `register_id` / `shift_id` / `from_shift` / … / `id` points to. The branch tables are registers, shifts, requests, invoices, payments, entries, treasury_transfers and recurring_expenses. An element that points to no such row gets `null` and is kept.
-- `clinic_finance.branch_scope_json(v)`: removes, from every top-level list, the elements whose branch is not visible. With `vis = null`, or when nothing is removed, the value is returned untouched (byte-identical).
+- `clinic_finance.branch_scope_json(v)` / `branch_scope_walk`: walks every list and object up to depth 4. It removes list elements that are rows of an invisible branch, and turns a nested object that is such a row into null. With `vis = null`, or when nothing is removed, the value is returned untouched (byte-identical). The first live dry-run found a Zamzam main in the booking snapshot embedded as `advance_data.registers` (no `branch_id` field) for SA on Sono; this is why the walk goes deep.
 - `clinic_finance.try_uuid(text)`: a safe uuid cast for the JSON keys.
 
 ## Every function body changed, and why
