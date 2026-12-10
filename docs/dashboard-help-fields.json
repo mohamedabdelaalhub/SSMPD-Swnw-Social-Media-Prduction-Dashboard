@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2434,
-    "labels": 1792,
-    "files": 216,
-    "groups": 1885
+    "definitions": 2436,
+    "labels": 1794,
+    "files": 217,
+    "groups": 1887
   },
   "fields": [
     {
@@ -8778,6 +8778,30 @@
       "tab": "human_resources",
       "article": "hr-early-leave",
       "text_sha256": "a03b8bc368039d787488977f4a597bb942a6d7ca59a349da646b1dc2f01f4835"
+    },
+    {
+      "file": "hr-employee-branch.js",
+      "label": "الفرع الجديد",
+      "name": "branch",
+      "kind": "helper",
+      "forms": [
+        "نقل الموظف لفرع تاني"
+      ],
+      "tab": "human_resources",
+      "article": "hr-employee-branch",
+      "text_sha256": "bcec9c72775bbe839e1cdbaecbdf0a53b44ad199c8978e17f8859b2efd9b406d"
+    },
+    {
+      "file": "hr-employee-branch.js",
+      "label": "سبب النقل",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "نقل الموظف لفرع تاني"
+      ],
+      "tab": "human_resources",
+      "article": "hr-employee-branch",
+      "text_sha256": "f99a1e9a331be044652b2771ec5fa30ca2fb546889d2255741e5395b0fd1f72a"
     },
     {
       "file": "hr-insurance.js",

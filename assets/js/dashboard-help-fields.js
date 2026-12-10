@@ -9918,6 +9918,36 @@
       "reviewed": true
     },
     {
+      "title": "الفرع الجديد",
+      "labels": [
+        "الفرع الجديد"
+      ],
+      "text": "الفرع اللي الموظف هيتنقل له. مرتبه وحساباته كلها هتتحسب على الفرع ده من وقت النقل. القايمة فيها بس الفروع اللي تقدر تنقل لها.",
+      "article": "hr-employee-branch",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [
+        "نقل الموظف لفرع تاني"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "سبب النقل",
+      "labels": [
+        "سبب النقل"
+      ],
+      "text": "اكتب ليه الموظف بيتنقل للفرع التاني (3 حروف على الأقل). السبب بيتسجل مع اسمك والتاريخ في «سجل النقل» في ملف الموظف.",
+      "article": "hr-employee-branch",
+      "tabs": [
+        "human_resources"
+      ],
+      "forms": [
+        "نقل الموظف لفرع تاني"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "بحث بالاسم أو الكود أو رقم التأمين",
       "labels": [
         "بحث بالاسم أو الكود أو رقم التأمين"
@@ -27476,9 +27506,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2434,
-    "labels": 1792,
-    "files": 216,
-    "groups": 1885
+    "definitions": 2436,
+    "labels": 1794,
+    "files": 217,
+    "groups": 1887
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
