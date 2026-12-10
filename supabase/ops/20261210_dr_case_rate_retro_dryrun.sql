@@ -297,14 +297,15 @@ begin
   -- A) the contract: «تعديل العقد» with own_patient_rate 70 on every row still running after today (the revise starts tomorrow at the earliest)
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mk_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mk_uid::text, true);
-  execute 'set local role authenticated';
+  -- the contract rows are read as the owner of this script (the signed-in account has no table rights); only the command runs as it
   for c in select x.* from clinic_finance.doctor_contracts x where x.id = any(c_ids) and x.status = 'active' and x.valid_to >= tmr order by x.id loop
+    execute 'set local role authenticated';
     rid := public.clinic_finance_doctor_command('contract_revise', jsonb_build_object('supersedes', c.id, 'from', tmr, 'to', c.valid_to, 'fee_kind', 'percent', 'rate', c.rate,
              'own_patient_rate', 70, 'basis', c.basis, 'base_scope', c.base_scope, 'deduction', c.deduction, 'refund_policy', 'proportional_revenue',
              'reference', 'dry-run own case 70', 'note', 'نسبة حالة الدكتور 70'), gen_random_uuid());
+    execute 'reset role';
     rev_ids := rev_ids || rid;
   end loop;
-  execute 'reset role';
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fin_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', fin_uid::text, true);
   execute 'set local role authenticated';
