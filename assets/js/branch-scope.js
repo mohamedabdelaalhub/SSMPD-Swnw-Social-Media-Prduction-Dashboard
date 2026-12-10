@@ -1,0 +1,57 @@
+/* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10: «فيه خلط بين الفروع … المفروض لما بختار فرع لوحده تظهرلي تفاصيله لوحده»).
+   The top-bar branch picker (branch-selector.js → window.SSMPDBranches + «ssmpd:branch-change») now scopes the clinic screens:
+   - «خدمات الإقامة الداخلية» (Zamzam) is visible only when Zamzam — or «كل الفروع» that includes Zamzam — is picked;
+   - the outpatient screens whose data lives in the default branch only (Sono, حدائق الأهرام): «خدمات العيادات الخارجية»,
+     «خزينة الاستقبال والحجوزات», «أرشيف المرضى» — with another branch picked they show a clear empty state (never Sono's data);
+     with «كل الفروع» they show the data with a small «بيانات فرع: …» line. Nothing is removed (rule 11): hidden per branch only.
+   Display scoping only — no RPC, no write. Until the branch context is known the last one seen on this device is used; when the real
+   one differs, «ssmpd:branch-change» redraws the shell (app.js). */
+(function(w,d){'use strict';
+var ZAMZAM='b0000000-0000-4000-8000-000000000002',KEY='ssmpd_branch_scope_v1';
+var OUTPATIENT={reception_services:'لسه مفيش عيادات خارجية مسجّلة لـ',booking_cash:'لسه مفيش خزينة استقبال وحجوزات مسجّلة لـ',patients:'لسه مفيش ملفات مرضى مسجّلة لـ'};
+var LIMITED={inpatient_services:ZAMZAM};
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function me(){var A=w.SSMPDAuth;return A&&A.currentAdmin||null;}
+function ctx(){var B=w.SSMPDBranches;return B&&B.context?B.context():null;}
+function summary(c){if(!c||!Array.isArray(c.branches)||!c.branches.length)return null;var list=c.branches,id=c.active_branch_id||null;
+  if(!id&&list.length===1)id=list[0].id;
+  var b=id?list.find(function(x){return x.id===id;}):null,def=list.find(function(x){return x.is_default;})||null;
+  return {all:!id,id:id,name:b?b.name_ar:'كل الفروع',isDefault:!!(b&&b.is_default),ids:list.map(function(x){return x.id;}),defaultName:def?def.name_ar:''};}
+function remembered(){try{var r=JSON.parse(localStorage.getItem(KEY)||'null'),a=me();return r&&a&&r.owner===a.id?r.s:null;}catch(e){return null;}}
+function remember(s){try{var a=me();if(a&&s)localStorage.setItem(KEY,JSON.stringify({owner:a.id,s:s}));}catch(e){}}
+/* the selection now: the loaded context, else the last one on this device, else null (unknown → behave as before) */
+function current(){return summary(ctx())||remembered();}
+function sameView(a,b){return JSON.stringify(a&&[a.all,a.id,a.isDefault,a.ids])===JSON.stringify(b&&[b.all,b.id,b.isDefault,b.ids]);}
+/* a branch-limited tab: shown only when that branch is picked, or «كل الفروع» includes it. Unknown selection → hidden. */
+function tabAllowed(tab){var need=LIMITED[tab];if(!need)return true;var s=current();if(!s)return false;return s.all?s.ids.indexOf(need)>=0:s.id===need;}
+/* an outpatient screen with another branch picked → the empty-state text; else null */
+function blocked(tab){if(!OUTPATIENT[tab])return null;var s=current();if(!s||s.all||s.isDefault)return null;return {text:OUTPATIENT[tab]+s.name+'.',name:s.name,def:s.defaultName};}
+function css(){if(d.getElementById('bsc-css'))return;var s=d.createElement('style');s.id='bsc-css';s.textContent=
+ '.bsc-wrap{max-width:760px;margin:16px auto;padding:0 16px;box-sizing:border-box}'+
+ '.bsc-card{background:#fff;border:1px solid rgba(15,54,157,.14);border-radius:16px;padding:20px;box-shadow:0 6px 22px rgba(22,33,46,.06)}'+
+ '.bsc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.bsc-card h2{margin:0;font-size:1.15rem;line-height:1.6;color:#0F369D;overflow-wrap:anywhere}'+
+ '.bsc-x{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(15,54,157,.2);background:#fff;color:#16212E;font-size:1.2rem;line-height:1;cursor:pointer}'+
+ '.bsc-card p{margin:10px 0 0;color:#16212E;line-height:1.8}.bsc-card .bsc-hint{color:#4A5261;font-size:.95rem}'+
+ '.bsc-note{margin:8px 16px 0;padding:6px 12px;border-radius:999px;background:#F6F7F9;color:#4A5261;font-size:13px;display:inline-block}';d.head.appendChild(s);}
+function close(){var B=w.SSMPDBackNav;if(B&&B.canBack&&B.canBack()&&B.back())return;if(w.SSMPDGotoTab)w.SSMPDGotoTab('home');}
+function empty(container,tab,b){css();var title=(w.SSMPDUITitles&&w.SSMPDUITitles.label?w.SSMPDUITitles.label(tab,me()):'')||'';
+  container.innerHTML='<section class="bsc-wrap" data-branch-empty="'+esc(tab)+'"><div class="bsc-card"><div class="bsc-head"><h2>'+esc(title)+' — '+esc(b.name)+'</h2>'+
+   '<button type="button" class="bsc-x" data-bsc-close aria-label="قفل" title="قفل">✕</button></div><p>'+esc(b.text)+'</p>'+
+   (b.def?'<p class="bsc-hint">بيانات «'+esc(b.def)+'» بتظهر لما تختاره من «الفرع» فوق.</p>':'')+'</div></section>';
+  container.querySelector('[data-bsc-close]').onclick=close;}
+function wrap(obj,tab){if(!obj||typeof obj.render!=='function'||obj.__branchScope)return;var orig=obj.render;obj.__branchScope=true;
+  obj.render=function(container){var self=this,args=arguments,s=current();
+    var b=blocked(tab);if(b){empty(container,tab,b);return;}
+    if(container&&container.closest&&container.closest('[data-branch-host]'))return orig.apply(self,args);/* an in-place refresh (today-operations-display) */
+    if(s&&s.all&&s.ids.length>1&&s.defaultName){css();container.innerHTML='<div class="bsc-note" data-branch-note>📍 بيانات فرع: '+esc(s.defaultName)+'</div><div data-branch-host></div>';
+      return orig.apply(self,[container.querySelector('[data-branch-host]')].concat([].slice.call(args,1)));}
+    return orig.apply(self,args);};}
+function wrapAll(){wrap(w.SSMPDReception,'reception_services');wrap(w.SSMPDBookingCash,'booking_cash');wrap(w.SSMPDRenderPatients,'patients');}
+/* when the real context arrives (or changes elsewhere) and the view it implies differs from what the screen was drawn with → redraw */
+var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=shown||remembered();remember(s);shown=s;
+  if(!sameView(before,s)){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}}
+function start(){var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
+w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;}});
+wrapAll();
+w.SSMPDBranchScope={current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
+})(window,document);

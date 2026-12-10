@@ -137,6 +137,8 @@
       /* Paused by owner order 2026-11-28 (flags.legacyAssistantsOff in config.js): set it to false to bring «مساعد إنستنكت» back. */
       if (tab === "instinct" && (window.SSMPD_CONFIG&&window.SSMPD_CONFIG.flags&&window.SSMPD_CONFIG.flags.legacyAssistantsOff===true)) return false;
       if (Roles.isInstinctOnly(admin)) return tab === "instinct" && admin.active !== false;
+      /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
+      if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
       if(tab==='human_resources')return admin.active!==false&&!!(admin.id||admin.role);
       if(tab==='training_evaluation')return admin.active!==false&&!!(admin.id||admin.role);
