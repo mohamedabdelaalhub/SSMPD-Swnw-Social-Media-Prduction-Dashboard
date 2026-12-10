@@ -18,6 +18,7 @@ assets/css/claude-controls.css
 assets/css/comments-expert.css
 assets/css/comments-workspace.css
 assets/css/content-proofreading.css
+assets/css/content-zamzam.css
 assets/css/contract-marketing.css
 assets/css/contracting-partnerships.css
 assets/css/contracts-look.css
@@ -173,6 +174,7 @@ assets/js/content/comment-lessons.js
 assets/js/content/comments.js
 assets/js/content/content-ads-daily-report.js
 assets/js/content/content-ai.js
+assets/js/content/content-branch-scope.js
 assets/js/content/content-proofreading.js
 assets/js/content/content-rating.js
 assets/js/content/content-sources.js

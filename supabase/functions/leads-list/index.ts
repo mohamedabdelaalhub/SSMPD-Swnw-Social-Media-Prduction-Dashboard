@@ -78,6 +78,16 @@ Deno.serve(async (req)=>{
     error: "Method not allowed"
   }, 405);
   const caller = await getCallerAdmin(req);
+  // «الليدز لكل فرع» (owner 2026-12-10, migration 20261210460000): this function reads with the service role (RLS off), so it asks the
+  // database AS THE CALLER which branches they read now (public.branch_read_ids(): null = no limit, else the branch ids) and filters by them.
+  let scope = null;
+  if (caller) {
+    const uc = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+    const { data: ids, error: sErr } = await uc.rpc("branch_read_ids");
+    if (sErr) return json({ error: "تعذر تحديد فرع الليدز: " + sErr.message }, 500);
+    scope = ids === null ? null : ids;
+  }
+  const L = (c, sel, opts) => { const q = c.from("leads").select(sel, opts); return scope ? q.in("branch_id", scope) : q; };
   if (!caller) return json({
     error: "غير مصرح — سجّل دخولك تاني"
   }, 401);
@@ -124,22 +134,23 @@ Deno.serve(async (req)=>{
     const fromDate = url.searchParams.get("from")?.trim() || null;
     const toDate = url.searchParams.get("to")?.trim() || null;
     const admin1 = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-    let leadsQuery = admin1.from("leads").select("current_status, acquisition_type");
+    let leadsQuery = L(admin1, "current_status, acquisition_type");
     if (fromDate) leadsQuery = leadsQuery.gte("created_at", fromDate);
     if (toDate) leadsQuery = leadsQuery.lte("created_at", toDate + "T23:59:59");
-    let invoicesQuery = admin1.from("lead_invoices").select("amount, uploaded_at, lead:leads!inner(booked_by, requested_department)");
+    let invoicesQuery = admin1.from("lead_invoices").select("amount, uploaded_at, lead:leads!inner(booked_by, requested_department, branch_id)");
+    if (scope) invoicesQuery = invoicesQuery.in("lead.branch_id", scope);
     if (fromDate) invoicesQuery = invoicesQuery.gte("uploaded_at", fromDate);
     if (toDate) invoicesQuery = invoicesQuery.lte("uploaded_at", toDate + "T23:59:59");
     const [{ count: totalOpen }, { count: totalClosed }, { count: totalBooked }, leadsRes, invoicesRes] = await Promise.all([
-      admin1.from("leads").select("id", {
+      L(admin1, "id", {
         count: "exact",
         head: true
       }).not("current_status", "in", `(${CLOSED_STATUSES.join(",")})`),
-      admin1.from("leads").select("id", {
+      L(admin1, "id", {
         count: "exact",
         head: true
       }).in("current_status", CLOSED_STATUSES),
-      admin1.from("leads").select("id", {
+      L(admin1, "id", {
         count: "exact",
         head: true
       }).eq("current_status", "booked"),
@@ -238,7 +249,7 @@ Deno.serve(async (req)=>{
     let offset = 0;
     const batchSize = 1000;
     while(true){
-      let q = admin.from("leads").select(fields).not("current_status", "in", `(${CLOSED_STATUSES.join(",")})`).order("created_at", {
+      let q = L(admin, fields).not("current_status", "in", `(${CLOSED_STATUSES.join(",")})`).order("created_at", {
         ascending: false
       }).order("id", {
         ascending: false
@@ -290,7 +301,7 @@ Deno.serve(async (req)=>{
       missing_field: missingField
     });
   }
-  let query = admin.from("leads").select("id, customer_name, phone_raw, phone_normalized, source, current_status, patient_type, assigned_to, interested_service, requested_department, priority, booking_reference, booking_date, booked_by, created_at, closed_at, missing_data_completed_at", {
+  let query = L(admin, "id, customer_name, phone_raw, phone_normalized, source, current_status, patient_type, assigned_to, interested_service, requested_department, priority, booking_reference, booking_date, booked_by, created_at, closed_at, missing_data_completed_at", {
     count: "exact"
   }).order("created_at", {
     ascending: false
