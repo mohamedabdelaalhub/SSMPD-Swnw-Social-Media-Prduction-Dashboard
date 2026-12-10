@@ -7,6 +7,7 @@
 --      selector), petty limit 10,000 like Sono's main (the FM can change it from the screen), created by the owner's account;
 --      register_guard sets responsible_role = financial_manager, no employee, no parent, operation 'both';
 --   3. one clinic_finance.audit row (action 'register_created_branch_main').
+-- Owner 2026-12-10: «بالنسبة لزمزم الخزن زي ما متفق عليه قبل كده خزنة رئيسية وخزن فرعية» — one main + sub-registers, Sono's model.
 -- Zamzam's collection registers are NOT created here: each needs its employee (assigned_to). The FM adds them from «إضافة خزينة» and picks
 -- «الخزينة الرئيسية — زمزم» as their main — the register then lands on Zamzam automatically (and another branch is refused).
 -- Idempotent: Zamzam already has a main → notice, nothing written.
