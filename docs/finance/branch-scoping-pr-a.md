@@ -19,13 +19,21 @@ Read paths only. No write path changes. Rollback: `supabase/rollbacks/2026121015
 
 - `clinic_finance.in_branches(branch, vis)`: a row with no branch counts as the default branch (Sono), so old data stays with Sono and never shows on Zamzam.
 - `clinic_finance.branch_visible(branch)`: the same check for the signed-in person.
-- `clinic_finance.json_row_branch(x)`: finds the branch of one element of a JSON list. It uses the element's `branch_id`, or else the branch of the first branch-table row its `register_id` / `shift_id` / `from_shift` / … / `id` points to. The branch tables are registers, shifts, requests, invoices, payments, entries, treasury_transfers and recurring_expenses. An element that points to no such row gets `null` and is kept.
-- `clinic_finance.branch_scope_json(v)` / `branch_scope_walk`: walks every list and object up to depth 4. It removes list elements that are rows of an invisible branch, and turns a nested object that is such a row into null. With `vis = null`, or when nothing is removed, the value is returned untouched (byte-identical). The first live dry-run found a Zamzam main in the booking snapshot embedded as `advance_data.registers` (no `branch_id` field) for SA on Sono; this is why the walk goes deep.
-- `clinic_finance.try_uuid(text)`: a safe uuid cast for the JSON keys.
-- Speed. The first live timing was 1.99× slower for the accountant. Two changes fix it:
-  - `branch_rows_outside(vis)`: when no registers / shifts / requests / invoices / payments / entries / transfers / recurring row is outside the person's branches (everybody today), the snapshot is returned at once, untouched. The walk could not remove anything in that case either.
-  - Otherwise `branch_map(v)` builds ONE id → branch map (the uuids found in the JSON text, one query per table) for the walk, instead of a query per element.
-  - PGlite asserts the short-circuit and the walk give the same output.
+- `clinic_finance.branch_foreign_ids(vis)`: the ids of every row OUTSIDE the visible branches, from registers, shifts, requests, invoices, payments, entries, treasury_transfers and recurring_expenses. It is built once per call and is empty for everybody today.
+- `clinic_finance.json_hidden(e, vis, foreign)`: an element is hidden if its `branch_id` is invisible, or, when it has no `branch_id`, if any of its `register_id` / `shift_id` / `from_shift` / … / `id` keys is a foreign row.
+- `clinic_finance.json_list_scope(list, vis, foreign)`: one set-based filter per list; the list comes back as is when nothing is hidden.
+- `clinic_finance.branch_scope_json(v)`:
+  - With an empty foreign set, the snapshot is returned untouched.
+  - Otherwise, every top-level list is filtered.
+  - A top-level object that is a foreign row becomes null.
+  - Every list one level inside a top-level object is filtered too. This covers the booking snapshot embedded as `advance_data.registers`: in the first live dry-run it showed a Zamzam main to SA on Sono.
+  - It never does a full-text scan or a per-element query.
+  - The live dry-run proves no foreign id appears ANYWHERE in the outputs (full-text check).
+- Speed history:
+  - First timing: the accountant was 1.99× slower (a query per element).
+  - Second timing: 1.98× once a Zamzam register existed (a regexp over the whole snapshot plus a depth-4 rebuild).
+  - Now: set-based filtering. PGlite with a 400 KB snapshot: 1.04× with Sono only, 1.00× with a Zamzam register.
+- `clinic_finance.try_uuid(text)`: a safe uuid cast.
 
 ## Every function body changed, and why
 
