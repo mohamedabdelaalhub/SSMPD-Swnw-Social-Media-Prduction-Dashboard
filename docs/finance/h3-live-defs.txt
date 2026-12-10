@@ -1,0 +1,192 @@
+=== Q2
+Output format is unaligned.
+##### clinic_finance.business_command_before_employee_debt(text,jsonb,uuid)
+CREATE OR REPLACE FUNCTION clinic_finance.business_command_before_employee_debt(p_action text, p_payload jsonb, p_token uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare v uuid;r clinic_finance.business_requests%rowtype;c clinic_finance.business_requests%rowtype;ded numeric:=0;begin
+ if p_action='request' and p_payload->>'kind'='payroll' then
+  ded:=coalesce((p_payload->>'salary_deduction')::numeric,0);
+  if ded<0 or ded::text in ('NaN','Infinity','-Infinity') or ded<>round(ded,2) then raise exception 'خصم مرتب غير صالح';end if;
+  select * into c from clinic_finance.business_requests where id=(p_payload->>'contract_id')::uuid;
+  if ded+coalesce((p_payload->>'tax')::numeric,0)+coalesce((p_payload->>'insurance')::numeric,0)+coalesce((p_payload->>'recovery')::numeric,0)>c.amount+coalesce((p_payload->>'allowance')::numeric,0) then raise exception 'الاستقطاعات تتجاوز إجمالي المرتب';end if;
+ end if;
+ if p_action='review' then
+  perform clinic_finance.require_access('review');perform clinic_finance.lock_day();
+  select * into r from clinic_finance.business_requests where id=(p_payload->>'id')::uuid for update;
+ end if;
+ v:=clinic_people.finance_business_v1(p_action,p_payload,p_token);
+ if p_action='review' and r.kind='payroll' and r.status='pending' and coalesce((p_payload->>'approve')::boolean,false) then
+  ded:=coalesce((r.payload->>'salary_deduction')::numeric,0);
+  if ded>0 then perform clinic_finance.post('payroll_attendance_deduction',v,'استقطاع مرتب موثق '||r.subject,null,'2131','5211',ded);end if;
+ end if;return v;
+end $function$
+
+##### clinic_finance.business_snapshot_base(date,date,integer)
+CREATE OR REPLACE FUNCTION clinic_finance.business_snapshot_base(p_from date, p_to date, p_offset integer DEFAULT 0)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare v jsonb:=clinic_finance.bank_snapshot_base(p_from,p_to,p_offset);me uuid:=clinic_finance.require_access('view');reviewer boolean:=clinic_finance.allowed('review');begin
+v:=v||jsonb_build_object('pos_settlements',(select coalesce(jsonb_agg(x),'[]') from(select * from clinic_finance.pos_settlements where reviewer or created_by=me order by created_at desc limit 200 offset p_offset)x),'claim_tracking',(select coalesce(jsonb_agg(x),'[]') from(select c.id,c.reference,c.insurer,clinic_finance.claim_due(c.id) due,coalesce(f.due_date,(c.created_at at time zone 'Africa/Cairo')::date) due_date,greatest(0,current_date-coalesce(f.due_date,(c.created_at at time zone 'Africa/Cairo')::date)) days_late,f.batch,f.note,f.next_date from clinic_finance.insurance_claims c left join lateral(select * from clinic_finance.claim_followups where claim_id=c.id order by created_at desc,id desc limit 1)f on true where (reviewer or c.created_by=me) and clinic_finance.claim_due(c.id)>0 order by due_date,c.id limit 200 offset p_offset)x));
+if reviewer then v:=v||jsonb_build_object('bank_statements',(select coalesce(jsonb_agg(x),'[]') from(select s.*,(select count(*) from clinic_finance.bank_rows where statement_id=s.id and line_id is null) unmatched,(select coalesce(jsonb_agg(r order by row_no),'[]') from clinic_finance.bank_rows r where statement_id=s.id) rows from clinic_finance.bank_statements s order by created_at desc limit 200 offset p_offset)x),'bank_unmatched',(select coalesce(jsonb_agg(x),'[]') from(select l.id,l.account,l.debit-l.credit amount,e.business_date,e.description from clinic_finance.lines l join clinic_finance.entries e on e.id=l.entry_id where l.account in ('1112','1114','1115') and e.business_date<=p_to and not exists(select 1 from clinic_finance.bank_rows r where r.line_id=l.id) order by e.business_date desc,l.id limit 200 offset p_offset)x),'insurance_aging',(select coalesce(jsonb_agg(x),'[]') from(select insurer,case when days_late=0 then 'غير متأخر' when days_late<=30 then '1–30' when days_late<=60 then '31–60' when days_late<=90 then '61–90' else 'أكثر من 90' end bucket,sum(due) amount,count(*) claims from(select c.insurer,clinic_finance.claim_due(c.id) due,greatest(0,current_date-coalesce((select due_date from clinic_finance.claim_followups where claim_id=c.id order by created_at desc,id desc limit 1),(c.created_at at time zone 'Africa/Cairo')::date)) days_late from clinic_finance.insurance_claims c)z where due>0 group by insurer,bucket)x));end if;return v;end $function$
+
+##### clinic_people.finance_business_v1(text,jsonb,uuid)
+CREATE OR REPLACE FUNCTION clinic_people.finance_business_v1(p_action text, p_payload jsonb, p_token uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare me uuid:=clinic_finance.require_access('create');r clinic_finance.business_requests%rowtype;c clinic_finance.business_requests%rowtype;v uuid;k text:=p_payload->>'kind';sub text:=trim(p_payload->>'subject');a numeric;ded numeric;val numeric;used numeric;debit text;credit text;sh uuid;mon date;months integer;j text;
+begin perform clinic_finance.lock_day();
+if p_action='request' then
+ select * into r from clinic_finance.business_requests where created_by=me and token=p_token;if found then if r.payload<>p_payload then raise exception 'مفتاح الطلب مستخدم لبيانات أخرى';end if;return r.id;end if;
+ if coalesce(length(trim(p_payload->>'reference')),0)<2 or coalesce(length(trim(p_payload->>'note')),0)<3 or coalesce(length(sub),0)<2 then raise exception 'المعرف والمرجع وشرح المستند مطلوبة';end if;
+ foreach j in array array['amount','base','allowance','tax','insurance','recovery','residual'] loop if p_payload ? j and (p_payload->>j is null or (p_payload->>j)::numeric<0 or (p_payload->>j)::numeric<>round((p_payload->>j)::numeric,2) or p_payload->>j in ('NaN','Infinity','-Infinity')) then raise exception 'مبلغ غير صالح: %',j;end if;end loop;
+ a:=coalesce((p_payload->>'amount')::numeric,0);
+ if k='employment' then if nullif(p_payload->>'base','') is null or nullif(p_payload->>'from','') is null or nullif(p_payload->>'to','') is null or (p_payload->>'base')::numeric<=0 or nullif(p_payload->>'employee_name','') is null or (p_payload->>'to')::date<(p_payload->>'from')::date then raise exception 'بيانات عقد الموظف غير صالحة';end if;a:=(p_payload->>'base')::numeric;
+ elsif k='payroll' then select * into c from clinic_finance.business_requests where id=(p_payload->>'contract_id')::uuid and kind='employment' and status='approved' and subject=sub;if not found then raise exception 'اختر عقد موظف معتمد';end if;mon:=(p_payload->>'month')::date;if mon is null or mon<>date_trunc('month',mon)::date or mon>date_trunc('month',now())::date or mon<date_trunc('month',(c.payload->>'from')::date)::date or mon>date_trunc('month',(c.payload->>'to')::date)::date then raise exception 'شهر المرتب خارج العقد أو في المستقبل';end if;
+ a:=c.amount+coalesce((p_payload->>'allowance')::numeric,0);ded:=coalesce((p_payload->>'tax')::numeric,0)+coalesce((p_payload->>'insurance')::numeric,0)+coalesce((p_payload->>'recovery')::numeric,0);if ded>a then raise exception 'الاستقطاعات تتجاوز الإجمالي';end if;
+ elsif k='asset' then if p_payload->>'residual' is null or p_payload->>'months' is null or a<=0 or (p_payload->>'residual')::numeric>=a or (p_payload->>'months')::integer not between 1 and 1200 or (p_payload->>'start')::date is null then raise exception 'تكلفة الأصل وعمره وقيمته المتبقية غير صالحة';end if;
+ elsif k='depreciation' then select * into c from clinic_finance.business_requests where id=(p_payload->>'asset_id')::uuid and kind='asset' and status='approved';if not found then raise exception 'الأصل غير معتمد';end if;sub:=c.subject;mon:=(p_payload->>'month')::date;select count(*),coalesce(sum(amount),0) into months,used from clinic_finance.business_requests where kind='depreciation' and status='approved' and payload->>'asset_id'=c.id::text;months:=months+coalesce((c.payload->>'opening_elapsed')::integer,0);used:=used+coalesce((c.payload->>'opening_accumulated')::numeric,0);
+ if mon is null or mon<>date_trunc('month',mon)::date or mon>date_trunc('month',now())::date or mon<>(date_trunc('month',(c.payload->>'start')::date)+make_interval(months=>months))::date then raise exception 'يجب الإهلاك شهرًا بشهر بدءًا من شهر التشغيل';end if;
+ a:=least(case when months=(c.payload->>'months')::integer-1 then c.amount-(c.payload->>'residual')::numeric-used else round((c.amount-(c.payload->>'residual')::numeric)/(c.payload->>'months')::integer,2) end,c.amount-(c.payload->>'residual')::numeric-used);if a<=0 or months>=(c.payload->>'months')::integer then raise exception 'الأصل وصل حد الإهلاك';end if;
+ elsif k in ('salary_payment','advance','tax','tax_payment','statutory_payment') then if a<=0 then raise exception 'المبلغ يجب أن يكون موجبًا';end if;
+ else raise exception 'نوع الطلب غير معروف';end if;
+ if k='advance' and not exists(select 1 from clinic_finance.business_requests where kind='employment' and status='approved' and subject=sub) then raise exception 'لا يوجد عقد معتمد لمعرف الموظف';end if;
+ if k in ('salary_payment','advance','asset','tax_payment','statutory_payment') then if p_payload->>'method' not in ('cash','bank','instapay') or p_payload->>'method' is null then raise exception 'اختر قناة الصرف';end if;if p_payload->>'method'='cash' then perform clinic_finance.check_shift((p_payload->>'shift_id')::uuid);perform clinic_finance.register_direction((p_payload->>'shift_id')::uuid,'pay');end if;end if;
+ if k='tax' and coalesce(p_payload->>'direction','') not in ('payable','recoverable') then raise exception 'حدد ضريبة مستحقة أو قابلة للاسترداد حسب المستند';end if;
+ insert into clinic_finance.business_requests(kind,subject,reference,amount,payload,created_by,token) values(k,sub,trim(p_payload->>'reference'),a,p_payload,me,p_token) returning id into v;
+elsif p_action='review' then
+ perform clinic_finance.require_access('review');select * into r from clinic_finance.business_requests where id=(p_payload->>'id')::uuid for update;if not found or r.status<>'pending' or r.created_by=me or length(trim(p_payload->>'note'))<3 then raise exception 'يلزم طلب معلق ومراجع آخر وسبب القرار';end if;v:=r.id;k:=r.kind;a:=r.amount;sub:=r.subject;
+ if (p_payload->>'approve')::boolean then
+ if k='employment' then if exists(select 1 from clinic_finance.business_requests x where kind='employment' and status='approved' and subject=sub and daterange((x.payload->>'from')::date,(x.payload->>'to')::date,'[]')&&daterange((r.payload->>'from')::date,(r.payload->>'to')::date,'[]')) then raise exception 'يوجد عقد موظف متداخل';end if;
+ elsif k='payroll' then
+ val:=coalesce((r.payload->>'recovery')::numeric,0);if val>clinic_finance.employee_advance(sub) then raise exception 'استرداد السلفة يتجاوز رصيد الموظف';end if;
+ perform clinic_finance.post('payroll_gross',v,'استحقاق مرتب '||sub||' '||(r.payload->>'month'),null,'5211','2131',a);
+ foreach j in array array['tax','insurance','recovery'] loop val:=coalesce((r.payload->>j)::numeric,0);if val>0 then perform clinic_finance.post('payroll_'||j,v,'استقطاع موثق من المرتب '||sub,null,'2131',case j when 'tax' then '2142' when 'insurance' then '2143' else '1142' end,val);end if;end loop;
+ elsif k='depreciation' then
+ select * into c from clinic_finance.business_requests where id=(r.payload->>'asset_id')::uuid;select count(*),coalesce(sum(amount),0) into months,used from clinic_finance.business_requests where kind='depreciation' and status='approved' and payload->>'asset_id'=c.id::text;months:=months+coalesce((c.payload->>'opening_elapsed')::integer,0);used:=used+coalesce((c.payload->>'opening_accumulated')::numeric,0);
+ if (r.payload->>'month')::date<>(date_trunc('month',(c.payload->>'start')::date)+make_interval(months=>months))::date or a>c.amount-(c.payload->>'residual')::numeric-used then raise exception 'تغير رصيد أو تسلسل الإهلاك';end if;perform clinic_finance.post('depreciation',v,'إهلاك '||sub||' '||(r.payload->>'month'),null,'5221','1291',a);
+ elsif k='tax' then perform clinic_finance.post('tax_assessment',v,'إثبات ضريبة '||r.reference,null,case when r.payload->>'direction'='recoverable' then '1143' else '5231' end,case when r.payload->>'direction'='recoverable' then '5231' else '2144' end,a);
+ else
+ sh:=null;if r.payload->>'method'='cash' then sh:=(r.payload->>'shift_id')::uuid;perform clinic_finance.check_shift(sh,false);end if;credit:=case r.payload->>'method' when 'cash' then '1111' else '1112' end;
+ if k='salary_payment' then if a>clinic_finance.employee_due(sub) then raise exception 'الصرف يتجاوز صافي المرتبات المستحقة';end if;debit:='2131';
+ elsif k='advance' then debit:='1142';
+ elsif k='asset' then debit:='1211';
+ elsif k='statutory_payment' then debit:=r.payload->>'account';if debit not in ('2141','2142','2143') or debit is null then raise exception 'اختر حساب ضريبة الأجور أو التأمينات';end if;select coalesce(sum(l.credit-l.debit),0) into used from clinic_finance.lines l where l.account=r.payload->>'account';if a>used then raise exception 'السداد يتجاوز الالتزام المثبت';end if;
+ elsif k='tax_payment' then select * into c from clinic_finance.business_requests where id=(r.payload->>'tax_id')::uuid and kind='tax' and status='approved' and payload->>'direction'='payable';if not found then raise exception 'اختر ضريبة مستحقة معتمدة';end if;select coalesce(sum(amount),0) into used from clinic_finance.business_requests where kind='tax_payment' and status='approved' and payload->>'tax_id'=c.id::text;if a>c.amount-used then raise exception 'السداد يتجاوز الضريبة المستحقة';end if;debit:='2144';end if;
+ perform clinic_finance.post('business_'||k,v,r.reference||' — '||sub,sh,debit,credit,a);
+ end if;end if;
+ update clinic_finance.business_requests set status=case when (p_payload->>'approve')::boolean then 'approved' else 'rejected' end,reviewed_by=me,review_note=p_payload->>'note' where id=v;
+else raise exception 'إجراء غير معروف';end if;
+insert into clinic_finance.audit(actor,action,entity_id) values(me,'business_'||p_action,v);return v;end $function$
+
+=== Q3
+##### active_branch_id() md5=bf3bc036db4f9fe0deb429ba1a939182
+CREATE OR REPLACE FUNCTION public.active_branch_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select coalesce((select a.branch_id from public.admin_active_branch a where a.admin_id = public.my_admin_id() and a.branch_id = any(public.my_branch_ids())),
+                  case when cardinality(public.my_branch_ids()) = 1 then (public.my_branch_ids())[1] end) $function$
+
+##### clinic_finance.post(text,uuid,text,uuid,text,text,numeric) md5=f7f3f34afd8cf98ed0917dd03396d0b3
+CREATE OR REPLACE FUNCTION clinic_finance.post(p_source text, p_source_id uuid, p_description text, p_shift uuid, p_debit text, p_credit text, p_amount numeric)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$declare v_id uuid;begin
+perform clinic_finance.lock_day();if public.my_admin_id() is null or p_amount is null or p_amount<=0 or p_amount::text in ('NaN','Infinity','-Infinity') or p_amount<>round(p_amount,2) then raise exception 'المبلغ أو المستخدم غير صالح';end if;
+if p_debit='1111' or p_credit='1111' then perform clinic_finance.check_shift(p_shift,false);end if;
+-- Opening/funding and bank deposits move custody, while operational receipts/payouts follow the register direction.
+if p_shift is not null then
+if p_source in ('collection','advance_receipt') or p_debit='1111' and p_source not in ('opening','fund') then perform clinic_finance.register_direction(p_shift,'receive');end if;
+if p_credit='1111' and p_source<>'deposit' and not (p_source='pharmacy_purchase' and clinic_finance.pharmacy_drawer_ok(p_source_id,p_shift,p_amount)) and not (p_source='drawer_payout' and clinic_finance.drawer_payout_ok(p_source_id,p_shift,p_amount)) and not (p_source='shift_instapay_deposit' and clinic_finance.instapay_deposit_ok(p_source_id,p_shift,p_amount)) and not (p_source='float_refill' and clinic_finance.float_refill_ok(p_source_id,p_shift,p_amount)) and not clinic_finance.intermediate_pay_ok(p_source,p_source_id,p_shift,p_amount) and not clinic_finance.platform_custody_pay_ok(p_source,p_source_id,p_shift,p_amount) and p_source<>'shift_expense' and not (p_source='doctor_payment' and clinic_finance.desk_payout_from_collection(p_source_id,p_shift)) then perform clinic_finance.register_direction(p_shift,'pay');end if;end if;
+if p_credit='1111' and p_amount>clinic_finance.cash_limit(p_shift) then raise exception 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا';end if;
+insert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values(p_source,p_source_id,p_description,p_shift,public.my_admin_id()) returning id into v_id;
+insert into clinic_finance.lines(entry_id,account,debit,credit) values(v_id,p_debit,p_amount,0),(v_id,p_credit,0,p_amount);return v_id;end $function$
+
+##### clinic_finance.stamp_branch() md5=902594919c9690f22e9ac469c0db635f
+CREATE OR REPLACE FUNCTION clinic_finance.stamp_branch()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare b uuid; s uuid; r uuid;
+begin
+  if tg_op = 'UPDATE' then
+    if new.branch_id is distinct from old.branch_id and coalesce(current_setting('ssmpd.branch_move', true), '') <> 'on' then
+      raise exception 'فرع الحركة ثابت ولا يتغير'; end if;
+    return new; end if;
+  case tg_table_name
+    when 'registers' then
+      if to_jsonb(new)->>'parent_register_id' is not null then select branch_id into b from clinic_finance.registers where id = (to_jsonb(new)->>'parent_register_id')::uuid; end if;
+      if b is not null and new.branch_id is not null and new.branch_id <> b then raise exception 'الخزنة الفرعية لازم تتبع الخزينة الرئيسية بتاعة نفس الفرع'; end if;
+      new.branch_id := coalesce(b, new.branch_id, public.write_branch_id());
+    when 'shifts' then
+      select branch_id into strict b from clinic_finance.registers where id = new.register_id; new.branch_id := b;
+    when 'entries' then
+      if new.shift_id is not null then select r.branch_id into b from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id where s.id = new.shift_id; end if;
+      new.branch_id := coalesce(b, new.branch_id, public.write_branch_id());
+    when 'lines' then
+      if new.branch_id is null then select branch_id into strict b from clinic_finance.entries where id = new.entry_id; new.branch_id := b; end if;
+    when 'invoices' then
+      new.branch_id := coalesce(new.branch_id, public.write_branch_id());
+    when 'payments' then
+      select branch_id into strict r from clinic_finance.invoices where id = new.invoice_id;
+      if new.shift_id is not null then select x.branch_id into b from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = new.shift_id;
+        if b is distinct from r then raise exception 'الفاتورة تخص فرع تاني؛ التحصيل لازم يكون من خزنة نفس الفرع'; end if; end if;
+      new.branch_id := r;
+    when 'requests' then
+      if new.shift_id is not null then select x.branch_id into b from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = new.shift_id; end if;
+      if b is null and new.invoice_id is not null then select branch_id into b from clinic_finance.invoices where id = new.invoice_id; end if;
+      new.branch_id := coalesce(b, new.branch_id, public.write_branch_id());
+    when 'treasury_transfers' then
+      select x.branch_id into strict b from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = new.from_shift;
+      select branch_id into strict r from clinic_finance.registers where id = new.to_register;
+      if b <> r then raise exception 'التحويل بين خزن فرعين مختلفين يتم من «الحساب الجاري بين الفروع»'; end if;
+      new.branch_id := b;
+    else new.branch_id := coalesce(new.branch_id, public.write_branch_id());
+  end case;
+  if new.branch_id is null then new.branch_id := public.default_branch_id(); end if;
+  return new;
+end $function$
+
+##### write_branch_id() md5=67cf810280083864bb2bafd33a95b8e8
+CREATE OR REPLACE FUNCTION public.write_branch_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select coalesce(public.active_branch_id(),
+                  case when public.default_branch_id() = any(public.my_branch_ids()) then public.default_branch_id() end,
+                  (public.my_branch_ids())[1], public.default_branch_id()) $function$
+
+=== Q4
+id | uuid | NO | gen_random_uuid()
+kind | text | NO | 
+subject | text | NO | 
+reference | text | NO | 
+amount | numeric | NO | 
+payload | jsonb | NO | 
+created_by | uuid | NO | 
+token | uuid | NO | 
+created_at | timestamp with time zone | NO | now()
+status | text | NO | 'pending'::text
+reviewed_by | uuid | YES | 
+review_note | text | YES | 
+aa_stamp_branch | CREATE TRIGGER aa_stamp_branch BEFORE INSERT OR UPDATE OF branch_id ON clinic_finance.entries FOR EACH ROW EXECUTE FUNCTION clinic_finance.stamp_branch()
+bank_group_reversal | CREATE TRIGGER bank_group_reversal BEFORE INSERT ON clinic_finance.entries FOR EACH ROW EXECUTE FUNCTION clinic_finance.group_match_reversal_guard()
+treasury_ended_entry | CREATE TRIGGER treasury_ended_entry BEFORE INSERT ON clinic_finance.entries FOR EACH ROW EXECUTE FUNCTION clinic_finance.ended_shift_entry_guard()
