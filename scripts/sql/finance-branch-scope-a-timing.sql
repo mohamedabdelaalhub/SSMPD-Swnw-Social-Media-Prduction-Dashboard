@@ -70,48 +70,52 @@ create function clinic_finance.try_uuid(p text) returns uuid
 language sql immutable as $$
   select case when p ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then p::uuid end $$;
 
--- the branch of a JSON element of a finance list: its own branch_id, else the branch of the first branch-table row one of its id keys
+-- id → branch of every branch-table row whose id appears anywhere in a JSON value: ONE pass over the text, ONE query per table
+create function clinic_finance.branch_map(v jsonb) returns jsonb
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with ids as (select distinct m[1]::uuid id from regexp_matches(v::text, '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})', 'g') m)
+  select coalesce(jsonb_object_agg(t.id::text, t.branch_id), '{}'::jsonb) from (
+    select r.id, r.branch_id from clinic_finance.registers r join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.shifts x join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.requests x join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.invoices x join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.payments x join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.entries x join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.treasury_transfers x join ids using (id)
+    union all select x.id, x.branch_id from clinic_finance.recurring_expenses x join ids using (id)) t
+  where t.branch_id is not null $$;
+
+-- the branch of a JSON element: its own branch_id, else the branch (from the map) of the first branch-table row one of its id keys
 -- points to; null = not a branch-table row (kept everywhere)
-create function clinic_finance.json_row_branch(x jsonb) returns uuid
-language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare k text; u uuid; b uuid;
+create function clinic_finance.json_row_branch(x jsonb, m jsonb) returns uuid
+language plpgsql immutable as $$
+declare k text; u text; b uuid;
 begin
   if jsonb_typeof(x) is distinct from 'object' then return null; end if;
   b := clinic_finance.try_uuid(x->>'branch_id');
   if b is not null then return b; end if;
   foreach k in array array['register_id','to_register','shift_id','from_shift','to_shift','closed_shift','new_shift','finance_shift_id',
                            'invoice_id','payment_id','entry_id','request_id','entity_id','source_id','id'] loop
-    u := clinic_finance.try_uuid(x->>k);
-    continue when u is null;
-    select t.branch_id into b from (
-      select branch_id from clinic_finance.registers where id = u
-      union all select branch_id from clinic_finance.shifts where id = u
-      union all select branch_id from clinic_finance.requests where id = u
-      union all select branch_id from clinic_finance.invoices where id = u
-      union all select branch_id from clinic_finance.payments where id = u
-      union all select branch_id from clinic_finance.entries where id = u
-      union all select branch_id from clinic_finance.treasury_transfers where id = u
-      union all select branch_id from clinic_finance.recurring_expenses where id = u) t
-    where t.branch_id is not null limit 1;
-    if b is not null then return b; end if;
+    u := x->>k;
+    if u is not null and m ? u then return (m->>u)::uuid; end if;
   end loop;
   return null;
 end $$;
 
 -- walks a finance JSON value: in every list (at any depth up to 4) an element that is a row of an invisible branch is removed, and a
 -- nested object that is such a row becomes null; everything else is kept and walked. Nothing changed → the same value (byte-identical).
-create function clinic_finance.branch_scope_walk(v jsonb, vis uuid[], depth int) returns jsonb
-language plpgsql stable security definer set search_path = pg_catalog, public as $$
+create function clinic_finance.branch_scope_walk(v jsonb, vis uuid[], m jsonb, depth int) returns jsonb
+language plpgsql immutable as $$
 declare k text; x jsonb; nx jsonb; b uuid; e jsonb; o bigint; acc jsonb; changed boolean := false;
 begin
   if depth > 4 then return v; end if;
   if jsonb_typeof(v) = 'object' then
     for k, x in select key, value from jsonb_each(v) where jsonb_typeof(value) in ('object', 'array') loop
       if jsonb_typeof(x) = 'object' then
-        b := clinic_finance.json_row_branch(x);
-        nx := case when b is not null and not (b = any(vis)) then 'null'::jsonb else clinic_finance.branch_scope_walk(x, vis, depth + 1) end;
+        b := clinic_finance.json_row_branch(x, m);
+        nx := case when b is not null and not (b = any(vis)) then 'null'::jsonb else clinic_finance.branch_scope_walk(x, vis, m, depth + 1) end;
       else
-        nx := clinic_finance.branch_scope_walk(x, vis, depth + 1);
+        nx := clinic_finance.branch_scope_walk(x, vis, m, depth + 1);
       end if;
       if nx is distinct from x then v := jsonb_set(v, array[k], nx); end if;
     end loop;
@@ -120,10 +124,10 @@ begin
     acc := '[]'::jsonb;
     for e, o in select t.e, t.o from jsonb_array_elements(v) with ordinality t(e, o) loop
       if jsonb_typeof(e) = 'object' then
-        b := clinic_finance.json_row_branch(e);
+        b := clinic_finance.json_row_branch(e, m);
         if b is not null and not (b = any(vis)) then changed := true; continue; end if;
       end if;
-      nx := case when jsonb_typeof(e) in ('object', 'array') then clinic_finance.branch_scope_walk(e, vis, depth + 1) else e end;
+      nx := case when jsonb_typeof(e) in ('object', 'array') then clinic_finance.branch_scope_walk(e, vis, m, depth + 1) else e end;
       if nx is distinct from e then changed := true; end if;
       acc := acc || jsonb_build_array(nx);
     end loop;
@@ -132,16 +136,31 @@ begin
   return v;
 end $$;
 
+-- true when some row of a branch table belongs to a branch outside vis (only then can the walk remove anything)
+create function clinic_finance.branch_rows_outside(vis uuid[]) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_finance.registers where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.shifts where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.requests where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.invoices where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.payments where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.entries where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.treasury_transfers where not (branch_id = any(vis)))
+      or exists (select 1 from clinic_finance.recurring_expenses where not (branch_id = any(vis))) $$;
+
+-- the snapshot filter: nobody to hide (no person / sees all / no row outside the visible branches) → untouched (the walk would remove
+-- nothing either — every removal needs a row outside vis); else ONE id → branch map and the walk
 create function clinic_finance.branch_scope_json(v jsonb) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare vis uuid[] := clinic_finance.visible_branches();
 begin
-  if vis is null or jsonb_typeof(v) is distinct from 'object' then return v; end if;
-  return clinic_finance.branch_scope_walk(v, vis, 0);
+  if vis is null or jsonb_typeof(v) is distinct from 'object' or not clinic_finance.branch_rows_outside(vis) then return v; end if;
+  return clinic_finance.branch_scope_walk(v, vis, clinic_finance.branch_map(v), 0);
 end $$;
 
 revoke all on function clinic_finance.visible_branches(), clinic_finance.in_branches(uuid, uuid[]), clinic_finance.branch_visible(uuid),
-  clinic_finance.try_uuid(text), clinic_finance.json_row_branch(jsonb), clinic_finance.branch_scope_walk(jsonb, uuid[], int), clinic_finance.branch_scope_json(jsonb) from public, anon, authenticated;
+  clinic_finance.try_uuid(text), clinic_finance.branch_map(jsonb), clinic_finance.json_row_branch(jsonb, jsonb), clinic_finance.branch_scope_walk(jsonb, uuid[], jsonb, int),
+  clinic_finance.branch_rows_outside(uuid[]), clinic_finance.branch_scope_json(jsonb) from public, anon, authenticated;
 
 do $$
 declare
@@ -232,7 +251,7 @@ select pg_temp.tm_run('after');
 select b.label,
        (select string_agg(ms::text, ' / ' order by run) from tm_res x where x.label = b.label and x.phase = 'before') as before_ms,
        (select string_agg(ms::text, ' / ' order by run) from tm_res x where x.label = b.label and x.phase = 'after') as after_ms,
-       b.med as before_median, a.med as after_median, round(a.med / nullif(b.med, 0), 2) as ratio,
+       b.med as before_median, a.med as after_median, round((a.med / nullif(b.med,0))::numeric, 2) as ratio,
        (a.med <= 1.5 * b.med) as ok_under_1_5x
   from (select label, percentile_cont(0.5) within group (order by ms) as med from tm_res where phase = 'before' group by label) b
   join (select label, percentile_cont(0.5) within group (order by ms) as med from tm_res where phase = 'after' group by label) a using (label)

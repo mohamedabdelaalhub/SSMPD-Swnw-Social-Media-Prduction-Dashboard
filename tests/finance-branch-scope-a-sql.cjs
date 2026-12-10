@@ -131,6 +131,8 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
   });
   const PEOPLE = [['accountant', ACC], ['fm', FM], ['sa_all', SA], ['sa_sono', SA], ['reception', REC]];
   const all = async () => { const o = {}; for (const [k, who] of PEOPLE) { await pick(SA, k === 'sa_sono' ? SONO : null); o[k] = await outputs(who); } await pick(SA, null); return o; };
+  const timeIt = async who => { const t = []; for (let i = 0; i < 5; i++) { const t0 = performance.now(); await as(who, `select public.clinic_finance_snapshot(${D} - 30, ${D}, 0) v`); t.push(performance.now() - t0); } return t.sort((x, y) => x - y)[2]; };
+  const tBefore = await timeIt(ACC);
   const before = await all();
   assert.match(before.accountant.snapshot, new RegExp(SSH_SUB), 'sanity: the accountant sees the Sono shift before');
   await assert.rejects(() => db.exec(RB), /الملف ده مش متطبق/); await db.exec('rollback');
@@ -138,6 +140,13 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
   // 1) Sono only: byte-identical for everyone
   const after = await all();
   for (const [k] of PEOPLE) for (const part of Object.keys(before[k])) assert.equal(after[k][part], before[k][part], `Sono byte-identical: ${k} / ${part}`);
+  const tAfter = await timeIt(ACC);
+  console.log(`timing (PGlite, median of 5, Sono accountant snapshot): before ${tBefore.toFixed(1)} ms, after ${tAfter.toFixed(1)} ms, ratio ${(tAfter / tBefore).toFixed(2)}`);
+  // the short-circuit (no row outside the person's branches) and the full walk give the SAME output when nothing needs removing
+  const [sc] = await as(ACC, `select clinic_finance.branch_rows_outside(clinic_finance.visible_branches()) outside,
+      clinic_finance.branch_scope_json(v) = v same_short, clinic_finance.branch_scope_walk(v, clinic_finance.visible_branches(), clinic_finance.branch_map(v), 0) = v same_walk
+      from (select clinic_finance.snapshot_pre_blind_switch(${D} - 30, ${D}, 0) v) x`);
+  assert.deepEqual(sc, { outside: false, same_short: true, same_walk: true }, 'short-circuit path = walk path = untouched');
   // cron / service: the helpers keep everything
   const [cron] = await as(null, `select clinic_finance.visible_branches() vb, clinic_finance.branch_visible('${ZM}') z, clinic_finance.branch_scope_json('{"registers":[{"branch_id":"${ZM}"}]}'::jsonb) j`);
   assert.equal(cron.vb, null); assert.equal(cron.z, true); assert.deepEqual(cron.j, { registers: [{ branch_id: ZM }] }, 'no signed-in person: nothing removed');
@@ -164,6 +173,11 @@ const D = "(now() at time zone 'Africa/Cairo')::date";
   const Z_IDS = [ZMAIN, ZCOL, ZSH_MAIN, ZSH_COL, ZSH_SUB, U(41), U(42), U(43), U(44), U(45)];
   const noZ = (label, s) => { for (const id of Z_IDS) assert.ok(!s.includes(id), `${label}: Zamzam row ${id} leaked`); };
   const withZ = await all();
+  const [sc2] = await as(ACC, `select clinic_finance.branch_rows_outside(clinic_finance.visible_branches()) outside`);
+  assert.equal(sc2.outside, true, 'with Zamzam rows the short-circuit is OFF (the walk runs)');
+  // the walk on a Sono-only value (nothing to remove) with Zamzam rows in the tables: untouched too
+  const [sc3] = await as(ACC, `select clinic_finance.branch_scope_walk(v, clinic_finance.visible_branches(), clinic_finance.branch_map(v), 0) = v same from (select '{"registers":[{"id":"${SMAIN}","name":"x"}],"advance_data":{"registers":[{"id":"${SCOL}"}]}}'::jsonb v) x`);
+  assert.equal(sc3.same, true);
   for (const k of ['accountant', 'sa_sono', 'reception']) {
     for (const part of Object.keys(withZ[k])) if (withZ[k][part] !== null) { noZ(`${k} / ${part}`, withZ[k][part]); assert.equal(withZ[k][part], before[k][part], `Sono numbers unchanged with Zamzam rows present: ${k} / ${part}`); }
   }
