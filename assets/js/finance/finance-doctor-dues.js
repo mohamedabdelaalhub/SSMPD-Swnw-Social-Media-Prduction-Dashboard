@@ -46,13 +46,22 @@
     // Owner 2026-11-25 («طبقه», mockup docs/ui-references/mockups/doctor-dues-popup-fit.html): this window is wide enough for the whole invoice table, and on phones each invoice is a card.
     var shell = document.querySelector('.fc-modal'); if (shell) shell.classList.add('fc-dues-modal');
     var form = document.querySelector('.fc-modal form'), box = form && form.querySelector('[data-dues-body]');
+    // «حساب كل فرع لوحده» (migration 20261210140000): the dues follow the top-bar branch (db.js sends p_branch); picking another branch while
+    // this window is open closes it and opens it again for the new branch (nothing ticked is sent).
+    var reopen = function () {
+      window.removeEventListener('ssmpd:branch-change', reopen);
+      if (!shell || !shell.isConnected) return;
+      var x = shell.querySelector('.modal-close'); if (x) x.click();
+      if (!document.querySelector('.fc-modal')) open(id, d, h);
+    };
+    window.addEventListener('ssmpd:branch-change', reopen);
     Promise.resolve(db.financeDoctorDues(id, from, to)).then(function (r) {
       if (!box || !box.isConnected) return;
       var invs = r.invoices || [], fee = {}, dues = r.dues || {};
       invs.forEach(function (i) { fee[i.invoice_id] = i.fee; });
       st = { fee: fee, dues: dues };
       var payable = invs.filter(function (i) { return i.selectable; });
-      var html = '<div class="fc-st-cards"><div class="fc-st-card ok"><span>مستحق للصرف الآن (' + payable.length + ' فاتورة)</span><strong>' + m(dues.payable_total) + '</strong></div>' +
+      var html = (typeof window.SSMPDDoctorBranchLabel === 'function' ? window.SSMPDDoctorBranchLabel(h, id) : '') + '<div class="fc-st-cards"><div class="fc-st-card ok"><span>مستحق للصرف الآن (' + payable.length + ' فاتورة)</span><strong>' + m(dues.payable_total) + '</strong></div>' +
         '<div class="fc-st-card wait"><span>بانتظار التحصيل</span><strong>' + m(dues.waiting_total) + '</strong></div>' +
         '<div class="fc-st-card"><span>المتاح للصرف حسب الرصيد</span><strong>' + m(dues.available_now) + '</strong></div></div>';
       html += '<p class="fc-note">كل حالات الدكتور موجودة تحت. اختر الفواتير اللي هتصرف أتعابها دلوقتي (المستحقة بس تتحدد). اللي مش مختارة تفضل مستحقة للصرف بعدين، واللي اتصرفت أو داخلة في طلب معلّق مش بتظهر للاختيار تاني.</p>';

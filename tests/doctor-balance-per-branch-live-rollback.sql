@@ -13,7 +13,11 @@
 --   a Sono-earned fee can't be paid from a Zamzam register (shift and bank-with-branch, trigger and the accounting RPC);
 --   a Zamzam-earned fee can't be paid from Sono (the live workspace switched to Zamzam inside the test) — and is payable from Zamzam;
 --   the statement filter: FM Sono = unfiltered, FM Zamzam = nothing; the accountant is refused Zamzam (42501) and reads Sono by default;
---   report_doctor_dues for Zamzam refused for the accountant, readable for the FM; FM / super_admin still read everything.
+--   report_doctor_dues for Zamzam refused for the accountant (no report permission or the branch) and — the guard itself — 42501 for a
+--   branch-scoped person who can run the report (general manager); FM / super_admin still read everything;
+--   the final settlement (offboarding, a case opened inside the test): Sono-only = the same single line as before; with Zamzam money = one
+--   line per branch, no netting; the offboarding bypass doesn't lift the branch cap.
+-- The «workspace on Zamzam» step switches the live reception workspace's branch INSIDE this transaction only; ROLLBACK restores it.
 begin;
 create temp table dbpb_res(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table dbpb_people(label text, admin_id uuid, user_id uuid) on commit drop;
@@ -77,6 +81,8 @@ declare rec_admin uuid; rec_uid uuid; r record;
 begin
   insert into dbpb_people select 'super_admin', xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'super_admin' and coalesce(xa.name, '') <> 'Admin Test' order by xa.created_at, xa.id limit 1;
   insert into dbpb_people select 'financial_manager', xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'financial_manager' order by xa.created_at, xa.id limit 1;
+  insert into dbpb_people select 'general_manager', xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'general_manager'
+     and not exists (select 1 from public.admin_extra_roles xe where xe.admin_id = xa.id and xe.role in ('super_admin','financial_manager','owner')) order by xa.created_at, xa.id limit 1;
   insert into dbpb_people select 'accountant', xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role = 'accountant'
      and not exists (select 1 from public.admin_extra_roles xe where xe.admin_id = xa.id and xe.role in ('super_admin','financial_manager','owner')) order by xa.created_at, xa.id limit 1;
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
@@ -90,7 +96,7 @@ begin
    limit 1;
   if rec_admin is null then raise exception 'no plain reception account to test with'; end if;
   insert into dbpb_people values ('reception', rec_admin, rec_uid);
-  if (select count(*) from dbpb_people) <> 4 then raise exception 'missing a test account (super_admin / financial_manager / accountant / reception)'; end if;
+  if (select count(*) from dbpb_people where label <> 'general_manager') <> 4 then raise exception 'missing a test account (super_admin / financial_manager / accountant / reception)'; end if;
   insert into dbpb_keys select distinct x.k from (select doctor_key k from clinic_reception.providers union select doctor_key from clinic_finance.doctor_payouts
                                                  union select doctor_key from clinic_finance.doctor_contracts) x where x.k is not null;
   insert into dbpb_h values ('numbers', pg_temp.dbpb_numbers(null)), ('desk', pg_temp.dbpb_desk((select admin_id from dbpb_people where label = 'financial_manager')));
@@ -138,7 +144,8 @@ begin
     ('public.clinic_reception_doctor_debts(uuid,uuid)', 'acceb8be39d038adad0d066a8c4c6ac2'),
     ('public.clinic_finance_doctor_statement(text,date,date)', '48c2aeef5b1a0c39d536d9cc958316fd'),
     ('public.clinic_finance_doctor_statement_detail(text,date,date)', '5fc3d805e5549625f86b19ae2f8dba5e'),
-    ('public.clinic_finance_doctor_dues(text,date,date)', '958b3d621b9b6ea24de10efad3e96411')) v(f, m5) loop
+    ('public.clinic_finance_doctor_dues(text,date,date)', '958b3d621b9b6ea24de10efad3e96411'),
+    ('public.hr_offboarding_command(text,jsonb)', 'dd64f9a976bc9d201757cd5b7103b99a')) v(f, m5) loop
     if to_regprocedure(r.f) is null then raise exception 'الدالة % مش موجودة', r.f; end if;
     select md5(p.prosrc) into m from pg_proc p where p.oid = to_regprocedure(r.f);
     if m is distinct from r.m5 then raise exception 'الدالة % اتغيرت عن النسخة اللي اتبنى عليها الملف ده — راجع قبل التطبيق', r.f; end if;
@@ -156,7 +163,7 @@ insert into clinic_finance.doctor_branch_saved_defs(name, def)
     ('clinic_finance.float_doctor_pay(uuid)'), ('clinic_finance.doctor_statement(text,date,date)'), ('clinic_finance.doctor_statement_detail(text,date,date)'),
     ('clinic_finance.doctor_dues_before_rx(text,date,date)'), ('clinic_finance.doctor_dues_before_overpaid(text,date,date)'), ('clinic_finance.doctor_dues(text,date,date)'),
     ('clinic_finance.doctor_accounts()'), ('public.clinic_finance_doctor_payable(text)'), ('public.report_doctor_dues_before_balances(date,date,uuid,uuid)'),
-    ('public.report_doctor_dues(date,date,uuid,uuid)'), ('public.clinic_reception_doctor_debts(uuid,uuid)')) v(f);
+    ('public.report_doctor_dues(date,date,uuid,uuid)'), ('public.clinic_reception_doctor_debts(uuid,uuid)'), ('public.hr_offboarding_command(text,jsonb)')) v(f);
 
 -- 1) the payout's branch (metadata-only backfill: every existing payout was paid from a Sono shift)
 alter table clinic_finance.doctor_payouts add column branch_id uuid not null default '00000000-0000-4000-8000-000000000002'::uuid references public.inventory_branches(id);
@@ -363,8 +370,7 @@ declare b uuid; hint uuid; avail numeric;
 begin
   if tg_op = 'UPDATE' then
     if new.branch_id is distinct from old.branch_id then raise exception 'فرع الصرف ثابت ولا يتغير'; end if;
-    if tg_table_name = 'doctor_payouts' and new.status = 'approved' and old.status is distinct from 'approved'
-       and coalesce(current_setting('swnw.offboarding_bypass', true), '') <> 'on' then
+    if tg_table_name = 'doctor_payouts' and new.status = 'approved' and old.status is distinct from 'approved' then
       avail := clinic_finance.doctor_balance(new.doctor_key, array[new.branch_id]);
       if new.gross > avail then
         raise exception 'رصيد الطبيب في الفرع ده (%) أقل من مبلغ الصرف (%) — كل فرع بيصرف بس اللي الطبيب اشتغله فيه', greatest(0, avail), new.gross; end if;
@@ -383,7 +389,7 @@ begin
     begin hint := nullif(new.payload->>'branch_id', '')::uuid; exception when others then raise exception 'الفرع غير صالح'; end;
   end if;
   new.branch_id := clinic_finance.payout_branch(new.shift_id, hint);
-  if new.status in ('pending', 'approved') and coalesce(current_setting('swnw.offboarding_bypass', true), '') <> 'on' then
+  if new.status in ('pending', 'approved') then
     avail := clinic_finance.doctor_balance(new.doctor_key, array[new.branch_id])
            - coalesce((select sum(q.gross) from clinic_finance.doctor_payouts q
                         where q.doctor_key = new.doctor_key and q.status = 'pending' and q.branch_id = new.branch_id and q.id <> new.id), 0);
@@ -516,6 +522,17 @@ begin
     'where q.doctor_key = r.dk and q.status = ''approved'' and (q.created_at at time zone ''Africa/Cairo'')::date > p_to and (' || rb || ' is null or q.branch_id = any(' || rb || '))), 0), 2) end closing', 1, w);
   execute d;
 
+  -- the final settlement (owner 2026-12-10: «سونو وزمزم كيانين منفصلين تماما»): one «رصيد الطبيب المستحق» line PER BRANCH where the doctor
+  -- has money, each = that branch's balance; a debt in one branch is not netted against another branch's money. The default branch's line
+  -- keeps its exact label, so a Sono-only doctor gets the same single line as before.
+  w := 'hr_offboarding_command'; d := pg_get_functiondef('public.hr_offboarding_command(text,jsonb)'::regprocedure);
+  d := pg_temp.dbpb_sub(d, E'      bal := greatest(0, coalesce(clinic_finance.doctor_balance(key), 0));\n      if bal > 0 then insert into clinic_people.offboarding_lines(case_id, kind, source, label, amount, created_by) values (c.id, ''due_to_him'', ''doctor_balance'', ''رصيد الطبيب المستحق (حساب الطبيب)'', bal, me); end if;',
+    E'      insert into clinic_people.offboarding_lines(case_id, kind, source, label, amount, created_by)\n'
+    || E'        select c.id, ''due_to_him'', ''doctor_balance'', ''رصيد الطبيب المستحق (حساب الطبيب)'' || case when ob.id = public.default_branch_id() then '''' else '' — '' || ob.name end, ob_amt.due_b, me\n'
+    || E'          from public.inventory_branches ob cross join lateral (select greatest(0, coalesce(clinic_finance.doctor_balance(key, array[ob.id]), 0)) due_b) ob_amt\n'
+    || E'         where ob_amt.due_b > 0 order by (ob.id = public.default_branch_id()) desc, ob.name;', 1, w);
+  execute d;
+
   w := 'clinic_reception_doctor_debts'; d := pg_get_functiondef('public.clinic_reception_doctor_debts(uuid,uuid)'::regprocedure);
   d := pg_temp.dbpb_sub(d, 'return clinic_finance.doctor_debts(v_prov.doctor_key) ||', 'return clinic_finance.doctor_debts(v_prov.doctor_key, array[clinic_finance.ws_branch(p_workspace)]) ||', 1, w);
   execute d;
@@ -558,7 +575,7 @@ notify pgrst, 'reload schema';
 do $t$
 declare r record; sono uuid := '00000000-0000-4000-8000-000000000002'; zm uuid := 'b0000000-0000-4000-8000-000000000002';
   fm uuid; fm_uid uuid; acc_uid uuid; sa_uid uuid; k0 text; zreg uuid; zshift uuid; sshift uuid; v_code text; msg text; ok boolean; h text; x jsonb; y jsonb; pid uuid; b uuid;
-  f date := date '2026-01-01'; t date := (now() at time zone 'Africa/Cairo')::date; live_ws uuid;
+  f date := date '2026-01-01'; t date := (now() at time zone 'Africa/Cairo')::date; live_ws uuid; gm_uid uuid; p_person uuid; off_case uuid;
 begin
   select admin_id, user_id into fm, fm_uid from dbpb_people where label = 'financial_manager';
   select user_id into acc_uid from dbpb_people where label = 'accountant';
@@ -589,7 +606,10 @@ begin
   end loop;
   -- the doctor with the most Sono money
   select xp.doctor_key into k0 from clinic_reception.providers xp join clinic_reception.workspaces xw on xw.id = xp.workspace_id and xw.mode = 'live'
-   where xp.doctor_key is not null order by clinic_finance.doctor_payable_now(xp.doctor_key) desc, xp.doctor_key limit 1;
+   where xp.doctor_key is not null
+   order by (exists (select 1 from clinic_people.people xh where xh.doctor_key = xp.doctor_key and xh.status <> 'ended'
+                      and not exists (select 1 from clinic_people.offboarding_cases xc where xc.person_id = xh.id and xc.status not in ('completed', 'cancelled')))) desc,
+            clinic_finance.doctor_payable_now(xp.doctor_key) desc, xp.doctor_key limit 1;
   insert into dbpb_res(step, ok, detail) values ('a doctor with Sono money to test with', clinic_finance.doctor_payable_now(k0, array[sono]) > 0, k0 || ' payable ' || clinic_finance.doctor_payable_now(k0, array[sono]));
   -- 2) a Zamzam register + shift (an existing one, else a temporary main created like scripts/sql/zamzam-main-treasury-2026-12-10.sql)
   select xr.id into zreg from clinic_finance.registers xr where xr.branch_id = zm order by (xr.treasury_kind = 'main') desc, xr.created_at limit 1;
@@ -661,12 +681,46 @@ begin
   msg := pg_temp.dbpb_try(format('select public.clinic_finance_doctor_statement(%L, %L::date, %L::date, %L::uuid)::text', k0, f, t, zm));
   insert into dbpb_res(step, ok, detail) values ('accountant (Sono only) asking Zamzam is refused 42501', msg = 'ERR:42501', msg);
   msg := pg_temp.dbpb_try(format('select public.report_doctor_dues(%L::date, %L::date, %L::uuid, null)::text', f, t, zm));
-  insert into dbpb_res(step, ok, detail) values ('accountant report_doctor_dues for Zamzam is refused 42501', msg = 'ERR:42501', msg);
+  insert into dbpb_res(step, ok, detail) values ('accountant report_doctor_dues for Zamzam is refused (no report permission P0001, or the branch 42501)', msg in ('ERR:42501', 'ERR:P0001'), msg);
+  msg := pg_temp.dbpb_try(format('select clinic_finance.doctor_report_branches(%L::uuid)::text', zm));
+  insert into dbpb_res(step, ok, detail) values ('the report branch guard itself refuses the accountant Zamzam with 42501', msg = 'ERR:42501', msg);
   msg := pg_temp.dbpb_try(format('select public.clinic_finance_doctor_statement(%L, %L::date, %L::date)::text', k0, f, t));
   insert into dbpb_res(step, ok, detail) values ('accountant statement by default = Sono (same summary as the FM''s Sono statement)',
     msg not like 'ERR:%' and (msg::jsonb->'summary') = (y->'summary'), left(msg, 160));
   perform pg_temp.dbpb_as(null);
-  -- 5) a Zamzam-earned fee can't be paid from Sono: the live reception workspace moves to Zamzam inside this transaction
+  -- the branch guard proven on the full report by a branch-scoped person who CAN run it (the general manager, scoped since 20261210120000)
+  select user_id into gm_uid from dbpb_people where label = 'general_manager';
+  if gm_uid is null then
+    insert into dbpb_res(step, ok, detail) values ('general manager (branch-scoped): report_doctor_dues for Zamzam refused 42501', true, 'no general manager account — covered by the guard step above');
+  else
+    perform pg_temp.dbpb_as(gm_uid);
+    h := pg_temp.dbpb_try(format('select public.report_doctor_dues(%L::date, %L::date, null, null)::text', f, t));
+    msg := pg_temp.dbpb_try(format('select public.report_doctor_dues(%L::date, %L::date, %L::uuid, null)::text', f, t, zm));
+    insert into dbpb_res(step, ok, detail) values ('general manager (branch-scoped): report_doctor_dues for Zamzam refused 42501 (own branch reads)',
+      case when h like 'ERR:%' then msg = h and pg_temp.dbpb_try(format('select clinic_finance.doctor_report_branches(%L::uuid)::text', zm)) = 'ERR:42501'
+           else msg = 'ERR:42501' end,
+      'own: ' || left(h, 60) || ' / zamzam: ' || msg);
+    perform pg_temp.dbpb_as(null);
+  end if;
+  -- 4b) the final settlement (offboarding) — per branch; a case is opened for k0 inside this transaction only
+  select xh.id into p_person from clinic_people.people xh where xh.doctor_key = k0 and xh.status <> 'ended'
+     and not exists (select 1 from clinic_people.offboarding_cases xc where xc.person_id = xh.id and xc.status not in ('completed', 'cancelled')) limit 1;
+  if p_person is null then
+    insert into dbpb_res(step, ok, detail) values ('offboarding: a doctor with an HR file to open a test case for', false, 'no clinic_people.people row for ' || k0);
+  else
+    begin
+      perform pg_temp.dbpb_as(sa_uid);
+      off_case := public.hr_offboarding_command('open', jsonb_build_object('person_id', p_person, 'reason', 'other', 'last_day', t, 'reason_note', 'اختبار رصيد الطبيب لكل فرع'));
+      perform public.hr_offboarding_command('load_defaults', jsonb_build_object('id', off_case));
+      select coalesce(jsonb_agg(jsonb_build_array(xl.label, xl.amount) order by xl.label), '[]') into x from clinic_people.offboarding_lines xl where xl.case_id = off_case and xl.source = 'doctor_balance';
+      insert into dbpb_res(step, ok, detail) values ('offboarding Sono-only: the same single line as before (label + group balance)',
+        x = case when clinic_finance.doctor_balance(k0) > 0 then jsonb_build_array(jsonb_build_array('رصيد الطبيب المستحق (حساب الطبيب)', clinic_finance.doctor_balance(k0))) else '[]'::jsonb end, x::text);
+      perform pg_temp.dbpb_as(null);
+    exception when others then insert into dbpb_res(step, ok, detail) values ('offboarding Sono-only: the same single line as before (label + group balance)', false, sqlerrm); perform pg_temp.dbpb_as(null);
+    end;
+  end if;
+  -- 5) a Zamzam-earned fee can't be paid from Sono: the live reception workspace moves to Zamzam INSIDE THIS TRANSACTION ONLY — one UPDATE of
+  --    clinic_reception.workspaces.branch_id (the table has no triggers, nothing else is written); the final ROLLBACK puts it back on Sono.
   select xw.id into live_ws from clinic_reception.workspaces xw where xw.mode = 'live' and coalesce(xw.branch_id, sono) = sono order by xw.created_at limit 1;
   update clinic_reception.workspaces set branch_id = zm where id = live_ws;
   insert into dbpb_res(step, ok, detail) values ('workspace on Zamzam: the reception fees are Zamzam money now',
@@ -686,6 +740,26 @@ begin
       values (k0, 1, 0, 'bank', null, 'اختبار فرع بنك 2', t, t, jsonb_build_object('branch_id', sono), fm, gen_random_uuid());
     insert into dbpb_res(step, ok, detail) values ('Zamzam fee by bank for Sono is refused', false, 'inserted');
   exception when others then insert into dbpb_res(step, ok, detail) values ('Zamzam fee by bank for Sono is refused', sqlerrm like '%رصيد الطبيب في الفرع ده%', sqlerrm); end;
+  -- the offboarding bypass no longer lifts the branch cap
+  perform set_config('swnw.offboarding_bypass', 'on', true);
+  begin
+    insert into clinic_finance.doctor_payouts(doctor_key, gross, withheld, method, shift_id, reference, period_from, period_to, payload, created_by, token)
+      values (k0, 1, 0, 'bank', null, 'اختبار فرع مخالصة', t, t, jsonb_build_object('branch_id', sono), fm, gen_random_uuid());
+    insert into dbpb_res(step, ok, detail) values ('offboarding bypass on: Sono still can''t pay Zamzam money', false, 'inserted');
+  exception when others then insert into dbpb_res(step, ok, detail) values ('offboarding bypass on: Sono still can''t pay Zamzam money', sqlerrm like '%رصيد الطبيب في الفرع ده%', sqlerrm); end;
+  perform set_config('swnw.offboarding_bypass', '', true);
+  if off_case is not null then
+    begin
+      perform pg_temp.dbpb_as(sa_uid);
+      perform public.hr_offboarding_command('load_defaults', jsonb_build_object('id', off_case));
+      select coalesce(jsonb_agg(jsonb_build_array(xl.label, xl.amount) order by xl.label), '[]') into x from clinic_people.offboarding_lines xl where xl.case_id = off_case and xl.source = 'doctor_balance';
+      insert into dbpb_res(step, ok, detail) values ('offboarding per branch: one Zamzam line = the Zamzam balance, no netting with the Sono debt',
+        x = jsonb_build_array(jsonb_build_array('رصيد الطبيب المستحق (حساب الطبيب) — ' || (select ib.name from public.inventory_branches ib where ib.id = zm), clinic_finance.doctor_balance(k0, array[zm])))
+        and (clinic_finance.doctor_balance(k0, array[sono]) > 0 or jsonb_array_length(x) = 1), x::text || ' / group ' || clinic_finance.doctor_balance(k0));
+      perform pg_temp.dbpb_as(fm_uid);
+    exception when others then insert into dbpb_res(step, ok, detail) values ('offboarding per branch: one Zamzam line = the Zamzam balance, no netting with the Sono debt', false, sqlerrm); perform pg_temp.dbpb_as(fm_uid);
+    end;
+  end if;
   if zshift is not null then
     begin
       insert into clinic_finance.doctor_payouts(doctor_key, gross, withheld, method, shift_id, reference, period_from, period_to, payload, created_by, token)

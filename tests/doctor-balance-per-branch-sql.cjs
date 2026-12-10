@@ -25,7 +25,7 @@ const PATCHED = ['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 
   'clinic_finance.doctor_statement(text,date,date)', 'clinic_finance.doctor_statement_detail(text,date,date)', 'clinic_finance.doctor_dues_before_rx(text,date,date)',
   'clinic_finance.doctor_dues_before_overpaid(text,date,date)', 'clinic_finance.doctor_dues(text,date,date)', 'clinic_finance.doctor_accounts()',
   'public.clinic_finance_doctor_payable(text)', 'public.report_doctor_dues_before_balances(date,date,uuid,uuid)', 'public.report_doctor_dues(date,date,uuid,uuid)',
-  'public.clinic_reception_doctor_debts(uuid,uuid)'];
+  'public.clinic_reception_doctor_debts(uuid,uuid)', 'public.hr_offboarding_command(text,jsonb)'];
 (async () => {
   const db = new PGlite();
   await db.exec(`set check_function_bodies = off; create role authenticated; create role anon; create role service_role; create schema clinic_reception; create schema clinic_finance;
@@ -129,6 +129,15 @@ const PATCHED = ['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 
     insert into clinic_finance.shifts values ('${SH_S}','${REG_S}','${REC}','open','${SONO}'),('${SH_Z}','${REG_Z}','${ZREC}','open','${ZM}');
     insert into clinic_reception.shifts(workspace_id, cashier_id, status, finance_shift_id) values ('${WS}','${REC}','open','${SH_S}');
     insert into clinic_finance.doctor_payouts(doctor_key, gross, shift_id, status) values ('${D1}', 200, '${SH_S}', 'approved');
+    create schema clinic_people;
+    create table clinic_people.people(id uuid primary key, doctor_key text, finance_subject text, code text, status text default 'active', admin_id uuid, end_date date);
+    create table clinic_people.offboarding_cases(id uuid primary key, request_id uuid, person_id uuid, last_day date, reason text, reason_note text, created_by uuid, status text default 'requested',
+      sheet_by uuid, sheet_at timestamptz, revision int default 0, updated_at timestamptz);
+    create table clinic_people.offboarding_lines(id uuid primary key default gen_random_uuid(), case_id uuid, kind text, source text, label text, amount numeric, ref_id uuid, resolution text, created_by uuid);
+    create table clinic_people.custody_items(id uuid, holder_id uuid, status text, item_name text, code text, value numeric);
+    create table clinic_people.audit(actor_id uuid, action text, record_id uuid, before_data jsonb, after_data jsonb);
+    insert into clinic_people.people(id, doctor_key, code) values ('${U(60)}','${D1}','${D1}');
+    insert into clinic_people.offboarding_cases(id, person_id, last_day, reason, created_by) values ('${U(61)}','${U(60)}',current_date,'other','${SA}');
     set check_function_bodies = off;`);
   const fee = async (ws, pr, inv, amt) => db.exec(`with j as (insert into clinic_reception.journal(workspace_id, source, dimensions) values ('${ws}','doctor_fee', jsonb_build_object('provider_id','${pr}','invoice_id','${inv}')) returning id)
     insert into clinic_reception.journal_lines(entry_id, account, credit) select id, '2120', ${amt} from j`);
@@ -151,6 +160,10 @@ const PATCHED = ['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 
     rep: await one(who, `select public.report_doctor_dues('2026-01-01', '2027-01-01', null, null) v`),
     debts: await one(who, `select public.clinic_reception_doctor_debts('${WS}', '${PR1}') v`),
     desk: await one(who, `select public.clinic_reception_doctor_payout('detail', jsonb_build_object('workspace_id','${WS}','provider_id','${PR1}'), null) - 'payouts' v`) });
+  const offb = async () => { await as(FM, `select public.hr_offboarding_command('load_defaults', jsonb_build_object('id','${U(61)}')) v`);
+    return (await db.query(`select label, amount::numeric::text a from clinic_people.offboarding_lines where case_id = '${U(61)}' order by label`)).rows.map(r => [r.label, r.a]); };
+  const offBefore = await offb();
+  assert.deepEqual(offBefore, [['رصيد الطبيب المستحق (حساب الطبيب)', '1100']]);
   const before = { d1: await one(null, NUM, [D1]), d2: await one(null, NUM, [D2]), sa: await READS(SA), fm: await READS(FM), acc: await READS(ACC) };
   assert.equal(+before.d1.bal, 1100); assert.equal(+before.d1.pn, 800); assert.equal(+before.d1.dp, 800);
   const defsBefore = await defs();
@@ -167,6 +180,7 @@ const PATCHED = ['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 
   }
   for (const [w, key] of [[SA, 'sa'], [FM, 'fm'], [ACC, 'acc']]) assert.deepEqual(await READS(w), before[key], 'reads unchanged for ' + key);
   assert.equal((await db.query(`select count(*)::int n from clinic_finance.doctor_payouts where branch_id = '${SONO}'`)).rows[0].n, 1, 'old payouts are Sono');
+  assert.deepEqual(await offb(), offBefore, 'final settlement: the same single Sono line');
   const defsAfter = await defs();
   assert.match(defsAfter['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'], /desk_payable\(p\.doctor_key, array\[clinic_finance\.ws_branch\(p\.workspace_id\)\]\) x/);
 
@@ -180,6 +194,17 @@ const PATCHED = ['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 
   assert.equal(+await one(null, 'select clinic_finance.doctor_balance($1, $2) v', [D1, [SONO]]), 1100);
   assert.equal(+await one(null, 'select clinic_finance.doctor_balance($1, $2) v', [D1, [ZM]]), 500);
   assert.equal(+await one(null, 'select clinic_finance.doctor_balance($1) v', [D1]), 1600, 'group = Sono + Zamzam');
+  assert.deepEqual(await offb(), [['رصيد الطبيب المستحق (حساب الطبيب)', '1100'], ['رصيد الطبيب المستحق (حساب الطبيب) — زمزم', '500']], 'final settlement: one line per branch');
+  // a Sono debt is not netted against Zamzam money (and vice versa): Sono −300, Zamzam 500 → only the Zamzam line, 500 (the group would be 200)
+  await db.exec(`with j as (insert into clinic_reception.journal(workspace_id, source, dimensions) values ('${WS}','doctor_receivable_refund', jsonb_build_object('provider_id','${PR1}')) returning id)
+    insert into clinic_reception.journal_lines(entry_id, account, debit) select id, '1194', 1400 from j`);
+  assert.equal(+await one(null, 'select clinic_finance.doctor_balance($1, $2) v', [D1, [SONO]]), -300);
+  assert.deepEqual(await offb(), [['رصيد الطبيب المستحق (حساب الطبيب) — زمزم', '500']], 'no netting across branches');
+  await db.exec(`delete from clinic_reception.journal_lines where account = '1194'`);
+  // the offboarding bypass no longer lifts the branch cap
+  await db.exec(`select set_config('swnw.offboarding_bypass', 'on', false)`);
+  await assert.rejects(() => db.query(`insert into clinic_finance.doctor_payouts(doctor_key, gross, shift_id, status) values ($1, 1101, $2, 'pending')`, [D1, SH_S]), /رصيد الطبيب في الفرع ده \(1100\)/, 'bypass keeps the branch cap');
+  await db.exec(`select set_config('swnw.offboarding_bypass', '', false)`);
   await assert.rejects(() => ins(SH_S, 1101), /رصيد الطبيب في الفرع ده \(1100\)/, 'Sono shift pays Zamzam fees');
   await assert.rejects(() => ins(SH_Z, 501), /رصيد الطبيب في الفرع ده \(500\)/);
   const okZ = (await ins(SH_Z, 500)).rows[0]; assert.equal(okZ.branch_id, ZM, 'payout takes the shift branch');
@@ -235,9 +260,10 @@ const PATCHED = ['clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 
   await db.exec(`delete from clinic_reception.journal_lines where entry_id in (select id from clinic_reception.journal where workspace_id = '${WS2}'); delete from clinic_reception.workspaces where id = '${WS2}';`);
   await db.exec(RB);
   assert.deepEqual(await defs(), defsBefore, 'every patched body restored exactly');
+  assert.deepEqual(await offb(), offBefore, 'final settlement back to one group line');
   for (const [w, key] of [[SA, 'sa'], [FM, 'fm'], [ACC, 'acc']]) assert.deepEqual(await READS(w), before[key], 'reads after rollback ' + key);
   assert.equal((await db.query(`select count(*)::int n from pg_proc where proname in ('ws_branch','payout_branch','doctor_view_branches','doctor_report_branches','payout_branch_guard') or (proname = 'doctor_balance' and pronargs = 2)`)).rows[0].n, 0);
   assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_schema = 'clinic_finance' and table_name in ('doctor_payouts','desk_payouts') and column_name = 'branch_id'`)).rows[0].n, 0);
   assert.equal((await db.query("select to_regclass('clinic_finance.doctor_branch_saved_defs') t")).rows[0].t, null);
-  console.log('PASS doctor balance per branch: Sono identical for owner / FM / accountant (numbers + statement / dues / accounts / payable / report / desk), Sono and Zamzam balances separate, no cross-branch payout (trigger, desk, accounting cap, approval, float), statement filter + can-see, exact rollback, live bodies verbatim.');
+  console.log('PASS doctor balance per branch: Sono identical for owner / FM / accountant (numbers + statement / dues / accounts / payable / report / desk / final settlement), settlement per branch with no netting, bypass keeps the cap, Sono and Zamzam balances separate, no cross-branch payout (trigger, desk, accounting cap, approval, float), statement filter + can-see, exact rollback, live bodies verbatim.');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -18,7 +18,8 @@
 -- Enforcement (one place for every payout path): trigger aa_payout_branch on doctor_payouts — at INSERT a pending / approved payout
 --   must fit the doctor's balance IN ITS BRANCH minus that branch's other pending payouts; at approval the gross must fit the balance in
 --   its branch. Every existing path already guarantees the same against the group balance, and with every row in Sono the group balance
---   IS the Sono balance, so nothing that works today is refused. The offboarding settlement bypass (swnw.offboarding_bypass) is honoured.
+--   IS the Sono balance, so nothing that works today is refused. The branch cap applies even under swnw.offboarding_bypass (owner
+--   2026-12-10 «سونو وزمزم كيانين منفصلين تماما»: the final settlement too is per branch).
 -- Patched (exact anchors with count checks; previous bodies saved for the rollback; each body is first checked against its live md5):
 --   payout paths — doctor_payout_before_review (desk request: payable / cap / «one pending at a time» of the workspace's branch, the
 --   cashier's shift must be in that branch; approve: payable of the payout's branch), desk_row (payable / held / pending / approved /
@@ -27,7 +28,9 @@
 --   default branch: another branch's payout is never paid from it);
 --   reads — doctor_statement / doctor_statement_detail / doctor_dues_before_rx / doctor_dues_before_overpaid / doctor_dues /
 --   doctor_accounts / public.clinic_finance_doctor_payable (the person's visible branches), public.report_doctor_dues(+_before_balances)
---   (p_branch, checked with can-see), public.clinic_reception_doctor_debts (the workspace's branch).
+--   (p_branch, checked with can-see), public.clinic_reception_doctor_debts (the workspace's branch);
+--   the final settlement — public.hr_offboarding_command 'load_defaults' writes one doctor-balance line PER BRANCH (no netting across
+--   branches; the default branch's line keeps its exact label).
 -- Not changed on purpose: payout_cash / workday_payout (already per shift), desk_held_cases / desk_not_today (display lists, group-wide).
 -- Rollback: supabase/rollbacks/20261210140000_doctor_balance_per_branch.rollback.sql — live dry-run: tests/doctor-balance-per-branch-live-rollback.sql
 begin;
@@ -72,7 +75,8 @@ begin
     ('public.clinic_reception_doctor_debts(uuid,uuid)', 'acceb8be39d038adad0d066a8c4c6ac2'),
     ('public.clinic_finance_doctor_statement(text,date,date)', '48c2aeef5b1a0c39d536d9cc958316fd'),
     ('public.clinic_finance_doctor_statement_detail(text,date,date)', '5fc3d805e5549625f86b19ae2f8dba5e'),
-    ('public.clinic_finance_doctor_dues(text,date,date)', '958b3d621b9b6ea24de10efad3e96411')) v(f, m5) loop
+    ('public.clinic_finance_doctor_dues(text,date,date)', '958b3d621b9b6ea24de10efad3e96411'),
+    ('public.hr_offboarding_command(text,jsonb)', 'dd64f9a976bc9d201757cd5b7103b99a')) v(f, m5) loop
     if to_regprocedure(r.f) is null then raise exception 'الدالة % مش موجودة', r.f; end if;
     select md5(p.prosrc) into m from pg_proc p where p.oid = to_regprocedure(r.f);
     if m is distinct from r.m5 then raise exception 'الدالة % اتغيرت عن النسخة اللي اتبنى عليها الملف ده — راجع قبل التطبيق', r.f; end if;
@@ -90,7 +94,7 @@ insert into clinic_finance.doctor_branch_saved_defs(name, def)
     ('clinic_finance.float_doctor_pay(uuid)'), ('clinic_finance.doctor_statement(text,date,date)'), ('clinic_finance.doctor_statement_detail(text,date,date)'),
     ('clinic_finance.doctor_dues_before_rx(text,date,date)'), ('clinic_finance.doctor_dues_before_overpaid(text,date,date)'), ('clinic_finance.doctor_dues(text,date,date)'),
     ('clinic_finance.doctor_accounts()'), ('public.clinic_finance_doctor_payable(text)'), ('public.report_doctor_dues_before_balances(date,date,uuid,uuid)'),
-    ('public.report_doctor_dues(date,date,uuid,uuid)'), ('public.clinic_reception_doctor_debts(uuid,uuid)')) v(f);
+    ('public.report_doctor_dues(date,date,uuid,uuid)'), ('public.clinic_reception_doctor_debts(uuid,uuid)'), ('public.hr_offboarding_command(text,jsonb)')) v(f);
 
 -- 1) the payout's branch (metadata-only backfill: every existing payout was paid from a Sono shift)
 alter table clinic_finance.doctor_payouts add column branch_id uuid not null default '00000000-0000-4000-8000-000000000002'::uuid references public.inventory_branches(id);
@@ -297,8 +301,7 @@ declare b uuid; hint uuid; avail numeric;
 begin
   if tg_op = 'UPDATE' then
     if new.branch_id is distinct from old.branch_id then raise exception 'فرع الصرف ثابت ولا يتغير'; end if;
-    if tg_table_name = 'doctor_payouts' and new.status = 'approved' and old.status is distinct from 'approved'
-       and coalesce(current_setting('swnw.offboarding_bypass', true), '') <> 'on' then
+    if tg_table_name = 'doctor_payouts' and new.status = 'approved' and old.status is distinct from 'approved' then
       avail := clinic_finance.doctor_balance(new.doctor_key, array[new.branch_id]);
       if new.gross > avail then
         raise exception 'رصيد الطبيب في الفرع ده (%) أقل من مبلغ الصرف (%) — كل فرع بيصرف بس اللي الطبيب اشتغله فيه', greatest(0, avail), new.gross; end if;
@@ -317,7 +320,7 @@ begin
     begin hint := nullif(new.payload->>'branch_id', '')::uuid; exception when others then raise exception 'الفرع غير صالح'; end;
   end if;
   new.branch_id := clinic_finance.payout_branch(new.shift_id, hint);
-  if new.status in ('pending', 'approved') and coalesce(current_setting('swnw.offboarding_bypass', true), '') <> 'on' then
+  if new.status in ('pending', 'approved') then
     avail := clinic_finance.doctor_balance(new.doctor_key, array[new.branch_id])
            - coalesce((select sum(q.gross) from clinic_finance.doctor_payouts q
                         where q.doctor_key = new.doctor_key and q.status = 'pending' and q.branch_id = new.branch_id and q.id <> new.id), 0);
@@ -448,6 +451,17 @@ begin
     'join clinic_reception.workspaces w on w.id = j.workspace_id and w.mode = ''live'' and (' || rb || ' is null or coalesce(w.branch_id, public.default_branch_id()) = any(' || rb || '))', 1, w);
   d := pg_temp.dbpb_sub(d, 'where q.doctor_key = r.dk and q.status = ''approved'' and (q.created_at at time zone ''Africa/Cairo'')::date > p_to), 0), 2) end closing',
     'where q.doctor_key = r.dk and q.status = ''approved'' and (q.created_at at time zone ''Africa/Cairo'')::date > p_to and (' || rb || ' is null or q.branch_id = any(' || rb || '))), 0), 2) end closing', 1, w);
+  execute d;
+
+  -- the final settlement (owner 2026-12-10: «سونو وزمزم كيانين منفصلين تماما»): one «رصيد الطبيب المستحق» line PER BRANCH where the doctor
+  -- has money, each = that branch's balance; a debt in one branch is not netted against another branch's money. The default branch's line
+  -- keeps its exact label, so a Sono-only doctor gets the same single line as before.
+  w := 'hr_offboarding_command'; d := pg_get_functiondef('public.hr_offboarding_command(text,jsonb)'::regprocedure);
+  d := pg_temp.dbpb_sub(d, E'      bal := greatest(0, coalesce(clinic_finance.doctor_balance(key), 0));\n      if bal > 0 then insert into clinic_people.offboarding_lines(case_id, kind, source, label, amount, created_by) values (c.id, ''due_to_him'', ''doctor_balance'', ''رصيد الطبيب المستحق (حساب الطبيب)'', bal, me); end if;',
+    E'      insert into clinic_people.offboarding_lines(case_id, kind, source, label, amount, created_by)\n'
+    || E'        select c.id, ''due_to_him'', ''doctor_balance'', ''رصيد الطبيب المستحق (حساب الطبيب)'' || case when ob.id = public.default_branch_id() then '''' else '' — '' || ob.name end, ob_amt.due_b, me\n'
+    || E'          from public.inventory_branches ob cross join lateral (select greatest(0, coalesce(clinic_finance.doctor_balance(key, array[ob.id]), 0)) due_b) ob_amt\n'
+    || E'         where ob_amt.due_b > 0 order by (ob.id = public.default_branch_id()) desc, ob.name;', 1, w);
   execute d;
 
   w := 'clinic_reception_doctor_debts'; d := pg_get_functiondef('public.clinic_reception_doctor_debts(uuid,uuid)'::regprocedure);

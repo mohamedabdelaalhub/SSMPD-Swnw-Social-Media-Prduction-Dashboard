@@ -1,4 +1,4 @@
--- Rollback for 20261210140000_doctor_balance_per_branch.sql: the 15 patched functions get back the EXACT bodies they had before the
+-- Rollback for 20261210140000_doctor_balance_per_branch.sql: the 16 patched functions get back the EXACT bodies they had before the
 -- migration (saved in clinic_finance.doctor_branch_saved_defs), then the per-branch overloads, helpers, the 4-arg statement / detail /
 -- dues RPCs, the payout guard and the payout branch columns are dropped — the doctor's balance is one group balance again.
 -- Note: dropping doctor_payouts.branch_id forgets which branch paid each payout made after the migration.
@@ -9,7 +9,7 @@ declare r record; n int := 0;
 begin
   if to_regclass('clinic_finance.doctor_branch_saved_defs') is null then raise exception 'الملف ده مش متطبق'; end if;
   for r in select name, def from clinic_finance.doctor_branch_saved_defs order by name loop execute r.def; n := n + 1; end loop;
-  if n <> 15 then raise exception 'النسخ المحفوظة ناقصة (لقيت % بدل 15)', n; end if;
+  if n <> 16 then raise exception 'النسخ المحفوظة ناقصة (لقيت % بدل 16)', n; end if;
 end $$;
 drop trigger aa_payout_branch on clinic_finance.doctor_payouts;
 drop trigger aa_desk_payout_branch on clinic_finance.desk_payouts;
