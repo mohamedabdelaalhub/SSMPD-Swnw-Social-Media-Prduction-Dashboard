@@ -3,7 +3,8 @@
 -- (tests/booking-notices-branch-sql.cjs checks it). Output: ONE table (step, ok, detail) — counts / md5 only. Real accounts: the first active
 -- super_admin and a plain reception account (docs/LIVE-TESTS.md snippet).
 -- Expected: every ok = true (last row «all checks»): app_toasts_feed byte-identical (md5) for reception and for the owner with «كل الفروع»;
--- the owner with Zamzam picked gets no Sono booking notice; body patched.
+-- the owner with Zamzam picked gets no Sono booking notice; body patched; with a temp Sono + temp Zamzam notice (fixture): the owner with
+-- «كل الفروع» sees both, with Zamzam picked only Zamzam's, with Sono picked only Sono's; reception sees Sono's and NOT Zamzam's.
 begin;
 create temp table bn_res(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table bn_people(label text, admin_id uuid, user_id uuid) on commit drop;
@@ -89,6 +90,46 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   insert into bn_res(step, ok, detail) values ('body patched', pg_get_functiondef('public.app_toasts_feed()'::regprocedure) like '%workspace_in_scope(b.workspace_id)%', '');
 end $t$;
+-- Fixture (the live feed may hold 0 bookings, which would prove nothing): one temp Sono notice on the live Sono workspace + one temp Zamzam
+-- notice on a temp Zamzam trial workspace, both 23 h 58 min old (oldest first in the feed, so the «limit 50» never drops them), nobody's.
+do $f$
+declare r record; v jsonb; zm constant uuid := 'b0000000-0000-4000-8000-000000000002'; ws_s uuid; ws_z uuid; n_s uuid; n_z uuid; zowner uuid;
+  ids text[];
+begin
+  select w.id into ws_s from clinic_reception.workspaces w where w.mode = 'live' and coalesce(w.branch_id, public.default_branch_id()) = public.default_branch_id() limit 1;
+  select xa.id into zowner from public.admins xa where not exists (select 1 from clinic_reception.workspaces w where w.owner_id = xa.id and w.mode = 'trial') order by xa.created_at, xa.id limit 1;
+  if ws_s is null or zowner is null then raise exception 'fixture: no live Sono workspace / free trial owner'; end if;
+  insert into clinic_reception.workspaces(name, mode, owner_id, branch_id) values ('bn-test-zamzam', 'trial', zowner, zm) returning id into ws_z;
+  insert into public.booking_notices(appointment_id, workspace_id, source_key, source_label, created_at)
+    values (gen_random_uuid(), ws_s, 'bn_test', 'bn_test', now() - interval '23 hours 58 minutes') returning id into n_s;
+  insert into public.booking_notices(appointment_id, workspace_id, source_key, source_label, created_at)
+    values (gen_random_uuid(), ws_z, 'bn_test', 'bn_test', now() - interval '23 hours 58 minutes') returning id into n_z;
+  for r in select * from bn_people order by label loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', r.user_id, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', r.user_id::text, true);
+    if r.label = 'super_admin' then
+      delete from public.admin_active_branch where admin_id = r.admin_id;
+      ids := array(select e->>'id' from jsonb_array_elements(coalesce(public.app_toasts_feed()->'bookings', '[]')) e);
+      insert into bn_res(step, ok, detail) values ('fixture: owner «كل الفروع» sees the Sono notice AND the Zamzam notice',
+        n_s::text = any(ids) and n_z::text = any(ids), cardinality(ids) || ' bookings');
+      insert into public.admin_active_branch(admin_id, branch_id) values (r.admin_id, zm);
+      ids := array(select e->>'id' from jsonb_array_elements(coalesce(public.app_toasts_feed()->'bookings', '[]')) e);
+      insert into bn_res(step, ok, detail) values ('fixture: owner with Zamzam picked sees the Zamzam notice, NOT the Sono one',
+        n_z::text = any(ids) and not (n_s::text = any(ids)), cardinality(ids) || ' bookings');
+      delete from public.admin_active_branch where admin_id = r.admin_id;
+      insert into public.admin_active_branch(admin_id, branch_id) values (r.admin_id, public.default_branch_id());
+      ids := array(select e->>'id' from jsonb_array_elements(coalesce(public.app_toasts_feed()->'bookings', '[]')) e);
+      insert into bn_res(step, ok, detail) values ('fixture: owner with Sono picked sees the Sono notice, NOT the Zamzam one',
+        n_s::text = any(ids) and not (n_z::text = any(ids)), cardinality(ids) || ' bookings');
+      delete from public.admin_active_branch where admin_id = r.admin_id;
+    else
+      ids := array(select e->>'id' from jsonb_array_elements(coalesce(public.app_toasts_feed()->'bookings', '[]')) e);
+      insert into bn_res(step, ok, detail) values ('fixture: reception (Sono) sees the Sono notice, NOT the Zamzam one',
+        n_s::text = any(ids) and not (n_z::text = any(ids)), cardinality(ids) || ' bookings');
+    end if;
+  end loop;
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+end $f$;
 select n, step, ok, left(detail, 200) detail from bn_res
 union all select 999, 'all checks', bool_and(ok), count(*) || ' checks' from bn_res
 order by 1;
