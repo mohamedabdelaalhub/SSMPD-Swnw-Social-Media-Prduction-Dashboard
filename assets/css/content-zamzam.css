@@ -1,0 +1,10 @@
+/* «صفحة زمزم في إدارة المحتوى» (owner 2026-12-10). Zamzam teal, never blue (owner «الايقونات في زمزم بلاش الأزرق»). */
+.brand-badge.zamzam{background:#E6F6F7;color:#037C84}
+.czz-note{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:#E6F6F7;border:1px solid #B5E3E7;color:#16212E}
+.czz-note b{display:block;color:#026A71;font-size:15px;margin-bottom:2px}
+.czz-note p{margin:0;font-size:14px;line-height:1.8;color:#16212E}
+.czz-ic{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;color:#037C84;display:grid;place-items:center}
+.czz-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.czz-pub{font-size:13px;color:#026A71;background:#E6F6F7;border:1px solid #B5E3E7;border-radius:999px;padding:6px 12px;line-height:1.6}
+:root[data-theme="dark"] .czz-note,:root[data-theme="dark"] .czz-pub,:root[data-theme="dark"] .brand-badge.zamzam{background:#0E2A2D;border-color:#1E5A60;color:#5FD3DA}
+:root[data-theme="dark"] .czz-note p{color:#E6EDF3}:root[data-theme="dark"] .czz-note b{color:#5FD3DA}
