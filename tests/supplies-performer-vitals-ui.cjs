@@ -6,7 +6,7 @@
 //  2) «الفحص قبل الكشف»: «اتقاس / رفض / متعملش» per vital, kit preview, store, «حفظ وإبلاغ الدكتور» sends vital_states +
 //     kit_location_id; a stock warning is shown and does not block.
 //  3) head nursing: «طقم الفيتلة» → «+ مستلزم للقياس» → ✕ → «حفظ الطقم» (clinic_reception_vitals_kit save) → «رجوع».
-//  4) doctor assistant (nursing screen) and doctor (section «تنفيذ وتسجيل المستلزمات» in الاستقبال والخدمات) execute too;
+//  4) doctor assistant (nursing screen) and doctor (section «تنفيذ وتسجيل المستلزمات» in خدمات العيادات الخارجية) execute too;
 //     reception gets no section; trial workspace gets nothing. No sideways scroll at 390.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const R=path.resolve(__dirname,'..')+'/';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();

@@ -17,7 +17,7 @@ const req = (id, extra) => Object.assign({ source: 'rx_request', id, kind: 'refu
 const inbox = list => ({ visible: true, can_review: true, treasury: null, shifts: [], open_shifts: [], handovers: [], requests: list, counts: { total: list.length } });
 
 (async () => {
-  const dom = new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">الاستقبال والخدمات</button></div><main id="root"></main></body></html>', { url: 'https://dash.test/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">خدمات العيادات الخارجية</button></div><main id="root"></main></body></html>', { url: 'https://dash.test/', runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, d = w.document, toasts = [], events = [], calls = [];
   Object.defineProperty(w, 'crypto', { value: webcrypto });
   w.SSMPDAuth = { currentAdmin: { id: 'fm1', role: 'financial_manager' } };
