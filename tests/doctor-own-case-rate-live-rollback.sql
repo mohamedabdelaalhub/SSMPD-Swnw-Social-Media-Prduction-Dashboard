@@ -276,11 +276,11 @@ begin
   set local session_replication_role = origin;
 
   -- 1) the rate
-  rates := clinic_reception.fee_rate(o_id, c_id, 60)::text;
+  rates := trim_scale(clinic_reception.fee_rate(o_id, c_id, 60))::text;
   update clinic_reception.appointments set source = 'doctor_referral', referrer_kind = 'internal', referrer_provider_id = p2_id, referrer_name = 'x' where id = a_id;
-  rates := rates || ' / ' || clinic_reception.fee_rate(o_id, c_id, 60)::text;
+  rates := rates || ' / ' || trim_scale(clinic_reception.fee_rate(o_id, c_id, 60))::text;
   update clinic_reception.appointments set referrer_provider_id = p_id where id = a_id;
-  rates := rates || ' / ' || clinic_reception.fee_rate(o_id, c_id, 60)::text;
+  rates := rates || ' / ' || trim_scale(clinic_reception.fee_rate(o_id, c_id, 60))::text;
   update clinic_reception.appointments set source = 'whatsapp', referrer_kind = null, referrer_provider_id = null, referrer_name = null where id = a_id;
   insert into ocr values ('1 fee_rate whatsapp / other doctor / own case', rates = '60 / 60 / 70', rates);
 
