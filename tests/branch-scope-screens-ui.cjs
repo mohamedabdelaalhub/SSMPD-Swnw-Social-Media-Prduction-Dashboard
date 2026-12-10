@@ -8,6 +8,8 @@
 //  - picks «كل الفروع»: both tabs; the outpatient screen shows its data with «📍 بيانات فرع: الفرع الرئيسي - حدائق الأهرام»;
 //  - back to Sono: the inpatient tab is gone again and the open inpatient screen falls back to home;
 //  - a staff member locked to Zamzam: no Sono data, inpatient follows TAB_ACCESS (reception role → hidden); locked to Sono: as before.
+//  - «ألوان زمزم» (owner «وعايز اميز شاشات زمزم بألوان زمزم»): Zamzam picked → body.branch-zamzam, teal primary #037C84, teal band, the
+//    header name «مستشفى زمزم التخصصي — شبرا الخيمة»; Sono and «كل الفروع» keep the current look.
 // SHOTS=1 writes docs/ui-references/mockups/branch-scope-*.png.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -50,6 +52,7 @@ async function pick(page, id) {
 }
 async function closeGuide(page) { await page.waitForTimeout(300); await page.evaluate(() => document.querySelectorAll('.rx-guide').forEach(g => { const x = [...g.querySelectorAll('button')].find(b => /^[✕×]$/.test(b.textContent.trim())); if (x) x.click(); else g.remove(); })); await page.waitForTimeout(150); }
 async function go(page, tab) { await page.evaluate(t => window.SSMPDGotoTab(t), tab); await page.waitForTimeout(500); }
+const look = page => page.evaluate(() => ({ zz: document.body.classList.contains('branch-zamzam'), brand: (document.querySelector('#brand-section-name .brand-center') || {}).textContent || '', primary: getComputedStyle(document.body).getPropertyValue('--c-primary').trim(), band: getComputedStyle(document.querySelector('.app-shell .topbar')).borderTopColor }));
 const noSide = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -65,10 +68,16 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       await go(page, 'reception_services');
       await page.waitForSelector('.rx-shell'); await closeGuide(page);
       assert.equal(await page.locator('[data-branch-empty],[data-branch-note]').count(), 0, tag + ' plain screen');
-      if (SHOTS && width === 390) await page.screenshot({ path: path.join(OUT, 'branch-scope-sono-390.png') });
+      let lk = await look(page);
+      assert.equal(lk.zz, false, tag + ' Sono look'); assert.equal(lk.brand.trim(), 'مركز عيادات سونو التخصصية', tag + ' Sono name'); assert.equal(lk.primary.toUpperCase(), '#0F369D', tag + ' Sono primary');
+      if (SHOTS) await page.screenshot({ path: path.join(OUT, 'branch-scope-sono-' + width + '.png') });
       // pick Zamzam
       await pick(page, ZAMZAM); tag = width + '/SA/zamzam';
       assert((await page.locator('#br-top').innerText()).includes('زمزم'), tag + ' picker shows زمزم');
+      lk = await look(page);
+      assert.equal(lk.zz, true, tag + ' Zamzam colours'); assert.equal(lk.brand.trim(), 'مستشفى زمزم التخصصي — شبرا الخيمة', tag + ' Zamzam name in the header');
+      assert.equal(lk.primary.toUpperCase(), '#037C84', tag + ' teal primary (AA on white)'); assert.equal(lk.band, 'rgb(5, 169, 180)', tag + ' teal band');
+      assert(await page.locator('#brand-section-name .brand-center').isVisible(), tag + ' Zamzam name visible');
       tabs = await visibleTabs(page);
       assert(tabs.includes('inpatient_services'), tag + ' inpatient tab ' + tabs);
       assert.equal(await page.locator('.rx-shell').count(), 0, tag + ' the open Sono screen is gone');
@@ -81,12 +90,12 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
         const leaked = (await page.evaluate(() => window.__calls)).filter(c => /^clinic_reception_(snapshot|bootstrap|workspaces)$|^from:patients$/.test(c));
         assert.deepEqual(leaked, [], tag + ' ' + t + ' no Sono data read ' + JSON.stringify(leaked));
         assert(await noSide(page), tag + ' ' + t + ' no sideways scroll');
-        if (SHOTS && width === 390 && t === 'reception_services') await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-outpatient-390.png') });
+        if (SHOTS && t === 'reception_services') await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-outpatient-' + width + '.png') });
       }
       await page.click('[data-bsc-close]'); await page.waitForTimeout(300);
       assert.equal(await page.locator('[data-branch-empty="patients"]').count(), 0, tag + ' ✕ closes the empty state (back to the previous screen)');
       await go(page, 'inpatient_services'); await page.waitForSelector('[data-inpatient-services]');
-      if (SHOTS && width === 390) await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-inpatient-390.png') });
+      if (SHOTS) await page.screenshot({ path: path.join(OUT, 'branch-scope-zamzam-inpatient-' + width + '.png') });
       // all branches
       await pick(page, ''); tag = width + '/SA/all';
       tabs = await visibleTabs(page);
@@ -94,6 +103,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       assert.equal(await page.locator('[data-inpatient-services]').count(), 1, tag + ' inpatient stays open');
       await go(page, 'reception_services'); await page.waitForSelector('.rx-shell'); await closeGuide(page);
       assert.equal((await page.locator('[data-branch-note]').innerText()).trim(), '📍 بيانات فرع: الفرع الرئيسي - حدائق الأهرام', tag + ' branch label');
+      lk = await look(page); assert.equal(lk.zz, false, tag + ' «كل الفروع» keeps the Sono look'); assert.equal(lk.brand.trim(), 'مركز عيادات سونو التخصصية', tag);
       assert(await noSide(page), tag + ' no sideways scroll');
       if (SHOTS && width === 390) await page.screenshot({ path: path.join(OUT, 'branch-scope-all-390.png') });
       // back to Sono while inpatient is open → it goes away
@@ -103,6 +113,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       assert.equal(await page.locator('[data-inpatient-services]').count(), 0, tag + ' open inpatient screen closed');
       await go(page, 'reception_services'); await page.waitForSelector('.rx-shell'); await closeGuide(page);
       assert.equal(await page.locator('[data-branch-note],[data-branch-empty]').count(), 0, tag);
+      assert.equal((await look(page)).zz, false, tag + ' Sono look again');
       assert.deepEqual(errors, [], width + ' SA no page errors');
       await ctx.close();
       // ---- general manager locked to Zamzam (admin_branches = Zamzam) ----
@@ -111,6 +122,7 @@ const noSide = page => page.evaluate(() => document.documentElement.scrollWidth 
       assert(await page.locator('[data-br-top-lock]').count(), tag + ' locked badge');
       tabs = await visibleTabs(page);
       assert(tabs.includes('inpatient_services'), tag + ' inpatient tab ' + tabs);
+      assert.equal((await look(page)).zz, true, tag + ' locked to Zamzam → Zamzam colours');
       await go(page, 'reception_services'); await page.waitForSelector('[data-branch-empty="reception_services"]');
       assert.equal(await page.locator('.rx-shell').count(), 0, tag + ' no Sono data');
       assert.deepEqual(errors, [], tag + ' no page errors');
