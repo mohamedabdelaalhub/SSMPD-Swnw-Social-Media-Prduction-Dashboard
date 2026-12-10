@@ -404,7 +404,21 @@ select 'B6 ' || x || ' → refused: not one of your branches', (select r from fd
   from unnest(array['gm_request','acc_review','gm_review','gm_reject']) x;
 insert into fd_res(step, ok, detail)
 select 'B6 the Zamzam request is still pending', (select xb.status from clinic_finance.business_requests xb where xb.id = (select id from fd_tmp where k = 'pending_sp')) = 'pending', null;
--- B7 statutory payment capped by the branch's own 2143 liability
+-- B7 statutory payment capped by the branch's own 2143 liability. Live Sono 2143 may be 0, so a TEMP balanced Sono entry (2143 credit 100 /
+-- 3199 debit 100) is seeded under replica (the columns post() writes), and DELETED again right after B7
+-- (before B9), so the Sono views are untouched.
+do $s$
+declare eid uuid := gen_random_uuid();
+begin
+  -- the same columns clinic_finance.post() writes (every other column has its default); branch set explicitly (no stamp under replica)
+  set local session_replication_role = replica;
+  insert into clinic_finance.entries(id, source, source_id, description, shift_id, created_by, branch_id)
+    values (eid, 'payroll_insurance', null, 'TEST-H3-SEED', null, (select fp.admin_id from fd_people fp where fp.label = 'sa'), public.default_branch_id());
+  insert into clinic_finance.lines(entry_id, account, debit, credit, branch_id)
+    values (eid, '2143', 0, 100, public.default_branch_id()), (eid, '3199', 100, 0, public.default_branch_id());
+  set local session_replication_role = origin;
+  insert into fd_tmp values ('seed_entry', eid);
+end $s$;
 insert into fd_num select 'zl', coalesce(sum(xl.credit - xl.debit), 0) from clinic_finance.lines xl where xl.account = '2143' and xl.branch_id = 'b0000000-0000-4000-8000-000000000002'::uuid;
 insert into fd_num select 'sl', coalesce(sum(xl.credit - xl.debit), 0) from clinic_finance.lines xl where xl.account = '2143' and xl.branch_id <> 'b0000000-0000-4000-8000-000000000002'::uuid;
 select pg_temp.fd_cmd('stat_over', 'zamzam_gm', 'request', jsonb_build_object('kind', 'statutory_payment', 'subject', 'تأمينات اختبار', 'reference', 'TEST-H3-ST1', 'note', 'سداد تأمينات اختبار',
@@ -415,6 +429,16 @@ select 'B7 Zamzam statutory 2143 payment of its liability + 50 → refused (the 
        (select r from fd_r where k = 'stat_over') = 'OK' and (select r from fd_r where k = 'stat_over_ok') like '%السداد يتجاوز الالتزام المثبت%'
        and (select v from fd_num where k = 'sl') >= 50,
        'Zamzam 2143 ' || (select v from fd_num where k = 'zl') || ', others ' || (select v from fd_num where k = 'sl') || ' — ' || (select r from fd_r where k = 'stat_over_ok');
+-- remove the B7 seed again (the Sono views in B9 must be untouched)
+do $s$ begin
+  set local session_replication_role = replica;
+  delete from clinic_finance.lines where entry_id = (select id from fd_tmp where k = 'seed_entry');
+  delete from clinic_finance.entries where id = (select id from fd_tmp where k = 'seed_entry');
+  set local session_replication_role = origin;
+end $s$;
+insert into fd_res(step, ok, detail)
+select 'B7 seed removed', not exists (select 1 from clinic_finance.entries where id = (select id from fd_tmp where k = 'seed_entry'))
+   and not exists (select 1 from clinic_finance.lines where entry_id = (select id from fd_tmp where k = 'seed_entry')), null;
 do $i$
 declare rid uuid; amt numeric := least((select xn.v from fd_num xn where xn.k = 'zl'), 400);
 begin
