@@ -194,7 +194,7 @@ grant execute on function public.clinic_reception_booking_details(uuid, uuid) to
 comment on function public.clinic_reception_booking_details(uuid, uuid) is '«تفاصيل» الحجز في تشغيل اليوم (2026-12-10): قراءة فقط؛ الفلوس لـ money_scope<>none، نصيب الطبيب/المركز لـ money_scope=all';
 -- <<< body <<<
 do $p$
-declare fin text[] := array['super_admin','general_manager','financial_manager','accountant']; r record; ws uuid; a_exec uuid; a_book uuid; o record;
+declare fin text[] := array['super_admin','general_manager','financial_manager','accountant']; r record; ws uuid; a_exec uuid; a_book uuid;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
   select a.id into a_exec from clinic_reception.appointments a join clinic_reception.visits v on v.appointment_id = a.id
@@ -221,7 +221,7 @@ begin
 end $p$;
 
 do $p$
-declare p record; ap uuid; v jsonb; st text; ws uuid := nullif(current_setting('bd.ws', true),'')::uuid; k text; s jsonb; o record;
+declare p record; ap uuid; v jsonb; st text; ws uuid := nullif(current_setting('bd.ws', true),'')::uuid; k text; s_svc jsonb; xo record;
   share_keys text[] := array['doctor_amount','doctor_percent','center_amount','center_percent','share_totals'];
   money_keys text[] := array['collected','remaining','receipts','totals','refunds','insurance'];
   has_share boolean; has_money boolean;
@@ -248,12 +248,12 @@ begin
         coalesce((select string_agg(distinct kk, ', ') from jsonb_array_elements(coalesce(v->'messages','[]')) m, jsonb_object_keys(m) kk where kk in ('body','last_error','phone','to')), 'none'),
         not exists (select 1 from jsonb_array_elements(coalesce(v->'messages','[]')) m, jsonb_object_keys(m) kk where kk in ('body','last_error','phone','to')));
       if st = 'ok' and k = 'exec' and p.scope = 'all' then
-        for o in select o.doctor_fee, o.net_revenue, coalesce(o.snapshot->>'name','خدمة') nm from clinic_reception.orders o join clinic_reception.visits vv on vv.id = o.visit_id
-                  where vv.appointment_id = ap and o.status = 'completed' loop
-          select x into s from jsonb_array_elements(v->'services') x where x->>'name' = o.nm and x->>'status' = 'completed' limit 1;
-          insert into bd_res(step, who, expected, actual, ok) values ('stored share', p.label, 'doctor ' || o.doctor_fee || ' / centre ' || (o.net_revenue - o.doctor_fee),
-            'doctor ' || coalesce(s->>'doctor_amount','—') || ' / centre ' || coalesce(s->>'center_amount','—') || ' / ' || coalesce(s->>'doctor_percent','—') || '%',
-            (s->>'doctor_amount')::numeric = o.doctor_fee and (s->>'center_amount')::numeric = o.net_revenue - o.doctor_fee);
+        for xo in select od.doctor_fee, od.net_revenue, coalesce(od.snapshot->>'name','خدمة') nm from clinic_reception.orders od join clinic_reception.visits vv on vv.id = od.visit_id
+                  where vv.appointment_id = ap and od.status = 'completed' loop
+          select x into s_svc from jsonb_array_elements(v->'services') x where x->>'name' = xo.nm and x->>'status' = 'completed' limit 1;
+          insert into bd_res(step, who, expected, actual, ok) values ('stored share', p.label, 'doctor ' || xo.doctor_fee || ' / centre ' || (xo.net_revenue - xo.doctor_fee),
+            'doctor ' || coalesce(s_svc->>'doctor_amount','—') || ' / centre ' || coalesce(s_svc->>'center_amount','—') || ' / ' || coalesce(s_svc->>'doctor_percent','—') || '%',
+            (s_svc->>'doctor_amount')::numeric = xo.doctor_fee and (s_svc->>'center_amount')::numeric = xo.net_revenue - xo.doctor_fee);
         end loop;
       end if;
     end loop;
