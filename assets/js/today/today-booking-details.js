@@ -92,14 +92,16 @@ function messagesSec(d){var m=d.messages||[],f=d.follow_ups||[],l=d.linked||{};
   (f.length?f.map(function(x){return row('متابعة '+esc(x.due_date||''),esc(FU_ST[x.status]||x.status)+(x.service?' · '+esc(x.service):'')+(x.note?' · '+esc(x.note):''));}).join(''):rowL('متابعة بعد الزيارة',''))+
   (l.package?row('باكج',l.package_visit_no!=null?'زيارة رقم '+esc(l.package_visit_no):'أيوه'):'')+'</section>';}
 function html(d){return '<div class="bd-win" data-bd-win data-wide>'+bookingSec(d)+patientSec(d)+placeSec(d)+historySec(d)+servicesSec(d)+moneyMoreSec(d)+sharesSec(d)+notesSec(d)+messagesSec(d)+'</div>';}
-function footer(m,c,id,a,d){var f=m.querySelector('form footer');if(!f)return;var act=d.actions||{},T=window.SSMPDTodayOps,ER=window.SSMPDErrorReport,h='';
- if(act.edit&&T&&T.press)h+='<button type="button" class="btn btn-primary" data-bd-edit>تعديل</button>';
+function footer(m,c,id,a,d,opts){var f=m.querySelector('form footer');if(!f)return;opts=opts||{};var act=d.actions||{},T=window.SSMPDTodayOps,ER=window.SSMPDErrorReport,h='';
+ /* «تعديل»: the caller's own edit (reception card → its «تعديل الحجز»), else the day board's reschedule */
+ var edit=opts.onEdit||(T&&T.press?function(){T.press('reschedule',id,true);}:null);
+ if(act.edit&&edit)h+='<button type="button" class="btn btn-primary" data-bd-edit>تعديل</button>';
  if(act.report&&ER&&ER.open)h+='<button type="button" class="btn btn-primary" data-bd-report>طلب إصلاح</button>';
  if(!h)return;var row=document.createElement('div');row.className='bd-foot';row.innerHTML=h;f.insertBefore(row,f.firstChild);
  var close=function(){m.remove();};
- var e=row.querySelector('[data-bd-edit]');if(e)e.onclick=function(){close();T.press('reschedule',id,true);};
- var r=row.querySelector('[data-bd-report]');if(r)r.onclick=function(){close();ER.open(id,[a&&a.patient_name,a&&a.provider_name,a&&a.service_name].filter(Boolean).join(' · '),{onBack:function(){open(c,id,a);}});};}
-function open(c,id,a){
+ var e=row.querySelector('[data-bd-edit]');if(e)e.onclick=function(){close();edit();};
+ var r=row.querySelector('[data-bd-report]');if(r)r.onclick=function(){close();ER.open(id,[a&&a.patient_name,a&&a.provider_name,a&&a.service_name].filter(Boolean).join(' · '),{onBack:function(){open(c,id,a,opts);}});};}
+function open(c,id,a,opts){
  if(!c||!c.workspace||!id)return null;css();
  var m=c.modal('تفاصيل الحجز'+(a&&a.patient_name?' — '+a.patient_name:''),'<div class="bd-win" data-bd-win data-wide><p class="journey-loading" data-bd-loading>جاري تحميل التفاصيل…</p></div>',function(){return Promise.resolve();});
  if(!m)return null;var sub=m.querySelector('[type="submit"]');if(sub)sub.hidden=true;
@@ -107,8 +109,11 @@ function open(c,id,a){
  var cancel=m.querySelector('[data-rx-cancel]');if(cancel)cancel.hidden=true;
  m.dataset.bdModal=id;
  window.SSMPDDb.client.rpc('clinic_reception_booking_details',{p_workspace:c.workspace,p_appointment:id}).then(function(r){if(r.error)throw r.error;
-  var box=m.querySelector('[data-bd-win]');if(box&&m.isConnected){box.outerHTML=html(r.data||{});footer(m,c,id,a,r.data||{});}
+  var box=m.querySelector('[data-bd-win]');if(box&&m.isConnected){box.outerHTML=html(r.data||{});footer(m,c,id,a,r.data||{},opts);}
  }).catch(function(e){var box=m.querySelector('[data-bd-win]');var msg=String((e&&e.message)||'');if(box&&m.isConnected)box.innerHTML='<p class="bd-note" data-bd-error>'+esc(/[؀-ۿ]/.test(msg)?msg:'تعذر تحميل التفاصيل، حاول تاني')+'</p>';});
  return m;}
 window.SSMPDTodayBookingDetails={open:open,html:html};
+(function linkCss(){if(document.getElementById('swnw-booking-details-link'))return;var s=document.createElement('style');s.id='swnw-booking-details-link';
+ s.textContent='.rx-tl-details{margin:6px 0 0}.rx-tl-details .journey-details-link,.journey-details-link{font:inherit;font-size:13px;font-weight:700;color:#0F369D;background:#EEF2FB;border:1px solid rgba(15,54,157,.18);border-radius:999px;padding:4px 14px;min-height:32px;cursor:pointer;line-height:1.4}.journey-details-link:hover{background:#E1E8F8}.journey-details-link:focus-visible{outline:3px solid rgba(15,54,157,.35);outline-offset:2px}';
+ (document.head||document.documentElement).appendChild(s);})();
 })();
