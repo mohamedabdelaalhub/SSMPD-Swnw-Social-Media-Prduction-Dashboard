@@ -63,7 +63,8 @@ function draw(body,data,h,opts){
  var sub=own?(esc(own.register_name||'')+(own.ended_at?' · ورديتك خلصت وبانتظار الاستلام':(own.opened_at?' · الوردية مفتوحة من '+esc(when(own.opened_at)):' · الوردية مفتوحة'))):'مفيش وردية مفتوحة باسمك — افتح ورديتك الأول علشان تحصّل وتسلّم.';
  var acts=[];
  if(own&&!own.ended_at){if(w.SSMPDPeerHandover)acts.push('<button type="button" class="btn bcv-main" data-ft-peer>سلّم كاش لزميل أو للرئيسية</button>');acts.push(btn('treasury-end',own.id,'اقفل ورديتي وسلّم'));}
- if(d.can_create&&d.treasury_main)acts.push(btn('treasury-transfer','','طلب تسليم للرئيسية'));
+ /* owner 2026-12-10 (shift-guide gaps): «طلب تسليم للرئيسية» only with an open, not-ended shift of mine — without one its form had no shift to pick */
+ if(d.can_create&&d.treasury_main&&own&&!own.ended_at)acts.push(btn('treasury-transfer','','طلب تسليم للرئيسية'));
  if(x.can_create)acts.push(btn('advance-receive','','مقدم حجز جديد'));
  if(!own)(x.shifts||[]).filter(function(s){return s.status==='open'&&!s.ended_at;}).forEach(function(s){acts.push(btn('booking-close',s.id,'جرد وتسليم «'+(s.register_name||'')+'»'));});
  /* owner 2026-11-27: a shift already handed over (ended_at set, waiting for the main treasury receipt) never blocks a new one — the server allows it (20261123100000) */

@@ -11,7 +11,7 @@ css.rel='stylesheet';css.href='assets/css/today-operations.css?v=h-acec3f531531'
 if(!document.querySelector('link[data-today-operations]'))document.head.appendChild(css);
 /* Owner 2026-11-22 («طبق يلا», mockup today-shortcuts): shortcut tiles + sheets, «حجوزات آلية» by source. */
 ['today-shortcuts.css?v=h-2b25149f6cb3'].forEach(function(f){if(document.querySelector('link[data-today-shortcuts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/'+f;l.dataset.todayShortcuts='1';document.head.appendChild(l);});
-[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-d6c88293a027'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-fe75debbc42c'],['SSMPDTodayBookingDetails','today-booking-details.js?v=1']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/today/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
+[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-d6c88293a027'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-7efbb66f5289'],['SSMPDTodayBookingDetails','today-booking-details.js?v=1']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/today/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
 
 var state={day:null,workspace:null,data:null,loading:false,error:null,refreshTimer:null,context:null,sandbox:null,owner:null,generation:0,query:'',doctor:'',status:'',filter:'all',open:null,staff:null};
 var base=window.SSMPDReceptionModules||{sections:function(){return[];},panel:function(){return'';},act:function(){return false;},bookingFields:function(){return'';},bookingWire:function(){}};
@@ -269,8 +269,18 @@ function dayText(day){
  return (rel?rel+' · ':'')+label;
 }
 function pickDay(root){var i=root&&root.querySelector('[data-journey-day]');if(!i)return;try{if(i.showPicker){i.showPicker();return;}}catch(e){}i.focus();i.click();}
+/* owner 2026-12-10 «بترعش / مش ثابتة»: the silent refresh (every 60 s) rewrites the whole board; between the rewrite and paintBoard() the
+   board is empty for a moment and the sticky-top measure below forces a layout, so the browser clamped the page back to the top.
+   A re-paint of a board that is already on screen now keeps where the user was (the page and any scrolling parent). */
+function keepScroll(root){var list=[],n=root.parentElement,se=document.scrollingElement||document.documentElement,y=se.scrollTop;
+ while(n&&n!==document.body&&n!==document.documentElement){if(n.scrollTop>0)list.push([n,n.scrollTop]);n=n.parentElement;}
+ return function(){list.forEach(function(x){if(x[0].scrollTop!==x[1])x[0].scrollTop=x[1];});if(se.scrollTop!==y)se.scrollTop=y;};}
 function paint(c){
  var root=currentRoot();if(!root)return;
+ var restoreScroll=root.querySelector('[data-journey-board-host]')?keepScroll(root):null;
+ var oldTiles=root.querySelector('[data-tds-tiles]'),tilesHtml=oldTiles&&oldTiles.__tdsHtml;
+ /* the open side panel keeps its scroll; the rooms/queue section (another layer's node) is carried over instead of being rebuilt */
+ var openKey=root.dataset.tdsOpen,openPanel=openKey&&root.querySelector('[data-tds-panel~="'+openKey+'"]'),panelTop=openPanel?openPanel.scrollTop:0,oldQueue=root.querySelector('.journey-layout>aside>[data-journey-queue]');
  c=effectiveContext(c);root.dataset.journeyMode=c.sandbox?'trial':'live';
  if(state.error){root.innerHTML=sandboxChoice()+'<section class="journey-error"><p>'+esc(state.error.message||'تعذر تحميل تشغيل اليوم')+'</p>'+action('refresh','','إعادة المحاولة','btn-primary')+'</section>';bind(root,c);return;}
  var d=state.data||{},open=root.querySelector('details.journey-tools[open]');
@@ -287,9 +297,14 @@ function paint(c){
  if(open){var t=root.querySelector('details.journey-tools');if(t)t.open=true;}
  {var rdb=root.querySelector('[data-rd-bar-slot]');if(rdb&&window.SSMPDReceptionDrawer)window.SSMPDReceptionDrawer.mountBar(rdb);}
  var tb=document.querySelector('.topbar');root.style.setProperty('--journey-sticky-top',(tb?tb.getBoundingClientRect().height:0)+'px');
+ /* keep the shortcut tiles (today-shortcuts.js redraws them ~60 ms later) so the sticky top does not shrink and grow back */
+ if(tilesHtml){var nt=root.querySelector('[data-tds-tiles]');if(nt){nt.innerHTML=tilesHtml;nt.__tdsHtml=tilesHtml;}}
+ if(oldQueue&&!c.sandbox){var na=root.querySelector('.journey-layout>aside');if(na&&!na.querySelector('[data-journey-queue]'))na.appendChild(oldQueue);}
  paintBoard(c);
  if(c.sandbox){var aside=root.querySelector('aside');aside.lastElementChild.remove();aside.insertAdjacentHTML('beforeend',window.SWNJourneySandbox.messages(state.sandbox));}
  bind(root,c);
+ if(restoreScroll)restoreScroll();
+ if(panelTop){var np=root.querySelector('[data-tds-panel~="'+openKey+'"]');if(np&&np.scrollTop!==panelTop)np.scrollTop=panelTop;}
 }
 function bind(root,c){
  root.onclick=function(e){

@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2438,
-    "labels": 1796,
-    "files": 218,
-    "groups": 1889
+    "definitions": 2458,
+    "labels": 1807,
+    "files": 219,
+    "groups": 1905
   },
   "fields": [
     {
@@ -5867,6 +5867,26 @@
     },
     {
       "file": "finance-corrections.js",
+      "label": "الدكتور صاحب الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "source-fix",
+      "text_sha256": "0d92c14910c3d30caa5908ee4621e9ab755b54f5a86976a53ebec4e24aec97cc"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الدكتور صاحب الحالة (إجباري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "1d18f3acd78ace810eab791107c69278a269744c27846034e45bd4205bfc3b52"
+    },
+    {
+      "file": "finance-corrections.js",
       "label": "ملاحظتك (إجباري)",
       "name": "",
       "kind": "label",
@@ -6064,6 +6084,56 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "01797bdcd381d3f49ad886634bda28dafe94aa2b129ad59fe7a1aeb196f21e49"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "القرار",
+      "name": "approval",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "e94fbc6b4acbcb93cd4550a5c0f411b3026a6856a94bfdc920222df26211079d"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "سبب القرار",
+      "name": "note",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "نسبة حالة الدكتور (%)",
+      "name": "rate",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "own-case-rate-retro",
+      "text_sha256": "cd7edd10f612d7d4e838512572ae9b62d2c9d37af61f0c1530bd6c8c1aaa43d5"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "يتطبق من يوم",
+      "name": "effective_from",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "own-case-rate-retro",
+      "text_sha256": "2824be411d3e64751c78f5907a65cbf3fea0bbaf7923816993828a7abaa73b81"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "سبب الطلب",
+      "name": "reason",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "finance-doctors.js",
@@ -9171,6 +9241,116 @@
       "tab": "human_resources",
       "article": "hr-leave-early-return",
       "text_sha256": "c46aa163d70487dce213cf52a615466d3b7f4a041289e1eebeb590d5b6654b49"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "نوع الترخيص",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "fa480ba8955078f41dafe7343cf1c9d55e223fb71effb867b38ede7551d892e2"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الرقم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "1ee3bd9d516983882a8ca693e648ac985fdd28e9a610b1a0bc616778612b8dd6"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الجهة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "entities",
+      "text_sha256": "0c8e704082c2882c4b56cdf9d09ac275fd9c54607c48aa2c20b77bf3d05490d4"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "تاريخ الإصدار",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "6159d4d6f1e51b710e88053435c954b6cd81f8273ee6bba9b55de1a51b448008"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "تاريخ الانتهاء (اختياري — من الترخيص نفسه)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "cc8831902cbfc8d97785c203692d08769a6953499ca88bc248abf7bfffe2140a"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "صورة الترخيص (صورة أو PDF، اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "3de4a29ae4379c05a5297943ddabd01fe0bb224e3240d1065bcab3972a6b236c"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "اختياري",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "a23389282d5281a216b1c12db240cf6af65e8152086163dede6d8431f8e61136"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "ملاحظة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "دوّر بالاسم أو الكود أو رقم الترخيص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "hr-doctor-licences",
+      "text_sha256": "54a39c797ba4e41830ea6806aa950526e1f91b9fab56fbd82b314aad4b564d9c"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الفرع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "inventory-count",
+      "text_sha256": "14cfdaf767928f9bc93bd051469bc4360f9c6c34a1aa4ed381628bf5d6de0e0e"
+    },
+    {
+      "file": "hr-licences.js",
+      "label": "الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "human_resources",
+      "article": "personal",
+      "text_sha256": "0a8e1242f7cd5a7893e1222dfd049826b42b66af79a574141ddc063e925fb3f0"
     },
     {
       "file": "hr-mission.js",
@@ -23374,6 +23554,26 @@
       "tab": "production",
       "article": "source-fix",
       "text_sha256": "87ea383816511fbf24e95c8f8f4397d2abda94f71c7ecef690f546db1387ef7e"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "الدكتور صاحب الحالة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "0d92c14910c3d30caa5908ee4621e9ab755b54f5a86976a53ebec4e24aec97cc"
+    },
+    {
+      "file": "source-fix.js",
+      "label": "الدكتور صاحب الحالة *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "source-fix",
+      "text_sha256": "0d92c14910c3d30caa5908ee4621e9ab755b54f5a86976a53ebec4e24aec97cc"
     },
     {
       "file": "source-fix.js",

@@ -270,6 +270,7 @@ assets/js/finance/finance-doctors.js
 assets/js/finance/finance-drawer-float.js
 assets/js/finance/finance-expenses-claims.js
 assets/js/finance/finance-instapay-deposits.js
+assets/js/finance/finance-interbranch-moves.js
 assets/js/finance/finance-intermediate.js
 assets/js/finance/finance-labels.js
 assets/js/finance/finance-masa-net.js
@@ -312,6 +313,7 @@ assets/js/hr/hr-employee-branch.js
 assets/js/hr/hr-insurance.js
 assets/js/hr/hr-job-catalog.js
 assets/js/hr/hr-leave-return.js
+assets/js/hr/hr-licences.js
 assets/js/hr/hr-mission.js
 assets/js/hr/hr-navigation.js
 assets/js/hr/hr-new-employee-branch.js

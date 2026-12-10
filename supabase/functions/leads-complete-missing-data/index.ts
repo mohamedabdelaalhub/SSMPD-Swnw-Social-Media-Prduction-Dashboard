@@ -44,6 +44,17 @@ function normalizePhone(raw) {
 function isTripleName(name) {
   return name.trim().replace(/\s+/g, " ").split(" ").filter(Boolean).length >= 3;
 }
+// «الليدز لكل فرع» B1b-2 (owner 2026-12-10 «كل فرع لوحده ف الليدز»): this function works with the service role (RLS off), so it asks the
+// database AS THE CALLER which branches they read now (public.branch_read_ids(): null = no limit) and never reads or changes a lead of
+// another branch; a new lead goes to the caller's write branch (public.write_branch_id()). Every lead is Sono today → nothing changes for Sono.
+const DEFAULT_BRANCH = "00000000-0000-4000-8000-000000000002"; // public.default_branch_id() (Sono)
+async function callerRpc(req, fn) {
+  const uc = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await uc.rpc(fn);
+  if (error) throw new Error("تعذر تحديد فرع الليدز: " + error.message);
+  return data ?? null;
+}
+const inScope = (scope, branch) => scope === null || (Array.isArray(scope) && scope.includes(branch));
 async function getCallerAdmin(req) {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return null;
@@ -113,10 +124,13 @@ Deno.serve(async (req)=>{
     error: "اسم العميل لازم يكون ثلاثي على الأقل"
   }, 400);
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: lead, error: findErr } = await admin.from("leads").select("id, assigned_to, current_status, interested_service").eq("id", leadId).maybeSingle();
+  const { data: lead, error: findErr } = await admin.from("leads").select("id, assigned_to, current_status, interested_service, branch_id").eq("id", leadId).maybeSingle();
   if (findErr || !lead) return json({
     error: "الليد غير موجود"
   }, 404);
+  let scope;
+  try { scope = await callerRpc(req, "branch_read_ids"); } catch (e) { return json({ error: (e as Error).message }, 500); }
+  if (!inScope(scope, lead.branch_id)) return json({ error: "الليد ده مش متاح لحسابك" }, 403);
   if (lead.current_status !== "missing_data") return json({
     error: "الليد ده مش في قائمة عملاء ناقصين بيانات"
   }, 400);
@@ -143,11 +157,11 @@ Deno.serve(async (req)=>{
   if (!phoneNormalized) return json({
     error: "رقم الهاتف غير صالح"
   }, 400);
-  const { data: dup } = await admin.from("leads").select("id").eq("phone_normalized", phoneNormalized).neq("id", leadId).not("current_status", "in", "(service_done,rejected,no_response,invalid_number)").limit(1).maybeSingle();
+  const { data: dup } = await admin.from("leads").select("id").eq("phone_normalized", phoneNormalized).eq("branch_id", lead.branch_id).neq("id", leadId).not("current_status", "in", "(service_done,rejected,no_response,invalid_number)").limit(1).maybeSingle();
   if (dup) return json({
     error: "فيه ليد مفتوح بالفعل بنفس الرقم"
   }, 409);
-  const { data: matchedPatient } = await admin.from("patients").select("id").eq("phone_normalized", phoneNormalized).maybeSingle();
+  const { data: matchedPatient } = await admin.from("patients").select("id").eq("phone_normalized", phoneNormalized).eq("branch_id", lead.branch_id).maybeSingle();
   const { error: updateErr } = await admin.from("leads").update({
     customer_name: customerName,
     phone_raw: phoneRaw,

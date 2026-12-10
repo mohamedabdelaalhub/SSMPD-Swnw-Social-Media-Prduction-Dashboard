@@ -213,6 +213,9 @@
   document.addEventListener('change', function (e) { if (e.target && e.target.matches && e.target.matches('[data-journey-day]')) setTimeout(function () { st.open = ''; load(true); }, 150); });
   function tick() {
     var h = host(); if (!h) return;
+    /* owner 2026-12-10 «بترعش»: a failed list kept st.data empty, so every repaint re-ran load() — ~12 calls a second and a repaint each
+       time. After an error the panel waits for the 60 s timer, the tile, or the day change (they all load(true)). */
+    if (st.error && !st.loading && h.firstChild && st.key === ws() + ':' + day()) return;
     if (!h.firstChild || !st.data || st.key !== ws() + ':' + day()) { load(false); return; }
     if (!h.querySelector('.tds-srcgrid, .tds-listhead, .journey-error, .journey-loading')) paint();
   }

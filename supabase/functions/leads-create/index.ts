@@ -33,6 +33,25 @@ function normalizePhone(raw: string): string {
   return s;
 }
 
+// «الليدز لكل فرع» B1b-2 (owner 2026-12-10 «كل فرع لوحده ف الليدز»): this function works with the service role (RLS off), so it asks the
+// database AS THE CALLER which branches they read now (public.branch_read_ids(): null = no limit) and never reads or changes a lead of
+// another branch; a new lead goes to the caller's write branch (public.write_branch_id()). Every lead is Sono today → nothing changes for Sono.
+const DEFAULT_BRANCH = "00000000-0000-4000-8000-000000000002"; // public.default_branch_id() (Sono)
+async function callerRpc(req, fn) {
+  const uc = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await uc.rpc(fn);
+  if (error) throw new Error("تعذر تحديد فرع الليدز: " + error.message);
+  return data ?? null;
+}
+const inScope = (scope, branch) => scope === null || (Array.isArray(scope) && scope.includes(branch));
+// customer service staff of one branch only (public.admin_branches; no row = Sono)
+async function branchStaff(admin, ids, branch) {
+  if (!ids.length || !branch) return ids;
+  const { data } = await admin.from("admin_branches").select("admin_id, branch_id").in("admin_id", ids);
+  const by = new Map();
+  (data ?? []).forEach((r) => { if (!by.has(r.admin_id)) by.set(r.admin_id, []); by.get(r.admin_id).push(r.branch_id); });
+  return ids.filter((id) => (by.get(id) ?? [DEFAULT_BRANCH]).includes(branch));
+}
 async function getCallerAdmin(req: Request) {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return null;
@@ -96,15 +115,19 @@ Deno.serve(async (req) => {
 
   const phoneNormalized = normalizePhone(phoneRaw);
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  let scope, wb;
+  try { scope = await callerRpc(req, "branch_read_ids"); wb = await callerRpc(req, "write_branch_id"); } catch (e) { return json({ error: (e as Error).message }, 500); }
+  if (!wb) return json({ error: "تعذر تحديد فرع الليد" }, 500);
 
   // 1) لو الموظف طلب ربط الرسالة الجديدة بليد موجود، سجّلها كمحاولة/رسالة إضافية بدل إنشاء ليد جديد
   if (linkToLeadId) {
     const { data: existing, error: exErr } = await admin
       .from("leads")
-      .select("id")
+      .select("id, branch_id")
       .eq("id", linkToLeadId)
       .maybeSingle();
     if (exErr || !existing) return json({ error: "الليد المطلوب الربط بيه غير موجود" }, 404);
+    if (!inScope(scope, existing.branch_id)) return json({ error: "الليد ده مش متاح لحسابك" }, 403);
 
     await admin.from("lead_attempts").insert({
       lead_id: linkToLeadId,
@@ -122,6 +145,7 @@ Deno.serve(async (req) => {
       .from("leads")
       .select("id, customer_name, current_status, created_at")
       .eq("phone_normalized", phoneNormalized)
+      .eq("branch_id", wb)
       .not("current_status", "in", `(${CLOSED_STATUSES.join(",")})`)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -140,6 +164,7 @@ Deno.serve(async (req) => {
     .from("patients")
     .select("id")
     .eq("phone_normalized", phoneNormalized)
+    .eq("branch_id", wb)
     .maybeSingle();
   const patientType = matchedPatient ? "existing" : "new";
 
@@ -152,7 +177,7 @@ Deno.serve(async (req) => {
   const csIds = new Set<string>();
   (csPrimary ?? []).forEach((a: { id: string }) => csIds.add(a.id));
   (csExtra ?? []).forEach((r: { admin_id: string }) => csIds.add(r.admin_id));
-  const csAdmins = Array.from(csIds).map((id) => ({ id }));
+  const csAdmins = (await branchStaff(admin, Array.from(csIds), wb)).map((id) => ({ id }));
 
   let assignedTo: string | null = null;
   if (csAdmins && csAdmins.length > 0) {
@@ -186,6 +211,7 @@ Deno.serve(async (req) => {
       patient_id: matchedPatient?.id ?? null,
       patient_type: patientType,
       assigned_to: assignedTo,
+      branch_id: wb,
     })
     .select("id, customer_name, phone_normalized, current_status, patient_type, assigned_to, created_at")
     .single();
