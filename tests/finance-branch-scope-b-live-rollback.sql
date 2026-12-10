@@ -164,8 +164,9 @@ begin
   insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, branch_id) values (g, 'اختبار مؤقت — تحصيل زمزم', 0, sa, 'collection', zm);
   insert into clinic_finance.shifts(id, register_id, cashier_id, token, opening_book, status, branch_id) values (s, g, sa, gen_random_uuid(), 0, 'submitted', zm);
   insert into clinic_finance.cash_vouchers(id, voucher_no, kind, account, shift_id, gross, reference, description, recipient, created_by)
+    overriding system value
     values (v, (select coalesce(max(cv.voucher_no), 0) + 1 from clinic_finance.cash_vouchers cv), 'receive', income, s, 5, 'TEST-ZM-V-' || v::text, 'اختبار مؤقت زمزم', 'مريض زمزم اختبار مؤقت', sa);
-  insert into clinic_finance.entries(id, source, source_id, description, created_by, event_no, branch_id, shift_id)
+  insert into clinic_finance.entries(id, source, source_id, description, created_by, event_no, branch_id, shift_id) overriding system value
     values (e, 'cash_voucher', v, 'قيد اختبار مؤقت زمزم', sa, (select coalesce(max(x.event_no), 0) + 1 from clinic_finance.entries x), zm, s);
   insert into clinic_finance.lines(entry_id, account, debit, credit, branch_id) values (e, main_code, 5, 0, zm), (e, income, 0, 5, zm);
   insert into clinic_finance.invoices(id, reference, patient_ref, description, amount, created_by, token, branch_id)
