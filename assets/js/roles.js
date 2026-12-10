@@ -152,6 +152,9 @@
       if(tab==="inventory" && typeof admin.inventory_assigned==='boolean')return admin.inventory_assigned || admin.inventory_supply_access===true || Roles.hasAnyRole(admin,["super_admin","general_manager"]);
       if (Roles.isControlledFinance(admin) && ["accounting","contracting_entities","tasks"].includes(tab))return Roles.canModuleAction(admin,tab,'view');
       if (tab === "patients") {
+        /* «المدير المالي ملوش علاقة ب ارشيف المرضي» (owner 2026-12-10, explicit order — rule 11): no patient archive for the financial manager
+           (an owner who also holds the role keeps it); the server enforces the same (20261210410000_patients_branch_scope) */
+        if (Roles.hasRole(admin, "financial_manager") && !Roles.hasRole(admin, "super_admin")) return false;
         return Roles.hasRole(admin,"psychology_specialist") || !!admin.has_archive_access || !!admin.has_archive_reception_access || !!admin.has_archive_view_only || !!admin.has_archive_review_access ||
           Roles.hasAnyRole(admin, ["super_admin","nursing","head_nursing"]);
       }
