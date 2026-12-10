@@ -11,7 +11,7 @@ css.rel='stylesheet';css.href='assets/css/today-operations.css?v=h-acec3f531531'
 if(!document.querySelector('link[data-today-operations]'))document.head.appendChild(css);
 /* Owner 2026-11-22 («طبق يلا», mockup today-shortcuts): shortcut tiles + sheets, «حجوزات آلية» by source. */
 ['today-shortcuts.css?v=h-2b25149f6cb3'].forEach(function(f){if(document.querySelector('link[data-today-shortcuts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/'+f;l.dataset.todayShortcuts='1';document.head.appendChild(l);});
-[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-d6c88293a027'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-fe75debbc42c']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/today/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
+[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-d6c88293a027'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-fe75debbc42c'],['SSMPDTodayBookingDetails','today-booking-details.js?v=1']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/today/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
 
 var state={day:null,workspace:null,data:null,loading:false,error:null,refreshTimer:null,context:null,sandbox:null,owner:null,generation:0,query:'',doctor:'',status:'',filter:'all',open:null,staff:null};
 var base=window.SSMPDReceptionModules||{sections:function(){return[];},panel:function(){return'';},act:function(){return false;},bookingFields:function(){return'';},bookingWire:function(){}};
@@ -138,6 +138,9 @@ function chipStatus(a){
  if(lane(a)==='done'&&hasDue(a))return ['due','متبقي '+num(a.patient_due)];
  return null;
 }
+/* owner 2026-12-10: «تفاصيل» — every booking detail (source, collected + how, doctor / centre share by role) in one window
+   (today-booking-details.js). A small link on the card's info line, so the card keeps ONE main button (SPEC A 2026-11-22). */
+function detailsLink(a,c){return c&&c.sandbox?'':'<button type="button" class="journey-details-link" data-journey-action="booking_details" data-id="'+esc(a.id)+'">تفاصيل</button>';}
 function card(a,c){
  var s=a.queue_status||'expected',tags='',late=lateMinutes(a);
  if(late>0)tags+='<span class="journey-tag journey-tag-late">متأخر '+num(late)+' د</span>';
@@ -146,7 +149,7 @@ function card(a,c){
  if(a.can_view_finance&&hasDue(a))tags+='<span class="journey-tag journey-tag-due">عليه '+money(a.patient_due)+'</span>';
  var open=state.open===a.id,flags=(late>0?' is-late':'')+(hasDue(a)?' is-due':'')+(Number(a.wait_minutes)>waitLimit()?' is-long-wait':'');
  var st=chipStatus(a),when=shortTime(a.starts_at),line=[time(a.starts_at),a.provider_name,a.service_name,a.file_no?'رقم الملف '+a.file_no:''].filter(function(x){return x&&x!=='—';}).map(esc).join(' · ');
- return '<article class="journey-card is-compact'+(open?' is-open':'')+flags+'" data-appointment="'+esc(a.id)+'" data-lane="'+lane(a)+'" data-status="'+esc(s)+'"><button type="button" class="journey-chip" data-journey-open="'+esc(a.id)+'" aria-expanded="'+open+'" title="'+esc(a.patient_name+' — '+time(a.starts_at))+'">'+(when?'<span class="journey-chip-time">'+esc(when)+'</span>':'')+'<span class="journey-chip-name">'+esc(a.patient_name)+'</span>'+srcTag(a)+leadTag(a)+(laterAppt(c,a.id)?'<span class="journey-chip-later" data-later-chip>محتاج تختار الخدمة</span>':'')+(st?'<span class="journey-chip-sub'+(st[0]?' is-'+st[0]:'')+'">'+esc(st[1])+'</span>':'')+'</button>'+payPill(a)+'<div class="journey-card-detail"'+(open?'':' hidden')+'><header>'+badge(s)+'<p class="journey-card-line">'+line+'</p></header>'+(tags?'<div class="journey-card-meta">'+tags+'</div>':'')+'<div class="journey-card-actions">'+cardActions(a,c)+'</div></div></article>';
+ return '<article class="journey-card is-compact'+(open?' is-open':'')+flags+'" data-appointment="'+esc(a.id)+'" data-lane="'+lane(a)+'" data-status="'+esc(s)+'"><button type="button" class="journey-chip" data-journey-open="'+esc(a.id)+'" aria-expanded="'+open+'" title="'+esc(a.patient_name+' — '+time(a.starts_at))+'">'+(when?'<span class="journey-chip-time">'+esc(when)+'</span>':'')+'<span class="journey-chip-name">'+esc(a.patient_name)+'</span>'+srcTag(a)+leadTag(a)+(laterAppt(c,a.id)?'<span class="journey-chip-later" data-later-chip>محتاج تختار الخدمة</span>':'')+(st?'<span class="journey-chip-sub'+(st[0]?' is-'+st[0]:'')+'">'+esc(st[1])+'</span>':'')+'</button>'+payPill(a)+'<div class="journey-card-detail"'+(open?'':' hidden')+'><header>'+badge(s)+'<p class="journey-card-line">'+line+'</p>'+detailsLink(a,c)+'</header>'+(tags?'<div class="journey-card-meta">'+tags+'</div>':'')+'<div class="journey-card-actions">'+cardActions(a,c)+'</div></div></article>';
 }
 function column(key,title,items,c){return '<section class="journey-column" data-journey-lane="'+key+'"><header><h3>'+esc(title)+'</h3><span>'+num(items.length)+'</span></header><div class="journey-column-body">'+(items.map(function(a){return card(a,c);}).join('')||'<p class="journey-empty">مفيش حد هنا.</p>')+'</div></section>';}
 function doctorStrip(data,c){
@@ -453,6 +456,7 @@ function handle(name,id,c){
   }
   if(name==='clear_filter'){state.filter='all';state.query='';state.doctor='';state.status='';paint(c);return;}
   if(name==='account'){accountModal(c,id);return;}
+  if(name==='booking_details'){if(fx('SSMPDTodayBookingDetails','open'))window.SSMPDTodayBookingDetails.open(state.context||c,id,findAppointment(id));else toast('التفاصيل لسه بتحمّل — جرّب كمان ثانية','error');return;}
   if(name==='collect_due'){collectDue(c,findAppointment(id));return;}
   if(name==='new_booking'){openSection(c,'appointments','book');return;}
   if(name==='patient_search'){openSection(c,'patients');return;}

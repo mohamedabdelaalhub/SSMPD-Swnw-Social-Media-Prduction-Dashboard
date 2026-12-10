@@ -320,3 +320,7 @@ button.journey-metric.is-alert strong{color:#b42318}
 .rx-modal.jtl-modal .jtl-ev{grid-template-columns:36px minmax(0,1fr) auto;gap:10px}
 .rx-modal.jtl-modal .jtl .calm-halo{width:36px;height:36px}.rx-modal.jtl-modal .jtl-ev::before{inset-inline-start:17px;top:36px}
 }
+/* owner 2026-12-10: «تفاصيل» link on the card's info line (opens today-booking-details.js); not a second main button */
+.journey-details-link{font:inherit;font-size:13px;font-weight:700;color:#0F369D;background:#EEF2FB;border:1px solid rgba(15,54,157,.18);border-radius:999px;padding:4px 14px;min-height:32px;cursor:pointer;line-height:1.4}
+.journey-details-link:hover{background:#E1E8F8}
+.journey-details-link:focus-visible{outline:3px solid rgba(15,54,157,.35);outline-offset:2px}
