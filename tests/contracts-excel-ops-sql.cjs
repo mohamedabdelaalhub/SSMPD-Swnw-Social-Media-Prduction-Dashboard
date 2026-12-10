@@ -4,7 +4,8 @@
 // live ids / names / rules / list items read on 2026-12-09/10 (no patient data). Checks: the apply refuses before the migration; the dry run's
 // (step, ok, detail) table is all true and leaves nothing; the apply then lands; a second apply / dry run is refused; the
 // migration's rollback refuses while yearly tiers exist; tests/contract-volume-tiers-yearly-live-rollback.sql is all PASS on a
-// fresh database with the live (pre-migration) bodies of the two incentive functions.
+// fresh database with the live (pre-migration) bodies of the two incentive functions; tests/claim-admin-fee-used-contract-live-rollback.sql
+// is all PASS on the live claim_admin_fee body, and 20261210200000 is idempotent, rolls back exactly and refuses a changed body.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const SEED=String.raw`create role anon; create role authenticated;
 create schema if not exists auth; create schema if not exists clinic_prices;
@@ -24,7 +25,7 @@ create table public.contracting_entities(id uuid primary key default gen_random_
 create table public.contracting_entity_contracts(id uuid primary key default gen_random_uuid(), entity_id uuid references public.contracting_entities(id),
   start_date date, end_date date, status text, discount_percent numeric default 0, cashback_percent numeric default 0,
   booking_billing_kind text not null default 'discount', booking_coverage numeric default 0, price_list_id uuid, price_list_terms jsonb default '[]',
-  price_list_link_status text default 'pending', terms_notes text, created_by uuid, created_at timestamptz default now(), updated_at timestamptz default now(),
+  price_list_link_status text default 'pending', price_list_linked_by uuid, terms_notes text, created_by uuid, created_at timestamptz default now(), updated_at timestamptz default now(),
   admin_fee_percent numeric(5,2) not null default 0 check (admin_fee_percent between 0 and 100));
 create table public.contracting_incentive_tiers (id uuid primary key default gen_random_uuid(), entity_id uuid references public.contracting_entities(id) on delete cascade,
   preset_key text, min_amount numeric(14,2) not null default 0, max_amount numeric(14,2), rate_percent numeric(6,3) not null, sort_order integer not null default 0,
@@ -34,9 +35,14 @@ create table public.contracting_settlements(id uuid primary key default gen_rand
 create table public.contracting_partner_transactions(id uuid primary key default gen_random_uuid(), entity_id uuid, collected_amount numeric, refunded_amount numeric, eligible boolean, transaction_date date);
 create table public.contracting_referrals(id uuid primary key default gen_random_uuid(), entity_id uuid, status text, created_at timestamptz default now());
 create table public.contracting_activity_log(id uuid primary key default gen_random_uuid(), entity_id uuid, action_key text, summary text, metadata jsonb, created_by uuid);
-create table public.pricing_services(id uuid primary key, canonical_code text, name text, category text, base_price numeric, active boolean default true);
+create table public.pricing_services(id uuid primary key default gen_random_uuid(), canonical_code text unique, name text, category text, base_price numeric, active boolean default true,
+  supplies_used jsonb not null default '[]', profit_margin_percent numeric default 0, booking_enabled boolean default false, canonical_unit text default '', created_by uuid,
+  booking_code text, booking_department text, booking_minutes int, booking_requires_device boolean default false);
+create or replace function public._svc_code() returns trigger language plpgsql as $$ begin new.canonical_code := coalesce(new.canonical_code, 'SVC-T' || new.booking_code); return new; end $$;
+create trigger pricing_canonical_code before insert on public.pricing_services for each row execute function public._svc_code();
 create table clinic_prices.lists(id uuid primary key default gen_random_uuid(), name text, version int default 1, contract_id uuid, mode text default 'fixed', fallback text default 'block',
-  status text, list_kind text, issue_year int, deleted_at timestamptz, revision int default 1, created_by uuid, created_at timestamptz default now());
+  status text, list_kind text, issue_year int, application_year int, deleted_at timestamptz, revision int default 1, created_by uuid, created_at timestamptz default now(),
+  discount_percent numeric default 0, discount_amount numeric default 0, valid_from date default '2026-01-01', valid_to date default '2026-12-31', notes text default '', unique(name, version));
 create table clinic_prices.sections(id uuid primary key default gen_random_uuid(), list_id uuid, name text);
 create table clinic_prices.items(id uuid primary key default gen_random_uuid(), list_id uuid references clinic_prices.lists(id), service_id uuid, fixed_price numeric(14,2),
   discount_percent numeric default 0, discount_amount numeric default 0, notes text not null default '', section_id uuid, external_code text not null default '',
@@ -66,11 +72,41 @@ begin if p_contract is not null then
   if exists (select 1 from public.contracting_entity_contracts where id = p_contract and price_list_id is not null) then raise exception 'blocked'; end if;
   end if;
   return jsonb_build_object('price', p_base, 'source', 'base'); end $$;
+
+create schema if not exists clinic_reception;
+create table clinic_reception.workspaces(id uuid primary key default gen_random_uuid(), mode text, created_at timestamptz default now());
+insert into clinic_reception.workspaces(mode) values ('live');
+create table clinic_reception.entities(id uuid primary key default gen_random_uuid(), workspace_id uuid, name text, kind text, contracting_entity_id uuid);
+create table clinic_reception.entity_contracts(id uuid primary key default gen_random_uuid(), workspace_id uuid not null, entity_id uuid not null, service_code text not null, price numeric not null,
+  coverage numeric not null, valid_from date not null, valid_to date not null, reference text not null, terms text not null, status text not null default 'pending', created_by uuid not null, external_contract_id uuid);
+create table clinic_reception.invoices(id uuid primary key default gen_random_uuid(), workspace_id uuid not null, patient_id uuid not null, order_id uuid, kind text not null, amount numeric not null,
+  description text not null, invoice_no bigint not null, created_at timestamptz not null default now());
+create table clinic_reception.order_quotes(order_id uuid primary key, workspace_id uuid not null, contract_id uuid not null references clinic_reception.entity_contracts(id), snapshot jsonb not null,
+  authorization_ref text not null, quoted_by uuid not null, quoted_at timestamptz default now());
+create table clinic_reception.claims(id uuid primary key default gen_random_uuid(), workspace_id uuid not null, invoice_id uuid not null references clinic_reception.invoices(id),
+  entity_id uuid not null references clinic_reception.entities(id), amount numeric not null, authorization_ref text not null, snapshot jsonb not null);
+CREATE OR REPLACE FUNCTION clinic_reception.claim_admin_fee(p_claim uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare cl record; pct numeric;
+begin
+  select c.id, c.amount, i.created_at, e.contracting_entity_id into cl from clinic_reception.claims c join clinic_reception.entities e on e.id = c.entity_id
+    join clinic_reception.invoices i on i.id = c.invoice_id where c.id = p_claim;
+  if not found then return null; end if;
+  select k.admin_fee_percent into pct from public.contracting_entity_contracts k
+   where k.entity_id = cl.contracting_entity_id and k.status in ('active','expired')
+     and (cl.created_at at time zone 'Africa/Cairo')::date between k.start_date and coalesce(k.end_date, '9999-12-31')
+   order by k.start_date desc limit 1;
+  return jsonb_build_object('percent', coalesce(pct, 0), 'amount', round(cl.amount * coalesce(pct, 0) / 100, 2));
+end $function$;
 `;
 const DATA=String.raw`insert into public.admins values ('bd5a528f-af8d-4ada-afe9-ce64e68b1d92','11111111-1111-4111-8111-111111111111','super_admin',true,'owner'),
   ('22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','reception',true,'rec');
 insert into clinic_prices.service_group_categories values ('خدمات الكشف','consult'),('الاسنان','dental'),('التحاليل','lab'),('الاشعة','radiology'),('العلاج الطبيعي','physio'),('الطوارئ','emergency'),('العظام','clinics');
-insert into public.pricing_services values
+insert into public.pricing_services(id,canonical_code,name,category,base_price) values
  ('1afb3b14-508c-4b81-880f-2a47b5a471f4','SVC-0001371','كشف الأخصائي','خدمات الكشف',500),
  ('b45d4577-c34b-4064-8dd4-208c2a0a1f7b','SVC-0001372','كشف الاستشاري','خدمات الكشف',600),
  ('7c5afa3c-dcc6-4203-a771-6772a66a8d12','SVC-0001373','كشف الأسنان','خدمات الكشف',350),
@@ -147,6 +183,8 @@ from (values ('3bf596c1-5f16-4afe-bb08-13689191432c'::uuid,'0bb1bf6a-458b-480b-9
  ('f7dd0f91-4a9c-4273-a289-f079022272a9','3426ff70-97ba-425e-908d-e8fff6353c7e',0)) v(k,l,a)
 cross join unnest(array['consult','lab','radiology','clinics','emergency','dental','physio']) g;
 insert into public.contracting_incentive_tiers(entity_id,preset_key,min_amount,max_amount,rate_percent,sort_order) values (null,'standard',0,10000,5,1),(null,'standard',10000,null,7.5,2);
+update public.pricing_services set booking_enabled = true, booking_code = '0001166', booking_department = 'العلاج الطبيعي', booking_minutes = 20 where canonical_code = 'SVC-0001166';
+update public.pricing_services set booking_code = '0001429' where canonical_code = 'SVC-0001371';
 `;
 const fn=(file,name,end='end $$;')=>{const t=fs.readFileSync('supabase/migrations/'+file,'utf8'),s=t.indexOf('create or replace function '+name);assert(s>=0,name);return t.slice(s,t.indexOf(end,s)+end.length);};
 const rows=r=>r.filter(x=>x.rows&&x.rows.length);
@@ -176,6 +214,7 @@ async function fresh(){const db=new PGlite();await db.exec(SEED);
   assert.deepEqual((await db.query("select booking_billing_kind k, admin_fee_percent::text f from public.contracting_entity_contracts where entity_id='bbe11a38-cf2f-4408-9358-434ba5a6a6bc' order by 1")).rows,
     [{k:'discount',f:'0.00'},{k:'insurer',f:'5.00'}],'Press: cash contract kept + a second deferred contract');
   assert.equal((await db.query("select count(*)::int n from public.contracting_incentive_tiers where period_basis='yearly' and preset_key='insurer_yearly_cashback'")).rows[0].n,17,'tiers are labelled yearly cashback');
+  assert.equal((await db.query("select count(*)::int n from public.pricing_services where name like 'جلسة علاج طبيعي — %' and booking_code in ('0001430','0001431')")).rows[0].n,2,'two physio services with the next booking codes');
   await refuses(db,APPLY,/اتطبق قبل كده/,'second apply');
   await refuses(db,DRY,/اتطبق قبل كده/,'dry run after apply');
   await refuses(db,fs.readFileSync('supabase/rollbacks/20261210010000_contract_volume_tiers_yearly.rollback.sql','utf8'),/yearly volume tiers exist/,'migration rollback with yearly tiers');
@@ -189,5 +228,19 @@ async function fresh(){const db=new PGlite();await db.exec(SEED);
   for(const x of lr.find(t=>'result' in t.rows[0]).rows)assert.equal(x.result,'PASS','live test step '+x.n+' '+x.step+' → '+x.detail);
   assert.equal((await db.query("select count(*)::int n from information_schema.columns where table_name='contracting_incentive_tiers' and column_name='period_basis'")).rows[0].n,0,'live test ends ROLLBACK');
   await db.close();
-  console.log('contracts-excel-ops-sql: OK ('+tbl.length+' dry-run checks, apply once, reruns refused, live test of 20261210010000 all PASS)');
+  // claim admin fee from the contract actually used (20261210200000): its live test on the live body, then idempotence / rollback
+  db=await fresh();
+  const cr=rows(await db.exec(fs.readFileSync('tests/claim-admin-fee-used-contract-live-rollback.sql','utf8')));
+  const crt=cr.find(t=>'result' in t.rows[0]).rows;assert.equal(crt.length,8);
+  for(const x of crt)assert.equal(x.result,'PASS','claim fee live test step '+x.n+' '+x.step+' → '+x.detail);
+  const fnsrc=async()=>(await db.query("select prosrc from pg_proc where oid='clinic_reception.claim_admin_fee(uuid)'::regprocedure")).rows[0].prosrc;
+  const before=await fnsrc();
+  await db.exec(fs.readFileSync('supabase/migrations/20261210200000_claim_admin_fee_used_contract.sql','utf8'));
+  const after=await fnsrc();assert.notEqual(after,before);
+  await db.exec(fs.readFileSync('supabase/migrations/20261210200000_claim_admin_fee_used_contract.sql','utf8'));assert.equal(await fnsrc(),after,'migration idempotent');
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261210200000_claim_admin_fee_used_contract.rollback.sql','utf8'));assert.equal(await fnsrc(),before,'rollback restores');
+  await db.exec("create or replace function clinic_reception.claim_admin_fee(p_claim uuid) returns jsonb language sql as $$ select '{}'::jsonb $$");
+  await refuses(db,fs.readFileSync('supabase/migrations/20261210200000_claim_admin_fee_used_contract.sql','utf8'),/anchor found 0 times/,'migration on a changed body');
+  await db.close();
+  console.log('contracts-excel-ops-sql: OK ('+tbl.length+' dry-run checks, apply once, reruns refused, live tests of 20261210010000 and 20261210200000 all PASS)');
 })().catch(e=>{console.error(e.message);process.exit(1);});

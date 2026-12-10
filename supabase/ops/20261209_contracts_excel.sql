@@ -3,9 +3,14 @@
 -- (volume discounts are YEARLY; AMIS = نقابة التجاريين; Press's «Sono − 30 % cash» is wrong; leave Engineers / Misr Life as they are).
 -- Owner's answers 2026-12-10 (main chat 8): Press has TWO arrangements; physio by organs; SehaOne consult 200 over its list's 300;
 -- «Volume Discount» = a YEARLY CASHBACK to the insurer (reference only, never a price discount); Mednet / MedRight start 2026-09-01.
+-- Owner 2026-12-10 (second round): Press deferred «لازم ب جواب تحويل وكارنيه ساري سجله من اكتوبر ٢٠٢٦»; SehaOne psychiatry 200;
+-- «موافق ضيف» = two physio catalog services (2 organs / 3+ organs) with per-contract prices, and an own list for لميتلس كير.
 -- Ops 2026-12-09 — insurance / company contracts brought to the sheet. Data only; needs migration 20261210010000 (applied live).
+-- Migration 20261210200000 (claim admin fee from the contract actually used) should be applied before Press's deferred contract is
+-- activated (not required by this script).
 --   نقابة الصحفيين   (a) cash contract 3bf596c1 «Sono 2026 − 30 %» kept AS IS; (b) NEW second contract on the same entity, contractual
---                   (member card + the syndicate's referral / «ابونيه»), deferred: syndicate 2026 + admin fee 5 % («negotiating»)
+--                   (member card + the syndicate's referral / «ابونيه»), deferred, from 2026-10-01, requires a referral letter + a
+--                   valid member card (terms notes): syndicate 2026 + admin fee 5 % («negotiating»)
 --   لميتلس كير      consult fixed 200 (other groups already syndicate 2023), admin 5 %, yearly cashback 50k–100k 2 % · >100k 3 %
 --   ميدي كونسلت     admin 1 % (rules = Sono 2026 − 30 % already)
 --   ميد شور         syndicate 2024, consult fixed 200, admin 5 %, yearly cashback 0–30k 3 · 30–50k 5 · 50–100k 7 · >100k 10 %;
@@ -20,8 +25,10 @@
 --   ميد مارك MedMark TPA   NEW: Sono 2026 reference − 30 % («negotiating», start = apply date, to confirm)
 --   نقابة التجاريين → «نقابة التجاريين (AMIS)» (same entity, contract and rules)
 --   Untouched: ميد كارد, selektiv, عناية, مشروع علاج نقابة الأطباء, نقابة المهندسين, مصر لتامينات الحياة, Press's cash contract, the rest.
--- Physio by organs: 1 organ = «جلسة علاج طبيعي» (SVC-0001166) at the contract's 1-organ price (own-list item); 2 / 3+ organs are
--- NOT expressible by quantity (the contracts price them below 2× / 3×) — see the report; لميتلس كير has no own list → not set.
+-- Physio by organs: NEW services «جلسة علاج طبيعي — عضوين» / «— 3 أعضاء أو أكثر» (category / booking department / minutes of
+-- «جلسة علاج طبيعي» SVC-0001166, Sono price 2× / 3× = 1,000 / 1,500, also in the Sono 2026 reference list); per-organ own-list
+-- prices: لميتلس كير 110 / 150 / 180 (NEW own list, draft + link pending until «تفعيل العقد»), صحة وان 100 / 130 / 250,
+-- مصر هيلث كير 130 / 180 / 200, شركة ميد نت 100 / 120 / 120.
 -- The syndicate lists 2023–2026 are still DRAFT: their rules price nothing until activated. The yearly cashback is stored, not accrued.
 -- Rules / admin fees: public.contract_price_rules_command (the contracts screen's RPC) as the owner's super-admin account
 -- (request.jwt.claims). Entities, contracts, tiers, the list item and the rename: direct writes, each in clinic_prices.rule_audit
@@ -56,15 +63,15 @@ declare
   amis_entity constant uuid := '1f597410-ce50-445b-8539-70ef565362b5';
   grps constant text[] := array['consult', 'lab', 'radiology', 'clinics', 'emergency', 'dental', 'physio'];
   -- contract → entity, expected status, admin fee, rules {group: {list, adj} | {fixed}}; a group left out of "rules" is not touched
-  plan jsonb; item_edits jsonb; item_before jsonb;
+  plan jsonb; item_edits jsonb; item_before jsonb; physio_items jsonb; svc2 uuid; svc3 uuid; session_price numeric; base_svc record; code2 text; code3 text; lim_list uuid;
   uid uuid; c jsonb; g text; spec jsonb; kid uuid; eid uuid; n int; sec uuid; x record; t jsonb; i int;
 begin
   plan := jsonb_build_array(
     -- نقابة الصحفيين has TWO arrangements (owner 2026-12-10): (a) cash = the live contract 3bf596c1 «Sono 2026 − 30 %» — NOT touched;
     -- (b) contractual (member card + the syndicate's referral / «ابونيه»), deferred: a SECOND contract row on the same entity.
     jsonb_build_object('key', 'press_deferred', 'name', 'نقابة الصحفيين', 'entity', 'bbe11a38-cf2f-4408-9358-434ba5a6a6bc', 'new_contract', true,
-      'start', current_date, 'status', 'negotiating', 'admin_fee', 5,
-      'terms', 'تعاقدي (آجل) — كارنيه العضو + إحالة / «ابونيه» من النقابة: لايحة نقابة الأطباء 2026 + مصاريف إدارية 5%. التعامل النقدي (لايحة سونو 2026 − 30%) عقد تاني منفصل للجهة نفسها. تاريخ البداية مؤقت (يوم التطبيق) — محتاج تأكيد قبل التفعيل. ',
+      'start', '2026-10-01', 'status', 'negotiating', 'admin_fee', 5,
+      'terms', 'تعاقدي (آجل) من 2026-10-01 — لازم جواب تحويل من النقابة + كارنيه عضوية ساري (المالك 2026-12-10 «نقابة الصحفيين الاجل لازم ب جواب تحويل وكارنيه ساري سجله من اكتوبر ٢٠٢٦»): في «طريقة الدفع» جواب التحويل = صورة الموافقة ورقمه = رقم الموافقة، ورقم الكارنيه في خانة الكوبون / الكارنيه، والاستقبال يتأكد إن الكارنيه ساري. لايحة نقابة الأطباء 2026 + مصاريف إدارية 5%. التعامل النقدي (لايحة سونو 2026 − 30%) عقد تاني منفصل للجهة نفسها. ',
       'rules', jsonb_build_object('consult', jsonb_build_object('list', l26, 'adj', 0), 'lab', jsonb_build_object('list', l26, 'adj', 0),
         'radiology', jsonb_build_object('list', l26, 'adj', 0), 'clinics', jsonb_build_object('list', l26, 'adj', 0),
         'emergency', jsonb_build_object('list', l26, 'adj', 0), 'dental', jsonb_build_object('list', l26, 'adj', 0), 'physio', jsonb_build_object('list', l26, 'adj', 0))),
@@ -188,6 +195,22 @@ begin
     raise exception 'شركة ميد نت contract start is not 2026-10-28 as read — re-read live';
   end if;
 
+  -- physio by organs (owner 2026-12-10 «موافق ضيف»): two catalog services next to «جلسة علاج طبيعي»
+  select * into base_svc from public.pricing_services where id = physio_session and active and canonical_code = 'SVC-0001166' and category = 'العلاج الطبيعي'
+     and booking_enabled and booking_department = 'العلاج الطبيعي';
+  if base_svc.id is null then raise exception '«جلسة علاج طبيعي» SVC-0001166 is not as read (active, العلاج الطبيعي, booking on) — re-read live'; end if;
+  session_price := (clinic_prices.resolve_before_offer(physio_session, base_svc.base_price, least(current_date, date '2026-12-31'), null)->>'price')::numeric;
+  if session_price is distinct from 500 or (select fixed_price from clinic_prices.items where list_id = sono and service_id = physio_session) is distinct from 500 then
+    raise exception 'the Sono price of «جلسة علاج طبيعي» is % (expected 500 as read) — re-read live', session_price;
+  end if;
+  if exists (select 1 from public.pricing_services where regexp_replace(name, '\s+', ' ', 'g') ~ '^جلسة علاج طبيعي\s*[—-]\s*(عضوين|3 أعضاء)') then
+    raise exception 'a «جلسة علاج طبيعي — عضوين / 3 أعضاء» service already exists — re-read live';
+  end if;
+  if exists (select 1 from public.contracting_entity_contracts where id = 'ee573998-675d-42d8-b0c8-710a1c762423' and price_list_id is not null)
+     or exists (select 1 from clinic_prices.lists where name = 'قائمة أسعار لميتلس كير' and deleted_at is null) then
+    raise exception 'لميتلس كير already has an own price list — re-read live';
+  end if;
+
   insert into clinic_prices.rule_audit(actor_id, action, contract_id, details)
   values (rec_admin, 'contracts_excel', null, jsonb_build_object('ops', ops_key, 'step', 'start', 'source', 'SWNW_Contracts.xlsx (docs/contracts-excel @ 23bd9ff3)'));
 
@@ -273,6 +296,64 @@ begin
                          'before', (select xb from jsonb_array_elements(item_before) xb where xb->>'id' = t->>'item')));
   end loop;
   update clinic_prices.lists set revision = revision + 1 where id in (select (xe->>'list')::uuid from jsonb_array_elements(item_edits) xe);
+
+  -- ------------------------------------------------------------------ 4. physio by organs: «جلسة علاج طبيعي — عضوين» / «— 3 أعضاء أو أكثر»
+  -- Same creation as 20261201010000 (CBC): a pricing service copying «جلسة علاج طبيعي»'s category, booking department, minutes,
+  -- supplies and unit; base price = 2× / 3× the Sono session price (the center list «قائمة أسعار سونو / دار النقاهة» has fallback
+  -- 'base', so this IS the Sono cash price); next free 7-digit booking code; canonical code by the catalog trigger. Reception picks
+  -- them up on its next load (clinic_reception.sync_catalog). Also items in the frozen «لائحة أسعار سونو 2026 — مرجع التعاقدات»
+  -- (1,000 / 1,500) so the contracts priced on it (MediConsult, MEDI Card, selektiv, AMIS, Press cash, MedMark) price them too.
+  select lpad((max(booking_code::bigint) + 1)::text, 7, '0') into code2 from public.pricing_services where booking_code ~ '^[0-9]{7}$';
+  code3 := lpad((code2::bigint + 1)::text, 7, '0');
+  insert into public.pricing_services(name, category, base_price, supplies_used, profit_margin_percent, active, booking_enabled, canonical_unit, created_by,
+                                      booking_code, booking_department, booking_minutes, booking_requires_device)
+  values ('جلسة علاج طبيعي — عضوين', base_svc.category, 2 * session_price, base_svc.supplies_used, base_svc.profit_margin_percent, true, true, base_svc.canonical_unit, rec_admin,
+          code2, base_svc.booking_department, base_svc.booking_minutes, base_svc.booking_requires_device)
+  returning id into svc2;
+  insert into public.pricing_services(name, category, base_price, supplies_used, profit_margin_percent, active, booking_enabled, canonical_unit, created_by,
+                                      booking_code, booking_department, booking_minutes, booking_requires_device)
+  values ('جلسة علاج طبيعي — 3 أعضاء أو أكثر', base_svc.category, 3 * session_price, base_svc.supplies_used, base_svc.profit_margin_percent, true, true, base_svc.canonical_unit, rec_admin,
+          code3, base_svc.booking_department, base_svc.booking_minutes, base_svc.booking_requires_device)
+  returning id into svc3;
+  insert into clinic_prices.items(list_id, service_id, fixed_price, notes, external_name)
+  values (sono, svc2, 2 * session_price, note || ' — 2 × جلسة علاج طبيعي', 'جلسة علاج طبيعي — عضوين'),
+         (sono, svc3, 3 * session_price, note || ' — 3 × جلسة علاج طبيعي', 'جلسة علاج طبيعي — 3 أعضاء أو أكثر');
+  update clinic_prices.lists set revision = revision + 1 where id = sono;
+  insert into clinic_prices.audit(actor_id, action, list_id, details) values (rec_admin, 'physio_organ_services', sono,
+    jsonb_build_object('ops', ops_key, 'owner', '2026-12-10 «موافق ضيف»', 'services', jsonb_build_array(
+      jsonb_build_object('id', svc2, 'booking_code', code2, 'base_price', 2 * session_price),
+      jsonb_build_object('id', svc3, 'booking_code', code3, 'base_price', 3 * session_price)),
+      'copied_from', physio_session, 'department', base_svc.booking_department, 'minutes', base_svc.booking_minutes));
+
+  -- لميتلس كير: its own list, like the other companies' lists (reference, fixed, fallback block, linked to the contract) — DRAFT and
+  -- link «pending» while the contract is «negotiating»: «تفعيل العقد» (financial manager / super admin) approves both in one step
+  -- (public.contracting_contract_activate → clinic_prices.decide_list), no second reviewer.
+  insert into clinic_prices.lists(name, version, contract_id, mode, fallback, discount_percent, discount_amount, valid_from, valid_to, notes, status, created_by,
+                                  list_kind, issue_year, application_year)
+  values ('قائمة أسعار لميتلس كير', 1, 'ee573998-675d-42d8-b0c8-710a1c762423', 'fixed', 'block', 0, 0, date '2026-07-28', date '2027-07-27',
+          'أسعار العلاج الطبيعي بعدد الأعضاء من شيت التعاقدات (عضو 110 / عضوين 150 / 3 أعضاء أو أكثر 180). باقي الخدمات من قواعد العقد (لايحة نقابة الأطباء 2023). ' || note,
+          'draft', rec_admin, 'reference', 2026, 2026)
+  returning id into lim_list;
+  update public.contracting_entity_contracts set price_list_id = lim_list, price_list_link_status = 'pending', price_list_linked_by = rec_admin, updated_at = now()
+   where id = 'ee573998-675d-42d8-b0c8-710a1c762423';
+  insert into clinic_prices.audit(actor_id, action, list_id, details) values (rec_admin, 'contract_list_created', lim_list,
+    jsonb_build_object('ops', ops_key, 'contract_id', 'ee573998-675d-42d8-b0c8-710a1c762423', 'status', 'draft', 'link', 'pending'));
+
+  -- per-organ contract prices on the own lists (the one-organ item of صحة وان / مصر هيلث كير / ميد نت is in item_edits above)
+  physio_items := jsonb_build_array(
+    jsonb_build_array(lim_list, physio_session, 110), jsonb_build_array(lim_list, svc2, 150), jsonb_build_array(lim_list, svc3, 180),
+    jsonb_build_array(sehha_list, svc2, 130), jsonb_build_array(sehha_list, svc3, 250),
+    jsonb_build_array('85d30f15-4b99-4259-bf73-f6aa12ae81c2'::uuid, svc2, 180), jsonb_build_array('85d30f15-4b99-4259-bf73-f6aa12ae81c2'::uuid, svc3, 200),
+    jsonb_build_array('204a6972-c817-4074-a1dd-c3ff1c8fc3b9'::uuid, svc2, 120), jsonb_build_array('204a6972-c817-4074-a1dd-c3ff1c8fc3b9'::uuid, svc3, 120));
+  for t in select * from jsonb_array_elements(physio_items) loop
+    insert into clinic_prices.items(list_id, service_id, fixed_price, notes, external_name)
+    values ((t->>0)::uuid, (t->>1)::uuid, (t->>2)::numeric, note,
+            case (t->>1)::uuid when physio_session then 'جلسة علاج طبيعي — عضو واحد' when svc2 then 'جلسة علاج طبيعي — عضوين' else 'جلسة علاج طبيعي — 3 أعضاء أو أكثر' end);
+    insert into clinic_prices.audit(actor_id, action, list_id, details) values (rec_admin, 'owner_price_fix', (t->>0)::uuid,
+      jsonb_build_object('ops', ops_key, 'step', 'physio_by_organs', 'service_id', t->>1, 'price', (t->>2)::numeric));
+  end loop;
+  update clinic_prices.lists set revision = revision + 1
+   where id in (sehha_list, '85d30f15-4b99-4259-bf73-f6aa12ae81c2', '204a6972-c817-4074-a1dd-c3ff1c8fc3b9');
 
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
