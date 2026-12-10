@@ -221,6 +221,15 @@ async function authorizePortalAccess(
 }
 
 
+// «أرشيف المرضى لكل فرع» (owner 2026-12-10, migrations 20261210400000/20261210410000): this function works with the service role (RLS off),
+// so it asks the database AS THE CALLER whether the patient is in their branch scope (public.patient_in_scope). Fails closed.
+async function patientInScope(req: Request, patientId: string): Promise<boolean> {
+  const c = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await c.rpc("patient_in_scope", { p_patient: patientId });
+  if (error) throw new Error("تعذر التأكد من فرع المريض: " + error.message);
+  return data === true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -263,6 +272,7 @@ Deno.serve(async (req) => {
       const doctorOnly = caller.has_archive_view_only && !canReviewOrFull && !reception;
       const allowed = canReviewOrFull || caller.has_archive_view_only || isNursing(caller) || reception;
       if (!allowed) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
+      try { if (!(await patientInScope(req, fileRow.patient_id))) return json({ error: "الملف غير موجود" }, 404); } catch (e) { return json({ error: (e as Error).message }, 500); }
 
       if (doctorOnly) {
         const { data: assignment } = await admin
