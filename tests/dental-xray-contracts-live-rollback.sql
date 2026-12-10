@@ -173,11 +173,11 @@ end $$;
 -- <<< body <<<
 do $t$
 declare ws constant uuid := 'dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3'; rec_uid uuid; xsvc uuid; vis uuid; other uuid; pat2 uuid; p record; err text; n int; r jsonb;
-  ok_all boolean := true; det text := ''; e_other text; cr record;
+  ok_all boolean := true; det text := ''; e_other text; cr record; d1id uuid;
 begin
   select v::uuid into rec_uid from dx_ctx where k = 'rec_uid'; select v::uuid into xsvc from dx_ctx where k = 'xsvc';
   select v::uuid into vis from dx_ctx where k = 'vis'; select v::uuid into other from dx_ctx where k = 'other'; select v::uuid into pat2 from dx_ctx where k = 'pat2';
-  select v into e_other from dx_ctx where k = 'e_other';
+  select v into e_other from dx_ctx where k = 'e_other'; select v::uuid into d1id from dx_ctx where k = 'd1';
   if vis is null then insert into dx_res(step, ok, detail) values ('no visit — steps after the body skipped', false, ''); return; end if;
   -- gate
   select count(*) into n from clinic_reception.providers pp where pp.id in ('deb27ee9-d513-4a88-8324-933ccb4bfc90', '6e19d8ca-690f-471b-a673-74ab30a20bf3', 'aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4', 'f4dac349-90a4-4b3d-b859-4d8943ef149a') and clinic_reception.has_provider_service_scope(pp.id, '0000005', clinic_reception.today());
@@ -198,7 +198,7 @@ begin
   -- (a) booking: a dentist booked directly for 0000005 (walk_in with the X-ray service, another patient)
   begin
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', (rec_uid)::text, true); perform set_config('role', 'authenticated', true);
-    r := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pat2, 'provider_id', (select v::uuid from dx_ctx where k = 'd1'), 'service_id', xsvc,
+    r := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pat2, 'provider_id', d1id, 'service_id', xsvc,
            'same_day_ok', true, 'source', 'walk_in', 'source_evidence', 'unknown'), gen_random_uuid());
     err := 'booked';
     perform set_config('role', 'postgres', true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
