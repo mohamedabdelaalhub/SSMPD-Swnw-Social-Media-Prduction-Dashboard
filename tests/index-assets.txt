@@ -337,6 +337,7 @@ assets/js/hr/workforce-prices.js
 assets/js/i18n-dictionary.js
 assets/js/i18n.js
 assets/js/icd11-picker.js
+assets/js/inpatient-services.js
 assets/js/instinct-assistant.js
 assets/js/inventory/inventory-batch-dates.js
 assets/js/inventory/inventory-beauty-supplies.js
