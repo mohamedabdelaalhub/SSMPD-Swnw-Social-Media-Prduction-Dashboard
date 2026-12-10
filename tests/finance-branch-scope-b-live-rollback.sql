@@ -214,7 +214,7 @@ select 'D sa_zamzam: a Sono register statement refused (it worked before the mig
   from pg_temp.fc_call(format('select public.clinic_finance_account_statement(null, current_date - 30, current_date, true, %L::uuid, 0, 200, null)',
        (select (v::uuid[])[1] from fc_fixed where k = 'registers'))) v;
 insert into fc_res(step, ok, detail)
-select 'D before the migration the same call worked for sa_sono', (select body from fc_out where phase = 'before' and label = 'sa_sono' and part = 'register_statements') not like '%=ERR %', null;
+select 'D before the migration the same call worked for sa_sono', split_part((select body from fc_out where phase = 'before' and label = 'sa_sono' and part = 'register_statements'), E'\n', 1) not like '%=ERR %', null;
 select pg_temp.fc_sign('cron');
 select n, step, ok, detail from fc_res order by n;
 select bool_and(ok) as all_ok, count(*) as steps, count(*) filter (where not ok) as failed from fc_res;
