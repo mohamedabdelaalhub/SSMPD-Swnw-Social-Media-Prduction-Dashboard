@@ -13,6 +13,7 @@ window.SSMPD_TRANSLATIONS = {
   "أدائي": "My performance",
   "الاستقبال والخدمات": "Reception and services",
   "خدمات العيادات الخارجية": "Outpatient services",
+  "مستشفى زمزم التخصصي — شبرا الخيمة": "Zamzam Specialized Hospital — Shubra El Kheima",
   "خدمات الإقامة الداخلية": "Inpatient services",
   "خدمات الإقامة الداخلية — مستشفى زمزم": "Inpatient services — Zamzam Hospital",
   "خزينة الاستقبال والحجوزات": "Reception cash and bookings",

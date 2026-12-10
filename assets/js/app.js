@@ -180,6 +180,7 @@
       if (returnToSubDashboard()) return;
       return window.SSMPDAuth.loadCurrentAdmin(session.user.id, session.user.email).then(function () {
         renderShell();
+        if (window.SSMPDBranchScope) window.SSMPDBranchScope.start();
         startUsageSession();
       });
     }).catch(function (err) {
@@ -888,6 +889,8 @@
 
   // جسر تنقّل بسيط للربط العكسي (تاب Meta Ads → فتح المادة المرتبطة) — بيستخدم
   // نفس آلية البحث الموحّد أعلاه (SSMPDPendingOpenContentId + تاب المراجعة)
+  // «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): another branch picked in the top bar → the tabs and the open screen follow it
+  window.addEventListener("ssmpd:branch-change", function () { if (window.SSMPDAuth && window.SSMPDAuth.currentAdmin && document.querySelector(".app-shell")) renderShell(); });
   window.SSMPDGotoTab = function(tab){var a=window.SSMPDAuth.currentAdmin;if(a&&R.canSeeTab(a,tab))switchTab(tab);};
   window.SSMPDOpenTask = function(id){if(R.canSeeTab(window.SSMPDAuth.currentAdmin,'tasks'))openTaskFromNotif(id,null);};
   window.SSMPDGotoContent = function (contentId) {

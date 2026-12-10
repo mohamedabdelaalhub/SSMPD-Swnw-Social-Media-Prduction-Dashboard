@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/branch-scope.js",
+  "after": "inpatient-services.js"
+}

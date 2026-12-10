@@ -1,0 +1,40 @@
+/* «ألوان زمزم» (owner 2026-12-10: «وعايز اميز شاشات زمزم بألوان زمزم») — applied by branch-scope.js as body.branch-zamzam while the branch
+   picked in the top bar is Zamzam. Sono and «كل الفروع» keep the current look. Colours measured from the Zamzam flyer
+   (zamzam-brand/zamzam-flyer-ref.webp): brand teal #05A9B4, CTA orange #FE5223. #05A9B4 is only 2.86:1 on white, so text / buttons use the
+   same hue darkened to #037C84 (4.98:1 on white, AA) and #026A71 for hover; the bright teal is kept for bands and fills behind dark text. */
+body.branch-zamzam{--zz-brand:#05A9B4;--zz-ink:#037C84;--zz-ink-d:#026A71;--zz-tint:#E6F6F7;--zz-line:#B5E3E7;--zz-cta:#FE5223;
+  --c-primary:var(--zz-ink);--c-primary-d:var(--zz-ink-d)}
+:root[data-theme="dark"] body.branch-zamzam{--zz-ink:#2CC6CF;--zz-ink-d:#5FD3DA;--zz-tint:#0E2A2D;--zz-line:#1E5A60}
+/* header: a teal band on top + the Zamzam name */
+body.branch-zamzam .app-shell .topbar{border-top:4px solid var(--zz-brand);background:linear-gradient(180deg,var(--zz-tint),var(--c-card,#fff) 70%)}
+body.branch-zamzam .topbar #brand-section-name .brand-center{color:var(--zz-ink);font-weight:700}
+@media(max-width:640px){body.branch-zamzam .topbar #brand-section-name .brand-center{display:block;font-size:11px}}
+body.branch-zamzam .br-top-btn{border-color:var(--zz-brand);background:var(--zz-tint);color:var(--zz-ink-d);font-weight:700}
+body.branch-zamzam .br-menu .br-pill.on{background:var(--zz-ink);border-color:var(--zz-ink);color:#fff}
+/* active tabs, menu, links, focus */
+body.branch-zamzam .app-shell .tab-btn.active{background:var(--zz-ink);box-shadow:0 3px 9px rgba(3,124,132,.16)}
+body.branch-zamzam .user-dropdown .ud-item[aria-current=page]{color:var(--zz-ink-d);background:var(--zz-tint);border-inline-start-color:var(--zz-ink)}
+body.branch-zamzam .user-dropdown :focus-visible,body.branch-zamzam .btn:focus-visible,body.branch-zamzam .topbar .header-icon:focus-visible{outline-color:var(--zz-ink)}
+body.branch-zamzam .header-avatar,body.branch-zamzam .account-role-chip.is-primary{background:var(--zz-tint);color:var(--zz-ink-d);border-color:var(--zz-line)}
+body.branch-zamzam .btn.btn-primary{background:var(--zz-ink);border-color:var(--zz-ink)}
+body.branch-zamzam .btn.btn-primary:hover{background:var(--zz-ink-d);border-color:var(--zz-ink-d)}
+/* Zamzam screens: «خدمات الإقامة الداخلية» + the per-branch empty states */
+body.branch-zamzam .ips-card,body.branch-zamzam .bsc-card{border-color:var(--zz-line);border-top:4px solid var(--zz-brand)}
+body.branch-zamzam .ips-title,body.branch-zamzam .bsc-card h2,body.branch-zamzam .ips-parts li span{color:var(--zz-ink)}
+body.branch-zamzam .ips-parts li{background:var(--zz-tint)}
+/* header icons (back, search, bell, help) take the teal ink too */
+body.branch-zamzam .app-shell .topbar .header-icon,body.branch-zamzam .app-shell .topbar #back-nav-btn,body.branch-zamzam .app-shell .topbar #global-search-toggle,body.branch-zamzam .app-shell .topbar .user-menu-icon{color:var(--zz-ink)}
+/* «الايقونات في زمزم بلاش الأزرق فيها … درجة غامقة شوية من الفيروزي» (owner 2026-12-10): no blue on any icon while Zamzam is picked.
+   Icons take --zz-ink-d (#026A71, 6.4:1 on white). Inline group colours (section-icons: #0F369D / #2563EB via --c / --nav-c) are
+   re-pointed with !important (beats the inline value); hard-coded blue SVG attributes too; the floating dock and header icons. */
+body.branch-zamzam [style*="--c:#0F369D" i],body.branch-zamzam [style*="--c:#2563EB" i],body.branch-zamzam [style*="--c: #0F369D" i],body.branch-zamzam [style*="--c: #2563EB" i]{--c:var(--zz-ink-d)!important;--t:var(--zz-tint)!important}
+body.branch-zamzam [style*="--nav-c:#0F369D" i],body.branch-zamzam [style*="--nav-c:#2563EB" i],body.branch-zamzam [style*="--nav-c: #0F369D" i],body.branch-zamzam [style*="--nav-c: #2563EB" i],body.branch-zamzam [style*="--nav-c: rgb(15, 54, 157)"],body.branch-zamzam [style*="--nav-c: rgb(37, 99, 235)"]{--nav-c:var(--zz-ink-d)!important;--nav-t:var(--zz-tint)!important}
+body.branch-zamzam svg [stroke="#0F369D" i],body.branch-zamzam svg[stroke="#0F369D" i],body.branch-zamzam svg [stroke="#2563EB" i],body.branch-zamzam svg[stroke="#2563EB" i]{stroke:var(--zz-ink-d)}
+body.branch-zamzam svg [fill="#0F369D" i],body.branch-zamzam svg[fill="#0F369D" i],body.branch-zamzam svg [fill="#2563EB" i],body.branch-zamzam svg[fill="#2563EB" i]{fill:var(--zz-ink-d)}
+body.branch-zamzam .fd-item,body.branch-zamzam .fd-item svg,body.branch-zamzam .app-shell .topbar .header-icon svg,body.branch-zamzam .app-shell .topbar svg{color:var(--zz-ink-d)}
+body.branch-zamzam [style*="background:#0F369D" i],body.branch-zamzam [style*="background:#2563EB" i]{background:var(--zz-ink-d)!important}
+/* the menu: avatar circle, the current item and the search focus ring */
+body.branch-zamzam .nav-av{background:linear-gradient(135deg,var(--zz-ink-d),var(--zz-brand));box-shadow:0 0 0 3px var(--zz-tint)}
+body.branch-zamzam .app-shell .user-dropdown.nav2 .ud-item[aria-current="page"]{background:var(--zz-tint);color:var(--zz-ink-d)}
+body.branch-zamzam .app-shell .user-dropdown.nav2 .ud-item[aria-current="page"]::after{background:var(--zz-ink)}
+body.branch-zamzam .nav-menu-search input:focus{border-color:var(--zz-line);box-shadow:0 0 0 4px rgba(3,124,132,.1)}
