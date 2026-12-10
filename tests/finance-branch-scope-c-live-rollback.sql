@@ -102,7 +102,10 @@ begin
     (p_phase, p_label, 'month_end_platforms', pg_temp.fd_call('select public.clinic_finance_month_end(''platforms'', ''{}''::jsonb)')),
     (p_phase, p_label, 'month_end_audits', pg_temp.fd_call('select public.clinic_finance_month_end(''audits'', ''{}''::jsonb)')),
     (p_phase, p_label, 'expenses_overview', pg_temp.fd_call('select public.clinic_finance_expenses_claims(''overview'', ''{}''::jsonb)')),
-    (p_phase, p_label, 'entity_claims', pg_temp.fd_call(format('select public.entity_claims_workspace(null, %L::date, %L::date, null)', f, t))),
+    -- «contracts» is ordered by created_at only and live has ties (contracts made in one transaction), so its row order is not stable
+    -- between two calls; it is compared as a set (sorted by id). Not touched by the migration or the fixture; every other key as is.
+    (p_phase, p_label, 'entity_claims', pg_temp.fd_call(format('select v || jsonb_build_object(''contracts'', (select coalesce(jsonb_agg(e order by e->>''id''), ''[]''::jsonb)
+       from jsonb_array_elements(v->''contracts'') e)) from (select public.entity_claims_workspace(null, %L::date, %L::date, null) v) q', f, t))),
     (p_phase, p_label, 'insurance_claims', pg_temp.fd_call('select public.insurance_claims_workspace(null)')),
     (p_phase, p_label, 'snapshot', pg_temp.fd_call(format('select public.clinic_finance_snapshot(%L::date, %L::date, 0)', f, t)));
   perform pg_temp.fd_sign('cron');
