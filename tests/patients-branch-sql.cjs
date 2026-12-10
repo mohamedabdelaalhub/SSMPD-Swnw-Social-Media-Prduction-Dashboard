@@ -2,7 +2,8 @@
 // 20261210400000 «أرشيف المرضى لكل فرع» step A1 (PGlite), owner 2026-12-10 «كل فرع ليه أرشيف لوحده … يتسجل من اول وجديد»:
 //   - existing patients all become Sono through the column default — no UPDATE (a BEFORE UPDATE guard that raises proves it), every
 //     other column byte-identical (md5 before = after), codes unchanged;
-//   - a new patient with no branch → Sono, code 'P-YYYY-NNNNNN' (today's behaviour); super_admin into Zamzam → 'ZM-P-…';
+//   - a new patient with no branch → Sono, code 'P-YYYY-NNNNNN' (today's behaviour, same sequence); Zamzam → its OWN counter
+//     'ZM-P-YYYY-000001', 000002… (Sono's sequence never consumed: Sono codes stay consecutive);
 //   - a Sono reception account into Zamzam → refused; a Zamzam-only account with the default → its own branch (ZM code);
 //   - service (no signed-in person) unrestricted; the branch never changes on update; second run refused; exact rollback.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
@@ -32,6 +33,11 @@ const SA = U(1), FM = U(2), REC = U(5), ZREC = U(6);
     create function public.my_branch_ids() returns uuid[] language sql stable as $$ select case when public.my_admin_id() is null then '{}'::uuid[]
       when public.has_role('super_admin') or public.has_role('financial_manager') then (select array_agg(id order by sort) from clinic_finance.branch_list)
       else coalesce((select array_agg(branch_id) from public.admin_branches where admin_id = public.my_admin_id()), array[public.default_branch_id()]) end $$;
+    create table public.branch_doc_counters(branch_id uuid, kind text, year int, last bigint, primary key (branch_id, kind, year));
+    create function public.branch_doc_no(p_branch uuid, p_kind text) returns text language plpgsql as $$ declare b record; y int := extract(year from now())::int; n bigint; begin
+      select * into b from clinic_finance.branch_list where id = p_branch; if b.doc_prefix is null then raise exception 'no prefix'; end if;
+      insert into public.branch_doc_counters values (b.id, p_kind, y, 1) on conflict (branch_id, kind, year) do update set last = public.branch_doc_counters.last + 1 returning last into n;
+      return b.doc_prefix || '-' || p_kind || '-' || y || '-' || lpad(n::text, 6, '0'); end $$;
     create sequence public.patient_code_seq;
     create table public.patients(id uuid primary key default gen_random_uuid(),
       patient_code text not null unique default ('P-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.patient_code_seq')::text, 6, '0')),
@@ -54,10 +60,16 @@ const SA = U(1), FM = U(2), REC = U(5), ZREC = U(6);
   await assert.rejects(db.query(`insert into public.patients(full_name, branch_id) values ('x', '${ZM}')`), /ليس لديك صلاحية على هذا الفرع/, 'Sono reception cannot create a Zamzam patient');
   await as(SA);
   r = await one(`insert into public.patients(full_name, branch_id) values ('جديد زمزم', '${ZM}') returning branch_id, patient_code`);
-  assert.equal(r.branch_id, ZM); assert.match(r.patient_code, /^ZM-P-\d{4}-\d{6}$/, 'Zamzam code prefix');
+  assert.equal(r.branch_id, ZM); assert.match(r.patient_code, /^ZM-P-\d{4}-000001$/, 'Zamzam has its OWN counter starting at 000001');
   await as(ZREC);
   r = await one(`insert into public.patients(full_name) values ('زمزم بس') returning branch_id, patient_code`);
-  assert.equal(r.branch_id, ZM, 'a Zamzam-only account → Zamzam'); assert.match(r.patient_code, /^ZM-P-/);
+  assert.equal(r.branch_id, ZM, 'a Zamzam-only account → Zamzam'); assert.match(r.patient_code, /^ZM-P-\d{4}-000002$/, 'Zamzam counter continues');
+  // Sono's sequence is never consumed by a Zamzam patient: two Sono codes around the Zamzam inserts are consecutive
+  await as(REC);
+  const seqOf = c => Number(c.slice(-6));
+  const s1 = (await one(`insert into public.patients(full_name) values ('سونو بعد') returning patient_code`)).patient_code;
+  const s0 = (await one(`select patient_code from public.patients where full_name = 'جديد سونو'`)).patient_code;
+  assert.equal(seqOf(s1), seqOf(s0) + 1, 'Sono codes consecutive (' + s0 + ' → ' + s1 + ')');
   await assert.rejects(db.query(`insert into public.patients(full_name, branch_id) values ('x', '${GR}')`), /ليس لديك صلاحية/, 'not a branch they see');
   await as('');
   r = await one(`insert into public.patients(full_name, branch_id) values ('خدمة', '${ZM}') returning branch_id`);
@@ -69,10 +81,13 @@ const SA = U(1), FM = U(2), REC = U(5), ZREC = U(6);
   assert.equal((await one(`select branch_id from public.patients where full_name = 'جديد سونو'`)).branch_id, SONO);
   // second run refused; rollback exact
   await assert.rejects(db.exec(MIG), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
-  await db.exec(`delete from public.patients where full_name in ('جديد سونو','جديد زمزم','زمزم بس','خدمة')`);
+  await db.exec(`delete from public.patients where full_name in ('جديد سونو','جديد زمزم','زمزم بس','خدمة','سونو بعد')`);
   await db.exec(RB);
+  assert.match((await one(`insert into public.patients(full_name) values ('بعد التراجع') returning patient_code`)).patient_code, /^P-\d{4}-\d{6}$/, 'rollback brings the code default back');
+  await db.exec(`delete from public.patients where full_name = 'بعد التراجع'`);
   assert.deepEqual(await one(sig), before, 'rollback leaves the archive as it was');
   assert.equal((await one(`select count(*)::int n from information_schema.columns where table_name = 'patients' and column_name = 'branch_id'`)).n, 0);
   assert.equal((await one(`select count(*)::int n from pg_proc where proname = 'patients_branch_stamp'`)).n, 0);
+  assert.equal((await one(`select count(*)::int n from pg_class where relname = 'patients_branch_saved'`)).n, 0);
   console.log('patients-branch-sql: OK');
 })().catch(e => { console.error(e); process.exit(1); });
