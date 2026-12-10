@@ -6998,6 +6998,48 @@
       "reviewed": true
     },
     {
+      "title": "سبب القرار",
+      "labels": [
+        "سبب القرار"
+      ],
+      "text": "اكتب نتيجة ما راجعته ولماذا اعتمدت أو رفضت، مع الإشارة للمستند أو الفرق والإجراء التالي. المراجعة تحتاج حسابًا مستقلًا إذا اشترط المسار ذلك.",
+      "article": "requests",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة حالة الدكتور (%)",
+      "labels": [
+        "نسبة حالة الدكتور (%)"
+      ],
+      "text": "النسبة اللي الدكتور ياخدها من حالاته هو (مثلاً 70% بدل 60%). بتتطبق على حالات الدكتور نفسه بس على العقد ده، من اليوم اللي تختاره، بعد اعتماد المدير المالي.",
+      "article": "own-case-rate-retro",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يتطبق من يوم",
+      "labels": [
+        "يتطبق من يوم"
+      ],
+      "text": "أول يوم الحالات بتتحسب فيه بالنسبة الجديدة. أقدم يوم مسموح هو أول الشهر الحالي، ومش بعد النهارده. الحالات اللي اتنفذت قبله بتفضل زي ما هي.",
+      "article": "own-case-rate-retro",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "عقد الطبيب لهذه الفاتورة",
       "labels": [
         "عقد الطبيب لهذه الفاتورة"
@@ -27704,9 +27746,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2453,
-    "labels": 1805,
+    "definitions": 2458,
+    "labels": 1807,
     "files": 219,
-    "groups": 1902
+    "groups": 1905
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

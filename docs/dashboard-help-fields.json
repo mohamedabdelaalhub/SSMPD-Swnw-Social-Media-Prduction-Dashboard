@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2453,
-    "labels": 1805,
+    "definitions": 2458,
+    "labels": 1807,
     "files": 219,
-    "groups": 1902
+    "groups": 1905
   },
   "fields": [
     {
@@ -6084,6 +6084,56 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "01797bdcd381d3f49ad886634bda28dafe94aa2b129ad59fe7a1aeb196f21e49"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "القرار",
+      "name": "approval",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "e94fbc6b4acbcb93cd4550a5c0f411b3026a6856a94bfdc920222df26211079d"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "سبب القرار",
+      "name": "note",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "نسبة حالة الدكتور (%)",
+      "name": "rate",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "own-case-rate-retro",
+      "text_sha256": "cd7edd10f612d7d4e838512572ae9b62d2c9d37af61f0c1530bd6c8c1aaa43d5"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "يتطبق من يوم",
+      "name": "effective_from",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "own-case-rate-retro",
+      "text_sha256": "2824be411d3e64751c78f5907a65cbf3fea0bbaf7923816993828a7abaa73b81"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "سبب الطلب",
+      "name": "reason",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "finance-doctors.js",
