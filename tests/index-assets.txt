@@ -10,6 +10,7 @@ assets/css/attendance-hub.css
 assets/css/back-nav.css
 assets/css/booking-actions.css
 assets/css/booking-cash-view.css
+assets/css/branch-zamzam.css
 assets/css/business-intelligence-strategy.css
 assets/css/business-intelligence.css
 assets/css/child-assessment-forms.css
@@ -162,6 +163,7 @@ assets/js/app.js
 assets/js/approvals-banner.js
 assets/js/auth.js
 assets/js/back-nav.js
+assets/js/branch-scope.js
 assets/js/branch-selector.js
 assets/js/claude-controls.js
 assets/js/content/ai-clips.js
