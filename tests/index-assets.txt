@@ -452,6 +452,7 @@ assets/js/reception/reception-patient-documents.js
 assets/js/reception/reception-patient-extras.js
 assets/js/reception/reception-patient-search.js
 assets/js/reception/reception-payer-kind.js
+assets/js/reception/reception-qty-cap.js
 assets/js/reception/reception-referrer.js
 assets/js/reception/reception-refund-settlement.js
 assets/js/reception/reception-reminders.js
@@ -495,6 +496,7 @@ assets/js/tips-coach.js
 assets/js/toast.js
 assets/js/today/daily-clinics.js
 assets/js/today/ops-panels.js
+assets/js/today/today-booking-details.js
 assets/js/today/today-review-details.js
 assets/js/today/today-review-inbox.js
 assets/js/turnstile-gate.js
