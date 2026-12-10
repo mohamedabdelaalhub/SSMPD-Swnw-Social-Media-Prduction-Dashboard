@@ -1,5 +1,5 @@
 // ci:fast
-// 20261210170000 «فصل الفروع في الحسابات — PR C» (PGlite) on the LIVE bodies of the 7 functions it patches (read 2026-12-10 through the
+// 20261210430000 «فصل الفروع في الحسابات — PR C» (PGlite) on the LIVE bodies of the 7 functions it patches (read 2026-12-10 through the
 // mailbox; the snapshot = its live body + PR A's exact anchor, i.e. what it is once PR A is applied), tests/fixtures/finance-branch-scope-c-functions-live.sql,
 // with the PR A helpers taken verbatim from its migration. Owner 2026-12-10 «عايز فصل تام بين الفروع …» / «عايز الفصل يبقي آمن تماما».
 //   1) a person who sees Sono (Sono accountant, FM, SA «all», SA on Sono) and cron: tax month, insurance month, month-end platforms,
@@ -10,7 +10,7 @@
 //   3) refused without PR A / B, second run refused, exact rollback, live body verbatim.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
-const MIG = R('supabase/migrations/20261210170000_finance_branch_scope_c.sql'), RB = R('supabase/rollbacks/20261210170000_finance_branch_scope_c.rollback.sql');
+const MIG = R('supabase/migrations/20261210430000_finance_branch_scope_c.sql'), RB = R('supabase/rollbacks/20261210430000_finance_branch_scope_c.rollback.sql');
 const MIG_A = R('supabase/migrations/20261210150000_finance_branch_scope_a.sql');
 const HELPERS = MIG_A.slice(MIG_A.indexOf('create function clinic_finance.visible_branches()'), MIG_A.indexOf('revoke all on function clinic_finance.visible_branches()'));
 const LIVE = R('tests/finance-branch-scope-c-live-rollback.sql');

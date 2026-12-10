@@ -1,4 +1,4 @@
--- Rollback for 20261210170000_finance_branch_scope_c.sql: the 7 patched functions get back the EXACT bodies they had (saved in
+-- Rollback for 20261210430000_finance_branch_scope_c.sql: the 7 patched functions get back the EXACT bodies they had (saved in
 -- clinic_finance.branch_scope_c_saved_defs — the snapshot gets back its PR A body), then the 2 helpers are dropped.
 -- Run it BEFORE the PR B and PR A rollbacks.
 begin;

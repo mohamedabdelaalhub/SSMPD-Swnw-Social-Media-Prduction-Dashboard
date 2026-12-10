@@ -1,4 +1,4 @@
--- Live dry-run for 20261210170000_finance_branch_scope_c.sql (finance branch separation, PR C — payroll, suppliers, bank, claims,
+-- Live dry-run for 20261210430000_finance_branch_scope_c.sql (finance branch separation, PR C — payroll, suppliers, bank, claims,
 -- month-end, expenses claims, tax / insurance months; owner 2026-12-10 «عايز فصل تام بين الفروع …» / «عايز الفصل يبقي آمن تماما»).
 -- Needs PR A + PR B live. ONE transaction ending in ROLLBACK, run as postgres. The migration body is copied verbatim between the
 -- markers (tests/finance-branch-scope-c-sql.cjs checks it).

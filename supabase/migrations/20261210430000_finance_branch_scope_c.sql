@@ -25,7 +25,7 @@
 -- Not here: payroll / tax / insurance per branch for Zamzam's own staff (needs an employee → branch link; HR), doctor balances
 -- (claude/doctor-balance-per-branch), reception visits (Reception chat), insurance_workspace (contracts / price lists: company master
 -- data, no patient or money row).
--- Rollback: supabase/rollbacks/20261210170000_finance_branch_scope_c.rollback.sql — live dry-run: tests/finance-branch-scope-c-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261210430000_finance_branch_scope_c.rollback.sql — live dry-run: tests/finance-branch-scope-c-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

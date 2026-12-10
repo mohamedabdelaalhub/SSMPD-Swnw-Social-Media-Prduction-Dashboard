@@ -1,8 +1,8 @@
-# Finance branch scoping — PR C (migration `20261210170000_finance_branch_scope_c`)
+# Finance branch scoping — PR C (migration `20261210430000_finance_branch_scope_c`)
 
 Same owner orders as PR A and PR B. Read paths only. It needs PR A and PR B; the migration refuses to run otherwise.
 
-Rollback: `supabase/rollbacks/20261210170000_finance_branch_scope_c.rollback.sql` restores 7 exact bodies, including the PR A snapshot body. Run it before the B and A rollbacks.
+Rollback: `supabase/rollbacks/20261210430000_finance_branch_scope_c.rollback.sql` restores 7 exact bodies, including the PR A snapshot body. Run it before the B and A rollbacks.
 
 ## The rule
 These reads carry money or people with no branch of their own: payroll, employees, suppliers, bank, claim tracking, month-end parties, the partner's expenses file, and the tax / social insurance months. Today all of that is Sono's, and by PR A's rule a row with no branch counts as Sono.
