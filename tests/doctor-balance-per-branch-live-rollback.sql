@@ -603,8 +603,10 @@ begin
   end if;
   select xs.id into zshift from clinic_finance.shifts xs where xs.register_id = zreg order by xs.opened_at desc limit 1;
   if zshift is null then
-    for r in select xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role in ('financial_manager', 'super_admin')
-              order by (xa.role = 'financial_manager') desc, xa.created_at, xa.id loop
+    -- a treasury custodian (FM / owner / GM) with no open shift of their own (one open shift per person)
+    for r in select xa.id, xa.user_id from public.admins xa where xa.active and xa.user_id is not null and xa.role in ('financial_manager', 'super_admin', 'general_manager')
+                and not exists (select 1 from clinic_finance.shifts xo where xo.cashier_id = xa.id and xo.status = 'open')
+              order by (xa.role = 'financial_manager') desc, (xa.role = 'super_admin') desc, xa.created_at, xa.id loop
       begin
         perform pg_temp.dbpb_as(r.user_id);
         insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, note) values (zreg, r.id, gen_random_uuid(), 0, 'اختبار رصيد الطبيب لكل فرع') returning id into zshift;
