@@ -18,8 +18,13 @@
 
   function dialog(title, html) {
     var box = d.createElement('div'); box.className = 'modal-backdrop fc-modal cc-modal';
-    box.innerHTML = '<section class="modal" role="dialog" aria-modal="true" dir="rtl"><div class="modal-head"><h3>' + esc(title) + '</h3></div><div class="cc-body">' + html + '</div></section>';
-    d.body.appendChild(box); var first = box.querySelector('button'); if (first && first.focus) first.focus(); return box;
+    box.innerHTML = '<section class="modal" role="dialog" aria-modal="true" dir="rtl"><div class="modal-head"><h3>' + esc(title) + '</h3><button type="button" class="modal-close" aria-label="إغلاق" data-cc-x>×</button></div><div class="cc-body">' + html + '</div></section>';
+    /* ✕ (owner rule 10, 2026-12-10 shift-guide gaps): closes exactly like the window's own back button («رجوع أعدّل» / «أعدّ تاني» /
+       «هعدّ تاني») — back to the count form, nothing is sent. Esc does the same. */
+    function back() { var b = box.querySelector('[data-cc-back],[data-cc-recount]'); if (b) b.click(); }
+    box.querySelector('[data-cc-x]').onclick = back;
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); back(); } });
+    d.body.appendChild(box); var first = box.querySelector('.cc-body button'); if (first && first.focus) first.focus(); return box;
   }
   function review(counts) {
     return new Promise(function (resolve) {

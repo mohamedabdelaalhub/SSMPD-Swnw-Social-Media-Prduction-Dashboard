@@ -78,7 +78,8 @@ function world(me) {
     shifts: shifts.filter(s => me.review || mine(s)), active_shifts: shifts.filter(s => s.status === 'open' && (me.review || mine(s))),
     treasury_transfers: transfers.filter(t => me.review || t.created_by === me.id), cash_cases: me.review ? cash_cases : [],
     invoices: [], payments: [], requests: [], trial: [], entries: [], audit: [], disbursements: [], finance_accounts: [
-      { code: '1111', name: 'الخزينة الرئيسية', kind: 'asset', is_system: true }, { code: '1112', name: 'خزنة الاستقبال 1', kind: 'asset' }, { code: '1113', name: 'خزنة الاستقبال 2', kind: 'asset' }, { code: '1114', name: 'الخزينة الوسيطة', kind: 'asset' }, { code: '1116', name: 'الخزينة الرئيسية — زمزم', kind: 'asset' }],
+      { code: '1111', name: 'الخزينة الرئيسية', kind: 'asset', is_system: true }, { code: '1112', name: 'خزنة الاستقبال 1', kind: 'asset' }, { code: '1113', name: 'خزنة الاستقبال 2', kind: 'asset' }, { code: '1114', name: 'الخزينة الوسيطة', kind: 'asset' }, { code: '1116', name: 'الخزينة الرئيسية — زمزم', kind: 'asset' },
+      { code: '4110', name: 'إيراد الخدمات', kind: 'income' }, { code: '5216', name: 'تحاليل خارجية', kind: 'expense' }],
     doctor_contracts: [], suppliers: [], employment_contracts: [], employee_balances: [], business_requests: []
   };
   const booking = Object.assign({}, snap, { advance_data: { can_create: true, can_review: !!me.review, shifts: shifts.filter(s => mine(s) && s.status === 'open'), registers: registers.filter(r => r.assigned_to === me.id), advances: [], bookings: [], refunds: [], messages: [] } });
@@ -337,7 +338,11 @@ const REP = { branches: [{ id: SONO, name_ar: BRANCHES[0].name_ar, kind: 'branch
   accounts: [], treasuries: [{ id: 't1', name: 'الخزينة الرئيسية — زمزم', branch_id: ZM, treasury_kind: 'main' }, { id: 't2', name: 'الخزينة الرئيسية', branch_id: SONO, treasury_kind: 'main' }],
   company: { income: 206000, expense: 144540, interbranch_total: 0 } };
 async function branches(browser) {
-  let page = await openApp(browser, ME.fm, { fake: finFake({ clinic_finance_branch_report: REP }) });
+  // «الحساب الجاري بين الفروع» (interbranch-moves.js → public.clinic_finance_interbranch 'list'): one pending move by someone else
+  const IB = { __by_action: true, list: { balances: [], moves: [
+    { id: 'm1', from_branch: SONO, to_branch: ZM, amount: 1200, from_account: '4110', to_account: '5216', reason: 'تحاليل مرضى زمزم في معمل سونو', evidence: 'IB-1', status: 'pending', requested_by: 'acc2', requested_at: ago(2) },
+    { id: 'm0', from_branch: ZM, to_branch: SONO, amount: 450, from_account: '4110', to_account: '5216', reason: 'أشعة مرضى سونو في زمزم', evidence: 'IB-0', status: 'approved', requested_by: 'acc2', requested_at: ago(30), review_note: 'تمام' }] } };
+  let page = await openApp(browser, ME.fm, { fake: finFake({ clinic_finance_branch_report: REP, clinic_finance_interbranch: IB }) });
   await pendingTransfer(page); await accounting(page); await go(page, 'shifts');
   await page.waitForSelector('#br-top [data-br-top]', { timeout: 8000 });
   await page.click('#br-top [data-br-top]'); await page.waitForSelector('.br-menu');
@@ -345,6 +350,9 @@ async function branches(browser) {
   await page.click('[data-br-menu-x]');
   await page.evaluate(() => { const b = document.querySelector('[data-br-report]'); if (b) b.click(); }); await page.waitForSelector('.br-md', { timeout: 8000 });
   await shot(page, 'br-report', [{ sel: '.br-md table', n: 1, pad: 2 }], async () => { await page.evaluate(() => { const t = document.querySelector('.br-md table'); if (t) t.scrollIntoView({ block: 'center' }); }); });
+  await page.evaluate(() => document.querySelectorAll('.br-ov').forEach(x => x.remove()));
+  await page.waitForSelector('[data-ib-new]', { timeout: 8000 });
+  await shot(page, 'ib-box', [{ sel: '[data-ib-new]', n: 1 }, { sel: '[data-ib-review]', n: 2 }], async () => { await topOf(page, '[data-ib-slot]', 200); });
   await page.close();
   page = await openApp(browser, ME.gm, { fake: finFake() });
   await accounting(page); await go(page, 'shifts'); await page.waitForSelector('#br-top [data-br-top-lock]', { timeout: 8000 });
