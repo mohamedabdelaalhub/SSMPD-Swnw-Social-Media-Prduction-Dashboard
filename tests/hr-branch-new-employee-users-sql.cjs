@@ -9,6 +9,8 @@
 //     inactive or unknown branch / an existing file (payload id) → refused and NOTHING created; a Zamzam HR manager «new» login → person
 //     Zamzam (no move needed) + admin_branches = Zamzam; the same request again → nothing twice; owner «new» into Sono → no
 //     admin_branches; linking an EXISTING login into Zamzam → the person moves, the login is NOT re-scoped;
+//   - every «إنشاء مستخدم» (plain hr_save_employee too, new or existing file) → the new login gets admin_branches + active branch = the
+//     employee's branch when it is not the default; a Sono employee's login unchanged; an old login never re-scoped by a job row;
 //   - admin_users_branches: super_admin only; per login: admin_branches else the default, explicit flag, sees_all, the HR-file branch;
 //   - rollback drops the 3 functions, nothing else; the live dry-run carries the exact migration + rollback bodies.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
@@ -20,7 +22,8 @@ const body = (s, a, b) => s.slice(s.indexOf(a) + a.length, s.indexOf(b)).trim();
 assert.equal(body(LIVE, '-- >>> body >>>\n', '\n-- <<< body <<<'), MIG.slice(MIG.indexOf('begin;\n') + 7, MIG.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact migration body');
 assert.equal(body(LIVE, '-- >>> rollback >>>\n', '\n-- <<< rollback <<<'), RB.slice(RB.indexOf('begin;\n') + 7, RB.lastIndexOf('\ncommit;')).trim(), 'live dry-run carries the exact rollback body');
 assert.match(LIVE.trim(), /rollback;$/);
-assert(!/create or replace|alter table|drop (table|trigger)|create trigger|update public\.|update clinic_people\./i.test(MIG.replace(/--.*$/gm, '')), 'only new functions (+ one guarded insert)');
+{ const m = MIG.replace(/--.*$/gm, ''); assert(!/create or replace|alter table|drop (table|trigger)|update public\.|update clinic_people\./i.test(m), 'only new functions + one trigger');
+  assert.deepEqual(m.match(/create trigger \w+/gi), ['create trigger hr_account_jobs_branch'], 'the only trigger'); }
 const U = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002', GR = 'b0000000-0000-4000-8000-000000000003', OFF = U(99);
 const SA = U(1), FM = U(2), GM = U(3), HR = U(4), ZHR = U(5), EMP = U(8), P2 = U(22);
@@ -32,7 +35,7 @@ const SA = U(1), FM = U(2), GM = U(3), HR = U(4), ZHR = U(5), EMP = U(8), P2 = U
   const call = async (who, q) => { await as(who); try { return (await one(q)).v; } catch (e) { return 'ERR ' + e.message; } };
   const errx = async q => { try { await db.exec(q); return 'OK'; } catch (e) { await db.exec('rollback').catch(() => {}); return 'ERR ' + e.message; } };
   await db.exec(`create role authenticated; create role anon; create schema clinic_finance; create schema clinic_people;
-    create table public.admins(id uuid primary key, role text, name text, active boolean default true, has_hr_access boolean default false, created_at timestamptz not null default now());
+    create table public.admins(id uuid primary key, role text, name text, active boolean default true, has_hr_access boolean default false, created_at timestamptz not null default now(), user_id uuid);
     insert into public.admins(id, role, name, active, has_hr_access, created_at) values ('${SA}','super_admin','مالك',true,false,'2026-01-01'),('${FM}','financial_manager','مدير مالي',true,false,'2026-01-01'),
       ('${GM}','general_manager','مدير عام',true,false,'2026-01-01'),('${HR}','hr','مدير موارد سونو',true,true,'2026-01-01'),('${ZHR}','hr','مدير موارد زمزم',true,true,'2026-01-01'),
       ('${EMP}','reception','موظف',true,false,'2026-01-01');
@@ -48,7 +51,7 @@ const SA = U(1), FM = U(2), GM = U(3), HR = U(4), ZHR = U(5), EMP = U(8), P2 = U
     create function public.default_branch_id() returns uuid language sql stable as $$ select '${SONO}'::uuid $$;
     create function public.sees_all_branches() returns boolean language sql stable as $$ select public.my_admin_id() is not null and (public.has_role('super_admin') or public.has_role('financial_manager')) $$;
     create table public.admin_branches(admin_id uuid, branch_id uuid, primary key (admin_id, branch_id)); insert into public.admin_branches values ('${ZHR}','${ZM}');
-    create table public.admin_active_branch(admin_id uuid primary key, branch_id uuid);
+    create table public.admin_active_branch(admin_id uuid primary key, branch_id uuid, updated_at timestamptz not null default now());
     create function public.my_branch_ids() returns uuid[] language sql stable as $$
       select case when public.my_admin_id() is null then '{}'::uuid[] when public.sees_all_branches() then (select array_agg(id order by sort) from clinic_finance.branch_list where active)
         else coalesce((select array_agg(branch_id) from public.admin_branches where admin_id = public.my_admin_id()), array[public.default_branch_id()]) end $$;
@@ -117,6 +120,7 @@ const SA = U(1), FM = U(2), GM = U(3), HR = U(4), ZHR = U(5), EMP = U(8), P2 = U
   assert.equal(await logs(), 1, 'stamped in Zamzam already → no move');
   const newAdmin = (await one(`select admin_id from clinic_people.people where full_name = 'جديد زمزم بحساب'`)).admin_id;
   assert.deepEqual((await db.query(`select branch_id from public.admin_branches where admin_id = '${newAdmin}'`)).rows.map(x => x.branch_id), [ZM], 'the new login works in Zamzam');
+  assert.equal((await one(`select branch_id from public.admin_active_branch where admin_id = '${newAdmin}'`)).branch_id, ZM, 'and starts on Zamzam');
   const counts = async () => [await people(), await logs(), await n('select count(*)::int n from public.admins'), await n('select count(*)::int n from public.admin_branches')];
   const c1 = await counts(); r = await save(ZHR, 'جديد زمزم بحساب', 'new', ZM, {}, REQ); assert.deepEqual(await counts(), c1, 'same request → nothing twice');
   r = await save(SA, 'مالك جديد زمزم بحساب', 'new', ZM); assert.equal(await br('مالك جديد زمزم بحساب'), ZM); assert.equal(await logs(), 2);
@@ -128,6 +132,22 @@ const SA = U(1), FM = U(2), GM = U(3), HR = U(4), ZHR = U(5), EMP = U(8), P2 = U
   await db.exec(`insert into public.admins(id, role, name, created_at) values ('${U(9)}','reception','حساب قديم','2026-01-01')`);
   r = await save(SA, 'ربط حساب قديم', 'existing', ZM, { admin_id: U(9) }); assert.equal(await br('ربط حساب قديم'), ZM);
   assert.equal(await n(`select count(*)::int n from public.admin_branches where admin_id = '${U(9)}'`), 0, 'an existing login is never re-scoped here');
+  // 2b) the plain «إنشاء مستخدم» of the HR file (hr_save_employee itself, no picker) follows the person's branch — every path
+  const loginOf = async name => (await one(`select admin_id from clinic_people.people where full_name = '${name}'`)).admin_id;
+  const scope = async a => (await db.query(`select branch_id from public.admin_branches where admin_id = '${a}'`)).rows.map(x => x.branch_id);
+  await as(ZHR); await db.query(`select public.hr_save_employee('{"full_name":"زمزم من غير اختيار"}'::jsonb, 'new', 'reception', gen_random_uuid())`);
+  assert.equal(await br('زمزم من غير اختيار'), ZM); assert.deepEqual(await scope(await loginOf('زمزم من غير اختيار')), [ZM], 'old path, Zamzam HR → Zamzam login');
+  await as(HR); await db.query(`select public.hr_save_employee('{"full_name":"سونو من غير اختيار"}'::jsonb, 'new', 'reception', gen_random_uuid())`);
+  assert.deepEqual(await scope(await loginOf('سونو من غير اختيار')), [], 'Sono employee → login unchanged (default rule)');
+  assert.equal(await n(`select count(*)::int n from public.admin_active_branch where admin_id = '${await loginOf('سونو من غير اختيار')}'`), 0);
+  // an EXISTING Zamzam file gets its login later (edit, «إنشاء مستخدم») → Zamzam
+  await as(SA); await db.query(`select public.hr_save_employee_in_branch('{"full_name":"ملف زمزم قديم"}'::jsonb, 'none', null, gen_random_uuid(), '${ZM}')`);
+  const oldId = (await one(`select id from clinic_people.people where full_name = 'ملف زمزم قديم'`)).id;
+  await as(ZHR); await db.query(`select public.hr_save_employee('{"id":"${oldId}","full_name":"ملف زمزم قديم"}'::jsonb, 'new', 'reception', gen_random_uuid())`);
+  assert.deepEqual(await scope(await loginOf('ملف زمزم قديم')), [ZM], 'existing Zamzam file + new login → Zamzam');
+  // an existing login is never re-scoped by a job row (not created in this transaction)
+  await db.exec(`insert into public.admins(id, role, name, created_at) values ('${U(10)}','reception','قديم','2026-01-01'); insert into public.hr_account_jobs values ('${U(600)}', (select id from clinic_people.people where full_name = 'مالك لزمزم'), '${U(10)}')`);
+  assert.deepEqual(await scope(U(10)), [], 'old login untouched');
   // 3) the users screen
   await db.exec(`insert into public.admin_extra_roles values ('${GM}','financial_manager')`);
   r = await call(SA, 'select public.admin_users_branches() v');
@@ -141,9 +161,9 @@ const SA = U(1), FM = U(2), GM = U(3), HR = U(4), ZHR = U(5), EMP = U(8), P2 = U
   assert.match(await call(null, 'select public.admin_users_branches() v'), /سجل الدخول/);
   // rollback
   await as(null); await db.exec(RB);
-  for (const f of ['public.hr_new_employee_branches()', 'public.hr_save_employee_in_branch(jsonb,text,text,uuid,uuid)', 'public.admin_users_branches()'])
+  for (const f of ['public.hr_new_employee_branches()', 'public.hr_save_employee_in_branch(jsonb,text,text,uuid,uuid)', 'public.admin_users_branches()', 'clinic_people.login_follow_branch(uuid,uuid)', 'clinic_people.hr_account_jobs_branch()'])
     assert.equal((await one(`select to_regprocedure('${f}') f`)).f, null, 'dropped ' + f);
   assert.notEqual((await one(`select to_regprocedure('public.hr_set_employee_branch(uuid,uuid,text)') f`)).f, null, 'H1 untouched');
   assert.match(await errx(RB), /الملف ده مش متطبق/);
-  console.log('PASS hr branch new employee + users: picker list per role (owner all, scoped HR theirs, GM none); create in branch = hr_save_employee + audited H1 move (none when stamped / default); refused → nothing created; a new login in a non-default branch gets admin_branches, retries idempotent, existing logins untouched; admin_users_branches super_admin only (branches / explicit / sees_all / HR-file branch); rollback drops only the 3 functions.');
+  console.log('PASS hr branch new employee + users: picker list per role (owner all, scoped HR theirs, GM none); create in branch = hr_save_employee + audited H1 move (none when stamped / default); refused → nothing created; a new login in a non-default branch gets admin_branches, retries idempotent, existing logins untouched; admin_users_branches super_admin only (branches / explicit / sees_all / HR-file branch); every new login follows the employee branch (Sono unchanged, old logins untouched); rollback drops only what it added.');
 })().catch(e => { console.error(e); process.exit(1); });

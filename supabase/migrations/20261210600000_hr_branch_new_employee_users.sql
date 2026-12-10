@@ -1,6 +1,7 @@
 -- HR branch — H1 follow-up (owner 2026-12-10, relayed by main chat 8): «وعند تسجيل موظف جديد نحط اوبشن الفروع بحيث اختار الفرع اللي
 -- هيبقي تابع ليه الموظف، وكمان عايز تصنيف الفروع في المستخدمين بحيث يبقي كل فرع ليه زرار جواه الموظفين».
--- Three NEW read / write functions on top of 20261210520000 (H1). NO existing function body, table, trigger or grant changes.
+-- + (same day) «فيه اوبشن في الموارد البشرية انه عند تسجيل عقد موظف جديد يعمل اوبشن اسم مستخدم جديد للموظف محتاجين نتأكد انه هيعمل مستخدم
+-- حسب الفرع». NEW functions + ONE new trigger on public.hr_account_jobs; NO existing function body, table column or grant changes.
 --   1) public.hr_new_employee_branches() — read for the new-employee form: can_pick (= clinic_people.branch_mover(): owners, FM, an active
 --      HR manager with has_hr_access), the branches the caller may pick (all for owners / FM, else theirs) and the default = the caller's
 --      current branch (public.write_branch_id(), else their first branch). Anyone else who manages HR gets can_pick = false (form unchanged).
@@ -8,13 +9,16 @@
 --      transaction: p_branch null → exactly public.hr_save_employee(...) (byte-identical path); else create-only (no payload id), picker
 --      rights + the branch must be active and visible to the caller → public.hr_save_employee(...) → if the person's stamped branch differs,
 --      public.hr_set_employee_branch(person, branch, 'فرع الموظف عند تسجيله') (H1's audited move: people_branch_log row, same checks).
---      A brand-new login created by this SAME call (account mode «new», admins.created_at = now()) with no admin_branches row yet, in a
---      branch other than the default, gets admin_branches = that branch — so the new Zamzam employee sees Zamzam, not Sono. An existing
---      login is never re-scoped here (that stays with the owners in «المستخدمون والصلاحيات»). A retried request (same p_request_id) changes
---      nothing twice.
+--      After the move, the login made by this same call follows the branch (4). A retried request (same p_request_id) changes nothing twice.
 --   3) public.admin_users_branches() — read for «المستخدمون والصلاحيات» (super_admin only, like the screen): the finance branches and, per
 --      login, the branches it works in (admin_branches, else the default branch — exactly public.my_branch_ids()' rule), whether it sees
 --      every branch (super_admin / financial_manager, main or extra role) and the branch of its HR file (people.branch_id) if any.
+--   4) a NEW login made for an employee follows the employee's branch, on EVERY path that makes one: «إنشاء مستخدم وإرسال دعوة تلقائيًا»
+--      in the HR file (public.hr_save_employee mode «new» → public.hr_account_jobs row; the edge function hr-staff-account only sends the
+--      invite later and is NOT changed). AFTER INSERT trigger hr_account_jobs_branch → clinic_people.login_follow_branch(admin, person's
+--      branch): when that branch is not the default one, the login has no admin_branches yet, and it was created in THIS transaction
+--      (admins.created_at = now(), no auth user yet) → admin_branches = {branch} + admin_active_branch = branch. A Sono employee's login is
+--      left exactly as before (no row = the default branch). An existing login is never re-scoped here (that stays with the owners).
 -- Rollback: supabase/rollbacks/20261210600000_hr_branch_new_employee_users.rollback.sql
 -- Live dry-run: tests/hr-branch-new-employee-users-live-rollback.sql
 begin;
@@ -23,11 +27,36 @@ set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.hr_save_employee_in_branch(jsonb,text,text,uuid,uuid)') is not null
      or to_regprocedure('public.hr_new_employee_branches()') is not null or to_regprocedure('public.admin_users_branches()') is not null
+     or to_regprocedure('clinic_people.login_follow_branch(uuid,uuid)') is not null
     then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('public.hr_set_employee_branch(uuid,uuid,text)') is null or to_regprocedure('clinic_people.branch_mover()') is null
      or to_regprocedure('public.hr_save_employee(jsonb,text,text,uuid)') is null or to_regprocedure('public.write_branch_id()') is null
+     or to_regclass('public.hr_account_jobs') is null or to_regclass('public.admin_active_branch') is null
     then raise exception 'طبّق 20261210520000 (فرع الموظف) الأول'; end if;
 end $$;
+
+-- 4) a brand-new login follows its employee's branch (never an existing login, never the default branch)
+create function clinic_people.login_follow_branch(p_admin uuid, p_branch uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if p_admin is null or p_branch is null or p_branch = public.default_branch_id() then return; end if;
+  if not exists (select 1 from clinic_finance.branch_list b where b.id = p_branch and b.active) then return; end if;
+  if exists (select 1 from public.admin_branches ab where ab.admin_id = p_admin) then return; end if;
+  if not exists (select 1 from public.admins a where a.id = p_admin and a.created_at = now() and a.user_id is null) then return; end if;
+  insert into public.admin_branches(admin_id, branch_id) values (p_admin, p_branch);
+  insert into public.admin_active_branch(admin_id, branch_id) values (p_admin, p_branch)
+    on conflict (admin_id) do update set branch_id = excluded.branch_id, updated_at = now();
+end $$;
+revoke all on function clinic_people.login_follow_branch(uuid, uuid) from public, anon, authenticated;
+
+create function clinic_people.hr_account_jobs_branch() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform clinic_people.login_follow_branch(new.admin_id, (select p.branch_id from clinic_people.people p where p.id = new.person_id));
+  return new;
+end $$;
+revoke all on function clinic_people.hr_account_jobs_branch() from public, anon, authenticated;
+create trigger hr_account_jobs_branch after insert on public.hr_account_jobs for each row execute function clinic_people.hr_account_jobs_branch();
 
 create function public.hr_new_employee_branches() returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -64,11 +93,7 @@ begin
   select p.branch_id, p.admin_id into cur, aid from clinic_people.people p where p.id = pid;
   if not found then raise exception 'الموظف غير موجود'; end if;
   if cur is distinct from p_branch then perform public.hr_set_employee_branch(pid, p_branch, 'فرع الموظف عند تسجيله'); end if;
-  if p_mode = 'new' and aid is not null and p_branch is distinct from public.default_branch_id()
-     and exists (select 1 from public.admins a where a.id = aid and a.created_at = now())
-     and not exists (select 1 from public.admin_branches ab where ab.admin_id = aid) then
-    insert into public.admin_branches(admin_id, branch_id) values (aid, p_branch);
-  end if;
+  if p_mode = 'new' and aid is not null then perform clinic_people.login_follow_branch(aid, p_branch); end if;
   return r || jsonb_build_object('branch_id', p_branch, 'branch_name', v_name);
 end $$;
 

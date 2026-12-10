@@ -12,8 +12,13 @@
 --   C. the Sono-only HR manager into Zamzam → refused and no person created; the general manager with a branch → refused;
 --   D. owner creates a file WITH a new login («new», role reception) in Zamzam → person Zamzam, the new login's admin_branches = Zamzam,
 --      the hr_account_jobs row exists (pending); the same request id again → no second person / login / log row;
+--      the new login also starts on Zamzam (admin_active_branch);
 --   E. admin_users_branches: owner reads every login (count = admins), the HR manager's branches = [Sono] explicit; HR manager refused;
---   F. the rollback body drops the 3 functions, H1 stays.
+--   G. «إنشاء مستخدم» through the plain hr_save_employee (owner 2026-12-10 «… نتأكد انه هيعمل مستخدم حسب الفرع»): a temp Zamzam person
+--      (created in Zamzam) gets a new login → admin_branches = Zamzam only + active Zamzam; signed in as that login (a throw-away auth user
+--      bound inside the transaction) my_branch_ids() = [Zamzam], can_see_branch(Sono) false; a temp Sono person's new login → no
+--      admin_branches row, signed in: my_branch_ids() = [Sono], can_see_branch(Zamzam) false; Sono unchanged; existing logins untouched;
+--   F. the rollback body drops the 3 functions + the trigger + its 2 helpers, H1 stays.
 begin;
 create temp table fd_res(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table fd_people(label text, admin_id uuid, user_id uuid) on commit drop;
@@ -69,11 +74,36 @@ set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.hr_save_employee_in_branch(jsonb,text,text,uuid,uuid)') is not null
      or to_regprocedure('public.hr_new_employee_branches()') is not null or to_regprocedure('public.admin_users_branches()') is not null
+     or to_regprocedure('clinic_people.login_follow_branch(uuid,uuid)') is not null
     then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('public.hr_set_employee_branch(uuid,uuid,text)') is null or to_regprocedure('clinic_people.branch_mover()') is null
      or to_regprocedure('public.hr_save_employee(jsonb,text,text,uuid)') is null or to_regprocedure('public.write_branch_id()') is null
+     or to_regclass('public.hr_account_jobs') is null or to_regclass('public.admin_active_branch') is null
     then raise exception 'طبّق 20261210520000 (فرع الموظف) الأول'; end if;
 end $$;
+
+-- 4) a brand-new login follows its employee's branch (never an existing login, never the default branch)
+create function clinic_people.login_follow_branch(p_admin uuid, p_branch uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if p_admin is null or p_branch is null or p_branch = public.default_branch_id() then return; end if;
+  if not exists (select 1 from clinic_finance.branch_list b where b.id = p_branch and b.active) then return; end if;
+  if exists (select 1 from public.admin_branches ab where ab.admin_id = p_admin) then return; end if;
+  if not exists (select 1 from public.admins a where a.id = p_admin and a.created_at = now() and a.user_id is null) then return; end if;
+  insert into public.admin_branches(admin_id, branch_id) values (p_admin, p_branch);
+  insert into public.admin_active_branch(admin_id, branch_id) values (p_admin, p_branch)
+    on conflict (admin_id) do update set branch_id = excluded.branch_id, updated_at = now();
+end $$;
+revoke all on function clinic_people.login_follow_branch(uuid, uuid) from public, anon, authenticated;
+
+create function clinic_people.hr_account_jobs_branch() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform clinic_people.login_follow_branch(new.admin_id, (select p.branch_id from clinic_people.people p where p.id = new.person_id));
+  return new;
+end $$;
+revoke all on function clinic_people.hr_account_jobs_branch() from public, anon, authenticated;
+create trigger hr_account_jobs_branch after insert on public.hr_account_jobs for each row execute function clinic_people.hr_account_jobs_branch();
 
 create function public.hr_new_employee_branches() returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -110,11 +140,7 @@ begin
   select p.branch_id, p.admin_id into cur, aid from clinic_people.people p where p.id = pid;
   if not found then raise exception 'الموظف غير موجود'; end if;
   if cur is distinct from p_branch then perform public.hr_set_employee_branch(pid, p_branch, 'فرع الموظف عند تسجيله'); end if;
-  if p_mode = 'new' and aid is not null and p_branch is distinct from public.default_branch_id()
-     and exists (select 1 from public.admins a where a.id = aid and a.created_at = now())
-     and not exists (select 1 from public.admin_branches ab where ab.admin_id = aid) then
-    insert into public.admin_branches(admin_id, branch_id) values (aid, p_branch);
-  end if;
+  if p_mode = 'new' and aid is not null then perform clinic_people.login_follow_branch(aid, p_branch); end if;
   return r || jsonb_build_object('branch_id', p_branch, 'branch_name', v_name);
 end $$;
 
@@ -160,29 +186,30 @@ insert into fd_res(step, ok, detail) select 'A anon has no EXECUTE', not has_fun
   and has_function_privilege('authenticated', 'public.hr_save_employee_in_branch(jsonb,text,text,uuid,uuid)', 'execute'), '';
 -- B
 create temp table fd_cnt on commit drop as select (select count(*) from clinic_people.people) p, (select count(*) from clinic_people.people_branch_log) l;
-insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"full_name":"اختبار مؤقت فرع زمزم جديد","status":"needs_setup"}'::jsonb, 'none', null, gen_random_uuid(), 'b0000000-0000-4000-8000-000000000002')$q$);
+insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت فرع زمزم جديد","status":"needs_setup"}'::jsonb, 'none', null, gen_random_uuid(), 'b0000000-0000-4000-8000-000000000002')$q$);
 insert into fd_res(step, ok, detail) select 'B owner → new file on Zamzam + audited', pg_temp.fd_last() not like 'ERR%'
   and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع زمزم جديد') = 'b0000000-0000-4000-8000-000000000002'
   and exists (select 1 from clinic_people.people_branch_log l join clinic_people.people p on p.id = l.person_id where p.full_name = 'اختبار مؤقت فرع زمزم جديد'
               and l.reason = 'فرع الموظف عند تسجيله' and l.changed_by = (select admin_id from fd_people where label = 'sa') and l.from_branch = public.default_branch_id()), pg_temp.fd_last();
-insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"full_name":"اختبار مؤقت فرع سونو جديد","status":"needs_setup"}'::jsonb, 'none', null, gen_random_uuid(), public.default_branch_id())$q$);
+insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت فرع سونو جديد","status":"needs_setup"}'::jsonb, 'none', null, gen_random_uuid(), public.default_branch_id())$q$);
 insert into fd_res(step, ok, detail) select 'B owner → Sono, no log row', pg_temp.fd_last() not like 'ERR%'
   and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت فرع سونو جديد') = public.default_branch_id()
   and (select count(*) from clinic_people.people_branch_log) = (select l from fd_cnt) + 1, pg_temp.fd_last();
 -- C
-insert into fd_r(r) select pg_temp.fd_try('hr', $q$select public.hr_save_employee_in_branch('{"full_name":"اختبار مؤقت فرع ممنوع"}'::jsonb, 'none', null, gen_random_uuid(), 'b0000000-0000-4000-8000-000000000002')$q$);
+insert into fd_r(r) select pg_temp.fd_try('hr', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت فرع ممنوع"}'::jsonb, 'none', null, gen_random_uuid(), 'b0000000-0000-4000-8000-000000000002')$q$);
 insert into fd_res(step, ok, detail) select 'C Sono-only HR manager into Zamzam refused, nothing created', pg_temp.fd_last() like 'ERR 42501%ليس لديك صلاحية على هذا الفرع%'
   and not exists (select 1 from clinic_people.people where full_name = 'اختبار مؤقت فرع ممنوع'), pg_temp.fd_last();
-insert into fd_r(r) select pg_temp.fd_try('gm', $q$select public.hr_save_employee_in_branch('{"full_name":"اختبار مؤقت مدير عام"}'::jsonb, 'none', null, gen_random_uuid(), public.default_branch_id())$q$);
+insert into fd_r(r) select pg_temp.fd_try('gm', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت مدير عام"}'::jsonb, 'none', null, gen_random_uuid(), public.default_branch_id())$q$);
 insert into fd_res(step, ok, detail) select 'C general manager with a branch refused', pg_temp.fd_last() like 'ERR%' and not exists (select 1 from clinic_people.people where full_name = 'اختبار مؤقت مدير عام'), pg_temp.fd_last();
 -- D
-insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"full_name":"اختبار مؤقت حساب زمزم","email":"hr-branch-dryrun@invalid.test","phone":"0100000000"}'::jsonb, 'new', 'reception', '7f000000-0000-4000-8000-0000000000b1', 'b0000000-0000-4000-8000-000000000002')$q$);
-insert into fd_res(step, ok, detail) select 'D new login in Zamzam: person Zamzam, admin_branches Zamzam, job pending', pg_temp.fd_last() not like 'ERR%'
+insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت حساب زمزم","email":"hr-branch-dryrun@invalid.test","phone":"0100000000"}'::jsonb, 'new', 'reception', '7f000000-0000-4000-8000-0000000000b1', 'b0000000-0000-4000-8000-000000000002')$q$);
+insert into fd_res(step, ok, detail) select 'D new login in Zamzam: person Zamzam, admin_branches + active Zamzam, job pending', pg_temp.fd_last() not like 'ERR%'
+  and (select ab.branch_id from public.admin_active_branch ab join public.admins a on a.id = ab.admin_id where lower(a.email) = 'hr-branch-dryrun@invalid.test') = 'b0000000-0000-4000-8000-000000000002'
   and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت حساب زمزم') = 'b0000000-0000-4000-8000-000000000002'
   and (select array_agg(ab.branch_id) from public.admin_branches ab join public.admins a on a.id = ab.admin_id where lower(a.email) = 'hr-branch-dryrun@invalid.test') = array['b0000000-0000-4000-8000-000000000002'::uuid]
   and exists (select 1 from public.hr_account_jobs where id = '7f000000-0000-4000-8000-0000000000b1'), pg_temp.fd_last();
 create temp table fd_cnt2 on commit drop as select (select count(*) from clinic_people.people) p, (select count(*) from clinic_people.people_branch_log) l, (select count(*) from public.admins) a, (select count(*) from public.admin_branches) b;
-insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"full_name":"اختبار مؤقت حساب زمزم","email":"hr-branch-dryrun@invalid.test","phone":"0100000000"}'::jsonb, 'new', 'reception', '7f000000-0000-4000-8000-0000000000b1', 'b0000000-0000-4000-8000-000000000002')$q$);
+insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت حساب زمزم","email":"hr-branch-dryrun@invalid.test","phone":"0100000000"}'::jsonb, 'new', 'reception', '7f000000-0000-4000-8000-0000000000b1', 'b0000000-0000-4000-8000-000000000002')$q$);
 insert into fd_res(step, ok, detail) select 'D same request again → nothing twice', pg_temp.fd_last() not like 'ERR%'
   and (select count(*) from clinic_people.people) = (select p from fd_cnt2) and (select count(*) from clinic_people.people_branch_log) = (select l from fd_cnt2)
   and (select count(*) from public.admins) = (select a from fd_cnt2) and (select count(*) from public.admin_branches) = (select b from fd_cnt2), pg_temp.fd_last();
@@ -194,6 +221,39 @@ insert into fd_res(step, ok, detail) select 'E owner reads every login; HR manag
               and x->'branch_ids' = jsonb_build_array(public.default_branch_id()) and (x->>'explicit')::boolean), left(pg_temp.fd_last(), 300);
 insert into fd_r(r) select pg_temp.fd_try('hr', $q$select public.admin_users_branches()$q$);
 insert into fd_res(step, ok, detail) select 'E HR manager refused', pg_temp.fd_last() like 'ERR 42501%', pg_temp.fd_last();
+-- G
+create temp table fd_ab_before on commit drop as select md5(coalesce(string_agg(admin_id::text || ':' || branch_id::text, '|' order by admin_id, branch_id), '')) m from public.admin_branches
+  where admin_id not in (select a.id from public.admins a where lower(a.email) like 'hr-branch-%@invalid.test');
+insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee_in_branch('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت ملف زمزم للحساب","status":"needs_setup"}'::jsonb, 'none', null, gen_random_uuid(), 'b0000000-0000-4000-8000-000000000002')$q$);
+insert into fd_r(r) select pg_temp.fd_try('sa', format($q$select public.hr_save_employee('{"kind":"employee","department":"اختبار","id":"%s","full_name":"اختبار مؤقت ملف زمزم للحساب","email":"hr-branch-zm2@invalid.test","phone":"0100000001","status":"needs_setup","revision":%s}'::jsonb, 'new', 'reception', '7f000000-0000-4000-8000-0000000000b2')$q$,
+  (select id from clinic_people.people where full_name = 'اختبار مؤقت ملف زمزم للحساب'), (select revision from clinic_people.people where full_name = 'اختبار مؤقت ملف زمزم للحساب')));
+insert into fd_res(step, ok, detail) select 'G Zamzam file + «إنشاء مستخدم» (plain hr_save_employee) → login Zamzam only + active Zamzam', pg_temp.fd_last() not like 'ERR%'
+  and (select array_agg(ab.branch_id) from public.admin_branches ab join public.admins a on a.id = ab.admin_id where lower(a.email) = 'hr-branch-zm2@invalid.test') = array['b0000000-0000-4000-8000-000000000002'::uuid]
+  and (select ab.branch_id from public.admin_active_branch ab join public.admins a on a.id = ab.admin_id where lower(a.email) = 'hr-branch-zm2@invalid.test') = 'b0000000-0000-4000-8000-000000000002', pg_temp.fd_last();
+insert into fd_r(r) select pg_temp.fd_try('sa', $q$select public.hr_save_employee('{"kind":"employee","department":"اختبار","full_name":"اختبار مؤقت ملف سونو للحساب","email":"hr-branch-so2@invalid.test","phone":"0100000002","status":"needs_setup"}'::jsonb, 'new', 'reception', '7f000000-0000-4000-8000-0000000000b3')$q$);
+insert into fd_res(step, ok, detail) select 'G Sono file + new login → no admin_branches / active row (default rule, as before)', pg_temp.fd_last() not like 'ERR%'
+  and (select p.branch_id from clinic_people.people p where p.full_name = 'اختبار مؤقت ملف سونو للحساب') = public.default_branch_id()
+  and not exists (select 1 from public.admin_branches ab join public.admins a on a.id = ab.admin_id where lower(a.email) = 'hr-branch-so2@invalid.test')
+  and not exists (select 1 from public.admin_active_branch ab join public.admins a on a.id = ab.admin_id where lower(a.email) = 'hr-branch-so2@invalid.test'), pg_temp.fd_last();
+-- sign in as the two new logins (throw-away auth users bound inside this transaction)
+do $g$ declare k text; e text; u uuid; begin
+  foreach k in array array['zm2', 'so2'] loop
+    e := 'hr-branch-' || k || '@invalid.test'; u := case k when 'zm2' then '7f000000-0000-4000-8000-0000000000c2'::uuid else '7f000000-0000-4000-8000-0000000000c3'::uuid end;
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', e, now(), now());
+    set local session_replication_role = replica;
+    update public.admins set user_id = u where lower(email) = e;
+    set local session_replication_role = origin;
+    insert into fd_people values (k, (select id from public.admins where lower(email) = e), u);
+  end loop;
+end $g$;
+insert into fd_r(r) select pg_temp.fd_try('zm2', $q$select jsonb_build_object('mine', public.my_branch_ids(), 'sono', public.can_see_branch(public.default_branch_id()), 'zm', public.can_see_branch('b0000000-0000-4000-8000-000000000002'))$q$);
+insert into fd_res(step, ok, detail) select 'G the Zamzam login sees Zamzam only', pg_temp.fd_last()::jsonb->'mine' = '["b0000000-0000-4000-8000-000000000002"]'::jsonb
+  and not (pg_temp.fd_last()::jsonb->>'sono')::boolean and (pg_temp.fd_last()::jsonb->>'zm')::boolean, pg_temp.fd_last();
+insert into fd_r(r) select pg_temp.fd_try('so2', $q$select jsonb_build_object('mine', public.my_branch_ids(), 'sono', public.can_see_branch(public.default_branch_id()), 'zm', public.can_see_branch('b0000000-0000-4000-8000-000000000002'))$q$);
+insert into fd_res(step, ok, detail) select 'G the Sono login sees Sono only (no Zamzam data)', pg_temp.fd_last()::jsonb->'mine' = jsonb_build_array(public.default_branch_id())
+  and (pg_temp.fd_last()::jsonb->>'sono')::boolean and not (pg_temp.fd_last()::jsonb->>'zm')::boolean, pg_temp.fd_last();
+insert into fd_res(step, ok, detail) select 'G every other login''s branches untouched', b.m = (select md5(coalesce(string_agg(admin_id::text || ':' || branch_id::text, '|' order by admin_id, branch_id), '')) from public.admin_branches
+  where admin_id not in (select a.id from public.admins a where lower(a.email) like 'hr-branch-%@invalid.test')), '' from fd_ab_before b;
 -- F
 -- >>> rollback >>>
 set local lock_timeout = '5s';
@@ -203,10 +263,14 @@ end $$;
 drop function public.admin_users_branches();
 drop function public.hr_save_employee_in_branch(jsonb, text, text, uuid, uuid);
 drop function public.hr_new_employee_branches();
+drop trigger hr_account_jobs_branch on public.hr_account_jobs;
+drop function clinic_people.hr_account_jobs_branch();
+drop function clinic_people.login_follow_branch(uuid, uuid);
 notify pgrst, 'reload schema';
 -- <<< rollback <<<
-insert into fd_res(step, ok, detail) select 'F rollback drops the 3 functions, H1 stays',
+insert into fd_res(step, ok, detail) select 'F rollback drops the 3 functions + trigger + helpers, H1 stays',
   to_regprocedure('public.hr_save_employee_in_branch(jsonb,text,text,uuid,uuid)') is null and to_regprocedure('public.hr_new_employee_branches()') is null
+  and to_regprocedure('clinic_people.login_follow_branch(uuid,uuid)') is null and not exists (select 1 from pg_trigger where tgname = 'hr_account_jobs_branch')
   and to_regprocedure('public.admin_users_branches()') is null and to_regprocedure('public.hr_set_employee_branch(uuid,uuid,text)') is not null, '';
 select n, step, ok, left(detail, 200) as detail from fd_res order by n;
 select 'all_ok' as part, bool_and(ok) as all_ok, count(*) as checks from fd_res;
