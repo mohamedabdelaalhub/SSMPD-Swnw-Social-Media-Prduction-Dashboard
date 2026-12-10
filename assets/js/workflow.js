@@ -26,7 +26,9 @@
   // تمييز المحتوى بين الصفحتين — يحدده منشئ المحتوى، ويظهر لكل الأدوار في كل المراحل
   var BRANDS = {
     sono:    { label: "سونو" },
-    dr_dina: { label: "د.دينا" }
+    dr_dina: { label: "د.دينا" },
+    // مستشفى زمزم التخصصي — شبرا الخيمة (المالك 2026-12-10 «إدارة المحتوى عايزين نعمل حسابات زمزم»). مفيش نشر لحد ما صفحتها تتوصل.
+    zamzam:  { label: "زمزم" }
   };
 
   // التخصص/القسم الطبي اللي المادة بتخص — اختياري، لأغراض تصنيف وإحصائيات
@@ -96,7 +98,12 @@
 
   // دروب داون اختيار البراند — بيُستخدم عند إنشاء المحتوى وعند إعادة الاختيار وقت النشر
   function brandSelectHtml(id, selected) {
-    var opts = Object.keys(BRANDS).map(function (k) {
+    // الصفحات المسموحة حسب الفرع المختار فوق (content-branch-scope.js): زمزم ← زمزم بس، سونو ← سونو ود. دينا، كل الفروع ← الكل.
+    // القيمة المحفوظة على المادة بتفضل ظاهرة دايماً حتى لو مش من صفحات الفرع ده.
+    var CB = window.SSMPDContentBranch, allowed = CB && CB.brands ? CB.brands() : null;
+    var keys = Object.keys(BRANDS).filter(function (k) { return !allowed || allowed.indexOf(k) >= 0 || k === selected; });
+    if (keys.length === 1 && !selected) selected = keys[0];
+    var opts = keys.map(function (k) {
       return '<option value="' + k + '"' + (selected === k ? " selected" : "") + '>' + window.SSMPDI18n.textHtml(BRANDS[k].label) + "</option>";
     }).join("");
     return '<select id="' + id + "\"><option value=\"\"> <!--ssmpd-i18n:%E2%80%94%20%D8%A7%D8%AE%D8%AA%D8%B1%20%E2%80%94-->— اختر —</option>" + opts + "</select>";
