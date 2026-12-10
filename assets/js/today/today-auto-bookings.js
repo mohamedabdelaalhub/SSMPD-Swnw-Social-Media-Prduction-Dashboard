@@ -116,6 +116,9 @@
       return '<button type="button" class="' + (x[2] ? 'is-on' : '') + (x[0] === 'cancel' ? ' is-r' : '') + '" data-tab-act="' + x[0] + '" data-id="' + esc(b.id) + '" aria-pressed="' + x[2] + '"' + (dis ? ' disabled title="' + (b.provider_id ? 'تسجيل الوصول لحجوزات النهارده بس' : 'الدكتور مش مربوط بمسا') + '"' : '') + '>' + x[1] + '</button>';
     }).join('') + '</div>';
   }
+  /* owner 2026-12-10 «من أي داهية أقدر أشوف تفاصيله»: «تفاصيل» on every row (today-booking-details.js rowLink) */
+  function det(x) { var D = window.SSMPDTodayBookingDetails; return D && D.rowLink ? '<div class="tds-acts">' + D.rowLink(x) + '</div>' : ''; }
+  function srcLabel(k) { var s = SRC.filter(function (x) { return x[0] === k; })[0]; return s ? s[1] : ''; }
   function mirrorCard(b) {
     var name = b.name_override || b.customer_name || '—', phone = b.phone_override || b.phone || '', e = eff(b), note = masaNote(b), test = looksTest(b);
     var t = String(b.appointment_time || '').slice(0, 5);
@@ -127,10 +130,11 @@
       (Number(b.tries || 0) && b.last_try_at ? '<div class="tds-tries">آخر محاولة اتصال: <span dir="ltr">' + esc(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(b.last_try_at))) + '</span>' + (b.last_try_by ? ' — ' + esc(b.last_try_by) : '') + '</div>' : '') +
       (b.reason && (b.local_status === 'cancelled' || b.local_status === 'no_show') ? '<div class="tds-why">السبب: ' + esc(b.reason) + '</div>' : '') +
       (note ? '<div class="tds-masa" role="note">⚠ ' + esc(note) + '</div>' : '') +
-      (test ? '' : seg(b)) + (acts ? '<div class="tds-acts">' + acts + '</div>' : '') + '</article>';
+      (test ? '' : seg(b)) + (acts ? '<div class="tds-acts">' + acts + '</div>' : '') +
+      det({ customer_booking_id: b.id, workspace: ws(), patient: name, phone: phone, doctor: b.doctor_name, department: b.specialty_name, date: b.appointment_date, time: t, status_label: EFF[e] || e, source: sourceOf(b), source_label: (srcLabel(sourceOf(b)) || '') + ' (ماسا)', reference: b.booking_reference, notes: [note, b.reason ? 'السبب: ' + b.reason : '', Number(b.tries || 0) ? 'محاولات الاتصال: ' + num(b.tries) : ''] }) + '</article>';
   }
   function fallbackCard(b) {
-    return '<article class="tds-bk"><div class="tds-bk-top"><span class="tds-tm" dir="ltr">' + esc(String(b.appointment_time || '').slice(0, 5)) + '</span><span class="tds-stc">' + esc(FB[b.status] || b.status || '') + '</span></div><div class="tds-who"><b>' + esc(b.customer_name || b.patient_name || '—') + '</b><span>' + esc(b.doctor_name || '') + (b.phone ? ' · <bdi dir="ltr">' + esc(b.phone) + '</bdi>' : '') + '</span></div><p class="tds-hint">اتحجز وقت ما مسا كان واقف — إجراءاته من «المواعيد ← الحجوزات الاحتياطية».</p></article>';
+    return '<article class="tds-bk"><div class="tds-bk-top"><span class="tds-tm" dir="ltr">' + esc(String(b.appointment_time || '').slice(0, 5)) + '</span><span class="tds-stc">' + esc(FB[b.status] || b.status || '') + '</span></div><div class="tds-who"><b>' + esc(b.customer_name || b.patient_name || '—') + '</b><span>' + esc(b.doctor_name || '') + (b.phone ? ' · <bdi dir="ltr">' + esc(b.phone) + '</bdi>' : '') + '</span></div><p class="tds-hint">اتحجز وقت ما مسا كان واقف — إجراءاته من «المواعيد ← الحجوزات الاحتياطية».</p>' + det({ workspace: ws(), patient: b.customer_name || b.patient_name, phone: b.phone, doctor: b.doctor_name, department: b.department, service: b.needed_service, date: b.appointment_date, time: String(b.appointment_time || '').slice(0, 5), status_label: FB[b.status] || b.status, source: 'fallback', source_label: 'حجز احتياطي من ' + (srcLabel(b.source || 'whatsapp') || b.source || 'واتساب') + ' (وقت ما ماسا كان واقف)' }) + '</article>';
   }
   function listHtml(key) {
     var s = SRC.filter(function (x) { return x[0] === key; })[0], g = bySource(key);

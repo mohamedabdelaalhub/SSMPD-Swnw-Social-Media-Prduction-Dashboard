@@ -30,6 +30,10 @@ const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_
    window.__calls=[];window.SSMPDAuth={currentAdmin:{id:'u1',role}};window.SSMPDRoles={rolesOf:()=>[role],hasRole:(a,r)=>r===role,hasAnyRole:(a,l)=>(l||[]).includes(role)};
    window.SSMPDDb={client:{rpc:async(n,args)=>{window.__calls.push([n,args]);if(n==='clinic_reception_journey_hub_snapshot')return {data:JSON.parse(JSON.stringify(window.__snap)),error:null};
     if(n==='clinic_finance_corrections')return {data:{id:'er1',status:'open'},error:null};
+    /* «حجوزات آلية» (a Masa WhatsApp mirror row that became appointment a2) and «حجوزات الموظفين» (GM) — owner 2026-12-10 «من أي داهية» */
+    if(n==='clinic_reception_auto_booking'&&args.p_action==='list')return {data:{can_manage:false,bookings:[{id:'c0000000-0000-4000-8000-0000000000aa',channel:'whatsapp',customer_name:'مريض واتساب ماسا',phone:'01000000009',doctor_name:'د. تجريبي',provider_id:'d1',appointment_date:day,appointment_time:'18:00:00',status:'confirmed',registered:true,tries:0}]},error:null};
+    if(n==='clinic_reception_booking_actions')return {data:{rows:(args.p_payload.ids||[]).map(i=>({id:i,appointment_id:a2}))},error:null};
+    if(n==='clinic_reception_bookings_by_staff')return {data:{from:day,to:day,staff:[{id:'u1',name:'نهى',count:1}],rows:[{id:a2,patient_name:'مريض تجريبي',starts_at:at,provider_name:'د. تجريبي',service_name:'كشف',status:'completed',created_at:at,created_by_name:'نهى'}]},error:null};
     if(n==='clinic_reception_booking_details'){await new Promise(r=>setTimeout(r,60));return {data:answers[args.p_appointment],error:null};}
     if(n==='clinic_reception_queue')return {data:args.p_action==='state'?{rooms:[],doctors:[],departments:[],dept_tickets:[],calls:[]}:{bookings:[]},error:null};return {data:{bookings:[],rows:[]},error:null};}}};
    const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -87,6 +91,15 @@ const ROLES=[['reception',3,'reception'],['general_manager',5,'all'],['customer_
    assert.equal(await p.locator('.rx-modal').count(),0,'closed');
   }
   if(SHOTS&&mobile&&role==='general_manager'){await openCard(a2);await p.screenshot({path:path.join(SHOTS,'today-booking-details-button.png')});}
+  if(width===1280&&role==='reception'){/* «حجوزات آلية» card → «تفاصيل» → the appointment it became (booking_actions state) */
+   await p.locator('[data-tds-tile="auto"]').click();await p.locator('[data-tab-src="whatsapp"]').click();
+   const l=p.locator('[data-tab-bk] [data-bd-row]');await l.waitFor();await l.click();await p.waitForSelector(win+' [data-bd-sec="place"]');
+   assert.match(await p.locator('.rx-modal').innerText(),/فيسبوك/,'auto-booking card opens the full window of its appointment');await p.locator('.rx-modal .modal-close').click();
+   await p.locator('[data-tds-close]').first().click();}
+  if(width===1280&&role==='general_manager'){/* «حجوزات الموظفين» row → «تفاصيل» */
+   await p.locator('details.journey-tools > summary').click();await p.locator('[data-staff-toggle]').first().click();
+   await p.locator(`[data-staff-open="${a2}"]`).click();const l=p.locator(`[data-staff-row="${a2}"] [data-journey-action="booking_details"]`);await l.waitFor();await l.click();
+   await p.waitForSelector(win+' [data-bd-sec="shares"]');await p.locator('.rx-modal .modal-close').click();}
   // the old «الحساب والخط الزمني» entry is still there (rule 11)
   assert.equal(await p.locator(`.journey-card[data-appointment="${a2}"] [data-journey-action="account"]`).count(),1,'«الحساب والخط الزمني» kept');
   assert.deepEqual(errs,[]);await p.close();}

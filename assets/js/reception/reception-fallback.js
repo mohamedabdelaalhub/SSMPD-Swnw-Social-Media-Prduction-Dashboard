@@ -12,13 +12,15 @@
   function toast(m,k){if(window.SSMPDToast&&window.SSMPDToast.show)window.SSMPDToast.show(m,k||'success');}
   var PAYK={insurance:'تأمين',membership:'عضوية',entity:'جهة متعاقدة'};
   function payLine(b){if(!b.payment_mode||b.payment_mode==='direct')return '';return '<br><small>'+esc(PAYK[b.payment_mode]||'')+(b.payer_entity_name?' — '+esc(b.payer_entity_name):'')+(b.approval_no?' — موافقة <b dir="ltr">'+esc(b.approval_no)+'</b>':(b.payment_mode==='insurance'?' — لسه ما بعتش رقم الموافقة':''))+'</small>';}
+  /* owner 2026-12-10 «من أي داهية أقدر أشوف تفاصيله»: «تفاصيل» on every row (today-booking-details.js rowLink) */
+  var curWs=null;function det(x){var D=window.SSMPDTodayBookingDetails;x.workspace=curWs;return D&&D.rowLink?' '+D.rowLink(x):'';}
   function row(b){var actions='';if(b.status==='pending'||b.status==='replayed'||b.status==='conflict'){
       if(!b.reception_confirmed&&b.status!=='conflict')actions+='<button type="button" class="btn" data-fb-act="confirm" data-id="'+esc(b.fallback_booking_id)+'">اتأكدت مع المريض</button>';
       if(!b.slot_released)actions+='<button type="button" class="btn" data-fb-act="release" data-id="'+esc(b.fallback_booking_id)+'"'+(b.approval_no?' data-approval="'+esc(b.approval_no)+'"':'')+'>سجّلته كموعد عادي — فكّ الحجز</button>';
       actions+='<button type="button" class="btn danger" data-fb-act="cancel" data-id="'+esc(b.fallback_booking_id)+'">إلغاء</button>';}
     return '<article class="rx-fb-row rx-fb-'+esc(b.status)+'"><div><strong>'+esc(b.customer_name)+'</strong> — <span dir="ltr">'+esc(b.phone)+'</span>'+(b.customer_age!=null?' — '+esc(b.customer_age)+' سنة':'')+
       '<br>'+esc(b.doctor_name)+' ('+esc(b.department)+') — '+esc(b.appointment_date)+' الساعة '+esc(b.appointment_time)+' — '+esc(b.needed_service)+payLine(b)+(b.requested_discount==='vezeeta'?'<br><span class="ab-pay ab-vz" data-fb-vz>طالب فيزيتا شامل 40% — اطلب رسالة فيزيتا، وعلّم «فيزيتا شامل» في «خصم» لما تسجّله كموعد عادي</span>':'')+
-      '<br><small>من '+esc(SOURCES[b.source]||b.source)+' — '+esc(LABELS[b.status]||b.status)+(b.reception_confirmed?' — اتأكد مع المريض':'')+(b.slot_released?' — الحجز المؤقت اتفك':'')+'</small></div>'+
+      '<br><small>من '+esc(SOURCES[b.source]||b.source)+' — '+esc(LABELS[b.status]||b.status)+(b.reception_confirmed?' — اتأكد مع المريض':'')+(b.slot_released?' — الحجز المؤقت اتفك':'')+'</small>'+det({patient:b.customer_name,phone:b.phone,age:b.customer_age,doctor:b.doctor_name,department:b.department,service:b.needed_service,date:b.appointment_date,time:b.appointment_time,status_label:LABELS[b.status]||b.status,source:'fallback',source_label:'حجز احتياطي من '+(SOURCES[b.source]||b.source)+' (وقت ما ماسا كان واقف)',approval_no:b.approval_no})+'</div>'+
       (actions?'<div class="rx-actions">'+actions+'</div>':'')+'</article>';}
   /* Owner 2026-11-22: one compact row per alert — patient · doctor · date/time + «افتح الحجز» + «راجعته» */
   function alertWhen(a){var t=[];if(a.customer_name)t.push(esc(a.customer_name));if(a.doctor_name)t.push(esc(a.doctor_name));if(a.appointment_date)t.push('<bdi dir="ltr">'+esc(a.appointment_date)+'</bdi>'+(a.appointment_time?' الساعة <bdi dir="ltr">'+esc(a.appointment_time)+'</bdi>':''));
@@ -29,8 +31,8 @@
   function closeSheet(){if(sheet){sheet.remove();sheet=null;}}
   function openSheet(box,ws,alerts){closeSheet();sheet=document.createElement('div');sheet.className='rx-fb-backdrop';sheet.innerHTML='<div class="rx-fb-sheet" role="dialog" aria-modal="true" aria-label="كل تنبيهات ماسا"><div class="rx-fb-ah"><h4>كل التنبيهات ('+alerts.length+')</h4><button type="button" class="btn" data-fb-close>إغلاق</button></div>'+alerts.map(alertRow).join('')+'</div>';
     sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('[data-fb-close]'))closeSheet();});document.body.appendChild(sheet);wireActs(sheet,box,ws,alerts);}
-  function importRow(m){return '<article class="rx-fb-row"><div><strong>'+esc(m.patient_name||'مريض')+'</strong>'+(m.phone?' — <span dir="ltr">'+esc(m.phone)+'</span>':'')+'<br>'+esc(m.doctor_name)+' — '+esc(m.appointment_date)+(m.day_only?' — بدون ميعاد':' الساعة '+esc(m.appointment_time))+(m.needed_service?' — '+esc(m.needed_service):'')+'</div></article>';}
-  function paint(box,ws,d){var list=(d&&d.bookings)||[],alerts=(d&&d.alerts)||[],imports=(d&&d.masa_imports)||[];
+  function importRow(m){return '<article class="rx-fb-row"><div><strong>'+esc(m.patient_name||'مريض')+'</strong>'+(m.phone?' — <span dir="ltr">'+esc(m.phone)+'</span>':'')+'<br>'+esc(m.doctor_name)+' — '+esc(m.appointment_date)+(m.day_only?' — بدون ميعاد':' الساعة '+esc(m.appointment_time))+(m.needed_service?' — '+esc(m.needed_service):'')+det({patient:m.patient_name,phone:m.phone,doctor:m.doctor_name,service:m.needed_service,date:m.appointment_date,time:m.day_only?'بدون ميعاد':m.appointment_time,status_label:'اتحجز على ماسا مباشرة',source:'masa_import',source_label:'ماسا (اتحجز على ماسا مباشرة)'})+'</div></article>';}
+  function paint(box,ws,d){curWs=ws;var list=(d&&d.bookings)||[],alerts=(d&&d.alerts)||[],imports=(d&&d.masa_imports)||[];
     if(!list.length&&!alerts.length&&!imports.length){box.innerHTML='';box.hidden=true;return;}box.hidden=false;
     var open=list.filter(function(b){return b.status==='conflict';}).length,html='';
     if(alerts.length)html+=alertsCard(alerts);

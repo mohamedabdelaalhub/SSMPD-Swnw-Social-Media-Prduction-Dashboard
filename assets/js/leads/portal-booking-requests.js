@@ -47,7 +47,8 @@
           '<td>' + esc(when(r)) + '</td><td><span class="status-pill ' + st[1] + '">' + esc(st[0]) + '</span>' +
           (r.official_booking_id ? '<div class="meta">رقم الحجز ' + esc(r.official_booking_id) + '</div>' : '') +
           (r.last_error && r.status !== "confirmed" ? '<div class="meta">' + esc(errText(r.last_error)) + '</div>' : '') + '</td>' +
-          '<td>' + (actions && r.status === "pending" ? '<button class="btn sm" data-ppbr-confirm="' + esc(r.id) + '">تأكيد الحجز</button> <button class="btn ghost sm" data-ppbr-cancel="' + esc(r.id) + '">إلغاء</button>' : '') + '</td></tr>';
+          /* owner 2026-12-10: «تفاصيل» on every booking row, whatever the source (today-booking-details.js) */
+          '<td>' + (window.SSMPDTodayBookingDetails && window.SSMPDTodayBookingDetails.rowLink ? window.SSMPDTodayBookingDetails.rowLink({ patient: p.full_name, phone: p.phone, doctor: r.doctor_name, department: r.specialty_name, date: when(r), status_label: st[0], source: 'patient_portal', source_label: 'بوابة المرضى', reference: r.official_booking_id, created_at: r.created_at, notes: [p.patient_code ? 'كود المريض: ' + p.patient_code : '', r.last_error && r.status !== 'confirmed' ? errText(r.last_error) : ''] }) + ' ' : '') + (actions && r.status === "pending" ? '<button class="btn sm" data-ppbr-confirm="' + esc(r.id) + '">تأكيد الحجز</button> <button class="btn ghost sm" data-ppbr-cancel="' + esc(r.id) + '">إلغاء</button>' : '') + '</td></tr>';
       };
       var table = function (list, actions) {
         return '<div style="overflow:auto;"><table class="simple"><thead><tr><th>المريض</th><th>التخصص / الطبيب</th><th>الموعد المطلوب</th><th>الحالة</th><th></th></tr></thead><tbody>' +
