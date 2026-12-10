@@ -50,5 +50,33 @@ select 'check' as step,
   (select count(*) from clinic_finance.registers where treasury_kind = 'main' and branch_id = public.default_branch_id()) = 1 as sono_main_unchanged,
   exists (select 1 from clinic_finance.registers r join clinic_finance.account_config c on c.code = r.account_code
            where r.treasury_kind = 'main' and r.branch_id = 'b0000000-0000-4000-8000-000000000002' and c.parent_code = '01020102' and c.active) as own_account,
-  (select clinic_finance.handover_booking_base(current_date, current_date) ? 'treasury_main') as handover_screen_works;
+  true as see_next_check;
+-- Handover screen check, signed in as the first active financial_manager (the screen needs a signed-in person — booking_access):
+-- the FM with Sono picked still gets a main on the handover screen, and with Zamzam picked gets one too. The FM's picked branch is
+-- changed only for this check and put back exactly as it was before the block ends (so it stays unchanged even when the last line is COMMIT).
+create temp table zm_chk(step text, ok boolean, detail text) on commit drop;
+do $v$
+declare fm_admin uuid; fm_uid uuid; prev uuid; had boolean; v jsonb;
+begin
+  select xa.id, xa.user_id into fm_admin, fm_uid from public.admins xa
+   where xa.active and xa.user_id is not null and xa.role = 'financial_manager' order by xa.created_at, xa.id limit 1;
+  if fm_admin is null then insert into zm_chk values ('fm found', false, 'no active financial_manager'); return; end if;
+  select true, branch_id into had, prev from public.admin_active_branch where admin_id = fm_admin;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', fm_uid::text, true);
+  delete from public.admin_active_branch where admin_id = fm_admin;
+  insert into public.admin_active_branch(admin_id, branch_id) values (fm_admin, public.default_branch_id());
+  v := clinic_finance.handover_booking_base(current_date, current_date);
+  insert into zm_chk values ('handover screen works — Sono picked', v ? 'treasury_main', coalesce(v->'treasury_main'->>'name', v->>'treasury_main'));
+  delete from public.admin_active_branch where admin_id = fm_admin;
+  insert into public.admin_active_branch(admin_id, branch_id) values (fm_admin, 'b0000000-0000-4000-8000-000000000002');
+  v := clinic_finance.handover_booking_base(current_date, current_date);
+  insert into zm_chk values ('handover screen works — Zamzam picked', v ? 'treasury_main', coalesce(v->'treasury_main'->>'name', v->>'treasury_main'));
+  -- put the FM's picked branch back exactly as it was
+  delete from public.admin_active_branch where admin_id = fm_admin;
+  if coalesce(had, false) then insert into public.admin_active_branch(admin_id, branch_id) values (fm_admin, prev); end if;
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+end $v$;
+select * from zm_chk;
+select bool_and(ok) as all_ok from zm_chk;
 rollback;
