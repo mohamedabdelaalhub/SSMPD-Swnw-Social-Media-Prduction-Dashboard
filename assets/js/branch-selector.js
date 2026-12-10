@@ -22,6 +22,8 @@ function css(){if(document.getElementById('br-css'))return;var s=document.create
 '.br-k span{display:block;font-size:12px;color:#5b6577}.br-k b{font-size:20px;color:#0F369D;direction:ltr;display:block;text-align:right}.br-k b.neg{color:#D0402A}.br-k b.pos{color:var(--c-positive,#00B0BD)}'+
 '.br-md table{width:100%;border-collapse:collapse;font-size:14px}.br-md th{background:#f4f6fb;color:#0F369D;text-align:right;padding:8px}.br-md td{padding:8px;border-top:1px solid #dde3f0}.br-md td.n{direction:ltr;text-align:left}.br-scroll{overflow-x:auto;max-width:100%;margin-bottom:12px}.br-md .br-tot td{background:#f4f6fb}.br-k .br-net{grid-column:1/-1;background:#0F369D;border-color:#0F369D}.br-k .br-net span{color:#dfe6fb}.br-k .br-net b{color:#fff}'+
 '.br-f{display:grid;gap:10px}.br-f label{display:grid;gap:4px;font-size:13px;color:#5b6577}.br-f input{font:inherit;padding:8px 10px;border:1px solid #c7d0e6;border-radius:10px}'+
+'.br-top{position:relative;display:inline-flex;align-items:center}.br-top-btn,.br-top-lock{display:inline-flex;align-items:center;gap:6px;max-width:42vw;border:1px solid #dde3f0;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:#16212E;white-space:nowrap}.br-top-btn{cursor:pointer}.br-top-btn span,.br-top-lock span{overflow:hidden;text-overflow:ellipsis}.br-top-lock{background:#F6F7F9;color:#4A5261}'+
+'.br-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:70;background:#fff;border:1px solid #dde3f0;border-radius:16px;box-shadow:0 12px 32px rgba(22,33,46,.12);padding:12px;min-width:220px;max-width:calc(100vw - 32px);display:grid;gap:6px}.br-menu-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#4A5261}.br-menu .br-pill{text-align:start;width:100%}'+
 '.br-err{color:#D0402A;font-size:13px;min-height:1em}.br-save{background:#0F369D;color:#fff;border:0;border-radius:12px;padding:9px 16px;font:inherit;cursor:pointer}';
 document.head.appendChild(s);}
 function bar(){var el=document.createElement('div');el.className='br-bar';el.id='br-bar';
@@ -34,8 +36,29 @@ function bar(){var el=document.createElement('div');el.className='br-bar';el.id=
   el.querySelectorAll('[data-br]').forEach(function(btn){btn.onclick=function(){var v=btn.getAttribute('data-br')||null;btn.disabled=true;rpc('set_active_branch',{p_branch:v}).then(function(d){ctx=d;rerender();},function(e){btn.disabled=false;alert(e.message||'حصل خطأ');});};});
   var r=el.querySelector('[data-br-report]');if(r)r.onclick=report;
   return el;}
+/* Zamzam step 1 / PR 3 (owner 2026-12-09 «كل واحد يشوف فرعه … الملاك والمدير المالي»): the branch picker in the app top bar, on every
+   screen. sees_all (super_admin / financial_manager) → a button with the active branch and a small menu («كل الفروع» + each branch, ✕);
+   a person with one branch → a locked badge. Choosing → public.set_active_branch, then the finance view re-renders and
+   «ssmpd:branch-change» is dispatched. No app.js change: it is placed into .topbar-tools when the shell draws it. */
+function nameOf(id){var b=(ctx&&ctx.branches||[]).find(function(x){return x.id===id;});return b?b.name_ar:'كل الفروع';}
+function topPicker(){var tools=document.querySelector('.topbar .topbar-tools');if(!tools||!ctx||!ctx.branches||!ctx.branches.length)return;var old=document.getElementById('br-top');if(old)old.remove();
+  var el=document.createElement('div');el.className='br-top';el.id='br-top';
+  if(ctx.can_switch){el.innerHTML='<button type="button" class="br-top-btn" data-br-top aria-haspopup="menu" aria-expanded="false" title="الفرع"><span aria-hidden="true">📍</span><span>'+esc(nameOf(ctx.active_branch_id))+'</span><span aria-hidden="true">▾</span></button>';
+    el.querySelector('[data-br-top]').onclick=function(){var m=el.querySelector('.br-menu');if(m){m.remove();this.setAttribute('aria-expanded','false');return;}openMenu(el,this);};}
+  else el.innerHTML='<span class="br-top-lock" data-br-top-lock title="فرعك"><span aria-hidden="true">🔒</span><span>'+esc(ctx.branches[0].name_ar)+'</span></span>';
+  tools.insertBefore(el,tools.firstChild);}
+function openMenu(el,btn){var m=document.createElement('div');m.className='br-menu';m.setAttribute('role','menu');
+  m.innerHTML='<div class="br-menu-hd"><span>اختار الفرع</span><button type="button" class="br-x" aria-label="قفل" data-br-menu-x>✕</button></div><button type="button" class="br-pill'+(ctx.active_branch_id?'':' on')+'" data-br-pick="">كل الفروع</button>'+
+    ctx.branches.map(function(b){return '<button type="button" class="br-pill'+(ctx.active_branch_id===b.id?' on':'')+'" data-br-pick="'+esc(b.id)+'">'+esc(b.name_ar)+'</button>';}).join('');
+  function close(){m.remove();btn.setAttribute('aria-expanded','false');document.removeEventListener('keydown',key);}function key(e){if(e.key==='Escape')close();}
+  m.querySelector('[data-br-menu-x]').onclick=close;document.addEventListener('keydown',key);
+  m.querySelectorAll('[data-br-pick]').forEach(function(x){x.onclick=function(){var v=x.getAttribute('data-br-pick')||null;x.disabled=true;rpc('set_active_branch',{p_branch:v}).then(function(d){ctx=d;close();topPicker();rerender();try{window.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:v}}));}catch(e){}},function(e){x.disabled=false;alert(e.message||'حصل خطأ');});};});
+  el.appendChild(m);btn.setAttribute('aria-expanded','true');var f=m.querySelector('.br-pill.on');if(f)f.focus();}
+var topTimer=null;function watchTop(){if(window.__brTopWatch||typeof MutationObserver==='undefined'||!document.body)return;window.__brTopWatch=true;
+  new MutationObserver(function(){if(topTimer)return;topTimer=setTimeout(function(){topTimer=null;if(document.querySelector('.topbar .topbar-tools')&&!document.getElementById('br-top')){css();load(true).then(topPicker,function(){});}},60);}).observe(document.body,{childList:true,subtree:true});
+  if(document.querySelector('.topbar .topbar-tools')){css();load().then(topPicker,function(){});}}
 function place(){if(!root||!root.parentNode)return;var old=document.getElementById('br-bar');if(old)old.remove();var el=bar();if(el)root.parentNode.insertBefore(el,root);}
-function rerender(){place();if(orig&&root&&root.isConnected)orig(root);}
+function rerender(){place();if(document.getElementById('br-top'))topPicker();if(orig&&root&&root.isConnected)orig(root);}
 function modal(title,body){var ov=document.createElement('div');ov.className='br-ov';ov.innerHTML='<div class="br-md" role="dialog" aria-label="'+esc(title)+'"><div class="br-hd"><h3>'+esc(title)+'</h3><button type="button" class="br-x" aria-label="قفل" data-br-close>✕</button></div><div class="br-bd">'+body+'</div></div>';
   function close(){ov.remove();document.removeEventListener('keydown',key);}function key(e){if(e.key==='Escape')close();}
   ov.querySelector('[data-br-close]').onclick=close;ov.onclick=function(e){if(e.target===ov)close();};document.addEventListener('keydown',key);document.body.appendChild(ov);return {el:ov,close:close};}
@@ -60,6 +83,6 @@ function report(){var to=cairoToday(),from=to.slice(0,8)+'01',m=modal('تقري�
 function printFacts(){if(!ctx)load().catch(function(){});if(!ctx||!ctx.company||!String(ctx.company.commercial_register||'').trim())return null;var id=ctx.active_branch_id,b=(ctx.branches||[]).find(function(x){return x.id===id;})||(ctx.branches||[]).find(function(x){return x.is_default;})||(ctx.branches||[])[0];if(!b)return null;
   return {branch:b.name_ar,cr:ctx.company.commercial_register,tax:ctx.company.tax_number,license:b.license_no,licenseLabel:b.license_label};}
 function hook(){var F=window.SSMPDFinanceCash;if(!F||F.__branches)return;orig=F.render;F.__branches=true;F.render=function(r){root=r;var out=orig.apply(this,arguments);css();load().then(place,function(){});return out;};}
-hook();if(db())load().catch(function(){});
-window.SSMPDBranches={load:load,context:function(){return ctx;},printFacts:printFacts,hook:hook};
+hook();if(db())load().catch(function(){});if(document.body)watchTop();else document.addEventListener('DOMContentLoaded',watchTop);
+window.SSMPDBranches={load:load,context:function(){return ctx;},printFacts:printFacts,hook:hook,topPicker:topPicker};
 })();
