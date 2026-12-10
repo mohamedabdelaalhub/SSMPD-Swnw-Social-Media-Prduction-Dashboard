@@ -214,13 +214,13 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  // live test + ops dry-run carry both bodies verbatim; exact rollback; re-apply
  const body=t=>t.slice(t.indexOf('begin;\n')+7,t.lastIndexOf('commit;')).trim();
  const LT=fs.readFileSync('tests/own-case-rate-retro-live-rollback.sql','utf8');
- assert.equal(LT.slice(LT.indexOf('-- >>> body >>>')+15,LT.indexOf('-- <<< body <<<')).trim(),body(M2),'live body verbatim');assert.match(LT.trim(),/rollback;$/);
+ assert.ok(!LT.includes('>>> prerequisite'),'live test: 20261210900000 is live, no prerequisite body');assert.equal(LT.slice(LT.indexOf('-- >>> body >>>')+15,LT.indexOf('-- <<< body <<<')).trim(),body(M2),'live body verbatim');assert.match(LT.trim(),/rollback;$/);
  const OD=fs.readFileSync('supabase/ops/20261210_dr_case_rate_retro2_dryrun.sql','utf8');
  assert.equal(OD.slice(OD.indexOf('-- >>> body 1 >>>')+17,OD.indexOf('-- <<< body 1 <<<')).trim(),body(M1),'ops body 1');
  assert.equal(OD.slice(OD.indexOf('-- >>> body 2 >>>')+17,OD.indexOf('-- <<< body 2 <<<')).trim(),body(M2),'ops body 2');assert.match(OD.trim(),/rollback;$/);
  assert.match(fs.readFileSync('supabase/ops/20261210_dr_case_rate_retro2_apply.sql','utf8'),/DO NOT RUN/);
  for(const f of ['supabase/ops/20261210_dr_case_rate_retro_owner_dryrun.sql']){const t=fs.readFileSync(f,'utf8');
-   assert.equal(t.slice(t.indexOf('-- >>> body 1 >>>')+17,t.indexOf('-- <<< body 1 <<<')).trim(),body(M1),f+' body 1');
+   assert.ok(!t.includes('-- >>> body 1 >>>')&&t.includes("طبّق 20261210900000_doctor_own_case_rate الأول"),f+': 20261210900000 is live — no body 1, refuse if missing');
    assert.equal(t.slice(t.indexOf('-- >>> body 2 >>>')+17,t.indexOf('-- <<< body 2 <<<')).trim(),body(M2),f+' body 2');assert.match(t.trim(),/rollback;$/);}
  {const t=fs.readFileSync('supabase/ops/20261210_dr_case_rate_retro_owner_apply.sql','utf8');assert.match(t,/DO NOT RUN/);assert.match(t,/ssmpd\.owner_confirmed/);assert.match(t.trim(),/commit;$/);
   assert.ok(!/-- >>> body/.test(t),'apply needs the migrations applied, carries no body');}
