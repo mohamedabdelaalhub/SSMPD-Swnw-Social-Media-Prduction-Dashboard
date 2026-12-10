@@ -13,7 +13,7 @@ function load(name,state){
    if(k==='then'){return (res,rej)=>Promise.resolve(answer(q)).then(res,rej);}
    return (...a)=>{q.calls.push([k,...a]);if(k==='maybeSingle'||k==='single')return Promise.resolve(answer(q,true));return b;};}});state.queries.push(q);return b;};
   return {auth:{getUser:()=>Promise.resolve({data:{user:{id:'user-'+state.caller.id}},error:null})},from:mk,
-   rpc:(n,a)=>{state.rpcs.push([n,a]);const r={data:{id:a.p_lead_id||'x'},error:null};return Object.assign(Promise.resolve(r),{single:()=>Promise.resolve(r),maybeSingle:()=>Promise.resolve(r)});},
+   rpc:(n,a)=>{state.rpcs.push([n,a]);const r={data:n==='branch_read_ids'?null:{id:(a||{}).p_lead_id||'x'},error:null};return Object.assign(Promise.resolve(r),{single:()=>Promise.resolve(r),maybeSingle:()=>Promise.resolve(r)});},
    storage:{from:()=>({upload:()=>Promise.resolve({data:{path:'p'},error:null}),createSignedUrl:()=>Promise.resolve({data:{signedUrl:'u'},error:null})})}};};
  function answer(q,single){
   if(q.table==='admins')return {data:single?state.caller:[state.caller],error:null};
