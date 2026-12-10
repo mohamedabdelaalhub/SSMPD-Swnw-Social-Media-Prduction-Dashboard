@@ -1,6 +1,7 @@
 -- Rollback of 20261210950000_hr_doctor_licences.sql: the bell chain goes back to the layer below; the RPCs, helpers, storage policies
 -- and both tables are dropped. Refused when a licence is already recorded (the rows would be lost) — export / confirm first.
--- The «hr-licences» bucket is kept when it holds a file (Storage objects are not deleted from SQL); an empty bucket is removed.
+-- The «hr-licences» Storage bucket is KEPT (live Supabase refuses DELETE on storage.buckets — storage.protect_delete()). It is private,
+-- has no policy left after this rollback (nobody can read or write it from the browser) and the migration reuses it if applied again.
 begin;
 
 do $$ begin
@@ -37,7 +38,6 @@ drop function if exists clinic_people.licence_person(uuid, boolean);
 drop policy if exists hr_licences_insert on storage.objects;
 drop policy if exists hr_licences_select on storage.objects;
 drop function if exists public.hr_licence_file_allowed(text, boolean);
-delete from storage.buckets b where b.id = 'hr-licences' and not exists (select 1 from storage.objects o where o.bucket_id = 'hr-licences');
 drop function if exists clinic_people.licence_json(clinic_people.licences);
 drop table if exists clinic_people.licence_log;
 drop table if exists clinic_people.licences;

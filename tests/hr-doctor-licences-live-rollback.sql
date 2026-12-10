@@ -15,7 +15,7 @@
 --      manager gets nothing (his doctor has no expiry); a non-doctor plain login's inbox is identical before / after the migration;
 --   E. renew: HR renews the Sono doctor → one current, the old one in «older», log «renew»; the doctor's bell notice is gone;
 --   F. the rollback refuses while licences exist; after deleting the temp rows it restores the bell chain (same body as before) and drops
---      every function, both tables and the empty bucket.
+--      every function, both tables and both storage policies (the empty private bucket stays — live refuses DELETE on it).
 begin;
 create temp table lc_res(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table lc_people(label text, admin_id uuid, user_id uuid) on commit drop;
@@ -480,7 +480,6 @@ drop function if exists clinic_people.licence_person(uuid, boolean);
 drop policy if exists hr_licences_insert on storage.objects;
 drop policy if exists hr_licences_select on storage.objects;
 drop function if exists public.hr_licence_file_allowed(text, boolean);
-delete from storage.buckets b where b.id = 'hr-licences' and not exists (select 1 from storage.objects o where o.bucket_id = 'hr-licences');
 drop function if exists clinic_people.licence_json(clinic_people.licences);
 drop table if exists clinic_people.licence_log;
 drop table if exists clinic_people.licences;
@@ -490,11 +489,11 @@ drop function if exists clinic_people.licence_sees(uuid);
 drop function if exists clinic_people.licence_all();
 drop function if exists clinic_people.licence_editor();
 -- <<< rollback <<<
-insert into lc_res(step, ok, detail) select 'F rollback restores the bell chain and drops everything',
+insert into lc_res(step, ok, detail) select 'F rollback restores the bell chain and drops everything (the private bucket stays, no policy left)',
   (coalesce(pg_get_functiondef(to_regprocedure('clinic_finance.home_inbox_before_unread_daily()')), '') || '#' || coalesce(pg_get_functiondef(to_regprocedure('public.personal_home_inbox()')), '')) = b.chain
   and to_regprocedure('public.hr_licences(text,jsonb)') is null and to_regprocedure('public.hr_licence_notice(uuid)') is null
   and to_regprocedure('clinic_people.licence_notices_feed()') is null and to_regclass('clinic_people.licences') is null and to_regclass('clinic_people.licence_log') is null
-  and not exists (select 1 from storage.buckets where id = 'hr-licences') and not exists (select 1 from pg_policies where policyname like 'hr_licences_%'), '' from lc_before b;
+  and not exists (select 1 from pg_policies where policyname like 'hr_licences_%'), '' from lc_before b;
 select n, step, ok, left(detail, 200) as detail from lc_res order by n;
 select 'all_ok' as part, bool_and(ok) as all_ok, count(*) as checks from lc_res;
 rollback;

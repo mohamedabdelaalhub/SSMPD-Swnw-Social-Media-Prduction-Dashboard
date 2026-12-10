@@ -53,6 +53,8 @@ const IMG = (p, n) => p + '/' + U(900 + n) + '.jpg';
       ('${D4}','EMP-5',null,'طبيب تجربة 5','doctor','الأسنان','ended','${SONO}'),('${D5}','EMP-6',null,'طبيب تجربة 6','doctor','الأطفال','active','${ZM}');
     create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+    create function storage.protect_delete() returns trigger language plpgsql as $$ begin raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'; end $$;
+    create trigger protect_buckets_delete before delete on storage.buckets for each statement execute function storage.protect_delete();
     create table public.personal_notice_reads(admin_id uuid, notice_key text, primary key (admin_id, notice_key));
     create function public.personal_home_inbox() returns jsonb language sql stable as $$
       select jsonb_build_object('notices', jsonb_build_array(jsonb_build_object('key','base:1','type','tab','id','x','at', '2025-01-01T00:00:00Z'::timestamptz,'read',false,'message','قديم')), 'unread', 1, 'limited', false) $$;`);
@@ -182,7 +184,8 @@ const IMG = (p, n) => p + '/' + U(900 + n) + '.jpg';
   for (const f of ['public.hr_licences(text,jsonb)', 'public.hr_licence_notice(uuid)', 'clinic_people.licence_notices_feed()', 'public.hr_licence_file_allowed(text,boolean)', 'clinic_finance.home_inbox_before_hr_licences()'])
     assert.equal((await one(`select to_regprocedure('${f}') is null x`)).x, true, f);
   assert.equal((await one(`select to_regclass('clinic_people.licences') is null x`)).x, true);
-  assert.equal((await one(`select count(*)::int n from storage.buckets where id = 'hr-licences'`)).n, 0);
+  assert.equal((await one(`select count(*)::int n from storage.buckets where id = 'hr-licences'`)).n, 1, 'bucket kept (live refuses DELETE on storage.buckets)');
+  assert.equal((await one(`select count(*)::int n from pg_policies where policyname like 'hr_licences_%'`)).n, 0, 'no policy left');
   await as(ACC); assert.deepEqual((await one('select public.personal_home_inbox() r')).r, baseInbox, 'bell back to the layer below');
   await as(null); assert.equal(await errx(MIG), 'OK', 'applies again after the rollback');
 
@@ -210,6 +213,8 @@ const IMG = (p, n) => p + '/' + U(900 + n) + '.jpg';
       department text not null default '', status text default 'active', branch_id uuid not null default '${SONO}', created_by uuid not null, created_at timestamptz default now());
     create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+    create function storage.protect_delete() returns trigger language plpgsql as $$ begin raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'; end $$;
+    create trigger protect_buckets_delete before delete on storage.buckets for each statement execute function storage.protect_delete();
     create table public.personal_notice_reads(admin_id uuid, notice_key text, primary key (admin_id, notice_key));
     create table clinic_finance.bell_base(x int);
     create function clinic_finance.home_inbox_before_unread_daily() returns jsonb language sql stable as $$ select jsonb_build_object('notices', '[]'::jsonb, 'unread', 0, 'limited', false, 'who', public.my_admin_id()) $$;
