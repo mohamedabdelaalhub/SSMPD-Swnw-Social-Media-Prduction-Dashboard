@@ -16,7 +16,10 @@
 --   4) Reads: tax_month / insurance_month take the paid amounts / payments of the visible branches' requests (replaces H2's «payments
 --      only for a viewer who sees Sono»); the snapshot's business_requests / employment_contracts / audit / disbursements follow the
 --      request's own branch (employee_balances stay per person, as in H2).
--- Sono: every existing request is Sono, no person is outside Sono today → every output for every Sono / «all» viewer is byte-identical.
+-- Sono: every existing request is Sono, no person is outside Sono today → every output for every Sono / «all» viewer is byte-identical,
+-- except ONE additive key: the snapshot's business_requests list is a `select *`, so each row now also carries "branch_id" (Sono on
+-- every row today; the screens ignore unknown keys). Tax / insurance months are byte-identical. Also new: a drawer payout of an
+-- advance (approved insert, cash, the cashier's shift) for an employee of another branch is refused by the same-branch cash rule.
 -- Cron: nothing on a schedule creates or reviews these requests — unchanged. HR payroll calculation (payload only) — unchanged.
 -- Exact-once anchors with md5 guards on the live bodies built on; previous bodies saved for the exact rollback.
 -- Rollback: supabase/rollbacks/20261210800000_finance_branch_scope_h3.rollback.sql — live dry-run: tests/finance-branch-scope-h3-live-rollback.sql
