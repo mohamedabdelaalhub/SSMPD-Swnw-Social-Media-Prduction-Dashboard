@@ -21,7 +21,7 @@ function methodLabel(m){return M[m]||m||'';}
    'allocations' → the old rows stay. */
 var ASRC={credit:'من رصيد المريض',package:'من الباكج',employee:'على حساب الموظف'};
 var CRK={patient_credit:'فلوس زيادة اتدفعت قبل كده',advance_receipt:'دفعة مقدّمة',service_void_credit:'إلغاء خدمة',credit_note_credit:'مرتجع',package_cancel:'إلغاء باكج',receipt_amount_fix:'تصحيح مبلغ إيصال',refund_settlement:'تسوية مرتجع'};
-function day(v){if(!v)return '';var d=new Date(v);return d.toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long'})+' '+d.toLocaleDateString('en-US',{timeZone:'Africa/Cairo',day:'numeric'})+'/'+d.toLocaleDateString('en-US',{timeZone:'Africa/Cairo',month:'numeric'});}
+function day(v){if(!v)return '';var d=new Date(v);return d.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long'})+' '+d.toLocaleDateString('en-US',{timeZone:'Africa/Cairo',day:'numeric'})+'/'+d.toLocaleDateString('en-US',{timeZone:'Africa/Cairo',month:'numeric'});}
 function dayTime(v){return v?day(v)+' · '+time(v):'';}
 function allocs(s){return Array.isArray(s.allocations)?s.allocations:null;}
 function allocLabel(a){return a.source==='payment'?(a.here?methodLabel(a.method):'في وردية تانية'):(ASRC[a.source]||'رصيد');}
