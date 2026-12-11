@@ -37,6 +37,19 @@ const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/mig
    const link=card.locator('[data-rx-action="booking-details"]');
    assert.equal(await link.count(),1,`«تفاصيل» on the ${finished?'finished Masa':'booked'} reception card @${width}`);
    assert(await link.isVisible(),'visible, not inside «المزيد»');assert.equal(await card.locator('details [data-rx-action="booking-details"]').count(),0);
+   // Owner 2026-12-11 «خلي زرار تفاصيل … جنب زرار تحصيل على اليمين بنفس الشكل»: in the button row, right after the first front
+   // button («تحصيل» on the visit), with the front buttons' look; no longer on its own line under the phone.
+   const row=await card.locator('footer > *').evaluateAll(l=>l.map(e=>e.dataset.rxAction||(e.matches('details')?'more':e.className)));
+   const first=await card.locator('footer > .rx-top-btn').first().getAttribute('data-rx-action');
+   assert.equal(await card.locator('footer > .rx-top-btn[data-rx-action="booking-details"]').count(),1,'«تفاصيل» in the button row with the front look @'+width+': '+row);
+   if(finished)assert.equal(first,'arrived-collect','«تحصيل» first on the visit card: '+row);
+   assert.equal(row[row.indexOf(first)+1],'booking-details','«تفاصيل» right next to «'+first+'»: '+row);
+   assert.equal(await card.locator('.rx-tl-details').count(),0,'no separate line under the phone');
+   const looks=await card.locator('footer > .rx-top-btn').evaluateAll(l=>l.map(b=>{const c=getComputedStyle(b);return [c.backgroundColor,c.color,c.borderTopColor,c.fontWeight,c.borderRadius,Math.round(b.getBoundingClientRect().height)].join('|');}));
+   assert.equal(new Set(looks).size,1,'same look as «تحصيل» / «ملف المريض» @'+width+': '+looks.join(' ; '));
+   const box=await card.boundingBox(),rects=await card.locator('footer > *').evaluateAll(l=>l.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right];}));
+   assert(rects.every(([l,r])=>l>=box.x-1&&r<=box.x+box.width+1),'row inside the card @'+width);
+   if(process.env.RECEPTION_QA){await card.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.RECEPTION_QA+'/card-details-'+(finished?'visit':'booked')+'-'+width+'.png'});}
    await link.click();await page.waitForSelector('.rx-modal [data-bd-sec="booking"]');
    const t=await page.locator('.rx-modal').innerText();assert.match(t,/تفاصيل الحجز/);assert.match(t,/الحجز جه منين/);assert.match(t,finished?/ماسا/:/واتساب/);
    assert.doesNotMatch(t,/[٠-٩]/,'digits 0-9');
@@ -51,5 +64,5 @@ const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/mig
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways page @'+width);
   assert.deepEqual(errors.filter(e=>!/favicon/.test(e)),[]);await page.close();}
  }finally{await browser.close();}
- console.log('PASS reception card «تفاصيل» (1280 + 390, real reception screen, reception role): on the finished Masa visit and the booked card, visible (not in «المزيد»); opens the window with the real RPC; «طلب إصلاح» / «تعديل» by state, «تعديل» opens «تعديل الحجز»; no split for reception; ✕ closes.');
+ console.log('PASS reception card «تفاصيل» (1280 + 390, real reception screen, reception role): on the finished Masa visit and the booked card, visible (not in «المزيد»), in the button row right after the first front button («تحصيل» on the visit) with the same look; opens the window with the real RPC; «طلب إصلاح» / «تعديل» by state, «تعديل» opens «تعديل الحجز»; no split for reception; ✕ closes.');
 })().catch(e=>{console.error(e);process.exit(1);});
