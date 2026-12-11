@@ -53,3 +53,30 @@
 @media (min-width:1100px){.tri-modal.rvd-split .tri-box{width:min(560px,calc(100vw - 640px))}}
 .rx-sp-backdrop.rvd-top{z-index:10070}
 .rvd-grid>[data-rvd-wide]{grid-column:1/-1}
+/* «تفاصيل» on a desk doctor payout card (owner 2026-12-11): the payout's cases — date, service, amount, the doctor's %, the doctor's share —
+   + the total vs the request. A list, not a table: 5 columns from 560 px, stacked rows under it (no horizontal scroll at 390 px). */
+.rvc-slot{margin:6px 0 2px;min-width:0}
+.rvc{display:grid;gap:6px;min-width:0;border:1px solid #E3E9F4;border-radius:12px;background:#FBFCFE;padding:8px 10px}
+.rvc>h5{margin:0;font-size:13px;color:#16212E}
+.rvc-head,.rvc-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.8fr) minmax(0,.9fr) minmax(0,.7fr) minmax(0,1fr);gap:4px 10px;align-items:baseline}
+.rvc-head{font-size:11.5px;color:#5B6577;padding:0 8px}
+.rvc-head>span:nth-child(n+3),.rvc-row>.rvc-c:nth-child(n+3){text-align:end}
+.rvc-row{border:1px solid #E3E9F4;border-radius:10px;background:#fff;padding:6px 8px;font-size:13px}
+.rvc-row.is-flag{border-color:#F7D2BD;background:#FFFBF7}
+.rvc-c{min-width:0;overflow-wrap:anywhere;color:#16212E}
+.rvc-c small{display:block;font-size:11.5px;color:#5B6577}
+.rvc-svc b{font-weight:600}
+.rvc-pct b{font-weight:700;color:#0F369D}
+.rvc-row.is-flag .rvc-pct b{color:#B4440F}
+.rvc-fee b{font-weight:700}
+.rvc-note{grid-column:1/-1;margin:2px 0 0;font-size:12px;line-height:1.7;color:#8A3A12;background:#FFF3E9;border-radius:8px;padding:4px 8px}
+.rvc-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:13.5px;font-weight:700;padding:2px 8px}
+.rvc-total b{color:#0F369D}
+@media (max-width:559px){
+  .rvc-head{display:none}
+  .rvc-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rvc-row>.rvc-svc{grid-column:1/-1;order:-2}
+  .rvc-row>.rvc-date{grid-column:1/-1;order:-1;font-size:12px;color:#5B6577}
+  .rvc-row>.rvc-c:nth-child(n+3){text-align:start}
+  .rvc-row>.rvc-c[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#5B6577}
+}
