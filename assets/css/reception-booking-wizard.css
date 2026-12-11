@@ -15,6 +15,12 @@
 .bw-modal svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .bw-modal .bw-quick-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--calm-r-pill);background:var(--calm-orange-tint);color:var(--calm-orange-ink);border:0;font:inherit;font-size:13px;font-weight:700;cursor:pointer;order:8}
 .bw-modal .bw-quick-btn.on{background:var(--calm-sunk);color:var(--calm-ink-2)}
+/* header title + ✕ (owner 2026-12-11, phone screenshot: «حجز موعد» one letter per line, ✕ not visible). dashboard-theme.css gives every
+   popup title flex:1 + min-width:0 + overflow-wrap:anywhere and every ✕ white-on-blue; this header is white, so the title keeps its own
+   width (never squeezed to 0 when the buttons fill the row) and the ✕ keeps the wizard's grey chip (rule 10: ✕ always visible). */
+.rx-modal.bw-on .bw-modal .modal-head h3{flex:0 1 auto;min-width:0;overflow-wrap:normal;word-break:normal}
+.rx-modal.bw-on .bw-modal .modal-head .modal-close{background:var(--calm-sunk);color:var(--calm-ink-2);border:0;width:40px;height:40px;font-size:20px}
+.rx-modal.bw-on .bw-modal .modal-head .modal-close:hover{background:var(--calm-line);color:var(--calm-ink)}
 .bw-modal form.rx-form{display:flex;flex-direction:column;min-height:0;flex:1;padding:0;gap:0;grid-template-columns:none}
 .bw-modal .bw{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto}
 .bw-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 20px 16px;position:sticky;top:0;z-index:3;background:#fff}
@@ -172,6 +178,11 @@
  .bw-pane .bw-pkg-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .rx-modal.bw-on .modal.bw-modal{width:100vw;max-height:100vh;height:100vh;border-radius:0}
  .bw-modal .modal-head{flex-wrap:wrap}
+ /* phone: row 1 = → · title · ✕, row 2 = «حجز سريع» + «شرح النموذج», row 3 = «الخطوة N من 4» */
+ .rx-modal.bw-on .bw-modal .modal-head h3{flex:1 1 calc(100% - 110px);order:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rx-modal.bw-on .bw-modal .modal-head .modal-close{order:2}
+ .rx-modal.bw-on .bw-modal .modal-head .bw-quick-btn{order:3}
+ .rx-modal.bw-on .bw-modal .modal-head>.dh-form-help{order:4;margin-inline-start:0!important;margin-inline-end:0!important}
  .bw-modal .bw-sub{flex-basis:100%;order:10}
  .bw-steps{gap:4px;padding:0 16px 12px}.bw-st b{font-size:11px}.bw-st b .bw-t{display:none}
  .bw-body{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}
