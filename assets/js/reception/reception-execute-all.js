@@ -212,6 +212,8 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
  form.elements.device_id.addEventListener('change',syncDev);
  var add=root.querySelector('[data-xall-additem]');add.onchange=function(){var k=add.value;if(!k)return;if(!mats[k])mats[k]={name:itemOf(k).name||'مستلزم',unit:itemOf(k).unit||'',qty:1,bom:{},added:true,touched:true};else{mats[k].qty+=1;mats[k].touched=true;}add.value='';paintMats();};
  form.addEventListener('input',function(e){var t=e.target,lab=t&&t.closest&&t.closest('label');if(t&&t.classList)t.classList.remove('rx-bad');var n=lab&&lab.nextSibling;if(n&&n.hasAttribute&&n.hasAttribute('data-field-err'))n.remove();});
- rebuildMats();paint();syncDev();return root;}
+ rebuildMats();paint();syncDev();
+ /* «مخزن الصرف» shows if the session supplies are there (owner 2026-12-11, mig 20261211400000) */
+ if(w.SSMPDStoreStock)w.SSMPDStoreStock.executeAll(root,c);return root;}
 w.SSMPDExecuteAll={guard:guard,reveal:reveal,open:open,_t:{splitInt:splitInt,chain:chain,checks:checks,reset:function(){info={};}}};
 })(window,document);
