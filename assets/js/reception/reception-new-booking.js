@@ -141,8 +141,8 @@ function sale(o){o=o||{};var c=ctxNow();
   if(st.buyer)return '<div class="nb-buyer" data-nb-buyer><span class="nb-av">'+esc((st.buyer.name||'؟').trim().charAt(0))+'</span><div><b>'+esc(st.buyer.name)+'</b><small>ملف <span class="num">'+esc(st.buyer.file_no||'')+'</span>'+
    (st.buyer.phone?' · <span class="num">'+esc(st.buyer.phone)+'</span>':'')+'</small></div><button type="button" class="nb-btn quiet" data-nb-change>تغيير</button></div>';
   if(st.quick)return '<div class="nb-form" data-nb-quick><label>اسم المشتري<input data-nb-qname maxlength="120" autocomplete="off"></label>'+
-   '<label>رقم التليفون<input data-nb-qphone inputmode="tel" dir="ltr" maxlength="20" autocomplete="off"></label>'+
-   '<label>السن<input data-nb-qage inputmode="numeric" dir="ltr" maxlength="3" autocomplete="off"></label>'+
+   '<label>تليفون المشتري<input data-nb-qphone inputmode="tel" dir="ltr" maxlength="20" autocomplete="off"></label>'+
+   '<label>سن المشتري<input data-nb-qage inputmode="numeric" dir="ltr" maxlength="3" autocomplete="off"></label>'+
    '<div class="nb-pays"><button type="button" class="nb-btn primary" data-nb-qsave>اعمل الملف</button><button type="button" class="nb-btn outline" data-nb-qcancel>رجوع للبحث</button></div></div>';
   return '<label class="nb-search">'+ic('search')+'<input type="search" data-nb-q placeholder="اسم المشتري أو رقم ملفه أو تليفونه" autocomplete="off" aria-label="ابحث عن المشتري" value="'+esc(st.q)+'"></label>'+
    '<div class="nb-res" data-nb-hits></div><p class="nb-note">مش له ملف؟ <button type="button" class="nb-btn quiet" data-nb-quick-open>ملف سريع بالاسم والتليفون</button></p>';}
@@ -156,7 +156,7 @@ function sale(o){o=o||{};var c=ctxNow();
   return st.lines.map(function(x,i){var it=item(x.item_id)||{},a=avail(it,x.location_id),over=Number(x.quantity)>a;
    return '<div class="nb-line" data-nb-line="'+i+'"><div><b>'+esc(it.name)+'</b><small>'+esc(store(x.location_id).name||'')+' · <span class="num">'+money(it.sale_price)+'</span> ج للواحدة'+
     (over?' · <span class="nb-warn">المتاح <span class="num">'+qty(a)+'</span> بس</span>':'')+'</small></div>'+
-    '<span class="nb-qty"><button type="button" data-nb-dec aria-label="قلّل">'+ic('minus')+'</button><input data-nb-n inputmode="decimal" aria-label="الكمية" value="'+esc(x.quantity)+'">'+
+    '<span class="nb-qty"><button type="button" data-nb-dec aria-label="قلّل">'+ic('minus')+'</button><input data-nb-n inputmode="decimal" aria-label="كمية الصنف" value="'+esc(x.quantity)+'">'+
     '<button type="button" data-nb-inc aria-label="زوّد">'+ic('plus')+'</button></span>'+
     '<span class="nb-ltot"><span class="num">'+money(Math.round(Number(x.quantity||0)*Number(it.sale_price||0)*100)/100)+'</span> ج</span>'+
     '<button type="button" class="nb-x" data-nb-drop aria-label="شيل الصنف">'+ic('x')+'</button></div>';}).join('');}
