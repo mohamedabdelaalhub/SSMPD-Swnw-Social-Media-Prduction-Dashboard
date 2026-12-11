@@ -66,6 +66,8 @@ function open(c,visitId){var st={data:null,pending:null,busy:false};
    .then(function(r){st.pending=null;say(r.billable?'اتضاف — '+money(r.amount)+' ج على فاتورة الخدمة':'اتضاف — في سعر الخدمة (مش على الفاتورة)');return load();})
    .catch(function(e){say(msg(e),true);}).then(function(){st.busy=false;});}
  function wire(){var go=root.querySelector('[data-vs-go]');if(!go)return;
+  /* «المخزن» shows if the supply is there (owner 2026-12-11, mig 20261211400000) */
+  if(w.SSMPDStoreStock)w.SSMPDStoreStock.visitSupply(root,c,st.data&&st.data.items);
   go.onclick=function(){var f=form();if(!f.item_id)return say('اختار المستلزم',true);if(!f.location_id)return say('اختار المخزن اللي هيتصرف منه',true);if(!(Number(f.quantity)>0))return say('اكتب الكمية',true);
    rpc('clinic_reception_visit_supplies',{p_workspace:c.workspace,p_action:'check',p_payload:{order_id:f.order_id,item_id:f.item_id,quantity:f.quantity}}).then(function(w1){
     var warn=[];if(w1&&w1.duplicate)warn.push('المستلزم ده متسجّل قبل كده على الخدمة: '+esc(w1.duplicate.by)+' — '+esc(when(w1.duplicate.at))+' — الكمية '+qty(w1.duplicate.quantity)+'.');
