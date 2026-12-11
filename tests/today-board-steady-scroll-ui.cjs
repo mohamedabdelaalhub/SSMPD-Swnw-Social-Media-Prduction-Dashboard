@@ -7,6 +7,9 @@
 //  2. the open side panel («الغرف والطابور») lost its ✕ for ~60 ms after each 10 s queue refresh (its header jumped).
 //  3. when «حجوزات آلية» failed to load, every repaint re-ran the load — ~12 server calls and repaints a second, forever.
 // Real Chromium, every stylesheet of index.html, the real today layers, a reception member, 1900×1000 + Chrome zoom 90%.
+// The page clock is pinned to 12:00 Cairo of today (tests/helpers/fixed-day.cjs): with the real hour the board read differently just after
+// midnight Cairo (every appointment still ahead) and «scrolled down first» failed on main's 2026-12-10 22:00 UTC run (issue #1373).
+const day=require('./helpers/fixed-day.cjs');
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const ROOT=path.resolve(__dirname,'..');
 const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
@@ -18,7 +21,7 @@ async function board(browser,{autoFails=false,zoom=1}={}){
  const file=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'steady-')),'page.html');
  fs.writeFileSync(file,'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="file://'+ROOT+'/">'+css.map(h=>'<link rel="stylesheet" href="'+h+'">').join('')+
   '</head><body class="calm"><header class="topbar" style="position:sticky;top:0;height:64px;background:#fff;z-index:30">Swnw</header><div id="view-container" style="padding:12px"><main id="host"></main></div></body></html>');
- await p.clock.install();await p.goto('file://'+file);
+ await day.pinPage(p);await p.goto('file://'+file);
  await p.evaluate(autoFails=>{const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const at=h=>new Date(Date.UTC(+day.slice(0,4),+day.slice(5,7)-1,+day.slice(8,10),h-2,0)).toISOString(),qs=['completed','waiting','expected','in_service','completed'],apps=[];
   for(let i=0;i<90;i++)apps.push({id:'a'+i,patient_id:'p'+i,patient_name:'مريض تجريبي '+i,file_no:'F'+i,phone:'0100'+i,provider_id:'d'+(i%5),provider_name:'د. طبيب '+(i%5),department:'عيادة',service_name:'كشف',starts_at:at(9+Math.floor(i/7)),queue_status:qs[i%5],priority:0,wait_minutes:5,visit_id:i%5===0?'v'+i:null,can_view_finance:true,patient_due:0,patient_payable_total:300,due_invoices:[]});

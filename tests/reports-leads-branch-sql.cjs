@@ -4,6 +4,9 @@
 // (read 2026-12-10) are long; the stand-ins here carry the EXACT live lines the migration patches (one per anchor), so:
 //   - p_branch null («كل الفروع») and Sono: byte-identical while every lead is Sono; Zamzam: only Zamzam leads, no Sono ad spend;
 //   - every anchor found exactly once; second run refused; a changed body refused (nothing kept); exact rollback; live body verbatim in the dry-run.
+// One fixed «today» (12:00 Cairo, tests/helpers/fixed-day.cjs), required before PGlite: the rows are stamped now() and read back by
+// current_date, and from 22:00 UTC the Cairo day is already tomorrow — main went red on the 2026-12-10 22:00 UTC run (issue #1373).
+require('./helpers/fixed-day.cjs');
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
 const MIG = R('supabase/migrations/20261210530000_reports_leads_branch.sql'), RB = R('supabase/rollbacks/20261210530000_reports_leads_branch.rollback.sql');
