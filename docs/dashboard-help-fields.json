@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2465,
-    "labels": 1810,
-    "files": 220,
-    "groups": 1908
+    "definitions": 2473,
+    "labels": 1818,
+    "files": 221,
+    "groups": 1914
   },
   "fields": [
     {
@@ -15491,6 +15491,86 @@
       "tab": "reception_services",
       "article": "reception-booking-manual-time",
       "text_sha256": "9354853a0c7a6fc124574638ea46afeacce3249322816b439faa8e7d384e00a3"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "اسم المشتري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "1a6cb53fbacd9d15c80e6857a8eb90bd2e56f717c35edf63f51cd812a83f21e4"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "تليفون المشتري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "3a68ae3b1a52b59104528e21cdf0f4b388e61231cf725245fa6530aaf227b4fa"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "سن المشتري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "70005dc202f1ca29ac68d04bdff5cc763e4d7a7aced8d0960a6d0197c7754f1c"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "ابحث عن المشتري",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "54e8a0eb76f725982b4e01aa5efe8310553b615c4cd6f75eba33e7ce84632a49"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "اسم المشتري أو رقم ملفه أو تليفونه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "54e8a0eb76f725982b4e01aa5efe8310553b615c4cd6f75eba33e7ce84632a49"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "كمية الصنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "2f26c0e5d154b46ab869582c404abc30fb3759f24b2dab070e211db81a06b9be"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "ابحث عن الصنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "b3848189a29bb363f27360b607697259edeca4c1aba55153196983cafa0038cb"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "اكتب اسم الصنف — من كل مخازن البيع",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "b3848189a29bb363f27360b607697259edeca4c1aba55153196983cafa0038cb"
     },
     {
       "file": "reception-no-meter.js",

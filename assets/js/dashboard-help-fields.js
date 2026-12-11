@@ -17386,6 +17386,86 @@
       "reviewed": true
     },
     {
+      "title": "اسم المشتري",
+      "labels": [
+        "اسم المشتري"
+      ],
+      "text": "اسم المشتري اللي هيتعمل له ملف سريع (كلمتين على الأقل). الملف بيتعمل في أرشيف المرضى وبيتربط بالاستقبال.",
+      "article": "reception-new-booking-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تليفون المشتري",
+      "labels": [
+        "تليفون المشتري"
+      ],
+      "text": "موبايل المشتري للملف السريع. لازم يكون رقم صحيح، ولو له ملف بنفس الرقم دوّر عليه الأول.",
+      "article": "reception-new-booking-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سن المشتري",
+      "labels": [
+        "سن المشتري"
+      ],
+      "text": "سن المشتري بالسنين (من 0 لـ 130). مطلوب في أي ملف جديد زي الحجز بالظبط.",
+      "article": "reception-new-booking-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ابحث عن المشتري",
+      "labels": [
+        "ابحث عن المشتري",
+        "اسم المشتري أو رقم ملفه أو تليفونه"
+      ],
+      "text": "اكتب جزء من اسم المشتري أو رقم ملفه أو تليفونه واختاره. فاتورة المستلزمات بتتعمل على ملفه. لو مالوش ملف استخدم «ملف سريع».",
+      "article": "reception-new-booking-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كمية الصنف",
+      "labels": [
+        "كمية الصنف"
+      ],
+      "text": "عدد الوحدات اللي هتتباع من الصنف ده من المخزن ده. مينفعش تزيد عن المتاح.",
+      "article": "reception-new-booking-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ابحث عن الصنف",
+      "labels": [
+        "ابحث عن الصنف",
+        "اكتب اسم الصنف — من كل مخازن البيع"
+      ],
+      "text": "اكتب جزء من اسم الصنف. بيظهر من كل مخزن بيع فيه رصيد، ومعاه اسم المخزن والمتاح والسعر.",
+      "article": "reception-new-booking-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر في جلسات من غير عداد",
       "labels": [
         "دوّر في جلسات من غير عداد",
@@ -27786,9 +27866,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2465,
-    "labels": 1810,
-    "files": 220,
-    "groups": 1908
+    "definitions": 2473,
+    "labels": 1818,
+    "files": 221,
+    "groups": 1914
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
