@@ -111,6 +111,8 @@ function cardActions(a,c){
  /* owner 2026-11-25 «مستني التحصيل»: finished today, nothing collected yet → reception can reopen it to add / edit */
  if(!c.sandbox&&s==='completed'&&a.visit_id&&state.day===cairoDay()&&hasDue(a)&&!(Number(a.patient_paid)>0)&&hasRole(['reception','nursing','head_nursing','sono_doctor','super_admin','general_manager']))rest=action('visit_reopen',a.visit_id,'تعديل قبل التحصيل')+rest;
  if(c.sandbox&&['expected','on_the_way'].includes(s))rest+=action('cancel',a.id,'إلغاء الحجز');
+ /* owner 2026-12-11 «بيع مستلزمات» (reception-supply-sale.js): an arrived patient buys supplies without a service → a separate invoice */
+ if(!c.sandbox&&['waiting','called','in_service','on_hold','completed'].includes(s)&&fx('SSMPDSupplySale','open','can')&&window.SSMPDSupplySale.can())rest+=action('supply_sale',a.id,'بيع مستلزمات');
  /* Owner 2026-11-22 (SPEC A): «التفاصيل والحساب» + «الخط الزمني» are one window now. */
  rest+=action('account',a.id,a.can_view_finance?'الحساب والخط الزمني':'الخط الزمني');
  return main+more(rest);
@@ -476,6 +478,7 @@ function handle(name,id,c){
   if(name==='new_booking'){openSection(c,'appointments','book');return;}
   if(name==='patient_search'){openSection(c,'patients');return;}
   if(name==='finance_section'){openSection(c,'operations');return;}
+  if(name==='supply_sale'){if(fx('SSMPDSupplySale','open'))window.SSMPDSupplySale.open(state.context||c,{appointment:id?findAppointment(id):null});else toast('بيع المستلزمات لسه بيحمّل — جرّب كمان ثانية','error');return;}
   if(name==='quick_collect'){if(base.act&&base.act('collect','',c))return;openSection(c,'operations');return;}
   if(name==='pick_day'){pickDay(currentRoot());return;}if(name==='refresh'){refresh(c);return;}if(name==='prev'){state.day=shiftDay(state.day,-1);refresh(c);return;}if(name==='next'){state.day=shiftDay(state.day,1);refresh(c);return;}if(name==='today'){state.day=cairoDay();refresh(c);return;}if(name==='settings'){settingsModal(c);return;}if(name==='static_qr'){showQr(c,'QR تسجيل الوصول العام',checkinUrl(),'ضع هذا الكود على كاونتر الاستقبال أو منطقة الانتظار. المريض يدخل رقم هاتف الحجز ويؤكد موقعه.');return;}if(name==='timeline'){timelineModal(c,id);return;}if(name==='visit_detail'){if(id&&base.act)base.act('visit-detail',id,c);return;}if(name==='change_service'){if(id&&base.act){if(window.SSMPDReceptionLook&&window.SSMPDReceptionLook._state)window.SSMPDReceptionLook._state.changeHint=id;base.act('visit-detail',id,c);}return;}if(name==='priority'){priorityModal(c,id);return;}if(name==='help'){helpModal(c,id);return;}if(name==='request_service'){serviceModal(c,id);return;}if(name==='resolve_help'){run(c,'resolve_help',{id:id,status:'resolved'});return;}
   if(name==='qr'){run(c,'checkin_token',{appointment_id:id}).then(function(r){showQr(c,'QR خاص بالحجز',checkinUrl(r.token),'هذا الكود خاص بهذا الحجز ويعمل خلال الفترة المحددة.');});return;}
