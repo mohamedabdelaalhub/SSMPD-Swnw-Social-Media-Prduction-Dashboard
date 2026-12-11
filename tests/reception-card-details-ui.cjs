@@ -5,9 +5,12 @@
 // Masa booking whose visit is finished and a booked one, and checks: «تفاصيل» is on BOTH cards (not hidden in «المزيد»), it opens the
 // window with the real clinic_reception_booking_details answer, «طلب إصلاح» on the finished visit, «تعديل» on the booked one opens the
 // card's own «تعديل الحجز», ✕ closes (rule 10). Covers assets/js/reception/reception-workspace.js and assets/js/today/today-booking-details.js.
+// One fixed «today» (12:00 Cairo, tests/helpers/fixed-day.cjs) in node — so PGlite's now() and the harness's bookings — and in the page:
+// on the real clock just after midnight Cairo the click on the booked card timed out (main, 2026-12-10 22:05 UTC run, issue #1373).
+const day=require('./helpers/fixed-day.cjs');
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.endsWith(n)),'utf8');
-(async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({args:['--no-sandbox']}),pinned={newPage:async o=>{const p=await browser.newPage(o);await day.pinPage(p);return p;}};try{
  for(const width of [1280,390]){let done,booked;
   const seed=async({db,cmd,at,snap})=>{
    await db.exec('reset role');
@@ -23,7 +26,7 @@ const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/mig
    await db.query(`update clinic_reception.appointments set status='completed',arrived_at=now(),source='masa' where id=$1`,[done]);
    await db.query(`insert into clinic_reception.visits(workspace_id,appointment_id,patient_id,opened_by,status) select workspace_id,id,patient_id,created_by,'completed' from clinic_reception.appointments where id=$1`,[done]);
   };
-  const h=await openBooking(browser,{width,height:width<500?844:900,seed});const {page,errors,calls}=h;
+  const h=await openBooking(pinned,{width,height:width<500?844:900,seed});const {page,errors,calls}=h;
   done=done&&done;assert.ok(done&&booked,'seeded');
   await page.addScriptTag({url:'/assets/js/today/today-booking-details.js'});
   await page.evaluate(()=>SSMPDReception.render(document.querySelector('#root')));await page.waitForSelector('[data-rx-section]');
