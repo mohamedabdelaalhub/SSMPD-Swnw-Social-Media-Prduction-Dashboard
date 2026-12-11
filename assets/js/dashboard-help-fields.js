@@ -16591,7 +16591,8 @@
     {
       "title": "المستلزم",
       "labels": [
-        "المستلزم"
+        "المستلزم",
+        "الصنف"
       ],
       "text": "اختر الصنف أو تعريف المستلزم المقصود من القائمة، وطابق الاسم والكود ووحدة الصرف. وجود اسم مشابه لا يعني أنه نفس الصنف أو أن ربط التسعير اكتمل.",
       "article": "supply-map",
@@ -19429,6 +19430,45 @@
       ],
       "text": "اكتب جزء من اسم الخدمة أو اسم القسم، والقايمة بتتصفّى وانت بتكتب.",
       "article": "service-supplies-included",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم المريض أو رقم ملفه أو تليفونه",
+      "labels": [
+        "اسم المريض أو رقم ملفه أو تليفونه"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم ملفه أو تليفونه علشان تختاره. فاتورة المستلزمات بتتعمل باسم المريض اللي تختاره.",
+      "article": "reception-supply-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المخزن اللي هيتصرف منه",
+      "labels": [
+        "المخزن اللي هيتصرف منه"
+      ],
+      "text": "المخزن اللي المستلزمات هتطلع منه وتتخصم من رصيده. الأصناف اللي مالهاش رصيد في المخزن ده بتظهر مقفولة.",
+      "article": "reception-supply-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ليه اترجع؟",
+      "labels": [
+        "ليه اترجع؟"
+      ],
+      "text": "سبب إرجاع الصنف (3 حروف على الأقل)، زي «المريض مستخدمهوش». بيتسجل مع الإرجاع، والكمية بترجع المخزن وبتتخصم من الفاتورة.",
+      "article": "reception-supply-sale",
       "tabs": [
         "reception_services"
       ],
@@ -27746,9 +27786,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2458,
-    "labels": 1807,
-    "files": 219,
-    "groups": 1905
+    "definitions": 2465,
+    "labels": 1810,
+    "files": 220,
+    "groups": 1908
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

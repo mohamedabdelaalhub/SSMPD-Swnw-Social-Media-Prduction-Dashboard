@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2458,
-    "labels": 1807,
-    "files": 219,
-    "groups": 1905
+    "definitions": 2465,
+    "labels": 1810,
+    "files": 220,
+    "groups": 1908
   },
   "fields": [
     {
@@ -17601,6 +17601,76 @@
       "tab": "reception_services",
       "article": "service-supplies-included",
       "text_sha256": "996284bd640123e09c029f687169f78cb70c72bb454431805d23d60d5080988c"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "اسم المريض أو رقم ملفه أو تليفونه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-supply-sale",
+      "text_sha256": "7969a62531d1e8fe4fb250a72aeb74f0c20c9fc861583090ae8db348076b27ba"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "المريض",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient",
+      "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "الصنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "d7b62ce064f4fcb4219c9bddd102e417c99dc29b286530815f1f199a6d7fd314"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "المخزن اللي هيتصرف منه",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-supply-sale",
+      "text_sha256": "0b40be84ac6e97c06afe27dd49567a0868d73f1734fec58d77549f30e5fc745d"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "ليه اترجع؟",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-supply-sale",
+      "text_sha256": "cad6d9434b0498867d0af9e82234ee6d3a51627a7b59dcc5d9911a2bcdd5927e"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-vezeeta-key.js",
