@@ -70,5 +70,5 @@ w.SSMPDStoreStock={attach:attach,execute:execute,executeAll:executeAll,visitSupp
  '.stk-box{border:1px solid #D5DEEE;border-radius:12px;padding:8px 12px;margin:4px 0 8px;font-size:13px;line-height:1.8;background:#F7F9FD}'+
  '.stk-box[data-stk-state="short"]{background:#FFF8EC;border-color:#F5D9A8}.stk-box .stk-h{margin:0 0 2px;color:#5b6577;font-size:12px}'+
  '.stk-box ul{list-style:none;margin:0;padding:0}.stk-box li{overflow-wrap:anywhere}.stk-ok{color:var(--c-positive,#00B0BD)}.stk-warn{color:#C2410C}.stk-no{color:#D0402A}'+
- '.stk-box b{color:#16212E;font-weight:600}';d.head.appendChild(s);})();
+ '.stk-box b{color:#16212E;font-weight:600}.rx-form>.stk-box,.xall-f>.stk-box{grid-column:1/-1}';d.head.appendChild(s);})();
 })(window,document);
