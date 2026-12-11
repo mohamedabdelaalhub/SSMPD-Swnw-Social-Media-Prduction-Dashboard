@@ -34,7 +34,7 @@ const C = { workspace: 'WS', data: { items: [{ id: 'GEL', name: 'جل تبريد
     p.q('.rx-line-editor:nth-child(2) [data-field="item_id"]').value = 'CRM';
     p.w.SSMPDStoreStock.execute(p.q('form'), C);
     await wait(() => !p.q('[data-stk-box]').hidden, 'box');
-    assert.deepEqual(p.calls[0], ['clinic_reception_store_stock', { p_workspace: 'WS', p_items: ['GEL', 'CRM'] }], 'only workspace + item ids');
+    assert.deepEqual(JSON.parse(JSON.stringify(p.calls[0])), ['clinic_reception_store_stock', { p_workspace: 'WS', p_items: ['GEL', 'CRM'] }], 'only workspace + item ids');
     assert.deepEqual(p.opts('[name="location_id"]'), ['اختر', 'فرعي مستلزمات تمريض — ✗ ناقص كريم مهدئ', 'رئيسي أدوية — ✓ كله موجود', 'رئيسي أسنان — ✗ ناقص 2 صنف']);
     assert.match(p.q('[data-stk-box]').textContent, /المستلزمات موجودة فين.*جل تبريد — موجود في «فرعي مستلزمات تمريض» \(90\)، «رئيسي أدوية» \(12\).*كريم مهدئ — موجود في «رئيسي أدوية» \(2\)/);
     p.set('[name="location_id"]', 'L1');
