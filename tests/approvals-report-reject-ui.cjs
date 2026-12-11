@@ -51,6 +51,10 @@ const SHOTS = process.env.AR_SHOTS || '', WS = '11111111-1111-4111-8111-11111111
         assert.deepEqual((await card.locator('.tri-acts button').allInnerTexts()).map(s => s.trim()), ['افتح وعدّل', 'رفض', 'تفاصيل'], W + ' ' + id + ': three different buttons');
         assert.equal(await card.locator('[data-tri-do="approve"]').count(), 0, 'no approve on a report');
         assert.equal(await card.locator('[data-tri-do="reject"]').getAttribute('class'), 'btn tri-no', 'same style as the other «رفض» buttons');
+        // owner 2026-12-11 («اظبط الشكل»): on a phone the long label squeezed the title into a one-word-per-line strip
+        const tw = await card.locator('.tri-it b').evaluate(b => b.getBoundingClientRect().width);
+        assert(tw >= 150, W + ' ' + id + ': the title gets real width, not a narrow strip (' + Math.round(tw) + 'px)');
+        assert(await card.locator('.tri-acts').evaluate(a => a.scrollWidth <= a.clientWidth + 1), W + ' ' + id + ': buttons fit in the card');
       }
       const own = win.locator('[data-apb-item]:has([data-tri-details="error_report:er3"])');
       assert.match(await own.innerText(), /بلاغك — لازم حد تاني يعدّله/); assert.equal(await own.locator('[data-tri-do], [data-tri-report]').count(), 0, 'own report: no «رفض» / «افتح وعدّل»');
