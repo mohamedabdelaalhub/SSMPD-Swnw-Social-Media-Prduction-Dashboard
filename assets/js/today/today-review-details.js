@@ -267,6 +267,71 @@
     });
   }
 
+  /* ---------- «تفاصيل» on a desk payout card (owner 2026-12-11: «عايز هنا لما ادوس تفاصيل يظهر لي تفاصيل الحالات اللي هيتعمل لها صرف،
+     عشان اقدر احسب هل فعلا نسبة الدكتور دي سليمة ولا فيها حاجة غلط»). Under the card's «تفاصيل» line (the inbox and «طلبات مستنية
+     موافقتك»): every case of the payout — date + time, service (+ reference), the case amount, the doctor's % (= his share ÷ the amount)
+     and his share — then the total vs the request. When the case's doctor agreement is in the reception read, its % is compared: a case
+     whose % is off by 1 point or more is marked with the usual reasons in one sentence. READ-ONLY: the same reads as desk() above
+     (clinic_reception_doctor_payout 'pending_list' + clinic_reception_snapshot); nothing new on the server. ---------- */
+  var slots = {};
+  function pctOf(fee, base) { return base > 0 ? Math.round(fee / base * 1000) / 10 : null; }
+  function pctTxt(p) { return p == null ? '—' : String(p) + '%'; }
+  function caseRow(c, s) {
+    var inv = s ? by(s.invoices, c.invoice_id) : null, order = inv ? by(s.orders, inv.order_id) : null;
+    var ag = order && order.agreement_id ? by(s.agreements, order.agreement_id) : null;
+    var svc = (order && order.snapshot && order.snapshot.name) || c.service || c.description || 'حالة';
+    var billed = n2(c.amount != null ? c.amount : inv && inv.amount), fee = n2(c.fee), p = pctOf(fee, billed);
+    var disc = order ? Number(order.discount || 0) : 0, rate = ag && ag.rate != null && ag.rate !== '' ? Number(ag.rate) : null;
+    var off = rate != null && p != null && Math.abs(p - rate) >= 1, note = '';
+    if (off) note = '<p class="rvc-note" data-rvc-off>⚠ نسبة الدكتور في عقده ' + esc(pctTxt(rate)) + '، بس نصيبه هنا ' + esc(pctTxt(p)) + ' من مبلغ الحالة. ' +
+      (p > rate ? 'ده بيحصل لو الحالة حالة الدكتور نفسه (ليها نسبة أعلى في العقد).' : 'ده بيحصل لو اتخصم قبل النسبة عمولة منصة أو تحويل أو تكلفة مستلزمات.') +
+      ' لو مش كده، راجع الحالة قبل ما تعتمد.</p>';
+    return '<div class="rvc-row' + (off ? ' is-flag' : '') + '" data-rvc-row data-fee="' + esc(fee) + '">' +
+      '<span class="rvc-c rvc-date">' + esc(when(c.created_at) || '—') + '</span>' +
+      '<span class="rvc-c rvc-svc"><b>' + esc(svc) + '</b>' + (c.reference ? '<small><bdi dir="ltr">' + esc(c.reference) + '</bdi></small>' : '') + '</span>' +
+      '<span class="rvc-c rvc-amt" data-l="المبلغ">' + esc(money(billed)) + (disc ? '<small>بعد خصم ' + esc(disc) + '%</small>' : '') + '</span>' +
+      '<span class="rvc-c rvc-pct" data-l="النسبة"><b data-rvc-pct>' + esc(pctTxt(p)) + '</b>' + (rate != null && !off ? '<small>زي العقد</small>' : '') + '</span>' +
+      '<span class="rvc-c rvc-fee" data-l="نصيب الدكتور"><b>' + esc(money(fee)) + '</b></span>' + note + '</div>';
+  }
+  function payoutCases(it) {
+    return soft(cached('dpl', function () { return rpc('clinic_reception_doctor_payout', { p_action: 'pending_list', p_payload: {}, p_token: null }); })).then(function (lr) {
+      var item = lr.ok && obj(lr.v) ? arr(lr.v.items).filter(function (x) { return x && x.id === it.id; })[0] : null;
+      if (!item) return muted(lr.ok ? 'الطلب ده مش في قايمة طلبات صرف الأطباء المعلّقة دلوقتي — يمكن اتقرر.' : 'الحالات مش ظاهرة هنا (' + lr.e + ').');
+      var cases = arr(item.invoices), ws = item.workspace_id, days = cases.map(function (c) { return cairoDay(c.created_at); }).filter(Boolean).sort();
+      var snapP = ws && days.length ? (function () {
+        var from = days[0], to = days[days.length - 1];
+        if ((new Date(to) - new Date(from)) / 864e5 > 31) from = addDays(to, -31);
+        return cached('rxr|' + ws + '|' + from + '|' + to, function () { return rpc('clinic_reception_snapshot', { p_workspace: ws, p_from: from, p_to: to }); });
+      })() : Promise.reject(new Error('مفيش حالات'));
+      return soft(snapP).then(function (r) {
+        var s = r.ok ? obj(r.v) : null, amount = n2(it.amount != null ? it.amount : item.net);
+        var sum = n2(cases.reduce(function (t, c) { return t + Number(c.fee || 0); }, 0)), diff = n2(amount - sum);
+        var out = '<section class="rvc" data-rvd-payout-cases><h5>الحالات اللي في المبلغ (' + cases.length + ')</h5>';
+        if (!cases.length) return out + muted('مفيش حالات في الطلب.') + '</section>';
+        out += '<div class="rvc-head" aria-hidden="true"><span>التاريخ</span><span>الحالة</span><span>المبلغ</span><span>النسبة</span><span>نصيب الدكتور</span></div>' +
+          cases.map(function (c) { return caseRow(c, s); }).join('') +
+          '<div class="rvc-total" data-rvc-total><span>مجموع نصيب الدكتور</span><b>' + esc(money(sum)) + '</b></div>';
+        out += !diff ? line('✓ المجموع = مبلغ الطلب (' + esc(money(amount)) + ') بالظبط.', 'ok', 'data-rvd-match="1"')
+          : line('⛔ فيه فرق ' + esc(money(Math.abs(diff))) + ': مبلغ الطلب ' + esc(money(amount)) + (diff > 0 ? ' أكبر من' : ' أقل من') + ' مجموع الحالات — راجع قبل ما تعتمد.', 'bad', 'data-rvd-match="0"');
+        out += muted('النسبة = نصيب الدكتور ÷ مبلغ الحالة.' + (s ? '' : ' (اسم الخدمة والخصم مش ظاهرين هنا' + (r.e ? ': ' + r.e : '') + ').') + ' ملف المريض والتحصيل بيظهروا لما تدوس «اعتماد» أو «رفض».');
+        return out + '</section>';
+      });
+    });
+  }
+  /* the slot the inbox puts under an open «تفاصيل» (sync string: the last result, refreshed in the background once a minute) */
+  function casesSlot(it) {
+    if (!it || it.source !== 'desk_payout' || !it.id) return '';
+    var k = String(it.id), sl = slots[k];
+    if (!sl || (sl.html != null && Date.now() - sl.at > 60000)) {
+      var keep = sl && sl.html; sl = slots[k] = { at: Date.now(), html: keep != null ? keep : null };
+      Promise.resolve().then(function () { return payoutCases(it); }).then(null, function (e) { return muted('الحالات مش ظاهرة هنا (' + ((e && e.message) || 'خطأ') + ').'); }).then(function (h) {
+        if (slots[k] !== sl) return; sl.html = h; sl.at = Date.now();
+        d.querySelectorAll('[data-rvc-for]').forEach(function (el) { if (el.getAttribute('data-rvc-for') === k && el.innerHTML !== h) el.innerHTML = h; });
+      });
+    }
+    return '<div class="rvc-slot" data-rvc-for="' + esc(k) + '">' + (sl.html != null ? sl.html : '<p class="rvd-muted" data-rvc-loading>جاري تحميل الحالات…</p>') + '</div>';
+  }
+
   /* ---------- مستحقات دكتور (accounting payout) ---------- */
   function finPayout(it, ctx) {
     return rpc('clinic_finance_doctor_payout_receipt', { p_id: it.id }).then(function (r) {
@@ -424,5 +489,5 @@
         wire(el, modal); return el;
       });
   }
-  w.SSMPDReviewDetails = { mount: mount, _t: { money: money, cashBlock: cashBlock, payloadKv: payloadKv, clear: function () { cache = {}; } } };
+  w.SSMPDReviewDetails = { mount: mount, casesSlot: casesSlot, _t: { money: money, cashBlock: cashBlock, payloadKv: payloadKv, clear: function () { cache = {}; slots = {}; } } };
 })(window, document);
