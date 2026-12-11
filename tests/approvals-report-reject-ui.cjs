@@ -52,7 +52,7 @@ const SHOTS = process.env.AR_SHOTS || '', WS = '11111111-1111-4111-8111-11111111
         assert.equal(await card.locator('[data-tri-do="approve"]').count(), 0, 'no approve on a report');
         assert.equal(await card.locator('[data-tri-do="reject"]').getAttribute('class'), 'btn tri-no', 'same style as the other «رفض» buttons');
       }
-      const own = win.locator('[data-apb-item]:has([data-tri-key="error_report:er3"])');
+      const own = win.locator('[data-apb-item]:has([data-tri-details="error_report:er3"])');
       assert.match(await own.innerText(), /بلاغك — لازم حد تاني يعدّله/); assert.equal(await own.locator('[data-tri-do], [data-tri-report]').count(), 0, 'own report: no «رفض» / «افتح وعدّل»');
       assert(await page.evaluate(() => { const b = document.querySelector('[data-apb-modal] .apb-box'); const r = b.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }), W + ': window inside the screen');
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'report-reject-window-' + W + '.png') });
