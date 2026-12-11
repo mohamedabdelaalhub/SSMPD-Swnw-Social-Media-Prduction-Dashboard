@@ -12,6 +12,7 @@
 //  3) the old server (no 'stores_admin' in context): a second store in one invoice is refused with a message;
 //  4) super_admin: «مخازن البيع» → 'stores' → tick → «احفظ» → 'set_stores' → back to the sale; reception sees no «مخازن البيع».
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const deq=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m);// jsdom objects live in another realm
 const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 const entry=JSON.parse(fs.readFileSync('assets/index/reception-new-booking.js.json','utf8'));
 assert.equal(entry.src,'assets/js/reception/reception-new-booking.js','the page loads the script (assets/index entry)');
@@ -64,22 +65,22 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  // 1) the chooser
  assert.equal(w.SSMPDNewBooking.on(data),true,'reception + live → «حجز جديد»');
  assert.equal(w.SSMPDNewBooking.on({workspace:{mode:'trial'}}),false,'trial keeps «حجز موعد»');
- B().click();await wait();assert(CH(),'chooser opens');assert.deepEqual(books,[],'the booking window does not open behind it');
+ B().click();await wait();assert(CH(),'chooser opens');deq(books,[],'the booking window does not open behind it');
  assert.equal(CH().querySelector('h2').textContent,'حجز جديد');
- assert.deepEqual([...CH().querySelectorAll('[data-nb-pick] b')].map(x=>x.textContent),['حجز موعد','بيع مستلزمات']);
+ deq([...CH().querySelectorAll('[data-nb-pick] b')].map(x=>x.textContent),['حجز موعد','بيع مستلزمات']);
  CH().querySelector('[data-nb-close]').click();await wait();assert.equal(CH(),null,'✕ closes the chooser');
  B().click();await wait();CH().dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait();assert.equal(CH(),null,'Esc closes');
  B().click();await wait();CH().querySelector('[data-nb-pick="book"]').click();await wait();
- assert.equal(CH(),null);assert.deepEqual(books,['book'],'«حجز موعد» = the same booking window, once');
+ assert.equal(CH(),null);deq(books,['book'],'«حجز موعد» = the same booking window, once');
  B().click();await wait();assert(CH(),'the chooser again next time');CH().querySelector('[data-nb-close]').click();await wait();
- w.SSMPDAuth.currentAdmin={id:'n1',role:'nursing'};B().click();await wait();assert.equal(CH(),null);assert.deepEqual(books,['book','book'],'nursing goes straight to booking');
- data.workspace.mode='trial';w.SSMPDAuth.currentAdmin={id:'u1',role:'reception'};B().click();await wait();assert.equal(CH(),null);assert.deepEqual(books,['book','book','book'],'trial goes straight to booking');
+ w.SSMPDAuth.currentAdmin={id:'n1',role:'nursing'};B().click();await wait();assert.equal(CH(),null);deq(books,['book','book'],'nursing goes straight to booking');
+ data.workspace.mode='trial';w.SSMPDAuth.currentAdmin={id:'u1',role:'reception'};B().click();await wait();assert.equal(CH(),null);deq(books,['book','book','book'],'trial goes straight to booking');
  data.workspace.mode='live';
 
  // 2) «بيع مستلزمات»
  B().click();await wait();CH().querySelector('[data-nb-pick="sale"]').click();
  await until(()=>S()&&SQ('[data-nb-q]'),'sale screen');assert.equal(CH(),null);
- assert.deepEqual(rpcs('context').pop()[1],{p_workspace:'ws-live',p_action:'context',p_payload:{}});
+ deq(rpcs('context').pop()[1],{p_workspace:'ws-live',p_action:'context',p_payload:{}});
  assert.match(SQ('#nb-s-t').textContent,/بيع مستلزمات/);
  assert.equal(SQ('[data-nb-stores]'),null,'reception sees no «مخازن البيع»');
  assert.doesNotMatch(S().textContent,/الطبيب|الدكتور|الميعاد/,'no doctor, no appointment');
@@ -88,7 +89,7 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  CH().querySelector('[data-nb-pick="sale"]').click();await until(()=>S()&&SQ('[data-nb-q]'),'sale again');
  // buyer: search, pick, change
  await type(SQ('[data-nb-q]'),'سارة',320);await until(()=>SQ('[data-nb-who="rp1"]'),'buyer hit');
- assert.deepEqual(rpcs('patients').pop()[1].p_payload,{q:'سارة'});
+ deq(rpcs('patients').pop()[1].p_payload,{q:'سارة'});
  SQ('[data-nb-who="rp1"]').click();await wait();assert.match(SQ('[data-nb-buyer]').textContent,/سارة تجريبية[\s\S]*10234/);
  SQ('[data-nb-change]').click();await wait();assert(SQ('[data-nb-q]'),'«تغيير» brings the search back');
  // quick file
@@ -103,11 +104,11 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  assert.match(SQ('[data-nb-err]').textContent,/سن المشتري/);assert.equal(made.length,0,'nothing made before the name, phone and age are right');
  SQ('[data-nb-qage]').value='٣٤';SQ('[data-nb-qsave]').click();
  await until(()=>SQ('[data-nb-buyer]'),'quick file buyer');
- assert.deepEqual(made,[['create',{full_name:'أحمد تجريبي',phone:'01012345678',age:34}],['attach','ws-live','patient_attach',{patient_id:'arch9',phone:'01012345678'},true]]);
+ deq(made,[['create',{full_name:'أحمد تجريبي',phone:'01012345678',age:34}],['attach','ws-live','patient_attach',{patient_id:'arch9',phone:'01012345678'},true]]);
  assert.match(SQ('[data-nb-buyer]').textContent,/أحمد تجريبي[\s\S]*P-2026-000099/);
  // items across every sale store
  await type(SQ('[data-nb-iq]'),'شاش');
- assert.deepEqual([...S().querySelectorAll('[data-nb-items] [data-nb-add]')].map(b=>b.dataset.nbLoc),['L1','L2'],'the item from each store with stock');
+ deq([...S().querySelectorAll('[data-nb-items] [data-nb-add]')].map(b=>b.dataset.nbLoc),['L1','L2'],'the item from each store with stock');
  assert.match(SQ('[data-nb-add="s"][data-nb-loc="L2"]').textContent,/رئيسي أدوية[\s\S]*4[\s\S]*5/);
  await type(SQ('[data-nb-iq]'),'جونتى');assert.equal(S().querySelectorAll('[data-nb-items] [data-nb-add]').length,0,'unknown text: nothing');
  await type(SQ('[data-nb-iq]'),'جوانتي');SQ('[data-nb-add="g"][data-nb-loc="L1"]').click();await wait();
@@ -132,20 +133,20 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  SQ('[data-nb-sell]').click();
  const sell=await until(()=>rpcs('sell')[0],'sell');
  const pl=sell[1].p_payload;assert.equal(sell[1].p_workspace,'ws-live');assert(pl.token,'token');
- assert.deepEqual({patient_id:pl.patient_id,patient_confirmed:pl.patient_confirmed,location_id:pl.location_id,lines:pl.lines},{patient_id:'rp9',patient_confirmed:true,location_id:'L1',
+ deq({patient_id:pl.patient_id,patient_confirmed:pl.patient_confirmed,location_id:pl.location_id,lines:pl.lines},{patient_id:'rp9',patient_confirmed:true,location_id:'L1',
   lines:[{item_id:'g',location_id:'L1',quantity:'2',sale_price:'10'},{item_id:'k',location_id:'L2',quantity:'1',sale_price:'85'}]},'one invoice, every line with its own store');
  // → the normal «تسجيل تحصيل» with the method picked here
  await until(()=>acts.find(a=>a[0]==='collect-invoice'),'collect');
  assert.equal(loads,1,'reload first so the new invoice is in the data');
- assert.deepEqual(acts.find(a=>a[0]==='collect-invoice'),['collect-invoice','INV9','ws-live']);
- assert.equal(d.querySelector('.rx-modal select').value,'pos');assert.deepEqual(acts.find(a=>a[0]==='method'),['method','pos'],'the method is preset');
+ deq(acts.find(a=>a[0]==='collect-invoice'),['collect-invoice','INV9','ws-live']);
+ assert.equal(d.querySelector('.rx-modal select').value,'pos');deq(acts.find(a=>a[0]==='method'),['method','pos'],'the method is preset');
  assert.equal(S().hidden,true,'the sale screen steps aside for the collect window');
  // collected → closed → list → «اتحصّلت» + «اطبع الإيصال»
  due=0;data.allocations=[{invoice_id:'INV9',payment_id:'PAY1'}];d.querySelector('.rx-modal').remove();
  await until(()=>!S().hidden&&SQ('[data-nb-done]')&&SQ('[data-nb-paid]')&&/اتحصّلت/.test(SQ('[data-nb-paid]').textContent),'collected');
- assert.deepEqual(rpcs('list').pop()[1].p_payload,{patient_id:'rp1'});
+ deq(rpcs('list').pop()[1].p_payload,{patient_id:'rp1'});
  assert.match(SQ('[data-nb-done]').textContent,/1009[\s\S]*جوانتي[\s\S]*فرعي مستلزمات تمريض[\s\S]*كريم[\s\S]*رئيسي أدوية/);
- SQ('[data-nb-receipt]').click();await wait();assert.deepEqual(acts.filter(a=>a[0]==='receipt-detail').pop(),['receipt-detail','PAY1','ws-live']);
+ SQ('[data-nb-receipt]').click();await wait();deq(acts.filter(a=>a[0]==='receipt-detail').pop(),['receipt-detail','PAY1','ws-live']);
  d.querySelector('.rx-modal').remove();await until(()=>!S().hidden,'back from the receipt');
  // «بيع جديد»
  SQ('[data-nb-again]').click();await until(()=>SQ('[data-nb-q]'),'a new sale');assert.equal(S().querySelectorAll('[data-nb-line]').length,0);
@@ -164,7 +165,7 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  // «مبيعات المستلزمات وإرجاع»
  B().click();await wait();CH().querySelector('[data-nb-pick="sale"]').click();await until(()=>S()&&SQ('[data-nb-history]'),'history');
  const l0=rpcs('list').length;SQ('[data-nb-history]').click();await until(()=>d.querySelector('.rx-modal')&&rpcs('list').length>l0,'sales list');
- assert.equal(S().hidden,true,'the sale screen steps aside for the sales list');assert.deepEqual(rpcs('list').pop()[1].p_payload,{},'no buyer yet: today');
+ assert.equal(S().hidden,true,'the sale screen steps aside for the sales list');deq(rpcs('list').pop()[1].p_payload,{},'no buyer yet: today');
  d.querySelector('.rx-modal [data-rx-cancel]').click();await until(()=>!S().hidden,'back from the sales list');
  S().dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait();assert.equal(S(),null,'Esc closes the screen');
  d.querySelectorAll('.rx-modal').forEach(m=>m.remove());
@@ -185,14 +186,14 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  SQ('[data-nb-stores]').click();await until(()=>SQ('[data-nb-store="L3"]'),'stores again');
  SQ('[data-nb-store="L2"]').checked=false;SQ('[data-nb-store="L3"]').checked=true;SQ('[data-nb-stores-save]').click();
  const set=await until(()=>rpcs('set_stores')[0],'set_stores');
- assert.deepEqual(set[1],{p_workspace:'ws-live',p_action:'set_stores',p_payload:{location_ids:['L1','L3']}});
+ deq(set[1],{p_workspace:'ws-live',p_action:'set_stores',p_payload:{location_ids:['L1','L3']}});
  await until(()=>SQ('[data-nb-iq]'),'back to the sale after saving');assert.match(toasts.pop()[0],/اتحفظت مخازن البيع/);
  SQ('[data-nb-close]').click();await wait();assert.equal(S(),null);
  assert.equal(rpcs('stores').length,2);
  // reception cannot reach them (the server refuses too: tests/reception-sale-stores-sql.cjs)
  w.SSMPDAuth.currentAdmin={id:'u1',role:'reception'};
 
- assert.deepEqual(errors,[]);
+ deq(errors,[]);
  console.log('PASS «حجز جديد» (reception, live): chooser ✕ / Esc / «حجز موعد» (same booking window) / «بيع مستلزمات»; nursing + trial go straight to booking; sale: back / ✕ / Esc; buyer search + «تغيير» + «ملف سريع» (createPatientArchive + patient_attach); item search across stores, + / − / ✕, stock flag; payment chips; price OK required; «بيع وتحصيل» (sell, per-line store) → collect-invoice with the method → «اتحصّلت» → «اطبع الإيصال» (receipt-detail) → «بيع جديد»; «حصّل دلوقتي»; «مبيعات المستلزمات وإرجاع»; old server one store; super_admin «مخازن البيع» (stores / set_stores)');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
