@@ -15,6 +15,27 @@ function money(v){return n(v).toLocaleString('en-US',{maximumFractionDigits:2})+
 function minus(v){return '<bdi dir="ltr">−'+n(v).toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi> ج.م';}
 function time(v){return v?new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'';}
 function methodLabel(m){return M[m]||m||'';}
+/* owner 2026-12-11 («اتحصّل في وردية تانية … وردية مين؟ … مفهومش تواريخ»; sample «الشكل كويس»): every amount that covers a service
+   (mig 20261211300000 'allocations', any shift) is one line: day + time, amount, where it came from (this shift / another shift /
+   patient credit / package / employee), method, receipt, whose shift (opened when) and who took it. Older server data has no
+   'allocations' → the old rows stay. */
+var ASRC={credit:'من رصيد المريض',package:'من الباكج',employee:'على حساب الموظف'};
+var CRK={patient_credit:'فلوس زيادة اتدفعت قبل كده',advance_receipt:'دفعة مقدّمة',service_void_credit:'إلغاء خدمة',credit_note_credit:'مرتجع',package_cancel:'إلغاء باكج',receipt_amount_fix:'تصحيح مبلغ إيصال',refund_settlement:'تسوية مرتجع'};
+function day(v){if(!v)return '';var d=new Date(v);return d.toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long'})+' '+d.toLocaleDateString('en-US',{timeZone:'Africa/Cairo',day:'numeric'})+'/'+d.toLocaleDateString('en-US',{timeZone:'Africa/Cairo',month:'numeric'});}
+function dayTime(v){return v?day(v)+' · '+time(v):'';}
+function allocs(s){return Array.isArray(s.allocations)?s.allocations:null;}
+function allocLabel(a){return a.source==='payment'?(a.here?methodLabel(a.method):'في وردية تانية'):(ASRC[a.source]||'رصيد');}
+function splitLine(L){var o=[],by={};L.forEach(function(a){var k=allocLabel(a);if(!(k in by)){by[k]=0;o.push(k);}by[k]+=n(a.amount);});
+ if(!o.length||(o.length===1&&L[0].source==='payment'&&L[0].here))return '';
+ return o.map(function(k){return Math.round(by[k]*100)/100+' '+k;}).join(' + ');}
+function allocHtml(a,manager){var k,chip,meta;
+ if(a.source==='payment'){k=a.here?'':'oth';chip=a.here?tag('st',manager?'في الوردية المعروضة':'في ورديتك دي'):tag('',"وردية تانية");
+  meta=[methodLabel(a.method),a.receipt_no?'إيصال '+a.receipt_no:'',a.shift?'وردية '+a.shift.cashier+(a.shift.opened_at?' (فتحت '+dayTime(a.shift.opened_at)+')':''):'',a.by?'حصّلها '+a.by:''].filter(Boolean).join(' · ');}
+ else{k='cr';chip=tag('sp',ASRC[a.source]||'رصيد');var cf=a.credit_from;
+  meta=a.source==='credit'?'اتخصم من رصيد سابق للمريض'+(cf?' · الرصيد جه من '+(CRK[cf.kind]||'رصيد سابق')+(cf.at?' يوم '+day(cf.at):'')+(cf.receipt_no?' (إيصال '+cf.receipt_no+')':''):'')
+   :a.source==='package'?'اتغطّى من جلسات باكج المريض':'اتسجّل دين على الموظف';}
+ return '<div class="dm-pay" data-dm-pay><span class="dm-pdot'+(k?' '+k:'')+'" aria-hidden="true"></span><span class="dm-pw">'+esc(dayTime(a.at))+chip+'</span><b class="dm-pa">'+money(a.amount)+'</b><span class="dm-pm">'+esc(meta)+'</span></div>';}
+function allocsHtml(L,manager){return L.length?'<div class="dm-kv" data-dm-allocs><h4>الدفعات ('+L.length+')</h4>'+L.map(function(a){return allocHtml(a,manager);}).join('')+'</div>':'';}
 /* ---------- derived data ---------- */
 function source(v,ch){if(v.discount_kind==='vezeeta')return ['vz','فيزيتا'];if(ch&&ch.name)return [ch.payable==='commission'?'rf':'vz',ch.name];
  if(v.source==='referral')return ['rf','ترشيح'];if(v.source==='doctor_referral')return ['rf','تحويل من دكتور'];return ['wk',SRC[v.source]||v.source||'مباشر'];}
@@ -74,16 +95,17 @@ function listHtml(tab,D,q,chip){
 function head(title,sub,back){return '<div class="dm-ph"><div class="dm-tt"><h3 id="dm-pop-title">'+esc(title)+'</h3><p>'+esc(sub)+'</p></div><button type="button" class="dm-x" data-dm-close aria-label="قفل" title="قفل">✕</button>'+(back?'<button type="button" class="dm-x dm-back" data-dm-back aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>':'')+'</div>';}
 function popHtml(key,D,back,manager){var m;
  if((m=/^v(\d+)$/.exec(key))){var x=D.visits[+m[1]],v=x.v;if(!x)return '';
-  return head(v.patient,'ملف '+(v.file_no||'—')+' · '+time(v.at)+' · '+(v.provider||'')+' · '+x.src[1],back)+
+  var on=(v.services||[]).filter(function(s){return !off(s);}),allA=on.length>0&&on.every(allocs);
+  return head(v.patient,'ملف '+(v.file_no||'—')+' · '+dayTime(v.at)+' · '+(v.provider||'')+' · '+x.src[1],back)+
    (x.flags.length?'<div class="dm-flags">'+x.flags.map(function(f){return tag('red','⚠ '+f);}).join('')+'</div>':'')+
-   (v.services||[]).map(function(s,si){if(off(s))return voidHtml(s);var d=discountOf(v,s),dk=d?D.discounts.findIndex(function(z){return z.vi===x.i&&z.si===si;}):-1;
+   (v.services||[]).map(function(s,si){if(off(s))return voidHtml(s);var d=discountOf(v,s),dk=d?D.discounts.findIndex(function(z){return z.vi===x.i&&z.si===si;}):-1,A=allocs(s),sp=A?splitLine(A):'';
     return '<div class="dm-kv"><h4>'+esc(s.name)+(s.provider&&s.provider!==v.provider?' — '+esc(s.provider):'')+'</h4>'+r('السعر',money(s.gross))+
      (d?'<button type="button" class="dm-r" data-dm-open="x'+dk+'"><span>الخصم — '+esc(d.kind)+' '+d.pct+'٪ ‹</span><b class="neg">'+minus(d.amt)+'</b></button>':r('الخصم','—'))+
      r('المستحق',money(s.due),'tot')+(n(s.claim)>0?r('على جهة التأمين',money(s.claim)):'')+
-     r('اتحصّل',(n(s.collected_total)+n(s.claim)<n(s.due)-0.009?'<span class="neg">':'<span class="pos">')+money(s.collected_total)+'</span>')+
-     ((s.payments||[]).length?r('طريقة الدفع',esc(s.payments.map(function(p){return methodLabel(p.method)+' '+n(p.amount).toLocaleString('en-US')+(p.receipt_no?' · إيصال '+p.receipt_no:'');}).join(' + '))):'')+
-     (n(s.collected_total)>n(s.collected_here)+0.009?r('اتحصّل في وردية تانية',money(n(s.collected_total)-n(s.collected_here))):'')+'</div>';}).join('')+
-   receiptsHtml(v)+creditHtml(x)+
+     r('اتحصّل',(n(s.collected_total)+n(s.claim)<n(s.due)-0.009?'<span class="neg">':'<span class="pos">')+money(s.collected_total)+'</span>'+(sp?'<span class="dm-split" data-dm-split>'+esc(sp)+'</span>':''))+
+     (A?'':((s.payments||[]).length?r('طريقة الدفع',esc(s.payments.map(function(p){return methodLabel(p.method)+' '+n(p.amount).toLocaleString('en-US')+(p.receipt_no?' · إيصال '+p.receipt_no:'');}).join(' + '))):'')+
+     (n(s.collected_total)>n(s.collected_here)+0.009?r('اتحصّل في وردية تانية',money(n(s.collected_total)-n(s.collected_here))):''))+'</div>'+(A?allocsHtml(A,manager):'');}).join('')+
+   (allA?'':receiptsHtml(v))+creditHtml(x)+
    ((v.fixes||[]).length?'<div class="dm-kv"><h4>تصحيح طريقة الدفع</h4>'+v.fixes.map(function(f){return r(time(f.at)+' · '+(f.by||''),'<span class="warn">'+esc(methodLabel(f.from)+' ← '+methodLabel(f.to)+' · '+n(f.amount).toLocaleString('en-US'))+'</span>');}).join('')+'</div>':'')+
    (D.sharesHidden?'':'<div class="dm-kv"><h4>التوزيع</h4>'+r('نصيب الطبيب',money(x.share))+(x.plat?r('نصيب '+(x.platName||'المنصة'),money(x.plat)):'')+(x.ref?r('عمولة الترشيح',money(x.ref)):'')+'</div>');}
  if((m=/^d(\d+)$/.exec(key))){var d=D.doctors[+m[1]];if(!d)return '';var left=d.share-d.paid;
