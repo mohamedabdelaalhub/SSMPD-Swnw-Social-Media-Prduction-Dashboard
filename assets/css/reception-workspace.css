@@ -432,3 +432,10 @@
 .rx-tl-week.rx-tl-strip.dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
 .rx-tl-strip .rx-tl-wd{flex:0 0 calc((100% - 6 * var(--tl-gap)) / 7);scroll-snap-align:start}
 .rx-tl-strip .rx-tl-wd.wk{box-shadow:inset -1px 0 0 rgba(15,54,157,.10)}
+
+/* bookings timeline on phones (owner 2026-12-11 «الشاشة مقصوصة»): keep the week strip and the open booking card inside the screen */
+.rx-tl{grid-template-columns:minmax(0,1fr)}
+.rx-tl>*{min-width:0}
+.rx-tl-menu-list{max-width:calc(100vw - 28px)}
+@media (max-width:360px){.rx-tl-chips{flex-wrap:wrap}.rx-tl-chips .rx-tl-stat{flex:1 1 calc(50% - 6px)}.rx-tl-tools .rx-tl-search{flex-basis:100%;min-width:0}}
+@media (max-width:520px){.rx-tl-card{margin-inline-start:-96px;position:relative;z-index:2}body.fd-has-dock .rx-tl-card footer{padding-inline-end:50px}}
