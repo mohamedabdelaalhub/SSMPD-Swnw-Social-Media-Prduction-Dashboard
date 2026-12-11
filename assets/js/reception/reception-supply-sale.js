@@ -56,7 +56,7 @@ function open(c,o){o=o||{};c=c||latest;
  function patientHtml(){
   if(st.patient)return '<div class="ss-pat" data-ss-patient><span><strong>'+esc(st.patient.name)+'</strong> — ملف <bdi dir="ltr">'+esc(st.patient.file_no)+'</bdi></span>'+
    (appt?'':'<button type="button" class="btn" data-ss-change>تغيير المريض</button>')+'</div>';
-  return '<label>المريض<input type="search" data-ss-q placeholder="اكتب الاسم أو رقم الملف أو التليفون" autocomplete="off" value="'+esc(st.q)+'"></label><div class="ss-hits" data-ss-hits>'+
+  return '<label>المريض<input type="search" data-ss-q placeholder="اسم المريض أو رقم ملفه أو تليفونه" autocomplete="off" value="'+esc(st.q)+'"></label><div class="ss-hits" data-ss-hits>'+
    st.hits.map(function(p){return '<button type="button" class="btn" data-ss-pick="'+esc(p.id)+'">'+esc(p.name)+' — ملف <bdi dir="ltr">'+esc(p.file_no)+'</bdi>'+(p.phone?' · <bdi dir="ltr">'+esc(p.phone)+'</bdi>':'')+'</button>';}).join('')+'</div>';}
  function linesHtml(){var l=loc()||((st.ctx.locations||[])[0]||{}).id;
   return st.lines.map(function(x,i){var it=item(x.item_id),price=it?Number(it.sale_price):0,a=it?avail(it,l):null;
