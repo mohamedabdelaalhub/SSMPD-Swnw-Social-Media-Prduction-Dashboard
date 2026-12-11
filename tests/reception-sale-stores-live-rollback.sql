@@ -334,7 +334,7 @@ begin
   perform set_config('request.jwt.claim.sub', mazen::text, true);
   err := null; begin
     -- a made-up mobile number, only inside this rolled-back transaction (nothing is sent to it)
-    insert into public.patients(full_name, phone, created_by) values ('مريض تجربة بيع فوري', '010' || lpad((floor(random() * 1e8))::int::text, 8, '0'), me) returning id into arch;
+    insert into public.patients(full_name, phone, age, created_by) values ('مريض تجربة بيع فوري', '010' || lpad((floor(random() * 1e8))::int::text, 8, '0'), 30, me) returning id into arch;
     r := public.clinic_reception_command(ws, 'patient_attach', jsonb_build_object('patient_id', arch, 'phone', (select phone from public.patients where id = arch)), gen_random_uuid());
     pat := (r->>'id')::uuid;
   exception when others then err := sqlerrm; end;

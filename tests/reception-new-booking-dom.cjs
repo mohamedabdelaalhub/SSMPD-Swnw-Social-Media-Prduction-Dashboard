@@ -3,7 +3,7 @@
 // and «مخازن البيع» as super_admin:
 //  1) the timeline button reads «حجز جديد» (bookLabel) and a tap opens the chooser instead of the booking window; ✕ / Esc close it;
 //     «حجز موعد» lets the SAME button through to the booking window (once); nursing / the trial workspace go straight to booking;
-//  2) «بيع مستلزمات» → buyer typing search → pick → «تغيير»; «ملف سريع» → createPatientArchive + 'patient_attach' (with the phone);
+//  2) «بيع مستلزمات» → buyer typing search → pick → «تغيير»; «ملف سريع» (name two words, phone, age) → createPatientArchive + 'patient_attach' (with the phone);
 //     item typing search across every sale store (store + stock + price on each hit) → + adds, − / + / ✕ on the line; payment chips;
 //     nothing sold before «المشتري وافق على السعر» or over the stock; «بيع وتحصيل» → 'sell' with per-line store_id + the first store as
 //     location_id → reload → the normal «تسجيل تحصيل» (collect-invoice) with the picked method preset → closing it → 'list' →
@@ -95,11 +95,15 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  SQ('[data-nb-quick-open]').click();await wait();assert(SQ('[data-nb-quick]'));
  SQ('[data-nb-qcancel]').click();await wait();assert(SQ('[data-nb-q]'),'«رجوع للبحث»');
  SQ('[data-nb-quick-open]').click();await wait();
+ SQ('[data-nb-qname]').value='أحمد';SQ('[data-nb-qphone]').value='01012345678';SQ('[data-nb-qage]').value='34';SQ('[data-nb-qsave]').click();await wait();
+ assert.match(SQ('[data-nb-err]').textContent,/من كلمتين/);
  SQ('[data-nb-qname]').value='أحمد تجريبي';SQ('[data-nb-qphone]').value='12';SQ('[data-nb-qsave]').click();await wait();
- assert.match(SQ('[data-nb-err]').textContent,/رقم تليفون صحيح/);assert.equal(made.length,0);
- SQ('[data-nb-qphone]').value='01012345678';SQ('[data-nb-qsave]').click();
+ assert.match(SQ('[data-nb-err]').textContent,/رقم تليفون صحيح/);
+ SQ('[data-nb-qphone]').value='01012345678';SQ('[data-nb-qage]').value='';SQ('[data-nb-qsave]').click();await wait();
+ assert.match(SQ('[data-nb-err]').textContent,/سن المشتري/);assert.equal(made.length,0,'nothing made before the name, phone and age are right');
+ SQ('[data-nb-qage]').value='٣٤';SQ('[data-nb-qsave]').click();
  await until(()=>SQ('[data-nb-buyer]'),'quick file buyer');
- assert.deepEqual(made,[['create',{full_name:'أحمد تجريبي',phone:'01012345678'}],['attach','ws-live','patient_attach',{patient_id:'arch9',phone:'01012345678'},true]]);
+ assert.deepEqual(made,[['create',{full_name:'أحمد تجريبي',phone:'01012345678',age:34}],['attach','ws-live','patient_attach',{patient_id:'arch9',phone:'01012345678'},true]]);
  assert.match(SQ('[data-nb-buyer]').textContent,/أحمد تجريبي[\s\S]*P-2026-000099/);
  // items across every sale store
  await type(SQ('[data-nb-iq]'),'شاش');

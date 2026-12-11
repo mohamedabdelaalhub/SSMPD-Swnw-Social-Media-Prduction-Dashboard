@@ -6,7 +6,7 @@
      a tap opens a small chooser: «حجز موعد» = the same booking window as before (untouched), «بيع مستلزمات» = the sale screen below.
      Everyone else, and the trial workspace, keep «حجز موعد» going straight to the booking window.
    - «بيع مستلزمات» (RPC public.clinic_reception_supply_sale, 20261211600000 + 20261211800000): the buyer (search by name / file /
-     phone, or «ملف سريع» = name + phone through the usual archive file + 'patient_attach'), the items from EVERY sale store (typing
+     phone, or «ملف سريع» = name + phone (+ the age every new file needs) through the usual archive file + 'patient_attach'), the items from EVERY sale store (typing
      search, store and stock on each result), quantities, the payment method, «بيع وتحصيل». No doctor, no appointment, no cost price.
      «بيع وتحصيل» = ONE separate invoice ('sell'), then the usual «تسجيل تحصيل» window opens on that invoice with the method picked
      here (its review / proof / shift guards stay — owner 2026-11-27 «راجع وعدّل قبل ما الفلوس تتحرك»), then the receipt.
@@ -142,6 +142,7 @@ function sale(o){o=o||{};var c=ctxNow();
    (st.buyer.phone?' · <span class="num">'+esc(st.buyer.phone)+'</span>':'')+'</small></div><button type="button" class="nb-btn quiet" data-nb-change>تغيير</button></div>';
   if(st.quick)return '<div class="nb-form" data-nb-quick><label>اسم المشتري<input data-nb-qname maxlength="120" autocomplete="off"></label>'+
    '<label>رقم التليفون<input data-nb-qphone inputmode="tel" dir="ltr" maxlength="20" autocomplete="off"></label>'+
+   '<label>السن<input data-nb-qage inputmode="numeric" dir="ltr" maxlength="3" autocomplete="off"></label>'+
    '<div class="nb-pays"><button type="button" class="nb-btn primary" data-nb-qsave>اعمل الملف</button><button type="button" class="nb-btn outline" data-nb-qcancel>رجوع للبحث</button></div></div>';
   return '<label class="nb-search">'+ic('search')+'<input type="search" data-nb-q placeholder="اسم المشتري أو رقم ملفه أو تليفونه" autocomplete="off" aria-label="ابحث عن المشتري" value="'+esc(st.q)+'"></label>'+
    '<div class="nb-res" data-nb-hits></div><p class="nb-note">مش له ملف؟ <button type="button" class="nb-btn quiet" data-nb-quick-open>ملف سريع بالاسم والتليفون</button></p>';}
@@ -188,15 +189,18 @@ function sale(o){o=o||{};var c=ctxNow();
   var ch=ov.querySelector('[data-nb-change]');if(ch)ch.onclick=function(){st.buyer=null;st.q='';st.hits=[];paintBuyer();var x=ov.querySelector('[data-nb-q]');if(x)x.focus();};
   var qo=ov.querySelector('[data-nb-quick-open]');if(qo)qo.onclick=function(){st.quick=true;paintBuyer();var x=ov.querySelector('[data-nb-qname]');if(x){x.value=/\d/.test(st.q)?'':st.q;x.focus();}};
   var qc=ov.querySelector('[data-nb-qcancel]');if(qc)qc.onclick=function(){st.quick=false;paintBuyer();};
-  var qs=ov.querySelector('[data-nb-qsave]');if(qs)qs.onclick=function(){if(st.busy)return;var name=ov.querySelector('[data-nb-qname]').value.trim(),phone=ov.querySelector('[data-nb-qphone]').value.trim();
-   if(name.length<3){err('اكتب اسم المشتري');return;}if(!/^\+?[\d\s-]{8,20}$/.test(phone)){err('اكتب رقم تليفون صحيح');return;}
+  var qs=ov.querySelector('[data-nb-qsave]');if(qs)qs.onclick=function(){if(st.busy)return;var name=ov.querySelector('[data-nb-qname]').value.trim().replace(/\s+/g,' '),phone=ov.querySelector('[data-nb-qphone]').value.trim().replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x660);}),
+    ageTxt=ov.querySelector('[data-nb-qage]').value.trim().replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x660);}),age=Number(ageTxt);
+   /* the same rules as every new file (patients-create): two-word name, a real phone, age 0–130 */
+   if(name.split(' ').length<2){err('اكتب اسم المشتري من كلمتين على الأقل');return;}if(!/^\+?[\d\s-]{8,20}$/.test(phone)){err('اكتب رقم تليفون صحيح');return;}
+   if(!/^\d{1,3}$/.test(ageTxt)||age>130){err('اكتب سن المشتري (من 0 لـ 130)');return;}
    var Db=w.SSMPDDb;if(!Db||!Db.createPatientArchive||!Db.receptionCommand){err('تعذر عمل الملف من هنا');return;}
    st.busy=true;qs.disabled=true;err('');
    /* the booking screen's own path (owner 2026-12-08): patients-create (name + mobile, same rights and phone checks), then attach */
-   Promise.resolve(Db.createPatientArchive({full_name:name,phone:phone})).then(function(made){var np=made&&(made.patient||made.data||made);if(!np||!np.id)throw new Error((made&&made.error)||'مقدرتش أعمل الملف');
+   Promise.resolve(Db.createPatientArchive({full_name:name,phone:phone,age:age})).then(function(made){var np=made&&(made.patient||made.data||made);if(!np||!np.id)throw new Error((made&&made.error)||'مقدرتش أعمل الملف');
     return Promise.resolve(Db.receptionCommand(ws,'patient_attach',{patient_id:np.id,phone:phone},uuid())).then(function(linked){var id=linked&&(linked.id||(linked.data&&linked.data.id));if(!id)throw new Error('الملف اتعمل بس ماتربطش بالاستقبال — دوّر عليه بالاسم');
      st.buyer={id:id,name:np.full_name||name,file_no:np.patient_code||'',phone:phone};st.quick=false;paintBuyer();toast('اتعمل ملف '+name);});})
-   .catch(function(e){err(msg(e));}).then(function(){st.busy=false;if(qs.isConnected)qs.disabled=false;});};}
+   .catch(function(e){var t=msg(e);err(/ملف تاني/.test(t)?'الرقم ده عليه ملف — ارجع للبحث واكتب التليفون واختار صاحبه':t);}).then(function(){st.busy=false;if(qs.isConnected)qs.disabled=false;});};}
  function addLine(itemId,locId){var it=item(itemId);if(!it)return;
   if(!multi()&&st.lines.length&&st.lines[0].location_id!==locId){err('البيع من أكتر من مخزن في نفس الفاتورة لسه مش متاح — بيع ده في فاتورة لوحده');return;}
   var ex=st.lines.find(function(x){return x.item_id===itemId&&x.location_id===locId;});
