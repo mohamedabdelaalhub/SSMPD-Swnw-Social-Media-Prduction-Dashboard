@@ -1,0 +1,160 @@
+-- Live dry-run for 20261212970000_reception_home_speed.sql (reception screen data + home page bell speed; owner 2026-12-11 «أيوه ابدأ»).
+-- ONE transaction ending in ROLLBACK, run as postgres. Nothing is kept. The migration body is copied verbatim between the markers
+-- (tests/reception-home-speed-sql.cjs checks it). Output: ONE table (step, ok, ms, detail) — ms / md5 / counts only, no patient data.
+-- Real accounts: the owner (bd5a528f…) and the first plain reception member of the live Sono workspace, each as their own JWT.
+-- Expected: every ok = true (last row «all checks»): the owner's bell and both snapshots byte-identical (md5) before / after; the second
+-- reception read after the change skips the catalog sync. The ms columns are the before / after timings.
+-- Locks: the reception workspace row from the first snapshot to the ROLLBACK, and the catalog tables from the body on (a few seconds).
+begin;
+set local statement_timeout = '120s';
+create temp table hs_res(n serial, step text, ok boolean, ms numeric, detail text) on commit drop;
+create temp table hs_v(label text primary key, v jsonb) on commit drop;
+grant all on hs_res, hs_v to public; grant usage on sequence hs_res_n_seq to public;
+create function pg_temp.hs_call(p_who text, p_call text, p_label text) returns void language plpgsql as $f$
+declare u uuid; ws uuid; v jsonb; t0 timestamptz; d date := (now() at time zone 'Africa/Cairo')::date;
+begin
+  select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
+  if p_who = 'owner' then select a.user_id into u from public.admins a where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92';
+  else select a.user_id into u from public.admins a
+     where a.active and a.role = 'reception' and a.user_id is not null
+       and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id
+                        and e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+       and exists (select 1 from clinic_reception.members m where m.admin_id = a.id and m.workspace_id = ws)
+     order by a.created_at limit 1;
+  end if;
+  if u is null then raise exception 'no % account to test with', p_who; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', u::text, true);
+  t0 := clock_timestamp();
+  perform set_config('role', 'authenticated', true);
+  if p_call = 'snapshot' then v := public.clinic_reception_snapshot(ws, d, d); else v := public.personal_home_inbox(); end if;
+  perform set_config('role', 'postgres', true);
+  insert into hs_res(step, ms, detail) values (p_label, round(extract(epoch from clock_timestamp() - t0) * 1000, 1), 'md5 ' || md5(v::text) || ', bytes ' || pg_column_size(v));
+  insert into hs_v values (p_label, v);
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+end $f$;
+-- before (the bell first: it takes no lock)
+select pg_temp.hs_call('owner', 'inbox', 'before: owner bell');
+select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot');
+select pg_temp.hs_call('owner', 'snapshot', 'before: owner snapshot');
+-- >>> body >>>
+set local lock_timeout = '5s';
+
+do $$ begin
+  if to_regclass('clinic_reception.speed_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('clinic_reception.sync_catalog(uuid)') is null or to_regprocedure('clinic_reception.sync_native_links(uuid)') is null
+     or to_regprocedure('clinic_reception.snapshot_before_management_pilot(uuid,date,date)') is null or to_regprocedure('clinic_reception.today()') is null
+     or to_regprocedure('public.staff_in_scope(uuid)') is null or to_regprocedure('public.branch_read_ids()') is null
+    then raise exception 'الكتالوج أو الجرس ناقص — راجع الترتيب'; end if;
+end $$;
+
+create table clinic_reception.speed_saved_defs (name text primary key, oid regprocedure not null, def text not null, saved_at timestamptz not null default now());
+alter table clinic_reception.speed_saved_defs enable row level security;
+revoke all on clinic_reception.speed_saved_defs from public, anon, authenticated;
+
+-- 1. catalog: counter of changes to what the sync reads, and the last read-time sync of each workspace
+create sequence clinic_reception.catalog_input_epoch;
+select setval('clinic_reception.catalog_input_epoch', 1, true);
+revoke all on sequence clinic_reception.catalog_input_epoch from public, anon, authenticated;
+create table clinic_reception.catalog_read_syncs (workspace_id uuid primary key references clinic_reception.workspaces(id) on delete cascade,
+  day date not null, epoch bigint not null, synced_at timestamptz not null);
+alter table clinic_reception.catalog_read_syncs enable row level security;
+revoke all on clinic_reception.catalog_read_syncs from public, anon, authenticated;
+
+create function clinic_reception.catalog_input_changed() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin perform nextval('clinic_reception.catalog_input_epoch'); return null; end $$;
+revoke all on function clinic_reception.catalog_input_changed() from public, anon, authenticated;
+
+do $$
+declare r record; t text;
+begin
+  for r in
+    select format('%I.%I', n.nspname, c.relname) tbl, null::text cols from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'clinic_prices' and c.relkind in ('r', 'p') and not c.relispartition
+    union all select x.tbl, x.cols from (values
+      ('public.pricing_services', null), ('public.pricing_supplies', null), ('public.pricing_packages', null),
+      ('public.contracting_entity_contracts', null), ('public.contracting_entities', null),
+      ('public.inventory_items', 'id, active'),
+      ('clinic_reception.items', 'id, workspace_id, inventory_item_id'),
+      ('clinic_reception.services', null), ('clinic_reception.package_templates', null), ('clinic_reception.template_lines', null),
+      ('clinic_reception.entity_contracts', null), ('clinic_reception.entities', null),
+      ('clinic_reception.workspaces', 'mode')) x(tbl, cols)
+  loop
+    t := r.tbl;
+    -- counted at commit (deferred), so a read never records a change that it could not see yet
+    execute format('create constraint trigger catalog_input_changed after insert or delete or update%s on %s deferrable initially deferred for each row execute function clinic_reception.catalog_input_changed()',
+                   case when r.cols is null then '' else ' of ' || r.cols end, t);
+    execute format('create trigger catalog_input_truncated after truncate on %s for each statement execute function clinic_reception.catalog_input_changed()', t);
+  end loop;
+end $$;
+
+create function clinic_reception.sync_catalog_for_read(p_workspace uuid) returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare cur bigint; d date := clinic_reception.today(); m clinic_reception.catalog_read_syncs%rowtype;
+begin
+  select last_value into cur from clinic_reception.catalog_input_epoch;
+  select * into m from clinic_reception.catalog_read_syncs where workspace_id = p_workspace;
+  if found and m.day = d and m.epoch = cur and m.synced_at > clock_timestamp() - interval '5 minutes' then
+    perform clinic_reception.sync_native_links(p_workspace);
+    return;
+  end if;
+  perform clinic_reception.sync_catalog(p_workspace);
+  insert into clinic_reception.catalog_read_syncs(workspace_id, day, epoch, synced_at) values (p_workspace, d, cur, clock_timestamp())
+    on conflict (workspace_id) do update set day = excluded.day, epoch = excluded.epoch, synced_at = excluded.synced_at;
+end $$;
+revoke all on function clinic_reception.sync_catalog_for_read(uuid) from public, anon, authenticated;
+
+do $$
+declare a constant text := 'perform clinic_reception.sync_catalog(p_workspace);return clinic_reception.clinic_reception_snapshot_before_catalog(';
+  b constant text := 'perform clinic_reception.sync_catalog_for_read(p_workspace);return clinic_reception.clinic_reception_snapshot_before_catalog(';
+  f regprocedure := 'clinic_reception.snapshot_before_management_pilot(uuid,date,date)'::regprocedure; d text := pg_get_functiondef(f); n int;
+begin
+  n := (length(d) - length(replace(d, a, ''))) / length(a);
+  if n <> 1 then raise exception 'نقطة التعديل (مزامنة الكتالوج مع كل فتح) اتغيرت — لقيتها % مرة', n; end if;
+  insert into clinic_reception.speed_saved_defs(name, oid, def) values ('catalog_read', f, d);
+  execute replace(d, a, b);
+end $$;
+
+-- 3. bell staff-KPI part: same rule as public.staff_in_scope, with the reader's branch list passed in once
+create function public.staff_in_scope_ids(p_admin uuid, p_ids uuid[]) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select p_ids is null or exists (select 1 from unnest(coalesce(nullif((select array_agg(ab.branch_id) from public.admin_branches ab where ab.admin_id = p_admin), '{}'),
+                                                                array[public.default_branch_id()])) x where x = any(p_ids)) $$;
+revoke all on function public.staff_in_scope_ids(uuid, uuid[]) from public, anon, authenticated;
+
+-- 2 + 3. bell: tasks part and staff-KPI part of the base inbox
+do $$
+declare a1 constant text := E'   from public.task_notifications n join public.tasks t on t.id=n.task_id join public.task_projects p on p.id=t.project_id\n   where p.archived_at is null and n.recipient_id=me and t.status<>''cancelled'' and public.task_can_access(n.task_id)\n   order by n.created_at desc limit 40) x;';
+  b1 constant text := E'   from (select n0.id,n0.task_id,n0.created_at,n0.kind,n0.message,n0.read_at,t0.title from public.task_notifications n0 join public.tasks t0 on t0.id=n0.task_id join public.task_projects p0 on p0.id=t0.project_id\n   where p0.archived_at is null and n0.recipient_id=me and t0.status<>''cancelled'' order by n0.created_at desc offset 0) n cross join lateral (select n.title) t\n   where public.task_can_access(n.task_id)\n   limit 40) x;';
+  a2 constant text := 'and public.staff_in_scope(a.admin_id) order by';
+  b2 constant text := 'and public.staff_in_scope_ids(a.admin_id, (select public.branch_read_ids())) order by';
+  f regprocedure; d text; n int;
+begin
+  select count(*), min(p.oid::regprocedure::text)::regprocedure into n, f from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+   where s.nspname not in ('pg_catalog', 'information_schema') and p.prosrc like '%' || a1 || '%';
+  if n <> 1 then raise exception 'نقطة التعديل (مهام الجرس) اتغيرت — لقيتها في % دالة', n; end if;
+  d := pg_get_functiondef(f);
+  if (length(d) - length(replace(d, a1, ''))) / length(a1) <> 1 or (length(d) - length(replace(d, a2, ''))) / length(a2) <> 1
+    then raise exception 'نقطة التعديل في % اتغيرت — راجع', f; end if;
+  insert into clinic_reception.speed_saved_defs(name, oid, def) values ('home_inbox', f, d);
+  execute replace(replace(d, a1, b1), a2, b2);
+end $$;
+-- <<< body <<<
+select pg_temp.hs_call('owner', 'inbox', 'after: owner bell');
+select pg_temp.hs_call('reception', 'snapshot', 'after: reception snapshot (first read syncs)');
+select pg_temp.hs_call('reception', 'snapshot', 'after: reception snapshot (next read)');
+select pg_temp.hs_call('owner', 'snapshot', 'after: owner snapshot');
+insert into hs_res(step, ok, detail)
+select 'same result: ' || x.b, (select v from hs_v where label = x.a) = (select v from hs_v where label = x.b),
+       coalesce((select 'keys differ: ' || string_agg(k, ', ' order by k) from jsonb_object_keys((select v from hs_v where label = x.a)) k
+                  where jsonb_typeof((select v from hs_v where label = x.a)) = 'object'
+                    and (select v from hs_v where label = x.a)->k is distinct from (select v from hs_v where label = x.b)->k), 'identical')
+  from (values ('before: owner bell', 'after: owner bell'), ('before: reception snapshot', 'after: reception snapshot (first read syncs)'),
+               ('before: reception snapshot', 'after: reception snapshot (next read)'), ('before: owner snapshot', 'after: owner snapshot')) x(a, b);
+insert into hs_res(step, ok, detail)
+select 'catalog sync recorded for the live workspace', count(*) = 1, count(*)::text || ' row(s)' from clinic_reception.catalog_read_syncs;
+insert into hs_res(step, ok, detail)
+select 'change counters on the catalog inputs', count(*) >= 30, count(*)::text || ' triggers' from pg_trigger where tgname in ('catalog_input_changed', 'catalog_input_truncated');
+insert into hs_res(step, ok, detail)
+select 'previous bodies saved', count(*) = 2, string_agg(name, ', ' order by name) from clinic_reception.speed_saved_defs;
+insert into hs_res(step, ok, detail) select 'all checks', bool_and(ok), count(*) filter (where ok is false)::text || ' failed' from hs_res where ok is not null;
+select step, ok, ms, detail from hs_res order by n;
+rollback;
