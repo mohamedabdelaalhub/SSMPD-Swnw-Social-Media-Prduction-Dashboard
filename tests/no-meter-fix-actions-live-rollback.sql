@@ -343,7 +343,15 @@ do $$ declare w uuid; mgr uuid; emp uuid; r jsonb; dv uuid; ok boolean;
 begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
   select a.user_id into mgr from public.admins a where a.active and a.user_id is not null and a.role in ('super_admin', 'financial_manager') order by a.role = 'super_admin' desc limit 1;
-  select a.user_id into emp from public.admins a where a.active and a.user_id is not null and a.role = 'reception' limit 1;
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
+  select xr_a.user_id into emp
+    from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                      where xr_e.admin_id = xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id
+   limit 1;
   select d.id into dv from clinic_reception.devices d where d.workspace_id = w and d.meter_kind <> 'none' limit 1;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', mgr, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', mgr::text, true);

@@ -74,6 +74,7 @@ const body=`
  assert.deepEqual(errors,[]);await db.close();console.log('PASS no-meter fix actions DOM (real server functions): reception member no card; manager sees 2 sessions / 3 services; «الصورة» signed link; «كمّل الناقص» ✕ / Esc / validation / live calc / save → report, toast, «اللي اتراجعت» opens/closes, no undo on reported; «كله تمام ✓» + toast undo; «اطلب من» once; asked employee sees only «كمّل الناقص» and fixes by count; manager undoes it; ✕ hides.');
 })().catch(e=>{console.error(e);process.exit(1);});
 `;
-const file=path.join(require('os').tmpdir(),'nmfd-'+process.pid+'.cjs');
-fs.writeFileSync(file,src.slice(0,cut).replace("require('./helpers/reception.cjs')",'require('+JSON.stringify(path.join(__dirname,'helpers','reception.cjs'))+')')+body);
+// the run file sits next to this test (dot name: the runner skips it) so jsdom / helpers resolve from tests/
+const file=path.join(__dirname,'.nmfd-'+process.pid+'.cjs');
+fs.writeFileSync(file,src.slice(0,cut)+body);
 try{require(file);}finally{setTimeout(()=>{try{fs.unlinkSync(file);}catch(_){}},0);}
