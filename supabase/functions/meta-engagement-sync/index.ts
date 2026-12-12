@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { cooldownUntil, setCooldown, isMetaRateLimit } from "../_shared/meta-rate-limit.ts";
 // Meta Engagement Sync — read-only.
 //
 // Called every 30 minutes by pg_cron (pg_net timeout 150 s — a run takes ~10 s) (net.http_post, X-Cron-Secret header —
@@ -116,13 +117,26 @@ Deno.serve(async (req)=>{
     error: error.message
   }, 500);
   let synced = 0, skipped = 0, failed = 0;
+  // 2026-12-12: a page Meta asked us to leave alone («too many calls») is skipped until the pause ends (_shared/meta-rate-limit.ts),
+  // and the first rate-limit answer stops this run's calls to that page and records the pause for the other syncs and the publisher.
+  const paused = new Map<string, boolean>();
+  const isPaused = async (brand: string) => {
+    if (!paused.has(brand)) paused.set(brand, (await cooldownUntil(admin, brand)) > 0);
+    return paused.get(brand);
+  };
   for (const job of jobs || []){
     const token = pageTokenForBrand(job.brand);
-    if (!token || !job.facebook_post_id) {
+    if (!token || !job.facebook_post_id || await isPaused(job.brand)) {
       skipped++;
       continue;
     }
     const result = await fetchEngagement(job.facebook_post_id, token);
+    if (!result.ok && isMetaRateLimit(result.error)) {
+      paused.set(job.brand, true);
+      await setCooldown(admin, job.brand, { hard: true, reason: String(result.error), source: "meta-engagement-sync" });
+      skipped++;
+      continue; // not stamped: this post keeps its place in the queue
+    }
     if (!result.ok) {
       // Still stamp the attempt so a post that keeps failing goes to the back of the queue
       // instead of blocking the same 30 slots on every run (the bug since 2026-11-03).

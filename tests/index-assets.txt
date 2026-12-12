@@ -152,6 +152,7 @@ assets/css/tasks.css
 assets/css/tips-coach.css
 assets/css/today-review-details.css
 assets/css/today-review-inbox.css
+assets/css/today-visit-edit.css
 assets/css/training-evaluation.css
 assets/css/ui-motion.css
 assets/css/update-notice.css
@@ -444,10 +445,12 @@ assets/js/reception/reception-legacy-package.js
 assets/js/reception/reception-look.js
 assets/js/reception/reception-manual-time.js
 assets/js/reception/reception-minicards.js
+assets/js/reception/reception-new-booking.js
 assets/js/reception/reception-no-meter.js
 assets/js/reception/reception-outbox-more.js
 assets/js/reception/reception-overbook.js
 assets/js/reception/reception-owed.js
+assets/js/reception/reception-package-hint.js
 assets/js/reception/reception-patient-documents.js
 assets/js/reception/reception-patient-extras.js
 assets/js/reception/reception-patient-search.js
@@ -466,9 +469,11 @@ assets/js/reception/reception-shift-guard.js
 assets/js/reception/reception-shift-reminder.js
 assets/js/reception/reception-shifts-view.js
 assets/js/reception/reception-supplies-mode.js
+assets/js/reception/reception-supply-sale.js
 assets/js/reception/reception-vezeeta-key.js
 assets/js/reception/reception-vezeeta-paste.js
 assets/js/reception/reception-vezeeta-sms.js
+assets/js/reception/reception-visit-doctors.js
 assets/js/reception/reception-visit-supplies.js
 assets/js/reception/reception-visit-usage.js
 assets/js/reception/reception-workspace.js
@@ -499,6 +504,7 @@ assets/js/today/ops-panels.js
 assets/js/today/today-booking-details.js
 assets/js/today/today-review-details.js
 assets/js/today/today-review-inbox.js
+assets/js/today/today-visit-edit.js
 assets/js/turnstile-gate.js
 assets/js/ui-motion.js
 assets/js/ui-titles.js

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { cooldownUntil, setCooldown, isMetaRateLimit } from "../_shared/meta-rate-limit.ts";
 
 // Meta Insights — read-only. Hourly via pg_cron (X-Cron-Secret).
 // For posts published from the dashboard in the last 60 days it reads Facebook post insights and
@@ -82,9 +83,13 @@ Deno.serve(async (req) => {
 
   let synced = 0;
   const report: string[] = [];
+  // 2026-12-12: skip a page Meta asked us to leave alone (_shared/meta-rate-limit.ts); a rate-limit answer pauses that page.
+  const paused = new Map<string, boolean>();
   for (const job of queue) {
     const token = pageToken(job.brand);
     if (!token) continue;
+    if (!paused.has(job.brand)) paused.set(job.brand, (await cooldownUntil(db, job.brand)) > 0);
+    if (paused.get(job.brand)) continue;
     const row: Record<string, unknown> = { job_id: job.id, brand: job.brand, content_id: job.content_id, published_at: job.published_at, synced_at: new Date().toISOString() };
     const raw: Record<string, unknown> = {};
     const errs: string[] = [];
@@ -170,6 +175,13 @@ Deno.serve(async (req) => {
       row.ig_saves = m.out.saved; row.ig_shares = m.out.shares; row.ig_interactions = m.out.total_interactions;
     }
     row.raw = raw;
+    const limited = errs.find((e) => isMetaRateLimit(e));
+    if (limited) {
+      paused.set(job.brand, true);
+      await setCooldown(db, job.brand, { hard: true, reason: limited, source: "meta-insights" });
+      if (report.length < 5) report.push(`${job.brand}: paused (Meta asked to slow down)`);
+      continue; // keep the last good numbers; this post is read again on a later run
+    }
     row.errors = errs.length ? errs.join(" | ").slice(0, 1500) : null;
     if (dryJob) { dryRows.push(row); continue; }
     const up = await db.from("post_insights").upsert(row, { onConflict: "job_id" });

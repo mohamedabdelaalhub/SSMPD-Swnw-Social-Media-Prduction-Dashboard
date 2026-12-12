@@ -2,7 +2,7 @@
 (function(root){'use strict';
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=v=>v==null||!Number.isFinite(Number(v))?'غير متاح':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
-const groups=[['summary','الملخص',['sum']],['performance','تحليل الأداء',['kpi','data','team','roi','ai']],['actions','المشكلات والإجراءات',['risk','rec','plan']],['reports','التقارير والمقارنات',['rep','cmp','arch']],['tools','أدوات الإدارة',['sch','dist','amida']]];
+const groups=[['summary','الملخص',['sum']],['performance','تحليل الأداء',['kpi','data','team','roi','ai']],['actions','المشكلات والإجراءات',['risk','rec','plan']],['reports','التقارير والمقارنات',['rep','cmp','arch']],['tools','أدوات الإدارة',['sch','dist','amida','zakat']]];
 let activeGroup='summary',nav,groupNav,detail=null,tableSerial=0;
 function allowed(b){return b&&!b.classList.contains('hide')&&b.style.display!=='none';}
 function go(tab){const b=document.querySelector('#tabs [data-t="'+tab+'"]');if(!allowed(b))return false;closeDetail();activeGroup=groups.find(g=>g[2].includes(tab))[0];refresh();b.click();return true;}

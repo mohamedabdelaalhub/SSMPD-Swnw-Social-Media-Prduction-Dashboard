@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2458,
-    "labels": 1807,
-    "files": 219,
-    "groups": 1905
+    "definitions": 2482,
+    "labels": 1823,
+    "files": 222,
+    "groups": 1919
   },
   "fields": [
     {
@@ -15160,7 +15160,7 @@
       "forms": [],
       "tab": "reception_services",
       "article": "execute-all",
-      "text_sha256": "584492e1c7801be885782a64efb36c695e0a36c3fdbfdd3a1f41dcf9c8e17056"
+      "text_sha256": "7b78e26ae819c2a34895008a69d224a6d84f1b8cfccbfe87255a547edde6d57b"
     },
     {
       "file": "reception-execute-all.js",
@@ -15170,7 +15170,7 @@
       "forms": [],
       "tab": "reception_services",
       "article": "execute-all",
-      "text_sha256": "214e38a042fe80f134dd79c6c07f100d22abea0a4dff46612c7b889f3b606358"
+      "text_sha256": "d9122b13f9e7670f28dd7a5329a107d07904cffdcb73bfa5b0229a89ab048982"
     },
     {
       "file": "reception-execute-all.js",
@@ -15493,6 +15493,86 @@
       "text_sha256": "9354853a0c7a6fc124574638ea46afeacce3249322816b439faa8e7d384e00a3"
     },
     {
+      "file": "reception-new-booking.js",
+      "label": "اسم المشتري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "1a6cb53fbacd9d15c80e6857a8eb90bd2e56f717c35edf63f51cd812a83f21e4"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "تليفون المشتري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "3a68ae3b1a52b59104528e21cdf0f4b388e61231cf725245fa6530aaf227b4fa"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "سن المشتري",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "70005dc202f1ca29ac68d04bdff5cc763e4d7a7aced8d0960a6d0197c7754f1c"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "ابحث عن المشتري",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "54e8a0eb76f725982b4e01aa5efe8310553b615c4cd6f75eba33e7ce84632a49"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "اسم المشتري أو رقم ملفه أو تليفونه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "54e8a0eb76f725982b4e01aa5efe8310553b615c4cd6f75eba33e7ce84632a49"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "كمية الصنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "2f26c0e5d154b46ab869582c404abc30fb3759f24b2dab070e211db81a06b9be"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "ابحث عن الصنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "b3848189a29bb363f27360b607697259edeca4c1aba55153196983cafa0038cb"
+    },
+    {
+      "file": "reception-new-booking.js",
+      "label": "اكتب اسم الصنف — من كل مخازن البيع",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-new-booking-sale",
+      "text_sha256": "b3848189a29bb363f27360b607697259edeca4c1aba55153196983cafa0038cb"
+    },
+    {
       "file": "reception-no-meter.js",
       "label": "دوّر في جلسات من غير عداد",
       "name": "",
@@ -15511,6 +15591,76 @@
       "tab": "reception_services",
       "article": "laser-no-meter",
       "text_sha256": "5fd5e84ef0a49619f754716823fb3a2b53bbdeac6ab6e35144ac0d377c073e0b"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "صورة شاشة الجهاز (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "laser-no-meter",
+      "text_sha256": "5e011c9b2aeca7ec609ad80611864ec9391351e96833c1a9d2149704df927749"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "مثلاً 120450",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "laser-no-meter",
+      "text_sha256": "a33a5b394d0312f38b7d5eec433dfc1df0d28b2483430114786399a483004b58"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "العداد قبل الجلسة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "execute-all",
+      "text_sha256": "7b78e26ae819c2a34895008a69d224a6d84f1b8cfccbfe87255a547edde6d57b"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "مثلاً 120574",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "laser-no-meter",
+      "text_sha256": "a7a3d443d3a86ec2c98c909ce6c1005f2dfc82c4fb0d30dd2cd2866e6ea3b52c"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "العداد بعد الجلسة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "execute-all",
+      "text_sha256": "d9122b13f9e7670f28dd7a5329a107d07904cffdcb73bfa5b0229a89ab048982"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "مثلاً: قريت العداد من سجل الجهاز",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "laser-no-meter",
+      "text_sha256": "f39f877883e53e1304e79f4d71da174f7210c8460fee7ec88b4fa43b5c201ae1"
+    },
+    {
+      "file": "reception-no-meter.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-overbook.js",
@@ -17601,6 +17751,76 @@
       "tab": "reception_services",
       "article": "service-supplies-included",
       "text_sha256": "996284bd640123e09c029f687169f78cb70c72bb454431805d23d60d5080988c"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "اسم المريض أو رقم ملفه أو تليفونه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-supply-sale",
+      "text_sha256": "7969a62531d1e8fe4fb250a72aeb74f0c20c9fc861583090ae8db348076b27ba"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "المريض",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient",
+      "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "الصنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "d7b62ce064f4fcb4219c9bddd102e417c99dc29b286530815f1f199a6d7fd314"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "المخزن اللي هيتصرف منه",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-supply-sale",
+      "text_sha256": "0b40be84ac6e97c06afe27dd49567a0868d73f1734fec58d77549f30e5fc745d"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "ليه اترجع؟",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-supply-sale",
+      "text_sha256": "cad6d9434b0498867d0af9e82234ee6d3a51627a7b59dcc5d9911a2bcdd5927e"
+    },
+    {
+      "file": "reception-supply-sale.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-vezeeta-key.js",
@@ -24784,6 +25004,26 @@
       "tab": "production",
       "article": "today-review-inbox",
       "text_sha256": "bfcb6404768425368d1580a833aa84341e8b1e915880f9f702f4c50c7da6f8e9"
+    },
+    {
+      "file": "today-visit-edit.js",
+      "label": "مثلاً: اللي عمل الأشعة د. هبة مش د. كريم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-visit-edit",
+      "text_sha256": "3aead58d2b1343cdc9770587085c2552b7694cf7f102a39ff9cf969b09287920"
+    },
+    {
+      "file": "today-visit-edit.js",
+      "label": "سبب التعديل (مطلوب)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-visit-edit",
+      "text_sha256": "c565c573a313c595a98b8e8233bb7ccfe811424b58a8a4985d0a44c97bdd8e75"
     },
     {
       "file": "training-evaluation.js",

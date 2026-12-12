@@ -8,7 +8,15 @@
  // Private uploaded videos (video-inputs) are previewed the same way as private designs.
  function videoBase(){return window.SSMPD_CONFIG.supabase.url.replace(/\/+$/,'')+'/storage/v1/object/authenticated/video-inputs/';}
  function videoPath(url){return typeof url==='string'&&url.indexOf(videoBase())===0?url.slice(videoBase().length):null;}
+ // نسخة معاينة خفيفة على السيرفر للصور اللي اتنقلت لجوجل درايف بعد النشر (content-previews/<المادة>/<id الدرايف>.jpg).
+ // العرض من هنا أسرع بكتير من Drive؛ ولو النسخة مش موجودة الطلب بيفشل والعرض بيرجع لـ Drive زي الأول.
+ function previewBase(){return window.SSMPD_CONFIG.supabase.url.replace(/\/+$/,'')+'/storage/v1/object/authenticated/content-previews/';}
+ function previewPath(url){var k=typeof url==='string'&&url.indexOf(previewBase())===0?url.slice(previewBase().length):null;return k&&/^[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.jpg$/i.test(k)?k:null;}
+ function driveId(url){try{var u=new URL(url);if(u.protocol!=='https:'||u.hostname!=='drive.google.com')return null;var id=(u.pathname.match(/\/d\/([\w-]+)/)||[])[1]||u.searchParams.get('id');return id&&/^[\w-]+$/.test(id)?id:null;}catch(e){return null;}}
+ function previewUrl(contentId,url){var id=driveId(url);return id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(contentId||''))?previewBase()+String(contentId).toLowerCase()+'/'+id+'.jpg':null;}
  async function resolve(url){
+  var pkey=previewPath(url);
+  if(pkey){var p=await client().storage.from('content-previews').createSignedUrl(pkey,3600);if(p.error)throw p.error;return p.data.signedUrl;}
   var vkey=videoPath(url);
   if(vkey){var v=await client().storage.from('video-inputs').createSignedUrl(vkey,600);if(v.error)throw v.error;return v.data.signedUrl;}
   var key=path(url);if(!key)return url;
@@ -48,7 +56,7 @@
   if(result.error)throw result.error;return result.data;
  }
  function canEdit(item){var me=window.SSMPDAuth.currentAdmin,R=window.SSMPDRoles;return !!(me&&R.canCreateAIDesign(me)&&['sono','dr_dina'].includes(item.brand)&&item.content_format!=='video'&&item.content_format!=='carousel'&&!['published','scheduled','ready_to_publish'].includes(item.stage)&&(window.SSMPDWorkflow.canEditItem(me,item)||item.assigned_designer===me.id||(item.design_execution==='ai'&&['in_design','needs_revision','final_approval'].includes(item.stage)&&R.hasRole(me,'approver'))));}
- window.SSMPDDesignFiles={resolve:resolve,view:view,path:path,latest:latest,save:save,saveCarousel:saveCarousel,canEdit:canEdit};
+ window.SSMPDDesignFiles={resolve:resolve,view:view,path:path,latest:latest,save:save,saveCarousel:saveCarousel,canEdit:canEdit,previewUrl:previewUrl,previewPath:previewPath};
 })();
 
 
