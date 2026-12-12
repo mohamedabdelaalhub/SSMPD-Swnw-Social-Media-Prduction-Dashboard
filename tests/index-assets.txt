@@ -449,6 +449,7 @@ assets/js/reception/reception-no-meter.js
 assets/js/reception/reception-outbox-more.js
 assets/js/reception/reception-overbook.js
 assets/js/reception/reception-owed.js
+assets/js/reception/reception-package-hint.js
 assets/js/reception/reception-patient-documents.js
 assets/js/reception/reception-patient-extras.js
 assets/js/reception/reception-patient-search.js
