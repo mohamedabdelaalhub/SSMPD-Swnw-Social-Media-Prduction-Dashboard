@@ -7,6 +7,7 @@
 //    «حذف» (deletePayment), the hawl picker.
 //  * not super: the tab says it is the owner's only, nothing loads, no buttons.
 //  * tables not created yet: a clear message, the screen still opens.
+//  * gold pounds (owner 2026-12-12, «صحيح» on the sample): pounds × 8 g + grams 21k, × the gram price; crypto keeps key 'gold'.
 //  * wiring: tab button + pane + scripts in sono-dashboard/index.html, super-only in app.js, «أدوات الإدارة» group.
 //  * English digits only.
 const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
@@ -56,6 +57,14 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     near(Cx.calc(s, 600000, 80000).extra, 11250);
     const low = Cx.calc(Cx.normalize({ goldPrice: 5920, assets: [{ k: 'cash', amount: 400000 }] }), 0, 0);
     assert.equal(low.reached, false); assert.equal(low.due, 0);
+    // gold pounds: 2 pounds = 16 g × 5,920 = 94,720; grams add on; no price → 0
+    assert.equal(Cx.POUND_GRAMS, 8);
+    const gp = Cx.normalize({ goldPrice: 5920, assets: [{ k: 'goldpcs', pounds: 2, grams: 4 }, { k: 'gold', amount: 1000, cur: 'EGP' }] });
+    assert.deepEqual(gp.assets.find(a => a.k === 'goldpcs'), { k: 'goldpcs', pounds: 2, grams: 4 });
+    near(Cx.toEgp({ k: 'goldpcs', pounds: 2, grams: '' }, 5920), 94720);
+    near(Cx.calc(gp, 0, 0).plus, 20 * 5920 + 1000);
+    assert.equal(Cx.toEgp({ k: 'goldpcs', pounds: 2 }, 0), 0);
+    assert.deepEqual(Cx.normalize({}).assets.find(a => a.k === 'goldpcs'), { k: 'goldpcs', pounds: '', grams: '' });
     near(Cx.toEgp({ amount: 1000, cur: 'AED', fx: 13.5 }), 13500); assert.equal(Cx.toEgp({ amount: 1000, cur: 'USD', fx: '' }), 0);
     // the Ramadan a payment counts for (Ramadan 1448 ≈ 8 Feb 2027, Eid ≈ 9 Mar 2027)
     assert.equal(Cx.hawlOf('2026-12-12'), 1448); assert.equal(Cx.hawlOf('2027-02-20'), 1448);
@@ -95,10 +104,12 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     pick(w, $(w, '#zkGoldDate'), '2026-12-13');
     // amounts / currency / rate
     const rows = [...w.document.querySelectorAll('.zkRow')];
-    assert.equal(rows.length, 5);
+    assert.equal(rows.length, 6);
+    assert(rows[3].classList.contains('zkPcs') && /الدهب اللي شايله/.test(rows[3].textContent), 'gold row');
+    assert(/الكريبتو/.test(rows[4].textContent), 'crypto row keeps the old amount');
     typeIn(w, rows[0].querySelector('.zkAmt'), '1300000');
     assert.equal(kpis(w)[0], '71,250', 'cash +100,000 → due +2,500');
-    const goldRow = rows[3];
+    const goldRow = rows[4];
     assert(goldRow.querySelector('.zkFx').disabled, 'rate off for EGP');
     pick(w, goldRow.querySelector('.zkCur'), 'USD');
     assert(!goldRow.querySelector('.zkFx').disabled, 'rate on for USD');
@@ -111,11 +122,23 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     assert.equal(kpis(w)[0], '56,250'); assert(/مش محسوب/.test($(w, '#zkAmidaEgp').textContent));
     am.checked = true; am.dispatchEvent(new w.Event('change'));
     assert.equal(kpis(w)[0], '71,250');
+    // gold pounds: 2 pounds + 4 g = 20 g × 6,000 = 120,000 → due +3,000
+    const pcs = rows[3];
+    assert.equal(pcs.querySelector('.zkEgp').textContent, '—');
+    typeIn(w, pcs.querySelector('.zkPounds'), '2');
+    assert(/96,000 ج/.test(pcs.textContent) && /16 جرام عيار 21/.test(pcs.textContent), '2 pounds = 16 g');
+    typeIn(w, pcs.querySelector('.zkGrams'), '4');
+    assert(/120,000 ج/.test(pcs.textContent)); assert.equal(kpis(w)[0], '74,250');
+    typeIn(w, $(w, '#zkGold'), '');
+    assert(/اكتب سعر الجرام فوق/.test(pcs.textContent), 'asks for the gram price');
+    typeIn(w, $(w, '#zkGold'), '6000');
+    assert.equal(kpis(w)[0], '74,250');
     await tick(800);
     const sv = calls.filter(c => c[0] === 'saveSettings').pop();
     assert(sv, 'saveSettings called');
     assert.equal(sv[1].goldPrice, 6000); assert.equal(sv[1].goldDate, '2026-12-13'); assert.equal(sv[1].includeAmida, true);
     assert.deepEqual(sv[1].assets.find(a => a.k === 'gold'), { k: 'gold', amount: 3000, cur: 'USD', fx: 50 });
+    assert.deepEqual(sv[1].assets.find(a => a.k === 'goldpcs'), { k: 'goldpcs', pounds: 2, grams: 4 });
 
     // add payment popup: ✕, cancel, Esc, outside
     click(w, '#zkAddPay'); assert($(w, '#zkPayModal')); click(w, '#zkPayClose'); assert(!$(w, '#zkPayModal'), '✕ closes');

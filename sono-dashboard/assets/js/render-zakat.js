@@ -5,7 +5,9 @@
    - المستحق = 2.5% من صافي أمواله يوم الحول، لو الصافي وصل النصاب
      (85 جرام دهب عيار 21 — دار الإفتاء المصرية، فتوى 21692).
    - أمواله: الكاش والبنك (فيه المرتب المتوفر)، أرباح سونو اللي استلمها ولسه معاه،
-     عائد مستشفى زمزم، الدهب والكريبتو بسعر السوق، ناقص الديون اللي عليه.
+     عائد مستشفى زمزم، الدهب اللي شايله (جنيهات وجرامات)، الكريبتو بسعر السوق، ناقص الديون اللي عليه.
+   - الدهب (قرار المالك 2026-12-12، «صحيح» على العينة): بيكتب عدد الجنيهات الدهب والجرامات عيار 21؛
+     الجنيه الدهب = 8 جرام عيار 21، والقيمة = الجرامات × سعر الجرام اللي فوق (نفس سعر النصاب).
      مبنى العيادة وأجهزتها وفرشها مش بيتزكّى (فتوى 21759)، فمش موجودين هنا.
    - استثمار الأميدا بيتحسب تلقائي من تاب الأميدا: مبلغه هو بس (مش فلوس الشركاء)
      × سعر صرف ألاميدا.
@@ -25,18 +27,21 @@ const ZS = () => root.SonoZakatStore;
 
 const RATE = 2.5;           /* % */
 const NISAB_GRAMS = 85;     /* جرام دهب عيار 21 */
+const POUND_GRAMS = 8;      /* الجنيه الدهب = 8 جرام عيار 21 */
 const CURS = [{ k: 'EGP', t: 'جنيه' }, { k: 'USD', t: 'دولار' }, { k: 'AED', t: 'درهم' }];
 const curName = k => (CURS.find(c => c.k === k) || {}).t || k;
 const ASSETS = [
   { k: 'cash', label: 'الكاش والبنك', hint: 'فيه مرتبك اللي متوفر معاك' },
   { k: 'sono', label: 'أرباح سونو اللي معاك', hint: 'الأرباح اللي استلمتها ولسه معاك. لو حطيتها في البنك ماتكتبهاش هنا تاني' },
   { k: 'zamzam', label: 'عائد مستشفى زمزم', hint: 'لما يبتدي يطلع' },
-  { k: 'gold', label: 'الدهب والكريبتو', hint: 'بسعر السوق يوم الحول' },
+  { k: 'goldpcs', label: 'الدهب اللي شايله', hint: 'الجنيه الدهب = 8 جرام عيار 21، بسعر الجرام اللي فوق', pcs: true },
+  /* المفتاح 'gold' فاضل زي ما هو عشان المتسجل ما يضيعش؛ كان «الدهب والكريبتو» */
+  { k: 'gold', label: 'الكريبتو وأي استثمار تاني', hint: 'بسعر السوق يوم الحول' },
   { k: 'debts', label: 'ناقص: ديون عليك', hint: 'ديون مستحقة عليك دلوقتي', minus: true }
 ];
 const DEFAULT_GOLD = { price: 5920, date: '2026-12-12' };
 
-let st = null;        /* { goldPrice, goldDate, assets:[{k,amount,cur,fx}], includeAmida } */
+let st = null;        /* { goldPrice, goldDate, assets:[{k,amount,cur,fx} | {k:'goldpcs',pounds,grams}], includeAmida } */
 let pays = [];
 let amida = null;     /* { usd, fx, egp } أو null */
 let ctxRef = null;
@@ -101,7 +106,11 @@ function ramadanStart(hy) {
 }
 
 /* ---------- الحساب ---------- */
-function toEgp(a) {
+function goldGrams(a) {
+  return (+a.pounds || 0) * POUND_GRAMS + (+a.grams || 0);
+}
+function toEgp(a, goldPrice) {
+  if (a.k === 'goldpcs') return goldGrams(a) * (+goldPrice || 0);
   const amt = +a.amount || 0;
   if (!amt) return 0;
   return a.cur && a.cur !== 'EGP' ? amt * (+a.fx || 0) : amt;
@@ -110,7 +119,7 @@ function calc(s, amidaEgp, paid) {
   let plus = 0, minus = 0;
   (s.assets || []).forEach(a => {
     const def = ASSETS.find(x => x.k === a.k);
-    const v = toEgp(a);
+    const v = toEgp(a, s.goldPrice);
     if (def && def.minus) minus += v; else plus += v;
   });
   const am = s.includeAmida !== false ? (+amidaEgp || 0) : 0;
@@ -140,6 +149,7 @@ function normalize(saved) {
     includeAmida: s.includeAmida !== false,
     assets: ASSETS.map(d => {
       const a = byK[d.k] || {};
+      if (d.pcs) return { k: d.k, pounds: a.pounds === '' || a.pounds == null ? '' : +a.pounds, grams: a.grams === '' || a.grams == null ? '' : +a.grams };
       return { k: d.k, amount: a.amount === '' || a.amount == null ? '' : +a.amount, cur: CURS.some(c => c.k === a.cur) ? a.cur : 'EGP', fx: a.fx === '' || a.fx == null ? '' : +a.fx };
     })
   };
@@ -255,6 +265,16 @@ function paint(el, errs) {
 
 function assetRow(a, i, dis) {
   const d = ASSETS[i];
+  if (d.pcs) {
+    return `<tr class="zkRow zkPcs" data-i="${i}">
+    <td>${esc(d.label)}<div style="color:var(--muted);font-size:12px">${esc(d.hint)}</div></td>
+    <td colspan="3"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <label style="display:inline-flex;gap:6px;align-items:center"><input type="number" class="zkPounds" min="0" step="1" value="${a.pounds === '' ? '' : a.pounds}" placeholder="0" style="width:80px" ${dis}> جنيه دهب</label>
+      <span>+</span>
+      <label style="display:inline-flex;gap:6px;align-items:center"><input type="number" class="zkGrams" min="0" step="0.1" value="${a.grams === '' ? '' : a.grams}" placeholder="0" style="width:80px" ${dis}> جرام عيار 21</label>
+    </div><div class="zkPcsNote" style="color:var(--muted);font-size:12px;margin-top:4px"></div></td>
+    <td class="n zkEgp"></td></tr>`;
+  }
   return `<tr class="zkRow" data-i="${i}">
     <td>${esc(d.label)}<div style="color:var(--muted);font-size:12px">${esc(d.hint)}</div></td>
     <td><input type="number" class="zkAmt" min="0" step="1000" value="${a.amount === '' ? '' : a.amount}" placeholder="0" aria-label="${esc(d.label)}" style="width:130px" ${dis}></td>
@@ -274,6 +294,12 @@ function wire(el) {
   if (am) am.addEventListener('change', () => { st.includeAmida = am.checked; debSave(); renderResults(el); });
   el.querySelectorAll('.zkRow').forEach(row => {
     const a = st.assets[+row.dataset.i];
+    if (ASSETS[+row.dataset.i].pcs) {
+      const pd = row.querySelector('.zkPounds'), gr = row.querySelector('.zkGrams');
+      pd.addEventListener('input', () => { a.pounds = pd.value === '' ? '' : +pd.value; debSave(); renderResults(el); });
+      gr.addEventListener('input', () => { a.grams = gr.value === '' ? '' : +gr.value; debSave(); renderResults(el); });
+      return;
+    }
     const amt = row.querySelector('.zkAmt'), cur = row.querySelector('.zkCur'), fx = row.querySelector('.zkFx');
     amt.addEventListener('input', () => { a.amount = amt.value === '' ? '' : +amt.value; debSave(); renderResults(el); });
     fx.addEventListener('input', () => { a.fx = fx.value === '' ? '' : +fx.value; debSave(); renderResults(el); });
@@ -293,7 +319,13 @@ function renderResults(el) {
   const R = calc(st, amida ? amida.egp : 0, paidFor(selHawl));
   el.querySelectorAll('.zkRow').forEach(row => {
     const a = st.assets[+row.dataset.i], d = ASSETS[+row.dataset.i];
-    const v = toEgp(a);
+    const v = toEgp(a, st.goldPrice);
+    if (d.pcs) {
+      const gm = goldGrams(a);
+      row.querySelector('.zkPcsNote').innerHTML = gm ? `${numS(nf(gm, 1))} جرام عيار 21${st.goldPrice > 0 ? ` × ${numS(fmt(st.goldPrice))}` : ''}` : '';
+      row.querySelector('.zkEgp').innerHTML = gm && !(st.goldPrice > 0) ? '<span style="color:var(--clay);font-size:12px">اكتب سعر الجرام فوق</span>' : (v ? numS(eg(v)) : '—');
+      return;
+    }
     const missFx = a.cur !== 'EGP' && +a.amount > 0 && !(+a.fx > 0);
     row.querySelector('.zkEgp').innerHTML = missFx ? '<span style="color:var(--clay);font-size:12px">اكتب سعر الصرف</span>' : (v ? (d.minus ? '- ' : '') + numS(eg(v)) : '—');
   });
@@ -446,5 +478,5 @@ function openPayModal() {
   aEl.focus();
 }
 
-root.SonoRenderZakat = { render, _calc: { calc, hawlOf, hijri, tabularHijri, toEgp, normalize, RATE, NISAB_GRAMS } };
+root.SonoRenderZakat = { render, _calc: { calc, hawlOf, hijri, tabularHijri, toEgp, goldGrams, normalize, RATE, NISAB_GRAMS, POUND_GRAMS } };
 })(window);
