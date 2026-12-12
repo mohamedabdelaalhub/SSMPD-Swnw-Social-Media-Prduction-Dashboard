@@ -1,6 +1,6 @@
 // DOM test: contract rows show the service NAME next to its code once the catalog loads (and fall back to the code alone). The
 // "الصورة والنشر" button appears once per doctor (in the summary), and per-contract review buttons stay in the details.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   w.SSMPDDb = { financeLinesEnabled: async () => true, financeContractServices: async () => [{ code: '0001374', name: 'كشف تجريبي', department: 'x' }], financeContractDepartments: async () => [], financeDoctorCommand: async () => ({}) };

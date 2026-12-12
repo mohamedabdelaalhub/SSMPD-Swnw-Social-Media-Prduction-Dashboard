@@ -6,7 +6,7 @@
 //     diagnosis + diagnosis_icd_code + diagnosis_icd_release; «تغيير» unlinks; ✕ closes the list; free text saves with null code;
 //   * keyboard ↓ + Enter in «طلب تحاليل»; English query fills the English title; editing an old row keeps its code;
 //   * emptied diagnosis drops the code; the prints show the code; the modal ✕ closes.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const tick=(n=40)=>new Promise(r=>setTimeout(r,n));const read=f=>fs.readFileSync(f,'utf8');
 const DATA=JSON.parse(read('assets/data/icd11-mms-2026-01.json'));
 (async()=>{

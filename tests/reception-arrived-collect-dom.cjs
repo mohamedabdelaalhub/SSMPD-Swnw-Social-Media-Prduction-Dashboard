@@ -2,7 +2,7 @@
 // the button never executes a service any more. Executed invoices still due → the normal «تسجيل تحصيل» on the invoice; services not
 // executed yet → «تسجيل تحصيل» for the patient (credit, used by itself at «تنفيذ»). (With arrival-collect.js loaded the server decides —
 // tests/collect-at-arrival-dom.cjs; this is the fallback without it.)
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('',{runScripts:'outside-only'}).window;let toasts=[],acts=[];
 w.SSMPDToast={show:(m,k)=>toasts.push([k,m])};w.SSMPDReceptionModules={act:(a,id)=>{acts.push([a,id]);return true;}};
 w.eval(fs.readFileSync('assets/js/reception/reception-arrived-collect.js','utf8'));

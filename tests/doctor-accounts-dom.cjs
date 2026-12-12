@@ -1,6 +1,6 @@
 // DOM test (doctor accounts tab + HR picker): the tab lists only the rows the server returns, shows balance / payable now / waiting, filters, opens the EXISTING statement on click,
 // degrades clearly when the RPC is not applied; the contract form uses an HR picker (code + name auto-filled, manual fallback), and "doctors needing a contract" opens the form prefilled.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   const tick = () => new Promise(r => setTimeout(r, 20));

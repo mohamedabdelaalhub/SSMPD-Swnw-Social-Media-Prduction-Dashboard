@@ -1,5 +1,5 @@
 // Owner 2026-11-22: «المتابعة والتواصل» is its own reception section (not a sub-tab of «التحصيل والمستلزمات»), with Arabic kinds/statuses.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const w=new JSDOM('<body><div id="view-container"></div></body>',{runScripts:'outside-only'}).window;
 w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false};
 w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));

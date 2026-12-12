@@ -1,5 +1,5 @@
 // اختبار مراقب الأخطاء: 401/403 جنب انقطاع = مؤقت، والتنبيه العائم للسوبر أدمن بس
-const { JSDOM } = require("jsdom");
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const fs = require("fs");
 const assert = require("assert");
 const src = fs.readFileSync(__dirname + "/../assets/js/system-error-monitor.js", "utf8");

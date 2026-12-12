@@ -5,7 +5,7 @@
 //     clinic_reception_outbox_more with the workspace / period / offset, appends the rows to the same table, lowers the count, redraws;
 //   - the second press asks for the next offset; at 0 left the button is gone; a server error alerts and re-enables the button;
 //   - every other followup button / action still goes to the base module.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const w = new JSDOM('<body><div id="host"></div></body>', { runScripts: 'outside-only' }).window;
 w.SSMPDReceptionModules = { sections: () => [], panel: () => '', act: () => false };
 w.eval(fs.readFileSync('assets/js/reception/reception-controls.js', 'utf8'));

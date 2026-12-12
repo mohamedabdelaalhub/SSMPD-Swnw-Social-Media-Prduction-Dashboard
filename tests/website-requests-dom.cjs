@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-27): «طلبات الموقع» card for reception: 3 tiles with totals / new counts, list popup with search + status chips + last 5 / «عرض الكل»,
 // detail popup with mark buttons (rpc), ✕ and Esc close every popup, escaping, English digits, trial workspace and other roles see nothing.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = () => new Promise(r => setTimeout(r, 30));
 (async () => {
   const dom = new JSDOM('<div class="rx-shell"><header class="rx-header">الاستقبال</header><main id="host"></main></div>', { url: 'https://t.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

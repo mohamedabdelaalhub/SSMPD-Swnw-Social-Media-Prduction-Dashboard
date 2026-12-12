@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom'),{spawnSync}=require('child_process'),{createHash}=require('crypto');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs'),{spawnSync}=require('child_process'),{createHash}=require('crypto');
 const build=spawnSync('python3',['scripts/build-dashboard-help.py','--check'],{encoding:'utf8'});assert.equal(build.status,0,build.stdout+build.stderr);
 const inventory=require('../scripts/help-field-inventory.cjs'),manifest=JSON.parse(fs.readFileSync('docs/dashboard-help-fields.json','utf8'));
 assert.equal(manifest.fields.length,inventory.length);assert.deepEqual(manifest.fields.map(({file,label,name,forms})=>({file,label,name,forms})),inventory.map(({file,label,name,forms})=>({file,label,name,forms})));

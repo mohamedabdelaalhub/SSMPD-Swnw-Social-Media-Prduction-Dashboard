@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const w=new JSDOM('<main id="portal-root"></main>',{url:'https://example.test/patient-portal/',runScripts:'outside-only'}).window;
 const root=w.document.getElementById('portal-root');let calls=0,fail=false;

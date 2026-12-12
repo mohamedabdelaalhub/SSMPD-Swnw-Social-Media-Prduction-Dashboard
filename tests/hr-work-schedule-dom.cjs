@@ -1,6 +1,6 @@
 // «مواعيد العمل والإجازات والراحات» (help 302): read-only month calendar, real hr-actions button -> module, day sheets each with ✕.
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
-const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
+const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const T = 'tpl-1', calls = [];
 (async () => {
   const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', pretendToBeVisual: true });

@@ -1,5 +1,5 @@
 // Owner 2026-11-22: «الحساب والفواتير» shows the latest 5 invoices / receipts / patients with «عرض الكل (N)»; extra tools are folded in «أدوات إضافية».
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const w=new JSDOM('<body><div id="host"><div class="rx-shell"></div></div></body>',{runScripts:'outside-only'}).window;
 w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false};
 w.eval(fs.readFileSync('assets/js/reception/reception-services.js','utf8'));

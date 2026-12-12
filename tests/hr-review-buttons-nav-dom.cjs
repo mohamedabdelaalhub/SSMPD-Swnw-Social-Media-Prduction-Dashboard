@@ -1,6 +1,6 @@
 // Regression (owner report 2026-11-15): with the HR section navigation, «مراجعة قواعد الأجر والبنود» and the other
 // payroll buttons that load the workspace first did nothing, because the navigation removes the payroll host.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,20));
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.SSMPDAuth={currentAdmin:{id:'reviewer'}};w.SSMPDRoles={ALL:{},hasRole:()=>false,hasAnyRole:()=>true,canModuleAction:()=>true,canSeeTab:()=>true};w.SSMPDToast={show:()=>{}};
 const people=[{id:'p1',full_name:'موظف اختبار',code:'EMP-T1',kind:'employee',status:'active',revision:1,leave_balance:0}];

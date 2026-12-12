@@ -1,6 +1,6 @@
 // «تسوية فروق الخزن» UI (20261124190000): the cases table shows the drawer balance column and, after «القرار», «تسوية الفرق»
 // (maker) / «مراجعة التسوية» (another reviewer); the shift cashier sees nothing; the modal offers only the allowed kinds and previews the entry.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}).window,doc=w.document;
 w.eval(fs.readFileSync('assets/js/finance/finance-controls.js','utf8'));const C=w.SSMPDFinanceControls;
 const esc=v=>String(v==null?'':v).replace(/</g,'&lt;'),money=v=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

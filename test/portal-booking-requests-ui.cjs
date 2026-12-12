@@ -1,6 +1,6 @@
 // Reception panel: mounts in the reception workspace for reception roles, lists pending requests,
 // confirm calls staff_confirm only after the confirm dialog.
-const {JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div class="rx-shell"><div class="rx-header">h</div></div>',{runScripts:'outside-only'}),w=dom.window,calls=[];
 let role='reception',confirmAnswer=false;
 w.confirm=()=>confirmAnswer;w.alert=()=>{};w.prompt=()=>'مش متاح';

@@ -1,5 +1,5 @@
 // Queue phase 4a: patient «اعرف دورك» page. Numbers and status only; invalid link message; stops polling when the visit ends.
-const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const html=fs.readFileSync('my-turn.html','utf8').replace(/<script src="https:[^>]*><\/script>/g,'').replace(/<script src="assets[^>]*><\/script>/,'').replace(/<script>[\s\S]*?<\/script>/,'');
 const mk=()=>{const w=new JSDOM(html,{runScripts:'outside-only'}).window;w.eval(fs.readFileSync('assets/js/reception/my-turn.js','utf8'));return w;};
 (async()=>{

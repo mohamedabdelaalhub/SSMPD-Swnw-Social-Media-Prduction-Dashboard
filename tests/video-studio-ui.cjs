@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('assert/strict');
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{const dom=new JSDOM('<div id="slot"></div>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window,slot=w.document.querySelector('#slot');
 w.SSMPDAuth={currentAdmin:{id:'owner',role:'super_admin'}};w.SSMPDWorkflow={canEditItem:()=>true};w.SSMPDComments={};w.SSMPDToast={show:()=>{}};w.alert=()=>{};w.confirm=()=>true;

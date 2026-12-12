@@ -1,6 +1,6 @@
 // HR profile of an employee WITHOUT an account: pick the role that follows him, add recurring duties for the role holder.
 // Payroll rules modal: the «حد أدنى مضمون» choice is sent with the rule and shown in the calculation.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,15));
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,15));
 (async()=>{const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window,d=w.document;let calls=[];
 const people=[{id:'p1',full_name:'عاملة اختبار',code:'EMP-T60',kind:'employee',status:'active',revision:1,leave_balance:0},{id:'p2',admin_id:'a2',full_name:'ممرضة اختبار',code:'EMP-T03',kind:'employee',status:'active',revision:1,leave_balance:0}];
 let duty={manager_role:null,holder_id:null,holder_name:null,duties:[]};

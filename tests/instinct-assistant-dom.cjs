@@ -1,6 +1,6 @@
 // «مساعد إنستنكت» DOM: every button clicked as the real role it is shown to, with the RPC it calls; buttons the server would refuse
 // are not shown. The fake server below applies the same role rules as supabase/migrations/20261124200000_instinct_assistant.sql.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM, VirtualConsole } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM, VirtualConsole } = require('./helpers/page-jsdom.cjs');
 const read = f => fs.readFileSync('assets/js/' + f, 'utf8'), tick = () => new Promise(r => setTimeout(r, 15));
 const PEOPLE = {
   owner: { id: 'own', name: 'المالك', role: 'super_admin', roles: ['super_admin'] },

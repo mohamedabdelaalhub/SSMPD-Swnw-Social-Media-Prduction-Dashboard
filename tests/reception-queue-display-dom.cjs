@@ -1,5 +1,5 @@
 // Queue phase 3: waiting-screen board. New call → banner with number + room, once; first load never alarms; no patient fields rendered.
-const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const html=fs.readFileSync('queue-display.html','utf8').replace(/<script src="https:[^>]*><\/script>/g,'').replace(/<script src="assets[^>]*><\/script>/,'').replace(/<script>[\s\S]*?<\/script>/,'');
 const dom=new JSDOM(html,{runScripts:'outside-only',pretendToBeVisual:true});const {window}=dom;
 window.eval(fs.readFileSync('assets/js/reception/queue-display.js','utf8'));

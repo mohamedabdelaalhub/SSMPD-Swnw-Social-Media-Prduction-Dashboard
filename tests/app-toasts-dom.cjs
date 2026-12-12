@@ -5,7 +5,7 @@
 //  - «فتح التفاصيل» → dismissed + SSMPDReception.openAppointment(appointment, day);  decision → SSMPDRequestDecisions.open(id);
 //  - «+N» → the list (✕, search by typing, «افتح»), Esc closes it; rejected decision shows «اترفض» + the reason;
 //  - Realtime INSERT → the feed reloads; logged out → nothing; English digits only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://t.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document, errors = [];

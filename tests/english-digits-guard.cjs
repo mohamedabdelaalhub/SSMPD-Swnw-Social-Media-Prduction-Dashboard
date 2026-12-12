@@ -2,7 +2,7 @@
 // 1) No toLocale*/Intl.* call passes an Arabic locale without «-u-nu-latn».
 // 2) Every page that runs scripts loads latin-digits.js (the global safety net).
 // 3) The safety net really turns ar-EG numbers, dates and screen text into English digits.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const roots=['assets/js',...fs.readdirSync('assets/js',{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>'assets/js/'+e.name),'patient-portal','.'];const files=[];
 for(const r of roots)for(const f of fs.readdirSync(r)){const p=path.join(r,f);if(fs.statSync(p).isFile()&&/\.(js|html)$/.test(f))files.push(p);}
 const bad=[];const rx=/(toLocale(?:String|DateString|TimeString)|Intl\.(?:NumberFormat|DateTimeFormat|RelativeTimeFormat|PluralRules))\(\s*(['"`])(ar(?:-[A-Za-z]{2})?(?:-u-[a-z0-9-]+)?)\2/g;

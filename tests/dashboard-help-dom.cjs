@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=n=>fs.readFileSync('assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{const dom=new JSDOM('<div id="app-root"></div>',{runScripts:'outside-only',url:'https://test.invalid'}),w=dom.window,d=w.document,calls=[];// jsdom closes its document before pending i18n observer microtasks run.
 w.queueMicrotask=fn=>queueMicrotask(()=>{if(w.document)fn();});w.HTMLElement.prototype.scrollIntoView=function(){};w.SSMPDAuth={currentAdmin:{id:'owner',name:'اختبار',role:'super_admin',active:true}};w.SSMPD_CONFIG={};w.SSMPDPersonalHome={render:()=>{},mountNotifications:()=>{}};w.SSMPDDb={subscribeTable:()=>null,unsubscribe:()=>{}};w.SSMPDRenderAccounting={selectSection:(...x)=>calls.push(x),render:()=>{},openInventory:()=>calls.push('inventory')};w.SSMPDFinanceCash={openSection:s=>calls.push(s)};

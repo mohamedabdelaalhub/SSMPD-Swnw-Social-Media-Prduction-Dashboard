@@ -1,6 +1,6 @@
 // ci:fast
 // أرشيف ماسا لخدمة العملاء: المبالغ مخفية (فصل الأرقام المالية 2026-12-01؛ تصليح 4 من تفصيص التقارير 2026-12-06).
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const src=fs.readFileSync(__dirname+'/../assets/js/reception/masa-archive.js','utf8');
 const tick=()=>new Promise(r=>setTimeout(r,20));
 const results=[{source:'current',masa_patient_id:'P1',name:'أحمد محمد علي',phone:'01012345678',age:34,insurance_name:'تأمين مصر',is_blocked:false,is_deleted:false,dashboard_patient:{id:'dp1',patient_code:'P-2026-000001'}},{source:'old',masa_patient_id:'P2',name:'محمد أحمد علي',phone:'01119876543',age:null,is_blocked:true,is_deleted:true,dashboard_patient:null}];

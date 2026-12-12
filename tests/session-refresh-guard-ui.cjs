@@ -126,7 +126,7 @@ const dialog=page=>page.evaluate(()=>{const b=document.querySelector('[data-sess
   await o.page.close();}
  // R4b app.js after the login: the same screen for the same member only (the snippet app.js runs on a successful login)
  {const m=APP.match(/try\{var rl=JSON\.parse\(sessionStorage\.getItem\('ssmpd_relogin'\)[^\n]*\n/);assert(m,'app.js restores the screen after the login');
-  const {JSDOM}=(()=>{try{return require('jsdom');}catch(e){return {JSDOM:null};}})();
+  const {JSDOM}=(()=>{try{return require('./helpers/page-jsdom.cjs');}catch(e){return {JSDOM:null};}})();
   const run=(rl)=>{const store={ssmpd_relogin:JSON.stringify(rl)};const sessionStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
    new Function('sessionStorage','ACTIVE_TAB_KEY',m[0])(sessionStorage,'ssmpd_active_tab');return store;};
   const s=run({tab:'reception_services',owner:'A'});assert.equal(s.ssmpd_active_tab,'reception_services');assert.equal(s.ssmpd_active_tab_owner,'A');assert(!('ssmpd_relogin' in s),'used once');

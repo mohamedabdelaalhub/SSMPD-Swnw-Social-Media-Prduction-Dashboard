@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path'),ts=require('typescript'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path'),ts=require('typescript'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 (async()=>{
  const dom=new JSDOM('<select id="cf-brand"><option value="dr_dina">Dina</option><option value="sono">Sono</option></select><select id="cf-content-kind"><option value="standard">standard</option><option value="doctor_intro">doctor</option></select>',{runScripts:'outside-only'}),w=dom.window;

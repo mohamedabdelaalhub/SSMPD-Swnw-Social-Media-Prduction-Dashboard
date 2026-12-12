@@ -3,7 +3,7 @@
 // The OCR engine is replaced by fixed texts (the real one is Tesseract.js in the browser). Proves the order: transaction number
 // (RRN first, chips for the others) → wallet VF-<mobile>-<dd-mm> → last resort <letter>-<file no>-<dd-mm>, -2 from
 // clinic_reception_reference_free; never overwrites what the employee typed without asking «نحط الرقم اللي اتقرا؟»; cash / PDF are not read; unreadable → «اكتبه بإيدك».
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function boot(textFor,taken){
  const html='<form><select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option><option value="bank">بنك</option><option value="instapay">إنستا باي</option><option value="wallet">محفظة إلكترونية</option></select>'+

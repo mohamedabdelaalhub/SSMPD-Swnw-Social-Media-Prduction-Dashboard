@@ -1,4 +1,4 @@
-const {JSDOM,VirtualConsole}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM,VirtualConsole}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const base=__dirname+'/../',tick=()=>new Promise(r=>setTimeout(r,5));
 (async()=>{const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM('<main id="host"></main>',{virtualConsole:vc,runScripts:'outside-only',url:'https://example.invalid'}),w=dom.window,h=w.document.querySelector('main');let assigned=null,measure=null,opened=null;w.HTMLElement.prototype.scrollIntoView=function(){};
 const report={id:'r1',title:'تقرير الحجز',branch:'أ',scope:'حجوزات',period_from:'2026-09-01',period_to:'2026-09-30',source_approved_at:'2026-10-01',snapshot:{kpis:{revenue:100},risks:[{title:'<img src=x onerror=alert(1)>',finding:'25%'}],recommendations:[],plan:[{riskId:'loss',t:'متابعة الحجز',why:'راجع الأسباب',kpi:'الحضور',tgt:'80%',steps:['جمع البيانات']}]}};

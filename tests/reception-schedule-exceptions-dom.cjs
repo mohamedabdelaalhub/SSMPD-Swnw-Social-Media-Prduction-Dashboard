@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-17): «إجازة أو تغيير مؤقت لدكتور» — settings button, off by default, hours fields only for «ساعات مختلفة»,
 // sends the exact payload, shows the affected bookings to call, lists coming exceptions and cancels one.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{const d=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
 w.SSMPDAuth={currentAdmin:{id:'me',role:'super_admin'}};w.SSMPDRoles={canSeeTab:()=>true};w.confirm=()=>true;const toasts=[];w.SSMPDToast={show:m=>toasts.push(m)};
 const snap={workspace:{id:'w',mode:'live'},can_manage:true,patients:[],services:[],providers:[{id:'as',name:'د. أحمد سمير',department:'الجلدية'}],availability:[],appointments:[],visits:[],orders:[],packages:[],catalog_unavailable:[],consultation_scopes:{},provider_service_scopes:{}};

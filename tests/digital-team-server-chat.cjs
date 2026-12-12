@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const wait=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
  const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="app-root"><div class="topbar-tools"><button id="notif-bell-btn"></button></div><div id="user-dropdown"><div class="ud-items"></div></div><main id="view-container"><section class="digital-team"><div class="dt-grid"></div></section></main></div></body></html>',{url:'https://dashboard.swnwclinics.com',runScripts:'outside-only'});

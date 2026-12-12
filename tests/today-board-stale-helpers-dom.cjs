@@ -1,7 +1,7 @@
 // Stale cached helper files must never take down «تشغيل اليوم» (owner screenshot 24-11: «BD.canBooking is not a function»).
 // Case A: a stale SSMPDReceptionPayer WITHOUT canBooking / canVisit → the board renders, the discount items fall back to
 // SSMPDReceptionBookingDiscount. Case B: both helpers stale → the board still renders, the discount items are just hidden.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 if(!process.argv[2]){for(const c of ['A','B'])require('node:child_process').execFileSync(process.execPath,[__filename,c],{stdio:'inherit'});process.exit(0);}
 const CASE=process.argv[2];
 (async()=>{

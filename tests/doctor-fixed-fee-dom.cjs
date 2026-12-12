@@ -1,5 +1,5 @@
 // DOM test: fixed-amount fee in the contract form (create + revise): the type selector appears only when the server probe says the migration is deployed; fixed hides the percent, sends fee_kind/fixed_amount and no rate; list shows the fixed amount.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   let sent = null;

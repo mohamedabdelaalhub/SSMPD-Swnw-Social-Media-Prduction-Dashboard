@@ -1,6 +1,6 @@
 // Owner 2026-11-22: «حجز بميعاد يدوي (متفق عليه مع الدكتور)» — switch in step «امتى؟», highlighted when there is no free
 // time; on → uses the existing «وقت تاني» box (starts_at='__custom__'), reason chips, «أخرى» needs a note; off → nothing sent.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><label>الوقت المتاح<select name="starts_at"><option value="">لا توجد مواعيد متاحة في هذا اليوم</option></select></label><label data-rx-custom-time hidden>الوقت<input name="custom_time" type="time"></label></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.eval(fs.readFileSync('assets/js/reception/reception-manual-time.js','utf8'));
 const form=d.querySelector('form'),sel=form.elements.starts_at,fire=(el,t)=>el.dispatchEvent(new w.Event(t||'change',{bubbles:true}));
