@@ -4,7 +4,7 @@
   // Mounted by hr-navigation.js into the «ضريبة الدخل» section; loads only when open. Amounts are typed from the tax document (nothing is computed here).
   // tax_type: only «salary_income» exists today; the server returns the active types, so doctors' / center taxes will appear here without a new screen once the owner sends their details.
   function esc(v) { return w.SSMPDWorkforceUtils.escape(v); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
   function btn(action, label, id) { return '<button type="button" class="btn ghost" data-tax="' + action + '" data-id="' + esc(id || '') + '">' + esc(label) + '</button>'; }
 
   function mount(shell, active) {

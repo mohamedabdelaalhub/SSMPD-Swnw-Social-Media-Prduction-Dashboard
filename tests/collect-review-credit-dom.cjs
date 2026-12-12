@@ -4,7 +4,7 @@
 // opened the way the «تشغيل اليوم» visit card does (collect-invoice for the visit invoice) and the «درجي» way (collect + pick the patient):
 // «استخدم الرصيد» sits next to «رصيد مقدم» in the summary line → «استخدام رصيد سابق للمريض» for the owed invoice, amount = min(credit, owed)
 // → saved through the real credit_apply → the invoice is settled from the credit. ✕ on every window (rules 9 / 10).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);const ws=await rpc('clinic_reception_bootstrap'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const cmd=(p_action,p_payload,p_token=randomUUID())=>rpc('clinic_reception_command',{p_workspace:ws,p_action,p_payload,p_token}),snapshot=()=>rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});let data=await snapshot();
 const provider=data.providers[0].id,service=data.services.find(x=>x.code==='CONSULT').id,patient=data.patients[0].id;

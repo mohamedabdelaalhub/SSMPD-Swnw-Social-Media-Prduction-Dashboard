@@ -6,7 +6,7 @@
 //   - any other service: capped at 99 exactly as before (typing 150 → 99);
 //   - before the caps arrive / RPC missing (before the migration): 99 as before — except an existing booking already above 99 stays valid;
 //   - the caps RPC is called once per workspace with p_workspace.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 0));
 (async () => {
   // ---------- booking window «عدد الخدمة» ----------

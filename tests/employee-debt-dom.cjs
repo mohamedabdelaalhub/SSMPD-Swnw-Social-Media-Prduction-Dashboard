@@ -2,7 +2,7 @@
 // reception (Mazen): the new method in «تسجيل تحصيل» → «ابعت للموافقة»; card «تحويل تحصيل لمديونية على الموظف» → «ابعت للموافقة»
 // (once / installments), «الغي», ✕ / «رجوع»; financial manager / super admin: «موافقة», «رفض» (with reason); accountant /
 // reception: no approve buttons. The real reception modal() is used (×, Esc). A small fake server keeps the state.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions"></div></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,8));let role='mazen',seq=0;const reqs=[];
  const STAFF=[{id:'p-huda',name:'هدى',code:'E-12',relation:'self'}];

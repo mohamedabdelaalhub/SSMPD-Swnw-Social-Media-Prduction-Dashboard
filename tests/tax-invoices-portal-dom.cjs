@@ -1,7 +1,7 @@
 // «الضرائب» box + tax report + doctor payout suggestion (20261122280000): type checkboxes (auto marker), record upload (UUID form),
 // pending → confirm only for another reviewer, refuse/unmark with reason, hidden without finance rights; report pills/KPIs/filters/open/CSV,
 // FM settings; payout form gets the suggested withholding (not overwriting a typed value); hooks wired in the finance / reception screens.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div><div id="body"><p>محتوى الضرائب الموجود</p></div><form id="pf"><select name="doctor_key"><option value="DOC-E" selected>د. إلهام</option></select><input name="from" value="2026-11-01"><input name="to" value="2026-11-30"><label>الضريبة<input name="withheld" value="0"></label></form>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document;
 let calls=[],ans={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);const v=typeof ans[n]==='function'?ans[n](a):ans[n];return Promise.resolve(v instanceof Error?{error:v}:{data:v});}}};
 w.URL.createObjectURL=()=>'blob:x';

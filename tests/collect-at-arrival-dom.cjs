@@ -3,7 +3,7 @@
 // normal «تسجيل تحصيل» as credit (no «تنفيذ»); «هيدفع بعدين» needs a reason (mandatory) → RPC; ✕ sends nothing; today-board cards
 // «⚠ مستني تحصيل» (حصّل / اكتب السبب) and «مدفعش عند الوصول — السبب»; the old card «تحصيل» = money only; ONE combined receipt offer
 // after the last «حصّل»; wiring in reception-workspace / today board / index.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const dom=new JSDOM('<body><div id="board" data-journey-root></div></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;
  const calls=[],acts=[],toasts=[],prints=[];let role='reception',toCollect=300,invoiceIds=[],paid=0;
  const info=()=>({visit_id:'v1',appointment_id:'a1',patient_id:'p1',patient_name:'سارة تجريبية',file_no:'F1',visit_no:53,to_collect:toCollect,paid,credit:0,invoice_ids:invoiceIds,

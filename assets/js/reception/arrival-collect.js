@@ -26,7 +26,7 @@ var CSS='.ac-who{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;bac
  '.ac-chip.warn{background:#FFE7DC;color:#B23020;font-weight:700}.ac-card .btn{font-size:12px;padding:4px 10px}.ac-card .btn-orange{background:#F15A22;border-color:#F15A22;color:#fff}';
 function css(){if(d.getElementById('ac-css'))return;var s=d.createElement('style');s.id='ac-css';s.textContent=CSS;(d.head||d.documentElement).appendChild(s);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'success');}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function rpc(ws,a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_reception_arrival',{p_workspace:ws,p_action:a,p_payload:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}

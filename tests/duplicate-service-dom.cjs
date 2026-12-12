@@ -7,7 +7,7 @@
 //   «لا، تراجع» → nothing saved, the form says «تراجعت — الخدمة ما اتضافتش تاني»;  ✕ and Esc → the same;
 //   «أيوه، ضيفها تاني» → resent ONCE with confirm_duplicate → saved. Another service → no window. Journey «طلب خدمة» → «again» RPC.
 // Rules 9 / 10.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);const ws=await rpc('clinic_reception_bootstrap'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const cmd=(p_action,p_payload,p_token=randomUUID())=>rpc('clinic_reception_command',{p_workspace:ws,p_action,p_payload,p_token});let data=await rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});
 await db.exec('reset role');const mode=(await db.query('select mode from clinic_reception.workspaces where id=$1',[ws])).rows[0].mode;assert.equal(mode,'trial');await as(1);

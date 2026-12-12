@@ -1,7 +1,7 @@
 // «ربح كل خدمة بعد المستلزمات» in the reports center (render-reports.js), as the financial manager (mocked rpc): card opens, the RPC is
 // called with the period, columns incl. «بعد أتعاب الدكتور», statuses in words, below-supplies negative in red, tiles, notices
 // (period before 24-11, «ناقص»), the sold-extras table and the per-service supplies <details>. A locked card for a role without access.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const mk = (rpcImpl) => { const dom = new JSDOM('<body><div id="v"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });

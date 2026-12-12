@@ -4,7 +4,7 @@
 // clinic_finance_employee_debt(_change): inbox only for financial_manager / super_admin, never the requester's own.
 // FM sees one line per request with name + amount; accountant and the requester see none; the accountant makes no debt read;
 // «افتح الطلب» opens «طلبات صرف من الدرج» (cash / drawer-requests) and highlights the request's row.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');const root=path.resolve(__dirname,'..');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');const root=path.resolve(__dirname,'..');
 (async()=>{const dom=new JSDOM('<!doctype html><html dir="rtl"><body><div id="home"></div><main id="acc"></main></body></html>',{runScripts:'outside-only',url:'https://x.test/'});
  const w=dom.window,d=w.document,calls=[],tick=(ms)=>new Promise(r=>setTimeout(r,ms||10));
  const DEBTS=[{id:'d-1',by_id:'acc1',by:'محاسب',person_name:'سارة محمود',amount:1500,months:3,kind:'service',visit_no:'V-12',status:'pending'},

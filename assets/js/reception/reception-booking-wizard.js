@@ -200,7 +200,7 @@ function enhance(root,form,ctx){
  function optText(r){var l=r.closest('label');if(!l)return r.value;var c=l.cloneNode(true);c.querySelectorAll('small,input,.rpk-opt-note').forEach(function(x){x.remove();});var b=c.querySelector('b,strong');return ((b||c).textContent||r.value).replace(/\s+/g,' ').trim();}
  function radioText(n){var r=form.querySelector('input[name="'+n+'"]:checked');if(!r||!r.value)return '';return optText(r);}
  function svc(){var id=form.elements.service_id&&form.elements.service_id.value,d=ctx.data||{};return (d.services||[]).find(function(s){return s.id===id;});}
- function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';}
+ function money(n){return window.SSMPDMoney.format(n,{unit:'ج'});}
  function when3(){var f=form.elements;if(f.walk_in&&f.walk_in.checked)return 'حضور دلوقتي — أول وقت فاضي';var d=f.day&&f.day.value,t=f.starts_at&&f.starts_at.value==='__custom__'?(f.custom_time&&f.custom_time.value):txt(f.starts_at);if(!d)return '';var dd=new Date(d+'T12:00:00Z');return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(dd)+(t?' · '+String(t).replace(/\s*—.*$/,''):'');}
  function rows(){var f=form.elements,s=svc(),home=f.x_home&&f.x_home.checked;return [
   [1,'المريض',txt(f.patient_id)],[1,'المصدر',txt(f.source)],

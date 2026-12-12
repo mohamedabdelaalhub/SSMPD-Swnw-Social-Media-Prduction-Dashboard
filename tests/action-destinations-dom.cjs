@@ -5,7 +5,7 @@
 // the right form window opens (with its ✕). Then «اسأل المساعد» answers with the «استخدام رصيد المريض» article and «ودّيني هناك»
 // opens «استخدام رصيد سابق للمريض». Real reception-workspace / reception-services / reception-controls / reception-look /
 // search-destinations / staff-assistant. Sample data only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
 const TITLE = { collect: 'تسجيل تحصيل', credit_apply: 'استخدام رصيد سابق للمريض', request: 'طلب مالي — مراجعة شخص آخر مطلوبة' };
 (async () => {
   const d = new JSDOM('<body><main id="view-container"></main><button data-tab="reception_services"></button></body>', { url: 'https://reception.test/', runScripts: 'outside-only', pretendToBeVisual: true }), w = d.window, errors = [];

@@ -4,7 +4,7 @@
  const status={draft:'مسودة',review:'بانتظار المراجعة',approved:'معتمدة للإرسال',submitted:'تم تقديمها',returned:'مرتجعة للتصحيح',cancelled:'ملغاة'};
  const payer={unset:'لم يحدد بعد',patient:'على المريض بالكامل',entity:'على الجهة بالكامل',plan:'حسب تحمل فئة الكارنيه'};
  const e=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const money=v=>window.SSMPDMoney.format(v,{fixed:true});
  const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const key=()=>w.crypto.randomUUID();
  async function rpc(name,args){const r=await w.SSMPDDb.client.rpc(name,args||{});if(r.error)throw r.error;return r.data;}

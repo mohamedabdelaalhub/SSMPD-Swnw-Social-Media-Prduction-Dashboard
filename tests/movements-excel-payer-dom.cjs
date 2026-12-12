@@ -9,7 +9,7 @@
 //      otherwise «سونو»; the chip «خاص — المريض بيدفع كامل» stays; blank for expenses / doctor payouts.
 //  (4) rule 10: in a shift drill-down the card shows «رجوع لكل الحركات» and it goes back to the period view.
 // Roles: financial_manager, general_manager, super_admin (manager card: period + employee) and the reception cashier (own shift).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const base = { cashier_name: 'موظف 1', register_name: 'خزينة 1' };
 const MV = [

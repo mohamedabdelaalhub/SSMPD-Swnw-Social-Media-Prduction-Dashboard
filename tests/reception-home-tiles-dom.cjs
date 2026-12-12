@@ -1,7 +1,7 @@
 // Reception home tiles (help 313): the three hero cards (shift expenses / drawer requests / month-end transfers) become three tiles under the hero.
 // Real modules, reception cashier in LIVE mode, fake server. Covers: tile numbers, «اتصرف» navy at 0 and ORANGE above 0, each action button pressing the card's own button,
 // each popup showing the real card with a ✕ that closes it (and Esc), nothing removed, and the tile refreshing after a spend.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 (async () => {
   const dom = new JSDOM('<!doctype html><body><div id="host"><header class="rx-header"><div><h2>خدمات العيادات الخارجية</h2></div><div class="rx-actions"><button class="btn">شرح الاستخدام</button><button class="btn">تحديث</button></div></header><section id="rest">باقي الصفحة</section></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, d = w.document, calls = [], tick = (ms = 40) => new Promise(r => setTimeout(r, ms));

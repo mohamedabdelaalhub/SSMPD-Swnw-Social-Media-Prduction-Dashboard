@@ -1,6 +1,6 @@
 // «التسليم بصفر» (owner «اعمل تعديل التسليم بصفر» 2026-11-25): an EMPTY drawer ends its shift to the MAIN treasury with 0 + a written reason
 // through the existing end_shift (server: 0 → submitted + cash case, no transfer). Refused to a colleague and refused without a reason. Role: reception.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<body></body>',{url:'https://x.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
 const calls=[],tcalls=[],toasts=[];

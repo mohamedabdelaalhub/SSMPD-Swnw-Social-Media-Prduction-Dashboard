@@ -10,7 +10,7 @@ function day(v){if(!v&&window.SSMPDBusinessDay)return window.SSMPDBusinessDay.to
 function cairoISO(s){var m=String(s).match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/);if(!m)throw Error('راجع التاريخ والوقت');var desired=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]),value=desired;for(var i=0;i<3;i++){var p=parts(value),seen=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);value+=desired-seen;}var check=parts(value);if(check.hour!==m[4]||check.minute!==m[5])throw Error('الوقت غير متاح بسبب تغيير التوقيت');return new Date(value).toISOString();}
 function stamp(v){if(!v)return '—';return new Date(v).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'});}
 /* «فصل الأرقام المالية» (2026-12-01): roles outside the money roles get a snapshot without amounts (money_hidden) — an absent amount shows «—», never «0» */
-function money(v){if(window.SSMPDMoneyHidden&&!(Number(v)>0||Number(v)<0))return '—';return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true,unit:'ج.م',hideZero:true});}
 function lookup(list,id,key){var r=(data[list]||[]).find(function(x){return x.id===id;});return r?r[key||'name']:'—';}
 function btn(action,id,text){return '<button type="button" class="btn" data-rx-action="'+action+'" data-id="'+esc(id||'')+'">'+esc(text)+'</button>';}
 function field(name,title,type,value,extra){return '<label>'+esc(title)+'<input name="'+name+'" type="'+(type||'text')+'" value="'+esc(value==null?'':value)+'" '+(extra||'required')+'></label>';}

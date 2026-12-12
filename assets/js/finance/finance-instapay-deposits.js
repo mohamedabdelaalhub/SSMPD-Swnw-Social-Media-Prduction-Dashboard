@@ -12,7 +12,7 @@
   var REASONS = ['حساب الشركة مش بيستقبل', 'تخطّى الحد اليومي'];
   var QR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(v) { return (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v);}
   function when(v) { if (!v) return ''; var x = new Date(v); return isNaN(x) ? '' : x.toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function rpc(a, p, token) {

@@ -10,7 +10,7 @@
 var KIND={visit_invoice:'فاتورة زيارة',finance_invoice:'فاتورة خدمة',purchase_invoice:'فاتورة مشتريات'};
 var ST={not_uploaded:'لسه ما اترفعتش',pending:'مستنية تأكيد المدير المالي',uploaded:'اترفعت على البوابة'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return Number(v||0).toLocaleString('ar-EG-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true,locale:'ar-EG-u-nu-latn'});}
 function day(v){if(!v)return '—';var t=new Date(v);return isNaN(t)?'—':t.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric'});}
 function stamp(v){if(!v)return '—';var t=new Date(v);return isNaN(t)?'—':day(v)+' '+t.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function iso(dt){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(dt);}

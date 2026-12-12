@@ -8,7 +8,7 @@
 //   * a nurse executing herself: the list opens on «(أنا)» and the server stores her;
 //   * visit detail shows «نفّذها»; «تعديل المنفّذ» is hidden for reception and shown for head nursing; its window has ✕ and saves
 //     through clinic_reception_set_performer with a reason.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);
  const owner=async(sql,a)=>{await db.exec('reset role');if(!a){await db.exec(sql);return [];}return (await db.query(sql,a)).rows;};
  await owner(`create table if not exists admin_extra_roles(admin_id uuid, role text);

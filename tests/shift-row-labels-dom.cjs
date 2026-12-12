@@ -1,6 +1,6 @@
 // «الورديات» rows (help 347, owner 2026-11-27 «الكلام مايلزقش في بعضه»): each label on its own line; an ended shift shows ITS end
 // count / expected / difference (not shift_cash after the handover entry); a carried drawer book (Mariam 24-11: −1,090) is said apart.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const dom=new JSDOM('<!doctype html><body><main id="root"></main></body>',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
 const shifts=[

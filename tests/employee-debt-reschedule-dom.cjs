@@ -1,7 +1,7 @@
 // «تأجيل / تغيير الأقساط» screens (20261127090000), live finance panel, every new button by its role:
 // accountant: «تأجيل / تغيير الأقساط» → postpone → «ابعت للموافقة»; resplit → «ابعت للموافقة»; ✕ / «رجوع» / Esc; «الغي».
 // FM / owner: «موافقة» / «رفض» (reason). Reception and GM: no buttons. A small fake server keeps the state.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,8));let role='acc',seq=0;const ch=[];
  const SCHED=[{month:'2026-11-01',amount:120,claimed:true,recovered:false},{month:'2026-12-01',amount:120,claimed:false},{month:'2027-01-01',amount:120,claimed:false}];

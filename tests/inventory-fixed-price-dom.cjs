@@ -2,7 +2,7 @@
 // render-inventory modal() markup) — «سعر بيع ثابت» → «حفظ» calls inventory_set_fixed_price then the normal save; a fixed item
 // back to «نسبة ربح %» → inventory_set_pricing_kind('supply') then the normal save; effective margin + below-cost warning; ✕ /
 // «إلغاء». «تسعير الأصناف»: kind «سعر بيع ثابت» → «حفظ» → inventory_set_fixed_price; reception gets the server refusal.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'});const w=dom.window,d=w.document,calls=[],toasts=[],tick=()=>new Promise(r=>setTimeout(r,8));let role='mgr';
  const rows=[{id:'sp',name:'سكين بروتيكتور',unit:'قطعة',pricing_kind:'supply',markup_percent:0,sale_price:50,purchase_price:10,patient_billable:false},{id:'gz',name:'شاش',unit:'قطعة',pricing_kind:'supply',markup_percent:35,sale_price:5.4,purchase_price:4,patient_billable:false}];
  const server=(n,a)=>{if(n!=='inventory_pricing_list'&&role!=='mgr')throw new Error('تسعير الأصناف لمسؤول المخزن');

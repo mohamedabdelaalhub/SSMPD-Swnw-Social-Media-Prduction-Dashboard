@@ -28,7 +28,7 @@ var FU_ST={open:'مفتوحة',booked:'اتحجزت',closed:'اتقفلت'};
 var KIND={staff:'خصم العاملين بالمركز',vezeeta:'فيزيتا',family:'كارت العيلة',syndicate:'نقابة / جهة',special:'خاص'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n(v){return Number(v||0);}
-function money(v){return n(v).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
+function money(v){return window.SSMPDMoney.format(n(v),{unit:'ج.م'});}
 function pct(v){return v==null?'—':n(v).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
 function when(v){if(!v)return '';var d=new Date(v);return d.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function row(k,v){return v==null||v===''?'':'<div class="bd-kv"><span>'+esc(k)+'</span><b>'+v+'</b></div>';}

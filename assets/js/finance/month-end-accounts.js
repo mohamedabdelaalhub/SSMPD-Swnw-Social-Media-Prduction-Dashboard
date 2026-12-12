@@ -9,7 +9,7 @@
 var MET={cash:'كاش من الخزينة الرئيسية',bank:'تحويل بنكي',wallet:'فودافون كاش (المحافظ)'};
 var SST={pending:['مستني الاعتماد','wait'],approved:['اتعمل','ok'],rejected:['اترفض','bad']};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return (+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 function day(v){return v?String(v).slice(0,10).split('-').reverse().join('-'):'';}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function rpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_month_end',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}

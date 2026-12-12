@@ -65,7 +65,7 @@ function deskData(){return rpc('clinic_reception_workspaces',{}).then(function(l
   /* same counting as the «تشغيل اليوم» chips: late = still coming after its time; done excludes no-show and cancelled */
   apps.forEach(function(x){var l=lane(x.queue_status),t=Date.parse(x.starts_at);if(l==='waiting')c.waiting++;else if(l==='inside')c.inside++;else if(l==='done'){if(x.queue_status!=='no_show'&&x.queue_status!=='cancelled')c.done++;}else if(!isNaN(t)&&t<now-60000)c.late++;});
   return c;});});}
-function money(v){return (Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 var CHANGE_KIND={postpone:'تأجيل قسط',resplit:'تغيير عدد الأقساط'};
 /* only financial manager / super admin can ever get an inbox (server: has_role), so nobody else makes the two reads */
 function debtData(a){if(!any(a,['financial_manager','super_admin']))return Promise.resolve([]);

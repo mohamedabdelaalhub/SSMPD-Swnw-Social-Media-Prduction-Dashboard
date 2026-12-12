@@ -1,6 +1,6 @@
 // DOM test (HR income-tax register + payroll prefill): «ضريبة الدخل» section for HR managers only (lazy), month switch, cards, exact payloads (create with request_id, update with reason),
 // read-only view, escaping, missing-migration message, tax_type names from the server, and the payroll form reading the tax amount (editable; kept when no entry exists).
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

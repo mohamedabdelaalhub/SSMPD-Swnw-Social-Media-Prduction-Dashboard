@@ -13,7 +13,7 @@
   var NEW_STATE = ['new_service', 'طلبات خدمات جديدة'];
   var CATEGORIES = ['التحاليل', 'باقي التحاليل'];
 
-  function money(v) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v) { return window.SSMPDMoney.format(v, { dash: true, fixed: true }); }
   function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, ' ').trim(); }
   function stateOf(item) {
     if (item.links.some(function (l) { return l.status === 'confirmed'; })) return 'confirmed';

@@ -17,7 +17,7 @@
   }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()) + Math.random(); }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function money(v) { return Number(v || 0).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }) + " ج"; }
+  function money(v){return window.SSMPDMoney.format(v,{unit:'ج',locale:'ar-EG-u-nu-latn'});}
   function toast(m) { if (w.SSMPDToast) w.SSMPDToast.show(m); }
   function close(box) { if (box && box.parentNode) box.parentNode.removeChild(box); }
   function shell(title, body, attr) {

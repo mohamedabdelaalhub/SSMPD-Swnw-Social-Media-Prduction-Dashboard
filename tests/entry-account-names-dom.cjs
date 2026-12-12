@@ -1,6 +1,6 @@
 // Owner 2026-11-22 «محتاج القيود تظهر باسم الحساب مش رقم الحساب فقط»: posted entry cards (ledger), and the reception journal list,
 // show «code — Arabic name». Names come from the line itself or from finance data already loaded in the session; unknown codes stay as the code.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window;
 w.SSMPDFinanceControls={panel:()=>'',act:()=>false,due:()=>''};
 for(const f of ['finance/finance-labels','finance/finance-cash','finance/ledger-editor'])try{w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));}catch(e){if(f!=='finance/finance-cash')throw e;}

@@ -20,7 +20,7 @@
 
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   // «فصل الأرقام المالية» (2026-12-01): a role outside the finance roles (contract manager: percentages only) gets no amount → «—».
-  function money(v){if(v===null||v===undefined)return '—';return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
+  function money(v){if(v===null||v===undefined)return '—';return window.SSMPDMoney.format(v,{unit:'ج.م'});}
   // partner collections / settlements come through contracting_hub_rows (amounts only for the finance roles); the old direct read is
   // the fallback until the migration is applied.
   var HUB_SOURCE={contracting_partner_transactions:'transactions',contracting_settlements:'settlements'};

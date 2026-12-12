@@ -18,7 +18,7 @@
     return Promise.resolve(c.rpc(name, args)).then(function (r) { if (r && r.error) throw Error(r.error.message || 'تعذر التحميل'); return r ? r.data : null; });
   }
   function toast(m) { var T = w.SSMPDToast; if (T && typeof T.show === 'function') T.show(m, 'error'); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ج'; }
+  function money(v){return window.SSMPDMoney.format(v,{unit:'ج'});}
   function cairoDay(v) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(v ? new Date(v) : new Date()); }
   function addDays(day, n) { var x = new Date(day + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
   var wsPromise = null;

@@ -24,7 +24,7 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function money(n) { return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function money(n){return window.SSMPDMoney.format(n);}
   function dm(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? Number(p[2]) + "/" + Number(p[1]) : ""; }
   function periodLabel(l) {
     if (l.period === "custom") return "من " + dm(l.starts_on) + " إلى " + dm(l.ends_on);

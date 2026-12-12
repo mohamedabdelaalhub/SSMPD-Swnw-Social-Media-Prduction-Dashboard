@@ -43,7 +43,7 @@
   function escapeHtml(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function fmtMoney(n) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : '<bdi class="mbv-num">' + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "</bdi> ج.م"; }
+  function fmtMoney(n) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : '<bdi class="mbv-num">' + window.SSMPDMoney.format(n) + "</bdi> ج.م"; }
   function fmtNum(n) { return n == null || isNaN(n) ? "—" : '<bdi class="mbv-num">' + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }) + "</bdi>"; }
   // «11:00 ص» — digits isolated left-to-right, ص/م after them (reads correctly inside Arabic text).
   function fmtTime(d) {

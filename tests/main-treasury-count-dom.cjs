@@ -1,7 +1,7 @@
 // «جرد الخزينة الرئيسية» box + «شغلي النهارده» task (20261122200000): custodian sees the big button, counts by denomination (live total),
 // submit sends clinic_finance_main_count with the counts and a token, result message; «افتح الخزينة الرئيسية» when closed; reviewer sees the
 // waiting counts (24h highlighted) and reviews with clinic_finance_review_shift; nothing shown to staff without the right.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div><div id="ft"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document;
 let calls=[],answer={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);const v=answer[n];return Promise.resolve(v instanceof Error?{error:v}:{data:typeof v==='function'?v(a):v});}}};
 w.eval(fs.readFileSync('assets/js/finance/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;

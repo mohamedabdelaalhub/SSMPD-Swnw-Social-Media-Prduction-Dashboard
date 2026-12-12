@@ -3,7 +3,7 @@
 // live total + difference vs the book, reason required, submit sends clinic_finance_main_custody('take') with counts / reason / note / token;
 // then, holding it, «استلم» on a reception handover sends clinic_finance_treasury_command('transfer_review'); the previous holder (FM) sees
 // the banner and «تمام» sends 'seen'; an accountant (no custodian) sees no take button; the custody log shows both directions.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 let calls=[],answer={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a||{}))]);let v=answer[n];if(typeof v==='function')v=v(a);return Promise.resolve(v instanceof Error?{error:v}:{data:v});}}};
 w.eval(fs.readFileSync('assets/js/finance/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;

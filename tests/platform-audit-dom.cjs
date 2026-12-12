@@ -2,7 +2,7 @@
 // accountant «مراجعة الفترة» from «حسابات آخر الشهر» (preview, 1 / 2 months, agreed amount → deduction to the company 4122) and from
 // «مستحقات الموردين»; FM sees the «حساب تاني من الشجرة» choices and agrees by %; GM approves / rejects (with a reason) another
 // person's audit; nobody sees approve on their own; the platform settle request; ✕ closes every new window (rule 10).
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,5));let role='acc';
  const fin=()=>['acc','fm','gm'].includes(role),reqr=()=>['acc','fm'].includes(role),mgr=()=>['fm','gm'].includes(role);

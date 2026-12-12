@@ -4,7 +4,7 @@ var BASE='https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction
 var DEPT={consult:'الكشوفات والخدمات',service:'الكشوفات والخدمات',radiology:'الأشعة',lab:'المعامل',pharmacy:'الأدوية',supplies:'المستلزمات'};
 var PER_PAGE=14;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return w.SSMPDMoney.format(n,{fixed:true});}
 var METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
 function css(){return "@font-face{font-family:'BigVesta Arabic';src:url('"+BASE+"assets/fonts/BigVesta-Regular.woff2') format('woff2')}"+
 "@font-face{font-family:'BigVesta Arabic';font-weight:700;src:url('"+BASE+"assets/fonts/BigVesta-Bold.woff2') format('woff2')}"+

@@ -4,7 +4,7 @@
 //     عمولة الترشيح); the doctors tab shows cases + «اتصرفله» + collected, no «نصيبه» / «باقي»; the doctor window has no «نصيبه» /
 //     «الباقي له»; the Excel export of both tabs has no share / platform / referral / remaining columns. The collections stay.
 //   manager (full answer): all of it is still there. Every window closes with ✕.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 function dayData(hidden) {
   const svc = { id: 'o1', name: 'كشف جلدية', provider: 'د. سامي', provider_id: 'p1', status: 'completed', gross: 400, discount_percent: 10, discount: 40, due: 360, claim: 0,
     collected_here: 360, collected_total: 360, payments: [{ method: 'cash', amount: 360, receipt_no: 'RC-1', at: '2026-12-01T08:00:00Z' }], request: null, finance_invoice_id: 'f1' };

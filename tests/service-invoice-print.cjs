@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-global.window=global;require('../assets/js/reception/service-invoice-print.js');
+global.window=global;require('../assets/js/money-format.js');require('../assets/js/reception/service-invoice-print.js');
 const R=require('../proposals/doctor-insurance-20261105/service-orders-rules.js');
 const P=window.SSMPDServiceInvoicePrint;
 const mk=(id,price)=>({id,kind:'lab',service:{id:'s'+id,name:'تحليل <b>'+id+'</b>',price},quantity:1,contract:{discountPercent:10,copayPercent:20}});

@@ -13,7 +13,7 @@
   var LOCALE = 'ar-EG-u-nu-latn', METHOD = { cash: 'كاش', pos: 'فيزا', instapay: 'إنستا باي', wallet: 'محفظة', bank: 'تحويل بنكي' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
-  function money(n) { return num(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م'; }
+  function money(n){return window.SSMPDMoney.format(num(n),{unit:'ج.م'});}
   function hhmm(v) { var t = new Date(v); return isNaN(t) ? '' : new Intl.DateTimeFormat(LOCALE, { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(t); }
   function toast(m, k) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, k || 'success'); }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'x' + Date.now() + Math.random(); }

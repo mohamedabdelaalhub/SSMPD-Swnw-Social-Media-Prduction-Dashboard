@@ -4,7 +4,7 @@
 // count is in plain Arabic (who counted, counted vs book, short by 16,773), what the review does NOT do (no number changes; the difference
 // is already in «فروق الخزينة»), what to do when the count itself was wrong, the result note (required) and «اعتمد المراجعة» →
 // clinic_finance_review_shift. Pressed as the super admin who did NOT count; «رجوع» / ✕ / Esc close without saving.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const tick=()=>new Promise(r=>setTimeout(r,5));
 (async()=>{
  const dom=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document,calls=[];

@@ -1,5 +1,5 @@
 // Owner 2026-11-19: «تحصيل ماسا» finance tab — totals, by cashier/doctor, receipts, voided toggle, filters, naming, escaping, wiring.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><main id="m"></main></body>',{runScripts:'outside-only'});const w=dom.window,d=w.document,calls=[];
  const data={synced_at:new Date(Date.now()-3*60000).toISOString(),totals:{all:850,by_method:{cash:500,card:350}},
   by_cashier:[{cashier_user_id:4,name:'دينا',safe_id:1,safe:'خزنة ١',receipts:2,amount:900},{cashier_user_id:12,name:null,safe_id:3,safe:null,receipts:1,amount:350}],

@@ -1,7 +1,7 @@
 // «مصروفات ومطالبات» screen (20261201150000, help 424) — every button pressed by its real role (rule 9) with a fake server per role,
 // fake names only. FM asks (pay Mohamed, posting batch, claim payment), the super admin (owner) approves — never his own; reception
 // and accountant never see the section. Every window has ✕ (rule 10); the long lists have typing search (rule 12); digits Latin (rule 8).
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 (async () => {
   const dom = new JSDOM('<!doctype html><body><main id="fin"></main></body>', { runScripts: 'outside-only', url: 'https://x.test/' });
   const w = dom.window, d = w.document, calls = [], tick = () => new Promise(r => setTimeout(r, 5));

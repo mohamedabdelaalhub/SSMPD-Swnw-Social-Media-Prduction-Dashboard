@@ -18,7 +18,7 @@
   'use strict';
   var d = w.document, CSS_ID = 'rph-css';
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج'; }
+  function money(n){return window.SSMPDMoney.format(n,{unit:'ج'});}
   function cairoDate() {
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
     catch (_) { return new Date().toISOString().slice(0, 10); }

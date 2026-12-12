@@ -6,7 +6,7 @@
 var KIND={deposit:'توريد من الشريك',withdrawal:'صرف للشريك'},MET={cash:'كاش — الخزينة الرئيسية',bank:'البنك'};
 var SST={pending:['مستني الاعتماد','wait'],approved:['اتسجل','ok'],rejected:['اترفض','bad']};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return (+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 function dt(v){if(!v)return '';var x=new Date(v);return isNaN(x)?'':x.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric'});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function rpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_partner',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}

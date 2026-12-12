@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-17): accounts without reception rights get «اطلب صلاحية الاستقبال من الإدارة» instead of raw server errors —
 // on load, when saving a booking, and in the archive search.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 const DENY='ليس لديك صلاحية هذه المساحة';
 async function boot(snapshotDenied){const d=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=d.window;Object.defineProperty(w,'crypto',{value:webcrypto});
  w.SSMPDAuth={currentAdmin:{id:'fm',role:'financial_manager'}};w.SSMPDRoles={canSeeTab:t=>t!=='accounting'};

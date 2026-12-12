@@ -7,7 +7,7 @@
 (function(w,d){'use strict';
 var TABS=[['missing','ناقص'],['done','اتسجل'],['all','الكل']];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n,{fixed:true});}
 function qty(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function uuid(){return w.crypto&&w.crypto.randomUUID?w.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}

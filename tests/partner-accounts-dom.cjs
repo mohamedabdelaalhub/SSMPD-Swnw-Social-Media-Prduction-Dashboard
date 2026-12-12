@@ -1,6 +1,6 @@
 // «حساب الشريك» screen (20261126120000), every button by its role: accountant asks a deposit / withdrawal and opens the statement;
 // FM cannot approve his own but approves the accountant's; GM rejects with a reason; super admin adds a partner. Fake server per role.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,5));let role='acc';
  const partners=[{id:'p1',name:'د. دينا <حسني>',account:'3311',active:true,balance:22475,pending:0},{id:'p2',name:'م. محمد',account:'3312',active:true,balance:-160000,pending:0}],moves=[];

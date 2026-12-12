@@ -9,7 +9,7 @@
 var KINDS=[['supply','مستلزمات — سعر الشراء + نسبة'],['medicine','دواء عادي — بسعر الجمهور'],['shortage','دواء ناقص — سعر الشراء + نسبة'],['fixed','سعر بيع ثابت — بتكتبه بإيدك']];
 var STATUS={pending:'مستني مراجعة المدير المالي',approved:'اتراجع واتسجل',rejected:'مرفوض',missing:'لسه مستني الخصم'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n,{fixed:true});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function call(name,args){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc(name,args||{})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'success');}

@@ -8,7 +8,7 @@
 //     stays in the basket, the rest go on; ✕ → reload + the visit window reopens;
 //  5) all good → the window closes by itself + toast; no doctor → message, nothing sent; Esc closes;
 //  6) the booking window: «☑ اختر كذا خدمة مرة واحدة» → 10 «خدمة إضافية» rows (walk-in: «نفس الزيارة»), the booking window stays.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{const d=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));w.HTMLElement.prototype.scrollIntoView=function(){};w.requestAnimationFrame=f=>setTimeout(f,0);
 w.SSMPDAuth={currentAdmin:{id:'mazen',role:'reception'}};w.SSMPDRoles={canSeeTab:()=>true,rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:(a,l)=>l.indexOf('reception')>=0};
 try{w.localStorage.setItem('swnw-reception-guide-v2:mazen:live','done');}catch(e){}

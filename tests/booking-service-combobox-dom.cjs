@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const services=[
  {id:'s1',code:'C1',name:'كشف أمراض النساء والتوليد',department:'نساء',price:300,minutes:20},

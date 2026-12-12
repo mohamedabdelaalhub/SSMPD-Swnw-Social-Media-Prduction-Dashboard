@@ -3,7 +3,7 @@
 // the finance inbox case (today/today-review-inbox.js, source 'supplies_mode'). Rule 9: each button pressed by the role that uses it —
 // RECEPTION asks «شاملة» in the execute window; the ACCOUNTANT switches a service in «الأدوية والمستلزمات (شاملة / غير شاملة)»;
 // the FINANCIAL MANAGER approves / rejects in «للمراجعة النهاردة». Rule 10: ✕ / رجوع. Rule 12: the service list has type-to-search.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=f=>fs.readFileSync(path.join(__dirname,'..','assets','js',f),'utf8');const tick=ms=>new Promise(r=>setTimeout(r,ms||40));
 const WS='11111111-1111-4111-8111-111111111111',O='00000000-0000-4000-8000-0000000000a1';
 (async()=>{

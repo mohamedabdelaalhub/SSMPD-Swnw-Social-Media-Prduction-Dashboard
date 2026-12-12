@@ -1,6 +1,6 @@
 // DOM test (end of service / settlement, HR tab): manager-only lazy section, escaping, role-gated buttons (creator cannot approve, certificate locked until the signed file, owner-only exception),
 // exact command payloads, printing from the approved template with placeholders filled and text escaped, template versions, missing-migration message.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

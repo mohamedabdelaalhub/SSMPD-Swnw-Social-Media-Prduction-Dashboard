@@ -1,7 +1,7 @@
 // DOM test (HR custody register): the real HR page gets a «العهد» section for HR managers only; it loads lazily (only when opened), lists items from the server,
 // filters/searches, sends the exact payloads to hr_custody_command (revision, request_id for create), blocks a lost/damaged without a reason, hides actions for read-only
 // viewers, escapes names, shows history, and degrades clearly when the migration is not applied.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
