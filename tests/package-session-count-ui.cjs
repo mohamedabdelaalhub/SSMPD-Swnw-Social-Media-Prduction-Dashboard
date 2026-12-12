@@ -5,7 +5,7 @@
 //   hidden without a package → «باكج» + a package → visible (1 by default, 1–3) → 2 → «سجّل الحجز» sends package_sessions 2 → ONE appointment,
 //   package_visits [1,2], twice the length; arrive (real command) → 2 package orders; a 2nd 2-session booking when only 1 session is left is refused
 //   with «الرصيد مش كفاية» shown on the screen.
-const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const MIG=fs.readFileSync('supabase/migrations/20261207720000_package_session_count.sql','utf8');
 const SHOTS=process.env.RECEPTION_QA;
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390]){

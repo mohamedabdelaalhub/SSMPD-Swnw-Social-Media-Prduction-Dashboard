@@ -5,7 +5,7 @@
 //   cancel: two bookings that day → pick list → «ده» → bullets (الحجز / السبب / الاعتماد) → «سجّل» (nothing changes) → «أكّد الإلغاء» → the
 //   booking is cancelled with the reason, «✓ الحجز اتلغى» + ✦. reschedule: before → after (فاضي ✓) → «سجّل» → «تراجع — سيبه زي ما هو» (nothing
 //   changes) → again → «أكّد التعديل» → moved, «✓ الميعاد اتغيّر».
-const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const BASE=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8'),MIG=fs.readFileSync('supabase/migrations/20261208100000_assistant_cancel_reschedule.sql','utf8');
 const LOGIC=ts.transpileModule(fs.readFileSync('supabase/functions/reception-assistant/logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const SHOTS=process.env.RECEPTION_QA,tomorrow=cairoDay(new Date(Date.now()+86400000));

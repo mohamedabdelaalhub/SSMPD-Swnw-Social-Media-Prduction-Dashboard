@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {chromium}=require('./helpers/page-playwright.cjs'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const fixture=`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/dashboard-theme.css"><link rel="stylesheet" href="/assets/css/entity-claims.css"><body><button id="origin">مطالبات الجهات</button><script>
 window.TEST={bills:[],batches:[],calls:[],failPost:false,readonly:false,me:'admin-1'};

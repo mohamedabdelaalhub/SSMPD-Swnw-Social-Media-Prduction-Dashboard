@@ -1,7 +1,7 @@
 // Supplies PR1 (rule 9) — inventory manager in «تسعير الأصناف»: «يتحاسب على المريض؟» saves at once
 // (inventory_set_patient_billable), «استثناءات حسب الخدمة» lists services with their BOM lines and saves one line
 // (clinic_reception_service_billing set; '' = back to the item). Browser (Playwright) at 1280 and 390.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path');
+const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const items=[{id:'m1',name:'كريم مهدئ بعد الليزر',unit:'أنبوبة',pricing_kind:'supply',markup_percent:35,sale_price:85,purchase_price:63,patient_billable:false},{id:'g1',name:'جلافز',unit:'قطعة',pricing_kind:'supply',markup_percent:35,sale_price:2.43,purchase_price:1.8,patient_billable:false}];
 const services={workspace_id:'ws',services:[{id:'s1',code:'LSR',name:'ليزر نص اليدين',lines:[{item_id:'r1',item:'كريم مهدئ بعد الليزر',quantity:1,item_billable:true,override:null,billable:true},{item_id:'r2',item:'جل تبريد',quantity:1,item_billable:false,override:null,billable:false}]}]};

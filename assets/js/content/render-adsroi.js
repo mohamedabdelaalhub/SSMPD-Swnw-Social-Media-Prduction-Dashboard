@@ -52,7 +52,7 @@
 
   // ───── ستايل سونو الهادي (المالك 2026-12-06 «موافق على الاتنين، كمّل»؛ docs/ui-references/mockups/calm-metaads-tabs-v2.html) ─────
   // نفس البيانات ونفس النداءات؛ العرض بس اتغيّر: كارت أرقام هادي، حدود الصرف وملخص الحالة جنب بعض، أعلى 5 حملات + «كل الحملات».
-  function fmtMoney(n) { return moneyHidden() || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
+  function fmtMoney(n) { return moneyHidden() || n == null || isNaN(n) ? "—" : window.SSMPDMoney.format(n, { unit: "ج.م" }); }
   var PERIODS = [["7", "آخر 7 أيام"], ["28", "آخر 28 يوم"], ["month", "الشهر الحالي"], ["all", "من البداية"]];
   var BRANDS = [["", "الكل"], ["sono", "سونو"], ["dr_dina", "د. دينا"]];
   function roasTxt(v) { return moneyHidden() || v == null || isNaN(v) ? "—" : ltr(num(v).toFixed(1) + "×"); }

@@ -1,6 +1,6 @@
 // help 280: accounting «مقدمات الحجز» tab uses the plain booking-cash sections (real Chromium, real finance-controls chain).
 // Names instead of booking ids, reviewer «محتاج منك» with proof + verify, no duplicate proof table, refund review, one empty line.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',X='00000000-0000-4000-8000-000000000009',REQ='9f2c7a1e-44b0-4c1d-9e3a-6b8d2f0c5a71';
 const D={me:ME,can_create:true,can_review:true,can_allocate:true,invoices:[],
  advances:[{id:'a1',patient_ref:REQ,reference:'IP-77812',method:'instapay',amount:500,available:500,status:'pending',created_by:X,created_at:'2026-11-25T12:10:00Z'},{id:'a2',patient_ref:'P-2026-000412',patient_name:'محمود علي',reference:'RC-1',method:'cash',amount:300,available:100,status:'received',created_by:ME}],

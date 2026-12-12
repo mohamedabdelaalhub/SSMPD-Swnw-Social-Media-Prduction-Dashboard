@@ -7,7 +7,7 @@
 //     فاتورة الزيارة», no «ج.م» figure anywhere, no «0.00» / NaN / undefined; the list price of the services is still there.
 //   reception → the full payload: amounts, «تحصيل», «استخدام الرصيد», print button — unchanged.
 // English digits; ✕ closes the window opened from the row («كشف الحساب»).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto'), { PGlite } = require('@electric-sql/pglite');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto'), { PGlite } = require('@electric-sql/pglite');
 const FULL = { workspace: { id: 'w', mode: 'live' }, can_manage: false,
   patients: [{ id: 'pt', file_no: 'F-1', name: 'مريضة تجريبية', due: 360, credit: 600 }, { id: 'pt2', file_no: 'F-2', name: 'مريض تاني', due: 0, credit: 100 }, { id: 'pt3', file_no: 'F-3', name: 'مريض مسدد', due: 0, credit: 0 }],
   invoices: [{ id: 'i1', patient_id: 'pt', visit_id: 'v1', description: 'كشف تجريبي', amount: 360, due: 360, credit_amount: 0, payer_amount: 0 },

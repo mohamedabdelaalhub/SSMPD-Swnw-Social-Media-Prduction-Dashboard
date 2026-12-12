@@ -7,7 +7,7 @@
 // real server functions. «شرح النموذج» is put in the header exactly as dashboard-help.js does (button.dh-form-help[data-dh-in-head] before ✕),
 // because the harness loads the reception scripts only. Widths 1280 / 390 / 360, step mode and «حجز سريع» mode; ✕, «حجز سريع» and
 // «رجوع للحجز بالخطوات» are clicked (rule 10: ✕ always visible and working).
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=process.env.RECEPTION_QA;
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{for(const width of [1280,390,360]){
  const mobile=width<500,h=await openBooking(browser,{width,height:mobile?844:900,dpr:SHOTS?2:1});const {page,errors}=h,M='.rx-modal';

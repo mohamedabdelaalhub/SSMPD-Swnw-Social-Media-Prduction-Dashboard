@@ -1,5 +1,5 @@
 // Owner 2026-11-19: home-visit address/location + permanent/temporary notes in the booking modal and on the today board.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
  const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window,tick=(ms=10)=>new Promise(r=>setTimeout(r,ms));
  const calls=[];let profile={address:{area:'حدائق الأهرام',building:'45'},note:null,pending:null};

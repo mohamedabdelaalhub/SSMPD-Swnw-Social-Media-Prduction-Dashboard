@@ -14,7 +14,7 @@
 //    header name «مستشفى زمزم التخصصي — شبرا الخيمة»; Sono and «كل الفروع» keep the current look.
 // SHOTS=1 writes docs/ui-references/mockups/branch-scope-*.png.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = !!process.env.SHOTS, OUT = path.join(ROOT, 'docs/ui-references/mockups');
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 const SONO = '00000000-0000-4000-8000-000000000002', ZAMZAM = 'b0000000-0000-4000-8000-000000000002', GROUP = 'b0000000-0000-4000-8000-000000000003';

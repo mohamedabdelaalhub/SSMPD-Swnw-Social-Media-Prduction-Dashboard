@@ -4,7 +4,7 @@
 //  (C) «⬇ طباعة الوارد والمنصرف»: official paper, «من / إلى», RIGHT «الوارد» / LEFT «المنصرف» blocks with their columns and totals,
 //      totals per payment method, «صافي النقدية», «صفحة x من y» + printed-by + print time on every page, Latin digits, no centre name.
 // Roles: the reception cashier (own shift: the RPC is called with no arguments) and the financial manager (period + employee filter).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const MV = [
   { at: '2026-12-03T07:10:00Z', cashier_name: 'مازن', register_name: 'خزينة مازن', direction: 'in', kind: 'self', title: 'مريض تجريبي 1', detail: 'كشف باطنة · ملف P-101', method: 'cash', reference: '', receipt_no: 'RC-1001', amount: 2500, patient_name: 'مريض تجريبي 1', department_names: 'الباطنة', doctor_names: 'د. سامي', branch: 'حدائق الأهرام' },

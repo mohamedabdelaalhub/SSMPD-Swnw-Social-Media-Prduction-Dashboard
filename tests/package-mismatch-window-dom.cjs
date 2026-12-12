@@ -4,7 +4,7 @@
 //  1) same service (same code / name) sold at an older price → «الجلسة دي مش بتتخصم من الباكج كده» says why + what to do;
 //     «احجز الجلسة من الباكج» opens «حجز / تسجيل» for the patient with the package chosen; ✕ closes; no alert;
 //  2) a service that is not in the patient's packages → «الخدمة دي مش في باكج المريض — هتتحصّل عادي» + «تمام».
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const wait=(ms=30)=>new Promise(r=>setTimeout(r,ms));
 function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),i=src.indexOf('function modal(title,body,save,onSaved,opts)'),j=src.indexOf('return root;}',i)+'return root;}'.length;
  w.eval('var host=null;function load(){} function friendly(e){return e;} function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});}'+src.slice(i,j)+';window.__modal=modal;');return w.__modal;}

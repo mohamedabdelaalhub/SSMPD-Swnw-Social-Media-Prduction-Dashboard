@@ -2,7 +2,7 @@
 var R=w.SSMPDRoles;
 function e(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function day(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
-function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 async function rpc(fn,args){var r=await w.SSMPDDb.client.rpc(fn,args||{});if(r.error)throw Error(r.error.message||'تعذر الحفظ');return r.data;}
 function b(a,label,id){return '<button type="button" class="btn ghost" data-wp="'+a+'" data-id="'+e(id||'')+'">'+e(label)+'</button>';}
 /* owner 2026-12-07 (EMP-000008: a 20-day leave saved as 1 day — «الكمية» stayed at its default 1): for a leave the days follow the

@@ -10,7 +10,7 @@
 // A row that became a reception appointment (clinic_reception_booking_actions 'state' → appointment_id) opens the FULL window with the real
 // clinic_reception_booking_details answer (PGlite, reception role); a row with no appointment opens the window built from the row with the REAL
 // source name and «لسه» for the visit. Every window has ✕ (rule 10); digits 0-9 (rule 8). Signed in as reception.
-const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/booking-details-db.cjs');
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/booking-details-db.cjs');
 const ROOT=path.resolve(__dirname,'..'),idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),css=[...idx.matchAll(/href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]);
 const MODS=['latin-digits','today/today-booking-details','leads/portal-booking-requests','reception/auto-booking-requests','reception/reception-fallback','reception/render-bookings'];
 (async()=>{const S=await boot();await S.apply();const ap=await S.seedPaid(),full=await S.det(3,ap);

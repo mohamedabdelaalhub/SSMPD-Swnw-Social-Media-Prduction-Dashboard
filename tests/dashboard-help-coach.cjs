@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=n=>fs.readFileSync('assets/js/'+n+'.js','utf8');
 (async()=>{const dom=new JSDOM('<body><button id="dashboard-help-toggle"></button><div id="view-container"></div></body>',{runScripts:'outside-only',url:'https://test.invalid'}),w=dom.window,d=w.document,nav=[];
 w.queueMicrotask=fn=>queueMicrotask(()=>{if(w.document)fn();});

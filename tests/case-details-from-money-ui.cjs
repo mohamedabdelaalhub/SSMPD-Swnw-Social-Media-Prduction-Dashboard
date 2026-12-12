@@ -7,7 +7,7 @@
 //   clinic_reception_appointment_details → ✕ closes it. Then the finance link (data-case-fin = the finance invoice id) opens the same case.
 // Stand-in: public.clinic_reception_doctor_payout (finance, not in this harness) returns the real reception invoice as its one case.
 // 1280 + 390.
-const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
 const src=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');
 assert(/SSMPDCaseDetails\.link\('data-case-fin="'\+esc\(p\.invoice_id\)/.test(src),'«التحصيل» invoice cell links to the case');

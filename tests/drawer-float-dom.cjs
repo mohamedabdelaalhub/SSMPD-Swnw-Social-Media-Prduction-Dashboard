@@ -5,7 +5,7 @@
 //    «سلّم العهدة» counts by denomination + receiver → 'count'; «استلمت العهدة» → 'receive'; «طلب تعويض» → 'refill_request'.
 //  financial manager: refill approve + spend review; accountant: refill approve only (no review buttons); the requester never approves.
 //  Every window has ✕.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const R=f=>fs.readFileSync(f,'utf8');const tick=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 const items=[{key:'electricity',label:'شحن كارت الكهرباء',account:'5219'},{key:'tips',label:'إكراميات',account:'5216',no_receipt:true}];
 const status=(o={})=>Object.assign({float:{id:'F',name:'عهدة درج الاستقبال',target:1000,max:300,holder_id:'Z',holder_name:'زينة'},balance:800,spent:200,pending_refill:null,

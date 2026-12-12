@@ -1,6 +1,6 @@
 // Portal: all scripts share ONE Supabase auth client, and PASSWORD_RECOVERY is shown once and never
 // after the new password is saved (live bug 2026-11-19: login bounced back to the reset screen).
-const {JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const dir=path.join(__dirname,'../patient-portal');
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const dom=new JSDOM(html.replace(/<script[^>]*src=[^>]*><\/script>/g,''),{url:'https://example.test/patient-portal/?reset=1',runScripts:'outside-only',pretendToBeVisual:true});

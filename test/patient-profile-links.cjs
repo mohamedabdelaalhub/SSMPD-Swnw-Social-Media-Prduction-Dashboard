@@ -1,4 +1,4 @@
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const dom = new JSDOM('<div id="root"></div>', {runScripts:'outside-only'});

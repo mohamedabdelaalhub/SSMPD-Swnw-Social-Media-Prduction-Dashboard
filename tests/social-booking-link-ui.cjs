@@ -5,7 +5,7 @@
 //   the 4th button counts conversation bookings (needs action = waiting for reception, not followed up; today); its list shows the channel badge,
 //   «✓ اتأكد لوحده» / «محتاج الاستقبال» + the reason, the number told to the customer, the last customer message and Meta's 24-hour window;
 //   «عرض المحادثة» opens the conversation (✕ / Esc / outside close it); «تمت المتابعة ✓» is saved by the server and shows who.
-const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const MIG=fs.readFileSync('supabase/migrations/20261207710000_social_booking_link.sql','utf8');
 const SHOTS=process.env.RECEPTION_QA;
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390]){

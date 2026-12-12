@@ -1,6 +1,6 @@
 // DOM: «العروض» — offer lists only in their tab; «إنشاء قائمة» there opens an offer (fixed, dated) and saves through
 // price_lists_command 'save' with list_kind 'offer'; no «مرجع خدمات المركز» card on an offer; English digits.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<main></main>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window,d=w.document,calls=[];
 w.confirm=()=>false;w.SSMPDAuth={currentAdmin:{id:'owner'}};w.SSMPDRoles={canModuleAction:()=>true};w.SSMPDToast={show:()=>{}};
 const base={status:'draft',created_by:'owner',can_edit:true,can_clone:true,revision:1,version:1,issue_year:2026,application_year:2026,mode:'fixed',fallback:'base'};

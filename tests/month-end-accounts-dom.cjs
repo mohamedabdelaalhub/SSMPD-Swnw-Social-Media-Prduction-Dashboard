@@ -1,6 +1,6 @@
 // «حسابات آخر الشهر» screens (20261126110000), every button by its role: FM sets a rate; accountant opens details, voids a line,
 // asks for a settlement; GM approves / rejects; reception records a Tahera referral and a dental-lab invoice. Fake server per role.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions"></div></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,5));let role='fm';
  const parties=[{key:'vezeeta',name:'فيزيتا',direction:'payable',percent:null,count:0,accrued:0,settled:0,pending:0,remaining:0},{key:'lab',name:'المعمل',direction:'payable',percent:null,count:2,accrued:110,settled:0,pending:0,remaining:110},

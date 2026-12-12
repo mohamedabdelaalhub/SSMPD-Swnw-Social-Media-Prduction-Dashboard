@@ -1,7 +1,7 @@
 // «دفعة واحدة لأكتر من زيارة» UI (20261122160000): the invoice collect form offers the other open visits of the same patient / same phone
 // (not package, not paid), ticking them sums the amount, submit sends collect_multi with [this invoice, ...picked]; «ملاحظة» on every
 // collect; the receipt prints every visit covered and the note.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-services.js','utf8');
 const fn=src.slice(src.indexOf('function phoneKey('),src.indexOf('function splitReceipt(c,pkg){'));
 const dom=new JSDOM('<div class="rx-modal"><form><label>المبلغ<input name="amount"></label></form></div>',{runScripts:'outside-only'}),w=dom.window,doc=w.document;

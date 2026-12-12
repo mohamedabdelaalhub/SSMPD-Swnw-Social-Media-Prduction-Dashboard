@@ -1,6 +1,6 @@
 // DOM test (HR insurance register + payroll prefill): «التأمينات» section for HR managers only, lazy load, list/cards/filters, exact payloads (create with request_id, update with reason,
 // stop with a MANUAL notification deadline), stopped rows only complete the notification details, escaping, missing-migration message, and the payroll form reading the insurance value from the register.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

@@ -5,7 +5,7 @@
 //  - an account not listed in the panel's admins sees the message + back link, and the shared session is NOT signed out;
 //  - the AI edge function missing on the server (404) does not break the page.
 // Screenshots: set SONO_SHOTS=<dir>. No CDN in the sandbox: set SUPABASE_UMD=<path to supabase-js@2 dist/umd/supabase.js>.
-const fs = require('fs'), path = require('path'), http = require('http'), assert = require('node:assert/strict'); const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), http = require('http'), assert = require('node:assert/strict'); const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..'), SHOTS = process.env.SONO_SHOTS || '';
 const user = { id: '11111111-1111-1111-1111-111111111111', email: 'owner@example.com', aud: 'authenticated', role: 'authenticated' };
 const jwt = 'e30.' + Buffer.from(JSON.stringify({ sub: user.id, exp: 4102444800, role: 'authenticated' })).toString('base64url') + '.sig';

@@ -1,5 +1,5 @@
 // Home v2 charts: drawn only from real snapshot fields, hidden when a field is missing, roles respected.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const tick=()=>new Promise(r=>setTimeout(r,30));
 function snapshot(extra){return Object.assign({generated_at:'2026-11-17T11:00:00Z',tasks:{open:3,late:1,review:1,team_open:19,team_late:3,blocked:1,mine:[{id:'t1',title:'مهمة',status:'todo'}],reviews:[],team:[{id:'t4',title:'مهمة فريق',status:'todo',assignee_name:'محاسب'}]},content:null,supplies:[]},extra||{});}
 async function run({manager,snap,perf,reviews,charts,chair}){

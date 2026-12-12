@@ -7,7 +7,7 @@
 // - A failed call shows the quiet «ماتسجّلش — حاول تاني» link, which records it.
 // Roles: reception (phone + computer), super_admin (failure + matrix), general_manager (matrix wording).
 // SHOTS=1 writes docs/ui-references/mockups/system-guides-autoread-*.png.
-const assert = require('node:assert/strict'), { chromium } = require('playwright'), { openGuides, GUIDES } = require('./helpers/system-guides-harness.cjs');
+const assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs'), { openGuides, GUIDES } = require('./helpers/system-guides-harness.cjs');
 const SHOTS = !!process.env.SHOTS, DIR = 'docs/ui-references/mockups/';
 const BOOK = GUIDES[0], ASSIST = GUIDES[1], SHIFT = GUIDES[2];
 const ct = page => page.locator('.sg-ct').textContent();

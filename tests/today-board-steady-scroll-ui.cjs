@@ -10,7 +10,7 @@
 // The page clock is pinned to 12:00 Cairo of today (tests/helpers/fixed-day.cjs): with the real hour the board read differently just after
 // midnight Cairo (every appointment still ahead) and «scrolled down first» failed on main's 2026-12-10 22:00 UTC run (issue #1373).
 const day=require('./helpers/fixed-day.cjs');
-const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const ROOT=path.resolve(__dirname,'..');
 const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const css=[...idx.matchAll(/href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]);

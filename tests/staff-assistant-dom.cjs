@@ -1,6 +1,6 @@
 // «اسأل المساعد»: real staff-assistant.js, mocked rpc/functions. Covers per role (rule 9): button hidden when server refuses list_my_requests,
 // panel ✕ + Esc, steps + «ودّيني هناك», redaction of phones, request card, shipped notification, owner screen only for super_admin with موافق/لأ/محتاج توضيح.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function mk(o){const d=new JSDOM('<body><div id="view-container"><h2>شغل اليوم</h2><button>صرف داخلي من مخزني</button></div><button data-tab="reception_services"></button></body>',{url:'https://x.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=d.window,calls=[];
  w.SSMPDAuth={currentAdmin:{id:'u1',roles:o.roles}};w.SSMPDRoles={canSeeTab:(a,t)=>t!=='accounting'};w.SSMPDToast={show(){}};w.SSMPDUITitles={tabs:{reception_services:'الاستقبال'}};w.sessionStorage.setItem('ssmpd_active_tab','reception_services');

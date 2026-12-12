@@ -3,7 +3,7 @@
 // «التعاقدات والتصحيحات» (reception-controls.js) and «طلبات مستنية موافقة» (today-review-inbox.js): on money kinds, «مراجعة مستقلة» /
 // «اعتماد» / «رفض» show only for super_admin / general_manager / financial_manager; a reception user with the workspace 'review'
 // capability (can_review) and the accountant see «للمدير المالي أو الإدارة» instead; stock kinds (waste) keep the button. Sample data only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = ms => new Promise(r => setTimeout(r, ms || 30));
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function controls(role) {

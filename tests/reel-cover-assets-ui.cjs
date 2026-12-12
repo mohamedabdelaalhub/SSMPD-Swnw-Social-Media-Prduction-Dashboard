@@ -4,7 +4,7 @@
 // so a wrong depth after a folder move breaks the covers on live. This renders both brands and fails on any font/logo
 // request that is not 200, or a render that rejects.
 const assert = require('assert/strict'), fs = require('fs'), path = require('path'), http = require('http');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const rel = fs.readdirSync(path.join(root, 'assets/js'), { recursive: true }).find(f => path.basename(f) === 'reel-cover.js');
 assert.ok(rel, 'reel-cover.js not found under assets/js');

@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبقه», mockup docs/ui-references/mockups/doctor-dues-popup-fit.html): «صرف مستحقات بالفواتير» fits the screen.
 // Real browser, REAL finance-cash.js modal + styles, as the financial manager: no horizontal overflow at 1280/1440 (whole table visible, one row per invoice),
 // phone 390 shows each invoice as a stacked card with a working checkbox; select-all, running total and the submit call are unchanged.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1440,1280,390]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://dd.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container"></main></body></html>'}));

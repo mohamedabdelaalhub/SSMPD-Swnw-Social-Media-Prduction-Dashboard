@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http');
-const {chromium}=require('playwright');
+const {chromium}=require('./helpers/page-playwright.cjs');
 const root=path.resolve(__dirname,'..');
 const fixture=fs.readFileSync(path.join(__dirname,'design-editor-responsive.cjs'),'utf8');
 let html=fixture.split('const html=`')[1].split('`;\n(async()=>')[0];

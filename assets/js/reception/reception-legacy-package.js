@@ -8,7 +8,7 @@
    Hooks: SSMPDLegacyPackage.openRequest(patientId, c), approvals(host, c), canUse(ap, data), openUse(apId, c). */
 (function(w){'use strict';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){if(window.SSMPDMoneyHidden&&!(Number(n)>0||Number(n)<0))return '—';return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ج.م';}
+function money(n){return window.SSMPDMoney.format(n,{unit:'ج.م',hideZero:true});}
 function num(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});}
 function r2(n){return Math.round(n*100)/100;}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}

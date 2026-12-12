@@ -1,6 +1,6 @@
 // «خزن التحصيل المفتوحة» (20261122010000, owner «طبقه» 2026-11-21): the finance reviewer sees every open collection drawer with cash and its state;
 // «استلم النقدية / رفض» only on a pending handover he did not create and only with his main shift open; guidance lines otherwise; empty and error states.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;
 let data;w.SSMPDAuth={currentAdmin:{id:'acc'}};const nudges=[];w.SSMPDToast={show:()=>{}};w.SSMPDDb={client:{rpc:async (fn,args)=>{if(fn==='clinic_finance_handover_nudge'){nudges.push(args);return {data:{id:'n1',replayed:false}};}assert.equal(fn,'clinic_finance_open_drawers');return data instanceof Error?{error:data}:{data};}}};

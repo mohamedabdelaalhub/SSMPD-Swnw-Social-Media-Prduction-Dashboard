@@ -9,7 +9,7 @@
 'use strict';
 var DEN=['200','100','50','20','10','5','1','0.5','0.25'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){var n=Number(v||0);return n.toLocaleString('ar-EG-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true,locale:'ar-EG-u-nu-latn'});}
 function stamp(v){if(!v)return '—';var t=new Date(v);if(isNaN(t))return '—';return t.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function uuid(){if(w.crypto&&w.crypto.randomUUID)return w.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
 function rpc(name,args){var db=w.SSMPDDb;if(!db||!db.client)return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve(db.client.rpc(name,args||{})).then(function(r){if(!r||r.error)throw (r&&r.error)||Error('تعذر التحميل');return r.data;});}

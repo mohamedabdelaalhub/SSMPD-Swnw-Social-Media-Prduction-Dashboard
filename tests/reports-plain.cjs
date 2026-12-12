@@ -1,6 +1,6 @@
 // Reports plain pass (owner «طبقه» 2026-11-25, mockup reports-plain.html, help 281): «سجل المراجعة» in words —
 // every action has an Arabic name (exact or prefix+verb), never the raw English code; no uuids / SHIFT ids; amount + drawer name when present.
-const assert=require('assert'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');
+const assert=require('assert'),fs=require('fs'),path=require('path');const {chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main style="padding:16px"><div id="host"></div></main></body></html>');

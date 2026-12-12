@@ -2,7 +2,7 @@
 // «الدفع قبل أو بعد الخدمة» (reception-owed.js): «مبالغ على المرضى» mini card + sheet (✕, search, tabs, «حصّل» only for who can
 // collect, «سجّل تواصل» → RPC), after «إنهاء الزيارة»: «تحصيل الفرق» for collectors (+ «الباقي يتأجل» → RPC), the defer window for customer service (✕), «💵 دفع مقدّم»
 // (normal «تسجيل تحصيل» prefilled: patient + not-yet-executed services after discount); wiring in the reception screens.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const dom=new JSDOM('<body><div id="host"><section class="rx-section"></section></div></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;
  const calls=[],toasts=[],acts=[];let role='reception',due=550;
  const rows=[{id:'o1',patient_id:'p1',patient_name:'سارة تجريبية',file_no:'F1',phone:'01000000000',visit_id:'v1',visit_no:53,remaining:550,amount:550,due_on:'2026-12-01',days:-2,age_days:3,follower_id:'cs1',follower_name:'سارة خدمة',note:'هيحوّل',contacts:1,last_outcome:'no_answer',invoice_ids:['i1','i2']},

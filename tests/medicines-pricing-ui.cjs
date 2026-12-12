@@ -1,5 +1,5 @@
 // Browser check (mock data): «تسعير الأصناف», «خصم آخر الشهر», «تقرير الأدوية» sheets at 1280 and 390, RPC payloads.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path');
+const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const items=[{id:'m1',name:'كيتولاك أمبول',unit:'أمبول',pricing_kind:'supply',markup_percent:35,sale_price:32.4,purchase_price:24},{id:'g1',name:'جلافز',unit:'قطعة',pricing_kind:'supply',markup_percent:35,sale_price:2.43,purchase_price:1.8}];
 const preview={supplier:'شركة أدوية تجريبية',month:'2026-11-01',basis:14000,existing:null,invoices:[{reference:'PH-1102',invoice_date:'2026-11-03',total:4800,excluded:0,basis:4800},{reference:'PH-1131',invoice_date:'2026-11-14',total:6250,excluded:450,basis:5800}]};

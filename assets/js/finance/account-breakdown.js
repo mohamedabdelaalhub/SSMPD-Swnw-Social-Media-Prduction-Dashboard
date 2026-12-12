@@ -10,7 +10,7 @@
   var KINDS = [['vodafone', 'فودافون كاش'], ['valu', 'فاليو'], ['other', 'محفظة تانية']];
   var CODES = { '1112': 'البنك — حسب طريقة التحصيل', '1115': 'المحافظ والتحويلات — حسب المحفظة', '2120': 'مستحقات الأطباء — حسب الطبيب', '5111': 'أتعاب ونسب الأطباء — حسب الطبيب (الشهر ده)' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
   function day(v) { if (!v) return '—'; var t = new Date(v); return isNaN(t) ? '—' : t.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric' }); }
   function uuid() { if (w.crypto && w.crypto.randomUUID) return w.crypto.randomUUID(); return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }

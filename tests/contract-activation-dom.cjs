@@ -1,5 +1,5 @@
 // DOM: «تفعيل العقد» without terms/signed document; button only for super_admin / financial_manager.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=n=>fs.readFileSync('assets/js/'+n+'.js','utf8');
 async function boot(role,status){
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window,d=w.document,rpcs=[],toasts=[];

@@ -7,7 +7,7 @@
 //  - at 390 the button is pressed → the «زيارات مصدرها غير معروف» window opens (clinic_reception_source_fix 'list'), ✕ closes it.
 // Before the fix the page was 440 px wide on a 390 px phone.
 const assert = require('assert/strict'), fs = require('fs'), path = require('path'), http = require('http');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const page = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/reception-workspace.css"><link rel="stylesheet" href="/assets/css/source-fix.css"></head>

@@ -2,7 +2,7 @@
 // real (trusted) presses play a quiet tick, switches play the toggle tone, toasts play success / error, the per-user switch
 // in «إعداداتي» persists per account, nothing plays when off, programmatic clicks and hover are silent, the pressed ring
 // never clips (box-shadow, no overflow change), the opt-in ripple adds and removes its dot, and reduced motion skips motion.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>${fs.readFileSync(root + '/assets/css/ui-motion.css', 'utf8')}</style></head><body>
 <button id="b">حفظ</button><button id="sw" role="switch" aria-checked="false">مفتاح</button><button id="dis" disabled>معطّل</button>

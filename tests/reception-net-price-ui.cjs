@@ -2,7 +2,7 @@
 // reception screens (reception-workspace + reception-look + reception-services + reception-execute-all), real server functions (PGlite),
 // RECEPTION user, LIVE workspace. Booking «فيزيتا شامل» 40% on a 600 service → arrive → «تفاصيل الزيارة» shows 360 (600 struck,
 // «خصم 40%»), «إجمالي الزيارة» 360, the visit card 360 — before «تنفيذ» and after it (server net_revenue 360). Fake data only.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);

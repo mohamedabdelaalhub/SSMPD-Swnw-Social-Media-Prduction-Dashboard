@@ -1,6 +1,6 @@
 // Owner 2026-11-21 «طبقه» (mockup proof-photo.html): receipt photo by camera («صوّر الإيصال»), picker, Ctrl+V paste or
 // drag & drop; thumbnail «✓ الصورة جاهزة» + «تغيير»; the named file input still carries the file; hidden for cash.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option></select></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.eval(fs.readFileSync('assets/js/finance/payment-proof.js','utf8'));const P=w.SSMPDPaymentProof,form=d.querySelector('form');
 form.insertAdjacentHTML('beforeend',P.field());assert.ok(d.getElementById('pp-css'),'styles injected once');

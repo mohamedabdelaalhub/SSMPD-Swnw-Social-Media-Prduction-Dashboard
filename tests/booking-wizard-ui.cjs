@@ -5,7 +5,7 @@
 //   «تعديل» on the review / time chips / «سجّل الحجز» / «احجز دلوقتي»; type-to-search in the patient and service lists (rule 12);
 //   every field still in the form (rule 11); same clinic_reception_command book / walk_in; a member without «book» sees no drafts.
 // SHOTS=1 writes docs/ui-references/mockups/booking-wizard-built-*.png (1280 + 390, scale 2).
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=!!process.env.SHOTS,DIR='docs/ui-references/mockups/booking-wizard-built-';
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  for(const width of [1280,390]){const mobile=width<500;

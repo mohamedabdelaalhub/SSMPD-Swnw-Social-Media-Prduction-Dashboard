@@ -11,7 +11,7 @@ var ST={pending:['مستني موافقة','wait'],approved:['اتعتمد ال�
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var last=null;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return (+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 function dt(v){if(!v)return '';var x=new Date(v);return isNaN(x)?'':x.toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
 function monthName(iso){var m=/^(\d{4})-(\d{2})/.exec(String(iso||''));return m?MONTHS[+m[2]-1]+' '+m[1]:'';}
 function addMonths(iso,n){var m=/^(\d{4})-(\d{2})/.exec(String(iso||''));if(!m)return '';var y=+m[1],k=+m[2]-1+n;y+=Math.floor(k/12);k=((k%12)+12)%12;return y+'-'+String(k+1).padStart(2,'0')+'-01';}

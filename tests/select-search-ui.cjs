@@ -1,5 +1,5 @@
 // Real Chromium: the search box keeps what was typed, the list shrinks to an open short list, the chosen value is sent — at 1280 and 390.
-const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {

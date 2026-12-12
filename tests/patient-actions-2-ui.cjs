@@ -4,7 +4,7 @@
 // Still only existing paths: collect_due (the «تسجيل تحصيل» window with every invoice ticked, the review, the image box and the excess
 // question — covered by collect-visit / reception-collect-review tests), credit_apply for the first open invoice (#1006 prefills it),
 // use-package (order_use_package), legacy-package (legacy_package_request). Nursing sees none of the money / booking windows.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const CSS=['styles','dashboard-theme','fix-visit','patient-actions'];
 async function open(browser,width,role){
  const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:process.env.PA2_SHOTS?2:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));

@@ -2,7 +2,7 @@
 // The button shows for general_manager and super_admin only (page_manager / reception: hidden); it opens a window with ✕ that reads
 // social_agent_owns('get'), flips each page in both directions with social_agent_owns('set', {page, agent_owns, note}), shows who changed
 // it and when, closes with ✕ / Esc / outside click, and fits a phone.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert'];
 const SHOTS = process.env.AO_SHOTS || '';
 async function open(browser, width, role) {

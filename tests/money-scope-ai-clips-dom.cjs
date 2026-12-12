@@ -3,7 +3,7 @@
 // fed with what ai_clip_overview sends a designer (money_hidden): the budget line is in percent, no «ج.م» anywhere, «ولّد لقطة»
 // → confirm «هتستخدم حوالي X% من الحد الشهري» → «تأكيد التوليد» sends ai_clip_request (rule 9); when can_afford is false the button
 // is disabled «الحد الشهري خلص».
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 async function run(canAfford) {
   const d = new JSDOM('<div id="slot"></div>', { runScripts: 'outside-only', url: 'https://x.test/' }), w = d.window, calls = [], errors = [];
   w.addEventListener('error', (e) => errors.push(e.message));

@@ -6,7 +6,7 @@
   var CATEGORY = { device: 'جهاز', keys: 'مفاتيح', card: 'بطاقة', tools: 'أدوات', document: 'عقد أو مستند', other: 'أخرى' };
   var MOVE = { create: 'تسجيل البند', issue: 'تسليم', transfer: 'تحويل', return: 'إرجاع', lost: 'تسجيل فقد', damaged: 'تسجيل تلف', update: 'تعديل البيانات' };
   function esc(v) { return w.SSMPDWorkforceUtils.escape(v); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
   function opts(map) { return Object.keys(map).map(function (k) { return [k, map[k]]; }); }
   function btn(action, label, id) { return '<button type="button" class="btn ghost" data-custody="' + action + '" data-id="' + esc(id || '') + '">' + esc(label) + '</button>'; }
 

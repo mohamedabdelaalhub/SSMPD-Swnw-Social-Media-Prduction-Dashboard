@@ -6,7 +6,7 @@
 //  c) «تسجيل تحصيل» → «استخدم الرصيد» next to «رصيد مقدم» (tests/collect-review-credit-dom.cjs, real server functions).
 // Real reception-workspace.js + reception-services.js + reception-look.js + search-destinations.js, role RECEPTION, LIVE workspace.
 // Every window has its ✕; the saved command is the existing credit_apply. Sample data only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
 (async () => {
   const d = new JSDOM('<main id="view-container"></main>', { url: 'https://reception.test/', runScripts: 'outside-only' }), w = d.window, errors = [], cmds = [];
   Object.defineProperty(w, 'crypto', { value: webcrypto }); w.addEventListener('error', e => errors.push(e.message)); w.HTMLElement.prototype.scrollIntoView = function () {};

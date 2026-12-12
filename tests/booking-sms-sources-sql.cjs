@@ -4,7 +4,7 @@
 //  - vezeeta_sms_list returns 'source'; the function takes ?src= (and "source" in the body), clinido → clinidu, a bad src → 400;
 //  - the same SMS re-sent is stored once; rollback puts the list back (no 'source') and drops the column.
 // The reception card shows the platform: assets/js/reception/reception-vezeeta-sms.js «حجز جديد من اكشف — راجعه» / mixed counts.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), mod = require('module'), { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), mod = require('module'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const { PGlite } = require('@electric-sql/pglite');
 const sql = f => fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8');
 const MIG1 = 'migrations/20261206100000_vezeeta_sms_inbox.sql', MIG = 'migrations/20261206450000_booking_sms_sources.sql', RB = 'rollbacks/20261206450000_booking_sms_sources.rollback.sql';

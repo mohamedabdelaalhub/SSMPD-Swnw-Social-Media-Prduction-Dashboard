@@ -1,7 +1,7 @@
 // «طلب صرف من الدرج» screens (20261126100000): every button clicked by the role that uses it —
 // cashier: new request (advance, supplier with invoice photo), «الغي», «اتصرف»; GM: first approval; FM: second approval;
 // accountant: supplier approval and reject (with reason). A small fake server keeps the state per role.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions"></div></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],ups=[],tick=()=>new Promise(r=>setTimeout(r,5));let role='cashier',seq=0;const reqs=[];
  const row=x=>Object.assign({},x,{mine:x.by_role===role,by:x.by_role});

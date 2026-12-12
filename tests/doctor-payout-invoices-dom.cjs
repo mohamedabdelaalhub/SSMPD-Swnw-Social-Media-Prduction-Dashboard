@@ -1,6 +1,6 @@
 // DOM test (doctor dues by invoice): every case is listed with a status, only payable invoices have a checkbox, select-all picks the payable ones,
 // the running total follows the ticks, the request carries the chosen invoice ids (never a lump amount), the cap is enforced, fallbacks when the RPC is missing.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   const tick = () => new Promise(r => setTimeout(r, 20));

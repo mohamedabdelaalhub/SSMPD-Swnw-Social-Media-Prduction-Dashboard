@@ -10,7 +10,7 @@
 //      «اليوم الساعة 11» after 11 in the morning → 11 at night (the doctor works then)
 //   2) a name with no file at all → ONE question «رقم موبايل المريض» → the number + Enter → bullets «ملف جديد …» + «نفّذ» → the file is
 //      made (patients-create), attached and booked in that one tap; never «اعمله ملف الأول»
-const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const BASE=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8'),MIGA=fs.readFileSync('supabase/migrations/20261208100000_assistant_cancel_reschedule.sql','utf8'),MIGB=fs.readFileSync('supabase/migrations/20261208110000_assistant_report_void.sql','utf8'),MIG=fs.readFileSync('supabase/migrations/20261208120000_assistant_refund.sql','utf8'),MIGP=fs.readFileSync('supabase/migrations/20261208130000_assistant_patient_lookup.sql','utf8');
 const LOGIC=ts.transpileModule(fs.readFileSync('supabase/functions/reception-assistant/logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const SHOTS=process.env.RECEPTION_QA;

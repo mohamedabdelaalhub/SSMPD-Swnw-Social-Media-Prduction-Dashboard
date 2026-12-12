@@ -1,5 +1,5 @@
 // DOM test: "add a new center service" from a partner-lab test with no counterpart (synthetic data, fake RPC server).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 function boot(withFeature) {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

@@ -1,6 +1,6 @@
 // DOM test: per-doctor 'review all pending' button in the group summary; it sends ONE contract_review_batch with only the reviewable pending ids (never the creator's own). The
 // "الصورة والنشر" button appears once per doctor (in the summary), and per-contract review buttons stay in the details.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   w.SSMPDDb = { financeLinesEnabled: async () => true, financeContractServices: async () => [], financeContractDepartments: async () => [], financeDoctorCommand: async () => ({}) };

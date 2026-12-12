@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبق الكل», mockup docs/ui-references/mockups/hr-lists-mobile.html): HR «العهد» one primary action per row + «⋯» (loss/damage red, last),
 // coloured status chips, dates in words; «التأمينات» shows all by default with a pinned «إخطارات تأمين قرب ميعادها» banner and a red «إيقاف الاشتراك»;
 // «الموظفون» cards carry a status chip and people who left fold into «انتهت خدمتهم». Real browser, real CSS, HR manager, 1280/390. Same RPCs.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const people=[{id:'p1',admin_id:'hr',full_name:'منى أحمد السيد',code:'EMP-1',kind:'employee',department:'الاستقبال',status:'active',revision:2},{id:'p2',admin_id:'a2',full_name:'هالة مصطفى',code:'EMP-2',kind:'employee',status:'on_leave',revision:2},
  {id:'p3',admin_id:null,full_name:'أحمد علي',code:'EMP-3',kind:'employee',status:'needs_setup',revision:1},{id:'p4',admin_id:null,full_name:'ياسمين خالد',code:'EMP-4',kind:'employee',status:'ended',revision:1}];
 const item=o=>Object.assign({id:'i'+Math.random(),code:'CUS-000001',item_name:'لاب توب Dell',category:'device',description:'',serial_ref:'SN1',value:25000,status:'with_holder',holder_id:'p1',holder_name:'منى أحمد السيد',came_from_note:'المخزن',issued_on:'2026-10-01',returned_on:null,revision:2},o);

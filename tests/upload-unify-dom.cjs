@@ -5,7 +5,7 @@
 // the storage key is the same order in English + 4 random characters. Clicked here as a RECEPTION user in a LIVE workspace:
 // تحصيل (payment-proof), صرف من مصروفات الوردية, صرف أطباء «رفع الإيصال الممضي» window, مستندات المريض, رفع تقرير طلب خدمة,
 // إثبات الخصم / مستند الجهة markup. Server calls mocked; the RPCs did not change.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const tick=ms=>new Promise(r=>setTimeout(r,ms||20));
 function env(html){const dom=new JSDOM('<!doctype html><body>'+(html||'')+'</body>',{url:'https://t.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
  Object.defineProperty(w,'crypto',{value:webcrypto});

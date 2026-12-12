@@ -1,6 +1,6 @@
 // Accounts screens as cards (help 375): the decorator over the real table markup — tiles, search, filter chips, back arrow, cards per row,
 // the ORIGINAL table is kept (hidden) and the real buttons are MOVED (handlers intact) so every action still works. Payments, suppliers, month-end.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<body><div id="b"></div></body>',{runScripts:'outside-only'}),w=dom.window,d=w.document;let backed=0;w.SSMPDBackNav={back:()=>{backed++;}};
 w.eval(fs.readFileSync('assets/js/finance/accounts-cards.js','utf8'));const AC=w.SSMPDAccountsCards;
 const tbl=(hs,rs)=>'<div class="fc-table"><table class="simple"><thead><tr>'+hs.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rs.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';

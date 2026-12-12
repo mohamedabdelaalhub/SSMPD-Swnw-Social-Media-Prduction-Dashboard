@@ -3,7 +3,7 @@
 // As the reception cashier (live): no raw uuid on screen, rejected handover first with its reason and the recount button,
 // «اتحصّل في ورديتك» from clinic_finance_my_collections (hidden when shift=null or the RPC is missing), every button opens its existing modal,
 // period chips drive the snapshot dates, one empty line for empty sections, no sideways scroll at 1280/390.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),ME=U(3),SH=U(11),REQ='9f2c7a1e-44b0-4c1d-9e3a-6b8d2f0c5a71';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const snap={me:ME,can_create:true,can_review:false,can_allocate:true,treasury_main:{id:U(90),name:'الخزينة الرئيسية'},registers:[{id:U(20),name:'خزينة الاستقبال 1'}],

@@ -83,7 +83,7 @@ async function edge() {
   const a = mc.indexOf('body.action === "wa_template_submit"'); assert(a > gate, "behind the staff role check"); assert(mc.slice(a, a + 260).includes('roles.includes("super_admin")') && mc.slice(a, a + 260).includes("403"), "super_admin only");
 }
 async function ui() {
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   try {
     for (const role of ["super_admin", "reception"]) for (const width of [1280, 390]) {

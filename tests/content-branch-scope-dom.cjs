@@ -8,7 +8,7 @@
 //     and always keeps the item's saved value; the Zamzam badge renders;
 //   - تاب النشر: a Zamzam item has no «جدولة» / «نشر السوشيال الآن» (the server refuses them too) and says why; switching the card's
 //     page back to سونو brings both buttons back; Sono items are unchanged.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('assert/strict'), path = require('path');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('assert/strict'), path = require('path');
 const root = path.resolve(__dirname, '..'), tick = () => new Promise(r => setImmediate(r)), src = f => fs.readFileSync(path.join(root, 'assets/js', f), 'utf8');
 const ZZ = 'b0000000-0000-4000-8000-000000000002', SONO = 'b0000000-0000-4000-8000-000000000001', MGMT = 'b0000000-0000-4000-8000-000000000003';
 const ids = [SONO, ZZ, MGMT];

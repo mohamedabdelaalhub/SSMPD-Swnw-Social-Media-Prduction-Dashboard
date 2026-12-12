@@ -1,5 +1,5 @@
 // help 299 (owner «طبقه» 2026-11-26, mockup shift-expenses-redesign): real Chromium, real finance-cash modal helper + reception-shift-expenses.js finance tab.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003';
 const X={can_review:true,from:'2026-11-01',to:'2026-11-26',registers:[{id:'r1',name:'خزينة مازن',kind:'reception',allowance:500,max:300},{id:'m',name:'الخزينة الرئيسية',kind:'main',allowance:0,max:0}],
  expenses:[{id:'e1',reason:'مياه شرب',amount:120,at:'2026-11-26T09:20:00Z',register:'خزينة مازن',by:'أحمد',receipt:'p/1.jpg',post_review:'pending',own:false},

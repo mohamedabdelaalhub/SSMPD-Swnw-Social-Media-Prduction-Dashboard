@@ -9,7 +9,7 @@ var ADV={pending:['مستني التأكد','warn'],received:['✓ اتقبض','
 var MSG={ready:['جاهزة — لسه ماتبعتتش','warn'],manual_sent:['✓ اتبعتت (يدوي)','ok'],sent:['✓ اتبعتت','ok'],leased:['بتتبعت دلوقتي',''],delivery_unknown:['مش متأكدين إنها اتبعتت','warn'],cancelled:['اتلغت','']};
 var BOOK={confirmed:['مؤكَّد','ok'],rescheduled:['اتغير ميعاده','warn'],cancelled:['اتلغى','bad'],no_show:['ماجاش','bad']};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 function chip(t){return t?'<span class="bcv-chip'+(t[1]?' is-'+t[1]:'')+'">'+esc(t[0])+'</span>':'';}
 function parts(v){var t=new Date(v);if(!v||isNaN(t))return null;var p=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(t),o={};p.forEach(function(x){o[x.type]=x.value;});return o;}
 /* «24 نوفمبر · 11:15 ص» everywhere (owner: one date shape) */

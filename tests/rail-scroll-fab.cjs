@@ -1,7 +1,7 @@
 // Bug (owner 2026-11-28): the accounting side rail didn't scroll to its last items and the floating «اسأل المساعد» button covered them.
 // Real CSS (styles, header-v2, accounting-shell, staff-assistant) in a real browser at 1280 and 1024: the rail starts under the sticky top bar, scrolls to its very last item with room to spare,
 // and the floating button never overlaps the rail. Optional: SHOT_DIR=<dir> saves a screenshot.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const [width,height] of [[1280,720],[1024,700]]){
 const page=await browser.newPage({viewport:{width,height}});
 const items=Array.from({length:34},(_,i)=>'<button class="acs-i" data-i="'+i+'" type="button"><span class="acs-l">بند '+i+'</span></button>').join('');

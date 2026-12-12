@@ -5,7 +5,7 @@
    (20261127280000). Existing items only (a new item is saved first). */
 (function(w,d){'use strict';
 function n(v){var x=Number(v);return isFinite(x)?x:0;}
-function money(v){return n(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(n(v),{fixed:true});}
 function call(name,args){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc(name,args||{})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'success');}
 function augment(b,x){var f=b&&b.querySelector('.inv-form');if(!f||!x||!x.id||f.querySelector('[data-ifp]'))return;

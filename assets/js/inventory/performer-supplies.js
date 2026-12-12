@@ -10,7 +10,7 @@ if(w.__SWNWPerformerSuppliesV1)return;w.__SWNWPerformerSuppliesV1=true;
 var ROLES=['nursing','head_nursing','doctor_assistant','sono_doctor','super_admin','general_manager'];
 var VITALS=[['bp','ضغط الدم'],['pulse','النبض'],['temp','الحرارة'],['spo2','الأكسجين'],['weight','الوزن'],['sugar','سكر الدم']];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){if(window.SSMPDMoneyHidden&&!(Number(n)>0||Number(n)<0))return '—';return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n,{hideZero:true});}
 function qn(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function tm(v){try{return v?new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'';}catch(e){return '';}}
 function dayLabel(v){try{return new Date((v||'')+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'Africa/Cairo'});}catch(e){return v||'';}}

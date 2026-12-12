@@ -6,7 +6,7 @@
 //   the booking is saved FROM the package (book command carries package_id).
 //   تجربة 1 has no package, «كشف تجربة» costs 500 and a 2-visit package of it sells at 600 → amber box: «كمّل بالسعر العادي» hides it;
 //   «تعاقد باكج» closes the booking and opens «تعاقد باكج» with the patient and the package chosen.
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  let tpl=null,pkg=null,p1=null,p2=null;
  const seed=async({cmd,snap,rpc,w,today})=>{const service=snap.services.find(x=>x.code==='CONSULT').id;p1=snap.patients[0].id;p2=snap.patients[1].id;

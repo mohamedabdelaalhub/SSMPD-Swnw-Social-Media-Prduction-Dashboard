@@ -1,5 +1,5 @@
 // DOM test: doctor side «عقدي»: entry + count only for linked doctors, consent (non-blocking), contract text + schedule, signature (draw on canvas / upload image), accept / reject-with-reason, stale, enforcement notice, errors.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<div id="user-dropdown"><button class="ud-item" data-goto="home">الرئيسية</button></div>', { url: 'https://test.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;
   const calls = [], toasts = []; let inbox;

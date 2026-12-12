@@ -1,6 +1,6 @@
 // «متابعات مطلوبة» reception card: list (late/today/soon), tabs, actions → RPC, «احجز دلوقتي» opens the booking form prefilled,
 // «+ متابعة جديدة» creates with months / weeks / date; hooked into reception-workspace + index.html.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const dom=new JSDOM('<body><div id="host"><section class="rx-section"></section></div></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;
  const calls=[],toasts=[];let rows=[{id:'f1',patient_id:'p1',patient_name:'سارة تجريبية',file_no:'F1',phone:'01000000000',provider_id:'d1',doctor_name:'د. جلدية تجريبي',due_date:'2026-11-16',days:-5,note:'مراجعة',status:'open',attempts:0},
   {id:'f2',patient_id:'p2',patient_name:'محمود تجريبي',provider_id:'d2',doctor_name:'د. باطنة تجريبي',service_id:'s2',due_date:'2026-11-21',days:0,status:'open',attempts:1},

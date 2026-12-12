@@ -1,6 +1,6 @@
 // Owner 2026-11-18: no English word in the accounting screens. Technical codes become Arabic, unknown text is never
 // invented, raw JS errors are replaced by one Arabic message.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const dom=new JSDOM('<table><tbody><tr><td>open</td><td>manual_correction</td><td>EMP-000037</td><td>abc123</td><td><b>open</b></td><td>confirmed</td></tr></tbody></table>',{runScripts:'outside-only'}),w=dom.window;
 w.eval(fs.readFileSync('assets/js/finance/finance-labels.js','utf8'));const L=w.SSMPDFinanceLabels;
 assert.equal(L.label('submitted'),'للمراجعة');assert.equal(L.label('payment'),'تحصيل');assert.equal(L.label('no_show'),'ماحضرش');

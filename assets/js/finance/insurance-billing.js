@@ -4,7 +4,7 @@
 if(w.__SSMPDInsuranceBillingV1)return;w.__SSMPDInsuranceBillingV1=true;
 function db(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function money(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
+function money(v){return window.SSMPDMoney.format(v,{unit:'ج.م'});}
 function toast(msg,type){if(w.SSMPDToast)w.SSMPDToast.show(msg,type);else alert(msg);}
 async function rpc(name,args){var r=await db().rpc(name,args||{});if(r.error)throw r.error;return r.data;}
 function modal(title,html){var bd=document.createElement('div');bd.className='insurance-modal-backdrop';bd.innerHTML='<div class="insurance-modal" role="dialog" aria-modal="true"><div class="insurance-modal-head"><h3>'+esc(title)+'</h3><button type="button" data-close aria-label="إغلاق">×</button></div><div class="insurance-modal-body">'+html+'</div></div>';document.body.appendChild(bd);bd.querySelector('[data-close]').onclick=function(){bd.remove();};bd.addEventListener('click',function(e){if(e.target===bd)bd.remove();});return bd;}

@@ -3,7 +3,7 @@
 // home_visit_split list that migration 20261126060000 adds (that migration needs the finance schema, which this light boot does
 // not have — its server side is covered by home-consult-split-sql.cjs and the live rollback as Mazen); the booking command is
 // captured to check the payload the form sends.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages']);const w=await rpc('clinic_reception_bootstrap');
  let k=0;const cmd=(a,p)=>rpc('clinic_reception_command',{p_workspace:w,p_action:a,p_payload:p,p_token:'63000000-0000-4000-8000-'+String(++k).padStart(12,'0')});

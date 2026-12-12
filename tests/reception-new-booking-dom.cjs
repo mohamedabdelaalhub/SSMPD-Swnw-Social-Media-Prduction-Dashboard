@@ -11,7 +11,7 @@
 //     «مبيعات المستلزمات وإرجاع» opens the sales list; back / ✕ close the screen;
 //  3) the old server (no 'stores_admin' in context): a second store in one invoice is refused with a message;
 //  4) super_admin: «مخازن البيع» → 'stores' → tick → «احفظ» → 'set_stores' → back to the sale; reception sees no «مخازن البيع».
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const deq=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m);// jsdom objects live in another realm
 const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 const entry=JSON.parse(fs.readFileSync('assets/index/reception-new-booking.js.json','utf8'));

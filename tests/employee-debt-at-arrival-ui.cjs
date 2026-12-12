@@ -7,7 +7,7 @@
 //      → with a reason «ابعت للموافقة» → the server row: pending, on the visit, 60, by Mazen; no payment
 //   2) the arrival does not open again; the board card says «على حساب الموظف — … — مستني الموافقة»
 //   3) another patient (not an employee) → no such button; ✕ closes every window                              1280 + 390, shots.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),makeDb=require('./helpers/employee-debt-arrival-db.cjs');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),makeDb=require('./helpers/employee-debt-arrival-db.cjs');
 const ROOT=path.resolve(__dirname,'..'),SHOTS=process.env.RECEPTION_QA;
 const CSS=[...fs.readFileSync(path.join(ROOT,'index.html'),'utf8').matchAll(/<link[^>]+href="([^"]+\.css)[^"]*"/g)].map(m=>m[1].split('?')[0]).filter(f=>!/^https?:/.test(f)&&fs.existsSync(path.join(ROOT,f)));   // the page's stylesheets, in order
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390]){

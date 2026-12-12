@@ -1,4 +1,4 @@
-const {JSDOM,VirtualConsole}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {JSDOM,VirtualConsole}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),read=n=>fs.readFileSync(path.join(root,'assets/js',n+'.js'),'utf8'),tick=()=>new Promise(r=>setTimeout(r,12));
 (async()=>{
  // 1. Isolated legal site (legal-site/): standalone, local fonts, no scripts, no external requests, same-domain cross-links, honest planned-vs-deployed wording.

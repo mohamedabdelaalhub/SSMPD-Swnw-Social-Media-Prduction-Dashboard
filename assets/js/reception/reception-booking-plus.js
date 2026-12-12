@@ -4,7 +4,7 @@
    (clinic_reception_command, 20261120200000) validates them. The «لم يرد» button lives on the timeline card. */
 (function(w){'use strict';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' جم';}
+function money(n){return window.SSMPDMoney.format(n,{unit:'جم'});}
 function day(t){try{return new Date(t).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'long'});}catch(_){return '';}}
 function times(n){n=+n||0;return n===1?'مرة':n===2?'مرتين':n+' مرات';}
 function candidates(ws,patient,service){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.resolve([]);

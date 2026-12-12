@@ -8,7 +8,7 @@ var BUCKET='shift-expense-receipts';
 var KIND={advance:'سلفة موظف',incentive:'حافز / باقي نسبة',supplier:'فاتورة مورد'};
 var ST={pending:['مستني الموافقة الأولى','wait'],first_ok:['مستني أ/محمود','wait'],approved:['اتوافق — اصرف','ok'],paid:['اتصرف','done'],rejected:['اترفض','bad'],cancelled:['اتلغى','done']};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return (+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 function dt(v){if(!v)return '';var x=new Date(v);return isNaN(x)?'':x.toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function rpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_drawer_request',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}

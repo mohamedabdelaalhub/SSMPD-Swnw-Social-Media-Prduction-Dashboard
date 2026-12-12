@@ -1,6 +1,6 @@
 // Owner 2026-11-22: «مؤشرات الحجز من الليدز» table (English digits, step %), mounted under «داشبورد الإدارة» / «خدمة العملاء»;
 // reception card tag «من الليدز · <agent>»; lead modal button «احجز للمريض».
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div><div id="ld-sub-view"></div></div>',{runScripts:'outside-only'}),w=dom.window,d=w.document;let args=null;
 w.SSMPDDb={client:{rpc:(n,a)=>{args=[n,a];if(a.p_group==='source')return Promise.resolve({data:[{key:'whatsapp',label:'whatsapp',leads:5,booked:2,attended:1,paid:1}]});return Promise.resolve({data:[{agent_id:'a1',label:'منى',agent:'منى',leads:120,booked:48,attended:36,paid:33},{agent_id:'a2',label:'دينا',agent:'دينا',leads:95,booked:30,attended:21,paid:20}]});}}};
 w.eval(fs.readFileSync('assets/js/leads/leads-booking-funnel.js','utf8'));

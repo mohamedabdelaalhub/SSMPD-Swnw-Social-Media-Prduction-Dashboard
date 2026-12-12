@@ -2,7 +2,7 @@
 // finance-cash.js + finance-controls.js in LIVE mode (mocked server) as a real accountant (maker) and a finance reviewer:
 // short rows, one-word state, step-named button + next-step line, details open on tap / Enter and close with ✕ / Escape,
 // state filter with counts, type-to-search (Arabic-normalised), the same modals and RPCs as before; the shift cashier gets no button.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const cases=[
  {id:'A',shift_id:'S24',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:2280,status:'responsibility',review_note:'الزيادة 1,190 فلوس اتسلمت قبل تسجيل إيصالاتها',responsibility:'process_error',responsibility_note:'ملاحظة المسؤولية',updated_at:'2026-11-27T10:00:00Z'},
  {id:'B',shift_id:'S22',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:1090,status:'recorded',updated_at:'2026-11-22T15:10:00Z'},

@@ -8,7 +8,7 @@
   var KIND = { due_to_him: 'مستحق له', due_on_him: 'مستحق عليه', custody: 'عهدة لم تُسلَّم', document: 'مستند أو عقد بحوزته' };
   var RES = { counted: '—', pending: 'لم تُعالج', returned: 'سُلِّمت', deducted: 'تُخصم من مستحقاته', waived: 'تنازل' };
   function esc(v) { return w.SSMPDWorkforceUtils.escape(v); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
   function opts(map) { return Object.keys(map).map(function (k) { return [k, map[k]]; }); }
   function day(v) { return v ? String(v).slice(0, 10) : ''; }
   function btn(action, label, id, extra) { return '<button type="button" class="btn ghost" data-offb="' + action + '" data-id="' + esc(id || '') + '"' + (extra || '') + '>' + esc(label) + '</button>'; }

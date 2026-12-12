@@ -8,7 +8,7 @@
 // Tabs v2 (owner 2026-12-06 «موافق على الاتنين، كمّل», mockup calm-metaads-tabs-v2.html): «أداء الكرييتف» = «أفضل 3 تصاميم» / «محتاج انتباه»
 // (500 ج.م rule) / «كل التصاميم» (search, sort, pages / «عرض 10 كمان») → details (12 fields + linked content) → ✕; «العائد على الصرف» = calm
 // hero (period + page), «حدود الصرف», «ملخص الحالة», «أعلى 5 حملات», «كل الحملات» (search, sort, pages) → campaign details → ✕.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'ads-roi', 'metaads-expert', 'dashboard-theme', 'dashboard-glass', 'swnw-calm']; // same order as index.html
 const N = 23;
 

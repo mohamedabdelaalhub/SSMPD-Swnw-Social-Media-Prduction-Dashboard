@@ -3,7 +3,7 @@
 //   RECEPTION: patient row «باكج مدفوع قبل السيستم» → 2 services (searchable select) → «ابعت للاعتماد» → pending request.
 //   FINANCIAL MANAGER: approvals card → «اعتمد» → package + sessions.
 //   RECEPTION: arrived card ⋯ «خصم من باكج المريض» → ordered service → patient pays 0; an executed-unpaid service → due 0.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_contracts_controls']);

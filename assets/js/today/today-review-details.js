@@ -22,7 +22,7 @@
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n2(v) { return Math.round(Number(v || 0) * 100) / 100; }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ج'; }
+  function money(v){return window.SSMPDMoney.format(v,{unit:'ج'});}
   function when(v) {
     if (!v) return ''; var t = new Date(v); if (isNaN(t)) return '';
     var nb = function (x) { return String(x).replace(/\s+/g, '\u00a0'); };   // «7 ديسمبر» and «4:52 م» never split

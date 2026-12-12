@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<main></main>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;w.SSMPDAuth={currentAdmin:{id:'me'}};let calls=[],fail=false;
 const data={lists:[{id:'l',name:'قائمة الجهة',issue_year:2026,status:'draft',created_by:'me',contract_id:'c',revision:7}],contracts:[{id:'c',entity_id:'entity'}],services:[{id:'s',name:'CBC',category:'معمل',unit:'عينة',active:true},{id:'unsafe',name:'CBC 3 samples',category:'معمل',unit:'عينة',active:true}],aliases:[]},review={stats:[{list_id:'l',total:2,unresolved:2,confirmed:0}],batches:[{id:'b',revision:2,status:'draft',filename:'source.xlsx',rows:[{name:'CBC',price:85,category:'معمل',unit:'عينة',row:2},{name:'CBC',price:85,category:'معمل',unit:'عينة',row:3}]}],audit:[]};
 w.SSMPDWorkforceUtils={rpc:async(fn,args)=>{if(fn==='price_lists_workspace')return data;if(fn==='price_service_mapping_workspace')return review;calls.push(args.p_payload);if(fail)throw Error('اللائحة تغيرت');return {count:2};}};

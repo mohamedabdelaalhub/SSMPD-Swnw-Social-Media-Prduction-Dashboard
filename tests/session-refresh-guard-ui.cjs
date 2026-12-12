@@ -16,7 +16,7 @@
 //      screen + member and signs out locally → the login page; after the login app.js opens the same screen (same member only)
 //   R5 a real refusal with a good token (42501 for the member) → untouched: one call, no refresh, no message
 //   R6 nobody logged in (the login page) → untouched
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const ROOT=path.resolve(__dirname,'..'),DB=fs.readFileSync(path.join(ROOT,'assets/js/db.js'),'utf8'),APP=fs.readFileSync(path.join(ROOT,'assets/js/app.js'),'utf8');
 const MODULES=['assets/js/patients/patient360.js','assets/js/hr/employee-assistant.js','assets/js/management/administrative-assistant.js',
  'assets/js/management/administrative-assistant-center.js','assets/js/content/digital-team-server-chat.js','assets/js/content/digital-team-communications.js',
@@ -126,7 +126,7 @@ const dialog=page=>page.evaluate(()=>{const b=document.querySelector('[data-sess
   await o.page.close();}
  // R4b app.js after the login: the same screen for the same member only (the snippet app.js runs on a successful login)
  {const m=APP.match(/try\{var rl=JSON\.parse\(sessionStorage\.getItem\('ssmpd_relogin'\)[^\n]*\n/);assert(m,'app.js restores the screen after the login');
-  const {JSDOM}=(()=>{try{return require('jsdom');}catch(e){return {JSDOM:null};}})();
+  const {JSDOM}=(()=>{try{return require('./helpers/page-jsdom.cjs');}catch(e){return {JSDOM:null};}})();
   const run=(rl)=>{const store={ssmpd_relogin:JSON.stringify(rl)};const sessionStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
    new Function('sessionStorage','ACTIVE_TAB_KEY',m[0])(sessionStorage,'ssmpd_active_tab');return store;};
   const s=run({tab:'reception_services',owner:'A'});assert.equal(s.ssmpd_active_tab,'reception_services');assert.equal(s.ssmpd_active_tab_owner,'A');assert(!('ssmpd_relogin' in s),'used once');

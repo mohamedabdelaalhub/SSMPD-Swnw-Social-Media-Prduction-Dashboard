@@ -4,7 +4,7 @@
 //  - Swnw: vertical label bottom-left, ending 50 px above the footer; Dina: under the CTA button
 const assert = require('assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
 const { stripTypeScriptTypes } = require('node:module');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 

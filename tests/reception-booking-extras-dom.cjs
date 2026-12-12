@@ -1,6 +1,6 @@
 // Owner 2026-11-18 reception notes: free time typed by reception, «+ إضافة خدمة» (same doctor back-to-back / another doctor),
 // «تعديل الحجز» can change service and doctor, and basic patient edit without archive access.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<main id="root"></main>',{url:'https://reception.test/',runScripts:'outside-only'}),w=d.window,errors=[];
 Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));w.alert=m=>errors.push('alert:'+m);

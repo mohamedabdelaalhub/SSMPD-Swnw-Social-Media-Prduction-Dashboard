@@ -14,7 +14,7 @@ var PAID=[['drawer','درج ورديتي (صرف من الدرج)'],['supplier',
 var PAID_SHORT={drawer:'درج الوردية',supplier:'الخزنة الرئيسية (للصيدلية)',employee:'من جيب الموظف'};
 var STATUS={posted:['مستني مراجعة','w'],needs_approval:['محتاج موافقة','need'],approved:['اتراجع ✓','ok'],rejected:['مرفوض','bad']};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function dt(iso){try{return new Date(iso).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}}
 function latin(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/[۰-۹]/g,function(c){return String(c.charCodeAt(0)-1776);});}
 function norm(s){return latin(s).toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();}

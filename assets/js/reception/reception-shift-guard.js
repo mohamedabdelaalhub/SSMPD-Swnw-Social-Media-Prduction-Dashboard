@@ -22,7 +22,7 @@
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function time(v) { return v ? new Date(v).toLocaleTimeString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit" }) : ""; }
   function day(v) { return v ? new Date(v).toLocaleDateString("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit" }) : ""; }
-  function money(v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v);}
   function locked() { return !!(st.data && st.data.locked); }
   function css() {
     if (d.getElementById("rsg-style")) return;

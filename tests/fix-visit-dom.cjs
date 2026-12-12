@@ -1,7 +1,7 @@
 // «في غلط في زيارة أو حساب مريض» (help 295, owner «طبقه» 2026-11-26): picker → journey panel → the SAME card buttons, pressed through the real
 // today-operations handlers. Real today-operations.js + fix-visit.js on a jsdom board, reception LIVE workspace (not the sandbox).
 /* the trial workspace is guarded in today-operations.js (state.sandbox) — not driven here: it needs SWNJourneySandbox. */
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const tick=(n=20)=>new Promise(r=>setTimeout(r,n));
 async function setup(role,sandbox){
  const later=new Date(Date.now()+60*60000).toISOString();

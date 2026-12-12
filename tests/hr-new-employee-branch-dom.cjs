@@ -8,7 +8,7 @@
 //   - general manager (server: can_pick false) and a server without the function → no select, the form saves exactly as before;
 //   - editing an existing file → no select (moving stays «نقل لفرع تاني» in the file);
 //   - the server refuses → its message in the form, nothing closes; ✕ closes the form.
-const fs = require('fs'), { JSDOM } = require('jsdom'), assert = require('node:assert/strict'); const tick = () => new Promise(r => setTimeout(r, 15));
+const fs = require('fs'), { JSDOM } = require('./helpers/page-jsdom.cjs'), assert = require('node:assert/strict'); const tick = () => new Promise(r => setTimeout(r, 15));
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002', GR = 'b0000000-0000-4000-8000-000000000003';
 const ALL = [{ id: SONO, name: 'الفرع الرئيسي - حدائق الأهرام' }, { id: ZM, name: 'زمزم' }, { id: GR, name: 'إدارة المجموعة' }];
 async function run(role, answer, refuse) {

@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبق الكل», mockup docs/ui-references/mockups/finance-section-template.html): every «الحسابات» section opens with the
 // SAME look — the title is the menu name with its path, one short line, the long explanation folded into «إزاي بيشتغل؟», a count over each list,
 // a plain empty text, and «ده كل اللي في الفترة دي.» instead of two dead pager buttons. Real browser, real shell + CSS, accountant, 1280/390.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390]){
 const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('https://fst.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><main id="root" style="padding:16px"></main></html>'}));

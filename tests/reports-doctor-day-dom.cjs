@@ -1,6 +1,6 @@
 // «حالاتي اليوم»: a linked doctor whose only report is doctor_day lands on it directly, sees no amounts and no day/doctor
 // pickers; the owner/GM preview shows a doctor picker; an unlinked account sees the "not linked" notice.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 40) => new Promise(r => setTimeout(r, ms));
 const rows = [{ time: '10:00', patient: 'أ', file_no: 'F-1', service: 'كشف', doctor: 'د', state: 'waiting', arrived: '09:55', wait_min: 5 },
   { time: '11:00', patient: 'ب', file_no: 'F-2', service: 'متابعة', doctor: 'د', state: 'booked', arrived: null, wait_min: null }];

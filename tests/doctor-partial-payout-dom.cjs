@@ -8,7 +8,7 @@
 //     drawer (withholding counted), no shift; the server still decides (it re-checks everything);
 //   - the receipt is on the official paper (rule 7): no centre name in the title, lines with fee and part paid, amount in words, the rest due.
 // Roles: the accountant / financial manager / GM / SA see «اصرف» when d.can_create (unchanged); reception has no «create» (no button).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://x.test/', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;

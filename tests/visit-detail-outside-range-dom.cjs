@@ -3,7 +3,7 @@
 // Proves on the REAL reception-services.js (+ the real shared modal of reception-workspace.js): the OLD code throws exactly that;
 // the fixed code fetches the visit from the server (snapshot, 90 days back) into a COPY of the data and opens «تفاصيل الزيارة»
 // (✕ closes it; the loaded data is not changed); a visit the server does not return shows a clear Arabic message, no crash.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{execSync}=require('node:child_process');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{execSync}=require('node:child_process');
 const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');const i=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));
 assert(i>=0,'shared modal moved');const MODAL=WS.slice(i,i+3).join('\n');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

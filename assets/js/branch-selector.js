@@ -6,7 +6,7 @@
 var ctx=null,loading=null,root=null,orig=null;
 function db(){return window.SSMPDDb&&window.SSMPDDb.client;}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n,{fixed:true});}
 function rpc(name,args){var c=db();if(!c)return Promise.reject(new Error('مفيش اتصال'));return Promise.resolve(c.rpc(name,args||{})).then(function(r){if(r&&r.error)throw r.error;return r?r.data:null;});}
 function load(force){if(ctx&&!force)return Promise.resolve(ctx);if(loading&&!force)return loading;loading=rpc('branches_context').then(function(d){ctx=d;loading=null;return d;},function(e){loading=null;throw e;});return loading;}
 function css(){if(document.getElementById('br-css'))return;var s=document.createElement('style');s.id='br-css';s.textContent=

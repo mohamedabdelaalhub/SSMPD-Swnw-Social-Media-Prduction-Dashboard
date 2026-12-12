@@ -2,7 +2,7 @@
 // mode + real server functions (PGlite), the same setup as tests/legacy-prepaid-package-ui.cjs:
 //   RECEPTION: 2 services (4,585) + «المدفوع قبل كده» 3,000 → the sum shows «اتدفع قبل كده» and «الباقي (فاتورة على الباكج)» 1,585 → pending.
 //   FINANCIAL MANAGER: the approvals card shows the split → «اعتمد» → package 4,585 + a 1,585 package invoice due on the patient.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_contracts_controls']);

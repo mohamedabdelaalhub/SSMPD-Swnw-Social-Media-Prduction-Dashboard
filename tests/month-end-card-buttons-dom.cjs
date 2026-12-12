@@ -4,7 +4,7 @@
 // moved away. Fix: clean() puts every moved button back in its cell first. Here, as the financial manager and as the super admin (the flags
 // the server gives each role), on the فيزيتا card: «التفاصيل», «مراجعة الفترة», «طلب سداد» exist after BOTH decorations and open their
 // windows (each with ✕); and a platform with nothing remaining says the remaining is 0 until «مراجعة الفترة» is approved.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]}));
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const tick=(ms=10)=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  for(const role of ['financial_manager','super_admin']){

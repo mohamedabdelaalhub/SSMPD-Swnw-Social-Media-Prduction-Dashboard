@@ -1,6 +1,6 @@
 // ci:fast
 // «مستحقات الدكاترة» screen: opening / closing / today's balance columns, totals, hero tile, drill-down and back (reports audit fix 3).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const calls = [];

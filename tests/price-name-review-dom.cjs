@@ -1,5 +1,5 @@
 // DOM: «مراجعة أسماء الجهات» — one name reviewed once across lists; every button sends the existing RPC payload.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const src=fs.readFileSync('assets/js/contracts/price-name-review.js','utf8');
 function rowsA(){return [{name:'موجات صوتيه علي البطن',code:'A1',unit:'',category:'غير مصنف',price:300,confirmed:false},
  {name:'رنين على المخ',code:'A2',unit:'',category:'غير مصنف',price:900,confirmed:false},

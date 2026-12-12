@@ -1,7 +1,7 @@
 // Owner 2026-11-22: «الخدمة تتحدد عند الحضور» — switch in «حجز موعد» selects the department placeholder (doctor list / times
 // keep working), turns discount / extras off, payload service_later:true; reschedule of such a booking starts checked;
 // «تسجيل حضور» requires the real service of the doctor's department; card tag; placeholders out of service lists.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><label>القسم<select data-rx-dept><option value=""></option><option value="الليزر">الليزر</option><option value="جلدية">جلدية</option></select></label><div class="rx-combo-field"><select name="service_id" required><option value="">اختر</option><option value="s1">جلسة</option></select></div><select name="provider_id"><option value=""></option><option value="d1">د. ليزر</option></select><section data-rbd><input type="checkbox" data-rbd-on></section><div data-rx-extras><div data-rx-extra></div></div></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.eval(fs.readFileSync('assets/js/reception/reception-service-later.js','utf8'));
 const data={services:[{id:'s1',name:'جلسة ليزر',department:'الليزر',price:500,code:'L1'},{id:'s2',name:'كشف جلدية',department:'جلدية',price:300,code:'D1'},{id:'s3',name:'تحليل',department:'التحاليل',price:50,code:'T1'}],

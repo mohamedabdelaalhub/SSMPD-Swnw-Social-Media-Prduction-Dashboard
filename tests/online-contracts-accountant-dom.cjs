@@ -1,5 +1,5 @@
 // DOM test: accountant side of the online contracts: send button per ACTIVE group, acceptance state on contract rows, template block, send flow.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main class="fc-workspace"><div data-fc-body></div></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   const calls = [];

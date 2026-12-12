@@ -1,5 +1,5 @@
 // Wave 2 of the «التقارير» tab: as-of reports default to today and pass p_as_of; adjustments map kinds/statuses to Arabic.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const calls = [];

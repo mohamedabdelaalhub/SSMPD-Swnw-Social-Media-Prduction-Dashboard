@@ -1,6 +1,6 @@
 // Owner 2026-11-21: a doctor department with no services of its own (e.g. «الباطنة», doctors moved there for search) offers the
 // services its doctors are scoped + contracted for (consult in خدمات الكشف, سونار in الاشعة), so the modal is not empty.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
 const fn=src.slice(src.indexOf('function deptScoped('),src.indexOf('\nfunction fillServices('));
 const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;

@@ -1,7 +1,7 @@
 // «اشترينا من برا» window in real Chromium (390 / 1280) with the real pharmacy-buy.js + upload-box.js + reception CSS:
 // no sideways scroll, ✕ and the save button inside the screen, nothing clipped. Shots → docs/ui-references/shots/pharmacy-buy-{390,1280}.png.
 // Skips without Chromium (PW_CHROMIUM).
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');let pw;try{pw=require('playwright');}catch(e){console.log('SKIP pharmacy-buy-browser: no playwright');process.exit(0);}
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');let pw;try{pw=require('./helpers/page-playwright.cjs');}catch(e){console.log('SKIP pharmacy-buy-browser: no playwright');process.exit(0);}
 const exe=process.env.PW_CHROMIUM||'';if(exe&&!fs.existsSync(exe)){console.log('SKIP pharmacy-buy-browser: no chromium');process.exit(0);}
 (async()=>{const b=await pw.chromium.launch(exe?{executablePath:exe}:{});const root=path.resolve('.');
  const css=['styles.css','reception-workspace.css','upload-box.css','pharmacy-buy.css'].filter(f=>fs.existsSync('assets/css/'+f)).map(f=>'<link rel="stylesheet" href="file://'+root+'/assets/css/'+f+'">').join('');

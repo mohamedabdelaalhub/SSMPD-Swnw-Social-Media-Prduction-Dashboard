@@ -7,7 +7,7 @@
 (function(){'use strict';
 var LAB=/تحاليل|تحليل|معمل|مختبر|lab/i;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
-function money(v){var n=Number(v);return isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:2})+' ج':'—';}
+function money(v){var n=Number(v);return isFinite(n)?window.SSMPDMoney.format(n,{unit:'ج'}):'—';}
 function norm(s){var S=window.SSMPDSelectSearch;if(S&&S.norm)return S.norm(String(s||''));return String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'').replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));});}
 function isLab(s){return LAB.test(String(s&&s.department||''));}
 function usable(list){return (list||[]).filter(function(s){return s&&s.id&&!s._sl&&!s.placeholder&&s.active!==false;});}

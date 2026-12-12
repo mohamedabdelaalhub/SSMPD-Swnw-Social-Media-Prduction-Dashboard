@@ -1,5 +1,5 @@
 // Nursing day list re-layout (owner «طبقه» 2026-11-22): groups, one main button by state, prep bar, stats, menu, phone order — mocked RPC.
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const R=process.cwd()+'/';
+const {chromium}=require('./helpers/page-playwright.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const R=process.cwd()+'/';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const DAY={date:'2026-11-23',my_section:'physio',sections:['physio','dental','general'],appointments:[
 {id:'a1',starts_at:iso(-40),section:'physio',patient_name:'يوسف أحمد محمود',file_no:'P-2026-000123',archive_patient_id:'x',service:'جلسة علاج طبيعي',doctor:'د. أحمد سمير',status:'arrived',queue_status:'in_service',ticket_no:2,triage:'recorded',prep:['سرير الجلسة جاهز','الأجهزة جاهزة','شرح الجلسة للمريض']},

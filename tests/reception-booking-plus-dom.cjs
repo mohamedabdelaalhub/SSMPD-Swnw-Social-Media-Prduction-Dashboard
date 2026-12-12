@@ -1,5 +1,5 @@
 // Owner 2026-11-20: «العدد» next to the service, «جلسة استكمال», «لم يرد» on the timeline card.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM(`<!doctype html><body><form id="f"><select name="patient_id"><option value="">-</option><option value="p1">م</option><option value="p2">ن</option></select>
   <select name="package_id"><option value="">بدون</option><option value="k1">باكج</option></select>

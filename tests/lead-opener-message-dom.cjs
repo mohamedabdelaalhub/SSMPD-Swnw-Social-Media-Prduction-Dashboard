@@ -2,7 +2,7 @@
 // name is NOT written into the message, copy + «افتح واتساب» work, nothing is sent (no RPC/function call), English digits.
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict");
 (async () => {
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   try {
     for (const role of ["customer_service", "reception"]) for (const width of [1280, 390]) {

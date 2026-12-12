@@ -1,7 +1,7 @@
 // Owner 2026-11-21 («طبقه», mockup reminders-compact.html): «متابعات مطلوبة» + «تذكيرات غداً» are two small cards side by
 // side (numbers only); a click opens the existing full list in a sheet; ✕ / Esc / outside click closes it; actions inside
 // still work and refresh the numbers.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const dom=new JSDOM('<body><div id="host"><section class="rx-section"></section></div></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;
  let pend=2,sent=0;const calls=[];
  w.SSMPDToast={show:()=>{}};

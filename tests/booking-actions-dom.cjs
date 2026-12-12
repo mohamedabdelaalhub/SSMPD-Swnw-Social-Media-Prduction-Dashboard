@@ -3,7 +3,7 @@
 // its action: open appointment / open day / call / WhatsApp / confirm / no answer / approval (window ✕, validation, save) /
 // reschedule / cancel (reason required) / arrival on its day; «اتعامل معاه» line; the row itself opens; Masa alert «افتح الحجز» opens the
 // appointment (name search when none); «بلّغ المريض بالميعاد» row «📂 افتح الموعد». Sample data only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
 (async () => {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());

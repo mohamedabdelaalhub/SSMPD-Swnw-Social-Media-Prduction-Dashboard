@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const dom=new JSDOM('<div id="root"></div>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;
 const p={id:'patient-test',full_name:'طفل <تجريبي>',age:5};
 let speech={patient_id:p.id,created_by:'original-author',first_word:'سنتان',first_sentence:'ثلاث سنوات',previous_speech_therapy:true,previous_speech_therapy_result:'تفاصيل سابقة',assessment_details:{unknown:'preserve'}};

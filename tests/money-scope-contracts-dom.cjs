@@ -4,7 +4,7 @@
 //     and «—» instead of revenue, cashback, partner collections, incentive and settlement amounts; «فتح الملف», «✕»,
 //     «إنشاء تسوية شهرية» (contracting_create_settlement) still work, the settlement toast carries no amount;
 //   general manager: the same screens with the numbers (unchanged).
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0)); };
 const E = 'e1';
 function env(role, hidden) {

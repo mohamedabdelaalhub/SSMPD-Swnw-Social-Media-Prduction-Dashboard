@@ -1,7 +1,7 @@
 // help 278 (owner «طبقه», mockup treasury-shifts-plain): real Chromium, real finance-controls chain + finance-cash.
 // Handover rows without ids, diff chips only when present, coloured status + reviewer note, review button only for others' pending,
 // «ورديتي» only with an open shift, main treasury «آخر حركة» in words (from_register from #867, or no SHIFT id), «الرصيد دلوقتي».
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',X='00000000-0000-4000-8000-000000000009';
 const D={me:ME,can_create:true,can_review:true,treasury_main:{id:'m',name:'الخزينة الرئيسية'},registers:[],shifts:[],
  treasury_transfers:[

@@ -53,7 +53,7 @@ function batchEditor(l,b){var listItems=new Map(data.items.filter(i=>i.list_id==
 function visible(){var tokens=reader.norm(query).split(/\s+/).filter(Boolean);return rows.map((r,index)=>({r,index})).filter(x=>{var service=serviceLookup.get(x.r.service_id)||{},hay=reader.norm([x.r.name,x.r.code,x.r.category,service.name,service.canonical_code].join(' '));return tokens.every(t=>hay.includes(t));});}
 function chip(r){if(!pending(r)||inList(r)){var s=serviceLookup.get(r.service_id);return '<span class="brr-chip ok">اتربط بـ «'+e(s?s.name:'')+'» ✓</span>';}if(r.review_status==='deferred')return '<span class="brr-chip off">مش عندنا</span>';if(r.review_status==='proposed')return '<span class="brr-chip off">اتقترحت خدمة جديدة</span>';return '<span class="brr-chip left">محتاج قرار</span>';}
 function state(r){return (!pending(r)||inList(r))?'linked':(r.review_status==='deferred'||r.review_status==='proposed')?'off':'left';}
-function money(v){var x=Number(v);return isFinite(x)&&x>0?x.toLocaleString('en-US')+' ج':'—';}
+function money(v){var x=Number(v);return isFinite(x)&&x>0?window.SSMPDMoney.format(x,{max:3,unit:'ج'}):'—';}
 function show(){var all=visible(),filtered=flt==='all'?all:all.filter(x=>state(x.r)===flt);
 p=Math.min(p,Math.max(0,Math.ceil(filtered.length/20)-1));
 var cnt={all:all.length,left:0,linked:0,off:0};all.forEach(x=>cnt[state(x.r)]++);

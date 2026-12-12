@@ -4,7 +4,7 @@
 // English text, the sheet right-to-left, the account / period / opening / totals rows above the header; text that could run as a
 // formula keeps a leading '. «تصدير CSV» stays as a second button. The XLSX stand-in mirrors SheetJS: aoa_to_sheet types each cell
 // (n for numbers, s for text) — the same calls the page makes against window.XLSX from cdnjs.
-const fs = require('fs'), assert = require('assert/strict'), { JSDOM } = require('jsdom'), { webcrypto } = require('crypto');
+const fs = require('fs'), assert = require('assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { webcrypto } = require('crypto');
 const enc = (r, c) => { let s = '', n = c + 1; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s + (r + 1); };
 const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64; return { r: Number(m[2]) - 1, c: c - 1 }; };
 (async () => {

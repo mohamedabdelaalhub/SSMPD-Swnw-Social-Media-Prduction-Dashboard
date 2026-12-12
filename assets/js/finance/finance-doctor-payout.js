@@ -9,7 +9,7 @@
   if (!prior) return;
   var info = null, loading = false;
 
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
   function cents(x) { return Math.round(Number(x || 0) * 100); }
   function hundredths(x) { return Math.round(Number(x || 0) * 100); }
   // half-up rounding on integers, same as numeric round() in Postgres for positive values

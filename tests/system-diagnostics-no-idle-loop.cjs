@@ -1,6 +1,6 @@
 // Regression: the diagnostics indicator used to rewrite its own text on every refresh. That is a childList mutation, which its own MutationObserver (and ~40 other
 // observers on the page) answered by refreshing again — an endless idle loop that froze big screens (e.g. 3000-row doctor accounts). Idle DOM must stay quiet.
-const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
+const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 (async () => {
   const dom = new JSDOM('<!doctype html><body><div id="app-root"><button id="dashboard-help-toggle">?</button><span data-system-diagnostics-admin-status></span></div></body>', { url: 'https://t.test/', runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window; w.SSMPDAuth = { currentAdmin: { id: 'a', role: 'super_admin' } };

@@ -10,7 +10,7 @@
   'use strict';
   var DEN = ['200', '100', '50', '20', '10', '5', '1', '0.5', '0.25'];
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
   function stamp(v) { var t = new Date(v); return isNaN(t) ? '—' : t.toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); }
   function rpc(name, args) { var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(Error('تعذر الاتصال')); return Promise.resolve().then(function () { return c.rpc(name, args); }).then(function (r) { if (r && r.error) throw r.error; return r && r.data; }); }
   function errText(e) { var m = e && (e.message || e.details) || ''; return /[؀-ۿ]/.test(m) ? m : 'حصلت مشكلة ومقدرناش نكمل — جرّب تاني'; }

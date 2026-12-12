@@ -3,7 +3,7 @@
 // in leads-archive-permission-column.js no longer strips them), clicks each and sees leads assigned to OTHER staff (served by
 // the leads-list edge function / leads RLS — proven in leads-archive-grant-edge / leads-archive-grant-rls). Plain customer
 // service without the grant keeps its tabs only.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const LEADS=[{id:'l1',customer_name:'عميل مُسند لموظف تاني',phone_raw:'01000000001',source:'whatsapp',current_status:'booked',assigned_to:'other',created_at:'2026-11-20T10:00:00Z'},
  {id:'l2',customer_name:'عميل بدون إسناد',phone_raw:'01000000002',source:'doctor_referral',current_status:'new',assigned_to:null,created_at:'2026-11-21T10:00:00Z'}];
 async function boot(admin){

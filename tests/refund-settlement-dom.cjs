@@ -9,7 +9,7 @@
 //                each amount opens its case, RX-189 «إلغاء بعد الصرف»).
 //   accountant — «تسويات الاسترداد والعهد» on «بلاغات الغلطات» → «عهد للموظفين» → «رجّعها» (bank needs a reference) → «اطبع الإيصال»; no approve.
 //   financial manager — «التسويات» → «اعتمد» needs a note → clinic_reception_command 'request_review' (approve / reject).
-const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('jsdom'), { install } = require('./helpers/refund-settlement-mock.cjs');
+const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { install } = require('./helpers/refund-settlement-mock.cjs');
 const SRC = ['assets/js/select-search.js', 'assets/js/reception/reception-doctor-payout.js', 'assets/js/reception/reception-refund-settlement.js'].map(f => fs.readFileSync(f, 'utf8'));
 const tick = (ms) => new Promise(r => setTimeout(r, ms || 0));
 async function until(fn, msg) { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await tick(10); } throw new Error('timeout: ' + msg); }

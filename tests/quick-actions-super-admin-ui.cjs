@@ -1,7 +1,7 @@
 // «⚡ إجراءات سريعة» for the super admin / general manager (owner 2026-11-30 «ازاي سوبر ادمن ومالك ماليش صلاحية علي حاجة في الداشبورد»).
 // Real Chromium, the real app shell + reception-drawer.js + quick-actions-fab.js, roles super_admin (no reception) / general_manager / accountant / reception.
 // Server side proven per row by tests/quick-actions-super-admin-live-rollback.sql (hub dry-run as super admin bd5a528f on the live workspace).
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/role-landing.css"><link rel="stylesheet" href="/assets/css/reception-drawer.css"></head><body><div id="app-root"></div><script>
 window.calls=[];window.hits=[];window.SHIFT={show:false,state:'open',opened_at:new Date(Date.now()-3*3600e3).toISOString()};window.SSMPDToast={show(m){hits.push('toast:'+m);},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
 window.SSMPDAuth={currentAdmin:{id:'rx1',name:'استقبال',role:'reception'}};

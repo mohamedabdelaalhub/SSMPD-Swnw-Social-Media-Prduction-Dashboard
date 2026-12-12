@@ -1,6 +1,6 @@
 // «طلب خدمة أثناء الزيارة» end to end in the DOM, as reception on the LIVE today board: click «طلب خدمة» → the real V3 modal opens
 // with the search box → type → the service is chosen → «حفظ» sends clinic_reception_journey_request_service with that service.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<!doctype html><body><div data-journey-root><button data-journey-action="request_service" data-id="ap1">طلب خدمة</button></div></body>',{runScripts:'outside-only'});
 const w=dom.window,d=w.document,tick=(n=30)=>new Promise(r=>setTimeout(r,n));
 (async()=>{

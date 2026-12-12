@@ -5,7 +5,7 @@
 // required (only the doctor's own services), and «سجّل الحضور» calls clinic_reception_command 'arrive' WITH service_id — the same
 // server path as «تسجيل حضور» (dry-run as Mazen in tests/auto-pick-own-department-live-rollback.sql). A normal booking keeps the
 // old «وصل» confirm (journey arrive). The server refusal text shows in the window when the arrival is refused.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');
 const i=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));assert(i>=0,'shared modal moved');
 const MODAL=WS.slice(i,i+3).join('\n');assert(MODAL.includes('modal-close')&&MODAL.includes('data-rx-cancel')&&MODAL.trim().endsWith('return root;}'),'shared modal: 3 lines');

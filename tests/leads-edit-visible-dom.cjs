@@ -2,7 +2,7 @@
 // Owner 2026-11-27 «الزرار دا عطلان مابقاش بيفتح» («تعديل البيانات» in a lead): the edit panel opened below the long
 // «رسالة افتتاحية جاهزة» block, out of view. Real leads-edit-details.js in jsdom: the click opens the panel RIGHT UNDER the header,
 // «إلغاء» closes it, and the ✕ of the modal is still there.
-const { JSDOM } = require('jsdom'); const fs = require('fs'); const path = require('path'); const assert = require('assert');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'); const fs = require('fs'); const path = require('path'); const assert = require('assert');
 const root = path.join(__dirname, '..');
 const dom = new JSDOM('<!doctype html><body><div id="ld-sub-view"><button data-open="L1">فتح</button></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
 const w = dom.window; w.HTMLElement.prototype.scrollIntoView = function () { w.__scrolled = this.id; };

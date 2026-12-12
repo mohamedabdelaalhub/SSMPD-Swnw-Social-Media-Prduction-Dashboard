@@ -1,6 +1,6 @@
 // Synthetic task data only. Covers the reported mobile layout and recurrence failure.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium}=require('./helpers/page-playwright.cjs');
 const root=path.resolve(__dirname,'..');
 const report=['::report تقرير الجمهور التجريبي | عينة اختبار فقط','## قرارات مطلوبة منك','1. اعتماد الجدول الجديد || ملاحظة طويلة لاختبار عرض النص كاملًا','2. تحديث البيانات || ملاحظة أخرى','## الأرقام',...['زيارات العيادات','أسنان الأطفال','عظام ومفاصل','أسئلة واحتياجات','أسئلة عن المواعيد','إجمالي الإحالات'].map((s,i)=>'[kpi] '+s+' | '+(2821-i*301)+' | ↑ تحسن'), '## الخلاصة','- نص عربي طويل '.repeat(12),'[doc] افتح التقرير الكامل | https://docs.google.com/document/d/test','[link] https://example.invalid/'+ 'long'.repeat(60)].join('\n');
 let html=fs.readFileSync(path.join(__dirname,'tasks-pro.cjs'),'utf8').match(/const page_html=`([\s\S]*?)`;/)[1];

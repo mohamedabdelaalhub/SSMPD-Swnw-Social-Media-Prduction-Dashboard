@@ -14,7 +14,7 @@
   var BUCKET = "doctor-payout-receipts", cache = {}, approver = { known: false, is: false, items: [], last: 0, busy: false };
   function db() { return w.SSMPDDb && w.SSMPDDb.client; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function money(v) { return Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " ج"; }
+  function money(v){return window.SSMPDMoney.format(v,{unit:'ج'});}
   /* «يوم الشغل» (owner 2026-12-07 «نفّذ شكل يوم الشغل», mockup docs/ui-references/mockups/doctor-account-work-day.html, Dr. Dina: the work
      passes midnight and people get confused): every case and payout shows the full date AND time («6 ديسمبر 2:49 ص») and under it the
      shift and its owner and its work day; cases are grouped by work day (mig 20261207740000: work_day / shift_owner / after_midnight). */

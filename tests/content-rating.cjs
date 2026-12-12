@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom');const assert=require('assert');const fs=require('fs');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');const assert=require('assert');const fs=require('fs');
 const dom=new JSDOM('<div id=h></div>',{runScripts:'outside-only'});const w=dom.window;
 const calls=[];
 w.SSMPDAuth={currentAdmin:{id:'a1',role:'page_manager'}};

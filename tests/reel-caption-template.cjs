@@ -2,7 +2,7 @@
 const path=require('path'),fs=require('fs'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),file=path.join(root,'docs/templates/reel-caption/caption.html');
 (async()=>{
-  const {chromium}=require('playwright');
+  const {chromium}=require('./helpers/page-playwright.cjs');
   const b=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),...(process.env.PW_EXECUTABLE?{executablePath:process.env.PW_EXECUTABLE}:{})});
   try{
     const p=await b.newPage({viewport:{width:1080,height:1920}});

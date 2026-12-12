@@ -1,5 +1,5 @@
 // «مصروفات الوردية» screens (owner 2026-11-20): reception card + spend (upload then RPC), finance review tab, wiring.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions"></div></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],ups=[],tick=()=>new Promise(r=>setTimeout(r,5));
  const status={open:true,shift_id:'sh1',register:'خزينة الاستقبال',allowance:500,max:300,spent:220,cash:900,items:[{key:'cleaning',label:'مناديل ومستلزمات نظافة'},{key:'electricity',label:'شحن كارت الكهرباء'},{key:'tips',label:'إكراميات',no_receipt:true}],

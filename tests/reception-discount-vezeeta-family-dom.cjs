@@ -1,6 +1,6 @@
 // Owner 2026-11-22: «فيزيتا شامل» (fixed 40%, org fields off; since 2026-12-04 no card — the pasted SMS) and «كارت العيلة» (percent from the
 // family RPC, steps, members, link a relative with relation + proof) in «خصم على الحجز ده».
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><select name="patient_id"><option value="p1" selected>مريض</option></select><div class="rx-combo-field"></div><select name="service_id"><option value="s1" selected>كشف</option></select><input name="day" value="2026-11-22"></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 const calls=[];let famData={used:2,next_percent:30,visit_no:3,linked:false,members:[{patient_id:'p3',name:'قريب بنفس الرقم',via:'phone'}],visits:[{day:'2026-11-01',name:'مريض',percent:10},{day:'2026-11-10',name:'قريب بنفس الرقم',percent:20}]};
 w.SSMPDDb={client:{auth:{getUser:()=>Promise.resolve({data:{user:{id:'u1'}}})},storage:{from:()=>({upload:()=>Promise.resolve({data:{}})})},

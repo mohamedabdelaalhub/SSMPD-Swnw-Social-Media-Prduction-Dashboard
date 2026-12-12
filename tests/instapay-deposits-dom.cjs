@@ -3,7 +3,7 @@
 // (assets/js/reception/peer-handover.js) + «للمراجعة النهاردة» (assets/js/today/today-review-inbox.js). Rules 9 / 10 / 12: every button is
 // clicked as the real role (cashier / super admin / financial manager), every window has ✕, the report search is typed into.
 // Sample data only — no real names or numbers.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', f), 'utf8');
 const tick = ms => new Promise(r => setTimeout(r, ms || 25));
 const ME = '0c000000-0000-4000-8000-00000000000c', WS = '11111111-1111-4111-8111-111111111111', SH = 'e1000000-0000-4000-8000-0000000000e1';

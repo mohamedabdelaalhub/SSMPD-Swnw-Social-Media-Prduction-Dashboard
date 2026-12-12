@@ -8,7 +8,7 @@
 //   UI (1280 + 390): «حجز موعد» → archive search → «اختيار نفس الملف» on the phoneless file → the mobile box appears right under the results, in the same step
 //        («الملف ده مالوش تليفون …») → a bad number is refused → ✕ «رجوع» closes it → again → the mobile + «كمّل» → the file is chosen
 //        and attached with that mobile (reception copy), archive untouched.
-const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('playwright'),scenario=require('./reception-canonical.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),scenario=require('./reception-canonical.cjs');
 const MIG=fs.readFileSync('supabase/migrations/20261208140000_attach_phoneless_patient.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261208140000_attach_phoneless_patient.rollback.sql','utf8');
 const SHOTS=process.env.RECEPTION_QA;
 (async()=>{const fixture=await scenario(true),{b,live}=fixture,{call,db,id,owner,key}=b;

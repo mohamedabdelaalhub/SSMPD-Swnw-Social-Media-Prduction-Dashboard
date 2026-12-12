@@ -1,6 +1,6 @@
 // «جرد الوردية» UI (count-check.js, 20261125110000): review step, blind mismatch alert (recount / hand over with reason), alert off,
 // server unreachable never blocks, settings toggle (super/FM), attempts line on «فروق الخزينة», wired into the 3 handover screens.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<!doctype html><html dir="rtl"><body><div id="b"></div></body></html>', { runScripts: 'outside-only' });

@@ -1,5 +1,5 @@
 // Name-mismatch warnings: SQL (queue / record / review permissions) on real Postgres + dashboard badge (jsdom).
-const fs=require('fs'),path=require('path'),os=require('os'),assert=require('node:assert/strict'),{execFileSync}=require('child_process'),{JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path'),os=require('os'),assert=require('node:assert/strict'),{execFileSync}=require('child_process'),{JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 const root=path.join(__dirname,'..');
 (async()=>{
   // ---- UI

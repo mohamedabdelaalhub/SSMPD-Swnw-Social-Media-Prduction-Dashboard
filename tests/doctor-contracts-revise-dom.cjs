@@ -1,5 +1,5 @@
 // DOM test: "تعديل العقد" appears only on ACTIVE contracts (for users who can create), opens a prefilled form and sends ONE contract_revise command; revisions/superseded contracts are labelled.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   let sent = null;

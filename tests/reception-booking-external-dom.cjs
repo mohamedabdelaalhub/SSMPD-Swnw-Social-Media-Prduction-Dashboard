@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const services=[{id:'s1',code:'C1',name:'كشف نساء',department:'نساء',price:500,minutes:20},{id:'s2',code:'C2',name:'متابعة',department:'نساء',price:200,minutes:20}];
 const providers=[{id:'p1',name:'د. منى',department:'نساء'}];

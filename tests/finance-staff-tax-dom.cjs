@@ -1,6 +1,6 @@
 // DOM test (accounting «سداد ضريبة المرتبات»): month picture from the server, gap + cap warnings, month change, pay dialog payload (token, cash needs a shift), pending/approved/rejected display,
 // create-only button, degrades clearly when the migration is not applied; the tab is registered in the finance workspace.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   const tick = () => new Promise(r => setTimeout(r, 20));

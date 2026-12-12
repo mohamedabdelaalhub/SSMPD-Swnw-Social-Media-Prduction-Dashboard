@@ -1,5 +1,5 @@
 // Owner 2026-11-18: «رقم الإيصال أو مرجع العملية» — cash gets an automatic unique receipt number; other methods ask for the transaction number.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;w.SSMPDFinanceControls=w.SSMPDFinanceControls||undefined;
 try{w.eval(fs.readFileSync('assets/js/finance/finance-cash.js','utf8'));}catch(e){}
 const h=w.SSMPDFinanceCash&&w.SSMPDFinanceCash.helpers;assert(h&&h.paymentFields,'helpers exported');

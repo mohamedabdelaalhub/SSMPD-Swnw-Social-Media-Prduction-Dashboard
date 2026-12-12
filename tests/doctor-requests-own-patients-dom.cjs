@@ -5,7 +5,7 @@
 //   * no «+ رفع مستند», no «حذف» on any of them; the modal ✕ closes.
 // As a full-archive user nothing changes (create + upload + delete). As reception scope: no create buttons.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]}));
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=f=>fs.readFileSync(f,'utf8'),tick=()=>new Promise(r=>setTimeout(r,30));
 const P={id:'p-assigned',full_name:'مريض تجربة',patient_code:'P-2026-000001',age:40};
 const rx={id:'rx1',patient_id:P.id,report_date:'2026-12-01',doctor_name:'د',diagnosis:'x',rx_text:'y'};

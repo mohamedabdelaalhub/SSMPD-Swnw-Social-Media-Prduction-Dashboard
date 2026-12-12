@@ -2,7 +2,7 @@
 // reception role. Clicked as customer_service (live): the form saves through leads-create, whose server gate already allows
 // customer_service (supabase/functions/leads-create/index.ts — asserted below); the stub applies that same gate.
 // Reception-only «رفع ملف إكسيل» stays hidden; a role with neither stays without the sub-tab.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const edge=fs.readFileSync('supabase/functions/leads-create/index.ts','utf8');
 const gate=(edge.match(/const allowed = roleIn\(caller, (\[[^\]]+\])\)/)||[])[1];assert(gate,'leads-create role gate moved; update this test');
 const allowed=JSON.parse(gate.replace(/'/g,'"'));assert(allowed.includes('customer_service'),'server allows customer_service');

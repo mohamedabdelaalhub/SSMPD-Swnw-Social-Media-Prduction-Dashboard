@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict');const {chromium}=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');
 const source=fs.readFileSync('tests/patient-profile-ui.cjs','utf8');const fixture=source.slice(source.indexOf('const patient='),source.indexOf("for(const f of [")).replace(/\bw\./g,'window.');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{
  for(const width of [1280,390,360]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));

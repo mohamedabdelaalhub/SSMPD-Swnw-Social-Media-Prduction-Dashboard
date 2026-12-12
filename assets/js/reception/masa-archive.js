@@ -5,7 +5,7 @@
   var ST_CLS={'حضور':'ok','تغيير ميعاد':'mv','عدم حضور':'no','الغاء':'cn','عدم الرد':'cn','قائمة الانتظار':'wt','حجز':'wt'};
   var s={q:'',source:'',results:null,open:null,loading:false,error:'',host:null,busy:0};
   function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+  function money(n){return window.SSMPDMoney.format(n);}
   function rpc(p){var c=window.SSMPDDb&&window.SSMPDDb.client;if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('masa_archive_lookup',{p:p})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
   function allowed(){var R=window.SSMPDRoles,A=window.SSMPDAuth;return !!(R&&A&&A.currentAdmin&&R.hasAnyRole&&R.hasAnyRole(A.currentAdmin,ROLES));}
   var ICON={search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',next:'<path d="m15 6-6 6 6 6"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>'};

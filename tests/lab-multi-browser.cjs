@@ -1,6 +1,6 @@
 // «＋ خدمات متعددة» in real Chromium at 390 and 1280: no sideways scroll, ✕ and «أضف الكل» inside the screen, the list scrolls,
 // ticking works by tapping. Shots → docs/ui-references/shots/lab-multi-{390,1280}.png. Skips when no Chromium (PW_CHROMIUM).
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');let pw;try{pw=require('playwright');}catch(e){console.log('SKIP lab-multi-browser: no playwright');process.exit(0);}
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');let pw;try{pw=require('./helpers/page-playwright.cjs');}catch(e){console.log('SKIP lab-multi-browser: no playwright');process.exit(0);}
 const exe=process.env.PW_CHROMIUM||'';if(exe&&!fs.existsSync(exe)){console.log('SKIP lab-multi-browser: no chromium');process.exit(0);}
 (async()=>{const b=await pw.chromium.launch(exe?{executablePath:exe}:{});const root=path.resolve('.');
  const LAB=['صورة دم كاملة CBC','سكر صائم','سكر فاطر','وظائف كبد','وظائف كلى','دهون ثلاثية','كوليسترول','غدة درقية TSH','فيتامين د','هيموجلوبين سكري','حمض البوليك','تحليل بول كامل'];

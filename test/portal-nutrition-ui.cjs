@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 const tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
  const dom=new JSDOM('<main id="portal-root"><nav class="profile-tabs"><button class="active">Data</button></nav><section class="profile-content"></section></main>',{runScripts:'outside-only'}),w=dom.window;

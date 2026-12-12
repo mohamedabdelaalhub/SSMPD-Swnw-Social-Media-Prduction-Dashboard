@@ -17,7 +17,7 @@ var VER={first:['أول مرة ✓','ok'],repeat:['جه قبل كده','rep'],ab
 var MET={cash:'كاش من الخزينة الرئيسية',bank:'تحويل بنكي'};
 var MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){return (+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
 function neg(v){return '<span class="ec-neg" dir="ltr">('+money(v)+')</span>';}
 function ym(v){if(!v)return '';var m=String(v).slice(0,7).split('-');return m.length===2?(MON[+m[1]-1]||m[1])+' '+m[0]:String(v);}
 function day(v){return v?String(v).slice(0,10):'';}

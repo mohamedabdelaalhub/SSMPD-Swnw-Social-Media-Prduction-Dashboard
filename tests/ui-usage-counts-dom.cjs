@@ -4,7 +4,7 @@
 //  * super_admin: ONE ui_usage_counts call with the heatmap keys of every visible usage-ranked button (card top + «⋯ المزيد» + nursing),
 //    «N ضغطة» under each (English digits, 0 when never pressed), the buttons themselves unchanged and still clickable.
 //  * reception / nursing / general_manager: no request at all and nothing drawn.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const ROOT = path.join(__dirname, '..');
 const CARD = fs.readFileSync(path.join(ROOT, 'assets/js/reception/reception-card-top.js'), 'utf8');
 const UC = fs.readFileSync(path.join(ROOT, 'assets/js/usage-counts.js'), 'utf8');

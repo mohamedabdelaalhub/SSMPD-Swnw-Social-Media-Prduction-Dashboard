@@ -5,7 +5,7 @@
 // Rule 9: the button is clicked as reception, general manager and customer service (a board member with no money role), on a booked
 // card and a collected card + nursing (view only). Rule 10: ✕ closes it. Owner 2026-12-10: bottom «تعديل» (booked, 'book') / «طلب إصلاح» (visit) — both pressed. Rule 8: digits 0-9 only. Phone 390 + desktop 1280: nothing wider than the screen.
 // SHOTS=<folder> writes phone screenshots of the button and the window there.
-const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/booking-details-db.cjs');
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/booking-details-db.cjs');
 const ROOT=path.resolve(__dirname,'..'),SHOTS=process.env.SHOTS||'';
 const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),css=[...idx.matchAll(/href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]);
 const LAYERS=['latin-digits','reception/reception-error-report','today/today-operations','today/today-operations-consistency','today/today-operations-display','today/today-operations-unified','today/today-operations-finalize','today/today-operations-queue'];

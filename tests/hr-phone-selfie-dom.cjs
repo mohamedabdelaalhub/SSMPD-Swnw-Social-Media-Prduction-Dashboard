@@ -11,7 +11,7 @@
 //   - reception (not switched on, not HR): no card, no archive entry (the server refuses 'admin' / 'archive');
 //   English digits only. The RPC is proven on PostgreSQL by tests/hr-phone-selfie-sql.cjs and live by
 //   tests/hr-phone-selfie-live-rollback.sql; Chromium with a fake camera in tests/hr-phone-attendance-dom.cjs.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const ROOT = path.resolve(__dirname, '..'), SRC = fs.readFileSync(path.join(ROOT, 'assets/js/hr/hr-phone-attendance.js'), 'utf8');
 const tick = (w, n) => new Promise((r) => w.setTimeout(r, n || 0));
 async function until(w, f, what) { for (let i = 0; i < 200; i++) { if (f()) return; await tick(w, 5); } throw Error('timeout: ' + what); }

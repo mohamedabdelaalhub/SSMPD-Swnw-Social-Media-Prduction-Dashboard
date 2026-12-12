@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-17: «كل الداشبورد خلي الارقام انجليزي»): dates, times and numbers formatted with any Arabic locale come out with English digits,
 // screen text written with ١٢٣ is shown as 123 (also when added later), while inputs/textareas/editable text keep what the user typed.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<body><p id="a">الخطوة ١) و٢٣ يوم</p><input id="i" value="٠١٠٠"><textarea id="t">٤٥</textarea><div contenteditable="true" id="c">٦٧</div><button title="١ رسالة" id="b">x</button></body>', { url: 'https://t.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;
   w.eval(fs.readFileSync('assets/js/latin-digits.js', 'utf8'));

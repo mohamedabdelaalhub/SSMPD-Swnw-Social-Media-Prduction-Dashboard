@@ -4,7 +4,7 @@
 //     p_branch = Zamzam (only Zamzam's money), the branch name is shown; the dues window reopens for the picked branch; ✕ closes each window;
 //   - a branch-scoped accountant: a locked «حدائق الأهرام» badge, the statement asks for Sono only;
 //   - before the migration is live (4-arg RPC missing, PGRST202) the same 3-arg call as before.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002';
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });

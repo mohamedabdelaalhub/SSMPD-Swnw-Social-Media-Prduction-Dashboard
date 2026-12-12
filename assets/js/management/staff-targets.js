@@ -15,7 +15,7 @@
   function day(v) { return v ? String(v).slice(0, 10) : ''; }
   // percentages / money are isolated so RTL never reorders «5% / 7.5% / 10%» (owner screenshot 2026-12-04)
   function pct(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : '<bdi dir="ltr">' + num(v, 2) + '%</bdi>'; }
-  function money(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : num(v) + ' ج'; }
+  function money(v) { return v == null || v === '' || isNaN(Number(v)) ? '—' : window.SSMPDMoney.format(v, { max: 0, unit: 'ج' }); }
   // «إزاي بيتحسب» — owner 2026-12-04 «الرقم دا من الصافي مش من الريفنيو» / «بعد كل المصروفات» / overhead «علي الاقسام»
   var HOW = 'اللي دخل من شغل القسم − نصيب الأطباء والمنفّذين − نسبة المنصات والترشيحات − تكلفة المستلزمات − نصيب القسم من المصاريف العامة (مرتبات، إيجار، كهربا…). ' +
     'المصاريف العامة بتتوزع على الأقسام التلاتة على قد اللي دخل من كل قسم، ونصيب الموظف = صافي قسمه على قد اللي دخل من شغله هو. الخصم للمريض مش بيتخصم تاني لأن اللي دخل محسوب بعده.';

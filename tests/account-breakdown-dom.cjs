@@ -1,7 +1,7 @@
 // «الحساب الرئيسي + التفصيل» UI (20261125030000): chart «تفصيل» on 1115/2120/5111, wallet-kind propose/review, «أنهي محفظة؟»
 // injected into collection forms (required when method = wallet), kind stripped from every RPC payload and saved after a reception
 // collect, movements label «محفظة — فودافون كاش».
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<!doctype html><html dir="rtl"><body><div id="b"></div></body></html>', { runScripts: 'outside-only', url: 'https://example.test/' });

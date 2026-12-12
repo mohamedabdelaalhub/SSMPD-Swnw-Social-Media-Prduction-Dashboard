@@ -1,6 +1,6 @@
 // «مواعيد العيادات» time picker (owner 2026-11-23, Shrouk's Windows/Arabic Chrome screenshots): hour + minutes + صباحًا/مساءً selects
 // write HH:MM (24h) into the hidden data-daily-key input; validator names the empty side or the equal time.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<!doctype html><body><div id="r"></div></body>',{runScripts:'outside-only'}),w=dom.window;
 w.eval(fs.readFileSync('assets/js/today/daily-clinics.js','utf8'));const D=w.SSMPDDailyClinics;
 const root=w.document.getElementById('r');root.innerHTML='<select id="cf-content-kind"></select><select id="cf-brand"><option value="sono">sono</option></select><select id="ci-format"><option value="image_post">image</option></select><input id="cf-title"><input id="cf-specialty">'+D.html();D.wire(root);

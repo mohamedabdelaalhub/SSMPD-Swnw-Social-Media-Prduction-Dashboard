@@ -1,6 +1,6 @@
 // «رصيد الخزينة الرئيسية الآن» (20261122120000): tile with the live book balance, shift opening / in / out, custodian and last movement;
 // the main row's «يظهر بعد الجرد» becomes the book balance; collection rows keep the blind count; not configured / error → nothing shown.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=dom.window;let data;
 w.SSMPDDb={client:{rpc:async fn=>{assert.equal(fn,'clinic_finance_main_treasury_balance');return data instanceof Error?{error:data}:{data};}}};

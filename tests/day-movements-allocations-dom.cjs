@@ -4,7 +4,7 @@
 // (e.g. «78.52 من رصيد المريض + 1.48 نقدي»), and «الدفعات»: one line per amount with day + time, chip (this shift / another shift /
 // patient credit), method, receipt, whose shift (opened when) and who took it. No «اتحصّل في وردية تانية» row any more. Older data
 // without 'allocations' keeps the old rows. Names and numbers are invented.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 for(const f of ['swnw-print','finance/finance-shift-movements','finance/finance-day-movements'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));

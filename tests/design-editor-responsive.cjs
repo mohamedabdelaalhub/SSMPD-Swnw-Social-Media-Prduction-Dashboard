@@ -1,5 +1,5 @@
 const assert=require('assert/strict'),fs=require('fs'),path=require('path'),http=require('http');
-const {chromium}=require('playwright');
+const {chromium}=require('./helpers/page-playwright.cjs');
 const root=path.resolve(__dirname,'..');
 const html=`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/design-editor.css"></head><body style="min-height:2000px"><script>
 window.paintCount=0;window.saved=[];window.item={id:'responsive-test',brand:'sono',title:'العنوان',hook_text:'عنوان التصميم',content_format:'image_post',stage:'final_approval'};

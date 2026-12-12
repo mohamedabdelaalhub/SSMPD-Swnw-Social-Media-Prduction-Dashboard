@@ -10,7 +10,7 @@
 //   · exactly ONE visible «شرح النموذج», inside the top card (in its head when it has one); it opens the field guide;
 //   · ✕ closes the popup (rule 10);
 //   · docs/ui-references/tools/layout-check.cjs passes on the opened sheet.
-const fs = require('fs'), path = require('path'), os = require('os'), assert = require('node:assert/strict'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), os = require('os'), assert = require('node:assert/strict'), { execFileSync } = require('child_process'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 const SHOTS = process.env.ML_SHOTS || '';
 function rxModal(title, body, ok) { /* byte-for-byte the window reception-workspace.js modal() builds */

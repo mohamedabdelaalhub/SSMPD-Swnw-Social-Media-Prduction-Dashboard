@@ -7,7 +7,7 @@
 //   another super admin as maker (no owner exception): his own pending never get a checkbox.
 //   owner (exception on): his own rows are selectable; the confirm shows «اعتماد استثنائي — إنت اللي سجّلت العقود دي».
 //   reception: no checkbox, no «اختيار الكل», no action bar.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const SHOTS=process.env.DCV2_SHOTS||'';
 // every stylesheet index.html loads, in its order (what the live page really has)
 const CSS=[...fs.readFileSync('index.html','utf8').matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]).filter(f=>fs.existsSync(f));
