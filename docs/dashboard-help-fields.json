@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2473,
-    "labels": 1818,
-    "files": 221,
-    "groups": 1914
+    "definitions": 2475,
+    "labels": 1820,
+    "files": 222,
+    "groups": 1916
   },
   "fields": [
     {
@@ -24934,6 +24934,26 @@
       "tab": "production",
       "article": "today-review-inbox",
       "text_sha256": "bfcb6404768425368d1580a833aa84341e8b1e915880f9f702f4c50c7da6f8e9"
+    },
+    {
+      "file": "today-visit-edit.js",
+      "label": "مثلاً: اللي عمل الأشعة د. هبة مش د. كريم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-visit-edit",
+      "text_sha256": "3aead58d2b1343cdc9770587085c2552b7694cf7f102a39ff9cf969b09287920"
+    },
+    {
+      "file": "today-visit-edit.js",
+      "label": "سبب التعديل (مطلوب)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "reception-visit-edit",
+      "text_sha256": "c565c573a313c595a98b8e8233bb7ccfe811424b58a8a4985d0a44c97bdd8e75"
     },
     {
       "file": "training-evaluation.js",

@@ -26395,6 +26395,32 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: اللي عمل الأشعة د. هبة مش د. كريم",
+      "labels": [
+        "مثلاً: اللي عمل الأشعة د. هبة مش د. كريم"
+      ],
+      "text": "مثال للسبب بس — اكتب السبب الحقيقي للتعديل. الطلب مش بيتبعت من غير سبب.",
+      "article": "reception-visit-edit",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب التعديل (مطلوب)",
+      "labels": [
+        "سبب التعديل (مطلوب)"
+      ],
+      "text": "اكتب ليه الدكتور بيتغيّر (5 حروف على الأقل)، مثلاً «اللي عمل الأشعة د. هبة مش د. كريم». السبب بيوصل للمدير المالي مع الطلب وبيتسجل مع القرار.",
+      "article": "reception-visit-edit",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المسار",
       "labels": [
         "المسار"
@@ -27866,9 +27892,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2473,
-    "labels": 1818,
-    "files": 221,
-    "groups": 1914
+    "definitions": 2475,
+    "labels": 1820,
+    "files": 222,
+    "groups": 1916
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
