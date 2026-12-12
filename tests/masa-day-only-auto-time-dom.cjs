@@ -1,6 +1,6 @@
 // Owner 2026-11-23 «طبق حل الحجوزات»: «بلّغ المريض بالميعاد» list, «يوم الدكتور مليان» rows with free-time chips from
 // 'extras', capacity, «حجز إضافي فوق الجدول» / «ميعاد يدوي» payloads, «اتبلّغ المريض», today-ops Masa strip (mocked RPC).
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions" data-section-actions></div></div></body>',{runScripts:'outside-only'});

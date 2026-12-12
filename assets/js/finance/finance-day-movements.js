@@ -11,7 +11,7 @@ var SRC={unknown:'مباشر',whatsapp:'واتساب',messenger:'ماسنجر',f
 var KIND={staff:'خصم العاملين بالمركز',vezeeta:'فيزيتا',family:'كارت العيلة',syndicate:'نقابة / جهة',special:'خاص'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n(v){return Number(v||0);}
-function money(v){return n(v).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
+function money(v){return window.SSMPDMoney.format(n(v),{unit:'ج.م'});}
 function minus(v){return '<bdi dir="ltr">−'+n(v).toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi> ج.م';}
 function time(v){return v?new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'';}
 function methodLabel(m){return M[m]||m||'';}

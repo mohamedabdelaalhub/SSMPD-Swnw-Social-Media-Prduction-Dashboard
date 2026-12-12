@@ -5,7 +5,7 @@
 // 'cases' query and the 'file' checks (tests/assistant-refund-sql.cjs; the live dry-run uses the real one). 1280 + 390.
 //   two paid cases → pick list («استرداد» sends the invoice) → bullets (الحالة / المبلغ / امتى / مين / منين / السبب / الأتعاب على مين / اللي هيحصل /
 //   الاعتماد) → «سجّل» (nothing filed) → «ابعت للاعتماد» → one settlement by the member waiting for the financial manager.
-const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const BASE=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8'),MIGA=fs.readFileSync('supabase/migrations/20261208100000_assistant_cancel_reschedule.sql','utf8'),MIGB=fs.readFileSync('supabase/migrations/20261208110000_assistant_report_void.sql','utf8'),MIG=fs.readFileSync('supabase/migrations/20261208120000_assistant_refund.sql','utf8');
 const LOGIC=ts.transpileModule(fs.readFileSync('supabase/functions/reception-assistant/logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const SHOTS=process.env.RECEPTION_QA,tomorrow=cairoDay(new Date(Date.now()+86400000));

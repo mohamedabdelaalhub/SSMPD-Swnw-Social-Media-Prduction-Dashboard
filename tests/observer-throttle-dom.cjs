@@ -1,6 +1,6 @@
 // observer-throttle.js: page-wide MutationObservers get ONE coalesced delivery per animation frame (all records, in order); small-element observers are untouched;
 // takeRecords / disconnect / opt-out keep working. Real Chromium (real rAF).
-const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] }), p = await b.newPage();
   await p.setContent('<!doctype html><html><body><div id="app-root"><div id="small"></div></div></body></html>');

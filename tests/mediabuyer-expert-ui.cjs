@@ -5,7 +5,7 @@
 // to decide (canApproveMediaBuyer: general_manager, super_admin) — اعتماد / رفض / تعديل, the recommendation and escalation buttons and
 // the pairing code + copy package; asserts the same db calls go out (no new RPC).
 // SHOT=<dir> also saves screenshots (calm-mediabuyer-built-*.png).
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert', 'mediabuyer-expert'];
 
 async function open(browser, width, role, dpr) {

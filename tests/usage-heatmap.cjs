@@ -1,5 +1,5 @@
 // Usage heatmap: per-role daily counters (no user id) + tracker privacy rules.
-const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 (async()=>{
  const db=new PGlite();
  await db.exec(`create schema auth;create function auth.uid() returns uuid language sql as $$select nullif(current_setting('t.uid',true),'')::uuid$$;

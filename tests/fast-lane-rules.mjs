@@ -41,7 +41,7 @@ assert.deepEqual(untestedJs(['assets/js/approvals-banner.js'], rd), ['assets/js/
 assert.deepEqual(untestedJs(['assets/js/approvals-banner.js', 'tests/other.cjs'], rd), ['assets/js/approvals-banner.js']);
 assert.deepEqual(untestedJs(['assets/js/dashboard-help-data.js', 'assets/css/x.css'], rd), [], 'help text and CSS do not need a new test');
 // Size by expected time, not by count (2026-12-07): every related test still runs; only the cap changed.
-const pw = "require('playwright')", dom = "require('jsdom')";
+const pw = "require('./helpers/page-playwright.cjs')", dom = "require('jsdom')";
 assert.equal(estimateSeconds([pw, pw, dom, dom]), (6 + 6 + 1 + 1) / 4);
 assert.ok(estimateSeconds(Array(56).fill(dom)) <= MAX_TEST_SECONDS, 'many quick jsdom tests stay in the fast lane');
 assert.ok(estimateSeconds(Array(100).fill(pw)) > MAX_TEST_SECONDS, 'a change that needs 100 browser tests is too broad');

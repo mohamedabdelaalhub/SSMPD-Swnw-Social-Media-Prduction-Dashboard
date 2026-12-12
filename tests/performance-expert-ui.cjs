@@ -3,7 +3,7 @@
 // Real render-performance.js + ops-panels.js + every page stylesheet, mocked Supabase, as every role that can open the tab
 // (roles.js: page_manager, approver, general_manager, super_admin) at 1440 and 390. Presses every button (rule 9), opens and closes every
 // sheet/panel with ✕ (rule 10), types in the post search with Arabic letter variants (rule 12), and checks the same reads/RPCs go out.
-const assert = require('node:assert/strict'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const { openPerformance } = require('./helpers/performance-harness.cjs');
 const COLUMNS = 'job_id,brand,content_id,published_at,fb_reach,fb_clicks,fb_reactions,fb_comments,fb_shares,ig_reach,ig_likes,ig_comments,ig_saves,ig_shares,item:content_items(title,content_format)';
 const pctOf = s => parseFloat(String(s).replace('%', ''));

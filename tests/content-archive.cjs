@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const root=__dirname+'/../',read=p=>fs.readFileSync(root+p,'utf8');
 (async()=>{
  const w=new JSDOM('<main id="r"></main>',{runScripts:'outside-only',url:'https://example.test/'}).window;

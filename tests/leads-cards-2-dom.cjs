@@ -1,6 +1,6 @@
 // Leads batch 2 (help 382): «الحجوزات الفعلية / أرشيف الليدز / تحويلات الأطباء / عملاء ناقصين بيانات / رفع ملف إكسيل» + the module tab bar as cards. The REAL render-leads.js + accounts-cards.js in jsdom, as reception, customer_service (+ archive grant) and general_manager.
 // Same phones as the original tables (nothing added), tab visibility per role unchanged, «فتح» / «استكمال بيانات» still reach their handlers, and the bulk upload runs against a STUB (no live write).
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const tick=(n=40)=>new Promise(r=>setTimeout(r,n));
 const L=[{id:'l1',customer_name:'منى أحمد',phone_raw:'01012345678',source:'whatsapp',current_status:'booked',booking_reference:'BK-1',booking_date:'2026-11-28',booked_by:'e1',received_by:'e1',created_at:new Date().toISOString()},{id:'l2',customer_name:'كريم سامي',phone_raw:'01123456789',source:'doctor_referral',current_status:'in_progress',created_at:new Date().toISOString()},{id:'l3',customer_name:'—',phone_raw:'01234567890',source:'whatsapp',current_status:'missing_data',created_at:new Date().toISOString()}];
 async function boot(role,extra){const dom=new JSDOM('<main id="c"></main>',{url:'https://x.test/',runScripts:'outside-only'}),w=dom.window,errors=[],calls=[],writes=[];

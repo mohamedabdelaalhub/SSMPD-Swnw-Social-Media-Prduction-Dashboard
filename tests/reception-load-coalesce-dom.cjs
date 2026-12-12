@@ -4,7 +4,7 @@
 //   - 5 load() requests while one snapshot is running → exactly ONE more snapshot after it (2 in total, not 6);
 //   - the overtaken (first) result is never drawn; the follow-up's fresh data is; a lone request behaves as before (no follow-up);
 //   - a failed snapshot still shows the error box with «إعادة المحاولة», and that real button loads again.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict'), { webcrypto } = require('crypto');
 (async () => {
   const d = new JSDOM('<main id="root"></main>', { url: 'https://r.test/', runScripts: 'outside-only', pretendToBeVisual: true }), w = d.window, errors = [];
   Object.defineProperty(w, 'crypto', { value: webcrypto }); w.addEventListener('error', e => errors.push(e.message));

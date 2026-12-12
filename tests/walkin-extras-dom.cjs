@@ -3,7 +3,7 @@
 // «حضور بدون ميعاد» the «+ إضافة خدمة» rows are accepted with no time; «حفظ» sends walk_in, then «سجّل حضوره دلوقتي؟» (✕ / «بعدين» /
 // «تسجيل حضور»); «تسجيل حضور» opens the normal arrival window; after the arrival every extra is sent as order_add on the SAME visit;
 // a refused line is shown with its reason and the rest go on; «بعدين» keeps them until «تسجيل حضور» from the card. Sample data.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{const d=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
 w.SSMPDAuth={currentAdmin:{id:'mazen',role:'reception'}};w.SSMPDRoles={canSeeTab:()=>true,rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:(a,l)=>l.indexOf('reception')>=0};
 const T=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());

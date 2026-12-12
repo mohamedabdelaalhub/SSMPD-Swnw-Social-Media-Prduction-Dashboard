@@ -1,6 +1,6 @@
 /* اختبار شاشة «العائد على الصرف» بـjsdom (Supabase مموّه): حالة فاضية، أرقام وألوان الهدف، فلتر الصفحة، وغياب الدالة على السيرفر.
    تشغيل: node tests/ads-roi-dom.cjs */
-const { JSDOM } = require("jsdom");
+const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "assets/js/content/render-adsroi.js"), "utf8");
 let failed = 0;

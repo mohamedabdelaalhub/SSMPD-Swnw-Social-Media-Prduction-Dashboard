@@ -4,7 +4,7 @@
 // LIVE workspace, real server functions for the case («تفاصيل الحالة» = clinic_reception_snapshot + clinic_reception_appointment_details).
 // Stand-in: public.clinic_reception_doctor_payout (finance, not in this harness) returns a real unpaid reception invoice as its held case,
 // with the shape of 20261207750000 (tests/doctor-held-cases-sql.cjs runs the real migration). 1280 + 390.
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390]){
  let inv=null,fin='63000000-0000-4000-8000-000000000001';
@@ -37,27 +37,27 @@ const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'�
  await page.evaluate(([w,p,d])=>window.SSMPDDoctorPayout.open(w,p,d),[h.w,h.provider,h.today]);
  // «ليه اللي هيتصرف النهارده 1,540؟»: the explanation, then each number opens its cases with a full sentence (owner 2026-12-07 rule)
  const why=page.locator('[data-dp-why]');await why.waitFor();const wt=await why.innerText();
- for(const want of ['ليه اللي هيتصرف النهارده 1,540 ج؟','كل أتعاب الدكتور اللي لسه ما اتصرفتش 2,040 ج (بعد ما اتخصم منها 500 ج)','ناقص المحجوز 500 ج','يفضل 1,540 ج',
-   'محجوز لحد ما المرضى يدفعوا 200 ج — شوف الحالات (1)','مخصوم: فلوس اتصرفت قبل كده على حالة اتلغت 500 ج — شوف الحالات (1)','مستحق بس مش داخل النهارده 460 ج — شوف الحالات (2)'])assert(wt.includes(want),'why shows '+want+'\n'+wt);
+ for(const want of ['ليه اللي هيتصرف النهارده 1,540 ج.م؟','كل أتعاب الدكتور اللي لسه ما اتصرفتش 2,040 ج.م (بعد ما اتخصم منها 500 ج.م)','ناقص المحجوز 500 ج.م','يفضل 1,540 ج.م',
+   'محجوز لحد ما المرضى يدفعوا 200 ج.م — شوف الحالات (1)','مخصوم: فلوس اتصرفت قبل كده على حالة اتلغت 500 ج.م — شوف الحالات (1)','مستحق بس مش داخل النهارده 460 ج.م — شوف الحالات (2)'])assert(wt.includes(want),'why shows '+want+'\n'+wt);
  const colors=await page.evaluate(()=>['held','over','nt'].map(k=>getComputedStyle(document.querySelector('[data-dp-list="'+k+'"]')).backgroundColor));
  assert.equal(new Set(colors).size,3,'held / deducted / not today in different colours '+colors);
  const openK=async k=>{await why.locator('[data-dp-list="'+k+'"]').click();const b=page.locator('[data-dp-list-box="'+k+'"]');await b.waitFor();return b;};
  let box2=await openK('over');let lt=await box2.innerText();
- assert(lt.includes('كشف 1 ديسمبر (RX-189) — الدكتور أخد أتعابه 500 ج يوم 1 ديسمبر، وبعدين الحالة اتلغت يوم 2 ديسمبر لأن الخدمة اتسجلت بالغلط (كان رسم مخ مش كشف) — فالـ500 ج دي بتتخصم من مستحقاته الجديدة.'),lt);
+ assert(lt.includes('كشف 1 ديسمبر (RX-189) — الدكتور أخد أتعابه 500 ج.م يوم 1 ديسمبر، وبعدين الحالة اتلغت يوم 2 ديسمبر لأن الخدمة اتسجلت بالغلط (كان رسم مخ مش كشف) — فالـ500 ج.م دي بتتخصم من مستحقاته الجديدة.'),lt);
  assert(!/محجوز/.test(lt),'deducted is never called held');
  await box2.locator('[data-case-open]').click();await page.locator('.rx-sp-backdrop').waitFor();await page.locator('.rx-sp-backdrop [data-sp-x]').click();await page.waitForFunction(()=>!document.querySelector('.rx-sp-backdrop'));
  box2=await openK('nt');lt=await box2.innerText();
- assert(lt.includes('كشف 7 ديسمبر (RX-338) — مستحق 350 ج، بس مش هيتصرف النهارده لأن الـ500 ج المخصومة اتشالت من فلوس الدكتور — هيتصرف في الصرف الجاي.'),lt);
- assert(lt.includes('كشف 7 ديسمبر (RX-339) — مستحق 500 ج، داخل منه النهارده 390 ج بس، والباقي 110 ج مش هيتصرف النهارده لأن'),lt);
+ assert(lt.includes('كشف 7 ديسمبر (RX-338) — مستحق 350 ج.م، بس مش هيتصرف النهارده لأن الـ500 ج.م المخصومة اتشالت من فلوس الدكتور — هيتصرف في الصرف الجاي.'),lt);
+ assert(lt.includes('كشف 7 ديسمبر (RX-339) — مستحق 500 ج.م، داخل منه النهارده 390 ج.م بس، والباقي 110 ج.م مش هيتصرف النهارده لأن'),lt);
  if(SHOTS)await page.screenshot({path:SHOTS+'/why-'+width+'.png'});
  await box2.locator('[data-dp-list-x]').click();await page.waitForFunction(()=>!document.querySelector('[data-dp-list-box]'));
  // the big payable number opens «التفاصيل»
  await page.locator('[data-dp-payable]').click();assert(await page.evaluate(()=>document.querySelector('.dp-details').open),'payable opens the cases');
  const btn=page.locator('[data-dp-held]');await btn.waitFor();
- assert.match(await btn.innerText(),/200 ج — شوف الحالات \(1\)/);
+ assert.match(await btn.innerText(),/200 ج.م — شوف الحالات \(1\)/);
  await btn.click();const list=page.locator('[data-dp-list-box="held"]');await list.waitFor();
  const t=await list.innerText();
- for(const want of ['المحجوز — مستني المرضى يدفعوا','مريض تجربة — DEMO-001','(RX-256) — المريض لسه ما دفعش '+Number(inv.amount).toLocaleString('en-US')+' ج — أتعاب الدكتور 200 ج هتتصرف أول ما المريض يدفع.','تفاصيل الحالة'])assert(t.includes(want),'shows '+want+'\n'+t);
+ for(const want of ['المحجوز — مستني المرضى يدفعوا','مريض تجربة — DEMO-001','(RX-256) — المريض لسه ما دفعش '+Number(inv.amount).toLocaleString('en-US')+' ج.م — أتعاب الدكتور 200 ج.م هتتصرف أول ما المريض يدفع.','تفاصيل الحالة'])assert(t.includes(want),'shows '+want+'\n'+t);
  if(SHOTS)await page.screenshot({path:SHOTS+'/held-cases-'+width+'.png'});
  assert(await page.evaluate(()=>{const m=document.querySelector('.dp-modal');return m.scrollWidth<=m.clientWidth+1;}),'no sideways scroll in the window '+width);
  // «تفاصيل الحالة» → the real case

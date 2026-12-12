@@ -4,7 +4,7 @@
 //   - the move form lists only the other branches, has ✕ and «إلغاء» (both close it), needs a reason, and sends
 //     hr_set_employee_branch(p_person, p_branch, p_reason) then reloads the card (new name + the log);
 //   - a server refusal shows in the form and keeps it open; a refused read hides the card; a file without «تعديل الملف» gets no card.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const SRC = fs.readFileSync('assets/js/hr/hr-employee-branch.js', 'utf8');
 const SONO = 's-1', ZM = 'z-2', P = 'p-9';
 (async () => {

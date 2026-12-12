@@ -3,7 +3,7 @@
 // «حركات اليوم» summary after a desk payout is reduced post-approval (finance source doctor_payment_reduce, 2026-12-05: a 300 payout
 // became 200 and 100 went back to the shift). The movement row still carries the original −300, so the tile used to show
 // «للأطباء 500 · مصروفات وغيرها 100» and a drawer 100 short. The row now takes the payout's current amount (matched by reference).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const d=new JSDOM('<main></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window;
 for(const f of ['swnw-print','finance/finance-shift-movements','finance/finance-day-movements'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 const H=w.SSMPDShiftMovements.dayHelpers;assert(H&&H.build,'helpers exported');

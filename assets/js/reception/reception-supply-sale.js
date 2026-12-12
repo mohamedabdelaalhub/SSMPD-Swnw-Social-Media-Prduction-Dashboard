@@ -10,7 +10,7 @@
 (function(w,d){'use strict';
 if(w.SSMPDSupplySale)return;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){if(w.SSMPDMoneyHidden&&!(Number(n)>0||Number(n)<0))return '—';return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n,{hideZero:true});}
 function qty(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function when(t){if(!t)return '';try{return new Date(t).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return String(t);}}
 function uuid(){return w.crypto&&w.crypto.randomUUID?w.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
@@ -61,7 +61,7 @@ function open(c,o){o=o||{};c=c||latest;
  function linesHtml(){var l=loc()||((st.ctx.locations||[])[0]||{}).id;
   return st.lines.map(function(x,i){var it=item(x.item_id),price=it?Number(it.sale_price):0,a=it?avail(it,l):null;
    return '<tr data-ss-line="'+i+'"><td><select data-ss-item required aria-label="الصنف"><option value="">اختار الصنف</option>'+(st.ctx.items||[]).map(function(t){var n=avail(t,l);
-     return '<option value="'+esc(t.id)+'"'+(t.id===x.item_id?' selected':'')+(n>0||t.id===x.item_id?'':' disabled')+'>'+esc(t.name)+' — '+money(t.sale_price)+' ج'+(n>0?'':' (مش موجود في المخزن ده)')+'</option>';}).join('')+'</select></td>'+
+     return '<option value="'+esc(t.id)+'"'+(t.id===x.item_id?' selected':'')+(n>0||t.id===x.item_id?'':' disabled')+'>'+esc(t.name)+' — '+money(t.sale_price)+' ج.م'+(n>0?'':' (مش موجود في المخزن ده)')+'</option>';}).join('')+'</select></td>'+
     '<td><input type="number" data-ss-qty min="0.001" step="0.001" inputmode="decimal" required value="'+esc(x.quantity)+'" aria-label="الكمية"></td>'+
     '<td dir="ltr">'+(it?money(price):'—')+'</td><td dir="ltr" data-ss-amount>'+(it?money(Math.round(Number(x.quantity||0)*price*100)/100):'—')+'</td>'+
     '<td dir="ltr"'+(it&&Number(x.quantity)>a?' class="ss-bad"':'')+'>'+(it?qty(a):'—')+'</td>'+
@@ -72,7 +72,7 @@ function open(c,o){o=o||{};c=c||latest;
    '<label>المخزن اللي هيتصرف منه<select data-ss-loc required>'+locs.map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===keepLoc?' selected':'')+'>'+esc(l.name)+'</option>';}).join('')+'</select></label>'+
    '<table class="ss-lines"><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>المتاح</th><th></th></tr></thead><tbody data-ss-lines>'+linesHtml()+'</tbody></table>'+
    '<div><button type="button" class="btn" data-ss-add>+ صنف تاني</button></div>'+
-   '<p class="ss-total" data-ss-total>الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج</p>'+
+   '<p class="ss-total" data-ss-total>الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م</p>'+
    '<p class="ss-note">بتتعمل فاتورة لوحدها على ملف المريض (من غير دكتور ولا خدمة) وتتحصّل من «تحصيل» العادي.</p>'+
    '<label>ملاحظة (اختياري)<input data-ss-note maxlength="300" value="'+esc(note)+'"></label>'+
    '<label class="ss-check"><input type="checkbox" data-ss-ok required'+(ok?' checked':'')+'> المريض وافق على السعر</label>'+
@@ -91,12 +91,12 @@ function open(c,o){o=o||{};c=c||latest;
   wireLines();}
  function paintHits(){var box=root.querySelector('[data-ss-hits]');if(!box)return;box.innerHTML=st.hits.map(function(p){return '<button type="button" class="btn" data-ss-pick="'+esc(p.id)+'">'+esc(p.name)+' — ملف <bdi dir="ltr">'+esc(p.file_no)+'</bdi>'+(p.phone?' · <bdi dir="ltr">'+esc(p.phone)+'</bdi>':'')+'</button>';}).join('');wireHits();}
  function wireHits(){root.querySelectorAll('[data-ss-pick]').forEach(function(b){b.onclick=function(){st.patient=st.hits.find(function(p){return p.id===b.dataset.ssPick;})||null;say('');draw();};});}
- function paintLines(){var tb=root.querySelector('[data-ss-lines]');tb.innerHTML=linesHtml();root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج';wireLines();}
+ function paintLines(){var tb=root.querySelector('[data-ss-lines]');tb.innerHTML=linesHtml();root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م';wireLines();}
  function wireLines(){root.querySelectorAll('[data-ss-line]').forEach(function(tr){var i=Number(tr.dataset.ssLine);
   tr.querySelector('[data-ss-item]').onchange=function(e){st.lines[i].item_id=e.target.value;paintLines();};
   tr.querySelector('[data-ss-qty]').oninput=function(e){st.lines[i].quantity=e.target.value;var it=item(st.lines[i].item_id);
    tr.querySelector('[data-ss-amount]').textContent=it?money(Math.round(Number(e.target.value||0)*Number(it.sale_price)*100)/100):'—';
-   root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج';};
+   root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م';};
   var dr=tr.querySelector('[data-ss-drop]');if(dr)dr.onclick=function(){st.lines.splice(i,1);paintLines();};});}
  function save(values,key){
   if(!st.ctx)return Promise.reject(new Error('استنى لحد ما الشباك يحمّل'));
@@ -115,8 +115,8 @@ function open(c,o){o=o||{};c=c||latest;
 /* after the sale: the invoice and «حصّل دلوقتي» */
 function result(c,sale){
  var canCollect=can();
- var m=c.modal('اتباع ✓','<div class="ss-sale" data-ss-result><p class="ss-ok">اتعملت فاتورة مستلزمات رقم <bdi dir="ltr">'+esc(sale.invoice_no)+'</bdi> على ملف '+esc(sale.patient)+' بـ <bdi dir="ltr">'+money(sale.amount)+'</bdi> ج.</p>'+
-  '<ul>'+(sale.lines||[]).map(function(x){return '<li>'+esc(x.item)+' × <bdi dir="ltr">'+qty(x.quantity)+'</bdi> = <bdi dir="ltr">'+money(x.amount)+'</bdi> ج</li>';}).join('')+'</ul>'+
+ var m=c.modal('اتباع ✓','<div class="ss-sale" data-ss-result><p class="ss-ok">اتعملت فاتورة مستلزمات رقم <bdi dir="ltr">'+esc(sale.invoice_no)+'</bdi> على ملف '+esc(sale.patient)+' بـ <bdi dir="ltr">'+money(sale.amount)+'</bdi> ج.م.</p>'+
+  '<ul>'+(sale.lines||[]).map(function(x){return '<li>'+esc(x.item)+' × <bdi dir="ltr">'+qty(x.quantity)+'</bdi> = <bdi dir="ltr">'+money(x.amount)+'</bdi> ج.م</li>';}).join('')+'</ul>'+
   '<p class="ss-note">لسه متحصّلتش. ممكن تحصّلها دلوقتي أو بعدين من «تحصيل».</p></div>',
   function(){return Promise.resolve(true);},function(){return collect(c,sale);},{ok:canCollect?'حصّل دلوقتي':'تمام',cancel:'إغلاق'});
  if(m)m.querySelector('[data-rx-cancel]').addEventListener('click',function(){if(c.load)c.load();});
@@ -142,16 +142,16 @@ function sales(c,o){o=o||{};c=c||latest;
   if(!st.rows.length){root.innerHTML='<p data-ss-none>مفيش بيع مستلزمات '+(o.patient_id?'على المريض ده':'النهارده')+'.</p>';return;}
   root.innerHTML=st.rows.map(function(s){var due=Number(s.due);
    return '<section class="ss-sale-row" data-ss-sale="'+esc(s.id)+'"><div><strong>'+esc(s.patient)+'</strong> — ملف <bdi dir="ltr">'+esc(s.file_no)+'</bdi> · فاتورة <bdi dir="ltr">'+esc(s.invoice_no)+'</bdi> · '+esc(when(s.created_at))+' · '+esc(s.by||'')+'</div>'+
-    '<div>الفاتورة <bdi dir="ltr">'+money(s.amount)+'</bdi> ج — الباقي عليها <bdi dir="ltr">'+money(due)+'</bdi> ج · '+esc(s.location||'')+'</div>'+
+    '<div>الفاتورة <bdi dir="ltr">'+money(s.amount)+'</bdi> ج.م — الباقي عليها <bdi dir="ltr">'+money(due)+'</bdi> ج.م · '+esc(s.location||'')+'</div>'+
     (s.lines||[]).map(function(x){var can2=left(x)>0&&due>0;
-     return '<div data-ss-line-row="'+esc(x.id)+'">'+esc(x.item)+' × <bdi dir="ltr">'+qty(x.quantity)+'</bdi> = <bdi dir="ltr">'+money(x.amount)+'</bdi> ج'+
+     return '<div data-ss-line-row="'+esc(x.id)+'">'+esc(x.item)+' × <bdi dir="ltr">'+qty(x.quantity)+'</bdi> = <bdi dir="ltr">'+money(x.amount)+'</bdi> ج.م'+
       (Number(x.returned_qty)>0?' <span class="ss-note">(اترجع <bdi dir="ltr">'+qty(x.returned_qty)+'</bdi>)</span>':'')+
       (can2?' <button type="button" class="btn" data-ss-return="'+esc(x.id)+'">إرجاع</button>':'')+
       (st.open===x.id?retForm(x,due):'')+'</div>';}).join('')+
     (due<=0?'<p class="ss-note">الفاتورة اتدفعت — المرتجع بعد الدفع من «إشعار دائن / استرداد» في الحسابات.</p>':'')+'</section>';}).join('');
   wire();}
  function retForm(x,due){return '<div class="ss-ret" data-ss-ret-form><label>الكمية اللي هترجع (لحد <bdi dir="ltr">'+qty(left(x))+'</bdi>)<input type="number" data-ss-ret-qty min="0.001" step="0.001" max="'+esc(left(x))+'" value="'+esc(left(x))+'"></label>'+
-  '<label>السبب<input data-ss-ret-reason maxlength="300" placeholder="ليه اترجع؟"></label><p class="ss-note">بيرجع للمخزن نفسه وبيتخصم من الفاتورة — للجزء اللي لسه متدفعش بس (<bdi dir="ltr">'+money(due)+'</bdi> ج).</p>'+
+  '<label>السبب<input data-ss-ret-reason maxlength="300" placeholder="ليه اترجع؟"></label><p class="ss-note">بيرجع للمخزن نفسه وبيتخصم من الفاتورة — للجزء اللي لسه متدفعش بس (<bdi dir="ltr">'+money(due)+'</bdi> ج.م).</p>'+
   '<div><button type="button" class="btn btn-primary" data-ss-ret-go>رجّع وخصم من الفاتورة</button> <button type="button" class="btn" data-ss-ret-close>رجوع</button></div></div>';}
  function wire(){
   root.querySelectorAll('[data-ss-return]').forEach(function(b){b.onclick=function(){st.open=b.dataset.ssReturn;say('');draw();var r=root.querySelector('[data-ss-ret-reason]');if(r)r.focus();};});
@@ -160,7 +160,7 @@ function sales(c,o){o=o||{};c=c||latest;
    var qn=root.querySelector('[data-ss-ret-qty]').value,reason=root.querySelector('[data-ss-ret-reason]').value.trim();
    if(!(Number(qn)>0))return say('اكتب الكمية',true);if(reason.length<3)return say('اكتب سبب المرتجع',true);
    st.busy=true;go.disabled=true;rpc('return',c.workspace,{token:uuid(),line_id:st.open,quantity:String(qn),reason:reason}).then(function(r){
-    st.open=null;say('اترجع — الفاتورة بقت '+money(r&&r.amount)+' ج');return load();}).catch(function(e){say(msg(e),true);}).then(function(){st.busy=false;if(go.isConnected)go.disabled=false;});};}
+    st.open=null;say('اترجع — الفاتورة بقت '+money(r&&r.amount)+' ج.م');return load();}).catch(function(e){say(msg(e),true);}).then(function(){st.busy=false;if(go.isConnected)go.disabled=false;});};}
  load();return m;}
 
 w.SSMPDSupplySale={can:can,open:open,sales:sales};

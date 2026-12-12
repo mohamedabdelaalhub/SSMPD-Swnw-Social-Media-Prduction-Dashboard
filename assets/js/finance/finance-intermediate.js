@@ -15,7 +15,7 @@ var ST={pending:['مستني اعتماد','warn'],approved:['اتعتمد','ok'
 var WA={sent:['اتبعت على الواتساب','ok'],queued:['في الطابور — لسه ما اتبعتش','warn'],leased:['الوكيل بيبعته دلوقتي','warn'],failed:['ما اتبعتش','bad'],window_closed:['ما اتبعتش — محتاج قالب معتمد','bad'],unknown:['حالة الواتساب مش معروفة','warn']};
 var state={data:null,cache:null};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function dt(iso){try{return new Date(iso).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function uuid(){return (w.crypto&&w.crypto.randomUUID)?w.crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return (c^Math.random()*16>>c/4).toString(16);});}

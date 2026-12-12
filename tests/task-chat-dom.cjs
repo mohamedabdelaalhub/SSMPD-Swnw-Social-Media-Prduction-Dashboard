@@ -5,7 +5,7 @@
 // Shift+Enter is a new line, picked/pasted/dropped files are chips with ✕ under the SAME limits (type, 10 files, 10 MB), the big upload card is gone from
 // this form only, paste + drag&drop still work on the whole screen, only the writing box lights while dragging.
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), http = require('http');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const html = manage => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/tasks.css"><link rel="stylesheet" href="/assets/css/dashboard-theme.css"><link rel="stylesheet" href="/assets/css/file-drop-paste.css"></head><body><div id="r"></div>
 <script>

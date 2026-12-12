@@ -2,7 +2,7 @@
 // RECEPTION user, LIVE workspace. «تعديل الحجز» → «تحويل من دكتور» → the «الطبيب المحوِّل» box moves under the source buttons, «مفيش»
 // hidden, «من جوه المركز» preselected; save without a doctor → refused; the booking doctor himself → saved (self-referral allowed, no commission)
 // (source doctor_referral + referrer internal); «من بره المركز» name → saved; another source puts the box back (optional); ✕ closes.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in']);

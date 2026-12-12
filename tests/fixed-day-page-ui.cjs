@@ -9,7 +9,7 @@
 const path = require('path'), assert = require('node:assert/strict'), { execFileSync } = require('child_process');
 if (process.env.FIXED_DAY_PAGE_CHILD) {
   const day = require('./helpers/fixed-day.cjs');
-  const { chromium } = require('playwright');
+  const { chromium } = require('./helpers/page-playwright.cjs');
   (async () => {
     const browser = await chromium.launch({ args: ['--no-sandbox'] });
     try {

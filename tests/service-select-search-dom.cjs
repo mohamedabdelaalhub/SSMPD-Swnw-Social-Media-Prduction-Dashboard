@@ -1,7 +1,7 @@
 // Searchable service lists (owner 2026-11-23): the «طلب خدمة أثناء الزيارة» list (and every other service <select>) gets a search box;
 // name / code / department / Arabic letter variants; one match chosen by itself; the form still submits the chosen service; the
 // booking form's own combobox is untouched. Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'}),w=dom.window,d=w.document,tick=()=>new Promise(r=>setTimeout(r,20));
 w.eval(fs.readFileSync('assets/js/reception/service-select-search.js','utf8'));
 (async()=>{

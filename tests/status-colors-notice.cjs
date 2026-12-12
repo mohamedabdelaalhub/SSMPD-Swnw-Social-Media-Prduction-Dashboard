@@ -1,7 +1,7 @@
 // Owner 2026-11-30 (two reports, personal home on a phone): (1) WORK-status colours use the approved palette — on time/done = #00B0BD (--c-positive, «وحد الدرجة دي»), late/waiting = #F15A22,
 // stopped/overdue = #D0402A — instead of the attendance palette (#00B0BD / #FF8800 / #FF0000, which stays for attendance only); (2) the «وصلت تحديثات …» notice
 // (both versions) sits above the floating shelf: the shelf hides while it shows and the notice buttons are really clickable (not covered by the round buttons).
-const { chromium } = require('playwright'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
+const { chromium } = require('./helpers/page-playwright.cjs'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
 const css = f => fs.readFileSync('assets/css/' + f, 'utf8'), js = f => path.resolve('assets/js/' + f);
 const rgb = h => { const n = parseInt(h.slice(1), 16); return 'rgb(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ')'; };
 (async () => {

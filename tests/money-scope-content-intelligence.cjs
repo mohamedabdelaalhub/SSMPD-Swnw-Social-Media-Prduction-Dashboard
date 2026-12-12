@@ -6,7 +6,7 @@
 //      no money.
 // The ranking (order of the ads and patterns, their grade ⭐/🟢/🟡/🔴, confidence) must be identical; the page manager's brief must
 // carry no amount (Spend / Cost/Message / CPL / CPC / CPM read «—»).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const ADS = [
   ['a1', 'هايفو - شد الوش', 'سؤال', 'قبل/بعد', 'صورة', 'رسالة', 2400, 120, 20],
   ['a2', 'هايفو - العرض', 'رقم', 'عرض سعر', 'فيديو', 'رسالة', 900, 30, 30],

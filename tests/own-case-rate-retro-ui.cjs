@@ -6,7 +6,7 @@
 //   financial manager (review): the same button opens the pending request with its cases; «اعتماد» sends 'review' {id, approve, note}.
 //   accountant again on a pending request of her own → no review window (a message only).
 //   a contract that already has an own-case rate / a fixed contract → no button.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const CSS=[...fs.readFileSync('index.html','utf8').matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]).filter(f=>fs.existsSync(f));
 const today='2026-12-10';
 const mk=(i,key,name,o)=>Object.assign({id:'c'+i,doctor_key:key,doctor_name:name,service_scope:'S'+i,valid_from:'2026-11-09',valid_to:'2027-12-31',rate:60,fee_kind:'percent',base_scope:'service',deduction:'none',basis:'performed',status:'active',reference:'R-'+key,created_by:'maker',created_at:'2026-11-01T10:00:00Z'},o||{});

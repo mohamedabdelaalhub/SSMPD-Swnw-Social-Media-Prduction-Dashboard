@@ -7,7 +7,7 @@
 //   its bullets + «سجّل»; «اسأل المساعد» is not asked (no model, no «مالقيتش … افتح طلب»).
 //   «عايز أروح للخزنة» → «ودّيني هناك ←» (no model call) → the screen opens. «إزاي أحجز؟» stays an explanation.
 //   A reception member WITHOUT booking rights: «احجز …» stays an explanation, never «افتح طلب».  1280 + 390, shots.
-const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const BASE=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8'),MIGA=fs.readFileSync('supabase/migrations/20261208100000_assistant_cancel_reschedule.sql','utf8');
 const LOGIC=ts.transpileModule(fs.readFileSync('supabase/functions/reception-assistant/logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const SHOTS=process.env.RECEPTION_QA,tomorrow=cairoDay(new Date(Date.now()+86400000));

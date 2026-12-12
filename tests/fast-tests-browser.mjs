@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { USES_BROWSER, browserTests, fastTests } from '../scripts/run-fast-tests.mjs';
 
 const PW = 'play' + 'wright';   // split so this file itself is not taken for a browser test
-for (const yes of [`const {chromium}=require('${PW}')`, `const { chromium } = require( "${PW}" );`, `import { chromium } from '${PW}';`, `await import('${PW}')`])
+for (const yes of [`const {chromium}=require('${PW}')`, `const { chromium } = require( "${PW}" );`, `import { chromium } from '${PW}';`, `await import('${PW}')`, `const { chromium } = require('./helpers/page-${PW}.cjs');`, `const { chromium } = require('../tests/helpers/page-${PW}.cjs');`])
   assert.match(yes, USES_BROWSER, 'detects: ' + yes);
 for (const no of ["// the shards install Playwright's Chromium", "npx playwright install --with-deps chromium", "require('playwright-core-ish')"])
   assert.doesNotMatch(no, USES_BROWSER, 'not a browser test: ' + no);

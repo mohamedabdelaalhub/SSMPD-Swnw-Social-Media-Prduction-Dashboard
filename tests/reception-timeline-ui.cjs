@@ -1,6 +1,6 @@
 // Reception appointments timeline (owner 2026-11-15): small date + «النهارده», Sat→Fri week strip with dots, vertical
 // timeline, current appointment highlighted, summary, search / doctor / status filters, day switch, «حجز موعد» in the header (no floating +), tools in ⋯, count chips, empty hours collapsed, «الآن» line, neutral card.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=(t)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{for(const width of [1280,390,360]){
  const {db,rpc}=await boot(['booking_confirm_duration']);

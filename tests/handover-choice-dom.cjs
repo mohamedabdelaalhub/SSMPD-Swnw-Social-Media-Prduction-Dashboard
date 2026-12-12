@@ -2,7 +2,7 @@
 // Each option is enabled only when its target has an open shift (else disabled + the reason). Both reuse the existing paths:
 // main → clinic_finance_treasury_command (transfer_request / end_shift), colleague → clinic_finance_peer_handover('request').
 // Reception user, real reception-shift-reminder.js + peer-handover.js, server stubbed. Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<body><a data-goto="reception_services"></a></body>',{url:'https://x.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=d.window,errors=[];
 Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));

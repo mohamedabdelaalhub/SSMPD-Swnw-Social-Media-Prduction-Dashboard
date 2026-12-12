@@ -8,7 +8,7 @@
 //  - search and notifications still open; desktop 1280 header pixel-identical to main.
 // SHOTS=1 writes docs/ui-references/mockups/mobile-header-built-*.png.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { execFileSync } = require('child_process');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = !!process.env.SHOTS, OUT = path.join(ROOT, 'docs/ui-references/mockups');
 const TITLES = ['خدمات العيادات الخارجية', 'خزينة الاستقبال والحجوزات'];
 function cssList() {

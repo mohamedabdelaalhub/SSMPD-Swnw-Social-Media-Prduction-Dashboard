@@ -3,7 +3,7 @@
 // reception role, LIVE workspace, the real booking window: lab extras on the same جهة → ONE «book» + the lines saved on that booking
 // (clinic_reception_appointment_extra_lines 'add'), note «هتتضاف على نفس الحجز وتتحاسب مرة واحدة», no time box; a service with ANOTHER
 // doctor keeps its own booking at its own time (owner 2026-11-18). ✕ on the window.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<main id="root"></main>',{url:'https://reception.test/',runScripts:'outside-only'}),w=d.window,errors=[];
 Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));w.alert=m=>errors.push('alert:'+m);

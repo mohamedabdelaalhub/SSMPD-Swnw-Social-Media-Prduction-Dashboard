@@ -25,7 +25,7 @@
   var SUP_KIND = { supplier_payment: 'سداد مورد', supplier_refund: 'استرداد من مورد', supplier_return: 'مرتجع لمورد', patient_return: 'مرتجع من مريض' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(v) { var n = Number(v || 0); return n.toLocaleString(LOCALE, { maximumFractionDigits: 2 }); }
+  function money(v) { return window.SSMPDMoney.format(v, { locale: LOCALE }); }
   function hm(v) { if (!v) return ''; var t = new Date(v); if (isNaN(t)) return ''; return t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Cairo' }); }
   function when(v) {
     if (!v) return ''; var t = new Date(v); if (isNaN(t)) return '';

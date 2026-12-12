@@ -1,6 +1,6 @@
 // Price editor (render-accounting.js) package modal — offer fields (20261123170000): «يتباع من / لحد», «أقل دفعة أولى %»
 // (25 by default for a NEW package, empty = no rule for an existing one), «4 شهور (120 يوم)» validity, saved to pricing_packages.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,15));
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,15));
 (async()=>{const d=new JSDOM('<main id="view"></main>',{runScripts:'outside-only'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
  w.eval(read('roles'));const saved=[],toasts=[];w.SSMPDToast={error:m=>toasts.push(m),show:m=>toasts.push(m)};
  w.SSMPDAuth={currentAdmin:{id:'super',role:'super_admin'}};

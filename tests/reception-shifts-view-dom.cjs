@@ -1,7 +1,7 @@
 // «الخزن والورديات» clear view (help 333): real module, fake context. Covers: Arabic status chips (no raw English), 3 groups with counts, ONE action button per row
 // with the SAME data-rx-action as before (shift_close / shift_review / shift_open), coloured difference, tiles, filter chips + tile toggle + search (Arabic normalised),
 // reception without manage rights sees a note instead of «مراجعة مستقلة», the 9 tools only regrouped (nothing lost), and reception-services.js really uses the panel.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 (async () => {
   const dom = new JSDOM('<main id="host"></main>', { url: 'https://t.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   w.eval(fs.readFileSync('assets/js/reception/reception-shifts-view.js', 'utf8'));

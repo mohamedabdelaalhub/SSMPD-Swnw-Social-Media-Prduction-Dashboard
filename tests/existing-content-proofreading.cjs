@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  const dom=new JSDOM('<div id="details"></div>',{runScripts:'outside-only'}),w=dom.window,d=w.document,writes=[];

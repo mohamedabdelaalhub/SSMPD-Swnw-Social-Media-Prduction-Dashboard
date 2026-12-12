@@ -2,7 +2,7 @@
 // reception operations section). Real Chromium, the real app shell + personal home + role-landing + reception-drawer + drawer-requests,
 // role reception: the tile opens the request window by itself (status RPC), ✕ closes it, a filled request sends clinic_finance_drawer_request
 // 'request'; without an open shift the tile says «افتح ورديتك الأول» and no window opens.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/role-landing.css"><link rel="stylesheet" href="/assets/css/reception-drawer.css"><link rel="stylesheet" href="/assets/css/reception-shift-expenses.css"></head><body><div id="app-root"></div><script>
 window.calls=[];window.hits=[];window.SHIFT={show:false,state:'open',opened_at:new Date(Date.now()-3*3600e3).toISOString()};window.SSMPDToast={show(m){hits.push('toast:'+m);},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
 window.SSMPDAuth={currentAdmin:{id:'rx1',name:'استقبال',role:'reception'}};
@@ -30,7 +30,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  // 1) the tile opens the request window by itself
  await page.click('[data-rd="payout"]');await page.waitForSelector('.rdr-modal');
  assert.ok((await page.evaluate(()=>calls)).some(c=>c.startsWith('drawer:status')),'status RPC');
- assert.match(await page.textContent('.rdr-modal'),/نوع الصرف/);assert.match(await page.textContent('.rdr-modal'),/500\.00/);
+ assert.match(await page.textContent('.rdr-modal'),/نوع الصرف/);assert.match(await page.textContent('.rdr-modal'),/500/);
  // ✕ closes (rule 10)
  assert.ok(await page.locator('.rdr-modal .modal-close').isVisible(),'✕ visible');await page.click('.rdr-modal .modal-close');assert.equal(await page.locator('.rdr-modal').count(),0,'✕ closes');
  // 2) a filled request is sent

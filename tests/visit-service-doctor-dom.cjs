@@ -7,7 +7,7 @@
 //    and the visit's own doctor is chosen; «حفظ» sends clinic_reception_command order_add with that doctor. ✕ closes both windows.
 // Sample data only.
 const ROOT=require('path').join(__dirname,'..');process.chdir(ROOT);
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const services=[
  {id:'s1',code:'0000001',name:'كشف أسنان',department:'الاسنان',price:250,minutes:20},

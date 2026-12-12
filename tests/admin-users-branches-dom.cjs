@@ -8,7 +8,7 @@
 //   - the branch joins the cards' own search / account-state filter; opening a card still shows its controls;
 //   - every row keeps all its controls (nothing removed); branch tags under the names; HR-file-on-another-branch warning;
 //   - the choice is remembered (re-render opens on it); the server refusing → no buttons, the table unchanged.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002', GR = 'b0000000-0000-4000-8000-000000000003';
 const admins = [

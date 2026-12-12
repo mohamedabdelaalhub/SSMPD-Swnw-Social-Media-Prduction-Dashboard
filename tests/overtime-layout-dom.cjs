@@ -1,6 +1,6 @@
 // owner screenshot 2026-11-26: «الساعات الإضافية» on a phone — a long task title in the «المهمة» select and the native date / month inputs made the
 // form wider than its card and shifted the whole page. Real Chromium, real styles.css + hr-overtime.js with a long task title.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const data={settings:{pay_enabled:false,task_tolerance_pct:20,repeat_count:3,alert_minutes:60},me_person:'p1',people:[{id:'p1',name:'أنا'},{id:'p2',name:'موظف تاني باسم طويل جدًا جدًا جدًا جدًا جدًا جدًا'}],
  my_tasks:[{id:'t1',title:'مهمة بعنوان طويل جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا جدًا'}],mine:[],to_review:[],report:[],repeaters:[],is_hr:true,can_settings:true};
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"></head><body><main style="padding:12px"><div id="host"></div></main><script>

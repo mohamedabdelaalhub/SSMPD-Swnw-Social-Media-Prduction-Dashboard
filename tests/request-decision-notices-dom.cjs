@@ -5,7 +5,7 @@
 //    the window: kind / subject / who / when / reason; «افتح الحجز» → SSMPDReception.openAppointment(appointment, day);
 //    ✕ / «تمام» / Esc close it;
 //  - live: a realtime INSERT on request_decision_notices for this user refreshes the bell (new toast).
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const wait=(ms=30)=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  // app.js routes the bell click of this type to the window

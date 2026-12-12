@@ -1,5 +1,5 @@
 // فلتر «نوع المادة» في إدارة المحتوى (طلب المالك 2026-11-14): فيديو/ريل · بوست · كاروسيل · بوست رابط · غير محدد
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert/strict'),path=require('path');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
   const dom=new JSDOM('<div id="view-container"></div>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;

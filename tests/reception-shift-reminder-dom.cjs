@@ -1,6 +1,6 @@
 // Owner 2026-11-17 «افتح وردية اليوم»: popup every 5 min until the shift is open; «بعدين» shrinks it into a floating safe
 // (orange closed/opening → green open → yellow closing), gone when hidden.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
 const run=async(role,answer)=>{
  const dom=new JSDOM('<nav><button data-goto="reception_services"></button></nav><div class="ssmpd-aa-launch" style="position:fixed;left:16px;bottom:72px;width:44px;height:44px"></div>',{url:'https://board.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,errors=[],calls=[],opened=[];

@@ -8,7 +8,7 @@
 (function(w,d){'use strict';
 var BUCKET='shift-expense-receipts',DEN=['200','100','50','20','10','5','1'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function dt(iso){try{return new Date(iso).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function call(fn,args){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc(fn,args)).then(function(r){if(r&&r.error)throw r.error;return r.data;});}

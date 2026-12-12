@@ -1,6 +1,6 @@
 // Training center UI (PR 2): trainee course → exam → submit; owner/reviewer lists; escaping; RPC arguments.
 // Synthetic data only; the RPC layer is mocked (server rules are covered by tests/training-center-*-rollback.sql).
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');

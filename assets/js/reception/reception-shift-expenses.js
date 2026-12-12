@@ -5,7 +5,7 @@
 (function(w,d){'use strict';
 var BUCKET='shift-expense-receipts';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function hm(iso){try{return new Date(iso).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}}
 function dt(iso){try{return new Date(iso).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}

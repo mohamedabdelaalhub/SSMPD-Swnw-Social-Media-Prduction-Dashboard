@@ -8,7 +8,7 @@
 //   - the HR section «التراخيص»: 4 counters, search by typing (Arabic letters folded), branch + state filters, the right action per row;
 //   - the 🔔 notice window: ✕ and «قفل» close it, «افتح شاشة التراخيص» only when allowed and it runs the callback;
 //   - «محتاج متابعتك»: one red row for the expired / soon doctors.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const SRC = fs.readFileSync('assets/js/hr/hr-licences.js', 'utf8'), TODAY = fs.readFileSync('assets/js/hr/hr-today-inbox.js', 'utf8');
 const D1 = '11111111-1111-4111-8111-111111111111', D2 = '22222222-2222-4222-8222-222222222222', SONO = 's-1', ZM = 'z-2';
 const tick = () => new Promise(r => setTimeout(r, 0));

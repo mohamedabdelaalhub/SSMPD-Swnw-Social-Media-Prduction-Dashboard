@@ -1,4 +1,4 @@
-const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{stripTypeScriptTypes}=require('node:module'),{webcrypto}=require('node:crypto'),{JSDOM}=require('jsdom');
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{stripTypeScriptTypes}=require('node:module'),{webcrypto}=require('node:crypto'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
 for(const name of ['patient-files-review','patient-files-list','patient-files-download','patients-create','patient-files-upload','patient-files-delete']){
  let caller,handler,writes=[],stored={id:'file',patient_id:'patient',category:'medical_report',drive_file_id:'mock-file',review_status:'pending'};

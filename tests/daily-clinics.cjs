@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),{chromium}=require('playwright'),ts=require('typescript');
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),{chromium}=require('./helpers/page-playwright.cjs'),ts=require('typescript');
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync('assets/js/content/render-production.js','utf8'),ast=ts.createSourceFile('p.js',source,ts.ScriptTarget.Latest,true);
 let create,helpers=[];function visit(n){if(ts.isFunctionDeclaration(n)&&['openAgentImportModal','importMissingFields','escapeHtml'].includes(n.name?.text))helpers.push(n.getText(ast));if(ts.isFunctionDeclaration(n)&&n.name?.text==='openCreateModal')create=n.getText(ast);ts.forEachChild(n,visit);}visit(ast);assert(create);

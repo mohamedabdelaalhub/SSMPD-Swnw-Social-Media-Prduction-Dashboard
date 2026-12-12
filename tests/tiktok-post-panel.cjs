@@ -1,6 +1,6 @@
 // TikTok post panel (Content Sharing Guidelines / Direct Post audit) — jsdom, fake creator_info, no network.
 const fs = require('node:fs'), assert = require('node:assert/strict');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 5));
 (async () => {
   const dom = new JSDOM('<body><div id="card"></div><button data-schedule="c1">s</button><button data-publish-now="c1">p</button></body>', { url: 'https://example.com', runScripts: 'outside-only' });

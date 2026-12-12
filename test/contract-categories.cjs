@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM('<main id="root"></main>',{runScripts:'outside-only',url:'https://fixture.invalid'}),w=dom.window,d=w.document;
  let saved, rows=[{entity_id:'old',entity_name:'جهة حالية',contract_status:'active'},{entity_id:'new',entity_name:'شركة تأمين تجريبية',category:'insurance',contract_status:'negotiating'}];

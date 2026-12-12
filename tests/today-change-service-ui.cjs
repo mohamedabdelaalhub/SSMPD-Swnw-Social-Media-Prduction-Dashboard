@@ -2,7 +2,7 @@
 // the receptionist cancels the old service («إلغاء الطلب» → order_cancel) and adds the new one («+ إضافة خدمة» → order_add).
 // Real reception screen + real server functions (PGlite), RECEPTION user, LIVE workspace. Only the day-board snapshot is built from the
 // real snapshot (the journey SQL stack is not loaded here); every command goes to the real clinic_reception_command.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in']);

@@ -1,5 +1,5 @@
 // Owner 2026-11-15: names as small buttons that open the details; managers' «حجوزات الموظفين» filter (day / other day / period).
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 async function boot(role){
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const later=new Date(Date.now()+90*60000).toISOString(),past=new Date(Date.now()-40*60000).toISOString();

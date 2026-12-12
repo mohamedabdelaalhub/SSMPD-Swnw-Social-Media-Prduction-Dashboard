@@ -1,5 +1,5 @@
 // F5 must keep the user inside the page/section/group they were on (per user, session only).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const js=f=>fs.readFileSync(__dirname+'/../assets/js/'+f,'utf8');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const fixture={can_create:true,can_review:true,me:'me',closed_through:null,registers:[],shifts:[],invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],disbursements:[],suppliers:[],doctor_contracts:[],employment_contracts:[]};

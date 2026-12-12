@@ -1,7 +1,7 @@
 // «أول شاشة حسب شغلك» (help 271): real Chromium, the real app shell + personal home + role-landing + finance-today.
 // Each role sees its own board, every button opens the right screen, the counts follow the «تشغيل اليوم» rules,
 // a failed read hides only its part, and the reception openSection really opens the live workspace section.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const apps=[{queue_status:'expected',starts_at:iso(-30)},{queue_status:'expected',starts_at:iso(60)},{queue_status:'waiting',starts_at:iso(-10)},{queue_status:'called',starts_at:iso(-5)},{queue_status:'in_service',starts_at:iso(-20)},{queue_status:'completed',starts_at:iso(-90)},{queue_status:'no_show',starts_at:iso(-120)},{queue_status:'cancelled',starts_at:iso(-60)}];
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/role-landing.css"></head><body><div id="app-root"></div><script>

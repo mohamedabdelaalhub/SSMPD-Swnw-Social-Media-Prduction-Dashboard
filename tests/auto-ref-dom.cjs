@@ -4,7 +4,7 @@
 // Wallet / InstaPay / bank get <letter>-<file no>-<dd-mm> AT ONCE (no photo needed, -2 when taken); card stays empty (its own number);
 // back to cash → the cash receipt number again; a typed number is never replaced; a number read from the photo wins; an unreadable
 // photo keeps the automatic reference with a note; a patient change refreshes the automatic one. Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const html='<form><select name="method"><option value="cash">نقدي</option><option value="pos">فيزا</option><option value="bank">بنك</option><option value="instapay">إنستا باي</option><option value="wallet">محفظة إلكترونية</option></select>'+
   '<input name="reference" data-pay-ref data-auto="1" value="RC-261202-010203-123"><input name="patient_file" value="1234"></form>';

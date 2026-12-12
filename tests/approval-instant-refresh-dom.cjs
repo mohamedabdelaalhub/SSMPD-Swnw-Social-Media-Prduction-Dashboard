@@ -8,7 +8,7 @@
 //     AND the inbox drops the item without waiting for the 60-second poll.
 //  4) «طلبات صرف من الدرج» (drawer-requests.js): «وافق» → toast + its list re-reads + the inbox re-reads.
 // Sample data only.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom'), { webcrypto } = require('crypto');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { webcrypto } = require('crypto');
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', f), 'utf8');
 const WS = '11111111-1111-4111-8111-111111111111';
 const tick = ms => new Promise(r => setTimeout(r, ms || 15));

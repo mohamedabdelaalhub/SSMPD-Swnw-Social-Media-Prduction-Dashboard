@@ -2,7 +2,7 @@
 // (PGlite), RECEPTION user, LIVE workspace. Booked card ⋯ «خصم» → «خصم العاملين بالمركز»: the employee picker lists the matching
 // active employee, 30% saves a staff discount; an arrived non-employee: the picker says «مش متسجّل كموظف» and the form can't be
 // saved, ✕ closes it; an arrived employee: «خصم على الزيارة» staff 25% → 500 → 375.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);

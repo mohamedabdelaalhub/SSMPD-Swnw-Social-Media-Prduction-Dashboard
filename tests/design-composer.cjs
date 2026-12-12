@@ -1,4 +1,4 @@
-const { chromium }=require('playwright');
+const { chromium }=require('./helpers/page-playwright.cjs');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 (async()=>{

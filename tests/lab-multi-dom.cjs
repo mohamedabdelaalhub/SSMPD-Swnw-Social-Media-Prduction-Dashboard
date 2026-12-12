@@ -8,7 +8,7 @@
 //     stays in the basket, the rest go on; ✕ → reload + the visit window reopens;
 //  5) all good → the window closes by itself + toast; no doctor → message, nothing sent; Esc closes;
 //  6) the booking window: «☑ اختر كذا خدمة مرة واحدة» → 10 «خدمة إضافية» rows (walk-in: «نفس الزيارة»), the booking window stays.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{const d=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));w.HTMLElement.prototype.scrollIntoView=function(){};w.requestAnimationFrame=f=>setTimeout(f,0);
 w.SSMPDAuth={currentAdmin:{id:'mazen',role:'reception'}};w.SSMPDRoles={canSeeTab:()=>true,rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:(a,l)=>l.indexOf('reception')>=0};
 try{w.localStorage.setItem('swnw-reception-guide-v2:mazen:live','done');}catch(e){}
@@ -55,7 +55,7 @@ for(const id of LAB.slice(0,11).map(x=>'s-'+x[0])){const cb=mp.querySelector('[d
 assert.equal(mp.querySelector('[data-mp-n]').textContent,'11');
 mp.querySelector('[data-mp-drop="s-L11"]').click();assert.equal(mp.querySelector('[data-mp-n]').textContent,'10');assert.equal(mp.querySelector('[data-mp-id="s-L11"]').checked,false,'unticked in the list too');
 type('سكر');assert.ok(mp.querySelector('[data-mp-id="s-L02"]').checked,'ticks survive a search');type('');
-const total=LAB.slice(0,10).reduce((a,x)=>a+x[2],0);assert.equal(mp.querySelector('[data-mp-total]').textContent,total.toLocaleString('en-US')+' ج');
+const total=LAB.slice(0,10).reduce((a,x)=>a+x[2],0);assert.equal(mp.querySelector('[data-mp-total]').textContent,total.toLocaleString('en-US')+' ج.م');
 assert.equal(mp.querySelectorAll('[data-mp-chips] .mp-ch').length,10);assert.equal(ok.textContent,'أضف الكل (10)');assert.equal(ok.disabled,false);
 assert.equal(mp.querySelector('[data-mp-provider]').value,'lab','the lab by default');
 // 4) «أضف الكل (10)»: 10 order_add in order on the same visit; L05 refused with its reason, stays in the basket

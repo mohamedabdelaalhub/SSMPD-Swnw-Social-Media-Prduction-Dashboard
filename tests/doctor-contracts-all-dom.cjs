@@ -1,6 +1,6 @@
 // «عقود الأطباء» shows every contract (20261130300000): the snapshot caps doctor_contracts at 500; the screen swaps in
 // clinic_finance_doctor_contracts_all (540 on live) and the «الكل» chip + the total line use the server's counts. Older server → as before.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const mk=(i,status)=>({id:'c'+i,doctor_key:'EMP-'+String(1+(i%60)).padStart(3,'0'),doctor_name:'د. طبيب '+(1+(i%60)),service_scope:'S'+i,valid_from:'2026-01-01',valid_to:'2026-12-31',rate:40,base_scope:'service',deduction:'none',basis:'performed',status,created_by:'maker',created_at:new Date(Date.UTC(2026,0,1)+i*36e5).toISOString()});
 const all=[...Array(540).keys()].map(i=>mk(i,'active'));all.push(Object.assign(mk(540,'rejected'),{doctor_key:'EMP-999',doctor_name:'د. مرفوض'}));
 const newest500=all.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,500);

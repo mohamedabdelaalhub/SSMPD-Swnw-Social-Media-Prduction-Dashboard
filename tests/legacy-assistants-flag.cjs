@@ -1,5 +1,5 @@
 // Owner paused Instinct + the old employee assistant (2026-11-28) via SSMPD_CONFIG.flags.legacyAssistantsOff; code stays, flag=false brings both back.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 assert.match(fs.readFileSync('config.js','utf8'),/flags:\s*\{\s*legacyAssistantsOff:\s*true\s*\}/,'config sets the flag');
 async function run(off){const d=new JSDOM('<body><div id="app-root"></div></body>',{url:'https://x.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=d.window;

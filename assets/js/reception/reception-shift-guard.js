@@ -26,7 +26,7 @@
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function time(v) { return v ? new Date(v).toLocaleTimeString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit" }) : ""; }
   function day(v) { return v ? new Date(v).toLocaleDateString("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit" }) : ""; }
-  function money(v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v);}
   function locked() { return !!(st.data && st.data.locked); }
   function css() {
     if (d.getElementById("rsg-style")) return;
@@ -93,7 +93,7 @@
   function askHtml(k) {
     return '<section class="rsg-ask" data-rsg-ask-card="' + esc(k.id) + '" role="status"><h4>مطلوب منك تسلّم ورديتك</h4>' +
       "<p><b>" + esc(k.by || "المدير") + "</b> طلب تسليم وردية «" + esc(k.register || "الخزينة") + "» الساعة " + esc(time(k.asked_at)) +
-      ". المتوقع في الدرج <b>" + money(k.expected) + " ج</b>. اقفل الوردية وسلّم فلوسها للخزينة الرئيسية أو لزميل.</p>" +
+      ". المتوقع في الدرج <b>" + money(k.expected) + " ج.م</b>. اقفل الوردية وسلّم فلوسها للخزينة الرئيسية أو لزميل.</p>" +
       '<div class="rsg-row"><button type="button" class="btn btn-primary" data-rsg-ask-go>سلّم الوردية</button></div>' +
       '<p class="rsg-sub">الكارت بيفضل ظاهر لحد ما الوردية تتقفل. الطلب نفسه مش بيوقف شغلك.</p></section>';
   }
@@ -158,7 +158,7 @@
     back.innerHTML = '<div class="rsg-m" role="dialog" aria-modal="true" aria-labelledby="rsg-mt"><div class="rsg-mh"><span id="rsg-mt">' +
       (n.open ? "مطلوب منك تسلّم ورديتك" : "طلب تسليم الوردية") + '</span><button type="button" class="rsg-mx" data-rsg-mx aria-label="قفل">✕</button></div><div class="rsg-mbody">' +
       (n.open ? "<p><b>" + esc(n.by || "المدير") + "</b> طلب تسليم وردية «" + esc(n.register || "الخزينة") + "» الساعة " + esc(time(n.asked_at)) +
-        ". المتوقع في الدرج <b>" + money(n.expected) + " ج</b>. اقفل الوردية وسلّم فلوسها للخزينة الرئيسية أو لزميل.</p>" +
+        ". المتوقع في الدرج <b>" + money(n.expected) + " ج.م</b>. اقفل الوردية وسلّم فلوسها للخزينة الرئيسية أو لزميل.</p>" +
         '<div class="rsg-row"><button type="button" class="btn btn-primary" data-rsg-mgo>سلّم الوردية</button><button type="button" class="btn" data-rsg-mok>بعدين</button></div>'
         : "<p>الوردية دي اتقفلت خلاص، ومفيش حاجة مطلوبة منك.</p>" + '<div class="rsg-row"><button type="button" class="btn" data-rsg-mok>تمام</button></div>') +
       "</div></div>";

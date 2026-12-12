@@ -1,6 +1,6 @@
 // «الخزينة الرئيسية — <الاسم>» in «تسليم تحصيل لزميل» (20261122010000, owner «طبقه» 2026-11-21): listed first when a main shift is open, routed to the
 // EXISTING treasury handover (end_shift with the count / transfer_request for a part), never to the peer path; a clear line when no main shift is open.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<body></body>',{url:'https://x.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
 const calls=[],tcalls=[],toasts=[];let main={shift_id:'m1',register_id:'R-main',register:'الخزينة الرئيسية',name:'محمود'},cols=[{shift_id:'s2',name:'مازن',register:'خزينة مازن'}];

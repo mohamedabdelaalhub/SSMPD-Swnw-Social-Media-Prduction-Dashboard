@@ -2,7 +2,7 @@
 // from assets/js/swnw-print.js, with no brand name in titles.
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const ctx={URL,Intl,location:{href:'https://example.test/'}};ctx.window=ctx;vm.createContext(ctx);
-vm.runInContext(fs.readFileSync('assets/js/swnw-print.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('assets/js/money-format.js','utf8'),ctx);vm.runInContext(fs.readFileSync('assets/js/swnw-print.js','utf8'),ctx);
 const P=ctx.SSMPDPrint;
 assert.equal(P.words(750),'سبعمائة وخمسون جنيهًا فقط لا غير');
 assert.equal(P.words(3500),'ثلاثة آلاف وخمسمائة جنيهًا فقط لا غير');

@@ -1,6 +1,6 @@
 // help 280: accounting «مقدمات الحجز» tab uses the plain booking-cash sections (real Chromium, real finance-controls chain).
 // Names instead of booking ids, reviewer «محتاج منك» with proof + verify, no duplicate proof table, refund review, one empty line.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',X='00000000-0000-4000-8000-000000000009',REQ='9f2c7a1e-44b0-4c1d-9e3a-6b8d2f0c5a71';
 const D={me:ME,can_create:true,can_review:true,can_allocate:true,invoices:[],
  advances:[{id:'a1',patient_ref:REQ,reference:'IP-77812',method:'instapay',amount:500,available:500,status:'pending',created_by:X,created_at:'2026-11-25T12:10:00Z'},{id:'a2',patient_ref:'P-2026-000412',patient_name:'محمود علي',reference:'RC-1',method:'cash',amount:300,available:100,status:'received',created_by:ME}],
@@ -18,7 +18,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert.equal(await page.locator('#root h4',{hasText:'إثبات الفيزا'}).count(),0,'no duplicate proof table');
  const need=await page.locator('[data-bcv-need]').innerText();assert.match(need,/ياسمين خالد — اتأكد إن المقدم وصل/);assert.match(need,/طلب استرداد مقدم — مستني مراجعتك/);
  assert.equal(await page.locator('[data-bcv-need] [data-fin-action="advance-proof"]').count(),1);assert.equal(await page.locator('[data-bcv-need] [data-fin-action="advance-verify"]').count(),1);assert.equal(await page.locator('[data-bcv-need] [data-fin-action="advance-refund-review"]').count(),1);
- const adv=await page.locator('[data-bcv-advances]').innerText();assert.match(adv,/محمود علي/);assert.match(adv,/فاضل منه 100\.00/);
+ const adv=await page.locator('[data-bcv-advances]').innerText();assert.match(adv,/محمود علي/);assert.match(adv,/فاضل منه 100/);
  assert.match(await page.locator('[data-bcv-bookings]').innerText(),/ياسمين خالد — 27 نوفمبر · 6:30 م[\s\S]*مرجع 9f2c7a1e/);
  assert.match(await page.locator('[data-bcv-empty]').innerText(),/مفيش رسائل/);
  for(const sel of ['[data-bcv-need] [data-fin-action="advance-verify"]','[data-bcv-advances] [data-fin-action="advance-allocate"]','.bcv-acts [data-fin-action="advance-receive"]']){await page.click(sel);await page.waitForSelector('.fc-modal');await page.evaluate(()=>document.querySelectorAll('.fc-modal').forEach(m=>m.remove()));}

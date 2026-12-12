@@ -6,7 +6,7 @@
 //     the change line opens its row; «رفض» asks the reason and calls the change review {id, ok:false, note};
 //   * accountant (not FM): no line, no debt read;   * the requester (FM who asked): no line for own request.
 // RL_SHOTS=<dir> saves the owner screenshots (deviceScaleFactor 2) and the card HTML for layout-check.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/role-landing.css"></head><body><div id="app-root"></div><script>
 window.calls=[];window.SSMPDToast={show(m){window.__toast=m;},error(m){window.__toast=m;}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
 window.SSMPDAuth={currentAdmin:{id:'fm1',name:'مدير مالي',role:'financial_manager',module_permissions:[{module_key:'accounting',can_view:true}]}};
@@ -35,7 +35,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.evaluate(()=>{DEBTS.forEach(x=>{x.status='pending';x.note=null;});CHANGES.forEach(x=>{x.status='pending';x.note=null;});});
  // financial manager: each request is its own clear line
  await as(page,FM);await page.waitForSelector('[data-rl-debt-row]');
- assert.deepEqual(await lines(page),['خصم من المرتب — سارة محمود — 1,500.00 ج.م — مستني موافقتك','خصم من المرتب — كريم حسن — 420.00 ج.م — مستني موافقتك','تغيير أقساط — أحمد علي — تأجيل قسط — مستني موافقتك']);
+ assert.deepEqual(await lines(page),['خصم من المرتب — سارة محمود — 1,500 ج.م — مستني موافقتك','خصم من المرتب — كريم حسن — 420 ج.م — مستني موافقتك','تغيير أقساط — أحمد علي — تأجيل قسط — مستني موافقتك']);
  assert.match(await page.textContent('[data-rl-kind="finance"] .rl-sub'),/6 حاجات مستنياك/);
  const size=await page.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert(size.s<=size.w+1,'no sideways scroll');
  if(shots){const card=page.locator('[data-rl-kind="finance"]');const bb=await card.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height};});await page.screenshot({path:path.join(shots,'employee-debt-today-'+width+'.png'),fullPage:true,clip:{x:Math.max(0,bb.x-8),y:Math.max(0,bb.y-8),width:Math.min(width,bb.width+16),height:bb.height+16}});

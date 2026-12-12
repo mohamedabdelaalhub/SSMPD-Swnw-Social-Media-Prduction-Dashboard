@@ -4,7 +4,7 @@
 // (b) «تشغيل اليوم» timeline: tapping a name (نجلاء, third in its hour) keeps the pill on its line and opens the details right under that
 //     line — the other names of the same hour do not jump; the details come into view. Tapping again closes them (no extra ✕ needed: the
 //     pill itself is the toggle, as before).
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const S=process.env.ZC_SHOTS;
 (async()=>{const b=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});
 try{for(const width of [390,1280]){

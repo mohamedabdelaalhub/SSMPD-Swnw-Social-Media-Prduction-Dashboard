@@ -1,7 +1,7 @@
 // «الضرائب» box + tax report + doctor payout suggestion (20261122280000): type checkboxes (auto marker), record upload (UUID form),
 // pending → confirm only for another reviewer, refuse/unmark with reason, hidden without finance rights; report pills/KPIs/filters/open/CSV,
 // FM settings; payout form gets the suggested withholding (not overwriting a typed value); hooks wired in the finance / reception screens.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div><div id="body"><p>محتوى الضرائب الموجود</p></div><form id="pf"><select name="doctor_key"><option value="DOC-E" selected>د. إلهام</option></select><input name="from" value="2026-11-01"><input name="to" value="2026-11-30"><label>الضريبة<input name="withheld" value="0"></label></form>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document;
 let calls=[],ans={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,a]);const v=typeof ans[n]==='function'?ans[n](a):ans[n];return Promise.resolve(v instanceof Error?{error:v}:{data:v});}}};
 w.URL.createObjectURL=()=>'blob:x';
@@ -42,7 +42,7 @@ const last=n=>calls.filter(x=>x[0]===n).pop()[1];
   {doc_kind:'finance_invoice',doc_id:'F1',no:'FIN-1',party:'',date:'2026-11-21T09:00:00Z',amount:300,is_tax_invoice:false,is_e_invoice:false,portal_status:'not_uploaded'}];
  ans.clinic_finance_tax_report={rows,can_review:true,settings:{tax_invoices_from:'2026-11-01',e_invoices_from:'2026-11-01',doctor_withholding_rate:5},totals:{tax_count:3,tax_amount:6650,uploaded_count:1,uploaded_amount:1000,pending_count:1,not_uploaded_count:2,not_uploaded_amount:5650}};
  const body=doc.getElementById('body');await T.mountIn(body,'taxes');const R=body.querySelector('[data-tx-report]');assert.equal(body.firstChild,R,'report on top of «الضرائب»');assert.match(body.textContent,/محتوى الضرائب الموجود/);
- assert.match(R.textContent,/اترفعت على البوابة\s*1,000.00/);assert.match(R.textContent,/لسه ما اترفعتش\s*5,650.00/);assert.match(R.textContent,/منهم 1 مستني تأكيد/);
+ assert.match(R.textContent,/اترفعت على البوابة\s*1,000/);assert.match(R.textContent,/لسه ما اترفعتش\s*5,650/);assert.match(R.textContent,/منهم 1 مستني تأكيد/);
  assert.equal(JSON.stringify([...R.querySelectorAll('[data-tx-filter]')].map(b=>b.textContent)),JSON.stringify(['الكل 4','اترفعت 1','لسه 2','مستني تأكيد 1','إلكترونية 2','مشتريات 1']));
  assert.equal(R.querySelectorAll('tbody tr').length,4);R.querySelector('[data-tx-filter="open"]').click();await tick();assert.equal(body.querySelectorAll('[data-tx-report] tbody tr').length,2);
  assert.match(body.querySelector('[data-tx-report] tbody').textContent,/SUP-77/);assert.doesNotMatch(body.querySelector('[data-tx-report] tbody').textContent,/RX-1042/);
@@ -52,7 +52,7 @@ const last=n=>calls.filter(x=>x[0]===n).pop()[1];
  ans.clinic_finance_tax_report={...ans.clinic_finance_tax_report,settings:{},can_review:false};await T.report(body);assert.match(body.textContent,/لسه ما اتحددش «الفواتير الضريبية من تاريخ»/);assert.equal(body.querySelector('[data-tx-settings]'),null);
  // doctor payout suggestion
  ans.clinic_finance_doctor_tax_suggest={rate:5,uploaded_fees:6000,uploaded_visits:12,pending_fees:3000,pending_visits:6,suggested:300};const pf=doc.getElementById('pf');T.bindPayout(pf);await tick();
- assert.equal(pf.elements.withheld.value,'300.00');assert.match(pf.querySelector('[data-tx-payout]').textContent,/5% × 6,000.00 أتعاب على 12 فاتورة إلكترونية اترفعت/);assert.match(pf.textContent,/3,000.00 على 6 فاتورة لسه ما اترفعتش/);
+ assert.equal(pf.elements.withheld.value,'300.00');assert.match(pf.querySelector('[data-tx-payout]').textContent,/5% × 6,000 أتعاب على 12 فاتورة إلكترونية اترفعت/);assert.match(pf.textContent,/3,000 على 6 فاتورة لسه ما اترفعتش/);
  assert.equal(JSON.stringify(last('clinic_finance_doctor_tax_suggest')),JSON.stringify({p_doctor:'DOC-E',p_from:'2026-11-01',p_to:'2026-11-30'}));
  pf.elements.withheld.value='250';pf.elements.withheld.dispatchEvent(new w.Event('input'));pf.elements.to.dispatchEvent(new w.Event('change'));await tick();assert.equal(pf.elements.withheld.value,'250','typed value kept');
  // wiring

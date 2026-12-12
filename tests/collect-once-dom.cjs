@@ -2,7 +2,7 @@
 // RECEPTION member. A double click on «حفظ» sends ONE request; a second «تحصيل» window for the same patient / amount / method within
 // 2 minutes shows the red box (UI in the trial workspace: live collects need the full finance bridge, which this DOM harness does not
 // boot — the LIVE path is covered by tests/collect-once-sql.cjs on the live reception bridge and by the hub dry-run as Mazen) in the same window: «حصّل تاني برضه» records it (noted), «لأ، ماتسجلش» records nothing. Rules 9 / 10.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);const ws=await rpc('clinic_reception_bootstrap'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const cmd=(p_action,p_payload,p_token=randomUUID())=>rpc('clinic_reception_command',{p_workspace:ws,p_action,p_payload,p_token}),snapshot=()=>rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});let data=await snapshot();
 const provider=data.providers[0].id,service=data.services.find(x=>x.code==='CONSULT').id,patient=data.patients[0].id;

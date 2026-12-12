@@ -7,7 +7,7 @@
 //    with a design everything is as before; a job failed with DESIGN_MISSING shows «مفيش تصميم — ماتنشرش»;
 //  - «نشر محتاج متابعة» (Today panel) shows the failed job as «مفيش تصميم — ماتنشرش»;
 //  - the helper: link_post / NULL format never count as missing; a carousel needs 2 slides; a field not loaded never hides a button.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert/strict'),path=require('path');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r)),src=f=>fs.readFileSync(path.join(root,'assets/js',f),'utf8');
 (async()=>{
  // ---- the helper (real workflow.js) ----

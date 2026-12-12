@@ -7,7 +7,7 @@
 // (04:00 Cairo). If the server function is missing the old figures stay with «الوضع الحالي» (no error for the user).
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict");
 (async () => {
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   async function boot(role, width, opts) {
     const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = []; page.on("pageerror", (e) => errors.push(e.message));

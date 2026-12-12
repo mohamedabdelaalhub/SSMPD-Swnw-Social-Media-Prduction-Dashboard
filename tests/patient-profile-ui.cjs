@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');
+const fs=require('node:fs'),assert=require('node:assert/strict');const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const dom=new JSDOM('<div id="view-container"></div>',{url:'https://example.test/',runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window,root=w.document.querySelector('#view-container');w.scrollTo=()=>{};w.confirm=()=>{throw Error('Unexpected second/native confirmation')};
 const patient={id:'patient-1',full_name:'مريض <تجريبي>',age:6},date='2026-10-17';let deletions=[],loads=0,records=[];
 const visit={id:'v1',visit_date:date,complaint:'متابعة',session_number:1};const generic={id:'r1',report_date:date,visit_date:date,session_at:date,session_number:1};

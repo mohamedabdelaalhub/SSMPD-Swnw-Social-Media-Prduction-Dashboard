@@ -1,7 +1,7 @@
 // «الدفع قبل أو بعد الخدمة» in a real browser (Chromium) at 1280 and 390: the «مبالغ على المرضى» sheet (✕ visible and closes,
 // search by typing, «حصّل» for reception only), «الباقي على المريض» (✕, both choices, follower list) and «سجّل تواصل» — no
 // horizontal overflow, English digits. SHOT=<dir> saves screenshots.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  for(const [width,role] of [[1280,'reception'],[390,'reception'],[390,'customer_service']]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));

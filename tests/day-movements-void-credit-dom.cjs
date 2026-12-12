@@ -3,7 +3,7 @@
 // the visit row shows the money collected in this shift (600) with «اتحوّل رصيد»; the visit popup shows the cancelled service struck
 // through with reason / who asked / who approved, the receipts, and the credit trail (600 → −360 on visit #252 → 240 left).
 // Due / doctor share / discounts skip the cancelled service. Every window has ✕ (rule 10). Names and numbers are invented.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 for(const f of ['swnw-print','finance/finance-shift-movements','finance/finance-day-movements'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));

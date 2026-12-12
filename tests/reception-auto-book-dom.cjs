@@ -1,5 +1,5 @@
 // Owner 2026-11-19: automatic bookings — reception screen (sync bar, source chips, «بدون ميعاد», review actions).
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM('<!doctype html><body><div id="host"><header class="rx-header"><div class="rx-actions"></div></header><div class="rx-actions" data-section-actions></div><ol><li><button data-tl-open="ap1">مريض</button><article data-tl-card="ap1"><header><h4>مريض تجريبي</h4></header></article></li></ol><details class="rx-fb-imports"></details></div></body>',{runScripts:'outside-only'});
  const w=dom.window,calls=[],toasts=[];

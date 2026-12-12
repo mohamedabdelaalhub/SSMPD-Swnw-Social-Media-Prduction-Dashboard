@@ -1,7 +1,7 @@
 // help 278 (owner «طبقه», mockup treasury-shifts-plain): real Chromium, real finance-controls chain + finance-cash.
 // Handover rows without ids, diff chips only when present, coloured status + reviewer note, review button only for others' pending,
 // «ورديتي» only with an open shift, main treasury «آخر حركة» in words (from_register from #867, or no SHIFT id), «الرصيد دلوقتي».
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',X='00000000-0000-4000-8000-000000000009';
 const D={me:ME,can_create:true,can_review:true,treasury_main:{id:'m',name:'الخزينة الرئيسية'},registers:[],shifts:[],
  treasury_transfers:[
@@ -19,7 +19,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.evaluate(()=>draw());const txt=await page.locator('#root').innerText();
  assert(!/1a3c5e7a|2b4d6f8b|SHIFT-/.test(txt),'no shift ids');assert.equal(await page.locator('#root h3',{hasText:'ورديتي'}).count(),0,'no «ورديتي» without an open shift');
  const rows=await page.$$eval('[data-ho-list] .fc-ho',x=>x.map(r=>r.innerText.replace(/\s+/g,' ')));
- assert.match(rows[0],/آخر وردية — خزينة الاستقبال 1[\s\S]*4,350\.00 ج[\s\S]*ناقص 30\.00[\s\S]*مستني الاستلام[\s\S]*عِد واستلم/,'pending first with review button');
+ assert.match(rows[0],/آخر وردية — خزينة الاستقبال 1[\s\S]*4,350 ج.م[\s\S]*ناقص 30[\s\S]*مستني الاستلام[\s\S]*عِد واستلم/,'pending first with review button');
  assert.match(rows[1],/مطابق ✓[\s\S]*✓ اتسلّم/);assert.match(rows[1],/«استلمت 3980»/);
  assert.match(rows[2],/نص اليوم — خزينة الاستقبال 2[\s\S]*السبب: المبلغ ناقص 50[\s\S]*✗ اترفض/);assert.doesNotMatch(rows[2],/ناقص 0|مطابق/,'no diff chip when the difference is unknown');
  assert.equal(await page.locator('[data-ho-list] [data-fin-action="treasury-review"]').count(),1,'review only on others\' pending');
@@ -29,9 +29,9 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.evaluate(()=>{D.shifts=[];draw();});
  // main treasury card
  await page.evaluate(()=>SSMPDFinanceCash.helpers.fillMainBalance(document.getElementById('mb')));await page.waitForSelector('#mb .fc-mb-tile');const mb=await page.locator('#mb').innerText();
- assert.match(mb,/الخزينة الرئيسية دلوقتي/);assert.doesNotMatch(mb,/دفتري|SHIFT-/);assert.match(mb,/آخر حركة: استلام من خزينة الاستقبال 1 3,980\.00 ج —/);
- await page.evaluate(()=>{delete LM.from_register;});await page.evaluate(()=>SSMPDFinanceCash.helpers.fillMainBalance(document.getElementById('mb')));await page.waitForTimeout(100);assert.match(await page.locator('#mb').innerText(),/آخر حركة: استلام تسليم وردية 3,980\.00 ج —/,'fallback without the drawer name');
- await page.evaluate(()=>{LM.description='reception_receipt_amount_fix';LM.amount=-150;});await page.evaluate(()=>SSMPDFinanceCash.helpers.fillMainBalance(document.getElementById('mb')));await page.waitForTimeout(100);{const t=await page.locator('#mb').innerText();assert.match(t,/آخر حركة: خرج 150\.00 ج —/,'non-handover source, negative reads خرج');assert.doesNotMatch(t,/reception_receipt|_fix/);}
+ assert.match(mb,/الخزينة الرئيسية دلوقتي/);assert.doesNotMatch(mb,/دفتري|SHIFT-/);assert.match(mb,/آخر حركة: استلام من خزينة الاستقبال 1 3,980 ج.م —/);
+ await page.evaluate(()=>{delete LM.from_register;});await page.evaluate(()=>SSMPDFinanceCash.helpers.fillMainBalance(document.getElementById('mb')));await page.waitForTimeout(100);assert.match(await page.locator('#mb').innerText(),/آخر حركة: استلام تسليم وردية 3,980 ج.م —/,'fallback without the drawer name');
+ await page.evaluate(()=>{LM.description='reception_receipt_amount_fix';LM.amount=-150;});await page.evaluate(()=>SSMPDFinanceCash.helpers.fillMainBalance(document.getElementById('mb')));await page.waitForTimeout(100);{const t=await page.locator('#mb').innerText();assert.match(t,/آخر حركة: خرج 150 ج.م —/,'non-handover source, negative reads خرج');assert.doesNotMatch(t,/reception_receipt|_fix/);}
  await page.evaluate(()=>{LM.from_register='خزينة الاستقبال 1';});
  if(shots)await page.screenshot({path:path.join(shots,'trp-'+width+'.png'),fullPage:true});
  const size=await page.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert(size.s<=size.w+1,'no sideways scroll');

@@ -1,6 +1,6 @@
 // DOM test of the «التقارير» tab (render-reports.js) with a mocked rpc client:
 // catalog grouped cards + locks, cash-closing rows/totals, CSV export (BOM, header, totals), owner-only access matrix.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const mk = (rpcImpl) => {

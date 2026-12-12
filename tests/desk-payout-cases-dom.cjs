@@ -4,7 +4,7 @@
 // in the inbox (today-review-inbox.js) — lists every case: date + time, service + reference, amount (+ discount), the doctor's % (share ÷
 // amount, compared with his agreement when the reception read has it) and his share, then the total vs the request. Pressing «تفاصيل»
 // again closes it; ✕ still closes the window. Read-only: only 'pending_list' + clinic_reception_snapshot. Sample data only.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const details = read('assets/js/today/today-review-details.js'), inbox = read('assets/js/today/today-review-inbox.js'), banner = read('assets/js/approvals-banner.js');

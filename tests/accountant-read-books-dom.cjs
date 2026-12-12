@@ -5,7 +5,7 @@
 //    the ledger has no «إضافة قيد» / «المسودات والمراجعة» / «الشجرة المحاسبية» / correction buttons, only «فتح العملية الأصلية»
 //    (which runs clinic_finance_entry_origin, now readable by the accountant); Masa has no «صنّف الحسابات».
 //  * financial manager (can_review): everything as before.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const R=f=>fs.readFileSync(f,'utf8');
 const tick=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 const trial=[{code:'1111',name:'الخزينة',opening:0,debit:500,credit:200,balance:300},{code:'4110',name:'إيراد',opening:0,debit:0,credit:300,balance:-300}];

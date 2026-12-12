@@ -3,7 +3,7 @@
 // service row (.rbp-row, 1fr + 132px) and squeezed «الخدمة» into the 132px column — typing «جلسة» showed results one letter per line.
 // Covers assets/css/reception-booking-plus.css (any other box in the row spans it) and assets/css/reception-workspace.css (#rx-svc-list wraps on words,
 // min width). Real «حجز موعد» (helpers/booking-wizard-harness.cjs): reception user, LIVE workspace, real server functions; 1110 / 1280 / 390.
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=process.env.RECEPTION_QA;
 (async()=>{const browser=await chromium.launch();try{for(const width of [1110,1280,390]){
  const h=await openBooking(browser,{width,height:900,dpr:SHOTS?2:1});const {page,errors}=h,M='.rx-modal';

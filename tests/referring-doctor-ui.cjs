@@ -1,7 +1,7 @@
 // «الطبيب المحوِّل» (20261123120000): real reception screen + real server functions (PGlite), RECEPTION user, LIVE workspace.
 //   «تعديل الحجز» → من بره المركز (name + specialty) → saved; ⋯ «الطبيب المحوِّل: …» → من جوه المركز → saved;
 //   arrived card ⋯ «الطبيب المحوِّل» → saved before collection.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in']);

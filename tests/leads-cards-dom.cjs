@@ -1,6 +1,6 @@
 // Leads «الاستقبال / خدمة العملاء / تقييمات العملاء / داشبورد الإدارة» as cards (help 381): the REAL render-leads.js + accounts-cards.js in jsdom, as reception, customer_service and general_manager.
 // Phones: the set of phone numbers shown in the cards is exactly the set the original tables already show (nothing added, nothing new anywhere else). Buttons (فتح / حفظ الليد) still reach their handlers.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const tick=()=>new Promise(r=>setTimeout(r,40));
 const LEADS=[{id:'l1',customer_name:'منى أحمد',phone_raw:'01012345678',source:'whatsapp',current_status:'in_progress',created_at:new Date().toISOString(),next_follow_up_date:'2026-11-30'},{id:'l2',customer_name:'كريم سامي',phone_raw:'01123456789',source:'messenger',current_status:'new',created_at:new Date().toISOString()},{id:'l3',customer_name:'هبة علي',phone_raw:'01234567890',source:'facebook_form',current_status:'booked',created_at:new Date().toISOString()}];
 async function boot(role){const dom=new JSDOM('<main id="c"></main>',{url:'https://x.test/',runScripts:'outside-only'}),w=dom.window,errors=[],calls=[];

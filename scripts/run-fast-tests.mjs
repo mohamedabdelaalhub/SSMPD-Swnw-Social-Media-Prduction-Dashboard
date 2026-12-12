@@ -18,7 +18,8 @@ export function fastTests() {
 // A fast test that opens a real browser (it loads Playwright) needs Chromium in the feature-syntax job, which installs it
 // (from the cache) only then: `node scripts/run-fast-tests.mjs --needs-browser` prints true/false (and writes browser= to
 // $GITHUB_OUTPUT). 2026-12-04: browser tests marked ci:fast failed there with "Executable doesn't exist".
-export const USES_BROWSER = /require\(\s*['"]playwright['"]\s*\)|from\s+['"]playwright['"]|import\(\s*['"]playwright['"]\s*\)/;
+// tests/helpers/page-playwright.cjs is Playwright with the page's money-format.js preloaded (2026-12-12), so it counts too.
+export const USES_BROWSER = /require\(\s*['"]playwright['"]\s*\)|from\s+['"]playwright['"]|import\(\s*['"]playwright['"]\s*\)|require\(\s*['"][./]*(?:tests\/)?helpers\/page-playwright\.cjs['"]\s*\)/;
 export function browserTests(files = fastTests()) {
   return files.filter(f => USES_BROWSER.test(readFileSync(join(root, f), 'utf8')));
 }

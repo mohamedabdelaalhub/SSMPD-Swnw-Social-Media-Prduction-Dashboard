@@ -1,6 +1,6 @@
 // «حساب الشريك» screen (20261126120000), every button by its role: accountant asks a deposit / withdrawal and opens the statement;
 // FM cannot approve his own but approves the accountant's; GM rejects with a reason; super admin adds a partner. Fake server per role.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,5));let role='acc';
  const partners=[{id:'p1',name:'د. دينا <حسني>',account:'3311',active:true,balance:22475,pending:0},{id:'p2',name:'م. محمد',account:'3312',active:true,balance:-160000,pending:0}],moves=[];
@@ -20,7 +20,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  box.querySelector('[data-pa-req="p1"][data-kind="deposit"]').click();await submit({amount:'27000',method:'cash',reason:'توريد لدفع الإيجار'});
  let r=calls.find(c=>c[1]==='request')[2];assert.deepEqual([r.partner_id,r.kind,r.amount,r.method],['p1','deposit',27000,'cash']);
  box=await open();assert.ok(!box.querySelector('[data-pa-ok]'),'accountant cannot approve');
- box.querySelector('[data-pa-st="p1"]').click();await tick();await tick();assert.match(d.querySelector('.pa-modal').textContent,/22,475\.00/);d.querySelector('.pa-modal [data-pa-cancel]').click();
+ box.querySelector('[data-pa-st="p1"]').click();await tick();await tick();assert.match(d.querySelector('.pa-modal').textContent,/22,475/);d.querySelector('.pa-modal [data-pa-cancel]').click();
  role='fm';box=await open();box.querySelector('[data-pa-req="p2"][data-kind="withdrawal"]').click();await submit({amount:'5000',method:'bank',reason:'صرف للشريك'});
  box=await open();assert.ok(box.querySelector('[data-pa-ok="m1"]'));assert.ok(!box.querySelector('[data-pa-ok="m2"]'),'not his own');
  box.querySelector('[data-pa-ok="m1"]').click();await tick();await tick();assert.equal(moves[0].status,'approved');

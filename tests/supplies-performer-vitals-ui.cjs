@@ -8,7 +8,7 @@
 //  3) head nursing: «طقم الفيتلة» → «+ مستلزم للقياس» → ✕ → «حفظ الطقم» (clinic_reception_vitals_kit save) → «رجوع».
 //  4) doctor assistant (nursing screen) and doctor (section «تنفيذ وتسجيل المستلزمات» in خدمات العيادات الخارجية) execute too;
 //     reception gets no section; trial workspace gets nothing. No sideways scroll at 390.
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const R=path.resolve(__dirname,'..')+'/';
+const {chromium}=require('./helpers/page-playwright.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const R=path.resolve(__dirname,'..')+'/';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const BOM=[{item_id:'GLV',item:'جلافز',unit:'قطعة',quantity:2,billable:false,sale_price:2},{item_id:'ANS',item:'كارتريدج بنج',unit:'قطعة',quantity:1,billable:true,sale_price:15}];
 const ord=(id,st,extra)=>Object.assign({id,visit_id:'v'+id,status:st,visit_status:'open',name:'أسنان — حشو عصب',department:'الاسنان',section:'dental',quantity:1,patient_name:'مريض تجريبي '+id,file_no:'F-10'+id.slice(1),starts_at:iso(10),doctor:'د. أسنان تجريبي',can_execute:st==='ordered',bom:BOM},extra||{});

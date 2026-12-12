@@ -2,7 +2,7 @@
 // render-inventory modal() markup) — «سعر بيع ثابت» → «حفظ» calls inventory_set_fixed_price then the normal save; a fixed item
 // back to «نسبة ربح %» → inventory_set_pricing_kind('supply') then the normal save; effective margin + below-cost warning; ✕ /
 // «إلغاء». «تسعير الأصناف»: kind «سعر بيع ثابت» → «حفظ» → inventory_set_fixed_price; reception gets the server refusal.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'});const w=dom.window,d=w.document,calls=[],toasts=[],tick=()=>new Promise(r=>setTimeout(r,8));let role='mgr';
  const rows=[{id:'sp',name:'سكين بروتيكتور',unit:'قطعة',pricing_kind:'supply',markup_percent:0,sale_price:50,purchase_price:10,patient_billable:false},{id:'gz',name:'شاش',unit:'قطعة',pricing_kind:'supply',markup_percent:35,sale_price:5.4,purchase_price:4,patient_billable:false}];
  const server=(n,a)=>{if(n!=='inventory_pricing_list'&&role!=='mgr')throw new Error('تسعير الأصناف لمسؤول المخزن');
@@ -22,8 +22,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  assert.ok(b.querySelector('.modal-close'),'✕ (rule 10)');const radios=b.querySelectorAll('[name=ifp_mode]');assert.equal(radios.length,2);assert.ok(radios[0].checked,'starts on «نسبة ربح %»');
  radios[1].checked=true;radios[1].dispatchEvent(new w.Event('change'));
  assert.ok(b.querySelector('[name=markup]').closest('label').hidden,'markup hidden');assert.equal(b.querySelector('[name=price]').readOnly,false,'price typed by hand');
- assert.match(b.querySelector('[data-ifp-info]').textContent,/400% \(الربح 40\.00/);
- const pr=b.querySelector('[name=price]');pr.value='8';pr.dispatchEvent(new w.Event('input'));assert.ok(!b.querySelector('[data-ifp-warn]').hidden,'below-cost warning');assert.match(b.querySelector('[data-ifp-warn]').textContent,/أقل من التكلفة 10\.00/);
+ assert.match(b.querySelector('[data-ifp-info]').textContent,/400% \(الربح 40/);
+ const pr=b.querySelector('[name=price]');pr.value='8';pr.dispatchEvent(new w.Event('input'));assert.ok(!b.querySelector('[data-ifp-warn]').hidden,'below-cost warning');assert.match(b.querySelector('[data-ifp-warn]').textContent,/أقل من التكلفة 10/);
  pr.value='50';pr.dispatchEvent(new w.Event('input'));assert.ok(b.querySelector('[data-ifp-warn]').hidden);
  b.querySelector('[data-save]').click();await tick();await tick();
  let c=calls.filter(x=>x[1]==='inventory_set_fixed_price').pop();assert.deepEqual([c[0],c[2].p_item,c[2].p_price],['mgr','sp',50]);assert.equal(normal,1,'then the normal save ran');
@@ -45,7 +45,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  w.SSMPDMedicines.pricing();await tick();await tick();
  const tr=sheetEl.querySelector('[data-mdp-row="sp"]'),k=tr.querySelector('[data-mdp-k]');assert.ok([...k.options].some(o=>o.value==='fixed'&&/سعر بيع ثابت/.test(o.textContent)));
  k.value='fixed';k.dispatchEvent(new w.Event('change',{bubbles:true}));const mi=tr.querySelector('[data-mdp-m]');assert.equal(mi.value,'50','price box gets the current sale price');
- assert.match(tr.querySelector('[data-mdp-p]').textContent,/50\.00 · هامش فعلي 400%/);
+ assert.match(tr.querySelector('[data-mdp-p]').textContent,/50 · هامش فعلي 400%/);
  tr.querySelector('[data-mdp-save]').click();await tick();await tick();c=calls.filter(x=>x[1]==='inventory_set_fixed_price').pop();assert.deepEqual([c[2].p_item,c[2].p_price],['sp',50]);
  const tr2=sheetEl.querySelector('[data-mdp-row="sp"]')||d.querySelector('[data-mdp-row="sp"]');assert.equal(tr2.querySelector('[data-mdp-k]').value,'fixed','list shows «سعر بيع ثابت» after save');
  console.log('PASS inventory fixed sale price screens: item window fixed / back to percent / no-op / new item, margin + below-cost warning, ✕ + «إلغاء», reception refused; «تسعير الأصناف» fixed kind saves.');

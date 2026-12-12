@@ -4,7 +4,7 @@
 // Visa + InstaPay), a total per payment method and per movement type, and what was paid out of this treasury — or «الخزنة دي مش مسموح
 // الصرف منها» for a collection-only register (operation_mode 'receive'). Handover / transfers are neither income nor spending. The cash
 // cards / rows / «غير نقدي» sheet stay as they were. New «القسم» column. More than one page → the summary covers every page. ✕ closes.
-const fs = require('fs'), assert = require('assert/strict'), { JSDOM } = require('jsdom'), { webcrypto } = require('crypto');
+const fs = require('fs'), assert = require('assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { webcrypto } = require('crypto');
 const enc = (r, c) => { let s = '', n = c + 1; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s + (r + 1); };
 const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64; return { r: Number(m[2]) - 1, c: c - 1 }; };
 const tick = () => new Promise((r) => setImmediate(r));
@@ -55,19 +55,19 @@ const noArabicDigits = (s, what) => assert.ok(!/[٠-٩]/.test(s), 'English digit
   let t = await open(regs, 'mazen', (reg) => reg === 'mazen' ? MAZEN : MAIN, (reg) => reg === 'mazen' ? NC : { count: 0, total: 0, totals: {}, rows: [] });
   let q = (s) => t.d.querySelector(s);
   const cards = [...q('.fas-totals').querySelectorAll('div')].map((x) => x.textContent);
-  assert.ok(cards[1].includes('4,150.00'), 'cash cards unchanged: مدين الفترة = cash only');
+  assert.ok(cards[1].includes('4,150'), 'cash cards unchanged: مدين الفترة = cash only');
   const dg = q('[data-fas-digest]'); assert.ok(dg, 'summary on screen');
-  assert.equal(q('[data-fas-income]').textContent, '6,150.00', 'all the income together');
-  assert.deepEqual(lines(q('[data-fas-methods]')), [['نقدي', '4,150.00'], ['فيزا / بطاقة', '1,000.00'], ['إنستاباي', '1,000.00'], ['إجمالي الدخل كله', '6,150.00']]);
-  assert.deepEqual(lines(q('[data-fas-types]')), [['تحصيل', '2', '4,150.00', '0.00'], ['صرف مصروف', '1', '0.00', '100.00'], ['تسليم / استلام وردية', '1', '0.00', '3,850.00'], ['تحصيل غير نقدي (مش في رصيد الدرج)', '2', '2,000.00', '0.00']]);
+  assert.equal(q('[data-fas-income]').textContent, '6,150', 'all the income together');
+  assert.deepEqual(lines(q('[data-fas-methods]')), [['نقدي', '4,150'], ['فيزا / بطاقة', '1,000'], ['إنستاباي', '1,000'], ['إجمالي الدخل كله', '6,150']]);
+  assert.deepEqual(lines(q('[data-fas-types]')), [['تحصيل', '2', '4,150', '0'], ['صرف مصروف', '1', '0', '100'], ['تسليم / استلام وردية', '1', '0', '3,850'], ['تحصيل غير نقدي (مش في رصيد الدرج)', '2', '2,000', '0']]);
   assert.equal(q('[data-fas-paid]').textContent, 'الخزنة دي مش مسموح الصرف منها', 'collection-only register');
-  assert.ok(dg.textContent.includes('100.00') && dg.textContent.includes('الاستثناء المسموح'), 'the allowed shift expense still visible');
+  assert.ok(dg.textContent.includes('100') && dg.textContent.includes('الاستثناء المسموح'), 'the allowed shift expense still visible');
   noArabicDigits(dg.textContent, 'summary');
   // «القسم» column after «المريض»
   const ths = [...q('[data-fas-output] table').querySelectorAll('th')].map((x) => x.textContent);
   assert.equal(ths[ths.indexOf('المريض') + 1], 'القسم'); const tr = [...q('[data-fas-output] table').querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
   const di = ths.indexOf('القسم'); assert.deepEqual(tr.map((r) => r[di]), ['الباطنة', 'الأشعة', '—', '—']);
-  assert.ok(q('.fas-noncash').textContent.includes('2,000.00'), 'non-cash section kept');
+  assert.ok(q('.fas-noncash').textContent.includes('2,000'), 'non-cash section kept');
   // Excel: summary block between the balances and the table; rows + «غير نقدي» sheet unchanged
   q('[data-fas-export]').click(); for (let i = 0; i < 8; i++) await tick();
   assert.match(t.written.name, /^treasury-statement-0102010104-2026-12-03-2026-12-03\.xlsx$/);
@@ -87,15 +87,15 @@ const noArabicDigits = (s, what) => assert.ok(!/[٠-٩]/.test(s), 'English digit
   for (const [k, c] of Object.entries(ws)) if (k[0] !== '!' && c.t === 's') noArabicDigits(c.v, k);
   // print carries the same summary
   q('[data-fas-print]').click(); for (let i = 0; i < 8; i++) await tick();
-  assert.ok(t.printed.includes('data-fas-digest') && t.printed.includes('6,150.00') && t.printed.includes('الخزنة دي مش مسموح الصرف منها'));
+  assert.ok(t.printed.includes('data-fas-digest') && t.printed.includes('6,150') && t.printed.includes('الخزنة دي مش مسموح الصرف منها'));
   // ✕ closes the statement
   q('.fas-modal .modal-close').click(); assert.equal(t.d.querySelector('.fas-modal'), null, '✕ closes');
 
   // 2) the main treasury (pays out): paid out = voucher 700 + advance 300 + expense 50 = 1,050; transfer in 3,850 / bank deposit 2,000 are not income / spending
   t = await open(regs, null, () => MAIN, () => ({ count: 0, total: 0, totals: {}, rows: [] })); q = (s) => t.d.querySelector(s);
-  assert.equal(q('[data-fas-income]').textContent, '1,000.00', 'income = the receipt voucher only (the transfer in is not income)');
-  assert.equal(q('[data-fas-paid]').textContent, '1,050.00'); assert.equal(q('[data-fas-moved]').textContent, 'داخل 3,850.00 · خارج 2,000.00', 'transfers line: in 3,850 / out 2,000');
-  assert.deepEqual(lines(q('[data-fas-methods]')), [['نقدي', '1,000.00'], ['إجمالي الدخل كله', '1,000.00']]);
+  assert.equal(q('[data-fas-income]').textContent, '1,000', 'income = the receipt voucher only (the transfer in is not income)');
+  assert.equal(q('[data-fas-paid]').textContent, '1,050'); assert.equal(q('[data-fas-moved]').textContent, 'داخل 3,850 · خارج 2,000', 'transfers line: in 3,850 / out 2,000');
+  assert.deepEqual(lines(q('[data-fas-methods]')), [['نقدي', '1,000'], ['إجمالي الدخل كله', '1,000']]);
   assert.deepEqual(lines(q('[data-fas-types]')).map((r) => r[0]), ['تحويل داخلي', 'سند قبض', 'سند صرف', 'سلفة', 'صرف مصروف', 'تحويل بنك / خزينة']);
   q('[data-fas-export]').click(); for (let i = 0; i < 8; i++) await tick();
   { const s = t.written.wb.Sheets['كشف الخزينة']; const k = Object.keys(s).find((x) => s[x].v === 'إجمالي المصروف من الخزنة دي'); const r = dec(k).r; assert.deepEqual([s[enc(r, 3)].t, s[enc(r, 3)].v], ['n', 1050]); }
@@ -104,7 +104,7 @@ const noArabicDigits = (s, what) => assert.ok(!/[٠-٩]/.test(s), 'English digit
   const MANY = Array.from({ length: 450 }, (_, i) => row(i + 1, { source: 'reception_invoice_payment', description: 'تحصيل', debit: 10, payment_method: 'cash', patient_name: 'م' }));
   t = await open(regs, 'mazen', () => MANY, () => NC); q = (s) => t.d.querySelector(s); for (let i = 0; i < 10; i++) await tick();
   assert.equal(q('[data-fas-output] table').querySelectorAll('tbody tr').length, 200, 'the table keeps its 200-row pages');
-  assert.equal(q('[data-fas-income]').textContent, '6,500.00', '450 × 10 + 2,000 non-cash'); assert.deepEqual(lines(q('[data-fas-types]'))[0], ['تحصيل', '450', '4,500.00', '0.00']);
+  assert.equal(q('[data-fas-income]').textContent, '6,500', '450 × 10 + 2,000 non-cash'); assert.deepEqual(lines(q('[data-fas-types]'))[0], ['تحصيل', '450', '4,500', '0']);
   assert.ok(t.calls.some((c) => c[1] === 0 && c[2] === 500) && t.calls.some((c) => c[1] === 0 && c[2] === 200), 'background pages of 500, same asof');
 
   // (the general ledger gets no summary: tests/account-statements-xlsx-dom.cjs checks it)

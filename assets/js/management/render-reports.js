@@ -33,7 +33,7 @@
   function monthStart() { var d = today(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-01"; }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function fmtNum(v) { return num(v).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
-  function money(v) { return fmtNum(v) + " ج.م"; }
+  function money(v) { return window.SSMPDMoney.format(v, { unit: "ج.م" }); }
   function fmtDate(v) { return v ? String(v).slice(0, 10) : "—"; }
   function fmtDT(v) {
     if (!v) return "—";

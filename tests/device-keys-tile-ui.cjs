@@ -5,7 +5,7 @@
 //  - the tile opens its own panel with «اعرض المفتاح»; «الرجوع للوحة التحكم» goes home; another tile hides it again;
 //  - 390 and 1280: the tile is visible, no horizontal scroll;
 //  - a reception account sees no tile.
-const assert = require('node:assert/strict'), fs = require('fs'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), fs = require('fs'), { chromium } = require('./helpers/page-playwright.cjs');
 const css = [...fs.readFileSync('index.html', 'utf8').matchAll(/href="(assets\/css\/[^"?]+)/g)].map(m => m[1]);
 const JS = ['roles', 'render-admin', 'management/admin-workspace', 'reception/reception-vezeeta-key'].map(f => 'assets/js/' + f + '.js');
 (async () => {

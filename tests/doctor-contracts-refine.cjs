@@ -2,7 +2,7 @@
 // doctor), doctors needing attention (pending / ending soon) first, one open at a time + «فتح الكل»; the shared terms show once per doctor and a
 // differing contract says «مختلف: …»; phone cards label the status; empty statement sections collapse to one line; one wording «بينتهي قريب»;
 // a service code with no saved name says so. Real browser, real CSS, financial manager, 1280/390. Same buttons and RPCs.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const mk=(id,key,name,status,from,to,extra)=>Object.assign({id,doctor_key:key,doctor_name:name,service_scope:'0001374',valid_from:from,valid_to:to,rate:40,base_scope:'service',deduction:'none',basis:'performed',status,created_by:'maker'},extra||{});
 const base={today:'2026-11-25',me:'fm',can_create:true,can_review:true,stock_catalog:[],invoices:[],doctor_allocations:[],doctor_payouts:[],doctor_balances:[],doctor_contracts:[
  mk('s1','EMP-30','د. سارة مراد','active','2026-01-01','2026-12-31'),mk('s2','EMP-30','د. سارة مراد','active','2026-01-01','2026-12-31',{service_scope:'D-2',rate:30}),mk('s3','EMP-30','د. سارة مراد','active','2026-01-01','2026-12-31',{basis:'collected',rate:35}),

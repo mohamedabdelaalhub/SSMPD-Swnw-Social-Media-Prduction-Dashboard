@@ -2,7 +2,7 @@
 // - patients: the set of phones/codes/names in the cards equals the original table; the buttons (فتح / تعديل البيانات / حذف / بحث / تصدير) still reach their handlers; the access log path is untouched.
 // - org-legal: super-admin screen keeps working, tiles + search added, the original doc buttons untouched.
 // - the contracting LIST is NOT touched (contract-navigation.js owns it; price rules #978/#979 are not decorated).
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const tick=(n=40)=>new Promise(r=>setTimeout(r,n));const read=f=>fs.readFileSync(f,'utf8');
 const nums=s=>[...new Set(((s||'').match(/01\d{9}|P-\d{4}-\d{6}|MR-\d+/g))||[])].sort();
 function sb(tables,rpcs){return {from(t){const rows=tables[t]||[];const q={select(){return q},eq(){return q},order(){return q},limit(){return q},in(){return q},maybeSingle(){return Promise.resolve({data:rows[0]||null,error:null})},single(){return Promise.resolve({data:rows[0]||null,error:null})},then(a,b){return Promise.resolve({data:rows,error:null}).then(a,b);}};return q;},rpc(n){return Promise.resolve({data:(rpcs||{})[n]||null,error:null});}};}

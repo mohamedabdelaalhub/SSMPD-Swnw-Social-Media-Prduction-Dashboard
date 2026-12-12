@@ -1,7 +1,7 @@
 // ci:fast
 // Owner 2026-11-17 «صرف حساب الطبيب»: doctor strip button states, «حساب الطبيب» window (total, details, request, handover, print,
 // optional receipt upload), approver badge (approve with a changed amount / reject). Server mocked; the SQL test covers the rules.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
 (async()=>{
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

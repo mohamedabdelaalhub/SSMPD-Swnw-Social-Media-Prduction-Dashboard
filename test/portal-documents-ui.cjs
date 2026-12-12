@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict');const fs=require('node:fs');const {JSDOM}=require('jsdom');
+const assert=require('node:assert/strict');const fs=require('node:fs');const {JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 const {window:w}=new JSDOM('<main id="portal-root"><section class="documents-section"><h3>المستندات</h3><div class="document-list"><article class="document-row" data-file-id="file-b"></article><article class="document-row" data-file-id="file-a"></article></div></section></main>',{url:'https://example.test/patient-portal/',runScripts:'outside-only'});
 const docs=['medical_report','echo_report','dental_report','physio_report','prescription','lab_request','radiology_request'].map((source,i)=>({id:'d'+i,source,category:'medical_report',title:source,details:[{label:'نص التقرير',value:'<script>bad()</script> '+('نص '.repeat(600))}],patient:{patient_code:'TEST',full_name:'Test'},attachments:[]}));
 const files=[{id:'file-a',file_name:'A.pdf'},{id:'file-b',file_name:'B.pdf'}];let fetched=[],downloads=[],printed=0;

@@ -1,6 +1,6 @@
 // Owner 2026-11-21 «بيانات الطبيب: الاسم / التخصص» on invoices: patient invoice + claim invoice print a «الطبيب / التخصص»
 // column (name, specialty under it) and الطبيب/التخصص in the header; the on-screen invoices table has the same column.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
 for(const f of ['reception/patient-invoice-print','reception/service-orders-rules','reception/service-invoice-print'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
 const d={invoice_no:'INV-2026-000045',service_date:'2026-11-21',patient:{name:'سارة تجريبية',file_no:'P-1',phone:'01000000000'},

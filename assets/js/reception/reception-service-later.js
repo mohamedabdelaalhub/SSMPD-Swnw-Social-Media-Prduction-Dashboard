@@ -9,7 +9,7 @@
 (function(w){'use strict';
 var LABEL='الخدمة تتحدد عند الحضور',FAKE='__later__:';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function purge(data){var l=data&&data.services;if(!l)return;for(var i=l.length-1;i>=0;i--)if(l[i]&&l[i]._sl)l.splice(i,1);}
 function provider(data,id){return (data.providers||[]).find(function(p){return p.id===id;})||null;}
 function serves(data,p,dept){return !!(p&&dept&&(p.department===dept||((data.provider_departments||{})[p.id]||[]).indexOf(dept)>=0));}

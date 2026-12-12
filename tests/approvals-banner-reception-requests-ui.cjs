@@ -5,7 +5,7 @@
 // window (✕, mandatory note, «اللي هيحصل») and send EACH KIND to its EXISTING review RPC with that RPC's arguments; the decided item
 // leaves the list and the count goes down; the requester's own request shows «طلبك» without buttons; nothing overflows sideways.
 // AR_SHOTS=<dir> saves phone screenshots (2x) for the guide.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 const SHOTS = process.env.AR_SHOTS || '', WS = '11111111-1111-4111-8111-111111111111';
 const EXPECT = {

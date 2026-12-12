@@ -6,7 +6,7 @@
 //      screen (nothing sent); type «نفس» → only the matching doctor; pick → 'request' carries case_provider_id; another source sends none.
 //   B) «تعديلات الحسابات» (accountant): the booking is already «تحويل من دكتور» → it stays in «المصدر الصح»; the doctor list (searchable)
 //      shows; impact + 'prepare' carry case_provider_id; ✕ closes.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), AP = 'a0000000-0000-4000-8000-000000000457';
 const D1 = 'd0000000-0000-4000-8000-000000000001', D2 = 'd0000000-0000-4000-8000-000000000002';
 const DOCS = [{ id: D1, name: 'د. نفسية تجريبية', department: 'نفسية' }, { id: D2, name: 'د. باطنة تجريبي', department: 'باطنة' },

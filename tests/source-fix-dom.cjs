@@ -1,7 +1,7 @@
 // ci:fast
 // «تصحيح المصدر» (source-fix.js) + the finance inbox decision (today-review-inbox.js, source 'source_fix'). Sample data only.
 // Rule 9/10: every button is pressed with the role that uses it (reception requests, financial_manager decides); every window has ✕.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=f=>fs.readFileSync(path.join(__dirname,'..','assets','js',f),'utf8');
 const tick=(ms)=>new Promise(r=>setTimeout(r,ms||30));
 const WS='11111111-1111-4111-8111-111111111111',A1='aaaaaaaa-0000-4000-8000-000000000001',A2='aaaaaaaa-0000-4000-8000-000000000002',A3='aaaaaaaa-0000-4000-8000-000000000003';

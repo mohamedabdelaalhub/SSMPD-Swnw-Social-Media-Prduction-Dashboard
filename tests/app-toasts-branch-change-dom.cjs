@@ -1,7 +1,7 @@
 // ci:fast
 // owner 2026-12-10 «ليه اشعارات الحجوزات في سونو بتظهر في زمزم»: app-toasts.js reloads the (branch-scoped, 20261210470000) feed as soon as
 // another branch is picked in the top bar — the Sono booking card disappears at once, it never waits for the 90 s refresh.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 40) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://t.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;

@@ -1,7 +1,7 @@
 // «الملخص العام» v2 (owner-approved mockup 2026-11-18): «محتاج منك» first and sorted, tiles 4/2/1 from real data only,
 // content journey without empty stages, specialty filter, social trend, ads as cards, other modules, role-aware pieces,
 // the original sections load only when «كل التفاصيل والأرشيف» opens, and no text wraps / nothing scrolls sideways.
-const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const NOW = Date.parse('2026-11-18T14:00:00Z'), H = 36e5, D = 24 * H, iso = ms => new Date(NOW - ms).toISOString();
 const item = (id, stage, o) => Object.assign({ id, title: 'مادة ' + id, stage, specialty: 'internal', created_at: iso(5 * D), updated_at: iso(H), published_at: null, stage_history: [{ stage: 'idea_selection', at: iso(5 * D) }, { stage, at: iso(H) }] }, o || {});
 const items = [

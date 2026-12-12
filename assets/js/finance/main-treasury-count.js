@@ -9,7 +9,7 @@
 'use strict';
 var DEN=['200','100','50','20','10','5','1','0.5','0.25'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(v){var n=Number(v||0);return n.toLocaleString('ar-EG-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v){return window.SSMPDMoney.format(v,{locale:'ar-EG-u-nu-latn'});}
 function stamp(v){if(!v)return '—';var t=new Date(v);if(isNaN(t))return '—';return t.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function uuid(){if(w.crypto&&w.crypto.randomUUID)return w.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
 function rpc(name,args){var db=w.SSMPDDb;if(!db||!db.client)return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve(db.client.rpc(name,args||{})).then(function(r){if(!r||r.error)throw (r&&r.error)||Error('تعذر التحميل');return r.data;});}
@@ -44,8 +44,8 @@ function reviewWindow(p,onSave){
  var old=d.querySelector('[data-mc-rw]');if(old)old.remove();
  var df=Number(p.counted)-Number(p.expected),m=d.createElement('div');m.className='mc-rw-back';m.setAttribute('data-mc-rw','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','مراجعة جرد الخزينة الرئيسية');
  m.innerHTML='<div class="mc-rw"><div class="mc-rw-h"><b>مراجعة جرد الخزينة الرئيسية</b><button type="button" class="btn sm" data-mc-rw-x aria-label="قفل">✕</button></div>'+
-  '<p class="mc-rw-what" data-mc-rw-what>ده جرد عمله <b>'+esc(p.by||'')+'</b> يوم '+esc(stamp(p.closed_at))+': عدّ في الخزينة الرئيسية <b>'+money(p.counted)+'</b> ج، والمفروض حسب الدفاتر <b>'+money(p.expected)+'</b> ج'+
-  (df?' — يعني <b class="mc-diff">'+(df<0?'ناقص ':'زيادة ')+money(Math.abs(df))+'</b> ج.':' — مطابق.')+'</p>'+
+  '<p class="mc-rw-what" data-mc-rw-what>ده جرد عمله <b>'+esc(p.by||'')+'</b> يوم '+esc(stamp(p.closed_at))+': عدّ في الخزينة الرئيسية <b>'+money(p.counted)+'</b> ج.م، والمفروض حسب الدفاتر <b>'+money(p.expected)+'</b> ج.م'+
+  (df?' — يعني <b class="mc-diff">'+(df<0?'ناقص ':'زيادة ')+money(Math.abs(df))+'</b> ج.م.':' — مطابق.')+'</p>'+
   '<ul class="mc-rw-list"><li>المراجعة معناها إنك شفت الجرد ده واتأكدت منه، وبتكتب النتيجة. هي مش بتغيّر أي رقم ولا بتشيل الفرق.</li>'+
   (df?'<li>الفرق ده اتسجّل لوحده في «فروق الخزينة» وقت الجرد، وبيتقفل من هناك.</li><li>لو الجرد نفسه اتعمل غلط (رقم اتكتب غلط): اكتب كده هنا، وخلي اللي ماسك الخزينة يعيد «جرد الخزينة الرئيسية» بالرقم الصح.</li>':'')+
   '</ul><form data-mc-review-form data-id="'+esc(p.id)+'"><label>نتيجة المراجعة<input name="note" required minlength="3" maxlength="1000" placeholder="مثلاً: اتأكدت والفلوس ناقصة فعلاً / الرقم اتكتب غلط وهيتعاد الجرد"></label>'+

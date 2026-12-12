@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<button id="notif-bell-btn"></button><span id="notif-badge"></span><div id="notif-panel" hidden></div><div id="root"></div>',{url:'https://example.test',runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,root=w.document.getElementById('root'),opened=[];

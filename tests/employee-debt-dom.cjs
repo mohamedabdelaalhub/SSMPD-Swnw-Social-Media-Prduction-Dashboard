@@ -2,7 +2,7 @@
 // reception (Mazen): the new method in «تسجيل تحصيل» → «ابعت للموافقة»; card «تحويل تحصيل لمديونية على الموظف» → «ابعت للموافقة»
 // (once / installments), «الغي», ✕ / «رجوع»; financial manager / super admin: «موافقة», «رفض» (with reason); accountant /
 // reception: no approve buttons. The real reception modal() is used (×, Esc). A small fake server keeps the state.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions"></div></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,8));let role='mazen',seq=0;const reqs=[];
  const STAFF=[{id:'p-huda',name:'هدى',code:'E-12',relation:'self'}];
@@ -46,7 +46,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  assert.match(m.querySelector('[data-emd-entry]').textContent,/1142/);assert.match(m.querySelector('[data-emd-entry]').textContent,/مفيش فلوس دخلت/);
  assert.equal(m.querySelector('footer [type=submit]').textContent,'ابعت للموافقة');
  m.querySelector('[name=emd_mode][value=split]').checked=true;m.querySelector('[name=emd_mode][value=split]').dispatchEvent(new w.Event('change'));
- assert.ok(!m.querySelector('[data-emd-months]').hidden);assert.match(m.querySelector('[data-emd-sum]').textContent,/3 شهور × 120\.00 — من ديسمبر 2026 لحد فبراير 2027/);
+ assert.ok(!m.querySelector('[data-emd-months]').hidden);assert.match(m.querySelector('[data-emd-sum]').textContent,/3 شهور × 120 — من ديسمبر 2026 لحد فبراير 2027/);
  m.querySelector('[name=emd_reason]').value='كشف هدى — يتخصم من المرتب';
  m.querySelector('footer [type=submit]').click();await tick();await tick();
  let c=calls.filter(x=>x[2]==='request').pop();assert.equal(c[0],'mazen');assert.deepEqual([c[3].kind,c[3].invoice_id,c[3].person_id,c[3].months,c[3].first_month],['service','inv-200','p-huda',3,'2026-12-01']);
@@ -65,8 +65,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
 
  // ---- 2) card: convert visit 195 (cash by mistake)
  card().querySelector('[data-emd-convert]').click();await tick();await tick();m=d.querySelector('.rx-modal');
- assert.equal(m.querySelector('#rx-title').textContent,'تحويل التحصيل لمديونية على الموظف');assert.match(m.querySelector('[name=payment_id]').textContent,/زيارة 195 — هدى — 360\.00 — مازن \(مفتوحة\)/);
- assert.match(m.textContent,/الكاش المتوقع في الدرج يقل −360\.00/);assert.ok(m.querySelector('.modal-close'));assert.equal(m.querySelector('[data-rx-cancel]').textContent,'رجوع');
+ assert.equal(m.querySelector('#rx-title').textContent,'تحويل التحصيل لمديونية على الموظف');assert.match(m.querySelector('[name=payment_id]').textContent,/زيارة 195 — هدى — 360 — مازن \(مفتوحة\)/);
+ assert.match(m.textContent,/الكاش المتوقع في الدرج يقل −360/);assert.ok(m.querySelector('.modal-close'));assert.equal(m.querySelector('[data-rx-cancel]').textContent,'رجوع');
  assert.match(m.querySelector('[data-emd-sum]').textContent,/مرة واحدة من مرتب ديسمبر 2026/);
  assert.ok(m.querySelector('.emd-adv')&&!m.querySelector('.emd-adv').open,'accounting entry under «خيارات متقدمة», closed by default');assert.match(m.querySelector('.emd-plain').textContent,/هيتسجلوا على الموظف/);
  const qbox=m.querySelector('[data-emd-q]');qbox.value='195';qbox.dispatchEvent(new w.Event('input'));assert.ok(!m.querySelector('[name=payment_id]').options[0].hidden,'search keeps the match');
@@ -85,7 +85,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  let box=await fin('acc');assert.match(d.getElementById('fin').innerHTML,/prior:drawer-requests/,'drawer requests kept above');assert.ok(!box.querySelector('[data-emd-ok]'),'accountant: no approve buttons');assert.ok(box.querySelector('[data-emd-bal]'),'accountant sees balances');
  box=await fin('nada');assert.ok(!box.querySelector('[data-emd-ok]'));
  box=await fin('fm');let oks=box.querySelectorAll('[data-emd-ok]');
- const ff=box.querySelector('[data-emd-filter]');ff.value='لا يوجد';ff.dispatchEvent(new w.Event('input'));assert.ok([...box.querySelectorAll('[data-emd-items] tbody tr')].every(r=>r.hidden),'filter hides');ff.value='هدى';ff.dispatchEvent(new w.Event('input'));assert.ok([...box.querySelectorAll('[data-emd-items] tbody tr')].some(r=>!r.hidden),'filter shows matches');assert.equal(oks.length,2,'FM inbox: 2 pending');assert.match(box.textContent,/3 × 120\.00/);assert.match(box.textContent,/مديونيات الموظفين/);
+ const ff=box.querySelector('[data-emd-filter]');ff.value='لا يوجد';ff.dispatchEvent(new w.Event('input'));assert.ok([...box.querySelectorAll('[data-emd-items] tbody tr')].every(r=>r.hidden),'filter hides');ff.value='هدى';ff.dispatchEvent(new w.Event('input'));assert.ok([...box.querySelectorAll('[data-emd-items] tbody tr')].some(r=>!r.hidden),'filter shows matches');assert.equal(oks.length,2,'FM inbox: 2 pending');assert.match(box.textContent,/3 × 120/);assert.match(box.textContent,/مديونيات الموظفين/);
  oks[0].click();await tick();await tick();assert.deepEqual(calls.filter(x=>x[2]==='review').pop().slice(0,3),['fm','clinic_finance_employee_debt','review']);assert.equal(calls.filter(x=>x[2]==='review').pop()[3].ok,true);
  box=d.querySelector('[data-employee-debts]');assert.equal(box.querySelectorAll('[data-emd-ok]').length,1);
  box=await fin('sa');box.querySelector('[data-emd-no]').click();await tick();await tick();c=calls.filter(x=>x[2]==='review').pop();assert.deepEqual([c[0],c[3].ok,c[3].note],['sa',false,'يدفع كاش']);

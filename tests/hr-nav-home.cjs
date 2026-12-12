@@ -2,7 +2,7 @@
 // group's sections), and one home «محتاج متابعتك» that lists everything waiting (leave/permission requests, manual attendance, files,
 // overtime, end-of-service sheets, shift swaps, insurance notices) with «افتح» to the right section; the old review tables stay under it.
 // «الشهر المعروض» only shows where it is used. Real browser, real CSS, HR manager, 1280/390. Display only: same read RPCs, no writes.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const mk=(id,name,o)=>Object.assign({id,admin_id:null,full_name:name,code:'EMP-'+id,kind:'employee',department:'الاستقبال',status:'active',revision:1,leave_balance:21},o);
 const people=[mk('p1','منى أحمد السيد',{admin_id:'a1'}),mk('p2','كريم محمود',{admin_id:'a2'}),mk('p3','أحمد علي',{status:'needs_setup'}),mk('p4','محمد عادل',{kind:'unclassified'})];
 const hr={can_manage:true,people,documents:[],accounts:[],doctor_keys:[],employee_keys:[],

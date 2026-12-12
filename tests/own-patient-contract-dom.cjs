@@ -1,7 +1,7 @@
 // ci:fast
 // DOM test «مريض الدكتور نفسه» (20261202230000): the contract form (create + revise) has «نسبة الدكتور لمرضاه» for percent contracts only;
 // it is sent as own_patient_rate (empty → not sent), validated 0–100, prefilled on revise, and shown in the list / review.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   let sent = null;

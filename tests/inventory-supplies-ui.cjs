@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/inventory.css"></head><body><div id="inventory-navigation"></div><main id="r" class="view"></main><script>
 window.calls=[];window.errors=[];window.mode='employee';window.failSend=false;
 window.SSMPDToast={error:e=>errors.push(e)};window.SSMPDAuth={currentAdmin:{id:'employee',role:'reception',inventory_assigned:false,inventory_supply_access:true}};

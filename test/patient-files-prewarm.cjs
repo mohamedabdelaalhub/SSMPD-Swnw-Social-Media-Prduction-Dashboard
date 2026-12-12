@@ -1,5 +1,5 @@
 // Prewarm: one OPTIONS to patient-files-list when a patient list appears; throttled; never sends auth.
-const {JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="list"></div>',{runScripts:'outside-only'}),w=dom.window,calls=[];
 w.SSMPD_CONFIG={supabase:{url:'https://api.example.test/',anonKey:'pk_test'}};
 w.fetch=(u,o)=>{calls.push([u,o]);return Promise.resolve({});};

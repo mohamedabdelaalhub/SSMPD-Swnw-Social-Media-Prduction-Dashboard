@@ -1,7 +1,7 @@
 // «⚡ إجراءات سريعة» fixed button (owner 2026-11-29): real browser at 1440 and 390 — it sits right above «✦ اسأل المساعد» (same left edge,
 // no overlap), and the page's last row is fully visible above both buttons when scrolled to the bottom (nothing covered). Real CSS of
 // the assistant button (assets/css/staff-assistant.css) + the real quick-actions-fab.js; a reception user; sample page only.
-const { chromium } = require('playwright'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
+const { chromium } = require('./helpers/page-playwright.cjs'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
 (async () => {
   const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--no-sandbox'] });
   try {

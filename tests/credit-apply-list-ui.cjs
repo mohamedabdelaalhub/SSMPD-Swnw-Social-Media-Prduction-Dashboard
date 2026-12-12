@@ -4,7 +4,7 @@
 // «المريض — الخدمة — باقي X — رصيده Y», those the credit fully covers first; choosing one fills min(credit, due); typing a name or a
 // file number in «اكتب للبحث…» filters it; no match at all → «مفيش مريض عليه فلوس وليه رصيد دلوقتي»; ✕ closes; no page overflow.
 // Sample data only.
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), assert = require('node:assert/strict');
+const { chromium } = require('./helpers/page-playwright.cjs'), path = require('path'), fs = require('fs'), assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..');
 // every stylesheet the real page loads, in index.html order (the screen behind the window needs its own look CSS too)
 const CSS = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/href="(assets\/css\/[^"?]+\.css)/g)].map(m => m[1])

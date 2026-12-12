@@ -1,5 +1,5 @@
 const assert=require('assert/strict'),fs=require('fs'),path=require('path');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://test.invalid'}),w=dom.window;
  let settings;

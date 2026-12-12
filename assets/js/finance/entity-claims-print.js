@@ -1,7 +1,7 @@
 /* Shared, deterministic invoice/claim documents. No financial writes. */
 (function(w){'use strict';
  function e(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+ function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
  function sum(rows,key){return rows.reduce((n,r)=>n+Number(r[key]||0),0);}
  /* owner 2026-11-19: claims use the same letterhead look as every invoice/receipt (assets/js/swnw-print.js, docs/ui-references/PRINT-DOCUMENTS.md) */
  function P(){if(!w.SSMPDPrint)throw Error('ملف الطباعة الموحّد مش محمّل — أعد فتح الصفحة');return w.SSMPDPrint;}

@@ -2,7 +2,7 @@
 // «تشغيل اليوم» opens on the WORKING day after midnight; the reception workspace day(), fix-visit, «تحصيلاتي» (finance-shift-movements),
 // role landing, nursing and the activity log all use it; «إعدادات تشغيل اليوم» shows «ساعة قفل اليوم» and — for super_admin — the
 // button opens the REAL shared modal (✕ / تراجع), requires a reason and calls clinic_reception_business_day('set').
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');const mi=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));const MODAL=WS.slice(mi,mi+3).join('\n');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function win(nowIso,role,answer){const dom=new JSDOM('<main id="host"></main>',{url:'https://b.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,calls=[],toasts=[];

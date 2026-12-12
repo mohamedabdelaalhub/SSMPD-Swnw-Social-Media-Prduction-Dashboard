@@ -1,7 +1,7 @@
 // One name per person on «عقود الأطباء والموظفين» = the HR name (owner 2026-12-04 «موافق نوحد الأسماء»). Real browser, LIVE mode with a mocked
 // server (harness from doctor-contracts-v2-ui.cjs), owner + accountant, 1280 + 390: the card shows HR's name even when contracts carry
 // other spellings, there is ONE card per code, and every old spelling still finds it in the search box.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const SHOTS=process.env.DCV2_SHOTS||'';
 // every stylesheet index.html loads, in its order (what the live page really has)
 const CSS=[...fs.readFileSync('index.html','utf8').matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]).filter(f=>fs.existsSync(f));

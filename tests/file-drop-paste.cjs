@@ -2,7 +2,7 @@
 // adds a drop zone under each visible <input type=file> (also later ones), sets input.files via DataTransfer and fires change (existing upload
 // code unchanged), respects accept / multiple / data-max-mb, routes a paste to ONE input (zone used last → the open modal/form → the only fit),
 // never hijacks a paste into a text field, and leaves inputs that already have their own drop/paste (.pp, #design-file-input) alone. Real browser.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const html=`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;padding:12px">
 <form id="f1"><label>صورة الكارنيه <input type="file" id="card" accept="image/*"></label><input id="txt" placeholder="ملاحظة"></form>
 <div class="pp"><input type="file" id="own" accept="image/*"></div><span id="hidwrap"><button type="button">رفع</button><input type="file" id="hid" accept="image/*,application/pdf" style="display:none"></span>

@@ -1,6 +1,6 @@
 // Owner 2026-11-19: non-cash collections need the slip/transfer photo (uploaded + registered before the command);
 // the patient invoice prints ONE number per visit with every receipt number (approved mockup).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
  const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;
  const calls=[],refFree=[];w.crypto.randomUUID=()=>'u-1';

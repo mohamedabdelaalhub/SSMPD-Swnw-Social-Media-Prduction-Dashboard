@@ -7,7 +7,7 @@
 //  - «أيوه نفس الزيارة — اقفله» → clinic_reception_command('cancel', {id, reason:'اتدمج مع زيارة الوصول'}) once, toast, reload;
 //  - both hooks: today board (afterArrive) and الحجز والاستقبال (onCommand 'arrive');
 //  - nothing to close → no window; the demo workspace → no read at all.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const wait=(ms=30)=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const dom=new JSDOM('<main></main>',{url:'https://rx.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document,errors=[],calls=[];

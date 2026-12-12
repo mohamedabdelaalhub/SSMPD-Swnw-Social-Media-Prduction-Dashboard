@@ -5,7 +5,7 @@
 //  - «راجع» → the list (✕, search by typing, chips with counts), a row → the SMS in full, → back, ✕ closes, Esc;
 //  - «اتسجّلت خلاص» / «مش حجز» / «رجّعها جديدة» call vezeeta_sms_mark with the right status; «احجز في الداشبورد» opens «حجز / تسجيل»;
 //  - the text is escaped; English digits only; no SMS → «رسايل فيزيتا — مفيش جديد».
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = () => new Promise(r => setTimeout(r, 30));
 (async () => {
   const dom = new JSDOM('<div class="rx-shell"><header class="rx-header">الاستقبال</header><main id="host"></main></div>', { url: 'https://t.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

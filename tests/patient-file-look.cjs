@@ -3,7 +3,7 @@
 // tab counts, summary tiles with Arabic month names, personal data grid with «ناقص · كمّله», health history rows (allergy flagged),
 // visits as cards (last 5 + «عرض الكل», the original action buttons moved in), filter chips + one upload / create picker,
 // English digits, no AM/PM, no sideways scroll at 1280/390/360.
-const fs=require('node:fs'),assert=require('node:assert/strict');const {chromium}=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');
 let fixture=fs.readFileSync('tests/patient-profile-ui.cjs','utf8');fixture=fixture.slice(fixture.indexOf('const patient='),fixture.indexOf("for(const f of [")).replace(/\bw\./g,'window.');
 fixture=fixture.replace("const patient={id:'patient-1',full_name:'مريض <تجريبي>',age:6}","const patient={id:'patient-1',full_name:'يوسف <تجريبي>',age:6,gender:'male',phone:'01000000000',patient_code:'P-2026-000123',created_at:'2026-06-12T10:00:00',created_by_name:'منى',last_visit_date:'2026-10-17'}")
  .replace("const visit={id:'v1',visit_date:date,complaint:'متابعة',session_number:1};","const visit={id:'v1',visit_date:'2026-10-17T12:00:00',complaint:'متابعة <b>x</b>',doctor_name:'د. سارة',visit_number:'V-104',medications:'مسكن',follow_up_date:'2026-11-29',follow_up_time:'17:30:00',follow_up_status:'pending'};const visits=[visit].concat([2,3,4,5,6].map(i=>({id:'v'+i,visit_date:'2026-0'+(9-i)+'-1'+i+'T10:00:00',complaint:'زيارة '+i,follow_up_date:i===2?'2026-07-20':null,follow_up_status:i===2?'no_show':null})));")

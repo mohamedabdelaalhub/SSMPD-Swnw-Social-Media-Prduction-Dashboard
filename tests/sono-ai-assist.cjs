@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const read=n=>fs.readFileSync('assets/js/'+n+'.js','utf8');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function make({agents,hostname='dashboard.swnwclinics.com',jobs}){

@@ -7,7 +7,7 @@
 //   * the booking window keeps its ✕ (clicked);
 //   * «تنفيذ» of an ER service under «التمريض»: «مين نفّذ الخدمة؟» is REQUIRED (nursing) → saved with the nurse → performed_by = nurse,
 //     doctor_fee 0; «تنفيذ» of the ER doctor's ER service: the field stays optional and it executes without a performer.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);
  const owner=async(sql,a)=>{await db.exec('reset role');if(!a){await db.exec(sql);return [];}return (await db.query(sql,a)).rows;};
  await owner(`create table if not exists admin_extra_roles(admin_id uuid, role text);

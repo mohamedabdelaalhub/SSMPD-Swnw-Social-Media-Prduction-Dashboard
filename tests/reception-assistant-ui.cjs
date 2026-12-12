@@ -6,7 +6,7 @@
 //   «سجّل» = a real held appointment (assistant_pending) + pending card with a countdown → «أكّد الحجز» = confirmed + «✦ أجراه Claude …»;
 //   a second hold → «إلغاء» = cancelled; same name → list by file number, «ده» picks; taken time → nearest free buttons;
 //   collection as super admin (the harness has no accountant): «سجّل» moves no money, the card asks «رقم المرجع», «أكّد التحصيل» collects.
-const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const MIG=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8');
 const LOGIC=ts.transpileModule(fs.readFileSync('supabase/functions/reception-assistant/logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const SHOTS=process.env.RECEPTION_QA;

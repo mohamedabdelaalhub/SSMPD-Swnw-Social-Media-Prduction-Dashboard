@@ -1,7 +1,7 @@
 // DOM test (owner 2026-11-17): reception patient documents — 5 document types in a dropdown, several files at once (+ مستند تاني / ×),
 // a file without a type is refused, each upload goes to the archive edge function with the right category + the type as description,
 // nothing uploads without an archive-linked patient, and the timeline modal path uploads and reports the count.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<form id="f"></form>', { url: 'https://t.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   const sent = [];

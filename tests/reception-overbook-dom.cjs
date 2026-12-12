@@ -1,5 +1,5 @@
 // «تسجيل موعد يدوي» screen (owner 2026-11-20): modal, conflict warning, reason rules, payload, card tag, wiring.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'});const w=dom.window,d=w.document,sent=[];
  w.eval(fs.readFileSync('assets/js/reception/reception-overbook.js','utf8'));const O=w.SSMPDReceptionOverbook;
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

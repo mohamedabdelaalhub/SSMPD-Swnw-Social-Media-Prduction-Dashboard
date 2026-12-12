@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http');
-const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/styles.css"></head><body><div id="slot"></div><script>
 window.calls=[];window.mode={super:true,can:true,remaining:500};
 var jobs=[{id:'j1',status:'done',source:'auto',created_at:new Date().toISOString(),drive_url:'https://drive.google.com/file/d/ABC123/view',est_cost_usd:0.8,usd_to_egp_at_submit:52.5},{id:'j2',status:'queued',source:'manual',created_at:new Date().toISOString()},{id:'j3',status:'failed',source:'manual',created_at:new Date().toISOString(),error:'مشكلة في المفتاح أو الدفع'}];

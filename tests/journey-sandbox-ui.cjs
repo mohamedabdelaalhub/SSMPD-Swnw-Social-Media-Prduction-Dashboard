@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 (async()=>{
  const b=await require('./helpers/journey-sandbox.cjs')(),{db,owner,as,call,id}=b;
  await owner("insert into clinic_reception.workspaces(name,mode,owner_id) values('Live unchanged','live',$1)",[id(1)]);await as(1);

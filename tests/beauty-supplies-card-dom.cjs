@@ -3,7 +3,7 @@
 // personal-home.js into [data-beauty-supplies]; shown only when public.beauty_supplies_card() says doctor; «قرب يخلص» →
 // beauty_supplies_report(item,'low'); «خلص» → confirm window with ✕ / رجوع / Esc → «أيوه خلص» → beauty_supplies_report(item,'empty');
 // type-to-search (Arabic folded) when the list is long; English digits only; a server refusal shows the message and re-enables.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
 const home = fs.readFileSync('assets/js/personal-home.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
 assert.ok(home.includes('<div data-beauty-supplies hidden></div>') && home.includes('window.SSMPDBeautySupplies.mountHome(root,admin)'), 'home slot + mount call');

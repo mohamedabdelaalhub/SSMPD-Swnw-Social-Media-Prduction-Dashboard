@@ -1,6 +1,6 @@
 // Owner 2026-11-21: «خصم على الحجز ده» in «حجز موعد» — off by default (nothing sent), نقابة/نادي/أخرى fields required,
 // «خصم خاص» needs a reason, price preview, 30% maximum, hidden for package bookings, card photo uploaded first.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<form><div class="rx-combo-field"></div><select name="service_id"><option value="s1" selected>كشف</option></select><input name="day" value="2026-11-22"><select name="package_id"><option value="" selected></option><option value="p1">باكج</option></select></form>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 let uploaded=null;w.SSMPDDb={client:{auth:{getUser:()=>Promise.resolve({data:{user:{id:'u1'}}})},storage:{from:b=>({upload:(p,f)=>{uploaded=[b,p];return Promise.resolve({data:{}});}})}}};
 w.eval(fs.readFileSync('assets/js/reception/reception-booking-discount.js','utf8'));

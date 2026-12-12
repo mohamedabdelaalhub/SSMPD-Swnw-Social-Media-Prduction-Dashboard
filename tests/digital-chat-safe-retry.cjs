@@ -1,7 +1,7 @@
 // ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const sql=fs.readFileSync('supabase/migrations/20261105041500_digital_chat_owner_safe_retry.sql','utf8');
 assert(sql.includes('digital_chat_owner()'),'server checks owner');
 assert(sql.includes("m.sender_type='owner'"),'retry only applies to owner messages');

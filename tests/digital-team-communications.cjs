@@ -1,7 +1,7 @@
 // ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 async function main(){
  const dom=new JSDOM('<!doctype html><html lang="ar"><body><div class="digital-team" dir="rtl"></div></body></html>',{url:'https://test.invalid',runScripts:'outside-only'});

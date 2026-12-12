@@ -2,7 +2,7 @@
 // revenue/expense sections, account TREE by finance_accounts.parent_code (a 4-digit system account sits under its 10-digit parent, archived accounts skipped),
 // zero rows behind a toggle, fold, period chips that drive the existing period form, print without buttons. Real browser, real finance-cash.js helpers + CSS,
 // as the financial manager, at 1280 and 390 (no horizontal overflow). Totals use the exact same formulas as before.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const accounts=[
  {code:'04',name:'الإيرادات',kind:'income',parent_code:null},{code:'0401',name:'إيرادات النشاط الرئيسي',kind:'income',parent_code:'04'},
  {code:'040101',name:'المبيعات',kind:'income',parent_code:'0401'},{code:'04010101',name:'مبيعات نقدي',kind:'income',parent_code:'040101'},
@@ -24,7 +24,7 @@ const data={financial_reports:{from:'2026-11-01',to:'2026-11-25',opening_approve
  await page.evaluate(d=>{var h=SSMPDFinanceCash.helpers,host=document.getElementById('host');host.innerHTML=SSMPDFinanceControls.panel('reports',d,h);host.querySelectorAll('[data-fin-action]').forEach(function(b){b.onclick=function(){SSMPDFinanceControls.act(b.dataset.finAction,b.dataset.id,d,h);};});},data);
  const txt=s=>page.locator(s).first().innerText();
  // answer cards = the old formulas (revenue = Σ income, expenses = −Σ expense, net = revenue − expenses)
- const cards=await page.locator('[data-fr-pane="pl"] .fr-kpi b').allInnerTexts();assert.deepEqual(cards,['48,250.00','18,400.00','29,850.00']);
+ const cards=await page.locator('[data-fr-pane="pl"] .fr-kpi b').allInnerTexts();assert.deepEqual(cards,['48,250','18,400','29,850']);
  assert.equal(await page.locator('[data-fr-pane="pl"] .fr-foot').count(),0,'repeated summary line removed');
  assert.equal(await txt('.fr-alert b'),'أرصدة الافتتاح لسه ما اتعتمدتش — الأرقام دي من الحركات المتسجلة بس.','one-line opening alert');
  assert.equal(await txt('.fr-head .fr-range'),'من 1 لـ 25 نوفمبر 2026','period in words');assert.doesNotMatch(await page.locator('.fr-look').innerText(),/2026-11-/,'no ISO dates on screen');
@@ -37,9 +37,9 @@ const data={financial_reports:{from:'2026-11-01',to:'2026-11-25',opening_approve
  assert.equal(await page.locator('.fr-node[data-fr-code="040101"] .fr-node[data-fr-code="4110"]').count(),1,'4110 sits under 040101 (parent link, not prefix)');
  assert.equal(await page.locator('.fr-node[data-fr-code="0505"] .fr-node[data-fr-code="5227"]').count(),1,'5227 under 0505');
  assert.equal(await page.locator('[data-fr-code="040199"]').count(),0,'archived skipped');
- assert.equal(await page.locator('.fr-node[data-fr-code="040101"]>.fr-row .fr-v').innerText(),'51,000.00','branch rollup');
- assert.equal(await txt('[data-fr-pane="pl"] .fr-sec h5 b'),'48,250.00','section total');
- assert.equal(await page.locator('.fr-node[data-fr-code="0505"]>.fr-row .fr-v').innerText(),'18,400.00','expenses shown positive');
+ assert.equal(await page.locator('.fr-node[data-fr-code="040101"]>.fr-row .fr-v').innerText(),'51,000','branch rollup');
+ assert.equal(await txt('[data-fr-pane="pl"] .fr-sec h5 b'),'48,250','section total');
+ assert.equal(await page.locator('.fr-node[data-fr-code="0505"]>.fr-row .fr-v').innerText(),'18,400','expenses shown positive');
  // zero rows hidden, toggle shows them
  const z=page.locator('.fr-node[data-fr-code="040103"]');assert.equal(await z.isVisible(),false);await page.locator('[data-fr-pane="pl"] .fr-zt[data-fin-action="report-zero"]').click();assert.equal(await z.isVisible(),true);await page.locator('[data-fr-pane="pl"] .fr-zt[data-fin-action="report-zero"]').click();assert.equal(await z.isVisible(),false);
  // fold
@@ -49,8 +49,8 @@ const data={financial_reports:{from:'2026-11-01',to:'2026-11-25',opening_approve
  if(process.env.FR_QA)await page.screenshot({path:process.env.FR_QA+'/fr-'+width+'.png',fullPage:true});
  // tabs
  await page.locator('.fr-tab[data-id="bs"]').click();assert(await page.locator('[data-fr-pane="bs"]').isVisible());assert.equal(await page.locator('[data-fr-pane="pl"]').isVisible(),false);
- assert.deepEqual(await page.locator('[data-fr-pane="bs"] .fr-kpi b').allInnerTexts(),['30,000.00','18,400.00','0.00']);assert((await txt('[data-fr-pane="bs"] .fr-kpi.gain')).includes('متوازنة'));
- await page.locator('.fr-tab[data-id="cf"]').click();assert.deepEqual(await page.locator('[data-fr-pane="cf"] .fr-kpi b').allInnerTexts(),['10,000.00','20,000.00','30,000.00']);assert((await txt('[data-fr-pane="cf"] .fr-total')).includes('0.00'));assert((await txt('[data-fr-pane="cf"]')).includes('من الشغل اليومي'));assert.doesNotMatch(await txt('[data-fr-pane="cf"]'),/تشغيلية/);
+ assert.deepEqual(await page.locator('[data-fr-pane="bs"] .fr-kpi b').allInnerTexts(),['30,000','18,400','0']);assert((await txt('[data-fr-pane="bs"] .fr-kpi.gain')).includes('متوازنة'));
+ await page.locator('.fr-tab[data-id="cf"]').click();assert.deepEqual(await page.locator('[data-fr-pane="cf"] .fr-kpi b').allInnerTexts(),['10,000','20,000','30,000']);assert((await txt('[data-fr-pane="cf"] .fr-total')).includes('0'));assert((await txt('[data-fr-pane="cf"]')).includes('من الشغل اليومي'));assert.doesNotMatch(await txt('[data-fr-pane="cf"]'),/تشغيلية/);
  if(process.env.FR_QA&&width===1280){await page.locator('.fr-tab[data-id="bs"]').click();await page.screenshot({path:process.env.FR_QA+'/fr-bs.png'});}
  // one period control: the form's dates hidden until «فترة تانية…»
  assert.equal(await page.locator('.fc-filters [name=from]').isVisible(),false,'dates hidden while a preset is used');

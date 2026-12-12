@@ -6,7 +6,7 @@
 //   - any other service: capped at 99 exactly as before (typing 150 → 99);
 //   - before the caps arrive / RPC missing (before the migration): 99 as before — except an existing booking already above 99 stays valid;
 //   - the caps RPC is called once per workspace with p_workspace.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 0));
 (async () => {
   // ---------- booking window «عدد الخدمة» ----------
@@ -27,7 +27,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   assert.equal(qty.max, '9999', 'pulse service: max 9999');
   qty.value = '153'; fire(qty, 'input'); fire(qty, 'change');
   assert.equal(qty.value, '153', 'typed 153 stays'); assert.equal(qty.checkValidity(), true, 'valid for the form');
-  assert.match(tot.textContent, /153 × 1 جم/); assert.match(tot.textContent, /الإجمالي 153 جم/);
+  assert.match(tot.textContent, /153 × 1 ج.م/); assert.match(tot.textContent, /الإجمالي 153 ج.م/);
   d.querySelector('[data-rbp-step="1"]').click(); assert.equal(qty.value, '154', '«+» past 99');
   qty.value = '99'; fire(qty, 'change'); d.querySelector('[data-rbp-step="1"]').click(); assert.equal(qty.value, '100');
   qty.value = '12000'; fire(qty, 'change'); assert.equal(qty.value, '9999', 'never above 9999');

@@ -8,7 +8,7 @@
 //  Owner: the settings form → 'settings' with alert amount, WhatsApp numbers, template and reviewers.
 //  Reminders show «اتبعت» ONLY for an acked 'sent' outbox row. Every window has ✕.
 // + the deposit window method (انستاباي / إيداع نقدي), the review inbox hiding «اتأكد» when can_confirm=false, and «طلب سداد» from my treasury.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const R=f=>fs.readFileSync(f,'utf8');const J=x=>JSON.parse(JSON.stringify(x));const tick=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 const SH='d39a8e5c-0000-4000-8000-000000000000',REG='25a2b065-0000-4000-8000-000000000000';
 function status(o){return Object.assign({register:{id:REG,name:'خزينة مريم — الحسابات',cashier:'Mariam Hisham',cashier_id:'MAR'},

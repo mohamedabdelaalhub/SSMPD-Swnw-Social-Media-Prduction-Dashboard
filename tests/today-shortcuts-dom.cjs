@@ -1,6 +1,6 @@
 // «تشغيل اليوم» redesign (owner 2026-11-22 «طبق يلا», mockup today-shortcuts-*): tiles row under the filters, one sheet at a time,
 // doctors as cards, «حجوزات آلية» per source (واتساب / فيسبوك / انستجرام / الموقع / بوابة المرضى) with status + edit actions.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 (async()=>{
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const later=new Date(Date.now()+90*60000).toISOString();

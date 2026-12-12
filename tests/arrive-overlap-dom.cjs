@@ -4,7 +4,7 @@
 // functions (PGlite), as a RECEPTION member: the refusal shows a warning INSIDE the window (✕ / «سجّل برضه» / «عدّل الميعاد»);
 // «سجّل برضه» resends with confirm_overlap → the patient is arrived with the chosen service + an audit row; «عدّل الميعاد» closes the
 // window and opens «تعديل الحجز» for that booking. Rules 9 / 10.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);
 await db.exec('reset role');await db.exec("create schema if not exists clinic_finance;create table if not exists clinic_finance.doctor_contracts(doctor_key text,service_scope text,status text,valid_from date,valid_to date,basis text,base_scope text,deduction text)");
 for(const suffix of ['reception_consultation_eligibility','reception_provider_service_scopes','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','reception_basic_services_readiness','reception_masa_links_fallback_booking','reception_booking_gap','reception_manual_overbook','reception_lab_units','reception_booking_qty_continuation_no_answer','reception_arrival_sessions','booking_service_later','arrive_overlap_confirm']){

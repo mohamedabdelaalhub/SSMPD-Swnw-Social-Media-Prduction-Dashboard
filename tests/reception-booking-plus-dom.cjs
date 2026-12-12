@@ -1,5 +1,5 @@
 // Owner 2026-11-20: «العدد» next to the service, «جلسة استكمال», «لم يرد» on the timeline card.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM(`<!doctype html><body><form id="f"><select name="patient_id"><option value="">-</option><option value="p1">م</option><option value="p2">ن</option></select>
   <select name="package_id"><option value="">بدون</option><option value="k1">باكج</option></select>
@@ -16,7 +16,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  f.elements.service_id.value='crown';fire(f.elements.service_id,'change');
  const tot=d.querySelector('.rbp-total');assert.equal(tot.hidden,true,'no total at 1');
  d.querySelector('[data-rbp-step="1"]').click();d.querySelector('[data-rbp-step="1"]').click();
- assert.equal(f.elements.quantity.value,'3');assert.equal(tot.hidden,false);assert.match(tot.textContent,/3 × 4,000 جم/);assert.match(tot.textContent,/الإجمالي 12,000 جم/);
+ assert.equal(f.elements.quantity.value,'3');assert.equal(tot.hidden,false);assert.match(tot.textContent,/3 × 4,000 ج.م/);assert.match(tot.textContent,/الإجمالي 12,000 ج.م/);
  for(let i=0;i<5;i++)d.querySelector('[data-rbp-step="-1"]').click();assert.equal(f.elements.quantity.value,'1','never below 1');
  f.elements.quantity.value='150';fire(f.elements.quantity,'change');assert.equal(f.elements.quantity.value,'99','capped');
  // package hides quantity and continuation, forces 1
@@ -27,7 +27,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsd
  f.elements.patient_id.value='p1';fire(f.elements.patient_id,'change');await tick();
  assert.deepEqual(calls.at(-1),['clinic_reception_continuation_candidates',{p_workspace:'ws1',p_patient:'p1',p_service:'crown'}]);
  const btns=d.querySelectorAll('[data-rbp-id]');assert.equal(btns.length,2);assert.equal(f.elements.continuation_of.value,'o1');assert.equal(d.querySelector('.rbp-qty').hidden,true,'continuation is 1 session');
- assert.match(btns[0].textContent,/اتدفع 4,000 جم/);btns[1].click();assert.equal(f.elements.continuation_of.value,'o2');assert.equal(btns[1].getAttribute('aria-pressed'),'true');
+ assert.match(btns[0].textContent,/اتدفع 4,000 ج.م/);btns[1].click();assert.equal(f.elements.continuation_of.value,'o2');assert.equal(btns[1].getAttribute('aria-pressed'),'true');
  // patient without earlier session → warning and switch off
  f.elements.patient_id.value='p2';fire(f.elements.patient_id,'change');await tick();
  assert.match(d.querySelector('[data-rbp-pick]').textContent,/مالوش جلسة سابقة/);assert.equal(cb.checked,false);assert.equal(f.elements.continuation_of.value,'');

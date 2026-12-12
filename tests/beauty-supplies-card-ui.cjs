@@ -5,7 +5,7 @@
 // digits. As reception (a non-doctor) the home has no card and nothing is called besides the read.
 // BSC_SHOTS=<dir> saves screenshots (deviceScaleFactor 2); BSC_PREVIEW=<file> writes a standalone preview for layout-check.cjs.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const ITEMS = [['GEL CARBOXY 1', 250], ['GEL CARBOXY 2', 250], ['اكني بيل', 250], ['الجا انزيم', 120], ['جيسنر لينوس', 250], ['سالسيلك 10', 40],
   ['غسول فوم', 250], ['محلول نضارة', 250], ['مون لايت', 0], ['ميزو هير البوستر', 250]].map(([name, remaining], i) => ({ id: 'i' + (i + 1), name, unit: 'ml', pack: 250, pack_unit: 'عبوة', minimum: 50, remaining, supplier: 'lenos', request: remaining < 50 ? { id: 'r' + i, status: 'pending' } : null, alert: remaining < 50 }));

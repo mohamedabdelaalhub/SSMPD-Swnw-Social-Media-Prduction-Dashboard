@@ -1,5 +1,5 @@
 // Browser check (mock data): «استهلاك أمس» sheet and «فاتورة مورد مباشرة» at 1280 and 390, payloads sent to the RPCs.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
+const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const L={central:'00000000-0000-4000-8000-000000000001',dental:'d0000000-0000-4000-8000-000000000002',sub:'s0000000-0000-4000-8000-000000000003',meds:'m0000000-0000-4000-8000-000000000004'};
 const list={day:'2026-11-21',can_save:true,counts:{all:2,done:1,missing:1,cost:32.85},
@@ -44,7 +44,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
  await p.selectOption('[data-idi] [name="supplier"]','s1');await p.fill('[data-idi] [name="reference"]','INV-1');
  await p.selectOption('[data-idi-item]','i1');assert.match(await p.textContent('[data-idi-hint]'),/100/);
  await p.fill('[data-idi-packs]','10');await p.fill('[data-idi-cost]','180');await p.fill('[data-idi-lot]','G-1');await p.click('[data-idi-addline]');
- assert.equal((await p.textContent('[data-idi-total]')).trim(),'1,800.00 ج');
+ assert.equal((await p.textContent('[data-idi-total]')).trim(),'1,800 ج.م');
  if(out)await p.screenshot({path:path.join(out,'invoice-'+width+'.png'),fullPage:true});
  await p.click('[data-idi-save]');await p.waitForTimeout(100);
  const inv=(await p.evaluate(()=>window.__calls)).find(c=>c[0]==='inventory_direct_invoice'&&c[1].p_action==='save')[1].p_payload;

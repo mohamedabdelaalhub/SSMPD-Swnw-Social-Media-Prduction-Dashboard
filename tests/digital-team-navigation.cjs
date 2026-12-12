@@ -1,7 +1,7 @@
 // ci:fast
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const fixture=()=>'<div id="tabs-bar" style="display:none"><button class="tab-btn" data-tab="home">الرئيسية</button></div><div id="mobile-menu"><div class="mm-tabs" style="display:none"></div></div><div id="user-dropdown"><div class="ud-items"></div></div><div id="brand-section-name"></div><main id="view-container"></main>';
 (async()=>{

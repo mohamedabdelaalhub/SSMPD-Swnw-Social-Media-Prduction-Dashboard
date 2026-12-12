@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-17): «طلبات الحجز الآلية» card: 3 buttons (واتساب/الموقع/بوابة المرضى) with totals, «محتاج إجراء» and today's count;
 // clicking opens the channel list; the portal button reuses the existing portal screen; the old portal card is not mounted; trial workspace shows nothing.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = () => new Promise(r => setTimeout(r, 30));
 (async () => {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());

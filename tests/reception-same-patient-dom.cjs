@@ -1,5 +1,5 @@
 // Owner 2026-11-19: same-day warning (confirm / go back to the original booking), details popup, card button.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM('<!doctype html><body><div id="host"><article data-tl-card="ap1"><footer><div class="rx-actions"><button>تسجيل حضور</button></div></footer></article></div></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[];

@@ -1,5 +1,5 @@
 // Owner 2026-11-15: shift movements in detail (self/insurance, method, amount), manager filters, Excel/PDF export.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));
@@ -16,7 +16,7 @@ assert.equal(JSON.stringify(calls[0]),JSON.stringify(['clinic_finance_shift_move
 assert.equal(host.querySelectorAll('.mv-row').length,5);assert(!host.querySelector('.mv-emp'),'no employee name in own view');
 const rows=[...host.querySelectorAll('.mv-row')];assert(rows[1].classList.contains('ins')&&rows[1].textContent.includes('شركة تأمين (تجربة)')&&rows[1].textContent.includes('70٪'));
 assert(rows[0].textContent.includes('خاص — المريض بيدفع كامل')&&rows[0].textContent.includes('نقدي'));assert(rows[3].classList.contains('out'));assert(rows[4].textContent.includes('نقدي ← فيزا'));
-const foot=host.querySelector('.mv-foot').textContent;for(const t of ['500.00','200.00','150.00','600.00','350.00'])assert(foot.includes(t),t);
+const foot=host.querySelector('.mv-foot').textContent;for(const t of ['500','200','150','600','350'])assert(foot.includes(t),t);
 host.querySelector('[data-mv-filter="ins"]').click();assert.equal(host.querySelectorAll('.mv-row').length,1);
 host.querySelector('[data-mv-filter="pos"]').click();assert.equal(host.querySelectorAll('.mv-row').length,2,'card incl. the corrected receipt');
 // Excel export via SheetJS when present (filtered rows), CSV fallback otherwise
