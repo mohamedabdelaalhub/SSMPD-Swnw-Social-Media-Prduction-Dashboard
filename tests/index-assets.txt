@@ -472,6 +472,7 @@ assets/js/reception/reception-supply-sale.js
 assets/js/reception/reception-vezeeta-key.js
 assets/js/reception/reception-vezeeta-paste.js
 assets/js/reception/reception-vezeeta-sms.js
+assets/js/reception/reception-visit-doctors.js
 assets/js/reception/reception-visit-supplies.js
 assets/js/reception/reception-visit-usage.js
 assets/js/reception/reception-workspace.js
