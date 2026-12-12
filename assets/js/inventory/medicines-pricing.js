@@ -9,7 +9,7 @@
 var KINDS=[['supply','مستلزمات — سعر الشراء + نسبة'],['medicine','دواء عادي — بسعر الجمهور'],['shortage','دواء ناقص — سعر الشراء + نسبة'],['fixed','سعر بيع ثابت — بتكتبه بإيدك']];
 var STATUS={pending:'مستني مراجعة المدير المالي',approved:'اتراجع واتسجل',rejected:'مرفوض',missing:'لسه مستني الخصم'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return window.SSMPDMoney.format(n,{fixed:true});}
+function money(n){return window.SSMPDMoney.format(n);}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function call(name,args){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc(name,args||{})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'success');}
@@ -42,7 +42,7 @@ function pricing(onDone){var st={rows:[],q:'',kind:''};
    tr.querySelector('[data-mdp-p]').textContent=preview(r,k,mi.value);});
   el.addEventListener('click',function(e){var b=e.target.closest('[data-mdp-save]');if(!b)return;var tr=b.closest('[data-mdp-row]'),id=tr.getAttribute('data-mdp-row'),k=tr.querySelector('[data-mdp-k]').value,m=Number(tr.querySelector('[data-mdp-m]').value);
    if(k!=='medicine'&&!(m>=0))return toast('اكتب النسبة','error');b.disabled=true;
-   (k==='fixed'?call('inventory_set_fixed_price',{p_item:id,p_price:m}):call('inventory_set_pricing_kind',{p_item:id,p_kind:k,p_markup:k==='medicine'?null:m})).then(function(res){var r=row(id);r.pricing_kind=res.pricing_kind;r.markup_percent=res.markup_percent;r.sale_price=res.sale_price;if(res.below_cost)toast('تنبيه: السعر الثابت أقل من التكلفة','error');toast('اتحفظ — سعر البيع '+money(res.sale_price)+' ج');draw();if(onDone)onDone();})
+   (k==='fixed'?call('inventory_set_fixed_price',{p_item:id,p_price:m}):call('inventory_set_pricing_kind',{p_item:id,p_kind:k,p_markup:k==='medicine'?null:m})).then(function(res){var r=row(id);r.pricing_kind=res.pricing_kind;r.markup_percent=res.markup_percent;r.sale_price=res.sale_price;if(res.below_cost)toast('تنبيه: السعر الثابت أقل من التكلفة','error');toast('اتحفظ — سعر البيع '+money(res.sale_price)+' ج.م');draw();if(onDone)onDone();})
     .catch(function(x){b.disabled=false;toast((x&&x.message)||'تعذر الحفظ','error');});});}
  call('inventory_pricing_list').then(function(rows){st.rows=rows||[];draw();}).catch(function(x){toast((x&&x.message)||'تعذر فتح التسعير','error');});}
 
@@ -70,12 +70,12 @@ function discount(suppliers,rights){rights=rights||{};var st={supplier:'',month:
    '<label class="mdd-wide">رابط صورة إشعار الخصم (اختياري)<input name="document_url" type="url" dir="ltr"></label><label class="mdd-wide">ملاحظة<input name="note" maxlength="500"></label></div>'+
    (pv?'<div class="mdp-tw"><table class="mdp-t"><thead><tr><th>فاتورة المورد</th><th>التاريخ</th><th>إجمالي الفاتورة</th><th>منها أدوية ناقصة (مستبعدة)</th><th>عليها الخصم</th></tr></thead><tbody>'+
      (pv.invoices.length?pv.invoices.map(function(i){return '<tr><td>'+esc(i.reference)+'</td><td dir="ltr">'+esc(i.invoice_date)+'</td><td dir="ltr">'+money(i.total)+'</td><td dir="ltr">'+money(i.excluded)+'</td><td dir="ltr">'+money(i.basis)+'</td></tr>';}).join(''):'<tr><td colspan="5">مفيش فواتير للمورد ده في الشهر ده.</td></tr>')+'</tbody></table></div>'+
-     '<div class="mdd-foot"><span>إجمالي عليه الخصم <b dir="ltr">'+money(pv.basis)+' ج</b> — الخصم <b dir="ltr" data-mdd-amt>—</b></span>'+(pv.existing?'<span class="mdd-chip">'+esc(STATUS[pv.existing.status])+' — '+money(pv.existing.amount)+' ج</span>':(rights.can_create?'<button type="button" class="btn btn-primary" data-mdd-create>إرسال للمراجعة</button>':'<span class="mdd-chip">التسجيل للمحاسب</span>'))+'</div>'
+     '<div class="mdd-foot"><span>إجمالي عليه الخصم <b dir="ltr">'+money(pv.basis)+' ج.م</b> — الخصم <b dir="ltr" data-mdd-amt>—</b></span>'+(pv.existing?'<span class="mdd-chip">'+esc(STATUS[pv.existing.status])+' — '+money(pv.existing.amount)+' ج.م</span>':(rights.can_create?'<button type="button" class="btn btn-primary" data-mdd-create>إرسال للمراجعة</button>':'<span class="mdd-chip">التسجيل للمحاسب</span>'))+'</div>'
     :'<p class="mdp-note">اختار المورد والشهر عشان تظهر فواتيره.</p>')+
    '<h4>خصومات الشهر</h4><div class="mdp-tw"><table class="mdp-t"><thead><tr><th>المورد</th><th>عليها الخصم</th><th>الخصم</th><th>سجّله</th><th>الحالة</th><th></th></tr></thead><tbody>'+
    (st.list.length?st.list.map(function(x){return '<tr><td>'+esc(x.supplier)+'</td><td dir="ltr">'+money(x.basis)+'</td><td dir="ltr">'+money(x.amount)+(x.percent?' ('+Number(x.percent)+'%)':'')+'</td><td>'+esc(x.created_by_name)+'</td><td>'+esc(STATUS[x.status])+(x.review_note?' — '+esc(x.review_note):'')+'</td><td>'+(x.status==='pending'&&rights.can_review&&x.created_by!==rights.me?'<button type="button" class="btn" data-mdd-ok="'+esc(x.id)+'">اعتماد</button> <button type="button" class="btn" data-mdd-no="'+esc(x.id)+'">رفض</button>':'')+'</td></tr>';}).join(''):'<tr><td colspan="6">مفيش خصومات متسجلة للشهر ده.</td></tr>')+'</tbody></table></div>'+
    '<p class="mdp-note">بعد الاعتماد: حساب المورد بيقل بقيمة الخصم، والخصم بيتسجل «خصم مشتريات مكتسب» كإيراد للشهر. أسعار شراء الأدوية مش بتتغير. الاعتماد للمدير المالي، ومن شخص غير اللي سجّل.</p></div>';}
- function amt(el){var b=st.pv&&Number(st.pv.basis),p=Number(el.querySelector('[name="percent"]').value),a=Number(el.querySelector('[name="amount"]').value),out=el.querySelector('[data-mdd-amt]');if(!out)return;out.textContent=p>0?money(b*p/100)+' ج':a>0?money(a)+' ج':'—';}
+ function amt(el){var b=st.pv&&Number(st.pv.basis),p=Number(el.querySelector('[name="percent"]').value),a=Number(el.querySelector('[name="amount"]').value),out=el.querySelector('[data-mdd-amt]');if(!out)return;out.textContent=p>0?money(b*p/100)+' ج.م':a>0?money(a)+' ج.م':'—';}
  function load(){var jobs=[call('clinic_finance_supplier_discount',{p_action:'list',p_payload:{month:st.month+'-01'}}).then(function(l){st.list=l||[];})];
   if(st.supplier)jobs.push(call('clinic_finance_supplier_discount',{p_action:'preview',p_payload:{supplier_id:st.supplier,month:st.month+'-01'}}).then(function(p){st.pv=p;}));else st.pv=null;
   return Promise.all(jobs).then(draw).catch(function(x){toast((x&&x.message)||'تعذر التحميل','error');draw();});}
@@ -95,13 +95,13 @@ function discount(suppliers,rights){rights=rights||{};var st={supplier:'',month:
    if(st.busy)return;var v=function(n){return el.querySelector('[name="'+n+'"]').value.trim();},p=v('percent'),a=v('amount');
    if(!!p===!!a)return toast('اكتب نسبة الخصم أو المبلغ (واحد بس)','error');st.busy=true;t.disabled=true;
    call('clinic_finance_supplier_discount',{p_action:'create',p_payload:{supplier_id:st.supplier,month:st.month+'-01',percent:p?Number(p):null,amount:a?Number(a):null,document_url:v('document_url'),note:v('note'),token:st.token}})
-    .then(function(r){st.token=uuid();toast('اتسجل الخصم '+money(r&&r.amount)+' ج — مستني مراجعة المدير المالي');return load();})
+    .then(function(r){st.token=uuid();toast('اتسجل الخصم '+money(r&&r.amount)+' ج.م — مستني مراجعة المدير المالي');return load();})
     .catch(function(x){toast((x&&x.message)||'تعذر الحفظ','error');}).then(function(){st.busy=false;});});}
  load();}
 function report(){var st={month:thisMonth(),r:null};
  function html(){var r=st.r||{sales:{},suppliers:[]},m=(r.sales||{}).medicine||{},s=(r.sales||{}).shortage||{},disc=Number(r.discounts||0),sp=Number(s.revenue||0)-Number(s.cost||0);
   return '<div class="mdd" data-mdr><div class="mdd-form"><label>الشهر<input name="month" type="month" value="'+esc(st.month)+'" max="'+thisMonth()+'"></label></div>'+
-   '<div class="mdr-kpis"><div class="mdr-kpi"><small>مبيعات الأدوية بسعر الجمهور</small><b dir="ltr">'+money(m.revenue)+'</b></div><div class="mdr-kpi"><small>تكلفتها</small><b dir="ltr">'+money(m.cost)+'</b></div><div class="mdr-kpi"><small>خصم آخر الشهر (معتمد)</small><b class="ok" dir="ltr">'+money(disc)+'</b></div><div class="mdr-kpi"><small>ربح الأدوية الناقصة</small><b class="ok" dir="ltr">'+money(sp)+'</b></div><div class="mdr-kpi hero"><small>صافي ربح الأدوية</small><b dir="ltr">'+money(Number(m.revenue||0)-Number(m.cost||0)+disc+sp)+' ج</b></div></div>'+
+   '<div class="mdr-kpis"><div class="mdr-kpi"><small>مبيعات الأدوية بسعر الجمهور</small><b dir="ltr">'+money(m.revenue)+'</b></div><div class="mdr-kpi"><small>تكلفتها</small><b dir="ltr">'+money(m.cost)+'</b></div><div class="mdr-kpi"><small>خصم آخر الشهر (معتمد)</small><b class="ok" dir="ltr">'+money(disc)+'</b></div><div class="mdr-kpi"><small>ربح الأدوية الناقصة</small><b class="ok" dir="ltr">'+money(sp)+'</b></div><div class="mdr-kpi hero"><small>صافي ربح الأدوية</small><b dir="ltr">'+money(Number(m.revenue||0)-Number(m.cost||0)+disc+sp)+' ج.م</b></div></div>'+
    '<div class="mdp-tw"><table class="mdp-t"><thead><tr><th>المورد</th><th>مشتريات الشهر</th><th>عليها الخصم</th><th>الخصم</th><th>النسبة</th><th>الحالة</th></tr></thead><tbody>'+
    ((r.suppliers||[]).length?r.suppliers.map(function(x){return '<tr><td>'+esc(x.supplier)+'</td><td dir="ltr">'+money(x.purchases)+'</td><td dir="ltr">'+money(x.basis)+'</td><td dir="ltr">'+(x.discount==null?'—':money(x.discount))+'</td><td dir="ltr">'+(x.percent?Number(x.percent)+'%':'—')+'</td><td>'+esc(STATUS[x.status]||x.status)+'</td></tr>';}).join(''):'<tr><td colspan="6">مفيش مشتريات أدوية في الشهر ده.</td></tr>')+'</tbody></table></div>'+
    '<p class="mdp-note">الدواء العادي ربحه صفر وقت البيع لأنه بيتباع بسعر الجمهور اللي اتشرى بيه، والمكسب الحقيقي هو خصم آخر الشهر.</p></div>';}

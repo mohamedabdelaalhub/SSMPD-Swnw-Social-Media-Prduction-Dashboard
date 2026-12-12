@@ -50,7 +50,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 
   // side by side: lab cost vs center price, margin, loss warning, sample-conflict note
   const ada = host.querySelector('[data-item-row=i1]').textContent;
-  assert(ada.includes('100.00') && ada.includes('ADA - Serum') && ada.includes('500.00') && ada.includes('400.00') && ada.includes('تعارض نوع العينة'));
+  assert(ada.includes('100') && ada.includes('ADA - Serum') && ada.includes('500') && ada.includes('400') && ada.includes('تعارض نوع العينة'));
   const tsh = host.querySelector('[data-item-row=i2]').textContent;           // price 20 < cost 25
   assert(tsh.includes('السعر أقل من تكلفة المعمل'));
   assert(!ada.includes('السعر أقل من تكلفة المعمل'));

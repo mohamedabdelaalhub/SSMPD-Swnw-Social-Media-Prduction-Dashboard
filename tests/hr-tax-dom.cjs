@@ -29,7 +29,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   tab.click(); await tick();
   const root = () => d.querySelector('[data-hr-tax]'), trs = () => [...root().querySelectorAll('tbody tr')];
   assert.equal(wsArgs.length, 1); assert.equal(wsArgs[0].p_month, null, 'first load: server picks the current month'); assert.equal(trs().length, 2);
-  const txt = root().textContent; for (const s of ['موظف أول', 'EMP-1', 'ضريبة كسب العمل على المرتبات', '6,000.00', '120.00', '80.50', 'مستند 11']) assert(txt.includes(s), 'shows ' + s);
+  const txt = root().textContent; for (const s of ['موظف أول', 'EMP-1', 'ضريبة كسب العمل على المرتبات', '6,000', '120', '80.50', 'مستند 11']) assert(txt.includes(s), 'shows ' + s);
   assert.deepEqual([...root().querySelectorAll('[data-tax-cards] .wp-card b')].map(x => x.textContent), ['2', '200.50']);
   assert.equal(root().querySelector('[name=tax_month]').value, '2026-11'); assert.equal(w.__xss, undefined); assert(!root().querySelector('img'));
   const mi = root().querySelector('[name=tax_month]'); mi.value = '2026-10'; mi.dispatchEvent(new w.Event('change')); await tick(); assert.equal(wsArgs.at(-1).p_month, '2026-10-01'); assert.equal(root().querySelector('[name=tax_month]').value, '2026-10');

@@ -19,7 +19,7 @@ const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
     unset: [{ id: 'P1', receipt_no: 'RC-2026-000010', amount: 1000, at: '2026-11-24T10:25:00Z', by: 'منار' }, { id: 'P2', receipt_no: 'RC-2026-000011', amount: 5, at: '2026-11-24T11:00:00Z', by: 'مريم', pending: 'valu', pending_by: 'المحاسب', pending_mine: false }], can_propose: true, can_review: true };
   assert.equal(w.SSMPDFinanceControls.act('account-breakdown', '1115', {}, {}), true); await tick();
   const m = d.querySelector('.ab-modal'); assert.ok(m); assert.match(m.textContent, /المحافظ والتحويلات — حسب المحفظة/);
-  assert.match(m.textContent, /1,100\.00/); assert.match(m.querySelector('[data-ab-row="vodafone"]').textContent, /70\.00/); assert.match(m.querySelector('[data-ab-row="other"]').textContent, /حركات تانية/);
+  assert.match(m.textContent, /1,100/); assert.match(m.querySelector('[data-ab-row="vodafone"]').textContent, /70/); assert.match(m.querySelector('[data-ab-row="other"]').textContent, /حركات تانية/);
   assert.match(m.textContent, /RC-2026-000010/); assert.match(m.textContent, /24\/11\/2026/, 'Latin digits date');
   assert.equal(calls.pop()[1].p_code, '1115');
   const sel = m.querySelector('[data-ab-kind="P1"]'); sel.value = 'vodafone'; m.querySelector('[data-ab-propose="P1"]').click(); await tick();
@@ -34,7 +34,7 @@ const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
   const dh = AB.body({ code: '2120', total: 775, rows: [{ key: 'EMP-24', label: 'د. أحمد سمير', amount: 775 }], other: 0, unset: [] }); assert.match(dh, /د\. أحمد سمير/); assert.match(dh, /كشف حساب الطبيب/); assert.match(AB.body({ code: '2120', total: 1905, rows: [], other: 180, unset: [] }), /قيود قديمة من غير طبيب محدد/);
   // 1112 bank by method (owner «ضيف تفصيل البنك»)
   const bh = AB.body({ code: '1112', total: 400, rows: [{ key: 'instapay', label: 'إنستا باي', amount: 500, count: 2 }, { key: 'bank', label: 'تحويل بنكي', amount: 550, count: 1 }], other: -650, unset: [] });
-  assert.match(bh, /طريقة التحصيل/); assert.match(bh, /إنستا باي/); assert.match(bh, /حركات تانية على البنك/); assert.match(bh, /-650\.00/); assert.ok(!/رصيد كل طبيب/.test(bh)); assert.equal(AB.CODES['1112'], 'البنك — حسب طريقة التحصيل');
+  assert.match(bh, /طريقة التحصيل/); assert.match(bh, /إنستا باي/); assert.match(bh, /حركات تانية على البنك/); assert.match(bh, /-650/); assert.ok(!/رصيد كل طبيب/.test(bh)); assert.equal(AB.CODES['1112'], 'البنك — حسب طريقة التحصيل');
   // collection form: «أنهي محفظة؟» appears only for wallet and is required then
   d.getElementById('b').innerHTML = '<form><label>طريقة السداد<select name="method"><option value="cash">نقدي</option><option value="wallet">محفظة إلكترونية</option></select></label><input name="amount" value="70"></form>';
   await tick(); const f = d.querySelector('form'), k = f.querySelector('[name="wallet_kind"]'); assert.ok(k, 'injected');

@@ -18,7 +18,7 @@ const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), asser
   const data = { today: '2026-11-08', me: 'checker', can_create: true, can_review: true, stock_catalog: [], invoices: [], doctor_allocations: [], doctor_payouts: [], doctor_balances: [],
     doctor_contracts: [mk('a1', 'active'), mk('a2', 'pending'), mk('a3', 'rejected'), mk('a4', 'superseded'), mk('a5', 'pending', { supersedes: 'a1' })] };
   const box = d.createElement('div'); box.innerHTML = w.SSMPDFinanceControls.panel('doctors', Object.assign({}, data, { doctor_contracts: [mk('a1', 'active'), mk('f1', 'active', { fee_kind: 'fixed', fixed_amount: 100, rate: 0, doctor_key: 'EMP-7', doctor_name: 'ممرضة' })] }), h); d.body.append(box);
-  assert(box.textContent.includes('100.00 ج ثابت'), 'list shows the fixed amount, not 0%'); assert(box.textContent.includes('مبلغ ثابت 100.00 ج'), 'group summary'); assert(box.textContent.includes('النسبة 50.00%'), 'percent group unchanged');
+  assert(box.textContent.includes('100.00 ج.م ثابت'), 'list shows the fixed amount, not 0%'); assert(box.textContent.includes('مبلغ ثابت 100.00 ج.م'), 'group summary'); assert(box.textContent.includes('النسبة 50.00%'), 'percent group unchanged');
   const tick = () => new Promise(r => setTimeout(r, 20));
   // ---- create form
   assert.equal(w.SSMPDFinanceControls.act('doctor-contract', '', data, h), true); await tick();

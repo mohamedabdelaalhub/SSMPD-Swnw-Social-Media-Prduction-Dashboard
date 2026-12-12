@@ -34,7 +34,7 @@
       return Share.preview(shiftId).then(function (x) {
         if (!host.isConnected || !x || !x.configured || !(num(x.total) > 0)) { host.hidden = true; host.innerHTML = ''; return null; }
         host.hidden = false;
-        host.innerHTML = '<div class="pcu-banner" data-pcu-banner><b>نسبة المنصات من درجك النهارده: <bdi dir="ltr">' + money(x.total) + '</bdi> ج</b>' +
+        host.innerHTML = '<div class="pcu-banner" data-pcu-banner><b>نسبة المنصات من درجك النهارده: <bdi dir="ltr">' + money(x.total) + '</bdi> ج.م</b>' +
           '<small>' + (x.lines || []).map(function (l) { return esc(l.label || pname(l.platform)) + ' ' + money(l.due); }).join(' · ') + '</small>' +
           '<span>المبلغ ده بيطلع من درجك لعهدة ' + esc(x.holder || 'شروق') + ' أوتوماتيك وما بيتحسبش عليك. حطّه في ظرف المنصات، وعدّ الدرج من غيره.</span></div>';
         return x;

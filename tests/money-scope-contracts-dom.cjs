@@ -70,7 +70,7 @@ const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
       assert.ok(!/1,150|57\.5|450|720/.test(hubText), 'no partner amount on the hub');
       const card = [...host.querySelectorAll('.ce-hub-card')].find((c) => c.textContent.includes('التحصيل المؤهل'));
       assert.ok(card && text(card).includes('—'), 'eligible collection «—»');
-    } else assert.ok(hubText.includes('1,150 ج.م') && hubText.includes('57.5 ج.م'), 'GM sees the amounts');
+    } else assert.ok(hubText.includes('1,150 ج.م') && hubText.includes('57.50 ج.م'), 'GM sees the amounts');
     const sRow = [...host.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('under_review'));
     assert.ok(sRow, 'settlement row stays (period + status)');
     assert.ok(text(host).includes('5%'), 'tier percentage stays');

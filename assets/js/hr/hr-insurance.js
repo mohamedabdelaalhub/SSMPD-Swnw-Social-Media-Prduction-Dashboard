@@ -5,7 +5,7 @@
   var TYPE = { social: 'تأمينات اجتماعية', medical: 'تأمين طبي' };
   var STATUS = { active: 'مشترك', stopped: 'موقوف' };
   function esc(v) { return w.SSMPDWorkforceUtils.escape(v); }
-  function money(v){return window.SSMPDMoney.format(v,{fixed:true});}
+  function money(v){return window.SSMPDMoney.format(v);}
   function opts(map) { return Object.keys(map).map(function (k) { return [k, map[k]]; }); }
   function btn(action, label, id) { return '<button type="button" class="btn ghost" data-insurance="' + action + '" data-id="' + esc(id || '') + '">' + esc(label) + '</button>'; }
 

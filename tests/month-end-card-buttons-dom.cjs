@@ -32,7 +32,7 @@ const tick=(ms=10)=>new Promise(r=>setTimeout(r,ms));
   assert.equal(!!box.querySelector('[data-ac-card] [data-mea-rate]'),role==='super_admin','«تعديل» (rate) only where the server allows it');
   // nothing remaining yet on the platform → the card says why
   remaining=0;box=await open();const c0=[...box.querySelectorAll('[data-ac-card]')].find(c=>/فيزيتا/.test(c.textContent));
-  assert.match(c0.textContent,/المتبقي صفر لحد ما «مراجعة الفترة» تتعتمد/);assert.match(c0.textContent,/1,100\.00 مستني المراجعة/);
+  assert.match(c0.textContent,/المتبقي صفر لحد ما «مراجعة الفترة» تتعتمد/);assert.match(c0.textContent,/1,100 مستني المراجعة/);
   assert.ok(c0.querySelector('[data-mea-audit="vezeeta"]'),'«مراجعة الفترة» still there');assert.ok(!c0.querySelector('[data-mea-settle="vezeeta"]'),'no «طلب سداد» with nothing remaining');
  }
  console.log('month-end card buttons: ok');

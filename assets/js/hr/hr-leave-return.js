@@ -110,7 +110,7 @@
     return function () {
       var o = overlay('lr-done', 'الإجازة اتقصّرت', '<div class="lr-body lr-center">' + X + ICON_OK + '<h4>الإجازة اتقصّرت</h4><p>' + esc(leave.name) +
         ' إجازته بقت لحد ' + esc(fdate(r.to_date)) + '، و' + esc(days(r.units_back)) + ' رجعوا لرصيده. التواريخ القديمة متسجلة في السجل.' +
-        (Number(r.refund) > 0 ? '<br>مرتب الشهر كان اتبعت للحسابات، فاترجع ' + esc(Number(r.refund).toLocaleString('en-US')) + ' ج كإضافة مستنية مراجعة.' : '') + '</p></div>' +
+        (Number(r.refund) > 0 ? '<br>مرتب الشهر كان اتبعت للحسابات، فاترجع ' + esc(Number(r.refund).toLocaleString('en-US')) + ' ج.م كإضافة مستنية مراجعة.' : '') + '</p></div>' +
         '<div class="lr-foot"><span class="lr-grow"></span><button type="button" class="calm-btn primary" data-lr-close>تمام</button></div>');
       return o;
     };

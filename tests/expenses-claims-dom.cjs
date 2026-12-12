@@ -172,7 +172,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   m.querySelector('[data-ec-no="l3"]').click(); await tick(); await tick(); m = modal(); assert.deepEqual(calls.filter(c => c[1] === 'claim_confirm').pop()[2], { line_id: 'l3', appointment_id: null });
   m.querySelector('[data-ec-undo="l3"]').click(); await tick(); await tick(); m = modal();
   m.querySelector('[data-ec-yes="l3"]').click(); await tick(); await tick(); m = modal();
-  assert.match(m.querySelector('[data-ec-pay-claim]').textContent, /500\.00/, 'pays the green only');
+  assert.match(m.querySelector('[data-ec-pay-claim]').textContent, /500/, 'pays the green only');
   m.querySelector('[data-ec-pay-claim]').click(); await tick(); await x();
   box = d.querySelector('[data-expenses-claims]'); box.querySelector('[data-ec-audit="c1"]').click(); await tick(); await tick(); modal().querySelector('[data-ec-pay-claim]').click(); await tick();
   await submit({ method: 'bank', reference: 'TRX-C1' });

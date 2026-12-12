@@ -24,7 +24,7 @@ const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
  assert.doesNotMatch(root.textContent,/استكمال المسار/,'old label gone');
  assert.equal(card('A').querySelector('[data-cs-state]').textContent,'مستني قرار');assert.equal(card('C').querySelector('[data-cs-state]').textContent,'اتقرر');
  assert.equal(card('D').querySelector('[data-cs-state]').textContent,'اتقفل');assert.equal(card('E').querySelector('[data-cs-state]').textContent,'مستني موافقة');
- assert.match(card('A').querySelector('.cs-day').textContent,/24 نوفمبر/,'day from the shift');assert.match(card('A').textContent,/\+2,280\.00\s*زيادة/);assert.match(card('C').textContent,/-100\.00\s*ناقص/);
+ assert.match(card('A').querySelector('.cs-day').textContent,/24 نوفمبر/,'day from the shift');assert.match(card('A').textContent,/\+2,280\s*زيادة/);assert.match(card('C').textContent,/-100\s*ناقص/);
  assert.equal(act('A').querySelector('button').textContent,'سجّل القرار');assert.match(act('A').textContent,/الخطوة الجاية: قرار الإدارة/);
  assert.equal(act('B').querySelector('button').textContent,'سجّل المراجعة');assert.match(act('B').textContent,/الخطوة الجاية: مراجعة المستندات/);
  assert.equal(act('E').querySelector('button').textContent,'راجع التسوية');assert.equal(act('D').querySelector('button'),null,'closed: no button');

@@ -43,7 +43,7 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     assert.deepEqual(tr[1].slice(1, T ? 8 : 9), ['تحصيل', '2026-11-02 09:11', '101=HYPERLINK("x")'].concat(T ? [] : ['نقدي'], ['مريض تجريبي 2', 'الأشعة', 'د. أ، د. ب', 'سونار، كشف']));
     assert.deepEqual(tr[2].slice(4, T ? 8 : 9), (T ? [] : ['—']).concat(['—', '—', '—', '—']), 'expense: no patient / department'); assert.equal(tr[2][1], 'صرف مصروف'); assert.ok(tr[2][T ? 8 : 9].includes('المستفيد: محل تجريبي'));
     const ncs = q('.fas-noncash');
-    if (kind === 'treasury-statement') { assert.ok(ncs && ncs.textContent.includes('تحصيلات غير نقدية (لا تدخل رصيد الخزينة)')); assert.ok(ncs.textContent.includes('إنستاباي') && ncs.textContent.includes('1,050.00') && ncs.textContent.includes('مريض تجريبي 4')); }
+    if (kind === 'treasury-statement') { assert.ok(ncs && ncs.textContent.includes('تحصيلات غير نقدية (لا تدخل رصيد الخزينة)')); assert.ok(ncs.textContent.includes('إنستاباي') && ncs.textContent.includes('1,050') && ncs.textContent.includes('مريض تجريبي 4')); }
     else assert.equal(ncs, null, 'general ledger: no non-cash section');
     const xbtn = q('[data-fas-export]'), cbtn = q('[data-fas-export-csv]');
     assert.equal(xbtn.textContent, 'تصدير Excel كامل', kind + ': button name'); assert.equal(xbtn.disabled, false); assert.ok(cbtn && cbtn.textContent === 'تصدير CSV', 'CSV kept as a second button');
@@ -82,7 +82,7 @@ const dec = (a) => { const m = /^([A-Z]+)(\d+)$/.exec(a); let c = 0; for (const 
     let printed = ''; w.open = () => ({ document: { write: (x) => { printed = x; }, close() {} }, print() {} });
     q('[data-fas-print]').click(); for (let i = 0; i < 6; i++) await tick();
     assert.match(printed, /\.fas-totals\{display:grid/); assert.match(printed, /\.fas-totals span\{display:block/);
-    assert.ok(printed.includes('<span>رصيد أول الفترة</span><b dir="ltr">10,000.00</b>'));
+    assert.ok(printed.includes('<span>رصيد أول الفترة</span><b dir="ltr">10,000</b>'));
     assert.equal(printed.includes('تحصيلات غير نقدية'), kind === 'treasury-statement');
     // CSV still works
     cbtn.click(); for (let i = 0; i < 6; i++) await tick();

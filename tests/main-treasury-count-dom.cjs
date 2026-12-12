@@ -16,12 +16,12 @@ const base={configured:true,register_id:'R',register:'الخزينة الرئي�
  assert.match(t,/جرد الخزينة الرئيسية/);assert.match(t,/المسؤول: محمود/);assert.match(t,/آخر جرد/);assert.match(t,/مطابق/);assert.match(t,/مستني مراجعة\s*1/);
  assert.ok(box.querySelector('[data-mc-count].mc-big'),'big count button');assert.equal(box.querySelector('[data-mc-review]'),null,'own count not offered for own review');
  box.querySelector('[data-mc-count]').click();const f=box.querySelector('[data-mc-count-form]');assert.ok(f);assert.equal(f.querySelectorAll('.mc-den input').length,9);
- f.elements.c_200.value='12';f.elements.c_0_5.value='2';f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(box.querySelector('[data-mc-total]').textContent,'2,401.00');
+ f.elements.c_200.value='12';f.elements.c_0_5.value='2';f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(box.querySelector('[data-mc-total]').textContent,'2,401');
  f.elements.note.value='جرد آخر اليوم';answer.clinic_finance_main_count={counted:2401,expected:2400,difference:1};
  f.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();
  const c=calls.find(x=>x[0]==='clinic_finance_main_count');assert.equal(JSON.stringify(c[1].p_counts),JSON.stringify({'200':12,'100':0,'50':0,'20':0,'10':0,'5':0,'1':0,'0.5':2,'0.25':0}));
  assert.equal(c[1].p_note,'جرد آخر اليوم');assert.match(c[1].p_token,/^[0-9a-f-]{36}$/);assert.equal(done,1,'reload after save');
- assert.match(box.querySelector('[data-mc-status]').textContent,/فرق 1.00 \(اتسجّل في فروق الخزينة\)/);
+ assert.match(box.querySelector('[data-mc-status]').textContent,/فرق 1 \(اتسجّل في فروق الخزينة\)/);
  // server error shown in Arabic, button re-enabled
  box.innerHTML='';await M.mount(box,{});box.querySelector('[data-mc-count]').click();const f2=box.querySelector('[data-mc-count-form]');answer.clinic_finance_main_count=new Error('الخزينة الرئيسية مفتوحة باسم سامي — هو اللي يعمل الجرد');
  f2.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert.match(box.querySelector('[data-mc-status]').textContent,/مفتوحة باسم سامي/);assert.equal(f2.querySelector('[type=submit]').disabled,false);
@@ -32,7 +32,7 @@ const base={configured:true,register_id:'R',register:'الخزينة الرئي�
  // reviewer (owner): waiting count from >24h highlighted, review form → clinic_finance_review_shift
  answer.clinic_finance_main_count_status={...base,is_custodian:false,can_count:false,open_shift:{...base.open_shift,mine:false},overdue_reviews:1,pending:[{id:'P9',closed_at:old,counted:2400,expected:2500,mine:false,by:'محمود'}]};
  await M.mount(box,{onDone:()=>done++});assert.equal(box.querySelector('[data-mc-count]'),null,'reviewer has no count button');
- assert.ok(box.querySelector('.mc-fact.is-late'));assert.match(box.textContent,/1 من أكتر من 24 ساعة/);assert.ok(box.querySelector('.mc-p.is-late'));assert.match(box.querySelector('.mc-p').textContent,/فرق \u200e?-100.00/);
+ assert.ok(box.querySelector('.mc-fact.is-late'));assert.match(box.textContent,/1 من أكتر من 24 ساعة/);assert.ok(box.querySelector('.mc-p.is-late'));assert.match(box.querySelector('.mc-p').textContent,/فرق \u200e?-100/);
  box.querySelector('[data-mc-review="P9"]').click();const rf=doc.querySelector('[data-mc-rw] [data-mc-review-form]');/* opens a window now (2026-12-07) */rf.elements.note.value='مراجعة: نقص 100 اتحوّل لفروق الخزينة';answer.clinic_finance_review_shift='P9';
  rf.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();const rv=calls.filter(x=>x[0]==='clinic_finance_review_shift')[0][1];assert.equal(JSON.stringify([rv.p_shift,rv.p_note]),JSON.stringify(['P9','مراجعة: نقص 100 اتحوّل لفروق الخزينة']));assert.equal(done,3);assert.equal(doc.querySelector('[data-mc-rw]'),null,'window closes after saving');
  // staff without the right: nothing; failure: hidden

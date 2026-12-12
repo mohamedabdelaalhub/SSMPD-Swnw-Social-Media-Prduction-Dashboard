@@ -15,9 +15,9 @@ const base={main_register:{id:'M',name:'الخزينة الرئيسية'},my_mai
 let b=await show(base);const t=b.textContent;
 assert.match(t,/خزن التحصيل المفتوحة/);assert.match(t,/باسمك: مفتوحة ✓/);
 const rows=[...b.querySelectorAll('.fc-drawer')];assert.equal(rows.length,3);
-assert.match(rows[0].textContent,/خزينة منار.*منار.*مستني استلامك.*1,800\.00 ج\.م.*المعدود عند الجرد/s);
+assert.match(rows[0].textContent,/خزينة منار.*منار.*مستني استلامك.*1,800 ج\.م.*المعدود عند الجرد/s);
 assert.equal(rows[0].querySelector('[data-fin-action]').dataset.finAction,'treasury-review');assert.equal(rows[0].querySelector('[data-fin-action]').dataset.id,'t1');
-assert.match(rows[1].textContent,/لسه ماجردش.*1,200\.00 ج\.م.*النقدي المسجل في العهدة.*اطلب منه يسلّم/s);assert.equal(rows[1].querySelector('[data-fc-nudge]').dataset.fcNudge,'s2');
+assert.match(rows[1].textContent,/لسه ماجردش.*1,200 ج\.م.*النقدي المسجل في العهدة.*اطلب منه يسلّم/s);assert.equal(rows[1].querySelector('[data-fc-nudge]').dataset.fcNudge,'s2');
 rows[1].querySelector('[data-fc-nudge]').click();await tick();assert.equal(JSON.stringify(nudges),JSON.stringify([{p_shift:'s2',p_note:''}]));assert.match(rows[1].textContent,/اتبعتله التنبيه/);
 assert.match(rows[2].textContent,/التسليم اترفض.*إعادة الجرد/s);assert(!rows[2].querySelector('button'));
 // main shift not open: no receive button, an «افتح وردية» action instead

@@ -27,7 +27,7 @@ const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
  const lines=host=>[...host.querySelectorAll('[data-rl-debt-row] b')].map(b=>b.textContent);
  // financial manager: one line per request, own excluded by the server, sub counts them
  let host=await as({id:'fm1',name:'مدير مالي',role:'financial_manager',module_permissions:acc});
- assert.deepEqual(lines(host),['خصم من المرتب — سارة محمود — 1,500.00 ج.م — مستني موافقتك','خصم من المرتب — كريم حسن — 420.00 ج.م — مستني موافقتك','تغيير أقساط — أحمد علي — تأجيل قسط — مستني موافقتك']);
+ assert.deepEqual(lines(host),['خصم من المرتب — سارة محمود — 1,500 ج.م — مستني موافقتك','خصم من المرتب — كريم حسن — 420 ج.م — مستني موافقتك','تغيير أقساط — أحمد علي — تأجيل قسط — مستني موافقتك']);
  assert.match(host.querySelector('.rl-sub').textContent,/4 حاجات مستنياك/,'1 handover + 3 requests');
  assert.ok(calls.some(c=>c[0]==='clinic_finance_employee_debt'&&c[1].p_action==='list'&&JSON.stringify(c[1].p)==='{}'));
  assert.ok(!calls.some(c=>/employee_debt/.test(c[0])&&c[1].p_action!=='list'),'reads only');

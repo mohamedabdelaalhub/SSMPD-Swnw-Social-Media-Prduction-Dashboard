@@ -20,7 +20,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  box.querySelector('[data-pa-req="p1"][data-kind="deposit"]').click();await submit({amount:'27000',method:'cash',reason:'توريد لدفع الإيجار'});
  let r=calls.find(c=>c[1]==='request')[2];assert.deepEqual([r.partner_id,r.kind,r.amount,r.method],['p1','deposit',27000,'cash']);
  box=await open();assert.ok(!box.querySelector('[data-pa-ok]'),'accountant cannot approve');
- box.querySelector('[data-pa-st="p1"]').click();await tick();await tick();assert.match(d.querySelector('.pa-modal').textContent,/22,475\.00/);d.querySelector('.pa-modal [data-pa-cancel]').click();
+ box.querySelector('[data-pa-st="p1"]').click();await tick();await tick();assert.match(d.querySelector('.pa-modal').textContent,/22,475/);d.querySelector('.pa-modal [data-pa-cancel]').click();
  role='fm';box=await open();box.querySelector('[data-pa-req="p2"][data-kind="withdrawal"]').click();await submit({amount:'5000',method:'bank',reason:'صرف للشريك'});
  box=await open();assert.ok(box.querySelector('[data-pa-ok="m1"]'));assert.ok(!box.querySelector('[data-pa-ok="m2"]'),'not his own');
  box.querySelector('[data-pa-ok="m1"]').click();await tick();await tick();assert.equal(moves[0].status,'approved');

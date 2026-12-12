@@ -9,7 +9,7 @@
    - visit_close from «تفاصيل الزيارة» goes through the same guard. */
 (function(w,d){'use strict';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return window.SSMPDMoney.format(n,{fixed:true,hideZero:true});}
+function money(n){return window.SSMPDMoney.format(n,{hideZero:true});}
 function qty(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function when(t){if(!t)return '';try{return new Date(t).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return String(t);}}
 function uuid(){return w.crypto&&w.crypto.randomUUID?w.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
@@ -18,7 +18,7 @@ function msg(e){return (e&&(e.message||e.hint))||'تعذر تنفيذ الإجر
 /* resolve null when the person closes / cancels the modal */
 function onCancel(m,fn){if(!m)return;var done=false,once=function(){if(!done){done=true;fn();}};var b=m.querySelector('[data-rx-cancel]'),x=m.querySelector('.modal-close');if(b)b.addEventListener('click',once);if(x)x.addEventListener('click',once);m.addEventListener('keydown',function(e){if(e.key==='Escape')once();});}
 
-function noteText(chk){return 'تم التنبيه على '+(chk.employee||'الموظف')+' إن فيه مستلزم ناقص '+(chk.missing||[]).map(function(x){return x.item+' قيمته '+money(x.value)+' ج';}).join(' و')+' واختار الإنهاء رغم ذلك';}
+function noteText(chk){return 'تم التنبيه على '+(chk.employee||'الموظف')+' إن فيه مستلزم ناقص '+(chk.missing||[]).map(function(x){return x.item+' قيمته '+money(x.value)+' ج.م';}).join(' و')+' واختار الإنهاء رغم ذلك';}
 /* o: {c (has modal), workspace, payload:{appointment_id|visit_id}} → Promise<{ack:boolean}|null> */
 function finishGuard(o){var c=o.c;
  return rpc('clinic_reception_finish_check',{p_workspace:o.workspace,p_payload:o.payload}).then(function(chk){
@@ -29,7 +29,7 @@ function finishGuard(o){var c=o.c;
   if(go.direct)return {ack:false,check:chk,direct:true};
   if(!chk||!chk.missing||!chk.missing.length)return {ack:false,check:chk};
   return new Promise(function(resolve){
-   var rows=chk.missing.map(function(x){return '<tr><td>'+esc(x.service)+'</td><td>'+esc(x.item)+'</td><td dir="ltr">'+qty(x.quantity)+'</td><td dir="ltr">'+money(x.value)+' ج</td></tr>';}).join('');
+   var rows=chk.missing.map(function(x){return '<tr><td>'+esc(x.service)+'</td><td>'+esc(x.item)+'</td><td dir="ltr">'+qty(x.quantity)+'</td><td dir="ltr">'+money(x.value)+' ج.م</td></tr>';}).join('');
    var m1=c.modal('⚠️ فيه مستلزم ناقص على الزيارة','<div class="vs-alert vs-stop" data-vs-missing><p>المستلزم ده بيتحاسب على المريض والمعتاد إنه يتسجّل مع الخدمة، ومتسجّلش:</p><table class="vs-t"><thead><tr><th>الخدمة</th><th>الناقص</th><th>الكمية</th><th>القيمة</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="vs-note">تقدر ترجع تسجّله من «مستلزمات الزيارة»، أو تكمّل الإنهاء وهيتسجّل تنبيه على الزيارة.</p>',
     function(){return Promise.resolve();},
     function(){var m2=c.modal('متأكد عايز تنهي؟','<p class="vs-note" data-vs-note>هيتكتب على الزيارة: «'+esc(noteText(chk))+'».</p>',function(){return Promise.resolve();},function(){resolve({ack:true,check:chk});},{ok:'أيوه، إنهي الزيارة',cancel:'لأ، رجوع',danger:true});
@@ -47,14 +47,14 @@ function open(c,visitId){var st={data:null,pending:null,busy:false};
  function say(t,bad){status.textContent=t||'';status.className=bad?'vs-bad':'';}
  function load(){return rpc('clinic_reception_visit_supplies',{p_workspace:c.workspace,p_action:'list',p_payload:{visit_id:visitId}}).then(function(data){st.data=data;draw();}).catch(function(e){say(msg(e),true);});}
  function draw(){var D=st.data,open=D.visit.status==='open',done=(D.orders||[]).filter(function(o){return o.status==='completed';});
-  var html=(D.missing&&D.missing.length?'<div class="vs-alert vs-warn" data-vs-missing>ناقص بيتحاسب: '+D.missing.map(function(x){return esc(x.item)+' ('+esc(x.service)+') '+money(x.value)+' ج';}).join('، ')+'</div>':'');
+  var html=(D.missing&&D.missing.length?'<div class="vs-alert vs-warn" data-vs-missing>ناقص بيتحاسب: '+D.missing.map(function(x){return esc(x.item)+' ('+esc(x.service)+') '+money(x.value)+' ج.م';}).join('، ')+'</div>':'');
   html+=(D.orders||[]).map(function(o){var lines=o.lines||[];
    return '<section class="vs-order"><h4>'+esc(o.name)+' <small>'+(o.status==='completed'?'اتنفذت':o.status==='ordered'?'لسه متنفذتش':esc(o.status))+'</small></h4>'+
-    (lines.length?'<table class="vs-t"><thead><tr><th>المستلزم</th><th>الكمية</th><th></th><th>سجّله</th></tr></thead><tbody>'+lines.map(function(l){return '<tr><td>'+esc(l.item)+'</td><td dir="ltr">'+qty(l.quantity)+'</td><td>'+(l.billed?'<span class="vs-chip vs-bil">بيتحاسب'+(l.amount?' '+money(l.amount)+' ج':'')+'</span>':'<span class="vs-chip vs-inc">في سعر الخدمة</span>')+'</td><td>'+esc(l.by)+' — '+esc(when(l.at))+(l.source==='reception'?' (الاستقبال)':'')+'</td></tr>';}).join('')+'</tbody></table>':'<p class="vs-note">مفيش مستلزمات متسجّلة.</p>')+'</section>';}).join('');
+    (lines.length?'<table class="vs-t"><thead><tr><th>المستلزم</th><th>الكمية</th><th></th><th>سجّله</th></tr></thead><tbody>'+lines.map(function(l){return '<tr><td>'+esc(l.item)+'</td><td dir="ltr">'+qty(l.quantity)+'</td><td>'+(l.billed?'<span class="vs-chip vs-bil">بيتحاسب'+(l.amount?' '+money(l.amount)+' ج.م':'')+'</span>':'<span class="vs-chip vs-inc">في سعر الخدمة</span>')+'</td><td>'+esc(l.by)+' — '+esc(when(l.at))+(l.source==='reception'?' (الاستقبال)':'')+'</td></tr>';}).join('')+'</tbody></table>':'<p class="vs-note">مفيش مستلزمات متسجّلة.</p>')+'</section>';}).join('');
   if(open&&done.length){
    html+='<fieldset class="vs-add" data-vs-add><legend>إضافة مستلزم</legend>'+
     '<label>الخدمة<select data-vs-order>'+done.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>';}).join('')+'</select></label>'+
-    '<label>المستلزم<select data-vs-item><option value="">اختار المستلزم</option>'+(D.items||[]).map(function(i){return '<option value="'+esc(i.id)+'">'+esc(i.name)+(i.billable?' — بيتحاسب '+money(i.sale_price)+' ج':'')+'</option>';}).join('')+'</select></label>'+
+    '<label>المستلزم<select data-vs-item><option value="">اختار المستلزم</option>'+(D.items||[]).map(function(i){return '<option value="'+esc(i.id)+'">'+esc(i.name)+(i.billable?' — بيتحاسب '+money(i.sale_price)+' ج.م':'')+'</option>';}).join('')+'</select></label>'+
     '<label>المخزن<select data-vs-loc><option value="">اختار المخزن</option>'+(D.locations||[]).map(function(l){return '<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>';}).join('')+'</select></label>'+
     '<label>الكمية<input data-vs-qty type="number" min="0.001" step="0.001" value="1" inputmode="decimal"></label>'+
     '<div data-vs-warn></div><button type="button" class="btn btn-primary" data-vs-go>إضافة المستلزم</button></fieldset>';
@@ -63,7 +63,7 @@ function open(c,visitId){var st={data:null,pending:null,busy:false};
  function form(){var g=function(s){var el=root.querySelector(s);return el?el.value:'';};return {order_id:g('[data-vs-order]'),item_id:g('[data-vs-item]'),location_id:g('[data-vs-loc]'),quantity:g('[data-vs-qty]')};}
  function add(f,confirm){if(st.busy)return;st.busy=true;say('');
   return rpc('clinic_reception_visit_supplies',{p_workspace:c.workspace,p_action:'add',p_payload:Object.assign({},f,confirm||{},{token:st.pending&&st.pending.token||uuid()})})
-   .then(function(r){st.pending=null;say(r.billable?'اتضاف — '+money(r.amount)+' ج على فاتورة الخدمة':'اتضاف — في سعر الخدمة (مش على الفاتورة)');return load();})
+   .then(function(r){st.pending=null;say(r.billable?'اتضاف — '+money(r.amount)+' ج.م على فاتورة الخدمة':'اتضاف — في سعر الخدمة (مش على الفاتورة)');return load();})
    .catch(function(e){say(msg(e),true);}).then(function(){st.busy=false;});}
  function wire(){var go=root.querySelector('[data-vs-go]');if(!go)return;
   go.onclick=function(){var f=form();if(!f.item_id)return say('اختار المستلزم',true);if(!f.location_id)return say('اختار المخزن اللي هيتصرف منه',true);if(!(Number(f.quantity)>0))return say('اكتب الكمية',true);

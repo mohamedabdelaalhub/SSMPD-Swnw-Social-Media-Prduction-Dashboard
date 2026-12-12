@@ -75,7 +75,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  pay.click();await tick();const pm=d.querySelector('.rx-modal');assert.ok(pm.querySelector('[data-rdr-review]'),'review window instead of a bare confirm');
  assert.match(pm.textContent,/تفاصيل الطلب/);assert.match(pm.textContent,/منار موسى/);assert.match(pm.textContent,/وافق: gm/);assert.match(pm.textContent,/كاش درجك دلوقتي/);
  const appr=+reqs[0].amount;assert.equal(+pm.querySelector('[name=amount]').value,appr,'prefilled with the approved amount');
- pm.querySelector('[name=amount]').value=String(appr-100);pm.querySelector('[name=amount]').oninput();assert.match(pm.querySelector('[data-rdr-after]').textContent,new RegExp((900-(appr-100)).toFixed(2)),'drawer after the payment updates');
+ pm.querySelector('[name=amount]').value=String(appr-100);pm.querySelector('[name=amount]').oninput();assert.match(pm.querySelector('[data-rdr-after]').textContent,new RegExp(String(900-(appr-100))),'drawer after the payment updates');
  await assert.rejects(()=>Promise.resolve().then(()=>saveFn({amount:String(appr+1),note:''})),/أكتر من المعتمد/);
  await assert.rejects(()=>Promise.resolve().then(()=>saveFn({amount:String(appr-100),note:''})),/ليه هتصرف أقل/);
  assert.equal(reqs[0].status,'approved','nothing sent on a refused check');

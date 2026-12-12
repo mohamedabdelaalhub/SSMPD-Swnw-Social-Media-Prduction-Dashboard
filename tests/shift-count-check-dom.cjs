@@ -12,7 +12,7 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   const counts = { '200': 4, '100': 3, '50': 1 };
   // 1) review: lines + total; «رجوع أعدّل» keeps the form (rejects), nothing sent
   let p = CC.gate('S1', counts, 'ملاحظة'); await tick();
-  const m = d.querySelector('.cc-modal'); assert.match(m.textContent, /راجع اللي كتبته/); assert.match(m.textContent, /200 × 4/); assert.match(m.querySelector('[data-cc-total]').textContent, /1,150\.00/);
+  const m = d.querySelector('.cc-modal'); assert.match(m.textContent, /راجع اللي كتبته/); assert.match(m.textContent, /200 × 4/); assert.match(m.querySelector('[data-cc-total]').textContent, /1,150/);
   click('[data-cc-back]'); await assert.rejects(p, /رجعت تعدّل العد/); assert.equal(calls.length, 0);
   // 2) match → the note goes through unchanged
   reply.check = { enabled: true, match: true }; p = CC.gate('S1', counts, 'ملاحظة'); await tick(); click('[data-cc-ok]'); assert.equal(await p, 'ملاحظة');
@@ -36,7 +36,7 @@ const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
   // 6) attempts line under the case row (reviewers)
   d.getElementById('b').innerHTML = '<table><tr><td>مريم</td><td data-cs-bal="C1">…</td><td>صدر قرار</td></tr></table>';
   reply.attempts = [{ case_id: 'C1', attempts: [{ counted: 1150, matched: false, at: '2026-11-24T19:40:00Z' }, { counted: 1000, matched: true, at: '2026-11-24T19:43:00Z' }] }];
-  await CC.fillAttempts(d.getElementById('b')); const line = d.querySelector('.cc-att'); assert.ok(line); assert.match(line.textContent, /1\) 1,150\.00 21:40 — مش مطابق ← 2\) 1,000\.00 21:43 — مطابق/);
+  await CC.fillAttempts(d.getElementById('b')); const line = d.querySelector('.cc-att'); assert.ok(line); assert.match(line.textContent, /1\) 1,150 21:40 — مش مطابق ← 2\) 1,000 21:43 — مطابق/);
   // 7) wired into the 3 handover screens
   assert.ok(fs.readFileSync('assets/js/finance/accountant-workspace.js', 'utf8').includes("w.SSMPDCountCheck.gate(id,counts,v.note)"));
   assert.ok(fs.readFileSync('assets/js/finance/finance-cash.js', 'utf8').includes("window.SSMPDCountCheck.gate(id,out,v.note)"));

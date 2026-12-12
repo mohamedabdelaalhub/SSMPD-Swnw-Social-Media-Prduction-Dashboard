@@ -29,7 +29,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
   set('doctor_key', 'DOC-1', 'change'); await tick();
   set('gross', '500'); set('tax_pct', '5'); set('withholding_pct', '3');
   assert.equal(form().elements.withheld.value, '40.00');
-  assert(d.querySelector('[data-payout-sum]').textContent.includes('460.00'), 'net shown');
+  assert(d.querySelector('[data-payout-sum]').textContent.includes('460'), 'net shown');
   assert.equal(form().elements.gross.validity.valid, true);
   set('gross', '500.01'); assert.equal(form().elements.gross.validity.valid, false, 'cap from payable now');
   set('gross', '500'); set('tax_pct', '60'); set('withholding_pct', '50'); assert.equal(form().elements.tax_pct.validity.valid, false, 'sum over 100 refused');

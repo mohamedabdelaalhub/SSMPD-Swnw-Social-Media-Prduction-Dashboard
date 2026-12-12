@@ -65,7 +65,7 @@ const submit = (w, d) => d.querySelector('.wp-modal form').dispatchEvent(new w.E
   // a request from another person: approve / reject offered
   const wait = host.querySelector('[data-item-row=i4]');
   assert(wait.textContent.includes('طلب خدمة جديدة بانتظار الاعتماد') && wait.textContent.includes('Waiting service') && wait.textContent.includes('منى'));
-  assert(wait.textContent.includes('60.00'), 'margin = 100 - 40');
+  assert(wait.textContent.includes('60'), 'margin = 100 - 40');
   assert(wait.querySelector('[data-ll=svc-approve]') && wait.querySelector('[data-ll=svc-reject]'));
 
   // open the form: prefilled with the lab test name and sample, cost shown, price + reason required
@@ -79,7 +79,7 @@ const submit = (w, d) => d.querySelector('.wp-modal form').dispatchEvent(new w.E
   f.elements.selling_price.value = '60'; f.elements.selling_price.dispatchEvent(new w.Event('input'));
   assert(d.querySelector('.wp-modal [data-margin]').textContent.includes('السعر أقل من تكلفة المعمل'), 'loss warning');
   f.elements.selling_price.value = '150'; f.elements.selling_price.dispatchEvent(new w.Event('input'));
-  assert(d.querySelector('.wp-modal [data-margin]').textContent.includes('70.00'));
+  assert(d.querySelector('.wp-modal [data-margin]').textContent.includes('70'));
   f.elements.name.value = 'HbA1c (مركز)'; f.elements.sample.value = 'Whole blood'; f.elements.cost.value = '85';
   f.elements.note.value = 'طلب من الأطباء'; submit(w, d); await tick(80);
   const p = calls.filter(c => c.fn === 'lab_links_service_command').pop();
@@ -113,7 +113,7 @@ const submit = (w, d) => d.querySelector('.wp-modal form').dispatchEvent(new w.E
   assert.equal(JSON.stringify([a.args.p_action, a.args.p_payload]), JSON.stringify(['review', { request_id: 'r4', decision: 'approved', note: 'موافق على الإضافة' }]));
   host.querySelector('[data-ll=state][data-value=confirmed]').click();
   const done = host.querySelector('[data-item-row=i4]');
-  assert(done && done.textContent.includes('Waiting service') && done.textContent.includes('100.00') && done.textContent.includes('60.00'), 'confirmed with price and margin');
+  assert(done && done.textContent.includes('Waiting service') && done.textContent.includes('100') && done.textContent.includes('60'), 'confirmed with price and margin');
 
   // the creator still sees only the waiting note on the 'all' tab
   host.querySelector('[data-ll=state][data-value=all]').click();

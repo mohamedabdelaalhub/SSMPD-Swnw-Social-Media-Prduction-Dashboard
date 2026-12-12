@@ -69,15 +69,15 @@ function open(root,c,o){if(d.querySelector('.phb-modal'))return null;
  ov.addEventListener('click',function(e){if(e.target===ov)close();});
  var ub=ov.querySelector('[data-phb-up][data-ub]');if(ub&&w.SSMPDUploadBox){ub.__ubMeta=function(){return {label:(picked&&picked.name)||q.value||'',amount:String((+f.elements.quantity.value||0)*(+f.elements.unit_cost.value||0)||'')};};w.SSMPDUploadBox.bind(ub);}
  function paintItem(){var note=ov.querySelector('[data-phb-itemnote]'),sale=ov.querySelector('[data-phb-sale]'),unit=f.elements.unit;
-  if(picked){unit.value=picked.unit||unit.value;unit.readOnly=true;sale.textContent=money(picked.sale_price)+' ج للوحدة'+(picked.patient_billable===false?' — في سعر الخدمة':'');note.textContent='✓ صنف من المخزن: '+picked.name;note.className='phb-hint ok';}
+  if(picked){unit.value=picked.unit||unit.value;unit.readOnly=true;sale.textContent=money(picked.sale_price)+' ج.م للوحدة'+(picked.patient_billable===false?' — في سعر الخدمة':'');note.textContent='✓ صنف من المخزن: '+picked.name;note.className='phb-hint ok';}
   else{unit.readOnly=false;sale.textContent='سعر الشراء + هامش الربح — بيتحسب مع الحفظ';note.textContent=q.value.trim().length>=2?'صنف جديد — هيتسجّل «صنف مؤقت» والمخزن يثبّته بعدين، والشغل ما بيقفش.':'';note.className='phb-hint';}
   total();}
  function total(){var t=(+f.elements.quantity.value||0)*(+f.elements.unit_cost.value||0),el=ov.querySelector('[data-phb-total]');
-  el.innerHTML=t>0?'الإجمالي <b dir="ltr">'+money(Math.round(t*100)/100)+'</b> ج'+(t>500?' — <span class="phb-warn">فوق 500 ج: هيتسجّل ومحتاج موافقة</span>':''):'';}
+  el.innerHTML=t>0?'الإجمالي <b dir="ltr">'+money(Math.round(t*100)/100)+'</b> ج.م'+(t>500?' — <span class="phb-warn">فوق 500 ج.م: هيتسجّل ومحتاج موافقة</span>':''):'';}
  function suggest(){var t=norm(q.value);picked=null;if(t.length<1){sug.hidden=true;sug.innerHTML='';paintItem();return;}
   var list=items(c).filter(function(i){return norm(i.name).indexOf(t)>=0||norm(i.code||'').indexOf(t)>=0;}).slice(0,8);
   var exact=items(c).filter(function(i){return norm(i.name)===t;})[0];if(exact)picked=exact;
-  sug.innerHTML=list.map(function(i){return '<button type="button" role="option" data-phb-item="'+esc(i.id)+'"><b>'+esc(i.name)+'</b><small>'+esc(i.unit||'')+' · '+money(i.sale_price)+' ج</small></button>';}).join('')||'<p class="phb-none">مش في المخزن — هيتسجّل «صنف مؤقت» بالاسم ده</p>';
+  sug.innerHTML=list.map(function(i){return '<button type="button" role="option" data-phb-item="'+esc(i.id)+'"><b>'+esc(i.name)+'</b><small>'+esc(i.unit||'')+' · '+money(i.sale_price)+' ج.م</small></button>';}).join('')||'<p class="phb-none">مش في المخزن — هيتسجّل «صنف مؤقت» بالاسم ده</p>';
   sug.hidden=false;sug.querySelectorAll('[data-phb-item]').forEach(function(btn){btn.onclick=function(){var it=items(c).filter(function(i){return i.id===btn.getAttribute('data-phb-item');})[0];if(!it)return;picked=it;q.value=it.name;sug.hidden=true;paintItem();};});paintItem();}
  q.addEventListener('input',suggest);
  f.elements.quantity.addEventListener('input',total);f.elements.unit_cost.addEventListener('input',total);
@@ -132,7 +132,7 @@ function reviewHtml(x){var all=x.purchases||[],open=all.filter(function(p){retur
  var list=rstate.only==='open'?open:rstate.only==='temp'?all.filter(function(p){return p.temp;}):all;
  return '<div class="phb-rhead"><h4>مشتريات الصيدليات <small>— «اشترينا من برا»</small></h4><button type="button" class="btn" data-phb-report>📊 تقرير الشهر</button></div>'+
   '<div class="rse-kpis"><div class="rse-kpi'+(open.length?' need':'')+'"><span>مستني مراجعة</span><b dir="ltr">'+open.length+'</b></div><div class="rse-kpi'+(need?' need':'')+'"><span>محتاج موافقة</span><b dir="ltr">'+need+'</b></div><div class="rse-kpi"><span>أصناف مؤقتة</span><b dir="ltr">'+(x.temp_items||[]).length+'</b></div></div>'+
-  '<p class="rse-note">الصنف اتشرى من صيدلية برا واتصرف على المريض. أي شراء فوق <b dir="ltr">'+money(x.limit)+'</b> ج أو من غير فاتورة محتاج موافقة. الرفض علامة للمتابعة بس ومش بيرجّع الفلوس.'+(x.can_limit?' <button type="button" class="phb-link" data-phb-limit="'+esc(x.limit)+'">تعديل الحد</button>':'')+'</p>'+
+  '<p class="rse-note">الصنف اتشرى من صيدلية برا واتصرف على المريض. أي شراء فوق <b dir="ltr">'+money(x.limit)+'</b> ج.م أو من غير فاتورة محتاج موافقة. الرفض علامة للمتابعة بس ومش بيرجّع الفلوس.'+(x.can_limit?' <button type="button" class="phb-link" data-phb-limit="'+esc(x.limit)+'">تعديل الحد</button>':'')+'</p>'+
   '<div class="rse-chips" role="group" aria-label="الحالة">'+[['open','مستني مراجعة'],['temp','أصناف مؤقتة'],['all','الكل']].map(function(k){return '<button type="button" class="rse-chip'+(rstate.only===k[0]?' on':'')+'" data-phb-only="'+k[0]+'" aria-pressed="'+(rstate.only===k[0])+'">'+k[1]+'</button>';}).join('')+'</div>'+
   (list.length?'<div class="phb-rows">'+list.map(function(p){return card(p,x);}).join('')+'</div>':'<div class="rse-empty"><b>مفيش مشتريات هنا</b><span>أي شراء من صيدلية برا من نافذة التنفيذ بيظهر هنا للمراجعة.</span></div>')+
   '<div data-phb-reportbox'+(rstate.report?'':' hidden')+'></div>';}
@@ -140,7 +140,7 @@ function reportHtml(r){var rows=r.rows||[],max=rows.reduce(function(a,x){return 
  return '<section class="phb-report" aria-label="تقرير الشهر"><div class="phb-rhead"><h4>اشترينا إيه من برا؟</h4><button type="button" class="phb-x" data-phb-report-close aria-label="إغلاق التقرير">✕</button></div>'+
   '<label class="phb-month">الشهر<input type="month" data-phb-month value="'+esc(r.month)+'"></label>'+
   (rows.length?'<div class="rse-tw"><table class="rse-t"><thead><tr><th>الصنف</th><th>مرات</th><th>كمية</th>'+(r.can_cost?'<th>إجمالي</th>':'')+'<th></th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.item)+(x.temp?' <span class="phb-chip">مؤقت</span>':'')+'</td><td dir="ltr">'+esc(x.times)+'</td><td dir="ltr">'+esc(money(x.quantity))+' '+esc(x.unit||'')+'</td>'+(r.can_cost?'<td dir="ltr">'+money(x.total)+'</td>':'')+'<td class="phb-bar-c"><div class="phb-bar" style="width:'+Math.max(3,Math.round((+x.quantity||0)/max*100))+'%"></div></td></tr>';}).join('')+'</tbody></table></div>'+
-  (r.can_cost?'<p class="rse-note">الإجمالي <b dir="ltr">'+money(r.total)+'</b> ج — الأكتر تكرار فوق: اقتراح «نزّله في المخزن» مع حد أدنى.</p>':''):'<div class="rse-empty"><b>مفيش مشتريات من برا في الشهر ده</b></div>')+'</section>';}
+  (r.can_cost?'<p class="rse-note">الإجمالي <b dir="ltr">'+money(r.total)+'</b> ج.م — الأكتر تكرار فوق: اقتراح «نزّله في المخزن» مع حد أدنى.</p>':''):'<div class="rse-empty"><b>مفيش مشتريات من برا في الشهر ده</b></div>')+'</section>';}
 function sheet(title,body,save,after){var FC=w.SSMPDFinanceCash,h=FC&&FC.helpers;if(h&&typeof h.modal==='function'){h.modal(title,body,save,after);return true;}return false;}
 function review(a,p){return rpc('clinic_reception_pharmacy_review',{p_workspace:null,p_action:a,p_payload:p||{}});}
 function loadReport(box){var rb=box.querySelector('[data-phb-reportbox]');if(!rb)return Promise.resolve();rb.hidden=false;rb.innerHTML='<p class="rse-note">جاري التحميل…</p>';

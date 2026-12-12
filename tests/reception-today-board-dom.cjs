@@ -32,7 +32,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=r
  assert.equal(main('1'),'arrive');assert.equal(main('3'),'call');assert.equal(main('4'),'visit_complete');assert.equal(main('5'),'collect_due');assert.equal(main('6'),undefined);
  assert(card('1').querySelector('.journey-more [data-journey-action="no_show"]'),'no-show in menu');assert(card('1').querySelector('.journey-more [data-journey-v2-action="reschedule"]'),'reschedule in menu');
  assert(card('3').querySelector('.journey-more [data-journey-action="priority"]'),'priority in menu');
- assert(card('1').textContent.includes('متأخر'));assert(card('3').querySelector('.journey-wait.late'));assert(card('5').textContent.includes('عليه 150.00'));assert(card('6').textContent.includes('تم التحصيل'));assert(!host.textContent.includes('مدفوع'),'SPEC A: no «مدفوع» tag');
+ assert(card('1').textContent.includes('متأخر'));assert(card('3').querySelector('.journey-wait.late'));assert(card('5').textContent.includes('عليه 150'));assert(card('6').textContent.includes('تم التحصيل'));assert(!host.textContent.includes('مدفوع'),'SPEC A: no «مدفوع» tag');
  // SPEC A (owner 2026-11-22): simpler «تشغيل اليوم»
  assert(/^النهارده · /.test(q('.journey-day-text').textContent)&&/نوفمبر|ديسمبر|يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر/.test(q('.journey-day-text').textContent),'one Arabic date line: '+q('.journey-day-text').textContent);
  assert(!/[٠-٩]/.test(q('.journey-day-text').textContent),'English digits in the date');
@@ -51,7 +51,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=r
  assert(q('.journey-card[data-appointment="3"] .journey-chip-time'),'time on the chip');
  assert(q('.journey-card[data-appointment="3"] .journey-card-line').textContent.includes('رقم الملف F3')&&!host.textContent.includes('ملف F3 ')&&!/ · ملف /.test(host.textContent),'«رقم الملف N»');
  assert.equal(q('.journey-card[data-appointment="3"] .journey-card-detail h4'),null,'name only once');
- assert.equal(q('.journey-card[data-appointment="5"] .journey-card-actions > .btn').textContent,'حصّل 150.00 ج.م','collect main button shows the amount');
+ assert.equal(q('.journey-card[data-appointment="5"] .journey-card-actions > .btn').textContent,'حصّل 150 ج.م','collect main button shows the amount');
  assert(q('.journey-card[data-appointment="3"] [data-journey-action="account"]').textContent==='الحساب والخط الزمني'&&!q('[data-journey-action="timeline"]'),'one «الحساب والخط الزمني» item');
  const metric=k=>q('[data-journey-filter="'+k+'"] strong').textContent;
  assert.equal(metric('coming'),'2');assert.equal(metric('late'),'1');assert.equal(metric('waiting'),'1');assert.equal(metric('inside'),'1');assert.equal(metric('done'),'2');assert.equal(metric('due'),'1');

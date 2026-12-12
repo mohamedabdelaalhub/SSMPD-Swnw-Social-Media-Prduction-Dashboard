@@ -20,7 +20,7 @@
   function view(kind, card) {
     if (kind.key === 'rse') {
       var spent = n(at(card, 'spent')), allow = n(at(card, 'allow')), left = n(at(card, 'left'));
-      return { sub: at(card, 'reg') || '', label: 'اتصرف في الوردية', num: money(spent), unit: 'ج', hot: spent > 0, can: at(card, 'can') === '1',
+      return { sub: at(card, 'reg') || '', label: 'اتصرف في الوردية', num: money(spent), unit: 'ج.م', hot: spent > 0, can: at(card, 'can') === '1',
         facts: '<span>هامش <b dir="ltr">' + money(allow) + '</b></span><span>باقي <b dir="ltr">' + money(left) + '</b></span>',
         sum: chip('هامش الوردية', money(allow)) + chip('اتصرف', money(spent), spent > 0) + chip('باقي', money(left)) };
     }

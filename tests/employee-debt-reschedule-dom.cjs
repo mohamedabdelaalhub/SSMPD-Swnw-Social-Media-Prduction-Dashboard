@@ -41,7 +41,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  box=d.querySelector('[data-employee-debts]');box.querySelector('[data-emd-resched]').click();await tick();await tick();m=d.querySelector('.emd-modal');const g=m.querySelector('form');
  g.querySelector('[name=kind][value=resplit]').checked=true;g.querySelector('[name=kind][value=resplit]').dispatchEvent(new w.Event('change'));
  assert.ok(!m.querySelector('[data-emd-rs]').hidden&&m.querySelector('[data-emd-pp]').hidden);assert.ok(![...g.elements.first_month.options].some(o=>o.value==='2026-11-01'),'claimed month not offered');
- g.elements.months.value='4';g.elements.months.dispatchEvent(new w.Event('input'));assert.equal((m.querySelector('[data-emd-after]').textContent.match(/60\.00/g)||[]).length,4,'4 × 60 preview');
+ g.elements.months.value='4';g.elements.months.dispatchEvent(new w.Event('input'));assert.equal((m.querySelector('[data-emd-after]').textContent.match(/60/g)||[]).length,4,'4 × 60 preview');
  // ✕, رجوع, Esc
  m.querySelector('[data-emd-back]').click();assert.ok(!d.querySelector('.emd-modal'),'«رجوع» closes');
  box.querySelector('[data-emd-resched]').click();await tick();await tick();d.querySelector('.emd-modal [data-emd-x]').click();assert.ok(!d.querySelector('.emd-modal'),'✕ closes');
@@ -52,7 +52,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  // accountant can't approve
  box=d.querySelector('[data-employee-debts]');assert.ok(!box.querySelector('[data-emd-cok]'));
  // FM approves, owner rejects
- box=await fin('fm');let ok=box.querySelectorAll('[data-emd-cok]');assert.equal(ok.length,1);assert.match(box.querySelector('[data-emd-chinbox]').textContent,/4 × 60\.00/);
+ box=await fin('fm');let ok=box.querySelectorAll('[data-emd-cok]');assert.equal(ok.length,1);assert.match(box.querySelector('[data-emd-chinbox]').textContent,/4 × 60/);
  ok[0].click();await tick();await tick();await tick();c=last('review');assert.deepEqual([c[0],c[3].ok],['fm',true]);
  role='acc';await fin('acc');d.querySelector('[data-emd-resched]').click();await tick();await tick();m=d.querySelector('.emd-modal');m.querySelector('form').elements.reason.value='تأجيل تاني';m.querySelector('footer [type=submit]').click();await tick();await tick();await tick();
  box=await fin('sa');box.querySelector('[data-emd-cno]').click();await tick();await tick();await tick();c=last('review');assert.deepEqual([c[0],c[3].ok,c[3].note],['sa',false,'الموظفة تدفع كاش']);

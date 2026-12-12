@@ -39,7 +39,7 @@
       .then(function (r) { if (r && r.error) throw new Error(r.error.message || 'تعذر'); return r ? r.data : null; });
   }
   function st(s) { var b = ST[s] || [s, 'info']; return '<span class="cr-st is-' + b[1] + '">' + esc(b[0]) + '</span>'; }
-  function visitLine(r) { return [r.visit_no ? 'زيارة ' + r.visit_no : '', r.doctor, r.service, r.amount != null ? money(r.amount) + ' ج' : ''].filter(Boolean).map(esc).join(' · '); }
+  function visitLine(r) { return [r.visit_no ? 'زيارة ' + r.visit_no : '', r.doctor, r.service, r.amount != null ? money(r.amount) + ' ج.م' : ''].filter(Boolean).map(esc).join(' · '); }
   function signed(v) { v = num(v); return (v > 0 ? '+' : '') + money(v); }
 
   /* the impact table (screen 4) */
@@ -160,11 +160,11 @@
       var k = fix, h = '';
       if (k === 'service_void' || k === 'credit_note') {
         var ok = inv.filter(function (i) { return !i.pending && i.executed !== false; });
-        h += '<label class="cr-l">الخدمة' + '<select class="cr-in" data-cr-subject>' + (ok.length ? opt(ok.map(function (i) { return [i.id, i.description + ' — ' + money(i.amount) + ' ج (مدفوع ' + money(i.paid) + ')']; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>';
+        h += '<label class="cr-l">الخدمة' + '<select class="cr-in" data-cr-subject>' + (ok.length ? opt(ok.map(function (i) { return [i.id, i.description + ' — ' + money(i.amount) + ' ج.م (مدفوع ' + money(i.paid) + ')']; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>';
         if (k === 'credit_note') h += '<label class="cr-l">قيمة التخفيض (ج)<input type="number" class="cr-in" data-cr-amount min="0.01" step="0.01" inputmode="decimal" placeholder="مثلاً 300 لو السعر الصح 300 بدل 600"></label>';
       } else if (k === 'receipt_amount_fix' || k === 'method_fix') {
         var okr = rc.filter(function (x) { return !x.pending && !x.package; });
-        h += '<label class="cr-l">الإيصال<select class="cr-in" data-cr-subject>' + (okr.length ? opt(okr.map(function (x) { return [x.id, (x.receipt_no || 'إيصال') + ' — ' + money(x.amount) + ' ج ' + (METHODNAME[x.method] || x.method)]; })) : '<option value="">مفيش إيصال متاح على الزيارة</option>') + '</select></label>';
+        h += '<label class="cr-l">الإيصال<select class="cr-in" data-cr-subject>' + (okr.length ? opt(okr.map(function (x) { return [x.id, (x.receipt_no || 'إيصال') + ' — ' + money(x.amount) + ' ج.م ' + (METHODNAME[x.method] || x.method)]; })) : '<option value="">مفيش إيصال متاح على الزيارة</option>') + '</select></label>';
         if (k === 'receipt_amount_fix') h += '<label class="cr-l">المبلغ اللي المريض دفعه فعلاً (ج)<input type="number" class="cr-in" data-cr-amount-to min="0.01" step="0.01" inputmode="decimal"></label>';
         else h += '<label class="cr-l">طريقة الدفع الصح<select class="cr-in" data-cr-method>' + opt(METHOD) + '</select></label><label class="cr-l">رقم العملية (فيزا / تحويل)<input type="text" class="cr-in" data-cr-ref maxlength="60"></label>';
       } else if (k === 'source_fix') {

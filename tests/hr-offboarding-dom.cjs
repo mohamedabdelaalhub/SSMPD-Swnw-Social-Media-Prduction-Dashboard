@@ -44,7 +44,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
 
   // ---- requested: HR sees no sheet buttons (accountant only)
   await open('c1'); assert.deepEqual(btns().filter(x => x !== 'lastday' && x !== 'cancel'), [], 'HR has no financial buttons'); assert(btns().includes('lastday') && btns().includes('cancel'));
-  assert(detail().textContent.includes('لابتوب') && detail().querySelector('[data-offb-netvalue]').textContent === '5,200.00');
+  assert(detail().textContent.includes('لابتوب') && detail().querySelector('[data-offb-netvalue]').textContent === '5,200');
   // ---- accountant view of a requested case
   ws = fresh({ can_manage: false, can_prepare: true, me: 'acc' }); w.SSMPDHumanResources.render(host); await tick(); d.querySelector('[data-hr-open=offboarding]') && 0;
   // the accountant uses the accounting tab host (same component): mount directly
@@ -86,7 +86,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   detail().querySelector('[data-offb=complete]').click(); await submit(); assert.equal(calls[2].p_action, 'complete');
   // print: template body filled, text escaped, lines table present
   detail().querySelector('[data-offb=print]').click(); await tick(); const html = printed.at(-1)._h;
-  for (const s of ['مخالصة', 'EMP-1', '2026-11-30', 'استقالة', '5,200.00', '&lt;b&gt;x&lt;/b&gt;', '<table', 'مفاتيح (CUS-2)']) assert(html.includes(s), 'printed ' + s); assert(!html.includes('<img') && !html.includes('{{'));
+  for (const s of ['مخالصة', 'EMP-1', '2026-11-30', 'استقالة', '5,200', '&lt;b&gt;x&lt;/b&gt;', '<table', 'مفاتيح (CUS-2)']) assert(html.includes(s), 'printed ' + s); assert(!html.includes('<img') && !html.includes('{{'));
   // owner exception
   ws = fresh({ is_owner: true }); w.SSMPDHumanResources.render(host); await tick(); d.querySelector('[data-hr-open=offboarding]').click(); await tick(); await open('c3');
   assert(btns().includes('override')); calls.length = 0; detail().querySelector('[data-offb=override]').click(); f = d.querySelector('.wp-modal form'); f.elements.reason.value = 'قرار المالك'; await submit();

@@ -66,7 +66,7 @@
       var top = h("div", "cc-lim-top");
       top.append(h("b", "", l.label), h("span", "cc-chip", periodLabel(l)));
       if (l.brand) top.append(h("span", "cc-chip pg", BRANDS[l.brand] || l.brand));
-      var amt = h("div", "cc-amt"); amt.append(document.createTextNode(money(l.amount) + " "), h("small", "", "ج")); top.append(amt);
+      var amt = h("div", "cc-amt"); amt.append(document.createTextNode(money(l.amount) + " "), h("small", "", "ج.م")); top.append(amt);
       var tg = toggle(l.active, "تشغيل الحد: " + l.label, async function (on) {
         var r = await DB().from("ads_spend_limits").update({ active: on, updated_at: new Date().toISOString() }).eq("id", l.id);
         if (r.error) throw r.error; say(on ? "الحد اتفعّل" : "الحد اتوقف", false); refresh();
@@ -75,8 +75,8 @@
       if (l.active && st) {
         var pct = Math.min(100, st.pct), bar = h("div", "cc-bar"), fill = h("i", pct >= 100 ? "r" : (pct >= 70 ? "o" : "g"));
         fill.style.width = pct + "%"; bar.appendChild(fill);
-        var meta = h("div", "cc-meta"), left = h("span", "", "المخطط: " + money(st.committed) + " ج");
-        var right = h("span", "", st.remaining > 0 ? "باقي " + money(st.remaining) + " ج" : "وصل للحد — أي زيادة هتتمنع");
+        var meta = h("div", "cc-meta"), left = h("span", "", "المخطط: " + money(st.committed) + " ج.م");
+        var right = h("span", "", st.remaining > 0 ? "باقي " + money(st.remaining) + " ج.م" : "وصل للحد — أي زيادة هتتمنع");
         if (st.remaining <= 0) { right.className = "cc-over"; }
         meta.append(left, right); card.append(bar, meta);
       } else if (!l.active) { card.append(h("div", "cc-meta", "موقوف — مش بيتفحص")); }
