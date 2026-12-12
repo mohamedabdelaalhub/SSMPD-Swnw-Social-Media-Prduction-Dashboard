@@ -134,7 +134,8 @@
     var head = kv('المريض', esc(patientLabel(pt) || '—')) + kv('الزيارة', esc((visit.visit_no != null ? 'زيارة ' + visit.visit_no : '') + (visit.opened_at ? ' · ' + when(visit.opened_at) : '')));
     var svc = orders.length ? '<ul class="rvd-list" data-rvd-services>' + orders.map(function (o) {
       var nm = (o.snapshot && o.snapshot.name) || o.name || 'خدمة', price = Number(o.price || 0) * Number(o.quantity || 1), disc = Number(o.discount || 0);
-      return '<li><span>' + esc(nm) + (o.status && o.status !== 'completed' && o.status !== 'done' ? ' <small>(' + esc(o.status === 'cancelled' || o.status === 'void' ? 'اتلغت' : 'لسه') + ')</small>' : '') + '</span>' +
+      var dr = by(s.providers, o.provider_id); /* owner 2026-12-12: the doctor of every service shows too */
+      return '<li><span>' + esc(nm) + (dr && dr.name ? ' <small data-rvd-doctor-name>· ' + esc(dr.name) + '</small>' : '') + (o.status && o.status !== 'completed' && o.status !== 'done' ? ' <small>(' + esc(o.status === 'cancelled' || o.status === 'void' ? 'اتلغت' : 'لسه') + ')</small>' : '') + '</span>' +
         num(price, 'سعر «' + nm + '» في الزيارة دي ' + money(price) + (disc ? ' قبل خصم ' + disc + '%' : '') + '.') + '</li>';
     }).join('') + '</ul>' : '';
     var inv = kv('الفاتورة' + (rx ? ' ' + rx : ''), num(total, 'إجمالي فواتير الزيارة دي ' + money(total) + (rx ? ' (' + rx + ')' : '') + '.')) +
@@ -156,8 +157,32 @@
       var visit = by(s.visits, p.visit_id) || (inv && by(s.visits, inv.visit_id)) ||
         (it.visit_no != null ? arr(s.visits).filter(function (v) { return String(v.visit_no) === String(it.visit_no); })[0] : null);
       if (!visit) return fallback(it) + muted('ما لقيتش الزيارة في آخر 14 يوم — افتح «التعاقدات والتصحيحات» لو محتاج تفاصيل أكتر.');
-      return caseHtml(s, visit, req);
+      return caseHtml(s, visit, req && req.kind === 'visit_edit' ? null : req);
     }, function (e) { return fallback(it) + muted('تفاصيل الحالة مش ظاهرة هنا (' + e.message + ').'); });
+  }
+  /* «تعديل زيارة» (owner 2026-12-12, mig 20261212300000): «قبل / بعد» per service with the doctor fee move (reviewer only) */
+  function visitEditHtml(r) {
+    var lines = arr(r && r.lines);
+    if (!lines.length) return muted('مفيش تغيير في الطلب ده.');
+    var before = '<ul class="rvd-list" data-rvd-ve-before>' + lines.map(function (l) {
+      return '<li><span>' + esc(l.service || 'خدمة') + ' <small>· ' + esc(l.from_name || '—') + '</small></span>' + num(l.moved, 'أتعاب د. ' + (l.from_name || '') + ' على «' + (l.service || '') + '» في الزيارة دي ' + money(l.moved) + '.') + '</li>';
+    }).join('') + '</ul>';
+    var after = '<ul class="rvd-list" data-rvd-ve-after>' + lines.map(function (l) {
+      return '<li><span>' + esc(l.service || 'خدمة') + ' <small>· ' + esc(l.to_name || '—') + '</small></span>' + num(l.new_fee, 'أتعاب د. ' + (l.to_name || '') + ' على «' + (l.service || '') + '» من عقده ' + money(l.new_fee) + '.') + '</li>';
+    }).join('') + '</ul>';
+    var paid = lines.filter(function (l) { return Number(l.paid || 0) > 0; }).map(function (l) {
+      return line(esc(money(l.paid)) + ' من أتعاب «' + esc(l.service || '') + '» اتصرفت فعلاً لـ د. ' + esc(l.from_name || '') + ' — هتتسجل عليه.', 'warn');
+    }).join('');
+    var bad = lines.filter(function (l) { return l.error; }).map(function (l) { return line('«' + esc(l.service || '') + '»: ' + esc(l.error), 'warn'); }).join('');
+    return box('قبل', before, 'data-rvd-ve') + box('بعد', after) + paid + bad +
+      line('الخدمة وسعرها والفاتورة وتحصيل المريض زي ما هم. الخدمات التانية في الزيارة ما بتتلمسش.') + (r.reason ? kv('السبب', esc(r.reason)) : '');
+  }
+  function visitEdit(it) {
+    var pv = soft(rpc('clinic_reception_visit_edit_preview', { p_workspace: it.workspace_id, p_request: it.id }));
+    return Promise.all([pv, soft(rxRequest(it))]).then(function (r) {
+      var top = r[0].ok ? visitEditHtml(r[0].v) : muted('«قبل / بعد» مش ظاهر هنا (' + r[0].e + ').');
+      return top + (r[1].ok ? r[1].v : '');
+    });
   }
   function fallback(it) {
     var out = '';
@@ -423,7 +448,8 @@
       case 'business': return business(it, ctx);
       case 'supplier': return supplier(it, ctx);
       case 'fin_request': return finRequest(it, ctx);
-      case 'rx_request': case 'rx_discount': case 'source_fix': case 'supplies_mode': return rxRequest(it).then(function (h) { return { html: h }; });
+      case 'rx_request': if (it.kind === 'visit_edit') return visitEdit(it).then(function (h) { return { html: h }; }); return rxRequest(it).then(function (h) { return { html: h }; });
+      case 'rx_discount': case 'source_fix': case 'supplies_mode': return rxRequest(it).then(function (h) { return { html: h }; });
       default: return Promise.resolve({ html: fallback(it) || muted('مفيش تفاصيل زيادة للطلب ده غير اللي فوق.') });
     }
   }
@@ -489,5 +515,23 @@
         wire(el, modal); return el;
       });
   }
-  w.SSMPDReviewDetails = { mount: mount, casesSlot: casesSlot, _t: { money: money, cashBlock: cashBlock, payloadKv: payloadKv, clear: function () { cache = {}; slots = {}; } } };
+  /* owner 2026-12-12 «زرار تفاصيل ما بيفتحش حاجة»: «تفاصيل» under a request now shows the SAME full details as the «اعتماد / رفض» window
+     (services, doctor, amounts, the case and what approving does) — not one generic line. A desk payout keeps its cases slot above.
+     Read-only, the same reads as mount(); the last result is kept and refreshed in the background once a minute. */
+  var full = {};
+  function fullSlot(it, ctx) {
+    if (!it) return '';
+    if (it.source === 'desk_payout') return casesSlot(it);
+    if (it.group === 'shift' || it.group === 'handover') return '';
+    var k = String(it.source || '') + ':' + String(it.id || it.key || ''), sl = full[k];
+    if (!sl || (sl.html != null && Date.now() - sl.at > 60000)) {
+      var keep = sl && sl.html; sl = full[k] = { at: Date.now(), html: keep != null ? keep : null };
+      Promise.resolve().then(function () { return build(it, ctx || {}); }).then(function (r) { return (r && r.html) || muted('مفيش تفاصيل زيادة للطلب ده غير اللي فوق.'); }, function (e) { return fallback(it) + muted('التفاصيل مش ظاهرة (' + ((e && e.message) || 'خطأ') + ').'); }).then(function (h) {
+        if (full[k] !== sl) return; sl.html = h; sl.at = Date.now();
+        d.querySelectorAll('[data-rvf-for]').forEach(function (el) { if (el.getAttribute('data-rvf-for') === k && el.innerHTML !== h) { el.innerHTML = h; el.removeAttribute('aria-busy'); wire(el, el.closest ? el.closest('.tri-modal') : null); } });
+      });
+    }
+    return '<div class="rvd rvf-slot" data-rvf-for="' + esc(k) + '"' + (sl.html != null ? '' : ' aria-busy="true"') + '>' + (sl.html != null ? sl.html : '<p class="rvd-muted" data-rvf-loading>جاري تحميل التفاصيل…</p>') + '</div>';
+  }
+  w.SSMPDReviewDetails = { mount: mount, casesSlot: casesSlot, fullSlot: fullSlot, _t: { money: money, cashBlock: cashBlock, payloadKv: payloadKv, clear: function () { cache = {}; slots = {}; full = {}; } } };
 })(window, document);

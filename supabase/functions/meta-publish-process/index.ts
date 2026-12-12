@@ -168,6 +168,7 @@ async function graphGet(path: string, params: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   const res = await fetch(url.toString());
+  noteUsage(res.headers);
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok && !data.error, data };
 }
@@ -175,8 +176,89 @@ async function graphPost(path: string, params: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`);
   const body = new URLSearchParams(params);
   const res = await fetch(url.toString(), { method: "POST", body });
+  noteUsage(res.headers);
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok && !data.error, data };
+}
+
+// ---------- «طلبات كتير على الصفحة» (owner 2026-12-12: «عايز حل دايم للمشكلة دي») ----------
+// 2026-12-12 Dr. Dina's carousel went out on Instagram only: Facebook answered «(#80001) There have been too many calls to this
+// Page account» and the job ended «partial» for good (the 15-minute retry then refused because it could not read the page either).
+// Now a rate-limit answer from Meta never ends a job: the job goes back to the queue for the time Meta says the page is open
+// again (x-business-use-case-usage → estimated_time_to_regain_access, else 30 min), keeping what already went out, up to
+// RATE_LIMIT_MAX_ATTEMPTS runs. The pause is shared with the comment/engagement/insights/lead syncs through
+// social_settings `meta_cooldown:<brand>` (same key and fields as supabase/functions/_shared/meta-rate-limit.ts — this file is also
+// built into the server publisher and cannot import it), so they stop calling the page while it is locked.
+// Two posts of one page are also kept PAGE_GAP_MIN apart (21:00 had two Dr. Dina videos at the same minute).
+const RATE_LIMIT_CODE = "META_RATE_LIMIT";
+const PAGE_SPACING_CODE = "PAGE_SPACING";
+const RATE_LIMIT_MAX_ATTEMPTS = 8;
+const RATE_LIMIT_DEFAULT_MIN = 30;
+const PAGE_GAP_MIN = 5;
+const RATE_LIMIT_RE = /\(#(4|17|32|613|800\d\d)\)|too many calls|request limit reached|exceeded the rate limit|rate limit(ed)? (reached|exceeded)|calls to this api have exceeded/i;
+function isMetaRateLimit(err: unknown): boolean { return RATE_LIMIT_RE.test(String(err ?? "")); }
+let lastRegainMin = 0;   // Meta's own estimate from the last answer, minutes
+function noteUsage(h: Headers | undefined) {
+  try {
+    const raw = h?.get("x-business-use-case-usage");
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    let m = 0;
+    for (const k of Object.keys(o || {})) for (const u of o[k] || []) m = Math.max(m, Number(u.estimated_time_to_regain_access) || 0);
+    if (m > 0) lastRegainMin = m;
+  } catch { /* malformed header */ }
+}
+// deno-lint-ignore no-explicit-any
+async function readPageCooldown(admin: any, brand: string): Promise<Record<string, unknown>> {
+  try { const r = await admin.from("social_settings").select("value").eq("key", "meta_cooldown:" + brand).maybeSingle(); return (r?.data?.value || {}) as Record<string, unknown>; }
+  catch { return {}; }
+}
+function futureMs(iso: unknown): number { const t = Date.parse(String(iso || "")); return Number.isFinite(t) && t > Date.now() ? t : 0; }
+// Only a hard pause (Meta refused) holds publishing; a soft one (usage close to the limit) only pauses the background syncs.
+// deno-lint-ignore no-explicit-any
+async function pageLockedUntil(admin: any, brand: string): Promise<number> { return futureMs((await readPageCooldown(admin, brand)).hard_until); }
+// deno-lint-ignore no-explicit-any
+async function lockPage(admin: any, brand: string, minutes: number, reason: string): Promise<number> {
+  const v = await readPageCooldown(admin, brand);
+  const until = Math.max(Date.now() + Math.min(Math.max(Math.ceil(minutes), 5), 360) * 60_000, futureMs(v.hard_until));
+  try {
+    await admin.from("social_settings").upsert({ key: "meta_cooldown:" + brand,
+      value: { ...v, hard_until: new Date(until).toISOString(), reason: reason.slice(0, 200), source: "meta-publish-process", at: new Date().toISOString() },
+      updated_at: new Date().toISOString() }, { onConflict: "key" });
+  } catch { /* best effort */ }
+  return until;
+}
+function cairoClock(ms: number): string {
+  try { return new Date(ms).toLocaleTimeString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }); }
+  catch { return new Date(ms).toISOString().slice(11, 16) + " UTC"; }
+}
+// When was another post of this page published or started a moment ago? (0 = none). A job already waiting for its turn
+// (PAGE_SPACING / META_RATE_LIMIT) does not count, so two waiting jobs never keep pushing each other.
+// deno-lint-ignore no-explicit-any
+async function pageBusyUntil(admin: any, job: any): Promise<number> {
+  try {
+    const since = new Date(Date.now() - PAGE_GAP_MIN * 60_000).toISOString();
+    const r = await admin.from("meta_publish_jobs").select("id,status,error_code,instagram_container_id,last_attempt_at")
+      .eq("brand", job.brand).in("status", ["processing", "published", "partial", "pending"]).gte("last_attempt_at", since).limit(20);
+    let latest = 0;
+    for (const o of r?.data || []) {
+      if (o.id === job.id) continue;
+      const counts = o.status !== "pending" || (!o.error_code && o.instagram_container_id); // pending = a reel still processing
+      if (counts) latest = Math.max(latest, Date.parse(o.last_attempt_at) || 0);
+    }
+    return latest ? latest + PAGE_GAP_MIN * 60_000 : 0;
+  } catch { return 0; }
+}
+// Back to the queue without publishing anything. keepAttempt=false gives back the attempt the claim just counted.
+// deno-lint-ignore no-explicit-any
+async function deferJob(admin: any, job: any, atMs: number, code: string, message: string, keepAttempt: boolean) {
+  const patch: Record<string, unknown> = { status: "pending", scheduled_at: new Date(atMs).toISOString(), error_code: code, error_message: message };
+  if (!keepAttempt) patch.attempt_count = Math.max(0, (job.attempt_count || 1) - 1);
+  await admin.from("meta_publish_jobs").update(patch).eq("id", job.id);
+  console.log(JSON.stringify({ event: "publish_deferred", job: job.id, brand: job.brand, code, at: patch.scheduled_at }));
+}
+function rateLimitMessage(atMs: number, attempt: number): string {
+  return `فيسبوك/انستجرام قالوا «طلبات كتير على الصفحة» وطلبوا نستنى — هنكمّل النشر لوحدنا الساعة ${cairoClock(atMs)} بتوقيت القاهرة (محاولة ${attempt} من ${RATE_LIMIT_MAX_ATTEMPTS})، واللي اتنشر خلاص مش هيتكرر.`;
 }
 
 // ---------- منع التكرار (2026-11-11) ----------
@@ -191,14 +273,14 @@ function jobSinceMs(job: any): number {
   const t = Date.parse(job.created_at || job.scheduled_at || "");
   return (Number.isFinite(t) ? t : Date.now() - 3 * 86400_000) - 5 * 60_000;
 }
-type Existing = { found: true; id: string; permalink: string | null } | { found: false; unknown?: boolean };
+type Existing = { found: true; id: string; permalink: string | null } | { found: false; unknown?: boolean; rateLimited?: boolean };
 async function findExistingFacebook(pageId: string, token: string, message: string, isVideo: boolean, sinceMs: number): Promise<Existing> {
   const key = captionKey(message);
   if (!key) return { found: false };
   const r = isVideo
     ? await graphGet(`${pageId}/videos`, { fields: "id,description,created_time,permalink_url", limit: "25", access_token: token })
     : await graphGet(`${pageId}/published_posts`, { fields: "id,message,created_time,permalink_url", limit: "25", since: String(Math.floor(sinceMs / 1000)), access_token: token });
-  if (!r.ok || !Array.isArray(r.data?.data)) return { found: false, unknown: true };
+  if (!r.ok || !Array.isArray(r.data?.data)) return { found: false, unknown: true, rateLimited: isMetaRateLimit(r.data?.error?.message) };
   const hit = r.data.data.find((x: any) => Date.parse(x.created_time) >= sinceMs && captionKey(isVideo ? x.description : x.message) === key);
   if (!hit) return { found: false };
   const link = String(hit.permalink_url || "");
@@ -208,7 +290,7 @@ async function findExistingInstagram(igUserId: string, token: string, caption: s
   const key = captionKey(caption);
   if (!key) return { found: false };
   const r = await graphGet(`${igUserId}/media`, { fields: "id,caption,timestamp,permalink", limit: "25", access_token: token });
-  if (!r.ok || !Array.isArray(r.data?.data)) return { found: false, unknown: true };
+  if (!r.ok || !Array.isArray(r.data?.data)) return { found: false, unknown: true, rateLimited: isMetaRateLimit(r.data?.error?.message) };
   const hit = r.data.data.find((x: any) => Date.parse(x.timestamp) >= sinceMs && captionKey(x.caption) === key);
   return hit ? { found: true, id: hit.id, permalink: hit.permalink || null } : { found: false };
 }
@@ -479,6 +561,8 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
   var igPending = false;
   let igPrior: Existing = { found: false };
   var successCount = 0, requestedCount = 0;
+  let rateLimited = false;
+  lastRegainMin = 0;
 
   const token = pageTokenForBrand(job.brand);
   if (!token) {
@@ -496,6 +580,22 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
       status: "failed", error_code: "MISSING_BRAND_CONFIG",
       error_message: "مفيش meta_brand_config متظبط للبراند ده (facebook_page_id/instagram_business_account_id)."
     }).eq("id", job.id);
+    return;
+  }
+
+  // Page locked by Meta a moment ago (by this publisher or a sync): wait for it instead of calling it again.
+  // After RATE_LIMIT_MAX_ATTEMPTS runs the job is tried anyway, and ends partial/failed as before if Meta still refuses.
+  const lockedUntil = await pageLockedUntil(admin, job.brand);
+  if (lockedUntil && (job.attempt_count || 0) < RATE_LIMIT_MAX_ATTEMPTS) {
+    const at = lockedUntil + 2 * 60_000;
+    await deferJob(admin, job, at, RATE_LIMIT_CODE, rateLimitMessage(at, job.attempt_count || 1), true);
+    return;
+  }
+  // Two posts of the same page are kept a few minutes apart (does not use up an attempt).
+  const busyUntil = await pageBusyUntil(admin, job);
+  if (busyUntil > Date.now()) {
+    await deferJob(admin, job, busyUntil, PAGE_SPACING_CODE,
+      `فيه منشور تاني على نفس الصفحة اتنشر من دقايق — هننشر ده الساعة ${cairoClock(busyUntil)} بتوقيت القاهرة عشان نبعد بينهم.`, false);
     return;
   }
 
@@ -611,6 +711,9 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
         patch.facebook_post_id = prior.id; patch.facebook_permalink = prior.permalink; successCount++;
         await saveNow(admin, job.id, { facebook_post_id: prior.id, facebook_permalink: prior.permalink });
         console.log(JSON.stringify({ event: "duplicate_prevented", platform: "facebook", job: job.id }));
+      } else if (prior.unknown && prior.rateLimited) {
+        rateLimited = true;
+        errors.push("فيسبوك: الصفحة عليها طلبات كتير ومقدرناش نتأكد إن المنشور مش موجود — مانشرناش ولسه هنحاول تاني.");
       } else if (prior.unknown && (job.attempt_count || 0) > 1) {
         errors.push("فيسبوك: مقدرناش نتأكد إن المنشور ما اتنشرش في المحاولة اللي فاتت — مانشرناش تاني عشان ميتكررش. راجع الصفحة.");
       } else {
@@ -625,6 +728,7 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
         patch.facebook_post_id = r.postId; patch.facebook_permalink = r.permalink; successCount++;
         await saveNow(admin, job.id, { facebook_post_id: r.postId, facebook_permalink: r.permalink });
       } else {
+        if (isMetaRateLimit(r.error)) rateLimited = true;
         errors.push("فيسبوك: " + r.error);
       }
       }
@@ -643,6 +747,9 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
       patch.instagram_media_id = igPrior.id; patch.instagram_permalink = igPrior.permalink; successCount++;
       await saveNow(admin, job.id, { instagram_media_id: igPrior.id, instagram_permalink: igPrior.permalink });
       console.log(JSON.stringify({ event: "duplicate_prevented", platform: "instagram", job: job.id }));
+    } else if (igPrior.unknown && igPrior.rateLimited) {
+      rateLimited = true;
+      errors.push("انستجرام: الحساب عليه طلبات كتير ومقدرناش نتأكد إن المنشور مش موجود — مانشرناش ولسه هنحاول تاني.");
     } else if (igPrior.unknown && (job.attempt_count || 0) > 1) {
       errors.push("انستجرام: مقدرناش نتأكد إن المنشور ما اتنشرش في المحاولة اللي فاتت — مانشرناش تاني عشان ميتكررش. راجع الحساب.");
     } else if (videoUrl) {
@@ -654,6 +761,7 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
         patch.instagram_container_id = r.containerId; igPending = true;
       } else {
         if (r.containerId) patch.instagram_container_id = r.containerId;
+        if (isMetaRateLimit(r.error)) rateLimited = true;
         errors.push("انستجرام: " + r.error);
       }
     } else {
@@ -665,6 +773,7 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
         await saveNow(admin, job.id, { instagram_container_id: r.containerId, instagram_media_id: r.mediaId, instagram_permalink: r.permalink });
       } else {
         if (r.containerId) patch.instagram_container_id = r.containerId;
+        if (isMetaRateLimit(r.error)) rateLimited = true;
         errors.push("انستجرام: " + r.error);
       }
     }
@@ -675,6 +784,18 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
     patch.status = "pending";
     patch.scheduled_at = new Date(Date.now() + 60_000).toISOString();
     await admin.from("meta_publish_jobs").update(patch).eq("id", job.id);
+    return;
+  }
+  if (rateLimited && (job.attempt_count || 0) < RATE_LIMIT_MAX_ATTEMPTS) {
+    // Meta said «too many calls»: back to the queue for when the page is open again; what went out stays saved (saveNow above).
+    const until = await lockPage(admin, job.brand, lastRegainMin || RATE_LIMIT_DEFAULT_MIN, errors.join(" | "));
+    const at = until + 2 * 60_000;
+    patch.status = "pending";
+    patch.scheduled_at = new Date(at).toISOString();
+    patch.error_code = RATE_LIMIT_CODE;
+    patch.error_message = rateLimitMessage(at, job.attempt_count || 1);
+    await admin.from("meta_publish_jobs").update(patch).eq("id", job.id);
+    console.log(JSON.stringify({ event: "rate_limited_requeue", job: job.id, brand: job.brand, at: patch.scheduled_at, regain_min: lastRegainMin }));
     return;
   }
   if (igPending) errors.push("انستجرام: الريل ماخلصش معالجة بعد أكتر من محاولة");

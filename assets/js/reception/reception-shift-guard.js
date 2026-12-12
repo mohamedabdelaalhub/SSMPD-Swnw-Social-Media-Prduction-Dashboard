@@ -5,6 +5,9 @@
  *   - a lock card on top of «الاستقبال والخدمات» and «تشغيل اليوم» with «افتح وردية» (or «سلّم الوردية» for a stale shift);
  *   - the same desk actions are stopped before they reach the server (and a server refusal refreshes the card);
  *   - managers (super admin / general manager / financial manager) see «ورديات محتاجة متابعة» on «تشغيل اليوم».
+ *   - «اطلب تسليم الوردية» (owner 2026-12-12, mig 20261212700000): on a stale / after-end row the manager sends the employee a handover
+ *     ask (15 minutes before «فكّره تاني»); the employee gets it in the 🔔 bell and as the orange card «مطلوب منك تسلّم ورديتك» with
+ *     «سلّم الوردية» (the existing «تسليم» window). The card stays until the shift is closed; it never stops the employee's work.
  * Nothing is opened, closed or handed over without the employee's own click. */
 (function (w, d) {
   "use strict";
@@ -13,7 +16,8 @@
     "credit_apply", "package_sell", "installment_bill", "order_add", "execute"];
   var JOURNEY = ["arrive", "request_service"];
   var LOCK_RE = /افتح وردية الخزينة الأول|ورديتك من يوم قبل كده لسه مفتوحة/;
-  var st = { me: "", data: null, watch: null, busy: false, last: 0 };
+  var st = { me: "", data: null, watch: null, busy: false, last: 0, seen: {}, lastAsk: "" };
+  var ASK_GAP = 15 * 60000;
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
   function roles(a) { return !a ? [] : (w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]); }
   function has(a, r) { return roles(a).indexOf(r) >= 0; }
@@ -36,7 +40,16 @@
       ".rsg-watch h3{margin:0;font-size:15px;color:#0F369D}.rsg-al{border:1px solid #E3E8F2;border-radius:12px;padding:10px 12px;display:grid;gap:4px}" +
       ".rsg-al.r{border-color:#F3C7BF;background:#FFFBFA}.rsg-al b{font-size:14px}.rsg-al span{font-size:12px;color:#5b6577;line-height:1.7}" +
       ".rsg-chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;background:#FBE9E6;color:#D0402A;margin-inline-start:6px}" +
-      ".rsg-chip.a{background:#FFF6E5;color:#8A5A00}";
+      ".rsg-chip.a{background:#FFF6E5;color:#8A5A00}" +
+      ".rsg-al .rsg-ask-btn{min-height:44px;justify-self:start;margin-top:4px;background:#0F369D;border-color:#0F369D;color:#fff}.rsg-al .rsg-ask-btn[disabled]{background:#E3E8F2;border-color:#E3E8F2;color:#5b6577}" +
+      ".rsg-asked{border-radius:10px;background:#E8F8F9;border:1px solid #B5E6EA;color:#0B5E66;font-size:12px;padding:6px 10px;line-height:1.7}" +
+      ".rsg-ask{border-radius:14px;padding:14px;background:#FEF1EA;border:2px solid #F15A22;display:grid;gap:8px;margin:0 0 12px}" +
+      ".rsg-ask h4{margin:0;color:#B4471A;font-size:16px}.rsg-ask p{margin:0;font-size:13px;line-height:1.8;color:#5A2A12}.rsg-ask .btn{min-height:44px}" +
+      ".rsg-mb{position:fixed;inset:0;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;z-index:100002;padding:16px}" +
+      ".rsg-m{background:#fff;border-radius:16px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(15,54,157,.25);overflow:hidden}" +
+      ".rsg-mh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;font-weight:700;color:#fff;background:#F15A22}" +
+      ".rsg-mx{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer}" +
+      ".rsg-mbody{padding:16px;display:grid;gap:10px;font-size:14px;line-height:1.8;color:#16212E}.rsg-mbody .rsg-row .btn{flex:1;min-height:44px}";
     d.head.appendChild(s);
   }
   function lockHtml(g) {
@@ -62,10 +75,27 @@
       if (x.kind === "missing") return '<div class="rsg-al r"><b>' + esc(x.name) + '<span class="rsg-chip">مفتحتش وردية</span></b><span>ورديتها في الموارد البشرية بدأت ' +
         esc(time(x.exp_start)) + (x.first_in ? " — بصمت " + esc(time(x.first_in)) : "") + " — مفيش وردية خزينة لحد دلوقتي. شغلها في الاستقبال واقف.</span></div>";
       if (x.kind === "stale") return '<div class="rsg-al r"><b>' + esc(x.name) + '<span class="rsg-chip">وردية مفتوحة من يوم قبل كده</span></b><span>اتفتحت ' +
-        esc(day(x.opened_at)) + " الساعة " + esc(time(x.opened_at)) + " — المتوقع في الدرج: " + money(x.expected) + " — اطلب منه يسلّم.</span></div>";
+        esc(day(x.opened_at)) + " الساعة " + esc(time(x.opened_at)) + " — المتوقع في الدرج: " + money(x.expected) + " — اطلب منه يسلّم.</span>" + askRow(x) + "</div>";
       return '<div class="rsg-al"><b>' + esc(x.name) + '<span class="rsg-chip a">وردية مفتوحة بعد نهاية الشيفت</span></b><span>الشيفت خلص ' + esc(time(x.exp_end)) +
-        " والدرج لسه مفتوح — المتوقع " + money(x.expected) + " — اطلب منه يسلّم.</span></div>";
+        " والدرج لسه مفتوح — المتوقع " + money(x.expected) + " — اطلب منه يسلّم.</span>" + askRow(x) + "</div>";
     }).join("") + "</section>";
+  }
+  /* «اطلب تسليم الوردية» on a stale / after-end row: what was sent + the button (again after 15 minutes) */
+  function askRow(x) {
+    if (!x || !x.admin_id) return "";
+    var k = x.ask, wait = k && k.asked_at && Date.now() - new Date(k.asked_at).getTime() < ASK_GAP;
+    return (k && k.asked_at ? '<div class="rsg-asked" data-rsg-asked>طلب التسليم اتبعت ' + esc(time(k.asked_at)) +
+        (k.seen_at ? " · اتشاف " + esc(time(k.seen_at)) + " · لسه ما اتسلّمش" : " · لسه ما اتشافش") + "</div>" : "") +
+      '<button type="button" class="btn btn-primary rsg-ask-btn" data-rsg-ask-btn="' + esc(x.admin_id) + '" data-rsg-ask-name="' + esc(x.name) + '"' + (wait ? " disabled" : "") + ">" +
+      (k && k.asked_at ? (wait ? "فكّره تاني (بعد 15 دقيقة)" : "فكّره تاني") : "اطلب تسليم الوردية") + "</button>";
+  }
+  /* the employee's card: someone asked for the handover of the still-open shift */
+  function askHtml(k) {
+    return '<section class="rsg-ask" data-rsg-ask-card="' + esc(k.id) + '" role="status"><h4>مطلوب منك تسلّم ورديتك</h4>' +
+      "<p><b>" + esc(k.by || "المدير") + "</b> طلب تسليم وردية «" + esc(k.register || "الخزينة") + "» الساعة " + esc(time(k.asked_at)) +
+      ". المتوقع في الدرج <b>" + money(k.expected) + " ج</b>. اقفل الوردية وسلّم فلوسها للخزينة الرئيسية أو لزميل.</p>" +
+      '<div class="rsg-row"><button type="button" class="btn btn-primary" data-rsg-ask-go>سلّم الوردية</button></div>' +
+      '<p class="rsg-sub">الكارت بيفضل ظاهر لحد ما الوردية تتقفل. الطلب نفسه مش بيوقف شغلك.</p></section>';
   }
   function hosts() {
     var out = [];
@@ -85,7 +115,10 @@
   function paint() {
     css();
     place("data-rsg-lock", locked() ? lockHtml(st.data) : "");
-    var a = admin(); place("data-rsg-watch", manager(a) && st.watch ? watchHtml(st.watch) : "");
+    var a = admin(), k = desk(a) && st.data && st.data.ask && st.data.ask.id ? st.data.ask : null;
+    place("data-rsg-ask-card", k ? askHtml(k) : "");
+    if (k && !k.seen_at && !st.seen[k.id] && hosts().length) { st.seen[k.id] = 1; markSeen(k.id); }
+    place("data-rsg-watch", manager(a) && st.watch ? watchHtml(st.watch) : "");
   }
   /* Live desks open their cash shift from «خزينة الاستقبال والحجوزات» → «فتح وردية استقبال» (clinic_booking_shift 'open', verified on live
      for a reception user 2026-11-23). The reception command 'shift_open' is refused in live mode, so it is never used here. */
@@ -96,12 +129,63 @@
     nav.click(); if (!then) return;
     var n = 0; (function next() { var b = d.querySelector('[data-fin-action="' + then + '"]'); if (b) { b.click(); return; } if (++n < 60) setTimeout(next, 150); else toast("افتح «فتح وردية استقبال» من «خزينة الاستقبال والحجوزات»", true); })();
   }
+  function bell() { if (w.SSMPDPersonalHome && w.SSMPDPersonalHome.refreshNotifications) { try { w.SSMPDPersonalHome.refreshNotifications(true); } catch (e) {} } }
+  function rpcData(name, args) {
+    var c = client(); if (!c) return Promise.reject(new Error("تعذر الاتصال"));
+    return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) throw r.error; return r && r.data; });
+  }
+  /* the card was shown on the employee's screen: «اتشاف» for the manager + read in the bell */
+  function markSeen(id) { return rpcData("clinic_reception_handover_ask_open", { p_id: id }).then(function () { bell(); }).catch(function () { st.seen[id] = 0; }); }
+  function handover() {
+    if (w.SSMPDPeerHandover && w.SSMPDPeerHandover.openChoice) return w.SSMPDPeerHandover.openChoice();
+    if (w.SSMPDPeerHandover) return w.SSMPDPeerHandover.openSend();
+    goShifts();
+  }
+  function askFor(btn) {
+    var id = btn.getAttribute("data-rsg-ask-btn"), name = btn.getAttribute("data-rsg-ask-name") || "الموظف";
+    if (btn.disabled) return; btn.disabled = true;
+    rpcData("clinic_reception_handover_ask", { p_admin: id }).then(function (r) {
+      toast("اتبعت لـ" + name + " طلب تسليم الوردية");
+      var me = admin();
+      (st.watch || []).forEach(function (x) { if (x.admin_id === id) x.ask = { id: r && r.id, asked_at: (r && r.asked_at) || new Date().toISOString(), seen_at: null, by: me && me.name }; });
+      paint();
+    }).catch(function (e) { btn.disabled = false; toast((e && e.message) || "تعذر إرسال الطلب", true); load(true); });
+  }
+  /* the bell notice «طلب تسليم الوردية من …» (app.js openHomeTarget 'ho_ask') */
+  function modal(n) {
+    css();
+    var back = d.createElement("div"); back.className = "rsg-mb"; back.setAttribute("data-rsg-ask-modal", n.id || "");
+    back.innerHTML = '<div class="rsg-m" role="dialog" aria-modal="true" aria-labelledby="rsg-mt"><div class="rsg-mh"><span id="rsg-mt">' +
+      (n.open ? "مطلوب منك تسلّم ورديتك" : "طلب تسليم الوردية") + '</span><button type="button" class="rsg-mx" data-rsg-mx aria-label="قفل">✕</button></div><div class="rsg-mbody">' +
+      (n.open ? "<p><b>" + esc(n.by || "المدير") + "</b> طلب تسليم وردية «" + esc(n.register || "الخزينة") + "» الساعة " + esc(time(n.asked_at)) +
+        ". المتوقع في الدرج <b>" + money(n.expected) + " ج</b>. اقفل الوردية وسلّم فلوسها للخزينة الرئيسية أو لزميل.</p>" +
+        '<div class="rsg-row"><button type="button" class="btn btn-primary" data-rsg-mgo>سلّم الوردية</button><button type="button" class="btn" data-rsg-mok>بعدين</button></div>'
+        : "<p>الوردية دي اتقفلت خلاص، ومفيش حاجة مطلوبة منك.</p>" + '<div class="rsg-row"><button type="button" class="btn" data-rsg-mok>تمام</button></div>') +
+      "</div></div>";
+    d.body.appendChild(back);
+    function close() { d.removeEventListener("keydown", key, true); back.remove(); }
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    d.addEventListener("keydown", key, true);
+    back.querySelector("[data-rsg-mx]").onclick = close;
+    back.querySelector("[data-rsg-mok]").onclick = close;
+    var go = back.querySelector("[data-rsg-mgo]"); if (go) go.onclick = function () { close(); handover(); };
+    back.addEventListener("click", function (e) { if (e.target === back) close(); });
+    (go || back.querySelector("[data-rsg-mok]")).focus();
+    return back;
+  }
+  function openAsk(id) {
+    if (!/^[0-9a-f-]{36}$/i.test(String(id || ""))) return Promise.resolve(null);
+    return rpcData("clinic_reception_handover_ask_open", { p_id: id }).then(function (n) { st.seen[id] = 1; bell(); return n ? modal(n) : null; })
+      .catch(function (e) { toast((e && e.message) || "تعذر فتح الطلب", true); return null; });
+  }
   function openShift() { goCash("booking-open"); }
   function goShifts() { goCash(null); }
   d.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-rsg-open],[data-rsg-shifts],[data-rsg-handover]"); if (!t) return;
+    var t = e.target.closest && e.target.closest("[data-rsg-open],[data-rsg-shifts],[data-rsg-handover],[data-rsg-ask-btn],[data-rsg-ask-go]"); if (!t) return;
     e.preventDefault();
-    if (t.hasAttribute("data-rsg-open")) openShift();
+    if (t.hasAttribute("data-rsg-ask-btn")) askFor(t);
+    else if (t.hasAttribute("data-rsg-ask-go")) handover();
+    else if (t.hasAttribute("data-rsg-open")) openShift();
     else if (t.hasAttribute("data-rsg-handover") && w.SSMPDPeerHandover) w.SSMPDPeerHandover.openSend();
     else goShifts();
   });
@@ -112,7 +196,10 @@
     if (st.me !== a.id) { st.data = null; st.watch = null; }
     st.busy = true; st.last = Date.now(); st.me = a.id;
     var jobs = [];
-    if (desk(a)) jobs.push(Promise.resolve(c.__rsgRpc ? c.__rsgRpc("clinic_reception_shift_guard") : c.rpc("clinic_reception_shift_guard")).then(function (r) { st.data = r && !r.error ? r.data : null; }));
+    if (desk(a)) jobs.push(Promise.resolve(c.__rsgRpc ? c.__rsgRpc("clinic_reception_shift_guard") : c.rpc("clinic_reception_shift_guard")).then(function (r) {
+      st.data = r && !r.error ? r.data : null;
+      var k = st.data && st.data.ask && st.data.ask.id; if (k && k !== st.lastAsk) bell(); st.lastAsk = k || "";
+    }));
     else st.data = null;
     if (manager(a)) jobs.push(Promise.resolve(c.rpc("clinic_reception_shift_watch")).then(function (r) { st.watch = r && !r.error && r.data && r.data.visible ? r.data.items : null; }));
     else st.watch = null;
@@ -146,6 +233,6 @@
     if (!obs && w.MutationObserver) { obs = new MutationObserver(function () { if (st.data || st.watch) paint(); }); obs.observe(d.body, { childList: true, subtree: true }); }
     w.setInterval(function () { load(false); }, 15000);
   }
-  w.SSMPDShiftGuard = { refresh: function () { return load(true); }, state: function () { return st.data; }, _paint: paint };
+  w.SSMPDShiftGuard = { refresh: function () { return load(true); }, state: function () { return st.data; }, openAsk: openAsk, _paint: paint };
   if (d.body) w.setTimeout(start, 0); else d.addEventListener("DOMContentLoaded", start, { once: true });
 })(window, document);

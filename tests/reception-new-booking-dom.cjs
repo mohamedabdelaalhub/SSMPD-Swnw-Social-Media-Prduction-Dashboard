@@ -93,6 +93,7 @@ assert.match(wsSrc,/window\.SSMPDReception=\{[^]*?ctx:function\(\)\{return works
  SQ('[data-nb-who="rp1"]').click();await wait();assert.match(SQ('[data-nb-buyer]').textContent,/سارة تجريبية[\s\S]*10234/);
  SQ('[data-nb-change]').click();await wait();assert(SQ('[data-nb-q]'),'«تغيير» brings the search back');
  // quick file
+ assert.equal(SQ('[data-nb-quick-open]').textContent.trim(),'إنشاء ملف سريع بالاسم والتليفون');assert(SQ('[data-nb-quick-open]').parentNode.textContent.includes('عميل بدون ملف؟'));assert(S().textContent.includes('ابحث عن الصنف واضغط + للإضافة.'),'owner wording 2026-12-12');
  SQ('[data-nb-quick-open]').click();await wait();assert(SQ('[data-nb-quick]'));
  SQ('[data-nb-qcancel]').click();await wait();assert(SQ('[data-nb-q]'),'«رجوع للبحث»');
  SQ('[data-nb-quick-open]').click();await wait();

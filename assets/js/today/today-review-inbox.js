@@ -18,7 +18,7 @@
   var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', receipt_amount_fix: 'تصحيح مبلغ إيصال', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
     refund: 'استرداد', doctor_payout: 'صرف أتعاب طبيب', supplier_payout: 'سداد مورد', expense: 'مصروف', fund: 'تغذية خزينة', waste: 'هالك',
     transfer_loss: 'فقد تحويل', claim_correction: 'تصحيح مطالبة', claim_submit: 'إعادة تقديم مطالبة', claim_contractual: 'تخفيض تعاقدي',
-    claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة' };
+    claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة', visit_edit: 'تعديل زيارة' };
   var FIN_KIND = { refund: 'استرداد', expense: 'مصروف', general_expense: 'مصروف عام', fund: 'تغذية خزينة', deposit: 'إيداع', opening: 'رصيد افتتاحي', void: 'إلغاء إيصال' };
   var BIZ_KIND = { employment: 'تعيين', payroll: 'مرتبات', salary_payment: 'صرف مرتبات', advance: 'سلفة', asset: 'أصل', depreciation: 'إهلاك',
     tax: 'ضريبة', tax_payment: 'سداد ضريبة', statutory_payment: 'سداد تأمينات' };
@@ -41,7 +41,7 @@
   }
   /* «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000): reception money requests are decided only by the finance reviewer */
   var MONEY_KINDS = ['refund', 'service_void', 'method_fix', 'credit_note', 'package_cancel', 'receipt_amount_fix', 'doctor_payout', 'supplier_payout', 'expense', 'fund',
-    'claim_correction', 'claim_submit', 'claim_contractual', 'claim_loss', 'claim_payment'];
+    'claim_correction', 'claim_submit', 'claim_contractual', 'claim_loss', 'claim_payment', 'visit_edit'];
   function financeReviewer() { var r = roles(); return ['super_admin', 'general_manager', 'financial_manager'].some(function (x) { return r.indexOf(x) >= 0; }); }
   function roles() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a) return []; return w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]; }
   function eligible() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
@@ -110,6 +110,8 @@
     instapay_deposit: 'اتأكد إن المبلغ نزل فعلاً في كشف الحساب ده الأول. «اتأكد» = بيتقيّد في حساب الشركة (أو جاري الشريك لو حساب مالك). «ما وصلش» = المبلغ يفضل عهدة على الموظف لحد ما يتحل.'
   };
   var NO_AMOUNT = { family_legacy: 1, patient_note: 1, follow_up_ext: 1 };   /* no money in these requests: no «0» amount */
+  var NO_AMOUNT_RX = { visit_edit: 1 };   /* «تعديل زيارة»: the fee move is in «قبل / بعد», not one amount */
+  function noAmount(it) { return !!(NO_AMOUNT[it.source] || (it.source === 'rx_request' && NO_AMOUNT_RX[it.kind])); }
   var REPORT_KIND = { service: 'خدمة غلط', medicine: 'دوا غلط', price: 'سعر غلط', source: 'مصدر غلط', other: 'تاني' };
   var DRAWER_KIND = { advance: 'صرف سلفة من الدرج', incentive: 'صرف حافز من الدرج', supplier: 'صرف لمورد من الدرج' };
   /* reception requests added to the orange card (owner 2026-12-09, mig 20261209300000): what each decision does */
@@ -120,9 +122,11 @@
   EFFECT.pharmacy = 'الشراء اتسجل بالفعل (الفلوس والمخزن) — الاعتماد بيأكده، والرفض بيسجّل الملاحظة للمراجعة.';
   EFFECT.error_report = 'الاستقبال بلّغ عن غلطة في الزيارة. «افتح وعدّل» بيفتح شاشة «تعديل» بتاعة الحسابات: تختار نوع التعديل وتشوف الأثر قبل ما تبعته للاعتماد. ولو مفيش غلطة فعلاً: «رفض» هنا (بسبب) بيقفل البلاغ «مفيش غلطة» — زي الزرار اللي في «بلاغات الغلطات».';
   var REPORT_REJECT = 'البلاغ يتقفل «مفيش غلطة» من غير أي تعديل في الزيارة أو الفلوس، والاستقبال بيشوف «الحسابات قالت مفيش غلطة» والسبب اللي كتبته.';
+  /* «تعديل الزيارة» (owner 2026-12-12, mig 20261212300000) */
+  EFFECT.visit_edit = 'دكتور الخدمة بيتغيّر زي «قبل / بعد» تحت: أتعابها بتتشال من الدكتور الأول وتتحسب للدكتور الجديد من عقده بقيد تصحيح، ولو الأتعاب اتصرفت للأول بتتسجل عليه. الخدمة وسعرها والفاتورة وتحصيل المريض زي ما هم. الرفض ما بيغيّرش حاجة.';
   EFFECT.drawer = 'الكاشير يقدر يصرف المبلغ من درجه بعد الموافقة الأخيرة بس. السلفة والحافز محتاجين موافقتين: المدير العام أو السوبر أدمن، وبعدها المدير المالي.';
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -163,7 +167,7 @@
 
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
-  function cases(it) { var D = w.SSMPDReviewDetails; return D && D.casesSlot ? D.casesSlot(it) : ''; }
+  function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
   function itemHtml(it) {
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
@@ -186,7 +190,7 @@
       head = '<span class="tri-kind s">تسليم للرئيسية</span><b>' + esc(it.by || '') + '</b><span class="tri-amt">' + money(it.amount) + '</span>';
       sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '');
     } else {
-      head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (NO_AMOUNT[it.source] ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
+      head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
       sub = '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
@@ -393,7 +397,7 @@
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
     var rvd = !!(w.SSMPDReviewDetails && w.SSMPDReviewDetails.mount);
     var m = modal('<div class="tri-ch tri-dh"><h3>' + verb + ' — ' + esc(it.group === 'shift' ? 'وردية ' + (it.cashier || '') : it.group === 'handover' ? 'تسليم للرئيسية' : title(it)) + '</h3><button type="button" class="tri-x" data-tri-x aria-label="قفل">✕</button></div>' +
-      '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + (NO_AMOUNT[it.source] ? '' : ' · ' + money(it.amount != null ? it.amount : it.counted)) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
+      '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + (noAmount(it) ? '' : ' · ' + money(it.amount != null ? it.amount : it.counted)) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
       (it.reason ? '<div class="tri-why">السبب: «' + esc(it.reason) + '»</div>' : '') +
       (approve ? '<p class="tri-note">اللي هيحصل: ' + esc(effect(it)) + '</p>' : it.source === 'error_report' ? '<p class="tri-note">اللي هيحصل: ' + esc(REPORT_REJECT) + '</p>' : '') +
       (rvd ? '<section class="rvd" data-rvd aria-live="polite"></section>' : '') +

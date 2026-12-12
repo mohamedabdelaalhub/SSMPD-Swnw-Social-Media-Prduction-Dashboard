@@ -145,14 +145,14 @@ function sale(o){o=o||{};var c=ctxNow();
    '<label>سن المشتري<input data-nb-qage inputmode="numeric" dir="ltr" maxlength="3" autocomplete="off"></label>'+
    '<div class="nb-pays"><button type="button" class="nb-btn primary" data-nb-qsave>اعمل الملف</button><button type="button" class="nb-btn outline" data-nb-qcancel>رجوع للبحث</button></div></div>';
   return '<label class="nb-search">'+ic('search')+'<input type="search" data-nb-q placeholder="اسم المشتري أو رقم ملفه أو تليفونه" autocomplete="off" aria-label="ابحث عن المشتري" value="'+esc(st.q)+'"></label>'+
-   '<div class="nb-res" data-nb-hits></div><p class="nb-note">مش له ملف؟ <button type="button" class="nb-btn quiet" data-nb-quick-open>ملف سريع بالاسم والتليفون</button></p>';}
+   '<div class="nb-res" data-nb-hits></div><p class="nb-note">عميل بدون ملف؟ <button type="button" class="nb-btn quiet" data-nb-quick-open>إنشاء ملف سريع بالاسم والتليفون</button></p>';}
  function results(){var t=norm(st.iq);if(t.length<1)return [];var out=[];
   (st.ctx.items||[]).forEach(function(it){if(norm(it.name).indexOf(t)<0)return;(st.ctx.locations||[]).forEach(function(l){var n=avail(it,l.id);if(n>0)out.push({it:it,l:l,n:n});});});
   return out.slice(0,30);}
  function hitsHtml(){return results().map(function(r){return '<button type="button" class="nb-r" data-nb-add="'+esc(r.it.id)+'" data-nb-loc="'+esc(r.l.id)+'"><div><b>'+esc(r.it.name)+'</b>'+
   '<small><span class="nb-store">'+esc(r.l.name)+'</span> · متاح <span class="num">'+qty(r.n)+'</span></small></div><span class="nb-price"><span class="num">'+money(r.it.sale_price)+'</span> ج.م</span>'+
   '<span class="nb-add" aria-hidden="true">'+ic('plus')+'</span></button>';}).join('');}
- function linesHtml(){if(!st.lines.length)return '<p class="nb-note" data-nb-empty>ابحث عن الصنف وداس + علشان يتضاف.</p>';
+ function linesHtml(){if(!st.lines.length)return '<p class="nb-note" data-nb-empty>ابحث عن الصنف واضغط + للإضافة.</p>';
   return st.lines.map(function(x,i){var it=item(x.item_id)||{},a=avail(it,x.location_id),over=Number(x.quantity)>a;
    return '<div class="nb-line" data-nb-line="'+i+'"><div><b>'+esc(it.name)+'</b><small>'+esc(store(x.location_id).name||'')+' · <span class="num">'+money(it.sale_price)+'</span> ج.م للواحدة'+
     (over?' · <span class="nb-warn">المتاح <span class="num">'+qty(a)+'</span> بس</span>':'')+'</small></div>'+

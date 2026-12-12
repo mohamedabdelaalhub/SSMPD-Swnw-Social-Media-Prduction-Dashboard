@@ -10,9 +10,12 @@
 //      ولما كل الملفات توصل نبدّل الروابط في المادة (content_archive_commit).
 //   ب) مسح: بعد يوم إضافي من النقل (content_archive_pending_cleanup) نمسح الملفات من Storage ونشيل نسخ التصميم القديمة.
 //   ج) نسخ ميتا المؤقتة: ملفات bucket "meta-publish-assets" لمهام نشر اتنشرت من يومين.
+//   د) نسخة معاينة خفيفة (content-previews) لكل صورة بتتأرشف، علشان الداشبورد يعرضها من السيرفر بدل Drive.
+//      ومع { previews_backfill: true } (مدير أو cron): بتعمل النسخ دي للصور اللي اتأرشفت قبل كده، على دفعات.
 // أي فشل في ملف بيوقف المادة دي بس (بتتعاد بعدين، حد أقصى 5 محاولات) ومفيش حاجة بتتمسح قبل ما النسخة تتأكد.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { driveIdOf, readDriveImage, storePreview } from "./previews.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -116,6 +119,12 @@ async function archiveFile(item: Item, file: PlanFile) {
     size_bytes: bytes.length, sha256,
   });
   if (insert.error) throw new Error("تعذّر تسجيل الملف المؤرشف: " + insert.error.message);
+  // نسخة المعاينة الخفيفة: أي فشل هنا ما يوقفش الأرشفة (الداشبورد بيرجع لـ Drive لو مش موجودة)
+  const previewDrive = file.kind === "video" ? null : driveIdOf(result.fileUrl, result.fileId);
+  if (previewDrive) {
+    try { await storePreview(admin, item.content_id, previewDrive, bytes); }
+    catch (e) { console.warn("content preview failed", item.content_id, e instanceof Error ? e.message : String(e)); }
+  }
   return "copied";
 }
 
@@ -152,10 +161,11 @@ Deno.serve(async (req) => {
   const cron = !!CRON_SECRET && req.headers.get("X-Cron-Secret") === CRON_SECRET;
   if (!cron && !(await isManager(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
-  const body = await req.json().catch(() => ({})) as { dry_run?: boolean; limit?: number; content_id?: string; skip_cleanup?: boolean };
+  const body = await req.json().catch(() => ({})) as { dry_run?: boolean; limit?: number; content_id?: string; skip_cleanup?: boolean; previews_backfill?: boolean; after?: string };
   const dryRun = body.dry_run === true;
   const started = Date.now();
   const left = () => TIME_BUDGET_MS - (Date.now() - started);
+  if (body.previews_backfill === true) return json(await backfillPreviews(body, dryRun, left));
   const report = { ok: true, dry_run: dryRun, archived: [] as unknown[], failed: [] as unknown[], cleaned: [] as unknown[], meta_assets_removed: 0, planned: [] as unknown[] };
 
   const candidates = await admin.rpc("content_archive_candidates", { p_limit: Math.max(1, Math.min(Number(body.limit) || 2, 5)), p_content: body.content_id || null });
@@ -234,6 +244,35 @@ Deno.serve(async (req) => {
 
   return json(report);
 });
+
+// تعبئة نسخ المعاينة للصور اللي اتأرشفت قبل الخاصية دي. المصدر: التخزين لو الملف لسه موجود، وإلا Drive بحساب الخدمة.
+// بتمشي بالترتيب (after = آخر id اتعالج) علشان أي ملف بيفشل ما يتعادش في نفس اللفة. ما بتغيّرش أي بيانات ولا بتمسح حاجة.
+async function backfillPreviews(body: { limit?: number; after?: string }, dryRun: boolean, left: () => number) {
+  const report = { ok: true, dry_run: dryRun, previews_backfill: true, made: 0, failed: [] as unknown[], planned: 0, last_id: null as string | null, done: false };
+  const after = typeof body.after === "string" && /^[0-9a-f-]{36}$/i.test(body.after) ? body.after : null;
+  const rows = await admin.rpc("content_preview_backfill_candidates", { p_after: after, p_limit: Math.max(1, Math.min(Number(body.limit) || 20, 60)) });
+  if (rows.error) return { ok: false, error: rows.error.message };
+  const list = (rows.data || []) as { id: string; content_id: string; kind: string; original_path: string; drive_id: string; storage_deleted_at: string | null }[];
+  report.done = list.length === 0;
+  for (const row of list) {
+    if (dryRun) { report.planned++; report.last_id = row.id; continue; }
+    if (left() < 15_000) break;
+    try {
+      let bytes: Uint8Array | null = null;
+      if (!row.storage_deleted_at) {
+        const download = await admin.storage.from("content-designs").download(row.original_path);
+        if (!download.error && download.data) bytes = new Uint8Array(await download.data.arrayBuffer());
+      }
+      if (!bytes) bytes = await readDriveImage(row.drive_id, MAX_BYTES);
+      await storePreview(admin, row.content_id, row.drive_id, bytes);
+      report.made++;
+    } catch (e) {
+      report.failed.push({ id: row.id, content_id: row.content_id, kind: row.kind, error: (e instanceof Error ? e.message : String(e)).slice(0, 160) });
+    }
+    report.last_id = row.id;
+  }
+  return report;
+}
 
 // Server-to-bridge auth: token is read from the DRIVE_BRIDGE_TOKEN secret (optional until set on both sides).
 function bridgeUrl(base: string): string {

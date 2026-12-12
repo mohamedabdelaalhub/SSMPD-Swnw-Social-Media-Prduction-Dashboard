@@ -5,9 +5,10 @@ import { syncMessages, sendManualMessage, suggestMessage, agentOwnsOf } from "./
 import { agentOn, messagesAutopilot, agentCommentDecision } from "./agent.mjs";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
 import { readFbThreads } from "./fb-comments.ts";
-import { gget, gpost } from "./graph.ts";
+import { gget, gpost, type GraphResult } from "./graph.ts";
 import { createRunLog } from "./run-log.ts";
 import { mapPool, isPermanentGraphError } from "./pool.ts";
+import { cooldownUntil, setCooldown, isMetaRateLimit, SOFT_USAGE_PCT } from "../_shared/meta-rate-limit.ts";
 import { isWhatsApp, queueText, queueTemplate, queueReturn, listTemplates, outboxStatus, submitTemplate, listTemplateRequests } from "./whatsapp.ts";
 
 // Meta Comments & Messages — inbox + autopilot replies.
@@ -46,9 +47,34 @@ function reply(body: unknown, status = 200) {
 }
 type Row = Record<string, unknown>;
 
+// Graph reads for one brand in one run: after Meta's first rate-limit answer no further call goes to that page in this run, and the
+// pause is recorded for every sync (and the publisher) to see. Usage at/above SOFT_USAGE_PCT records a short soft pause for the
+// background syncs (publishing is not held by it).
+function pageGet(db: any, brand: string) {
+  let stopped = false, softNoted = false;
+  return async (path: string, params: Record<string, string>): Promise<GraphResult> => {
+    if (stopped) return { ok: false, data: {}, error: "skipped: Meta asked to slow down on this page" };
+    const r = await gget(path, params);
+    if (!r.ok && isMetaRateLimit(r.error)) {
+      stopped = true;
+      await setCooldown(db, brand, { hard: true, minutes: r.usage?.regainMin, reason: String(r.error), source: "meta-comments" });
+    } else if (!softNoted && (r.usage?.pct || 0) >= SOFT_USAGE_PCT) {
+      softNoted = true;
+      await setCooldown(db, brand, { hard: false, reason: `page usage ${r.usage?.pct}%`, source: "meta-comments" });
+    }
+    return r;
+  };
+}
+
 async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: any) {
   const token = pageToken(brand);
   if (!token) { report.errors.push(`${brand}: no page token`); return; }
+  // 2026-12-12: Meta locked Dr. Dina's page («too many calls») and this sync kept re-reading ~85 posts every 5 minutes, which all
+  // failed and stayed «unread», so the lock kept going. Now: a page Meta asked us to leave alone is skipped until the pause ends,
+  // and the first rate-limit answer in a run stops all further calls to that page in this run (pageGet) and records the pause.
+  const pausedUntil = await cooldownUntil(db, brand);
+  if (pausedUntil) { report.errors.push(`${brand}: paused until ${new Date(pausedUntil).toISOString()} (Meta asked to slow down)`); return; }
+  const gget = pageGet(db, brand);
   let igUsername: string | null = null;
   if (cfg?.instagram_business_account_id) {
     const me = await gget(cfg.instagram_business_account_id, { fields: "username", access_token: token });
@@ -61,10 +87,12 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   const counts = new Map<string, number>();
   const byFb = new Map(jobs.filter((j) => j.facebook_post_id).map((j) => [j.facebook_post_id, j]));
   const byIg = new Map(jobs.filter((j) => j.instagram_media_id).map((j) => [j.instagram_media_id, j]));
+  let fbListOk = !cfg?.facebook_page_id, igListOk = !cfg?.instagram_business_account_id;
   if (cfg?.facebook_page_id) {
     const r = await gget(`${cfg.facebook_page_id}/published_posts`, { fields: "id,comments.summary(true).limit(0)", since, limit: "60", access_token: token });
     if (!r.ok) report.errors.push(`${brand} page posts: ${r.error}`);
-    else for (const p of r.data.data || []) {
+    else fbListOk = true;
+    if (r.ok) for (const p of r.data.data || []) {
       counts.set(p.id, p.comments?.summary?.total_count ?? -1);
       if (!byFb.has(p.id)) byFb.set(p.id, { id: null, content_id: null, facebook_post_id: p.id });
     }
@@ -73,7 +101,8 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   if (cfg?.instagram_business_account_id) {
     const r = await gget(`${cfg.instagram_business_account_id}/media`, { fields: "id,permalink,timestamp,comments_count", limit: "40", access_token: token });
     if (!r.ok) report.errors.push(`${brand} instagram media: ${r.error}`);
-    else for (const m of r.data.data || []) {
+    else igListOk = true;
+    if (r.ok) for (const m of r.data.data || []) {
       if (m.timestamp && Date.parse(m.timestamp) < Number(since) * 1000) continue;
       counts.set(m.id, m.comments_count ?? -1);
       const known = byIg.get(m.id);
@@ -88,14 +117,20 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   const PERMANENT = -2; // watch marker: the post cannot be read (deleted / no access); skipped for 6 hours, then tried again
   const stale = (ref: string) => {
     const w: any = watch.get(ref), c = counts.get(ref);
-    if (w && w.last_count === PERMANENT) return Date.now() - Date.parse(w.checked_at) > 6 * 3600e3;
-    if (!w || c === undefined || c < 0 || w.last_count !== c) return true;
-    return Date.now() - Date.parse(w.checked_at) > 6 * 3600e3; // safety re-read every 6 hours
+    if (!w) return true;
+    const age = Date.now() - Date.parse(w.checked_at);
+    if (w.last_count === PERMANENT) return age > 6 * 3600e3;
+    // Count unknown (post older than the page list, or no count from Meta): re-read every 2 hours, not every run (2026-12-12:
+    // these alone were dozens of calls every 5 minutes).
+    if (c === undefined || c < 0) return age > 2 * 3600e3;
+    if (w.last_count !== c) return true;
+    return age > 6 * 3600e3; // safety re-read every 6 hours
   };
   const watchRows: Row[] = [];
+  // The page/account list failed (Meta error, timeout): re-read nothing of that platform this run; next run tries again.
   jobs = [
-    ...[...byFb.values()].filter((j) => stale(j.facebook_post_id)).map((j) => ({ ...j, instagram_media_id: null })),
-    ...[...byIg.values()].filter((j) => stale(j.instagram_media_id)).map((j) => ({ ...j, facebook_post_id: null }))
+    ...[...byFb.values()].filter((j) => fbListOk && stale(j.facebook_post_id)).map((j) => ({ ...j, instagram_media_id: null })),
+    ...[...byIg.values()].filter((j) => igListOk && stale(j.instagram_media_id)).map((j) => ({ ...j, facebook_post_id: null }))
   ];
   for (const j of jobs) {
     const ref = j.facebook_post_id || j.instagram_media_id;
@@ -387,6 +422,7 @@ async function runSync(db: any, report: any) {
   for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     const token = pageToken(brand);
+    if (token && await cooldownUntil(db, brand)) { report.errors.push(`${brand} syncMessages: paused (Meta asked to slow down)`); continue; }
     if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand)));
   }
 }
