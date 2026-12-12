@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-visit-doctors.js",
+  "after": "multi-service-pick.js"
+}
