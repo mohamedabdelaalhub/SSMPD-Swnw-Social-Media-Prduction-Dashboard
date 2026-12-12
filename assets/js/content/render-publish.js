@@ -101,6 +101,8 @@
   // Super admin only: videos with no TikTok link yet → "send to TikTok as a draft" (tiktok-drafts.js).
   function mountTikTokDrafts(container) {
     if (window.SSMPDTikTokDrafts && !container.querySelector("#tiktok-drafts")) window.SSMPDTikTokDrafts.mount(container);
+    // «تجارب الريلز» (owner 2026-12-12): the trials card on top of every view of «النشر» (content-reel-trials.js).
+    if (window.SSMPDReelTrials) window.SSMPDReelTrials.mount(container);
   }
 
   function wireViewToggle(container, ctx) {
