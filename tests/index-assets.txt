@@ -381,6 +381,7 @@ assets/js/management/indicator-reports.js
 assets/js/management/render-reports.js
 assets/js/management/staff-targets.js
 assets/js/modal-layers.js
+assets/js/money-format.js
 assets/js/nav-state.js
 assets/js/navigation-ui.js
 assets/js/nutrition-view.js

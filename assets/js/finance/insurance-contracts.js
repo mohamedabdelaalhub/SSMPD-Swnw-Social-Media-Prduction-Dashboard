@@ -31,7 +31,7 @@
   function ensureBilling(){
     if(w.__SSMPDInsuranceBillingV1 || document.querySelector('script[data-insurance-billing-v1]')) return;
     var s=document.createElement('script');
-    s.src='assets/js/finance/insurance-billing.js?v=h-60cffa005fce';
+    s.src='assets/js/finance/insurance-billing.js?v=h-1458a4246306';
     s.async=false;
     s.dataset.insuranceBillingV1='1';
     document.head.appendChild(s);
