@@ -1,87 +1,21 @@
 -- Live dry-run for 20261212970000_reception_home_speed.sql (reception screen data + home page bell speed; owner 2026-12-11 «أيوه ابدأ»).
--- ONE transaction ending in ROLLBACK, run as postgres. Nothing is kept. The migration body is copied verbatim between the markers
--- (tests/reception-home-speed-sql.cjs checks it). Output: ONE table (step, ok, ms, detail) — ms / md5 / counts only, no patient data.
--- Real accounts: the owner (bd5a528f…) and the first plain reception member of the live Sono workspace, each as their own JWT.
--- Expected: every ok = true (last row «all checks»): the owner's bell and both snapshots hold the same entries before / after (byte-identical,
--- or the same entries in another order where two reads of the unchanged code already differ in order); the second reception read after the
--- change skips the catalog sync. The ms columns are the before / after timings.
--- Locks: the reception workspace row from the first snapshot to the ROLLBACK, and the catalog tables from the body on (a few seconds).
+-- Run as postgres. Nothing is kept: the whole run ends in ROLLBACK, and every read runs inside its own sub-block that is rolled back as
+-- soon as the read returns, so the locks that a read takes (the reception workspace row, the catalog tables while the change is in
+-- place) are let go right after that read, not at the end of the run. The longest any lock is held is one sub-block: the change + one
+-- screen read (about 2 s, about the same as one ordinary opening of the reception screen today). Every read starts from the same data,
+-- because the earlier reads' writes are rolled back. The migration body is copied verbatim between the markers
+-- (tests/reception-home-speed-sql.cjs checks it). Output: ONE table (step, ok, ms, detail) — ms / md5 / counts / field names only, no
+-- patient data. Real accounts: the owner (bd5a528f…) and the first plain reception member of the live Sono workspace, each as their own JWT.
+-- Expected: every ok = true (last row «all checks»): the bell and both screens hold the same result before / after (exact, or the same
+-- entries in another order), and each "before (again)" control row shows how much two reads of the unchanged code already differ.
 begin;
 set local statement_timeout = '120s';
+set local lock_timeout = '3s';
 create temp table hs_res(n serial, step text, ok boolean, ms numeric, detail text) on commit drop;
 create temp table hs_v(label text primary key, v jsonb) on commit drop;
+create temp table hs_body(sql text) on commit drop;
 grant all on hs_res, hs_v to public; grant usage on sequence hs_res_n_seq to public;
-create function pg_temp.hs_call(p_who text, p_call text, p_label text) returns void language plpgsql as $f$
-declare u uuid; ws uuid; v jsonb; t0 timestamptz; d date := (now() at time zone 'Africa/Cairo')::date;
-begin
-  select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
-  if p_who = 'owner' then select a.user_id into u from public.admins a where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92';
-  else select a.user_id into u from public.admins a
-     where a.active and a.role = 'reception' and a.user_id is not null
-       and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id
-                        and e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-       and exists (select 1 from clinic_reception.members m where m.admin_id = a.id and m.workspace_id = ws)
-     order by a.created_at limit 1;
-  end if;
-  if u is null then raise exception 'no % account to test with', p_who; end if;
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true);
-  perform set_config('request.jwt.claim.sub', u::text, true);
-  t0 := clock_timestamp();
-  perform set_config('role', 'authenticated', true);
-  if p_call = 'snapshot' then v := public.clinic_reception_snapshot(ws, d, d); else v := public.personal_home_inbox(); end if;
-  perform set_config('role', 'postgres', true);
-  insert into hs_res(step, ms, detail) values (p_label, round(extract(epoch from clock_timestamp() - t0) * 1000, 1), 'md5 ' || md5(v::text) || ', bytes ' || pg_column_size(v));
-  insert into hs_v values (p_label, v);
-  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
-end $f$;
--- Comparison helpers. hs_canon sorts every array, so two results that hold the same entries in another order compare equal.
--- hs_diff names, for each top-level key that differs, whether only the order differs or which entries / field names differ
--- (field names and counts only, never values).
-create function pg_temp.hs_canon(j jsonb) returns jsonb language plpgsql immutable as $f$
-declare r jsonb;
-begin
-  if jsonb_typeof(j) = 'object' then
-    select coalesce(jsonb_object_agg(k, pg_temp.hs_canon(v)), '{}') into r from jsonb_each(j) e(k, v); return r;
-  elsif jsonb_typeof(j) = 'array' then
-    select coalesce(jsonb_agg(c order by c::text), '[]') into r from (select pg_temp.hs_canon(e) c from jsonb_array_elements(j) e) s; return r;
-  end if;
-  return j;
-end $f$;
-create function pg_temp.hs_diff(a jsonb, b jsonb) returns text language plpgsql as $f$
-declare k text; parts text[] := '{}'; oa int; ob int; fields text; idk text; edge text;
-begin
-  if a = b then return 'identical'; end if;
-  for k in select x from jsonb_object_keys(a) x where a->x is distinct from b->x order by x loop
-    if pg_temp.hs_canon(a->k) = pg_temp.hs_canon(b->k) then parts := parts || (k || ': same entries, order only'); continue; end if;
-    if jsonb_typeof(a->k) <> 'array' or jsonb_typeof(b->k) <> 'array' then parts := parts || (k || ': value differs'); continue; end if;
-    select count(*) into oa from (select pg_temp.hs_canon(e)::text from jsonb_array_elements(a->k) e except all select pg_temp.hs_canon(e)::text from jsonb_array_elements(b->k) e) z;
-    select count(*) into ob from (select pg_temp.hs_canon(e)::text from jsonb_array_elements(b->k) e except all select pg_temp.hs_canon(e)::text from jsonb_array_elements(a->k) e) z;
-    idk := case when (a->k->0) ? 'key' then 'key' when (a->k->0) ? 'id' then 'id' end;
-    fields := null; edge := '';
-    if idk is not null then
-      select string_agg(distinct f, ',' order by f) into fields
-        from jsonb_array_elements(a->k) ea join jsonb_array_elements(b->k) eb on ea->>idk = eb->>idk
-        cross join lateral (select x from jsonb_object_keys(ea || eb) x) f(f)
-       where ea <> eb and ea->f is distinct from eb->f;
-      if (a->k->0) ? 'at' then
-        select ', entries only on one side at the oldest time shown: ' || count(*) filter (where e->>'at' = least((select min(x->>'at') from jsonb_array_elements(a->k) x), (select min(x->>'at') from jsonb_array_elements(b->k) x)))
-               || ' of ' || count(*) into edge
-          from (select e from jsonb_array_elements(a->k) e where not exists (select 1 from jsonb_array_elements(b->k) e2 where e2->>idk = e->>idk)
-                union all select e from jsonb_array_elements(b->k) e where not exists (select 1 from jsonb_array_elements(a->k) e2 where e2->>idk = e->>idk)) z;
-      end if;
-    end if;
-    parts := parts || (k || ': ' || jsonb_array_length(a->k) || ' vs ' || jsonb_array_length(b->k) || ' entries, ' || oa || ' only before, ' || ob || ' only after'
-                       || coalesce(', changed fields: ' || fields, '') || edge);
-  end loop;
-  return array_to_string(parts, '; ');
-end $f$;
--- before (the bell first: it takes no lock)
-select pg_temp.hs_call('owner', 'inbox', 'before: owner bell');
-select pg_temp.hs_call('owner', 'inbox', 'before: owner bell (again)');
-select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot');
-select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot (again)');
-select pg_temp.hs_call('owner', 'snapshot', 'before: owner snapshot');
-select pg_temp.hs_call('owner', 'snapshot', 'before: owner snapshot (again)');
+insert into hs_body values ($hsbody$
 -- >>> body >>>
 set local lock_timeout = '5s';
 
@@ -183,10 +117,98 @@ begin
   execute replace(replace(d, a1, b1), a2, b2);
 end $$;
 -- <<< body <<<
-select pg_temp.hs_call('owner', 'inbox', 'after: owner bell');
-select pg_temp.hs_call('reception', 'snapshot', 'after: reception snapshot (first read syncs)');
-select pg_temp.hs_call('reception', 'snapshot', 'after: reception snapshot (next read)');
-select pg_temp.hs_call('owner', 'snapshot', 'after: owner snapshot');
+$hsbody$);
+-- One read inside a sub-block that is always rolled back. p_change: apply the migration body first. p_warm: run the read-time catalog
+-- sync once before the timed read (so the timed read is the ordinary next opening, which skips the sync). p_check: a query run before
+-- the roll back whose one text value is reported.
+create function pg_temp.hs_call(p_who text, p_call text, p_label text, p_change boolean default false, p_warm boolean default false,
+                                p_check text default null) returns void language plpgsql as $f$
+declare u uuid; ws uuid; v jsonb; t0 timestamptz; ms numeric; chk text; d date := (now() at time zone 'Africa/Cairo')::date;
+begin
+  select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
+  if p_who = 'owner' then select a.user_id into u from public.admins a where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92';
+  else select a.user_id into u from public.admins a
+     where a.active and a.role = 'reception' and a.user_id is not null
+       and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id
+                        and e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+       and exists (select 1 from clinic_reception.members m where m.admin_id = a.id and m.workspace_id = ws)
+     order by a.created_at limit 1;
+  end if;
+  if u is null then raise exception 'no % account to test with', p_who; end if;
+  begin
+    if p_change then execute (select sql from hs_body); end if;
+    if p_warm then perform clinic_reception.sync_catalog_for_read(ws); end if;
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', u::text, true);
+    t0 := clock_timestamp();
+    perform set_config('role', 'authenticated', true);
+    if p_call = 'snapshot' then v := public.clinic_reception_snapshot(ws, d, d); else v := public.personal_home_inbox(); end if;
+    ms := round(extract(epoch from clock_timestamp() - t0) * 1000, 1);
+    perform set_config('role', 'postgres', true);
+    if p_check is not null then execute p_check into chk; end if;
+    raise exception 'hs_undo';
+  exception when others then
+    if sqlerrm <> 'hs_undo' then raise; end if;
+  end;
+  insert into hs_res(step, ms, detail) values (p_label, ms, 'md5 ' || md5(v::text) || ', bytes ' || pg_column_size(v));
+  insert into hs_v values (p_label, v);
+  if chk is not null then insert into hs_res(step, ok, detail) values ('checks while the change was in place', chk not like '%FAIL%', chk); end if;
+end $f$;
+create function pg_temp.hs_canon(j jsonb) returns jsonb language plpgsql immutable as $f$
+declare r jsonb;
+begin
+  if jsonb_typeof(j) = 'object' then
+    select coalesce(jsonb_object_agg(k, pg_temp.hs_canon(v)), '{}') into r from jsonb_each(j) e(k, v); return r;
+  elsif jsonb_typeof(j) = 'array' then
+    select coalesce(jsonb_agg(c order by c::text), '[]') into r from (select pg_temp.hs_canon(e) c from jsonb_array_elements(j) e) s; return r;
+  end if;
+  return j;
+end $f$;
+create function pg_temp.hs_diff(a jsonb, b jsonb) returns text language plpgsql as $f$
+declare k text; parts text[] := '{}'; oa int; ob int; fields text; idk text; edge text;
+begin
+  if a = b then return 'identical'; end if;
+  for k in select x from jsonb_object_keys(a) x where a->x is distinct from b->x order by x loop
+    if pg_temp.hs_canon(a->k) = pg_temp.hs_canon(b->k) then parts := parts || (k || ': same entries, order only'); continue; end if;
+    if jsonb_typeof(a->k) <> 'array' or jsonb_typeof(b->k) <> 'array' then parts := parts || (k || ': value differs'); continue; end if;
+    select count(*) into oa from (select pg_temp.hs_canon(e)::text from jsonb_array_elements(a->k) e except all select pg_temp.hs_canon(e)::text from jsonb_array_elements(b->k) e) z;
+    select count(*) into ob from (select pg_temp.hs_canon(e)::text from jsonb_array_elements(b->k) e except all select pg_temp.hs_canon(e)::text from jsonb_array_elements(a->k) e) z;
+    idk := case when (a->k->0) ? 'key' then 'key' when (a->k->0) ? 'id' then 'id' end;
+    fields := null; edge := '';
+    if idk is not null then
+      select string_agg(distinct f, ',' order by f) into fields
+        from jsonb_array_elements(a->k) ea join jsonb_array_elements(b->k) eb on ea->>idk = eb->>idk
+        cross join lateral (select x from jsonb_object_keys(ea || eb) x) f(f)
+       where ea <> eb and ea->f is distinct from eb->f;
+      if (a->k->0) ? 'at' then
+        select ', entries only on one side at the oldest time shown: ' || count(*) filter (where e->>'at' = least((select min(x->>'at') from jsonb_array_elements(a->k) x), (select min(x->>'at') from jsonb_array_elements(b->k) x)))
+               || ' of ' || count(*) into edge
+          from (select e from jsonb_array_elements(a->k) e where not exists (select 1 from jsonb_array_elements(b->k) e2 where e2->>idk = e->>idk)
+                union all select e from jsonb_array_elements(b->k) e where not exists (select 1 from jsonb_array_elements(a->k) e2 where e2->>idk = e->>idk)) z;
+      end if;
+    end if;
+    parts := parts || (k || ': ' || jsonb_array_length(a->k) || ' vs ' || jsonb_array_length(b->k) || ' entries, ' || oa || ' only before, ' || ob || ' only after'
+                       || coalesce(', changed fields: ' || fields, '') || edge);
+  end loop;
+  return array_to_string(parts, '; ');
+end $f$;
+-- before: each read twice (the second is the control)
+select pg_temp.hs_call('owner', 'inbox', 'before: owner bell');
+select pg_temp.hs_call('owner', 'inbox', 'before: owner bell (again)');
+select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot');
+select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot (again)');
+select pg_temp.hs_call('owner', 'snapshot', 'before: owner snapshot');
+select pg_temp.hs_call('owner', 'snapshot', 'before: owner snapshot (again)');
+-- after: the change applied inside each sub-block, then rolled back with it
+select pg_temp.hs_call('owner', 'inbox', 'after: owner bell', true);
+select pg_temp.hs_call('reception', 'snapshot', 'after: reception snapshot (first read, syncs)', true);
+select pg_temp.hs_call('reception', 'snapshot', 'after: reception snapshot (next read, skips the sync)', true, true,
+  $c$select concat_ws(', ',
+     case when (select count(*) from clinic_reception.catalog_read_syncs) = 1 then 'sync recorded for the live workspace' else 'FAIL sync not recorded' end,
+     case when (select count(*) from pg_trigger where tgname in ('catalog_input_changed', 'catalog_input_truncated')) >= 30
+          then (select count(*) from pg_trigger where tgname in ('catalog_input_changed', 'catalog_input_truncated'))::text || ' change counters' else 'FAIL change counters missing' end,
+     case when (select string_agg(name, ',' order by name) from clinic_reception.speed_saved_defs) = 'catalog_read,home_inbox' then 'previous bodies saved' else 'FAIL previous bodies not saved' end)$c$);
+select pg_temp.hs_call('owner', 'snapshot', 'after: owner snapshot (next read)', true, true);
 -- same result: exact (byte-identical), else the same entries in another order. Each "before (again)" row shows how much two reads of
 -- the unchanged code already differ, so a difference that also shows there is not from this change.
 insert into hs_res(step, ok, detail)
@@ -194,20 +216,14 @@ select 'same result: ' || x.b, pg_temp.hs_canon(va.v) = pg_temp.hs_canon(vb.v),
        case when va.v = vb.v then 'byte-identical' else pg_temp.hs_diff(va.v, vb.v) end
   from (values (1, 'before: owner bell', 'before: owner bell (again)'), (2, 'before: reception snapshot', 'before: reception snapshot (again)'),
                (3, 'before: owner snapshot', 'before: owner snapshot (again)'), (4, 'before: owner bell (again)', 'after: owner bell'),
-               (5, 'before: reception snapshot (again)', 'after: reception snapshot (first read syncs)'),
-               (6, 'before: reception snapshot (again)', 'after: reception snapshot (next read)'), (7, 'before: owner snapshot (again)', 'after: owner snapshot')) x(o, a, b)
+               (5, 'before: reception snapshot (again)', 'after: reception snapshot (first read, syncs)'),
+               (6, 'before: reception snapshot (again)', 'after: reception snapshot (next read, skips the sync)'), (7, 'before: owner snapshot (again)', 'after: owner snapshot (next read)')) x(o, a, b)
   join hs_v va on va.label = x.a join hs_v vb on vb.label = x.b order by x.o;
 -- the owner's task notifications that share their time with another one (the bell keeps the newest 40, so a tie at the 40th can go either way)
 insert into hs_res(step, detail)
 select 'owner task notifications sharing a time (newest 60)', (count(*) - count(distinct created_at))::text || ' of ' || count(*)
   from (select n.created_at from public.task_notifications n join public.admins a on a.id = n.recipient_id
          where a.id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92' order by n.created_at desc limit 60) z;
-insert into hs_res(step, ok, detail)
-select 'catalog sync recorded for the live workspace', count(*) = 1, count(*)::text || ' row(s)' from clinic_reception.catalog_read_syncs;
-insert into hs_res(step, ok, detail)
-select 'change counters on the catalog inputs', count(*) >= 30, count(*)::text || ' triggers' from pg_trigger where tgname in ('catalog_input_changed', 'catalog_input_truncated');
-insert into hs_res(step, ok, detail)
-select 'previous bodies saved', count(*) = 2, string_agg(name, ', ' order by name) from clinic_reception.speed_saved_defs;
 insert into hs_res(step, ok, detail) select 'all checks', bool_and(ok), count(*) filter (where ok is false)::text || ' failed' from hs_res where ok is not null;
 select step, ok, ms, detail from hs_res order by n;
 rollback;
