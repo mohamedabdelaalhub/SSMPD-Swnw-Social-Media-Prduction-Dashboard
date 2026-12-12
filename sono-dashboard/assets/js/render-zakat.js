@@ -41,7 +41,7 @@ const ASSETS = [
 ];
 const DEFAULT_GOLD = { price: 5920, date: '2026-12-12' };
 
-let st = null;        /* { goldPrice, goldDate, assets:[{k,amount,cur,fx} | {k:'goldpcs',pounds,grams}], includeAmida } */
+let st = null;        /* { goldPrice, goldDate, assets:[{k,amount,cur,fx} | {k:'goldpcs',pounds,grams}], includeAmida, amidaFx } */
 let pays = [];
 let amida = null;     /* { usd, fx, egp } أو null */
 let ctxRef = null;
@@ -135,6 +135,20 @@ function calc(s, amidaEgp, paid) {
     pct: due > 0 ? Math.min(100, p / due * 100) : 0
   };
 }
+/* سعر الأميدا الخاص بالزكاة (قرار المالك 2026-12-12 «نحسب الاميدا علي سعر البنك»): لو مكتوب بيتحسب بيه،
+   ولو فاضي بيتحسب بسعر تاب الأميدا. تاب الأميدا وسعره مش بيتغيروا. بيتحفظ جوه assets كـ {k:'amidafx', fx}
+   عشان ما يحتاجش عمود جديد في قاعدة البيانات. */
+function amidaFxUsed(s, a) {
+  if (!a) return 0;
+  return +s.amidaFx > 0 ? +s.amidaFx : (+a.fx || 0);
+}
+function amidaEgpOf(s, a) {
+  return a ? (+a.usd || 0) * amidaFxUsed(s, a) : 0;
+}
+function toSave(s) {
+  const extra = +s.amidaFx > 0 ? [{ k: 'amidafx', fx: +s.amidaFx }] : [];
+  return { goldPrice: s.goldPrice, goldDate: s.goldDate, includeAmida: s.includeAmida, assets: s.assets.concat(extra) };
+}
 function paidFor(hy) {
   return pays.filter(p => +p.hawl_year === +hy).reduce((s, p) => s + (+p.amount_egp || 0), 0);
 }
@@ -147,6 +161,7 @@ function normalize(saved) {
     goldPrice: s.goldPrice != null && s.goldPrice !== '' ? +s.goldPrice : DEFAULT_GOLD.price,
     goldDate: s.goldDate || (saved ? '' : DEFAULT_GOLD.date),
     includeAmida: s.includeAmida !== false,
+    amidaFx: byK.amidafx && +byK.amidafx.fx > 0 ? +byK.amidafx.fx : '',
     assets: ASSETS.map(d => {
       const a = byK[d.k] || {};
       if (d.pcs) return { k: d.k, pounds: a.pounds === '' || a.pounds == null ? '' : +a.pounds, grams: a.grams === '' || a.grams == null ? '' : +a.grams };
@@ -159,7 +174,7 @@ function debSave() {
   if (!ctxRef || !ctxRef.canWrite) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
-    try { await ZS().saveSettings(ctxRef.sb, st); say('#zkSaveMsg', ''); }
+    try { await ZS().saveSettings(ctxRef.sb, toSave(st)); say('#zkSaveMsg', ''); }
     catch (e) { say('#zkSaveMsg', e.message || String(e), false); }
   }, 700);
 }
@@ -233,10 +248,14 @@ function paint(el, errs) {
         <thead><tr><th>البند</th><th>المبلغ</th><th>العملة</th><th>سعر الصرف</th><th>بالجنيه</th></tr></thead>
         <tbody>
           ${st.assets.map((a, i) => assetRow(a, i, dis)).join('')}
-          <tr id="zkAmidaRow"><td>استثمار الأميدا<div style="color:var(--muted);font-size:12px">رأس مالك بس، من تاب الأميدا تلقائي</div></td>
+          <tr id="zkAmidaRow"><td>استثمار الأميدا<div style="color:var(--muted);font-size:12px">رأس مالك من تاب الأميدا، بسعر الصرف اللي تكتبه هنا</div></td>
             <td colspan="3">${amida
-              ? `<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="zkAmidaOn" ${st.includeAmida ? 'checked' : ''} ${dis}> احسبه في الزكاة</label>
-                 <div style="color:var(--muted);font-size:12px">$${esc(fmt(amida.usd))} × ${esc(nf(amida.fx, 2))}</div>`
+              ? `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                   <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="zkAmidaOn" ${st.includeAmida ? 'checked' : ''} ${dis}> احسبه في الزكاة</label>
+                   <label style="display:inline-flex;gap:6px;align-items:center">$${esc(fmt(amida.usd))} ×
+                     <input type="number" id="zkAmidaFx" min="0" step="0.01" value="${st.amidaFx === '' ? '' : st.amidaFx}" placeholder="${esc(nf(amida.fx, 2))}" aria-label="سعر صرف الأميدا في الزكاة" style="width:90px" ${dis}></label>
+                 </div>
+                 <div id="zkAmidaFxNote" style="color:var(--muted);font-size:12px;margin-top:4px"></div>`
               : '<span class="note">مفيش مبلغ ليك مكتوب في تاب الأميدا.</span>'}</td>
             <td class="n" id="zkAmidaEgp"></td></tr>
           <tr style="font-weight:700"><td>صافي أموالك</td><td colspan="3"></td><td class="n" id="zkNet"></td></tr>
@@ -292,6 +311,8 @@ function wire(el) {
   gd.addEventListener('change', () => { st.goldDate = gd.value; debSave(); });
   const am = el.querySelector('#zkAmidaOn');
   if (am) am.addEventListener('change', () => { st.includeAmida = am.checked; debSave(); renderResults(el); });
+  const ax = el.querySelector('#zkAmidaFx');
+  if (ax) ax.addEventListener('input', () => { st.amidaFx = ax.value === '' || !(+ax.value > 0) ? '' : +ax.value; debSave(); renderResults(el); });
   el.querySelectorAll('.zkRow').forEach(row => {
     const a = st.assets[+row.dataset.i];
     if (ASSETS[+row.dataset.i].pcs) {
@@ -316,7 +337,7 @@ function wire(el) {
 /* ---------- النتائج: بتتكتب من جديد مع كل حرف ---------- */
 function renderResults(el) {
   const cur = hawlOf(todayIso());
-  const R = calc(st, amida ? amida.egp : 0, paidFor(selHawl));
+  const R = calc(st, amidaEgpOf(st, amida), paidFor(selHawl));
   el.querySelectorAll('.zkRow').forEach(row => {
     const a = st.assets[+row.dataset.i], d = ASSETS[+row.dataset.i];
     const v = toEgp(a, st.goldPrice);
@@ -330,7 +351,11 @@ function renderResults(el) {
     row.querySelector('.zkEgp').innerHTML = missFx ? '<span style="color:var(--clay);font-size:12px">اكتب سعر الصرف</span>' : (v ? (d.minus ? '- ' : '') + numS(eg(v)) : '—');
   });
   const ae = el.querySelector('#zkAmidaEgp');
-  if (ae) ae.innerHTML = amida ? (st.includeAmida ? numS(eg(amida.egp)) : '<span style="color:var(--muted)">مش محسوب</span>') : '—';
+  if (ae) ae.innerHTML = amida ? (st.includeAmida ? numS(eg(amidaEgpOf(st, amida))) : '<span style="color:var(--muted)">مش محسوب</span>') : '—';
+  const an = el.querySelector('#zkAmidaFxNote');
+  if (an && amida) an.innerHTML = +st.amidaFx > 0
+    ? `بسعر ${numS(nf(st.amidaFx, 2))} للزكاة بس · سعر تاب الأميدا ${numS(nf(amida.fx, 2))} زي ما هو`
+    : `فاضي = بسعر تاب الأميدا ${numS(nf(amida.fx, 2))}`;
   const net = el.querySelector('#zkNet');
   if (net) net.innerHTML = numS(eg(R.net));
 
@@ -478,5 +503,5 @@ function openPayModal() {
   aEl.focus();
 }
 
-root.SonoRenderZakat = { render, _calc: { calc, hawlOf, hijri, tabularHijri, toEgp, goldGrams, normalize, RATE, NISAB_GRAMS, POUND_GRAMS } };
+root.SonoRenderZakat = { render, _calc: { calc, hawlOf, hijri, tabularHijri, toEgp, goldGrams, normalize, amidaEgpOf, toSave, RATE, NISAB_GRAMS, POUND_GRAMS } };
 })(window);

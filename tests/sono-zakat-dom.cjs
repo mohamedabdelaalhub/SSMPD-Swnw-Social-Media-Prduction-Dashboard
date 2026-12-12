@@ -8,6 +8,8 @@
 //  * not super: the tab says it is the owner's only, nothing loads, no buttons.
 //  * tables not created yet: a clear message, the screen still opens.
 //  * gold pounds (owner 2026-12-12, «صحيح» on the sample): pounds × 8 g + grams 21k, × the gram price; crypto keeps key 'gold'.
+//  * Alameda rate for zakat only (owner 2026-12-12 «نحسب الاميدا علي سعر البنك»): typed rate used, empty = the Alameda tab's
+//    rate; saved inside assets as {k:'amidafx', fx}; the Alameda store is never written.
 //  * wiring: tab button + pane + scripts in sono-dashboard/index.html, super-only in app.js, «أدوات الإدارة» group.
 //  * English digits only.
 const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
@@ -66,6 +68,15 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     near(Cx.calc(gp, 0, 0).plus, 20 * 5920 + 1000);
     assert.equal(Cx.toEgp({ k: 'goldpcs', pounds: 2 }, 0), 0);
     assert.deepEqual(plain(Cx.normalize({}).assets.find(a => a.k === 'goldpcs')), { k: 'goldpcs', pounds: '', grams: '' });
+    // Alameda rate for zakat only
+    const AM = { usd: 176000, fx: 86 };
+    near(Cx.amidaEgpOf(Cx.normalize({ assets: [] }), AM), 15136000);
+    const az = Cx.normalize({ assets: [{ k: 'amidafx', fx: 54.19 }] });
+    assert.equal(az.amidaFx, 54.19); near(Cx.amidaEgpOf(az, AM), 9537440);
+    assert.equal(Cx.amidaEgpOf(az, null), 0);
+    assert.deepEqual(plain(Cx.toSave(az).assets.find(a => a.k === 'amidafx')), { k: 'amidafx', fx: 54.19 });
+    assert(!Cx.toSave(Cx.normalize({})).assets.some(a => a.k === 'amidafx'), 'nothing saved when empty');
+    assert(!('amidaFx' in Cx.toSave(az)), 'only the store shape is saved');
     near(Cx.toEgp({ amount: 1000, cur: 'AED', fx: 13.5 }), 13500); assert.equal(Cx.toEgp({ amount: 1000, cur: 'USD', fx: '' }), 0);
     // the Ramadan a payment counts for (Ramadan 1448 ≈ 8 Feb 2027, Eid ≈ 9 Mar 2027)
     assert.equal(Cx.hawlOf('2026-12-12'), 1448); assert.equal(Cx.hawlOf('2027-02-20'), 1448);
@@ -93,7 +104,7 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     assert(new RegExp('رمضان ' + H).test($(w, '#zkHead').textContent) && /بالجنيه/.test($(w, '#zkHead').textContent), 'hawl line');
     assert.deepEqual(kpis(w), ['68,750', '45,000', '23,750', '503,200'], 'due / paid / remaining / nisab');
     assert.equal($(w, '#zkBar').getAttribute('aria-valuenow'), '65');
-    assert(/600,000/.test($(w, '#zkAmidaEgp').textContent) && /\$10,000 × 60/.test($(w, '#zkAmidaRow').textContent), 'Alameda: his capital only × rate');
+    assert(/600,000/.test($(w, '#zkAmidaEgp').textContent) && /\$10,000 ×/.test($(w, '#zkAmidaRow').textContent) && $(w, '#zkAmidaFx').placeholder === '60', 'Alameda: his capital only × rate');
     assert(/2,750,000/.test($(w, '#zkNet').textContent));
     const ptxt = $(w, '#zkPays').textContent;
     assert(/03\/10\/2026/.test(ptxt) && /800 درهم/.test(ptxt) && /بسعر 12.5/.test(ptxt) && /10,000 ج/.test(ptxt) && /45,000 ج/.test(ptxt) && !/السنة اللي فاتت/.test(ptxt), 'this hawl payments + total');
@@ -134,12 +145,25 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     assert(/اكتب سعر الجرام فوق/.test(pcs.textContent), 'asks for the gram price');
     typeIn(w, $(w, '#zkGold'), '6000');
     assert.equal(kpis(w)[0], '74,250');
+    // Alameda rate for zakat only: $10,000 × 60 → × 50 = 500,000 → due −2,500; empty → back to 60
+    const ax = $(w, '#zkAmidaFx');
+    assert(ax && ax.placeholder === '60', 'placeholder = the Alameda tab rate');
+    assert(/فاضي = بسعر تاب الأميدا 60/.test($(w, '#zkAmidaFxNote').textContent));
+    typeIn(w, ax, '50');
+    assert.equal(kpis(w)[0], '71,750'); assert(/500,000 ج/.test($(w, '#zkAmidaEgp').textContent));
+    assert(/بسعر 50 للزكاة بس/.test($(w, '#zkAmidaFxNote').textContent) && /سعر تاب الأميدا 60 زي ما هو/.test($(w, '#zkAmidaFxNote').textContent));
+    typeIn(w, ax, '');
+    assert.equal(kpis(w)[0], '74,250');
+    typeIn(w, ax, '50');
     await tick(800);
     const sv = calls.filter(c => c[0] === 'saveSettings').pop();
     assert(sv, 'saveSettings called');
     assert.equal(sv[1].goldPrice, 6000); assert.equal(sv[1].goldDate, '2026-12-13'); assert.equal(sv[1].includeAmida, true);
     assert.deepEqual(sv[1].assets.find(a => a.k === 'gold'), { k: 'gold', amount: 3000, cur: 'USD', fx: 50 });
     assert.deepEqual(sv[1].assets.find(a => a.k === 'goldpcs'), { k: 'goldpcs', pounds: 2, grams: 4 });
+    assert.deepEqual(sv[1].assets.find(a => a.k === 'amidafx'), { k: 'amidafx', fx: 50 });
+    assert(!calls.some(c => /^amida/i.test(c[0])), 'the Alameda store is never written');
+    typeIn(w, ax, '');
 
     // add payment popup: ✕, cancel, Esc, outside
     click(w, '#zkAddPay'); assert($(w, '#zkPayModal')); click(w, '#zkPayClose'); assert(!$(w, '#zkPayModal'), '✕ closes');
