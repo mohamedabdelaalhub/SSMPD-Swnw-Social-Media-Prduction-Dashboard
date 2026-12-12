@@ -1,0 +1,9 @@
+/* «تعديل الزيارة» (today-visit-edit.js, owner 2026-12-12) */
+.ve-modal .ve-body{display:grid;gap:10px;padding:4px 0}
+.ve-modal .ve-form{display:grid;gap:10px}
+.ve-modal .ve-row{display:grid;gap:4px;font-weight:600}
+.ve-modal .ve-row select,.ve-modal .ve-row input{width:100%;min-height:40px}
+.ve-modal .ve-note{margin:0;color:var(--muted,#555);line-height:1.6}
+.ve-modal .ve-list{margin:0;padding-inline-start:20px;line-height:1.8}
+.ve-modal .ve-status{margin:0;min-height:1.2em;color:var(--danger,#b42318)}
+.ve-modal footer{display:flex;gap:8px;flex-wrap:wrap}
