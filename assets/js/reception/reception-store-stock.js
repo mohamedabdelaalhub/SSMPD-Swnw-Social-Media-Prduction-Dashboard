@@ -3,7 +3,7 @@
    - Every store in the list gets its state next to its name: «✓ موجود (90)» · «✗ مش موجود» · «⚠ مش كفاية (2)»; with several supplies
      «✓ كله موجود» or «✗ ناقص <name>» / «✗ ناقص 2 صنف».
    - Under the list, one line per supply for the chosen store, and where else it is: «موجود في «رئيسي أدوية» (12)».
-   - Quantities come from clinic_reception_store_stock (mig 20261211400000): the real stock now, the same the server checks on «تنفيذ».
+   - Quantities come from clinic_reception_store_stock (mig 20261212960000): the real stock now, the same the server checks on «تنفيذ».
      No cost, no lot. If the function is missing or fails, nothing is shown and the list stays exactly as before.
    - Read-only: picking a store is still the person's choice; the server rules (allowed stores, enough stock) are unchanged.
    Used by «تنفيذ» (reception-services.js), «تنفيذ الكل» (reception-execute-all.js) and «مستلزمات الزيارة» (reception-visit-supplies.js). */

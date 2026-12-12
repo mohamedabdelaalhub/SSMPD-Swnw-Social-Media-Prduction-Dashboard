@@ -1,5 +1,5 @@
 // ci:fast
-// «مخزن الصرف» shows whether the supply is there (owner 2026-12-11, mig 20261211400000) — the real reception-store-stock.js in jsdom on
+// «مخزن الصرف» shows whether the supply is there (owner 2026-12-11, mig 20261212960000) — the real reception-store-stock.js in jsdom on
 // the exact markup of the three screens («تنفيذ» lines editor, «تنفيذ الكل» session supplies, «مستلزمات الزيارة» → «إضافة مستلزم»):
 //   - each store gets «✓ موجود (n)» / «⚠ مش كفاية (n)» / «✗ مش موجود», several supplies «✓ كله موجود» / «✗ ناقص <name>» / «✗ ناقص 2 صنف»;
 //   - the line under the list: per supply in the chosen store, and where else it is; follows a changed quantity and a removed line;

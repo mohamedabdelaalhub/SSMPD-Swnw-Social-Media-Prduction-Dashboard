@@ -8,7 +8,7 @@
 --     (clinic_reception.consume skips them), no-lot stock counted (20261210995000). So a receipt or transfer made after the page loaded counts.
 --   * anything else (trial workspace, an unlinked item or store): the reception ledger itself (what clinic_reception.consume reads).
 --   Access: clinic_reception.access(ws,'view') — the same members who already get «stock» (quantities) in clinic_reception_snapshot.
--- Rollback: supabase/rollbacks/20261211400000_reception_store_stock.rollback.sql — live dry-run: tests/reception-store-stock-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261212960000_reception_store_stock.rollback.sql — live dry-run: tests/reception-store-stock-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

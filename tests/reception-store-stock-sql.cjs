@@ -1,5 +1,5 @@
 // ci:fast
-// 20261211400000 «مخزن الصرف» shows whether the supply is there (PGlite) — owner 2026-12-11. Runs the REAL migration on stand-in tables:
+// 20261212960000 «مخزن الصرف» shows whether the supply is there (PGlite) — owner 2026-12-11. Runs the REAL migration on stand-in tables:
 //   - live + linked item/store: the REAL inventory balance (a receipt not yet synced to reception counts; a stale reception copy is ignored),
 //     per lot (a negative lot does not hide another lot), expired lots left out, no-lot stock counted;
 //   - unlinked item / store and a trial workspace: the reception ledger (expired reception lots left out);
@@ -7,7 +7,7 @@
 //   - migration twice refused; rollback exact (function gone) and refused when not applied; the live dry-run carries the body verbatim.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
-const MIG = R('supabase/migrations/20261211400000_reception_store_stock.sql'), RB = R('supabase/rollbacks/20261211400000_reception_store_stock.rollback.sql');
+const MIG = R('supabase/migrations/20261212960000_reception_store_stock.sql'), RB = R('supabase/rollbacks/20261212960000_reception_store_stock.rollback.sql');
 const LIVE = R('tests/reception-store-stock-live-rollback.sql');
 const body = s => s.slice(s.indexOf('begin;\n') + 7, s.lastIndexOf('\ncommit;')).trim();
 assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n') + 16, LIVE.indexOf('\n-- <<< body <<<')).trim(), body(MIG), 'live dry-run carries the exact migration body');

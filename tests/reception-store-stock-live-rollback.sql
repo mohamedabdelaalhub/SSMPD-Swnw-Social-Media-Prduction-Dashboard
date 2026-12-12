@@ -1,4 +1,4 @@
--- Live dry-run of 20261211400000_reception_store_stock — ONE transaction ending in ROLLBACK (read-only function; nothing is written
+-- Live dry-run of 20261212960000_reception_store_stock — ONE transaction ending in ROLLBACK (read-only function; nothing is written
 -- except clinic_reception.sync_stock's own catch-up rows, rolled back too).
 -- After the body, acting as the owner (owner_override; role stays postgres):
 --   01 «سكين بروتيكتور» (inventory item 265a1460) at «فرعي مستلزمات تمريض» (44fca436) = its real balance (no-lot + unexpired lots);
