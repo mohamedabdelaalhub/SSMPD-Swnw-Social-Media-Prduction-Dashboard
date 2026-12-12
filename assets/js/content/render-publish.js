@@ -529,6 +529,10 @@
     if (job.error_message && (job.status === "failed" || job.status === "partial")) {
       html += '<div style="color:var(--c-negative);">سبب المشكلة: ' + escapeHtml(job.error_message) + '</div>';
     }
+    // Meta asked us to slow down / another post of the page just went out: the job waits and publishes by itself (2026-12-12).
+    if (job.status === "pending" && job.error_message && (job.error_code === "META_RATE_LIMIT" || job.error_code === "PAGE_SPACING")) {
+      html += '<div class="meta-job-wait" style="color:var(--c-alert);">⏳ ' + escapeHtml(job.error_message) + '</div>';
+    }
     if (job.status === "pending") {
       html += '<div style="margin-top:4px;"><button class="btn ghost sm" data-cancel-meta-job="' + job.id + '" data-meta-job="' + (job.meta_job_id||"") + '" data-tiktok-job="' + (job.tiktok_job_id||"") + '" data-youtube-job="' + (job.youtube_job_id||"") + '">إلغاء النشر التلقائي</button></div>';
     }
