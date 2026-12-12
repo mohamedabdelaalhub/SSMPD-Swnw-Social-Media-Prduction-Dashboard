@@ -12,7 +12,7 @@
   var LABEL = { vezeeta: 'فيزيتا', clinidu: 'كلينيدو', akshef: 'اكشف', kafaret: 'كفارة وسلامتك' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
-  function money(n){return window.SSMPDMoney.format(num(n));}
+  function money(n) { return num(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
   function when(v) { try { return new Date(v).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
   function today() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
   function uuid() { return (w.crypto && w.crypto.randomUUID) ? w.crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ Math.random() * 16 >> c / 4).toString(16); }); }
@@ -34,7 +34,7 @@
       return Share.preview(shiftId).then(function (x) {
         if (!host.isConnected || !x || !x.configured || !(num(x.total) > 0)) { host.hidden = true; host.innerHTML = ''; return null; }
         host.hidden = false;
-        host.innerHTML = '<div class="pcu-banner" data-pcu-banner><b>نسبة المنصات من درجك النهارده: <bdi dir="ltr">' + money(x.total) + '</bdi> ج.م</b>' +
+        host.innerHTML = '<div class="pcu-banner" data-pcu-banner><b>نسبة المنصات من درجك النهارده: <bdi dir="ltr">' + money(x.total) + '</bdi> ج</b>' +
           '<small>' + (x.lines || []).map(function (l) { return esc(l.label || pname(l.platform)) + ' ' + money(l.due); }).join(' · ') + '</small>' +
           '<span>المبلغ ده بيطلع من درجك لعهدة ' + esc(x.holder || 'شروق') + ' أوتوماتيك وما بيتحسبش عليك. حطّه في ظرف المنصات، وعدّ الدرج من غيره.</span></div>';
         return x;

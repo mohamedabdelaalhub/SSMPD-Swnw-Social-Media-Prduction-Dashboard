@@ -1,6 +1,6 @@
 // help 284: «المرتبات والسلف» in plain language (real Chromium, real finance-controls chain).
 // Names (#867 name → employment request → code), zero rows hidden unless pending, «اعرض الكل», reviewer needs, totals, same buttons.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',X='00000000-0000-4000-8000-000000000009';
 const D={me:ME,can_create:true,can_review:true,active_shifts:[],
  employee_balances:[{subject:'EMP-000004',name:'منى سعيد',due:5200,advance:0,pending:1},{subject:'EMP-000006',name:null,due:4800,advance:1000,pending:0},{subject:'EMP-000001',name:null,due:0,advance:0,pending:0},{subject:'EMP-000003',name:'أ. سامح',due:0,advance:0,pending:0},{subject:'EMP-000008',name:'هبة محمود',due:0,advance:0,pending:1}],
@@ -18,7 +18,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert.deepEqual(await vis(),['منى سعيد','أحمد فتحي','هبة محمود'],'names from #867 / employment request; zero rows hidden unless pending');
  assert.match(await page.locator('[data-pr-more]').innerText(),/2 موظفين تانيين ملهمش/);
  await page.click('[data-pr-all]');assert.equal((await vis()).length,5);assert.equal(await page.locator('[data-pr-all]').innerText(),'اخفي اللي رصيدهم صفر');await page.click('[data-pr-all]');assert.equal((await vis()).length,3);
- const k=await page.locator('.fc-pr-kpis').innerText();assert.match(k,/10,000[\s\S]*لـ 2 موظفين/);assert.match(k,/1,000[\s\S]*على موظف واحد/);assert.match(k,/موظفين ليهم رصيد\s*3/);
+ const k=await page.locator('.fc-pr-kpis').innerText();assert.match(k,/10,000\.00[\s\S]*لـ 2 موظفين/);assert.match(k,/1,000\.00[\s\S]*على موظف واحد/);assert.match(k,/موظفين ليهم رصيد\s*3/);
  assert.match(await page.locator('[data-pr-need]').innerText(),/محتاج منك \(1\)[\s\S]*هبة محمود[\s\S]*سلفة طارئة/);
  assert.match(await page.locator('#root').innerText(),/الأرصدة لحد النهارده/);assert(!/معرف الموظف/.test(await page.locator('#root').innerText()));
  // buttons: the same actions

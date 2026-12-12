@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبقه», mockup docs/ui-references/mockups/doctor-dues-popup-fit.html): «صرف مستحقات بالفواتير» fits the screen.
 // Real browser, REAL finance-cash.js modal + styles, as the financial manager: no horizontal overflow at 1280/1440 (whole table visible, one row per invoice),
 // phone 390 shows each invoice as a stacked card with a working checkbox; select-all, running total and the submit call are unchanged.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1440,1280,390]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://dd.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container"></main></body></html>'}));
@@ -21,8 +21,8 @@ const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
  else{assert.equal(r.thead,'none','phone: header hidden');assert.equal(r.cardDisplay,'grid','phone: invoice is a card');}
  // checkboxes, select-all, total
  const boxes=page.locator('.fc-dues-modal [data-dues-row]');assert.equal(await boxes.count(),3);
- await boxes.nth(1).click();assert.equal(await page.locator('[data-dues-total]').innerText(),'200');
- await page.locator('[data-dues-all]').click();assert.equal(await page.locator('[data-dues-total]').innerText(),'700');
+ await boxes.nth(1).click();assert.equal(await page.locator('[data-dues-total]').innerText(),'200.00');
+ await page.locator('[data-dues-all]').click();assert.equal(await page.locator('[data-dues-total]').innerText(),'700.00');
  await page.locator('.fc-dues-modal [name=method]').selectOption('bank');await page.locator('.fc-dues-modal [name=reference]').fill('TRX-77');
  if(process.env.DUES_QA)await page.screenshot({path:process.env.DUES_QA+'/dues-'+width+'.png',fullPage:false});
  await page.locator('.fc-dues-modal form button[type=submit]').click();await page.waitForTimeout(300);

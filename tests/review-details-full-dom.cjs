@@ -4,7 +4,7 @@
 // رفض» window (today-review-details.js fullSlot): the patient + visit, every service with its price AND its doctor, the invoice and what
 // was paid, the request's own details — plus the existing «اللي هيحصل» sentence. Pressing «تفاصيل» again closes it; ✕ closes the window.
 // Read-only: clinic_review_inbox + clinic_reception_snapshot only. Sample data only.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('./helpers/page-jsdom.cjs');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('jsdom');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const details = read('assets/js/today/today-review-details.js'), inbox = read('assets/js/today/today-review-inbox.js'), banner = read('assets/js/approvals-banner.js');
 const WS = '11111111-1111-4111-8111-111111111111', AT = new Date().toISOString();

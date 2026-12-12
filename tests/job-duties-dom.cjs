@@ -1,5 +1,5 @@
 // «مهامي الوظيفية»: role -> duty mapping, card rendering (single role, several roles as tabs, empty state), data integrity, home integration.
-const {JSDOM}=require('./helpers/page-jsdom.cjs');
+const {JSDOM}=require('jsdom');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=f=>fs.readFileSync('assets/js/'+f,'utf8');
 function boot(people,fail){

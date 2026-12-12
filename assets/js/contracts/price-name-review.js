@@ -50,9 +50,9 @@ function draw(){var all=S.groups.filter(g=>!S.later.has(g.key)),rows=all.reduce(
  bind();}
 function card(g){var b=g.best,pct=b?Math.round(b.sim*100):0,lists=Array.from(g.lists).map(id=>short((S.lists.find(l=>l.id===id)||{}).name));
  return '<article class="pnr-card" data-key="'+esc(g.key)+'"><div class="pnr-head"><input type="checkbox" class="pnr-chk" data-pnr-pick aria-label="اختيار '+esc(g.name)+'"'+(S.picked.has(g.key)?' checked':'')+'><div><div class="pnr-name">'+esc(g.name)+'</div>'+
- '<div class="pnr-meta">في '+g.lists.size+' لوايح · '+g.rows.length+' سطر · السعر عندهم '+(g.pmin===g.pmax?num(g.pmin):'من '+num(g.pmin)+' لـ '+num(g.pmax))+' ج.م'+(g.pmax>3*g.pmin&&g.pmin>0?'<span class="pnr-chip warn">أسعار مختلفة جداً</span>':'')+(g.odd?'<span class="pnr-chip warn">سعر غريب</span>':'')+'</div>'+
+ '<div class="pnr-meta">في '+g.lists.size+' لوايح · '+g.rows.length+' سطر · السعر عندهم '+(g.pmin===g.pmax?num(g.pmin):'من '+num(g.pmin)+' لـ '+num(g.pmax))+' ج'+(g.pmax>3*g.pmin&&g.pmin>0?'<span class="pnr-chip warn">أسعار مختلفة جداً</span>':'')+(g.odd?'<span class="pnr-chip warn">سعر غريب</span>':'')+'</div>'+
  '<details class="pnr-lists"><summary>اللوايح</summary>'+esc(lists.join(' · '))+'</details></div></div>'+
- (b?'<div class="pnr-sug"><div class="pnr-meta">أقرب خدمة عندنا: <b>'+esc(b.s.name)+'</b> · <span class="pnr-pct'+(pct>=85?'':' low')+'">'+pct+'%</span> · سعرنا '+num(b.s.base_price)+' ج.م</div>'+
+ (b?'<div class="pnr-sug"><div class="pnr-meta">أقرب خدمة عندنا: <b>'+esc(b.s.name)+'</b> · <span class="pnr-pct'+(pct>=85?'':' low')+'">'+pct+'%</span> · سعرنا '+num(b.s.base_price)+' ج</div>'+
    (g.cands.length>1?'<div class="pnr-meta">اقتراحات تانية: '+g.cands.slice(1).map((c,i)=>'<button type="button" class="pnr-link" data-pnr="use" data-sid="'+esc(c.s.id)+'">'+esc(c.s.name)+' ('+Math.round(c.sim*100)+'%)</button>').join(' · ')+'</div>':'')+'</div>':'')+
  '<div class="pnr-acts">'+(b?'<button type="button" class="btn pnr-yes" data-pnr="use" data-sid="'+esc(b.s.id)+'">هي دي</button>':'')+'<button type="button" class="btn pnr-alt" data-pnr="other">اختار خدمة تانية</button><button type="button" class="btn pnr-no" data-pnr="absent">مش عندنا</button><button type="button" class="btn" data-pnr="later">'+(S.later.has(g.key)?'رجّعها':'بعدين')+'</button></div><div class="pnr-other" hidden></div></article>';}
 function group(key){return S.groups.find(g=>g.key===key);}
@@ -74,7 +74,7 @@ function other(card,g){var box=card.querySelector('.pnr-other');box.hidden=false
  box.innerHTML='<label class="wp-field">ابحث في خدماتنا<input type="search" id="pnr-other-'+Math.abs(hash(g.key))+'" data-pnr-other-q placeholder="اكتب جزء من اسم الخدمة"></label><div class="pnr-results" data-pnr-results></div>';
  var inp=box.querySelector('[data-pnr-other-q]'),res=box.querySelector('[data-pnr-results]');
  function show(){var q=norm(inp.value);var list=q.length<2?candidates(g.key,8):services().filter(s=>(s._n=s._n||norm(s.name)).includes(q)||String(s.code||'').includes(inp.value.trim())).slice(0,12).map(s=>({s:s}));
-  res.innerHTML=list.length?list.map(x=>'<button type="button" class="pnr-res" data-pnr="use" data-sid="'+esc(x.s.id)+'">'+esc(x.s.name)+'<small>'+esc(x.s.category||'')+' · '+esc(x.s.code||x.s.canonical_code||'')+' · '+num(x.s.base_price)+' ج.م</small></button>').join(''):'<p class="pnr-meta">مفيش نتايج.</p>';
+  res.innerHTML=list.length?list.map(x=>'<button type="button" class="pnr-res" data-pnr="use" data-sid="'+esc(x.s.id)+'">'+esc(x.s.name)+'<small>'+esc(x.s.category||'')+' · '+esc(x.s.code||x.s.canonical_code||'')+' · '+num(x.s.base_price)+' ج</small></button>').join(''):'<p class="pnr-meta">مفيش نتايج.</p>';
   res.querySelectorAll('[data-pnr=use]').forEach(n=>n.onclick=()=>apply([g.key],'source_review',n.dataset.sid));}
  inp.oninput=show;show();inp.focus();}
 function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;}

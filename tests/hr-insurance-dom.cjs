@@ -1,6 +1,6 @@
 // DOM test (HR insurance register + payroll prefill): «التأمينات» section for HR managers only, lazy load, list/cards/filters, exact payloads (create with request_id, update with reason,
 // stop with a MANUAL notification deadline), stopped rows only complete the notification details, escaping, missing-migration message, and the payroll form reading the insurance value from the register.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
@@ -29,8 +29,8 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   const root = () => d.querySelector('[data-hr-insurance]'), trs = () => [...root().querySelectorAll('tbody tr')];
   assert.equal(wsCalls, 1); assert.equal(trs().length, 3, 'default filter = all (owner 2026-11-25: stopped rows with a notification deadline stay visible)');
   const txt = root().textContent;
-  for (const s of ['موظف أول', 'EMP-1', 'تأمينات اجتماعية', 'تأمين طبي', '123456', 'MED-9', '200', '300']) assert(txt.includes(s), 'shows ' + s);
-  const cards = [...root().querySelectorAll('[data-insurance-cards] .wp-card b')].map(x => x.textContent); assert.deepEqual(cards, ['2', '250', '300', '550'], 'cards: count, employee, center, total per month');
+  for (const s of ['موظف أول', 'EMP-1', 'تأمينات اجتماعية', 'تأمين طبي', '123456', 'MED-9', '200.00', '300.00']) assert(txt.includes(s), 'shows ' + s);
+  const cards = [...root().querySelectorAll('[data-insurance-cards] .wp-card b')].map(x => x.textContent); assert.deepEqual(cards, ['2', '250.00', '300.00', '550.00'], 'cards: count, employee, center, total per month');
   const st = root().querySelector('[name=ins_status]'); st.value = 'active'; st.dispatchEvent(new w.Event('change')); assert.equal(trs().length, 2); st.value = ''; st.dispatchEvent(new w.Event('change')); assert.equal(trs().length, 3);
   assert.equal(w.__xss, undefined); assert(!root().querySelector('img'), 'escaped');
   const stopped = trs().find(r => r.textContent.includes('موقوف'));

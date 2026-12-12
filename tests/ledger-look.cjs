@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبق الكل», mockup docs/ui-references/mockups/finance-ledger.html): «القيود وميزان المراجعة» — a total row that says
 // balanced or shows the difference in red, zero accounts hidden behind a toggle, sides written «مدين/دائن», entries as one compact list
 // (date in words, «قيد #event_no», amount, «تلقائي/يدوي») that opens on its lines with the SAME buttons. Real browser, real CSS, FM, 1280/390.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const trial=[{code:'1111',name:'الخزينة',opening:5000,debit:12400,credit:6550,balance:10850},{code:'2110',name:'مستحقات الأطباء',opening:0,debit:0,credit:2400,balance:-2400},
  {code:'4110',name:'إيراد الكشوفات',opening:0,debit:0,credit:10830,balance:-10830},{code:'5210',name:'أتعاب الأطباء',opening:0,debit:2400,credit:0,balance:2400},{code:'3100',name:'رأس المال',opening:-5000,debit:0,credit:0,balance:-5000},
  {code:'5120',name:'إيجار',opening:0,debit:0,credit:0,balance:0},{code:'5130',name:'كهرباء',opening:0,debit:0,credit:0,balance:0},{code:'5110',name:'مصروفات تشغيل',opening:0,debit:4980,credit:0,balance:4980}];
@@ -19,16 +19,16 @@ const entries=[{id:'e1',event_no:805,business_date:'2026-11-25',description:'ت�
  await run({trial,entries,finance_accounts:[],can_review:true});
  // balance + total row (same Σdebit/Σcredit)
  assert.equal(await page.locator('[data-le-balance]').innerText(),'متوازن ✓');
- assert.deepEqual(await page.locator('.le-trial tfoot td').allInnerTexts().then(a=>a.filter(Boolean)),['الإجمالي','19,780','19,780','متوازن ✓'],'Σdebit = Σcredit');
+ assert.deepEqual(await page.locator('.le-trial tfoot td').allInnerTexts().then(a=>a.filter(Boolean)),['الإجمالي','19,780.00','19,780.00','متوازن ✓'],'Σdebit = Σcredit');
  // sides in words
  const row=n=>page.locator('.le-trial tbody tr',{hasText:n});
- assert((await row('مستحقات الأطباء').innerText()).includes('2,400 دائن'));assert((await row('الخزينة').innerText()).includes('10,850 مدين'));
+ assert((await row('مستحقات الأطباء').innerText()).includes('2,400.00 دائن'));assert((await row('الخزينة').innerText()).includes('10,850.00 مدين'));
  // zero accounts hidden → toggle
  assert.equal(await row('كهرباء').isVisible(),false);const zt=page.locator('.le-zero');assert.equal((await zt.innerText()).trim(),'إظهار الحسابات الصفرية (2)');
  await zt.click();assert(await row('كهرباء').isVisible());await zt.click();assert.equal(await row('كهرباء').isVisible(),false);
  // entries list
  const e1=page.locator('.le-entry').nth(0),e2=page.locator('.le-entry').nth(1),e3=page.locator('.le-entry').nth(2);
- assert((await e1.locator('summary').innerText()).includes('25 نوفمبر 2026'));assert.equal(await e1.locator('.le-no').innerText(),'قيد #805');assert.equal(await e1.locator('.le-amt').innerText(),'300');
+ assert((await e1.locator('summary').innerText()).includes('25 نوفمبر 2026'));assert.equal(await e1.locator('.le-no').innerText(),'قيد #805');assert.equal(await e1.locator('.le-amt').innerText(),'300.00');
  assert.equal(await e1.locator('.le-tag').innerText(),'تلقائي');assert.equal(await e2.locator('.le-tag').innerText(),'يدوي');assert.equal(await e3.locator('.le-tag').innerText(),'يدوي');assert.equal(await e3.locator('.le-no').innerText(),'');
  assert.equal(await e1.locator('td').first().isVisible(),false,'lines folded');await e1.locator('summary').click();assert(await e1.locator('td',{hasText:'1111 — الخزينة'}).isVisible());
  if(process.env.LE_QA)await page.screenshot({path:process.env.LE_QA+'/le-'+width+'.png',fullPage:true});
@@ -41,7 +41,7 @@ const entries=[{id:'e1',event_no:805,business_date:'2026-11-25',description:'ت�
  const sw=await page.evaluate(()=>document.scrollingElement.scrollWidth);assert(sw<=width,'no sideways scroll '+sw);
  // unbalanced → red difference
  await run({trial:trial.concat([{code:'9',name:'فرق',opening:0,debit:50,credit:0,balance:50}]),entries:[],can_review:true});
- assert.equal(await page.locator('[data-le-balance]').innerText(),'فيه فرق 50 — راجع القيود');assert(await page.locator('.le-trial tfoot tr.is-bad').count());assert.equal(await page.locator('.le-empty').innerText(),'مفيش قيود في الفترة دي.');
+ assert.equal(await page.locator('[data-le-balance]').innerText(),'فيه فرق 50.00 — راجع القيود');assert(await page.locator('.le-trial tfoot tr.is-bad').count());assert.equal(await page.locator('.le-empty').innerText(),'مفيش قيود في الفترة دي.');
  if(process.env.LE_QA)await page.screenshot({path:process.env.LE_QA+'/le-bad-'+width+'.png'});
  assert.deepEqual(errors,[]);await page.close();}
  console.log('PASS ledger look 1280/390: balanced/difference total row, zero accounts behind a toggle, sides in words, compact entries (date in words, «قيد #N», amount, تلقائي/يدوي) that open on their lines, same origin/correction buttons, no sideways scroll.');

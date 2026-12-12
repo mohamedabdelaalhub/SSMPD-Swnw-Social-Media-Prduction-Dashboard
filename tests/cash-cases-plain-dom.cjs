@@ -2,7 +2,7 @@
 // finance-cash.js + finance-controls.js in LIVE mode (mocked server) as a real accountant (maker) and a finance reviewer:
 // short rows, one-word state, step-named button + next-step line, details open on tap / Enter and close with ✕ / Escape,
 // state filter with counts, type-to-search (Arabic-normalised), the same modals and RPCs as before; the shift cashier gets no button.
-const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const cases=[
  {id:'A',shift_id:'S24',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:2280,status:'responsibility',review_note:'الزيادة 1,190 فلوس اتسلمت قبل تسجيل إيصالاتها',responsibility:'process_error',responsibility_note:'ملاحظة المسؤولية',updated_at:'2026-11-27T10:00:00Z'},
  {id:'B',shift_id:'S22',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:1090,status:'recorded',updated_at:'2026-11-22T15:10:00Z'},
@@ -24,7 +24,7 @@ const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
  assert.doesNotMatch(root.textContent,/استكمال المسار/,'old label gone');
  assert.equal(card('A').querySelector('[data-cs-state]').textContent,'مستني قرار');assert.equal(card('C').querySelector('[data-cs-state]').textContent,'اتقرر');
  assert.equal(card('D').querySelector('[data-cs-state]').textContent,'اتقفل');assert.equal(card('E').querySelector('[data-cs-state]').textContent,'مستني موافقة');
- assert.match(card('A').querySelector('.cs-day').textContent,/24 نوفمبر/,'day from the shift');assert.match(card('A').textContent,/\+2,280\s*زيادة/);assert.match(card('C').textContent,/-100\s*ناقص/);
+ assert.match(card('A').querySelector('.cs-day').textContent,/24 نوفمبر/,'day from the shift');assert.match(card('A').textContent,/\+2,280\.00\s*زيادة/);assert.match(card('C').textContent,/-100\.00\s*ناقص/);
  assert.equal(act('A').querySelector('button').textContent,'سجّل القرار');assert.match(act('A').textContent,/الخطوة الجاية: قرار الإدارة/);
  assert.equal(act('B').querySelector('button').textContent,'سجّل المراجعة');assert.match(act('B').textContent,/الخطوة الجاية: مراجعة المستندات/);
  assert.equal(act('E').querySelector('button').textContent,'راجع التسوية');assert.equal(act('D').querySelector('button'),null,'closed: no button');

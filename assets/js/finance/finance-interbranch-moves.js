@@ -11,7 +11,7 @@
   'use strict';
   var last = null, CASH = ['1111', '1119', '1180'];
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(v){return window.SSMPDMoney.format(v);}
+  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function stamp(v) { var t = new Date(v); return isNaN(t) ? '' : t.toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function rpc(name, args) { var c = w.SSMPDDb && w.SSMPDDb.client; if (!c) return Promise.reject(Error('تعذر الاتصال')); return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (!r || r.error) throw (r && r.error) || Error('تعذر التحميل'); return r.data; }); }
@@ -78,7 +78,7 @@
         (canRequest ? '<div class="fc-actions"><button type="button" class="btn ghost sm" data-ib-new>طلب حركة بين الفروع</button></div>' : '') +
         (list.length ? '<div class="fc-ho-list" data-ib-list>' + list.map(function (m) {
           var st = ST[m.status] || [m.status, ''], can = !!data.can_review && m.status === 'pending' && m.requested_by !== data.me && mine.indexOf(m.from_branch) >= 0 && mine.indexOf(m.to_branch) >= 0;
-          return '<div class="fc-ho" data-ib-move="' + esc(m.id) + '"><span class="fc-ho-d">' + esc(stamp(m.requested_at)) + '</span><div class="fc-ho-w"><b>' + esc(names[m.from_branch] || 'فرع') + ' ← ' + esc(names[m.to_branch] || 'فرع') + '</b><small>' + esc(m.reason) + ' · ' + esc(m.from_account) + ' ← ' + esc(m.to_account) + '</small>' + (m.review_note ? '<small>«' + esc(m.review_note) + '»</small>' : '') + '</div><span class="fc-ho-m">' + money(m.amount) + ' ج.م</span><span></span><span class="fc-ho-s"><span class="fc-ho-st is-' + st[1] + '">' + esc(st[0]) + '</span>' + (can ? '<button type="button" class="btn ghost sm" data-ib-review="' + esc(m.id) + '">راجع</button>' : '') + '</span></div>';
+          return '<div class="fc-ho" data-ib-move="' + esc(m.id) + '"><span class="fc-ho-d">' + esc(stamp(m.requested_at)) + '</span><div class="fc-ho-w"><b>' + esc(names[m.from_branch] || 'فرع') + ' ← ' + esc(names[m.to_branch] || 'فرع') + '</b><small>' + esc(m.reason) + ' · ' + esc(m.from_account) + ' ← ' + esc(m.to_account) + '</small>' + (m.review_note ? '<small>«' + esc(m.review_note) + '»</small>' : '') + '</div><span class="fc-ho-m">' + money(m.amount) + ' ج</span><span></span><span class="fc-ho-s"><span class="fc-ho-st is-' + st[1] + '">' + esc(st[0]) + '</span>' + (can ? '<button type="button" class="btn ghost sm" data-ib-review="' + esc(m.id) + '">راجع</button>' : '') + '</span></div>';
         }).join('') + '</div>' : '<p class="fc-empty">مفيش حركات بين الفروع لسه.</p>');
       var nb = slot.querySelector('[data-ib-new]'); if (nb) nb.onclick = function () { openRequest(ctx, data); };
       Array.prototype.forEach.call(slot.querySelectorAll('[data-ib-review]'), function (b) { b.onclick = function () { var m = list.filter(function (x) { return x.id === b.getAttribute('data-ib-review'); })[0]; if (m) openReview(m, names); }; });

@@ -2,7 +2,7 @@
 // accountant «مراجعة الفترة» from «حسابات آخر الشهر» (preview, 1 / 2 months, agreed amount → deduction to the company 4122) and from
 // «مستحقات الموردين»; FM sees the «حساب تاني من الشجرة» choices and agrees by %; GM approves / rejects (with a reason) another
 // person's audit; nobody sees approve on their own; the platform settle request; ✕ closes every new window (rule 10).
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],tick=()=>new Promise(r=>setTimeout(r,5));let role='acc';
  const fin=()=>['acc','fm','gm'].includes(role),reqr=()=>['acc','fm'].includes(role),mgr=()=>['fm','gm'].includes(role);
@@ -38,7 +38,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  assert.ok(m.querySelector('[data-mea-destwrap]').hidden,'no destination before the agreed figure');
  assert.ok(!m.querySelector('[name=dest]'),'no destination choice — always the company');
  set(m,{span:'2'});for(let i=0;i<3;i++)await tick();assert.deepEqual(last('audit_preview')[2],{party:'vezeeta',from:'2029-12-01',to:'2030-01-01'},'2 months = this + previous');
- assert.equal(m.querySelector('[data-mea-ours]').textContent,'300');set(m,{span:'1'});for(let i=0;i<3;i++)await tick();
+ assert.equal(m.querySelector('[data-mea-ours]').textContent,'300.00');set(m,{span:'1'});for(let i=0;i<3;i++)await tick();
  set(m,{theirs:'300',theirs_ref:'فاتورة فيزيتا 1125',agreed_mode:'amount',agreed_value:'180',reason:'كشفين اتلغوا'});
  assert.equal(m.querySelector('[data-mea-destwrap]').hidden,false,'deduction → company note shown');assert.match(m.querySelector('[data-mea-destwrap]').textContent,/حساب الشركة.*4122/);assert.match(m.querySelector('[data-mea-sum]').textContent,/خصم المراجعة 32.50/);
  await submit();assert.ok(!modalEl(),'closed after send');
@@ -61,7 +61,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  assert.deepEqual(last('audit_review')[2],{id:'a2',ok:false,note:'النسبة غلط'});assert.equal(audits[1].status,'rejected');
  // ---- «مستحقات الموردين»: platforms next to the suppliers
  role='acc';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('suppliers',{},{});for(let i=0;i<4;i++)await tick();
- const sup=d.querySelector('[data-platform-payables]');assert.ok(d.querySelector('[data-prior]'),'suppliers screen kept');assert.match(sup.textContent,/منصة حجز/);assert.match(sup.textContent,/−32.50/);assert.match(sup.textContent,/110/);
+ const sup=d.querySelector('[data-platform-payables]');assert.ok(d.querySelector('[data-prior]'),'suppliers screen kept');assert.match(sup.textContent,/منصة حجز/);assert.match(sup.textContent,/−32.50/);assert.match(sup.textContent,/110.00/);
  sup.querySelector('[data-mea-paudit="kafaret"]').click();for(let i=0;i<5;i++)await tick();m=modalEl();assert.ok(m,'audit from suppliers');assert.equal(last('audit_preview')[2].party,'kafaret');
  m.querySelector('[data-mea-cancel]').click();assert.ok(!modalEl());
  role='gm';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('suppliers',{},{});for(let i=0;i<4;i++)await tick();assert.ok(!d.querySelector('[data-mea-paudit]'),'GM: no audit request');

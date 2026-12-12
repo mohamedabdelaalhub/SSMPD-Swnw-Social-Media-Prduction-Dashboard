@@ -6,7 +6,7 @@
 //  3) «مستلزمات الزيارة» → «إضافة المستلزم» → duplicate + included warnings → «متأكد، ضيفه» → add with both confirmations.
 //  4) «تفاصيل الزيارة» → «إنهاء الزيارة» goes through the same guard (visit_close with missing_ack).
 //  5) execute form «بدون مستلزمات (سبب)» clears the lines and makes the reason required.
-const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),i=src.indexOf('function modal(title,body,save,onSaved,opts)'),j=src.indexOf('return root;}',i)+'return root;}'.length;
  w.eval('var host=null;function load(){} function friendly(e){return e;} function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});}'+src.slice(i,j)+';window.__modal=modal;');return w.__modal;}
@@ -45,11 +45,11 @@ const submit=async(w)=>{const f=w.document.querySelector('.rx-modal form');f.req
  const M=()=>w.document.querySelector('.rx-modal');
  // 1) «إنهاء الزيارة» with the cream missing
  btn('4','visit_complete').click();await wait(40);
- assert.match(M().textContent,/فيه مستلزم ناقص على الزيارة[\s\S]*كريم مهدئ بعد الليزر[\s\S]*85/);
+ assert.match(M().textContent,/فيه مستلزم ناقص على الزيارة[\s\S]*كريم مهدئ بعد الليزر[\s\S]*85\.00/);
  assert.equal(M().querySelector('[type="submit"]').textContent,'كمّل الإنهاء');assert.equal(M().querySelector('[data-rx-cancel]').textContent,'رجوع وسجّل المستلزم');
  M().querySelector('[data-rx-cancel]').click();await wait(40);assert.equal(M(),null);assert(!calls.some(c=>c[0]==='clinic_reception_journey_command'),'«رجوع» sends nothing');
  btn('4','visit_complete').click();await wait(40);await submit(w);
- assert.match(M().textContent,/متأكد عايز تنهي؟[\s\S]*تم التنبيه على منى — استقبال إن فيه مستلزم ناقص كريم مهدئ بعد الليزر قيمته 85 ج.م واختار الإنهاء رغم ذلك/);
+ assert.match(M().textContent,/متأكد عايز تنهي؟[\s\S]*تم التنبيه على منى — استقبال إن فيه مستلزم ناقص كريم مهدئ بعد الليزر قيمته 85\.00 ج واختار الإنهاء رغم ذلك/);
  await submit(w);await wait(40);
  const jc=calls.filter(c=>c[0]==='clinic_reception_journey_command');assert.equal(jc.length,1);assert.equal(jc[0][1].p_action,'visit_complete');assert.equal(jc[0][1].p_payload.missing_ack,true);assert.equal(jc[0][1].p_payload.appointment_id,'4');
  // nothing missing → the usual confirmation (no missing_ack)

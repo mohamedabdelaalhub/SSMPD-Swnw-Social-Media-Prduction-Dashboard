@@ -7,7 +7,7 @@
 (function(){'use strict';
 var LAB=/تحاليل|تحليل|معمل|مختبر|lab/i;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
-function money(v){var n=Number(v);return isFinite(n)?window.SSMPDMoney.format(n,{unit:'ج.م'}):'—';}
+function money(v){var n=Number(v);return isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:2})+' ج':'—';}
 function norm(s){var S=window.SSMPDSelectSearch;if(S&&S.norm)return S.norm(String(s||''));return String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'').replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));});}
 function isLab(s){return LAB.test(String(s&&s.department||''));}
 function usable(list){return (list||[]).filter(function(s){return s&&s.id&&!s._sl&&!s.placeholder&&s.active!==false;});}
@@ -25,7 +25,7 @@ function open(opts){
    '<label class="mp-f">ابحث بالاسم أو الكود (عربي أو إنجليزي)<input type="search" data-mp-search autocomplete="off" placeholder="مثلاً: سكر، CBC، 1203"></label>'+
    (hasLab?'<div class="mp-filters" role="group" aria-label="القسم"><button type="button" class="mp-pill" data-mp-dept="lab" aria-pressed="true">التحاليل</button><button type="button" class="mp-pill" data-mp-dept="all" aria-pressed="false">كل الخدمات</button></div>':'')+
    '<p class="mp-count" data-mp-count role="status"></p><div class="mp-list" data-mp-list role="group" aria-label="الخدمات"></div></div>'+
-  '<aside class="mp-side"><div class="mp-basket" aria-live="polite"><div class="mp-bh">🧺 المختار <span data-mp-n>0</span><b data-mp-total dir="ltr">0 ج.م</b></div><div class="mp-chips" data-mp-chips></div><p class="mp-empty" data-mp-empty>علّم على الخدمات من القايمة — تقدر تختار كذا واحدة مرة واحدة.</p></div>'+
+  '<aside class="mp-side"><div class="mp-basket" aria-live="polite"><div class="mp-bh">🧺 المختار <span data-mp-n>0</span><b data-mp-total dir="ltr">0 ج</b></div><div class="mp-chips" data-mp-chips></div><p class="mp-empty" data-mp-empty>علّم على الخدمات من القايمة — تقدر تختار كذا واحدة مرة واحدة.</p></div>'+
    (provs?'<label class="mp-f">الطبيب / الجهة المنفذة (لكل المختار)<select data-mp-provider data-ss-off><option value="">اختر</option>'+provs.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+(p.department?' — '+esc(p.department):'')+'</option>';}).join('')+'</select></label>':'')+
    (opts.providerNote?'<p class="mp-note">'+esc(opts.providerNote)+'</p>':'')+
    '<ol class="mp-results" data-mp-results hidden></ol></aside></div>'+

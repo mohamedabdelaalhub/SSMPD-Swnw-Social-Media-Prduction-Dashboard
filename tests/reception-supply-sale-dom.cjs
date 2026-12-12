@@ -8,7 +8,7 @@
 //  3) «مبيعات المستلزمات وإرجاع» → list → «إرجاع» → «رجوع» → «إرجاع» → reason required → «رجّع وخصم من الفاتورة» → return; a paid
 //     invoice shows no «إرجاع»; «إغلاق»;
 //  4) not on an expected card; not for nursing; refused on the trial workspace.
-const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8'),i=src.indexOf('function modal(title,body,save,onSaved,opts)'),j=src.indexOf('return root;}',i)+'return root;}'.length;
  w.eval('var host=null;function load(){} function friendly(e){return e;} function esc(v){return String(v==null?"":v).replace(/[&<>"\']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c];});}'+src.slice(i,j)+';window.__modal=modal;');return w.__modal;}
@@ -66,10 +66,10 @@ assert.equal(JSON.parse(fs.readFileSync('assets/index/reception-supply-sale.js.j
  assert.equal(MQ('[data-ss-line="0"] [data-ss-item] option[value="k"]').disabled,true,'an item with no stock in the store cannot be picked');
  const pick=(i,id,n)=>{const tr=MQ('[data-ss-line="'+i+'"]'),s=tr.querySelector('[data-ss-item]');s.value=id;s.dispatchEvent(new w.Event('change',{bubbles:true}));const qn=MQ('[data-ss-line="'+i+'"] [data-ss-qty]');qn.value=n;qn.dispatchEvent(new w.Event('input',{bubbles:true}));};
  pick(0,'g','2');MQ('[data-ss-add]').click();await wait();pick(1,'s','3');
- assert.match(MQ('[data-ss-total]').textContent,/35/);
+ assert.match(MQ('[data-ss-total]').textContent,/35\.00/);
  MQ('[data-ss-add]').click();await wait();assert.equal(M().querySelectorAll('[data-ss-line]').length,3);
  MQ('[data-ss-drop="2"]').click();await wait();assert.equal(M().querySelectorAll('[data-ss-line]').length,2,'«شيل» removes the row');
- assert.match(MQ('[data-ss-line="0"]').textContent,/10[\s\S]*20[\s\S]*340/);
+ assert.match(MQ('[data-ss-line="0"]').textContent,/10\.00[\s\S]*20\.00[\s\S]*340/);
  await submit();assert.equal(sale().filter(c=>c[1].p_action==='sell').length,0,'nothing sold before «المريض وافق على السعر»');
  MQ('[data-ss-note]').value='طلبتها بعد الكشف';MQ('[data-ss-ok]').checked=true;await submit();
  const sell=await until(()=>sale().find(c=>c[1].p_action==='sell'),'sell');
@@ -77,7 +77,7 @@ assert.equal(JSON.parse(fs.readFileSync('assets/index/reception-supply-sale.js.j
  assert.deepEqual({patient_id:pl.patient_id,location_id:pl.location_id,patient_confirmed:pl.patient_confirmed,appointment_id:pl.appointment_id,note:pl.note,lines:pl.lines},
   {patient_id:'rp1',location_id:'L1',patient_confirmed:true,appointment_id:null,note:'طلبتها بعد الكشف',lines:[{item_id:'g',quantity:'2',sale_price:'10'},{item_id:'s',quantity:'3',sale_price:'5'}]});
  await until(()=>M()&&MQ('[data-ss-result]'),'result');
- assert.match(MQ('[data-ss-result]').textContent,/فاتورة مستلزمات رقم 1009 على ملف سارة تجريبية بـ 35 ج.م/);
+ assert.match(MQ('[data-ss-result]').textContent,/فاتورة مستلزمات رقم 1009 على ملف سارة تجريبية بـ 35\.00 ج/);
  assert.equal(MQ('[type="submit"]').textContent,'حصّل دلوقتي');
  await submit();await until(()=>acts.length,'collect');
  assert.equal(loads,1,'reload first so the new invoice is in the data');
@@ -107,7 +107,7 @@ assert.equal(JSON.parse(fs.readFileSync('assets/index/reception-supply-sale.js.j
  MQ('[data-ss-ret-reason]').value='المريضة رجّعتها';MQ('[data-ss-ret-go]').click();
  const ret=await until(()=>sale().find(c=>c[1].p_action==='return'),'return');
  assert.deepEqual({line_id:ret[1].p_payload.line_id,quantity:ret[1].p_payload.quantity,reason:ret[1].p_payload.reason},{line_id:'LN1',quantity:'1',reason:'المريضة رجّعتها'});assert(ret[1].p_payload.token);
- await until(()=>/اترجع — الفاتورة بقت 25/.test(MQ('[data-rx-status]').textContent),'return done');
+ await until(()=>/اترجع — الفاتورة بقت 25\.00/.test(MQ('[data-rx-status]').textContent),'return done');
  assert.equal(MQ('[data-rx-cancel]').textContent,'إغلاق');MQ('[data-rx-cancel]').click();await wait();assert.equal(M(),null,'«إغلاق» closes');
  const ml=w.SSMPDSupplySale.sales(ctx,{});await until(()=>MQ('[data-ss-sale]'),'today list');MQ('.modal-close').click();await wait();assert.equal(M(),null,'✕ closes the list');
  assert.deepEqual(sale().filter(c=>c[1].p_action==='list').pop()[1].p_payload,{},'today');

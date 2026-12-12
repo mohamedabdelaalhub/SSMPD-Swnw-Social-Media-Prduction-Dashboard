@@ -1,7 +1,7 @@
 // «طلب مالي» in plain words (owner 2026-11-25, help 276): real Chromium, the real finance-controls chain + finance-business + finance-cash helpers.
 // Advance: employee picked by name (no EMP typing), ready unique reference, «السبب», cash only with my own open shift, payload unchanged,
 // duplicate reference → Arabic message. Payroll: subject follows the chosen contract.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003';
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/finance-cash.css"></head><body><main id="root"></main><script>
 window.calls=[];window.dup=false;window.SSMPDAuth={currentAdmin:{id:'${ME}',role:'accountant'}};window.SSMPDToast={show(){},error(){}};
@@ -31,7 +31,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert.deepEqual(await page.$$eval('.fc-modal select[name=method] option',x=>x.map(o=>o.value)),['','cash','bank']);await page.selectOption('.fc-modal select[name=method]','cash');assert.equal(await page.inputValue('.fc-modal select[name=shift_id]'),'s1');assert.equal(await page.locator('.fc-modal select[name=shift_id]').isHidden(),true,'single shift chosen automatically');
  await page.evaluate(()=>{D.active_shifts=[];});
  // payroll: contract picked by name, subject follows the contract
- await open();await page.selectOption('.fc-modal select[name=kind]','payroll');assert.match(await page.textContent('.fc-modal select[name=contract_id]'),/أحمد فتحي — 4,800/);await page.selectOption('.fc-modal select[name=contract_id]','c2');
+ await open();await page.selectOption('.fc-modal select[name=kind]','payroll');assert.match(await page.textContent('.fc-modal select[name=contract_id]'),/أحمد فتحي — 4,800\.00/);await page.selectOption('.fc-modal select[name=contract_id]','c2');
  assert.equal(await page.inputValue('.fc-modal input[name=subject]'),'EMP-000006');await page.fill('.fc-modal input[name=note]','مرتب نوفمبر');await page.fill('.fc-modal input[name=month]','2026-11');await page.click('.fc-modal [type=submit]');
  await page.waitForTimeout(400);if(process.env.FRQ_DEBUG)console.log(await page.evaluate(()=>JSON.stringify(calls.length)+[...document.querySelectorAll('.fc-modal :invalid')].map(e=>e.name).join(',')+(document.querySelector('.fc-modal [data-fc-status]')||{}).textContent));await page.waitForFunction(()=>calls.length>=3,null,{timeout:5000});const pv=await page.evaluate(()=>calls[calls.length-1][1]);assert.equal(pv.kind,'payroll');assert.equal(pv.subject,'EMP-000006');assert.equal(pv.contract_id,'c2');assert.equal(pv.month,'2026-11-01');assert.match(pv.reference,/^PAY-/);
  await page.evaluate(()=>{calls.length=0;});

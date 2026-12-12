@@ -3,7 +3,7 @@
 // As the reception cashier (live): no raw uuid on screen, rejected handover first with its reason and the recount button,
 // «اتحصّل في ورديتك» from clinic_finance_my_collections (hidden when shift=null or the RPC is missing), every button opens its existing modal,
 // period chips drive the snapshot dates, one empty line for empty sections, no sideways scroll at 1280/390.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
 const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),ME=U(3),SH=U(11),REQ='9f2c7a1e-44b0-4c1d-9e3a-6b8d2f0c5a71';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const snap={me:ME,can_create:true,can_review:false,can_allocate:true,treasury_main:{id:U(90),name:'الخزينة الرئيسية'},registers:[{id:U(20),name:'خزينة الاستقبال 1'}],
@@ -28,7 +28,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(text),'no full uuid anywhere on screen');assert(!/8e230b43|4dccb6be/.test(text),'no shift ids in handovers');
  assert.match(text,/خزينة منار · الوردية مفتوحة من/);
  // collections tile: total, receipts, only methods with receipts
- assert.match(await page.textContent('[data-bcv-collections]'),/1,850 ج.م[\s\S]*5 إيصال/);assert.deepEqual(await page.$$eval('.bcv-methods span b',x=>x.map(e=>e.textContent)),['نقدي','فيزا']);
+ assert.match(await page.textContent('[data-bcv-collections]'),/1,850\.00 ج[\s\S]*5 إيصال/);assert.deepEqual(await page.$$eval('.bcv-methods span b',x=>x.map(e=>e.textContent)),['نقدي','فيزا']);
  // «محتاج منك»: rejected handover with reason + recount (own shift ended, nothing pending) and the unsent message
  await page.evaluate(async()=>{SNAP.active_shifts[0].ended_at=new Date().toISOString();SNAP.treasury_transfers[1].from_shift=SNAP.active_shifts[0].id;});await page.click('[data-bcv-range="month"]');await page.waitForSelector('[data-bcv-need] [data-fin-action="treasury-recount"]');
  const need=await page.locator('[data-bcv-need]').innerText();assert.match(need,/تسليم ورديتك اترفض[\s\S]*السبب: «التسليم ناقص تحصيل 1200 جنيه»/);assert.match(need,/رسالة لسه ماتبعتتش/);
@@ -40,11 +40,11 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert.equal(await page.locator('.bcv [data-fin-action="booking-open"]').count(),0,'open shift still running: no second open button');
  // handovers: readable kind + drawer, colored status, diff chip only when it exists, reason under rejected
  const rows=await page.$$eval('[data-bcv-handovers] .bcv-it',x=>x.map(e=>e.innerText.replace(/\s+/g,' ')));
- assert.match(rows[0],/آخر وردية — خزينة منار[\s\S]*1,500 ج.م[\s\S]*✓ اتسلّم/);assert.match(rows[1],/السبب: التسليم ناقص[\s\S]*ناقص 20 ج.م[\s\S]*✗ اترفض/);
+ assert.match(rows[0],/آخر وردية — خزينة منار[\s\S]*1,500\.00 ج[\s\S]*✓ اتسلّم/);assert.match(rows[1],/السبب: التسليم ناقص[\s\S]*ناقص 20\.00 ج[\s\S]*✗ اترفض/);
  // bookings: name + words date + short ref with copy (full id copied), message button opens its modal
  assert.match(await page.textContent('[data-bcv-bookings]'),/ياسمين خالد — 28 نوفمبر · 9:40 م[\s\S]*مرجع 9f2c7a1e/);
  // advances: booking advance shows the patient name, manual shows a short ref; «فاضل منه» only when it differs
- const adv=await page.locator('[data-bcv-advances]').innerText();assert.match(adv,/ياسمين خالد/);assert.match(adv,/فاضل منه 100/);assert.doesNotMatch(adv,/فاضل منه 500/);
+ const adv=await page.locator('[data-bcv-advances]').innerText();assert.match(adv,/ياسمين خالد/);assert.match(adv,/فاضل منه 100\.00/);assert.doesNotMatch(adv,/فاضل منه 500/);
  // every action is the existing modal
  for(const [sel,title] of [['[data-fin-action="treasury-end"]',''],['[data-fin-action="treasury-transfer"]','تسليم'],['[data-fin-action="advance-receive"]','مقدم'],['[data-bcv-bookings] [data-fin-action="booking-message"]','رسالة'],['[data-bcv-need] [data-fin-action="booking-preview"]','واتساب'],['[data-bcv-advances] [data-fin-action="advance-allocate"]','المقدم'],['[data-bcv-advances] [data-fin-action="advance-proof"]','']]){
   await page.click(sel);await page.waitForSelector('.fc-modal');if(title)assert.match(await page.textContent('.fc-modal'),new RegExp(title),sel);await page.evaluate(()=>document.querySelectorAll('.fc-modal').forEach(m=>m.remove()));}

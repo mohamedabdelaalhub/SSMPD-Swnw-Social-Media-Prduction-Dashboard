@@ -1,4 +1,4 @@
-const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const services=[
  {id:'s1',code:'C1',name:'كشف أمراض النساء والتوليد',department:'نساء',price:300,minutes:20},
@@ -43,7 +43,7 @@ type('#rx-svc-q','غير جاهزة');assert.equal(qa('#rx-svc-list [aria-disabl
 type('#rx-svc-q','خدمة');assert.equal(opts()[0],'خدمة بلا قسم');
 // keyboard pick: ArrowDown + Enter
 type('#rx-svc-q','حمل');key('ArrowDown');assert.equal(q('#rx-svc-q').getAttribute('aria-activedescendant'),'rx-svc-o0');key('Enter');
-assert.equal(q('[name=service_id]').value,'s2');assert.equal(q('#rx-svc-q').value,'متابعة حمل — 200 ج.م');assert.equal(q('#rx-svc-list').hidden,true);
+assert.equal(q('[name=service_id]').value,'s2');assert.equal(q('#rx-svc-q').value,'متابعة حمل — 200.00 ج.م');assert.equal(q('#rx-svc-list').hidden,true);
 assert.deepEqual(provs(),['د. منى','د. هالة']); // today's behaviour: doctors of the service's department
 // editing the text drops the selection (no stale service)
 type('#rx-svc-q','متابعة حم');assert.equal(q('[name=service_id]').value,'');assert.deepEqual(provs(),[]);assert.equal(q('#rx-svc-q').validity.valid,false);

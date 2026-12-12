@@ -4,7 +4,7 @@
 // count is in plain Arabic (who counted, counted vs book, short by 16,773), what the review does NOT do (no number changes; the difference
 // is already in «فروق الخزينة»), what to do when the count itself was wrong, the result note (required) and «اعتمد المراجعة» →
 // clinic_finance_review_shift. Pressed as the super admin who did NOT count; «رجوع» / ✕ / Esc close without saving.
-const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
 const tick=()=>new Promise(r=>setTimeout(r,5));
 (async()=>{
  const dom=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document,calls=[];
@@ -18,7 +18,7 @@ const tick=()=>new Promise(r=>setTimeout(r,5));
  const box=doc.getElementById('b');let done=0;await w.SSMPDMainCount.mount(box,{onDone:()=>done++});
  const b=box.querySelector('[data-mc-review="d6c847cd"]');assert.ok(b,'«مراجعة» for the owner (not the counter)');assert.equal(b.textContent,'مراجعة');
  b.click();let m=doc.querySelector('[data-mc-rw]');assert.ok(m,'opens a window');assert.equal(m.getAttribute('role'),'dialog');assert.equal(m.parentNode,doc.body,'on top of the page, not inside the box');
- const what=m.querySelector('[data-mc-rw-what]').textContent;assert.match(what,/Dr\. Dina Hosni/);assert.match(what,/2,400/);assert.match(what,/19,173/);assert.match(what,/ناقص 16,773/);
+ const what=m.querySelector('[data-mc-rw-what]').textContent;assert.match(what,/Dr\. Dina Hosni/);assert.match(what,/2,400\.00/);assert.match(what,/19,173\.00/);assert.match(what,/ناقص 16,773\.00/);
  assert.match(m.textContent,/مش بتغيّر أي رقم ولا بتشيل الفرق/);assert.match(m.textContent,/فروق الخزينة/);assert.match(m.textContent,/يعيد «جرد الخزينة الرئيسية»/);
  // ✕ / رجوع / Esc close without saving
  m.querySelector('[data-mc-rw-x]').click();assert.equal(doc.querySelector('[data-mc-rw]'),null,'✕');b.click();doc.querySelector('[data-mc-rw-back]').click();assert.equal(doc.querySelector('[data-mc-rw]'),null,'رجوع');

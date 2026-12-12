@@ -15,7 +15,7 @@
 (function(w,d){'use strict';
 if(w.SSMPDNewBooking)return;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return window.SSMPDMoney.format(n);}
+function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
 function qty(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function uuid(){return w.crypto&&w.crypto.randomUUID?w.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
 function norm(s){return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
@@ -150,15 +150,15 @@ function sale(o){o=o||{};var c=ctxNow();
   (st.ctx.items||[]).forEach(function(it){if(norm(it.name).indexOf(t)<0)return;(st.ctx.locations||[]).forEach(function(l){var n=avail(it,l.id);if(n>0)out.push({it:it,l:l,n:n});});});
   return out.slice(0,30);}
  function hitsHtml(){return results().map(function(r){return '<button type="button" class="nb-r" data-nb-add="'+esc(r.it.id)+'" data-nb-loc="'+esc(r.l.id)+'"><div><b>'+esc(r.it.name)+'</b>'+
-  '<small><span class="nb-store">'+esc(r.l.name)+'</span> · متاح <span class="num">'+qty(r.n)+'</span></small></div><span class="nb-price"><span class="num">'+money(r.it.sale_price)+'</span> ج.م</span>'+
+  '<small><span class="nb-store">'+esc(r.l.name)+'</span> · متاح <span class="num">'+qty(r.n)+'</span></small></div><span class="nb-price"><span class="num">'+money(r.it.sale_price)+'</span> ج</span>'+
   '<span class="nb-add" aria-hidden="true">'+ic('plus')+'</span></button>';}).join('');}
  function linesHtml(){if(!st.lines.length)return '<p class="nb-note" data-nb-empty>ابحث عن الصنف واضغط + للإضافة.</p>';
   return st.lines.map(function(x,i){var it=item(x.item_id)||{},a=avail(it,x.location_id),over=Number(x.quantity)>a;
-   return '<div class="nb-line" data-nb-line="'+i+'"><div><b>'+esc(it.name)+'</b><small>'+esc(store(x.location_id).name||'')+' · <span class="num">'+money(it.sale_price)+'</span> ج.م للواحدة'+
+   return '<div class="nb-line" data-nb-line="'+i+'"><div><b>'+esc(it.name)+'</b><small>'+esc(store(x.location_id).name||'')+' · <span class="num">'+money(it.sale_price)+'</span> ج للواحدة'+
     (over?' · <span class="nb-warn">المتاح <span class="num">'+qty(a)+'</span> بس</span>':'')+'</small></div>'+
     '<span class="nb-qty"><button type="button" data-nb-dec aria-label="قلّل">'+ic('minus')+'</button><input data-nb-n inputmode="decimal" aria-label="كمية الصنف" value="'+esc(x.quantity)+'">'+
     '<button type="button" data-nb-inc aria-label="زوّد">'+ic('plus')+'</button></span>'+
-    '<span class="nb-ltot"><span class="num">'+money(Math.round(Number(x.quantity||0)*Number(it.sale_price||0)*100)/100)+'</span> ج.م</span>'+
+    '<span class="nb-ltot"><span class="num">'+money(Math.round(Number(x.quantity||0)*Number(it.sale_price||0)*100)/100)+'</span> ج</span>'+
     '<button type="button" class="nb-x" data-nb-drop aria-label="شيل الصنف">'+ic('x')+'</button></div>';}).join('');}
  function draw(){
   if(!(st.ctx.locations||[]).length){ov.querySelector('.nb-body').innerHTML='<div class="nb-card"><p class="nb-err" data-nb-nostore>مفيش مخزن بيع متحدد. اطلب من الإدارة تعلّم المخازن اللي «يتباع منها».</p>'+
@@ -172,12 +172,12 @@ function sale(o){o=o||{};var c=ctxNow();
    METHODS.map(function(m){return '<button type="button" class="nb-pay" data-nb-method="'+m[0]+'" aria-pressed="'+(st.method===m[0])+'">'+m[1]+'</button>';}).join('')+'</div>'+
    '<p class="nb-note">الكاش والفيزا على ورديتك المفتوحة. هتراجع المبلغ في شباك التحصيل قبل ما الفلوس تتسجل.</p>'+
    '<label class="nb-check"><input type="checkbox" data-nb-ok'+(st.ok?' checked':'')+'> المشتري وافق على السعر</label>'+
-   '<div class="nb-tot"><span>الإجمالي</span><span data-nb-total><span class="num">'+money(total())+'</span> ج.م</span></div></section>'+
+   '<div class="nb-tot"><span>الإجمالي</span><span data-nb-total><span class="num">'+money(total())+'</span> ج</span></div></section>'+
    '<p class="nb-err" data-nb-err role="alert"></p>'+
-   '<button type="button" class="nb-btn primary big" data-nb-sell>بيع وتحصيل <span class="num" data-nb-sell-n>'+money(total())+'</span> ج.م</button>'+
+   '<button type="button" class="nb-btn primary big" data-nb-sell>بيع وتحصيل <span class="num" data-nb-sell-n>'+money(total())+'</span> ج</button>'+
    '<button type="button" class="nb-btn quiet" data-nb-history>مبيعات المستلزمات وإرجاع</button>';
   wire();}
- function paintTotals(){var t=money(total());var a=ov.querySelector('[data-nb-total]');if(a)a.innerHTML='<span class="num">'+t+'</span> ج.م';var b=ov.querySelector('[data-nb-sell-n]');if(b)b.textContent=t;}
+ function paintTotals(){var t=money(total());var a=ov.querySelector('[data-nb-total]');if(a)a.innerHTML='<span class="num">'+t+'</span> ج';var b=ov.querySelector('[data-nb-sell-n]');if(b)b.textContent=t;}
  function paintLines(){var box=ov.querySelector('[data-nb-lines]');if(box){box.innerHTML=linesHtml();wireLines();}paintTotals();}
  function paintBuyer(){var box=ov.querySelector('[data-nb-buyer-box]');if(box){box.innerHTML=buyerHtml();wireBuyer();}}
  function paintHits(){var box=ov.querySelector('[data-nb-hits]');if(!box)return;box.innerHTML=st.hits.map(function(p){return '<button type="button" class="nb-r" data-nb-who="'+esc(p.id)+'"><span class="nb-av">'+ic('user')+'</span><div><b>'+esc(p.name)+'</b>'+
@@ -253,9 +253,9 @@ function sale(o){o=o||{};var c=ctxNow();
   ov.innerHTML=bar('اتباع','فاتورة مستلزمات لوحدها',null)+'<div class="nb-body"><div class="nb-card nb-done" data-nb-done>'+
    '<span class="nb-big">'+ic('ok')+'</span><h3 style="font-size:18px">'+(st.paid?'اتباع واتحصّل':'اتعملت الفاتورة')+'</h3>'+
    '<p class="nb-note">فاتورة رقم <span class="num">'+esc(s.invoice_no)+'</span> على ملف '+esc(s.patient)+'</p>'+
-   '<div class="nb-rows">'+(s.lines||[]).map(function(x){return '<div><span>'+esc(x.item)+' × <span class="num">'+qty(x.quantity)+'</span>'+(x.location?' · '+esc(x.location):'')+'</span><b><span class="num">'+money(x.amount)+'</span> ج.م</b></div>';}).join('')+
-   '<div><span>الإجمالي</span><b><span class="num">'+money(s.amount)+'</span> ج.م</b></div>'+
-   '<div><span>التحصيل</span><b class="'+(st.paid?'nb-ok':'nb-warn')+'" data-nb-paid>'+(st.paid?'اتحصّلت':'لسه — الباقي <span class="num">'+money(s.due)+'</span> ج.م')+'</b></div></div>'+
+   '<div class="nb-rows">'+(s.lines||[]).map(function(x){return '<div><span>'+esc(x.item)+' × <span class="num">'+qty(x.quantity)+'</span>'+(x.location?' · '+esc(x.location):'')+'</span><b><span class="num">'+money(x.amount)+'</span> ج</b></div>';}).join('')+
+   '<div><span>الإجمالي</span><b><span class="num">'+money(s.amount)+'</span> ج</b></div>'+
+   '<div><span>التحصيل</span><b class="'+(st.paid?'nb-ok':'nb-warn')+'" data-nb-paid>'+(st.paid?'اتحصّلت':'لسه — الباقي <span class="num">'+money(s.due)+'</span> ج')+'</b></div></div>'+
    '<div class="nb-acts">'+(st.paid?(st.payment?'<button type="button" class="nb-btn primary big" data-nb-receipt>اطبع الإيصال</button>':''):'<button type="button" class="nb-btn primary big" data-nb-collect>حصّل دلوقتي</button>')+
    '<button type="button" class="nb-btn outline" data-nb-again>بيع جديد</button></div>'+
    '<p class="nb-note">لو المشتري رجّع حاجة قبل ما يدفع: من «مبيعات المستلزمات وإرجاع». بعد الدفع: طلب مرتجع للحسابات.</p></div></div>';

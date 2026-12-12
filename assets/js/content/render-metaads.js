@@ -10,7 +10,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function fmtNum(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
-  function fmtMoney(n, d) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : window.SSMPDMoney.format(n, { max: d == null ? undefined : d, unit: "ج.م" }); }
+  function fmtMoney(n, d) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d == null ? 2 : d }) + " ج.م"; }
   function fmtPct(n) { return n == null || isNaN(n) ? "—" : (Number(n) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%"; }
   function fmtDate(d) { if (!d) return "—"; try { return new Date(d).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return d; } }
   function arDate(iso) { try { return new Date(iso + "T00:00:00").toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } }
@@ -167,7 +167,7 @@
     return '<div class="mxc-two">' +
       '<section class="mxc-card mxc-list" aria-label="أفضل 3" id="ma-best"><div class="mxc-lc-h"><span class="mxc-halo green">' + SVG.trophy + '</span><div><h3>أفضل 3</h3><p>أقل تكلفة لكل ليد</p></div></div>' +
       (l.best.length ? l.best.map(function (i, k) { return rankRow(i, k + 1); }).join("") : none) + "</section>" +
-      '<section class="mxc-card mxc-list" aria-label="محتاج انتباه" id="ma-worst"><div class="mxc-lc-h"><span class="mxc-halo orange">' + SVG.warn + '</span><div><h3>محتاج انتباه</h3><p>أعلى تكلفة ليد، أو صرف أكتر من ' + fmtNum(ATTENTION_SPEND) + " ج.م ومجابش ليدز</p></div></div>" +
+      '<section class="mxc-card mxc-list" aria-label="محتاج انتباه" id="ma-worst"><div class="mxc-lc-h"><span class="mxc-halo orange">' + SVG.warn + '</span><div><h3>محتاج انتباه</h3><p>أعلى تكلفة ليد، أو صرف أكتر من ' + fmtNum(ATTENTION_SPEND) + " ج ومجابش ليدز</p></div></div>" +
       (l.attention.length ? l.attention.map(function (i, k) { return rankRow(i, k + 1); }).join("") : none) + "</section></div>" +
       '<button type="button" class="mxc-card mxc-open-all" data-ma-all><span class="mxc-halo">' + SVG.list + '</span><span class="grow"><b>كل الإعلانات (' + fmtNum(idx.length) + ')</b><p>دوّر بالاسم، رتّب، وافتح أي إعلان تشوف كل أرقامه</p></span><span class="mxc-btn soft">افتح ' + SVG.open + "</span></button>";
   }

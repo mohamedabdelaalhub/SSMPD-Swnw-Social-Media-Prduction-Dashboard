@@ -7,7 +7,7 @@
 //    with who asked, the register and the expected cash; shown → clinic_reception_handover_ask_open once + bell refresh; «سلّم الوردية»
 //    → the existing «تسليم» choice; the card goes once the shift is handed over;
 //  - the bell: openAsk(id) → a window with ✕ (Esc / «بعدين» close it), «سلّم الوردية»; a closed shift says so; app.js routes 'ho_ask'.
-const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-shift-guard.js','utf8');
 const tick=(n=20)=>new Promise(r=>setTimeout(r,n));
 const ID='11111111-2222-4333-8444-555555555555';
@@ -65,7 +65,7 @@ const ago=m=>new Date(Date.now()-m*60000).toISOString();
  const cards=[...e.d.querySelectorAll('[data-rsg-ask-card]')];assert.equal(cards.length,2,'reception screen + live today board, not the trial copy');
  assert.equal(cards[0].previousElementSibling.className,'rx-header');
  assert.equal(cards[0].querySelector('h4').textContent,'مطلوب منك تسلّم ورديتك');
- assert.match(cards[0].textContent,/مدير تجريبي طلب تسليم وردية «خزينة الاستقبال 1» الساعة \d\d:\d\d [صم]\. المتوقع في الدرج 1,250\.50 ج\.م\./);
+ assert.match(cards[0].textContent,/مدير تجريبي طلب تسليم وردية «خزينة الاستقبال 1» الساعة \d\d:\d\d [صم]\. المتوقع في الدرج 1,250\.5 ج\./);
  assert.match(cards[0].textContent,/الطلب نفسه مش بيوقف شغلك/);assert(!/[٠-٩]/.test(cards[0].textContent));
  await tick(40);
  assert.equal(e.calls.filter(c=>c[0]==='clinic_reception_handover_ask_open').length,1,'marked seen once');
@@ -79,7 +79,7 @@ const ago=m=>new Date(Date.now()-m*60000).toISOString();
  assert(!e.d.querySelector('[data-rsg-ask-card]'),'card gone once the shift is handed over');
  // the bell notice → the window (✕ / Esc / «بعدين»)
  await e.w.SSMPDShiftGuard.openAsk(ID);let mo=e.d.querySelector('[data-rsg-ask-modal]');assert(mo);
- assert(mo.querySelector('[data-rsg-mx]'),'✕');assert.match(mo.textContent,/مطلوب منك تسلّم ورديتك/);assert.match(mo.textContent,/1,250\.50 ج\.م/);
+ assert(mo.querySelector('[data-rsg-mx]'),'✕');assert.match(mo.textContent,/مطلوب منك تسلّم ورديتك/);assert.match(mo.textContent,/1,250\.5 ج/);
  mo.querySelector('[data-rsg-mgo]').click();assert(!e.d.querySelector('[data-rsg-ask-modal]'));assert.equal(e.opened.pop(),'choice');
  await e.w.SSMPDShiftGuard.openAsk(ID);e.d.dispatchEvent(new e.w.KeyboardEvent('keydown',{key:'Escape'}));assert(!e.d.querySelector('[data-rsg-ask-modal]'),'Esc closes');
  await e.w.SSMPDShiftGuard.openAsk(ID);e.d.querySelector('[data-rsg-mx]').click();assert(!e.d.querySelector('[data-rsg-ask-modal]'),'✕ closes');
