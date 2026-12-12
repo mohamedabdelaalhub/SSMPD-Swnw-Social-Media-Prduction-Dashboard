@@ -113,7 +113,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       await page.locator('[data-ma-tab="specialty"]').click();
       const sp = page.locator('[data-ma-pane="specialty"] .mxc-sp');
       assert.match(await sp.innerText(), /رسايل · 3 إعلان/, 'objective in Arabic');
-      await sp.locator('summary').click(); assert.match(await sp.innerText(), /تكلفة الألف ظهور \(CPM\)\s*40 ج/);
+      await sp.locator('summary').click(); assert.match(await sp.innerText(), /تكلفة الألف ظهور \(CPM\)\s*40 ج.م/);
       // ───── «أداء الكرييتف» (tabs v2) ─────
       await page.locator('[data-ma-tab="creative"]').click();
       const crPane = page.locator('[data-ma-pane="creative"]');
@@ -254,7 +254,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       await page.locator('[data-ma-kpis-more]').click(); assert(await page.locator('#ma-kpis-more').isHidden(), '«أقل» closes');
       // «أفضل 3» = lowest cost per lead; «محتاج انتباه» = no leads above 500 ج first, then highest cost per lead.
       assert.deepEqual(await names(page.locator('#ma-best')), ['إعلان 23', 'إعلان 20', 'إعلان 19']);
-      assert.deepEqual(await names(page.locator('#ma-worst')), ['إعلان 21', 'إعلان 1', 'إعلان 2'], '500 ج rule: «إعلان 21» spent 2,000 with no leads; «إعلان 22» spent 300 so it is not listed');
+      assert.deepEqual(await names(page.locator('#ma-worst')), ['إعلان 21', 'إعلان 1', 'إعلان 2'], '500 ج.م rule: «إعلان 21» spent 2,000 with no leads; «إعلان 22» spent 300 so it is not listed');
       assert.match(await page.locator('#ma-worst .mxc-row').first().innerText(), /مفيش ليدز/);
       await shot('main');
       // «أفضل 3» row → details → ✕.
@@ -341,7 +341,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
         'الإنفاق', 'تكلفة المحادثة', 'تكلفة الليد (CPL)', 'تكلفة النقرة (CPC)', 'تكلفة الألف ظهور (CPM)', 'الوصول', 'الظهور', 'النقرات', 'نسبة النقر (CTR)', 'محادثات', 'ليدز (Leads)', 'المحتوى المرتبط']);
       assert.deepEqual(await panel.locator('.mxc-grp h4').allInnerTexts(), ['الإعلان', 'الصرف والتكلفة', 'الوصول والنتائج', 'المحتوى المرتبط']);
       const txt = await panel.innerText();
-      assert.match(txt, /9,000 ج/); assert.match(txt, /الهدف\s*رسايل/); assert.match(txt, /شغال/); assert.match(txt, /1.77%/); assert.match(txt, /2.86 ج/);
+      assert.match(txt, /9,000 ج.م/); assert.match(txt, /الهدف\s*رسايل/); assert.match(txt, /شغال/); assert.match(txt, /1.77%/); assert.match(txt, /2.86 ج.م/);
       assert(!/ACTIVE|OUTCOME_/.test(txt), 'no raw Meta values');
       await noOverflow(page, tag + ' details');
       await shot('detail');

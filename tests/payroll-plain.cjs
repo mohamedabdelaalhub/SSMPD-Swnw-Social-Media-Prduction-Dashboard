@@ -18,7 +18,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  assert.deepEqual(await vis(),['منى سعيد','أحمد فتحي','هبة محمود'],'names from #867 / employment request; zero rows hidden unless pending');
  assert.match(await page.locator('[data-pr-more]').innerText(),/2 موظفين تانيين ملهمش/);
  await page.click('[data-pr-all]');assert.equal((await vis()).length,5);assert.equal(await page.locator('[data-pr-all]').innerText(),'اخفي اللي رصيدهم صفر');await page.click('[data-pr-all]');assert.equal((await vis()).length,3);
- const k=await page.locator('.fc-pr-kpis').innerText();assert.match(k,/10,000\.00[\s\S]*لـ 2 موظفين/);assert.match(k,/1,000\.00[\s\S]*على موظف واحد/);assert.match(k,/موظفين ليهم رصيد\s*3/);
+ const k=await page.locator('.fc-pr-kpis').innerText();assert.match(k,/10,000[\s\S]*لـ 2 موظفين/);assert.match(k,/1,000[\s\S]*على موظف واحد/);assert.match(k,/موظفين ليهم رصيد\s*3/);
  assert.match(await page.locator('[data-pr-need]').innerText(),/محتاج منك \(1\)[\s\S]*هبة محمود[\s\S]*سلفة طارئة/);
  assert.match(await page.locator('#root').innerText(),/الأرصدة لحد النهارده/);assert(!/معرف الموظف/.test(await page.locator('#root').innerText()));
  // buttons: the same actions

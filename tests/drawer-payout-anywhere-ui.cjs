@@ -30,7 +30,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  // 1) the tile opens the request window by itself
  await page.click('[data-rd="payout"]');await page.waitForSelector('.rdr-modal');
  assert.ok((await page.evaluate(()=>calls)).some(c=>c.startsWith('drawer:status')),'status RPC');
- assert.match(await page.textContent('.rdr-modal'),/نوع الصرف/);assert.match(await page.textContent('.rdr-modal'),/500\.00/);
+ assert.match(await page.textContent('.rdr-modal'),/نوع الصرف/);assert.match(await page.textContent('.rdr-modal'),/500/);
  // ✕ closes (rule 10)
  assert.ok(await page.locator('.rdr-modal .modal-close').isVisible(),'✕ visible');await page.click('.rdr-modal .modal-close');assert.equal(await page.locator('.rdr-modal').count(),0,'✕ closes');
  // 2) a filled request is sent

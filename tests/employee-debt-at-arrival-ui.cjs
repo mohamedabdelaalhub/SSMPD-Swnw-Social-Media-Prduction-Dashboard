@@ -61,7 +61,7 @@ const CSS=[...fs.readFileSync(path.join(ROOT,'index.html'),'utf8').matchAll(/<li
  assert.equal(await page.textContent('#rx-title'),'على حساب الموظف — يتخصم من المرتب');
  assert.match(await page.textContent('[name=emd_person]'),/EMP-000007/,'the employee, by code');
  assert.equal(await page.inputValue('[name=emd_person]'),EMP,'the discount\'s employee preselected');
- assert.match(await page.textContent('[data-emd-plan]'),/60\.00/,'the amount: 60');
+ assert.match(await page.textContent('[data-emd-plan]'),/60/,'the amount: 60');
  await page.click('[data-emd-plan] input[value=split]');assert(await page.isVisible('[data-emd-months]'),'installments → months');
  await page.click('[data-emd-plan] input[value=once]');
  await shot('2-block');

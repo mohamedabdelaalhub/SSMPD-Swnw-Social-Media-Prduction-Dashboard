@@ -35,7 +35,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.evaluate(()=>{DEBTS.forEach(x=>{x.status='pending';x.note=null;});CHANGES.forEach(x=>{x.status='pending';x.note=null;});});
  // financial manager: each request is its own clear line
  await as(page,FM);await page.waitForSelector('[data-rl-debt-row]');
- assert.deepEqual(await lines(page),['خصم من المرتب — سارة محمود — 1,500.00 ج.م — مستني موافقتك','خصم من المرتب — كريم حسن — 420.00 ج.م — مستني موافقتك','تغيير أقساط — أحمد علي — تأجيل قسط — مستني موافقتك']);
+ assert.deepEqual(await lines(page),['خصم من المرتب — سارة محمود — 1,500 ج.م — مستني موافقتك','خصم من المرتب — كريم حسن — 420 ج.م — مستني موافقتك','تغيير أقساط — أحمد علي — تأجيل قسط — مستني موافقتك']);
  assert.match(await page.textContent('[data-rl-kind="finance"] .rl-sub'),/6 حاجات مستنياك/);
  const size=await page.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert(size.s<=size.w+1,'no sideways scroll');
  if(shots){const card=page.locator('[data-rl-kind="finance"]');const bb=await card.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height};});await page.screenshot({path:path.join(shots,'employee-debt-today-'+width+'.png'),fullPage:true,clip:{x:Math.max(0,bb.x-8),y:Math.max(0,bb.y-8),width:Math.min(width,bb.width+16),height:bb.height+16}});

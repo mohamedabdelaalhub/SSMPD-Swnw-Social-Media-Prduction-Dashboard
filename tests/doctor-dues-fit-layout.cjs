@@ -21,8 +21,8 @@ const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
  else{assert.equal(r.thead,'none','phone: header hidden');assert.equal(r.cardDisplay,'grid','phone: invoice is a card');}
  // checkboxes, select-all, total
  const boxes=page.locator('.fc-dues-modal [data-dues-row]');assert.equal(await boxes.count(),3);
- await boxes.nth(1).click();assert.equal(await page.locator('[data-dues-total]').innerText(),'200.00');
- await page.locator('[data-dues-all]').click();assert.equal(await page.locator('[data-dues-total]').innerText(),'700.00');
+ await boxes.nth(1).click();assert.equal(await page.locator('[data-dues-total]').innerText(),'200');
+ await page.locator('[data-dues-all]').click();assert.equal(await page.locator('[data-dues-total]').innerText(),'700');
  await page.locator('.fc-dues-modal [name=method]').selectOption('bank');await page.locator('.fc-dues-modal [name=reference]').fill('TRX-77');
  if(process.env.DUES_QA)await page.screenshot({path:process.env.DUES_QA+'/dues-'+width+'.png',fullPage:false});
  await page.locator('.fc-dues-modal form button[type=submit]').click();await page.waitForTimeout(300);

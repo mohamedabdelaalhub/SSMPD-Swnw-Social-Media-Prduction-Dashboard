@@ -6,7 +6,7 @@
 //     «رجوع» keeps the choices; «تمام، ابعته» sends ONE clinic_reception_visit_edit_request with only the changed service; ✕ closes.
 //  B) FINANCIAL MANAGER (approvals window): the request reads «تعديل زيارة» with no «0» amount, and «تفاصيل» shows «قبل / بعد» with the
 //     fee move (clinic_reception_visit_edit_preview), read-only.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('jsdom'), { webcrypto } = require('crypto');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('./helpers/page-jsdom.cjs'), { webcrypto } = require('crypto');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
 const WS = '11111111-1111-4111-8111-111111111111', AT = new Date().toISOString();

@@ -24,7 +24,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  // ---- requests list (accountant)
  await page.evaluate(()=>draw('requests'));
  const rows=await page.$$eval('.fc-rq',x=>x.map(r=>r.innerText.replace(/\s+/g,' ')));
- assert.match(rows[0],/24 نوفمبر · 3:10 م[\s\S]*شراء مياه للعيادة[\s\S]*إيصال 77[\s\S]*150\.00 ج[\s\S]*✗ اترفض[\s\S]*«الإيصال مش واضح»[\s\S]*اعمل طلب جديد/,'rejected first with reason and a new-request button');
+ assert.match(rows[0],/24 نوفمبر · 3:10 م[\s\S]*شراء مياه للعيادة[\s\S]*إيصال 77[\s\S]*150 ج.م[\s\S]*✗ اترفض[\s\S]*«الإيصال مش واضح»[\s\S]*اعمل طلب جديد/,'rejected first with reason and a new-request button');
  assert.match(rows[1],/مستني مراجعة/);assert.equal(await page.locator('.fc-rq [data-fin-action="disbursement-review"]').count(),0,'accountant: no review button');
  assert.equal(await page.locator('.fc-rq-chip.is-on').innerText(),'الكل 4');
  await page.click('[data-rq-filter="rejected"]');assert.equal(await page.locator('.fc-rq:not([hidden])').count(),1);await page.click('[data-rq-filter="pending"]');assert.equal(await page.locator('.fc-rq:not([hidden])').count(),2);await page.click('[data-rq-filter=""]');

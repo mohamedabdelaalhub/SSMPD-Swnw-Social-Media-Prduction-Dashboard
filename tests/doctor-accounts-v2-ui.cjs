@@ -56,7 +56,7 @@ const vis=async(page,sel)=>page.locator(sel).evaluateAll(n=>n.filter(x=>x.offset
   // «؟» + ✕
   await page.locator('.dav2-tools .dav2-how > summary').click();assert.ok(await page.locator('.dav2-tools .dav2-pop').isVisible());await page.locator('.dav2-tools [data-dav2-x]').click();assert.equal(await page.locator('.dav2-tools .dav2-pop').isVisible(),false);
   // 4 numbers (test doctor hidden); zero = grey
-  assert.deepEqual(await page.locator('.dav2-kpi b').allInnerTexts(),['3','4,025.00','300.00','812.50']);
+  assert.deepEqual(await page.locator('.dav2-kpi b').allInnerTexts(),['3','4,025','300','812.50']);
   // tabs with counts; zero tab is faded; the channel list lives in its tab
   assert.deepEqual((await page.locator('[data-dav2-tab]').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim()),['الأطباء 3','القنوات والمنصات 1','مستحقات المنصات والجهات 0','فواتير بقناة حجز 0']);
   assert.ok(await page.locator('[data-dav2-tab="payables"]').evaluate(n=>n.classList.contains('zero')));
