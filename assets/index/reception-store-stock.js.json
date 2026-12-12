@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-store-stock.js",
+  "after": "reception-visit-supplies.js"
+}
