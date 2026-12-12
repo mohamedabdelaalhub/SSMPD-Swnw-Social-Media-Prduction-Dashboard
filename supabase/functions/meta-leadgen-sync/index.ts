@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { cooldownUntil, setCooldown, isMetaRateLimit } from "../_shared/meta-rate-limit.ts";
 
 // فورم فيسبوك (Lead Ads) ← الليدز في الداشبورد.
 // pg_cron كل 5 دقايق (X-Cron-Secret = META_PUBLISH_CRON_SECRET). بيقرا فورمات صفحتي سونو ودينا
@@ -67,6 +68,8 @@ Deno.serve(async (req) => {
   for (const b of brands ?? []) {
     const pageId = String(b.facebook_page_id || "");
     if (!pageId) continue;
+    // 2026-12-12: a page Meta asked us to leave alone («too many calls») waits for the pause to end (_shared/meta-rate-limit.ts).
+    if (await cooldownUntil(admin, b.brand)) { report.push({ brand: b.brand, paused: true }); continue; }
     try {
       // توكن الصفحة من توكن الـ system user (لازم الصفحة تكون متعيّنة له في Business Manager)
       const pg = await graphGet(pageId, { fields: "access_token" }, userToken);
@@ -111,9 +114,15 @@ Deno.serve(async (req) => {
           });
         }
         report.push({ brand: b.brand, form: f.name, status: f.status, leads: count, error: err });
+        if (err && isMetaRateLimit(err)) { // the form keeps its last lead time, so the next run picks these leads up
+          await setCooldown(admin, b.brand, { hard: true, reason: err, source: "meta-leadgen-sync" });
+          break;
+        }
       }
     } catch (e) {
-      report.push({ brand: b.brand, error: String((e as Error).message || e).slice(0, 300) });
+      const msg = String((e as Error).message || e).slice(0, 300);
+      if (isMetaRateLimit(msg)) await setCooldown(admin, b.brand, { hard: true, reason: msg, source: "meta-leadgen-sync" });
+      report.push({ brand: b.brand, error: msg });
     }
   }
   return json({ ok: true, dry_run: dryRun, seen, created, existing, forms: report });
