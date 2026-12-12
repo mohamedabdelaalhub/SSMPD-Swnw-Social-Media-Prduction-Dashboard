@@ -157,8 +157,32 @@
       var visit = by(s.visits, p.visit_id) || (inv && by(s.visits, inv.visit_id)) ||
         (it.visit_no != null ? arr(s.visits).filter(function (v) { return String(v.visit_no) === String(it.visit_no); })[0] : null);
       if (!visit) return fallback(it) + muted('ما لقيتش الزيارة في آخر 14 يوم — افتح «التعاقدات والتصحيحات» لو محتاج تفاصيل أكتر.');
-      return caseHtml(s, visit, req);
+      return caseHtml(s, visit, req && req.kind === 'visit_edit' ? null : req);
     }, function (e) { return fallback(it) + muted('تفاصيل الحالة مش ظاهرة هنا (' + e.message + ').'); });
+  }
+  /* «تعديل زيارة» (owner 2026-12-12, mig 20261212300000): «قبل / بعد» per service with the doctor fee move (reviewer only) */
+  function visitEditHtml(r) {
+    var lines = arr(r && r.lines);
+    if (!lines.length) return muted('مفيش تغيير في الطلب ده.');
+    var before = '<ul class="rvd-list" data-rvd-ve-before>' + lines.map(function (l) {
+      return '<li><span>' + esc(l.service || 'خدمة') + ' <small>· ' + esc(l.from_name || '—') + '</small></span>' + num(l.moved, 'أتعاب د. ' + (l.from_name || '') + ' على «' + (l.service || '') + '» في الزيارة دي ' + money(l.moved) + '.') + '</li>';
+    }).join('') + '</ul>';
+    var after = '<ul class="rvd-list" data-rvd-ve-after>' + lines.map(function (l) {
+      return '<li><span>' + esc(l.service || 'خدمة') + ' <small>· ' + esc(l.to_name || '—') + '</small></span>' + num(l.new_fee, 'أتعاب د. ' + (l.to_name || '') + ' على «' + (l.service || '') + '» من عقده ' + money(l.new_fee) + '.') + '</li>';
+    }).join('') + '</ul>';
+    var paid = lines.filter(function (l) { return Number(l.paid || 0) > 0; }).map(function (l) {
+      return line(esc(money(l.paid)) + ' من أتعاب «' + esc(l.service || '') + '» اتصرفت فعلاً لـ د. ' + esc(l.from_name || '') + ' — هتتسجل عليه.', 'warn');
+    }).join('');
+    var bad = lines.filter(function (l) { return l.error; }).map(function (l) { return line('«' + esc(l.service || '') + '»: ' + esc(l.error), 'warn'); }).join('');
+    return box('قبل', before, 'data-rvd-ve') + box('بعد', after) + paid + bad +
+      line('الخدمة وسعرها والفاتورة وتحصيل المريض زي ما هم. الخدمات التانية في الزيارة ما بتتلمسش.') + (r.reason ? kv('السبب', esc(r.reason)) : '');
+  }
+  function visitEdit(it) {
+    var pv = soft(rpc('clinic_reception_visit_edit_preview', { p_workspace: it.workspace_id, p_request: it.id }));
+    return Promise.all([pv, soft(rxRequest(it))]).then(function (r) {
+      var top = r[0].ok ? visitEditHtml(r[0].v) : muted('«قبل / بعد» مش ظاهر هنا (' + r[0].e + ').');
+      return top + (r[1].ok ? r[1].v : '');
+    });
   }
   function fallback(it) {
     var out = '';
@@ -424,7 +448,8 @@
       case 'business': return business(it, ctx);
       case 'supplier': return supplier(it, ctx);
       case 'fin_request': return finRequest(it, ctx);
-      case 'rx_request': case 'rx_discount': case 'source_fix': case 'supplies_mode': return rxRequest(it).then(function (h) { return { html: h }; });
+      case 'rx_request': if (it.kind === 'visit_edit') return visitEdit(it).then(function (h) { return { html: h }; }); return rxRequest(it).then(function (h) { return { html: h }; });
+      case 'rx_discount': case 'source_fix': case 'supplies_mode': return rxRequest(it).then(function (h) { return { html: h }; });
       default: return Promise.resolve({ html: fallback(it) || muted('مفيش تفاصيل زيادة للطلب ده غير اللي فوق.') });
     }
   }
