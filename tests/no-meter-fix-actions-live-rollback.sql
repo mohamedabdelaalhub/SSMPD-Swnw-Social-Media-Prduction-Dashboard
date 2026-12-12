@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261212700000_no_meter_fix_actions («كمّل الناقص» on «جلسات ليزر من غير قراية عداد»). Run the WHOLE file as postgres,
+-- LIVE dry-run of 20261212780000_no_meter_fix_actions («كمّل الناقص» on «جلسات ليزر من غير قراية عداد»). Run the WHOLE file as postgres,
 -- BEFORE the apply. ONE transaction, ends with ROLLBACK — nothing kept. Applies the body, then checks: the report still answers for a
 -- manager (allowed + rows) and for a non-manager (allowed=false, asked=[]), the last-reading function still answers, the bell still
 -- builds, and the new review function refuses a non-manager «كله تمام».

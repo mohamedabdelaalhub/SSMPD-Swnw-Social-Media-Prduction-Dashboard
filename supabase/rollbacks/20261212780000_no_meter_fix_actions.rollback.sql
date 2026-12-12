@@ -1,4 +1,4 @@
--- Rollback of 20261212700000_no_meter_fix_actions.sql: the bell chain goes back to the layer below, the report and the last-reading
+-- Rollback of 20261212780000_no_meter_fix_actions.sql: the bell chain goes back to the layer below, the report and the last-reading
 -- function go back to their saved bodies (20261127300000), the actions / helpers are dropped.
 -- The device rows keep the readings people fixed (they are the right numbers); the review / ask tables are dropped with their history
 -- (the audit rows 'no_meter_fix' / 'no_meter_ok' / 'no_meter_undo' / 'no_meter_ask' stay). «في غلطة» reports already filed stay.

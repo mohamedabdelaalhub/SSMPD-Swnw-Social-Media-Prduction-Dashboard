@@ -1,6 +1,6 @@
 /* SSMPD — «جلسات ليزر من غير قراية عداد» (owner 2026-11-27 «موافق على النبضات من غير عداد مؤقتاً»; mig 20261127300000; help 346).
    «كمّل الناقص» (owner 2026-12-11 «عايز الاجراءات اللي ممكن اعملها في الحالة دي علشان اصلح الناقص», sample approved 2026-12-12;
-   mig 20261212700000). A card on top of the reception screen:
+   mig 20261212780000). A card on top of the reception screen:
    * the owner / managers (super admin, general manager, financial manager, workspace manager — the server decides): one small card per
      SESSION (the services executed together: same visit, device, employee and time — «تنفيذ الكل» saves one time), what is missing, and the actions
      «كمّل الناقص» (window: counter before / after or the right count only, optional device photo, reason), «كله تمام ✓», «الصورة»,

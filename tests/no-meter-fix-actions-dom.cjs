@@ -1,5 +1,5 @@
 // ci:fast
-// «كمّل الناقص» card + window (mig 20261212700000, owner 2026-12-11 «عايز الاجراءات اللي ممكن اعملها في الحالة دي علشان اصلح الناقص»,
+// «كمّل الناقص» card + window (mig 20261212780000, owner 2026-12-11 «عايز الاجراءات اللي ممكن اعملها في الحالة دي علشان اصلح الناقص»,
 // sample approved 2026-12-12) — the real reception screen + real server functions (PGlite), live mode, rules 9 / 10:
 // reuses the setup of tests/no-meter-pulses-dom.cjs (Candela session «بيكيني» alone + «شارب»/«تحت الإبط» with «تنفيذ الكل», all without a reading),
 //   * reception member (not asked): no card;
@@ -19,7 +19,7 @@ const body=`
   create function public.clinic_finance_corrections(p_action text, p_payload jsonb default '{}', p_token uuid default null) returns jsonb language plpgsql security definer as $f$
   declare i uuid; begin insert into public.t_reports(p) values (p_payload) returning id into i; return jsonb_build_object('id', i, 'status', 'open'); end $f$;
   grant execute on function public.clinic_finance_corrections(text, jsonb, uuid) to authenticated;\`);
- await db.exec(fs.readFileSync('supabase/migrations/20261212700000_no_meter_fix_actions.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212780000_no_meter_fix_actions.sql','utf8'));
  await db.exec("update clinic_reception.device_uses set no_meter_evidence='u1/laser-1.jpg' where order_id='"+oBK.id+"'");
  const opened=[];w.open=u=>{opened.push(u);};
  w.SSMPDDb.client.storage={from:()=>({createSignedUrl:p=>Promise.resolve({data:{signedUrl:'https://files.test/'+p},error:null}),upload:()=>Promise.resolve({error:null})})};

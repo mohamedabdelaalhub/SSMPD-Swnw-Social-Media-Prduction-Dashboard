@@ -1,5 +1,5 @@
 // ci:fast
-// «كمّل الناقص» on «جلسات ليزر من غير قراية عداد» (mig 20261212700000, owner 2026-12-11 «عايز الاجراءات اللي ممكن اعملها … علشان اصلح الناقص»,
+// «كمّل الناقص» on «جلسات ليزر من غير قراية عداد» (mig 20261212780000, owner 2026-12-11 «عايز الاجراءات اللي ممكن اعملها … علشان اصلح الناقص»,
 // sample approved 2026-12-12). Reuses the reception setup of tests/execute-all-sql.cjs (live-like workspace, Candela «shots» device,
 // 3 laser services in one visit), real server functions (PGlite):
 //   * the reception member: no card rows, no «كله تمام», no fix unless asked;
@@ -23,7 +23,7 @@ const body=`
     if exists (select 1 from public.t_reports where p->>'appointment_id' = p_payload->>'appointment_id') then raise exception 'فيه بلاغ مفتوح بنفس النوع على الزيارة دي — الحسابات شغالة عليه'; end if;
     insert into public.t_reports(p) values (p_payload) returning id into i; return jsonb_build_object('id', i, 'status', 'open'); end $f$;
   grant execute on function public.clinic_finance_corrections(text, jsonb, uuid) to authenticated;\`);
- const F=fs.readFileSync('supabase/migrations/20261212700000_no_meter_fix_actions.sql','utf8');await db.exec(F);
+ const F=fs.readFileSync('supabase/migrations/20261212780000_no_meter_fix_actions.sql','utf8');await db.exec(F);
  await assert.rejects(()=>db.exec(F),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  await as2(3);
  const one=(o,n)=>cmd('execute',{id:o.id,device_id:dev,minutes:5,materials:[],no_meter:true,pulses:n});
@@ -87,7 +87,7 @@ const body=`
  r=await act('fix',{order_ids:grp,mode:'count',pulses:100,reason:'العدد من دفتر الجهاز'});assert.deepEqual(await use(oSH),{b:0,a:50,t:62,e:null});assert.deepEqual(await use(oAX),{b:50,a:100,t:62,e:null});
  assert.equal(+(await last()),5300,'a count-only fix is not a reading');
  // ---- rollback
- await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261212700000_no_meter_fix_actions.rollback.sql','utf8'));
+ await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261212780000_no_meter_fix_actions.rollback.sql','utf8'));
  assert.equal((await db.query("select to_regprocedure('public.clinic_reception_no_meter_review(uuid,text,jsonb)') f")).rows[0].f,null);
  assert.equal((await db.query("select to_regclass('clinic_reception.no_meter_reviews') t")).rows[0].t,null);
  await as2(1);rep=await rpc('clinic_reception_no_meter_sessions',{p_workspace:w});assert.equal(rep.rows.length,3);assert.equal('review' in rep.rows[0],false,'old report body back');
@@ -95,7 +95,7 @@ const body=`
  await db.close();console.log('PASS no-meter fix actions SQL (reception member, manager, asked employee; real functions): reception sees and does nothing; fix with the counter reading changes only the device row (typed count kept), the last reading returns; per-pulse + different count → one «في غلطة» report, invoice untouched, no undo; wrong numbers / no reason refused; «كله تمام ✓» + undo; «اطلب من» → one open ask + bell notice, the employee sees only that session, fixes it, may undo own fix; rollback restores the previous bodies.');
 })().catch(e=>{console.error(e);process.exit(1);});`;
 // the live dry-run carries the exact migration body
-{ const L=fs.readFileSync('tests/no-meter-fix-actions-live-rollback.sql','utf8'),M=fs.readFileSync('supabase/migrations/20261212700000_no_meter_fix_actions.sql','utf8');
+{ const L=fs.readFileSync('tests/no-meter-fix-actions-live-rollback.sql','utf8'),M=fs.readFileSync('supabase/migrations/20261212780000_no_meter_fix_actions.sql','utf8');
   assert.equal(L.slice(L.indexOf('-- >>> body >>>\n')+16,L.indexOf('\n-- <<< body <<<')).trim(),M.slice(M.indexOf('begin;\n')+7,M.lastIndexOf('\ncommit;')).trim(),'live dry-run carries the exact migration body');
   assert.match(L.trim(),/rollback;$/); }
 const file=path.join(require('os').tmpdir(),'nmf-'+process.pid+'.cjs');

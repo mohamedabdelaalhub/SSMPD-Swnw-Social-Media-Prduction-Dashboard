@@ -16,7 +16,7 @@
 --     employee's asked rows (allowed stays false for them).
 -- Who: the owner / general manager / financial manager / the workspace's 'manage' (same as the card), and the asked employee for fix.
 -- Previous function bodies are saved in clinic_reception.no_meter_fix_saved_defs; nothing removed.
--- Rollback: supabase/rollbacks/20261212700000_no_meter_fix_actions.rollback.sql
+-- Rollback: supabase/rollbacks/20261212780000_no_meter_fix_actions.rollback.sql
 -- Live dry run (rolled back): tests/no-meter-fix-actions-live-rollback.sql
 begin;
 
