@@ -102,7 +102,7 @@ revoke all on function public.staff_in_scope_ids(uuid, uuid[]) from public, anon
 -- 2 + 3. bell: tasks part and staff-KPI part of the base inbox
 do $$
 declare a1 constant text := E'   from public.task_notifications n join public.tasks t on t.id=n.task_id join public.task_projects p on p.id=t.project_id\n   where p.archived_at is null and n.recipient_id=me and t.status<>''cancelled'' and public.task_can_access(n.task_id)\n   order by n.created_at desc limit 40) x;';
-  b1 constant text := E'   from (select n0.id,n0.task_id,n0.created_at,n0.kind,n0.message,n0.read_at,t0.title from public.task_notifications n0 join public.tasks t0 on t0.id=n0.task_id join public.task_projects p0 on p0.id=t0.project_id\n   where p0.archived_at is null and n0.recipient_id=me and t0.status<>''cancelled'' order by n0.created_at desc offset 0) n cross join lateral (select n.title) t\n   where public.task_can_access(n.task_id)\n   limit 40) x;';
+  b1 constant text := E'   from (select n0.id,n0.task_id,n0.created_at,n0.kind,n0.message,n0.read_at,t0.title from public.task_notifications n0 join public.tasks t0 on t0.id=n0.task_id join public.task_projects p0 on p0.id=t0.project_id\n   where p0.archived_at is null and n0.recipient_id=me and t0.status<>''cancelled'' order by n0.created_at desc, n0.id desc offset 0) n cross join lateral (select n.title) t\n   where public.task_can_access(n.task_id)\n   limit 40) x;';
   a2 constant text := 'and public.staff_in_scope(a.admin_id) order by';
   b2 constant text := 'and public.staff_in_scope_ids(a.admin_id, (select public.branch_read_ids())) order by';
   f regprocedure; d text; n int;
@@ -142,7 +142,19 @@ begin
     perform set_config('request.jwt.claim.sub', u::text, true);
     t0 := clock_timestamp();
     perform set_config('role', 'authenticated', true);
-    if p_call = 'snapshot' then v := public.clinic_reception_snapshot(ws, d, d); else v := public.personal_home_inbox(); end if;
+    if p_call = 'snapshot' then v := public.clinic_reception_snapshot(ws, d, d);
+    elsif p_call = 'tasks_ref' then
+      -- the bell's tasks rule written out directly (as the bell's own owner, no row security): every notification the reader may see,
+      -- newest first, ties newest id first; "above" = newer than the 40th, "tied" = at the 40th's time
+      perform set_config('role', 'postgres', true);
+      with e as (select n.id, n.created_at from public.task_notifications n join public.tasks t on t.id = n.task_id join public.task_projects p on p.id = t.project_id
+                  where p.archived_at is null and n.recipient_id = public.my_admin_id() and t.status <> 'cancelled' and public.task_can_access(n.task_id)),
+           top as (select * from e order by created_at desc, id desc limit 40), b as (select min(created_at) m from top)
+      select jsonb_build_object('top', (select coalesce(jsonb_agg('task:' || id::text), '[]') from top),
+                                'above', (select coalesce(jsonb_agg('task:' || e.id::text), '[]') from e, b where e.created_at > b.m),
+                                'tied', (select coalesce(jsonb_agg('task:' || e.id::text), '[]') from e, b where e.created_at = b.m),
+                                'eligible', (select count(*) from e)) into v;
+    else v := public.personal_home_inbox(); end if;
     ms := round(extract(epoch from clock_timestamp() - t0) * 1000, 1);
     perform set_config('role', 'postgres', true);
     if p_check is not null then execute p_check into chk; end if;
@@ -192,9 +204,31 @@ begin
   end loop;
   return array_to_string(parts, '; ');
 end $f$;
+-- Bell: the old list left the choice among notifications tied at the 40th task's time to the database plan; the new one takes the newest
+-- id first. ok when every entry that is on one side only is one of those tied ones, the entries on both sides are identical, and the new
+-- list's tasks are exactly the written-out rule's.
+create function pg_temp.hs_bell(a jsonb, b jsonb, r jsonb) returns table(ok boolean, detail text) language plpgsql as $f$
+declare only_a text[]; only_b text[]; tied text[]; top text[]; same_both boolean; new_tasks text[]; untied int;
+begin
+  select array_agg(x) into tied from jsonb_array_elements_text(r->'tied') x;
+  select array_agg(x) into top from jsonb_array_elements_text(r->'top') x;
+  select array_agg(e->>'key') into only_a from jsonb_array_elements(a->'notices') e where not exists (select 1 from jsonb_array_elements(b->'notices') f where f->>'key' = e->>'key');
+  select array_agg(e->>'key') into only_b from jsonb_array_elements(b->'notices') e where not exists (select 1 from jsonb_array_elements(a->'notices') f where f->>'key' = e->>'key');
+  select bool_and(pg_temp.hs_canon(e) = pg_temp.hs_canon(f)) into same_both from jsonb_array_elements(a->'notices') e join jsonb_array_elements(b->'notices') f on f->>'key' = e->>'key';
+  select array_agg(e->>'key') into new_tasks from jsonb_array_elements(b->'notices') e where e->>'type' = 'task';
+  select count(*) into untied from unnest(coalesce(only_a, '{}') || coalesce(only_b, '{}')) k where not (k = any(coalesce(tied, '{}')));
+  ok := coalesce(same_both, true) and untied = 0 and coalesce(new_tasks <@ top, true)
+        and a->'limited' = b->'limited' and jsonb_array_length(a->'notices') = jsonb_array_length(b->'notices');
+  detail := format('%s eligible task notifications, %s tied at the 40th time; on one side only: %s before, %s after, %s of them not tied; '
+                   || 'entries on both sides identical: %s; new tasks = the rule: %s; unread %s / %s',
+                   r->>'eligible', coalesce(array_length(tied, 1), 0), coalesce(array_length(only_a, 1), 0), coalesce(array_length(only_b, 1), 0), untied,
+                   coalesce(same_both, true), coalesce(new_tasks <@ top, true), a->>'unread', b->>'unread');
+  return next;
+end $f$;
 -- before: each read twice (the second is the control)
 select pg_temp.hs_call('owner', 'inbox', 'before: owner bell');
 select pg_temp.hs_call('owner', 'inbox', 'before: owner bell (again)');
+select pg_temp.hs_call('owner', 'tasks_ref', 'bell tasks rule (no lock, read only)');
 select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot');
 select pg_temp.hs_call('reception', 'snapshot', 'before: reception snapshot (again)');
 select pg_temp.hs_call('owner', 'snapshot', 'before: owner snapshot');
@@ -215,10 +249,14 @@ insert into hs_res(step, ok, detail)
 select 'same result: ' || x.b, pg_temp.hs_canon(va.v) = pg_temp.hs_canon(vb.v),
        case when va.v = vb.v then 'byte-identical' else pg_temp.hs_diff(va.v, vb.v) end
   from (values (1, 'before: owner bell', 'before: owner bell (again)'), (2, 'before: reception snapshot', 'before: reception snapshot (again)'),
-               (3, 'before: owner snapshot', 'before: owner snapshot (again)'), (4, 'before: owner bell (again)', 'after: owner bell'),
+               (3, 'before: owner snapshot', 'before: owner snapshot (again)'),
                (5, 'before: reception snapshot (again)', 'after: reception snapshot (first read, syncs)'),
                (6, 'before: reception snapshot (again)', 'after: reception snapshot (next read, skips the sync)'), (7, 'before: owner snapshot (again)', 'after: owner snapshot (next read)')) x(o, a, b)
   join hs_v va on va.label = x.a join hs_v vb on vb.label = x.b order by x.o;
+insert into hs_res(step, ok, detail)
+select 'same result: after: owner bell (ties at the 40th task aside)', z.ok, z.detail
+  from pg_temp.hs_bell((select v from hs_v where label = 'before: owner bell (again)'), (select v from hs_v where label = 'after: owner bell'),
+                       (select v from hs_v where label = 'bell tasks rule (no lock, read only)')) z;
 -- the owner's task notifications that share their time with another one (the bell keeps the newest 40, so a tie at the 40th can go either way)
 insert into hs_res(step, detail)
 select 'owner task notifications sharing a time (newest 60)', (count(*) - count(distinct created_at))::text || ' of ' || count(*)

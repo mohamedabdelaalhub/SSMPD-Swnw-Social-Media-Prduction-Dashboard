@@ -10,6 +10,9 @@
 --      syncs as before. The part that mirrors patients, shifts, registers and stock items (clinic_reception.sync_native_links) still runs on every
 --      read. Booking commands are untouched (they keep syncing every time).
 --   2. Bell, tasks part: the same newest-first list, but the access check runs on the newest notifications only until 40 are kept.
+--      Notifications that share the same time (one action often notifies several at once) are now taken newest id first; before, which of
+--      those tied at the 40th place made the list was left to the database plan (live dry-run 2026-12-12: 33 of the owner's newest 60 share
+--      a time with another). Everything else is the same.
 --   3. Bell, staff-KPI part: the reader's branch list is read once per call (public.staff_in_scope_ids), same rule as public.staff_in_scope.
 -- Exact anchored patches (each anchor found once, in one function; previous bodies saved).
 -- Rollback: supabase/rollbacks/20261212970000_reception_home_speed.rollback.sql — live dry-run: tests/reception-home-speed-live-rollback.sql
@@ -99,7 +102,7 @@ revoke all on function public.staff_in_scope_ids(uuid, uuid[]) from public, anon
 -- 2 + 3. bell: tasks part and staff-KPI part of the base inbox
 do $$
 declare a1 constant text := E'   from public.task_notifications n join public.tasks t on t.id=n.task_id join public.task_projects p on p.id=t.project_id\n   where p.archived_at is null and n.recipient_id=me and t.status<>''cancelled'' and public.task_can_access(n.task_id)\n   order by n.created_at desc limit 40) x;';
-  b1 constant text := E'   from (select n0.id,n0.task_id,n0.created_at,n0.kind,n0.message,n0.read_at,t0.title from public.task_notifications n0 join public.tasks t0 on t0.id=n0.task_id join public.task_projects p0 on p0.id=t0.project_id\n   where p0.archived_at is null and n0.recipient_id=me and t0.status<>''cancelled'' order by n0.created_at desc offset 0) n cross join lateral (select n.title) t\n   where public.task_can_access(n.task_id)\n   limit 40) x;';
+  b1 constant text := E'   from (select n0.id,n0.task_id,n0.created_at,n0.kind,n0.message,n0.read_at,t0.title from public.task_notifications n0 join public.tasks t0 on t0.id=n0.task_id join public.task_projects p0 on p0.id=t0.project_id\n   where p0.archived_at is null and n0.recipient_id=me and t0.status<>''cancelled'' order by n0.created_at desc, n0.id desc offset 0) n cross join lateral (select n.title) t\n   where public.task_can_access(n.task_id)\n   limit 40) x;';
   a2 constant text := 'and public.staff_in_scope(a.admin_id) order by';
   b2 constant text := 'and public.staff_in_scope_ids(a.admin_id, (select public.branch_read_ids())) order by';
   f regprocedure; d text; n int;
