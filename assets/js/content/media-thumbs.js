@@ -19,7 +19,9 @@
     for (var i = 0; i < keys.length - MAX_ENTRIES; i++) await cache.delete(keys[i]);
   }
   async function build(url) {
+    // التصميمات الخاصة بمسارها، ونسخ المعاينة الخفيفة للصور المؤرشفة (content-previews) بمسار مختلف علشان المفاتيح ما تتلخبطش
     var files = window.SSMPDDesignFiles, path = files && files.path && files.path(url);
+    if (!path && files && files.previewPath) { var pp = files.previewPath(url); if (pp) path = 'previews/' + pp; }
     if (!path || !window.caches || !window.createImageBitmap) return files ? files.resolve(url) : url;
     var cache = await caches.open(CACHE), req = new Request(keyUrl(path)), hit = await cache.match(req);
     if (hit) return URL.createObjectURL(await hit.blob());
