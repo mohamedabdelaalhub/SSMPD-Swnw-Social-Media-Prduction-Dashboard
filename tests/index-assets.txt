@@ -131,6 +131,7 @@ assets/css/reception-shift-expenses.css
 assets/css/reception-shifts-view.css
 assets/css/reception-visit-usage.css
 assets/css/reception-workspace.css
+assets/css/reel-trials.css
 assets/css/reports-center.css
 assets/css/review-before-money.css
 assets/css/role-landing.css
@@ -179,6 +180,7 @@ assets/js/content/content-ai.js
 assets/js/content/content-branch-scope.js
 assets/js/content/content-proofreading.js
 assets/js/content/content-rating.js
+assets/js/content/content-reel-trials.js
 assets/js/content/content-sources.js
 assets/js/content/content-text.js
 assets/js/content/design-before-after.js
