@@ -345,10 +345,11 @@
     var info = thumbInfo(it);
     if (info.kind === "none") return;
     // فيديو: الغلاف (صورة صغيرة) لو موجود، وإلا نسيب الأيقونة من غير أي تحميل للفيديو نفسه (توفير Egress)
-    if (info.kind === "video" && !/^https:\/\/drive\.google\.com\//.test(info.url || "")) {
+    // (فيديو مؤرشف على Drive: الغلاف كمان، بدل ما الفيديو يتحمّل من Drive)
+    if (info.kind === "video") {
       var cv = it.cover_settings && it.cover_settings.cover_image_url;
-      if (!cv) return;
-      info = { kind: "video-cover", url: cv };
+      if (cv) info = { kind: "video-cover", url: cv };
+      else if (!/^https:\/\/drive\.google\.com\//.test(info.url || "")) return;
     }
     var drive = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/.exec(info.url || "");
     var media = document.createElement(info.kind === "video" ? "video" : "img");
@@ -361,13 +362,20 @@
       media.src = info.kind === "video" ? safe + "#t=0.1" : safe;
       if (!media.isConnected) box.insertBefore(media, box.firstChild);
     }
+    var driveThumb = drive ? "https://drive.google.com/thumbnail?id=" + drive[1] + "&sz=w240" : null;
     media.addEventListener("error", function () {
+      if (driveThumb && media.src.indexOf("https://drive.google.com/") !== 0) { attach(driveThumb); return; }
       if (retried || drive) { fail(); return; }
       retried = true;
       thumbSigned(info.url, true).then(attach).catch(fail);
     });
     media.addEventListener(info.kind === "video" ? "loadeddata" : "load", function () { var ph = box.querySelector(".pbd-ph"); if (ph) ph.remove(); });
-    if (drive) { attach("https://drive.google.com/thumbnail?id=" + drive[1] + "&sz=w240"); return; }
+    if (drive) {
+      // الصور اللي اتنقلت لـ Drive بعد النشر: النسخة الخفيفة من السيرفر الأول (أسرع بكتير)، ولو مش موجودة نرجع لـ Drive زي الأول
+      var files = window.SSMPDDesignFiles, preview = info.kind !== "video" && files && files.previewUrl ? files.previewUrl(it.id, info.url) : null;
+      if (preview && window.SSMPDThumbs) { window.SSMPDThumbs.get(preview).then(attach).catch(function () { attach(driveThumb); }); return; }
+      attach(driveThumb); return;
+    }
     (window.SSMPDThumbs ? window.SSMPDThumbs.get(info.url) : thumbSigned(info.url)).then(attach).catch(fail);
   }
   function mountThumbs(container, items) {
