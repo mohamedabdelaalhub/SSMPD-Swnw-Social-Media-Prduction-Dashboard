@@ -60,11 +60,12 @@ const kpis = w => [...w.document.querySelectorAll('#zkResults .kpi .val')].map(v
     // gold pounds: 2 pounds = 16 g × 5,920 = 94,720; grams add on; no price → 0
     assert.equal(Cx.POUND_GRAMS, 8);
     const gp = Cx.normalize({ goldPrice: 5920, assets: [{ k: 'goldpcs', pounds: 2, grams: 4 }, { k: 'gold', amount: 1000, cur: 'EGP' }] });
-    assert.deepEqual(gp.assets.find(a => a.k === 'goldpcs'), { k: 'goldpcs', pounds: 2, grams: 4 });
+    const plain = o => JSON.parse(JSON.stringify(o));   // objects made inside the jsdom window: compare as plain data
+    assert.deepEqual(plain(gp.assets.find(a => a.k === 'goldpcs')), { k: 'goldpcs', pounds: 2, grams: 4 });
     near(Cx.toEgp({ k: 'goldpcs', pounds: 2, grams: '' }, 5920), 94720);
     near(Cx.calc(gp, 0, 0).plus, 20 * 5920 + 1000);
     assert.equal(Cx.toEgp({ k: 'goldpcs', pounds: 2 }, 0), 0);
-    assert.deepEqual(Cx.normalize({}).assets.find(a => a.k === 'goldpcs'), { k: 'goldpcs', pounds: '', grams: '' });
+    assert.deepEqual(plain(Cx.normalize({}).assets.find(a => a.k === 'goldpcs')), { k: 'goldpcs', pounds: '', grams: '' });
     near(Cx.toEgp({ amount: 1000, cur: 'AED', fx: 13.5 }), 13500); assert.equal(Cx.toEgp({ amount: 1000, cur: 'USD', fx: '' }), 0);
     // the Ramadan a payment counts for (Ramadan 1448 ≈ 8 Feb 2027, Eid ≈ 9 Mar 2027)
     assert.equal(Cx.hawlOf('2026-12-12'), 1448); assert.equal(Cx.hawlOf('2027-02-20'), 1448);
