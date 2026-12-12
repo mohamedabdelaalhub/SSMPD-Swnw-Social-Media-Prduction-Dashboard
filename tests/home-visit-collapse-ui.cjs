@@ -1,7 +1,7 @@
 // Owner 2026-11-23: «التفاصيل بتاعة الزيارة المنزلية تبقى مقفولة، تتفتح اول ما يدوس ان الزيارة منزلية» — «الاتنين»:
 // «مين اللي هينفّذ؟» and the visit-address fields are closed in «حجز موعد» and open when «زيارة منزلية» is ticked.
 // Real reception screen, real server functions (PGlite), RECEPTION user, LIVE workspace.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages']);const w=await rpc('clinic_reception_bootstrap');
  await db.exec('reset role');await db.query("insert into clinic_reception.settings(id) values(true) on conflict do nothing");await db.query("update clinic_reception.settings set live_enabled=true,cutover_at=now() where id");await db.query("update clinic_reception.workspaces set mode='live' where id=$1",[w]);await as(1);

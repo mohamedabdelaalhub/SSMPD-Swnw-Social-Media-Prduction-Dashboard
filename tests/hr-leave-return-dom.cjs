@@ -19,7 +19,7 @@ const SHOTS = process.env.LR_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
   assert(html.includes("assets/css/hr-leave-return.css?v=") && html.includes("assets/css/swnw-calm.css?v="), "css linked (calm tokens)");
   assert(nav.includes("if(w.SSMPDLeaveReturn)w.SSMPDLeaveReturn.mount(shells.requests);"), "entry mounted in «الإجازات والطلبات»");
   assert(wp.includes("(w.SSMPDLeaveRules.extra||leaveExtra)(x,"), "employee file rows go through SSMPDLeaveRules.extra");
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   const cases = [{ role: "hr1", id: "A-HR1", hr: true }, { role: "hr2", id: "A-HR2", hr: true }, { role: "super_admin", id: "A-SUP", hr: true, sup: true }, { role: "reception", id: "A-REC" }];
   try {

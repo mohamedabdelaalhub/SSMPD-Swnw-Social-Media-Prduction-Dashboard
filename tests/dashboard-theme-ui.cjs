@@ -1,5 +1,5 @@
 /* Real renderers with the existing smoke test's in-memory fixture. No live API. */
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const ROOT=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const smoke=fs.readFileSync(path.join(ROOT,'test/smoke.js'),'utf8');
 const start=smoke.indexOf('const now ='),end=smoke.indexOf('// ---------- jsdom ----------');

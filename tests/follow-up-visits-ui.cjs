@@ -2,7 +2,7 @@
 // RECEPTION user in a LIVE workspace (and a manager for approvals / settings), every button is clicked: «إجراءات سريعة ← مريض جاي متابعة»,
 // patient search, the follow-up choice (same doctor), «احجز المتابعة», «اطلب مدّ الصلاحية» → «ابعت طلب المدّ», «طلبات المدّ» → «وافق» / «ارفض»,
 // «تقرير المتابعات» (dates), «إعدادات المتابعة» (search + «حفظ»), the today-board chip, ✕ — at 1280 and 390. RPC payloads checked.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const SRC={fee:100,follow_ups:[{id:'f1',origin_visit_id:'v206',visit_no:206,service:'حشو عصب',provider_id:'d1',provider:'د. تجريبي',department:'أسنان',done_on:'2026-11-27',included:3,left:2,valid_until:'2026-12-27',expired:false,used:1,pending_extension:false,has_service:true},
  {id:'f2',origin_visit_id:'v188',visit_no:188,service:'خلع',provider_id:'d1',provider:'د. تجريبي',department:'أسنان',done_on:'2026-11-02',included:1,left:1,valid_until:'2026-11-16',expired:true,used:0,pending_extension:false,has_service:true}],

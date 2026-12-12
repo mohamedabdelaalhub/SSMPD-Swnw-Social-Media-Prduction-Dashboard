@@ -5,7 +5,7 @@
 //   - no Arabic word breaks: every word of every cell lies on ONE line (per-word client rects), header «الإجراءات» stays one piece;
 //   - short columns (م / رقم الإيصال / رقم الملف / التاريخ / القيمة) on one line; nothing sticks out of the page.
 // SHOTS=<dir> saves the after screenshot.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const long = (i, o) => Object.assign({ at: '2026-12-04T0' + (i % 9) + ':10:00Z', cashier_name: 'مازن', register_name: 'خزينة مازن', direction: 'in', kind: 'self', title: 'مريض تجريبي ' + i,
   detail: 'كشف الاستشاري · ملف P-2026-002228', method: 'cash', reference: 'CC-0-04-12-2026-00222' + i, receipt_no: 'RC-2026-12-04-0' + i, amount: 1250 + i, patient_name: 'مريض تجريبي باسم ثلاثي ' + i,
   department_names: 'الإجراءات', doctor_names: 'د. شيماء خليفة', payer_name: 'الشركة المصرية للتأمين الطبي' }, o || {});

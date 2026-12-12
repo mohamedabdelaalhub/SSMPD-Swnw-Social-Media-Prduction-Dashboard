@@ -4,7 +4,7 @@
 // reception (finance + collect), nursing (no finance) and super_admin; checks header/stepper/chips/account/timeline, same labels
 // (+ the two that used to show raw codes), Arabic source, mistaken pill, «تحصيل المتبقي» = same collect path, ✕ / Esc / «إغلاق»,
 // mobile bottom sheet — and that the hour-timeline board («تايم لاين الساعات») has the exact same layout with or without the new CSS.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const read=f=>fs.readFileSync(path.join('assets/css',f+'.css'),'utf8');
 const MARK='/* «رحلة المريض» بالستايل الهادي (المالك 2026-12-07).';
 const today=read('today-operations');assert(today.includes(MARK),'journey calm CSS block present');

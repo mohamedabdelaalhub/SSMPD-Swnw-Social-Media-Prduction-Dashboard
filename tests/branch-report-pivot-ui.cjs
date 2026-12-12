@@ -2,7 +2,7 @@
 // الإدارة», the «حسب البند» table (every income / expense account per branch + المجمّع, the net row), the 1180 line «بيتلغي في المجمّع ✓»
 // when it nets to 0, ✕ closes, no sideways scroll, English digits. A one-branch employee gets no consolidated parts. RPC mocked like
 // public.clinic_finance_branch_report (real one: tests/branch-report-source-sql.cjs + tests/branch-report-source-live-rollback.sql).
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
+const { chromium } = require('./helpers/page-playwright.cjs'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..'), src = f => fs.readFileSync(path.join(root, f), 'utf8');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002', GR = 'b0000000-0000-4000-8000-000000000003';
 const B = [{ id: SONO, name_ar: 'الفرع الرئيسي - حدائق الأهرام', kind: 'branch', license_label: '', license_no: '', doc_prefix: '', is_default: true },

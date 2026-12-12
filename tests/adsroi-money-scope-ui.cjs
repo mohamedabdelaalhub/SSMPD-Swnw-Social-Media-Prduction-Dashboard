@@ -8,7 +8,7 @@
 //   test proves the screen never paints it for these roles.
 //   general_manager / super_admin (money_scope() = 'all') see every amount as before (nothing removed — rule 11).
 // Every button pressed: tab, period, page switch, top-5 row → details → ✕, «كل الحملات» → sorts → typed search → row → ✕ → back arrow.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'ads-roi', 'metaads-expert', 'dashboard-theme', 'dashboard-glass', 'swnw-calm'];
 const MONEY = /\d[\d,.]*\s*(?:<small>)?\s*ج\.م|\d(?:\.\d)?×/; // an amount in EGP or a ROAS figure
 

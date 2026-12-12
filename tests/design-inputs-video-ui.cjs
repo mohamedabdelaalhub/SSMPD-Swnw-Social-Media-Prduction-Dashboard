@@ -3,7 +3,7 @@
 // Real design-inputs.js + db.js over a mocked Supabase client; storage uploads go through the real XHR path and are
 // intercepted here, so the test sees the exact storage URL (videos carry «-video-»). No live server is touched.
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const FX = path.join(__dirname, 'fixtures', 'video');
 const SHOTS = process.env.VIDEO_ATTACH_SHOTS || '';

@@ -9,7 +9,7 @@
 //  - the old name is gone from the menu and still finds the outpatient tab in search.
 // SHOTS=1 writes docs/ui-references/mockups/zamzam-step2-*.png.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = !!process.env.SHOTS, OUT = path.join(ROOT, 'docs/ui-references/mockups');
 const PARTS = ['لوحة الأسرّة', 'دخول جديد والحجز', 'ملف الحالة والحساب المفتوح', 'العمليات', 'الفاتورة وإذن الخروج', 'الموافقات والمطالبات'];
 const OLD = 'الاستقبال والخدمات', NEW = 'خدمات العيادات الخارجية', IN = 'خدمات الإقامة الداخلية';

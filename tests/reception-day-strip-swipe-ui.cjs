@@ -6,7 +6,7 @@
 //     on screen; a far day (+40) is reachable and tapping it selects it (the timeline loads that week);
 //   · desktop: a mouse drag scrolls without selecting; the wheel scrolls the days; the week arrows still work; no page sideways scroll.
 // STRIP_SHOTS=<dir> saves screenshots.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=(t)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const add=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
 const SHOTS=process.env.STRIP_SHOTS||'';

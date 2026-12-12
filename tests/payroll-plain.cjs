@@ -1,6 +1,6 @@
 // help 284: «المرتبات والسلف» in plain language (real Chromium, real finance-controls chain).
 // Names (#867 name → employment request → code), zero rows hidden unless pending, «اعرض الكل», reviewer needs, totals, same buttons.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',X='00000000-0000-4000-8000-000000000009';
 const D={me:ME,can_create:true,can_review:true,active_shifts:[],
  employee_balances:[{subject:'EMP-000004',name:'منى سعيد',due:5200,advance:0,pending:1},{subject:'EMP-000006',name:null,due:4800,advance:1000,pending:0},{subject:'EMP-000001',name:null,due:0,advance:0,pending:0},{subject:'EMP-000003',name:'أ. سامح',due:0,advance:0,pending:0},{subject:'EMP-000008',name:'هبة محمود',due:0,advance:0,pending:1}],

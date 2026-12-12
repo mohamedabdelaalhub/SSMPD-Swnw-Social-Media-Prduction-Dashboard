@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبقه» on docs/ui-references/mockups/entity-service-names.html): claim documents print the service as
 // the entity's own name / the center's name / both; default saved per entity (entity_claim_name_mode / _save).
 // Synthetic data only. Set PW_CHROMIUM to a Chromium binary when the bundled Playwright browser is missing.
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {chromium}=require('./helpers/page-playwright.cjs'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const fixture=`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/entity-claims.css"><body><script>
 window.TEST={calls:[],saved:'entity',canSave:true,exported:null};window.SSMPDAuth={currentAdmin:{id:'admin-1'}};

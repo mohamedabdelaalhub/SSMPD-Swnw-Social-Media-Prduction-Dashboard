@@ -16,7 +16,7 @@
 //      screen + member and signs out locally → the login page; after the login app.js opens the same screen (same member only)
 //   R5 a real refusal with a good token (42501 for the member) → untouched: one call, no refresh, no message
 //   R6 nobody logged in (the login page) → untouched
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const ROOT=path.resolve(__dirname,'..'),DB=fs.readFileSync(path.join(ROOT,'assets/js/db.js'),'utf8'),APP=fs.readFileSync(path.join(ROOT,'assets/js/app.js'),'utf8');
 const MODULES=['assets/js/patients/patient360.js','assets/js/hr/employee-assistant.js','assets/js/management/administrative-assistant.js',
  'assets/js/management/administrative-assistant-center.js','assets/js/content/digital-team-server-chat.js','assets/js/content/digital-team-communications.js',

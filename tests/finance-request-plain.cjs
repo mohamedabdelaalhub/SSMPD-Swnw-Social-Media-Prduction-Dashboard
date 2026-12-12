@@ -1,7 +1,7 @@
 // «طلب مالي» in plain words (owner 2026-11-25, help 276): real Chromium, the real finance-controls chain + finance-business + finance-cash helpers.
 // Advance: employee picked by name (no EMP typing), ready unique reference, «السبب», cash only with my own open shift, payload unchanged,
 // duplicate reference → Arabic message. Payroll: subject follows the chosen contract.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003';
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/finance-cash.css"></head><body><main id="root"></main><script>
 window.calls=[];window.dup=false;window.SSMPDAuth={currentAdmin:{id:'${ME}',role:'accountant'}};window.SSMPDToast={show(){},error(){}};

@@ -3,7 +3,7 @@
 // deviceScaleFactor 1. Checks: no horizontal scroll, ✕ visible and closes, the selector buttons switch the work day (detail with
 // work_from / work_to), the after-midnight warning, the payouts' shift line, «اصرف حالات يوم فات» (reception ticks a past case → request
 // keeps it), the case name link (#1260), latin digits, no page errors. DOC_QA=1 also saves the owner screenshots (deviceScaleFactor 2).
-const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs');
 const URL0 = 'file://' + path.resolve('tests/doctor-account-workday-fixture.html');
 (async () => {
   const browser = await chromium.launch();

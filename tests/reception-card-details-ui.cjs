@@ -8,7 +8,7 @@
 // One fixed «today» (12:00 Cairo, tests/helpers/fixed-day.cjs) in node — so PGlite's now() and the harness's bookings — and in the page:
 // on the real clock just after midnight Cairo the click on the booked card timed out (main, 2026-12-10 22:05 UTC run, issue #1373).
 const day=require('./helpers/fixed-day.cjs');
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.endsWith(n)),'utf8');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']}),pinned={newPage:async o=>{const p=await browser.newPage(o);await day.pinPage(p);return p;}};try{
  for(const width of [1280,390]){let done,booked;

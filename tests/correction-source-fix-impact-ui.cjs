@@ -6,7 +6,7 @@
 //   · the «المريض ليه فلوس زيادة» choice is really hidden when nothing comes back (CSS display:grid used to beat [hidden]) and shows for a refund case;
 //   · reason + new source → «ابعت للاعتماد» enabled → 'prepare' with {id, correction:'source_fix', source, reason, subject_id};
 //   · ✕ closes the window.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), AP = 'a0000000-0000-4000-8000-000000000464', INV = 'i0000000-0000-4000-8000-000000000001';
 const CSS = ['styles', 'dashboard-theme', 'dashboard-glass', 'accounting-corrections'];
 (async () => {

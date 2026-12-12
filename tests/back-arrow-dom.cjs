@@ -1,7 +1,7 @@
 // help 298 (owner 2026-11-26): one back arrow for every main screen + the accounting shell sections. Real Chromium, real accounting-shell.js + back-nav.js.
 // Main screens: record(tab) history → arrow goes to the previous screen through SSMPDGotoTab; accounting: section history first (phone bar arrow and
 // the top-bar arrow share one logic), then the screen before accounting; always present, disabled when there is nowhere to go.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/accounting-shell.css"><link rel="stylesheet" href="/assets/css/back-nav.css"></head><body>
 <div class="topbar"><div class="topbar-tools"><button id="other" class="btn ghost sm header-icon" type="button">x</button></div></div><div id="host"></div>
 <script>window.SSMPDAuth={currentAdmin:{id:'u1',role:'general_manager'}};window.SSMPDToast={show(){}};window.SSMPDI18n={t:function(v){return v;},textHtml:function(v){return v;}};window.went=[];window.SSMPDGotoTab=function(t){went.push(t);SSMPDBackNav.record(t);};</script>

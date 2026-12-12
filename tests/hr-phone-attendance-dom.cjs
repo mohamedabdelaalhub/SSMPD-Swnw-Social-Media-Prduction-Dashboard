@@ -24,7 +24,7 @@ const CENTER = { latitude: 29.9792, longitude: 31.1342 };
   assert(html.includes("assets/js/hr/hr-phone-attendance.js?v=") && html.includes("assets/css/hr-phone-attendance.css?v="), "files linked");
   assert(home.includes("<div data-phone-att hidden></div>") && home.includes("window.SSMPDPhoneAttendance.mountHome(root,admin)"), "home slot + mount");
   assert(nav.includes("if(manager&&w.SSMPDPhoneAttendance)w.SSMPDPhoneAttendance.mount(shells.settings);"), "HR entry in settings");
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
   const cases = [{ role: "nursing", id: "A-NUR", on: true, net: true, pos: { ...CENTER, accuracy: 15 } },
     { role: "nursing", id: "A-NUR", on: true, net: false, pos: { ...CENTER, accuracy: 15 }, tag: "offnet" },

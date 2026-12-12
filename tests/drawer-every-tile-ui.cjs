@@ -4,7 +4,7 @@
 // (reception journey / appointments, booking cash) are reduced to the button they press, as in tests/reception-drawer.cjs.
 // Each press must end in a window with a visible ✕, the target screen with its button pressed, or a clear message (toast).
 // AUDIT=1 prints the table instead of asserting (used to record «before»).
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/role-landing.css"><link rel="stylesheet" href="/assets/css/reception-drawer.css"><link rel="stylesheet" href="/assets/css/reception-shift-expenses.css"></head><body><div id="app-root"></div><script>
 window.calls=[];window.hits=[];window.SHIFT={show:false,state:'open',opened_at:new Date(Date.now()-3*3600e3).toISOString()};window.SSMPDToast={show(m){hits.push('toast:'+m);},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
 window.SSMPDAuth={currentAdmin:{id:'rx1',name:'استقبال',role:'reception'}};

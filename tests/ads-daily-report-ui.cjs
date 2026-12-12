@@ -5,7 +5,7 @@
 // «الكل / سونو / د. دينا», every «؟» and its ✕, an ad row (details), «عرض الكل» → typed search, every sort, «عرض 10 كمان», → back,
 // ✕ / scrim / Esc. Money (spend / costs) never shows for page_manager / approver (the server sends money_hidden = true).
 // The single read (ads_daily_report) goes out once per day picked. SHOTS=<dir> saves screenshots.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'ads-roi', 'metaads-expert', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert', 'mediabuyer-expert', 'ads-daily-report'];
 const ROLES = ['page_manager', 'approver', 'general_manager', 'super_admin'], MONEY = ['general_manager', 'super_admin'];
 

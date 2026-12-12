@@ -2,7 +2,7 @@
 // Requests list: date, plain reason, coloured status, reviewer reason under it, rejected first with «اعمل طلب جديد», quick filters, review button.
 // Shifts tools: «كشف الخزينة» only for reviewers, vouchers only with my own open main shift, «سجل السندات» for everyone.
 // Voucher modal: plain guide + «متستخدموش في…», no system accounts. Request form: doctor and expense names without codes.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const ME='00000000-0000-4000-8000-000000000003',OTHER='00000000-0000-4000-8000-000000000009';
 const D={me:ME,can_create:true,can_review:false,
  requests:[

@@ -3,7 +3,7 @@
 // and for the owner (super_admin): no two buttons overlap, same left edge, fixed order bottom→top (↑ · ⚡ · ؟ · سيا · 💬 · shift · approvals · coach),
 // «سيا» absent for reception and present for the owner, every button is clicked and opens its own thing, hover = scale + full colour + name,
 // the ↑ appearing never moves the others, the last row of the page ends above the shelf, and the shelf hides while a modal is open.
-const { chromium } = require('playwright'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
+const { chromium } = require('./helpers/page-playwright.cjs'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
 const css = f => fs.readFileSync('assets/css/' + f, 'utf8'), js = f => path.resolve('assets/js/' + f);
 const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 (async () => {

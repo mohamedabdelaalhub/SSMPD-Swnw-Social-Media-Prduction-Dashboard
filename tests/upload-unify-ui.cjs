@@ -2,7 +2,7 @@
 // and the real server functions (PGlite), as a RECEPTION user in a LIVE workspace: the «مستند الجهة» proof rows in «طريقة الدفع» use the
 // «تسجيل تحصيل» photo box. «📷 صوّر» (camera chooser) and «🖼 اختار صورة» (file chooser) are clicked; the file is named
 // مستند-جهة_<file no>_<row>_<dd-mm>_<HH-MM>, uploads at once under an ASCII key, «✓ الصورة جاهزة» + «تغيير»; the booking saves the path.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere','booking_payer_kind']);

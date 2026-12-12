@@ -5,7 +5,7 @@
 // SUPER ADMIN, 1280 + 1024 + 390 (no fake .tab-btn — the current shell navigates by [data-goto] / the search): every tab the role can open (its own tab buttons) → the button is shown, sits in the shelf without touching
 // any other floating button (⚡ / ؟ / ✦ اسأل المساعد / …) and inside the screen; pressing it opens the panel (✕ closes it, the button is
 // back). A role outside the assistant's roles (designer) never sees it. Shots of «دليل النظام» with RECEPTION_QA=<dir>.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const ROOT=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const smoke=fs.readFileSync(path.join(ROOT,'test/smoke.js'),'utf8');
 const start=smoke.indexOf('const now ='),end=smoke.indexOf('// ---------- jsdom ----------');

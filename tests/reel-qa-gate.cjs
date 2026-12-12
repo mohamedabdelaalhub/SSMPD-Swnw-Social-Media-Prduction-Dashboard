@@ -38,7 +38,7 @@ h1{font-family:'BigVesta Arabic';font-weight:700;font-size:110px;line-height:1.2
 <div class="stage"><h1>طفلك بيشد في<br>أذنه؟</h1><div class="card">التهاب في الأذن</div></div>
 <div class="cap">طفلك بيشد في</div></body></html>`;
 (async () => {
-  const { chromium } = require('playwright');
+  const { chromium } = require('./helpers/page-playwright.cjs');
   const b = await chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reelqa-'));
   try {

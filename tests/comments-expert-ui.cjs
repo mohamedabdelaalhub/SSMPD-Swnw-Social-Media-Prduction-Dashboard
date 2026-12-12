@@ -2,7 +2,7 @@
 // Real render-comments.js + every page stylesheet in index order, mocked Supabase, as the two real roles that use it
 // (page_manager, super_admin) at 1440 and 390. Presses every button the redesign added or moved and every keyboard shortcut,
 // and checks that the same RPCs / edge-function calls go out with the same payloads.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert'];
 
 const NOW = (d => { d.setHours(12, 0, 0, 0); return d; })(new Date());

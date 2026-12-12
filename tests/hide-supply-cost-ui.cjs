@@ -1,6 +1,6 @@
 // 20261128140000 (owner 2026-11-28 «سعر التكلفة يظهر فقط للمحاسب والمدير المالي، المالك، السوبر ادمن»): the «استهلاك أمس» sheet in a
 // real browser for a NURSING user (view only), a RECEPTION user (collect) and an ACCOUNTANT, with the reply shape the server now sends.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
+const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const L={central:'00000000-0000-4000-8000-000000000001',dental:'d0000000-0000-4000-8000-000000000002',sub:'s0000000-0000-4000-8000-000000000003',meds:'m0000000-0000-4000-8000-000000000004'};
 const list={day:'2026-11-21',can_save:true,counts:{all:2,done:1,missing:1,cost:32.85},

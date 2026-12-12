@@ -2,7 +2,7 @@
 //   RECEPTION: arrived pulse visit ⋯ «خصم من باكج المريض» → the session reads «فاضل 1,000 نبضة من 1,000» → attach → toast «فاضل 1,000 نبضة».
 //   After «تنفيذ» with the device meter (320 pulses) the next visit's window reads «فاضل 680 نبضة من 1,000» and the line attaches again.
 // The PGlite ledger stays in trial posting (as in tests/legacy-prepaid-package-ui.cjs); the screen runs in LIVE mode. Sample data only.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_laser_meter']);

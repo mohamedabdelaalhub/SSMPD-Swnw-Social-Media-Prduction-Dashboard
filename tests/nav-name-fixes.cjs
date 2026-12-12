@@ -3,7 +3,7 @@
 //    fallback open the same screen) → shown once; a supply-request-only user still gets «طلب مستلزمات»; a GM keeps «الحسابات» + «المخزن والجرد».
 // 2) global search names/paths come from the accounting menu (e.g. «عقود الأطباء والموظفين» under «الحسابات / الصرف والمستحقات», no removed
 //    «الخزينة والدورة المالية» path); old names still find the screen; review-only sections only for reviewers. Real browser.
-const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict'),{chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"></head><body><div id="view-container"></div><script>
 window.SSMPDToast={show(){},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};window.SSMPDAuth={currentAdmin:null};
 window.SSMPDDb={unsubscribe(){},subscribeTable:()=>null,client:{channel:()=>({on(){return this},subscribe(){return this}}),rpc:()=>Promise.resolve({data:null}),from:()=>({select(){return this},eq(){return this},order(){return this},limit(){return Promise.resolve({data:[]})}})}};

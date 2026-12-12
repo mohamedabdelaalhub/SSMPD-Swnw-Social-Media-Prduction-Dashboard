@@ -11,7 +11,7 @@
 //  (d) the shift owner's count-check windows («راجع اللي كتبته», «العد مش مطابق», the repeated-count window) have ✕: it goes back to the
 //      count form like the window's own back button, and nothing is sent.
 // Fake data only («استقبال تجربة 1», «مدير مالي تجربة»), no patient, no live database.
-const path = require('path'), fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const path = require('path'), fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002', GR = 'b0000000-0000-4000-8000-000000000003';
 const BR = [{ id: SONO, name_ar: 'الفرع الرئيسي - حدائق الأهرام' }, { id: ZM, name_ar: 'زمزم' }, { id: GR, name_ar: 'إدارة المجموعة' }];

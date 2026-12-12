@@ -4,7 +4,7 @@
 // (approves with a note); plus the doctor's account. 1280 and 390. Checks: no horizontal scroll, ✕ visible / inside the screen / closes,
 // latin digits, the buttons do what they say (the mocked RPC is called with the right payload), no page errors.
 // DOC_QA=1 also saves docs/ui-references/mockups/refund-settlement-built-{desktop,mobile}.png (deviceScaleFactor 2).
-const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs');
 const URL0 = 'file://' + path.resolve('tests/refund-settlement-fixture.html');
 async function noSideScroll(page, tag) { assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, 'no horizontal scroll ' + tag); }
 async function xOk(page, width, tag) { const x = page.locator('.dp-x').first(); assert(await x.isVisible(), '✕ visible ' + tag); const b = await x.boundingBox(); assert(b.x >= 0 && b.x + b.width <= width, '✕ inside ' + tag); return x; }

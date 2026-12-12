@@ -2,7 +2,7 @@
 // revenue/expense sections, account TREE by finance_accounts.parent_code (a 4-digit system account sits under its 10-digit parent, archived accounts skipped),
 // zero rows behind a toggle, fold, period chips that drive the existing period form, print without buttons. Real browser, real finance-cash.js helpers + CSS,
 // as the financial manager, at 1280 and 390 (no horizontal overflow). Totals use the exact same formulas as before.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const accounts=[
  {code:'04',name:'الإيرادات',kind:'income',parent_code:null},{code:'0401',name:'إيرادات النشاط الرئيسي',kind:'income',parent_code:'04'},
  {code:'040101',name:'المبيعات',kind:'income',parent_code:'0401'},{code:'04010101',name:'مبيعات نقدي',kind:'income',parent_code:'040101'},

@@ -1,7 +1,7 @@
 // (harness shared with doctor-contracts-v2-ui) «عقود الأطباء» new look (owner «موافق على تصور العقود، واخفي خانة الفترة» 2026-11-30, mockup docs/ui-references/mockups/20261130/contracts.html,
 // help 414) + «حساب الأطباء» pointer / overflow. Real browser, real CSS, the accounting workspace (.acs), LIVE mode with a mocked server,
 // as the owner (create + review) and an accountant (create only), 1280 and 390 (+1000 for «حساب الأطباء»). Every button is pressed.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const SHOTS=process.env.DCV2_SHOTS||'';
 // every stylesheet index.html loads, in its order (what the live page really has)
 const CSS=[...fs.readFileSync('index.html','utf8').matchAll(/<link rel="stylesheet" href="(assets\/css\/[^"?]+)/g)].map(m=>m[1]).filter(f=>fs.existsSync(f));

@@ -1,7 +1,7 @@
 // «زراير المريض» phase 3 — «تصليح خدمة أو سعر» (owner «موافق على زراير المريض» 2026-11-29; money windows from the reception chat's
 // approved «غلط في الفلوس» mockup afcfcba7, server #1005 applied, finance-only review #1007 applied). Real today-operations.js + fix-visit.js +
 // fix-visit-money.js + patient-actions.js, reception LIVE workspace; roles reception / super_admin / nursing at 1440 and 390.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const CSS=['styles','dashboard-theme','fix-visit','patient-actions'];
 async function open(browser,width,role){
  const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:process.env.PA3_SHOTS?2:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));

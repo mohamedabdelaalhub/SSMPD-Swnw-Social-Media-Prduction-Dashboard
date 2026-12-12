@@ -1,6 +1,6 @@
 // Mobile (owner 2026-11-27, Android, keyboard open): the top «بحث في الأقسام المتاحة لك» panel fits the phone — full width with side gutters, not cut off, not covering the page —
 // has its own ✕ (rule 10), and focusing the page's OWN search/select never opens it. Real app, fake backend, super admin, 390 wide, then 340 high (keyboard).
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] }), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));

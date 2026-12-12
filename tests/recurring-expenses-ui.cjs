@@ -7,7 +7,7 @@
 //   accountant @390: the list read-only (no buttons); reception: refused by the server, the tab says so.
 //   The daily run (called directly) makes the pending request: «طلبات الصرف» shows «من قالب», the owner (FM) has no «راجع» on it, the
 //   super admin presses «راجع» → اعتماد and it is approved. Every window has ✕ (rule 10); no sideways page scroll at 390; digits 0-9.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const boot = require('./helpers/clinic-finance.cjs');
 const ROOT = path.resolve(__dirname, '..'), MIG = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261209500000_recurring_expenses.sql'), 'utf8');
 function lists() {

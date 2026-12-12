@@ -4,7 +4,7 @@
 // LIVE workspace, real server functions for the case («تفاصيل الحالة» = clinic_reception_snapshot + clinic_reception_appointment_details).
 // Stand-in: public.clinic_reception_doctor_payout (finance, not in this harness) returns a real unpaid reception invoice as its held case,
 // with the shape of 20261207750000 (tests/doctor-held-cases-sql.cjs runs the real migration). 1280 + 390.
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390]){
  let inv=null,fin='63000000-0000-4000-8000-000000000001';

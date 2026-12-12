@@ -6,7 +6,7 @@
 // a role that cannot see «reception_services» gets no «عرض الحجز». 2 roles x 2 widths.
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict");
 (async () => {
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   try {
     for (const role of ["customer_service", "reception"]) for (const width of [1280, 390]) {

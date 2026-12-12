@@ -5,7 +5,7 @@
 // window (✕, «اللي هيحصل: … مفيش غلطة», mandatory reason) and sends the accounts' EXISTING «مفيش غلطة» close
 // (clinic_finance_corrections 'close' {id, workspace_id, note}); the report leaves the list and the count drops. The reporter's own report
 // shows «بلاغك» with no «رفض». The same card in «تشغيل اليوم» uses the same item html. AR_SHOTS=<dir> saves screenshots of the window.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 const SHOTS = process.env.AR_SHOTS || '', WS = '11111111-1111-4111-8111-111111111111';
 (async () => {

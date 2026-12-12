@@ -28,7 +28,7 @@ async function sql(){
  await db.exec(fs.readFileSync('supabase/rollbacks/20261122230000_tips_coach_progress.rollback.sql','utf8'));assert.equal((await q(`select to_regclass('public.tip_progress') x`))[0].x,null);
 }
 async function ui(){
- const {chromium}=require('playwright');const b=await chromium.launch();
+ const {chromium}=require('./helpers/page-playwright.cjs');const b=await chromium.launch();
  try{for(const [width,role] of [[1280,'reception'],[390,'reception'],[390,'accountant']]){const p=await b.newPage({viewport:{width,height:844}}),errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><div id="user-dropdown"><div class="ud-items"></div></div><main id="view-container"><div class="journey-docline-list"><span class="journey-docline-item"><b>د. سارة علي</b> وصل</span></div><div class="journey-card"><span class="journey-chip-name">يحيى أحمد</span><button class="journey-pay journey-pay-due">التحصيل</button></div><button data-ft-go="shifts">استلم كاش من الخزن · استلم</button></main></body></html>');
   await p.addStyleTag({content:fs.readFileSync('assets/css/styles.css','utf8')+fs.readFileSync('assets/css/tips-coach.css','utf8')});

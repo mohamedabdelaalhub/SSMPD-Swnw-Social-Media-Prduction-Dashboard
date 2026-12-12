@@ -4,7 +4,7 @@
 // reception. In each tab a 640px-wide block is dropped into the view; the page must stay exactly the screen width, the
 // header must stay at 0..vw and the section title must stay fully on screen. Sticky elements keep working (no scroll
 // container on html/body). Desktop 1280 keeps its normal overflow (the rule is phones-only).
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const smoke = fs.readFileSync(path.join(ROOT, 'test/smoke.js'), 'utf8');
 const mocks = smoke.slice(smoke.indexOf('const now ='), smoke.indexOf('// ---------- jsdom ----------'));

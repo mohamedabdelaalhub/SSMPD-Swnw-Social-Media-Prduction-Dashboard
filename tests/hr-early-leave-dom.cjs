@@ -17,7 +17,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   assert(html.indexOf("assets/js/hr/hr-early-leave.js?v=") > html.indexOf("assets/js/personal-home.js?v="), "hr-early-leave.js loads after personal-home.js");
   assert(html.includes("assets/css/hr-early-leave.css?v="), "css linked");
   assert(app.includes("if(type==='hr_early')") && app.includes("if(type==='hr_early_me')"), "bell notices open the windows");
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   const cases = [{ role: "super_admin", owner: true, mgr: true }, { role: "accountant", hr: true, mgr: true }, { role: "nursing", staff: true }, { role: "designer" }];
   try {

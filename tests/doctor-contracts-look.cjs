@@ -2,7 +2,7 @@
 // (ساري / ينتهي خلال X يوم / منتهي / قيد الاعتماد / مرفوض / اتعدّل), default filter «سارية + قيد الاعتماد» with a per-doctor «السجل القديم» toggle,
 // red «إنهاء العقد» after a divider, «إزاي بتتحسب الأتعاب؟» fold, phone cards, grouped add-contract form with required marks and inline Arabic errors.
 // Real browser, real finance-cash.js helpers + CSS, as the financial manager (create + review), 1280 and 390. RPCs unchanged.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const mk=(id,status,from,to,extra)=>Object.assign({id,doctor_key:'EMP-12',doctor_name:'د. كريم حسان',service_scope:'0001374',valid_from:from,valid_to:to,rate:40,base_scope:'service',deduction:'none',basis:'performed',status,created_by:'maker'},extra||{});
 const data={today:'2026-11-25',me:'fm',can_create:true,can_review:true,stock_catalog:[],invoices:[],doctor_allocations:[],doctor_payouts:[],doctor_balances:[],doctor_contracts:[
  mk('c1','active','2026-01-01','2026-12-31'),mk('c2','active','2026-01-01','2026-12-05',{service_scope:'D-2',rate:30}),mk('c3','pending','2027-01-01','2027-12-31',{rate:50}),

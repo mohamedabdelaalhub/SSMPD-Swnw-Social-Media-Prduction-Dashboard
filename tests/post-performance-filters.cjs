@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('./helpers/page-playwright.cjs'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const fixture=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/dashboard-theme.css"><link rel="stylesheet" href="/assets/css/swnw-calm.css"><link rel="stylesheet" href="/assets/css/performance-expert.css"><body class="app-shell"><main class="view" id="view-container"></main><script>
 window.TEST={calls:[],fail:false,cap:173,panels:0};

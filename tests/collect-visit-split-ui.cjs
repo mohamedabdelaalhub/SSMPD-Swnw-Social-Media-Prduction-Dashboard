@@ -3,7 +3,7 @@
 // (real reception-services.js collect handler + the shared modal of reception-workspace.js) with all five ticked, amount = 1,800,
 // and saving sends collect_multi with the five invoices. Untick → amount follows; a bigger amount → the orange excess line, and saving asks
 // «ضيفهم للتحصيل» / «لا — خليها رصيد للمريض» / «رجوع». «تحصيل» from the invoices table (no «حصّل») stays a single-invoice collect.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const WS=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8').split('\n');const mi=WS.findIndex(l=>l.startsWith('function modal(title,body,save,onSaved,opts)'));const MODAL=WS.slice(mi,mi+3).join('\n');
 const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const INV=[['i1','كشف أسنان',400],['i2','حشو عصب',600],['i3','أشعة بانوراما',400],['i4','تنضيف جير',250],['i5','مستلزمات',150]];
