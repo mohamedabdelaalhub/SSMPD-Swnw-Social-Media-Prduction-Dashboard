@@ -1,5 +1,45 @@
-/* «جلسات ليزر من غير قراية عداد» (owner 2026-11-27, help 346) */
-.rnm-card{margin:10px 0;border:1px solid #F7C9B3;background:#FFF8F4;border-radius:14px;padding:12px 14px;display:grid;gap:8px}
-.rnm-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.rnm-h h3{margin:0;font-size:15px;color:#B4400F}.rnm-h small{color:#667085;font-weight:400;font-size:12px}
-.rnm-x{min-width:36px}.rnm-note{margin:0;font-size:12.5px;color:#475467}.rnm-none{color:#98A2B3;font-size:12px}
-.rnm-q{font:inherit;font-size:14px;padding:8px 12px;border:1px solid #F7C9B3;border-radius:10px;width:100%;box-sizing:border-box;background:#fff}
+/* «جلسات ليزر من غير قراية عداد» (owner 2026-11-27, help 346) + «كمّل الناقص» (owner 2026-12-12, sample approved).
+   Mobile: the card is one column (minmax(0,1fr)), every session is its own small card — no wide table. */
+.rnm-card{margin:10px 0;border:1px solid #F7C9B3;background:#FFF8F4;border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;max-width:100%;box-sizing:border-box}
+.rnm-card *{min-width:0;box-sizing:border-box}
+.rnm-h{display:flex;align-items:flex-start;gap:8px}.rnm-h h3{margin:0;font-size:15px;color:#B4400F;flex:1;line-height:1.4}
+.rnm-badge{display:block;width:max-content;max-width:100%;background:#FDE7DC;color:#B4400F;border-radius:999px;padding:0 8px;font-size:12px;font-weight:600;margin-top:2px}
+.rnm-x{flex:none;min-width:36px;min-height:36px}
+.rnm-note{margin:0;font-size:13px;color:#475467}
+.rnm-q{font:inherit;font-size:16px;padding:8px 12px;border:1px solid #F7C9B3;border-radius:10px;width:100%;background:#fff}
+.rnm-list{display:grid;gap:8px}
+.rnm-s{background:#fff;border:1px solid #EAECF0;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.rnm-s[hidden],.rnm-old[hidden]{display:none}
+.rnm-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.rnm-dev{font-weight:700;overflow-wrap:anywhere}
+.rnm-pul{font-size:20px;font-weight:800;direction:ltr;flex:none}.rnm-pul small{font-size:12px;font-weight:600;color:#667085;margin-inline-start:3px}
+.rnm-sv{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:13.5px}
+.rnm-sv li{display:flex;justify-content:space-between;gap:8px}.rnm-sv li span:first-child{overflow-wrap:anywhere}.rnm-sv li span+span{direction:ltr;color:#667085;flex:none}
+.rnm-meta{font-size:12.5px;color:#667085;display:flex;flex-wrap:wrap;gap:4px 10px}.rnm-meta bdi{direction:ltr}
+.rnm-miss{display:flex;flex-wrap:wrap;gap:4px;font-size:12.5px;color:#93370D;align-items:center}
+.rnm-miss span{background:#FEF0C7;color:#93370D;border-radius:999px;padding:0 8px;font-size:12px;font-weight:600}
+.rnm-asked{margin:0;font-size:12.5px;color:#1D4ED8}
+.rnm-btns{display:flex;gap:8px;flex-wrap:wrap}.rnm-btns .btn{min-height:40px}
+.rnm-link{background:none;border:0;color:#1D4ED8;font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:4px 0;justify-self:start}
+.rnm-old{display:grid;gap:6px}
+.rnm-done{font-size:12.5px;color:#667085;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rnm-done bdi{direction:ltr}
+.rnm-allok{text-align:center;color:#067a83;font-weight:600;font-size:14px;padding:6px}
+.rnm-toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:1300;max-width:calc(100vw - 24px)}
+.rnm-toast[hidden]{display:none}
+.rnm-toast button{background:none;border:0;color:#7DD3FC;font:inherit;font-weight:700;cursor:pointer}
+/* «كمّل الناقص» window: a bottom sheet on the phone */
+.rnm-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:1250}
+.rnm-sheet{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:440px;max-width:100vw;max-height:92vh;overflow:auto;display:grid;gap:12px;box-sizing:border-box}
+.rnm-sheet *{min-width:0;box-sizing:border-box}
+@media (min-width:700px){.rnm-modal{align-items:center}.rnm-sheet{border-radius:18px}}
+.rnm-mh{display:flex;justify-content:space-between;align-items:center;gap:8px}.rnm-mh b{font-size:16px}
+.rnm-seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #EAECF0;border-radius:10px;overflow:hidden}
+.rnm-seg button{border:0;background:#fff;min-height:40px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;color:#101828}
+.rnm-seg button.is-on{background:#1D4ED8;color:#fff}
+.rnm-l{display:grid;gap:4px;font-size:13.5px;font-weight:600}
+.rnm-l input,.rnm-l textarea{font:inherit;font-size:16px;font-weight:400;padding:8px 10px;border:1px solid #D0D5DD;border-radius:10px;width:100%}
+.rnm-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rnm-sheet [data-nm-w][hidden]{display:none}
+.rnm-calc{border-radius:10px;padding:8px 10px;font-size:13.5px;background:#F2F4F7}
+.rnm-calc.is-w{background:#FEF0C7;color:#93370D}.rnm-calc.is-g{background:#E6F7F8;color:#067a83}
+.rnm-err{margin:0;color:#D0402A;font-size:13px}.rnm-err[hidden]{display:none}
+.rnm-save{min-height:44px}
+.rnm-card button:focus-visible,.rnm-sheet button:focus-visible{outline:3px solid #93C5FD;outline-offset:2px}
