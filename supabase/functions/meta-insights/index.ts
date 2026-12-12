@@ -77,8 +77,17 @@ Deno.serve(async (req) => {
   // Dry run (same secret): {"dry_run_job":"<meta_publish_jobs.id>"} reads that one post and returns the row WITHOUT saving it.
   const body = await req.json().catch(() => ({}));
   const dryJob = typeof body?.dry_run_job === "string" ? body.dry_run_job : "";
+  // «تجارب الريلز» (20261212975000): trial reels also read Instagram «follows», and a trial that just passed its 72 hours is read
+  // first so measure_reel_trials() can freeze it on this run. No trial table yet → no trials, nothing changes.
+  const trialRes = await db.from("reel_trials").select("job_id,status,published_at").in("status", ["live", "measured"]);
+  const trials = new Map<string, any>(((trialRes.error ? [] : trialRes.data) || []).map((t: any) => [t.job_id, t]));
+  const dueTrial = (j: any) => {
+    const t = trials.get(j.id); if (!t || t.status !== "live" || !t.published_at) return false;
+    const at = Date.parse(t.published_at) + 72 * 36e5;
+    return at <= Date.now() && Date.parse(String(last.get(j.id) || 0)) < at;
+  };
   const queue = dryJob ? (jobs || []).filter((j: any) => j.id === dryJob)
-    : (jobs || []).sort((a: any, b: any) => String(last.get(a.id) || "").localeCompare(String(last.get(b.id) || ""))).slice(0, BATCH);
+    : (jobs || []).sort((a: any, b: any) => (Number(dueTrial(b)) - Number(dueTrial(a))) || String(last.get(a.id) || "").localeCompare(String(last.get(b.id) || ""))).slice(0, BATCH);
   const dryRows: unknown[] = [];
 
   let synced = 0;
@@ -173,6 +182,11 @@ Deno.serve(async (req) => {
       raw.instagram = m.out; errs.push(...m.errs.map((e) => "ig " + e));
       row.ig_reach = m.out.reach; row.ig_views = m.out.views; row.ig_likes = m.out.likes; row.ig_comments = m.out.comments;
       row.ig_saves = m.out.saved; row.ig_shares = m.out.shares; row.ig_interactions = m.out.total_interactions;
+      if (trials.has(job.id)) {
+        // new followers from the trial; Meta may not offer it for reels → recorded as missing, never guessed
+        const f = await metrics(job.instagram_media_id, ["follows"], token);
+        raw.instagram_trial = f.out; errs.push(...f.errs.map((e) => "ig trial " + e));
+      }
     }
     row.raw = raw;
     const limited = errs.find((e) => isMetaRateLimit(e));
@@ -189,5 +203,7 @@ Deno.serve(async (req) => {
     if (errs.length && report.length < 5) report.push(...errs.slice(0, 3));
   }
   if (dryJob) return json({ ok: true, dry_run: true, rows: dryRows });
-  return json({ ok: true, synced, considered: queue.length, notes: report.slice(0, 10) });
+  let trialsMeasured = 0;
+  if (trials.size) { const m = await db.rpc("measure_reel_trials"); if (m.error) report.push("trials: " + m.error.message); else trialsMeasured = Number(m.data) || 0; }
+  return json({ ok: true, synced, considered: queue.length, trials_measured: trialsMeasured, notes: report.slice(0, 10) });
 });

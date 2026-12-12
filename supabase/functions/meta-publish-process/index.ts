@@ -510,12 +510,15 @@ async function publishFacebookVideo(pageId: string, token: string, videoUrl: str
 // ريلز انستجرام: معالجة الفيديو ممكن تاخد دقايق، فبنستنى لحد ~٩٠ ثانية بس.
 // لو لسه بيتعالج، بنرجّع pending ونحتفظ بالـcontainer، والتشغيلة الجاية تكمّل
 // النشر من غير ما تعيد رفع الفيديو.
-async function publishInstagramReel(igUserId: string, token: string, videoUrl: string, caption: string, existingContainer: string | null, coverUrl: string | null = null) {
+async function publishInstagramReel(igUserId: string, token: string, videoUrl: string, caption: string, existingContainer: string | null, coverUrl: string | null = null, trial = false) {
   let containerId = existingContainer;
   if (!containerId) {
     // cover_url = the designed reel cover (content_items.cover_settings.cover_image_url), when there is one.
-    const c = await graphPost(`${igUserId}/media`, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", ...(coverUrl ? { cover_url: coverUrl } : {}), access_token: token });
-    if (!c.ok) return { ok: false, error: c.data.error?.message || "فشل إنشاء ريل انستجرام" };
+    // «تجارب الريلز» (owner 2026-12-12): a trial reel is shown to non-followers first; SS_PERFORMANCE = Instagram shares it to the
+    // followers by itself if it does well. A trial is not pushed to the followers' feed, so share_to_feed is left out for it.
+    const shape: Record<string, string> = trial ? { trial_params: JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" }) } : { share_to_feed: "true" };
+    const c = await graphPost(`${igUserId}/media`, { media_type: "REELS", video_url: videoUrl, caption, ...shape, ...(coverUrl ? { cover_url: coverUrl } : {}), access_token: token });
+    if (!c.ok) return { ok: false, createFailed: true, error: c.data.error?.message || "فشل إنشاء ريل انستجرام" };
     containerId = c.data.id;
   }
   const status = await waitInstagramContainers([containerId as string], token, 90);
@@ -526,6 +529,24 @@ async function publishInstagramReel(igUserId: string, token: string, videoUrl: s
   const mediaId: string = pub.data.id;
   const perma = await graphGet(mediaId, { fields: "permalink", access_token: token });
   return { ok: true, containerId, mediaId, permalink: perma.ok ? perma.data.permalink : null };
+}
+
+// ---------- «تجارب الريلز» (owner 2026-12-12, migration 20261212975000_reel_trials.sql) ----------
+// Every call is safe before the migration is applied: an error simply means «no trial» and the reel goes out as always.
+async function claimReelTrial(admin: any, jobId: string): Promise<boolean> {
+  try { const r = await admin.rpc("claim_reel_trial", { p_job: jobId }); return !r.error && r.data === true; } catch { return false; }
+}
+async function reelTrialStatus(admin: any, jobId: string): Promise<string | null> {
+  try { const r = await admin.from("reel_trials").select("status").eq("job_id", jobId).maybeSingle(); return r?.data?.status || null; } catch { return null; }
+}
+async function markReelTrial(admin: any, jobId: string, fields: Record<string, unknown>, onlyFrom = "claimed") {
+  try { await admin.from("reel_trials").update(fields).eq("job_id", jobId).eq("status", onlyFrom); } catch { /* no trial table yet */ }
+}
+// After the job's final status: Instagram took it → the trial is live (its 72 hours start now); Instagram did not → the day is free again.
+async function settleReelTrial(admin: any, job: any, patch: Record<string, any>) {
+  const igDone = !!(patch.instagram_media_id || job.instagram_media_id);
+  if (igDone) await markReelTrial(admin, job.id, { status: "live", published_at: patch.published_at || job.published_at || new Date().toISOString() });
+  else await markReelTrial(admin, job.id, { status: "failed" });
 }
 
 function carouselSlideUrls(contentId: string, slides: unknown): string[] {
@@ -753,7 +774,19 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
     } else if (igPrior.unknown && (job.attempt_count || 0) > 1) {
       errors.push("انستجرام: مقدرناش نتأكد إن المنشور ما اتنشرش في المحاولة اللي فاتت — مانشرناش تاني عشان ميتكررش. راجع الحساب.");
     } else if (videoUrl) {
-      const r = await publishInstagramReel(brandCfg.instagram_business_account_id, token, videoUrl, message, job.instagram_container_id || null, coverUrl) as any;
+      // «تجارب الريلز»: the first Instagram reel of a trial day per page goes out as a trial (claim_reel_trial decides, once per job).
+      const igUser = brandCfg.instagram_business_account_id;
+      const trial = job.instagram_container_id ? (await reelTrialStatus(admin, job.id)) === "claimed" : await claimReelTrial(admin, job.id);
+      let r = await publishInstagramReel(igUser, token, videoUrl, message, job.instagram_container_id || null, coverUrl, trial) as any;
+      if (trial && r.createFailed && !isMetaRateLimit(r.error)) {
+        // Instagram refused the trial (account not eligible, feature not open…): the reel still goes out, normally, right now.
+        const why = String(r.error || "").slice(0, 400);
+        await markReelTrial(admin, job.id, { status: "unsupported", trial_error: why });
+        r = await publishInstagramReel(igUser, token, videoUrl, message, null, coverUrl, false) as any;
+        // refused the normal way too → it was not the trial: keep the claim so the retry tries the trial again
+        if (r.createFailed) await markReelTrial(admin, job.id, { status: "claimed", trial_error: null }, "unsupported");
+        else console.log(JSON.stringify({ event: "reel_trial_unsupported", job: job.id, brand: job.brand, error: why }));
+      }
       if (r.ok) {
         patch.instagram_container_id = r.containerId; patch.instagram_media_id = r.mediaId; patch.instagram_permalink = r.permalink; successCount++;
         await saveNow(admin, job.id, { instagram_container_id: r.containerId, instagram_media_id: r.mediaId, instagram_permalink: r.permalink });
@@ -805,6 +838,7 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
   if ((patch.status === "published" || patch.status === "partial") && !job.published_at) patch.published_at = new Date().toISOString();
 
   await admin.from("meta_publish_jobs").update(patch).eq("id", job.id);
+  await settleReelTrial(admin, job, patch);
 
   if (patch.status === "published" || patch.status === "partial") {
     // بند ١ من المراجعة المعمارية (٢٠٢٦-٠٩-٠٨): مبنكتبش فوق رابط منشور
