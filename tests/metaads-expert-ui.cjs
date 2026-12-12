@@ -121,7 +121,7 @@ const visibleIn = async (page, sel) => page.locator(sel).evaluateAll(els => els.
       assert.deepEqual(await names(page.locator('#ma-cr-best')), ['CG-112', 'CG-111', 'CG-110'], '«أفضل 3 تصاميم» = lowest cost per result');
       assert.deepEqual(await names(page.locator('#ma-cr-worst')), ['CG-106', 'CG-113', 'CG-102'], '500 ج.م rule: no results above 500 first (CG-114 spent 300 so it is not listed), then the highest cost per result');
       assert.match(await page.locator('#ma-cr-worst .mxc-row').first().innerText(), /مفيش نتايج[\s\S]*صرف 2,250 ج\.م/);
-      assert.match(await page.locator('#ma-cr-best .mxc-row').first().innerText(), /31\.4 ج\.م/);
+      assert.match(await page.locator('#ma-cr-best .mxc-row').first().innerText(), /31\.40 ج\.م/);
       assert.match(await crPane.locator('[data-ma-cr-all]').innerText(), /كل التصاميم \(14\)/);
       await noOverflow(page, tag + ' creative');
       await shot2('creative-main');

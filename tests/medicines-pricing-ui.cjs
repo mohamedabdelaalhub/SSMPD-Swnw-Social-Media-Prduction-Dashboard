@@ -20,7 +20,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
  assert.equal(await p.evaluate(()=>window.SSMPDFinanceControls.panel('bank',{},{btn:()=>''})),'<p>base</p>');
  // pricing
  await p.evaluate(()=>window.SSMPDMedicines.pricing());await p.waitForSelector('[data-mdp-row="m1"]');
- await p.selectOption('[data-mdp-row="m1"] [data-mdp-k]','medicine');assert.equal(await p.inputValue('[data-mdp-row="m1"] [data-mdp-m]'),'0');assert.equal(await p.textContent('[data-mdp-row="m1"] [data-mdp-p]'),'24.00');
+ await p.selectOption('[data-mdp-row="m1"] [data-mdp-k]','medicine');assert.equal(await p.inputValue('[data-mdp-row="m1"] [data-mdp-m]'),'0');assert.equal(await p.textContent('[data-mdp-row="m1"] [data-mdp-p]'),'24');
  if(out)await p.screenshot({path:path.join(out,'pricing-'+width+'.png'),fullPage:true});
  await p.click('[data-mdp-row="m1"] [data-mdp-save]');await p.waitForTimeout(100);
  let c=(await p.evaluate(()=>window.__c)).find(x=>x[0]==='inventory_set_pricing_kind');assert.deepEqual(c[1],{p_item:'m1',p_kind:'medicine',p_markup:null});
@@ -28,7 +28,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
  // discount
  await p.evaluate(()=>window.SSMPDMedicines.discount([{id:'s1',name:'شركة أدوية تجريبية'}],{can_create:true,can_review:true,me:'me1'}));await p.waitForSelector('[data-mdd]');
  await p.selectOption('[data-mdd] [name="supplier"]','s1');await p.waitForSelector('[data-mdd-create]');
- await p.fill('[data-mdd] [name="percent"]','12');assert.equal((await p.textContent('[data-mdd-amt]')).trim(),'1,680.00 ج');
+ await p.fill('[data-mdd] [name="percent"]','12');assert.equal((await p.textContent('[data-mdd-amt]')).trim(),'1,680 ج.م');
  if(out)await p.screenshot({path:path.join(out,'discount-'+width+'.png'),fullPage:true});
  await p.click('[data-mdd-create]');await p.waitForTimeout(150);
  c=(await p.evaluate(()=>window.__c)).find(x=>x[0]==='clinic_finance_supplier_discount'&&x[1].p_action==='create');assert.equal(c[1].p_payload.percent,12);assert.equal(c[1].p_payload.amount,null);assert.equal(c[1].p_payload.supplier_id,'s1');assert(c[1].p_payload.token);
@@ -48,7 +48,7 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
  assert.equal(await p.locator('[data-mdd-ok]').count(),0,'creator cannot review own discount');await p.click('[data-rx-sheet-close]');
  // report
  await p.evaluate(()=>window.SSMPDMedicines.report());await p.waitForSelector('[data-mdr] .mdr-kpi.hero');
- assert.match(await p.textContent('[data-mdr] .mdr-kpi.hero'),/1,770.00/);
+ assert.match(await p.textContent('[data-mdr] .mdr-kpi.hero'),/1,770/);
  if(out)await p.screenshot({path:path.join(out,'report-'+width+'.png'),fullPage:true});
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert(overflow<=0,'overflow at '+width);
  await p.close();}

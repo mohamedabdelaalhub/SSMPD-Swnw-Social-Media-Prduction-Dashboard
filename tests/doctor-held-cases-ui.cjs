@@ -37,7 +37,7 @@ const SHOTS=process.env.RECEPTION_QA,latin=t=>String(t).replace(/[٠-٩]/g,c=>'�
  await page.evaluate(([w,p,d])=>window.SSMPDDoctorPayout.open(w,p,d),[h.w,h.provider,h.today]);
  // «ليه اللي هيتصرف النهارده 1,540؟»: the explanation, then each number opens its cases with a full sentence (owner 2026-12-07 rule)
  const why=page.locator('[data-dp-why]');await why.waitFor();const wt=await why.innerText();
- for(const want of ['ليه اللي هيتصرف النهارده 1,540 ج؟','كل أتعاب الدكتور اللي لسه ما اتصرفتش 2,040 ج (بعد ما اتخصم منها 500 ج)','ناقص المحجوز 500 ج','يفضل 1,540 ج',
+ for(const want of ['ليه اللي هيتصرف النهارده 1,540 ج.م؟','كل أتعاب الدكتور اللي لسه ما اتصرفتش 2,040 ج.م (بعد ما اتخصم منها 500 ج.م)','ناقص المحجوز 500 ج.م','يفضل 1,540 ج.م',
    'محجوز لحد ما المرضى يدفعوا 200 ج.م — شوف الحالات (1)','مخصوم: فلوس اتصرفت قبل كده على حالة اتلغت 500 ج.م — شوف الحالات (1)','مستحق بس مش داخل النهارده 460 ج.م — شوف الحالات (2)'])assert(wt.includes(want),'why shows '+want+'\n'+wt);
  const colors=await page.evaluate(()=>['held','over','nt'].map(k=>getComputedStyle(document.querySelector('[data-dp-list="'+k+'"]')).backgroundColor));
  assert.equal(new Set(colors).size,3,'held / deducted / not today in different colours '+colors);
