@@ -421,3 +421,17 @@ If the item's `angle` starts with a style marker (`[curiosity_loop]`, `[health_s
 - Before ANY PATCH to `final_approval`, `ready_to_publish`, `scheduled` or `published`, re-read the item (GET content_items) and check the design is really saved: image_post / video → `design_file_url` is not empty; carousel → `carousel_slides` has 2+ URLs. If the upload or `save_private_design_version` / `save_private_carousel` failed or was skipped, STOP: leave the item in `in_design`, do not create a `meta_publish_jobs` row, and report the item as failed.
 - The database enforces it (trigger `guard_design_before_publish`, migration 20261207400000): the PATCH is refused with «مفيش تصميم مرفوع — ارفع التصميم الأول». Treat that error as "stop this item", never retry around it.
 - The publisher also refuses: a post / carousel / reel job with no design publishes nothing on any platform (no text-only Facebook post, no story) and fails with error_code `DESIGN_MISSING`.
+
+## Instagram reel trials — running (owner switched «التجارب شغّالة» on 2026-12-13)
+Mohamed asked for trial reels shown to people who don't follow the pages (2026-12-12), wants it automatic, and turned it on himself on 2026-12-13: «المهم ان كلود اللي على الداشبورد يفهم ان احنا عملنا تجارب الريلز».
+- **Trial days (Cairo):** Saturday, Monday, Wednesday from 2026-12-19 to 2026-12-31 → **Dec 19, 21, 23, 26, 28, 30**. Live state and results: `select public.reel_trials_report();` (same as the weekly report, item 5b).
+- **What happens:** on a trial day, for each page (sono, dr_dina), the **first reel** (`content_format = 'video'`) that the publisher sends to Instagram that day goes out as an Instagram *trial reel*: shown to non-followers first, and Instagram shares it to followers by itself if it does well. Facebook gets the same reel normally. 72 hours later its Instagram views are compared with the median of that page's normal reels from the 2 weeks before.
+- **Nothing extra to make.** The trial reel is simply that day's reel from your normal run. Do not add a reel, do not change the "3 Claude items per page per day" rule, and make sure the day's reel is scheduled with Instagram on (`publish_instagram`), as usual.
+- **On the nights before a trial day (Dec 18, 20, 22, 25, 27, 29)**, make that reel work for a stranger who has never heard of the page:
+  - the first 2 seconds state the problem or the surprising fact, without assuming the viewer knows the clinic or Dr. Dina;
+  - prefer a broad, common topic over a niche one; the page name/logo stay visible as usual;
+  - if a page has two reels that day, the one scheduled **earlier** is the trial, so put the stronger, broader one first.
+  - Everything else is unchanged: medical safety, no prices, fixed reel ending (contact card → outro), Egyptian dialect, the 3-month no-repeat rule for photos/clips, the QA gate.
+- **Never** switch trials on/off or edit `social_settings 'reel_trials'` — that is Mohamed's button only.
+- In your summary to Mohamed on those nights add one line: «ريل بكرة على إنستجرام تجربة لناس مش متابعين».
+- Once trials are measured, use them like the performance memory: a topic/hook that beat the page's normal reels is a `do_more` hint for reels, not a rule.
