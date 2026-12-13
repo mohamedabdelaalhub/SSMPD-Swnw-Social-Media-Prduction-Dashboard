@@ -1,8 +1,8 @@
 -- Live dry-run of 20261214120000_dental_open_pack — ONE transaction ending in ROLLBACK (nothing kept, nothing sent).
 -- Fixture: a THROWAWAY reception patient + an OPEN visit with three ordered dental services (real dental doctor / service / store of the
--- live Sono workspace, catalog read only) — created inside the transaction; no real patient, booking or shift is touched. One real
--- non-billable item with stock in that store is enabled for the open pack INSIDE the transaction (rolled back; its stock moves only
--- inside it). Calls run as a super admin (performer + editor) and a plain reception member (own JWT, docs/LIVE-TESTS.md snippet).
+-- live Sono workspace, catalog read only) — created inside the transaction; no real patient, booking or shift is touched. A THROWAWAY
+-- item (+ its inventory item) with 5 units received into the dental store is created and enabled for the open pack INSIDE the
+-- transaction — no real item or real stock is used. Calls run as a super admin (performer + editor) and a plain reception member (own JWT, docs/LIVE-TESTS.md snippet).
 -- Output: one table + «999 all checks». Ids / quantities only.
 begin;
 set local statement_timeout = '120s';
@@ -18,7 +18,7 @@ declare r jsonb; begin
   perform set_config('role', 'postgres', true); return coalesce(r, '{}'::jsonb);
 exception when others then perform set_config('role', 'postgres', true); return jsonb_build_object('error', left(sqlerrm, 160)); end $f$;
 do $pre$
-declare ws uuid; ru uuid; ra uuid; su uuid; sa uuid; prov uuid; svc record; loc uuid; it uuid; pt uuid; ap uuid; vi uuid; o1 uuid; o2 uuid; o3 uuid; err text;
+declare ws uuid; ru uuid; ra uuid; su uuid; sa uuid; prov uuid; svc record; loc uuid; it uuid; inv uuid; ilt uuid; lt uuid; pt uuid; ap uuid; vi uuid; o1 uuid; o2 uuid; o3 uuid; err text;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', no privileged extra role
@@ -31,8 +31,20 @@ begin
   select s.* into svc from clinic_reception.services s where s.workspace_id = ws and s.active and coalesce(s.department, '') ~ '(اسنان|أسنان|dental)' order by s.price limit 1;
   select p.id into prov from clinic_reception.providers p where p.workspace_id = ws and p.department = svc.department order by p.name limit 1;
   select l.id into loc from clinic_reception.locations l where l.workspace_id = ws and clinic_reception.consume_location_ok(ws, svc.department, l.id) order by l.name limit 1;
-  select i.id into it from clinic_reception.items i where i.workspace_id = ws and not i.patient_billable and clinic_reception.stock_at(ws, i.id, loc) >= 3 order by i.name limit 1;
   begin
+    -- a THROWAWAY item: an inventory item + lot with 5 units opened in the dental store's inventory location, mirrored on the reception
+    -- side (linked item / lot, 'receipt' movement without a source so the bridge does not post it twice) — all rolled back
+    insert into public.inventory_items(sku, name, category, base_unit, units_per_pack, markup_percent, current_sale_price, created_by)
+      values ('ZZ-OP-' || left(gen_random_uuid()::text, 8), 'صنف تجربة عبوة مفتوحة — يتلغي', 'اختبار', 'عبوة', 1, 0, 0, sa) returning id into inv;
+    insert into public.inventory_lots(item_id, lot_number, expiry_date, received_quantity, unit_cost, created_by)
+      values (inv, 'ZZ-DRY', current_date + 365, 5, 10, sa) returning id into ilt;
+    insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, reference_type, created_by)
+      values (inv, (select inventory_location_id from clinic_reception.locations where id = loc), ilt, 'opening_balance', 5, 10, 'opening', sa);
+    insert into clinic_reception.items(workspace_id, code, name, unit, markup, inventory_item_id)
+      values (ws, 'ZZ-OP-' || left(gen_random_uuid()::text, 8), 'صنف تجربة عبوة مفتوحة — يتلغي', 'عبوة', 0, inv) returning id into it;
+    insert into clinic_reception.lots(workspace_id, item_id, number, unit_cost, inventory_lot_id) values (ws, it, 'ZZ-DRY', 10, ilt) returning id into lt;
+    insert into clinic_reception.movements(workspace_id, item_id, location_id, lot_id, kind, quantity, unit_cost, actor_id)
+      values (ws, it, loc, lt, 'receipt', 5, 10, sa);
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
       values (ws, 'ZZ-DRY-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', sa) returning id into pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
@@ -46,7 +58,7 @@ begin
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
       values (ws, vi, svc.id, prov, 0, jsonb_build_object('code', svc.code, 'name', 'تجربة', 'department', svc.department, 'bom', '[]'::jsonb), 'ordered', sa) returning id into o3;
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 200); end;
-  insert into dp_res(chk, ok, detail) values ('00 fixture (throwaway patient / open visit / 3 dental orders; a stocked item in the dental store)',
+  insert into dp_res(chk, ok, detail) values ('00 fixture (throwaway patient / open visit / 3 dental orders; a throwaway item with 5 units in the dental store)',
     err is null and o3 is not null and ru is not null and su is not null and it is not null and loc is not null,
     coalesce(err, 'rx ' || left(coalesce(ru::text, '-'), 8) || ' su ' || left(coalesce(su::text, '-'), 8) || ' item ' || left(coalesce(it::text, '-'), 8) || ' loc ' || left(coalesce(loc::text, '-'), 8)));
   if o3 is null or ru is null or su is null or it is null or loc is null then return; end if;
