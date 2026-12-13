@@ -15722,6 +15722,97 @@
       "reviewed": true
     },
     {
+      "title": "رقم موافقة التغطية",
+      "labels": [
+        "رقم موافقة التغطية"
+      ],
+      "text": "رقم الموافقة المكتوب على ورقة موافقة الجهة (حرفين على الأقل). بيتسجّل مع صورتها، وشخص تاني بيراجعه ويأكّده.",
+      "article": "rcm-temporary-cash-approval",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الموافقة بالمبلغ",
+      "labels": [
+        "الموافقة بالمبلغ"
+      ],
+      "text": "اختار ده لو ورقة الموافقة فيها مبلغ: الجهة هتدفع المبلغ ده بالظبط، والباقي من سعر العقد على المريض.",
+      "article": "rcm-temporary-cash-approval",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الموافقة بالنسبة ٪",
+      "labels": [
+        "الموافقة بالنسبة ٪"
+      ],
+      "text": "اختار ده لو الموافقة بالنسبة: الجهة بتدفع النسبة دي من سعر العقد.",
+      "article": "rcm-temporary-cash-approval",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ اللي الجهة وافقت عليه (ج.م) — من ورقة الموافقة",
+      "labels": [
+        "المبلغ اللي الجهة وافقت عليه (ج.م) — من ورقة الموافقة"
+      ],
+      "text": "المبلغ اللي الجهة وافقت تدفعه من ورقة الموافقة (مش أكبر من سعر العقد). لو أقل من المتوقع الفرق على المريض ويتحصّل عادي، ولو المريض دفع زيادة بتتردّله بطلب.",
+      "article": "rcm-temporary-cash-approval",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة تحمّل الجهة ٪ (0–100)",
+      "labels": [
+        "نسبة تحمّل الجهة ٪ (0–100)"
+      ],
+      "text": "النسبة اللي الجهة بتدفعها من سعر العقد (من 0 لـ 100) كما في ورقة الموافقة.",
+      "article": "rcm-temporary-cash-approval",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "صورة الموافقة",
+      "labels": [
+        "صورة الموافقة"
+      ],
+      "text": "صوّر أو اختار ورقة موافقة الجهة (صورة أو PDF، لحد 8 ميجا). إجباري عشان المؤكّد والمدير المالي يراجعوها.",
+      "article": "rcm-temporary-cash-approval",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الإيصال",
+      "labels": [
+        "الإيصال"
+      ],
+      "text": "الإيصال اللي اتحصّل على الزيارة دي ومحتاج تصحيح. إيصال الباكج أو اللي عليه طلب مستني مش بيظهر.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب طلبك للمساعد",
       "labels": [
         "اكتب طلبك للمساعد",
@@ -17801,6 +17892,19 @@
       ],
       "text": "رقم الموافقة اللي الجهة أدتها للخدمة دي، وبيروح على المطالبة. إجباري للخدمات بس — الكشف مش محتاج موافقة ولا صورة (المالك 2026-11-27).",
       "article": "reception-payer-kind",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الموافقة لسه ما وصلتش — المريض يدفع كاش مؤقت بسعر الكاش لحد ما توصل، وبعدها الفرق بيتحاسب ويتردّ بطلب",
+      "labels": [
+        "الموافقة لسه ما وصلتش — المريض يدفع كاش مؤقت بسعر الكاش لحد ما توصل، وبعدها الفرق بيتحاسب ويتردّ بطلب"
+      ],
+      "text": "علّمها لو المريض تأمين والموافقة لسه ما جتش: الحجز بيتحفظ من غير رقم الموافقة وصورتها، والمريض يدفع كاش مؤقت بسعر الكاش لحد ما الموافقة توصل.",
+      "article": "rcm-temporary-cash-approval",
       "tabs": [
         "reception_services"
       ],
@@ -27931,9 +28035,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2482,
-    "labels": 1823,
-    "files": 222,
-    "groups": 1919
+    "definitions": 2490,
+    "labels": 1830,
+    "files": 223,
+    "groups": 1927
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

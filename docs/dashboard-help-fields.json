@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2482,
-    "labels": 1823,
-    "files": 222,
-    "groups": 1919
+    "definitions": 2490,
+    "labels": 1830,
+    "files": 223,
+    "groups": 1927
   },
   "fields": [
     {
@@ -13797,6 +13797,76 @@
       "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
     },
     {
+      "file": "reception-approval-cases.js",
+      "label": "رقم موافقة التغطية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "0f9ac185196754c6fc22bd08d7d872368acd4257c9aee4662d50eeba28ab1527"
+    },
+    {
+      "file": "reception-approval-cases.js",
+      "label": "الموافقة بالمبلغ",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "8131044592aa1d5e77e0d2776ec594542d3cdbf482f4b62c83b4eba38d48ee27"
+    },
+    {
+      "file": "reception-approval-cases.js",
+      "label": "الموافقة بالنسبة ٪",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "76f76fcab591a25a6f6474a3d99311bb41d79f30c7dab8ffae7300c9f277427f"
+    },
+    {
+      "file": "reception-approval-cases.js",
+      "label": "المبلغ اللي الجهة وافقت عليه (ج.م) — من ورقة الموافقة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "5fc1a94bff077c9b26db8acbfd0061d744d49e2d1943341af20f3ec544cd1a9d"
+    },
+    {
+      "file": "reception-approval-cases.js",
+      "label": "نسبة تحمّل الجهة ٪ (0–100)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "3380e467095e4fbbeb928927f17a9a662454df2f6d8ac0988ec4cfe3486440f0"
+    },
+    {
+      "file": "reception-approval-cases.js",
+      "label": "صورة الموافقة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "1610fb1fbc81426b7d263d9973935c793f32404a9b475bda3228b5fb3f661df2"
+    },
+    {
+      "file": "reception-approval-cases.js",
+      "label": "الإيصال",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "accounting-corrections",
+      "text_sha256": "30d7b582a4e7c28470dcf3aca014365be81ef9ee4f32c982ac3fc4c01fbf5553"
+    },
+    {
       "file": "reception-assistant.js",
       "label": "اكتب طلبك للمساعد",
       "name": "",
@@ -15961,6 +16031,16 @@
       "tab": "reception_services",
       "article": "reception-payer-kind",
       "text_sha256": "8105f322867c6c01c31dc0fb6be01518695fffdc71f3007ea631db28e3e8546e"
+    },
+    {
+      "file": "reception-payer-kind.js",
+      "label": "الموافقة لسه ما وصلتش — المريض يدفع كاش مؤقت بسعر الكاش لحد ما توصل، وبعدها الفرق بيتحاسب ويتردّ بطلب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "rcm-temporary-cash-approval",
+      "text_sha256": "b56f799147d8e381a971e2625849ea080df75019af4f1be730a8129937bea388"
     },
     {
       "file": "reception-payer-kind.js",

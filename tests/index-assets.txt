@@ -418,6 +418,7 @@ assets/js/reception/patient-invoice-print.js
 assets/js/reception/peer-handover.js
 assets/js/reception/reception-activity-log.js
 assets/js/reception/reception-appointment-extras.js
+assets/js/reception/reception-approval-cases.js
 assets/js/reception/reception-arrived-collect.js
 assets/js/reception/reception-assistant.js
 assets/js/reception/reception-auto-book.js
