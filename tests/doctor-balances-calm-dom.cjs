@@ -16,7 +16,7 @@ const box=b.querySelector('[data-dbal]');assert.ok(box,'calm balances block');as
 assert.ok([...b.querySelectorAll('h4')].some(x=>x.textContent==='رصيد الطبيب بعد التسويات'),'title kept');
 const all=[...box.querySelectorAll('[data-dbal-row]')];assert.equal(all.length,28,'every doctor kept (nothing dropped)');
 const vis=()=>[...box.querySelectorAll('[data-dbal-row]')].filter(r=>!r.hidden);
-const sum=box.querySelector('.dbal-sum').textContent;assert.match(sum,/110,240\.5/,'sum of dues');assert.match(sum,/-5,220/,'sum of debts');assert.match(sum,/9/,'zero count');
+const sum=box.querySelector('.dbal-hk').textContent;assert.match(box.querySelector('.dbal-hk .hk-n b').textContent,/^110,240\.5$/,'hero = sum of dues');assert.match(sum,/-5,220/,'sum of debts');assert.match(sum,/105,020\.5/,'net after debts');assert.equal(box.querySelectorAll('.dbal-hk .hk-s').length,4,'4 supporting numbers');assert.match(box.querySelector('.dbal-hk .hk-s.is-zero').textContent,/9/,'zero count');
 // default: non-zero only, first 12, debts first (largest first)
 assert.equal(vis().length,12,'first page of 12');assert.ok(vis().every(r=>r.dataset.k!=='zero'),'zeros hidden by default');
 assert.equal(vis()[0].dataset.k,'neg');assert.match(vis()[0].textContent,/-3,400/,'largest debt first');
