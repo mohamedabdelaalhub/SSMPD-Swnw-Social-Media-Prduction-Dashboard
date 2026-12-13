@@ -16,7 +16,7 @@ async function page(browser,{role,width,mode}){
  const file=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'bco-')),'page.html');
  fs.writeFileSync(file,'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="file://'+ROOT+'/">'+css.map(h=>'<link rel="stylesheet" href="'+h+'">').join('')+'</head><body class="calm"><div id="view-container" style="padding:12px;display:block;min-width:0;width:auto"><main id="host" style="display:block;min-width:0;width:auto;max-width:100%"></main></div></body></html>');
  await p.goto('file://'+file);
- await p.evaluate(({role,mode})=>{const at=new Date(Date.now()-20*60000).toISOString();
+ await p.evaluate(({role,mode})=>{/* midday of TODAY in Cairo (never «yesterday» right after midnight) */const at=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date())+'T10:00:00Z';
   const ap=(id,q,extra)=>Object.assign({id,patient_id:'p-'+id,patient_name:'مريض تجربة '+id,file_no:'F-'+id,phone:'01000000001',provider_id:'d1',provider_name:'د. تجريبي',department:'جلدية',service_name:'كشف',starts_at:at,queue_status:q,priority:0,wait_minutes:5,can_view_finance:true,patient_due:0,patient_payable_total:300,patient_paid:0,due_invoices:[]},extra||{});
   window.__snap={day:new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()),settings:{},can_view_finance:true,doctor_sessions:[],help_requests:[],events:[],outbox:[],
    appointments:[ap('a1','waiting',{visit_id:'v1'}),ap('a2','called',{visit_id:'v2'}),ap('a3','in_service',{visit_id:'v3'}),ap('a4','completed',{visit_id:'v4',patient_due:300,due_invoices:[{id:'i4',due:300}]}),ap('a5','expected')]};
