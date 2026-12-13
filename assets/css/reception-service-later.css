@@ -16,3 +16,12 @@
 .rx-overlap-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .rx-overlap-x{position:absolute;top:8px;inset-inline-end:8px;width:28px;height:28px;border:0;border-radius:50%;background:#fff;color:#16212E;font-size:13px;cursor:pointer}
 .rx-overlap-x:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+/* meeting 2026-12-13: first-class choice for cosmetic / laser / derma / psychotherapy */
+.rx-sl-pick{display:grid;gap:8px;min-width:0;padding:12px;border-radius:14px;background:var(--c-surface-2,#F4F7FC);border:1px solid #DCE4F5}
+.rx-sl-pick-q{margin:0;font-weight:700;color:#16212E;font-size:14px}
+.rx-sl-pick-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rx-sl-pick-row button{display:grid;gap:2px;align-content:center;text-align:center;min-height:52px;padding:8px 10px;border-radius:12px;border:1.5px solid #CBD5EA;background:#fff;color:#16212E;font:inherit;font-size:14px;cursor:pointer}
+.rx-sl-pick-row button small{font-size:12px;color:#5b6577}
+.rx-sl-pick-row button[aria-checked="true"]{border-color:#0F369D;background:#EEF2FC;color:#0F369D;box-shadow:0 0 0 2px rgba(15,54,157,.12)}
+.rx-sl-pick-row button:focus-visible{outline:2px solid #0F369D;outline-offset:2px}
+@media (max-width:480px){.rx-sl-pick-row{grid-template-columns:1fr}}
