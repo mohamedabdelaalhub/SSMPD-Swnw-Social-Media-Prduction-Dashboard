@@ -1,0 +1,95 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../../assets/css/swnw-calm.css"><link rel="stylesheet" href="_rcm.css">
+<script src="../../../assets/js/latin-digits.js"></script><script src="../../../assets/js/money-format.js"></script>
+
+<title>دفع مؤقت — تصور</title></head>
+<body class="calm" data-default="normal"><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20h4"/></symbol>
+<symbol id="bank" viewBox="0 0 24 24"><path d="M3 10l9-5 9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol>
+<symbol id="retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
+</defs></svg>
+
+<div class="page">
+ <div class="ctx">تصور 1 من 4 · الاستقبال · 📍 فرع: سونو</div>
+ <div class="sheet">
+  <div class="handle"></div>
+  <div class="head" data-mk="1">
+   <div class="ttl"><h1>دفع مؤقت لحد وصول الموافقة</h1>
+    <div style="margin-top:6px"><span class="calm-status orange">التأمين — الموافقة مستنية</span></div></div>
+   <button class="calm-icon-btn x" aria-label="قفل"><svg class="i"><use href="#x"/></svg></button>
+  </div>
+
+  <!-- form -->
+  <div class="body" data-x="success dup-ok expired">
+   <div class="box" data-mk="2"><div class="row"><b>ملف رقم P-2026-000123</b><span class="meta">ميد نت</span></div>
+    <div class="meta">أشعة رنين مغناطيسي على الركبة</div></div>
+
+   <div class="strip err" data-s="dup"><svg class="i"><use href="#warn"/></svg><div><b>رقم العملية ده اتسجّل قبل كده — راجع الإيصال</b></div></div>
+   <div class="strip err" data-s="net"><svg class="i"><use href="#warn"/></svg><div style="flex:1"><b>ماتسجّلش — جرّب تاني</b>البيانات اللي كتبتها لسه موجودة.</div></div>
+
+   <div class="box" data-mk="3"><div class="lbl">سعر الكاش للخدمة</div><div class="big" data-m="1500"></div></div>
+
+   <div class="strip info" data-mk="4"><svg class="i"><use href="#info"/></svg><div>ده مبلغ مؤقت. لما موافقة الجهة توصل بيتحاسب الفرق ويتردّ لك بطلب. <a href="#">اعرف أكتر</a></div></div>
+
+   <div class="field" data-mk="5"><label>طريقة التحصيل <span class="req">*</span></label>
+    <div class="seg" data-x="bank partial dup"><button class="on">كاش</button><button>إنستا باي</button><button>بنك</button></div>
+    <div class="seg" data-s="bank partial dup"><button>كاش</button><button class="on">إنستا باي</button><button>بنك</button></div>
+   </div>
+   <div class="field" data-s="bank partial dup"><label>رقم العملية <span class="req">*</span></label>
+    <div class="calm-input fake ph" data-s="bank">مثال: 482910</div>
+    <div class="calm-input fake" data-s="partial">7735102</div>
+    <div class="calm-input fake bad" data-s="dup">5521807</div>
+    <div class="msg" data-s="dup">رقم العملية ده اتسجّل قبل كده — راجع الإيصال</div>
+   </div>
+   <div class="field" data-s="bank partial dup"><label>صورة الإيصال <span class="req">*</span></label>
+    <div class="upl" data-s="bank"><div class="btns"><button class="calm-btn outline"><svg class="i"><use href="#cam"/></svg>صوّر</button><button class="calm-btn outline"><svg class="i"><use href="#img"/></svg>اختار</button></div><div class="note">أو الصق الصورة / اسحبها هنا</div></div>
+    <div class="upl ready" data-s="partial dup"><div class="row"><span>✓ الصورة جاهزة</span><button class="calm-btn quiet" style="height:32px;padding:0 8px">تغيير</button></div></div>
+   </div>
+
+   <div class="box" data-mk="6"><div class="chk"><span class="bx"><svg class="i" style="width:14px;height:14px"><use href="#ok"/></svg></span>دفع مؤقت لحد الموافقة</div>
+    <div class="meta" style="margin-top:4px">مقفولة لأن الموافقة لسه ماوصلتش. لو اتشالت = «ده تحصيل عادي».</div></div>
+
+   <div class="field" data-mk="7"><label>المبلغ المدفوع <span class="req">*</span></label>
+    <div class="calm-input fake" data-x="partial">1,500</div>
+    <div class="calm-input fake" data-s="partial">1,000</div>
+    <div class="help" data-x="partial">الافتراضي = سعر الكاش. ممكن دفعة جزئية.</div>
+    <div class="help" data-s="partial" style="color:var(--calm-orange-ink);font-weight:700">متبقي: <span data-m="500"></span></div>
+   </div>
+  </div>
+
+  <!-- success -->
+  <div class="body" data-s="success expired">
+   <div class="done"><span class="calm-halo green"><svg><use href="#ok"/></svg></span>
+    <h2>✓ اتسجّل — دفع مؤقت رقم <bdi dir="ltr" style="white-space:nowrap">AC-2026-00418</bdi></h2>
+    <p>ملف رقم P-2026-000123 · <span data-m="1500"></span> كاش</p></div>
+   <div class="strip info" data-s="success"><svg class="i"><use href="#clock"/></svg><div>الخدمة اتنفّذت 12 ديسمبر — آخر يوم لتسجيل الموافقة 27 ديسمبر.</div></div>
+   <div class="strip err" data-s="expired"><svg class="i"><use href="#warn"/></svg><div><b>المهلة خلصت — الموافقة مش هتتقبل</b>عدّى 15 يوم على تنفيذ الخدمة (12 نوفمبر). المريض بيفضل دافع كاش.</div></div>
+  </div>
+
+  <div class="foot" data-mk="8" data-x="success expired">
+   <p class="hint" data-s="bank">اكتب رقم العملية وارفع صورة الإيصال الأول</p>
+   <button class="calm-btn primary" data-x="bank">تحصيل مؤقت</button>
+   <button class="calm-btn primary" disabled data-s="bank">تحصيل مؤقت</button>
+   <button class="calm-btn outline"><svg class="i"><use href="#back"/></svg>رجوع</button>
+  </div>
+  <div class="foot" data-s="success expired">
+   <button class="calm-btn primary" data-s="success">📝 تسجيل وصول الموافقة</button>
+   <button class="calm-btn outline"><svg class="i"><use href="#print"/></svg>طباعة الإيصال</button>
+   <button class="calm-btn outline" data-s="expired">حسناً</button>
+  </div>
+ </div>
+ <div class="legend"><b>الأرقام على الصورة (من المواصفة):</b><ol><li>العنوان + شارة + ✕</li><li>سطر المريض (رقم الملف مش الاسم)</li><li>سعر الكاش</li><li>شريط توضيحي</li><li>طريقة التحصيل</li><li>علامة الدفع المؤقت</li><li>المبلغ المدفوع</li><li>الأزرار</li></ol></div>
+</div>
+<script src="_rcm.js"></script></body></html>
