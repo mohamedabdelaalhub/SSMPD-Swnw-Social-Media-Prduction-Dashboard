@@ -1,7 +1,8 @@
 -- Live dry-run of 20261213930000_intermediate_open_shift_expense — ONE transaction ending in ROLLBACK (nothing kept, no money moves).
 -- On THROWAWAY registers/accounts/shifts made inside the transaction: a plain reception member (own JWT, role authenticated) spends
 -- through the real public.clinic_finance_shift_expense('spend') on (a) a throwaway INTERMEDIATE register and (b) a throwaway collection
--- register, both with limits allowance 2000 / max 1000 and 5000 cash. BEFORE the body 1500 is refused on (a); AFTER it is accepted on (a),
+-- register (a SECOND plain reception member: one open shift per person), both with limits 2000 / 1000 and 5000 cash. The two members
+-- are picked with NO shift other than reviewed ones (stricter than the single-active guard), so no real shift is ever touched. BEFORE the body 1500 is refused on (a); AFTER it is accepted on (a),
 -- above-cash still refused on (a), and (b) keeps its 1000 max. Output: one table + «999 all checks». Ids / counts only.
 begin;
 set local statement_timeout = '120s';
@@ -17,35 +18,41 @@ declare r jsonb; begin
   perform set_config('role', 'postgres', true); return 'ok ' || (r->>'amount');
 exception when others then perform set_config('role', 'postgres', true); return 'ERR ' || left(sqlerrm, 140); end $f$;
 do $pre$
-declare ca uuid; cu uuid; fm uuid; mainr uuid; a1 text; a2 text; ri uuid; rr uuid; si uuid; sr uuid; e uuid; x text;
+declare ca uuid; cu uuid; cb uuid; bu uuid; fm uuid; mainr uuid; a1 text; a2 text; ri uuid; rr uuid; si uuid; sr uuid; e uuid; x text;
 begin
   select xr_a.id, xr_a.user_id into ca, cu from public.admins xr_a
    where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id and xr_e.role in ('super_admin','general_manager','financial_manager','accountant','owner'))
+     and not exists (select 1 from clinic_finance.shifts x where x.cashier_id = xr_a.id and x.status <> 'reviewed')
+   order by xr_a.created_at limit 1;
+  select xr_a.id, xr_a.user_id into cb, bu from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null and xr_a.id <> ca
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id and xr_e.role in ('super_admin','general_manager','financial_manager','accountant','owner'))
+     and not exists (select 1 from clinic_finance.shifts x where x.cashier_id = xr_a.id and x.status <> 'reviewed')
    order by xr_a.created_at limit 1;
   select a.id into fm from public.admins a where a.active and a.role in ('financial_manager', 'super_admin') order by a.role, a.id limit 1;
   select id into mainr from clinic_finance.registers where treasury_kind = 'main' order by created_at limit 1;
-  insert into oe_res(chk, ok, detail) values ('00 fixture', ca is not null and mainr is not null, coalesce(left(ca::text, 8), '-'));
-  if ca is null or mainr is null then return; end if;
+  insert into oe_res(chk, ok, detail) values ('00 fixture', ca is not null and cb is not null and mainr is not null, coalesce(left(ca::text, 8), '-') || ' / ' || coalesce(left(cb::text, 8), '-'));
+  if ca is null or cb is null or mainr is null then return; end if;
   a1 := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0'); a2 := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0');
   insert into clinic_finance.accounts(code, name, kind) values (a1, 'تجربة خزينة وسيطة — يتلغي', 'asset'), (a2, 'تجربة درج — يتلغي', 'asset');
   insert into clinic_finance.account_config(code, is_system, is_postable) values (a1, false, true), (a2, false, true);
   insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, shift_expense_allowance, shift_expense_max)
   values ('تجربة خزينة وسيطة — تتلغي ' || left(gen_random_uuid()::text, 8), 0, fm, 'collection', a1, ca, mainr, 2000, 1000) returning id into ri;
   insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, shift_expense_allowance, shift_expense_max)
-  values ('تجربة درج — تتلغي ' || left(gen_random_uuid()::text, 8), 0, fm, 'collection', a2, ca, mainr, 2000, 1000) returning id into rr;
+  values ('تجربة درج — تتلغي ' || left(gen_random_uuid()::text, 8), 0, fm, 'collection', a2, cb, mainr, 2000, 1000) returning id into rr;
   insert into clinic_finance.intermediate_registers(register_id) values (ri);
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (ri, ca, gen_random_uuid(), 0) returning id into si;
-  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (rr, ca, gen_random_uuid(), 0) returning id into sr;
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (rr, cb, gen_random_uuid(), 0) returning id into sr;
   -- 5000 collected on each throwaway shift (a cash debit, like a patient payment)
   insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('fixture', gen_random_uuid(), 'تجربة تحصيل — يتلغي', si, ca) returning id into e;
   insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 5000, 0), (e, '4110', 0, 5000);
-  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('fixture', gen_random_uuid(), 'تجربة تحصيل — يتلغي', sr, ca) returning id into e;
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('fixture', gen_random_uuid(), 'تجربة تحصيل — يتلغي', sr, cb) returning id into e;
   insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 5000, 0), (e, '4110', 0, 5000);
-  insert into storage.objects(bucket_id, name) values ('shift-expense-receipts', cu::text || '/oe-dry-run.jpg');
+  insert into storage.objects(bucket_id, name) values ('shift-expense-receipts', cu::text || '/oe-dry-run.jpg'), ('shift-expense-receipts', bu::text || '/oe-dry-run.jpg');
   insert into oe_res(chk, ok, detail) select '00b proven cash 5000 on both', clinic_finance.cash_limit(si) = 5000 and clinic_finance.cash_limit(sr) = 5000,
     clinic_finance.cash_limit(si) || ' / ' || clinic_finance.cash_limit(sr);
-  insert into oe_ctx values ('cu', cu), ('si', si), ('sr', sr);
+  insert into oe_ctx values ('cu', cu), ('bu', bu), ('si', si), ('sr', sr);
   perform pg_temp.oe_as(cu);
   x := pg_temp.oe_spend(si, 1500, cu::text || '/oe-dry-run.jpg');
   insert into oe_res(chk, ok, detail) values ('01 before: 1500 on the intermediate register refused (max 1000)', x like 'ERR%حد المصروف%', x);
@@ -93,9 +100,9 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 
 do $post$
-declare cu uuid; si uuid; sr uuid; rec text; x text; st jsonb; ol boolean;
+declare cu uuid; bu uuid; si uuid; sr uuid; rec text; x text; st jsonb; ol boolean;
 begin
-  select v into cu from oe_ctx where k = 'cu'; select v into si from oe_ctx where k = 'si'; select v into sr from oe_ctx where k = 'sr';
+  select v into cu from oe_ctx where k = 'cu'; select v into bu from oe_ctx where k = 'bu'; select v into si from oe_ctx where k = 'si'; select v into sr from oe_ctx where k = 'sr';
   if si is null then return; end if;
   rec := cu::text || '/oe-dry-run.jpg';
   perform pg_temp.oe_as(cu);
@@ -105,6 +112,7 @@ begin
   insert into oe_res(chk, ok, detail) values ('03 after: 1600 more (past the 2000 allowance) accepted', x = 'ok 1600', x);
   x := pg_temp.oe_spend(si, 2000, rec);
   insert into oe_res(chk, ok, detail) values ('04 after: above the proven cash (1900 left) refused', x like 'ERR%النقدية%', x);
+  perform pg_temp.oe_as(bu); rec := bu::text || '/oe-dry-run.jpg';
   x := pg_temp.oe_spend(sr, 1500, rec);
   insert into oe_res(chk, ok, detail) values ('05 after: the collection drawer keeps its 1000 max', x like 'ERR%حد المصروف%', x);
   x := pg_temp.oe_spend(sr, 1000, rec);
