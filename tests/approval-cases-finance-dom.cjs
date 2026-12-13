@@ -37,9 +37,9 @@ const rowOf = (box, id) => box.querySelector('[data-fac-row="' + id + '"]');
   {
     const p = page('accountant'), { w, d, calls } = p; assert.equal(w.SSMPDFinanceApprovalCases.allowed(), true);
     const box = await open(p); assert(box, 'screen renders');
-    const k1 = box.querySelector('.fac-kpi'); assert.equal(k1.querySelector('b').textContent, '4,500 ج.م', 'money tile: the amount alone in the big line (owner: it left the box)');
-    assert.equal(k1.querySelector('small').textContent.replace(/\s+/g, ' ').trim(), '3 حالة', 'the count under it');
-    assert.equal(box.querySelectorAll('.dav2-kpis .dav2-kpi').length, 5, 'five tiles in the «حساب الأطباء» look (nothing removed)');
+    const k1 = box.querySelector('.fac-kpi.fac-hero'); assert.equal(k1.querySelector('.hk-n b').textContent, '4,500', 'hero: the amount alone in the big line'); assert.equal(k1.querySelector('.hk-n em').textContent, 'ج.م', 'unit beside it');
+    assert.match(k1.querySelector('.hk-chip').textContent.replace(/\s+/g, ' ').trim(), /^3 حالة/, 'the count under it (owner 2026-12-13 hero + supporting numbers)');
+    assert.equal(box.querySelectorAll('.fac-hk .fac-kpi').length, 5, 'hero + 4 supporting numbers (nothing removed)'); assert.equal(box.querySelectorAll('.fac-hk .hk-s').length, 4, 'four supporting cells');
     assert.equal(box.querySelector('h3'), null, 'no second title (the shell header has it)');
     assert.equal(box.querySelector('[data-fac-chip="all"] bdi').textContent, '7', 'chips carry counts'); assert.equal(box.querySelector('[data-fac-chip="15+"] bdi').textContent, '2');
     assert.ok(box.querySelector('[data-fac-chip="all"]').classList.contains('active')); assert(!/[٠-٩]/.test(box.textContent), 'Latin digits');
