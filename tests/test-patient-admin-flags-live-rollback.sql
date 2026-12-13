@@ -106,7 +106,12 @@ begin
   insert into tf_res(chk, ok, detail) values ('03 nothing flagged: report_orders count identical', pg_temp.tf_run('orders')::text = (select v from tf_ctx where k = 'orders0'), (select v from tf_ctx where k = 'orders0'));
   -- throwaway fixture
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
-  select id into ra from public.admins where active and role = 'reception' order by created_at limit 1;
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', no privileged extra role (only used as the fixture's creator)
+  select xr_a.id into ra from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception'
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
+                      and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id limit 1;
   select o.provider_id, o.service_id into prov, svc from clinic_reception.orders o where o.workspace_id = ws and o.status = 'completed' order by o.created_at desc limit 1;
   begin
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-DRY-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', ra) returning id into pt;
