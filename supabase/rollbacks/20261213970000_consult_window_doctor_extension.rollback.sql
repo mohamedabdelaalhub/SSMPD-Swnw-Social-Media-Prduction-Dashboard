@@ -1,11 +1,11 @@
--- Exact rollback of 20261213940000_consult_window_doctor_extension. Refused while an extension of more than 3 days exists
+-- Exact rollback of 20261213970000_consult_window_doctor_extension. Refused while an extension of more than 3 days exists
 -- (the original CHECK would not hold) — decide those first.
 begin;
 set local lock_timeout = '5s';
 do $$
 declare d text; c record;
 begin
-  if to_regclass('clinic_reception.consult_window_saved_defs') is null then raise exception 'الملف 20261213940000 مش متطبّق'; end if;
+  if to_regclass('clinic_reception.consult_window_saved_defs') is null then raise exception 'الملف 20261213970000 مش متطبّق'; end if;
   if exists (select 1 from clinic_reception.follow_up_extensions where days > 3) then raise exception 'فيه طلب مدّ أكتر من 3 أيام؛ مينفعش ترجع القيد القديم'; end if;
   select def into d from clinic_reception.consult_window_saved_defs where sig = 'public.clinic_reception_follow_up(uuid,text,jsonb)';
   if d is null then raise exception 'النسخة المحفوظة مش موجودة'; end if;

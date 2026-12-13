@@ -1,4 +1,4 @@
-// 20261213940000 (meeting 2026-12-13): «خدمات سابقة» in «حجز موعد». Real reception screen (every index.html reception script / stylesheet),
+// 20261213970000 (meeting 2026-12-13): «خدمات سابقة» in «حجز موعد». Real reception screen (every index.html reception script / stylesheet),
 // real server functions on PGlite, LIVE workspace, signed in as a RECEPTION member (rule 9). Choosing a patient with an executed service
 // shows the strip with service · date · doctor ONLY; a patient without history says so; ✕ still closes. SHOTS=dir writes 1440/1024/390.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
@@ -7,7 +7,7 @@ const SHOTS=process.env.SHOTS||'';
  for(const [width,height] of (SHOTS?[[1440,900],[1024,800],[390,844]]:[[1280,900],[390,844]])){
   let P=null;
   const seed=async({db,as,cmd,snap,at})=>{await db.exec('reset role');
-    const f=fs.readdirSync('supabase/migrations').find(n=>n.startsWith('20261213940000'));
+    const f=fs.readdirSync('supabase/migrations').find(n=>n.startsWith('20261213970000'));
     if(!(await db.query("select to_regprocedure('public.clinic_reception_follow_up(uuid,text,jsonb)') p")).rows[0].p){
       // this harness lacks «متابعة»: only the new read function is needed here
       const m=fs.readFileSync('supabase/migrations/'+f,'utf8');await db.exec(m.slice(m.indexOf('create function public.clinic_reception_previous_services'),m.indexOf('notify pgrst')));}

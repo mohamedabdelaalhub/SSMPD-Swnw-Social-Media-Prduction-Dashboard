@@ -1,4 +1,4 @@
--- Live dry-run of 20261213940000_consult_window_doctor_extension — ONE transaction ending in ROLLBACK (nothing kept, nothing sent).
+-- Live dry-run of 20261213970000_consult_window_doctor_extension — ONE transaction ending in ROLLBACK (nothing kept, nothing sent).
 -- Fixture: a THROWAWAY reception patient + a past completed appointment / visit / order with a real doctor and service of the live Sono
 -- workspace (catalog read only) and a follow-up on it — created inside the transaction; no real patient, booking or shift is touched.
 -- Calls run as a plain reception member (own JWT) and as a follow-up manager (accountant / FM / GM / super admin) for the approval.

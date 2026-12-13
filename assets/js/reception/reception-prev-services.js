@@ -1,4 +1,4 @@
-/* «خدمات سابقة» at booking (meeting 2026-12-13, owner «كمل على كله بالترتيب»; mig 20261213940000): as soon as a patient is chosen in
+/* «خدمات سابقة» at booking (meeting 2026-12-13, owner «كمل على كله بالترتيب»; mig 20261213970000): as soon as a patient is chosen in
    «حجز موعد», a small strip lists the patient's last executed services — service name · visit date · doctor name ONLY (no medical record,
    no prices, no notes) — from public.clinic_reception_previous_services. Read-only; nothing is sent with the booking.
    Hook: SSMPDPrevServices.enhance(form, {workspace}). The strip folds to 3 rows with «عرض الكل». */

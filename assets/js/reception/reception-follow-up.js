@@ -96,7 +96,7 @@ function sources(box,p,close){box.innerHTML='<p class="fu-note">بيدوّر ع�
  }).catch(function(e){box.innerHTML='<p class="fu-err" role="alert">'+esc(e.message)+'</p>';});}
 
 function extendForm(host,id,done){if(host.querySelector('[data-fu-extf]'))return;var f=d.createElement('div');f.setAttribute('data-fu-extf','');f.className='fu-row2';
- /* 20261213940000 (meeting 2026-12-13): «+أسبوعين بتعليمات الطبيب» — up to 14 days, only with the doctor's instruction written in the reason */
+ /* 20261213970000 (meeting 2026-12-13): «+أسبوعين بتعليمات الطبيب» — up to 14 days, only with the doctor's instruction written in the reason */
  f.innerHTML='<label class="fu-f">مدّ كام يوم<select data-fu-days><option value="1">يوم</option><option value="2">يومين</option><option value="3">3 أيام</option></select></label><label class="fu-f">السبب<input data-fu-reason maxlength="300" placeholder="مثلاً: الدكتور كان مسافر"></label>'+
   '<label class="fu-docins"><input type="checkbox" data-fu-docins> بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)</label>'+
   '<div class="fu-acts"><button type="button" class="btn btn-primary" data-fu-extgo>ابعت طلب المدّ</button><button type="button" class="btn" data-fu-extno>تراجع</button></div><p class="fu-err" data-fu-exterr hidden></p>';

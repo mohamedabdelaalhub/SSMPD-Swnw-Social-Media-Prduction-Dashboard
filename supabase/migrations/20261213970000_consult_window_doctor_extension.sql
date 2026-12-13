@@ -9,7 +9,7 @@
 --   2. public.clinic_reception_previous_services(workspace, patient): the patient's last executed services — service name, visit date, doctor name
 --      ONLY (no medical record, no prices, no notes). Any member who may view the workspace.
 -- In-place anchored patches on public.clinic_reception_follow_up (old body saved), one constraint replaced (old definition saved), one new function.
--- Nothing removed. Rollback: supabase/rollbacks/20261213940000_consult_window_doctor_extension.rollback.sql
+-- Nothing removed. Rollback: supabase/rollbacks/20261213970000_consult_window_doctor_extension.rollback.sql
 -- Live dry-run: tests/consult-window-live-rollback.sql
 begin;
 set local lock_timeout = '5s';

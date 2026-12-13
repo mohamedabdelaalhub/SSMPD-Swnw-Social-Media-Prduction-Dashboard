@@ -1,5 +1,5 @@
 // ci:fast
-// 20261213940000 (meeting 2026-12-13): «+أسبوعين بتعليمات الطبيب» on the existing «متابعة» extension (1..3 days as before, up to 14 only
+// 20261213970000 (meeting 2026-12-13): «+أسبوعين بتعليمات الطبيب» on the existing «متابعة» extension (1..3 days as before, up to 14 only
 // «بتعليمات الطبيب», still approved by ANOTHER person) + public.clinic_reception_previous_services (service + date + doctor ONLY).
 // Harness copied from follow-up-visits-sql.cjs (real reception server functions on PGlite). Exact rollback.
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
@@ -44,7 +44,7 @@ const mig=f=>fs.readFileSync('supabase/migrations/'+f,'utf8');
  // before this file: 14 days refused
  await assert.rejects(()=>fu('extend_request',{follow_up_id:F.id,days:14,reason:'تعليمات الدكتور',doctor_instruction:true}),/3 أيام/);
  // apply (+ live dry-run body == migration body)
- const MIG=mig('20261213940000_consult_window_doctor_extension.sql');
+ const MIG=mig('20261213970000_consult_window_doctor_extension.sql');
  {const L=fs.readFileSync('tests/consult-window-live-rollback.sql','utf8');const lb=L.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
   assert.equal(lb,MIG.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');assert.match(L,/\nrollback;\s*$/);}
  await db.exec('reset role');const before=(await db.query("select pg_get_functiondef('public.clinic_reception_follow_up(uuid,text,jsonb)'::regprocedure) d")).rows[0].d;
@@ -67,7 +67,7 @@ const mig=f=>fs.readFileSync('supabase/migrations/'+f,'utf8');
  assert(pv.length>=1);assert.deepEqual(Object.keys(pv[0]).sort(),['date','doctor','service']);assert.equal(pv[0].service,'كشف أسنان');assert.equal(pv[0].date,date);assert.ok(pv[0].doctor);
  assert.deepEqual(await rpc('clinic_reception_previous_services',{p_workspace:w,p_patient:randomUUID()}),[]);
  // rollback refused while a > 3 day extension exists; exact otherwise
- await db.exec('reset role');const R=fs.readFileSync('supabase/rollbacks/20261213940000_consult_window_doctor_extension.rollback.sql','utf8');
+ await db.exec('reset role');const R=fs.readFileSync('supabase/rollbacks/20261213970000_consult_window_doctor_extension.rollback.sql','utf8');
  await assert.rejects(()=>db.exec(R),/أكتر من 3 أيام/);await db.exec('rollback');
  await db.query("delete from clinic_reception.follow_up_extensions where days>3");await db.exec(R);
  assert.equal((await db.query("select pg_get_functiondef('public.clinic_reception_follow_up(uuid,text,jsonb)'::regprocedure) d")).rows[0].d,before,'exact body back');

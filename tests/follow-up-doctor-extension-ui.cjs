@@ -1,4 +1,4 @@
-// 20261213940000 (meeting 2026-12-13): «اطلب مدّ الصلاحية» gets «بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)». Real browser, RECEPTION
+// 20261213970000 (meeting 2026-12-13): «اطلب مدّ الصلاحية» gets «بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)». Real browser, RECEPTION
 // (request) and a manager (the «طلبات المدّ» list shows the tag). Unticked = the same payload as before; ticked = days up to 14 +
 // doctor_instruction:true. SHOTS=dir writes 1440/1024/390. Harness from follow-up-visits-ui.cjs.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
