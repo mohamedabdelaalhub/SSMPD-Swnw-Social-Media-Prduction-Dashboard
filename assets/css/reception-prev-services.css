@@ -7,3 +7,7 @@
 .pvs-list li:first-child{border-top:0}.pvs-list b{font-weight:600;color:#0F369D;overflow-wrap:anywhere}.pvs-list span{color:#3B4658;overflow-wrap:anywhere}
 .pvs-more{justify-self:start;background:none;border:0;padding:2px 0;color:#0F369D;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
 @media (max-width:480px){.pvs-list li{grid-template-columns:1fr auto}.pvs-list li span:last-child{grid-column:1/-1}}
+/* «تفاصيل» — full row for super admin / financial manager / GM (mig 20261214110000) */
+.pvs-acts{display:flex;flex-wrap:wrap;gap:8px}
+.pvs-full{grid-column:1/-1;margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 12px;font-size:12.5px}
+.pvs-full div{display:flex;gap:6px;min-width:0}.pvs-full dt{color:#5b6577;white-space:nowrap}.pvs-full dd{margin:0;overflow-wrap:anywhere}
