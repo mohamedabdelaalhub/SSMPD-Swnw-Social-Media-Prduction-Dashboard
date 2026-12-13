@@ -10,8 +10,8 @@ var css='.hk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:
 '.hk-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#4A5261}.hk-key span{display:inline-flex;align-items:center;gap:6px}.hk-key i{width:8px;height:8px;border-radius:2px}'+
 '.hk-foot{font-size:12px;color:#8A919C;line-height:1.6}'+
 '.hk-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}'+
-'.hk-s{padding:16px 20px;display:grid;gap:2px;align-content:start;border-bottom:1px solid #F1F3F6}.hk-s:nth-child(odd){border-inline-end:1px solid #F1F3F6}.hk-s:nth-last-child(-n+2){border-bottom:0}'+
-'.hk-s small{font-size:12px;color:#8A919C}.hk-s b{font-size:20px;color:#16212E;line-height:1.3}.hk-s b em{font-style:normal;font-size:12px;color:#8A919C;font-weight:400;margin-inline-start:4px}.hk-s span{font-size:12px;color:#4A5261;line-height:1.6}'+
+'.hk-s{padding:16px 20px;display:grid;gap:2px;align-content:center;justify-items:center;text-align:center;border-bottom:1px solid #F1F3F6}.hk-s:nth-child(odd){border-inline-end:1px solid #F1F3F6}.hk-s:nth-last-child(-n+2){border-bottom:0}'+
+'.hk-s b{justify-content:center}.hk-s small{font-size:12px;color:#8A919C}.hk-s b{font-size:20px;color:#16212E;line-height:1.3}.hk-s b em{font-style:normal;font-size:12px;color:#8A919C;font-weight:400;margin-inline-start:4px}.hk-s span{font-size:12px;color:#4A5261;line-height:1.6}'+
 '.hk-s.pos b{color:var(--c-positive,#00B0BD)}.hk-s.neg b{color:#D0402A}.hk-s.warn b{color:#B8410F}.hk-s.zero b{color:#8A919C}'+
 '.hk-tag{position:absolute;top:-10px;inset-inline-start:16px;background:#16212E;color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 10px;z-index:3}.hk-wrap{position:relative}'+
 '.hk-day{display:grid;gap:8px}.hk-day-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center}.hk-day-h b{font-size:14px;color:#0F369D}.hk-day-h small{font-size:12px;color:#8A919C}'+'@media (max-width:760px){.hk{grid-template-columns:1fr}.hk-main{border-inline-end:0;border-bottom:1px solid #E9ECF1;padding:16px}.hk-n b{font-size:32px}.hk-s{padding:12px 16px}.hk-s b{font-size:17px}}';
