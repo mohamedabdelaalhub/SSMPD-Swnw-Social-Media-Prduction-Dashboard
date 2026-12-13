@@ -10,7 +10,7 @@ end $$;
 drop function public.clinic_reception_custom_package(uuid, text, jsonb);
 drop trigger trg_custom_package_on_sale on clinic_reception.packages;
 drop trigger trg_custom_package_after_sale on clinic_reception.packages;
-drop function clinic_reception.custom_package_on_sale(), clinic_reception.custom_package_after_sale(), clinic_reception.custom_package_approver();
+drop function clinic_reception.custom_package_on_sale(), clinic_reception.custom_package_after_sale(), clinic_reception.custom_package_approver(), clinic_reception.custom_package_limits();
 delete from clinic_reception.template_lines where template_id in (select id from clinic_reception.package_templates where custom_patient_id is not null);
 update clinic_reception.custom_package_requests set template_id = null;
 delete from clinic_reception.package_templates where custom_patient_id is not null;

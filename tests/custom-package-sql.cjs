@@ -44,6 +44,14 @@ const MIG=fs.readFileSync('supabase/migrations/20261213990000_custom_package_req
  await db.exec('reset role');const pk=(await db.query('select * from clinic_reception.packages where id=$1',[sold.id])).rows[0];assert.equal(+pk.contract_price,4800);assert.equal(pk.visits,6);
  assert.equal(+(await db.query('select count(*) n from clinic_reception.entitlements where package_id=$1',[sold.id])).rows[0].n,6);
  assert.equal((await db.query('select active from clinic_reception.package_templates where id=$1',[t.id])).rows[0].active,false,'one sale only');
+ // «خصم لو دفع مقدّم»: needs a first-payment %, max 20%; approved → template price = total × (1 − d), min_first_percent = that %
+ await as(3);await assert.rejects(()=>cp('request',{...base,patient_id:B,upfront_discount:10,token:randomUUID()}),/لازم معاه نسبة الدفعة المقدّمة/);
+ await assert.rejects(()=>cp('request',{...base,patient_id:B,first_percent:100,upfront_discount:25,token:randomUUID()}),/من 0 لحد 20٪/);
+ const ru=await cp('request',{...base,patient_id:B,visits:5,price_per_visit:1000,first_percent:100,upfront_discount:10,token:randomUUID()});
+ L=await cp('list');const li=L.items.find(x=>x.id===ru.id);assert.equal(+li.total,4500);assert.equal(+li.upfront_discount,10);assert.equal(+li.first_percent,100);
+ await as(1);const ra=await cp('review',{id:ru.id,approve:true});await db.exec('reset role');
+ const tu=(await db.query('select price,min_first_percent,terms from clinic_reception.package_templates where id=$1',[ra.template_id])).rows[0];
+ assert.equal(+tu.price,4500,'total after the upfront discount');assert.equal(+tu.min_first_percent,100,'existing first-payment rule forces the upfront payment');assert.match(tu.terms,/خصم 10% بشرط دفعة مقدّمة 100%/);
  // reject needs a reason; withdraw by the requester only
  await as(3);const r2=await cp('request',{...base,patient_id:B,token:randomUUID()});const r3=await cp('request',{...base,patient_id:B,visits:3,token:randomUUID()});
  await as(1);await assert.rejects(()=>cp('review',{id:r2.id,approve:false}),/سبب الرفض/);assert.equal((await cp('review',{id:r2.id,approve:false,note:'السعر قليل'})).status,'rejected');

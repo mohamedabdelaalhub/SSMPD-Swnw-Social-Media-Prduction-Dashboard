@@ -33,6 +33,7 @@ function newForm(body,data,done){
   '<label>الطبيب اللي اقترح الباكج<select name="provider_id" required><option value="">اختار الطبيب</option>'+(data.providers||[]).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join('')+'</select></label>'+
   '<label>الخدمة (تجميل / جلدية / ليزر)<select name="service_id" required><option value="">اختار الخدمة</option>'+svcs.map(function(s){return '<option value="'+esc(s.id)+'" data-price="'+(+s.price)+'">'+esc(s.name)+' — '+esc(s.department||'')+'</option>';}).join('')+'</select></label>'+
   '<div class="cpk-row"><label>عدد الزيارات<input name="visits" type="number" min="1" max="50" step="1" required value="6"></label><label>سعر الزيارة (ج.م)<input name="price_per_visit" type="number" min="1" step="0.01" required></label><label>المدة بالأيام<input name="validity_days" type="number" min="7" max="730" step="1" value="120" required></label></div>'+
+  '<div class="cpk-row"><label>دفعة مقدّمة (٪ من الإجمالي — اختياري)<input name="first_percent" type="number" min="1" max="100" step="1" placeholder="مثلاً 100"></label><label>خصم لو دفع مقدّم (٪ — اختياري)<input name="upfront_discount" type="number" min="0" max="20" step="0.5" value="0"></label></div>'+
   '<p class="cpk-sum" data-cpk-sum>اختار الخدمة علشان يظهر السعر المسموح.</p>'+
   '<label>ملاحظة (تعليمات الطبيب)<input name="note" maxlength="500" placeholder="مثلاً: د. … قال 6 جلسات كل أسبوعين"></label>'+
   '<p class="cpk-err" data-cpk-err role="alert" hidden></p><div class="cpk-acts"><button type="submit" class="btn btn-primary">ابعت الطلب للإدارة</button><button type="button" class="btn" data-cpk-cancel>إلغاء</button></div></form>';
@@ -41,11 +42,12 @@ function newForm(body,data,done){
  function list(){var o=f.elements.service_id.selectedOptions[0];return o?+o.getAttribute('data-price')||0:0;}
  function sync(){var lp=list(),ppv=+f.elements.price_per_visit.value||0,n=+f.elements.visits.value||0;if(!lp){sum.textContent='اختار الخدمة علشان يظهر السعر المسموح.';return;}
   f.elements.price_per_visit.min=String(Math.round(lp*50)/100);f.elements.price_per_visit.max=String(lp);if(!f.elements.price_per_visit.value)f.elements.price_per_visit.value=String(lp);ppv=+f.elements.price_per_visit.value||0;
-  var off=lp?Math.round(1000-1000*ppv/lp)/10:0;sum.innerHTML='سعر الخدمة '+money(lp)+' · المسموح للزيارة من '+money(Math.round(lp*50)/100)+' لحد '+money(lp)+'<br><b>الإجمالي '+money(Math.round(ppv*n*100)/100)+'</b> · خصم '+off+'٪';}
+  var off=lp?Math.round(1000-1000*ppv/lp)/10:0,ud=+f.elements.upfront_discount.value||0,fp=+f.elements.first_percent.value||0,tot=Math.round(ppv*n*(1-ud/100)*100)/100;
+  sum.innerHTML='سعر الخدمة '+money(lp)+' · المسموح للزيارة من '+money(Math.round(lp*50)/100)+' لحد '+money(lp)+'<br><b>الإجمالي '+money(tot)+'</b> · خصم الزيارة '+off+'٪'+(ud>0?' · خصم الدفع المقدّم '+ud+'٪ (بشرط دفعة مقدّمة '+(fp||'—')+'٪)':'')+(fp&&!ud?' · دفعة مقدّمة '+fp+'٪':'');}
  f.addEventListener('input',sync);f.addEventListener('change',sync);
  f.onsubmit=function(e){e.preventDefault();err.hidden=true;var v={};new FormData(f).forEach(function(x,k){v[k]=x;});
   var b=f.querySelector('[type=submit]');b.disabled=true;
-  rpc('request',{patient_id:v.patient_id,provider_id:v.provider_id,service_id:v.service_id,visits:+v.visits,price_per_visit:+v.price_per_visit,validity_days:+v.validity_days,note:v.note||'',token:token})
+  ((+v.upfront_discount||0)>0&&!(+v.first_percent)?Promise.reject(new Error('خصم الدفع المقدّم لازم معاه نسبة الدفعة المقدّمة')):rpc('request',{patient_id:v.patient_id,provider_id:v.provider_id,service_id:v.service_id,visits:+v.visits,price_per_visit:+v.price_per_visit,validity_days:+v.validity_days,first_percent:+v.first_percent||null,upfront_discount:+v.upfront_discount||0,note:v.note||'',token:token}))
    .then(function(){toast('الطلب اتبعت للإدارة — مستني الموافقة');done();},function(x){b.disabled=false;err.textContent=x.message;err.hidden=false;});};}
 function list(body){body.innerHTML='<p class="cpk-note">بنجيب الطلبات…</p>';
  rpc('list').then(function(r){var it=(r&&r.items)||[];
@@ -53,7 +55,7 @@ function list(body){body.innerHTML='<p class="cpk-note">بنجيب الطلبا�
    var act=x.status!=='pending'?'':(r.can_review&&!x.mine?'<button type="button" class="btn btn-primary" data-cpk-ok="'+esc(x.id)+'">وافق</button> <button type="button" class="btn" data-cpk-no="'+esc(x.id)+'">ارفض</button>':
     (x.mine?'<button type="button" class="btn" data-cpk-wd="'+esc(x.id)+'">اسحب الطلب</button>':'<small>الموافقة للإدارة</small>'));
    return '<article class="cpk-it st-'+esc(x.status)+'"><div class="cpk-it-h"><b>'+esc(x.patient)+'</b> <bdi dir="ltr">'+esc(x.file_no||'')+'</bdi><span class="cpk-st">'+esc(ST[x.status]||x.status)+'</span></div>'+
-    '<p>'+esc(x.service)+' · '+esc(x.visits)+' زيارة × '+money(x.price_per_visit)+' = <b>'+money(x.total)+'</b> <small>(سعر الخدمة '+money(x.list_price)+' · خصم '+esc(x.off_percent)+'٪ · '+esc(x.validity_days)+' يوم)</small></p>'+
+    '<p>'+esc(x.service)+' · '+esc(x.visits)+' زيارة × '+money(x.price_per_visit)+' = <b>'+money(x.total)+'</b> <small>(سعر الخدمة '+money(x.list_price)+' · خصم '+esc(x.off_percent)+'٪'+(+x.upfront_discount>0?' · خصم دفع مقدّم '+esc(x.upfront_discount)+'٪ بشرط '+esc(x.first_percent)+'٪ مقدّم':(x.first_percent?' · دفعة مقدّمة '+esc(x.first_percent)+'٪':''))+' · '+esc(x.validity_days)+' يوم)</small></p>'+
     '<p class="cpk-meta">اقترحه '+esc(x.doctor)+' · طلبه '+esc(x.requested_by||'')+(x.note?' · '+esc(x.note):'')+(x.review_note?' · رد الإدارة: '+esc(x.review_note):'')+'</p><div class="cpk-acts">'+act+'</div></article>';}).join('')+'</div>':'<p class="cpk-note">مفيش طلبات.</p>';
   [].forEach.call(body.querySelectorAll('[data-cpk-ok],[data-cpk-no],[data-cpk-wd]'),function(b){b.onclick=function(){var ok=b.hasAttribute('data-cpk-ok'),wd=b.hasAttribute('data-cpk-wd'),id=b.getAttribute(ok?'data-cpk-ok':wd?'data-cpk-wd':'data-cpk-no'),note='';
     if(!ok&&!wd){note=w.prompt('سبب الرفض؟')||'';if(note.trim().length<3){toast('اكتب سبب الرفض','error');return;}}

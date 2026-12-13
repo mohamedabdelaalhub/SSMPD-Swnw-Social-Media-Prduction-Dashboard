@@ -26,11 +26,11 @@ for(const [width,height] of (SHOTS?[[1440,900],[1024,800],[390,844]]:[[1280,900]
  assert.deepEqual(await p.locator('[data-cpk] select[name=service_id] option').evaluateAll(o=>o.map(x=>x.value).filter(Boolean)),['s1','s3']);
  if(role==='reception'){
   await p.selectOption('[data-cpk] select[name=patient_id]','pA');await p.selectOption('[data-cpk] select[name=provider_id]','d1');await p.selectOption('[data-cpk] select[name=service_id]','s1');
-  await p.fill('[data-cpk] input[name=price_per_visit]','800');await p.fill('[data-cpk] input[name=note]','د. تجريبي: 6 جلسات');
-  const sum=await p.textContent('[data-cpk-sum]');assert.match(sum,/500/);assert.match(sum,/4,800/);assert.match(sum,/20٪/);
+  await p.fill('[data-cpk] input[name=price_per_visit]','800');await p.fill('[data-cpk] input[name=first_percent]','100');await p.fill('[data-cpk] input[name=upfront_discount]','10');await p.fill('[data-cpk] input[name=note]','د. تجريبي: 6 جلسات');
+  const sum=await p.textContent('[data-cpk-sum]');assert.match(sum,/500/);assert.match(sum,/4,320/);assert.match(sum,/خصم الدفع المقدّم 10٪/);assert.match(sum,/20٪/);
   if(SHOTS)await p.screenshot({path:SHOTS+'/new-'+width+'.png'});
   await p.locator('[data-cpk] [type=submit]').click();await p.waitForFunction(()=>window.__calls.some(c=>c[1]==='request'));
-  const rq=(await p.evaluate(()=>window.__calls)).find(c=>c[1]==='request')[2];assert.deepEqual({...rq,token:'t'},{patient_id:'pA',provider_id:'d1',service_id:'s1',visits:6,price_per_visit:800,validity_days:120,note:'د. تجريبي: 6 جلسات',token:'t'});
+  const rq=(await p.evaluate(()=>window.__calls)).find(c=>c[1]==='request')[2];assert.deepEqual({...rq,token:'t'},{patient_id:'pA',provider_id:'d1',service_id:'s1',visits:6,price_per_visit:800,validity_days:120,first_percent:100,upfront_discount:10,note:'د. تجريبي: 6 جلسات',token:'t'});
   await p.waitForSelector('[data-cpk-wd="q1"]');assert.equal(await p.locator('[data-cpk-ok]').count(),0,'reception cannot approve');
   await p.locator('[data-cpk-wd="q1"]').click();await p.waitForFunction(()=>window.__calls.some(c=>c[1]==='withdraw'));
  }else{
