@@ -266,3 +266,4 @@
 .calm-hk .hk-s.pos b{color:var(--c-positive,#00B0BD)}.calm-hk .hk-s.neg b{color:#D0402A}.calm-hk .hk-s.warn b{color:#B8410F}.calm-hk .hk-s.zero b{color:#8A919C}
 @media (max-width:760px){.calm-hk{grid-template-columns:minmax(0,1fr)}.calm-hk .hk-main{border-inline-end:0;border-bottom:1px solid #E9ECF1;padding:16px}.calm-hk .hk-n b{font-size:32px}.calm-hk .hk-s{padding:12px}.calm-hk .hk-s b{font-size:17px}}
 .calm-hk .hk-side .hk-s{grid-column:auto}
+.dbal-hk .hk-chip{border-radius:14px;line-height:1.5}
