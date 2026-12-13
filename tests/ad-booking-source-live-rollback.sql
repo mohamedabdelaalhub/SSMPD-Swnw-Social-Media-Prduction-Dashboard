@@ -223,13 +223,13 @@ grant execute on function public.ads_code_bookings(date, date) to authenticated;
 
 create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
--- FIXTURE (all inside this rolled-back transaction): the n-th booking slot is on a day 30 days ahead, one hour apart, so it can never collide with a real booking
+-- FIXTURE (all inside this rolled-back transaction): the n-th booking slot is on its OWN day (31, 32, … days ahead) so the same patient / service never collides (duplicate-booking guard), so it can never collide with a real booking
 -- (same patient / same service / same doctor within minutes); the patient is a throwaway reception patient and the doctor gets a temporary availability window that day
 create function pg_temp.slot(nth int) returns timestamptz language sql as $$
-  select ((((now() at time zone 'Africa/Cairo')::date + 30)::timestamp) + interval '10 hours' + (nth - 1) * interval '1 hour') at time zone 'Africa/Cairo' $$;
+  select ((((now() at time zone 'Africa/Cairo')::date + 30 + nth)::timestamp) + interval '10 hours') at time zone 'Africa/Cairo' $$;
 grant all on function pg_temp.slot(int) to public;
 do $t$
-declare ws uuid; rec_uid uuid; rec_id uuid; sa_uid uuid; code text; cid text; pat uuid; prov uuid; svc uuid; mins int; g timestamptz;
+declare ws uuid; rec_uid uuid; rec_id uuid; sa_uid uuid; code text; cid text; pat uuid; prov uuid; svc uuid; mins int; g timestamptz; gk timestamptz;
   r jsonb; r2 jsonb; r3 jsonb; r4 jsonb; r5 jsonb; err text; k uuid := gen_random_uuid(); l1 uuid; l2 uuid; sm jsonb; n0 int;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
@@ -251,11 +251,11 @@ begin
     from clinic_reception.appointments a join clinic_reception.services s on s.id = a.service_id
    where a.workspace_id = ws and s.active
      and not exists (select 1 from clinic_reception.appointments x where x.provider_id = a.provider_id and x.status not in ('cancelled','no_show')
-                       and x.starts_at >= pg_temp.slot(1) - interval '1 day' and x.starts_at < pg_temp.slot(1) + interval '1 day')
+                       and x.starts_at >= pg_temp.slot(1) - interval '1 day' and x.starts_at < pg_temp.slot(6) + interval '1 day')
    order by a.created_at desc limit 1;
   if pat is null or prov is null then raise exception 'dry-run: no free doctor / service for the fixture day'; end if;
   insert into clinic_reception.availability(workspace_id, provider_id, starts_at, ends_at, source)
-    values (ws, prov, pg_temp.slot(1) - interval '1 hour', pg_temp.slot(6), 'manual');
+    select ws, prov, pg_temp.slot(i) - interval '1 hour', pg_temp.slot(i) + interval '8 hours', 'manual' from generate_series(1, 6) i;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', rec_uid::text, true);
 
@@ -282,7 +282,7 @@ begin
       and (select source from clinic_reception.appointments where id = (r->>'id')::uuid) = 'ad');
 
   -- A2 make_lead
-  g := pg_temp.slot(3);
+  g := pg_temp.slot(3); gk := g;  -- A5 retries exactly this call
   set local role authenticated;
   begin r2 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'ad_code', code, 'make_lead', 'on', 'same_day_ok', true), k); err := null;
   exception when others then r2 := null; err := sqlerrm; end;
@@ -315,7 +315,7 @@ begin
 
   -- A5 same token again
   set local role authenticated;
-  begin r5 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'ad_code', code, 'make_lead', 'on', 'same_day_ok', true), k); err := null;
+  begin r5 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', gk, 'source', 'ad', 'ad_code', code, 'make_lead', 'on', 'same_day_ok', true), k); err := null;
   exception when others then r5 := null; err := sqlerrm; end;
   reset role;
   insert into dry values ('A5 retry with the A2 token', 'the same booking, one row', coalesce(err, 'ok') || ' / rows=' || (select count(*) from clinic_reception.ad_code_bookings where appointment_id = (r2->>'id')::uuid),
