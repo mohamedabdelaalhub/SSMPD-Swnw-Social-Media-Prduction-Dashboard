@@ -15,7 +15,7 @@ function env(st){const w=new JSDOM('<div id="host"></div>',{runScripts:'outside-
 (async()=>{
  let {w,d,calls}=env(base);const box=d.getElementById('host');await w.SSMPDFinanceDrawerFloat.load(box);
  const root=box.querySelector('[data-dfl-ready]');assert.ok(root.classList.contains('calm'),'calm root');
- assert.equal(box.querySelectorAll('.dfl-tile').length,4);assert.match(box.querySelector('.dfl-tile').textContent,/5,000\s*ج\.م/,'tile shows ج.م');
+ assert.equal(box.querySelectorAll('.dfl-hk .dfl-s').length,4);const hero=box.querySelector('.dfl-hk');assert.ok(hero,'hero block (owner 2026-12-13)');assert.equal(hero.querySelector('.hk-n b').textContent,'3,120','hero = cash in the float');assert.match(hero.querySelector('.hk-chip').textContent,/62%\s*من العهدة الثابتة/,'share of the fixed float');assert.equal(hero.querySelectorAll('.hk-s').length,4,'4 supporting numbers');assert.match(hero.textContent,/اتصرف من العهدة في الفترة\s*350/,'spent in the period');assert.match(box.querySelector('.dfl-hk .dfl-s').textContent,/5,000\s*ج\.م/,'tile shows ج.م');
  assert.equal(box.querySelectorAll('.calm-btn.primary').length,1,'one primary button');assert.ok(box.querySelector('.calm-btn.primary[data-dfl-approve]'),'primary = اعتماد التعويض');
  assert.ok(box.querySelector('.dfl-card.dfl-moves [data-dfl-period]')&&box.querySelector('.dfl-card.dfl-moves table'),'period + table in one card');
  assert.match(box.querySelector('.dfl-card-h h4').textContent,/الحركات\s*2/);assert.ok(box.querySelector('.dfl-card.dfl-setup'),'setup card');
