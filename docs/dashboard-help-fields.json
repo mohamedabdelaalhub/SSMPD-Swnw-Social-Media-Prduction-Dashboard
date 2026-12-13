@@ -2,9 +2,9 @@
   "coverage": {
     "version": "20261117-1",
     "definitions": 2505,
-    "labels": 1842,
+    "labels": 1840,
     "files": 224,
-    "groups": 1939
+    "groups": 1938
   },
   "fields": [
     {
@@ -6881,23 +6881,23 @@
     },
     {
       "file": "finance-drawer-float.js",
-      "label": "حركات من يوم",
+      "label": "من يوم",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-drawer-float",
-      "text_sha256": "e9dc30837f5f5e202076d2d2c00d48e68ed5392afd4b930a0f301b50155069a3"
+      "article": "accounting-platform-custody",
+      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
     },
     {
       "file": "finance-drawer-float.js",
-      "label": "حركات لحد يوم",
+      "label": "لحد يوم",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-drawer-float",
-      "text_sha256": "e9dc30837f5f5e202076d2d2c00d48e68ed5392afd4b930a0f301b50155069a3"
+      "article": "instapay-accounts-report",
+      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
     },
     {
       "file": "finance-drawer-float.js",

@@ -7954,13 +7954,27 @@
       "reviewed": true
     },
     {
-      "title": "حركات من يوم",
+      "title": "من يوم",
       "labels": [
-        "حركات من يوم",
-        "حركات لحد يوم"
+        "من يوم"
       ],
-      "text": "الفترة اللي تظهر حركاتها وتتنزّل في CSV. الطلبات والمصروفات اللي لسه مستنية بتظهر دايماً.",
-      "article": "accounting-drawer-float",
+      "text": "من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع للعهدة. اللي قبله ما بيتحسبش.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لحد يوم",
+      "labels": [
+        "لحد يوم",
+        "التوريدات من يوم"
+      ],
+      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
+      "article": "instapay-accounts-report",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -8342,21 +8356,6 @@
       "reviewed": true
     },
     {
-      "title": "التوريدات من يوم",
-      "labels": [
-        "التوريدات من يوم",
-        "لحد يوم"
-      ],
-      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
-      "article": "instapay-accounts-report",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "دوّر: موظف / رقم عملية / مبلغ / حساب",
       "labels": [
         "دوّر: موظف / رقم عملية / مبلغ / حساب"
@@ -8662,20 +8661,6 @@
         "صاحبة العهدة"
       ],
       "text": "الشخص اللي بيستلم نسبة المنصات من الأدراج ويدفع للمنصات (شروق شلتوت).",
-      "article": "accounting-platform-custody",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "من يوم",
-      "labels": [
-        "من يوم"
-      ],
-      "text": "من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع للعهدة. اللي قبله ما بيتحسبش.",
       "article": "accounting-platform-custody",
       "tabs": [
         "accounting",
@@ -28209,8 +28194,8 @@
   "coverage": {
     "version": "20261117-1",
     "definitions": 2505,
-    "labels": 1842,
+    "labels": 1840,
     "files": 224,
-    "groups": 1939
+    "groups": 1938
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
