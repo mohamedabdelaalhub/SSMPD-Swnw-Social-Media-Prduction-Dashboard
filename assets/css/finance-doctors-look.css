@@ -251,7 +251,7 @@
 .calm-hk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);overflow:hidden;font-variant-numeric:tabular-nums;min-width:0}
 .calm-hk .hk-main{padding:20px;display:grid;gap:6px;align-content:start;border-inline-end:1px solid #E9ECF1;min-width:0}
 .calm-hk .hk-l{font-size:13px;color:#4A5261;display:flex;align-items:center;gap:8px}.calm-hk .hk-l i{width:8px;height:8px;border-radius:50%;background:var(--hk);flex:none}
-.calm-hk .hk-n{display:flex;align-items:baseline;gap:8px;min-width:0}.calm-hk .hk-n b{font-size:40px;line-height:1.15;color:#16212E;font-weight:700;white-space:nowrap}.calm-hk .hk-n em{font-style:normal;font-size:14px;color:#8A919C}
+.calm-hk .hk-n{display:flex;align-items:baseline;gap:8px;min-width:0}.calm-hk .hk-n b{font-size:clamp(28px,3vw,40px);line-height:1.15;color:#16212E;font-weight:700;white-space:nowrap}.calm-hk .hk-n em{font-style:normal;font-size:14px;color:#8A919C}
 .calm-hk .hk-main.zero .hk-n b{color:#8A919C}
 .calm-hk .hk-chip{justify-self:start;display:inline-flex;gap:6px;align-items:center;min-height:26px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#F6F7F9;color:#4A5261}
 .calm-hk .hk-chip.ok{background:#E0F5F7;color:#00737B}.calm-hk .hk-chip.warn{background:#FEF1EB;color:#B8410F}.calm-hk .hk-chip.bad{background:#FBEDEA;color:#D0402A}
