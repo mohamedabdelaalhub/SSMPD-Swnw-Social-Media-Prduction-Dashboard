@@ -468,6 +468,7 @@ begin
     r := r || jsonb_build_object('temp_paid', t, 'cash_amount', c.cash_amount, 'contract_amount', c.contract_amount, 'contract_unit_price', c.contract_unit_price,
       'quantity', c.quantity, 'coverage_percent', c.coverage_percent, 'payer_share', c.payer_share, 'patient_share', c.patient_share,
       'contractual_diff', c.contractual_diff, 'difference_for_patient', case when c.patient_share is null then null else round(t - c.patient_share, 2) end,
+      'patient_owes', case when c.patient_share is null then null else greatest(round(c.patient_share - t, 2), 0) end,
       'credit_amount', c.credit_amount, 'credit_remaining', c.credit_remaining,
       'last_refund', case when rf.id is null then null else jsonb_build_object('id', rf.id, 'amount', rf.amount, 'status', rf.status,
                         'requested_by', clinic_reception.admin_name(rf.requested_by), 'requested_at', rf.requested_at,
@@ -488,7 +489,7 @@ create function clinic_reception.approval_record(p_workspace uuid, p jsonb, p_me
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare c clinic_reception.approval_cases%rowtype; ap clinic_reception.appointments%rowtype; o clinic_reception.orders%rowtype; oid_ uuid; perf date;
   today date := clinic_reception.rcm_today(); ref text := left(btrim(coalesce(p->>'auth_ref', '')), 80); cov numeric; path text := btrim(coalesce(p->>'proof_path', ''));
-  has_file boolean; pr jsonb; qty numeric := 1; cc numeric; pp numeric; jj numeric; t numeric;
+  has_file boolean; pr jsonb; qty numeric := 1; cc numeric; pp numeric; jj numeric; t numeric; appr numeric;
 begin
   select * into c from clinic_reception.approval_cases where id = nullif(p->>'case_id', '')::uuid and workspace_id = p_workspace for update;
   if not found then raise exception 'الحالة مش موجودة'; end if;
@@ -509,8 +510,11 @@ begin
   if o.id is not null and o.status = 'cancelled' then raise exception 'الخدمة اتلغت — الغي الحالة'; end if;
   if o.id is not null and (o.entitlement_id is not null or coalesce(o.discount, 0) > 0) then raise exception 'الخدمة دي بخصم أو من باكج — مينفعش معاها تأمين'; end if;
   if length(ref) < 2 then raise exception 'رقم الموافقة قصير'; end if;
+  -- the payer amount APPROVED on the case (owner 2026-12-13: a partial approval / copay raises the patient's share); or the coverage %
+  begin appr := round(nullif(btrim(coalesce(p->>'approved_amount', '')), '')::numeric, 2); exception when others then appr := -1; end;
   begin cov := nullif(btrim(coalesce(p->>'coverage_percent', '')), '')::numeric; exception when others then cov := null; end;
-  if cov is null or cov < 0 or cov > 100 then raise exception 'نسبة الجهة لازم بين 0 و100'; end if;
+  if appr is null and (cov is null or cov < 0 or cov > 100) then raise exception 'نسبة الجهة لازم بين 0 و100'; end if;
+  if appr is not null and appr < 0 then raise exception 'المبلغ اللي الجهة وافقت عليه غلط'; end if;
   if length(path) < 4 then raise exception 'ارفع صورة الموافقة'; end if;
   if to_regclass('storage.objects') is not null then
     execute 'select exists (select 1 from storage.objects o where o.bucket_id = ''booking-discount-cards'' and o.name = $1)' into has_file using path;
@@ -526,7 +530,11 @@ begin
   end if;
   if cc is null and o.id is not null then cc := round(o.price * o.quantity * (1 - coalesce(o.discount, 0) / 100), 2); end if;
   if cc is null then select round(s.price, 2) into cc from clinic_reception.services s where s.id = c.service_id; end if;
-  pp := round((pr->>'price')::numeric * qty, 2); jj := round(pp * cov / 100, 2);
+  pp := round((pr->>'price')::numeric * qty, 2);
+  if appr is not null then
+    if appr > pp then raise exception 'المبلغ اللي الجهة وافقت عليه (% ج) أكبر من سعر العقد (% ج)', appr, pp; end if;
+    jj := appr; cov := case when pp > 0 then round(appr * 100 / pp, 2) else 0 end;
+  else jj := round(pp * cov / 100, 2); end if;
   select coalesce(sum(amount), 0) into t from clinic_reception.approval_case_payments where case_id = c.id;
   update clinic_reception.approval_cases set status = 'recorded', auth_ref = ref, proof_path = path, coverage_percent = cov, quantity = qty,
          cash_amount = cc, contract_unit_price = (pr->>'price')::numeric, contract_amount = pp, payer_share = jj, patient_share = pp - jj,
@@ -574,9 +582,14 @@ begin
     raise exception 'على الفاتورة دي إشعار دائن أو إلغاء — الحسابات تراجع الحالة يدوي'; end if;
   if c.cash_amount is distinct from inv.amount then raise exception 'مبلغ الفاتورة اتغيّر بعد تسجيل الموافقة — ارفض الطلب وسجّل الموافقة تاني'; end if;
   jj := coalesce(c.payer_share, 0); rr := coalesce(c.contractual_diff, 0);
-  if rr < 0 then raise exception 'سعر العقد أعلى من سعر الكاش — الحالة دي محتاجة مراجعة الحسابات (مش مدعومة في المرحلة دي)'; end if;
   dims := jsonb_build_object('patient_id', inv.patient_id, 'invoice_id', inv.id, 'order_id', o.id, 'visit_id', o.visit_id, 'approval_case_id', c.id,
             'department', o.snapshot->>'department');
+  -- contract price ABOVE the cash price (owner 2026-12-13 «يدفع الفرق»): the invoice is raised to P — the patient owes the extra (invoice due)
+  if rr < 0 then
+    perform clinic_reception.post(c.workspace_id, 'approval_contractual_uplift', c.id, 'فرق سعر العقد أعلى من الكاش — على المريض (موافقة وصلت بعد الخدمة)',
+      '1122', '4191', -rr, dims);
+    update clinic_reception.invoices set credit_amount = credit_amount + rr where id = inv.id;
+  end if;
   if jj > 0 then
     execute 'select e.id, e.name from public.contracting_entity_contracts k join public.contracting_entities e on e.id = k.entity_id where k.id = $1'
       into ent_id, ent_name using c.contract_id;
@@ -634,11 +647,21 @@ begin
         end if;
       end if;
     end if;
+  elsif rr < 0 then
+    -- the doctor fee follows the contract price (owner q2) also upward: pro-rata on the raise
+    fee := coalesce(o.doctor_fee, 0);
+    if fee > 0 then
+      red := -round(fee * (-rr) / inv.amount, 2);
+      if red < 0 then
+        perform clinic_reception.post(c.workspace_id, 'approval_doctor_fee_up', c.id, 'زيادة أتعاب الطبيب على سعر العقد — موافقة وصلت بعد الخدمة', '5111', '2120', -red,
+          dims || jsonb_build_object('provider_id', o.provider_id));
+      end if;
+    end if;
   end if;
   update clinic_reception.approval_cases set conversion_mode = 'after_service', order_id = o.id, claim_id = claim, credit_amount = x, credit_remaining = x,
          updated_at = now() where id = c.id;
-  return jsonb_build_object('mode', 'after_service', 'claim_id', claim, 'payer_ar', ar, 'payer_credit', jj - ar, 'contractual', u, 'contractual_credit', rr - u,
-    'credit', x, 'doctor_fee_cut', red, 'doctor_debt', debt);
+  return jsonb_build_object('mode', 'after_service', 'claim_id', claim, 'payer_ar', ar, 'payer_credit', jj - ar, 'contractual', u, 'contractual_credit', greatest(rr - u, 0),
+    'uplift', greatest(-rr, 0), 'patient_due', greatest(clinic_reception.due(inv.id), 0), 'credit', x, 'doctor_fee_cut', red, 'doctor_debt', debt);
 end $$;
 revoke all on function clinic_reception.approval_post_conversion(uuid, uuid) from public, anon, authenticated;
 
@@ -1159,13 +1182,15 @@ begin
     'found: ws ' || (ws is not null) || ' rec ' || (rec_u is not null) || ' acc ' || (acc_u is not null) || ' fm ' || (fm_u is not null) || ' sup ' || (sup_u is not null) || ' no-money ' || (na_u is not null) || ' reception without shift lock ' || (recb_u is not null));
   select o.name into proof from storage.objects o where o.bucket_id = 'booking-discount-cards' order by o.created_at desc limit 1;
 
-  -- an after-service case: a paid service of the last 12 days, cash price ≥ an active contract price for that service, nothing on it
+  -- an after-service case: a paid service of the last 12 days with an active contract price for that service, nothing on it
   select i.id, o.id, v.appointment_id, k.id into inv, ord, ap, con
     from clinic_reception.invoices i join clinic_reception.orders o on o.id = i.order_id join clinic_reception.visits v on v.id = o.visit_id
     cross join lateral (select c.id from public.contracting_entity_contracts c join public.contracting_entities en on en.id = c.entity_id
                          where c.status = 'active' and en.category = 'insurance'
-                           and (clinic_reception.payer_price(c.id, o.service_id, clinic_reception.cairo_day(i.created_at))->>'price')::numeric between 1 and i.amount
-                         order by c.id limit 1) k
+                           and (clinic_reception.payer_price(c.id, o.service_id, clinic_reception.cairo_day(i.created_at))->>'price')::numeric >= 1
+                         -- prefer a contract price ABOVE the cash price (exercises the owner's 2026-12-13 uplift), else any
+                         order by (clinic_reception.payer_price(c.id, o.service_id, clinic_reception.cairo_day(i.created_at))->>'price')::numeric * o.quantity > i.amount desc, c.id
+                         limit 1) k
    where i.workspace_id = ws and i.kind = 'service' and o.status = 'completed' and i.created_at > now() - interval '12 days'
      and coalesce(o.discount, 0) = 0 and o.entitlement_id is null and not clinic_reception.is_consultation(o.service_id)
      and clinic_reception.due(i.id) = 0 and i.payer_amount = 0 and coalesce(i.credit_amount, 0) = 0
@@ -1223,13 +1248,15 @@ begin
   begin
     x := public.clinic_reception_approval(ws, 'decide', jsonb_build_object('request_id', rid, 'approve', true), gen_random_uuid());
     insert into rcm_result values ('07 FM approves → after-service conversion posted',
-      x->>'status' = 'approved' and x->'conversion'->>'mode' = 'after_service' and clinic_reception.balance(ws, '1122', 'invoice_id', inv::text) = 0
+      x->>'status' = 'approved' and x->'conversion'->>'mode' = 'after_service'
+        and clinic_reception.balance(ws, '1122', 'invoice_id', inv::text) = (x->'conversion'->>'patient_due')::numeric
         and (select amount from clinic_reception.claims where invoice_id = inv) = (select payer_share from clinic_reception.approval_cases where id = cid)
         and (select count(*) from clinic_reception.journal j where j.workspace_id = ws and j.dimensions->>'approval_case_id' = cid::text) >= 2
         and not exists (select 1 from clinic_reception.journal j where j.dimensions->>'approval_case_id' = cid::text and j.finance_entry_id is null
                           and (select mode from clinic_reception.workspaces where id = ws) = 'live'),
       'journal rows +' || ((select count(*) from clinic_reception.journal where workspace_id = ws) - j0) || ' · credit ' || coalesce(x->'conversion'->>'credit', '-')
-        || ' · doctor cut ' || coalesce(x->'conversion'->>'doctor_fee_cut', '-') || ' · doctor debt ' || coalesce(x->'conversion'->>'doctor_debt', '-'));
+        || ' · doctor cut ' || coalesce(x->'conversion'->>'doctor_fee_cut', '-') || ' · doctor debt ' || coalesce(x->'conversion'->>'doctor_debt', '-')
+        || ' · uplift ' || coalesce(x->'conversion'->>'uplift', '-') || ' · patient due ' || coalesce(x->'conversion'->>'patient_due', '-'));
   exception when others then insert into rcm_result values ('07 FM approves → after-service conversion posted', false, sqlerrm); end;
 
   -- 08 refund request (reception) ≤ X → FM approves
@@ -1339,7 +1366,7 @@ begin
       insert into rcm_result values ('13 hard gate stays default; booking «الموافقة مستنية» saved without approval no / photo',
         n = 1 and (select payer_pending from clinic_reception.appointments where id = ap_p) and cid_p is not null,
         'via ' || via || ' · gate refusal ' || case n when 1 then 'approval no / photo' when -1 then 'other: ' || e else 'none' end || ' · case ' || (cid_p is not null));
-      x := public.clinic_reception_approval(ws, 'record', jsonb_build_object('case_id', cid_p, 'auth_ref', 'TEST-PRE', 'coverage_percent', 80, 'proof_path', proof), gen_random_uuid());
+      x := public.clinic_reception_approval(ws, 'record', jsonb_build_object('case_id', cid_p, 'auth_ref', 'TEST-PRE', 'approved_amount', round((clinic_reception.payer_price(con, svc, clinic_reception.rcm_today())->>'price')::numeric / 2, 2), 'proof_path', proof), gen_random_uuid());
       perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);
       x := public.clinic_reception_approval(ws, 'confirm', jsonb_build_object('case_id', cid_p), gen_random_uuid());
       -- 14 the FM confirmed → the FM cannot approve, the super admin can

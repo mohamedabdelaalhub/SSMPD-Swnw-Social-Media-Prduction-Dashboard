@@ -23,7 +23,7 @@ const LIVE = fs.readFileSync('tests/approval-cases-live-rollback.sql', 'utf8');
 const U = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
 const WS = U(1), BR = '00000000-0000-4000-8000-000000000002';
 const REC = U(101), REC2 = U(102), ACC = U(103), FM = U(104), FM2 = U(105), SUP = U(106), CS = U(107), ACC2 = U(108);
-const PAT = U(201), PAT2 = U(202), SVC = U(301), CONS = U(302), PROV = U(401), CON = U(501), ENT = U(502);
+const PAT = U(201), PAT2 = U(202), SVC = U(301), CONS = U(302), SVC5 = U(303), SVC4 = U(304), PROV = U(401), CON = U(501), ENT = U(502);
 
 const STUBS = `
 create role authenticated; create role anon; create role service_role;
@@ -164,11 +164,12 @@ insert into public.admins(id, user_id, role, name) values
   ('${CS}', '${CS}', 'customer_service', 'خدمة عملاء'), ('${ACC2}', '${ACC2}', 'accountant', 'مريم');
 insert into clinic_reception.workspaces values ('${WS}', 'live', '${BR}');
 insert into clinic_reception.patients values ('${PAT}', '${WS}', 'مريض', 'P-2026-000101'), ('${PAT2}', '${WS}', 'مريض 2', 'P-2026-000102');
-insert into clinic_reception.services values ('${SVC}', '${WS}', 'أشعة', 1500, 'X1'), ('${CONS}', '${WS}', 'كشف باطنة', 300, 'K1');
+insert into clinic_reception.services values ('${SVC}', '${WS}', 'أشعة', 1500, 'X1'), ('${CONS}', '${WS}', 'كشف باطنة', 300, 'K1'),
+  ('${SVC5}', '${WS}', 'سونار', 500, 'S5'), ('${SVC4}', '${WS}', 'تحليل', 500, 'T4');
 insert into clinic_reception.providers values ('${PROV}', '${WS}', 'د. سمير', 'dr-samir');
 insert into public.contracting_entities values ('${ENT}', 'ميد نت', 'insurance');
 insert into public.contracting_entity_contracts values ('${CON}', '${ENT}', 'active', null, null);
-insert into clinic_reception.contract_prices values ('${CON}', '${SVC}', 1000), ('${CON}', '${CONS}', 250);
+insert into clinic_reception.contract_prices values ('${CON}', '${SVC}', 1000), ('${CON}', '${CONS}', 250), ('${CON}', '${SVC5}', 600), ('${CON}', '${SVC4}', 400);
 insert into storage.objects values ('booking-discount-cards', 'approvals/a1.jpg');
 insert into clinic_finance.doctor_payouts values ('${U(901)}', 'dr-samir', 'approved');
 `;
@@ -191,15 +192,15 @@ const bankErr = (db, action, payload) => err(db, `select public.clinic_finance_p
 const journalCount = db => val(db, `select count(*)::int from clinic_reception.journal`);
 
 // a booking (pending), arrival order, temporary cash (patient credit) and — optionally — the execution N days ago at the cash price
-async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 450 } = {}) {
+async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 450, svc = SVC, cash = 1500 } = {}) {
   await as(db, REC);
   const ap = (await one(db, `insert into clinic_reception.appointments(workspace_id, patient_id, service_id, provider_id, created_by) values ($1, $2, $3, $4, $5) returning id`,
-    [WS, patient, SVC, PROV, REC])).id;
+    [WS, patient, svc, PROV, REC])).id;
   const sp = await one(db, `select clinic_reception.set_payer($1, $2, $3::jsonb, $4) r`, [WS, ap, JSON.stringify({ payer_kind: 'contract', payer_contract_id: CON,
     payer_coupon_no: 'C-77', payer_pending: true, payer_coverage_percent: '' }), REC]);
   const vis = (await one(db, `insert into clinic_reception.visits(workspace_id, appointment_id, patient_id) values ($1, $2, $3) returning id`, [WS, ap, patient])).id;
-  const ord = (await one(db, `insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot) values ($1, $2, $3, $4, 1500, '{"name":"أشعة","department":"radiology"}') returning id`,
-    [WS, vis, SVC, PROV])).id;
+  const ord = (await one(db, `insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot) values ($1, $2, $3, $4, $5, '{"name":"أشعة","department":"radiology"}') returning id`,
+    [WS, vis, svc, PROV, cash])).id;
   const quote = (await one(db, `select clinic_reception.payer_quote($1, $2) q`, [ord, REC])).q;
   let pay = null;
   if (paid > 0) {
@@ -208,14 +209,14 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   }
   let inv = null;
   if (daysAgo !== null) {
-    inv = (await one(db, `insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, created_at) values ($1, $2, $3, $4, 'service', 1500, now() - ($5 || ' days')::interval) returning id`,
-      [WS, patient, vis, ord, String(daysAgo)])).id;
+    inv = (await one(db, `insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, created_at) values ($1, $2, $3, $4, 'service', $6, now() - ($5 || ' days')::interval) returning id`,
+      [WS, patient, vis, ord, String(daysAgo), cash])).id;
     await db.query(`update clinic_reception.orders set status = 'completed', completed_at = now() - ($2 || ' days')::interval, doctor_fee = $3 where id = $1`, [ord, String(daysAgo), fee]);
-    await db.query(`select clinic_reception.post($1, 'service_revenue', $2, 'إيراد', '1122', '4110', 1500, jsonb_build_object('invoice_id', $4::text, 'patient_id', $3::text))`, [WS, inv, patient, inv]);
+    await db.query(`select clinic_reception.post($1, 'service_revenue', $2, 'إيراد', '1122', '4110', $5, jsonb_build_object('invoice_id', $4::text, 'patient_id', $3::text))`, [WS, inv, patient, inv, cash]);
     await db.query(`select clinic_reception.post($1, 'doctor_fee', $2, 'أتعاب', '5111', '2120', $3, jsonb_build_object('invoice_id', $4::text, 'provider_id', $5::text))`, [WS, ord, fee, inv, PROV]);
     if (paid > 0) {
-      const al = (await one(db, `insert into clinic_reception.allocations(workspace_id, invoice_id, source, amount) values ($1, $2, 'credit', $3) returning id`, [WS, inv, Math.min(paid, 1500)])).id;
-      await db.query(`select clinic_reception.post($1, 'credit_apply', $2, 'رصيد', '2150', '1122', $3, jsonb_build_object('invoice_id', $4::text, 'patient_id', $5::text))`, [WS, al, Math.min(paid, 1500), inv, patient]);
+      const al = (await one(db, `insert into clinic_reception.allocations(workspace_id, invoice_id, source, amount) values ($1, $2, 'credit', $3) returning id`, [WS, inv, Math.min(paid, cash)])).id;
+      await db.query(`select clinic_reception.post($1, 'credit_apply', $2, 'رصيد', '2150', '1122', $3, jsonb_build_object('invoice_id', $4::text, 'patient_id', $5::text))`, [WS, al, Math.min(paid, cash), inv, patient]);
     }
   }
   const caseId = sp.r.approval_case_id;
@@ -361,6 +362,45 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   assert.equal(await val(db, `select count(*)::int from clinic_reception.order_quotes where order_id = $1`, [ordO]), 0);
   assert.equal((await one(db, `select public.clinic_reception_command($1, 'book', '{}'::jsonb, $2) r`, [WS, tok()])).r.legacy_action, 'book', 'other actions untouched');
 
+  // ---------- owner 2026-12-13: contract price above cash → patient pays the extra; partial approval → patient pays the difference
+  const approve = async (cs, rec) => { await as(db, REC); const rr = await rpc(db, 'record', rec); await as(db, ACC2); await rpc(db, 'confirm', { case_id: cs });
+    await as(db, FM); return { rec: rr, dec: await rpc(db, 'decide', { case_id: cs, approve: true }) }; };
+  const pbal = async () => Number(await val(db, `select -clinic_reception.balance($1, '2150', 'patient_id', $2)`, [WS, PAT2]));
+  // (a) paid 500, contract 600, payer 80% → J 480, S 120: invoice raised by 100, claim 480, credit back 380, doctor 150 → +30
+  let credit0 = await pbal();
+  const UA = await scenario(db, { daysAgo: 2, patient: PAT2, svc: SVC5, cash: 500, paid: 500, fee: 150 });
+  await as(db, REC); await rpc(db, 'link_payment', { case_id: UA.caseId, payment_id: UA.pay });
+  let ua = await approve(UA.caseId, { case_id: UA.caseId, auth_ref: 'UP-1', coverage_percent: 80, proof_path: 'approvals/a1.jpg' });
+  assert.deepEqual([Number(ua.rec.contract_amount), Number(ua.rec.payer_share), Number(ua.rec.patient_share), Number(ua.rec.contractual_diff), ua.rec.difference_for_patient, ua.rec.patient_owes],
+    [600, 480, 120, -100, 380, 0]);
+  assert.deepEqual([Number(ua.dec.conversion.uplift), Number(ua.dec.conversion.payer_ar), Number(ua.dec.conversion.payer_credit), Number(ua.dec.conversion.credit), Number(ua.dec.conversion.patient_due), Number(ua.dec.conversion.doctor_fee_cut)],
+    [100, 100, 380, 380, 0, -30]);
+  assert.equal(Number(await val(db, `select clinic_reception.balance($1, '1122', 'invoice_id', $2)`, [WS, UA.inv])), 0);
+  assert.equal(Number(await val(db, `select sum(l.credit - l.debit) from clinic_reception.journal_lines l join clinic_reception.journal j on j.id = l.entry_id where j.dimensions->>'invoice_id' = $1 and l.account in ('4110', '4191')`, [UA.inv])), 600, 'revenue = contract price 600');
+  assert.equal(Number(await val(db, `select sum(l.credit - l.debit) from clinic_reception.journal_lines l join clinic_reception.journal j on j.id = l.entry_id where j.dimensions->>'invoice_id' = $1 and l.account = '2120'`, [UA.inv])), 180, 'doctor 150 → 180');
+  assert.equal(Math.round((await pbal() - credit0) * 100) / 100, 380);
+  // (a2) same, payer approves 0 → the patient owes the extra 100 (invoice due, normal «تحصيل المتبقي»), nothing to refund
+  const UB = await scenario(db, { daysAgo: 2, patient: PAT2, svc: SVC5, cash: 500, paid: 500, fee: 0 });
+  await as(db, REC); await rpc(db, 'link_payment', { case_id: UB.caseId, payment_id: UB.pay });
+  let ub = await approve(UB.caseId, { case_id: UB.caseId, auth_ref: 'UP-2', approved_amount: 0, proof_path: 'approvals/a1.jpg' });
+  assert.deepEqual([ub.rec.patient_owes, Number(ub.dec.conversion.patient_due), Number(ub.dec.conversion.credit)], [100, 100, 0]);
+  assert.equal(Number(await val(db, `select clinic_reception.due($1)`, [UB.inv])), 100);
+  await as(db, REC); assert.match(await rpcErr(db, 'request_refund', { case_id: UB.caseId, amount: 1 }), /أكبر من الفرق/);
+  // (b) paid 500, contract 400, the payer APPROVED only 200 (copay) → S 200: credit back 300 (100 price difference + 200), doctor cut 150×100/500
+  const PB = await scenario(db, { daysAgo: 2, patient: PAT2, svc: SVC4, cash: 500, paid: 500, fee: 150 });
+  await as(db, REC); await rpc(db, 'link_payment', { case_id: PB.caseId, payment_id: PB.pay });
+  assert.match(await rpcErr(db, 'record', { case_id: PB.caseId, auth_ref: 'CP-1', approved_amount: 450, proof_path: 'approvals/a1.jpg' }), /أكبر من سعر العقد/);
+  let pb = await approve(PB.caseId, { case_id: PB.caseId, auth_ref: 'CP-1', approved_amount: 200, proof_path: 'approvals/a1.jpg' });
+  assert.deepEqual([Number(pb.rec.payer_share), Number(pb.rec.patient_share), Number(pb.rec.coverage_percent), pb.rec.difference_for_patient], [200, 200, 50, 300]);
+  assert.deepEqual([Number(pb.dec.conversion.payer_credit), Number(pb.dec.conversion.contractual_credit), Number(pb.dec.conversion.credit), Number(pb.dec.conversion.doctor_fee_cut)], [200, 100, 300, 30]);
+  assert.equal(Number(await val(db, `select amount from clinic_reception.claims where invoice_id = $1`, [PB.inv])), 200);
+  // (b2) partial pay: paid 100 of 500, contract 600, approved 100 → S 500, owes 400 (due), no refund
+  const PC = await scenario(db, { daysAgo: 2, patient: PAT2, svc: SVC5, cash: 500, paid: 100, fee: 0 });
+  await as(db, REC); await rpc(db, 'link_payment', { case_id: PC.caseId, payment_id: PC.pay });
+  let pc = await approve(PC.caseId, { case_id: PC.caseId, auth_ref: 'CP-2', approved_amount: 100, proof_path: 'approvals/a1.jpg' });
+  assert.deepEqual([pc.rec.patient_owes, Number(pc.dec.conversion.patient_due), Number(pc.dec.conversion.credit)], [400, 400, 0]);
+  assert.equal(Number(await val(db, `select clinic_reception.balance($1, '1122', 'invoice_id', $2)`, [WS, PC.inv])), 400);
+
   // ---------- refund by request (≤ X, one open), FM approves
   await as(db, REC);
   assert.match(await rpcErr(db, 'request_refund', { case_id: A.caseId, amount: 5000 }), /أكبر من الفرق/);
@@ -486,5 +526,5 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   assert.ok(doBodies.length >= 1, 'live DO block found');
   for (const [i, d] of doBodies.entries()) await db2.exec('create function pg_temp.live_do_' + i + '() returns void language plpgsql as $lv$' + d + '$lv$;');  // compiles
 
-  console.log('PASS approval cases (mig 20261213100000, PGlite): pending booking + order_payer without the gate (gate stays default, consult untouched, no quote while pending), temporary cash link, day 15 ok / day 16 late_rejected with no posting, recorder never confirms, accountant confirms → FM approves (maker ≠ checker, FM-confirmed → super admin only, FM reject → back to reception), after-service conversion (claim 800, contractual 500, 1122 = 0, credit 1300, doctor −150 + 1194 debt), before-service conversion (quote, nothing posted), refund ≤ X / one open / bank only Dr 2150 Cr 1112 / approver cannot pay / duplicate ref refused, bank accounts (no key refused, mod-97, encrypted, maker ≠ checker, dedupe, other file refused, reception/CS refused, no table access, reveal financial-manager-only + logged, accountant / super admin masked, shared IBAN with mandatory relationship), CS no amounts, idempotent, rollback refused when used / restores bodies, live body verbatim.');
+  console.log('PASS approval cases (mig 20261213100000, PGlite): pending booking + order_payer without the gate (gate stays default, consult untouched, no quote while pending), temporary cash link, day 15 ok / day 16 late_rejected with no posting, recorder never confirms, accountant confirms → FM approves (maker ≠ checker, FM-confirmed → super admin only, FM reject → back to reception), after-service conversion (claim 800, contractual 500, 1122 = 0, credit 1300, doctor −150 + 1194 debt), before-service conversion (quote, nothing posted), P > C uplift (patient pays the extra, doctor up), partial approval / copay (J approved, patient pays the difference, refund shrinks or becomes a due), refund ≤ X / one open / bank only Dr 2150 Cr 1112 / approver cannot pay / duplicate ref refused, bank accounts (no key refused, mod-97, encrypted, maker ≠ checker, dedupe, other file refused, reception/CS refused, no table access, reveal financial-manager-only + logged, accountant / super admin masked, shared IBAN with mandatory relationship), CS no amounts, idempotent, rollback refused when used / restores bodies, live body verbatim.');
 })().catch(e => { console.error(e); process.exit(1); });
