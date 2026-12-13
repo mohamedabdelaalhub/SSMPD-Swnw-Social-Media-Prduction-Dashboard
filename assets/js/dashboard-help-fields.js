@@ -5027,6 +5027,207 @@
       "reviewed": true
     },
     {
+      "title": "بحث",
+      "labels": [
+        "بحث"
+      ],
+      "text": "اكتب اسم القسم أو جزءًا من اسم السجل المطلوب. النتائج تعتمد على صلاحية حسابك والبيانات المتاحة، والبحث لا يغير السجلات.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب رقم الملف أو الجهة أو رقم الموافقة…",
+      "labels": [
+        "اكتب رقم الملف أو الجهة أو رقم الموافقة…"
+      ],
+      "text": "اكتب رقم ملف المريض أو اسم الجهة أو رقم الموافقة أو الخدمة؛ البحث بيتجاهل الهمزات والتاء المربوطة.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "استخدم الحساب المحفوظ",
+      "labels": [
+        "استخدم الحساب المحفوظ"
+      ],
+      "text": "اختار حساب المريض المتفعّل (اسم البنك + آخر 4 أرقام + صلة صاحب الحساب). الحساب اللي لسه مستني اعتماد شخص تاني بيظهر رمادي ومش بيتختار.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ",
+      "labels": [
+        "المبلغ"
+      ],
+      "text": "القيمة بالجنيه لهذا الإجراء فقط؛ راجع المستحق أو المعتمد والحدود قبل الحفظ، ولا تدخل إجمالي فاتورة إذا كنت تسدد جزءًا.",
+      "article": "collections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم عملية التحويل",
+      "labels": [
+        "رقم عملية التحويل"
+      ],
+      "text": "رقم عملية إنستا باي أو التحويل البنكي اللي الفلوس رجعت بيه، أو اللي العهدة اترجعت بيه. السيستم بيرفض الرقم لو اتسجل قبل كده.",
+      "article": "refund-settlement",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تاريخ التحويل",
+      "labels": [
+        "تاريخ التحويل"
+      ],
+      "text": "يوم ما التحويل اتعمل فعلاً في تطبيق البنك (مش في المستقبل) — لازم يطابق كشف البنك.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم صاحب الحساب",
+      "labels": [
+        "اسم صاحب الحساب"
+      ],
+      "text": "الاسم زي ما هو مكتوب في البنك. بيتشفّر وبيظهر مخفي (أول حرفين بس).",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم البنك",
+      "labels": [
+        "اسم البنك"
+      ],
+      "text": "اختار من القايمة أو اكتب اسم البنك.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "EG..",
+      "labels": [
+        "EG..",
+        "IBAN"
+      ],
+      "text": "رقم الحساب الدولي (للمصري 29 حرف ورقم يبدأ بـ EG). بيتفحص تلقائي (checksum) وبيتشفّر.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الحساب",
+      "labels": [
+        "رقم الحساب"
+      ],
+      "text": "رقم حساب المريض في البنك (أرقام بس). بيتشفّر وبيظهر آخر 4 أرقام بس.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "صاحب الحساب يبقى إيه للمريض",
+      "labels": [
+        "صاحب الحساب يبقى إيه للمريض"
+      ],
+      "text": "إجباري: نفسه، زوج/زوجة، أب/أم، ابن/بنت، أخ/أخت، قريب، صديق، صاحب العمل، كفيل، أو أخرى. نفس الحساب ينفع لأكتر من مريض بصلته.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب الصلة",
+      "labels": [
+        "اكتب الصلة"
+      ],
+      "text": "لما تختار «أخرى» اكتب صاحب الحساب يبقى إيه للمريض.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث",
+      "labels": [
+        "بحث"
+      ],
+      "text": "اكتب اسم القسم أو جزءًا من اسم السجل المطلوب. النتائج تعتمد على صلاحية حسابك والبيانات المتاحة، والبحث لا يغير السجلات.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "حسابات المرضى البنكية"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب رقم الملف أو اسم البنك…",
+      "labels": [
+        "اكتب رقم الملف أو اسم البنك…"
+      ],
+      "text": "اكتب رقم ملف المريض أو اسم البنك؛ الحسابات بتظهر مخفية.",
+      "article": "accounting-rcm-approval-cases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "حسابات المرضى البنكية"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "مرجع مستند شركة التحصيل",
       "labels": [
         "مرجع مستند شركة التحصيل"
@@ -8013,20 +8214,6 @@
       "reviewed": true
     },
     {
-      "title": "المبلغ",
-      "labels": [
-        "المبلغ"
-      ],
-      "text": "القيمة بالجنيه لهذا الإجراء فقط؛ راجع المستحق أو المعتمد والحدود قبل الحفظ، ولا تدخل إجمالي فاتورة إذا كنت تسدد جزءًا.",
-      "article": "collections",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "رقم العملية",
       "labels": [
         "رقم العملية"
@@ -8162,20 +8349,6 @@
       ],
       "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
       "article": "instapay-accounts-report",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "بحث",
-      "labels": [
-        "بحث"
-      ],
-      "text": "اكتب اسم القسم أو جزءًا من اسم السجل المطلوب. النتائج تعتمد على صلاحية حسابك والبيانات المتاحة، والبحث لا يغير السجلات.",
-      "article": "ledger-guide",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -28035,9 +28208,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2490,
-    "labels": 1830,
-    "files": 223,
-    "groups": 1927
+    "definitions": 2505,
+    "labels": 1842,
+    "files": 224,
+    "groups": 1939
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

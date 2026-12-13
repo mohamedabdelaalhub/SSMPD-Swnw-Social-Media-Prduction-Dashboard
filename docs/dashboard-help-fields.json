@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2490,
-    "labels": 1830,
-    "files": 223,
-    "groups": 1927
+    "definitions": 2505,
+    "labels": 1842,
+    "files": 224,
+    "groups": 1939
   },
   "fields": [
     {
@@ -4410,6 +4410,160 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "اكتب رقم الملف أو الجهة أو رقم الموافقة…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "382c69b44884c799f40682719563ba98bb0963aa6d9d5ad6bd99a6864f3522eb"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "استخدم الحساب المحفوظ",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "e6bebc4783ea465f2ee211c19aca005331b21a10b62bf835694b1519f76851fb"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "رقم عملية التحويل",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "refund-settlement",
+      "text_sha256": "15e5c0fd4d76b9c7156455a4660d6e131a546d390173399309e8a6c8bccfd454"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "تاريخ التحويل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "417677b4df3fa498669e498ce0a56265d58d66f77da52a762cce4b5c53f5150c"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "اسم صاحب الحساب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "fe22288eef7420326d38e4e1e5fb1e74722df948b5b4b794b1a0ea75d1a94aae"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "اسم البنك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "7b91ec91eb8509c34393f4506842e1c7792714082f0d850c07d376a38df105a1"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "EG..",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "a9f4ca50e02c645f695a1d1e4239c8573e372a606551f74ee2a12ead4b45bd8d"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "رقم الحساب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "45cb6f2e055b022e11d12aea558fcac65c439e8838ec0b6c9bafe31c732fb695"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "IBAN",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "a9f4ca50e02c645f695a1d1e4239c8573e372a606551f74ee2a12ead4b45bd8d"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "صاحب الحساب يبقى إيه للمريض",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "46eabb94c60e5db713ef0a73e058c8dd2caebbc2dba0c5d3a0a6eab9f2c2e045"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "اكتب الصلة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "f4c611bf276e3af2d78523aae61a55a3271134ad4d6a44e827b2f49a53206b01"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [
+        "حسابات المرضى البنكية"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "finance-approval-cases.js",
+      "label": "اكتب رقم الملف أو اسم البنك…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "حسابات المرضى البنكية"
+      ],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "c926dabfe01fabe988a8f96dcf9a820975d507964a76c24744aeb1a825968fcf"
     },
     {
       "file": "finance-bank.js",

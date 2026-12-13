@@ -258,6 +258,7 @@ assets/js/finance/entity-claims-print.js
 assets/js/finance/entity-claims.js
 assets/js/finance/finance-account-statements.js
 assets/js/finance/finance-advances.js
+assets/js/finance/finance-approval-cases.js
 assets/js/finance/finance-bank.js
 assets/js/finance/finance-business.js
 assets/js/finance/finance-cash.js
