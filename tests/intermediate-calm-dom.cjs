@@ -12,7 +12,7 @@ w.SSMPDDb={client:{rpc:()=>Promise.resolve({data:st})}};w.SSMPDToast={show(){}};
 w.SSMPDFinanceControls={panel:()=>'',act(){},due(){},ledger(){}};w.eval(fs.readFileSync('assets/js/finance/finance-intermediate.js','utf8'));
 (async()=>{const box=d.getElementById('host');await w.SSMPDFinanceIntermediate.load(box);
  assert.ok(box.querySelector('[data-int-ready]').classList.contains('calm'),'calm root');
- assert.equal(box.querySelectorAll('.int-tile').length,4);assert.match(box.querySelector('.int-tile').textContent,/18,450\.5\s*ج\.م/,'tile with ج.م');
+ const hero=box.querySelector('.int-hk');assert.ok(hero,'hero block (owner 2026-12-13)');assert.equal(hero.querySelector('.hk-n b').textContent,'18,450.5','hero = cash in the treasury');assert.equal(hero.querySelector('.hk-n em').textContent,'ج.م');assert.match(hero.querySelector('.hk-chip').textContent,/صافي الأسبوع\s*\+5,250\s*ج\.م/,'net week = received − paid − deposited');assert.equal(hero.querySelectorAll('.hk-s').length,4,'4 supporting numbers');assert.match(hero.querySelector('.hk-key').textContent,/أطباء\s*12,600/,'spend split');
  assert.equal(box.querySelectorAll('.calm-btn.primary').length,1,'one primary button');assert.ok(box.querySelector('.calm-btn.primary[data-int-main]'),'primary = سلّم للرئيسية');
  const cards=[...box.querySelectorAll('section.int-card h4')].map(h=>h.textContent.replace(/\s+/g,' ').trim());
  assert.deepEqual(cards,['الاستلامات 1','المصروفات 1','التوريد للبنك 1','التذكيرات (التلات والأربعاء) 0'],'each list in a card with its count');
