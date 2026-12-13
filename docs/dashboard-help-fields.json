@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2519,
-    "labels": 1851,
+    "definitions": 2520,
+    "labels": 1852,
     "files": 225,
-    "groups": 1949
+    "groups": 1950
   },
   "fields": [
     {
@@ -15635,6 +15635,16 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-follow-up.js",
+      "label": "بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "consult-window-previous-services",
+      "text_sha256": "11131fc7e79b577fb80f7af098a3a488f74d125e5da168b0c17e6f4e2fc6a316"
     },
     {
       "file": "reception-follow-up.js",
