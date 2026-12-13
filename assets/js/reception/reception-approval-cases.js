@@ -27,7 +27,8 @@ var CSS='.apc-back{position:fixed;inset:0;background:rgba(22,33,46,.45);display:
  '.apc-note{font-size:12.5px;color:#5b6577;margin:0;line-height:1.7}.apc-f{display:grid;gap:8px}.apc-f label{display:grid;gap:4px;font-size:13px}'+
  '.apc-f input,.apc-f select,.apc-f textarea{font:inherit;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px}.apc-err{color:#B42318;font-size:13px;margin:0}'+
  '.apc-seg{display:flex;gap:6px}.apc-seg label{display:flex;gap:4px;align-items:center;border:1.5px solid #CBD5E1;border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}'+
- '.apc-f-foot{display:flex;gap:8px;justify-content:flex-start}';
+ '.apc-f-foot{display:flex;gap:8px;justify-content:flex-start}.apc-head{display:flex;justify-content:space-between;align-items:center;gap:8px}'+
+ '.apc [hidden]{display:none!important}.apc-no{color:#667085;font-size:12px}.apc-svc{font-size:14px;color:#16212E;line-height:1.7}';
 function css(){if(d.getElementById('apc-css'))return;var s=d.createElement('style');s.id='apc-css';s.textContent=CSS;(d.head||d.documentElement).appendChild(s);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(n){return w.SSMPDMoney?w.SSMPDMoney.format(n,{unit:'ج.م'}):String(n);}
@@ -57,19 +58,19 @@ function who(c){var x=[];if(c.recorded)x.push('سجّل: '+esc(c.recorded.role_l
 function sum(c){if(c.temp_paid===undefined)return '';var r='<span>اللي دفعه مؤقتاً</span><b>'+money(c.temp_paid)+'</b>';
  if(c.patient_share!=null)r+='<span>سعر العقد</span><span>'+money(c.contract_amount)+'</span><span>حصة الجهة (الموافقة)</span><span>'+money(c.payer_share)+'</span><span>حصة المريض</span><span>'+money(c.patient_share)+'</span>'+
   (c.patient_owes>0?'<span>المريض عليه زيادة</span><b data-apc-owes>'+money(c.patient_owes)+'</b>':'<span>الفرق للمريض</span><b>'+money(Math.max(0,+c.difference_for_patient||0))+'</b>');
- if(['approved','refunded','credit_kept','refund_requested','refund_approved'].indexOf(c.status)>=0)r+='<span>متاح للرد</span><b>'+money(c.credit_remaining)+'</b>';
+ if(['approved','refunded','credit_kept','refund_requested','refund_approved'].indexOf(c.status)>=0&&+c.credit_remaining>0)r+='<span>متاح للرد</span><b>'+money(c.credit_remaining)+'</b>';
  return '<div class="apc-sum">'+r+'</div>';}
 function acts(c){var a=[],rec=isReception(),open=['cash_temporary','recorded','confirmed'].indexOf(c.status)>=0;
  if(rec&&c.status==='cash_temporary'&&!c.deadline_passed){a.push(['record','📝 سجّل وصول الموافقة','btn-primary']);a.push(['link','💵 علّم إيصال كدفع مؤقت','']);}
  if(c.status==='recorded'){if(c.can_confirm){a.push(['confirm','تأكيد','btn-primary']);a.push(['reject','رفض الموافقة','btn-danger']);}}
  if(rec&&['approved','refunded','credit_kept'].indexOf(c.status)>=0&&+c.credit_remaining>0){a.push(['refund','طلب رد الفرق (تحويل بنكي)','btn-primary']);if(c.status!=='credit_kept')a.push(['keep','يفضل رصيد للمريض','']);}
- if(rec&&(c.status==='cash_temporary'||c.status==='recorded'))a.push(['cancel','إلغاء الحالة','']);
+ if(rec&&(c.status==='cash_temporary'||c.status==='recorded')&&!c.deadline_passed)a.push(['cancel','إلغاء الحالة','']);
  var h=a.map(function(x){return '<button type="button" class="btn '+x[2]+'" data-apc="'+x[0]+'" data-id="'+esc(c.id)+'">'+esc(x[1])+'</button>';}).join('');
  if(c.status==='recorded'&&!c.can_confirm&&c.recorded&&c.recorded.me)h+='<p class="apc-note" data-apc-second>لازم شخص تاني يراجع الموافقة دي</p>';
  return h?'<div class="apc-acts">'+h+'</div>':'';}
 function card(c){var s=STATUS[c.status]||[c.status,'#98A2B3'];
- return '<section class="apc-card" data-case="'+esc(c.id)+'"><div><span class="apc-badge" style="background:'+s[1]+'">'+esc(s[0])+'</span> <b>'+esc(c.service||'الخدمة')+'</b>'+
-  (c.entity_name?' · '+esc(c.entity_name):'')+' <small class="apc-note">'+esc(c.case_no||'')+'</small></div>'+counter(c)+sum(c)+who(c)+
+ return '<section class="apc-card" data-case="'+esc(c.id)+'"><div class="apc-head"><span class="apc-badge" style="background:'+s[1]+'">'+esc(s[0])+'</span><small class="apc-no">'+esc(c.case_no||'')+'</small></div>'+
+  '<div class="apc-svc">'+(c.file_no?'ملف <bdi dir="ltr">'+esc(c.file_no)+'</bdi> · ':'')+'<b>'+esc(c.service||'الخدمة')+'</b>'+(c.entity_name?' · '+esc(c.entity_name):'')+'</div>'+counter(c)+sum(c)+who(c)+
   (c.closed_reason&&c.status!=='late_rejected'?'<p class="apc-note">السبب: '+esc(c.closed_reason)+'</p>':'')+acts(c)+'</section>';}
 /* ---------- the window */
 function modal(title,body){css();var b=d.createElement('div');b.className='apc-back';b.setAttribute('data-apc-root','');

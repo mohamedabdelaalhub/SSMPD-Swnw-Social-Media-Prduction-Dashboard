@@ -120,7 +120,7 @@ const ctx = { workspace: WS, data: { workspace: { id: WS, mode: 'live' }, appoin
     late.w.SSMPDReceptionApproval.open('ap1', ctx); await tick();
     m = late.d.querySelector('[data-apc-root]');
     assert.match(m.querySelector('[data-apc-expired]').textContent, /^المهلة خلصت — الموافقة مش هتتقبل/);
-    assert.equal(m.querySelector('[data-apc="record"]'), null); assert.equal(m.querySelector('[data-apc="link"]'), null, 'no record / temporary cash after day 15');
+    assert.equal(m.querySelectorAll('[data-apc]').length, 0, 'after day 15 only the red bar and ✕ (no record / temporary cash / cancel)');
     const lr = page('reception', () => [Object.assign({}, base, { status: 'late_rejected', late_auth_ref: 'LATE-1', closed_reason: 'x' })]);
     lr.w.SSMPDReceptionApproval.open('ap1', ctx); await tick();
     m = lr.d.querySelector('[data-apc-root]');
