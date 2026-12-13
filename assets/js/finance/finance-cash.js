@@ -119,7 +119,10 @@ function dcv2Head(body){var on=tab==='doctors'&&!!window.SSMPDDoctorContractsV2&
  var acts=body.querySelector('[data-dcv2] .dcv2-actions');if(head&&acts){head.classList.add('dcv2-head-row');head.appendChild(acts);var top=body.querySelector('[data-dcv2] .dcv2-top');if(top)top.hidden=true;}
  body.querySelectorAll(':scope>.fc-limit,:scope>.fst-pager,:scope>.fc-actions').forEach(function(n){if(!n.closest('[data-dcv2]'))n.hidden=true;});}
 /* owner 2026-11-30 «اخفي خانة الفترة»: the «من / إلى» period is hidden on «عقود الأطباء والموظفين» only (every other section keeps it) */
-function periodFor(t){var f=host&&host.querySelector('.fc-filters');if(!f)return;[].forEach.call(f.querySelectorAll('label,button[type="submit"]'),function(x){x.hidden=t==='doctors';});f.classList.toggle('fc-period-off',t==='doctors');}
+/* RCM 1d (owner 2026-12-13 live screenshots): «موافقات التأمين والأعمار» is a live queue (days from the service), the period means nothing there → hidden too,
+   with «آخر إقفال» and the top «تحديث» (the screen has its own) */
+function periodFor(t){var f=host&&host.querySelector('.fc-filters');if(!f)return;var off=t==='doctors'||t==='approval-cases';[].forEach.call(f.querySelectorAll('label,button[type="submit"]'),function(x){x.hidden=off;});f.classList.toggle('fc-period-off',off);
+ if(t==='approval-cases'){var st=f.querySelector('[data-fc-status]'),rl=f.querySelector('[data-fc-reload]');if(st)st.hidden=true;if(rl)rl.hidden=true;f.classList.add('fc-fac-off');}else if(f.classList.contains('fc-fac-off')){f.classList.remove('fc-fac-off');f.hidden=false;var rl2=f.querySelector('[data-fc-reload]');if(rl2)rl2.hidden=false;}}
 var DC_TEST=[];
 async function allDoctorContracts(fresh){var db=window.SSMPDDb;if(!fresh||!db||typeof db.financeDoctorContractsAll!=='function'||!Array.isArray(fresh.doctor_contracts))return fresh;
  if(fresh.doctor_contracts.length<500&&tab!=='doctors'&&tab!=='doctor-accounts')return fresh;
