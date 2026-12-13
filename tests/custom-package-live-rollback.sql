@@ -17,7 +17,7 @@ declare r jsonb; begin
   perform set_config('role', 'postgres', true); return r;
 exception when others then perform set_config('role', 'postgres', true); return jsonb_build_object('error', left(sqlerrm, 160)); end $f$;
 do $pre$
-declare ws uuid; ru uuid; ra uuid; mu uuid; ma uuid; prov uuid; svc uuid; price numeric; pa uuid; pb uuid; err text;
+declare ws uuid; ru uuid; ra uuid; mu uuid; ma uuid; prov uuid; svc uuid; v_lp numeric; pa uuid; pb uuid; err text;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   select xr_a.id, xr_a.user_id into ra, ru from public.admins xr_a
@@ -27,7 +27,7 @@ begin
    order by xr_a.created_at limit 1;
   select a.id, a.user_id into ma, mu from public.admins a where a.active and a.user_id is not null and a.role in ('financial_manager', 'general_manager', 'super_admin') and a.id <> ra
    order by a.role, a.created_at limit 1;
-  select s.id, s.price into svc, price from clinic_reception.services s
+  select s.id, s.price into svc, v_lp from clinic_reception.services s
    where s.workspace_id = ws and s.active and s.price > 0 and coalesce(s.department, '') ~ '(تجميل|جلد|ليزر|بشرة|cosmetic|derma|laser)' order by s.price desc limit 1;
   select id into prov from clinic_reception.providers where workspace_id = ws order by name limit 1;
   begin
@@ -36,7 +36,7 @@ begin
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 200); end;
   insert into cp_res(chk, ok, detail) values ('00 fixture (2 throwaway patients, a derma service, a doctor, reception + manager)',
     err is null and ws is not null and ru is not null and mu is not null and svc is not null and prov is not null and pa is not null,
-    coalesce(err, 'service price ' || coalesce(price::text, '-')));
+    coalesce(err, 'service price ' || coalesce(v_lp::text, '-')));
   insert into cp_ctx values ('ws', ws), ('ru', ru), ('mu', mu), ('svc', svc), ('prov', prov), ('pa', pa), ('pb', pb);
   insert into cp_res(chk, ok, detail) values ('01 before: the RPC does not exist', to_regprocedure('public.clinic_reception_custom_package(uuid,text,jsonb)') is null, 'to_regprocedure');
 end $pre$;
@@ -199,17 +199,17 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 
 do $post$
-declare ws uuid; ru uuid; mu uuid; svc uuid; prov uuid; pa uuid; pb uuid; price numeric; r jsonb; tid uuid; err text; base jsonb;
+declare ws uuid; ru uuid; mu uuid; svc uuid; prov uuid; pa uuid; pb uuid; v_lp numeric; r jsonb; tid uuid; err text; base jsonb;
 begin
   select v into ws from cp_ctx where k = 'ws'; select v into ru from cp_ctx where k = 'ru'; select v into mu from cp_ctx where k = 'mu';
   select v into svc from cp_ctx where k = 'svc'; select v into prov from cp_ctx where k = 'prov'; select v into pa from cp_ctx where k = 'pa'; select v into pb from cp_ctx where k = 'pb';
   if pa is null or svc is null then return; end if;
-  select s.price into price from clinic_reception.services s where s.id = svc;
+  select s.price into v_lp from clinic_reception.services s where s.id = svc;
   base := jsonb_build_object('patient_id', pa, 'provider_id', prov, 'service_id', svc, 'visits', 4, 'validity_days', 120, 'note', 'تجربة — تتلغي');
   perform pg_temp.cp_as(ru);
-  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('price_per_visit', round(price * 0.4, 2), 'token', gen_random_uuid()));
+  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('price_per_visit', round(v_lp * 0.4, 2), 'token', gen_random_uuid()));
   insert into cp_res(chk, ok, detail) values ('02 price below 50% refused (as reception)', r->>'error' like '%سعر الزيارة%', coalesce(r->>'error', 'accepted?!'));
-  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('price_per_visit', round(price * 0.8, 2), 'token', gen_random_uuid()));
+  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('price_per_visit', round(v_lp * 0.8, 2), 'token', gen_random_uuid()));
   insert into cp_res(chk, ok, detail) values ('03 request 4 visits at 80% → pending (as reception)', r->>'status' = 'pending', coalesce(r->>'error', r->>'status'));
   if r->>'id' is null then return; end if;
   insert into cp_ctx values ('rid', (r->>'id')::uuid);
@@ -222,7 +222,7 @@ begin
   tid := nullif(r->>'template_id', '')::uuid;
   insert into cp_res(chk, ok, detail) values ('06 manager approves → private template (price = 4 × 80%, 4 lines, 30-day window)',
     r->>'status' = 'approved' and tid is not null
-    and (select t.price = round(price * 0.8, 2) * 4 and t.visits = 4 and t.custom_patient_id = pa and t.sell_until = (now() at time zone 'Africa/Cairo')::date + 30 from clinic_reception.package_templates t where t.id = tid)
+    and (select t.price = round(v_lp * 0.8, 2) * 4 and t.visits = 4 and t.custom_patient_id = pa and t.sell_until = (now() at time zone 'Africa/Cairo')::date + 30 from clinic_reception.package_templates t where t.id = tid)
     and (select count(*) = 4 from clinic_reception.template_lines where template_id = tid), coalesce(r->>'error', r->>'status'));
   if tid is null then return; end if;
   begin insert into clinic_reception.packages(workspace_id, patient_id, template_id, name, contract_price, visits, expires_on, terms, created_by)
