@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2508,
-    "labels": 1843,
-    "files": 224,
-    "groups": 1940
+    "definitions": 2519,
+    "labels": 1851,
+    "files": 225,
+    "groups": 1949
   },
   "fields": [
     {
@@ -15115,6 +15115,116 @@
       "tab": "reception_services",
       "article": "personal",
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "المريض",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient",
+      "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "الطبيب اللي اقترح الباكج",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "44d9cdf91ce91933fd22dbe834c83a34263bad28d57115499de3c022e8de0b61"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "الخدمة (تجميل / جلدية / ليزر)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "e77dab41d7c98e1fc61faae94851a0d646282d765c87fca4745a3aba1efc7ccb"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "عدد الزيارات",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "package",
+      "text_sha256": "751cfbd8e85127b2132c9a51ed90b7419a70aea235679dac6225350d529e8cfb"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "سعر الزيارة (ج.م)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "05a335ce2165f0962f888a265a1d753a33456fa791b844034bec5fb835326d98"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "المدة بالأيام",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "5c25697152095943c265456d4ddeaced292b4476605c5c974d42e5489ffb5b49"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "مثلاً 100",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "ce212ad414737bf127369a288379debdefc77cb27090c9daecffb17227f7addf"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "دفعة مقدّمة (٪ من الإجمالي — اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "b8a3967316bc77045d160b41514d7ddc96b3396b7f276912e384ba4a06ef07cc"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "خصم لو دفع مقدّم (٪ — اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "0b2c7169f23c610049f0a2d81f5be020d33a8313638b633211b631a270fe986b"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "مثلاً: د. … قال 6 جلسات كل أسبوعين",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "6ac9dc3185f2e54e42766a9af972ac655c6fba323259806aa9724288ea823c54"
+    },
+    {
+      "file": "reception-custom-package.js",
+      "label": "ملاحظة (تعليمات الطبيب)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "custom-package-request",
+      "text_sha256": "3c305cffa5a3dc0ed9c3d8708b03c293c32f34a7a2fe9d21ff7ccf00965539b7"
     },
     {
       "file": "reception-doctor-payout.js",

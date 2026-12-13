@@ -17093,6 +17093,136 @@
       "reviewed": true
     },
     {
+      "title": "الطبيب اللي اقترح الباكج",
+      "labels": [
+        "الطبيب اللي اقترح الباكج"
+      ],
+      "text": "اختار الطبيب اللي حدد عدد الجلسات والسعر للمريضة — الطلب بيتسجل باسمه والإدارة بتشوفه.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة (تجميل / جلدية / ليزر)",
+      "labels": [
+        "الخدمة (تجميل / جلدية / ليزر)"
+      ],
+      "text": "خدمة واحدة من قايمة الأسعار في التجميل أو الجلدية أو الليزر بس — الباكج كل زياراته من الخدمة دي.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عدد الزيارات",
+      "labels": [
+        "عدد الزيارات"
+      ],
+      "text": "إجمالي الزيارات المتفق عليها، مع توزيع الخدمات على رقم كل زيارة وشروط الصلاحية.",
+      "article": "package",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سعر الزيارة (ج.م)",
+      "labels": [
+        "سعر الزيارة (ج.م)"
+      ],
+      "text": "لازم يبقى بين 50٪ و100٪ من سعر الخدمة في قايمة الأسعار — الشاشة بتوريك المسموح والإجمالي ونسبة الخصم.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المدة بالأيام",
+      "labels": [
+        "المدة بالأيام"
+      ],
+      "text": "عدد الأيام اللي الزيارات تتعمل خلالها بعد البيع (من 7 لحد 730 يوم، الافتراضي 120).",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً 100",
+      "labels": [
+        "مثلاً 100"
+      ],
+      "text": "مثال بس: 100 يعني المريضة تدفع الباكج كله مقدّم، و50 يعني نصه.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دفعة مقدّمة (٪ من الإجمالي — اختياري)",
+      "labels": [
+        "دفعة مقدّمة (٪ من الإجمالي — اختياري)"
+      ],
+      "text": "اختياري: أقل نسبة من الإجمالي المريضة لازم تدفعها قبل أو مع أول جلسة (نفس قاعدة الدفعة الأولى في الباكجات). لازم تتكتب لو فيه خصم دفع مقدّم.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "خصم لو دفع مقدّم (٪ — اختياري)",
+      "labels": [
+        "خصم لو دفع مقدّم (٪ — اختياري)"
+      ],
+      "text": "اختياري لحد 20٪ على إجمالي الباكج — بيتحسب في سعر الباكج، وبشرط الدفعة المقدّمة اللي فوقه (السيستم بيجبرها وقت الدفع).",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: د. … قال 6 جلسات كل أسبوعين",
+      "labels": [
+        "مثلاً: د. … قال 6 جلسات كل أسبوعين"
+      ],
+      "text": "مثال بس — اكتب تعليمات الطبيب الحقيقية.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة (تعليمات الطبيب)",
+      "labels": [
+        "ملاحظة (تعليمات الطبيب)"
+      ],
+      "text": "اكتب كلام الطبيب زي ما قاله (عدد الجلسات وكل قد إيه) — بيوصل للإدارة مع الطلب وبيتكتب في شروط الباكج.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المبلغ اللي هتطلبه",
       "labels": [
         "المبلغ اللي هتطلبه"
@@ -19538,19 +19668,6 @@
         "السعر المتفق عليه"
       ],
       "text": "السعر النهائي اللي اتفقت عليه مع المريض للباكج.",
-      "article": "package",
-      "tabs": [
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "عدد الزيارات",
-      "labels": [
-        "عدد الزيارات"
-      ],
-      "text": "إجمالي الزيارات المتفق عليها، مع توزيع الخدمات على رقم كل زيارة وشروط الصلاحية.",
       "article": "package",
       "tabs": [
         "reception_services"
@@ -28221,9 +28338,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2508,
-    "labels": 1843,
-    "files": 224,
-    "groups": 1940
+    "definitions": 2519,
+    "labels": 1851,
+    "files": 225,
+    "groups": 1949
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

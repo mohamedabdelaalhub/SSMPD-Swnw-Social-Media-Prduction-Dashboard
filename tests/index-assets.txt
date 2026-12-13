@@ -433,6 +433,7 @@ assets/js/reception/reception-case-details.js
 assets/js/reception/reception-collect-once.js
 assets/js/reception/reception-collect-review.js
 assets/js/reception/reception-controls.js
+assets/js/reception/reception-custom-package.js
 assets/js/reception/reception-day-capacity.js
 assets/js/reception/reception-decision-notices.js
 assets/js/reception/reception-doctor-payout.js
