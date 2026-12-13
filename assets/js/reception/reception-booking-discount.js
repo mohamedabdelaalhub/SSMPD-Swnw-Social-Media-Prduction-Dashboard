@@ -96,15 +96,28 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
    (!ap&&!pe&&!(last&&last.status==='rejected')?'<p class="rbd-note">مفيش زيارات قديمة متسجّلة للعيلة دي.</p>':'')+
    (l.can_request?'<button type="button" class="btn" data-rbd-legacy-open>'+(ap?'تعديل الزيارات السابقة':'+ زيارات كارت العيلة السابقة (السيستم القديم)')+'</button><div class="rbd-linkbox" data-rbd-legacy-box hidden></div>':'')+'</div>';}
  function openLegacy(){var lb=famBox.querySelector('[data-rbd-legacy-box]'),pid=famFor;lb.hidden=false;
-  lb.innerHTML='<label class="rbd-row"><span class="rbd-l">عدد زيارات كارت العيلة اللي العيلة خدتها على السيستم القديم</span><input type="number" min="0" max="500" step="1" inputmode="numeric" data-rbd-lg-n></label>'+
+  /* owner 2026-12-13 (reception meeting, option «الحل التالت»): a family that started on the old system tells its CURRENT percent —
+     the screen turns it into the old-visit count the server already understands (next visit = that percent), the family-card
+     image becomes required, and it still goes to the same approvers (clinic_reception_family_legacy 'request'); nothing is applied
+     before approval. Typing the count directly stays as it was. */
+  var l0=(famData&&famData.legacy)||{},apv=((l0.entries||[]).find(function(e){return e.status==='approved';})||{}).visits||0,newUsed=Math.max(0,(+l0.used||0)-(+apv||0));
+  lb.innerHTML='<div class="rbd-row" data-rbd-lg-pcts><span class="rbd-l">العيلة وصلت لنسبة كام بكارت العيلة قبل السيستم؟ <small>(الزيارة الجاية بالنسبة دي بعد الاعتماد — صورة الكارت إجباري)</small></span><span class="rbd-chips">'+[20,30,40,50].map(function(p){return '<button type="button" class="rbd-chip" data-rbd-lg-pct="'+p+'" aria-pressed="false">'+p+'٪</button>';}).join('')+'</span><small class="rbd-note" data-rbd-lg-pct-note></small></div>'+
+   '<label class="rbd-row"><span class="rbd-l">عدد زيارات كارت العيلة اللي العيلة خدتها على السيستم القديم</span><input type="number" min="0" max="500" step="1" inputmode="numeric" data-rbd-lg-n></label>'+
    '<label class="rbd-row"><span class="rbd-l">السبب</span><input type="text" maxlength="300" data-rbd-lg-why placeholder="مثلاً: العيلة كانت ماشية بكارت العيلة قبل الداشبورد"></label>'+
    '<div class="rbd-row"><span class="rbd-l">الإثبات: مستند…</span>'+(w.SSMPDUploadBox?w.SSMPDUploadBox.html({accept:'image/*,application/pdf',attr:'data-rbd-lg-f',kind:'discount',compact:true,live:false,take:'📷 صوّر المستند',wrap:'data-ub-label="مستند" data-ub-max="8388608"'}):'<input type="file" accept="image/*,application/pdf" capture="environment" data-rbd-lg-f>')+'<small class="rbd-up" data-rbd-lg-up role="status"></small></div>'+
    '<label class="rbd-row"><span class="rbd-l">…أو ملاحظة (مثلاً: دفتر الاستقبال صفحة كام)</span><input type="text" maxlength="500" data-rbd-lg-note></label>'+
    '<button type="button" class="btn btn-primary" data-rbd-lg-go>ابعت للاعتماد</button>';
-  var proof='',f=lb.querySelector('[data-rbd-lg-f]'),upl=lb.querySelector('[data-rbd-lg-up]');
+  var proof='',f=lb.querySelector('[data-rbd-lg-f]'),upl=lb.querySelector('[data-rbd-lg-up]'),pct=0,pctN=null,nIn=lb.querySelector('[data-rbd-lg-n]'),pNote=lb.querySelector('[data-rbd-lg-pct-note]');
+  lb.querySelectorAll('[data-rbd-lg-pct]').forEach(function(b){b.onclick=function(){pct=+b.getAttribute('data-rbd-lg-pct');
+   /* next percent = 10 × ((old + new-system family visits) mod 5 + 1) → old visits that make the NEXT visit «pct» */
+   pctN=((pct/10-1-newUsed)%5+5)%5;nIn.value=String(pctN);
+   lb.querySelectorAll('[data-rbd-lg-pct]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+   var why=lb.querySelector('[data-rbd-lg-why]');if(!why.value.trim())why.value='العيلة كانت ماشية بكارت العيلة قبل السيستم ووصلت '+pct+'٪';
+   pNote.textContent='= '+pctN+' زيارة قديمة'+(newUsed?' (+ '+newUsed+' زيارة على السيستم الجديد)':'')+' → الزيارة الجاية بخصم '+pct+'٪ بعد الاعتماد. ارفع صورة كارت العيلة تحت.';};});
+  nIn.addEventListener('input',function(){if(pctN!==null&&nIn.value.trim()!==String(pctN)){pct=0;pctN=null;pNote.textContent='';lb.querySelectorAll('[data-rbd-lg-pct]').forEach(function(x){x.setAttribute('aria-pressed','false');});}});
   f.addEventListener('change',function(e){e.stopPropagation();var x=f.files&&f.files[0];proof='';if(!x)return;if(x.size>8*1024*1024){upl.textContent='الملف أكبر من ٨ ميجا';clr(f);return;}upl.textContent='جاري الرفع…';uploadCard(ws,x).then(function(p){proof=p;upl.textContent='اترفع ✓';}).catch(function(err){upl.textContent='الرفع ما نجحش: '+((err&&err.message)||'حاول تاني');clr(f);});});
   lb.querySelector('[data-rbd-lg-go]').onclick=function(){var n=lb.querySelector('[data-rbd-lg-n]').value.trim(),why=lb.querySelector('[data-rbd-lg-why]').value.trim(),nt=lb.querySelector('[data-rbd-lg-note]').value.trim();
-   if(!/^[0-9]+$/.test(n)){upl.textContent='اكتب عدد الزيارات (رقم صحيح 0 أو أكتر)';return;}if(why.length<3){upl.textContent='اكتب السبب';return;}if(!proof&&nt.length<5){upl.textContent='ارفع مستند أو اكتب ملاحظة الإثبات';return;}
+   if(!/^[0-9]+$/.test(n)){upl.textContent='اكتب عدد الزيارات (رقم صحيح 0 أو أكتر)';return;}if(why.length<3){upl.textContent='اكتب السبب';return;}if(pct&&!proof){upl.textContent='ارفع صورة كارت العيلة — إجباري لما تختار النسبة';return;}if(!proof&&nt.length<5){upl.textContent='ارفع مستند أو اكتب ملاحظة الإثبات';return;}
    var bt=this;bt.disabled=true;lrpc('request',{patient_id:pid,visits:n,reason:why,proof_path:proof,proof_note:nt}).then(function(l){if(famData){famData.legacy=l;drawFam();}if(w.SSMPDToast)w.SSMPDToast.show('اتبعت للاعتماد ✓ — الزيارات القديمة بتتحسب بعد الاعتماد');})
     .catch(function(err){bt.disabled=false;upl.textContent=(err&&err.message)||'تعذر الحفظ';});};}
  function relName(k){var r=REL.find(function(x){return x[0]===k;});return r?r[1]:'';}
