@@ -1,4 +1,4 @@
--- Live dry-run of 20261213950000_test_patient_admin_flags — ONE transaction ending in ROLLBACK (nothing kept).
+-- Live dry-run of 20261213980000_test_patient_admin_flags — ONE transaction ending in ROLLBACK (nothing kept).
 -- 1) Before the body: today's «daily flash», «staff productivity» (7 days) and report_orders (30 days) as a super admin (own JWT).
 -- 2) After the body with NOTHING flagged: the same three results are IDENTICAL (byte-equal jsonb / counts).
 -- 3) A THROWAWAY reception patient + today's appointment / visit / completed order (123.45), created inside the transaction (a real doctor /

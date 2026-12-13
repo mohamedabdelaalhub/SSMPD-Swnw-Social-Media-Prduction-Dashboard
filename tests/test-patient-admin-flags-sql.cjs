@@ -1,11 +1,11 @@
 // ci:fast
-// 20261213950000 (meeting 2026-12-13 item 12): test_flags accepts 'patient' / 'admin'; clinic_finance.is_test; the shared report source
+// 20261213980000 (meeting 2026-12-13 item 12): test_flags accepts 'patient' / 'admin'; clinic_finance.is_test; the shared report source
 // public.report_orders, report_daily_flash (appointments / visits) and report_staff_productivity skip a flagged test patient / admin.
 // Stand-in report bodies carry the EXACT live lines the migration patches (one per anchor): every anchor found once; second run refused;
 // unflag brings them back; exact rollback (refused while such a flag exists); the live dry-run carries the migration body verbatim.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const R=f=>fs.readFileSync(f,'utf8');
-const MIG=R('supabase/migrations/20261213950000_test_patient_admin_flags.sql'),RB=R('supabase/rollbacks/20261213950000_test_patient_admin_flags.rollback.sql');
+const MIG=R('supabase/migrations/20261213980000_test_patient_admin_flags.sql'),RB=R('supabase/rollbacks/20261213980000_test_patient_admin_flags.rollback.sql');
 const LIVE=R('tests/test-patient-admin-flags-live-rollback.sql');
 assert.equal(LIVE.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],MIG.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');assert.match(LIVE.trim(),/rollback;$/);
 // the exact live lines (wave1 report_orders, wave6 report_daily_flash / report_staff_productivity) must still be in the repo sources

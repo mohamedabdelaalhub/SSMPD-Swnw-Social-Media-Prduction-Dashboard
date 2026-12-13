@@ -8,7 +8,7 @@
 --      * public.report_daily_flash — appointments and visits of a test patient are left out (revenue comes from report_orders);
 --      * public.report_staff_productivity — a test admin is not listed.
 -- Unflagging (clinic_finance.test_flags.unflagged_at) brings them back at once. Nothing else changes; nothing is deleted. Nothing removed.
--- Rollback: supabase/rollbacks/20261213950000_test_patient_admin_flags.rollback.sql — live dry-run: tests/test-patient-admin-flags-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261213980000_test_patient_admin_flags.rollback.sql — live dry-run: tests/test-patient-admin-flags-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
