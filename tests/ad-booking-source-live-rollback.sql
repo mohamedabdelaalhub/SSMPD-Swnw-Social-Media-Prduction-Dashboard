@@ -223,20 +223,17 @@ grant execute on function public.ads_code_bookings(date, date) to authenticated;
 
 create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
--- the n-th free 15-minute slot (spaced 2 h apart so the bookings never overlap) of a doctor
-create function pg_temp.slot(ws uuid, prov uuid, m int, nth int) returns timestamptz language sql as $$
-  select gg from clinic_reception.availability v, generate_series(v.starts_at, v.ends_at - make_interval(mins => m), interval '15 minutes') gg
-   where v.workspace_id = ws and v.provider_id = prov and gg > now() + interval '1 hour'
-     and not exists (select 1 from clinic_reception.appointments x where x.provider_id = prov and x.status not in ('cancelled','no_show')
-                       and x.starts_at < gg + make_interval(mins => m) and x.ends_at > gg)
-   order by gg offset (nth - 1) * 8 limit 1 $$;
-grant all on function pg_temp.slot(uuid, uuid, int, int) to public;
+-- FIXTURE (all inside this rolled-back transaction): the n-th booking slot is on a day 30 days ahead, one hour apart, so it can never collide with a real booking
+-- (same patient / same service / same doctor within minutes); the patient is a throwaway reception patient and the doctor gets a temporary availability window that day
+create function pg_temp.slot(nth int) returns timestamptz language sql as $$
+  select ((((now() at time zone 'Africa/Cairo')::date + 30)::timestamp) + interval '10 hours' + (nth - 1) * interval '1 hour') at time zone 'Africa/Cairo' $$;
+grant all on function pg_temp.slot(int) to public;
 do $t$
-declare ws uuid; rec_uid uuid; sa_uid uuid; code text; cid text; pat uuid; prov uuid; svc uuid; mins int; g timestamptz;
+declare ws uuid; rec_uid uuid; rec_id uuid; sa_uid uuid; code text; cid text; pat uuid; prov uuid; svc uuid; mins int; g timestamptz;
   r jsonb; r2 jsonb; r3 jsonb; r4 jsonb; r5 jsonb; err text; k uuid := gen_random_uuid(); l1 uuid; l2 uuid; sm jsonb; n0 int;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
-  select xr_a.user_id into rec_uid from public.admins xr_a
+  select xr_a.user_id, xr_a.id into rec_uid, rec_id from public.admins xr_a
    where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
@@ -246,19 +243,24 @@ begin
   select substring(upper(d.campaign_name) from '(?:^|[\s|])([A-Z]{2,4}[0-9](?:-[A-Z])?)(?=$|[\s|])'), d.campaign_id into code, cid
     from public.meta_ads_daily d where d.day >= current_date - 150 and d.campaign_name ~ '(^|[\s|])[A-Z]{2,4}[0-9](-[A-Z])?($|[\s|])' order by d.day desc limit 1;
   if code is null then raise exception 'dry-run: no campaign code in meta_ads_daily'; end if;
-  select p.id into pat from clinic_reception.patients p where p.workspace_id = ws and p.patient_id is not null order by p.created_at desc limit 1;
-  update clinic_reception.patients set phone = '01099999991' where id = pat;  -- test mobile (rolled back)
+  -- a throwaway patient (never a real one) with a test mobile no real lead can have
+  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
+    values (ws, 'ADT-' || substr(md5(random()::text), 1, 8), 'مريض اختبار تراجع', '01099999991', rec_id) returning id into pat;
+  -- a real doctor + service, picked only if the doctor has NO booking around the fixture day
   select a.provider_id, a.service_id, greatest(15, (extract(epoch from a.ends_at - a.starts_at) / 60)::int) into prov, svc, mins
     from clinic_reception.appointments a join clinic_reception.services s on s.id = a.service_id
    where a.workspace_id = ws and s.active
-     and pg_temp.slot(ws, a.provider_id, greatest(15, (extract(epoch from a.ends_at - a.starts_at) / 60)::int), 5) is not null
+     and not exists (select 1 from clinic_reception.appointments x where x.provider_id = a.provider_id and x.status not in ('cancelled','no_show')
+                       and x.starts_at >= pg_temp.slot(1) - interval '1 day' and x.starts_at < pg_temp.slot(1) + interval '1 day')
    order by a.created_at desc limit 1;
-  if pat is null or prov is null then raise exception 'dry-run: no patient / doctor with 5 future free slots'; end if;
+  if pat is null or prov is null then raise exception 'dry-run: no free doctor / service for the fixture day'; end if;
+  insert into clinic_reception.availability(workspace_id, provider_id, starts_at, ends_at, source)
+    values (ws, prov, pg_temp.slot(1) - interval '1 hour', pg_temp.slot(6), 'manual');
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', rec_uid::text, true);
 
   -- X1 no code
-  g := pg_temp.slot(ws, prov, mins, 1);
+  g := pg_temp.slot(1);
   set local role authenticated;
   begin r := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'same_day_ok', true), gen_random_uuid()); err := 'accepted';
   exception when others then err := sqlerrm; end;
@@ -266,7 +268,7 @@ begin
   insert into dry values ('X1 source ad, no code', 'refused «اكتب كود الإعلان»', err, err like 'اكتب كود الإعلان%');
 
   -- A1 real code, no lead
-  g := pg_temp.slot(ws, prov, mins, 2);
+  g := pg_temp.slot(2);
   set local role authenticated;
   begin r := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'ad_code', lower(code) || ' ', 'same_day_ok', true), gen_random_uuid()); err := null;
   exception when others then r := null; err := sqlerrm; end;
@@ -280,7 +282,7 @@ begin
       and (select source from clinic_reception.appointments where id = (r->>'id')::uuid) = 'ad');
 
   -- A2 make_lead
-  g := pg_temp.slot(ws, prov, mins, 3);
+  g := pg_temp.slot(3);
   set local role authenticated;
   begin r2 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'ad_code', code, 'make_lead', 'on', 'same_day_ok', true), k); err := null;
   exception when others then r2 := null; err := sqlerrm; end;
@@ -293,7 +295,7 @@ begin
       and exists (select 1 from clinic_reception.attributions a where a.appointment_id = (r2->>'id')::uuid and a.lead_id = l1));
 
   -- A3 second booking, same mobile → same lead
-  g := pg_temp.slot(ws, prov, mins, 4);
+  g := pg_temp.slot(4);
   set local role authenticated;
   begin r3 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'ad_code', code, 'make_lead', 'on', 'same_day_ok', true), gen_random_uuid()); err := null;
   exception when others then r3 := null; err := sqlerrm; end;
@@ -303,7 +305,7 @@ begin
     err is null and l1 is not null and l1 = l2);
 
   -- A4 unknown code never blocks
-  g := pg_temp.slot(ws, prov, mins, 5);
+  g := pg_temp.slot(5);
   set local role authenticated;
   begin r4 := public.clinic_reception_command(ws, 'book', jsonb_build_object('patient_id', pat, 'provider_id', prov, 'service_id', svc, 'starts_at', g, 'source', 'ad', 'ad_code', 'ZZZ9-Q', 'same_day_ok', true), gen_random_uuid()); err := null;
   exception when others then r4 := null; err := sqlerrm; end;
