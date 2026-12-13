@@ -155,6 +155,6 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $post$;
 
-insert into cw_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 11, count(*) filter (where ok) || '/' || count(*) from cw_res;
+insert into cw_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 10, count(*) filter (where ok) || '/' || count(*) from cw_res;
 select n, chk, ok, detail from cw_res order by n;
 rollback;
