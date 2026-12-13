@@ -21,7 +21,7 @@ const SETUP = (line = LINE, extra = '') => `create role anon; create role authen
   create table clinic_reception.appointments(id uuid primary key, workspace_id uuid, provider_id uuid, status text default 'arrived');
   create table clinic_reception.outbox(id uuid primary key default gen_random_uuid(), workspace_id uuid, appointment_id uuid, kind text, version text, body text, status text,
     created_by uuid, approved_by uuid, payload jsonb, delivered_at timestamptz, created_at timestamptz default now(), unique(appointment_id, kind, version));
-  create table clinic_reception.journey_events(id uuid primary key default gen_random_uuid(), appointment_id uuid, event_type text);
+  create table clinic_reception.journey_events(id uuid primary key default gen_random_uuid(), appointment_id uuid, event_type text, event_at timestamptz not null default now());  -- live: event_at, no created_at
   insert into clinic_reception.appointments(id, workspace_id) values ('${A1}','${WS}'),('${A2}','${WS}');
   ${QJM}
   create function public.clinic_reception_journey_command(p_workspace uuid, p_action text, p_payload jsonb, p_token uuid) returns jsonb
@@ -51,7 +51,7 @@ ${line}
   const m = await msgs(A2);
   assert.equal(m.length, 1, 'after: repeated calls → still ONE message');
   assert.match(m[0].body, /عيادة 5/, 'body refreshed'); assert.ok(m[0].delivered_at, 'a delivered message is not reset (nothing to resend)');
-  assert.equal(+(await db.query(`select count(*) n from clinic_reception.journey_events where appointment_id = '${A2}'`)).rows[0].n, 3, 'every call still logged as its own event');
+  assert.equal(+(await db.query(`select count(*) n from clinic_reception.journey_events where appointment_id = '${A2}' and event_at >= now() - interval '1 hour'`)).rows[0].n, 3, 'every call still logged as its own event');
   await assert.rejects(db.exec(MIG), /already exists/); await db.exec('rollback');
   await db.exec(RB);
   assert.equal((await db.query(`select pg_get_functiondef('public.clinic_reception_journey_command(uuid,text,jsonb,uuid)'::regprocedure) d`)).rows[0].d, def0, 'rollback: body byte-identical');

@@ -74,7 +74,7 @@ begin
     perform set_config('role', 'postgres', true);
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 160); perform set_config('role', 'postgres', true); end;
   select count(*) into n from clinic_reception.outbox where appointment_id = a2 and kind = 'queue_called' and created_at >= now();
-  select count(*) into ev from clinic_reception.journey_events where appointment_id = a2 and event_type = 'queue.called' and created_at >= now();
+  select count(*) into ev from clinic_reception.journey_events where appointment_id = a2 and event_type = 'queue.called' and event_at >= now();   -- journey_events' own time column is event_at
   insert into co_res(chk, ok, detail) values ('02 after: two calls → ONE message (as reception)', err is null and n = 1, coalesce(err, n || ' messages'));
   insert into co_res(chk, ok, detail) values ('03 every call still logged as an event', ev = 2, ev || ' events');
   insert into co_res(chk, ok, detail) values ('04 one function patched', (select count(*) from clinic_reception.call_once_saved_defs) = 1, (select string_agg(sig, ', ') from clinic_reception.call_once_saved_defs));
