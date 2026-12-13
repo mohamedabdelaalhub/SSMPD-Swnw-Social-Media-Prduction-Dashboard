@@ -1,8 +1,15 @@
 -- Live dry-run for RCM phase 1b (reception buttons of reception-approval-cases.js + «الموافقة لسه ما وصلتش») — rule 9 RPC proof per REAL
--- role on the live server, on top of the applied 20261213100000. Output = step / true-false / statuses only (no patient data, no amounts).
+-- role on the live server, on top of the applied 20261213100000 (+ the 20261213200000 fix body, verbatim, rolled back with the rest). Output = step / true-false / statuses only (no patient data, no amounts).
 -- Inside the transaction only: a test booking 30 days ahead on an active insurance contract, a recent receipt of the same patient moved
 -- nowhere (only linked), then ROLLBACK — nothing stays.
 begin;
+-- ===== migration 20261213200000 body (verbatim, without begin/commit) — the fix this dry-run proves (step 07) =====
+-- >>> body (copied verbatim into tests/approval-cases-ui-live-rollback.sql) >>>
+do $$ begin
+  if to_regprocedure('clinic_reception.approval_case_json(uuid,boolean,uuid)') is null then raise exception 'طبّق 20261213100000 الأول'; end if;
+end $$;
+alter function clinic_reception.approval_case_json(uuid, boolean, uuid) volatile;
+-- <<< body end <<<
 create temp table ui_result(step text, ok boolean, info text) on commit drop;
 do $$
 declare ws uuid; rec uuid; rec_u uuid; acc uuid; acc_u uuid; na uuid; na_u uuid; con uuid; svc uuid; prov uuid; pat uuid; ap uuid; cid uuid; cid2 uuid;
