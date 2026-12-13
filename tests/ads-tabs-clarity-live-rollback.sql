@@ -134,7 +134,9 @@ declare pm uuid; gm uuid; rec uuid; s jsonb; n_before int; n_old int; n_young in
 begin
   select user_id into pm from public.admins where active and role = 'page_manager' and user_id is not null order by created_at limit 1;
   select user_id into gm from public.admins where active and role in ('general_manager','super_admin') and user_id is not null order by created_at limit 1;
-  select user_id into rec from public.admins where active and role = 'reception' and user_id is not null order by created_at limit 1;
+  select ra.user_id into rec from public.admins ra where ra.active and ra.role = 'reception' and ra.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = ra.id and xr.role in ('page_manager','approver','general_manager','super_admin'))
+   order by ra.created_at limit 1;  -- a PLAIN reception account (no extra role that opens the ads tabs)
   if pm is null or gm is null or rec is null then raise exception 'dry-run: missing page manager / general manager / reception account'; end if;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', pm, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', pm::text, true);
