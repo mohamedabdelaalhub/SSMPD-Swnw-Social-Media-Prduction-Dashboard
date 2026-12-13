@@ -17594,6 +17594,19 @@
       "reviewed": true
     },
     {
+      "title": "بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)",
+      "labels": [
+        "بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)"
+      ],
+      "text": "علّمها لو الطبيب نفسه قال تتمدّ: المدّ يبقى لحد 14 يوم (أسبوعين) مرة واحدة بس، واكتب تعليمات الطبيب في السبب. من غير العلامة المدّ يوم أو يومين بحد أقصى 3 أيام. لازم يوافق حد تاني من الحسابات أو الإدارة.",
+      "article": "consult-window-previous-services",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "لحد",
       "labels": [
         "لحد"
@@ -28338,9 +28351,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2519,
-    "labels": 1851,
+    "definitions": 2520,
+    "labels": 1852,
     "files": 225,
-    "groups": 1949
+    "groups": 1950
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
