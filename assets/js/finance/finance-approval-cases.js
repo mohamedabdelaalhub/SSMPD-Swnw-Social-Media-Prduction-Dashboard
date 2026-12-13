@@ -91,7 +91,7 @@ function chips(){var B=function(x){return '<bdi dir="ltr">'+x+'</bdi>';},c=[['al
 function paintList(box){var l=box.querySelector('[data-fac-list]'),rows=filtered();l.innerHTML=rows.length?rows.map(row).join(''):'<p class="fac-empty">مفيش موافقات هنا 👍</p>';
  box.querySelectorAll('[data-fac-chip]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-fac-chip')===state.chip));});}
 function html(){return '<section class="fac" data-fac dir="rtl"><h3 class="fac-h3">موافقات التأمين والأعمار</h3><div data-fac-tiles>'+tiles(state.summary)+'</div>'+
-  '<div class="fac-bar"><input type="search" data-fac-q placeholder="اكتب رقم الملف أو الجهة أو رقم الموافقة…" aria-label="بحث" value="'+esc(state.q)+'"><button type="button" class="btn" data-fac-reload>تحديث</button>'+(canBank()?'<button type="button" class="btn" data-fac-accounts>حسابات المرضى البنكية</button>':'')+'</div>'+
+  '<div class="fac-bar"><input type="search" data-fac-q placeholder="ملف، جهة، أو رقم موافقة…" aria-label="بحث" value="'+esc(state.q)+'"><button type="button" class="btn" data-fac-reload>تحديث</button>'+(canBank()?'<button type="button" class="btn" data-fac-accounts>حسابات المرضى البنكية</button>':'')+'</div>'+
   chips()+'<div class="fac-list" data-fac-list></div></section>';}
 function load(box){css();box.innerHTML='<p class="fac-empty">جاري التحميل…</p>';
  return call('clinic_finance_approval_cases',{p_branch:null,p_status:null}).then(function(r){state.rows=(r&&r.rows)||[];state.summary=(r&&r.summary)||{};state.me=r&&r.me;
