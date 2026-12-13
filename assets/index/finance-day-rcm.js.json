@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-day-rcm.js",
+  "after": "finance-day-movements.js"
+}

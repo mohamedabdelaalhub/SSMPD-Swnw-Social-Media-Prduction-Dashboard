@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار موافقات التأمين في حركات اليوم</title>
+<!-- Test page (mocked server, FAKE data): the REAL «حركات اليوم» (finance-shift-movements.js + finance-day-movements.js) with the RCM 1e card
+     (finance-day-rcm.js). ?mode=cashier|manager|counts. Used for the owner screenshots and layout-check.cjs. -->
+<link rel="stylesheet" href="../assets/css/styles.css?v=1">
+<link rel="stylesheet" href="../assets/css/finance-cash.css?v=1">
+<link rel="stylesheet" href="../assets/css/swnw-calm.css?v=1">
+<style>body{background:#EEF2F8;margin:0}#host{max-width:1000px;margin:0 auto;padding:12px 16px}</style>
+</head><body><div id="host"></div>
+<script src="../assets/js/money-format.js"></script><script src="../assets/js/latin-digits.js?v=1"></script>
+<script src="../assets/js/swnw-print.js?v=1"></script>
+<script src="../assets/js/finance/finance-shift-movements.js?v=1"></script>
+<script src="../assets/js/finance/finance-day-movements.js?v=1"></script>
+<script src="../assets/js/finance/finance-day-rcm.js?v=1"></script>
+<script>
+var M = new URLSearchParams(location.search).get('mode') || 'cashier';
+var shifts = [{ id: 's1', register_name: 'خزينة الاستقبال 1', cashier_name: 'سارة يوسف', status: 'open', opening_book: 500 }];
+var visits = [{ id: 'v1', visit_no: 301, at: '2026-12-13T09:10:00Z', patient: 'منى عبد الرحمن', file_no: 'P-2026-900123', provider: 'د. عادل نبيل', provider_id: 'p1', source: 'walk_in', fixes: [],
+  services: [{ id: 'o1', name: 'أشعة', provider: 'د. عادل نبيل', provider_id: 'p1', status: 'done', gross: 1500, discount_percent: 0, discount: 0, due: 1500, claim: 0, doctor_fee: 450, request: null, finance_invoice_id: null,
+    collected_here: 1500, collected_total: 1500, payments: [{ method: 'cash', amount: 1500, receipt_no: 'RC-2026-900213', reference: 'RC-2026-900213', at: '2026-12-13T09:12:00Z' }] }] }];
+var day = { manager: M !== 'cashier', blind_count: false, can_set_blind: false, shifts: shifts, channels: {}, payouts: [], visits: visits };
+var mv = [{ at: '2026-12-13T09:12:00Z', direction: 'in', kind: 'self', title: 'منى عبد الرحمن', detail: 'أشعة', method: 'cash', reference: 'RC-2026-900213', amount: 1500 }];
+var S = {
+  cashier: { from: '2026-12-13', to: '2026-12-13', amounts: true, whole: false, pending: { count: 2, total: 3000 }, started: { count: 3 }, converted: { count: 1, total: 1000 }, refunds: { count: 1, total: 300 }, late: { count: 0, open_total: 1 }, age: { d7: 1, d12: 0 } },
+  manager: { from: '2026-12-07', to: '2026-12-13', amounts: true, whole: true, pending: { count: 14, total: 21000 }, started: { count: 9 }, converted: { count: 4, total: 5250 }, refunds: { count: 2, total: 650 }, late: { count: 1, open_total: 2 }, age: { d7: 5, d12: 2 } },
+  counts: { from: '2026-12-13', to: '2026-12-13', amounts: false, whole: false, pending: { count: 2, total: null }, started: { count: 3 }, converted: { count: 1, total: null }, refunds: { count: 1, total: null }, late: { count: 0, open_total: 1 }, age: { d7: 1, d12: 0 } } };
+function rpc(n) { return Promise.resolve(n === 'clinic_rcm_day_summary' ? S[M] : n === 'clinic_finance_day_movements' ? day : { shifts: shifts, movements: mv, manager: M !== 'cashier' }); }
+window.SSMPDShiftMovements.mount(document.getElementById('host'), { rpc: rpc, manager: M !== 'cashier' });
+</script></body></html>
