@@ -24,10 +24,13 @@ var STATUS={cash_temporary:['دفع مؤقت — الموافقة مستنية',
  credit_kept:['الفرق رصيد للمريض','var(--c-positive,#00B0BD)'],cancelled:['اتلغت','#98A2B3']};
 var REL=[['self','نفسه'],['spouse','زوج / زوجة'],['parent','أب / أم'],['child','ابن / بنت'],['sibling','أخ / أخت'],['relative','قريب'],['friend','صديق'],['employer','صاحب العمل'],['sponsor','كفيل'],['other','أخرى (اكتبها)']];
 var OPEN=['cash_temporary','recorded','confirmed','refund_requested','refund_approved'],CLOSED=['rejected_cash','late_rejected','refunded','credit_kept','cancelled','approved'];
-var CSS='.fac{display:grid;gap:10px;min-width:0}.fac-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.fac-tile{border:1px solid #E4E9F2;border-radius:14px;padding:10px 12px;background:#fff}'+
- '.fac-tile b{display:block;font-size:20px;color:#0F369D}.fac-tile span{font-size:12.5px;color:#5b6577}.fac-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fac-bar input{flex:1 1 220px;min-height:42px;padding:8px 12px;border:1px solid #CBD5E1;border-radius:10px;font:inherit}'+
- '.fac-chips{display:flex;flex-wrap:wrap;gap:6px}.fac-chips button{border:1.5px solid #CBD5E1;background:#fff;border-radius:10px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}.fac-chips button[aria-pressed=true]{border-color:#0F369D;background:#EAF0FF;color:#0F369D;font-weight:700}'+
- '.fac-list{display:grid;gap:10px}.fac-row{border:1px solid #E4E9F2;border-radius:14px;padding:10px 12px;background:#fff;display:grid;gap:6px}.fac-row-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}'+
+var CSS='.fac{display:grid;gap:10px;min-width:0}.fac{gap:14px}.fac-kpis.dav2-kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.fac-kpi{min-width:0}.fac-kpi b{font-size:24px;white-space:nowrap}.fac-kpi:first-child b{font-size:22px}.fac-kpi.neg b{color:#D0402A}.fac-kpi small bdi{font-weight:700}'+
+ '@media (max-width:760px){.fac-kpis.dav2-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fac-kpi:last-child{grid-column:1/-1}.fac-kpi b{font-size:20px}.fac-kpi:first-child b{font-size:19px}}'+
+ '.fac-bar.dav2-bar input{flex:1 1 220px}.fac-chips.dav2-chips{flex-wrap:wrap}@media (max-width:760px){.fac-chips.dav2-chips{flex-wrap:wrap}}'+
+ '.fac-empty-card{background:#fff;border:1px solid #e6eaf2;border-radius:16px;padding:28px 16px;display:grid;justify-items:center;gap:6px;text-align:center}.fac-empty-card b{font-size:16px;color:#16212E}.fac-empty-card small{font-size:13px;color:#6b7587;max-width:460px;line-height:1.7}'+
+ '.fc-filters.fc-fac-off{display:none!important}.fac[data-none] .fac-bar,.fac[data-none] .fac-chips{display:none!important}'+
+ '.fac-empty-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#EAF0FF;color:#0F369D;margin-bottom:4px}'+
+ '.fac-list{display:grid;gap:14px}.fac-row{border:1px solid #e6eaf2;border-radius:16px;padding:14px 16px;background:#fff;display:grid;gap:8px}.fac-row p,.fac-row .fac-who{margin:0}.fac-row>div:nth-child(2){font-size:14px}.fac-row .fac-acts{padding-top:4px}.fac-row-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}'+
  '.fac-badge{display:inline-block;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}.fac-cnt{font-size:12.5px;border-radius:999px;padding:2px 9px;background:#F2F4F7;color:#475467}.fac-cnt.o{background:#FFF1EA;color:#B8430F}.fac-cnt.r{background:#FDECEA;color:#B42318;font-weight:700}'+
  '.fac-who{font-size:12px;color:#5b6577;line-height:1.7}.fac-acts{display:flex;flex-wrap:wrap;gap:8px}.fac-acts .btn{font-size:13px}.fac-note{font-size:12.5px;color:#5b6577;margin:0;line-height:1.7}.fac-ro{font-size:12.5px;color:#B8430F;margin:0}'+
  '.fac-empty{padding:18px;text-align:center;color:#5b6577;background:#F6F8FC;border-radius:12px}.fac-h3{margin:8px 0 0;font-size:15px}'+
@@ -84,18 +87,38 @@ function filtered(){var q=norm(state.q);return state.rows.filter(function(r){
   if(['0-7','8-12','13-15','15+'].indexOf(state.chip)>=0&&r.bucket!==state.chip)return false;
   if(!q)return true;return norm([r.file_no,r.entity_name,r.auth_ref,r.service,r.case_no].join(' ')).indexOf(q)>=0;});}
 function norm(v){return String(v||'').replace(/[ً-ٰٟ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);}).toLowerCase().trim();}
-function tiles(s){var t=[['كاش مؤقت مستني',(s.temp_waiting_count||0)+' حالة · '+money(s.temp_waiting_total||0)],['مستنية تأكيد',s.waiting_confirm||0],['مستنية اعتماد',s.waiting_approval||0],['عايزة تحويل بنكي',s.waiting_transfer||0],['موافقات متأخرة',s.late_rejected||0]];
- return '<div class="fac-tiles">'+t.map(function(x){return '<div class="fac-tile"><b>'+esc(x[1])+'</b><span>'+esc(x[0])+'</span></div>';}).join('')+'</div>';}
+/* owner 2026-12-13 (live screenshots): the «حساب الأطباء» look (dav2-kpi: label, big number, small line) — the amount alone in the big line so
+   it never leaves the tile, the count under it; zero = grey. */
+function tiles(s){var n=function(v){return Number(v||0);},cnt=function(v){return '<bdi dir="ltr">'+n(v).toLocaleString('en-US')+'</bdi>';};
+ var k=function(label,big,zero,cls,sub){return '<div class="dav2-kpi fac-kpi'+(zero?' zero':' '+cls)+'"><span>'+label+'</span><b>'+big+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>';};
+ return '<div class="dav2-kpis fac-kpis fac-tiles">'+
+  k('كاش مؤقت مستني',esc(money(n(s.temp_waiting_total))),!n(s.temp_waiting_count),'wait',cnt(s.temp_waiting_count)+' حالة')+
+  k('مستنية تأكيد',cnt(s.waiting_confirm),!n(s.waiting_confirm),'wait','المحاسب يأكّد')+
+  k('مستنية اعتماد',cnt(s.waiting_approval),!n(s.waiting_approval),'n','المدير المالي')+
+  k('عايزة تحويل بنكي',cnt(s.waiting_transfer),!n(s.waiting_transfer),'wait','رد فرق اتعتمد')+
+  k('موافقات متأخرة',cnt(s.late_rejected),!n(s.late_rejected),'neg','بعد 15 يوم — مرفوضة')+'</div>';}
 function chips(){var B=function(x){return '<bdi dir="ltr">'+x+'</bdi>';},c=[['all','الكل'],['0-7',B('0–7')+' يوم'],['8-12',B('8–12')+' يوم'],['13-15',B('13–15')+' يوم (قرّبت تنتهي)'],['15+','أكتر من 15 يوم'],['closed','اتقفلت']];if(canDecide())c.splice(1,0,['mine','مستنية اعتمادك']);
- return '<div class="fac-chips" role="group" aria-label="فلترة">'+c.map(function(x){return '<button type="button" data-fac-chip="'+x[0]+'" aria-pressed="'+(state.chip===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';}
-function paintList(box){var l=box.querySelector('[data-fac-list]'),rows=filtered();l.innerHTML=rows.length?rows.map(row).join(''):'<p class="fac-empty">مفيش موافقات هنا 👍</p>';
- box.querySelectorAll('[data-fac-chip]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-fac-chip')===state.chip));});}
-function html(){return '<section class="fac" data-fac dir="rtl"><h3 class="fac-h3">موافقات التأمين والأعمار</h3><div data-fac-tiles>'+tiles(state.summary)+'</div>'+
-  '<div class="fac-bar"><input type="search" data-fac-q placeholder="ملف، جهة، أو رقم موافقة…" aria-label="بحث" value="'+esc(state.q)+'"><button type="button" class="btn" data-fac-reload>تحديث</button>'+(canBank()?'<button type="button" class="btn" data-fac-accounts>حسابات المرضى البنكية</button>':'')+'</div>'+
+ var keep=state.chip,q=state.q,num=function(k){state.chip=k;state.q='';var v=filtered().length;state.chip=keep;state.q=q;return v;};
+ return '<div class="dav2-chips fac-chips" role="group" aria-label="فلترة">'+c.map(function(x){return '<button type="button" class="dav2-chip fc-chip'+(state.chip===x[0]?' active':'')+'" data-fac-chip="'+x[0]+'" aria-pressed="'+(state.chip===x[0])+'">'+x[1]+' <bdi dir="ltr">'+num(x[0])+'</bdi></button>';}).join('')+'</div>';}
+function paintList(box){var l=box.querySelector('[data-fac-list]'),rows=filtered();l.innerHTML=rows.length?rows.map(row).join(''):empty();
+ box.querySelectorAll('[data-fac-chip]').forEach(function(b){var on=b.getAttribute('data-fac-chip')===state.chip;b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);});}
+/* empty state (owner «لازم يبان مقصود»): one quiet card — none at all / none in this filter / no search result */
+function empty(){var none=!state.rows.length,t=none?'مفيش موافقات تأمين مستنية':state.q?'مفيش نتيجة للبحث ده':'مفيش حالات في الفلتر ده',
+  s=none?'أي حجز تأمين الاستقبال بيعلّم عليه «الموافقة لسه ما وصلتش» هيظهر هنا بالأيام من يوم تنفيذ الخدمة.':state.q?'جرّب رقم الملف أو اسم الجهة أو رقم الموافقة بشكل تاني.':'اختار «الكل» عشان تشوف كل الحالات.';
+ return '<div class="fac-empty-card" data-fac-empty><span class="fac-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></span><b>'+t+'</b><small>'+s+'</small></div>';}
+function html(){return '<section class="fac" data-fac dir="rtl"'+(state.rows.length?'':' data-none')+'><div data-fac-tiles>'+tiles(state.summary)+'</div>'+
+  '<div class="dav2-bar fac-bar"><input type="search" class="dav2-q" data-fac-q placeholder="ملف، جهة، أو رقم موافقة…" aria-label="بحث" value="'+esc(state.q)+'"><button type="button" class="btn ghost sm" data-fac-reload>تحديث</button>'+(canBank()?'<button type="button" class="btn ghost sm" data-fac-accounts>حسابات المرضى البنكية</button>':'')+'</div>'+
   chips()+'<div class="fac-list" data-fac-list></div></section>';}
+/* the shell header: the screen's one line under the title (like «عقود الأطباء والموظفين»); the period bar is hidden for this live list (finance-cash.js periodFor) */
+function head(box){var ws=box.closest('.fc-workspace')||d,hd=ws.querySelector('.fc-section-head')||d.querySelector('.fc-section-head'),f=ws.querySelector('.fc-filters')||d.querySelector('.fc-filters'),body=box.closest('[data-fc-body]');
+ if(f){f.hidden=true;f.classList.add('fc-fac-off');}
+ if(body)body.querySelectorAll(':scope>.fc-limit,:scope>.fst-pager').forEach(function(n){n.hidden=true;});
+ if(!hd||hd.querySelector('[data-fac-hint]'))return;
+ var p=d.createElement('p');p.className='fc-section-hint';p.setAttribute('data-fac-hint','');p.textContent='كل حالة المريض دفع فيها كاش مؤقت لحد ما موافقة التأمين توصل — الأيام بتتحسب من يوم تنفيذ الخدمة، والمهلة 15 يوم.';
+ var old=hd.querySelector('.fc-section-hint:not([data-fac-hint])');if(old)old.hidden=true;hd.appendChild(p);}
 function load(box){css();box.innerHTML='<p class="fac-empty">جاري التحميل…</p>';
  return call('clinic_finance_approval_cases',{p_branch:null,p_status:null}).then(function(r){state.rows=(r&&r.rows)||[];state.summary=(r&&r.summary)||{};state.me=r&&r.me;
-  box.innerHTML=html();paintList(box);wire(box);}).catch(function(e){box.innerHTML='<p class="fac-empty">ماتحمّلتش — جرّب تاني<br><button type="button" class="btn" data-fac-retry>جرّب تاني</button></p>';
+  box.innerHTML=html();paintList(box);wire(box);head(box);}).catch(function(e){box.innerHTML='<p class="fac-empty">ماتحمّلتش — جرّب تاني<br><button type="button" class="btn" data-fac-retry>جرّب تاني</button></p>';
   box.querySelector('[data-fac-retry]').onclick=function(){load(box);};});}
 function find(id){return state.rows.find(function(x){return x.id===id;})||{};}
 function wire(box){var q=box.querySelector('[data-fac-q]');q.addEventListener('input',function(){state.q=q.value;paintList(box);});

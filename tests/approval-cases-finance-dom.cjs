@@ -37,7 +37,12 @@ const rowOf = (box, id) => box.querySelector('[data-fac-row="' + id + '"]');
   {
     const p = page('accountant'), { w, d, calls } = p; assert.equal(w.SSMPDFinanceApprovalCases.allowed(), true);
     const box = await open(p); assert(box, 'screen renders');
-    assert(box.textContent.includes('3 حالة · 4,500 ج.م'), 'tiles'); assert(!/[٠-٩]/.test(box.textContent), 'Latin digits');
+    const k1 = box.querySelector('.fac-kpi'); assert.equal(k1.querySelector('b').textContent, '4,500 ج.م', 'money tile: the amount alone in the big line (owner: it left the box)');
+    assert.equal(k1.querySelector('small').textContent.replace(/\s+/g, ' ').trim(), '3 حالة', 'the count under it');
+    assert.equal(box.querySelectorAll('.dav2-kpis .dav2-kpi').length, 5, 'five tiles in the «حساب الأطباء» look (nothing removed)');
+    assert.equal(box.querySelector('h3'), null, 'no second title (the shell header has it)');
+    assert.equal(box.querySelector('[data-fac-chip="all"] bdi').textContent, '7', 'chips carry counts'); assert.equal(box.querySelector('[data-fac-chip="15+"] bdi').textContent, '2');
+    assert.ok(box.querySelector('[data-fac-chip="all"]').classList.contains('active')); assert(!/[٠-٩]/.test(box.textContent), 'Latin digits');
     assert.equal(box.querySelector('[data-fac-chip="mine"]'), null, 'no «مستنية اعتمادك» for the accountant');
     assert.equal(box.querySelectorAll('[data-fac-row]').length, 7);
     assert.equal(box.querySelector('[data-fac-q]').placeholder, 'ملف، جهة، أو رقم موافقة…', 'short placeholder (was clipped on phone)');
@@ -139,5 +144,19 @@ const rowOf = (box, id) => box.querySelector('[data-fac-row="' + id + '"]');
   { const p = page('accountant'), ok = p.w.SSMPDFinanceApprovalCases.ibanOk;
     assert.equal(ok('EG380019000500000000263180002'), true); assert.equal(ok('GB82WEST12345698765432'), true);
     assert.equal(ok('EG380019000500000000263180003'), false); assert.equal(ok('EG38001900050000000026318'), false); }
+  // ---------------- F) empty state (owner: must look intentional) + the shell header line + period bar hidden for this live list
+  {
+    const p = page('accountant'), { w, d } = p; const orig = w.SSMPDDb.client.rpc;
+    w.SSMPDDb.client.rpc = (n, a) => n === 'clinic_finance_approval_cases' ? Promise.resolve({ data: { rows: [], summary: {} }, error: null }) : orig(n, a);
+    const host = d.getElementById('host'); host.innerHTML = '<div class="fc-workspace"><form class="fc-filters"><label>من</label><span data-fc-status>آخر إقفال</span><button type="button" data-fc-reload>تحديث</button></form>' +
+      '<div class="fc-section-head"><h3 data-fc-heading>موافقات التأمين والأعمار</h3></div><div data-fc-body>' + w.SSMPDFinanceControls.panel('approval-cases') + '<p class="fc-limit">ده كل اللي في الفترة دي.</p></div></div>';
+    await tick(60); const box = d.querySelector('[data-fac]');
+    assert.ok(box.hasAttribute('data-none')); const e = box.querySelector('[data-fac-empty]');
+    assert.ok(e && /مفيش موافقات تأمين مستنية/.test(e.textContent), 'empty-state card');
+    assert.ok([...box.querySelectorAll('.fac-kpi')].every((k) => k.classList.contains('zero')), 'zero tiles grey');
+    assert.ok(d.querySelector('.fc-filters').hidden, 'period bar hidden here'); assert.ok(d.querySelector('.fc-limit').hidden, 'no «ده كل اللي في الفترة دي»');
+    assert.match(d.querySelector('[data-fac-hint]').textContent, /من يوم تنفيذ الخدمة/, 'one line under the title');
+    assert.match(read('assets/js/finance/finance-cash.js'), /var off=t==='doctors'\|\|t==='approval-cases'/, 'finance-cash hides the period for this tab and gives it back elsewhere');
+  }
   console.log('PASS approval cases finance DOM (RCM 1c/1d): wiring, accountant (tiles, typed search, day chips, bell day 7, role+name, confirm, reject reason, no approve, bank transfer with masked saved account + relationship + beneficiary line + checks, new account relationship + IBAN mod-97, accounts list approve + no reveal, ✕ / رجوع, print ****last4), FM («مستنية اعتمادك», details + approve / reject reason, routed-to-super read-only without details, no transfer on own approval, bell day 12, reveal with reason), super admin approves FM-confirmed, IBAN rule.');
 })().catch((e) => { console.error(e); process.exit(1); });
