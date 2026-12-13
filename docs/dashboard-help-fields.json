@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2505,
-    "labels": 1840,
+    "definitions": 2507,
+    "labels": 1842,
     "files": 224,
-    "groups": 1938
+    "groups": 1939
   },
   "fields": [
     {
@@ -6238,6 +6238,26 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "01797bdcd381d3f49ad886634bda28dafe94aa2b129ad59fe7a1aeb196f21e49"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "ابحث في أرصدة الأطباء",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "doctor-balances-calm",
+      "text_sha256": "9715f0583c908241cd5b777ceed93ff6448dad3da41dfeca3575af6eac73c5d3"
+    },
+    {
+      "file": "finance-doctors.js",
+      "label": "ابحث باسم الدكتور أو الكود",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "doctor-balances-calm",
+      "text_sha256": "9715f0583c908241cd5b777ceed93ff6448dad3da41dfeca3575af6eac73c5d3"
     },
     {
       "file": "finance-doctors.js",

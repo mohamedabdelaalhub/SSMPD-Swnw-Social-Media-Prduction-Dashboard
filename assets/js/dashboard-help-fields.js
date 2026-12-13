@@ -7199,6 +7199,21 @@
       "reviewed": true
     },
     {
+      "title": "ابحث في أرصدة الأطباء",
+      "labels": [
+        "ابحث في أرصدة الأطباء",
+        "ابحث باسم الدكتور أو الكود"
+      ],
+      "text": "اكتب جزء من اسم الدكتور أو كوده (مثلاً DR-014) والقايمة بتتصفّى وانت بتكتب وبتجيب كل اللي يطابق حتى لو مش في أول 12. البحث مش بيفرّق بين أ وا، ولا بين ة وه، ولا بين ى وي، ولا بين الأرقام العربي والإنجليزي.",
+      "article": "doctor-balances-calm",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "سبب القرار",
       "labels": [
         "سبب القرار"
@@ -28193,9 +28208,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2505,
-    "labels": 1840,
+    "definitions": 2507,
+    "labels": 1842,
     "files": 224,
-    "groups": 1938
+    "groups": 1939
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
