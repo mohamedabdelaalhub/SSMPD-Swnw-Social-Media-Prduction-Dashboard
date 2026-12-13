@@ -77,6 +77,13 @@ return html+'<h4>تسويات الأتعاب</h4>'+t(['كود الطبيب','ا�
 /* «رصيد الطبيب بعد التسويات» (owner 2026-12-13 «الجدول طويل جداً»): same rows, same numbers — Swnw Calm (docs/SWNW-CALM-STYLE.md).
    Three totals, search by name or code, chips (ليهم رصيد / ليهم مستحق / عليهم مديونية / صفر / الكل), debts first then dues (largest first),
    compact rows (two columns on the computer), the first 12 then «عرض الكل». Zero balances are one chip away, never dropped. */
+/* «رقم رئيسي + أرقام مساعدة» (owner 2026-12-13 «ابني الخمسة», mock-ups docs/ui-references/mockups/20261213-kpi-hero @d605099): one hero number
+   (the answer) + 4 supporting numbers that explain it (count behind it, split, rate). Swnw Calm; the supporting cells are centred (owner). */
+function hk(o){var tot=(o.bar||[]).reduce(function(s,p){return s+Math.max(0,Number(p[1])||0);},0);
+ var bar=tot>0?'<div class="hk-bar" role="img" aria-label="'+o.bar.map(function(p){return p[0]+' '+p[1];}).join('، ')+'">'+o.bar.map(function(p){var v=Math.max(0,Number(p[1])||0);return v?'<span style="width:'+(v*100/tot).toFixed(2)+'%;background:'+p[2]+'"></span>':'';}).join('')+'</div><div class="hk-key">'+o.bar.map(function(p){return '<span><i style="background:'+p[2]+'"></i>'+p[0]+' <bdi dir="ltr">'+Number(p[1]||0).toLocaleString('en-US')+'</bdi></span>';}).join('')+'</div>':'';
+ return '<div class="calm-hk'+(o.cls?' '+o.cls:'')+'"'+(o.attr||'')+' style="--hk:'+(o.c||'#0F369D')+'"><div class="hk-main'+(o.mainCls?' '+o.mainCls:'')+(o.zero?' zero':'')+'"><span class="hk-l"><i></i>'+o.label+'</span><div class="hk-n"><b dir="ltr">'+o.n+'</b>'+(o.u?' <em>'+o.u+'</em>':'')+'</div>'+
+  (o.chip?'<small class="hk-chip '+(o.chipc||'')+'">'+o.chip+'</small>':'')+bar+(o.foot?'<span class="hk-foot">'+o.foot+'</span>':'')+'</div><div class="hk-side">'+
+  (o.side||[]).map(function(s){return '<div class="hk-s'+(s.cls?' '+s.cls:'')+(s.c?' '+s.c:'')+(s.zero?' zero':'')+'"'+(s.attr||'')+'><span class="hk-sl">'+s.l+'</span><b dir="ltr">'+s.n+(s.u?' <em>'+s.u+'</em>':'')+'</b><small>'+(s.s||'')+'</small></div>';}).join('')+'</div></div>';}
 var DBAL_PAGE=12;
 function balancesHtml(list,e,m){if(!list.length)return '<p class="fc-empty">مفيش أرصدة في الفترة دي.</p>';
  var n=function(r){return Number(r.balance)||0;},neg=list.filter(function(r){return n(r)<-0.005;}).sort(function(a,b){return n(a)-n(b);}),pos=list.filter(function(r){return n(r)>0.005;}).sort(function(a,b){return n(b)-n(a);}),zero=list.filter(function(r){return Math.abs(n(r))<=0.005;});
@@ -85,9 +92,12 @@ function balancesHtml(list,e,m){if(!list.length)return '<p class="fc-empty">مف
  var grp=function(k,t,a){return a.length?'<p class="dbal-grp is-'+k+'" data-dbal-grp="'+k+'">'+t+' <span>('+a.length+')</span></p>'+a.map(function(r){return row(r,k);}).join(''):'';};
  var chip=function(f,t,c,on){return '<button type="button" class="dbal-chip" data-dbal-f="'+f+'" aria-pressed="'+(on?'true':'false')+'">'+t+' <span>'+c+'</span></button>';};
  return '<div class="calm dbal" data-dbal data-f="nonzero">'+
-  '<div class="dbal-sum"><div class="dbal-k is-pos"><small>مستحق للأطباء</small><b dir="ltr">'+m(sum(pos))+'</b><span>'+cnt(pos.length)+'</span></div>'+
-  '<div class="dbal-k is-neg"><small>مديونية على أطباء</small><b dir="ltr">'+m(sum(neg))+'</b><span>'+cnt(neg.length)+' — بتتخصم من أتعابهم الجاية</span></div>'+
-  '<div class="dbal-k is-zero"><small>رصيدهم صفر</small><b dir="ltr">'+zero.length+'</b><span>تحت «صفر»</span></div></div>'+
+  hk({cls:'dbal-hk',c:'var(--c-positive,#00B0BD)',label:'مستحق للأطباء (بعد التسويات)',n:m(sum(pos)),u:'ج.م',zero:!pos.length,
+   chip:'الصافي بعد المديونيات '+m(sum(pos)+sum(neg))+' ج.م',chipc:'ok',bar:[['ليهم مستحق',pos.length,'var(--c-positive,#00B0BD)'],['عليهم مديونية',neg.length,'#D0402A'],['صفر',zero.length,'#D0D5DD']],foot:cnt(list.length)+' في الفترة',
+   side:[{l:'عدد اللي ليهم مستحق',n:String(pos.length),s:pos.length?'أكبر مستحق: '+m(n(pos[0]))+' ج.م':'—',c:'pos',zero:!pos.length,cls:'is-pos'},
+    {l:'مديونية على أطباء',n:m(sum(neg)),u:'ج.م',s:cnt(neg.length)+' — بتتخصم من أتعابهم الجاية',c:'neg',zero:!neg.length,cls:'is-neg'},
+    {l:'متوسط المستحق للدكتور',n:pos.length?m(Math.round(sum(pos)/pos.length)):'0',u:'ج.م',s:'المستحق ÷ '+pos.length,zero:!pos.length},
+    {l:'رصيدهم صفر',n:String(zero.length),s:'تحت فلتر «صفر»',zero:true,cls:'is-zero'}]})+
   '<div class="dbal-tools"><label class="calm-search dbal-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" data-dbal-q placeholder="ابحث باسم الدكتور أو الكود" aria-label="ابحث في أرصدة الأطباء"></label>'+
   '<div class="dbal-chips" role="group" aria-label="فلترة الأرصدة">'+chip('nonzero','ليهم رصيد',pos.length+neg.length,true)+chip('pos','ليهم مستحق',pos.length)+chip('neg','عليهم مديونية',neg.length)+chip('zero','صفر',zero.length)+chip('all','الكل',list.length)+'</div></div>'+
   '<div class="dbal-list" data-dbal-list>'+grp('neg','عليهم مديونية',neg)+grp('pos','ليهم مستحق',pos)+grp('zero','رصيدهم صفر',zero)+'</div>'+

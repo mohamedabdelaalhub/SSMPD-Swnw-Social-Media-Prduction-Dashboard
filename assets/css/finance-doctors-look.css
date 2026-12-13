@@ -247,3 +247,23 @@
 @media (max-width:760px){.dbal-sum{grid-template-columns:1fr 1fr}.dbal-sum .dbal-k.is-zero{grid-column:1/-1}.dbal-list{grid-template-columns:1fr;padding:4px 12px}.dbal-chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}.dbal-tools{display:grid;grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.dbal *{transition:none!important}}
 @media (max-width:760px){.dbal-sum .dbal-k.is-zero{display:flex;align-items:baseline;gap:8px;padding:10px 16px}.dbal-sum .dbal-k.is-zero b{font-size:16px}.dbal-sum .dbal-k.is-zero span{margin-inline-start:auto}}
+/* doctor balances — «رقم رئيسي + أرقام مساعدة» — Swnw Calm (owner 2026-12-13; mock-ups docs/ui-references/mockups/20261213-kpi-hero). */
+.calm-hk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);overflow:hidden;font-variant-numeric:tabular-nums;min-width:0}
+.calm-hk .hk-main{padding:20px;display:grid;gap:6px;align-content:start;border-inline-end:1px solid #E9ECF1;min-width:0}
+.calm-hk .hk-l{font-size:13px;color:#4A5261;display:flex;align-items:center;gap:8px}.calm-hk .hk-l i{width:8px;height:8px;border-radius:50%;background:var(--hk);flex:none}
+.calm-hk .hk-n{display:flex;align-items:baseline;gap:8px;min-width:0}.calm-hk .hk-n b{font-size:clamp(28px,3vw,40px);line-height:1.15;color:#16212E;font-weight:700;white-space:nowrap}.calm-hk .hk-n em{font-style:normal;font-size:14px;color:#8A919C}
+.calm-hk .hk-main.zero .hk-n b{color:#8A919C}
+.calm-hk .hk-chip{justify-self:start;display:inline-flex;gap:6px;align-items:center;min-height:26px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#F6F7F9;color:#4A5261}
+.calm-hk .hk-chip.ok{background:#E0F5F7;color:#00737B}.calm-hk .hk-chip.warn{background:#FEF1EB;color:#B8410F}.calm-hk .hk-chip.bad{background:#FBEDEA;color:#D0402A}
+.calm-hk .hk-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#F1F3F6;margin-top:6px}.calm-hk .hk-bar span{display:block;height:100%}
+.calm-hk .hk-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#4A5261}.calm-hk .hk-key span{display:inline-flex;align-items:center;gap:6px}.calm-hk .hk-key i{width:8px;height:8px;border-radius:2px;flex:none}
+.calm-hk .hk-foot{font-size:12px;color:#8A919C;line-height:1.6}
+.calm-hk .hk-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.calm-hk .hk-s{padding:16px 20px;display:grid;gap:2px;align-content:center;justify-items:center;text-align:center;border-bottom:1px solid #F1F3F6;min-width:0}
+.calm-hk .hk-s:nth-child(odd){border-inline-end:1px solid #F1F3F6}.calm-hk .hk-s:nth-last-child(-n+2){border-bottom:0}
+.calm-hk .hk-sl{font-size:12px;color:#8A919C}.calm-hk .hk-s b{font-size:20px;color:#16212E;line-height:1.3;white-space:nowrap}.calm-hk .hk-s b em{font-style:normal;font-size:12px;color:#8A919C;font-weight:400;margin-inline-start:4px}
+.calm-hk .hk-s small{font-size:12px;color:#4A5261;line-height:1.6}
+.calm-hk .hk-s.pos b{color:var(--c-positive,#00B0BD)}.calm-hk .hk-s.neg b{color:#D0402A}.calm-hk .hk-s.warn b{color:#B8410F}.calm-hk .hk-s.zero b{color:#8A919C}
+@media (max-width:760px){.calm-hk{grid-template-columns:minmax(0,1fr)}.calm-hk .hk-main{border-inline-end:0;border-bottom:1px solid #E9ECF1;padding:16px}.calm-hk .hk-n b{font-size:32px}.calm-hk .hk-s{padding:12px}.calm-hk .hk-s b{font-size:17px}}
+.calm-hk .hk-side .hk-s{grid-column:auto}
+.dbal-hk .hk-chip{border-radius:14px;line-height:1.5}
