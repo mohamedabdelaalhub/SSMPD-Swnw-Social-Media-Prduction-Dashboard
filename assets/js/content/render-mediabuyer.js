@@ -127,10 +127,21 @@
   function escOpen() { return escalations.filter(function (e) { return e.status === "open" || e.status === "reviewing"; }); }
   function escIsOld(e) { return Date.now() - new Date(e.created_at).getTime() > OLD_ESC_DAYS * 864e5; }
   function pendingPlansN() { return plans.filter(function (p) { return p.status === "pending_approval"; }).length; }
-  function pendingRecsN() { return actions.filter(function (a) { return a.status === "proposed"; }).length; }
+  var OLD_ACT_DAYS = 30;
+  function actIsOld(a) { return Date.now() - new Date(a.created_at).getTime() > OLD_ACT_DAYS * 864e5; }
+  function pendingRecsN() { return actions.filter(function (a) { return a.status === "proposed" && !actIsOld(a); }).length; }
+  function oldRecsN() { return actions.filter(function (a) { return a.status === "proposed" && actIsOld(a); }).length; }
+  // live 2026-12-13: 160 open escalations were only 4 system reasons → group by the reason (digits folded) and close a whole group with one note
+  function escKey(e) { return String(e.reason || "").replace(/\d+(\.\d+)?/g, "#").replace(/\s+/g, " ").trim().slice(0, 90); }
+  function escGroups(list) {
+    var map = {}, order = [];
+    list.forEach(function (e) { var k = escKey(e); if (!map[k]) { map[k] = { key: k, label: String(e.reason || "").slice(0, 160), items: [] }; order.push(k); } map[k].items.push(e); });
+    return order.map(function (k) { var g = map[k]; g.items.sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }); g.old = g.items.filter(escIsOld).length; return g; })
+      .sort(function (a, b) { return b.items.length - a.items.length; });
+  }
   function summaryNumbers() {
     var pendingApprovals = plans.filter(function (p) { return p.status === "pending_approval"; }).length
-      + actions.filter(function (a) { return a.status === "proposed"; }).length;
+      + actions.filter(function (a) { return a.status === "proposed" && !actIsOld(a); }).length;
     var totalSpendPlanned = plans.reduce(function (s, p) { return s + (Number(p.total_budget) || 0); }, 0);
     return { pending: pendingApprovals, esc: openEscCount(), budget: totalSpendPlanned };
   }
@@ -139,7 +150,7 @@
     // owner 2026-12-13: the cards OPEN what they count (they used to be plain text). «حالات تحتاج مراجعة» = the recent ones; the old ones are counted aside.
     var oldN = escOpen().filter(escIsOld).length, newN = escOpen().length - oldN;
     return '<section class="mbv-card mbv-stats" aria-label="ملخص">' +
-      '<button type="button" class="mbv-stat" data-mbx-go="pending">' + halo("clock", "orange") + "<div><b>" + fmtNum(n.pending) + "</b><span>بانتظار اعتمادك</span></div></button>" +
+      '<button type="button" class="mbv-stat" data-mbx-go="pending">' + halo("clock", "orange") + "<div><b>" + fmtNum(n.pending) + "</b><span>بانتظار اعتمادك" + (oldRecsN() ? " (+" + fmtNum(oldRecsN()) + " توصية قديمة)" : "") + "</span></div></button>" +
       '<button type="button" class="mbv-stat" data-mbx-go="esc">' + halo("alert", "red") + "<div><b>" + fmtNum(newN) + "</b><span>حالات تحتاج مراجعة" + (oldN ? " (+" + fmtNum(oldN) + " قديمة)" : "") + "</span></div></button>" +
       '<button type="button" class="mbv-stat" data-mbx-go="budget">' + halo("wallet", "") + "<div><b>" + (window.SSMPDAdsMoneyHidden ? "—" : fmtNum(n.budget) + "<small>ج.م</small>") + "</b><span>ميزانية مخططة</span></div></button>" +
       '<button type="button" class="calm-btn soft mbv-sm mbv-all" data-mbx-summary>' + ic("list") + "ملخص كامل</button></section>";
@@ -149,6 +160,7 @@
     var h = workerHealth(), rows = [], pp = pendingPlansN(), pr = pendingRecsN(), all = escOpen(), oldE = all.filter(escIsOld), newE = all.filter(function (e) { return !escIsOld(e); });
     if (pp) rows.push(["hot", halo("clock", "orange", true), fmtNum(pp) + " خطة مستنية اعتمادك", "الوكيل اقترح حملات — وافق أو ارفض. الاعتماد بيسجّل القرار هنا بس والتنفيذ على Meta يدوي.", "plans", "افتح الخطط"]);
     if (pr) rows.push(["hot", halo("mega", "orange", true), fmtNum(pr) + " توصية مستنية قرارك", "زوّد / ثبّت / جرّب تاني / وقّف — على إعلانات الوكيل راجعها.", "recs", "افتح التوصيات"]);
+    if (oldRecsN()) rows.push(["", halo("mega", "grey", true), fmtNum(oldRecsN()) + " توصية قديمة (أقدم من " + OLD_ACT_DAYS + " يوم)", "الوكيل اقترحها من زمان ومفيش قرار" + (canApprove() ? " — «قفل التوصيات القديمة» بيقفلها كلها مرة واحدة من غير مسح." : "."), "recs", canApprove() ? "راجع واقفل" : "افتح"]);
     if (newE.length) rows.push(["hot", halo("alert", "red", true), fmtNum(newE.length) + " حالة جديدة تحتاج مراجعة", "حالات الوكيل طلب فيها رأيك (آخر " + OLD_ESC_DAYS + " يوم). اقرأ السبب واكتب ملاحظة وحلّها أو ارفضها.", "esc", "افتح الحالات"]);
     if (oldE.length) rows.push(["", halo("alert", "grey", true), fmtNum(oldE.length) + " حالة قديمة (أقدم من " + OLD_ESC_DAYS + " يوم)", "متراكمة من زمان" + (canApprove() ? " — «قفل الحالات القديمة» بيقفلها كلها مرة واحدة بقرارك من غير مسح." : "."), "esc", canApprove() ? "راجع واقفل" : "افتح"]);
     if (h.color !== "green") rows.push(["", halo("clock", "grey", true), "الوكيل " + (h.color === "red" ? "واقف أو آخر تشغيل فشل" : "متأخر"), "آخر اتصال ناجح " + (h.lastSuccess ? fmtWhen(h.lastSuccess.started_at) : "—") + " — الوكيل شغّال على جهاز المركز وبيتصل كل حوالي 3 ساعات.", "summary", "شوف التفاصيل"]);
@@ -203,8 +215,30 @@
       '<div class="mbv-acts"><button type="button" class="calm-btn outline" data-mbx-sheet-x>رجوع</button><button type="button" class="calm-btn primary" data-mbx-closeold-go' + (n ? "" : " disabled") + ">اقفل " + fmtNum(n) + " حالة</button></div></div></aside></div>";
   }
 
+  function closeGroupSheetHtml() {
+    var g = escGroups(escOpen()).filter(function (x) { return x.key === ui.grpKey; })[0];
+    if (!g) return "";
+    return '<div class="mbv-scrim" data-mbx-scrim="closegrp"><aside class="mbv-side" role="dialog" aria-modal="true" aria-label="اقفل المجموعة">' +
+      '<div class="mbv-handle" aria-hidden="true"></div><div class="mbv-side-h">' + halo("alert", "grey", true) + "<b>اقفل المجموعة</b>" +
+      '<button type="button" class="calm-icon-btn" data-mbx-sheet-x aria-label="إغلاق" title="إغلاق">' + ic("x") + "</button></div>" +
+      '<div class="mbv-side-b"><p>هيتقفل <b>' + fmtNum(g.items.length) + "</b> حالة سببها:</p><p><b>" + escapeHtml(g.label) + "</b></p><p>بتبقى «مرفوضة» بملاحظتك. <b>مفيش حاجة بتتمسح.</b></p>" +
+      '<label class="mbv-sum"><span>ملاحظة القفل (مطلوبة)</span><input type="text" class="calm-input" data-mbx-closegrp-note maxlength="400" value="اتقفلت بقرار المالك — سبب نظام متكرر"></label>' +
+      '<p class="mbv-fail" data-mbx-closegrp-msg role="status"></p>' +
+      '<div class="mbv-acts"><button type="button" class="calm-btn outline" data-mbx-sheet-x>رجوع</button><button type="button" class="calm-btn primary" data-mbx-closegrp-go>اقفل ' + fmtNum(g.items.length) + " حالة</button></div></div></aside></div>";
+  }
+  function closeActsSheetHtml() {
+    var n = oldRecsN();
+    return '<div class="mbv-scrim" data-mbx-scrim="closeacts"><aside class="mbv-side" role="dialog" aria-modal="true" aria-label="قفل التوصيات القديمة">' +
+      '<div class="mbv-handle" aria-hidden="true"></div><div class="mbv-side-h">' + halo("mega", "grey", true) + "<b>قفل التوصيات القديمة</b>" +
+      '<button type="button" class="calm-icon-btn" data-mbx-sheet-x aria-label="إغلاق" title="إغلاق">' + ic("x") + "</button></div>" +
+      '<div class="mbv-side-b"><p>هيتقفل <b>' + fmtNum(n) + "</b> توصية أقدم من " + OLD_ACT_DAYS + " يوم لسه مستنية قرار (بتبقى «ملغي»). <b>مفيش حاجة بتتمسح.</b></p>" +
+      '<label class="mbv-sum"><span>ملاحظة القفل (مطلوبة)</span><input type="text" class="calm-input" data-mbx-closeacts-note maxlength="400" value="اتقفلت بقرار المالك — أقدم من ' + OLD_ACT_DAYS + ' يوم"></label>' +
+      '<p class="mbv-fail" data-mbx-closeacts-msg role="status"></p>' +
+      '<div class="mbv-acts"><button type="button" class="calm-btn outline" data-mbx-sheet-x>رجوع</button><button type="button" class="calm-btn primary" data-mbx-closeacts-go' + (n ? "" : " disabled") + ">اقفل " + fmtNum(n) + " توصية</button></div></div></aside></div>";
+  }
+
   // ---------- (B) اقتراحات الحملات ----------
-  var ui = { liveOld: false, tab: "plans", filter: "", open: "", closed: false, q: "", shown: 10, liveQ: "", liveShown: 10, ad: -1, histShown: 20, sheet: "", note: false };
+  var ui = { grpOpen: {}, grpShown: {}, grpKey: "", liveOld: false, tab: "plans", filter: "", open: "", closed: false, q: "", shown: 10, liveQ: "", liveShown: 10, ad: -1, histShown: 20, sheet: "", note: false };
   var PLAN_FILTERS = [["all", "الكل"], ["pending_approval", "بانتظار الاعتماد"], ["approved", "معتمدة"], ["rejected", "مرفوضة"]];
   var APPROVED_LIKE = ["approved", "executing", "live", "paused", "completed"];
   function planMatches(p, f) {
@@ -331,7 +365,11 @@
     recs = recs.filter(function (a) { return a.status === "proposed"; }).concat(recs.filter(function (a) { return a.status !== "proposed"; }));
     var head = '<div class="mbv-pane-h"><h2>توصيات الوكيل</h2><p>على حملات شغّالة: زوّد (Scale) · ثبّت (Hold) · جرّب تاني (Retest) · وقّف (Pause)</p></div>';
     if (!recs.length) return head + '<p class="mbv-none">لا توجد توصيات حالياً.</p>';
-    return head + '<div class="mbv-rows">' + recs.map(actionCardHtml).join("") + "</div>";
+    var oldP = recs.filter(function (a) { return a.status === "proposed" && actIsOld(a); }), rest = recs.filter(function (a) { return !(a.status === "proposed" && actIsOld(a)); });
+    var oldHtml = oldP.length ? '<details class="mbv-old"><summary>توصيات قديمة بدون قرار (' + fmtNum(oldP.length) + ") — أقدم من " + OLD_ACT_DAYS + " يوم</summary>" +
+      (canApprove() ? '<div class="mbv-old-bar"><button type="button" class="calm-btn outline mbv-sm" data-mbx-closeacts>قفل التوصيات القديمة</button><small>بتقفلها كلها بقرارك (بتبقى «ملغي») ومفيش حاجة بتتمسح</small></div>' : "") +
+      '<div class="mbv-rows">' + oldP.map(actionCardHtml).join("") + "</div></details>" : "";
+    return head + (rest.length ? '<div class="mbv-rows">' + rest.map(actionCardHtml).join("") + "</div>" : "") + oldHtml;
   }
 
   // ---------- Phase 3D: حالات تحتاج مراجعة (تصعيدات) ----------
@@ -340,11 +378,17 @@
     var head = '<div class="mbv-pane-h"><h2>حالات تحتاج مراجعة</h2></div>';
     var open = escOpen();
     if (!open.length) return head + '<p class="mbv-none">لا يوجد حالات مفتوحة حاليًا.</p>';
-    var can = canApprove(), fresh = open.filter(function (e) { return !escIsOld(e); }), old = open.filter(escIsOld);
-    var oldHtml = old.length ? '<details class="mbv-old"' + (fresh.length ? "" : " open") + '><summary>حالات قديمة (' + fmtNum(old.length) + ") — أقدم من " + OLD_ESC_DAYS + " يوم</summary>" +
-      (can ? '<div class="mbv-old-bar"><button type="button" class="calm-btn outline mbv-sm" data-mbx-closeold>قفل الحالات القديمة</button><small>بتقفلها كلها بقرارك ومفيش حاجة بتتمسح</small></div>' : "") +
-      '<div class="mbv-rows">' + old.map(escRow).join("") + "</div></details>" : "";
-    return head + (fresh.length ? '<div class="mbv-rows">' + fresh.map(escRow).join("") + "</div>" : '<p class="mbv-none">مفيش حالات جديدة (آخر ' + OLD_ESC_DAYS + " يوم).</p>") + oldHtml;
+    var can = canApprove(), old = open.filter(escIsOld), groups = escGroups(open);
+    var bar = '<div class="mbv-old-bar"><span>' + fmtNum(open.length) + " حالة في " + fmtNum(groups.length) + " سبب" + (old.length ? " — " + fmtNum(old.length) + " منها أقدم من " + OLD_ESC_DAYS + " يوم" : "") + "</span>" +
+      (can && old.length ? '<button type="button" class="calm-btn outline mbv-sm" data-mbx-closeold>قفل الحالات القديمة</button>' : "") + "</div>";
+    return head + bar + groups.map(function (g, gi) {
+      var isOpen = !!ui.grpOpen[g.key], shown = ui.grpShown[g.key] || 10;
+      return '<section class="mbv-grp"><div class="mbv-grp-h"><div class="mbv-b"><b>' + escapeHtml(g.label) + "</b><small>" + fmtNum(g.items.length) + " حالة" + (g.old ? " · " + fmtNum(g.old) + " قديمة" : "") + " · آخر واحدة " + fmtDateTime(g.items[0].created_at) + "</small></div>" +
+        '<div class="mbv-acts">' + (can ? '<button type="button" class="calm-btn outline mbv-sm" data-mbx-closegrp="' + gi + '">اقفل المجموعة (' + fmtNum(g.items.length) + ")</button>" : "") +
+        '<button type="button" class="calm-btn soft mbv-sm" data-mbx-grp="' + gi + '" aria-expanded="' + isOpen + '">' + (isOpen ? "اخفي الحالات" : "اعرض الحالات") + "</button></div></div>" +
+        (isOpen ? '<div class="mbv-rows">' + g.items.slice(0, shown).map(escRow).join("") + "</div>" +
+          (g.items.length > shown ? '<div class="mbv-more"><span>ظاهر ' + fmtNum(shown) + " من " + fmtNum(g.items.length) + '</span><button type="button" class="calm-btn outline mbv-sm" data-mbx-grpmore="' + gi + '">عرض 10 كمان</button></div>' : "") : "") + "</section>";
+    }).join("");
     function escRow(e) {
       var evidence = (e.metrics_snapshot ? "<div><b>المؤشرات:</b> <code>" + escapeHtml(JSON.stringify(e.metrics_snapshot)) + "</code></div>" : "") +
         (e.historical_evidence ? "<div><b>الدليل التاريخي:</b> <code>" + escapeHtml(JSON.stringify(e.historical_evidence)) + "</code></div>" : "");
@@ -401,7 +445,7 @@
     ["impressions", "الظهور", "n"], ["msg_conv", "محادثات", "n"], ["leads", "Leads", "n"], ["cost_per_msg_conv", "تكلفة المحادثة", "m"], ["cost_per_lead", "CPL", "m"],
     ["ctr", "CTR", "r"], ["cpc", "CPC", "m"], ["cpm", "CPM", "m"], ["status", "الحالة", "s"], ["last_spend", "آخر يوم صرف", "d"], ["content_id", "المحتوى المرتبط", "c"]];
   // owner 2026-12-13: «شغّال» = Meta says ACTIVE **and** the ad really spent in the last 3 days (ads_live_state). An ACTIVE ad with no recent spend says so.
-  function freshOf(r) { return window.SSMPDAdsFresh ? window.SSMPDAdsFresh.liveOf(r.platform_ad_id) : { known: false, live: true }; }
+  function freshOf(r) { return window.SSMPDAdsFresh ? window.SSMPDAdsFresh.liveOf(r) : { known: false, live: true }; }
   function adStatusPill(s, r) {
     var f = r ? freshOf(r) : { known: false, live: true };
     if (s === "ACTIVE" && f.known && !f.live) return '<span class="calm-status mbv-idle">شغّال في Meta بس ' + escapeHtml(window.SSMPDAdsFresh.idleLabel(f)) + "</span>";
@@ -668,7 +712,7 @@
   function renderAll(el, adRows) {
     lastAdRows = adRows;
     if (ui.tab !== "live") ui.ad = -1;
-    var sheet = ui.sheet === "summary" ? summarySheetHtml() : ui.sheet === "closeold" ? closeOldSheetHtml() : (ui.ad >= 0 ? adSheetHtml(adRows) : "");
+    var sheet = ui.sheet === "summary" ? summarySheetHtml() : ui.sheet === "closeold" ? closeOldSheetHtml() : ui.sheet === "closegrp" ? closeGroupSheetHtml() : ui.sheet === "closeacts" ? closeActsSheetHtml() : (ui.ad >= 0 ? adSheetHtml(adRows) : "");
     // «التقرير اليومي للإعلانات» (المالك 2026-12-09): نفس كارت وتقرير «إعلانات ميتا» (content-ads-daily-report.js)، تحت الهيدر على طول
     el.innerHTML = '<div class="mbx-shell calm mbv" dir="rtl">' + headerHtml() + '<div id="mb-fresh"></div><div id="mb-daily"></div>' + statsHtml() + todoHtml() + tabsHtml() + tabBodyHtml(adRows) + sheet + "</div>";
     if (window.SSMPDAdsDaily) window.SSMPDAdsDaily.mountCard(el.querySelector("#mb-daily"), "mediabuyer");
@@ -691,6 +735,27 @@
     var again = function () { renderAll(el, lastAdRows); };
     el.querySelectorAll("[data-mbx-liveold]").forEach(function (b) { b.onclick = function () { ui.liveOld = b.getAttribute("data-mbx-liveold") === "1"; ui.liveShown = 10; again(); }; });
     el.querySelectorAll("[data-mbx-go]").forEach(function (b) { b.onclick = function () { goTo(b.getAttribute("data-mbx-go")); again(); try { var t = el.querySelector(".mbx-main,.mbv-pane"); if (t && t.scrollIntoView && ui.sheet === "") t.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* no scroll */ } }; });
+    el.querySelectorAll("[data-mbx-grp]").forEach(function (b) { b.onclick = function () { var g = escGroups(escOpen())[Number(b.getAttribute("data-mbx-grp"))]; if (g) { ui.grpOpen[g.key] = !ui.grpOpen[g.key]; again(); } }; });
+    el.querySelectorAll("[data-mbx-grpmore]").forEach(function (b) { b.onclick = function () { var g = escGroups(escOpen())[Number(b.getAttribute("data-mbx-grpmore"))]; if (g) { ui.grpShown[g.key] = (ui.grpShown[g.key] || 10) + 10; again(); } }; });
+    el.querySelectorAll("[data-mbx-closegrp]").forEach(function (b) { b.onclick = function () { var g = escGroups(escOpen())[Number(b.getAttribute("data-mbx-closegrp"))]; if (g) { ui.grpKey = g.key; ui.sheet = "closegrp"; again(); } }; });
+    el.querySelectorAll("[data-mbx-closeacts]").forEach(function (b) { b.onclick = function () { ui.sheet = "closeacts"; again(); }; });
+    var closer = function (goSel, noteSel, msgSel, run, done) {
+      el.querySelectorAll(goSel).forEach(function (b) {
+        b.onclick = function () {
+          var note = (el.querySelector(noteSel) || {}).value || "", msg = el.querySelector(msgSel);
+          if (note.trim().length < 3) { if (msg) msg.textContent = "اكتب ملاحظة القفل الأول"; return; }
+          b.disabled = true; if (msg) msg.textContent = "بيقفل…";
+          run(note.trim()).then(function (r) { ui.sheet = ""; if (window.SSMPDToast) window.SSMPDToast.show(done(r)); render(el); })
+            .catch(function (e) { b.disabled = false; if (msg) msg.textContent = "تعذّر القفل: " + ((e && e.message) || e); });
+        };
+      });
+    };
+    closer("[data-mbx-closegrp-go]", "[data-mbx-closegrp-note]", "[data-mbx-closegrp-msg]", function (note) {
+      var g = escGroups(escOpen()).filter(function (x) { return x.key === ui.grpKey; })[0];
+      return window.SSMPDDb.closeMediaBuyerEscalations(g ? g.items.map(function (e) { return e.id; }) : [], note);
+    }, function (r) { return "اتقفلت " + Number((r && r.closed) || 0).toLocaleString("en-US") + " حالة (محفوظة في السجل)"; });
+    closer("[data-mbx-closeacts-go]", "[data-mbx-closeacts-note]", "[data-mbx-closeacts-msg]", function (note) { return window.SSMPDDb.closeOldMediaBuyerActions(OLD_ACT_DAYS, note); },
+      function (r) { return "اتقفلت " + Number((r && r.closed) || 0).toLocaleString("en-US") + " توصية قديمة (محفوظة في السجل)"; });
     el.querySelectorAll("[data-mbx-closeold]").forEach(function (b) { b.onclick = function () { ui.sheet = "closeold"; again(); }; });
     el.querySelectorAll("[data-mbx-closeold-go]").forEach(function (b) {
       b.onclick = function () {
@@ -756,6 +821,7 @@
       contentById = {};
       contentItems.forEach(function (c) { contentById[c.id] = c; });
       workerRuns = res[4] || []; escalations = res[5] || [];
+      if (window.SSMPDAdsFresh) window.SSMPDAdsFresh.calibrate(res[2] || []);
       renderAll(el, res[2] || []);
     }).catch(function (e) {
       el.innerHTML = '<div class="section"><p style="color:var(--c-negative);">تعذّر تحميل وكيل الإعلانات: ' + escapeHtml(e.message || e) + '</p></div>';

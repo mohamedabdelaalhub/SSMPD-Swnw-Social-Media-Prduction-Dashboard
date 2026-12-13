@@ -188,6 +188,7 @@ async function shots(browser, dir) {
         assert.deepEqual((await calls(page)).slice(n0), ['approveMediaBuyerAction:["a1","A1"]', 'rejectMediaBuyerAction:["a1"]']);
       }
       await page.locator('[data-mbx-tab="esc"]').click();
+      await page.locator('[data-mbx-grp="0"]').click(); // owner 2026-12-13: escalations are grouped by reason; the group opens to its rows
       assert.match(await page.locator('.mbx-main').innerText(), /حالات تحتاج مراجعة[\s\S]*LEADS — Meta ID: 789[\s\S]*KPI مرشّح: CPL[\s\S]*مؤشرات متضاربة/);
       await page.locator('.mbv-ev summary').click(); assert.match(await page.locator('.mbv-ev').innerText(), /المؤشرات:[\s\S]*410[\s\S]*الدليل التاريخي:[\s\S]*200/);
       assert.equal(await page.locator('[data-esc-resolve="e1"]').count(), decides ? 1 : 0);

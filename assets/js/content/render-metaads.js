@@ -36,12 +36,12 @@
   var STATUSES = { ACTIVE: "شغال", PAUSED: "متوقف", ARCHIVED: "مؤرشف", DELETED: "ممسوح", CAMPAIGN_PAUSED: "الحملة متوقفة", ADSET_PAUSED: "المجموعة متوقفة", IN_PROCESS: "بيتراجع", WITH_ISSUES: "فيه مشكلة" };
   function stLabel(v) { return v ? (STATUSES[String(v).toUpperCase()] || v) : "—"; }
   // owner 2026-12-13: «شغال» only when Meta says ACTIVE **and** the ad really spent in the last days (ads_live_state, ads-fresh.js)
-  function statusChip(st, adId) {
-    var F = window.SSMPDAdsFresh, f = F && adId != null ? F.liveOf(adId) : { known: false, live: true };
+  function statusChip(st, row) {
+    var F = window.SSMPDAdsFresh, f = F && row ? F.liveOf(row) : { known: false, live: true };
     if (/^ACTIVE$/i.test(st || "") && f.known && !f.live) return '<span class="mxc-pill st idle">شغّال في Meta بس ' + escapeHtml(F.idleLabel(f)) + "</span>";
     return '<span class="mxc-pill st' + (/^ACTIVE$/i.test(st || "") ? " on" : "") + '">' + escapeHtml(stLabel(st)) + "</span>";
   }
-  function isLiveAd(r) { var F = window.SSMPDAdsFresh; return !F || F.liveOf(r.platform_ad_id).live; }
+  function isLiveAd(r) { var F = window.SSMPDAdsFresh; return !F || F.liveOf(r).live; }
   var ATTENTION_SPEND = 500; // إعلان صرف أكتر من كده ومجابش ولا ليد = «محتاج انتباه» (المالك 2026-12-06)
   var PAGE = 10;
 
@@ -255,7 +255,7 @@
         '<span class="spc">' + (r.specialty ? '<span class="mxc-pill sp">' + escapeHtml(r.specialty) + "</span>" : "—") + "</span>" +
         '<span class="n s1"><span class="lbl">الصرف</span><b>' + fmtMoney(r.spend) + "</b></span>" +
         '<span class="n s2"><span class="lbl">تكلفة الليد</span><b>' + (c == null ? "—" : fmtMoney(c)) + "</b></span>" +
-        '<span class="stc">' + statusChip(r.status, r.platform_ad_id) + "</span></button>";
+        '<span class="stc">' + statusChip(r.status, r) + "</span></button>";
     }).join("");
     var from = phone ? 1 : (allPage - 1) * PAGE + 1, to = phone ? shown.length : Math.min(total, allPage * PAGE);
     var pager = '<div class="mxc-pager"><span class="info">عرض ' + fmtNum(from) + "–" + fmtNum(to) + " من " + fmtNum(total) + "</span>";
@@ -290,7 +290,7 @@
       '<div class="mxc-sh-b"><p class="mxc-sh-title">تفاصيل الإعلان</p>' +
       '<dl class="mxc-mini"><div><dt>الإنفاق</dt><dd>' + fmtMoney(r.spend) + "</dd></div><div><dt>محادثات</dt><dd>" + fmtNum(r.msg_conv) + "</dd></div><div><dt>ليدز</dt><dd>" + fmtNum(r.leads) + "</dd></div></dl>" +
       grp("الإعلان", [["الحملة", escapeHtml(r.campaign_name || "—")], ["المجموعة الإعلانية", escapeHtml(r.adset_name || "—")], ["الإعلان", escapeHtml(r.ad_name || "—")], ["الكرييتف", escapeHtml(r.creative_title || "—")],
-        ["التخصص", escapeHtml(r.specialty || "—")], ["الهدف", escapeHtml(objLabel(r.objective))], ["الحالة", statusChip(r.status, r.platform_ad_id)]]) +
+        ["التخصص", escapeHtml(r.specialty || "—")], ["الهدف", escapeHtml(objLabel(r.objective))], ["الحالة", statusChip(r.status, r)]]) +
       grp("الصرف والتكلفة", [["الإنفاق", fmtMoney(r.spend)], ["تكلفة المحادثة", money(r.cost_per_msg_conv)], ["تكلفة الليد (CPL)", money(r.cost_per_lead)], ["تكلفة النقرة (CPC)", money(r.cpc, 2)], ["تكلفة الألف ظهور (CPM)", money(r.cpm, 2)]]) +
       grp("الوصول والنتائج", [["الوصول", fmtNum(r.reach)], ["الظهور", fmtNum(r.impressions)], ["النقرات", fmtNum(r.clicks)], ["نسبة النقر (CTR)", fmtPct(r.ctr)], ["محادثات", fmtNum(r.msg_conv)], ["ليدز (Leads)", fmtNum(r.leads)]]) +
       '<div class="mxc-grp"><h4>المحتوى المرتبط</h4><dl class="mxc-facts mx-facts link"><div><dt>المحتوى المرتبط</dt><dd>' +
@@ -718,6 +718,7 @@
       window.SSMPDDb.listContentMetaPerformance(),
       window.SSMPDAdsFresh ? window.SSMPDAdsFresh.load() : Promise.resolve(null)
     ]).then(function (res) {
+      if (window.SSMPDAdsFresh) window.SSMPDAdsFresh.calibrate(res[0] || []);
       adRows = res[0] || []; specialtyRows = res[1] || []; creativeRows = res[2] || []; leadRows = res[3] || [];
       contentLinkRows = res[4] || []; buildContentLinkMaps();
       renderAll(el);

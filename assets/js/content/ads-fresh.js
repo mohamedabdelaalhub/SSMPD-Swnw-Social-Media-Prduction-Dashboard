@@ -3,7 +3,7 @@
    اللي بيعمله الجدول الزمني (دالة meta-ads-sync، op=sync_now — قراءة من Meta بس، مرة كل دقيقتين على الأكتر). */
 (function () {
   "use strict";
-  var S = { data: null, byId: {}, loading: false, syncing: false, error: "", msg: "", subs: [] };
+  var S = { data: null, byId: {}, byCamp: {}, trusted: true, loading: false, syncing: false, error: "", msg: "", subs: [] };
   var WINDOW_DAYS = 3;
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -33,22 +33,32 @@
     if (!db || !db.adsLiveState) return Promise.resolve(null);
     S.loading = true; notify();
     return db.adsLiveState(WINDOW_DAYS).then(function (d) {
-      S.data = d || null; S.byId = {}; S.error = "";
+      S.data = d || null; S.byId = {}; S.byCamp = {}; S.error = ""; S.trusted = true;
       ((d && d.ads) || []).forEach(function (a) { S.byId[String(a.ad_id)] = a; });
+      ((d && d.campaigns) || []).forEach(function (c) { S.byCamp[String(c.campaign_id)] = c; });
     }).catch(function (e) {
       var m = String((e && e.message) || e || "");
-      S.data = null; S.byId = {};
+      S.data = null; S.byId = {}; S.byCamp = {};
       S.error = /ads_live_state|schema cache|does not exist|PGRST202|404/i.test(m) ? "" : "تعذّر قراءة آخر تحديث: " + m;   // not applied yet → the screens behave as before
     }).then(function () { S.loading = false; notify(); return S.data; });
   }
-  // {known, live, lastDay, idleDays} for a Meta ad id (the screens' platform_ad_id). Unknown (no data / not applied) → the old behaviour.
-  function liveOf(adId) {
-    if (!S.data || adId == null || adId === "") return { known: false, live: true };
-    var a = S.byId[String(adId)];
-    if (!a) return { known: true, live: false, lastDay: null, idleDays: null };
-    return { known: true, live: !!a.live, lastDay: a.last_spend_day, idleDays: daysSince(a.last_spend_day) };
+  // The ad ids of the ads table may not be the ad ids of the daily-spend table (checked live 2026-12-13: none of 22 ACTIVE ads matched). So: look the ad up by its own id, then by
+  // its campaign; and if NOT ONE row of the screen matches either way (calibrate), nothing is classified — the screens behave as before instead of calling every ad «old».
+  function calibrate(rows) {
+    if (!S.data) { S.trusted = true; return; }
+    var any = false;
+    (rows || []).forEach(function (r) { if (S.byId[String(r.platform_ad_id)] || S.byCamp[String(r.platform_campaign_id)]) any = true; });
+    S.trusted = any || !(rows || []).length;
   }
-  function idleLabel(st) { return st.lastDay ? "مفيش صرف من " + st.idleDays + " يوم" : "ما صرفش خالص"; }
+  // {known, live, lastDay, idleDays, via} for a row of vw_meta_ad_performance. Unknown (no data / not applied / nothing matches) → the old behaviour.
+  function liveOf(row) {
+    if (!S.data || !S.trusted || !row) return { known: false, live: true };
+    var a = S.byId[String(row.platform_ad_id)], via = "ad";
+    if (!a) { a = S.byCamp[String(row.platform_campaign_id)]; via = "campaign"; }
+    if (!a) return { known: true, live: false, lastDay: null, idleDays: null, via: "none" };
+    return { known: true, live: !!a.live, lastDay: a.last_spend_day, idleDays: daysSince(a.last_spend_day), via: via };
+  }
+  function idleLabel(st) { return st.lastDay ? (st.via === "campaign" ? "الحملة ما صرفتش من " : "مفيش صرف من ") + st.idleDays + " يوم" : "ما صرفش خالص"; }
   function refresh() {
     var db = window.SSMPDDb;
     if (!db || !db.metaAdsSyncNow || S.syncing) return Promise.resolve();
@@ -66,7 +76,7 @@
     if (!last) { stale = true; note = " — لسه مفيش سحب ناجح من Meta"; }
     else {
       var h = (Date.now() - new Date(last).getTime()) / 36e5;
-      if (h > 12) { stale = true; note = " — الأرقام قديمة، دوس «تحديث الآن»"; }
+      if (h > 3) { stale = true; note = " — الأرقام قديمة (المفروض تتحدّث كل ساعة)، دوس «تحديث الآن»"; }
     }
     var run = d.last_sync_run;
     if (run && run.status === "failed") { stale = true; note += " — آخر محاولة سحب فشلت"; }
@@ -89,5 +99,5 @@
     S.subs.push(paint); paint();
     if (!S.data && !S.loading) load();
   }
-  window.SSMPDAdsFresh = { load: load, liveOf: liveOf, idleLabel: idleLabel, refresh: refresh, barHtml: barHtml, mountBar: mountBar, state: S, WINDOW_DAYS: WINDOW_DAYS };
+  window.SSMPDAdsFresh = { load: load, calibrate: calibrate, liveOf: liveOf, idleLabel: idleLabel, refresh: refresh, barHtml: barHtml, mountBar: mountBar, state: S, WINDOW_DAYS: WINDOW_DAYS };
 })();

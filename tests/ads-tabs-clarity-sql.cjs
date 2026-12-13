@@ -10,11 +10,13 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   insert into public.admins values('00000000-0000-4000-8000-000000000001','general_manager'),('00000000-0000-4000-8000-000000000002','page_manager'),('00000000-0000-4000-8000-000000000003','designer');
   create function public.my_admin_id() returns uuid language sql as $$select nullif(current_setting('test.admin', true),'')::uuid$$;
   create function public.has_role(r text) returns boolean language sql as $$select exists(select 1 from public.admins where id = public.my_admin_id() and role = r)$$;
-  create table public.meta_ads_daily(day date, ad_id text, spend numeric, synced_at timestamptz default now());
-  insert into public.meta_ads_daily values (current_date,'AD1',100),(current_date-1,'AD1',0),(current_date-140,'AD2',900),(current_date,'AD3',0);
+  create table public.meta_ads_daily(day date, ad_id text, campaign_id text, spend numeric, synced_at timestamptz default now());
+  insert into public.meta_ads_daily values (current_date,'AD1','C1',100),(current_date-1,'AD1','C1',0),(current_date-140,'AD2','C2',900),(current_date,'AD3','C3',0);
   create table public.meta_ads_sync_runs(id uuid default gen_random_uuid(), started_at timestamptz default now(), finished_at timestamptz, status text);
   insert into public.meta_ads_sync_runs(status, finished_at) values ('success', now()), ('failed', now());
   create table public.media_buyer_worker_runs(started_at timestamptz, status text); insert into public.media_buyer_worker_runs values (now() - interval '2 hours','success');
+  create table public.media_buyer_actions(id uuid default gen_random_uuid(), status text, created_at timestamptz, error_message text, updated_at timestamptz default now());
+  insert into public.media_buyer_actions(status, created_at) values ('proposed', now()-interval '3 days'),('proposed', now()-interval '90 days'),('proposed', now()-interval '60 days'),('approved', now()-interval '90 days');
   create table public.media_buyer_escalations(id uuid default gen_random_uuid(), status text, created_at timestamptz, resolution_notes text, resolved_by uuid, resolved_at timestamptz, updated_at timestamptz default now());
   insert into public.media_buyer_escalations(status, created_at) values ('open', now()-interval '1 day'),('open', now()-interval '20 days'),('reviewing', now()-interval '40 days'),('resolved', now()-interval '50 days');`);
   await db.exec(fs.readFileSync('supabase/migrations/20261213940000_ads_tabs_clarity.sql', 'utf8'));
@@ -35,6 +37,16 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   const st = (await db.query('select status, count(*)::int n from public.media_buyer_escalations group by 1 order by 1')).rows;
   assert.deepEqual(st.map(x => x.status + ':' + x.n), ['dismissed:2', 'open:1', 'resolved:1'], 'old open/reviewing closed, recent + resolved untouched, nothing deleted');
   assert.equal((await db.query("select count(*)::int n from public.media_buyer_escalations where status='dismissed' and resolution_notes='اتقفلت بقرار المالك' and resolved_by is not null")).rows[0].n, 2);
+  assert.ok(r.campaigns.length >= 0 && Array.isArray(r.campaigns));
+  // group close: only the listed open/reviewing ones; recommendations: only proposed older than N days
+  const ids = (await db.query("select id from public.media_buyer_escalations where status='open'")).rows.map(x => x.id);
+  await as(2); await assert.rejects(db.query("select public.mediabuyer_close_escalations($1,'ملاحظة')", [ids]), /للمدير العام/); await assert.rejects(db.query("select public.mediabuyer_close_old_actions(30,'ملاحظة')"), /للمدير العام/);
+  await as(1);
+  await assert.rejects(db.query("select public.mediabuyer_close_escalations($1,'x')", [ids]), /ملاحظة/); await assert.rejects(db.query("select public.mediabuyer_close_escalations('{}'::uuid[],'ملاحظة')"), /اختار/);
+  assert.equal((await db.query("select public.mediabuyer_close_escalations($1,'قفل مجموعة') r", [ids])).rows[0].r.closed, ids.length);
+  assert.equal((await db.query("select public.mediabuyer_close_escalations($1,'قفل مجموعة') r", [ids])).rows[0].r.closed, 0, 'again = 0');
+  assert.equal((await db.query("select public.mediabuyer_close_old_actions(30,'قديمة') r")).rows[0].r.closed, 2);
+  assert.deepEqual((await db.query("select status||':'||count(*) s from public.media_buyer_actions group by status order by 1")).rows.map(x => x.s), ['approved:1', 'cancelled:2', 'proposed:1']);
   await db.exec(fs.readFileSync('supabase/rollbacks/20261213940000_ads_tabs_clarity.rollback.sql', 'utf8'));
   assert.equal((await db.query("select to_regprocedure('public.ads_live_state(integer)') f")).rows[0].f, null);
   console.log('PASS ads tabs clarity SQL: live = spent in the last 3 days (July ad not live, no money), close-old (deciders only, note required, 7..365, only open/reviewing older than N, nothing deleted), rollback.');

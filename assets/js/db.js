@@ -1360,6 +1360,12 @@
     metaAdsSyncNow: function () {
       return edgeFetch("meta-ads-sync", { method: "POST", json: { op: "sync_now" } });
     },
+    closeMediaBuyerEscalations: function (ids, note) {
+      return handle(client.rpc("mediabuyer_close_escalations", { p_ids: ids || [], p_note: note || "" }));
+    },
+    closeOldMediaBuyerActions: function (days, note) {
+      return handle(client.rpc("mediabuyer_close_old_actions", { p_days: days || 30, p_note: note || "" }));
+    },
     closeOldMediaBuyerEscalations: function (days, note) {
       return handle(client.rpc("mediabuyer_close_old_escalations", { p_days: days || 14, p_note: note || "" }));
     },

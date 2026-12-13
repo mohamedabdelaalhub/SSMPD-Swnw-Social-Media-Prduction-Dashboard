@@ -26,14 +26,14 @@ async function open(browser, width, role) {
   await page.evaluate(role => {
     window.calls = []; window.toasts = [];
     const ago = h => new Date(Date.now() - h * 3600000).toISOString(), rec = (n, a, r) => { calls.push(n + ':' + JSON.stringify(a)); return Promise.resolve(r); };
-    window.live = { today: '2026-12-13', ads: [{ ad_id: 'AD1', last_spend_day: '2026-12-13', live: true }, { ad_id: 'AD2', last_spend_day: '2026-07-31', live: false }], last_data_day: '2026-12-13', last_sync_ok: ago(1), last_sync_run: { status: 'success' } };
+    window.live = { today: '2026-12-13', ads: [{ ad_id: 'AD1', last_spend_day: '2026-12-13', live: true }, { ad_id: 'AD2', last_spend_day: '2026-07-31', live: false }], campaigns: [{ campaign_id: 'CMP-LIVE', last_spend_day: '2026-12-13', live: true }], last_data_day: '2026-12-13', last_sync_ok: ago(1), last_sync_run: { status: 'success' } };
     const ad = (n, id, st, spend) => ({ campaign_name: 'PHY1 حملة', adset_name: 'مجموعة', ad_name: n, platform_ad_id: id, spend, reach: 100, impressions: 1000, msg_conv: 5, leads: 1, cost_per_msg_conv: 10, cost_per_lead: 50, ctr: 1, cpc: 1, cpm: 1, status: st });
     const fx = {
       plans: [{ id: 'p1', title: 'خطة 1', status: 'pending_approval', brand: 'سونو', specialty: 'علاج', objective: 'MESSAGES', total_budget: 1000, created_at: ago(3) }, { id: 'p2', title: 'خطة 2', status: 'approved', brand: 'سونو', specialty: 'علاج', objective: 'MESSAGES', total_budget: 500, created_at: ago(30) }],
-      actions: [{ id: 'a1', status: 'proposed', action_type: 'pause_ad', recommendation_type: 'pause', target_type: 'ad', target_platform_id: '1', proposed_payload: {}, reason: 'تكلفة عالية', created_at: ago(2) }],
-      ads: [ad('إعلان شغّال', 'AD1', 'ACTIVE', 500), ad('إعلان يوليو', 'AD2', 'ACTIVE', 2000), ad('إعلان موقوف', 'AD3', 'PAUSED', 300)],
+      actions: [{ id: 'a1', status: 'proposed', action_type: 'pause_ad', recommendation_type: 'pause', target_type: 'ad', target_platform_id: '1', proposed_payload: {}, reason: 'تكلفة عالية', created_at: ago(2) }, { id: 'a3', status: 'proposed', action_type: 'pause_ad', recommendation_type: 'pause', target_type: 'ad', target_platform_id: '3', proposed_payload: {}, reason: 'قديمة', created_at: ago(24 * 100) }],
+      ads: [ad('إعلان شغّال', 'AD1', 'ACTIVE', 500), ad('إعلان يوليو', 'AD2', 'ACTIVE', 2000), ad('إعلان موقوف', 'AD3', 'PAUSED', 300), Object.assign(ad('إعلان بالحملة', 'NOMATCH', 'ACTIVE', 100), { platform_campaign_id: 'CMP-LIVE' })],
       runs: [{ id: 'r1', status: 'success', started_at: ago(1), campaigns_checked: 3 }],
-      esc: [{ id: 'e1', status: 'open', objective: 'LEADS', target_platform_id: '1', reason: 'جديدة', created_at: ago(24) }, { id: 'e2', status: 'open', objective: 'LEADS', target_platform_id: '2', reason: 'قديمة 1', created_at: ago(24 * 40) }, { id: 'e3', status: 'reviewing', objective: 'LEADS', target_platform_id: '3', reason: 'قديمة 2', created_at: ago(24 * 90) }]
+      esc: [{ id: 'e1', status: 'open', objective: 'LEADS', target_platform_id: '1', reason: 'مفيش benchmark n=5', created_at: ago(24) }, { id: 'e2', status: 'open', objective: 'LEADS', target_platform_id: '2', reason: 'مفيش benchmark n=7', created_at: ago(24 * 40) }, { id: 'e3', status: 'reviewing', objective: 'LEADS', target_platform_id: '3', reason: 'مفيش benchmark n=9', created_at: ago(24 * 90) }, { id: 'e4', status: 'open', objective: 'SALES', target_platform_id: '4', reason: 'سبب تاني', created_at: ago(5) }]
     };
     window.fx = fx;
     window.SSMPDDb = {
@@ -41,7 +41,9 @@ async function open(browser, width, role) {
       listContentItems: () => Promise.resolve([]), listMediaBuyerWorkerRuns: () => Promise.resolve(fx.runs), listMediaBuyerEscalations: () => Promise.resolve(fx.esc),
       adsLiveState: () => rec('adsLiveState', [], window.live),
       metaAdsSyncNow: () => { window.live = Object.assign({}, window.live, { last_sync_ok: new Date().toISOString() }); return rec('metaAdsSyncNow', [], { ok: true, rows: 120 }); },
-      closeOldMediaBuyerEscalations: (d, n) => { fx.esc = fx.esc.filter(e => Date.now() - new Date(e.created_at) < d * 864e5); return rec('closeOldMediaBuyerEscalations', [d, n], { closed: 2 }); }
+      closeOldMediaBuyerEscalations: (d, n) => { fx.esc = fx.esc.filter(e => Date.now() - new Date(e.created_at) < d * 864e5); return rec('closeOldMediaBuyerEscalations', [d, n], { closed: 2 }); },
+      closeMediaBuyerEscalations: (ids, n) => { fx.esc = fx.esc.filter(e => !ids.includes(e.id)); return rec('closeMediaBuyerEscalations', [ids.slice().sort(), n], { closed: ids.length }); },
+      closeOldMediaBuyerActions: (d, n) => { fx.actions = fx.actions.filter(a => !(a.status === 'proposed' && Date.now() - new Date(a.created_at) > d * 864e5)); return rec('closeOldMediaBuyerActions', [d, n], { closed: 1 }); }
     };
     window.SSMPDAuth = { currentAdmin: { id: 'A1', role } };
     window.SSMPDToast = { show: m => toasts.push(m) };
@@ -62,8 +64,8 @@ const calls = page => page.evaluate(() => calls.slice());
       const decides = role === 'general_manager', tag = role + '@' + width;
       const { page, errors } = await open(browser, width, role);
       // the cards open what they count
-      assert.match(await page.locator('.mbv-stat[data-mbx-go="pending"]').innerText(), /2/, 'pending = 1 plan + 1 recommendation');
-      assert.match(await page.locator('.mbv-stat[data-mbx-go="esc"]').innerText(), /1[\s\S]*\+2 قديمة/, 'recent 1, old 2');
+      assert.match(await page.locator('.mbv-stat[data-mbx-go="pending"]').innerText(), /2[\s\S]*\+1 توصية قديمة/, 'pending = 1 plan + 1 recent recommendation; 1 old aside');
+      assert.match(await page.locator('.mbv-stat[data-mbx-go="esc"]').innerText(), /2[\s\S]*\+2 قديمة/, 'recent 2, old 2');
       await page.locator('.mbv-stat[data-mbx-go="pending"]').click();
       assert.equal(await page.locator('[data-mbx-tab].on').getAttribute('data-mbx-tab'), 'plans'); assert.equal(await page.locator('[data-plan-filter="pending_approval"]').getAttribute('aria-selected'), 'true');
       await page.locator('.mbv-stat[data-mbx-go="esc"]').click();
@@ -71,26 +73,34 @@ const calls = page => page.evaluate(() => calls.slice());
       await page.locator('.mbv-stat[data-mbx-go="budget"]').click(); assert.equal(await page.locator('.mbv-side').count(), 1, 'budget card opens the summary'); await page.locator('[data-mbx-sheet-x]').click();
       // «المطلوب منك دلوقتي»
       const todo = await page.locator('.mbv-todo').innerText();
-      assert.match(todo, /1 خطة مستنية اعتمادك/); assert.match(todo, /1 توصية مستنية قرارك/); assert.match(todo, /1 حالة جديدة/); assert.match(todo, /2 حالة قديمة/);
-      await page.locator('.mbv-todo [data-mbx-go="recs"]').click(); assert.equal(await page.locator('[data-mbx-tab].on').getAttribute('data-mbx-tab'), 'recs');
-      // escalations: recent listed, old folded
+      assert.match(todo, /1 خطة مستنية اعتمادك/); assert.match(todo, /1 توصية مستنية قرارك/); assert.match(todo, /2 حالة جديدة/); assert.match(todo, /2 حالة قديمة/); assert.match(todo, /1 توصية قديمة/);
+      await page.locator('.mbv-todo [data-mbx-go="recs"]').first().click(); assert.equal(await page.locator('[data-mbx-tab].on').getAttribute('data-mbx-tab'), 'recs');
+      // escalations: grouped by reason (digits folded) — 3 similar ones + 1 other
       await page.locator('[data-mbx-tab="esc"]').click();
-      assert.equal(await page.locator('.mbv-rows > .mbv-esc').count() >= 1, true); assert.match(await page.locator('.mbx-main').innerText(), /جديدة/);
-      assert.equal(await page.locator('details.mbv-old').count(), 1); assert.match(await page.locator('details.mbv-old summary').innerText(), /حالات قديمة \(2\)/);
+      assert.equal(await page.locator('.mbv-grp').count(), 2, '2 reason groups'); assert.match(await page.locator('.mbx-main .mbv-old-bar').first().innerText(), /4 حالة في 2 سبب[\s\S]*2 منها أقدم/);
+      assert.equal(await page.locator('[data-mbx-closegrp]').count(), decides ? 2 : 0, 'close-group only for deciders ' + tag);
+      assert.equal(await page.locator('.mbv-grp .mbv-esc').count(), 0, 'rows hidden until «اعرض الحالات»');
+      await page.locator('[data-mbx-grp="0"]').click(); assert.equal(await page.locator('.mbv-grp .mbv-esc').count(), 3, 'group of 3 shows its 3');
       assert.equal(await page.locator('[data-mbx-closeold]').count(), decides ? 1 : 0, 'close-old only for deciders ' + tag);
       if (decides) {
-        await page.locator('details.mbv-old summary').click();
-        await page.locator('[data-mbx-closeold]').click(); await page.waitForSelector('.mbv-side');
-        assert.match(await page.locator('.mbv-side').innerText(), /هيتقفل 2 حالة[\s\S]*مفيش حاجة بتتمسح/);
-        await page.locator('.mbv-side [data-mbx-sheet-x]').first().click(); assert.equal(await page.locator('.mbv-side').count(), 0, '✕ closes the sheet');
-        await page.locator('details.mbv-old summary').click(); await page.locator('[data-mbx-closeold]').click();
-        await page.locator('[data-mbx-closeold-note]').fill('ab'); await page.locator('[data-mbx-closeold-go]').click();
-        assert.match(await page.locator('[data-mbx-closeold-msg]').innerText(), /اكتب ملاحظة/); assert.equal((await calls(page)).filter(c => c.startsWith('closeOld')).length, 0, 'note required');
-        await page.locator('[data-mbx-closeold-note]').fill('اتقفلت بقرار المالك'); await page.locator('[data-mbx-closeold-go]').click();
-        await page.waitForFunction(() => calls.some(c => c.startsWith('closeOld')));
-        assert.deepEqual((await calls(page)).filter(c => c.startsWith('closeOld')), ['closeOldMediaBuyerEscalations:[14,"اتقفلت بقرار المالك"]']);
-        await page.waitForSelector('.mbx-shell'); await page.waitForFunction(() => !document.querySelector('details.mbv-old'));
-        assert.match(await page.locator('.mbv-todo').innerText(), /1 حالة جديدة/);
+        // group close
+        await page.locator('[data-mbx-closegrp="0"]').click(); await page.waitForSelector('.mbv-side');
+        assert.match(await page.locator('.mbv-side').innerText(), /هيتقفل 3 حالة[\s\S]*مفيش حاجة بتتمسح/);
+        await page.locator('.mbv-side [data-mbx-sheet-x]').first().click(); assert.equal(await page.locator('.mbv-side').count(), 0, '✕ closes the group sheet');
+        await page.locator('[data-mbx-closegrp="0"]').click(); await page.locator('[data-mbx-closegrp-note]').fill('ab'); await page.locator('[data-mbx-closegrp-go]').click();
+        assert.match(await page.locator('[data-mbx-closegrp-msg]').innerText(), /اكتب ملاحظة/); assert.equal((await calls(page)).filter(c => c.startsWith('closeMediaBuyerEscalations')).length, 0, 'note required');
+        await page.locator('[data-mbx-closegrp-note]').fill('قفل مجموعة'); await page.locator('[data-mbx-closegrp-go]').click();
+        await page.waitForFunction(() => calls.some(c => c.startsWith('closeMediaBuyerEscalations')));
+        assert.deepEqual((await calls(page)).filter(c => c.startsWith('closeMediaBuyerEscalations')), ['closeMediaBuyerEscalations:[["e1","e2","e3"],"قفل مجموعة"]']);
+        await page.waitForSelector('.mbx-shell'); await page.waitForFunction(() => document.querySelectorAll('.mbv-grp').length === 1);
+        // the old-recommendations close
+        await page.locator('[data-mbx-tab="recs"]').click(); await page.locator('details.mbv-old summary').click();
+        await page.locator('[data-mbx-closeacts]').click(); await page.waitForSelector('.mbv-side');
+        await page.locator('[data-mbx-closeacts-go]').click(); await page.waitForFunction(() => calls.some(c => c.startsWith('closeOldMediaBuyerActions')));
+        assert.deepEqual((await calls(page)).filter(c => c.startsWith('closeOldMediaBuyerActions')), ['closeOldMediaBuyerActions:[30,"اتقفلت بقرار المالك — أقدم من 30 يوم"]']);
+        await page.waitForSelector('.mbx-shell'); await page.waitForFunction(() => !document.querySelector('[data-mbx-closeacts]'));
+      } else {
+        await page.locator('[data-mbx-tab="recs"]').click(); assert.equal(await page.locator('[data-mbx-closeacts]').count(), 0, 'no close-acts for page_manager');
       }
       // «آخر تحديث» + «تحديث الآن»
       assert.match(await page.locator('[data-adf-bar]').innerText(), /آخر سحب من Meta/); assert.equal(await page.locator('[data-adf-bar].stale').count(), 0, 'fresh');
@@ -104,7 +114,7 @@ const calls = page => page.evaluate(() => calls.slice());
       await page.waitForSelector('[data-adf-bar].stale'); assert.match(await page.locator('[data-adf-bar]').innerText(), /الأرقام قديمة/);
       // live monitoring
       await page.locator('[data-mbx-tab="live"]').click();
-      assert.equal(await page.locator('[data-mbx-ad]').count(), 1, 'only the ad that really spends'); assert.match(await page.locator('.mbx-main').innerText(), /إعلان شغّال/); assert.doesNotMatch(await page.locator('.mbx-main .mbv-rows').innerText(), /إعلان يوليو/);
+      assert.equal(await page.locator('[data-mbx-ad]').count(), 2, 'the ad that spends + the ad whose CAMPAIGN spends (ad id not matched)'); assert.match(await page.locator('.mbx-main').innerText(), /إعلان شغّال/); assert.doesNotMatch(await page.locator('.mbx-main .mbv-rows').innerText(), /إعلان يوليو/);
       await page.locator('[data-mbx-liveold="1"]').click();
       const old = await page.locator('.mbx-main .mbv-rows').innerText();
       assert.match(old, /إعلان يوليو[\s\S]*شغّال في Meta بس مفيش صرف من 1\d\d يوم/); assert.match(old, /إعلان موقوف/);
@@ -114,6 +124,10 @@ const calls = page => page.evaluate(() => calls.slice());
       assert(!errors.length, errors.join('\n'));
       await page.close();
     }
+    // safety: when NOT ONE ad of the screen matches the spend table (by ad id or campaign), nothing is classified — the old behaviour, never «everything is old»
+    { const { page } = await open(browser, 1440, 'general_manager');
+      const r = await page.evaluate(() => { SSMPDAdsFresh.calibrate([{ platform_ad_id: 'X1', platform_campaign_id: 'Y1' }, { platform_ad_id: 'X2' }]); const a = SSMPDAdsFresh.liveOf({ platform_ad_id: 'X1' }); SSMPDAdsFresh.calibrate([{ platform_ad_id: 'AD1' }]); return [a, SSMPDAdsFresh.liveOf({ platform_ad_id: 'AD2' }), SSMPDAdsFresh.liveOf({ platform_ad_id: 'ZZ' })]; });
+      assert.equal(r[0].known, false, 'no match at all → unknown'); assert.equal(r[1].live, false); assert.equal(r[2].known && r[2].live, false, 'unmatched ad when others match → not spending'); await page.close(); }
     // nothing waiting → the calm line
     const { page } = await open(browser, 1440, 'general_manager');
     await page.evaluate(() => { fx.plans = []; fx.actions = []; fx.esc = []; SSMPDRenderMediaBuyer.render(document.getElementById('view-container')); });

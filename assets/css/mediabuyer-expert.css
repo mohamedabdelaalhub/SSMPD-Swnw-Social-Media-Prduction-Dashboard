@@ -264,3 +264,7 @@
 .calm .mbv-seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .calm .mbv-pane-note{margin:8px 0;font-size:12px;color:var(--calm-ink-3)}
 .calm .mxc-pill.idle{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}
+.calm .mbv-grp{border-top:1px solid var(--calm-line-2);padding:14px 0}
+.calm .mbv-grp-h{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.calm .mbv-grp-h .mbv-b{flex:1 1 260px;min-width:0}
+.calm .mbv-grp .mbv-rows{margin-top:10px}
