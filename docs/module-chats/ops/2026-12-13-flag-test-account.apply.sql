@@ -1,4 +1,4 @@
--- APPLY (after 20261213950000 is applied, the owner created the login «تجربة اختبار» and the test patient was registered) — flags the
+-- APPLY (after 20261213980000 is applied, the owner created the login «تجربة اختبار» and the test patient was registered) — flags the
 -- test admin and the test patient «تجريبي» so the main reports skip them. Each must be found EXACTLY once by name, else nothing is done.
 -- Patient name looked for: «مريض تجربة اختبار» (live Sono reception workspace). Admin name: «تجربة اختبار».
 begin;
@@ -6,7 +6,7 @@ set local lock_timeout = '5s';
 do $$
 declare ws uuid; who uuid; adm uuid; pat uuid; n int;
 begin
-  if to_regprocedure('clinic_finance.is_test(text,text)') is null then raise exception 'طبّق 20261213950000 الأول'; end if;
+  if to_regprocedure('clinic_finance.is_test(text,text)') is null then raise exception 'طبّق 20261213980000 الأول'; end if;
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   select id into who from public.admins where active and role = 'super_admin' order by created_at limit 1;
   select count(*) into n from public.admins where btrim(name) = 'تجربة اختبار';
