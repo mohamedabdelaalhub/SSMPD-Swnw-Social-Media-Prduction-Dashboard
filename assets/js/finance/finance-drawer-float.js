@@ -25,13 +25,23 @@ function detail(x){if(x.kind==='spend')return (x.item_label||'')+' — '+(x.reas
    white tiles, the pending refill as one calm card with the only primary button, the movements in one card (period + table), setup in a card. */
 var ICON={wallet:'<path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4z"/><path d="M4 7V6a2 2 0 0 1 2-2h10M16 13h2"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',hand:'<path d="M4 14l4-4 3 3 5-5 4 4"/><path d="M4 19h16"/>',refill:'<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5"/>'};
 function ico(k,c){return '<span class="calm-halo'+(c?' '+c:'')+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+ICON[k]+'</svg></span>';}
+/* «رقم رئيسي + أرقام مساعدة» (owner 2026-12-13 «ابني الخمسة», mock-ups docs/ui-references/mockups/20261213-kpi-hero @d605099): one hero number
+   (the answer) + 4 supporting numbers that explain it (count behind it, split, rate). Swnw Calm; the supporting cells are centred (owner). */
+function hk(o){var tot=(o.bar||[]).reduce(function(s,p){return s+Math.max(0,Number(p[1])||0);},0);
+ var bar=tot>0?'<div class="hk-bar" role="img" aria-label="'+o.bar.map(function(p){return p[0]+' '+p[1];}).join('، ')+'">'+o.bar.map(function(p){var v=Math.max(0,Number(p[1])||0);return v?'<span style="width:'+(v*100/tot).toFixed(2)+'%;background:'+p[2]+'"></span>':'';}).join('')+'</div><div class="hk-key">'+o.bar.map(function(p){return '<span><i style="background:'+p[2]+'"></i>'+p[0]+' <bdi dir="ltr">'+Number(p[1]||0).toLocaleString('en-US')+'</bdi></span>';}).join('')+'</div>':'';
+ return '<div class="calm-hk'+(o.cls?' '+o.cls:'')+'"'+(o.attr||'')+' style="--hk:'+(o.c||'#0F369D')+'"><div class="hk-main'+(o.mainCls?' '+o.mainCls:'')+(o.zero?' zero':'')+'"><span class="hk-l"><i></i>'+o.label+'</span><div class="hk-n"><b dir="ltr">'+o.n+'</b>'+(o.u?' <em>'+o.u+'</em>':'')+'</div>'+
+  (o.chip?'<small class="hk-chip '+(o.chipc||'')+'">'+o.chip+'</small>':'')+bar+(o.foot?'<span class="hk-foot">'+o.foot+'</span>':'')+'</div><div class="hk-side">'+
+  (o.side||[]).map(function(s){return '<div class="hk-s'+(s.cls?' '+s.cls:'')+(s.c?' '+s.c:'')+(s.zero?' zero':'')+'"'+(s.attr||'')+'><span class="hk-sl">'+s.l+'</span><b dir="ltr">'+s.n+(s.u?' <em>'+s.u+'</em>':'')+'</b><small>'+(s.s||'')+'</small></div>';}).join('')+'</div></div>';}
 function amt(n){return '<b dir="ltr">'+money(n)+'</b><i>ج.م</i>';}
 function html(s){var fl=s.float||{},me=s.me,moves=s.moves||[],pend=moves.filter(function(x){return x.kind==='refill'&&x.status==='pending';})[0],lc=s.last_count,waiting=moves.filter(function(x){return x.kind==='spend'&&x.post_review==='pending';}).length;
- var h='<div class="dfl calm" data-dfl-ready><div class="dfl-tiles">'+
-  '<div class="dfl-tile">'+ico('wallet')+'<small>العهدة الثابتة</small><div class="dfl-num">'+amt(fl.target)+'</div><span>حد الصرف '+money(fl.max)+' ج.م</span></div>'+
-  '<div class="dfl-tile">'+ico('cash','green')+'<small>كاش في العهدة</small><div class="dfl-num">'+amt(s.balance)+'</div><span>'+(fl.holder_name?'مع '+esc(fl.holder_name):'لسه محدش استلمها')+'</span></div>'+
-  '<div class="dfl-tile'+(+s.spent>0?' is-warn':'')+'">'+ico('clock','orange')+'<small>مستني تعويض</small><div class="dfl-num">'+amt(s.spent)+'</div><span>'+waiting+' إيصال مستني مراجعة</span></div>'+
-  '<div class="dfl-tile">'+ico('hand','grey')+'<small>آخر تسليم</small><div class="dfl-num">'+(lc?amt(lc.amount):'<b>—</b>')+'</div><span>'+(lc?esc(status(lc)[0])+' · '+esc(dt(lc.created_at)):'لسه مفيش تسليم')+'</span></div></div>';
+ var spends=moves.filter(function(x){return x.kind==='spend';}),spentSum=spends.reduce(function(t,x){return t+(+x.amount||0);},0),rej=spends.filter(function(x){return x.post_review==='rejected';}).length,tg=+fl.target||0,pct=tg?Math.round((+s.balance||0)*100/tg):0;
+ var h='<div class="dfl calm" data-dfl-ready>'+hk({cls:'dfl-hk',c:'var(--c-positive,#00B0BD)',label:'كاش في العهدة دلوقتي',n:money(s.balance),u:'ج.م',zero:!(+s.balance),
+   chip:'<bdi dir="ltr">'+pct+'%</bdi> من العهدة الثابتة',chipc:pct>=50?'ok':'warn',bar:[['في الدرج',+s.balance||0,'var(--c-positive,#00B0BD)'],['مستني تعويض',+s.spent||0,'#F15A22']],
+   foot:(fl.holder_name?'مع '+esc(fl.holder_name):'لسه محدش استلمها')+' · العهدة الثابتة '+money(fl.target)+' ج.م',
+   side:[{l:'العهدة الثابتة',n:money(fl.target),u:'ج.م',s:'حد الصرف '+money(fl.max)+' ج.م',cls:'dfl-s'},
+    {l:'مستني تعويض',n:money(s.spent),u:'ج.م',s:waiting+' إيصال مستني مراجعة',c:+s.spent>0?'warn':'',zero:!(+s.spent),cls:'dfl-s'},
+    {l:'آخر تسليم',n:lc?money(lc.amount):'—',u:lc?'ج.م':'',s:lc?esc(status(lc)[0])+' · '+esc(dt(lc.created_at)):'لسه مفيش تسليم',zero:!lc,cls:'dfl-s'},
+    {l:'اتصرف من العهدة في الفترة',n:money(spentSum),u:'ج.م',s:spends.length+' إيصال'+(rej?' ('+rej+' مرفوض)':''),zero:!spentSum,cls:'dfl-s'}]});
  if(pend){var mine=pend.created_by===me;h+='<div class="dfl-pend" data-dfl-pending>'+ico('refill','orange')+'<div class="dfl-pend-t"><b>طلب تعويض '+money(pend.amount)+' ج.م</b><small>'+esc(detail(pend))+' · '+esc(pend.created_name||'')+' · '+esc(dt(pend.created_at))+'</small></div>'+
   (s.can_approve&&!mine?'<div class="dfl-pend-b"><button type="button" class="calm-btn primary" data-dfl-approve="'+esc(pend.id)+'">اعتماد التعويض</button><button type="button" class="calm-btn danger" data-dfl-reject="'+esc(pend.id)+'">رفض</button></div>':'<span class="dfl-muted">'+(mine?'طلبك — بيعتمده شخص تاني':'مستني المدير المالي أو المحاسب')+'</span>')+'</div>';}
  else if(+s.spent>0)h+='<div class="dfl-actions"><button type="button" class="calm-btn primary" data-dfl-refill>طلب تعويض '+money(s.spent)+' ج.م</button></div>';
