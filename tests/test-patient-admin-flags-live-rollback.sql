@@ -13,7 +13,8 @@ create function pg_temp.tf_as(u uuid) returns void language plpgsql as $f$ begin
   perform set_config('request.jwt.claim.sub', u::text, true); end $f$;
 create function pg_temp.tf_run(what text) returns jsonb language plpgsql as $f$
 declare r jsonb; d date := (now() at time zone 'Africa/Cairo')::date; begin
-  perform set_config('role', 'authenticated', true);
+  -- report_orders is internal (revoked from authenticated; the reports call it as the owner) → run it as postgres, like they do
+  if what <> 'orders' then perform set_config('role', 'authenticated', true); end if;
   if what = 'flash' then r := public.report_daily_flash(d, null);
   elsif what = 'staff' then r := public.report_staff_productivity(d - 6, d, null);
   else r := to_jsonb((select count(*) from public.report_orders(d - 29, d, null))); end if;
@@ -97,13 +98,13 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 
 do $post$
-declare su uuid; ws uuid; ra uuid; prov uuid; svc uuid; pt uuid; ap uuid; vi uuid; f1 jsonb; f2 jsonb; err text;
+declare su uuid; ws uuid; ra uuid; prov uuid; svc uuid; pt uuid; ap uuid; vi uuid; f1 jsonb; f2 jsonb; o1 jsonb; o2 jsonb; err text;
 begin
   select v::uuid into su from tf_ctx where k = 'su';
   perform pg_temp.tf_as(su);
-  insert into tf_res(chk, ok, detail) values ('01 nothing flagged: daily flash identical', pg_temp.tf_run('flash')::text = (select v from tf_ctx where k = 'flash0'), 'flash');
-  insert into tf_res(chk, ok, detail) values ('02 nothing flagged: staff productivity identical', pg_temp.tf_run('staff')::text = (select v from tf_ctx where k = 'staff0'), 'staff');
-  insert into tf_res(chk, ok, detail) values ('03 nothing flagged: report_orders count identical', pg_temp.tf_run('orders')::text = (select v from tf_ctx where k = 'orders0'), (select v from tf_ctx where k = 'orders0'));
+  insert into tf_res(chk, ok, detail) values ('01 nothing flagged: daily flash identical', (pg_temp.tf_run('flash')::text = (select v from tf_ctx where k = 'flash0') and (select v from tf_ctx where k = 'flash0') not like '%"error"%'), 'flash');
+  insert into tf_res(chk, ok, detail) values ('02 nothing flagged: staff productivity identical', (pg_temp.tf_run('staff')::text = (select v from tf_ctx where k = 'staff0') and (select v from tf_ctx where k = 'staff0') not like '%"error"%'), 'staff');
+  insert into tf_res(chk, ok, detail) values ('03 nothing flagged: report_orders count identical', (pg_temp.tf_run('orders')::text = (select v from tf_ctx where k = 'orders0') and (select v from tf_ctx where k = 'orders0') not like '%"error"%'), (select v from tf_ctx where k = 'orders0'));
   -- throwaway fixture
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', no privileged extra role (only used as the fixture's creator)
@@ -123,9 +124,11 @@ begin
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 200); end;
   insert into tf_res(chk, ok, detail) values ('04 throwaway patient / visit / order', err is null and pt is not null, coalesce(err, 'ok'));
   if pt is null then return; end if;
-  f1 := pg_temp.tf_run('flash');
+  f1 := pg_temp.tf_run('flash'); o1 := pg_temp.tf_run('orders');
   insert into clinic_finance.test_flags(record_type, record_key, label, reason, flagged_by) values ('patient', pt::text, 'مريض تجربة — يتلغي', 'تجربة استبعاد من التقارير', (select id from public.admins where user_id = su));
-  f2 := pg_temp.tf_run('flash');
+  f2 := pg_temp.tf_run('flash'); o2 := pg_temp.tf_run('orders');
+  insert into tf_res(chk, ok, detail) values ('05b flagged: report_orders −1 order (it really ran)',
+    jsonb_typeof(o1) = 'number' and jsonb_typeof(o2) = 'number' and o1::text::int - o2::text::int = 1, concat_ws(' / ', o1::text, o2::text));
   insert into tf_res(chk, ok, detail) values ('05 flagged: revenue −123.45, visits −1, appointments −1',
     (f1->>'revenue')::numeric - (f2->>'revenue')::numeric = 123.45 and (f1->>'visits')::int - (f2->>'visits')::int = 1 and (f1->>'appointments')::int - (f2->>'appointments')::int = 1,
     concat_ws(' / ', f1->>'revenue', f2->>'revenue', f1->>'visits', f2->>'visits', f1->>'appointments', f2->>'appointments'));
@@ -136,6 +139,6 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $post$;
 
-insert into tf_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 8, count(*) filter (where ok) || '/' || count(*) from tf_res;
+insert into tf_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 9, count(*) filter (where ok) || '/' || count(*) from tf_res;
 select n, chk, ok, detail from tf_res order by n;
 rollback;
