@@ -35,7 +35,7 @@
   function objLabel(v) { return v ? (OBJECTIVES[String(v).toUpperCase()] || v) : "—"; }
   var STATUSES = { ACTIVE: "شغال", PAUSED: "متوقف", ARCHIVED: "مؤرشف", DELETED: "ممسوح", CAMPAIGN_PAUSED: "الحملة متوقفة", ADSET_PAUSED: "المجموعة متوقفة", IN_PROCESS: "بيتراجع", WITH_ISSUES: "فيه مشكلة" };
   function stLabel(v) { return v ? (STATUSES[String(v).toUpperCase()] || v) : "—"; }
-  // owner 2026-12-13: «شغال» only when Meta says ACTIVE **and** the ad really spent in the last days (ads_live_state, ads-fresh.js)
+  // owner 2026-12-13: «شغال» only when Meta says ACTIVE **and** the ad really spent in the last days (ads_live_state, content-ads-fresh.js)
   function statusChip(st, row) {
     var F = window.SSMPDAdsFresh, f = F && row ? F.liveOf(row) : { known: false, live: true };
     if (/^ACTIVE$/i.test(st || "") && f.known && !f.live) return '<span class="mxc-pill st idle">شغّال في Meta بس ' + escapeHtml(F.idleLabel(f)) + "</span>";

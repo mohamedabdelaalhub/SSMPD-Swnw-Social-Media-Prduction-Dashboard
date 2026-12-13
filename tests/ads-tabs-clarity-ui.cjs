@@ -1,5 +1,5 @@
 // ci:fast
-// «توضيح تابي الإعلانات» (owner 2026-12-13): «وكيل الإعلانات» real screen + ads-fresh.js, mocked SSMPDDb, as general_manager (can decide) and page_manager (cannot), 1440 + 390.
+// «توضيح تابي الإعلانات» (owner 2026-12-13): «وكيل الإعلانات» real screen + content-ads-fresh.js, mocked SSMPDDb, as general_manager (can decide) and page_manager (cannot), 1440 + 390.
 //  • the big number cards OPEN what they count (بانتظار اعتمادك → الخطط المستنية؛ حالات تحتاج مراجعة → تاب الحالات؛ ميزانية → الملخص)
 //  • «المطلوب منك دلوقتي»: a row per decision with the button that opens it; nothing → «مفيش حاجة مستنية قرارك»
 //  • escalations: recent ones listed, older than 14 days folded; «قفل الحالات القديمة» (deciders only) → sheet with ✕ / رجوع, note required, calls closeOldMediaBuyerEscalations(14, note)
@@ -50,7 +50,7 @@ async function open(browser, width, role) {
     window.SSMPDToast = { show: m => toasts.push(m) };
     window.SSMPDBackNav = { back: () => true };
   }, role);
-  await page.addScriptTag({ path: 'assets/js/content/ads-fresh.js' });
+  await page.addScriptTag({ path: 'assets/js/content/content-ads-fresh.js' });
   await page.addScriptTag({ path: 'assets/js/content/render-mediabuyer.js' });
   await page.evaluate(() => SSMPDRenderMediaBuyer.render(document.getElementById('view-container')));
   await page.waitForSelector('.mbx-shell');
