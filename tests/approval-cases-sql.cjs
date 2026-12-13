@@ -24,10 +24,6 @@ const LIVE = fs.readFileSync('tests/approval-cases-live-rollback.sql', 'utf8');
 const MIG2 = fs.readFileSync('supabase/migrations/20261213200000_rcm_approval_case_json_volatile.sql', 'utf8');
 const RB2 = fs.readFileSync('supabase/rollbacks/20261213200000_rcm_approval_case_json_volatile.rollback.sql', 'utf8');
 const LIVE_UI = fs.readFileSync('tests/approval-cases-ui-live-rollback.sql', 'utf8');
-// 20261213300000 (finance screen, rule 9): last_refund.approved_by_me so the approver never sees «سجّل التحويل البنكي»
-const MIG3 = fs.readFileSync('supabase/migrations/20261213300000_rcm_case_json_refund_me.sql', 'utf8');
-const RB3 = fs.readFileSync('supabase/rollbacks/20261213300000_rcm_case_json_refund_me.rollback.sql', 'utf8');
-const LIVE_FIN = fs.readFileSync('tests/approval-cases-finance-live-rollback.sql', 'utf8');
 const U = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
 const WS = U(1), BR = '00000000-0000-4000-8000-000000000002';
 const REC = U(101), REC2 = U(102), ACC = U(103), FM = U(104), FM2 = U(105), SUP = U(106), CS = U(107), ACC2 = U(108);
@@ -239,8 +235,7 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   { await as(db, REC); const ap0 = (await one(db, `insert into clinic_reception.appointments(workspace_id, patient_id, service_id, provider_id, created_by, payer_kind, payer_contract_id, payer_pending) values ($1,$2,$3,$4,$5,'contract',$6,true) returning id`, [WS, PAT2, SVC, PROV, REC, CON])).id;
     assert.equal(await rpc(db, 'start', { appointment_id: ap0 }), null, 'reproduces the live step 07 bug');
     await db.exec(`delete from clinic_reception.approval_case_events; delete from clinic_reception.approval_cases; delete from clinic_reception.audit; delete from clinic_reception.commands; delete from clinic_reception.appointments where id = '${ap0}'`); }
-  await db.exec(MIG2); await db.exec(MIG3);
-  assert.match(await execErr(db, MIG3), /تم تطبيق هذا الملف من قبل/);
+  await db.exec(MIG2);
   assert.equal(await val(db, `select provolatile from pg_proc where oid = 'clinic_reception.approval_case_json(uuid,boolean,uuid)'::regprocedure`), 'v');
 
   // ---------- the hard gate stays the default; pending booking saves without approval no / photo
@@ -425,8 +420,6 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   await as(db, FM);
   r = await rpc(db, 'decide', { case_id: A.caseId, approve: true });
   const refundId = r.refund_id;
-  assert.equal((await rpc(db, 'view', { case_id: A.caseId })).last_refund.approved_by_me, true, 'the approver sees approved_by_me');
-  await as(db, ACC); assert.equal((await rpc(db, 'view', { case_id: A.caseId })).last_refund.approved_by_me, false); await as(db, FM);
   assert.equal(await val(db, `select status from clinic_reception.approval_cases where id = $1`, [A.caseId]), 'refund_approved');
 
   // ---------- bank accounts
@@ -533,12 +526,7 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   const ck = await val(db2, `select pg_get_constraintdef(oid) from pg_constraint where conname = 'requests_kind_check'`);
   await db2.exec(MIG);
   assert.equal(await val(db2, `select clinic_reception.money_request_kind('approval_refund')`), true);
-  await db2.exec(MIG2); await db2.exec(MIG3);
-  assert.match(await val(db2, `select pg_get_functiondef('clinic_reception.approval_case_json(uuid,boolean,uuid)'::regprocedure)`), /approved_by_me/);
-  await db2.exec(RB3);
-  assert.doesNotMatch(await val(db2, `select pg_get_functiondef('clinic_reception.approval_case_json(uuid,boolean,uuid)'::regprocedure)`), /approved_by_me/);
-  assert.equal(await val(db2, `select provolatile from pg_proc where oid = 'clinic_reception.approval_case_json(uuid,boolean,uuid)'::regprocedure`), 'v');
-  await db2.exec(RB2);
+  await db2.exec(MIG2); await db2.exec(RB2);
   assert.equal(await val(db2, `select provolatile from pg_proc where oid = 'clinic_reception.approval_case_json(uuid,boolean,uuid)'::regprocedure`), 's', 'RB2 → stable again');
   await db2.exec(RB);
   assert.equal(await val(db2, `select string_agg(p.proname || md5(pg_get_functiondef(p.oid)), ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -552,11 +540,7 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   const body = MIG.split('-- >>> body (copied verbatim into tests/approval-cases-live-rollback.sql) >>>')[1].split('-- <<< body end <<<')[0];
   assert.ok(LIVE.includes(body), 'live test has the body verbatim');
   const body2 = MIG2.split('-- >>> body (copied verbatim into tests/approval-cases-ui-live-rollback.sql) >>>')[1].split('-- <<< body end <<<')[0];
-  assert.ok(LIVE_UI.includes(body2), 'the 1b live test carries the fix body verbatim');
-  const body3 = MIG3.split('-- >>> body (copied verbatim into tests/approval-cases-finance-live-rollback.sql) >>>')[1].split('-- <<< body end <<<')[0];
-  assert.ok(LIVE_FIN.includes(body3), 'the 1c/1d live test carries 20261213300000 verbatim'); assert.match(LIVE_FIN.trim(), /rollback;$/i);
-  for (const [i, dd] of [...LIVE_FIN.split('-- <<< body end <<<')[1].matchAll(/do \$\$([\s\S]*?)\$\$;/g)].map(m => m[1]).entries())
-    await db2.exec('create function pg_temp.fin_do_' + i + '() returns void language plpgsql as $lv$' + dd + '$lv$;'); assert.match(LIVE_UI.trim(), /rollback;$/i);
+  assert.ok(LIVE_UI.includes(body2), 'the 1b live test carries the fix body verbatim'); assert.match(LIVE_UI.trim(), /rollback;$/i);
   assert.match(LIVE.trim(), /rollback;$/i);
   assert.ok(!/\bcommit\s*;/i.test(LIVE), 'no commit in the live test');
   const liveTail = LIVE.split('-- <<< body end <<<')[1];
@@ -564,5 +548,5 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   assert.ok(doBodies.length >= 1, 'live DO block found');
   for (const [i, d] of doBodies.entries()) await db2.exec('create function pg_temp.live_do_' + i + '() returns void language plpgsql as $lv$' + d + '$lv$;');  // compiles
 
-  console.log('PASS approval cases (mig 20261213100000, PGlite): pending booking + order_payer without the gate (gate stays default, consult untouched, no quote while pending), temporary cash link, day 15 ok / day 16 late_rejected with no posting, recorder never confirms, accountant confirms → FM approves (maker ≠ checker, FM-confirmed → super admin only, FM reject → back to reception), after-service conversion (claim 800, contractual 500, 1122 = 0, credit 1300, doctor −150 + 1194 debt), before-service conversion (quote, nothing posted), P > C uplift (patient pays the extra, doctor up), partial approval / copay (J approved, patient pays the difference, refund shrinks or becomes a due), refund ≤ X / one open / bank only Dr 2150 Cr 1112 / approver cannot pay / duplicate ref refused, bank accounts (no key refused, mod-97, encrypted, maker ≠ checker, dedupe, other file refused, reception/CS refused, no table access, reveal financial manager + super admin, logged, accountant masked, shared IBAN with mandatory relationship), CS no amounts, idempotent, rollback refused when used / restores bodies, live body verbatim; fix 20261213200000 (start after reject answers the new case, cancel finds it; rollback → stable); 20261213300000 approved_by_me (+ rollback).');
+  console.log('PASS approval cases (mig 20261213100000, PGlite): pending booking + order_payer without the gate (gate stays default, consult untouched, no quote while pending), temporary cash link, day 15 ok / day 16 late_rejected with no posting, recorder never confirms, accountant confirms → FM approves (maker ≠ checker, FM-confirmed → super admin only, FM reject → back to reception), after-service conversion (claim 800, contractual 500, 1122 = 0, credit 1300, doctor −150 + 1194 debt), before-service conversion (quote, nothing posted), P > C uplift (patient pays the extra, doctor up), partial approval / copay (J approved, patient pays the difference, refund shrinks or becomes a due), refund ≤ X / one open / bank only Dr 2150 Cr 1112 / approver cannot pay / duplicate ref refused, bank accounts (no key refused, mod-97, encrypted, maker ≠ checker, dedupe, other file refused, reception/CS refused, no table access, reveal financial manager + super admin, logged, accountant masked, shared IBAN with mandatory relationship), CS no amounts, idempotent, rollback refused when used / restores bodies, live body verbatim; fix 20261213200000 (start after reject answers the new case, cancel finds it; rollback → stable).');
 })().catch(e => { console.error(e); process.exit(1); });

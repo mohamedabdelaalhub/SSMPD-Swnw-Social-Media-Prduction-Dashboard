@@ -1,6 +1,0 @@
-{
-  "match": "EG..|IBAN",
-  "title": "IBAN",
-  "text": "رقم الحساب الدولي (للمصري 29 حرف ورقم يبدأ بـ EG). بيتفحص تلقائي (checksum) وبيتشفّر.",
-  "article": "accounting-rcm-approval-cases"
-}
