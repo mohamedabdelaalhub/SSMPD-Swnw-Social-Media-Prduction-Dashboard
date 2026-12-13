@@ -71,9 +71,40 @@ return html+lowerSections(d,h);}
 /* balances / invoice fees / settlements (period lists) — under «عقود الأطباء والموظفين» in the old look, under «حساب الأطباء» in the new one */
 function lowerSections(d,h){var b=h.btn,e=h.esc,m=h.money,t=h.table;var html='';
 var stmEmpty=!(d.can_review&&(d.doctor_balances||[]).length)&&!(d.doctor_allocations||[]).length&&!(d.doctor_payouts||[]).length;if(stmEmpty)return html+'<p class="dc-stm-empty">رصيد الدكتور والفواتير والتسويات — مفيش حركات في الفترة دي</p>';
-if(d.can_review)html+='<h4>رصيد الطبيب بعد التسويات</h4>'+t(['الطبيب','الكود','المستحق / مديونية عليه بالسالب'],(d.doctor_balances||[]).map(function(r){return [e(r.doctor_name),e(r.doctor_key),m(r.balance)];}));
+if(d.can_review)html+='<h4>رصيد الطبيب بعد التسويات</h4>'+balancesHtml(d.doctor_balances||[],e,m);
 html+='<h4>استحقاق الفواتير</h4>'+t(['الفاتورة','الطبيب','النسبة','أساس الاستحقاق','الوعاء الأصلي','الخصم الأصلي','المستحق الحالي'],(function(){var all=(d.doctor_allocations||[]).map(function(a){return [e(a.invoice_reference),e(a.doctor_name),a.terms.multi_rate?'متعدد ('+a.terms.line_count+' خدمات)':feeText(a.terms,m),basis[a.terms.basis],m(a.original_base),m(a.original_deduction),m(a.earned)];}),ui=window.SSMPDDoctorContractsUI;if(ui&&ui.setAlloc)ui.setAlloc(all);/* thousands of rows are rendered one page at a time by doctor-contracts-ui.js; every row stays reachable */return ui&&ui.setAlloc&&all.length>50?all.slice(0,50):all;})());
 return html+'<h4>تسويات الأتعاب</h4>'+t(['كود الطبيب','الإجمالي','الضريبة المستقطعة','صافي الصرف','المرجع','الحالة','الإجراء'],(d.doctor_payouts||[]).map(function(p){return [e(p.doctor_key),m(p.gross),m(p.withheld),m(Number(p.gross)-Number(p.withheld)),e(p.reference),status[p.status],d.can_review&&p.created_by!==d.me&&p.status==='pending'?b('doctor-payout-review',p.id,'مراجعة التسوية'):p.status==='approved'&&window.SSMPDDb&&typeof window.SSMPDDb.financePayoutReceipt==='function'?b('doctor-payout-receipt',p.id,'🖨 إيصال الصرف'):'—'];}));}
+/* «رصيد الطبيب بعد التسويات» (owner 2026-12-13 «الجدول طويل جداً»): same rows, same numbers — Swnw Calm (docs/SWNW-CALM-STYLE.md).
+   Three totals, search by name or code, chips (ليهم رصيد / ليهم مستحق / عليهم مديونية / صفر / الكل), debts first then dues (largest first),
+   compact rows (two columns on the computer), the first 12 then «عرض الكل». Zero balances are one chip away, never dropped. */
+var DBAL_PAGE=12;
+function balancesHtml(list,e,m){if(!list.length)return '<p class="fc-empty">مفيش أرصدة في الفترة دي.</p>';
+ var n=function(r){return Number(r.balance)||0;},neg=list.filter(function(r){return n(r)<-0.005;}).sort(function(a,b){return n(a)-n(b);}),pos=list.filter(function(r){return n(r)>0.005;}).sort(function(a,b){return n(b)-n(a);}),zero=list.filter(function(r){return Math.abs(n(r))<=0.005;});
+ var sum=function(a){return a.reduce(function(s,r){return s+n(r);},0);},cnt=function(k){return k===1?'دكتور واحد':k===2?'دكتورين':k+' أطباء';};
+ var row=function(r,k){return '<div class="dbal-row is-'+k+'" data-dbal-row data-k="'+k+'" data-q="'+e((r.doctor_name||'')+' '+(r.doctor_key||''))+'"><span class="dbal-name"><b>'+e(r.doctor_name||'—')+'</b><small dir="ltr">'+e(r.doctor_key||'')+'</small></span><span class="dbal-amt" dir="ltr">'+m(r.balance)+'</span></div>';};
+ var grp=function(k,t,a){return a.length?'<p class="dbal-grp is-'+k+'" data-dbal-grp="'+k+'">'+t+' <span>('+a.length+')</span></p>'+a.map(function(r){return row(r,k);}).join(''):'';};
+ var chip=function(f,t,c,on){return '<button type="button" class="dbal-chip" data-dbal-f="'+f+'" aria-pressed="'+(on?'true':'false')+'">'+t+' <span>'+c+'</span></button>';};
+ return '<div class="calm dbal" data-dbal data-f="nonzero">'+
+  '<div class="dbal-sum"><div class="dbal-k is-pos"><small>مستحق للأطباء</small><b dir="ltr">'+m(sum(pos))+'</b><span>'+cnt(pos.length)+'</span></div>'+
+  '<div class="dbal-k is-neg"><small>مديونية على أطباء</small><b dir="ltr">'+m(sum(neg))+'</b><span>'+cnt(neg.length)+' — بتتخصم من أتعابهم الجاية</span></div>'+
+  '<div class="dbal-k is-zero"><small>رصيدهم صفر</small><b dir="ltr">'+zero.length+'</b><span>تحت «صفر»</span></div></div>'+
+  '<div class="dbal-tools"><label class="calm-search dbal-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" data-dbal-q placeholder="ابحث باسم الدكتور أو الكود" aria-label="ابحث في أرصدة الأطباء"></label>'+
+  '<div class="dbal-chips" role="group" aria-label="فلترة الأرصدة">'+chip('nonzero','ليهم رصيد',pos.length+neg.length,true)+chip('pos','ليهم مستحق',pos.length)+chip('neg','عليهم مديونية',neg.length)+chip('zero','صفر',zero.length)+chip('all','الكل',list.length)+'</div></div>'+
+  '<div class="dbal-list" data-dbal-list>'+grp('neg','عليهم مديونية',neg)+grp('pos','ليهم مستحق',pos)+grp('zero','رصيدهم صفر',zero)+'</div>'+
+  '<p class="dbal-none" data-dbal-none hidden>مفيش دكتور بالاسم أو الكود ده.</p>'+
+  '<button type="button" class="calm-btn outline dbal-more" data-dbal-more hidden></button></div>';}
+function dbalNorm(v){return String(v||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).trim();}
+function dbalApply(box,all){var f=box.getAttribute('data-f')||'nonzero',q=dbalNorm((box.querySelector('[data-dbal-q]')||{}).value),shown=0,match=0;
+ box.querySelectorAll('[data-dbal-row]').forEach(function(r){var k=r.getAttribute('data-k'),ok=(f==='all'||f===k||(f==='nonzero'&&k!=='zero'))&&(!q||dbalNorm(r.getAttribute('data-q')).indexOf(q)>=0);if(ok)match++;var vis=ok&&(all||q||shown<DBAL_PAGE);if(vis)shown++;r.hidden=!vis;});
+ box.querySelectorAll('[data-dbal-grp]').forEach(function(g){var k=g.getAttribute('data-dbal-grp');g.hidden=!box.querySelector('[data-dbal-row][data-k="'+k+'"]:not([hidden])');});
+ var more=box.querySelector('[data-dbal-more]');if(more){more.hidden=match<=shown;more.textContent='عرض الكل ('+match+')';}
+ var none=box.querySelector('[data-dbal-none]');if(none)none.hidden=match>0;
+ box.querySelectorAll('[data-dbal-f]').forEach(function(c){c.setAttribute('aria-pressed',c.getAttribute('data-dbal-f')===f?'true':'false');});}
+if(!window.__dbalWired){window.__dbalWired=true;var dbalInit=function(){document.querySelectorAll('[data-dbal]:not([data-dbal-on])').forEach(function(b){b.setAttribute('data-dbal-on','');dbalApply(b,false);});};
+ new MutationObserver(dbalInit).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-dbal-f],[data-dbal-more]');if(!t)return;var box=t.closest('[data-dbal]');if(!box)return;
+  if(t.hasAttribute('data-dbal-more'))return dbalApply(box,true);box.setAttribute('data-f',t.getAttribute('data-dbal-f'));dbalApply(box,false);});
+ document.addEventListener('input',function(ev){var t=ev.target;if(!t.matches||!t.matches('[data-dbal-q]'))return;dbalApply(t.closest('[data-dbal]'),false);});}
 var stLabel={paid:'اتحصّل بالكامل — مستحق للصرف',insurance:'بانتظار التأمين',credit:'آجل — بانتظار السداد',void:'ملغاة'};
 /* finance chat 2026-11-26: on live a doctor's fee is posted from the reception journal when the order is executed, so the statement RPCs are empty —
    clinic_finance_doctor_dues (read-only, reviewers) carries the reception invoices («RX-…»). Prefer it; map dues_status onto the statement view. */

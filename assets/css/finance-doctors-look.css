@@ -217,3 +217,33 @@
 .dc-retro tr[data-retro-paid] td{background:#FFF4EE}
 .dc-retro-cases{display:grid;gap:6px;border:1px solid #E9ECF1;border-radius:10px;padding:8px 10px;margin:6px 0}.dc-retro-cases[hidden],.dc-retro-cases label[hidden]{display:none}
 .dc-retro-cases label{display:flex;gap:6px;align-items:flex-start;font-size:13px;overflow-wrap:anywhere}
+/* «رصيد الطبيب بعد التسويات» — Swnw Calm (owner 2026-12-13 «الجدول طويل جداً»): totals, search, chips, compact rows, «عرض الكل». */
+.dbal{display:grid;gap:12px;margin:0 0 16px}
+.dbal [hidden]{display:none!important}
+.dbal-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dbal-k{background:var(--calm-surface,#fff);border-radius:20px;box-shadow:var(--calm-shadow);padding:14px 16px;display:grid;gap:2px}
+.dbal-k small,.dbal-k span{font-size:12px;color:var(--calm-ink-3,#8A919C)}
+.dbal-k b{font-size:20px;line-height:1.3;color:var(--calm-ink,#16212E)}
+.dbal-k.is-pos b{color:var(--c-positive)}.dbal-k.is-neg b{color:var(--calm-red,#D0402A)}.dbal-k.is-zero b{color:var(--calm-ink-3,#8A919C)}
+.dbal-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.calm .dbal-search{flex:1 1 260px;min-width:0;background:#fff;box-shadow:var(--calm-shadow)}
+.dbal-search svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.dbal-search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:14px;color:var(--calm-ink,#16212E);outline:0;height:40px}
+.dbal-chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center}
+.dbal-chip{height:36px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:var(--calm-ink-2,#4A5261);font:inherit;font-size:13px;font-weight:700;box-shadow:var(--calm-shadow);cursor:pointer;white-space:nowrap}
+.dbal-chip span{font-weight:400;opacity:.75}
+.dbal-chip[aria-pressed="true"]{background:var(--calm-ink,#16212E);color:#fff}
+.dbal-list{background:var(--calm-surface,#fff);border-radius:20px;box-shadow:var(--calm-shadow);padding:8px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.dbal-grp{grid-column:1/-1;margin:8px 0 0;padding:6px 0;font-size:13px;font-weight:700;color:var(--calm-ink-2,#4A5261);border-bottom:1px solid var(--calm-line,#E9ECF1)}
+.dbal-grp span{font-weight:400;color:var(--calm-ink-3,#8A919C)}
+.dbal-grp.is-neg{color:var(--calm-red,#D0402A)}
+.dbal-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--calm-line-2,#F1F3F6)}
+.dbal-name{display:grid;min-width:0}.dbal-name b{font-size:14px;font-weight:700;color:var(--calm-ink,#16212E)}
+.dbal-name small{font-size:12px;color:var(--calm-ink-3,#8A919C);text-align:right}
+.dbal-amt{font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dbal-row.is-pos .dbal-amt{color:var(--c-positive)}.dbal-row.is-neg .dbal-amt{color:var(--calm-red,#D0402A)}.dbal-row.is-zero .dbal-amt{color:var(--calm-ink-3,#8A919C)}
+.dbal-none{margin:0;padding:24px;text-align:center;color:var(--calm-ink-3,#8A919C);background:#fff;border-radius:20px}
+.calm .dbal-more{justify-self:stretch;height:44px}
+@media (max-width:760px){.dbal-sum{grid-template-columns:1fr 1fr}.dbal-sum .dbal-k.is-zero{grid-column:1/-1}.dbal-list{grid-template-columns:1fr;padding:4px 12px}.dbal-chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}.dbal-tools{display:grid;grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.dbal *{transition:none!important}}
+@media (max-width:760px){.dbal-sum .dbal-k.is-zero{display:flex;align-items:baseline;gap:8px;padding:10px 16px}.dbal-sum .dbal-k.is-zero b{font-size:16px}.dbal-sum .dbal-k.is-zero span{margin-inline-start:auto}}
