@@ -439,3 +439,5 @@
 .rx-tl-menu-list{max-width:calc(100vw - 28px)}
 @media (max-width:360px){.rx-tl-chips{flex-wrap:wrap}.rx-tl-chips .rx-tl-stat{flex:1 1 calc(50% - 6px)}.rx-tl-tools .rx-tl-search{flex-basis:100%;min-width:0}}
 @media (max-width:520px){.rx-tl-card{margin-inline-start:-96px;position:relative;z-index:2}body.fd-has-dock .rx-tl-card footer{padding-inline-end:50px}}
+
+.rx-src-ad{border:1px dashed #F2C6B3;background:#FEF7F3;border-radius:12px;padding:10px;display:grid;gap:8px}.rx-src-ad label{display:grid;gap:4px;font-weight:700;font-size:13px}.rx-src-ad input[name=ad_code]{height:40px;border-radius:12px;border:1px solid #E9ECF1;padding:0 12px;text-align:left}.rx-src-ad .rx-check{display:flex;align-items:center;gap:8px;font-weight:400}.rx-src-ad .rx-check small{color:#5B6676}.rx-src-b.is-ad{background:#FEF1EB;color:#B8410F}.rx-src-b.is-ad.is-on{outline:2px solid #F15A22}

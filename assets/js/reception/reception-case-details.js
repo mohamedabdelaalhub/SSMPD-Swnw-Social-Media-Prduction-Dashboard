@@ -9,7 +9,7 @@
    case, then the 14 days before it if not found) and clinic_reception_appointment_details. No write, no new server function. */
 (function (w, d) {
   'use strict';
-  var SOURCE = { unknown: 'غير معروف', whatsapp: 'واتساب', facebook: 'فيسبوك', instagram: 'إنستجرام', phone: 'تليفون', walk_in: 'حضور مباشر',
+  var SOURCE = { unknown: 'غير معروف', whatsapp: 'واتساب', facebook: 'فيسبوك', ad: 'إعلان', instagram: 'إنستجرام', phone: 'تليفون', walk_in: 'حضور مباشر',
     website: 'الموقع', referral: 'ترشيح', doctor_referral: 'تحويل من دكتور', own_patient: 'مريض الدكتور نفسه', club: 'نادي', syndicate: 'نقابة' };
   var REF = { referral: 1, doctor_referral: 1 };
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
