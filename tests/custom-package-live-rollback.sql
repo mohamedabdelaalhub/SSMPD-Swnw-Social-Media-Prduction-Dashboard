@@ -234,9 +234,38 @@ begin
     insert into cp_res(chk, ok, detail) values ('08 sold to its patient → template closed (one sale)', not (select active from clinic_reception.package_templates where id = tid), 'closed');
   exception when others then insert into cp_res(chk, ok, detail) values ('08 sold to its patient → template closed (one sale)', false, left(sqlerrm, 160)); end;
   insert into cp_res(chk, ok, detail) values ('09 audit rows', (select count(*) >= 2 from clinic_reception.audit where entity_id = (select v from cp_ctx where k = 'rid') and action like 'custom_package_%'), 'audit');
+  -- the owner's upfront-payment discount (patient B, a second throwaway; 6 visits at the full list price)
+  perform pg_temp.cp_as(ru);
+  base := jsonb_build_object('patient_id', pb, 'provider_id', prov, 'service_id', svc, 'visits', 6, 'validity_days', 120, 'note', 'تجربة خصم مقدّم — تتلغي', 'price_per_visit', v_lp);
+  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('upfront_discount', 10, 'token', gen_random_uuid()));
+  insert into cp_res(chk, ok, detail) values ('10 discount WITHOUT a first % refused', r->>'error' like '%لازم معاه نسبة الدفعة المقدّمة%', coalesce(r->>'error', 'accepted?!'));
+  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('first_percent', 100, 'upfront_discount', 21, 'token', gen_random_uuid()));
+  insert into cp_res(chk, ok, detail) values ('11 discount above 20% refused', r->>'error' like '%خصم الدفع المقدّم من 0 لحد 20%', coalesce(r->>'error', 'accepted?!'));
+  r := pg_temp.cp_call(ws, 'request', base || jsonb_build_object('first_percent', 100, 'upfront_discount', 10, 'token', gen_random_uuid()));
+  if r->>'id' is null then insert into cp_res(chk, ok, detail) values ('12 6 visits, first 100%, 10% off → template = 6 × price × 0.9, min first 100', false, coalesce(r->>'error', 'no id')); return; end if;
+  insert into cp_ctx values ('rid2', (r->>'id')::uuid);
+  perform pg_temp.cp_as(mu);
+  r := pg_temp.cp_call(ws, 'review', jsonb_build_object('id', (select v from cp_ctx where k = 'rid2'), 'approve', true, 'note', 'تجربة'));
+  tid := nullif(r->>'template_id', '')::uuid;
+  insert into cp_res(chk, ok, detail) values ('12 6 visits, first 100%, 10% off → template = 6 × price × 0.9, min first 100',
+    tid is not null and (select t.price = round(v_lp * 6 * 0.9, 2) and t.min_first_percent = 100 and t.custom_patient_id = pb from clinic_reception.package_templates t where t.id = tid),
+    coalesce(r->>'error', (select t.price || ' / ' || round(v_lp * 6 * 0.9, 2) || ' / min ' || t.min_first_percent from clinic_reception.package_templates t where t.id = tid)));
+  if tid is null then return; end if;
+  -- sold to B: the EXISTING first-payment rule (20261123170000) snapshots 100% → the first payment must be the whole price;
+  -- the payments trigger refuses anything below package_min_payment().minimum (a payment row itself needs a real shift, so the
+  -- minimum the trigger applies is checked, plus that the trigger is there)
+  begin
+    insert into clinic_reception.packages(workspace_id, patient_id, template_id, name, contract_price, visits, expires_on, terms, created_by)
+      values (ws, pb, tid, 'x', round(v_lp * 6 * 0.9, 2), 6, current_date + 120, 'x', (select id from public.admins where user_id = ru)) returning id into err;
+    insert into cp_res(chk, ok, detail) values ('13 sold: first payment below the whole price refused (min = contract × 100%, payments trigger on)',
+      (select p.min_first_percent = 100 from clinic_reception.packages p where p.id = err::uuid)
+      and (clinic_reception.package_min_payment(err::uuid)->>'minimum')::numeric = round(v_lp * 6 * 0.9, 2)
+      and exists (select 1 from pg_trigger where tgrelid = 'clinic_reception.payments'::regclass and tgfoid = 'clinic_reception.package_offer_on_payment()'::regprocedure and tgenabled <> 'D'),
+      clinic_reception.package_min_payment(err::uuid)::text);
+  exception when others then insert into cp_res(chk, ok, detail) values ('13 sold: first payment below the whole price refused (min = contract × 100%, payments trigger on)', false, left(sqlerrm, 160)); end;
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $post$;
 
-insert into cp_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 11, count(*) filter (where ok) || '/' || count(*) from cp_res;
+insert into cp_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 14, count(*) filter (where ok) || '/' || count(*) from cp_res;
 select n, chk, ok, detail from cp_res order by n;
 rollback;
