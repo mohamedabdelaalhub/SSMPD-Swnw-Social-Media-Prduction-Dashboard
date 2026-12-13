@@ -31,7 +31,7 @@
 --     (owner approval; until it exists every bank action answers «مفتاح التشفير لسه ماتفعّلش» and nothing else changes). HMAC of the
 --     normalised IBAN (key derived from the same secret) = once per patient per branch (the same IBAN may serve several patients, each
 --     with a MANDATORY relationship holder ↔ patient — owner 2026-12-13); IBAN mod-97 checked; masked by default; «إظهار» = financial
---     manager ONLY (owner 2026-12-13), reason required, logged; new account needs a second person; RLS on, no policy, no grants; RPC only.
+--     manager + super admin (owner 2026-12-13), reason required, logged; new account needs a second person; RLS on, no policy, no grants; RPC only.
 --   * every row carries branch_id (decision 2026-12-10); finance readers see only their branches (public.can_see_branch).
 -- Wraps (rename; previous bodies kept, nothing removed):
 --   clinic_reception.payer_contract_check → payer_contract_check_before_approval_cases (pending: no approval no / photo needed)
@@ -1156,8 +1156,9 @@ begin
   end if;
 
   if p_action = 'reveal' then
-    -- the full number: the financial manager ONLY (owner 2026-12-13); the accountant and everyone else see it masked
-    if not public.has_role('financial_manager') then raise exception '«إظهار» الرقم الكامل للمدير المالي بس' using errcode = '42501'; end if;
+    -- the full number: the financial manager and the super admin (owner 2026-12-13); the accountant and everyone else see it masked
+    if not (public.has_role('financial_manager') or public.has_role('super_admin')) then
+      raise exception '«إظهار» الرقم الكامل للمدير المالي أو السوبر أدمن بس' using errcode = '42501'; end if;
     if a.status not in ('pending', 'active') then raise exception 'الحساب ده مش متفعّل'; end if;
     if length(why) < 3 then raise exception 'اكتب سبب الإظهار'; end if;
     insert into clinic_finance.patient_bank_account_log(account_id, action, actor_id, actor_role, reason) values (a.id, 'reveal', me, role, left(why, 300));
