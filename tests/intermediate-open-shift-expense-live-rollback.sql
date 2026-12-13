@@ -107,16 +107,22 @@ begin
   rec := cu::text || '/oe-dry-run.jpg';
   perform pg_temp.oe_as(cu);
   x := pg_temp.oe_spend(si, 1500, rec);
-  insert into oe_res(chk, ok, detail) values ('02 after: 1500 on the intermediate register accepted (as reception)', x = 'ok 1500', x);
+  insert into oe_res(chk, ok, detail) values ('02 after: 1500 on the intermediate register accepted (as reception)',
+    x like 'ok %' and split_part(x, ' ', 2)::numeric = 1500
+    and exists (select 1 from clinic_finance.requests q where q.shift_id = si and q.amount = 1500 and q.status = 'approved' and q.payload->>'source' = 'shift_allowance'), x);
   x := pg_temp.oe_spend(si, 1600, rec);
-  insert into oe_res(chk, ok, detail) values ('03 after: 1600 more (past the 2000 allowance) accepted', x = 'ok 1600', x);
+  insert into oe_res(chk, ok, detail) values ('03 after: 1600 more (past the 2000 allowance) accepted',
+    x like 'ok %' and split_part(x, ' ', 2)::numeric = 1600
+    and exists (select 1 from clinic_finance.requests q where q.shift_id = si and q.amount = 1600 and q.status = 'approved' and q.payload->>'source' = 'shift_allowance'), x);
   x := pg_temp.oe_spend(si, 2000, rec);
   insert into oe_res(chk, ok, detail) values ('04 after: above the proven cash (1900 left) refused', x like 'ERR%النقدية%', x);
   perform pg_temp.oe_as(bu); rec := bu::text || '/oe-dry-run.jpg';
   x := pg_temp.oe_spend(sr, 1500, rec);
   insert into oe_res(chk, ok, detail) values ('05 after: the collection drawer keeps its 1000 max', x like 'ERR%حد المصروف%', x);
   x := pg_temp.oe_spend(sr, 1000, rec);
-  insert into oe_res(chk, ok, detail) values ('06 after: the collection drawer spends within its max', x = 'ok 1000', x);
+  insert into oe_res(chk, ok, detail) values ('06 after: the collection drawer spends within its max',
+    x like 'ok %' and split_part(x, ' ', 2)::numeric = 1000
+    and exists (select 1 from clinic_finance.requests q where q.shift_id = sr and q.amount = 1000 and q.status = 'approved' and q.payload->>'source' = 'shift_allowance'), x);
   insert into oe_res(chk, ok, detail) select '07 post-review pending on every new expense', bool_and(post_review = 'pending') and count(*) = 3, count(*)::text
     from clinic_finance.requests where shift_id in (si, sr) and payload->>'source' = 'shift_allowance';
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
