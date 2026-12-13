@@ -267,6 +267,7 @@ assets/js/finance/finance-contract-signature.js
 assets/js/finance/finance-controls.js
 assets/js/finance/finance-corrections.js
 assets/js/finance/finance-day-movements.js
+assets/js/finance/finance-day-rcm.js
 assets/js/finance/finance-doctor-accounts.js
 assets/js/finance/finance-doctor-dues.js
 assets/js/finance/finance-doctor-payout.js
