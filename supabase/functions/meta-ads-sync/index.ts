@@ -6,6 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //    public.meta_ads_daily, then sends any new 80% / 100% spend-limit alerts (once per limit per window).
 //  • {"op":"compare","day":"YYYY-MM-DD"} (cron secret): returns that day's spend straight from Meta and from our table
 //    WITHOUT writing, to check against Ads Manager before the first real run.
+//  • {"op":"sync_now"} (a real session of page_manager / approver / general_manager / super_admin): the same pull, at most once per 2 minutes — the «تحديث الآن» button.
 //  • {"op":"save_token","token":"..."} (real super-admin session): stores the read token server-side. Never returned.
 // Token needs ads_read on the ad account (System User). Missing permission => the run fails loudly, nothing partial is stored.
 
@@ -106,7 +107,25 @@ Deno.serve(async (req) => {
     return error ? json({ ok: false, error: "save_failed" }, 500) : json({ ok: true });
   }
 
-  if (!CRON_SECRET || !safeEqual(req.headers.get("X-Cron-Secret") || "", CRON_SECRET)) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
+  if (op === "sync_now") {
+    // «تحديث الآن» from the two ads tabs (owner 2026-12-13): the same read-only pull the cron does, for the roles that open those tabs.
+    // At most one run per 2 minutes (a run that is still going counts), so a double click or two people never pile up Graph calls.
+    const auth = req.headers.get("Authorization");
+    if (!auth) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
+    const userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
+    const { data: me } = await admin.from("admins").select("id,role,active").eq("user_id", user.id).eq("active", true).maybeSingle();
+    const ALLOWED = ["page_manager", "approver", "general_manager", "super_admin"];
+    let okRole = !!me && ALLOWED.includes(me.role);
+    if (me && !okRole) {
+      const { data: extra } = await admin.from("admin_extra_roles").select("role").eq("admin_id", me.id).in("role", ALLOWED).limit(1);
+      okRole = !!(extra && extra.length);
+    }
+    if (!me || !okRole) return json({ ok: false, error: "FORBIDDEN" }, 403);
+    const { data: recent } = await admin.from("meta_ads_sync_runs").select("started_at,status").order("started_at", { ascending: false }).limit(1).maybeSingle();
+    if (recent && Date.now() - new Date(recent.started_at).getTime() < 120000) return json({ ok: true, skipped: "RECENT", last_started_at: recent.started_at });
+  } else if (!CRON_SECRET || !safeEqual(req.headers.get("X-Cron-Secret") || "", CRON_SECRET)) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
   const { data: cfg } = await admin.from("meta_ads_config").select("ad_account_id,access_token").eq("id", 1).maybeSingle();
   if (!cfg?.access_token) return json({ ok: false, error: "NO_TOKEN" }, 409);
   const acct = cfg.ad_account_id as string, token = cfg.access_token as string;

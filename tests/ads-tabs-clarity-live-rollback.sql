@@ -1,0 +1,137 @@
+-- Live dry-run of 20261213940000_ads_tabs_clarity.sql («توضيح تابي الإعلانات»). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept.
+-- Output: ONE table, counts / ids only. Each call runs AS the real role (set local role authenticated + jwt sub).
+--   L1 ads_live_state as a page manager → ok, no money keys; the ads flagged live really have spend > 0 in the last 3 Cairo days (cross-checked in SQL)
+--   L2 ads_live_state as a plain reception account → refused 42501
+--   C1 mediabuyer_close_old_escalations as a page manager → refused
+--   C2 as the general manager: note too short → refused; 3 days → refused
+--   C3 as the general manager (14, note) → closes exactly the open/reviewing older than 14 days; younger ones and resolved/dismissed untouched; no row deleted
+--   C4 the same call again → closes 0 (idempotent)
+begin;
+set local lock_timeout = '5s';
+-- >>> BEGIN migration body <<<
+-- «توضيح تابي الإعلانات» (owner 2026-12-13 via main chat 9: «اعمل التابين مفهومين … الإعلانات اللي مش شغالة ماتظهرش شغّالة … عايز تحديث أسرع / زرار تحديث»;
+-- «ضيف الزرار» = «قفل الحالات القديمة»).  TWO new functions, nothing existing is changed or removed:
+--   1) public.ads_live_state(p_days int default 3) — READ-ONLY, no money in it. «شغّال فعلاً» = the ad spent on at least one of the last p_days Cairo days
+--      (public.meta_ads_daily, the same table the daily Meta sync fills). Per ad: last_spend_day + live flag; plus the time of the last successful /
+--      last attempted sync (public.meta_ads_sync_runs) and the last media-buyer worker run (public.media_buyer_worker_runs). The screens use it to stop
+--      showing an ad as «شغّال» only because Meta's stored status says ACTIVE (the status comes from the agent's last pull; the numbers are lifetime).
+--      Who: page_manager, approver, general_manager, super_admin (the roles that already open the two ads tabs); anyone else 42501.
+--   2) public.mediabuyer_close_old_escalations(p_days int default 14, p_note text) — «قفل الحالات القديمة»: sets the OPEN / REVIEWING escalations older
+--      than p_days (default 14) to 'dismissed' with the note, resolved_by / resolved_at — NOTHING is deleted (the rows and their evidence stay).
+--      Who: general_manager / super_admin only (the same circle the table's UPDATE policy already allows). The note is required (≥ 3 chars);
+--      p_days between 7 and 365. Returns {closed, p_days}.
+-- Rollback: supabase/rollbacks/20261213940000_ads_tabs_clarity.rollback.sql — drops the two functions (closed escalations are NOT re-opened by it;
+--   the reopen statement is in the rollback file's comment).
+-- Live dry-run (rolled back): tests/ads-tabs-clarity-live-rollback.sql
+do $$ begin
+  if to_regclass('public.meta_ads_daily') is null or to_regclass('public.meta_ads_sync_runs') is null or to_regclass('public.media_buyer_escalations') is null
+     or to_regclass('public.media_buyer_worker_runs') is null then raise exception 'جداول الإعلانات / الوكيل غير موجودة'; end if;
+  if to_regprocedure('public.ads_live_state(integer)') is not null or to_regprocedure('public.mediabuyer_close_old_escalations(integer,text)') is not null then
+    raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+end $$;
+
+create function public.ads_live_state(p_days integer default 3) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare today date := (now() at time zone 'Africa/Cairo')::date; n integer := least(greatest(coalesce(p_days, 3), 1), 30); r jsonb; not_ai boolean;
+begin
+  if public.my_admin_id() is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if not (public.has_role('page_manager') or public.has_role('approver') or public.has_role('general_manager') or public.has_role('super_admin')) then
+    raise exception 'الشاشة دي لموظف الصفحات والمعتمد والمدير العام ومدير النظام' using errcode = '42501';
+  end if;
+  if to_regprocedure('public.instinct_not_ai()') is not null then
+    execute 'select public.instinct_not_ai()' into not_ai;
+    if not coalesce(not_ai, true) then raise exception 'مش متاح لحساب المساعد' using errcode = '42501'; end if;
+  end if;
+  select jsonb_build_object(
+    'today', today, 'window_days', n,
+    'ads', coalesce((select jsonb_agg(jsonb_build_object('ad_id', x.ad_id, 'last_spend_day', x.last_spend_day, 'live', x.last_spend_day >= today - (n - 1)) order by x.last_spend_day desc)
+                       from (select d.ad_id, max(d.day) filter (where d.spend > 0) last_spend_day from public.meta_ads_daily d group by d.ad_id) x
+                      where x.last_spend_day is not null), '[]'::jsonb),
+    'last_data_day', (select max(day) from public.meta_ads_daily),
+    'last_sync_ok', (select max(finished_at) from public.meta_ads_sync_runs where status = 'success'),
+    'last_sync_run', (select jsonb_build_object('status', s.status, 'started_at', s.started_at, 'finished_at', s.finished_at) from public.meta_ads_sync_runs s order by s.started_at desc limit 1),
+    'last_data_synced_at', (select max(synced_at) from public.meta_ads_daily),
+    'agent_last_ok', (select max(started_at) from public.media_buyer_worker_runs where status = 'success'),
+    'agent_last_run', (select jsonb_build_object('status', w.status, 'started_at', w.started_at) from public.media_buyer_worker_runs w order by w.started_at desc limit 1))
+  into r;
+  return r;
+end $$;
+revoke all on function public.ads_live_state(integer) from public, anon;
+grant execute on function public.ads_live_state(integer) to authenticated;
+
+create function public.mediabuyer_close_old_escalations(p_days integer default 14, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); n integer; d integer := coalesce(p_days, 14); note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if me is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if not (public.has_role('general_manager') or public.has_role('super_admin')) then
+    raise exception 'قفل الحالات القديمة للمدير العام ومدير النظام بس' using errcode = '42501';
+  end if;
+  if d < 7 or d > 365 then raise exception 'عدد الأيام لازم يبقى من 7 لـ 365'; end if;
+  if note is null or char_length(note) < 3 then raise exception 'اكتب ملاحظة القفل (3 حروف على الأقل)'; end if;
+  update public.media_buyer_escalations set status = 'dismissed', resolution_notes = left(note, 500), resolved_by = me, resolved_at = now(), updated_at = now()
+   where status in ('open', 'reviewing') and created_at < now() - make_interval(days => d);
+  get diagnostics n = row_count;
+  return jsonb_build_object('closed', n, 'p_days', d);
+end $$;
+revoke all on function public.mediabuyer_close_old_escalations(integer, text) from public, anon;
+grant execute on function public.mediabuyer_close_old_escalations(integer, text) to authenticated;
+
+-- >>> END migration body <<<
+
+create temp table dry(step text, expected text, actual text, ok boolean);
+grant all on dry to public;
+do $t$
+declare pm uuid; gm uuid; rec uuid; s jsonb; n_before int; n_old int; n_young int; n_total int; r jsonb; err text; bad int;
+begin
+  select user_id into pm from public.admins where active and role = 'page_manager' and user_id is not null order by created_at limit 1;
+  select user_id into gm from public.admins where active and role in ('general_manager','super_admin') and user_id is not null order by created_at limit 1;
+  select user_id into rec from public.admins where active and role = 'reception' and user_id is not null order by created_at limit 1;
+  if pm is null or gm is null or rec is null then raise exception 'dry-run: missing page manager / general manager / reception account'; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', pm, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', pm::text, true);
+  set local role authenticated;
+  begin s := public.ads_live_state(3); err := null; exception when others then s := null; err := sqlerrm; end;
+  reset role;
+  select count(*) into bad from jsonb_array_elements(coalesce(s->'ads', '[]'::jsonb)) a
+   where (a->>'live')::boolean is distinct from exists (select 1 from public.meta_ads_daily d where d.ad_id = a->>'ad_id' and d.spend > 0
+                                                   and d.day >= (now() at time zone 'Africa/Cairo')::date - 2);
+  insert into dry values ('L1 ads_live_state as page manager', 'ok, no money, live flags match the table',
+    coalesce(err, 'ads=' || jsonb_array_length(s->'ads') || ' mismatches=' || bad || ' last_sync_ok=' || coalesce(s->>'last_sync_ok', 'none')),
+    err is null and bad = 0 and s::text !~ '"spend"|"cost|"amount|"budget');
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', rec, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', rec::text, true);
+  set local role authenticated;
+  begin perform public.ads_live_state(3); err := 'accepted'; exception when others then err := sqlstate; end;
+  reset role;
+  insert into dry values ('L2 reception', 'refused 42501', err, err = '42501');
+
+  select count(*) into n_total from public.media_buyer_escalations;
+  select count(*) into n_old from public.media_buyer_escalations where status in ('open','reviewing') and created_at < now() - interval '14 days';
+  select count(*) into n_young from public.media_buyer_escalations where created_at >= now() - interval '14 days' or status not in ('open','reviewing');
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', pm, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', pm::text, true);
+  set local role authenticated;
+  begin perform public.mediabuyer_close_old_escalations(14, 'ملاحظة اختبار'); err := 'accepted'; exception when others then err := sqlstate; end;
+  reset role;
+  insert into dry values ('C1 page manager', 'refused 42501', err, err = '42501');
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', gm, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', gm::text, true);
+  set local role authenticated;
+  begin perform public.mediabuyer_close_old_escalations(14, 'ab'); err := 'accepted'; exception when others then err := sqlerrm; end;
+  begin perform public.mediabuyer_close_old_escalations(3, 'ملاحظة اختبار'); err := err || ' / accepted'; exception when others then err := err || ' / ' || sqlerrm; end;
+  reset role;
+  insert into dry values ('C2 short note / 3 days', 'both refused', err, err like '%ملاحظة%' and err like '%7 لـ 365%');
+  set local role authenticated;
+  begin r := public.mediabuyer_close_old_escalations(14, 'ملاحظة اختبار — سيتم التراجع'); err := null; exception when others then r := null; err := sqlerrm; end;
+  reset role;
+  insert into dry values ('C3 close old', 'closed = ' || n_old || ', nothing deleted, others untouched', coalesce(err, 'closed=' || (r->>'closed') || ' rows=' || (select count(*) from public.media_buyer_escalations)),
+    err is null and (r->>'closed')::int = n_old and (select count(*) from public.media_buyer_escalations) = n_total
+      and (select count(*) from public.media_buyer_escalations where created_at >= now() - interval '14 days' or status not in ('open','reviewing')) >= n_young);
+  set local role authenticated;
+  begin r := public.mediabuyer_close_old_escalations(14, 'ملاحظة اختبار — سيتم التراجع'); err := null; exception when others then r := null; err := sqlerrm; end;
+  reset role;
+  insert into dry values ('C4 again', 'closed 0', coalesce(err, 'closed=' || (r->>'closed')), err is null and (r->>'closed')::int = 0);
+end $t$;
+select * from dry;
+rollback;

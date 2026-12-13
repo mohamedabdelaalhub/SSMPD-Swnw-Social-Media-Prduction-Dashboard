@@ -35,7 +35,13 @@
   function objLabel(v) { return v ? (OBJECTIVES[String(v).toUpperCase()] || v) : "—"; }
   var STATUSES = { ACTIVE: "شغال", PAUSED: "متوقف", ARCHIVED: "مؤرشف", DELETED: "ممسوح", CAMPAIGN_PAUSED: "الحملة متوقفة", ADSET_PAUSED: "المجموعة متوقفة", IN_PROCESS: "بيتراجع", WITH_ISSUES: "فيه مشكلة" };
   function stLabel(v) { return v ? (STATUSES[String(v).toUpperCase()] || v) : "—"; }
-  function statusChip(st) { return '<span class="mxc-pill st' + (/^ACTIVE$/i.test(st || "") ? " on" : "") + '">' + escapeHtml(stLabel(st)) + "</span>"; }
+  // owner 2026-12-13: «شغال» only when Meta says ACTIVE **and** the ad really spent in the last days (ads_live_state, ads-fresh.js)
+  function statusChip(st, adId) {
+    var F = window.SSMPDAdsFresh, f = F && adId != null ? F.liveOf(adId) : { known: false, live: true };
+    if (/^ACTIVE$/i.test(st || "") && f.known && !f.live) return '<span class="mxc-pill st idle">شغّال في Meta بس ' + escapeHtml(F.idleLabel(f)) + "</span>";
+    return '<span class="mxc-pill st' + (/^ACTIVE$/i.test(st || "") ? " on" : "") + '">' + escapeHtml(stLabel(st)) + "</span>";
+  }
+  function isLiveAd(r) { var F = window.SSMPDAdsFresh; return !F || F.liveOf(r.platform_ad_id).live; }
   var ATTENTION_SPEND = 500; // إعلان صرف أكتر من كده ومجابش ولا ليد = «محتاج انتباه» (المالك 2026-12-06)
   var PAGE = 10;
 
@@ -150,7 +156,7 @@
   function rankLists(idx) {
     var withLead = idx.filter(function (i) { return cplOf(adRows[i]) != null; });
     var best = withLead.slice().sort(function (a, b) { return cplOf(adRows[a]) - cplOf(adRows[b]); }).slice(0, 3);
-    var noLead = idx.filter(function (i) { var r = adRows[i]; return !(Number(r.leads) > 0) && Number(r.spend || 0) > ATTENTION_SPEND; })
+    var noLead = idx.filter(function (i) { var r = adRows[i]; return isLiveAd(r) && !(Number(r.leads) > 0) && Number(r.spend || 0) > ATTENTION_SPEND; })
       .sort(function (a, b) { return Number(adRows[b].spend || 0) - Number(adRows[a].spend || 0); });
     var worst = withLead.filter(function (i) { return best.indexOf(i) < 0; }).sort(function (a, b) { return cplOf(adRows[b]) - cplOf(adRows[a]); });
     return { best: best, attention: noLead.concat(worst).slice(0, 3) };
@@ -249,7 +255,7 @@
         '<span class="spc">' + (r.specialty ? '<span class="mxc-pill sp">' + escapeHtml(r.specialty) + "</span>" : "—") + "</span>" +
         '<span class="n s1"><span class="lbl">الصرف</span><b>' + fmtMoney(r.spend) + "</b></span>" +
         '<span class="n s2"><span class="lbl">تكلفة الليد</span><b>' + (c == null ? "—" : fmtMoney(c)) + "</b></span>" +
-        '<span class="stc">' + statusChip(r.status) + "</span></button>";
+        '<span class="stc">' + statusChip(r.status, r.platform_ad_id) + "</span></button>";
     }).join("");
     var from = phone ? 1 : (allPage - 1) * PAGE + 1, to = phone ? shown.length : Math.min(total, allPage * PAGE);
     var pager = '<div class="mxc-pager"><span class="info">عرض ' + fmtNum(from) + "–" + fmtNum(to) + " من " + fmtNum(total) + "</span>";
@@ -284,7 +290,7 @@
       '<div class="mxc-sh-b"><p class="mxc-sh-title">تفاصيل الإعلان</p>' +
       '<dl class="mxc-mini"><div><dt>الإنفاق</dt><dd>' + fmtMoney(r.spend) + "</dd></div><div><dt>محادثات</dt><dd>" + fmtNum(r.msg_conv) + "</dd></div><div><dt>ليدز</dt><dd>" + fmtNum(r.leads) + "</dd></div></dl>" +
       grp("الإعلان", [["الحملة", escapeHtml(r.campaign_name || "—")], ["المجموعة الإعلانية", escapeHtml(r.adset_name || "—")], ["الإعلان", escapeHtml(r.ad_name || "—")], ["الكرييتف", escapeHtml(r.creative_title || "—")],
-        ["التخصص", escapeHtml(r.specialty || "—")], ["الهدف", escapeHtml(objLabel(r.objective))], ["الحالة", statusChip(r.status)]]) +
+        ["التخصص", escapeHtml(r.specialty || "—")], ["الهدف", escapeHtml(objLabel(r.objective))], ["الحالة", statusChip(r.status, r.platform_ad_id)]]) +
       grp("الصرف والتكلفة", [["الإنفاق", fmtMoney(r.spend)], ["تكلفة المحادثة", money(r.cost_per_msg_conv)], ["تكلفة الليد (CPL)", money(r.cost_per_lead)], ["تكلفة النقرة (CPC)", money(r.cpc, 2)], ["تكلفة الألف ظهور (CPM)", money(r.cpm, 2)]]) +
       grp("الوصول والنتائج", [["الوصول", fmtNum(r.reach)], ["الظهور", fmtNum(r.impressions)], ["النقرات", fmtNum(r.clicks)], ["نسبة النقر (CTR)", fmtPct(r.ctr)], ["محادثات", fmtNum(r.msg_conv)], ["ليدز (Leads)", fmtNum(r.leads)]]) +
       '<div class="mxc-grp"><h4>المحتوى المرتبط</h4><dl class="mxc-facts mx-facts link"><div><dt>المحتوى المرتبط</dt><dd>' +
@@ -663,6 +669,7 @@
       '<header class="mxc-card mxc-head"><button type="button" class="mxc-icon-btn" data-ma-page-back aria-label="رجوع" title="رجوع">' + SVG.back + "</button>" +
       '<div class="grow"><h2 id="ma-head-title">إعلانات Meta Ads</h2><p id="ma-head-sub"></p></div></header>' +
       // «التقرير اليومي للإعلانات» (المالك 2026-12-09): كارت فوق بيفتح نفس التقرير اللي في «وكيل الإعلانات» (content-ads-daily-report.js)
+      '<div class="mxc-main-only" id="ma-fresh"></div>' +
       '<div class="mxc-main-only" id="ma-daily"></div>' +
       '<section class="mxc-card mxc-roi mxc-main-only" id="ma-roi-strip" aria-label="العائد على الصرف"' + (tab === "roi" ? " hidden" : "") + '></section>' +
       '<section class="mxc-card mxc-nav mxc-main-only" aria-label="الأقسام"><div class="mxc-tabs-wrap"><div class="mxc-tabs" role="tablist" aria-label="أقسام الإعلانات">' + tabsList(filtered.length).map(function (t) {
@@ -687,6 +694,7 @@
       "</div>";
     // بعد كل رسم للعائد: السطر اللي فوق + أزرار التاب («كل الحملات» وصفوف الحملات) + الشاشة الكاملة لو مفتوحة.
     if (window.SSMPDAdsDaily) window.SSMPDAdsDaily.mountCard(document.getElementById("ma-daily"), "metaads");
+    if (window.SSMPDAdsFresh) window.SSMPDAdsFresh.mountBar(document.getElementById("ma-fresh"), function () { if (rootEl && rootEl.isConnected) render(rootEl); });
     if (window.SSMPDAdsRoi) { window.SSMPDAdsRoi.onPaint = function () { paintStrip(); if (rootEl && view === "roi-all") paint(); else if (rootEl) wire(); }; window.SSMPDAdsRoi.mount(document.getElementById("ma-roi")); }
     paintStrip();
     el.querySelectorAll("[data-ma-tab]").forEach(function (b) { b.onclick = function () { showTab(el, b.getAttribute("data-ma-tab")); }; });
@@ -707,7 +715,8 @@
       window.SSMPDDb.listMetaSpecialtyPerformance(),
       window.SSMPDDb.listMetaCreativePerformance(),
       window.SSMPDDb.listMetaLeadAttribution(),
-      window.SSMPDDb.listContentMetaPerformance()
+      window.SSMPDDb.listContentMetaPerformance(),
+      window.SSMPDAdsFresh ? window.SSMPDAdsFresh.load() : Promise.resolve(null)
     ]).then(function (res) {
       adRows = res[0] || []; specialtyRows = res[1] || []; creativeRows = res[2] || []; leadRows = res[3] || [];
       contentLinkRows = res[4] || []; buildContentLinkMaps();

@@ -1,0 +1,70 @@
+-- «توضيح تابي الإعلانات» (owner 2026-12-13 via main chat 9: «اعمل التابين مفهومين … الإعلانات اللي مش شغالة ماتظهرش شغّالة … عايز تحديث أسرع / زرار تحديث»;
+-- «ضيف الزرار» = «قفل الحالات القديمة»).  TWO new functions, nothing existing is changed or removed:
+--   1) public.ads_live_state(p_days int default 3) — READ-ONLY, no money in it. «شغّال فعلاً» = the ad spent on at least one of the last p_days Cairo days
+--      (public.meta_ads_daily, the same table the daily Meta sync fills). Per ad: last_spend_day + live flag; plus the time of the last successful /
+--      last attempted sync (public.meta_ads_sync_runs) and the last media-buyer worker run (public.media_buyer_worker_runs). The screens use it to stop
+--      showing an ad as «شغّال» only because Meta's stored status says ACTIVE (the status comes from the agent's last pull; the numbers are lifetime).
+--      Who: page_manager, approver, general_manager, super_admin (the roles that already open the two ads tabs); anyone else 42501.
+--   2) public.mediabuyer_close_old_escalations(p_days int default 14, p_note text) — «قفل الحالات القديمة»: sets the OPEN / REVIEWING escalations older
+--      than p_days (default 14) to 'dismissed' with the note, resolved_by / resolved_at — NOTHING is deleted (the rows and their evidence stay).
+--      Who: general_manager / super_admin only (the same circle the table's UPDATE policy already allows). The note is required (≥ 3 chars);
+--      p_days between 7 and 365. Returns {closed, p_days}.
+-- Rollback: supabase/rollbacks/20261213940000_ads_tabs_clarity.rollback.sql — drops the two functions (closed escalations are NOT re-opened by it;
+--   the reopen statement is in the rollback file's comment).
+-- Live dry-run (rolled back): tests/ads-tabs-clarity-live-rollback.sql
+begin;
+set local lock_timeout = '5s';
+do $$ begin
+  if to_regclass('public.meta_ads_daily') is null or to_regclass('public.meta_ads_sync_runs') is null or to_regclass('public.media_buyer_escalations') is null
+     or to_regclass('public.media_buyer_worker_runs') is null then raise exception 'جداول الإعلانات / الوكيل غير موجودة'; end if;
+  if to_regprocedure('public.ads_live_state(integer)') is not null or to_regprocedure('public.mediabuyer_close_old_escalations(integer,text)') is not null then
+    raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+end $$;
+
+create function public.ads_live_state(p_days integer default 3) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare today date := (now() at time zone 'Africa/Cairo')::date; n integer := least(greatest(coalesce(p_days, 3), 1), 30); r jsonb; not_ai boolean;
+begin
+  if public.my_admin_id() is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if not (public.has_role('page_manager') or public.has_role('approver') or public.has_role('general_manager') or public.has_role('super_admin')) then
+    raise exception 'الشاشة دي لموظف الصفحات والمعتمد والمدير العام ومدير النظام' using errcode = '42501';
+  end if;
+  if to_regprocedure('public.instinct_not_ai()') is not null then
+    execute 'select public.instinct_not_ai()' into not_ai;
+    if not coalesce(not_ai, true) then raise exception 'مش متاح لحساب المساعد' using errcode = '42501'; end if;
+  end if;
+  select jsonb_build_object(
+    'today', today, 'window_days', n,
+    'ads', coalesce((select jsonb_agg(jsonb_build_object('ad_id', x.ad_id, 'last_spend_day', x.last_spend_day, 'live', x.last_spend_day >= today - (n - 1)) order by x.last_spend_day desc)
+                       from (select d.ad_id, max(d.day) filter (where d.spend > 0) last_spend_day from public.meta_ads_daily d group by d.ad_id) x
+                      where x.last_spend_day is not null), '[]'::jsonb),
+    'last_data_day', (select max(day) from public.meta_ads_daily),
+    'last_sync_ok', (select max(finished_at) from public.meta_ads_sync_runs where status = 'success'),
+    'last_sync_run', (select jsonb_build_object('status', s.status, 'started_at', s.started_at, 'finished_at', s.finished_at) from public.meta_ads_sync_runs s order by s.started_at desc limit 1),
+    'last_data_synced_at', (select max(synced_at) from public.meta_ads_daily),
+    'agent_last_ok', (select max(started_at) from public.media_buyer_worker_runs where status = 'success'),
+    'agent_last_run', (select jsonb_build_object('status', w.status, 'started_at', w.started_at) from public.media_buyer_worker_runs w order by w.started_at desc limit 1))
+  into r;
+  return r;
+end $$;
+revoke all on function public.ads_live_state(integer) from public, anon;
+grant execute on function public.ads_live_state(integer) to authenticated;
+
+create function public.mediabuyer_close_old_escalations(p_days integer default 14, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); n integer; d integer := coalesce(p_days, 14); note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if me is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if not (public.has_role('general_manager') or public.has_role('super_admin')) then
+    raise exception 'قفل الحالات القديمة للمدير العام ومدير النظام بس' using errcode = '42501';
+  end if;
+  if d < 7 or d > 365 then raise exception 'عدد الأيام لازم يبقى من 7 لـ 365'; end if;
+  if note is null or char_length(note) < 3 then raise exception 'اكتب ملاحظة القفل (3 حروف على الأقل)'; end if;
+  update public.media_buyer_escalations set status = 'dismissed', resolution_notes = left(note, 500), resolved_by = me, resolved_at = now(), updated_at = now()
+   where status in ('open', 'reviewing') and created_at < now() - make_interval(days => d);
+  get diagnostics n = row_count;
+  return jsonb_build_object('closed', n, 'p_days', d);
+end $$;
+revoke all on function public.mediabuyer_close_old_escalations(integer, text) from public, anon;
+grant execute on function public.mediabuyer_close_old_escalations(integer, text) to authenticated;
+commit;
