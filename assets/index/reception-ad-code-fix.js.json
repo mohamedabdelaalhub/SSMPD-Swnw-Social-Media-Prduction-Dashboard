@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-ad-code-fix.js",
+  "after": "source-fix.js"
+}
