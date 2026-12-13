@@ -1,0 +1,191 @@
+code	item	unit	stock	services	qmin	qmax	used90	fraction	suggestion
+INV-06c383f2-5a97-4c6c-8ae1-cd615a084182	B- chem polishing	علبة	0.750	0			0	أيوه	مرشح
+INV-200a69cb-a536-41ff-af7f-dd5864e73f5e	bisco bond	علبة	0.500	0			0	أيوه	مرشح
+INV-569df204-f5af-4073-a969-bb24ff62ad36	cement kromo drop & powder	قطعة	0.500	0			0	أيوه	مرشح
+INV-0b725633-c02e-4e35-95e4-b7bb860e8987	charm core	سرينجة	0.500	0			0	أيوه	مرشح
+INV-3dbb4d55-69ef-4fd4-9808-1570a9863514	chlorhexidine	زجاجة	0.750	0			0	أيوه	مرشح
+INV-c7ad8bd0-1812-42e0-a54c-931838f2f468	composite beautiful	سرينجة	0.500	0			0	أيوه	مرشح
+INV-1e1749d9-55ab-488e-b584-0a0b15701ef1	crown fill composite	سرينجة	0.500	0			0	أيوه	مرشح
+INV-12c3d1b2-0775-470e-bc56-ad2c810ffec4	dental floss	بكرة	0.750	0			0	أيوه	مرشح
+INV-f7a5386e-29c6-448f-b07c-baed57b14107	dia root sealer	سرينجة	0.750	0			0	أيوه	مرشح
+INV-6d8ccc43-33d7-40f8-bc52-5a2b4760adcf	edta gel	سرينجة	0.500	0			0	أيوه	مرشح
+INV-727cd1a4-a983-401a-ab44-da064e1dfa83	edta plus solution	زجاجة	0.500	0			0	أيوه	مرشح
+INV-5e7bbcf7-5692-4e93-838a-b14aa1a05559	EZ- shine polishing paste	سرينجة	0.500	0			0	أيوه	مرشح
+INV-33d59805-9dbd-416e-8a49-49d278ded416	flowable composite	سرينجة	1.750	0			0	أيوه	مرشح
+INV-562af777-1413-4992-a3d7-fb3a01199355	jk formocresol	زجاجة	0.500	0			0	أيوه	مرشح
+INV-228734b3-d009-47f8-b3eb-27d37c3f09c8	jk gutta solvent	زجاجة	0.750	0			0	أيوه	مرشح
+INV-61778a92-bded-4895-9984-a32cc8625446	jk hemo stop liquid	زجاجة	0.750	0			0	أيوه	مرشح
+INV-7beacdb1-29e8-4729-9d44-cd4c6971dfb0	melatonin drops	زجاجة	1.000	0			0	لأ	مرشح
+INV-048254d1-1754-42d8-8c65-b86cefc8abfa	meta paste	سرينجة	0.500	0			0	أيوه	مرشح
+INV-85f311d0-a8fe-43a9-b064-5083c019162f	metapex	سرينجة	0.250	0			0	أيوه	مرشح
+INV-df2de46c-3c8c-49e3-9274-564e4e44de71	resin cement	سرينجة	0.500	0			0	أيوه	مرشح
+INV-d53d116b-e252-4b2b-87d2-ef13f59d7ce6	retraction cord 0	بكرة	1.000	0			0	لأ	مرشح
+INV-c7ff1c6c-1929-4153-b1c9-7d42eeadd813	retraction cord 00	بكرة	1.000	0			0	لأ	مرشح
+INV-c6b0ce8c-80f8-4a17-b443-26051364b487	retraction cord 1	بكرة	1.000	0			0	لأ	مرشح
+INV-9ddfdea1-b2ff-4820-9024-c7e35e9431f1	temp crown	سرينجة	0.750	0			0	أيوه	مرشح
+INV-7be07606-6b83-45a6-920f-0aeeb3768fef	temporary cement	سرينجة	0.750	0			0	أيوه	مرشح
+INV-218ecd50-8da0-46de-bfc6-da9eedde10c0	temporary filling	علبة	0.250	0			0	أيوه	مرشح
+INV-5ad34b13-1fb6-4a6e-9ceb-ec76aa423df4	topical anasethia gel	علبة	0.750	0			0	أيوه	مرشح
+INV-2c8573af-03e5-4b34-92f2-30988c45f88a	zetalgin alginate	كيس	1.250	0			0	أيوه	مرشح
+INV-6f4661ed-a4c5-4611-9dfd-1e77e66c2db5	zetapluss activator	أمبوبة	0.250	0			0	أيوه	مرشح
+INV-126331a7-4251-4f4f-bd26-82945b5f6f48	zetapluss putty	علبة	0.250	0			0	أيوه	مرشح
+INV-f3e89dab-b245-45b2-a8fc-54b832a72cd3	zetapluss putty light body	أمبوبة	0.250	0			0	أيوه	مرشح
+INV-cbf4c035-d856-4198-bb65-d90234193a59	zinconol	علبة	0.500	0			0	أيوه	مرشح
+INV-c970afa8-c17a-4f05-9d86-c76deac2f491	بكر لزق طبي	بكرة	11.000	0			0	لأ	مرشح
+INV-c8df07cb-c07a-440e-bf31-93fbc2578517	بكرة رسم قلب	بكرة	5.000	0			0	لأ	مرشح
+INV-72c38762-700c-4973-b2bc-4cd6017e9fdb	رول ازرق	رول	25.000	0			0	لأ	مرشح
+INV-1e7b33a7-e4fb-465f-b9a6-2eb1bdb38d8a	كيس قطن (100 جرام )	كيس	13.000	0			0	لأ	مرشح
+INV-5de72884-1de7-4831-8f51-d10843028ccc	لتر كحل	زجاجة	9.000	0			0	لأ	مرشح
+INV-ef4043a0-1a3b-4e66-9104-43e5f3eec37c	ماء اوكسجين	زجاجة	2.000	0			0	لأ	مرشح
+INV-c24920d7-ab8c-49be-8e22-dabddd5a67e9	acid etch	سرينجة	0.000	0			0	لأ	
+INV-43270025-878e-47e0-a8ce-ae1754c60247	adsel pluss	سرينجة	0.000	0			0	لأ	
+INV-421d9d57-db05-4e4a-9c94-944b81161f17	amrizole 500 mg vial اميرزول فايل ٥٠٠ مجم	أمبول	3.000	0			0	لأ	
+INV-89416d0a-f99c-4909-a67a-0624401d7850	antodine amp انتودين امبول	أمبول	5.000	0			0	لأ	
+INV-8b13aee9-5c59-4d9c-af2e-9fc38cd01ab8	articulating papers	قطعة	9.000	0			0	لأ	
+INV-47b8fee9-f2bf-4a02-99f8-bac74e9acb37	b comp amp بي كومب امبول	أمبول	4.000	0			1.000	لأ	
+INV-c6123451-c553-492b-93ca-aac5961d40c4	bond brush	قطعة	146.000	0			0	لأ	
+INV-ef240d71-041e-4db4-b172-29385509448e	brulon green sticks	قطعة	10.000	0			0	لأ	
+INV-db6c5cb6-f11e-4797-b758-9d5f1dee7a85	c file 10	قطعة	7.000	0			0	لأ	
+INV-dbae30b6-576e-4f01-b660-075bc5c417af	c file 15	قطعة	11.000	0			0	لأ	
+INV-f322ba8d-e499-4780-b0b4-fabc81de12b4	carpul dental local anaesthesia	قطعة	43.000	0			0	لأ	
+INV-ca979752-b83c-41ed-8253-c7fee0ed5849	ceftriaxone 1gm amp	أمبول	10.000	0			0	لأ	
+INV-697a26fa-6791-4160-9a87-87145402cf88	ceftriaxone 500 mg amp	أمبول	12.000	0			0	لأ	
+INV-4c9983df-f26d-450b-b04d-97c0ced4653f	cerebrolysin 5MG AMP.	أمبول	29.000	0			1.000	لأ	
+INV-18f78977-5f72-44f8-a958-ba1044fcd32b	cotton roll	باكت	2.000	0			0	لأ	
+INV-9598d68c-b2bf-4a3f-91a4-14b552222a8f	D finder 15	قطعة	6.000	0			0	لأ	
+INV-dfcac77b-3024-4836-8ddc-a12052398797	fast polishing capsules	كابسولة	7.000	0			0	لأ	
+INV-e19dd017-4ea5-4465-abf9-f1a4f9b7ba5c	fiber post	قطعة	18.000	0			0	لأ	
+INV-ae9b9780-41cf-4934-a783-2fc76013ec30	finishing stones	قطعة	21.000	0			0	لأ	
+INV-4f1b3167-33d2-438d-bd3a-c3525477f4b3	fissure bur	قطعة	6.000	0			0	لأ	
+INV-b1657222-8725-4a2b-83a4-ddd75fb39f97	fissure stone	قطعة	8.000	0			0	لأ	
+INV-dbdf3104-4975-41a6-a8bf-74f8b069694f	flame blue stone	قطعة	9.000	0			0	لأ	
+INV-bc7a182d-9cf7-4f39-9589-a1067d95daf4	gast-reg amp.	أمبول	2.000	0			0	لأ	
+INV-37506d97-b7bc-4f23-8c16-e193a05e3391	gates drills2-3-4	قطعة	15.000	0			0	لأ	
+INV-a2c0df7d-0b57-4570-9be1-a65c6e27bba3	gauze	قطعة	50.000	0			0	لأ	
+INV-27b2bffa-d14b-4037-8c4d-1a85ad0131c9	gloves	قطعة	25.000	0			0	لأ	
+INV-59cec7c8-5d68-42b1-827a-4f0dcd559a77	GP 20 6% meta gutta	قطعة	6.000	0			0	لأ	
+INV-7e1b1202-da8d-4b85-b4a9-b48088322840	GP 25 2% meta gutta	قطعة	9.000	0			0	لأ	
+INV-998dd75c-60f7-4257-827f-19e8d1b12519	GP 25 4% meta gutta	قطعة	3.000	0			0	لأ	
+INV-562adf21-b9d1-4498-a56d-21cf863838d3	GP 25 6% meta gutta	قطعة	5.000	0			0	لأ	
+INV-587449bf-e36f-4728-ba5e-52c721d71068	GP 30 2% meta gutta	قطعة	1.000	0			0	لأ	
+INV-6732b2ea-ca2b-4ae6-a4d4-81df99890fa0	GP 30 4% meta gutta	قطعة	6.000	0			0	لأ	
+INV-8684a164-bea6-45c5-b488-ec9654126fd4	GP 30 6% meta gutta	قطعة	1.000	0			0	لأ	
+INV-5d7fb406-04bd-4339-adc8-4c0d9ee85c47	GP 35 4% meta gutta	قطعة	6.000	0			0	لأ	
+INV-376508f8-61d2-4c2e-8ff0-7c4786c775cc	H files 15-40	قطعة	11.000	0			0	لأ	
+INV-a0c4edd5-b932-4754-8a18-763652162128	Insulin actirapid انسولين اكترابيد	قطعة	3.000	0			0	لأ	
+INV-01d43b2e-d025-403b-8673-6ff5d175f4a7	irrigation needle	قطعة	41.000	0			0	لأ	
+INV-8efb381d-c41d-495d-90fc-cbd2f26a82f9	k file 10	قطعة	18.000	0			0	لأ	
+INV-013f1972-31f1-4df3-b6d0-f2cadd34b6ce	k file 15	قطعة	3.000	0			0	لأ	
+INV-58095e6d-a353-4782-b1b1-0f19ab7012a3	k file 20	قطعة	12.000	0			0	لأ	
+INV-a268e5e7-3fed-49df-8a7d-26a1e6ae35ef	k file 25	قطعة	10.000	0			0	لأ	
+INV-a55b69c1-d610-4120-8058-9417ff6bf02a	k file 8	قطعة	7.000	0			0	لأ	
+INV-ea501fbc-a27c-4733-bdac-b6b0e76fb4ee	k files 15-40	قطعة	13.000	0			0	لأ	
+INV-9dbf37d3-5d47-4e6e-b10f-feed1d576163	k files 45-80	قطعة	6.000	0			0	لأ	
+INV-43175b4a-d0f0-41df-9d70-2e6d6675e631	kapron amp كابرون امبول	أمبول	12.000	0			0	لأ	
+INV-e9276cce-a1d6-454b-baa3-93a42d9ae0e9	livabion amp	أمبول	10.000	0			0	لأ	
+INV-8a41d4d7-9609-455f-91cc-0f384aa1d4e3	long needles	قطعة	27.000	0			0	لأ	
+INV-d71a0f2f-6e42-4a4b-ac5a-2aace07353d8	magnisol amp.	أمبول	5.000	0			0	لأ	
+INV-93c9afac-ff17-40fd-bcc9-daed4a9804ad	mask	قطعة	282.000	0			0	لأ	
+INV-119ef8d6-7e0b-4893-98ed-ee9960e322d9	mixtard 30 (insuline )	أمبول	1.000	0			0	لأ	
+INV-c23c5ac7-6ff6-4cce-9380-701efc36cfb5	napkin	قطعة	99.000	0			0	لأ	
+INV-dc0b6ce2-c991-47e3-aac6-a5791f060a05	nature silk suture 3/0	قطعة	8.000	0			0	لأ	
+INV-2be8fb6d-c9ae-4761-b37e-e25b9f031285	nature silk suture 4/0	قطعة	10.000	0			0	لأ	
+INV-1e9e7b39-052d-4c5f-a503-cb02bea40415	nic spreaders	قطعة	8.000	0			0	لأ	
+INV-63e0aae9-a4fa-4b94-ad81-77812c532953	oframax 1 gm (cefotriaxone )	أمبول	2.000	0			0	لأ	
+INV-48efa9aa-822c-419a-937e-45ce5cef78ce	paracetamol vial 1 gm	أمبول	10.000	0			0	لأ	
+INV-77ae6e0f-83fe-4ccb-99a8-20fc5e652158	peel max	قطعة	1.000	0			0	لأ	
+INV-85f02aff-fc6f-48a6-851a-f59c677affb7	pink wax sheet	قطعة	9.000	0			0	لأ	
+INV-a12cf7d7-e2a8-4528-ae24-f250ac1f5d07	plastic cup	قطعة	20.000	0			0	لأ	
+INV-4ac82b64-e9eb-4aaf-8128-a47187e5b56d	pp25 2%	قطعة	6.000	0			0	لأ	
+INV-121add20-d610-4425-9fa7-f1172019d80b	pp25 4%	قطعة	6.000	0			0	لأ	
+INV-d8eb6b98-756d-4d18-8b2a-13c3e17dc1c2	pp30 4%	قطعة	1.000	0			0	لأ	
+INV-c6aa322f-57bf-4524-8631-960616a0380c	pp35 4%	قطعة	3.000	0			0	لأ	
+INV-8de4344e-ef16-4eaf-a675-1222faec7745	rotary files	قطعة	23.000	0			0	لأ	
+INV-ade7218a-f242-4efb-95dd-1d6e6e8411c1	round stone	قطعة	13.000	0			0	لأ	
+INV-62f88a6d-a52b-441e-ad91-b558e9f22f70	rubber dam sheet	قطعة	24.000	0			0	لأ	
+INV-023449d1-6865-4c23-a120-ee1f661078a7	saddle matrix	قطعة	33.000	0			0	لأ	
+INV-5a0f4a04-c33c-4386-9210-37e1799648c8	saliva italy	قطعة	19.000	0			0	لأ	
+INV-9e207ff2-5e62-4aba-bc9f-51b58ffea179	sectional matrix	قطعة	90.000	0			0	لأ	
+INV-c7beb12d-795c-439c-88df-591407153407	short needles	قطعة	11.000	0			0	لأ	
+INV-12cc55a4-a5f7-4d70-bc4f-42091016cdac	surgical bur	قطعة	2.000	0			0	لأ	
+INV-c6790723-875b-490c-a29d-6be93f100084	surgical high suction	قطعة	20.000	0			0	لأ	
+INV-4dc75a39-62f5-4dcb-ad93-da7353bd5c2b	three wheel stone	قطعة	3.000	0			0	لأ	
+INV-5b6366db-5e72-4e58-9d07-2b56a5737f0f	TR blue stone 12	قطعة	7.000	0			0	لأ	
+INV-e608f0c2-3810-4875-8e64-f3b2de3c9c63	TR blue stone13	قطعة	8.000	0			0	لأ	
+INV-61d28feb-9f1e-4555-a7c0-9f18d2805e45	unicatam vial 1500	أمبول	4.000	0			0	لأ	
+INV-ac52111c-e7bc-441e-8e2e-062932425e13	wedges	قطعة	76.000	0			0	لأ	
+INV-ccfa2a76-05ea-41ee-a521-487923506717	wheel stone	قطعة	3.000	0			0	لأ	
+INV-1816ea54-49f7-48aa-a89b-f3ee25ead1a2	اتروفينت امبول استنشاق 250 atrovent	أمبول	3.000	0			0	لأ	
+INV-1a4238bc-cd37-4706-a83d-12eb9be150ac	اسطوانة	قطعة	5.000	0			0	لأ	
+INV-72f384d5-6566-424e-af96-f488552ecb1b	افيل امبول avil amp	أمبول	6.000	0			0	لأ	
+INV-f5686e35-c234-4c53-9d66-587de2582a53	اوفر شوز	قطعة	200.000	0			0	لأ	
+INV-34cb7ce9-aad5-48a4-9220-5cc4dadd62bc	بريمبران امبول primperan amp	أمبول	10.000	0			0	لأ	
+INV-017c0e2e-6882-4696-8379-a5be833583c7	بكت شاش دريسينج 10*10	قطعة	370.000	0			0	لأ	
+INV-da432723-4b8e-4a3e-b8bf-52d607c05192	تيوبة احمر	قطعة	81.000	0			0	لأ	
+INV-e4b12420-4a85-4c75-8dc5-4cfdd1355585	تيوبة بلازما	قطعة	14.000	0			0	لأ	
+INV-ec983053-ca9a-4038-a2a5-32f504c1c880	تيوبة حنجرية	قطعة	3.000	0			0	لأ	
+INV-dac4b03c-b4e6-464f-9c6f-85a7e0b5d203	تيوبة رمادي	قطعة	69.000	0			0	لأ	
+INV-f3d1ff0c-9581-49e3-983e-0e20cb115b0a	تيوبة لبني	قطعة	75.000	0			0	لأ	
+INV-29aba0d5-c3b6-437a-8026-1693bbe6f270	تيوبة موف	قطعة	80.000	0			0	لأ	
+INV-2f0f73fb-9717-43b5-8151-7901ec23ac62	جاركن جل سونار (4 ليتر )	جاركن	5.000	0			0	لأ	
+INV-271b0cb7-d693-4194-9ee5-7da7041d3870	جاون طبي	قطعة	5.000	0			0	لأ	
+INV-dc44a8bd-92bd-46a1-9d50-874a79e9dc58	جلافز L	قطعة	517.000	0			0	لأ	
+INV-43f350d0-0bd8-47b4-9f02-67e9446f4bc2	جلافز M	قطعة	815.000	0			0	لأ	
+INV-ac333977-f302-4c22-a291-d224b450fe9e	جلافز XL	قطعة	1020.000	0			0	لأ	
+INV-2771220e-b236-4e20-b91e-574a141f119e	جهاز وريد	قطعة	166.000	0			2.000	لأ	
+INV-6b0e518a-ced9-467d-a50f-2a8f4182f53d	جيبسونة مقاس 10	قطعة	11.000	0			0	لأ	
+INV-24b7d684-a794-410b-9c01-40fc1410058d	جيبسونة مقاس 15	قطعة	7.000	0			0	لأ	
+INV-ace99267-13da-4a0d-9113-93cf2eb11d6f	خافض لسان	قطعة	1120.000	0			0	لأ	
+INV-2de46b00-bf95-4392-8f49-057cecbee3de	خيط برولين 2.0	قطعة	7.000	0			0	لأ	
+INV-c219bf23-b49f-4998-be49-7906e99be951	خيط برولين 4.0	قطعة	3.000	0			0	لأ	
+INV-43673163-7ac3-4eac-b1a1-ee06d188fe7f	خيط برولين 5.0	قطعة	12.000	0			0	لأ	
+INV-1a4740ff-9445-426c-bd5d-0df1c8e186ac	خيط برولين 6.0	قطعة	17.000	0			0	لأ	
+INV-f3c93b3e-6d62-4c24-8938-d6946d7a3cda	خيط سكرل 3.0	قطعة	9.000	0			0	لأ	
+INV-ad53fb7d-542f-4295-a45b-8e4cff78e12a	خيط فكريل 3.0	قطعة	3.000	0			0	لأ	
+INV-103d4628-85a4-4249-9fc2-04ca9a1caa12	خيط فكريل 4.0	قطعة	2.000	0			0	لأ	
+INV-2fe7b200-599e-4ead-a939-dddfedfb6b9e	دانست اطفال ٤ مجم danset 4 mg	أمبول	6.000	0			0	لأ	
+INV-dda80959-4c87-48c0-8c80-82cc31ceae39	دانسيت كبار 8ملل Danset 8 mg	أمبول	20.000	0			0	لأ	
+INV-51a48ec2-a3e9-4ef8-bcb4-cae008186bf6	ديبوفيت امبول depovit amp	أمبول	9.000	0			0	لأ	
+INV-8c88ca36-1f3c-4f3b-800c-4eeb700b96bc	ديكساميثازون امبول Dexamethasone amp	أمبول	19.000	0			1.000	لأ	
+INV-6a8f13d9-5105-4e4f-90a8-00ef861479a2	ديكلوفين امبول declophen amp	أمبول	26.000	0			0	لأ	
+INV-c6927917-c932-4edf-bf6a-f002f9c6b5ad	رباط ضغط مقاس 10	قطعة	10.000	0			0	لأ	
+INV-94b19b10-f809-45fb-b8bc-0604c5f6b522	رباط ضغط مقاس 15	قطعة	16.000	0			0	لأ	
+INV-576fc1d6-bafa-4ca1-8d2d-2285554a8475	سبازموفري امبولspasmofree amp	أمبول	3.000	0			0	لأ	
+INV-69c48c44-94c1-4d62-85fa-321b178493c5	سرنجة 10 سم	قطعة	99.000	0			0	لأ	
+INV-6f53af2a-0e80-438a-a04e-8cd534d8e7df	سرنجة 3 سم اطفال	قطعة	376.000	0			0	لأ	
+INV-8684011d-4636-4d5d-884a-cd82666d0119	سرنجة 3 سم كبار	قطعة	291.000	0			0	لأ	
+INV-f905209f-bc86-42c3-a7ad-a4c081febcc1	سرنجة 5 سم	قطعة	248.000	0			2.000	لأ	
+INV-ae3d52d7-2210-4294-b2e0-6e7cfc9865c4	سرنجة 50 سم	قطعة	5.000	0			0	لأ	
+INV-26af8275-555c-453f-b9aa-6966c4e17b46	سرنجة انسولين	قطعة	254.000	0			0	لأ	
+INV-265a1460-e616-4f3a-a4cd-dcfa90e247cc	سكين بروتيكتور	قطعة	90.000	0			0	لأ	
+INV-75c98ca9-e8ab-4f0e-be23-f0976f69ce2e	سيفتي بوكس	قطعة	22.000	0			0	لأ	
+INV-6d00525d-c896-428e-a712-0616cdafbaa1	شاش فازلين 10 *10	قطعة	20.000	0			0	لأ	
+INV-23bc6806-29c1-4a50-b899-97f8edf78a07	شريحة سكر	قطعة	415.000	0			0	لأ	
+INV-0f60b806-1bd6-4d45-81d4-276d59a3e6ab	شكاكة سكر	قطعة	1425.000	0			0	لأ	
+INV-6abc7ad0-5c81-438c-95f2-b688338cfc95	فاركولين استنشاق نقط farcolin drops	قطعة	6.000	0			0	لأ	
+INV-20ead30a-6019-41d4-8475-94dd489c3615	فولتارين امبول volatren amp	أمبول	6.000	0			0	لأ	
+INV-a9c201aa-44ee-402f-8b32-9d135d485e62	قسطرة بولية مقاس 16	قطعة	3.000	0			0	لأ	
+INV-f9ae98e9-88c4-4849-ab75-fdef58c66abd	قسطرة بولية مقاس 18	قطعة	3.000	0			0	لأ	
+INV-d2f5e878-7ce4-4cd3-bfdf-ed05ed96929d	كانولا زرقاء	قطعة	199.000	0			1.000	لأ	
+INV-a71d20c1-f0e2-420f-8860-76c3fea0bd31	كانيولا صفراء	قطعة	204.000	0			2.000	لأ	
+INV-9790ba8d-86fd-4db5-83f9-69d7444a2b8f	كب عينية بول	قطعة	150.000	0			0	لأ	
+INV-26eae602-3f72-498f-8387-e5bdeb8b23d8	كحول اسبراي 75 مللي	قطعة	17.000	0			0	لأ	
+INV-e9d37f07-0ba9-4a2a-a91c-177d84e21455	كيتولاك امبول ketolak amp	أمبول	26.000	0			1.000	لأ	
+INV-1fed9aec-67ba-4bcf-ad7a-7e20f531cf5c	كيس كب حجامة (10 قطع )	قطعة	160.000	0			0	لأ	
+INV-92a0d170-74ad-49f0-a96c-ed928548201b	لازكس امبول٢٠ مجم lasix 20 mg amp	أمبول	8.000	0			0	لأ	
+INV-aa37d4b7-c625-4669-ad35-190461d347bd	لبوس دولفن 12.5	قمع	7.000	0			0	لأ	
+INV-4d2336bb-bede-4656-b55b-cf4c330f336b	لزق استري ستريب	قطعة	9.000	0			0	لأ	
+INV-cfe754dd-863e-4813-94c4-06c0bae38cd1	لزق جروح مدور	قطعة	300.000	0			0	لأ	
+INV-8be2f910-a751-47c6-ab80-4d387156927c	لزق قيصرية	قطعة	9.000	0			0	لأ	
+INV-21014d68-e386-40a9-9be2-1e953ddcf85e	لزق كانولا	قطعة	8.000	0			1.000	لأ	
+INV-91a75f83-c76a-4156-ad6d-b4aaa06f0552	لولب فراشة	قطعة	10.000	0			0	لأ	
+INV-c7ebdc9d-719e-461c-994f-b29d05b6b06f	لولب نحاسي	قطعة	3.000	0			0	لأ	
+INV-09b082ed-cc3c-4474-a7d2-5116a9d974cd	ماسك اطفال نيولايزر	قطعة	20.000	0			0	لأ	
+INV-925aba57-8c21-42e1-acd2-dc42dc0c1168	ماسك كبار نيولايزر	قطعة	20.000	0			0	لأ	
+INV-03f46b2a-5080-467b-84bd-28b1ef400213	مباعد	قطعة	3.000	0			0	لأ	
+INV-d2cdc7e4-a0e5-4f17-9c33-77ec8dc47508	محلول جلوكوز	قطعة	19.000	0			0	لأ	
+INV-2542ce15-06dc-4c03-89e0-ced57e94feb2	محلول رينجر	قطعة	41.000	0			1.000	لأ	
+INV-affb9351-b684-4f06-9a54-6c671438e91b	محلول ملح	قطعة	14.000	0			0	لأ	
+INV-e9a824f5-3cad-4d7d-b223-26c0bd5c017f	مشرط مقاس 11	قطعة	29.000	0			0	لأ	
+INV-92d07823-6830-4b36-b642-130dd5fe216a	مشرط مقاس 15	قطعة	48.000	0			0	لأ	
+INV-aef4e648-013c-40e5-ac89-7430ab3d001f	مشرط مقاس 20	قطعة	4.000	0			0	لأ	
