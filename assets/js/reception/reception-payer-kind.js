@@ -54,12 +54,14 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
    '<p class="rpk-empty" data-rpk-cempty hidden>مفيش عقود متفعّلة — الحسابات تفعّل العقد الأول</p>'+
    '<p class="rbd-note" data-rpk-entnote aria-live="polite" hidden></p>'+
    '<div class="rbd-two"><label class="rbd-row"><span class="rbd-l">رقم الكوبون / الكارنيه <b class="rpk-req">*</b></span><input name="payer_coupon_no" maxlength="60" required dir="ltr"></label>'+
-   '<label class="rbd-row"><span class="rbd-l">رقم موافقة التغطية <small class="rpk-opt-note">(للخدمات بس — الكشف مش محتاج)</small></span><input name="payer_auth_ref" maxlength="80" dir="ltr"></label></div>'+
-   '<div class="rbd-two"><label class="rbd-row"><span class="rbd-l">نسبة تحمّل الجهة ٪ <b class="rpk-req">*</b></span><span class="rbd-pctin"><input name="payer_coverage_percent" type="number" min="0" max="100" step="0.5" inputmode="decimal" required dir="ltr"> ٪</span></label>'+
+   '<label class="rbd-row" data-rpk-authrow><span class="rbd-l">رقم موافقة التغطية <small class="rpk-opt-note">(للخدمات بس — الكشف مش محتاج)</small></span><input name="payer_auth_ref" maxlength="80" dir="ltr"></label></div>'+
+   /* RCM phase 1 (owner 2026-12-13, mig 20261213100000): no hard gate — «الموافقة مستنية» = temporary cash at the cash price */
+   '<label class="rpk-pend" data-rpk-pendrow><input type="checkbox" name="payer_pending" value="true" data-rpk-pend> <span><b>الموافقة لسه ما وصلتش</b> — المريض يدفع كاش مؤقت بسعر الكاش لحد ما توصل، وبعدها الفرق بيتحاسب ويتردّ بطلب</span></label>'+
+   '<div class="rbd-two" data-rpk-approws><label class="rbd-row"><span class="rbd-l">نسبة تحمّل الجهة ٪ <b class="rpk-req">*</b></span><span class="rbd-pctin"><input name="payer_coverage_percent" type="number" min="0" max="100" step="0.5" inputmode="decimal" required dir="ltr"> ٪</span></label>'+
    fileRow('صورة الموافقة','payer_proof_path','data-rpk-cfile','(للخدمات بس — الكشف مش محتاج)')+'</div>'+
    '<p class="rbd-note rpk-mem" data-rpk-mem hidden></p>'+
    '<div class="rbd-sum" data-rpk-csum hidden></div>'+
-   '<p class="rbd-note">نسبة التحمّل بتتكتب من الموافقة والكارت الطبي للمريض، ورقم الموافقة وصورتها إجباريين للخدمات بس — الكشف مش محتاج موافقة (المالك 2026-11-27). السعر من قايمة أسعار العقد، والمريض بيتربط بعقد الجهة لوحده.</p>'+
+   '<p class="rbd-note">لو الموافقة لسه ما وصلتش علّم «الموافقة لسه ما وصلتش» والمريض يدفع كاش مؤقت (RCM 2026-12-13). نسبة التحمّل بتتكتب من الموافقة والكارت الطبي للمريض، ورقم الموافقة وصورتها إجباريين للخدمات بس — الكشف مش محتاج موافقة (المالك 2026-11-27). السعر من قايمة أسعار العقد، والمريض بيتربط بعقد الجهة لوحده.</p>'+
   '</fieldset>'+
   '<fieldset class="rpk-body" data-rpk-union hidden disabled>'+
    '<label class="rbd-row"><span class="rbd-l">النقابة / النادي</span><select required data-rpk-u><option value="">اختار</option></select></label><input type="hidden" name="payer_union">'+
@@ -128,7 +130,13 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   var oN=box.querySelector('[data-rpk-offer]');if(oN)oN.hidden=!off;
   if(!p&&(k==='contract'||k==='union'))load();
   var s=svc(),base=s?+s.price*qty():0;
-  if(k==='contract'){var c=contract(),cov=+E.payer_coverage_percent.value,price=c&&c.price!=null?+c.price*qty():0,ok=c&&E.payer_coverage_percent.value!==''&&cov>=0&&cov<=100;
+  var pendEl=box.querySelector('[data-rpk-pend]'),sv0=svc(),consult=!!(sv0&&/^\s*(كشف|الاستشارة|استشارة)/.test(sv0.name||''));
+  box.querySelector('[data-rpk-pendrow]').hidden=consult;if(consult&&pendEl)pendEl.checked=false;
+  var pend=k==='contract'&&!!(pendEl&&pendEl.checked);
+  box.querySelector('[data-rpk-approws]').hidden=pend;box.querySelector('[data-rpk-authrow]').hidden=pend;E.payer_coverage_percent.required=!pend;
+  if(pend){E.payer_coverage_percent.value='';E.payer_auth_ref.value='';}
+  if(k==='contract'&&pend){cSum.hidden=!(base>0);if(base>0)cSum.innerHTML='<span>دفع مؤقت لحد وصول الموافقة (سعر الكاش)</span><b>'+money(base)+'</b><span>بعد الموافقة</span><span>الفرق بيتحاسب ويتردّ بطلب</span>';}
+  else if(k==='contract'){var c=contract(),cov=+E.payer_coverage_percent.value,price=c&&c.price!=null?+c.price*qty():0,ok=c&&E.payer_coverage_percent.value!==''&&cov>=0&&cov<=100;
    cSum.hidden=!c;if(c)cSum.innerHTML='<span>سعر العقد</span><span>'+money(price)+'</span>'+(ok?'<span>الجهة بتدفع ('+esc(cov)+'٪)</span><span>'+money(r2(price*cov/100))+'</span><span>المريض يدفع</span><b>'+money(r2(price*(100-cov)/100))+'</b>':'<span>المريض يدفع</span><span>اكتب نسبة تحمّل الجهة</span>');}
   if(k==='union'){var nm=E.payer_union.value||E.payer_union_other.value.trim();uSum.hidden=!(base>0);
    if(base>0)uSum.innerHTML='<span>السعر</span><s>'+money(base)+'</s><span>خصم 30٪'+(nm?' — '+esc(nm):'')+'</span><span>− '+money(r2(base*UNION/100))+'</span><span>المريض يدفع</span><b>'+money(r2(base*(100-UNION)/100))+'</b>';}
@@ -136,7 +144,8 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();}
  /* prefill when editing */
  if(ap){if(ap.payer_kind==='contract'){E.payer_coupon_no.value=ap.payer_coupon_no||'';E.payer_auth_ref.value=ap.payer_auth_ref||'';E.payer_coverage_percent.value=ap.payer_coverage_percent!=null?String(+ap.payer_coverage_percent):'';
-   if(ap.payer_proof_path){E.payer_proof_path.value=ap.payer_proof_path;cUp.textContent='صورة الموافقة متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}}
+   if(ap.payer_proof_path){E.payer_proof_path.value=ap.payer_proof_path;cUp.textContent='صورة الموافقة متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}
+   if(ap.payer_pending){var pe=box.querySelector('[data-rpk-pend]');if(pe)pe.checked=true;}}
   if(cur==='union'&&ap.discount_kind==='syndicate'){E.payer_card_no.value=ap.discount_card_no||'';E.payer_card_expiry.value=ap.discount_card_expiry||'';
    if(ap.discount_card_path){E.payer_card_path.value=ap.discount_card_path;uUp.textContent='صورة الكارنيه متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}}}
  /* service search: «خصم» / «تأمين» typed where the service goes */
@@ -149,7 +158,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
 function pick(v){var p={};Object.keys(v).forEach(function(k){if(/^(payer|discount)_/.test(k))p[k]=v[k];});if(p.payer_kind!=='cash')Object.keys(p).forEach(function(k){if(/^discount_/.test(k))delete p[k];});return p;}
 function dayOf(iso){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso));}catch(_){return '';}}
 function patientName(d,id){return ((d.patients||[]).find(function(p){return p.id===id;})||{}).name||'';}
-function done(r,p){var t=p.payer_kind==='contract'?'اتسجّلت طريقة الدفع: تأمين / تعاقد ✓'+(r&&r.patient_share!=null?' — المريض يدفع '+money(r.patient_share):''):p.payer_kind==='union'?'اتسجّل خصم النقابة / النادي 30٪ ✓':'اتسجّلت طريقة الدفع: كاش ✓';if(w.SSMPDToast)w.SSMPDToast.show(t);return r;}
+function done(r,p){var t=p.payer_kind==='contract'&&p.payer_pending?'اتسجّل: تأمين — الموافقة مستنية (دفع مؤقت كاش) ✓':p.payer_kind==='contract'?'اتسجّلت طريقة الدفع: تأمين / تعاقد ✓'+(r&&r.patient_share!=null?' — المريض يدفع '+money(r.patient_share):''):p.payer_kind==='union'?'اتسجّل خصم النقابة / النادي 30٪ ✓':'اتسجّلت طريقة الدفع: كاش ✓';if(w.SSMPDToast)w.SSMPDToast.show(t);return r;}
 function withDiscount(form,c,ap,order){var BD=w.SSMPDReceptionBookingDiscount;if(BD)BD.enhance(form,{data:c.data,workspace:c.workspace,appointment:order?null:ap,order:order});}
 /* booked card ⋯ → set_payer */
 function openForBooking(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;});if(!ap)return false;
