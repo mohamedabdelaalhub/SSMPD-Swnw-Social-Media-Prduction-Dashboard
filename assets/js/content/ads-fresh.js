@@ -70,6 +70,22 @@
       S.msg = /FORBIDDEN|403/.test(m) ? "مش متاح لحسابك" : /NO_TOKEN|409/.test(m) ? "ربط قراءة Meta لسه مش متظبط" : "تعذّر التحديث من Meta — جرّب تاني بعد شوية";
     }).then(function () { S.syncing = false; return load(); });
   }
+  function n0(v) { return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+  // «الحملات اللي بتصرف دلوقتي» (owner 2026-12-13): straight from the hourly spend table (ads_live_state.live_campaigns) — it is the only place that knows the current campaigns
+  // (checked live: meta_ads / meta_campaigns were loaded once from another project and nothing refreshes them). Money only for the roles the server lets (data.money).
+  function liveCampaignsHtml(adRows) {
+    var d = S.data; if (!d || !Array.isArray(d.live_campaigns)) return "";
+    var lc = d.live_campaigns, known = {}, money = !!d.money;
+    (adRows || []).forEach(function (r) { if (r && r.platform_campaign_id) known[String(r.platform_campaign_id)] = 1; });
+    var missing = lc.filter(function (c) { return !known[String(c.campaign_id)]; }).length, su = d.structure_updated_at;
+    return '<section class="adf-live" data-adf-live aria-label="الحملات اللي بتصرف دلوقتي"><h3>الحملات اللي بتصرف دلوقتي</h3><p class="adf-live-s">من سحب Meta اللي بيتحدّث كل ساعة — آخر ' + d.window_days + ' أيام</p>' +
+      (lc.length ? '<div class="adf-live-rows">' + lc.map(function (c) {
+        return '<div class="adf-live-r"><div class="adf-live-n"><b>' + esc(c.campaign_name || ("حملة " + c.campaign_id)) + "</b><small>" + (c.brand === "sono" ? "سونو · " : c.brand === "dr_dina" ? "د. دينا · " : "") + n0(c.ads) + ' إعلان بيصرف · آخر صرف <bdi dir="ltr">' + esc(c.last_spend_day) + "</bdi></small></div>" +
+          '<div class="adf-live-k">' + (money ? "<span><b>" + n0(c.spend_today) + "</b>صرف النهارده (ج.م)</span><span><b>" + n0(c.spend_window) + "</b>صرف " + d.window_days + " أيام (ج.م)</span>" : "") +
+          "<span><b>" + n0(c.msg_window) + "</b>محادثات</span><span><b>" + n0(c.leads_window) + "</b>فورم ليدز</span></div></div>";
+      }).join("") + "</div>" : '<p class="adf-live-s">مفيش حملة صرفت آخر ' + d.window_days + " أيام.</p>") +
+      (missing ? '<p class="adf-warn" role="status">هيكل الإعلانات (تفاصيل كل إعلان) ما اتسحبش للحملات الجديدة دي — آخر تحديث للهيكل: <b><bdi dir="ltr">' + esc(su ? when(su) : "—") + "</bdi></b>. الأرقام اللي فوق من سحب الصرف، وتفاصيل الإعلانات القديمة تحت.</p>" : "") + "</section>";
+  }
   function barHtml() {
     var d = S.data, last = d && (d.last_sync_ok || d.last_data_synced_at), stale = false, note = "";
     if (!d) return '<div class="adf-bar" data-adf-bar>' + CLOCK + '<span>' + esc(S.error || (S.loading ? "بيحمّل آخر تحديث…" : "آخر تحديث مش متاح")) + "</span>" + btn() + "</div>";
@@ -99,5 +115,5 @@
     S.subs.push(paint); paint();
     if (!S.data && !S.loading) load();
   }
-  window.SSMPDAdsFresh = { load: load, calibrate: calibrate, liveOf: liveOf, idleLabel: idleLabel, refresh: refresh, barHtml: barHtml, mountBar: mountBar, state: S, WINDOW_DAYS: WINDOW_DAYS };
+  window.SSMPDAdsFresh = { load: load, liveCampaignsHtml: liveCampaignsHtml, calibrate: calibrate, liveOf: liveOf, idleLabel: idleLabel, refresh: refresh, barHtml: barHtml, mountBar: mountBar, state: S, WINDOW_DAYS: WINDOW_DAYS };
 })();

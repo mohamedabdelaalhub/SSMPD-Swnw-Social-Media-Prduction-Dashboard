@@ -26,7 +26,8 @@ async function open(browser, width, role) {
   await page.evaluate(role => {
     window.calls = []; window.toasts = [];
     const ago = h => new Date(Date.now() - h * 3600000).toISOString(), rec = (n, a, r) => { calls.push(n + ':' + JSON.stringify(a)); return Promise.resolve(r); };
-    window.live = { today: '2026-12-13', ads: [{ ad_id: 'AD1', last_spend_day: '2026-12-13', live: true }, { ad_id: 'AD2', last_spend_day: '2026-07-31', live: false }], campaigns: [{ campaign_id: 'CMP-LIVE', last_spend_day: '2026-12-13', live: true }], last_data_day: '2026-12-13', last_sync_ok: ago(1), last_sync_run: { status: 'success' } };
+    window.live = { today: '2026-12-13', ads: [{ ad_id: 'AD1', last_spend_day: '2026-12-13', live: true }, { ad_id: 'AD2', last_spend_day: '2026-07-31', live: false }], campaigns: [{ campaign_id: 'CMP-LIVE', last_spend_day: '2026-12-13', live: true }], money: role === 'general_manager', window_days: 3, structure_updated_at: '2026-07-31T00:00:00Z',
+      live_campaigns: [{ campaign_id: 'CMP-NEW', campaign_name: 'ريل تقويم ولا زراعة — ديسمبر', brand: 'sono', ads: 2, last_spend_day: '2026-12-13', spend_window: role === 'general_manager' ? 564 : null, spend_today: role === 'general_manager' ? 120 : null, msg_window: 7, leads_window: 1 }, { campaign_id: 'CMP-LIVE', campaign_name: 'PHY1 حملة', brand: null, ads: 1, last_spend_day: '2026-12-12', spend_window: role === 'general_manager' ? 100 : null, spend_today: 0, msg_window: 1, leads_window: 0 }], last_data_day: '2026-12-13', last_sync_ok: ago(1), last_sync_run: { status: 'success' } };
     const ad = (n, id, st, spend) => ({ campaign_name: 'PHY1 حملة', adset_name: 'مجموعة', ad_name: n, platform_ad_id: id, spend, reach: 100, impressions: 1000, msg_conv: 5, leads: 1, cost_per_msg_conv: 10, cost_per_lead: 50, ctr: 1, cpc: 1, cpm: 1, status: st });
     const fx = {
       plans: [{ id: 'p1', title: 'خطة 1', status: 'pending_approval', brand: 'سونو', specialty: 'علاج', objective: 'MESSAGES', total_budget: 1000, created_at: ago(3) }, { id: 'p2', title: 'خطة 2', status: 'approved', brand: 'سونو', specialty: 'علاج', objective: 'MESSAGES', total_budget: 500, created_at: ago(30) }],
@@ -114,6 +115,11 @@ const calls = page => page.evaluate(() => calls.slice());
       await page.waitForSelector('[data-adf-bar].stale'); assert.match(await page.locator('[data-adf-bar]').innerText(), /الأرقام قديمة/);
       // live monitoring
       await page.locator('[data-mbx-tab="live"]').click();
+      // «الحملات اللي بتصرف دلوقتي» straight from the spend table: the campaign the structure tables do not know is listed + the warning; money only for the manager
+      const lcs = await page.locator('[data-adf-live]').innerText();
+      assert.match(lcs, /الحملات اللي بتصرف دلوقتي[\s\S]*ريل تقويم ولا زراعة[\s\S]*2 إعلان بيصرف/); assert.match(lcs, /هيكل الإعلانات[\s\S]*ما اتسحبش للحملات الجديدة/); assert.match(lcs, /2026/);
+      assert.equal(/564/.test(lcs), decides, 'spend only for the manager ' + tag); assert.match(lcs, /محادثات/);
+      assert.equal(await page.locator('.adf-live-r').count(), 2);
       assert.equal(await page.locator('[data-mbx-ad]').count(), 2, 'the ad that spends + the ad whose CAMPAIGN spends (ad id not matched)'); assert.match(await page.locator('.mbx-main').innerText(), /إعلان شغّال/); assert.doesNotMatch(await page.locator('.mbx-main .mbv-rows').innerText(), /إعلان يوليو/);
       await page.locator('[data-mbx-liveold="1"]').click();
       const old = await page.locator('.mbx-main .mbv-rows').innerText();

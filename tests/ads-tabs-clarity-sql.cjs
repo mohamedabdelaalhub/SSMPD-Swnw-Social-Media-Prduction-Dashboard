@@ -10,8 +10,10 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   insert into public.admins values('00000000-0000-4000-8000-000000000001','general_manager'),('00000000-0000-4000-8000-000000000002','page_manager'),('00000000-0000-4000-8000-000000000003','designer');
   create function public.my_admin_id() returns uuid language sql as $$select nullif(current_setting('test.admin', true),'')::uuid$$;
   create function public.has_role(r text) returns boolean language sql as $$select exists(select 1 from public.admins where id = public.my_admin_id() and role = r)$$;
-  create table public.meta_ads_daily(day date, ad_id text, campaign_id text, spend numeric, synced_at timestamptz default now());
-  insert into public.meta_ads_daily values (current_date,'AD1','C1',100),(current_date-1,'AD1','C1',0),(current_date-140,'AD2','C2',900),(current_date,'AD3','C3',0);
+  create table public.meta_ads_daily(day date, ad_id text, campaign_id text, spend numeric, synced_at timestamptz default now(), campaign_name text, brand text, msg_started int default 0, leads int default 0);
+  create table public.meta_ads(id uuid default gen_random_uuid(), updated_at timestamptz default now()); insert into public.meta_ads(updated_at) values (now() - interval '30 days');
+  create function public.money_scope() returns text language sql as $$select case when public.has_role('general_manager') then 'all' else 'none' end$$;
+  insert into public.meta_ads_daily(day,ad_id,campaign_id,spend,campaign_name,msg_started) values (current_date,'AD1','C1',100,'ريل تقويم — ديسمبر',3),(current_date-1,'AD1','C1',50,'ريل تقويم — ديسمبر',2),(current_date-1,'AD4','C1',20,'ريل تقويم — ديسمبر',0),(current_date-140,'AD2','C2',900,'حملة قديمة',0),(current_date,'AD3','C3',0,'حملة من غير صرف',0);
   create table public.meta_ads_sync_runs(id uuid default gen_random_uuid(), started_at timestamptz default now(), finished_at timestamptz, status text);
   insert into public.meta_ads_sync_runs(status, finished_at) values ('success', now()), ('failed', now());
   create table public.media_buyer_worker_runs(started_at timestamptz, status text); insert into public.media_buyer_worker_runs values (now() - interval '2 hours','success');
@@ -27,6 +29,12 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   assert.equal(by.AD1.live, true); assert.equal(by.AD2.live, false); assert.equal(by.AD2.last_spend_day < r.today, true); assert.ok(!by.AD3, 'never spent → absent');
   assert.ok(r.last_sync_ok && r.last_sync_run.status && r.agent_last_ok && r.last_data_day);
   assert.equal(/"spend"|"cost|"amount|"budget/.test(JSON.stringify(r)), false, 'no money in the answer');
+  // the live campaigns come straight from the spend table; money only for the 'all' scope; the structure date is the (old) meta_ads one
+  assert.equal(r.money, false); assert.equal(r.live_campaigns.length, 1, 'only the campaign that spent in the last 3 days'); const lc = r.live_campaigns[0];
+  assert.equal(lc.campaign_id, 'C1'); assert.equal(lc.ads, 2); assert.equal(lc.msg_window, 5); assert.equal(lc.spend_window, null, 'no money for a page manager'); assert.equal(lc.spend_today, null);
+  assert.ok(new Date(r.structure_updated_at) < new Date(Date.now() - 20 * 864e5), 'structure date is the old meta_ads one');
+  await as(1); const rg = (await db.query('select public.ads_live_state(3) r')).rows[0].r; assert.equal(rg.money, true); assert.equal(Number(rg.live_campaigns[0].spend_window), 170); assert.equal(Number(rg.live_campaigns[0].spend_today), 100);
+  await as(2);
   await as(3); await assert.rejects(db.query('select public.ads_live_state(3)'), /لموظف الصفحات/);
   await as(2); await assert.rejects(db.query("select public.mediabuyer_close_old_escalations(14,'ملاحظة')"), /للمدير العام/);
   await as(1);

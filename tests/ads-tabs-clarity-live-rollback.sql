@@ -9,6 +9,7 @@
 --   G1 mediabuyer_close_escalations (page manager refused; general manager closes only the listed open/reviewing ids, again = 0, > 500 ids refused)
 --   G2 mediabuyer_close_old_actions (page manager refused; closes only 'proposed' older than N days → 'cancelled', nothing deleted)
 --   L3 ads_live_state also returns the per-campaign map
+--   L4 live_campaigns = exactly the campaigns that spent in the last 3 Cairo days in meta_ads_daily (cross-checked in SQL); no spend keys for a page manager; structure_updated_at present
 begin;
 set local lock_timeout = '5s';
 -- >>> BEGIN migration body <<<
@@ -41,7 +42,7 @@ end $$;
 
 create function public.ads_live_state(p_days integer default 3) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare today date := (now() at time zone 'Africa/Cairo')::date; n integer := least(greatest(coalesce(p_days, 3), 1), 30); r jsonb; not_ai boolean;
+declare today date := (now() at time zone 'Africa/Cairo')::date; n integer := least(greatest(coalesce(p_days, 3), 1), 30); r jsonb; not_ai boolean; money boolean := false; sc text;
 begin
   if public.my_admin_id() is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
   if not (public.has_role('page_manager') or public.has_role('approver') or public.has_role('general_manager') or public.has_role('super_admin')) then
@@ -51,8 +52,24 @@ begin
     execute 'select public.instinct_not_ai()' into not_ai;
     if not coalesce(not_ai, true) then raise exception 'مش متاح لحساب المساعد' using errcode = '42501'; end if;
   end if;
+  -- money (spend) is shown only to the roles money_scope() = 'all' (the same rule as every other ads screen); everyone else gets null for those keys
+  if to_regprocedure('public.money_scope()') is not null then execute 'select public.money_scope()' into sc; money := coalesce(sc = 'all', false); end if;
   select jsonb_build_object(
-    'today', today, 'window_days', n,
+    'today', today, 'window_days', n, 'money', money,
+    -- «الحملات اللي بتصرف دلوقتي»: straight from the hourly spend table — the structure tables (meta_ads / meta_campaigns) are not refreshed by anything in the repo
+    'live_campaigns', coalesce((select jsonb_agg(to_jsonb(c) order by c.last_spend_day desc, c.spend_window desc nulls last) from (
+        select d.campaign_id,
+               (array_agg(d.campaign_name order by d.day desc) filter (where d.campaign_name is not null))[1] as campaign_name,
+               (array_agg(d.brand order by d.day desc) filter (where d.brand is not null))[1] as brand,
+               count(distinct d.ad_id) filter (where d.spend > 0) as ads,
+               max(d.day) filter (where d.spend > 0) as last_spend_day,
+               case when money then round(sum(d.spend) filter (where d.day >= today - (n - 1)), 2) end as spend_window,
+               case when money then round(coalesce(sum(d.spend) filter (where d.day = today), 0), 2) end as spend_today,
+               coalesce(sum(d.msg_started) filter (where d.day >= today - (n - 1)), 0) as msg_window,
+               coalesce(sum(d.leads) filter (where d.day >= today - (n - 1)), 0) as leads_window
+          from public.meta_ads_daily d where d.campaign_id is not null and d.day >= today - 60
+         group by d.campaign_id having max(d.day) filter (where d.spend > 0) >= today - (n - 1)) c), '[]'::jsonb),
+    'structure_updated_at', (select max(updated_at) from public.meta_ads),
     'ads', coalesce((select jsonb_agg(jsonb_build_object('ad_id', x.ad_id, 'last_spend_day', x.last_spend_day, 'live', x.last_spend_day >= today - (n - 1)) order by x.last_spend_day desc)
                        from (select d.ad_id, max(d.day) filter (where d.spend > 0) last_spend_day from public.meta_ads_daily d group by d.ad_id) x
                       where x.last_spend_day is not null), '[]'::jsonb),
@@ -191,6 +208,10 @@ begin
     set local role authenticated;
     begin s := public.ads_live_state(3); err := null; exception when others then s := null; err := sqlerrm; end;
     reset role;
+    insert into dry values ('L4 live_campaigns', 'same campaigns as the table, no money for a page manager',
+      coalesce(err, 'live=' || jsonb_array_length(s->'live_campaigns') || ' table=' || (select count(distinct campaign_id) from public.meta_ads_daily where campaign_id is not null and spend > 0 and day >= (now() at time zone 'Africa/Cairo')::date - 2) || ' money=' || (s->>'money')),
+      err is null and jsonb_array_length(s->'live_campaigns') = (select count(distinct campaign_id) from public.meta_ads_daily where campaign_id is not null and spend > 0 and day >= (now() at time zone 'Africa/Cairo')::date - 2)
+        and not exists (select 1 from jsonb_array_elements(s->'live_campaigns') c where c->>'spend_window' is not null or c->>'spend_today' is not null) and s ? 'structure_updated_at');
     insert into dry values ('L3 campaigns map', 'present', coalesce(err, 'campaigns=' || jsonb_array_length(s->'campaigns')), err is null and s ? 'campaigns');
     select array_agg(id) into ids from (select id from public.media_buyer_escalations where status in ('open','reviewing') order by created_at limit 2) x;
     set local role authenticated;

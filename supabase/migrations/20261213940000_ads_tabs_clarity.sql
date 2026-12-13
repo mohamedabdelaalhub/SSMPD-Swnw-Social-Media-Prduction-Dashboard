@@ -29,7 +29,7 @@ end $$;
 
 create function public.ads_live_state(p_days integer default 3) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare today date := (now() at time zone 'Africa/Cairo')::date; n integer := least(greatest(coalesce(p_days, 3), 1), 30); r jsonb; not_ai boolean;
+declare today date := (now() at time zone 'Africa/Cairo')::date; n integer := least(greatest(coalesce(p_days, 3), 1), 30); r jsonb; not_ai boolean; money boolean := false; sc text;
 begin
   if public.my_admin_id() is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
   if not (public.has_role('page_manager') or public.has_role('approver') or public.has_role('general_manager') or public.has_role('super_admin')) then
@@ -39,8 +39,24 @@ begin
     execute 'select public.instinct_not_ai()' into not_ai;
     if not coalesce(not_ai, true) then raise exception 'مش متاح لحساب المساعد' using errcode = '42501'; end if;
   end if;
+  -- money (spend) is shown only to the roles money_scope() = 'all' (the same rule as every other ads screen); everyone else gets null for those keys
+  if to_regprocedure('public.money_scope()') is not null then execute 'select public.money_scope()' into sc; money := coalesce(sc = 'all', false); end if;
   select jsonb_build_object(
-    'today', today, 'window_days', n,
+    'today', today, 'window_days', n, 'money', money,
+    -- «الحملات اللي بتصرف دلوقتي»: straight from the hourly spend table — the structure tables (meta_ads / meta_campaigns) are not refreshed by anything in the repo
+    'live_campaigns', coalesce((select jsonb_agg(to_jsonb(c) order by c.last_spend_day desc, c.spend_window desc nulls last) from (
+        select d.campaign_id,
+               (array_agg(d.campaign_name order by d.day desc) filter (where d.campaign_name is not null))[1] as campaign_name,
+               (array_agg(d.brand order by d.day desc) filter (where d.brand is not null))[1] as brand,
+               count(distinct d.ad_id) filter (where d.spend > 0) as ads,
+               max(d.day) filter (where d.spend > 0) as last_spend_day,
+               case when money then round(sum(d.spend) filter (where d.day >= today - (n - 1)), 2) end as spend_window,
+               case when money then round(coalesce(sum(d.spend) filter (where d.day = today), 0), 2) end as spend_today,
+               coalesce(sum(d.msg_started) filter (where d.day >= today - (n - 1)), 0) as msg_window,
+               coalesce(sum(d.leads) filter (where d.day >= today - (n - 1)), 0) as leads_window
+          from public.meta_ads_daily d where d.campaign_id is not null and d.day >= today - 60
+         group by d.campaign_id having max(d.day) filter (where d.spend > 0) >= today - (n - 1)) c), '[]'::jsonb),
+    'structure_updated_at', (select max(updated_at) from public.meta_ads),
     'ads', coalesce((select jsonb_agg(jsonb_build_object('ad_id', x.ad_id, 'last_spend_day', x.last_spend_day, 'live', x.last_spend_day >= today - (n - 1)) order by x.last_spend_day desc)
                        from (select d.ad_id, max(d.day) filter (where d.spend > 0) last_spend_day from public.meta_ads_daily d group by d.ad_id) x
                       where x.last_spend_day is not null), '[]'::jsonb),

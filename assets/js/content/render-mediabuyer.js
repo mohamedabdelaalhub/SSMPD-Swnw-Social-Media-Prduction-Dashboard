@@ -470,13 +470,14 @@
     var head = '<div class="mbv-pane-h"><h2>المراقبة الحية</h2><label class="mbv-search mbv-live-s">' + ic("search") +
       '<input type="search" data-mbx-live-search value="' + escapeHtml(ui.liveQ) + '" placeholder="دوّر بالحملة أو الإعلان…" aria-label="دوّر بالحملة أو الإعلان"></label></div>';
     if (!adRows.length) return head + '<p class="mbv-none">لا توجد بيانات أداء حالياً.</p>';
-    var nLive = liveFiltered(adRows, true).length, nOld = liveFiltered(adRows, false).length, showOld = !!ui.liveOld && nOld > 0;
+    var nLive = liveFiltered(adRows, true).length, nOld = liveFiltered(adRows, false).length, showOld = (!!ui.liveOld || nLive === 0) && nOld > 0;
     var list = liveFiltered(adRows, !showOld), shown = list.slice(0, ui.liveShown);
     var seg = '<div class="mbv-seg two" role="tablist" aria-label="الإعلانات">' +
       '<button type="button" role="tab" class="' + (showOld ? "" : "on") + '" aria-selected="' + (!showOld) + '" data-mbx-liveold="0">شغّالة فعلاً (صرفت آخر ' + (window.SSMPDAdsFresh ? window.SSMPDAdsFresh.WINDOW_DAYS : 3) + ' أيام) <span class="mbv-n">' + nLive + "</span></button>" +
       '<button type="button" role="tab" class="' + (showOld ? "on" : "") + '" aria-selected="' + showOld + '" data-mbx-liveold="1">قديمة أو متوقفة <span class="mbv-n">' + nOld + "</span></button></div>" +
       '<p class="mbv-pane-note">أرقام الإنفاق والمحادثات هنا إجمالي من أول الإعلان لحد دلوقتي، مش اليوم بس. «شغّال» معناها إن Meta بتقول شغّال <b>وكمان</b> الإعلان صرف فعلاً في آخر أيام.</p>';
-    return head + seg + (list.length ? '<div class="mbv-rows">' + shown.map(function (x) {
+    var lcHtml = window.SSMPDAdsFresh ? window.SSMPDAdsFresh.liveCampaignsHtml(adRows) : "";
+    return head + lcHtml + seg + (list.length ? '<div class="mbv-rows">' + shown.map(function (x) {
       var r = x.r;
       return '<button type="button" class="mbv-row mbv-ad" data-mbx-ad="' + x.i + '"><div class="mbv-b"><b>' + escapeHtml(r.ad_name || "—") + "</b><small>" + escapeHtml(r.campaign_name || "—") + " — " + escapeHtml(r.adset_name || "—") + " · " + adStatusPill(r.status, r) + "</small></div>" +
         '<div class="mbv-kv"><div><b>' + (r.spend == null ? "—" : fmtMoney(r.spend)) + "</b>الإنفاق (إجمالي)</div><div><b>" + fmtNum(r.msg_conv) + '</b>محادثات</div><div class="mbv-hide-s"><b>' + (r.cost_per_msg_conv == null ? "—" : fmtMoney(r.cost_per_msg_conv)) + "</b>تكلفة المحادثة</div></div>" +

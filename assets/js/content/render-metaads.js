@@ -677,7 +677,7 @@
       }).join("") + '</div><span class="mxc-fade" aria-hidden="true">' + SVG.left + "</span></div>" +
       '<div class="mxc-tools" id="ma-tools"' + (tab === "ads" ? "" : " hidden") + "></div></section>" +
       '<div class="mxc-main-only mxc-panes">' +
-      pane("ads", '<section class="mxc-card mxc-kpis" id="ma-kpis" aria-label="الأرقام"></section><div id="ma-ranks" class="mxc-stack"></div>') +
+      pane("ads", (window.SSMPDAdsFresh ? window.SSMPDAdsFresh.liveCampaignsHtml(adRows) : "") + '<section class="mxc-card mxc-kpis" id="ma-kpis" aria-label="الأرقام"></section><div id="ma-ranks" class="mxc-stack"></div>') +
       pane("specialty", sec("الأداء حسب التخصص", specialtyHtml())) +
       pane("creative", sec("أداء الكرييتف (حسب Creative Group)", creativeMainHtml())) +
       pane("leads", sec("إسناد الليدز لإعلانات Meta", '<div class="mxc-stack" id="ma-leads">' + leadAttributionHtml() + "</div>")) +
