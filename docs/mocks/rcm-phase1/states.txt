@@ -1,4 +1,4 @@
 screen1-temp-cash.html normal bank partial success dup net expired
 screen2-approval-arrival.html grey orange red notyet owes errors saved confirm same reject late
 screen3-fm-approvals.html list filter detail refund same approved rejected closed empty error
-screen4-accountant-aging.html list late transfer dup done empty error
+screen4-accountant-aging.html list late transfer reveal dup newacct ibanerr acctdup acctsaved done empty error

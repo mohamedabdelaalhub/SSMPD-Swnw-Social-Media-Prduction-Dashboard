@@ -21,20 +21,25 @@
   <div class="item" data-s="list" data-mk="5">
    <div class="t">ملف P-2026-000123 · أشعة رنين · ميد نت</div>
    <div class="badges"><span class="calm-status grey">اعتماد تحويل</span><span class="calm-status orange">باقي 4 أيام</span></div>
-   <div class="line"><span>الفرق <b data-m="1200"></b></span><span class="meta">من: محاسب (تجريبي) · منذ 3 أيام</span></div>
+   <div class="line"><span>الفرق <b data-m="1200"></b></span><span class="meta">أكّد: محاسب — أحمد (تجريبي) · منذ 3 أيام</span></div>
    <div class="acts"><button class="calm-btn soft" data-mk="6">تفاصيل</button></div>
   </div>
   <div class="item" data-s="list">
    <div class="t">ملف P-2026-000087 · كشف عظام · أكسا</div>
    <div class="badges"><span class="calm-status grey">رد الفرق</span></div>
-   <div class="line"><span>الفرق <b data-m="450"></b></span><span class="meta">من: محاسب (تجريبي) · منذ 12 يوم</span></div>
+   <div class="line"><span>الفرق <b data-m="450"></b></span><span class="meta">طلب الرد: استقبال — منى (تجريبي) · منذ 12 يوم</span></div>
    <div class="acts"><button class="calm-btn soft">تفاصيل</button></div>
   </div>
   <div class="item" data-s="list">
    <div class="t">ملف P-2026-000212 · سونار بطن · ميد نت</div>
-   <div class="badges"><span class="calm-status grey">اعتماد تحويل</span><span class="calm-status red">باقي يوم واحد</span></div>
-   <div class="line"><span>الفرق <b data-m="650"></b></span><span class="meta">من: مدير مالي (تجريبي) · منذ يومين</span></div>
+   <div class="badges"><span class="calm-status grey">اعتماد تحويل</span><span class="calm-status red">باقي يومين</span></div>
+   <div class="line"><span>الفرق <b data-m="650"></b></span><span class="meta">أكّد: محاسب — سارة (تجريبي) · منذ يومين</span></div>
    <div class="acts"><button class="calm-btn soft">تفاصيل</button></div>
+  </div>
+  <div class="item" data-s="list">
+   <div class="t">ملف P-2026-000301 · كشف قلب · ميد نت</div>
+   <div class="badges"><span class="calm-status grey">اعتماد تحويل</span><span class="calm-status grey">محوّل للسوبر أدمن</span></div>
+   <div class="meta">محوّل للسوبر أدمن لأنك أنت اللي أكّدت</div>
   </div>
   <button class="calm-btn outline more" data-s="list">عرض 10 كمان</button>
 
@@ -60,7 +65,7 @@
    <div class="field"><label>النوع</label><div class="seg" style="grid-template-columns:1fr 1fr"><button>اعتماد تحويل</button><button class="on">رد الفرق</button></div></div>
    <div class="field"><label>الحالة</label><div class="seg" style="grid-template-columns:1fr 1fr"><button class="on">مستنية اعتماد</button><button>اتعتمدت</button></div></div>
    <div class="field"><label>الجهة</label><div class="calm-search" style="background:#fff;border-color:var(--calm-line)"><svg class="i"><use href="#search"/></svg><span>اكتب اسم الجهة…</span></div><div class="chips"><span class="chip">ميد نت ✕</span></div></div>
-   <div class="field"><label>المدة من تنفيذ الخدمة</label><div class="seg"><button>0–7 يوم</button><button>8–14 يوم</button><button>15 يوم</button></div></div>
+   <div class="field"><label>المدة من تنفيذ الخدمة</label><div class="seg" style="grid-template-columns:1fr 1fr"><button>0–7 يوم</button><button>8–12 يوم</button><button>13–15 يوم</button><button>أكتر من 15 يوم</button></div></div>
   </div>
   <div class="foot"><button class="calm-btn primary">عرض النتائج (2)</button><button class="calm-btn outline">مسح الفلتر</button></div>
  </div>
@@ -74,8 +79,9 @@
    <div class="box sec kv"><h3>(أ) بيانات الموافقة</h3>
     <div class="row"><span>رقم الموافقة</span><b dir="ltr">MN-55120</b></div>
     <div class="row"><span>نسبة تحمّل الجهة</span><b>80%</b></div>
-    <div class="row"><span>سجّلها</span><b>استقبال (تجريبي) · 18 ديسمبر</b></div>
-    <div class="row"><span>أكّدها</span><b>محاسب (تجريبي) · 19 ديسمبر</b></div>
+    <div data-mk="10"><div class="row"><span>سجّل</span><b>استقبال — منى (تجريبي)</b></div>
+    <div class="row"><span>أكّد</span><b>محاسب — أحمد (تجريبي)</b></div>
+    <div class="row" data-s="refund"><span>طلب الرد</span><b>استقبال — منى (تجريبي)</b></div></div>
     <div class="thumb" style="margin-top:8px">صورة الموافقة — دوس لفتحها بحجم كامل</div></div>
    <div class="box sec white calc"><h3>(ب) الحسبة خطوة بخطوة</h3>
     <div class="row"><span>سعر الكاش</span><b data-m="1500"></b></div>
@@ -88,10 +94,15 @@
    <div class="box sec"><h3>(ج) أثر القيد</h3><ul class="eff" data-x="refund"><li>هيتسجّل: <span data-m="1200"></span> مستحق على ميد نت (مطالبة).</li><li>هيتسجّل: <span data-m="1200"></span> رصيد للمريض لحد ما يطلب الرد.</li></ul>
     <ul class="eff" data-s="refund"><li>هيتسجّل: <span data-m="1200"></span> خارج من البنك للمريض.</li><li>رصيد المريض هيبقى <span data-m="0"></span>.</li></ul></div>
    <div class="box sec"><h3>(د) نصيب الدكتور</h3><p style="margin:0;font-size:13px">هيتحسب على سعر العقد؛ لو الدكتور اتصرف له أكتر هيتسجّل دين عليه وبيتخصم من أتعابه الجاية.</p></div>
-   <div class="field" data-s="refund"><label>حساب البنك</label><div class="calm-input fake ro"><svg class="i" style="margin-inline-end:8px"><use href="#bank"/></svg>تحويل بنكي</div><div class="help">الرد بالتحويل البنكي بس — مفيش اختيارات تانية.</div></div>
+   <div class="field" data-s="refund"><label>طريقة الرد</label><div class="calm-input fake ro"><svg class="i" style="margin-inline-end:8px"><use href="#bank"/></svg>تحويل بنكي</div><div class="help">الرد بالتحويل البنكي بس — مفيش اختيارات تانية.</div></div>
+   <div class="box kv" data-s="refund" data-mk="9"><div class="lbl" style="margin-bottom:4px">حساب المريض</div>
+    <div class="row"><span>البنك</span><b>بنك مصر</b></div>
+    <div class="row"><span>صاحب الحساب</span><b>م*** ت*****</b></div>
+    <div class="row"><span>رقم الحساب</span><b dir="ltr">ينتهي بـ ****1234</b></div>
+    <div class="meta" style="margin-top:6px">🔒 مقنّع — التحويل نفسه بيسجّله المحاسب.</div></div>
   </div>
   <div class="foot" data-mk="8">
-   <p class="hint" data-s="same" style="color:var(--calm-orange-ink);font-weight:700">لازم شخص تاني يعتمد — إنت اللي أكّدت الطلب ده</p>
+   <p class="hint" data-s="same" style="color:var(--calm-orange-ink);font-weight:700">لازم شخص تاني يعتمد — إنت اللي سجّلت الطلب ده</p>
    <button class="calm-btn primary" data-x="same">اعتماد</button><button class="calm-btn primary" disabled data-s="same">اعتماد</button>
    <button class="calm-btn danger">رفض</button>
    <button class="calm-btn outline"><svg class="i"><use href="#back"/></svg>رجوع</button></div>
@@ -107,6 +118,6 @@
   <div class="foot"><button class="calm-btn outline">رجوع للقايمة</button></div>
  </div>
 
- <div class="legend" data-x="approved rejected empty error"><b>الأرقام على الصورة (من المواصفة):</b><ol><li>العنوان + ✕</li><li>3 كروت أرقام</li><li>بحث بالكتابة</li><li>فلترة</li><li>صف الطلب</li><li>زرار «تفاصيل»</li><li>نافذة التفاصيل (أ، ب، ج، د)</li><li>الأزرار</li></ol></div>
+ <div class="legend" data-x="approved rejected empty error"><b>الأرقام على الصورة (من المواصفة):</b><ol><li>العنوان + ✕</li><li>3 كروت أرقام</li><li>بحث بالكتابة</li><li>فلترة</li><li>صف الطلب</li><li>زرار «تفاصيل»</li><li>نافذة التفاصيل (أ، ب، ج، د)</li><li>الأزرار</li><li>حساب المريض (مقنّع دايماً)</li><li>مين عمل إيه (الدور + الاسم)</li></ol></div>
 </div>
 <script src="_rcm.js"></script></body></html>

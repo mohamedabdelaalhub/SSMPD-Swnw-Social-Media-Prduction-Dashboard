@@ -14,7 +14,7 @@
   <!-- form -->
   <div class="body" data-x="success dup-ok expired">
    <div class="box" data-mk="2"><div class="row"><b>ملف رقم P-2026-000123</b><span class="meta">ميد نت</span></div>
-    <div class="meta">أشعة رنين مغناطيسي على الركبة</div></div>
+    <div class="meta">أشعة رنين مغناطيسي على الركبة · لسه ماتنفّذتش</div></div>
 
    <div class="strip err" data-s="dup"><svg class="i"><use href="#warn"/></svg><div><b>رقم العملية ده اتسجّل قبل كده — راجع الإيصال</b></div></div>
    <div class="strip err" data-s="net"><svg class="i"><use href="#warn"/></svg><div style="flex:1"><b>ماتسجّلش — جرّب تاني</b>البيانات اللي كتبتها لسه موجودة.</div></div>
@@ -49,13 +49,17 @@
    </div>
   </div>
 
+  <!-- expired: one red strip only -->
+  <div class="body" data-s="expired">
+   <div class="box"><div class="row"><b>ملف رقم P-2026-000123</b><span class="meta">ميد نت</span></div><div class="meta">أشعة رنين مغناطيسي على الركبة · اتنفّذت 12 ديسمبر</div></div>
+   <div class="strip err"><svg class="i"><use href="#warn"/></svg><div><b>المهلة خلصت — الموافقة مش هتتقبل</b>عدّى 15 يوم على تنفيذ الخدمة. المريض بيفضل دافع كاش.</div></div>
+  </div>
   <!-- success -->
-  <div class="body" data-s="success expired">
+  <div class="body" data-s="success">
    <div class="done"><span class="calm-halo green"><svg><use href="#ok"/></svg></span>
     <h2>✓ اتسجّل — دفع مؤقت رقم <bdi dir="ltr" style="white-space:nowrap">AC-2026-00418</bdi></h2>
     <p>ملف رقم P-2026-000123 · <span data-m="1500"></span> كاش</p></div>
-   <div class="strip info" data-s="success"><svg class="i"><use href="#clock"/></svg><div>الخدمة اتنفّذت 12 ديسمبر — آخر يوم لتسجيل الموافقة 27 ديسمبر.</div></div>
-   <div class="strip err" data-s="expired"><svg class="i"><use href="#warn"/></svg><div><b>المهلة خلصت — الموافقة مش هتتقبل</b>عدّى 15 يوم على تنفيذ الخدمة (12 نوفمبر). المريض بيفضل دافع كاش.</div></div>
+   <div class="strip info"><svg class="i"><use href="#clock"/></svg><div>الخدمة لسه ماتنفّذتش — الدفع المؤقت مسموح قبل التنفيذ ومن غير عدّاد. المهلة (15 يوم) بتبدأ من يوم التنفيذ.</div></div>
   </div>
 
   <div class="foot" data-mk="8" data-x="success expired">
@@ -66,7 +70,7 @@
   </div>
   <div class="foot" data-s="success expired">
    <button class="calm-btn primary" data-s="success">📝 تسجيل وصول الموافقة</button>
-   <button class="calm-btn outline"><svg class="i"><use href="#print"/></svg>طباعة الإيصال</button>
+   <button class="calm-btn outline" data-s="success"><svg class="i"><use href="#print"/></svg>طباعة الإيصال</button>
    <button class="calm-btn outline" data-s="expired">حسناً</button>
   </div>
  </div>

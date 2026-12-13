@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head>@@HEAD@@
 <title>وصول موافقة الجهة — تصور</title></head>
-<body class="calm" data-default="grey">@@ICONS@@
+<body class="calm" data-default="orange">@@ICONS@@
 <div class="page">
  <div class="ctx" data-x="confirm same reject">تصور 2 من 4 · الاستقبال بيسجّل · 📍 فرع: سونو</div>
  <div class="ctx" data-s="confirm same reject">تصور 2 من 4 · المؤكّد (محاسب / مدير مالي) · 📍 فرع: سونو</div>
@@ -13,7 +13,8 @@
 
   <!-- late rejected: read-only -->
   <div class="body" data-s="late">
-   <div class="strip err"><svg class="i"><use href="#warn"/></svg><div><b>موافقة متأخرة — مرفوضة</b>عدّى 15 يوم على تنفيذ الخدمة (يوم 12 ديسمبر) فالموافقة مش بتتقبل. المريض بيفضل دافع كاش.</div></div>
+   <div class="strip err"><svg class="i"><use href="#warn"/></svg><div><b>المهلة خلصت — الموافقة مش هتتقبل</b>عدّى 15 يوم على تنفيذ الخدمة (يوم 12 ديسمبر). المريض بيفضل دافع كاش.</div></div>
+   <div><span class="calm-status red">موافقة متأخرة — مرفوضة</span></div>
    <div class="box kv"><div class="row"><span>رقم الموافقة المسجّل للمراجعة</span><b dir="ltr">MN-55120</b></div>
     <div class="row"><span>اتكتب يوم</span><b>29 ديسمبر</b></div>
     <div class="row"><span>اللي دفعه المريض كاش</span><b data-m="1500"></b></div></div>
@@ -30,9 +31,9 @@
   <div class="foot" data-s="saved"><button class="calm-btn outline">حسناً</button></div>
 
   <div class="body" data-x="late saved">
-   <div class="count grey" data-s="grey confirm same reject errors" data-mk="2"><svg class="i"><use href="#clock"/></svg><div>باقي <span class="n">9</span> أيام على مهلة الموافقة <span style="white-space:nowrap">(آخر يوم 27 ديسمبر)</span></div></div>
-   <div class="count orange" data-s="orange" data-mk="2"><svg class="i"><use href="#clock"/></svg><div>باقي <span class="n">5</span> أيام على مهلة الموافقة <span style="white-space:nowrap">(آخر يوم 27 ديسمبر)</span></div></div>
-   <div class="count red" data-s="red owes" data-mk="2"><svg class="i"><use href="#warn"/></svg><div>باقي <span class="n">2</span> يوم على مهلة الموافقة <span style="white-space:nowrap">(آخر يوم 27 ديسمبر)</span></div></div>
+   <div class="count grey" data-s="grey" data-mk="2"><svg class="i"><use href="#clock"/></svg><div>عدّى <span class="n">4</span> أيام من 15 — باقي 11 أيام <span style="white-space:nowrap">(آخر يوم لتسجيل الموافقة 27 ديسمبر)</span></div></div>
+   <div class="count orange" data-s="orange confirm same reject errors saved" data-mk="2"><svg class="i"><use href="#clock"/></svg><div>عدّى <span class="n">9</span> أيام من 15 — باقي 6 أيام <span style="white-space:nowrap">(آخر يوم لتسجيل الموافقة 27 ديسمبر)</span></div></div>
+   <div class="count red" data-s="red owes" data-mk="2"><svg class="i"><use href="#warn"/></svg><div>عدّى <span class="n">13</span> أيام من 15 — باقي 2 أيام <span style="white-space:nowrap">(آخر يوم لتسجيل الموافقة 27 ديسمبر)</span></div></div>
    <div class="count grey" data-s="notyet" data-mk="2"><svg class="i"><use href="#info"/></svg><div>الخدمة لسه ماتنفّذتش — مفيش مهلة</div></div>
    <div class="strip err" data-s="errors"><svg class="i"><use href="#warn"/></svg><div><b>ماتسجّلش — جرّب تاني</b></div></div>
 
@@ -73,7 +74,7 @@
     </div>
    </div>
 
-   <div class="box kv" data-s="confirm same reject"><div class="row"><span>سجّلها</span><b>موظف استقبال (تجريبي) · 18 ديسمبر 11:40</b></div></div>
+   <div class="box kv" data-s="confirm same reject" data-mk="10"><div class="row"><span>سجّل</span><b>استقبال — منى (تجريبي) · منذ يومين</b></div><div class="row"><span>أكّد</span><b>— لسه</b></div></div>
 
    <div class="field" data-s="reject"><label>سبب رفض الموافقة <span class="req">*</span></label>
     <div class="calm-input fake" style="height:72px;align-items:flex-start;padding-top:10px;background:#fff;border:1px solid var(--calm-blue)">النسبة في الصورة 70% مش 80% — يتراجع مع الجهة</div></div>
@@ -91,7 +92,7 @@
    <button class="calm-btn outline"><svg class="i"><use href="#back"/></svg>رجوع</button>
   </div>
   <div class="foot" data-mk="9" data-s="same">
-   <p class="hint" style="color:var(--calm-orange-ink);font-weight:700">لازم شخص تاني يأكّد — إنت اللي سجّلتها</p>
+   <p class="hint" style="color:var(--calm-orange-ink);font-weight:700">لازم شخص تاني يراجع الموافقة دي</p>
    <button class="calm-btn outline"><svg class="i"><use href="#back"/></svg>رجوع</button>
   </div>
   <div class="foot" data-mk="9" data-s="reject">
@@ -99,6 +100,6 @@
    <button class="calm-btn outline"><svg class="i"><use href="#back"/></svg>رجوع</button>
   </div>
  </div>
- <div class="legend" data-x="late saved"><b>الأرقام على الصورة (من المواصفة):</b><ol><li>العنوان + ✕</li><li>عدّاد المهلة (رمادي 15–8 · برتقالي 7–4 · أحمر 3–0)</li><li>رقم الموافقة</li><li>نسبة تحمّل الجهة</li><li>صورة الموافقة</li><li>سعر العقد</li><li>معاينة الحسبة</li><li>أزرار الاستقبال</li><li>أزرار المؤكّد</li></ol></div>
+ <div class="legend" data-x="late saved"><b>الأرقام على الصورة (من المواصفة):</b><ol><li>العنوان + ✕</li><li>عدّاد المهلة (رمادي لحد يوم 6 · برتقالي من يوم 7 · أحمر من يوم 12)</li><li>رقم الموافقة</li><li>نسبة تحمّل الجهة</li><li>صورة الموافقة</li><li>سعر العقد</li><li>معاينة الحسبة</li><li>أزرار الاستقبال</li><li>أزرار المؤكّد</li><li>مين عمل إيه (الدور + الاسم)</li></ol></div>
 </div>
 <script src="_rcm.js"></script></body></html>
