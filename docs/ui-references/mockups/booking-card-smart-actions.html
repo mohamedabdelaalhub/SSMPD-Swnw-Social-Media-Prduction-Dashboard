@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — كارت الحجز: الزراير الأكتر استخدام + «…» + تشغيل اليوم في نفس الكارت</title>
+<!-- Meeting 2026-12-13 items 6 + 7 (owner «كمل على كله بالترتيب»). MOCKUP ONLY — nothing is wired. Owner approves before any build
+     (CLAUDE.md «تصور الأول ومفيش تنفيذ قبل موافقته»). Nothing is removed: every button stays, the least used go under «…». -->
+<style>
+:root{--c-primary:#0F369D;--c-alert:#F15A22;--c-text:#16212E;--c-positive:#00B0BD;--c-neg:#D0402A;--c-soft:#F4F7FC;--c-line:#DCE4F5}
+*{box-sizing:border-box}body{margin:0;background:#EEF2F8;color:var(--c-text);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px;display:grid;gap:20px}
+h1{margin:0;font-size:20px}h2{margin:0;font-size:16px;color:var(--c-primary)}.note{margin:0;color:#5b6577;font-size:13px;line-height:1.8}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:0 1px 2px rgba(15,54,157,.06)}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--c-soft);color:#3B4658}.tag.new{background:#FFF1EA;color:#B5410F}
+.card{border:1px solid var(--c-line);border-radius:16px;padding:14px;display:grid;gap:10px;background:#fff}
+.card h3{margin:0;font-size:16px}.meta{color:#5b6577;font-size:12.5px}
+.st{justify-self:start;font-size:12px;padding:2px 10px;border-radius:999px;background:#EEF2FC;color:var(--c-primary)}.st.in{background:#E6F7F8;color:#007C85}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{border:1.5px solid #CBD5EA;background:#fff;color:var(--c-text);border-radius:12px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:42px}
+.b.p{background:var(--c-primary);border-color:var(--c-primary);color:#fff}.b.op{border-color:var(--c-positive);color:#00727A;background:#F0FBFC}
+.b.more{min-width:46px;font-size:18px;line-height:1}
+.menu{border:1px solid var(--c-line);border-radius:14px;padding:6px;display:grid;gap:2px;background:#fff;box-shadow:0 8px 24px rgba(22,33,46,.12);max-width:320px}
+.menu button{all:unset;display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:10px;cursor:pointer}.menu button:hover{background:var(--c-soft)}
+.menu small{color:#8792a5}.menu hr{border:0;border-top:1px solid var(--c-line);margin:4px 0}
+.sep{border-top:1px dashed var(--c-line);padding-top:10px;display:grid;gap:8px}.sep b{font-size:13px;color:#00727A}
+ul{margin:0;padding-inline-start:18px;line-height:1.9;color:#3B4658}
+</style></head>
+<body><div class="wrap">
+<h1>تصور: كارت الحجز — الزراير اللي بتستخدمها أكتر قدامك، والباقي تحت «…»، وأزرار «تشغيل اليوم» جوه نفس الكارت</h1>
+<p class="note">اجتماع 13 ديسمبر (البند 6 و7). <b>مفيش زرار بيتشال</b> — اللي قليل الاستخدام بيتنقل تحت «…» بس. الترتيب بيتعلم من دوسات كل موظف على جهازه (أول أسبوعين بيفضل الترتيب الحالي)، وفيه «رجّع الترتيب الأصلي» في آخر القايمة.</p>
+
+<div class="cols">
+ <section class="panel"><h2>دلوقتي <span class="tag">زي ما هو</span></h2>
+  <div class="card"><span class="st">محجوز</span><h3>مريض تجربة 1</h3><div class="meta">10:00 – 10:20 ص · طبيب تجربة · كشف تجربة · رقم الملف DEMO-001</div>
+   <div class="row"><button class="b p">تسجيل حضور</button><button class="b">تأكيد الحجز</button><button class="b">تعديل الحجز</button><button class="b">ملف المريض</button>
+   <button class="b">لم يرد</button><button class="b">طريقة الدفع / الخصم</button><button class="b">الطبيب المحوِّل</button><button class="b">لم يحضر</button><button class="b">إلغاء الحجز</button><button class="b">مستندات المريض</button></div></div>
+  <p class="note">10 زراير مرة واحدة — الموظف بيدوّر على اللي محتاجه.</p>
+ </section>
+
+ <section class="panel"><h2>المقترح — البند 6 <span class="tag new">جديد</span></h2>
+  <div class="card"><span class="st">محجوز</span><h3>مريض تجربة 1</h3><div class="meta">10:00 – 10:20 ص · طبيب تجربة · كشف تجربة · رقم الملف DEMO-001</div>
+   <div class="row"><button class="b p">تسجيل حضور</button><button class="b">تأكيد الحجز</button><button class="b">تعديل الحجز</button><button class="b">لم يرد</button><button class="b more" aria-label="باقي الإجراءات">…</button></div>
+   <div class="menu" role="menu" aria-label="باقي الإجراءات">
+    <button>ملف المريض <small>استخدمته 9 مرات</small></button><button>طريقة الدفع / الخصم <small>6</small></button><button>مستندات المريض <small>3</small></button>
+    <button>الطبيب المحوِّل <small>1</small></button><button>لم يحضر <small>1</small></button><button>إلغاء الحجز <small>0</small></button>
+    <hr><button>رجّع الترتيب الأصلي <small>↺</small></button></div></div>
+  <ul><li>أول زرار (الأساسي زي «تسجيل حضور») ثابت دايماً.</li><li>بعده أكتر 3 زراير <b>إنت</b> بتدوس عليهم — والباقي تحت «…» مترتبين بعدد الدوسات.</li>
+   <li>على الموبايل: الأساسي + 2 + «…».</li><li>«…» قايمة فيها بحث لو الزراير كتير، وتتقفل بـ✕ أو Esc.</li></ul>
+ </section>
+</div>
+
+<section class="panel"><h2>المقترح — البند 7: أزرار «تشغيل اليوم» جوه كارت الحجز <span class="tag new">جديد</span></h2>
+ <div class="cols">
+  <div class="card"><span class="st in">وصل — مستني</span><h3>مريض تجربة 2</h3><div class="meta">11:00 ص · طبيب تجربة · كشف تجربة · وصل 10:52</div>
+   <div class="row"><button class="b op">📣 نادي</button><button class="b op">▶ بدء الكشف</button><button class="b">ملف المريض</button><button class="b more">…</button></div>
+   <div class="sep"><b>من «تشغيل اليوم»</b><span class="note">نفس الزراير ونفس الإجراء بالظبط — «نادي» بيفضل موجود ويتكرر لحد «بدء الكشف»، وبيبعت واتساب مرة واحدة.</span></div></div>
+  <div class="card"><span class="st in">جوه الكشف</span><h3>مريض تجربة 2</h3><div class="meta">11:00 ص · طبيب تجربة · دخل 11:06</div>
+   <div class="row"><button class="b op">✓ إنهاء الزيارة</button><button class="b">+ إضافة خدمة</button><button class="b">ملف المريض</button><button class="b more">…</button></div>
+   <div class="sep"><b>بعد «إنهاء الزيارة»</b><span class="note">الكارت بيوريك «تحصيل» على طول (نفس زرار التحصيل الموجود).</span></div></div>
+ </div>
+ <ul><li>«تشغيل اليوم» نفسها بتفضل موجودة زي ما هي — ده اختصار بس عشان الموظف مايتنقلش بين شاشتين.</li>
+  <li>الزرار بيظهر للي عنده الصلاحية بس (نفس شروط «تشغيل اليوم»).</li></ul>
+</section>
+</div></body></html>
