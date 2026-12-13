@@ -16,21 +16,26 @@ async function upload(file){var c=client();if(!c||!c.storage)throw new Error('ت
  var ext=(String(file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg',path=uid+'/'+((w.SSMPDUploadBox&&w.SSMPDUploadBox.key(file))||Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext);
  var r=await c.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||undefined});if(r&&r.error)throw r.error;return path;}
 /* ---------- reception card ---------- */
-function cardHtml(s){var left=Math.max(0,(+s.allowance||0)-(+s.spent||0));
+/* 20261213930000 (owner 2026-12-13 «وردية مريم مفتوحة»): on an intermediate register (status.open_limits) there is no per-spend max and no
+   shift allowance — the only limit is the shift's cash; the server still checks it and finance still reviews every spend. */
+function openL(s){return !!(s&&s.open_limits);}
+function cardHtml(s){var left=openL(s)?Math.max(0,+s.cash||0):Math.max(0,(+s.allowance||0)-(+s.spent||0));
  return '<section class="rse-card" data-rse data-rht-reg="'+esc(s.register)+'" data-rht-allow="'+(+s.allowance||0)+'" data-rht-spent="'+(+s.spent||0)+'" data-rht-left="'+left+'" data-rht-can="'+(left>0?1:0)+'" aria-label="مصروفات الوردية"><div class="rse-head"><h4>مصروفات الوردية <small>— '+esc(s.register)+'</small></h4>'+
   '<button type="button" class="btn btn-primary" data-rse-spend'+(left>0?'':' disabled')+'>− صرف من مصروفات الوردية</button></div>'+
-  '<div class="rse-k"><div><span>هامش الوردية</span><b dir="ltr">'+money(s.allowance)+'</b></div><div><span>اتصرف</span><b dir="ltr">'+money(s.spent)+'</b></div><div><span>باقي</span><b dir="ltr">'+money(left)+'</b></div></div>'+
+  (openL(s)?'<div class="rse-k" data-rse-open><div><span>هامش الوردية</span><b>مفتوح — في حدود نقدية الوردية</b></div><div><span>اتصرف</span><b dir="ltr">'+money(s.spent)+'</b></div><div><span>نقدية الوردية</span><b dir="ltr">'+money(left)+'</b></div></div>':
+  '<div class="rse-k"><div><span>هامش الوردية</span><b dir="ltr">'+money(s.allowance)+'</b></div><div><span>اتصرف</span><b dir="ltr">'+money(s.spent)+'</b></div><div><span>باقي</span><b dir="ltr">'+money(left)+'</b></div></div>')+
   ((s.expenses||[]).length?'<ul class="rse-list">'+s.expenses.slice(0,5).map(function(x){return '<li><time dir="ltr">'+esc(hm(x.at))+'</time><span>'+esc(x.item)+'</span><b dir="ltr">'+money(x.amount)+'</b>'+(x.post_review==='rejected'?'<em class="rse-bad">مرفوض</em>':x.post_review==='ok'?'<em class="rse-ok">اتراجع</em>':'<em>مستني مراجعة</em>')+'</li>';}).join('')+'</ul>':'')+'</section>';}
-function spendModal(c,s,done){var left=Math.max(0,(+s.allowance||0)-(+s.spent||0)),lim=Math.min(+s.max||0,left,+s.cash||0);
- var body='<p class="rse-intro" data-wide>باقي من مصروفات الوردية <b dir="ltr">'+money(left)+'</b> جنيه · حد المصروف الواحد <b dir="ltr">'+money(s.max)+'</b> · نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b></p>'+
+function spendModal(c,s,done){var left=Math.max(0,(+s.allowance||0)-(+s.spent||0)),lim=openL(s)?Math.max(0,+s.cash||0):Math.min(+s.max||0,left,+s.cash||0);
+ var body=(openL(s)?'<p class="rse-intro" data-wide data-rse-open>خزينة وسيطة — مفيش حد للمصروف الواحد ولا هامش للوردية؛ الحد الوحيد نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b> جنيه</p>':
+  '<p class="rse-intro" data-wide>باقي من مصروفات الوردية <b dir="ltr">'+money(left)+'</b> جنيه · حد المصروف الواحد <b dir="ltr">'+money(s.max)+'</b> · نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b></p>')+
   '<fieldset class="rse-items" data-wide><legend>البند</legend>'+(s.items||[]).map(function(it,i){return '<label class="rse-chip"><input type="radio" name="item" value="'+esc(it.key)+'"'+(i===0?' required':'')+'> '+esc(it.label)+'</label>';}).join('')+'</fieldset>'+
   c.field('amount','المبلغ (جنيه)','number','','required min="1" max="'+lim+'" step="0.01" inputmode="decimal"')+c.field('vendor','اشتريت من مين / المورد','text','','maxlength="120"')+
   '<label data-wide>السبب / التفاصيل<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: ٢ كرتونة مناديل + صابون للحمام"></label>'+
   (w.SSMPDUploadBox?w.SSMPDUploadBox.html({name:'receipt',req:true,accept:'image/*,application/pdf',kind:'expense',label:'صورة الفاتورة أو الإيصال (إجباري)',take:'📷 صوّر الفاتورة',wrap:'data-wide data-rse-up data-ub-max="8388608" data-ub-need="صوّر الفاتورة أو الإيصال الأول"'}):
   '<label data-wide class="rse-up" data-rse-up>📷 صورة الفاتورة أو الإيصال (إجباري)<input type="file" name="receipt" accept="image/*,application/pdf" capture="environment" required></label>')+
   '<p class="rse-note" data-wide data-rse-noreceipt hidden>البند ده من غير إيصال — اكتب في السبب لمين وليه (٥ حروف على الأقل)، والحسابات بتراجعه.</p>'+
-  '<p class="rse-note" data-wide>المبلغ بيتخصم من نقدية ورديتك على طول، والحسابات بتراجعه بالإيصال. لو المبلغ أكبر من المسموح، اطلبه من الحسابات.</p>';
- var m=c.modal('صرف من مصروفات الوردية',body,async function(v,key){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');if(amt>lim)throw new Error('المبلغ أكبر من المسموح ('+money(lim)+' جنيه) — اطلبه من الحسابات');
+  '<p class="rse-note" data-wide>المبلغ بيتخصم من نقدية ورديتك على طول، والحسابات بتراجعه بالإيصال.'+(openL(s)?'':' لو المبلغ أكبر من المسموح، اطلبه من الحسابات.')+'</p>';
+ var m=c.modal('صرف من مصروفات الوردية',body,async function(v,key){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');if(amt>lim)throw new Error(openL(s)?'المبلغ أكبر من نقدية الوردية ('+money(lim)+' جنيه)':'المبلغ أكبر من المسموح ('+money(lim)+' جنيه) — اطلبه من الحسابات');
    var it=(s.items||[]).filter(function(x){return x.key===v.item;})[0],nr=!!(it&&it.no_receipt);
    if(nr&&String(v.reason||'').trim().length<5)throw new Error('اكتب سبب الإكرامية بالتفصيل (لمين وليه)');
    var path=nr?'':await upload(v.receipt);return rpc('spend',{shift_id:s.shift_id,item:v.item,amount:amt,vendor:v.vendor||'',reason:v.reason,receipt_path:path,token:key});},function(r){toast('اتصرف '+money(r&&r.amount)+' جنيه من مصروفات الوردية');if(done)done();});
@@ -44,7 +49,7 @@ function spendModal(c,s,done){var left=Math.max(0,(+s.allowance||0)-(+s.spent||0
  return m;}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
  var host=c.host;if(host.querySelector('[data-rse]'))return;
- rpc('status',{}).then(function(s){if(!s||!s.open||!(+s.allowance>0)||!host.isConnected||host.querySelector('[data-rse]'))return;
+ rpc('status',{}).then(function(s){if(!s||!s.open||!(+s.allowance>0||openL(s))||!host.isConnected||host.querySelector('[data-rse]'))return;
   var anchor=host.querySelector('.rx-actions')||host.firstElementChild;var wrap=d.createElement('div');wrap.innerHTML=cardHtml(s);var card=wrap.firstElementChild;
   if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor);else host.prepend(card);
   card.querySelector('[data-rse-spend]').onclick=function(){spendModal(c,s,function(){card.remove();decorate(c,section);});};}).catch(function(){});}
