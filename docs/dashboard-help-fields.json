@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2507,
-    "labels": 1842,
+    "definitions": 2508,
+    "labels": 1843,
     "files": 224,
-    "groups": 1939
+    "groups": 1940
   },
   "fields": [
     {
@@ -18575,6 +18575,16 @@
       "tab": "reception_services",
       "article": "doctor-missing",
       "text_sha256": "64e347f73f878509a653299ddc92452e08558753e25b26c2031002afbc7d558a"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "تتعمل إمتى",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "several-services-one-booking",
+      "text_sha256": "fb10ac182b4748ac2cb3c540ca2447499ec1a3661ceac9bf5f9043fbf7bc6bfd"
     },
     {
       "file": "reception-workspace.js",

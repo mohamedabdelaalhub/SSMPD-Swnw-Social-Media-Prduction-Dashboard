@@ -20264,6 +20264,19 @@
       "reviewed": true
     },
     {
+      "title": "تتعمل إمتى",
+      "labels": [
+        "تتعمل إمتى"
+      ],
+      "text": "لو الخدمة الإضافية مع نفس الطبيب: «في ميعاد لوحده بعدها» بيحجزلها ميعاد منفصل بعد الأولى، و«على نفس الحجز (زيارة واحدة)» بيضيفها سطر على نفس الحجز ومدته بتزيد بمدتها.",
+      "article": "several-services-one-booking",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الوقت",
       "labels": [
         "الوقت"
@@ -28208,9 +28221,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2507,
-    "labels": 1842,
+    "definitions": 2508,
+    "labels": 1843,
     "files": 224,
-    "groups": 1939
+    "groups": 1940
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
