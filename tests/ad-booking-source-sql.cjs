@@ -17,7 +17,7 @@ create table clinic_reception.appointments(id uuid primary key default gen_rando
 create table clinic_reception.attributions(appointment_id uuid primary key references clinic_reception.appointments(id),workspace_id uuid,lead_id uuid,source text,evidence text,campaign_id text,adset_id text,ad_id text,notes text,created_by uuid,snapshot jsonb);
 create table clinic_reception.audit(workspace_id uuid,actor_id uuid,action text,entity_id uuid,detail jsonb);
 create table public.meta_ads_daily(day date,ad_id text,ad_name text,campaign_id text,campaign_name text);
-insert into public.meta_ads_daily values(current_date-1,'AD1','فيديو الشكوى','C1','PHY1 | علاج طبيعي'),(current_date-1,'AD2','عرض الشتا','C2','LZF1-F ليزر'),(current_date-3,'AD3','Z','C3','حملة من غير كود');
+insert into public.meta_ads_daily values(current_date-1,'AD1','فيديو الشكوى','C1','PHY1 | علاج طبيعي'),(current_date-1,'AD2','عرض الشتا','C2','LZF1-F ليزر'),(current_date-3,'AD3','Z','C3','حملة من غير كود'),(current_date-1,'AD4','ريل تقويم','C4','ريل تقويم ولا زراعة — واتساب — ديسمبر 2026'),(current_date-1,'AD5','ريل كانديلا','C5','ليزر كانديلا — رسائل واتساب — ديسمبر 2026'),(current_date-1,'AD6','ريل ليزر ثاني','C6','ليزر ثاني — واتساب — ديسمبر 2026');
 create table public.leads(id uuid primary key default gen_random_uuid(),customer_name text not null,phone_raw text,phone_normalized text,source text not null,message_text text,received_at timestamptz default now(),received_by uuid,current_status text not null default 'new',acquisition_type text,meta_ad_id text,meta_campaign_id text,patient_id uuid,patient_type text);
 -- the previous command: a stand-in that "books" and returns the id; it fails on unknown keys to prove the wrapper strips them
 create function public.clinic_reception_command(p_workspace uuid,p_action text,p_payload jsonb,p_token uuid) returns jsonb language plpgsql as $$
@@ -51,9 +51,15 @@ const r4=await book({source:'ad',ad_code:'QQQ1',make_lead:'on'});assert.equal(r4
 assert.match((await db.query('select notes from clinic_reception.attributions where appointment_id=$1',[r4.id])).rows[0].notes,/كود غير معروف/);
 // another source: untouched, extra ad keys are stripped for the inner function (it would have raised)
 const r5=await book({source:'phone',ad_code:'PHY1'});assert.ok(r5.id&&!r5.ad_code);assert.equal((await db.query('select count(*)::int n from clinic_reception.ad_code_bookings where appointment_id=$1',[r5.id])).rows[0].n,0);
+// free-text names the owner may send: exact campaign name, exact ad name, a unique part; an ambiguous part is NOT guessed
+let q=await book({source:'ad',ad_code:'ريل تقويم ولا زراعة — واتساب — ديسمبر 2026'});assert.equal(q.ad_code.matched,true);assert.equal((await db.query('select campaign_id from clinic_reception.ad_code_bookings where appointment_id=$1',[q.id])).rows[0].campaign_id,'C4');
+q=await book({source:'ad',ad_code:'ريل كانديلا'});assert.equal(q.ad_code.matched,true);assert.equal((await db.query('select ad_id from clinic_reception.ad_code_bookings where appointment_id=$1',[q.id])).rows[0].ad_id,'AD5');
+q=await book({source:'ad',ad_code:'كانديلا'});assert.equal(q.ad_code.matched,true);assert.equal(q.ad_code.campaign_name.includes('كانديلا'),true);
+q=await book({source:'ad',ad_code:'واتساب'});assert.equal(q.ad_code.matched,false,'a part that points to several campaigns is not guessed');
+q=await book({source:'ad',ad_code:'ليز'});assert.equal(q.ad_code.matched,false,'under 4 characters is never a part-match');
 // the read-only report
 const rep=(await db.query('select public.ads_code_bookings(current_date-1,current_date+1) r')).rows[0].r;
-assert.equal(rep.total,7);assert.equal(rep.unknown,2);assert.equal(rep.with_lead,3);assert.equal(rep.campaigns.find(c=>c.campaign_id==='C1').bookings,4);assert.ok(rep.unknown_codes.some(c=>c.code_typed==='ZZZ9'));
+assert.equal(rep.total,12);assert.equal(rep.unknown,4);assert.equal(rep.with_lead,3);assert.equal(rep.campaigns.find(c=>c.campaign_id==='C1').bookings,4);assert.ok(rep.unknown_codes.some(c=>c.code_typed==='ZZZ9'));
 // rollback restores the old function and keeps the history table
 await db.exec(fs.readFileSync('supabase/rollbacks/20261213930000_ad_booking_source.rollback.sql','utf8'));
 const old=(await db.query("select public.clinic_reception_command($1,'book',$2,$3) r",[W,JSON.stringify({patient_id:P,source:'phone'}),T()])).rows[0].r;assert.ok(old.id);

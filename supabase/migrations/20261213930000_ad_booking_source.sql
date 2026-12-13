@@ -72,10 +72,28 @@ begin
      order by x.day desc limit 1;
     return query select true, k > 1, c.campaign_id, c.campaign_name, null::text; return;
   end if;
-  -- (b) a whole ad name typed
+  -- (b) a whole ad name, or a whole campaign name, typed (exact after normalizing) — the owner sends each ad's name/code to reception himself
   select d.ad_id, d.campaign_id, d.campaign_name into c from public.meta_ads_daily d
    where d.day >= current_date - 180 and clinic_reception.ad_code_norm(d.ad_name) = n order by d.day desc limit 1;
   if found then return query select true, false, c.campaign_id, c.campaign_name, c.ad_id; return; end if;
+  select x.campaign_id, x.campaign_name into c from (
+    select distinct on (d.campaign_id) d.campaign_id, d.campaign_name from public.meta_ads_daily d
+     where d.campaign_id is not null and d.day >= current_date - 180 order by d.campaign_id, d.day desc) x
+   where clinic_reception.ad_code_norm(x.campaign_name) = n limit 1;
+  if found then return query select true, false, c.campaign_id, c.campaign_name, null::text; return; end if;
+  -- (c) a part of the name (at least 4 characters): accepted only when it points to ONE campaign — otherwise «كود غير معروف», never a guess
+  if char_length(n) >= 4 then
+    select count(distinct d.campaign_id) into k from public.meta_ads_daily d
+     where d.day >= current_date - 180 and d.campaign_id is not null
+       and (clinic_reception.ad_code_norm(d.ad_name) like '%' || replace(replace(n, '%', ''), '_', '') || '%' or clinic_reception.ad_code_norm(d.campaign_name) like '%' || replace(replace(n, '%', ''), '_', '') || '%');
+    if k = 1 then
+      select d.campaign_id, d.campaign_name into c from public.meta_ads_daily d
+       where d.day >= current_date - 180 and d.campaign_id is not null
+         and (clinic_reception.ad_code_norm(d.ad_name) like '%' || replace(replace(n, '%', ''), '_', '') || '%' or clinic_reception.ad_code_norm(d.campaign_name) like '%' || replace(replace(n, '%', ''), '_', '') || '%')
+       order by d.day desc limit 1;
+      return query select true, false, c.campaign_id, c.campaign_name, null::text; return;
+    end if;
+  end if;
   return query select false, false, null::text, null::text, null::text;
 end $$;
 revoke all on function clinic_reception.ad_code_norm(text), clinic_reception.ad_code_match(text) from public, anon, authenticated;
