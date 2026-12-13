@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "h-a949c6c5ef96",
+  "version": "h-d1dbc2f775ca",
   "articles": [
     {
         "id": "statement-excel-export",
@@ -10262,7 +10262,7 @@ window.SSMPDHelpData={
       "article": "accounting-rcm-approval-cases"
     },
     {
-      "match": "اكتب رقم الملف أو الجهة أو رقم الموافقة…",
+      "match": "ملف، جهة، أو رقم موافقة…",
       "title": "بحث الموافقات",
       "text": "اكتب رقم ملف المريض أو اسم الجهة أو رقم الموافقة أو الخدمة؛ البحث بيتجاهل الهمزات والتاء المربوطة.",
       "article": "accounting-rcm-approval-cases"
