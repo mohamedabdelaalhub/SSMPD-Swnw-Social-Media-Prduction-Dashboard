@@ -1,4 +1,4 @@
--- Rollback of 20261213930000_ad_booking_source.sql: the previous clinic_reception_command comes back. Bookings already made with source 'ad'
+-- Rollback of 20261213950000_ad_booking_source.sql: the previous clinic_reception_command comes back. Bookings already made with source 'ad'
 -- stay as they are (a plain source value); the ad_code_bookings table is KEPT (history) — drop it by hand only if the owner asks.
 begin;
 do $$ declare x record; begin
