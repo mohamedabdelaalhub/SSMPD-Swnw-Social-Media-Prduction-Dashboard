@@ -167,12 +167,18 @@ create table clinic_finance.patient_bank_accounts(
   bank_name text not null check (length(bank_name) between 2 and 120),
   holder_hint text not null, last4 text not null check (last4 ~ '^[0-9]{1,4}$'), iban_last4 text not null check (iban_last4 ~ '^[A-Z0-9]{4}$'),
   iban_hash text not null, key_version smallint not null default 1,
+  -- who the account holder is to the patient (owner 2026-12-13: mandatory, not family-only; one IBAN may serve several patients)
+  relationship text not null check (relationship in ('self', 'spouse', 'parent', 'child', 'sibling', 'relative', 'friend', 'employer', 'sponsor', 'other')),
+  relationship_note text check (relationship_note is null or length(relationship_note) <= 120),
+  check (relationship <> 'other' or length(btrim(coalesce(relationship_note, ''))) >= 2),
   status text not null default 'pending' check (status in ('pending', 'active', 'rejected', 'retired')),
   created_by uuid not null references public.admins(id), created_at timestamptz not null default now(),
   approved_by uuid references public.admins(id), approved_at timestamptz,
   decided_reason text, retired_at timestamptz, retired_by uuid references public.admins(id), replaces_id uuid,
   check (approved_by is null or approved_by <> created_by));
-create unique index patient_bank_accounts_iban_once on clinic_finance.patient_bank_accounts(branch_id, iban_hash) where status in ('pending', 'active');
+-- once per patient (owner q7) — the same IBAN may serve several patients, each with its own relationship (owner 2026-12-13)
+create unique index patient_bank_accounts_iban_once on clinic_finance.patient_bank_accounts(branch_id, patient_id, iban_hash) where status in ('pending', 'active');
+create index patient_bank_accounts_iban on clinic_finance.patient_bank_accounts(branch_id, iban_hash);
 create unique index patient_bank_accounts_one_active on clinic_finance.patient_bank_accounts(patient_id) where status = 'active';
 
 create table clinic_finance.patient_bank_account_log(
@@ -999,6 +1005,9 @@ create function clinic_finance.patient_bank_masked(a clinic_finance.patient_bank
   select jsonb_build_object('id', a.id, 'patient_id', a.patient_id, 'branch_id', a.branch_id,
     'file_no', (select p.file_no from clinic_reception.patients p where p.id = a.patient_id),
     'bank_name', a.bank_name, 'holder_hint', a.holder_hint, 'last4', a.last4, 'iban_last4', a.iban_last4, 'status', a.status,
+    'relationship', a.relationship, 'relationship_note', a.relationship_note,
+    'shared_with_files', (select count(distinct b.patient_id) from clinic_finance.patient_bank_accounts b
+                           where b.branch_id = a.branch_id and b.iban_hash = a.iban_hash and b.patient_id <> a.patient_id and b.status in ('pending', 'active')),
     'created_by', clinic_reception.admin_name(a.created_by), 'created_at', a.created_at, 'created_by_me', a.created_by = public.my_admin_id(),
     'approved_by', case when a.approved_by is null then null else clinic_reception.admin_name(a.approved_by) end, 'approved_at', a.approved_at)
 $$;
@@ -1007,13 +1016,13 @@ revoke all on function clinic_finance.patient_bank_masked(clinic_finance.patient
 create function public.clinic_finance_patient_bank_command(p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); role text; pat clinic_reception.patients%rowtype; br uuid; a clinic_finance.patient_bank_accounts%rowtype;
-  holder text; bank text; accno text; iban text; h text; why text := btrim(coalesce(p_payload->>'reason', '')); old uuid; rows jsonb; q text;
+  holder text; bank text; accno text; iban text; h text; rel text; reln text; why text := btrim(coalesce(p_payload->>'reason', '')); old uuid; rows jsonb; q text;
 begin
   p_payload := coalesce(p_payload, '{}'::jsonb);
   -- accountant + financial manager (+ super admin) only; every other role gets nothing (owner q7)
   if me is null or not (public.has_role('accountant') or public.has_role('financial_manager') or public.has_role('super_admin')) then
     raise exception 'مفيش صلاحية' using errcode = '42501'; end if;
-  role := case when public.has_role('accountant') then 'accountant' when public.has_role('financial_manager') then 'financial_manager' else 'super_admin' end;
+  role := case when public.has_role('financial_manager') then 'financial_manager' when public.has_role('accountant') then 'accountant' else 'super_admin' end;
   if p_action not in ('search', 'propose', 'approve', 'reject', 'reveal', 'retire') then raise exception 'إجراء غير معروف'; end if;
 
   if p_action = 'search' then
@@ -1041,18 +1050,20 @@ begin
     if length(bank) < 2 or length(bank) > 120 then raise exception 'اكتب اسم البنك'; end if;
     if accno !~ '^[0-9]{4,34}$' then raise exception 'رقم الحساب أرقام بس'; end if;
     if not clinic_finance.iban_valid(iban) then raise exception 'الـIBAN غلط — راجع الأرقام'; end if;
+    rel := nullif(btrim(coalesce(p_payload->>'relationship', '')), '');
+    reln := nullif(left(btrim(coalesce(p_payload->>'relationship_note', '')), 120), '');
+    if rel is null or rel not in ('self', 'spouse', 'parent', 'child', 'sibling', 'relative', 'friend', 'employer', 'sponsor', 'other') then
+      raise exception 'اختار صاحب الحساب يبقى إيه للمريض'; end if;
+    if rel = 'other' and length(coalesce(reln, '')) < 2 then raise exception 'اكتب صاحب الحساب يبقى إيه للمريض'; end if;
     h := clinic_finance.rcm_iban_hash(iban);
-    select * into a from clinic_finance.patient_bank_accounts b where b.branch_id = br and b.iban_hash = h and b.status in ('pending', 'active');
+    select * into a from clinic_finance.patient_bank_accounts b where b.branch_id = br and b.patient_id = pat.id and b.iban_hash = h and b.status in ('pending', 'active');
     if a.id is not null then
-      if a.patient_id = pat.id then
-        return clinic_finance.patient_bank_masked(a) || jsonb_build_object('existing', true, 'message', 'الحساب ده محفوظ قبل كده للمريض — هنستخدمه');
-      end if;
-      raise exception 'الحساب ده متسجّل على ملف تاني — راجع الحسابات';
+      return clinic_finance.patient_bank_masked(a) || jsonb_build_object('existing', true, 'message', 'الحساب ده محفوظ قبل كده للمريض — هنستخدمه');
     end if;
     insert into clinic_finance.patient_bank_accounts(branch_id, workspace_id, patient_id, holder_name_enc, account_no_enc, iban_enc, bank_name,
-        holder_hint, last4, iban_last4, iban_hash, created_by)
+        holder_hint, last4, iban_last4, iban_hash, relationship, relationship_note, created_by)
     values (br, pat.workspace_id, pat.id, clinic_finance.rcm_bank_encrypt(holder), clinic_finance.rcm_bank_encrypt(accno), clinic_finance.rcm_bank_encrypt(iban), bank,
-        left(holder, 2) || '***', right(accno, 4), right(iban, 4), h, me)
+        left(holder, 2) || '***', right(accno, 4), right(iban, 4), h, rel, reln, me)
     returning * into a;
     insert into clinic_finance.patient_bank_account_log(account_id, action, actor_id, actor_role) values (a.id, 'propose', me, role);
     return clinic_finance.patient_bank_masked(a) || jsonb_build_object('existing', false, 'message', 'اتحفظ — مستني اعتماد شخص تاني');
@@ -1080,8 +1091,8 @@ begin
   end if;
 
   if p_action = 'reveal' then
-    -- the full number: the accountant at transfer time (or the super admin); the financial manager sees it masked only (mock-up screen 3)
-    if not (public.has_role('accountant') or public.has_role('super_admin')) then raise exception '«إظهار» للمحاسب بس' using errcode = '42501'; end if;
+    -- the full number: the financial manager ONLY (owner 2026-12-13); the accountant and everyone else see it masked
+    if not public.has_role('financial_manager') then raise exception '«إظهار» الرقم الكامل للمدير المالي بس' using errcode = '42501'; end if;
     if a.status not in ('pending', 'active') then raise exception 'الحساب ده مش متفعّل'; end if;
     if length(why) < 3 then raise exception 'اكتب سبب الإظهار'; end if;
     insert into clinic_finance.patient_bank_account_log(account_id, action, actor_id, actor_role, reason) values (a.id, 'reveal', me, role, left(why, 300));
@@ -1237,7 +1248,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', acc_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', acc_u::text, true);
   begin
     x := public.clinic_finance_patient_bank_command('propose', jsonb_build_object('patient_id', (select patient_id from clinic_reception.approval_cases where id = cid),
-           'holder_name', 'TEST HOLDER', 'bank_name', 'TEST BANK', 'account_no', '1234567890', 'iban', 'EG380019000500000000263180002'));
+           'holder_name', 'TEST HOLDER', 'bank_name', 'TEST BANK', 'account_no', '1234567890', 'iban', 'EG380019000500000000263180002', 'relationship', 'self'));
     insert into rcm_result values ('09 bank account proposed (key present) — pending a second person', x->>'status' = 'pending' and not (x ? 'iban'), 'status ' || (x->>'status'));
   exception when others then
     insert into rcm_result values ('09 bank account without the Vault key → clear refusal', sqlerrm like '%مفتاح تشفير الحسابات البنكية%', sqlerrm);
@@ -1248,8 +1259,8 @@ begin
     select id into acc_row from clinic_finance.patient_bank_accounts where patient_id = (select patient_id from clinic_reception.approval_cases where id = cid) and status = 'active';
     if acc_row is null then
       insert into clinic_finance.patient_bank_accounts(branch_id, workspace_id, patient_id, holder_name_enc, account_no_enc, iban_enc, bank_name, holder_hint, last4, iban_last4,
-          iban_hash, status, created_by, approved_by, approved_at)
-      select c.branch_id, c.workspace_id, c.patient_id, '\x00', '\x00', '\x00', 'TEST BANK', 'TE***', '7890', '0002', 'test-' || gen_random_uuid(), 'active', acc, fm, now()
+          iban_hash, relationship, status, created_by, approved_by, approved_at)
+      select c.branch_id, c.workspace_id, c.patient_id, '\x00', '\x00', '\x00', 'TEST BANK', 'TE***', '7890', '0002', 'test-' || gen_random_uuid(), 'self', 'active', acc, fm, now()
         from clinic_reception.approval_cases c where c.id = cid returning id into acc_row;
     end if;
     perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);

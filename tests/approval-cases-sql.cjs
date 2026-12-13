@@ -374,21 +374,27 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
 
   // ---------- bank accounts
   await as(db, ACC);
-  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002' }), /مفتاح تشفير/);
+  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002', relationship: 'parent' }), /مفتاح تشفير/);
   await db.exec(`insert into vault.decrypted_secrets values ('rcm_patient_bank_key', '${'k'.repeat(64)}')`);
   assert.equal(await val(db, `select clinic_finance.iban_valid('eg38 0019 0005 0000 0000 2631 8000 2')`), true);
   assert.equal(await val(db, `select clinic_finance.iban_valid('GB82WEST12345698765432')`), true);
   assert.equal(await val(db, `select clinic_finance.iban_valid('EG380019000500000000263180003')`), false);
   assert.equal(await val(db, `select clinic_finance.iban_valid('EG38001900050000000026318')`), false);
-  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180003' }), /الـIBAN غلط/);
-  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '12-ab', iban: 'EG380019000500000000263180002' }), /أرقام بس/);
-  let acc = await bank(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002' });
+  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180003', relationship: 'parent' }), /الـIBAN غلط/);
+  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '12-ab', iban: 'EG380019000500000000263180002', relationship: 'parent' }), /أرقام بس/);
+  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002' }), /يبقى إيه للمريض/);
+  assert.match(await bankErr(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002', relationship: 'other' }), /اكتب صاحب الحساب/);
+  let acc = await bank(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002', relationship: 'parent' });
   assert.equal(acc.status, 'pending'); assert.equal(acc.last4, '7890'); assert.equal(acc.holder_hint, 'مح***'); assert.equal(acc.iban, undefined);
   const raw = await one(db, `select holder_name_enc::text h, account_no_enc::text a, iban_enc::text i, iban_hash from clinic_finance.patient_bank_accounts where id = $1`, [acc.id]);
   assert.ok(!raw.a.includes('1234567890') && !raw.i.includes('EG38') && !raw.h.includes('محمد'), 'stored encrypted');
-  const dup = await bank(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'eg38 0019 0005 0000 0000 2631 8000 2' });
+  const dup = await bank(db, 'propose', { patient_id: PAT, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'eg38 0019 0005 0000 0000 2631 8000 2', relationship: 'parent' });
   assert.equal(dup.existing, true); assert.equal(dup.id, acc.id);
-  assert.match(await bankErr(db, 'propose', { patient_id: PAT2, holder_name: 'حد تاني', bank_name: 'بنك مصر', account_no: '99887766', iban: 'EG380019000500000000263180002' }), /ملف تاني/);
+  // owner 2026-12-13: the same IBAN may serve another file, with its own (non-family allowed) relationship
+  const shared = await bank(db, 'propose', { patient_id: PAT2, holder_name: 'محمد أحمد', bank_name: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002', relationship: 'employer' });
+  assert.equal(shared.existing, false); assert.equal(shared.relationship, 'employer'); assert.equal(shared.shared_with_files, 1); assert.notEqual(shared.id, acc.id);
+  const other = await bank(db, 'propose', { patient_id: PAT2, holder_name: 'شركة النور', bank_name: 'بنك مصر', account_no: '55443322', iban: 'GB82WEST12345698765432', relationship: 'other', relationship_note: 'كفيل العمل' });
+  assert.equal(other.relationship_note, 'كفيل العمل');
   assert.match(await bankErr(db, 'approve', { id: acc.id }), /شخص تاني/);
   // the refund cannot go to a pending account
   await as(db, ACC);
@@ -396,9 +402,12 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   await as(db, FM);
   acc = await bank(db, 'approve', { id: acc.id });
   assert.equal(acc.status, 'active');
-  assert.match(await bankErr(db, 'reveal', { id: acc.id, reason: 'تحويل' }), /للمحاسب بس/);
+  assert.match(await bankErr(db, 'reveal', { id: acc.id }), /سبب الإظهار/);
+  const full = await bank(db, 'reveal', { id: acc.id, reason: 'تحويل رد الفرق' });
+  assert.deepEqual([full.holder_name, full.account_no, full.iban], ['محمد أحمد', '1234567890', 'EG380019000500000000263180002']);
+  assert.equal(await val(db, `select count(*)::int from clinic_finance.patient_bank_account_log where account_id = $1 and action = 'reveal' and actor_id = $2 and reason = 'تحويل رد الفرق'`, [acc.id, FM]), 1);
   r = await rpc(db, 'view', { case_id: A.caseId });
-  assert.equal(r.bank_account.last4, '7890'); assert.equal(r.bank_account.account_no, undefined, 'FM sees the account masked only');
+  assert.equal(r.bank_account.last4, '7890'); assert.equal(r.bank_account.account_no, undefined, 'the case view is always masked');
   await as(db, REC);
   assert.match(await bankErr(db, 'search', {}), /مفيش صلاحية/);
   r = await rpc(db, 'view', { case_id: A.caseId });
@@ -410,10 +419,9 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   assert.match(await err(db, `select clinic_finance.rcm_bank_decrypt('\\x00'::bytea)`), /permission denied/);
   await db.exec(`reset role`);
   await as(db, ACC);
-  assert.match(await bankErr(db, 'reveal', { id: acc.id }), /سبب الإظهار/);
-  const full = await bank(db, 'reveal', { id: acc.id, reason: 'تحويل رد الفرق' });
-  assert.deepEqual([full.holder_name, full.account_no, full.iban], ['محمد أحمد', '1234567890', 'EG380019000500000000263180002']);
-  assert.equal(await val(db, `select count(*)::int from clinic_finance.patient_bank_account_log where account_id = $1 and action = 'reveal' and actor_id = $2 and reason = 'تحويل رد الفرق'`, [acc.id, ACC]), 1);
+  assert.match(await bankErr(db, 'reveal', { id: acc.id, reason: 'تحويل' }), /للمدير المالي بس/, 'the accountant never sees the full number');
+  await as(db, SUP); assert.match(await bankErr(db, 'reveal', { id: acc.id, reason: 'تحويل' }), /للمدير المالي بس/);
+  await as(db, ACC);
   const s = await bank(db, 'search', { q: 'P-2026-000101' });
   assert.equal(s.rows.length, 1); assert.equal(s.rows[0].account_no, undefined);
 
@@ -478,5 +486,5 @@ async function scenario(db, { patient = PAT, daysAgo = null, paid = 1500, fee = 
   assert.ok(doBodies.length >= 1, 'live DO block found');
   for (const [i, d] of doBodies.entries()) await db2.exec('create function pg_temp.live_do_' + i + '() returns void language plpgsql as $lv$' + d + '$lv$;');  // compiles
 
-  console.log('PASS approval cases (mig 20261213100000, PGlite): pending booking + order_payer without the gate (gate stays default, consult untouched, no quote while pending), temporary cash link, day 15 ok / day 16 late_rejected with no posting, recorder never confirms, accountant confirms → FM approves (maker ≠ checker, FM-confirmed → super admin only, FM reject → back to reception), after-service conversion (claim 800, contractual 500, 1122 = 0, credit 1300, doctor −150 + 1194 debt), before-service conversion (quote, nothing posted), refund ≤ X / one open / bank only Dr 2150 Cr 1112 / approver cannot pay / duplicate ref refused, bank accounts (no key refused, mod-97, encrypted, maker ≠ checker, dedupe, other file refused, reception/CS refused, no table access, reveal accountant-only + logged, FM masked), CS no amounts, idempotent, rollback refused when used / restores bodies, live body verbatim.');
+  console.log('PASS approval cases (mig 20261213100000, PGlite): pending booking + order_payer without the gate (gate stays default, consult untouched, no quote while pending), temporary cash link, day 15 ok / day 16 late_rejected with no posting, recorder never confirms, accountant confirms → FM approves (maker ≠ checker, FM-confirmed → super admin only, FM reject → back to reception), after-service conversion (claim 800, contractual 500, 1122 = 0, credit 1300, doctor −150 + 1194 debt), before-service conversion (quote, nothing posted), refund ≤ X / one open / bank only Dr 2150 Cr 1112 / approver cannot pay / duplicate ref refused, bank accounts (no key refused, mod-97, encrypted, maker ≠ checker, dedupe, other file refused, reception/CS refused, no table access, reveal financial-manager-only + logged, accountant / super admin masked, shared IBAN with mandatory relationship), CS no amounts, idempotent, rollback refused when used / restores bodies, live body verbatim.');
 })().catch(e => { console.error(e); process.exit(1); });
