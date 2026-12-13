@@ -1106,7 +1106,7 @@ create temp table rcm_result(step text, ok boolean, info text) on commit drop;
 do $$
 declare ws uuid; rec uuid; rec_u uuid; acc uuid; acc_u uuid; fm uuid; fm_u uuid; sup uuid; sup_u uuid; na uuid; na_u uuid;
   con uuid; svc uuid; prov uuid; pat uuid; proof text; inv uuid; ord uuid; ap uuid; inv_l uuid; ord_l uuid; ap_l uuid; ap_p uuid;
-  cid uuid; cid_l uuid; cid_p uuid; x jsonb; n int; j0 bigint; j1 bigint; rid uuid; acc_row uuid; e text; b numeric;
+  cid uuid; cid_l uuid; cid_p uuid; recb uuid; recb_u uuid; via text; x jsonb; n int; j0 bigint; j1 bigint; rid uuid; acc_row uuid; e text; b numeric;
   v_ref text := 'TEST-RCM-' || left(replace(gen_random_uuid()::text, '-', ''), 10);
   procedure_as text;
 begin
@@ -1123,9 +1123,29 @@ begin
   select a.id, a.user_id into na, na_u from public.admins a where a.active and a.role = 'customer_service' and a.user_id is not null
      and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin','general_manager','financial_manager','accountant','owner','reception'))
    order by a.created_at, a.id limit 1;
-  insert into rcm_result values ('00 roles: live workspace, plain reception, accountant, financial manager, super admin, customer service',
-    ws is not null and rec_u is not null and acc_u is not null and fm_u is not null and sup_u is not null and na_u is not null,
-    'found: ws ' || (ws is not null) || ' rec ' || (rec_u is not null) || ' acc ' || (acc_u is not null) || ' fm ' || (fm_u is not null) || ' sup ' || (sup_u is not null) || ' cs ' || (na_u is not null));
+  -- no plain customer-service account: any active signed-in account whose money scope is 'none' under its own claims
+  if na is null then
+    for na, na_u in select a.id, a.user_id from public.admins a where a.active and a.user_id is not null
+                       and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id
+                                        and e.role in ('super_admin','general_manager','financial_manager','accountant','owner','reception','rcm_preauth_officer'))
+                       and a.role not in ('super_admin','general_manager','financial_manager','accountant','reception')
+                     order by a.created_at, a.id loop
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', na_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', na_u::text, true);
+      exit when public.money_scope() = 'none';
+      na := null; na_u := null;
+    end loop;
+  end if;
+  -- step 13 runs the REAL booking command chain, which has the reception shift guard: a plain reception user the guard does not lock
+  for recb, recb_u in select a.id, a.user_id from public.admins a where a.active and a.role = 'reception' and a.user_id is not null
+       and not exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('super_admin','general_manager','financial_manager','accountant','owner'))
+     order by a.created_at, a.id loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', recb_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', recb_u::text, true);
+    exit when to_regprocedure('clinic_reception.shift_guard_state()') is null or not coalesce((clinic_reception.shift_guard_state()->>'locked')::boolean, false);
+    recb := null; recb_u := null;
+  end loop;
+  insert into rcm_result values ('00 roles: live workspace, plain reception, accountant, financial manager, super admin (customer service / no-money account optional)',
+    ws is not null and rec_u is not null and acc_u is not null and fm_u is not null and sup_u is not null,
+    'found: ws ' || (ws is not null) || ' rec ' || (rec_u is not null) || ' acc ' || (acc_u is not null) || ' fm ' || (fm_u is not null) || ' sup ' || (sup_u is not null) || ' no-money ' || (na_u is not null) || ' reception without shift lock ' || (recb_u is not null));
   select o.name into proof from storage.objects o where o.bucket_id = 'booking-discount-cards' order by o.created_at desc limit 1;
 
   -- an after-service case: a paid service of the last 12 days, cash price ≥ an active contract price for that service, nothing on it
@@ -1157,7 +1177,8 @@ begin
     begin perform public.clinic_reception_approval(ws, 'confirm', jsonb_build_object('case_id', cid), gen_random_uuid()); exception when others then n := n + 1; end;
     begin perform public.clinic_finance_patient_bank_command('search', '{}'); exception when others then n := n + 1; end;
     begin perform public.clinic_finance_approval_cases(null, null); exception when others then n := n + 1; end;
-    insert into rcm_result values ('02 customer service: no amounts, record / confirm / bank / finance list refused', n = 4, n || ' of 4');
+    insert into rcm_result values ('02 customer service / no-money account: no amounts, record / confirm / bank / finance list refused', n = 4, n || ' of 4');
+  else insert into rcm_result values ('02 customer service / no-money account', true, 'skipped: no such account on live');
   end if;
 
   -- 03 reception records (inside 15 days) — then cannot confirm its own record
@@ -1284,15 +1305,29 @@ begin
   if svc is not null then
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, created_by, status)
       values (ws, pat, prov, svc, now() + interval '30 days', now() + interval '30 days 15 minutes', rec, 'booked') returning id into ap_p;
-    perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
+    if recb_u is not null then
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', recb_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', recb_u::text, true);
+      via := 'command chain';
+    else
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
+      via := 'set_payer wrapper directly (every reception user is shift-locked today)';
+    end if;
     begin
       n := 0;
-      begin perform public.clinic_reception_command(ws, 'set_payer', jsonb_build_object('id', ap_p, 'payer_kind', 'contract', 'payer_contract_id', con, 'payer_coupon_no', 'TEST-77'), gen_random_uuid());
-      exception when others then n := 1; end;
-      x := public.clinic_reception_command(ws, 'set_payer', jsonb_build_object('id', ap_p, 'payer_kind', 'contract', 'payer_contract_id', con, 'payer_coupon_no', 'TEST-77', 'payer_pending', true), gen_random_uuid());
+      begin
+        if recb_u is not null then
+          perform public.clinic_reception_command(ws, 'set_payer', jsonb_build_object('id', ap_p, 'payer_kind', 'contract', 'payer_contract_id', con, 'payer_coupon_no', 'TEST-77'), gen_random_uuid());
+        else perform clinic_reception.set_payer(ws, ap_p, jsonb_build_object('payer_kind', 'contract', 'payer_contract_id', con, 'payer_coupon_no', 'TEST-77'), rec); end if;
+      exception when others then if sqlerrm like '%موافقة%' then n := 1; else n := -1; e := sqlerrm; end if; end;
+      if recb_u is not null then
+        x := public.clinic_reception_command(ws, 'set_payer', jsonb_build_object('id', ap_p, 'payer_kind', 'contract', 'payer_contract_id', con, 'payer_coupon_no', 'TEST-77', 'payer_pending', true), gen_random_uuid());
+      else
+        x := clinic_reception.set_payer(ws, ap_p, jsonb_build_object('payer_kind', 'contract', 'payer_contract_id', con, 'payer_coupon_no', 'TEST-77', 'payer_pending', true), rec);
+      end if;
       cid_p := (select c.id from clinic_reception.approval_cases c where c.appointment_id = ap_p and c.status = 'cash_temporary');
       insert into rcm_result values ('13 hard gate stays default; booking «الموافقة مستنية» saved without approval no / photo',
-        n = 1 and (select payer_pending from clinic_reception.appointments where id = ap_p) and cid_p is not null, 'case ' || (cid_p is not null));
+        n = 1 and (select payer_pending from clinic_reception.appointments where id = ap_p) and cid_p is not null,
+        'via ' || via || ' · gate refusal ' || case n when 1 then 'approval no / photo' when -1 then 'other: ' || e else 'none' end || ' · case ' || (cid_p is not null));
       x := public.clinic_reception_approval(ws, 'record', jsonb_build_object('case_id', cid_p, 'auth_ref', 'TEST-PRE', 'coverage_percent', 80, 'proof_path', proof), gen_random_uuid());
       perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);
       x := public.clinic_reception_approval(ws, 'confirm', jsonb_build_object('case_id', cid_p), gen_random_uuid());
