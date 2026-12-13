@@ -18,11 +18,11 @@ var CSS='.rcmd{border:1px solid #E4E9F2;border-radius:14px;background:#fff;paddi
  '.rcmd-h b{font-size:14px;color:#0F369D}.rcmd-h small{font-size:12px;color:#667085}'+
  '.rcmd-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}'+
  '.rcmd-t{border:1px solid #E4E9F2;border-radius:10px;padding:8px 10px;display:grid;gap:2px;min-width:0;background:#F8FAFD}'+
- '.rcmd-t small{font-size:12px;color:#475467;line-height:1.4}.rcmd-t b{font-size:17px;color:#16212E}.rcmd-t span{font-size:11.5px;color:#667085;line-height:1.4}'+
+ '.rcmd-t small{font-size:12px;color:#475467;line-height:1.4}.rcmd-t b{font-size:17px;color:#16212E;white-space:nowrap}.rcmd-t span{font-size:11.5px;color:#667085;line-height:1.4}'+
  '.rcmd-t.warn b{color:#F15A22}.rcmd-t.neg b{color:#D0402A}'+
  '.rcmd-a{display:flex;flex-wrap:wrap;gap:6px}.rcmd-c{font-size:12px;border-radius:10px;padding:3px 10px;background:#F2F4F7;color:#344054}'+
  '.rcmd-c.o{background:#FFF1EA;color:#B54708}.rcmd-c.r{background:#FDECEA;color:#B42318}'+
- '@media (max-width:720px){.rcmd-g{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+ '@media (max-width:720px){.rcmd-g{grid-template-columns:repeat(2,minmax(0,1fr))}.rcmd-t b{font-size:15px}}';
 function style(){if(document.getElementById('rcmd-css'))return;var s=document.createElement('style');s.id='rcmd-css';s.textContent=CSS;document.head.appendChild(s);}
 function tile(label,count,total,amounts,note,cls){return '<div class="rcmd-t'+(cls?' '+cls:'')+'"><small>'+label+'</small><b>'+(amounts&&total!=null?money(total):cnt(count)+' حالة')+'</b><span>'+
  (amounts&&total!=null?cnt(count)+' حالة'+(note?' · ':''):'')+(note||'')+'</span></div>';}
