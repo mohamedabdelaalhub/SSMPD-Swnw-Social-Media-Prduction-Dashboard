@@ -4423,7 +4423,7 @@
     },
     {
       "file": "finance-approval-cases.js",
-      "label": "اكتب رقم الملف أو الجهة أو رقم الموافقة…",
+      "label": "ملف، جهة، أو رقم موافقة…",
       "name": "",
       "kind": "placeholder",
       "forms": [],
