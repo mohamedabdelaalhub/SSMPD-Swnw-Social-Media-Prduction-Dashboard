@@ -1,0 +1,71 @@
+# request reg5-1796929067 on swnw-vps at 2026-12-10T18:58:17Z
+BEGIN
+q	j	assigned_name	role
+1 reg	{"id": "a38e030e-8c81-4a49-a158-75a8bbb7b1cc", "name": "خزينة تحصيل — محمد عبدالعال", "notes": "", "revision": 2, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-11-30T17:43:05.624232+00:00", "created_by": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "assigned_to": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "petty_limit": 0.00, "account_code": "1120", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 1000.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 1000.00}	محمد عبدالعال	super_admin
+1 reg	{"id": "00602cfd-27dc-4346-9962-ed6ef71996ad", "name": "خزينة زينة", "notes": "خزينة تحصيل فرعية. تسليم النقد للرئيسية عند انتهاء الوردية.", "revision": 3, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-12-01T19:22:14.434809+00:00", "created_by": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "assigned_to": "29652669-7e84-489d-86fa-d5cdddf893b7", "petty_limit": 0.00, "account_code": "1123", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 1000.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 1000.00}	Zeina Badr	page_manager
+1 reg	{"id": "3b39cfc5-8e71-43cd-9b22-87c1cdbbc4ea", "name": "خزينة مازن", "notes": "خزينة تحصيل فرعية. تسليم النقد للرئيسية عند انتهاء الوردية.", "revision": 3, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-11-18T18:38:07.561141+00:00", "created_by": "3e1f9a1f-7789-4cf0-a756-93caa6d9cc73", "assigned_to": "f81b3cf7-fa1a-4d0d-bff1-68cca266e383", "petty_limit": 0.00, "account_code": "0102010104", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 1000.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 1000.00}	مازن أحمد علي	reception
+1 reg	{"id": "688f414c-b648-4235-8355-8f49412ca1aa", "name": "خزينة مريم", "notes": "خزينة تحصيل فرعية. تسليم النقد للرئيسية عند انتهاء الوردية.", "revision": 3, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-11-18T18:38:07.561141+00:00", "created_by": "3e1f9a1f-7789-4cf0-a756-93caa6d9cc73", "assigned_to": "ab667624-5679-4fb2-8f76-d1a1e338fec9", "petty_limit": 0.00, "account_code": "0102010106", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 1000.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 1000.00}	مريم هشام هاشم	reception
+1 reg	{"id": "25a2b065-572f-4070-aad3-667a13621084", "name": "خزينة مريم — الحسابات", "notes": "", "revision": 1, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-12-06T19:50:14.566828+00:00", "created_by": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "assigned_to": "55b4f324-bb44-4890-9a4c-e5b4fcb1f750", "petty_limit": 0.00, "account_code": "0102010201", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 300.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 500.00}	Mariam Hisham	accountant
+1 reg	{"id": "4c6eab1a-04d8-4c83-81eb-973e47eedd52", "name": "خزينة منار", "notes": "خزينة تحصيل فرعية. تسليم النقد للرئيسية عند انتهاء الوردية.", "revision": 3, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-11-18T18:38:07.561141+00:00", "created_by": "3e1f9a1f-7789-4cf0-a756-93caa6d9cc73", "assigned_to": "044bbd82-8555-40e8-9e04-6e566fc0758e", "petty_limit": 0.00, "account_code": "0102010105", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 1000.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 1000.00}	منار موسى عريقي	reception
+1 reg	{"id": "80586060-aa94-4e12-bd38-2838227a8426", "name": "عهدة المنصات", "notes": "", "revision": 1, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-12-07T13:36:59.316057+00:00", "created_by": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "assigned_to": "7dafdfc2-0f6a-4f67-bc52-848f4e75ac09", "petty_limit": 0.00, "account_code": "0102010202", "treasury_kind": "collection", "operation_mode": "receive", "responsible_role": null, "shift_expense_max": 300.00, "parent_register_id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "shift_expense_allowance": 500.00}	شروق شلتوت	general_manager
+1 reg	{"id": "055cee1f-8fc5-4ed9-a20b-5b94849355a3", "name": "الخزينة الرئيسية", "notes": "تتبع دور المدير المالي. المستلم الفعلي مسجل في الوردية والتسليم.", "revision": 2, "branch_id": "00000000-0000-4000-8000-000000000002", "created_at": "2026-10-19T00:40:55.018126+00:00", "created_by": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "assigned_to": null, "petty_limit": 10000.00, "account_code": "0102010101", "treasury_kind": "main", "operation_mode": "both", "responsible_role": "financial_manager", "shift_expense_max": 300.00, "parent_register_id": null, "shift_expense_allowance": 500.00}		
+1 reg	{"id": "c2cf3f73-ae8f-4f42-8a7d-fdf14d33350b", "name": "الخزينة الرئيسية — زمزم", "notes": "", "revision": 1, "branch_id": "b0000000-0000-4000-8000-000000000002", "created_at": "2026-12-10T02:16:05.023441+00:00", "created_by": "bd5a528f-af8d-4ada-afe9-ce64e68b1d92", "assigned_to": null, "petty_limit": 10000.00, "account_code": "0102010203", "treasury_kind": "main", "operation_mode": "both", "responsible_role": "financial_manager", "shift_expense_max": 300.00, "parent_register_id": null, "shift_expense_allowance": 500.00}		
+(9 rows)
+q	j	used_by
+2 acct	{"code": "0102010101", "kind": "asset", "name": "الخزينة الرئيسية"}	1
+2 acct	{"code": "0102010104", "kind": "asset", "name": "خزينة مازن — تحصيل"}	1
+2 acct	{"code": "0102010105", "kind": "asset", "name": "خزينة منار — تحصيل"}	1
+2 acct	{"code": "0102010106", "kind": "asset", "name": "خزينة مريم — تحصيل"}	1
+2 acct	{"code": "0102010201", "kind": "asset", "name": "خزينة مريم — الحسابات — تحصيل"}	1
+2 acct	{"code": "0102010202", "kind": "asset", "name": "عهدة المنصات"}	1
+2 acct	{"code": "0102010203", "kind": "asset", "name": "الخزينة الرئيسية — زمزم"}	1
+2 acct	{"code": "1120", "kind": "asset", "name": "خزينة تحصيل — محمد عبدالعال"}	1
+2 acct	{"code": "1123", "kind": "asset", "name": "خزينة زينة"}	1
+(9 rows)
+q	column_name
+2b acct-cols	code
+2b acct-cols	name
+2b acct-cols	kind
+(3 rows)
+q	id	name	role	active	has_login	branches
+3 emp	d280f4db-7e76-4f3e-b374-fb6ee87fde8e	سمر ابو بكر بحر	reception	t	t	
+(1 row)
+q	fn	md5	len
+4 fn	clinic_finance.handover_command_base(text,jsonb,uuid)	c3a19a652fabd66cd77a22f221b49c3b	7781
+4 fn	clinic_finance.treasury_command_before_platform(text,jsonb,uuid)	bf9580b7e2d7b4c5840ff7a23ef28660	5540
+(2 rows)
+q	table_name	column_name	is_nullable	column_default
+5 col	accounts	code	NO	
+5 col	accounts	name	NO	
+5 col	accounts	kind	NO	
+5 col	registers	id	NO	gen_random_uuid()
+5 col	registers	name	NO	
+5 col	registers	petty_limit	NO	
+5 col	registers	created_by	NO	
+5 col	registers	created_at	NO	now()
+5 col	registers	operation_mode	NO	'both'::text
+5 col	registers	treasury_kind	NO	'unconfigured'::text
+5 col	registers	account_code	YES	
+5 col	registers	assigned_to	YES	
+5 col	registers	parent_register_id	YES	
+5 col	registers	revision	NO	1
+5 col	registers	responsible_role	YES	
+5 col	registers	notes	NO	''::text
+5 col	registers	shift_expense_allowance	NO	500
+5 col	registers	shift_expense_max	NO	300
+5 col	registers	branch_id	NO	
+(19 rows)
+q	t	conname	pg_get_constraintdef
+6 con	clinic_finance.accounts	accounts_kind_check	CHECK ((kind = ANY (ARRAY['asset'::text, 'liability'::text, 'equity'::text, 'income'::text, 'expense'::text])))
+6 con	clinic_finance.registers	registers_name_check	CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 100)))
+6 con	clinic_finance.registers	registers_name_key	UNIQUE (name)
+6 con	clinic_finance.registers	registers_notes_check	CHECK ((length(notes) <= 1000))
+6 con	clinic_finance.registers	registers_operation_mode_check	CHECK ((operation_mode = ANY (ARRAY['receive'::text, 'pay'::text, 'both'::text])))
+6 con	clinic_finance.registers	registers_petty_limit_check	CHECK ((petty_limit >= (0)::numeric))
+6 con	clinic_finance.registers	registers_responsible_role_check	CHECK (((responsible_role IS NULL) OR (responsible_role = 'financial_manager'::text)))
+6 con	clinic_finance.registers	registers_shift_expense_allowance_check	CHECK ((shift_expense_allowance >= (0)::numeric))
+6 con	clinic_finance.registers	registers_shift_expense_max_check	CHECK ((shift_expense_max >= (0)::numeric))
+6 con	clinic_finance.registers	registers_treasury_kind_check	CHECK ((treasury_kind = ANY (ARRAY['unconfigured'::text, 'main'::text, 'collection'::text])))
+(10 rows)
+ROLLBACK
+# exit 0 at 2026-12-10T18:58:17Z

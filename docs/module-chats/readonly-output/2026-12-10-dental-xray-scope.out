@@ -1,0 +1,253 @@
+# request dxr3-1796928365 on swnw-vps at 2026-12-10T18:47:08Z
+BEGIN
+q	attnum	attname	typ	nn	dflt
+01 col	1	id	uuid	t	gen_random_uuid()
+01 col	2	doctor_key	text	t	
+01 col	3	doctor_name	text	t	
+01 col	4	service_scope	text	t	
+01 col	5	valid_from	date	t	
+01 col	6	valid_to	date	t	
+01 col	7	rate	numeric(8,4)	t	
+01 col	8	basis	text	t	
+01 col	9	base_scope	text	t	
+01 col	10	deduction	text	t	
+01 col	11	refund_policy	text	t	
+01 col	12	reference	text	t	
+01 col	13	status	text	t	'pending'::text
+01 col	14	payload	jsonb	t	
+01 col	15	created_by	uuid	t	
+01 col	16	token	uuid	t	
+01 col	17	created_at	timestamp with time zone	t	now()
+01 col	18	reviewed_by	uuid	f	
+01 col	19	reviewed_at	timestamp with time zone	f	
+01 col	20	review_note	text	f	
+01 col	21	supersedes	uuid	f	
+01 col	22	superseded_valid_to	date	f	
+01 col	23	fee_kind	text	t	'percent'::text
+01 col	24	fixed_amount	numeric(12,2)	f	
+01 col	25	end_request_last_day	date	f	
+01 col	26	end_request_reason	text	f	
+01 col	27	end_requested_by	uuid	f	
+01 col	28	end_requested_at	timestamp with time zone	f	
+01 col	29	end_request_token	uuid	f	
+01 col	30	ended_by	uuid	f	
+01 col	31	ended_at	timestamp with time zone	f	
+01 col	32	end_reason	text	f	
+01 col	33	own_patient_rate	numeric(8,4)	f	
+(33 rows)
+q	conname	pg_get_constraintdef
+02 check	doctor_contracts_base_scope_check	CHECK ((base_scope = ANY (ARRAY['service'::text, 'invoice'::text])))
+02 check	doctor_contracts_basis_check	CHECK ((basis = ANY (ARRAY['performed'::text, 'collected'::text])))
+02 check	doctor_contracts_check	CHECK ((valid_from <= valid_to))
+02 check	doctor_contracts_created_by_token_key	UNIQUE (created_by, token)
+02 check	doctor_contracts_deduction_check	CHECK ((deduction = ANY (ARRAY['none'::text, 'cost'::text, 'sale'::text])))
+02 check	doctor_contracts_fee_ck	CHECK ((((fee_kind = 'percent'::text) AND (fixed_amount IS NULL)) OR ((fee_kind = 'fixed'::text) AND (fixed_amount > (0)::numeric) AND (rate = (0)::numeric) AND (deduction = 'none'::text))))
+02 check	doctor_contracts_fee_kind_check	CHECK ((fee_kind = ANY (ARRAY['percent'::text, 'fixed'::text])))
+02 check	doctor_contracts_own_patient_percent_only	CHECK (((own_patient_rate IS NULL) OR (fee_kind = 'percent'::text)))
+02 check	doctor_contracts_own_patient_rate_check	CHECK (((own_patient_rate IS NULL) OR ((own_patient_rate >= (0)::numeric) AND (own_patient_rate <= (100)::numeric))))
+02 check	doctor_contracts_rate_check	CHECK (((rate >= (0)::numeric) AND (rate <= (100)::numeric)))
+02 check	doctor_contracts_refund_policy_check	CHECK ((refund_policy = 'proportional_revenue'::text))
+02 check	doctor_contracts_status_check	CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'rejected'::text, 'superseded'::text])))
+(12 rows)
+q	tgname	tgenabled	pg_get_triggerdef
+03 trigger	contract_marketing_enqueued	O	CREATE TRIGGER contract_marketing_enqueued AFTER INSERT OR DELETE OR UPDATE ON clinic_finance.doctor_contracts FOR EACH STATEMENT EXECUTE FUNCTION contract_marketing.enqueue()
+03 trigger	doctor_contracts_fee_from_payload	O	CREATE TRIGGER doctor_contracts_fee_from_payload BEFORE INSERT ON clinic_finance.doctor_contracts FOR EACH ROW EXECUTE FUNCTION clinic_finance.contract_fee_from_payload()
+03 trigger	doctor_contracts_name_from_hr	O	CREATE TRIGGER doctor_contracts_name_from_hr BEFORE INSERT ON clinic_finance.doctor_contracts FOR EACH ROW EXECUTE FUNCTION clinic_finance.contract_name_from_hr()
+03 trigger	doctor_contracts_zz_own_patient_from_payload	O	CREATE TRIGGER doctor_contracts_zz_own_patient_from_payload BEFORE INSERT ON clinic_finance.doctor_contracts FOR EACH ROW EXECUTE FUNCTION clinic_finance.contract_own_patient_from_payload()
+03 trigger	scope_from_contract	O	CREATE TRIGGER scope_from_contract AFTER INSERT OR UPDATE OF status, doctor_key, service_scope, valid_to, basis, base_scope, deduction ON clinic_finance.doctor_contracts FOR EACH ROW EXECUTE FUNCTION clinic_reception.scope_from_contract_trg()
+(5 rows)
+q	id	doctor_key	department	active	workspace_id
+04 dentist	deb27ee9-d513-4a88-8324-933ccb4bfc90	EMP-000021	الاسنان	t	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3
+04 dentist	6e19d8ca-690f-471b-a673-74ab30a20bf3	EMP-000030	الاسنان	t	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3
+04 dentist	aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4	EMP-000033	الاسنان	t	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3
+04 dentist	f4dac349-90a4-4b3d-b859-4d8943ef149a	EMP-000047	الاسنان	t	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3
+(4 rows)
+q	doctor_key	id	service_scope	status	valid_from	valid_to	rate	basis	base_scope	deduction	refund_policy	fee_kind	own_rate	ended
+05 contract	EMP-000021	75bb01e1-a0e7-4f01-9711-c4bf53fa13f3	0001373	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000021	7c2fcb22-44f3-4079-826a-20e3dc9af4ee	0001393	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000021	0cd11b22-8a47-4f5f-aadb-72e4e291cbf5	0001394	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000021	c38e9f05-b9e2-41e1-b99d-633f0b789353	SVC-0001396	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000021	27399a52-64db-4afe-b38d-478ec936d55b	قسم:الاسنان	active	2026-11-09	2027-12-31	30.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	45a1c190-479f-4e96-91ec-860b5610ac39	0000127	active	2026-11-09	2027-12-31	30.0000	collected	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	c2951845-84ab-4b4f-8a17-e4722dfa9587	0000128	active	2026-11-09	2027-12-31	30.0000	collected	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	dfa38933-15b6-4ee0-a850-33ffe4705cdd	0000129	active	2026-11-09	2027-12-31	30.0000	collected	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	1a2c6df7-10e0-4be3-b129-58a2a1e00937	0000130	active	2026-11-09	2027-12-31	30.0000	collected	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	2a8ffb4e-3198-41da-8848-f8ecbd83462b	0001373	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000030	4ecd17b7-4ba1-4747-a03e-5524dbdabe5b	0001393	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	e81d533e-505a-46a0-88b5-66d159eacad4	0001394	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000030	16501118-47fd-45eb-a9d1-dfb95c5edc8a	SVC-0001396	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000030	ef10689e-360b-4c0c-99ca-65aa80904d56	قسم:الاسنان	active	2026-11-09	2027-12-31	30.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000033	5562df30-fcff-4835-ae6f-28e228e11ed1	0001373	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000033	b7920f5b-aa3f-4183-b183-d5f7b92918d9	0001393	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000033	1374c9f0-8a73-42b2-b41f-9debed04899a	0001394	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000033	abfea7eb-c498-48cc-a629-c981918e04e1	SVC-0001396	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000033	7e908fe4-a0df-449d-b295-023281078d5e	قسم:الاسنان	active	2026-11-09	2027-12-31	30.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000047	96c29e49-5bfa-4d71-b594-c2b105cfa521	0001373	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000047	d2b957de-5668-49ea-a8d7-3ba3d77d8278	0001393	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000047	49bb2586-78c9-4495-9a02-c9e057798c22	0001394	active	2026-11-09	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent		f
+05 contract	EMP-000047	58574104-0115-4bd6-ac6a-944498f6a25a	SVC-0001396	active	2026-12-04	2027-12-31	50.0000	performed	service	none	proportional_revenue	percent	60.0000	f
+05 contract	EMP-000047	d39f9c84-a689-4658-87d2-6f4767fd2b4e	قسم:الاسنان	active	2026-11-09	2027-12-31	30.0000	performed	service	none	proportional_revenue	percent		f
+(24 rows)
+q	provider_id	service_code
+06 scope	6e19d8ca-690f-471b-a673-74ab30a20bf3	0001373
+06 scope	6e19d8ca-690f-471b-a673-74ab30a20bf3	0001393
+06 scope	6e19d8ca-690f-471b-a673-74ab30a20bf3	قسم:الاسنان
+06 scope	aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4	0001373
+06 scope	aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4	0001393
+06 scope	aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4	قسم:الاسنان
+06 scope	deb27ee9-d513-4a88-8324-933ccb4bfc90	0001373
+06 scope	deb27ee9-d513-4a88-8324-933ccb4bfc90	0001393
+06 scope	deb27ee9-d513-4a88-8324-933ccb4bfc90	قسم:الاسنان
+06 scope	f4dac349-90a4-4b3d-b859-4d8943ef149a	0001373
+06 scope	f4dac349-90a4-4b3d-b859-4d8943ef149a	0001393
+06 scope	f4dac349-90a4-4b3d-b859-4d8943ef149a	قسم:الاسنان
+06 scope	f4dac349-90a4-4b3d-b859-4d8943ef149a	SVC-0001396
+06 scope	aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4	SVC-0001396
+06 scope	deb27ee9-d513-4a88-8324-933ccb4bfc90	SVC-0001396
+06 scope	6e19d8ca-690f-471b-a673-74ab30a20bf3	SVC-0001396
+06 scope	deb27ee9-d513-4a88-8324-933ccb4bfc90	0001394
+06 scope	6e19d8ca-690f-471b-a673-74ab30a20bf3	0001394
+06 scope	f4dac349-90a4-4b3d-b859-4d8943ef149a	0001394
+06 scope	aaa02fe3-8d82-46a3-9e2c-4d9b8e6ae2d4	0001394
+(20 rows)
+q	oid
+07 tables	clinic_reception.provider_departments
+07 tables	clinic_reception.provider_departments_pkey
+07 tables	clinic_reception.provider_restricted_departments_set
+07 tables	clinic_reception.provider_restricted_departments_set_pkey
+07 tables	clinic_reception.provider_service_scopes
+07 tables	clinic_reception.provider_service_scopes_pkey
+07 tables	clinic_reception.restricted_scope_saved_defs
+07 tables	clinic_reception.restricted_scope_saved_defs_pkey
+(8 rows)
+q	id	code	department	active	svc
+08 service	00dd60a3-3743-4bc8-816b-01aff9f4c67b	0000005	الاشعة	f	{"id": "00dd60a3-3743-4bc8-816b-01aff9f4c67b", "bom": [], "code": "0000005", "price": 300.00, "active": false, "is_home": true, "minutes": 20, "nursing": false, "version": 1, "created_at": "2026-11-07T22:08:04.306082+00:00", "department": "الاشعة", "placeholder": false, "workspace_id": "dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3", "requires_device": false, "pricing_evidence": {"price": 300.00, "reason": "أسعار سونو / دار النقاهة", "source": "existing"}, "supplies_included": false, "pricing_service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_fingerprint": "605258c9104ae573dbf15d06df3faba4"}
+08 service	88c32692-ec9d-4c62-b5c5-410fca2a55eb	0000005	الاشعة	f	{"id": "88c32692-ec9d-4c62-b5c5-410fca2a55eb", "bom": [], "code": "0000005", "price": 300.00, "active": false, "is_home": false, "minutes": 20, "nursing": false, "version": 2, "created_at": "2026-11-23T21:48:40.642687+00:00", "department": "الاشعة", "placeholder": false, "workspace_id": "dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3", "requires_device": false, "pricing_evidence": {"price": 300.00, "reason": "قائمة أسعار سونو / دار النقاهة — إصدار 2026 — نسخة 1", "source": "price_list", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "version": 1, "item_terms": {"id": "4dba6eee-d6f8-438c-ae56-15faf9327454", "unit": "", "notes": "", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "section_id": "90c0a3d9-bb68-43bf-ac80-c509346ead62", "service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_ref": {"rows": [{"row": 3, "code": "svc_349c69124692e38f", "name": "أشعة أسنان", "unit": "", "price": 300, "sheet": "الاشعة", "category": "الاشعة", "confirmed": false, "service_id": "", "match_reason": "خدمة من ملف المركز المعتمد؛ تحتاج ربطًا أو اعتماد إضافة خدمة"}], "master_review": "12289346-917a-40e6-bd74-9b9696f844f4"}, "fixed_price": 300.00, "external_code": "svc_349c69124692e38f", "external_name": "أشعة أسنان", "discount_amount": 0.00, "discount_percent": 0.0000}, "list_terms": {"id": "12289346-917a-40e6-bd74-9b9696f844f4", "mode": "fixed", "name": "قائمة أسعار سونو / دار النقاهة", "notes": "مسودة مراجعة من المصدر https://docs.google.com/spreadsheets/d/1_kyNZDrSJvbL9CU7poqmVhQjq8wjRW3lGeyUM55KPYU/edit . المصدر لا يحدد فترة سريان؛ تواريخ المسودة تحتاج مراجعة قبل الاعتماد. لا توجد مزامنة تلقائية.\nسونو مركز تابع لشركة دار النقاهة؛ الاسمان يشيران لنفس مرجع الأسعار.", "status": "active", "version": 1, "fallback": "base", "revision": 47, "valid_to": "2026-12-31", "list_kind": "center", "created_at": "2026-10-24T18:49:45.741052+00:00", "deleted_at": null, "deleted_by": null, "issue_year": 2026, "valid_from": "2026-10-24", "contract_id": null, "review_note": "اعتماد أسعار المركز", "discount_amount": 0.00, "application_year": 2026, "discount_percent": 0.0000, "allow_extra_discount": false}}, "supplies_included": false, "pricing_service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_fingerprint": "c0a242b9308f79937e292a42b89dd627"}
+08 service	669e14dc-bc40-40ae-b9c8-9568ddd0aee8	0000005	الاشعة	f	{"id": "669e14dc-bc40-40ae-b9c8-9568ddd0aee8", "bom": [], "code": "0000005", "price": 300.00, "active": false, "is_home": false, "minutes": 20, "nursing": false, "version": 3, "created_at": "2026-11-25T16:26:09.760084+00:00", "department": "الاشعة", "placeholder": false, "workspace_id": "dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3", "requires_device": false, "pricing_evidence": {"price": 300.00, "reason": "قائمة أسعار سونو / دار النقاهة — إصدار 2026 — نسخة 1", "source": "price_list", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "version": 1, "item_terms": {"id": "4dba6eee-d6f8-438c-ae56-15faf9327454", "unit": "", "notes": "", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "section_id": "90c0a3d9-bb68-43bf-ac80-c509346ead62", "service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_ref": {"rows": [{"row": 3, "code": "svc_349c69124692e38f", "name": "أشعة أسنان", "unit": "", "price": 300, "sheet": "الاشعة", "category": "الاشعة", "confirmed": false, "service_id": "", "match_reason": "خدمة من ملف المركز المعتمد؛ تحتاج ربطًا أو اعتماد إضافة خدمة"}], "master_review": "12289346-917a-40e6-bd74-9b9696f844f4"}, "fixed_price": 300.00, "external_code": "svc_349c69124692e38f", "external_name": "أشعة أسنان", "discount_amount": 0.00, "discount_percent": 0.0000}, "list_terms": {"id": "12289346-917a-40e6-bd74-9b9696f844f4", "mode": "fixed", "name": "قائمة أسعار سونو / دار النقاهة", "notes": "مسودة مراجعة من المصدر https://docs.google.com/spreadsheets/d/1_kyNZDrSJvbL9CU7poqmVhQjq8wjRW3lGeyUM55KPYU/edit . المصدر لا يحدد فترة سريان؛ تواريخ المسودة تحتاج مراجعة قبل الاعتماد. لا توجد مزامنة تلقائية.\nسونو مركز تابع لشركة دار النقاهة؛ الاسمان يشيران لنفس مرجع الأسعار.", "status": "active", "version": 1, "fallback": "base", "revision": 48, "valid_to": "2026-12-31", "list_kind": "center", "created_at": "2026-10-24T18:49:45.741052+00:00", "deleted_at": null, "deleted_by": null, "issue_year": 2026, "valid_from": "2026-10-24", "contract_id": null, "review_note": "اعتماد أسعار المركز", "discount_amount": 0.00, "application_year": 2026, "discount_percent": 0.0000, "allow_extra_discount": false}}, "supplies_included": false, "pricing_service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_fingerprint": "97bdccdbcd95e12a07a2c55254be1f22"}
+08 service	055eb200-905d-4041-8e48-2a2f3f15d70c	0000005	الاشعة	f	{"id": "055eb200-905d-4041-8e48-2a2f3f15d70c", "bom": [], "code": "0000005", "price": 300.00, "active": false, "is_home": false, "minutes": 20, "nursing": false, "version": 4, "created_at": "2026-11-25T19:15:13.89715+00:00", "department": "الاشعة", "placeholder": false, "workspace_id": "dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3", "requires_device": false, "pricing_evidence": {"price": 300.00, "reason": "قائمة أسعار سونو / دار النقاهة — إصدار 2026 — نسخة 1", "source": "price_list", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "version": 1, "item_terms": {"id": "4dba6eee-d6f8-438c-ae56-15faf9327454", "unit": "", "notes": "", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "section_id": "90c0a3d9-bb68-43bf-ac80-c509346ead62", "service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_ref": {"rows": [{"row": 3, "code": "svc_349c69124692e38f", "name": "أشعة أسنان", "unit": "", "price": 300, "sheet": "الاشعة", "category": "الاشعة", "confirmed": false, "service_id": "", "match_reason": "خدمة من ملف المركز المعتمد؛ تحتاج ربطًا أو اعتماد إضافة خدمة"}], "master_review": "12289346-917a-40e6-bd74-9b9696f844f4"}, "fixed_price": 300.00, "external_code": "svc_349c69124692e38f", "external_name": "أشعة أسنان", "discount_amount": 0.00, "discount_percent": 0.0000}, "list_terms": {"id": "12289346-917a-40e6-bd74-9b9696f844f4", "mode": "fixed", "name": "قائمة أسعار سونو / دار النقاهة", "notes": "مسودة مراجعة من المصدر https://docs.google.com/spreadsheets/d/1_kyNZDrSJvbL9CU7poqmVhQjq8wjRW3lGeyUM55KPYU/edit . المصدر لا يحدد فترة سريان؛ تواريخ المسودة تحتاج مراجعة قبل الاعتماد. لا توجد مزامنة تلقائية.\nسونو مركز تابع لشركة دار النقاهة؛ الاسمان يشيران لنفس مرجع الأسعار.", "status": "active", "version": 1, "fallback": "base", "revision": 49, "valid_to": "2026-12-31", "list_kind": "center", "created_at": "2026-10-24T18:49:45.741052+00:00", "deleted_at": null, "deleted_by": null, "issue_year": 2026, "valid_from": "2026-10-24", "contract_id": null, "review_note": "اعتماد أسعار المركز", "discount_amount": 0.00, "application_year": 2026, "discount_percent": 0.0000, "allow_extra_discount": true}}, "supplies_included": false, "pricing_service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_fingerprint": "9f214366e62fe4439eab14b48c3b4b93"}
+08 service	fba509c0-ae76-46f0-b906-518d73b331cc	0000005	الاشعة	f	{"id": "fba509c0-ae76-46f0-b906-518d73b331cc", "bom": [], "code": "0000005", "price": 300.00, "active": false, "is_home": false, "minutes": 20, "nursing": false, "version": 5, "created_at": "2026-11-27T15:45:07.998767+00:00", "department": "الاشعة", "placeholder": false, "workspace_id": "dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3", "requires_device": false, "pricing_evidence": {"price": 300.00, "reason": "قائمة أسعار سونو / دار النقاهة — إصدار 2026 — نسخة 1", "source": "price_list", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "version": 1, "item_terms": {"id": "4dba6eee-d6f8-438c-ae56-15faf9327454", "unit": "", "notes": "", "list_id": "12289346-917a-40e6-bd74-9b9696f844f4", "section_id": "90c0a3d9-bb68-43bf-ac80-c509346ead62", "service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_ref": {"rows": [{"row": 3, "code": "svc_349c69124692e38f", "name": "أشعة أسنان", "unit": "", "price": 300, "sheet": "الاشعة", "category": "الاشعة", "confirmed": false, "service_id": "", "match_reason": "خدمة من ملف المركز المعتمد؛ تحتاج ربطًا أو اعتماد إضافة خدمة"}], "master_review": "12289346-917a-40e6-bd74-9b9696f844f4"}, "fixed_price": 300.00, "external_code": "svc_349c69124692e38f", "external_name": "أشعة أسنان", "discount_amount": 0.00, "discount_percent": 0.0000}, "list_terms": {"id": "12289346-917a-40e6-bd74-9b9696f844f4", "mode": "fixed", "name": "قائمة أسعار سونو / دار النقاهة", "notes": "مسودة مراجعة من المصدر https://docs.google.com/spreadsheets/d/1_kyNZDrSJvbL9CU7poqmVhQjq8wjRW3lGeyUM55KPYU/edit . المصدر لا يحدد فترة سريان؛ تواريخ المسودة تحتاج مراجعة قبل الاعتماد. لا توجد مزامنة تلقائية.\nسونو مركز تابع لشركة دار النقاهة؛ الاسمان يشيران لنفس مرجع الأسعار.", "status": "active", "version": 1, "fallback": "base", "revision": 56, "valid_to": "2026-12-31", "list_kind": "center", "created_at": "2026-10-24T18:49:45.741052+00:00", "deleted_at": null, "deleted_by": null, "issue_year": 2026, "valid_from": "2026-10-24", "contract_id": null, "review_note": "اعتماد أسعار المركز", "discount_amount": 0.00, "application_year": 2026, "discount_percent": 0.0000, "allow_extra_discount": true}}, "supplies_included": false, "pricing_service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_fingerprint": "0464a18805566139bbcb01ed4a1ec7aa"}
+08 service	c45e69db-ba28-4165-aecd-99604085c6be	0000005	الاشعة	t	{"id": "c45e69db-ba28-4165-aecd-99604085c6be", "bom": [], "code": "0000005", "price": 300.00, "active": true, "is_home": false, "minutes": 20, "nursing": false, "version": 6, "created_at": "2026-12-03T16:53:12.001877+00:00", "department": "الاشعة", "placeholder": false, "workspace_id": "dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3", "requires_device": false, "pricing_evidence": {"price": 300.00, "reason": "قائمة أسعار سونو / دار النقاهة — إصدار 2026 — نسخة 4", "source": "price_list", "list_id": "eac3d9d1-3231-4c26-b08e-15ff3e8165b4", "version": 4, "item_terms": {"id": "1b34b060-5cc4-489e-a744-156700a8a98a", "unit": "", "notes": "", "list_id": "eac3d9d1-3231-4c26-b08e-15ff3e8165b4", "section_id": "d1f452c5-aef3-48a8-91ca-0488f5a923ce", "service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_ref": {"rows": [{"row": 3, "code": "svc_349c69124692e38f", "name": "أشعة أسنان", "unit": "", "price": 300, "sheet": "الاشعة", "category": "الاشعة", "confirmed": false, "service_id": "", "match_reason": "خدمة من ملف المركز المعتمد؛ تحتاج ربطًا أو اعتماد إضافة خدمة"}], "master_review": "12289346-917a-40e6-bd74-9b9696f844f4"}, "fixed_price": 300.00, "external_code": "svc_349c69124692e38f", "external_name": "أشعة أسنان", "discount_amount": 0.00, "discount_percent": 0.0000}, "list_terms": {"id": "eac3d9d1-3231-4c26-b08e-15ff3e8165b4", "mode": "fixed", "name": "قائمة أسعار سونو / دار النقاهة", "notes": "مسودة مراجعة من المصدر https://docs.google.com/spreadsheets/d/1_kyNZDrSJvbL9CU7poqmVhQjq8wjRW3lGeyUM55KPYU/edit . المصدر لا يحدد فترة سريان؛ تواريخ المسودة تحتاج مراجعة قبل الاعتماد. لا توجد مزامنة تلقائية.\nسونو مركز تابع لشركة دار النقاهة؛ الاسمان يشيران لنفس مرجع الأسعار.", "status": "active", "version": 4, "fallback": "base", "revision": 1, "valid_to": "2026-12-31", "list_kind": "center", "created_at": "2026-12-03T16:53:12.001877+00:00", "deleted_at": null, "deleted_by": null, "issue_year": 2026, "valid_from": "2026-10-24", "contract_id": null, "review_note": "اعتماد المالك في الشات الرئيسي 7: «اعمل النسخة الجديدة» — ANA 180 وAnti dsDNA 137", "discount_amount": 0.00, "application_year": 2026, "discount_percent": 0.0000, "allow_extra_discount": true}}, "supplies_included": false, "pricing_service_id": "05acaab4-6eb3-4081-894c-bfbc6f0304b8", "source_fingerprint": "cea8a6ae71f6d7ffb795acee4a077233"}
+(6 rows)
+q	admin_id	role	active	has_fn
+09 owner	bd5a528f-af8d-4ada-afe9-ce64e68b1d92	super_admin	t	t
+(1 row)
+q	id	mode	branch_id
+10 workspace	dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3	live	00000000-0000-4000-8000-000000000002
+(1 row)
+?column?
+===== clinic_finance.doctor_contract_for_service(text,text,text,text,date) md5 4638215b9362dc1127264c5e746f025b
+CREATE OR REPLACE FUNCTION clinic_finance.doctor_contract_for_service(p_doctor text, p_code text, p_name text, p_department text, p_on date)
+ RETURNS SETOF clinic_finance.doctor_contracts
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  with live as (
+    select * from clinic_finance.doctor_contracts c where c.doctor_key = p_doctor and c.status = 'active' and p_on between c.valid_from and c.valid_to
+  ), exact as (
+    select * from live c where c.service_scope = p_code or (p_name is not null and c.service_scope = p_name)
+  ), dept as (
+    select * from live c where nullif(btrim(p_department), '') is not null and c.service_scope = 'قسم:' || btrim(p_department)
+  )
+  select * from exact union all select * from dept where not exists (select 1 from exact)
+$function$
+
+===== clinic_reception.has_provider_service_scope_base(uuid,text,date) md5 522dee713beb5d99f92f380dc90cb412
+CREATE OR REPLACE FUNCTION clinic_reception.has_provider_service_scope_base(p_provider uuid, p_code text, p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+ select clinic_reception.has_provider_service_scope_contract(p_provider,p_code,p_day)
+     or exists(select 1 from clinic_reception.providers p join clinic_reception.services s on s.workspace_id=p.workspace_id and s.code=p_code and s.active
+               where p.id=p_provider and p.active and clinic_reception.is_basic_service(s.department,s.name))
+$function$
+
+===== clinic_reception.has_provider_service_scope_before_later(uuid,text,date) md5 102e1a3392a5710568418131b024ac42
+CREATE OR REPLACE FUNCTION clinic_reception.has_provider_service_scope_before_later(p_provider uuid, p_code text, p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select clinic_reception.has_provider_service_scope_base(p_provider, p_code, p_day)
+      -- a unit (no doctor_key: «المعمل», «التمريض») has no contract; its scope rows alone allow the service
+      or exists (select 1 from clinic_reception.provider_service_scopes sc
+                   join clinic_reception.providers p on p.id = sc.provider_id and p.active and p.doctor_key is null
+                  where sc.provider_id = p_provider and sc.service_code = p_code)
+      or exists (select 1 from clinic_reception.provider_departments pd
+                   join clinic_reception.providers p on p.id = pd.provider_id and p.active
+                   join clinic_reception.services s on s.workspace_id = p.workspace_id and s.active and s.code = p_code and s.department = pd.department
+                  where pd.provider_id = p_provider)
+$function$
+
+===== clinic_reception.has_provider_service_scope_before_restricted(uuid,text,date) md5 62f60e7205b0e58f816c05ecb75823c8
+CREATE OR REPLACE FUNCTION clinic_reception.has_provider_service_scope_before_restricted(p_provider uuid, p_code text, p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select clinic_reception.has_provider_service_scope_before_later(p_provider, p_code, p_day)
+      or exists (select 1 from clinic_reception.services s join clinic_reception.providers p on p.id = p_provider and p.workspace_id = s.workspace_id
+                  where s.placeholder and s.code = p_code and clinic_reception.provider_serves(p_provider, s.department))
+$function$
+
+===== clinic_reception.has_provider_service_scope_contract(uuid,text,date) md5 44f2b101a957a971f36d2aeef063b6dc
+CREATE OR REPLACE FUNCTION clinic_reception.has_provider_service_scope_contract(p_provider uuid, p_code text, p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+ select count(*)=1
+ from clinic_reception.provider_service_scopes scope
+ join clinic_reception.providers p on p.id=scope.provider_id and p.active
+ join clinic_finance.doctor_contracts c on c.doctor_key=p.doctor_key and c.service_scope=scope.service_code
+ where scope.provider_id=p_provider and scope.service_code=p_code
+   and c.status='active' and p_day between c.valid_from and c.valid_to
+   and c.basis='performed' and c.base_scope='service' and c.deduction in ('none','cost')
+$function$
+
+===== clinic_reception.has_provider_service_scope(uuid,text,date) md5 8de943ff0c0af0ca2b7d27c2dc7317ab
+CREATE OR REPLACE FUNCTION clinic_reception.has_provider_service_scope(p_provider uuid, p_code text, p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select clinic_reception.provider_serves_code(p_provider, null, p_code, p_day)
+$function$
+
+===== clinic_reception.sync_doctor_contract(uuid,uuid,uuid) md5 b66a5fd01218aa4381e474da6fa86ffb
+CREATE OR REPLACE FUNCTION clinic_reception.sync_doctor_contract(p_workspace uuid, p_order uuid, p_provider uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare o clinic_reception.orders%rowtype; p clinic_reception.providers%rowtype; v_code text; v_today date := clinic_reception.today();
+begin
+  select * into o from clinic_reception.orders where workspace_id = p_workspace and id = p_order;
+  if found then
+    select * into p from clinic_reception.providers where workspace_id = p_workspace and id = coalesce(p_provider, o.provider_id);
+    if found and nullif(btrim(coalesce(p.doctor_key, '')), '') is null then
+      v_code := o.snapshot->>'code';
+      if v_code is not null and not exists (
+           select 1 from clinic_reception.doctor_agreements a where a.workspace_id = p_workspace and a.provider_id = p.id
+              and a.service_code = v_code and a.status = 'active' and v_today between a.valid_from and a.valid_to) then
+        insert into clinic_reception.doctor_agreements(workspace_id, provider_id, service_code, rate, deduct_material_cost, valid_from, valid_to,
+            reference, status, created_by)
+          values (p_workspace, p.id, v_code, 0, false, v_today, date '9999-12-31', 'وحدة بدون طبيب — بدون أتعاب (20261126160000)', 'active',
+            coalesce(public.my_admin_id(), o.created_by));
+      end if;
+      return;
+    end if;
+  end if;
+  perform clinic_reception.sync_doctor_contract_before_units(p_workspace, p_order, p_provider);
+end $function$
+
+(7 rows)
+ROLLBACK
+# exit 0 at 2026-12-10T18:47:08Z

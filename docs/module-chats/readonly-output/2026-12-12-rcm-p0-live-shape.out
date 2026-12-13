@@ -1,0 +1,459 @@
+# request rcm-p0-live-shape-1 on swnw-vps at 2026-12-12T20:35:16Z
+Pager usage is off.
+== 1. columns ==
+  table_schema  |          table_name          | ordinal_position |          column_name          |        data_type         |  udt_name   | character_maximum_length | numeric_precision | numeric_scale | is_nullable |   column_default    
+----------------+------------------------------+------------------+-------------------------------+--------------------------+-------------+--------------------------+-------------------+---------------+-------------+---------------------
+ clinic_finance | entity_billing_terms         |                1 | contract_id                   | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_billing_terms         |                2 | medicine_payer                | text                     | text        |                          |                   |               | NO          | 'unset'::text
+ clinic_finance | entity_billing_terms         |                3 | supply_payer                  | text                     | text        |                          |                   |               | NO          | 'unset'::text
+ clinic_finance | entity_billing_terms         |                4 | settlement_days               | integer                  | int4        |                          |                32 |             0 | NO          | 30
+ clinic_finance | entity_billing_terms         |                5 | requirements                  | text                     | text        |                          |                   |               | NO          | ''::text
+ clinic_finance | entity_billing_terms         |                6 | invoice_note                  | text                     | text        |                          |                   |               | NO          | ''::text
+ clinic_finance | entity_billing_terms         |                7 | revision                      | integer                  | int4        |                          |                32 |             0 | NO          | 1
+ clinic_finance | entity_billing_terms         |                8 | updated_by                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_billing_terms         |                9 | updated_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ clinic_finance | entity_claim_batch_lines     |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ clinic_finance | entity_claim_batch_lines     |                2 | batch_id                      | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batch_lines     |                3 | claim_id                      | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batch_lines     |                4 | invoice_id                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batch_lines     |                5 | snapshot                      | jsonb                    | jsonb       |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batch_lines     |                6 | released                      | boolean                  | bool        |                          |                   |               | NO          | false
+ clinic_finance | entity_claim_batches         |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ clinic_finance | entity_claim_batches         |                2 | entity_id                     | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batches         |                3 | reference                     | text                     | text        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batches         |                4 | period_from                   | date                     | date        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batches         |                5 | period_to                     | date                     | date        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batches         |                6 | status                        | text                     | text        |                          |                   |               | NO          | 'draft'::text
+ clinic_finance | entity_claim_batches         |                7 | revision                      | integer                  | int4        |                          |                32 |             0 | NO          | 1
+ clinic_finance | entity_claim_batches         |                8 | note                          | text                     | text        |                          |                   |               | NO          | ''::text
+ clinic_finance | entity_claim_batches         |                9 | attachments                   | jsonb                    | jsonb       |                          |                   |               | NO          | '[]'::jsonb
+ clinic_finance | entity_claim_batches         |               10 | created_by                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batches         |               11 | reviewed_by                   | uuid                     | uuid        |                          |                   |               | YES         | 
+ clinic_finance | entity_claim_batches         |               12 | request_payload               | jsonb                    | jsonb       |                          |                   |               | NO          | 
+ clinic_finance | entity_claim_batches         |               13 | submitted_at                  | timestamp with time zone | timestamptz |                          |                   |               | YES         | 
+ clinic_finance | entity_claim_batches         |               14 | due_date                      | date                     | date        |                          |                   |               | YES         | 
+ clinic_finance | entity_claim_batches         |               15 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ clinic_finance | entity_claim_batches         |               16 | token                         | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ clinic_finance | insurance_actions            |                2 | claim_id                      | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                3 | kind                          | text                     | text        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                4 | amount                        | numeric                  | numeric     |                          |                14 |             2 | NO          | 
+ clinic_finance | insurance_actions            |                5 | reference                     | text                     | text        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                6 | reason                        | text                     | text        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                7 | created_by                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                8 | token                         | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_actions            |                9 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ clinic_finance | insurance_actions            |               10 | status                        | text                     | text        |                          |                   |               | NO          | 'pending'::text
+ clinic_finance | insurance_actions            |               11 | reviewed_by                   | uuid                     | uuid        |                          |                   |               | YES         | 
+ clinic_finance | insurance_actions            |               12 | reviewed_at                   | timestamp with time zone | timestamptz |                          |                   |               | YES         | 
+ clinic_finance | insurance_actions            |               13 | review_note                   | text                     | text        |                          |                   |               | YES         | 
+ clinic_finance | insurance_actions            |               14 | released_allowance            | numeric                  | numeric     |                          |                14 |             2 | NO          | 0
+ clinic_finance | insurance_actions            |               15 | payload                       | jsonb                    | jsonb       |                          |                   |               | NO          | 
+ clinic_finance | insurance_claims             |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ clinic_finance | insurance_claims             |                2 | invoice_id                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_claims             |                3 | reference                     | text                     | text        |                          |                   |               | NO          | 
+ clinic_finance | insurance_claims             |                4 | insurer                       | text                     | text        |                          |                   |               | NO          | 
+ clinic_finance | insurance_claims             |                5 | amount                        | numeric                  | numeric     |                          |                14 |             2 | NO          | 
+ clinic_finance | insurance_claims             |                6 | created_by                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_claims             |                7 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ clinic_finance | insurance_claims             |                8 | token                         | uuid                     | uuid        |                          |                   |               | NO          | 
+ clinic_finance | insurance_claims             |                9 | contract_id                   | uuid                     | uuid        |                          |                   |               | YES         | 
+ clinic_finance | insurance_claims             |               10 | insurance_plan_id             | uuid                     | uuid        |                          |                   |               | YES         | 
+ clinic_finance | insurance_claims             |               11 | service_id                    | uuid                     | uuid        |                          |                   |               | YES         | 
+ clinic_finance | insurance_claims             |               12 | center_price                  | numeric                  | numeric     |                          |                14 |             2 | YES         | 
+ clinic_finance | insurance_claims             |               13 | contracted_price              | numeric                  | numeric     |                          |                14 |             2 | YES         | 
+ clinic_finance | insurance_claims             |               14 | contractual_discount          | numeric                  | numeric     |                          |                14 |             2 | NO          | 0
+ clinic_finance | insurance_claims             |               15 | patient_copay                 | numeric                  | numeric     |                          |                14 |             2 | NO          | 0
+ clinic_finance | insurance_claims             |               16 | receivable_account_code       | text                     | text        |                          |                   |               | YES         | 
+ clinic_finance | insurance_claims             |               17 | collected_amount              | numeric                  | numeric     |                          |                14 |             2 | NO          | 0
+ clinic_finance | insurance_claims             |               18 | status                        | text                     | text        |                          |                   |               | NO          | 'submitted'::text
+ clinic_finance | insurance_claims             |               19 | updated_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | contract_patient_links       |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ public         | contract_patient_links       |                2 | contract_id                   | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | contract_patient_links       |                3 | patient_id                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | contract_patient_links       |                4 | member_reference              | text                     | text        |                          |                   |               | YES         | 
+ public         | contract_patient_links       |                5 | linked_from                   | date                     | date        |                          |                   |               | NO          | CURRENT_DATE
+ public         | contract_patient_links       |                6 | linked_until                  | date                     | date        |                          |                   |               | YES         | 
+ public         | contract_patient_links       |                7 | notes                         | text                     | text        |                          |                   |               | YES         | 
+ public         | contract_patient_links       |                8 | linked_by                     | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contract_patient_links       |                9 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | contract_patient_links       |               10 | insurance_plan_id             | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entities         |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ public         | contracting_entities         |                2 | name                          | text                     | text        |                          |                   |               | NO          | 
+ public         | contracting_entities         |                3 | entity_type                   | text                     | text        |                          |                   |               | NO          | 
+ public         | contracting_entities         |                4 | address                       | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |                5 | notes                         | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |                6 | owner_admin_id                | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entities         |                7 | created_by                    | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entities         |                8 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | contracting_entities         |                9 | updated_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | contracting_entities         |               10 | category                      | text                     | text        |                          |                   |               | NO          | 'cash'::text
+ public         | contracting_entities         |               11 | partner_code                  | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               12 | partner_slug                  | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               13 | pipeline_status               | text                     | text        |                          |                   |               | YES         | 'lead'::text
+ public         | contracting_entities         |               14 | portal_enabled                | boolean                  | bool        |                          |                   |               | YES         | false
+ public         | contracting_entities         |               15 | qr_enabled                    | boolean                  | bool        |                          |                   |               | YES         | true
+ public         | contracting_entities         |               16 | settlement_cycle              | text                     | text        |                          |                   |               | YES         | 'monthly'::text
+ public         | contracting_entities         |               17 | default_member_discount       | numeric                  | numeric     |                          |                 5 |             2 | YES         | 20
+ public         | contracting_entities         |               18 | representative_name           | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               19 | representative_title          | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               20 | representative_email          | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               21 | representative_phone          | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               22 | receivable_account_code       | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entities         |               23 | branch_id                     | uuid                     | uuid        |                          |                   |               | NO          | write_branch_id()
+ public         | contracting_entity_contracts |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ public         | contracting_entity_contracts |                2 | entity_id                     | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | contracting_entity_contracts |                3 | contract_number               | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |                4 | agreement_date                | date                     | date        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |                5 | start_date                    | date                     | date        |                          |                   |               | NO          | 
+ public         | contracting_entity_contracts |                6 | end_date                      | date                     | date        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |                7 | status                        | text                     | text        |                          |                   |               | NO          | 'negotiating'::text
+ public         | contracting_entity_contracts |                8 | discount_percent              | numeric                  | numeric     |                          |                 5 |             2 | NO          | 0
+ public         | contracting_entity_contracts |                9 | cashback_percent              | numeric                  | numeric     |                          |                 5 |             2 | NO          | 0
+ public         | contracting_entity_contracts |               10 | cashback_recipient            | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               11 | cashback_transfer_method      | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               12 | services                      | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               13 | terms_notes                   | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               14 | signed_by_name                | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               15 | signed_document_url           | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               16 | created_by                    | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               17 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | contracting_entity_contracts |               18 | updated_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | contracting_entity_contracts |               19 | signed_document_drive_file_id | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               20 | signed_document_file_name     | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               21 | signed_document_mime_type     | text                     | text        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               22 | signed_document_uploaded_at   | timestamp with time zone | timestamptz |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               23 | signed_document_uploaded_by   | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               24 | booking_service_ids           | ARRAY                    | _uuid       |                          |                   |               | NO          | '{}'::uuid[]
+ public         | contracting_entity_contracts |               25 | booking_billing_kind          | text                     | text        |                          |                   |               | NO          | 'discount'::text
+ public         | contracting_entity_contracts |               26 | booking_coverage              | numeric                  | numeric     |                          |                 5 |             2 | NO          | 0
+ public         | contracting_entity_contracts |               27 | price_list_id                 | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               28 | price_list_terms              | jsonb                    | jsonb       |                          |                   |               | NO          | '[]'::jsonb
+ public         | contracting_entity_contracts |               29 | price_list_link_status        | text                     | text        |                          |                   |               | NO          | 'pending'::text
+ public         | contracting_entity_contracts |               30 | price_list_link_revision      | integer                  | int4        |                          |                32 |             0 | NO          | 1
+ public         | contracting_entity_contracts |               31 | price_list_linked_by          | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               32 | price_list_reviewed_by        | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | contracting_entity_contracts |               33 | admin_fee_percent             | numeric                  | numeric     |                          |                 5 |             2 | NO          | 0
+ public         | insurance_plan_service_rules |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ public         | insurance_plan_service_rules |                2 | plan_id                       | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | insurance_plan_service_rules |                3 | service_id                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | insurance_plan_service_rules |                4 | copay_type                    | text                     | text        |                          |                   |               | NO          | 'inherit'::text
+ public         | insurance_plan_service_rules |                5 | copay_value                   | numeric                  | numeric     |                          |                14 |             2 | NO          | 0
+ public         | insurance_plan_service_rules |                6 | notes                         | text                     | text        |                          |                   |               | NO          | ''::text
+ public         | insurance_plan_service_rules |                7 | created_by                    | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | insurance_plan_service_rules |                8 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | insurance_plan_service_rules |                9 | updated_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | insurance_plans              |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ public         | insurance_plans              |                2 | contract_id                   | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | insurance_plans              |                3 | name                          | text                     | text        |                          |                   |               | NO          | 
+ public         | insurance_plans              |                4 | code                          | text                     | text        |                          |                   |               | NO          | 
+ public         | insurance_plans              |                5 | price_list_id                 | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | insurance_plans              |                6 | copay_type                    | text                     | text        |                          |                   |               | NO          | 'none'::text
+ public         | insurance_plans              |                7 | copay_value                   | numeric                  | numeric     |                          |                14 |             2 | NO          | 0
+ public         | insurance_plans              |                8 | valid_from                    | date                     | date        |                          |                   |               | NO          | CURRENT_DATE
+ public         | insurance_plans              |                9 | valid_to                      | date                     | date        |                          |                   |               | YES         | 
+ public         | insurance_plans              |               10 | active                        | boolean                  | bool        |                          |                   |               | NO          | true
+ public         | insurance_plans              |               11 | notes                         | text                     | text        |                          |                   |               | NO          | ''::text
+ public         | insurance_plans              |               12 | created_by                    | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | insurance_plans              |               13 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | insurance_plans              |               14 | updated_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | patient_visits               |                1 | id                            | uuid                     | uuid        |                          |                   |               | NO          | gen_random_uuid()
+ public         | patient_visits               |                2 | patient_id                    | uuid                     | uuid        |                          |                   |               | NO          | 
+ public         | patient_visits               |                3 | visit_number                  | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |                4 | visit_date                    | date                     | date        |                          |                   |               | NO          | CURRENT_DATE
+ public         | patient_visits               |                5 | complaint                     | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |                6 | medications                   | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |                7 | xrays                         | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |                8 | labs                          | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |                9 | other_recommendations         | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               10 | follow_up_date                | date                     | date        |                          |                   |               | YES         | 
+ public         | patient_visits               |               11 | blood_pressure                | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               12 | blood_sugar                   | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               13 | pulse                         | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               14 | created_by                    | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | patient_visits               |               15 | created_at                    | timestamp with time zone | timestamptz |                          |                   |               | NO          | now()
+ public         | patient_visits               |               16 | referred_to_other_doctor      | boolean                  | bool        |                          |                   |               | NO          | false
+ public         | patient_visits               |               17 | referred_doctor_name          | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               18 | doctor_name                   | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               19 | specialty                     | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               20 | encounter_type                | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               21 | follow_up_status              | text                     | text        |                          |                   |               | NO          | 'pending'::text
+ public         | patient_visits               |               22 | follow_up_status_at           | timestamp with time zone | timestamptz |                          |                   |               | YES         | 
+ public         | patient_visits               |               23 | follow_up_status_by           | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | patient_visits               |               24 | follow_up_time                | time without time zone   | time        |                          |                   |               | YES         | 
+ public         | patient_visits               |               25 | follow_up_reschedule_reason   | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               26 | follow_up_reschedule_note     | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               27 | follow_up_patient_message     | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               28 | follow_up_rescheduled_at      | timestamp with time zone | timestamptz |                          |                   |               | YES         | 
+ public         | patient_visits               |               29 | weight                        | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               30 | oxygen_percent                | text                     | text        |                          |                   |               | YES         | 
+ public         | patient_visits               |               31 | contract_id                   | uuid                     | uuid        |                          |                   |               | YES         | 
+ public         | patient_visits               |               32 | insurance_plan_id             | uuid                     | uuid        |                          |                   |               | YES         | 
+(186 rows)
+
+== 2. constraints ==
+    nspname     |           relname            |                      conname                      | contype |                                                                                                def                                                                                                 
+----------------+------------------------------+---------------------------------------------------+---------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ clinic_finance | entity_billing_terms         | entity_billing_terms_contract_id_fkey             | f       | FOREIGN KEY (contract_id) REFERENCES contracting_entity_contracts(id)
+ clinic_finance | entity_billing_terms         | entity_billing_terms_medicine_payer_check         | c       | CHECK ((medicine_payer = ANY (ARRAY['unset'::text, 'patient'::text, 'entity'::text, 'plan'::text])))
+ clinic_finance | entity_billing_terms         | entity_billing_terms_pkey                         | p       | PRIMARY KEY (contract_id)
+ clinic_finance | entity_billing_terms         | entity_billing_terms_settlement_days_check        | c       | CHECK (((settlement_days >= 0) AND (settlement_days <= 365)))
+ clinic_finance | entity_billing_terms         | entity_billing_terms_supply_payer_check           | c       | CHECK ((supply_payer = ANY (ARRAY['unset'::text, 'patient'::text, 'entity'::text, 'plan'::text])))
+ clinic_finance | entity_billing_terms         | entity_billing_terms_updated_by_fkey              | f       | FOREIGN KEY (updated_by) REFERENCES admins(id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_batch_id_claim_id_key    | u       | UNIQUE (batch_id, claim_id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_batch_id_fkey            | f       | FOREIGN KEY (batch_id) REFERENCES clinic_finance.entity_claim_batches(id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_claim_id_fkey            | f       | FOREIGN KEY (claim_id) REFERENCES clinic_finance.insurance_claims(id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_invoice_id_fkey          | f       | FOREIGN KEY (invoice_id) REFERENCES clinic_finance.invoices(id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_pkey                     | p       | PRIMARY KEY (id)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_check                        | c       | CHECK ((period_to >= period_from))
+ clinic_finance | entity_claim_batches         | entity_claim_batches_created_by_fkey              | f       | FOREIGN KEY (created_by) REFERENCES admins(id)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_created_by_token_key         | u       | UNIQUE (created_by, token)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_entity_id_fkey               | f       | FOREIGN KEY (entity_id) REFERENCES contracting_entities(id)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_pkey                         | p       | PRIMARY KEY (id)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_reference_key                | u       | UNIQUE (reference)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_reviewed_by_fkey             | f       | FOREIGN KEY (reviewed_by) REFERENCES admins(id)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_status_check                 | c       | CHECK ((status = ANY (ARRAY['draft'::text, 'review'::text, 'approved'::text, 'submitted'::text, 'returned'::text, 'cancelled'::text])))
+ clinic_finance | insurance_claims             | insurance_claims_amount_check                     | c       | CHECK ((amount > (0)::numeric))
+ clinic_finance | insurance_claims             | insurance_claims_contract_id_fkey                 | f       | FOREIGN KEY (contract_id) REFERENCES contracting_entity_contracts(id)
+ clinic_finance | insurance_claims             | insurance_claims_created_by_fkey                  | f       | FOREIGN KEY (created_by) REFERENCES admins(id)
+ clinic_finance | insurance_claims             | insurance_claims_created_by_token_key             | u       | UNIQUE (created_by, token)
+ clinic_finance | insurance_claims             | insurance_claims_insurance_plan_id_fkey           | f       | FOREIGN KEY (insurance_plan_id) REFERENCES insurance_plans(id)
+ clinic_finance | insurance_claims             | insurance_claims_invoice_id_fkey                  | f       | FOREIGN KEY (invoice_id) REFERENCES clinic_finance.invoices(id)
+ clinic_finance | insurance_claims             | insurance_claims_pkey                             | p       | PRIMARY KEY (id)
+ clinic_finance | insurance_claims             | insurance_claims_receivable_account_code_fkey     | f       | FOREIGN KEY (receivable_account_code) REFERENCES clinic_finance.accounts(code)
+ clinic_finance | insurance_claims             | insurance_claims_reference_key                    | u       | UNIQUE (reference)
+ clinic_finance | insurance_claims             | insurance_claims_service_id_fkey                  | f       | FOREIGN KEY (service_id) REFERENCES pricing_services(id)
+ clinic_finance | insurance_claims             | insurance_claims_status_check                     | c       | CHECK ((status = ANY (ARRAY['submitted'::text, 'partially_collected'::text, 'collected'::text, 'cancelled'::text])))
+ public         | contract_patient_links       | contract_patient_links_check                      | c       | CHECK (((linked_until IS NULL) OR (linked_until >= linked_from)))
+ public         | contract_patient_links       | contract_patient_links_contract_id_fkey           | f       | FOREIGN KEY (contract_id) REFERENCES contracting_entity_contracts(id) ON DELETE RESTRICT
+ public         | contract_patient_links       | contract_patient_links_insurance_plan_id_fkey     | f       | FOREIGN KEY (insurance_plan_id) REFERENCES insurance_plans(id)
+ public         | contract_patient_links       | contract_patient_links_linked_by_fkey             | f       | FOREIGN KEY (linked_by) REFERENCES admins(id) ON DELETE SET NULL
+ public         | contract_patient_links       | contract_patient_links_patient_id_fkey            | f       | FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE RESTRICT
+ public         | contract_patient_links       | contract_patient_links_pkey                       | p       | PRIMARY KEY (id)
+ public         | contracting_entities         | contracting_entities_branch_id_fkey               | f       | FOREIGN KEY (branch_id) REFERENCES inventory_branches(id)
+ public         | contracting_entities         | contracting_entities_category_check               | c       | CHECK ((category = ANY (ARRAY['cash'::text, 'doctor_referrals'::text, 'insurance'::text, 'petroleum'::text, 'unions'::text, 'government'::text, 'international'::text, 'medical_tourism'::text])))
+ public         | contracting_entities         | contracting_entities_created_by_fkey              | f       | FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL
+ public         | contracting_entities         | contracting_entities_entity_type_check            | c       | CHECK ((entity_type = ANY (ARRAY['school'::text, 'nursery'::text, 'center'::text, 'clinic'::text, 'other'::text])))
+ public         | contracting_entities         | contracting_entities_owner_admin_id_fkey          | f       | FOREIGN KEY (owner_admin_id) REFERENCES admins(id) ON DELETE SET NULL
+ public         | contracting_entities         | contracting_entities_pkey                         | p       | PRIMARY KEY (id)
+ public         | contracting_entities         | contracting_entities_receivable_account_code_fkey | f       | FOREIGN KEY (receivable_account_code) REFERENCES clinic_finance.accounts(code)
+ public         | insurance_plan_service_rules | insurance_plan_service_percent_valid              | c       | CHECK (((copay_type <> 'percentage'::text) OR (copay_value <= (100)::numeric)))
+ public         | insurance_plan_service_rules | insurance_plan_service_rule_unique                | u       | UNIQUE (plan_id, service_id)
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_copay_type_check     | c       | CHECK ((copay_type = ANY (ARRAY['inherit'::text, 'none'::text, 'percentage'::text, 'fixed'::text])))
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_copay_value_check    | c       | CHECK ((copay_value >= (0)::numeric))
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_created_by_fkey      | f       | FOREIGN KEY (created_by) REFERENCES admins(id)
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_pkey                 | p       | PRIMARY KEY (id)
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_plan_id_fkey         | f       | FOREIGN KEY (plan_id) REFERENCES insurance_plans(id) ON DELETE CASCADE
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_service_id_fkey      | f       | FOREIGN KEY (service_id) REFERENCES pricing_services(id) ON DELETE CASCADE
+ public         | insurance_plan_service_rules | insurance_plan_service_zero_valid                 | c       | CHECK (((copay_type <> ALL (ARRAY['inherit'::text, 'none'::text])) OR (copay_value = (0)::numeric)))
+ public         | insurance_plans              | insurance_plans_code_unique                       | u       | UNIQUE (contract_id, code)
+ public         | insurance_plans              | insurance_plans_contract_id_fkey                  | f       | FOREIGN KEY (contract_id) REFERENCES contracting_entity_contracts(id) ON DELETE CASCADE
+ public         | insurance_plans              | insurance_plans_copay_type_check                  | c       | CHECK ((copay_type = ANY (ARRAY['none'::text, 'percentage'::text, 'fixed'::text])))
+ public         | insurance_plans              | insurance_plans_copay_value_check                 | c       | CHECK ((copay_value >= (0)::numeric))
+ public         | insurance_plans              | insurance_plans_created_by_fkey                   | f       | FOREIGN KEY (created_by) REFERENCES admins(id)
+ public         | insurance_plans              | insurance_plans_dates_valid                       | c       | CHECK (((valid_to IS NULL) OR (valid_to >= valid_from)))
+ public         | insurance_plans              | insurance_plans_none_zero                         | c       | CHECK (((copay_type <> 'none'::text) OR (copay_value = (0)::numeric)))
+ public         | insurance_plans              | insurance_plans_percent_valid                     | c       | CHECK (((copay_type <> 'percentage'::text) OR (copay_value <= (100)::numeric)))
+ public         | insurance_plans              | insurance_plans_pkey                              | p       | PRIMARY KEY (id)
+ public         | insurance_plans              | insurance_plans_price_list_id_fkey                | f       | FOREIGN KEY (price_list_id) REFERENCES clinic_prices.lists(id)
+(62 rows)
+
+== 3. indexes ==
+   schemaname   |          tablename           |                   indexname                    |                                                                                 indexdef                                                                                  
+----------------+------------------------------+------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ clinic_finance | entity_billing_terms         | entity_billing_terms_pkey                      | CREATE UNIQUE INDEX entity_billing_terms_pkey ON clinic_finance.entity_billing_terms USING btree (contract_id)
+ clinic_finance | entity_billing_terms         | entity_terms_actor                             | CREATE INDEX entity_terms_actor ON clinic_finance.entity_billing_terms USING btree (updated_by)
+ clinic_finance | entity_claim_batch_lines     | entity_batch_claim                             | CREATE INDEX entity_batch_claim ON clinic_finance.entity_claim_batch_lines USING btree (claim_id)
+ clinic_finance | entity_claim_batch_lines     | entity_batch_invoice                           | CREATE INDEX entity_batch_invoice ON clinic_finance.entity_claim_batch_lines USING btree (invoice_id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_batch_id_claim_id_key | CREATE UNIQUE INDEX entity_claim_batch_lines_batch_id_claim_id_key ON clinic_finance.entity_claim_batch_lines USING btree (batch_id, claim_id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lines_pkey                  | CREATE UNIQUE INDEX entity_claim_batch_lines_pkey ON clinic_finance.entity_claim_batch_lines USING btree (id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_batch_lookup                      | CREATE INDEX entity_claim_batch_lookup ON clinic_finance.entity_claim_batch_lines USING btree (batch_id)
+ clinic_finance | entity_claim_batch_lines     | entity_claim_single_batch                      | CREATE UNIQUE INDEX entity_claim_single_batch ON clinic_finance.entity_claim_batch_lines USING btree (claim_id) WHERE (NOT released)
+ clinic_finance | entity_claim_batches         | entity_batch_period                            | CREATE INDEX entity_batch_period ON clinic_finance.entity_claim_batches USING btree (entity_id, period_from, period_to)
+ clinic_finance | entity_claim_batches         | entity_batch_reviewer                          | CREATE INDEX entity_batch_reviewer ON clinic_finance.entity_claim_batches USING btree (reviewed_by)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_created_by_token_key      | CREATE UNIQUE INDEX entity_claim_batches_created_by_token_key ON clinic_finance.entity_claim_batches USING btree (created_by, token)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_pkey                      | CREATE UNIQUE INDEX entity_claim_batches_pkey ON clinic_finance.entity_claim_batches USING btree (id)
+ clinic_finance | entity_claim_batches         | entity_claim_batches_reference_key             | CREATE UNIQUE INDEX entity_claim_batches_reference_key ON clinic_finance.entity_claim_batches USING btree (reference)
+ clinic_finance | insurance_claims             | insurance_claims_contract_idx                  | CREATE INDEX insurance_claims_contract_idx ON clinic_finance.insurance_claims USING btree (contract_id, status, created_at)
+ clinic_finance | insurance_claims             | insurance_claims_created_by_token_key          | CREATE UNIQUE INDEX insurance_claims_created_by_token_key ON clinic_finance.insurance_claims USING btree (created_by, token)
+ clinic_finance | insurance_claims             | insurance_claims_invoice_idx                   | CREATE INDEX insurance_claims_invoice_idx ON clinic_finance.insurance_claims USING btree (invoice_id)
+ clinic_finance | insurance_claims             | insurance_claims_pkey                          | CREATE UNIQUE INDEX insurance_claims_pkey ON clinic_finance.insurance_claims USING btree (id)
+ clinic_finance | insurance_claims             | insurance_claims_plan_idx                      | CREATE INDEX insurance_claims_plan_idx ON clinic_finance.insurance_claims USING btree (insurance_plan_id)
+ clinic_finance | insurance_claims             | insurance_claims_receivable_account_idx        | CREATE INDEX insurance_claims_receivable_account_idx ON clinic_finance.insurance_claims USING btree (receivable_account_code) WHERE (receivable_account_code IS NOT NULL)
+ clinic_finance | insurance_claims             | insurance_claims_reference_key                 | CREATE UNIQUE INDEX insurance_claims_reference_key ON clinic_finance.insurance_claims USING btree (reference)
+ clinic_finance | insurance_claims             | insurance_claims_service_idx                   | CREATE INDEX insurance_claims_service_idx ON clinic_finance.insurance_claims USING btree (service_id) WHERE (service_id IS NOT NULL)
+ public         | contract_patient_links       | contract_patient_links_contract_idx            | CREATE INDEX contract_patient_links_contract_idx ON public.contract_patient_links USING btree (contract_id, linked_from)
+ public         | contract_patient_links       | contract_patient_links_current_uidx            | CREATE UNIQUE INDEX contract_patient_links_current_uidx ON public.contract_patient_links USING btree (patient_id) WHERE (linked_until IS NULL)
+ public         | contract_patient_links       | contract_patient_links_pkey                    | CREATE UNIQUE INDEX contract_patient_links_pkey ON public.contract_patient_links USING btree (id)
+ public         | contract_patient_links       | contract_patient_links_plan_idx                | CREATE INDEX contract_patient_links_plan_idx ON public.contract_patient_links USING btree (insurance_plan_id)
+ public         | contracting_entities         | contracting_entities_branch_idx                | CREATE INDEX contracting_entities_branch_idx ON public.contracting_entities USING btree (branch_id)
+ public         | contracting_entities         | contracting_entities_name_uidx                 | CREATE UNIQUE INDEX contracting_entities_name_uidx ON public.contracting_entities USING btree (lower(name))
+ public         | contracting_entities         | contracting_entities_partner_code_uidx         | CREATE UNIQUE INDEX contracting_entities_partner_code_uidx ON public.contracting_entities USING btree (partner_code) WHERE (partner_code IS NOT NULL)
+ public         | contracting_entities         | contracting_entities_partner_slug_uidx         | CREATE UNIQUE INDEX contracting_entities_partner_slug_uidx ON public.contracting_entities USING btree (partner_slug) WHERE (partner_slug IS NOT NULL)
+ public         | contracting_entities         | contracting_entities_pkey                      | CREATE UNIQUE INDEX contracting_entities_pkey ON public.contracting_entities USING btree (id)
+ public         | contracting_entities         | contracting_entities_receivable_account_idx    | CREATE INDEX contracting_entities_receivable_account_idx ON public.contracting_entities USING btree (receivable_account_code) WHERE (receivable_account_code IS NOT NULL)
+ public         | insurance_plan_service_rules | insurance_plan_rules_created_by_idx            | CREATE INDEX insurance_plan_rules_created_by_idx ON public.insurance_plan_service_rules USING btree (created_by) WHERE (created_by IS NOT NULL)
+ public         | insurance_plan_service_rules | insurance_plan_rules_plan_idx                  | CREATE INDEX insurance_plan_rules_plan_idx ON public.insurance_plan_service_rules USING btree (plan_id, service_id)
+ public         | insurance_plan_service_rules | insurance_plan_rules_service_idx               | CREATE INDEX insurance_plan_rules_service_idx ON public.insurance_plan_service_rules USING btree (service_id)
+ public         | insurance_plan_service_rules | insurance_plan_service_rule_unique             | CREATE UNIQUE INDEX insurance_plan_service_rule_unique ON public.insurance_plan_service_rules USING btree (plan_id, service_id)
+ public         | insurance_plan_service_rules | insurance_plan_service_rules_pkey              | CREATE UNIQUE INDEX insurance_plan_service_rules_pkey ON public.insurance_plan_service_rules USING btree (id)
+ public         | insurance_plans              | insurance_plans_code_unique                    | CREATE UNIQUE INDEX insurance_plans_code_unique ON public.insurance_plans USING btree (contract_id, code)
+ public         | insurance_plans              | insurance_plans_contract_idx                   | CREATE INDEX insurance_plans_contract_idx ON public.insurance_plans USING btree (contract_id, active, valid_from, valid_to)
+ public         | insurance_plans              | insurance_plans_created_by_idx                 | CREATE INDEX insurance_plans_created_by_idx ON public.insurance_plans USING btree (created_by) WHERE (created_by IS NOT NULL)
+ public         | insurance_plans              | insurance_plans_pkey                           | CREATE UNIQUE INDEX insurance_plans_pkey ON public.insurance_plans USING btree (id)
+ public         | insurance_plans              | insurance_plans_price_list_idx                 | CREATE INDEX insurance_plans_price_list_idx ON public.insurance_plans USING btree (price_list_id) WHERE (price_list_id IS NOT NULL)
+(41 rows)
+
+== 4. RLS flags ==
+    nspname     |           relname            | relrowsecurity | relforcerowsecurity |  owner   
+----------------+------------------------------+----------------+---------------------+----------
+ clinic_finance | entity_billing_terms         | t              | f                   | postgres
+ clinic_finance | entity_claim_batch_lines     | t              | f                   | postgres
+ clinic_finance | entity_claim_batches         | t              | f                   | postgres
+ clinic_finance | insurance_claims             | t              | f                   | postgres
+ public         | contract_patient_links       | t              | f                   | postgres
+ public         | contracting_entities         | t              | f                   | postgres
+ public         | insurance_plan_service_rules | t              | f                   | postgres
+ public         | insurance_plans              | t              | f                   | postgres
+(8 rows)
+
+== 5. policies ==
+   schemaname   |          tablename           |            policyname            | permissive  |      roles      |  cmd   |                                                                   qual                                                                   |                                                                with_check                                                                
+----------------+------------------------------+----------------------------------+-------------+-----------------+--------+------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------
+ clinic_finance | entity_billing_terms         | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ clinic_finance | entity_claim_batch_lines     | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ clinic_finance | entity_claim_batches         | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ clinic_finance | insurance_claims             | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ public         | contract_patient_links       | contract patient links manage    | PERMISSIVE  | {public}        | ALL    | can_manage_contracting_entities()                                                                                                        | can_manage_contracting_entities()
+ public         | contract_patient_links       | contracts_branch_scope           | RESTRICTIVE | {authenticated} | ALL    | ((( SELECT branch_read_ids() AS branch_read_ids) IS NULL) OR (contract_id IS NULL) OR contracting_contract_in_scope(contract_id))        | ((( SELECT branch_read_ids() AS branch_read_ids) IS NULL) OR (contract_id IS NULL) OR contracting_contract_in_scope(contract_id))
+ public         | contract_patient_links       | finance restrict create          | RESTRICTIVE | {authenticated} | INSERT |                                                                                                                                          | finance_module_allowed('contracting_entities'::text, 'create'::text)
+ public         | contract_patient_links       | finance restrict delete          | RESTRICTIVE | {authenticated} | DELETE | finance_module_allowed('contracting_entities'::text, 'delete'::text)                                                                     | 
+ public         | contract_patient_links       | finance restrict update          | RESTRICTIVE | {authenticated} | UPDATE | finance_module_allowed('contracting_entities'::text, 'update'::text)                                                                     | finance_module_allowed('contracting_entities'::text, 'update'::text)
+ public         | contract_patient_links       | finance restrict view            | RESTRICTIVE | {authenticated} | SELECT | finance_module_allowed('contracting_entities'::text, 'view'::text)                                                                       | 
+ public         | contract_patient_links       | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ public         | contracting_entities         | contract entities manage         | PERMISSIVE  | {public}        | ALL    | can_manage_contracting_entities()                                                                                                        | can_manage_contracting_entities()
+ public         | contracting_entities         | contract entities manager delete | RESTRICTIVE | {authenticated} | DELETE | can_delete_contracting_entity()                                                                                                          | 
+ public         | contracting_entities         | contracts_branch_scope           | RESTRICTIVE | {authenticated} | ALL    | ((( SELECT branch_read_ids() AS branch_read_ids) IS NULL) OR (branch_id = ANY (( SELECT branch_read_ids() AS branch_read_ids)::uuid[]))) | ((( SELECT branch_read_ids() AS branch_read_ids) IS NULL) OR (branch_id = ANY (( SELECT branch_read_ids() AS branch_read_ids)::uuid[])))
+ public         | contracting_entities         | finance restrict create          | RESTRICTIVE | {authenticated} | INSERT |                                                                                                                                          | finance_module_allowed('contracting_entities'::text, 'create'::text)
+ public         | contracting_entities         | finance restrict delete          | RESTRICTIVE | {authenticated} | DELETE | finance_module_allowed('contracting_entities'::text, 'delete'::text)                                                                     | 
+ public         | contracting_entities         | finance restrict update          | RESTRICTIVE | {authenticated} | UPDATE | finance_module_allowed('contracting_entities'::text, 'update'::text)                                                                     | finance_module_allowed('contracting_entities'::text, 'update'::text)
+ public         | contracting_entities         | finance restrict view            | RESTRICTIVE | {authenticated} | SELECT | finance_module_allowed('contracting_entities'::text, 'view'::text)                                                                       | 
+ public         | contracting_entities         | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ public         | insurance_plan_service_rules | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+ public         | insurance_plans              | instinct_ai_block                | RESTRICTIVE | {authenticated} | ALL    | ( SELECT instinct_not_ai() AS instinct_not_ai)                                                                                           | ( SELECT instinct_not_ai() AS instinct_not_ai)
+(21 rows)
+
+== 6. table grants ==
+ table_schema |          table_name          |    grantee    | privilege_type 
+--------------+------------------------------+---------------+----------------
+ public       | contract_patient_links       | anon          | DELETE
+ public       | contract_patient_links       | anon          | INSERT
+ public       | contract_patient_links       | anon          | REFERENCES
+ public       | contract_patient_links       | anon          | SELECT
+ public       | contract_patient_links       | anon          | TRIGGER
+ public       | contract_patient_links       | anon          | TRUNCATE
+ public       | contract_patient_links       | anon          | UPDATE
+ public       | contract_patient_links       | authenticated | DELETE
+ public       | contract_patient_links       | authenticated | INSERT
+ public       | contract_patient_links       | authenticated | REFERENCES
+ public       | contract_patient_links       | authenticated | SELECT
+ public       | contract_patient_links       | authenticated | TRIGGER
+ public       | contract_patient_links       | authenticated | TRUNCATE
+ public       | contract_patient_links       | authenticated | UPDATE
+ public       | contract_patient_links       | service_role  | DELETE
+ public       | contract_patient_links       | service_role  | INSERT
+ public       | contract_patient_links       | service_role  | REFERENCES
+ public       | contract_patient_links       | service_role  | SELECT
+ public       | contract_patient_links       | service_role  | TRIGGER
+ public       | contract_patient_links       | service_role  | TRUNCATE
+ public       | contract_patient_links       | service_role  | UPDATE
+ public       | contracting_entities         | anon          | DELETE
+ public       | contracting_entities         | anon          | INSERT
+ public       | contracting_entities         | anon          | REFERENCES
+ public       | contracting_entities         | anon          | SELECT
+ public       | contracting_entities         | anon          | TRIGGER
+ public       | contracting_entities         | anon          | TRUNCATE
+ public       | contracting_entities         | anon          | UPDATE
+ public       | contracting_entities         | authenticated | DELETE
+ public       | contracting_entities         | authenticated | INSERT
+ public       | contracting_entities         | authenticated | REFERENCES
+ public       | contracting_entities         | authenticated | SELECT
+ public       | contracting_entities         | authenticated | TRIGGER
+ public       | contracting_entities         | authenticated | TRUNCATE
+ public       | contracting_entities         | authenticated | UPDATE
+ public       | contracting_entities         | service_role  | DELETE
+ public       | contracting_entities         | service_role  | INSERT
+ public       | contracting_entities         | service_role  | REFERENCES
+ public       | contracting_entities         | service_role  | SELECT
+ public       | contracting_entities         | service_role  | TRIGGER
+ public       | contracting_entities         | service_role  | TRUNCATE
+ public       | contracting_entities         | service_role  | UPDATE
+ public       | insurance_plan_service_rules | anon          | DELETE
+ public       | insurance_plan_service_rules | anon          | INSERT
+ public       | insurance_plan_service_rules | anon          | REFERENCES
+ public       | insurance_plan_service_rules | anon          | SELECT
+ public       | insurance_plan_service_rules | anon          | TRIGGER
+ public       | insurance_plan_service_rules | anon          | TRUNCATE
+ public       | insurance_plan_service_rules | anon          | UPDATE
+ public       | insurance_plan_service_rules | authenticated | DELETE
+ public       | insurance_plan_service_rules | authenticated | INSERT
+ public       | insurance_plan_service_rules | authenticated | REFERENCES
+ public       | insurance_plan_service_rules | authenticated | SELECT
+ public       | insurance_plan_service_rules | authenticated | TRIGGER
+ public       | insurance_plan_service_rules | authenticated | TRUNCATE
+ public       | insurance_plan_service_rules | authenticated | UPDATE
+ public       | insurance_plan_service_rules | service_role  | DELETE
+ public       | insurance_plan_service_rules | service_role  | INSERT
+ public       | insurance_plan_service_rules | service_role  | REFERENCES
+ public       | insurance_plan_service_rules | service_role  | SELECT
+ public       | insurance_plan_service_rules | service_role  | TRIGGER
+ public       | insurance_plan_service_rules | service_role  | TRUNCATE
+ public       | insurance_plan_service_rules | service_role  | UPDATE
+ public       | insurance_plans              | anon          | DELETE
+ public       | insurance_plans              | anon          | INSERT
+ public       | insurance_plans              | anon          | REFERENCES
+ public       | insurance_plans              | anon          | SELECT
+ public       | insurance_plans              | anon          | TRIGGER
+ public       | insurance_plans              | anon          | TRUNCATE
+ public       | insurance_plans              | anon          | UPDATE
+ public       | insurance_plans              | authenticated | DELETE
+ public       | insurance_plans              | authenticated | INSERT
+ public       | insurance_plans              | authenticated | REFERENCES
+ public       | insurance_plans              | authenticated | SELECT
+ public       | insurance_plans              | authenticated | TRIGGER
+ public       | insurance_plans              | authenticated | TRUNCATE
+ public       | insurance_plans              | authenticated | UPDATE
+ public       | insurance_plans              | service_role  | DELETE
+ public       | insurance_plans              | service_role  | INSERT
+ public       | insurance_plans              | service_role  | REFERENCES
+ public       | insurance_plans              | service_role  | SELECT
+ public       | insurance_plans              | service_role  | TRIGGER
+ public       | insurance_plans              | service_role  | TRUNCATE
+ public       | insurance_plans              | service_role  | UPDATE
+(84 rows)
+
+== 7. triggers ==
+ nspname |       relname        |               tgname                |                                                                                   def                                                                                   
+---------+----------------------+-------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ public  | contracting_entities | contracting_aa_branch_stamp         | CREATE TRIGGER contracting_aa_branch_stamp BEFORE INSERT OR UPDATE OF branch_id ON public.contracting_entities FOR EACH ROW EXECUTE FUNCTION contracting_branch_stamp()
+ public  | contracting_entities | trg_contracting_entities_updated_at | CREATE TRIGGER trg_contracting_entities_updated_at BEFORE UPDATE ON public.contracting_entities FOR EACH ROW EXECUTE FUNCTION touch_contracting_entity_updated_at()
+(2 rows)
+
+== 8. account codes used by reception/finance claims (code, active flag columns only) ==
+ column_name 
+-------------
+ code
+ name
+ kind
+(3 rows)
+
+== 9. row counts only ==
+                     t                     | count 
+-------------------------------------------+-------
+ insurance_plans                           |     0
+ insurance_plan_service_rules              |     0
+ contract_patient_links                    |     2
+ contracting_entities_with_receivable_code |     0
+(4 rows)
+
+# exit 0 at 2026-12-12T20:35:16Z

@@ -1,0 +1,142 @@
+# request dxr4-1796928751 on swnw-vps at 2026-12-10T18:53:09Z
+BEGIN
+q	attname	typ	nn	dflt
+01 col audit	id	bigint	t	
+01 col audit	actor	uuid	t	
+01 col audit	action	text	t	
+01 col audit	entity_id	uuid	f	
+01 col audit	detail	jsonb	t	'{}'::jsonb
+01 col audit	created_at	timestamp with time zone	t	now()
+01 col doctor_agreements	id	uuid	t	gen_random_uuid()
+01 col doctor_agreements	workspace_id	uuid	t	
+01 col doctor_agreements	provider_id	uuid	t	
+01 col doctor_agreements	service_code	text	t	
+01 col doctor_agreements	rate	numeric(8,4)	t	
+01 col doctor_agreements	deduct_material_cost	boolean	t	false
+01 col doctor_agreements	valid_from	date	t	
+01 col doctor_agreements	valid_to	date	t	
+01 col doctor_agreements	reference	text	t	
+01 col doctor_agreements	status	text	t	'pending'::text
+01 col doctor_agreements	created_by	uuid	t	
+01 col doctor_agreements	reviewed_by	uuid	f	
+01 col doctor_agreements	finance_contract_id	uuid	f	
+01 col provider_service_scopes	provider_id	uuid	t	
+01 col provider_service_scopes	service_code	text	t	
+(21 rows)
+q	oid
+02 raises	clinic_reception.service_operation(uuid,text,jsonb,uuid)
+(1 row)
+?column?
+===== clinic_finance.contract_fee_from_payload() md5 f1f2d6869901aefe6ce97b1bf4d3c507
+CREATE OR REPLACE FUNCTION clinic_finance.contract_fee_from_payload()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+begin
+  if new.payload->>'fee_kind' = 'fixed' then
+    new.fee_kind := 'fixed';
+    new.fixed_amount := round((new.payload->>'fixed_amount')::numeric, 2);
+  end if;
+  return new;
+end $function$
+
+===== clinic_finance.contract_name_from_hr() md5 08ae48db16819d34c508f1f07ab22e29
+CREATE OR REPLACE FUNCTION clinic_finance.contract_name_from_hr()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+begin
+  new.doctor_name := coalesce(clinic_finance.hr_contract_name(new.doctor_key), new.doctor_name);
+  return new;
+end $function$
+
+===== clinic_finance.contract_own_patient_from_payload() md5 9dc0ef7609c9872b32f01f05b927ecfb
+CREATE OR REPLACE FUNCTION clinic_finance.contract_own_patient_from_payload()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare v text := nullif(btrim(coalesce(new.payload->>'own_patient_rate', '')), '');
+begin
+  if new.own_patient_rate is null and v is not null and coalesce(new.fee_kind, 'percent') = 'percent' then
+    if v !~ '^[0-9]+(\.[0-9]+)?$' or v::numeric > 100 then raise exception 'نسبة مريض الدكتور لازم تكون من 0 لـ 100'; end if;
+    new.own_patient_rate := round(v::numeric, 4);
+  end if;
+  return new;
+end $function$
+
+===== clinic_finance.is_owner_override() md5 a424ca407db87fcace5bb68ef171eef2
+CREATE OR REPLACE FUNCTION clinic_finance.is_owner_override()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select public.my_admin_id() is not null and public.has_role('super_admin') and exists (
+    select 1 from clinic_finance.owner_override o join public.admins a on a.id = o.admin_id
+     where o.admin_id = public.my_admin_id() and o.scope = 'contracts' and a.active)
+$function$
+
+===== clinic_reception.provider_serves_code(uuid,text,text,date) md5 9add3385b89765d7da5b3efb3cf91531
+CREATE OR REPLACE FUNCTION clinic_reception.provider_serves_code(p_provider uuid, p_department text, p_code text, p_day date DEFAULT NULL::date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select clinic_reception.provider_serves_code_before_er_nursing(p_provider, p_department, p_code, p_day)
+      or clinic_reception.er_nursing_serves(p_provider, p_department, p_code)
+$function$
+
+===== clinic_reception.provider_serves(uuid,text) md5 4883cceb2c0da0f940a3e113120f0322
+CREATE OR REPLACE FUNCTION clinic_reception.provider_serves(p_provider uuid, p_department text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select exists (select 1 from clinic_reception.providers p where p.id = p_provider and p.department = p_department)
+      or exists (select 1 from clinic_reception.provider_departments pd where pd.provider_id = p_provider and pd.department = p_department)
+$function$
+
+===== clinic_reception.scope_from_contract_trg() md5 cc275b2873556b8c8aed0b12712421bb
+CREATE OR REPLACE FUNCTION clinic_reception.scope_from_contract_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+begin
+  if new.status = 'active' and new.doctor_key is not null then
+    perform clinic_reception.sync_scope_from_contracts(new.doctor_key, 'contract');
+  end if;
+  return new;
+end $function$
+
+===== clinic_reception.sync_doctor_contract_before_units(uuid,uuid,uuid) md5 e9a18cfd4495aac040888fd092afb2c8
+CREATE OR REPLACE FUNCTION clinic_reception.sync_doctor_contract_before_units(p_workspace uuid, p_order uuid, p_provider uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare o clinic_reception.orders%rowtype;p clinic_reception.providers%rowtype;c clinic_finance.doctor_contracts%rowtype;n integer;dep text;begin
+ select * into o from clinic_reception.orders where workspace_id=p_workspace and id=p_order;
+ select * into p from clinic_reception.providers where workspace_id=p_workspace and id=coalesce(p_provider,o.provider_id);
+ select s.department into dep from clinic_reception.services s where s.workspace_id=p_workspace and s.code=o.snapshot->>'code' limit 1;
+ n:=(select count(*) from clinic_finance.doctor_contract_for_service(p.doctor_key,o.snapshot->>'code',null,dep,clinic_reception.today()));
+ if n<>1 then raise exception 'حدد عقدًا واحدًا معتمدًا للطبيب والخدمة % داخل الحسابات',o.snapshot->>'code';end if;
+ select * into c from clinic_finance.doctor_contract_for_service(p.doctor_key,o.snapshot->>'code',null,dep,clinic_reception.today()) limit 1;
+ if c.basis<>'performed' or c.base_scope<>'service' or c.deduction not in ('none','cost') then raise exception 'عقد الخدمة بالحسابات يجب أن يستحق عند التنفيذ على الخدمة مع خصم تكلفة المشمول أو بدون خصم';end if;
+ if exists(select 1 from clinic_reception.doctor_agreements where workspace_id=p_workspace and provider_id=p.id and service_code=o.snapshot->>'code' and finance_contract_id=c.id and status='active' and rate=c.rate and deduct_material_cost=(c.deduction='cost')) then return;end if;
+ update clinic_reception.doctor_agreements set status='rejected' where workspace_id=p_workspace and provider_id=p.id and service_code=o.snapshot->>'code' and status='active';
+ insert into clinic_reception.doctor_agreements(workspace_id,provider_id,service_code,rate,deduct_material_cost,valid_from,valid_to,reference,status,created_by,reviewed_by,finance_contract_id)
+ values(p_workspace,p.id,o.snapshot->>'code',c.rate,c.deduction='cost',c.valid_from,c.valid_to,c.reference,'active',c.created_by,c.reviewed_by,c.id);
+end $function$
+
+(8 rows)
+ROLLBACK
+# exit 0 at 2026-12-10T18:53:09Z

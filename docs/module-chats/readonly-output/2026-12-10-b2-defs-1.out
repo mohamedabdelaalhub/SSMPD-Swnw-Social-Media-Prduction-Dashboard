@@ -1,0 +1,364 @@
+===== clinic_reception.contract_entity_financial_rows_before_reception(uuid) md5 bc4d205306d5e62548d5172888f22ee5
+CREATE OR REPLACE FUNCTION clinic_reception.contract_entity_financial_rows_before_reception(p_entity_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(entity_id uuid, contract_id uuid, patient_id uuid, patient_name text, patient_code text, invoices_count bigint, documented_revenue numeric, cashback_due numeric, net_after_cashback numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select c.entity_id, e.contract_id, p.id, p.full_name, p.patient_code,
+    count(li.id)::bigint,
+    coalesce(sum(li.amount), 0)::numeric,
+    coalesce(sum(li.amount * c.cashback_percent / 100), 0)::numeric,
+    coalesce(sum(li.amount * (1 - c.cashback_percent / 100)), 0)::numeric
+  from public.contract_patient_links e
+  join public.contracting_entity_contracts c on c.id = e.contract_id
+  join public.patients p on p.id = e.patient_id
+  left join public.leads l on l.patient_id = p.id
+  left join public.lead_invoices li on li.lead_id = l.id
+    and li.uploaded_at::date >= e.linked_from
+    and (e.linked_until is null or li.uploaded_at::date <= e.linked_until)
+  where public.can_manage_contracting_entities()
+    and (p_entity_id is null or c.entity_id = p_entity_id)
+  group by c.entity_id, e.contract_id, p.id, p.full_name, p.patient_code;
+$function$
+
+===== contract_entity_financial_rows(uuid) md5 228a6d34243dd9b52c2ae97d2b22db1e
+CREATE OR REPLACE FUNCTION public.contract_entity_financial_rows(p_entity_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(entity_id uuid, contract_id uuid, patient_id uuid, patient_name text, patient_code text, invoices_count bigint, documented_revenue numeric, cashback_due numeric, net_after_cashback numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$ select r.entity_id, r.contract_id, r.patient_id, r.patient_name, r.patient_code, r.invoices_count, case when public.my_admin_id() is null or public.money_scope() = 'all' then r.documented_revenue end, case when public.my_admin_id() is null or public.money_scope() = 'all' then r.cashback_due end, case when public.my_admin_id() is null or public.money_scope() = 'all' then r.net_after_cashback end from public.contract_entity_financial_rows_before_money_scope($1) r $function$
+
+===== contract_entity_financial_rows_before_money_scope(uuid) md5 c6ad9ede02abcfba855154be71943567
+CREATE OR REPLACE FUNCTION public.contract_entity_financial_rows_before_money_scope(p_entity_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(entity_id uuid, contract_id uuid, patient_id uuid, patient_name text, patient_code text, invoices_count bigint, documented_revenue numeric, cashback_due numeric, net_after_cashback numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+ with executed as(
+ select c.entity_id,c.id contract_id,p.id patient_id,p.full_name patient_name,p.patient_code,i.id invoice_id,
+ greatest(0,i.amount-i.credit_amount-coalesce((select sum(cl.contractual) from clinic_reception.claims cl where cl.invoice_id=i.id),0)) net,
+ coalesce((q.snapshot->'source_terms'->>'cashback_percent')::numeric,0) cashback
+ from clinic_reception.invoices i join clinic_reception.workspaces w on w.id=i.workspace_id and w.mode='live'
+ join clinic_reception.order_quotes q on q.order_id=i.order_id join clinic_reception.entity_contracts ec on ec.id=q.contract_id
+ join public.contracting_entity_contracts c on c.id=ec.external_contract_id join clinic_reception.patients rp on rp.id=i.patient_id join public.patients p on p.id=rp.patient_id
+ where public.can_manage_contracting_entities() and (select live_enabled from clinic_reception.settings where id) and (p_entity_id is null or c.entity_id=p_entity_id)),
+ all_rows as(select * from clinic_reception.contract_entity_financial_rows_before_reception(p_entity_id)
+ union all select e.entity_id,e.contract_id,e.patient_id,e.patient_name,e.patient_code,count(*)::bigint,sum(net),sum(round(net*cashback/100,2)),sum(net-round(net*cashback/100,2)) from executed e group by e.entity_id,e.contract_id,e.patient_id,e.patient_name,e.patient_code)
+ select r.entity_id,r.contract_id,r.patient_id,r.patient_name,r.patient_code,sum(r.invoices_count)::bigint,sum(r.documented_revenue),sum(r.cashback_due),sum(r.net_after_cashback) from all_rows r group by r.entity_id,r.contract_id,r.patient_id,r.patient_name,r.patient_code;
+$function$
+
+===== contracting_contract_activate(uuid) md5 34ec9d09cc183df5d53eed0ed345dd15
+CREATE OR REPLACE FUNCTION public.contracting_contract_activate(p_contract_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare me uuid:=public.my_admin_id();c public.contracting_entity_contracts%rowtype;l clinic_prices.lists%rowtype;
+ list_state text:='not_linked';list_message text;begin
+ if not public.can_approve_contracts() then raise exception 'تفعيل العقد للسوبر أدمن أو المدير المالي فقط' using errcode='42501';end if;
+ perform pg_advisory_xact_lock(712241024);
+ select * into c from public.contracting_entity_contracts where id=p_contract_id for update;
+ if not found then raise exception 'العقد غير موجود';end if;
+ -- 20261127070000: an expired / rejected contract, or one whose end date has passed, is never activated
+ if c.status in ('expired','rejected') then raise exception 'العقد ده «%» ومينفعش يتفعل؛ اعمل عقد جديد للجهة',case c.status when 'expired' then 'منتهي' else 'مرفوض' end;end if;
+ if c.end_date is not null and c.end_date < (now() at time zone 'Africa/Cairo')::date then raise exception 'تاريخ نهاية العقد (%) عدّى؛ عدّل تاريخ النهاية من «تعديل العقد» الأول وبعدين فعّله',c.end_date;end if;
+ if c.status<>'active' then
+  update public.contracting_entity_contracts set status='active' where id=c.id;
+  insert into public.contracting_entity_activities(entity_id,contract_id,activity_type,summary,created_by)
+   values(c.entity_id,c.id,'status_change','تم تفعيل العقد',me);
+ end if;
+ if c.price_list_id is not null then
+  select * into l from clinic_prices.lists where id=c.price_list_id;
+  begin
+   if l.status in ('draft','pending') then
+    -- 20261127050000: close the list's import file(s) when nothing is left to decide
+    if exists(select 1 from clinic_prices.batches b2 cross join lateral jsonb_array_elements(b2.rows) r2
+              where b2.list_id=l.id and b2.status='draft' and coalesce(r2->>'review_status','') not in ('deferred','proposed')
+                and (not coalesce((r2->>'confirmed')::boolean,false)
+                     or not exists(select 1 from clinic_prices.items i2 where i2.list_id=l.id and i2.service_id::text=r2->>'service_id'))) then
+     raise exception 'فاضل % سطر في ملف الاستيراد محتاج قرار في «مراجعة أسماء الجهات»؛ كمّلهم الأول',
+      (select count(*) from clinic_prices.batches b2 cross join lateral jsonb_array_elements(b2.rows) r2
+        where b2.list_id=l.id and b2.status='draft' and coalesce(r2->>'review_status','') not in ('deferred','proposed')
+          and (not coalesce((r2->>'confirmed')::boolean,false)
+               or not exists(select 1 from clinic_prices.items i2 where i2.list_id=l.id and i2.service_id::text=r2->>'service_id')));
+    end if;
+    insert into clinic_prices.audit(actor_id,action,list_id,details)
+     select me,'auto_close_batch',l.id,jsonb_build_object('batch_id',b2.id,'contract_id',c.id,'note','اتقفل مع تفعيل العقد',
+       'rows',jsonb_array_length(b2.rows),'linked',(select count(*) from jsonb_array_elements(b2.rows) r2 where coalesce((r2->>'confirmed')::boolean,false)))
+     from clinic_prices.batches b2 where b2.list_id=l.id and b2.status='draft';
+    update clinic_prices.batches set status='discarded',revision=revision+1 where list_id=l.id and status='draft';
+    perform clinic_prices.decide_list(l.id,'active','اعتماد مع تفعيل العقد');
+   end if;
+   if c.price_list_link_status<>'active' then
+    if not exists(select 1 from clinic_prices.lists where id=c.price_list_id and status='active' and deleted_at is null) then raise exception 'قائمة الأسعار المرتبطة غير قابلة للاعتماد (حالتها %)',l.status;end if;
+    update public.contracting_entity_contracts set price_list_link_status='active',price_list_reviewed_by=me,price_list_link_revision=price_list_link_revision+1 where id=c.id;
+    insert into clinic_prices.audit(actor_id,action,list_id,details) values(me,'contract_list_approve',c.price_list_id,jsonb_build_object('contract_id',c.id,'single_approver',true,'with_activation',true));
+   end if;
+   list_state:='active';
+  exception when others then
+   raise exception 'العقد ماتفعلش ولا اتغير فيه حاجة: قائمة الأسعار المرتبطة ماتعتمدتش — %', sqlerrm;
+  end;
+ end if;
+ return jsonb_build_object('contract_id',c.id,'status','active','price_list',list_state,'price_list_message',list_message);
+end $function$
+
+===== contracting_create_settlement(uuid,date) md5 0e1255f25324691c1431afa06bbf6df6
+CREATE OR REPLACE FUNCTION public.contracting_create_settlement(p_entity uuid, p_month date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  declare r jsonb := public.contracting_create_settlement_before_money_scope(p_entity, p_month);
+  begin
+    if public.my_admin_id() is not null and public.money_scope() <> 'all' then
+      r := public.money_strip_keys(r, '(amount|revenue|incentive|adjustment|total|paid)');
+      if jsonb_typeof(r) = 'object' then r := r || jsonb_build_object('money_hidden', true); end if;
+    end if;
+    return r;
+  end $function$
+
+===== contracting_create_settlement_before_money_scope(uuid,date) md5 835db5a5b719f69c95444d91db789851
+CREATE OR REPLACE FUNCTION public.contracting_create_settlement_before_money_scope(p_entity uuid, p_month date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare
+  v_today date := (now() at time zone 'Africa/Cairo')::date;
+  v_start date := date_trunc('month', coalesce(p_month, v_today))::date;
+  v_end date := (date_trunc('month', coalesce(p_month, v_today)) + interval '1 month - 1 day')::date;
+  v_status text;
+  v_eligible numeric(14,2);
+  v_referrals integer;
+  v_completed integer;
+  v_incentive numeric(14,2) := 0;
+  v_tiers jsonb;
+  t jsonb;
+  v_min numeric; v_max numeric; v_top numeric;
+  v_row public.contracting_settlements%rowtype;
+begin
+  if not ((public.is_controlled_finance() and public.finance_module_allowed('contracting_entities', 'create'))
+          or (not public.is_controlled_finance()
+              and (public.has_role('contract_manager') or public.has_role('general_manager') or public.has_role('super_admin')))) then
+    raise exception 'ليس لديك صلاحية إنشاء تسوية';
+  end if;
+  if p_entity is null or not exists (select 1 from public.contracting_entities where id = p_entity) then
+    raise exception 'الجهة غير موجودة';
+  end if;
+  if v_start > v_today then
+    raise exception 'لا يمكن إنشاء تسوية لشهر لم يبدأ بعد';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('contracting_settlement:' || p_entity::text || ':' || v_start::text));
+  select status into v_status from public.contracting_settlements
+   where entity_id = p_entity and period_start = v_start and period_end = v_end for update;
+  if v_status in ('approved', 'paid') then
+    raise exception 'تسوية هذا الشهر معتمدة أو مدفوعة بالفعل ولا يمكن إعادة حسابها';
+  end if;
+
+  select coalesce(sum(greatest(coalesce(collected_amount, 0) - coalesce(refunded_amount, 0), 0)), 0)
+    into v_eligible
+    from public.contracting_partner_transactions
+   where entity_id = p_entity and eligible is not false
+     and transaction_date between v_start and v_end;
+
+  select count(*), count(*) filter (where status in ('completed', 'collected'))
+    into v_referrals, v_completed
+    from public.contracting_referrals
+   where entity_id = p_entity
+     and (created_at at time zone 'Africa/Cairo')::date between v_start and v_end;
+
+  select jsonb_agg(jsonb_build_object('min', min_amount, 'max', max_amount, 'rate', rate_percent) order by sort_order, min_amount)
+    into v_tiers
+    from public.contracting_incentive_tiers
+   where entity_id = p_entity and active is not false and period_basis = 'monthly';
+  if v_tiers is null and not exists (select 1 from public.contracting_incentive_tiers where entity_id = p_entity and active is not false) then
+    v_tiers := '[{"min":0,"max":10000,"rate":5},{"min":10000,"max":25000,"rate":7.5},{"min":25000,"max":50000,"rate":10},{"min":50000,"max":null,"rate":12.5}]'::jsonb;
+  end if;
+  for t in select * from jsonb_array_elements(coalesce(v_tiers, '[]'::jsonb)) loop
+    v_min := (t->>'min')::numeric;
+    v_max := nullif(t->>'max', '')::numeric;
+    if v_eligible > v_min then
+      v_top := case when v_max is null then v_eligible else least(v_eligible, v_max) end;
+      v_incentive := v_incentive + greatest(v_top - v_min, 0) * (t->>'rate')::numeric / 100;
+    end if;
+  end loop;
+  v_incentive := round(v_incentive, 2);
+
+  insert into public.contracting_settlements
+    (entity_id, period_start, period_end, eligible_revenue, referral_count, completed_count, incentive_amount, status)
+  values (p_entity, v_start, v_end, v_eligible, v_referrals, v_completed, v_incentive, 'under_review')
+  on conflict (entity_id, period_start, period_end) do update
+    set eligible_revenue = excluded.eligible_revenue,
+        referral_count = excluded.referral_count,
+        completed_count = excluded.completed_count,
+        incentive_amount = excluded.incentive_amount
+  returning * into v_row;
+
+  insert into public.contracting_activity_log (entity_id, action_key, summary, metadata, created_by)
+  values (p_entity, 'settlement_created',
+          'تسوية شهر ' || to_char(v_start, 'YYYY-MM') || ': حافز ' || v_incentive::text || ' على تحصيل ' || v_eligible::text,
+          jsonb_build_object('settlement_id', v_row.id, 'period_start', v_start, 'eligible', v_eligible,
+                             'incentive', v_incentive, 'recalculated', v_status is not null),
+          public.my_admin_id());
+
+  return to_jsonb(v_row);
+end $function$
+
+===== contracting_entities_overview() md5 d79ace629c8745771db8efd3e22628a8
+CREATE OR REPLACE FUNCTION public.contracting_entities_overview()
+ RETURNS TABLE(entity_id uuid, entity_name text, entity_type text, contract_status text, end_date date, next_follow_up_date date, patients_count bigint, documented_revenue numeric, cashback_due numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$ select r.entity_id, r.entity_name, r.entity_type, r.contract_status, r.end_date, r.next_follow_up_date, r.patients_count, case when public.my_admin_id() is null or public.money_scope() = 'all' then r.documented_revenue end, case when public.my_admin_id() is null or public.money_scope() = 'all' then r.cashback_due end from public.contracting_entities_overview_before_money_scope() r $function$
+
+===== contracting_entities_overview_before_money_scope() md5 de6a8b290a252d79cc580a9367099cd0
+CREATE OR REPLACE FUNCTION public.contracting_entities_overview_before_money_scope()
+ RETURNS TABLE(entity_id uuid, entity_name text, entity_type text, contract_status text, end_date date, next_follow_up_date date, patients_count bigint, documented_revenue numeric, cashback_due numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with latest_contract as (
+    select distinct on (c.entity_id) c.id, c.entity_id, c.status, c.end_date
+    from public.contracting_entity_contracts c order by c.entity_id, c.start_date desc, c.created_at desc
+  ), next_followup as (
+    select entity_id, min(next_follow_up_date) as next_follow_up_date
+    from public.contracting_entity_activities where next_follow_up_date >= current_date group by entity_id
+  ), finance as (
+    select entity_id, count(distinct patient_id) patients_count, sum(documented_revenue) documented_revenue, sum(cashback_due) cashback_due
+    from public.contract_entity_financial_rows(null) group by entity_id
+  )
+  select e.id, e.name, e.entity_type, lc.status, lc.end_date, nf.next_follow_up_date,
+    coalesce(f.patients_count, 0), coalesce(f.documented_revenue, 0), coalesce(f.cashback_due, 0)
+  from public.contracting_entities e
+  left join latest_contract lc on lc.entity_id = e.id
+  left join next_followup nf on nf.entity_id = e.id
+  left join finance f on f.entity_id = e.id
+  where public.can_manage_contracting_entities()
+  order by case lc.status when 'active' then 0 when 'negotiating' then 1 else 2 end, e.name;
+$function$
+
+===== contracting_entities_overview_categories() md5 af40dc17aa3f4d0e0eb019941ba5601e
+CREATE OR REPLACE FUNCTION public.contracting_entities_overview_categories()
+ RETURNS TABLE(entity_id uuid, entity_name text, entity_type text, contract_status text, end_date date, next_follow_up_date date, patients_count bigint, documented_revenue numeric, cashback_due numeric, category text)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select o.*, e.category
+  from public.contracting_entities_overview() o
+  join public.contracting_entities e on e.id = o.entity_id
+  order by case o.contract_status when 'active' then 0 when 'negotiating' then 1 else 2 end,
+    o.entity_name;
+$function$
+
+===== contracting_hub_rows(text,uuid) md5 58f679d0cddcaca9ef4891ac183d1f39
+CREATE OR REPLACE FUNCTION public.contracting_hub_rows(p_source text, p_entity uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare see boolean := public.money_scope() = 'all'; rows jsonb;
+begin
+  -- the same readers as the contracting tables' policy (contracting_security_select, 20261027202352)
+  if not ((public.is_controlled_finance() and public.finance_module_allowed('contracting_entities', 'view'))
+          or (not public.is_controlled_finance() and (public.has_role('contract_manager') or public.has_role('general_manager') or public.has_role('super_admin')))) then
+    raise exception 'ليس لديك صلاحية' using errcode = '42501';
+  end if;
+  if p_source = 'transactions' then
+    select coalesce(jsonb_agg(to_jsonb(t) order by t.transaction_date desc, t.created_at desc), '[]') into rows
+      from public.contracting_partner_transactions t where t.entity_id = p_entity;
+  elsif p_source = 'settlements' then
+    select coalesce(jsonb_agg(to_jsonb(s) order by s.period_end desc), '[]') into rows
+      from public.contracting_settlements s where s.entity_id = p_entity;
+  else raise exception 'مصدر غير معروف' using errcode = '22023';
+  end if;
+  if not see then rows := public.money_strip_keys(rows, '(amount|revenue|incentive|adjustment|total|paid)'); end if;
+  return jsonb_build_object('rows', rows, 'money_hidden', not see);
+end $function$
+
+===== delete_contracting_entity(uuid) md5 591a0d130daa539264862f7e6bb4a64b
+CREATE OR REPLACE FUNCTION public.delete_contracting_entity(p_entity_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare deleted_id uuid;
+begin
+  if public.my_admin_id() is null or not public.can_delete_contracting_entity() then
+    raise exception 'ليس لديك صلاحية حذف جهة التعاقد' using errcode='42501';
+  end if;
+  select id into deleted_id from public.contracting_entities where id=p_entity_id for update;
+  if deleted_id is null then raise exception 'جهة التعاقد غير موجودة أو تم حذفها بالفعل'; end if;
+  perform id from public.contracting_entity_contracts where entity_id=p_entity_id for update;
+  if exists(select 1 from public.contract_patient_links l join public.contracting_entity_contracts c on c.id=l.contract_id where c.entity_id=p_entity_id)
+     or exists(select 1 from public.patient_visits v join public.contracting_entity_contracts c on c.id=v.contract_id where c.entity_id=p_entity_id) then
+    raise exception 'لا يمكن حذف جهة مرتبطة بمرضى أو زيارات. يمكن تعليق العقد بدلًا من الحذف.';
+  end if;
+  delete from public.contracting_entities where id=p_entity_id;
+  return deleted_id;
+exception when foreign_key_violation then
+  raise exception 'لا يمكن حذف جهة مرتبطة بمرضى أو زيارات. يمكن تعليق العقد بدلًا من الحذف.';
+end;
+$function$
+
+===== list_active_contracts_for_registration() md5 f75f05e1073787bdc9ce0fcd0df38303
+CREATE OR REPLACE FUNCTION public.list_active_contracts_for_registration()
+ RETURNS TABLE(contract_id uuid, entity_name text, start_date date, end_date date)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d date := (now() at time zone 'Africa/Cairo')::date;
+begin
+  if not (public.has_archive_access() or public.can_manage_contracting_entities()) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  return query
+    select c.id, e.name, c.start_date, c.end_date
+    from public.contracting_entity_contracts c
+    join public.contracting_entities e on e.id = c.entity_id
+    where c.status = 'active' and (c.start_date is null or c.start_date <= d) and (c.end_date is null or c.end_date >= d)
+    order by e.name;
+end $function$
+
+===== list_contracts_for_patient_visit(uuid) md5 6513346446d1bc12fa6678c19ac3c1e5
+CREATE OR REPLACE FUNCTION public.list_contracts_for_patient_visit(p_patient_id uuid)
+ RETURNS TABLE(contract_id uuid, entity_name text, start_date date, end_date date, is_current_patient_contract boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not (public.has_archive_access() or public.can_manage_contracting_entities()) then
+    raise exception 'not allowed';
+  end if;
+  return query
+    select c.id, e.name, c.start_date, c.end_date,
+      exists(
+        select 1 from public.contract_patient_links l
+        where l.patient_id = p_patient_id and l.contract_id = c.id and l.linked_until is null
+      )
+    from public.contracting_entity_contracts c
+    join public.contracting_entities e on e.id = c.entity_id
+    join public.contract_patient_links l on l.contract_id = c.id
+      and l.patient_id = p_patient_id
+      and l.linked_from <= current_date
+      and (l.linked_until is null or l.linked_until >= current_date)
+    where c.status = 'active'
+      and c.start_date <= current_date
+      and (c.end_date is null or c.end_date >= current_date)
+    order by 5 desc, e.name;
+end;
+$function$
+
