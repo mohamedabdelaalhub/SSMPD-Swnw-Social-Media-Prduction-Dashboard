@@ -40,6 +40,7 @@ const rowOf = (box, id) => box.querySelector('[data-fac-row="' + id + '"]');
     assert(box.textContent.includes('3 حالة · 4,500 ج.م'), 'tiles'); assert(!/[٠-٩]/.test(box.textContent), 'Latin digits');
     assert.equal(box.querySelector('[data-fac-chip="mine"]'), null, 'no «مستنية اعتمادك» for the accountant');
     assert.equal(box.querySelectorAll('[data-fac-row]').length, 7);
+    assert.equal(box.querySelector('[data-fac-q]').placeholder, 'ملف، جهة، أو رقم موافقة…', 'short placeholder (was clipped on phone)');
     const q = box.querySelector('[data-fac-q]'); q.value = 'ميد نت ac-12'; q.dispatchEvent(new w.Event('input'));
     q.value = 'AC-12'; q.dispatchEvent(new w.Event('input')); assert.equal(box.querySelectorAll('[data-fac-row]').length, 1, 'typed search');
     q.value = ''; q.dispatchEvent(new w.Event('input'));
