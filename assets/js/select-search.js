@@ -73,8 +73,22 @@
       var hit = st.all.filter(function (x) { return x.o.value !== '' && t.every(function (k) { return x.key.indexOf(k) >= 0; }); });
       rebuild(hit, st.chosen); sel.size = Math.max(2, Math.min(8, hit.length + 1));
       note.textContent = hit.length ? hit.length + ' نتيجة' : 'مفيش نتيجة — جرّب كلمة تانية';
-      if (hit.length === 1) { sel.value = hit[0].o.value; st.chosen = sel.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (hit.length === 1) { sel.value = hit[0].o.value; st.chosen = sel.value; sel.dispatchEvent(new Event('change', { bubbles: true })); collapse(); }
     });
+    /* owner 2026-12-13 (reception meeting): a chosen item left the open list over the rest of the form — it now closes and the
+       select shows the choice (click / Enter / one match / leaving the list); arrow keys still walk the open list. */
+    var navAt = 0;
+    function collapse() {
+      if (!sel.hasAttribute('size')) return;
+      var o = sel.options[sel.selectedIndex], label = o && o.value ? o.textContent : '';
+      sel.removeAttribute('size'); if (label) note.textContent = 'اخترت: ' + label;   // the search text and its matches stay
+    }
+    sel.addEventListener('keydown', function (e) {
+      if (/^(ArrowDown|ArrowUp|PageDown|PageUp|Home|End)$/.test(e.key)) navAt = Date.now();
+      else if (e.key === 'Enter' && sel.hasAttribute('size') && sel.value) { e.preventDefault(); collapse(); }
+      else if (e.key === 'Escape' && sel.hasAttribute('size')) { e.preventDefault(); e.stopPropagation(); collapse(); }
+    });
+    sel.addEventListener('blur', function () { if (sel.value) collapse(); });
     q.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); reset(); }
       else if (e.key === 'Enter') { e.preventDefault(); var f = Array.prototype.filter.call(sel.options, function (o) { return o.value; })[0]; if (f) { sel.value = f.value; st.chosen = sel.value; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.focus(); } }
@@ -82,6 +96,7 @@
     });
     sel.addEventListener('change', function () {
       if (sel.value) { st.chosen = sel.value; if (q.value) { var o = sel.options[sel.selectedIndex]; note.textContent = 'اخترت: ' + (o ? o.textContent : ''); } }
+      if (sel.value && Date.now() - navAt > 300) collapse();
     });
     if (sel.form && !sel.form.__ssSubmit) {
       sel.form.__ssSubmit = true;

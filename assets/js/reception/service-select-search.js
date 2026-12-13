@@ -23,10 +23,18 @@ function enhance(sel){if(!eligible(sel))return;sel.setAttribute('data-sss','');
   if(!t.length){rebuild(all);sel.removeAttribute('size');n.textContent='';return;}
   var hit=all.filter(function(x){return x.o.value!==''&&t.every(function(k){return x.key.indexOf(k)>=0;});});
   rebuild(hit);sel.size=Math.max(2,Math.min(8,hit.length+1));n.textContent=hit.length?hit.length+' خدمة':'مفيش خدمة بالاسم ده — جرّب كلمة تانية أو الكود';
-  if(hit.length===1){sel.value=hit[0].o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}});
+  if(hit.length===1){sel.value=hit[0].o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));collapse();}});
+ /* owner 2026-12-13 (reception meeting): after a service is chosen the open list closed over the rest of the form never closed —
+    now the open list closes and the select shows the chosen service in its box (click / Enter / one match / leaving the list);
+    the search text and its matches stay, so opening the select again shows the same matches.
+    Arrow keys still walk the open list without closing it. */
+ var navAt=0;
+ function collapse(){if(!sel.hasAttribute('size'))return;var o=sel.options[sel.selectedIndex],label=o&&o.value?o.textContent:'';sel.removeAttribute('size');if(label)n.textContent='اخترت: '+label;}
+ sel.addEventListener('keydown',function(e){if(/^(ArrowDown|ArrowUp|PageDown|PageUp|Home|End)$/.test(e.key))navAt=Date.now();else if(e.key==='Enter'&&sel.hasAttribute('size')&&sel.value){e.preventDefault();collapse();}else if(e.key==='Escape'&&sel.hasAttribute('size')){e.preventDefault();e.stopPropagation();collapse();}});
+ sel.addEventListener('blur',function(){if(sel.value)collapse();});
  q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var first=Array.prototype.find.call(sel.options,function(o){return o.value;});if(first){sel.value=first.value;sel.dispatchEvent(new Event('change',{bubbles:true}));sel.focus();}}
   if(e.key==='ArrowDown'){e.preventDefault();sel.focus();}});
- sel.addEventListener('change',function(){if(sel.value&&q.value){var o=sel.options[sel.selectedIndex];n.textContent='اخترت: '+(o?o.textContent:'');}});}
+ sel.addEventListener('change',function(){if(sel.value&&q.value){var o=sel.options[sel.selectedIndex];n.textContent='اخترت: '+(o?o.textContent:'');}if(sel.value&&Date.now()-navAt>300)collapse();});}
 function scan(root){if(!root||!root.querySelectorAll)return;if(root.tagName==='SELECT')enhance(root);Array.prototype.forEach.call(root.querySelectorAll('select'),enhance);}
 var mo=new MutationObserver(function(ms){ms.forEach(function(m){Array.prototype.forEach.call(m.addedNodes,function(x){if(x.nodeType===1)scan(x);});
  if(m.type==='childList'&&m.target&&m.target.tagName==='SELECT')enhance(m.target);});});
