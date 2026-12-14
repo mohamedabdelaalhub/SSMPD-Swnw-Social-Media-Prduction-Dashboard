@@ -115,3 +115,22 @@
 .sia-mo-it{text-align:start;border:1px solid #dbe2f3;background:var(--c-card,#fff);border-radius:10px;min-height:42px;padding:6px 12px;font:inherit;cursor:pointer;color:#16212E}
 .sia-mo-cur{border-color:#0F369D;background:#eef2fb;font-weight:700}
 .sia-mo-note{color:#5a6788;margin-top:8px}
+/* owner lists: «اختار الكل» + «صنّف حسب» + search + groups (approved sample, Dec 14) */
+.sia-pbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.sia-pall{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.sia-pall input,.sia-ogh input{width:22px;height:22px;accent-color:#0F369D;flex:none}
+.sia-pcount{color:#5a6788;font-size:12.5px}
+.sia-gby{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sia-gby span{font-size:13px;color:#5a6788}
+.sia-gby button{border:1.5px solid #dbe2f3;background:var(--c-card,#fff);color:#16212E;border-radius:99px;padding:4px 12px;min-height:36px;font-size:13.5px}
+.sia-gby button[aria-pressed=true]{background:#0F369D;border-color:#0F369D;color:#fff}
+.sia-psq{width:100%;box-sizing:border-box;border:1.5px solid #dbe2f3;border-radius:12px;padding:8px 12px;font:inherit;font-size:16px;margin-bottom:8px;background:var(--c-card,#fff);color:#16212E}
+.sia-ol.sia-pk{max-height:40vh;overflow:auto;overscroll-behavior:contain}
+.sia-og{border:1px solid #dbe2f3;border-radius:14px;overflow:hidden}
+.sia-ogh{display:flex;align-items:center;gap:10px;padding:4px 10px;background:#f2f5fd}
+.sia-ogt{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;color:#16212E;min-height:44px;font:inherit;text-align:start;cursor:pointer;padding:0}
+.sia-ogt b{flex:1}.sia-ogn{background:#F15A22;color:#fff;border-radius:99px;padding:0 9px;font-size:12px;white-space:nowrap}
+.sia-chev{transition:transform .2s;font-size:18px;color:#5a6788}.sia-op .sia-chev{transform:rotate(-90deg)}
+.sia-ogb{display:grid;gap:6px;padding:8px}
+.sia-psum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;white-space:normal}.sia-psum span{background:var(--c-card,#fff);border:1px solid #dbe2f3;border-radius:99px;padding:2px 10px;font-size:13px}
+.sia-plist{max-height:28vh;overflow:auto;white-space:normal}
+@media (prefers-reduced-motion:reduce){.sia-chev{transition:none}}
