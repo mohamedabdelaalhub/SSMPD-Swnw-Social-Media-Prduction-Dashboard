@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2525,
-    "labels": 1857,
-    "files": 226,
-    "groups": 1955
+    "definitions": 2548,
+    "labels": 1874,
+    "files": 229,
+    "groups": 1972
   },
   "fields": [
     {
@@ -15877,6 +15877,106 @@
       "text_sha256": "990da91edc336c4075afcca2e0a8be95777645320606c7537ddfef3de96819d2"
     },
     {
+      "file": "reception-line-relief.js",
+      "label": "دوّر",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "indicators",
+      "text_sha256": "5c0d8bc6e7d747e6bf4c8af607e98ce79b9c33142c950bec2087672ed840c829"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "exceptional-discount-doctor-waiver",
+      "text_sha256": "c98208972e6f422e0000b04429e5b76119eed4b8604b0f7eb224cc68a2ff4714"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "نسبة الخصم الاستثنائي ٪",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "exceptional-discount-doctor-waiver",
+      "text_sha256": "8b3629b3aec2c480fed2174b7e0724e94ee24524733dc25d1e6869979d66eb00"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "عقد الدكتور",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "exceptional-discount-doctor-waiver",
+      "text_sha256": "513b07e7c49133971c57956c73ca865727a15dd0983472b63658408c6500ca99"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "الخدمة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-flow",
+      "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "مثلاً: الدكتور شريك — الجلسات من غير أتعاب",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "exceptional-discount-doctor-waiver",
+      "text_sha256": "e27abca2ad75614a8c725cfc9c08f7fc769a55419024f21151c029d781509667"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "يبدأ من",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "exceptional-discount-doctor-waiver",
+      "text_sha256": "e07ef73981b82f7e2db2431224dcd2ad4f9441bd56100b428d70296a653c1b32"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "reception-line-relief.js",
+      "label": "لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "instapay-accounts-report",
+      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+    },
+    {
       "file": "reception-manual-time.js",
       "label": "حجز بميعاد يدوي (متفق عليه مع الدكتور) لو الميعاد مش في القايمة: اكتب الساعة بإيدك.",
       "name": "",
@@ -16075,6 +16175,26 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-ops-approval.js",
+      "label": "سبب قرار اعتماد التشغيل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ops-approval-step",
+      "text_sha256": "e4dc4fa98a4d229a901aa34c065fa29006206915bcfb51a5d70907f0ccdea786"
+    },
+    {
+      "file": "reception-ops-approval.js",
+      "label": "سبب القرار (مطلوب)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ops-approval-step",
+      "text_sha256": "634417d8ce9b0118f53fbccc8749757f52a92bdb333a6fd565762132b4b56a65"
     },
     {
       "file": "reception-overbook.js",
@@ -16899,6 +17019,56 @@
       "text_sha256": "4b0475d5aac8c3ebacadc37e0ad84d997948e826a8604553aea5b5e989fd22c5"
     },
     {
+      "file": "reception-service-swap.js",
+      "label": "المريض (زيارة خلصت النهارده)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-swap-after-execution",
+      "text_sha256": "9f1aed22e6361d555482eeb9f18decaa2c9e3a7e8416e2d05109807d60894546"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "الخدمة اللي اتنفذت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-swap-after-execution",
+      "text_sha256": "e08a936f3068d912ca0c01aeacb15597f54d1d1b6b502e9f2b0a870c77a4b8df"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-swap-after-execution",
+      "text_sha256": "a07e5145b80c70522c683ea3de6be4f989da924815f1c9eb138a6a5b6aedb28e"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "الطبيب (اختياري — لو اتغيّر)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "doctor-missing",
+      "text_sha256": "64e347f73f878509a653299ddc92452e08558753e25b26c2031002afbc7d558a"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
       "file": "reception-services.js",
       "label": "رقم الملف — المريض",
       "name": "patient_id",
@@ -17570,6 +17740,36 @@
     },
     {
       "file": "reception-services.js",
+      "label": "الدكتور اللي هيعمل الخدمة بدله",
+      "name": "provider_id",
+      "kind": "helper",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "open-visit-service-change",
+      "text_sha256": "3b5a809f9f1fac15e8f5e58f3d0c86710574708a51e0a699c2a24a501b944a89"
+    },
+    {
+      "file": "reception-services.js",
+      "label": "الخدمة اللي هتتعمل بدلها",
+      "name": "service_id",
+      "kind": "helper",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "open-visit-service-change",
+      "text_sha256": "a8ce419c29585fb4b46a1be49278cbd9e4dd36c23dbcb82a33b2f4da5b9c701e"
+    },
+    {
+      "file": "reception-services.js",
+      "label": "الدكتور اللي هيعملها",
+      "name": "provider_id",
+      "kind": "helper",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "open-visit-service-change",
+      "text_sha256": "643fd2e168496aab77de211671e165f1e2fff3ad109ae42cb148e413a91f361d"
+    },
+    {
+      "file": "reception-services.js",
       "label": "نسبة الخصم %",
       "name": "percent",
       "kind": "helper",
@@ -18095,6 +18295,26 @@
       "tab": "reception_services",
       "article": "shift-expenses-review",
       "text_sha256": "97ed0ae684007d9cfb9f0d4b8e20a722f3f7a1d5ceb41e25e13af4baf7fdb36a"
+    },
+    {
+      "file": "reception-shift-expenses.js",
+      "label": "سبب رفض الصرف (٣ حروف على الأقل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "spend-approval-review",
+      "text_sha256": "79e312b10cae19607cb7aa09401332d97bec2169888d75f5d745d13ca30d374c"
+    },
+    {
+      "file": "reception-shift-expenses.js",
+      "label": "حد اعتماد الصرف (ج.م)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "spend-approval-review",
+      "text_sha256": "de4f604295bd9af4bb96bdd7f62b967e0083e742540034e925401476e68e49fd"
     },
     {
       "file": "reception-shift-expenses.js",
@@ -25002,6 +25222,16 @@
       "tab": "reception_services",
       "article": "today-board",
       "text_sha256": "93468181165eb105f223a6e69b3c341c3d0d1c26dc4fc87d02b2768c1321c2d1"
+    },
+    {
+      "file": "today-operations-service-request-v3.js",
+      "label": "الدكتور اللي هيعمل الخدمة (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "open-visit-service-change",
+      "text_sha256": "f71ffe413c4856b6e84e85f2d386e3a8cca793e03f6d9152d1d2bdab183fb15a"
     },
     {
       "file": "today-operations-service-request-v3.js",

@@ -22,12 +22,16 @@ async function upload(file){var c=client();if(!c||!c.storage)throw new Error('ت
 
 /* where a spend of `amt` will come from — the owner's rule, mirrored by the server */
 function source(s,amt){var sh=s.shift||{},fl=s.float||{};amt=+amt||0;if(!(amt>0))return {k:'',msg:'اكتب المبلغ عشان نعرف هيتصرف منين'};
- var left=Math.max(0,(+sh.allowance||0)-(+sh.spent||0)),shiftCan=Math.min(+sh.max||0,left,+sh.cash||0);
- if(sh.shift_id&&+sh.allowance>0&&amt<=shiftCan)return {k:'shift',msg:'هيتصرف من: تحصيل ورديتك (متاح '+money(shiftCan)+')'};
+ var left=Math.max(0,(+sh.allowance||0)-(+sh.spent||0)),shiftCan=Math.min(+sh.max||0,left,+sh.cash||0),
+  thr=sh.approval_threshold==null||sh.approval_threshold===''?null:+sh.approval_threshold,over=thr!=null&&amt>thr,
+  wait=thr===0?'كل صرف هنا محتاج اعتماد صرف — هيتبعت للمراجعة':'أكتر من '+money(thr)+' ج.م محتاج اعتماد صرف — هيتبعت للمراجعة';
+ /* «اعتماد صرف» (owner 2026-12-14, mig 20261214230000): above the threshold the spend waits for approval — from the shift or from the float
+    (the float is not refused any more: «ما يترفضش»); nothing leaves until the financial manager / management approves */
+ if(sh.shift_id&&+sh.allowance>0&&amt<=shiftCan)return {k:'shift',msg:over?wait+'، ولما يتعتمد يتصرف من تحصيل ورديتك':'هيتصرف من: تحصيل ورديتك (متاح '+money(shiftCan)+')'};
  if((+sh.cash||0)>=amt)return {k:'',msg:'كاش ورديتك يكفي بس المبلغ أكبر من المسموح في «مصروفات الوردية» — اطلبه من الحسابات'};
- var flCan=Math.min(+fl.max||0,+s.balance||0);
- if(amt<=flCan)return {k:'float',msg:'كاش الوردية ('+money(sh.cash)+') مش كفاية — هيتصرف من: العهدة (متاح '+money(s.balance)+')'};
- if(amt>(+fl.max||0))return {k:'',msg:'المبلغ أكبر من حد الصرف من العهدة ('+money(fl.max)+') — اطلبه من الحسابات'};
+ var flCan=over?(+s.balance||0):Math.min(+fl.max||0,+s.balance||0);
+ if(amt<=flCan)return {k:'float',msg:over?'كاش الوردية ('+money(sh.cash)+') مش كفاية — '+wait+'، ولما يتعتمد يتصرف من العهدة (متاح '+money(s.balance)+')':'كاش الوردية ('+money(sh.cash)+') مش كفاية — هيتصرف من: العهدة (متاح '+money(s.balance)+')'};
+ if(!over&&amt>(+fl.max||0))return {k:'',msg:'المبلغ أكبر من حد الصرف من العهدة ('+money(fl.max)+') — اطلبه من الحسابات'};
  return {k:'',msg:'الباقي في العهدة ('+money(s.balance)+') مش كفاية — اطلب تعويض'};}
 
 function moveLine(x){var t=x.kind==='spend'?(x.item_label||'مصروف'):x.kind==='refill'?'تعويض':'تسليم العهدة',
@@ -46,6 +50,7 @@ function cardHtml(s){var fl=s.float||{},bal=+s.balance||0,spent=+s.spent||0,inc=
   '<div class="rdf-btns">'+(s.can_count&&!out?'<button type="button" class="btn ghost" data-rdf-count>سلّم العهدة</button>':'')+
   (out?'<span class="rdf-wait">مستني '+esc(out.receiver_name||'')+' يأكد الاستلام</span>':'')+
   (pr?'<span class="rdf-wait">تعويض '+money(pr.amount)+' مستني الاعتماد</span>':(spent>0&&s.can_request_refill?'<button type="button" class="btn ghost" data-rdf-refill>طلب تعويض '+money(spent)+'</button>':''))+'</div>'+
+  ((s.pending_spends||[]).length?'<p class="rdf-wait" data-rdf-pending>مستني اعتماد صرف: '+s.pending_spends.map(function(x){return esc(x.item||'')+' <b dir="ltr">'+money(x.amount)+'</b>';}).join(' · ')+' — ما اتصرفش من العهدة لسه.</p>':'')+
   ((s.moves||[]).length?'<ul class="rdf-list">'+s.moves.slice(0,5).map(moveLine).join('')+'</ul>':'')+'</section>';}
 
 function spendModal(c,s,done){var fl=s.float||{};
@@ -61,7 +66,7 @@ function spendModal(c,s,done){var fl=s.float||{};
    var path=nr?'':await upload(v.receipt),p={item:v.item,amount:amt,reason:v.reason,receipt_path:path};
    if(src.k==='shift')return call('clinic_finance_shift_expense',{p_action:'spend',p:Object.assign({shift_id:s.shift.shift_id,vendor:'',token:key},p)}).then(function(r){r=r||{};r._src='shift';return r;});
    return rpc('spend',p,key).then(function(r){r=r||{};r._src='float';return r;});},
-  function(r){toast('اتصرف '+money(r&&r.amount)+' جنيه من '+(r&&r._src==='float'?'العهدة':'تحصيل ورديتك'));if(done)done();});
+  function(r){if(r&&r.pending)toast('اتبعت للاعتماد — '+money(r.amount)+' جنيه مستني موافقة المدير المالي أو الإدارة');else toast('اتصرف '+money(r&&r.amount)+' جنيه من '+(r&&r._src==='float'?'العهدة':'تحصيل ورديتك'));if(done)done();});
  var f=(m&&m.querySelector&&m.querySelector('form'))||d.querySelector('.rx-modal form');if(!f)return m;
  var sync=function(){var k=(f.querySelector('input[name=item]:checked')||{}).value,it=(s.items||[]).filter(function(x){return x.key===k;})[0],nr=!!(it&&it.no_receipt),up=f.querySelector('[data-rdf-up]'),inp=up.querySelector('input');
    up.hidden=nr;up.style.display=nr?'none':'';inp.required=!nr;inp.disabled=nr;f.querySelector('[data-rdf-noreceipt]').hidden=!nr;
