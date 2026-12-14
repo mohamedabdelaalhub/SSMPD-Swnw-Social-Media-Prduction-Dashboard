@@ -1,8 +1,9 @@
 -- Live rollback test for 20261214160000_prepay_refund_quick.sql («التحصيل قبل الخدمة + استرداد المقدّم», owner GO 2026-12-14).
 -- Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK — no receipt, request, posting or audit row is kept.
--- Isolated fixtures created inside the transaction: a test archive patient + its reception file, a test reception drawer + shift on the
--- picked reception account's own «collection» register (a NEW finance shift when that account has none open; if the server refuses a second
--- open shift, its existing open shift is used — still rolled back), a test appointment / visit / order. No existing patient is touched.
+-- Isolated fixtures created inside the transaction: a test archive patient + its reception file; an ISOLATED receive-only collection
+-- register (a copy of the picked reception account's own register — same branch / columns — new id, no account code, no count history)
+-- with a NEW open finance shift and a test reception drawer + shift (fixture rows inserted with triggers off); a test appointment /
+-- visit / order. No existing patient, register or shift is touched. Drawer deltas are measured on the raw book cash (shift_cash).
 --   01 roles: live workspace, a plain reception account with its own collection register, a financial manager, a no-access account
 --   02 fixtures · 03 the reception account collects a 300 cash advance with no invoice (existing «تسجيل تحصيل») → patient credit 300
 --   04 'list' as reception · 05 no-access refused · 06 «رجّع المقدّم» 120 as reception → ONE approved 'refund' request (filer = reviewer),
@@ -346,21 +347,28 @@ begin
     insert into public.patients(full_name, phone, age, created_by) values ('مريض اختبار تراجع مقدم', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, rec) returning id into person;
     insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, created_by)
       select w, id, coalesce(patient_code, 'PRQ-' || left(gen_random_uuid()::text, 8)), full_name, phone, rec from public.patients where id = person returning id into pat;
-    begin
-      insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (freg, rec, gen_random_uuid(), 0) returning id into fsh;
-      new_shift := true;
-    exception when others then
-      select s.id into fsh from clinic_finance.shifts s where s.register_id = freg and s.cashier_id = rec and s.status = 'open' and s.ended_at is null order by s.opened_at desc limit 1;
-    end;
-    select rs.id into rsh from clinic_reception.shifts rs where rs.workspace_id = w and rs.finance_shift_id = fsh and rs.status = 'open' limit 1;
-    if rsh is null then
-      insert into clinic_reception.registers(workspace_id, name, direction) values (w, 'درج اختبار تراجع مقدم ' || left(gen_random_uuid()::text, 6), 'receive') returning id into rreg;
-      insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, status, finance_shift_id) values (w, rreg, rec, 'open', fsh) returning id into rsh;
+    -- an ISOLATED collection register (a copy of the account's own one: same branch / columns, new id, no account code, no count history)
+    -- and a NEW open shift on it; triggers off for these two fixture rows only (the cash checks of a real drawer stay in force: the
+    -- register is a receive-only collection drawer while a main treasury exists). No real register or shift is used.
+    execute 'set local session_replication_role = replica';
+    insert into clinic_finance.registers
+      select (jsonb_populate_record(null::clinic_finance.registers, to_jsonb(g) || jsonb_build_object('id', gen_random_uuid(),
+              'name', 'درج اختبار تراجع مقدم ' || left(gen_random_uuid()::text, 6), 'account_code', null, 'assigned_to', rec,
+              'treasury_kind', 'collection', 'operation_mode', 'receive'))).*
+        from clinic_finance.registers g where g.id = freg returning id into freg;
+    insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (freg, rec, gen_random_uuid(), 0) returning id into fsh;
+    if exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'shifts' and column_name = 'branch_id') then
+      execute 'update clinic_finance.shifts s set branch_id = (select to_jsonb(g)->>''branch_id'' from clinic_finance.registers g where g.id = $2)::uuid where s.id = $1 and s.branch_id is null'
+        using fsh, freg;
     end if;
-    insert into _r(step, ok, detail) values ('02 fixtures: test patient + drawer shift', pat is not null and fsh is not null and rsh is not null,
-      case when new_shift then 'NEW finance shift' else 'existing open shift of the account (rolled back)' end);
+    execute 'set local session_replication_role = origin';
+    new_shift := true;
+    insert into clinic_reception.registers(workspace_id, name, direction) values (w, 'درج اختبار تراجع مقدم ' || left(gen_random_uuid()::text, 6), 'receive') returning id into rreg;
+    insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, status, finance_shift_id) values (w, rreg, rec, 'open', fsh) returning id into rsh;
+    insert into _r(step, ok, detail) values ('02 fixtures: test patient + ISOLATED drawer (new register + new shift)', pat is not null and fsh is not null and rsh is not null
+      and clinic_finance.shift_cash(fsh) = 0, 'shift cash ' || clinic_finance.shift_cash(fsh) || ' · drawer limit ' || clinic_finance.cash_limit(fsh));
   exception when others then insert into _r(step, ok, detail) values ('02 fixtures', false, left(sqlerrm, 200)); return; end;
-  c0 := clinic_finance.cash_limit(fsh);
+  c0 := clinic_finance.shift_cash(fsh);   -- raw book cash of the drawer (cash_limit is clamped at 0 and capped by the last count)
 
   -- 03 the reception account collects a 300 cash advance (no invoice)
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
@@ -370,8 +378,8 @@ begin
   execute 'reset role';
   select id into pay from clinic_reception.payments where workspace_id = w and reference = ref;
   cr0 := clinic_reception.credit_free(w, pat);
-  insert into _r(step, ok, detail) values ('03 advance 300 cash → patient credit 300, drawer +300', cr0 = 300 and clinic_finance.cash_limit(fsh) = c0 + 300,
-    'credit ' || cr0 || ' · drawer Δ ' || (clinic_finance.cash_limit(fsh) - c0));
+  insert into _r(step, ok, detail) values ('03 advance 300 cash → patient credit 300, drawer +300', cr0 = 300 and clinic_finance.shift_cash(fsh) = c0 + 300,
+    'credit ' || cr0 || ' · drawer Δ ' || (clinic_finance.shift_cash(fsh) - c0) || ' · limit ' || clinic_finance.cash_limit(fsh));
 
   -- 04 list as reception
   execute 'set local role authenticated';
@@ -412,9 +420,9 @@ begin
       and (select string_agg(l.account || case when l.debit > 0 then '+' else '-' end, ',' order by l.debit desc) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id
              where j.source = 'refund' and j.source_id = rid) = '2150+,1111-'
       and exists (select 1 from clinic_reception.journal j join clinic_finance.entries fe on fe.id = j.finance_entry_id where j.source = 'refund' and j.source_id = rid and fe.source = 'reception_refund' and fe.shift_id = fsh)
-      and clinic_finance.cash_limit(fsh) = c0 + 180 and clinic_reception.credit_free(w, pat) = 180
+      and clinic_finance.shift_cash(fsh) = c0 + 180 and clinic_reception.credit_free(w, pat) = 180
       and exists (select 1 from clinic_reception.audit a where a.action = 'prepay_refund_quick' and a.entity_id = (x->>'id')::uuid),
-      'drawer Δ ' || (clinic_finance.cash_limit(fsh) - c0) || ' · credit ' || clinic_reception.credit_free(w, pat) || ' · ref ' || coalesce(x->>'reference', '-')
+      'drawer Δ ' || (clinic_finance.shift_cash(fsh) - c0) || ' · credit ' || clinic_reception.credit_free(w, pat) || ' · ref ' || coalesce(x->>'reference', '-')
       from clinic_reception.requests q where q.id = rid;
   end if;
 
@@ -469,15 +477,17 @@ begin
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, opened_by) values (w, ap, pat, rec) returning id into vis;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by)
       values (w, vis, svc, pr, 1000, '{"name":"خدمة اختبار تراجع"}'::jsonb, rec) returning id into ord;
+    -- expected from the same sources the RPC uses (the pending ordinary refund of step 10 holds 10 of the credit)
+    cr0 := clinic_reception.credit_free(w, pat); c0 := clinic_reception.order_patient_estimate(ord);
     perform set_config('request.jwt.claims', jsonb_build_object('sub', rec_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', rec_u::text, true);
     execute 'set local role authenticated';
     x := public.clinic_reception_prepay(w, 'execute_check', jsonb_build_object('order_ids', jsonb_build_array(ord)), null);
-    y := public.clinic_reception_prepay(w, 'unpaid_reason', jsonb_build_object('order_ids', jsonb_build_array(ord), 'reason', 'اختبار تراجع: هيدفع بعد الكشف', 'uncovered', 820), null);
+    y := public.clinic_reception_prepay(w, 'unpaid_reason', jsonb_build_object('order_ids', jsonb_build_array(ord), 'reason', 'اختبار تراجع: هيدفع بعد الكشف', 'uncovered', c0 - cr0), null);
     execute 'reset role';
-    insert into _r(step, ok, detail) values ('12 execute_check: self-pay 1000 vs credit 180 → reason needed; unpaid_reason → audit',
-      (x->>'needs_reason')::boolean and (x->>'uncovered')::numeric = 820
+    insert into _r(step, ok, detail) values ('12 execute_check: self-pay order vs free credit → reason needed, uncovered = share − free credit; unpaid_reason → audit',
+      (x->>'needs_reason')::boolean and (x->>'uncovered')::numeric = c0 - cr0 and (x->>'due')::numeric = c0 and (x->>'credit_free')::numeric = cr0
       and exists (select 1 from clinic_reception.audit a where a.action = 'unpaid_execute_reason' and a.entity_id = ord),
-      'uncovered ' || coalesce(x->>'uncovered', '-'));
+      'share ' || c0 || ' · free credit ' || cr0 || ' · uncovered ' || coalesce(x->>'uncovered', '-'));
   exception when others then execute 'reset role'; insert into _r(step, ok, detail) values ('12 execute_check / unpaid_reason', false, left(sqlerrm, 200)); end;
 
   -- 13 aging as the financial manager
