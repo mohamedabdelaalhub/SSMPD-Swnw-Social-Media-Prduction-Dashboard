@@ -363,6 +363,7 @@ declare c jsonb := (select jsonb_object_agg(k, v) from bd_ctx);
   ws uuid := (c->>'ws')::uuid; pr uuid := (c->>'pr')::uuid; dk text := c->>'dk'; br uuid := (c->>'br')::uuid;
   today date := clinic_reception.business_day(now()); closed date; exp date; got date; settled date; err text; r jsonb; ok boolean;
   j0 uuid; j2 uuid; jf uuid; jo uuid; jl uuid; fee uuid; fee2 uuid; e1 uuid; e2 uuid; dims jsonb; nn int; nr int; ids uuid[] := '{}';
+  need numeric; jb uuid;
 begin
   -- 01 / 02 / 03 back-fill + saved texts
   insert into bd_res(chk, ok, detail) select '01 journal.business_date NOT NULL = business_day(created_at) on every row',
@@ -414,10 +415,19 @@ begin
   exception when others then err := left(sqlerrm, 160); end;
   insert into bd_res(chk, ok, detail) values ('10 refuse mode → a locked day is refused', err like '%مقفول في الحسابات%', coalesce(err, 'accepted?!'));
   -- 11 a throwaway approved period payout settles the doctor through today − 3
-  perform set_config('session_replication_role', 'replica', true);
-  insert into clinic_finance.doctor_payouts(doctor_key, gross, withheld, method, reference, period_from, period_to, payload, created_by, token, status, branch_id)
-  values (dk, 1, 0, 'bank', 'BD-LIVE-TEST', today - 9, today - 3, '{}'::jsonb, fm, gen_random_uuid(), 'approved', br);
-  perform set_config('session_replication_role', 'origin', true);
+  --    (no replication-role bypass: the live role is not a superuser. The payout goes through every real trigger; when the doctor's
+  --     free balance in this branch is under 1 EGP, a throwaway journal credit (Dr 5111 / Cr 2120, rolled back) covers exactly the gap.)
+  need := 1 - (clinic_finance.doctor_balance(dk, array[br])
+               - coalesce((select sum(q.gross) from clinic_finance.doctor_payouts q where q.doctor_key = dk and q.status = 'pending' and q.branch_id = br), 0));
+  if need > 0 then
+    perform set_config('clinic_finance.posting_day', '', true);
+    insert into clinic_reception.journal(workspace_id, source, source_id, description, dimensions, actor_id)
+      values (ws, 'service', gen_random_uuid(), 'تجربة يوم الشغل 11 — رصيد مؤقت', jsonb_build_object('provider_id', pr), fm) returning id into jb;
+    insert into clinic_reception.journal_lines(entry_id, account, debit, credit) values (jb, '5111', need, 0), (jb, '2120', 0, need);
+    perform set_config('clinic_finance.posting_day', (today - 4)::text, true);
+  end if;
+  insert into clinic_finance.doctor_payouts(doctor_key, gross, withheld, method, reference, period_from, period_to, payload, created_by, token, status)
+  values (dk, 1, 0, 'bank', 'BD-LIVE-TEST', today - 9, today - 3, jsonb_build_object('branch_id', br), fm, gen_random_uuid(), 'approved');
   settled := clinic_finance.doctor_settled_through(dk, br);
   insert into bd_res(chk, ok, detail) values ('11 doctor_settled_through ≥ today−3', settled >= today - 3, coalesce(settled::text, 'null'));
   -- 12 a doctor fee for today − 4 (refuse + locked + settled) → never refused, today + flag + note
