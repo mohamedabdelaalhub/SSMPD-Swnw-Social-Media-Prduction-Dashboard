@@ -54,7 +54,8 @@
       case 'rx_request': return (it.visit_void ? 'الزيارة اتسجلت غلط' : (RX_KIND[it.kind] || it.kind)) + (it.ops_pending ? ' — مستني اعتماد التشغيل' : '');
       case 'rx_discount': return 'خصم ' + money(it.percent) + '%';
       case 'rx_cross_payment': return 'دفعة لأكتر من مريض';
-      case 'fin_request': return FIN_KIND[it.kind] || it.kind;
+      /* «اعتماد صرف» (owner 2026-12-14, mig 20261214230000): a shift expense above the threshold waits here before any money moves */
+      case 'fin_request': return it.spend_approval ? 'اعتماد صرف — مصروف وردية' + (it.item ? ': ' + it.item : '') : (FIN_KIND[it.kind] || it.kind);
       case 'doctor_payout': return 'مستحقات دكتور';
       case 'desk_payout': return 'صرف من الديسك';
       case 'business': return BIZ_KIND[it.kind] || it.kind;
@@ -84,6 +85,7 @@
     if (it.supplier) parts.push(it.supplier);
     else if (it.source === 'drawer' && it.subject) parts.push(it.subject);
     if (it.service) parts.push(it.service);
+    if (it.spend_approval && it.register) parts.push(it.register + (it.cashier ? ' — ' + it.cashier : ''));
     return parts.join(' · ') || title(it);
   }
   var EFFECT = {
@@ -125,8 +127,9 @@
   /* «تعديل الزيارة» (owner 2026-12-12, mig 20261212300000) */
   EFFECT.visit_edit = 'دكتور الخدمة بيتغيّر زي «قبل / بعد» تحت: أتعابها بتتشال من الدكتور الأول وتتحسب للدكتور الجديد من عقده بقيد تصحيح، ولو الأتعاب اتصرفت للأول بتتسجل عليه. الخدمة وسعرها والفاتورة وتحصيل المريض زي ما هم. الرفض ما بيغيّرش حاجة.';
   EFFECT.drawer = 'الكاشير يقدر يصرف المبلغ من درجه بعد الموافقة الأخيرة بس. السلفة والحافز محتاجين موافقتين: المدير العام أو السوبر أدمن، وبعدها المدير المالي.';
+  EFFECT.spend_approval = 'مصروف وردية أكبر من حد اعتماد الصرف. «اعتماد» = المبلغ يتخصم من درج الكاشير بنفس قيد «مصروفات الوردية» وبعدها الكاشير يصرفه (لو كاش الوردية مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف والكاشير بيشوف السبب. اللي طلب الصرف ما يعتمدهوش.';
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.source === 'fin_request' && it.spend_approval) return EFFECT.spend_approval + (it.threshold ? ' (الحد ' + money(it.threshold) + ' ج.م)' : ''); if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -195,7 +198,7 @@
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
     /* owner 2026-12-11 «لما ادوس تفاصيل يظهر لي تفاصيل الحالات اللي هيتعمل لها صرف»: a desk payout also lists its cases + the doctor's % (today-review-details.js) */
-    var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.source === 'instapay_deposit' && it.proof_path ? ' <button type="button" class="btn tri-sm" data-tri-proof="' + esc(it.proof_path) + '">شوف صورة التحويل</button>' + (it.reason ? '<br>السبب: ' + esc(it.reason) : '') : '') + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' + cases(it) : '';
+    var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.source === 'instapay_deposit' && it.proof_path ? ' <button type="button" class="btn tri-sm" data-tri-proof="' + esc(it.proof_path) + '">شوف صورة التحويل</button>' + (it.reason ? '<br>السبب: ' + esc(it.reason) : '') : '') + (it.spend_approval && it.receipt && it.receipt !== 'no-receipt' ? ' <button type="button" class="btn tri-sm" data-tri-receipt="' + esc(it.receipt) + '">شوف الإيصال</button>' : '') + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' + cases(it) : '';
     return '<div class="tri-item" data-tri-item="' + esc(k) + '"><div class="tri-it">' + head + '</div>' + (sub ? '<div class="tri-sub">' + sub + '</div>' : '') + why + details + '<div class="tri-acts">' + acts + '</div></div>';
   }
   /* Owner 2026-11-30 («الورديات يا عم، طويلة»): each waiting shift is ONE short line «وردية مازن · قفلت 29 نوفمبر 16:34 · 1,000 ✓» with a
@@ -388,6 +391,7 @@
   /* ---------- actions ---------- */
   function wire(h) {
     h.querySelectorAll('[data-tri-details]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tri-details'); state.open[k] = !state.open[k]; h.__tri = null; paint(); }; });
+    h.querySelectorAll('[data-tri-receipt]').forEach(function (b) { b.onclick = function () { var c = client(); if (!c || !c.storage) return; Promise.resolve(c.storage.from('shift-expense-receipts').createSignedUrl(b.getAttribute('data-tri-receipt'), 300)).then(function (r) { if (r && r.error) throw r.error; w.open(r.data.signedUrl, '_blank', 'noopener'); }).catch(function (e) { toast((e && e.message) || 'تعذر فتح الإيصال', true); }); }; });
     h.querySelectorAll('[data-tri-proof]').forEach(function (b) { b.onclick = function () { if (window.SSMPDPaymentProof && window.SSMPDPaymentProof.open) window.SSMPDPaymentProof.open(b.getAttribute('data-tri-proof')); }; });
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
