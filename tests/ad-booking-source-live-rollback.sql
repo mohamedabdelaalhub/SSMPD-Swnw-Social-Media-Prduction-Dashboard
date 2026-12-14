@@ -1,4 +1,4 @@
--- Live dry-run of 20261213950000_ad_booking_source.sql (booking source «إعلان» + ad code + «اعمل ليد من الحجز»).
+-- Live dry-run of 20261214310000_ad_booking_source.sql (booking source «إعلان» + ad code + «اعمل ليد من الحجز»).
 -- ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. Output: ONE table, ids/codes only (no names, no phones printed).
 -- Every call runs AS A PLAIN reception account, with the real 'book' command, on the live workspace, with a test mobile.
 --   X1 source 'ad' without a code → refused «اكتب كود الإعلان» (hint ad_code_required), no appointment
@@ -28,7 +28,7 @@ set local lock_timeout = '5s';
 --   4) public.ads_code_bookings(p_from, p_to) — READ-ONLY, per campaign: bookings typed with an ad code (matched / unknown, with a lead / without).
 --      Same access as the ads screens (page_manager, approver, general_manager, super_admin); money is not in it. It is shown NEXT TO the
 --      existing lead-based booking count, which is not changed.
--- Nothing removed. Rollback: supabase/rollbacks/20261213950000_ad_booking_source.rollback.sql
+-- Nothing removed. Rollback: supabase/rollbacks/20261214310000_ad_booking_source.rollback.sql
 -- Live dry-run (rolled back): tests/ad-booking-source-live-rollback.sql
 
 do $$ begin

@@ -7,7 +7,7 @@
    * The booking card shows the tag «الخدمة تتحدد عند الحضور».
    Hooks: SSMPDServiceLater.enhance(form,{data,appointment}), .take(payload), .arrival(root,appointment,{data}), .tag(a). */
 (function(w){'use strict';
-var LABEL='الخدمة تتحدد عند الحضور',FAKE='__later__:';
+var LABEL='الخدمة تتحدد عند الحضور',FAKE='__later__:',PROMOTE=/(تجميل|ليزر|جلد|نفس|cosmetic|laser|derma|psych)/i;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(n){return window.SSMPDMoney.format(n);}
 function purge(data){var l=data&&data.services;if(!l)return;for(var i=l.length-1;i>=0;i--)if(l[i]&&l[i]._sl)l.splice(i,1);}
@@ -25,7 +25,16 @@ function enhance(form,ctx){var data=ctx&&ctx.data,appt=ctx&&ctx.appointment;
  var box=document.createElement('div');box.className='rx-sl';box.setAttribute('data-sl','');box.setAttribute('data-wide','');
  box.innerHTML='<label class="rx-sl-sw"><input type="checkbox" name="service_later" value="true" data-sl-on><span><b>'+LABEL+'</b><small>المريض لسه ماقررش. هنحجز وقت الدكتور بس، والخدمة والسعر يتحددوا في الاستقبال لما ييجي.</small></span></label><p class="rx-sl-note" data-sl-note hidden></p>';
  field.before(box);
+ /* meeting 2026-12-13 «الفريق مش لاقي تحديد الخدمة عند الحضور»: for cosmetic / laser / derma / psychotherapy departments the same switch is
+    offered as a first-class two-way choice right under the department (the checkbox stays, both drive the same field). */
+ var pick=document.createElement('div');pick.className='rx-sl-pick';pick.setAttribute('data-sl-pick','');pick.setAttribute('data-wide','');pick.hidden=true;
+ pick.innerHTML='<p class="rx-sl-pick-q">المريض قرر الخدمة؟</p><div class="rx-sl-pick-row" role="radiogroup" aria-label="الخدمة"><button type="button" role="radio" data-sl-pick-now aria-checked="true">أيوه — هختار الخدمة دلوقتي</button><button type="button" role="radio" data-sl-pick-later aria-checked="false"><b>'+LABEL+'</b><small>نحجز وقت الدكتور بس</small></button></div>';
+ box.before(pick);
  var cb=box.querySelector('[data-sl-on]'),note=box.querySelector('[data-sl-note]'),cur=null,busy=false;
+ function syncPick(){var d=dept(),show=PROMOTE.test(d||'');pick.hidden=!show;box.classList.toggle('rx-sl-promoted',show);
+  pick.querySelector('[data-sl-pick-now]').setAttribute('aria-checked',cb.checked?'false':'true');pick.querySelector('[data-sl-pick-later]').setAttribute('aria-checked',cb.checked?'true':'false');}
+ pick.querySelector('[data-sl-pick-now]').onclick=function(){if(cb.checked){cb.checked=false;cb.dispatchEvent(new Event('change',{bubbles:true}));}syncPick();};
+ pick.querySelector('[data-sl-pick-later]').onclick=function(){if(!cb.checked){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));}syncPick();};
  function others(on){
   var d=form.querySelector('[data-rbd-on]');if(on&&d&&d.checked){d.checked=false;d.dispatchEvent(new Event('change',{bubbles:true}));}
   var x=form.querySelector('[name=external_service]');if(on&&x&&x.checked){x.checked=false;x.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -42,9 +51,11 @@ function enhance(form,ctx){var data=ctx&&ctx.data,appt=ctx&&ctx.appointment;
   note.textContent='— هتتحدد عند الحضور — قسم '+d+' · الوقت المحجوز مبدئياً '+cur.minutes+' دقيقة (تقدر تغيّره من «مدة الجلسة»)';
   sel.dispatchEvent(new Event('change',{bubbles:true}));
  }finally{busy=false;}}
- cb.addEventListener('change',apply);
- if(deptSel)deptSel.addEventListener('change',function(){if(cb.checked)apply();});
+ cb.addEventListener('change',apply);cb.addEventListener('change',syncPick);
+ if(deptSel)deptSel.addEventListener('change',function(){if(cb.checked)apply();syncPick();});
+ if(form.elements.provider_id)form.elements.provider_id.addEventListener('change',syncPick);
  if(appt&&appt.service_later){cb.checked=true;apply();}
+ syncPick();
  var t=setInterval(function(){if(!form.isConnected){clearInterval(t);purge(data);}},1000);}
 
 function take(payload){if(!payload)return payload;

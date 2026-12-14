@@ -54,7 +54,7 @@ function css(){if(document.getElementById('nd-style'))return;var s=document.crea
 document.head.appendChild(s);}
 function header(){var mine=data.my_section,rows=secRows(sel),n=function(g){return rows.filter(function(a){return group(a)===g;}).length;},miss=rows.filter(function(a){return group(a)==='now'&&a.triage!=='recorded';}).length;return '<div class="nd-card"><div class="nd-hd"><div><div class="nd-sub">النهارده — '+esc(data.date||'')+'</div><h3>تشغيل اليوم — التمريض</h3><div class="nd-sub">'+esc(count(sel))+' مريض في قسم '+esc(secLabel(sel))+' · بتشوف مرضى قسمك لليوم بس. كل ملف بتفتحه بيتسجل</div></div>'+(mine?'<span class="nd-chip b">قسمي: '+esc(secLabel(mine))+'</span>':'')+'</div>'+(rows.length?'<div class="nd-stats" data-nd-stats><span class="nd-stat a"><b>'+n('now')+'</b> مستنيين</span><span class="nd-stat t"><b>'+n('in')+'</b> جوه الكشف</span><span class="nd-stat"><b>'+n('later')+'</b> جايين</span><span class="nd-stat r"><b>'+miss+'</b> فحص ناقص</span></div>':'')+tools()+'</div>'+(window.SSMPDNursingHome?window.SSMPDNursingHome.html({performer:!!window.SSMPDPerformerSupplies,kit:kitManager(),triage:true}):'');}
 function kitManager(){var R=window.SSMPDRoles,A=window.SSMPDAuth;return !!(R&&A&&A.currentAdmin&&R.hasAnyRole&&R.hasAnyRole(A.currentAdmin,['head_nursing','super_admin','general_manager']));}
-function tools(){if(!window.SSMPDPerformerSupplies)return '';return '<div class="nd-tools"><button type="button" class="nd-btn p" data-nd="performer">تنفيذ وتسجيل المستلزمات</button>'+(kitManager()?'<button type="button" class="nd-btn" data-nd="kit">طقم الفيتلة</button>':'')+'</div>';}
+function tools(){if(!window.SSMPDPerformerSupplies)return '';return '<div class="nd-tools"><button type="button" class="nd-btn p" data-nd="performer">تنفيذ وتسجيل المستلزمات</button>'+(kitManager()?'<button type="button" class="nd-btn" data-nd="kit">طقم الفيتلة</button>':'')+(window.SSMPDOpenPack?'<button type="button" class="nd-btn" data-nd="openpack">العبوة المفتوحة</button>':'')+'</div>';}
 /* owner «طبقه» 2026-11-22: group by now / inside / later / done, one main button per card chosen by state */
 function secRows(k){return ((data&&data.appointments)||[]).filter(function(a){return a.section===k;});}
 function group(a){var qs=a.queue_status,s=a.status;if(s==='completed'||qs==='done')return 'done';if(qs==='in_service')return 'in';if(qs==='called'||qs==='waiting'||s==='arrived')return 'now';return 'later';}
@@ -113,6 +113,8 @@ function staffHtml(){
  return '<section class="nd-card" data-nd-staff><div class="nd-hd"><h4>التمريض النهارده</h4><span class="nd-chip b">من البصمة · اتحدث '+tm(staff.now)+'</span></div>'+warn+routeNotes()+'<div class="nd-sl">'+rows+'</div>'+
  '<p class="nd-sub" style="margin:10px 0 0;line-height:1.7">الحضور من جهاز البصمة وجدول الورديات، والقسم من الوظيفة في الموارد البشرية. أول ما ممرض القسم يبصم، الحالات اللي محدش بدأ فيها بترجعله لوحدها.</p>'+ex+'</section>';}
 function paint(){var r=root();if(!r)return;if(view==='triage'&&form){r.innerHTML='<div class="nd">'+triageHtml()+'</div>';return;}
+ if(view==='openpack'){/* «العبوة المفتوحة» (mig 20261214120000, inventory-open-pack.js) */if(r.querySelector('[data-nd-sub="openpack"]'))return;r.innerHTML='<div class="nd"><div data-nd-sub="openpack"></div></div>';var eo=r.querySelector('[data-nd-sub]');
+  if(window.SSMPDOpenPack)window.SSMPDOpenPack.mount(eo,{workspace:ws(),back:function(){view=null;paint();refresh(true);}});else eo.innerHTML='<p class="nd-card nd-empty">تعذر فتح الشاشة</p>';return;}
  if(view==='performer'||view==='kit'){if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var P=window.SSMPDPerformerSupplies;r.innerHTML='<div class="nd"><div data-nd-sub="'+view+'"></div></div>';var el=r.querySelector('[data-nd-sub]'),back=function(){view=null;paint();refresh(true);};
   if(P)P[view==='kit'?'mountKit':'mount'](el,{workspace:ws(),back:back});else el.innerHTML='<p class="nd-card nd-empty">تعذر فتح الشاشة</p>';return;}
  r.innerHTML='<div class="nd">'+(data?listHtml():'<p class="nd-card nd-empty">جاري التحميل…</p>')+'</div>';}
@@ -207,7 +209,7 @@ function onClick(e){var mm=e.target.closest('details.nd-menu');document.querySel
  else if(k==='other'){syncText();form.otherOn=!form.otherOn;paint();}
  else if(k==='yn'){syncText();form.t[b.dataset.name]=b.dataset.v==='1';paint();}
  else if(k==='vs'){syncText();form.vs=form.vs||{};form.vs[b.dataset.k]=b.dataset.v;if(b.dataset.v!=='measured')VIT.filter(function(x){return x[0]===b.dataset.k;})[0][2].forEach(function(n){form.t[n]='';});paint();}
- else if(k==='performer'||k==='kit'){view=k;form=null;paint();}
+ else if(k==='performer'||k==='kit'||k==='openpack'){view=k;form=null;paint();}
  else if(k==='nh'&&window.SSMPDNursingHome)window.SSMPDNursingHome.act(b.dataset.act,root());}
 function mount(){var r=root();if(!r||trial())return;css();if(!r.__ndWired){r.__ndWired=true;r.addEventListener('click',onClick);r.addEventListener('change',function(e){var t=e.target;if(t&&t.matches&&t.matches('select[data-nd-ov]'))saveOverride(t);if(t&&t.matches&&t.matches('select[data-nd-kitloc]')&&form)form.kitLoc=t.value;});}
  if(!r.firstChild||!r.querySelector('.nd'))paint();

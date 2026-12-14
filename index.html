@@ -49,7 +49,7 @@
 <link rel="stylesheet" href="assets/css/booking-cash-view.css?v=h-7dec478709e8">
 <link rel="stylesheet" href="assets/css/accounting-shell.css?v=h-73f5dd793710">
 <link rel="stylesheet" href="assets/css/back-nav.css?v=h-94c593effd21">
-<link rel="stylesheet" href="assets/css/reception-workspace.css?v=h-cf3f129498d1">
+<link rel="stylesheet" href="assets/css/reception-workspace.css?v=h-83f4830bef92">
 <link rel="stylesheet" href="assets/css/reception-assistant.css?v=h-27bfed5a6b26">
 <link rel="stylesheet" href="assets/css/source-fix.css?v=h-965b0a91ce7c">
 <link rel="stylesheet" href="assets/css/nurse-performer.css?v=h-3ab2164d3f81">
@@ -57,7 +57,7 @@
 <link rel="stylesheet" href="assets/css/reception-auto-book.css?v=h-9ad7860531f9">
 <link rel="stylesheet" href="assets/css/multi-service-pick.css?v=h-5d229f48539f">
 <link rel="stylesheet" href="assets/css/booking-actions.css?v=h-f1bdd4c00a75">
-<link rel="stylesheet" href="assets/css/reception-shift-expenses.css?v=h-7cd656b1cbd4">
+<link rel="stylesheet" href="assets/css/reception-shift-expenses.css?v=h-ffeab4b93a34">
 <link rel="stylesheet" href="assets/css/pharmacy-buy.css?v=h-3e7c9226c4b3">
 <link rel="stylesheet" href="assets/css/partner-accounts.css?v=h-cf3d5d9f27b1">
 <link rel="stylesheet" href="assets/css/instapay-deposits.css?v=h-a752092c37e1">
@@ -86,6 +86,7 @@
 <link rel="stylesheet" href="assets/css/reception-booking-plus.css?v=h-dc4e4d57029d">
 <link rel="stylesheet" href="assets/css/reception-booking-discount.css?v=h-33b91c0c6a46">
 <link rel="stylesheet" href="assets/css/fix-visit.css?v=h-b4c6589393dc">
+<link rel="stylesheet" href="assets/css/reception-card-ops.css?v=h-14de19f54bac">
 <link rel="stylesheet" href="assets/css/accounting-corrections.css?v=h-b25da948f392">
 <link rel="stylesheet" href="assets/css/reception-refund-settlement.css?v=h-8d1df980ea4e">
 <link rel="stylesheet" href="assets/css/patient-actions.css?v=h-71ca416a99e0">
@@ -94,7 +95,8 @@
 <link rel="stylesheet" href="assets/css/reception-legacy-package.css?v=h-f3267054528b">
 <link rel="stylesheet" href="assets/css/reception-payer-kind.css?v=h-d7b24345e667">
 <link rel="stylesheet" href="assets/css/reception-referrer.css?v=h-76140f6832ab">
-<link rel="stylesheet" href="assets/css/reception-service-later.css?v=h-b61b764e3717">
+<link rel="stylesheet" href="assets/css/reception-service-later.css?v=h-bc9320b44812">
+<link rel="stylesheet" href="assets/css/reception-prev-services.css?v=h-f234b4adff77">
 <link rel="stylesheet" href="assets/css/reception-manual-time.css?v=h-8c3e7cee63a4">
 <link rel="stylesheet" href="assets/css/reception-look.css?v=h-8b4eee98dc4b">
 <link rel="stylesheet" href="assets/css/staff-assistant.css?v=h-c726389ffed0">
@@ -173,7 +175,7 @@
 <script src="assets/js/money-format.js?v=h-0a2aafa898c4"></script>
 <script src="assets/js/i18n-dictionary.js?v=h-2a5b08be3cc4"></script>
 <script src="assets/js/i18n.js?v=h-2e83abc5b848"></script>
-<script src="config.js?v=h-579d20166632"></script>
+<script src="config.js?v=h-c00a832f3916"></script>
 <script src="assets/js/toast.js?v=h-ffff8f47ea0a"></script>
 <script src="assets/js/ui-motion.js?v=h-67848d374f8e"></script>
 <script src="assets/js/publication-text.js?v=h-fba1266b6710"></script>
@@ -276,6 +278,7 @@
 <script src="assets/js/reception/auto-booking-requests.js?v=h-44a34c2b7825"></script>
 <script src="assets/js/reception/render-bookings.js?v=h-cb34694d97eb"></script>
 <script src="assets/js/inventory/inventory-supplies.js?v=h-e7a37ff016a0"></script>
+<script src="assets/js/inventory/inventory-open-pack.js?v=h-16ed83bceb35"></script>
 <script src="assets/js/claude-controls.js?v=h-2777189c6c76"></script>
 <script src="assets/js/contracts/legal-docs.js?v=h-0fe2e88885de"></script>
 <script src="assets/js/management/admin-workspace.js?v=h-d67b85c3e597"></script>
@@ -289,7 +292,7 @@
 <script src="assets/js/content/render-metaads.js?v=h-a6647fae2192"></script>
 <script src="assets/js/swnw-print.js?v=h-b2fa4626894b"></script>
 <script src="assets/js/finance/finance-controls.js?v=h-528f9195887f"></script>
-<script src="assets/js/finance/finance-doctors.js?v=h-25de4687add4"></script>
+<script src="assets/js/finance/finance-doctors.js?v=h-7d77490896c3"></script>
 <script src="assets/js/finance/finance-channels.js?v=h-1afb22ac6449"></script>
 <script src="assets/js/finance/finance-doctor-payout.js?v=h-f8402bcfdd56"></script>
 <script src="assets/js/finance/finance-doctor-accounts.js?v=h-c59e50cee15f"></script>
@@ -325,16 +328,17 @@
 <script src="assets/js/finance/account-breakdown.js?v=h-0f9d825d1e58"></script>
 <script src="assets/js/finance/count-check.js?v=h-e768b690a381"></script>
 <script src="assets/js/finance/finance-interbranch-moves.js?v=h-5f7bdde21d33"></script>
+<script src="assets/js/finance/finance-business-date.js?v=h-295efdada4f9"></script>
 <script src="assets/js/upload-box.js?v=h-6ad4509860db"></script>
-<script src="assets/js/reception/reception-shift-expenses.js?v=h-a33149722ab9"></script>
-<script src="assets/js/inventory/pharmacy-buy.js?v=h-9a0a8504fccc"></script>
+<script src="assets/js/reception/reception-shift-expenses.js?v=h-e859ade38fec"></script>
+<script src="assets/js/inventory/pharmacy-buy.js?v=h-9c5082883be2"></script>
 <script src="assets/js/reception/reception-supplies-mode.js?v=h-572544cba5d3"></script>
 <script src="assets/js/reception/reception-assistant.js?v=h-32c3bdfe8970"></script>
 <script src="assets/js/finance/partner-accounts.js?v=h-6b53e6e250c2"></script>
 <script src="assets/js/finance/finance-instapay-deposits.js?v=h-4b304a73f702"></script>
 <script src="assets/js/finance/accounts-cards.js?v=h-7a6993425b22"></script>
 <script src="assets/js/finance/drawer-requests.js?v=h-901f78bb7308"></script>
-<script src="assets/js/reception/reception-drawer-float.js?v=h-bb0917553416"></script>
+<script src="assets/js/reception/reception-drawer-float.js?v=h-342d8ce2e160"></script>
 <script src="assets/js/hr/employee-debt.js?v=h-6b6bdfdbe862"></script>
 <script src="assets/js/finance/month-end-accounts.js?v=h-a8df1e2c48c8"></script>
 <script src="assets/js/finance/finance-expenses-claims.js?v=h-8cbec06ff044"></script>
@@ -376,7 +380,7 @@
 <script src="assets/js/finance/tax-status.js?v=h-65679158133b"></script>
 <script src="assets/js/finance/main-treasury-count.js?v=h-94869e8bae56"></script>
 <script src="assets/js/today/today-review-details.js?v=h-aedd4600ccf4"></script>
-<script src="assets/js/today/today-review-inbox.js?v=h-6c6d192beb6c"></script>
+<script src="assets/js/today/today-review-inbox.js?v=h-e0c090888abf"></script>
 <script src="assets/js/approvals-banner.js?v=h-8988a634d7d1"></script>
 <script src="assets/js/finance/accounting-shell.js?v=h-61b5e1fa0c4e"></script>
 <script src="assets/js/finance/accounting-overview.js?v=h-0992c95d6f30"></script>
@@ -408,12 +412,12 @@
 <script src="assets/js/reception/reception-bridge.js?v=h-a7b2a3c1b200"></script>
 <script src="assets/js/reception/service-orders-rules.js?v=h-7a54e427bbe4"></script>
 <script src="assets/js/reception/service-invoice-print.js?v=h-ca93634b6f6d"></script>
-<script src="assets/js/reception/patient-invoice-print.js?v=h-16e5010c4a03"></script>
+<script src="assets/js/reception/patient-invoice-print.js?v=h-74b9c0bb034d"></script>
 <script src="assets/js/reception/reception-service-orders.js?v=h-7c3d35660211"></script>
 <script src="assets/js/reception/reception-controls.js?v=h-886cd3defbb8"></script>
 <script src="assets/js/reception/reception-outbox-more.js?v=h-6527b00a4c7f"></script>
 <script src="assets/js/patients/nurse-performer.js?v=h-8f8e6063b89d"></script>
-<script src="assets/js/reception/reception-look.js?v=h-fdc13f43c014"></script>
+<script src="assets/js/reception/reception-look.js?v=h-93612e58ec75"></script>
 <script src="assets/js/reception/reception-shifts-view.js?v=h-c73ffad4bc4a"></script>
 <script src="assets/js/content/website-requests.js?v=h-2659418ffe9a"></script>
 <script src="assets/js/reception/reception-vezeeta-sms.js?v=h-e9671b604c71"></script>
@@ -421,7 +425,7 @@
 <script src="assets/js/reception/multi-service-pick.js?v=h-8309e7d2bcf1"></script>
 <script src="assets/js/reception/reception-visit-doctors.js?v=h-aa0f040d91c6"></script>
 <script src="assets/js/today/today-visit-edit.js?v=h-3c36de74b05b"></script>
-<script src="assets/js/reception/reception-services.js?v=h-0eb71f073913"></script>
+<script src="assets/js/reception/reception-services.js?v=h-43b2a73307c9"></script>
 <script src="assets/js/reception/masa-archive.js?v=h-c966f0b70945"></script>
 <script src="assets/js/reception/reception-patient-search.js?v=h-f3b7e2f1ccce"></script>
 <script src="assets/js/reception/reception-fallback.js?v=h-3a173f19395b"></script>
@@ -434,20 +438,26 @@
 <script src="assets/js/reception/reception-overbook.js?v=h-87df67d2d2cb"></script>
 <script src="assets/js/reception/reception-booking-plus.js?v=h-d83737fb0853"></script>
 <script src="assets/js/reception/reception-package-hint.js?v=h-fb2c00285c7e"></script>
-<script src="assets/js/reception/reception-card-top.js?v=h-760aed093b12"></script>
+<script src="assets/js/reception/reception-card-top.js?v=h-91e3f8096ac1"></script>
 <script src="assets/js/reception/reception-booking-discount.js?v=h-18a64e9651af"></script>
 <script src="assets/js/reception/reception-vezeeta-paste.js?v=h-587bf0f417b2"></script>
 <script src="assets/js/reception/reception-error-report.js?v=h-2b786bf7bfc7"></script>
 <script src="assets/js/reception/fix-visit.js?v=h-5eb30ffaacb9"></script>
+<script src="assets/js/reception/reception-card-ops.js?v=h-4812434e9aae"></script>
 <script src="assets/js/today/today-booking-details.js?v=h-984f21a834f9"></script>
 <script src="assets/js/finance/fix-visit-money.js?v=h-ec15828663d4"></script>
 <script src="assets/js/patients/patient-actions.js?v=h-04238a9ede72"></script>
 <script src="assets/js/patients/patient-actions-nursing.js?v=h-a6ea30a20e46"></script>
-<script src="assets/js/reception/reception-follow-up.js?v=h-a85e8dcbd1aa"></script>
+<script src="assets/js/reception/reception-follow-up.js?v=h-c45d677c8891"></script>
+<script src="assets/js/reception/reception-custom-package.js?v=h-852901600591"></script>
+<script src="assets/js/reception/reception-line-relief.js?v=h-8d0bc43ab380"></script>
+<script src="assets/js/reception/reception-ops-approval.js?v=h-caec40057a09"></script>
+<script src="assets/js/reception/reception-service-swap.js?v=h-aee6d6dc373d"></script>
 <script src="assets/js/reception/reception-payer-kind.js?v=h-04d973141ffd"></script>
 <script src="assets/js/reception/reception-approval-cases.js?v=h-18156f6546be"></script>
 <script src="assets/js/reception/reception-referrer.js?v=h-ea33aaf5e505"></script>
-<script src="assets/js/reception/reception-service-later.js?v=h-a67a7f8a84ee"></script>
+<script src="assets/js/reception/reception-service-later.js?v=h-cc52aa3ff0e1"></script>
+<script src="assets/js/reception/reception-prev-services.js?v=h-29ae8155a311"></script>
 <script src="assets/js/reception/reception-manual-time.js?v=h-d2cb515afc8b"></script>
 <script src="assets/js/reception/reception-day-capacity.js?v=h-6d06d90b03c1"></script>
 <script src="assets/js/reception/reception-same-patient.js?v=h-61ab21e936e0"></script>
@@ -460,9 +470,9 @@
 <script src="assets/js/reception/reception-collect-review.js?v=h-252b545819d9"></script>
 <script src="assets/js/reception/reception-execute-all.js?v=h-2298dab81be0"></script>
 <script src="assets/js/reception/reception-no-meter.js?v=h-91a58aba7db5"></script>
-<script src="assets/js/reception/reception-booking-wizard.js?v=h-22aeb60d350d"></script>
+<script src="assets/js/reception/reception-booking-wizard.js?v=h-44896320b569"></script>
 <script src="assets/js/patients/doctor-grades.js?v=h-cbadd9d36fa2"></script>
-<script src="assets/js/reception/reception-workspace.js?v=h-9c102459db29"></script>
+<script src="assets/js/reception/reception-workspace.js?v=h-4e90856b0fa3"></script>
 <script src="assets/js/inpatient-services.js?v=h-e54b590c35a6"></script>
 <script src="assets/js/branch-scope.js?v=h-c1a8bcf54727"></script>
 <script src="assets/js/content/content-branch-scope.js?v=h-ca56221decf1"></script>
@@ -473,8 +483,8 @@
 <script src="assets/js/reception/peer-handover.js?v=h-92674a64494e"></script>
 <script src="assets/js/reception/reception-shift-guard.js?v=h-0d6ce8e8d815"></script>
 <script src="assets/js/reception/reception-shift-reminder.js?v=h-3815f59e15b9"></script>
-<script src="assets/js/reception/reception-drawer.js?v=h-182306e962bf"></script>
-<script src="assets/js/reception/reception-doctor-payout.js?v=h-69e679de9c1a"></script>
+<script src="assets/js/reception/reception-drawer.js?v=h-2907eeb4be7d"></script>
+<script src="assets/js/reception/reception-doctor-payout.js?v=h-3e64d0c0978f"></script>
 <script src="assets/js/reception/reception-refund-settlement.js?v=h-a7f307ef1278"></script>
 <script src="assets/js/search-destinations.js?v=h-5260e41103c8"></script>
 <script src="assets/js/navigation-ui.js?v=h-080253a19cd1"></script>
@@ -484,7 +494,7 @@
 <script src="assets/js/usage-counts.js?v=h-d526499c2614"></script>
 <script src="assets/js/hr/staff-assistant.js?v=h-b66c1233b9a7"></script>
 <script src="assets/js/quick-actions-fab.js?v=h-44e566e4025b"></script>
-<script src="assets/js/dashboard-help.js?v=h-b711bd294c74"></script>
+<script src="assets/js/dashboard-help.js?v=h-ac34a4dabb0a"></script>
 <script src="assets/js/hr/workforce-prices.js?v=h-fd1bb6ce25e7"></script>
 <script src="assets/js/hr/hr-employee-branch.js?v=h-1181b82b92f1"></script>
 <script src="assets/js/hr/hr-licences.js?v=h-9f7a2d491243"></script>

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-service-swap.js",
+  "after": "reception-ops-approval.js"
+}
