@@ -138,6 +138,18 @@
         return '<li><p>' + esc(K.say(i, r)) + "</p>" + (i["case"] ? '<small class="dp-muted">' + esc(i["case"]) + "</small> " : "") + open + "</li>";
       }).join("") + "</ul>" : '<p class="dp-muted">مفيش حالات.</p>') + "</section>";
   }
+  /* owner 2026-12-14 (mig 20261214220000): the cases the doctor gave up his fee on — fee 0 + «اتنازل عن أتعابه», how, who, when.
+     Shown only; no amount above changes. */
+  function waivedHtml(r) {
+    var list = r.waived_cases || [];
+    if (!list.length) return "";
+    return '<details class="dp-details dp-waived" data-dp-waived><summary>اتنازل عن أتعابه (' + list.length + " حالة) — أتعابه عليها صفر</summary><ul>" + list.map(function (i) {
+      return '<li data-dp-waived-case="' + esc(i.order_id) + '"><p><b class="dp-waived-flag">' + esc(i.flag || "اتنازل عن أتعابه") + "</b> — " + esc([i.service, dm(i.created_at)].filter(Boolean).join(" ")) +
+        (i.reference ? " (" + esc(i.reference) + ")" : "") + (i["case"] ? " — " + esc(i["case"]) : "") + " — أتعاب الدكتور " + money(i.doctor_fee) +
+        (Number(i.waived) > 0 ? "، والمريض أخد " + money(i.waived) + " خصم" : "") + "</p><small class=\"dp-muted\">" + esc(i.how || "") + (i.by ? " — " + esc(i.by) : "") + (i.at ? " — " + esc(dm(i.at)) : "") +
+        (i.executed ? "" : " — لسه ما اتنفذتش") + "</small></li>";
+    }).join("") + "</ul></details>";
+  }
   function sumOf(list, k) { return (list || []).reduce(function (t, i) { return t + Number(i[k] || 0); }, 0); }
   function whyBox(r) {
     var held = Number(r.held) || 0, ov = Number(r.overpaid_total) || 0, nt = sumOf(r.not_today, "left_out"), L = r.limit;
@@ -233,7 +245,8 @@
         whyBox(r) +
         '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: ' + (Number(r.held) > 0 && Array.isArray(r.held_cases) ? '<button type="button" class="dp-held-btn" data-dp-held aria-expanded="false" title="الحالات المحجوزة"><b>' + money(r.held) + "</b> — شوف الحالات (" + r.held_cases.length + ")</button>" : "<b>" + money(r.held) + "</b>") + "</span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
         '<details class="dp-details"' + (work ? " open" : "") + '><summary>التفاصيل (' + cases.length + " حالة)</summary>" + invoiceTable(cases, r.not_today) + "</details>" +
-        (other.length && !review ? '<details class="dp-details" data-dp-other><summary>حالات أيام شغل تانية (' + other.length + " حالة)</summary>" + invoiceTable(other, r.not_today) + "</details>" : "");
+        (other.length && !review ? '<details class="dp-details" data-dp-other><summary>حالات أيام شغل تانية (' + other.length + " حالة)</summary>" + invoiceTable(other, r.not_today) + "</details>" : "") +
+        waivedHtml(r);
       var actions = "";
       if (r.state === "pending" && cur) actions += '<p class="dp-note">طلب ' + money(cur.gross) + " من " + esc(cur.requested_by) + " — " + esc(when(cur.created_at)) + "</p>" + reviewNote(cur) + (approver.is ? '<button type="button" class="btn" data-dp-approvals>افتح الاعتماد</button>' : "");
       else if (r.state === "approved" && cur) actions += '<p class="dp-note">اتعتمد ' + money(cur.gross) + " من " + esc(cur.reviewed_by) + (cur.adjust_note ? " — اتعدّل: " + esc(cur.adjust_note) : "") + '</p>' + reviewNote(cur) + '<button type="button" class="btn" data-dp-print="' + esc(cur.id) + '">اطبع إيصال الاستلام</button><button type="button" class="btn btn-primary dp-go" data-dp-hand="' + esc(cur.id) + '">سلّمت الفلوس للدكتور</button>';
