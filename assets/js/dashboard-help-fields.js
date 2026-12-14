@@ -22799,6 +22799,19 @@
       "reviewed": true
     },
     {
+      "title": "ملاحظة القفل (مطلوبة)",
+      "labels": [
+        "ملاحظة القفل (مطلوبة)"
+      ],
+      "text": "اكتب ليه بتقفل الحالات أو التوصيات دي (3 حروف على الأقل)، مثلاً «اتقفلت بقرار المالك — أقدم من 14 يوم». الملاحظة بتتسجّل على كل حاجة اتقفلت مع اسمك والوقت، ومفيش حاجة بتتمسح.",
+      "article": "ads-tabs-clarity",
+      "tabs": [
+        "mediabuyer"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "العنوان",
       "labels": [
         "العنوان"
@@ -28724,9 +28737,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2558,
-    "labels": 1883,
+    "definitions": 2559,
+    "labels": 1884,
     "files": 231,
-    "groups": 1978
+    "groups": 1979
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

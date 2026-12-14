@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2558,
-    "labels": 1883,
+    "definitions": 2559,
+    "labels": 1884,
     "files": 231,
-    "groups": 1978
+    "groups": 1979
   },
   "fields": [
     {
@@ -21036,6 +21036,16 @@
       "tab": "leads",
       "article": "entities",
       "text_sha256": "6df114a01eafcc492fd878a32197042ef6857b1241490b8ecdf854ec78045ae1"
+    },
+    {
+      "file": "render-mediabuyer.js",
+      "label": "ملاحظة القفل (مطلوبة)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "mediabuyer",
+      "article": "ads-tabs-clarity",
+      "text_sha256": "e36b436a6eae94771eb36498a90be91b302a780d129a3019bf0730334072af97"
     },
     {
       "file": "render-mediabuyer.js",

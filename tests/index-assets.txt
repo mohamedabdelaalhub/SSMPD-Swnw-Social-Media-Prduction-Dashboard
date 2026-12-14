@@ -179,6 +179,7 @@ assets/js/content/carousel-content.js
 assets/js/content/comment-lessons.js
 assets/js/content/comments.js
 assets/js/content/content-ads-daily-report.js
+assets/js/content/content-ads-fresh.js
 assets/js/content/content-ai.js
 assets/js/content/content-branch-scope.js
 assets/js/content/content-proofreading.js
