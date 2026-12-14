@@ -56,6 +56,7 @@ do $$ begin
   if to_regprocedure('clinic_reception.command_before_open_visit_change(uuid,text,jsonb,uuid)') is null then raise exception 'طبّق 20261214200000 (غيّر الخدمة) الأول'; end if;
   if to_regprocedure('clinic_reception.command_before_post_at_finish(uuid,text,jsonb,uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('public.clinic_reception_snapshot(uuid,date,date)') is null then raise exception 'clinic_reception_snapshot غير موجودة'; end if;
+  if to_regprocedure('clinic_reception.business_day(timestamptz)') is null then raise exception 'طبّق 20261127340000 (يوم العمل) الأول'; end if;
 end $$;
 
 create function clinic_reception.post_at_finish_on() returns boolean language sql stable as $$ select false $$;
@@ -162,13 +163,17 @@ begin
     me := clinic_reception.access(p_workspace, 'execute');
     perform set_config('clinic_reception.paf_replay', '1', true);
     perform set_config('clinic_reception.performer_exec', p_workspace::text, true);
+    -- owner 2026-12-14: revenue / fees sit on the visit's WORK day (the day the patient arrived, business-day cutoff), not on the
+    -- clock time of «إنهاء». Read by Finance 4's ledger stamp (clinic_finance.posting_day) — set ONLY around the replay below and
+    -- reset before the close / the holds conversion, so receipts and cash stay on the holding shift's day.
+    perform set_config('clinic_finance.posting_day', clinic_reception.business_day(vs.opened_at)::text, true);
     for k in select d.* from clinic_reception.order_done d join clinic_reception.orders o on o.id = d.order_id
               where d.visit_id = vs.id and d.replayed_at is null and o.status = 'ordered' order by d.recorded_at loop
       select snapshot->>'name' into nm from clinic_reception.orders where id = k.order_id;
       begin
         perform clinic_reception.command_before_post_at_finish(p_workspace, k.action, k.payload, md5(k.token::text || ':' || k.order_id::text || ':finish')::uuid);
       exception when others then
-        perform set_config('clinic_reception.paf_replay', '', true); perform set_config('clinic_reception.performer_exec', '', true);
+        perform set_config('clinic_reception.paf_replay', '', true); perform set_config('clinic_reception.performer_exec', '', true); perform set_config('clinic_finance.posting_day', '', true);
         raise exception 'الخدمة «%»: %', coalesce(nm, '—'), sqlerrm;
       end;
       update clinic_reception.orders set executed_by = k.recorded_by, completed_at = k.recorded_at where id = k.order_id and status = 'completed';
@@ -180,6 +185,7 @@ begin
     end loop;
     perform set_config('clinic_reception.paf_replay', '', true);
     perform set_config('clinic_reception.performer_exec', '', true);
+    perform set_config('clinic_finance.posting_day', '', true);
   end if;
   r := clinic_reception.command_before_post_at_finish(p_workspace, p_action, p_payload, p_token);
   if vs.id is not null and to_regprocedure('clinic_reception.pre_service_holds_convert(uuid,uuid,uuid)') is not null then

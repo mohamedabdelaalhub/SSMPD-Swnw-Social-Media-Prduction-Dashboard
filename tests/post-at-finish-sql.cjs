@@ -17,6 +17,7 @@ const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql
  if(!(await has('clinic_reception.today()')))await db.exec("create function clinic_reception.today() returns date language sql stable as $b$select (now() at time zone 'Africa/Cairo')::date$b$");
  if(!(await has('clinic_reception.provider_serves_code(uuid,text,text,date)')))await db.exec("create function clinic_reception.provider_serves_code(p uuid,d text,c text,t date) returns boolean language sql stable as $b$select exists(select 1 from clinic_reception.providers where id=p and department=d)$b$");
  if(!(await has('clinic_reception.scope_refusal(uuid,text,text,text)')))await db.exec("create function clinic_reception.scope_refusal(p uuid,d text,c text,f text) returns text language sql stable as $b$select f$b$");
+ if(!(await has('clinic_reception.business_day(timestamptz)')))await db.exec("create function clinic_reception.business_day(p_at timestamptz default now()) returns date language sql stable as $b$select ((p_at at time zone 'Africa/Cairo') - time '04:00')::date$b$");
  await db.exec(PR1);
  const cmdBefore=(await db.query("select pg_get_functiondef('public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure) d")).rows[0].d;
  const snapBefore=(await db.query("select pg_get_functiondef('public.clinic_reception_snapshot(uuid,date,date)'::regprocedure) d")).rows[0].d;
@@ -70,6 +71,19 @@ const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql
  assert.equal(s.executed_by,id(3),'who did it kept');assert.equal(new Date(s.completed_at).toISOString(),new Date(kept.recorded_at).toISOString(),'when kept');assert.equal(s.provider_id,P2);
  assert.equal((await owner('select status from clinic_reception.visits where id=$1',[B.v]))[0].status,'completed');
  assert((await owner('select replayed_at from clinic_reception.order_done where order_id=$1',[B.o]))[0].replayed_at,'marked posted');
+ // owner: revenue sits on the visit's WORK day — clinic_finance.posting_day is set around the replay only, cleared before the holds
+ {await db.exec('reset role');await db.exec(`create table public.pd_seen(what text, day text);grant all on public.pd_seen to authenticated;
+   create function public.pd_inv() returns trigger language plpgsql as $f$ begin insert into public.pd_seen values ('invoice', current_setting('clinic_finance.posting_day', true)); return null; end $f$;
+   create trigger pd_inv after insert on clinic_reception.invoices for each row execute function public.pd_inv();
+   create function clinic_reception.pre_service_holds_convert(w uuid,v uuid,a uuid) returns jsonb language plpgsql as $f$ begin insert into public.pd_seen values ('convert', coalesce(current_setting('clinic_finance.posting_day', true), '')); return '{}'::jsonb; end $f$;`);await asU(3);
+  const D=await visitWith();await cmd('execute',{id:D.o,provider_id:P1.id,materials:[]});
+  await owner("update clinic_reception.visits set opened_at=now()-interval '2 days' where id=$1",[D.v]);
+  await asU(2);await cmd('visit_close',{id:D.v});await asU(3);
+  const want=(await owner("select clinic_reception.business_day(opened_at)::text d from clinic_reception.visits where id=$1",[D.v]))[0].d;
+  const seen=await owner('select what, day from public.pd_seen');
+  assert(seen.some(x=>x.what==='invoice'&&x.day===want),'replayed postings see the visit work day '+want+': '+JSON.stringify(seen));
+  assert(seen.some(x=>x.what==='convert'&&x.day===''),'cleared before the holds conversion');
+  await db.exec('reset role');await db.exec('drop trigger pd_inv on clinic_reception.invoices;drop function public.pd_inv();drop function clinic_reception.pre_service_holds_convert(uuid,uuid,uuid);');await asU(3);}
  // the holds conversion runs in its own sub-block: a failing convert never undoes a good finish
  {await db.exec('reset role');await db.exec("create function clinic_reception.pre_service_holds_convert(w uuid,v uuid,a uuid) returns jsonb language plpgsql as $f$ begin raise exception 'درج مقفول'; end $f$");await asU(3);
   const C=await visitWith();await cmd('execute',{id:C.o,provider_id:P1.id,materials:[]});await asU(2);const f2=await cmd('visit_close',{id:C.v});await asU(3);
