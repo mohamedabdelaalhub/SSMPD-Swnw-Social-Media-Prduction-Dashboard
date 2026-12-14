@@ -8,6 +8,11 @@ do $$ begin
     raise exception 'فيه طلبات «تبديل خدمة» اتعملت — الرجوع ممنوع'; end if;
 end $$;
 drop function if exists public.clinic_reception_service_swap(uuid, text, jsonb);
+drop function public.clinic_review_inbox();
+alter function clinic_reception.review_inbox_before_swap() set schema public;
+alter function public.review_inbox_before_swap() rename to clinic_review_inbox;
+revoke all on function public.clinic_review_inbox() from public, anon;
+grant execute on function public.clinic_review_inbox() to authenticated;
 drop trigger if exists trg_service_swap_on_execute on clinic_reception.orders;
 drop function if exists clinic_reception.service_swap_on_execute();
 drop function clinic_reception.review_operation(uuid, jsonb, uuid);

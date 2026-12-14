@@ -37,7 +37,7 @@ function open(tab){close();if(!d.getElementById('ssw-css')){var s=d.createElemen
  d.body.appendChild(box);box.querySelector('[data-ssw-close]').onclick=close;box.addEventListener('click',function(e){if(e.target===box)close();});d.addEventListener('keydown',onKey);
  var body=box.querySelector('[data-ssw-body]');
  function newHtml(){var V=visits(),S=services(),P=providers(),o=(v.orders||[]).filter(function(x){return x.order_id===v.order;})[0];
-  var h='<p class="ssw-note">التبديل بيعدّي على «اعتماد التشغيل» والحسابات. بعد الاعتماد الخدمة القديمة بتتلغي واللي المريض دفعه بيبقى رصيد ليه، و<b>التبديل بيخلص لما تنفّذ الخدمة الجديدة</b> من «طلباتي» ← «نفّذ الخدمة الجديدة».</p>';
+  var h='<p class="ssw-note">التبديل بيعدّي على «اعتماد التشغيل» والحسابات. بعد الاعتماد الخدمة القديمة بتتلغي واللي المريض دفعه بيبقى رصيد ليه، ورصيده بيتخصم لوحده أول ما الخدمة الجديدة تتنفّذ، و<b>التبديل بيخلص لما تنفّذ الخدمة الجديدة</b> من «طلباتي» ← «نفّذ الخدمة الجديدة».</p>';
   h+='<label>المريض (زيارة خلصت النهارده)<select data-ssw-f="visit"><option value="">اختار المريض</option>'+V.map(function(a){return '<option value="'+esc(a.visit_id)+'"'+(a.visit_id===v.visit?' selected':'')+'>'+esc(a.patient_name+' — '+(a.file_no||'')+(a.phone?' — '+a.phone:''))+'</option>';}).join('')+'</select></label>';
   if(v.visit){h+='<label>الخدمة اللي اتنفذت<select data-ssw-f="order"><option value="">اختار الخدمة</option>'+(v.orders||[]).map(function(x){return '<option value="'+esc(x.order_id)+'"'+(x.order_id===v.order?' selected':'')+(x.why_not?' disabled':'')+'>'+esc(x.service+(x.amount!=null?' — '+money(x.amount):'')+(x.why_not?' ('+x.why_not+')':''))+'</option>';}).join('')+'</select></label>';
    if(v.orders&&!v.orders.length)h+='<p class="ssw-m">مفيش خدمة منفذة في الزيارة دي.</p>';}
@@ -62,7 +62,7 @@ function open(tab){close();if(!d.getElementById('ssw-css')){var s=d.createElemen
    v.busy=true;paint();rpc('request',{order_id:v.order,service_id:v.service,provider_id:v.provider||null,reason:String(v.reason).trim(),token:v.tok})
     .then(function(){toast('اتبعت طلب التبديل — مستني الاعتماد');v.busy=false;v.tok=uuid();v.visit='';v.order='';v.service='';v.reason='';v.orders=null;v.tab='list';paint();loadList();},function(e2){v.busy=false;paint();toast(e2.message,'error');});return;}
   if(k==='reopen'){b.disabled=true;rpc('reopen',{id:b.dataset.id}).then(function(r){var x=(v.list||[]).filter(function(y){return y.id===b.dataset.id;})[0]||{};
-    toast('الزيارة اتفتحت — من كارت المريض دوس «+ إضافة خدمة» واختار «'+(x.new_service||'الخدمة الجديدة')+'» ونفّذها. التبديل بيخلص بعد التنفيذ.');return loadList().then(function(){return r;});},function(e2){b.disabled=false;toast(e2.message,'error');});}});
+    toast('الزيارة اتفتحت — من كارت المريض دوس «+ إضافة خدمة» واختار «'+(x.new_service||'الخدمة الجديدة')+'» ونفّذها — رصيد المريض بيتخصم أول ما تتنفّذ. التبديل بيخلص بعد التنفيذ.');return loadList().then(function(){return r;});},function(e2){b.disabled=false;toast(e2.message,'error');});}});
  paint();if(v.tab==='list')loadList();return true;}
 w.SSMPDServiceSwap={open:open};
 })(window,document);

@@ -18,7 +18,7 @@
   var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', receipt_amount_fix: 'تصحيح مبلغ إيصال', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
     refund: 'استرداد', doctor_payout: 'صرف أتعاب طبيب', supplier_payout: 'سداد مورد', expense: 'مصروف', fund: 'تغذية خزينة', waste: 'هالك',
     transfer_loss: 'فقد تحويل', claim_correction: 'تصحيح مطالبة', claim_submit: 'إعادة تقديم مطالبة', claim_contractual: 'تخفيض تعاقدي',
-    claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة', visit_edit: 'تعديل زيارة' };
+    claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة', visit_edit: 'تعديل زيارة', service_swap: 'تبديل خدمة بعد التنفيذ' };
   var FIN_KIND = { refund: 'استرداد', expense: 'مصروف', general_expense: 'مصروف عام', fund: 'تغذية خزينة', deposit: 'إيداع', opening: 'رصيد افتتاحي', void: 'إلغاء إيصال' };
   var BIZ_KIND = { employment: 'تعيين', payroll: 'مرتبات', salary_payment: 'صرف مرتبات', advance: 'سلفة', asset: 'أصل', depreciation: 'إهلاك',
     tax: 'ضريبة', tax_payment: 'سداد ضريبة', statutory_payment: 'سداد تأمينات' };
@@ -244,6 +244,18 @@
       '<div class="tri-tre"><div><div class="tri-big">' + money(t.balance) + '</div><div class="tri-muted">الرصيد دلوقتي (جنيه)</div></div>' +
       '<button type="button" class="btn btn-primary" data-tri-count>جرد الخزينة الرئيسية</button></div><div class="tri-muted">' + last + '</div></section>';
   }
+  /* Finance 4 review of «تبديل خدمة بعد التنفيذ» (mig 20261214140000): a swap that is approved («اتعتمد») or whose visit was re-opened
+     but whose new service is NOT executed yet shows here read-only (no amount, no decision) so a re-opened visit never stays open
+     silently. It leaves the list by itself once the reception executes the new service. */
+  function swapsOpenHtml(list) {
+    list = list || []; if (!list.length) return '';
+    var urg = list.filter(function (x) { return old(x.since); }).length;
+    return grpHtml('swaps', 'تبديلات لسه الخدمة الجديدة ما اتنفذتش', list.length, urg, '<div data-tri-swaps>' + list.map(function (x) {
+      return '<div class="tri-item tri-ro" data-tri-swap="' + esc(x.id) + '"><div class="tri-it"><span class="tri-kind s">تبديل خدمة</span><b>' + esc(x.patient || '') + (x.file_no ? ' · ' + esc(x.file_no) : '') + '</b></div>' +
+        '<div class="tri-sub">' + esc(x.old_service || '') + ' ← ' + esc(x.new_service || '') + ' · ' + (x.status === 'reopened' ? 'الزيارة مفتوحة من ' : 'اتعتمد من ') + esc(when(x.since)) +
+        (old(x.since) ? ' <span class="tri-neg">· أكتر من يوم</span>' : '') + ' · الاستقبال لازم ينفّذ الخدمة الجديدة' + (x.created_by ? ' (طلب ' + esc(x.created_by) + ')' : '') + '</div></div>';
+    }).join('') + '</div>');
+  }
   function html() {
     var v = state.data;
     if (!v || !v.visible) return '';
@@ -258,6 +270,7 @@
         openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
     }
     if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, '<div data-tri-requests>' + reqs.map(itemHtml).join('') + '</div>');
+    out += swapsOpenHtml(v.swaps_open);
     if (!nShift && !nReq && v.can_review) out += '<div class="tri-empty" data-tri-empty>مفيش حاجة مستنياك ✓</div>';
     return out;
   }

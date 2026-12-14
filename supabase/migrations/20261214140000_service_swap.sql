@@ -11,8 +11,8 @@
 --      30-day owner rule). No new journal kind.
 --   4) the swap then waits for the reception: «نفّذ الخدمة الجديدة» re-opens the visit (status open, as «تعديل قبل التحصيل» does, but
 --      allowed for an approved swap on any day). The reception adds and executes the new service through the NORMAL path (its real price,
---      discount, doctor fee from the contract, center share, supplies), the patient's credit is used at collection, and the visit is
---      finished as usual. The swap is «اتنفّذ» when an order of the new service on that visit is executed (trigger).
+--      discount, doctor fee from the contract, center share, supplies); the patient's credit is applied automatically when the new
+--      service is EXECUTED (not at collection), and the visit is finished as usual. The swap is «اتنفّذ» when an order of the new service on that visit is executed (trigger).
 --   The swap is complete only when the reception executes the new service — the screens say so.
 -- clinic_reception.service_swaps keeps the trail. Nothing removed.
 -- Rollback: supabase/rollbacks/20261214140000_service_swap.rollback.sql — Live dry-run: tests/service-swap-live-rollback.sql
@@ -196,6 +196,32 @@ begin
 end $$;
 revoke all on function public.clinic_reception_service_swap(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_service_swap(uuid, text, jsonb) to authenticated;
+
+
+-- Finance 4 review: a swap that is approved / re-opened but whose new service is NOT executed yet must not stay silent. The
+-- reviewers' inbox (public.clinic_review_inbox, wrapped again; previous body → clinic_reception.review_inbox_before_swap) adds a
+-- read-only list «swaps_open»: every swap in 'voided' / 'reopened' the caller may see (reception manager of that workspace, the
+-- financial reviewer, super admin). Nothing in «requests» changes and nothing is counted as money: a swap carries no amount here.
+alter function public.clinic_review_inbox() rename to review_inbox_before_swap;
+alter function public.review_inbox_before_swap() set schema clinic_reception;
+revoke all on function clinic_reception.review_inbox_before_swap() from public, anon, authenticated;
+create function public.clinic_review_inbox() returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare r jsonb := coalesce(clinic_reception.review_inbox_before_swap(), '{}'::jsonb); fin boolean; sa boolean;
+begin
+  sa := coalesce(public.is_super(), false);
+  fin := sa or coalesce(clinic_finance.allowed('review'), false);
+  return r || jsonb_build_object('swaps_open', coalesce((select jsonb_agg(jsonb_build_object('id', x.request_id, 'status', x.status,
+             'workspace_id', x.workspace_id, 'appointment_id', x.appointment_id, 'patient', pt.name, 'file_no', pt.file_no,
+             'old_service', q.payload->>'old_service_name', 'new_service', q.payload->>'new_service_name',
+             'since', coalesce(x.reopened_at, x.created_at), 'created_by', clinic_reception.admin_name(x.created_by))
+             order by coalesce(x.reopened_at, x.created_at))
+      from clinic_reception.service_swaps x join clinic_reception.requests q on q.id = x.request_id
+      join clinic_reception.visits vv on vv.id = x.visit_id join clinic_reception.patients pt on pt.id = vv.patient_id
+     where x.status in ('voided', 'reopened') and (fin or coalesce(clinic_reception.can_manage(x.workspace_id), false))), '[]'::jsonb));
+end $$;
+revoke all on function public.clinic_review_inbox() from public, anon;
+grant execute on function public.clinic_review_inbox() to authenticated;
 
 notify pgrst, 'reload schema';
 commit;

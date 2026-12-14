@@ -231,11 +231,37 @@ end $$;
 revoke all on function public.clinic_reception_service_swap(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_service_swap(uuid, text, jsonb) to authenticated;
 
+
+-- Finance 4 review: a swap that is approved / re-opened but whose new service is NOT executed yet must not stay silent. The
+-- reviewers' inbox (public.clinic_review_inbox, wrapped again; previous body → clinic_reception.review_inbox_before_swap) adds a
+-- read-only list «swaps_open»: every swap in 'voided' / 'reopened' the caller may see (reception manager of that workspace, the
+-- financial reviewer, super admin). Nothing in «requests» changes and nothing is counted as money: a swap carries no amount here.
+alter function public.clinic_review_inbox() rename to review_inbox_before_swap;
+alter function public.review_inbox_before_swap() set schema clinic_reception;
+revoke all on function clinic_reception.review_inbox_before_swap() from public, anon, authenticated;
+create function public.clinic_review_inbox() returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare r jsonb := coalesce(clinic_reception.review_inbox_before_swap(), '{}'::jsonb); fin boolean; sa boolean;
+begin
+  sa := coalesce(public.is_super(), false);
+  fin := sa or coalesce(clinic_finance.allowed('review'), false);
+  return r || jsonb_build_object('swaps_open', coalesce((select jsonb_agg(jsonb_build_object('id', x.request_id, 'status', x.status,
+             'workspace_id', x.workspace_id, 'appointment_id', x.appointment_id, 'patient', pt.name, 'file_no', pt.file_no,
+             'old_service', q.payload->>'old_service_name', 'new_service', q.payload->>'new_service_name',
+             'since', coalesce(x.reopened_at, x.created_at), 'created_by', clinic_reception.admin_name(x.created_by))
+             order by coalesce(x.reopened_at, x.created_at))
+      from clinic_reception.service_swaps x join clinic_reception.requests q on q.id = x.request_id
+      join clinic_reception.visits vv on vv.id = x.visit_id join clinic_reception.patients pt on pt.id = vv.patient_id
+     where x.status in ('voided', 'reopened') and (fin or coalesce(clinic_reception.can_manage(x.workspace_id), false))), '[]'::jsonb));
+end $$;
+revoke all on function public.clinic_review_inbox() from public, anon;
+grant execute on function public.clinic_review_inbox() to authenticated;
+
 notify pgrst, 'reload schema';
 -- <<< body <<<
 
 do $post$
-declare ws uuid; ru uuid; ra uuid; fm uuid; od uuid; vi uuid; ap uuid; s2 uuid; r jsonb; rid uuid; x jsonb;
+declare ws uuid; ru uuid; ra uuid; fm uuid; od uuid; vi uuid; ap uuid; s2 uuid; r jsonb; rid uuid; x jsonb; ib jsonb;
 begin
   select v into ws from ss_ctx where k = 'ws'; select v into ru from ss_ctx where k = 'ru'; select v into ra from ss_ctx where k = 'ra'; select v into fm from ss_ctx where k = 'fm';
   select v into od from ss_ctx where k = 'od'; select v into vi from ss_ctx where k = 'vi'; select v into ap from ss_ctx where k = 'ap'; select v into s2 from ss_ctx where k = 's2';
@@ -259,14 +285,27 @@ begin
   r := pg_temp.ss_call(ws, 'reopen', jsonb_build_object('id', rid));
   insert into ss_res(chk, ok, detail) values ('06 «نفّذ الخدمة الجديدة» re-opens the visit for the reception',
     (r->>'visit_id')::uuid = vi and (select status from clinic_reception.visits where id = vi) = 'open', coalesce(r->>'error', r::text));
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', (select user_id from public.admins where id = fm), 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', (select user_id from public.admins where id = fm)::text, true);
+  begin ib := public.clinic_review_inbox(); exception when others then ib := jsonb_build_object('error', sqlerrm); end;
+  insert into ss_res(chk, ok, detail) values ('06b the reviewers inbox lists the re-opened swap (read-only, no amount)',
+    coalesce(ib->'swaps_open' @> jsonb_build_array(jsonb_build_object('id', rid, 'status', 'reopened')), false)
+    and not exists (select 1 from jsonb_array_elements(coalesce(ib->'swaps_open', '[]')) e where e->>'id' = rid::text and e ? 'amount'),
+    coalesce(ib->>'error', left((ib->'swaps_open')::text, 300)));
+  perform pg_temp.ss_as(ru);
   insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
     select ws, vi, s2, o.provider_id, 0, jsonb_build_object('code', 'DRY2', 'name', 'تجربة'), 'ordered', ra from clinic_reception.orders o where o.id = od;
   update clinic_reception.orders set status = 'completed' where visit_id = vi and service_id = s2 and status = 'ordered';
   insert into ss_res(chk, ok, detail) values ('07 executing the new service marks the swap done',
     (select status from clinic_reception.service_swaps where request_id = rid) = 'done', (select status from clinic_reception.service_swaps where request_id = rid));
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', (select user_id from public.admins where id = fm), 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', (select user_id from public.admins where id = fm)::text, true);
+  begin ib := public.clinic_review_inbox(); exception when others then ib := jsonb_build_object('error', sqlerrm); end;
+  insert into ss_res(chk, ok, detail) values ('07b the done swap leaves the inbox list',
+    ib ? 'swaps_open' and not exists (select 1 from jsonb_array_elements(ib->'swaps_open') e where e->>'id' = rid::text), coalesce(ib->>'error', 'ok'));
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $post$;
 
-insert into ss_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 8, count(*) filter (where ok) || '/' || count(*) from ss_res;
+insert into ss_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 10, count(*) filter (where ok) || '/' || count(*) from ss_res;
 select n, chk, ok, detail from ss_res order by n;
 rollback;

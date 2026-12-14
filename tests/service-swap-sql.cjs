@@ -43,6 +43,8 @@ const OPS=fs.readFileSync('supabase/migrations/20261214130000_ops_approval_step.
     update clinic_reception.requests set status=case when (p_payload->>'approve')::boolean then 'approved' else 'rejected' end,reviewed_by=p_me,review_note=p_payload->>'note' where id=r.id;
     if r.kind='service_void' and (p_payload->>'approve')::boolean then update clinic_reception.orders set status='cancelled' where id=(select order_id from clinic_reception.invoices where id=r.subject_id);end if;
     return jsonb_build_object('base',true);end$f$;
+  create function public.is_super() returns boolean language sql stable as $$select public.has_role('super_admin')$$;
+  create function clinic_reception.can_manage(p uuid) returns boolean language sql stable as $$select public.my_admin_id()='${A.sh}'::uuid$$;
   create function public.clinic_review_inbox() returns jsonb language sql stable as $$select jsonb_build_object('visible',true,'requests','[]'::jsonb)$$;`);
  await db.exec(OPS);
  const as=id=>db.exec(`select set_config('t.me','${id||''}',false)`);
@@ -74,13 +76,26 @@ const OPS=fs.readFileSync('supabase/migrations/20261214130000_ops_approval_step.
  assert.equal(vr.kind,'service_void');assert.equal(vr.created_by,A.rec,'filed in the requester name');assert.equal(vr.status,'approved','approved through the existing chain');assert.equal(vr.payload.from_swap,r.id);
  assert.equal((await one('select status from clinic_reception.orders where id=$1',[V.o])).status,'cancelled','old service cancelled');
  assert.equal((await one('select status from clinic_reception.service_swaps where request_id=$1',[r.id])).status,'voided');
+ // Finance 4: an approved-but-not-executed swap shows on the reviewers' inbox (read-only, no amount); not to a plain reception user
+ const inbox=async()=>(await one('select public.clinic_review_inbox() r')).r;
+ {const I=await inbox();assert.equal(I.swaps_open.length,1);assert.equal(I.swaps_open[0].status,'voided');assert.equal(I.swaps_open[0].new_service,'حشو عادي');
+  assert.equal('amount' in I.swaps_open[0],false,'no amount on the open-swap list');assert.deepEqual(I.requests,[],'requests untouched');assert.equal(I.visible,true);}
+ await as(A.sh);assert.equal((await inbox()).swaps_open.length,1,'reception manager sees it');await as(A.rec);assert.equal((await inbox()).swaps_open.length,0,'plain reception does not');
+ // Finance 4: no «pending money» total counts the swap — every report / balance that sums clinic_reception.requests.amount filters by an explicit kind list without service_swap
+ {const fs2=require('fs'),path=require('path'),latest={};for(const f of fs2.readdirSync('supabase/migrations').filter(x=>x.endsWith('.sql')).sort()){const t=fs2.readFileSync(path.join('supabase/migrations',f),'utf8');
+   for(const m of t.matchAll(/create (?:or replace )?function\s+([\w.]+)\s*\(([\s\S]*?)\$(\w*)\$([\s\S]*?)\$\3\$/gi))latest[m[1].toLowerCase()]=m[4];}
+  let n=0;for(const [fn,b] of Object.entries(latest)){for(const m of b.matchAll(/sum\s*\(\s*(\w+)\.amount(?:(?!\bfrom\b)[^;])*?\bfrom\s+clinic_reception\.requests\s+(?:as\s+)?\1\b([^;]*)/gi)){n++;const tail=m[2].slice(0,800);
+    assert.match(tail,new RegExp(m[1]+'\\.kind\\s*(=|in)'),fn+' sums requests.amount without a kind filter');assert.doesNotMatch(tail,/service_swap/,fn+' sums service_swap');}}
+  assert.ok(n>=5,'found the request-amount sums ('+n+')');}
  // reopen + execute the new service
  await as(A.rec);let L=await sw('list');assert.equal(L[0].status,'voided');assert.equal(L[0].new_service,'حشو عادي');
  const ro=await sw('reopen',{id:r.id});assert.equal(ro.visit_id,V.v);
+ await as(A.fin);assert.equal((await inbox()).swaps_open[0].status,'reopened','reopened still listed');await as(A.rec);
  assert.equal((await one('select status from clinic_reception.visits where id=$1',[V.v])).status,'open');assert.equal((await one('select status from clinic_reception.appointments where id=$1',[V.ap])).status,'arrived');
  const no=(await one(`insert into clinic_reception.orders(workspace_id,visit_id,service_id,status,snapshot) values('${WS}',$1,$2,'ordered','{}') returning id`,[V.v,s2])).id;
  await q("update clinic_reception.orders set status='completed' where id=$1",[no]);
  const done=await one('select status,new_order_id from clinic_reception.service_swaps where request_id=$1',[r.id]);assert.equal(done.status,'done');assert.equal(done.new_order_id,no);
+ await as(A.fin);assert.equal((await inbox()).swaps_open.length,0,'done swap leaves the inbox');await as(A.rec);
  await assert.rejects(()=>sw('reopen',{id:r.id}),/خلص/);
  // reject path
  const W=await visit();const r2=await sw('request',{order_id:W.o,service_id:s2,reason:'غلط في الاختيار'});await as(A.sh);await ops('decide',{id:r2.id,approve:true,note:'تمام كده'});
@@ -95,6 +110,7 @@ const OPS=fs.readFileSync('supabase/migrations/20261214130000_ops_approval_step.
  assert.doesNotMatch((await one("select pg_get_constraintdef(oid) d from pg_constraint where conname='requests_kind_check'")).d,/service_swap/,'kind check restored');
  assert.doesNotMatch((await one("select pg_get_functiondef('clinic_reception.ops_needed(text,jsonb)'::regprocedure) d")).d,/service_swap/,'ops kinds restored');
  assert.equal((await one("select to_regprocedure('clinic_reception.review_operation_before_ops(uuid,jsonb,uuid)') r")).r!==null,true,'the ops wrapper is back on top');
+ assert.equal((await one("select to_regprocedure('clinic_reception.review_inbox_before_swap()') r")).r,null,'inbox wrapper removed');assert.equal((await one('select public.clinic_review_inbox() r')).r.swaps_open,undefined,'inbox restored');
  void before;
- console.log('PASS «تبديل الخدمة» (option A): request guards (reason / same / package / pending), held for ops then finance (ops ≠ finance, requester ≠ finance), approve = ONE service_void in the requester name through the existing chain + old order cancelled, reopen the visit, executing the new service marks it done, reject cancels nothing, rollback refused once used');
+ console.log('PASS «تبديل الخدمة» (option A): request guards (reason / same / package / pending), held for ops then finance (ops ≠ finance, requester ≠ finance), approve = ONE service_void in the requester name through the existing chain + old order cancelled, reopen the visit, executing the new service marks it done, reject cancels nothing, open swaps listed on the reviewers inbox until executed, no request-amount sum counts a swap, rollback refused once used');
 })().catch(e=>{console.error(e);process.exit(1);});
