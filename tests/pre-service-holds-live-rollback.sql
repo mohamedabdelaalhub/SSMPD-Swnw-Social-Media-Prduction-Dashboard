@@ -372,7 +372,7 @@ notify pgrst, 'reload schema';
 
 -- ===== the checks (REAL roles; everything below is rolled back) =====
 do $t$
-declare w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid; freg2 uuid; rreg uuid; br uuid; hb_r boolean; hb_s boolean; fsh uuid; rsh uuid; fsh2 uuid; rsh2 uuid; person uuid; pat uuid;
+declare ids09 jsonb; w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid; freg2 uuid; rreg uuid; br uuid; hb_r boolean; hb_s boolean; fsh uuid; rsh uuid; fsh2 uuid; rsh2 uuid; person uuid; pat uuid;
   pr uuid; svc uuid; ap uuid; vis uuid; inv uuid; x jsonb; y jsonb; h1 uuid; h2 uuid; c0 numeric; l0 numeric; d0 numeric; j0 int; ok2 boolean; e text; cand record;
 begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
@@ -495,13 +495,16 @@ begin
 
   -- 09 handover of the rest → FM confirms → her shift may close
   begin
+    -- ids are read as postgres first: the authenticated role has no USAGE on schema clinic_reception (handoff §1)
+    ids09 := (select jsonb_agg(id) from clinic_reception.pre_service_holds where holder_id = rec and status = 'pending' and patient_id = pat);
     execute 'set local role authenticated';
-    perform public.clinic_reception_holds(w, 'handover', jsonb_build_object('ids', (select jsonb_agg(id) from clinic_reception.pre_service_holds where holder_id = rec and status = 'pending' and patient_id = pat),
+    perform public.clinic_reception_holds(w, 'handover', jsonb_build_object('ids', ids09,
       'to_admin_id', fm, 'note', 'اختبار تراجع: تسليم'), null);
     execute 'reset role';
     perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', fm_u::text, true);
+    ids09 := (select jsonb_agg(id) from clinic_reception.pre_service_holds where handover_to = fm and status = 'pending');
     execute 'set local role authenticated';
-    perform public.clinic_reception_holds(w, 'handover_accept', jsonb_build_object('ids', (select jsonb_agg(id) from clinic_reception.pre_service_holds where handover_to = fm and status = 'pending')), null);
+    perform public.clinic_reception_holds(w, 'handover_accept', jsonb_build_object('ids', ids09), null);
     execute 'reset role';
     update clinic_reception.shifts set status = 'submitted' where id = rsh;
     insert into _r(step, ok, detail) values ('09 handover → the receiver confirms → her reception shift closes', not exists (select 1 from clinic_reception.pre_service_holds where holder_id = rec and status = 'pending'), null);
