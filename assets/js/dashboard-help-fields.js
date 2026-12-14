@@ -8884,6 +8884,20 @@
       "reviewed": true
     },
     {
+      "title": "دوّر بالاسم",
+      "labels": [
+        "دوّر بالاسم"
+      ],
+      "text": "اكتب جزء من اسم الموظف عشان القايمة تصغر وتلاقيه أسرع. البحث بيقرا الحروف زي «ة» و«ه» واحد.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الشهر",
       "labels": [
         "الشهر"
@@ -26142,6 +26156,201 @@
       "reviewed": true
     },
     {
+      "title": "اكتب ردك",
+      "labels": [
+        "اكتب ردك"
+      ],
+      "text": "اكتب ردّك على اللي سألك في المهمة. الرد بيتسجّل تعليق على المهمة بعد ما تدوس «سجّل»، واللي سألك بيشوفه.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عذرك",
+      "labels": [
+        "عذرك"
+      ],
+      "text": "اكتب سبب التأخير أو الغياب. العذر بيوصل لمديرك في العصفورة، ومش بيغيّر أي رقم.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب عذرك، وهيوصل لمديرك",
+      "labels": [
+        "اكتب عذرك، وهيوصل لمديرك"
+      ],
+      "text": "اكتب السبب بكلامك. مديرك بس اللي بيشوفه في العصفورة جنب أرقامك.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ردّك",
+      "labels": [
+        "ردّك"
+      ],
+      "text": "اكتب اللي عملته في المهمة أو اللي محتاجه. مفيش حاجة بتتسجّل غير بعد «كمّل» ثم «سجّل».",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "أو ردّ بكلامك",
+      "labels": [
+        "أو ردّ بكلامك"
+      ],
+      "text": "بدل الزراير الجاهزة تقدر تكتب أو تسجّل بصوتك اللي عملته. الكلام بيتسجّل على المهمة باسمك بعد «سجّل».",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المتابعة",
+      "labels": [
+        "المتابعة"
+      ],
+      "text": "اكتب اللي عايز تقوله للموظفين على المهام اللي اخترتها. بيتكتب تعليق على كل مهمة بعد «أكّد».",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قولّي أقولهم إيه، أو سيبها وأنا أكتب متابعة مهذبة",
+      "labels": [
+        "قولّي أقولهم إيه، أو سيبها وأنا أكتب متابعة مهذبة"
+      ],
+      "text": "اكتب رسالتك للموظفين، ولو سبتها فاضية بتتكتب متابعة مهذبة جاهزة. مفيش حاجة بتتبعت قبل «أكّد».",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المطلوب تعديله",
+      "labels": [
+        "المطلوب تعديله"
+      ],
+      "text": "سجل نتيجة مراجعة العمل أو التعديل المطلوب بعبارة محددة، وما الذي سيقبله المراجع عند إعادة التسليم.",
+      "article": "tasks-guide",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قولّهم يعدّلوا إيه",
+      "labels": [
+        "قولّهم يعدّلوا إيه"
+      ],
+      "text": "لازم تكتب إيه اللي محتاج يتعدّل قبل ما المهام ترجع. الملاحظة بتوصل للموظف مع المهمة.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر على موظف",
+      "labels": [
+        "دوّر على موظف"
+      ],
+      "text": "اكتب جزء من اسم الموظف، والعصفورة هتوريك هو بس. البحث مش بيغيّر أي حاجة.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر بالاسم",
+      "labels": [
+        "دوّر بالاسم"
+      ],
+      "text": "اكتب جزء من اسم الموظف عشان القايمة تصغر وتلاقيه أسرع. البحث بيقرا الحروف زي «ة» و«ه» واحد.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كلامك",
+      "labels": [
+        "كلامك"
+      ],
+      "text": "اكتب الرسالة اللي العصفورة هتوصّلها للموظف (حرفين على الأقل). الموظف بيشوفها «من المدير» من غير اسمك.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "أو اكتب كلامك انت",
+      "labels": [
+        "أو اكتب كلامك انت"
+      ],
+      "text": "بدل الرسايل الجاهزة اكتب رسالتك. بتشوفها قبل «ابعته»، والموظف مش بيشوف اسمك.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الرد",
+      "labels": [
+        "الرد"
+      ],
+      "text": "اكتب ملاحظتك على البوست أو الريل. بتتسجّل تعليق على المحتوى باسمك وفريق المحتوى بيشوفه.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلًا: حط السعر القديم مشطوب والجديد بالبرتقالي",
+      "labels": [
+        "مثلًا: حط السعر القديم مشطوب والجديد بالبرتقالي"
+      ],
+      "text": "اكتب المطلوب يتعدّل في المحتوى بكلام واضح. التعليق بيروح لفريق المحتوى ومش بيغيّر المرحلة.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "ابحث باسم المريض أو رقم الملف أو التليفون أو رقم الزيارة أو الدكتور",
       "labels": [
         "ابحث باسم المريض أو رقم الملف أو التليفون أو رقم الزيارة أو الدكتور"
@@ -28737,9 +28946,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2559,
-    "labels": 1884,
-    "files": 231,
-    "groups": 1979
+    "definitions": 2575,
+    "labels": 1898,
+    "files": 233,
+    "groups": 1995
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

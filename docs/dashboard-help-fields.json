@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2559,
-    "labels": 1884,
-    "files": 231,
-    "groups": 1979
+    "definitions": 2575,
+    "labels": 1898,
+    "files": 233,
+    "groups": 1995
   },
   "fields": [
     {
@@ -7810,6 +7810,16 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "0bebb1d1c5ab3b012283d97c05868f2efdf999e5577aad040d7d7e49bca4524c"
+    },
+    {
+      "file": "finance-sia-mistake-owner.js",
+      "label": "دوّر بالاسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "sia-genie-bird",
+      "text_sha256": "ec18a6bca4e14383dbb6071908aed0b3e085283bba0fbb7c8adccc7afa808aa1"
     },
     {
       "file": "finance-staff-insurance.js",
@@ -24518,6 +24528,156 @@
       "tab": "production",
       "article": "reception-service-search",
       "text_sha256": "01a12ff45a1e047d0ed561e0881bf0252018a79d8fd24d38af25af6b7d19f45f"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "اكتب ردك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "250a09dff0518529fc998caa5e6de90b5557681e6124d4531705836449585b6c"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "عذرك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "5d18b08a441d6351aa8366f70ea30da4ef5a46117d3e4400f141a956a55c3ee2"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "اكتب عذرك، وهيوصل لمديرك",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "4d620c0ba36978c8691073fe2088880e4ed3253647432bad4148beeca58e10f1"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "ردّك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "d42606ef4d01f4316d042d43416243ed397179c354db5b139c28172d7436228c"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "أو ردّ بكلامك",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "4d9ba1a54f6b612b0fe75e87a70f4331a3a25d3f92f20242c37c05dad762f3e7"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "المتابعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "09a2ffdead7c6a5ea1b689bb01603594d859fc9f4cdc8eae90d47f3d8ed46b55"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "قولّي أقولهم إيه، أو سيبها وأنا أكتب متابعة مهذبة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "1699fa188fa0bda0a76909b93578c8579d042d54842e5a9f713bc3a94111b3e9"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "المطلوب تعديله",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "tasks-guide",
+      "text_sha256": "84046e1960f01e5856d71e1c906fbc67fb3f0e8e96cfdc54057a3032ed1fb07c"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "قولّهم يعدّلوا إيه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "06dc23e7d2a0e7a25b52319b3a0440844b1bb8d583abd4a9ccb4bc2354c3a39d"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "دوّر على موظف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "a250a9d5e3e0085d1ad3987899c5c037bd9de4485e5ff6bd51e77047f86e64d9"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "دوّر بالاسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "ec18a6bca4e14383dbb6071908aed0b3e085283bba0fbb7c8adccc7afa808aa1"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "كلامك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "1302475cf5d852769df35ebed340d4e2977c91bbfa1318b82c865dc60666728c"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "أو اكتب كلامك انت",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "bf60d9dccc07af7e8f3f8b7b842a88de4b66dd31b7f72c9b15828fd3e9362997"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "الرد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "20f66c916a6d732b91c3ef1b86c2b3c06b30a1ab0792354c562c7de320ae960d"
+    },
+    {
+      "file": "sia-genie.js",
+      "label": "مثلًا: حط السعر القديم مشطوب والجديد بالبرتقالي",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "5b70283a3d8b681abd2b34345d55651d3cc4c7619649ff913bf08169de77d3f3"
     },
     {
       "file": "source-fix.js",
