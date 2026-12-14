@@ -11,6 +11,9 @@ set local lock_timeout = '5s';
 
 do $$ begin
   if to_regclass('clinic_finance.business_date_settings') is null then raise exception 'الملف ده مش متطبّق'; end if;
+  -- order guard: 20261214260000 (reports on the work day, phase 2a) uses work_day / business_day of this file — roll it back first
+  if to_regclass('clinic_finance.business_date_p2a_saved_defs') is not null then
+    raise exception 'ارجع 20261214260000 (تقارير يوم الشغل) الأول — مبني على الملف ده'; end if;
   if position('business_date wrapper (20261214240000)' in pg_get_functiondef('public.clinic_reception_doctor_payout(text,jsonb,uuid)'::regprocedure)) = 0
      or position('business_date wrapper (20261214240000)' in pg_get_functiondef('clinic_finance.doctor_dues(text,date,date)'::regprocedure)) = 0 then
     raise exception 'في ملف اتطبّق بعد ده ولفّ حساب الطبيب تاني (مثلاً 20261214220000) — ارجعه الأول';
