@@ -63,3 +63,11 @@ Plan:
 - Prefix 20261214250000 is kept free for the waiver PR-A.
 - P2b (receivables) stays as is.
 - Waiver PR-A / PR-B are still waiting on the owner's answers, relayed by Main.
+
+## Update — P2a PR #1452 sent to Main
+- PR #1452, head 6d779b54.
+- md5s: migration 2b20a088, rollback d00f7c7b, live test b85ed9c8 (17 checks), 240000 rollback guard 7bcbc338.
+- Open owner points:
+  - per-person collections in staff productivity moved to the work day — OK?
+  - the reports UI still defaults to the calendar date.
+- Not moved (listed in the PR): the non-revenue parts of daily_flash, no-show/slots/waiting/sources, lead_response, the doctor split of account_breakdown 5111, marketing.
