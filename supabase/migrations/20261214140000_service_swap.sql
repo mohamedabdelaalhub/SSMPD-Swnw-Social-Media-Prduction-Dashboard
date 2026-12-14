@@ -40,8 +40,11 @@ do $$ declare d text; nd text; n int; begin
   execute 'alter table clinic_reception.requests add constraint requests_kind_check ' || nd;
   d := pg_get_functiondef('clinic_reception.money_request_kind(text)'::regprocedure);
   insert into clinic_reception.service_swap_saved_defs values ('clinic_reception.money_request_kind(text)', d);
-  n := (length(d) - length(replace(d, '''visit_edit'')', ''))) / length('''visit_edit'')'); if n <> 1 then raise exception 'money_request_kind anchor found % times', n; end if;
-  execute replace(d, '''visit_edit'')', '''visit_edit'', ''service_swap'')');
+  -- anchor = the quoted kind only (the live body continues after it: «'visit_edit', 'approval_conversion', 'approval_refund')», 20261213100000)
+  n := (length(d) - length(replace(d, '''visit_edit''', ''))) / length('''visit_edit'''); if n <> 1 then raise exception 'money_request_kind anchor found % times (md5 %)', n, md5(d); end if;
+  execute replace(d, '''visit_edit''', '''visit_edit'', ''service_swap''');
+  if not clinic_reception.money_request_kind('service_swap') or not clinic_reception.money_request_kind('visit_edit') or not clinic_reception.money_request_kind('refund') then
+    raise exception 'money_request_kind patch failed'; end if;
   d := pg_get_functiondef('clinic_reception.ops_needed(text,jsonb)'::regprocedure);
   insert into clinic_reception.service_swap_saved_defs values ('clinic_reception.ops_needed(text,jsonb)', d);
   n := (length(d) - length(replace(d, 'p_kind = ''visit_edit'' or', ''))) / length('p_kind = ''visit_edit'' or'); if n <> 1 then raise exception 'ops_needed anchor found % times', n; end if;

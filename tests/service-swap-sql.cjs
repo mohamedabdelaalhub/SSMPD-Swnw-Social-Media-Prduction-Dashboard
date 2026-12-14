@@ -35,7 +35,8 @@ const OPS=fs.readFileSync('supabase/migrations/20261214130000_ops_approval_step.
     constraint requests_kind_check check(kind in ('service_void','refund','visit_edit')));
   create table clinic_reception.audit(workspace_id uuid,actor_id uuid,action text,entity_id uuid,detail jsonb);
   create function clinic_reception.admin_name(a uuid) returns text language sql stable as $$select name from public.admins where id=a$$;
-  create function clinic_reception.money_request_kind(p_kind text) returns boolean language sql immutable as $$select p_kind in ('refund', 'service_void', 'visit_edit')$$;
+  -- the LIVE shape after 20261213100000 (approval cases appended after 'visit_edit')
+  create function clinic_reception.money_request_kind(p_kind text) returns boolean language sql immutable set search_path = pg_catalog as $$ select p_kind in ('refund', 'service_void', 'visit_edit', 'approval_conversion', 'approval_refund') $$;
   -- the existing review chain, reduced to what a service_void approval does (request approved + the old order cancelled)
   create function clinic_reception.review_operation(p_workspace uuid,p_payload jsonb,p_me uuid) returns jsonb language plpgsql as $f$declare r clinic_reception.requests%rowtype;begin
     select * into r from clinic_reception.requests where id=(p_payload->>'id')::uuid;
@@ -58,6 +59,9 @@ const OPS=fs.readFileSync('supabase/migrations/20261214130000_ops_approval_step.
  const review=(id,approve,note='تمام')=>one('select clinic_reception.review_operation($1,$2::jsonb,public.my_admin_id()) r',[WS,JSON.stringify({id,approve,note})]).then(x=>x.r);
  const ops=(a,p)=>one('select public.clinic_reception_ops_approval($1,$2,$3::jsonb) r',[WS,a,JSON.stringify(p||{})]).then(x=>x.r);
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق/);await db.exec('rollback');
+ // #1440 then #1441 in order on the live-shaped money_request_kind: the swap kind added, the approval-case kinds kept
+ for(const k of ['service_swap','visit_edit','approval_conversion','approval_refund','refund'])assert.equal((await one('select clinic_reception.money_request_kind($1) r',[k])).r,true,k+' is a money kind');
+ assert.equal((await one("select clinic_reception.money_request_kind('expense') r")).r,false);
  await as(A.su);await ops('grant',{admin_id:A.sh});
  const V=await visit();await as(A.rec);
  await assert.rejects(()=>sw('request',{order_id:V.o,service_id:s2,reason:'x'}),/اكتب السبب/);
