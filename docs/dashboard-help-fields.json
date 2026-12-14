@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2525,
-    "labels": 1857,
-    "files": 226,
-    "groups": 1955
+    "definitions": 2527,
+    "labels": 1859,
+    "files": 227,
+    "groups": 1957
   },
   "fields": [
     {
@@ -16075,6 +16075,26 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-ops-approval.js",
+      "label": "سبب قرار اعتماد التشغيل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ops-approval-step",
+      "text_sha256": "e4dc4fa98a4d229a901aa34c065fa29006206915bcfb51a5d70907f0ccdea786"
+    },
+    {
+      "file": "reception-ops-approval.js",
+      "label": "سبب القرار (مطلوب)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ops-approval-step",
+      "text_sha256": "634417d8ce9b0118f53fbccc8749757f52a92bdb333a6fd565762132b4b56a65"
     },
     {
       "file": "reception-overbook.js",
