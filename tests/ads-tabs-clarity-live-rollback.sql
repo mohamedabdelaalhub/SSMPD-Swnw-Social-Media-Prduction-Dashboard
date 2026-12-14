@@ -149,7 +149,9 @@ grant all on dry to public;
 do $t$
 declare pm uuid; gm uuid; rec uuid; s jsonb; n_before int; n_old int; n_young int; n_total int; r jsonb; err text; bad int;
 begin
-  select user_id into pm from public.admins where active and role = 'page_manager' and user_id is not null order by created_at limit 1;
+  select xr_a.user_id into pm from public.admins xr_a where xr_a.active and xr_a.role = 'page_manager' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id limit 1;
   select user_id into gm from public.admins where active and role in ('general_manager','super_admin') and user_id is not null order by created_at limit 1;
   select ra.user_id into rec from public.admins ra where ra.active and ra.role = 'reception' and ra.user_id is not null
      and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = ra.id and xr.role in ('page_manager','approver','general_manager','super_admin'))
