@@ -1,7 +1,7 @@
-/* «تنفيذ من غير تحصيل — اكتب السبب» (soft block; owner GO 2026-12-14 «نفذ الباقي بالترتيب»; server public.clinic_reception_prepay
-   'execute_check' / 'unpaid_reason', mig 20261214160000). Before «تنفيذ» / «تنفيذ الكل» (and the «تنفيذ» step of «إنهاء الزيارة» — it
+/* «تنفيذ من غير تحصيل — اكتب السبب» (soft block; owner GO 2026-12-14 «نفذ الباقي بالترتيب»; server public.clinic_reception_holds
+   'execute_check' / 'unpaid_reason', mig 20261214180000). Before «تنفيذ» / «تنفيذ الكل» (and the «تنفيذ» step of «إنهاء الزيارة» — it
    runs the same execute / execute_many) for a SELF-PAY patient whose services are not covered by money already collected (his free
-   credit), a small window asks for a short reason (5+ characters) and «كمّل التنفيذ». The server NEVER blocks an execution: the
+   credit + the cash he handed before the service), a small window asks for a short reason (5+ characters) and «كمّل التنفيذ». The server NEVER blocks an execution: the
    reason is stored after the execution as an audit row per service. No window for: a contract / insurance payer, a package
    entitlement, the doctor's own case, a trial workspace, or when the check itself fails (never stops the work).
    Wraps SSMPDDb.receptionCommand (like nurse-performer.js). ✕ / «رجوع» = nothing executed. */
@@ -12,7 +12,7 @@
   function money(v) { return w.SSMPDMoney ? w.SSMPDMoney.format(v) : (Math.round((+v || 0) * 100) / 100).toFixed(2); }
   function rpc(ws, action, payload) {
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(new Error('تعذر الاتصال'));
-    return Promise.resolve(c.rpc('clinic_reception_prepay', { p_workspace: ws, p_action: action, p_payload: payload || {}, p_token: null }))
+    return Promise.resolve(c.rpc('clinic_reception_holds', { p_workspace: ws, p_action: action, p_payload: payload || {}, p_token: null }))
       .then(function (r) { if (r && r.error) throw r.error; return r ? r.data : null; });
   }
   function orderIds(a, p) {
@@ -33,7 +33,7 @@
         '<button type="button" class="dp-x" data-ue-x aria-label="إغلاق">✕</button></header><div class="dp-body pr-body"><form data-ue-form novalidate>' +
         '<div class="pr-head"><span class="calm-halo orange" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg></span><div><b>' +
         (none ? 'مفيش أي فلوس متحصّلة من المريض للخدمة دي' : 'المتحصّل من المريض مش مكفّي الخدمة') + '</b><small>ينفع تكمّل التنفيذ عادي — بس اكتب السبب، وبيتسجل باسمك.</small></div></div>' +
-        '<div class="pr-sum" role="group" aria-label="الأرقام"><div><small>على المريض</small><b>' + money(check.due) + '</b></div><div><small>متحصّل مقدّم</small><b>' + money(check.credit_free) + '</b></div><div><small>مش متحصّل</small><b class="ue-gap">' + money(check.uncovered) + '</b></div></div>' +
+        '<div class="pr-sum" role="group" aria-label="الأرقام"><div><small>على المريض</small><b>' + money(check.due) + '</b></div><div><small>متحصّل (رصيد + كاش قبل الخدمة)</small><b>' + money(check.credit_free) + '</b></div><div><small>مش متحصّل</small><b class="ue-gap">' + money(check.uncovered) + '</b></div></div>' +
         '<div class="pr-table-wrap"><table class="pr-table"><thead><tr><th scope="col">الخدمة</th><th scope="col" class="num">نصيب المريض</th><th scope="col">مين يدفع</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<label class="pr-f">ليه هتنفّذ من غير تحصيل؟<input class="calm-input" name="reason" required minlength="5" maxlength="300" placeholder="مثلاً: هيدفع بعد الكشف مع والده" data-ue-reason></label>' +
         '<p class="pr-err" data-ue-err role="alert"></p>' +

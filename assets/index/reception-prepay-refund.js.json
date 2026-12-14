@@ -1,4 +1,0 @@
-{
-  "src": "assets/js/reception/reception-prepay-refund.js",
-  "after": "reception-owed.js"
-}
