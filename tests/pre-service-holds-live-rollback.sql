@@ -1,11 +1,11 @@
 -- Live rollback test for 20261214180000_pre_service_holds.sql («فلوس قبل الخدمة», owner design correction 2026-12-14
 -- «مش لازم ندخل قيد في التحصيل ما قبل الخدمة»). Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK.
 -- Isolated fixtures only (created inside the transaction): a test archive patient + its reception file; for the picked plain reception
--- account an ISOLATED receive-only collection register (a copy of its own register — same branch / columns — new id, no account code, no
--- count history) + a NEW finance shift + a test reception register / shift; the same for the financial manager (the handover receiver);
+-- account a NEW receive-only collection register (explicit columns, the branch of its own register, no account code, no count history)
+-- + a NEW finance shift + a test reception register / shift; the same for the financial manager (the handover receiver);
 -- a test appointment / visit / invoice (100). No existing patient, register or shift is touched. Every expectation is read from the
 -- system's own functions (shift_cash, cash_limit, visit_owed), never a constant.
---   01 roles · 02 fixtures (every row copied from a real row of its table: live-only NOT NULL columns come with it) · 03 take 150 as reception → no journal / finance line, shift_cash and cash_limit unchanged · 04 a non-cash
+--   01 roles · 02 fixtures (explicit columns only, defaults fill the rest; branch_id / finance links added when the column exists) · 03 take 150 as reception → no journal / finance line, shift_cash and cash_limit unchanged · 04 a non-cash
 --   take refused · 05 return of a second hold → nothing posted · 06 the guard refuses closing her reception shift and ending her finance
 --   shift · 07 convert before the visit ends waits · 08 after the end the holder converts → ONE normal cash receipt on HER shift
 --   (shift_cash + least(150, due)), the rest stays pending · 08b the internal pre_service_holds_convert twice → no second receipt · 09 handover → the receiver confirms → her shift may close · 10 aging (FM)
@@ -370,21 +370,9 @@ grant execute on function public.clinic_reception_holds(uuid, text, jsonb, uuid)
 notify pgrst, 'reload schema';
 -- <<< body <<<
 
--- ===== fixture copy helpers (temp, rolled back) =====
--- psh_row: keep the real row's columns (live-only NOT NULL ones included), override o, clear keys matching the pattern, drop identity keys
-create function pg_temp.psh_row(j jsonb, o jsonb, null_pat text, drop_keys text[]) returns jsonb language sql immutable as $f$
-  select coalesce(jsonb_object_agg(e.key, case when o ? e.key then o->e.key when null_pat is not null and e.key ~ null_pat then 'null'::jsonb else e.value end), '{}'::jsonb)
-    || (select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(o) k where j ? k.key)
-    from jsonb_each(j) e where not (e.key = any(drop_keys))
-$f$;
--- the state fields of a shift row that must start empty on a fresh open shift
-create function pg_temp.psh_state() returns text language sql immutable as $f$
-  select '^(closed_at|ended_at|reviewed_at|reviewed_by|review_note|submitted_at|counted|counted_at|expected|difference|close_event_no|closed_by)$|handover|handed|settle'
-$f$;
-
 -- ===== the checks (REAL roles; everything below is rolled back) =====
 do $t$
-declare w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid; freg2 uuid; rreg uuid; fsh uuid; rsh uuid; fsh2 uuid; rsh2 uuid; person uuid; pat uuid;
+declare w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid; freg2 uuid; rreg uuid; br uuid; hb_r boolean; hb_s boolean; fsh uuid; rsh uuid; fsh2 uuid; rsh2 uuid; person uuid; pat uuid;
   pr uuid; svc uuid; ap uuid; vis uuid; inv uuid; x jsonb; y jsonb; h1 uuid; h2 uuid; c0 numeric; l0 numeric; d0 numeric; j0 int; ok2 boolean; e text; cand record;
 begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
@@ -410,58 +398,38 @@ begin
     insert into public.patients(full_name, phone, age, created_by) values ('مريض اختبار تراجع قبل الخدمة', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, rec) returning id into person;
     insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, created_by)
       select w, id, coalesce(patient_code, 'PSH-' || left(gen_random_uuid()::text, 8)), full_name, phone, rec from public.patients where id = person returning id into pat;
+    -- explicit columns only (defaults fill the rest); live-only columns (branch_id, finance links, a non-identity visit_no) are added
+    -- only when information_schema says they exist. Triggers off ONLY for the two fixture finance registers and their two shifts.
+    br := (select nullif(to_jsonb(g)->>'branch_id', '')::uuid from clinic_finance.registers g where g.id = freg);
+    hb_r := exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'registers' and column_name = 'branch_id');
+    hb_s := exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'shifts' and column_name = 'branch_id');
     execute 'set local session_replication_role = replica';
-    -- every fixture row is a COPY of a real row of its own table (so live-only NOT NULL columns such as branch_id come with it), with the
-    -- fields that matter overridden and the state fields cleared (pg_temp.psh_row); identity columns are dropped from the copy
-    insert into clinic_finance.registers
-      select (jsonb_populate_record(null::clinic_finance.registers, pg_temp.psh_row(to_jsonb(g), jsonb_build_object('id', gen_random_uuid(),
-              'name', 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), 'account_code', null, 'assigned_to', rec,
-              'treasury_kind', 'collection', 'operation_mode', 'receive'), null, '{}'))).*
-        from clinic_finance.registers g where g.id = freg returning id into freg;
-    insert into clinic_finance.registers
-      select (jsonb_populate_record(null::clinic_finance.registers, pg_temp.psh_row(to_jsonb(g), jsonb_build_object('id', gen_random_uuid(),
-              'name', 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), 'account_code', null, 'assigned_to', fm), null, '{}'))).*
-        from clinic_finance.registers g where g.id = freg returning id into freg2;
-    insert into clinic_finance.shifts
-      select (jsonb_populate_record(null::clinic_finance.shifts, pg_temp.psh_row(to_jsonb(s0), jsonb_build_object('id', gen_random_uuid(), 'register_id', freg,
-              'cashier_id', rec, 'token', gen_random_uuid(), 'status', 'open', 'opening_book', 0, 'opened_at', now(), 'created_at', now(), 'is_main', false,
-              'branch_id', (select to_jsonb(g)->'branch_id' from clinic_finance.registers g where g.id = freg)), pg_temp.psh_state(), '{}'))).*
-        from clinic_finance.shifts s0 where not coalesce((to_jsonb(s0)->>'is_main')::boolean, false) order by s0.opened_at desc limit 1 returning id into fsh;
-    insert into clinic_finance.shifts
-      select (jsonb_populate_record(null::clinic_finance.shifts, pg_temp.psh_row(to_jsonb(s0), jsonb_build_object('id', gen_random_uuid(), 'register_id', freg2,
-              'cashier_id', fm, 'token', gen_random_uuid(), 'status', 'open', 'opening_book', 0, 'opened_at', now(), 'created_at', now(), 'is_main', false,
-              'branch_id', (select to_jsonb(g)->'branch_id' from clinic_finance.registers g where g.id = freg2)), pg_temp.psh_state(), '{}'))).*
-        from clinic_finance.shifts s0 where not coalesce((to_jsonb(s0)->>'is_main')::boolean, false) order by s0.opened_at desc limit 1 returning id into fsh2;
+    execute format('insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, operation_mode, assigned_to%s) values ($1, 0, $2, ''collection'', ''receive'', $2%s) returning id',
+                   case when hb_r then ', branch_id' else '' end, case when hb_r then ', $3' else '' end)
+      into freg using 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), rec, br;
+    execute format('insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, operation_mode, assigned_to%s) values ($1, 0, $2, ''collection'', ''receive'', $2%s) returning id',
+                   case when hb_r then ', branch_id' else '' end, case when hb_r then ', $3' else '' end)
+      into freg2 using 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), fm, br;
+    execute format('insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book%s) values ($1, $2, gen_random_uuid(), 0%s) returning id',
+                   case when hb_s then ', branch_id' else '' end, case when hb_s then ', $3' else '' end) into fsh using freg, rec, br;
+    execute format('insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book%s) values ($1, $2, gen_random_uuid(), 0%s) returning id',
+                   case when hb_s then ', branch_id' else '' end, case when hb_s then ', $3' else '' end) into fsh2 using freg2, fm, br;
     execute 'set local session_replication_role = origin';
-    insert into clinic_reception.registers
-      select (jsonb_populate_record(null::clinic_reception.registers, pg_temp.psh_row(to_jsonb(g), jsonb_build_object('id', gen_random_uuid(), 'workspace_id', w,
-              'name', 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), 'direction', 'receive', 'finance_register_id', freg), null, '{}'))).*
-        from clinic_reception.registers g where g.workspace_id = w order by g.name limit 1 returning id into rreg;
-    insert into clinic_reception.shifts
-      select (jsonb_populate_record(null::clinic_reception.shifts, pg_temp.psh_row(to_jsonb(s0), jsonb_build_object('id', gen_random_uuid(), 'workspace_id', w,
-              'register_id', rreg, 'cashier_id', rec, 'status', 'open', 'opened_at', now(), 'created_at', now(), 'finance_shift_id', fsh,
-              'branch_id', (select to_jsonb(g)->'branch_id' from clinic_finance.registers g where g.id = freg)), pg_temp.psh_state(), '{}'))).*
-        from clinic_reception.shifts s0 where s0.workspace_id = w order by s0.opened_at desc limit 1 returning id into rsh;
-    insert into clinic_reception.registers
-      select (jsonb_populate_record(null::clinic_reception.registers, pg_temp.psh_row(to_jsonb(g), jsonb_build_object('id', gen_random_uuid(), 'workspace_id', w,
-              'name', 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), 'direction', 'receive', 'finance_register_id', freg2), null, '{}'))).*
-        from clinic_reception.registers g where g.workspace_id = w order by g.name limit 1 returning id into rreg;
-    insert into clinic_reception.shifts
-      select (jsonb_populate_record(null::clinic_reception.shifts, pg_temp.psh_row(to_jsonb(s0), jsonb_build_object('id', gen_random_uuid(), 'workspace_id', w,
-              'register_id', rreg, 'cashier_id', fm, 'status', 'open', 'opened_at', now(), 'created_at', now(), 'finance_shift_id', fsh2,
-              'branch_id', (select to_jsonb(g)->'branch_id' from clinic_finance.registers g where g.id = freg2)), pg_temp.psh_state(), '{}'))).*
-        from clinic_reception.shifts s0 where s0.workspace_id = w order by s0.opened_at desc limit 1 returning id into rsh2;
-    insert into clinic_reception.appointments
-      select (jsonb_populate_record(null::clinic_reception.appointments, pg_temp.psh_row(to_jsonb(a0), jsonb_build_object('id', gen_random_uuid(), 'workspace_id', w,
-              'patient_id', pat, 'provider_id', pr, 'service_id', svc, 'starts_at', now(), 'ends_at', now() + interval '15 minutes', 'status', 'arrived',
-              'created_by', rec, 'created_at', now(), 'arrived_at', now(), 'payer_kind', 'cash', 'payer_pending', false, 'source', 'phone'),
-              '(cancel|note|lead|package|entitlement|referrer|owner_provider|reschedul|no_show|confirm|remind|started|ended|queue|nurse|device|attribution|approval|coupon|card|discount|external|token|message)', '{}'))).*
-        from clinic_reception.appointments a0 where a0.workspace_id = w order by a0.created_at desc limit 1 returning id into ap;
-    insert into clinic_reception.visits
-      select (jsonb_populate_record(null::clinic_reception.visits, pg_temp.psh_row(to_jsonb(v0), jsonb_build_object('id', gen_random_uuid(), 'workspace_id', w,
-              'appointment_id', ap, 'patient_id', pat, 'status', 'open', 'opened_by', rec, 'opened_at', now()),
-              '(close|archive|void|reopen|note|completed|ended|finish)', array['visit_no']))).*
-        from clinic_reception.visits v0 where v0.workspace_id = w order by v0.opened_at desc limit 1 returning id into vis;
+    hb_r := exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'registers' and column_name = 'finance_register_id');
+    execute format('insert into clinic_reception.registers(workspace_id, name, direction%s) values ($1, $2, ''receive''%s) returning id',
+                   case when hb_r then ', finance_register_id' else '' end, case when hb_r then ', $3' else '' end) into rreg using w, 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), freg;
+    insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, status, finance_shift_id) values (w, rreg, rec, 'open', fsh) returning id into rsh;
+    execute format('insert into clinic_reception.registers(workspace_id, name, direction%s) values ($1, $2, ''receive''%s) returning id',
+                   case when hb_r then ', finance_register_id' else '' end, case when hb_r then ', $3' else '' end) into rreg using w, 'درج اختبار تراجع ' || left(gen_random_uuid()::text, 6), freg2;
+    insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, status, finance_shift_id) values (w, rreg, fm, 'open', fsh2) returning id into rsh2;
+    insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
+      values (w, pat, pr, svc, now(), now() + interval '15 minutes', 'arrived', rec) returning id into ap;
+    if exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'visits' and column_name = 'visit_no' and is_identity = 'YES') then
+      insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (w, ap, pat, 'open', rec, now()) returning id into vis;
+    else
+      execute 'insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at, visit_no) values ($1, $2, $3, ''open'', $4, now(), (select coalesce(max(visit_no), 0) + 1 from clinic_reception.visits)) returning id'
+        into vis using w, ap, pat, rec;
+    end if;
     insert into _r(step, ok, detail) values ('02 fixtures: test patient / visit, ISOLATED drawers for reception + FM', clinic_finance.shift_cash(fsh) = 0,
       'shift cash ' || clinic_finance.shift_cash(fsh) || ' · limit ' || clinic_finance.cash_limit(fsh));
   exception when others then insert into _r(step, ok, detail) values ('02 fixtures', false, left(sqlerrm, 300)); return; end;
