@@ -20124,6 +20124,32 @@
       "reviewed": true
     },
     {
+      "title": "سبب رفض الصرف (٣ حروف على الأقل)",
+      "labels": [
+        "سبب رفض الصرف (٣ حروف على الأقل)"
+      ],
+      "text": "اكتب ليه رفضت طلب الصرف (مثلاً الإيصال مش واضح). الرفض بيقفل الطلب ومفيش فلوس بتتصرف، والكاشير بيشوف إن الصرف اترفض.",
+      "article": "spend-approval-review",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "حد اعتماد الصرف (ج.م)",
+      "labels": [
+        "حد اعتماد الصرف (ج.م)"
+      ],
+      "text": "أي مصروف وردية أكبر من الرقم ده بيستنى اعتماد المدير المالي أو المدير العام أو المالك قبل ما الفلوس تخرج من الدرج. اللي قده أو أقل بيتصرف على طول. بيعدّله المالك (السوبر أدمن) بس، والتعديل بيسري على المصروفات الجاية.",
+      "article": "spend-approval-review",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "هامش مصروفات الوردية (ج.م)",
       "labels": [
         "هامش مصروفات الوردية (ج.م)"
@@ -28617,9 +28643,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2546,
-    "labels": 1872,
+    "definitions": 2548,
+    "labels": 1874,
     "files": 229,
-    "groups": 1970
+    "groups": 1972
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
