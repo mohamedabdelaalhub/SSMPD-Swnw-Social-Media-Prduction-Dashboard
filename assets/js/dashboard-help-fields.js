@@ -17996,6 +17996,32 @@
       "reviewed": true
     },
     {
+      "title": "سبب قرار اعتماد التشغيل",
+      "labels": [
+        "سبب قرار اعتماد التشغيل"
+      ],
+      "text": "اكتب ليه اعتمدت أو رفضت (3 حروف على الأقل). السبب بيتسجل، ولو رفضت بيظهر للي قدّم الطلب.",
+      "article": "ops-approval-step",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب القرار (مطلوب)",
+      "labels": [
+        "سبب القرار (مطلوب)"
+      ],
+      "text": "مثلاً: «المريض مشي قبل الكشف فعلاً» أو «الدكتور المسجل صح».",
+      "article": "ops-approval-step",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "التاريخ (بتوقيت القاهرة)",
       "labels": [
         "التاريخ (بتوقيت القاهرة)"
@@ -28421,9 +28447,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2525,
-    "labels": 1857,
-    "files": 226,
-    "groups": 1955
+    "definitions": 2527,
+    "labels": 1859,
+    "files": 227,
+    "groups": 1957
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
