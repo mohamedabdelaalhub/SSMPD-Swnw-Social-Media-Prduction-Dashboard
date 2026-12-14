@@ -7,7 +7,9 @@
 --                                        counted by the work day of their time (branch revenue / visits already come from report_orders).
 --   * public.report_targets_vs_actual   default month = the month of business_day(now()).
 --   * public.report_targets_admin       default month = the month of business_day(now()).
---   * public.report_staff_productivity  bookings / visits opened / payments / lead attempts / assigned leads on the work day.
+--   * public.report_staff_productivity  bookings / visits opened / lead attempts / assigned leads on the work day; the per-person
+--                                        payments / amount collected STAY on the payment (calendar) day (owner: «خليه على يوم الدفع
+--                                        بالنسبة للتحصيل بس») — that line is not patched.
 --   * public.report_referral_efficiency an order counts on clinic_finance.work_day(visit opened, done) — the same day as report_orders.
 --   * public.report_unbilled_services   age_days = business_day(now()) − the (already work-day) day of the service.
 -- A period [from, to] of work days = created_at in [public.staff_bd_lo(from), public.staff_bd_lo(to + 1)) — staff_bd_lo is the start of a
@@ -74,15 +76,13 @@ begin
       ('public.report_staff_productivity(date,date,uuid)',
        array[$a$where (a.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
              $a$where (vs.opened_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
-             $a$where (p.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
              $a$where (attempt_date at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
              $a$where (received_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$],
        array[$b$where a.created_at >= public.staff_bd_lo(p_from) and a.created_at < public.staff_bd_lo(p_to + 1)$b$,
              $b$where vs.opened_at >= public.staff_bd_lo(p_from) and vs.opened_at < public.staff_bd_lo(p_to + 1)$b$,
-             $b$where p.created_at >= public.staff_bd_lo(p_from) and p.created_at < public.staff_bd_lo(p_to + 1)$b$,
              $b$where attempt_date >= public.staff_bd_lo(p_from) and attempt_date < public.staff_bd_lo(p_to + 1)$b$,
              $b$where received_at >= public.staff_bd_lo(p_from) and received_at < public.staff_bd_lo(p_to + 1)$b$],
-       array[1, 1, 1, 1, 1]),
+       array[1, 1, 1, 1]),
       ('public.report_referral_efficiency(date,date,uuid)',
        array[$a$(o.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$],
        array[$b$clinic_finance.work_day(v.opened_at, coalesce(o.completed_at, o.created_at)) between p_from and p_to$b$],
@@ -92,6 +92,7 @@ begin
        array[$b$'age_days', clinic_reception.business_day(now()) - day)$b$],
        array[1])
     ) t(sig, olds, news, counts) loop
+    -- calendar dates left on purpose: report_staff_productivity keeps its payments line (payment day)
     d := pg_get_functiondef(r.sig::regprocedure);
     p := d;
     for i in 1 .. array_length(r.olds, 1) loop
@@ -99,7 +100,12 @@ begin
       if n <> r.counts[i] then raise exception '% anchor % found % times (expected %, md5 %)', r.sig, i, n, r.counts[i], md5(d); end if;
       p := replace(p, r.olds[i], r.news[i]);
     end loop;
-    if position('Africa/Cairo'')::date' in p) > 0 then raise exception '% still has a calendar date (md5 %)', r.sig, md5(d); end if;
+    n := (length(p) - length(replace(p, 'Africa/Cairo'')::date', ''))) / length('Africa/Cairo'')::date');
+    if n <> (case when r.sig = 'public.report_staff_productivity(date,date,uuid)' then 1 else 0 end) then
+      raise exception '% has % calendar dates left (md5 %)', r.sig, n, md5(d); end if;
+    if r.sig = 'public.report_staff_productivity(date,date,uuid)'
+       and position($k$where (p.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$k$ in p) = 0 then
+      raise exception '% payments line not found (md5 %)', r.sig, md5(d); end if;
     execute p;
     insert into clinic_finance.business_date_p2a_saved_defs(sig, def, patched) values (r.sig, d, pg_get_functiondef(r.sig::regprocedure));
   end loop;

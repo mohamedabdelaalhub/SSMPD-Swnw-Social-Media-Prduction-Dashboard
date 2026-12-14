@@ -5,7 +5,7 @@
 //    the phase-1 tables are the repo's own statements too; the rest is stubbed;
 //  * the migration applies (every anchor found the expected number of times), a second apply and an apply without 20261214240000 refused;
 //  * per report: a row at 01:30 Cairo on 2026-11-01 lands on the work day 2026-10-31 (and in October for the monthly targets), a row at
-//    05:00 stays on 2026-11-01; over both days together every key / amount is identical before and after; «today» defaults follow
+//    05:00 stays on 2026-11-01 — except staff productivity payments / collected, which stay on the payment day (owner amendment); over both days together every key / amount is identical before and after; «today» defaults follow
 //    business_day(now()) (checked with the cutoff pushed to 24:00 so today's work day ≠ the calendar date);
 //  * rollback refused while a later file changed one of the seven, then exact (each text byte-for-byte); re-apply works;
 //  * the live dry-run carries the migration body and the rollback body verbatim.
@@ -152,7 +152,9 @@ $f$;`);
   assert.equal((await one('select count(*)::int n from clinic_finance.business_date_p2a_saved_defs')).n, 7);
   for (const s of chain.SIGS) {
     const d = (await one('select pg_get_functiondef($1::regprocedure) d', [s])).d;
-    assert(!d.includes("Africa/Cairo')::date"), s + ': no calendar date left');
+    const left = d.split("Africa/Cairo')::date").length - 1;
+    assert.equal(left, s === 'public.report_staff_productivity(date,date,uuid)' ? 1 : 0, s + ': calendar dates left');
+    if (left) assert(d.includes("where (p.created_at at time zone 'Africa/Cairo')::date between p_from and p_to"), 'payments stay on the payment day');
     assert(/staff_bd_lo|business_day\(now\(\)\)|work_day\(v\.opened_at/.test(d), s + ': on the work day');
     assert.equal((await one('select def from clinic_finance.business_date_p2a_saved_defs where sig = $1', [s])).def, defsBefore[s], s + ': old text saved');
   }
@@ -173,10 +175,12 @@ $f$;`);
   assert.equal(+after['tva 2026-10-01'].rows[0].actual, 1); assert.equal(+before['tva 2026-10-01'].rows[0].actual, 0);
   assert.equal(+after['tva 2026-11-01'].rows[0].actual, 1); assert.equal(+before['tva 2026-11-01'].rows[0].actual, 2);
   const s0 = after[`staff ${D0} ${D0}`], s1 = after[`staff ${D1} ${D1}`];
-  for (const [k, v0, v1] of [['bookings', 1, 1], ['visits_opened', 1, 1], ['payments', 1, 1], ['collected', 300, 500], ['lead_attempts', 1, 1], ['leads_assigned', 1, 1], ['leads_booked', 1, 1]]) {
+  // payments / collected stay on the payment (calendar) day (owner amendment): both payments still on 2026-11-01
+  for (const [k, v0, v1] of [['bookings', 1, 1], ['visits_opened', 1, 1], ['payments', 0, 2], ['collected', 0, 800], ['lead_attempts', 1, 1], ['leads_assigned', 1, 1], ['leads_booked', 1, 1]]) {
     assert.equal(+s0.totals[k], v0, 'staff ' + k + ' on 2026-10-31'); assert.equal(+s1.totals[k], v1, 'staff ' + k + ' on 2026-11-01');
   }
   assert.deepEqual(after[`staff ${D0} ${D1}`], before[`staff ${D0} ${D1}`], 'staff productivity over both days: every key identical');
+  for (const k of ['payments', 'collected']) for (const d of [D0, D1]) assert.equal(after[`staff ${d} ${d}`].totals[k], before[`staff ${d} ${d}`].totals[k], 'staff ' + k + ' unchanged on ' + d);
   const r0 = after[`referral ${D0} ${D0}`], r1 = after[`referral ${D1} ${D1}`];
   assert.equal(+r0.totals.referred, 1); assert.equal(+r0.totals.revenue, 300); assert.equal(+r0.totals.referral_fees, 30);
   assert.equal(+r1.totals.referred, 1); assert.equal(+r1.totals.revenue, 500); assert.equal(+r1.totals.referral_fees, 50);
@@ -212,6 +216,7 @@ $f$;`);
       values ($1, $2, $3, $4, $5, $5, $6, 'completed', 'phone') returning id`, [WS, PR, PAT, SVC, t, REC])).id;
     await q(`insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, opened_at, opened_by) values ($1, $2, $3, $4, $5)`, [WS, ap, PAT, t, REC]);
     await q(`insert into public.leads(received_at, assigned_to, current_status) values ($1, $2, 'new')`, [t, REC]);
+    await q(`insert into clinic_reception.payments(workspace_id, created_by, amount, created_at) values ($1, $2, 100, $3)`, [WS, REC, t]);
   }
   const live = await db.exec(fs.readFileSync('tests/business-date-p2a-live-rollback.sql', 'utf8'));
   const res = live.flatMap(r => r.rows || []), fin = res.find(r => r.chk === '999 all checks');

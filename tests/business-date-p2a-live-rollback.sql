@@ -3,7 +3,8 @@
 -- the reports that need a signed-in caller are called as that user (set local role authenticated + request.jwt.claims). Ids / doctor key
 -- / day are read as postgres first. Expected values come from the system's own functions (business_day, work_day, report_workspaces,
 -- is_test) over the same joins as each report: BEFORE the body a report must equal the calendar-date count, AFTER the body the work-day
--- count (so only rows between 00:00 and 04:00 Cairo change day). Read-only checks; the rollback body is run at the end and must restore
+-- count (so only rows between 00:00 and 04:00 Cairo change day) — except staff productivity payments / collected, which stay on the
+-- payment (calendar) day (owner amendment). Read-only checks; the rollback body is run at the end and must restore
 -- every text byte-for-byte. Output: one table + «999 all checks» (exactly 17 checks). Counts / days only.
 begin;
 set local statement_timeout = '240s';
@@ -103,15 +104,13 @@ begin
       ('public.report_staff_productivity(date,date,uuid)',
        array[$a$where (a.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
              $a$where (vs.opened_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
-             $a$where (p.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
              $a$where (attempt_date at time zone 'Africa/Cairo')::date between p_from and p_to$a$,
              $a$where (received_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$],
        array[$b$where a.created_at >= public.staff_bd_lo(p_from) and a.created_at < public.staff_bd_lo(p_to + 1)$b$,
              $b$where vs.opened_at >= public.staff_bd_lo(p_from) and vs.opened_at < public.staff_bd_lo(p_to + 1)$b$,
-             $b$where p.created_at >= public.staff_bd_lo(p_from) and p.created_at < public.staff_bd_lo(p_to + 1)$b$,
              $b$where attempt_date >= public.staff_bd_lo(p_from) and attempt_date < public.staff_bd_lo(p_to + 1)$b$,
              $b$where received_at >= public.staff_bd_lo(p_from) and received_at < public.staff_bd_lo(p_to + 1)$b$],
-       array[1, 1, 1, 1, 1]),
+       array[1, 1, 1, 1]),
       ('public.report_referral_efficiency(date,date,uuid)',
        array[$a$(o.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$a$],
        array[$b$clinic_finance.work_day(v.opened_at, coalesce(o.completed_at, o.created_at)) between p_from and p_to$b$],
@@ -121,6 +120,7 @@ begin
        array[$b$'age_days', clinic_reception.business_day(now()) - day)$b$],
        array[1])
     ) t(sig, olds, news, counts) loop
+    -- calendar dates left on purpose: report_staff_productivity keeps its payments line (payment day)
     d := pg_get_functiondef(r.sig::regprocedure);
     p := d;
     for i in 1 .. array_length(r.olds, 1) loop
@@ -128,7 +128,12 @@ begin
       if n <> r.counts[i] then raise exception '% anchor % found % times (expected %, md5 %)', r.sig, i, n, r.counts[i], md5(d); end if;
       p := replace(p, r.olds[i], r.news[i]);
     end loop;
-    if position('Africa/Cairo'')::date' in p) > 0 then raise exception '% still has a calendar date (md5 %)', r.sig, md5(d); end if;
+    n := (length(p) - length(replace(p, 'Africa/Cairo'')::date', ''))) / length('Africa/Cairo'')::date');
+    if n <> (case when r.sig = 'public.report_staff_productivity(date,date,uuid)' then 1 else 0 end) then
+      raise exception '% has % calendar dates left (md5 %)', r.sig, n, md5(d); end if;
+    if r.sig = 'public.report_staff_productivity(date,date,uuid)'
+       and position($k$where (p.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$k$ in p) = 0 then
+      raise exception '% payments line not found (md5 %)', r.sig, md5(d); end if;
     execute p;
     insert into clinic_finance.business_date_p2a_saved_defs(sig, def, patched) values (r.sig, d, pg_get_functiondef(r.sig::regprocedure));
   end loop;
@@ -155,13 +160,17 @@ begin
       ('03 report_metric_actual', 'public.report_metric_actual(text,date,uuid,uuid,text,text)', 'a.created_at >= public.staff_bd_lo(f)', $o$(l.received_at at time zone 'Africa/Cairo')::date$o$),
       ('04 report_targets_vs_actual', 'public.report_targets_vs_actual(date,uuid)', 'coalesce(p_month, clinic_reception.business_day(now()))', $o$(now() at time zone 'Africa/Cairo')::date$o$),
       ('05 report_targets_admin', 'public.report_targets_admin(text,jsonb)', 'clinic_reception.business_day(now())', $o$(now() at time zone 'Africa/Cairo')::date$o$),
-      ('06 report_staff_productivity', 'public.report_staff_productivity(date,date,uuid)', 'where vs.opened_at >= public.staff_bd_lo(p_from)', $o$(p.created_at at time zone 'Africa/Cairo')::date$o$),
+      ('06 report_staff_productivity (payments stay on the payment day)', 'public.report_staff_productivity(date,date,uuid)', 'where vs.opened_at >= public.staff_bd_lo(p_from)', $o$(vs.opened_at at time zone 'Africa/Cairo')::date$o$),
       ('07 report_referral_efficiency', 'public.report_referral_efficiency(date,date,uuid)', 'clinic_finance.work_day(v.opened_at, coalesce(o.completed_at, o.created_at)) between p_from and p_to', $o$(o.created_at at time zone 'Africa/Cairo')::date$o$),
       ('08 report_unbilled_services', 'public.report_unbilled_services(date,date,uuid)', $n$'age_days', clinic_reception.business_day(now()) - day)$n$, $o$(now() at time zone 'Africa/Cairo')::date$o$)
     ) v(chk, sig, nw, ol) loop
     det := pg_get_functiondef(rr.sig::regprocedure);
     insert into p2a_res(chk, ok, detail) values (rr.chk || ' on the work day (new text in, calendar text out)',
-      position(rr.nw in det) > 0 and position(rr.ol in det) = 0 and position($o$Africa/Cairo')::date$o$ in det) = 0, 'md5 ' || md5(det));
+      position(rr.nw in det) > 0 and position(rr.ol in det) = 0
+      and (length(det) - length(replace(det, $o$Africa/Cairo')::date$o$, ''))) / length($o$Africa/Cairo')::date$o$)
+          = case when rr.sig = 'public.report_staff_productivity(date,date,uuid)' then 1 else 0 end
+      and (rr.sig <> 'public.report_staff_productivity(date,date,uuid)' or position($o$where (p.created_at at time zone 'Africa/Cairo')::date between p_from and p_to$o$ in det) > 0),
+      'md5 ' || md5(det));
   end loop;
 
   -- the reports after the body, as the same throwaway super admin
@@ -260,10 +269,12 @@ begin
                   where ld.received_at >= (f - 2)::timestamptz and ld.received_at < (e + 3)::timestamptz)) into mt;
   ok := true; det := '';
   for mname in select jsonb_object_keys(mt) loop
-    ok := ok and (b->'staff'->'totals'->>mname)::numeric = (mt->mname->>0)::numeric and (a->'staff'->'totals'->>mname)::numeric = (mt->mname->>1)::numeric;
+    -- payments / collected stay on the payment (calendar) day; the rest moves to the work day
+    ok := ok and (b->'staff'->'totals'->>mname)::numeric = (mt->mname->>0)::numeric
+             and (a->'staff'->'totals'->>mname)::numeric = (mt->mname->>(case when mname in ('payments', 'collected') then 0 else 1 end))::numeric;
     det := det || mname || ' ' || (b->'staff'->'totals'->>mname) || ' → ' || (a->'staff'->'totals'->>mname) || '; ';
   end loop;
-  insert into p2a_res(chk, ok, detail) values ('14 report_staff_productivity totals (last 30 work days): calendar before / work day after', ok, det);
+  insert into p2a_res(chk, ok, detail) values ('14 report_staff_productivity totals (last 30 days): calendar before / work day after; payments + collected stay on the payment day', ok, det);
   -- 15 referral efficiency (orders on clinic_finance.work_day(visit opened, done))
   select count(*) filter (where (o.created_at at time zone 'Africa/Cairo')::date between f and e),
          count(*) filter (where clinic_finance.work_day(v.opened_at, coalesce(o.completed_at, o.created_at)) between f and e),
