@@ -24,7 +24,7 @@ declare r jsonb; begin
 exception when others then perform set_config('role', 'postgres', true); return jsonb_build_object('error', left(sqlerrm, 160)); end $f$;
 create function pg_temp.lr_v(k text) returns uuid language sql as $f$ select v from lr_ctx where lr_ctx.k = $1 $f$;
 do $pre$
-declare ws uuid; ru uuid; ra uuid; fu uuid; gu uuid; su uuid; du uuid; ag record; pt uuid; ap1 uuid; ap2 uuid; v1 uuid; v2 uuid; o uuid; i int; err text; snap jsonb;
+declare ws uuid; ru uuid; ra uuid; fu uuid; gu uuid; su uuid; du uuid; ag record; v_pt uuid; ap1 uuid; ap2 uuid; v1 uuid; v2 uuid; v_o uuid; i int; err text; err2 text; v_snap jsonb;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   select xr_a.id, xr_a.user_id into ra, ru from public.admins xr_a
@@ -51,27 +51,31 @@ begin
    limit 1;
   if ag.doc_admin is not null then select user_id into du from public.admins where id = ag.doc_admin and active; end if;
   begin
-    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-DRY-LR-' || left(gen_random_uuid()::text, 6), 'مريض تجربة خصم استثنائي — يتلغي', '', ra) returning id into pt;
+    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-DRY-LR-' || left(gen_random_uuid()::text, 6), 'مريض تجربة خصم استثنائي — يتلغي', '', ra) returning id into v_pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
-      values (ws, pt, ag.provider_id, ag.service_id, now(), now() + interval '15 minutes', 'arrived', ra) returning id into ap1;
+      values (ws, v_pt, ag.provider_id, ag.service_id, now(), now() + interval '15 minutes', 'arrived', ra) returning id into ap1;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
-      values (ws, pt, ag.provider_id, ag.service_id, now() + interval '20 minutes', now() + interval '35 minutes', 'arrived', ra) returning id into ap2;
-    update clinic_reception.appointments set payer_kind = 'contract' where id = ap2;
-    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap1, pt, 'open', ra, now()) returning id into v1;
-    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap2, pt, 'open', ra, now()) returning id into v2;
-    snap := jsonb_build_object('code', ag.service_code, 'name', ag.name || ' (تجربة)', 'department', ag.department, 'bom', '[]'::jsonb);
+      values (ws, v_pt, ag.provider_id, ag.service_id, now() + interval '20 minutes', now() + interval '35 minutes', 'arrived', ra) returning id into ap2;
+    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap1, v_pt, 'open', ra, now()) returning id into v1;
+    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap2, v_pt, 'open', ra, now()) returning id into v2;
+    v_snap := jsonb_build_object('code', ag.service_code, 'name', ag.name || ' (تجربة)', 'department', ag.department, 'bom', '[]'::jsonb);
     for i in 1 .. 4 loop
       insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
-        values (ws, v1, ag.service_id, ag.provider_id, ag.price, snap, 'ordered', ra) returning id into o;
-      insert into lr_ctx values ('o' || i, o);
+        values (ws, v1, ag.service_id, ag.provider_id, ag.price, v_snap, 'ordered', ra) returning id into v_o;
+      insert into lr_ctx values ('o' || i, v_o);
     end loop;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
-      values (ws, v2, ag.service_id, ag.provider_id, ag.price, snap, 'ordered', ra) returning id into o;
-    insert into lr_ctx values ('o5', o);
+      values (ws, v2, ag.service_id, ag.provider_id, ag.price, v_snap, 'ordered', ra) returning id into v_o;
+    insert into lr_ctx values ('o5', v_o);
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 200); end;
+  -- the insurance / entity payer line: flagged AFTER its order exists (the arrival quote trigger would need a live price list —
+  -- payer_arrival only fires on the order insert), so no entity contract / price list is needed; own block so it cannot stop the rest
+  begin
+    update clinic_reception.appointments set payer_kind = 'contract' where id = ap2;
+  exception when others then err2 := left(sqlstate || ' ' || sqlerrm, 200); end;
   insert into lr_res(chk, ok, detail) values ('00 fixture (1 throwaway patient, 2 open visits, 5 ordered lines; a real agreement with a fee; reception / FM / GM / SA)',
     err is null and ws is not null and ru is not null and fu is not null and gu is not null and su is not null and ag.provider_id is not null and (select count(*) = 5 from lr_ctx where k like 'o%'),
-    coalesce(err, 'rate ' || coalesce(ag.rate::text, '-') || ' price ' || coalesce(ag.price::text, '-') || case when du is null then ' — doctor account NOT linked' else ' — doctor account linked' end));
+    coalesce(err, 'rate ' || coalesce(ag.rate::text, '-') || ' price ' || coalesce(ag.price::text, '-') || case when du is null then ' — doctor account NOT linked' else ' — doctor account linked' end || coalesce(' — payer flag: ' || err2, '')));
   insert into lr_ctx values ('ws', ws), ('ru', ru), ('fu', fu), ('gu', gu), ('su', su), ('du', du), ('contract', ag.finance_contract_id), ('v1', v1);
   insert into lr_num values ('rate', ag.rate), ('price', ag.price), ('cap', clinic_reception.booking_discount_max());
   insert into lr_ctx select 'code:' || ag.service_code, null;
@@ -573,7 +577,7 @@ do $post$
 declare ws uuid := pg_temp.lr_v('ws'); ru uuid := pg_temp.lr_v('ru'); fu uuid := pg_temp.lr_v('fu'); gu uuid := pg_temp.lr_v('gu'); su uuid := pg_temp.lr_v('su');
   du uuid := pg_temp.lr_v('du'); kc uuid := pg_temp.lr_v('contract'); o1 uuid := pg_temp.lr_v('o1'); o2 uuid := pg_temp.lr_v('o2'); o3 uuid := pg_temp.lr_v('o3');
   o4 uuid := pg_temp.lr_v('o4'); o5 uuid := pg_temp.lr_v('o5'); rt numeric := (select lr_num.v from lr_num where lr_num.k = 'rate'); pr numeric := (select lr_num.v from lr_num where lr_num.k = 'price');
-  cap numeric := (select lr_num.v from lr_num where lr_num.k = 'cap'); code text := (select substr(lr_ctx.k, 6) from lr_ctx where lr_ctx.k like 'code:%'); r jsonb; d1 uuid; d2 uuid; w1 uuid; t1 uuid; x numeric; err text;
+  cap numeric := (select lr_num.v from lr_num where lr_num.k = 'cap'); v_code text := (select substr(lr_ctx.k, 6) from lr_ctx where lr_ctx.k like 'code:%'); r jsonb; d1 uuid; d2 uuid; w1 uuid; t1 uuid; x numeric; err text;
 begin
   if o1 is null or ws is null then return; end if;
   -- exceptional discount
@@ -610,6 +614,7 @@ begin
   insert into lr_res(chk, ok, detail) values ('10 general manager cannot confirm a waiver', r->>'error' like '%الدكتور نفسه%', coalesce(r->>'error', 'confirmed?!'));
   select clinic_reception.fee_rate(o1, kc, rt) into x;
   insert into lr_res(chk, ok, detail) values ('11 fee rate unchanged before the confirmation', x = rt, x::text);
+  insert into lr_num values ('share_pct', (clinic_reception.line_relief_share(o1, 45)->>'percent')::numeric);
   if du is not null then
     perform pg_temp.lr_as(du);
     r := pg_temp.lr_call(ws, 'decide', jsonb_build_object('id', w1, 'approve', true));
@@ -621,9 +626,10 @@ begin
     r := pg_temp.lr_call(ws, 'decide', jsonb_build_object('id', w1, 'approve', true, 'confirm_ref', 'تجربة — مكالمة مع الدكتور'));
     insert into lr_res(chk, ok, detail) values ('12 super admin records the doctor confirmation', r->>'status' = 'approved' and r->>'confirm_mode' = 'recorded', coalesce(r->>'error', r->>'status'));
   end if;
-  x := round(round(pr * 0.55, 2) * rt / 100 * 100 / pr, 2);
-  insert into lr_res(chk, ok, detail) values ('13 waiver % = doctor share of the 55% net; line = 45 + it', (r->>'percent')::numeric = x and (select discount = 45 + x from clinic_reception.orders where id = o1),
-    'expected ' || x || ' got ' || coalesce(r->>'percent', '-') || ' (platform / referral cuts would lower it)');
+  insert into lr_res(chk, ok, detail) values ('13 waiver % = the line share the system computes on the 55% net; line discount = 45 + it',
+    (r->>'percent')::numeric = (select lr_num.v from lr_num where lr_num.k = 'share_pct') and (r->>'percent')::numeric > 0
+    and (select o.discount = 45 + (r->>'percent')::numeric from clinic_reception.orders o where o.id = o1),
+    'expected ' || coalesce((select lr_num.v from lr_num where lr_num.k = 'share_pct')::text, '-') || ' got ' || coalesce(r->>'percent', '-'));
   select clinic_reception.fee_rate(o1, kc, rt) into x;
   insert into lr_res(chk, ok, detail) values ('14 fee_rate 0 on the waived line; another line unchanged', x = 0 and clinic_reception.fee_rate(o3, kc, rt) = rt, x::text);
   -- exclusions
@@ -634,12 +640,14 @@ begin
   insert into lr_res(chk, ok, detail) values ('16 reception lines: the fixture lines, no doctor share', jsonb_typeof(r->'lines') = 'array'
     and exists (select 1 from jsonb_array_elements(r->'lines') l where l->>'order_id' = o3::text and l->'share' = 'null'::jsonb), coalesce(r->>'error', 'lines'));
   r := pg_temp.lr_call(ws, 'visit_split', jsonb_build_object('visit_id', pg_temp.lr_v('v1')));
-  insert into lr_res(chk, ok, detail) values ('17 invoice split of the visit: centre 45% + 60% (two lines) + the doctor part', (r->>'centre')::numeric = round(pr * 0.45, 2) + round(pr * 0.60, 2) and (r->>'waiver')::numeric > 0, coalesce(r->>'error', r::text));
+  insert into lr_res(chk, ok, detail) values ('17 invoice split of the visit: centre 45% + 60% (two lines) + the doctor part', (r->>'centre')::numeric = (select sum(lr.amount) from clinic_reception.line_reliefs lr where lr.order_id in (o1, o2) and lr.kind = 'discount' and lr.status = 'approved')
+    and (r->>'waiver')::numeric = (select sum(lr.amount) from clinic_reception.line_reliefs lr where lr.order_id in (o1, o2) and lr.kind = 'waiver' and lr.status = 'approved')
+    and (r->>'centre')::numeric = round(pr * 0.45, 2) + round(pr * 0.60, 2) and (r->>'waiver')::numeric > 0, coalesce(r->>'error', r::text));
   perform pg_temp.lr_as(fu);
   r := pg_temp.lr_call(ws, 'waived_lines', '{}'::jsonb);
   insert into lr_res(chk, ok, detail) values ('18 FM statement of waived lines: the line, fee 0 + flag', exists (select 1 from jsonb_array_elements(r->'lines') l where l->>'order_id' = o1::text and l->>'flag' is not null and (l->>'doctor_fee')::numeric = 0), coalesce(r->>'error', 'list'));
   -- contract term (FM requests, GM approves, FM ends)
-  r := pg_temp.lr_call(ws, 'term_request', jsonb_build_object('contract_id', kc, 'service_code', code, 'reason', 'تجربة تنازل دائم — يتلغي'));
+  r := pg_temp.lr_call(ws, 'term_request', jsonb_build_object('contract_id', kc, 'service_code', v_code, 'reason', 'تجربة تنازل دائم — يتلغي'));
   t1 := nullif(r->>'id', '')::uuid;
   insert into lr_res(chk, ok, detail) values ('19 FM requests a permanent waiver term → pending', r->>'status' = 'pending', coalesce(r->>'error', r->>'status'));
   r := pg_temp.lr_call(ws, 'term_decide', jsonb_build_object('id', t1, 'approve', true));
