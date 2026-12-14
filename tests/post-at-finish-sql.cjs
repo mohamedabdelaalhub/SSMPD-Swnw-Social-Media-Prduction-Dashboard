@@ -19,6 +19,14 @@ const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql
  if(!(await has('clinic_reception.scope_refusal(uuid,text,text,text)')))await db.exec("create function clinic_reception.scope_refusal(p uuid,d text,c text,f text) returns text language sql stable as $b$select f$b$");
  if(!(await has('clinic_reception.business_day(timestamptz)')))await db.exec("create function clinic_reception.business_day(p_at timestamptz default now()) returns date language sql stable as $b$select ((p_at at time zone 'Africa/Cairo') - time '04:00')::date$b$");
  await db.exec(PR1);
+ // Finance 4's «يوم الشغل» stamp (20261214240000, merged before this PR): reads clinic_finance.posting_day
+ const BD=fs.readFileSync('supabase/migrations/20261214240000_business_date.sql','utf8');
+ {// the same stand-ins Finance 4's tests/business-date-sql.cjs uses for what the live database already has
+  const T=fs.readFileSync('tests/business-date-sql.cjs','utf8'),i=T.indexOf('await db.exec(`',T.indexOf('stand-ins'))+'await db.exec(`'.length,j=T.indexOf('`);',i);
+  const SONO='00000000-0000-4000-8000-00000000b0b0';let stand=T.slice(i,j).replace(/\$\{SONO\}/g,SONO);
+  if(await has('clinic_reception.business_day(timestamptz)'))stand=stand.replace(/create function clinic_reception\.business_day[^;]*\$b\$;/,'');
+  await db.exec(stand);await db.exec(BD);}
+ const bdOn=true;
  const cmdBefore=(await db.query("select pg_get_functiondef('public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure) d")).rows[0].d;
  const snapBefore=(await db.query("select pg_get_functiondef('public.clinic_reception_snapshot(uuid,date,date)'::regprocedure) d")).rows[0].d;
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق/);await db.exec('rollback');
@@ -83,6 +91,8 @@ const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql
   const seen=await owner('select what, day from public.pd_seen');
   assert(seen.some(x=>x.what==='invoice'&&x.day===want),'replayed postings see the visit work day '+want+': '+JSON.stringify(seen));
   assert(seen.some(x=>x.what==='convert'&&x.day===''),'cleared before the holds conversion');
+  if(bdOn){const j=await owner("select distinct business_date::text d from clinic_reception.journal where source_id=$1 or dimensions->>'order_id'=$1::text",[D.o]);
+   assert(j.length>=1&&j.every(x=>x.d===want),'replayed journal stamped with the visit work day '+want+': '+JSON.stringify(j));}
   await db.exec('reset role');await db.exec('drop trigger pd_inv on clinic_reception.invoices;drop function public.pd_inv();drop function clinic_reception.pre_service_holds_convert(uuid,uuid,uuid);');await asU(3);}
  // the holds conversion runs in its own sub-block: a failing convert never undoes a good finish
  {await db.exec('reset role');await db.exec("create function clinic_reception.pre_service_holds_convert(w uuid,v uuid,a uuid) returns jsonb language plpgsql as $f$ begin raise exception 'درج مقفول'; end $f$");await asU(3);
