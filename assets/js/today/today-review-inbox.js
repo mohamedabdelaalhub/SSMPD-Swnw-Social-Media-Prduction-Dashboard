@@ -51,7 +51,7 @@
   function key(it) { return (it.source || it.group) + ':' + it.id; }
   function title(it) {
     switch (it.source) {
-      case 'rx_request': return (it.visit_void ? 'الزيارة اتسجلت غلط' : (RX_KIND[it.kind] || it.kind));
+      case 'rx_request': return (it.visit_void ? 'الزيارة اتسجلت غلط' : (RX_KIND[it.kind] || it.kind)) + (it.ops_pending ? ' — مستني اعتماد التشغيل' : '');
       case 'rx_discount': return 'خصم ' + money(it.percent) + '%';
       case 'rx_cross_payment': return 'دفعة لأكتر من مريض';
       case 'fin_request': return FIN_KIND[it.kind] || it.kind;
