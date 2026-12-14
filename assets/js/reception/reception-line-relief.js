@@ -45,8 +45,10 @@ function reload(body){return rpc('lines').then(function(L){state.L=L;lines(body)
 /* ---------------- lines ---------------- */
 function live(l,k){return (l.reliefs||[]).some(function(r){return r.kind===k&&(r.status==='pending'||r.status==='approved');});}
 function canDisc(L,l){return !!L.can_request&&!l.block&&!live(l,'discount');}
-function canWaive(L,l){return (!!L.can_request||!!l.is_doctor)&&!l.block&&!live(l,'waiver')&&!!l.waivable;}
-function lineHtml(L,l){var acts=[],why=l.block;
+/* 20261215150000: the waiver has its own block (an offer line takes the doctor waiver, not the exceptional discount) */
+function wBlock(l){return Object.prototype.hasOwnProperty.call(l,'waiver_block')?l.waiver_block:l.block;}
+function canWaive(L,l){return (!!L.can_request||!!l.is_doctor)&&!wBlock(l)&&!live(l,'waiver')&&!!l.waivable;}
+function lineHtml(L,l){var acts=[],why=canWaive(L,l)?'':l.block;
  if(canDisc(L,l))acts.push('<button type="button" class="calm-btn lr-b" data-lr-disc="'+esc(l.order_id)+'">خصم استثنائي</button>');
  if(canWaive(L,l))acts.push('<button type="button" class="calm-btn lr-b" data-lr-waive="'+esc(l.order_id)+'">تنازل الطبيب</button>');
  if(!why&&!acts.length)why=live(l,'discount')&&live(l,'waiver')?'عليها الخصم الاستثنائي وتنازل الطبيب':live(l,'discount')?'عليها خصم استثنائي':live(l,'waiver')?'عليها تنازل الطبيب':!l.waivable?'مفيش أتعاب دكتور على الخدمة دي':'';
