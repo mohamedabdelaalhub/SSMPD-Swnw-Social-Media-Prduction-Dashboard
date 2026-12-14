@@ -453,6 +453,7 @@ assets/js/reception/reception-follow-ups.js
 assets/js/reception/reception-home-tiles.js
 assets/js/reception/reception-later-merge.js
 assets/js/reception/reception-legacy-package.js
+assets/js/reception/reception-line-relief.js
 assets/js/reception/reception-look.js
 assets/js/reception/reception-manual-time.js
 assets/js/reception/reception-minicards.js
@@ -475,6 +476,7 @@ assets/js/reception/reception-reminders.js
 assets/js/reception/reception-same-patient.js
 assets/js/reception/reception-service-later.js
 assets/js/reception/reception-service-orders.js
+assets/js/reception/reception-service-swap.js
 assets/js/reception/reception-services.js
 assets/js/reception/reception-shared.js
 assets/js/reception/reception-shift-expenses.js

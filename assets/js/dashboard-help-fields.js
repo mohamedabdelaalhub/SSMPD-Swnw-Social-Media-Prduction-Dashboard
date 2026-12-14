@@ -17719,7 +17719,8 @@
     {
       "title": "الطبيب",
       "labels": [
-        "الطبيب"
+        "الطبيب",
+        "الطبيب (اختياري — لو اتغيّر)"
       ],
       "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
       "article": "doctor-missing",
@@ -17829,6 +17830,84 @@
       ],
       "text": "لو المريض دفع جزء بس من الباكج قبل الداشبورد، اكتب اللي اتدفع. الباقي بيبقى فاتورة على الباكج تتحصّل عادي أو من رصيد المريض. لو اتدفع كله سيبها فاضية.",
       "article": "reception-legacy-package",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور",
+      "labels": [
+        "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم الملف أو اسم الخدمة أو الدكتور — القايمة بتتفلتر وإنت بتكتب.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة الخصم الاستثنائي ٪",
+      "labels": [
+        "نسبة الخصم الاستثنائي ٪"
+      ],
+      "text": "فوق الخصم العادي (30٪) لحد 100٪. لحد 50٪ يوافق المدير العام أو المالي أو السوبر أدمن، وفوقها السوبر أدمن بس — وعمره ما يوافق اللي طلب.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عقد الدكتور",
+      "labels": [
+        "عقد الدكتور"
+      ],
+      "text": "اختار عقد الدكتور الساري (بالنسبة) اللي هيبقى فيه التنازل عن أتعاب الخدمة دي.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: الدكتور شريك — الجلسات من غير أتعاب",
+      "labels": [
+        "مثلاً: الدكتور شريك — الجلسات من غير أتعاب"
+      ],
+      "text": "مثال بس — اكتب السبب الحقيقي المتفق عليه مع الدكتور.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يبدأ من",
+      "labels": [
+        "يبدأ من"
+      ],
+      "text": "من التاريخ ده أتعاب الدكتور على الخدمة دي = صفر. لو سبتها فاضية بيبدأ من يوم الموافقة.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لحد يوم",
+      "labels": [
+        "لحد يوم"
+      ],
+      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
+      "article": "instapay-accounts-report",
       "tabs": [
         "reception_services"
       ],
@@ -18799,6 +18878,45 @@
       ],
       "text": "المبلغ اللي المركز بيدفعه للمعمل الخارجي عن الخدمة. المريض بيدفع حسب أسعار المركز.",
       "article": "today-board",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المريض (زيارة خلصت النهارده)",
+      "labels": [
+        "المريض (زيارة خلصت النهارده)"
+      ],
+      "text": "المرضى اللي زيارتهم خلصت النهارده بس. اكتب الاسم أو رقم الملف أو التليفون علشان تلاقيه.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة اللي اتنفذت",
+      "labels": [
+        "الخدمة اللي اتنفذت"
+      ],
+      "text": "الخدمات المنفذة في الزيارة. اللي من باكج أو على جهة / تأمين أو عليها طلب مستني بتظهر مقفولة وجنبها السبب.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)",
+      "labels": [
+        "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)"
+      ],
+      "text": "أي خدمة بأي سعر غير الخدمة القديمة. بعد الاعتماد بتنفّذها إنت من كارت المريض بسعرها الحقيقي.",
+      "article": "service-swap-after-execution",
       "tabs": [
         "reception_services"
       ],
@@ -28447,9 +28565,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2527,
-    "labels": 1859,
-    "files": 227,
-    "groups": 1957
+    "definitions": 2542,
+    "labels": 1868,
+    "files": 229,
+    "groups": 1966
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
