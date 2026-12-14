@@ -5,6 +5,9 @@ begin;
 set local lock_timeout = '5s';
 do $$ begin
   if to_regclass('clinic_reception.line_relief_saved_defs') is null then raise exception 'الملف 20261214170000 مش متطبّق'; end if;
+  -- order guard: 20261214220000 builds on this file's tables and functions — roll it back first
+  if to_regclass('clinic_reception.waiver_followup_saved_defs') is not null then
+    raise exception 'ارجع 20261214220000 (متابعة التنازل) الأول — مبني على الملف ده'; end if;
   if exists (select 1 from clinic_reception.line_reliefs where status = 'approved') then
     raise exception 'فيه خصم استثنائي أو تنازل طبيب اتطبّق على خدمة — مينفعش الرجوع قبل ما يتقرر'; end if;
   if exists (select 1 from clinic_finance.doctor_fee_waiver_terms where status in ('active', 'ended')) then

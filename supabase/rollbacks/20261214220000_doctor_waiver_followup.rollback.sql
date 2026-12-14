@@ -5,6 +5,9 @@ begin;
 set local lock_timeout = '5s';
 do $$ begin
   if to_regclass('clinic_reception.waiver_followup_saved_defs') is null then raise exception 'الملف 20261214220000 مش متطبّق'; end if;
+  -- order guard: 20261214240000 wraps the same doctor_payout / doctor_dues on top of this file's wrappers — roll it back first
+  if to_regclass('clinic_finance.business_date_saved_defs') is not null then
+    raise exception 'ارجع 20261214240000 (يوم الشغل) الأول — بيلفّ نفس دوال حساب الطبيب فوق الملف ده'; end if;
   if exists (select 1 from clinic_reception.line_reliefs where confirm_mode = 'term') then
     raise exception 'فيه خدمة اتطبّق عليها تنازل دائم من عقد الدكتور — مينفعش الرجوع قبل ما يتقرر'; end if;
 end $$;
