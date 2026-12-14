@@ -375,29 +375,33 @@ do $t$
 declare ids09 jsonb; w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid; freg2 uuid; rreg uuid; br uuid; hb_r boolean; hb_s boolean; fsh uuid; rsh uuid; fsh2 uuid; rsh2 uuid; person uuid; pat uuid;
   pr uuid; svc uuid; ap uuid; vis uuid; inv uuid; x jsonb; y jsonb; h1 uuid; h2 uuid; c0 numeric; l0 numeric; d0 numeric; j0 int; ok2 boolean; e text; cand record;
 begin
-  select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role — and FREE: no live open
   -- collection finance shift and no unreviewed reception shift (the fixtures open throwaway ones for her; one per cashier is unique).
   -- Independent of who holds a live collection register (her own register, if any, only gives the branch).
-  for cand in select xr_a.id aid, xr_a.user_id uid,
+  -- She must be a MEMBER of the live workspace used (view + collect, or manage), so the real take / convert / handover access passes;
+  -- the workspace is taken from her membership.
+  for cand in select xr_a.id aid, xr_a.user_id uid, m.workspace_id wid,
                      (select g.id from clinic_finance.registers g where g.assigned_to = xr_a.id and g.treasury_kind = 'collection' order by g.id limit 1) gid
                 from public.admins xr_a
+                join clinic_reception.members m on m.admin_id = xr_a.id
+                join clinic_reception.workspaces xw on xw.id = m.workspace_id and xw.mode = 'live'
                where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+                 and ('manage' = any(m.capabilities) or ('view' = any(m.capabilities) and 'collect' = any(m.capabilities)))
                  and not exists (select 1 from public.admin_extra_roles xr_e
                                   where xr_e.admin_id = xr_a.id
                                     and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
                  and not exists (select 1 from clinic_finance.shifts fs where fs.cashier_id = xr_a.id and not fs.is_main
                                   and ((fs.status = 'open' and fs.ended_at is null) or fs.status <> 'reviewed'))
                  and not exists (select 1 from clinic_reception.shifts rs where rs.cashier_id = xr_a.id and not rs.is_main and rs.status <> 'reviewed')
-               order by xr_a.created_at, xr_a.id loop
-    rec := cand.aid; rec_u := cand.uid; freg := cand.gid; exit;
+               order by xw.created_at, xr_a.created_at, xr_a.id loop
+    rec := cand.aid; rec_u := cand.uid; freg := cand.gid; w := cand.wid; exit;
   end loop;
   select a.id, a.user_id into fm, fm_u from public.admins a where a.role = 'financial_manager' and a.active and a.user_id is not null
      and not exists (select 1 from clinic_finance.shifts fs where fs.cashier_id = a.id and not fs.is_main
                       and ((fs.status = 'open' and fs.ended_at is null) or fs.status <> 'reviewed'))
      and not exists (select 1 from clinic_reception.shifts rs where rs.cashier_id = a.id and not rs.is_main and rs.status <> 'reviewed')
-   order by a.created_at, a.id limit 1;
-  insert into _r(step, ok, detail) values ('01 roles: workspace, a free plain reception member, a free financial manager', w is not null and rec_u is not null and fm_u is not null,
+   order by exists (select 1 from clinic_reception.members m where m.workspace_id = w and m.admin_id = a.id) desc, a.created_at, a.id limit 1;
+  insert into _r(step, ok, detail) values ('01 roles: a free plain reception MEMBER of a live workspace (view+collect), a free financial manager', w is not null and rec_u is not null and fm_u is not null,
     'rec ' || coalesce(rec::text, '-') || ' · fm ' || coalesce(fm::text, '-'));
   if rec is null or w is null or fm is null then return; end if;
 
