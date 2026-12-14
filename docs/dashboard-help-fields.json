@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2548,
-    "labels": 1874,
-    "files": 229,
-    "groups": 1972
+    "definitions": 2558,
+    "labels": 1883,
+    "files": 231,
+    "groups": 1978
   },
   "fields": [
     {
@@ -16589,6 +16589,86 @@
       "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
     },
     {
+      "file": "reception-pre-service-holds.js",
+      "label": "مثلاً: المريض مشي من غير خدمة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "99c60aeb3b0732f7310c1fd03ba197b2e3c5fec1b03d1f71816130fe73cd8700"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "ليه الفلوس رجعت؟",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "99c60aeb3b0732f7310c1fd03ba197b2e3c5fec1b03d1f71816130fe73cd8700"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "سلّمها لمين؟ (ورديته مفتوحة)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "1a26059d5d334a63f1345cafa1b048a643057905331f24d1a4436d241a362ab2"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "مثلاً: مروّحة — الفلوس مع زميلتي",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "e61e3ab16a595ff21abb8bdb67e8e9da0eeb7b5228735bf6f89fc1b47eb7e1d0"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "ملاحظة التسليم",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "e61e3ab16a595ff21abb8bdb67e8e9da0eeb7b5228735bf6f89fc1b47eb7e1d0"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "المبلغ اللي استلمته كاش",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "a759019e304e233bd2889360621fb5250c2b760c2a9bd1471595777e42070454"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "مثلاً: دفع وهو مستني الكشف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "37ad2a64488a6a136bf7a8dc93b8ff587b668ea6498ade06bbe60ab14cb6043e"
+    },
+    {
+      "file": "reception-pre-service-holds.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
       "file": "reception-referrer.js",
       "label": "اختار الطبيب",
       "name": "",
@@ -18465,6 +18545,26 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-unpaid-execute.js",
+      "label": "مثلاً: هيدفع بعد الكشف مع والده",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "4f6240c356da644bfcd339eb30433fd9f480ae493da9f48cab919ef6e86eee19"
+    },
+    {
+      "file": "reception-unpaid-execute.js",
+      "label": "ليه هتنفّذ من غير تحصيل؟",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "pre-service-holds",
+      "text_sha256": "4f6240c356da644bfcd339eb30433fd9f480ae493da9f48cab919ef6e86eee19"
     },
     {
       "file": "reception-vezeeta-key.js",

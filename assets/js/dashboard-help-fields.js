@@ -18473,6 +18473,73 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: المريض مشي من غير خدمة",
+      "labels": [
+        "مثلاً: المريض مشي من غير خدمة",
+        "ليه الفلوس رجعت؟"
+      ],
+      "text": "السبب إجباري (3 حروف على الأقل) وبيتسجل باسمك. الرجوع مالوش موافقة ولا قيد لأن الفلوس عمرها ما دخلت الدرج.",
+      "article": "pre-service-holds",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سلّمها لمين؟ (ورديته مفتوحة)",
+      "labels": [
+        "سلّمها لمين؟ (ورديته مفتوحة)"
+      ],
+      "text": "زميل ورديته مفتوحة. الفلوس بتفضل معاك لحد ما هو يدوس «استلمت». القايمة فيها بحث بالكتابة.",
+      "article": "pre-service-holds",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: مروّحة — الفلوس مع زميلتي",
+      "labels": [
+        "مثلاً: مروّحة — الفلوس مع زميلتي",
+        "ملاحظة التسليم"
+      ],
+      "text": "إجبارية: ليه بتسلّم الفلوس (مثلاً مروّح). بتتسجل مع التسليم.",
+      "article": "pre-service-holds",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ اللي استلمته كاش",
+      "labels": [
+        "المبلغ اللي استلمته كاش"
+      ],
+      "text": "الكاش اللي المريض إداك قبل الخدمة. بيفضل معاك (مش في الدرج، من غير إيصال ولا قيد) لحد «إنهاء الزيارة» أو ترجّعه.",
+      "article": "pre-service-holds",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: دفع وهو مستني الكشف",
+      "labels": [
+        "مثلاً: دفع وهو مستني الكشف"
+      ],
+      "text": "اختياري: أي حاجة تفيد عن المبلغ ده.",
+      "article": "pre-service-holds",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اختار الطبيب",
       "labels": [
         "اختار الطبيب"
@@ -20274,6 +20341,20 @@
       ],
       "text": "سبب إرجاع الصنف (3 حروف على الأقل)، زي «المريض مستخدمهوش». بيتسجل مع الإرجاع، والكمية بترجع المخزن وبتتخصم من الفاتورة.",
       "article": "reception-supply-sale",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: هيدفع بعد الكشف مع والده",
+      "labels": [
+        "مثلاً: هيدفع بعد الكشف مع والده",
+        "ليه هتنفّذ من غير تحصيل؟"
+      ],
+      "text": "سبب قصير (5 حروف على الأقل) لتنفيذ خدمة لمريض كاش مدفعش تمنها (لا رصيد ولا كاش قبل الخدمة يكفي). مش بيمنع التنفيذ: بيتسجل باسمك على كل خدمة بعد ما تتنفذ.",
+      "article": "pre-service-holds",
       "tabs": [
         "reception_services"
       ],
@@ -28643,9 +28724,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2548,
-    "labels": 1874,
-    "files": 229,
-    "groups": 1972
+    "definitions": 2558,
+    "labels": 1883,
+    "files": 231,
+    "groups": 1978
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
