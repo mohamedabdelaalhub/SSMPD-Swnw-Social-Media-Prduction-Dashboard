@@ -27,10 +27,10 @@ function lab(n){return function(f){var e=f.elements[n];if(e&&e.length!==undefine
 function q(s){return function(f){return f.querySelector(s);};}
 function btnBox(a){return function(f){var b=f.querySelector('[data-rx-action="'+a+'"]');return b&&(b.closest('.rx-actions')||b);};}
 var PLAN=[
- [1,q('.rx-guide-tip:not([data-rx-slot-hint])')],[1,q('.vzp')],[1,q('.rx-open-visit')],[1,btnBox('booking-patient-new')],[1,q('.rx-archive-search')],[1,lab('patient_id')],[1,q('[data-rxe-note]')],
+ [1,q('.rx-guide-tip:not([data-rx-slot-hint]):not([data-x-note])')],[1,q('.vzp')],[1,q('.rx-open-visit')],[1,btnBox('booking-patient-new')],[1,q('.rx-archive-search')],[1,lab('patient_id')],[1,q('[data-pvs]')],[1,q('[data-rxe-note]')],
  [1,q('[data-rx-src]')],[1,q('[data-rrf]')],[1,lab('source_evidence')],[1,lab('lead_id')],
  [2,lab('x_home')],[2,q('[data-rxe-home]')],[2,q('[data-rbp-perf]')],[2,q('[data-rpk]')],[2,lab('package_id')],[2,lab('package_visit_no')],[2,lab('package_sessions')],[2,q('[data-rbd]')],[2,q('details.rxd')],
- [3,q('[data-rx-dept]')],[3,q('[data-rbp]')],[3,lab('service_id')],[3,q('[data-rph]')],[3,q('.rbp-total')],[3,q('.rbp-cont')],[3,q('[data-rx-external]')],[3,q('[data-rx-extras]')],[3,lab('provider_id')],[3,q('[data-dg-hint]')],
+ [3,q('[data-rx-dept]')],[3,q('[data-sl-pick]')],[3,q('[data-sl]')],[3,q('[data-rbp]')],[3,lab('service_id')],[3,q('[data-rph]')],[3,q('.rbp-total')],[3,q('.rbp-cont')],[3,q('[data-rx-external]')],[3,q('[data-rx-extras]')],[3,lab('provider_id')],[3,q('[data-dg-hint]')],
  [3,lab('device_id')],[3,lab('walk_in')],[3,lab('day')],[3,q('[data-rx-cap]')],[3,lab('starts_at')],[3,q('[data-rx-slot-hint]')],[3,q('[data-rx-custom-time]')],[3,q('[data-mt]')],
  [3,lab('duration_choice')],[3,q('[data-duration-custom]')],[3,q('.rxe-tnote')]];
 var BY_NAME={patient_id:1,source:1,source_evidence:1,lead_id:1,patient_owner_provider_id:1,x_note:1,payer_kind:2,package_id:2,package_visit_no:2,package_sessions:2,discount_kind:2,x_home:2,performer_mode:2,nurse_admin_id:2,travel_minutes:2};

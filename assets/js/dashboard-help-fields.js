@@ -13357,6 +13357,76 @@
       "reviewed": true
     },
     {
+      "title": "قليل",
+      "labels": [
+        "قليل"
+      ],
+      "text": "جزء صغير من الوحدة بيتسجل لما الممرضة تختار «قليل» — مثلاً 0.05 يعني نص عُشر العبوة. رئيسة التمريض بتظبطه لكل صنف.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "متوسط",
+      "labels": [
+        "متوسط"
+      ],
+      "text": "الكمية المعتادة من الصنف لكل مريض كجزء من الوحدة (مثلاً 0.1). ده الاختيار الافتراضي في سطر الممرضة.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كتير",
+      "labels": [
+        "كتير"
+      ],
+      "text": "أكبر كمية معتادة لكل مريض كجزء من الوحدة (مثلاً 0.2). لازم قليل ≤ متوسط ≤ كتير ≤ 1.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الهالك",
+      "labels": [
+        "سبب الهالك"
+      ],
+      "text": "اكتب ليه العبوة اتقفلت قبل ما تخلص (اتبهدلت، وقعت، انتهت صلاحيتها). الباقي بيتسجل بعدها من «تسجيل هالك» في المخزن.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "السبب (اتبهدلت / انتهت صلاحيتها …)",
+      "labels": [
+        "السبب (اتبهدلت / انتهت صلاحيتها …)"
+      ],
+      "text": "مثال بس — اكتب السبب الحقيقي.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث باسم المريض أو الهاتف أو رقم الملف",
       "labels": [
         "بحث باسم المريض أو الهاتف أو رقم الملف"
@@ -17093,6 +17163,136 @@
       "reviewed": true
     },
     {
+      "title": "الطبيب اللي اقترح الباكج",
+      "labels": [
+        "الطبيب اللي اقترح الباكج"
+      ],
+      "text": "اختار الطبيب اللي حدد عدد الجلسات والسعر للمريضة — الطلب بيتسجل باسمه والإدارة بتشوفه.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة (تجميل / جلدية / ليزر)",
+      "labels": [
+        "الخدمة (تجميل / جلدية / ليزر)"
+      ],
+      "text": "خدمة واحدة من قايمة الأسعار في التجميل أو الجلدية أو الليزر بس — الباكج كل زياراته من الخدمة دي.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عدد الزيارات",
+      "labels": [
+        "عدد الزيارات"
+      ],
+      "text": "إجمالي الزيارات المتفق عليها، مع توزيع الخدمات على رقم كل زيارة وشروط الصلاحية.",
+      "article": "package",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سعر الزيارة (ج.م)",
+      "labels": [
+        "سعر الزيارة (ج.م)"
+      ],
+      "text": "لازم يبقى بين 50٪ و100٪ من سعر الخدمة في قايمة الأسعار — الشاشة بتوريك المسموح والإجمالي ونسبة الخصم.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المدة بالأيام",
+      "labels": [
+        "المدة بالأيام"
+      ],
+      "text": "عدد الأيام اللي الزيارات تتعمل خلالها بعد البيع (من 7 لحد 730 يوم، الافتراضي 120).",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً 100",
+      "labels": [
+        "مثلاً 100"
+      ],
+      "text": "مثال بس: 100 يعني المريضة تدفع الباكج كله مقدّم، و50 يعني نصه.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دفعة مقدّمة (٪ من الإجمالي — اختياري)",
+      "labels": [
+        "دفعة مقدّمة (٪ من الإجمالي — اختياري)"
+      ],
+      "text": "اختياري: أقل نسبة من الإجمالي المريضة لازم تدفعها قبل أو مع أول جلسة (نفس قاعدة الدفعة الأولى في الباكجات). لازم تتكتب لو فيه خصم دفع مقدّم.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "خصم لو دفع مقدّم (٪ — اختياري)",
+      "labels": [
+        "خصم لو دفع مقدّم (٪ — اختياري)"
+      ],
+      "text": "اختياري لحد 20٪ على إجمالي الباكج — بيتحسب في سعر الباكج، وبشرط الدفعة المقدّمة اللي فوقه (السيستم بيجبرها وقت الدفع).",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: د. … قال 6 جلسات كل أسبوعين",
+      "labels": [
+        "مثلاً: د. … قال 6 جلسات كل أسبوعين"
+      ],
+      "text": "مثال بس — اكتب تعليمات الطبيب الحقيقية.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة (تعليمات الطبيب)",
+      "labels": [
+        "ملاحظة (تعليمات الطبيب)"
+      ],
+      "text": "اكتب كلام الطبيب زي ما قاله (عدد الجلسات وكل قد إيه) — بيوصل للإدارة مع الطلب وبيتكتب في شروط الباكج.",
+      "article": "custom-package-request",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المبلغ اللي هتطلبه",
       "labels": [
         "المبلغ اللي هتطلبه"
@@ -17464,6 +17664,19 @@
       "reviewed": true
     },
     {
+      "title": "بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)",
+      "labels": [
+        "بتعليمات الطبيب — المدّ لحد أسبوعين (14 يوم)"
+      ],
+      "text": "علّمها لو الطبيب نفسه قال تتمدّ: المدّ يبقى لحد 14 يوم (أسبوعين) مرة واحدة بس، واكتب تعليمات الطبيب في السبب. من غير العلامة المدّ يوم أو يومين بحد أقصى 3 أيام. لازم يوافق حد تاني من الحسابات أو الإدارة.",
+      "article": "consult-window-previous-services",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "لحد",
       "labels": [
         "لحد"
@@ -17506,7 +17719,8 @@
     {
       "title": "الطبيب",
       "labels": [
-        "الطبيب"
+        "الطبيب",
+        "الطبيب (اختياري — لو اتغيّر)"
       ],
       "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
       "article": "doctor-missing",
@@ -17616,6 +17830,84 @@
       ],
       "text": "لو المريض دفع جزء بس من الباكج قبل الداشبورد، اكتب اللي اتدفع. الباقي بيبقى فاتورة على الباكج تتحصّل عادي أو من رصيد المريض. لو اتدفع كله سيبها فاضية.",
       "article": "reception-legacy-package",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور",
+      "labels": [
+        "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم الملف أو اسم الخدمة أو الدكتور — القايمة بتتفلتر وإنت بتكتب.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة الخصم الاستثنائي ٪",
+      "labels": [
+        "نسبة الخصم الاستثنائي ٪"
+      ],
+      "text": "فوق الخصم العادي (30٪) لحد 100٪. لحد 50٪ يوافق المدير العام أو المالي أو السوبر أدمن، وفوقها السوبر أدمن بس — وعمره ما يوافق اللي طلب.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عقد الدكتور",
+      "labels": [
+        "عقد الدكتور"
+      ],
+      "text": "اختار عقد الدكتور الساري (بالنسبة) اللي هيبقى فيه التنازل عن أتعاب الخدمة دي.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: الدكتور شريك — الجلسات من غير أتعاب",
+      "labels": [
+        "مثلاً: الدكتور شريك — الجلسات من غير أتعاب"
+      ],
+      "text": "مثال بس — اكتب السبب الحقيقي المتفق عليه مع الدكتور.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يبدأ من",
+      "labels": [
+        "يبدأ من"
+      ],
+      "text": "من التاريخ ده أتعاب الدكتور على الخدمة دي = صفر. لو سبتها فاضية بيبدأ من يوم الموافقة.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لحد يوم",
+      "labels": [
+        "لحد يوم"
+      ],
+      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
+      "article": "instapay-accounts-report",
       "tabs": [
         "reception_services"
       ],
@@ -17776,6 +18068,32 @@
       ],
       "text": "اكتب منين جبت الرقم الصح أو ليه بتصلّح (3 حروف على الأقل)، مثلاً «قريت العداد من سجل الجهاز». السبب بيتسجل مع التصليح ويظهر في «اللي اتراجعت».",
       "article": "laser-no-meter",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب قرار اعتماد التشغيل",
+      "labels": [
+        "سبب قرار اعتماد التشغيل"
+      ],
+      "text": "اكتب ليه اعتمدت أو رفضت (3 حروف على الأقل). السبب بيتسجل، ولو رفضت بيظهر للي قدّم الطلب.",
+      "article": "ops-approval-step",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب القرار (مطلوب)",
+      "labels": [
+        "سبب القرار (مطلوب)"
+      ],
+      "text": "مثلاً: «المريض مشي قبل الكشف فعلاً» أو «الدكتور المسجل صح».",
+      "article": "ops-approval-step",
       "tabs": [
         "reception_services"
       ],
@@ -18567,6 +18885,45 @@
       "reviewed": true
     },
     {
+      "title": "المريض (زيارة خلصت النهارده)",
+      "labels": [
+        "المريض (زيارة خلصت النهارده)"
+      ],
+      "text": "المرضى اللي زيارتهم خلصت النهارده بس. اكتب الاسم أو رقم الملف أو التليفون علشان تلاقيه.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة اللي اتنفذت",
+      "labels": [
+        "الخدمة اللي اتنفذت"
+      ],
+      "text": "الخدمات المنفذة في الزيارة. اللي من باكج أو على جهة / تأمين أو عليها طلب مستني بتظهر مقفولة وجنبها السبب.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)",
+      "labels": [
+        "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)"
+      ],
+      "text": "أي خدمة بأي سعر غير الخدمة القديمة. بعد الاعتماد بتنفّذها إنت من كارت المريض بسعرها الحقيقي.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "رقم الملف — المريض",
       "labels": [
         "رقم الملف — المريض"
@@ -19238,6 +19595,45 @@
       "reviewed": true
     },
     {
+      "title": "الدكتور اللي هيعمل الخدمة بدله",
+      "labels": [
+        "الدكتور اللي هيعمل الخدمة بدله"
+      ],
+      "text": "دكاترة نفس قسم الخدمة بس. الخدمة بتفضل بسعرها وخصمها — اللي بيتغيّر الدكتور بس.",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة اللي هتتعمل بدلها",
+      "labels": [
+        "الخدمة اللي هتتعمل بدلها"
+      ],
+      "text": "أي خدمة غير القديمة. القديمة بتتلغي والجديدة بتتضاف مكانها في نفس الزيارة مرة واحدة — من غير موافقة لأن القديمة لسه ما اتنفذتش.",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الدكتور اللي هيعملها",
+      "labels": [
+        "الدكتور اللي هيعملها"
+      ],
+      "text": "متعلّم عليه الدكتور الحالي. غيّره لو الخدمة الجديدة هيعملها دكتور تاني (لازم يكون بيعمل الخدمة دي).",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "كود الخدمة",
       "labels": [
         "كود الخدمة"
@@ -19546,19 +19942,6 @@
       "reviewed": true
     },
     {
-      "title": "عدد الزيارات",
-      "labels": [
-        "عدد الزيارات"
-      ],
-      "text": "إجمالي الزيارات المتفق عليها، مع توزيع الخدمات على رقم كل زيارة وشروط الصلاحية.",
-      "article": "package",
-      "tabs": [
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "طريقة السداد",
       "labels": [
         "طريقة السداد"
@@ -19734,6 +20117,32 @@
       ],
       "text": "اكتب ليه رفضت المصروف (٣ حروف على الأقل). الرفض علامة للمتابعة بس ومش بيرجّع الفلوس ولا بيغيّر القيد.",
       "article": "shift-expenses-review",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب رفض الصرف (٣ حروف على الأقل)",
+      "labels": [
+        "سبب رفض الصرف (٣ حروف على الأقل)"
+      ],
+      "text": "اكتب ليه رفضت طلب الصرف (مثلاً الإيصال مش واضح). الرفض بيقفل الطلب ومفيش فلوس بتتصرف، والكاشير بيشوف إن الصرف اترفض.",
+      "article": "spend-approval-review",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "حد اعتماد الصرف (ج.م)",
+      "labels": [
+        "حد اعتماد الصرف (ج.م)"
+      ],
+      "text": "أي مصروف وردية أكبر من الرقم ده بيستنى اعتماد المدير المالي أو المدير العام أو المالك قبل ما الفلوس تخرج من الدرج. اللي قده أو أقل بيتصرف على طول. بيعدّله المالك (السوبر أدمن) بس، والتعديل بيسري على المصروفات الجاية.",
+      "article": "spend-approval-review",
       "tabs": [
         "reception_services"
       ],
@@ -20257,6 +20666,19 @@
       ],
       "text": "خدمة زيادة في نفس الحجز. لو سبت الطبيب «نفس الطبيب» بتتحجز ورا الخدمة اللي قبلها على طول (بعد الـ٥ دقايق). كل خدمة بتتسجل حجز لوحدها بسعرها.",
       "article": "reception-booking-extras",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تتعمل إمتى",
+      "labels": [
+        "تتعمل إمتى"
+      ],
+      "text": "لو الخدمة الإضافية مع نفس الطبيب: «في ميعاد لوحده بعدها» بيحجزلها ميعاد منفصل بعد الأولى، و«على نفس الحجز (زيارة واحدة)» بيضيفها سطر على نفس الحجز ومدته بتزيد بمدتها.",
+      "article": "several-services-one-booking",
       "tabs": [
         "reception_services"
       ],
@@ -26345,6 +26767,19 @@
       "reviewed": true
     },
     {
+      "title": "الدكتور اللي هيعمل الخدمة (اختياري)",
+      "labels": [
+        "الدكتور اللي هيعمل الخدمة (اختياري)"
+      ],
+      "text": "اختياري. لو سبته فاضي بيتحدد وقت التنفيذ زي الأول؛ ولو المريض رايح لدكتور معيّن اختاره هنا.",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الخدمة المطلوبة",
       "labels": [
         "الخدمة المطلوبة"
@@ -28208,9 +28643,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2507,
-    "labels": 1842,
-    "files": 224,
-    "groups": 1939
+    "definitions": 2548,
+    "labels": 1874,
+    "files": 229,
+    "groups": 1972
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
