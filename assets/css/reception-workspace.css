@@ -444,3 +444,34 @@
 @media (max-width:520px){.rx-tl-card{margin-inline-start:-96px;position:relative;z-index:2}body.fd-has-dock .rx-tl-card footer{padding-inline-end:50px}}
 
 .rx-src-ad{border:1px dashed #F2C6B3;background:#FEF7F3;border-radius:12px;padding:10px;display:grid;gap:8px}.rx-src-ad label{display:grid;gap:4px;font-weight:700;font-size:13px}.rx-src-ad input[name=ad_code]{height:40px;border-radius:12px;border:1px solid #E9ECF1;padding:0 12px;text-align:left}.rx-src-ad .rx-check{display:flex;align-items:center;gap:8px;font-weight:400}.rx-src-ad .rx-check small{color:#5B6676}.rx-src-b.is-ad{background:#FEF1EB;color:#B8410F}.rx-src-b.is-ad.is-on{outline:2px solid #F15A22}
+
+/* «ربط الحجوزات بإعلان» (owner 2026-12-13) — Swnw Calm tokens */
+.adc-open{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:600px){.adc-open-t{display:none}}
+.adc-modal{position:fixed;inset:0;z-index:1200;background:rgba(22,33,46,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.adc-card{background:#fff;border-radius:20px;box-shadow:0 2px 4px rgba(22,33,46,.05),0 18px 40px rgba(22,33,46,.14);width:min(860px,100%);padding:20px;display:grid;gap:12px;color:#16212E}
+.adc-head{display:flex;align-items:center;gap:10px}.adc-head h3{flex:1;margin:0;font-size:18px}
+.adc-x{width:40px;height:40px;border-radius:12px;border:0;background:#F6F7F9;color:#4A5261;font-size:16px;cursor:pointer}.adc-x:hover{background:#E9ECF1}
+.adc-sub,.adc-note{margin:0;font-size:13px;color:#4A5261}.adc-note{color:#8A919C}
+.adc-tools{display:grid;gap:10px}.adc-search{display:flex;align-items:center;gap:8px;background:#F6F7F9;border-radius:12px;padding:0 12px;height:44px}
+.adc-search input{flex:1;border:0;background:none;font:inherit;height:100%;outline:0}
+.adc-seg{display:flex;gap:6px;flex-wrap:wrap}.adc-seg button{height:36px;padding:0 14px;border-radius:999px;border:0;background:#F6F7F9;font:inherit;font-size:13px;cursor:pointer}
+.adc-seg button.on{background:#0F369D;color:#fff}
+.adc-f{display:grid;gap:4px;font-size:12px;color:#8A919C;max-width:240px}.adc-f select{height:40px;border-radius:12px;border:1px solid #E9ECF1;padding:0 10px;font:inherit}
+.adc-chk{display:flex;gap:8px;align-items:center;font-size:13px}
+.adc-rows{display:grid;gap:6px;max-height:44vh;overflow:auto}
+.adc-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#F6F7F9;cursor:pointer}.adc-row.is-off{opacity:.65;cursor:default}
+.adc-main{flex:1;min-width:0;display:grid;gap:2px}.adc-main small{color:#4A5261;font-size:12px}
+.adc-t{display:inline-block;padding:1px 8px;border-radius:999px;background:#fff;font-size:12px}.adc-t.ok{background:#E6F7F8;color:#007C86}.adc-t.bad{background:#FBEDEA;color:#D0402A}.adc-t.off{background:#FEF1EB;color:#B8410F}
+.adc-h{border:0;background:#EEF2FB;color:#0F369D;border-radius:10px;height:30px;padding:0 10px;font:inherit;font-size:12px;cursor:pointer}
+.adc-form{display:grid;gap:10px;padding:14px;border-radius:14px;background:#FEF7F3;border:1px dashed #F2C6B3}
+.adc-form label{display:grid;gap:4px;font-size:13px;font-weight:700}.adc-form input[type=text]{height:44px;border-radius:12px;border:1px solid #E9ECF1;padding:0 12px;font:inherit;background:#fff}
+.adc-lead{display:grid;gap:6px}.adc-lead label{display:flex;gap:8px;align-items:center;font-weight:400}
+.adc-b{height:44px;padding:0 20px;border-radius:12px;border:0;font:inherit;cursor:pointer;background:#EEF2FB;color:#0F369D}.adc-b.btn-primary{background:#0F369D;color:#fff}.adc-b[disabled]{background:#F1F3F6;color:#B8BDC6;cursor:not-allowed}
+.adc-prev{padding:14px;border-radius:14px;background:#EEF2FB;display:grid;gap:8px}.adc-prev p{margin:0;font-size:13px}.adc-prev-a{display:flex;gap:8px;flex-wrap:wrap}
+.adc-skips{margin:0;padding-inline-start:18px;font-size:12px;color:#B8410F}
+.adc-err{margin:0;color:#D0402A;font-size:13px}.adc-empty{margin:0;color:#8A919C;font-size:13px}
+.adc-hist{position:fixed;inset:0;z-index:1300;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.adc-hist-c{background:#fff;border-radius:20px;padding:18px;width:min(520px,100%);max-height:80vh;overflow:auto;display:grid;gap:10px}.adc-hist-h{display:flex;justify-content:space-between;align-items:center}
+.adc-hist-r{background:#F6F7F9;border-radius:12px;padding:10px;display:grid;gap:2px;font-size:13px}
+@media (max-width:600px){.adc-modal{padding:0;align-items:flex-end}.adc-card{border-radius:20px 20px 0 0;max-height:94vh;overflow:auto}}
