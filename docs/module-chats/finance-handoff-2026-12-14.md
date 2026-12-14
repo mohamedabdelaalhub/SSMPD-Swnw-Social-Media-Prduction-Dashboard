@@ -57,3 +57,9 @@ Proposed to Main, awaiting the owner:
 Plan:
 - PR-A: R5 + R2c + supplies-aware share (R1).
 - PR-B: stacking after the owner OKs R3.
+
+## Update — P2a approved (owner «في 5 خلي كله بنفس الطريقة»)
+- P2a is being built as migration 20261214260000_business_date_reports_p2a.sql on branch claude/business-date-reports-p2a, by a chat-4 sub-agent.
+- Prefix 20261214250000 is kept free for the waiver PR-A.
+- P2b (receivables) stays as is.
+- Waiver PR-A / PR-B are still waiting on the owner's answers, relayed by Main.
