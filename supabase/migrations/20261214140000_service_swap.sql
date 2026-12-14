@@ -1,5 +1,6 @@
 -- «تبديل الخدمة بعد التنفيذ» (item 3, part 2 — owner «نفذ الباقي بالترتيب» 2026-12-14; main chat chose option A: «آمن ومفيش محاسبة
--- جديدة»). Swap ANY executed service of a visit to ANY other service, whatever the price difference — built ONLY from existing money paths:
+-- جديدة»). SCOPE (owner 2026-12-14): only a visit that is already FINISHED («انهاء») and posted — while the visit is open,
+-- service changes are free and need no approval (separate PR). Swap ANY executed service of a finished visit to ANY other service, whatever the price difference — built ONLY from existing money paths:
 --   1) the reception files ONE «تبديل الخدمة» request (kind service_swap; collect right): the executed service, the new service (optionally
 --      its doctor) and the reason. Refused for a package / entitlement service, an insurance / entity claim, or a service with a pending
 --      request. Nothing changes yet.
