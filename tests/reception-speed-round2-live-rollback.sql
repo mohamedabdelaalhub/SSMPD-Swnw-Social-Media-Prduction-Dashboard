@@ -4,7 +4,7 @@
 -- change is in place) is let go right after that read. Every read starts from the same data. The migration body is copied verbatim between
 -- the markers (tests/reception-speed-round2-sql.cjs checks it). Output: ONE table (step, ok, ms, detail): ms / md5 / counts only, no patient
 -- data. Real accounts: the owner (bd5a528f…) and the first plain reception member of the live Sono workspace, each as their own JWT.
--- Expected: every ok = true (last row «all checks»): both screens hold the same result before / after, the mirror leaves every row exactly as
+-- Expected: every ok = true (last row «all checks»): both screens hold the same entries before / after, the mirror leaves every row exactly as
 -- before, and a second mirror run after the change writes nothing.
 begin;
 set local statement_timeout = '120s';
@@ -155,9 +155,25 @@ select pg_temp.s2_mirror('after: mirror', true);
 select pg_temp.s2_call('reception', 'after: reception snapshot', true, true);
 select pg_temp.s2_call('reception', 'after: reception snapshot (again)', true, true);
 select pg_temp.s2_call('owner', 'after: owner snapshot', true, true);
+-- The screen's lists come in the order the rows happen to be stored (no order asked), and every read's mirror moves rows, so two reads of
+-- the unchanged code already list some entries in another order (first live run: before vs before (again) differed in items / patients /
+-- shifts, same bytes). So: ok when the same entries are there (every list sorted); the detail names lists that differ only in order.
+create function pg_temp.s2_canon(j jsonb) returns jsonb language plpgsql immutable as $f$
+declare r jsonb;
+begin
+  if jsonb_typeof(j) = 'object' then
+    select coalesce(jsonb_object_agg(k, pg_temp.s2_canon(v)), '{}') into r from jsonb_each(j) e(k, v); return r;
+  elsif jsonb_typeof(j) = 'array' then
+    select coalesce(jsonb_agg(c order by c::text), '[]') into r from (select pg_temp.s2_canon(e) c from jsonb_array_elements(j) e) s; return r;
+  end if;
+  return j;
+end $f$;
 insert into s2_res(step, ok, detail)
-select 'same result: ' || x.b, va.v = vb.v, case when va.v = vb.v then 'byte-identical' else 'differs: ' || (
-         select string_agg(k, ', ' order by k) from (select k from jsonb_object_keys(va.v || vb.v) k where va.v->k is distinct from vb.v->k) z) end
+select 'same result: ' || x.b, pg_temp.s2_canon(va.v) = pg_temp.s2_canon(vb.v), case when va.v = vb.v then 'byte-identical' else concat_ws('; ',
+         'order only: ' || (select string_agg(k, ', ' order by k) from jsonb_object_keys(va.v || vb.v) k
+                             where va.v->k is distinct from vb.v->k and pg_temp.s2_canon(va.v->k) = pg_temp.s2_canon(vb.v->k)),
+         'FAIL entries differ: ' || (select string_agg(k, ', ' order by k) from jsonb_object_keys(va.v || vb.v) k
+                             where pg_temp.s2_canon(va.v->k) is distinct from pg_temp.s2_canon(vb.v->k))) end
   from (values (1, 'before: reception snapshot', 'before: reception snapshot (again)'), (2, 'before: owner snapshot', 'before: owner snapshot (again)'),
                (3, 'before: reception snapshot (again)', 'after: reception snapshot'), (4, 'before: reception snapshot (again)', 'after: reception snapshot (again)'),
                (5, 'before: owner snapshot (again)', 'after: owner snapshot')) x(o, a, b)
