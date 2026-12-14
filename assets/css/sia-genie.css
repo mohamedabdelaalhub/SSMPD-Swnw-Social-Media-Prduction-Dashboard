@@ -1,0 +1,117 @@
+/* «سيا» الجني والعصفورة (owner 2026-12-14) — the look of the approved sample docs/ui-references/mockups/sia-genie-bird.html.
+   Mobile: a sheet from the bottom with the genie (or the bird) standing on it. Computer: a card at the bottom left, the genie above it.
+   Identity: #0F369D / #F15A22, text #16212E, "Hiragino Kaku" + "BigVesta Arabic", English digits. Red genie = .sia-red, bird = .sia-tw. */
+.sia-pop{position:fixed;inset:0;z-index:10060;pointer-events:none;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,sans-serif;color:#16212E}
+.sia-pop[hidden]{display:none}
+.sia-dim{position:absolute;inset:0;background:rgba(8,18,50,.35);opacity:0;transition:opacity .35s;pointer-events:auto}
+.sia-on .sia-dim{opacity:1}
+.sia-stage{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:auto;transform:translateY(110%);transition:transform .55s cubic-bezier(.2,1.3,.4,1)}
+.sia-on .sia-stage{transform:none}
+.sia-art{width:150px;height:180px;margin-bottom:-26px;position:relative;z-index:2;align-self:center;animation:sia-float 3.2s ease-in-out infinite;pointer-events:none}
+.sia-art svg{width:100%;height:100%;display:block}
+.sia-tw .sia-art{width:140px;height:140px;margin-bottom:-20px;animation:sia-hop 1.6s ease-in-out infinite}
+.sia-card{position:relative;background:var(--c-card,#fff);border:1px solid #dbe2f3;border-radius:24px;padding:28px 16px 14px;box-shadow:0 18px 40px rgba(8,18,50,.3);width:100%;max-width:520px;max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain;font-size:15px;line-height:1.6}
+@media(min-width:761px){
+ .sia-dim{background:rgba(8,18,50,.12)}
+ .sia-stage{inset-inline:auto;left:18px;right:auto;bottom:18px;width:420px;align-items:stretch;padding:0}
+ .sia-art{position:absolute;left:-6px;top:-150px;margin:0;width:130px;height:160px}
+ .sia-tw .sia-art{top:-122px;width:118px;height:118px;margin:0}
+ .sia-card{padding-top:16px;max-height:min(72vh,560px)}
+}
+@keyframes sia-float{50%{transform:translateY(-8px)}}
+@keyframes sia-hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-10px) rotate(-3deg)}}
+.sia-smoke{animation:sia-sw 2.6s ease-in-out infinite;transform-origin:100px 200px}
+@keyframes sia-sw{50%{transform:skewX(-4deg) scaleX(1.04)}}
+.sia-blink{animation:sia-bl 4.5s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes sia-bl{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.sia-spark{animation:sia-tw 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.sia-spark:nth-of-type(2){animation-delay:.7s}.sia-spark:nth-of-type(3){animation-delay:1.3s}
+@keyframes sia-tw{50%{opacity:.15;transform:scale(.6)}}
+/* genie colours: blue by default, red when firm */
+.sia-gen{--k1:#9fb8ff;--k2:#4f78ea;--k3:#0f369d;--b1:#7d9dff;--b2:#173fa8;--m1:#3f66d8;--m2:#7f9eff;--v1:#ff9a6a;--v2:#d1420f}
+.sia-gen .sia-stern{display:none}
+.sia-red .sia-gen{--k1:#ffb1a6;--k2:#e8463a;--k3:#8f1010;--b1:#ff7b6e;--b2:#9e1414;--m1:#c9302a;--m2:#ff8a7a;--v1:#3a3a48;--v2:#14141c}
+.sia-red .sia-gen .sia-stern{display:inline}.sia-red .sia-gen .sia-kind{display:none}
+/* head: → back at the far right (start), ✕ at the far left */
+.sia-head{display:flex;justify-content:space-between;align-items:center;margin:-8px -6px 2px}
+.sia-back,.sia-x{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#5a6788;font:inherit;font-size:20px;line-height:1;cursor:pointer}
+.sia-back:hover,.sia-x:hover{background:#eef2fb;color:#0F369D}
+.sia-pop button{font:inherit;cursor:pointer}
+.sia-pop button:focus-visible,.sia-pop textarea:focus-visible,.sia-pop input:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.sia-hi{font-size:13.5px;color:#5a6788}
+.sia-q{font-family:"BigVesta Arabic","Hiragino Kaku",sans-serif;font-size:18px;font-weight:700;color:#0F369D;margin:2px 0 10px;line-height:1.5}
+.sia-red .sia-q{color:#c4231a}.sia-tw .sia-q{color:#d1420f}
+.sia-task{border:1px solid #dbe2f3;border-inline-start:5px solid #F15A22;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.sia-task b{display:block;font-size:15.5px}
+.sia-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:#5a6788;margin-top:4px}
+.sia-late{color:#fff;background:#F15A22;padding:0 9px;border-radius:99px;font-size:12px}
+.sia-asked{font-size:13.5px;background:#f2f5fd;border-radius:10px;padding:8px 10px;margin-top:8px}
+.sia-news{background:#e6f7f8;color:#007a83;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0 10px}
+.sia-qr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sia-qr4,.sia-qr2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sia-qr button{border:1.5px solid #dbe2f3;background:var(--c-card,#fff);color:#16212E;border-radius:14px;padding:8px 4px;min-height:52px;font-size:14px;line-height:1.3}
+.sia-qr button[aria-pressed=true]{border-color:#0F369D;background:#0F369D;color:#fff}
+.sia-qr i{display:block;font-style:normal;font-size:18px}
+.sia-say{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.sia-say textarea{flex:1;font:inherit;font-size:16px;border:1.5px solid #dbe2f3;border-radius:14px;padding:9px 12px;min-height:46px;resize:vertical;background:var(--c-card,#fff);color:#16212E}
+.sia-mic{width:46px;height:46px;border-radius:50%;border:0;background:#fde7dd;color:#F15A22;flex:none;font-size:18px}
+.sia-mic.sia-on{background:#F15A22;color:#fff;animation:sia-tw 1s infinite}
+.sia-go{width:100%;margin-top:12px;border:0;border-radius:14px;background:#F15A22;color:#fff;font-weight:700;min-height:48px;font-size:16px}
+.sia-go:disabled{opacity:.45;cursor:default}
+.sia-busy{opacity:.6}
+.sia-red .sia-go{background:#c4231a}.sia-tw .sia-go{background:#d1420f}
+.sia-redgo{background:#c4231a!important}
+.sia-row2{display:flex;gap:8px}.sia-row2 .sia-go{flex:2}
+.sia-ed{flex:1;margin-top:12px;border:1.5px solid #dbe2f3;background:var(--c-card,#fff);color:#16212E;border-radius:14px;min-height:48px;padding:0 12px}
+.sia-later{display:flex;justify-content:space-between;margin-top:6px;font-size:13px}
+.sia-later button{border:0;background:none;color:#5a6788;min-height:40px;text-decoration:underline}
+.sia-prev{background:#f2f5fd;border-radius:14px;padding:10px 12px;font-size:14px;margin:8px 0;white-space:pre-line}
+.sia-prev small{display:block;color:#5a6788;font-size:12.5px;margin-top:4px}
+.sia-done{text-align:center;padding:4px 0}
+.sia-err{background:#fde9e6;color:#D0402A;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:4px 0 8px}
+.sia-empty{color:#5a6788;font-size:14px;margin:8px 0}
+.sia-fine{font-size:12px;color:#5a6788;margin-top:10px}
+.sia-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sia-stats div{border:1px solid #dbe2f3;border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:#5a6788}
+.sia-stats b{display:block;font-size:20px;color:#c4231a}
+.sia-stats .sia-nd b{color:#5a6788}
+.sia-detail{margin-top:10px;font-size:14px}.sia-detail ul{margin:0;padding-inline-start:20px}
+.sia-why .sia-go{margin-top:8px}
+.sia-otabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+.sia-otabs button{flex:1 0 auto;border:1.5px solid #dbe2f3;background:var(--c-card,#fff);color:#16212E;border-radius:12px;padding:6px 10px;min-height:44px;font-size:13.5px}
+.sia-otabs button[aria-pressed=true]{background:#0F369D;border-color:#0F369D;color:#fff}
+.sia-otabs span{display:inline-block;background:#F15A22;color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.sia-ol,.sia-gs{display:grid;gap:6px;margin-bottom:6px}
+.sia-oi{display:flex;gap:10px;align-items:flex-start;border:1px solid #dbe2f3;border-radius:12px;padding:8px 10px;cursor:pointer;background:var(--c-card,#fff);color:#16212E;text-align:start;width:100%}
+.sia-oi input{width:20px;height:20px;margin-top:3px;accent-color:#0F369D;flex:none}
+.sia-oi b{display:block;font-size:14.5px}.sia-oi small{color:#5a6788;font-size:12.5px;display:block}
+.sia-ct{flex-wrap:wrap;cursor:default}.sia-ct>span{flex:1 1 180px}
+.sia-cb{display:flex;gap:6px;flex-wrap:wrap}.sia-cb button{border:1.5px solid #dbe2f3;background:var(--c-card,#fff);color:#16212E;border-radius:10px;min-height:40px;padding:4px 12px;font-size:13.5px}
+.sia-cb .sia-pri{background:#F15A22;border-color:#F15A22;color:#fff}
+.sia-search{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:1.5px solid #dbe2f3;border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.sia-gi{display:flex;gap:10px;align-items:flex-start;border:1px solid #dbe2f3;border-radius:12px;padding:8px 10px}
+.sia-gi[hidden]{display:none}
+.sia-av{width:36px;height:36px;border-radius:50%;background:#0F369D;color:#fff;display:grid;place-items:center;font-weight:700;flex:none;font-size:14px}
+.sia-gi b{display:block;font-size:14.5px}.sia-gi small{color:#5a6788;font-size:12.5px;display:block}
+.sia-nd{color:#F15A22!important}
+.sia-gb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.sia-gb button{border:1.5px solid #dbe2f3;background:var(--c-card,#fff);color:#16212E;border-radius:10px;min-height:36px;padding:2px 10px;font-size:13px}
+.sia-gb .sia-rd{border-color:#c4231a;color:#c4231a}
+.sia-bh{font-weight:700;font-size:14px;margin:10px 0 6px}.sia-bh.sia-g{color:#007a83}.sia-bh.sia-b{color:#c4231a}
+.sia-sent{margin-top:10px;font-size:13.5px}.sia-sent summary{cursor:pointer;color:#0F369D;font-weight:700;min-height:36px}
+.sia-si{border-top:1px solid #eef2fb;padding:6px 0}.sia-si small{display:block;color:#5a6788}
+.sia-fab .sia-badge[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.sia-pop *{animation:none!important;transition:none!important}}
+/* «الغلطة دي على مين» in تصحيح الأخطاء (finance-sia-mistake-owner.js) */
+.sia-mo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:#16212E;margin:6px 0}
+.sia-mo-btn{min-height:36px;padding:2px 12px}
+.sia-mo-pop{position:fixed;inset:0;z-index:10070;background:rgba(8,18,50,.35);display:grid;place-items:end center;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,sans-serif}
+@media(min-width:761px){.sia-mo-pop{place-items:center}}
+.sia-mo-card{background:var(--c-card,#fff);border-radius:20px 20px 0 0;width:min(440px,100%);max-height:80vh;display:flex;flex-direction:column;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+@media(min-width:761px){.sia-mo-card{border-radius:20px}}
+.sia-mo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sia-mo-x{width:40px;height:40px;border:0;border-radius:50%;background:transparent;font-size:20px;cursor:pointer;color:#5a6788}
+.sia-mo-q{font:inherit;font-size:16px;border:1.5px solid #dbe2f3;border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.sia-mo-list{overflow:auto;display:grid;gap:4px}
+.sia-mo-it{text-align:start;border:1px solid #dbe2f3;background:var(--c-card,#fff);border-radius:10px;min-height:42px;padding:6px 12px;font:inherit;cursor:pointer;color:#16212E}
+.sia-mo-cur{border-color:#0F369D;background:#eef2fb;font-weight:700}
+.sia-mo-note{color:#5a6788;margin-top:8px}

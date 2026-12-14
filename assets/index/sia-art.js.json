@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/sia-art.js",
+  "after": "floating-dock.js"
+}

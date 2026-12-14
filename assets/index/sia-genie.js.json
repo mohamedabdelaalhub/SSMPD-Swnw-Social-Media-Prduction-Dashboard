@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/sia-genie.js",
+  "after": "sia-art.js"
+}
