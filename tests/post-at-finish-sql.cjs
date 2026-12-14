@@ -90,13 +90,17 @@ const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql
   const want=(await owner("select clinic_reception.business_day(opened_at)::text d from clinic_reception.visits where id=$1",[D.v]))[0].d;
   const seen=await owner('select what, day from public.pd_seen');
   assert(seen.some(x=>x.what==='invoice'&&x.day===want),'replayed postings see the visit work day '+want+': '+JSON.stringify(seen));
-  assert(seen.some(x=>x.what==='convert'&&x.day===''),'cleared before the holds conversion');
+  assert(!seen.some(x=>x.what==='convert'),'a trial / training workspace never reaches the holds conversion (cash): '+JSON.stringify(seen));
   if(bdOn){const j=await owner("select distinct business_date::text d from clinic_reception.journal where source_id=$1 or dimensions->>'order_id'=$1::text",[D.o]);
    assert(j.length>=1&&j.every(x=>x.d===want),'replayed journal stamped with the visit work day '+want+': '+JSON.stringify(j));}
   await db.exec('reset role');await db.exec('drop trigger pd_inv on clinic_reception.invoices;drop function public.pd_inv();drop function clinic_reception.pre_service_holds_convert(uuid,uuid,uuid);');await asU(3);}
  // the holds conversion runs in its own sub-block: a failing convert never undoes a good finish
  {await db.exec('reset role');await db.exec("create function clinic_reception.pre_service_holds_convert(w uuid,v uuid,a uuid) returns jsonb language plpgsql as $f$ begin raise exception 'درج مقفول'; end $f$");await asU(3);
-  const C=await visitWith();await cmd('execute',{id:C.o,provider_id:P1.id,materials:[]});await asU(2);const f2=await cmd('visit_close',{id:C.v});await asU(3);
+  const C=await visitWith();await cmd('execute',{id:C.o,provider_id:P1.id,materials:[]});
+  await owner("insert into clinic_reception.settings(id) values(true) on conflict do nothing");const live0=(await owner("select live_enabled, cutover_at from clinic_reception.settings where id"))[0];
+  await owner("update clinic_reception.settings set live_enabled=true, cutover_at=coalesce(cutover_at, now()) where id");
+  await owner("update clinic_reception.workspaces set mode='live' where id=$1",[w]);   // the conversion runs for LIVE workspaces only
+  let f2;try{await asU(2);f2=await cmd('visit_close',{id:C.v});}finally{await owner("update clinic_reception.workspaces set mode='trial' where id=$1",[w]);await owner("update clinic_reception.settings set live_enabled=$1, cutover_at=$2 where id",[live0.live_enabled,live0.cutover_at]);await asU(3);}
   assert.match(f2.holds.error,/درج مقفول/,'convert error reported softly');assert.equal((await st(C.o)).status,'completed','finish kept');assert.equal(await inv(C.o),1);
   await db.exec('reset role');await db.exec('drop function clinic_reception.pre_service_holds_convert(uuid,uuid,uuid)');await asU(3);}
  // rollback exact now

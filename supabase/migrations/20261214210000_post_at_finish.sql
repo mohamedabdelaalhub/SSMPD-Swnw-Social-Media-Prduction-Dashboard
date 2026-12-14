@@ -158,7 +158,9 @@ begin
     perform set_config('clinic_finance.posting_day', '', true);
   end if;
   r := clinic_reception.command_before_post_at_finish(p_workspace, p_action, p_payload, p_token);
-  if vs.id is not null and to_regprocedure('clinic_reception.pre_service_holds_convert(uuid,uuid,uuid)') is not null then
+  -- live workspaces only: nothing from a trial / training workspace may reach the cash (practice-mode rule, owner 2026-12-14)
+  if vs.id is not null and to_regprocedure('clinic_reception.pre_service_holds_convert(uuid,uuid,uuid)') is not null
+     and exists (select 1 from clinic_reception.workspaces w where w.id = p_workspace and w.mode = 'live') then
     -- its own sub-block (Finance 4): a hold problem never undoes a good finish — the holds stay pending, «حوّل لإيصال» later
     begin
       execute 'select clinic_reception.pre_service_holds_convert($1, $2, $3)' into conv using p_workspace, vs.id, coalesce(me, public.my_admin_id());
