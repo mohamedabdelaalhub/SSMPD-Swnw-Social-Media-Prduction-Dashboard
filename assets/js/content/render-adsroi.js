@@ -162,7 +162,7 @@
     var rows = visibleRows(), t = totals(rows), empty = !rows.length || (t.spend === 0 && t.leads === 0);
     var limits = '<section class="mxc-card mxc-list roi-limits"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.gauge + '</span><div><h3>حدود الصرف</h3><p>الصرف الفعلي مقابل كل حد</p></div></div>' + limitsHtml() + "</section>";
     if (empty) {
-      return '<section class="mxc-card roi-tab">' + head + '<div class="roi-empty"><h4>' + (moneyHidden() ? "لسه مفيش ليدز من الإعلانات" : "لسه مفيش صرف على الإعلانات") + '</h4><p>أول ما تفعّل حملة وتبدأ تصرف، الأرقام هتظهر هنا لوحدها (المزامنة كل يوم الساعة 6 الصبح).</p></div></section>' + limits;
+      return '<section class="mxc-card roi-tab">' + head + '<div class="roi-empty"><h4>' + (moneyHidden() ? "لسه مفيش ليدز من الإعلانات" : "لسه مفيش صرف على الإعلانات") + '</h4><p>أول ما تفعّل حملة وتبدأ تصرف، الأرقام هتظهر هنا لوحدها (المزامنة بتتحدّث كل ساعة).</p></div></section>' + limits;
     }
     var out = '<section class="mxc-card roi-tab">' + head + '<dl class="roi-kpis">' +
       kpi("الصرف", fmtMoney(t.spend), "من " + fmtN(rows.length) + " حملة") +

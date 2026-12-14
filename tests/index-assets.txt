@@ -123,6 +123,7 @@ assets/css/reception-no-meter.css
 assets/css/reception-overbook.css
 assets/css/reception-patient-extras.css
 assets/css/reception-payer-kind.css
+assets/css/reception-pre-service-holds.css
 assets/css/reception-prev-services.css
 assets/css/reception-referrer.css
 assets/css/reception-refund-settlement.css
@@ -178,6 +179,7 @@ assets/js/content/carousel-content.js
 assets/js/content/comment-lessons.js
 assets/js/content/comments.js
 assets/js/content/content-ads-daily-report.js
+assets/js/content/content-ads-fresh.js
 assets/js/content/content-ai.js
 assets/js/content/content-branch-scope.js
 assets/js/content/content-proofreading.js
@@ -469,6 +471,7 @@ assets/js/reception/reception-patient-documents.js
 assets/js/reception/reception-patient-extras.js
 assets/js/reception/reception-patient-search.js
 assets/js/reception/reception-payer-kind.js
+assets/js/reception/reception-pre-service-holds.js
 assets/js/reception/reception-prev-services.js
 assets/js/reception/reception-qty-cap.js
 assets/js/reception/reception-referrer.js
@@ -487,6 +490,7 @@ assets/js/reception/reception-shifts-view.js
 assets/js/reception/reception-store-stock.js
 assets/js/reception/reception-supplies-mode.js
 assets/js/reception/reception-supply-sale.js
+assets/js/reception/reception-unpaid-execute.js
 assets/js/reception/reception-vezeeta-key.js
 assets/js/reception/reception-vezeeta-paste.js
 assets/js/reception/reception-vezeeta-sms.js
