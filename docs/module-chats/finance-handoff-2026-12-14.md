@@ -41,3 +41,19 @@ Previous handoff (chat 3): docs/module-chats/finance-handoff-2026-12-10c.md — 
   - never use session_replication_role (the live role is not a superuser);
   - never depend on live people being free: use throwaway auth.users + admins + members;
   - read ids before `set local role authenticated`.
+
+## Update — waiver stacking stopped (no code)
+Code findings:
+- **Execution fee:** fee = (net − platform cut − referral cut − actual included supplies if agreement.deduct_material_cost) × fee_rate%. The #1443/#1447 share does not deduct supplies, so it overstates the waiver for those agreements.
+- **Insurance:** a waiver via orders.discount lowers the insurer claim. payer_quote and RCM reset discount to 0, and RCM can convert a cash line into a claim after the service.
+- **Other discount:** 8 paths set orders.discount outright (booking / visit-wide / staff / Vezeeta / discount requests), so stacking needs one generic BEFORE UPDATE OF discount trigger.
+
+Proposed to Main, awaiting the owner:
+- R1: supplies estimate = BOM × current item cost.
+- R2: insurance lines get option (c): no patient waiver, the doctor is paid his normal fee.
+- R3: generic trigger; offer lines share on the offer price.
+- R5: packages get the normal fee.
+
+Plan:
+- PR-A: R5 + R2c + supplies-aware share (R1).
+- PR-B: stacking after the owner OKs R3.
