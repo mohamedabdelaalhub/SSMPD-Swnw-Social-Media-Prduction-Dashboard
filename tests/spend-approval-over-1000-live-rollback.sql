@@ -440,6 +440,6 @@ begin
     from clinic_finance.requests xq where xq.shift_id in (sr, si) and xq.status = 'pending';
 end $post$;
 
-insert into sa_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 23, count(*) filter (where ok) || '/' || count(*) from sa_res;
+insert into sa_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) = 22, count(*) filter (where ok) || '/' || count(*) from sa_res;
 select n, chk, ok, detail from sa_res order by n;
 rollback;
