@@ -70,6 +70,11 @@ const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql
  assert.equal(s.executed_by,id(3),'who did it kept');assert.equal(new Date(s.completed_at).toISOString(),new Date(kept.recorded_at).toISOString(),'when kept');assert.equal(s.provider_id,P2);
  assert.equal((await owner('select status from clinic_reception.visits where id=$1',[B.v]))[0].status,'completed');
  assert((await owner('select replayed_at from clinic_reception.order_done where order_id=$1',[B.o]))[0].replayed_at,'marked posted');
+ // the holds conversion runs in its own sub-block: a failing convert never undoes a good finish
+ {await db.exec('reset role');await db.exec("create function clinic_reception.pre_service_holds_convert(w uuid,v uuid,a uuid) returns jsonb language plpgsql as $f$ begin raise exception 'درج مقفول'; end $f$");await asU(3);
+  const C=await visitWith();await cmd('execute',{id:C.o,provider_id:P1.id,materials:[]});await asU(2);const f2=await cmd('visit_close',{id:C.v});await asU(3);
+  assert.match(f2.holds.error,/درج مقفول/,'convert error reported softly');assert.equal((await st(C.o)).status,'completed','finish kept');assert.equal(await inv(C.o),1);
+  await db.exec('reset role');await db.exec('drop function clinic_reception.pre_service_holds_convert(uuid,uuid,uuid)');await asU(3);}
  // rollback exact now
  await db.exec('reset role');await db.exec(RB);
  assert.equal((await db.query("select pg_get_functiondef('public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure) d")).rows[0].d,cmdBefore,'command restored');
