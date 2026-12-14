@@ -324,20 +324,24 @@ begin
   -- the desk «حساب الطبيب»: waived_cases added, every other key = the previous body's answer
   foreach x in array array[1, 2] loop
     perform pg_temp.wf_as(case when x = 1 then ru else fu end);
-    r := pg_temp.wf_desk(jsonb_build_object('provider_id', v_prov));
+    -- the same payload «حساب الطبيب» (reception-doctor-payout.js) sends: workspace_id + provider_id + day
+    r := pg_temp.wf_desk(jsonb_build_object('workspace_id', ws, 'provider_id', v_prov, 'day', (now() at time zone 'Africa/Cairo')::date));
     exit when r->>'error' is null;
   end loop;
-  begin inner_r := clinic_finance.doctor_payout_before_waivers('detail', jsonb_build_object('provider_id', v_prov), null);
+  begin inner_r := clinic_finance.doctor_payout_before_waivers('detail', jsonb_build_object('workspace_id', ws, 'provider_id', v_prov, 'day', (now() at time zone 'Africa/Cairo')::date), null);
   exception when others then inner_r := jsonb_build_object('error', left(sqlerrm, 160)); end;
   insert into wf_res(chk, ok, detail) values ('09 desk detail (' || case when x = 1 then 'reception' else 'FM' end || '): waived cases with fee 0 + «اتنازل عن أتعابه» + how / who',
     r->>'error' is null and exists (select 1 from jsonb_array_elements(r->'waived_cases') c where c->>'order_id' = o1::text and c->>'flag' = 'اتنازل عن أتعابه'
       and (c->>'doctor_fee')::numeric = 0 and c->>'how' = 'تنازل دائم في عقد الدكتور' and nullif(c->>'by', '') is not null)
     and exists (select 1 from jsonb_array_elements(r->'waived_cases') c where c->>'order_id' = o2::text), coalesce(r->>'error', 'detail'));
-  insert into wf_res(chk, ok, detail) values ('10 desk detail: every other key unchanged', (r - 'waived_cases') = inner_r, coalesce(inner_r->>'error', 'same'));
+  insert into wf_res(chk, ok, detail) values ('10 desk detail: a real answer, every other key unchanged', r->>'error' is null and inner_r->>'error' is null
+    and inner_r ? 'invoices' and (r - 'waived_cases') = inner_r, coalesce(r->>'error', inner_r->>'error', 'same'));
   perform pg_temp.wf_as(fu);
-  begin r := clinic_finance.doctor_dues(v_dk, null, null); inner_r := clinic_finance.doctor_dues_before_waivers(v_dk, null, null);
+  -- the period the accounting dues screen asks for (this month to today; the base refuses an empty / reversed period)
+  begin r := clinic_finance.doctor_dues(v_dk, date_trunc('month', (now() at time zone 'Africa/Cairo'))::date, (now() at time zone 'Africa/Cairo')::date);
+    inner_r := clinic_finance.doctor_dues_before_waivers(v_dk, date_trunc('month', (now() at time zone 'Africa/Cairo'))::date, (now() at time zone 'Africa/Cairo')::date);
   exception when others then r := jsonb_build_object('error', left(sqlerrm, 160)); inner_r := null; end;
-  insert into wf_res(chk, ok, detail) values ('11 accounting dues: waived cases added, every amount unchanged', r->>'error' is null and (r - 'waived_cases') = inner_r
+  insert into wf_res(chk, ok, detail) values ('11 accounting dues: waived cases added, every amount unchanged', r->>'error' is null and inner_r is not null and (r - 'waived_cases') = inner_r
     and exists (select 1 from jsonb_array_elements(r->'waived_cases') c where c->>'order_id' = o1::text), coalesce(r->>'error', 'dues'));
   -- the term ends → a new line is normal
   r := pg_temp.wf_call(ws, 'term_end', jsonb_build_object('id', v_t1, 'note', 'تجربة'));

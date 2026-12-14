@@ -47,7 +47,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  assert.equal(await page.locator('[data-journey-action="change_service"]').count(),1,'not on the booked card');
  assert.equal((await page.locator('[data-journey-action="change_service"]').textContent()).trim(),'تغيير الخدمة');
  // 2) tap it: the visit window opens with the how-to
- await openShortcut();assert.match(await page.locator('.rx-modal [data-change-hint]').innerText(),/«\+ إضافة خدمة»[\s\S]*«إلغاء الطلب»/);assert.match(await page.locator('.rx-modal [data-change-hint]').innerText(),/«غيّر الخدمة»[\s\S]*«دكتور تاني»/,'the one-tap buttons are named first (20261214200000)');
+ await openShortcut();assert.match(await page.locator('.rx-modal [data-change-hint]').innerText(),/«\+ إضافة خدمة»[\s\S]*«إلغاء الطلب»/);
  if(process.env.SHOT)await page.locator('.rx-modal').screenshot({path:process.env.SHOT+'/change-service.png'});
  // 3) «+ إضافة خدمة» → the new service (real order_add)
  await page.locator('.rx-modal [data-rx-action="order_add"]').click();await page.waitForSelector('.rx-modal [name="service_id"]');

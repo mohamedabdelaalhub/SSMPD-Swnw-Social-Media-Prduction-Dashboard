@@ -17,12 +17,18 @@ try{
  await db.exec(`insert into admins(id,name,role) values('${id(5)}','المدير العام','general_manager'),('${id(6)}','د. متنازل','sono_doctor');`);
  await prereqs(db);await db.exec(BASE);
  // stand-ins of the live desk / dues (same signatures; a fixed answer so «nothing else changed» is checkable)
- await db.exec(`create function public.clinic_reception_doctor_payout(p_action text,p_payload jsonb,p_token uuid default null) returns jsonb language sql security definer set search_path=pg_catalog,public as $f$
-   select case when p_action='detail' then jsonb_build_object('name','د. متنازل','state','ready','payable',1540,'held',200,'invoices','[]'::jsonb,'limit',jsonb_build_object('balance',2040,'cap',1540))
-          else jsonb_build_object('doctors','[]'::jsonb) end $f$;
+ await db.exec(`create function public.lr_refuse(m text) returns jsonb language plpgsql as $r$begin raise exception '%',m;end$r$;
+  create function public.clinic_reception_doctor_payout(p_action text,p_payload jsonb,p_token uuid default null) returns jsonb language sql security definer set search_path=pg_catalog,public as $f$
+   -- like the live base: 'detail' finds the provider by provider_id IN the payload's workspace_id, else it refuses
+   select case when p_action<>'detail' then jsonb_build_object('doctors','[]'::jsonb)
+          when exists(select 1 from clinic_reception.providers pr where pr.id=nullif(p_payload->>'provider_id','')::uuid and pr.workspace_id=nullif(p_payload->>'workspace_id','')::uuid)
+          then jsonb_build_object('name','د. متنازل','state','ready','payable',1540,'held',200,'invoices','[]'::jsonb,'limit',jsonb_build_object('balance',2040,'cap',1540))
+          else public.lr_refuse('الطبيب غير موجود') end $f$;
   grant execute on function public.clinic_reception_doctor_payout(text,jsonb,uuid) to authenticated;
   create function clinic_finance.doctor_dues(p_doctor text,p_from date,p_to date) returns jsonb language sql stable security definer set search_path=pg_catalog,public as $f$
-   select jsonb_build_object('doctor',p_doctor,'dues',jsonb_build_object('balance',2040,'available_now',1540),'lines','[]'::jsonb) $f$;`);
+   -- like the live base (20261108250000): an empty / reversed period is refused
+   select case when p_from is null or p_to is null or p_from>p_to then public.lr_refuse('راجع فترة الكشف')
+          else jsonb_build_object('doctor',p_doctor,'dues',jsonb_build_object('balance',2040,'available_now',1540),'lines','[]'::jsonb) end $f$;`);
  const def=async f=>(await db.query("select pg_get_functiondef($1::regprocedure) d",[f])).rows[0].d;
  const before={rpc:await def('public.clinic_reception_line_relief(uuid,text,jsonb,uuid)'),desk:await def('public.clinic_reception_doctor_payout(text,jsonb,uuid)'),dues:await def('clinic_finance.doctor_dues(text,date,date)'),
   con:(await db.query("select pg_get_constraintdef(oid) d from pg_constraint where conname='line_reliefs_confirm_mode_check'")).rows[0].d};
@@ -80,17 +86,18 @@ try{
  // statement flag
  await as(5);let WL=await LR('waived_lines',{});const wl=WL.lines.find(l=>l.order_id===A);assert.equal(wl.flag,'تنازل دائم في العقد');assert.equal(+wl.doctor_fee,0);
  // ---------- (2) the desk + the dues ----------
- await as(4);const desk=await call('clinic_reception_doctor_payout',['detail',{provider_id:pro},null]);
+ await as(4);const desk=await call('clinic_reception_doctor_payout',['detail',{workspace_id:w,provider_id:pro,day},null]);
  const {waived_cases:wc,...rest}=desk;assert.deepEqual(rest,{name:'د. متنازل',state:'ready',payable:1540,held:200,invoices:[],limit:{balance:2040,cap:1540}},'every other key unchanged');
  const ca=wc.find(c=>c.order_id===A);assert(ca,'waived case listed at the desk');assert.equal(ca.flag,'اتنازل عن أتعابه');assert.equal(+ca.doctor_fee,0);assert.equal(+ca.waived,320);
  assert.equal(ca.how,'تنازل دائم في عقد الدكتور');assert.equal(ca.by,'المدير العام');assert.match(ca.reference,/^RX-\d+/);assert.equal(ca.executed,true);
  assert(wc.some(c=>c.order_id===E&&c.executed===false));assert.equal(wc.some(c=>c.order_id===D),false,'a normal case is not in the waived list');
  assert.deepEqual(await call('clinic_reception_doctor_payout',['list',{},null]),{doctors:[]},'other actions untouched');
- const dues=(await owner("select clinic_finance.doctor_dues('EMP-DOC',null,null) d"))[0].d;assert.deepEqual(dues.dues,{balance:2040,available_now:1540},'amounts unchanged');
+ await assert.rejects(()=>call('clinic_reception_doctor_payout',['detail',{provider_id:pro},null]),/الطبيب غير موجود/,'without workspace_id the base refuses (as live)');
+ const dues=(await owner("select clinic_finance.doctor_dues('EMP-DOC',date_trunc('month',(now() at time zone 'Africa/Cairo'))::date,(now() at time zone 'Africa/Cairo')::date) d"))[0].d;assert.deepEqual(dues.dues,{balance:2040,available_now:1540},'amounts unchanged');
  assert(dues.waived_cases.some(c=>c.order_id===A&&c.flag==='اتنازل عن أتعابه'));
  // a per-line waiver confirmed by the doctor shows «الدكتور أكد» + his name
  await as(4);const F=await visit(K,5);const wr=await LR('waiver_request',{order_id:F,reason:'قريب الدكتور'});await as(6);await LR('decide',{id:wr.id,approve:true});
- await as(4);const d2=await call('clinic_reception_doctor_payout',['detail',{provider_id:pro},null]);const cf=d2.waived_cases.find(c=>c.order_id===F);
+ await as(4);const d2=await call('clinic_reception_doctor_payout',['detail',{workspace_id:w,provider_id:pro,day},null]);const cf=d2.waived_cases.find(c=>c.order_id===F);
  assert.equal(cf.how,'الدكتور أكد التنازل من حسابه');assert.equal(cf.by,'د. متنازل');
  // the term ended → new lines normal again
  await as(5);await LR('term_end',{id:t.id,note:'اتفاق جديد'});const G=await visit(S,6);assert.equal(await waiverOf(G),undefined,'after the end: no auto waiver');assert.equal(+(await ord(G)).discount,0);
