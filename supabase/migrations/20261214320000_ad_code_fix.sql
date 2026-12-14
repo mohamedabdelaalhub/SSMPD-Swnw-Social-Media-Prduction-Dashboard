@@ -1,5 +1,5 @@
 -- «تعديل كود الإعلان على الحجوزات + إضافة «إعلان» وكود لحجز قديم» (owner 2026-12-13, typed «موافق» via main chat 9).
--- Builds on 20261213950000 (ad_code_bookings / ad_code_match / ad_code_norm). ONE public function + two private tables; no existing object changes.
+-- Builds on 20261214310000 (ad_code_bookings / ad_code_match / ad_code_norm). ONE public function + two private tables; no existing object changes.
 --   public.clinic_reception_ad_code_fix(p_workspace uuid, p_action text, p_payload jsonb)  (p_workspace null → the live workspace)
 --     'list'    {from?, to?, q?, source?, no_code?, limit?≤500}   → bookings (never cancelled / no-show) with patient / doctor / service / source / typed code / lead
 --     'preview' {appointment_ids[], code, lead_mode?}              → what apply WOULD do, per booking, nothing written; returns a one-time token (15 min)
@@ -14,11 +14,11 @@
 --   Leads (lead_mode): 'none' (default, also for old bookings) · 'link' (link to an existing OPEN lead with the same normalized mobile received within 30 days
 --   before the booking) · 'create' (single booking only: link, else create ONE lead — source clinic, acquisition ad). A booking that already has a lead keeps it
 --   (lead_id is never changed; only its EMPTY meta ids are filled). Repeating the same call changes nothing. Editing never creates a second lead.
--- Rollback: supabase/rollbacks/20261213960000_ad_code_fix.rollback.sql   Live dry-run (rolled back): tests/ad-code-fix-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261214320000_ad_code_fix.rollback.sql   Live dry-run (rolled back): tests/ad-code-fix-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regclass('clinic_reception.ad_code_bookings') is null or to_regprocedure('clinic_reception.ad_code_match(text)') is null then raise exception 'طبّق 20261213950000 (مصدر الحجز إعلان) الأول'; end if;
+  if to_regclass('clinic_reception.ad_code_bookings') is null or to_regprocedure('clinic_reception.ad_code_match(text)') is null then raise exception 'طبّق 20261214310000 (مصدر الحجز إعلان) الأول'; end if;
   if to_regprocedure('clinic_reception.access(uuid,text)') is null then raise exception 'clinic_reception.access مش موجودة'; end if;
   if to_regprocedure('public.clinic_reception_ad_code_fix(uuid,text,jsonb)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;

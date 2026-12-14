@@ -1,4 +1,4 @@
--- Rollback of 20261213960000_ad_code_fix.sql: drops the function and the helpers. Bookings already corrected KEEP their source / code / attribution (ordinary values);
+-- Rollback of 20261214320000_ad_code_fix.sql: drops the function and the helpers. Bookings already corrected KEEP their source / code / attribution (ordinary values);
 -- the two tables are kept as history (ad_code_changes) / dropped (ad_code_previews is only a short-lived token list).
 begin;
 drop function if exists public.clinic_reception_ad_code_fix(uuid, text, jsonb);

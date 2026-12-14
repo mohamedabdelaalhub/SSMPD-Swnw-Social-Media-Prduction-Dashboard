@@ -1,5 +1,5 @@
 // ci:fast
-// «تعديل كود الإعلان / ربط حجز قديم بإعلان» — migration 20261213960000 (on top of 20261213950000) on a small PGlite stand-in (real chain: tests/ad-code-fix-live-rollback.sql).
+// «تعديل كود الإعلان / ربط حجز قديم بإعلان» — migration 20261214320000 (on top of 20261214310000) on a small PGlite stand-in (real chain: tests/ad-code-fix-live-rollback.sql).
 // Reception: one booking, last 7 days only, mandatory preview (token of the same ids+code+lead mode), reason required; bulk only general_manager; platform / cancelled skipped;
 // the same call twice changes nothing; no duplicate lead; an existing lead is kept; money columns are not touched; history is written; rollback drops the function.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
@@ -27,8 +27,8 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   create function public.clinic_reception_command(p_workspace uuid,p_action text,p_payload jsonb,p_token uuid) returns jsonb language sql as $$select '{}'::jsonb$$;
   grant execute on function public.clinic_reception_command(uuid,text,jsonb,uuid) to authenticated;`);
   // the booking-source migration first (the fix builds on it), then the fix
-  await db.exec(fs.readFileSync('supabase/migrations/20261213950000_ad_booking_source.sql', 'utf8'));
-  await db.exec(fs.readFileSync('supabase/migrations/20261213960000_ad_code_fix.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261214310000_ad_booking_source.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261214320000_ad_code_fix.sql', 'utf8'));
   const W = '10000000-0000-4000-8000-000000000001';
   const as = async id => db.query("select set_config('test.admin', $1, false)", [id]);
   const pat = (await db.query("insert into clinic_reception.patients(workspace_id,name,file_no,phone) values($1,'مريض اختبار','F-1','01099999991') returning id", [W])).rows[0].id;
@@ -94,7 +94,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   // money / other columns are not part of this function: only source changed on appointments
   assert.deepEqual((await db.query("select count(*)::int n from clinic_reception.appointments where status='cancelled' and source<>'unknown'")).rows[0], { n: 0 });
   // rollback
-  await db.exec(fs.readFileSync('supabase/rollbacks/20261213960000_ad_code_fix.rollback.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261214320000_ad_code_fix.rollback.sql', 'utf8'));
   assert.equal((await db.query("select to_regprocedure('public.clinic_reception_ad_code_fix(uuid,text,jsonb)') f")).rows[0].f, null);
   assert.equal((await db.query("select to_regclass('clinic_reception.ad_code_changes') t")).rows[0].t !== null, true, 'the history table is kept');
   console.log('PASS ad code fix SQL: reception one booking / 7 days, mandatory preview + single-use token, reason, same call = nothing, unknown → correct later, platform/cancelled skipped, existing lead linked (no duplicate), create for one booking, manager bulk, history, rollback.');
