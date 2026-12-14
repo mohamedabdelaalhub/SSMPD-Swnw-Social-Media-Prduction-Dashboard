@@ -19595,6 +19595,45 @@
       "reviewed": true
     },
     {
+      "title": "الدكتور اللي هيعمل الخدمة بدله",
+      "labels": [
+        "الدكتور اللي هيعمل الخدمة بدله"
+      ],
+      "text": "دكاترة نفس قسم الخدمة بس. الخدمة بتفضل بسعرها وخصمها — اللي بيتغيّر الدكتور بس.",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة اللي هتتعمل بدلها",
+      "labels": [
+        "الخدمة اللي هتتعمل بدلها"
+      ],
+      "text": "أي خدمة غير القديمة. القديمة بتتلغي والجديدة بتتضاف مكانها في نفس الزيارة مرة واحدة — من غير موافقة لأن القديمة لسه ما اتنفذتش.",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الدكتور اللي هيعملها",
+      "labels": [
+        "الدكتور اللي هيعملها"
+      ],
+      "text": "متعلّم عليه الدكتور الحالي. غيّره لو الخدمة الجديدة هيعملها دكتور تاني (لازم يكون بيعمل الخدمة دي).",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "كود الخدمة",
       "labels": [
         "كود الخدمة"
@@ -26702,6 +26741,19 @@
       "reviewed": true
     },
     {
+      "title": "الدكتور اللي هيعمل الخدمة (اختياري)",
+      "labels": [
+        "الدكتور اللي هيعمل الخدمة (اختياري)"
+      ],
+      "text": "اختياري. لو سبته فاضي بيتحدد وقت التنفيذ زي الأول؛ ولو المريض رايح لدكتور معيّن اختاره هنا.",
+      "article": "open-visit-service-change",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الخدمة المطلوبة",
       "labels": [
         "الخدمة المطلوبة"
@@ -28565,9 +28617,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2542,
-    "labels": 1868,
+    "definitions": 2546,
+    "labels": 1872,
     "files": 229,
-    "groups": 1966
+    "groups": 1970
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
