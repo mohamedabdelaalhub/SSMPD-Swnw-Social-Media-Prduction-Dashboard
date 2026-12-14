@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-unpaid-execute.js",
+  "after": "nurse-performer.js"
+}

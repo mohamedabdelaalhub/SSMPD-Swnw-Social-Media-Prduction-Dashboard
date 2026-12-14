@@ -89,6 +89,7 @@
 <link rel="stylesheet" href="assets/css/reception-card-ops.css?v=h-14de19f54bac">
 <link rel="stylesheet" href="assets/css/accounting-corrections.css?v=h-b25da948f392">
 <link rel="stylesheet" href="assets/css/reception-refund-settlement.css?v=h-8d1df980ea4e">
+<link rel="stylesheet" href="assets/css/reception-pre-service-holds.css?v=h-0a69f78c7874">
 <link rel="stylesheet" href="assets/css/patient-actions.css?v=h-71ca416a99e0">
 <link rel="stylesheet" href="assets/css/service-select-search.css?v=h-f070de5974a9">
 <link rel="stylesheet" href="assets/css/select-search.css?v=h-79943a948b8e">
@@ -136,7 +137,7 @@
 <link rel="stylesheet" href="assets/css/contracts-look.css?v=h-9636a736eb1e">
 <link rel="stylesheet" href="assets/css/comments-workspace.css?v=h-1953370a0e05">
 <link rel="stylesheet" href="assets/css/comments-expert.css?v=h-a970fbdcb113">
-<link rel="stylesheet" href="assets/css/mediabuyer-expert.css?v=h-9f1f818ff8e1">
+<link rel="stylesheet" href="assets/css/mediabuyer-expert.css?v=h-f86e8d5effd3">
 <link rel="stylesheet" href="assets/css/performance-expert.css?v=h-b9e6e733c51a">
 <link rel="stylesheet" href="assets/css/daily-clinics.css?v=h-042ea9a34a86">
 <link rel="stylesheet" href="assets/css/accountant-workspace.css?v=h-d6d0779b67f9">
@@ -180,7 +181,7 @@
 <script src="assets/js/ui-motion.js?v=h-67848d374f8e"></script>
 <script src="assets/js/publication-text.js?v=h-fba1266b6710"></script>
 <script src="assets/js/content/content-text.js?v=h-7a3a10ff36f0"></script>
-<script src="assets/js/db.js?v=h-0d172cc52967"></script>
+<script src="assets/js/db.js?v=h-17d7ee58f073"></script>
 <script src="assets/js/finance/business-day.js?v=h-3c36a6258ee6"></script>
 <script src="assets/js/content/content-proofreading.js?v=h-5ae955880abb"></script>
 <script src="assets/js/roles.js?v=h-e500628d1bf2"></script>
@@ -286,10 +287,11 @@
 <script src="assets/js/admin-users-branches.js?v=h-6a29bbf3dcc8"></script>
 <script src="assets/js/reception/reception-vezeeta-key.js?v=h-3ca8dbf6dcee"></script>
 <script src="assets/js/patients/render-patient-verification.js?v=h-820c4f3f1a4e"></script>
-<script src="assets/js/content/render-mediabuyer.js?v=h-8b9574c15be6"></script>
-<script src="assets/js/content/render-adsroi.js?v=h-586322853ec8"></script>
+<script src="assets/js/content/render-mediabuyer.js?v=h-e3fed9d19a6c"></script>
+<script src="assets/js/content/render-adsroi.js?v=h-6427d2d70829"></script>
 <script src="assets/js/content/content-ads-daily-report.js?v=h-ad78629b536a"></script>
-<script src="assets/js/content/render-metaads.js?v=h-a6647fae2192"></script>
+<script src="assets/js/content/content-ads-fresh.js?v=h-f94fbb52095a"></script>
+<script src="assets/js/content/render-metaads.js?v=h-5f2613ca08f1"></script>
 <script src="assets/js/swnw-print.js?v=h-b2fa4626894b"></script>
 <script src="assets/js/finance/finance-controls.js?v=h-528f9195887f"></script>
 <script src="assets/js/finance/finance-doctors.js?v=h-7d77490896c3"></script>
@@ -346,6 +348,7 @@
 <script src="assets/js/reception/reception-minicards.js?v=h-6b26c16a9554"></script>
 <script src="assets/js/reception/reception-follow-ups.js?v=h-60cc56656ece"></script>
 <script src="assets/js/reception/reception-owed.js?v=h-ecd7aa49e5c7"></script>
+<script src="assets/js/reception/reception-pre-service-holds.js?v=h-d05796e605af"></script>
 <script src="assets/js/reception/arrival-collect.js?v=h-113b0f0866b7"></script>
 <script src="assets/js/reception/reception-later-merge.js?v=h-73bcd44baaf6"></script>
 <script src="assets/js/reception/reception-appointment-extras.js?v=h-74b3ed5bce48"></script>
@@ -417,7 +420,8 @@
 <script src="assets/js/reception/reception-controls.js?v=h-886cd3defbb8"></script>
 <script src="assets/js/reception/reception-outbox-more.js?v=h-6527b00a4c7f"></script>
 <script src="assets/js/patients/nurse-performer.js?v=h-8f8e6063b89d"></script>
-<script src="assets/js/reception/reception-look.js?v=h-93612e58ec75"></script>
+<script src="assets/js/reception/reception-unpaid-execute.js?v=h-dfa91229693b"></script>
+<script src="assets/js/reception/reception-look.js?v=h-66a3ec61c61a"></script>
 <script src="assets/js/reception/reception-shifts-view.js?v=h-c73ffad4bc4a"></script>
 <script src="assets/js/content/website-requests.js?v=h-2659418ffe9a"></script>
 <script src="assets/js/reception/reception-vezeeta-sms.js?v=h-e9671b604c71"></script>
@@ -425,7 +429,7 @@
 <script src="assets/js/reception/multi-service-pick.js?v=h-8309e7d2bcf1"></script>
 <script src="assets/js/reception/reception-visit-doctors.js?v=h-aa0f040d91c6"></script>
 <script src="assets/js/today/today-visit-edit.js?v=h-3c36de74b05b"></script>
-<script src="assets/js/reception/reception-services.js?v=h-43b2a73307c9"></script>
+<script src="assets/js/reception/reception-services.js?v=h-6a2207e7e9b1"></script>
 <script src="assets/js/reception/masa-archive.js?v=h-c966f0b70945"></script>
 <script src="assets/js/reception/reception-patient-search.js?v=h-f3b7e2f1ccce"></script>
 <script src="assets/js/reception/reception-fallback.js?v=h-3a173f19395b"></script>
@@ -472,7 +476,7 @@
 <script src="assets/js/reception/reception-no-meter.js?v=h-91a58aba7db5"></script>
 <script src="assets/js/reception/reception-booking-wizard.js?v=h-44896320b569"></script>
 <script src="assets/js/patients/doctor-grades.js?v=h-cbadd9d36fa2"></script>
-<script src="assets/js/reception/reception-workspace.js?v=h-4e90856b0fa3"></script>
+<script src="assets/js/reception/reception-workspace.js?v=h-23862673820f"></script>
 <script src="assets/js/inpatient-services.js?v=h-e54b590c35a6"></script>
 <script src="assets/js/branch-scope.js?v=h-c1a8bcf54727"></script>
 <script src="assets/js/content/content-branch-scope.js?v=h-ca56221decf1"></script>
@@ -494,7 +498,7 @@
 <script src="assets/js/usage-counts.js?v=h-d526499c2614"></script>
 <script src="assets/js/hr/staff-assistant.js?v=h-b66c1233b9a7"></script>
 <script src="assets/js/quick-actions-fab.js?v=h-44e566e4025b"></script>
-<script src="assets/js/dashboard-help.js?v=h-ac34a4dabb0a"></script>
+<script src="assets/js/dashboard-help.js?v=h-28344bd3e567"></script>
 <script src="assets/js/hr/workforce-prices.js?v=h-fd1bb6ce25e7"></script>
 <script src="assets/js/hr/hr-employee-branch.js?v=h-1181b82b92f1"></script>
 <script src="assets/js/hr/hr-licences.js?v=h-9f7a2d491243"></script>

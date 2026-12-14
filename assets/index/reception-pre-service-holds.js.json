@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-pre-service-holds.js",
+  "after": "reception-owed.js"
+}
