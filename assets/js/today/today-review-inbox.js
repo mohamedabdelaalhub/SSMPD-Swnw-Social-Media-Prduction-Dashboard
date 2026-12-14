@@ -55,7 +55,7 @@
       case 'rx_discount': return 'خصم ' + money(it.percent) + '%';
       case 'rx_cross_payment': return 'دفعة لأكتر من مريض';
       /* «اعتماد صرف» (owner 2026-12-14, mig 20261214230000): a shift expense above the threshold waits here before any money moves */
-      case 'fin_request': return it.spend_approval ? 'اعتماد صرف — مصروف وردية' + (it.item ? ': ' + it.item : '') : (FIN_KIND[it.kind] || it.kind);
+      case 'fin_request': return it.spend_approval ? 'اعتماد صرف — ' + (it.spend_source === 'float_spend' ? 'من عهدة الدرج' : 'مصروف وردية') + (it.item ? ': ' + it.item : '') : (FIN_KIND[it.kind] || it.kind);
       case 'doctor_payout': return 'مستحقات دكتور';
       case 'desk_payout': return 'صرف من الديسك';
       case 'business': return BIZ_KIND[it.kind] || it.kind;
@@ -69,7 +69,7 @@
       case 'family_legacy': return 'زيارات كارت العيلة القديمة: ' + it.visits + (it.old_visits != null ? ' (بدل ' + it.old_visits + ')' : '');
       case 'patient_note': return it.new_note == null ? 'مسح ملاحظة المريض' : 'تعديل ملاحظة المريض';
       case 'follow_up_ext': return 'مدّ صلاحية المتابعة ' + it.days + (it.days === 1 ? ' يوم' : ' أيام');
-      case 'pharmacy': return 'شراء من برا (صيدلية)';
+      case 'pharmacy': return 'شراء من برا (صيدلية)' + (it.money_pending ? ' — اعتماد صرف من الدرج' : '');
       case 'error_report': return 'بلاغ غلطة من الاستقبال: ' + (REPORT_KIND[it.kind] || 'تاني');
       case 'drawer': return (DRAWER_KIND[it.kind] || 'صرف من الدرج') + (it.kind !== 'supplier' ? ' — موافقة ' + (it.step === 2 ? 'تانية' : 'أولى') : '');
       default: return it.kind || 'طلب';
@@ -127,9 +127,11 @@
   /* «تعديل الزيارة» (owner 2026-12-12, mig 20261212300000) */
   EFFECT.visit_edit = 'دكتور الخدمة بيتغيّر زي «قبل / بعد» تحت: أتعابها بتتشال من الدكتور الأول وتتحسب للدكتور الجديد من عقده بقيد تصحيح، ولو الأتعاب اتصرفت للأول بتتسجل عليه. الخدمة وسعرها والفاتورة وتحصيل المريض زي ما هم. الرفض ما بيغيّرش حاجة.';
   EFFECT.drawer = 'الكاشير يقدر يصرف المبلغ من درجه بعد الموافقة الأخيرة بس. السلفة والحافز محتاجين موافقتين: المدير العام أو السوبر أدمن، وبعدها المدير المالي.';
-  EFFECT.spend_approval = 'مصروف وردية أكبر من حد اعتماد الصرف. «اعتماد» = المبلغ يتخصم من درج الكاشير بنفس قيد «مصروفات الوردية» وبعدها الكاشير يصرفه (لو كاش الوردية مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف والكاشير بيشوف السبب. اللي طلب الصرف ما يعتمدهوش.';
+  EFFECT.spend_approval = 'صرف محتاج «اعتماد صرف» قبل ما يطلع: أكبر من حد اعتماد الصرف من درج كاشير، أو أي صرف من الخزينة الرئيسية أو من المدير المالي أو المحاسب. «اعتماد» = المبلغ يتخصم من الدرج / الخزينة بنفس قيد «مصروفات الوردية» وبعدها يتصرف (لو الكاش مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف وصاحب الطلب بيشوف السبب. اللي طلب الصرف ما يعتمدهوش.';
+  EFFECT.spend_float = 'صرف من عهدة الدرج أكبر من حد اعتماد الصرف. «اعتماد» = المبلغ يتخصم من العهدة بنفس قيد صرف العهدة (لو العهدة مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف. اللي طلب الصرف ما يعتمدهوش.';
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
-  function effect(it) { if (it.source === 'fin_request' && it.spend_approval) return EFFECT.spend_approval + (it.threshold ? ' (الحد ' + money(it.threshold) + ' ج.م)' : ''); if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  EFFECT.pharmacy_money = 'اعتماد صرف: الصنف اتسجّل واتصرف على المريض، بس الفلوس لسه في الدرج. «اعتماد» = المبلغ يتخصم من درج اللي اشترى بنفس قيد الشراء. «رفض» = الفلوس ما تطلعش من الدرج، والشراء يتسجّل على «صيدليات خارجية» ويتدفع من الخزنة الرئيسية بعدين (بموافقة).';
+  function effect(it) { if (it.source === 'pharmacy' && it.money_pending) return EFFECT.pharmacy_money; if (it.source === 'fin_request' && it.spend_approval) return it.spend_source === 'float_spend' ? EFFECT.spend_float : EFFECT.spend_approval; if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -174,6 +176,7 @@
   function itemHtml(it) {
     var k = key(it), acts;
     if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
+    else if (it.source === 'pharmacy' && it.money_pending && !it.mine && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>اعتماد الصرف للمدير المالي أو الإدارة بس</span>';
     else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
     // 20261206620000: a deposit from the intermediate treasury is confirmed only by the FM / GM / owner (server can_confirm)
     else if (it.source === 'instapay_deposit' && !it.mine && it.can_confirm === false) acts = '<span class="tri-mine" data-tri-manager-only>توريد الخزينة الوسيطة — يأكده المدير المالي أو المدير العام أو المالك</span>';
@@ -492,6 +495,6 @@
     C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
   });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
-    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);

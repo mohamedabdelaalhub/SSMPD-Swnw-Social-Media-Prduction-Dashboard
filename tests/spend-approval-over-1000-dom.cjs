@@ -69,7 +69,7 @@ window.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a.p_action,a.p]);if(a.p_a
   const rpcs=a=>page.evaluate(x=>calls.filter(c=>c[1]===x),a);
   await draw();await page.waitForSelector('.rse-ex');
   assert.match(await page.locator('[data-rse-kpi-appr]').innerText(),/مستني اعتماد صرف[\s\S]*1/,'own pending not counted for me');
-  assert.match(await page.locator('.rse [data-rse-approval]').innerText(),/أكتر من 1,000 ج\.م محتاج اعتماد صرف/);
+  assert.match(await page.locator('.rse [data-rse-approval]').innerText(),/أكتر من 1,000 ج\.م من درج كاشير محتاج اعتماد صرف[\s\S]*الخزينة الرئيسية أو من المدير المالي أو المحاسب محتاج اعتماد مهما كان المبلغ/);
   assert.equal(await page.locator('[data-rse-approve]').count(),1,'approve only on someone else\'s pending');assert.equal(await page.locator('[data-rse-decline]').count(),1);
   assert.equal(await page.locator('[data-rse-ok]').count(),1,'post-review «اتراجع» only on the posted one');
   await page.click('[data-rse-only="approval"]');assert.equal(await page.locator('.rse-ex').count(),2);await page.click('[data-rse-only="declined"]');assert.equal(await page.locator('.rse-ex').count(),1);await page.click('[data-rse-only=""]');
@@ -105,10 +105,33 @@ window.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,a.p_action,a.p]);if(a.p_a
   const it=d.querySelector('[data-tri-item="fin_request:q9"]');assert(it,'pending spend listed');assert.match(it.textContent,/اعتماد صرف — مصروف وردية: صيانة/);assert.match(it.textContent,/خزينة الاستقبال — مازن/);
   it.querySelector('[data-tri-details]').click();await tick();const it2=d.querySelector('[data-tri-item="fin_request:q9"]');assert.match(it2.textContent,/أكبر من حد اعتماد الصرف/);
   it2.querySelector('[data-tri-receipt]').click();await tick(60);assert.deepEqual(opened,['https://files.test/shift-expense-receipts/uid-c/9.jpg?t=300']);
-  d.querySelector('[data-tri-key="fin_request:q9"][data-tri-do="approve"]').click();const m=d.querySelector('.tri-modal');assert.match(m.textContent,/المبلغ يتخصم من درج الكاشير/);
+  d.querySelector('[data-tri-key="fin_request:q9"][data-tri-do="approve"]').click();const m=d.querySelector('.tri-modal');assert.match(m.textContent,/المبلغ يتخصم من الدرج \/ الخزينة/);
   m.querySelector('[data-tri-x]').click();assert(!d.querySelector('.tri-modal'),'✕ closes the decision window');
   d.querySelector('[data-tri-key="fin_request:q9"][data-tri-do="approve"]').click();const f=d.querySelector('.tri-modal form');f.elements.note.value='الإيصال تمام';f.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick(60);
   const c=calls.find(x=>x[0]==='clinic_finance_review_request');assert.deepEqual(c&&c[1],{p_id:'q9',p_approve:true,p_note:'الإيصال تمام'},'the existing review RPC (routed to the spend approval on the server)');
   dom.window.close();}
+ // ---------------- main treasury / FM (threshold 0): every amount waits — the rule + the hint for any amount
+ {const page=await browser.newPage({viewport:{width:390,height:900}});await page.goto(base+'/rec');
+  await page.evaluate(()=>{ST.approval_threshold=0;ST.open_limits=true;ST.register='الخزينة الرئيسية';SSMPDShiftExpenses.decorate(CTX,'operations');});await page.waitForSelector('[data-rse]');
+  await page.click('[data-rse-spend]');await page.waitForSelector('.rx-modal');assert.match(await page.locator('.rx-modal [data-rse-approval]').innerText(),/أي صرف من هنا محتاج اعتماد صرف من شخص تاني/);
+  await page.fill('.rx-modal input[name=amount]','20');assert.equal(await page.locator('[data-rse-over]').isVisible(),true,'even 20 waits');
+  if(shots)await page.screenshot({path:path.join(shots,'sa-main-390.png'),fullPage:true});
+  await page.click('.rx-modal .modal-close');assert.equal(await page.locator('.rx-modal').count(),0);await page.close();}
+ // ---------------- drawer float (reception): above the threshold → «هيتبعت للمراجعة», not refused; pharmacy review cards (jsdom)
+ {const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'}),w=dom.window;w.SSMPDMoney={format:v=>Number(v||0).toLocaleString('en-US')};
+  w.eval(fs.readFileSync(path.join(root,'assets/js/reception/reception-drawer-float.js'),'utf8'));
+  const F=w.SSMPDDrawerFloat,base0={shift:{shift_id:'s',allowance:2000,max:1000,spent:0,cash:100,approval_threshold:1000},float:{max:300},balance:3000};
+  let r=F.source(base0,200);assert.equal(r.k,'float');r=F.source(base0,500);assert.equal(r.k,'','between the float max and the threshold: as before');
+  r=F.source(base0,1500);assert.equal(r.k,'float','above the threshold the float is NOT refused');assert.match(r.msg,/محتاج اعتماد صرف — هيتبعت للمراجعة/);
+  r=F.source(Object.assign({},base0,{shift:Object.assign({},base0.shift,{cash:5000})}),1500);assert.equal(r.k,'','shift cash covers but over the per-spend max: as before');
+  r=F.source(Object.assign({},base0,{balance:1000}),1500);assert.match(r.msg,/الباقي في العهدة/);
+  assert.match(F.cardHtml({float:{name:'عهدة',target:1000},balance:900,spent:100,pending_spends:[{id:'x',item:'صيانة',amount:1500}],moves:[]}),/مستني اعتماد صرف: صيانة/);
+  const P=new JSDOM('<!doctype html><body></body>',{runScripts:'outside-only'}),pw=P.window;pw.SSMPDMoney=w.SSMPDMoney;pw.eval(fs.readFileSync(path.join(root,'assets/js/inventory/pharmacy-buy.js'),'utf8'));
+  const row={id:'p1',status:'needs_approval',money_pending:true,mine:false,item:'أمبول',quantity:1,unit_cost:1500,total:1500,paid_from:'drawer',receipt:'no-receipt',approval_reason:'اعتماد صرف — الفلوس لسه في الدرج'};
+  let h=pw.SSMPDPharmacyBuy._t.reviewHtml({purchases:[row],limit:500,can_spend_approve:false});
+  assert.doesNotMatch(h,/data-phb-ok/,'stock manager: no approve on drawer money');assert.match(h,/data-phb-fin-only/);assert.match(h,/مستني اعتماد الصرف — الفلوس لسه في الدرج/);assert.match(h,/data-phb-money-note/);
+  h=pw.SSMPDPharmacyBuy._t.reviewHtml({purchases:[row],limit:500,can_spend_approve:true});assert.match(h,/data-phb-ok="p1"/,'finance reviewer: approve');
+  h=pw.SSMPDPharmacyBuy._t.reviewHtml({purchases:[Object.assign({},row,{money_pending:false})],limit:500,can_spend_approve:false});assert.match(h,/data-phb-ok="p1"/,'other purchases unchanged for a stock manager');
+  dom.window.close();P.window.close();}
  console.log('PASS spend approval over 1000 UI 1440/1024/390: reception rule + hint + pending card + cancel, ✕ sends nothing; FM approve/reject (sheet ✕), own pending without buttons, threshold read-only; super admin edits it; accountant no buttons; inbox title/details/receipt/✕/existing RPC');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

@@ -2,7 +2,8 @@
 -- ISOLATED fixtures made inside the transaction: two throwaway asset accounts, two throwaway collection registers under the main register
 -- (one made «intermediate»), each with its OWN open finance shift: the drawer for the plain reception member, the intermediate one for a
 -- second admin with no review role (a general manager only if none exists — live has one plain reception member); neither has a shift
--- other than reviewed ones, 10,000 cash on each shift posted through the real clinic_finance.post(). Real roles: the plain reception member + the second cashier (spend /
+-- other than reviewed ones. 10,000 cash on each shift posted through the real clinic_finance.post() (the intermediate one only after the
+-- float check, which needs a shift whose cash cannot pay); the active drawer float topped up by 5,000 inside the transaction. Real roles: the plain reception member + the second cashier (spend /
 -- cancel / refused approval), the financial manager (approve / reject / inbox / refused threshold) and the super admin (approve through
 -- the existing clinic_finance_review_request / change the threshold). Ids are read as postgres BEFORE any authenticated call; RPCs run
 -- under role authenticated with the person's JWT; every expected value comes from the system's own functions (threshold, cash_limit,
@@ -22,6 +23,7 @@ declare r jsonb; begin
   elsif fn = 'approval' then r := public.clinic_finance_spend_approval(a, p);
   elsif fn = 'generic' then r := to_jsonb(public.clinic_finance_review_request((p->>'id')::uuid, (p->>'approve')::boolean, p->>'note'));
   elsif fn = 'inbox' then r := public.clinic_review_inbox();
+  elsif fn = 'float' then r := public.clinic_finance_drawer_float(a, p, gen_random_uuid());
   else raise exception 'unknown helper %', fn; end if;
   perform set_config('role', 'postgres', true); perform pg_temp.sa_as(null);
   return coalesce(r, 'null'::jsonb);
@@ -84,11 +86,10 @@ begin
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, branch_id) values (ri, cb, gen_random_uuid(), 0, br) returning id into si;
   -- 10,000 collected on each throwaway shift, through the real post() as its cashier
   perform pg_temp.sa_as(cu); perform clinic_finance.post('collection', gen_random_uuid(), 'تجربة تحصيل — يتلغي', sr, '1111', '4110', 10000);
-  perform pg_temp.sa_as(bu); perform clinic_finance.post('collection', gen_random_uuid(), 'تجربة تحصيل — يتلغي', si, '1111', '4110', 10000);
   perform pg_temp.sa_as(null);
   insert into storage.objects(bucket_id, name) values ('shift-expense-receipts', cu::text || '/sa-dry-run.jpg'), ('shift-expense-receipts', bu::text || '/sa-dry-run.jpg');
-  insert into sa_res(chk, ok, detail) select '01 proven cash 10000 on both throwaway shifts', clinic_finance.cash_limit(sr) = 10000 and clinic_finance.cash_limit(si) = 10000,
-    clinic_finance.cash_limit(sr) || ' / ' || clinic_finance.cash_limit(si);
+  insert into sa_res(chk, ok, detail) select '01 proven cash 10000 on the drawer shift, 0 on the intermediate one (funded after the float check)',
+    clinic_finance.cash_limit(sr) = 10000 and clinic_finance.cash_limit(si) = 0, clinic_finance.cash_limit(sr) || ' / ' || clinic_finance.cash_limit(si);
   insert into sa_ctx values ('ca', ca), ('cu', cu), ('cb', cb), ('bu', bu), ('fm', fm), ('fu', fu), ('sp', sp), ('su', su), ('sr', sr), ('si', si), ('rr', rr), ('ri', ri);
   x := pg_temp.sa_spend(cu, sr, 1500);
   insert into sa_res(chk, ok, detail) values ('02 before: 1500 leaves the drawer at once (approved + posted, no approval)',
@@ -103,8 +104,10 @@ do $$ begin
   if to_regprocedure('public.clinic_finance_shift_expense(text,jsonb)') is null or to_regclass('clinic_finance.open_expense_saved_defs') is null
      or to_regprocedure('clinic_finance.intermediate_register_of(uuid)') is null or to_regprocedure('clinic_finance.allowed(text)') is null
      or to_regprocedure('public.clinic_finance_review_request(uuid,boolean,text)') is null or to_regprocedure('public.clinic_review_inbox()') is null
-     or to_regprocedure('public.clinic_finance_drawer_float(text,jsonb,uuid)') is null then
-    raise exception 'طبّق مصروفات الوردية والخزينة الوسيطة المفتوحة (20261213930000) وعهدة الدرج وصندوق المراجعة الأول'; end if;
+     or to_regprocedure('public.clinic_finance_drawer_float(text,jsonb,uuid)') is null or to_regclass('clinic_finance.float_moves') is null
+     or to_regprocedure('public.clinic_reception_pharmacy_buy(uuid,jsonb,uuid)') is null
+     or to_regprocedure('public.clinic_reception_pharmacy_review(uuid,text,jsonb)') is null or to_regprocedure('public.has_role(text)') is null then
+    raise exception 'طبّق مصروفات الوردية والخزينة الوسيطة المفتوحة (20261213930000) وعهدة الدرج ومشتريات الصيدليات وصندوق المراجعة الأول'; end if;
   if to_regclass('clinic_finance.spend_approval_settings') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('clinic_finance.clinic_finance_review_request(uuid,boolean,text)') is not null
      or to_regprocedure('clinic_finance.review_request_before_spend_approval(uuid,boolean,text)') is not null
@@ -117,7 +120,7 @@ create table clinic_finance.spend_approval_saved_defs(sig text primary key, def 
 alter table clinic_finance.spend_approval_saved_defs enable row level security;
 revoke all on clinic_finance.spend_approval_saved_defs from public, anon, authenticated;
 
--- ------------------------------------------------------------------------------------------------ the one owner-editable setting
+-- ------------------------------------------------------------------------------------------------ the one setting + who it applies to
 create table clinic_finance.spend_approval_settings(
   id boolean primary key default true check (id),
   threshold numeric(14,2) not null default 1000 check (threshold > 0 and threshold <= 1000000),
@@ -131,27 +134,58 @@ create function clinic_finance.spend_approval_threshold() returns numeric langua
 set search_path = pg_catalog, public as $$
   select coalesce((select threshold from clinic_finance.spend_approval_settings where id), 1000)
 $$;
+-- a main-treasury shift, or a spend made by a financial manager / accountant → 0 (every spend needs another person); a cashier → the setting
+create function clinic_finance.spend_threshold_for(p_shift uuid) returns numeric language sql stable security definer
+set search_path = pg_catalog, public as $$
+  select case when coalesce(public.has_role('financial_manager'), false) or coalesce(public.has_role('accountant'), false)
+                or exists (select 1 from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id
+                            where s.id = p_shift and (r.treasury_kind = 'main' or s.is_main))
+              then 0::numeric else clinic_finance.spend_approval_threshold() end
+$$;
+-- no per-spend max / shift allowance: the intermediate register (20261213930000) and now the main treasury
+create function clinic_finance.spend_open_limits(p_shift uuid) returns boolean language sql stable security definer
+set search_path = pg_catalog, public as $$
+  select clinic_finance.intermediate_register_of(p_shift) is not null
+      or exists (select 1 from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id
+                  where s.id = p_shift and (r.treasury_kind = 'main' or s.is_main))
+$$;
 create function clinic_finance.shift_expense_pending(p_shift uuid) returns numeric language sql stable security definer
 set search_path = pg_catalog, public as $$
   select coalesce(sum(amount), 0) from clinic_finance.requests where shift_id = p_shift and payload->>'source' = 'shift_allowance' and status = 'pending'
 $$;
-revoke all on function clinic_finance.spend_approval_threshold(), clinic_finance.shift_expense_pending(uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.spend_approval_threshold(), clinic_finance.spend_threshold_for(uuid), clinic_finance.spend_open_limits(uuid),
+  clinic_finance.shift_expense_pending(uuid) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------ in-place anchored patches
 do $$
-declare d text; p text; i int; n int;
-  se text[][] := array[
+declare d text; p text; i int; n int; k int; sigs text[] := array['public.clinic_finance_shift_expense(text,jsonb)',
+    'public.clinic_finance_drawer_float(text,jsonb,uuid)', 'public.clinic_reception_pharmacy_buy(uuid,jsonb,uuid)',
+    'public.clinic_reception_pharmacy_review(uuid,text,jsonb)'];
+  pairs text[][]; se text[][]; fl text[][]; pb text[][]; pr text[][];
+begin
+  se := array[
     array[$a$why text; f date; t date;$a$,
           $b$why text; f date; t date; thr numeric := clinic_finance.spend_approval_threshold();$b$],
+    array[$a$'open_limits', clinic_finance.intermediate_register_of(sh.id) is not null,$a$,
+          $b$'open_limits', clinic_finance.spend_open_limits(sh.id),$b$],
     array[$a$'spent', clinic_finance.shift_expense_spent(sh.id), 'cash', clinic_finance.shift_cash(sh.id), 'items', clinic_finance.shift_expense_items(),$a$,
           $b$'spent', clinic_finance.shift_expense_spent(sh.id), 'cash', clinic_finance.shift_cash(sh.id), 'items', clinic_finance.shift_expense_items(),
-      'approval_threshold', thr, 'pending_total', clinic_finance.shift_expense_pending(sh.id),$b$],
+      'approval_threshold', clinic_finance.spend_threshold_for(sh.id), 'pending_total', clinic_finance.shift_expense_pending(sh.id),$b$],
     array[$a$'reason', q.reason, 'vendor', q.payload->>'vendor', 'post_review', q.post_review) order by q.created_at desc)$a$,
           $b$'reason', q.reason, 'vendor', q.payload->>'vendor', 'post_review', q.post_review, 'status', q.status, 'decision_note', q.review_note) order by q.created_at desc)$b$],
     array[$a$if found then return jsonb_build_object('id', r.id, 'amount', r.amount, 'duplicate', true); end if;$a$,
           $b$if found then return jsonb_build_object('id', r.id, 'amount', r.amount, 'duplicate', true, 'pending', r.status = 'pending'); end if;$b$],
+    array[$a$if clinic_finance.intermediate_register_of(sh.id) is null and (sh.a <= 0 or sh.m <= 0) then$a$,
+          $b$if not clinic_finance.spend_open_limits(sh.id) and (sh.a <= 0 or sh.m <= 0) then$b$],
+    array[$a$if it is null then raise exception 'اختار البند'; end if;$a$,
+          $b$if it is null then raise exception 'اختار البند'; end if;
+    thr := clinic_finance.spend_threshold_for(sh.id);   -- 20261214230000: cashier → the setting; main treasury / FM / accountant → 0$b$],
+    array[$a$if amt > sh.m and clinic_finance.intermediate_register_of(sh.id) is null then$a$,
+          $b$if amt > sh.m and not clinic_finance.spend_open_limits(sh.id) then$b$],
     array[$a$left_ := sh.a - clinic_finance.shift_expense_spent(sh.id);$a$,
           $b$left_ := sh.a - clinic_finance.shift_expense_spent(sh.id) - clinic_finance.shift_expense_pending(sh.id);$b$],
+    array[$a$if amt > left_ and clinic_finance.intermediate_register_of(sh.id) is null then$a$,
+          $b$if amt > left_ and not clinic_finance.spend_open_limits(sh.id) then$b$],
     array[$a$cash := clinic_finance.shift_cash(sh.id);$a$,
           $b$cash := clinic_finance.shift_cash(sh.id) - clinic_finance.shift_expense_pending(sh.id);$b$],
     array[$a$me, coalesce(nullif(p->>'token', '')::uuid, gen_random_uuid()), 'approved', now(), 'اعتماد تلقائي — في حدود مصروفات الوردية', 'pending')
@@ -161,11 +195,13 @@ declare d text; p text; i int; n int;
         case when amt > thr then null else now() end, case when amt > thr then null else 'اعتماد تلقائي — في حدود مصروفات الوردية' end,
         case when amt > thr then null else 'pending' end)
       returning id into v;
-    if amt > thr then   -- 20261214230000: above the threshold → «اعتماد صرف» first; nothing leaves the drawer until another person approves
+    if amt > thr then   -- 20261214230000: «اعتماد صرف» first; nothing leaves the drawer until another person approves
       insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'spend_approval_request', v, jsonb_build_object('amount', amt, 'item', it->>'key', 'shift', sh.id, 'threshold', thr));
       return jsonb_build_object('id', v, 'amount', amt, 'pending', true, 'threshold', thr);
     end if;
     perform clinic_finance.post('shift_expense', v,$b$],
+    array[$a$'left', case when clinic_finance.intermediate_register_of(sh.id) is null then left_ - amt end$a$,
+          $b$'left', case when not clinic_finance.spend_open_limits(sh.id) then left_ - amt end$b$],
     array[$a$return jsonb_build_object('from', f, 'to', t, 'can_review', clinic_finance.allowed('review'),$a$,
           $b$return jsonb_build_object('from', f, 'to', t, 'can_review', clinic_finance.allowed('review'), 'approval_threshold', thr, 'can_set_threshold', coalesce(public.is_super(), false),$b$],
     array[$a$'reviewed_by', rv.name, 'review_note', q.post_review_note, 'own', q.created_by = me)$a$,
@@ -173,44 +209,92 @@ declare d text; p text; i int; n int;
     array[$a$if r.created_by = me then raise exception 'مينفعش تراجع مصروف صرفته بنفسك'; end if;$a$,
           $b$if r.created_by = me then raise exception 'مينفعش تراجع مصروف صرفته بنفسك'; end if;
     if r.status <> 'approved' then raise exception 'المصروف ده لسه مستني اعتماد الصرف أو اترفض — مفيش مراجعة بعد الصرف عليه'; end if;$b$]];
-  fl text[][] := array[
+  fl := array[
+    array[$a$if sh is null then raise exception 'افتح ورديتك الأول — الصرف من العهدة باسم ورديتك' using errcode = '42501'; end if;$a$,
+          $b$if sh is null then raise exception 'افتح ورديتك الأول — الصرف من العهدة باسم ورديتك' using errcode = '42501'; end if;
+    select q.id into v from clinic_finance.requests q where q.created_by = me and q.token = p_token and q.payload->>'source' = 'float_spend';
+    if v is not null then return jsonb_build_object('id', v, 'duplicate', true, 'pending', true); end if;$b$],
     array[$a$if amt > f.per_spend_max then raise exception$a$,
-          $b$if amt > clinic_finance.spend_approval_threshold() then raise exception 'أكتر من % جنيه محتاج اعتماد صرف — العهدة للمصاريف الصغيرة بس؛ اطلبه من «مصروفات الوردية» أو من الحسابات', clinic_finance.spend_approval_threshold() using hint = 'over_approval'; end if;
-    if amt > f.per_spend_max then raise exception$b$],
+          $b$if amt > f.per_spend_max and amt <= clinic_finance.spend_threshold_for(sh) then raise exception$b$],
+    array[$a$insert into clinic_finance.float_moves(float_id, kind, amount, item, item_label, account, reason, receipt_path, shift_id, status, post_review, created_by, token)$a$,
+          $b$if amt > clinic_finance.spend_threshold_for(sh) then   -- 20261214230000: «اعتماد صرف» first, the float is not touched until approval
+      insert into clinic_finance.requests(kind, shift_id, amount, reason, evidence, payload, created_by, token, status)
+        values ('expense', sh, amt, left((it->>'label') || ' — ' || why, 1000), left(coalesce(ev, 'no-receipt'), 200),
+          jsonb_build_object('source', 'float_spend', 'float_id', f.id, 'item', it->>'key', 'item_label', it->>'label', 'account', it->>'account',
+            'why', left(why, 500), 'receipt_path', ev), me, p_token, 'pending')
+        returning id into v;
+      insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'spend_approval_request', v, jsonb_build_object('amount', amt, 'item', it->>'key', 'float', f.id, 'shift', sh));
+      return jsonb_build_object('id', v, 'amount', amt, 'pending', true, 'threshold', clinic_finance.spend_threshold_for(sh));
+    end if;
+    insert into clinic_finance.float_moves(float_id, kind, amount, item, item_label, account, reason, receipt_path, shift_id, status, post_review, created_by, token)$b$],
     array[$a$'spent', clinic_finance.shift_expense_spent(s.id))$a$,
-          $b$'spent', clinic_finance.shift_expense_spent(s.id), 'approval_threshold', clinic_finance.spend_approval_threshold())$b$]];
-begin
-  d := pg_get_functiondef('public.clinic_finance_shift_expense(text,jsonb)'::regprocedure);
-  insert into clinic_finance.spend_approval_saved_defs values ('public.clinic_finance_shift_expense(text,jsonb)', d);
-  p := d;
-  for i in 1 .. array_length(se, 1) loop
-    n := (length(p) - length(replace(p, se[i][1], ''))) / length(se[i][1]);
-    if n <> 1 then raise exception 'clinic_finance_shift_expense anchor % found % times (expected 1, md5 %)', i, n, md5(d); end if;
-    p := replace(p, se[i][1], se[i][2]);
+          $b$'spent', clinic_finance.shift_expense_spent(s.id), 'approval_threshold', clinic_finance.spend_threshold_for(s.id))$b$],
+    array[$a$'items', clinic_finance.shift_expense_items(),$a$,
+          $b$'items', clinic_finance.shift_expense_items(),
+      'pending_spends', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'amount', q.amount, 'item', q.payload->>'item_label', 'at', q.created_at,
+          'mine', q.created_by = me) order by q.created_at) from clinic_finance.requests q
+        where q.status = 'pending' and q.payload->>'source' = 'float_spend' and q.payload->>'float_id' = f.id::text), '[]'::jsonb),$b$]];
+  pb := array[
+    array[$a$case when ev = 'no-receipt' then 'من غير فاتورة' end);$a$,
+          $b$case when ev = 'no-receipt' then 'من غير فاتورة' end,
+                              case when paid = 'drawer' and tot > clinic_finance.spend_threshold_for(shid) then 'اعتماد صرف — الفلوس لسه في الدرج' end);$b$],
+    array[$a$    e := clinic_finance.post('pharmacy_purchase', pid, 'شراء عاجل من صيدلية — ' || inv.name || ' — ' || pharm, shid, '1131', '1111', tot);$a$,
+          $b$    if tot > clinic_finance.spend_threshold_for(shid) then e := null;   -- 20261214230000: waits for «اعتماد صرف»
+    else e := clinic_finance.post('pharmacy_purchase', pid, 'شراء عاجل من صيدلية — ' || inv.name || ' — ' || pharm, shid, '1131', '1111', tot); end if;$b$],
+    array[$a$'approval_reason', nullif(areason, ''));$a$,
+          $b$'approval_reason', nullif(areason, ''), 'money_pending', paid = 'drawer' and e is null);$b$]];
+  pr := array[
+    array[$a$return jsonb_build_object('can_cost', see_cost,$a$,
+          $b$return jsonb_build_object('can_cost', see_cost, 'can_spend_approve', fin,$b$],
+    array[$a$'receipt', x.receipt, 'note', x.note,$a$,
+          $b$'receipt', x.receipt, 'note', x.note, 'money_pending', x.paid_from = 'drawer' and x.entry_id is null and x.status = 'needs_approval',$b$],
+    array[$a$if p_action = 'reject' and length(btrim(coalesce(p->>'note', ''))) < 3 then raise exception 'اكتب سبب الرفض'; end if;$a$,
+          $b$if p_action = 'reject' and length(btrim(coalesce(p->>'note', ''))) < 3 then raise exception 'اكتب سبب الرفض'; end if;
+    if r.paid_from = 'drawer' and r.entry_id is null then   -- 20261214230000: the drawer money waits for «اعتماد صرف»
+      if not fin then raise exception 'اعتماد الصرف للمدير المالي أو الإدارة بس' using errcode = '42501'; end if;
+      if p_action = 'approve' then
+        if not exists (select 1 from clinic_finance.shifts s where s.id = r.finance_shift_id and s.status = 'open' and s.ended_at is null) then
+          raise exception 'وردية اللي اشترى اتقفلت — ارفض الشراء ده (هيتسجّل على «صيدليات خارجية») أو خليه يفتح ورديته'; end if;
+        if r.total > clinic_finance.cash_limit(r.finance_shift_id) then
+          raise exception 'النقدية اللي في الدرج (% جنيه) أقل من المبلغ', clinic_finance.cash_limit(r.finance_shift_id); end if;
+        update clinic_reception.pharmacy_purchases set entry_id = clinic_finance.post('pharmacy_purchase', r.id,
+            'شراء عاجل من صيدلية — ' || (select ii.name from public.inventory_items ii where ii.id = r.inventory_item_id) || ' — ' || r.pharmacy,
+            r.finance_shift_id, '1131', '1111', r.total) where id = r.id;
+      else
+        update clinic_reception.pharmacy_purchases set paid_from = 'supplier', finance_shift_id = null,
+            supplier_id = (select su.id from public.inventory_suppliers su where su.name = 'صيدليات خارجية') where id = r.id;
+        insert into clinic_finance.supplier_events(supplier_id, movement_id, amount, description)
+          select su.id, r.movement_id, r.total, left('شراء عاجل من صيدلية خارجية — ' || r.pharmacy || ' — اعتماد الصرف من الدرج اترفض', 300)
+            from public.inventory_suppliers su where su.name = 'صيدليات خارجية';
+        update clinic_reception.pharmacy_purchases set entry_id = clinic_finance.post('pharmacy_purchase', r.id,
+            'شراء عاجل من صيدلية (للمورد «صيدليات خارجية») — ' || (select ii.name from public.inventory_items ii where ii.id = r.inventory_item_id) || ' — ' || r.pharmacy,
+            null, '1131', '2111', r.total) where id = r.id;
+      end if;
+    end if;$b$]];
+  for k in 1 .. 4 loop
+    pairs := case k when 1 then se when 2 then fl when 3 then pb else pr end;
+    d := pg_get_functiondef(sigs[k]::regprocedure);
+    insert into clinic_finance.spend_approval_saved_defs values (sigs[k], d);
+    p := d;
+    for i in 1 .. array_length(pairs, 1) loop
+      n := (length(p) - length(replace(p, pairs[i][1], ''))) / length(pairs[i][1]);
+      if n <> 1 then raise exception '% anchor % found % times (expected 1, md5 %)', sigs[k], i, n, md5(d); end if;
+      p := replace(p, pairs[i][1], pairs[i][2]);
+    end loop;
+    execute p;
   end loop;
-  execute p;
-
-  d := pg_get_functiondef('public.clinic_finance_drawer_float(text,jsonb,uuid)'::regprocedure);
-  insert into clinic_finance.spend_approval_saved_defs values ('public.clinic_finance_drawer_float(text,jsonb,uuid)', d);
-  p := d;
-  for i in 1 .. array_length(fl, 1) loop
-    n := (length(p) - length(replace(p, fl[i][1], ''))) / length(fl[i][1]);
-    if n <> 1 then raise exception 'clinic_finance_drawer_float anchor % found % times (expected 1, md5 %)', i, n, md5(d); end if;
-    p := replace(p, fl[i][1], fl[i][2]);
-  end loop;
-  execute p;
 end $$;
 
 -- ------------------------------------------------------------------------------------------------ approve / reject / cancel / setting
 create function public.clinic_finance_spend_approval(p_action text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); q clinic_finance.requests%rowtype; sh record; thr numeric; note text; ok boolean;
-  cash numeric; left_ numeric; e uuid;
+declare me uuid := public.my_admin_id(); q clinic_finance.requests%rowtype; sh record; fl record; thr numeric; note text; ok boolean;
+  cash numeric; left_ numeric; e uuid; mv uuid; src text;
 begin
   if me is null then raise exception 'سجل الدخول' using errcode = '42501'; end if;
   thr := clinic_finance.spend_approval_threshold();
   if p_action = 'settings' then
-    return jsonb_build_object('threshold', thr, 'can_edit', coalesce(public.is_super(), false));
+    return jsonb_build_object('threshold', thr, 'my_threshold', clinic_finance.spend_threshold_for(null), 'can_edit', coalesce(public.is_super(), false));
   elsif p_action = 'set_threshold' then
     if not coalesce(public.is_super(), false) then raise exception 'تعديل حد اعتماد الصرف للمالك (السوبر أدمن) بس' using errcode = '42501'; end if;
     thr := round(coalesce(nullif(p->>'threshold', '')::numeric, 0), 2);
@@ -223,8 +307,9 @@ begin
   end if;
 
   perform clinic_finance.lock_day();
-  select * into q from clinic_finance.requests where id = nullif(p->>'id', '')::uuid and payload->>'source' = 'shift_allowance' for update;
+  select * into q from clinic_finance.requests where id = nullif(p->>'id', '')::uuid and payload->>'source' in ('shift_allowance', 'float_spend') for update;
   if not found then raise exception 'الطلب مش موجود'; end if;
+  src := q.payload->>'source';
   note := nullif(btrim(coalesce(p->>'note', '')), '');
 
   if p_action = 'cancel' then
@@ -257,11 +342,33 @@ begin
     return jsonb_build_object('ok', true, 'id', q.id, 'status', 'rejected');
   end if;
 
-  -- approve: the same rules as a direct spend at this moment, then the same posting on the cashier's shift
+  if src = 'float_spend' then
+    -- approve a float spend: the float still has to hold it; the SAME float_moves row + posting as a direct float spend
+    select x.id, x.account_code into fl from clinic_finance.drawer_floats x where x.id = (q.payload->>'float_id')::uuid and x.active for update;
+    if not found then raise exception 'العهدة مش موجودة أو موقوفة'; end if;
+    if q.amount > clinic_finance.float_balance(fl.id) then
+      raise exception 'الباقي في العهدة (% جنيه) أقل من المبلغ — اطلب تعويض الأول', clinic_finance.float_balance(fl.id) using hint = 'over_float'; end if;
+    perform set_config('clinic_finance.spend_decision', q.id::text, true);
+    update clinic_finance.requests set status = 'approved', reviewed_by = me, reviewed_at = now(), review_note = left(coalesce(note, 'اعتماد صرف'), 1000),
+      post_review = 'ok', post_reviewed_by = me, post_reviewed_at = now(), post_review_note = 'اتراجع بالإيصال قبل الصرف (اعتماد صرف)' where id = q.id;
+    perform set_config('clinic_finance.spend_decision', '', true);
+    insert into clinic_finance.float_moves(float_id, kind, amount, item, item_label, account, reason, receipt_path, shift_id, status, post_review,
+                                           reviewed_by, reviewed_at, review_note, created_by, token)
+      values (fl.id, 'spend', q.amount, q.payload->>'item', q.payload->>'item_label', q.payload->>'account', coalesce(q.payload->>'why', ''),
+              nullif(q.payload->>'receipt_path', ''), q.shift_id, 'posted', 'ok', me, now(), 'اتعتمد قبل الصرف (اعتماد صرف)', q.created_by, q.token)
+      returning id into mv;
+    e := clinic_finance.post('float_spend', mv, 'صرف من عهدة الدرج — ' || (q.payload->>'item_label'), null, q.payload->>'account', fl.account_code, q.amount);
+    update clinic_finance.float_moves set entry_id = e where id = mv;
+    insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'float_spend', mv, jsonb_build_object('amount', q.amount, 'item', q.payload->>'item', 'shift', q.shift_id));
+    insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'spend_approval_approve', q.id, jsonb_build_object('amount', q.amount, 'requested_by', q.created_by, 'note', note, 'float_move', mv));
+    return jsonb_build_object('ok', true, 'id', q.id, 'status', 'approved', 'amount', q.amount, 'entry_id', e, 'float_move', mv);
+  end if;
+
+  -- approve a shift spend: the same rules as a direct spend at this moment, then the same posting on the cashier's shift
   select s.id, s.status, x.shift_expense_allowance a, x.shift_expense_max m into sh
     from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = q.shift_id for update of s;
   if not found or sh.status <> 'open' then raise exception 'الوردية اتقفلت — المصروف ده محتاج طلب جديد'; end if;
-  if clinic_finance.intermediate_register_of(sh.id) is null then
+  if not clinic_finance.spend_open_limits(sh.id) then
     if sh.a <= 0 or sh.m <= 0 then raise exception 'مصروفات الوردية مش مفعّلة للخزنة دي'; end if;
     if q.amount > sh.m then raise exception 'المبلغ أكبر من حد المصروف الواحد للخزنة دي (% جنيه)', sh.m using hint = 'over_max'; end if;
     left_ := sh.a - clinic_finance.shift_expense_spent(sh.id);
@@ -281,18 +388,18 @@ end $$;
 revoke all on function public.clinic_finance_spend_approval(text, jsonb) from public, anon;
 grant execute on function public.clinic_finance_spend_approval(text, jsonb) to authenticated;
 
--- ------------------------------------------------------------------------------------------------ only that path decides a pending shift spend
+-- ------------------------------------------------------------------------------------------------ only that path decides a pending spend
 create function clinic_finance.spend_approval_guard() returns trigger language plpgsql security definer
 set search_path = pg_catalog, public as $$
 begin
   if coalesce(current_setting('clinic_finance.spend_decision', true), '') is distinct from old.id::text then
-    raise exception 'ده طلب اعتماد صرف لمصروف وردية — القرار من «اعتماد الصرف» بس' using errcode = '42501';
+    raise exception 'ده طلب اعتماد صرف — القرار من «اعتماد الصرف» بس' using errcode = '42501';
   end if;
   return new;
 end $$;
 revoke all on function clinic_finance.spend_approval_guard() from public, anon, authenticated;
 create trigger zz_spend_approval_guard before update of status on clinic_finance.requests for each row
-  when (old.status = 'pending' and new.status is distinct from old.status and old.payload->>'source' = 'shift_allowance')
+  when (old.status = 'pending' and new.status is distinct from old.status and old.payload->>'source' in ('shift_allowance', 'float_spend'))
   execute function clinic_finance.spend_approval_guard();
 
 -- ------------------------------------------------------------------------------------------------ the existing review buttons
@@ -301,7 +408,8 @@ alter function clinic_finance.clinic_finance_review_request(uuid, boolean, text)
 create function public.clinic_finance_review_request(p_id uuid, p_approve boolean, p_note text) returns uuid
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  if p_approve is not null and exists (select 1 from clinic_finance.requests where id = p_id and status = 'pending' and payload->>'source' = 'shift_allowance') then
+  if p_approve is not null and exists (select 1 from clinic_finance.requests where id = p_id and status = 'pending'
+                                        and payload->>'source' in ('shift_allowance', 'float_spend')) then
     perform public.clinic_finance_spend_approval(case when p_approve then 'approve' else 'reject' end, jsonb_build_object('id', p_id, 'note', p_note));
     return p_id;
   end if;
@@ -310,23 +418,28 @@ end $$;
 revoke all on function public.clinic_finance_review_request(uuid, boolean, text) from public, anon;
 grant execute on function public.clinic_finance_review_request(uuid, boolean, text) to authenticated;
 
--- ------------------------------------------------------------------------------------------------ reviewers' inbox: tag the pending spend
+-- ------------------------------------------------------------------------------------------------ reviewers' inbox: tag the pending spends
 alter function public.clinic_review_inbox() set schema clinic_finance;
 alter function clinic_finance.clinic_review_inbox() rename to review_inbox_before_spend_approval;
 create function public.clinic_review_inbox() returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare r jsonb := coalesce(clinic_finance.review_inbox_before_spend_approval(), '{}'::jsonb); sp jsonb;
+declare r jsonb := coalesce(clinic_finance.review_inbox_before_spend_approval(), '{}'::jsonb); sp jsonb; ph jsonb;
 begin
-  if jsonb_typeof(r->'requests') is distinct from 'array' or not coalesce(clinic_finance.allowed('review'), false) then return r; end if;
-  select coalesce(jsonb_object_agg(q.id::text, jsonb_build_object('spend_approval', true, 'register', x.name, 'cashier', ad.name,
-           'item', q.payload->>'item_label', 'vendor', nullif(q.payload->>'vendor', ''), 'receipt', q.evidence, 'shift_id', q.shift_id,
-           'threshold', clinic_finance.spend_approval_threshold())), '{}'::jsonb)
+  if jsonb_typeof(r->'requests') is distinct from 'array' then return r; end if;
+  select coalesce(jsonb_object_agg(q.id::text, jsonb_build_object('spend_approval', true, 'spend_source', q.payload->>'source',
+           'register', case when q.payload->>'source' = 'float_spend' then coalesce((select df.name from clinic_finance.drawer_floats df where df.id::text = q.payload->>'float_id'), 'عهدة الدرج') else x.name end,
+           'cashier', ad.name, 'item', q.payload->>'item_label', 'vendor', nullif(q.payload->>'vendor', ''), 'receipt', q.evidence, 'shift_id', q.shift_id,
+           'threshold', case when q.payload->>'source' = 'float_spend' then null else clinic_finance.spend_approval_threshold() end)), '{}'::jsonb)
     into sp
-    from clinic_finance.requests q join clinic_finance.shifts s on s.id = q.shift_id join clinic_finance.registers x on x.id = s.register_id
-    left join public.admins ad on ad.id = s.cashier_id
-   where q.status = 'pending' and q.payload->>'source' = 'shift_allowance';
-  if sp = '{}'::jsonb then return r; end if;
-  return jsonb_set(r, '{requests}', (select coalesce(jsonb_agg(case when e->>'source' = 'fin_request' and sp ? (e->>'id') then e || (sp->(e->>'id')) else e end order by o), '[]'::jsonb)
+    from clinic_finance.requests q left join clinic_finance.shifts s on s.id = q.shift_id left join clinic_finance.registers x on x.id = s.register_id
+    left join public.admins ad on ad.id = q.created_by
+   where q.status = 'pending' and q.payload->>'source' in ('shift_allowance', 'float_spend') and coalesce(clinic_finance.allowed('review'), false);
+  select coalesce(jsonb_object_agg(x.id::text, jsonb_build_object('money_pending', true)), '{}'::jsonb) into ph
+    from clinic_reception.pharmacy_purchases x where x.status = 'needs_approval' and x.paid_from = 'drawer' and x.entry_id is null;
+  if sp = '{}'::jsonb and ph = '{}'::jsonb then return r; end if;
+  return jsonb_set(r, '{requests}', (select coalesce(jsonb_agg(case when e->>'source' = 'fin_request' and sp ? (e->>'id') then e || (sp->(e->>'id'))
+                                                                    when e->>'source' = 'pharmacy' and ph ? (e->>'id') then e || (ph->(e->>'id'))
+                                                                    else e end order by o), '[]'::jsonb)
     from jsonb_array_elements(r->'requests') with ordinality t(e, o)));
 end $$;
 revoke all on function public.clinic_review_inbox() from public, anon;
@@ -338,6 +451,7 @@ notify pgrst, 'reload schema';
 do $post$
 declare ca uuid; cu uuid; cb uuid; bu uuid; fm uuid; fu uuid; sp uuid; su uuid; sr uuid; si uuid; rr uuid; ri uuid;
   thr numeric; c0 numeric; c1 numeric; acc text; item_acc text; x jsonb; y jsonb; d1 uuid; p1 uuid; p2 uuid; p3 uuid; p4 uuid; p5 uuid; i1 uuid; z text;
+  fid uuid; facc text; f1 uuid;
 begin
   select v into ca from sa_ctx where k = 'ca'; select v into cu from sa_ctx where k = 'cu'; select v into cb from sa_ctx where k = 'cb';
   select v into bu from sa_ctx where k = 'bu'; select v into fm from sa_ctx where k = 'fm'; select v into fu from sa_ctx where k = 'fu';
@@ -416,6 +530,40 @@ begin
   insert into sa_res(chk, ok, detail) values ('23 no other path decides a pending spend (guard trigger, even as postgres)', z like '42501%اعتماد الصرف%', z);
   y := pg_temp.sa_rpc(cu, 'approval', 'cancel', jsonb_build_object('id', p5));
 
+  -- the drawer float: above the threshold → approval, not refused (the second cashier's shift has no cash yet, so the float pays)
+  select xr_f.id, xr_f.account_code into fid, facc from clinic_finance.drawer_floats xr_f where xr_f.active order by xr_f.created_at limit 1;
+  if fid is not null then perform pg_temp.sa_as(fu); perform clinic_finance.post('fixture', gen_random_uuid(), 'تجربة تمويل العهدة — يتلغي', null, facc, '1112', 5000); perform pg_temp.sa_as(null); end if;
+    c0 := clinic_finance.float_balance(fid);
+    x := pg_temp.sa_rpc(bu, 'float', 'spend', jsonb_build_object('item', 'cleaning', 'amount', thr + 500, 'reason', 'تجربة اعتماد صرف من العهدة — تتلغي',
+      'receipt_path', bu::text || '/sa-dry-run.jpg'));
+    f1 := (x->>'id')::uuid;
+    insert into sa_res(chk, ok, detail) values ('30 float: threshold + 500 is NOT refused — saved pending, the float untouched',
+      fid is not null and x->>'err' is null and (x->>'pending')::boolean and clinic_finance.float_balance(fid) = c0
+      and exists (select 1 from clinic_finance.requests xq where xq.id = f1 and xq.status = 'pending' and xq.payload->>'source' = 'float_spend'), coalesce(x->>'err', x::text));
+    y := pg_temp.sa_rpc(bu, 'approval', 'approve', jsonb_build_object('id', f1));
+    z := y->>'err';
+    y := pg_temp.sa_rpc(fu, 'approval', 'approve', jsonb_build_object('id', f1));
+    insert into sa_res(chk, ok, detail) values ('31 float: requester refused (42501), FM approves → float_moves spend + float_spend posting, float − amount',
+      z like '42501%' and y->>'err' is null and c0 - clinic_finance.float_balance(fid) = thr + 500
+      and exists (select 1 from clinic_finance.float_moves xm where xm.id = (y->>'float_move')::uuid and xm.kind = 'spend' and xm.status = 'posted'
+                  and xm.created_by = cb and xm.amount = thr + 500 and xm.entry_id is not null)
+      and exists (select 1 from clinic_finance.entries xe join clinic_finance.lines xl on xl.entry_id = xe.id
+                  where xe.source = 'float_spend' and xe.source_id = (y->>'float_move')::uuid and xl.account = facc and xl.credit = thr + 500),
+      coalesce(y->>'err', z));
+  perform pg_temp.sa_as(bu); perform clinic_finance.post('collection', gen_random_uuid(), 'تجربة تحصيل — يتلغي', si, '1111', '4110', 10000); perform pg_temp.sa_as(null);
+
+  -- the main treasury / financial manager / accountant: threshold 0 (every spend), the cashier: the setting
+  y := pg_temp.sa_rpc(fu, 'approval', 'settings', '{}'::jsonb);
+  z := (pg_temp.sa_rpc(cu, 'approval', 'settings', '{}'::jsonb))->>'my_threshold';
+  insert into sa_res(chk, ok, detail) values ('32 FM: every spend needs approval (my threshold 0); cashier: the setting',
+    (y->>'my_threshold')::numeric = 0 and z::numeric = thr, coalesce(y->>'err', y->>'my_threshold') || ' / ' || coalesce(z, '-'));
+  insert into sa_res(chk, ok, detail) select '33 a main-treasury shift: threshold 0 and no per-spend max / allowance',
+    bool_and(clinic_finance.spend_threshold_for(xs.id) = 0 and clinic_finance.spend_open_limits(xs.id)) and count(*) > 0, count(*)::text
+    from clinic_finance.shifts xs join clinic_finance.registers xr_r on xr_r.id = xs.register_id where xr_r.treasury_kind = 'main';
+  insert into sa_res(chk, ok, detail) values ('34 pharmacy: drawer purchase + its review carry the approval gate',
+    position('clinic_finance.spend_threshold_for(shid)' in pg_get_functiondef('public.clinic_reception_pharmacy_buy(uuid,jsonb,uuid)'::regprocedure)) > 0
+    and position('اعتماد الصرف للمدير المالي أو الإدارة بس' in pg_get_functiondef('public.clinic_reception_pharmacy_review(uuid,text,jsonb)'::regprocedure)) > 0, 'anchors');
+
   -- the intermediate register: no max / allowance, still waits above the threshold
   c0 := clinic_finance.cash_limit(si);
   x := pg_temp.sa_spend(bu, si, thr * 2.5); i1 := (x->>'id')::uuid;
@@ -433,13 +581,10 @@ begin
   y := pg_temp.sa_rpc(su, 'approval', 'set_threshold', jsonb_build_object('threshold', thr + 500));
   insert into sa_res(chk, ok, detail) values ('26 super admin changes it (rolled back)', y->>'err' is null and clinic_finance.spend_approval_threshold() = thr + 500,
     coalesce(y->>'err', trim_scale(clinic_finance.spend_approval_threshold())::text));
-  insert into sa_res(chk, ok, detail) values ('27 the float spend carries the threshold cap + status field',
-    (length(pg_get_functiondef('public.clinic_finance_drawer_float(text,jsonb,uuid)'::regprocedure))
-     - length(replace(pg_get_functiondef('public.clinic_finance_drawer_float(text,jsonb,uuid)'::regprocedure), 'clinic_finance.spend_approval_threshold()', ''))) / length('clinic_finance.spend_approval_threshold()') = 3, 'anchors');
   insert into sa_res(chk, ok, detail) select '28 nothing pending left on the throwaway shifts', count(*) = 0, count(*)::text
     from clinic_finance.requests xq where xq.shift_id in (sr, si) and xq.status = 'pending';
 end $post$;
 
-insert into sa_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) = 22, count(*) filter (where ok) || '/' || count(*) from sa_res;
+insert into sa_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) = 26, count(*) filter (where ok) || '/' || count(*) from sa_res;
 select n, chk, ok, detail from sa_res order by n;
 rollback;

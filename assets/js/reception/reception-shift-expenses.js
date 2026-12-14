@@ -14,8 +14,10 @@ function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'s
 /* «اعتماد صرف» above the threshold (owner 2026-12-14, mig 20261214230000): a spend over status.approval_threshold (1000 by default, the owner's
    setting) is saved PENDING — nothing leaves the drawer until the financial manager / management approves it (never the requester). */
 function apRpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_spend_approval',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw r.error;return r.data;});}
-function thrOf(s){var t=+(s&&s.approval_threshold);return t>0?t:0;}
-function ruleHtml(t){return t>0?'<p class="rse-note rse-appr" data-wide data-rse-approval>أكتر من <b dir="ltr">'+money(t)+'</b> ج.م محتاج اعتماد صرف — هيتبعت للمراجعة (المدير المالي أو الإدارة)، والفلوس ما تخرجش من الدرج غير بعد الاعتماد.</p>':'';}
+/* the server's threshold for THIS shift: the setting for a cashier; 0 for the main treasury / a financial manager / an accountant (owner 2026-12-14:
+   «المدير المالي مالوش حد لكن لابد ليه من اعتماد اي صرف يطلع من عنده») — null when the server has no approval step */
+function thrOf(s){var t=s&&s.approval_threshold;return t==null||t===''||isNaN(+t)?null:+t;}
+function ruleHtml(t){if(t===0)return '<p class="rse-note rse-appr" data-wide data-rse-approval>أي صرف من هنا محتاج اعتماد صرف من شخص تاني (الخزينة الرئيسية والمدير المالي والمحاسب مالهمش حد للمبلغ، بس كل صرف بيتراجع قبل ما يطلع) — هيتبعت للمراجعة.</p>';return t>0?'<p class="rse-note rse-appr" data-wide data-rse-approval>أكتر من <b dir="ltr">'+money(t)+'</b> ج.م محتاج اعتماد صرف — هيتبعت للمراجعة (المدير المالي أو الإدارة)، والفلوس ما تخرجش من الدرج غير بعد الاعتماد.</p>':'';}
 function waitTag(x){if(x.status==='pending')return '<em class="rse-wait">مستني اعتماد الصرف</em>';if(x.status==='rejected')return '<em class="rse-bad">'+(/^ألغاه/.test(x.decision_note||'')?'اتلغى':'الصرف اترفض')+'</em>';return '';}
 async function upload(file){var c=client();if(!c||!c.storage)throw new Error('تعذر رفع الإيصال');if(!file||!file.size)throw new Error('صوّر الإيصال الأول');if(file.size>8*1024*1024)throw new Error('الصورة أكبر من ٨ ميجا');
  var u=c.auth&&c.auth.getUser?await c.auth.getUser():null,uid=u&&u.data&&u.data.user&&u.data.user.id;if(!uid)throw new Error('سجل الدخول تاني');
@@ -33,7 +35,7 @@ function cardHtml(s){var left=openL(s)?Math.max(0,+s.cash||0):Math.max(0,(+s.all
   ((s.expenses||[]).length?'<ul class="rse-list">'+s.expenses.slice(0,5).map(function(x){return '<li><time dir="ltr">'+esc(hm(x.at))+'</time><span>'+esc(x.item)+(x.status==='pending'?' <button type="button" class="btn ghost rse-x" data-rse-cancel="'+esc(x.id)+'">إلغاء الطلب</button>':'')+'</span><b dir="ltr">'+money(x.amount)+'</b>'+(waitTag(x)||'')+(waitTag(x)?'':x.post_review==='rejected'?'<em class="rse-bad">مرفوض</em>':x.post_review==='ok'?'<em class="rse-ok">اتراجع</em>':'<em>مستني مراجعة</em>')+'</li>';}).join('')+'</ul>':'')+
   (+s.pending_total>0?'<p class="rse-note rse-appr" data-rse-pending>مستني اعتماد صرف: <b dir="ltr">'+money(s.pending_total)+'</b> جنيه — ما اتخصمش من الدرج لسه.</p>':'')+'</section>';}
 function spendModal(c,s,done){var left=Math.max(0,(+s.allowance||0)-(+s.spent||0)),lim=openL(s)?Math.max(0,+s.cash||0):Math.min(+s.max||0,left,+s.cash||0);
- var body=(openL(s)?'<p class="rse-intro" data-wide data-rse-open>خزينة وسيطة — مفيش حد للمصروف الواحد ولا هامش للوردية؛ الحد الوحيد نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b> جنيه</p>':
+ var body=(openL(s)?'<p class="rse-intro" data-wide data-rse-open>'+(thrOf(s)===0?'الخزينة الرئيسية':'خزينة وسيطة')+' — مفيش حد للمصروف الواحد ولا هامش للوردية؛ الحد الوحيد نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b> جنيه</p>':
   '<p class="rse-intro" data-wide>باقي من مصروفات الوردية <b dir="ltr">'+money(left)+'</b> جنيه · حد المصروف الواحد <b dir="ltr">'+money(s.max)+'</b> · نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b></p>')+
   '<fieldset class="rse-items" data-wide><legend>البند</legend>'+(s.items||[]).map(function(it,i){return '<label class="rse-chip"><input type="radio" name="item" value="'+esc(it.key)+'"'+(i===0?' required':'')+'> '+esc(it.label)+'</label>';}).join('')+'</fieldset>'+
   c.field('amount','المبلغ (جنيه)','number','','required min="1" max="'+lim+'" step="0.01" inputmode="decimal"')+c.field('vendor','اشتريت من مين / المورد','text','','maxlength="120"')+
@@ -54,7 +56,7 @@ function spendModal(c,s,done){var left=Math.max(0,(+s.allowance||0)-(+s.spent||0
  if(f&&f.querySelector('[data-rse-up]')){var sync=function(){var k=(f.querySelector('input[name=item]:checked')||{}).value,it=(s.items||[]).filter(function(x){return x.key===k;})[0],nr=!!(it&&it.no_receipt);
    var up=f.querySelector('[data-rse-up]'),inp=up.querySelector('input[name=receipt]')||up.querySelector('input');up.hidden=nr;up.style.display=nr?'none':'';inp.required=!nr;inp.disabled=nr;f.querySelector('[data-rse-noreceipt]').hidden=!nr;};
   f.addEventListener('change',sync);sync();}
- var ov=f&&f.querySelector('[data-rse-over]');if(ov&&thrOf(s)){var hint=function(){ov.hidden=!((+(f.elements.amount||{}).value||0)>thrOf(s));};f.addEventListener('input',hint);f.addEventListener('change',hint);hint();}
+ var ov=f&&f.querySelector('[data-rse-over]');if(ov&&thrOf(s)!=null){var hint=function(){ov.hidden=!((+(f.elements.amount||{}).value||0)>thrOf(s));};f.addEventListener('input',hint);f.addEventListener('change',hint);hint();}
  return m;}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
  var host=c.host;if(host.querySelector('[data-rse]'))return;
@@ -83,7 +85,7 @@ function panelHtml(x){var can=!!x.can_review,all=x.expenses||[],list=all.filter(
  var regs=(x.registers||[]).filter(function(r){return r.kind!=='main';});
  return '<p class="rse-period">الفترة: <b>من <bdi dir="ltr">'+esc(per.from||x.from||'')+'</bdi> إلى <bdi dir="ltr">'+esc(per.to||x.to||'')+'</bdi></b> — بتتغيّر من شريط الفترة اللي فوق</p>'+
   '<div class="rse-kpis"'+(thr?' data-n="4"':'')+'><div class="rse-kpi"><span>عدد المصروفات</span><b dir="ltr">'+all.length+'</b></div><div class="rse-kpi"><span>الإجمالي</span><b><bdi dir="ltr">'+money(tot)+'</bdi> ج.م</b></div><div class="rse-kpi'+(pend?' need':'')+'"><span>'+(can?'مستني مراجعتك':'مستني مراجعة')+'</span><b dir="ltr">'+pend+'</b></div>'+(thr?'<div class="rse-kpi'+(appr?' need':'')+'" data-rse-kpi-appr><span>مستني اعتماد صرف</span><b dir="ltr">'+appr+'</b></div>':'')+'</div>'+
-  (thr?'<p class="rse-note rse-appr" data-rse-approval>أكتر من <b dir="ltr">'+money(thr)+'</b> ج.م محتاج اعتماد صرف قبل ما يتصرف — بيظهر هنا وفي «طلبات مستنية موافقتك»، واللي طلبه ما يعتمدهوش.</p>':'')+
+  (thr?'<p class="rse-note rse-appr" data-rse-approval>أكتر من <b dir="ltr">'+money(thr)+'</b> ج.م من درج كاشير محتاج اعتماد صرف قبل ما يتصرف، وأي صرف من الخزينة الرئيسية أو من المدير المالي أو المحاسب محتاج اعتماد مهما كان المبلغ — بيظهر هنا وفي «طلبات مستنية موافقتك»، واللي طلبه ما يعتمدهوش.</p>':'')+
   '<p class="rse-note">مصروفات صغيرة صرفها الاستقبال من ورديته في حدود هامش الوردية، كل واحد بإيصاله. الرفض علامة للمتابعة بس ومش بيرجّع الفلوس.</p>'+
   '<div class="rse-chips" role="group" aria-label="الحالة">'+chip('','الكل',state.only)+(thr?chip('approval','مستني اعتماد صرف',state.only):'')+chip('pending','مستني مراجعة',state.only)+chip('ok','اتراجع',state.only)+chip('rejected','مرفوض',state.only)+(thr?chip('declined','الصرف اترفض',state.only):'')+'</div>'+
   (list.length?'<div class="rse-cards">'+list.map(function(e){return expenseCard(e,can);}).join('')+'</div>':'<div class="rse-empty"><b>'+(all.length?'مفيش مصروفات بالحالة دي':'مفيش مصروفات في الفترة دي')+'</b><span>'+(all.length?'جرّب حالة تانية من فوق.':'غيّر الفترة من الشريط اللي فوق لو عايز تشوف أيام تانية.')+'</span></div>')+
