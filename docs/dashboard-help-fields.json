@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2546,
-    "labels": 1872,
+    "definitions": 2548,
+    "labels": 1874,
     "files": 229,
-    "groups": 1970
+    "groups": 1972
   },
   "fields": [
     {
@@ -18295,6 +18295,26 @@
       "tab": "reception_services",
       "article": "shift-expenses-review",
       "text_sha256": "97ed0ae684007d9cfb9f0d4b8e20a722f3f7a1d5ceb41e25e13af4baf7fdb36a"
+    },
+    {
+      "file": "reception-shift-expenses.js",
+      "label": "سبب رفض الصرف (٣ حروف على الأقل)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "spend-approval-review",
+      "text_sha256": "79e312b10cae19607cb7aa09401332d97bec2169888d75f5d745d13ca30d374c"
+    },
+    {
+      "file": "reception-shift-expenses.js",
+      "label": "حد اعتماد الصرف (ج.م)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "spend-approval-review",
+      "text_sha256": "de4f604295bd9af4bb96bdd7f62b967e0083e742540034e925401476e68e49fd"
     },
     {
       "file": "reception-shift-expenses.js",

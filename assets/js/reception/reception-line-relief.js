@@ -26,7 +26,7 @@ function rpc(a,p,tok){var c=w.SSMPDDb&&w.SSMPDDb.client,ws=wsId();if(!c)return P
  return Promise.resolve(c.rpc(RPC,{p_workspace:ws,p_action:a,p_payload:p||{},p_token:tok||null})).then(function(r){if(r&&r.error)throw new Error(r.error.message||'تعذر');return r?r.data:null;});}
 var ST={pending:'مستني',approved:'اتطبّق',rejected:'اترفض',cancelled:'اتسحب',active:'ساري',ended:'انتهى'};
 function chip(r){var k=r.kind==='discount'?'خصم استثنائي':'تنازل الطبيب';
- return '<span class="lr-chip st-'+esc(r.status)+'">'+k+(r.percent!=null?' '+num(r.percent)+'٪':'')+' — '+(r.status==='pending'?(r.kind==='waiver'?'مستني تأكيد الدكتور':(r.band==='owner'?'مستني السوبر أدمن':'مستني موافقة الإدارة')):ST[r.status]||r.status)+'</span>';}
+ return '<span class="lr-chip st-'+esc(r.status)+'">'+k+(r.percent!=null?' '+num(r.percent)+'٪':'')+(r.confirm_mode==='term'?' (تنازل دائم في العقد)':'')+' — '+(r.status==='pending'?(r.kind==='waiver'?'مستني تأكيد الدكتور':(r.band==='owner'?'مستني السوبر أدمن':'مستني موافقة الإدارة')):ST[r.status]||r.status)+'</span>';}
 function close(){var b=d.querySelector('[data-lr]');if(b)b.remove();d.removeEventListener('keydown',onKey);}
 function onKey(e){if(e.key==='Escape')close();}
 function open(tab){close();var box=d.createElement('div');box.className='lr-backdrop';box.setAttribute('data-lr','');
@@ -108,7 +108,7 @@ function pending(body){body.innerHTML='<p class="lr-wait">جاري التحمي�
 /* ---------------- contract terms ---------------- */
 function terms(body){body.innerHTML='<p class="lr-wait">جاري التحميل…</p>';
  rpc('terms').then(function(T){var tok=uuid();
-  body.innerHTML='<form class="lr-form" data-lr-tform autocomplete="off"><p class="lr-note">الدكتور متنازل عن أتعابه على خدمة معيّنة بشكل دائم: من تاريخ البداية أتعابه على الخدمة دي = صفر تلقائي، وسعر المريض زي ما هو (النصيب للمركز). الموافقة لحد غير اللي طلب.</p>'+
+  body.innerHTML='<form class="lr-form" data-lr-tform autocomplete="off"><p class="lr-note">الدكتور متنازل عن أتعابه على خدمة معيّنة بشكل دائم لصالح المريض: من يوم الموافقة كل خدمة من دي للدكتور ده المريض بياخد نصيب الدكتور خصم تلقائي (سطر «تنازل الطبيب»)، وأتعاب الدكتور عليها = صفر. الموافقة لحد غير اللي طلب.</p>'+
    '<label>عقد الدكتور<select name="contract_id" required><option value="">اختار العقد</option>'+(T.contracts||[]).map(function(k){return '<option value="'+esc(k.id)+'">'+esc(k.doctor||k.doctor_key)+' — '+esc(k.doctor_key)+' — '+num(k.rate)+'٪'+(k.scope?' ('+esc(k.scope)+')':'')+'</option>';}).join('')+'</select></label>'+
    '<label>الخدمة<select name="service_code" required><option value="">اختار الخدمة</option>'+(T.services||[]).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'ar');}).map(function(s){return '<option value="'+esc(s.code)+'">'+esc(s.name)+' — '+esc(s.code)+'</option>';}).join('')+'</select></label>'+
    '<label>يبدأ من<input class="calm-input" type="date" name="valid_from"></label><label>السبب<input class="calm-input" name="reason" minlength="5" maxlength="300" required placeholder="مثلاً: الدكتور شريك — الجلسات من غير أتعاب"></label>'+
