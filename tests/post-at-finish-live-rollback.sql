@@ -31,6 +31,7 @@ begin
   select o.provider_id, o.service_id into pr, sv from clinic_reception.orders o join clinic_reception.services s on s.id = o.service_id
    where o.workspace_id = ws and o.status = 'completed' and o.completed_at > now() - interval '60 days' and s.active
      and coalesce(jsonb_array_length(s.bom), 0) = 0 and not s.requires_device and o.entitlement_id is null
+     and not coalesce((to_jsonb(s)->>'nursing')::boolean, false)   -- a nursing service needs «مين نفّذ الخدمة؟» (20261202110000); not what this checks
    order by o.completed_at desc limit 1;
   begin
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
