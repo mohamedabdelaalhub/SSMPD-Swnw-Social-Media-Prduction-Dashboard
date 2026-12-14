@@ -1,7 +1,7 @@
 // ci:fast
 // «سيا» الجني والعصفورة (owner 2026-12-14): the real sia-art.js + sia-genie.js + sia-mistake-owner.js with a mocked server, per real role (rule 9).
 // Every button is clicked: blue genie (answer → confirm → سجّل, reply needs text, later, open task, ✕, Esc, →), red genie (حاضر / عذر / التفاصيل),
-// bird inbox, owner (bulk approve / return with a note / follow-up / content open-approve-reply), the bird for managers (red / ready lines /
+// bird inbox, owner (اختار الكل / صنّف حسب / group pick / search on a 42-item list, bulk approve / return with a note / follow-up / content open-approve-reply), the bird for managers (red / ready lines /
 // own text, search, details, team scope), «الغلطة على مين». Refused calls → nothing shows; buttons the server refuses are not drawn.
 const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -94,18 +94,32 @@ const ME=(x)=>Object.assign({name:'نورا سمير',admin_name:'نورا',task
 
  // 5. owner (super admin): approvals, follow-ups, content, bird for everyone
  const ov={review:[{id:'r1',title:'تقرير مصروفات نوفمبر',who:'كريم',project:'الحسابات',sent_at:day(2)},{id:'r2',title:'جدول شيفتات يناير',who:'سامح',project:'الموارد البشرية',sent_at:day(1)}],
-  follow:[{id:'f1',title:'مطابقة كشف البنك',who:'كريم',days_late:4},{id:'f2',title:'عرض التأمين',who:'سامح',days_late:5}],
+  follow:[{id:'f1',title:'مطابقة كشف البنك',who:'كريم',project:'الحسابات',days_late:4},{id:'f2',title:'عرض التأمين',who:'سامح',days_late:5}].concat(Array.from({length:40},(_,i)=>({id:'g'+i,title:'مهمة متابعة '+i,who:['كريم','منى','سامح'][i%3],project:['الحسابات','المشتريات','الاستقبال'][i%3],days_late:[1,2,3,8,10,15][i%6]}))),
   content:[{id:'c1',title:'ريل عروض الليزر',brand:'سونو',stage:'final_approval',has_design:true,updated_at:day(1)},{id:'c2',title:'بوست نصايح البشرة',brand:'د. دينا',stage:'initial_approval',has_design:false,updated_at:day(2)},{id:'c3',title:'كاروسيل',brand:'سونو',stage:'final_approval',has_design:false,updated_at:day(3)}]};
  t=mk({roles:['super_admin'],id:'u0',reviewFail:'r2',rpc:{sia_me:ME({name:'محمد',is_owner:true,can_bird:true,can_content:true}),sia_owner_overview:ov}});({w,D,calls,has}=t);
  await w.SSMPDSia.load();await sleep(20);assert.ok(has('sia_owner_overview'));c=card(D);assert.ok(c.querySelector('[data-sia-ot="ct"]'),'content tab for the owner');
- assert.equal(c.querySelectorAll('[data-sia-sel]:checked').length,2);click(D,'[data-sia-apall]');assert.match(card(D).textContent,/هعتمد المهام دي وأقفلها/);assert.ok(!has('task_review'),'nothing before أكّد');
- click(D,'[data-sia-back]');card(D).querySelector('[data-sia-sel="r2"]').click();assert.match(card(D).querySelector('[data-sia-apall]').textContent,/\(1\)/);
- card(D).querySelector('[data-sia-sel="r2"]').click();click(D,'[data-sia-apall]');click(D,'[data-sia-odo="ap"]');await sleep(20);
+ assert.equal(c.querySelectorAll('[data-sia-it]:checked').length,0,'nothing picked by default');assert.ok(c.querySelector('[data-sia-apall]').disabled);
+ assert.equal(c.querySelectorAll('.sia-og').length,2,'grouped by project');assert.equal(c.querySelector('[data-sia-it]'),null,'groups start closed');
+ click(D,'[data-sia-pall="ap"]');c=card(D);assert.ok(c.querySelector('[data-sia-pall]').checked,'اختار الكل');assert.match(c.querySelector('.sia-pcount').textContent,/2 من 2 مختارين/);
+ click(D,'[data-sia-apall]');assert.match(card(D).textContent,/هعتمد المهام دي وأقفلها \(2\)/);assert.equal(card(D).querySelectorAll('.sia-psum span').length,2,'count per project');assert.ok(!has('task_review'),'nothing before أكّد');
+ click(D,'[data-sia-back]');click(D,'[data-sia-pall="ap"]');assert.ok(card(D).querySelector('[data-sia-apall]').disabled,'اختار الكل again → none');
+ click(D,'[data-sia-pt="ap"][data-sia-g="الموارد البشرية"]');c=card(D);assert.equal(c.querySelector('[data-sia-pt="ap"][data-sia-g="الموارد البشرية"]').getAttribute('aria-expanded'),'true','group opens');
+ c.querySelector('[data-sia-it="ap"][data-sia-id="r2"]').click();c=card(D);assert.match(c.querySelector('[data-sia-apall]').textContent,/\(1\)/);
+ assert.ok(c.querySelector('[data-sia-pall]').indeterminate,'some picked');assert.ok(c.querySelector('[data-sia-pg="ap"][data-sia-g="الموارد البشرية"]').checked,'group full');assert.match(c.querySelector('[data-sia-pt="ap"][data-sia-g="الموارد البشرية"] .sia-ogn').textContent,/1 من 1/);
+ click(D,'[data-sia-pg="ap"][data-sia-g="الحسابات"]');c=card(D);assert.ok(c.querySelector('[data-sia-pall]').checked&&!c.querySelector('[data-sia-pall]').indeterminate,'both groups → all');
+ click(D,'[data-sia-gby="ap:who"]');c=card(D);assert.ok(c.querySelector('[data-sia-pg="ap"][data-sia-g="كريم"]'),'by employee');assert.equal(c.querySelector('[data-sia-gby="ap:who"]').getAttribute('aria-pressed'),'true');
+ click(D,'[data-sia-apall]');click(D,'[data-sia-odo="ap"]');await sleep(20);
  assert.ok(has('task_review',a=>a.id==='r1'&&a.ap===true));assert.match(card(D).textContent,/اتعتمدوا واتقفلوا \(1\)/);assert.match(card(D).textContent,/1 ما نفعوش: مش مسموح/);
- click(D,'[data-sia-oback]');card(D).querySelector('[data-sia-sel="r2"]')||assert.fail('r2 still there');
+ click(D,'[data-sia-oback]');c=card(D);c.querySelector('[data-sia-pg="ap"][data-sia-g="سامح"]')||assert.fail('r2 still there');assert.equal(c.querySelector('[data-sia-pg="ap"][data-sia-g="كريم"]'),null,'r1 gone');
  click(D,'[data-sia-retall]');assert.ok(card(D).querySelector('[data-sia-odo="ret"]').disabled,'return needs a note');const rn=card(D).querySelector('[data-sia-rnote]');rn.value='ناقص الأرقام';rn.dispatchEvent(new w.Event('input',{bubbles:true}));
  click(D,'[data-sia-odo="ret"]');await sleep(20);assert.ok(has('task_review',a=>a.id==='r2'&&a.ap===false&&/ناقص الأرقام/.test(a.note)&&/سيا/.test(a.note)));
- click(D,'[data-sia-oback]');click(D,'[data-sia-ot="fu"]');assert.ok(card(D).querySelector('[data-sia-fu]').disabled);card(D).querySelector('[data-sia-fsel="f2"]').click();
+ click(D,'[data-sia-oback]');click(D,'[data-sia-ot="fu"]');c=card(D);assert.ok(c.querySelector('[data-sia-fu]').disabled);assert.match(c.querySelector('.sia-pcount').textContent,/0 من 42 مختارين/,'a long list');
+ click(D,'[data-sia-gby="fu:late"]');c=card(D);assert.deepEqual([...c.querySelectorAll('.sia-ogt b')].map(x=>x.textContent),['متأخرة أكتر من أسبوع','متأخرة من 3 لـ 7 أيام','متأخرة يوم أو اتنين'],'late groups in order');
+ const wk=ov.follow.filter(x=>x.days_late>7).length;click(D,'[data-sia-pg="fu"][data-sia-g="متأخرة أكتر من أسبوع"]');assert.match(card(D).querySelector('[data-sia-fu]').textContent,new RegExp('\\('+wk+'\\)'),'a whole group at once');
+ click(D,'[data-sia-pg="fu"][data-sia-g="متأخرة أكتر من أسبوع"]');assert.ok(card(D).querySelector('[data-sia-fu]').disabled,'group again → none');
+ const pq=card(D).querySelector('[data-sia-pq="fu"]');pq.focus();pq.value='عرض التامين';pq.dispatchEvent(new w.Event('input',{bubbles:true}));c=card(D);
+ assert.equal(c.querySelectorAll('[data-sia-it]').length,1,'search (أ/ا) finds one, its group open');assert.equal(D.activeElement,c.querySelector('[data-sia-pq]'),'typing keeps focus');
+ click(D,'[data-sia-pall="fu"]');assert.match(card(D).querySelector('.sia-pcount').textContent,/1 من 42/,'اختار الكل = only what the search shows');assert.ok(card(D).querySelector('[data-sia-it="fu"][data-sia-id="f2"]').checked);
  const ft=card(D).querySelector('[data-sia-ftx]');ft.value='محتاج رد النهارده';ft.dispatchEvent(new w.Event('input',{bubbles:true}));click(D,'[data-sia-fu]');assert.match(card(D).textContent,/«محتاج رد النهارده»/);
  click(D,'[data-sia-odo="fu"]');await sleep(20);assert.ok(has('task_add_comment',a=>a.id==='f2'&&/محتاج رد النهارده/.test(a.body)&&/سجّلتها سيا بطلبي/.test(a.body)));assert.ok(!has('task_add_comment',a=>a.id==='f1'));
  click(D,'[data-sia-oback]');click(D,'[data-sia-ot="ct"]');c=card(D);

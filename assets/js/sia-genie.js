@@ -11,7 +11,7 @@
   'use strict';
   var d = w.document, DAY = 864e5;
   var S = { me: null, pop: null, card: null, mode: '', i: 0, pick: null, txt: '', back: null, red: null, inbox: [],
-    ow: null, otab: 'ap', sel: {}, fsel: {}, ftxt: '', bird: null, bq: '', fab: null, bfab: null, timer: 0 };
+    ow: null, otab: 'ap', sel: {}, fsel: {}, ftxt: '', pk: { ap: { by: 'p', open: {}, q: '' }, fu: { by: 'p', open: {}, q: '' } }, bird: null, bq: '', fab: null, bfab: null, timer: 0 };
   var PRI = { low: 'منخفضة', normal: 'عادية', high: 'عالية', urgent: 'عاجلة' };
   var Q = [
     { k: 'done', ic: '✓', l: 'خلصتها', act: 'هسلّمها للمراجعة', st: 'اتسلّمت للمراجعة', def: 'خلصت المهمة' },
@@ -70,6 +70,11 @@
     S.card.addEventListener('input', function (e) {
       if (e.target.matches('[data-sia-tx]')) { S.txt = e.target.value; var go = S.card.querySelector('[data-sia-next]'); if (go) go.disabled = !canNext(); }
       if (e.target.matches('[data-sia-ftx]')) S.ftxt = e.target.value;
+      if (e.target.matches('[data-sia-pq]')) {
+        var pq = e.target.getAttribute('data-sia-pq'), at = e.target.selectionStart;
+        S.pk[pq].q = e.target.value; owner();
+        var ni = S.card.querySelector('[data-sia-pq]'); if (ni) { ni.focus(); try { ni.setSelectionRange(at, at); } catch (x) {} }
+      }
       if (e.target.matches('[data-sia-rnote]')) { var b = S.card.querySelector('[data-sia-odo="ret"]'); if (b) b.disabled = !e.target.value.trim(); }
       if (e.target.matches('[data-sia-bq]')) { S.bq = e.target.value; filterBird(); }
     });
@@ -200,12 +205,61 @@
     return rpc('sia_owner_overview').then(function (o) {
       S.ow = { review: o && o.review || [], follow: o && o.follow || [], content: o && o.content || [] };
       if (auto && !S.ow.review.length && !S.ow.follow.length && !S.ow.content.length) return false;
-      S.sel = {}; S.ow.review.forEach(function (x) { S.sel[x.id] = true; }); S.fsel = {};
+      S.sel = {}; S.fsel = {}; /* nothing pre-selected: the owner picks with «اختار الكل» or a whole group */
       if (!S.ow.review.length) S.otab = S.ow.follow.length ? 'fu' : (S.ow.content.length ? 'ct' : 'ap');
       owner(); return true;
     });
   }
   function cnt(o) { return Object.keys(o).filter(function (k) { return o[k]; }).length; }
+  /* «اختار الكل» + «صنّف حسب» + search, for the owner's long lists (approved sample, Dec 14) */
+  var BY = { ap: [['p', 'المشروع'], ['who', 'الموظف']], fu: [['p', 'المشروع'], ['who', 'الموظف'], ['late', 'التأخير']] };
+  var LATE = ['متأخرة أكتر من أسبوع', 'متأخرة من 3 لـ 7 أيام', 'متأخرة يوم أو اتنين'];
+  function lateG(n) { n = Number(n || 0); return n > 7 ? LATE[0] : n >= 3 ? LATE[1] : LATE[2]; }
+  function pkSel(k) { return k === 'fu' ? S.fsel : S.sel; }
+  function pkAll(k) { return k === 'fu' ? S.ow.follow : S.ow.review; }
+  function pkProj(x) { return x.project || 'من غير مشروع'; }
+  function pkWho(x) { return x.who || 'من غير مسؤول'; }
+  function pkItems(k) {
+    var q = fold(S.pk[k].q.trim());
+    return pkAll(k).filter(function (x) { return !q || fold(x.title + ' ' + (x.who || '') + ' ' + (x.project || '')).indexOf(q) >= 0; });
+  }
+  function pkGroups(k) {
+    var by = S.pk[k].by, m = {}, order = [];
+    pkItems(k).forEach(function (x) {
+      var g = by === 'late' ? lateG(x.days_late) : by === 'who' ? pkWho(x) : pkProj(x);
+      if (!m[g]) { m[g] = []; order.push(g); }
+      m[g].push(x);
+    });
+    var G = order.map(function (g) { return [g, m[g]]; });
+    if (by === 'late') G.sort(function (a, b) { return LATE.indexOf(a[0]) - LATE.indexOf(b[0]); });
+    else G.sort(function (a, b) { return b[1].length - a[1].length; });
+    return G;
+  }
+  function pkOn(list, sel) { return list.filter(function (x) { return sel[x.id]; }).length; }
+  function tri(list, sel) { var n = pkOn(list, sel); return n === 0 ? 'none' : n === list.length ? 'all' : 'some'; }
+  function pkSet(list, sel) { var on = tri(list, sel) !== 'all'; list.forEach(function (x) { if (on) sel[x.id] = true; else delete sel[x.id]; }); }
+  function pickList(k) {
+    var sel = pkSel(k), P = S.pk[k], vis = pkItems(k), st = tri(vis, sel), total = pkAll(k).length;
+    var h = '<div class="sia-pbar"><label class="sia-pall"><input type="checkbox" data-sia-pall="' + k + '" data-sia-tri="' + st + '"' + (st === 'all' && vis.length ? ' checked' : '') + '><span>اختار الكل' + (P.q ? ' (اللي ظاهرين)' : '') + '</span></label>' +
+      '<small class="sia-pcount">' + num(cnt(sel)) + ' من ' + num(total) + ' مختارين</small></div>' +
+      '<div class="sia-gby"><span>صنّف حسب</span>' + BY[k].map(function (b) { return '<button type="button" data-sia-gby="' + k + ':' + b[0] + '" aria-pressed="' + (P.by === b[0]) + '">' + esc(b[1]) + '</button>'; }).join('') + '</div>' +
+      '<input class="sia-psq" type="search" data-sia-pq="' + k + '" aria-label="دوّر في المهام" placeholder="دوّر بالمهمة أو الاسم" value="' + esc(P.q) + '">' +
+      '<div class="sia-ol sia-pk" data-sia-pk>';
+    if (!vis.length) h += '<p class="sia-empty">مفيش مهمة بالاسم ده.</p>';
+    pkGroups(k).forEach(function (G) {
+      var g = G[0], list = G[1], t = tri(list, sel), n = pkOn(list, sel), op = !!P.open[g] || !!P.q;
+      h += '<div class="sia-og' + (op ? ' sia-op' : '') + '"><div class="sia-ogh"><input type="checkbox" aria-label="اختار ' + esc(g) + ' كلها" data-sia-pg="' + k + '" data-sia-g="' + esc(g) + '" data-sia-tri="' + t + '"' + (t === 'all' ? ' checked' : '') + '>' +
+        '<button type="button" class="sia-ogt" data-sia-pt="' + k + '" data-sia-g="' + esc(g) + '" aria-expanded="' + op + '"><b>' + esc(g) + '</b><span class="sia-ogn">' + (n ? num(n) + ' من ' : '') + num(list.length) + '</span><span class="sia-chev" aria-hidden="true">‹</span></button></div>';
+      if (op) h += '<div class="sia-ogb">' + list.map(function (x) {
+        return '<label class="sia-oi"><input type="checkbox" data-sia-it="' + k + '" data-sia-id="' + esc(x.id) + '"' + (sel[x.id] ? ' checked' : '') + '><span><b>' + esc(x.title) + '</b><small>' +
+          (k === 'fu' ? esc(pkWho(x)) + ' · متأخرة ' + days(x.days_late) + (x.project ? ' · ' + esc(x.project) : '')
+            : esc(x.who || '') + ' سلّمها ' + esc(dateTxt(x.sent_at)) + (x.project ? ' · ' + esc(x.project) : '')) + '</small></span></label>';
+      }).join('') + '</div>';
+      h += '</div>';
+    });
+    return h + '</div>';
+  }
+  function pkGroup(k, g) { var f = pkGroups(k).filter(function (G) { return G[0] === g; })[0]; return f ? f[1] : []; }
   function owner() {
     setMode('blue');
     var O = S.ow, tabs = [['ap', 'مهام للاعتماد', O.review.length], ['fu', 'متابعة الناس', O.follow.length]];
@@ -214,11 +268,11 @@
       '<div class="sia-otabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-sia-ot="' + t[0] + '" aria-pressed="' + (S.otab === t[0]) + '">' + esc(t[1]) + ' <span>' + num(t[2]) + '</span></button>'; }).join('') + '</div>';
     if (S.otab === 'ap') {
       var n = cnt(S.sel);
-      h += O.review.length ? '<div class="sia-ol">' + O.review.map(function (x) { return '<label class="sia-oi"><input type="checkbox" data-sia-sel="' + esc(x.id) + '"' + (S.sel[x.id] ? ' checked' : '') + '><span><b>' + esc(x.title) + '</b><small>' + esc(x.who || '') + ' سلّمها ' + esc(dateTxt(x.sent_at)) + (x.project ? ' · ' + esc(x.project) : '') + '</small></span></label>'; }).join('') + '</div>' +
+      h += O.review.length ? pickList('ap') +
         '<div class="sia-row2"><button type="button" class="sia-go" data-sia-apall' + (n ? '' : ' disabled') + '>اعتمد واقفل المختار (' + num(n) + ')</button><button type="button" class="sia-ed" data-sia-retall' + (n ? '' : ' disabled') + '>رجّعهم للتعديل</button></div>' : '<p class="sia-empty">مفيش مهام مستنية اعتمادك.</p>';
     } else if (S.otab === 'fu') {
       var f = cnt(S.fsel);
-      h += O.follow.length ? '<div class="sia-ol">' + O.follow.map(function (x) { return '<label class="sia-oi"><input type="checkbox" data-sia-fsel="' + esc(x.id) + '"' + (S.fsel[x.id] ? ' checked' : '') + '><span><b>' + esc(x.title) + '</b><small>' + esc(x.who || 'من غير مسؤول') + ' · متأخرة ' + days(x.days_late) + '</small></span></label>'; }).join('') + '</div>' +
+      h += O.follow.length ? pickList('fu') +
         '<div class="sia-say"><textarea data-sia-ftx rows="2" maxlength="1000" aria-label="المتابعة" placeholder="قولّي أقولهم إيه، أو سيبها وأنا أكتب متابعة مهذبة">' + esc(S.ftxt) + '</textarea>' + mic() + '</div>' +
         '<button type="button" class="sia-go" data-sia-fu' + (f ? '' : ' disabled') + '>ابعت المتابعة (' + num(f) + ')</button>' : '<p class="sia-empty">مفيش مهام متأخرة عند حد.</p>';
     } else {
@@ -229,13 +283,19 @@
       }).join('') + '</div>' : '<p class="sia-empty">مفيش محتوى مستني اعتمادك.</p>';
     }
     h += '<div class="sia-later"><button type="button" data-sia-later>فكّرني بعد ساعة</button></div>';
+    var keep = S.card && S.card.querySelector('[data-sia-pk]'), top = keep ? keep.scrollTop : 0, ctop = S.card ? S.card.scrollTop : 0;
     paint(h);
+    S.card.querySelectorAll('[data-sia-tri]').forEach(function (c) { c.indeterminate = c.getAttribute('data-sia-tri') === 'some'; });
+    var nk = S.card.querySelector('[data-sia-pk]'); if (nk && keep) nk.scrollTop = top;
+    if (keep) S.card.scrollTop = ctop;
   }
   function ownerConfirm(kind) {
     var O = S.ow, list = kind === 'fu' ? O.follow.filter(function (x) { return S.fsel[x.id]; }) : O.review.filter(function (x) { return S.sel[x.id]; });
     var msg = kind === 'ap' ? 'هعتمد المهام دي وأقفلها:' : kind === 'ret' ? 'هرجّع المهام دي لأصحابها للتعديل:' : 'هبعت المتابعة دي على المهام دي:';
     var body = kind === 'fu' ? (S.ftxt.trim() || 'المهمة دي متأخرة، إيه الأخبار؟ محتاج تحديث النهارده.') : '';
-    paint('<p class="sia-q">' + msg + '</p><div class="sia-prev">' + list.map(function (x) { return '• ' + esc(x.title) + ' · ' + esc(x.who || ''); }).join('<br>') + (body ? '<br><br>«' + esc(body) + '»' : '') + '<small>هتتسجل باسمك، ومكتوب إن سيا سجّلتها بطلبك</small></div>' +
+    var gs = {}, go = []; list.forEach(function (x) { var g = pkProj(x); if (!gs[g]) { gs[g] = 0; go.push(g); } gs[g]++; });
+    paint('<p class="sia-q">' + msg.replace(':', '') + ' (' + num(list.length) + '):</p><div class="sia-prev"><div class="sia-psum">' + go.map(function (g) { return '<span>' + esc(g) + ' <b>' + num(gs[g]) + '</b></span>'; }).join('') + '</div>' +
+      '<div class="sia-plist">' + list.map(function (x) { return '• ' + esc(x.title) + ' · ' + esc(x.who || ''); }).join('<br>') + '</div>' + (body ? '<br>«' + esc(body) + '»' : '') + '<small>هتتسجل باسمك، ومكتوب إن سيا سجّلتها بطلبك</small></div>' +
       (kind === 'ret' ? '<div class="sia-say"><textarea data-sia-rnote rows="2" maxlength="1000" aria-label="المطلوب تعديله" placeholder="قولّهم يعدّلوا إيه"></textarea>' + mic() + '</div>' : '') +
       '<div class="sia-row2"><button type="button" class="sia-go" data-sia-odo="' + kind + '"' + (kind === 'ret' ? ' disabled' : '') + '>' + (kind === 'fu' ? 'ابعت' : 'أكّد') + '</button><button type="button" class="sia-ed" data-sia-oback>رجوع</button></div>', owner);
   }
@@ -253,6 +313,7 @@
       if (kind === 'fu') return Db.taskAddComment(id, body, []);
       return Db.taskReview(id, kind === 'ap', kind === 'ret' ? note.trim() + '\n(سجّلتها سيا بطلبي)' : '');
     }).then(function (r) {
+      S.pk.ap.q = ''; S.pk.fu.q = '';
       if (kind === 'fu') { r.ok.forEach(function (id) { delete S.fsel[id]; }); S.ftxt = ''; }
       else { O.review = O.review.filter(function (x) { return r.ok.indexOf(x.id) < 0; }); r.ok.forEach(function (id) { delete S.sel[id]; }); }
       var head = r.ok.length ? (kind === 'ap' ? 'اتعتمدوا واتقفلوا' : kind === 'ret' ? 'رجعوا لأصحابهم للتعديل' : 'المتابعة اتبعتت') + ' (' + num(r.ok.length) + ')، وأصحابها وصلهم إشعار.' : 'ما اتنفذش حاجة.';
@@ -373,8 +434,11 @@
     if (a('bseen') !== null) return birdSeen(a('bseen'), b);
     if (a('bseen-tx') !== null) { var r = S.card.querySelector('[data-sia-breply]').value.trim(); if (!r) return flash('اكتب ردّك الأول'); return birdSeen(r, b); }
     if (a('ot') !== null) { S.otab = a('ot'); return owner(); }
-    if (a('sel') !== null) { S.sel[a('sel')] = b.checked; return owner(); }
-    if (a('fsel') !== null) { S.fsel[a('fsel')] = b.checked; return owner(); }
+    if (a('it') !== null) { var ps = pkSel(a('it')); if (b.checked) ps[a('id')] = true; else delete ps[a('id')]; return owner(); }
+    if (a('pall') !== null) { pkSet(pkItems(a('pall')), pkSel(a('pall'))); return owner(); }
+    if (a('pg') !== null) { pkSet(pkGroup(a('pg'), a('g')), pkSel(a('pg'))); return owner(); }
+    if (a('pt') !== null) { var po = S.pk[a('pt')].open; po[a('g')] = !po[a('g')]; return owner(); }
+    if (a('gby') !== null) { var gb = a('gby').split(':'); S.pk[gb[0]].by = gb[1]; S.pk[gb[0]].open = {}; return owner(); }
     if (a('apall') !== null) return ownerConfirm('ap');
     if (a('retall') !== null) return ownerConfirm('ret');
     if (a('fu') !== null) return ownerConfirm('fu');

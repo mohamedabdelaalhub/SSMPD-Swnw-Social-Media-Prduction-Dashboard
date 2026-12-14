@@ -102,6 +102,23 @@ main{padding:22px 16px 40px}
 .stats b{display:block;font-size:22px;color:#c4231a;font-family:HK,sans-serif}
 .stats .nd b{color:var(--soft);font-size:15px}
 .news{background:light-dark(#e8f7ee,#123a26);color:light-dark(#11663a,#8fe3b4);border-radius:12px;padding:8px 10px;font-size:14px;margin-bottom:10px}
+.pbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.pall{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.pall input,.ogh input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+.pcount{color:var(--soft);font-size:12.5px}
+.gby{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.gby span{font-size:13px;color:var(--soft)}
+.gby button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;min-height:36px;font-size:13.5px}
+.gby button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.psq{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;margin-bottom:8px;background:var(--card);color:var(--ink)}
+.og{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ogh{display:flex;align-items:center;gap:10px;padding:4px 10px;background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.ogt{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);min-height:44px;font:inherit;text-align:start;cursor:pointer}
+.ogt b{flex:1}.ogn{background:var(--or);color:#fff;border-radius:99px;padding:0 9px;font-size:12px}
+.chev{transition:transform .2s;font-size:18px;color:var(--soft)}.og.op .chev{transform:rotate(-90deg)}
+.ogb{display:grid;gap:6px;padding:8px}
+.ol{max-height:52vh;overflow:auto}
+.psum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.psum span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px}
+.plist{max-height:28vh;overflow:auto}
 .otabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
 .otabs button{flex:1 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 10px;min-height:44px;font-size:14px}
 .otabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -274,18 +291,43 @@ const R={
   m:'يا دكتور سامح، فيه 3 طلبات مستنية موافقتك من أكتر من يومين، والفريق واقف عليها. الناس بتبصلك، فخلّصهم النهارده.'}
 };
 const RQ=[{k:'ok',l:'حاضر، هظبط'},{k:'why',l:'عندي عذر'},{k:'see',l:'شوف التفاصيل'}];
-let mood='b',otab='ap',sel=new Set(['a1','a2','a3']),fsel=new Set(['f1']),ftxt='';
+let mood='b',otab='ap',sel=new Set(),fsel=new Set(),ftxt='';
+const PK={ap:{by:'p',open:new Set(),q:''},fu:{by:'p',open:new Set(),q:''}};
 const OW={
- ap:[{id:'a1',t:'تقرير مصروفات نوفمبر',who:'أ. كريم',p:'الحسابات الشهرية',w:'من يومين'},
-     {id:'a2',t:'جدول شيفتات يناير',who:'د. سامح',p:'الموارد البشرية',w:'من يوم'},
-     {id:'a3',t:'متابعة مرضى الليزر',who:'أ. نورا',p:'متابعة المرضى',w:'النهارده'},
-     {id:'a4',t:'عرض سعر جهاز الكانديلا',who:'م. هاني',p:'المشتريات',w:'من 3 أيام'}],
- fu:[{id:'f1',t:'مطابقة كشف بنك نوفمبر',who:'أ. كريم',late:4},
-     {id:'f2',t:'الرد على عرض شركة التأمين',who:'د. سامح',late:5},
-     {id:'f3',t:'تحديث أسعار الباقات',who:'أ. منى',late:2}],
+ ap:[],fu:[],
  ct:[{t:'ريل عروض الليزر الأسبوع ده',pg:'سونو',st:'في الاعتماد النهائي',w:'من يوم'},
      {t:'بوست نصايح البشرة',pg:'د. دينا',st:'اعتماد أولي',w:'من يومين'},
      {t:'تصميم كاروسيل الباقات',pg:'سونو',st:'المصمم سألك: «أحط السعر القديم مشطوب؟»',w:'من 3 أيام',q:1}]};
+
+(function(){const PR=[['الحسابات الشهرية',['أ. كريم','أ. منى']],['الموارد البشرية',['د. سامح','أ. رحاب']],['متابعة المرضى',['أ. نورا','أ. زينة','أ. مازن']],['المشتريات',['م. هاني']],['الاستقبال',['أ. زينة','أ. مازن']],['المحتوى والسوشيال',['أ. سلمى','م. يوسف']]];
+ const T=['مطابقة كشف بنك نوفمبر','الرد على عرض شركة التأمين','تحديث أسعار الباقات','جرد درج الاستقبال','متابعة مرضى الليزر','عرض سعر جهاز الكانديلا','جدول شيفتات يناير','تسوية عهدة الكاشير','مراجعة فواتير الموردين','الاتصال بمرضى الباقات المنتهية','تجهيز تقرير الحضور','تسجيل مصروفات الصيانة','تجديد عقد المعمل','تصوير ريل الهيدرافيشيال','الرد على تقييمات جوجل'];
+ const W=['النهارده','من يوم','من يومين','من 3 أيام','من 5 أيام'];
+ for(let k=0;k<42;k++){const p=PR[[0,2,4,1,5,3,2,0,4,2,0,5][k%12]],who=p[1][(k>>1)%p[1].length];OW.fu.push({id:'f'+k,t:T[k%T.length]+(k>=T.length?' ('+(Math.floor(k/T.length)+1)+')':''),who,p:p[0],late:[1,2,3,4,5,6,8,9,12,15,21][(k*7)%11]})}
+ for(let k=0;k<18;k++){const p=PR[[0,1,2,3,4,5,0,2][k%8]],who=p[1][(k>>1)%p[1].length];OW.ap.push({id:'a'+k,t:T[(k*4+2)%T.length],who,p:p[0],w:W[k%W.length]})}
+})();
+const BY={ap:[['p','المشروع'],['who','الموظف']],fu:[['p','المشروع'],['who','الموظف'],['late','التأخير']]};
+function lateG(d){return d>7?'متأخرة أكتر من أسبوع':d>=3?'متأخرة من 3 لـ 7 أيام':'متأخرة يوم أو اتنين'}
+const LORD={'متأخرة أكتر من أسبوع':0,'متأخرة من 3 لـ 7 أيام':1,'متأخرة يوم أو اتنين':2};
+function fold(v){return String(v||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
+function selOf(k){return k==='fu'?fsel:sel}
+function itemsOf(k){const q=fold(PK[k].q.trim());return OW[k].filter(x=>!q||fold(x.t+' '+x.who+' '+x.p).includes(q))}
+function groupsOf(k){const by=PK[k].by,m=new Map();itemsOf(k).forEach(x=>{const g=by==='late'?lateG(x.late):x[by];if(!m.has(g))m.set(g,[]);m.get(g).push(x)});
+ const G=[...m.entries()];if(by==='late')G.sort((a,b)=>LORD[a[0]]-LORD[b[0]]);else G.sort((a,b)=>b[1].length-a[1].length);return G}
+function tri(list,S){const n=list.filter(x=>S.has(x.id)).length;return n===0?'none':n===list.length?'all':'some'}
+function pickList(k){
+ const S=selOf(k),P=PK[k],vis=itemsOf(k),G=groupsOf(k),st=tri(vis,S),all=OW[k].length;
+ let h=`<div class="pbar"><label class="pall"><input type="checkbox" data-pall="${k}" ${st==='all'&&vis.length?'checked':''} data-tri="${st}"><span>اختار الكل${P.q?' (اللي ظاهرين)':''}</span></label><small class="pcount">${S.size} من ${all} مختارين</small></div>
+ <div class="gby"><span>صنّف حسب</span>${BY[k].map(b=>`<button data-gby="${k}:${b[0]}" aria-pressed="${P.by===b[0]}">${b[1]}</button>`).join('')}</div>
+ <input class="psq" type="search" data-pq="${k}" placeholder="دوّر بالمهمة أو الاسم" value="${esc(P.q)}">
+ <div class="ol">`;
+ if(!vis.length)h+='<p class="hi">مفيش حاجة كده.</p>';
+ G.forEach(([g,list])=>{const t=tri(list,S),n=list.filter(x=>S.has(x.id)).length,op=P.open.has(g)||!!P.q;
+  h+=`<div class="og ${op?'op':''}"><div class="ogh"><input type="checkbox" aria-label="اختار ${esc(g)} كلها" data-pg="${k}" data-g="${esc(g)}" ${t==='all'?'checked':''} data-tri="${t}"><button class="ogt" data-pt="${k}" data-g="${esc(g)}" aria-expanded="${op}"><b>${esc(g)}</b><span class="ogn">${n?n+' من ':''}${list.length}</span><span class="chev">‹</span></button></div>`;
+  if(op)h+=`<div class="ogb">${list.map(x=>`<label class="oi"><input type="checkbox" data-it="${k}" data-id="${x.id}" ${S.has(x.id)?'checked':''}><span><b>${esc(x.t)}</b><small>${k==='fu'?`${esc(x.who)} · ${esc(x.p)} · متأخرة ${x.late} ${x.late>2&&x.late<11?'أيام':'يوم'}`:`${esc(x.who)} سلّمها ${esc(x.w)} · ${esc(x.p)}`}</small></span></label>`).join('')}</div>`;
+  h+='</div>'});
+ return h+'</div>';
+}
+function setTri(){card.querySelectorAll('[data-tri]').forEach(c=>{c.indeterminate=c.dataset.tri==='some'})}
 const BM=[
  ['g','مدح','خلّي بالك، المدير بيتكلم عنك كويس. ابسط يا عم!'],
  ['g','شكر','المدير باعتلك شكر مخصوص على شغلك الأسبوع ده.'],
@@ -320,20 +362,21 @@ function owner(){
  const tabs=[['ap','مهام للاعتماد',OW.ap.length],['fu','متابعة الناس',OW.fu.length],['ct','المحتوى',OW.ct.length]];
  let h=`<div class="hi">أهلاً أ. محمد</div><p class="q">فيه حاجات واقفة عليك النهارده، وأنا أقدر أخلّصها معاك.</p>
  <div class="otabs">${tabs.map(t=>`<button data-ot="${t[0]}" aria-pressed="${otab===t[0]}">${t[1]} <span>${t[2]}</span></button>`).join('')}</div>`;
- if(otab==='ap')h+=`<div class="ol">${OW.ap.map(x=>`<label class="oi"><input type="checkbox" data-sel="${x.id}" ${sel.has(x.id)?'checked':''}><span><b>${esc(x.t)}</b><small>${esc(x.who)} سلّمها ${esc(x.w)} · ${esc(x.p)}</small></span></label>`).join('')}</div>
+ if(otab==='ap')h+=`${pickList('ap')}
   <div class="row2"><button class="go" data-apall ${sel.size?'':'disabled'}>اعتمد واقفل المختار (${sel.size})</button><button class="ed" data-retall ${sel.size?'':'disabled'}>رجّعهم للتعديل</button></div>`;
- if(otab==='fu')h+=`<div class="ol">${OW.fu.map(x=>`<label class="oi"><input type="checkbox" data-fsel="${x.id}" ${fsel.has(x.id)?'checked':''}><span><b>${esc(x.t)}</b><small>${esc(x.who)} · متأخرة ${x.late} ${x.late>2?'أيام':'يوم'}</small></span></label>`).join('')}</div>
+ if(otab==='fu')h+=`${pickList('fu')}
   <div class="say"><textarea id="ftx" rows="2" placeholder="قولّي أقولهم إيه، أو سيبها وأنا أكتب متابعة مهذبة">${esc(ftxt)}</textarea><button class="mic" aria-label="تسجيل صوتي" data-mic>🎙</button></div>
   <button class="go" data-fu ${fsel.size?'':'disabled'}>ابعت المتابعة (${fsel.size})</button>`;
  if(otab==='ct')h+=`<div class="ol">${OW.ct.map((x,j)=>`<div class="oi ct"><span><b>${esc(x.t)}</b><small>${esc(x.pg)} · ${esc(x.st)} · ${esc(x.w)}</small></span><div class="cb"><button data-copen>افتحها</button>${x.q?`<button data-cans="${j}">ردّ عليه</button>`:`<button class="pri" data-cap="${j}">اعتمدها</button>`}</div></div>`).join('')}</div>`;
  h+=`<div class="later"><button data-later>فكّرني بعد ساعة</button></div>`;
- card.innerHTML=h;
+ card.innerHTML=h;setTri();
 }
 function ownerConfirm(kind){
  const list=kind==='fu'?OW.fu.filter(x=>fsel.has(x.id)):OW.ap.filter(x=>sel.has(x.id));
  const msg=kind==='ap'?'هعتمد المهام دي وأقفلها:':kind==='ret'?'هرجّع المهام دي للتعديل:':'هبعت المتابعة دي:';
  const body=kind==='fu'?(ftxt.trim()||'المهمة دي متأخرة، إيه الأخبار؟ محتاج تحديث النهارده.'):'';
- card.innerHTML=`<p class="q">${msg}</p><div class="prev">${list.map(x=>'• '+esc(x.t)+' · '+esc(x.who)).join('<br>')}${body?`<br><br>«${esc(body)}»`:''}<small>هتتسجل باسمك، ومكتوب إن سيا سجلتها بطلبك</small></div>
+ const gs=new Map();list.forEach(x=>gs.set(x.p,(gs.get(x.p)||0)+1));
+ card.innerHTML=`<p class="q">${msg.replace(':','')} (${list.length}):</p><div class="prev"><div class="psum">${[...gs].map(([g,n])=>`<span>${esc(g)} <b>${n}</b></span>`).join('')}</div><div class="plist">${list.map(x=>'• '+esc(x.t)+' · '+esc(x.who)).join('<br>')}</div>${body?`<br><br>«${esc(body)}»`:''}<small>هتتسجل باسمك، ومكتوب إن سيا سجلتها بطلبك</small></div>
  <div class="row2"><button class="go" data-odo="${kind}">${kind==='fu'?'ابعت':'أكّد'}</button><button class="ed" data-oback>رجوع</button></div>`;
 }
 
@@ -386,7 +429,9 @@ function show(){dev.classList.remove('on');i=0;pick=null;txt='';ask();setTimeout
 document.getElementById('roles').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;role=b.dataset.r;if(mood==='w'&&!['own','gm','mgr'].includes(role)){mood='b';dev.classList.remove('tw');document.querySelectorAll('#mood button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='b'))}document.querySelectorAll('#roles button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
 document.getElementById('mood').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mood=b.dataset.m;document.querySelectorAll('#mood button').forEach(x=>x.setAttribute('aria-pressed',x===b));dev.classList.toggle('red',mood==='r');dev.classList.toggle('tw',mood==='w');if(mood==='w'&&!['gm','mgr'].includes(role)){role='own';document.querySelectorAll('#roles button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='own'))}show()};
 document.getElementById('devs').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;document.querySelectorAll('#devs button').forEach(x=>x.setAttribute('aria-pressed',x===b));dev.classList.toggle('desk',b.dataset.d==='d');show()};
-card.addEventListener('input',e=>{if(e.target.id==='tx')txt=e.target.value});
+card.addEventListener('input',e=>{if(e.target.id==='tx')txt=e.target.value;
+ if(e.target.matches('[data-pq]')){const k=e.target.dataset.pq,p=e.target.selectionStart;PK[k].q=e.target.value;owner();const n=card.querySelector('[data-pq]');n.focus();try{n.setSelectionRange(p,p)}catch(_){}}
+ if(e.target.id==='ftx')ftxt=e.target.value});
 card.addEventListener('click',e=>{
  const q=e.target.closest('[data-q]');
  if(q){pick=q.dataset.q;card.querySelectorAll('[data-q]').forEach(x=>x.setAttribute('aria-pressed',x===q));card.querySelector('[data-next]').disabled=false;return}
@@ -400,12 +445,16 @@ card.addEventListener('click',e=>{
  if(e.target.closest('[data-gsent]')){card.innerHTML='<div class="done"><p class="q">العصفورة طارت بالرسالة.</p><div class="hi">هتعرف لما يشوفها.</div><button class="go" data-gback>رجوع للعصفورة</button></div>';return}
  if(e.target.closest('[data-gback]'))return bird();
  const ot=e.target.closest('[data-ot]');if(ot){otab=ot.dataset.ot;return owner()}
- const cb=e.target.closest('[data-sel],[data-fsel]');if(cb){const S=cb.dataset.sel?sel:fsel,id=cb.dataset.sel||cb.dataset.fsel;cb.checked?S.add(id):S.delete(id);return owner()}
+ const it=e.target.closest('[data-it]');if(it){const S=selOf(it.dataset.it);it.checked?S.add(it.dataset.id):S.delete(it.dataset.id);return owner()}
+ const pa=e.target.closest('[data-pall]');if(pa){const k=pa.dataset.pall,S=selOf(k),v=itemsOf(k),on=tri(v,S)!=='all';v.forEach(x=>on?S.add(x.id):S.delete(x.id));return owner()}
+ const pg=e.target.closest('[data-pg]');if(pg){const k=pg.dataset.pg,S=selOf(k),L=(groupsOf(k).find(([g])=>g===pg.dataset.g)||[0,[]])[1],on=tri(L,S)!=='all';L.forEach(x=>on?S.add(x.id):S.delete(x.id));return owner()}
+ const pt=e.target.closest('[data-pt]');if(pt){const O=PK[pt.dataset.pt].open,g=pt.dataset.g;O.has(g)?O.delete(g):O.add(g);return owner()}
+ const gb=e.target.closest('[data-gby]');if(gb){const [k,b]=gb.dataset.gby.split(':');PK[k].by=b;PK[k].open.clear();return owner()}
  if(e.target.closest('[data-apall]'))return ownerConfirm('ap');
  if(e.target.closest('[data-retall]'))return ownerConfirm('ret');
  if(e.target.closest('[data-fu]')){const f=card.querySelector('#ftx');ftxt=f?f.value:'';return ownerConfirm('fu')}
  if(e.target.closest('[data-oback]'))return owner();
- const od=e.target.closest('[data-odo]');if(od){const k=od.dataset.odo;if(k==='fu'){fsel.clear();ftxt='';otab='fu'}else{OW.ap=OW.ap.filter(x=>!sel.has(x.id));sel.clear()}
+ const od=e.target.closest('[data-odo]');if(od){const k=od.dataset.odo;if(k==='fu'){fsel.clear();ftxt='';otab='fu'}else{OW.ap=OW.ap.filter(x=>!sel.has(x.id));sel.clear()}PK.ap.q='';PK.fu.q='';
   card.innerHTML=`<div class="done"><p class="q">${k==='ap'?'اتعتمدوا واتقفلوا':k==='ret'?'رجعوا لأصحابهم للتعديل':'المتابعة اتبعتت'}، وأصحابها وصلهم إشعار.</p><button class="go" data-oback>كمّل الباقي</button></div>`;return}
  const ca=e.target.closest('[data-cap]');if(ca){const x=OW.ct[+ca.dataset.cap];card.innerHTML=`<p class="q">أعتمد «${esc(x.t)}»؟</p><div class="prev">${esc(x.pg)} · ${esc(x.st)}<small>بعد الاعتماد بتكمّل في مراحلها العادية لحد النشر</small></div><div class="row2"><button class="go" data-cdone="${ca.dataset.cap}">اعتمدها</button><button class="ed" data-oback>رجوع</button></div>`;return}
  const cd=e.target.closest('[data-cdone]');if(cd){OW.ct.splice(+cd.dataset.cdone,1);card.innerHTML='<div class="done"><p class="q">اتعتمدت.</p><button class="go" data-oback>كمّل الباقي</button></div>';return}
@@ -434,6 +483,7 @@ function setBird(k){bsel=k;document.getElementById('birdslot').innerHTML=BIRDS[k
 document.getElementById('bpick').innerHTML=Object.keys(BIRDS).map(k=>`<button data-bk="${k}" aria-pressed="${k===bsel}"><span class="bimg">${BIRDS[k]}</span>${BNAMES[k]}</button>`).join('');
 document.getElementById('bpick').onclick=e=>{const b=e.target.closest('[data-bk]');if(!b)return;setBird(b.dataset.bk);if(mood!=='w')document.querySelector('#mood [data-m="w"]').click();document.getElementById('dev').scrollIntoView({behavior:'smooth',block:'start'})};
 setBird('a');
+if(location.hash==='#owner'){document.querySelector('#roles [data-r="own"]').click();setTimeout(()=>{otab='fu';owner();document.getElementById('dev').scrollIntoView({block:'start'})},400)}
 </script>
 </body>
 </html>
