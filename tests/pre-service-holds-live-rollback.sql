@@ -376,18 +376,28 @@ declare ids09 jsonb; w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid
   pr uuid; svc uuid; ap uuid; vis uuid; inv uuid; x jsonb; y jsonb; h1 uuid; h2 uuid; c0 numeric; l0 numeric; d0 numeric; j0 int; ok2 boolean; e text; cand record;
 begin
   select id into w from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
-  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role — one with its own collection register
-  for cand in select xr_a.id aid, xr_a.user_id uid, g.id gid
-                from public.admins xr_a join clinic_finance.registers g on g.assigned_to = xr_a.id and g.treasury_kind = 'collection'
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role — and FREE: no live open
+  -- collection finance shift and no unreviewed reception shift (the fixtures open throwaway ones for her; one per cashier is unique).
+  -- Independent of who holds a live collection register (her own register, if any, only gives the branch).
+  for cand in select xr_a.id aid, xr_a.user_id uid,
+                     (select g.id from clinic_finance.registers g where g.assigned_to = xr_a.id and g.treasury_kind = 'collection' order by g.id limit 1) gid
+                from public.admins xr_a
                where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
                  and not exists (select 1 from public.admin_extra_roles xr_e
                                   where xr_e.admin_id = xr_a.id
                                     and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+                 and not exists (select 1 from clinic_finance.shifts fs where fs.cashier_id = xr_a.id and not fs.is_main
+                                  and ((fs.status = 'open' and fs.ended_at is null) or fs.status <> 'reviewed'))
+                 and not exists (select 1 from clinic_reception.shifts rs where rs.cashier_id = xr_a.id and not rs.is_main and rs.status <> 'reviewed')
                order by xr_a.created_at, xr_a.id loop
     rec := cand.aid; rec_u := cand.uid; freg := cand.gid; exit;
   end loop;
-  select id, user_id into fm, fm_u from public.admins where role = 'financial_manager' and active and user_id is not null order by created_at, id limit 1;
-  insert into _r(step, ok, detail) values ('01 roles: workspace, plain reception with a collection register, financial manager', w is not null and rec_u is not null and fm_u is not null,
+  select a.id, a.user_id into fm, fm_u from public.admins a where a.role = 'financial_manager' and a.active and a.user_id is not null
+     and not exists (select 1 from clinic_finance.shifts fs where fs.cashier_id = a.id and not fs.is_main
+                      and ((fs.status = 'open' and fs.ended_at is null) or fs.status <> 'reviewed'))
+     and not exists (select 1 from clinic_reception.shifts rs where rs.cashier_id = a.id and not rs.is_main and rs.status <> 'reviewed')
+   order by a.created_at, a.id limit 1;
+  insert into _r(step, ok, detail) values ('01 roles: workspace, a free plain reception member, a free financial manager', w is not null and rec_u is not null and fm_u is not null,
     'rec ' || coalesce(rec::text, '-') || ' · fm ' || coalesce(fm::text, '-'));
   if rec is null or w is null or fm is null then return; end if;
 
@@ -400,7 +410,7 @@ begin
       select w, id, coalesce(patient_code, 'PSH-' || left(gen_random_uuid()::text, 8)), full_name, phone, rec from public.patients where id = person returning id into pat;
     -- explicit columns only (defaults fill the rest); live-only columns (branch_id, finance links, a non-identity visit_no) are added
     -- only when information_schema says they exist. Triggers off ONLY for the two fixture finance registers and their two shifts.
-    br := (select nullif(to_jsonb(g)->>'branch_id', '')::uuid from clinic_finance.registers g where g.id = freg);
+    br := coalesce((select nullif(to_jsonb(g)->>'branch_id', '')::uuid from clinic_finance.registers g where g.id = freg), public.default_branch_id());
     hb_r := exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'registers' and column_name = 'branch_id');
     hb_s := exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'shifts' and column_name = 'branch_id');
     execute 'set local session_replication_role = replica';
