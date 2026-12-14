@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-line-relief.js",
+  "after": "reception-custom-package.js"
+}

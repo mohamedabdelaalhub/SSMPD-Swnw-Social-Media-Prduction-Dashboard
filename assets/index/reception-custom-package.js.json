@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-custom-package.js",
+  "after": "reception-follow-up.js"
+}

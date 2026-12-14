@@ -3,6 +3,8 @@
       picks the store («بصرف من»), adjusts each material (− / +), adds another one (search), sees what goes on the patient invoice,
       then «نفّذت ✓» or «بدون مستلزمات (سبب)». RPC clinic_reception_performer (today / execute) — live workspace only.
    2) «طقم الفيتلة — بتظبطه رئيسة التمريض» (panel 7): kit per vital, RPC clinic_reception_vitals_kit (list / save).
+   3) «العبوة المفتوحة» (owner 2026-12-13, mig 20261214120000): an item enabled by head nursing shows «قليل / متوسط / كتير» instead of
+      − / + and «العبوة خلصت» (what is left goes to this patient, the next pack opens); cost only, never on the invoice.
    Entry: section «تنفيذ وتسجيل المستلزمات» in «الاستقبال والخدمات» for nursing / head nursing / doctor assistant / doctor / managers,
    and buttons in «تشغيل اليوم — التمريض» (nursing-day-ops.js) through SSMPDPerformerSupplies.mount / mountKit. */
 (function(w,d){'use strict';
@@ -28,6 +30,7 @@ function css(){if(d.getElementById('pf-style'))return;var s=d.createElement('sty
 '.ps-pt{background:#fff;border-radius:14px;border:1px solid #D5DEEE;padding:12px;display:grid;gap:10px;min-width:0}.ps-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ps-h b{font-size:15px;overflow-wrap:anywhere}.ps-h span{font-size:12px;color:#5b6577}'+
 '.ps-pt.done{opacity:.6}.ps-pt.done .ps-h b::after{content:" ✓";color:var(--c-positive)}'+
 '.ps-ln{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;padding:8px 10px;border-radius:10px;background:#F5F7FB}.ps-ln>span:first-child{overflow-wrap:anywhere}'+
+'.ps-op{grid-template-columns:1fr auto;row-gap:6px}.ps-op>.ps-lv,.ps-op>.ps-opf{grid-column:1/-1}.ps-opf{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ps-lv{display:flex;flex-wrap:wrap;gap:6px}.ps-lv button,.ps-fin,.ps-x{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;color:#16212E;font:inherit;font-size:13px;cursor:pointer}.ps-lv button[aria-pressed=true]{border-color:#0F369D;background:#EEF2FC;color:#0F369D;font-weight:700}.ps-lv small{color:#5b6577}.ps-fin{justify-self:start}.ps-fin[aria-pressed=true]{border-color:#F15A22;background:#FFF1EA;color:#B5410F}.ps-opf .ps-x{padding:0 12px}'+
 '.ps-q{display:flex;align-items:center;gap:6px}.ps-q button{width:32px;height:32px;border-radius:8px;border:1px solid #D5DEEE;background:#fff;font-size:16px;cursor:pointer;color:#16212E}.ps-q b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}'+
 '.ps-chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;white-space:nowrap}.ps-inc{background:var(--c-positive-tint);color:var(--c-positive)}.ps-bil{background:#FFF1E9;color:#C2410C}'+
 '.ps-add{border:1px dashed #9DB0D9;background:#fff;color:#0F369D;border-radius:10px;padding:9px;font:inherit;font-size:13px;text-align:center;cursor:pointer;width:100%;min-height:40px}'+
@@ -48,10 +51,17 @@ function mount(el,o){o=o||{};css();var st={data:null,lines:{},busy:false,open:{}
  function loc(){var v=store('pf-store');var L=(st.data&&st.data.locations)||[];if(v&&L.some(function(l){return l.id===v;}))return v;return L[0]?L[0].id:'';}
  function itemOf(id){return ((st.data&&st.data.items)||[]).filter(function(i){return i.id===id;})[0];}
  function linesOf(o2){if(!st.lines[o2.id])st.lines[o2.id]=(o2.bom||[]).map(function(b){return {item_id:b.item_id,item:b.item,base:Number(b.quantity),qty:Number(b.quantity),billable:!!b.billable,price:Number(b.sale_price||0),bom:true};});return st.lines[o2.id];}
- function charge(l){if(l.billable)return l.qty*l.price;var over=Math.max(0,l.qty-(l.bom?l.base:0));return over*l.price;}
- function needsAgree(ls){return ls.some(function(l){return !l.billable&&l.qty>(l.bom?l.base:0);});}
+ function charge(l){if(l.op)return 0;if(l.billable)return l.qty*l.price;var over=Math.max(0,l.qty-(l.bom?l.base:0));return over*l.price;}
+ function needsAgree(ls){return ls.some(function(l){return !l.op&&!l.billable&&l.qty>(l.bom?l.base:0);});}
  function needsNote(ls){return ls.some(function(l){return l.bom&&l.qty<=0;});}
- function lineHtml(o2,l,i){var c=charge(l),over=!l.billable&&l.qty>(l.bom?l.base:0);
+ var LV=[['small','قليل'],['medium','متوسط'],['large','كتير']];
+ function opLeft(l){var v=l.op&&l.op.left?l.op.left[loc()]:null;return v==null?null:Number(v);}
+ function opLine(o2,l,i){var left=opLeft(l),id=esc(o2.id);
+  return '<div class="ps-ln ps-op" data-pf-line="'+id+'|'+esc(l.item_id)+'"><span>'+esc(l.item)+' <small class="ps-note">عبوة مفتوحة'+(left!=null?' · فاضل تقريباً '+qn(left):' · هتتفتح عبوة جديدة')+'</small></span><span class="ps-chip ps-inc">تكلفة بس</span>'+
+   '<span class="ps-lv" role="group" aria-label="الكمية — '+esc(l.item)+'">'+LV.map(function(v){return '<button type="button" data-pf="lvl" data-lv="'+v[0]+'" data-o="'+id+'" data-i="'+i+'" aria-pressed="'+(l.level===v[0])+'">'+v[1]+' <small>'+qn(l.op[v[0]])+'</small></button>';}).join('')+'</span>'+
+   '<div class="ps-opf"><button type="button" class="ps-fin" data-pf="fin" data-o="'+id+'" data-i="'+i+'" aria-pressed="'+(!!l.fin)+'">'+(l.fin?'✓ العبوة خلصت — اللي فاضل على المريض ده وهتتفتح الجديدة':'العبوة خلصت؟')+'</button>'+
+   '<button type="button" class="ps-x" data-pf="rm" data-o="'+id+'" data-i="'+i+'" aria-label="شيل — '+esc(l.item)+'">✕</button></div></div>';}
+ function lineHtml(o2,l,i){if(l.op)return opLine(o2,l,i);var c=charge(l),over=!l.billable&&l.qty>(l.bom?l.base:0);
   var chip=l.billable?'<span class="ps-chip ps-bil">بيتحاسب '+money(l.price)+' ج.م</span>':over?'<span class="ps-chip ps-bil">زيادة بيتحاسب '+money(c)+' ج.م</span>':'<span class="ps-chip ps-inc">في سعر الخدمة</span>';
   return '<div class="ps-ln" data-pf-line="'+esc(o2.id)+'|'+esc(l.item_id)+'"><span>'+esc(l.item)+'</span>'+chip+'<span class="ps-q"><button type="button" data-pf="dec" data-o="'+esc(o2.id)+'" data-i="'+i+'" aria-label="أقل — '+esc(l.item)+'">−</button><b>'+qn(l.qty)+'</b><button type="button" data-pf="inc" data-o="'+esc(o2.id)+'" data-i="'+i+'" aria-label="أكتر — '+esc(l.item)+'">+</button></span></div>';}
  function card(o2){var head='<div class="ps-h"><b>'+esc(o2.name)+'</b><span><bdi dir="ltr">'+esc(o2.file_no||'')+'</bdi> · '+esc(tm(o2.starts_at))+(o2.doctor?' · '+esc(o2.doctor):'')+'</span></div>';
@@ -89,11 +99,15 @@ function mount(el,o){o=o||{};css();var st={data:null,lines:{},busy:false,open:{}
   if(!o2||st.busy)return;var ls=linesOf(o2);
   if(k==='inc'||k==='dec'){var l=ls[+b.dataset.i];if(!l)return;l.qty=Math.max(0,Math.round((l.qty+(k==='inc'?1:-1))*1000)/1000);if(!l.bom&&l.qty===0)ls.splice(+b.dataset.i,1);paint();}
   else if(k==='add'){st.search[o2.id]='';paint();var s=el.querySelector('[data-pf-search="'+o2.id+'"]');if(s)s.focus();}
-  else if(k==='pick'){var it=itemOf(b.dataset.item);if(it)ls.push({item_id:it.id,item:it.name,base:0,qty:1,billable:!!it.billable,price:Number(it.sale_price||0),bom:false});delete st.search[o2.id];paint();}
+  else if(k==='pick'){var it=itemOf(b.dataset.item);if(it&&it.open_pack)ls.push({item_id:it.id,item:it.name,base:0,qty:Number(it.open_pack.medium),op:it.open_pack,level:'medium',fin:false,billable:false,price:0,bom:false});
+   else if(it)ls.push({item_id:it.id,item:it.name,base:0,qty:1,billable:!!it.billable,price:Number(it.sale_price||0),bom:false});delete st.search[o2.id];paint();}
+  else if(k==='lvl'){var lv=ls[+b.dataset.i];if(lv&&lv.op){lv.level=b.dataset.lv;lv.qty=Number(lv.op[lv.level]);paint();}}
+  else if(k==='fin'){var lf=ls[+b.dataset.i];if(lf&&lf.op){lf.fin=!lf.fin;paint();}}
+  else if(k==='rm'){ls.splice(+b.dataset.i,1);paint();}
   else if(k==='none'){st.none[o2.id]=true;paint();var r=el.querySelector('[data-pf-reason="'+o2.id+'"]');if(r)r.focus();}
   else if(k==='none_back'){delete st.none[o2.id];paint();}
   else if(k==='none_go'){var why=String(st.note[o2.id]||'').trim();if(why.length<3){toast('اكتب سبب «بدون مستلزمات»','error');return;}run(o2,{no_materials:true,material_note:why});}
-  else if(k==='exec'){var L=loc(),mats=ls.map(function(l){return {item_id:l.item_id,quantity:l.qty};});
+  else if(k==='exec'){var L=loc(),mats=ls.map(function(l){return l.op?{item_id:l.item_id,level:l.level,pack_finished:!!l.fin}:{item_id:l.item_id,quantity:l.qty};});
    if(mats.some(function(m){return m.quantity>0;})&&!L){toast('اختار المخزن اللي بتصرف منه','error');return;}
    if(needsAgree(ls)&&!st.agree[o2.id]){toast('أكد إن المريض وافق على الزيادة وسعرها','error');return;}
    var note=String(st.note[o2.id]||'').trim();if(needsNote(ls)&&note.length<3){toast('اكتب سبب إن مستلزم متصرفش','error');return;}
