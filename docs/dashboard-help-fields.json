@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2578,
-    "labels": 1900,
-    "files": 233,
-    "groups": 1998
+    "definitions": 2583,
+    "labels": 1903,
+    "files": 234,
+    "groups": 2001
   },
   "fields": [
     {
@@ -14029,6 +14029,56 @@
       "tab": "reception_services",
       "article": "patient",
       "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
+      "file": "reception-ad-code-fix.js",
+      "label": "المصدر دلوقتي",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-code-fix",
+      "text_sha256": "a07c444e429acab63289e4d6a942798a5c3e5155faddaab3ecf6a5a12788a6b8"
+    },
+    {
+      "file": "reception-ad-code-fix.js",
+      "label": "PHY1",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-booking-source",
+      "text_sha256": "4ba6b9deb8d4513648b160d52c9ae87f06857ac6ce8fad8d5c4b300bf498036d"
+    },
+    {
+      "file": "reception-ad-code-fix.js",
+      "label": "كود الإعلان *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-code-fix",
+      "text_sha256": "777c0bf7481b4a019d417c6cfe3c7238b0b7a8b5f390a1368a4251ed90eb7c7d"
+    },
+    {
+      "file": "reception-ad-code-fix.js",
+      "label": "مثلاً: المريض قال إنه جاي من إعلان كذا",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-code-fix",
+      "text_sha256": "6fe1aa1a0e9c832c54ec2bb6d6252960c516a4328b3d8d76a2ff6ef3c295f358"
+    },
+    {
+      "file": "reception-ad-code-fix.js",
+      "label": "السبب *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-approval-cases.js",
