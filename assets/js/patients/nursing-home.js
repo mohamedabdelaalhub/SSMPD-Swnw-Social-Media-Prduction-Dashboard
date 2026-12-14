@@ -81,7 +81,10 @@
     if (!storeOk() || (name === 'waste' && !manageOk())) return;
     if (store.loc && w.SSMPDInventoryWorkspace && w.SSMPDInventoryWorkspace.select) w.SSMPDInventoryWorkspace.select(store.loc);
     if (waiter) { clearInterval(waiter); waiter = null; }
-    var after = name === 'pack' ? function () { var f = d.querySelector('[data-w-usage]'); if (!f) return false; var q = f.querySelector('[name=quantity]'), n = f.querySelector('[name=note]'), sec = section(); if (q) q.value = '1'; if (n) n.value = 'فتح عبوة جديدة' + (sec ? ' — ' + sec : ''); var it = f.querySelector('[name=item]'); if (it && it.focus) it.focus(); return true; }
+    var after = name === 'pack' ? function () { var f = d.querySelector('[data-w-usage]'); if (!f) return false; var q = f.querySelector('[name=quantity]'), n = f.querySelector('[name=note]'), sec = section(); if (q) q.value = '1'; if (n) n.value = 'فتح عبوة جديدة' + (sec ? ' — ' + sec : ''); var it = f.querySelector('[name=item]'); if (it && it.focus) it.focus();
+      /* «العبوة المفتوحة» (mig 20261214120000): an item counted per patient must not be issued whole here too (double count) */
+      if (!f.querySelector('[data-op-warn]')) f.insertAdjacentHTML('afterbegin', '<p class="nd-sub" data-op-warn style="margin:0 0 8px;color:#B5410F">لو الصنف ده متعلّم «بالعبوة المفتوحة» متفتحهوش من هنا — بيتسجل مع كل مريض من «تنفيذ وتسجيل المستلزمات» (قليل / متوسط / كتير) والعبوة بتتفتح لوحدها.</p>');
+      return true; }
       : name === 'patient' ? function () { var b = d.querySelector('[data-w-usage-patient]'); if (!b) return false; b.click(); return true; }
       : name === 'waste' ? function () { var b = d.querySelector('[data-writeoff]'); if (!b) return false; b.click(); return true; } : null;
     gotoInventory(map[name], after);
