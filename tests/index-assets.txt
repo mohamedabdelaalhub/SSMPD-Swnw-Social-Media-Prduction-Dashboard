@@ -475,6 +475,7 @@ assets/js/reception/reception-reminders.js
 assets/js/reception/reception-same-patient.js
 assets/js/reception/reception-service-later.js
 assets/js/reception/reception-service-orders.js
+assets/js/reception/reception-service-swap.js
 assets/js/reception/reception-services.js
 assets/js/reception/reception-shared.js
 assets/js/reception/reception-shift-expenses.js

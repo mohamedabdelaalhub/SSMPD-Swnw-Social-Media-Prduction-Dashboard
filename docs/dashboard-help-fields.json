@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2527,
-    "labels": 1859,
-    "files": 227,
-    "groups": 1957
+    "definitions": 2532,
+    "labels": 1863,
+    "files": 228,
+    "groups": 1960
   },
   "fields": [
     {
@@ -16917,6 +16917,56 @@
       "tab": "reception_services",
       "article": "today-board",
       "text_sha256": "4b0475d5aac8c3ebacadc37e0ad84d997948e826a8604553aea5b5e989fd22c5"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "المريض (زيارة خلصت النهارده)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-swap-after-execution",
+      "text_sha256": "9f1aed22e6361d555482eeb9f18decaa2c9e3a7e8416e2d05109807d60894546"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "الخدمة اللي اتنفذت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-swap-after-execution",
+      "text_sha256": "e08a936f3068d912ca0c01aeacb15597f54d1d1b6b502e9f2b0a870c77a4b8df"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "service-swap-after-execution",
+      "text_sha256": "a07e5145b80c70522c683ea3de6be4f989da924815f1c9eb138a6a5b6aedb28e"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "الطبيب (اختياري — لو اتغيّر)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "doctor-missing",
+      "text_sha256": "64e347f73f878509a653299ddc92452e08558753e25b26c2031002afbc7d558a"
+    },
+    {
+      "file": "reception-service-swap.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-services.js",

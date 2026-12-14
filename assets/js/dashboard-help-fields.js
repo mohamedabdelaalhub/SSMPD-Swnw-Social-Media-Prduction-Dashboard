@@ -17719,7 +17719,8 @@
     {
       "title": "الطبيب",
       "labels": [
-        "الطبيب"
+        "الطبيب",
+        "الطبيب (اختياري — لو اتغيّر)"
       ],
       "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
       "article": "doctor-missing",
@@ -18799,6 +18800,45 @@
       ],
       "text": "المبلغ اللي المركز بيدفعه للمعمل الخارجي عن الخدمة. المريض بيدفع حسب أسعار المركز.",
       "article": "today-board",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المريض (زيارة خلصت النهارده)",
+      "labels": [
+        "المريض (زيارة خلصت النهارده)"
+      ],
+      "text": "المرضى اللي زيارتهم خلصت النهارده بس. اكتب الاسم أو رقم الملف أو التليفون علشان تلاقيه.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة اللي اتنفذت",
+      "labels": [
+        "الخدمة اللي اتنفذت"
+      ],
+      "text": "الخدمات المنفذة في الزيارة. اللي من باكج أو على جهة / تأمين أو عليها طلب مستني بتظهر مقفولة وجنبها السبب.",
+      "article": "service-swap-after-execution",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)",
+      "labels": [
+        "تتبدّل بـ (الخدمة اللي اتعملت فعلاً)"
+      ],
+      "text": "أي خدمة بأي سعر غير الخدمة القديمة. بعد الاعتماد بتنفّذها إنت من كارت المريض بسعرها الحقيقي.",
+      "article": "service-swap-after-execution",
       "tabs": [
         "reception_services"
       ],
@@ -28447,9 +28487,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2527,
-    "labels": 1859,
-    "files": 227,
-    "groups": 1957
+    "definitions": 2532,
+    "labels": 1863,
+    "files": 228,
+    "groups": 1960
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
