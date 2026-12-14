@@ -46,6 +46,17 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  const mv=await cmd('order_provider',{order_id:o.id,provider_id:P2});assert.equal(mv.provider_id,P2);
  let o2=(await owner('select * from clinic_reception.orders where id=$1',[o.id])).rows[0];assert.equal(o2.provider_id,P2);assert.equal(Number(o2.price),Number(o.price),'price kept');assert.equal(o2.status,'ordered');
  assert.equal((await owner("select count(*)::int n from clinic_reception.audit where action='order_provider' and entity_id=$1",[o.id])).rows[0].n,1,'audited');
+ // #1443 / #1447 (when present): a pending / approved relief blocks the change; a doctor change re-applies the waiver terms
+ await db.exec('reset role');await db.exec(`create table clinic_reception.line_reliefs(id uuid primary key default gen_random_uuid(),order_id uuid,status text);
+  create table public.term_calls(order_id uuid);
+  create function clinic_reception.line_relief_term_apply(p uuid) returns void language sql as $b$ insert into public.term_calls values (p) $b$;
+  grant all on public.term_calls to authenticated;`);await as(3);
+ const rel=(await owner("insert into clinic_reception.line_reliefs(order_id,status) values($1,'approved') returning id",[o.id])).rows[0].id;
+ await assert.rejects(()=>cmd('order_provider',{order_id:o.id,provider_id:P1.id}),/خصم استثنائي أو تنازل طبيب/);
+ await assert.rejects(()=>cmd('order_swap',{order_id:o.id,service_id:S2}),/خصم استثنائي أو تنازل طبيب/);
+ await owner("update clinic_reception.line_reliefs set status='cancelled' where id=$1",[rel]);
+ await cmd('order_provider',{order_id:o.id,provider_id:P1.id});assert.equal((await owner('select count(*)::int n from public.term_calls where order_id=$1',[o.id])).rows[0].n,1,'waiver terms re-applied after a doctor change');
+ await cmd('order_provider',{order_id:o.id,provider_id:P2});
  // order_swap: atomic failure first (new service of another department with this doctor)
  await assert.rejects(()=>cmd('order_swap',{order_id:o.id,service_id:SX}),/راجع الخدمة وطبيبها|خدمات الدكتور|الدكتور/);
  assert.equal((await owner('select status from clinic_reception.orders where id=$1',[o.id])).rows[0].status,'ordered','failed swap leaves the old service');

@@ -83,7 +83,7 @@ create function public.clinic_reception_command(p_workspace uuid, p_action text,
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 -- open_visit_service_change wrapper
 declare me uuid; o clinic_reception.orders%rowtype; vs clinic_reception.visits%rowtype; s clinic_reception.services%rowtype;
-  prev clinic_reception.commands%rowtype; prov uuid; c jsonb; a jsonb; outcome jsonb;
+  prev clinic_reception.commands%rowtype; prov uuid; c jsonb; a jsonb; outcome jsonb; hit boolean;
 begin
   if p_action is distinct from 'order_swap' and p_action is distinct from 'order_provider' then
     return clinic_reception.command_before_open_visit_change(p_workspace, p_action, p_payload, p_token);
@@ -102,6 +102,11 @@ begin
   select * into vs from clinic_reception.visits where id = o.visit_id;
   if vs.status is distinct from 'open' then raise exception 'الزيارة خلصت — التعديل بعد «إنهاء» بيعدّي على الموافقات'; end if;
   if o.status <> 'ordered' then raise exception 'الخدمة دي اتنفذت — التغيير هنا للخدمات اللي لسه ما اتنفذتش'; end if;
+  -- a «خصم استثنائي / تنازل الطبيب» on this line (#1443, when present) stays tied to the old service / doctor: cancel it first
+  if to_regclass('clinic_reception.line_reliefs') is not null then
+    execute 'select exists (select 1 from clinic_reception.line_reliefs where order_id = $1 and status in (''pending'', ''approved''))' into hit using o.id;
+    if hit then raise exception 'على الخدمة دي خصم استثنائي أو تنازل طبيب — ألغيه الأول وبعدين غيّر'; end if;
+  end if;
 
   if p_action = 'order_provider' then
     begin prov := nullif(p_payload->>'provider_id', '')::uuid; exception when invalid_text_representation then prov := null; end;
@@ -112,6 +117,10 @@ begin
       raise exception '%', clinic_reception.scope_refusal(prov, o.snapshot->>'department', o.snapshot->>'code', 'الدكتور ده مش بيعمل الخدمة دي');
     end if;
     update clinic_reception.orders set provider_id = prov where id = o.id;
+    -- the doctor's permanent waiver terms are evaluated on order insert (#1447, when present): evaluate them for the new doctor too
+    if to_regprocedure('clinic_reception.line_relief_term_apply(uuid)') is not null then
+      execute 'select clinic_reception.line_relief_term_apply($1)' using o.id;
+    end if;
     outcome := jsonb_build_object('id', o.id, 'order_id', o.id, 'from_provider', o.provider_id, 'provider_id', prov);
     insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
       values (p_workspace, me, 'order_provider', o.id, jsonb_build_object('visit_id', o.visit_id, 'from', o.provider_id, 'to', prov, 'service', o.snapshot->>'name'));
