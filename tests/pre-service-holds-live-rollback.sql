@@ -1,7 +1,8 @@
 -- Live rollback test for 20261214180000_pre_service_holds.sql («فلوس قبل الخدمة», owner design correction 2026-12-14
 -- «مش لازم ندخل قيد في التحصيل ما قبل الخدمة»). Run the WHOLE file as postgres, BEFORE the apply. ONE transaction, ends with ROLLBACK.
--- Isolated fixtures only (created inside the transaction): a test archive patient + its reception file; for the picked plain reception
--- account a NEW receive-only collection register (explicit columns, the branch of its own register, no account code, no count history)
+-- Isolated fixtures only (created inside the transaction): THROWAWAY people (a plain reception admin + a financial manager, new auth
+-- users, members of the oldest live workspace) · a test archive patient + its reception file; for the throwaway reception
+-- account a NEW receive-only collection register (explicit columns, the workspace's branch, no account code, no count history)
 -- + a NEW finance shift + a test reception register / shift; the same for the financial manager (the handover receiver);
 -- a test appointment / visit / invoice (100). No existing patient, register or shift is touched. Every expectation is read from the
 -- system's own functions (shift_cash, cash_limit, visit_owed), never a constant.
@@ -375,33 +376,32 @@ do $t$
 declare ids09 jsonb; w uuid; rec uuid; rec_u uuid; fm uuid; fm_u uuid; freg uuid; freg2 uuid; rreg uuid; br uuid; hb_r boolean; hb_s boolean; fsh uuid; rsh uuid; fsh2 uuid; rsh2 uuid; person uuid; pat uuid;
   pr uuid; svc uuid; ap uuid; vis uuid; inv uuid; x jsonb; y jsonb; h1 uuid; h2 uuid; c0 numeric; l0 numeric; d0 numeric; j0 int; ok2 boolean; e text; cand record;
 begin
-  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role — and FREE: no live open
-  -- collection finance shift and no unreviewed reception shift (the fixtures open throwaway ones for her; one per cashier is unique).
-  -- Independent of who holds a live collection register (her own register, if any, only gives the branch).
-  -- She must be a MEMBER of the live workspace used (view + collect, or manage), so the real take / convert / handover access passes;
-  -- the workspace is taken from her membership.
-  for cand in select xr_a.id aid, xr_a.user_id uid, m.workspace_id wid,
-                     (select g.id from clinic_finance.registers g where g.assigned_to = xr_a.id and g.treasury_kind = 'collection' order by g.id limit 1) gid
-                from public.admins xr_a
-                join clinic_reception.members m on m.admin_id = xr_a.id
-                join clinic_reception.workspaces xw on xw.id = m.workspace_id and xw.mode = 'live'
-               where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
-                 and ('manage' = any(m.capabilities) or ('view' = any(m.capabilities) and 'collect' = any(m.capabilities)))
-                 and not exists (select 1 from public.admin_extra_roles xr_e
-                                  where xr_e.admin_id = xr_a.id
-                                    and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-                 and not exists (select 1 from clinic_finance.shifts fs where fs.cashier_id = xr_a.id and not fs.is_main
-                                  and ((fs.status = 'open' and fs.ended_at is null) or fs.status <> 'reviewed'))
-                 and not exists (select 1 from clinic_reception.shifts rs where rs.cashier_id = xr_a.id and not rs.is_main and rs.status <> 'reviewed')
-               order by xw.created_at, xr_a.created_at, xr_a.id loop
-    rec := cand.aid; rec_u := cand.uid; freg := cand.gid; w := cand.wid; exit;
-  end loop;
-  select a.id, a.user_id into fm, fm_u from public.admins a where a.role = 'financial_manager' and a.active and a.user_id is not null
-     and not exists (select 1 from clinic_finance.shifts fs where fs.cashier_id = a.id and not fs.is_main
-                      and ((fs.status = 'open' and fs.ended_at is null) or fs.status <> 'reviewed'))
-     and not exists (select 1 from clinic_reception.shifts rs where rs.cashier_id = a.id and not rs.is_main and rs.status <> 'reviewed')
-   order by exists (select 1 from clinic_reception.members m where m.workspace_id = w and m.admin_id = a.id) desc, a.created_at, a.id limit 1;
-  insert into _r(step, ok, detail) values ('01 roles: a free plain reception MEMBER of a live workspace (view+collect), a free financial manager', w is not null and rec_u is not null and fm_u is not null,
+  -- 01 people: THROWAWAY ones only (same pattern as tests/accountant-read-books-live-rollback.sql / drawer-float): a new auth user + a
+  -- plain 'reception' admin (no extra role) and a new auth user + a 'financial_manager' admin, both members of the oldest live workspace
+  -- with the capabilities a real reception member there has (fallback view + collect), both on the workspace's branch. Everything is
+  -- inside this rolled-back transaction, so the outcome never depends on who is on shift right now.
+  select xw.id into w from clinic_reception.workspaces xw where xw.mode = 'live' order by xw.created_at limit 1;
+  if w is not null then
+    br := coalesce((select nullif(to_jsonb(xw)->>'branch_id', '')::uuid from clinic_reception.workspaces xw where xw.id = w), public.default_branch_id());
+    rec_u := gen_random_uuid(); fm_u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at)
+      values (rec_u, 'authenticated', 'authenticated', 'holds-rec-dryrun-' || left(rec_u::text, 8) || '@invalid.test', now(), now()),
+             (fm_u, 'authenticated', 'authenticated', 'holds-fm-dryrun-' || left(fm_u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(user_id, email, name, role, active)
+      values (rec_u, 'holds-rec-dryrun-' || left(rec_u::text, 8) || '@invalid.test', 'تجربة استقبال (rollback)', 'reception', true) returning id into rec;
+    insert into public.admins(user_id, email, name, role, active)
+      values (fm_u, 'holds-fm-dryrun-' || left(fm_u::text, 8) || '@invalid.test', 'تجربة مدير مالي (rollback)', 'financial_manager', true) returning id into fm;
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities)
+      select w, z.id, coalesce((select m.capabilities from clinic_reception.members m join public.admins a on a.id = m.admin_id and a.active and a.role = 'reception'
+                                  where m.workspace_id = w and 'view' = any(m.capabilities) and 'collect' = any(m.capabilities)
+                                  order by cardinality(m.capabilities) desc, a.created_at limit 1), array['view', 'collect'])
+        from (values (rec), (fm)) z(id);
+    if br is not null and exists (select 1 from public.inventory_branches b where b.id = br) then
+      insert into public.admin_branches(admin_id, branch_id) values (rec, br), (fm, br) on conflict do nothing;
+    end if;
+  end if;
+  insert into _r(step, ok, detail) values ('01 people: throwaway plain reception + financial manager, members of a live workspace (rolled back)',
+    w is not null and rec is not null and fm is not null and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = rec),
     'rec ' || coalesce(rec::text, '-') || ' · fm ' || coalesce(fm::text, '-'));
   if rec is null or w is null or fm is null then return; end if;
 
@@ -414,7 +414,6 @@ begin
       select w, id, coalesce(patient_code, 'PSH-' || left(gen_random_uuid()::text, 8)), full_name, phone, rec from public.patients where id = person returning id into pat;
     -- explicit columns only (defaults fill the rest); live-only columns (branch_id, finance links, a non-identity visit_no) are added
     -- only when information_schema says they exist. Triggers off ONLY for the two fixture finance registers and their two shifts.
-    br := coalesce((select nullif(to_jsonb(g)->>'branch_id', '')::uuid from clinic_finance.registers g where g.id = freg), public.default_branch_id());
     hb_r := exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'registers' and column_name = 'branch_id');
     hb_s := exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'shifts' and column_name = 'branch_id');
     execute 'set local session_replication_role = replica';
