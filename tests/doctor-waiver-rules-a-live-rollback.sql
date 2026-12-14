@@ -58,12 +58,16 @@ begin
     insert into public.admins(user_id, email, name, role, active)
       values (sa_u, 'wra-sa-dryrun-' || left(sa_u::text, 8) || '@invalid.test', 'تجربة سوبر أدمن (rollback)', 'super_admin', true) returning id into sa;
     insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, rec, array['view', 'book']);
+    -- both on the workspace's branch, like a real member (same pattern as tests/pre-service-holds-live-rollback.sql)
+    if to_regclass('public.admin_branches') is not null and to_regclass('public.inventory_branches') is not null then
+      execute 'insert into public.admin_branches(admin_id, branch_id) select x, $3 from unnest(array[$1, $2]) x
+                where exists (select 1 from public.inventory_branches b where b.id = $3) on conflict do nothing' using rec, sa, public.default_branch_id();
+    end if;
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-DRY-WRA-' || left(gen_random_uuid()::text, 6), 'مريض تجربة قواعد التنازل — يتلغي', '', rec) returning id into v_pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
       values (ws, v_pt, ag.provider_id, ag.service_id, now(), now() + interval '15 minutes', 'arrived', rec) returning id into ap1;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
       values (ws, v_pt, ag.provider_id, ag.service_id, now() + interval '20 minutes', now() + interval '35 minutes', 'arrived', rec) returning id into ap2;
-    update clinic_reception.appointments set payer_kind = 'contract' where id = ap2;
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap1, v_pt, 'open', rec, now()) returning id into v1;
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap2, v_pt, 'open', rec, now()) returning id into v2;
     snap := jsonb_build_object('code', ag.service_code, 'name', ag.name || ' (تجربة)', 'department', ag.department, 'bom', '[]'::jsonb);
@@ -72,6 +76,8 @@ begin
     o_sup := pg_temp.wr_line(ws, v1, ag.service_id, ag.provider_id, ag.price,
       snap || jsonb_build_object('bom', case when it.id is null then '[]'::jsonb else jsonb_build_array(jsonb_build_object('item_id', it.id, 'quantity', 1, 'included', true)) end), rec);
     o_ins := pg_temp.wr_line(ws, v2, ag.service_id, ag.provider_id, ag.price, snap, rec);
+    -- the payer flag AFTER the line exists (an order on a «تعاقد» visit asks the insurer's price list at insert — payer_arrival)
+    update clinic_reception.appointments set payer_kind = 'contract' where id = ap2;
     -- an approved per-line waiver on the payer line (as an old row / a cash line later moved to a payer would leave it)
     insert into clinic_reception.line_reliefs(workspace_id, order_id, kind, percent, amount, gross, provider_id, reason, status, confirm_mode, created_by, token, decided_at)
       values (ws, o_ins, 'waiver', 10, round(ag.price * 0.1, 2), ag.price, ag.provider_id, 'تجربة تنازل على خدمة تأمين — يتلغي', 'approved', 'doctor', rec, gen_random_uuid(), now());
