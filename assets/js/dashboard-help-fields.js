@@ -13357,6 +13357,76 @@
       "reviewed": true
     },
     {
+      "title": "قليل",
+      "labels": [
+        "قليل"
+      ],
+      "text": "جزء صغير من الوحدة بيتسجل لما الممرضة تختار «قليل» — مثلاً 0.05 يعني نص عُشر العبوة. رئيسة التمريض بتظبطه لكل صنف.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "متوسط",
+      "labels": [
+        "متوسط"
+      ],
+      "text": "الكمية المعتادة من الصنف لكل مريض كجزء من الوحدة (مثلاً 0.1). ده الاختيار الافتراضي في سطر الممرضة.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كتير",
+      "labels": [
+        "كتير"
+      ],
+      "text": "أكبر كمية معتادة لكل مريض كجزء من الوحدة (مثلاً 0.2). لازم قليل ≤ متوسط ≤ كتير ≤ 1.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الهالك",
+      "labels": [
+        "سبب الهالك"
+      ],
+      "text": "اكتب ليه العبوة اتقفلت قبل ما تخلص (اتبهدلت، وقعت، انتهت صلاحيتها). الباقي بيتسجل بعدها من «تسجيل هالك» في المخزن.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "السبب (اتبهدلت / انتهت صلاحيتها …)",
+      "labels": [
+        "السبب (اتبهدلت / انتهت صلاحيتها …)"
+      ],
+      "text": "مثال بس — اكتب السبب الحقيقي.",
+      "article": "dental-open-pack",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث باسم المريض أو الهاتف أو رقم الملف",
       "labels": [
         "بحث باسم المريض أو الهاتف أو رقم الملف"
@@ -28351,9 +28421,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2520,
-    "labels": 1852,
-    "files": 225,
-    "groups": 1950
+    "definitions": 2525,
+    "labels": 1857,
+    "files": 226,
+    "groups": 1955
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

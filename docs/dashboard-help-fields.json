@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2520,
-    "labels": 1852,
-    "files": 225,
-    "groups": 1950
+    "definitions": 2525,
+    "labels": 1857,
+    "files": 226,
+    "groups": 1955
   },
   "fields": [
     {
@@ -11767,6 +11767,56 @@
       "tab": "inventory",
       "article": "batch",
       "text_sha256": "cf82373c06f9353b1f3a856bf642827abe5ad8f9693f7034f21f5a1966f3e179"
+    },
+    {
+      "file": "inventory-open-pack.js",
+      "label": "قليل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "dental-open-pack",
+      "text_sha256": "980a8831b56e97ff65b8974533cd663db7ed5d2c5a590b4581b16ffa30e50999"
+    },
+    {
+      "file": "inventory-open-pack.js",
+      "label": "متوسط",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "dental-open-pack",
+      "text_sha256": "e681ddd67f4da517ae1662092b8c2d91a7860548aa80f19252916cd603939777"
+    },
+    {
+      "file": "inventory-open-pack.js",
+      "label": "كتير",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "dental-open-pack",
+      "text_sha256": "87cfcc97a186a2190b28ec1a055677bdf022d805fcc5057b0387b48c053ad4c1"
+    },
+    {
+      "file": "inventory-open-pack.js",
+      "label": "سبب الهالك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "dental-open-pack",
+      "text_sha256": "f5d597aadfcc3439fa91c8b5ffabea4beed360808c53635a260930884d8c79bd"
+    },
+    {
+      "file": "inventory-open-pack.js",
+      "label": "السبب (اتبهدلت / انتهت صلاحيتها …)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "dental-open-pack",
+      "text_sha256": "8836d6508c004012ddc44e3623276fad664afb4ce8efafe0d56a698e4f3a6262"
     },
     {
       "file": "inventory-patient-supplies.js",

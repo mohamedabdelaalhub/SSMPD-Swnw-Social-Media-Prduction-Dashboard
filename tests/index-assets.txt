@@ -361,6 +361,7 @@ assets/js/inventory/inventory-catalog-import.js
 assets/js/inventory/inventory-direct-invoice.js
 assets/js/inventory/inventory-fixed-price.js
 assets/js/inventory/inventory-look.js
+assets/js/inventory/inventory-open-pack.js
 assets/js/inventory/inventory-patient-supplies.js
 assets/js/inventory/inventory-supplies.js
 assets/js/inventory/inventory-tracking.js
