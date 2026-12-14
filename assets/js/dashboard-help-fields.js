@@ -20689,6 +20689,45 @@
       "reviewed": true
     },
     {
+      "title": "PHY1",
+      "labels": [
+        "PHY1"
+      ],
+      "text": "مثال لكود إعلان. اكتب الكود اللي المالك بعتهولك للإعلان (أو اسم الإعلان نفسه) زي ما هو.",
+      "article": "ad-booking-source",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كود الإعلان * — الكود اللي المالك بعته للاستقبال (مثلاً PHY1)",
+      "labels": [
+        "كود الإعلان * — الكود اللي المالك بعته للاستقبال (مثلاً PHY1)"
+      ],
+      "text": "اكتب كود الإعلان اللي المالك بعتهولك (مثلاً PHY1 أو LZF1-F)، أو اسم الإعلان. مش فارق لو كبير أو صغير ولا فيه مسافات. لو الكود مش معروف الحجز بيتحفظ عادي ويتعلّم «كود غير معروف».",
+      "article": "ad-booking-source",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اعمل ليد من الحجز (لو فيه ليد مفتوح بنفس الرقم بيتربط بيه ومش بيتكرر)",
+      "labels": [
+        "اعمل ليد من الحجز (لو فيه ليد مفتوح بنفس الرقم بيتربط بيه ومش بيتكرر)"
+      ],
+      "text": "علّم عليها لو عايز الحجز يتسجّل ليد في «إدارة الليدز والتواصل». لو فيه ليد مفتوح بنفس رقم التليفون بيتربط بيه ومش بيتعمل ليد تاني.",
+      "article": "ad-booking-source",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الدكتور صاحب المريض *",
       "labels": [
         "الدكتور صاحب المريض *"
@@ -28946,9 +28985,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2575,
-    "labels": 1898,
+    "definitions": 2578,
+    "labels": 1900,
     "files": 233,
-    "groups": 1995
+    "groups": 1998
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

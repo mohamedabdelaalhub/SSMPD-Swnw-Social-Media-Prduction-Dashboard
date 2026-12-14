@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2575,
-    "labels": 1898,
+    "definitions": 2578,
+    "labels": 1900,
     "files": 233,
-    "groups": 1995
+    "groups": 1998
   },
   "fields": [
     {
@@ -18965,6 +18965,36 @@
       "tab": "reception_services",
       "article": "booking-source",
       "text_sha256": "966586d45d522281cdf6edc463031e0d4342b9d1887c62dde3345ba2ad10b11b"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "PHY1",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-booking-source",
+      "text_sha256": "4ba6b9deb8d4513648b160d52c9ae87f06857ac6ce8fad8d5c4b300bf498036d"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "كود الإعلان * — الكود اللي المالك بعته للاستقبال (مثلاً PHY1)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-booking-source",
+      "text_sha256": "93fae7b3329e4ad207dd8b83ab7901465096263e290beab7bd952650f94b7e17"
+    },
+    {
+      "file": "reception-workspace.js",
+      "label": "اعمل ليد من الحجز (لو فيه ليد مفتوح بنفس الرقم بيتربط بيه ومش بيتكرر)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ad-booking-source",
+      "text_sha256": "5cf067380a2f79e66ee29ba3708fa18ff75072aecf1d8054beefa091cf5e2c98"
     },
     {
       "file": "reception-workspace.js",
