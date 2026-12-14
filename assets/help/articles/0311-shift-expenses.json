@@ -17,7 +17,8 @@
   "links": [
     "tab-reception_services",
     "shift-expenses-review",
-    "upload-photo-box"
+    "upload-photo-box",
+    "spend-approval-over-1000"
   ],
   "reason": "المصروفات الصغيرة تتعمل في وقتها من غير ما المحاسب يروح بنفسه، وكل جنيه متسجّل بإيصاله وسببه.",
   "owner": "موظف الاستقبال وخدمة العملاء",

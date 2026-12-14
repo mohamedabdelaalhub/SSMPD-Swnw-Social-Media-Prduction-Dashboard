@@ -13,7 +13,8 @@
   ],
   "links": [
     "tab-accounting",
-    "shift-expenses"
+    "shift-expenses",
+    "spend-approval-review"
   ],
   "reason": "الصرف الصغير يبقى سريع ومع ذلك متراجع ومتسجّل بإيصاله.",
   "owner": "المحاسب ومراجع الحسابات",
