@@ -1,7 +1,8 @@
 -- Live dry-run of 20261214230000_spend_approval_over_1000 — ONE transaction ending in ROLLBACK (nothing kept, no money moves).
 -- ISOLATED fixtures made inside the transaction: two throwaway asset accounts, two throwaway collection registers under the main register
--- (one made «intermediate»), each with its OWN open finance shift for a plain reception member who has no shift other than reviewed
--- ones, 10,000 cash on each shift posted through the real clinic_finance.post(). Real roles: the two plain reception members (spend /
+-- (one made «intermediate»), each with its OWN open finance shift: the drawer for the plain reception member, the intermediate one for a
+-- second admin with no review role (a general manager only if none exists — live has one plain reception member); neither has a shift
+-- other than reviewed ones, 10,000 cash on each shift posted through the real clinic_finance.post(). Real roles: the plain reception member + the second cashier (spend /
 -- cancel / refused approval), the financial manager (approve / reject / inbox / refused threshold) and the super admin (approve through
 -- the existing clinic_finance_review_request / change the threshold). Ids are read as postgres BEFORE any authenticated call; RPCs run
 -- under role authenticated with the person's JWT; every expected value comes from the system's own functions (threshold, cash_limit,
@@ -47,16 +48,26 @@ begin
                       and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
      and not exists (select 1 from clinic_finance.shifts x where x.cashier_id = xr_a.id and x.status <> 'reviewed')
    order by xr_a.created_at, xr_a.id limit 1;
+  -- second cashier (owner of the throwaway intermediate register): live has only ONE plain reception member, so take any active signed-in
+  -- admin without a review role (role or extra role) and without an open / unreviewed shift; failing that, a general manager. It is
+  -- never asked to approve its own spend's checker role: check 15 proves maker ≠ checker on its own request.
   select xr_a.id, xr_a.user_id into cb, bu from public.admins xr_a
-   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null and xr_a.id <> ca
+   where xr_a.active and xr_a.user_id is not null and xr_a.id <> ca
+     and xr_a.role not in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
                       and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
      and not exists (select 1 from clinic_finance.shifts x where x.cashier_id = xr_a.id and x.status <> 'reviewed')
-   order by xr_a.created_at, xr_a.id limit 1;
+   order by (xr_a.role = 'reception') desc, xr_a.created_at, xr_a.id limit 1;
+  if cb is null then
+    select xr_a.id, xr_a.user_id into cb, bu from public.admins xr_a
+     where xr_a.active and xr_a.user_id is not null and xr_a.id <> ca and xr_a.role = 'general_manager'
+       and not exists (select 1 from clinic_finance.shifts x where x.cashier_id = xr_a.id and x.status <> 'reviewed')
+     order by xr_a.created_at, xr_a.id limit 1;
+  end if;
   select xr_a.id, xr_a.user_id into fm, fu from public.admins xr_a
-   where xr_a.active and xr_a.role = 'financial_manager' and xr_a.user_id is not null order by xr_a.created_at, xr_a.id limit 1;
+   where xr_a.active and xr_a.role = 'financial_manager' and xr_a.user_id is not null and xr_a.id is distinct from cb order by xr_a.created_at, xr_a.id limit 1;
   select xr_a.id, xr_a.user_id into sp, su from public.admins xr_a
-   where xr_a.active and xr_a.role = 'super_admin' and xr_a.user_id is not null and xr_a.id is distinct from fm order by xr_a.created_at, xr_a.id limit 1;
+   where xr_a.active and xr_a.role = 'super_admin' and xr_a.user_id is not null and xr_a.id is distinct from fm and xr_a.id is distinct from cb order by xr_a.created_at, xr_a.id limit 1;
   select xr_r.id, xr_r.branch_id into mainr, br from clinic_finance.registers xr_r where xr_r.treasury_kind = 'main' order by xr_r.created_at limit 1;
   insert into sa_res(chk, ok, detail) values ('00 fixture people + main register', ca is not null and cb is not null and fm is not null and sp is not null and mainr is not null,
     coalesce(left(ca::text, 8), '-') || ' / ' || coalesce(left(cb::text, 8), '-') || ' / fm ' || coalesce(left(fm::text, 8), '-') || ' / sa ' || coalesce(left(sp::text, 8), '-'));
@@ -360,8 +371,6 @@ begin
     and exists (select 1 from jsonb_array_elements(y->'expenses') e where e->>'id' = p1::text and e->>'status' = 'pending'), coalesce(y->>'err', y->>'pending_total'));
   y := pg_temp.sa_rpc(cu, 'approval', 'approve', jsonb_build_object('id', p1));
   insert into sa_res(chk, ok, detail) values ('14 the cashier cannot approve (42501)', y->>'err' like '42501%', coalesce(y->>'err', 'no error'));
-  y := pg_temp.sa_rpc(bu, 'approval', 'approve', jsonb_build_object('id', p1));
-  insert into sa_res(chk, ok, detail) values ('15 another reception member cannot approve (42501)', y->>'err' like '42501%', coalesce(y->>'err', 'no error'));
   y := pg_temp.sa_rpc(fu, 'inbox', '', null);
   insert into sa_res(chk, ok, detail) values ('16 FM inbox: the pending spend is tagged (register, cashier, receipt)',
     exists (select 1 from jsonb_array_elements(y->'requests') e where e->>'id' = p1::text and e->>'source' = 'fin_request'
@@ -411,6 +420,8 @@ begin
   c0 := clinic_finance.cash_limit(si);
   x := pg_temp.sa_spend(bu, si, thr * 2.5); i1 := (x->>'id')::uuid;
   z := coalesce(x->>'err', '') || pg_temp.sa_lines(i1);
+  y := pg_temp.sa_rpc(bu, 'approval', 'approve', jsonb_build_object('id', i1));
+  insert into sa_res(chk, ok, detail) values ('15 the second cashier cannot approve its own spend (42501)', y->>'err' like '42501%', coalesce(y->>'err', 'no error'));
   y := pg_temp.sa_rpc(fu, 'approval', 'approve', jsonb_build_object('id', i1));
   insert into sa_res(chk, ok, detail) values ('24 intermediate register: 2.5 × threshold pending, then posted on FM approval',
     (x->>'pending')::boolean and z = '' and y->>'err' is null and c0 - clinic_finance.cash_limit(si) = thr * 2.5 and pg_temp.sa_lines(i1) <> '',
