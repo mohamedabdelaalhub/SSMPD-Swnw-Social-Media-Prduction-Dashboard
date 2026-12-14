@@ -18,7 +18,8 @@ function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function getInfo(ws){if(info[ws])return info[ws];var c=client();
  var p=c?Promise.resolve(c.rpc('clinic_reception_execute_all_info',{p_workspace:ws})).then(function(r){if(r&&r.error)throw r.error;return (r&&r.data)||{};}):Promise.resolve({});
  info[ws]=p.catch(function(){delete info[ws];return {can_execute:false,pulse_codes:[]};});return info[ws];}
-function waiting(c,visitId){return ((c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered';});}
+/* a service whose «تنفيذ» is already kept until «إنهاء» (mig 20261214210000) is not offered again */
+function waiting(c,visitId){var kept={};((c.data&&c.data.orders_done)||[]).forEach(function(x){kept[x.order_id]=1;});return ((c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered'&&!kept[o.id];});}
 function nameOf(o){return (o.snapshot&&o.snapshot.name)||'خدمة';}
 function deviceOf(c,id){return ((c.data&&c.data.devices)||[]).filter(function(x){return x.id===id;})[0]||null;}
 /* «آخر قراءة» on THIS device by anyone — always fresh from the server when a window opens / the device changes */
