@@ -8,4 +8,7 @@ select 'kept (edited since apply)' k, count(*) n from clinic_reception.follow_up
 delete from clinic_reception.follow_up_rules fr using clinic_reception.follow_up_rules_added_20261213 a
  where fr.service_id = a.service_id and fr.included_count = 1 and fr.valid_days = 14 and fr.note like 'اجتماع 2026-12-13%';
 drop table clinic_reception.follow_up_rules_added_20261213;
+-- the rules table now equals the backup again for every row apply added; the backup is then dropped
+select 'rows differing from the backup (other edits since apply, kept)' k, count(*) n from (select service_id, included_count, valid_days, active from clinic_reception.follow_up_rules except select service_id, included_count, valid_days, active from clinic_reception.follow_up_rules_backup_20261213) x;
+drop table if exists clinic_reception.follow_up_rules_backup_20261213;
 commit;
