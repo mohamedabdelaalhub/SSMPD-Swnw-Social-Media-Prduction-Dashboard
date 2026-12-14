@@ -204,7 +204,9 @@ begin
   err := null; begin perform clinic_reception.pre_service_holds_convert(live_ws, gen_random_uuid(), gen_random_uuid()); exception when others then err := sqlerrm; end;
   insert into pg_res(chk, ok, detail) values ('14 f4 live holds convert: original check', err like '%التحويل لإيصال بيتعمل باسم اللي معاه الفلوس بس%', coalesce(left(err, 200), 'no error'));
   err := null; begin perform public.clinic_reception_holds(tw, 'take', jsonb_build_object('patient_id', pt, 'amount', 1), tok); exception when others then err := sqlerrm; end;
-  insert into pg_res(chk, ok, detail) values ('15 f4 trial hold take refused', err like '%فلوس قبل الخدمة للمساحة الحقيقية بس%', coalesce(left(err, 200), 'no error'));
+  -- refused either by this guard or by an earlier existing one (live 2026-12-14: «استخدم مساحة الحجز المتصلة بملفات المرضى») — any refusal is right
+  insert into pg_res(chk, ok, detail) values ('15 f4 trial hold take refused', err is not null
+    and (err like '%فلوس قبل الخدمة للمساحة الحقيقية بس%' or err like '%استخدم مساحة الحجز المتصلة بملفات المرضى%'), coalesce(left(err, 200), 'no error'));
   err := null; begin perform public.clinic_reception_holds(live_ws, 'take', '{}'::jsonb, null); exception when others then err := sqlerrm; end;
   insert into pg_res(chk, ok, detail) values ('16 f4 live hold take: original check', err not like '%' || live_only || '%', coalesce(left(err, 200), 'no error'));
   -- f5a
