@@ -3,8 +3,8 @@
 --     roll that one back first;
 --   * the three report functions get their saved text back; the two wrappers are dropped and the saved bodies renamed back;
 --   * triggers, helpers, the RPC, the setting / notes tables are dropped;
---   * clinic_finance.entries.business_date: the re-dated rows get their old date back; rows inserted after the apply get the old default
---     (the Cairo calendar date of created_at) unless that or their current date is inside a closed period (then left as they are);
+--   * clinic_finance.entries.business_date: history was never re-dated; rows inserted after the apply get the old default (the Cairo
+--     calendar date of created_at) unless that or their current date is inside a closed period (then left as they are);
 --   * clinic_reception.journal: the after-settlement keys this file added to dimensions are removed; the business_date column is dropped.
 begin;
 set local lock_timeout = '5s';
@@ -50,7 +50,6 @@ drop function clinic_finance.business_date_pick(text, uuid, text, text, text, uu
 do $$
 declare closed date := (select max(closed_through) from clinic_finance.periods); at0 timestamptz := (select applied_at from clinic_finance.business_date_settings where id);
 begin
-  update clinic_finance.entries e set business_date = b.old_date from clinic_finance.business_date_backfill b where b.entry_id = e.id;
   update clinic_finance.entries e set business_date = (e.created_at at time zone 'Africa/Cairo')::date
    where e.created_at >= at0 and e.business_date is distinct from (e.created_at at time zone 'Africa/Cairo')::date
      and (closed is null or (e.business_date > closed and (e.created_at at time zone 'Africa/Cairo')::date > closed));
@@ -67,7 +66,6 @@ drop function clinic_finance.doctor_settled_through(text, uuid);
 drop function clinic_finance.is_doctor_fee_source(text);
 drop function clinic_finance.uuid_or_null(text);
 drop table clinic_finance.business_date_exceptions;
-drop table clinic_finance.business_date_backfill;
 drop table clinic_finance.business_date_settings;
 drop table clinic_finance.business_date_saved_defs;
 

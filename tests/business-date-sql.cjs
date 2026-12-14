@@ -1,7 +1,7 @@
 // ci:fast
 // 20261214240000 «يوم الشغل» on the ledgers (PGlite, the real reception migrations + small stand-ins for the later report / doctor
 // functions the patch anchors on):
-//  * back-fill: journal rows = business_day(created_at); finance entries re-dated except inside a closed period (old values saved);
+//  * back-fill: journal rows = business_day(created_at); existing finance entries are NOT re-dated (history untouched);
 //  * stamp: no posting_day → today; posting_day inside the window → that day (journal, finance, the reception mirror copies);
 //    future / older than 7 days / a locked day (post_today) → today + a note; 'refuse' → refused; a doctor fee of a doctor already
 //    settled through that day → today + {after_settlement, work_day} + a note, never refused (also with 'refuse' on a locked day);
@@ -74,7 +74,8 @@ const SONO = '00000000-0000-4000-8000-000000000002';
   await db.exec(MIG); await assert.rejects(() => db.exec(MIG), /تم تطبيق/); await db.exec('rollback');
   const bdOf = async at => (await one('select clinic_reception.business_day($1::timestamptz)::text d', [at])).d;
   assert.equal((await one('select business_date::text d from clinic_reception.journal where id = $1', [preJ.id])).d, await bdOf(small), 'journal back-filled');
-  assert.equal((await one('select business_date::text d from clinic_finance.entries where id = $1', [preE.id])).d, await bdOf(small), 'entry re-dated');
+  assert.equal((await one('select business_date::text d from clinic_finance.entries where id = $1', [preE.id])).d, (await one(`select (timestamptz '${small}' at time zone 'Africa/Cairo')::date::text d`)).d, 'existing entry NOT re-dated');
+  assert.notEqual((await one(`select (timestamptz '${small}' at time zone 'Africa/Cairo')::date::text d`)).d, await bdOf(small), 'fixture: calendar ≠ business day');
   assert.equal((await one('select business_date::text d from clinic_finance.entries where id = $1', [lockedE.id])).d, '2026-01-11', 'closed-period entry untouched');
   assert.equal((await one('select count(*)::int n from clinic_reception.journal where business_date is null')).n, 0);
   const notes = async () => (await q('select reason, wanted_day::text w, used_day::text u, ledger from clinic_finance.business_date_exceptions order by id'));
@@ -151,7 +152,7 @@ const SONO = '00000000-0000-4000-8000-000000000002';
   await db.exec('reset role'); await db.exec('drop function clinic_finance.doctor_dues(text, date, date); alter function clinic_finance.dd_later(text, date, date) rename to doctor_dues');
   await db.exec(RB);
   for (const [s, d] of Object.entries(defsBefore)) assert.equal((await one('select pg_get_functiondef($1::regprocedure) d', [s])).d, d, 'restored ' + s);
-  assert.equal((await one('select business_date::text d from clinic_finance.entries where id = $1', [preE.id])).d, (await one(`select (timestamptz '${small}' at time zone 'Africa/Cairo')::date::text d`)).d, 'entry date restored');
+  assert.equal((await one('select business_date::text d from clinic_finance.entries where id = $1', [preE.id])).d, (await one(`select (timestamptz '${small}' at time zone 'Africa/Cairo')::date::text d`)).d, 'entry date unchanged after rollback');
   assert.equal((await one("select count(*)::int n from pg_attribute where attrelid = 'clinic_reception.journal'::regclass and attname = 'business_date' and not attisdropped")).n, 0);
   assert.equal((await one("select count(*)::int n from clinic_reception.journal where dimensions ? 'after_settlement'")).n, 0);
   assert.equal((await one("select to_regclass('clinic_finance.business_date_settings') r")).r, null);

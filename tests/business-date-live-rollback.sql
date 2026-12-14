@@ -24,12 +24,12 @@ begin
     from clinic_reception.providers p join clinic_reception.workspaces w on w.id = p.workspace_id
    where w.mode = 'live' and p.active and nullif(btrim(p.doctor_key), '') is not null order by p.name limit 1;
   closed := (select max(closed_through) from clinic_finance.periods);
-  select count(*) into n from clinic_finance.entries e where e.business_date is distinct from clinic_reception.business_day(e.created_at)
-     and (closed is null or (e.business_date > closed and clinic_reception.business_day(e.created_at) > closed));
+  select count(*) into n from clinic_finance.entries;
   insert into bd_ctx values ('fm', fm::text), ('fmu', fmu::text), ('sa', sa::text), ('sau', sau::text), ('rxu', rxu::text), ('ws', ws::text),
-    ('pr', pr::text), ('dk', dk), ('br', br::text), ('redate', n::text), ('closed', closed::text);
+    ('pr', pr::text), ('dk', dk), ('br', br::text), ('entries', n::text), ('closed', closed::text),
+    ('fp', (select md5(coalesce(string_agg(e.id::text || ':' || e.business_date::text, ',' order by e.id), '')) from clinic_finance.entries e));
 end $pre$;
-select k, case when k in ('redate', 'closed') then v else left(v, 8) end v from bd_ctx order by k;
+select k, case when k in ('entries', 'closed') then v else left(v, 8) end v from bd_ctx order by k;
 
 -- >>> body >>>
 set local lock_timeout = '5s';
@@ -80,10 +80,6 @@ create index business_date_exceptions_doctor on clinic_finance.business_date_exc
 alter table clinic_finance.business_date_exceptions enable row level security;
 revoke all on clinic_finance.business_date_exceptions from public, anon, authenticated;
 
-create table clinic_finance.business_date_backfill(entry_id uuid primary key, old_date date not null, new_date date not null);
-alter table clinic_finance.business_date_backfill enable row level security;
-revoke all on clinic_finance.business_date_backfill from public, anon, authenticated;
-
 -- ------------------------------------------------------------------------------------------------ 1. columns + back-fill
 alter table clinic_reception.journal add column business_date date;
 do $$
@@ -101,18 +97,6 @@ alter table clinic_reception.journal alter column business_date set default clin
 alter table clinic_reception.journal alter column business_date set not null;
 create index reception_journal_business_date on clinic_reception.journal(workspace_id, business_date);
 create index reception_journal_after_settlement on clinic_reception.journal((dimensions->>'invoice_id')) where dimensions ? 'after_settlement';
-
-do $$
-declare closed date := (select max(closed_through) from clinic_finance.periods); k bigint;
-begin
-  insert into clinic_finance.business_date_backfill(entry_id, old_date, new_date)
-  select e.id, e.business_date, clinic_reception.business_day(e.created_at) from clinic_finance.entries e
-   where e.business_date is distinct from clinic_reception.business_day(e.created_at)
-     and (closed is null or (e.business_date > closed and clinic_reception.business_day(e.created_at) > closed));
-  update clinic_finance.entries e set business_date = b.new_date from clinic_finance.business_date_backfill b where b.entry_id = e.id;
-  get diagnostics k = row_count;
-  raise notice 'business_date: % finance entries re-dated (closed through %)', k, closed;
-end $$;
 
 -- ------------------------------------------------------------------------------------------------ 2. helpers
 create function clinic_finance.uuid_or_null(p text) returns uuid language sql immutable as $$
@@ -386,11 +370,9 @@ begin
     count(*) || ' rows, ' || count(*) filter (where business_date is null or business_date <> clinic_reception.business_day(created_at)) || ' off'
     from clinic_reception.journal;
   closed := (select max(closed_through) from clinic_finance.periods);
-  insert into bd_res(chk, ok, detail) select '02 finance entries re-dated = the expected count, none off outside closed periods',
-    (select count(*) from clinic_finance.business_date_backfill) = (c->>'redate')::bigint and count(*) = 0,
-    (select count(*) from clinic_finance.business_date_backfill) || ' re-dated / expected ' || (c->>'redate') || ', off ' || count(*)
-    from clinic_finance.entries e where e.business_date <> clinic_reception.business_day(e.created_at)
-     and (closed is null or (e.business_date > closed and clinic_reception.business_day(e.created_at) > closed));
+  insert into bd_res(chk, ok, detail) select '02 existing finance entries NOT re-dated (same rows, same business_date fingerprint)',
+    count(*) = (c->>'entries')::bigint and md5(coalesce(string_agg(e.id::text || ':' || e.business_date::text, ',' order by e.id), '')) = c->>'fp',
+    count(*) || ' rows / ' || (c->>'entries') from clinic_finance.entries e;
   insert into bd_res(chk, ok, detail) select '03 3 report texts saved and patched',
     count(*) = 3 and position('clinic_finance.work_day(v.opened_at' in pg_get_functiondef('public.report_orders(date,date,uuid)'::regprocedure)) > 0
       and position('j.business_date between p_from and p_to' in pg_get_functiondef('public.report_doctor_dues_before_balances(date,date,uuid,uuid)'::regprocedure)) > 0

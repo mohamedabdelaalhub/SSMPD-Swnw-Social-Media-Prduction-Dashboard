@@ -5,10 +5,10 @@
 -- replayed executes only (cash / receipts / holds stay on the shift's day: it is reset to '' before the close and the holds).
 -- This file:
 --   1. clinic_reception.journal gets business_date (back-filled = business_day(created_at), month by month; then NOT NULL with default
---      business_day(now())). clinic_finance.entries.business_date ALREADY exists (default = the Cairo CALENDAR date, no cutoff) and is
---      what the trial balance / P&L / branch P&L / balance sheet / dept net / bank screens read; its rows are re-dated to
---      business_day(created_at) EXCEPT where the old or the new date is inside a closed period (clinic_finance.periods) — old values
---      saved in clinic_finance.business_date_backfill for the exact rollback.
+--      business_day(now())) — a new column, so nothing existing changes. clinic_finance.entries.business_date ALREADY exists
+--      (default = the Cairo CALENDAR date, no cutoff) and is what the trial balance / P&L / branch P&L / balance sheet / dept net / bank
+--      screens read: HISTORY IS NOT RE-DATED (no owner order; past daily / monthly figures and closed months stay exactly as they are).
+--      Only rows inserted from now on get the stamp below (with the 04:00 cutoff).
 --   2. BEFORE INSERT stamp triggers (ab_stamp_business_date; after aa_stamp_branch on entries) — no post path is patched:
 --        business_date := posting_day when set, else clinic_reception.business_day(now()).
 --      Guards when posting_day is set (clinic_finance.business_date_pick):
@@ -82,10 +82,6 @@ create index business_date_exceptions_doctor on clinic_finance.business_date_exc
 alter table clinic_finance.business_date_exceptions enable row level security;
 revoke all on clinic_finance.business_date_exceptions from public, anon, authenticated;
 
-create table clinic_finance.business_date_backfill(entry_id uuid primary key, old_date date not null, new_date date not null);
-alter table clinic_finance.business_date_backfill enable row level security;
-revoke all on clinic_finance.business_date_backfill from public, anon, authenticated;
-
 -- ------------------------------------------------------------------------------------------------ 1. columns + back-fill
 alter table clinic_reception.journal add column business_date date;
 do $$
@@ -103,18 +99,6 @@ alter table clinic_reception.journal alter column business_date set default clin
 alter table clinic_reception.journal alter column business_date set not null;
 create index reception_journal_business_date on clinic_reception.journal(workspace_id, business_date);
 create index reception_journal_after_settlement on clinic_reception.journal((dimensions->>'invoice_id')) where dimensions ? 'after_settlement';
-
-do $$
-declare closed date := (select max(closed_through) from clinic_finance.periods); k bigint;
-begin
-  insert into clinic_finance.business_date_backfill(entry_id, old_date, new_date)
-  select e.id, e.business_date, clinic_reception.business_day(e.created_at) from clinic_finance.entries e
-   where e.business_date is distinct from clinic_reception.business_day(e.created_at)
-     and (closed is null or (e.business_date > closed and clinic_reception.business_day(e.created_at) > closed));
-  update clinic_finance.entries e set business_date = b.new_date from clinic_finance.business_date_backfill b where b.entry_id = e.id;
-  get diagnostics k = row_count;
-  raise notice 'business_date: % finance entries re-dated (closed through %)', k, closed;
-end $$;
 
 -- ------------------------------------------------------------------------------------------------ 2. helpers
 create function clinic_finance.uuid_or_null(p text) returns uuid language sql immutable as $$
