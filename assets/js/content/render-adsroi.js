@@ -93,6 +93,17 @@
     }).join("");
   }
 
+  // حجوزات بكود إعلان من الاستقبال (owner 2026-12-13): عدّ منفصل جنب عدّ الليدز — بيتحسب حتى لو من غير ليد
+  function codeBookingsHtml() {
+    var c = state.codeBk;
+    if (!c || !num(c.total)) return "";
+    var camps = (c.campaigns || []).slice(0, 5).map(function (x) {
+      return '<div class="roi-meter"><div class="t"><span>' + esc(x.campaign_name || x.campaign_id) + '</span><b>' + fmtN(x.bookings) + '</b></div><div class="sub">' + fmtN(x.with_lead) + " منها بليد · حضر " + fmtN(x.attended) + "</div></div>";
+    }).join("");
+    var unk = num(c.unknown) ? '<p class="roi-muted">«كود غير معروف»: ' + fmtN(c.unknown) + " حجز — الأكواد المكتوبة: " + (c.unknown_codes || []).slice(0, 6).map(function (u) { return '<bdi dir="ltr">' + esc(u.code_typed) + "</bdi> (" + fmtN(u.n) + ")"; }).join("، ") + "</p>" : "";
+    return '<section class="mxc-card mxc-list roi-codebk"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.flag + '</span><div><h3>حجوزات بكود إعلان من الاستقبال</h3><p>' + fmtN(c.total) + " حجز في الفترة — " + fmtN(c.with_lead) + ' منها اتعمل لها ليد · العدّ ده جنب عدّ الليدز مش بدله</p></div></div>' + (camps || '<p class="roi-muted">مفيش حجز بكود معروف.</p>') + unk + "</section>";
+  }
+
   function summaryHtml(rows) {
     if (moneyHidden()) return MONEY_ONLY;
     var items = rows.filter(function (r) { return targetOf(r.campaign_name) && r.cost_per_booking != null; });
@@ -159,6 +170,7 @@
       kpi("الحجوزات", fmtN(t.booked), (t.leads ? Math.round(100 * t.booked / t.leads) + "% من الليدز" : "—") + " · حضر " + fmtN(t.attended)) +
       kpi("تكلفة الحجز", t.cpb == null ? "—" : fmtMoney(Math.round(t.cpb * 100) / 100), t.cpa == null ? "تكلفة الحضور —" : "تكلفة الحضور " + fmtMoney(Math.round(t.cpa * 100) / 100), "hero") +
       kpi("العائد على الصرف", roasTxt(t.roas), "إيراد " + fmtMoney(t.revenue), "roas") + "</dl></section>";
+    out += codeBookingsHtml();
     out += '<div class="mxc-two">' + limits +
       '<section class="mxc-card mxc-list roi-status"><div class="mxc-lc-h"><span class="mxc-halo green">' + ICON.flag + '</span><div><h3>ملخص الحالة</h3><p>تكلفة الحجز مقابل هدف كل حملة</p></div></div>' + summaryHtml(rows) + "</section></div>";
     var top = rows.slice().sort(moneyHidden() ? byBooked : byRoas).slice(0, 5);
@@ -184,8 +196,10 @@
       db.adsRoiByCampaign(r.from, r.to),
       db.adsActualLimitsStatus().catch(function () { return []; }),
       (db.adsRoiTargets ? db.adsRoiTargets() : Promise.resolve(null)).catch(function () { return null; }),
-      (typeof window.SSMPDAdsMoneyHidden !== "boolean" && state.scope == null && db.moneyScope ? db.moneyScope() : Promise.resolve(null)).catch(function () { return null; })
+      (typeof window.SSMPDAdsMoneyHidden !== "boolean" && state.scope == null && db.moneyScope ? db.moneyScope() : Promise.resolve(null)).catch(function () { return null; }),
+      (db.adsCodeBookings ? db.adsCodeBookings(r.from, r.to) : Promise.resolve(null)).catch(function () { return null; })
     ]).then(function (res) {
+      state.codeBk = res[4] || null;
       if (res[3] != null) { state.scope = String(res[3]); state.moneyHidden = state.scope !== "all"; }
       state.rows = res[0] || []; state.limits = res[1] || []; state.error = ""; state.loading = false;
       var t = res[2];

@@ -713,6 +713,10 @@
     adsRoiByCampaign: function (from, to) {
       return handle(client.rpc("ads_roi_by_campaign", { p_from: from || null, p_to: to || null }));
     },
+    // حجوزات الاستقبال اللي اتكتب لها كود إعلان (قراءة فقط، 20261213930000) — جنب عدّ الليدز، مش بدالته
+    adsCodeBookings: function (from, to) {
+      return handle(client.rpc("ads_code_bookings", { p_from: from || null, p_to: to || null }));
+    },
     // أهداف تكلفة الحجز لكل كود حملة: دالة شات التقارير report_campaign_targets() (معتمدة بس). لسه مش موجودة ← الشاشة بتستخدم قيمها المدمجة.
     adsRoiTargets: function () {
       return handle(client.rpc("report_campaign_targets"));
