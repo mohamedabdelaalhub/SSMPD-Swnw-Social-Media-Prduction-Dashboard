@@ -7,6 +7,7 @@ const PR1=fs.readFileSync('supabase/migrations/20261214200000_open_visit_service
 async function stubs(db){const has=async sig=>(await db.query('select to_regprocedure($1) r',[sig])).rows[0].r!==null;
  if(!(await has('clinic_reception.today()')))await db.exec("create function clinic_reception.today() returns date language sql stable as $b$select (now() at time zone 'Africa/Cairo')::date$b$");
  if(!(await has('clinic_reception.provider_serves_code(uuid,text,text,date)')))await db.exec("create function clinic_reception.provider_serves_code(p uuid,d text,c text,t date) returns boolean language sql stable as $b$select exists(select 1 from clinic_reception.providers where id=p and department=d)$b$");
+ if(!(await has('clinic_reception.business_day(timestamptz)')))await db.exec("create function clinic_reception.business_day(p_at timestamptz default now()) returns date language sql stable as $b$select ((p_at at time zone 'Africa/Cairo') - time '04:00')::date$b$");
  if(!(await has('clinic_reception.scope_refusal(uuid,text,text,text)')))await db.exec("create function clinic_reception.scope_refusal(p uuid,d text,c text,f text) returns text language sql stable as $b$select f$b$");}
 (async()=>{const b=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{for(const [width,height] of (process.env.PAF_SHOTS?[[1440,900],[1024,800],[390,844]]:[[1280,900],[390,844]])){
  const F={};
