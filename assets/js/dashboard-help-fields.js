@@ -17837,6 +17837,84 @@
       "reviewed": true
     },
     {
+      "title": "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور",
+      "labels": [
+        "دوّر باسم المريض أو رقم الملف أو الخدمة أو الدكتور"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم الملف أو اسم الخدمة أو الدكتور — القايمة بتتفلتر وإنت بتكتب.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة الخصم الاستثنائي ٪",
+      "labels": [
+        "نسبة الخصم الاستثنائي ٪"
+      ],
+      "text": "فوق الخصم العادي (30٪) لحد 100٪. لحد 50٪ يوافق المدير العام أو المالي أو السوبر أدمن، وفوقها السوبر أدمن بس — وعمره ما يوافق اللي طلب.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عقد الدكتور",
+      "labels": [
+        "عقد الدكتور"
+      ],
+      "text": "اختار عقد الدكتور الساري (بالنسبة) اللي هيبقى فيه التنازل عن أتعاب الخدمة دي.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: الدكتور شريك — الجلسات من غير أتعاب",
+      "labels": [
+        "مثلاً: الدكتور شريك — الجلسات من غير أتعاب"
+      ],
+      "text": "مثال بس — اكتب السبب الحقيقي المتفق عليه مع الدكتور.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يبدأ من",
+      "labels": [
+        "يبدأ من"
+      ],
+      "text": "من التاريخ ده أتعاب الدكتور على الخدمة دي = صفر. لو سبتها فاضية بيبدأ من يوم الموافقة.",
+      "article": "exceptional-discount-doctor-waiver",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لحد يوم",
+      "labels": [
+        "لحد يوم"
+      ],
+      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "حجز بميعاد يدوي (متفق عليه مع الدكتور) لو الميعاد مش في القايمة: اكتب الساعة بإيدك.",
       "labels": [
         "حجز بميعاد يدوي (متفق عليه مع الدكتور) لو الميعاد مش في القايمة: اكتب الساعة بإيدك."
@@ -28487,9 +28565,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2532,
-    "labels": 1863,
-    "files": 228,
-    "groups": 1960
+    "definitions": 2542,
+    "labels": 1868,
+    "files": 229,
+    "groups": 1966
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
