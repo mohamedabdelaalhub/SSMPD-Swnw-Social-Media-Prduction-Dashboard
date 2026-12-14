@@ -250,7 +250,7 @@
   function swapsOpenHtml(list) {
     list = list || []; if (!list.length) return '';
     var urg = list.filter(function (x) { return old(x.since); }).length;
-    return grpHtml('swaps', 'تبديلات لسه الخدمة الجديدة ما اتنفذتش', list.length, urg, '<div data-tri-swaps>' + list.map(function (x) {
+    return grpHtml('swaps', 'تبديلات مستنية تنفيذ', list.length, urg, '<div data-tri-swaps>' + list.map(function (x) {
       return '<div class="tri-item tri-ro" data-tri-swap="' + esc(x.id) + '"><div class="tri-it"><span class="tri-kind s">تبديل خدمة</span><b>' + esc(x.patient || '') + (x.file_no ? ' · ' + esc(x.file_no) : '') + '</b></div>' +
         '<div class="tri-sub">' + esc(x.old_service || '') + ' ← ' + esc(x.new_service || '') + ' · ' + (x.status === 'reopened' ? 'الزيارة مفتوحة من ' : 'اتعتمد من ') + esc(when(x.since)) +
         (old(x.since) ? ' <span class="tri-neg">· أكتر من يوم</span>' : '') + ' · الاستقبال لازم ينفّذ الخدمة الجديدة' + (x.created_by ? ' (طلب ' + esc(x.created_by) + ')' : '') + '</div></div>';

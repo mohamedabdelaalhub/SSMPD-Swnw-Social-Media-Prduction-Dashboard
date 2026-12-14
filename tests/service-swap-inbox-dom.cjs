@@ -1,6 +1,6 @@
 // ci:fast
 // Finance 4 review of «تبديل خدمة بعد التنفيذ» (mig 20261214140000): an approved / re-opened swap whose new service is not executed yet
-// shows on the reviewers' inbox (today-review-inbox.js) as a read-only group «تبديلات لسه الخدمة الجديدة ما اتنفذتش» — count, old →
+// shows on the reviewers' inbox (today-review-inbox.js) as a read-only group «تبديلات مستنية تنفيذ» — count, old →
 // new service, «أكتر من يوم» after a day, no amount and no decision button — and nothing when the list is empty. The swap request
 // kind has its own label. Sample data only.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('./helpers/page-jsdom.cjs');
@@ -23,7 +23,7 @@ const base=extra=>Object.assign({visible:true,can_review:true,treasury:null,shif
   swaps_open:[{id:'s1',status:'reopened',patient:'مريض تجريبي',file_no:'F-1',old_service:'حشو عصب',new_service:'حشو عادي',since:ago(30),created_by:'منار'},
               {id:'s2',status:'voided',patient:'مريض تجريبي 2',old_service:'خلع',new_service:'خلع جراحي',since:ago(1),created_by:'منار'}]}));
  const d=t.d;
- const g=d.querySelector('[data-tri-grp="swaps"]');assert(g,'swap group button');assert.match(g.textContent,/تبديلات لسه الخدمة الجديدة ما اتنفذتش/);
+ const g=d.querySelector('[data-tri-grp="swaps"]');assert(g,'swap group button');assert.match(g.textContent,/تبديلات مستنية تنفيذ/);
  assert.equal(g.querySelector('.tri-cnt').textContent,'2','count');assert.match(g.textContent,/⚠ 1/,'older than a day is urgent');
  g.click();const body=d.querySelector('[data-tri-swaps]');assert(!body.closest('.tri-grp-body').hidden,'button opens the group');
  const s1=body.querySelector('[data-tri-swap="s1"]');assert.match(s1.textContent,/حشو عصب ← حشو عادي/);assert.match(s1.textContent,/الزيارة مفتوحة من/);assert.match(s1.textContent,/أكتر من يوم/);
