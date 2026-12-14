@@ -1,6 +1,6 @@
 /* One shelf for every floating button (owner 2026-11-30, help 412). Stacks the buttons that other scripts create, bottom→top, in a fixed order,
    by setting left+bottom inline (the buttons are NOT moved in the DOM, so no handler and no "already mounted" check breaks):
-     ↑ back to top · ⚡ quick actions · ؟ ask the assistant · ✦ سيا (managers) · 💬 team chat — then shift reminder · approvals · coach.
+     ↑ back to top · ⚡ quick actions · ؟ ask the assistant · ✦ سيا (managers) · الجني · العصفورة · 💬 team chat — then shift reminder · approvals · coach.
    Nothing sits on top of anything else, the page gets bottom padding equal to the shelf, and the shelf hides while a modal is open.
    The ↑ slot is always reserved so the others never jump when it appears/disappears while scrolling. Long-press shows the name (touch). */
 (function (w, d) {
@@ -17,6 +17,8 @@
     { sel: '[data-sa-fab]', tip: 'اسأل المساعد', icon: 'help' },
     { sel: '[data-rxa-fab]', tip: '✦ مساعد الاستقبال — حجز وتحصيل' },   /* a circle like the others (owner 2026-12-08 «خليه زي اخواته»); its own calendar-✦ icon */
     { sel: '.ssmpd-aa-launch', tip: 'سيا — المساعد الإداري' },
+    { sel: '[data-sia-fab]', tip: 'سيا — مهامك المتأخرة' },          /* الجني (owner 2026-12-14) */
+    { sel: '[data-sia-bird-fab]', tip: 'العصفورة' },                 /* للمديرين بس */
     { sel: '[data-chat-launcher]', tip: 'دردشة الفريق' },
     { sel: '[data-shift-fab]', tip: 'تذكير الوردية' },
     { sel: '[data-dp-badge]', tip: 'اعتمادات صرف الأطباء', wide: true },
