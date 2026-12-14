@@ -1,5 +1,5 @@
 // ci:fast
-// «توضيح تابي الإعلانات» — migration 20261213940000 on a small PGlite stand-in (real chain: tests/ads-tabs-clarity-live-rollback.sql):
+// «توضيح تابي الإعلانات» — migration 20261214300000 on a small PGlite stand-in (real chain: tests/ads-tabs-clarity-live-rollback.sql):
 // ads_live_state (spent in the last 3 Cairo days = live, July ad = not live, never-spent ad absent, roles), mediabuyer_close_old_escalations
 // (only open/reviewing older than N days, note required, 7..365, deciders only, nothing deleted), rollback drops both.
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
@@ -21,7 +21,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   insert into public.media_buyer_actions(status, created_at) values ('proposed', now()-interval '3 days'),('proposed', now()-interval '90 days'),('proposed', now()-interval '60 days'),('approved', now()-interval '90 days');
   create table public.media_buyer_escalations(id uuid default gen_random_uuid(), status text, created_at timestamptz, resolution_notes text, resolved_by uuid, resolved_at timestamptz, updated_at timestamptz default now());
   insert into public.media_buyer_escalations(status, created_at) values ('open', now()-interval '1 day'),('open', now()-interval '20 days'),('reviewing', now()-interval '40 days'),('resolved', now()-interval '50 days');`);
-  await db.exec(fs.readFileSync('supabase/migrations/20261213940000_ads_tabs_clarity.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261214300000_ads_tabs_clarity.sql', 'utf8'));
   const as = n => db.query("select set_config('test.admin', $1, false)", ['00000000-0000-4000-8000-00000000000' + n]);
   await as(2);
   const r = (await db.query('select public.ads_live_state(3) r')).rows[0].r;
@@ -55,7 +55,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   assert.equal((await db.query("select public.mediabuyer_close_escalations($1,'قفل مجموعة') r", [ids])).rows[0].r.closed, 0, 'again = 0');
   assert.equal((await db.query("select public.mediabuyer_close_old_actions(30,'قديمة') r")).rows[0].r.closed, 2);
   assert.deepEqual((await db.query("select status||':'||count(*) s from public.media_buyer_actions group by status order by 1")).rows.map(x => x.s), ['approved:1', 'cancelled:2', 'proposed:1']);
-  await db.exec(fs.readFileSync('supabase/rollbacks/20261213940000_ads_tabs_clarity.rollback.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/rollbacks/20261214300000_ads_tabs_clarity.rollback.sql', 'utf8'));
   assert.equal((await db.query("select to_regprocedure('public.ads_live_state(integer)') f")).rows[0].f, null);
   console.log('PASS ads tabs clarity SQL: live = spent in the last 3 days (July ad not live, no money), close-old (deciders only, note required, 7..365, only open/reviewing older than N, nothing deleted), rollback.');
 })().catch(e => { console.error(e); process.exit(1); });

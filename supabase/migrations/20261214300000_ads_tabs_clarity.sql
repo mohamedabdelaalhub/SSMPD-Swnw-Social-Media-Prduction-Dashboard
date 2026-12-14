@@ -15,7 +15,7 @@
 --      'cancelled' with nothing deleted (live: 42 proposals, the oldest from 2026-09-05). Same people, same note rule. Returns {closed, p_days}.
 --   ads_live_state also returns 'campaigns' (last spend day per campaign) because the ad ids of meta_ads may not all be the ad ids of meta_ads_daily: the screens fall back to the
 --   campaign, and when NOTHING matches they do not classify at all (never «everything is old»).
--- Rollback: supabase/rollbacks/20261213940000_ads_tabs_clarity.rollback.sql — drops the two functions (closed escalations are NOT re-opened by it;
+-- Rollback: supabase/rollbacks/20261214300000_ads_tabs_clarity.rollback.sql — drops the two functions (closed escalations are NOT re-opened by it;
 --   the reopen statement is in the rollback file's comment).
 -- Live dry-run (rolled back): tests/ads-tabs-clarity-live-rollback.sql
 begin;
