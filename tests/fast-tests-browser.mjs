@@ -16,7 +16,7 @@ assert.ok(b.every(f => fastTests().includes(f)));
 assert.ok(b.includes('tests/reel-cover-assets-ui.cjs'), 'at least one real fast browser test keeps this path exercised in CI');
 
 const y = readFileSync(new URL('../.github/workflows/tests.yml', import.meta.url), 'utf8');
-const fs = y.slice(y.indexOf('feature-syntax:'), y.indexOf('\n  scope:') > 0 ? y.indexOf('\n  scope:') : y.indexOf('tests-shard:'));
+const fs = y.slice(y.indexOf('\n  fast-shard:'), y.indexOf('\n  feature-syntax:'));   // the fast tests' job (4 parts, 2026-12-15)
 const need = fs.indexOf('run-fast-tests.mjs --needs-browser'), cache = fs.indexOf('actions/cache@v4'), inst = fs.indexOf('bash scripts/ci-install-chromium.sh'), run = fs.lastIndexOf('node scripts/run-fast-tests.mjs');
 assert.ok(need > 0 && need < cache && cache < inst && inst < run, 'feature-syntax: detect → restore cache → install → fast tests');
 assert.equal((fs.match(/if: steps\.need\.outputs\.browser == 'true'/g) || []).length, 2, 'cache and install only when a fast test needs the browser');

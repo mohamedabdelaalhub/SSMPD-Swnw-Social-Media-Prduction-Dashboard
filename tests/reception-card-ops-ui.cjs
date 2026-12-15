@@ -66,6 +66,9 @@ const labels=async(p,id)=>(await row(p,id).locator('[data-bco-press]').allTextCo
    await p.locator('.rx-modal .modal-close').click();assert.equal(await p.locator('.rx-modal').count(),0,'✕ closes');
    await row(p,id).locator('[data-bco-press]',{hasText:label}).first().click();await p.waitForSelector('.rx-modal');await p.locator('.rx-modal [type="submit"]').click();
    await p.waitForFunction(a=>window.__calls.some(c=>c[0]==='clinic_reception_journey_command'&&c[1].p_action===a),action);
+   // the confirm closes only when the command's promise settles (.then(()=>r.remove())); wait for it, or on a busy runner the next
+   // press finds the old confirm still open, the board opens nothing, and waitForSelector times out (#1487 run 1, TimeoutError)
+   await p.waitForSelector('.rx-modal',{state:'detached'});
    const c=await p.evaluate(a=>window.__calls.filter(c=>c[0]==='clinic_reception_journey_command'&&c[1].p_action===a).pop()[1],action);assert.equal(c.p_payload.appointment_id,id,label+' on its own patient');};
   await press('a1','نادي','call');
   await press('a2','بدأ الكشف','consultation_start');

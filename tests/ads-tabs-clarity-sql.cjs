@@ -13,7 +13,9 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
   create table public.meta_ads_daily(day date, ad_id text, campaign_id text, spend numeric, synced_at timestamptz default now(), campaign_name text, brand text, msg_started int default 0, leads int default 0);
   create table public.meta_ads(id uuid default gen_random_uuid(), updated_at timestamptz default now()); insert into public.meta_ads(updated_at) values (now() - interval '30 days');
   create function public.money_scope() returns text language sql as $$select case when public.has_role('general_manager') then 'all' else 'none' end$$;
-  insert into public.meta_ads_daily(day,ad_id,campaign_id,spend,campaign_name,msg_started) values (current_date,'AD1','C1',100,'ريل تقويم — ديسمبر',3),(current_date-1,'AD1','C1',50,'ريل تقويم — ديسمبر',2),(current_date-1,'AD4','C1',20,'ريل تقويم — ديسمبر',0),(current_date-140,'AD2','C2',900,'حملة قديمة',0),(current_date,'AD3','C3',0,'حملة من غير صرف',0);
+  -- the days are CAIRO days, like ads_live_state's «today» (fixture used UTC current_date → red 22:00–24:00 UTC, 2026-12-15)
+  create function cd() returns date language sql as $$select (now() at time zone 'Africa/Cairo')::date$$;
+  insert into public.meta_ads_daily(day,ad_id,campaign_id,spend,campaign_name,msg_started) values (cd(),'AD1','C1',100,'ريل تقويم — ديسمبر',3),(cd()-1,'AD1','C1',50,'ريل تقويم — ديسمبر',2),(cd()-1,'AD4','C1',20,'ريل تقويم — ديسمبر',0),(cd()-140,'AD2','C2',900,'حملة قديمة',0),(cd(),'AD3','C3',0,'حملة من غير صرف',0);
   create table public.meta_ads_sync_runs(id uuid default gen_random_uuid(), started_at timestamptz default now(), finished_at timestamptz, status text);
   insert into public.meta_ads_sync_runs(status, finished_at) values ('success', now()), ('failed', now());
   create table public.media_buyer_worker_runs(started_at timestamptz, status text); insert into public.media_buyer_worker_runs values (now() - interval '2 hours','success');
