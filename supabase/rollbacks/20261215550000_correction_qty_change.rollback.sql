@@ -1,5 +1,5 @@
 -- Rollback of 20261215550000_correction_qty_change: restores the previous public.clinic_finance_corrections exactly and drops
--- clinic_reception.qty_effective. The requests already filed through it are ordinary credit_note / late_add requests and stay valid
+-- clinic_reception.qty_effective + qty_remaining. The requests already filed through it are ordinary credit_note / late_add requests and stay valid
 -- (their payload.qty_change marker is just ignored), so the rollback is allowed after use. Refused if the wrapper was re-wrapped.
 begin;
 set local lock_timeout = '5s';
@@ -14,4 +14,5 @@ alter function public.corrections_before_qty_change(text, jsonb, uuid) rename to
 revoke all on function public.clinic_finance_corrections(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_corrections(text, jsonb, uuid) to authenticated;
 drop function clinic_reception.qty_effective(uuid);
+drop function clinic_reception.qty_remaining(uuid);
 commit;

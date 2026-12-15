@@ -99,6 +99,8 @@ const MIG=fs.readFileSync('supabase/migrations/20261215550000_correction_qty_cha
  assert.equal((await one('select correction_kind from clinic_reception.error_reports where id=$1',[V.rep])).correction_kind,'credit_note');
  assert.equal(Number((await one('select clinic_reception.qty_effective($1) n',[V.inv])).n),2,'the corrected count counts while pending');
  assert.equal((await one('select count(*)::int n from clinic_reception.audit where action=$1',['correction_qty_change'])).n,1);
+ // a second filing on the same line while the first is pending is refused (no double credit)
+ await assert.rejects(()=>corr('prepare',{id:V.rep,correction:'qty_change',subject_id:V.inv,qty_to:'1',reason:'مرة تانية'}),/لسه ما خلصش/);
  // rejected → back to 3
  await q("update clinic_reception.requests set status='rejected' where id=$1",[p1.correction_id]);assert.equal(Number((await one('select clinic_reception.qty_effective($1) n',[V.inv])).n),3);
  // more sessions: 2 → 4 = late_add of 2, same service + doctor, «again»
@@ -108,6 +110,17 @@ const MIG=fs.readFileSync('supabase/migrations/20261215550000_correction_qty_cha
  const la=await one('select * from clinic_reception.late_adds where request_id=$1',[p2.correction_id]);assert.equal(la.qty,2);assert.equal(la.service_id,s1);assert.equal(la.provider_id,pr);
  const r2=await one('select * from clinic_reception.requests where id=$1',[p2.correction_id]);assert.equal(r2.kind,'late_add');assert.equal(r2.payload.again,true);assert.deepEqual(r2.payload.qty_change,{invoice:M.inv,from:2,to:4});
  assert.equal(Number((await one('select clinic_reception.qty_effective($1) n',[M.inv])).n),2,'more sessions are new orders, the line stays');
+ // rounding once: 100 for 3 sessions, 3 → 1 = 66.67
+ {const R=await visit(3,100);const x=await corr('impact',{id:R.rep,correction:'qty_change',subject_id:R.inv,qty_to:'1'});assert.equal(Number(x.credit),66.67);
+  assert.ok(x.lines.some(l=>l.key==='stock'),'supplies note on fewer');}
+ // an earlier approved price credit: 600 for 3, 150 credited → remaining 450 → 3 → 2 = 150
+ {const R=await visit(3,600);await q(`insert into clinic_reception.requests(workspace_id,kind,subject_id,amount,payload,status) values('${WS}','credit_note',$1,150,'{}','approved')`,[R.inv]);
+  assert.equal(Number((await corr('impact',{id:R.rep,correction:'qty_change',subject_id:R.inv,qty_to:'2'})).credit),150);
+  assert.equal(Number((await corr('context',{id:R.rep})).qty_lines[0].unit),150,'unit shown = remaining / count');}
+ // insurer line refused + not offered; fractional count refused
+ {const R=await visit(3,600);await q('update clinic_reception.invoices set payer_amount=300 where id=$1',[R.inv]);
+  await assert.rejects(()=>corr('impact',{id:R.rep,correction:'qty_change',subject_id:R.inv,qty_to:'2'}),/عليها شركة/);assert.equal((await corr('context',{id:R.rep})).qty_lines.length,0);}
+ {const R=await visit(2.5,500);await assert.rejects(()=>corr('impact',{id:R.rep,correction:'qty_change',subject_id:R.inv,qty_to:'2'}),/مش رقم صحيح/);}
  // package session refused; not executed refused; another visit's invoice refused
  const P=await visit(3,0,'00000000-0000-0000-0000-00000000aaaa');
  await assert.rejects(()=>corr('impact',{id:P.rep,correction:'qty_change',subject_id:P.inv,qty_to:'2'}),/جلسة باقة/);
@@ -118,6 +131,6 @@ const MIG=fs.readFileSync('supabase/migrations/20261215550000_correction_qty_cha
  // other corrections pass through unchanged
  await as(A.fin);assert.equal((await corr('impact',{id:V.rep,correction:'method_fix'})).base,true);
  // rollback exact (allowed after use)
- await db.exec('reset role');await db.exec(RB);assert.equal((await defs()).c,before.c,'restored');assert.equal((await one("select to_regprocedure('clinic_reception.qty_effective(uuid)') r")).r,null);
- console.log('PASS qty_change: context lines (effective count, unit); fewer = credit_note of unit × diff with the marker + reason prefix (pending counts, rejected does not); more = late_add of the diff (same service / doctor, again); same / 0 / fraction / package / other visit refused; reception cannot; other kinds pass through; rollback exact');
+ await db.exec('reset role');await db.exec(RB);assert.equal((await defs()).c,before.c,'restored');assert.equal((await one("select to_regprocedure('clinic_reception.qty_effective(uuid)') r")).r,null);assert.equal((await one("select to_regprocedure('clinic_reception.qty_remaining(uuid)') r")).r,null);
+ console.log('PASS qty_change: context lines (effective count, unit); fewer = credit_note of unit × diff with the marker + reason prefix (pending counts, rejected does not); more = late_add of the diff (same service / doctor, again); same / 0 / fraction / package / other visit / insurer / fractional count / stacking refused; rounded once on what remains; supplies note; reception cannot; other kinds pass through; rollback exact');
 })().catch(e=>{console.error(e);process.exit(1);});
