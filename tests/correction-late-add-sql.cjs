@@ -108,6 +108,12 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
  const inbox=async()=>(await one('select public.clinic_review_inbox() r')).r;
  {const I=await inbox();assert.equal(I.late_adds_open.length,1);assert.equal(I.late_adds_open[0].service,'تركيب محلول');}
  await as(A.rec);assert.equal((await inbox()).late_adds_open.length,0,'plain reception does not');
+ // Finance: no «pending money» total counts a late_add — every sum of clinic_reception.requests.amount (latest definition, this file included) filters by an explicit kind list without late_add
+ {const path=require('path'),latest={};for(const f of fs.readdirSync('supabase/migrations').filter(x=>x.endsWith('.sql')).sort()){const t=fs.readFileSync(path.join('supabase/migrations',f),'utf8');
+   for(const m of t.matchAll(/create (?:or replace )?function\s+([\w.]+)\s*\(([\s\S]*?)\$(\w*)\$([\s\S]*?)\$\3\$/gi))latest[m[1].toLowerCase()]=m[4];}
+  let n=0;for(const [fn,b] of Object.entries(latest)){for(const m of b.matchAll(/sum\s*\(\s*(\w+)\.amount(?:(?!\bfrom\b)[^;])*?\bfrom\s+clinic_reception\.requests\s+(?:as\s+)?\1\b([^;]*)/gi)){n++;const tail=m[2].slice(0,800);
+    assert.match(tail,new RegExp(m[1]+'\\.kind\\s*(=|in)'),fn+' sums requests.amount without a kind filter');assert.doesNotMatch(tail,/late_add/,fn+' sums late_add');}}
+  assert.ok(n>=5,'found the request-amount sums ('+n+')');}
  // reception: list → reopen → add + execute → done
  let L=await la('list');assert.equal(L[0].status,'approved');assert.equal(L[0].service,'تركيب محلول');
  const ro=await la('reopen',{id:rid});assert.equal(ro.service_id,s2);assert.equal(ro.provider_id,pr);
@@ -127,5 +133,5 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
  await q('delete from clinic_reception.late_adds');await q("delete from clinic_reception.requests where kind='late_add'");await q("update clinic_reception.error_reports set correction_kind=null");
  await db.exec(RB);const after=await defs();for(const k of Object.keys(before))assert.equal(after[k],before[k],k+' restored');
  assert.equal((await one("select to_regprocedure('public.clinic_reception_late_add(uuid,text,jsonb)') r")).r,null);
- console.log('PASS late_add: context catalog; impact; prepare guards (rights / reason / doctor / duplicate tick / pending / open visit); maker ≠ checker, reviewer only; approve posts nothing; inbox until executed; reopen + execute = done; > 30 days owner only; reject; rollback refused once used, exact otherwise');
+ console.log('PASS late_add: context catalog; impact; prepare guards (rights / reason / doctor / duplicate tick / pending / open visit); maker ≠ checker, reviewer only; approve posts nothing; inbox until executed; no request-amount sum counts it; reopen + execute = done; > 30 days owner only; reject; rollback refused once used, exact otherwise');
 })().catch(e=>{console.error(e);process.exit(1);});
