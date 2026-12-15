@@ -1,11 +1,11 @@
 -- Live dry-run of 20261215800000_social_cases_report.sql («تقرير حالات السوشيال ميديا», read-only report).
 -- ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. ISOLATED FIXTURE: a throwaway doctor + service + 3 patients + 1 lead + 3 bookings
 -- (30/31 days ahead, and one booked 2026-11-20 with source unknown) created inside the transaction — it never touches a real booking. Output: ONE table, ids / counts only,
--- FAILURES FIRST, every cell cut at 150 characters. Calls run AS the real role (set local role authenticated + jwt sub).
+-- FAILURES FIRST, ok is the first column, 'actual' cut at 60 characters. Calls run AS the real role (set local role authenticated + jwt sub).
 --   S1 general manager / super admin runs the report → all sections + money lines   S2 direct social booking → kind direct
 --   S3 lead-linked booking → kind lead (funnel leads >= 1)   S4 cash taken before an invoice → its own line, not in «collected»
 --   S5 Meta conversations next to recorded leads + gap   S6 old booking with unknown source → own kind unknown_old
---   S7 a plain reception account → refused   S8 the report changed nothing
+--   S7 a plain reception account → refused   S8 the report changed nothing   S9 timing: 30 and 90 days, ms (must stay under 8 s)
 begin;
 set local lock_timeout = '5s';
 -- >>> BEGIN migration body <<<
@@ -180,7 +180,7 @@ insert into public.report_access(report_code, role) values ('social_cases', 'gen
 create temp table dry(step text, expected text, actual text, ok boolean);
 grant all on dry to public;
 do $t$
-declare ws uuid; rec_uid uuid; rec_id uuid; gm_uid uuid; prov uuid := gen_random_uuid(); svc uuid := gen_random_uuid(); pat uuid; pat2 uuid; pat3 uuid;
+declare t0 timestamptz; ms30 int; ms90 int; ws uuid; rec_uid uuid; rec_id uuid; gm_uid uuid; prov uuid := gen_random_uuid(); svc uuid := gen_random_uuid(); pat uuid; pat2 uuid; pat3 uuid;
   a_dir uuid; a_lead uuid; a_old uuid; lid uuid := gen_random_uuid(); r jsonb; err text; n0 int; n1 int; d0 timestamptz := date_trunc('day', now()) + interval '10 hours';
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' order by id limit 1;
@@ -230,8 +230,16 @@ begin
   begin r := public.report_social_cases(current_date - 1, current_date, null); err := 'accepted'; exception when others then err := sqlerrm; end;
   reset role;
   insert into dry values ('S7 plain reception refused', 'refused (no permission)', err, err <> 'accepted');
+  -- S9 timing as the manager (authenticated role has an 8 s statement timeout)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', gm_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', gm_uid::text, true);
+  set local role authenticated;
+  t0 := clock_timestamp(); perform public.report_social_cases(current_date - 30, current_date, null); ms30 := (extract(epoch from clock_timestamp() - t0) * 1000)::int;
+  t0 := clock_timestamp(); perform public.report_social_cases(current_date - 90, current_date, null); ms90 := (extract(epoch from clock_timestamp() - t0) * 1000)::int;
+  reset role;
+  insert into dry values ('S9 timing 30 / 90 days', '< 8000 ms each', '30d=' || ms30 || 'ms 90d=' || ms90 || 'ms', ms30 < 8000 and ms90 < 8000);
   select count(*) into n1 from clinic_reception.appointments;
   insert into dry values ('S8 read-only', 'appointments count unchanged', n0 || ' → ' || n1, n0 = n1);
 end $t$;
-select step, expected, left(actual, 150) actual, ok from dry order by ok, step;
+select ok, step, left(actual, 60) actual, left(expected, 40) expected from dry order by ok, step;
 rollback;
