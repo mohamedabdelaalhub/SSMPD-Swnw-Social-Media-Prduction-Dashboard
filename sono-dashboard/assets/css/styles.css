@@ -591,3 +591,29 @@ table.schMatrix td:first-child { text-align:right; }
 @media print{.detailLink{border:0;color:inherit;}.riskGroup>summary .note{display:none;}}
 
 .tableExports{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.kpi .val .unavailable{font-size:18px;line-height:1.6}.kpi .foot .unavailable{font-size:12px}
+
+/* تاب ألاميدا: الإجماليات بتتفتح، والعقود والشركاء والتحويلات والاستلامات (2026-12-15) */
+#pane-amida details.tot{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin:0 0 10px;box-shadow:var(--shadow)}
+#pane-amida details.tot>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;min-height:44px}
+#pane-amida details.tot>summary::-webkit-details-marker{display:none}
+#pane-amida details.tot>summary:focus-visible{outline:2px solid var(--petrol);outline-offset:2px;border-radius:var(--r)}
+#pane-amida .tl{display:grid;gap:2px}
+#pane-amida .tl>span:first-child{color:var(--muted);font-size:14px}
+#pane-amida .tv{font-size:clamp(20px,3.2vw,28px);font-weight:700;white-space:nowrap;font-family:var(--f-num)}
+#pane-amida details.big>summary .tv{color:var(--petrol)}
+#pane-amida .chev{color:var(--muted);font-size:13px;white-space:nowrap}
+#pane-amida details[open]>summary .chev .o,#pane-amida details:not([open])>summary .chev .c{display:none}
+#pane-amida .parts{padding:0 16px 14px}
+#pane-amida .parts .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+#pane-amida .parts .r b{white-space:nowrap;font-weight:600}
+#pane-amida .parts .r small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#pane-amida .parts .r.sub{padding-inline-start:18px;color:var(--muted);font-size:13px}
+#pane-amida .parts .r.sum{font-weight:700}
+#pane-amida .parts details.tot{background:var(--paper);box-shadow:none;margin:8px 0 0}
+#pane-amida .parts details.tot .tv{font-size:18px}
+#pane-amida .amGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:10px}
+#pane-amida .amCtr{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+#pane-amida .amFlash{border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--petrol-soft);color:var(--ink)}
+#pane-amida .amFlash.bad{background:#F8E1DD;color:var(--crit)}
+#pane-amida .amPick{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+#pane-amida .amPick select{border:1px solid var(--line);border-radius:9px;padding:7px 10px}
