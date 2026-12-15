@@ -23,7 +23,9 @@
     ['late_add', 'خدمة اتاخدت ونُسيت', 'المريض عمل خدمة ومتسجلتش — بعد الاعتماد الاستقبال يضيفها وينفّذها'],
     /* owner 2026-12-15 «وأقدر أعدل عدد الجلسات» (mig 20261215550000): fewer → the existing «تخفيض السعر»; more → «خدمة اتاخدت ونُسيت» of the
        difference. The request filed is one of those two (its name shows in the list) */
-    ['qty_change', 'تعديل عدد الجلسات', 'عدد أقل: الفرق يرجع للمريض — عدد أكتر: الاستقبال يضيف الجلسات الزيادة بعد الاعتماد']];
+    ['qty_change', 'تعديل عدد الجلسات', 'عدد أقل: الفرق يرجع للمريض — عدد أكتر: الاستقبال يضيف الجلسات الزيادة بعد الاعتماد'],
+    /* owner 2026-12-15 «أقدر أعدل الخدمة كمان» (mig 20261215560000): files the #1441 «تبديل خدمة بعد التنفيذ» request itself */
+    ['service_swap', 'تبديل الخدمة', 'اتسجلت خدمة والمريض عمل غيرها — القديمة بتتلغي ورصيدها للمريض، والاستقبال ينفّذ الصح بعد الاعتماد']];
   var SUGGEST = { service: 'service_void', medicine: 'service_void', price: 'credit_note', source: 'source_fix' };
   var FIXNAME = {}; FIX.forEach(function (f) { FIXNAME[f[0]] = f[1]; });
   var METHOD = [['cash', 'كاش'], ['pos', 'فيزا'], ['instapay', 'إنستا باي'], ['wallet', 'محفظة'], ['bank', 'تحويل بنكي']];
@@ -180,6 +182,13 @@
           '<label class="cr-l">المصدر الصح<select class="cr-in" data-cr-source>' + opt(SOURCES.filter(function (s) { return s[0] !== c.source || s[0] === 'doctor_referral'; })) + '</select></label>' +
           '<label class="cr-l" data-cr-case-box hidden>الدكتور صاحب الحالة <em>(إجباري)</em><select class="cr-in" data-cr-case data-searchable aria-label="الدكتور صاحب الحالة"><option value="">اختار الدكتور</option>' +
           opt((c.case_doctors || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>';
+      } else if (k === 'service_swap') {
+        var sl = inv.filter(function (i) { return !i.pending && i.executed !== false; }), scat = c.late_add_catalog || {};
+        h += '<label class="cr-l">الخدمة اللي اتسجلت غلط<select class="cr-in" data-cr-subject aria-label="الخدمة اللي اتسجلت غلط">' + (sl.length ? opt(sl.map(function (i) { return [i.id, i.description + ' — ' + money(i.amount) + ' ج.م']; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>' +
+          '<label class="cr-l">الخدمة الصح<select class="cr-in" data-cr-swap-to data-searchable aria-label="الخدمة الصح"><option value="">اختار الخدمة الصح</option>' +
+          opt((scat.services || []).map(function (x) { return [x.id, x.name + ' — ' + money(x.price) + ' ج.م']; })) + '</select></label>' +
+          '<label class="cr-l">الطبيب (اختياري — لو اتغيّر)<select class="cr-in" data-cr-swap-doc data-searchable aria-label="طبيب الخدمة الصح"><option value="">زي ما هو</option>' +
+          opt((scat.providers || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>';
       } else if (k === 'qty_change') {
         var ql = (c.qty_lines || []).filter(function (x) { return !x.pending; });
         h += '<label class="cr-l">الخدمة<select class="cr-in" data-cr-subject aria-label="الخدمة اللي عددها غلط">' + (ql.length ? opt(ql.map(function (x) {
@@ -218,6 +227,8 @@
       var so = fields.querySelector('[data-cr-source]'); if (so) p.source = so.value;
       var cd = fields.querySelector('[data-cr-case]'); if (so && so.value === 'doctor_referral' && cd && cd.value) p.case_provider_id = cd.value;
       var qt = fields.querySelector('[data-cr-qty-to]'); if (qt) p.qty_to = String(qt.value || '').trim();
+      var st2 = fields.querySelector('[data-cr-swap-to]'); if (st2) p.service_id = st2.value;
+      var sd = fields.querySelector('[data-cr-swap-doc]'); if (sd && sd.value) p.provider_id = sd.value;
       var qy = fields.querySelector('[data-cr-qty]'); if (qy) p.qty = String(qy.value || '1').trim();
       var pv = fields.querySelector('[data-cr-provider]'); if (pv) p.provider_id = pv.value;
       var ag = fields.querySelector('[data-cr-again-box]:not([hidden]) [data-cr-again]'); if (ag && ag.checked) p.again = 'true';
@@ -233,7 +244,7 @@
     }
     function refresh() {
       var p = payload(), my = ++seq; imp = null; send.disabled = true; settle.hidden = true;
-      if (!fix || (fix !== 'source_fix' && !p.subject_id) || (fix === 'qty_change' && !p.qty_to)) { host.innerHTML = ''; return; }
+      if (!fix || (fix !== 'source_fix' && !p.subject_id) || (fix === 'qty_change' && !p.qty_to) || (fix === 'service_swap' && !p.service_id)) { host.innerHTML = ''; return; }
       rpc('impact', p).then(function (x) {
         if (my !== seq) return; imp = x;
         host.innerHTML = '<div class="cr-l">الأثر لو اتعتمد</div>' + impactHtml(x);
@@ -246,7 +257,7 @@
     send.onclick = function () {
       if (!ready()) return; send.disabled = true;
       rpc('prepare', payload(), uuid()).then(function (x) {
-        toast(x && x.needs_owner ? 'اتبعت — مستني اعتماد المالك' : 'اتبعت للاعتماد ✓'); W.close();
+        toast(x && x.needs_owner ? 'اتبعت — مستني اعتماد المالك' : x && x.ops_pending ? 'اتبعت — مستني «اعتماد التشغيل» وبعدين المدير المالي' : 'اتبعت للاعتماد ✓'); W.close();
         if (box) { state.group = 'pending'; load(box); }
         if (typeof done === 'function') done(x);
       }, function (e) { fail(W, e); send.disabled = false; });
@@ -261,8 +272,9 @@
     W.body.innerHTML = '<p class="cr-who">' + esc(FIXNAME[r.correction_kind] || '') + ' · عدّله ' + esc(r.handled_by || '') + ' · بلّغ ' + esc(r.reported_by || '') + '</p>' +
       '<p class="cr-desc"><b>البلاغ:</b> ' + esc(r.description) + '</p><p class="cr-desc"><b>سبب التعديل:</b> ' + esc(r.reason || '') + '</p>' +
       impactHtml(r.impact) + (r.settle ? '<p class="cr-note">الفلوس الزيادة: <b>' + (r.settle === 'refund' ? 'تترجع للمريض' : 'تفضل رصيد للمريض') + '</b></p>' : '') +
-      (r.correction_kind === 'late_add' ? '' : '<p class="cr-hint">بعد الاعتماد بس: القيود بتتعمل من المسار الموجود («' + esc(FIXNAME[r.correction_kind] || '') + '»)، ولو الدكتور اتصرفله الفرق يتخصم من صرفه الجاي.</p>') +
+      (r.correction_kind === 'late_add' || r.correction_kind === 'service_swap' ? '' : '<p class="cr-hint">بعد الاعتماد بس: القيود بتتعمل من المسار الموجود («' + esc(FIXNAME[r.correction_kind] || '') + '»)، ولو الدكتور اتصرفله الفرق يتخصم من صرفه الجاي.</p>') +
       '<label class="cr-l" for="cr-dn">ملاحظتك <em>(إجباري)</em></label><textarea id="cr-dn" class="cr-in" data-cr-dnote rows="2" maxlength="300"></textarea>' +
+      (r.correction_kind === 'service_swap' ? '<p class="cr-note" data-cr-sw-note>بعد الاعتماد الخدمة القديمة بتتلغي بـ«إلغاء الخدمة» واللي اتدفع بيبقى رصيد للمريض — والاستقبال ينفّذ الخدمة الصح من «تبديل خدمة بعد التنفيذ»، ورصيده بيتخصم لوحده. لو الطلب مستني «اعتماد التشغيل» لازم يتعتمد هناك الأول.</p>' : '') +
       (r.correction_kind === 'late_add' ? '<p class="cr-note" data-cr-la-note>بعد الاعتماد مفيش قيد بيتعمل — الاستقبال يفتح الزيارة من «ضيف الخدمة اللي اتنست» وينفّذ الخدمة، وساعتها بس بتتحسب.</p>' : '') +
       foot('<button type="button" class="btn" data-cr-approve disabled>اعتماد</button><button type="button" class="btn danger" data-cr-reject disabled>رفض</button>');
     var note = W.body.querySelector('[data-cr-dnote]'), ap = W.body.querySelector('[data-cr-approve]'), rj = W.body.querySelector('[data-cr-reject]');
