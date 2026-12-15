@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2583,
-    "labels": 1903,
-    "files": 234,
-    "groups": 2001
+    "definitions": 2589,
+    "labels": 1909,
+    "files": 235,
+    "groups": 2007
   },
   "fields": [
     {
@@ -25160,6 +25160,66 @@
       "tab": "summary",
       "article": "summary-overview",
       "text_sha256": "163103672ce2a0dd02d0cfc2e68d1a73fbd031704c686f438fd793345c44909d"
+    },
+    {
+      "file": "task-meetings.js",
+      "label": "دوّر باسم الاجتماع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-gemini-checklist",
+      "text_sha256": "11d2b01617372b0c951053c6d74fd2593eb821e4076d1b04fc4363f0c28fcd7c"
+    },
+    {
+      "file": "task-meetings.js",
+      "label": "لينك ملخص جيميناي",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-gemini-checklist",
+      "text_sha256": "308e324c7fb29a6e5c4a2f2a69ba0eebeb80a268ccd2b7bfb5937046b01e2c3c"
+    },
+    {
+      "file": "task-meetings.js",
+      "label": "https://docs.google.com/document/d/…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-gemini-checklist",
+      "text_sha256": "d16e64639514282bb25c90aee16faae58449cb02ac648427021d0b22d88f04d6"
+    },
+    {
+      "file": "task-meetings.js",
+      "label": "الصق نص الملخص",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-gemini-checklist",
+      "text_sha256": "397f5ccc85c9bc95fee3b70a9a3a4dbbd79e1a5f77208fb5e5a133e46fc97987"
+    },
+    {
+      "file": "task-meetings.js",
+      "label": "افتح الملخص، اختار الكل وانسخه، والصقه هنا",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-gemini-checklist",
+      "text_sha256": "b8c9bcff25486edafb14fcb516c6d236ab613b2b851e4b35ead1207f8e77eab9"
+    },
+    {
+      "file": "task-meetings.js",
+      "label": "آخر ميعاد للمهام",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-gemini-checklist",
+      "text_sha256": "de46764a7dda14e982446d9164d3477c247f53e3d42ab66c14c3114de06b858f"
     },
     {
       "file": "task-work.js",

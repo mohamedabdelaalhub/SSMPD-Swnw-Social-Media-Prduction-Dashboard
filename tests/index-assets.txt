@@ -83,6 +83,7 @@ assets/css/legal-docs.css
 assets/css/masa-archive.css
 assets/css/mediabuyer-expert.css
 assets/css/medicines-pricing.css
+assets/css/meetings.css
 assets/css/metaads-expert.css
 assets/css/mobile-header-b.css
 assets/css/mobile-layers.css
@@ -221,6 +222,7 @@ assets/js/content/render-publish.js
 assets/js/content/render-review.js
 assets/js/content/render-tasks.js
 assets/js/content/studio-storyboard.js
+assets/js/content/task-meetings.js
 assets/js/content/task-work.js
 assets/js/content/tiktok-drafts.js
 assets/js/content/tiktok-post-panel.js

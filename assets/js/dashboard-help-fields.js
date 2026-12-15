@@ -26769,6 +26769,84 @@
       "reviewed": true
     },
     {
+      "title": "دوّر باسم الاجتماع",
+      "labels": [
+        "دوّر باسم الاجتماع"
+      ],
+      "text": "اكتب جزء من اسم الاجتماع، والقايمة بتصغر وإنت بتكتب.",
+      "article": "meetings-gemini-checklist",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لينك ملخص جيميناي",
+      "labels": [
+        "لينك ملخص جيميناي"
+      ],
+      "text": "انسخ لينك ملف «ملاحظات بواسطة Gemini» اللي بيوصل بعد الاجتماع. بيتقري بعد ما المالك يربط حساب جوجل مرة واحدة، ولحد ده الصق النص.",
+      "article": "meetings-gemini-checklist",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "https://docs.google.com/document/d/…",
+      "labels": [
+        "https://docs.google.com/document/d/…"
+      ],
+      "text": "لينك ملف «ملاحظات بواسطة Gemini» بيبدأ بـ docs.google.com. انسخه من الإيميل أو من الاجتماع في التقويم.",
+      "article": "meetings-gemini-checklist",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الصق نص الملخص",
+      "labels": [
+        "الصق نص الملخص"
+      ],
+      "text": "افتح الملخص، اختار الكل وانسخه، والصقه هنا. اللوحة بتاخد «الخطوات التالية» و«القرارات» منه.",
+      "article": "meetings-gemini-checklist",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "افتح الملخص، اختار الكل وانسخه، والصقه هنا",
+      "labels": [
+        "افتح الملخص، اختار الكل وانسخه، والصقه هنا"
+      ],
+      "text": "الصق الملخص كله، واللوحة هتاخد منه «الخطوات التالية» و«القرارات» بالترتيب.",
+      "article": "meetings-gemini-checklist",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "آخر ميعاد للمهام",
+      "labels": [
+        "آخر ميعاد للمهام"
+      ],
+      "text": "الميعاد اللي هيتكتب على كل مهمة هتتبعت من الاجتماع ده. تقدر تغيّره لأي مهمة بعدين من «المهام».",
+      "article": "meetings-gemini-checklist",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الصق النص أو اكتب اللي خلصته…",
       "labels": [
         "الصق النص أو اكتب اللي خلصته…"
@@ -29024,9 +29102,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2583,
-    "labels": 1903,
-    "files": 234,
-    "groups": 2001
+    "definitions": 2589,
+    "labels": 1909,
+    "files": 235,
+    "groups": 2007
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
