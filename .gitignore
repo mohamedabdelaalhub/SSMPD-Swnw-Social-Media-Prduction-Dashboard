@@ -7,3 +7,6 @@ __pycache__/
 
 # «دليل النظام» publish script dry-run output (scripts/publish-guide.mjs)
 .guide-out/
+
+# temp copies tests/arrive-overlap-sql.cjs writes while it runs (two were committed by mistake in #1272; removed by owner order 2026-12-15)
+tests/.arrive-overlap-run-*.cjs

@@ -4,7 +4,7 @@
 // count used in tests.yml, the shards together are exactly the full list, each file in exactly one shard.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { shardOf, allTestFiles, weightOf } from '../scripts/run-tests.mjs';
+import { shardOf, allTestFiles, weightOf, withoutFast } from '../scripts/run-tests.mjs';
 
 const yml = readFileSync(new URL('../.github/workflows/tests.yml', import.meta.url), 'utf8');
 const m = /shard:\s*\[([0-9,\s]+)\]/.exec(yml.slice(yml.indexOf('\n  tests-shard:')));   // the full suite's matrix
@@ -47,4 +47,18 @@ const floads = Array.from({ length: fk }, (_, i) => fastShard((i + 1) + '/' + fk
 assert.ok(Math.max(...floads) - Math.min(...floads) <= 6, 'fast parts must be balanced by time: ' + floads.join(', '));
 const agg = yml.slice(yml.indexOf('\n  feature-syntax:'), yml.indexOf('\n  scope:'));
 assert.ok(/needs: fast-shard/.test(agg) && agg.includes('test "${{ needs.fast-shard.result }}" = "success"'), 'one "feature-syntax" check, green only when every part is');
-console.log('test-shards: OK (' + all.length + ' files in ' + n + ' shards; ' + fast.length + ' fast files in ' + fk + ' parts)');
+
+// No file runs twice (2026-12-15, main chat 9): in CI the "tests" shards leave out the ci:fast files (TEST_EXCLUDE_FAST=1),
+// which the feature-syntax parts run on every run. The shards (without the fast files) + the fast parts = every test file,
+// each exactly once. Locally (no env) the shards still list everything.
+const sy = yml.slice(yml.indexOf('\n  tests-shard:'), yml.indexOf('\n  tests:'));
+assert.ok(/TEST_EXCLUDE_FAST: '1'/.test(sy), 'the tests shards leave out the fast files (TEST_EXCLUDE_FAST)');
+assert.deepEqual(withoutFast(all, false), all, 'without TEST_EXCLUDE_FAST nothing is left out');
+const slow = withoutFast(all, true), once = new Map();
+for (let i = 1; i <= n; i++) for (const f of shardOf(slow, i + '/' + n)) once.set(f, (once.get(f) || 0) + 1);
+for (let i = 1; i <= fk; i++) for (const f of fastShard(i + '/' + fk)) once.set(f, (once.get(f) || 0) + 1);
+assert.deepEqual([...once.keys()].sort(), all, 'shards + fast parts = every test file');
+assert.deepEqual([...once.entries()].filter(([, c]) => c !== 1), [], 'every test file runs exactly once across the two jobs');
+const sloads = shards.map(i => shardOf(slow, i + '/' + n).reduce((s, f) => s + wt(f), 0));
+assert.ok(Math.max(...sloads) - Math.min(...sloads) <= 6, 'shards without the fast files still balanced: ' + sloads.join(', '));
+console.log('test-shards: OK (' + all.length + ' files: ' + slow.length + ' in ' + n + ' shards + ' + fast.length + ' fast in ' + fk + ' parts, each exactly once)');
