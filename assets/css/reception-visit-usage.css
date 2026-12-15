@@ -51,3 +51,18 @@
 .rvu-pop-f{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3E9F4}
 .rvu-pop-f .btn{flex:1;min-height:46px;font-weight:700}
 @media(max-width:860px){.rvu-pop-back{align-items:flex-end;padding:0}.rvu-pop{width:100%;border-radius:22px 22px 0 0;max-height:92vh}}
+/* owner 2026-12-15 «الشاشة اللي بتفتح محتاجة باكجراوند تفصلها عن اللي وراها»: a darker, blurred scrim over the visit sheet (and over its
+   «شرح النموذج»), a solid card with a lifted shadow and a white handle on top on a phone, and «شرح النموذج» of the pop-up sits INSIDE its blue
+   head next to ✕ (dashboard-help.js puts it first in the card, where it pushed the head half out of view; the JS moves it into the head). Scroll behind is locked (JS). */
+.rvu-pop-back{z-index:1400;background:rgba(22,33,46,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.rvu-pop{background:#F7F8FC;isolation:isolate;box-shadow:0 24px 60px rgba(0,0,0,.35),0 0 0 1px rgba(15,54,157,.12)}
+.rvu-pop>.rvu-pop-h{grid-row:1;grid-column:1}.rvu-pop>.rvu-pop-body{grid-row:2;grid-column:1}.rvu-pop>.rvu-pop-f{grid-row:3;grid-column:1}
+.rvu-pop-h>[data-dashboard-help]{position:static!important;flex:none;margin:0!important;min-height:34px;padding:5px 12px;font-size:12px;white-space:nowrap;border-radius:999px;background:#fff;color:#0F369D;border:0;width:auto!important;height:auto!important}
+@media(max-width:860px){
+  .rvu-pop-back{padding-top:44px}
+  .rvu-pop{max-height:calc(100dvh - 44px)!important;border-radius:22px 22px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.38)}
+  .rvu-pop>.rvu-pop-h{padding-top:22px;position:relative}
+  .rvu-pop>.rvu-pop-h::before{content:"";position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:999px;background:rgba(255,255,255,.7)}
+}
+html.rvu-pop-open,html.rvu-pop-open body{overflow:hidden}
+html.rvu-pop-open .rx-sheet-back{overflow:hidden}

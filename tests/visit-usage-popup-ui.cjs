@@ -4,6 +4,7 @@
 // assets/js/reception/reception-visit-usage.js + assets/css/reception-visit-usage.css: the visit opens in a pop-up (bottom sheet ≤860px) over the
 // list — ✕ on top, «حفظ» + «إلغاء» at the bottom, Esc / tap outside also close; focus moves into it; the list keeps its scroll after it closes.
 // Signed in as reception (can_save) and as a view-only member (no «حفظ», «إغلاق» only). 390 + 1280. SHOTS=<folder> writes 390px screenshots.
+// 2026-12-15 (2): owner «محتاجة باكجراوند تفصلها عن اللي وراها» — dark blurred scrim above the visit sheet, «شرح النموذج» inside the blue head, scroll behind locked.
 const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const L={dental:'d0000000-0000-4000-8000-000000000002',sub:'s0000000-0000-4000-8000-000000000003'};
@@ -15,11 +16,12 @@ const list={day:'2026-12-13',can_save:true,can_see_cost:false,counts:{all:14,don
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});try{
  for(const [width,canSave] of [[390,true],[1280,true],[390,false]]){const p=await b.newPage({viewport:{width,height:width<500?844:900},deviceScaleFactor:out&&width<500?2:1});const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.setContent('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="host"><section class="rx-section">الاستقبال</section></main></body></html>');
-  for(const f of ['assets/css/styles.css','assets/css/reception-minicards.css','assets/css/reception-visit-usage.css','assets/css/inventory-look.css'])await p.addStyleTag({path:path.join(root,f)});
-  await p.evaluate(([list,canSave])=>{window.__calls=[];window.SSMPDToast={show:(m,k)=>window.__calls.push(['toast',m,k])};window.SSMPDMoney={format:n=>Number(n||0).toLocaleString('en-US')};
+  for(const f of ['assets/css/styles.css','assets/css/reception-minicards.css','assets/css/reception-visit-usage.css','assets/css/inventory-look.css','assets/css/mobile-layers.css','assets/css/dashboard-help.css'])await p.addStyleTag({path:path.join(root,f)});
+  await p.evaluate(([list,canSave])=>{window.__calls=[];window.SSMPDAuth={currentAdmin:{id:'r1',role:'reception'}};window.SSMPDToast={show:(m,k)=>window.__calls.push(['toast',m,k])};window.SSMPDMoney={format:n=>Number(n||0).toLocaleString('en-US')};
    window.SSMPDDb={client:{rpc:(n,a)=>{window.__calls.push([n,JSON.parse(JSON.stringify(a))]);
     if(n==='clinic_reception_visit_usage')return Promise.resolve({data:a.p_action==='list'?Object.assign({},list,{can_save:canSave}):{status:'recorded'}});return Promise.resolve({data:null});}}};},[list,canSave]);
-  for(const f of ['assets/js/latin-digits.js','assets/js/reception/reception-minicards.js','assets/js/reception/reception-visit-usage.js'])await p.addScriptTag({path:path.join(root,f)});
+  for(const f of ['assets/js/latin-digits.js','assets/js/reception/reception-minicards.js','assets/js/reception/reception-visit-usage.js','assets/js/modal-layers.js','assets/js/dashboard-help.js'])await p.addScriptTag({path:path.join(root,f)});
+  await p.evaluate(()=>window.SSMPDDashboardHelp.mount({tab:()=>'reception_services',tabs:()=>['reception_services'],navigate:()=>{}}));
   await p.evaluate(()=>window.SSMPDVisitUsage.decorate({host:document.getElementById('host'),data:{workspace:{id:'w1',mode:'live'}}},'operations'));
   await p.waitForSelector('[data-mini="rvu"] .nums');await p.click('[data-mini="rvu"]');await p.waitForSelector('[data-rvu-sheet]');
   assert.equal(await p.locator('[data-rvu-sheet] [data-rvu-order]').count(),0,'no details under the list any more');
@@ -34,6 +36,17 @@ const list={day:'2026-12-13',can_save:true,can_see_cost:false,counts:{all:14,don
   assert.match(await p.locator('#rvu-pop-t').innerText(),/مريض تجريبي 12 · ملف P-2026-000112/,'the tapped patient, pre-filled');
   assert(await p.evaluate(()=>!!document.activeElement.closest('[data-rvu-pop]')),'focus moved into the pop-up');
   assert(await p.locator('[data-rvu-pop-x]').isVisible(),'✕ (rule 10)');
+  // owner 2026-12-15 «محتاجة باكجراوند تفصلها عن اللي وراها»: a dark scrim above the visit sheet, the blue head fully on the card, «شرح النموذج» inside the head
+  await p.waitForSelector('[data-rvu-pop] .rvu-pop-h [data-dashboard-help]');
+  const sep=await p.evaluate(()=>{const back=document.querySelector('[data-rvu-pop]'),pop=back.firstElementChild,h=pop.querySelector('.rvu-pop-h'),sheet=document.querySelector('.rx-sheet-back'),bg=getComputedStyle(back).backgroundColor.match(/[\d.]+/g).map(Number);
+   return {alpha:bg[3],z:+getComputedStyle(back).zIndex,sheetZ:+getComputedStyle(sheet).zIndex,headGap:Math.round(h.getBoundingClientRect().top-pop.getBoundingClientRect().top),chips:pop.querySelectorAll('[data-dashboard-help]').length,
+    chipInHead:!!h.querySelector('[data-dashboard-help]'),locked:document.documentElement.classList.contains('rvu-pop-open'),popBg:getComputedStyle(pop).backgroundColor,
+    topAt:document.elementFromPoint(innerWidth/2,Math.max(2,pop.getBoundingClientRect().top-6))===back};});
+  assert(sep.alpha>=0.6,'dark scrim behind the pop-up ('+sep.alpha+')');assert(sep.z>sep.sheetZ,'scrim above the visit sheet');assert(sep.topAt,'above the card you only see the scrim');
+  assert.equal(sep.headGap,0,'the blue head starts at the top of the card (nothing pushes it out)');assert.equal(sep.chips,1);assert(sep.chipInHead,'«شرح النموذج» inside the head next to ✕');
+  assert.equal(sep.popBg,'rgb(247, 248, 252)','opaque card');assert(sep.locked,'the page behind does not scroll');
+  if(out&&canSave)await p.screenshot({path:path.join(out,'usage-popup-backdrop-'+width+'.png')});
+  assert.equal(await p.evaluate(()=>typeof document.querySelector('[data-rvu-pop] .rvu-pop-h [data-dashboard-help]').onclick),'function','moved chip keeps its own «شرح النموذج» click');
   assert.doesNotMatch(await p.locator('[data-rvu-pop]').innerText(),/[٠-٩]/,'digits 0-9');
   if(canSave){
    const save=p.locator('[data-rvu-pop-save]'),cancel=p.locator('[data-rvu-pop-cancel]');
@@ -67,6 +80,7 @@ const list={day:'2026-12-13',can_save:true,can_see_cost:false,counts:{all:14,don
    if(out)await p.screenshot({path:path.join(out,'usage-popup-viewonly-390.png')});
    await p.locator('[data-rvu-pop-cancel]').click();assert.equal(await p.locator('[data-rvu-pop]').count(),0);}
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'no sideways page @'+width);
+  if(!await p.locator('[data-rvu-pop]').count())assert(!await p.evaluate(()=>document.documentElement.classList.contains('rvu-pop-open')),'scroll unlocked after the pop-up closes');
   assert.deepEqual(errs,[]);await p.close();}
  }finally{await b.close();}
  console.log('PASS «استهلاك أمس» pop-up (390 + 1280): tapping a patient opens its details in a pop-up on screen (not under the list), pre-filled, focus inside, ✕ / «إلغاء» / Esc / outside close, «إلغاء» drops unsaved lines, «حفظ» saves every service with lines through the same RPC and closes, the list keeps its scroll; view-only: «إغلاق» only.');
