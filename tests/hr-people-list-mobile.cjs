@@ -29,6 +29,9 @@ const ins={can_manage:true,can_view_all:true,today:'2026-11-25',people:[{id:'p1'
 
  // ---- people list
  await page.click('[data-hr-group=people]');await page.click('[data-hr-open=people]');await page.waitForSelector('.wp-grid [data-wp="person"]:visible');
+ // select-search.js adds the type-to-search box on the next animation frame (MutationObserver → requestAnimationFrame):
+ // wait for it, or a busy CI runner reads the filters before it exists (#1487 run 2, 1 in 18 locally at 6 at once).
+ await page.waitForSelector('[data-hpl-bar] .hpl-filters>label:has(select[name=hr_filter_department]) .sss-q');
  await page.evaluate(()=>{const h=document.querySelector('[data-hr-section=people] h2');h.focus();});
  const L=await page.evaluate(()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,r:b.right,b:b.bottom};};
   const sh=document.querySelector('[data-hr-section=people]'),h2=sh.querySelector(':scope>h2'),cs=getComputedStyle(h2);

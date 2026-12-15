@@ -53,7 +53,8 @@
 | #1268 | 9d5fcf31 | Flaky `test_digital_team_uploads`: an over-limit body can be refused with a reset; the server must still serve afterwards |
 | #1269 | 1be28920 | `package-session-count-sql` was red 22:00–24:00 UTC (agreement `ago(1)` vs UTC `current_date`); now `ago(2)` |
 | #1307 | 367db43c | Shallow CI clone: the edge commit (no parent) was blamed for `index.html`, so a merge that added a script/style file just before Stamp looked like «no longer loaded» (red #1305). The shallow-edge commit is never the baseline; `tests.yml` fetches 30 commits |
-| (this PR) | — | Flaky `comments-expert-ui`: red 00:00–00:02 (browser local time) — «آخر سحب» was 2 min ago = yesterday. The page clock is fixed at local noon |
+| #1311 | — | Flaky `comments-expert-ui`: red 00:00–00:02 (browser local time) — «آخر سحب» was 2 min ago = yesterday. The page clock is fixed at local noon |
+| (this PR) | — | **Fast tests in 4 parts:** `feature-syntax` ran 440 `// ci:fast` files in one job for 13–14 min and hit its 15-min limit (GitHub shows «cancelled»); now `fast-shard` 1–4 (FAST_SHARD, balanced by time like the full suite) + one `feature-syntax` check that is green only when all 4 are. One retry per failing fast file (logged RETRY-PASS). Flaky fixes: `hr-people-list-mobile` (wait for the type-to-search box), `ads-tabs-clarity-sql` (Cairo days, red 22:00–24:00 UTC), `reception-card-ops-ui` (wait for the confirm to close) |
 
 Also measured and fixed in #1242: `tests/digital-team-server.cjs` python timeout raised from 30 s to 150 s.
 
