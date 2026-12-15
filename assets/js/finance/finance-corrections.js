@@ -20,7 +20,10 @@
     ['source_fix', 'مصدر الحجز', 'أتعاب الدكتور بتتحسب تاني على المصدر الصح'],
     /* owner 2026-12-15 «أضيف خدمة اتاخدت واتنست تضاف على المريض» (mig 20261215540000): the approval posts nothing; the reception re-opens
        the visit from «ضيف الخدمة اللي اتنست» and executes the service the normal way */
-    ['late_add', 'خدمة اتاخدت ونُسيت', 'المريض عمل خدمة ومتسجلتش — بعد الاعتماد الاستقبال يضيفها وينفّذها']];
+    ['late_add', 'خدمة اتاخدت ونُسيت', 'المريض عمل خدمة ومتسجلتش — بعد الاعتماد الاستقبال يضيفها وينفّذها'],
+    /* owner 2026-12-15 «وأقدر أعدل عدد الجلسات» (mig 20261215550000): fewer → the existing «تخفيض السعر»; more → «خدمة اتاخدت ونُسيت» of the
+       difference. The request filed is one of those two (its name shows in the list) */
+    ['qty_change', 'تعديل عدد الجلسات', 'عدد أقل: الفرق يرجع للمريض — عدد أكتر: الاستقبال يضيف الجلسات الزيادة بعد الاعتماد']];
   var SUGGEST = { service: 'service_void', medicine: 'service_void', price: 'credit_note', source: 'source_fix' };
   var FIXNAME = {}; FIX.forEach(function (f) { FIXNAME[f[0]] = f[1]; });
   var METHOD = [['cash', 'كاش'], ['pos', 'فيزا'], ['instapay', 'إنستا باي'], ['wallet', 'محفظة'], ['bank', 'تحويل بنكي']];
@@ -177,6 +180,11 @@
           '<label class="cr-l">المصدر الصح<select class="cr-in" data-cr-source>' + opt(SOURCES.filter(function (s) { return s[0] !== c.source || s[0] === 'doctor_referral'; })) + '</select></label>' +
           '<label class="cr-l" data-cr-case-box hidden>الدكتور صاحب الحالة <em>(إجباري)</em><select class="cr-in" data-cr-case data-searchable aria-label="الدكتور صاحب الحالة"><option value="">اختار الدكتور</option>' +
           opt((c.case_doctors || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>';
+      } else if (k === 'qty_change') {
+        var ql = (c.qty_lines || []).filter(function (x) { return !x.pending; });
+        h += '<label class="cr-l">الخدمة<select class="cr-in" data-cr-subject aria-label="الخدمة اللي عددها غلط">' + (ql.length ? opt(ql.map(function (x) {
+            return [x.id, x.description + ' — ' + num(x.quantity) + ' جلسة' + (x.doctor ? ' — ' + x.doctor : '')]; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>' +
+          '<label class="cr-l">العدد الصح<input type="number" class="cr-in" data-cr-qty-to min="1" max="50" step="1" inputmode="numeric" placeholder="مثلاً 2 لو اتسجل 3 والمريض عمل 2"></label>';
       } else if (k === 'late_add') {
         var cat = c.late_add_catalog || {}, on = c.late_add_on_visit || [];
         h += (c.late_add_visit_open ? '<p class="cr-warn" data-cr-la-open>الزيارة لسه مفتوحة — الاستقبال يضيف الخدمة من كارت المريض عادي.</p>' : '') +
@@ -209,10 +217,11 @@
       var ref = fields.querySelector('[data-cr-ref]'); if (ref) p.reference = String(ref.value || '').trim();
       var so = fields.querySelector('[data-cr-source]'); if (so) p.source = so.value;
       var cd = fields.querySelector('[data-cr-case]'); if (so && so.value === 'doctor_referral' && cd && cd.value) p.case_provider_id = cd.value;
+      var qt = fields.querySelector('[data-cr-qty-to]'); if (qt) p.qty_to = String(qt.value || '').trim();
       var qy = fields.querySelector('[data-cr-qty]'); if (qy) p.qty = String(qy.value || '1').trim();
       var pv = fields.querySelector('[data-cr-provider]'); if (pv) p.provider_id = pv.value;
       var ag = fields.querySelector('[data-cr-again-box]:not([hidden]) [data-cr-again]'); if (ag && ag.checked) p.again = 'true';
-      var se = W.body.querySelector('[name=cr-settle]:checked'); if (se) p.settle = se.value;
+      var se = W.body.querySelector('[name=cr-settle]:checked'); if (se && !settle.hidden) p.settle = se.value;
       return p;
     }
     function ready() {
@@ -224,7 +233,7 @@
     }
     function refresh() {
       var p = payload(), my = ++seq; imp = null; send.disabled = true; settle.hidden = true;
-      if (!fix || (fix !== 'source_fix' && !p.subject_id)) { host.innerHTML = ''; return; }
+      if (!fix || (fix !== 'source_fix' && !p.subject_id) || (fix === 'qty_change' && !p.qty_to)) { host.innerHTML = ''; return; }
       rpc('impact', p).then(function (x) {
         if (my !== seq) return; imp = x;
         host.innerHTML = '<div class="cr-l">الأثر لو اتعتمد</div>' + impactHtml(x);
