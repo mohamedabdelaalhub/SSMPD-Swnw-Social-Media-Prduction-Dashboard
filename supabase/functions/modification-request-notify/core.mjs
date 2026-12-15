@@ -32,12 +32,22 @@ export function buildEmail(c,dashboardUrl=DASHBOARD_URL){
     '</table><p><b>نص الطلب:</b></p><div style="white-space:pre-wrap;border:1px solid #E3E8F2;border-radius:8px;padding:8px 10px">'+esc(body)+'</div><p>الطلب والصورة على <a href="'+esc(dashboardUrl)+'">الداشبورد</a> (المالك والإدارة).</p><p style="color:#55657A;font-size:12px">ممنوع بيانات مرضى في الطلبات.</p></div>';
   return {subject,text,html};
 }
+// Provider (main chat 2026-12-15: the existing Resend account). The shared helper picks Gmail first whenever all four GMAIL_* are
+// set (they are, for the HR invitations), so here Resend wins when RESEND_API_KEY + a sender are there; MODIFICATION_MAIL_PROVIDER
+// ("gmail" | "resend", not a secret) overrides. Only the chosen provider's settings are handed to the helper.
 export function mailEnv(get){
-  return {
-    from:get("MODIFICATION_MAIL_FROM")||get("CONTRACTING_EMAIL_FROM")||"",
-    resend:get("RESEND_API_KEY")||"",brevo:get("BREVO_API_KEY")||"",sendgrid:get("SENDGRID_API_KEY")||"",
-    gmail:{id:get("GMAIL_CLIENT_ID")||"",secret:get("GMAIL_CLIENT_SECRET")||"",refresh:get("GMAIL_REFRESH_TOKEN")||"",from:get("GMAIL_FROM")||""},
+  const g=(n)=>String(get(n)||"").trim();
+  const env={
+    from:g("MODIFICATION_MAIL_FROM")||g("CONTRACTING_EMAIL_FROM"),
+    resend:g("RESEND_API_KEY"),brevo:g("BREVO_API_KEY"),sendgrid:g("SENDGRID_API_KEY"),
+    gmail:{id:g("GMAIL_CLIENT_ID"),secret:g("GMAIL_CLIENT_SECRET"),refresh:g("GMAIL_REFRESH_TOKEN"),from:g("GMAIL_FROM")},
   };
+  const want=g("MODIFICATION_MAIL_PROVIDER").toLowerCase();
+  const noGmail={id:"",secret:"",refresh:"",from:""};
+  if(want==="gmail")return {from:"",resend:"",brevo:"",sendgrid:"",gmail:env.gmail};
+  if(want==="resend")return {from:env.from,resend:env.resend,brevo:"",sendgrid:"",gmail:noGmail};
+  if(env.resend&&env.from)env.gmail=noGmail;
+  return env;
 }
 // The whole flow with injected deps (tested in node): allowed? (caller JWT) → claim (service) → send → result (service).
 export async function notify(id,deps){

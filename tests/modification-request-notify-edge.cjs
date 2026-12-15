@@ -28,6 +28,14 @@ const env=C.mailEnv(n=>({MODIFICATION_MAIL_FROM:'Swnw <m@x.test>',CONTRACTING_EM
 assert.equal(env.from,'Swnw <m@x.test>');assert.equal(env.resend,'rk');assert.equal(S.pickProvider(env).name,'resend');
 assert.equal(C.mailEnv(n=>({CONTRACTING_EMAIL_FROM:'c@x.test'})[n]).from,'c@x.test');
 assert.equal(S.pickProvider(C.mailEnv(()=>undefined)).error,'EMAIL_FROM_NOT_CONFIGURED');
+// Resend wins over the Gmail settings the HR invitations use; MODIFICATION_MAIL_PROVIDER overrides; missing from → no Resend
+const G={GMAIL_CLIENT_ID:'gid',GMAIL_CLIENT_SECRET:'gs',GMAIL_REFRESH_TOKEN:'gr',GMAIL_FROM:'hr@x.test'};
+const both=Object.assign({},G,{RESEND_API_KEY:'rk',CONTRACTING_EMAIL_FROM:'Swnw <c@x.test>'});
+assert.equal(S.pickProvider(C.mailEnv(n=>both[n])).name,'resend','Resend preferred over Gmail');
+assert.equal(S.pickProvider(C.mailEnv(n=>Object.assign({MODIFICATION_MAIL_PROVIDER:'gmail'},both)[n])).name,'gmail','override → gmail');
+assert.equal(S.pickProvider(C.mailEnv(n=>Object.assign({RESEND_API_KEY:'rk'},G)[n])).name,'gmail','no sender for Resend → Gmail still works');
+assert.equal(S.pickProvider(C.mailEnv(n=>Object.assign({MODIFICATION_MAIL_PROVIDER:'resend',RESEND_API_KEY:'rk'},G)[n])).error,'EMAIL_FROM_NOT_CONFIGURED','forced Resend without a sender → clear error, no Gmail');
+assert.equal(S.pickProvider(C.mailEnv(n=>G[n])).name,'gmail','only Gmail → Gmail');
 // the flow
 const run=async o=>{const log=[];const deps={allowed:async id=>{log.push(['allowed',id]);return o.allowed!==false;},claim:async id=>{log.push(['claim',id]);return o.claim===undefined?claim:o.claim;},
  send:async(to,msg)=>{log.push(['send',to,msg.subject]);if(o.throw)throw new Error('boom');return o.sent||{ok:true,provider:'resend'};},
