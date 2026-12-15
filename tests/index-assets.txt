@@ -251,6 +251,7 @@ assets/js/contracts/render-contracting-entities.js
 assets/js/contracts/render-org-legal.js
 assets/js/dashboard-help.js
 assets/js/db.js
+assets/js/detail-into-view.js
 assets/js/drive.js
 assets/js/file-drop-paste.js
 assets/js/finance/account-breakdown.js
