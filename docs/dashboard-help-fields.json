@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2614,
-    "labels": 1928,
+    "definitions": 2618,
+    "labels": 1931,
     "files": 238,
-    "groups": 2028
+    "groups": 2031
   },
   "fields": [
     {
@@ -6038,6 +6038,46 @@
       "tab": "accounting",
       "article": "accounting-corrections",
       "text_sha256": "1d18f3acd78ace810eab791107c69278a269744c27846034e45bd4205bfc3b52"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الخدمة اللي عددها غلط",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-qty-change",
+      "text_sha256": "7f83e8a379e4bcef48c990db47ea59e6ca27964f8b739bff3504d711f9dfdedd"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الخدمة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "booking-flow",
+      "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "مثلاً 2 لو اتسجل 3 والمريض عمل 2",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-qty-change",
+      "text_sha256": "2a0089ce9c2795b129a8997b04a642a6fbd45661960145a81b8dda21f1c40cad"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "العدد الصح",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-qty-change",
+      "text_sha256": "4d02202403107432f4c3811ad89199047fde4f0d9277b3364ed4157701e29b8b"
     },
     {
       "file": "finance-corrections.js",

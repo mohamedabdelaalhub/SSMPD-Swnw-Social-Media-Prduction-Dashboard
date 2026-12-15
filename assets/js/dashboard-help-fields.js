@@ -6989,6 +6989,63 @@
       "reviewed": true
     },
     {
+      "title": "الخدمة اللي عددها غلط",
+      "labels": [
+        "الخدمة اللي عددها غلط"
+      ],
+      "text": "خدمات الزيارة اللي اتنفذت، وجنب كل واحدة عدد الجلسات المسجّل. الخدمة اللي عليها تعديل مستني الاعتماد مش بتظهر.",
+      "article": "correction-qty-change",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة",
+      "labels": [
+        "الخدمة",
+        "اسم الخدمة"
+      ],
+      "text": "اختار أو اكتب الخدمة التي يخصها هذا السجل، مع مطابقة كودها وقسمها. في الحجز استخدم الخدمة الجاهزة، وفي الربط اختار تعريفها الأصلي من التسعير.",
+      "article": "booking-flow",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً 2 لو اتسجل 3 والمريض عمل 2",
+      "labels": [
+        "مثلاً 2 لو اتسجل 3 والمريض عمل 2"
+      ],
+      "text": "اكتب عدد الجلسات اللي المريض عملها فعلاً — مثلاً لو اتسجل 3 وهو عمل 2 اكتب 2.",
+      "article": "correction-qty-change",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "العدد الصح",
+      "labels": [
+        "العدد الصح"
+      ],
+      "text": "عدد الجلسات اللي المريض عملها فعلاً (رقم صحيح من 1 لـ 50). لو أقل من المسجّل الفرق بيرجع للمريض، ولو أكتر الجلسات الزيادة بتتضاف بعد الاعتماد.",
+      "article": "correction-qty-change",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الخدمة اللي اتعملت",
       "labels": [
         "الخدمة اللي اتعملت"
@@ -21473,20 +21530,6 @@
       "reviewed": true
     },
     {
-      "title": "اسم الخدمة",
-      "labels": [
-        "اسم الخدمة"
-      ],
-      "text": "اختار أو اكتب الخدمة التي يخصها هذا السجل، مع مطابقة كودها وقسمها. في الحجز استخدم الخدمة الجاهزة، وفي الربط اختار تعريفها الأصلي من التسعير.",
-      "article": "booking-flow",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "قسم الخدمة في سونو",
       "labels": [
         "قسم الخدمة في سونو"
@@ -29381,9 +29424,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2614,
-    "labels": 1928,
+    "definitions": 2618,
+    "labels": 1931,
     "files": 238,
-    "groups": 2028
+    "groups": 2031
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
