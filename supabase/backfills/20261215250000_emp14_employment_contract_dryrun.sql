@@ -30,8 +30,10 @@ where b.kind = 'employment';
 
 insert into emp14_result(step, ok, detail)
 select 'R3 anything already filed for EMP-000014 (any kind)', count(*) = 0,
-       coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'subject', subject, 'reference', reference, 'status', status, 'amount', amount))::text, 'none')
-from clinic_finance.business_requests where subject ilike '%EMP-000014%' or payload->>'employee_name' like '%سمر%';
+       coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'subject', subject, 'reference', reference, 'status', status, 'amount', amount,
+         'from', payload->>'from', 'to', payload->>'to', 'month', payload->>'month', 'name', payload->>'employee_name', 'created', created_at::date) order by created_at)::text, 'none')
+from clinic_finance.business_requests where subject ilike '%EMP-000014%' or payload->>'employee_name' like '%سمر%'
+   or subject = (select finance_subject from clinic_people.people where code = 'EMP-000014');
 
 insert into emp14_result(step, ok, detail)
 select 'R4 HR pay rules for her', true,
@@ -68,6 +70,7 @@ begin
   insert into emp14_result(step, ok, detail) values ('D0 subject / end date used', true,
     format('subject %s (%s); to = %s (most common end date of the approved contracts)', subj, coalesce(subj_rule, 'no linked subjects to compare'), to_d));
 
+  begin
   -- throwaway actors
   insert into auth.users(id, aud, role, email, created_at, updated_at) values
     (acc_u, 'authenticated', 'authenticated', 'emp14-acc-' || left(acc_u::text, 8) || '@invalid.test', now(), now()),
@@ -75,7 +78,9 @@ begin
     (hr_u,  'authenticated', 'authenticated', 'emp14-hr-'  || left(hr_u::text, 8)  || '@invalid.test', now(), now());
   insert into public.admins(user_id, email, name, role, active) values (acc_u, 'emp14-acc-' || left(acc_u::text, 8) || '@invalid.test', 'تجربة محاسب (rollback)', 'accountant', true) returning id into acc;
   insert into public.admins(user_id, email, name, role, active) values (fm_u, 'emp14-fm-' || left(fm_u::text, 8) || '@invalid.test', 'تجربة مدير مالي (rollback)', 'financial_manager', true) returning id into fm;
-  insert into public.admins(user_id, email, name, role, active, has_hr_access) values (hr_u, 'emp14-hr-' || left(hr_u::text, 8) || '@invalid.test', 'تجربة موارد بشرية (rollback)', 'accountant', true, true) returning id into hr;
+  -- HR actor: a general_manager throwaway (clinic_people.manage() accepts general_manager), so no has_hr_access grant is needed
+  -- (guard_people_price_grants only lets a super admin set that flag).
+  insert into public.admins(user_id, email, name, role, active) values (hr_u, 'emp14-hr-' || left(hr_u::text, 8) || '@invalid.test', 'تجربة موارد بشرية (rollback)', 'general_manager', true) returning id into hr;
   insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values
     (acc, 'accounting', true, true, true, false), (fm, 'accounting', true, true, true, false)
     on conflict (admin_id, module_key) do update set can_view = true, can_create = true, can_update = true;
@@ -137,6 +142,10 @@ begin
       insert into emp14_result(step, ok, detail) values ('D' || opt.k || ' start ' || opt.d, okv, replace(sqlerrm, 'undo-option:', ''));
     end;
   end loop;
+  exception when others then
+    execute 'reset role';
+    insert into emp14_result(step, ok, detail) values ('D setup error', false, sqlerrm);
+  end;
 end $$;
 
 select n, step, case when ok then 'PASS' else 'CHECK' end result, detail from emp14_result order by n;
