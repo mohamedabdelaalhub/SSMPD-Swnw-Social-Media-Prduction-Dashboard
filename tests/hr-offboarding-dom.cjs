@@ -106,6 +106,12 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   // ---- stale revision error shows in the dialog; missing migration message; non-manager has no tab
   mode = 'reject'; ws = fresh({ can_manage: false, can_review: true, me: 'fm' }); const s4 = d.createElement('div'); d.body.append(s4); w.SSMPDHROffboarding.mount(s4, true); await tick(); s4.querySelectorAll('[data-offb=open]')[1].click(); await tick();
   s4.querySelector('[data-offb=approve]').click(); await tick(); await tick(); assert(s4.textContent.includes('الكشف تغير')); mode = 'ok'; s4.remove();
+  // owner 2026-12-15 «يظهر من فوق»: on a phone, opening a case brings its details to the top with «→ رجوع للقايمة» (detail-into-view.js)
+  w.matchMedia = () => ({ matches: true }); w.eval(fs.readFileSync('assets/js/detail-into-view.js', 'utf8'));
+  await open('c2'); { const bar = detail().previousElementSibling; assert(bar && bar.hasAttribute('data-dv-back'), 'phone: back bar above the case details'); assert.equal(d.activeElement, detail(), 'focus moved to the details');
+    assert.equal(bar.querySelector('[data-dv-back-btn]').textContent, '→ رجوع للقايمة'); bar.querySelector('[data-dv-back-btn]').click();
+    assert.equal(root().querySelector('[data-dv-back]'), null, 'back removes the bar'); assert.equal(d.activeElement.dataset.offb, 'open'); assert.equal(d.activeElement.dataset.id, 'c2', 'back returns to the opened case'); }
+  w.matchMedia = () => ({ matches: false }); await open('c3'); assert.equal(root().querySelector('[data-dv-back]'), null, 'computer: nothing added');
   mode = 'missing'; ws = fresh(); w.SSMPDHumanResources.render(host); await tick(); d.querySelector('[data-hr-open=offboarding]').click(); await tick(); assert(root().textContent.includes('غير مفعّل بعد')); mode = 'ok';
   hrData.can_manage = false; w.SSMPDAuth.currentAdmin = { id: 'a2', role: 'reception' }; w.SSMPDHumanResources.render(host); await tick(); assert(!d.querySelector('[data-hr-open=offboarding]'));
   dom.window.close();
