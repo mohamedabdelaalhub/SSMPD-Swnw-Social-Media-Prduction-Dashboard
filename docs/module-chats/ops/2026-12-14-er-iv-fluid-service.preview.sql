@@ -2,7 +2,7 @@
 -- asked for by reception; supplies are billed separately). Shows the TEMPLATE «تركيب أنبوبة حنجرية (غير شامل المستلزمات)» end to end
 -- (pricing row → center price list → live reception service → doctor / nurse fee contracts and scopes), the next free booking code,
 -- name collisions, and the fee terms used today on the nearest nursing service «محلول وريدي» (for the owner's fee decision).
-begin read only;
+begin;   -- reads only: the one write is the session temp table below, dropped by the final ROLLBACK (a read-only transaction refuses CREATE TEMP TABLE AS)
 set local statement_timeout = '60s';
 create temp table r on commit drop as select 0 n, ''::text k, ''::text v limit 0;
 do $$

@@ -1,6 +1,6 @@
 -- READ-ONLY check before 2026-12-13-dental-reads-nursing-store.apply.sql: is it applied? what does each section read today? which
 -- dental BOM items sit only in the stores dental does not read (the «نقص وهمي» the change fixes)? Nothing is written.
-begin read only;
+begin;   -- reads only: the one write is the session temp table below, dropped by the final ROLLBACK (a read-only transaction refuses CREATE TEMP TABLE AS)
 set local statement_timeout = '60s';
 create temp table r on commit drop as select 0 n, ''::text k, ''::text v limit 0;
 do $$
