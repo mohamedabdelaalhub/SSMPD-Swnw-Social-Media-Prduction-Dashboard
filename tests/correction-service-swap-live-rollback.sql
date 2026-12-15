@@ -17,6 +17,12 @@ declare r jsonb; begin
   r := public.clinic_finance_corrections(a, p, gen_random_uuid());
   perform set_config('role', 'postgres', true); return coalesce(r, '{}'::jsonb);
 exception when others then perform set_config('role', 'postgres', true); return jsonb_build_object('error', left(sqlerrm, 160)); end $f$;
+create function pg_temp.sw_rx(ws uuid, a text, p jsonb) returns jsonb language plpgsql as $f$
+declare r jsonb; begin
+  perform set_config('role', 'authenticated', true);
+  r := public.clinic_reception_service_swap(ws, a, p);
+  perform set_config('role', 'postgres', true); return coalesce(r, '[]'::jsonb);
+exception when others then perform set_config('role', 'postgres', true); return jsonb_build_object('error', left(sqlerrm, 160)); end $f$;
 do $pre$
 declare ws uuid; ra uuid; ac uuid; prov uuid; s1 uuid; s2 uuid; pt uuid; ap uuid; vi uuid; od uuid; inv uuid; rep uuid; err text;
 begin
@@ -49,7 +55,8 @@ begin
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 150); end;
   insert into la_res(chk, ok, detail) values ('00 fixture (throwaway patient / finished visit / invoice / report; reception + accountant)',
     err is null and rep is not null and ra is not null and ac is not null and s2 is not null,
-    coalesce(err, 'rx ' || left(coalesce(ra::text, '-'), 8) || ' ac ' || left(coalesce(ac::text, '-'), 8)));
+    coalesce(err, 'rx ' || left(coalesce(ra::text, '-'), 8) || ' ac ' || left(coalesce(ac::text, '-'), 8) || ' ac-collect ' ||
+      exists (select 1 from clinic_reception.members m where m.workspace_id = ws and m.admin_id = ac and 'collect' = any(m.capabilities))));
   if rep is null or ra is null or ac is null or s2 is null then return; end if;
   insert into la_ctx values ('ra', ra), ('ac', ac), ('inv', inv), ('rep', rep), ('s1', s1), ('s2', s2), ('od', od);
   insert into la_res(chk, ok, detail) values ('01 before: no swap correction yet', to_regprocedure('clinic_reception.corrections_before_swap(text,jsonb,uuid)') is null, 'absent');
@@ -100,15 +107,15 @@ begin
   if s.id = o.service_id then raise exception 'نفس الخدمة — مفيش تبديل'; end if;
   select * into v from clinic_reception.visits where id = o.visit_id;
   if v.status = 'open' then raise exception 'الزيارة لسه مفتوحة — الاستقبال يبدّل الخدمة من كارت المريض'; end if;
-  if p_action = 'impact' then
-    vo := clinic_reception.correction_impact(e.workspace_id, 'service_void', i.id, '{}'::jsonb);   -- the old line, as «إلغاء الخدمة» shows it
-    return jsonb_build_object('kind', 'service_swap', 'credit', 0, 'old_void', vo, 'lines',
+  -- the impact (preview AND what the report keeps — Finance 5): the swap + the old line as «إلغاء الخدمة» shows it + the new list price
+  vo := clinic_reception.correction_impact(e.workspace_id, 'service_void', i.id, '{}'::jsonb);
+  r := jsonb_build_object('kind', 'service_swap', 'credit', 0, 'old_void', vo, 'lines',
       jsonb_build_array(jsonb_build_object('key', 'swap', 'label', 'تبديل الخدمة', 'note', coalesce(o.snapshot->>'name', i.description) || ' ← ' || s.name))
       || coalesce(vo->'lines', '[]'::jsonb)
       || jsonb_build_array(
            jsonb_build_object('key', 'new', 'label', 'الخدمة الصح: ' || s.name || ' (سعر القائمة)', 'change', s.price),
-           jsonb_build_object('key', 'how', 'label', 'إزاي', 'note', 'بعد «اعتماد التشغيل» والمدير المالي: القديمة بتتلغي واللي اتدفع بيبقى رصيد للمريض، والاستقبال ينفّذ الصح من «تبديل خدمة بعد التنفيذ» — الرصيد بيتخصم لوحده، والسعر الفعلي وقت التنفيذ')));
-  end if;
+           jsonb_build_object('key', 'how', 'label', 'إزاي', 'note', 'بعد «اعتماد التشغيل» والمدير المالي: القديمة بتتلغي واللي اتدفع بيبقى رصيد للمريض، والاستقبال ينفّذ الصح من «تبديل خدمة بعد التنفيذ» — الرصيد بيتخصم لوحده. لو الصح أرخص الفرق بيفضل رصيد للمريض ويتسوّى من الاستقبال (رصيد / استرداد)؛ لو أغلى المريض يدفع الفرق وقت التنفيذ. السعر الفعلي وقت التنفيذ')));
+  if p_action = 'impact' then return r; end if;
   -- prepare
   if not (clinic_finance.allowed('create') or public.has_role('general_manager') or public.has_role('super_admin')) then
     raise exception 'مش مسموح لك تعمل تعديل — محتاج صلاحية إضافة في الحسابات' using errcode = '42501'; end if;
@@ -116,17 +123,14 @@ begin
   if e.status <> 'open' then raise exception 'البلاغ ده اتبعت أو اتقفل'; end if;
   why := btrim(coalesce(p->>'reason', ''));
   if length(why) < 5 then raise exception 'اكتب سبب التعديل (5 حروف على الأقل)'; end if;
-  r := public.clinic_reception_service_swap(e.workspace_id, 'request', jsonb_build_object('order_id', o.id, 'service_id', s.id,
-         'provider_id', nullif(p->>'provider_id', ''), 'reason', 'من بلاغ الغلطات: ' || why, 'token', coalesce(p_token::text, gen_random_uuid()::text)));
-  rid := nullif(r->>'id', '')::uuid;
+  rid := (public.clinic_reception_service_swap(e.workspace_id, 'request', jsonb_build_object('order_id', o.id, 'service_id', s.id,
+         'provider_id', nullif(p->>'provider_id', ''), 'reason', 'من بلاغ الغلطات: ' || why, 'token', coalesce(p_token::text, gen_random_uuid()::text)))->>'id')::uuid;
   if rid is null then raise exception 'التبديل ما اتبعتش — جرّب تاني'; end if;
   update clinic_reception.requests set payload = payload || jsonb_build_object('report_id', e.id) where id = rid;
-  age := (clinic_reception.today() - (select a.starts_at from clinic_reception.appointments a where a.id = e.appointment_id)::date);
+  age := (clinic_reception.today() - (select (a.starts_at at time zone 'Africa/Cairo')::date from clinic_reception.appointments a where a.id = e.appointment_id));
   update clinic_reception.error_reports
      set status = 'sent', correction_kind = 'service_swap', correction_id = rid, reason = left(why, 500),
-         impact = jsonb_build_object('kind', 'service_swap', 'credit', 0, 'lines', jsonb_build_array(
-                    jsonb_build_object('key', 'swap', 'label', 'تبديل الخدمة', 'note', coalesce(o.snapshot->>'name', i.description) || ' ← ' || s.name),
-                    jsonb_build_object('key', 'new', 'label', 'الخدمة الصح: ' || s.name || ' (سعر القائمة)', 'change', s.price))),
+         impact = r - 'old_void',
          needs_owner = coalesce(age, 0) > 30, handled_by = me, handled_at = now(),
          history = history || jsonb_build_array(jsonb_build_object('at', now(), 'by', me, 'step', 'prepared', 'kind', 'service_swap', 'id', rid, 'note', why))
    where id = e.id;
@@ -173,6 +177,12 @@ begin
     into dx from (select 1) z left join clinic_reception.requests q on q.id = rid left join clinic_reception.service_swaps sw on sw.request_id = rid
          left join clinic_reception.error_reports er on er.id = rep;
   insert into la_res(chk, ok, detail) values ('05 prepare files ONE #1441 swap (pending, accountant, report_id); report sent; old line untouched', coalesce(dx, '') = '', left(coalesce(nullif(dx, ''), 'ok ops=' || coalesce(r->>'ops_pending', '-')), 150));
+  insert into la_res(chk, ok, detail) values ('05b the report keeps the same impact lines as the preview (old void included)',
+    (select jsonb_path_exists(impact, '$.lines[*] ? (@.key == "invoice")') from clinic_reception.error_reports where id = rep), 'lines');
+  perform pg_temp.la_as(ra);
+  r := pg_temp.sw_rx((select workspace_id from clinic_reception.error_reports where id = rep), 'list', '{}');
+  insert into la_res(chk, ok, detail) values ('05c a plain reception user sees the accountant-filed swap in «طلباتي»', coalesce(r @> jsonb_build_array(jsonb_build_object('id', rid)), false), left(coalesce(r->>'error', 'list'), 150));
+  perform pg_temp.la_as(ac);
   r := pg_temp.la_corr('decide', jsonb_build_object('id', rep, 'approve', 'true', 'note', 'تجربة'));
   insert into la_res(chk, ok, detail) values ('06 the accountant who filed it cannot approve it', r ? 'error' and (select status from clinic_reception.requests where id = rid) = 'pending', left(coalesce(r->>'error', 'approved?!'), 150));
   r := pg_temp.la_corr('prepare', jsonb_build_object('id', rep, 'correction', 'service_swap', 'subject_id', inv, 'service_id', s2, 'reason', 'مرة تانية'));
@@ -181,6 +191,6 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $post$;
 
-insert into la_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 9, count(*) filter (where ok) || '/' || count(*) from la_res;
+insert into la_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 11, count(*) filter (where ok) || '/' || count(*) from la_res;
 select n, chk, ok, detail from la_res order by n;
 rollback;

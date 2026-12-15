@@ -56,15 +56,15 @@ begin
   if s.id = o.service_id then raise exception 'نفس الخدمة — مفيش تبديل'; end if;
   select * into v from clinic_reception.visits where id = o.visit_id;
   if v.status = 'open' then raise exception 'الزيارة لسه مفتوحة — الاستقبال يبدّل الخدمة من كارت المريض'; end if;
-  if p_action = 'impact' then
-    vo := clinic_reception.correction_impact(e.workspace_id, 'service_void', i.id, '{}'::jsonb);   -- the old line, as «إلغاء الخدمة» shows it
-    return jsonb_build_object('kind', 'service_swap', 'credit', 0, 'old_void', vo, 'lines',
+  -- the impact (preview AND what the report keeps — Finance 5): the swap + the old line as «إلغاء الخدمة» shows it + the new list price
+  vo := clinic_reception.correction_impact(e.workspace_id, 'service_void', i.id, '{}'::jsonb);
+  r := jsonb_build_object('kind', 'service_swap', 'credit', 0, 'old_void', vo, 'lines',
       jsonb_build_array(jsonb_build_object('key', 'swap', 'label', 'تبديل الخدمة', 'note', coalesce(o.snapshot->>'name', i.description) || ' ← ' || s.name))
       || coalesce(vo->'lines', '[]'::jsonb)
       || jsonb_build_array(
            jsonb_build_object('key', 'new', 'label', 'الخدمة الصح: ' || s.name || ' (سعر القائمة)', 'change', s.price),
-           jsonb_build_object('key', 'how', 'label', 'إزاي', 'note', 'بعد «اعتماد التشغيل» والمدير المالي: القديمة بتتلغي واللي اتدفع بيبقى رصيد للمريض، والاستقبال ينفّذ الصح من «تبديل خدمة بعد التنفيذ» — الرصيد بيتخصم لوحده، والسعر الفعلي وقت التنفيذ')));
-  end if;
+           jsonb_build_object('key', 'how', 'label', 'إزاي', 'note', 'بعد «اعتماد التشغيل» والمدير المالي: القديمة بتتلغي واللي اتدفع بيبقى رصيد للمريض، والاستقبال ينفّذ الصح من «تبديل خدمة بعد التنفيذ» — الرصيد بيتخصم لوحده. لو الصح أرخص الفرق بيفضل رصيد للمريض ويتسوّى من الاستقبال (رصيد / استرداد)؛ لو أغلى المريض يدفع الفرق وقت التنفيذ. السعر الفعلي وقت التنفيذ')));
+  if p_action = 'impact' then return r; end if;
   -- prepare
   if not (clinic_finance.allowed('create') or public.has_role('general_manager') or public.has_role('super_admin')) then
     raise exception 'مش مسموح لك تعمل تعديل — محتاج صلاحية إضافة في الحسابات' using errcode = '42501'; end if;
@@ -72,17 +72,14 @@ begin
   if e.status <> 'open' then raise exception 'البلاغ ده اتبعت أو اتقفل'; end if;
   why := btrim(coalesce(p->>'reason', ''));
   if length(why) < 5 then raise exception 'اكتب سبب التعديل (5 حروف على الأقل)'; end if;
-  r := public.clinic_reception_service_swap(e.workspace_id, 'request', jsonb_build_object('order_id', o.id, 'service_id', s.id,
-         'provider_id', nullif(p->>'provider_id', ''), 'reason', 'من بلاغ الغلطات: ' || why, 'token', coalesce(p_token::text, gen_random_uuid()::text)));
-  rid := nullif(r->>'id', '')::uuid;
+  rid := (public.clinic_reception_service_swap(e.workspace_id, 'request', jsonb_build_object('order_id', o.id, 'service_id', s.id,
+         'provider_id', nullif(p->>'provider_id', ''), 'reason', 'من بلاغ الغلطات: ' || why, 'token', coalesce(p_token::text, gen_random_uuid()::text)))->>'id')::uuid;
   if rid is null then raise exception 'التبديل ما اتبعتش — جرّب تاني'; end if;
   update clinic_reception.requests set payload = payload || jsonb_build_object('report_id', e.id) where id = rid;
-  age := (clinic_reception.today() - (select a.starts_at from clinic_reception.appointments a where a.id = e.appointment_id)::date);
+  age := (clinic_reception.today() - (select (a.starts_at at time zone 'Africa/Cairo')::date from clinic_reception.appointments a where a.id = e.appointment_id));
   update clinic_reception.error_reports
      set status = 'sent', correction_kind = 'service_swap', correction_id = rid, reason = left(why, 500),
-         impact = jsonb_build_object('kind', 'service_swap', 'credit', 0, 'lines', jsonb_build_array(
-                    jsonb_build_object('key', 'swap', 'label', 'تبديل الخدمة', 'note', coalesce(o.snapshot->>'name', i.description) || ' ← ' || s.name),
-                    jsonb_build_object('key', 'new', 'label', 'الخدمة الصح: ' || s.name || ' (سعر القائمة)', 'change', s.price))),
+         impact = r - 'old_void',
          needs_owner = coalesce(age, 0) > 30, handled_by = me, handled_at = now(),
          history = history || jsonb_build_array(jsonb_build_object('at', now(), 'by', me, 'step', 'prepared', 'kind', 'service_swap', 'id', rid, 'note', why))
    where id = e.id;

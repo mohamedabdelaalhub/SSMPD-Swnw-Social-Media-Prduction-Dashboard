@@ -95,7 +95,7 @@ const MIG=fs.readFileSync('supabase/migrations/20261215560000_correction_service
  await as(A.fin);
  // impact: swap line + the old line's service_void impact + new list price + how; credit 0 (no «رصيد / يترجع» choice)
  const im=await corr('impact',{id:V.rep,correction:'service_swap',subject_id:V.inv,service_id:s2});
- assert.equal(Number(im.credit),0);assert.deepEqual(im.lines.map(l=>l.key),['swap','invoice','credit','new','how']);assert.match(im.lines[0].note,/حشو عصب ← حشو عادي/);assert.equal(Number(im.lines[3].change),400);
+ assert.equal(Number(im.credit),0);assert.deepEqual(im.lines.map(l=>l.key),['swap','invoice','credit','new','how']);assert.match(im.lines[4].note,/أرخص.*أغلى/,'both directions explained');assert.match(im.lines[0].note,/حشو عصب ← حشو عادي/);assert.equal(Number(im.lines[3].change),400);
  await assert.rejects(()=>corr('impact',{id:V.rep,correction:'service_swap',subject_id:V.inv,service_id:s1}),/نفس الخدمة/);
  await assert.rejects(()=>corr('impact',{id:V.rep,correction:'service_swap',subject_id:V.inv}),/اختار الخدمة الصح/);
  {const O=await visit({status:'open'});await assert.rejects(()=>corr('impact',{id:O.rep,correction:'service_swap',subject_id:O.inv,service_id:s2}),/لسه مفتوحة/);}
@@ -112,8 +112,13 @@ const MIG=fs.readFileSync('supabase/migrations/20261215560000_correction_service
  const rq=await one('select * from clinic_reception.requests where id=$1',[pp.correction_id]);
  assert.equal(rq.kind,'service_swap');assert.equal(rq.status,'pending');assert.equal(rq.payload.report_id,V.rep);assert.equal(rq.payload.new_service_id,s2);assert.match(rq.reason,/^من بلاغ الغلطات: /);
  assert.equal((await one('select status from clinic_reception.service_swaps where request_id=$1',[pp.correction_id])).status,'pending');
- {const er=await one('select * from clinic_reception.error_reports where id=$1',[V.rep]);assert.equal(er.status,'sent');assert.equal(er.correction_kind,'service_swap');assert.equal(er.correction_id,pp.correction_id);}
+ {const er=await one('select * from clinic_reception.error_reports where id=$1',[V.rep]);assert.deepEqual(er.impact.lines.map(l=>l.key),im.lines.map(l=>l.key),'the report keeps the same lines as the preview');assert.equal(er.needs_owner,false);assert.equal(er.status,'sent');assert.equal(er.correction_kind,'service_swap');assert.equal(er.correction_id,pp.correction_id);}
  await assert.rejects(()=>corr('prepare',{id:V.rep,correction:'service_swap',subject_id:V.inv,service_id:s2,reason:'مرة تانية'}),/اتبعت أو اتقفل/);
+ // the reception sees the accountant-filed swap in «طلباتي» (workspace-wide, not created_by = me)
+ {await as(A.rec);const L=(await one('select public.clinic_reception_service_swap($1,$2,$3::jsonb) r',[WS,'list','{}'])).r;assert.ok(L.some(x=>x.id===pp.correction_id),'listed for a plain reception user');await as(A.fin);}
+ // > 30 days (Cairo date) → the owner
+ {const O=await visit({days:40});const po=await corr('prepare',{id:O.rep,correction:'service_swap',subject_id:O.inv,service_id:s2,reason:'الدكتور عمل حشو عادي'});assert.equal(po.needs_owner,true);
+  await q("update clinic_reception.requests set status='cancelled' where id=$1",[po.correction_id]);await q("update clinic_reception.service_swaps set status='cancelled' where request_id=$1",[po.correction_id]).catch(()=>{});}
  // the chain: ops first, then a financial reviewer ≠ the accountant who filed it → the old line voided in the swap
  await q("insert into public.admins values('00000000-0000-0000-0000-0000000000f2','مالي 2','financial_manager',true)");await as('00000000-0000-0000-0000-0000000000f2');
  await assert.rejects(()=>corr('decide',{id:V.rep,approve:'true',note:'تمام'}),/اعتماد التشغيل/);
