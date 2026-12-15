@@ -450,7 +450,7 @@
       var personOpts=state.people.map(function(p){return '<option value="'+p.id+'">'+esc(p.name||p.email)+'</option>';}).join("");
       var banner=state.error?'<div class="tsk-error">'+esc(state.error)+'</div>':"";
       var shownProjects=state.projects.filter(function(p){return state.showArchived||!state.archived[p.id];});
-      var html='<section class="tsk-page tv" dir="rtl"><div class="tv-head"><div><h1>'+(isAdmin?"المهام والمشاريع":"مهامي")+'</h1><p>'+(isAdmin?"تابع التنفيذ وراجع الشغل المسلّم.":"شوف المطلوب منك، كمّل شغلك، وسلّمه للمدير.")+'</p></div><div class="tsk-head-actions"><button class="btn btn-quiet tv-bell" data-action="notifications" aria-label="الإشعارات">🔔'+(unread?' <b class="tsk-badge">'+unread+'</b>':"")+'</button>'+(canCreate?'<button class="btn btn-primary" data-action="new-project">+ مشروع / خطة عمل</button>':"")+'</div></div>'+banner;
+      var html='<section class="tsk-page tv" dir="rtl"><div class="tv-head"><div><h1>'+(isAdmin?"المهام والمشاريع":"مهامي")+'</h1><p>'+(isAdmin?"تابع التنفيذ وراجع الشغل المسلّم.":"شوف المطلوب منك، كمّل شغلك، وسلّمه للمدير.")+'</p></div><div class="tsk-head-actions"><button class="btn btn-quiet tv-bell" data-action="notifications" aria-label="الإشعارات">🔔'+(unread?' <b class="tsk-badge">'+unread+'</b>':"")+'</button>'+(isAdmin&&window.SSMPDMeetings?'<button class="btn btn-quiet" data-action="meetings">📋 الاجتماعات</button>':"")+(canCreate?'<button class="btn btn-primary" data-action="new-project">+ مشروع / خطة عمل</button>':"")+'</div></div>'+banner;
       if(state.notice)html+='<div class="tw-success" role="status">'+esc(state.notice)+'</div>';
       html+=(isAdmin?(state.tab==="mine"?'<details class="tw-admin-needs"><summary>متابعة الإدارة <span>إجراءات ومهام الفريق</span></summary>'+needsStrip(base,unread)+'</details>':needsStrip(base,unread)):"")+tabsBar(base,shownProjects.length);
       if(state.tab==="mine"){html+=mineHtml();}
@@ -752,6 +752,7 @@
       if(action==="delete-project"){var dp=state.projects.find(function(x){return x.id===b.dataset.project;});if(dp){state.deleteTarget={kind:"project",id:dp.id,title:dp.title,children:state.tasks.filter(function(x){return x.project_id===dp.id;}).length};state.modal="confirm-delete";draw();}return;}
       if(action==="toggle-archived"){state.showArchived=!state.showArchived;if(!state.showArchived&&state.archived[state.fProject])state.fProject="";draw();return;}
       if(action==="archive-project"){var ap=state.projects.find(function(p){return p.id===b.dataset.project;});if(ap){state.note={action:b.dataset.state==="on"?"archive":"unarchive",id:ap.id,subject:ap.title};state.modal="note";draw();}return;}
+      if(action==="meetings"){if(window.SSMPDMeetings)window.SSMPDMeetings.open();return;}
       if(action==="new-project"){state.modal="project";draw();return;}
       if(action==="edit-project"){var project=state.projects.find(function(p){return p.id===b.dataset.project;});if(project){state.editProject=project;state.modal="edit-project";draw();}return;}
       if(action==="new-task"){state.modal="task";state.modalProject=b.dataset.project;state.modalParent="";draw();return;}
