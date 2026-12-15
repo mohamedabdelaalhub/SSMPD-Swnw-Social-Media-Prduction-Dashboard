@@ -1,9 +1,6 @@
 -- EMP-000014 (سمر ابو بكر بحر, reception) — the missing employment contract. READ-ONLY + DRY-RUN: everything ends in ROLLBACK.
--- Owner data (via Main 2026-12-15): base 7,500 EGP / month, no allowances, start 2026-12-09 (owner typed «٩ ديسمبر»;
---   HR's start_date 2026-09-12 is a day/month swap — corrected separately by 20261215260000_emp14_start_date_fix.sql).
--- December is a part month (9..31): hr_payroll_calculate refuses it («يلزم عقد موظف معتمد يغطي الشهر بالكامل»), so December
---   is a MANUAL payroll request: gross = contract base (7,500) + salary_deduction for the 8 days before the start (1..8 Dec)
---   at the system's own day rate base/30 (clinic_people unpaid-leave rule) = 8 × 250 = 2,000 → net 5,500. Step D2 dry-runs it.
+-- Owner data (via Main 2026-12-15): she is REHIRED as a reception employee from 2026-12-09 at 7,500 EGP / month, no allowances.
+--   HR's start_date (2026-09-12, first hire) stays as it is (owner). Only the new contract is dry-run here.
 -- The normal path is the same one the other 13 employees went through (no direct insert, no new function):
 --   1) an accountant files public.clinic_finance_business_command('request', {kind:'employment', subject, reference, note,
 --      employee_name, base, from, to}) -> a pending request;
@@ -88,7 +85,7 @@ begin
       res := '';
       ref := 'EMP-C-000014-' || to_char(opt.d, 'YYYYMMDD') || '-DRY';
       payl := jsonb_build_object('kind', 'employment', 'subject', subj, 'reference', ref,
-        'note', 'عقد موظفة الاستقبال سمر ابو بكر بحر — بيانات من المالك', 'employee_name', per.full_name,
+        'note', 'عقد موظفة استقبال — إعادة تعيين من 9 ديسمبر 2026 بمرتب 7500 (بأمر المالك)', 'employee_name', per.full_name,
         'base', 7500, 'from', opt.d, 'to', to_d);
       -- 1) accountant files the request
       perform set_config('request.jwt.claim.sub', acc_u::text, true); execute 'set local role authenticated';
@@ -133,26 +130,10 @@ begin
       -- she now appears in the advance picker source (approved contract + employee_balances)
       res := res || format('in employment_contracts list=%s',
         (exists (select 1 from clinic_finance.business_requests where kind = 'employment' and status = 'approved' and subject = subj))::text);
-      -- December (part month): manual payroll with the 8 missing days as salary_deduction, approved by the FM
-      begin
-        perform set_config('request.jwt.claim.sub', acc_u::text, true); execute 'set local role authenticated';
-        req := public.clinic_finance_business_command('request', jsonb_build_object('kind', 'payroll', 'subject', subj,
-          'reference', 'PAY-000014-202612-DRY', 'note', 'مرتب ديسمبر من 9 ديسمبر (8 أيام قبل البداية)',
-          'contract_id', (select id from clinic_finance.business_requests where kind = 'employment' and status = 'approved' and subject = subj),
-          'month', '2026-12-01', 'allowance', 0, 'tax', 0, 'insurance', 0, 'recovery', 0, 'salary_deduction', 2000), gen_random_uuid());
-        execute 'reset role';
-        perform set_config('request.jwt.claim.sub', fm_u::text, true); execute 'set local role authenticated';
-        perform public.clinic_finance_business_command('review', jsonb_build_object('id', req, 'approve', true, 'note', 'اعتماد مرتب ديسمبر الجزئي'), gen_random_uuid());
-        execute 'reset role';
-        res := res || format('; D2 Dec payroll: gross=%s status=%s net due=%s',
-          (select amount from clinic_finance.business_requests where id = req), (select status from clinic_finance.business_requests where id = req),
-          clinic_finance.employee_due(subj));
-      exception when others then execute 'reset role'; res := res || '; D2 Dec payroll error: ' || sqlerrm;
-      end;
       raise exception 'undo-option:%', res;
     exception when others then
       execute 'reset role';
-      okv := sqlerrm like 'undo-option:%' and sqlerrm like '%approved=true%' and sqlerrm like '%HR link=true%' and sqlerrm like '%self-approve refused%' and sqlerrm like '%net due=5500%';
+      okv := sqlerrm like 'undo-option:%' and sqlerrm like '%approved=true%' and sqlerrm like '%HR link=true%' and sqlerrm like '%self-approve refused%';
       insert into emp14_result(step, ok, detail) values ('D' || opt.k || ' start ' || opt.d, okv, replace(sqlerrm, 'undo-option:', ''));
     end;
   end loop;
