@@ -102,6 +102,7 @@ assets/css/performance-expert.css
 assets/css/personal-home.css
 assets/css/pharmacy-buy.css
 assets/css/platform-custody.css
+assets/css/practice-mode.css
 assets/css/price-name-review.css
 assets/css/psychology-workspace.css
 assets/css/publication-preview.css
@@ -414,6 +415,7 @@ assets/js/patients/render-clinic-info.js
 assets/js/patients/render-patient-verification.js
 assets/js/patients/render-patients.js
 assets/js/personal-home.js
+assets/js/practice-mode.js
 assets/js/publication-text.js
 assets/js/quick-actions-fab.js
 assets/js/reception/arrival-collect.js
