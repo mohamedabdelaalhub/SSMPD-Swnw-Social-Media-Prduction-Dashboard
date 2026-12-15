@@ -48,7 +48,7 @@ begin
       values (ws, 'ZZ-DRY-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', ca) returning id into pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
       values (ws, pt, prov, s1, now() - interval '1 hour', now() - interval '40 minutes', 'arrived', ca) returning id into ap;
-    insert into clinic_reception.appointment_extras(appointment_id, home) values (ap, true);
+    insert into clinic_reception.appointment_extras(appointment_id, workspace_id, home, created_by) values (ap, ws, true, ca);
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at)
       values (ws, ap, pt, 'open', ca, now() - interval '50 minutes') returning id into vi;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
