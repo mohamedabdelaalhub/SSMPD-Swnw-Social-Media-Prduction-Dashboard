@@ -208,7 +208,8 @@ begin
            case when q.status is distinct from 'pending' then 'fail: status=' || coalesce(q.status, '-') end,
            case when q.amount is distinct from 200 then 'fail: amount=' || coalesce(q.amount::text, '-') end,
            case when q.payload->'qty_change'->>'to' is distinct from '2' then 'fail: marker=' || coalesce(q.payload->>'qty_change', '-') end,
-           case when coalesce(q.reason, '') not like 'عدد الجلسات 3 ← 2:%' then 'fail: reason=' || left(coalesce(q.reason, '-'), 40) end,
+           -- the existing credit_note path stores «بلاغ من الاستقبال: <reason>» — our prefix sits inside it
+           case when coalesce(q.reason, '') not like '%عدد الجلسات 3 ← 2:%' then 'fail: reason expected «…عدد الجلسات 3 ← 2: …» got «' || left(coalesce(q.reason, '-'), 60) || '»' end,
            case when er.status is distinct from 'sent' or er.correction_kind is distinct from 'credit_note' then 'fail: report=' || coalesce(er.status, '-') || '/' || coalesce(er.correction_kind, '-') end)
     into dx from (select 1) z left join clinic_reception.requests q on q.id = rid left join clinic_reception.error_reports er on er.id = rep;
   insert into la_res(chk, ok, detail) values ('06 fewer files ONE credit_note (200, pending, marker, reason); report sent', coalesce(dx, '') = '', left(coalesce(nullif(dx, ''), 'ok'), 150));
