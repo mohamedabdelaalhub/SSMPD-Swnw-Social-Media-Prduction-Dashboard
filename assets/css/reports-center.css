@@ -93,3 +93,12 @@ button.rc-card{font:inherit;color:inherit;text-align:start;cursor:pointer;displa
 .rc-card-t{min-width:120px}
 .rc-f[hidden]{display:none}
 .rc-svc{border-top:1px solid #EEF1F6;padding:8px 0}.rc-svc summary{cursor:pointer;font-weight:600;padding:4px 0}.rc-svc table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.rc-svc td{padding:6px 8px;border-bottom:1px solid #F3F5F9}
+
+/* «تقرير حالات السوشيال ميديا» (business-intelligence-social-cases.js) */
+.sc-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-bottom:12px}
+.sc-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--rc-line);font-size:13.5px}
+.sc-line b{font-variant-numeric:tabular-nums}
+.sc-strong{font-weight:700}
+.sc-q{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--rc-blue-t);color:var(--rc-blue);font-size:11px;font-weight:700;cursor:help;margin-inline-start:4px}
+.sc-search{width:100%;max-width:360px;margin-bottom:12px;padding:9px 12px;border:1px solid var(--rc-line);border-radius:12px;font:inherit;font-size:13px}
+@media (max-width:760px){.sc-two{grid-template-columns:1fr}}
