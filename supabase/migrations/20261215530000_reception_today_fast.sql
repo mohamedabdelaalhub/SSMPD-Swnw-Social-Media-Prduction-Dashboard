@@ -18,6 +18,8 @@
 --     nothing deleted), and training_reset now purges the branch's previously archived spaces after archiving (best effort — a
 --     purge problem never blocks the reset). The ONE-TIME cleanup of the spaces already archived is NOT in this file: it is the
 --     separate, destructive step supabase/backfills/20261215530000_training_purge_archived.sql (owner's words required).
+--     training_reset also copies only the agreements the live workspace really has (~100 instead of ~2k per space; a doctor without a
+--     doctor_key gets its 0 % agreement at execution — sync_doctor_contract, 20261126160000).
 -- Rollback: supabase/rollbacks/20261215530000_reception_today_fast.rollback.sql — Live dry-run: tests/reception-today-fast-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
@@ -129,6 +131,19 @@ begin
     E'      begin perform clinic_reception.training_purge(old_ws); exception when others then raise warning ''training purge skipped: %'', sqlerrm; end;\n' ||
     E'    end loop;\n' ||
     E'  end;\n');
+end $$;
+
+-- (a2) training_reset copies only the agreements the LIVE workspace really has (by doctor name + code, ~100) instead of one per
+--      doctor × department service (~2k): a doctor without doctor_key gets its 0 % agreement at execution anyway
+--      (clinic_reception.sync_doctor_contract, 20261126160000), and those 2k rows were what made the training snapshot slow.
+do $$
+declare d text; a text := E'\n     where tp.workspace_id = w;\n';
+begin
+  d := pg_get_functiondef('clinic_reception.training_reset(uuid,uuid)'::regprocedure);
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'training_reset agreements anchor not found exactly once — review'; end if;
+  execute replace(d, a, E'\n     where tp.workspace_id = w\n' ||
+    E'       and exists (select 1 from clinic_reception.doctor_agreements la join clinic_reception.providers lp on lp.id = la.provider_id\n' ||
+    E'                    where la.workspace_id = live and la.status = ''active'' and lp.name = tp.name and la.service_code = ts.code);  -- today_fast: live agreements only\n');
 end $$;
 
 notify pgrst, 'reload schema';

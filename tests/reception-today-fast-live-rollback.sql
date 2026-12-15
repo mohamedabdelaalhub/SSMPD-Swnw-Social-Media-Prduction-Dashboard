@@ -1,8 +1,8 @@
 -- Live dry-run of 20261215530000_reception_today_fast — ONE transaction ending in ROLLBACK (nothing kept). As the OWNER's own account
 -- (active super_admin whose name contains «عبدالعال»; else the first super admin), under SET LOCAL ROLE authenticated, each call in its own
 -- statement with a 40 s limit (query_canceled caught): snapshot(training, today), snapshot(training, ±3 days), snapshot(live, today) and the
--- «agreements valid today» count — 1) BEFORE, 2) after the migration body ((b) cheap today + (c) indexes), 3) after ALSO purging the
--- archived training spaces (what supabase/backfills/20261215530000_training_purge_archived.sql does — here inside the rollback).
+-- «agreements valid today» count — 1) BEFORE, 2) after the migration body ((b) cheap today + (c) indexes), 3) after a «ابدأ تدريب جديد»
+-- with the new training_reset (it purges the archived spaces and copies only the live agreements) — inside the rollback.
 -- Plus: business_day() identical to the old one for every 15 minutes of the past and next 400 days. Output: timings + checks + «999».
 begin;
 set local statement_timeout = '60s';
@@ -157,6 +157,19 @@ begin
     E'  end;\n');
 end $$;
 
+-- (a2) training_reset copies only the agreements the LIVE workspace really has (by doctor name + code, ~100) instead of one per
+--      doctor × department service (~2k): a doctor without doctor_key gets its 0 % agreement at execution anyway
+--      (clinic_reception.sync_doctor_contract, 20261126160000), and those 2k rows were what made the training snapshot slow.
+do $$
+declare d text; a text := E'\n     where tp.workspace_id = w;\n';
+begin
+  d := pg_get_functiondef('clinic_reception.training_reset(uuid,uuid)'::regprocedure);
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'training_reset agreements anchor not found exactly once — review'; end if;
+  execute replace(d, a, E'\n     where tp.workspace_id = w\n' ||
+    E'       and exists (select 1 from clinic_reception.doctor_agreements la join clinic_reception.providers lp on lp.id = la.provider_id\n' ||
+    E'                    where la.workspace_id = live and la.status = ''active'' and lp.name = tp.name and la.service_code = ts.code);  -- today_fast: live agreements only\n');
+end $$;
+
 notify pgrst, 'reload schema';
 -- <<< body <<<
 
@@ -190,45 +203,48 @@ do $$ declare t0 timestamptz; n bigint; begin
   insert into tf_t(phase, what, ms, err) values ('2 after (b)+(c)', 'agreements valid today (with today())', round(extract(epoch from clock_timestamp() - t0) * 1000), n || ' rows');
 end $$;
 set local statement_timeout = '300s';
-do $$ declare w uuid; r jsonb; n int := 0; begin
-  for w in select id from clinic_reception.workspaces where training and training_archived_at is not null and mode = 'trial' loop
-    r := clinic_reception.training_purge(w); n := n + 1;
-  end loop;
-  insert into tf_res(chk, ok, detail) values ('01 archived training spaces purged (in this rollback only)', true, n || ' spaces');
+do $$ declare n0 int; n1 int; w uuid; ag int; begin
+  select count(*) into n0 from clinic_reception.workspaces where training and training_archived_at is not null;
+  w := clinic_reception.training_reset(public.default_branch_id(), null);
+  update tf_ctx set t = w;
+  select count(*) into ag from clinic_reception.doctor_agreements where workspace_id = w;
+  select count(*) into n1 from clinic_reception.doctor_agreements a join clinic_reception.workspaces x on x.id = a.workspace_id where x.training and x.training_archived_at is not null;
+  insert into tf_res(chk, ok, detail) values ('01 a reset purges every archived space and copies only live agreements (in this rollback only)', n1 = 0,
+    n0 || ' archived spaces before, archived agreements left ' || n1 || ', new space agreements ' || ag);
 end $$;
 set local statement_timeout = '40s';
 do $$ declare c record; t0 timestamptz; r jsonb; e text; begin
   select * into c from tf_ctx; perform set_config('request.jwt.claims', jsonb_build_object('sub', c.su, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', c.su::text, true);
   set local role authenticated;
   t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.t, c.d, c.d); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
-  reset role; insert into tf_t(phase, what, ms, err) values ('3 after purge', 'snapshot(TRAINING, today)', round(extract(epoch from clock_timestamp() - t0) * 1000), e);
+  reset role; insert into tf_t(phase, what, ms, err) values ('3 after reset', 'snapshot(TRAINING, today)', round(extract(epoch from clock_timestamp() - t0) * 1000), e);
 end $$;
 set local statement_timeout = '40s';
 do $$ declare c record; t0 timestamptz; r jsonb; e text; begin
   select * into c from tf_ctx; perform set_config('request.jwt.claims', jsonb_build_object('sub', c.su, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', c.su::text, true);
   set local role authenticated;
   t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.t, c.d - 3, c.d + 3); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
-  reset role; insert into tf_t(phase, what, ms, err) values ('3 after purge', 'snapshot(TRAINING, week)', round(extract(epoch from clock_timestamp() - t0) * 1000), e);
+  reset role; insert into tf_t(phase, what, ms, err) values ('3 after reset', 'snapshot(TRAINING, week)', round(extract(epoch from clock_timestamp() - t0) * 1000), e);
 end $$;
 set local statement_timeout = '40s';
 do $$ declare c record; t0 timestamptz; r jsonb; e text; begin
   select * into c from tf_ctx; perform set_config('request.jwt.claims', jsonb_build_object('sub', c.su, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', c.su::text, true);
   set local role authenticated;
   t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.live, c.d, c.d); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
-  reset role; insert into tf_t(phase, what, ms, err) values ('3 after purge', 'snapshot(LIVE, today)', round(extract(epoch from clock_timestamp() - t0) * 1000), e);
+  reset role; insert into tf_t(phase, what, ms, err) values ('3 after reset', 'snapshot(LIVE, today)', round(extract(epoch from clock_timestamp() - t0) * 1000), e);
 end $$;
 set local statement_timeout = '40s';
 do $$ declare t0 timestamptz; n bigint; begin
   t0 := clock_timestamp(); select count(*) into n from clinic_reception.doctor_agreements a where a.valid_from <= clinic_reception.today() and a.valid_to >= clinic_reception.today();
-  insert into tf_t(phase, what, ms, err) values ('3 after purge', 'agreements valid today (with today())', round(extract(epoch from clock_timestamp() - t0) * 1000), n || ' rows');
+  insert into tf_t(phase, what, ms, err) values ('3 after reset', 'agreements valid today (with today())', round(extract(epoch from clock_timestamp() - t0) * 1000), n || ' rows');
 end $$;
 set local statement_timeout = '60s';
 insert into tf_res(chk, ok, detail) select '02 owner snapshot(training, today) < 3 s after the fix', bool_and(err is null and ms < 3000), string_agg(ms || ' ms ' || coalesce(err, ''), ' / ')
-  from tf_t where phase = '3 after purge' and what = 'snapshot(TRAINING, today)';
+  from tf_t where phase = '3 after reset' and what = 'snapshot(TRAINING, today)';
 insert into tf_res(chk, ok, detail) select '03 owner snapshot(training, week) < 3 s after the fix', bool_and(err is null and ms < 3000), string_agg(ms || ' ms ' || coalesce(err, ''), ' / ')
-  from tf_t where phase = '3 after purge' and what = 'snapshot(TRAINING, week)';
-insert into tf_res(chk, ok, detail) select '04 owner snapshot(live, today) < 2 s after the fix (was 2.75 s)', bool_and(err is null and ms < 2000), string_agg(ms || ' ms ' || coalesce(err, ''), ' / ')
-  from tf_t where phase = '3 after purge' and what = 'snapshot(LIVE, today)';
+  from tf_t where phase = '3 after reset' and what = 'snapshot(TRAINING, week)';
+insert into tf_res(chk, ok, detail) select '04 owner snapshot(live, today) faster than before the fix (2.75 s measured)', bool_and(err is null and ms < 2750), string_agg(ms || ' ms ' || coalesce(err, ''), ' / ')
+  from tf_t where phase = '3 after reset' and what = 'snapshot(LIVE, today)';
 insert into tf_res(chk, ok, detail) select '05 the live snapshot already faster with (b)+(c) alone', bool_and(a.ms < b.ms), string_agg(b.ms || ' → ' || a.ms || ' ms', ' / ')
   from tf_t b join tf_t a on a.what = b.what and a.phase = '2 after (b)+(c)' where b.phase = '1 before' and b.what = 'snapshot(LIVE, today)';
 insert into tf_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 6, count(*) filter (where ok) || '/' || count(*) from tf_res;

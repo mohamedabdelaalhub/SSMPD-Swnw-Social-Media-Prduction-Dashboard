@@ -80,9 +80,14 @@ const id=n=>'50000000-0000-4000-8000-'+String(n).padStart(12,'0'),BR='60000000-0
  await assert.rejects(()=>q('select clinic_reception.training_purge($1)',[T1]),/برّه الاستقبال/);assert.deepEqual(await cnt(T1),await cnt(T2),'nothing deleted');
  await db.exec('drop table public.outside');
  // reset purges every archived space of the branch
+ // only agreements the live workspace really has are copied: drop the live ones of «د. 1»
+ await q("delete from clinic_reception.doctor_agreements where workspace_id=$1 and provider_id=(select id from clinic_reception.providers where workspace_id=$1 and name='د. 1')",[LIVE]);
+ const liveAg=(await one("select count(*)::int n from clinic_reception.doctor_agreements a join clinic_reception.providers p on p.id=a.provider_id where a.workspace_id=$1 and a.status='active'",[LIVE])).n;
  const T3=(await one('select clinic_reception.training_reset($1,$2) w',[BR,id(1)])).w;
+ assert.equal((await cnt(T3)).a,liveAg,'training copies only the live agreements ('+liveAg+'), not one per doctor × service');
+ assert.equal((await one("select count(*)::int n from clinic_reception.doctor_agreements a join clinic_reception.providers p on p.id=a.provider_id where a.workspace_id=$1 and p.name='د. 1'",[T3])).n,0,'no live agreement → none copied');
  assert.deepEqual(await cnt(T1),{s:0,a:0,v:0,p:0},'oldest archived purged');assert.deepEqual(await cnt(T2),{s:0,a:0,v:0,p:0},'just archived purged');
- assert((await cnt(T3)).a>0&&(await cnt(T3)).p===10,'active space has its catalog');assert.deepEqual(await cnt(LIVE),liveBefore,'live untouched');
+ assert((await cnt(T3)).s>0&&(await cnt(T3)).p===10,'active space has its catalog');assert.equal((await cnt(LIVE)).s,liveBefore.s,'live services untouched');assert.equal((await cnt(LIVE)).p,liveBefore.p,'live patients untouched');
  assert.equal((await one("select count(*)::int n from clinic_reception.audit where action='training_purged'")).n,2);
  assert.equal((await one("select count(*)::int n from clinic_reception.workspaces where id in ($1,$2)",[T1,T2])).n,2,'workspace rows kept');
  // rollback
