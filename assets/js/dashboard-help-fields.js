@@ -6989,6 +6989,76 @@
       "reviewed": true
     },
     {
+      "title": "الخدمة اللي اتعملت",
+      "labels": [
+        "الخدمة اللي اتعملت"
+      ],
+      "text": "سجل الإجراء الذي نُفذ بالفعل في الجلسة وفق ملاحظة الطبيب. كتابة الإجراء في التقرير لا تعوض تسجيل تنفيذه في المسار المالي عند الحاجة.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "العدد",
+      "labels": [
+        "العدد"
+      ],
+      "text": "اكتب الكمية بوحدة الصرف المكتوبة للصنف، لا عدد العبوات إذا كان المخزن بالقطعة. راجع معامل التحويل قبل التأكيد.",
+      "article": "supply-map",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الطبيب اللي عملها",
+      "labels": [
+        "الطبيب اللي عملها"
+      ],
+      "text": "الطبيب اللي عمل الخدمة فعلاً (تقدر تكتب اسمه للبحث). أتعابه بتتحسب من عقده وقت ما الاستقبال ينفّذ الخدمة.",
+      "article": "correction-late-add",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الطبيب اللي عملها (إجباري)",
+      "labels": [
+        "الطبيب اللي عملها (إجباري)"
+      ],
+      "text": "الطبيب اللي عمل الخدمة فعلاً. الاستقبال بيختاره وقت التنفيذ، وأتعابه بتتحسب من عقده ساعتها.",
+      "article": "correction-late-add",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة دي متسجّلة على الزيارة — اتعملت مرة تانية فعلاً",
+      "labels": [
+        "الخدمة دي متسجّلة على الزيارة — اتعملت مرة تانية فعلاً"
+      ],
+      "text": "بتظهر لما الخدمة اللي اخترتها متسجّلة على الزيارة أصلاً. علّمها بس لو المريض عمل الخدمة مرة تانية فعلاً، علشان ماتتحسبش مرتين بالغلط.",
+      "article": "correction-late-add",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "ملاحظتك (إجباري)",
       "labels": [
         "ملاحظتك (إجباري)"
@@ -17816,6 +17886,20 @@
       ],
       "text": "اللي محتاج يتعمل في المتابعة (مثلاً: إعادة تحليل قبل الكشف). بتظهر للريسبشن في قايمة المتابعات وفي الحجز.",
       "article": "follow-ups",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر في الخدمات المنسية",
+      "labels": [
+        "دوّر في الخدمات المنسية",
+        "دوّر باسم المريض أو رقم الملف أو الخدمة"
+      ],
+      "text": "اكتب اسم المريض أو رقم الملف أو اسم الخدمة.",
+      "article": "correction-late-add",
       "tabs": [
         "reception_services"
       ],
@@ -29297,9 +29381,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2607,
-    "labels": 1923,
-    "files": 237,
-    "groups": 2022
+    "definitions": 2614,
+    "labels": 1928,
+    "files": 238,
+    "groups": 2028
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

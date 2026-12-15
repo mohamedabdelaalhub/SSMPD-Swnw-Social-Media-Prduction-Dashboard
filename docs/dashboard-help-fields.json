@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2607,
-    "labels": 1923,
-    "files": 237,
-    "groups": 2022
+    "definitions": 2614,
+    "labels": 1928,
+    "files": 238,
+    "groups": 2028
   },
   "fields": [
     {
@@ -6038,6 +6038,56 @@
       "tab": "accounting",
       "article": "accounting-corrections",
       "text_sha256": "1d18f3acd78ace810eab791107c69278a269744c27846034e45bd4205bfc3b52"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الخدمة اللي اتعملت",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "253bc13cd0794dba5ceeaba1c8e71431fb1a49ddc6dc838732d20324c3f347e3"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "العدد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supply-map",
+      "text_sha256": "2e0b4f805a08925026535a1b41a17475c806152215285d42cc2eeb1901a937f5"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الطبيب اللي عملها",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-late-add",
+      "text_sha256": "5a594cab1a6e673edbf557e3cae6f3911865c415dd4badb380c83a1187d6c552"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الطبيب اللي عملها (إجباري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-late-add",
+      "text_sha256": "3ebdeb191cd6d56e8f53cb9678bf2bada906696f1ba755822432a4032147061d"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الخدمة دي متسجّلة على الزيارة — اتعملت مرة تانية فعلاً",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-late-add",
+      "text_sha256": "1e4ea5ec261eaf98a89668baa8bd1236b16b501ef5b5262441f1ad9d8f3b3e64"
     },
     {
       "file": "finance-corrections.js",
@@ -15845,6 +15895,26 @@
       "tab": "reception_services",
       "article": "follow-ups",
       "text_sha256": "c0edd5c53ed9c7c4bf2e18f784f76fe4c74a7aa96666563f1a27453b2f028ece"
+    },
+    {
+      "file": "reception-late-add.js",
+      "label": "دوّر في الخدمات المنسية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "correction-late-add",
+      "text_sha256": "14988d9a5774385ed2cc34b2eb20955d87311bbeb998762461dc4458c757b97e"
+    },
+    {
+      "file": "reception-late-add.js",
+      "label": "دوّر باسم المريض أو رقم الملف أو الخدمة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "correction-late-add",
+      "text_sha256": "14988d9a5774385ed2cc34b2eb20955d87311bbeb998762461dc4458c757b97e"
     },
     {
       "file": "reception-legacy-package.js",
