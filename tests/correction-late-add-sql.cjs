@@ -22,7 +22,7 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
   create table clinic_reception.visits(id uuid primary key default gen_random_uuid(),workspace_id uuid,appointment_id uuid,patient_id uuid,status text,closed_at timestamptz,close_note text);
   create table clinic_reception.services(id uuid primary key default gen_random_uuid(),workspace_id uuid,name text,price numeric,active boolean default true,department text default 'd',placeholder boolean default false);
   create table clinic_reception.providers(id uuid primary key default gen_random_uuid(),workspace_id uuid,name text,department text default 'd',active boolean default true);
-  create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,service_id uuid,status text,snapshot jsonb,entitlement_id uuid,created_at timestamptz default now());
+  create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,service_id uuid,status text,snapshot jsonb,entitlement_id uuid,quantity numeric default 1,created_at timestamptz default now());
   create table clinic_reception.invoices(id uuid primary key default gen_random_uuid(),workspace_id uuid,order_id uuid,patient_id uuid,kind text default 'service',amount numeric,payer_amount numeric default 0,package_id uuid,created_at timestamptz default now());
   create table clinic_reception.claims(id uuid primary key default gen_random_uuid(),invoice_id uuid);
   create table clinic_reception.requests(id uuid primary key default gen_random_uuid(),workspace_id uuid,kind text,subject_id uuid,amount numeric,payload jsonb,reason text,evidence text,
@@ -135,6 +135,12 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
   for(let i=0;i<2;i++){const o=(await one(`insert into clinic_reception.orders(workspace_id,visit_id,service_id,status,snapshot) values('${WS}',$1,$2,'ordered','{}') returning id`,[Q.v,s2])).id;
    await q("update clinic_reception.orders set status='completed' where id=$1",[o]);
    assert.equal((await one('select status from clinic_reception.late_adds where request_id=$1',[pq.correction_id])).status,i?'done':'reopened',i?'done after 2':'not done after 1 of 2');}}
+ // ONE order with quantity 2 marks a qty-2 request done (Finance 5)
+ {await as(A.fin);const Q=await visit();const pq=await corr('prepare',{id:Q.rep,correction:'late_add',subject_id:s2,provider_id:pr,qty:2,reason:'جلستين في سطر واحد'});
+  await as('00000000-0000-0000-0000-0000000000f2');await corr('decide',{id:Q.rep,approve:'true',note:'تمام'});await as(A.rec);await la('reopen',{id:pq.correction_id});
+  const o=(await one(`insert into clinic_reception.orders(workspace_id,visit_id,service_id,status,snapshot,quantity) values('${WS}',$1,$2,'ordered','{}',2) returning id`,[Q.v,s2])).id;
+  await q("update clinic_reception.orders set status='completed' where id=$1",[o]);
+  assert.equal((await one('select status from clinic_reception.late_adds where request_id=$1',[pq.correction_id])).status,'done','quantity 2 in one order');}
  // older than 30 days → owner only; reject path
  await as(A.fin);const OLD=await visit(40);const p2=await corr('prepare',{id:OLD.rep,correction:'late_add',subject_id:s2,provider_id:pr,reason:'اتنسى من شهر ونص'});assert.equal(p2.needs_owner,true);
  await as('00000000-0000-0000-0000-0000000000f2');await assert.rejects(()=>corr('decide',{id:OLD.rep,approve:'true',note:'تمام'}),/للمالك بس/);
@@ -145,5 +151,5 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
  await q('delete from clinic_reception.late_adds');await q("delete from clinic_reception.requests where kind='late_add'");await q("update clinic_reception.error_reports set correction_kind=null");
  await db.exec(RB);const after=await defs();for(const k of Object.keys(before))assert.equal(after[k],before[k],k+' restored');
  assert.equal((await one("select to_regprocedure('public.clinic_reception_late_add(uuid,text,jsonb)') r")).r,null);
- console.log('PASS late_add: context catalog; impact; prepare guards (rights / reason / doctor / duplicate tick / pending / open visit); maker ≠ checker, reviewer only; approve posts nothing; inbox until executed; no request-amount sum counts it; reopen + execute = done (qty counted); package / training refused; > 30 days owner only; reject; rollback refused once used, exact otherwise');
+ console.log('PASS late_add: context catalog; impact; prepare guards (rights / reason / doctor / duplicate tick / pending / open visit); maker ≠ checker, reviewer only; approve posts nothing; inbox until executed; no request-amount sum counts it; reopen + execute = done (qty = sum of order quantity); package / training refused; > 30 days owner only; reject; rollback refused once used, exact otherwise');
 })().catch(e=>{console.error(e);process.exit(1);});

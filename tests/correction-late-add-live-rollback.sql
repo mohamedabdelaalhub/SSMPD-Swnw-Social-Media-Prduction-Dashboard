@@ -148,11 +148,11 @@ revoke all on function clinic_reception.review_operation(uuid, jsonb, uuid) from
 create function clinic_reception.late_add_on_execute() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if new.status = 'completed' and old.status is distinct from 'completed' then
-    -- done once «qty» orders of that service were executed on the visit since the request (Finance 5 review)
+    -- done once «qty» (sum of orders.quantity) of that service were executed on the visit since the request (Finance 5 review)
     update clinic_reception.late_adds x set status = 'done', new_order_id = new.id, done_at = now()
      where x.request_id = (select y.request_id from clinic_reception.late_adds y where y.visit_id = new.visit_id and y.service_id = new.service_id
                             and y.status in ('approved', 'reopened') order by y.created_at limit 1)
-       and (select count(*) from clinic_reception.orders o where o.visit_id = new.visit_id and o.service_id = new.service_id
+       and (select coalesce(sum(o.quantity), 0) from clinic_reception.orders o where o.visit_id = new.visit_id and o.service_id = new.service_id
              and o.status = 'completed' and o.created_at >= x.created_at) >= x.qty;
   end if;
   return new;
