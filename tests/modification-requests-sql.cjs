@@ -1,9 +1,9 @@
 // ci:fast
 // 20261215400000 «طلب تعديل» (owner approved building it 2026-12-15, Muse's note): any signed-in employee submits (10–2000 letters,
-// optional png/jpeg screenshot in his OWN folder that really exists, used once); the server records name, branch, time; 10 a day per
+// optional png/jpeg screenshot in his OWN folder that really exists, used once); the server records name, branch, time; 20 a day per
 // employee (Cairo day); an employee sees only his own; the managers (super admin / GM, also as an extra role) list all, filter by status,
 // change status (reject needs a reason; history kept), re-send the e-mail; the mail queue is server only (claim → token → result; a stale
-// token is ignored; failed stays saved and is re-sendable); the e-mail summary masks long digit runs; closed tables; storage policies;
+// token is ignored; failed stays saved and is re-sendable); the e-mail carries the FULL text (line breaks kept) with long digit runs masked; closed tables; storage policies;
 // re-apply guard; rollback.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const db=new PGlite();
@@ -54,7 +54,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  await assert.rejects(()=>call('modification_request_submit',['[]']),/بيانات الطلب ناقصة/);
  const r1=await call('modification_request_submit',[P({screen:'x\'; drop table',created_by:id(1),created_by_name:'مزوّر',branch_name:'مزوّر'})]);
  assert.equal(r1.created_by,id(3));assert.equal(r1.created_by_name,'مريم أحمد');assert.equal(r1.branch_name,'سونو — حدائق الأهرام');assert.equal(r1.screen,'','bad screen key dropped');
- assert.equal(r1.status,'new');assert.equal(r1.mail_status,'pending');assert.equal(r1.used_today,1);assert.equal(r1.daily_limit,10);assert.ok(Number(r1.number)>=1);
+ assert.equal(r1.status,'new');assert.equal(r1.mail_status,'pending');assert.equal(r1.used_today,1);assert.equal(r1.daily_limit,20);assert.ok(Number(r1.number)>=1);
  assert.ok(Math.abs(new Date(r1.created_at)-Date.now())<60000,'server time');
  // the screenshot: own folder, really uploaded, used once
  const IMG=(n,ext)=>id(n)+'/'+U(900+n)+'.'+(ext||'png');
@@ -78,14 +78,14 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  assert.equal(await call('modification_request_notify_allowed',[r1.id]),false,'not his request');assert.equal(await call('modification_request_notify_allowed',[r4.id]),true);
  await as(3);mine=await call('modification_request_mine');assert.equal(mine.items.length,2);assert.deepEqual(mine.items.map(i=>i.id),[r2.id,r1.id]);assert.equal(mine.items[0].mail_attempts,undefined,'no mail internals');
 
- // daily limit 10 (Cairo day); yesterday's do not count
- for(let i=0;i<8;i++)await call('modification_request_submit',[P({body:'طلب رقم '+(i+3)+' في نفس اليوم للتجربة'})]);
- await assert.rejects(()=>call('modification_request_submit',[P()]),/وصلت لحد 10 طلبات النهارده/);
+ // daily limit 20 (Cairo day, owner 2026-12-15); yesterday's do not count
+ for(let i=0;i<18;i++)await call('modification_request_submit',[P({body:'طلب رقم '+(i+3)+' في نفس اليوم للتجربة'})]);
+ await assert.rejects(()=>call('modification_request_submit',[P()]),/وصلت لحد 20 طلبات النهارده/);
  await sql("update modreq.requests set created_at=now()-interval '2 days' where created_by=$1 and id<>$2",[id(3),r1.id]);
  await as(3);assert.equal((await call('modification_request_mine')).used_today,1);await call('modification_request_submit',[P()]);
 
  // managers: list + filter + counts; extra-role GM counts as a manager
- await as(5);let L=await call('modification_request_list',[null]);assert.equal(L.counts.all,12);assert.equal(L.counts.new,12);assert.equal(L.items.length,12);
+ await as(5);let L=await call('modification_request_list',[null]);assert.equal(L.counts.all,22);assert.equal(L.counts.new,22);assert.equal(L.items.length,22);
  assert.ok(Array.isArray(L.items[0].history));assert.equal((await call('modification_request_mine')).is_manager,true);
  await assert.rejects(()=>call('modification_request_list',['bogus']),/حالة غير معروفة/);
  await as(1);await assert.rejects(()=>call('modification_request_set_status',[r1.id,'rejected','']),/اكتب سبب الرفض/);
@@ -98,10 +98,12 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  await as(3);mine=await call('modification_request_mine');const m1=mine.items.find(i=>i.id===r1.id);assert.equal(m1.status,'done');assert.equal(m1.status_note,'اتصلح في الإصدار الجاي','employee sees the note');
 
  // mail queue: server only; claim gives a token + masked summary; busy while sending; stale token ignored; failed → re-send
- await sql("update modreq.requests set body='المريض رقم تليفونه 01012345678 والرقم القومي ٢٩٠٠١٠١٢٣٤٥٦٧٨ عنده مشكلة في الفاتورة' where id=$1",[r2.id]);
+ const LONG='المريض رقم تليفونه 01012345678 والرقم القومي ٢٩٠٠١٠١٢٣٤٥٦٧٨ عنده مشكلة في الفاتورة\nسطر تاني فيه رقم قصير 12345 '+'ا'.repeat(1800)+' آخر كلمة';
+ await sql("update modreq.requests set body=$2 where id=$1",[r2.id,LONG]);
  await as(null,'service_role');let c=await call('modification_request_mail_claim',[r2.id]);
  assert.equal(c.status,'ready');assert.equal(c.created_by_name,'مريم أحمد');assert.equal(c.has_image,true);assert.equal(c.screen_label,'خدمات العيادات الخارجية');
- assert.doesNotMatch(c.summary,/01012345678|٢٩٠٠١٠١٢٣٤٥٦٧٨/);assert.match(c.summary,/••••••/);assert.ok(!('body' in c)&&!('image_path' in c),'no full text / image path');
+ assert.doesNotMatch(c.text,/01012345678|٢٩٠٠١٠١٢٣٤٥٦٧٨/);assert.match(c.text,/••••••/);
+ assert.match(c.text,/\nسطر تاني فيه رقم قصير 12345 /,'line breaks + short numbers kept');assert.match(c.text,/آخر كلمة$/,'the whole text, not a 200-letter summary');assert.ok(!('body' in c)&&!('image_path' in c),'no full text / image path');
  assert.equal((await call('modification_request_mail_claim',[r2.id])).status,'busy');
  assert.equal((await call('modification_request_mail_result',[r2.id,U(77),true,null])).status,'stale');
  assert.equal((await call('modification_request_mail_result',[r2.id,c.token,false,'EMAIL_NOT_CONFIGURED'])).status,'failed');
@@ -127,5 +129,5 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  assert.equal((await sql("select to_regclass('modreq.requests') r"))[0].r,null);
  assert.equal((await sql("select count(*)::int n from pg_policies where policyname like 'modification_requests_%'"))[0].n,0);
  assert.equal((await sql("select count(*)::int n from pg_proc where proname like 'modification_request_%'"))[0].n,0);
- console.log('PASS modification requests SQL: submit + server-recorded context, image own-folder/exists/once, 10 a day, own-only vs managers, status + history, mail claim/token/result/requeue, masked summary, closed tables, storage policies, guard, rollback');
+ console.log('PASS modification requests SQL: submit + server-recorded context, image own-folder/exists/once, 10 a day, own-only vs managers, status + history, mail claim/token/result/requeue, full masked text, closed tables, storage policies, guard, rollback');
 })().catch(e=>{console.error(e);process.exit(1);});

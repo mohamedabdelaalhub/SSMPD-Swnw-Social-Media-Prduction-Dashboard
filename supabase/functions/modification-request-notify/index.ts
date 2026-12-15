@@ -6,8 +6,8 @@ import { mailEnv, notify, parseBody } from "./core.mjs";
 // «طلب تعديل» e-mail (migration 20261215400000, help 'modification-request'). POST {id} with the dashboard user's JWT, right after
 // modification_request_submit (the employee) or after «أعد الإرسال» (a manager).
 //   1. caller JWT → modification_request_notify_allowed(id): the one who sent it (not sent yet) or a manager.
-//   2. service role → modification_request_mail_claim(id): token + number + name / screen / branch / time + a 200-letter summary with long
-//      digit runs masked. No full text, no screenshot.
+//   2. service role → modification_request_mail_claim(id): token + number + name / screen / branch / time + the FULL request text with long
+//      digit runs masked (owner 2026-12-15). No screenshot.
 //   3. e-mail to MODIFICATION_MAIL_TO (default swnw-reviewer@muse.ai) through the provider the server already has (same helper and secret
 //      NAMES as service-report-notify: GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET / GMAIL_REFRESH_TOKEN / GMAIL_FROM, or CONTRACTING_EMAIL_FROM
 //      (or MODIFICATION_MAIL_FROM) + RESEND_API_KEY / BREVO_API_KEY / SENDGRID_API_KEY).

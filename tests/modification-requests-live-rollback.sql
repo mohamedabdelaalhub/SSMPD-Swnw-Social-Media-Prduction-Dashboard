@@ -87,17 +87,16 @@ $$;
 create function modreq.service() returns boolean language sql stable as $$
   select coalesce(auth.role(), '') = 'service_role' or session_user = 'postgres'
 $$;
-create function modreq.daily_limit() returns int language sql immutable as $$ select 10 $$;
+create function modreq.daily_limit() returns int language sql immutable as $$ select 20 $$;
 create function modreq.today_start() returns timestamptz language sql stable as $$
   select (date_trunc('day', now() at time zone 'Africa/Cairo')) at time zone 'Africa/Cairo'
 $$;
 create function modreq.used_today(p_admin uuid) returns int language sql stable security definer set search_path = pg_catalog, public as $$
   select count(*)::int from modreq.requests where created_by = p_admin and created_at >= modreq.today_start()
 $$;
--- the e-mail summary: one line, 200 letters, long digit runs (phones / national ids / file numbers) masked
-create function modreq.summary(p text) returns text language sql immutable as $$
-  select left(regexp_replace(regexp_replace(btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')), '[0-9]{6,}', '••••••', 'g'),
-              '[٠-٩]{6,}', '••••••', 'g'), 200)
+-- the e-mail text: the WHOLE request (2000 letters at most, line breaks kept), long digit runs (phones / national ids / file numbers) masked
+create function modreq.mail_text(p text) returns text language sql immutable as $$
+  select left(regexp_replace(regexp_replace(btrim(coalesce(p, '')), '[0-9]{6,}', '••••••', 'g'), '[٠-٩]{6,}', '••••••', 'g'), 2000)
 $$;
 create function modreq.row_json(r modreq.requests, p_full boolean) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('id', r.id, 'number', r.number, 'created_by', r.created_by, 'created_by_name', r.created_by_name,
@@ -111,7 +110,7 @@ create function modreq.row_json(r modreq.requests, p_full boolean) returns jsonb
           from modreq.status_log l where l.request_id = r.id), '[]'::jsonb)) else '{}'::jsonb end
 $$;
 revoke all on function modreq.mgr(), modreq.service(), modreq.daily_limit(), modreq.today_start(), modreq.used_today(uuid),
-  modreq.summary(text), modreq.row_json(modreq.requests, boolean) from public, anon, authenticated;
+  modreq.mail_text(text), modreq.row_json(modreq.requests, boolean) from public, anon, authenticated;
 
 -- ---------- the screenshot bucket ----------
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
@@ -253,7 +252,7 @@ begin
    where id = p_id returning * into r;
   return jsonb_build_object('status', 'ready', 'token', tok, 'number', r.number, 'created_by_name', r.created_by_name,
     'screen', r.screen, 'screen_label', r.screen_label, 'branch_name', r.branch_name, 'created_at', r.created_at,
-    'summary', modreq.summary(r.body), 'has_image', r.image_path is not null);
+    'text', modreq.mail_text(r.body), 'has_image', r.image_path is not null);
 end $$;
 
 create function public.modification_request_mail_result(p_id uuid, p_token uuid, p_ok boolean, p_error text default null) returns jsonb
@@ -306,8 +305,8 @@ begin
   insert into mr_res(chk, ok, detail) values ('02 too short refused', x like 'ERR %10 حروف%', x);
   x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"زرار الحفظ مش شغال في الشاشة دي — تجربة تراجع","screen":"reception_services","screen_label":"خدمات العيادات الخارجية","created_by_name":"مزوّر"}')::text$q$);
   r := case when x like 'ERR%' then null else x::jsonb end; rid := (r->>'id')::uuid;
-  insert into mr_res(chk, ok, detail) values ('03 submit saved as new / pending mail, name from the server', r is not null and r->>'status' = 'new' and r->>'mail_status' = 'pending'
-    and r->>'created_by_name' = 'تجربة موظف (rollback)' and (r->>'used_today')::int = 1 and (r->>'daily_limit')::int = 10, left(x, 180));
+  insert into mr_res(chk, ok, detail) values ('03 submit saved as new / pending mail, name from the server, limit 20', r is not null and r->>'status' = 'new' and r->>'mail_status' = 'pending'
+    and r->>'created_by_name' = 'تجربة موظف (rollback)' and (r->>'used_today')::int = 1 and (r->>'daily_limit')::int = 20, left(x, 180));
   insert into mr_ctx values ('rid', rid::text);
 
   -- screenshot: own folder only (storage policy as the employee), must exist, used once
@@ -349,11 +348,12 @@ begin
   insert into mr_res(chk, ok, detail) values ('18 employee sees the status + note', x like '%شغالين عليه%' and x like '%in_progress%', left(x, 120));
 
   -- mail queue as the service role: claim (masked summary, no full text / image) → failed → requeue → claim → sent
-  update modreq.requests set body = body || ' 01012345678' where id = rid;
+  update modreq.requests set body = body || ' 01012345678' || chr(10) || 'سطر تاني ' || repeat('ب', 1500) || ' آخر كلمة' where id = rid;
   x := pg_temp.mr_call(null, 'service_role', format($q$select public.modification_request_mail_claim(%L)::text$q$, rid));
   tok := case when x like 'ERR%' then null else x::jsonb->>'token' end;
-  insert into mr_res(chk, ok, detail) values ('19 service: claim ready, summary masked, no body / image path', tok is not null and x::jsonb->>'status' = 'ready'
-    and x not like '%01012345678%' and not (x::jsonb ? 'body') and not (x::jsonb ? 'image_path'), left(x, 200));
+  insert into mr_res(chk, ok, detail) values ('19 service: claim ready, FULL text with digits masked, no image path', tok is not null and x::jsonb->>'status' = 'ready'
+    and x not like '%01012345678%' and x::jsonb->>'text' like '%••••••%' and x::jsonb->>'text' like '%آخر كلمة' and length(x::jsonb->>'text') > 1500
+    and not (x::jsonb ? 'image_path'), left(x, 200));
   x := pg_temp.mr_call(null, 'service_role', format($q$select public.modification_request_mail_claim(%L)::text$q$, rid));
   insert into mr_res(chk, ok, detail) values ('20 service: second claim while sending = busy', x like '%busy%', x);
   x := pg_temp.mr_call(null, 'service_role', format($q$select public.modification_request_mail_result(%L,%L,false,'EMAIL_NOT_CONFIGURED')::text$q$, rid, tok));
@@ -366,12 +366,12 @@ begin
   insert into mr_res(chk, ok, detail) values ('23 service: sent; employee can no longer trigger it', x like '%sent%'
     and pg_temp.mr_call(emp_u, 'authenticated', format($q$select public.modification_request_notify_allowed(%L)::text$q$, rid)) = 'false', x);
 
-  -- daily limit: 10 a day
-  for i in 1..8 loop
+  -- daily limit: 20 a day (owner 2026-12-15)
+  for i in 1..18 loop
     x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"طلب إضافي للتجربة في نفس اليوم"}')::text$q$);
   end loop;
-  x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"الطلب رقم 11 في نفس اليوم"}')::text$q$);
-  insert into mr_res(chk, ok, detail) values ('24 the 11th request today is refused', x like 'ERR %وصلت لحد 10%', x);
+  x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"الطلب رقم 21 في نفس اليوم"}')::text$q$);
+  insert into mr_res(chk, ok, detail) values ('24 the 21st request today is refused', x like 'ERR %وصلت لحد 20%', x);
 
   insert into mr_res(chk, ok, detail) values ('25 grants: anon has nothing, authenticated not on the mail queue',
     not has_function_privilege('anon', 'public.modification_request_submit(jsonb)', 'execute')

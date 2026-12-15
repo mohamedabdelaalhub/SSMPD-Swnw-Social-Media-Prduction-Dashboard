@@ -26,13 +26,13 @@ function mk(o){
  const P=()=>w.document.querySelector('[data-mr-panel]');
  return {w,D:w.document,calls,opened,P,has:(n,p)=>calls.some(c=>c[0]===n&&(!p||p(c[1]||{}))),btn:s=>{const b=P().querySelector(s);assert.ok(b,'button '+s);b.click();}};
 }
-const MINE=(x)=>Object.assign({is_manager:false,used_today:2,daily_limit:10,items:[ITEM(1,{status:'done',status_note:'اتصلح ✓'})]},x||{});
+const MINE=(x)=>Object.assign({is_manager:false,used_today:2,daily_limit:20,items:[ITEM(1,{status:'done',status_note:'اتصلح ✓'})]},x||{});
 const type=(w,el,v)=>{el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
 const pick=(w,el,f)=>{Object.defineProperty(el,'files',{value:[f],configurable:true});el.dispatchEvent(new w.Event('change',{bubbles:true}));};
 (async()=>{
  // 1. employee: top-bar button, form with the warning and the context, ✕ / Esc / إلغاء
  let submitted=null;
- let t=mk({roles:['reception'],rpc:{modification_request_mine:MINE(),modification_request_submit:a=>{submitted=a.p;return Promise.resolve({data:{id:'r9',number:9,used_today:3,daily_limit:10},error:null});}}});
+ let t=mk({roles:['reception'],rpc:{modification_request_mine:MINE(),modification_request_submit:a=>{submitted=a.p;return Promise.resolve({data:{id:'r9',number:9,used_today:3,daily_limit:20},error:null});}}});
  let {w,D,P,btn,has,calls}=t;await sleep(10);
  const b=D.querySelector('.topbar-tools #modreq-btn');assert.ok(b,'button in the top bar');assert.equal(b.getAttribute('aria-label'),'طلب تعديل');
  assert.equal(D.querySelector('.topbar-tools').firstElementChild,b,'first tool');
@@ -40,7 +40,7 @@ const pick=(w,el,f)=>{Object.defineProperty(el,'files',{value:[f],configurable:t
  const pop=D.querySelector('[data-mr-pop]');assert.ok(!pop.hidden);
  assert.match(P().querySelector('.mr-warn').textContent,/ممنوع بيانات مرضى/);
  assert.match(P().textContent,/مريم أحمد/);assert.match(P().textContent,/خدمات العيادات الخارجية/);assert.match(P().textContent,/سونو — حدائق الأهرام/);
- assert.match(P().textContent,/فاضل لك 8 من 10 طلبات النهارده/);assert.doesNotMatch(P().textContent,/[٠-٩]/,'English digits');
+ assert.match(P().textContent,/فاضل لك 18 من 20 طلبات النهارده/);assert.doesNotMatch(P().textContent,/[٠-٩]/,'English digits');
  assert.equal(P().querySelector('[data-mr-go="all"]'),null,'employees: no «كل الطلبات»');
  btn('[data-mr-close]');assert.ok(pop.hidden,'✕ closes');
  b.click();await sleep(10);P().dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.ok(pop.hidden,'Esc closes');
@@ -72,17 +72,17 @@ const pick=(w,el,f)=>{Object.defineProperty(el,'files',{value:[f],configurable:t
  D.getElementById('app-root').innerHTML=SHELL;await sleep(20);assert.ok(D.querySelector('.topbar-tools #modreq-btn'),'re-added after redraw');
 
  // 2. e-mail failed → still saved; upload refused → nothing submitted; server refusal (limit) shown; limit reached → disabled
- t=mk({roles:['reception'],rpc:{modification_request_mine:MINE(),modification_request_submit:{id:'r10',number:10,used_today:4,daily_limit:10}},fn:()=>({data:null,error:{message:'x'}})});
+ t=mk({roles:['reception'],rpc:{modification_request_mine:MINE(),modification_request_submit:{id:'r10',number:10,used_today:4,daily_limit:20}},fn:()=>({data:null,error:{message:'x'}})});
  await t.w.SSMPDModRequest.open();type(t.w,t.P().querySelector('[data-mr-body]'),'الطباعة بتطلع فاضية في الشاشة دي');t.btn('[data-mr-act="submit"]');await sleep(20);
  assert.match(t.P().textContent,/رقم #10/);assert.match(t.P().textContent,/الطلب محفوظ، بس الإشعار ما اتبعتش دلوقتي/);
  t=mk({roles:['reception'],upErr:'mime type not supported',rpc:{modification_request_mine:MINE()}});await t.w.SSMPDModRequest.open();
  type(t.w,t.P().querySelector('[data-mr-body]'),'الطباعة بتطلع فاضية في الشاشة دي');pick(t.w,t.P().querySelector('[data-mr-file]'),new t.w.File(['x'],'s.jpg',{type:'image/jpeg'}));
  t.btn('[data-mr-act="submit"]');await sleep(20);assert.match(t.P().textContent,/الصورة ما اترفعتش/);assert.ok(!t.has('modification_request_submit'));
  assert.match(t.calls.find(c=>c[0]==='upload')[1].path,/\.jpg$/);
- t=mk({roles:['reception'],rpc:{modification_request_mine:MINE(),modification_request_submit:()=>Promise.resolve({data:null,error:{message:'وصلت لحد 10 طلبات النهارده — ابعت الباقي بكرة'}})}});
+ t=mk({roles:['reception'],rpc:{modification_request_mine:MINE(),modification_request_submit:()=>Promise.resolve({data:null,error:{message:'وصلت لحد 20 طلبات النهارده — ابعت الباقي بكرة'}})}});
  await t.w.SSMPDModRequest.open();type(t.w,t.P().querySelector('[data-mr-body]'),'الطباعة بتطلع فاضية في الشاشة دي');t.btn('[data-mr-act="submit"]');await sleep(20);
- assert.match(t.P().textContent,/وصلت لحد 10 طلبات النهارده/);assert.ok(!t.has('fn:modification-request-notify'));
- t=mk({roles:['reception'],rpc:{modification_request_mine:MINE({used_today:10})}});await t.w.SSMPDModRequest.open();
+ assert.match(t.P().textContent,/وصلت لحد 20 طلبات النهارده/);assert.ok(!t.has('fn:modification-request-notify'));
+ t=mk({roles:['reception'],rpc:{modification_request_mine:MINE({used_today:20})}});await t.w.SSMPDModRequest.open();
  assert.ok(t.P().querySelector('[data-mr-act="submit"]').disabled);assert.ok(t.P().querySelector('[data-mr-body]').disabled);assert.match(t.P().textContent,/وصلت لحد طلبات النهارده/);
  // an employee who opens «كل الطلبات» directly lands on the form, the list RPC is never called
  t=mk({roles:['reception'],rpc:{modification_request_mine:MINE()}});await t.w.SSMPDModRequest.open('all');await sleep(10);

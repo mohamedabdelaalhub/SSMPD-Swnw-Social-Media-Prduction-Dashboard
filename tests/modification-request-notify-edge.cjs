@@ -1,7 +1,7 @@
 // ci:fast
 // «طلب تعديل» e-mail (edge function modification-request-notify): body check, the reviewer address (default swnw-reviewer@muse.ai, override
-// only with one plain address), the e-mail has number / name / screen / branch / Cairo time / masked summary and NO full text, image or
-// key; the flow: not allowed → 403 and nothing claimed; busy / sent → nothing sent; provider fails or throws → 'failed' recorded with the
+// only with one plain address), the e-mail has number / name / screen / branch / Cairo time and the FULL text (owner 2026-12-15) with long digit runs masked, and NO
+// image or key; the flow: not allowed → 403 and nothing claimed; busy / sent → nothing sent; provider fails or throws → 'failed' recorded with the
 // token (request stays saved); success → 'sent'; the provider secrets are read by NAME (MODIFICATION_MAIL_FROM over CONTRACTING_EMAIL_FROM).
 'use strict';
 (async()=>{
@@ -14,13 +14,14 @@ for(const bad of [null,{},{id:'1; drop'},'x',{id:U+'x'}])assert.throws(()=>C.par
 assert.equal(C.recipient(''),'swnw-reviewer@muse.ai');assert.equal(C.recipient('ops@swnw.test'),'ops@swnw.test');
 for(const bad of ['a@b.com, evil@x.com','x <a@b.com>','no-at','a@b.com\nBcc: e@x.com'])assert.equal(C.recipient(bad),'swnw-reviewer@muse.ai',bad);
 const claim={status:'ready',token:'tok-1',number:42,created_by_name:'مريم أحمد',screen:'reception_services',screen_label:'خدمات العيادات الخارجية',branch_name:'سونو — حدائق الأهرام',
- created_at:'2026-12-15T10:05:00Z',summary:'زرار الحفظ مش شغال والتليفون 01012345678\nسطر تاني <script>',has_image:true};
+ created_at:'2026-12-15T10:05:00Z',text:'زرار الحفظ مش شغال والتليفون 01012345678\nسطر تاني <script> رقم 12345 '+'ب'.repeat(1900)+' آخر كلمة',has_image:true};
 const m=C.buildEmail(claim);
 assert.match(m.subject,/^طلب تعديل #42 — خدمات العيادات الخارجية$/);
 for(const s of [m.text,m.html]){assert.match(s,/#42/);assert.match(s,/مريم أحمد/);assert.match(s,/سونو — حدائق الأهرام/);assert.match(s,/15\/12\/2026, 12:05 \(Cairo\)/);assert.doesNotMatch(s,/01012345678/);assert.doesNotMatch(s,/[٠-٩]/);}
-assert.match(m.text,/مش في الإيميل/);assert.ok(!m.html.includes('<script>'),'escaped');assert.ok(m.html.includes('&lt;script&gt;'));
+assert.match(m.text,/مش في الإيميل/);assert.match(m.text,/نص الطلب:\nزرار الحفظ مش شغال والتليفون ••••••\nسطر تاني <script> رقم 12345 ب+ آخر كلمة\n/,'full text, line breaks kept');
+assert.match(m.html,/آخر كلمة<\/div>/);assert.match(m.html,/white-space:pre-wrap/);assert.ok(!m.html.includes('<script>'),'escaped');assert.ok(m.html.includes('&lt;script&gt;'));
 assert.ok(!/storage|image_path|\.png|\.jpg/.test(m.text+m.html),'no image link');
-const m2=C.buildEmail({number:7,created_by_name:'',screen:'home',screen_label:'',branch_name:'',created_at:'2026-12-15T10:05:00Z',summary:'x',has_image:false});
+const m2=C.buildEmail({number:7,created_by_name:'',screen:'home',screen_label:'',branch_name:'',created_at:'2026-12-15T10:05:00Z',text:'x',has_image:false});
 assert.match(m2.subject,/#7 — home/);assert.match(m2.text,/الفرع: —/);assert.match(m2.text,/فيه صورة؟: لأ/);
 // provider secrets by NAME
 const env=C.mailEnv(n=>({MODIFICATION_MAIL_FROM:'Swnw <m@x.test>',CONTRACTING_EMAIL_FROM:'c@x.test',RESEND_API_KEY:'rk'})[n]);
@@ -47,5 +48,5 @@ const src=fs.readFileSync('supabase/functions/modification-request-notify/index.
 assert.match(src,/user\.rpc\("modification_request_notify_allowed"/);assert.match(src,/svc\.rpc\("modification_request_mail_claim"/);assert.match(src,/svc\.rpc\("modification_request_mail_result"/);
 assert.match(src,/from "\.\.\/service-report-notify\/core\.mjs"/);assert.doesNotMatch(src,/console\.(log|error)/);assert.doesNotMatch(src,/re_[A-Za-z0-9]{10,}|SG\.[A-Za-z0-9]/);
 assert.match(fs.readFileSync('supabase/config.toml','utf8'),/\[functions\.modification-request-notify\]\nverify_jwt = true|\[functions\.modification-request-notify\][\s\S]*?verify_jwt = true/);
-console.log('PASS modification-request-notify: body, reviewer address, e-mail without full text / image / digits runs, secrets by name, allowed → claim → send → result, failed stays re-sendable');
+console.log('PASS modification-request-notify: body, reviewer address, full text in the e-mail (digit runs masked, no image), secrets by name, allowed → claim → send → result, failed stays re-sendable');
 })().catch(e=>{console.error(e);process.exit(1);});

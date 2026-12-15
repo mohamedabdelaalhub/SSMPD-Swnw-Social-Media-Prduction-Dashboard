@@ -5,9 +5,10 @@
 --   * Recorded by the SERVER: the employee (account + name), the time, the active branch (public.active_branch_id()). The page sends
 --     only the screen key + its label.
 --   * The request is saved FIRST (status new / in_progress / done / rejected); then the edge function modification-request-notify
---     e-mails the request number + a short summary (long digit runs masked, no image). If the e-mail fails the request stays saved with
+--     e-mails the request number, employee, screen, branch, time and the FULL request text (owner 2026-12-15: 200 letters was too short; long
+--     digit runs masked, no image). If the e-mail fails the request stays saved with
 --     mail_status 'failed' and the managers can press «أعد الإرسال».
---   * Abuse limits: 10 requests a day per employee (Cairo day), text length, image size / type (bucket + path checks).
+--   * Abuse limits: 20 requests a day per employee (Cairo day; owner 2026-12-15), text length, image size / type (bucket + path checks).
 --   * Who sees what: an employee sees only his own requests; the managers (super admin / general manager) see all of them, change the
 --     status (with a note) and re-send the e-mail.
 -- New schema modreq (closed to clients; access only through the RPCs below):
@@ -80,17 +81,16 @@ $$;
 create function modreq.service() returns boolean language sql stable as $$
   select coalesce(auth.role(), '') = 'service_role' or session_user = 'postgres'
 $$;
-create function modreq.daily_limit() returns int language sql immutable as $$ select 10 $$;
+create function modreq.daily_limit() returns int language sql immutable as $$ select 20 $$;
 create function modreq.today_start() returns timestamptz language sql stable as $$
   select (date_trunc('day', now() at time zone 'Africa/Cairo')) at time zone 'Africa/Cairo'
 $$;
 create function modreq.used_today(p_admin uuid) returns int language sql stable security definer set search_path = pg_catalog, public as $$
   select count(*)::int from modreq.requests where created_by = p_admin and created_at >= modreq.today_start()
 $$;
--- the e-mail summary: one line, 200 letters, long digit runs (phones / national ids / file numbers) masked
-create function modreq.summary(p text) returns text language sql immutable as $$
-  select left(regexp_replace(regexp_replace(btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')), '[0-9]{6,}', '••••••', 'g'),
-              '[٠-٩]{6,}', '••••••', 'g'), 200)
+-- the e-mail text: the WHOLE request (2000 letters at most, line breaks kept), long digit runs (phones / national ids / file numbers) masked
+create function modreq.mail_text(p text) returns text language sql immutable as $$
+  select left(regexp_replace(regexp_replace(btrim(coalesce(p, '')), '[0-9]{6,}', '••••••', 'g'), '[٠-٩]{6,}', '••••••', 'g'), 2000)
 $$;
 create function modreq.row_json(r modreq.requests, p_full boolean) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('id', r.id, 'number', r.number, 'created_by', r.created_by, 'created_by_name', r.created_by_name,
@@ -104,7 +104,7 @@ create function modreq.row_json(r modreq.requests, p_full boolean) returns jsonb
           from modreq.status_log l where l.request_id = r.id), '[]'::jsonb)) else '{}'::jsonb end
 $$;
 revoke all on function modreq.mgr(), modreq.service(), modreq.daily_limit(), modreq.today_start(), modreq.used_today(uuid),
-  modreq.summary(text), modreq.row_json(modreq.requests, boolean) from public, anon, authenticated;
+  modreq.mail_text(text), modreq.row_json(modreq.requests, boolean) from public, anon, authenticated;
 
 -- ---------- the screenshot bucket ----------
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
@@ -246,7 +246,7 @@ begin
    where id = p_id returning * into r;
   return jsonb_build_object('status', 'ready', 'token', tok, 'number', r.number, 'created_by_name', r.created_by_name,
     'screen', r.screen, 'screen_label', r.screen_label, 'branch_name', r.branch_name, 'created_at', r.created_at,
-    'summary', modreq.summary(r.body), 'has_image', r.image_path is not null);
+    'text', modreq.mail_text(r.body), 'has_image', r.image_path is not null);
 end $$;
 
 create function public.modification_request_mail_result(p_id uuid, p_token uuid, p_ok boolean, p_error text default null) returns jsonb

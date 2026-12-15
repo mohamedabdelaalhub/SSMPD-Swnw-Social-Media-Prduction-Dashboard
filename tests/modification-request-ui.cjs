@@ -30,7 +30,7 @@ async function open(browser, width, role) {
   await page.addScriptTag({ content: `window.SSMPDAuth={currentAdmin:{id:'me',name:'محمد عبدالعال',role:${JSON.stringify(role)},active:true}};window.SSMPD_CONFIG={centerName:'سونو'};
     window.SSMPDPersonalHome={render:el=>el.innerHTML='<p>صفحة</p>',mountNotifications:()=>{var b=document.getElementById('notif-bell-btn');b.hidden=false;}};
     window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},searchContentItems:async()=>[],listLeads:async()=>({leads:[]}),listPatientsArchive:async()=>({patients:[]}),
-      client:{rpc:(n)=>Promise.resolve({data:n==='modification_request_mine'?{is_manager:${role === 'super_admin'},used_today:1,daily_limit:10,items:[]}:{counts:{all:12,new:3,in_progress:3,done:3,rejected:3,mail_failed:1},items:${JSON.stringify(ITEMS)}},error:null})}};` });
+      client:{rpc:(n)=>Promise.resolve({data:n==='modification_request_mine'?{is_manager:${role === 'super_admin'},used_today:1,daily_limit:20,items:[]}:{counts:{all:12,new:3,in_progress:3,done:3,rejected:3,mail_failed:1},items:${JSON.stringify(ITEMS)}},error:null})}};` });
   for (const f of ['roles', 'i18n-dictionary', 'i18n', 'ui-titles']) await page.addScriptTag({ path: path.join(ROOT, 'assets/js', f + '.js') });
   let app = fs.readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8');
   app = app.slice(0, app.indexOf('  // ---------- تشغيل ----------')) + 'window.__header={shell:renderShell};})();';
