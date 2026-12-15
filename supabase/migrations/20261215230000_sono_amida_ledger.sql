@@ -6,7 +6,7 @@
 -- الأعمدة القديمة بتفضل متزامنة من الواجهة: principal = مجموع رأس مال المالك، annual_rate و exchange_rate = شروط العقد الحالي،
 -- partners[].amount = مجموع رصيد الشريك (وتاب الزكاة بيقرا principal زي ما هو).
 -- الصلاحيات زي ما هي (سياسة can_access_amida الموجودة على الجدول).
--- التراجع: supabase/rollbacks/20261215170000_sono_amida_ledger.rollback.sql
+-- التراجع: supabase/rollbacks/20261215230000_sono_amida_ledger.rollback.sql
 begin;
 do $$ begin
  if to_regclass('legacy_dashboard.amida_settings') is null then
