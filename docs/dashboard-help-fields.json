@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2591,
-    "labels": 1910,
-    "files": 236,
-    "groups": 2008
+    "definitions": 2607,
+    "labels": 1923,
+    "files": 237,
+    "groups": 2022
   },
   "fields": [
     {
@@ -25180,6 +25180,166 @@
       "tab": "summary",
       "article": "summary-overview",
       "text_sha256": "163103672ce2a0dd02d0cfc2e68d1a73fbd031704c686f438fd793345c44909d"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "مثلاً: اجتماع المقترحات والمتابعة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "57c5cc846f5ee304150f4960267e6df31b523514370526382047fd10dfcdb327"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "عنوان الاجتماع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "92f51e05ee1979b2504919e2adf8648a49b60216a2b1e3c197863214e10442f6"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "النوع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "68c593718f9e4a670d874fc33a5fb6254f39083bbe1ac70792f1b87046e5dd54"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "يتكرر",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "5162f6c9d0bd0e8875fbab8288b2f2fe0867c4d254b51a74972d621daacf3373"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "اليوم",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "الساعة (مصر)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "ddde3a0076d526f25e18917ea06033198904e6c39ac63e63ee7571af0e8e8470"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "المدة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "375a5dc7452535eef90388f4d91c30991080165a34daf4474495ca5d4491c8a1"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "الأجندة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "f2ea5f906b1351a8027b4016170271aaa3a0efa3705dc5837a1500ce6945d195"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "كل نقطة في سطر",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "815ea008700a8f12dfd2e002f3e9c47f77cb30e0a125f9fc2178dae6aa165d4b"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "https://meet.google.com/…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "8dc8f888f7c81d38d48ecc027d9ced3aab2f054098e2e1796ab4f84622960e2e"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "لينك جوجل ميت",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "2ddf192d68850c51bd97b0aac92c1365bf81acb4889e4574e679f92108dc2d2f"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "أو اربط ملخص متضاف",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "fc01543d280663c6751b5c5695f0065d345937611c9142aa9f6c42afedca98f1"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "مثلاً: عندي كشف في نفس الوقت",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "da6f8cb867ebf9fbb42aa56a20ec2d21db6f15f64e0489996f95fb210965575f"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "سبب الاعتذار (الإدارة بتشوفه قبل الاجتماع)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "0332e8c062f0365ddc76290fa5996e6d9fc03faa58c421c30cdf06e3e8fb430c"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "اكتب سبب الغياب",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "31c3a2359a29ed9157320c98ec56a08cf22ae3e3e2cdf0485cf5012d4637bcc5"
+    },
+    {
+      "file": "task-meetings-plan.js",
+      "label": "ليه مش هتقدر تحضر؟ (الإدارة بتشوفه)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "meetings-schedule-invites",
+      "text_sha256": "66ba8d1d71562c349695dbed71e4c64afaefd56f5bcd311ae3a6cd2e2e8c982d"
     },
     {
       "file": "task-meetings.js",
