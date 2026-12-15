@@ -120,9 +120,10 @@ begin
   select * into e from clinic_reception.error_reports where id = nullif(p->>'id', '')::uuid;
   if not found then raise exception 'البلاغ مش موجود'; end if;
   perform clinic_reception.access(e.workspace_id, 'view');
-  select * into i from clinic_reception.invoices where id = nullif(p->>'subject_id', '')::uuid and workspace_id = e.workspace_id and visit_id = e.visit_id and kind = 'service'
-    for update;                                                                    -- two accountants on the same line: one at a time
+  select * into i from clinic_reception.invoices where id = nullif(p->>'subject_id', '')::uuid and workspace_id = e.workspace_id and visit_id = e.visit_id and kind = 'service';
   if not found then raise exception 'اختار الخدمة من الزيارة'; end if;
+  -- two accountants filing on the same line: one at a time (the preview does not lock — Finance 5 note)
+  if p_action = 'prepare' then perform 1 from clinic_reception.invoices where id = i.id for update; end if;
   select * into o from clinic_reception.orders where id = i.order_id;
   if not found or o.status <> 'completed' then raise exception 'الخدمة دي ما اتنفذتش'; end if;
   if o.entitlement_id is not null then raise exception 'جلسة باقة — اتعامل من الباقة'; end if;
