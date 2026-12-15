@@ -18008,6 +18008,19 @@
       "reviewed": true
     },
     {
+      "title": "ابحث بالاسم أو رقم الملف أو الإيصال أو الدكتور",
+      "labels": [
+        "ابحث بالاسم أو رقم الملف أو الإيصال أو الدكتور"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم ملفه في ماسا أو رقم الإيصال أو الفاتورة أو اسم الدكتور، والقايمة بتتفلتر وانت بتكتب (الأرقام العربي والإنجليزي الاتنين شغالين).",
+      "article": "masa-money-on-card",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اسم المشتري",
       "labels": [
         "اسم المشتري"
@@ -29102,9 +29115,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2589,
-    "labels": 1909,
-    "files": 235,
-    "groups": 2007
+    "definitions": 2591,
+    "labels": 1910,
+    "files": 236,
+    "groups": 2008
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

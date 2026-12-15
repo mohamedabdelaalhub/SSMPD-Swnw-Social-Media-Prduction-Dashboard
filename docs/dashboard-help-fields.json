@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2589,
-    "labels": 1909,
-    "files": 235,
-    "groups": 2007
+    "definitions": 2591,
+    "labels": 1910,
+    "files": 236,
+    "groups": 2008
   },
   "fields": [
     {
@@ -16065,6 +16065,26 @@
       "tab": "reception_services",
       "article": "reception-booking-manual-time",
       "text_sha256": "9354853a0c7a6fc124574638ea46afeacce3249322816b439faa8e7d384e00a3"
+    },
+    {
+      "file": "reception-masa-money.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "reception-masa-money.js",
+      "label": "ابحث بالاسم أو رقم الملف أو الإيصال أو الدكتور",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "masa-money-on-card",
+      "text_sha256": "a587ae048be3c7f86d09a0c33f5dce584287c2b7a4f4c787e67126b1daa37e4f"
     },
     {
       "file": "reception-new-booking.js",

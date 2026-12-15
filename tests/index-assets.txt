@@ -120,6 +120,7 @@ assets/css/reception-home-tiles.css
 assets/css/reception-legacy-package.css
 assets/css/reception-look.css
 assets/css/reception-manual-time.css
+assets/css/reception-masa-money.css
 assets/css/reception-minicards.css
 assets/css/reception-no-meter.css
 assets/css/reception-overbook.css
@@ -466,6 +467,7 @@ assets/js/reception/reception-legacy-package.js
 assets/js/reception/reception-line-relief.js
 assets/js/reception/reception-look.js
 assets/js/reception/reception-manual-time.js
+assets/js/reception/reception-masa-money.js
 assets/js/reception/reception-minicards.js
 assets/js/reception/reception-new-booking.js
 assets/js/reception/reception-no-meter.js
