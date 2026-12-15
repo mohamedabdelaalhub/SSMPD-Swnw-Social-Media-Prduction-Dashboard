@@ -1,4 +1,5 @@
 // ci:fast
+// + «خدمة اتاخدت ونُسيت» (mig 20261215540000): late_adds_open → read-only group «خدمات منسية مستنية تنفيذ» the same way.
 // Finance 4 review of «تبديل خدمة بعد التنفيذ» (mig 20261214140000): an approved / re-opened swap whose new service is not executed yet
 // shows on the reviewers' inbox (today-review-inbox.js) as a read-only group «تبديلات مستنية تنفيذ» — count, old →
 // new service, «أكتر من يوم» after a day, no amount and no decision button — and nothing when the list is empty. The swap request
@@ -31,6 +32,11 @@ const base=extra=>Object.assign({visible:true,can_review:true,treasury:null,shif
  assert.equal(body.querySelectorAll('button').length,0,'read-only: no decision buttons');assert.doesNotMatch(body.textContent,/1,000|ج\.م/,'no amount on the open-swap list');
  const rq=d.querySelector('[data-tri-item="rx_request:q1"]');assert(rq&&/تبديل خدمة بعد التنفيذ — مستني اعتماد التشغيل/.test(rq.textContent),'swap request kind label');
  assert(!/[٠-٩]/.test(d.body.textContent),'English digits only');
+ {const L=await run('financial_manager',base({late_adds_open:[{id:'l1',status:'approved',patient:'مريض تجريبي 3',file_no:'F-3',service:'تركيب محلول',qty:2,since:ago(30),created_by:'محاسب'}]}));
+  const lg=L.d.querySelector('[data-tri-grp="lateadds"]');assert(lg,'late add group');assert.match(lg.textContent,/خدمات منسية مستنية تنفيذ/);assert.equal(lg.querySelector('.tri-cnt').textContent,'1');
+  lg.click();const lb=L.d.querySelector('[data-tri-lateadds]');assert.match(lb.textContent,/تركيب محلول × 2/);assert.match(lb.textContent,/اتعتمد من/);assert.match(lb.textContent,/أكتر من يوم/);
+  assert.equal(lb.querySelectorAll('button').length,0,'read-only');assert.doesNotMatch(lb.textContent,/ج\.م/);}
+ assert.equal((await run('financial_manager',base({late_adds_open:[]}))).d.querySelector('[data-tri-grp="lateadds"]'),null,'empty → no late add group');
  const e=await run('financial_manager',base({swaps_open:[]}));assert.equal(e.d.querySelector('[data-tri-grp="swaps"]'),null,'empty list → no group');
  console.log('PASS open service swaps on the reviewers inbox: read-only group with count, old → new, re-opened / approved since, ⚠ after a day, no amount, no buttons, swap kind label, hidden when empty');
  process.exit(0);

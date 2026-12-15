@@ -18,7 +18,7 @@
   var RX_KIND = { method_fix: 'تصحيح طريقة الدفع', receipt_amount_fix: 'تصحيح مبلغ إيصال', service_void: 'إلغاء خدمة', credit_note: 'إشعار دائن', package_cancel: 'إيقاف باكج',
     refund: 'استرداد', doctor_payout: 'صرف أتعاب طبيب', supplier_payout: 'سداد مورد', expense: 'مصروف', fund: 'تغذية خزينة', waste: 'هالك',
     transfer_loss: 'فقد تحويل', claim_correction: 'تصحيح مطالبة', claim_submit: 'إعادة تقديم مطالبة', claim_contractual: 'تخفيض تعاقدي',
-    claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة', visit_edit: 'تعديل زيارة', service_swap: 'تبديل خدمة بعد التنفيذ' };
+    claim_loss: 'خسارة ائتمان', claim_payment: 'تحصيل من جهة', visit_edit: 'تعديل زيارة', service_swap: 'تبديل خدمة بعد التنفيذ', late_add: 'خدمة اتاخدت ونُسيت' };
   var FIN_KIND = { refund: 'استرداد', expense: 'مصروف', general_expense: 'مصروف عام', fund: 'تغذية خزينة', deposit: 'إيداع', opening: 'رصيد افتتاحي', void: 'إلغاء إيصال' };
   var BIZ_KIND = { employment: 'تعيين', payroll: 'مرتبات', salary_payment: 'صرف مرتبات', advance: 'سلفة', asset: 'أصل', depreciation: 'إهلاك',
     tax: 'ضريبة', tax_payment: 'سداد ضريبة', statutory_payment: 'سداد تأمينات' };
@@ -262,6 +262,17 @@
         (old(x.since) ? ' <span class="tri-neg">· أكتر من يوم</span>' : '') + ' · الاستقبال لازم ينفّذ الخدمة الجديدة' + (x.created_by ? ' (طلب ' + esc(x.created_by) + ')' : '') + '</div></div>';
     }).join('') + '</div>');
   }
+  /* «خدمة اتاخدت ونُسيت» (mig 20261215540000): approved / re-opened but not executed yet — read-only, no amount, no button; it leaves the
+     list by itself once the reception executes the service. */
+  function lateAddsOpenHtml(list) {
+    list = list || []; if (!list.length) return '';
+    var urg = list.filter(function (x) { return old(x.since); }).length;
+    return grpHtml('lateadds', 'خدمات منسية مستنية تنفيذ', list.length, urg, '<div data-tri-lateadds>' + list.map(function (x) {
+      return '<div class="tri-item tri-ro" data-tri-lateadd="' + esc(x.id) + '"><div class="tri-it"><span class="tri-kind s">خدمة منسية</span><b>' + esc(x.patient || '') + (x.file_no ? ' · ' + esc(x.file_no) : '') + '</b></div>' +
+        '<div class="tri-sub">' + esc(x.service || '') + (Number(x.qty) > 1 ? ' × ' + esc(x.qty) : '') + ' · ' + (x.status === 'reopened' ? 'الزيارة مفتوحة من ' : 'اتعتمد من ') + esc(when(x.since)) +
+        (old(x.since) ? ' <span class="tri-neg">· أكتر من يوم</span>' : '') + ' · الاستقبال لازم يضيفها وينفّذها' + (x.created_by ? ' (طلب ' + esc(x.created_by) + ')' : '') + '</div></div>';
+    }).join('') + '</div>');
+  }
   function html() {
     var v = state.data;
     if (!v || !v.visible) return '';
@@ -277,6 +288,7 @@
     }
     if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, '<div data-tri-requests>' + reqs.map(itemHtml).join('') + '</div>');
     out += swapsOpenHtml(v.swaps_open);
+    out += lateAddsOpenHtml(v.late_adds_open);
     if (!nShift && !nReq && v.can_review) out += '<div class="tri-empty" data-tri-empty>مفيش حاجة مستنياك ✓</div>';
     return out;
   }
