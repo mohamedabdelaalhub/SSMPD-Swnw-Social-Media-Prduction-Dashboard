@@ -1,7 +1,7 @@
 -- Live dry-run of 20261215170000_doctor_waiver_packages — ONE transaction ending in ROLLBACK (nothing kept).
 -- People: THROWAWAY only (new auth users + admins inside this transaction): a plain 'reception' member, a financial manager (the term's
 -- requester) and a general manager (its approver). Fixture (made here, rolled back): ONE throwaway patient; two throwaway packages on a
--- borrowed sellable template (P1 paid in full, P2 unpaid), one entitlement each on the service of a borrowed real agreement valid today
+-- borrowed sellable template (P1 paid in full, P2 paid only its first-payment %), one entitlement each on the service of a borrowed real agreement valid today
 -- (rate > 0, active percent contract, no pending / active term on that code); a throwaway ACTIVE permanent term on that contract + code;
 -- package bookings + visits + their package lines. The EXECUTION is reproduced with the exact writes of «تنفيذ» on a package line
 -- (invoice, package allocation when paid, package / entitlement figures, then the line → completed with fee 0) so the file's trigger runs
@@ -57,6 +57,8 @@ begin
     insert into clinic_reception.packages(workspace_id, patient_id, template_id, name, contract_price, visits, expires_on, terms, funded, recognized, created_by)
       values (ws, v_pt, tpl, 'باكج تجربة مش مدفوع (rollback)', 800, 2, today + 90, 'تجربة', 0, 0, rec) returning id into p2;
     update clinic_reception.packages set funded = 800 where id = p1;   -- paid in full
+    -- P2 «not fully paid»: only what the live first-payment rule needs before the first session (min_first_percent snapshot, 0 if none)
+    update clinic_reception.packages set funded = round(800 * coalesce(to_jsonb(packages)->>'min_first_percent', '0')::numeric / 100, 2) where id = p2;
     snap := jsonb_build_object('code', ag.service_code, 'name', ag.name || ' (تجربة)', 'department', ag.department, 'bom', '[]'::jsonb);
     insert into clinic_reception.entitlements(package_id, visit_no, service_id, quantity, allocated_value, snapshot) values (p1, 1, ag.service_id, 1, 400, snap) returning id into e1;
     insert into clinic_reception.entitlements(package_id, visit_no, service_id, quantity, allocated_value, snapshot) values (p2, 1, ag.service_id, 1, 400, snap) returning id into e2;
@@ -84,7 +86,7 @@ begin
     coalesce(err, 'rate ' || coalesce(ag.rate::text, '-') || ' · template ' || coalesce(tpl::text, 'none')));
   insert into wp_ctx values ('ws', ws), ('rec', rec), ('rec_u', rec_u), ('contract', ag.finance_contract_id), ('agreement', ag.agreement_id), ('prov', ag.provider_id), ('svc', ag.service_id),
     ('pt', v_pt), ('p1', p1), ('p2', p2), ('e1', e1), ('e2', e2), ('v1', v1), ('v2', v2), ('v3', v3), ('o1', o1), ('o2', o2);
-  insert into wp_num values ('rate', ag.rate);
+  insert into wp_num values ('rate', ag.rate), ('p2_paid', (select funded from clinic_reception.packages where id = p2));
   insert into wp_res(chk, ok, detail) values ('01 before: no package adjustment exists; the term makes the package line''s fee rate 0',
     to_regclass('clinic_reception.package_waiver_shares') is null and clinic_reception.fee_rate(o1, ag.finance_contract_id, ag.rate) = 0,
     coalesce(clinic_reception.fee_rate(o1, ag.finance_contract_id, ag.rate)::text, '-'));
@@ -217,6 +219,7 @@ declare ws uuid := pg_temp.wp_v('ws'); rec uuid := pg_temp.wp_v('rec'); kc uuid 
   p1 uuid := pg_temp.wp_v('p1'); p2 uuid := pg_temp.wp_v('p2'); e1 uuid := pg_temp.wp_v('e1'); e2 uuid := pg_temp.wp_v('e2');
   v1 uuid := pg_temp.wp_v('v1'); v2 uuid := pg_temp.wp_v('v2'); v3 uuid := pg_temp.wp_v('v3'); o1 uuid := pg_temp.wp_v('o1'); o2 uuid := pg_temp.wp_v('o2');
   v_rate numeric := pg_temp.wp_n('rate'); i1 uuid; i2 uuid; err text; exp numeric; r record; pk record; iv record; ox uuid; oc uuid;
+  pre numeric; cov numeric; x numeric; y numeric; cut numeric;
 begin
   if o1 is null or ws is null then return; end if;
   perform pg_temp.wp_as(pg_temp.wp_v('rec_u'));   -- «تنفيذ» runs as the signed-in member (the postings carry the actor)
@@ -240,24 +243,29 @@ begin
   insert into wp_res(chk, ok, detail) values ('03 paid package: recognized = 400 − share, funded 800, price 800 (the share is the patient''s unused package money)',
     pk.recognized = 400 - exp and pk.funded = 800 and pk.contract_price = 800 and pk.funded - pk.recognized = 400 + exp,
     coalesce(pk.recognized::text, '-') || ' / ' || coalesce(pk.funded::text, '-') || ' / ' || coalesce(pk.contract_price::text, '-'));
-  -- P2 (unpaid): the session's value goes onto its invoice (execution adds it to funded), then the line → completed
+  -- P2 (partly paid: only its first-payment %): the writes of «تنفيذ» — the package money covers what it can, the rest goes onto the
+  -- session invoice (execution adds that unpaid part to funded), then the line → completed with fee 0
+  pre := pg_temp.wp_n('p2_paid'); cov := least(pre, 400);
   err := null;
   begin
     insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, package_id, kind, amount, description)
       values (ws, pt, v2, o2, p2, 'service', 400, 'تجربة جلسة باكج') returning id into i2;
-    update clinic_reception.packages set funded = funded + 400, recognized = recognized + 400 where id = p2;
+    if cov > 0 then insert into clinic_reception.allocations(workspace_id, invoice_id, source, amount) values (ws, i2, 'package', cov); end if;
+    update clinic_reception.packages set funded = funded + 400 - cov, recognized = recognized + 400 where id = p2;
     update clinic_reception.entitlements set used = used + 1, recognized = recognized + 400 where id = e2;
     update clinic_reception.orders set status = 'completed', completed_at = now(), executed_by = rec, agreement_id = agid, doctor_fee = 0, net_revenue = 400 where id = o2;
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 200); end;
+  x := least(exp, 400 - cov); y := exp - x; cut := least(y, greatest(0, 800 - (pre + 400 - cov)));
   select * into r from clinic_reception.package_waiver_shares where order_id = o2;
   select * into pk from clinic_reception.packages where id = p2;
   select i.*, clinic_reception.due(i.id) due_now into iv from clinic_reception.invoices i where i.id = i2;
-  insert into wp_res(chk, ok, detail) values ('04 unpaid package: the share comes off the session invoice (amount and due = 400 − share)',
-    err is null and r.share = exp and r.invoice_part = exp and r.package_part = 0 and iv.amount = 400 - exp and iv.due_now = 400 - exp,
-    coalesce(err, coalesce(iv.amount::text, '-') || ' due ' || coalesce(iv.due_now::text, '-')));
-  insert into wp_res(chk, ok, detail) values ('05 unpaid package: funded and price drop together (owed on the package = 400, as without the waiver)',
-    pk.funded = 400 - exp and pk.contract_price = 800 - exp and pk.contract_price - pk.funded = 400 and pk.recognized = 400 - exp,
-    coalesce(pk.funded::text, '-') || ' / ' || coalesce(pk.contract_price::text, '-'));
+  insert into wp_res(chk, ok, detail) values ('04 partly-paid package: the unpaid part of the share comes off the session invoice, the rest back to the package',
+    err is null and r.share = exp and r.invoice_part = x and r.package_part = y and r.price_cut = cut and iv.amount = 400 - x and iv.due_now = 400 - cov - x,
+    coalesce(err, 'paid ' || pre || ' · invoice ' || coalesce(iv.amount::text, '-') || ' due ' || coalesce(iv.due_now::text, '-') || ' · x ' || x || ' y ' || y));
+  insert into wp_res(chk, ok, detail) values ('05 partly-paid package: funded / price follow, recognized = 400 − share, owed drops only by the price cut',
+    pk.funded = pre + 400 - cov - x and pk.contract_price = 800 - x - cut and pk.recognized = 400 - exp
+    and pk.contract_price - pk.funded = (800 - (pre + 400 - cov)) - cut,
+    coalesce(pk.funded::text, '-') || ' / ' || coalesce(pk.contract_price::text, '-') || ' / ' || coalesce(pk.recognized::text, '-'));
   insert into wp_res(chk, ok, detail) values ('06 audit: one «package_waiver_share» per adjusted session', (select count(*) = 2 from clinic_reception.audit a
     where a.action = 'package_waiver_share' and a.entity_id in (o1, o2)), 'audit');
   -- the arrival fix: a temporary normal order on a PACKAGE booking takes no term waiver, so «وصول» can replace it
