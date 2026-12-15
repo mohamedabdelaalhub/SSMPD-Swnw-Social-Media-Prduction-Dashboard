@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/practice-mode.js",
+  "after": "app.js"
+}
