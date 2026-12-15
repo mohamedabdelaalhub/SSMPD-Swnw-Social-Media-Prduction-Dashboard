@@ -11,6 +11,7 @@
   'use strict';
   var d = w.document, DAY = 864e5;
   var S = { pop: null, view: 'list', list: [], q: '', g: null, cur: null, people: [], busy: false, err: '', note: '', pick: null, sure: '', due: '', confirm: false, link: '', text: '' };
+  var X = {}; /* part 2 (task-meetings-plan.js): upcoming meetings, schedule form, follow-up */
   var ST = { todo: 'لسه ما بدأتش', in_progress: 'شغالة', review: 'مستنية مراجعة', revision: 'راجعة للتعديل', done: 'خلصت', blocked: 'واقفة', cancelled: 'اتلغت' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -136,12 +137,14 @@
       if (t.matches('[data-mtg-q]')) { S.q = t.value; filter(); }
       if (t.matches('[data-mtg-link]')) S.link = t.value;
       if (t.matches('[data-mtg-text]')) S.text = t.value;
+      if (X.input) X.input(t);
     });
     panel.addEventListener('change', function (e) {
       var t = e.target;
       if (t.matches('[data-mtg-due]')) S.due = t.value;
       if (t.matches('[data-mtg-who]')) assign(t.getAttribute('data-mtg-who'), t.value || null);
       if (t.matches('[data-mtg-tick]')) tick(t.getAttribute('data-mtg-tick'), t.checked);
+      if (X.change) X.change(t);
     });
     p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   }
@@ -160,6 +163,7 @@
   function draw() {
     if (!S.pop || S.pop.hidden) return;
     if (S.view === 'add') return paint(addHtml());
+    if (X.view) { var xh = X.view(S.view); if (xh) return paint(xh); }
     if (S.view === 'detail' && S.cur) return paint(S.confirm ? confirmHtml() : detailHtml());
     paint(listHtml());
   }
@@ -180,6 +184,7 @@
     }).join('');
     return top('📋 الاجتماعات') + '<div class="mtg-body">' + msg() +
       '<p class="mtg-lead">حط لينك ملخص جيميناي بعد الاجتماع، والخطوات تتحول لتشيك ليست بالترتيب، وكل واحد توصله مهمته.</p>' +
+      (X.listTop ? X.listTop() : '') + (X.listTop ? '<h3>ملخصات الاجتماعات</h3>' : '') +
       '<button type="button" class="btn btn-primary mtg-wide" data-mtg-act="add">+ ضيف ملخص اجتماع</button>' + googleLine() +
       (S.list.length > 6 ? '<input type="search" class="mtg-input" data-mtg-q placeholder="دوّر باسم الاجتماع" aria-label="دوّر باسم الاجتماع" value="' + esc(S.q) + '">' : '') +
       (S.list.length ? '<div class="mtg-list" data-mtg-list>' + rows + '</div><p class="mtg-empty" data-mtg-none hidden>مفيش اجتماع بالاسم ده</p>' : '<p class="mtg-empty">مفيش اجتماعات لسه.</p>') + '</div>';
@@ -229,6 +234,7 @@
       (m.notes_url ? ' · <a href="' + esc(m.notes_url) + '" target="_blank" rel="noopener">افتح ملخص جيميناي</a>' : '') + '</p>' +
       (m.completed_at ? '<div class="mtg-complete" role="status">🎉 الاجتماع ده كل تفاصيله اكتملت ✓</div>' : '') +
       '<div class="mtg-progress"><span>' + num(closed) + ' من ' + num(st.length) + ' خطوات خلصت</span><i class="mtg-bar"><i style="width:' + pct + '%"></i></i></div>';
+    if (X.detailExtra) h += X.detailExtra(m);
     if (st.length) h += '<h3>الخطوات بالترتيب</h3><ol class="mtg-steps">' + st.map(function (s, i) { return stepHtml(s, i + 1, s.id === nextId); }).join('') + '</ol>';
     else h += '<p class="mtg-empty">الملخص ده مفيهوش خطوات، فيه قرارات بس.</p>';
     if (waiting) h += '<div class="mtg-send"><label class="mtg-lbl" for="mtg-due">آخر ميعاد للمهام</label><input id="mtg-due" type="date" class="mtg-input" dir="ltr" data-mtg-due value="' + esc(S.due) + '">' +
@@ -255,7 +261,7 @@
   /* ---------- actions ---------- */
   function fail(e) { S.busy = false; S.err = (e && e.message) || 'حصلت مشكلة'; draw(); }
   function loadList() {
-    return Promise.all([rpc('meeting_list'), rpc('meeting_google_status').catch(function () { return null; })]).then(function (v) { S.list = v[0] || []; S.g = v[1]; draw(); });
+    return Promise.all([rpc('meeting_list'), rpc('meeting_google_status').catch(function () { return null; }), X.load ? X.load() : null]).then(function (v) { S.list = v[0] || []; S.g = v[1]; draw(); });
   }
   function openMeeting(id) {
     S.err = ''; S.sure = ''; S.confirm = false;
@@ -272,7 +278,7 @@
     return rpc('meeting_import', { p: p }).then(function (r) {
       S.link = ''; S.text = ''; S.busy = false;
       S.note = r.existing ? 'الاجتماع ده متضاف قبل كده، وده هو.' : 'اتحوّل لتشيك ليست. راجع مين المسؤول عن كل خطوة، وبعدين ابعت المهام.';
-      return loadList().then(function () { return openMeeting(r.id); });
+      return Promise.resolve(X.imported ? X.imported(r.id) : null).then(loadList).then(function () { return openMeeting(r.id); });
     });
   }
   function read() {
@@ -316,6 +322,7 @@
   function onClick(e) {
     var t = e.target.closest('button,a'); if (!t) return;
     if (t.hasAttribute('data-mtg-close')) return close();
+    if (X.click && X.click(t)) return;
     if (t.hasAttribute('data-mtg-back')) {
       S.err = ''; S.sure = '';
       if (S.view === 'detail' && S.confirm) { S.confirm = false; return draw(); }
@@ -382,6 +389,8 @@
     if (a && a.id) { if (!isMgr()) return; if (!fromGoogle()) doneNotices(); return; }
     if ((n || 0) < 60) setTimeout(function () { boot((n || 0) + 1); }, 1000);
   }
-  w.SSMPDMeetings = { open: open, close: close, parse: parse, when: when, can: isMgr, notices: doneNotices, _state: S };
+  w.SSMPDMeetings = { open: open, close: close, parse: parse, when: when, can: isMgr, notices: doneNotices, _state: S, ext: X,
+    _h: { S: S, esc: esc, rpc: rpc, fn: fn, top: top, msg: msg, draw: draw, panel: panel, num: num, toast: toast, admin: admin, isMgr: isMgr,
+      openMeeting: openMeeting, loadList: loadList, fail: fail, close: close, clean: clean, dayISO: dayISO } };
   if (!w.__SSMPDMeetingsNoBoot) { if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { boot(0); }); else boot(0); }
 })(window);
