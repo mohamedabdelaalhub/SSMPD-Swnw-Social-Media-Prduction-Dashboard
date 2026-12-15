@@ -38,3 +38,16 @@
 .rx-sheet-back[data-rx-sheet="rvu"] .rx-sheet,.rx-sheet-back[data-rx-sheet="idi"] .rx-sheet{grid-template-columns:minmax(0,1fr)}
 .rvu,.rvu-cols>*,.rvu-detail,.rvu-svc,.idi{min-width:0}.rvu-svc,.idi{overflow-x:auto}
 .rx-sheet-back[data-rx-sheet="idi"] .rx-sheet{width:min(1000px,100%)}
+/* owner 2026-12-15: a visit's details open in a pop-up over the list (bottom sheet on phones), never under the list */
+.rvu-cols.is-list{grid-template-columns:minmax(0,1fr)}
+.rvu-cols.is-list .rvu-list{max-height:none}
+.rvu-pop-back{position:fixed;inset:0;z-index:1300;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.rvu-pop{background:#F7F8FC;width:min(820px,100%);max-height:92vh;border-radius:20px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 20px 50px rgba(15,54,157,.22);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.rvu-pop-h{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#0F369D;color:#fff}
+.rvu-pop-h h3{flex:1;margin:0;font-size:16px;line-height:1.6;color:#fff;overflow-wrap:anywhere}
+.rvu-pop-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:18px;cursor:pointer}
+.rvu-pop-x:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.rvu-pop-body{overflow:auto;padding:14px 16px;overscroll-behavior:contain;min-height:0}
+.rvu-pop-f{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3E9F4}
+.rvu-pop-f .btn{flex:1;min-height:46px;font-weight:700}
+@media(max-width:860px){.rvu-pop-back{align-items:flex-end;padding:0}.rvu-pop{width:100%;border-radius:22px 22px 0 0;max-height:92vh}}
