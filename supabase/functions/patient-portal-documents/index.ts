@@ -184,8 +184,10 @@ Deno.serve(async (req) => {
   catch (e) { return json({ error: String((e as Error).message || e) }, 500); }
   const visibleRows = (rows: any[], entityType: string) =>
     rows.filter((r: any) => isPortalVisible(visibility, entityType, r.id, r.created_at));
+  // «التقرير الطبي» v2 (owner 2026-12-15): a report reception wrote waits for the doctor / manager / super admin — never shown before
+  const medicalReportsReadyAll = medicalReportsAll.filter((r: any) => r.status !== "pending");
   const [medicalReports, echoReports, dentalReports, physioReports, prescriptions, labRequests, radiologyRequests] = [
-    visibleRows(medicalReportsAll, "medical_report"), visibleRows(echoReportsAll, "echo_report"),
+    visibleRows(medicalReportsReadyAll, "medical_report"), visibleRows(echoReportsAll, "echo_report"),
     visibleRows(dentalReportsAll, "dental_report"), visibleRows(physioReportsAll, "physio_report"),
     visibleRows(prescriptionsAll, "prescription"), visibleRows(labRequestsAll, "lab_request"),
     visibleRows(radiologyRequestsAll, "radiology_request"),
@@ -194,6 +196,9 @@ Deno.serve(async (req) => {
   const documents: any[] = [];
 
   for (const r of medicalReports) {
+    // the language the report prints in: «ar» (old reports too), «en», or «both»
+    const lang = r.language === "en" || r.language === "both" ? r.language : "ar";
+    const text = lang === "en" ? r.body_text_en : (r.body_text || (lang === "both" ? r.body_text_en : ""));
     documents.push({
       id: r.id,
       source: "medical_report",
@@ -203,8 +208,10 @@ Deno.serve(async (req) => {
       doctor_name: r.doctor_name || null,
       specialty: r.specialty || null,
       patient: patientRef(r, patientsById),
-      summary: clip(r.body_text, 180),
-      details: [detail("نص التقرير", r.body_text)].filter(Boolean),
+      summary: clip(text, 180),
+      details: lang === "both"
+        ? [detail("نص التقرير", r.body_text), detail("Medical report (English)", r.body_text_en)].filter(Boolean)
+        : [detail(lang === "en" ? "Medical report" : "نص التقرير", text)].filter(Boolean),
     });
   }
 

@@ -60,6 +60,16 @@ async function run({authenticated=true,access,failed,rows}={}) {
   const denied=await run({access:[{...fixtures.patient_account_access[0],...change}]});assert.equal(denied.body.documents.length,0);assert.ok(!denied.queries.includes('patient_physio_reports'));
  }
  const failed=await run({failed:'patient_echo_reports'});assert.ok(failed.body.unavailable_sources.includes('patient_echo_reports'));
+ { // «التقرير الطبي» v2: a report waiting for approval never shows; an English / bilingual report shows its English text
+  const r=await run({rows:{patient_medical_reports:[
+   {id:'mp',patient_id:'p1',created_at:'2026-01-01T00:00:00Z',status:'pending',body_text:'مستني'},
+   {id:'me',patient_id:'p1',created_at:'2026-01-01T00:00:00Z',status:'approved',language:'en',body_text:'',body_text_en:'English report'},
+   {id:'mb',patient_id:'p1',created_at:'2026-01-01T00:00:00Z',status:'approved',language:'both',body_text:'عربي',body_text_en:'English part'}]}});
+  const mr=r.body.documents.filter(d=>d.source==='medical_report');
+  assert.deepEqual(mr.map(d=>d.id).sort(),['mb','me'],'pending report hidden');
+  assert.equal(mr.find(d=>d.id==='me').summary,'English report');
+  assert.match(JSON.stringify(mr.find(d=>d.id==='mb').details),/English part/);
+ }
  const many=await run({rows:{patient_medical_reports:Array.from({length:501},(_,i)=>({id:'m'+i,patient_id:'p1',created_at:'2026-01-01T00:00:00Z',body_text:'Report'}))}});assert.equal(many.body.documents.filter(d=>d.source==='medical_report').length,501);
  console.log('PASS: seven document types, full text, sessions/vitals, attachment isolation, auth/access expiry/revocation, partial failure, pagination');
 })().catch(e=>{console.error(e);process.exitCode=1});

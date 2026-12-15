@@ -12,9 +12,9 @@ fixture=fixture.replace("const patient={id:'patient-1',full_name:'مريض <تج
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390,360]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container" style="padding:16px"></main></body></html>');
- for(const n of ['styles','dashboard-theme','child-assessment-forms','patient-profile-ui','patient-file-look'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+n+'.css','utf8')});
+ for(const n of ['styles','dashboard-theme','child-assessment-forms','patient-profile-ui','patient-file-look','medical-report'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+n+'.css','utf8')});
  await page.addScriptTag({content:fixture});await page.addScriptTag({content:"history.replaceState=function(){};history.pushState=function(){};window.clicks=[];document.addEventListener('click',e=>{const b=e.target.closest('[data-add-visit],[data-edit-personal],[data-upload-cat],[data-new-prescription],[data-new-lab-request],[data-new-radiology-request]');if(b)clicks.push([...b.attributes].map(a=>a.name).find(n=>n.startsWith('data-')));},true);"});
- for(const n of ['nutrition-view','patients/patient-file-look','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
+ for(const n of ['nutrition-view','patients/patient-file-look','patients/patient-medical-report','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
  await page.evaluate(()=>{SSMPDRenderPatients.render(document.getElementById('view-container'));SSMPDRenderPatients.openPatientById(patient.id);});
  await page.waitForSelector('.pf-look .pf-head');
  // header
@@ -28,7 +28,7 @@ fixture=fixture.replace("const patient={id:'patient-1',full_name:'مريض <تج
  assert.deepEqual(items.map(s=>s.trim()),['تحديث الملف','نسخ رابط الملف','تعديل البيانات']);await page.keyboard.press('Escape');assert(await page.locator('.pf-pop').isHidden());
  // tabs + summary
  const tabs=await page.locator('.pp-tab').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label')));assert.equal(tabs[1],'الزيارات والمتابعات (6)');
- const tiles=await page.locator('.pf-tile').allInnerTexts();assert.equal(tiles.length,4);assert.match(tiles[0],/17 أكتوبر/);assert.match(tiles[1],/29 نوفمبر/);assert.match(tiles[1],/5:30 م/);assert.match(tiles[2],/6 زيارات/);
+ const tiles=await page.locator('.pf-tile').allInnerTexts();assert.equal(tiles.length,5);assert.match(tiles[4],/التقارير الطبية/);assert.match(tiles[0],/17 أكتوبر/);assert.match(tiles[1],/29 نوفمبر/);assert.match(tiles[1],/5:30 م/);assert.match(tiles[2],/6 زيارات/);
  await page.locator('[data-pf-tile="popup"]').click();await page.waitForSelector('.pf-dialog[open]');assert.equal(await page.locator('.pf-dialog .pf-row').count(),6);await page.locator('[data-pf-goto]').click();
  assert.equal(await page.locator('.pp-page').getAttribute('data-pp-active'),'visits','popup → visits tab');
  await page.locator('[data-pp-tab="overview"]').click();

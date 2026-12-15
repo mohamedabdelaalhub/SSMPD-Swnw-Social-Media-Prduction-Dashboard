@@ -1,0 +1,39 @@
+/* «التقرير الطبي» v2 (owner 2026-12-15) — patient-medical-report.js: the blue «+ تقرير طبي جديد» button in the patient file header, the
+   full-width «التقارير الطبية» tile, the form (language segments) and the list. */
+.pf-look .btn.pf-main.pf-report,
+#view-container .pf-look .pp-header.pf-head .btn.pf-main.pf-report{background:#0F369D;border-color:#0F369D;color:#fff}
+.pf-look .btn.pf-main.pf-report:hover,
+#view-container .pf-look .pp-header.pf-head .btn.pf-main.pf-report:hover{background:#0b2a7a;border-color:#0b2a7a}
+.pf-look .pp-summary.pf-tiles .pf-tile.pf-wide{grid-column:1/-1}
+.pf-look .pf-tile.pf-wide span{white-space:normal}
+
+.mr-modal{width:min(720px,calc(100vw - 24px));max-height:92vh;overflow:auto}
+.mr-modal .mr-sub{font-size:12px;color:var(--c-muted);margin:-6px 0 10px}
+.mr-modal .mr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.mr-modal [hidden]{display:none!important}
+.mr-modal textarea{width:100%;box-sizing:border-box;line-height:1.7;font:inherit}
+.mr-modal textarea[dir="ltr"],.mr-modal input[dir="ltr"]{text-align:left}
+.mr-seg{display:inline-flex;border:1px solid #E6EBF3;border-radius:12px;overflow:hidden;background:#F3F6FB}
+.mr-seg label{position:relative;margin:0;cursor:pointer}
+.mr-seg input{position:absolute;opacity:0;pointer-events:none}
+.mr-seg span{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;font-size:13px;color:#16212E}
+.mr-seg input:checked + span{background:#0F369D;color:#fff;font-weight:700}
+.mr-seg input:focus-visible + span{outline:2px solid #F15A22;outline-offset:-2px}
+.mr-modal .mr-note{font-size:12px;color:var(--c-muted);margin:6px 0 10px}
+.mr-modal .mr-actions{display:flex;flex-wrap:wrap;gap:8px}
+.mr-modal .mr-actions .btn{min-height:44px}
+.mr-list .mr-rows{display:grid;gap:8px;margin-bottom:12px}
+.mr-list .mr-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:#F3F6FB}
+.mr-list .mr-row-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.mr-list .mr-row-main b{font-size:13px;overflow-wrap:anywhere}
+.mr-list .mr-row-acts{display:flex;gap:6px;flex-wrap:wrap}
+.mr-list .mr-row-acts .btn{min-height:36px}
+.mr-list .mr-row-acts .btn:disabled{opacity:.45;cursor:not-allowed}
+.mr-tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 10px}
+.mr-tag.ok{background:#E6F4EE;color:#1E7B4F}
+.mr-tag.wait{background:#FFF1E6;color:#C2410C}
+.mr-lang{font-size:11px;color:#667085}
+.mr-list .mr-approve{background:#0F369D;border-color:#0F369D;color:#fff}
+.mr-list .mr-empty{color:#667085}
+@media (max-width:640px){.mr-modal .mr-grid{grid-template-columns:minmax(0,1fr)}.mr-seg{display:flex}.mr-seg label{flex:1}.mr-seg span{justify-content:center}}
+@media screen and (max-width:640px){.pf-look .pf-hacts{flex-wrap:wrap}.pf-look .pf-hacts .pf-main.pf-report{flex:1 1 100%}}
