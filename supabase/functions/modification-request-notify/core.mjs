@@ -17,15 +17,15 @@ export function fmtTime(iso){
   try{return new Date(iso).toLocaleString("en-GB",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false})+" (Cairo)";}
   catch(_){return String(iso||"");}
 }
-// c = the claim row (number, created_by_name, screen_label, screen, branch_name, created_at, text, has_image). The FULL request text
+// c = the claim row (number, created_by_name + created_by_title — the sender's full name, never masked (owner 2026-12-15), screen_label, screen, branch_name, created_at, text, has_image). The FULL request text
 // (owner 2026-12-15; 2000 letters at most, line breaks kept) with long digit runs masked by the server — masked again here in case. No image.
 export function buildEmail(c,dashboardUrl=DASHBOARD_URL){
   const num="#"+String(Number(c.number)||0);
   const mask=(s)=>String(s).replace(/[0-9]{6,}/g,"••••••").replace(/[٠-٩]{6,}/g,"••••••");
   const body=mask(String(c.text==null?"":c.text).replace(/\r\n?/g,"\n").trim().slice(0,2000));
-  const who=oneLine(c.created_by_name,80)||"—",screen=oneLine(c.screen_label||c.screen,120)||"—",branch=oneLine(c.branch_name,80)||"—",when=fmtTime(c.created_at);
-  const subject="طلب تعديل "+num+" — "+screen;
-  const rows=[["رقم الطلب",num],["الموظف",who],["الشاشة",screen],["الفرع",branch],["الوقت",when],["فيه صورة؟",c.has_image?"أيوه (على الداشبورد بس، مش في الإيميل)":"لأ"]];
+  const name=oneLine(c.created_by_name,200)||"—",title=oneLine(c.created_by_title,120),who=title?name+" — "+title:name,screen=oneLine(c.screen_label||c.screen,120)||"—",branch=oneLine(c.branch_name,80)||"—",when=fmtTime(c.created_at);
+  const subject="طلب تعديل "+num+(name!=="—"?" من "+name:"")+" — "+screen;
+  const rows=[["رقم الطلب",num],["اللي طلب",who],["الشاشة",screen],["الفرع",branch],["الوقت",when],["فيه صورة؟",c.has_image?"أيوه (على الداشبورد بس، مش في الإيميل)":"لأ"]];
   const text=["طلب تعديل جديد من الداشبورد",""].concat(rows.map(r=>r[0]+": "+r[1]),["","نص الطلب:",body,"","الطلب والصورة على الداشبورد (المالك والإدارة): "+dashboardUrl,"ممنوع بيانات مرضى في الطلبات."]).join("\n");
   const html='<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.8"><p><b>طلب تعديل جديد من الداشبورد</b></p><table style="border-collapse:collapse">'+
     rows.map(r=>'<tr><td style="padding:2px 10px;color:#55657A">'+esc(r[0])+'</td><td style="padding:2px 10px">'+esc(r[1])+'</td></tr>').join("")+

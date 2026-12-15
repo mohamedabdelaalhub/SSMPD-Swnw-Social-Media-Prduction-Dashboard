@@ -2,7 +2,8 @@
 -- to-claude/2026-12-15-dashboard-modification-request.md in swnw-agent-exchange: «محمد وافق صراحة … على إرسال الاقتراح ده ليك للتنفيذ»).
 --   * Any signed-in employee sends a request from the screen he is on: what is wrong / what to change (10–2000 letters) + an OPTIONAL
 --     screenshot (png / jpeg, 2 MB at most, private bucket 'modification-requests', never e-mailed). The form warns: no patient data.
---   * Recorded by the SERVER: the employee (account + name), the time, the active branch (public.active_branch_id()). The page sends
+--   * Recorded by the SERVER: the employee (account + full name + job title — HR file clinic_people.people first, else the account
+--     name; owner 2026-12-15: the sender's name must show), the time, the active branch (public.active_branch_id()). The page sends
 --     only the screen key + its label.
 --   * The request is saved FIRST (status new / in_progress / done / rejected); then the edge function modification-request-notify
 --     e-mails the request number, employee, screen, branch, time and the FULL request text (owner 2026-12-15: 200 letters was too short; long
@@ -38,7 +39,8 @@ create table modreq.requests(
   id uuid primary key default gen_random_uuid(),
   number bigint generated always as identity unique,
   created_by uuid not null references public.admins(id),
-  created_by_name text not null default '' check (length(created_by_name) <= 160),
+  created_by_name text not null default '' check (length(created_by_name) <= 200),
+  created_by_title text not null default '' check (length(created_by_title) <= 120),
   screen text not null default '' check (screen ~ '^[A-Za-z0-9_:.-]{0,60}$'),
   screen_label text not null default '' check (length(screen_label) <= 120),
   branch_id uuid,
@@ -94,6 +96,7 @@ create function modreq.mail_text(p text) returns text language sql immutable as 
 $$;
 create function modreq.row_json(r modreq.requests, p_full boolean) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('id', r.id, 'number', r.number, 'created_by', r.created_by, 'created_by_name', r.created_by_name,
+    'created_by_title', r.created_by_title,
     'screen', r.screen, 'screen_label', r.screen_label, 'branch_name', r.branch_name, 'body', r.body,
     'image_path', r.image_path, 'status', r.status, 'status_note', r.status_note, 'status_at', r.status_at,
     'status_by_name', (select a.name from public.admins a where a.id = r.status_by),
@@ -130,7 +133,7 @@ create policy modification_requests_select on storage.objects for select to auth
 -- ---------- employees ----------
 -- p: {body, screen, screen_label, image_path}
 create function public.modification_request_submit(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); nm text; txt text; scr text; lbl text; img text; bid uuid; bname text := ''; r modreq.requests%rowtype;
+declare me uuid := public.my_admin_id(); nm text; jt text := ''; hn text; hj text; txt text; scr text; lbl text; img text; bid uuid; bname text := ''; r modreq.requests%rowtype;
 begin
   if me is null then raise exception 'سجل الدخول الأول' using errcode = '42501'; end if;
   if jsonb_typeof(p) is distinct from 'object' then raise exception 'بيانات الطلب ناقصة'; end if;
@@ -155,14 +158,24 @@ begin
     if exists (select 1 from modreq.requests where image_path = img) then raise exception 'الصورة دي متبعتة في طلب تاني'; end if;
   end if;
   select coalesce(nullif(btrim(a.name), ''), a.email, '') into nm from public.admins a where a.id = me;
+  -- the full name + job title from the HR file when the employee has one (the account name otherwise)
+  if to_regclass('clinic_people.people') is not null then
+    if to_regclass('clinic_people.jobs') is not null then
+      execute 'select nullif(btrim(p.full_name), ''''), coalesce(nullif(btrim(p.job_title), ''''), j.title_ar, '''')
+                 from clinic_people.people p left join clinic_people.jobs j on j.id = p.job_id where p.admin_id = $1 limit 1' into hn, hj using me;
+    else
+      execute 'select nullif(btrim(full_name), ''''), coalesce(btrim(job_title), '''') from clinic_people.people where admin_id = $1 limit 1' into hn, hj using me;
+    end if;
+    nm := coalesce(hn, nm); jt := coalesce(hj, '');
+  end if;
   if to_regprocedure('public.active_branch_id()') is not null then
     execute 'select public.active_branch_id()' into bid;
     if bid is not null and to_regclass('public.inventory_branches') is not null then
       execute 'select name from public.inventory_branches where id = $1' into bname using bid;
     end if;
   end if;
-  insert into modreq.requests(created_by, created_by_name, screen, screen_label, branch_id, branch_name, body, image_path)
-    values (me, left(coalesce(nm, ''), 160), scr, lbl, bid, left(coalesce(bname, ''), 120), txt, img)
+  insert into modreq.requests(created_by, created_by_name, created_by_title, screen, screen_label, branch_id, branch_name, body, image_path)
+    values (me, left(coalesce(nm, ''), 200), left(coalesce(jt, ''), 120), scr, lbl, bid, left(coalesce(bname, ''), 120), txt, img)
     returning * into r;
   insert into modreq.status_log(request_id, from_status, to_status, note, actor) values (r.id, null, 'new', '', me);
   return modreq.row_json(r, false) || jsonb_build_object('used_today', modreq.used_today(me), 'daily_limit', modreq.daily_limit());
@@ -245,6 +258,7 @@ begin
   update modreq.requests set mail_status = 'sending', mail_token = tok, mail_claimed_at = now(), mail_attempts = mail_attempts + 1, updated_at = now()
    where id = p_id returning * into r;
   return jsonb_build_object('status', 'ready', 'token', tok, 'number', r.number, 'created_by_name', r.created_by_name,
+    'created_by_title', r.created_by_title,
     'screen', r.screen, 'screen_label', r.screen_label, 'branch_name', r.branch_name, 'created_at', r.created_at,
     'text', modreq.mail_text(r.body), 'has_image', r.image_path is not null);
 end $$;

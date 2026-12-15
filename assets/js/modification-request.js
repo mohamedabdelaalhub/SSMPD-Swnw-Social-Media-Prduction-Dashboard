@@ -173,10 +173,11 @@
     var q = items.length > 9 ? '<input type="search" class="mr-q" data-mr-q placeholder="دوّر بالرقم أو الاسم أو الشاشة أو الكلام…" aria-label="بحث في طلبات التعديل" value="' + esc(S.q) + '">' : '';
     if (!items.length) return f + '<p class="mr-empty">مفيش طلبات هنا.</p>';
     return f + q + '<p class="mr-empty" data-mr-none hidden>مفيش طلب بالكلام ده.</p><ul class="mr-list">' + items.map(function (r) {
-      var hay = ['#' + r.number, r.number, r.created_by_name, r.screen_label, r.screen, r.branch_name, r.body].join(' ');
+      var hay = ['#' + r.number, r.number, r.created_by_name, r.created_by_title, r.screen_label, r.screen, r.branch_name, r.body].join(' ');
       return '<li class="mr-item" data-mr-item data-hay="' + esc(norm(hay)) + '"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) +
         '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
-        '<div class="mr-meta">' + esc(r.created_by_name || '—') + ' · ' + esc(r.screen_label || r.screen || '—') + (r.branch_name ? ' · ' + esc(r.branch_name) : '') + '</div>' +
+        '<div class="mr-who">طلب من: <b>' + esc(r.created_by_name || '—') + '</b>' + (r.created_by_title ? ' <span>— ' + esc(r.created_by_title) + '</span>' : '') + '</div>' +
+        '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + (r.branch_name ? ' · ' + esc(r.branch_name) : '') + '</div>' +
         '<p class="mr-text">' + esc(r.body) + '</p>' +
         (r.image_path ? '<button type="button" class="mr-link" data-mr-act="img" data-id="' + esc(r.id) + '">شوف السكرين شوت</button>' : '') +
         '<div class="mr-edit"><select data-mr-status="' + esc(r.id) + '" aria-label="حالة الطلب">' + Object.keys(ST).map(function (k) { return '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + ST[k] + '</option>'; }).join('') + '</select>' +

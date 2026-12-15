@@ -40,3 +40,4 @@
 .mr-edit{display:grid;grid-template-columns:140px 1fr auto;gap:6px;margin-top:6px}
 .mr-mail{font-size:12px;color:#55657A;margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mr-mail-failed{color:#D0402A}.mr-mail-sent{color:#00737C}
 @media(max-width:560px){.mr-pop{padding:8px}.mr-panel{margin-top:0;padding:12px}.mr-edit{grid-template-columns:1fr}.mr-actions .btn{flex:1 1 auto}}
+.mr-who{font-size:13px;color:#16212E;margin-top:4px;overflow-wrap:anywhere}.mr-who b{color:#0F369D}.mr-who span{color:#55657A;font-size:12px}

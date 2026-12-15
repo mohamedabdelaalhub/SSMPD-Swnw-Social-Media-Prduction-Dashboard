@@ -16,6 +16,9 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
   create function has_role(r text) returns boolean language sql stable security definer as $$select exists(select 1 from admins where id=my_admin_id() and role=r and active)
     or exists(select 1 from admin_extra_roles where admin_id=my_admin_id() and role=r)$$;
   create table inventory_branches(id uuid primary key,name text);
+  create schema clinic_people;create table clinic_people.jobs(id uuid primary key,title_ar text);
+  create table clinic_people.people(id uuid primary key default gen_random_uuid(),admin_id uuid unique,full_name text,job_title text not null default '',job_id uuid);
+  insert into clinic_people.jobs values('a0000000-0000-4000-8000-000000000001','مصمم جرافيك');
   insert into inventory_branches values('b0000000-0000-4000-8000-000000000001','سونو — حدائق الأهرام'),('b0000000-0000-4000-8000-000000000002','زمزم');
   create function active_branch_id() returns uuid language sql stable as $$select nullif(current_setting('test.branch',true),'')::uuid$$;
   create schema storage;grant usage on schema storage to authenticated;
@@ -26,6 +29,9 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  for(const [n,r,nm] of [[1,'super_admin','محمد عبدالعال'],[2,'general_manager','سامح'],[3,'reception','مريم أحمد'],[4,'designer','شروق'],[5,'reception','مدير بدور إضافي']])
   await db.query('insert into admins(id,email,name,role) values($1,$2,$3,$4)',[id(n),'a'+n+'@x.test',nm,r]);
  await db.query("insert into admin_extra_roles values($1,'general_manager')",[id(5)]);
+ // HR files: 3 has full name + typed job title; 4 has a job from the catalog only; 2 has none (account name used)
+ await db.query("insert into clinic_people.people(admin_id,full_name,job_title) values($1,'مريم أحمد محمود السيد','موظفة استقبال')",[id(3)]);
+ await db.query("insert into clinic_people.people(admin_id,full_name,job_id) values($1,'شروق محمد شلتوت','a0000000-0000-4000-8000-000000000001')",[id(4)]);
  const M=fs.readFileSync('supabase/migrations/20261215400000_modification_requests.sql','utf8');await db.exec(M);
  await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback').catch(()=>{});
  const as=async(n,role,branch)=>{await db.exec('reset role');await db.query("select set_config('test.admin',$1,false),set_config('test.role',$2,false),set_config('test.branch',$3,false)",[n?id(n):'',role||'authenticated',branch||'']);await db.exec('set role '+(role==='service_role'?'service_role':'authenticated'));};
@@ -53,7 +59,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  await assert.rejects(()=>call('modification_request_submit',[P({body:'ا'.repeat(2001)})]),/2000 حرف/);
  await assert.rejects(()=>call('modification_request_submit',['[]']),/بيانات الطلب ناقصة/);
  const r1=await call('modification_request_submit',[P({screen:'x\'; drop table',created_by:id(1),created_by_name:'مزوّر',branch_name:'مزوّر'})]);
- assert.equal(r1.created_by,id(3));assert.equal(r1.created_by_name,'مريم أحمد');assert.equal(r1.branch_name,'سونو — حدائق الأهرام');assert.equal(r1.screen,'','bad screen key dropped');
+ assert.equal(r1.created_by,id(3));assert.equal(r1.created_by_name,'مريم أحمد محمود السيد','full name from the HR file');assert.equal(r1.created_by_title,'موظفة استقبال');assert.equal(r1.branch_name,'سونو — حدائق الأهرام');assert.equal(r1.screen,'','bad screen key dropped');
  assert.equal(r1.status,'new');assert.equal(r1.mail_status,'pending');assert.equal(r1.used_today,1);assert.equal(r1.daily_limit,20);assert.ok(Number(r1.number)>=1);
  assert.ok(Math.abs(new Date(r1.created_at)-Date.now())<60000,'server time');
  // the screenshot: own folder, really uploaded, used once
@@ -73,7 +79,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  await assert.rejects(()=>db.query("insert into storage.objects(bucket_id,name) values('modification-requests',$1)",[IMG(3,'jpg')]),/row-level security/,'manager cannot write into an employee folder');
 
  // employee sees only his own
- await as(4);const r4=await call('modification_request_submit',[P({body:'عايز زرار طباعة في شاشة المصمم لو سمحتم'})]);assert.equal(r4.branch_name,'','no branch → empty');
+ await as(4);const r4=await call('modification_request_submit',[P({body:'عايز زرار طباعة في شاشة المصمم لو سمحتم'})]);assert.equal(r4.branch_name,'','no branch → empty');assert.equal(r4.created_by_name,'شروق محمد شلتوت');assert.equal(r4.created_by_title,'مصمم جرافيك','job from the catalog');
  let mine=await call('modification_request_mine');assert.equal(mine.items.length,1);assert.equal(mine.items[0].id,r4.id);assert.equal(mine.is_manager,false);assert.equal(mine.used_today,1);
  assert.equal(await call('modification_request_notify_allowed',[r1.id]),false,'not his request');assert.equal(await call('modification_request_notify_allowed',[r4.id]),true);
  await as(3);mine=await call('modification_request_mine');assert.equal(mine.items.length,2);assert.deepEqual(mine.items.map(i=>i.id),[r2.id,r1.id]);assert.equal(mine.items[0].mail_attempts,undefined,'no mail internals');
@@ -101,7 +107,7 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  const LONG='المريض رقم تليفونه 01012345678 والرقم القومي ٢٩٠٠١٠١٢٣٤٥٦٧٨ عنده مشكلة في الفاتورة\nسطر تاني فيه رقم قصير 12345 '+'ا'.repeat(1800)+' آخر كلمة';
  await sql("update modreq.requests set body=$2 where id=$1",[r2.id,LONG]);
  await as(null,'service_role');let c=await call('modification_request_mail_claim',[r2.id]);
- assert.equal(c.status,'ready');assert.equal(c.created_by_name,'مريم أحمد');assert.equal(c.has_image,true);assert.equal(c.screen_label,'خدمات العيادات الخارجية');
+ assert.equal(c.status,'ready');assert.equal(c.created_by_name,'مريم أحمد محمود السيد');assert.equal(c.created_by_title,'موظفة استقبال');assert.equal(c.has_image,true);assert.equal(c.screen_label,'خدمات العيادات الخارجية');
  assert.doesNotMatch(c.text,/01012345678|٢٩٠٠١٠١٢٣٤٥٦٧٨/);assert.match(c.text,/••••••/);
  assert.match(c.text,/\nسطر تاني فيه رقم قصير 12345 /,'line breaks + short numbers kept');assert.match(c.text,/آخر كلمة$/,'the whole text, not a 200-letter summary');assert.ok(!('body' in c)&&!('image_path' in c),'no full text / image path');
  assert.equal((await call('modification_request_mail_claim',[r2.id])).status,'busy');
@@ -121,6 +127,8 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  await as(2);assert.equal(await call('modification_request_notify_allowed',[r2.id]),true,'a manager can');
  assert.equal((await sql('select mail_attempts from modreq.requests where id=$1',[r2.id]))[0].mail_attempts,2);
 
+ // no HR file → the account name, no title
+ await as(2);const rg=await call('modification_request_submit',[P()]);assert.equal(rg.created_by_name,'سامح');assert.equal(rg.created_by_title,'');
  // anon has nothing
  await db.exec('reset role');await db.exec('set role anon');await assert.rejects(()=>call('modification_request_mine'),/permission denied/);
 
@@ -129,5 +137,5 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  assert.equal((await sql("select to_regclass('modreq.requests') r"))[0].r,null);
  assert.equal((await sql("select count(*)::int n from pg_policies where policyname like 'modification_requests_%'"))[0].n,0);
  assert.equal((await sql("select count(*)::int n from pg_proc where proname like 'modification_request_%'"))[0].n,0);
- console.log('PASS modification requests SQL: submit + server-recorded context, image own-folder/exists/once, 10 a day, own-only vs managers, status + history, mail claim/token/result/requeue, full masked text, closed tables, storage policies, guard, rollback');
+ console.log('PASS modification requests SQL: submit + server-recorded context, image own-folder/exists/once, 20 a day, sender full name + job title, own-only vs managers, status + history, mail claim/token/result/requeue, full masked text, closed tables, storage policies, guard, rollback');
 })().catch(e=>{console.error(e);process.exit(1);});

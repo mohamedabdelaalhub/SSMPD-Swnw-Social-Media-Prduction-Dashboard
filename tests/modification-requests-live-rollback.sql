@@ -44,7 +44,8 @@ create table modreq.requests(
   id uuid primary key default gen_random_uuid(),
   number bigint generated always as identity unique,
   created_by uuid not null references public.admins(id),
-  created_by_name text not null default '' check (length(created_by_name) <= 160),
+  created_by_name text not null default '' check (length(created_by_name) <= 200),
+  created_by_title text not null default '' check (length(created_by_title) <= 120),
   screen text not null default '' check (screen ~ '^[A-Za-z0-9_:.-]{0,60}$'),
   screen_label text not null default '' check (length(screen_label) <= 120),
   branch_id uuid,
@@ -100,6 +101,7 @@ create function modreq.mail_text(p text) returns text language sql immutable as 
 $$;
 create function modreq.row_json(r modreq.requests, p_full boolean) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('id', r.id, 'number', r.number, 'created_by', r.created_by, 'created_by_name', r.created_by_name,
+    'created_by_title', r.created_by_title,
     'screen', r.screen, 'screen_label', r.screen_label, 'branch_name', r.branch_name, 'body', r.body,
     'image_path', r.image_path, 'status', r.status, 'status_note', r.status_note, 'status_at', r.status_at,
     'status_by_name', (select a.name from public.admins a where a.id = r.status_by),
@@ -136,7 +138,7 @@ create policy modification_requests_select on storage.objects for select to auth
 -- ---------- employees ----------
 -- p: {body, screen, screen_label, image_path}
 create function public.modification_request_submit(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); nm text; txt text; scr text; lbl text; img text; bid uuid; bname text := ''; r modreq.requests%rowtype;
+declare me uuid := public.my_admin_id(); nm text; jt text := ''; hn text; hj text; txt text; scr text; lbl text; img text; bid uuid; bname text := ''; r modreq.requests%rowtype;
 begin
   if me is null then raise exception 'سجل الدخول الأول' using errcode = '42501'; end if;
   if jsonb_typeof(p) is distinct from 'object' then raise exception 'بيانات الطلب ناقصة'; end if;
@@ -161,14 +163,24 @@ begin
     if exists (select 1 from modreq.requests where image_path = img) then raise exception 'الصورة دي متبعتة في طلب تاني'; end if;
   end if;
   select coalesce(nullif(btrim(a.name), ''), a.email, '') into nm from public.admins a where a.id = me;
+  -- the full name + job title from the HR file when the employee has one (the account name otherwise)
+  if to_regclass('clinic_people.people') is not null then
+    if to_regclass('clinic_people.jobs') is not null then
+      execute 'select nullif(btrim(p.full_name), ''''), coalesce(nullif(btrim(p.job_title), ''''), j.title_ar, '''')
+                 from clinic_people.people p left join clinic_people.jobs j on j.id = p.job_id where p.admin_id = $1 limit 1' into hn, hj using me;
+    else
+      execute 'select nullif(btrim(full_name), ''''), coalesce(btrim(job_title), '''') from clinic_people.people where admin_id = $1 limit 1' into hn, hj using me;
+    end if;
+    nm := coalesce(hn, nm); jt := coalesce(hj, '');
+  end if;
   if to_regprocedure('public.active_branch_id()') is not null then
     execute 'select public.active_branch_id()' into bid;
     if bid is not null and to_regclass('public.inventory_branches') is not null then
       execute 'select name from public.inventory_branches where id = $1' into bname using bid;
     end if;
   end if;
-  insert into modreq.requests(created_by, created_by_name, screen, screen_label, branch_id, branch_name, body, image_path)
-    values (me, left(coalesce(nm, ''), 160), scr, lbl, bid, left(coalesce(bname, ''), 120), txt, img)
+  insert into modreq.requests(created_by, created_by_name, created_by_title, screen, screen_label, branch_id, branch_name, body, image_path)
+    values (me, left(coalesce(nm, ''), 200), left(coalesce(jt, ''), 120), scr, lbl, bid, left(coalesce(bname, ''), 120), txt, img)
     returning * into r;
   insert into modreq.status_log(request_id, from_status, to_status, note, actor) values (r.id, null, 'new', '', me);
   return modreq.row_json(r, false) || jsonb_build_object('used_today', modreq.used_today(me), 'daily_limit', modreq.daily_limit());
@@ -251,6 +263,7 @@ begin
   update modreq.requests set mail_status = 'sending', mail_token = tok, mail_claimed_at = now(), mail_attempts = mail_attempts + 1, updated_at = now()
    where id = p_id returning * into r;
   return jsonb_build_object('status', 'ready', 'token', tok, 'number', r.number, 'created_by_name', r.created_by_name,
+    'created_by_title', r.created_by_title,
     'screen', r.screen, 'screen_label', r.screen_label, 'branch_name', r.branch_name, 'created_at', r.created_at,
     'text', modreq.mail_text(r.body), 'has_image', r.image_path is not null);
 end $$;
@@ -308,6 +321,21 @@ begin
   insert into mr_res(chk, ok, detail) values ('03 submit saved as new / pending mail, name from the server, limit 20', r is not null and r->>'status' = 'new' and r->>'mail_status' = 'pending'
     and r->>'created_by_name' = 'تجربة موظف (rollback)' and (r->>'used_today')::int = 1 and (r->>'daily_limit')::int = 20, left(x, 180));
   insert into mr_ctx values ('rid', rid::text);
+  -- the sender's full name + job title from the HR file (owner 2026-12-15); skipped (shown) if the throwaway HR file cannot be made
+  declare hr_err text; begin
+    begin
+      insert into clinic_people.people(admin_id, full_name, job_title) values (emp, 'تجربة موظف بالاسم الكامل (rollback)', 'وظيفة تجربة');
+    exception when others then hr_err := left(sqlstate || ' ' || sqlerrm, 160); end;
+    if hr_err is null then
+      x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"تجربة اسم الموظف الكامل والوظيفة"}')::text$q$);
+      insert into mr_res(chk, ok, detail) values ('03b sender full name + job title from the HR file', x not like 'ERR%'
+        and x::jsonb->>'created_by_name' = 'تجربة موظف بالاسم الكامل (rollback)' and x::jsonb->>'created_by_title' = 'وظيفة تجربة', left(x, 180));
+    else
+      x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"تجربة اسم الموظف الكامل والوظيفة"}')::text$q$);
+      insert into mr_res(chk, ok, detail) values ('03b sender name (HR file SKIPPED, account name used)', x not like 'ERR%'
+        and x::jsonb->>'created_by_name' = 'تجربة موظف (rollback)', 'SKIPPED HR file: ' || hr_err);
+    end if;
+  end;
 
   -- screenshot: own folder only (storage policy as the employee), must exist, used once
   img := emp::text || '/' || gen_random_uuid()::text || '.png';
@@ -325,7 +353,7 @@ begin
 
   -- employee: own only; no list / status / requeue / mail RPCs; tables closed
   x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_mine()::text$q$);
-  insert into mr_res(chk, ok, detail) values ('09 «طلباتي»: his 2, not a manager', x not like 'ERR%' and jsonb_array_length(x::jsonb->'items') = 2 and (x::jsonb->>'is_manager')::boolean = false, left(x, 120));
+  insert into mr_res(chk, ok, detail) values ('09 «طلباتي»: his 3, not a manager', x not like 'ERR%' and jsonb_array_length(x::jsonb->'items') = 3 and (x::jsonb->>'is_manager')::boolean = false, left(x, 120));
   x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_list(null)::text$q$);
   insert into mr_res(chk, ok, detail) values ('10 employee: list refused', x like 'ERR %للمالك والإدارة بس%', x);
   x := pg_temp.mr_call(emp_u, 'authenticated', format($q$select public.modification_request_set_status(%L,'done','')::text$q$, rid));
@@ -339,7 +367,8 @@ begin
 
   -- manager: list, status (+ reason for reject), history
   x := pg_temp.mr_call(gm_u, 'authenticated', $q$select public.modification_request_list(null)::text$q$);
-  insert into mr_res(chk, ok, detail) values ('15 GM: list sees the 2 new ones', x not like 'ERR%' and (select count(*) from jsonb_array_elements(x::jsonb->'items') e where (e->>'id')::uuid in (rid, rid2)) = 2, left(x, 120));
+  insert into mr_res(chk, ok, detail) values ('15 GM: list sees the new ones with the sender name', x not like 'ERR%' and (select count(*) from jsonb_array_elements(x::jsonb->'items') e
+    where (e->>'id')::uuid in (rid, rid2) and e->>'created_by_name' <> '' and e ? 'created_by_title') = 2, left(x, 120));
   x := pg_temp.mr_call(gm_u, 'authenticated', format($q$select public.modification_request_set_status(%L,'rejected','')::text$q$, rid));
   insert into mr_res(chk, ok, detail) values ('16 GM: reject without a reason refused', x like 'ERR %سبب الرفض%', x);
   x := pg_temp.mr_call(gm_u, 'authenticated', format($q$select public.modification_request_set_status(%L,'in_progress','شغالين عليه')::text$q$, rid));
@@ -351,7 +380,8 @@ begin
   update modreq.requests set body = body || ' 01012345678' || chr(10) || 'سطر تاني ' || repeat('ب', 1500) || ' آخر كلمة' where id = rid;
   x := pg_temp.mr_call(null, 'service_role', format($q$select public.modification_request_mail_claim(%L)::text$q$, rid));
   tok := case when x like 'ERR%' then null else x::jsonb->>'token' end;
-  insert into mr_res(chk, ok, detail) values ('19 service: claim ready, FULL text with digits masked, no image path', tok is not null and x::jsonb->>'status' = 'ready'
+  insert into mr_res(chk, ok, detail) values ('19 service: claim ready, sender name, FULL text with digits masked, no image path', tok is not null and x::jsonb->>'status' = 'ready'
+    and x::jsonb->>'created_by_name' = 'تجربة موظف (rollback)' and x::jsonb ? 'created_by_title'
     and x not like '%01012345678%' and x::jsonb->>'text' like '%••••••%' and x::jsonb->>'text' like '%آخر كلمة' and length(x::jsonb->>'text') > 1500
     and not (x::jsonb ? 'image_path'), left(x, 200));
   x := pg_temp.mr_call(null, 'service_role', format($q$select public.modification_request_mail_claim(%L)::text$q$, rid));
@@ -367,7 +397,7 @@ begin
     and pg_temp.mr_call(emp_u, 'authenticated', format($q$select public.modification_request_notify_allowed(%L)::text$q$, rid)) = 'false', x);
 
   -- daily limit: 20 a day (owner 2026-12-15)
-  for i in 1..18 loop
+  for i in 1..17 loop
     x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"طلب إضافي للتجربة في نفس اليوم"}')::text$q$);
   end loop;
   x := pg_temp.mr_call(emp_u, 'authenticated', $q$select public.modification_request_submit('{"body":"الطلب رقم 21 في نفس اليوم"}')::text$q$);
@@ -400,6 +430,6 @@ insert into mr_res(chk, ok, detail) select '26 rollback body: schema, functions 
   to_regclass('modreq.requests') is null and to_regprocedure('public.modification_request_submit(jsonb)') is null
   and not exists (select 1 from pg_policies where policyname like 'modification_requests_%'), 'rollback';
 
-insert into mr_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 27, count(*) || ' rows' from mr_res;
+insert into mr_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 28, count(*) || ' rows' from mr_res;
 select n, chk, ok, left(detail, 200) as detail from mr_res order by n;
 rollback;

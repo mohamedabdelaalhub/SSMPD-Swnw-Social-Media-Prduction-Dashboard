@@ -9,7 +9,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SRC=fs.readFileSync('assets/js/modification-request.js','utf8');
 const SHELL='<div class="app-shell"><div class="topbar"><div class="topbar-tools"><button id="dashboard-help-toggle">?</button></div></div><div class="tabs" id="tabs-bar"><button class="tab-btn" data-tab="home">الرئيسية</button><button class="tab-btn active" data-tab="reception_services">خدمات العيادات الخارجية</button></div></div>';
-const ITEM=(n,o)=>Object.assign({id:'r'+n,number:n,created_by:'a3',created_by_name:n===5?'شروق':'مريم أحمد',screen:'reception_services',screen_label:n===5?'التصميم':'خدمات العيادات الخارجية',branch_name:'سونو — حدائق الأهرام',
+const ITEM=(n,o)=>Object.assign({id:'r'+n,number:n,created_by:'a3',created_by_name:n===5?'شروق':'مريم أحمد محمود',created_by_title:n===5?'':'موظفة استقبال',screen:'reception_services',screen_label:n===5?'التصميم':'خدمات العيادات الخارجية',branch_name:'سونو — حدائق الأهرام',
  body:'زرار الحفظ مش شغال '+n,image_path:n===1?'a3/00000000-0000-4000-8000-000000000901.png':null,status:'new',status_note:'',mail_status:n===2?'failed':'sent',mail_error:n===2?'EMAIL_NOT_CONFIGURED':null,created_at:'2026-12-15T10:0'+(n%10)+':00Z',history:[]},o||{});
 function mk(o){
  const dom=new JSDOM('<body><div id="app-root">'+SHELL+'</div></body>',{url:'https://x.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,calls=[],opened=[];
@@ -100,9 +100,11 @@ const pick=(w,el,f)=>{Object.defineProperty(el,'files',{value:[f],configurable:t
   ({w,D,P,btn,has,calls}=t);
   await w.SSMPDModRequest.open();btn('[data-mr-go="all"]');await sleep(20);
   assert.ok(P().querySelector('[data-mr-back]')&&P().querySelector('[data-mr-close]'),'→ and ✕');
-  assert.equal(P().querySelectorAll('[data-mr-item]').length,11);assert.match(P().textContent,/1 طلب الإيميل بتاعه ما اتبعتش/);assert.doesNotMatch(P().textContent,/[٠-٩]/);
+  assert.equal(P().querySelectorAll('[data-mr-item]').length,11);
+  const who=P().querySelectorAll('[data-mr-item] .mr-who');assert.equal(who.length,11,'every request shows who sent it');
+  assert.equal(who[0].textContent,'طلب من: مريم أحمد محمود — موظفة استقبال');assert.equal(who[4].textContent,'طلب من: شروق','no title → name only');assert.match(P().textContent,/1 طلب الإيميل بتاعه ما اتبعتش/);assert.doesNotMatch(P().textContent,/[٠-٩]/);
   const q=P().querySelector('[data-mr-q]');assert.ok(q,'search on a long list');type(w,q,'شروق');
-  assert.equal([...P().querySelectorAll('[data-mr-item]')].filter(x=>!x.hidden).length,1);type(w,q,'#11');assert.equal([...P().querySelectorAll('[data-mr-item]')].filter(x=>!x.hidden).length,1);
+  assert.equal([...P().querySelectorAll('[data-mr-item]')].filter(x=>!x.hidden).length,1);type(w,q,'موظفة استقبال');assert.equal([...P().querySelectorAll('[data-mr-item]')].filter(x=>!x.hidden).length,10,'search by job title');type(w,q,'#11');assert.equal([...P().querySelectorAll('[data-mr-item]')].filter(x=>!x.hidden).length,1);
   type(w,q,'مش موجود خالص');assert.ok(!P().querySelector('[data-mr-none]').hidden);type(w,q,'');
   // status: reject without a reason → the server's words; with a reason → saved
   let li=P().querySelectorAll('[data-mr-item]')[3];li.querySelector('[data-mr-status]').value='rejected';li.querySelector('[data-act],[data-mr-act="save"]').click();await sleep(10);
@@ -126,6 +128,6 @@ const pick=(w,el,f)=>{Object.defineProperty(el,'files',{value:[f],configurable:t
  await t.w.SSMPDModRequest.open('all');await sleep(10);assert.match(t.P().textContent,/كل الطلبات للمالك والإدارة بس/);assert.equal(t.P().querySelectorAll('[data-mr-item]').length,0);
  // nobody signed in: no button
  const dom=new JSDOM('<body><div id="app-root">'+SHELL+'</div></body>',{runScripts:'outside-only'});dom.window.eval(SRC);await sleep(10);assert.equal(dom.window.document.querySelector('#modreq-btn'),null);
- console.log('PASS modification request screen: top-bar button (kept after redraw), patient-data warning, context, ✕ / Esc / إلغاء / → back, validation, screenshot type/size/remove/upload to own folder, submit → e-mail sent / failed, daily limit, «طلباتي», managers only: list, filters, search, status (refusal shown), resend, signed screenshot link');
+ console.log('PASS modification request screen: top-bar button (kept after redraw), patient-data warning, context, ✕ / Esc / إلغاء / → back, validation, screenshot type/size/remove/upload to own folder, submit → e-mail sent / failed, daily limit, «طلباتي», managers only: list with the sender full name + job title, filters, search, status (refusal shown), resend, signed screenshot link');
 })().catch(e=>{console.error(e);process.exit(1);});
 function ok2(v){return Promise.resolve({data:v,error:null});}

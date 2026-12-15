@@ -1,7 +1,7 @@
 // ci:fast
 // «طلب تعديل» e-mail (edge function modification-request-notify): body check, the reviewer address (default swnw-reviewer@muse.ai, override
 // only with one plain address), the e-mail has number / name / screen / branch / Cairo time and the FULL text (owner 2026-12-15) with long digit runs masked, and NO
-// image or key; the flow: not allowed → 403 and nothing claimed; busy / sent → nothing sent; provider fails or throws → 'failed' recorded with the
+// image or key; the sender's full name + job title in the subject and body (owner 2026-12-15), never masked; the flow: not allowed → 403 and nothing claimed; busy / sent → nothing sent; provider fails or throws → 'failed' recorded with the
 // token (request stays saved); success → 'sent'; the provider secrets are read by NAME (MODIFICATION_MAIL_FROM over CONTRACTING_EMAIL_FROM).
 'use strict';
 (async()=>{
@@ -13,16 +13,16 @@ assert.deepEqual(C.parseBody({id:U}),{id:U});
 for(const bad of [null,{},{id:'1; drop'},'x',{id:U+'x'}])assert.throws(()=>C.parseBody(bad));
 assert.equal(C.recipient(''),'swnw-reviewer@muse.ai');assert.equal(C.recipient('ops@swnw.test'),'ops@swnw.test');
 for(const bad of ['a@b.com, evil@x.com','x <a@b.com>','no-at','a@b.com\nBcc: e@x.com'])assert.equal(C.recipient(bad),'swnw-reviewer@muse.ai',bad);
-const claim={status:'ready',token:'tok-1',number:42,created_by_name:'مريم أحمد',screen:'reception_services',screen_label:'خدمات العيادات الخارجية',branch_name:'سونو — حدائق الأهرام',
+const claim={status:'ready',token:'tok-1',number:42,created_by_name:'مريم أحمد محمود 1234567',created_by_title:'موظفة استقبال',screen:'reception_services',screen_label:'خدمات العيادات الخارجية',branch_name:'سونو — حدائق الأهرام',
  created_at:'2026-12-15T10:05:00Z',text:'زرار الحفظ مش شغال والتليفون 01012345678\nسطر تاني <script> رقم 12345 '+'ب'.repeat(1900)+' آخر كلمة',has_image:true};
 const m=C.buildEmail(claim);
-assert.match(m.subject,/^طلب تعديل #42 — خدمات العيادات الخارجية$/);
-for(const s of [m.text,m.html]){assert.match(s,/#42/);assert.match(s,/مريم أحمد/);assert.match(s,/سونو — حدائق الأهرام/);assert.match(s,/15\/12\/2026, 12:05 \(Cairo\)/);assert.doesNotMatch(s,/01012345678/);assert.doesNotMatch(s,/[٠-٩]/);}
+assert.equal(m.subject,'طلب تعديل #42 من مريم أحمد محمود 1234567 — خدمات العيادات الخارجية','the sender\'s full name in the subject');
+for(const s of [m.text,m.html]){assert.match(s,/#42/);assert.match(s,/مريم أحمد محمود 1234567 — موظفة استقبال/,'full name (never masked) + job title');assert.match(s,/سونو — حدائق الأهرام/);assert.match(s,/15\/12\/2026, 12:05 \(Cairo\)/);assert.doesNotMatch(s,/01012345678/);assert.doesNotMatch(s,/[٠-٩]/);}
 assert.match(m.text,/مش في الإيميل/);assert.match(m.text,/نص الطلب:\nزرار الحفظ مش شغال والتليفون ••••••\nسطر تاني <script> رقم 12345 ب+ آخر كلمة\n/,'full text, line breaks kept');
 assert.match(m.html,/آخر كلمة<\/div>/);assert.match(m.html,/white-space:pre-wrap/);assert.ok(!m.html.includes('<script>'),'escaped');assert.ok(m.html.includes('&lt;script&gt;'));
 assert.ok(!/storage|image_path|\.png|\.jpg/.test(m.text+m.html),'no image link');
 const m2=C.buildEmail({number:7,created_by_name:'',screen:'home',screen_label:'',branch_name:'',created_at:'2026-12-15T10:05:00Z',text:'x',has_image:false});
-assert.match(m2.subject,/#7 — home/);assert.match(m2.text,/الفرع: —/);assert.match(m2.text,/فيه صورة؟: لأ/);
+assert.equal(m2.subject,'طلب تعديل #7 — home');assert.match(m2.text,/اللي طلب: —\n/);assert.match(m2.text,/الفرع: —/);assert.match(m2.text,/فيه صورة؟: لأ/);
 // provider secrets by NAME
 const env=C.mailEnv(n=>({MODIFICATION_MAIL_FROM:'Swnw <m@x.test>',CONTRACTING_EMAIL_FROM:'c@x.test',RESEND_API_KEY:'rk'})[n]);
 assert.equal(env.from,'Swnw <m@x.test>');assert.equal(env.resend,'rk');assert.equal(S.pickProvider(env).name,'resend');
@@ -35,7 +35,7 @@ const run=async o=>{const log=[];const deps={allowed:async id=>{log.push(['allow
 let x=await run({allowed:false});assert.equal(x.r.http,403);assert.deepEqual(x.log.map(l=>l[0]),['allowed'],'nothing claimed');
 x=await run({claim:{status:'busy'}});assert.deepEqual(x.r.body,{status:'busy'});assert.deepEqual(x.log.map(l=>l[0]),['allowed','claim']);
 x=await run({claim:{status:'already_sent'}});assert.deepEqual(x.r.body,{status:'already_sent'});
-x=await run({});assert.deepEqual(x.r.body,{status:'sent',number:42});assert.deepEqual(x.log[2],['send','swnw-reviewer@muse.ai','طلب تعديل #42 — خدمات العيادات الخارجية']);
+x=await run({});assert.deepEqual(x.r.body,{status:'sent',number:42});assert.deepEqual(x.log[2],['send','swnw-reviewer@muse.ai','طلب تعديل #42 من مريم أحمد محمود 1234567 — خدمات العيادات الخارجية']);
 assert.deepEqual(x.log[3],['result',U,'tok-1',true,null]);
 x=await run({to:'ops@swnw.test'});assert.equal(x.log[2][1],'ops@swnw.test');
 x=await run({sent:{ok:false,code:'EMAIL_NOT_CONFIGURED'}});assert.deepEqual(x.r.body,{status:'failed',code:'EMAIL_NOT_CONFIGURED',number:42});assert.deepEqual(x.log[3],['result',U,'tok-1',false,'EMAIL_NOT_CONFIGURED']);
