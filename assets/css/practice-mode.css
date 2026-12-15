@@ -10,7 +10,8 @@
 .practice-banner .practice-exit { font-weight: 700; }
 body.practice-on #tabs-bar, body.practice-on .mm-tabs, body.practice-on #notif-bell-btn, body.practice-on #global-search-toggle,
 body.practice-on #kudos-send-btn, body.practice-on #menu-toggle-btn, body.practice-on #mobile-menu, body.practice-on .user-dropdown,
-body.practice-on .nav-recent, body.practice-on .topbar [data-goto], body.practice-on .rxa-fab, body.practice-on #inventory-navigation,
+body.practice-on .nav-recent, body.practice-on .topbar [data-goto], body.practice-on .rxa-fab, body.practice-on [data-qa-fab],
+body.practice-on [data-sa-fab], body.practice-on [data-sia-fab], body.practice-on [data-sia-bird-fab], body.practice-on [data-shift-fab], body.practice-on #inventory-navigation,
 body.practice-on .practice-toggle { display: none !important; }
 body.practice-on .topbar { border-bottom: 3px solid var(--c-alert); }
 @media (max-width: 520px) { .practice-banner { padding: 8px 16px; font-size: 13px; } .practice-banner .btn { flex: 1 1 auto; } }

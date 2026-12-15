@@ -33,7 +33,8 @@ const JS=['assets/js/reception/reception-workspace.js','assets/js/practice-mode.
   await btn.click();await page.waitForSelector('[data-practice-banner]');await page.waitForSelector('[data-rx-section],.rx-tl-week',{timeout:10000});await skipGuide();
   assert(calls.includes('clinic_reception_training:open'),'open called');
   assert.equal(await page.locator('body.practice-on').count(),1);
-  for(const sel of ['#tabs-bar','#notif-bell-btn','#global-search-toggle','#menu-toggle-btn','[data-practice-toggle]'])assert.equal(await page.locator(sel).isVisible(),false,sel+' hidden');
+  await page.evaluate(()=>{for(const a of ['data-qa-fab','data-sa-fab']){const b=document.createElement('button');b.setAttribute(a,'');b.textContent=a;document.body.append(b);}});
+  for(const sel of ['#tabs-bar','#notif-bell-btn','#global-search-toggle','#menu-toggle-btn','[data-practice-toggle]','[data-qa-fab]','[data-sa-fab]'])assert.equal(await page.locator(sel).isVisible(),false,sel+' hidden');
   assert.equal(await page.locator('[data-practice-view]').getAttribute('data-practice-view'),W,'reception on the training workspace');
   assert.match(await page.locator('[data-practice-banner]').textContent(),/وضع التجربة/);
   // the app swaps the view (tab switch) → the reception screen comes back

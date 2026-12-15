@@ -3,10 +3,11 @@
    reaches money, stock, messages, the approvals bell, leads / patients or reports (20261214280000 + finance f1–f5).
    While it is on: an orange banner says so on every screen, every other module / tab / bell / search is hidden, «✕ اخرج من التجربة»
    leaves (page reload = the normal dashboard again), and a super admin / general manager can start the space fresh.
-   OFF until the owner confirms: nothing shows unless window.SSMPD_PRACTICE_MODE === true (set by the go-live PR). */
+   ON since 2026-12-15 (owner «افتح وضع التجربة»); window.SSMPD_PRACTICE_MODE = false before this file loads turns it off. */
 (function (w, d) {
   'use strict';
   var KEY = 'ssmpd.practice', ws = null, banner = null, observer = null, resetArmed = false;
+  if (w.SSMPD_PRACTICE_MODE === undefined) w.SSMPD_PRACTICE_MODE = true;   // ON — owner 2026-12-15 «افتح وضع التجربة» (via main chat 9)
   function enabled() { return w.SSMPD_PRACTICE_MODE === true; }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
   function isManager() { var a = admin(), R = w.SSMPDRoles; if (!a) return false;
@@ -39,6 +40,7 @@
     var view = d.getElementById('view-container'); if (!view || !w.SSMPDReception || !w.SSMPDReception.render) return;
     if (!force && view.getAttribute('data-practice-view') === ws) return;
     var fresh = view.cloneNode(false); fresh.setAttribute('data-practice-view', ws); view.replaceWith(fresh); w.SSMPDReception.render(fresh);
+    var sec = d.querySelector('#brand-section-name .brand-section'); if (sec) sec.textContent = 'وضع التجربة — خدمات العيادات الخارجية';
   }
   function apply() {
     d.body.classList.add('practice-on'); drawBanner(); showReception(false);
