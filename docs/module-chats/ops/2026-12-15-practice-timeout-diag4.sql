@@ -31,7 +31,7 @@ select '1 rows ' || t, 'live ' || live || ' · training active ' || act || ' · 
            count(*) filter (where w.training and w.training_archived_at is not null), count(*)
       from clinic_reception.patients s join clinic_reception.workspaces w on w.id = s.workspace_id) q;
 insert into x(k, v) select '1 indexes on doctor_agreements', coalesce(string_agg(indexdef, ' | '), 'none') from pg_indexes where schemaname = 'clinic_reception' and tablename = 'doctor_agreements';
-insert into x(k, v) select '1 function flags', p.oid::regprocedure || ' ' || case p.prosecdef when true then 'SECURITY DEFINER' else 'invoker' end || ' ' || p.provolatile || ' ' || p.prolang::regclass::text
+insert into x(k, v) select '1 function flags', p.oid::regprocedure || ' ' || case p.prosecdef when true then 'SECURITY DEFINER' else 'invoker' end || ' ' || p.provolatile::text || ' ' || (select l.lanname from pg_language l where l.oid = p.prolang)
   from pg_proc p where p.oid in ('clinic_reception.today()'::regprocedure, 'clinic_reception.business_day(timestamptz)'::regprocedure, 'clinic_reception.business_day_cutoff()'::regprocedure);
 
 -- 2. per-row cost of today(): the same count with today() vs a constant date (as postgres)
@@ -48,24 +48,24 @@ create temp table ctx as select
            (select a.user_id from public.admins a where a.active and a.user_id is not null and a.role = 'super_admin' order by a.created_at limit 1)) su,
   clinic_reception.training_current(public.default_branch_id()) t,
   (select id from clinic_reception.workspaces where mode = 'live' and branch_id is not distinct from public.default_branch_id() order by created_at limit 1) live,
-  (now() at time zone 'Africa/Cairo')::date day;
+  (now() at time zone 'Africa/Cairo')::date as d;
 grant select on ctx to authenticated;
 do $$ declare c record; t0 timestamptz; r jsonb; e text; begin
   select * into c from ctx; perform set_config('request.jwt.claims', jsonb_build_object('sub', c.su, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', c.su::text, true);
   set local role authenticated; perform set_config('statement_timeout', '30s', true);
-  t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.live, c.day, c.day); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
+  t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.live, c.d, c.d); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
   reset role; insert into x(k, v) values ('3 owner snapshot(LIVE, today)', round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms ' || coalesce(e, 'ok'));
 end $$;
 do $$ declare c record; t0 timestamptz; r jsonb; e text; begin
   select * into c from ctx; perform set_config('request.jwt.claims', jsonb_build_object('sub', c.su, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', c.su::text, true);
   set local role authenticated; perform set_config('statement_timeout', '30s', true);
-  t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.t, c.day, c.day); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
+  t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.t, c.d, c.d); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
   reset role; insert into x(k, v) values ('3 owner snapshot(TRAINING, today)', round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms ' || coalesce(e, 'ok'));
 end $$;
 do $$ declare c record; t0 timestamptz; r jsonb; e text; begin
   select * into c from ctx; perform set_config('request.jwt.claims', jsonb_build_object('sub', c.su, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', c.su::text, true);
   set local role authenticated; perform set_config('statement_timeout', '30s', true);
-  t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.t, c.day - 3, c.day + 3); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
+  t0 := clock_timestamp(); begin r := public.clinic_reception_snapshot(c.t, c.d - 3, c.d + 3); exception when query_canceled or others then e := left(sqlstate || ' ' || sqlerrm, 100); end;
   reset role; insert into x(k, v) values ('3 owner snapshot(TRAINING, week)', round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms ' || coalesce(e, 'ok'));
 end $$;
 select n, k, v from x order by n;
