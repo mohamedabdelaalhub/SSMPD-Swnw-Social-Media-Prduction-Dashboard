@@ -47,7 +47,7 @@ const SONO = '00000000-0000-4000-8000-000000000002';
   const D = n => { const t = new Date(today + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   // ---------------------------------------------------------------- the real «تنفيذ» flow (trial workspace) + rows before the apply
   await as(1); const w = await call('clinic_reception_bootstrap');
-  const cmd = (a, p, k = key()) => call('clinic_reception_command', [w, a, p, k]), snapF = () => call('clinic_reception_snapshot', [w, today, today]);
+  const cmd = (a, p, k = key()) => call('clinic_reception_command', [w, a, p, k]), snapF = () => call('clinic_reception_snapshot', [w, D(-1), D(1)]);   // ±1 day: between 00:00 and 04:00 Cairo the work day («today») is the calendar yesterday, while the visit is on the calendar today
   let snap = await snapF(); const pat = snap.patients[0].id, P1 = snap.providers[0];
   await cmd('member', { admin_id: id(2), capabilities: ['view', 'manage', 'review', 'execute', 'collect', 'book'] });
   await cmd('service', { code: 'BDS', name: 'كشف يوم الشغل', department: P1.department, price: 400, minutes: 15, bom: [] });
@@ -137,7 +137,7 @@ const SONO = '00000000-0000-4000-8000-000000000002';
   const rd = await one('select public.report_doctor_dues($1, $2) r', [D(-2), D(-2)]);
   assert(rd.r.lines.some(l => l.id === fee2.id) && !rd.r.lines.some(l => l.id === fee.id), 'doctor dues by business_date');
   // ---------------------------------------------------------------- the owner RPC
-  await as(3); const L = await call('clinic_finance_business_date', ['list', {}]);
+  await as(3); const L = await call('clinic_finance_business_date', ['list', { from: D(-30), to: D(1) }]);   // explicit window: the RPC's default ends at the work day, which before 04:00 Cairo is the calendar yesterday
   assert.equal(L.settings.locked_day_mode, 'post_today'); assert.equal(L.settings.can_set, false);
   assert.deepEqual(L.rows.map(r => r.reason).sort(), ['after_settlement', 'future', 'locked', 'too_old']);
   assert.equal(L.rows.find(r => r.reason === 'after_settlement').doctor, 'دكتور يوم الشغل');

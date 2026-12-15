@@ -13,27 +13,41 @@ function migrationErr(msg, table) {
   return new Error(msg);
 }
 
-/* ---------- الإعداد الحالي ---------- */
+/* ---------- الإعداد الحالي ----------
+   ledger (عمود jsonb اتضاف 2026-12-15): العقد الحالي وتفاصيل رأس المال والتحويلات والاستلامات
+   والشركاء اللي خرجوا والتعاقدات القديمة. لو العمود لسه ما اتضافش في القاعدة، التحميل بيرجع
+   ledger: null والحفظ بيكمّل من غيره (الواجهة بتقفل الحاجات الجديدة وبتقول كده). */
+let ledgerCol = true;
+const noLedgerCol = msg => /ledger/i.test(msg || '') && /column|schema cache|does not exist/i.test(msg || '');
+
 async function loadSettings(sb) {
   if (!sb) throw new Error('يحتاج تفعيل Supabase.');
-  const { data, error } = await sb.from('amida_settings')
-    .select('principal,annual_rate,exchange_rate,deduction,partners').eq('id', 1).maybeSingle();
+  const base = 'principal,annual_rate,exchange_rate,deduction,partners';
+  let { data, error } = await sb.from('amida_settings').select(base + ',ledger').eq('id', 1).maybeSingle();
+  ledgerCol = true;
+  if (error && noLedgerCol(error.message)) {
+    ledgerCol = false;
+    ({ data, error } = await sb.from('amida_settings').select(base).eq('id', 1).maybeSingle());
+  }
   if (error) throw migrationErr(error.message, 'amida_settings');
-  if (!data) return { principal: 0, annualRate: 0, exchangeRate: 75, deduction: 5, partners: [] };
+  if (!data) return { principal: 0, annualRate: 0, exchangeRate: 75, deduction: 5, partners: [], ledger: ledgerCol ? {} : null };
   return {
     principal: +data.principal || 0, annualRate: +data.annual_rate || 0,
     exchangeRate: data.exchange_rate != null ? +data.exchange_rate : 75,
     deduction: data.deduction != null ? +data.deduction : 5,
-    partners: Array.isArray(data.partners) ? data.partners : []
+    partners: Array.isArray(data.partners) ? data.partners : [],
+    ledger: ledgerCol ? (data.ledger && typeof data.ledger === 'object' ? data.ledger : {}) : null
   };
 }
 async function saveSettings(sb, s) {
   if (!sb) throw new Error('يحتاج تفعيل Supabase.');
-  const { error } = await sb.from('amida_settings').upsert({
+  const row = {
     id: 1, principal: s.principal || 0, annual_rate: s.annualRate || 0,
     exchange_rate: s.exchangeRate || 0, deduction: s.deduction || 0,
     partners: s.partners || [], updated_at: new Date().toISOString()
-  }, { onConflict: 'id' });
+  };
+  if (ledgerCol && s.ledger && typeof s.ledger === 'object') row.ledger = s.ledger;
+  const { error } = await sb.from('amida_settings').upsert(row, { onConflict: 'id' });
   if (error) throw migrationErr(error.message, 'amida_settings');
 }
 
