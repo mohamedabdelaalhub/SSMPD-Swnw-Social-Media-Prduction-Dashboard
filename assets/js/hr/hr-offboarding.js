@@ -141,7 +141,10 @@
     function act(action, id) {
       var c = (sel && item(sel)) || (id && item(id)), today = data.today;
       if (action === 'retry') return load();
-      if (action === 'open') { sel = id; return draw(); }
+      if (action === 'open') { sel = id; var r = draw();
+        /* owner 2026-12-15: on a phone the details come to the top (detail-into-view.js), not under the list */
+        if (w.SSMPDDetailView) w.SSMPDDetailView.show(host.querySelector('[data-offb-detail]'), { back: function () { return [].filter.call(host.querySelectorAll('[data-offb="open"]'), function (x) { return x.getAttribute('data-id') === id; })[0]; } });
+        return r; }
       if (action === 'new') {
         var rq = w.crypto.randomUUID();
         // UX review 2026-11-25: no employee is preselected (it used to default to the first one); the confirm button is red and names the person.
