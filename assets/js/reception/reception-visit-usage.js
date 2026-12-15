@@ -67,12 +67,13 @@ function render(){var host=state.ctx&&state.ctx.host;if(!host||!host.isConnected
    unsaved lines of this visit) at the bottom; Esc / tap outside close. Every field and button of the old panel is inside, unchanged. */
 function popRow(){return state.rows.filter(function(x){return x.visit_id===state.sel;})[0]||null;}
 function popDirty(){var r=popRow();return !!(r&&r.orders.some(function(o){var dr=state.drafts[o.order_id];return dr&&dr.lines.length;}));}
-function popClose(){var el=d.querySelector('[data-rvu-pop]');if(!el)return;var back=el.__back;el.remove();d.removeEventListener('keydown',popKey,true);if(back&&back.isConnected)try{back.focus({preventScroll:true});}catch(_){}}
+function popClose(){var el=d.querySelector('[data-rvu-pop]');if(!el)return;var back=el.__back;el.remove();d.documentElement.classList.remove('rvu-pop-open');d.removeEventListener('keydown',popKey,true);if(back&&back.isConnected)try{back.focus({preventScroll:true});}catch(_){}}
 function popKey(e){if(e.key==='Escape'&&d.querySelector('[data-rvu-pop]')){e.stopPropagation();e.preventDefault();state.pop=false;popClose();}}
 function popRender(){var r=popRow();if(!r){state.pop=false;popClose();return;}
  var el=d.querySelector('[data-rvu-pop]'),fresh=!el;
- if(fresh){el=d.createElement('div');el.className='rvu-pop-back';el.setAttribute('data-rvu-pop','');
+ if(fresh){el=d.createElement('div');el.className='rvu-pop-back';el.setAttribute('data-rvu-pop','');d.documentElement.classList.add('rvu-pop-open');/* owner 2026-12-15: nothing behind scrolls while the pop-up is open (CSS) */
   el.innerHTML='<section class="rvu-pop" role="dialog" aria-modal="true" aria-labelledby="rvu-pop-t"><header class="rvu-pop-h"><h3 id="rvu-pop-t"></h3><button type="button" class="rvu-pop-x" data-rvu-pop-x aria-label="قفل">✕</button></header><div class="rvu-pop-body" data-rvu-pop-body></div><footer class="rvu-pop-f" data-rvu-pop-f></footer></section>';
+  var sec=el.firstChild;/* «شرح النموذج» (dashboard-help.js) goes first in the card and pushed the blue head out of view: keep it inside the head, next to ✕ */var tuck=function(){var c=sec.querySelector(':scope>[data-dashboard-help]'),h=sec.querySelector('.rvu-pop-h');if(c&&h){c.setAttribute('data-dh-in-head','');h.insertBefore(c,h.querySelector('[data-rvu-pop-x]'));}};tuck();if(w.MutationObserver)new w.MutationObserver(tuck).observe(sec,{childList:true});
   d.body.appendChild(el);wire(el);
   el.addEventListener('click',function(e){var t=e.target;if(t===el||(t.closest&&t.closest('[data-rvu-pop-x]'))){state.pop=false;popClose();return;}
    if(t.closest&&t.closest('[data-rvu-pop-cancel]')){popCancel();return;}if(t.closest&&t.closest('[data-rvu-pop-save]')){popSave();}});
