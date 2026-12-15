@@ -98,9 +98,12 @@ revoke all on function clinic_reception.review_operation(uuid, jsonb, uuid) from
 create function clinic_reception.late_add_on_execute() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if new.status = 'completed' and old.status is distinct from 'completed' then
-    update clinic_reception.late_adds set status = 'done', new_order_id = new.id, done_at = now()
-     where request_id = (select x.request_id from clinic_reception.late_adds x where x.visit_id = new.visit_id and x.service_id = new.service_id
-                          and x.status in ('approved', 'reopened') order by x.created_at limit 1);
+    -- done once «qty» orders of that service were executed on the visit since the request (Finance 5 review)
+    update clinic_reception.late_adds x set status = 'done', new_order_id = new.id, done_at = now()
+     where x.request_id = (select y.request_id from clinic_reception.late_adds y where y.visit_id = new.visit_id and y.service_id = new.service_id
+                            and y.status in ('approved', 'reopened') order by y.created_at limit 1)
+       and (select count(*) from clinic_reception.orders o where o.visit_id = new.visit_id and o.service_id = new.service_id
+             and o.status = 'completed' and o.created_at >= x.created_at) >= x.qty;
   end if;
   return new;
 end $$;
@@ -131,6 +134,11 @@ begin
     select * into v from clinic_reception.visits where workspace_id = p_workspace and id = nullif(p->>'visit_id', '')::uuid for update;
     if not found then raise exception 'الزيارة مش موجودة'; end if;
     if v.status = 'open' then raise exception 'الزيارة لسه مفتوحة — ضيف الخدمة من كارت المريض عادي'; end if;
+    if coalesce((select w.mode from clinic_reception.workspaces w where w.id = p_workspace), 'live') <> 'live' then
+      raise exception 'دي مساحة التجربة — الإضافة المتأخرة للمساحة الحقيقية بس'; end if;
+    if (select to_jsonb(a)->>'package_id' from clinic_reception.appointments a where a.id = v.appointment_id) is not null
+       or exists (select 1 from clinic_reception.orders o where o.visit_id = v.id and o.entitlement_id is not null) then
+      raise exception 'زيارة باقة — اتعامل من الباقة'; end if;
     select * into s from clinic_reception.services where workspace_id = p_workspace and id = nullif(p->>'service_id', '')::uuid and active;
     if not found then raise exception 'اختار الخدمة من القايمة'; end if;
     pr := nullif(p->>'provider_id', '')::uuid;
@@ -235,7 +243,8 @@ begin
   qty := coalesce(nullif(p->>'qty', '')::int, 1);
   if qty < 1 or qty > 20 then raise exception 'العدد من 1 لـ 20'; end if;
   imp := jsonb_build_object('lines', jsonb_build_array(
-           jsonb_build_object('key', 'add', 'label', 'خدمة هتتضاف: ' || s.name || case when qty > 1 then ' × ' || qty else '' end, 'change', s.price * qty),
+           jsonb_build_object('key', 'add', 'label', 'خدمة هتتضاف: ' || s.name || case when qty > 1 then ' × ' || qty else '' end || ' (سعر القائمة)', 'change', s.price * qty),
+           jsonb_build_object('key', 'price', 'label', 'السعر', 'note', 'سعر القائمة بس — السعر الفعلي بيتحسب وقت التنفيذ حسب اتفاق الزيارة والخصم وتنازل الدكتور'),
            jsonb_build_object('key', 'how', 'label', 'إزاي', 'note', 'بعد الاعتماد الاستقبال يدوس «ضيف الخدمة اللي اتنست» وينفّذها — السعر والخصم وأتعاب الدكتور والمستلزمات بتتحسب وقت التنفيذ زي أي خدمة')),
          'credit', 0, 'total', s.price * qty);
   if p_action = 'impact' then return imp; end if;

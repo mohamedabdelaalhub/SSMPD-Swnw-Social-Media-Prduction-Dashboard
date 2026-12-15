@@ -94,6 +94,12 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
  await assert.rejects(()=>corr('prepare',{id:V.rep,correction:'late_add',subject_id:s2,provider_id:pr,reason:'اتنسى المحلول'}),/اتبعت أو اتقفل/);
  // a second late add of the same service on the visit (other path) refused while pending
  await assert.rejects(()=>la('request',{visit_id:V.v,service_id:s2,provider_id:pr,reason:'مرة تانية نفس الخدمة'}),/لسه ما خلصش/);
+ // package visit / training space refused (Finance 5 review)
+ {const P=await visit();await q('update clinic_reception.orders set entitlement_id=gen_random_uuid() where visit_id=$1',[P.v]);
+  await assert.rejects(()=>la('request',{visit_id:P.v,service_id:s2,provider_id:pr,reason:'زيارة باقة'}),/زيارة باقة/);
+  const T=await visit();await q(`update clinic_reception.workspaces set mode='training' where id='${WS}'`);
+  await assert.rejects(()=>la('request',{visit_id:T.v,service_id:s2,provider_id:pr,reason:'مساحة التجربة'}),/مساحة التجربة/);
+  await q(`update clinic_reception.workspaces set mode='live' where id='${WS}'`);}
  // open visit refused
  const O=await visit(1,'open');await assert.rejects(()=>la('request',{visit_id:O.v,service_id:s2,provider_id:pr,reason:'زيارة مفتوحة'}),/لسه مفتوحة/);
  // decision: maker ≠ checker, reviewer only, note
@@ -123,6 +129,12 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
  const done=await one('select status,new_order_id from clinic_reception.late_adds where request_id=$1',[rid]);assert.equal(done.status,'done');assert.equal(done.new_order_id,no);
  await as(A.fin);assert.equal((await inbox()).late_adds_open.length,0,'done leaves the inbox');
  await as(A.rec);await assert.rejects(()=>la('reopen',{id:rid}),/خلص/);
+ // qty 2: done only after BOTH executions
+ {await as(A.fin);const Q=await visit();const pq=await corr('prepare',{id:Q.rep,correction:'late_add',subject_id:s2,provider_id:pr,qty:2,reason:'جلستين اتنسوا'});
+  await as('00000000-0000-0000-0000-0000000000f2');await corr('decide',{id:Q.rep,approve:'true',note:'تمام'});await as(A.rec);await la('reopen',{id:pq.correction_id});
+  for(let i=0;i<2;i++){const o=(await one(`insert into clinic_reception.orders(workspace_id,visit_id,service_id,status,snapshot) values('${WS}',$1,$2,'ordered','{}') returning id`,[Q.v,s2])).id;
+   await q("update clinic_reception.orders set status='completed' where id=$1",[o]);
+   assert.equal((await one('select status from clinic_reception.late_adds where request_id=$1',[pq.correction_id])).status,i?'done':'reopened',i?'done after 2':'not done after 1 of 2');}}
  // older than 30 days → owner only; reject path
  await as(A.fin);const OLD=await visit(40);const p2=await corr('prepare',{id:OLD.rep,correction:'late_add',subject_id:s2,provider_id:pr,reason:'اتنسى من شهر ونص'});assert.equal(p2.needs_owner,true);
  await as('00000000-0000-0000-0000-0000000000f2');await assert.rejects(()=>corr('decide',{id:OLD.rep,approve:'true',note:'تمام'}),/للمالك بس/);
@@ -133,5 +145,5 @@ const MIG=fs.readFileSync('supabase/migrations/20261215540000_correction_late_ad
  await q('delete from clinic_reception.late_adds');await q("delete from clinic_reception.requests where kind='late_add'");await q("update clinic_reception.error_reports set correction_kind=null");
  await db.exec(RB);const after=await defs();for(const k of Object.keys(before))assert.equal(after[k],before[k],k+' restored');
  assert.equal((await one("select to_regprocedure('public.clinic_reception_late_add(uuid,text,jsonb)') r")).r,null);
- console.log('PASS late_add: context catalog; impact; prepare guards (rights / reason / doctor / duplicate tick / pending / open visit); maker ≠ checker, reviewer only; approve posts nothing; inbox until executed; no request-amount sum counts it; reopen + execute = done; > 30 days owner only; reject; rollback refused once used, exact otherwise');
+ console.log('PASS late_add: context catalog; impact; prepare guards (rights / reason / doctor / duplicate tick / pending / open visit); maker ≠ checker, reviewer only; approve posts nothing; inbox until executed; no request-amount sum counts it; reopen + execute = done (qty counted); package / training refused; > 30 days owner only; reject; rollback refused once used, exact otherwise');
 })().catch(e=>{console.error(e);process.exit(1);});
