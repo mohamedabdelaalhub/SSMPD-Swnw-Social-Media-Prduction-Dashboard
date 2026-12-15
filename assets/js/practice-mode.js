@@ -3,11 +3,10 @@
    reaches money, stock, messages, the approvals bell, leads / patients or reports (20261214280000 + finance f1–f5).
    While it is on: an orange banner says so on every screen, every other module / tab / bell / search is hidden, «✕ اخرج من التجربة»
    leaves (page reload = the normal dashboard again), and a super admin / general manager can start the space fresh.
-   ON since 2026-12-15 (owner «افتح وضع التجربة»); window.SSMPD_PRACTICE_MODE = false before this file loads turns it off. */
+   OFF until the owner confirms: nothing shows unless window.SSMPD_PRACTICE_MODE === true (set by the go-live PR). */
 (function (w, d) {
   'use strict';
   var KEY = 'ssmpd.practice', ws = null, banner = null, observer = null, resetArmed = false;
-  if (w.SSMPD_PRACTICE_MODE === undefined) w.SSMPD_PRACTICE_MODE = true;   // ON — owner 2026-12-15 «افتح وضع التجربة» (via main chat 9)
   function enabled() { return w.SSMPD_PRACTICE_MODE === true; }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
   function isManager() { var a = admin(), R = w.SSMPDRoles; if (!a) return false;
