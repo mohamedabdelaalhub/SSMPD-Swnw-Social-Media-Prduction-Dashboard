@@ -865,6 +865,7 @@
     if(type==='tab'){if(R.canSeeTab(admin,id))switchTab(id);return;}
     if(type==='task'){if(R.canSeeTab(admin,'tasks'))openTaskFromNotif(id,null);return;}
     if(type==='kpi'){if(R.canSeeTab(admin,'staff_kpi'))switchTab('staff_kpi');return;}
+    if(type==='meeting'){if(window.SSMPDMeetings&&window.SSMPDMeetings.openInvite)window.SSMPDMeetings.openInvite(id);return;}  // «الاجتماعات» الدعوة والتذكير (owner 2026-12-15)
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
     if(type==='ho_ask'){if(window.SSMPDShiftGuard&&window.SSMPDShiftGuard.openAsk)window.SSMPDShiftGuard.openAsk(id);return;}  // «اطلب تسليم الوردية» (owner 2026-12-12)

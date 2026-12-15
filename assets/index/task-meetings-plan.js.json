@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/task-meetings-plan.js",
+  "after": "task-meetings.js"
+}

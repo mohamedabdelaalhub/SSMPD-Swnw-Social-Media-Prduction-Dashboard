@@ -74,3 +74,55 @@ textarea.mtg-input{resize:vertical;min-height:120px}
 .mtg-done span{flex:1;font-weight:600;color:#1F6B36}
 @media(min-width:761px){.mtg-done{inset-inline:auto 18px;max-width:440px}}
 html.mtg-open{overflow:hidden}
+/* part 2 (help 'meetings-schedule-invites'): upcoming meetings, the schedule form, the invite (screen 2), «الاجتماع بدأ دلوقتي» (screen 3),
+   corner cards for reminders and the follow-up (screen 6). */
+.mtg-badge.bad{background:#FDECEC;color:#A32020}
+.mtg-badge.warn{background:#FFF4DB;color:#8A5A00}
+.mtg-badge.live{background:#FFF0E8;color:#C2410C}
+.mtg-plan-row .mtg-row-p{width:auto;max-width:150px}
+.mtg-2,.mtg-3{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.mtg-3{grid-template-columns:1.3fr 1fr 1fr}
+@media(max-width:420px){.mtg-3{grid-template-columns:1fr 1fr}.mtg-3>div:first-child{grid-column:1/-1}}
+.mtg-form select.mtg-input{height:44px}
+.mtg-form textarea.mtg-input{min-height:84px}
+.mtg-chips,.mtg-groups,.mtg-hits{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mtg-chip-p{display:inline-flex;align-items:center;gap:4px;background:#EEF2FB;color:var(--c-primary,#0F369D);border-radius:999px;padding:4px 6px 4px 10px;font-size:13px}
+.mtg-x{border:0;background:none;cursor:pointer;color:inherit;font-size:12px;min-width:24px;min-height:24px}
+.mtg-group,.mtg-hit{border:1px dashed #B8C4DE;background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--c-primary,#0F369D)}
+.mtg-group.on{border-style:solid;background:#0F369D;color:#fff}
+.mtg-agenda{margin:4px 0 8px;padding-inline-start:20px}
+.mtg-agenda li{margin:3px 0}
+.mtg-carry{color:#C2410C;font-weight:600}
+.mtg-switch{display:flex;gap:10px;align-items:flex-start;margin:12px 0;cursor:pointer}
+.mtg-switch input{width:22px;height:22px;accent-color:#0F369D;flex:none}
+.mtg-inv{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.mtg-inv li{display:flex;flex-direction:column;background:#F7F9FC;border-radius:12px;padding:8px 12px;font-size:14px}
+.mtg-inv small{color:#6B7688;font-weight:400}
+:is(.mtg-pop,.mtgi,.mtgl) :is(span,em,p).ok{color:#1F6B36}:is(.mtg-pop,.mtgi,.mtgl) :is(span,em,p).bad{color:#A32020}:is(.mtg-pop,.mtgi,.mtgl) span.warn{color:#8A5A00}:is(.mtg-pop,.mtgi,.mtgl) span.muted{color:#6B7688}
+.mtg-follow{display:flex;gap:8px;flex-wrap:wrap}
+.mtg-follow span{background:#F7F9FC;border-radius:999px;padding:4px 12px;font-size:13px}
+.mtg-people{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.mtg-people li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+.mtg-people .mtg-bar{grid-column:1/-1}
+.mtg-people em{font-style:normal}
+.mtg-next{background:#FFF7F2;border:1px solid #FFD9C6;border-radius:12px;padding:8px 12px;font-size:14px;margin:12px 0}
+.mtgn-stack{position:fixed;inset-inline:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:10060;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+@media(min-width:761px){.mtgn-stack{inset-inline:auto 18px;width:380px}}
+.mtgn{pointer-events:auto;background:#fff;border:1px solid #D6DEF0;border-inline-start:4px solid #0F369D;border-radius:14px;padding:10px 12px;box-shadow:0 12px 30px rgba(8,18,50,.2);font-size:14px;line-height:1.6}
+.mtgn-a{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:6px}
+.mtgi,.mtgl{position:fixed;inset:0;z-index:10070;display:flex;align-items:center;justify-content:center;padding:12px;color:var(--c-text,#16212E)}
+.mtgi[hidden],.mtgl[hidden]{display:none}
+.mtgi .mtg-dim,.mtgl .mtg-dim{position:fixed}
+.mtgi-card,.mtgl-card{position:relative;background:#fff;border-radius:20px;width:min(440px,100%);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 20px 60px rgba(8,18,50,.35)}
+.mtgi-title{font-size:18px;font-weight:700;margin:0 0 4px}
+.mtgi-btns{display:flex;gap:8px;margin:8px 0}
+.mtgi-btns .btn{flex:1}
+.mtgi-ans{border-radius:12px;padding:6px 12px;background:#F7F9FC;margin:8px 0}
+.mtgl-card{padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;border-top:6px solid #F15A22}
+.mtgl-card h2{margin:6px 0;font-size:20px}
+.mtgl-x{position:absolute;top:10px;inset-inline-end:10px}
+.mtgl-dot{color:#C2410C;font-weight:700;margin:0;animation:mtglp 1.4s ease-in-out infinite}
+@keyframes mtglp{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.mtgl-dot{animation:none}}
+.mtgl-in{background:#EEF2FB;color:#0F369D;border-radius:999px;display:inline-block;padding:4px 14px;font-size:14px}
+.mtgl-card .mtg-input{text-align:start}

@@ -223,6 +223,7 @@ assets/js/content/render-publish.js
 assets/js/content/render-review.js
 assets/js/content/render-tasks.js
 assets/js/content/studio-storyboard.js
+assets/js/content/task-meetings-plan.js
 assets/js/content/task-meetings.js
 assets/js/content/task-work.js
 assets/js/content/tiktok-drafts.js

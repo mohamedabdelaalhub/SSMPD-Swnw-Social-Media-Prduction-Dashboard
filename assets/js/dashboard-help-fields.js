@@ -26782,6 +26782,188 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: اجتماع المقترحات والمتابعة",
+      "labels": [
+        "مثلاً: اجتماع المقترحات والمتابعة"
+      ],
+      "text": "اكتب اسم قصير يوضح الاجتماع عن إيه.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عنوان الاجتماع",
+      "labels": [
+        "عنوان الاجتماع"
+      ],
+      "text": "الاسم اللي هيظهر في الدعوة والتذكير وفي تقويم جوجل، زي «اجتماع المقترحات والمتابعة».",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يتكرر",
+      "labels": [
+        "يتكرر"
+      ],
+      "text": "مرة واحدة، أو كل أسبوع، أو كل أسبوعين. لو بيتكرر، الاجتماع الجاي بيتعمل لوحده أول ما ده يخلص بنفس الناس واللينك.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الساعة (مصر)",
+      "labels": [
+        "الساعة (مصر)"
+      ],
+      "text": "ساعة بداية الاجتماع بتوقيت مصر، حتى لو إنت في بلد تاني.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المدة",
+      "labels": [
+        "المدة"
+      ],
+      "text": "اكتب مدة الجلسة أو الاستخدام المقصود بوحدة الحقل، مع التمييز بينها وبين فترة العلاج الكاملة أو فاصل تكرار الجرعة.",
+      "article": "patient-records",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الأجندة",
+      "labels": [
+        "الأجندة"
+      ],
+      "text": "أول نقطة بتتحط لوحدها: «متابعة اللي فات» من آخر ملخص. اكتب باقي النقط تحتها، وبتظهر للمدعوين في الدعوة.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "كل نقطة في سطر",
+      "labels": [
+        "كل نقطة في سطر"
+      ],
+      "text": "كل سطر بيبقى نقطة في الأجندة بنفس الترتيب.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "https://meet.google.com/…",
+      "labels": [
+        "https://meet.google.com/…"
+      ],
+      "text": "لينك جوجل ميت بس (بيبدأ بـ meet.google.com).",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لينك جوجل ميت",
+      "labels": [
+        "لينك جوجل ميت"
+      ],
+      "text": "لو حساب جوجل مربوط سيبه فاضي ويتعمل لوحده ويتحط في تقويم كل مدعو. لو مش مربوط افتح meet.google.com ← «اجتماع جديد» ← انسخ اللينك والصقه.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "أو اربط ملخص متضاف",
+      "labels": [
+        "أو اربط ملخص متضاف"
+      ],
+      "text": "لو ملخص جيميناي للاجتماع ده اتضاف قبل كده، اختاره هنا ودوس «اربط الملخص» عشان المتابعة تبقى عليه.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: عندي كشف في نفس الوقت",
+      "labels": [
+        "مثلاً: عندي كشف في نفس الوقت"
+      ],
+      "text": "اكتب السبب في جملة قصيرة، والإدارة بتشوفه قبل الاجتماع.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الاعتذار (الإدارة بتشوفه قبل الاجتماع)",
+      "labels": [
+        "سبب الاعتذار (الإدارة بتشوفه قبل الاجتماع)"
+      ],
+      "text": "لازم سبب عشان الاعتذار يتبعت. الإدارة بتشوفه في صفحة الاجتماع.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب سبب الغياب",
+      "labels": [
+        "اكتب سبب الغياب"
+      ],
+      "text": "اكتب ليه مش هتقدر تدخل الاجتماع دلوقتي.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ليه مش هتقدر تحضر؟ (الإدارة بتشوفه)",
+      "labels": [
+        "ليه مش هتقدر تحضر؟ (الإدارة بتشوفه)"
+      ],
+      "text": "لازم سبب. الإدارة بتشوفه جنب اسمك في صفحة الاجتماع، والرسالة بتختفي.",
+      "article": "meetings-schedule-invites",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر باسم الاجتماع",
       "labels": [
         "دوّر باسم الاجتماع"
@@ -29115,9 +29297,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2591,
-    "labels": 1910,
-    "files": 236,
-    "groups": 2008
+    "definitions": 2607,
+    "labels": 1923,
+    "files": 237,
+    "groups": 2022
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
