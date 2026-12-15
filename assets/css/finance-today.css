@@ -79,6 +79,24 @@
 .fc-pr-need .fc-ho{border-bottom-color:#F6DCCF}
 .fc-pr-more{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#F3F6FB;border-radius:12px;padding:8px 12px;font-size:13px;color:#475467;margin:-6px 0 14px}
 @media(max-width:760px){.fc-pr{grid-template-columns:repeat(2,minmax(0,1fr))}.fc-pr .fc-ho-w,.fc-pr .fc-ho-s{grid-column:1/-1}}
+/* owner 2026-12-15 «تعديل الشكل»: the payroll lists stack as cards whenever the LIST is narrow (phone, side rail, zoom) — a container
+   query, so a narrow content area on a wide screen no longer squeezes the desktop columns (description 0px, amount over the text) */
+.fc-pr-list,.fc-pr-reqs,.fc-pr-need{container-type:inline-size}
+.fc-pr-reqs .fc-ho-w small,.fc-pr-need .fc-ho-w small,.fc-pr-list .fc-ho-w small{overflow-wrap:anywhere}
+@container (max-width:640px){
+ .fc-pr-reqs .fc-ho,.fc-pr-need .fc-ho{grid-template-columns:minmax(0,1fr) auto auto;row-gap:6px;column-gap:10px}
+ .fc-pr-reqs .fc-ho>span:empty,.fc-pr-need .fc-ho>span:empty{display:none}
+ .fc-pr-reqs .fc-ho-w,.fc-pr-need .fc-ho-w{grid-column:1/-1;order:-1;min-width:0}
+ .fc-pr-reqs .fc-ho-w small,.fc-pr-need .fc-ho-w small{font-size:11.5px;line-height:1.5}
+ .fc-pr-reqs .fc-ho-d,.fc-pr-need .fc-ho-d{min-width:0}
+ .fc-pr-reqs .fc-ho-m,.fc-pr-need .fc-ho-m{font-size:16px;justify-self:end}
+ .fc-pr-reqs .fc-ho-s,.fc-pr-need .fc-ho-s{justify-content:flex-end;grid-column:auto}
+ .fc-pr-reqs .fc-ho-d,.fc-pr-reqs .fc-ho-m,.fc-pr-need .fc-ho-d,.fc-pr-need .fc-ho-m{grid-column:auto}
+ .fc-pr-list .fc-pr{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}
+ .fc-pr-list .fc-pr .fc-ho-w,.fc-pr-list .fc-pr .fc-ho-s{grid-column:1/-1}
+ .fc-pr-list .fc-pr>span:empty{display:none}
+ .fc-pr-list .fc-pr .fc-ho-s{justify-content:flex-start}
+}
 /* «الخزائن والورديات» accordion — help 297 */
 .ta{display:grid;gap:8px;margin:12px 0}.ta-item[hidden]{display:none}
 .ta-h{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:12px;font:inherit;color:#16212E;text-align:start;cursor:pointer;min-width:0}
