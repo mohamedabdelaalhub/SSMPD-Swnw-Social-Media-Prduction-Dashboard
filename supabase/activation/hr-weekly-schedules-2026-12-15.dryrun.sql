@@ -1,11 +1,11 @@
 -- DRY-RUN (READ-ONLY in effect: one transaction ending in ROLLBACK) of hr-weekly-schedules-2026-12-15.sql. Shows WHO (name → HR file),
--- FLEX links, BEFORE, AFTER, and ERROR (why the real run would stop). Preview assumptions, NOT owner answers: start Saturday 2026-12-19,
--- sheet-1 «محمود» = any file containing «محمود» (expected to be ambiguous), سمر Wednesday from 16:00 (4م).
+-- FLEX links, BEFORE, AFTER, and ERROR (why the real run would stop). Owner answers (2026-12-15, main chat 9): «تبدأ اليوم،
+-- ومحمود عبدالباري، وسمر الأربعاء ٤ العصر، وطبّق» + «10 ص لحد 12 بالليل (14 ساعة متواصلة)» + «المواعيد القديمة بتتقفل عند البدء».
 begin;
 create temp table ws_cfg(dry boolean, from_d date, mahmoud1 text[], samar_wed time, pending text[]) on commit drop;
-insert into ws_cfg values (true, '2026-12-19', array['محمود'], '16:00', array[]::text[]);
+insert into ws_cfg values (true, '2026-12-15', array['محمود','عبدالباري'], '16:00', array[]::text[]);
 -- Owner 2026-12-15 (typed in main chat 9): «دي مواعيد عمل الموظفين الجديدة عايزك تعدلها وتضيفها علي الداشبورد» — 3 weekly sheets.
--- Same rules as the HR button «حفظ الجدول» (hr_shifts_command 'schedule_save'), for each listed person, from ws_cfg.from_d (a Saturday):
+-- Same rules as the HR button «حفظ الجدول» (hr_shifts_command 'schedule_save'), for each listed person, from ws_cfg.from_d (owner: «تبدأ اليوم» = 2026-12-15):
 --   * the schedule valid on FROM-1 is CLOSED at FROM-1 (kept as history, not deleted);
 --   * a schedule that would only start on/after FROM is replaced (kept in the audit backup);
 --   * 7 new rows (Sun..Sat) from FROM, empty template = day off;
@@ -70,7 +70,6 @@ begin
  begin
   if not dry and (select bool_or(true) from ws_cfg c, unnest(c.pending) v where v like 'ASK_OWNER%') then
     raise exception 'owner answers still missing: %', (select pending from ws_cfg); end if;
-  if extract(dow from from_d) <> 6 then raise exception 'FROM % is not a Saturday', from_d; end if;
   if from_d < (now() at time zone 'Africa/Cairo')::date then raise exception 'FROM % is in the past', from_d; end if;
   select string_agg(label || ' → ' || matches || ' files' || coalesce(': ' || candidates, ''), E'\n') into bad from ws_who where matches <> 1;
   if bad is not null then raise exception E'names not resolved to exactly one HR file — owner must say who:\n%', bad; end if;

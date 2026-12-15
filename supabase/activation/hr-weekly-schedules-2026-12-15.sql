@@ -1,12 +1,13 @@
--- APPLY (one transaction, COMMIT). Owner 2026-12-15 weekly sheets. Refuses while any owner answer below is still 'ASK_OWNER'.
--- Fill ws_cfg ONLY from the owner's words (start date, who sheet-1 «محمود» is, سمر Wednesday start), then run. Backup + rollback:
+-- APPLY (one transaction, COMMIT). Owner 2026-12-15 weekly sheets; answers typed in main chat 9: «تبدأ اليوم، ومحمود عبدالباري، وسمر
+-- الأربعاء ٤ العصر، وطبّق» + «10 ص لحد 12 بالليل (14 ساعة متواصلة)» + «المواعيد القديمة بتتقفل عند البدء» → from 2026-12-15, sheet-1
+-- محمود = محمود عبدالباري (EMP-000008), سمر Wednesday 16:00-00:00, 10ص-12ص = 10:00-00:00. Refuses a start date in the past. Backup + rollback:
 -- the clinic_people.audit row 'shift_schedule_bulk' / hr-weekly-schedules-2026-12-15.rollback.sql.
 begin;
 set local lock_timeout = '5s';
 create temp table ws_cfg(dry boolean, from_d date, mahmoud1 text[], samar_wed time, pending text[]) on commit drop;
-insert into ws_cfg values (false, '2026-12-19', array['محمود'], '16:00', array['ASK_OWNER: start date','ASK_OWNER: sheet-1 محمود','ASK_OWNER: سمر Wednesday']);
+insert into ws_cfg values (false, '2026-12-15', array['محمود','عبدالباري'], '16:00', array[]::text[]);
 -- Owner 2026-12-15 (typed in main chat 9): «دي مواعيد عمل الموظفين الجديدة عايزك تعدلها وتضيفها علي الداشبورد» — 3 weekly sheets.
--- Same rules as the HR button «حفظ الجدول» (hr_shifts_command 'schedule_save'), for each listed person, from ws_cfg.from_d (a Saturday):
+-- Same rules as the HR button «حفظ الجدول» (hr_shifts_command 'schedule_save'), for each listed person, from ws_cfg.from_d (owner: «تبدأ اليوم» = 2026-12-15):
 --   * the schedule valid on FROM-1 is CLOSED at FROM-1 (kept as history, not deleted);
 --   * a schedule that would only start on/after FROM is replaced (kept in the audit backup);
 --   * 7 new rows (Sun..Sat) from FROM, empty template = day off;
@@ -71,7 +72,6 @@ begin
  begin
   if not dry and (select bool_or(true) from ws_cfg c, unnest(c.pending) v where v like 'ASK_OWNER%') then
     raise exception 'owner answers still missing: %', (select pending from ws_cfg); end if;
-  if extract(dow from from_d) <> 6 then raise exception 'FROM % is not a Saturday', from_d; end if;
   if from_d < (now() at time zone 'Africa/Cairo')::date then raise exception 'FROM % is in the past', from_d; end if;
   select string_agg(label || ' → ' || matches || ' files' || coalesce(': ' || candidates, ''), E'\n') into bad from ws_who where matches <> 1;
   if bad is not null then raise exception E'names not resolved to exactly one HR file — owner must say who:\n%', bad; end if;
