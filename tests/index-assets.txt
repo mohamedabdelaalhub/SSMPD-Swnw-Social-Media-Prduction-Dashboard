@@ -391,6 +391,7 @@ assets/js/leads/portal-booking-requests.js
 assets/js/leads/render-leads.js
 assets/js/management/admin-workspace.js
 assets/js/management/business-intelligence-automation.js
+assets/js/management/business-intelligence-social-cases.js
 assets/js/management/business-intelligence-strategy.js
 assets/js/management/business-intelligence.js
 assets/js/management/indicator-reports.js
