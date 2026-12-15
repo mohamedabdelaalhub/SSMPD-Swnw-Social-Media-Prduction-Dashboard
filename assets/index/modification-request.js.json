@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/modification-request.js",
+  "after": "app.js"
+}
