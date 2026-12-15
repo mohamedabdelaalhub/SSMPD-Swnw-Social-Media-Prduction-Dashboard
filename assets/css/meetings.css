@@ -1,0 +1,76 @@
+/* «الاجتماعات» (owner 2026-12-15, help 'meetings-gemini-checklist'): ملخص جيميناي → تشيك ليست بالترتيب + مهام.
+   Mobile: a full-height sheet. Computer: a panel on the right side. Identity: #0F369D / #F15A22, English digits. */
+.mtg-pop{position:fixed;inset:0;z-index:10050;font-family:inherit;color:var(--c-text,#16212E)}
+.mtg-pop[hidden]{display:none}
+.mtg-dim{position:absolute;inset:0;background:rgba(8,18,50,.35)}
+.mtg-panel{position:absolute;inset:0;background:var(--c-card,#fff);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:761px){.mtg-panel{inset:0 0 0 auto;width:min(560px,100vw);box-shadow:-12px 0 40px rgba(8,18,50,.25)}}
+.mtg-top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--c-border,#E3E8F2);padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.mtg-top h2{flex:1;margin:0;font-size:17px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtg-icon{border:0;background:var(--c-bg,#F4F6FB);border-radius:12px;min-width:40px;height:40px;font-size:17px;cursor:pointer;color:inherit}
+.mtg-body{flex:1;overflow:auto;padding:14px 14px calc(20px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;font-size:15px;line-height:1.6}
+.mtg-body h3{font-size:15px;margin:18px 0 8px;color:var(--c-primary,#0F369D)}
+.mtg-lead,.mtg-sub,.mtg-hint{color:#5B6578;margin:0 0 12px}
+.mtg-hint{font-size:13px;margin-top:6px}
+.mtg-wide{width:100%;margin:6px 0}
+.mtg-input{width:100%;box-sizing:border-box;border:1px solid var(--c-border,#E3E8F2);border-radius:12px;padding:10px 12px;font:inherit;margin:4px 0 6px;background:#fff}
+textarea.mtg-input{resize:vertical;min-height:120px}
+.mtg-lbl{display:block;font-weight:600;font-size:14px;margin-top:10px}
+.mtg-or{display:flex;align-items:center;gap:10px;color:#8A93A5;margin:14px 0 4px}
+.mtg-or:before,.mtg-or:after{content:"";flex:1;border-top:1px solid var(--c-border,#E3E8F2)}
+.mtg-err{background:#FDECEC;color:#A32020;border-radius:12px;padding:8px 12px;margin:0 0 10px}
+.mtg-note{background:#E8F5EC;color:#1F6B36;border-radius:12px;padding:8px 12px;margin:0 0 10px}
+.mtg-g{font-size:13px;color:#5B6578;margin:8px 0 12px}
+.mtg-g.ok{color:#1F6B36}
+.mtg-link-btn{border:0;background:none;color:var(--c-primary,#0F369D);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;padding:6px 4px;min-height:32px}
+.mtg-link-btn.danger{color:#B42318}
+.mtg-list{display:flex;flex-direction:column;gap:8px}
+.mtg-row{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--c-border,#E3E8F2);border-radius:14px;padding:10px 12px;background:#fff;cursor:pointer;font:inherit;color:inherit}
+.mtg-row[hidden]{display:none}
+.mtg-row.is-done{background:#F3FAF5}
+.mtg-row-t{flex:1;display:flex;flex-direction:column;min-width:0}
+.mtg-row-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtg-row-t small{color:#6B7688}
+.mtg-row-p{display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:86px}
+.mtg-badge{font-style:normal;font-size:12px;background:#EEF2FB;color:var(--c-primary,#0F369D);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.mtg-badge.ok{background:#E3F4E8;color:#1F6B36}
+.mtg-bar{display:block;width:100%;height:6px;background:#EEF1F6;border-radius:6px;overflow:hidden}
+.mtg-bar>i{display:block;height:100%;background:var(--c-primary,#0F369D);border-radius:6px}
+.mtg-empty{color:#6B7688;text-align:center;margin:18px 0}
+.mtg-progress{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px;font-size:14px;color:#3A4456}
+.mtg-complete{background:linear-gradient(90deg,#E3F4E8,#FFF3EC);border:1px solid #BFE3CB;border-radius:14px;padding:12px;font-weight:700;color:#1F6B36;margin:8px 0}
+.mtg-steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.mtg-step{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--c-border,#E3E8F2);border-radius:14px;padding:10px}
+.mtg-step.is-next{border-color:#F15A22;box-shadow:0 0 0 2px rgba(241,90,34,.15)}
+.mtg-step.is-closed{background:#F7F9FC}
+.mtg-step.is-closed b{text-decoration:line-through;color:#6B7688}
+.mtg-step-b{flex:1;min-width:0}
+.mtg-step-b p{margin:2px 0;color:#4A5568;font-size:14px}
+.mtg-now{display:inline-block;font-style:normal;font-size:11px;background:#FFF0E8;color:#C2410C;border-radius:999px;padding:1px 8px;margin-bottom:2px}
+.mtg-own{display:block;color:#8A93A5;font-size:12px}
+.mtg-step-a{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.mtg-who{max-width:100%;border:1px solid var(--c-border,#E3E8F2);border-radius:10px;padding:6px 8px;font:inherit;font-size:14px;background:#fff}
+.mtg-assigned{font-size:14px}
+.mtg-num,.mtg-tick span{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:#EEF2FB;color:var(--c-primary,#0F369D);font-weight:700;font-size:13px}
+.mtg-step.is-closed .mtg-num{background:#E3F4E8;color:#1F6B36}
+.mtg-tick{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.mtg-tick input{width:22px;height:22px;accent-color:#1F6B36}
+.mtg-chip{border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;background:#EEF2FB;color:var(--c-primary,#0F369D)}
+.mtg-chip.st-done{background:#E3F4E8;color:#1F6B36}
+.mtg-chip.st-blocked,.mtg-chip.st-revision{background:#FDECEC;color:#A32020}
+.mtg-chip.st-review{background:#FFF4DB;color:#8A5A00}
+.mtg-send{border-top:1px dashed var(--c-border,#E3E8F2);margin-top:14px;padding-top:6px}
+.mtg-dec{margin:0;padding-inline-start:18px}
+.mtg-dec li{margin:4px 0}
+.mtg-dec p{margin:0;color:#4A5568;font-size:14px}
+.mtg-dec.ok li::marker{color:#1F6B36}
+.mtg-sum{margin-top:16px;border:1px solid var(--c-border,#E3E8F2);border-radius:12px;padding:8px 12px}
+.mtg-sum summary{cursor:pointer;font-weight:600}
+.mtg-foot{margin-top:18px;text-align:center}
+.mtg-who-list{list-style:none;padding:0;margin:8px 0 12px;display:flex;flex-direction:column;gap:6px}
+.mtg-who-list li{display:flex;flex-direction:column;background:#F7F9FC;border-radius:12px;padding:8px 12px}
+.mtg-who-list span{color:#4A5568;font-size:14px}
+.mtg-done{position:fixed;inset-inline:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10040;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #BFE3CB;border-radius:16px;padding:10px 12px;box-shadow:0 12px 30px rgba(8,18,50,.2)}
+.mtg-done span{flex:1;font-weight:600;color:#1F6B36}
+@media(min-width:761px){.mtg-done{inset-inline:auto 18px;max-width:440px}}
+html.mtg-open{overflow:hidden}

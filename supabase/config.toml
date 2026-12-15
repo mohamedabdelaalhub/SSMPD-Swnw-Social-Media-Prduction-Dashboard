@@ -23,6 +23,10 @@ verify_jwt = false
 # supabase/functions/media-buyer-pair/index.ts).
 verify_jwt = false
 
+[functions.meeting-notes]
+# «الاجتماعات»: Google's redirect (GET) is public; POST actions validate the dashboard user JWT inside the function.
+verify_jwt = false
+
 [functions.tiktok-auth]
 # Login callback is public; POST actions validate the dashboard user JWT inside the function.
 verify_jwt = false
