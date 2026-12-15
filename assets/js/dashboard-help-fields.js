@@ -6989,6 +6989,63 @@
       "reviewed": true
     },
     {
+      "title": "الخدمة اللي اتسجلت غلط",
+      "labels": [
+        "الخدمة اللي اتسجلت غلط"
+      ],
+      "text": "الخدمات اللي اتنفذت على الزيارة. الخدمة اللي عليها طلب مستني مش بتظهر.",
+      "article": "correction-service-swap",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الخدمة الصح",
+      "labels": [
+        "الخدمة الصح"
+      ],
+      "text": "الخدمة اللي المريض عملها فعلاً (تقدر تكتب اسمها للبحث). سعرها الفعلي بيتحسب وقت ما الاستقبال ينفّذها.",
+      "article": "correction-service-swap",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "طبيب الخدمة الصح",
+      "labels": [
+        "طبيب الخدمة الصح"
+      ],
+      "text": "اختياري: الطبيب اللي عمل الخدمة الصح لو مختلف. لو سبته «زي ما هو» الاستقبال بيختاره وقت التنفيذ.",
+      "article": "correction-service-swap",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الطبيب (اختياري — لو اتغيّر)",
+      "labels": [
+        "الطبيب (اختياري — لو اتغيّر)",
+        "الطبيب"
+      ],
+      "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
+      "article": "doctor-missing",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الخدمة اللي عددها غلط",
       "labels": [
         "الخدمة اللي عددها غلط"
@@ -7388,20 +7445,6 @@
         "عقد الطبيب لهذه الفاتورة"
       ],
       "text": "اختر عقد الطبيب الساري والمعتمد الذي تنطبق شروطه على الخدمة بهذه الفاتورة. إذا لم ينطبق عقد فلا تربط عقدًا آخر لمجرد إكمال النموذج.",
-      "article": "doctor-missing",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "الطبيب",
-      "labels": [
-        "الطبيب"
-      ],
-      "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
       "article": "doctor-missing",
       "tabs": [
         "accounting",
@@ -29424,9 +29467,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2618,
-    "labels": 1931,
+    "definitions": 2622,
+    "labels": 1934,
     "files": 238,
-    "groups": 2031
+    "groups": 2034
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

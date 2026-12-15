@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2618,
-    "labels": 1931,
+    "definitions": 2622,
+    "labels": 1934,
     "files": 238,
-    "groups": 2031
+    "groups": 2034
   },
   "fields": [
     {
@@ -6038,6 +6038,46 @@
       "tab": "accounting",
       "article": "accounting-corrections",
       "text_sha256": "1d18f3acd78ace810eab791107c69278a269744c27846034e45bd4205bfc3b52"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الخدمة اللي اتسجلت غلط",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-service-swap",
+      "text_sha256": "b1922ebeac1e595e510a536ca8573e52282eee2edc5bb42d8bc7541310cbc6fb"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الخدمة الصح",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-service-swap",
+      "text_sha256": "0c5f24ac94eb5d19025e81e4f159fec6b68776061cb52023f3944650dbf1d61a"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "طبيب الخدمة الصح",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "correction-service-swap",
+      "text_sha256": "cdf1ae289dbdc2b251f8d9d5e26080e9fa04c99e9c536bcb444e7c8e73e66016"
+    },
+    {
+      "file": "finance-corrections.js",
+      "label": "الطبيب (اختياري — لو اتغيّر)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "doctor-missing",
+      "text_sha256": "64e347f73f878509a653299ddc92452e08558753e25b26c2031002afbc7d558a"
     },
     {
       "file": "finance-corrections.js",
