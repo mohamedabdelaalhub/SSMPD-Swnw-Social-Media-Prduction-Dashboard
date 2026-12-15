@@ -11,8 +11,29 @@ do $$ begin
   if to_regclass('clinic_finance.masa_invoices') is null or to_regclass('clinic_finance.masa_receipts') is null
      or to_regclass('clinic_finance.masa_receipt_lines') is null or to_regclass('clinic_reception.external_bookings') is null
      or to_regprocedure('public.money_scope()') is null then raise exception 'مكونات ماسا أو الحسابات ناقصة'; end if;
-  if to_regprocedure('public.clinic_reception_masa_money(uuid,date,date)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('public.clinic_reception_masa_money(uuid,date,date)') is not null or to_regprocedure('clinic_reception.masa_money_same_day(uuid,text,text,date)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
+
+create function clinic_reception.masa_money_same_day(p_workspace uuid, p_booking text, p_file text, p_day date) returns jsonb
+language sql stable security definer set search_path = pg_catalog, public as $$
+  -- the same patient's dashboard appointments that day, for a Masa payment whose own booking has no appointment here: the patient comes
+  -- from the payment's own external row (reception / archive patient) or from the other Masa bookings of the same Masa file
+  with ext as (
+    select e.* from clinic_reception.external_bookings e
+     where e.source = 'masa' and (e.official_booking_id = p_booking
+        or (p_file is not null and e.official_booking_id in (select i.official_booking_id from clinic_finance.masa_invoices i where i.masa_patient_id = p_file
+                                                             union select r.official_booking_id from clinic_finance.masa_receipts r where r.masa_patient_id = p_file)))),
+  pats as (
+    select ext.reception_patient_id pid from ext where ext.reception_patient_id is not null
+    union select a.patient_id from ext join clinic_reception.appointments a on a.id = ext.appointment_id
+    union select p.id from ext join clinic_reception.patients p on p.workspace_id = p_workspace and p.patient_id in (ext.public_patient_id, ext.candidate_patient_id))
+  select coalesce(jsonb_agg(jsonb_build_object('appointment_id', a.id, 'starts_at', a.starts_at, 'status', a.status,
+           'doctor', (select pr.name from clinic_reception.providers pr where pr.id = a.provider_id)) order by a.starts_at), '[]'::jsonb)
+    from clinic_reception.appointments a
+   where a.workspace_id = p_workspace and a.patient_id in (select pid from pats) and a.status not in ('cancelled')
+     and (a.starts_at at time zone 'Africa/Cairo')::date = p_day
+$$;
+revoke all on function clinic_reception.masa_money_same_day(uuid, text, text, date) from public, anon, authenticated;
 
 create function public.clinic_reception_masa_money(p_workspace uuid, p_from date, p_to date) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -54,6 +75,9 @@ begin
   select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
       'official_booking_id', case when f.k ~ '^(inv|rec):' then null else f.k end,
       'appointment_id', f.appointment_id,
+      'same_day', case when f.appointment_id is null and coalesce(f.i->>'day', f.rs->0->>'day') is not null then
+        nullif(clinic_reception.masa_money_same_day(p_workspace, case when f.k ~ '^(inv|rec):' then null else f.k end,
+          coalesce(f.i->>'masa_patient_id', f.rs->0->>'masa_patient_id'), coalesce(f.i->>'day', f.rs->0->>'day')::date), '[]'::jsonb) end,
       'booking', f.ext,
       'day', coalesce(f.i->>'day', f.rs->0->>'day'),
       'doctor', (select coalesce(p.name, l.masa_name) from clinic_reception.masa_doctor_links l left join clinic_reception.providers p on p.id = l.provider_id where l.masa_doctor_id = f.masa_doctor_id),
@@ -97,7 +121,7 @@ begin
   insert into mm(chk, ok, detail) values ('01 reception: 2026-12-14 runs', e is null, round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms, ' || coalesce(jsonb_array_length(r->'items'), 0) || ' items ' || coalesce(e, ''));
   select x into it from jsonb_array_elements(coalesce(r->'items', '[]'::jsonb)) x where exists (select 1 from jsonb_array_elements(coalesce(x->'receipts', '[]'::jsonb)) y where y->>'receipt_no' = '4144') limit 1;
   insert into mm(chk, ok, detail) values ('02 the file-12648 case shows (receipt 4144, paid, no appointment needed)', it is not null and (it->>'paid_total')::numeric > 0,
-    coalesce(jsonb_build_object('appointment', it->'appointment_id', 'booking', it->'booking', 'invoice', it->'invoice' is not null, 'paid', it->'paid_total')::text, 'not found'));
+    coalesce(jsonb_build_object('appointment', it->'appointment_id', 'booking', it->'booking', 'invoice', it->'invoice' is not null, 'paid', it->'paid_total', 'same_day', jsonb_array_length(coalesce(it->'same_day', '[]'::jsonb)))::text, 'not found'));
   insert into mm(chk, ok, detail) values ('03 reception sees amounts (money scope reception)', (r->>'money_hidden')::boolean is false, r->>'money_hidden');
   t0 := clock_timestamp(); begin r := public.clinic_reception_masa_money(live, (now() at time zone 'Africa/Cairo')::date - 6, (now() at time zone 'Africa/Cairo')::date); e := null; exception when others then e := left(sqlstate || ' ' || sqlerrm, 160); r := null; end;
   insert into mm(chk, ok, detail) values ('04 reception: last 7 days runs under 3 s', e is null and clock_timestamp() - t0 < interval '3 seconds',

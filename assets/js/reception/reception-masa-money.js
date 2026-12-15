@@ -25,6 +25,7 @@
     var m = {}; (it.receipts || []).forEach(function (r) { (r.lines || []).forEach(function (l) { var k = l.label || 'غير معروف'; m[k] = (m[k] || 0) + Number(l.amount || 0); }); });
     return m;
   }
+  function hhmm(ts) { try { return new Date(ts).toLocaleTimeString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function receiptNos(it) { return (it.receipts || []).map(function (r) { return r.receipt_no; }).filter(Boolean); }
   function text(it, hidden) {
     var parts = [], inv = it.invoice, nos = receiptNos(it), m = methods(it), ks = Object.keys(m);
@@ -41,10 +42,13 @@
   function paint() {
     var r = cache.data; if (!r || !r.items) return;
     r.items.forEach(function (it) {
-      if (!it.appointment_id) return;
-      d.querySelectorAll('[data-tl-card="' + it.appointment_id + '"]').forEach(function (card) {
-        var p = card.querySelector('[data-masa-money]'), t = text(it, r.money_hidden);
-        if (!p) { p = d.createElement('p'); p.className = 'rx-masa-money'; p.setAttribute('data-masa-money', it.appointment_id);
+      /* its own appointment, or — when Masa's booking was skipped here — the patient's ONE appointment that day */
+      var other = !it.appointment_id && it.same_day && it.same_day.length === 1, target = it.appointment_id || (other ? it.same_day[0].appointment_id : null);
+      if (!target) return;
+      var key = it.official_booking_id || receiptNos(it).join('-') || target;
+      d.querySelectorAll('[data-tl-card="' + target + '"]').forEach(function (card) {
+        var p = card.querySelector('[data-masa-money="' + key + '"]'), t = text(it, r.money_hidden) + (other ? ' — من حجز ماسا تاني لنفس المريض' : '');
+        if (!p) { p = d.createElement('p'); p.className = 'rx-masa-money'; p.setAttribute('data-masa-money', key);
           var f = card.querySelector('footer'); if (f) f.parentNode.insertBefore(p, f); else card.appendChild(p); }
         if (p.textContent !== t) p.textContent = t;
       });
@@ -69,7 +73,9 @@
       '<p class="rx-masa-note">للعرض بس — مفيش حاجة بتتسجّل هنا. اللي «مش محجوز هنا» اتدفع في ماسا ومالوش حجز على الداشبورد.</p>' +
       '<input type="search" class="rx-masa-search" data-masa-search placeholder="ابحث بالاسم أو رقم الملف أو الإيصال أو الدكتور" aria-label="بحث">' +
       '<ul class="rx-masa-list">' + items.map(function (it) {
-        var st = it.appointment_id ? '<span class="rx-masa-ok">محجوز هنا</span>' : '<span class="rx-masa-warn">مش محجوز هنا' + (it.booking && it.booking.reason ? ' — ' + esc(it.booking.reason) : '') + '</span>';
+        var st = it.appointment_id ? '<span class="rx-masa-ok">محجوز هنا</span>' : '<span class="rx-masa-warn">مش محجوز هنا' + (it.booking && it.booking.reason ? ' — ' + esc(it.booking.reason) : '') + '</span>' +
+          (it.same_day && it.same_day.length ? '<br><span class="rx-masa-maybe">' + (it.same_day.length === 1 ? 'اتحط على زيارة نفس المريض: ' : 'ممكن يخص: ') +
+            it.same_day.map(function (x) { return esc(hhmm(x.starts_at) + ' ' + (x.doctor || '')); }).join(' / ') + '</span>' : '');
         var hay = [it.patient_name, it.masa_patient_id, it.doctor, receiptNos(it).join(' '), it.invoice && it.invoice.invoice_no].join(' ');
         return '<li data-masa-item data-hay="' + esc(hay) + '"><div><b>' + esc(it.patient_name || 'بدون اسم') + '</b> <span class="rx-masa-file">ملف ' + esc(it.masa_patient_id || '—') + '</span> · ' +
           esc(it.doctor || 'دكتور غير معروف') + ' · ' + esc(it.day || '') + '</div><div>' + esc(text(it, r.money_hidden)) + '</div><div>' + st + '</div></li>';

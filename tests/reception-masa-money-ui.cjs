@@ -18,7 +18,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  const a1=(await cmd('book',{patient_id:p1,provider_id:provider,service_id:service,starts_at:at('20:00')})).id;await as(3);
  const items=[{official_booking_id:'B1',appointment_id:a1,day:today,doctor:'د. تجربة',masa_patient_id:'90001',patient_name:'مريض تجريبي أ',invoice:hidden?{invoice_no:'9001'}:{invoice_no:'9001',price:1000,discount:300,net:700,paid:700,remaining:0},
    receipts:[{receipt_no:'5001',lines:hidden?[{method:'cash',label:'نقدي'}]:[{method:'cash',label:'نقدي',amount:700}],...(hidden?{}:{amount:700})}],...(hidden?{}:{paid_total:700})},
-  {official_booking_id:'B2',day:today,doctor:'دكتور ماسا 2',masa_patient_id:'90002',patient_name:'مريض تجريبي ب',booking:{state:'skipped',reason:'محجوزله على السيستم',day_only:true},
+  {official_booking_id:'B2',day:today,doctor:'دكتور ماسا 2',masa_patient_id:'90002',patient_name:'مريض تجريبي ب',booking:{state:'skipped',reason:'محجوزله على السيستم',day_only:true},same_day:[{appointment_id:a1,starts_at:at('20:00'),status:'booked',doctor:'د. تجربة'}],
    receipts:[{receipt_no:'5002',lines:hidden?[{method:'cash',label:'نقدي'},{method:'card',label:'فيزا'}]:[{method:'cash',label:'نقدي',amount:500},{method:'card',label:'فيزا',amount:200}],...(hidden?{}:{amount:700})}],...(hidden?{}:{paid_total:700})}];
  const page=await browser.newPage({viewport:{width,height:950}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('dialog: '+d.message());d.dismiss();});
  let mmCalls=0;
@@ -30,13 +30,15 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  await page.evaluate(()=>SSMPDReception.render(document.querySelector('#root')));await page.waitForSelector('[data-rx-section],.rx-tl-week',{timeout:8000});
  const skip=page.locator('[data-guide-skip]');if(await skip.count())await skip.click();if(!(await page.locator('.rx-tl-week').count()))await page.locator('[data-rx-section="appointments"]').click();await page.waitForSelector('.rx-tl-week');
  const card=page.locator(`[data-tl-card="${a1}"]`);if(await card.isHidden())await page.locator(`[data-tl-open="${a1}"]`).click();await card.waitFor();
- const line=card.locator('[data-masa-money]');await line.waitFor({timeout:5000});const t=await line.textContent();
+ const line=card.locator('[data-masa-money="B1"]');await line.waitFor({timeout:5000});const t=await line.textContent();
+ const other=card.locator('[data-masa-money="B2"]');await other.waitFor({timeout:5000});assert.match(await other.textContent(),/من حجز ماسا تاني لنفس المريض/,'skipped booking of the same patient goes on the one same-day card');
+ if(!hidden)assert.match(await other.textContent(),/اتدفع 500 نقدي \+ 200 فيزا \(إيصال 5002\)/);
  if(hidden){assert.doesNotMatch(t,/1,000|700|300/,'no amounts when money is hidden');assert.match(t,/فاتورة 9001/);assert.match(t,/إيصال 5001/);}
  else assert.equal(t,'من ماسا: 1,000 − خصم 300 = 700 · اتدفع 700 نقدي (إيصال 5001)');
  assert(mmCalls>=1);
  const btn=page.locator('[data-masa-list]');await btn.waitFor();assert.equal((await btn.textContent()).trim(),'من ماسا (2) · 1 مش محجوزين هنا');
  await btn.click();const panel=page.locator('[data-masa-panel]');await panel.waitFor();
- const rows=panel.locator('[data-masa-item]');assert.equal(await rows.count(),2);assert.match(await rows.nth(0).textContent(),/مش محجوز هنا — محجوزله على السيستم/,'not-booked one first');
+ const rows=panel.locator('[data-masa-item]');assert.equal(await rows.count(),2);assert.match(await rows.nth(0).textContent(),/مش محجوز هنا — محجوزله على السيستم/,'not-booked one first');assert.match(await rows.nth(0).textContent(),/اتحط على زيارة نفس المريض: /);
  if(!hidden)assert.match(await rows.nth(0).textContent(),/اتدفع 500 نقدي \+ 200 فيزا \(إيصال 5002\)/);
  await panel.locator('[data-masa-search]').fill('٩٠٠٠١');assert.equal(await rows.nth(0).isHidden(),true);assert.equal(await rows.nth(1).isVisible(),true,'search by file (Arabic digits)');
  await panel.locator('[data-masa-search]').fill('5002');assert.equal(await rows.nth(0).isVisible(),true);assert.equal(await rows.nth(1).isHidden(),true,'search by receipt');

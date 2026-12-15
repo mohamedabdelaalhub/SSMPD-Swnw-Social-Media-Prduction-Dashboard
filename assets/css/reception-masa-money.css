@@ -12,3 +12,4 @@
 .rx-masa-file { color: var(--c-muted); font-size: 12px; }
 .rx-masa-ok { color: var(--c-positive); font-weight: 700; }
 .rx-masa-warn { color: var(--c-alert); font-weight: 700; }
+.rx-masa-maybe { color: var(--c-muted); font-size: 13px; }
