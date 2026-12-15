@@ -1,11 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { accessToken, docIdFrom, isGoogleLink, readNotes, SCOPE } from "../_shared/meeting-notes.ts";
+import { accessToken, CAL_SCOPE, cancelMeet, docIdFrom, isGoogleLink, readNotes, saveMeet, SCOPE } from "../_shared/meeting-notes.ts";
 
 // «الاجتماعات» (help 'meetings-gemini-checklist', migration 20261215300000). READ ONLY (scope drive.readonly).
 //   POST {action:'auth_url'}       super admin only → the Google consent URL (the account that keeps the Gemini notes, e.g. the reception's)
 //   GET  ?code=…&state=…           Google's redirect → refresh token into the vault → back to the dashboard
 //   POST {action:'read', url}      super admin / general manager → {title, created, text} of that Gemini notes doc (the page parses it)
+//   POST {action:'meet', …}        super admin / general manager → a Google Calendar event with a Meet link for the invited people
+//                                  (part 2, migration 20261215700000; scope calendar.events) → {meet_url, event_id}
+//   POST {action:'meet_cancel', event_id}  → the event is deleted (Google tells the invited people)
 // Secrets (already set for the Gmail link): GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET; the OAuth client needs this redirect
 // URI (SUPABASE_URL/functions/v1/meeting-notes) and the Drive API on. The refresh token never leaves the vault.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
     if (!CLIENT_ID || !CLIENT_SECRET) return json({ error: "مفاتيح جوجل (OAuth) لسه مش متظبطة على السيرفر" }, 503);
     const { data: nonce, error } = await db().rpc("meeting_google_begin", { p_admin: me.id });
     if (error) return json({ error: error.message }, 400);
-    const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, response_type: "code", scope: SCOPE, access_type: "offline",
+    const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, response_type: "code", scope: SCOPE + " " + CAL_SCOPE, access_type: "offline",
       prompt: "consent", include_granted_scopes: "false", state: String(nonce) });
     return json({ url: "https://accounts.google.com/o/oauth2/v2/auth?" + q.toString() });
   }
@@ -89,6 +92,23 @@ Deno.serve(async (req) => {
       const token = await accessToken(String(refresh), env, fetch);
       const notes = await readNotes(id, token, fetch);
       return json({ doc_id: id, ...notes });
+    } catch (e) {
+      return json({ error: (e as Error).message }, 400);
+    }
+  }
+  if (body.action === "meet" || body.action === "meet_cancel") {
+    const { data: refresh, error } = await db().rpc("meeting_google_token");
+    if (error) return json({ error: "مقدرتش أوصل لربط جوجل" }, 500);
+    if (!refresh) return json({ error: "حساب جوجل لسه مش مربوط — الصق لينك ميت بنفسك", need_link: true }, 409);
+    try {
+      const token = await accessToken(String(refresh), env, fetch);
+      if (body.action === "meet_cancel") return json({ cancelled: await cancelMeet(String(body.event_id || ""), token, fetch) });
+      const ids = (Array.isArray(body.invitees) ? body.invitees : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 80);
+      const { data: rows } = ids.length ? await db().from("admins").select("email").in("id", ids).eq("active", true) : { data: [] };
+      const r = await saveMeet({ title: String(body.title || ""), starts_at: String(body.starts_at || ""), duration_min: Number(body.duration_min || 60),
+        emails: (rows || []).map((x: { email: string }) => x.email), agenda: Array.isArray(body.agenda) ? body.agenda.map(String) : [],
+        repeat: String(body.repeat || "none"), key: crypto.randomUUID() }, token, body.event_id ? String(body.event_id) : null, fetch);
+      return json(r);
     } catch (e) {
       return json({ error: (e as Error).message }, 400);
     }
