@@ -24,7 +24,7 @@ const WS='11111111-1111-1111-1111-111111111111',WT='22222222-2222-2222-2222-2222
   create table clinic_reception.appointments(id uuid primary key default gen_random_uuid(),workspace_id uuid,starts_at timestamptz default now(),nurse_admin_id uuid);
   create table clinic_reception.appointment_extras(appointment_id uuid primary key,home boolean default false);
   create table clinic_reception.visits(id uuid primary key default gen_random_uuid(),workspace_id uuid,appointment_id uuid,patient_id uuid,status text,opened_at timestamptz default now(),closed_at timestamptz);
-  create table clinic_reception.services(id uuid primary key default gen_random_uuid(),name text,is_home boolean default false);
+  create table clinic_reception.services(id uuid primary key default gen_random_uuid(),name text,is_home boolean default false,department text default 'تمريض');
   create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),visit_id uuid,service_id uuid,status text,snapshot jsonb default '{}',created_at timestamptz default now());
   create table clinic_reception.invoices(id uuid primary key default gen_random_uuid(),visit_id uuid,kind text default 'service',amount numeric);
   create table clinic_finance.requests(id uuid primary key default gen_random_uuid(),kind text,shift_id uuid,amount numeric,reason text,evidence text,payload jsonb,created_by uuid,
@@ -56,7 +56,7 @@ const WS='11111111-1111-1111-1111-111111111111',WT='22222222-2222-2222-2222-2222
     raise exception 'إجراء غير معروف'; end$f$;
   grant execute on function public.clinic_finance_shift_expense(text,jsonb) to public;
   create function public.report_service_profit(p_from date,p_to date,p_branch uuid default null) returns jsonb language sql stable as $f$
-    select jsonb_build_object('rows',jsonb_build_array(jsonb_build_object('service','تركيب محلول','net_margin',500),jsonb_build_object('service','كشف','net_margin',300)),
+    select jsonb_build_object('rows',jsonb_build_array(jsonb_build_object('service','تركيب محلول','specialty','تمريض','net_margin',500),jsonb_build_object('service','كشف','specialty','تمريض','net_margin',300),jsonb_build_object('service','كشف','specialty','باطنة','net_margin',100)),
       'totals',jsonb_build_object('net_margin',800))$f$;`);
  await q(`insert into public.admins values('${A.rec}','مازن','reception',true),('${A.other}','غريب','reception',true),('${A.fin}','المدير المالي','financial_manager',true),('${A.su}','سوبر','super_admin',true),('00000000-0000-0000-0000-0000000000b1','سارة','nursing',true)`);
  await q(`insert into clinic_reception.workspaces values('${WS}','live',false,'${BR}'),('${WT}','trial',true,'${BR}')`);
@@ -119,10 +119,21 @@ const WS='11111111-1111-1111-1111-111111111111',WT='22222222-2222-2222-2222-2222
  await as(A.fin);{const Two=await visit({svcs:[sHome,sK]});await as(A.rec);await se('spend',{item:'home_transport',amount:100,visit_id:Two.v,reason:'توكتوك للزيارة المزدوجة'});await as(A.fin);}
  const rp=(await one("select public.report_service_profit(current_date-1,current_date+1,null) r")).r;
  const rH=rp.rows.find(x=>x.service==='تركيب محلول'),rK=rp.rows.find(x=>x.service==='كشف');
- assert.equal(Number(rH.transport),150,'60 + 40 + 100/2');assert.equal(Number(rK.transport),50);assert.equal(Number(rH.net_after_transport),350);assert.equal(Number(rp.totals.transport),200);assert.equal(Number(rp.totals.net_after_transport),600);
+ assert.equal(Number(rH.transport),150,'60 + 40 + 100/2');assert.equal(Number(rK.transport),50);assert.equal(Number(rH.net_after_transport),350);
+ assert.equal(Number(rp.rows.find(x=>x.specialty==='باطنة').transport),0,'same name, other department: keyed like the base rows');
+ assert.equal(Number(rp.totals.transport),200);assert.equal(Number(rp.totals.transport_unallocated),0);assert.equal(Number(rp.totals.net_after_transport),600);
+ // a visit with no executed service yet → «غير موزّعة», still in the total
+ {const U=await visit({svcs:[],extra:true});await as(A.rec);await se('spend',{item:'home_transport',amount:30,visit_id:U.v,reason:'توكتوك قبل التنفيذ'});await as(A.fin);
+  const ru=(await one("select public.report_service_profit(current_date-1,current_date+1,null) r")).r;assert.equal(Number(ru.totals.transport),230);assert.equal(Number(ru.totals.transport_unallocated),30);}
+ // a third split: rounding once in the total
+ {const R3=await visit({svcs:[sHome,sK,sK]});await as(A.rec);await se('spend',{item:'home_transport',amount:100,visit_id:R3.v,reason:'توكتوك تلات خدمات'});await as(A.fin);
+  const r3=(await one("select public.report_service_profit(current_date-1,current_date+1,null) r")).r;assert.equal(Number(r3.totals.transport),330,'total = sum of the expenses, not of rounded shares');}
  await q("update clinic_finance.requests set post_review='rejected' where id=$1",[c2.id]);
- assert.equal(Number((await one("select public.report_service_profit(current_date-1,current_date+1,null) r")).r.totals.transport),160,'a rejected one is not counted');
+ assert.equal(Number((await one("select public.report_service_profit(current_date-1,current_date+1,null) r")).r.totals.transport),290,'a rejected one is not counted');
  assert.equal(Number((await one(`select public.report_service_profit(current_date-1,current_date+1,'99999999-9999-9999-9999-999999999999') r`)).r.totals.transport),0,'other branch');
+ {const Y=await visit();await as(A.rec);await se('spend',{item:'home_transport',amount:10,visit_id:Y.v,reason:'زيارة من 5 أيام'});
+  await q("update clinic_reception.visits set opened_at=now()-interval '5 days' where id=$1",[Y.v]);await as(A.fin);
+  assert.equal(Number((await one("select public.report_service_profit(current_date-1,current_date+1,null) r")).r.totals.transport),290,'by the visit day, not the expense day');}
  // rollback: refused once used; exact on a clean base
  await db.exec("select set_config('t.me','',false)");await assert.rejects(()=>db.exec(RB),/الرجوع ممنوع/);await db.exec('rollback');
  await q("delete from clinic_finance.requests where payload->>'item'='home_transport'");await db.exec(RB);

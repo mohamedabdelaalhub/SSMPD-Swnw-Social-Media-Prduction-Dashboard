@@ -13,7 +13,9 @@
 --   * public.clinic_reception_home_transport(ws, from, to): the transport paid per appointment for the card («🏠 مواصلات» line — a cost to
 --     the centre, NOT charged to the patient) + the visit's invoiced total; amounts hidden when money_scope() = 'none'.
 --   * public.report_service_profit wrapped: 'transport' per service (each linked transport split equally over the visit's executed
---     services) and 'net_after_transport' = net_margin − transport; totals too. Nothing else in the report changes.
+--     services, by the visit's day, keyed name + department like the base rows) and 'net_after_transport' = net_margin − transport;
+--     totals.transport = every linked transport of the period (+ 'transport_unallocated' for visits with no executed service yet).
+--     The GL posting stays overhead 5216 (dept_net_month unchanged — Finance 5).
 -- In-place: shift_expense_items() replaced (old text saved). Wrapped: clinic_finance_shift_expense → clinic_finance.shift_expense_before_transport,
 -- report_service_profit → clinic_finance.service_profit_before_transport. Nothing removed.
 -- Rollback: supabase/rollbacks/20261215900000_home_visit_transport.rollback.sql (refused once a home_transport expense exists).
@@ -131,22 +133,27 @@ revoke all on function clinic_finance.service_profit_before_transport(date, date
 create function public.report_service_profit(p_from date, p_to date, p_branch uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
 -- home_visit_transport wrapper
-declare v jsonb := clinic_finance.service_profit_before_transport(p_from, p_to, p_branch); tr jsonb; tot numeric;
+-- Finance 5 review: period by the VISIT's day (Cairo date of visits.opened_at), keyed like the base rows (services.name + services.department),
+-- the total = every approved, non-rejected linked transport (rounded once), and what has no executed service yet = «غير موزّعة».
+declare v jsonb := clinic_finance.service_profit_before_transport(p_from, p_to, p_branch); tr jsonb; tot numeric; un numeric;
 begin
   with t as (
-    select q.id, q.amount, (q.payload->>'visit_id')::uuid vid from clinic_finance.requests q
+    select q.id, q.amount, vv.id vid from clinic_finance.requests q
+      join clinic_reception.visits vv on vv.id = (q.payload->>'visit_id')::uuid
      where q.kind = 'expense' and q.payload->>'item' = 'home_transport' and q.status = 'approved' and coalesce(q.post_review, '') <> 'rejected'
-       and (q.created_at at time zone 'Africa/Cairo')::date between p_from and p_to
-       and (p_branch is null or exists (select 1 from clinic_reception.workspaces w where w.id::text = q.payload->>'workspace_id' and w.branch_id = p_branch))),
+       and (vv.opened_at at time zone 'Africa/Cairo')::date between p_from and p_to
+       and (p_branch is null or exists (select 1 from clinic_reception.workspaces w where w.id = vv.workspace_id and w.branch_id = p_branch))),
   o as (
-    select t.amount / count(*) over (partition by t.id) share, coalesce(s.name, ro.snapshot->>'name') service
-      from t join clinic_reception.orders ro on ro.visit_id = t.vid and ro.status = 'completed' left join clinic_reception.services s on s.id = ro.service_id)
-  select coalesce(jsonb_object_agg(service, amt), '{}'::jsonb), coalesce(sum(amt), 0) into tr, tot
-    from (select service, round(sum(share), 2) amt from o group by service) z;
-  v := jsonb_set(v, '{rows}', coalesce((select jsonb_agg(e || jsonb_build_object('transport', coalesce((tr->>(e->>'service'))::numeric, 0),
-          'net_after_transport', coalesce((e->>'net_margin')::numeric, 0) - coalesce((tr->>(e->>'service'))::numeric, 0)) order by ord)
+    select t.id, t.amount / count(*) over (partition by t.id) share, s.name || '|' || coalesce(s.department, '') k
+      from t join clinic_reception.orders ro on ro.visit_id = t.vid and ro.status = 'completed' join clinic_reception.services s on s.id = ro.service_id)
+  select coalesce((select jsonb_object_agg(k, amt) from (select k, round(sum(share), 2) amt from o group by k) z), '{}'::jsonb),
+         coalesce((select sum(amount) from t), 0),
+         coalesce((select sum(amount) from t where not exists (select 1 from o where o.id = t.id)), 0)
+    into tr, tot, un;
+  v := jsonb_set(v, '{rows}', coalesce((select jsonb_agg(e || jsonb_build_object('transport', coalesce((tr->>((e->>'service') || '|' || coalesce(e->>'specialty', '')))::numeric, 0),
+          'net_after_transport', coalesce((e->>'net_margin')::numeric, 0) - coalesce((tr->>((e->>'service') || '|' || coalesce(e->>'specialty', '')))::numeric, 0)) order by ord)
         from jsonb_array_elements(coalesce(v->'rows', '[]'::jsonb)) with ordinality x(e, ord)), '[]'::jsonb));
-  v := jsonb_set(v, '{totals}', coalesce(v->'totals', '{}'::jsonb) || jsonb_build_object('transport', tot,
+  v := jsonb_set(v, '{totals}', coalesce(v->'totals', '{}'::jsonb) || jsonb_build_object('transport', tot, 'transport_unallocated', un,
          'net_after_transport', coalesce((v->'totals'->>'net_margin')::numeric, 0) - tot));
   return v;
 end $$;
