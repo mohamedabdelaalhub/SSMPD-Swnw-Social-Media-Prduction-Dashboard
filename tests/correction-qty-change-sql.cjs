@@ -24,7 +24,7 @@ const MIG=fs.readFileSync('supabase/migrations/20261215550000_correction_qty_cha
   create table clinic_reception.visits(id uuid primary key default gen_random_uuid(),workspace_id uuid,appointment_id uuid,patient_id uuid,status text,closed_at timestamptz,close_note text);
   create table clinic_reception.services(id uuid primary key default gen_random_uuid(),workspace_id uuid,name text,price numeric,active boolean default true,department text default 'd',placeholder boolean default false);
   create table clinic_reception.providers(id uuid primary key default gen_random_uuid(),workspace_id uuid,name text,department text default 'd',active boolean default true);
-  create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,service_id uuid,status text,snapshot jsonb,entitlement_id uuid,quantity numeric default 1,created_at timestamptz default now());
+  create table clinic_reception.orders(id uuid primary key default gen_random_uuid(),workspace_id uuid,visit_id uuid,service_id uuid,status text,snapshot jsonb,entitlement_id uuid,quantity numeric(14,3) default 1,created_at timestamptz default now());
   create table clinic_reception.invoices(id uuid primary key default gen_random_uuid(),workspace_id uuid,order_id uuid,patient_id uuid,kind text default 'service',amount numeric,payer_amount numeric default 0,package_id uuid,created_at timestamptz default now());
   create table clinic_reception.claims(id uuid primary key default gen_random_uuid(),invoice_id uuid);
   create table clinic_reception.requests(id uuid primary key default gen_random_uuid(),workspace_id uuid,kind text,subject_id uuid,amount numeric,payload jsonb,reason text,evidence text,

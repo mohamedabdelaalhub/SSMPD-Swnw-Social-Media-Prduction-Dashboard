@@ -105,7 +105,7 @@ begin
     select * into e from clinic_reception.error_reports where id = nullif(p->>'id', '')::uuid;
     if not found then return r; end if;
     return r || jsonb_build_object('qty_lines', coalesce((select jsonb_agg(jsonb_build_object('id', ii.id, 'description', ii.description,
-             'quantity', clinic_reception.qty_effective(ii.id), 'unit', round(clinic_reception.qty_remaining(ii.id) / nullif(clinic_reception.qty_effective(ii.id), 0), 2),
+             'quantity', trim_scale(clinic_reception.qty_effective(ii.id)), 'unit', round(clinic_reception.qty_remaining(ii.id) / nullif(clinic_reception.qty_effective(ii.id), 0), 2),
              'doctor', (select pr.name from clinic_reception.providers pr where pr.id = oo.provider_id),
              'pending', exists (select 1 from clinic_reception.requests q where q.subject_id = ii.id and q.kind in ('credit_note', 'service_void') and q.status = 'pending')
                      or exists (select 1 from clinic_reception.late_adds la where la.visit_id = oo.visit_id and la.service_id = oo.service_id and la.status in ('pending', 'approved', 'reopened')))
@@ -138,7 +138,8 @@ begin
      or exists (select 1 from clinic_reception.late_adds la where la.visit_id = o.visit_id and la.service_id = o.service_id and la.status in ('pending', 'approved', 'reopened')) then
     raise exception 'الخدمة دي عليها تعديل لسه ما خلصش — استنى اعتماده الأول'; end if;
   cur := clinic_reception.qty_effective(i.id);
-  if cur <> trunc(cur) then raise exception 'العدد المسجّل مش رقم صحيح (%) — عدّله من «تخفيض السعر»', cur; end if;
+  if cur <> trunc(cur) then raise exception 'العدد المسجّل مش رقم صحيح (%) — عدّله من «تخفيض السعر»', trim_scale(cur); end if;
+  cur := trunc(cur);                                                               -- orders.quantity is numeric(14,3): 3.000 → 3 in texts / markers
   tgt := case when btrim(coalesce(p->>'qty_to', '')) ~ '^[0-9]{1,3}$' then btrim(p->>'qty_to')::numeric end;
   if tgt is null or tgt < 1 or tgt > 50 then raise exception 'اكتب العدد الصح (من 1 لـ 50) — لو الخدمة كلها غلط استخدم «إلغاء الخدمة»'; end if;
   if tgt = cur then raise exception 'العدد الصح زي المسجّل (%)', cur; end if;
@@ -179,7 +180,7 @@ grant execute on function public.clinic_finance_corrections(text, jsonb, uuid) t
 -- <<< body <<<
 
 do $post$
-declare ra uuid; ac uuid; inv uuid; rep uuid; inv2 uuid; rep2 uuid; s1 uuid; prov uuid; r jsonb; rid uuid; t0 timestamptz; tm text := '';
+declare ra uuid; ac uuid; inv uuid; rep uuid; inv2 uuid; rep2 uuid; s1 uuid; prov uuid; r jsonb; rid uuid; t0 timestamptz; tm text := ''; dx text;
 begin
   select v into ra from la_ctx where k = 'ra'; select v into ac from la_ctx where k = 'ac'; select v into inv from la_ctx where k = 'inv'; select v into rep from la_ctx where k = 'rep';
   select v into inv2 from la_ctx where k = 'inv2'; select v into rep2 from la_ctx where k = 'rep2'; select v into s1 from la_ctx where k = 's1'; select v into prov from la_ctx where k = 'prov';
@@ -191,31 +192,40 @@ begin
   t0 := clock_timestamp(); r := pg_temp.la_corr('context', jsonb_build_object('id', rep)); tm := tm || 'context ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || 'ms; ';
   insert into la_res(chk, ok, detail) values ('03 context: the line with 3 sessions, 200 each (late_add context kept)',
     coalesce(r->'qty_lines' @> jsonb_build_array(jsonb_build_object('id', inv, 'quantity', 3, 'unit', 200)), false) and r ? 'late_add_catalog' and r ? 'invoices',
-    coalesce(r->>'error', left((r->'qty_lines')::text, 200)));
+    coalesce(r->>'error', left((r->'qty_lines')::text, 150)));
   r := pg_temp.la_corr('impact', jsonb_build_object('id', rep, 'correction', 'qty_change', 'subject_id', inv, 'qty_to', '3'));
   insert into la_res(chk, ok, detail) values ('04 the same count is refused', r->>'error' like '%زي المسجّل%', coalesce(r->>'error', 'ok?!'));
   t0 := clock_timestamp(); r := pg_temp.la_corr('impact', jsonb_build_object('id', rep, 'correction', 'qty_change', 'subject_id', inv, 'qty_to', '2')); tm := tm || 'impact ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || 'ms; ';
   insert into la_res(chk, ok, detail) values ('05 fewer (3 → 2): the real credit_note impact for 200, the count line first',
     r->>'via' = 'credit_note' and (r->'lines'->0->>'key') = 'qty' and r ? 'invoice_before' and (r->>'invoice_before')::numeric - (r->>'invoice_after')::numeric = 200,
-    coalesce(r->>'error', left(r::text, 200)));
+    left(coalesce(r->>'error', r::text), 150));
   t0 := clock_timestamp();
   r := pg_temp.la_corr('prepare', jsonb_build_object('id', rep, 'correction', 'qty_change', 'subject_id', inv, 'qty_to', '2', 'reason', 'تجربة — جلستين بس', 'settle', 'credit'));
   tm := tm || 'prepare ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || 'ms; ';
   rid := nullif(r->>'correction_id', '')::uuid;
-  insert into la_res(chk, ok, detail) values ('06 fewer files ONE existing credit_note (200, pending, marker, reason prefix); report «sent» as credit_note',
-    rid is not null and (select kind = 'credit_note' and status = 'pending' and amount = 200 and payload->'qty_change'->>'to' = '2' and reason like 'عدد الجلسات 3 ← 2:%'
-                          from clinic_reception.requests where id = rid)
-    and (select status = 'sent' and correction_kind = 'credit_note' from clinic_reception.error_reports where id = rep), coalesce(r->>'error', left(r::text, 200)));
+  select concat_ws('; ', case when rid is null then 'fail: no request id ' || coalesce(r->>'error', '') end,
+           case when q.kind is distinct from 'credit_note' then 'fail: kind=' || coalesce(q.kind, '-') end,
+           case when q.status is distinct from 'pending' then 'fail: status=' || coalesce(q.status, '-') end,
+           case when q.amount is distinct from 200 then 'fail: amount=' || coalesce(q.amount::text, '-') end,
+           case when q.payload->'qty_change'->>'to' is distinct from '2' then 'fail: marker=' || coalesce(q.payload->>'qty_change', '-') end,
+           case when coalesce(q.reason, '') not like 'عدد الجلسات 3 ← 2:%' then 'fail: reason=' || left(coalesce(q.reason, '-'), 40) end,
+           case when er.status is distinct from 'sent' or er.correction_kind is distinct from 'credit_note' then 'fail: report=' || coalesce(er.status, '-') || '/' || coalesce(er.correction_kind, '-') end)
+    into dx from (select 1) z left join clinic_reception.requests q on q.id = rid left join clinic_reception.error_reports er on er.id = rep;
+  insert into la_res(chk, ok, detail) values ('06 fewer files ONE credit_note (200, pending, marker, reason); report sent', coalesce(dx, '') = '', left(coalesce(nullif(dx, ''), 'ok'), 150));
   insert into la_res(chk, ok, detail) values ('07 the corrected count shows while pending', clinic_reception.qty_effective(inv) = 2, clinic_reception.qty_effective(inv)::text);
   r := pg_temp.la_corr('impact', jsonb_build_object('id', rep2, 'correction', 'qty_change', 'subject_id', inv2, 'qty_to', '5'));
   insert into la_res(chk, ok, detail) values ('08 more (3 → 5): late_add impact for 2, no credit', r->>'via' = 'late_add' and (r->>'credit')::numeric = 0 and (r->'lines'->1->>'label') like '%× 2%',
-    coalesce(r->>'error', left(r::text, 200)));
+    left(coalesce(r->>'error', r::text), 150));
   r := pg_temp.la_corr('prepare', jsonb_build_object('id', rep2, 'correction', 'qty_change', 'subject_id', inv2, 'qty_to', '5', 'reason', 'تجربة — 5 جلسات'));
   rid := nullif(r->>'correction_id', '')::uuid;
-  insert into la_res(chk, ok, detail) values ('09 more files ONE late_add for 2 (same service + doctor, again, marker); nothing added to the visit',
-    rid is not null and (select kind = 'late_add' and status = 'pending' and (payload->>'again')::boolean and payload->'qty_change'->>'from' = '3' from clinic_reception.requests where id = rid)
-    and (select qty = 2 and service_id = s1 and provider_id = prov from clinic_reception.late_adds where request_id = rid)
-    and (select count(*) from clinic_reception.orders o join clinic_reception.invoices i on i.visit_id = o.visit_id where i.id = inv2) = 1, coalesce(r->>'error', left(r::text, 200)));
+  select concat_ws('; ', case when rid is null then 'fail: no request id ' || left(coalesce(r->>'error', ''), 80) end,
+           case when q.kind is distinct from 'late_add' or q.status is distinct from 'pending' then 'fail: req=' || coalesce(q.kind, '-') || '/' || coalesce(q.status, '-') end,
+           case when coalesce((q.payload->>'again')::boolean, false) is not true then 'fail: again=' || coalesce(q.payload->>'again', '-') end,
+           case when q.payload->'qty_change'->>'from' is distinct from '3' then 'fail: marker=' || coalesce(q.payload->>'qty_change', '-') end,
+           case when x.qty is distinct from 2 or x.service_id is distinct from s1 or x.provider_id is distinct from prov then 'fail: late_add qty=' || coalesce(x.qty::text, '-') end,
+           case when (select count(*) from clinic_reception.orders o join clinic_reception.invoices i on i.visit_id = o.visit_id where i.id = inv2) <> 1 then 'fail: orders added' end)
+    into dx from (select 1) z left join clinic_reception.requests q on q.id = rid left join clinic_reception.late_adds x on x.request_id = rid;
+  insert into la_res(chk, ok, detail) values ('09 more files ONE late_add for 2 (same service/doctor, again, marker), nothing added', coalesce(dx, '') = '', left(coalesce(nullif(dx, ''), 'ok'), 150));
   insert into la_res(chk, ok, detail) values ('10 timings', true, tm);
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $post$;

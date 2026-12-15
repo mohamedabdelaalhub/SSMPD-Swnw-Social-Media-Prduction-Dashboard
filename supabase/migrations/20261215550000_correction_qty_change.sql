@@ -51,7 +51,7 @@ begin
     select * into e from clinic_reception.error_reports where id = nullif(p->>'id', '')::uuid;
     if not found then return r; end if;
     return r || jsonb_build_object('qty_lines', coalesce((select jsonb_agg(jsonb_build_object('id', ii.id, 'description', ii.description,
-             'quantity', clinic_reception.qty_effective(ii.id), 'unit', round(clinic_reception.qty_remaining(ii.id) / nullif(clinic_reception.qty_effective(ii.id), 0), 2),
+             'quantity', trim_scale(clinic_reception.qty_effective(ii.id)), 'unit', round(clinic_reception.qty_remaining(ii.id) / nullif(clinic_reception.qty_effective(ii.id), 0), 2),
              'doctor', (select pr.name from clinic_reception.providers pr where pr.id = oo.provider_id),
              'pending', exists (select 1 from clinic_reception.requests q where q.subject_id = ii.id and q.kind in ('credit_note', 'service_void') and q.status = 'pending')
                      or exists (select 1 from clinic_reception.late_adds la where la.visit_id = oo.visit_id and la.service_id = oo.service_id and la.status in ('pending', 'approved', 'reopened')))
@@ -84,7 +84,8 @@ begin
      or exists (select 1 from clinic_reception.late_adds la where la.visit_id = o.visit_id and la.service_id = o.service_id and la.status in ('pending', 'approved', 'reopened')) then
     raise exception 'الخدمة دي عليها تعديل لسه ما خلصش — استنى اعتماده الأول'; end if;
   cur := clinic_reception.qty_effective(i.id);
-  if cur <> trunc(cur) then raise exception 'العدد المسجّل مش رقم صحيح (%) — عدّله من «تخفيض السعر»', cur; end if;
+  if cur <> trunc(cur) then raise exception 'العدد المسجّل مش رقم صحيح (%) — عدّله من «تخفيض السعر»', trim_scale(cur); end if;
+  cur := trunc(cur);                                                               -- orders.quantity is numeric(14,3): 3.000 → 3 in texts / markers
   tgt := case when btrim(coalesce(p->>'qty_to', '')) ~ '^[0-9]{1,3}$' then btrim(p->>'qty_to')::numeric end;
   if tgt is null or tgt < 1 or tgt > 50 then raise exception 'اكتب العدد الصح (من 1 لـ 50) — لو الخدمة كلها غلط استخدم «إلغاء الخدمة»'; end if;
   if tgt = cur then raise exception 'العدد الصح زي المسجّل (%)', cur; end if;
