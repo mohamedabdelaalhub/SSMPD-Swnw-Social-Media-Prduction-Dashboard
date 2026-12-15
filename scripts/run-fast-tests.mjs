@@ -1,20 +1,14 @@
 // Runs every test file whose FIRST line is exactly `// ci:fast` (the quick "feature-syntax" job in .github/workflows/tests.yml).
 // A new fast test only adds that line to its own file, so parallel PRs no longer append to the same list in tests.yml.
 // The full suite (`npm test`) still runs every test, marked or not.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { runParallel, jobCount, weightOf } from './run-parallel.mjs';
 import { shardOf } from './run-tests.mjs';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
-const MARK = '// ci:fast';
-export function fastTests() {
-  return readdirSync(join(root, 'tests'))
-    .filter(f => !f.startsWith('.') && /\.(cjs|mjs|js)$/.test(f))
-    .filter(f => readFileSync(join(root, 'tests', f), 'utf8').split('\n', 1)[0].trim() === MARK)
-    .sort()
-    .map(f => 'tests/' + f);
-}
+import { MARK, fastTests } from './fast-list.mjs';
+export { fastTests };
 
 // A fast test that opens a real browser (it loads Playwright) needs Chromium in the feature-syntax job, which installs it
 // (from the cache) only then: `node scripts/run-fast-tests.mjs --needs-browser` prints true/false (and writes browser= to

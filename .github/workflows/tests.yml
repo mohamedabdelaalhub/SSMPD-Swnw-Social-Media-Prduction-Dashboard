@@ -153,6 +153,7 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/6
           TEST_LIST: ${{ needs.scope.outputs.tests }}
+          TEST_EXCLUDE_FAST: '1'   # the feature-syntax parts run every ci:fast file; each test runs once (tests/test-shards.mjs)
         run: npm test
 
   # One check named "tests", green only when every shard is green (keeps the old check name for reviews/merges).
