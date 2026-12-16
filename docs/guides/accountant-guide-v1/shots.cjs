@@ -98,9 +98,19 @@ async function shot(page, name, marks, fn) {
       const pts = [[r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]];
       return pts.some(([x, y]) => { const h = document.elementsFromPoint(x, y).find(e => !e.hasAttribute('data-gk')); return !h || !(h === el || el.contains(h) || h.contains(el) || (el.labels && [...el.labels].includes(h))); });
     }).map(m => m.n), marks || []);
-    if (hidden.length) throw new Error('mark off screen or covered: ' + hidden.join(', '));
-    await page.screenshot({ path: path.join(OUT, name + '.png') }); await clear(page); console.log('ok', name);
-  } catch (e) { failed.push(name + ': ' + e.message.split('\n')[0]); console.log('FAIL', name, e.message.split('\n')[0]); await clear(page).catch(() => {}); }
+    if (hidden.length) {
+      // say WHY, so the next fix isn't a guess: where each failing mark sits and what lies on top of it; keep the frame as FAIL-<name>.png
+      const why = await page.evaluate(ms => ms.filter(m => m.bad).map(m => { const el = Array.from(document.querySelectorAll(m.sel)).filter(e => e.getClientRects().length)[m.nth || 0];
+        if (!el) return m.n + ': gone'; const r = el.getBoundingClientRect(), d = e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && e.className.baseVal == null ? '.' + String(e.className).trim().split(/\s+/).join('.') : '') : 'none';
+        const at = document.elementsFromPoint(r.left + r.width / 2, r.top + 3).find(e => !e.hasAttribute('data-gk'));
+        let p = el.parentElement, clip = ''; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) { const pr = p.getBoundingClientRect(); clip = d(p) + ' [' + [pr.left, pr.top, pr.right, pr.bottom].map(Math.round) + ']'; break; } p = p.parentElement; }
+        return m.n + ': rect [' + [r.left, r.top, r.right, r.bottom].map(Math.round) + '] view ' + innerWidth + 'x' + innerHeight + ' scrollY ' + Math.round(scrollY) + ' top-el ' + d(at) + (clip ? ' clip-parent ' + clip : '');
+      }), (marks || []).map(m => Object.assign({}, m, { bad: hidden.includes(m.n) })));
+      await page.screenshot({ path: path.join(OUT, 'FAIL-' + name + '.png') }).catch(() => {});
+      throw new Error('mark off screen or covered: ' + hidden.join(', ') + ' — ' + why.join(' | '));
+    }
+    await page.screenshot({ path: path.join(OUT, name + '.png') }); await clear(page); await unhide(page); console.log('ok', name);
+  } catch (e) { failed.push(name + ': ' + e.message.split('\n')[0]); console.log('FAIL', name, e.message.split('\n')[0]); await clear(page).catch(() => {}); await unhide(page).catch(() => {}); }
 }
 const view = (page, h) => page.setViewportSize({ width: W, height: Math.min(h || H, 1150) }); // never taller than 1150: an 88mm picture would split across two A4 pages
 const center = (page, sel, nth) => page.locator(sel).nth(nth || 0).evaluate(e => e.scrollIntoView({ block: 'center' }));
@@ -113,9 +123,17 @@ const click = (page, sel) => page.locator(sel).first().evaluate(b => b.click());
 const fit = (page, sels) => page.evaluate(ss => {
   const els = ss.map(s => Array.from(document.querySelectorAll(s)).find(e => e.getClientRects().length)).filter(Boolean);
   els.forEach(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-  const rs = els.map(e => e.getBoundingClientRect()); if (!rs.length) return;
+  if (els[0]) els[0].scrollIntoView({ block: 'center', inline: 'nearest' }); // also scrolls an inner scrolling box, not just the window
+  let rs = els.map(e => e.getBoundingClientRect()); if (!rs.length) return;
   scrollBy(0, (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2 - innerHeight / 2);
+  // a floating bar, badge or leftover backdrop (fixed / sticky) lying over a marked button: hide it for this one picture (unhide() puts it back)
+  rs = els.map(e => e.getBoundingClientRect());
+  document.querySelectorAll('body *').forEach(f => { if (f.hasAttribute('data-gk') || els.some(e => f.contains(e))) return;
+    const pos = getComputedStyle(f).position; if (pos !== 'fixed' && pos !== 'sticky') return;
+    const q = f.getBoundingClientRect(); if (!q.width || !q.height) return;
+    if (rs.some(r => q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top)) { f.setAttribute('data-gk-hid', f.style.visibility || ''); f.style.visibility = 'hidden'; } });
 }, sels);
+const unhide = page => page.evaluate(() => document.querySelectorAll('[data-gk-hid]').forEach(f => { f.style.visibility = f.getAttribute('data-gk-hid'); f.removeAttribute('data-gk-hid'); }));
 const shut = page => page.evaluate(() => document.querySelectorAll('.modal-backdrop').forEach(m => m.remove()));
 
 async function open(browser, host, role, scripts, body) {
