@@ -74,9 +74,17 @@ async function shot(page, name, marks, fn) {
     await page.waitForTimeout(350); await mark(page, marks || []);
     const miss = await page.evaluate(ms => ms.filter(m => !Array.from(document.querySelectorAll(m.sel)).some(e => e.getClientRects().length)).map(m => m.sel), marks || []);
     if (miss.length) throw new Error('no element for ' + miss.join(' | '));
+    // every mark must be fully on screen and not under a sticky header / modal edge
+    const hidden = await page.evaluate(ms => ms.filter(m => { const el = Array.from(document.querySelectorAll(m.sel)).filter(e => e.getClientRects().length)[m.nth || 0];
+      const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return true;
+      const pts = [[r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]];
+      return pts.some(([x, y]) => { const h = document.elementsFromPoint(x, y).find(e => !e.hasAttribute('data-gk')); return !h || !(h === el || el.contains(h) || h.contains(el) || (el.labels && [...el.labels].includes(h))); });
+    }).map(m => m.n), marks || []);
+    if (hidden.length) throw new Error('mark off screen or covered: ' + hidden.join(', '));
     await page.screenshot({ path: path.join(OUT, name + '.png') }); await clear(page); console.log('ok', name);
   } catch (e) { failed.push(name + ': ' + e.message.split('\n')[0]); console.log('FAIL', name, e.message.split('\n')[0]); await clear(page).catch(() => {}); }
 }
+const view = (page, h) => page.setViewportSize({ width: W, height: Math.min(h || H, 1150) }); // never taller than 1150: an 88mm picture would split across two A4 pages
 const center = (page, sel, nth) => page.locator(sel).nth(nth || 0).evaluate(e => e.scrollIntoView({ block: 'center' }));
 const top = (page, sel) => page.locator(sel).first().evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -90); });
 const set = (page, sel, value) => page.locator(sel).first().evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, value);
@@ -106,14 +114,16 @@ async function accounting(browser) {
   await page.waitForSelector('[data-acs-open]'); await page.waitForTimeout(800);
   await shot(page, 'pkg-menu', [{ sel: '[data-acs-go="packages"]', n: 1 }, { sel: '[data-acs-go="services"]', n: 2 }], () => click(page, '[data-acs-open]'));
   await click(page, '[data-acs-go="packages"]'); await page.waitForSelector('#acc-add-package'); await page.waitForTimeout(500);
-  await shot(page, 'pkg-list', [{ sel: '#acc-add-package', n: 1 }, { sel: '[data-edit-package]', n: 2 }], () => page.evaluate(() => scrollTo(0, 0)));
+  await shot(page, 'pkg-list', [{ sel: '#acc-add-package', n: 1 }, { sel: '[data-edit-package]', n: 2 }],
+    async () => { await view(page, 1150); await page.locator('#acc-add-package').evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -20); }); });
+  await view(page);
   await click(page, '#acc-add-package'); await page.waitForSelector('#pk-name');
   await page.fill('#pk-name', 'باكج تجربة 3 — نضارة 4 جلسات'); await click(page, '#pk-mode-fixed'); await set(page, '#pk-fixed', '2000');
   await shot(page, 'pkg-form-price', [{ sel: '#pk-name', n: 1 }, { sel: '[data-pk-price] .acc-price-seg', n: 2 }, { sel: '#pk-fixed', n: 3 }], () => top(page, '#pk-name'));
   await tick(page, '#pk-booking'); await set(page, '#pk-visits', '4'); await click(page, '[data-pk-days="120"]');
   await set(page, '#pk-terms', 'أربع جلسات نضارة بشرة خلال أربع شهور');
-  await shot(page, 'pkg-form-visits', [{ sel: 'label:has(#pk-booking)', n: 1 }, { sel: 'label:has(#pk-variable)', n: 2 }, { sel: 'label:has(#pk-conditional)', n: 3 }, { sel: '#pk-visits', n: 4 }, { sel: '#pk-validity', n: 5 }],
-    () => top(page, 'label:has(#pk-booking)'));
+  await shot(page, 'pkg-form-visits', [{ sel: '#pk-booking', n: 1, pad: 6 }, { sel: '#pk-variable', n: 2, pad: 6 }, { sel: '#pk-conditional', n: 3, pad: 6 }, { sel: '#pk-visits', n: 4 }, { sel: '#pk-validity', n: 5 }],
+    () => center(page, '#pk-variable')); // the three ticks are inline labels that wrap: mark the boxes, not the labels
   await set(page, '#pk-sell-from', '2026-12-20'); await set(page, '#pk-sell-until', '2027-01-31');
   await shot(page, 'pkg-form-offer', [{ sel: '#pk-sell-from', n: 1 }, { sel: '#pk-sell-until', n: 2 }, { sel: '#pk-min-first', n: 3 }], () => top(page, '[data-pk-offer]'));
   for (let v = 1; v <= 4; v++) { await click(page, '#pk-add-line'); await set(page, '.acc-line-row:last-child [data-line-visit]', String(v)); await set(page, '.acc-line-row:last-child [data-line-service]', 's2'); }
@@ -121,14 +131,17 @@ async function accounting(browser) {
   await page.evaluate(() => document.querySelectorAll('.modal-backdrop').forEach(m => m.remove()));
   // services
   await click(page, '[data-acs-open]'); await click(page, '[data-acs-go="services"]'); await page.waitForSelector('#acc-add-service'); await page.waitForTimeout(500);
-  await shot(page, 'svc-list', [{ sel: '#acc-add-service', n: 1 }, { sel: '[data-edit-service]', n: 2 }], () => page.evaluate(() => scrollTo(0, 0)));
+  await shot(page, 'svc-list', [{ sel: '#acc-add-service', n: 1 }, { sel: '[data-edit-service]', n: 2 }],
+    async () => { await view(page, 1150); await page.locator('#acc-add-service').evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -20); }); });
+  await view(page);
   await click(page, '#acc-add-service'); await page.waitForSelector('#sv-name');
   await page.fill('#sv-name', 'خدمة تجربة 1 — تنظيف بشرة'); await set(page, '#sv-category', 'الجلدية'); await set(page, '#sv-price', '500'); await set(page, '#sv-margin', '20');
   await page.waitForFunction(() => !document.querySelector('#sv-contract').disabled);
   await shot(page, 'svc-form-1', [{ sel: '#sv-name', n: 1 }, { sel: '#sv-category', n: 2 }, { sel: '#sv-contract', n: 3 }, { sel: '#sv-price', n: 4 }, { sel: '#sv-margin', n: 5 }], () => top(page, '#sv-name'));
   await tick(page, '#sv-booking'); await set(page, '#sv-code', 'DRM-05'); await set(page, '#sv-department', 'الجلدية'); await set(page, '#sv-minutes', '45');
   await shot(page, 'svc-form-2', [{ sel: 'label:has(#sv-booking)', n: 1 }, { sel: '#sv-code', n: 2 }, { sel: '#sv-department', n: 3 }, { sel: '#sv-minutes', n: 4 }, { sel: '#sv-save', n: 5 }],
-    () => center(page, '#sv-department'));
+    async () => { await view(page, 1150); await page.locator('#sv-save').evaluate(e => e.scrollIntoView({ block: 'end' })); });
+  await view(page);
   if (page.errors.length) console.log('accounting errors', page.errors.slice(0, 5));
   await page.close();
 }
@@ -175,7 +188,9 @@ async function priceLists(browser) {
     () => top(page, '.wn-price-title'));
   await click(page, '[data-pi="add-service"]'); await page.waitForSelector('.wp-modal [name=fixed_price]');
   await set(page, '.wp-modal [name=fixed_price]', '650'); await set(page, '.wp-modal [name=external_name]', 'نضارة بشرة'); await set(page, '.wp-modal [name=external_code]', 'T-102');
-  await shot(page, 'pl-item', [{ sel: '.wp-modal [data-item-picker]', n: 1 }, { sel: '.wp-modal [name=fixed_price]', n: 2 }, { sel: '.wp-modal [type=submit]', n: 3 }], () => center(page, '.wp-modal [name=fixed_price]'));
+  await shot(page, 'pl-item', [{ sel: '.wp-modal [data-picker-search]', n: 1 }, { sel: '.wp-modal [name=fixed_price]', n: 2 }, { sel: '.wp-modal [type=submit]', n: 3 }],
+    async () => { await view(page, 1150); await page.locator('.wp-modal [type=submit]').evaluate(e => e.scrollIntoView({ block: 'end' })); });
+  await view(page);
   await page.evaluate(() => document.querySelectorAll('.wp-overlay').forEach(m => m.remove()));
   await render(); await page.waitForTimeout(300);
   if (await page.locator('[data-pi="close"]').count()) { await click(page, '[data-pi="close"]'); await page.waitForTimeout(300); }
@@ -188,26 +203,31 @@ async function priceLists(browser) {
   // ربط قائمة بعقد (the button lives in «خيارات القوائم» — opened without the popup, which would sit above the marks)
   if (await page.locator('[data-pi="close"]').count()) { await click(page, '[data-pi="close"]'); await page.waitForTimeout(300); }
   await click(page, '[data-pi="contract-links"]'); await page.waitForSelector('.wp-modal [name=contract_id]');
-  await click(page, '.wp-modal [data-add-term]'); await page.waitForTimeout(200);
   await shot(page, 'ce-link', [{ sel: '.wp-modal [name=contract_id]', n: 1 }, { sel: '.wp-modal [name=list_id]', n: 2 }, { sel: '.wp-modal [data-add-term]', n: 3 }, { sel: '.wp-modal [type=submit]', n: 4 }, { sel: '.wp-modal [data-approve-link]', n: 5 }],
-    () => center(page, '.wp-modal [data-add-term]'));
+    async () => { await view(page, 1150); await page.locator('.wp-modal [data-add-term]').evaluate(e => e.scrollIntoView({ block: 'center' })); });
+  await view(page);
   if (page.errors.length) console.log('price lists errors', page.errors.slice(0, 5));
   await page.close();
 }
 
 // ── D. جهات التعاقد (إضافة جهة، العقد، تفعيل العقد)
 async function entities(browser) {
-  const page = await open(browser, 'gprc-ce.test', 'super_admin', PRICE_JS.concat(['select-search', 'contracts/contract-price-rules', 'contracts/render-contracting-entities', 'contracts/contract-navigation']), VIEW);
+  const page = await open(browser, 'gprc-ce.test', 'super_admin', PRICE_JS.concat(['select-search', 'contracts/contract-price-rules', 'contracts/render-contracting-entities', 'contracts/contract-navigation']), VIEW,
+    // the partnership hub (contracting-partnerships.js) needs its own RPCs; an empty one keeps «تعذر تحميل تفاصيل الشراكة» off the picture
+    'window.SSMPDContractingPartnerships={renderInline(){}};');
   await page.evaluate(() => SSMPDRenderContractingEntities.render(document.getElementById('view-container')));
   await page.waitForSelector('[data-open]'); await page.waitForTimeout(600);
-  await shot(page, 'ce-list', [{ sel: '#ce-new', n: 1 }, { sel: '.wn-entity-link[data-open]', n: 2 }], () => page.evaluate(() => scrollTo(0, 0)));
+  await shot(page, 'ce-list', [{ sel: '#ce-new', n: 1 }, { sel: '.wn-entity-link[data-open]', n: 2 }], async () => { await view(page, 1150); await page.evaluate(() => scrollTo(0, 0)); });
+  await view(page);
   await click(page, '#ce-new'); await page.waitForSelector('#ce-name');
   await page.fill('#ce-name', 'جهة تجربة 3');
   const fold = 'details.wn-fold:has(#ce-start)';
   await shot(page, 'ce-new-1', [{ sel: '#ce-name', n: 1 }, { sel: '#ce-category', n: 2 }, { sel: '#ce-type', n: 3 }, { sel: fold + ' > summary', n: 4 }], () => top(page, '#ce-name'));
   await page.locator(fold).evaluate(d => { d.open = true; });
   await set(page, '#ce-start', '2027-01-01'); await set(page, '#ce-end', '2027-12-31'); await set(page, '#ce-discount', '15');
-  await shot(page, 'ce-new-2', [{ sel: '#ce-start', n: 1 }, { sel: '#ce-end', n: 2 }, { sel: '#ce-status', n: 3 }, { sel: '#ce-discount', n: 4 }, { sel: '#ce-save', n: 5 }], () => center(page, '#ce-status'));
+  await shot(page, 'ce-new-2', [{ sel: '#ce-start', n: 1 }, { sel: '#ce-end', n: 2 }, { sel: '#ce-status', n: 3 }, { sel: '#ce-discount', n: 4 }, { sel: '#ce-save', n: 5 }],
+    async () => { await view(page, 1150); await page.locator('#ce-save').evaluate(e => e.scrollIntoView({ block: 'end' })); });
+  await view(page);
   await page.evaluate(() => document.querySelectorAll('.modal-backdrop:not(.wn-inline-file)').forEach(m => m.remove()));
   await click(page, '.wn-entity-link[data-open="E1"]'); await page.waitForSelector('[data-activate-contract]', { state: 'attached' }); await page.waitForTimeout(400);
   await page.evaluate(() => { const s = document.querySelector('.wn-mobile-file select'); if (s) { s.value = 'contracts'; s.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -217,7 +237,8 @@ async function entities(browser) {
   await click(page, '[data-edit-contract]'); await page.waitForSelector('#cee-form'); await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelectorAll('#cee-form details.wn-fold').forEach(d => { d.open = d.contains(document.querySelector('#cee-booking-kind')); }));
   await shot(page, 'ce-contract-edit', [{ sel: '#cee-form details.wn-fold > summary', n: 1 }, { sel: '#cee-booking-kind', n: 2 }, { sel: '#cee-booking-coverage', n: 3 }, { sel: '#cee-form [data-contract-services]', n: 4 }, { sel: '#cee-save', n: 5 }],
-    () => center(page, '#cee-booking-coverage'));
+    async () => { await view(page, 1150); await page.locator('#cee-save').evaluate(e => e.scrollIntoView({ block: 'end' })); });
+  await view(page);
   if (page.errors.length) console.log('entities errors', page.errors.slice(0, 5));
   await page.close();
 }
