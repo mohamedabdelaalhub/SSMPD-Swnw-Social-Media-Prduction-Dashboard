@@ -1,5 +1,5 @@
 -- Ortho plan templates (owner 2026-12-16 «عندنا انواع التقويم في لايحة الاسعار»). Live check 2026-12-16 13:32Z: 0 orthodontic templates.
--- For every ACTIVE ortho service of the live workspace (price-list codes 0000080 / 0000131-0000134 / 0000138) that has no ortho template yet,
+-- For every ACTIVE ortho service of the live workspace (price-list codes 0000131-0000134 (0000080 مقاس and 0000138 إصلاح are single services, not plans)) that has no ortho template yet,
 -- creates ONE manual template flagged orthodontic: one line (visit 1, qty 1, the service), price = the service's current price,
 -- default 12 visits / 730 days (both editable at sale). Manual templates (pricing_package_id null) are not touched by sync_catalog.
 -- Needs PR #1511 for the deposit / lab cost; the plain ortho sale (25% deposit) already works without it.
@@ -14,7 +14,7 @@ begin
   if ws is null then raise exception 'مفيش مساحة استقبال live'; end if;
   for s in select * from clinic_reception.services x
             where x.workspace_id = ws and x.active and x.price > 0
-              and x.code in ('0000080','0000131','0000132','0000133','0000134','0000138')
+              and x.code in ('0000131','0000132','0000133','0000134')
             order by x.code loop
     if exists (select 1 from clinic_reception.package_templates t join clinic_reception.template_lines l on l.template_id = t.id
                 where t.workspace_id = ws and t.active and to_jsonb(t)->>'orthodontic' = 'true' and l.service_id = s.id) then
