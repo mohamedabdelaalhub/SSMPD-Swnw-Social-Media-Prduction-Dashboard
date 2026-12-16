@@ -35,10 +35,11 @@ dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 1
 .pick.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(15,54,157,.12)}.pick input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand)}
 .pick small{color:var(--muted)}.pick .amt{width:100%;text-align:left}
 .note{font-size:12.5px;color:#8a4b00;background:#FFF3E0;border-radius:8px;padding:6px 10px}
+.chq{border:1px dashed var(--brand);border-radius:12px;padding:10px;display:grid;gap:8px;background:#F7F9FE}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.g2 label{display:grid;gap:2px;font-size:13px;color:var(--muted);min-width:0}.g2 input,.g2 select{width:100%;color:var(--ink)}.hint{color:#8a4b00}
 .err{font-size:13px;color:var(--neg)}
 .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:600px){body{padding:10px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel,.pop{padding:12px}.wide{display:none}.cards{display:grid}
- dl{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{grid-template-columns:auto minmax(0,1fr)}.pick .amt{grid-column:1/-1}.overlay{padding:6px}table{font-size:12.5px}th,td{padding:6px 4px}.st th:nth-child(3),.st td:nth-child(3){display:none}.btn{flex:1}}
+ dl{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{grid-template-columns:auto minmax(0,1fr)}.pick .amt{grid-column:1/-1}.g2{grid-template-columns:1fr}.overlay{padding:6px}table{font-size:12.5px}th,td{padding:6px 4px}.st th:nth-child(3),.st td:nth-child(3){display:none}.btn{flex:1}}
 </style>
 
 <div class="frame"><h2 class="cap">1) الحسابات ← الموردين ← «فواتير الموردين»: كل فواتير الموردين بإجمالياتها، وبحث برقم الفاتورة أو اسم المورد</h2>
@@ -102,10 +103,14 @@ dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 1
  <b>اختار الفواتير اللي هتسددها</b>
  <label class="pick on"><input type="checkbox" checked><span><b class="ltr">INV-87002</b> · <span class="ltr">20/11/2026</span><br><small>الباقي عليها 1,500.00</small></span><input class="amt" value="1,500.00" aria-label="المبلغ من الفاتورة دي"></label>
  <label class="pick on"><input type="checkbox" checked><span><b class="ltr">INV-88415</b> · <span class="ltr">15/12/2026</span><br><small>الباقي عليها 4,125.00 — <b style="color:#8a4b00">سداد جزء</b></small></span><input class="amt" value="2,000.00" aria-label="المبلغ من الفاتورة دي"></label>
- <div class="row"><select style="flex:1"><option>تحويل بنكي</option><option>نقدي</option><option>إنستاباي</option></select><input style="flex:1" placeholder="رقم العملية / المرجع" value="TRX-554210"></div>
+<div class="row"><select style="flex:1" aria-label="طريقة الدفع"><option selected>شيك</option><option>تحويل بنكي</option><option>نقدي</option><option>إنستاباي</option></select></div>
+ <div class="chq"><b>بيانات الشيك <small style="color:var(--muted);font-weight:400">(بتظهر بس لما تختار «شيك» — كلها إجبارية)</small></b>
+  <div class="g2"><label>رقم الشيك<input value="00412387" inputmode="numeric"></label><label>مسحوب على حساب<select><option>البنك الأهلي — حساب المركز الجاري</option></select></label>
+  <label>تاريخ الاستحقاق<input value="31/12/2026"></label><label>اسم المستفيد<input value="شركة النور للمستلزمات الطبية"></label></div>
+  <small class="hint">تاريخ الاستحقاق بعد النهارده = شيك آجل: يفضل على «شيكات تحت الصرف» لحد ما المحاسب يعلّم «اتصرف من البنك».</small></div>
  <input placeholder="ملاحظة" value="سداد الدفعة الأولى من فاتورة ديسمبر">
  <div class="sum"><span>عدد الفواتير <b>2</b></span><span>إجمالي الطلب <b>3,500.00</b></span><span>هيفضل للمورد <b class="red">2,125.00</b></span></div>
- <div class="err">مينفعش تبعت الطلب من غير ما تختار فاتورة، ولا مبلغ أكبر من الباقي على الفاتورة.</div>
+ <div class="err">مينفعش تبعت الطلب من غير ما تختار فاتورة، ولا مبلغ أكبر من الباقي على الفاتورة، ولا شيك من غير رقمه وحسابه وتاريخ استحقاقه.</div>
  <div class="actions"><button class="btn">إلغاء</button><button class="btn pri">ابعت للاعتماد</button></div>
  <div class="note">بعد ما المدير المالي يعتمد (حد غير اللي طلب)، يطلع «إذن صرف لمورد» فيه أرقام الفواتير.</div>
 </div></div></div>
