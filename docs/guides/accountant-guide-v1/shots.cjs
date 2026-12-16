@@ -103,7 +103,9 @@ async function shot(page, name, marks, fn) {
       const why = await page.evaluate(ms => ms.filter(m => m.bad).map(m => { const el = Array.from(document.querySelectorAll(m.sel)).filter(e => e.getClientRects().length)[m.nth || 0];
         if (!el) return m.n + ': gone'; const r = el.getBoundingClientRect(), d = e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && e.className.baseVal == null ? '.' + String(e.className).trim().split(/\s+/).join('.') : '') : 'none';
         const at = document.elementsFromPoint(r.left + r.width / 2, r.top + 3).find(e => !e.hasAttribute('data-gk'));
-        let p = el.parentElement, clip = ''; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) { const pr = p.getBoundingClientRect(); clip = d(p) + ' [' + [pr.left, pr.top, pr.right, pr.bottom].map(Math.round) + ']'; break; } p = p.parentElement; }
+        let p = el.parentElement, clip = ''; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) { const pr = p.getBoundingClientRect(); clip = d(p) + ' [' + [pr.left, pr.top, pr.right, pr.bottom].map(Math.round) + ']';
+          const wide = Array.from(p.querySelectorAll('*')).filter(x => x.getBoundingClientRect().width > innerWidth + 1 && !Array.from(x.children).some(c => c.getBoundingClientRect().width > innerWidth + 1))[0];
+          if (wide) clip += ' widest ' + d(wide) + ' w' + Math.round(wide.getBoundingClientRect().width); break; } p = p.parentElement; }
         return m.n + ': rect [' + [r.left, r.top, r.right, r.bottom].map(Math.round) + '] view ' + innerWidth + 'x' + innerHeight + ' scrollY ' + Math.round(scrollY) + ' top-el ' + d(at) + (clip ? ' clip-parent ' + clip : '');
       }), (marks || []).map(m => Object.assign({}, m, { bad: hidden.includes(m.n) })));
       await page.screenshot({ path: path.join(OUT, 'FAIL-' + name + '.png') }).catch(() => {});
@@ -124,6 +126,10 @@ const fit = (page, sels) => page.evaluate(ss => {
   const els = ss.map(s => Array.from(document.querySelectorAll(s)).find(e => e.getClientRects().length)).filter(Boolean);
   els.forEach(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   if (els[0]) els[0].scrollIntoView({ block: 'center', inline: 'nearest' }); // also scrolls an inner scrolling box, not just the window
+  // still sideways off screen (RTL tables overflow to the left): scroll the nearest box that can scroll sideways
+  els.forEach(e => { const r = e.getBoundingClientRect(); if (r.left >= 0 && r.right <= innerWidth) return;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const ox = getComputedStyle(p).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && p.scrollWidth > p.clientWidth + 1) { const q = p.getBoundingClientRect(); p.scrollLeft += (r.left + r.right) / 2 - (q.left + q.right) / 2; break; } } });
   let rs = els.map(e => e.getBoundingClientRect()); if (!rs.length) return;
   scrollBy(0, (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2 - innerHeight / 2);
   // a floating bar, badge or leftover backdrop (fixed / sticky) lying over a marked button: hide it for this one picture (unhide() puts it back)
@@ -147,6 +153,7 @@ async function open(browser, host, role, scripts, body) {
   for (const c of css()) await page.addStyleTag({ url: '/' + c });
   await page.addScriptTag({ content: stubs(role) });
   for (const s of scripts) await page.addScriptTag({ url: '/assets/js/' + s + '.js' });
+  if (body === ACS) await page.addScriptTag({ content: CARDS });
   page.errors = errors; return page;
 }
 // index.html order (the part these screens need)
@@ -155,6 +162,16 @@ const FIN = ['latin-digits', 'money-format', 'swnw-print', 'finance/finance-cont
   'finance/finance-suppliers', 'finance/finance-treasury', 'finance/finance-cash'];
 const VIEW = '<div id="app-root"><main class="view" id="view-container" style="padding:12px"></main></div>';
 const ACS = '<style>@media (max-width:899px){.acs-rail{display:none}}</style><main id="view-container" style="padding:12px"><div class="acs"><nav class="acs-rail" aria-hidden="true"></nav><div class="acs-main"><div id="root"></div></div></div></main>';
+// On a phone the real accounting shell turns every table into one card per row (accounting-shell.js, labelTables, run by a MutationObserver
+// on the section view). These pages boot the finance workspace without the shell's script, so the tables stayed wide, widened the whole
+// section past the phone's edge and pushed «اصرف», «إيصال», «راجع»… off screen. Same rules here, for the «الصرف والمستحقات» group that
+// «حساب الأطباء», «عقود الأطباء» and «الموردين» belong to. Keep in step with accounting-shell.js labelTables().
+const CARDS = `(function(){var v=document.getElementById('root');function lab(){
+ v.querySelectorAll('.fc-table table:not([data-acs-cards]),.rx-table table:not([data-acs-cards]),table.acc-table:not([data-acs-cards]),.inv-scroll table:not([data-acs-cards])').forEach(function(t){var th=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim();});if(!th.length)return;t.setAttribute('data-acs-cards','');t.querySelectorAll('tbody tr').forEach(function(tr){[].forEach.call(tr.children,function(td,i){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);});});});
+ v.querySelectorAll('table:not([data-acs-cards]):not([data-acs-keep]),table[data-acs-flow]').forEach(function(t){if(t.closest('.dcv2-ct,.le-trial,.fc-doctor-group,.dp-table,.dp-held-t,.modal-backdrop'))return;var rows=t.querySelectorAll('thead tr');if(rows.length!==1||rows[0].querySelector('[colspan]'))return;
+  var th=[].map.call(rows[0].children,function(x){return x.textContent.trim();});t.setAttribute('data-acs-cards','');t.setAttribute('data-acs-flow','');
+  t.querySelectorAll('tbody tr,tfoot tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);i+=+td.getAttribute('colspan')||1;});});});}
+ lab();new MutationObserver(lab).observe(v,{childList:true,subtree:true});})();`;
 const go = async (page, id, sel) => { await shut(page); await page.evaluate(t => SSMPDFinanceCash.navigate(t), id); await page.waitForSelector(sel); await page.waitForTimeout(600); await view(page); };
 
 // ── A. the accounting menu
