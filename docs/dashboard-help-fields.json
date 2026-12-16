@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2665,
-    "labels": 1963,
+    "definitions": 2673,
+    "labels": 1966,
     "files": 245,
-    "groups": 2064
+    "groups": 2072
   },
   "fields": [
     {
@@ -8668,6 +8668,102 @@
       "kind": "helper",
       "forms": [
         "مراجعة سداد أو مرتجع"
+      ],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "المورد",
+      "name": "supplier_id",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "الرصيد ده",
+      "name": "direction",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "supplier-opening",
+      "text_sha256": "6fcb6934bd6d829abd3e9d2e58ce3ffe5bafd6ba288d03c1145f62aa324e105d"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "المبلغ بالجنيه",
+      "name": "amount",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "b47c6d8af7ca107e50995fdb2fdf58658355b7be8a74af13c67f9e5b23d0b671"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "الرصيد لحد تاريخ",
+      "name": "as_of",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "supplier-opening",
+      "text_sha256": "6af3c08800e0911bc8cda2b633ef3bc5404fe503e3705c475f837e261997decc"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "رقم المستند (كشف حساب المورد أو فاتورة)",
+      "name": "reference",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "supplier-opening",
+      "text_sha256": "de98c8ef5870f6dfb4e8a63246a2b89c880aedb338fceead28bbdf9ba991d404"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "ملاحظة",
+      "name": "note",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "القرار",
+      "name": "approval",
+      "kind": "helper",
+      "forms": [
+        "مراجعة رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "e94fbc6b4acbcb93cd4550a5c0f411b3026a6856a94bfdc920222df26211079d"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "سبب القرار",
+      "name": "note",
+      "kind": "helper",
+      "forms": [
+        "مراجعة رصيد افتتاحي لمورد"
       ],
       "tab": "accounting",
       "article": "requests",
