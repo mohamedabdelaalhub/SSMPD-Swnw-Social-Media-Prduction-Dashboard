@@ -132,7 +132,7 @@ async function users(browser) {
 // ── HR «ملف موظف أو طبيب» → «حساب الدخول» (the owner)
 async function hr(browser) {
   const page = await open(browser, 'gusershr.test', '<main id="view-container" style="padding:12px"></main>');
-  const people = [1, 2, 3].map(i => ({ id: 'p' + i, admin_id: 'a-' + i, full_name: 'موظف تجربة ' + i, code: 'EMP-00010' + i, kind: 'employee', department: 'الاستقبال', status: 'active', revision: 1, leave_balance: 5 }));
+  const people = [1, 2, 3].map(i => ({ id: 'p' + i, admin_id: 'a-' + i, full_name: 'زميل تجربة ' + i, code: 'EMP-00010' + i, kind: 'employee', department: 'الاستقبال', status: 'active', revision: 1, leave_balance: 5 }));
   const accounts = [{ id: 'a-6', name: 'موظف تجربة 6' }, { id: 'a-9', name: 'موظف تجربة 9' }].concat(people.map(p => ({ id: p.admin_id, name: p.full_name })));
   const nb = { can_pick: true, branches: BR, default_branch_id: SONO };
   await page.addScriptTag({ content: `window.SSMPDAuth={currentAdmin:{id:'a-o',name:'مالك تجربة',role:'super_admin',has_hr_access:true}};window.SSMPDToast={show(){}};window.SSMPD_CONFIG={};
@@ -149,7 +149,8 @@ async function hr(browser) {
   await page.locator('[data-wp=new]').first().evaluate(b => b.click()); await page.waitForSelector('.wp-modal [name=account_mode]');
   const M = '.wp-modal', mode = v => page.locator(M + ' [name=account_mode]').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
   await page.fill(M + ' [name=full_name]', 'موظف تجربة 6'); await mode('existing');
-  await shot(page, 'hr-account-mode', [{ sel: M + ' [name=account_mode]', n: 1 }], () => center(page, M + ' [name=account_mode]'));
+  // modal scrolled to its top: the step buttons stay visible under the sticky header and the field still fits
+  await shot(page, 'hr-account-mode', [{ sel: M + ' [name=account_mode]', n: 1 }], () => page.evaluate(() => { scrollTo(0, 0); document.querySelectorAll('.wp-modal, .wp-modal *').forEach(e => { if (e.scrollTop) e.scrollTop = 0; }); }));
   await page.click(M + ' [data-step="2"]'); await page.waitForTimeout(200);
   await page.locator(M + ' [name=admin_id]').evaluate(el => { el.value = 'a-6'; el.dispatchEvent(new Event('change', { bubbles: true })); });
   await shot(page, 'hr-account-existing', [{ sel: M + ' [name=admin_id]', n: 1 }], () => center(page, M + ' [name=admin_id]'));
