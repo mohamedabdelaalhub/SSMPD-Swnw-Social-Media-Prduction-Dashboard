@@ -10,19 +10,23 @@
      warm = same, second visit (HTTP cache filled, 304s / max-age)
    plus transfer bytes, request count, scripts/styles count, long-task total. Prints a markdown table; JSON with OUT=<file>.
    Usage: CDN_DIR=<dir> node scripts/perf/measure-screens.cjs [runs=3]
+   Options (env): ONLY=<tab> one screen · OUT=<file.json> raw numbers · SSMPD_ROOT=<checkout> measure another checkout (before/after)
+     FAST=1 no throttling (call counts only) · SETTLE=<ms> keep counting data calls that long after «ready»
+     MAXAGE=<s> Cache-Control max-age (0 = every warm open revalidates, as after 10 min on the live server)
+   CDN_DIR holds the real CDN files: supabase.js, xlsx.full.min.js, jspdf.umd.min.js, html2canvas.min.js (npm pack, see the end).
    Read-only: no file in the repo is written (unless OUT points into it). */
 'use strict';
 const fs = require('fs'), path = require('path'), http2 = require('http2'), zlib = require('zlib'), crypto = require('crypto'), { execFileSync } = require('child_process');
-const { chromium } = require(path.join(__dirname, '..', '..', 'tests', 'helpers', 'page-playwright.cjs'));
-const ROOT = path.resolve(__dirname, '..', '..'), RUNS = +(process.argv[2] || 3), CDN_DIR = process.env.CDN_DIR || '';
+const { chromium } = require(path.join(process.env.SSMPD_ROOT || path.resolve(__dirname, '..', '..'), 'tests', 'helpers', 'page-playwright.cjs'));
+const ROOT = process.env.SSMPD_ROOT || path.resolve(__dirname, '..', '..'), RUNS = +(process.argv[2] || 3), CDN_DIR = process.env.CDN_DIR || '';
 const SCREENS = (process.env.ONLY ? (s => s.filter(x => x[0] === process.env.ONLY)) : (s => s))([['home', 'الرئيسية'], ['leads', 'الليدز'], ['reception_services', 'الاستقبال والخدمات'], ['accounting', 'الحسابات'], ['metaads', 'الإعلانات']]);
-const PROFILE = { latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8, cpu: 4 };
+const PROFILE = process.env.FAST ? { latency: 0, downloadThroughput: -1, uploadThroughput: -1, cpu: 1 } : { latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8, cpu: 4 };
 
 // ── fixture backend (smoke test) appended to the real supabase-js bundle ──
 const smoke = fs.readFileSync(path.join(ROOT, 'test/smoke.js'), 'utf8');
 const mocks = smoke.slice(smoke.indexOf('const now ='), smoke.indexOf('// ---------- jsdom ----------'));
 function cdnFile(rel) {
-  const real = rel.includes('supabase') ? path.join(CDN_DIR, 'supabase.js') : path.join(CDN_DIR, 'xlsx.full.min.js');
+  const real = path.join(CDN_DIR, rel.includes('supabase') ? 'supabase.js' : rel.includes('jspdf') ? 'jspdf.umd.min.js' : rel.includes('html2canvas') ? 'html2canvas.min.js' : rel.includes('xlsx') ? 'xlsx.full.min.js' : '__none__');
   let body = fs.existsSync(real) ? fs.readFileSync(real, 'utf8') : '/* CDN_DIR not set: size not counted */';
   // request log (items 3/12/14/21): every table read / RPC the screen makes, with its columns and filters, and when it started
   const log = 'window.__calls=[];var __sel=FakeQuery.prototype.select,__exec=FakeQuery.prototype._exec;' +
@@ -49,7 +53,7 @@ const server = http2.createSecureServer({ key: fs.readFileSync(tmp + '/k.pem'), 
     body = fs.readFileSync(f); type = TYPES[path.extname(f)] || 'application/octet-stream';
   }
   const etag = '"' + crypto.createHash('md5').update(body).digest('hex') + '"';
-  const h = { 'Content-Type': type, 'Cache-Control': 'max-age=600', ETag: etag, 'Access-Control-Allow-Origin': '*' };
+  const h = { 'Content-Type': type, 'Cache-Control': process.env.MAXAGE ? 'max-age=' + process.env.MAXAGE : 'max-age=600', ETag: etag, 'Access-Control-Allow-Origin': '*' };
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, h); return res.end(); }
   if (/gzip/.test(req.headers['accept-encoding'] || '') && /javascript|css|html|json|svg/.test(type)) { body = zlib.gzipSync(body); h['Content-Encoding'] = 'gzip'; }
   res.writeHead(200, h); res.end(body);
@@ -65,7 +69,7 @@ async function measure(browser, port, tab, warmPage) {
   let bytes = 0, reqs = 0; const onDone = e => { bytes += e.encodedDataLength || 0; reqs++; }; cdp.on('Network.loadingFinished', onDone);
   await page.addInitScript(([t]) => { try { sessionStorage.setItem('ssmpd_active_tab', t); sessionStorage.setItem('ssmpd_active_tab_owner', 'admin-1'); localStorage.setItem('ssmpd_usage_notice_v1_admin-1', 'perf'); } catch (_) {}
     window.__lt = 0; try { new PerformanceObserver(l => l.getEntries().forEach(e => { window.__lt += Math.max(0, e.duration - 50); })).observe({ type: 'longtask', buffered: true }); } catch (_) {} }, [tab]);
-  await page.addInitScript(() => { const f = window.fetch; window.__edge = []; window.fetch = function (u) { try { const x = new URL(String(u && u.url || u), location.href); if (x.hostname !== location.hostname) window.__edge.push({ k: 'edge', n: x.pathname.split('/').pop(), c: '', f: '', t: Math.round(performance.now()) }); } catch (_) {} return f.apply(this, arguments); }; });
+  await page.addInitScript(() => { const f = window.fetch; window.__edge = []; window.fetch = function (u) { try { const x = new URL(String(u && u.url || u), location.href); if (x.hostname !== location.hostname) window.__edge.push({ k: 'edge', n: x.pathname.split('/').pop(), c: '', f: x.search, t: Math.round(performance.now()) }); } catch (_) {} return f.apply(this, arguments); }; });
   const t0 = Date.now();
   await page.goto('https://dash.test:' + port + '/index.html', { waitUntil: 'domcontentloaded', timeout: 180000 });
   const dcl = Date.now() - t0;
@@ -76,11 +80,13 @@ async function measure(browser, port, tab, warmPage) {
     if (txt.length < 20 || busy) { window.__sig = null; return false; }
     if (window.__sig !== sig) { window.__sig = sig; window.__sigAt = now; return false; } return now - window.__sigAt >= 300; }, null, { timeout: 180000, polling: 50 });
   const ready = Date.now() - t0 - 300;
+  if (process.env.SETTLE) await page.waitForTimeout(+process.env.SETTLE);
   const calls = await page.evaluate(() => (window.__calls || []).concat(window.__edge || []));
+  const fcp = await page.evaluate(() => { const e = performance.getEntriesByName('first-contentful-paint')[0]; return e ? Math.round(e.startTime) : -1; });
   const info = await page.evaluate(() => ({ scripts: document.scripts.length, styles: document.querySelectorAll('link[rel=stylesheet]').length, longTasks: Math.round(window.__lt || 0),
     title: (document.querySelector('#view-container h1,#view-container h2,#view-container h3') || {}).textContent || '' }));
   cdp.off('Network.loadingFinished', onDone);
-  return { page, ctx, dcl, ready, bytes, reqs, calls, ...info };
+  return { page, ctx, dcl, ready, bytes, reqs, calls, fcp, ...info };
 }
 
 (async () => {
@@ -99,7 +105,7 @@ async function measure(browser, port, tab, warmPage) {
       rows.push({ tab, label, coldReady: med(cold, 'ready'), coldDcl: med(cold, 'dcl'), warmReady: med(warm, 'ready'), coldKB: Math.round(med(cold, 'bytes') / 1024), coldReqs: med(cold, 'reqs'),
         warmKB: Math.round(med(warm, 'bytes') / 1024), scripts: last.scripts, styles: last.styles, longTaskMs: med(cold, 'longTasks'), heading: last.title.trim().slice(0, 40) });
       rows[rows.length - 1].calls = cold[0].calls;
-      process.stderr.write('measured ' + tab + '\n');
+      process.stderr.write('measured ' + tab + ' fcp(cold)=' + cold.map(c=>c.fcp).join(',') + ' fcp(warm)=' + warm.map(c=>c.fcp).join(',') + '\n');
     }
   } finally { await browser.close(); server.close(); }
   const s = ms => (ms / 1000).toFixed(1) + ' s';
@@ -117,4 +123,5 @@ async function measure(browser, port, tab, warmPage) {
   if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify({ profile: PROFILE, runs: RUNS, rows }, null, 1));
 })().catch(e => { console.error(e); server.close(); process.exit(1); });
 /* README — CDN files: mkdir cdn && cd cdn && npm pack @supabase/supabase-js@2 xlsx@0.18.5 && tar xzf *supabase*.tgz && cp package/dist/umd/supabase.js . &&
-   rm -rf package && tar xzf xlsx-*.tgz && cp package/dist/xlsx.full.min.js . — then CDN_DIR=$PWD/cdn. */
+   rm -rf package && tar xzf xlsx-*.tgz && cp package/dist/xlsx.full.min.js . (same for jspdf@2.5.1 dist/jspdf.umd.min.js and
+   html2canvas@1.4.1 dist/html2canvas.min.js) — then CDN_DIR=$PWD/cdn. */

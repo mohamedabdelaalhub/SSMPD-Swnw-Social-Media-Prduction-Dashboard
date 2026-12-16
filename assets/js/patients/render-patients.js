@@ -3018,6 +3018,10 @@
     T.show("بيجهّز ملف Excel…");
     fetchAllFilteredPatients().then(function (patients) {
       if (!patients.length) { T.show("مفيش نتائج للتصدير", "error"); return; }
+      /* item 17: Excel library on demand */
+      return (window.SSMPDXlsx ? window.SSMPDXlsx.ready() : Promise.resolve()).then(function () { return patients; });
+    }).then(function (patients) {
+      if (!patients) return;
       var rows = patients.map(function (p) {
         return {
           "كود المريض": p.patient_code || "", "الاسم": p.full_name || "", "الهاتف": p.phone || "",

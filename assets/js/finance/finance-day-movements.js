@@ -146,7 +146,7 @@ function table(tab,D){if(tab==='patients'&&D.sharesHidden)return {head:['الو�
  if(tab==='doctors')return {head:['الطبيب','الحالات','اتحصّل من حالاته','الخصومات','نصيبه','اتصرفله','الباقي'],rows:D.doctors.map(function(d){return [d.name,d.visits.length,d.here,d.disc,d.share,d.paid,Math.max(0,d.share-d.paid)];})};
  return {head:['الوقت','المريض','الخدمة','نوع الخصم','النسبة','القيمة','عمله','اعتمده'],rows:D.discounts.map(function(z){return [time(z.at),z.patient,z.service,z.kind,z.pct+'%',z.amt,z.by,z.ok];})};}
 var TITLE={patients:'حركات اليوم — المرضى',doctors:'حركات اليوم — الأطباء',discounts:'حركات اليوم — الخصومات'};
-function excel(tab,D){var t=table(tab,D),name=TITLE[tab];
+function excel(tab,D){/* item 17: Excel library on demand — wait for it once; if it can't load, the CSV below is used as before */if(!(window.XLSX&&window.XLSX.utils)&&window.SSMPDXlsx&&!excel.__wait){excel.__wait=1;var __go=function(){excel(tab,D);excel.__wait=0;};window.SSMPDXlsx.ready().then(__go,__go);return 'xlsx';}var t=table(tab,D),name=TITLE[tab];
  if(window.XLSX&&window.XLSX.utils){var ws=window.XLSX.utils.aoa_to_sheet([t.head].concat(t.rows)),wb=window.XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};window.XLSX.utils.book_append_sheet(wb,ws,'حركات اليوم');window.XLSX.writeFile(wb,name+'.xlsx');return 'xlsx';}
  var csv='﻿'+[t.head].concat(t.rows).map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);return 'csv';}

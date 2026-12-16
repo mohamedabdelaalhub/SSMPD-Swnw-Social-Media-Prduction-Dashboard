@@ -426,6 +426,8 @@
   }
 
   function exportExperienceRatingsExcel(rows) {
+    /* item 17: Excel library on demand — load it, then run this again */
+    if (typeof XLSX === "undefined" && window.SSMPDXlsx) { window.SSMPDXlsx.ready().then(function () { exportExperienceRatingsExcel(rows); }, function (e) { T.show(e.message, "error"); }); return; }
     logExport("ratings_xlsx", (rows || []).length, {}).catch(function () {});
     if (typeof XLSX === "undefined") { T.show("مكتبة الإكسيل لسه مش متحمّلة — جرب ريفريش للصفحة", "error"); return; }
     var questions = window.SSMPDExperienceQuestions || [];
@@ -607,6 +609,8 @@
 
   // ---------- تصدير داشبورد الليدز: إكسيل (SheetJS) أو PDF (نافذة طباعة) ----------
   function exportDashboardExcel(res, d) {
+    /* item 17: Excel library on demand — load it, then run this again */
+    if (typeof XLSX === "undefined" && window.SSMPDXlsx) { window.SSMPDXlsx.ready().then(function () { exportDashboardExcel(res, d); }, function (e) { T.show(e.message, "error"); }); return; }
     logExport("dashboard_xlsx", 0, { from: (d && d.from) || "", to: (d && d.to) || "" }).catch(function () {});
     if (typeof XLSX === "undefined") { T.show("مكتبة الإكسيل لسه مش متحمّلة — جرب ريفريش للصفحة", "error"); return; }
     var wb = XLSX.utils.book_new();
@@ -921,6 +925,8 @@
   }
   // ---------- تصدير كل الليدز المطابقة لفلتر أرشيف الليدز (بيدور على كل الصفحات، ٥٠ في المرة) ----------
   function exportLeadsArchiveExcel(filters, total) {
+    /* item 17: Excel library on demand — load it, then run this again */
+    if (typeof XLSX === "undefined" && window.SSMPDXlsx) return window.SSMPDXlsx.ready().then(function () { return exportLeadsArchiveExcel(filters, total); }, function (e) { T.show(e.message, "error"); throw e; });
     if (typeof XLSX === "undefined") { T.show("مكتبة الإكسيل لسه مش متحمّلة — جرب ريفريش للصفحة", "error"); return Promise.reject(new Error("XLSX غير متاحة")); }
     var pageSize = 50;
     var totalPages = Math.max(1, Math.ceil((total || 0) / pageSize));
@@ -1081,9 +1087,11 @@
       '<div id="bk-preview" style="margin-top:14px;"></div></div>';
     view.innerHTML = html;
 
-    document.getElementById("bk-file").onchange = function (e) {
+    document.getElementById("bk-file").onchange = function bkFile(e) {
       var file = e.target.files[0];
       if (!file) return;
+      /* item 17: Excel library on demand — load it, then run this again */
+      if (typeof XLSX === "undefined" && window.SSMPDXlsx) { var self = this; window.SSMPDXlsx.ready().then(function () { bkFile.call(self, e); }, function (err) { T.show(err.message, "error"); }); return; }
       if (typeof XLSX === "undefined") {
         T.show("مكتبة قراءة الإكسيل لسه مش متحمّلة — جرب تعمل ريفريش للصفحة", "error");
         return;

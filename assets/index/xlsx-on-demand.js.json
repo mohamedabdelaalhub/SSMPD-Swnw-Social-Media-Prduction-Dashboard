@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/xlsx-on-demand.js",
+  "after": "money-format.js"
+}
