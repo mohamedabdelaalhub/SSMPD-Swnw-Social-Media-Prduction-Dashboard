@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خطة تقويم بالتقسيط — تصوّر</title>
+<style>
+body{background:#F4F6FB;margin:0;padding:16px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.wrap{max-width:1200px;margin:0 auto;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
+h1{font-size:18px;margin:0;grid-column:1/-1}.lead{grid-column:1/-1;margin:0;color:#5b6577;font-size:13px;line-height:1.8}
+.sc{background:#fff;border-radius:18px;box-shadow:0 2px 14px rgba(15,54,157,.08);padding:16px;display:grid;gap:10px;min-width:0}
+.sc h2{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}.x{width:36px;height:36px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:15px;flex:none}
+.tag{font-size:11px;background:#EEF2FC;color:#0F369D;border-radius:999px;padding:2px 10px}.new{outline:2px dashed #F15A22;outline-offset:3px;border-radius:12px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}.in{min-height:40px;border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;background:#fff;box-sizing:border-box;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.note{background:#FFF8E6;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin:0}
+.ok{background:#E8F8FA;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btn{min-height:40px;border-radius:10px;padding:6px 16px;border:1px solid #D5DEEE;background:#fff;font:inherit}.btn.p{background:#0F369D;border-color:#0F369D;color:#fff}.btn.d{color:#D0402A;border-color:#F1C6BE}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi div{background:#F6F8FD;border-radius:12px;padding:8px;text-align:center}.kpi small{display:block;color:#5b6577;font-size:11.5px}.kpi b{font-size:17px}
+.bar{height:10px;background:#EEF2FC;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:42%;background:#00B0BD}
+.dots{display:flex;gap:5px;flex-wrap:wrap}.dots span{width:18px;height:18px;border-radius:50%;background:#EEF2FC;font-size:10px;display:grid;place-items:center}.dots span.on{background:#0F369D;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px;border-bottom:1px solid #EEF2FC;text-align:right}th{color:#5b6577;font-weight:600}
+.muted{color:#5b6577;font-size:12px}.steps{margin:0;padding-inline-start:18px;font-size:13px;line-height:2}
+</style></head><body>
+<div class="wrap">
+<h1>خطة تقويم بالتقسيط — تصوّر (قبل التنفيذ)</h1>
+<p class="lead">التقويم خدمة واحدة بسعرها الكامل، والمريض بيدفع على أقساط مع كل زيارة متابعة. التصوّر مبني على «باقة التقويم» الموجودة في النظام. الإطار البرتقالي المتقطّع = حاجة جديدة.</p>
+
+<section class="sc" aria-label="١">
+ <h2>١) أول زيارة: ابدأ خطة تقويم <button class="x" aria-label="قفل">✕</button></h2>
+ <label class="f">خدمة التقويم<input class="in" value="تقويم الأسنان المعدني للحالات البسيطة"></label>
+ <div class="row2"><label class="f">السعر الكامل (ج)<input class="in" value="25,000" dir="ltr"></label><label class="f">عدد زيارات المتابعة<input class="in" value="18" dir="ltr"></label></div>
+ <div class="row2"><label class="f">المقدّم النهارده (ج)<input class="in" value="6,250" dir="ltr"></label><label class="f new">القسط المقترح لكل زيارة (ج)<input class="in" value="1,050" dir="ltr"></label></div>
+ <label class="f">الدكتورة<input class="in" value="د. داليا سعيد — الاسنان"></label>
+ <p class="note">الإجمالي <b>25,000</b> · مقدّم <b>6,250</b> · الباقي <b>18,750</b> على 18 زيارة (≈ 1,050 للزيارة). الزيارات نفسها <b>من غير فلوس زيادة</b>، والقسط اللي بيتدفع بيتخصم من الباقي.</p>
+ <div class="btns"><button class="btn p">ابدأ الخطة وحصّل المقدّم</button><button class="btn">رجوع</button></div>
+</section>
+
+<section class="sc" aria-label="٢">
+ <h2>٢) زيارة متابعة: «وصل» ← تحصيل القسط <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="ok">🦷 خطة تقويم مفتوحة: زيارة <b>5</b> من 18 · الباقي على المريض <b>14,550</b></p>
+ <label class="f new">القسط المدفوع النهارده (ج)<input class="in" value="1,050" dir="ltr"><span class="muted">المقترح 1,050 — ممكن تكتب أكتر أو أقل (أو صفر لو مش هيدفع النهارده)</span></label>
+ <label class="f">طريقة الدفع<input class="in" value="كاش"></label>
+ <div class="btns"><button class="btn p">تحصيل وتسجيل الزيارة</button><button class="btn">رجوع</button></div>
+ <p class="muted">الزيارة بتتسجّل «زيارة 5 من الخطة»، والقسط بيتخصم من الباقي على طول.</p>
+</section>
+
+<section class="sc" aria-label="٣">
+ <h2>٣) كارت المريض — الخطة <span class="tag">مفتوحة</span></h2>
+ <div class="kpi"><div><small>الإجمالي</small><b dir="ltr">25,000</b></div><div><small>اتدفع</small><b dir="ltr" style="color:#00B0BD">10,450</b></div><div><small>الباقي</small><b dir="ltr" style="color:#D0402A">14,550</b></div></div>
+ <div class="bar"><i></i></div>
+ <div class="dots"><span class="on">1</span><span class="on">2</span><span class="on">3</span><span class="on">4</span><span class="on">5</span><span>6</span><span>7</span><span>…</span><span>18</span></div>
+ <table><thead><tr><th>الزيارة</th><th>التاريخ</th><th>اتدفع</th></tr></thead><tbody>
+ <tr><td>مقدّم</td><td>10/9</td><td dir="ltr">6,250</td></tr><tr><td>2</td><td>8/10</td><td dir="ltr">1,050</td></tr><tr><td>3</td><td>5/11</td><td dir="ltr">1,000</td></tr><tr><td>4</td><td>3/12</td><td dir="ltr">1,100</td></tr><tr><td>5</td><td>16/12</td><td dir="ltr">1,050</td></tr></tbody></table>
+ <div class="btns"><button class="btn new">إنهاء الخطة بدري</button><button class="btn d">طلب إلغاء الخطة</button><button class="btn">تعديل السعر / الزيارات</button></div>
+ <p class="muted">«إنهاء بدري»: الدكتورة خلصت التقويم قبل الزيارات كلها — الباقي بيتحصّل أو بيتسامح فيه بموافقة الإدارة. «إلغاء»: الطلب الموجود (الفلوس اللي ما اتصرفتش بتبقى رصيد للمريض بعد المراجعة).</p>
+</section>
+
+<section class="sc" aria-label="القرارات" style="grid-column:1/-1">
+ <h2>محتاجين قرارك في</h2>
+ <ol class="steps">
+  <li><b>المقدّم:</b> النظام النهارده بيطلب أول قسط = ربع السعر (25%). يفضل كده، ولا المقدّم يتكتب بإيد الاستقبال؟</li>
+  <li><b>عدد الزيارات:</b> نحدده من الأول (مثلاً 18) — ولو احتاجت أكتر أو أقل نعدّله من «تعديل السعر / الزيارات»؟</li>
+  <li><b>زيارة المتابعة نفسها مجانية؟</b> (المريض بيدفع القسط بس، من غير كشف أو رسوم زيارة)</li>
+  <li><b>نصيب الدكتورة:</b> بيتحسب مع كل زيارة متابعة (جزء من السعر لكل زيارة — زي الباقات النهارده)، ولا كله أول ما الخطة تبدأ؟</li>
+  <li><b>القسط المقترح:</b> الباقي ÷ الزيارات الفاضلة (≈1,050)، ولا رقم ثابت 1,000؟</li>
+  <li><b>المريض ما دفعش في زيارة:</b> نسجّل الزيارة عادي والباقي يفضل عليه؟</li>
+  <li><b>الإنهاء بدري:</b> الباقي يتحصّل من المريض، ولا ممكن يتسامح فيه بموافقة الإدارة؟</li>
+ </ol>
+</section>
+</div></body></html>
