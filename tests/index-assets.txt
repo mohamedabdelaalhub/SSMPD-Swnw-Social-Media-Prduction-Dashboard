@@ -557,3 +557,4 @@ assets/js/upload-box.js
 assets/js/usage-counts.js
 assets/js/usage-heatmap.js
 assets/js/workflow.js
+assets/js/xlsx-on-demand.js

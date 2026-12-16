@@ -52,7 +52,7 @@
 <link rel="stylesheet" href="assets/css/publication-preview.css?v=h-4f40416e49f0">
 <link rel="stylesheet" href="assets/css/design-editor.css?v=h-e7516da31fce">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
 <link rel="stylesheet" href="assets/css/nutrition.css?v=h-cd3ba1250d06">
 <link rel="stylesheet" href="assets/css/video-studio.css?v=h-dd45caeb4fff">
 <script src="assets/js/nutrition-view.js?v=h-a6b4764a63c9"></script>
@@ -231,6 +231,7 @@ setTimeout(function(){say('التحميل بياخد وقت أطول من الع
 window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/assets\/js\/|config\.js|supabase/.test(t.src||''))say('في ملف من ملفات الداشبورد ما اتحمّلش (غالباً النت فصل لحظة). دوس «إعادة المحاولة».');},true);})();</script>
 <script src="assets/js/latin-digits.js?v=h-26d5d584ea77"></script>
 <script src="assets/js/money-format.js?v=h-0a2aafa898c4"></script>
+<script src="assets/js/xlsx-on-demand.js?v=h-c760e95724a4"></script>
 <script src="assets/js/i18n-dictionary.js?v=h-2a5b08be3cc4"></script>
 <script src="assets/js/i18n.js?v=h-2e83abc5b848"></script>
 <script src="config.js?v=h-c00a832f3916"></script>
@@ -316,7 +317,7 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <link rel="stylesheet" href="assets/css/psychology-workspace.css?v=h-bed62dd8e293">
 <script src="assets/js/patients/psychology-workspace.js?v=h-40bb14a7be3d"></script>
 <script src="assets/js/icd11-picker.js?v=h-11f2e2a53719"></script>
-<script src="assets/js/patients/render-patients.js?v=h-3e2ea1332f03"></script>
+<script src="assets/js/patients/render-patients.js?v=h-4f7228025dd1"></script>
 <script src="assets/js/patients/patient-reception-visits.js?v=h-8d1a7153e596"></script>
 <script src="assets/js/patients/patient-files-prewarm.js?v=h-399f00584740"></script>
 <script src="assets/js/patients/portal-visibility-controls.js?v=h-251032e08ec4"></script>
@@ -325,12 +326,12 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/leads/leads-latest-booking.js?v=h-a5160dcdb05a"></script>
 <script src="assets/js/leads/leads-revenue.js?v=h-4ba3bdb78318"></script>
 <script src="assets/js/leads/leads-dashboard-look.js?v=h-3e7442edea2d"></script>
-<script src="assets/js/leads/render-leads.js?v=h-8cde6e66acce"></script>
+<script src="assets/js/leads/render-leads.js?v=h-351984fcdc00"></script>
 <script src="assets/js/leads/leads-card-facts.js?v=h-b1a7901ad641"></script>
 <script src="assets/js/leads/leads-edit-details.js?v=h-213bbe22f8e4"></script>
 <script src="assets/js/contracts/contract-price-rules.js?v=h-d37b65b8f65f"></script>
 <script src="assets/js/contracts/render-contracting-entities.js?v=h-cab7358da290"></script>
-<script src="assets/js/contracts/contracting-partnership-runtime-fix.js?v=h-2ce77b2ae156"></script>
+<script src="assets/js/contracts/contracting-partnership-runtime-fix.js?v=h-372f9600ac8d"></script>
 <script src="assets/js/contracts/contracting-partnerships.js?v=h-8cba1159efe8"></script>
 <script src="assets/js/contracts/contracting-partnership-letterhead.js?v=h-1932f15ab04f"></script>
 <script src="assets/js/contracts/contracting-partnership-pdf.js?v=h-be7b3ee23b97"></script>
@@ -342,7 +343,7 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/claude-controls.js?v=h-2777189c6c76"></script>
 <script src="assets/js/contracts/legal-docs.js?v=h-0fe2e88885de"></script>
 <script src="assets/js/management/admin-workspace.js?v=h-d67b85c3e597"></script>
-<script src="assets/js/render-admin.js?v=h-0618224c0c17"></script>
+<script src="assets/js/render-admin.js?v=h-89d28d52c2e1"></script>
 <script src="assets/js/admin-users-branches.js?v=h-6a29bbf3dcc8"></script>
 <script src="assets/js/reception/reception-vezeeta-key.js?v=h-3ca8dbf6dcee"></script>
 <script src="assets/js/patients/render-patient-verification.js?v=h-820c4f3f1a4e"></script>
@@ -383,9 +384,9 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/finance/booking-cash-view.js?v=h-ade9dc25c10b"></script>
 <script src="assets/js/finance/finance-treasury.js?v=h-406713ce29d5"></script>
 <script src="assets/js/finance/ledger-editor.js?v=h-d0f1297cdfd5"></script>
-<script src="assets/js/finance/accountant-workspace.js?v=h-fedd5dd72092"></script>
-<script src="assets/js/finance/finance-statement-import.js?v=h-808fd4541a2e"></script>
-<script src="assets/js/finance/finance-account-statements.js?v=h-0c4eb3e203ca"></script>
+<script src="assets/js/finance/accountant-workspace.js?v=h-9e3ed2051508"></script>
+<script src="assets/js/finance/finance-statement-import.js?v=h-cb5d3569708c"></script>
+<script src="assets/js/finance/finance-account-statements.js?v=h-663fb6cdead8"></script>
 <script src="assets/js/finance/account-breakdown.js?v=h-0f9d825d1e58"></script>
 <script src="assets/js/finance/count-check.js?v=h-e768b690a381"></script>
 <script src="assets/js/finance/finance-interbranch-moves.js?v=h-5f7bdde21d33"></script>
@@ -396,7 +397,7 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/reception/reception-supplies-mode.js?v=h-572544cba5d3"></script>
 <script src="assets/js/reception/reception-assistant.js?v=h-32c3bdfe8970"></script>
 <script src="assets/js/finance/partner-accounts.js?v=h-6b53e6e250c2"></script>
-<script src="assets/js/finance/finance-instapay-deposits.js?v=h-4b304a73f702"></script>
+<script src="assets/js/finance/finance-instapay-deposits.js?v=h-a50f283bdd39"></script>
 <script src="assets/js/finance/accounts-cards.js?v=h-7a6993425b22"></script>
 <script src="assets/js/finance/drawer-requests.js?v=h-901f78bb7308"></script>
 <script src="assets/js/reception/reception-drawer-float.js?v=h-342d8ce2e160"></script>
@@ -431,8 +432,8 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/finance/finance-platform-custody.js?v=h-24d19dee63ce"></script>
 <script src="assets/js/finance/finance-recurring.js?v=h-a85c98e6850f"></script>
 <script src="assets/js/nav-state.js?v=h-40db7702de07"></script>
-<script src="assets/js/finance/finance-shift-movements.js?v=h-c86dee7d61b4"></script>
-<script src="assets/js/finance/finance-day-movements.js?v=h-6ee51f18e5cb"></script>
+<script src="assets/js/finance/finance-shift-movements.js?v=h-2060e89607a2"></script>
+<script src="assets/js/finance/finance-day-movements.js?v=h-c11696c77d9a"></script>
 <script src="assets/js/finance/finance-day-rcm.js?v=h-12bf2e620e1d"></script>
 <script src="assets/js/finance/finance-labels.js?v=h-73787d1e49af"></script>
 <script src="assets/js/finance/payment-proof.js?v=h-fad980af2f5d"></script>
@@ -447,18 +448,18 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/finance/accounting-shell.js?v=h-61b5e1fa0c4e"></script>
 <script src="assets/js/finance/accounting-overview.js?v=h-0992c95d6f30"></script>
 <script src="assets/js/finance/finance-today.js?v=h-0735dd9b2227"></script>
-<script src="assets/js/finance/render-accounting.js?v=h-0de7a3a23bbf"></script>
-<script src="assets/js/content/task-work.js?v=h-6f7023ce3b99"></script>
+<script src="assets/js/finance/render-accounting.js?v=h-e7b3a133e9fe"></script>
+<script src="assets/js/content/task-work.js?v=h-a936032caa30"></script>
 <script src="assets/js/content/render-tasks.js?v=h-e037a87cab57"></script>
 <script src="assets/js/content/task-meetings.js?v=h-f31adec32d26"></script>
 <script src="assets/js/content/task-meetings-plan.js?v=h-0d5a3bed2eb2"></script>
 <script src="assets/js/inventory/inventory-tracking.js?v=h-b2a0f2a0bdc0"></script>
 <script src="assets/js/inventory/inventory-patient-supplies.js?v=h-ce96aac79a94"></script>
 <script src="assets/js/inventory/inventory-direct-invoice.js?v=h-ac158a4a100f"></script>
-<script src="assets/js/inventory/inventory-workspace.js?v=h-ff813b98f98b"></script>
-<script src="assets/js/inventory/inventory-catalog-import.js?v=h-369991879cef"></script>
+<script src="assets/js/inventory/inventory-workspace.js?v=h-0c04125bf855"></script>
+<script src="assets/js/inventory/inventory-catalog-import.js?v=h-26cc7455f3c4"></script>
 <script src="assets/js/inventory/inventory-fixed-price.js?v=h-5ac07304538f"></script>
-<script src="assets/js/inventory/render-inventory.js?v=h-181d4b2d6587"></script>
+<script src="assets/js/inventory/render-inventory.js?v=h-913b146db047"></script>
 <script src="assets/js/hr/staff-profile.js?v=h-85131e5d2c5e"></script>
 <script src="assets/js/hr/employee-performance.js?v=h-fd15a29fd973"></script>
 <script src="assets/js/update-notice.js?v=h-217c1411a12c"></script>
@@ -564,22 +565,22 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/usage-counts.js?v=h-d526499c2614"></script>
 <script src="assets/js/hr/staff-assistant.js?v=h-b66c1233b9a7"></script>
 <script src="assets/js/quick-actions-fab.js?v=h-44e566e4025b"></script>
-<script src="assets/js/dashboard-help.js?v=h-26691550c037"></script>
-<script src="assets/js/hr/workforce-prices.js?v=h-fd1bb6ce25e7"></script>
+<script src="assets/js/dashboard-help.js?v=h-3966ad073825"></script>
+<script src="assets/js/hr/workforce-prices.js?v=h-f371b5c7dd0b"></script>
 <script src="assets/js/hr/hr-employee-branch.js?v=h-1181b82b92f1"></script>
 <script src="assets/js/hr/hr-licences.js?v=h-9f7a2d491243"></script>
 <script src="assets/js/hr/hr-new-employee-branch.js?v=h-bebf930ac881"></script>
 <script src="assets/js/hr/training-course-data.js?v=h-50b8b4555248"></script>
 <script src="assets/js/hr/training-evaluation.js?v=h-9d4eb7941f85"></script>
 <script src="assets/js/render-guides.js?v=h-2f46ec64f5d4"></script>
-<script src="assets/js/contracts/price-import-reader.js?v=h-dc1a921199e1"></script>
+<script src="assets/js/contracts/price-import-reader.js?v=h-7db9b9062d1c"></script>
 <script src="assets/js/reception/service-mapping-review.js?v=h-84dbb1fcebba"></script>
 <script src="assets/js/contracts/price-list-governance.js?v=h-4cd024e50716"></script>
 <script src="assets/js/reception/service-search-picker.js?v=h-27583978957a"></script>
 <script src="assets/js/contracts/contract-price-workspace.js?v=h-b48900e88c55"></script>
 <script src="assets/js/contracts/price-quick-set.js?v=h-145a75e44467"></script>
 <script src="assets/js/contracts/price-name-review.js?v=h-b8c94ac5e03a"></script>
-<script src="assets/js/hr/hr-payroll-workspace.js?v=h-706c1a6893f8"></script>
+<script src="assets/js/hr/hr-payroll-workspace.js?v=h-32a08149b425"></script>
 <script src="assets/js/contracts/center-master-review.js?v=h-38b45ca6ba69"></script>
 <script src="assets/js/hr/hr-attendance-core.js?v=h-5505b165dfd5"></script>
 <script src="assets/js/hr/hr-mission.js?v=h-470b1599cb6a"></script>
@@ -605,7 +606,7 @@ window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName===
 <script src="assets/js/hr/hr-people-list.js?v=h-9b9dffec3170"></script>
 <script src="assets/js/hr/hr-navigation.js?v=h-3fc5e2947b49"></script>
 <script src="assets/js/contracts/contract-navigation.js?v=h-c48247d06382"></script>
-<script src="assets/js/finance/entity-claims-print.js?v=h-6af1cded2a16"></script>
+<script src="assets/js/finance/entity-claims-print.js?v=h-61fbafd84feb"></script>
 <script src="assets/js/finance/entity-claims.js?v=h-d39b32ca5542"></script>
 <script src="assets/js/patients/lab-link-review.js?v=h-a12698412156"></script>
 <script src="assets/js/back-nav.js?v=h-b9be8f981a7e"></script>
