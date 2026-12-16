@@ -3,7 +3,7 @@ const SCHEMA=`create role authenticated; create role anon; create schema clinic_
 create table public.admins(id uuid primary key default gen_random_uuid(),name text,role text,active boolean default true);
 create function public.my_admin_id() returns uuid language sql stable as $$select nullif(current_setting('t.me',true),'')::uuid$$;
 create function clinic_finance.allowed(p_action text) returns boolean language sql stable as $$
-  select public.my_admin_id() is not null and exists(select 1 from public.admins where id=public.my_admin_id() and role in ('super_admin','general_manager','accountant','financial_manager'))$$;
+  select public.my_admin_id() is not null and exists(select 1 from public.admins where id=public.my_admin_id() and role in ('super_admin','general_manager','accountant','financial_manager') and (p_action<>'review' or role<>'accountant'))$$;
 create function clinic_finance.require_access(p_action text) returns uuid language plpgsql as $$
 begin if not clinic_finance.allowed(p_action) then raise exception 'ليس لديك صلاحية لهذه العملية المالية' using errcode='42501';end if;return public.my_admin_id();end $$;
 create table public.inventory_suppliers(id uuid primary key default gen_random_uuid(),name text not null unique,active boolean default true);
@@ -15,7 +15,7 @@ create table public.inventory_request_lines(id uuid primary key default gen_rand
 create table public.inventory_movements(id uuid primary key default gen_random_uuid(),item_id uuid,movement_type text,quantity_delta numeric,unit_cost numeric,reference_type text,reference_id uuid,created_at timestamptz default now(),lot_id uuid,location_id uuid);
 create table clinic_finance.supplier_events(id uuid primary key default gen_random_uuid(),supplier_id uuid not null,movement_id uuid unique,amount numeric(14,2) not null,description text not null,created_at timestamptz not null default now());
 create table clinic_finance.supplier_receipts(id uuid primary key default gen_random_uuid(),supplier_id uuid not null,order_id uuid not null,reference text not null,payload jsonb not null default '{}',created_by uuid,token uuid default gen_random_uuid(),created_at timestamptz not null default now(),invoice_date date,document_url text not null default '',invoice_total numeric(14,2));
-create table clinic_finance.supplier_actions(id uuid primary key default gen_random_uuid(),kind text not null,supplier_id uuid,movement_id uuid,refund_id uuid,quantity numeric(14,3),amount numeric(14,2) not null default 0,cost numeric(14,2) not null default 0,method text,shift_id uuid,reference text not null,note text not null,payload jsonb not null default '{}',created_by uuid,token uuid default gen_random_uuid(),created_at timestamptz not null default now(),status text not null default 'pending',reviewed_by uuid,reviewed_at timestamptz,review_note text);
+create table clinic_finance.supplier_actions(id uuid primary key default gen_random_uuid(),kind text not null,supplier_id uuid,movement_id uuid,refund_id uuid,quantity numeric(14,3),amount numeric(14,2) not null default 0,cost numeric(14,2) not null default 0,method text constraint supplier_actions_method_check check (method in ('cash','bank','instapay')),shift_id uuid,reference text not null,note text not null,payload jsonb not null default '{}',created_by uuid,token uuid default gen_random_uuid(),created_at timestamptz not null default now(),status text not null default 'pending',reviewed_by uuid,reviewed_at timestamptz,review_note text);
 create table clinic_reception.workspaces(id uuid primary key default gen_random_uuid(),mode text);
 create table clinic_reception.suppliers(id uuid primary key default gen_random_uuid(),workspace_id uuid,name text,inventory_supplier_id uuid);
 create table clinic_reception.journal(id uuid primary key default gen_random_uuid(),workspace_id uuid,source text,source_id uuid default gen_random_uuid(),description text not null,dimensions jsonb not null default '{}',created_at timestamptz not null default now());
@@ -62,4 +62,22 @@ insert into clinic_reception.journal(id,workspace_id,description,dimensions,crea
  ('${U(84)}','${U(80)}','مشتريات من الاستقبال','{"supplier_id":"${U(82)}"}','2026-12-01 12:00+02'),
  ('${U(85)}','${U(81)}','تجربة','{"supplier_id":"${U(83)}"}','2026-12-01 12:00+02');
 insert into clinic_reception.journal_lines(entry_id,account,debit,credit) values('${U(84)}','2111',0,75),('${U(84)}','1131',75,0),('${U(85)}','2111',0,999);`;
-module.exports={SCHEMA,DATA,U};
+// step B / C extras: the ledger pieces supplier_command touches, at their live shape (post reduced to entries + lines)
+const FIN=`create table clinic_finance.accounts(code text primary key,name text not null,kind text not null);
+insert into clinic_finance.accounts values('1111','الخزينة','asset'),('1112','البنك','asset'),('1131','المخزون','asset'),('2111','مستحقات الموردين','liability'),('5122','فروق تكلفة مرتجعات الموردين','expense');
+create table clinic_finance.entries(id uuid primary key default gen_random_uuid(),source text,source_id uuid,description text,shift_id uuid,created_by uuid,unique(source,source_id));
+create table clinic_finance.lines(entry_id uuid references clinic_finance.entries(id),account text references clinic_finance.accounts(code),debit numeric,credit numeric);
+create table clinic_finance.audit(id bigint generated always as identity,actor uuid,action text,entity_id uuid,detail jsonb,at timestamptz default now());
+create table clinic_finance.requests(id uuid primary key default gen_random_uuid(),kind text,status text,invoice_id uuid,amount numeric);
+create function clinic_finance.lock_day() returns void language sql as $$select$$;
+create function clinic_finance.check_shift(uuid,boolean default true) returns void language sql as $$select$$;
+create function clinic_finance.register_direction(uuid,text) returns void language sql as $$select$$;
+create function public.inventory_location_can(uuid,text) returns boolean language sql as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role in ('store_keeper','financial_manager','super_admin'))$$;
+create function public.inventory_location_balance(uuid,uuid,uuid,boolean) returns numeric language sql as $$select coalesce((select sum(quantity_delta) from public.inventory_movements where location_id=$1 and item_id=$2 and lot_id is not distinct from $3),0)$$;
+create function public.inventory_location_cost(uuid,uuid,uuid,boolean) returns numeric language sql as $$select coalesce((select max(unit_cost) from public.inventory_movements where location_id=$1 and item_id=$2 and movement_type='receipt'),0)$$;
+create function clinic_finance.post(p_source text,p_source_id uuid,p_description text,p_shift uuid,p_debit text,p_credit text,p_amount numeric) returns uuid language plpgsql security definer set search_path=pg_catalog,public as $$
+declare v uuid;begin if public.my_admin_id() is null or p_amount is null or p_amount<=0 then raise exception 'المبلغ أو المستخدم غير صالح';end if;
+insert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values(p_source,p_source_id,p_description,p_shift,public.my_admin_id()) returning id into v;
+insert into clinic_finance.lines values(v,p_debit,p_amount,0),(v,p_credit,0,p_amount);return v;end $$;`;
+const COMMAND=require('fs').readFileSync(__dirname+'/supplier-command-live.sql','utf8');
+module.exports={SCHEMA,DATA,U,FIN,COMMAND};
