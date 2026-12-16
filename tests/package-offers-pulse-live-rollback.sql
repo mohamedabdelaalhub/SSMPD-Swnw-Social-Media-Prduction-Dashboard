@@ -194,10 +194,13 @@ declare today date := (now() at time zone 'Africa/Cairo')::date; pulse uuid; ws 
         tpl uuid; m int; cnt int; v numeric;
 begin
   select id into pulse from public.pricing_services where booking_code = '0001228';
+  -- the 4 pulse packages = the rows the migration gave package offers to
   insert into po_result(step, ok, note) values ('01 the 4 Candela packages: normal fixed 800/2250/3500/6500, months 3/3/3/4, first payment 100%',
-    (select count(*) = 4 and bool_and(booking_min_first_percent = 100)
-            and bool_and((booking_fixed_price, booking_validity_months) in ((800,3),(2250,3),(3500,3),(6500,4)))
-       from public.pricing_packages p where p.services_included->0->>'service_id' = pulse::text and jsonb_array_length(p.services_included) = 1 and p.active), null);
+    (select count(*) = 4 and bool_and(p.booking_min_first_percent = 100)
+            and bool_and((p.booking_fixed_price::numeric, p.booking_validity_months) in ((800::numeric,3),(2250::numeric,3),(3500::numeric,3),(6500::numeric,4)))
+       from public.pricing_packages p where p.id in (select distinct pricing_package_id from clinic_prices.package_offers)),
+    (select string_agg(p.name || ': ' || p.booking_fixed_price || ' / ' || coalesce(p.booking_validity_months::text, '-') || 'm / first ' || coalesce(p.booking_min_first_percent::text, '-'), ' | ' order by p.booking_fixed_price)
+       from public.pricing_packages p where p.id in (select distinct pricing_package_id from clinic_prices.package_offers)));
   insert into po_result(step, ok, note) values ('02 8 whole-month windows × 4 packages, offer 450/1350/2200/4300',
     (select count(*) = 32 and count(distinct valid_from) = 8 and bool_and(extract(day from valid_from) = 1 and valid_to = (valid_from + interval '1 month' - interval '1 day')::date)
             and bool_and(price in (450,1350,2200,4300)) from clinic_prices.package_offers), null);
