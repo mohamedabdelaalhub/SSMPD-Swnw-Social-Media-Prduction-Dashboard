@@ -148,6 +148,7 @@
       body.querySelector('[data-print-pr]').onclick = function () { printDoc('print_pr', { order_id: v.order_id }, prHtml); };
       body.querySelector('[data-sinv-st]').onclick = function () { showStatement(v.supplier_id, function () { showInvoice(id); }); };
       body.querySelectorAll('[data-print-dn]').forEach(function (b) { b.onclick = function () { printDoc('print_dn', { id: b.getAttribute('data-print-dn') }, dnHtml); }; });
+      if (w.SSMPDSupplierReturn && w.SSMPDSupplierReturn.button) w.SSMPDSupplierReturn.button(body.querySelector('.sinv-actions'), v.id, function () { showInvoice(id); });
     }).catch(function (e) { fail(body, e); });
   }
 
@@ -237,12 +238,12 @@
       note(P, 'إذن صرف معتمد من شخص غير مقدّم الطلب.' + (ch ? ' يُخصم الشيك من الحساب البنكي في تاريخ صرفه الفعلي.' : ''))));
   }
   function dnHtml(P, v) {
-    var inv = v.invoice || {};
+    var inv = v.invoice || {}, lines = v.lines && v.lines.length ? v.lines : [{ item: v.item, unit: v.unit, received: v.received, quantity: v.quantity, unit_cost: v.unit_cost, amount: v.amount }];
     return P.documentHtml('إشعار مدين ' + v.no, P.page(P.title('إشعار مدين — مرتجع إلى مورد', 'رقم الإشعار', v.no) +
       P.meta([['المورد', v.supplier], ['على فاتورة المورد', inv.reference || '—', 1], ['تاريخ الفاتورة', P.day(inv.invoice_date), 1], ['إذن الإضافة', inv.no || '—', 1],
         ['تاريخ الإرجاع', P.day(v.at), 1], ['سبب الإرجاع', v.reason || '—']]) +
-      P.table(['م', 'الصنف', 'الوحدة', 'الكمية المستلمة', 'الكمية المرتجعة', 'سعر الوحدة', 'القيمة'],
-        [tdRow([1, P.esc(v.item), P.esc(v.unit), '<span class="ltr">' + P.esc(v.received) + '</span>', '<span class="ltr">' + P.esc(v.quantity) + '</span>', P.money(v.unit_cost), P.money(v.amount)])],
+      P.table(['م', 'الصنف', 'الوحدة', 'الكمية المستلمة', 'الكمية المرتجعة', 'سعر الوحدة', 'القيمة'], lines.map(function (l, k) {
+        return tdRow([k + 1, P.esc(l.item), P.esc(l.unit), '<span class="ltr">' + P.esc(l.received) + '</span>', '<span class="ltr">' + P.esc(l.quantity) + '</span>', P.money(l.unit_cost), P.money(l.amount)]); }),
         totRow('إجمالي المرتجع', 6, P.money(v.amount))) +
       '<div class="sum" style="margin-top:12px"><div class="box"><h4>أثر الإشعار</h4>' + P.kv('يُخصم من حساب المورد', P.money(v.amount) + ' ج.م', 'big') + P.kv('المبلغ بالحروف', P.esc(P.words(v.amount))) + '</div>' +
       '<div class="box"><h4>الفاتورة بعد المرتجعات</h4>' + P.kv('قيمة الفاتورة', P.money(inv.total)) + P.kv('إجمالي المرتجع عليها', P.money(inv.returns)) +
@@ -262,5 +263,5 @@
     return prior.act(action, id, data, h);
   }
   w.SSMPDFinanceControls = Object.assign({}, prior, { panel: panel, act: act, __supplierInvoices: true });
-  w.SSMPDSupplierInvoices = { open: open, close: close, _css: css, _html: { pr: prHtml, grn: grnHtml, voucher: voucherHtml, dn: dnHtml } };
+  w.SSMPDSupplierInvoices = { open: open, close: close, _css: css, _print: printDoc, _html: { pr: prHtml, grn: grnHtml, voucher: voucherHtml, dn: dnHtml } };
 })(window, document);
