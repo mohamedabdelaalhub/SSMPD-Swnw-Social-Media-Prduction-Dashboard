@@ -7,7 +7,7 @@
 (function (w, d) {
   'use strict';
   var KEY = 'ssmpd.practice', ws = null, banner = null, observer = null, resetArmed = false;
-  if (w.SSMPD_PRACTICE_MODE === undefined) w.SSMPD_PRACTICE_MODE = true;   // ON — owner 2026-12-15 «افتح وضع التجربة» (via main chat 9)
+  if (w.SSMPD_PRACTICE_MODE === undefined) w.SSMPD_PRACTICE_MODE = false;  // OFF again 2026-12-15 — the training snapshot timed out on live; back ON with the fix
   function enabled() { return w.SSMPD_PRACTICE_MODE === true; }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
   function isManager() { var a = admin(), R = w.SSMPDRoles; if (!a) return false;
