@@ -10,7 +10,7 @@
   'use strict';
   var prior = w.SSMPDFinanceControls;
   if (!prior || prior.__supplierInvoices) return;
-  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي' };
+  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك' };
   var ST = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض', completed: 'مكتمل', partial: 'استلام جزئي', cancelled: 'ملغي' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -215,16 +215,26 @@
       note(P, 'يُسجَّل المبلغ على حساب المورد تلقائيًا عند الاستلام، والأصناف في عهدة أمين المخزن من تاريخ هذا الإذن.')));
   }
   function voucherHtml(P, v) {
-    return P.documentHtml('إذن صرف ' + v.no, P.page(P.title('إذن صرف لمورد', 'رقم الإذن', v.no) +
-      P.meta([['المورد', v.supplier], ['تاريخ الصرف', P.day(v.at), 1], ['طريقة الدفع', METHOD[v.method] || v.method || '—'], ['رقم العملية / المرجع', v.reference, 1],
-        ['مقدّم الطلب', v.created_by || '—'], ['المعتمِد', v.reviewed_by || '—']]) +
-      '<div class="box"><h4>الفواتير المسدَّدة</h4><p>هذه الدفعة سُجّلت قبل ربط السداد بأرقام الفواتير، فهي غير مربوطة بفاتورة محددة.</p></div>' +
+    var inv = v.invoices || [], ch = v.cheque || null;
+    var invBlock = inv.length ? P.table(['م', 'رقم فاتورة المورد', 'تاريخ الفاتورة', 'قيمة الفاتورة', 'المسدَّد سابقًا', 'هذه الدفعة', 'المتبقي'], inv.map(function (i, k) {
+        var rest = Number(i.remaining);
+        return '<tr><td>' + (k + 1) + '</td><td><span class="ltr">' + P.esc(i.reference) + '</span></td><td><span class="ltr">' + P.day(i.invoice_date) + '</span></td><td>' + P.money(Number(i.total) - Number(i.returns || 0)) +
+          '</td><td>' + P.money(i.before) + '</td><td>' + P.money(i.this) + '</td><td>' + P.money(rest) + (rest <= 0 ? ' <span class="tag">مسدّدة بالكامل</span>' : '') + '</td></tr>'; }),
+        '<tr><td colspan="5" style="text-align:left"><b>إجمالي هذه الدفعة</b></td><td><b>' + P.money(v.amount) + '</b></td><td></td></tr>')
+      : '<div class="box"><h4>الفواتير المسدَّدة</h4><p>هذه الدفعة سُجّلت قبل ربط السداد بأرقام الفواتير، فهي غير مربوطة بفاتورة محددة.</p></div>';
+    var meta = [['المورد', v.supplier], ['تاريخ الصرف', P.day(v.at), 1], ['طريقة الدفع', METHOD[v.method] || v.method || '—']];
+    if (ch) meta = meta.concat([['رقم الشيك', ch.no, 1], ['مسحوب على', ch.bank], ['تاريخ الاستحقاق', P.day(ch.due_date), 1], ['اسم المستفيد', ch.payee]]);
+    else meta.push(['رقم العملية / المرجع', v.reference, 1]);
+    meta = meta.concat([['مقدّم الطلب', v.created_by || '—'], ['المعتمِد', v.reviewed_by || '—']]);
+    return P.documentHtml('إذن صرف ' + v.no, P.page(P.title('إذن صرف لمورد', 'رقم الإذن', v.no) + P.meta(meta) + invBlock +
       '<div class="sum" style="margin-top:12px"><div class="box"><h4>بيانات الدفعة</h4>' + P.kv('المبلغ المصروف', P.money(v.amount) + ' ج.م', 'big') + P.kv('المبلغ بالحروف', P.esc(P.words(v.amount))) +
+      (ch ? P.kv('الشيك', '<span class="ltr">' + P.esc(ch.no) + '</span> — يستحق <span class="ltr">' + P.day(ch.due_date) + '</span>') +
+        P.kv('حالة الشيك', { open: 'تحت الصرف', cleared: 'صُرف من البنك', bounced: 'ارتد ولم يُصرف' }[ch.status] || P.esc(ch.status)) : '') +
       (v.note ? P.kv('البيان', P.esc(v.note)) : '') + '</div><div class="box"><h4>حساب المورد بعد الدفعة</h4>' +
       P.kv('المستحق قبل الدفعة', P.money(Number(v.balance_after) + Number(v.amount))) + P.kv('هذه الدفعة', P.money(v.amount)) +
       '<div class="kv due' + (Number(v.balance_after) <= 0 ? ' ok' : '') + '"><span>المتبقي للمورد</span><span>' + P.money(v.balance_after) + '</span></div></div></div>' +
-      P.sig([['المحاسب', v.created_by || 'الاسم والتوقيع'], ['المستلم من المورد', 'الاسم والتوقيع'], ['ختم المركز', '']]) +
-      note(P, 'إذن صرف معتمد من شخص غير مقدّم الطلب.')));
+      P.sig([['المحاسب', v.created_by || 'الاسم والتوقيع'], [ch ? 'المستلم من المورد (استلمت الشيك)' : 'المستلم من المورد', 'الاسم والتوقيع'], ['ختم المركز', '']]) +
+      note(P, 'إذن صرف معتمد من شخص غير مقدّم الطلب.' + (ch ? ' يُخصم الشيك من الحساب البنكي في تاريخ صرفه الفعلي.' : ''))));
   }
   function dnHtml(P, v) {
     var inv = v.invoice || {};
@@ -252,5 +262,5 @@
     return prior.act(action, id, data, h);
   }
   w.SSMPDFinanceControls = Object.assign({}, prior, { panel: panel, act: act, __supplierInvoices: true });
-  w.SSMPDSupplierInvoices = { open: open, close: close, _html: { pr: prHtml, grn: grnHtml, voucher: voucherHtml, dn: dnHtml } };
+  w.SSMPDSupplierInvoices = { open: open, close: close, _css: css, _html: { pr: prHtml, grn: grnHtml, voucher: voucherHtml, dn: dnHtml } };
 })(window, document);
