@@ -1,5 +1,5 @@
 // تقرير ماسا: التحصيل والمصروفات والصافي — واجهة (RPC مموّه)
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const src=fs.readFileSync(__dirname+'/../assets/js/finance/finance-masa-net.js','utf8');
 const tick=()=>new Promise(r=>setTimeout(r,15));
 const report={from:'2026-01-01',to:'2026-11-20',group_by:'month',source:null,totals:{income:4862300,operating:1432830,advance:591822,partner_draw:529525,transfer:280336,ignored:155742,unclassified:124594,net_cash:1584129,net_operating:3304876},

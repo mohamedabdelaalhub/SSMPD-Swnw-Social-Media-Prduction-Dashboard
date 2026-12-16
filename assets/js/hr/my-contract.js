@@ -22,7 +22,7 @@
   }
   function toast(msg, kind) { if (window.SSMPDToast && window.SSMPDToast.show) window.SSMPDToast.show(msg, kind); }
 
-  function fee(r) { return r.fee_kind === 'fixed' ? 'مبلغ ثابت ' + Number(r.fixed_amount).toLocaleString('en-US') + ' ج' : 'نسبة ' + Number(r.rate).toLocaleString('en-US') + '%'; }
+  function fee(r) { return r.fee_kind === 'fixed' ? 'مبلغ ثابت ' + Number(r.fixed_amount).toLocaleString('en-US') + ' ج.م' : 'نسبة ' + Number(r.rate).toLocaleString('en-US') + '%'; }
   function scheduleTable(rows) {
     return '<div class="fc-table"><table class="simple"><thead><tr><th>الخدمة / القسم</th><th>الأتعاب</th><th>الفترة</th><th>الاستحقاق</th><th>الوعاء</th><th>خصم المستلزمات</th></tr></thead><tbody>' +
       (rows || []).map(function (r) { return '<tr><td>' + esc(r.service) + '</td><td>' + esc(fee(r)) + '</td><td>' + esc(r.valid_from + ' → ' + r.valid_to) + '</td><td>' + esc(BASIS[r.basis] || r.basis) + '</td><td>' + esc(SCOPE[r.base_scope] || r.base_scope) + '</td><td>' + esc(DEDUCT[r.deduction] || r.deduction) + '</td></tr>'; }).join('') + '</tbody></table></div>';

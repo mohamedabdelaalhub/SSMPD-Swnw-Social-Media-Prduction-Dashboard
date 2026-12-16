@@ -1,7 +1,7 @@
 // «مصروفات ومطالبات» screen (20261201150000, help 424) — every button pressed by its real role (rule 9) with a fake server per role,
 // fake names only. FM asks (pay Mohamed, posting batch, claim payment), the super admin (owner) approves — never his own; reception
 // and accountant never see the section. Every window has ✕ (rule 10); the long lists have typing search (rule 12); digits Latin (rule 8).
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 (async () => {
   const dom = new JSDOM('<!doctype html><body><main id="fin"></main></body>', { runScripts: 'outside-only', url: 'https://x.test/' });
   const w = dom.window, d = w.document, calls = [], tick = () => new Promise(r => setTimeout(r, 5));
@@ -172,7 +172,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = re
   m.querySelector('[data-ec-no="l3"]').click(); await tick(); await tick(); m = modal(); assert.deepEqual(calls.filter(c => c[1] === 'claim_confirm').pop()[2], { line_id: 'l3', appointment_id: null });
   m.querySelector('[data-ec-undo="l3"]').click(); await tick(); await tick(); m = modal();
   m.querySelector('[data-ec-yes="l3"]').click(); await tick(); await tick(); m = modal();
-  assert.match(m.querySelector('[data-ec-pay-claim]').textContent, /500\.00/, 'pays the green only');
+  assert.match(m.querySelector('[data-ec-pay-claim]').textContent, /500/, 'pays the green only');
   m.querySelector('[data-ec-pay-claim]').click(); await tick(); await x();
   box = d.querySelector('[data-expenses-claims]'); box.querySelector('[data-ec-audit="c1"]').click(); await tick(); await tick(); modal().querySelector('[data-ec-pay-claim]').click(); await tick();
   await submit({ method: 'bank', reference: 'TRX-C1' });

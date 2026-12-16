@@ -4,7 +4,7 @@
 //     shows «زمزم», «ssmpd:branch-change» fires, the finance view re-renders; back to «كل الفروع» → set_active_branch(null);
 //   - general_manager / accountant / reception (one branch): a locked badge «🔒 <their branch>», no menu, no set_active_branch call;
 //   - no sideways scroll, English digits only; a second shell draw (re-login) re-reads the context.
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
+const { chromium } = require('./helpers/page-playwright.cjs'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..'), src = f => fs.readFileSync(path.join(root, f), 'utf8');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002', GR = 'b0000000-0000-4000-8000-000000000003';
 const B = [{ id: SONO, name_ar: 'الفرع الرئيسي - حدائق الأهرام', kind: 'branch', is_default: true }, { id: ZM, name_ar: 'زمزم', kind: 'branch', is_default: false }, { id: GR, name_ar: 'إدارة المجموعة', kind: 'group_office', is_default: false }];

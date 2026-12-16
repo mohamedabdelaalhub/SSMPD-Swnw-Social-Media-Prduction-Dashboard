@@ -47,6 +47,6 @@ const deps = (delay, fail = () => false, track = {}) => ({ pageToken: (b) => (b 
   // 5) a single manual send ignores the budget
   db = fakeDb(3); rep = { errors: [], sent: 0 }; await cs.sendApprovedComments(db, rep, deps(1), { onlyId: "facebook:1", budgetMs: -1 });
   const idx = fs.readFileSync("supabase/functions/meta-comments/index.ts", "utf8");
-  assert(idx.includes("sendApprovedComments(db, report, { pageToken, gpost, withContact }, { onlyId })") && idx.includes("releaseStuckSending(db)"), "index.ts wiring");
+  assert(idx.includes("sendApprovedComments(db, report, { pageToken, gpost, withContact }, { onlyId, pausedBrands })") && idx.includes("releaseStuckSending(db)"), "index.ts wiring");
   console.log("PASS meta-comments send: approved replies in parallel (<=4), time budget leaves the rest approved, failures recorded, no token -> failed, manual send unbudgeted.");
 })().catch((e) => { console.error(e); process.exit(1); });

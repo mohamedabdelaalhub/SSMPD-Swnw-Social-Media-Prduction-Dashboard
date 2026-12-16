@@ -9,7 +9,7 @@
 //                each amount opens its case, RX-189 «إلغاء بعد الصرف»).
 //   accountant — «تسويات الاسترداد والعهد» on «بلاغات الغلطات» → «عهد للموظفين» → «رجّعها» (bank needs a reference) → «اطبع الإيصال»; no approve.
 //   financial manager — «التسويات» → «اعتمد» needs a note → clinic_reception_command 'request_review' (approve / reject).
-const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('jsdom'), { install } = require('./helpers/refund-settlement-mock.cjs');
+const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { install } = require('./helpers/refund-settlement-mock.cjs');
 const SRC = ['assets/js/select-search.js', 'assets/js/reception/reception-doctor-payout.js', 'assets/js/reception/reception-refund-settlement.js'].map(f => fs.readFileSync(f, 'utf8'));
 const tick = (ms) => new Promise(r => setTimeout(r, ms || 0));
 async function until(fn, msg) { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await tick(10); } throw new Error('timeout: ' + msg); }
@@ -48,7 +48,7 @@ const change = (w, el, v) => { if (v !== undefined) el.value = v; el.dispatchEve
   ch('instapay').checked = true; change(w, ch('instapay')); await tick(300);
   assert.equal($('[data-rs-ref-wrap]').hidden, false, 'InstaPay asks for the reference');
   ch('pocket').checked = true; change(w, ch('pocket')); await tick(300);
-  assert.equal($('[data-rs-custody]').hidden, false); assert.match($('[data-rs-custody]').textContent, /هيتسجل لـشروق \(تجريبي\): 600 ج عهدة/);
+  assert.equal($('[data-rs-custody]').hidden, false); assert.match($('[data-rs-custody]').textContent, /هيتسجل لـشروق \(تجريبي\): 600 ج.م عهدة/);
   // the timings come from the server
   await until(() => $('[data-rs-timing="other_day"].on') || $('[data-rs-timing].on'), 'timing');
   change(w, $('[data-rs-date]'), '2026-12-05'); change(w, $('[data-rs-time]'), '21:00'); await until(() => $('[data-rs-timing="other_shift"].on'), 'other shift the same day');
@@ -64,14 +64,14 @@ const change = (w, el, v) => { if (v !== undefined) el.value = v; el.dispatchEve
   pol('center').checked = true; change(w, pol('center')); await until(() => /بتفضل زي ما هي/.test($('[data-rs-sum]').textContent), 'center summary');
   pol('doctor').checked = true; change(w, pol('doctor')); await until(() => /مديونية/.test($('[data-rs-sum]').textContent) && pol('doctor').checked, 'doctor summary');
   assert.match($('[data-rs-who]').textContent, /مديونية على الطبيب200 ج/); assert.match($('[data-rs-who]').textContent, /خسارة المركز375 ج/);
-  assert.match($('[data-rs-sum]').textContent, /200 ج اتصرفت بتبقى مديونية/);
+  assert.match($('[data-rs-sum]').textContent, /200 ج.م اتصرفت بتبقى مديونية/);
   // every number opens its case
   const n0 = S.opened.length; click(w, $('[data-rs-who] [data-case-open]')); assert.equal(S.opened.length, n0 + 1); assert.equal(S.opened.pop().invoice, 'i303');
   await until(() => !send.disabled, 'send enabled');
   click(w, send); await until(() => $('[data-rs-done]'), 'filed');
   const filed = S.calls.find(c => c[1] === 'file')[2];
   assert.deepEqual([filed.invoice_id, filed.amount, filed.paid_by, filed.channel, filed.reason_kind, filed.fee_policy, filed.paid_at], ['i303', 600, 'a-sho', 'pocket', 'service', 'doctor', '2026-12-07T18:15:00.000Z']);
-  assert.match($('[data-rs-done]').textContent, /رجعتله 600 ج يوم 7 ديسمبر/);
+  assert.match($('[data-rs-done]').textContent, /رجعتله 600 ج.م يوم 7 ديسمبر/);
   click(w, $('[data-rs-to-list]')); await until(() => $('[data-rs-row]'), 'list');
   assert.equal($$('[data-rs-approve]').length, 0, 'reception never sees «اعتمد»'); assert.match($('[data-rs-row]').textContent, /إنت اللي سجّلتها فمينفعش تعتمدها/);
   click(w, $('[data-rs-tab="new"]')); await until(() => $('[data-rs-q]'), 'back to the form');
@@ -81,10 +81,10 @@ const change = (w, el, v) => { if (v !== undefined) el.value = v; el.dispatchEve
   w.SSMPDDoctorPayout.open('ws1', 'd1', '2026-12-07');
   const card = await until(() => $('[data-dp-modal] [data-rs-debts]'), 'debts card');
   assert.deepEqual(S.calls.filter(c => c[0] === 'clinic_reception_doctor_debts').length, 1);
-  assert.match(card.textContent, /مديونية: استرداد RX-303 — شكوى من الخدمة: المريض اشتكى/); assert.match(card.textContent, /اتخصم 140 ج من RX-350 \(كشف الاستشاري\) · فاضل 60 ج/);
+  assert.match(card.textContent, /مديونية: استرداد RX-303 — شكوى من الخدمة: المريض اشتكى/); assert.match(card.textContent, /اتخصم 140 ج.م من RX-350 \(كشف الاستشاري\) · فاضل 60 ج.م/);
   assert.match(card.textContent, /إلغاء بعد الصرف — RX-189 — السبب: الخدمة اتسجلت بالغلط/); assert.match(card.textContent, /الخدمة اتلغت بعد ما الطبيب أخد أتعابها/);
   assert.equal($$('[data-rs-debt]').length, 2, 'one line per debt, no second line');
-  const tot = $('[data-rs-debt-total]'); assert.equal(tot.textContent, '60 ج'); click(w, tot); assert.equal($('[data-rs-debt-list]').hidden, true); click(w, tot); assert.equal($('[data-rs-debt-list]').hidden, false);
+  const tot = $('[data-rs-debt-total]'); assert.equal(tot.textContent, '60 ج.م'); click(w, tot); assert.equal($('[data-rs-debt-list]').hidden, true); click(w, tot); assert.equal($('[data-rs-debt-list]').hidden, false);
   const links = $$('[data-rs-debts] [data-case-open]').map(b => b.getAttribute('data-case-invoice')); assert.ok(['i303', 'i350', 'i189', 'i240'].every(x => links.includes(x)), 'every number opens its case');
   click(w, $('[data-rs-debts] [data-case-invoice="i350"]')); assert.equal(S.opened.pop().invoice, 'i350');
   assert.ok(!/[٠-٩]/.test(card.textContent), 'latin digits');
@@ -102,7 +102,7 @@ const change = (w, el, v) => { if (v !== undefined) el.value = v; el.dispatchEve
   const crBtn = await until(() => $('[data-rs-open-list]'), 'corrections button'); click(w, crBtn); await until(() => $('[data-rs-row]'), 'list');
   assert.equal($$('[data-rs-approve]').length, 0, 'the accountant does not approve');
   click(w, $('[data-rs-tab="custody"]')); const cu = await until(() => $('[data-rs-cu]'), 'custody');
-  assert.match(cu.textContent, /شروق \(تجريبي\) دفع 300 ج من جيبه/);
+  assert.match(cu.textContent, /شروق \(تجريبي\) دفع 300 ج.م من جيبه/);
   change(w, cu.querySelector('[data-rs-m]'), 'bank'); assert.equal(cu.querySelector('[data-rs-r]').hidden, false);
   click(w, cu.querySelector('[data-rs-repay]')); await until(() => S.calls.some(c => c[0] === 'toast' && /رقم العملية/.test(c[2])), 'bank needs a reference');
   change(w, cu.querySelector('[data-rs-m]'), 'cash'); click(w, cu.querySelector('[data-rs-repay]'));

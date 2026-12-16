@@ -3,7 +3,7 @@
 // after a handover the old shift keeps status 'open' with ended_at set until the main treasury confirms the receipt. The collect window's
 // «وردية الكاش أو الفيزا» must list and auto-pick only the shift still running (status open AND no ended_at). Real paintShifts() + real
 // shiftLabel() from reception-services.js in jsdom; finance-treasury.js's shift picker follows the same rule.
-const { JSDOM } = require('jsdom'); const fs = require('fs'); const path = require('path'); const assert = require('assert');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'); const fs = require('fs'); const path = require('path'); const assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'assets/js/reception/reception-services.js'), 'utf8');
 const grab = name => { const i = src.indexOf('function ' + name + '('); assert.ok(i >= 0, name); let depth = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') depth++; else if (src[k] === '}' && --depth === 0) return src.slice(i, k + 1); } };
 const dom = new JSDOM('<form><label>وردية الكاش أو الفيزا<select name="shift_id"></select></label></form>', { runScripts: 'outside-only' });

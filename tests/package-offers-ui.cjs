@@ -2,7 +2,7 @@
 //   «تعاقد على باكج» lists only templates inside their sell window («عرض لحد …»), the expired offer is not offered; sale works.
 //   «تحصيل» on the package shows «أقل دفعة مسموح بيها دلوقتي» (25 % first), prefilled; a smaller amount is refused by the server
 //   with its message in the modal; the minimum is accepted.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception-bridge.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception-bridge.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const b=await boot(),{db,as,call,key,id}=b;await as(1);const workspace=await call('clinic_reception_bootstrap'),date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const cmd=(a,p)=>call('clinic_reception_command',[workspace,a,p,key()]),snap=()=>call('clinic_reception_snapshot',[workspace,date,date]);let data=await snap();

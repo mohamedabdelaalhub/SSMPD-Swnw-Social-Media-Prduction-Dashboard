@@ -2,7 +2,7 @@
 // provider_restricted map — a restricted doctor shows only for her scoped services of that department (+ basic services), an
 // unrestricted doctor is unchanged, her other department follows its own list; the booking is sent for her laser service; the
 // «تسجيل حضور» picker of a «الخدمة تتحدد عند الحضور» booking lists only her services; readiness shows «خدمات محددة بس في».
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const services=[{id:'lz',code:'LZ1',name:'ليزر دايود 1000 نبضة',department:'الجلدية والتجميل',price:900,minutes:20},
  {id:'peel',code:'PEEL',name:'تقشير بارد',department:'الجلدية والتجميل',price:500,minutes:20},

@@ -5,7 +5,7 @@
 //   panel → «غلط في الفلوس؟» with 3 choices → 1) receipt_amount_fix request · 1b) «لأ، السعر الصح» jumps to 2 · 2) credit_note + refund_now
 //   · 2b) another service → service_void · 3) refund (credit) · 3b) no credit → explanation + jump · old panel buttons still there (rule 11)
 //   · the section is hidden when the server refuses the context (no collect right) or the visit has no receipt.
-const { JSDOM } = require('jsdom'), fs = require('node:fs'), assert = require('node:assert/strict'), { webcrypto } = require('node:crypto');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('node:fs'), assert = require('node:assert/strict'), { webcrypto } = require('node:crypto');
 const tick = (n = 20) => new Promise(r => setTimeout(r, n));
 async function until(fn, msg) { for (let i = 0; i < 300; i++) { if (fn()) return; await tick(10); } throw new Error('timeout: ' + msg); }
 const WS = 'ws-live-1', RSH = 'shift-rx-1';

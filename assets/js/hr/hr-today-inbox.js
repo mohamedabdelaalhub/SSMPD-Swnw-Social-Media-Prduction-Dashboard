@@ -26,7 +26,8 @@ function asyncRows(me,month){
     call('hr_overtime',{p_action:'workspace',p_payload:{month:month+'-01'}}),
     call('hr_shift_swaps_list',{}),
     call('hr_offboarding_workspace',{}),
-    call('hr_insurance_workspace',{})
+    call('hr_insurance_workspace',{}),
+    call('hr_licences',{p_action:'board',p_payload:{}})
   ]).then(function(r){var rows=[],ot=r[0]&&(r[0].is_hr||r[0].to_review)&&r[0].to_review||[],sw=(r[1]&&r[1].can_manage&&r[1].swaps||[]).filter(function(s){return s.status==='pending_manager'&&s.created_by!==me&&s.partner_by!==me;}),
     off=r[2]&&r[2].can_review?(r[2].cases||[]).filter(function(c){return c.status==='sheet_ready';}):[],
     ins=r[3]&&r[3].can_manage?r[3]:{},t=ins.today||today(),lim=new Date(Date.parse(t+'T12:00:00Z')+14*864e5).toISOString().slice(0,10),
@@ -35,8 +36,11 @@ function asyncRows(me,month){
     if(off.length)rows.push({id:'offboarding',sec:'offboarding',t:'مخالصة إنهاء خدمة مستنية اعتماد',s:names(off,'full_name'),n:off.length});
     if(sw.length)rows.push({id:'swaps',sec:'presence',attTab:'shifts',t:'طلبات تبديل ورديات مستنية اعتمادك',s:names(sw.map(function(x){return{n:(x.requester_name||'')+' ↔ '+(x.partner_name||'')};}),'n'),n:sw.length});
     if(due.length)rows.push({id:'insurance',sec:'insurance',t:'إخطارات تأمين قرب ميعادها',s:names(due.map(function(i){return{n:(i.full_name||'')+' · قبل '+words(i.notification_deadline)};}),'n'),n:due.length});
+    // «تراخيص الأطباء» (owner 2026-12-10): expired = red until renewed, + the ones ending within a month — alert only, nothing blocked
+    var lic=r[4]&&r[4].doctors?r[4].doctors.filter(function(x){return x.state==='expired'||x.state==='soon';}):[];
+    if(lic.length)rows.push({id:'licences',sec:'licences',t:'تراخيص أطباء منتهية أو قربت تنتهي',s:names(lic.map(function(x){return{n:x.full_name+' · '+(x.state==='expired'?'منتهي':'باقي '+x.licence.days_left+' يوم')};}),'n'),n:lic.length,red:lic.some(function(x){return x.state==='expired';})});
     cache={at:Date.now(),month:month,rows:rows};return rows;});}
-function rowHtml(q){return '<li class="hrn-row'+(q.calm?' is-calm':'')+'" data-hrn-row="'+esc(q.id)+'"><div><b>'+esc(q.t)+'</b>'+(q.s?'<small>'+esc(q.s)+'</small>':'')+'</div><span class="hrn-n">'+q.n+'</span><button type="button" class="btn ghost" data-hrn-go="'+esc(q.id)+'">افتح</button></li>';}
+function rowHtml(q){return '<li class="hrn-row'+(q.calm?' is-calm':'')+(q.red?' is-red':'')+'" data-hrn-row="'+esc(q.id)+'"><div><b>'+esc(q.t)+'</b>'+(q.s?'<small>'+esc(q.s)+'</small>':'')+'</div><span class="hrn-n">'+q.n+'</span><button type="button" class="btn ghost" data-hrn-go="'+esc(q.id)+'">افتح</button></li>';}
 function mount(host,data,opts){
   opts=opts||{};var me=opts.me,month=opts.month||today().slice(0,7),rows=syncRows(data,me),serial=(host.__hrn=(host.__hrn||0)+1);
   host.insertAdjacentHTML('beforeend','<div class="hrn-inbox"><p class="hrn-date">'+esc(new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date()))+'</p><p class="hrn-left" data-hrn-left role="status"></p><ul class="hrn-rows" data-hrn-rows></ul><p class="hrn-done" data-hrn-done hidden>خلصت كل اللي مستنيك النهارده.</p><p class="hrn-loading" data-hrn-loading>بنشوف الساعات الإضافية والمخالصات والتبديلات والتأمينات…</p></div>');

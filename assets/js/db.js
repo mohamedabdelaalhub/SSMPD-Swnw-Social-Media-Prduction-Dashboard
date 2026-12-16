@@ -713,6 +713,10 @@
     adsRoiByCampaign: function (from, to) {
       return handle(client.rpc("ads_roi_by_campaign", { p_from: from || null, p_to: to || null }));
     },
+    // حجوزات الاستقبال اللي اتكتب لها كود إعلان (قراءة فقط، 20261213930000) — جنب عدّ الليدز، مش بدالته
+    adsCodeBookings: function (from, to) {
+      return handle(client.rpc("ads_code_bookings", { p_from: from || null, p_to: to || null }));
+    },
     // أهداف تكلفة الحجز لكل كود حملة: دالة شات التقارير report_campaign_targets() (معتمدة بس). لسه مش موجودة ← الشاشة بتستخدم قيمها المدمجة.
     adsRoiTargets: function () {
       return handle(client.rpc("report_campaign_targets"));
@@ -1351,6 +1355,23 @@
       return handle(client.from("patient_doctor_assignments")
         .select("id, patient_id, doctor_id, assigned_at")
         .eq("status", "pending"));
+    },
+
+    // «توضيح تابي الإعلانات» (20261214300000): «شغّال فعلاً» + آخر تحديث، «تحديث الآن»، «قفل الحالات القديمة»
+    adsLiveState: function (days) {
+      return handle(client.rpc("ads_live_state", { p_days: days || 3 }));
+    },
+    metaAdsSyncNow: function () {
+      return edgeFetch("meta-ads-sync", { method: "POST", json: { op: "sync_now" } });
+    },
+    closeMediaBuyerEscalations: function (ids, note) {
+      return handle(client.rpc("mediabuyer_close_escalations", { p_ids: ids || [], p_note: note || "" }));
+    },
+    closeOldMediaBuyerActions: function (days, note) {
+      return handle(client.rpc("mediabuyer_close_old_actions", { p_days: days || 30, p_note: note || "" }));
+    },
+    closeOldMediaBuyerEscalations: function (days, note) {
+      return handle(client.rpc("mediabuyer_close_old_escalations", { p_days: days || 14, p_note: note || "" }));
     },
 
     // ---------- إدارة الليدز (Edge Functions) ----------

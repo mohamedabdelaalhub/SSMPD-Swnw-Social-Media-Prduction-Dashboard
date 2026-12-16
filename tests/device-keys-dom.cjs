@@ -6,7 +6,7 @@
 //  - «اعرض» → vezeeta-sms-key → the Headers line + Webhook URL with «انسخ» (clipboard), a QR of the Headers line drawn in the page,
 //    a 60-second countdown, then it hides by itself and the key is gone from the page; ✕ hides it at once;
 //  - the 4th time («اتعرض 3 مرات النهارده») shows the reason and no key.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<main id="c"></main>', { url: 'https://t.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document, errors = [];

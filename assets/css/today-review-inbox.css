@@ -8,7 +8,9 @@
 .tri-tre{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
 .tri-big{font-size:26px;font-weight:700;color:#0F369D;direction:ltr;text-align:right}
 .tri-item{border:1px solid #E3E8F2;border-radius:14px;padding:10px;display:grid;gap:6px}
-.tri-it{display:flex;align-items:center;gap:8px;min-width:0}.tri-it b{flex:1;min-width:0;overflow-wrap:anywhere}
+/* Owner 2026-12-11 («اظبط الشكل»): on a phone a long label squeezed the title into a one-word-per-line strip — the row now wraps:
+   the label sits on its own line (and wraps itself if still too long) and the title takes the width (~11em before it wraps). */
+.tri-it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}.tri-it b{flex:1 1 11em;min-width:0;overflow-wrap:break-word}.tri-it .tri-kind{white-space:normal}
 .tri-amt{font-weight:700;direction:ltr;white-space:nowrap}
 .tri-kind{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#E8EEFB;color:#0F369D;white-space:nowrap}
 .tri-kind.v{background:#FDE7E3;color:#D0402A}.tri-kind.p{background:var(--c-positive-tint);color:var(--c-positive)}.tri-kind.d{background:#F1ECFA;color:#5B3FA0}.tri-kind.s{background:#FFF3E9;color:#8A3A12}

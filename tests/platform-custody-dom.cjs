@@ -5,7 +5,7 @@
 //  Shorouk (holder, open custody shift): held per platform, «استلمت» → 'receive'; «ادفع للمنصة» → the existing month-end «طلب سداد» from her
 //    custody shift (method cash, «كاش لمندوب — …» / «تحويل بنكي من العهدة — …»); «رجّع الزيادة للرئيسية» → 'return'.
 //  FM: «الإعداد» → 'settings'. Accountant: read-only (no buttons). Every window has ✕ and «رجوع»; the page has «← رجوع».
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 const R=f=>fs.readFileSync(f,'utf8'),J=x=>JSON.parse(JSON.stringify(x)),tick=(ms=15)=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn){for(let n=0;n<200;n++){if(fn())return;await tick(10);}throw Error('wait failed');}
 (async()=>{

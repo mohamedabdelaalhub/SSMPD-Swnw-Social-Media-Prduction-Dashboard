@@ -7,7 +7,7 @@
 //   - back to «كل الفروع» → Sono rows and badges again;
 //   - a Sono accountant: locked badge «🔒 سونو», Sono rows, no set_active_branch call;
 //   - no sideways scroll, no page errors.
-const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict'); const { chromium } = require('playwright');
+const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict'); const { chromium } = require('./helpers/page-playwright.cjs');
 const root = path.resolve(__dirname, '..');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002';
 const B = [{ id: SONO, name_ar: 'الفرع الرئيسي - حدائق الأهرام', kind: 'branch', is_default: true }, { id: ZM, name_ar: 'زمزم', kind: 'branch', is_default: false }];

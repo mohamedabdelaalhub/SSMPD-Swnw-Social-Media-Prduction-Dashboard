@@ -1,6 +1,6 @@
 // «تحصيلاتي بالتفصيل» (owner 2026-11-27): the already-approved «حركات اليوم» mounted inside «خزينة الاستقبال والحجوزات» for the
 // reception cashier's OWN shift (no accounting access). Real Chromium, the real finance-controls chain + booking-cash-view + movements files.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),ME=U(3),SH=U(11),REQ='9f2c7a1e-44b0-4c1d-9e3a-6b8d2f0c5a71';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const snap={me:ME,can_create:true,can_review:false,can_allocate:true,treasury_main:{id:U(90),name:'الخزينة الرئيسية'},registers:[{id:U(20),name:'خزينة الاستقبال 1'}],

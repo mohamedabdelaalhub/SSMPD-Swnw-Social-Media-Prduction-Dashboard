@@ -22,7 +22,7 @@ var CSS='.ow-card{display:grid;gap:10px}.ow-head{display:flex;flex-wrap:wrap;gap
  '.ow-pre{background:#FFF6E5;color:#8A5A00;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.7;margin:0 0 8px}';
 function css(){if(d.getElementById('ow-css'))return;var s=d.createElement('style');s.id='ow-css';s.textContent=CSS;(d.head||d.documentElement).appendChild(s);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function r2(n){return Math.round((Number(n)||0)*100)/100;}
 function dayText(iso){if(!iso)return '';try{return new Date(String(iso).slice(0,10)+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});}catch(_){return iso;}}
 function cairoToday(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());}catch(_){return new Date().toISOString().slice(0,10);}}

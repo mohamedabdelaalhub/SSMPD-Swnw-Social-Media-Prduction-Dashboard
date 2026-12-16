@@ -1,7 +1,7 @@
 // «مين نفّذ الخدمة؟» in real Chromium (390 / 1280): the real nurse-performer.js + the real reception CSS inside the reception
 // execute window shape; no sideways scroll, the required field and ✕ visible, the change window fits. Shots → docs/ui-references/shots/.
 // Skips without Chromium (PW_CHROMIUM).
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');let pw;try{pw=require('playwright');}catch(e){console.log('SKIP nurse-performer-browser: no playwright');process.exit(0);}
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');let pw;try{pw=require('./helpers/page-playwright.cjs');}catch(e){console.log('SKIP nurse-performer-browser: no playwright');process.exit(0);}
 const exe=process.env.PW_CHROMIUM||'';if(exe&&!fs.existsSync(exe)){console.log('SKIP nurse-performer-browser: no chromium');process.exit(0);}
 (async()=>{const b=await pw.chromium.launch(exe?{executablePath:exe}:{});const root=path.resolve('.');
  const css=['styles.css','reception-workspace.css','nurse-performer.css'].map(f=>'<link rel="stylesheet" href="file://'+root+'/assets/css/'+f+'">').join('');

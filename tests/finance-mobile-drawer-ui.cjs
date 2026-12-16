@@ -9,7 +9,7 @@
 //  - the buttons inside the cards still work (the «تأجيل / تغيير الأقساط» window opens and its ✕ closes it).
 // Covers assets/js/finance/accounting-shell.js (data-th on every «الصرف والمستحقات» table) + assets/css/accounting-shell.css.
 // SHOTS=<dir> writes the owner screenshots (390, scale 2).
-const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs');
 const H = require('./helpers/finance-mobile-harness.cjs');
 const SECTIONS = ['requests', 'drawer-requests', 'month-end', 'expenses-claims', 'doctor-accounts', 'doctors', 'suppliers', 'payroll', 'staff-insurance', 'staff-tax', 'staff-settlement'];
 const SHOTS = process.env.SHOTS || '';

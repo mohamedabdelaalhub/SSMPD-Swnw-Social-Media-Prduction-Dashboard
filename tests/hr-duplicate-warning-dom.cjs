@@ -1,6 +1,6 @@
 // HR: warn before creating a person who may already exist (same name ignoring hamza / «د.» prefix, or same mobile
 // ignoring the country code). Saving needs an explicit «متأكد إنه شخص جديد». Editing an existing file never warns.
-const fs=require('fs'),{JSDOM}=require('jsdom'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,15));
+const fs=require('fs'),{JSDOM}=require('./helpers/page-jsdom.cjs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,15));
 (async()=>{const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window,d=w.document;let saved=[];
 w.SSMPDAuth={currentAdmin:{id:'mgr',role:'super_admin'}};w.SSMPDToast={show:()=>{}};w.eval(fs.readFileSync('assets/js/roles.js','utf8'));
 const people=[{id:'p52',full_name:'د.شريف إبراهيم',code:'EMP-000052',kind:'doctor',department:'جراحة',status:'needs_setup',phone:'01001234567'},{id:'p9',full_name:'منى علي',code:'EMP-000009',kind:'employee',department:'استقبال',status:'active',phone:'01110000000'}];

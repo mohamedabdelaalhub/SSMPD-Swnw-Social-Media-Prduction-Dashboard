@@ -1,7 +1,7 @@
 // «مريض الدكتور نفسه» (20261202230000): real reception screen + real server functions (PGlite), RECEPTION user, LIVE workspace.
 // «تعديل الحجز» → «مريض الدكتور نفسه» → «الدكتور صاحب المريض» appears (required, defaults to the booking doctor) → saved with the
 // owner; another source hides / disables it; with no owner the save is refused; ✕ closes.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in']);

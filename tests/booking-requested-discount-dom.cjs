@@ -4,7 +4,7 @@
 // is refused on screen, with the SMS the existing 'booking_discount' command (vezeeta, 40, the SMS) runs BEFORE 'confirm', unticked = confirm
 // only, no appointment yet = box off + confirm only. A booking without the request keeps the one-click confirm. If the database does not
 // have the column yet, the list still loads (select without it). Sample data only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
 (async () => {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());

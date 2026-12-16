@@ -1,7 +1,7 @@
 // «تذكيرات بكرة» reception card: message text (time / day-only / no ref), wa.me phone normalisation, no button without a
 // phone, tabs + counts, «✓ اتبعت» / «مردش» / «تراجع» → RPC mark, sent-by name + time, and the wording never says the
 // message was sent when WhatsApp is only opened. Hooked into reception-workspace + index.html. Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{const dom=new JSDOM('<body><div id="host"><section class="rfu-card" data-rfu></section><section class="rx-section"></section></div></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;
  const calls=[],toasts=[];
  let rows=[{ref:'masa:M-2',name:'سارة تجريبية',phone:'01000000000',doctor:'د. جلدية تجريبي',service:'كشف جديد',time:'10:00',booking_ref:'M-2',source:'masa',status:'pending'},

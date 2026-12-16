@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/ops-panels.css"></head><body><div id="c"></div><script>
 window.SSMPDAuth={currentAdmin:{id:'x',role:'page_manager'}};window.opened=null;
 const tomorrow=new Date(Date.now()+864e5).toISOString();

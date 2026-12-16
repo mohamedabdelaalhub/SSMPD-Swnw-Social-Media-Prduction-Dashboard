@@ -1,6 +1,6 @@
 // DOM test (end of service / settlement, HR tab): manager-only lazy section, escaping, role-gated buttons (creator cannot approve, certificate locked until the signed file, owner-only exception),
 // exact command payloads, printing from the approved template with placeholders filled and text escaped, template versions, missing-migration message.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
@@ -44,7 +44,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
 
   // ---- requested: HR sees no sheet buttons (accountant only)
   await open('c1'); assert.deepEqual(btns().filter(x => x !== 'lastday' && x !== 'cancel'), [], 'HR has no financial buttons'); assert(btns().includes('lastday') && btns().includes('cancel'));
-  assert(detail().textContent.includes('لابتوب') && detail().querySelector('[data-offb-netvalue]').textContent === '5,200.00');
+  assert(detail().textContent.includes('لابتوب') && detail().querySelector('[data-offb-netvalue]').textContent === '5,200');
   // ---- accountant view of a requested case
   ws = fresh({ can_manage: false, can_prepare: true, me: 'acc' }); w.SSMPDHumanResources.render(host); await tick(); d.querySelector('[data-hr-open=offboarding]') && 0;
   // the accountant uses the accounting tab host (same component): mount directly
@@ -86,7 +86,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   detail().querySelector('[data-offb=complete]').click(); await submit(); assert.equal(calls[2].p_action, 'complete');
   // print: template body filled, text escaped, lines table present
   detail().querySelector('[data-offb=print]').click(); await tick(); const html = printed.at(-1)._h;
-  for (const s of ['مخالصة', 'EMP-1', '2026-11-30', 'استقالة', '5,200.00', '&lt;b&gt;x&lt;/b&gt;', '<table', 'مفاتيح (CUS-2)']) assert(html.includes(s), 'printed ' + s); assert(!html.includes('<img') && !html.includes('{{'));
+  for (const s of ['مخالصة', 'EMP-1', '2026-11-30', 'استقالة', '5,200', '&lt;b&gt;x&lt;/b&gt;', '<table', 'مفاتيح (CUS-2)']) assert(html.includes(s), 'printed ' + s); assert(!html.includes('<img') && !html.includes('{{'));
   // owner exception
   ws = fresh({ is_owner: true }); w.SSMPDHumanResources.render(host); await tick(); d.querySelector('[data-hr-open=offboarding]').click(); await tick(); await open('c3');
   assert(btns().includes('override')); calls.length = 0; detail().querySelector('[data-offb=override]').click(); f = d.querySelector('.wp-modal form'); f.elements.reason.value = 'قرار المالك'; await submit();
@@ -106,6 +106,12 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   // ---- stale revision error shows in the dialog; missing migration message; non-manager has no tab
   mode = 'reject'; ws = fresh({ can_manage: false, can_review: true, me: 'fm' }); const s4 = d.createElement('div'); d.body.append(s4); w.SSMPDHROffboarding.mount(s4, true); await tick(); s4.querySelectorAll('[data-offb=open]')[1].click(); await tick();
   s4.querySelector('[data-offb=approve]').click(); await tick(); await tick(); assert(s4.textContent.includes('الكشف تغير')); mode = 'ok'; s4.remove();
+  // owner 2026-12-15 «يظهر من فوق»: on a phone, opening a case brings its details to the top with «→ رجوع للقايمة» (detail-into-view.js)
+  w.matchMedia = () => ({ matches: true }); w.eval(fs.readFileSync('assets/js/detail-into-view.js', 'utf8'));
+  await open('c2'); { const bar = detail().previousElementSibling; assert(bar && bar.hasAttribute('data-dv-back'), 'phone: back bar above the case details'); assert.equal(d.activeElement, detail(), 'focus moved to the details');
+    assert.equal(bar.querySelector('[data-dv-back-btn]').textContent, '→ رجوع للقايمة'); bar.querySelector('[data-dv-back-btn]').click();
+    assert.equal(root().querySelector('[data-dv-back]'), null, 'back removes the bar'); assert.equal(d.activeElement.dataset.offb, 'open'); assert.equal(d.activeElement.dataset.id, 'c2', 'back returns to the opened case'); }
+  w.matchMedia = () => ({ matches: false }); await open('c3'); assert.equal(root().querySelector('[data-dv-back]'), null, 'computer: nothing added');
   mode = 'missing'; ws = fresh(); w.SSMPDHumanResources.render(host); await tick(); d.querySelector('[data-hr-open=offboarding]').click(); await tick(); assert(root().textContent.includes('غير مفعّل بعد')); mode = 'ok';
   hrData.can_manage = false; w.SSMPDAuth.currentAdmin = { id: 'a2', role: 'reception' }; w.SSMPDHumanResources.render(host); await tick(); assert(!d.querySelector('[data-hr-open=offboarding]'));
   dom.window.close();

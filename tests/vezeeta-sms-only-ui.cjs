@@ -1,7 +1,7 @@
 // 20261203100000 «فيزيتا شامل» = رسالة فيزيتا بس (owner 2026-12-04): Rule 9 + 10 — real browser, real reception screen, real server
 // functions (PGlite), RECEPTION user, LIVE workspace. «تعديل الحجز» / «خصم على الحجز» / «خصم على الزيارة» show NO card fields for
 // «فيزيتا شامل», only «الصق رسالة فيزيتا (SMS)» (required); old card rows are kept when the booking is edited. Fake names / numbers only.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);

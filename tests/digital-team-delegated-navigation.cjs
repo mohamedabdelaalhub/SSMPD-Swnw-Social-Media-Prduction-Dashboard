@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const fs=require('node:fs');
 const dom=new JSDOM('<html><body><div id="app-root"><div id="user-dropdown"><div class="ud-items"></div></div></div></body></html>',{runScripts:'outside-only'});
 const w=dom.window,d=w.document;let allowed=false,opened=0;

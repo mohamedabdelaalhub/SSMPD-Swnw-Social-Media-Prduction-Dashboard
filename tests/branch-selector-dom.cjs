@@ -2,7 +2,7 @@
 // owner / GM (3 branches, can switch, company data) vs a single-branch staff member (locked badge, no company button),
 // pill → set_active_branch, «تقرير الفروع» opens and ✕ closes, CR / licences read from the existing org tab,
 // and the printed facts band appears only once the commercial register is filled.
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const {chromium}=require('./helpers/page-playwright.cjs'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),src=f=>fs.readFileSync(path.join(root,f),'utf8');
 const SONO='00000000-0000-4000-8000-000000000002',ZM='b0000000-0000-4000-8000-000000000002',GR='b0000000-0000-4000-8000-000000000003';
 const B=[{id:SONO,code:'sono_ha',name_ar:'الفرع الرئيسي - حدائق الأهرام',kind:'branch',license_label:'رقم ترخيص العيادات',license_no:'',doc_prefix:'',is_default:true},

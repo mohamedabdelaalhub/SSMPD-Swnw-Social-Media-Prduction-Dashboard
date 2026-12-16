@@ -1,6 +1,6 @@
 // 20261128140000 (owner 2026-11-28 «سعر التكلفة يظهر فقط للمحاسب والمدير المالي، المالك، السوبر ادمن»): the «استهلاك أمس» sheet in a
 // real browser for a NURSING user (view only), a RECEPTION user (collect) and an ACCOUNTANT, with the reply shape the server now sends.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
+const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const L={central:'00000000-0000-4000-8000-000000000001',dental:'d0000000-0000-4000-8000-000000000002',sub:'s0000000-0000-4000-8000-000000000003',meds:'m0000000-0000-4000-8000-000000000004'};
 const list={day:'2026-11-21',can_save:true,counts:{all:2,done:1,missing:1,cost:32.85},
@@ -22,15 +22,17 @@ for(const [who,data] of [['nursing',nurse],['reception',recep],['accountant',acc
  await p.evaluate(()=>window.SSMPDVisitUsage.decorate({host:document.getElementById('host'),data:{workspace:{id:'w1',mode:'live'}}},'operations'));
  await p.waitForSelector('[data-mini="rvu"] .nums');await p.click('[data-mini="rvu"]');await p.waitForSelector('[data-rvu-sheet]');
  assert.equal(await p.locator('[data-rx-sheet-close]').count()>0,true,'✕ on the sheet');
- const sheet=async()=>p.textContent('[data-rvu-sheet]');
+ /* owner 2026-12-15: a visit's details open in a pop-up over the list (reception-visit-usage.js) — read both, close the pop-up between visits */
+ const sheet=async()=>(await p.textContent('[data-rvu-sheet]'))+(await p.locator('[data-rvu-pop]').count()?await p.textContent('[data-rvu-pop]'):'');
+ const visit=async id=>{if(await p.locator('[data-rvu-pop]').count())await p.click('[data-rvu-pop-x]');await p.click('[data-rvu-visit="'+id+'"]');await p.waitForSelector('[data-rvu-pop] .rvu-detail');};
  if(who==='accountant'){assert.match(await sheet(),/تكلفة المستلزمات \(سعر الشراء\)/);assert.match(await sheet(),/32\.85/);
-  await p.click('[data-rvu-tab="all"]');await p.click('[data-rvu-visit="v2"]');assert.match(await sheet(),/تكلفة الخدمة/);}
+  await p.click('[data-rvu-tab="all"]');await visit('v2');assert.match(await sheet(),/تكلفة الخدمة/);}
  else{const t=await sheet();assert.doesNotMatch(t,/سعر الشراء|تكلفة|32\.85/,who+' sees no cost');assert.equal(await p.locator('.rvu-kpi').count(),3);
-  await p.click('[data-rvu-tab="all"]');await p.click('[data-rvu-visit="v2"]');const t2=await sheet();assert.doesNotMatch(t2,/تكلفة|3\.6|3\.60/,who+': recorded service without cost');assert.match(t2,/جلافز M/);
-  if(who==='reception'){await p.click('[data-rvu-visit="v1"]');const o=p.locator('[data-rvu-order="o1"]');await o.locator('[data-rvu-item]').selectOption('i1');assert.doesNotMatch(await o.locator('[data-rvu-avail]').textContent(),/سعر الشراء/);assert.match(await o.locator('[data-rvu-avail]').textContent(),/المتاح/);
+  await p.click('[data-rvu-tab="all"]');await visit('v2');const t2=await sheet();assert.doesNotMatch(t2,/تكلفة|3\.6|3\.60/,who+': recorded service without cost');assert.match(t2,/جلافز M/);
+  if(who==='reception'){await visit('v1');const o=p.locator('[data-rvu-order="o1"]');await o.locator('[data-rvu-item]').selectOption('i1');assert.doesNotMatch(await o.locator('[data-rvu-avail]').textContent(),/سعر الشراء/);assert.match(await o.locator('[data-rvu-avail]').textContent(),/المتاح/);
    await o.locator('[data-rvu-newq]').fill('2');await o.locator('[data-rvu-addline]').click();const o1=p.locator('[data-rvu-order="o1"]');assert.doesNotMatch(await o1.textContent(),/سعر الشراء|تكلفة تقريبية|التكلفة/);
    await o1.locator('[data-rvu-save]').click();await p.waitForTimeout(100);const toast=(await p.evaluate(()=>window.__calls)).find(c=>c[0]==='toast');assert(toast&&!/ج$/.test(toast[1])&&/اتسجل الاستهلاك/.test(toast[1]),'toast without cost: '+(toast&&toast[1]));}}
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert(overflow<=0,'no horizontal overflow '+who+' '+width);
  if(out)await p.screenshot({path:path.join(out,'cost-'+who+'-'+width+'.png'),fullPage:true});
- await p.click('[data-rx-sheet-close]');await p.close();}
+ if(await p.locator('[data-rvu-pop]').count())await p.click('[data-rvu-pop-x]');await p.click('[data-rx-sheet-close]');await p.close();}
 await b.close();console.log('PASS «استهلاك أمس» cost visibility: nursing / reception (server reply without cost) see no purchase price, cost column, estimate, KPI or toast amount; accountant still sees them; ✕ closes; 1280 + 390.');})().catch(e=>{console.error(e);process.exit(1);});

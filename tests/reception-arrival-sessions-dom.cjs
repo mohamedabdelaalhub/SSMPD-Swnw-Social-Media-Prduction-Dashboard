@@ -1,6 +1,6 @@
 // «تسجيل حضور المريض»: sessions / areas field — shown for «جلسة» (or a booking quantity > 1), stepper 1–99, summary price × n,
 // fields disabled (not sent) for other visit types; wired into the arrival modal.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
 const fn=src.slice(src.indexOf('function arrivalSessions('),src.indexOf('\nfunction fillServices('));
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=dom.window,d=w.document;

@@ -1,7 +1,7 @@
 // Owner 2026-11-23 (button rule): every «open shift» button a RECEPTION user sees in the LIVE workspace must reach
 // clinic_booking_shift('open') on «خزينة الاستقبال والحجوزات» — never clinic_reception_command('shift_open'), which live refuses.
 const assert=require('assert');
-const {JSDOM}=require('jsdom'),fs=require('fs'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);const ws=await rpc('clinic_reception_bootstrap'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const LIVE_ERR='استخدم النموذج الموجود في الحسابات أو المخازن؛ لا يوجد تعريف أو إذن مستقل في الاستقبال';
 const REG='aaaaaaaa-0000-4000-8000-000000000001';

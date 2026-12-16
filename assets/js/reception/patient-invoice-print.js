@@ -4,7 +4,7 @@
 var BASE='https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/';
 var PER_PAGE=12,METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة',credit:'رصيد سابق'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){if(window.SSMPDMoneyHidden&&!(Number(n)>0||Number(n)<0))return '—';return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n,{fixed:true,hideZero:true});}
 function day(v){var d=new Date(v);if(isNaN(d))return String(v||'');var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric'}).format(d);return p;}
 function time(v){var d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}).format(d);}
 function phone(p){p=String(p||'');return p.length>5?p.slice(0,3)+'••••••'+p.slice(-2):p;}
@@ -18,12 +18,16 @@ function css(){return "@font-face{font-family:'BigVesta Arabic';src:url('"+BASE+
 ".meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 14px;margin:0 0 10px;padding:8px 10px;background:#f4f6fb;border-radius:8px}.meta span.k{color:#5b6577}.meta .ref{grid-column:1/-1}"+
 "table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}th,td{border:1px solid #c7d0e6;padding:4px 6px;text-align:center}th{background:#0F369D;color:#fff;font-weight:700}td.n{text-align:right}td.doc .dn{display:block;font-weight:700}td.doc .ds{display:block;font-size:10.5px;color:#5b6577}"+
 ".tot td{font-weight:700;background:#f4f6fb}.sum{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;align-items:start}.box{border:1px solid #c7d0e6;border-radius:8px;padding:6px 10px}.box h4{margin:0 0 4px;color:#0F369D;font-size:13px}"+
-".kv{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed #dde3f0}.kv:last-child{border-bottom:0}.kv.big{font-size:15px;font-weight:700;color:#0F369D}.kv.due{font-weight:700;color:#D0402A}.kv.due.ok{color:#2F7D5C}"+
+".kv{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed #dde3f0}.kv:last-child{border-bottom:0}.kv.sub{font-size:11.5px;color:#5b6577;padding-inline-start:10px}.kv.big{font-size:15px;font-weight:700;color:#0F369D}.kv.due{font-weight:700;color:#D0402A}.kv.due.ok{color:#2F7D5C}"+
 ".ltr{direction:ltr;unicode-bidi:isolate}.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px;font-size:12.5px}"+
 ".sig div{height:92px;padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;color:#3B4658}.sig div b{color:#0F369D}.sig div i{font-style:normal;font-size:11px;color:#8a94a6;border-top:1px solid #c7d0e6;padding-top:4px}"+
 ".note{font-size:11px;color:#5b6577;margin-top:8px}.tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;background:#e6f2ec;color:#2F7D5C}.pgno{font-size:11px;color:#8a94a6}";}
 /* «الطبيب المحوِّل» (owner 2026-11-23, 20261123120000): one line in the approved header data block */
 function refLine(r){if(!r||!r.name)return '';return '<div class="ref"><span class="k">'+(r.kind==='external'?'تحويل طبيب خارجي':'تحويل طبيب داخلي')+':</span> '+esc(r.name)+(r.specialty?' — '+esc(r.specialty):'')+(r.kind==='external'&&r.clinic?' ('+esc(r.clinic)+')':'')+'</div>';}
+/* «خصم استثنائي + تنازل الطبيب» (owner 2026-12-14, 20261214170000): the two parts of the discount, each on its own line */
+function reliefLines(r){if(!r)return '';var c=Number(r.centre||0),wv=Number(r.waiver||0);
+ return (c>0?'<div class="kv sub" data-inv-relief="centre"><span>منه: خصم استثنائي من المركز</span><span class="ltr">−'+money(c)+'</span></div>':'')+
+  (wv>0?'<div class="kv sub" data-inv-relief="waiver"><span>منه: تنازل الطبيب عن أتعابه</span><span class="ltr">−'+money(wv)+'</span></div>':'');}
 function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i;});}
 function pageHtml(d,lines,first,last,no,of){
  var t=d.totals||{},all=d.lines||[],pt=d.patient||{};
@@ -37,7 +41,7 @@ function pageHtml(d,lines,first,last,no,of){
  var body='<table><tr><th>م</th><th>الخدمة</th><th>الطبيب / التخصص</th><th>السعر</th><th>الخصم</th><th>الصافي</th></tr>'+rows+tot+'</table>';
  if(last){var pays=(d.payments||[]),due=Number(t.due||0);
   body+='<div class="sum"><div class="box"><h4>المدفوعات</h4>'+(pays.length?'<table><tr><th>رقم الإيصال</th><th>الطريقة</th><th>رقم العملية</th><th>المبلغ</th></tr>'+pays.map(function(p){return '<tr><td class="ltr">'+esc(p.receipt_no||'—')+'</td><td>'+esc(METHOD[p.method]||p.method)+'</td><td class="ltr">'+esc(p.reference||'—')+'</td><td>'+money(p.amount)+'</td></tr>'+(p.kind==='credit'&&p.note?'<tr><td colspan="4" style="font-size:11px;color:#5b6577" data-pay-credit>'+esc(p.note)+'</td></tr>':'')+(Number(p.visits)>1?'<tr><td colspan="4" style="font-size:11px;color:#5b6577">جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'+(p.note?' — '+esc(p.note):'')+'</td></tr>':'');}).join('')+'</table>':'<p>لا توجد مدفوعات على هذه الفاتورة بعد.</p>')+'</div>'+
-   '<div class="box"><h4>الحساب</h4><div class="kv"><span>إجمالي الخدمات</span><span>'+money(before)+'</span></div><div class="kv"><span>الخصم</span><span class="ltr">−'+money(disc)+'</span></div>'+
+   '<div class="box"><h4>الحساب</h4><div class="kv"><span>إجمالي الخدمات</span><span>'+money(before)+'</span></div><div class="kv"><span>الخصم</span><span class="ltr">−'+money(disc)+'</span></div>'+reliefLines(d.relief)+
    (ins?'<div class="kv"><span>على جهة التعاقد</span><span>'+money(ins)+'</span></div>':'')+
    '<div class="kv big"><span>المطلوب من المريض</span><span>'+money(Number(t.net||0)-ins)+'</span></div><div class="kv"><span>المدفوع</span><span>'+money(t.paid)+'</span></div>'+
    '<div class="kv due'+(due<=0?' ok':'')+'"><span>المتبقي</span><span>'+money(Math.max(0,due))+(due<=0?' <span class="tag">مسدّدة بالكامل</span>':'')+'</span></div></div></div>'+
@@ -53,6 +57,9 @@ function openPrint(d,win){win=win||w.open('','_blank');if(!win)throw Error('ال
 /* fetches the invoice (assigns its number the first time) then prints; the window is opened first so the popup is not blocked */
 async function print(workspace,visit){var win=w.open('','_blank');if(!win)throw Error('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة');
  win.document.write('<p dir="rtl" style="font-family:Tahoma">جاري تجهيز الفاتورة…</p>');
- try{var r=await w.SSMPDDb.client.rpc('clinic_reception_invoice_print',{p_workspace:workspace,p_visit:visit});if(r.error)throw r.error;return openPrint(r.data,win);}catch(e){win.close();throw e;}}
+ try{var r=await w.SSMPDDb.client.rpc('clinic_reception_invoice_print',{p_workspace:workspace,p_visit:visit});if(r.error)throw r.error;
+  /* the split of the discount (exceptional / doctor waiver) — optional: the invoice prints as before if it is not there */
+  try{var x=await w.SSMPDDb.client.rpc('clinic_reception_line_relief',{p_workspace:workspace,p_action:'visit_split',p_payload:{visit_id:visit},p_token:null});if(x&&!x.error&&x.data&&r.data)r.data.relief=x.data;}catch(_){}
+  return openPrint(r.data,win);}catch(e){win.close();throw e;}}
 w.SSMPDPatientInvoicePrint={documentHtml:documentHtml,openPrint:openPrint,print:print};
 })(window);

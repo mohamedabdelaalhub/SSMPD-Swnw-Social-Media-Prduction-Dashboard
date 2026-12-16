@@ -17,7 +17,15 @@
     ['credit_note', 'تخفيض السعر', 'نفس الخدمة بسعر أقل — الفرق يبقى للمريض'],
     ['receipt_amount_fix', 'مبلغ الإيصال', 'الإيصال اتكتب بمبلغ غير اللي المريض دفعه'],
     ['method_fix', 'طريقة الدفع', 'مثلاً اتسجل كاش والمريض دفع فيزا'],
-    ['source_fix', 'مصدر الحجز', 'أتعاب الدكتور بتتحسب تاني على المصدر الصح']];
+    ['source_fix', 'مصدر الحجز', 'أتعاب الدكتور بتتحسب تاني على المصدر الصح'],
+    /* owner 2026-12-15 «أضيف خدمة اتاخدت واتنست تضاف على المريض» (mig 20261215540000): the approval posts nothing; the reception re-opens
+       the visit from «ضيف الخدمة اللي اتنست» and executes the service the normal way */
+    ['late_add', 'خدمة اتاخدت ونُسيت', 'المريض عمل خدمة ومتسجلتش — بعد الاعتماد الاستقبال يضيفها وينفّذها'],
+    /* owner 2026-12-15 «وأقدر أعدل عدد الجلسات» (mig 20261215550000): fewer → the existing «تخفيض السعر»; more → «خدمة اتاخدت ونُسيت» of the
+       difference. The request filed is one of those two (its name shows in the list) */
+    ['qty_change', 'تعديل عدد الجلسات', 'عدد أقل: الفرق يرجع للمريض — عدد أكتر: الاستقبال يضيف الجلسات الزيادة بعد الاعتماد'],
+    /* owner 2026-12-15 «أقدر أعدل الخدمة كمان» (mig 20261215560000): files the #1441 «تبديل خدمة بعد التنفيذ» request itself */
+    ['service_swap', 'تبديل الخدمة', 'اتسجلت خدمة والمريض عمل غيرها — القديمة بتتلغي ورصيدها للمريض، والاستقبال ينفّذ الصح بعد الاعتماد']];
   var SUGGEST = { service: 'service_void', medicine: 'service_void', price: 'credit_note', source: 'source_fix' };
   var FIXNAME = {}; FIX.forEach(function (f) { FIXNAME[f[0]] = f[1]; });
   var METHOD = [['cash', 'كاش'], ['pos', 'فيزا'], ['instapay', 'إنستا باي'], ['wallet', 'محفظة'], ['bank', 'تحويل بنكي']];
@@ -29,7 +37,7 @@
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
-  function money(n) { return num(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function money(n){return window.SSMPDMoney.format(num(n));}
   function when(v) { try { return new Date(v).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
   function toast(m, k) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, k || 'success'); else if (k === 'error') w.alert(m); }
   function uuid() { return (w.crypto && w.crypto.randomUUID) ? w.crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ Math.random() * 16 >> c / 4).toString(16); }); }
@@ -39,7 +47,7 @@
       .then(function (r) { if (r && r.error) throw new Error(r.error.message || 'تعذر'); return r ? r.data : null; });
   }
   function st(s) { var b = ST[s] || [s, 'info']; return '<span class="cr-st is-' + b[1] + '">' + esc(b[0]) + '</span>'; }
-  function visitLine(r) { return [r.visit_no ? 'زيارة ' + r.visit_no : '', r.doctor, r.service, r.amount != null ? money(r.amount) + ' ج' : ''].filter(Boolean).map(esc).join(' · '); }
+  function visitLine(r) { return [r.visit_no ? 'زيارة ' + r.visit_no : '', r.doctor, r.service, r.amount != null ? money(r.amount) + ' ج.م' : ''].filter(Boolean).map(esc).join(' · '); }
   function signed(v) { v = num(v); return (v > 0 ? '+' : '') + money(v); }
 
   /* the impact table (screen 4) */
@@ -160,18 +168,48 @@
       var k = fix, h = '';
       if (k === 'service_void' || k === 'credit_note') {
         var ok = inv.filter(function (i) { return !i.pending && i.executed !== false; });
-        h += '<label class="cr-l">الخدمة' + '<select class="cr-in" data-cr-subject>' + (ok.length ? opt(ok.map(function (i) { return [i.id, i.description + ' — ' + money(i.amount) + ' ج (مدفوع ' + money(i.paid) + ')']; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>';
+        h += '<label class="cr-l">الخدمة' + '<select class="cr-in" data-cr-subject>' + (ok.length ? opt(ok.map(function (i) { return [i.id, i.description + ' — ' + money(i.amount) + ' ج.م (مدفوع ' + money(i.paid) + ')']; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>';
         if (k === 'credit_note') h += '<label class="cr-l">قيمة التخفيض (ج)<input type="number" class="cr-in" data-cr-amount min="0.01" step="0.01" inputmode="decimal" placeholder="مثلاً 300 لو السعر الصح 300 بدل 600"></label>';
       } else if (k === 'receipt_amount_fix' || k === 'method_fix') {
         var okr = rc.filter(function (x) { return !x.pending && !x.package; });
-        h += '<label class="cr-l">الإيصال<select class="cr-in" data-cr-subject>' + (okr.length ? opt(okr.map(function (x) { return [x.id, (x.receipt_no || 'إيصال') + ' — ' + money(x.amount) + ' ج ' + (METHODNAME[x.method] || x.method)]; })) : '<option value="">مفيش إيصال متاح على الزيارة</option>') + '</select></label>';
+        h += '<label class="cr-l">الإيصال<select class="cr-in" data-cr-subject>' + (okr.length ? opt(okr.map(function (x) { return [x.id, (x.receipt_no || 'إيصال') + ' — ' + money(x.amount) + ' ج.م ' + (METHODNAME[x.method] || x.method)]; })) : '<option value="">مفيش إيصال متاح على الزيارة</option>') + '</select></label>';
         if (k === 'receipt_amount_fix') h += '<label class="cr-l">المبلغ اللي المريض دفعه فعلاً (ج)<input type="number" class="cr-in" data-cr-amount-to min="0.01" step="0.01" inputmode="decimal"></label>';
         else h += '<label class="cr-l">طريقة الدفع الصح<select class="cr-in" data-cr-method>' + opt(METHOD) + '</select></label><label class="cr-l">رقم العملية (فيزا / تحويل)<input type="text" class="cr-in" data-cr-ref maxlength="60"></label>';
       } else if (k === 'source_fix') {
         h += '<p class="cr-note">المصدر دلوقتي: <b>' + esc(c.source_label || c.source || '') + '</b></p>' + (c.source_pending ? '<p class="cr-warn">فيه تصحيح مصدر مستني الاعتماد على الزيارة دي.</p>' : '') +
-          '<label class="cr-l">المصدر الصح<select class="cr-in" data-cr-source>' + opt(SOURCES.filter(function (s) { return s[0] !== c.source; })) + '</select></label>';
+          /* owner 2026-12-10 (mig 20261210900000): «تحويل من دكتور» stays in the list even when it is the current source — the fix may only set
+             «الدكتور صاحب الحالة» (a center doctor whose own case it is → her contract's own-patient rate) */
+          '<label class="cr-l">المصدر الصح<select class="cr-in" data-cr-source>' + opt(SOURCES.filter(function (s) { return s[0] !== c.source || s[0] === 'doctor_referral'; })) + '</select></label>' +
+          '<label class="cr-l" data-cr-case-box hidden>الدكتور صاحب الحالة <em>(إجباري)</em><select class="cr-in" data-cr-case data-searchable aria-label="الدكتور صاحب الحالة"><option value="">اختار الدكتور</option>' +
+          opt((c.case_doctors || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>';
+      } else if (k === 'service_swap') {
+        var sl = inv.filter(function (i) { return !i.pending && i.executed !== false; }), scat = c.late_add_catalog || {};
+        h += '<label class="cr-l">الخدمة اللي اتسجلت غلط<select class="cr-in" data-cr-subject aria-label="الخدمة اللي اتسجلت غلط">' + (sl.length ? opt(sl.map(function (i) { return [i.id, i.description + ' — ' + money(i.amount) + ' ج.م']; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>' +
+          '<label class="cr-l">الخدمة الصح<select class="cr-in" data-cr-swap-to data-searchable aria-label="الخدمة الصح"><option value="">اختار الخدمة الصح</option>' +
+          opt((scat.services || []).map(function (x) { return [x.id, x.name + ' — ' + money(x.price) + ' ج.م']; })) + '</select></label>' +
+          '<label class="cr-l">الطبيب (اختياري — لو اتغيّر)<select class="cr-in" data-cr-swap-doc data-searchable aria-label="طبيب الخدمة الصح"><option value="">زي ما هو</option>' +
+          opt((scat.providers || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>';
+      } else if (k === 'qty_change') {
+        var ql = (c.qty_lines || []).filter(function (x) { return !x.pending; });
+        h += '<label class="cr-l">الخدمة<select class="cr-in" data-cr-subject aria-label="الخدمة اللي عددها غلط">' + (ql.length ? opt(ql.map(function (x) {
+            return [x.id, x.description + ' — ' + num(x.quantity) + ' جلسة' + (x.doctor ? ' — ' + x.doctor : '')]; })) : '<option value="">مفيش خدمة متاحة على الزيارة</option>') + '</select></label>' +
+          '<label class="cr-l">العدد الصح<input type="number" class="cr-in" data-cr-qty-to min="1" max="50" step="1" inputmode="numeric" placeholder="مثلاً 2 لو اتسجل 3 والمريض عمل 2"></label>';
+      } else if (k === 'late_add') {
+        var cat = c.late_add_catalog || {}, on = c.late_add_on_visit || [];
+        h += (c.late_add_visit_open ? '<p class="cr-warn" data-cr-la-open>الزيارة لسه مفتوحة — الاستقبال يضيف الخدمة من كارت المريض عادي.</p>' : '') +
+          '<label class="cr-l">الخدمة اللي اتعملت<select class="cr-in" data-cr-subject data-searchable aria-label="الخدمة اللي اتعملت"><option value="">اختار الخدمة</option>' +
+          opt((cat.services || []).map(function (x) { return [x.id, x.name + ' — ' + money(x.price) + ' ج.م' + (on.indexOf(x.id) >= 0 ? ' (متسجّلة على الزيارة)' : '')]; })) + '</select></label>' +
+          '<label class="cr-l">العدد<input type="number" class="cr-in" data-cr-qty min="1" max="20" step="1" value="1" inputmode="numeric"></label>' +
+          '<label class="cr-l">الطبيب اللي عملها <em>(إجباري)</em><select class="cr-in" data-cr-provider data-searchable aria-label="الطبيب اللي عملها"><option value="">اختار الطبيب</option>' +
+          opt((cat.providers || []).map(function (x) { return [x.id, x.name + (x.department ? ' — ' + x.department : '')]; })) + '</select></label>' +
+          '<label class="cr-l" data-cr-again-box hidden><span><input type="checkbox" data-cr-again> الخدمة دي متسجّلة على الزيارة — اتعملت مرة تانية فعلاً</span></label>';
       } else h += '<p class="cr-note">اختار نوع التعديل اللي يصلّح البلاغ ده، أو «مفيش غلطة» من القايمة.</p>';
       fields.innerHTML = h;
+      var srcSel = fields.querySelector('[data-cr-source]'), caseBox = fields.querySelector('[data-cr-case-box]');
+      if (srcSel && caseBox) { var syncCase = function () { caseBox.hidden = srcSel.value !== 'doctor_referral'; }; srcSel.addEventListener('change', syncCase); syncCase();
+        var cs = caseBox.querySelector('[data-cr-case]'); if (c.case_provider_id && cs) cs.value = c.case_provider_id; }
+      var laS = fields.querySelector('[data-cr-subject]'), againBox = fields.querySelector('[data-cr-again-box]');
+      if (fix === 'late_add' && laS && againBox) { var syncAgain = function () { againBox.hidden = (c.late_add_on_visit || []).indexOf(laS.value) < 0; if (againBox.hidden) againBox.querySelector('[data-cr-again]').checked = false; }; laS.addEventListener('change', syncAgain); syncAgain(); }
       fields.querySelectorAll('select,input').forEach(function (el) { el.oninput = el.onchange = refresh; });
       if (w.SSMPDSelectSearch && w.SSMPDSelectSearch.scan) try { w.SSMPDSelectSearch.scan(fields); } catch (_) {}
       refresh();
@@ -187,18 +225,26 @@
       var mth = fields.querySelector('[data-cr-method]'); if (mth) p.method = mth.value;
       var ref = fields.querySelector('[data-cr-ref]'); if (ref) p.reference = String(ref.value || '').trim();
       var so = fields.querySelector('[data-cr-source]'); if (so) p.source = so.value;
-      var se = W.body.querySelector('[name=cr-settle]:checked'); if (se) p.settle = se.value;
+      var cd = fields.querySelector('[data-cr-case]'); if (so && so.value === 'doctor_referral' && cd && cd.value) p.case_provider_id = cd.value;
+      var qt = fields.querySelector('[data-cr-qty-to]'); if (qt) p.qty_to = String(qt.value || '').trim();
+      var st2 = fields.querySelector('[data-cr-swap-to]'); if (st2) p.service_id = st2.value;
+      var sd = fields.querySelector('[data-cr-swap-doc]'); if (sd && sd.value) p.provider_id = sd.value;
+      var qy = fields.querySelector('[data-cr-qty]'); if (qy) p.qty = String(qy.value || '1').trim();
+      var pv = fields.querySelector('[data-cr-provider]'); if (pv) p.provider_id = pv.value;
+      var ag = fields.querySelector('[data-cr-again-box]:not([hidden]) [data-cr-again]'); if (ag && ag.checked) p.again = 'true';
+      var se = W.body.querySelector('[name=cr-settle]:checked'); if (se && !settle.hidden) p.settle = se.value;
       return p;
     }
     function ready() {
       var p = payload();
       if (!fix || p.reason.length < 5 || !imp) return false;
       if (num(imp.credit) > 0 && !p.settle) return false;
+      if (fix === 'late_add') { if (!p.provider_id) return false; var ab = fields.querySelector('[data-cr-again-box]'); if (ab && !ab.hidden && p.again !== 'true') return false; }
       return true;
     }
     function refresh() {
       var p = payload(), my = ++seq; imp = null; send.disabled = true; settle.hidden = true;
-      if (!fix || (fix !== 'source_fix' && !p.subject_id)) { host.innerHTML = ''; return; }
+      if (!fix || (fix !== 'source_fix' && !p.subject_id) || (fix === 'qty_change' && !p.qty_to) || (fix === 'service_swap' && !p.service_id)) { host.innerHTML = ''; return; }
       rpc('impact', p).then(function (x) {
         if (my !== seq) return; imp = x;
         host.innerHTML = '<div class="cr-l">الأثر لو اتعتمد</div>' + impactHtml(x);
@@ -211,7 +257,7 @@
     send.onclick = function () {
       if (!ready()) return; send.disabled = true;
       rpc('prepare', payload(), uuid()).then(function (x) {
-        toast(x && x.needs_owner ? 'اتبعت — مستني اعتماد المالك' : 'اتبعت للاعتماد ✓'); W.close();
+        toast(x && x.needs_owner ? 'اتبعت — مستني اعتماد المالك' : x && x.ops_pending ? 'اتبعت — مستني «اعتماد التشغيل» وبعدين المدير المالي' : 'اتبعت للاعتماد ✓'); W.close();
         if (box) { state.group = 'pending'; load(box); }
         if (typeof done === 'function') done(x);
       }, function (e) { fail(W, e); send.disabled = false; });
@@ -226,8 +272,10 @@
     W.body.innerHTML = '<p class="cr-who">' + esc(FIXNAME[r.correction_kind] || '') + ' · عدّله ' + esc(r.handled_by || '') + ' · بلّغ ' + esc(r.reported_by || '') + '</p>' +
       '<p class="cr-desc"><b>البلاغ:</b> ' + esc(r.description) + '</p><p class="cr-desc"><b>سبب التعديل:</b> ' + esc(r.reason || '') + '</p>' +
       impactHtml(r.impact) + (r.settle ? '<p class="cr-note">الفلوس الزيادة: <b>' + (r.settle === 'refund' ? 'تترجع للمريض' : 'تفضل رصيد للمريض') + '</b></p>' : '') +
-      '<p class="cr-hint">بعد الاعتماد بس: القيود بتتعمل من المسار الموجود («' + esc(FIXNAME[r.correction_kind] || '') + '»)، ولو الدكتور اتصرفله الفرق يتخصم من صرفه الجاي.</p>' +
+      (r.correction_kind === 'late_add' || r.correction_kind === 'service_swap' ? '' : '<p class="cr-hint">بعد الاعتماد بس: القيود بتتعمل من المسار الموجود («' + esc(FIXNAME[r.correction_kind] || '') + '»)، ولو الدكتور اتصرفله الفرق يتخصم من صرفه الجاي.</p>') +
       '<label class="cr-l" for="cr-dn">ملاحظتك <em>(إجباري)</em></label><textarea id="cr-dn" class="cr-in" data-cr-dnote rows="2" maxlength="300"></textarea>' +
+      (r.correction_kind === 'service_swap' ? '<p class="cr-note" data-cr-sw-note>بعد الاعتماد الخدمة القديمة بتتلغي بـ«إلغاء الخدمة» واللي اتدفع بيبقى رصيد للمريض — والاستقبال ينفّذ الخدمة الصح من «تبديل خدمة بعد التنفيذ»، ورصيده بيتخصم لوحده. لو الطلب مستني «اعتماد التشغيل» لازم يتعتمد هناك الأول.</p>' : '') +
+      (r.correction_kind === 'late_add' ? '<p class="cr-note" data-cr-la-note>بعد الاعتماد مفيش قيد بيتعمل — الاستقبال يفتح الزيارة من «ضيف الخدمة اللي اتنست» وينفّذ الخدمة، وساعتها بس بتتحسب.</p>' : '') +
       foot('<button type="button" class="btn" data-cr-approve disabled>اعتماد</button><button type="button" class="btn danger" data-cr-reject disabled>رفض</button>');
     var note = W.body.querySelector('[data-cr-dnote]'), ap = W.body.querySelector('[data-cr-approve]'), rj = W.body.querySelector('[data-cr-reject]');
     W.body.querySelector('[data-cr-cancel]').onclick = W.close;

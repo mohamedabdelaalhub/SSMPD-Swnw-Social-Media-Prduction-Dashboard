@@ -1,6 +1,6 @@
 // Browser regressions against the actual presentation modules. All RPCs are mocked.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {chromium}=require('./helpers/page-playwright.cjs');
 const root=path.resolve(__dirname,'..');
 const home=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"><link rel="stylesheet" href="/assets/css/employee-performance.css"><link rel="stylesheet" href="/assets/css/dashboard-theme.css"></head><body><main id="view-container" style="padding:12px;max-width:1200px;margin:auto"></main><script>
 window.calls=[];window.opened=[];window.SSMPDAuth={currentAdmin:{id:'staff',name:'موظف الاختبار',role:'reception'}};

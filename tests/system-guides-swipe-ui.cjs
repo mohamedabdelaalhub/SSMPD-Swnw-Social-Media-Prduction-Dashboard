@@ -6,7 +6,7 @@
 // the page fills the screen; ✕ / Esc close. Computers (1280): big page, ← (ArrowLeft) = next, → (ArrowRight) = previous, buttons, the
 // table of contents can be hidden and shown again, reaching the last page still records mark_guide_read (by itself). Roles: reception + super_admin.
 // SHOTS=1 writes docs/ui-references/mockups/system-guides-swipe-*.png.
-const assert = require('node:assert/strict'), { chromium } = require('playwright'), { openGuides, GUIDES } = require('./helpers/system-guides-harness.cjs');
+const assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs'), { openGuides, GUIDES } = require('./helpers/system-guides-harness.cjs');
 const SHOTS = !!process.env.SHOTS, DIR = 'docs/ui-references/mockups/';
 const BOOK = GUIDES[0];
 const ct = page => page.locator('.sg-ct').textContent();

@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window,root=w.document.querySelector('main');
 w.SSMPDAuth={currentAdmin:{id:'owner',role:'content_creator'}};w.SSMPDRoles={hasAnyRole:(m,r)=>r.includes(m.role)};
 const rows=[{id:'a',author_id:'owner',body:'one',created_at:new Date().toISOString()},{id:'b',author_id:'other',body:'two',created_at:new Date().toISOString()}];let calls=0,resolve;

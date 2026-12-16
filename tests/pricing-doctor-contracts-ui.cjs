@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390,320]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setContent('<html lang="ar" dir="rtl"><main id="view-container"></main></html>');for(const f of ['styles','finance-cash','dashboard-theme'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});await page.evaluate(()=>{
 window.calls=[];window.fail=null;window.delay=false;window.lookupFails=false;
 window.SSMPDAuth={currentAdmin:{id:'owner'}};window.SSMPDRoles={canSeeTab:()=>true,canModuleAction:()=>true};window.SSMPDToast={error:x=>calls.push(['toast',x])};

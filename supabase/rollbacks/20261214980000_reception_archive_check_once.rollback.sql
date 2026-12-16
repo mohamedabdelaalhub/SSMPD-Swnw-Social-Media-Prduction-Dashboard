@@ -1,0 +1,9 @@
+-- Rollback of 20261214980000_reception_archive_check_once.sql: the patients' archive link goes back to its exact previous body.
+begin;
+set local lock_timeout = '5s';
+do $$ declare r record; begin
+  if to_regclass('clinic_reception.speed3_saved_defs') is null then raise exception 'الملف مش متطبّق'; end if;
+  for r in select def from clinic_reception.speed3_saved_defs order by name loop execute r.def; end loop;
+end $$;
+drop table clinic_reception.speed3_saved_defs;
+commit;

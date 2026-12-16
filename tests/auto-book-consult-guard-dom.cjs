@@ -1,7 +1,7 @@
 // Rule 9 (owner 2026-11-23) for 20261126040000: «حجوزات تحتاج استكمال» → «اختار الخدمة» as a reception employee in the LIVE
 // workspace. The picker shows only what the server lists (consultations; no procedure / home service), explains it, the button
 // «احفظها للدكتور ده وسجّل» sends set_service with the chosen service, and a server refusal is shown as-is.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM('<!doctype html><body><div id="host"><header class="rx-header"><div class="rx-actions"></div></header><div class="rx-actions" data-section-actions></div><ol></ol></div></body>',{runScripts:'outside-only'});
  const w=dom.window,calls=[],toasts=[],tick=()=>new Promise(r=>setTimeout(r,0));

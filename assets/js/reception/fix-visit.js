@@ -17,12 +17,12 @@ var ORDER={completed:0,in_service:1,on_hold:1,called:2,waiting:3,expected:4,on_t
 /* the card buttons this panel re-offers, in this order; hint = small grey line, label = fixed text (null = the card's own label) */
 var ACTS=[['change_service','تغيير الخدمة','يلغي الخدمة القديمة ويضيف الجديدة'],['reschedule','تغيير اليوم والساعة','تعديل الحجز'],
  ['booking_discount','تعديل تفاصيل الخصم','النسبة، نوع الخصم، النقابة — قبل الوصول'],['visit_discount',null,'قبل التحصيل'],['visit_same_discount',null,'نفس خصم الزيارة'],
- ['visit_reopen',null,'إعادة فتح الزيارة قبل التحصيل'],['collect_due',null,'تحصيل الباقي'],['visit_void','الزيارة اتسجلت غلط','طلب للحسابات']];
+ ['visit_reopen',null,'إعادة فتح الزيارة قبل التحصيل'],['collect_due',null,'تحصيل الباقي'],['visit_edit','تعديل الزيارة','غيّر الدكتور اللي عمل الخدمة — طلب واحد للموافقة'],['visit_void','الزيارة اتسجلت غلط','طلب للحسابات']];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'info');}
 function T(){return w.SSMPDTodayOps;}
 function hhmm(v){var t=new Date(v);if(isNaN(t))return '';return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}).format(t);}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';}
+function money(n){return window.SSMPDMoney.format(n,{unit:'ج.م'});}
 function cairoDay(){if(window.SSMPDBusinessDay)return window.SSMPDBusinessDay.today();/* «يوم العمل» 20261127340000 */return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 function reached(q){return REACHED[q]==null?0:REACHED[q];}
 function liveList(){return T().appointments().filter(function(a){return a.queue_status!=='cancelled'&&a.queue_status!=='no_show';}).sort(function(x,y){var o=(ORDER[x.queue_status]==null?9:ORDER[x.queue_status])-(ORDER[y.queue_status]==null?9:ORDER[y.queue_status]);return o||String(x.starts_at).localeCompare(String(y.starts_at));});}
@@ -56,7 +56,7 @@ function panel(m,id){var a=T().appointments().filter(function(x){return x.id===i
  var next=acts.filter(function(x){return x.primary;})[0]||null;
  var title=m.querySelector('[data-fv-title]'),body=m.querySelector('[data-fv-body]');title.textContent=(a.patient_name||'مريض')+(a.service_name?' · '+a.service_name:'')+(a.provider_name?' · '+a.provider_name:'');
  var btns=ACTS.filter(function(r){return by[r[0]]&&!(next&&next.name===r[0]);}).map(function(r){var x=by[r[0]];return '<button type="button" class="btn fv-act" data-fv-act="'+esc(x.name)+'" data-fv-id="'+esc(x.id)+'" data-fv-v2="'+(x.v2?'1':'')+'"><span>'+esc(r[1]||x.label)+'</span><small>'+esc(r[2])+'</small></button>';}).join('');
- var canFix=!!(by.change_service||by.visit_void);
+ var canFix=!!(by.change_service||by.visit_edit||by.visit_void);
  body.innerHTML='<button type="button" class="btn fv-back" data-fv-back>← مريض تاني</button>'+'<div data-fv-money hidden></div>'+stepsHtml(a.queue_status)+'<p class="fv-why" data-fv-why>'+esc(whyHtml(a))+'</p>'+
   (next?'<button type="button" class="btn btn-primary fv-next" data-fv-act="'+esc(next.name)+'" data-fv-id="'+esc(next.id)+'" data-fv-v2="'+(next.v2?'1':'')+'">الخطوة الجاية: '+esc(next.label)+'</button>':'')+
   (btns?'<div class="fv-acts">'+btns+'</div>':(next?'':'<p class="fv-note">مفيش إجراء متاح ليك على الزيارة دي دلوقتي.</p>'))+

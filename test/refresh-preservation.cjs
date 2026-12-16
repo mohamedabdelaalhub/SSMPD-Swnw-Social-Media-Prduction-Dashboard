@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
  const dom=new JSDOM('<body><div id="view-container"></div></body>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window,d=w.document;
  let renders=0,confirmed=false,scrolled;

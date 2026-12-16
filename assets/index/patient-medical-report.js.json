@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/patients/patient-medical-report.js",
+  "after": "patient-file-look.js"
+}

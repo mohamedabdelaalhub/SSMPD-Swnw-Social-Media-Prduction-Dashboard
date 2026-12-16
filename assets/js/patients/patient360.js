@@ -43,7 +43,7 @@
     wire(v);
   }
   function wire(v){
-    v.querySelectorAll('[data-p360-contact]').forEach(function(b){b.onclick=function(){selected=b.getAttribute('data-p360-contact');details=null;render();loadDetails();};});
+    v.querySelectorAll('[data-p360-contact]').forEach(function(b){b.onclick=function(){selected=b.getAttribute('data-p360-contact');details=null;render();loadDetails();/* owner 2026-12-15: on a phone the details come to the top (detail-into-view.js), not under the list */var V=currentView(),id=selected;if(w.SSMPDDetailView&&V)w.SSMPDDetailView.show(V.querySelector('[data-p360-details]'),{back:function(){return [].filter.call(V.querySelectorAll('[data-p360-contact]'),function(x){return x.getAttribute('data-p360-contact')===id;})[0];}});};});
     var rf=v.querySelector('[data-p360-reload]');if(rf)rf.onclick=load;
     var search=v.querySelector('[data-p360-search]');if(search)search.oninput=render;
     var ins=v.querySelector('[data-p360-insight-form]');if(ins)ins.onsubmit=function(e){e.preventDefault();submitInsight(ins);};

@@ -9,7 +9,7 @@
    case, then the 14 days before it if not found) and clinic_reception_appointment_details. No write, no new server function. */
 (function (w, d) {
   'use strict';
-  var SOURCE = { unknown: 'غير معروف', whatsapp: 'واتساب', facebook: 'فيسبوك', instagram: 'إنستجرام', phone: 'تليفون', walk_in: 'حضور مباشر',
+  var SOURCE = { unknown: 'غير معروف', whatsapp: 'واتساب', facebook: 'فيسبوك', ad: 'إعلان', instagram: 'إنستجرام', phone: 'تليفون', walk_in: 'حضور مباشر',
     website: 'الموقع', referral: 'ترشيح', doctor_referral: 'تحويل من دكتور', own_patient: 'مريض الدكتور نفسه', club: 'نادي', syndicate: 'نقابة' };
   var REF = { referral: 1, doctor_referral: 1 };
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
@@ -18,7 +18,7 @@
     return Promise.resolve(c.rpc(name, args)).then(function (r) { if (r && r.error) throw Error(r.error.message || 'تعذر التحميل'); return r ? r.data : null; });
   }
   function toast(m) { var T = w.SSMPDToast; if (T && typeof T.show === 'function') T.show(m, 'error'); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ج'; }
+  function money(v){return window.SSMPDMoney.format(v,{unit:'ج.م'});}
   function cairoDay(v) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(v ? new Date(v) : new Date()); }
   function addDays(day, n) { var x = new Date(day + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
   var wsPromise = null;

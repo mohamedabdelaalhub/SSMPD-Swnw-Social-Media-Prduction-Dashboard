@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390]){
  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.route('https://supply.test/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><main class="inv-shell" id="root"></main></html>'}));await page.goto('https://supply.test/');

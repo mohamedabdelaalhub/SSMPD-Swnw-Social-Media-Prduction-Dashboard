@@ -1,7 +1,7 @@
 // HR people list (help 346): real HR screen (hr-navigation + workforce-prices), HR manager, real browser/CSS at 1280/390. Covers: 4 summary tiles that set the status filter, ONE toolbar (search + «إضافة موظف أو طبيب»),
 // secondary buttons under «خيارات متقدمة» (all still present), rows with avatars, person file as a popup with ✕ + back arrow (far left) + Esc, nothing removed, no overflow. Same RPCs.
 // (base harness copied from tests/hr-lists-look.cjs)
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const people=[{id:'p1',admin_id:'hr',full_name:'منى أحمد السيد',code:'EMP-1',kind:'employee',department:'الاستقبال',status:'active',revision:2},{id:'p2',admin_id:'a2',full_name:'هالة مصطفى',code:'EMP-2',kind:'employee',status:'on_leave',revision:2},
  {id:'p3',admin_id:null,full_name:'أحمد علي',code:'EMP-3',kind:'employee',status:'needs_setup',revision:1},{id:'p4',admin_id:null,full_name:'ياسمين خالد',code:'EMP-4',kind:'employee',status:'ended',revision:1}];
 const item=o=>Object.assign({id:'i'+Math.random(),code:'CUS-000001',item_name:'لاب توب Dell',category:'device',description:'',serial_ref:'SN1',value:25000,status:'with_holder',holder_id:'p1',holder_name:'منى أحمد السيد',came_from_note:'المخزن',issued_on:'2026-10-01',returned_on:null,revision:2},o);

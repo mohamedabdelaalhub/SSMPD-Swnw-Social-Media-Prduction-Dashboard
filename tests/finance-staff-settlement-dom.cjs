@@ -1,6 +1,6 @@
 // DOM test (accounting «مخالصات الموظفين»): the tab hosts the settlement workflow inside the finance panel for accountants/financial managers, other tabs still reach the previous handlers,
 // the tab is registered in the finance workspace (group, description, available panels) and in search.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   const tick = () => new Promise(r => setTimeout(r, 25));

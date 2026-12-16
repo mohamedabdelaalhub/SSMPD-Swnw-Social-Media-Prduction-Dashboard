@@ -1,6 +1,6 @@
 // Owner 2026-11-18 «الساعات الإضافية»: request form, my requests, approval card (task expected time), monthly report with flags
 // and repeaters, settings switch for «صرف الأوفر تايم». Server mocked; tests/hr-overtime-control-sql.cjs covers the rules.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
 (async()=>{
  const dom=new JSDOM('<section id="host"></section>',{url:'https://hr.test/',runScripts:'outside-only'}),w=dom.window,errors=[],calls=[];

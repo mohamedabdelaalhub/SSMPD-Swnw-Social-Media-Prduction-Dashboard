@@ -1,7 +1,7 @@
 // 20261127020000 (owner 2026-11-26 «نأجل تطبيق العد الأعمى مؤقتا»): reception's real close path «جرد وتسليم الوردية» (finance-advances.js,
 // data from clinic_booking_snapshot) shows «المفروض في الدرج (نقدي)» while the blind-count switch is OFF (the server sends expected for
 // the cashier's own open shift) and stays exactly as before while it is ON. Rule 9: the button is clicked as the reception cashier.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const d=new JSDOM('<!doctype html><html dir="rtl"><body></body></html>',{runScripts:'outside-only'}),w=d.window,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 w.SSMPDFinanceControls={panel:t=>t,act:()=>false,due:()=>0};w.SSMPDDb={bookingCommand:()=>Promise.resolve({})};
 w.eval(fs.readFileSync('assets/js/finance/finance-advances.js','utf8'));const act=w.SSMPDFinanceControls.act;

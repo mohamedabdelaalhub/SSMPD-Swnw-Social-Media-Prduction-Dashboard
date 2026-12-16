@@ -7,7 +7,7 @@
 //    server → settle required when the patient gets money back → 'prepare' with the exact payload; > 30 days note; «مفيش غلطة» → 'close'.
 //  Mahmoud (financial manager): pending row with the impact; «راجع واعتمد» only when can_decide; note required → 'decide' approve / reject.
 //  The log tab. Every window has ✕; the page has «← رجوع».
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const R=f=>fs.readFileSync(f,'utf8');const J=x=>JSON.parse(JSON.stringify(x));const tick=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 const AP='a0000000-0000-4000-8000-000000000001',INV='i0000000-0000-4000-8000-000000000001',PAY='p0000000-0000-4000-8000-000000000001';
 const IMP={kind:'service_void',credit:600,drawer:0,fee_before:300,fee_after:0,fee_later:300,invoice_before:600,invoice_after:0,

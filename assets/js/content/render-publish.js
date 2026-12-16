@@ -101,6 +101,8 @@
   // Super admin only: videos with no TikTok link yet → "send to TikTok as a draft" (tiktok-drafts.js).
   function mountTikTokDrafts(container) {
     if (window.SSMPDTikTokDrafts && !container.querySelector("#tiktok-drafts")) window.SSMPDTikTokDrafts.mount(container);
+    // «تجارب الريلز» (owner 2026-12-12): the trials card on top of every view of «النشر» (content-reel-trials.js).
+    if (window.SSMPDReelTrials) window.SSMPDReelTrials.mount(container);
   }
 
   function wireViewToggle(container, ctx) {
@@ -345,10 +347,11 @@
     var info = thumbInfo(it);
     if (info.kind === "none") return;
     // فيديو: الغلاف (صورة صغيرة) لو موجود، وإلا نسيب الأيقونة من غير أي تحميل للفيديو نفسه (توفير Egress)
-    if (info.kind === "video" && !/^https:\/\/drive\.google\.com\//.test(info.url || "")) {
+    // (فيديو مؤرشف على Drive: الغلاف كمان، بدل ما الفيديو يتحمّل من Drive)
+    if (info.kind === "video") {
       var cv = it.cover_settings && it.cover_settings.cover_image_url;
-      if (!cv) return;
-      info = { kind: "video-cover", url: cv };
+      if (cv) info = { kind: "video-cover", url: cv };
+      else if (!/^https:\/\/drive\.google\.com\//.test(info.url || "")) return;
     }
     var drive = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/.exec(info.url || "");
     var media = document.createElement(info.kind === "video" ? "video" : "img");
@@ -361,13 +364,20 @@
       media.src = info.kind === "video" ? safe + "#t=0.1" : safe;
       if (!media.isConnected) box.insertBefore(media, box.firstChild);
     }
+    var driveThumb = drive ? "https://drive.google.com/thumbnail?id=" + drive[1] + "&sz=w240" : null;
     media.addEventListener("error", function () {
+      if (driveThumb && media.src.indexOf("https://drive.google.com/") !== 0) { attach(driveThumb); return; }
       if (retried || drive) { fail(); return; }
       retried = true;
       thumbSigned(info.url, true).then(attach).catch(fail);
     });
     media.addEventListener(info.kind === "video" ? "loadeddata" : "load", function () { var ph = box.querySelector(".pbd-ph"); if (ph) ph.remove(); });
-    if (drive) { attach("https://drive.google.com/thumbnail?id=" + drive[1] + "&sz=w240"); return; }
+    if (drive) {
+      // الصور اللي اتنقلت لـ Drive بعد النشر: النسخة الخفيفة من السيرفر الأول (أسرع بكتير)، ولو مش موجودة نرجع لـ Drive زي الأول
+      var files = window.SSMPDDesignFiles, preview = info.kind !== "video" && files && files.previewUrl ? files.previewUrl(it.id, info.url) : null;
+      if (preview && window.SSMPDThumbs) { window.SSMPDThumbs.get(preview).then(attach).catch(function () { attach(driveThumb); }); return; }
+      attach(driveThumb); return;
+    }
     (window.SSMPDThumbs ? window.SSMPDThumbs.get(info.url) : thumbSigned(info.url)).then(attach).catch(fail);
   }
   function mountThumbs(container, items) {
@@ -520,6 +530,10 @@
     if (job.story_error) html += '<div style="color:var(--c-negative);">مشكلة الستوري: '+escapeHtml(job.story_error)+'</div>';
     if (job.error_message && (job.status === "failed" || job.status === "partial")) {
       html += '<div style="color:var(--c-negative);">سبب المشكلة: ' + escapeHtml(job.error_message) + '</div>';
+    }
+    // Meta asked us to slow down / another post of the page just went out: the job waits and publishes by itself (2026-12-12).
+    if (job.status === "pending" && job.error_message && (job.error_code === "META_RATE_LIMIT" || job.error_code === "PAGE_SPACING")) {
+      html += '<div class="meta-job-wait" style="color:var(--c-alert);">⏳ ' + escapeHtml(job.error_message) + '</div>';
     }
     if (job.status === "pending") {
       html += '<div style="margin-top:4px;"><button class="btn ghost sm" data-cancel-meta-job="' + job.id + '" data-meta-job="' + (job.meta_job_id||"") + '" data-tiktok-job="' + (job.tiktok_job_id||"") + '" data-youtube-job="' + (job.youtube_job_id||"") + '">إلغاء النشر التلقائي</button></div>';

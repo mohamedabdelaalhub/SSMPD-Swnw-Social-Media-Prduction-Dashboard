@@ -4,7 +4,7 @@
 // - the header chip and the bar open it, and «استلام» inside still opens its dialog;
 // - the filters are the same compact pills as «الحجز والاستقبال», with a popover that has search and ✕, and the pill's ✕ resets the filter.
 const assert=require('node:assert/strict');
-const fs=require('fs'),{chromium}=require('playwright');
+const fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs');
 const css=['styles','dashboard-theme','reception-workspace','today-operations','today-review-inbox'].map(f=>fs.readFileSync('assets/css/'+f+'.css','utf8')).join('\n');
 (async()=>{const b=await chromium.launch(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{});try{for(const [width,role] of [[390,'super_admin'],[1280,'financial_manager'],[360,'super_admin']]){const p=await b.newPage({viewport:{width,height:900},timezoneId:'Africa/Cairo',deviceScaleFactor:2});const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.route('https://ssmpd.test/**',r=>{const u=new URL(r.request().url()).pathname;if(u!=='/'){const f=require('path').join(process.cwd(),decodeURIComponent(u));return fs.existsSync(f)?r.fulfill({contentType:u.endsWith('.css')?'text/css':'application/javascript',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''});}return r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><div id="tabs-bar"></div><div id="view-container" style="padding:12px"><main id="host"></main></div></body></html>'});});await p.goto('https://ssmpd.test/');

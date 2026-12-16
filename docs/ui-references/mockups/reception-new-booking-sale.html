@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حجز جديد: حجز موعد أو بيع مستلزمات</title>
+<!-- تصور «حجز جديد» (حجز موعد / بيع مستلزمات) + شاشة البيع الفوري + تصليح القص على الموبايل — ستايل سونو الهادي.
+     تصور بس، مفيش تنفيذ قبل موافقة المالك. ?s=choose|sale|done|mobile بيعرض شاشة واحدة (للصور). بيانات تجريبية. -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:700}
+:root{
+  --canvas:#EEF0F3;--surface:#FFFFFF;--sunk:#F6F7F9;
+  --ink:#16212E;--ink-2:#4A5261;--ink-3:#8A919C;--ink-4:#B8BDC6;
+  --line:#E9ECF1;--line-2:#F1F3F6;
+  --blue:#0F369D;--blue-tint:#EEF2FB;--blue-soft:#D9E2F6;
+  --orange:#F15A22;--orange-tint:#FEF1EB;--orange-ink:#B8410F;
+  --c-positive:#00B0BD;--pos-tint:#E5F7F8;
+  --red:#D0402A;
+  --r-card:20px;--r-inner:14px;--r-ctl:12px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.page{max-width:1240px;margin:0 auto;padding:32px 24px 48px;display:flex;flex-direction:column;gap:24px}
+.intro{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:24px 28px}
+.intro h1{font-size:20px;line-height:1.4}
+.intro p{color:var(--ink-2);margin-top:6px}
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:24px;align-items:stretch}
+.shot{display:flex;flex-direction:column}
+.shot-cap{font-size:13px;color:var(--ink-2);font-weight:700;padding-inline:4px}
+.phone{background:var(--canvas);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden;position:relative;min-height:720px;flex:1;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;padding:16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar h2{font-size:16px;flex:1;line-height:1.4}
+.bar small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.ibtn{width:40px;height:40px;border-radius:var(--r-ctl);display:inline-grid;place-items:center;background:var(--sunk);color:var(--ink-2)}
+.body{padding:16px;display:flex;flex-direction:column;gap:16px;flex:1}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h3{font-size:14px;display:flex;align-items:center;gap:8px}
+.card h3 .step{width:24px;height:24px;border-radius:50%;background:var(--blue-tint);color:var(--blue);display:inline-grid;place-items:center;font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r-ctl);font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.outline{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.soft{background:var(--blue-tint);color:var(--blue)}
+.btn.quiet{color:var(--blue);padding:0;height:auto;font-weight:700}
+.btn.big{height:52px;border-radius:var(--r-pill);font-size:16px;width:100%}
+.search{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:var(--r-ctl);background:var(--sunk);color:var(--ink-3)}
+.search span{flex:1;font-size:13px}
+/* timeline header + chooser */
+.tlh{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tlh .t{flex:1;min-width:0}
+.tlh .t small{font-size:12px;color:var(--ink-3)}
+.tlh .t b{display:block;font-size:20px;line-height:1.3}
+.tlh .new{box-shadow:0 0 0 4px var(--blue-soft)}
+.dim{opacity:.45;filter:saturate(.6)}
+.sheet{position:absolute;inset-inline:16px;bottom:16px;background:var(--surface);border-radius:var(--r-card);box-shadow:0 -12px 40px rgba(22,33,46,.18);padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.scrim{position:absolute;inset:0;background:rgba(22,33,46,.32)}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto}
+.sheet-h{display:flex;align-items:center;gap:12px}
+.sheet-h h2{flex:1;font-size:16px}
+.choice{display:flex;align-items:center;gap:12px;padding:16px;border-radius:var(--r-inner);border:1px solid var(--line);background:#fff;text-align:start;width:100%}
+.choice .halo{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--blue-tint);color:var(--blue);flex:none}
+.choice .halo.pos{background:var(--pos-tint);color:#00818A}
+.choice b{display:block;font-size:16px}
+.choice small{display:block;color:var(--ink-2);font-size:13px;line-height:1.5}
+.choice .go{margin-inline-start:auto;color:var(--ink-3)}
+/* sale */
+.buyer{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-inner);background:var(--sunk)}
+.buyer .av{width:40px;height:40px;border-radius:50%;background:var(--blue-tint);color:var(--blue);display:grid;place-items:center;font-weight:700;flex:none}
+.buyer div{flex:1;min-width:0}
+.buyer b{display:block}
+.buyer small{color:var(--ink-3);font-size:12px}
+.or{font-size:13px;color:var(--ink-2)}
+.res{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-inner);overflow:hidden}
+.res .r{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line-2)}
+.res .r:last-child{border-bottom:0}
+.res .r div{flex:1;min-width:0}
+.res .r b{display:block;font-size:13px}
+.res .r small{font-size:12px;color:var(--ink-3)}
+.store{display:inline-block;font-size:12px;padding:0 8px;border-radius:var(--r-pill);background:var(--blue-tint);color:var(--blue);font-weight:700}
+.res .r .price{font-weight:700;font-size:13px}
+.add{width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.add svg{width:16px;height:16px}
+.line{display:flex;align-items:center;gap:8px;padding:12px;border-radius:var(--r-inner);background:var(--sunk)}
+.line div{flex:1;min-width:0}
+.line b{display:block;font-size:13px}
+.line small{font-size:12px;color:var(--ink-3)}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;height:32px}
+.qty button{width:28px;height:30px;display:grid;place-items:center;color:var(--ink-2)}
+.qty button svg{width:14px;height:14px}
+.qty span{min-width:20px;text-align:center;font-weight:700;font-size:13px}
+.ltot{font-weight:700;font-size:13px;min-width:56px;text-align:end}
+.pays{display:flex;gap:8px;flex-wrap:wrap}
+.pay{height:36px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--ink-2)}
+.pay.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.total{display:flex;align-items:baseline;justify-content:space-between}
+.total b{font-size:20px}
+.shift{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
+.shift i{width:8px;height:8px;border-radius:50%;background:var(--c-positive);flex:none}
+.foot{padding:16px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+/* done */
+.done{align-items:center;text-align:center;padding:24px 16px}
+.done .halo{width:64px;height:64px;border-radius:50%;background:var(--pos-tint);color:#00818A;display:grid;place-items:center}
+.done .halo svg{width:28px;height:28px}
+.done h3{font-size:20px;justify-content:center}
+.rows{width:100%;display:flex;flex-direction:column;gap:8px;text-align:start}
+.rows div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.rows div>span{color:var(--ink-3)}
+.note{font-size:12px;color:var(--ink-2);background:var(--sunk);border-radius:var(--r-inner);padding:12px;line-height:1.7}
+/* mobile fix */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair figure{display:flex;flex-direction:column;gap:8px}
+.pair img{width:100%;border-radius:var(--r-inner);border:1px solid var(--line);display:block}
+.pair figcaption{font-size:13px;font-weight:700;text-align:center}
+.pair figcaption.bad{color:var(--red)}
+.pair figcaption.ok{color:#00818A}
+/* system links */
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:24px}
+.lk{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:4px}
+.lk b{font-size:14px}
+.lk p{font-size:13px;color:var(--ink-2)}
+body.one .intro,body.one .links,body.one .shot-cap{display:none}
+body.one .page{padding:0;max-width:none}
+body.one .screens{display:block}
+body.one .shot{display:none}
+body.one .shot.show{display:flex}
+body.one .phone{border-radius:0;box-shadow:none;min-height:100vh}
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="intro">
+    <h1>«حجز جديد»: حجز موعد أو بيع مستلزمات</h1>
+    <p>زرار «حجز موعد» فوق جدول المواعيد بيبقى «حجز جديد». بيسألك: حجز موعد (نفس الخطوات اللي شغالة النهارده بالظبط) ولا بيع مستلزمات (شاشة بيع فوري من غير دكتور ولا ميعاد، وبتتحصّل في نفس اللحظة).</p>
+  </section>
+
+  <div class="screens">
+    <!-- 1 chooser -->
+    <section class="shot" data-s="choose">
+      <div class="phone">
+        <div class="body">
+          <div class="tlh dim">
+            <div class="t"><small>11 ديسمبر · النهارده</small><b>الجمعة</b></div>
+            <button class="ibtn" aria-label="الأسبوع اللي فات"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            <button class="ibtn" aria-label="الأسبوع الجاي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button class="btn primary new">حجز جديد</button>
+          </div>
+          <div class="card dim"><h3>3 مواعيد النهارده</h3><p class="or">اسراء عاطف شهاب · 10:00</p><p class="or">محمود عبد الرحمن السيد · 11:00</p></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-label="حجز جديد">
+          <div class="grab"></div>
+          <div class="sheet-h"><h2>حجز جديد</h2><button class="ibtn" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <button class="choice">
+            <span class="halo"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+            <span><b>حجز موعد</b><small>مريض ودكتور وخدمة وميعاد. نفس الخطوات الحالية.</small></span>
+            <svg class="go" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <button class="choice">
+            <span class="halo pos"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 9a2 2 0 0 1-2 1.7H8.5a2 2 0 0 1-2-1.7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+            <span><b>بيع مستلزمات</b><small>بيع فوري من المخزن، ويتحصّل على طول. من غير دكتور ولا ميعاد.</small></span>
+            <svg class="go" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 sale screen -->
+    <section class="shot" data-s="sale">
+      <div class="phone">
+        <div class="bar">
+          <h2>بيع مستلزمات<small>بيع فوري · بيتحصّل دلوقتي</small></h2>
+          <button class="ibtn" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="ibtn" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="card">
+            <h3><span class="step">1</span>المشتري</h3>
+            <div class="buyer"><span class="av">ا</span><div><b>اسراء عاطف شهاب</b><small class="num">P-2026-002297 · 01061272927</small></div><button class="btn quiet">تغيير</button></div>
+            <p class="or">مش مريض عندنا؟ <button class="btn quiet">ملف سريع بالاسم والتليفون</button></p>
+          </div>
+          <div class="card">
+            <h3><span class="step">2</span>الأصناف</h3>
+            <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><span>ابحث باسم الصنف في كل المخازن…</span></div>
+            <div class="res">
+              <div class="r"><div><b>رباط ضاغط 10 سم</b><small><span class="store">مستلزمات التمريض</span> · متاح <span class="num">25</span></small></div><span class="price num">45 ج</span><button class="add" aria-label="إضافة"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+              <div class="r"><div><b>جوانتي فحص (علبة)</b><small><span class="store">المخزن الرئيسي</span> · متاح <span class="num">18</span></small></div><span class="price num">140 ج</span><button class="add" aria-label="إضافة"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            </div>
+            <p class="or">في الفاتورة</p>
+            <div class="line"><div><b>شاش معقم 10×10</b><small>مستلزمات التمريض</small></div><span class="qty"><button aria-label="زيادة"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="num">4</span><button aria-label="نقص"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></span><span class="ltot num">60 ج</span></div>
+            <div class="line"><div><b>محلول ملح 500 مل</b><small>المخزن الرئيسي</small></div><span class="qty"><button aria-label="زيادة"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="num">2</span><button aria-label="نقص"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></span><span class="ltot num">70 ج</span></div>
+          </div>
+          <div class="card">
+            <h3><span class="step">3</span>الدفع</h3>
+            <div class="pays"><button class="pay on">كاش</button><button class="pay">فيزا</button><button class="pay">إنستاباي</button><button class="pay">محفظة</button></div>
+            <div class="shift"><i></i><span>هيدخل ورديتك المفتوحة · مازن</span></div>
+            <div class="total"><span>الإجمالي</span><b class="num">130 ج</b></div>
+          </div>
+          <button class="btn primary big">بيع وتحصيل <span class="num">130</span> ج</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 done -->
+    <section class="shot" data-s="done">
+      <div class="phone">
+        <div class="bar">
+          <h2>بيع مستلزمات</h2>
+          <button class="ibtn" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="card done">
+            <span class="halo"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+            <h3>اتباع واتحصّل</h3>
+            <div class="rows">
+              <div><span>الفاتورة</span><b class="num">INV-2026-004812</b></div>
+              <div><span>المشتري</span><b>اسراء عاطف شهاب</b></div>
+              <div><span>الأصناف</span><b>2 صنف · 6 قطع</b></div>
+              <div><span>اتحصّل</span><b><span class="num">130</span> ج · كاش</b></div>
+              <div><span>الوردية</span><b>مازن</b></div>
+            </div>
+            <button class="btn primary big">اطبع الإيصال</button>
+            <button class="btn outline big">بيع جديد</button>
+          </div>
+          <p class="note">لو المشتري رجّع حاجة: «⋯» على البيعة ← «إرجاع». الصنف بيرجع لنفس المخزن، والفلوس بترجع بطلب استرداد بيعتمده حد تاني، زي أي استرداد في السيستم.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 mobile fix -->
+    <section class="shot" data-s="mobile">
+      <div class="phone">
+        <div class="bar"><h2>جدول المواعيد على الموبايل<small>نفس الشاشة، على مقاس موبايلك</small></h2></div>
+        <div class="body">
+          <div class="pair">
+            <figure><img src="new-booking-sale-before.jpg" alt="قبل: الكارت مقصوص من الشمال"><figcaption class="bad">دلوقتي: مقصوص</figcaption></figure>
+            <figure><img src="new-booking-sale-after.jpg" alt="بعد: الكارت كامل"><figcaption class="ok">بعد التصليح: كامل</figcaption></figure>
+          </div>
+          <p class="note">الكارت المفتوح بياخد عرض الشاشة كله تحت الساعة، والزراير ما بتتداراش تحت الأيقونات اللي على الجنب. ومفيش حاجة اتشالت.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="links">
+    <div class="lk"><b>الخزنة والوردية</b><p>البيعة بتتحصّل في نفس اللحظة في وردية الموظف المفتوحة. لو مفيش وردية مفتوحة، بيطلب يفتحها الأول.</p></div>
+    <div class="lk"><b>الإيصال</b><p>بيتطبع على ورق المركز بنفس شكل إيصالات التحصيل.</p></div>
+    <div class="lk"><b>المخزن</b><p>الصنف بيخرج من المخزن اللي ظاهر جنبه، الأقدم صلاحية الأول. ومش ممكن تبيع أكتر من المتاح.</p></div>
+    <div class="lk"><b>الطبيب</b><p>مفيش طبيب ولا نصيب طبيب. البيعة فاتورة لوحدها على ملف المشتري.</p></div>
+    <div class="lk"><b>التقارير</b><p>بتظهر في «حركات اليوم» وفي إيراد المستلزمات، وتكلفتها بتتخصم من صافي القسم.</p></div>
+    <div class="lk"><b>الإرجاع</b><p>الصنف يرجع للمخزن، والفلوس بطلب استرداد بموافقة حد تاني.</p></div>
+  </section>
+</div>
+<script>
+(function(){var s=new URLSearchParams(location.search).get('s');if(!s)return;document.body.classList.add('one');var el=document.querySelector('.shot[data-s="'+s+'"]');if(el)el.classList.add('show');})();
+</script>
+</body>
+</html>

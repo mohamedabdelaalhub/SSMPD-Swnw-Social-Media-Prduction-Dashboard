@@ -3,7 +3,7 @@
 //   * single «تنفيذ» on a laser service with the counter device and empty readings → the message sits under the empty field, nothing sent;
 //   * «تفاصيل الزيارة» shows «✓ تنفيذ الكل (3)» (hidden for a member without execute) → ONE window: session once, split shown, ✕ closes;
 //     «✓ نفّذ 3 خدمات» → the 3 services executed with chained counter rows; an empty session counter is caught under the field first.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{webcrypto,randomUUID}=require('crypto');
 (async()=>{const {db,rpc,id,as}=await boot(['reception_services_packages','reception_contracts_controls']);
  const ws=await rpc('clinic_reception_bootstrap'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),yday=new Date(Date.parse(day)-86400000).toISOString().slice(0,10);
  const cmd=(a,p,t=randomUUID())=>rpc('clinic_reception_command',{p_workspace:ws,p_action:a,p_payload:p,p_token:t}),snapshot=()=>rpc('clinic_reception_snapshot',{p_workspace:ws,p_from:day,p_to:day});

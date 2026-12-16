@@ -1,6 +1,6 @@
 // Rule 12 (2026-11-26): every big list gets type-to-search. One shared enhancer (select-search.js) — Arabic-friendly, value preserved, nothing removed.
 // Unit cases + two REAL screens as the real role: the owner's example (reception «استخدام رصيد سابق للمريض») and the HR «إضافة طلب» person list.
-const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] })), fs = require('fs'), assert = require('node:assert/strict'), makeEnv = require('./helpers/att-hub-env.cjs');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict'), makeEnv = require('./helpers/att-hub-env.cjs');
 const tick = (n = 40) => new Promise(r => setTimeout(r, n));
 (async () => {
   // ---------- unit ----------

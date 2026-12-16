@@ -1,6 +1,6 @@
 // Owner 2026-11-21 item 3 «صاحب الرقم»: a phone already on another file needs the relationship (archive «مريض جديد» via
 // patients-create, automatic-bookings «ملف جديد»); tag next to the phone; chips in the forms.
-const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const db=new PGlite(),q=(s,p)=>db.query(s,p),one=async(s,p)=>(await q(s,p)).rows[0];
  const ab=fs.readFileSync('supabase/migrations/20261120130000_reception_auto_book.sql','utf8');
  // the two lines the migration patches, exactly as shipped in the real function

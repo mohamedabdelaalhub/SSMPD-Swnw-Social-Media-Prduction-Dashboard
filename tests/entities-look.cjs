@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبق الكل», mockup docs/ui-references/mockups/entities-look.html): «جهات التعاقد» — follow-up defaults to «متأخر + النهارده»
 // sorted by date with overdue in red, dates in words, phone section select, readable «رجوع للجهات» pill, indicators in a grid, suspend/delete in a
 // dashed «إجراءات خطيرة» zone, add-entity form without duplicate headings, required/optional marks and an inline error. Real browser, real CSS, 1280/390.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const add=(n)=>{const t=new Date(today+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
 const rows=[{entity_id:'a',entity_name:'مدرسة الياسمين',category:'insurance',contract_status:'active',end_date:add(200),next_follow_up_date:add(-13),primary_contact_name:'أ. وليد'},

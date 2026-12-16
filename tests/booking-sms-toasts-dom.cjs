@@ -3,7 +3,7 @@
 // assets/js/app-toasts.js as the RECEPTION role, live feed mocked — a booking moved by a فيزيتا SMS shows «تم تغيير موعد حجز من فيزيتا»
 // with «من … ← إلى …», a cancelled one «تم إلغاء حجز من كلينيدو» with «كان …»; the +N list labels them; «فتح التفاصيل» opens the booking;
 // ✕ closes for good. Made-up names only.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://t.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;

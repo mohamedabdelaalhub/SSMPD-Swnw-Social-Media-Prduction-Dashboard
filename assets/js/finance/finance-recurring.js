@@ -12,7 +12,7 @@ var METHOD={bank:'تحويل بنكي',instapay:'إنستا باي'};
 var RST={pending:['مستني مراجعة','warn'],approved:['✓ اتعتمد','ok'],rejected:['✗ اترفض','bad']};
 var state={snap:null,data:null};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function month(v){var t=new Date(String(v||'').slice(0,10)+'T12:00:00Z');return isNaN(t)?'':t.toLocaleDateString('ar-EG-u-nu-latn',{month:'long',year:'numeric',timeZone:'UTC'});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function rpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc('clinic_finance_recurring_expense',{p_action:a,p:p||{}})).then(function(r){if(r&&r.error)throw new Error(r.error.message||'تعذر');return r?r.data:null;});}

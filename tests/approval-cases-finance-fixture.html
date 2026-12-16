@@ -1,0 +1,41 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار موافقات التأمين والأعمار — بيانات محاكاة</title>
+<!-- Test page (mocked server, FAKE data): the REAL «موافقات التأمين والأعمار» accounting tab (finance-approval-cases.js), RCM 1c/1d.
+     ?role=accountant|financial_manager|super_admin  ?view=list|details|refund|transfer|newacc|accounts|reveal|mine  ?marks=1 numbered markers.
+     Used for the owner screenshots and layout-check.cjs (fake data from tests/helpers/approval-finance-mock.cjs). -->
+<link rel="stylesheet" href="../assets/css/styles.css?v=1">
+<link rel="stylesheet" href="../assets/css/swnw-calm.css?v=1">
+<style>.mk{position:absolute;z-index:3000;width:22px;height:22px;border-radius:50%;background:#F15A22;color:#fff;font:700 12px/22px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}
+body{background:#EEF2F8;margin:0}#host{max-width:900px;margin:0 auto;padding:12px 16px}</style>
+</head><body><div id="host"></div>
+<script src="../assets/js/money-format.js"></script><script src="../assets/js/latin-digits.js?v=1"></script>
+<script src="helpers/approval-finance-mock.cjs?v=1"></script>
+<script>var Q = new URLSearchParams(location.search), V = Q.get('view') || 'list';
+window.__facInstall(window, { role: Q.get('role') || 'accountant' });
+window.SSMPDFinanceControls = { panel: function () { return ''; }, act: function () {}, due: function () {}, ledger: function () {} };</script>
+<script src="../assets/js/finance/finance-approval-cases.js?v=1"></script>
+<script>
+function mark(list) { if (!Q.get('marks')) return; setTimeout(function () { list.forEach(function (m) { var el = document.querySelector(m[0]); if (!el) return; var r = el.getBoundingClientRect(), b = document.createElement('span');
+  b.className = 'mk'; b.textContent = m[1]; b.style.top = (r.top + window.scrollY - 9) + 'px'; b.style.left = (r.right + window.scrollX - 13) + 'px'; document.body.appendChild(b); }); }, 350); }
+document.getElementById('host').innerHTML = window.SSMPDFinanceControls.panel('approval-cases');
+setTimeout(function () {
+  var q = function (s) { return document.querySelector(s); };
+  if (V === 'mine') q('[data-fac-chip="mine"]').click();
+  if (V === 'details') q('[data-fac-row="r2"] [data-fac="details"]').click();
+  if (V === 'refund') q('[data-fac-row="r6"] [data-fac="details"]').click();
+  if (V === 'transfer' || V === 'newacc') q('[data-fac-row="r4"] [data-fac="transfer"]').click();
+  if (V === 'accounts' || V === 'reveal') q('[data-fac-accounts]').click();
+  setTimeout(function () {
+    if (V === 'newacc') q('[data-fac-newacc]').click();
+    if (V === 'reveal') { q('[data-fac-reveal="ba1"]').click(); setTimeout(function () { var t = document.querySelector('[data-facm]:last-of-type textarea'); t.value = 'إضافة المستفيد في تطبيق البنك'; document.querySelector('[data-facm]:last-of-type [data-facm-ok]').click(); }, 80); }
+    var M = { list: [['.fac-tiles', 1], ['[data-fac-q]', 2], ['.fac-chips', 3], ['[data-fac-row="r1"] .fac-cnt', 4], ['[data-fac-row="r1"] .fac-who', 5], ['[data-fac-row="r1"] [data-fac="confirm"]', 6], ['[data-fac-row="r4"] [data-fac="transfer"]', 7]],
+      mine: [['[data-fac-chip="mine"]', 1], ['[data-fac-row="r2"] [data-fac="details"]', 2]],
+      details: [['.facm-sec', 1], ['.facm-sec:nth-of-type(2)', 2], ['.facm-sec:nth-of-type(3)', 3], ['.facm-sec:nth-of-type(4)', 4], ['[data-facm-approve]', 5], ['[data-facm-reject]', 6], ['[data-facm-close]', 7]],
+      refund: [['.facm-sec:last-of-type', 1], ['[data-facm-approve]', 2]],
+      transfer: [['.facm .fac-note', 1], ['[data-fac-acc]', 2], ['[data-fac-newacc]', 3], ['input[name="reference"]', 4], ['input[name="transferred_on"]', 5], ['.facm-lock', 6], ['[data-facm-ok]', 7], ['[data-facm-back]', 8]],
+      newacc: [['[data-facm]:last-of-type input[name="holder_name"]', 1], ['[data-facm]:last-of-type input[name="iban"]', 2], ['[data-facm]:last-of-type select[name="relationship"]', 3], ['[data-facm]:last-of-type .facm-lock', 4]],
+      accounts: [['[data-fac-aq]', 1], ['[data-fac-acct="ba1"]', 2], ['[data-fac-aok="ba2"]', 3], ['[data-fac-reveal="ba1"]', 4]], reveal: [['[data-facm]:last-of-type .facm-lock', 1], ['[data-facm]:last-of-type .facm-kv', 2]] };
+    setTimeout(function () { mark(M[V] || []); }, 200);
+  }, 150);
+}, 150);
+</script>
+</body></html>

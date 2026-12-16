@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const pause=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
  const dom=new JSDOM('<body><main id="root"></main></body>',{url:'https://example.test',runScripts:'outside-only'}),w=dom.window,d=w.document;

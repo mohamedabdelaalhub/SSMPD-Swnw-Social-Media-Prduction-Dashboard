@@ -1,7 +1,7 @@
 // Owner 2026-11-25 («طبقه» on docs/ui-references/mockups/package-fixed-price.html): price editor package modal —
 // «سعر الباكج»: محسوب من الخدمات / سعر ثابت (pricing_packages.booking_fixed_price, mig 20261125120000), day presets,
 // warning when the fixed price is above the standalone total, «طريقة السعر» column in the table and the export rows.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,15));
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,15));
 (async()=>{const d=new JSDOM('<main id="view"></main>',{runScripts:'outside-only'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
  w.eval(read('roles'));const saved=[],toasts=[];w.SSMPDToast={error:m=>toasts.push(m),show:m=>toasts.push(m)};
  w.SSMPDAuth={currentAdmin:{id:'acc1',role:'super_admin'}};

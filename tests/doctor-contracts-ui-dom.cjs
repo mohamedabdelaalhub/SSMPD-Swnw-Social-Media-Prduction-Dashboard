@@ -1,5 +1,5 @@
 // «عقود الأطباء» layout (help 305): global «مراجعة كل المعلّق», per-doctor ⋯ menu (buttons kept), folded settings/needs/allocations, paged allocations, trimmed rates. Nothing removed.
-const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] })), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main id="acc-sub-view"></main>', { url: 'https://test.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;
   w.SSMPDDb = { financeLinesEnabled: async () => true, financeContractServices: async () => [], financeContractDepartments: async () => [], financeDoctorCommand: async () => ({}) };

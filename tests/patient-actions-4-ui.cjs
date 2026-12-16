@@ -3,7 +3,7 @@
 // as nursing / head_nursing / doctor_assistant (and reception, to prove its panel is unchanged) at 1440 and 390.
 // Every nursing button is pressed and must reach the EXISTING path with this patient: triage_get → triage_save (clinic_reception_nursing),
 // clinic_reception_performer execute for this patient's service only, «صرف مستلزم إضافي لمريض» searched for the file; money buttons hidden.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const CSS=['styles','dashboard-theme','fix-visit','patient-actions'];
 async function open(browser,width,role){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));

@@ -5,7 +5,7 @@
 // difference), the doctor's balance before / after + «محجوز» / «مخصوم» (every number opens a sentence or its cases, ✕ closes), the shift's
 // cash vs the amount BEFORE clicking, «افتح حساب الطبيب» as a side panel with ✕ (the window stays), and the same idea for an advance, a
 // supplier payment, an accounting doctor payout and a reception request. Approve / reject still call the SAME RPCs. Sample data only.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'); const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const root = path.join(__dirname, '..');
 const inbox = fs.readFileSync(path.join(root, 'assets/js/today/today-review-inbox.js'), 'utf8');
 const details = fs.readFileSync(path.join(root, 'assets/js/today/today-review-details.js'), 'utf8');

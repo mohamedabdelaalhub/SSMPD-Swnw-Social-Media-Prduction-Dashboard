@@ -1,6 +1,6 @@
 // «تغيير الخدمة» (owner 2026-11-24) is shown only to reception, only in the live workspace, only on arrived cards with a visit
 // (waiting / called / in_service / on_hold) — the server's order_add / order_cancel need 'execute', which customer service lacks.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 async function board(role,sandbox){
  const later=new Date(Date.now()+60*60000).toISOString();
  const ap=(id,q,extra)=>Object.assign({id,patient_id:'p'+id,patient_name:'مريض '+id,file_no:'F'+id,provider_id:'d1',provider_name:'د. تجربة',service_name:'كشف',starts_at:later,queue_status:q,priority:0,wait_minutes:0,can_view_finance:true,patient_due:0,due_invoices:[]},extra||{});

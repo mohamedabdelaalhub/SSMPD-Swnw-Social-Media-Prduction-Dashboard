@@ -3,7 +3,7 @@
 // the placeholder render-patients.js leaves in the visits section is filled from patient_reception_visits (one call per open file):
 // «من الليدز · <agent>» only on lead bookings, «من غير تواصل خدمة العملاء» on the rest, English digits, status words, latest 5 +
 // «عرض الكل» / «إظهار آخر 5 بس», empty note, and a refused / failed call hides the block quietly (no error for the user).
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const ROOT = path.join(__dirname, '..');
 const JS = fs.readFileSync(path.join(ROOT, 'assets/js/patients/patient-reception-visits.js'), 'utf8');
 const RP = fs.readFileSync(path.join(ROOT, 'assets/js/patients/render-patients.js'), 'utf8');

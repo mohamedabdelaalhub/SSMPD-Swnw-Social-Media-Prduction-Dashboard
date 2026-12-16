@@ -1,6 +1,6 @@
 // اختبار تفاصيل الإشعارات وفتح الشاشة المناسبة (بيستخرج الدوال من app.js ويجرّبها).
 const assert = require('assert/strict'), fs = require('fs'), path = require('path');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const src = fs.readFileSync(path.join(__dirname, '../assets/js/app.js'), 'utf8');
 const pick = (name) => { const i = src.indexOf('  function ' + name + '('); assert.ok(i >= 0, name); let d = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 const consts = src.match(/  var NOTIF_FORMATS = [^\n]+\n  var NOTIF_BRANDS = [^\n]+\n/)[0];

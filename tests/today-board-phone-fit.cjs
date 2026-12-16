@@ -1,6 +1,6 @@
 // «تشغيل اليوم» on phones (owner screenshot 2026-11-22): a long name + «متأخر 157 د» made a pill wider than the screen, the page
 // scrolled sideways and the sticky top slid over the cards. Pills now shrink and the name ends with «…»; no page overflow at 360/390/412.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const css=['styles','dashboard-theme','reception-workspace','today-operations'].map(f=>fs.readFileSync('assets/css/'+f+'.css','utf8')).join('\n');
 (async()=>{const b=await chromium.launch();try{for(const width of [360,390,412]){const p=await b.newPage({viewport:{width,height:900},timezoneId:'Africa/Cairo'});const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><div id="view-container" style="padding:12px"><main id="host"></main></div></body></html>');

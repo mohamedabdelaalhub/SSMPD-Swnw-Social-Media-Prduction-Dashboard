@@ -1,6 +1,6 @@
 // DOM test for the owner-only «سجلات تجريبية» panel: card only for super_admin, search -> scan -> flag (typed confirmation), delete (typed confirmation), blockers shown and delete disabled,
 // unflag, history, errors shown in Arabic, "feature not applied yet" message.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const tick = () => new Promise(r => setTimeout(r, 15));
   const mk = async (role, db) => {

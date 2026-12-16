@@ -1,7 +1,7 @@
 // اختبار نظام المصادر الطبية (sources + cover_source_text) — A..G من المطلوب.
 // node test/content-sources.cjs   (محتاج jsdom و @napi-rs/canvas)
 const assert = require('assert/strict'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');

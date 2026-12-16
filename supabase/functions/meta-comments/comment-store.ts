@@ -51,10 +51,11 @@ export async function releaseStuckSending(db: any, olderThanMinutes = 15): Promi
 // 64 s, and that single stage used up the whole minute the edge runtime allows (no comment sync happened).
 export async function sendApprovedComments(db: any, report: { errors: string[]; sent: number },
   deps: { pageToken: (brand: string) => string | null; gpost: (path: string, params: Record<string, string>) => Promise<{ ok: boolean; data: any; error?: string }>; withContact: (t: string) => string },
-  opts: { onlyId?: string; budgetMs?: number; concurrency?: number; now?: () => number } = {}): Promise<void> {
+  opts: { onlyId?: string; budgetMs?: number; concurrency?: number; now?: () => number; pausedBrands?: Set<string> } = {}): Promise<void> {
   const now = opts.now ?? Date.now, started = now(), budgetMs = opts.budgetMs ?? 20000;
   let q = db.from("social_comments").select("*").eq("status", "approved").limit(20);
   if (opts.onlyId) q = q.eq("id", opts.onlyId);
+  else if (opts.pausedBrands?.size) q = q.not("brand", "in", `(${[...opts.pausedBrands].join(",")})`); // a paused page is not written to; the replies stay approved
   const { data } = await q;
   await mapPool((data || []) as any[], opts.concurrency ?? 4, async (c: any) => {
     if (!opts.onlyId && now() - started > budgetMs) return; // not claimed: stays approved, sent by the next run

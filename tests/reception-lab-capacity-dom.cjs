@@ -1,6 +1,6 @@
 // Owner 2026-11-21: the lab (provider capacity > 1) shows a time as free until `capacity` bookings overlap it, without the
 // doctor gap; a doctor (capacity 1) keeps one-at-a-time + gap. Same rule for the extra services planned in the modal.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');
 const line=k=>{const i=src.indexOf(k);assert(i>=0,k);return src.slice(i,src.indexOf('\n',i));};
 const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;

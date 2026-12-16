@@ -1,6 +1,6 @@
 // «الزيارة اتسجلت غلط» button on the today board (20261122040000): only on a completed visit, only for collect rights, never in the sandbox;
 // sends clinic_reception_visit_void_request with the reason and shows that finance must approve.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 (async()=>{
  const later=new Date(Date.now()+60*60000).toISOString();
  const ap=(id,q,extra)=>Object.assign({id,patient_id:'p'+id,patient_name:'مريض '+id,file_no:'F'+id,provider_id:'d1',provider_name:'د. سارة',service_name:'كشف',starts_at:later,queue_status:q,priority:0,wait_minutes:0,can_view_finance:true,patient_due:0,due_invoices:[]},extra||{});

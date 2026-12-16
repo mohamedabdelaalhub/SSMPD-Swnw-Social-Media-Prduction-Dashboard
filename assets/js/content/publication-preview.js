@@ -10,6 +10,8 @@
  }
 	function driveIdOf(value){try{var u=new URL(value);return u.hostname==='drive.google.com'?((u.pathname.match(/\/d\/([\w-]+)/)||[])[1]||u.searchParams.get('id')):null;}catch(e){return null;}}
  function driveThumb(id,width){return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+width;}
+ // صور المادة اللي اتنقلت لـ Drive بعد النشر: نسخة خفيفة على السيرفر بتتعرض الأول (أسرع بكتير)، ولو مش موجودة نرجع لـ Drive زي الأول.
+ function previewOf(item,url){var files=window.SSMPDDesignFiles;return files&&files.previewUrl&&item&&item.id?files.previewUrl(item.id,url):null;}
  function mount(root,item,options){
   options=options||{};root.replaceChildren();root.classList.add('publication-preview');
   var finalText=window.SSMPDPublicationText.compose(item),source=window.SSMPDPublicationText.source(item);
@@ -29,7 +31,11 @@
     var cell=el('figure','publication-carousel__slide'),img=el('img');img.alt='الشريحة '+(i+1);img.loading='lazy';
     cell.append(img,el('figcaption',null,(i+1)+' / '+slides.length));strip.append(cell);
     var slideDrive=driveIdOf(url);
-    if(slideDrive&&/^[\w-]+$/.test(slideDrive)){img.referrerPolicy='no-referrer';img.addEventListener('error',function(){if(!cell.querySelector('.publication-preview__empty')){var open=el('a','publication-preview__empty','تعذر عرض الشريحة. افتحها من Drive');open.href=safeUrl(url)||'#';open.target='_blank';open.rel='noopener noreferrer';cell.append(open);}});img.src=driveThumb(slideDrive,1080);return;}
+    if(slideDrive&&/^[\w-]+$/.test(slideDrive)){img.referrerPolicy='no-referrer';
+     var slidePreview=previewOf(item,url),onDrive=!slidePreview;function slideFromDrive(){if(onDrive)return;onDrive=true;img.src=driveThumb(slideDrive,1080);}
+     img.addEventListener('error',function(){if(!onDrive){slideFromDrive();return;}if(!cell.querySelector('.publication-preview__empty')){var open=el('a','publication-preview__empty','تعذر عرض الشريحة. افتحها من Drive');open.href=safeUrl(url)||'#';open.target='_blank';open.rel='noopener noreferrer';cell.append(open);}});
+     if(slidePreview){signed(slidePreview).then(function(s){if(!root.isConnected)return;var safe=safeUrl(s);if(safe)img.src=safe;else slideFromDrive();}).catch(slideFromDrive);return;}
+     img.src=driveThumb(slideDrive,1080);return;}
     signed(url).then(function(s){var safe=safeUrl(s);if(safe&&root.isConnected)img.src=safe;}).catch(function(){cell.append(el('p','publication-preview__empty','تعذر التحميل'));});
    });
   }
@@ -41,7 +47,12 @@
     var link=el('a','publication-preview__file','فتح الملف المحفوظ');link.href=linkUrl;link.target='_blank';link.rel='noopener noreferrer';root.append(link);
     var drive=new URL(linkUrl),driveId=drive.hostname==='drive.google.com'?((drive.pathname.match(/\/d\/([\w-]+)/)||[])[1]||drive.searchParams.get('id')):null;
     if(driveId&&/^[\w-]+$/.test(driveId)){
-     var frame=el('iframe');frame.title='التصميم المحفوظ';frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin');frame.src='https://drive.google.com/file/d/'+driveId+'/preview';media.append(frame);
+     var framed=false;function driveFrame(){if(framed||!root.isConnected)return;framed=true;var frame=el('iframe');frame.title='التصميم المحفوظ';frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin');frame.src='https://drive.google.com/file/d/'+driveId+'/preview';media.append(frame);}
+     var designPreview=item.content_format==='video'?null:previewOf(item,linkUrl);
+     if(designPreview){
+      var pimg=el('img');pimg.alt='التصميم المحفوظ للمنشور';pimg.loading='lazy';pimg.addEventListener('error',function(){pimg.remove();driveFrame();});
+      signed(designPreview).then(function(s){if(!root.isConnected)return;var safe=safeUrl(s);if(!safe){driveFrame();return;}pimg.src=safe;media.append(pimg);}).catch(driveFrame);
+     }else driveFrame();
     }else {
      var status=el('p','publication-preview__empty','تحميل التصميم…');media.append(status);
      var video=item.content_format==='video';var asset=el(video?'video':'img');
@@ -56,11 +67,13 @@
     }
    }
   }
-  if(item.media_archived_at)root.append(el('p','publication-preview__source','ملفات المادة دي اتنقلت لجوجل درايف بعد النشر، والمعاينة من Drive.'));
+  if(item.media_archived_at)root.append(el('p','publication-preview__source','ملفات المادة دي اتنقلت لجوجل درايف بعد النشر، والأصل محفوظ هناك.'));
   var coverUrl=item.content_format==='video'&&item.cover_settings&&item.cover_settings.cover_image_url;
   if(coverUrl){var cover=el('figure','publication-preview__cover'),cimg=el('img');cimg.alt='غلاف الريل';cimg.loading='lazy';cimg.style.cssText='width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:8px;display:block';cover.style.margin='8px 0';cover.append(cimg,el('figcaption',null,'غلاف الريل'));root.insertBefore(cover,post.nextSibling);
-   var coverDrive=driveIdOf(coverUrl);
-   (coverDrive&&/^[\w-]+$/.test(coverDrive)?Promise.resolve(driveThumb(coverDrive,480)):signed(coverUrl)).then(function(u){var safe=safeUrl(u);if(safe&&root.isConnected){if(coverDrive)cimg.referrerPolicy='no-referrer';cimg.src=safe;var v=media.querySelector('video');if(v)v.poster=safe;}}).catch(function(){cover.append(el('p','publication-preview__empty','تعذر تحميل الغلاف'));});}
+   var coverDrive=driveIdOf(coverUrl);if(coverDrive&&!/^[\w-]+$/.test(coverDrive))coverDrive=null;
+   var coverPreview=coverDrive?previewOf(item,coverUrl):null;
+   if(coverPreview)cimg.addEventListener('error',function(){if(cimg.src.indexOf('https://drive.google.com/')!==0)cimg.src=driveThumb(coverDrive,480);});
+   (coverPreview?signed(coverPreview).catch(function(){return driveThumb(coverDrive,480);}):coverDrive?Promise.resolve(driveThumb(coverDrive,480)):signed(coverUrl)).then(function(u){var safe=safeUrl(u);if(safe&&root.isConnected){if(coverDrive)cimg.referrerPolicy='no-referrer';cimg.src=safe;var v=media.querySelector('video');if(v)v.poster=safe;}}).catch(function(){cover.append(el('p','publication-preview__empty','تعذر تحميل الغلاف'));});}
   if(options.details!==false){
    var details=el('details','publication-preview__details');details.append(el('summary',null,'الفكرة والسكريبت وتفاصيل المحتوى'));
    var fields=[['وصف الفكرة',item.body],['الهوك / الافتتاحية',item.hook_text],['زاوية المحتوى',item.content_angle==='character_reel'?'ريل شخصيات كارتونية':item.content_angle],['السكريبت',item.script_text],['نص التواصل / CTA',item.cta_text],['نوع التواصل',item.cta_type],['الموضوع / الخدمة',item.topic_service],['سبب الفكرة',item.hypothesis_reason]];

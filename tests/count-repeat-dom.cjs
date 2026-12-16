@@ -1,7 +1,7 @@
 // «امنع تكرار العد» UI (count-check.js gate + 20261126020000): a count identical to the previous shift → «العد ده هو هو عد الوردية اللي فاتت»;
 // «هعدّ تاني» keeps the form (rejects, no count_check call); «عدّيت فعلًا» continues with a note; not-same / unreachable never blocks.
 // Count inputs on every count form have autocomplete="off" (the browser can't refill yesterday's numbers).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<!doctype html><html dir="rtl"><body></body></html>', { runScripts: 'outside-only' });

@@ -17,7 +17,7 @@ var CSS='.cv{border:1px solid #E3E8F2;border-radius:12px;padding:10px;display:gr
  '.cv-acts{display:flex;gap:8px;flex-wrap:wrap}.cv-ask .btn-orange{background:#F15A22;border-color:#F15A22;color:#fff}.cv[hidden],.cv-ask[hidden],.cv-split[hidden],.cv-excess[hidden]{display:none}';
 function css(){if(d.getElementById('cv-css'))return;var s=d.createElement('style');s.id='cv-css';s.textContent=CSS;(d.head||d.documentElement).appendChild(s);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});}
+function money(n){return window.SSMPDMoney.format(n);}
 function r2(n){return Math.round((Number(n)||0)*100)/100;}
 var api={pending:null};
 api.attach=function(root,c,fixed,data){

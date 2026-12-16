@@ -8,7 +8,7 @@
 //  - a refused / failed call changes nothing (cards as before).
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict");
 (async () => {
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   const id = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
   async function boot(role, width, opts) {

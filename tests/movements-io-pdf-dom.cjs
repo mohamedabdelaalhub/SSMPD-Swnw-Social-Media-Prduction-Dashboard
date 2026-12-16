@@ -8,7 +8,7 @@
 //  - the chip filter and the employee / period go into the document; a cashier gets her own shift;
 //  - if the libraries cannot load: a message + the print window opens (Save as PDF there); any other error shows a message.
 // Roles: financial_manager, general_manager, super_admin (manager card) and the reception cashier (own shift).
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, what) => { for (let i = 0; i < 500; i++) { if (f()) return; await tick(10); } throw new Error('timeout: ' + what); };
 const base = { cashier_name: 'موظف 1', register_name: 'خزينة 1' };

@@ -24,7 +24,7 @@ async function unit() {
   assert(idx.includes('const roles = admin ? [...(adminRows || []).map((a: any) => a.role), ...(extra'), "roles = union of the rows' roles and extra roles");
 }
 async function ui() {
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }), errors = []; page.on("pageerror", (e) => errors.push(e.message));

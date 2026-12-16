@@ -1,5 +1,5 @@
 const assert=require('assert/strict'),fs=require('fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const dom=new JSDOM('<div id="form"><input id="cf-title"><select id="cf-brand"><option value="sono">Sono</option></select><input id="cf-specialty" value="الأطفال"><input id="ci-objective" value="awareness"><select id="ci-format"><option value="video">video</option><option value="image_post">image</option></select><input id="ci-topic"><textarea id="cf-body"></textarea><textarea id="cf-agent-raw"></textarea><textarea id="cf-caption"></textarea></div>',{runScripts:'outside-only'});
 const w=dom.window,doc=w.document,alerts=[];w.alert=message=>alerts.push(message);w.SSMPDToast={show(){}};
 w.eval(fs.readFileSync('assets/js/patients/doctor-schedule.js','utf8'));w.eval(fs.readFileSync('assets/js/content/doctor-content.js','utf8'));const D=w.SSMPDDoctorContent;

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/money-format.js",
+  "after": "latin-digits.js"
+}

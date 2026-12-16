@@ -6,7 +6,7 @@
 
   function db(){ return w.SSMPDDb && w.SSMPDDb.client; }
   function esc(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  function money(v){ return Number(v || 0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م'; }
+  function money(v){return window.SSMPDMoney.format(v,{unit:'ج.م'});}
   function toast(msg,type){ if(w.SSMPDToast) w.SSMPDToast.show(msg,type); else alert(msg); }
   async function rpc(name,args){ var r=await db().rpc(name,args||{}); if(r.error) throw r.error; return r.data; }
   function copayLabel(type,value){ if(type==='percentage') return Number(value||0)+'%'; if(type==='fixed') return money(value); if(type==='inherit') return 'حسب الفئة'; return 'بدون تحمل'; }
@@ -31,7 +31,7 @@
   function ensureBilling(){
     if(w.__SSMPDInsuranceBillingV1 || document.querySelector('script[data-insurance-billing-v1]')) return;
     var s=document.createElement('script');
-    s.src='assets/js/finance/insurance-billing.js?v=h-60cffa005fce';
+    s.src='assets/js/finance/insurance-billing.js?v=h-1458a4246306';
     s.async=false;
     s.dataset.insuranceBillingV1='1';
     document.head.appendChild(s);

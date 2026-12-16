@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/content-reel-trials.js",
+  "after": "render-publish.js"
+}

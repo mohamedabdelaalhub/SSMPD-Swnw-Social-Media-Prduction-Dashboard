@@ -1,5 +1,5 @@
 // DOM test of the department-scope option in the doctor contract form + the labels, loading the REAL finance-controls.js -> finance-doctors.js.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

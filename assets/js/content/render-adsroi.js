@@ -52,7 +52,7 @@
 
   // ───── ستايل سونو الهادي (المالك 2026-12-06 «موافق على الاتنين، كمّل»؛ docs/ui-references/mockups/calm-metaads-tabs-v2.html) ─────
   // نفس البيانات ونفس النداءات؛ العرض بس اتغيّر: كارت أرقام هادي، حدود الصرف وملخص الحالة جنب بعض، أعلى 5 حملات + «كل الحملات».
-  function fmtMoney(n) { return moneyHidden() || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
+  function fmtMoney(n) { return moneyHidden() || n == null || isNaN(n) ? "—" : window.SSMPDMoney.format(n, { unit: "ج.م" }); }
   var PERIODS = [["7", "آخر 7 أيام"], ["28", "آخر 28 يوم"], ["month", "الشهر الحالي"], ["all", "من البداية"]];
   var BRANDS = [["", "الكل"], ["sono", "سونو"], ["dr_dina", "د. دينا"]];
   function roasTxt(v) { return moneyHidden() || v == null || isNaN(v) ? "—" : ltr(num(v).toFixed(1) + "×"); }
@@ -91,6 +91,17 @@
         '<div class="sub">' + fmtN(spent) + " من " + fmtN(l.amount) + " ج.م</div>" +
         '<div class="roi-track"><div class="roi-fill ' + cls + '" style="width:' + Math.min(pct, 100) + '%"></div></div></div>';
     }).join("");
+  }
+
+  // حجوزات بكود إعلان من الاستقبال (owner 2026-12-13): عدّ منفصل جنب عدّ الليدز — بيتحسب حتى لو من غير ليد
+  function codeBookingsHtml() {
+    var c = state.codeBk;
+    if (!c || !num(c.total)) return "";
+    var camps = (c.campaigns || []).slice(0, 5).map(function (x) {
+      return '<div class="roi-meter"><div class="t"><span>' + esc(x.campaign_name || x.campaign_id) + '</span><b>' + fmtN(x.bookings) + '</b></div><div class="sub">' + fmtN(x.with_lead) + " منها بليد · حضر " + fmtN(x.attended) + "</div></div>";
+    }).join("");
+    var unk = num(c.unknown) ? '<p class="roi-muted">«كود غير معروف»: ' + fmtN(c.unknown) + " حجز — الأكواد المكتوبة: " + (c.unknown_codes || []).slice(0, 6).map(function (u) { return '<bdi dir="ltr">' + esc(u.code_typed) + "</bdi> (" + fmtN(u.n) + ")"; }).join("، ") + "</p>" : "";
+    return '<section class="mxc-card mxc-list roi-codebk"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.flag + '</span><div><h3>حجوزات بكود إعلان من الاستقبال</h3><p>' + fmtN(c.total) + " حجز في الفترة — " + fmtN(c.with_lead) + ' منها اتعمل لها ليد · العدّ ده جنب عدّ الليدز مش بدله</p></div></div>' + (camps || '<p class="roi-muted">مفيش حجز بكود معروف.</p>') + unk + "</section>";
   }
 
   function summaryHtml(rows) {
@@ -151,7 +162,7 @@
     var rows = visibleRows(), t = totals(rows), empty = !rows.length || (t.spend === 0 && t.leads === 0);
     var limits = '<section class="mxc-card mxc-list roi-limits"><div class="mxc-lc-h"><span class="mxc-halo">' + ICON.gauge + '</span><div><h3>حدود الصرف</h3><p>الصرف الفعلي مقابل كل حد</p></div></div>' + limitsHtml() + "</section>";
     if (empty) {
-      return '<section class="mxc-card roi-tab">' + head + '<div class="roi-empty"><h4>' + (moneyHidden() ? "لسه مفيش ليدز من الإعلانات" : "لسه مفيش صرف على الإعلانات") + '</h4><p>أول ما تفعّل حملة وتبدأ تصرف، الأرقام هتظهر هنا لوحدها (المزامنة كل يوم الساعة 6 الصبح).</p></div></section>' + limits;
+      return '<section class="mxc-card roi-tab">' + head + '<div class="roi-empty"><h4>' + (moneyHidden() ? "لسه مفيش ليدز من الإعلانات" : "لسه مفيش صرف على الإعلانات") + '</h4><p>أول ما تفعّل حملة وتبدأ تصرف، الأرقام هتظهر هنا لوحدها (المزامنة بتتحدّث كل ساعة).</p></div></section>' + limits;
     }
     var out = '<section class="mxc-card roi-tab">' + head + '<dl class="roi-kpis">' +
       kpi("الصرف", fmtMoney(t.spend), "من " + fmtN(rows.length) + " حملة") +
@@ -159,6 +170,7 @@
       kpi("الحجوزات", fmtN(t.booked), (t.leads ? Math.round(100 * t.booked / t.leads) + "% من الليدز" : "—") + " · حضر " + fmtN(t.attended)) +
       kpi("تكلفة الحجز", t.cpb == null ? "—" : fmtMoney(Math.round(t.cpb * 100) / 100), t.cpa == null ? "تكلفة الحضور —" : "تكلفة الحضور " + fmtMoney(Math.round(t.cpa * 100) / 100), "hero") +
       kpi("العائد على الصرف", roasTxt(t.roas), "إيراد " + fmtMoney(t.revenue), "roas") + "</dl></section>";
+    out += codeBookingsHtml();
     out += '<div class="mxc-two">' + limits +
       '<section class="mxc-card mxc-list roi-status"><div class="mxc-lc-h"><span class="mxc-halo green">' + ICON.flag + '</span><div><h3>ملخص الحالة</h3><p>تكلفة الحجز مقابل هدف كل حملة</p></div></div>' + summaryHtml(rows) + "</section></div>";
     var top = rows.slice().sort(moneyHidden() ? byBooked : byRoas).slice(0, 5);
@@ -184,8 +196,10 @@
       db.adsRoiByCampaign(r.from, r.to),
       db.adsActualLimitsStatus().catch(function () { return []; }),
       (db.adsRoiTargets ? db.adsRoiTargets() : Promise.resolve(null)).catch(function () { return null; }),
-      (typeof window.SSMPDAdsMoneyHidden !== "boolean" && state.scope == null && db.moneyScope ? db.moneyScope() : Promise.resolve(null)).catch(function () { return null; })
+      (typeof window.SSMPDAdsMoneyHidden !== "boolean" && state.scope == null && db.moneyScope ? db.moneyScope() : Promise.resolve(null)).catch(function () { return null; }),
+      (db.adsCodeBookings ? db.adsCodeBookings(r.from, r.to) : Promise.resolve(null)).catch(function () { return null; })
     ]).then(function (res) {
+      state.codeBk = res[4] || null;
       if (res[3] != null) { state.scope = String(res[3]); state.moneyHidden = state.scope !== "all"; }
       state.rows = res[0] || []; state.limits = res[1] || []; state.error = ""; state.loading = false;
       var t = res[2];

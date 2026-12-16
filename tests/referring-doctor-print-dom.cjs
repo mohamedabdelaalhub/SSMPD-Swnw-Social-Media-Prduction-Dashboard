@@ -1,6 +1,6 @@
 // «الطبيب المحوِّل» on the approved patient invoice (patient-invoice-print.js): one header line, «من بره المركز» tag when external,
 // nothing when there is no referrer. Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('',{runScripts:'outside-only'}).window;w.eval(fs.readFileSync('assets/js/reception/patient-invoice-print.js','utf8'));
 const d={invoice_no:'INV-2026-000045',service_date:'2026-11-23',patient:{name:'مريض تجربة',file_no:'P-1',phone:'01000000000'},
  lines:[{no:1,service:'كشف باطنة',doctor:'د. منى تجريبية',department:'الباطنة',specialty:'الباطنة',price:400,discount:0,net:400}],

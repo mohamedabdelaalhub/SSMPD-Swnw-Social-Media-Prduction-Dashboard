@@ -98,15 +98,19 @@
       portal: { need: p.filter(function (r) { return r.status === "pending" || r.status === "slot_unavailable"; }).length, today: p.filter(function (r) { return r.requested_date === t && r.status !== "cancelled_by_patient" && r.status !== "cancelled_by_staff"; }).length, total: p.length, off: data.portal === null }
     };
   }
+  /* owner 2026-12-10 «من أي داهية أقدر أشوف تفاصيله»: «تفاصيل» on every row (today-booking-details.js rowLink) */
+  function det(x) { var D = w.SSMPDTodayBookingDetails; return D && D.rowLink ? ' ' + D.rowLink(x) : ''; }
   function fbRow(b) {
     return '<article class="ab-row' + (b.status === "conflict" ? " warn" : "") + '"><div><strong>' + esc(b.customer_name) + '</strong> <span dir="ltr">' + esc(b.phone) + '</span><br>' +
       esc(b.doctor_name) + ' — ' + esc(b.appointment_date) + ' ' + esc(b.appointment_time) + ' — ' + esc(b.needed_service || "") + ' ' + payBadge(b) + vzBadge(b) + payLine(b, b.payer_entity_name) +
-      '<br><small>' + esc(FB[b.status] || b.status) + (b.reception_confirmed ? " · اتأكد مع المريض" : " · محتاج تأكيد مع المريض") + '</small></div></article>';
+      '<br><small>' + esc(FB[b.status] || b.status) + (b.reception_confirmed ? " · اتأكد مع المريض" : " · محتاج تأكيد مع المريض") + '</small>' +
+      det({ workspace: state.ws, patient: b.customer_name, phone: b.phone, doctor: b.doctor_name, department: b.department, service: b.needed_service, date: b.appointment_date, time: b.appointment_time, status_label: FB[b.status] || b.status, source: 'fallback', source_label: 'حجز احتياطي من ' + (b.source === 'website' ? 'الموقع' : 'واتساب') + ' (وقت ما ماسا كان واقف)', approval_no: b.approval_no }) + '</div></article>';
   }
   function cbRow(b) {
     return '<article class="ab-row" data-ab-cb="' + esc(b.id) + '"><div><strong>' + esc(b.customer_name || "—") + '</strong> <span dir="ltr">' + esc(b.phone || "") + '</span><br>' +
       esc(b.doctor_name || "") + (b.specialty_name ? " (" + esc(b.specialty_name) + ")" : "") + ' — ' + esc(b.appointment_date || "") + ' ' + esc(b.appointment_time || "") +
-      ' ' + payBadge(b) + vzBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) + '</div></article>';
+      ' ' + payBadge(b) + vzBadge(b) + '<br><small>' + esc(CB[b.status] || b.status) + (b.booking_reference ? " · رقم " + esc(b.booking_reference) : "") + '</small>' + payLine(b) +
+      det({ customer_booking_id: b.id, workspace: state.ws, patient: b.customer_name, phone: b.phone, doctor: b.doctor_name, department: b.specialty_name, date: b.appointment_date, time: b.appointment_time, status_label: CB[b.status] || b.status, source: String(b.wa_id || '').indexOf('web:') === 0 ? 'website' : (b.channel || 'whatsapp'), source_label: (String(b.wa_id || '').indexOf('web:') === 0 ? 'الموقع' : b.channel === 'messenger' ? 'ماسنجر' : b.channel === 'instagram' ? 'إنستجرام' : 'واتساب') + ' (ماسا)', reference: b.booking_reference, approval_no: b.approval_no }) + '</div></article>';
   }
   // ماسنجر / إنستجرام: one row per conversation booking — status, the time, the number told to the customer, Meta's 24-hour window
   // Meta's 24-hour window: hours while ≥ 1 hour is left, then minutes (never «خلصت» while there is still time)
@@ -127,7 +131,7 @@
       (last ? '<br><small class="ab-last">آخر رسالة: «' + esc(String(last.text || "").slice(0, 120)) + '»</small>' : "") +
       '<br><small>' + windowLeft(l.window_ends_at) +
       (l.followed_up_at ? " · ✓ اتابعه " + esc(l.followed_up_by_name || "") : "") + '</small>' +
-      '<div class="ab-acts"><button type="button" class="btn ghost sm" data-ab-conv="' + esc(l.booking_request_id) + '">عرض المحادثة</button>' +
+      '<div class="ab-acts">' + det({ workspace: state.ws, patient: l.customer_name, phone: l.phone, doctor: l.doctor, date: when, status_label: SOC[l.status] || l.status, source: l.channel === 'instagram' ? 'instagram' : 'messenger', source_label: (l.channel === 'instagram' ? 'إنستجرام' : 'ماسنجر') + (l.brand === 'dr_dina' ? ' — صفحة د. دينا' : ''), reference: l.booking_no, notes: [l.for_whom && l.for_whom !== 'self' ? (l.for_whom === 'child' ? 'الحجز لطفل' : 'الحجز لحد تاني') : '', l.reason || ''] }).replace(/^ /, '') + ' <button type="button" class="btn ghost sm" data-ab-conv="' + esc(l.booking_request_id) + '">عرض المحادثة</button>' +
       (l.followed_up_at ? "" : '<button type="button" class="btn sm" data-ab-follow="' + esc(l.booking_request_id) + '">تمت المتابعة ✓</button>') + '</div></div></article>';
   }
   function conversation(l) {

@@ -7,7 +7,7 @@
 // Now at 360 / 390 / 1280: no horizontal page scroll; the name is ONE line (ellipsis if needed); the discount tag is inside the pill
 // (a second line on a phone); the pill is not taller than 2 lines; pressing the pill (reception) opens its card; the header
 // (app.js renderShell + every stylesheet) fits: no scroll, 🔍 does not cover «خدمات العيادات الخارجية».
-const assert = require('node:assert/strict'), fs = require('fs'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), fs = require('fs'), { chromium } = require('./helpers/page-playwright.cjs');
 const { openBooking } = require('./helpers/booking-wizard-harness.cjs');
 const LONG = 'محمد محمد صلاح جاد سعد عبد الرحمن';
 (async () => {

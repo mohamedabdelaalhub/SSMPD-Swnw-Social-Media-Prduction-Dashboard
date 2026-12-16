@@ -79,7 +79,11 @@ window.SSMPDTodayQueue={bookings:function(){return ag||[];},register:function(b)
 function typing(sec){var a=document.activeElement;return !!(a&&sec&&sec.contains(a)&&a.matches&&a.matches('input,select'));}
 function paint(force){var host=target();if(!host)return;var sec=host.querySelector('[data-journey-queue]');if(!st){if(!sec){sec=document.createElement('section');sec.className='journey-section qr-sec';sec.dataset.journeyQueue='1';sec.innerHTML='<div class="journey-section-head"><h3>الغرف والطابور</h3></div><p class="journey-loading">جاري التحميل…</p>';host.appendChild(sec);}return;}
  if(sec&&!force&&typing(sec))return;var created=!sec;if(!sec){sec=document.createElement('section');sec.className='journey-section qr-sec';sec.dataset.journeyQueue='1';host.appendChild(sec);}
- var m=sec.querySelector('[data-qr-mgr]');if(m)mgrOpen=m.open;sec.innerHTML=html();sec.classList.add('tds-panel');sec.dataset.tdsPanel='rooms admin';sec.dataset.tdsCount=String(waitingCount());sec.dataset.tdsRooms=String(((st&&st.rooms)||[]).length);wire(sec);fillRoomSlots();}
+ var m=sec.querySelector('[data-qr-mgr]');if(m)mgrOpen=m.open;var keepTop=sec.scrollTop;sec.innerHTML=html();sec.classList.add('tds-panel');sec.dataset.tdsPanel='rooms admin';sec.dataset.tdsCount=String(waitingCount());sec.dataset.tdsRooms=String(((st&&st.rooms)||[]).length);wire(sec);fillRoomSlots();
+ /* owner 2026-12-10 «بترعش»: the open side panel got its ✕ back ~60 ms after each 10 s rewrite (its header jumped) — put it back now */
+ if(window.SSMPDTodayShortcuts&&window.SSMPDTodayShortcuts.refresh)window.SSMPDTodayShortcuts.refresh();
+ /* …and keep its scroll exactly (scroll anchoring moved it 12 px down on every rewrite) */
+ if(sec.scrollTop!==keepTop)sec.scrollTop=keepTop;}
 function wire(sec){
  sec.querySelectorAll('[data-qr-pick]').forEach(function(s){s.onchange=function(){picks[s.dataset.qrPick]=s.value;};});
  var m=sec.querySelector('[data-qr-mgr]');if(m)m.ontoggle=function(){mgrOpen=m.open;};

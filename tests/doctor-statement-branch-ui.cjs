@@ -4,7 +4,7 @@
 //     p_branch = Zamzam (only Zamzam's money), the branch name is shown; the dues window reopens for the picked branch; ✕ closes each window;
 //   - a branch-scoped accountant: a locked «حدائق الأهرام» badge, the statement asks for Sono only;
 //   - before the migration is live (4-arg RPC missing, PGRST202) the same 3-arg call as before.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-8000-000000000002';
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -59,13 +59,13 @@ const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-80
       const first = await lastCall('clinic_finance_doctor_statement_detail');
       if (role === 'financial_manager') {
         assert.equal(first.p_branch, null, 'FM on «كل الفروع» asks for every branch');
-        assert.match(await body(), /الفرع: كل الفروع/); assert(flat(await body()).includes('1600.00'), 'all branches balance');
+        assert.match(await body(), /الفرع: كل الفروع/); assert(flat(await body()).includes('1600'), 'all branches balance');
         await noOverflow('statement all');
         // the branch changes while the statement is open (the window's backdrop covers the top bar, so the change is clicked from script) → it reloads for Zamzam only
         await pick(ZM);
         await page.waitForFunction(() => /زمزم/.test((document.querySelector('.fc-modal [data-stmt-branch]') || {}).textContent || ''));
         assert.equal((await lastCall('clinic_finance_doctor_statement_detail')).p_branch, ZM, 'reloaded with p_branch = Zamzam');
-        const zt = flat(await body()); assert(zt.includes('500.00') && !zt.includes('1600.00'), 'only Zamzam money: ' + zt.slice(0, 200));
+        const zt = flat(await body()); assert(zt.includes('500') && !zt.includes('1600'), 'only Zamzam money: ' + zt.slice(0, 200));
         assert.match(await page.locator('[data-br-top]').innerText(), /زمزم/);
         await noOverflow('statement zamzam');
         // ✕ closes the statement
@@ -94,12 +94,12 @@ const SONO = '00000000-0000-4000-8000-000000000002', ZM = 'b0000000-0000-4000-80
         await page.evaluate(() => { window.missing4 = true; window.calls = []; });
         await openStmt(); await page.waitForSelector('.fc-modal [data-stmt-branch]');
         const det = await page.evaluate(() => window.calls.filter(x => x[0] === 'clinic_finance_doctor_statement_detail').map(x => 'p_branch' in x[1]));
-        assert.deepEqual(det, [true, false], 'retried without p_branch'); assert(flat(await body()).includes('1600.00'));
+        assert.deepEqual(det, [true, false], 'retried without p_branch'); assert(flat(await body()).includes('1600'));
         await page.locator('.fc-modal .modal-close').click();
       } else {
         assert.equal(first.p_branch, SONO, 'a branch-scoped accountant asks for their branch');
         assert.equal(await page.locator('[data-br-top-lock]').count(), 1, 'locked badge, no picker'); assert.equal(await page.locator('[data-br-top]').count(), 0);
-        assert.match(await body(), /الفرع: حدائق الأهرام/); assert(flat(await body()).includes('1100.00'));
+        assert.match(await body(), /الفرع: حدائق الأهرام/); assert(flat(await body()).includes('1100'));
         await noOverflow('accountant statement');
         await page.locator('.fc-modal .modal-close').click(); assert.equal(await page.locator('.fc-modal').count(), 0, '✕ closes the statement');
       }

@@ -23,3 +23,38 @@
 @media(prefers-contrast:more){.hpl-card{background:#fff;box-shadow:none}}
 .hpl-row[hidden],.hpl-card[hidden],.hpl-pop[hidden]{display:none!important}
 .hpl-body .wp-detail>h2:first-child,.hpl-body .wp-detail>h3:first-child{display:none}
+/* Phone-first layout cleanup (owner 2026-12-15, screenshot of «شؤون الموظفين ← الموظفون والأطباء»): layout only — every control stays
+   and keeps its handlers. The toolbar sizes itself by its own width (container queries), like the payroll cards fix (#1474). */
+.wn-panel[data-hr-section="people"]:not([hidden]){display:flex;flex-direction:column}
+.wn-panel[data-hr-section="people"]>.hrn-crumb,.wn-panel[data-hr-section="people"]>h2{order:-1}
+.wn-panel[data-hr-section="people"]>.hrn-crumb{margin:0 0 2px}
+.wn-panel[data-hr-section="people"]>h2{margin:0 0 16px}
+.wn-panel>h2[tabindex="-1"]:focus{outline:none;box-shadow:none}
+.hpl-bar{container-type:inline-size;container-name:hplbar;gap:16px;padding:16px}
+.hpl-bar .hpl-r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.hpl-bar .hpl-search{display:grid;gap:6px;margin:0}
+.hpl-bar .hpl-r1 .hpl-add{min-height:44px;height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:0 20px;font-size:15px;font-weight:700;white-space:nowrap;align-self:end;background:#0F369D;color:#fff;border:1px solid #0F369D;border-radius:12px}
+.hpl-bar .hpl-r1 .hpl-add:hover{background:#0c2c80}
+.hpl-bar .hpl-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch;margin:0}
+.hpl-bar .hpl-filters>label{display:grid;gap:6px;min-width:0;max-width:none;margin:0;flex:none;align-content:start}
+.hpl-bar .hpl-filters>label select,.hpl-bar .hpl-filters>label input{width:100%;min-height:44px;box-sizing:border-box}
+/* the department filter carries the type-to-search box (select-search.js): one wide cell, box and list side by side */
+.hpl-bar .hpl-filters>label:has(.sss){grid-column:span 2;order:-1;display:flex;flex-wrap:wrap;gap:0 8px;align-items:flex-start}
+.hpl-bar .hpl-filters>label:has(.sss)::before{content:"";order:1;flex:0 0 100%;height:0}
+.hpl-bar .hpl-filters>label:has(.sss)>.sss{order:2;flex:1 1 0;min-width:0;margin:6px 0 0}
+.hpl-bar .hpl-filters>label:has(.sss)>.sss input{width:100%;height:44px;min-height:44px;box-sizing:border-box}
+.hpl-bar .hpl-filters>label:has(.sss)>select{order:3;flex:1 1 0;min-width:0;width:auto;margin-top:6px}
+.hpl-bar .hpl-adv{justify-self:start}
+.hpl-bar .hpl-adv summary{min-height:44px;padding:0 16px}
+@container hplbar (max-width:700px){
+  .hpl-bar .hpl-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hpl-bar .hpl-filters>label:has(.sss){grid-column:1/-1}
+}
+@container hplbar (max-width:460px){
+  .hpl-bar .hpl-r1{grid-template-columns:minmax(0,1fr)}
+  .hpl-bar .hpl-add{width:100%;justify-content:center}
+}
+@container hplbar (max-width:300px){
+  .hpl-bar .hpl-filters{grid-template-columns:minmax(0,1fr)}
+  .hpl-bar .hpl-filters>label:has(.sss)>.sss,.hpl-bar .hpl-filters>label:has(.sss)>select{flex:1 1 100%}
+}

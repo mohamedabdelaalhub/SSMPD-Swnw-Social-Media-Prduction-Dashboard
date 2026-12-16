@@ -1,7 +1,7 @@
 // Comments + messages as a chat inbox (owner 2026-11-22, mockup docs/ui-references/mockups/chat-inbox.html):
 // conversation cards → side chat (bubbles, day separators, system notes) → reply box → contact pane; phones = two screens.
 // Manual Messenger reply only inside 24h; WhatsApp / older chats show a note instead. Escaping, filters, templates, alerts kept.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{for(const width of [1280,390,320]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin==='https://comments.test'){const f=path.resolve(u.pathname==='/'?'tests/__not_used__':'.'+u.pathname);if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><main id="view-container" class="view"></main></html>'});if(f.startsWith(path.resolve('assets')+path.sep)&&fs.existsSync(f))return r.fulfill({path:f});}return r.abort();});

@@ -6,7 +6,7 @@
 //    (what / when / since when / what to do), ✕ / «تمام» / Esc close it; «bridge_up» shows ✅ and the recovery window;
 //  - reception: no system alert in the bell;
 //  - live: a realtime INSERT on system_alert_notices for this user refreshes the bell.
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const wait=(ms=30)=>new Promise(r=>setTimeout(r,ms));
 const A=n=>'00000000-0000-4000-8000-00000000000'+n;
 (async()=>{

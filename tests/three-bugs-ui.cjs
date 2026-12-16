@@ -4,7 +4,7 @@
 // 2) end of service (HR manager): «بدء إنهاء خدمة» starts on «— اختار الموظف —» (nothing preselected), refuses to submit without a person, red confirm names the person,
 //    the «⋯» sheet opens it with THAT person preselected; hr_offboarding_command('open') payload unchanged.
 // 3) «الخزائن والورديات»: a hidden main-treasury-count card takes no space (no empty blue box).
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const shell=async(browser,width)=>{const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://bugs.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container"></main></body></html>'}));
  await page.route('**/*.woff2',r=>{const f='assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});

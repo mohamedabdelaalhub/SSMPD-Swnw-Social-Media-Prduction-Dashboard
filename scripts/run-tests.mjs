@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runParallel, jobCount, weightOf } from './run-parallel.mjs';
+import { fastTests } from './fast-list.mjs';
 export { weightOf };
 
 const root = new URL('..', import.meta.url).pathname;
@@ -58,13 +59,18 @@ export function scopeOf(all, list) {
   if (missing.length) throw new Error('TEST_LIST names files that do not exist: ' + missing.join(', '));
   return all.filter(f => want.has(f));
 }
+// TEST_EXCLUDE_FAST=1 (the CI shards, 2026-12-15, main chat 9): leave out the "// ci:fast" files — the 4 "feature-syntax"
+// parts run every one of them on every run (PR and main), so each test file runs exactly once across the two jobs
+// (tests/test-shards.mjs proves it). Locally (`npm test`, no env) everything runs, as before.
+export const withoutFast = (list, on = process.env.TEST_EXCLUDE_FAST === '1') => { if (!on) return list; const f = new Set(fastTests()); return list.filter(x => !f.has(x)); };
 const scoped = scopeOf(allTestFiles(), process.env.TEST_LIST);
-const selected = shardOf(scoped, process.env.TEST_SHARD);
+const selected = shardOf(withoutFast(scoped), process.env.TEST_SHARD);
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain && process.argv.includes('--list')) { console.log(selected.join('\n')); process.exit(0); }
 if (!isMain) { /* imported by a test: list helpers only */ } else {
 if (process.env.TEST_LIST) console.log('module scope (scripts/test-scope.mjs): ' + scoped.length + ' of ' + files.length + ' test files');
-if (process.env.TEST_SHARD) console.log('shard ' + process.env.TEST_SHARD + ': ' + selected.length + ' of ' + scoped.length + ' test files');
+if (process.env.TEST_EXCLUDE_FAST === '1') console.log('fast tests left out (the feature-syntax parts run them): ' + (scoped.length - withoutFast(scoped).length));
+if (process.env.TEST_SHARD) console.log('shard ' + process.env.TEST_SHARD + ': ' + selected.length + ' of ' + withoutFast(scoped).length + ' test files');
 
 // N files at a time (scripts/run-parallel.mjs; TEST_JOBS, else the CPU count — 4 on GitHub's runner; TEST_JOBS=1 = one by
 // one, as before 2026-12-07). Same checks as the old loop: every file runs, one retry for a failing file (browser tests

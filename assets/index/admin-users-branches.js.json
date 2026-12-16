@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/admin-users-branches.js",
+  "after": "render-admin.js"
+}

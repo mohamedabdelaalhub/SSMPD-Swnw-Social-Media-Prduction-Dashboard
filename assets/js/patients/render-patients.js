@@ -790,7 +790,14 @@
   }
 
   // ---------- فورم "تقرير طبي" (إنشاء/تعديل) — نص حر، بيتطبع بشكل الفورم الرسمي ----------
+  // «التقرير الطبي» v2 (owner 2026-12-15): the new form lives in patient-medical-report.js (doctor from the center's list, عربي / English /
+  // الاتنين, approval). The old form below stays as the fallback while the server has no medical_report_context yet.
   function openMedicalReportFormModal(patient, existingReport, onSaved) {
+    var MR = window.SSMPDMedicalReport;
+    if (MR && MR.openForm) return MR.openForm(patient, existingReport, onSaved, { fallback: function () { legacyMedicalReportFormModal(patient, existingReport, onSaved); } });
+    return legacyMedicalReportFormModal(patient, existingReport, onSaved);
+  }
+  function legacyMedicalReportFormModal(patient, existingReport, onSaved) {
     var r = existingReport || {};
     var isEdit = !!existingReport;
     var backdrop = document.createElement("div");
@@ -2098,6 +2105,11 @@
 
   // ---------- طباعة "تقرير طبي" (نص حر) بشكل الفورم الرسمي ----------
   function printMedicalReport(patient, report) {
+    var MR = window.SSMPDMedicalReport;
+    if (MR && MR.printFromRow) return MR.printFromRow(patient, report); // v2: A4 letterhead on every page, waits for approval
+    return legacyPrintMedicalReport(patient, report);
+  }
+  function legacyPrintMedicalReport(patient, report) {
     var win = window.open("", "_blank");
     if (!win) { T.show("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "error"); return; }
     var bodyParagraphs = (report.body_text || "").split(/\n{2,}/).map(function (p) {
@@ -3754,11 +3766,14 @@
     } else {
       reports.forEach(function (r) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--c-border);font-size:12px;">' +
-          '<div><b>' + escapeHtml("تقرير طبي" + (r.specialty ? (" - " + r.specialty) : "")) + '</b> — ' + fmtDate(r.report_date) + '<br>' +
-          '<span style="color:var(--c-muted);">' + escapeHtml((r.body_text || "").slice(0, 60)) + ((r.body_text || "").length > 60 ? "…" : "") + '</span></div>' +
+          '<div><b>' + escapeHtml("تقرير طبي" + (r.specialty ? (" - " + r.specialty) : "")) + '</b> — ' + fmtDate(r.report_date) +
+          (r.status ? ' <span class="status-pill ' + (r.status === "pending" ? "approval" : "approved") + '" style="font-size:10px;">' + (r.status === "pending" ? "مستني اعتماد" : "معتمد") + '</span>' : '') +
+          (r.doctor_name ? ' · ' + escapeHtml(r.doctor_name) : '') + '<br>' +
+          '<span style="color:var(--c-muted);">' + escapeHtml((r.body_text || r.body_text_en || "").slice(0, 60)) + ((r.body_text || r.body_text_en || "").length > 60 ? "…" : "") + '</span></div>' +
           '<div style="display:flex;gap:6px;flex-shrink:0;">' +
           '<button class="btn ghost sm" data-edit-medical-report="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
           '<button class="btn ghost sm" data-print-medical-report="' + r.id + '">🖨 طباعة</button>' +
+          (window.SSMPDMedicalReport ? '<button class="btn ghost sm" data-pdf-medical-report="' + r.id + '">PDF</button>' : '') +
           (canUp ? '<button class="btn danger sm" data-del-medical-report="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div></div>';
       });
     }
@@ -4085,6 +4100,14 @@
       btn.onclick = function () {
         var r = reports.filter(function (x) { return String(x.id) === btn.getAttribute("data-print-medical-report"); })[0];
         if (r) printMedicalReport(patient, r);
+      };
+    });
+    backdrop.querySelectorAll("[data-pdf-medical-report]").forEach(function (btn) {
+      btn.onclick = function () {
+        var MR = window.SSMPDMedicalReport, r = reports.filter(function (x) { return String(x.id) === btn.getAttribute("data-pdf-medical-report"); })[0];
+        if (!r || !MR) return;
+        if (!MR.canPrint(MR.cachedCtx(), r)) { T.show("التقرير مستني اعتماد — الـ PDF بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمده", "error"); return; }
+        MR.pdfClick(btn, patient, r);
       };
     });
     backdrop.querySelectorAll("[data-del-medical-report]").forEach(function (btn) {

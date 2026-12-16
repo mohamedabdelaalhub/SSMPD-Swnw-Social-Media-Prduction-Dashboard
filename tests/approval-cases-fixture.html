@@ -1,0 +1,71 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار موافقة التأمين — بيانات محاكاة</title>
+<!-- Test page (mocked server, FAKE data): the REAL «موافقة التأمين — دفع مؤقت» window (reception-approval-cases.js) and the REAL
+     booking checkbox «الموافقة لسه ما وصلتش» (reception-payer-kind.js + its CSS), RCM phase 1b (mig 20261213100000).
+     ?state=normal|grey|red|notyet|expired|late|recorder|confirmer|approved|owes|cs|record|refund|booking  ?marks=1 numbered markers.
+     Used for the owner screenshots and layout-check.cjs. -->
+<link rel="stylesheet" href="../assets/css/styles.css?v=1">
+<link rel="stylesheet" href="../assets/css/swnw-calm.css?v=1">
+<link rel="stylesheet" href="../assets/css/reception-booking-discount.css?v=1">
+<link rel="stylesheet" href="../assets/css/reception-payer-kind.css?v=1">
+<link rel="stylesheet" href="../assets/css/reception-workspace.css?v=1">
+<style>.mk{position:absolute;z-index:3000;width:22px;height:22px;border-radius:50%;background:#F15A22;color:#fff;font:700 12px/22px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}
+body{background:#EEF2F8;margin:0}.fx-form{background:#fff;max-width:520px;margin:12px auto;padding:12px 14px;border-radius:16px}</style>
+</head><body>
+<script src="../assets/js/money-format.js"></script><script src="../assets/js/latin-digits.js?v=1"></script>
+<script>
+var Q = new URLSearchParams(location.search), S = Q.get('state') || 'normal';
+var base = { id: 'c1', case_no: 'AC-7', file_no: 'P-2026-000318', status: 'cash_temporary', service: 'أشعة صدر', entity_name: 'ميد نت', patient_id: 'p1', performed_on: '2026-12-04',
+  deadline_on: '2026-12-19', days_passed: 9, days_left: 6, deadline_passed: false, temp_paid: 1500, credit_remaining: 0, can_confirm: false };
+var rec = { role_label: 'استقبال', name: 'منى سالم', me: false }, conf = { role_label: 'محاسب', name: 'أحمد علي' };
+var calc = { contract_amount: 1000, payer_share: 800, patient_share: 200, difference_for_patient: 1300, patient_owes: 0 };
+var states = {
+  normal: [base], grey: [Object.assign({}, base, { days_passed: 3, days_left: 12 })], red: [Object.assign({}, base, { days_passed: 13, days_left: 2 })],
+  notyet: [Object.assign({}, base, { performed_on: null, deadline_on: null, days_passed: null, days_left: null })],
+  expired: [Object.assign({}, base, { performed_on: '2026-11-27', days_passed: 16, days_left: -1, deadline_passed: true })],
+  late: [Object.assign({}, base, { status: 'late_rejected', performed_on: '2026-11-27', days_passed: 16, deadline_passed: true, late_auth_ref: 'MN-9921' })],
+  recorder: [Object.assign({}, base, calc, { status: 'recorded', recorded: Object.assign({}, rec, { me: true }) })],
+  confirmer: [Object.assign({}, base, calc, { status: 'recorded', recorded: rec, can_confirm: true })],
+  approved: [Object.assign({}, base, calc, { status: 'approved', credit_remaining: 1300, recorded: rec, confirmed: conf, approved: { role_label: 'مدير مالي', name: 'محمد حسن' } })],
+  owes: [Object.assign({}, base, { status: 'approved', temp_paid: 500, service: 'سونار', contract_amount: 600, payer_share: 100, patient_share: 500, difference_for_patient: 0, patient_owes: 0,
+    credit_remaining: 0, recorded: rec, confirmed: conf })].map(function (x) { x.patient_owes = 400; x.temp_paid = 100; return x; }),
+  cs: [(function () { var x = Object.assign({}, base); delete x.temp_paid; return x; })()]
+};
+states.record = states.normal; states.refund = states.approved;
+var role = S === 'confirmer' ? 'accountant' : S === 'cs' ? 'customer_service' : 'reception';
+window.SSMPDAuth = { currentAdmin: { id: 'me', role: role } }; window.SSMPDRoles = { rolesOf: function (a) { return [a.role]; } };
+window.SSMPDToast = { show: function () {} };
+window.SSMPDDb = { client: {
+  rpc: function (n, a) { if (n === 'clinic_reception_payer_options') return Promise.resolve({ data: { contracts: [{ contract_id: 'k1', entity_name: 'ميد نت', price: 1000 }], unions: [] }, error: null });
+    if (n === 'clinic_reception_entity_services') return Promise.resolve({ data: [{ service_id: 's1', price: 1000, entity_name: 'أشعة صدر' }], error: null });
+    if (n !== 'clinic_reception_approval') return Promise.resolve({ data: [], error: null });
+    return Promise.resolve({ data: a.p_action === 'list' ? { rows: states[S] || states.normal } : { status: 'ok' }, error: null }); },
+  auth: { getUser: function () { return Promise.resolve({ data: { user: { id: 'u1' } } }); } },
+  storage: { from: function () { return { upload: function (p) { return Promise.resolve({ data: { path: p }, error: null }); } }; } } } };
+</script>
+<script src="../assets/js/reception/reception-payer-kind.js?v=1"></script>
+<script src="../assets/js/reception/reception-approval-cases.js?v=1"></script>
+<script>
+function mark(list) { if (!Q.get('marks')) return; setTimeout(function () { list.forEach(function (m) { var el = document.querySelector(m[0]); if (!el) return; var r = el.getBoundingClientRect(), b = document.createElement('span');
+  b.className = 'mk'; b.textContent = m[1]; b.style.top = (r.top + window.scrollY - 9) + 'px'; b.style.left = (r.right + window.scrollX - 13) + 'px'; document.body.appendChild(b); }); }, 250); }
+var ctx = { workspace: 'ws1', data: { workspace: { id: 'ws1', mode: 'live' }, appointments: [{ id: 'ap1', payer_kind: 'contract', payer_pending: true }],
+  payments: [{ id: 'pay1', patient_id: 'p1', amount: 1500, receipt_no: 'RC-5512', created_at: '2026-12-04T09:00:00Z' }] } };
+if (S === 'booking') {
+  var wrap = document.createElement('div'); wrap.className = 'rx-modal'; wrap.style.position = 'static'; document.body.appendChild(wrap); var f = document.createElement('form'); f.className = 'fx-form'; f.innerHTML = '<label>الخدمة <select name="service_id"><option value="s1" selected>أشعة صدر</option></select></label>'; wrap.appendChild(f);
+  window.SSMPDReceptionPayer.enhance(f, { data: { services: [{ id: 's1', name: 'أشعة صدر', price: 1500 }] }, workspace: 'ws1' });
+  var r = f.querySelector('input[name="payer_kind"][value="contract"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
+  setTimeout(function () { f.elements.payer_contract_id.value = 'k1'; var p = f.querySelector('[data-rpk-pend]'); p.checked = true; p.dispatchEvent(new Event('change', { bubbles: true }));
+    mark([['input[name="payer_kind"][value="contract"]', 1], ['[data-rpk-c]', 2], ['input[name="payer_coupon_no"]', 3], ['[data-rpk-pend]', 4], ['[data-rpk-csum]', 5]]); }, 200);
+} else {
+  window.SSMPDReceptionApproval.open('ap1', ctx);
+  setTimeout(function () {
+    if (S === 'record') document.querySelector('[data-apc="record"]').click();
+    if (S === 'refund') document.querySelector('[data-apc="refund"]').click();
+    var base = [['.apc-badge', 1], ['.apc-svc', 7], ['[data-apc-cnt],[data-apc-expired]', 2], ['.apc-sum', 3], ['.apc-who', 4], ['.apc-acts', 5], ['[data-apc-close]', 6]];
+    if (S === 'record') base = [['[data-apc-root]:last-of-type [data-apc-cnt]', 1], ['input[name="auth_ref"]', 2], ['.apc-seg', 3], ['input[name="approved_amount"]', 4], ['input[name="proof"]', 5], ['[data-apc-ok]', 6], ['[data-apc-back]', 7]];
+    if (S === 'refund') base = [['input[name="amount"]', 1], ['[data-apc-root]:last-of-type [data-apc-ok]', 2], ['[data-apc-root]:last-of-type [data-apc-back]', 3]];
+    if (S === 'recorder') base.push(['[data-apc-second]', 8]);
+    mark(base);
+  }, 150);
+}
+</script>
+</body></html>

@@ -321,12 +321,15 @@ function applyPerms() {
    applyTabAccessFilter() تُخفي فقط — لا تُظهر أبداً — فهي إضافة آمنة فوق أي منطق ظهور/إخفاء موجود. */
 /* تابات حساسة: مخفية افتراضياً عن الجميع (حتى لو tabAccess = null أي «غير مقيّد»)
    إلا لو السوبر أدمن، أو مُنحت صراحة لهذا المستخدم من لوحة التحكم. */
-const SENSITIVE_TABS = ['amida', 'dist'];
+const SENSITIVE_TABS = ['amida', 'dist', 'zakat'];
+/* «زكاة المال» (المالك 2026-12-12): للسوبر أدمن/المالك بس — مفيش منح فردي ليه (الجداول نفسها is_super). */
+const SUPER_ONLY_TABS = ['zakat'];
 /* دور «مستثمر الأميدا»: يشوف تاب توزيع أرباح الأميدا فقط — لا شيء غيره إطلاقاً،
    بصرف النظر عن أي منح فردي من «التابات». الدور نفسه هو المنح. */
 function isAmidaInvestor() { return RO.normalize((AU.user() || {}).role) === 'مستثمر الأميدا'; }
 function isTabAllowed(t) {
   if (isAmidaInvestor()) return t === 'amida';
+  if (SUPER_ONLY_TABS.includes(t)) return !!RO.isSuper(AU.user());
   if (SENSITIVE_TABS.includes(t)) {
     if (RO.isSuper(AU.user())) return true;
     return !!(state.tabAccess && state.tabAccess.includes(t));
@@ -683,6 +686,9 @@ function roiCtx() {
 function amidaCtx() {
   return { sb: AU.client(), canWrite: true, isSuper: RO.isSuper(AU.user()) };
 }
+function zakatCtx() {
+  return { sb: AU.client(), canWrite: true, isSuper: !!RO.isSuper(AU.user()) };
+}
 
 /* تحميل الجدول المحفوظ عند فتح التطبيق */
 async function loadSavedSchedule() {
@@ -754,7 +760,7 @@ function rebuild() {
    التابات
    ============================================================ */
 const PANES = { sum: 'pane-sum', kpi: 'pane-kpi', risk: 'pane-risk', rec: 'pane-rec',
-                plan: 'pane-plan', team: 'pane-team', dist: 'pane-dist', roi: 'pane-roi', amida: 'pane-amida',
+                plan: 'pane-plan', team: 'pane-team', dist: 'pane-dist', roi: 'pane-roi', amida: 'pane-amida', zakat: 'pane-zakat',
                 ai: 'pane-ai', sch: 'pane-sch', rep: 'pane-rep',
                 cmp: 'pane-cmp', arch: 'pane-arch', data: 'pane-data' };
 const RENDERED = {};
@@ -804,7 +810,7 @@ function renderTab(t, force) {
   if (force) Object.keys(RENDERED).forEach(k => delete RENDERED[k]);
   showPane(t);
   /* تابات مستقلة عن تحليل الخزينة — لها محتواها الخاص حتى بدون رفع أي ملف */
-  const NO_DATA_NEEDED = ['dist', 'roi', 'amida'];
+  const NO_DATA_NEEDED = ['dist', 'roi', 'amida', 'zakat'];
   if (!state.A && !NO_DATA_NEEDED.includes(t)) { $('welcome').classList.remove('hide'); return; }
   $('welcome').classList.add('hide');
   if (RENDERED[t]) { if (t === 'sum') RD.drawRibbon(state.A, 'd'); return; }
@@ -939,6 +945,7 @@ function draw(t, el) {
     dist : () => root.SonoRenderDist.render(el, state.A),
     roi  : () => root.SonoRenderRoi.render(el, roiCtx()),
     amida: () => root.SonoRenderAmida.render(el, amidaCtx()),
+    zakat: () => root.SonoRenderZakat.render(el, zakatCtx()),
     ai  : () => RD.renderAiTab(el, state),
     arch: () => RD.renderArchive(el, state, archiveHandlers()),
     data: () => RD.renderData(el, state.A, state.E),

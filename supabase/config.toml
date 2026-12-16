@@ -23,6 +23,10 @@ verify_jwt = false
 # supabase/functions/media-buyer-pair/index.ts).
 verify_jwt = false
 
+[functions.meeting-notes]
+# «الاجتماعات»: Google's redirect (GET) is public; POST actions validate the dashboard user JWT inside the function.
+verify_jwt = false
+
 [functions.tiktok-auth]
 # Login callback is public; POST actions validate the dashboard user JWT inside the function.
 verify_jwt = false
@@ -133,4 +137,9 @@ verify_jwt = false
 
 [functions.assistant-answer]
 # «اسأل المساعد» (phase 1): staff JWT checked by the gateway AND inside (staff_assistant_usage_take as the user).
+verify_jwt = true
+
+[functions.modification-request-notify]
+# «طلب تعديل» e-mail to Muse. Called by the dashboard with the staff user JWT (platform verifies it); the function re-checks the caller
+# with modification_request_notify_allowed, then uses the service role only for the mail queue RPCs.
 verify_jwt = true

@@ -1,5 +1,5 @@
 // Reception look (owner «طبقه» 2026-11-22): «الزيارات والخدمات» + «ملفات المرضى» against real local SQL at 1280/390.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception-bridge.cjs');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception-bridge.cjs');
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390]){const b=await boot(),{db,as,call,key}=b;await as(1);const workspace=await call('clinic_reception_bootstrap'),date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),cmd=(a,p)=>call('clinic_reception_command',[workspace,a,p,key()]),snap=()=>call('clinic_reception_snapshot',[workspace,date,date]);let data=await snap();
  const provider=data.providers[0].id,service=data.services.find(x=>x.code==='CONSULT').id,patients=data.patients.slice(0,2);assert(patients.length>=2,'needs two demo patients');
  await cmd('availability',{provider_id:provider,starts_at:date+'T06:00Z',ends_at:date+'T15:00Z'});

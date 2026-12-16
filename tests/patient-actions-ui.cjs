@@ -2,7 +2,7 @@
 // Real today-operations.js + fix-visit.js + patient-actions.js in Chromium, reception LIVE workspace (not the sandbox), as the real roles
 // reception / nursing / super_admin at 1440 and 390. Every button is pressed and must reach the EXISTING handler with the right id:
 // card buttons → SSMPDTodayOps.press, bookings-section buttons → the reception context (book / act / command), fix → SSMPDFixVisit.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const CSS=['styles','dashboard-theme','fix-visit','patient-actions'];
 async function open(browser,width,role){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));

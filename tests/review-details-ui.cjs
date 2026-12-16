@@ -6,7 +6,7 @@
 // opens the REAL «حساب الطبيب» as a side panel (the approval window stays visible) and its ✕ closes it, the approval ✕ is visible inside
 // the screen, approve / reject call the SAME RPC, no horizontal scroll, latin digits, no page errors. ?short=1: red difference + «الاعتماد
 // هيترفض» before clicking. Another type: the advance (employee, salary, open advances). RVD_SHOTS=<dir> saves the owner screenshots (×2).
-const assert = require('node:assert/strict'), path = require('path'), fs = require('fs'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), path = require('path'), fs = require('fs'), { chromium } = require('./helpers/page-playwright.cjs');
 const URL0 = 'file://' + path.resolve(__dirname, 'review-details-fixture.html');
 const SHOTS = process.env.RVD_SHOTS || '';
 async function openDesk(page, approve) {

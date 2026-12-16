@@ -2,7 +2,7 @@
 // super-admin-only tab access, company view/edit/save, expiry alerts, branch bank form with IBAN check + ledger link,
 // upload to the PRIVATE bucket with a strict path then metadata insert (file removed if insert fails), signed URL to open,
 // delete, add branch, and the "not allowed" message when the database refuses.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = (ms = 15) => new Promise(r => setTimeout(r, ms));
 (async () => {
   // 1) Roles: only super_admin sees the tab (GM, financial manager, accountant, reception don't).

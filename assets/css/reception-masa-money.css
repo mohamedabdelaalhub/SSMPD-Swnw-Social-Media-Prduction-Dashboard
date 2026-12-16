@@ -1,0 +1,15 @@
+/* «من ماسا» — reception-masa-money.js */
+.rx-masa-money { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--c-positive-tint); color: var(--c-dark); font-size: 13px; line-height: 1.6; }
+.rx-masa-btn-warn { color: var(--c-alert); font-weight: 700; }
+.rx-masa-shade { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: rgba(22, 33, 46, .45); overflow: auto; }
+.rx-masa-panel { width: min(720px, 100%); background: var(--c-card); color: var(--c-dark); border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .2); }
+.rx-masa-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rx-masa-panel h3 { margin: 0; font-size: 17px; }
+.rx-masa-note { color: var(--c-muted); font-size: 13px; margin: 8px 0; }
+.rx-masa-search { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--c-border); border-radius: 10px; margin-bottom: 8px; font: inherit; }
+.rx-masa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rx-masa-list li { border: 1px solid var(--c-border); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.rx-masa-file { color: var(--c-muted); font-size: 12px; }
+.rx-masa-ok { color: var(--c-positive); font-weight: 700; }
+.rx-masa-warn { color: var(--c-alert); font-weight: 700; }
+.rx-masa-maybe { color: var(--c-muted); font-size: 13px; }

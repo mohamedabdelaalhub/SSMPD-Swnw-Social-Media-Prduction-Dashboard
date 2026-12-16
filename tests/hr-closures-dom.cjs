@@ -1,6 +1,6 @@
 // «أجازات المركز» tab: add (pending), only another reviewer sees «اعتماد», creator sees the wait note, bookings warning,
 // reject needs a reason, approved can be cancelled by a reviewer, rejected/cancelled folded away. Fake server in memory.
-const fs=require('fs'),{JSDOM}=require('jsdom'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,20));
+const fs=require('fs'),{JSDOM}=require('./helpers/page-jsdom.cjs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window,d=w.document;
 const st={me:'hr',closures:[],calls:[]};let seq=0;
 const view=()=>({me:st.me,can_add:true,can_review:st.me!=='hr',closures:st.closures.map(c=>Object.assign({},c,{mine:c.created_by===st.me}))});

@@ -7,7 +7,7 @@
 //   a cancel, 2 bookings = typing + 1 click («إلغاء» on the right one) → cancelled at once with the reason, no review, no second button;
 //   a cancel w/o reason  = typing + 0 clicks: ONE question in the input line («اكتب سبب الإلغاء») → the answer + Enter → cancelled;
 //   «سجّل لبعدين» stays as a small link (the 15-minute hold, «أكّد» / «تراجع» on the card).  1280 + 390, shots.
-const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('playwright'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking,cairoDay}=require('./helpers/booking-wizard-harness.cjs');
 const BASE=fs.readFileSync('supabase/migrations/20261207700000_reception_assistant_pending.sql','utf8'),MIGA=fs.readFileSync('supabase/migrations/20261208100000_assistant_cancel_reschedule.sql','utf8');
 const LOGIC=ts.transpileModule(fs.readFileSync('supabase/functions/reception-assistant/logic.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const SHOTS=process.env.RECEPTION_QA,tomorrow=cairoDay(new Date(Date.now()+86400000)),after=cairoDay(new Date(Date.now()+2*86400000));

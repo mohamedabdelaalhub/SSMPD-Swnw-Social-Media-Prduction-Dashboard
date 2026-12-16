@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/detail-into-view.js",
+  "after": "back-nav.js"
+}

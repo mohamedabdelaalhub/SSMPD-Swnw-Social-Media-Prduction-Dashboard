@@ -38,3 +38,6 @@
    and on a narrow screen it is 🔎 alone (the full name stays in aria-label / title). */
 .sf-open{max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:900px){.sf-open{padding-inline:0;width:40px;min-width:40px;min-height:40px;justify-content:center}.sf-open .sf-open-t{display:none}}
+/* «الدكتور صاحب الحالة» (owner 2026-12-10, mig 20261210900000) */
+.sf-lab[hidden]{display:none}.sf-lab select{font:inherit;font-weight:400;border:1px solid #D5DEEE;border-radius:10px;padding:8px 10px;max-width:100%}
+.sf-case-hint{font-weight:400;font-size:12px;color:#5A6B80}

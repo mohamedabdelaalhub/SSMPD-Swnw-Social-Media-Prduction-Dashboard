@@ -1,5 +1,5 @@
 // Queue phase 2: Today Operations "rooms and queue" layer + standalone queue-room.html (mocked RPC, no real data).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const STATE={date:'2026-11-20',
  doctors:[{provider_id:'p1',name:'د. اختبار ١',specialty:'جراحة',room_label:'عيادة ١',current_no:2,waiting_nos:[3,4],waiting_count:2,done_count:1},{provider_id:'p2',name:'د. اختبار ٢',specialty:'باطنة',room_label:null,current_no:null,waiting_nos:[1],waiting_count:1,done_count:0}],

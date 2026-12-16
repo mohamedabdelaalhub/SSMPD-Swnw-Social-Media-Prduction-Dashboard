@@ -1,6 +1,6 @@
 // «مراجعة دفعة» in plain words (owner «طبّق شكل مراجعة الملف» 2026-11-27): tiles, one primary button, renamed advanced
 // actions (old names kept visible), the ✕ close (rule 10). Live-workspace payloads, mocked RPC.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 async function open(rows,{confirm=true,failReview=0,items=[]}={}){const dom=new JSDOM('<main></main><button data-name-review>مراجعة أسماء الجهات</button>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window,d=w.document,calls=[];let reviewOpened=false;
 d.querySelector('[data-name-review]').onclick=()=>{reviewOpened=true;};w.confirm=()=>confirm;w.SSMPDAuth={currentAdmin:{id:'owner'}};w.SSMPDRoles={canModuleAction:()=>true};w.SSMPDToast={show:()=>{}};
 const services=[{id:'s1',name:'كشف باطنة',canonical_code:'S1',category:'الباطنة',active:true},{id:'s2',name:'سونار بطن',canonical_code:'S2',category:'الأشعة',active:true}];

@@ -1,5 +1,5 @@
 // Shared JSDOM environment for the attendance hub DOM tests (الآن / الورديات / التقارير): the real HR page + the real hub modules, RPCs mocked.
-const fs = require('fs'), { JSDOM } = require('jsdom');
+const fs = require('fs'), { JSDOM } = require('./page-jsdom.cjs');
 const tick = (n = 25) => new Promise(r => setTimeout(r, n));
 module.exports = async function env({ manager = true, rpc, people, now } = {}) {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, d = w.document;

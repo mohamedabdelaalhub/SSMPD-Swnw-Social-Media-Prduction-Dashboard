@@ -13,9 +13,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  feature-syntax:
+  # The fast tests (every tests/ file whose first line is "// ci:fast") in 4 parallel parts (2026-12-15, main chat 9: one
+  # job ran 440 tests in 13–14 min and hit its 15-min limit — GitHub shows that as "cancelled" — and one flaky browser
+  # test cost a whole 15-min re-run). Spread by expected time like the full suite (scripts/run-fast-tests.mjs FAST_SHARD);
+  # the 4 parts together are every fast test (tests/test-shards.mjs). One retry per failing file, logged RETRY-PASS.
+  fast-shard:
+    name: feature-syntax (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15  # was 5, then 10: ci:fast took ~4m58s serially (2026-12-03, now 4 at a time); +Chromium when a fast test needs it
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      FAST_SHARD: ${{ matrix.shard }}/4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,13 +34,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Check every dashboard JavaScript file parses (node --check on assets/js/*.js)
         run: node scripts/check-js-syntax.mjs
 
       - run: npm ci
       - name: Rebuild the generated files from their sources (a PR only adds source files; docs/NO-MERGE-CONFLICTS.md phase 3)
         run: node scripts/build-generated.mjs
-      # Chromium only when a fast test opens a real browser (it loads Playwright), from the same cache as the shards.
+      # Chromium only when a fast test of this part opens a real browser (it loads Playwright), from the same cache as the shards.
       - name: Does a fast test need a browser?
         id: need
         run: node scripts/run-fast-tests.mjs --needs-browser
@@ -44,8 +56,21 @@ jobs:
       - name: Install Chromium (only when a fast test needs it)
         if: steps.need.outputs.browser == 'true'
         run: bash scripts/ci-install-chromium.sh 600
-      - name: Fast tests (every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
+      - name: Fast tests (this part of every tests/ file whose first line is "// ci:fast" — add that line, not a line here)
         run: node scripts/run-fast-tests.mjs
+
+  # One check named "feature-syntax" (scripts/merge-gate.mjs, docs/FAST-LANE.md read this name), green only when all 4
+  # parts are green. Not run when the whole run was cancelled (a newer push to the PR).
+  feature-syntax:
+    if: ${{ !cancelled() }}
+    needs: fast-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All fast-test parts passed
+        run: |
+          echo "parts: ${{ needs.fast-shard.result }}"
+          test "${{ needs.fast-shard.result }}" = "success"
 
   # Which tests this run needs (scripts/test-scope.mjs, owner 2026-12-04): a PR that touches ONE module
   # (assets/js/<module>/) runs that module's tests + the shared guards; anything shared, a migration, a workflow,
@@ -128,6 +153,7 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/6
           TEST_LIST: ${{ needs.scope.outputs.tests }}
+          TEST_EXCLUDE_FAST: '1'   # the feature-syntax parts run every ci:fast file; each test runs once (tests/test-shards.mjs)
         run: npm test
 
   # One check named "tests", green only when every shard is green (keeps the old check name for reviews/merges).

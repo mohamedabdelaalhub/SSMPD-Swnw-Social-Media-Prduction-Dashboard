@@ -86,7 +86,7 @@ async function edge(){
  assert(mc.indexOf('isWhatsApp(body.conversation_id)) return reply(await queueText')<mc.indexOf('sendManualMessage(db,'),'WhatsApp routed before the Messenger send');
 }
 async function ui(){
- const {chromium}=require('playwright');const browser=await chromium.launch();
+ const {chromium}=require('./helpers/page-playwright.cjs');const browser=await chromium.launch();
  try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin==='https://wa.test'){if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><main id="view-container" class="view"></main></html>'});const f=path.resolve('.'+u.pathname);if(f.startsWith(path.resolve('assets')+path.sep)&&fs.existsSync(f))return r.fulfill({path:f});}return r.abort();});
  await page.goto('https://wa.test/');for(const f of ['styles','dashboard-theme','comments-workspace'])await page.addStyleTag({url:'/assets/css/'+f+'.css'});

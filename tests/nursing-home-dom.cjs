@@ -1,6 +1,6 @@
 // «شغل اليوم — التمريض» launcher (help 358): real nursing-day-ops + nursing-home modules, mocked RPC and inventory. Covers: groups/buttons shown per role (rule 9),
 // each button lands on its action (existing buttons clicked, inventory views opened directly), «فتحت عبوة جديدة» pre-fills quantity 1 + the purpose, nothing removed.
-const {JSDOM}=require(require.resolve('jsdom',{paths:[process.env.SSMPD_TEST_MODULES||process.cwd()]})),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NOW=new Date().toISOString();
 const DAY={date:'2026-11-20',my_section:'physio',sections:['physio','dental'],unread:1,appointments:[

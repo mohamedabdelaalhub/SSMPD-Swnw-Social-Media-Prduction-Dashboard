@@ -1,6 +1,6 @@
 // Inventory screens as cards (help 380) in a real browser with the REAL render-inventory.js + accounts-cards.js: store keeper (can_manage + cost) vs a nurse who only receives (can_manage:false, can_see_cost:false).
 // The nurse never sees a purchase price/average cost/stock value anywhere; the store keeper's cards carry them; the real buttons (تعديل / موافقة / رفض / مرحلة الطلب / إدخال الجرد (عدّ أعمى)) work from inside the cards; the original tables stay in the DOM.
-const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const page_html=(role)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/inventory.css"><link rel="stylesheet" href="/assets/css/accounts-cards.css"></head><body><div id="r"></div><script>
 window.calls=[];var ROLE=${JSON.stringify(role)};var mgr=ROLE==='keeper';
 var items=[];for(var k=1;k<=6;k++)items.push({id:'i'+k,sku:'S'+k,name:'صنف '+k,category:'مستلزمات',base_unit:'قطعة',units_per_pack:10,minimum_quantity:5,on_hand:k===1?3:50,available:50,current_average_cost:7.77,highest_purchase_cost:7.77,current_sale_price:11.5,markup_percent:48,track_lots:false});

@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 const src=fs.readFileSync('assets/js/patients/render-patients.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,0));
 (async()=>{
  const dom=new JSDOM('<details class="nutrition-visit-card" open><div id="status"></div></details><div id="meals"><div class="meal-row" data-meal-id="m"></div></div>',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;let timers=[],reads=0,today;

@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/hr/hr-licences.js",
+  "after": "hr-employee-branch.js"
+}

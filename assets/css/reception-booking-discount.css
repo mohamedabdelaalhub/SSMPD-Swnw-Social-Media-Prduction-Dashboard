@@ -48,3 +48,7 @@
 /* owner 2026-12-04: «فيزيتا شامل» proof = the pasted Vezeeta SMS (no card) */
 .rbd-vz{display:grid;gap:6px}.rbd-vz textarea{width:100%;box-sizing:border-box;min-height:72px;font:12px/1.7 ui-monospace,Menlo,monospace;text-align:left;border:1.5px dashed #9fb1d6;border-radius:12px;padding:8px 10px;background:#F6F8FC;resize:vertical}
 .rbd-vz-out:empty{display:none}.rbd-vz-out{display:grid;gap:4px;overflow-wrap:anywhere}
+/* «العيلة وصلت لنسبة كام» chips in the old-system family request (owner 2026-12-13) — same look as the discount-kind chips */
+button.rbd-chip[data-rbd-lg-pct]{font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #D5DEEE;background:#fff;color:#16212E;cursor:pointer;min-height:32px}
+button.rbd-chip[data-rbd-lg-pct][aria-pressed="true"]{background:#0F369D;border-color:#0F369D;color:#fff}
+button.rbd-chip[data-rbd-lg-pct]:focus-visible{outline:2px solid #0F369D;outline-offset:2px}

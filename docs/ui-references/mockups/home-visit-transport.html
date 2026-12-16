@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مواصلات زيارة منزلية — تصوّر</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css"><link rel="stylesheet" href="../../../assets/css/swnw-calm.css">
+<style>
+body{background:#F4F6FB;margin:0;padding:16px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
+h1{font-size:18px;margin:0 0 4px;grid-column:1/-1}.lead{grid-column:1/-1;margin:0;color:#5b6577;font-size:13px;line-height:1.8}
+.sc{background:#fff;border-radius:18px;box-shadow:0 2px 14px rgba(15,54,157,.08);padding:16px;display:grid;gap:10px;min-width:0}
+.sc h2{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}.x{width:36px;height:36px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:15px}
+.tag{font-size:11px;background:#EEF2FC;color:#0F369D;border-radius:999px;padding:2px 10px}
+.intro{font-size:12.5px;color:#5b6577;margin:0}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid #D5DEEE;border-radius:999px;padding:6px 12px;font-size:13px;background:#fff}
+.chip.on{border-color:#0F369D;background:#0F369D;color:#fff}.chip.new{outline:2px dashed #F15A22;outline-offset:2px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}.in{min-height:40px;border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;background:#fff;box-sizing:border-box;width:100%}
+.in.sel{display:flex;justify-content:space-between;align-items:center}.opt{border:1px solid #DCE4F5;border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.7}
+.opt.on{border-color:#0F369D;background:#F3F6FD}.note{background:#FFF8E6;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin:0}
+.ok{background:#E8F8FA;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin:0}
+.btns{display:flex;gap:8px}.btn{min-height:40px;border-radius:10px;padding:6px 16px;border:1px solid #D5DEEE;background:#fff;font:inherit}.btn.p{background:#0F369D;border-color:#0F369D;color:#fff}
+.card{border:1px solid #DCE4F5;border-radius:14px;padding:12px;display:grid;gap:6px}.row{display:flex;justify-content:space-between;font-size:13px}.row b{font-weight:700}
+.neg{color:#D0402A}.pos{color:var(--c-positive,#00B0BD)}.muted{color:#5b6577;font-size:12px}
+.steps{margin:0;padding-inline-start:18px;font-size:13px;line-height:2}.steps b{color:#0F369D}.new-mark{color:#F15A22;font-weight:700}
+</style></head><body>
+<div class="wrap">
+<h1>مواصلات زيارة منزلية — تصوّر (قبل التنفيذ)</h1>
+<p class="lead">الإطار <span class="new-mark">البرتقالي المتقطّع</span> = جديد. أي حاجة تانية موجودة النهارده زي ما هي.</p>
+
+<section class="sc" aria-label="الشاشة ١">
+ <h2>١) «صرف من مصروفات الوردية» <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="intro">باقي من مصروفات الوردية <b dir="ltr">450</b> جنيه · حد المصروف الواحد <b dir="ltr">200</b> · نقدية الوردية <b dir="ltr">2,150</b></p>
+ <div class="chips"><span class="chip">نظافة</span><span class="chip">ضيافة</span><span class="chip">توصيل ومواصلات</span><span class="chip">إكراميات</span><span class="chip on new">🏠 مواصلات زيارة منزلية</span><span class="chip">تاني</span></div>
+ <label class="f">الزيارة المنزلية <em class="muted">(إجباري — الزيارات المنزلية المفتوحة النهارده)</em>
+  <input class="in" placeholder="اكتب اسم المريض أو رقم الملف…" value="منى">
+  <div class="opt on">🏠 منى أحمد — F-1042 · تركيب محلول · <b>ممرضة: سارة</b> · خرجت 11:20</div>
+  <div class="opt">🏠 منى سيد — F-0877 · كشف منزلي · د. تجريبي + ممرض: كريم</div>
+ </label>
+ <label class="f">المبلغ (جنيه)<input class="in" value="60" dir="ltr"></label>
+ <label class="f">السبب / التفاصيل <em class="muted">(إجباري)</em><input class="in" value="توكتوك رايح وجاي للممرضة سارة"></label>
+ <p class="note">البند ده <b>من غير إيصال</b> (توكتوك / ميكروباص) — اكتب في السبب المشوار ومين أخده. المبلغ بيتخصم من نقدية ورديتك ويتسجّل <b>تكلفة على الزيارة دي</b>، والحسابات بتراجعه زي أي مصروف وردية. نفس حدود المصروف الواحد وهامش الوردية ونقدية الدرج.</p>
+ <div class="btns"><button class="btn p">اصرف 60 جنيه</button><button class="btn">رجوع</button></div>
+</section>
+
+<section class="sc" aria-label="الشاشة ٢">
+ <h2>٢) كارت المريض — الزيارة المنزلية <span class="tag">🏠 مفتوحة — الممرضة لسه برّه</span></h2>
+ <div class="card">
+  <div class="row"><span>تركيب محلول</span><b dir="ltr">150</b></div>
+  <div class="row"><span>+ حقنة (اتضافت بالتليفون 12:05)</span><b dir="ltr">50</b></div>
+  <div class="row new-mark"><span>🏠 مواصلات (من درج مازن 11:18)</span><b dir="ltr" class="neg">−60</b></div>
+  <div class="row muted"><span>المطلوب من المريض</span><b dir="ltr">200</b></div>
+  <div class="row muted new-mark"><span>صافي الزيارة للمركز بعد المواصلات</span><b dir="ltr">140 − أتعاب</b></div>
+ </div>
+ <p class="ok">الزيارة <b>بتفضل مفتوحة</b> لحد ما الممرضة ترجع. لو كلمت الاستقبال وهي عند المريض: «+ إضافة خدمة» على نفس الكارت. لما ترجع بالفلوس: «إنهاء الزيارة» ← «تحصيل». (ده شغال النهارده — مفيش قفل أوتوماتيك آخر اليوم.)</p>
+ <div class="btns"><button class="btn">+ إضافة خدمة</button><button class="btn p">إنهاء الزيارة</button></div>
+</section>
+
+<section class="sc" aria-label="الشاشة ٣">
+ <h2>٣) الحسابات — مراجعة مصروفات الوردية</h2>
+ <div class="card">
+  <div class="row"><span>🏠 مواصلات زيارة منزلية · <b>من غير إيصال</b></span><b dir="ltr">60</b></div>
+  <div class="muted">مازن · 11:18 · «توكتوك رايح وجاي للممرضة سارة»</div>
+  <div class="muted new-mark">الزيارة: منى أحمد — F-1042 · تركيب محلول · سارة ← <u>افتح الزيارة</u></div>
+  <div class="btns"><button class="btn p">تمام</button><button class="btn">فيه مشكلة</button></div>
+ </div>
+ <div class="card">
+  <div class="row"><b>تقرير «ربحية الخدمات»</b><span class="tag new-mark">عمود جديد</span></div>
+  <div class="row"><span>تركيب محلول (منزلي) — 12 زيارة</span><span>مواصلات <b class="neg" dir="ltr">−540</b></span></div>
+ </div>
+</section>
+
+<section class="sc" aria-label="الخطة" style="grid-column:1/-1">
+ <h2>الخطة المختصرة</h2>
+ <ol class="steps">
+  <li>بند جديد في «مصروفات الوردية»: <b>🏠 مواصلات زيارة منزلية</b> — من غير صورة إيصال، السبب إجباري (٥ حروف)، و<b>اختيار الزيارة المنزلية إجباري</b> من الزيارات المنزلية المفتوحة النهارده (بحث بالكتابة). نفس الحسابات (حساب «توصيل ومواصلات») ونفس الحدود ونفس مراجعة الحسابات / اعتماد الصرف فوق الحد.</li>
+  <li>السيرفر بيرفض لو الزيارة مش منزلية أو مقفولة أو من مساحة التجربة، ويحفظ الزيارة على المصروف.</li>
+  <li>التكلفة بتبان: على كارت الزيارة (سطر «مواصلات»)، في مراجعة الحسابات (اسم المريض + افتح الزيارة)، وفي تقرير ربحية الخدمات كعمود «مواصلات» على الخدمة المنزلية (بدل ما تروح مصاريف عامة).</li>
+  <li>سير الزيارة المنزلية: اتأكدت إنه شغال النهارده — مفتوحة لحد «إنهاء»، «+ إضافة خدمة» متاح وهي مفتوحة، والتحصيل بعد «إنهاء». مفيش قفل أوتوماتيك. هضيف بس علامة «🏠 الممرض/ة برّه» على الكارت لو مش موجودة، ومقالة دليل للخطوات.</li>
+  <li>اختبار على السيرفر الحي بيرجع كل حاجة، واختبارات بدور الاستقبال الحقيقي، ومقالة دليل، ومفيش حاجة بتتشال. مراجعة شات الحسابات للجزء المالي قبل الإرسال.</li>
+ </ol>
+</section>
+</div></body></html>

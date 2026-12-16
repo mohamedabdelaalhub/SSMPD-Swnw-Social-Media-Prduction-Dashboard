@@ -3,7 +3,7 @@
 // «أي زيارة» → title «تصحيح مصدر أي زيارة», asks for a search first, then lists a visit of ANY source with «المصدر دلوقتي»;
 // «تصحيح المصدر» on it → the window shows the current source and the new wording (fees recalculated after approval);
 // the request sends scope-free payload; ✕ closes; back to «مصدرها غير معروف». Made-up names only.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = ms => new Promise(r => setTimeout(r, ms || 40));
 (async () => {
   const dom = new JSDOM('<!doctype html><html><body><div class="rx-tl-head"><button type="button" class="btn" data-rx-action="book">حجز موعد</button></div></body></html>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://t.invalid/' });

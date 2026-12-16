@@ -2,7 +2,7 @@
 // the receptionist cancels the old service («إلغاء الطلب» → order_cancel) and adds the new one («+ إضافة خدمة» → order_add).
 // Real reception screen + real server functions (PGlite), RECEPTION user, LIVE workspace. Only the day-board snapshot is built from the
 // real snapshot (the journey SQL stack is not loaded here); every command goes to the real clinic_reception_command.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),boot=require('./helpers/reception.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {db,rpc,as,id}=await boot(['reception_services_packages','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in']);
@@ -47,7 +47,7 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  assert.equal(await page.locator('[data-journey-action="change_service"]').count(),1,'not on the booked card');
  assert.equal((await page.locator('[data-journey-action="change_service"]').textContent()).trim(),'تغيير الخدمة');
  // 2) tap it: the visit window opens with the how-to
- await openShortcut();assert.match(await page.locator('.rx-modal [data-change-hint]').innerText(),/«\+ إضافة خدمة»[\s\S]*«إلغاء الطلب»/);
+ await openShortcut();assert.match(await page.locator('.rx-modal [data-change-hint]').innerText(),/«\+ إضافة خدمة»[\s\S]*«إلغاء الطلب»/);assert.match(await page.locator('.rx-modal [data-change-hint]').innerText(),/«غيّر الخدمة»[\s\S]*«دكتور تاني»/,'the one-tap buttons are named first (20261214200000)');
  if(process.env.SHOT)await page.locator('.rx-modal').screenshot({path:process.env.SHOT+'/change-service.png'});
  // 3) «+ إضافة خدمة» → the new service (real order_add)
  await page.locator('.rx-modal [data-rx-action="order_add"]').click();await page.waitForSelector('.rx-modal [name="service_id"]');

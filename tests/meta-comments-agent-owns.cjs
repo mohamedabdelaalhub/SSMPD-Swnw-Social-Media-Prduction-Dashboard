@@ -16,7 +16,7 @@ const idx = fs.readFileSync("supabase/functions/meta-comments/index.ts", "utf8")
 assert.deepEqual(agentOwnsOf(null), { sono: false, dr_dina: false }, "missing row → dashboard keeps replying");
 assert.deepEqual(agentOwnsOf({ sono: true }), { sono: true, dr_dina: false });
 assert.deepEqual(agentOwnsOf({ sono: "true", dr_dina: 1 }), { sono: false, dr_dina: false }, "only a real boolean true hands the page over");
-assert(/syncMessages\(db, brand, cfg, token, report, messagesAutopilot\(auto\.messages, agent, brand\), agentOn\(agent, brand\)\)/.test(idx), "index.ts passes the page's own switch");
+assert(/syncMessages\(db, brand, cfg, token, report, messagesAutopilot\(auto\.messages, agent, brand\), agentOn\(agent, brand\), deadline\)/.test(idx), "index.ts passes the page's own switch");
 assert(/eq\("key", "agent_owns"\)[\s\S]{0,40}return agentOwnsOf\(data\?\.value\)/.test(idx), "index.ts reads agent_owns (the key the agent reads), not agent_messages");
 assert(!/eq\("key", "agent_messages"\)/.test(idx), "the old agent_messages key no longer drives the edge");
 assert(/agentOn\(agent, c\.brand\) \? agentCommentDecision\(d0\) : d0/.test(idx), "#1252 comment rule («كلّمنا في الرسايل») kept");

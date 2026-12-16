@@ -1,6 +1,6 @@
 // «الملاحظة جنب الدفعة اللي غطّت أكتر من زيارة» UI (20261122390000, owner «طبقه»): one badge + note look everywhere, a «why» line under
 // receipts counts that opens the list, receipts table / receipt detail / shared records / invoice print / shift movements. Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync('assets/js/'+f,'utf8');
 (async()=>{
  const dom=new JSDOM('<main id="h"><p id="cnt">14 إيصال</p></main>',{runScripts:'outside-only'}),w=dom.window,d=w.document,calls=[];

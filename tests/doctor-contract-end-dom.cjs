@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-17): «إنهاء العقد» on ACTIVE contracts (create rights), request form defaults to today and sends one request;
 // a pending end shows its last day and reason, with «مراجعة طلب الإنهاء» only for a different reviewer; ended contracts are labelled.
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;
   let sent = null;

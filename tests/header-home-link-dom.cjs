@@ -1,5 +1,5 @@
 // DOM test (owner 2026-11-17): tapping your name or photo in the header opens «الرئيسية الشخصية» (keyboard too); the «+N» roles button inside keeps its own job.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM,VirtualConsole}=require('jsdom');const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,12));
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM,VirtualConsole}=require('./helpers/page-jsdom.cjs');const read=n=>fs.readFileSync(__dirname+'/../assets/js/'+n+'.js','utf8'),tick=()=>new Promise(r=>setTimeout(r,12));
 (async()=>{const vc=new VirtualConsole();const dom=new JSDOM('<div id="app-root"></div>',{url:'https://test.invalid',runScripts:'outside-only',virtualConsole:vc}),w=dom.window,d=w.document;
  const admin={id:'test',name:'محمد عبدالعال',role:'super_admin',roles:['super_admin','reception','accountant'],active:true};let homes=0;
  w.SSMPDAuth={currentAdmin:admin};w.SSMPD_CONFIG={centerName:'سونو'};w.SSMPDDb={subscribeTable:()=>null,unsubscribe:()=>{}};w.SSMPDPersonalHome={render:el=>{homes++;el.innerHTML='<p data-home>الرئيسية</p>';},mountNotifications:()=>{}};w.SSMPDRenderAccounting={openInventory:()=>{},render:()=>{}};

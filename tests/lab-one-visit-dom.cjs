@@ -5,7 +5,7 @@
 //     'add' with the booking id), nothing kept in this browser, no extra appointments; «سجّل حضوره دلوقتي؟» still asks;
 //  2) a patient with an OPEN visit today → «ضيف على الزيارة المفتوحة» (focused) opens «＋ خدمات متعددة» on that visit; «لأ، حجز جديد» hides it;
 //  3) «تشغيل اليوم» card: «+ … — على نفس الحجز، هتتضاف عند الوصول» / «على نفس الزيارة» / a refused line with its reason.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{const d=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
 w.SSMPDAuth={currentAdmin:{id:'mazen',role:'reception'}};w.SSMPDRoles={canSeeTab:()=>true,rolesOf:()=>['reception'],hasRole:(a,r)=>r==='reception',hasAnyRole:(a,l)=>l.indexOf('reception')>=0};
 const T=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());

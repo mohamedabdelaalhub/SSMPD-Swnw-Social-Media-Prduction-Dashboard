@@ -1,6 +1,6 @@
 // «شغلي النهارده» (owner «طبقه» 2026-11-21): role tasks from the existing clinic_finance_overview() needs; numbers under «تفاصيل أكتر»
 // (rendered lazily); accountant gets shortcuts without the clinic-wide numbers; cashier band in «خزينة الاستقبال» reuses existing actions.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,d=w.document;let ov,renders=0;
 w.SSMPDAuth={currentAdmin:{id:'u1'}};w.SSMPDDb={client:{rpc:async fn=>{assert.equal(fn,'clinic_finance_overview');return ov instanceof Error?{error:ov}:{data:ov};}}};

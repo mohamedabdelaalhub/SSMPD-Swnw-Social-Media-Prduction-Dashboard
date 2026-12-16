@@ -27,10 +27,10 @@ function lab(n){return function(f){var e=f.elements[n];if(e&&e.length!==undefine
 function q(s){return function(f){return f.querySelector(s);};}
 function btnBox(a){return function(f){var b=f.querySelector('[data-rx-action="'+a+'"]');return b&&(b.closest('.rx-actions')||b);};}
 var PLAN=[
- [1,q('.rx-guide-tip:not([data-rx-slot-hint])')],[1,q('.vzp')],[1,q('.rx-open-visit')],[1,btnBox('booking-patient-new')],[1,q('.rx-archive-search')],[1,lab('patient_id')],[1,q('[data-rxe-note]')],
+ [1,q('.rx-guide-tip:not([data-rx-slot-hint]):not([data-x-note])')],[1,q('.vzp')],[1,q('.rx-open-visit')],[1,btnBox('booking-patient-new')],[1,q('.rx-archive-search')],[1,lab('patient_id')],[1,q('[data-pvs]')],[1,q('[data-rxe-note]')],
  [1,q('[data-rx-src]')],[1,q('[data-rrf]')],[1,lab('source_evidence')],[1,lab('lead_id')],
  [2,lab('x_home')],[2,q('[data-rxe-home]')],[2,q('[data-rbp-perf]')],[2,q('[data-rpk]')],[2,lab('package_id')],[2,lab('package_visit_no')],[2,lab('package_sessions')],[2,q('[data-rbd]')],[2,q('details.rxd')],
- [3,q('[data-rx-dept]')],[3,q('[data-rbp]')],[3,lab('service_id')],[3,q('.rbp-total')],[3,q('.rbp-cont')],[3,q('[data-rx-external]')],[3,q('[data-rx-extras]')],[3,lab('provider_id')],[3,q('[data-dg-hint]')],
+ [3,q('[data-rx-dept]')],[3,q('[data-sl-pick]')],[3,q('[data-sl]')],[3,q('[data-rbp]')],[3,lab('service_id')],[3,q('[data-rph]')],[3,q('.rbp-total')],[3,q('.rbp-cont')],[3,q('[data-rx-external]')],[3,q('[data-rx-extras]')],[3,lab('provider_id')],[3,q('[data-dg-hint]')],
  [3,lab('device_id')],[3,lab('walk_in')],[3,lab('day')],[3,q('[data-rx-cap]')],[3,lab('starts_at')],[3,q('[data-rx-slot-hint]')],[3,q('[data-rx-custom-time]')],[3,q('[data-mt]')],
  [3,lab('duration_choice')],[3,q('[data-duration-custom]')],[3,q('.rxe-tnote')]];
 var BY_NAME={patient_id:1,source:1,source_evidence:1,lead_id:1,patient_owner_provider_id:1,x_note:1,payer_kind:2,package_id:2,package_visit_no:2,package_sessions:2,discount_kind:2,x_home:2,performer_mode:2,nurse_admin_id:2,travel_minutes:2};
@@ -69,7 +69,7 @@ function enhance(root,form,ctx){
  function isBoundary(p){return p===form||p===main||(p.classList&&(p.classList.contains('rx-card')||p.classList.contains('rx-advanced-body')||p.classList.contains('bw-pane')));}
  function unit(el){while(el&&el.parentNode&&!isBoundary(el.parentNode))el=el.parentNode;return el&&el.parentNode?el:null;}
  function stepOf(u){for(var i=0;i<PLAN.length;i++){var e=PLAN[i][1](form);if(e&&unit(e)===u)return PLAN[i][0];}return null;}
- var QUICK_UNITS=function(){return [q('.rx-archive-search')(form),lab('patient_id')(form),q('[data-rpk]')(form),q('[data-rx-dept]')(form),q('[data-rbp]')(form)||lab('service_id')(form),lab('provider_id')(form)].map(unit).filter(Boolean);};
+ var QUICK_UNITS=function(){return [q('.rx-archive-search')(form),lab('patient_id')(form),q('[data-rpk]')(form),q('[data-rx-dept]')(form),q('[data-rbp]')(form)||lab('service_id')(form),q('[data-rph]')(form),lab('provider_id')(form)].map(unit).filter(Boolean);};
  /* a unit is moved only when it is not in its step yet (never re-appended: a focused field keeps its focus), in plan order */
  function put(u,n,idx){var dest=panes[n];u.setAttribute('data-bw-i',String(idx));if(u.parentNode===dest)return;var before=null;Array.prototype.some.call(dest.children,function(c){var i=c.getAttribute('data-bw-i');if(i!==null&&+i>idx){before=c;return true;}return false;});dest.insertBefore(u,before);}
  function place(){var seenU=[];PLAN.forEach(function(p,i){var e=p[1](form),u=e&&unit(e);if(!u||u===box||seenU.indexOf(u)>=0)return;seenU.push(u);put(u,p[0],i);});
@@ -200,7 +200,7 @@ function enhance(root,form,ctx){
  function optText(r){var l=r.closest('label');if(!l)return r.value;var c=l.cloneNode(true);c.querySelectorAll('small,input,.rpk-opt-note').forEach(function(x){x.remove();});var b=c.querySelector('b,strong');return ((b||c).textContent||r.value).replace(/\s+/g,' ').trim();}
  function radioText(n){var r=form.querySelector('input[name="'+n+'"]:checked');if(!r||!r.value)return '';return optText(r);}
  function svc(){var id=form.elements.service_id&&form.elements.service_id.value,d=ctx.data||{};return (d.services||[]).find(function(s){return s.id===id;});}
- function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';}
+ function money(n){return window.SSMPDMoney.format(n,{unit:'ج.م'});}
  function when3(){var f=form.elements;if(f.walk_in&&f.walk_in.checked)return 'حضور دلوقتي — أول وقت فاضي';var d=f.day&&f.day.value,t=f.starts_at&&f.starts_at.value==='__custom__'?(f.custom_time&&f.custom_time.value):txt(f.starts_at);if(!d)return '';var dd=new Date(d+'T12:00:00Z');return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(dd)+(t?' · '+String(t).replace(/\s*—.*$/,''):'');}
  function rows(){var f=form.elements,s=svc(),home=f.x_home&&f.x_home.checked;return [
   [1,'المريض',txt(f.patient_id)],[1,'المصدر',txt(f.source)],

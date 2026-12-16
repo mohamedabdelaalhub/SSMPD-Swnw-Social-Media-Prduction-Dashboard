@@ -1,6 +1,6 @@
 // DOM test (owner 2026-11-16): «بند مرتب للمراجعة» suggests «مرجع مستند لا يتكرر» automatically
 // (kind-employee code-month-sequence), skips references already used, follows person/kind/month changes, and stops once the user types their own.
-const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom');
+const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 25));
 (async () => {
   const dom = new JSDOM('<main></main>', { url: 'https://test.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

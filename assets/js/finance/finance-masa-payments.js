@@ -5,7 +5,7 @@
   var METHODS=[['','الكل'],['cash','نقدي'],['card','فيزا'],['wallet','محافظ (انستا باي / فودافون كاش)']];
   var state={from:'',to:'',method:'',deleted:false};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function money(n){var v=Number(n||0);return v.toLocaleString('en-US',{maximumFractionDigits:2});}
+  function money(n){return window.SSMPDMoney.format(n);}
   function today(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());}catch(e){return new Date().toISOString().slice(0,10);}}
   function hm(iso){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso));}catch(e){return '';}}
   function ago(iso){if(!iso)return 'لسه ما وصلش تحديث من ماسا';var m=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000));return 'آخر تحديث من ماسا '+(m<1?'دلوقتي':m<60?'من '+m+' دقيقة':'من '+Math.round(m/60)+' ساعة');}

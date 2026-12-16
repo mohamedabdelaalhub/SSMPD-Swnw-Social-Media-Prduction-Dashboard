@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-qty-cap.js",
+  "after": "select-search.js"
+}

@@ -6,7 +6,7 @@
 //    and «اعتمد وانشر» then sends exactly that text through the same approve RPC;
 //  - the templates tab shows the ready line as a manual-use card (not added to the auto-matching library).
 // Real render-comments.js + the page stylesheets, mocked Supabase, page_manager and super_admin at 1440 and 390.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert'];
 // SHOTS=1 → real-screen screenshots (super_admin, dsf 2) in docs/ui-references/mockups/comments-agent-*.png
 const SHOTS = !!process.env.SHOTS, shot = (pg, role, name, width) => SHOTS && role === 'super_admin' ? pg.screenshot({ path: 'docs/ui-references/mockups/comments-agent-' + name + '-' + (width > 800 ? 'desktop' : 'mobile') + '.png' }) : null;

@@ -1,6 +1,6 @@
 // help 300 (owner 2026-11-26): HR «الإجازات والطلبات» — no preselected employee (placeholder, button off, ended people never offered); «مراجعة السجل» summary line + standard ✕;
 // the folded «انتهت خدمتهم» list lives under «شؤون الموظفين» only. Real browser, real CSS, HR manager, 1280/390. Based on tests/hr-lists-look.cjs.
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const people=[{id:'p1',admin_id:'hr',full_name:'منى أحمد السيد',code:'EMP-1',kind:'employee',department:'الاستقبال',status:'active',revision:2},{id:'p2',admin_id:'a2',full_name:'هالة مصطفى',code:'EMP-2',kind:'employee',status:'on_leave',revision:2},
  {id:'p4',admin_id:null,full_name:'ياسمين خالد',code:'EMP-4',kind:'employee',status:'ended',revision:1},{id:'p5',admin_id:null,full_name:'أ/ لينا الحسيني',code:'EMP-5',kind:'employee',status:'active',end_date:'2026-01-31',revision:1}];
 const requests=[{id:'r1',person_id:'p1',kind:'leave',leave_type:'annual',from_date:'2026-11-27',to_date:'2026-11-28',units:2,status:'pending',created_by:'someone-else',note:'ظروف عائلية',rule_break_labels:[]}];

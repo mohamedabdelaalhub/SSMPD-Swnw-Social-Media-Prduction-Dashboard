@@ -5,7 +5,7 @@
 // to decide (canApproveMediaBuyer: general_manager, super_admin) — اعتماد / رفض / تعديل, the recommendation and escalation buttons and
 // the pairing code + copy package; asserts the same db calls go out (no new RPC).
 // SHOT=<dir> also saves screenshots (calm-mediabuyer-built-*.png).
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const CSS = ['styles', 'ui-motion', 'select-search', 'dashboard-theme', 'dashboard-glass', 'swnw-calm', 'comments-workspace', 'comments-expert', 'mediabuyer-expert'];
 
 async function open(browser, width, role, dpr) {
@@ -188,6 +188,7 @@ async function shots(browser, dir) {
         assert.deepEqual((await calls(page)).slice(n0), ['approveMediaBuyerAction:["a1","A1"]', 'rejectMediaBuyerAction:["a1"]']);
       }
       await page.locator('[data-mbx-tab="esc"]').click();
+      await page.locator('[data-mbx-grp="0"]').click(); // owner 2026-12-13: escalations are grouped by reason; the group opens to its rows
       assert.match(await page.locator('.mbx-main').innerText(), /حالات تحتاج مراجعة[\s\S]*LEADS — Meta ID: 789[\s\S]*KPI مرشّح: CPL[\s\S]*مؤشرات متضاربة/);
       await page.locator('.mbv-ev summary').click(); assert.match(await page.locator('.mbv-ev').innerText(), /المؤشرات:[\s\S]*410[\s\S]*الدليل التاريخي:[\s\S]*200/);
       assert.equal(await page.locator('[data-esc-resolve="e1"]').count(), decides ? 1 : 0);
@@ -202,14 +203,19 @@ async function shots(browser, dir) {
       // Live monitoring: rows with 3 numbers, search (rule 12), «عرض 10 كمان», a row opens all 15 columns.
       await page.locator('[data-mbx-tab="live"]').click();
       assert.match(await page.locator('.mbx-main').innerText(), /المراقبة الحية[\s\S]*إعلان 1[\s\S]*حملة 1[\s\S]*4,860 ج\.م/);
-      assert.equal(await page.locator('[data-mbx-ad]').count(), 10); assert.match(await page.locator('.mbx-main .mbv-more').innerText(), /ظاهر 10 من 12 إعلان/);
-      await page.locator('[data-mbx-more="live"]').click(); assert.equal(await page.locator('[data-mbx-ad]').count(), 12);
+      // owner 2026-12-13: the default list is what is really running (ACTIVE; with ads_live_state also «spent in the last 3 days»); the rest sits under «قديمة أو متوقفة» — nothing removed
+      assert.equal(await page.locator('[data-mbx-ad]').count(), 1, 'only the running ad by default');
+      assert.match(await page.locator('.mbx-main .mbv-pane-note').innerText(), /إجمالي من أول الإعلان/);
+      await page.locator('[data-mbx-liveold="1"]').click();
+      assert.equal(await page.locator('[data-mbx-ad]').count(), 10); assert.match(await page.locator('.mbx-main .mbv-more').innerText(), /ظاهر 10 من 11 إعلان/);
+      await page.locator('[data-mbx-more="live"]').click(); assert.equal(await page.locator('[data-mbx-ad]').count(), 11);
       await typeIn(page, '[data-mbx-live-search]', 'ليزر 7'); assert.equal(await page.locator('[data-mbx-ad]').count(), 1, 'live search ' + tag);
       await typeIn(page, '[data-mbx-live-search]', '');
+      await page.locator('[data-mbx-liveold="0"]').click();
       await page.locator('[data-mbx-ad="0"]').click();
       const ad = await page.locator('.mbv-side').innerText();
       for (const l of ['الحملة', 'المجموعة الإعلانية', 'الإعلان', 'الإنفاق', 'الوصول', 'الظهور', 'محادثات', 'Leads', 'تكلفة المحادثة', 'CPL', 'CTR', 'CPC', 'CPM', 'الحالة', 'المحتوى المرتبط']) assert(ad.includes(l), 'ad column ' + l);
-      assert.equal(await page.locator('.mbv-side .mbv-sum').count(), 15);
+      assert.equal(await page.locator('.mbv-side .mbv-sum').count(), 16); // 15 + «آخر يوم صرف» (owner 2026-12-13)
       assert.match(ad, /38,410[\s\S]*96,220[\s\S]*1\.77[\s\S]*شغّال/);
       await page.evaluate(() => { window.gotoContent = null; });
       await page.locator('.mbv-side [data-goto-content="c1"]').click(); assert.equal(await page.evaluate(() => window.gotoContent), 'c1', 'linked content opens');

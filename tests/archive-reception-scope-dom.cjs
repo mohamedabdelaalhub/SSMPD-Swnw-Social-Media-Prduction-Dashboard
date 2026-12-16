@@ -1,5 +1,5 @@
 // Owner 2026-11-19: «أرشيف — استقبال» opens the patients tab; edit/upload limits in the archive UI and edge functions.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const d=new JSDOM('<body></body>',{runScripts:'outside-only'}),w=d.window;w.eval(fs.readFileSync('assets/js/roles.js','utf8'));
 const R=w.SSMPDRoles,base={id:'a',role:'reception',active:true};
 assert.equal(R.canSeeTab({...base},'patients'),false,'plain reception: no archive tab');

@@ -1,5 +1,5 @@
 // Nursing day ops UI + doctor triage strip (mocked RPC, no real data).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NOW=new Date().toISOString();
 const DAY={date:'2026-11-20',my_section:'physio',sections:['physio','dental'],unread:1,appointments:[

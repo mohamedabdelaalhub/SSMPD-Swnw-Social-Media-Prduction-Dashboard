@@ -46,7 +46,7 @@ const leadsQuery=st=>st.queries.find(q=>q.table==='leads'&&q.calls.some(c=>c[0]=
  for(const [fn,body] of writes){
   r=await call(fn,ZEINA,'POST',body);assert.notEqual(r.status,403,fn+' grant holder: '+JSON.stringify(r.body));assert(r.status<400,fn+' '+r.status+' '+JSON.stringify(r.body));
   r=await call(fn,CS,'POST',body);assert.equal(r.status,403,fn+' plain CS on another lead');}
- r=await call('leads-update-status',ZEINA,'POST',{lead_id:'L1',current_status:'in_progress'});assert.deepEqual(r.state.rpcs.map(x=>[x[0],x[1].p_caller_id,x[1].p_current_status]),[['rpc_update_lead','zeina','in_progress']]);
+ r=await call('leads-update-status',ZEINA,'POST',{lead_id:'L1',current_status:'in_progress'});assert.deepEqual(r.state.rpcs.filter(x=>x[0]!=='branch_read_ids').map(x=>[x[0],x[1].p_caller_id,x[1].p_current_status]),[['rpc_update_lead','zeina','in_progress']]);
  // the other scoped functions: grant passes the scope check (whatever happens after), plain CS is refused with the scope message
  for(const fn of ['leads-update-details','lead-invoice-upload','leads-complete-missing-data']){
   const src=fs.readFileSync('supabase/functions/'+fn+'/index.ts','utf8');assert.match(src,/has_leads_archive_access/,fn+' loads the flag');assert.match(src,/hasLeadsGrant\(caller\)|caller\.has_leads_archive_access === true/,fn+' uses the grant');}

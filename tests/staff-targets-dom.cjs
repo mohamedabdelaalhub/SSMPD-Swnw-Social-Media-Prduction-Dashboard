@@ -17,7 +17,7 @@ const SHOTS = process.env.ST_SHOTS ? path.join(ROOT, "docs/ui-references/shots/2
   assert(src.includes("<div data-staff-targets hidden></div>") && src.includes("window.SSMPDStaffTargets.mountHome(root,admin)"), "home slot + mount call");
   assert(html.indexOf("assets/js/management/staff-targets.js?v=") > html.indexOf("assets/js/personal-home.js?v="), "staff-targets.js loads after personal-home.js");
   assert(html.includes("assets/css/staff-targets.css?v="), "css linked");
-  const { chromium } = require("playwright"); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
+  const { chromium } = require('./helpers/page-playwright.cjs'); const exe = fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {};
   const browser = await chromium.launch({ ...exe, args: ["--no-sandbox"] });
   const cases = [
     { role: "reception" }, { role: "nursing" }, { role: "customer_service" },

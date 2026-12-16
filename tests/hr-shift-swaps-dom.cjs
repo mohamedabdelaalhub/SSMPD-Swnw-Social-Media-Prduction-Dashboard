@@ -1,5 +1,5 @@
 // «تبديل وردية» screen: employee sees his swaps and answers; HR approves only what it did not file or accept; request form.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,20));
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');const tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
 async function boot(me,hr){const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window,d=w.document,calls=[];
   w.SSMPDAuth={currentAdmin:{id:me}};w.SSMPDRoles={ALL:{}};w.SSMPDToast={show:()=>{}};

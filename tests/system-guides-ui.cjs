@@ -3,7 +3,7 @@
 // pressed: filters, role pills, search typed (Arabic-tolerant) jumping to the page, reader prev / next / TOC (column + mobile sheet with
 // ✕), «تنزيل PDF», last page → mark_guide_read with the guide's version by itself + «تم الاطلاع على الدليل ✓» (owner 2026-12-08), ✕ / Esc close, «مين اطّلع على إيه» only for super / GM.
 // SHOTS=1 writes docs/ui-references/mockups/system-guides-built-*.png.
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openGuides,GUIDES}=require('./helpers/system-guides-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openGuides,GUIDES}=require('./helpers/system-guides-harness.cjs');
 const SHOTS=!!process.env.SHOTS,DIR='docs/ui-references/mockups/';
 const SEES={reception:[1,2,3,5],financial_manager:[4,5],page_manager:[5],super_admin:[1,2,3,4,5],general_manager:[1,2,3,4,5]};
 (async()=>{const browser=await chromium.launch(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{});const done=[];try{

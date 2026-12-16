@@ -1,6 +1,6 @@
 // Owner screenshot 2026-11-22: an internal handover row showed «SHIFT-<uuid>-<uuid>» unbroken over the next columns. Now: a human label,
 // a short ref with the full value in the tooltip, wrapping cells on screen and in print; normal refs unchanged; CSV/export untouched.
-const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('jsdom'),{webcrypto}=require('crypto');
+const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs'),{webcrypto}=require('crypto');
 (async()=>{const dom=new JSDOM('<form class="fc-filters"><input name="from" value="2026-11-01"><input name="to" value="2026-11-30"></form>',{runScripts:'outside-only',url:'https://fixture.invalid'}),w=dom.window,d=w.document;let printed='';
 Object.defineProperty(w,'crypto',{value:webcrypto});w.SSMPDToast={show:()=>{}};w.SSMPDFinanceControls={panel:()=>'',act:()=>false};w.SSMPDLedgerEditor={ledger:()=>''};w.open=()=>({document:{write:s=>{printed=s},close(){}},print(){}});
 const ref='SHIFT-2c7c6883-2435-4f6e-9a3e-1b2c3d4e5f60-7d8e9f00-1111-4222-8333-944455556666';

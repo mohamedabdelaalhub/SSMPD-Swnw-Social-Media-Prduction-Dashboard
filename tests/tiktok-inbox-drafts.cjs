@@ -1,7 +1,7 @@
 // "Send to TikTok as a draft": SQL rehearsal on PGlite (super admin only, once per reel, scope check),
 // the drafts list in jsdom, and the worker's chunk plan. Synthetic data only, no network.
 const { PGlite } = require('@electric-sql/pglite'), fs = require('fs'), assert = require('node:assert/strict');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const uid = n => '60000000-0000-4000-8000-' + String(n).padStart(12, '0');
 (async () => {
   // ---------- SQL ----------

@@ -2,7 +2,7 @@
 // tests/summary-v2-ui.cjs). Page manager / designer / approver — the server sends the ad rows without amount_spent / cost_per_result
 // (ads_safe_rows → SSMPDAdsMoneyHidden): no «إنفاق الإعلانات» tile, the campaign cards keep name + results without «الإنفاق», no
 // «ج» figure; super admin: the spend tile and «الإنفاق» are still there.
-const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const NOW = Date.parse('2026-11-18T14:00:00Z'), H = 36e5, D = 24 * H, iso = ms => new Date(NOW - ms).toISOString();
 const item = (id, stage, o) => Object.assign({ id, title: 'مادة ' + id, stage, specialty: 'internal', created_at: iso(5 * D), updated_at: iso(H), published_at: null, stage_history: [{ stage: 'idea_selection', at: iso(5 * D) }, { stage, at: iso(H) }] }, o || {});
 const items = [

@@ -1,6 +1,6 @@
 // «أرشيف الليدز» summary tiles (owner 2026-11-24 «طبقه»): 4 tiles with counts, each opens a popup; open/urgent counts match «داشبورد الإدارة»
 // exactly (same calls, same definitions); «فتح» opens the lead modal; «عرض الليدز» filters; Escape/✕/backdrop close. Runs as each role that sees the archive.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const pause=(ms=25)=>new Promise(r=>setTimeout(r,ms));
 // Fixed clock (Cairo noon, 12:00 = 10:00Z in November): «created since Cairo midnight» counted leads made minutes ago, which
 // crossed midnight when the suite ran just after 00:00 Cairo (flake 2026-11-30 00:08: '1' !== '2'). Same instant in the test and the page.

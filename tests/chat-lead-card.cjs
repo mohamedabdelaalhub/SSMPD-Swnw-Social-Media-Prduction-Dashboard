@@ -59,7 +59,7 @@ async function sql(){
  assert.equal((await q(`select to_regclass('public.social_conversation_leads') x`))[0].x,null);
 }
 async function ui(){
- const {chromium}=require('playwright');const b=await chromium.launch();
+ const {chromium}=require('./helpers/page-playwright.cjs');const b=await chromium.launch();
  try{for(const width of [1440,390]){const page=await b.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin==='https://lead.test'){if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><main id="view-container" class="view"></main></html>'});const f=path.resolve('.'+u.pathname);if(f.startsWith(path.resolve('assets')+path.sep)&&fs.existsSync(f))return r.fulfill({path:f});}return r.abort();});
  await page.goto('https://lead.test/');for(const f of ['styles','dashboard-theme','comments-workspace'])await page.addStyleTag({url:'/assets/css/'+f+'.css'});

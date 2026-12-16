@@ -5,9 +5,10 @@ import { syncMessages, sendManualMessage, suggestMessage, agentOwnsOf } from "./
 import { agentOn, messagesAutopilot, agentCommentDecision } from "./agent.mjs";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
 import { readFbThreads } from "./fb-comments.ts";
-import { gget, gpost } from "./graph.ts";
+import { gget, gpost, type GraphResult } from "./graph.ts";
 import { createRunLog } from "./run-log.ts";
 import { mapPool, isPermanentGraphError } from "./pool.ts";
+import { cooldownUntil, setCooldown, isMetaRateLimit, SOFT_USAGE_PCT } from "../_shared/meta-rate-limit.ts";
 import { isWhatsApp, queueText, queueTemplate, queueReturn, listTemplates, outboxStatus, submitTemplate, listTemplateRequests } from "./whatsapp.ts";
 
 // Meta Comments & Messages — inbox + autopilot replies.
@@ -24,7 +25,12 @@ import { isWhatsApp, queueText, queueTemplate, queueReturn, listTemplates, outbo
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const CRON_SECRET = Deno.env.get("META_PUBLISH_CRON_SECRET");
 const MAX_POST_AGE_DAYS = 30;
-const RUN_BUDGET_MS = Number(Deno.env.get("META_COMMENTS_BUDGET_MS")) || 90000; // soft ceiling; a 70 s run finishes fine, this only stops a run that keeps growing
+// Wall-clock ceiling of one run. 2026-12-16: a run was killed at ~29 s (WORKER_LIMIT 546) with the old 90 s ceiling — the worker's real limit is
+// lower than the old budget, so the budget is now 25 s and a run is split in two halves (see runMode below).
+const RUN_BUDGET_MS = Number(Deno.env.get("META_COMMENTS_BUDGET_MS")) || 25000;
+// One run re-reads at most this many posts per brand (oldest-read first): after a Meta pause every post is «stale» at once, and reading
+// them all in one run (2026-12-12: 85 posts) is what made the worker run out (546 WORKER_LIMIT). The rest follow on the next runs.
+const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 15;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -46,9 +52,34 @@ function reply(body: unknown, status = 200) {
 }
 type Row = Record<string, unknown>;
 
-async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: any) {
+// Graph reads for one brand in one run: after Meta's first rate-limit answer no further call goes to that page in this run, and the
+// pause is recorded for every sync (and the publisher) to see. Usage at/above SOFT_USAGE_PCT records a short soft pause for the
+// background syncs (publishing is not held by it).
+function pageGet(db: any, brand: string) {
+  let stopped = false, softNoted = false;
+  return async (path: string, params: Record<string, string>): Promise<GraphResult> => {
+    if (stopped) return { ok: false, data: {}, error: "skipped: Meta asked to slow down on this page" };
+    const r = await gget(path, params);
+    if (!r.ok && isMetaRateLimit(r.error)) {
+      stopped = true;
+      await setCooldown(db, brand, { hard: true, minutes: r.usage?.regainMin, reason: String(r.error), source: "meta-comments" });
+    } else if (!softNoted && (r.usage?.pct || 0) >= SOFT_USAGE_PCT) {
+      softNoted = true;
+      await setCooldown(db, brand, { hard: false, reason: `page usage ${r.usage?.pct}%`, source: "meta-comments" });
+    }
+    return r;
+  };
+}
+
+async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: any, deadline = Infinity) {
   const token = pageToken(brand);
   if (!token) { report.errors.push(`${brand}: no page token`); return; }
+  // 2026-12-12: Meta locked Dr. Dina's page («too many calls») and this sync kept re-reading ~85 posts every 5 minutes, which all
+  // failed and stayed «unread», so the lock kept going. Now: a page Meta asked us to leave alone is skipped until the pause ends,
+  // and the first rate-limit answer in a run stops all further calls to that page in this run (pageGet) and records the pause.
+  const pausedUntil = await cooldownUntil(db, brand);
+  if (pausedUntil) { report.errors.push(`${brand}: paused until ${new Date(pausedUntil).toISOString()} (Meta asked to slow down)`); return; }
+  const gget = pageGet(db, brand);
   let igUsername: string | null = null;
   if (cfg?.instagram_business_account_id) {
     const me = await gget(cfg.instagram_business_account_id, { fields: "username", access_token: token });
@@ -61,10 +92,12 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   const counts = new Map<string, number>();
   const byFb = new Map(jobs.filter((j) => j.facebook_post_id).map((j) => [j.facebook_post_id, j]));
   const byIg = new Map(jobs.filter((j) => j.instagram_media_id).map((j) => [j.instagram_media_id, j]));
+  let fbListOk = !cfg?.facebook_page_id, igListOk = !cfg?.instagram_business_account_id;
   if (cfg?.facebook_page_id) {
     const r = await gget(`${cfg.facebook_page_id}/published_posts`, { fields: "id,comments.summary(true).limit(0)", since, limit: "60", access_token: token });
     if (!r.ok) report.errors.push(`${brand} page posts: ${r.error}`);
-    else for (const p of r.data.data || []) {
+    else fbListOk = true;
+    if (r.ok) for (const p of r.data.data || []) {
       counts.set(p.id, p.comments?.summary?.total_count ?? -1);
       if (!byFb.has(p.id)) byFb.set(p.id, { id: null, content_id: null, facebook_post_id: p.id });
     }
@@ -73,7 +106,8 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   if (cfg?.instagram_business_account_id) {
     const r = await gget(`${cfg.instagram_business_account_id}/media`, { fields: "id,permalink,timestamp,comments_count", limit: "40", access_token: token });
     if (!r.ok) report.errors.push(`${brand} instagram media: ${r.error}`);
-    else for (const m of r.data.data || []) {
+    else igListOk = true;
+    if (r.ok) for (const m of r.data.data || []) {
       if (m.timestamp && Date.parse(m.timestamp) < Number(since) * 1000) continue;
       counts.set(m.id, m.comments_count ?? -1);
       const known = byIg.get(m.id);
@@ -88,15 +122,25 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   const PERMANENT = -2; // watch marker: the post cannot be read (deleted / no access); skipped for 6 hours, then tried again
   const stale = (ref: string) => {
     const w: any = watch.get(ref), c = counts.get(ref);
-    if (w && w.last_count === PERMANENT) return Date.now() - Date.parse(w.checked_at) > 6 * 3600e3;
-    if (!w || c === undefined || c < 0 || w.last_count !== c) return true;
-    return Date.now() - Date.parse(w.checked_at) > 6 * 3600e3; // safety re-read every 6 hours
+    if (!w) return true;
+    const age = Date.now() - Date.parse(w.checked_at);
+    if (w.last_count === PERMANENT) return age > 6 * 3600e3;
+    // Count unknown (post older than the page list, or no count from Meta): re-read every 2 hours, not every run (2026-12-12:
+    // these alone were dozens of calls every 5 minutes).
+    if (c === undefined || c < 0) return age > 2 * 3600e3;
+    if (w.last_count !== c) return true;
+    return age > 6 * 3600e3; // safety re-read every 6 hours
   };
   const watchRows: Row[] = [];
+  // The page/account list failed (Meta error, timeout): re-read nothing of that platform this run; next run tries again.
   jobs = [
-    ...[...byFb.values()].filter((j) => stale(j.facebook_post_id)).map((j) => ({ ...j, instagram_media_id: null })),
-    ...[...byIg.values()].filter((j) => stale(j.instagram_media_id)).map((j) => ({ ...j, facebook_post_id: null }))
+    ...[...byFb.values()].filter((j) => fbListOk && stale(j.facebook_post_id)).map((j) => ({ ...j, instagram_media_id: null })),
+    ...[...byIg.values()].filter((j) => igListOk && stale(j.instagram_media_id)).map((j) => ({ ...j, facebook_post_id: null }))
   ];
+  // Oldest-read first (never-read posts first), then only MAX_READS_PER_RUN of them; the others are not stamped and come next run.
+  const readAt = (j: any) => { const w: any = watch.get(j.facebook_post_id || j.instagram_media_id); return w ? Date.parse(w.checked_at) || 0 : 0; };
+  jobs = jobs.slice().sort((a, b) => readAt(a) - readAt(b));
+  if (jobs.length > MAX_READS_PER_RUN) { report.deferred = (report.deferred || 0) + jobs.length - MAX_READS_PER_RUN; jobs = jobs.slice(0, MAX_READS_PER_RUN); }
   for (const j of jobs) {
     const ref = j.facebook_post_id || j.instagram_media_id;
     watchRows.push({ post_ref: ref, platform: j.facebook_post_id ? "facebook" : "instagram", brand, last_count: counts.get(ref) ?? null, checked_at: new Date().toISOString() });
@@ -111,6 +155,8 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
   const permanent = new Set<string>();
   const results = await mapPool(jobs, 5, async (job) => {
     const out = { rows: [] as Row[], replied: [] as string[], failedRef: null as string | null, permanentRef: null as string | null };
+    // Out of time: do not start another post (it is not stamped as read, so the next run takes it first).
+    if (Date.now() > deadline) { out.failedRef = job.facebook_post_id || job.instagram_media_id; report.deadline = true; return out; }
     if (job.facebook_post_id) {
       const t = await readFbThreads(gget, job.facebook_post_id, token, report.errors, brand);
       if (!t.ok) { if (t.permanent) out.permanentRef = job.facebook_post_id; else out.failedRef = job.facebook_post_id; }
@@ -226,7 +272,9 @@ async function autoReply(db: any, report: any) {
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
   const { data: rows } = await db.from("social_comments").select("id,brand,message,commented_at")
     .eq("status", "new").eq("auto_checked", false).eq("author_is_page", false).gte("commented_at", since).limit(200);
+  let n = 0;
   for (const c of rows || []) {
+    if (++n % 10 === 0) await tick();
     const now = new Date().toISOString();
     if (SENSITIVE.test(c.message)) {
       await db.from("social_comments").update({ sensitive: true, auto_checked: true, updated_at: now }).eq("id", c.id);
@@ -283,15 +331,18 @@ async function raiseAiAlert(db: any, text: string) {
 }
 // Autopilot: answer waiting comments directly (owner's decision). Complaints/emergencies get the fixed
 // templates and a red alert in the dashboard; spam is ignored.
-async function autopilotComments(db: any, report: any, agent: any = {}) {
+async function autopilotComments(db: any, report: any, agent: any = {}, pausedBrands: Set<string> = new Set(), deadline = Infinity) {
   const since = new Date(Date.now() - 60 * 864e5).toISOString();
-  const { data } = await db.from("social_comments").select("*").in("status", ["new", "drafted"]).eq("author_is_page", false)
+  let q = db.from("social_comments").select("*").in("status", ["new", "drafted"]).eq("author_is_page", false)
     .is("parent_comment_id", null).gte("commented_at", since)
-    .or(`auto_checked.eq.true,commented_at.lt.${new Date(Date.now() - 7 * 864e5).toISOString()}`)
-    .order("commented_at", { ascending: false }).limit(8);
+    .or(`auto_checked.eq.true,commented_at.lt.${new Date(Date.now() - 7 * 864e5).toISOString()}`);
+  if (pausedBrands.size) q = q.not("brand", "in", `(${[...pausedBrands].join(",")})`); // a paused page gets no new replies queued
+  const { data } = await q.order("commented_at", { ascending: false }).limit(8);
   const info = await clinicInfo();
   let consecutive = 0, lastError = "";
   for (const c of data || []) {
+    if (Date.now() > deadline) { report.deadline = true; break; } // never start another AI reply past the run deadline; it waits for the next «reply» run
+    await tick();
     const d0 = await safeDecide({ brand: c.brand, channel: "comment", text: c.message, post: await postContext(db, c), clinicInfo: info });
     const d: any = agentOn(agent, c.brand) ? agentCommentDecision(d0) : d0; // page handed to the WhatsApp agent → «كلّمنا في الرسايل»
     const now = new Date().toISOString();
@@ -350,11 +401,28 @@ async function stage(report: any, name: string, fn: () => Promise<unknown>) {
 async function safeDecide(input: Parameters<typeof decideReply>[0]) {
   try { return await decideReply(input); } catch (e) { return { ok: false as const, error: `decideReply threw: ${String((e as any)?.message || e).slice(0, 200)}` }; }
 }
-async function runSync(db: any, report: any) {
+// A run does HALF of the work (2026-12-16, main chat: «autopilot in its own call», without touching cron): the cron body is {} every few minutes,
+// so the function alternates by itself — «read» = approved replies + read comments of every page + auto-reply from templates;
+// «reply» = approved replies + AI autopilot replies + send them + private messages. «all» = both (staff «sync» button, or body.mode = "all").
+// A cron job that sends {"mode":"read"} / {"mode":"reply"} on its own schedule overrides the alternation (no code change needed later).
+export type RunMode = "all" | "read" | "reply";
+async function nextRunMode(db: any): Promise<RunMode> {
+  try {
+    const { data } = await db.from("social_settings").select("value").eq("key", "comments_run_mode").maybeSingle();
+    const cur: RunMode = data?.value?.next === "reply" ? "reply" : "read";
+    // flipped BEFORE the work, so a run that is killed does not make the next run repeat the same half forever
+    await db.from("social_settings").upsert({ key: "comments_run_mode", value: { next: cur === "read" ? "reply" : "read", last: cur, at: new Date().toISOString() }, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    return cur;
+  } catch { return "read"; }
+}
+const tick = () => new Promise<void>((r) => setTimeout(r, 0)); // lets the worker breathe between rows of a CPU loop
+
+async function runSync(db: any, report: any, mode: RunMode = "all") {
+  report.mode = mode;
   const cutoff = new Date(Date.now() - MAX_POST_AGE_DAYS * 864e5).toISOString();
   const { data: jobs, error } = await db.from("meta_publish_jobs")
     .select("id,brand,content_id,facebook_post_id,instagram_media_id,instagram_permalink")
-    .in("status", ["published", "partial"]).gte("published_at", cutoff).limit(60);
+    .in("status", ["published", "partial"]).gte("published_at", cutoff).order("published_at", { ascending: false }).limit(60);
   if (error) { report.errors.push(error.message); return; }
   const { data: cfgs } = await db.from("meta_brand_config").select("*");
   const byBrand: Record<string, any[]> = {};
@@ -363,7 +431,11 @@ async function runSync(db: any, report: any) {
   const auto = await autopilotSettings(db);
   const agent = await agentSettings(db).catch(() => agentOwnsOf(null));
   RUN_LOG = createRunLog(db);
-  const t0 = Date.now(), over = () => Date.now() - t0 > RUN_BUDGET_MS;
+  const t0 = Date.now(), over = () => Date.now() - t0 > RUN_BUDGET_MS, deadline = t0 + RUN_BUDGET_MS;
+  // A page Meta asked us to leave alone (hard or soft pause) is looked at ONCE here: nothing is read from it, no reply is generated for it and
+  // none is sent to it in this run (approved replies stay approved, waiting comments stay waiting) until the pause ends.
+  const pausedBrands = new Set<string>();
+  for (const [b] of Object.entries(byBrand)) if (await cooldownUntil(db, b)) pausedBrands.add(b);
   // The edge runtime cuts a run off after about a minute, so: (1) replies staff already approved go out first (cheap, also releases stuck
   // «sending»), (2) the brands rotate every run so none is always last, (3) before each later stage the run checks its time budget and
   // skips the rest (they run on the next call) instead of being killed half-way.
@@ -373,27 +445,29 @@ async function runSync(db: any, report: any) {
     if (over()) { report.errors.push(`skipped ${name}: run time budget used`); return; }
     await stage(report, name, fn);
   };
-  await stage(report, "sendApproved", () => sendApproved(db, report));
-  for (const [brand, list] of brands) {
+  await stage(report, "sendApproved", () => sendApproved(db, report, undefined, pausedBrands));
+  if (mode !== "reply") for (const [brand, list] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
-    await budgeted(`${brand} syncBrand`, () => syncBrand(db, brand, cfg, list, report));
+    if (pausedBrands.has(brand)) { report.errors.push(`${brand}: paused (Meta asked to slow down)`); continue; }
+    await budgeted(`${brand} syncBrand`, () => syncBrand(db, brand, cfg, list, report, deadline));
   }
   // Replies to comments come BEFORE the heavy private-message sync: with the message sync first (~40 s) autoReply/autopilot were skipped every run.
-  await budgeted("autoReply", () => autoReply(db, report));
-  if (auto.comments) {
-    await budgeted("autopilotComments", () => autopilotComments(db, report, agent));
-    await budgeted("sendApproved (autopilot)", () => sendApproved(db, report)); // replies the autopilot just approved go out in this run
+  if (mode !== "reply") await budgeted("autoReply", () => autoReply(db, report));
+  if (mode !== "read" && auto.comments) {
+    await budgeted("autopilotComments", () => autopilotComments(db, report, agent, pausedBrands, deadline));
+    await budgeted("sendApproved (autopilot)", () => sendApproved(db, report, undefined, pausedBrands)); // replies the autopilot just approved go out in this run
   }
-  for (const [brand] of brands) {
+  if (mode !== "read") for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     const token = pageToken(brand);
-    if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand)));
+    if (token && pausedBrands.has(brand)) { report.errors.push(`${brand} syncMessages: paused (Meta asked to slow down)`); continue; }
+    if (token) await budgeted(`${brand} syncMessages`, () => syncMessages(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand), deadline));
   }
 }
 
-async function sendApproved(db: any, report: any, onlyId?: string) {
+async function sendApproved(db: any, report: any, onlyId?: string, pausedBrands?: Set<string>) {
   await releaseStuckSending(db).catch(() => {});
-  await sendApprovedComments(db, report, { pageToken, gpost, withContact }, { onlyId });
+  await sendApprovedComments(db, report, { pageToken, gpost, withContact }, { onlyId, pausedBrands });
 }
 
 Deno.serve(async (req) => {
@@ -466,8 +540,9 @@ Deno.serve(async (req) => {
   }
 
   const report = { seen: 0, sent: 0, errors: [] as string[] };
-  await runSync(db, report);
-  if (!(await autopilotSettings(db)).comments) await stage(report, "autoSuggest", () => autoSuggest(db, report));
+  const mode: RunMode = ["all", "read", "reply"].includes(body.mode) ? body.mode : await nextRunMode(db);
+  await runSync(db, report, mode);
+  if (mode !== "read" && !(await autopilotSettings(db)).comments) await stage(report, "autoSuggest", () => autoSuggest(db, report));
   if (report.errors.length) console.log("meta-comments run errors:", JSON.stringify(report.errors.slice(0, 20))); // visible in function logs
   return reply({ ok: true, ...report });
 });

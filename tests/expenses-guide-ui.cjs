@@ -8,7 +8,7 @@
 //     built by docs/guides/expenses-guide-v1/build.cjs) in the real render-guides.js with the mocked server of the system-guides tests:
 //     the financial manager and the accountant see the card, typing «المرتبات» finds its page, the reader opens on it and ✕ closes it;
 //     reception does not see it (server rule: roles). Fake data only, no patient or staff data.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const { openGuides, GUIDES } = require('./helpers/system-guides-harness.cjs');
 const ROOT = path.resolve(__dirname, '..'), rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 

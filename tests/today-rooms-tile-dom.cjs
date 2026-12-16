@@ -1,5 +1,5 @@
 // Hotfix 2026-11-23 (reception screenshot: «الغرف والطابور» tile did nothing, «إدارة الغرف» not reachable, 171 messages waiting).
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto');
 (async()=>{
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const later=new Date(Date.now()+90*60000).toISOString();

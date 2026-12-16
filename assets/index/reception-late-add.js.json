@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-late-add.js",
+  "after": "reception-service-swap.js"
+}

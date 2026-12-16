@@ -4,7 +4,7 @@
 //  - an unmatched one is new with «مش لاقيه في ماسا — راجعه» and the read summary (patient · doctor · day time), and keeps
 //    «احجز في الداشبورد» / «اتسجّلت خلاص» / «مش حجز»; ambiguous / unread chips; ✕ closes. Made-up names / phones only.
 //  - «تغيير ميعاد» / «إلغاء»: the note (اتنقل تلقائي ✓ / … راجعه), من … ← إلى … / إلغاء …, «حدّثت الحجز خلاص» / «لغيت الحجز خلاص» / «مش محتاجة», no «احجز».
-const { JSDOM } = require('jsdom'), fs = require('fs'), assert = require('node:assert/strict');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), assert = require('node:assert/strict');
 const tick = () => new Promise(r => setTimeout(r, 30));
 (async () => {
   const dom = new JSDOM('<div class="rx-shell"><header class="rx-header">الاستقبال</header></div>', { url: 'https://t.invalid', runScripts: 'outside-only' }), w = dom.window, d = w.document;

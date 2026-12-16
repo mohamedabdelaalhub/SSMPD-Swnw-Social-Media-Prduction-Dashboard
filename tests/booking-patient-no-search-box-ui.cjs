@@ -3,7 +3,7 @@
 // Covers assets/js/reception/reception-booking-wizard.js (enhance sets data-ss-off on the patient select before select-search.js attaches).
 // Real «حجز موعد» (helpers/booking-wizard-harness.cjs): reception user, LIVE workspace, real server functions; steps and «حجز سريع»; 1280 / 390.
 // 10 made-up patients are added to the page's snapshot so the list is big enough for select-search.js to attach (it did, before this fix).
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
+const assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs');
 const SHOTS=process.env.RECEPTION_QA;
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390])for(const quick of [false,true]){
  const h=await openBooking(browser,{width,height:width<500?844:900,dpr:SHOTS?2:1});const {page,errors}=h,M='.rx-modal';

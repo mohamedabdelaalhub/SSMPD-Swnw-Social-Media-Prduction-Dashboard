@@ -1,7 +1,7 @@
 // «وردية الخزينة — قفل بعد ساعة» UI (reception-shift-guard.js): lock card on «خدمات العيادات الخارجية» and «تشغيل اليوم» with «افتح وردية»,
 // stale-shift card with «سلّم الوردية», desk actions stopped before the server (others pass), server refusal refreshes the card,
 // manager «ورديات محتاجة متابعة». Sample data only.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('assets/js/reception/reception-shift-guard.js','utf8');
 const tick=(n=20)=>new Promise(r=>setTimeout(r,n));
 async function run(role,guard,watch){

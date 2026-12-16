@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const services=[
  {id:'s1',code:'C1',name:'كشف أمراض النساء والتوليد',department:'نساء',price:300,minutes:20},
@@ -43,7 +43,7 @@ type('#rx-svc-q','غير جاهزة');assert.equal(qa('#rx-svc-list [aria-disabl
 type('#rx-svc-q','خدمة');assert.equal(opts()[0],'خدمة بلا قسم');
 // keyboard pick: ArrowDown + Enter
 type('#rx-svc-q','حمل');key('ArrowDown');assert.equal(q('#rx-svc-q').getAttribute('aria-activedescendant'),'rx-svc-o0');key('Enter');
-assert.equal(q('[name=service_id]').value,'s2');assert.equal(q('#rx-svc-q').value,'متابعة حمل — 200.00 ج.م');assert.equal(q('#rx-svc-list').hidden,true);
+assert.equal(q('[name=service_id]').value,'s2');assert.equal(q('#rx-svc-q').value,'متابعة حمل — 200 ج.م');assert.equal(q('#rx-svc-list').hidden,true);
 assert.deepEqual(provs(),['د. منى','د. هالة']); // today's behaviour: doctors of the service's department
 // editing the text drops the selection (no stale service)
 type('#rx-svc-q','متابعة حم');assert.equal(q('[name=service_id]').value,'');assert.deepEqual(provs(),[]);assert.equal(q('#rx-svc-q').validity.valid,false);
@@ -60,9 +60,11 @@ const dept=v=>{q('[data-rx-dept]').value=v;q('[data-rx-dept]').dispatchEvent(new
 dept('أسنان');assert.deepEqual(natives(),['s3','s4']);assert.deepEqual(provs(),['د. أحمد']);
 type('#rx-svc-q','كشف');assert(q('#rx-svc-list').textContent.includes('لا توجد'));assert(q('#rx-svc-list').textContent.includes('في هذا القسم'));
 type('#rx-svc-q','حشو');key('Enter');assert.equal(q('[name=service_id]').value,'s3');
-dept('نساء');assert.equal(q('[name=service_id]').value,'s3'.replace('s3',''));assert.deepEqual(natives(),['s1','s2']);assert.deepEqual(provs(),['د. منى','د. هالة']);assert.equal(q('#rx-svc-q').value,'');
+// owner 2026-12-12 «الخدمة اللي في الشريحة الأولى بتكون اختفت»: changing the القسم KEEPS the chosen service, and its doctors stay its own
+dept('نساء');assert.equal(q('[name=service_id]').value,'s3');assert(['s1','s2','s3'].every(x=>natives().includes(x)));assert.deepEqual(provs(),['د. أحمد']);assert(q('#rx-svc-q').value.includes('حشو'));
+q('.rx-combo-field .rx-combo-clear').click();dept('نساء');assert.equal(q('[name=service_id]').value,'');assert.deepEqual(natives(),['s1','s2']);assert.deepEqual(provs(),['د. منى','د. هالة']);assert.equal(q('#rx-svc-q').value,'');
 type('#rx-svc-q','حمل');key('Enter');assert.deepEqual(provs(),['د. منى','د. هالة']);
-dept('__none__');assert.deepEqual(natives(),['s6']);assert.deepEqual(provs(),[]);
+q('.rx-combo-field .rx-combo-clear').click();dept('__none__');assert.deepEqual(natives(),['s6']);assert.deepEqual(provs(),[]);
 dept('خدمات الكشف');assert.deepEqual(natives(),['s7']);assert.deepEqual(provs().sort(),['د. كشف','د. منى','د. هالة','د. أحمد','د. سامي'].sort());type('#rx-svc-q','كشف عام');key('Enter');assert.deepEqual(provs().length,5);
 dept('');type('#rx-svc-q','كشف عام');key('Enter');assert.equal(q('[name=service_id]').value,'s7');assert.equal(provs().length,5); // no dept chosen: consultation service also lists everyone
 dept('أسنان');dept('');type('#rx-svc-q','حمل');key('Enter');assert.deepEqual(provs(),['د. منى','د. هالة']); // other services unchanged

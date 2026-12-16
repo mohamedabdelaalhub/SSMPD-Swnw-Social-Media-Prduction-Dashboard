@@ -6,7 +6,7 @@
 // «حساب مرتب من الحضور» ← pick the employee ← «حساب من السجلات المعتمدة» (hr_payroll_calculate, read only). The table and every value cell
 // sit inside the window, long labels wrap, values are LTR, no horizontal page overflow; ✕ closes the window (rule 10). The wide HR lists keep
 // their 560px minimum (only this table changed).
-const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs');
 const { page: html, ROOT } = require('./helpers/hr-payroll-calc-page.cjs');
 (async () => {
   const browser = await chromium.launch(), done = [];

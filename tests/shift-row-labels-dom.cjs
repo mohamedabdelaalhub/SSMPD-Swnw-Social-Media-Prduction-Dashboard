@@ -1,6 +1,6 @@
 // «الورديات» rows (help 347, owner 2026-11-27 «الكلام مايلزقش في بعضه»): each label on its own line; an ended shift shows ITS end
 // count / expected / difference (not shift_cash after the handover entry); a carried drawer book (Mariam 24-11: −1,090) is said apart.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const dom=new JSDOM('<!doctype html><body><main id="root"></main></body>',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
 const shifts=[
@@ -19,12 +19,12 @@ const cell=(r,i)=>rows[r].querySelectorAll('td')[i];
 // every label in the count / difference cells is its own block (no «لسه ماتعدّتشالمتوقع»)
 for(const r of rows)for(const i of [2,3]){const td=r.querySelectorAll('td')[i];for(const n of td.childNodes)assert.ok(n.nodeType!==3||!n.textContent.trim(),'no loose text in a cell: '+td.innerHTML);
  for(const s of td.querySelectorAll('small'))assert.ok(s.classList.contains('fc-sub'),'small is a block line: '+s.outerHTML);}
-assert.equal([...cell(0,2).children].map(x=>x.textContent).join('|'),'لسه ماتعدّتش|المتوقع 8,405.00');
+assert.equal([...cell(0,2).children].map(x=>x.textContent).join('|'),'لسه ماتعدّتش|المتوقع 8,405');
 // Mariam 24-11: her end count, not shift_cash after the handover
-assert.equal([...cell(1,2).children].map(x=>x.textContent).join('|'),'1,190.00|المتوقع -1,090.00');
-assert.equal([...cell(1,3).children].map(x=>x.textContent).join('|'),'زيادة 2,280.00|منها 1,090.00 زيادة جاية من ورديات قبل كده|الجديد في الوردية دي: زيادة 1,190.00');
+assert.equal([...cell(1,2).children].map(x=>x.textContent).join('|'),'1,190|المتوقع -1,090');
+assert.equal([...cell(1,3).children].map(x=>x.textContent).join('|'),'زيادة 2,280|منها 1,090 زيادة جاية من ورديات قبل كده|الجديد في الوردية دي: زيادة 1,190');
 // 25-11: matched, no carried line (the difference is zero)
-assert.equal([...cell(2,2).children].map(x=>x.textContent).join('|'),'920.00|المتوقع 920.00');
+assert.equal([...cell(2,2).children].map(x=>x.textContent).join('|'),'920|المتوقع 920');
 assert.equal(cell(2,3).textContent,'مطابق ✓');
 // not-ended shift: old fields as before
 assert.equal(cell(3,3).textContent,'مطابق ✓');

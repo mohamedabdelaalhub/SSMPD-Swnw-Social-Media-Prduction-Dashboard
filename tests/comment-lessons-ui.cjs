@@ -1,5 +1,5 @@
 // شاشة «اللي اتعلمته من تعليقاتك» + الدروس الفعّالة جوه الـBrief بتاع المولّد
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert/strict'),path=require('path');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,5));
 (async()=>{
   const dom=new JSDOM('<div id="h"></div>',{runScripts:'outside-only'}),w=dom.window;

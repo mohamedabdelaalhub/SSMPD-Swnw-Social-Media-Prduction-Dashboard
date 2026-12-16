@@ -1,7 +1,7 @@
 // Hotfix 2026-11-23 (owner, live: «الأطباء النهارده / الغرف والطابور / حجوزات آلية / مكالمات / رسائل / إدارة الغرف» did nothing):
 // ui-motion.js marks a pressed button («fx-pressed» + ripple). today-shortcuts compared its tiles HTML with host.innerHTML, so during
 // a human-speed press any page mutation rewrote the row and the pressed tile was detached → no click. A 150 ms press must open the sheet.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 (async()=>{const b=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{const p=await b.newPage({viewport:{width:390,height:844},timezoneId:'Africa/Cairo'}),errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><main id="host"></main><i id="busy"></i></body></html>');
  await p.addStyleTag({content:['styles','today-operations','today-shortcuts'].map(f=>fs.readFileSync('assets/css/'+f+'.css','utf8')).join('\n')});

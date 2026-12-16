@@ -73,6 +73,13 @@
       nv.onclick = function () { addVisit.click(); };
       acts.appendChild(nv);
     }
+    // «+ تقرير طبي جديد» (owner 2026-12-15, patient-medical-report.js): blue, next to «زيارة جديدة», for everyone the server lets write a report
+    var MR = window.SSMPDMedicalReport, me = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
+    if (MR && MR.canWriteClient(me)) {
+      var nr = el('button', 'btn pf-main pf-report', svg('plus') + 'تقرير طبي جديد'); nr.type = 'button'; nr.dataset.pfNewReport = '1';
+      nr.onclick = function () { MR.openForm(p, null, meta.reload, { fallback: function () { var old = api.panels.documents && api.panels.documents.querySelector('[data-new-medical-report]'); if (old) old.click(); } }); };
+      acts.appendChild(nr);
+    }
     if (print) acts.appendChild(print);
     var menuItems = [];
     if (refresh) menuItems.push([refresh, 'refresh']);
@@ -135,12 +142,19 @@
       ['popup', 'الزيارات', visits.length ? (visits.length === 1 ? 'زيارة واحدة' : visits.length + (visits.length <= 10 ? ' زيارات' : ' زيارة')) : 'لسه مفيش', visits.length ? 'من ' + day(visits[visits.length - 1].visit_date, { weekday: false }) : ''],
       ['documents', 'المستندات والفحوصات', files_(files.length + created), lastUp ? 'آخر رفع ' + day(lastUp.uploaded_at, { weekday: false }) : '']
     ];
+    // «التقارير الطبية» (owner 2026-12-15): a full-width tile — how many, how many wait for approval, the last one; opens the list
+    var MR = window.SSMPDMedicalReport;
+    if (MR) { var ti = MR.tileInfo(meta.reports || []); tiles.push(['reports', 'التقارير الطبية', ti.value, ti.sub]); }
     box.className = 'pp-summary pf-tiles';
     box.innerHTML = tiles.map(function (t) {
-      return '<button type="button" class="pf-tile" data-pf-tile="' + t[0] + '"><small>' + esc(t[1]) + '</small><b>' + esc(t[2]) + '</b>' + (t[3] ? '<span>' + esc(t[3]) + '</span>' : '') + '</button>';
+      return '<button type="button" class="pf-tile' + (t[0] === 'reports' ? ' pf-wide' : '') + '" data-pf-tile="' + t[0] + '"><small>' + esc(t[1]) + '</small><b>' + esc(t[2]) + '</b>' + (t[3] ? '<span>' + esc(t[3]) + '</span>' : '') + '</button>';
     }).join('');
     box.querySelectorAll('[data-pf-tile]').forEach(function (b) {
-      b.onclick = function () { if (b.dataset.pfTile === 'popup') visitsPopup(meta, api); else api.activate(b.dataset.pfTile, true); };
+      b.onclick = function () {
+        if (b.dataset.pfTile === 'popup') visitsPopup(meta, api);
+        else if (b.dataset.pfTile === 'reports') MR.openList(meta.patient || {}, meta.reports || [], meta.reload);
+        else api.activate(b.dataset.pfTile, true);
+      };
     });
   }
   function visitsPopup(meta, api) {
@@ -334,6 +348,7 @@
   function enhance(page, meta, api) {
     if (!page || !meta || !api || !api.panels) return;
     page.classList.add('pf-look');
+    if (window.SSMPDMedicalReport) window.SSMPDMedicalReport.preload(); // who may approve / print, before a print button is pressed
     var p = api.panels;
     var docTotal = groups(p.documents, 'documents');
     var clinTotal = groups(p.clinical, 'clinical');

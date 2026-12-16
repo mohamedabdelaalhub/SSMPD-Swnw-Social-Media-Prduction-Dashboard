@@ -1,5 +1,5 @@
 // Real Chromium: the search box keeps what was typed, the list shrinks to an open short list, the chosen value is sent — at 1280 and 390.
-const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   try {
@@ -12,7 +12,11 @@ const fs = require('fs'), assert = require('node:assert/strict'), { chromium } =
       await p.fill('[data-ss-q]', 'ا'); await p.waitForTimeout(300);
       assert.equal(await p.inputValue('[data-ss-q]'), 'ا', 'what was typed stays in the box (' + width + ')');
       await p.fill('[data-ss-q]', 'من'); await p.waitForTimeout(300); assert.equal(await p.inputValue('[data-ss-q]'), 'من');
-      assert(await p.evaluate(() => document.querySelector('select').options.length) < 11, 'list shrank'); assert(+await p.evaluate(() => document.querySelector('select').size) >= 2, 'shown as an open list');
+      assert(await p.evaluate(() => document.querySelector('select').options.length) < 11, 'list shrank');
+      // one match («منال») → chosen and the list closes, showing the choice in its box (owner 2026-12-13); several matches → an open short list
+      assert.equal(await p.evaluate(() => document.querySelector('select').value), 'i3', 'one match chosen'); assert.equal(await p.evaluate(() => document.querySelector('select').hasAttribute('size')), false, 'one match: the list closes');
+      await p.fill('[data-ss-q]', 'محمد'); await p.waitForTimeout(300); assert(+await p.evaluate(() => document.querySelector('select').size) >= 2, 'several matches: shown as an open list');
+      await p.fill('[data-ss-q]', 'من'); await p.waitForTimeout(300);
       await p.fill('[data-ss-q]', 'ايمان'); await p.waitForTimeout(300);
       assert.equal(await p.inputValue('[data-ss-q]'), 'ايمان'); assert.equal(await p.inputValue('select'), 'i1', 'single match chosen');
       assert.equal(await p.evaluate(() => new FormData(document.forms[0]).get('invoice_id')), 'i1', 'form sends it');

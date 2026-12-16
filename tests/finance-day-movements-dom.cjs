@@ -1,7 +1,7 @@
 // «حركات اليوم» (owner «طبّق شكل حركات اليوم», 2026-11-26): tabs المرضى / الأطباء / الخصومات + shift summary on top of
 // «حركات الوردية بالتفصيل». Every new button is clicked as a reception cashier (live data shape of clinic_finance_day_movements),
 // every popup has ✕ (and → back when nested) — CLAUDE.md rules 9, 10; the existing view («كل الحركات») is untouched (rule 11).
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
 const d=new JSDOM('<main id="h"></main>',{runScripts:'outside-only',url:'https://x.test/'}),w=d.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 for(const f of ['swnw-print','finance/finance-shift-movements','finance/finance-day-movements'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));

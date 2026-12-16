@@ -1,6 +1,6 @@
 // «سلّم الكاش» nudge (20261122050000): the cashier's poll shows «مطلوب منك تسلّم الكاش»; «سلّم دلوقتي» marks it seen and opens the handover
 // modal with the main treasury already chosen; «بعدين» hides it for 10 minutes without marking it seen; peer handovers keep priority.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<body></body>',{url:'https://x.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
 const calls=[];let inbox={incoming:[],outgoing:[]},list=[{id:'n1',shift_id:'s1',register:'خزينة منار',from_name:'محمود',note:'آخر اليوم'}];

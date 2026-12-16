@@ -1,7 +1,7 @@
 // «الحسابات ← نظرة عامة» (owner-approved mockup 2026-11-18): drawn only from clinic_finance_overview() fields,
 // tiles 4/2/1 (never 3+1), chart fills its card, «محتاج منك» opens the right section, nothing faked when a field is missing,
 // people with nothing to see (or no RPC yet) go straight to their sections.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const full={generated_at:'2026-11-18T09:00:00Z',today:'2026-11-18',can_review:true,cash_on_hand:{amount:15850,registers:3,trend7:[1,2,3,4,5,6,7]},today_collections:{amount:4200.5,receipts:32,registers:3,trend7:[3,2,4,3,5,4,6]},doctor_dues_now:{amount:300,doctors:1},pending_requests:{count:4,older_than_day:2,amount:1250},
  collections_14d:Array.from({length:14},(_,i)=>({day:'2026-11-'+String(5+i).padStart(2,'0'),cash:i%5?1000+i*10:0,card:i%5?400:0,insurance:0,other:i%5?50:0})),
  needs:[{kind:'shift_review',section:'shifts',count:1,label:'مراجعة وردية',detail:'فرق −20 ج'},{kind:'bank_reconcile',section:'bank',count:1,label:'مطابقة كشف البنك',days_since:9}],expenses_month:[{category:'أتعاب ونسب الأطباء',amount:300},{category:'صفر',amount:0}]};

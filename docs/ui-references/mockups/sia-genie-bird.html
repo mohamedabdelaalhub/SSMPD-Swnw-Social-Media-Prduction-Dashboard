@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سيا الجني — عينة</title>
+<meta name="claude:search" content="عينة لمساعد إداري على شكل جني أزرق لطيف وجني أحمر شديد بيطلع للموظف على لوحة التشغيل ومعاه المهمة المتأخرة عنده. الموظف يختار رد سريع أو يكتب، والمساعد يسجل التحديث على المهمة باسمه. الجني الأحمر بينبّه الموظف بهزار على التأخير والغياب والمهام المفتوحة، والعصفورة بتحكي للمالك مين اتأخر ومين غاب ومين مطنّش مهامه. فيها تبديل بين أدوار (محاسب، استقبال، مدير عام) وبين شكل الموبايل والكمبيوتر.">
+<style>
+@font-face{font-family:BV;src:url(fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:BV;src:url(fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:HK;src:url(fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:HK;src:url(fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{color-scheme:light dark;--blue:#0f369d;--or:#f15a22;--bg:light-dark(#eef2fb,#0a1330);--ink:light-dark(#0d1b3e,#e8edfb);--soft:light-dark(#5a6788,#9fb0d8);--card:light-dark(#fff,#13204a);--line:light-dark(#dbe2f3,#263a73);--app:light-dark(#f6f8fd,#0e1838)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 HK,BV,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:HK,BV,sans-serif;margin:0;line-height:1.2}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.top{background:var(--blue);color:#fff;padding:22px 16px 26px}
+.wrap{max-width:1180px;margin:0 auto}
+.top h1{font-size:clamp(26px,5vw,40px)}
+.top p{margin:6px 0 0;opacity:.85;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,.12);padding:5px;border-radius:14px}
+.seg button{border:0;background:transparent;color:#fff;padding:9px 14px;border-radius:10px;min-height:44px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
+.note{font-size:13px;opacity:.75;margin-inline-start:auto}
+main{padding:22px 16px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* stage */
+.stage{display:flex;justify-content:center}
+.dev{position:relative;background:var(--app);border:10px solid #111a33;border-radius:38px;overflow:hidden;width:390px;max-width:100%;height:760px;box-shadow:0 20px 50px rgba(15,54,157,.25);transition:width .4s,height .4s,border-radius .4s}
+.dev.desk{width:100%;height:600px;border-radius:16px;border-width:8px}
+.fake{padding:14px;filter:blur(1.2px);opacity:.55;pointer-events:none}
+.fake .nav{height:44px;background:var(--blue);border-radius:12px;margin-bottom:12px}
+.fake .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.fake .row div{height:84px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.fake .long{height:150px;background:var(--card);border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
+.dim{position:absolute;inset:0;background:rgba(8,18,50,.35);opacity:0;transition:opacity .4s}
+.on .dim{opacity:1}
+/* genie + card */
+.pop{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:0 12px 12px;transform:translateY(110%);transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
+.on .pop{transform:none}
+.desk .pop{inset-inline:auto;left:18px;bottom:18px;width:420px;align-items:stretch;padding:0}
+.gen{width:150px;height:180px;margin-bottom:-26px;position:relative;z-index:2;align-self:center;animation:float 3.2s ease-in-out infinite}
+.desk .gen{position:absolute;left:-10px;bottom:auto;top:-150px;margin:0;width:130px;height:160px}
+.desk .pop{margin-top:150px}
+@keyframes float{50%{transform:translateY(-8px)}}
+.smoke{animation:sw 2.6s ease-in-out infinite;transform-origin:100px 200px}
+@keyframes sw{50%{transform:skewX(-4deg) scaleX(1.04)}}
+.blink{animation:bl 4.5s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes bl{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.spark{animation:tw 2s ease-in-out infinite}.spark:nth-of-type(2){animation-delay:.7s}.spark:nth-of-type(3){animation-delay:1.3s}
+@keyframes tw{50%{opacity:.15;transform:scale(.6)}}
+.spark{transform-box:fill-box;transform-origin:center}
+.card{background:var(--card);border-radius:24px;padding:30px 18px 16px;box-shadow:0 18px 40px rgba(8,18,50,.3);border:1px solid var(--line);width:100%;max-height:540px;overflow:auto}
+.desk .card{padding-top:18px;max-height:520px}
+.hi{font-size:14px;color:var(--soft)}
+.q{font-family:BV,sans-serif;font-size:19px;font-weight:700;color:var(--blue);margin:2px 0 10px;line-height:1.45}
+:root[data-theme=dark] .q{color:#9db6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .q{color:#9db6ff}}
+.task{border:1px solid var(--line);border-inline-start:5px solid var(--or);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.task b{display:block;font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--soft);margin-top:4px}
+.late{color:#fff;background:var(--or);padding:1px 9px;border-radius:99px;font-size:12px}
+.asked{font-size:14px;background:light-dark(#f2f5fd,#1a2a5c);border-radius:10px;padding:8px 10px;margin-top:8px}
+.qr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qr button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:8px 4px;min-height:58px;font-size:14px;line-height:1.3}
+.qr button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.qr i{display:block;font-style:normal;font-size:19px}
+.say{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.say textarea{flex:1;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:14px;padding:9px 12px;min-height:46px;resize:vertical;background:var(--card);color:var(--ink)}
+.mic{width:46px;height:46px;border-radius:50%;border:0;background:light-dark(#fde7dd,#3b2318);color:var(--or);flex:none}
+.go{width:100%;margin-top:12px;border:0;border-radius:14px;background:var(--or);color:#fff;font-weight:700;min-height:48px;font-size:16px}
+.go:disabled{opacity:.45;cursor:default}
+.later{display:flex;justify-content:space-between;margin-top:8px;font-size:13px}
+.later button{border:0;background:none;color:var(--soft);min-height:40px;text-decoration:underline}
+.prev{background:light-dark(#f2f5fd,#1a2a5c);border-radius:14px;padding:10px 12px;font-size:14px;margin:8px 0}
+.prev small{display:block;color:var(--soft);font-size:12.5px;margin-top:4px}
+.row2{display:flex;gap:8px}.row2 .go{flex:2}.row2 .ed{flex:1;margin-top:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px}
+.done{text-align:center;padding:6px 0}
+.done .q{margin-bottom:6px}
+.replay{display:block;margin:18px auto 0;border:1.5px solid var(--blue);background:none;color:var(--blue);border-radius:12px;padding:8px 16px;min-height:44px}
+/* side */
+.side{display:grid;gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.box h2{font-size:18px;color:var(--or);margin-bottom:8px}
+.box ol,.box ul{margin:0;padding-inline-start:20px}
+.box li{margin-bottom:6px;font-size:15px}
+.ask{background:var(--blue);color:#fff;border:0}
+.ask h2{color:#fff}
+.small{font-size:13px;color:var(--soft);margin-top:10px}
+.gen{--k1:#9fb8ff;--k2:#4f78ea;--k3:#0f369d;--b1:#7d9dff;--b2:#173fa8;--m1:#3f66d8;--m2:#7f9eff;--v1:#ff9a6a;--v2:#d1420f}
+.gen .stern{display:none}
+.red .gen{--k1:#ffb1a6;--k2:#e8463a;--k3:#8f1010;--b1:#ff7b6e;--b2:#9e1414;--m1:#c9302a;--m2:#ff8a7a;--v1:#3a3a48;--v2:#14141c}
+.red .gen .stern{display:inline}.red .gen .kind{display:none}
+.red .q{color:#c4231a!important}.red .task{border-inline-start-color:#c4231a}.red .go{background:#c4231a}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.stats div{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:12.5px;color:var(--soft)}
+.stats b{display:block;font-size:22px;color:#c4231a;font-family:HK,sans-serif}
+.stats .nd b{color:var(--soft);font-size:15px}
+.news{background:light-dark(#e8f7ee,#123a26);color:light-dark(#11663a,#8fe3b4);border-radius:12px;padding:8px 10px;font-size:14px;margin-bottom:10px}
+.pbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.pall{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.pall input,.ogh input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+.pcount{color:var(--soft);font-size:12.5px}
+.gby{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.gby span{font-size:13px;color:var(--soft)}
+.gby button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;min-height:36px;font-size:13.5px}
+.gby button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.psq{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;margin-bottom:8px;background:var(--card);color:var(--ink)}
+.og{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ogh{display:flex;align-items:center;gap:10px;padding:4px 10px;background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.ogt{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);min-height:44px;font:inherit;text-align:start;cursor:pointer}
+.ogt b{flex:1}.ogn{background:var(--or);color:#fff;border-radius:99px;padding:0 9px;font-size:12px}
+.chev{transition:transform .2s;font-size:18px;color:var(--soft)}.og.op .chev{transform:rotate(-90deg)}
+.ogb{display:grid;gap:6px;padding:8px}
+.ol{max-height:52vh;overflow:auto}
+.psum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.psum span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px}
+.plist{max-height:28vh;overflow:auto}
+.otabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+.otabs button{flex:1 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 10px;min-height:44px;font-size:14px}
+.otabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.otabs span{display:inline-block;background:var(--or);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.ol{display:grid;gap:6px;margin-bottom:6px}
+.oi{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer}
+.oi input{width:20px;height:20px;margin-top:3px;accent-color:var(--blue);flex:none}
+.oi b{display:block;font-size:15px}.oi small{color:var(--soft);font-size:12.5px}
+.oi.ct{flex-wrap:wrap;cursor:default}.oi.ct>span{flex:1 1 180px}
+.cb{display:flex;gap:6px}.cb button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:40px;padding:4px 12px;font-size:14px}
+.cb .pri{background:var(--or);border-color:var(--or);color:#fff}
+.bird{display:none;width:150px;height:150px;margin-bottom:-22px;position:relative;z-index:2;align-self:center;animation:hop 1.6s ease-in-out infinite}
+.desk .bird{position:absolute;left:-6px;top:-125px;margin:0;width:120px;height:120px}
+@keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-10px) rotate(-3deg)}}
+.flap{animation:fl .5s ease-in-out infinite;transform-origin:60px 120px;transform-box:view-box}
+@keyframes fl{50%{transform:rotate(-14deg)}}
+.tw .gen{display:none}.tw .bird{display:block}
+.tw .q{color:#d1420f!important}.tw .go{background:#d1420f}
+.gs{display:grid;gap:6px}
+.gi{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;flex:none;font-size:14px}
+.gi b{display:block;font-size:15px}.gi small{color:var(--soft);font-size:12.5px;display:block}
+.gi .nd{color:var(--or)}
+.gb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.gb button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:36px;padding:2px 10px;font-size:13px}
+.gb .rd{border-color:#c4231a;color:#c4231a}
+.bh{font-weight:700;font-size:14px;margin:10px 0 6px}.bh.g{color:#11803f}.bh.b{color:#c4231a}
+.birdbtn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:#f15a22;color:#fff;font:inherit;font-weight:700;font-size:18px;padding:14px;min-height:52px;cursor:pointer}
+.bird svg{width:100%;height:100%;display:block}
+.bpl{margin:14px 0 6px;font-weight:700}
+.bpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bpick button{border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:14px;padding:6px 4px 8px;color:#fff;font:inherit;cursor:pointer;min-height:44px}
+.bpick button[aria-pressed=true]{border-color:#f15a22;background:rgba(241,90,34,.18);font-weight:700}
+.bpick .bimg{width:100%;max-width:120px;aspect-ratio:1;display:block;margin:0 auto 4px}.bpick .bimg svg{width:100%;height:100%;display:block}
+.fine{font-size:12.5px;color:var(--soft);margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<h1>سيا: الجني الأزرق والأحمر والعصفورة</h1>
+<p>عينة للشكل وطريقة الشغل. جرّب تغيّر الدور والشاشة، ودوس على الردود.</p>
+<div class="bar">
+ <div class="seg" id="roles" role="group" aria-label="الدور"></div>
+ <div class="seg" id="mood" role="group" aria-label="الجني">
+  <button data-m="b" aria-pressed="true">الأزرق الطيب</button><button data-m="r" aria-pressed="false">الأحمر الشديد</button><button data-m="w" aria-pressed="false">العصفورة</button>
+ </div>
+ <div class="seg" id="devs" role="group" aria-label="الشاشة">
+  <button data-d="m" aria-pressed="true">موبايل</button><button data-d="d" aria-pressed="false">كمبيوتر</button>
+ </div>
+ <span class="note">الأسماء والمهام تجريبية</span>
+</div>
+<button class="birdbtn" id="birdbtn">افتح العصفورة</button>
+<p class="bpl">اختار شكل العصفورة:</p><div class="bpick" id="bpick"></div>
+<div style="display:none">
+</div>
+</div></header>
+
+<main><div class="wrap grid">
+ <section class="stage"><div class="dev" id="dev">
+  <div class="fake"><div class="nav"></div><div class="row"><div></div><div></div><div></div></div><div class="long"></div><div class="row"><div></div><div></div><div></div></div><div class="long"></div></div>
+  <div class="dim"></div>
+  <div class="pop">
+   <svg class="gen" viewBox="0 0 200 240" aria-label="سيا الجني">
+    <defs>
+     <radialGradient id="sk" cx="38%" cy="32%" r="75%"><stop offset="0" style="stop-color:var(--k1)"/><stop offset=".45" style="stop-color:var(--k2)"/><stop offset="1" style="stop-color:var(--k3)"/></radialGradient>
+     <radialGradient id="sk2" cx="35%" cy="30%" r="80%"><stop offset="0" style="stop-color:var(--b1)"/><stop offset="1" style="stop-color:var(--b2)"/></radialGradient>
+     <linearGradient id="sm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--m1)"/><stop offset="1" style="stop-color:var(--m2)" stop-opacity=".9"/></linearGradient>
+     <radialGradient id="gold" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffd9a8"/><stop offset=".5" stop-color="#ff9a4d"/><stop offset="1" stop-color="#c63d0c"/></radialGradient>
+     <radialGradient id="ves" cx="30%" cy="25%" r="90%"><stop offset="0" style="stop-color:var(--v1)"/><stop offset="1" style="stop-color:var(--v2)"/></radialGradient>
+     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#08123a" flood-opacity=".35"/></filter>
+    </defs>
+    <g filter="url(#sh)">
+     <ellipse cx="100" cy="226" rx="44" ry="9" fill="#08123a" opacity=".18"/>
+     <path class="smoke" d="M104 205 C70 200 74 180 96 176 C122 171 128 158 112 150 L88 150 C66 162 46 182 64 200 C76 212 98 212 104 205Z" fill="url(#sm)"/>
+     <path d="M70 212 Q100 192 132 212 Q138 224 100 226 Q62 224 70 212Z" fill="url(#gold)"/>
+     <path d="M130 210 Q150 204 160 194 L154 192 Q144 202 128 204Z" fill="url(#gold)"/>
+     <path d="M90 196 Q100 186 110 196Z" fill="url(#gold)"/>
+     <path d="M64 104 Q100 88 136 104 L132 156 Q100 168 68 156Z" fill="url(#sk2)"/>
+     <path d="M64 104 Q74 98 84 96 L86 158 Q74 158 68 156Z" fill="url(#ves)"/>
+     <path d="M136 104 Q126 98 116 96 L114 158 Q126 158 132 156Z" fill="url(#ves)"/>
+     <path d="M68 150 Q100 160 132 150 L132 158 Q100 168 68 158Z" fill="url(#gold)"/>
+     <path d="M66 108 Q50 122 56 140" stroke="url(#sk)" stroke-width="17" stroke-linecap="round" fill="none"/>
+     <path d="M134 108 Q150 122 144 140" stroke="url(#sk)" stroke-width="17" stroke-linecap="round" fill="none"/>
+     <path d="M56 140 L126 132" stroke="url(#sk)" stroke-width="16" stroke-linecap="round"/>
+     <circle cx="128" cy="131" r="9" fill="url(#sk)"/>
+     <path d="M144 138 L76 128" stroke="url(#sk)" stroke-width="16" stroke-linecap="round"/>
+     <circle cx="74" cy="127" r="9" fill="url(#sk)"/>
+     <rect x="109" y="127" width="6" height="15" rx="3" transform="rotate(-8 112 134)" fill="url(#gold)"/>
+     <rect x="88" y="123" width="6" height="15" rx="3" transform="rotate(8 91 130)" fill="url(#gold)"/>
+     <ellipse cx="67" cy="66" rx="7" ry="10" transform="rotate(-25 67 66)" fill="url(#sk)"/>
+     <ellipse cx="133" cy="66" rx="7" ry="10" transform="rotate(25 133 66)" fill="url(#sk)"/>
+     <circle cx="100" cy="64" r="34" fill="url(#sk)"/>
+     <path d="M100 30 Q92 14 104 6 Q98 18 112 22 Q108 28 100 30Z" fill="url(#ves)"/>
+     <ellipse cx="100" cy="31" rx="10" ry="4" fill="url(#gold)"/>
+     <g class="blink"><ellipse cx="88" cy="63" rx="5" ry="6.5" fill="#0a1a4d"/><ellipse cx="112" cy="63" rx="5" ry="6.5" fill="#0a1a4d"/></g>
+     <circle cx="89.6" cy="60.5" r="1.8" fill="#fff"/><circle cx="113.6" cy="60.5" r="1.8" fill="#fff"/>
+     <path class="kind" d="M82 53 Q88 49 94 52 M106 52 Q112 49 118 53" stroke="#0a1a4d" stroke-width="2.2" stroke-linecap="round" fill="none"/><path class="stern" d="M81 50 L95 56 M119 50 L105 56" stroke="#2a0606" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+     <ellipse cx="80" cy="74" rx="6" ry="3.5" fill="#ff8a63" opacity=".55"/><ellipse cx="120" cy="74" rx="6" ry="3.5" fill="#ff8a63" opacity=".55"/>
+     <path class="kind" d="M90 76 Q100 85 110 76" stroke="#0a1a4d" stroke-width="2.6" stroke-linecap="round" fill="none"/><path class="stern" d="M90 80 Q101 77 111 74" stroke="#2a0606" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+     <path d="M92 92 Q100 100 108 92 Q100 96 92 92Z" fill="#0a1a4d" opacity=".55"/><path class="stern" d="M86 92 Q100 108 114 92 Q100 100 86 92Z" fill="#2a0606" opacity=".7"/>
+     <ellipse cx="88" cy="46" rx="10" ry="6" fill="#fff" opacity=".22"/>
+    </g>
+    <path class="spark" d="M40 50 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z" fill="#ffb45e"/>
+    <path class="spark" d="M160 36 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z" fill="#ffd28f"/>
+    <path class="spark" d="M166 110 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#9db6ff"/>
+   </svg>
+   <div class="bird" id="birdslot"></div>
+   <div class="card" id="card" aria-live="polite"></div>
+  </div>
+ </div></section>
+
+ <aside class="side">
+  <div class="box"><h2>بيشتغل إزاي</h2><ol>
+   <li>أول ما الموظف يفتح اللوحة، سيا تطلع له بمهامه المتأخرة هو بس، حسب حسابه ودوره.</li>
+   <li>يختار رد سريع أو يكتب أو يسجّل فويس.</li>
+   <li>سيا تقوله هتكتب إيه بالظبط، وهو يدوس «سجّل».</li>
+   <li>التحديث يتكتب على المهمة باسمه، ومكتوب جنبه إن سيا هي اللي سجلته، ومدير المشروع بيوصله إشعار زي العادي.</li>
+  </ol></div>
+  <div class="box"><h2>اللي لقيته في اللوحة</h2><ul>
+   <li>المهام على لوحة التشغيل، وكل مهمة متسجلة باسم موظف وليها معاد تسليم.</li>
+   <li>الموظف يقدر يكتب تحديث ويسلّم للمراجعة أو يقول إنه واقف. القفل النهائي بيعمله مدير المشروع بعد المراجعة.</li>
+   <li>سيا موجودة دلوقتي للمديرين بس، وبتبعت تذكير بالجرس للمتأخر، وده اللي الناس مش بتبص عليه.</li>
+   <li>الحضور والتأخير والغياب والخروج بدري متسجلين لكل موظف من جهاز البصمة، والأحمر يقدر يقرا منهم.</li>
+   <li>انت كسوبر أدمن تقدر النهارده تعتمد أي مهمة وتقفلها، وترجّعها للتعديل، وتكتب على أي مهمة. الجني هيعمل نفس ده بس على كذا مهمة مرة واحدة بعد تأكيدك.</li>
+   <li>إدارة المحتوى فيها مرحلتين بيستنوا اعتمادك: «اعتماد أولي» و«الاعتماد النهائي»، والجني هيعرضهم لك بزرار «افتحها» و«اعتمدها».</li>
+   <li>البصمة بتتسجل لحظة بلحظة، فالعصفورة تقدر تقول مين اتأخر ومين بقاله كتير ما بصمش.</li>
+   <li>عدد مرات اللي الجني سأل فيها وما اتردش عليه مش موجود، وهيتسجل لما الجني يشتغل.</li>
+   <li>الأخطاء متسجلة باسم اللي بلّغ عنها، مش اللي عملها. عشان الأحمر يعدّ أخطاء كل موظف، لازم نضيف خانة «الغلطة دي على مين».</li>
+  </ul></div>
+  <div class="box ask"><h2>اقتراحاتي، والقرار ليك</h2><ul>
+   <li>تطلع مرة واحدة بس في أول دخول كل يوم.</li>
+   <li>مهمة أو اتنين بالكتير في المرة.</li>
+   <li>«خلصتها» تسلّمها للمراجعة، ومديرها هو اللي يقفلها.</li>
+   <li>ماتسجّلش حاجة غير لما الموظف يدوس «سجّل».</li>
+   <li>العصفورة بتوصّل كمان رسايل منك للموظف: كلام حلو (مدح وشكر وتشجيع) أو كلام شديد (تأخير وغياب ومهام وأخطاء)، أو كلامك انت، ومفيش حاجة بتتبعت غير لما تدوس «ابعتها».</li>
+   <li>العصفورة تظهر لأي سوبر أدمن ومدير عام وتحكي عن كل الموظفين، ومدير القسم يشوف فريقه بس. جرّبها على «مدير قسم» تشوف الفرق.</li>
+   <li>في نسختك: أي اعتماد أو رد جماعي يعرض لك القايمة الأول، ومايتنفذش غير بعد «أكّد».</li>
+   <li>الأحمر يطلع للموظف نفسه بس، مرة في الأسبوع بالكتير، ومحدش تاني يشوفه.</li>
+   <li>كل رقم يقوله يكون من اللوحة، وجنبه «شوف التفاصيل».</li>
+   <li>هزار من غير إهانة، وبينبّه بس، والخصم أو الجزاء قرار المدير.</li>
+  </ul></div>
+ </aside>
+</div></main>
+
+<script>
+{
+const P={
+ acc:{lbl:'محاسب',name:'أ. كريم',tasks:[
+  {t:'مطابقة كشف بنك نوفمبر',p:'الحسابات الشهرية',due:'10 ديسمبر',late:4,pr:'عالية'},
+  {t:'تسجيل فواتير موردي المستلزمات',p:'المصروفات',due:'12 ديسمبر',late:2,pr:'عادية'}]},
+ rec:{lbl:'استقبال',name:'أ. نورا',tasks:[
+  {t:'الاتصال بمرضى الليزر اللي فاتهم ميعاد',p:'متابعة المرضى',due:'11 ديسمبر',late:3,pr:'عالية',ask:'المدير كاتب على المهمة: «كام مريض رجع حجز؟»'}],news:'خبر حلو: طلب إجازتك يوم 20 ديسمبر اتوافق عليه.'},
+ own:{lbl:'رئيس مجلس الإدارة',name:'أ. محمد',tasks:[]},
+ mgr:{lbl:'مدير قسم',name:'د. هالة',tasks:[
+  {t:'خطة تدريب التمريض الجديد',p:'التمريض',due:'12 ديسمبر',late:2,pr:'عادية'}]},
+ gm:{lbl:'مدير عام',name:'د. سامح',tasks:[
+  {t:'اعتماد جدول شيفتات يناير',p:'الموارد البشرية',due:'13 ديسمبر',late:1,pr:'عاجلة'},
+  {t:'الرد على عرض شركة التأمين',p:'التعاقدات',due:'9 ديسمبر',late:5,pr:'عالية',ask:'مسؤولة التعاقدات سألت: «نوافق على خصم 15%؟»'}]}
+};
+const R={
+ acc:{s:[['تأخير','5 مرات','الشهر ده'],['دقايق تأخير','95','الشهر ده'],['مهام مفتوحة','4','متأخرة']],
+  m:'يا أستاذ كريم، الساعة عندك بتتأخر ولا إيه؟ اتأخرت 5 مرات الشهر ده، وعندك 4 مهام لسه ما اتقفلتش. أنا مش بحب أطلع كتير، فاظبطها عشان ما أرجعش ومعايا الحسابات.'},
+ rec:{s:[['غياب','يومين','الشهر ده'],['خروج بدري','3 مرات','الشهر ده'],['أخطاء فواتير','3',''],],nd:2,
+  m:'يا أستاذة نورا، الغياب كتر شوية: يومين غياب و3 مرات خروج بدري الشهر ده. الكلام لسه بيني وبينك، لكن لو كمل كده هيوصل لمدير الموارد البشرية.'},
+ own:{s:[['مهام مستنية اعتمادك','4',''],['محتوى مستنيك','3',''],['أقدم حاجة مستنياك','3 أيام','']],
+  m:'يا أستاذ محمد، أنا الأحمر بس معاك بالأدب: فيه 4 مهام و3 مواد محتوى واقفين على اعتمادك، والفريق مستني. خلّصهم وأنا أسيبك في حالك.'},
+ mgr:{s:[['مهام فريقك المتأخرة','3',''],['تأخير','مرتين','الشهر ده'],['مهام مفتوحة','2','']],
+  m:'يا دكتورة هالة، فريقك عنده 3 مهام متأخرة، وانتي نفسك اتأخرتي مرتين الشهر ده. القدوة يا دكتورة!'},
+ gm:{s:[['طلبات مستنياك','3','من أكتر من يومين'],['مهام فريقك المتأخرة','7',''],['تأخير','مرة','الشهر ده']],
+  m:'يا دكتور سامح، فيه 3 طلبات مستنية موافقتك من أكتر من يومين، والفريق واقف عليها. الناس بتبصلك، فخلّصهم النهارده.'}
+};
+const RQ=[{k:'ok',l:'حاضر، هظبط'},{k:'why',l:'عندي عذر'},{k:'see',l:'شوف التفاصيل'}];
+let mood='b',otab='ap',sel=new Set(),fsel=new Set(),ftxt='';
+const PK={ap:{by:'p',open:new Set(),q:''},fu:{by:'p',open:new Set(),q:''}};
+const OW={
+ ap:[],fu:[],
+ ct:[{t:'ريل عروض الليزر الأسبوع ده',pg:'سونو',st:'في الاعتماد النهائي',w:'من يوم'},
+     {t:'بوست نصايح البشرة',pg:'د. دينا',st:'اعتماد أولي',w:'من يومين'},
+     {t:'تصميم كاروسيل الباقات',pg:'سونو',st:'المصمم سألك: «أحط السعر القديم مشطوب؟»',w:'من 3 أيام',q:1}]};
+
+(function(){const PR=[['الحسابات الشهرية',['أ. كريم','أ. منى']],['الموارد البشرية',['د. سامح','أ. رحاب']],['متابعة المرضى',['أ. نورا','أ. زينة','أ. مازن']],['المشتريات',['م. هاني']],['الاستقبال',['أ. زينة','أ. مازن']],['المحتوى والسوشيال',['أ. سلمى','م. يوسف']]];
+ const T=['مطابقة كشف بنك نوفمبر','الرد على عرض شركة التأمين','تحديث أسعار الباقات','جرد درج الاستقبال','متابعة مرضى الليزر','عرض سعر جهاز الكانديلا','جدول شيفتات يناير','تسوية عهدة الكاشير','مراجعة فواتير الموردين','الاتصال بمرضى الباقات المنتهية','تجهيز تقرير الحضور','تسجيل مصروفات الصيانة','تجديد عقد المعمل','تصوير ريل الهيدرافيشيال','الرد على تقييمات جوجل'];
+ const W=['النهارده','من يوم','من يومين','من 3 أيام','من 5 أيام'];
+ for(let k=0;k<42;k++){const p=PR[[0,2,4,1,5,3,2,0,4,2,0,5][k%12]],who=p[1][(k>>1)%p[1].length];OW.fu.push({id:'f'+k,t:T[k%T.length]+(k>=T.length?' ('+(Math.floor(k/T.length)+1)+')':''),who,p:p[0],late:[1,2,3,4,5,6,8,9,12,15,21][(k*7)%11]})}
+ for(let k=0;k<18;k++){const p=PR[[0,1,2,3,4,5,0,2][k%8]],who=p[1][(k>>1)%p[1].length];OW.ap.push({id:'a'+k,t:T[(k*4+2)%T.length],who,p:p[0],w:W[k%W.length]})}
+})();
+const BY={ap:[['p','المشروع'],['who','الموظف']],fu:[['p','المشروع'],['who','الموظف'],['late','التأخير']]};
+function lateG(d){return d>7?'متأخرة أكتر من أسبوع':d>=3?'متأخرة من 3 لـ 7 أيام':'متأخرة يوم أو اتنين'}
+const LORD={'متأخرة أكتر من أسبوع':0,'متأخرة من 3 لـ 7 أيام':1,'متأخرة يوم أو اتنين':2};
+function fold(v){return String(v||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
+function selOf(k){return k==='fu'?fsel:sel}
+function itemsOf(k){const q=fold(PK[k].q.trim());return OW[k].filter(x=>!q||fold(x.t+' '+x.who+' '+x.p).includes(q))}
+function groupsOf(k){const by=PK[k].by,m=new Map();itemsOf(k).forEach(x=>{const g=by==='late'?lateG(x.late):x[by];if(!m.has(g))m.set(g,[]);m.get(g).push(x)});
+ const G=[...m.entries()];if(by==='late')G.sort((a,b)=>LORD[a[0]]-LORD[b[0]]);else G.sort((a,b)=>b[1].length-a[1].length);return G}
+function tri(list,S){const n=list.filter(x=>S.has(x.id)).length;return n===0?'none':n===list.length?'all':'some'}
+function pickList(k){
+ const S=selOf(k),P=PK[k],vis=itemsOf(k),G=groupsOf(k),st=tri(vis,S),all=OW[k].length;
+ let h=`<div class="pbar"><label class="pall"><input type="checkbox" data-pall="${k}" ${st==='all'&&vis.length?'checked':''} data-tri="${st}"><span>اختار الكل${P.q?' (اللي ظاهرين)':''}</span></label><small class="pcount">${S.size} من ${all} مختارين</small></div>
+ <div class="gby"><span>صنّف حسب</span>${BY[k].map(b=>`<button data-gby="${k}:${b[0]}" aria-pressed="${P.by===b[0]}">${b[1]}</button>`).join('')}</div>
+ <input class="psq" type="search" data-pq="${k}" placeholder="دوّر بالمهمة أو الاسم" value="${esc(P.q)}">
+ <div class="ol">`;
+ if(!vis.length)h+='<p class="hi">مفيش حاجة كده.</p>';
+ G.forEach(([g,list])=>{const t=tri(list,S),n=list.filter(x=>S.has(x.id)).length,op=P.open.has(g)||!!P.q;
+  h+=`<div class="og ${op?'op':''}"><div class="ogh"><input type="checkbox" aria-label="اختار ${esc(g)} كلها" data-pg="${k}" data-g="${esc(g)}" ${t==='all'?'checked':''} data-tri="${t}"><button class="ogt" data-pt="${k}" data-g="${esc(g)}" aria-expanded="${op}"><b>${esc(g)}</b><span class="ogn">${n?n+' من ':''}${list.length}</span><span class="chev">‹</span></button></div>`;
+  if(op)h+=`<div class="ogb">${list.map(x=>`<label class="oi"><input type="checkbox" data-it="${k}" data-id="${x.id}" ${S.has(x.id)?'checked':''}><span><b>${esc(x.t)}</b><small>${k==='fu'?`${esc(x.who)} · ${esc(x.p)} · متأخرة ${x.late} ${x.late>2&&x.late<11?'أيام':'يوم'}`:`${esc(x.who)} سلّمها ${esc(x.w)} · ${esc(x.p)}`}</small></span></label>`).join('')}</div>`;
+  h+='</div>'});
+ return h+'</div>';
+}
+function setTri(){card.querySelectorAll('[data-tri]').forEach(c=>{c.indeterminate=c.dataset.tri==='some'})}
+const BM=[
+ ['g','مدح','خلّي بالك، المدير بيتكلم عنك كويس. ابسط يا عم!'],
+ ['g','شكر','المدير باعتلك شكر مخصوص على شغلك الأسبوع ده.'],
+ ['g','اسمك اتقال','سمعت إن اسمك اتقال في اجتماع الإدارة، والكلام كان كله حلو.'],
+ ['g','مواعيد مظبوطة','المدير لاحظ إنك بقالك أسبوع مظبّط مواعيدك، وده عاجبه جدًا.'],
+ ['g','مهام في ميعادها','خلّصت مهامك في ميعادها، والمدير قال: «ده اللي احنا عايزينه».'],
+ ['g','كلام المرضى','فيه مريض اتكلم عنك بالخير، والكلام وصل للمدير. كمّل كده.'],
+ ['g','تشجيع','المدير شايف إنك تقدر تعمل أحسن، وهو مستني منك.'],
+ ['b','تنبيه','خلّي بالك، المدير مركّز معاك. التزم شوية.'],
+ ['b','تأخير','الساعة عندك متأخرة ولا إيه؟ المدير لاحظ، فظبّطها قبل ما الأحمر ييجي.'],
+ ['b','غياب','الغياب كتر، والمدير بيسأل عليك. خلّي حضورك يتكلم عنك.'],
+ ['b','مهام متأخرة','عندك مهام مستنياك من أيام، والمدير شايفها. خلّصها قبل ما الكلام يكبر.'],
+ ['b','أخطاء','الأخطاء اتكررت، والمدير واخد باله. راجع شغلك مرتين قبل ما تسلّمه.'],
+ ['b','تطنيش الجني','الجني سألك كذا مرة وما ردّيتش، والمدير عرف. ردّ عليه ولو بكلمة.'],
+ ['b','البصمة','المدير ملاحظ إن البصمة بتتنسي. البصمة مش اختياري يا صاحبي.']];
+const GS=[
+ {n:'أ. نورا',l:'اتأخرت النهارده 47 دقيقة',d:'بصمة الدخول 9:47 والشيفت 9:00'},
+ {n:'م. هاني',l:'بقاله 3 ساعات ما بصمش',d:'آخر بصمة 10:12 الصبح، والشيفت لسه شغال'},
+ {n:'أ. منى',l:'غابت يومين الأسبوع ده',d:'الأحد والثلاثاء، من غير طلب إجازة'},
+ {n:'أ. كريم',l:'عنده 4 أخطاء الشهر ده',d:'تصحيحات فواتير اتسجلت عليه',nd:'محتاج خانة «الغلطة على مين» الأول'},
+ {n:'د. سامح',l:'مطنّش 5 مهام متأخرة',d:'أقدمهم متأخرة 9 أيام'},
+ {n:'أ. منى',l:'الجني سألها 4 مرات وما ردتش',d:'آخر مرة النهارده الصبح',nd:'هيتسجل لما الجني يشتغل'}];
+function bird(){
+ const tm=role==='mgr',nm=P[role].name,L=GS.map((g,j)=>[g,j]).filter(([g])=>(!tm||['أ. نورا','أ. منى'].includes(g.n))&&g.n!==nm);
+ card.innerHTML=`<div class="hi">${esc(nm)} · ${tm?'عن فريقك بس':'عن كل الموظفين'} · محدش غير المديرين يشوف الكلام ده</div>
+ <p class="q">بص بقى يا ${role==='own'?'كبير':'دكتور'}، أنا مش فتّانة، أنا بس بحب الحق. عندي ${L.length} حاجات النهارده:</p>
+ <div class="gs">${L.map(([g,j])=>`<div class="gi"><span class="av">${esc(g.n.replace(/^(أ\.|د\.|م\.) /,'').charAt(0))}</span><span><b>${esc(g.n)}: ${esc(g.l)}</b><small>${esc(g.d)}</small>${g.nd?`<small class="nd">${esc(g.nd)}</small>`:''}<span class="gb"><button data-gd>التفاصيل</button><button class="rd" data-gr="${j}">ابعت له الأحمر</button><button data-gm="${j}">ابعت له العصفورة</button></span></span></div>`).join('')}</div>
+ <div class="fine">كل سطر من البصمة والمهام على اللوحة. العصفورة بتحكي بس، والقرار عندك.</div>
+ <div class="later"><button data-later>كفاية كده النهارده</button></div>`;
+}
+function owner(){
+ const tabs=[['ap','مهام للاعتماد',OW.ap.length],['fu','متابعة الناس',OW.fu.length],['ct','المحتوى',OW.ct.length]];
+ let h=`<div class="hi">أهلاً أ. محمد</div><p class="q">فيه حاجات واقفة عليك النهارده، وأنا أقدر أخلّصها معاك.</p>
+ <div class="otabs">${tabs.map(t=>`<button data-ot="${t[0]}" aria-pressed="${otab===t[0]}">${t[1]} <span>${t[2]}</span></button>`).join('')}</div>`;
+ if(otab==='ap')h+=`${pickList('ap')}
+  <div class="row2"><button class="go" data-apall ${sel.size?'':'disabled'}>اعتمد واقفل المختار (${sel.size})</button><button class="ed" data-retall ${sel.size?'':'disabled'}>رجّعهم للتعديل</button></div>`;
+ if(otab==='fu')h+=`${pickList('fu')}
+  <div class="say"><textarea id="ftx" rows="2" placeholder="قولّي أقولهم إيه، أو سيبها وأنا أكتب متابعة مهذبة">${esc(ftxt)}</textarea><button class="mic" aria-label="تسجيل صوتي" data-mic>🎙</button></div>
+  <button class="go" data-fu ${fsel.size?'':'disabled'}>ابعت المتابعة (${fsel.size})</button>`;
+ if(otab==='ct')h+=`<div class="ol">${OW.ct.map((x,j)=>`<div class="oi ct"><span><b>${esc(x.t)}</b><small>${esc(x.pg)} · ${esc(x.st)} · ${esc(x.w)}</small></span><div class="cb"><button data-copen>افتحها</button>${x.q?`<button data-cans="${j}">ردّ عليه</button>`:`<button class="pri" data-cap="${j}">اعتمدها</button>`}</div></div>`).join('')}</div>`;
+ h+=`<div class="later"><button data-later>فكّرني بعد ساعة</button></div>`;
+ card.innerHTML=h;setTri();
+}
+function ownerConfirm(kind){
+ const list=kind==='fu'?OW.fu.filter(x=>fsel.has(x.id)):OW.ap.filter(x=>sel.has(x.id));
+ const msg=kind==='ap'?'هعتمد المهام دي وأقفلها:':kind==='ret'?'هرجّع المهام دي للتعديل:':'هبعت المتابعة دي:';
+ const body=kind==='fu'?(ftxt.trim()||'المهمة دي متأخرة، إيه الأخبار؟ محتاج تحديث النهارده.'):'';
+ const gs=new Map();list.forEach(x=>gs.set(x.p,(gs.get(x.p)||0)+1));
+ card.innerHTML=`<p class="q">${msg.replace(':','')} (${list.length}):</p><div class="prev"><div class="psum">${[...gs].map(([g,n])=>`<span>${esc(g)} <b>${n}</b></span>`).join('')}</div><div class="plist">${list.map(x=>'• '+esc(x.t)+' · '+esc(x.who)).join('<br>')}</div>${body?`<br><br>«${esc(body)}»`:''}<small>هتتسجل باسمك، ومكتوب إن سيا سجلتها بطلبك</small></div>
+ <div class="row2"><button class="go" data-odo="${kind}">${kind==='fu'?'ابعت':'أكّد'}</button><button class="ed" data-oback>رجوع</button></div>`;
+}
+
+const Q=[
+ {k:'done',ic:'✓',l:'خلصتها',act:'هسلّمها للمراجعة',st:'اتسلّمت للمراجعة'},
+ {k:'wip',ic:'⏳',l:'لسه شغال',act:'هسجّل إنك شغال فيها',st:'قيد التنفيذ'},
+ {k:'help',ic:'✋',l:'محتاج مساعدة',act:'هسجّل إنها واقفة وأبلّغ مديرها',st:'واقفة، محتاجة مساعدة'}];
+let role='acc',i=0,pick=null,txt='';
+const dev=document.getElementById('dev'),card=document.getElementById('card');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('roles').innerHTML=Object.entries(P).map(([k,v])=>`<button data-r="${k}" aria-pressed="${k===role}">${v.lbl}</button>`).join('');
+function qrList(t){const q=Q.slice();if(t.ask)q[0]={k:'reply',ic:'↩',l:'ابعت ردي',act:'هبعت ردك على المهمة',st:'اتبعت الرد'};return q}
+function stern(){
+ const u=P[role],x=R[role];
+ card.innerHTML=`<div class="hi">${esc(u.name)} · رسالة ليك انت بس</div>
+ <p class="q">${esc(x.m)}</p>
+ <div class="stats">${x.s.map((a,j)=>`<div class="${x.nd===j?'nd':''}"><b>${esc(a[1])}</b>${esc(a[0])}${a[2]?' · '+esc(a[2]):''}${x.nd===j?'<br>محتاج نبدأ نسجّله':''}</div>`).join('')}</div>
+ <div class="qr">${RQ.map(q=>`<button data-rq="${q.k}">${q.l}</button>`).join('')}</div>
+ <div class="say" hidden id="why"><textarea id="tx" rows="1" placeholder="اكتب عذرك، وهيوصل لمديرك"></textarea><button class="mic" aria-label="تسجيل صوتي" data-mic>🎙</button></div>
+ <button class="go" data-sendwhy hidden>ابعت العذر</button>
+ <div class="fine">الأرقام دي من الحضور والمهام على اللوحة. الجني بينبّه بس، والقرار عند مديرك.</div>`;
+}
+function ask(){
+ if(mood==='w')return bird();
+ if(mood==='r')return stern();
+ if(role==='own')return owner();
+ const u=P[role],t=u.tasks[i],n=u.tasks.length;
+ card.innerHTML=`<div class="hi">أهلاً ${esc(u.name)}${n>1?` · مهمة ${i+1} من ${n}`:''}</div>${u.news&&i===0?`<div class="news">${esc(u.news)}</div>`:''}
+ <p class="q">${t.ask?'فيه سؤال مستنيك':'المهمة دي متأخرة عندك'}، وأنا هنا عشان أساعدك. قولّي عملت إيه فيها وأنا أ${t.ask?'بعت الرد':'سجّلها'} مكانك.</p>
+ <div class="task"><b>${esc(t.t)}</b><div class="meta"><span>${esc(t.p)}</span><span>كانت مطلوبة ${esc(t.due)}</span><span class="late">متأخرة ${t.late} ${t.late>2?'أيام':'يوم'}</span><span>أولوية ${esc(t.pr)}</span></div>${t.ask?`<div class="asked">${esc(t.ask)}</div>`:''}</div>
+ <div class="qr">${qrList(t).map(q=>`<button data-q="${q.k}" aria-pressed="${pick===q.k}"><i>${q.ic}</i>${q.l}</button>`).join('')}</div>
+ <div class="say"><textarea id="tx" rows="1" placeholder="${t.ask?'اكتب ردك هنا':'اكتب في كلمتين عملت إيه'}">${esc(txt)}</textarea><button class="mic" title="تسجيل صوتي" aria-label="تسجيل صوتي" data-mic>🎙</button></div>
+ <button class="go" data-next ${pick?'':'disabled'}>كمّل</button>
+ <div class="later"><button data-later>فكّرني بعد ساعة</button><button data-open>افتح المهمة</button></div>`;
+}
+function confirmStep(){
+ const u=P[role],t=u.tasks[i],q=qrList(t).find(x=>x.k===pick);
+ const body=txt.trim()||({done:'خلصت المهمة',wip:'لسه شغال فيها',help:'محتاج مساعدة عشان أكمّل',reply:'الرد في المرفق'})[pick];
+ card.innerHTML=`<div class="hi">${esc(t.t)}</div><p class="q">تمام، ${q.act}. ده اللي هيتكتب:</p>
+ <div class="prev">«${esc(body)}»<small>الحالة: ${q.st} · باسم ${esc(u.name)} · سجّلتها سيا بالنيابة عنه</small></div>
+ <div class="row2"><button class="go" data-save>سجّل</button><button class="ed" data-back>عدّل</button></div>`;
+}
+function doneStep(){
+ const u=P[role],more=i<u.tasks.length-1,t=u.tasks[i];
+ card.innerHTML=`<div class="done"><p class="q">اتسجّلت، شكرًا يا ${esc(u.name.replace(/^(أ\.|د\.) /,''))}.</p>
+ <div class="hi">${pick==='done'?'المهمة عند مدير المشروع للمراجعة.':pick==='help'?'مدير المشروع وصله إنك محتاج مساعدة.':pick==='reply'?'الرد وصل للي سألك.':'مدير المشروع شاف التحديث.'}</div>
+ <button class="go" data-${more?'more':'close'}>${more?'المهمة اللي بعدها':'تمام'}</button></div>`;
+}
+function show(){dev.classList.remove('on');i=0;pick=null;txt='';ask();setTimeout(()=>dev.classList.add('on'),350)}
+document.getElementById('roles').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;role=b.dataset.r;if(mood==='w'&&!['own','gm','mgr'].includes(role)){mood='b';dev.classList.remove('tw');document.querySelectorAll('#mood button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='b'))}document.querySelectorAll('#roles button').forEach(x=>x.setAttribute('aria-pressed',x===b));show()};
+document.getElementById('mood').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mood=b.dataset.m;document.querySelectorAll('#mood button').forEach(x=>x.setAttribute('aria-pressed',x===b));dev.classList.toggle('red',mood==='r');dev.classList.toggle('tw',mood==='w');if(mood==='w'&&!['gm','mgr'].includes(role)){role='own';document.querySelectorAll('#roles button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='own'))}show()};
+document.getElementById('devs').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;document.querySelectorAll('#devs button').forEach(x=>x.setAttribute('aria-pressed',x===b));dev.classList.toggle('desk',b.dataset.d==='d');show()};
+card.addEventListener('input',e=>{if(e.target.id==='tx')txt=e.target.value;
+ if(e.target.matches('[data-pq]')){const k=e.target.dataset.pq,p=e.target.selectionStart;PK[k].q=e.target.value;owner();const n=card.querySelector('[data-pq]');n.focus();try{n.setSelectionRange(p,p)}catch(_){}}
+ if(e.target.id==='ftx')ftxt=e.target.value});
+card.addEventListener('click',e=>{
+ const q=e.target.closest('[data-q]');
+ if(q){pick=q.dataset.q;card.querySelectorAll('[data-q]').forEach(x=>x.setAttribute('aria-pressed',x===q));card.querySelector('[data-next]').disabled=false;return}
+ if(e.target.closest('[data-gd]')){card.insertAdjacentHTML('afterbegin','<div class="news">في النسخة الحقيقية: بتفتح الحضور أو المهام بتاعة الموظف ده.</div>');return}
+ const gr=e.target.closest('[data-gr]');if(gr){const g=GS[+gr.dataset.gr];card.innerHTML=`<div class="done"><p class="q">تمام، الجني الأحمر هيطلع لـ${esc(g.n)} أول ما يفتح اللوحة.</p><div class="hi">وهيوصلك رده.</div><button class="go" data-gback>رجوع للعصفورة</button></div>`;return}
+ const gm=e.target.closest('[data-gm]');if(gm){const g=GS[+gm.dataset.gm];card.innerHTML=`<p class="q">أقول لـ${esc(g.n)} إيه؟</p>${[['g','كلام حلو'],['b','كلام شديد']].map(([c,h])=>`<div class="bh ${c}">${h}</div><div class="gs">${BM.map((m,k)=>m[0]!==c?'':`<button class="oi" style="text-align:start;background:var(--card);color:var(--ink)" data-bm="${k}" data-to="${gm.dataset.gm}"><span><b>${esc(m[1])}</b><small>«${esc(m[2])}»</small></span></button>`).join('')}</div>`).join('')}
+ <div class="say"><textarea id="btx" rows="2" placeholder="أو اكتب كلامك انت، أو سجّل فويس"></textarea><button class="mic" aria-label="تسجيل صوتي" data-mic>🎙</button></div>
+ <div class="row2"><button class="go" data-bm="c" data-to="${gm.dataset.gm}">ابعت كلامي</button><button class="ed" data-gback>رجوع</button></div>`;return}
+ const bm=e.target.closest('[data-bm]');if(bm){const g=GS[+bm.dataset.to],k=bm.dataset.bm,t=k==='c'?(card.querySelector('#btx').value.trim()||'المدير بيسلّم عليك'):BM[+k][2];
+  card.innerHTML=`<p class="q">العصفورة هتطلع لـ${esc(g.n)} أول ما يفتح اللوحة وتقوله:</p><div class="prev">«${esc(t)}»<small>من المدير، والعصفورة بس بتوصّل</small></div><div class="row2"><button class="go" data-gsent>ابعتها</button><button class="ed" data-gm="${bm.dataset.to}">غيّر</button></div>`;return}
+ if(e.target.closest('[data-gsent]')){card.innerHTML='<div class="done"><p class="q">العصفورة طارت بالرسالة.</p><div class="hi">هتعرف لما يشوفها.</div><button class="go" data-gback>رجوع للعصفورة</button></div>';return}
+ if(e.target.closest('[data-gback]'))return bird();
+ const ot=e.target.closest('[data-ot]');if(ot){otab=ot.dataset.ot;return owner()}
+ const it=e.target.closest('[data-it]');if(it){const S=selOf(it.dataset.it);it.checked?S.add(it.dataset.id):S.delete(it.dataset.id);return owner()}
+ const pa=e.target.closest('[data-pall]');if(pa){const k=pa.dataset.pall,S=selOf(k),v=itemsOf(k),on=tri(v,S)!=='all';v.forEach(x=>on?S.add(x.id):S.delete(x.id));return owner()}
+ const pg=e.target.closest('[data-pg]');if(pg){const k=pg.dataset.pg,S=selOf(k),L=(groupsOf(k).find(([g])=>g===pg.dataset.g)||[0,[]])[1],on=tri(L,S)!=='all';L.forEach(x=>on?S.add(x.id):S.delete(x.id));return owner()}
+ const pt=e.target.closest('[data-pt]');if(pt){const O=PK[pt.dataset.pt].open,g=pt.dataset.g;O.has(g)?O.delete(g):O.add(g);return owner()}
+ const gb=e.target.closest('[data-gby]');if(gb){const [k,b]=gb.dataset.gby.split(':');PK[k].by=b;PK[k].open.clear();return owner()}
+ if(e.target.closest('[data-apall]'))return ownerConfirm('ap');
+ if(e.target.closest('[data-retall]'))return ownerConfirm('ret');
+ if(e.target.closest('[data-fu]')){const f=card.querySelector('#ftx');ftxt=f?f.value:'';return ownerConfirm('fu')}
+ if(e.target.closest('[data-oback]'))return owner();
+ const od=e.target.closest('[data-odo]');if(od){const k=od.dataset.odo;if(k==='fu'){fsel.clear();ftxt='';otab='fu'}else{OW.ap=OW.ap.filter(x=>!sel.has(x.id));sel.clear()}PK.ap.q='';PK.fu.q='';
+  card.innerHTML=`<div class="done"><p class="q">${k==='ap'?'اتعتمدوا واتقفلوا':k==='ret'?'رجعوا لأصحابهم للتعديل':'المتابعة اتبعتت'}، وأصحابها وصلهم إشعار.</p><button class="go" data-oback>كمّل الباقي</button></div>`;return}
+ const ca=e.target.closest('[data-cap]');if(ca){const x=OW.ct[+ca.dataset.cap];card.innerHTML=`<p class="q">أعتمد «${esc(x.t)}»؟</p><div class="prev">${esc(x.pg)} · ${esc(x.st)}<small>بعد الاعتماد بتكمّل في مراحلها العادية لحد النشر</small></div><div class="row2"><button class="go" data-cdone="${ca.dataset.cap}">اعتمدها</button><button class="ed" data-oback>رجوع</button></div>`;return}
+ const cd=e.target.closest('[data-cdone]');if(cd){OW.ct.splice(+cd.dataset.cdone,1);card.innerHTML='<div class="done"><p class="q">اتعتمدت.</p><button class="go" data-oback>كمّل الباقي</button></div>';return}
+ const cs=e.target.closest('[data-cans]');if(cs){card.innerHTML=`<p class="q">قولّي أرد على المصمم بإيه:</p><div class="say"><textarea rows="2" placeholder="مثلًا: آه، حط القديم مشطوب والجديد بالبرتقالي"></textarea><button class="mic" aria-label="تسجيل صوتي" data-mic>🎙</button></div><div class="row2"><button class="go" data-cdone="${cs.dataset.cans}">ابعت الرد</button><button class="ed" data-oback>رجوع</button></div>`;return}
+ if(e.target.closest('[data-copen]')){card.insertAdjacentHTML('afterbegin','<div class="news">في النسخة الحقيقية: بتفتح المادة نفسها في إدارة المحتوى.</div>');return}
+ const rq=e.target.closest('[data-rq]');
+ if(rq){const k=rq.dataset.rq;if(k==='why'){card.querySelector('#why').hidden=false;card.querySelector('[data-sendwhy]').hidden=false;card.querySelector('#tx').focus();return}
+  card.innerHTML=k==='ok'?'<div class="done"><p class="q">ماشي، هنشوف. أنا متابع.</p><div class="hi">اتسجّل إنك شفت التنبيه.</div><button class="go" data-close>تمام</button></div>':'<div class="done"><p class="q">في النسخة الحقيقية: يفتح صفحة الحضور أو المهام بتاعتك بالتفاصيل يوم بيوم.</p><button class="go" data-close>رجوع</button></div>';return}
+ if(e.target.closest('[data-sendwhy]')){card.innerHTML='<div class="done"><p class="q">العذر وصل لمديرك، وهو اللي هيقرر.</p><button class="go" data-close>تمام</button></div>';return}
+ if(e.target.closest('[data-mic]')){const tx=card.querySelector('textarea');tx.placeholder='في النسخة الحقيقية: اتكلم والكلام يتكتب هنا';tx.focus();return}
+ if(e.target.closest('[data-next]'))return confirmStep();
+ if(e.target.closest('[data-back]'))return ask();
+ if(e.target.closest('[data-save]'))return doneStep();
+ if(e.target.closest('[data-more]')){i++;pick=null;txt='';return ask()}
+ if(e.target.closest('[data-close]')||e.target.closest('[data-later]')||e.target.closest('[data-open]')){dev.classList.remove('on');card.insertAdjacentHTML('beforeend','');setTimeout(()=>{card.innerHTML='<div class="done"><p class="q">أشوفك بكرة</p><button class="replay go" data-again>شوفها تاني</button></div>';dev.classList.add('on')},700);return}
+ if(e.target.closest('[data-again]'))return show();
+});
+show();
+}
+
+document.getElementById('birdbtn').onclick=()=>{document.querySelector('#mood [data-m="w"]').click();document.getElementById('dev').scrollIntoView({behavior:'smooth',block:'start'})};
+if(location.hash==='#bird')document.querySelector('#mood [data-m="w"]').click();
+
+const BIRDS={"a": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\">\n<defs>\n<radialGradient id=\"a_body\" cx=\"38%\" cy=\"30%\" r=\"78%\"><stop offset=\"0\" stop-color=\"#ffd2b3\"/><stop offset=\".42\" stop-color=\"#ff8a4c\"/><stop offset=\".85\" stop-color=\"#e2531a\"/><stop offset=\"1\" stop-color=\"#b8400f\"/></radialGradient>\n<radialGradient id=\"a_belly\" cx=\"45%\" cy=\"30%\" r=\"75%\"><stop offset=\"0\" stop-color=\"#fffaf4\"/><stop offset=\"1\" stop-color=\"#ffd8bd\"/></radialGradient>\n<radialGradient id=\"a_wing\" cx=\"35%\" cy=\"25%\" r=\"85%\"><stop offset=\"0\" stop-color=\"#8fb0ff\"/><stop offset=\".55\" stop-color=\"#3b62d6\"/><stop offset=\"1\" stop-color=\"#0f369d\"/></radialGradient>\n<radialGradient id=\"a_eye\" cx=\"40%\" cy=\"35%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#2c3f86\"/><stop offset=\"1\" stop-color=\"#070f33\"/></radialGradient>\n<linearGradient id=\"a_beak\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffd25a\"/><stop offset=\"1\" stop-color=\"#f29a0c\"/></linearGradient>\n</defs>\n<ellipse cx=\"100\" cy=\"188\" rx=\"46\" ry=\"7\" fill=\"#08123a\" opacity=\".22\"/>\n<path d=\"M82 172 q-3 10 -10 14 M82 172 q2 10 -2 15 M118 172 q3 10 10 14 M118 172 q-2 10 2 15\" stroke=\"#e0761c\" stroke-width=\"4.5\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M150 128 Q186 132 190 108 Q176 120 156 114Z\" fill=\"url(#a_wing)\"/>\n<path d=\"M152 136 Q184 146 186 126 Q172 136 156 128Z\" fill=\"#0f369d\"/>\n<ellipse cx=\"100\" cy=\"112\" rx=\"66\" ry=\"64\" fill=\"url(#a_body)\"/>\n<ellipse cx=\"102\" cy=\"138\" rx=\"40\" ry=\"34\" fill=\"url(#a_belly)\"/>\n<path d=\"M88 50 Q84 26 98 22 Q96 36 108 32 Q104 46 96 52Z\" fill=\"url(#a_wing)\"/>\n<ellipse cx=\"76\" cy=\"74\" rx=\"22\" ry=\"12\" fill=\"#fff\" opacity=\".35\" transform=\"rotate(-25 76 74)\"/>\n<g>\n<ellipse cx=\"78\" cy=\"100\" rx=\"16\" ry=\"18\" fill=\"#fff\"/>\n<ellipse cx=\"124\" cy=\"100\" rx=\"16\" ry=\"18\" fill=\"#fff\"/>\n<ellipse cx=\"86\" cy=\"105\" rx=\"11\" ry=\"13\" fill=\"url(#a_eye)\"/>\n<ellipse cx=\"132\" cy=\"105\" rx=\"11\" ry=\"13\" fill=\"url(#a_eye)\"/>\n<circle cx=\"90\" cy=\"101\" r=\"4\" fill=\"#fff\"/><circle cx=\"136\" cy=\"101\" r=\"4\" fill=\"#fff\"/>\n<circle cx=\"79\" cy=\"108\" r=\"2\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"125\" cy=\"108\" r=\"2\" fill=\"#fff\" opacity=\".8\"/>\n<path d=\"M62 98 Q62 80 78 82 Q94 80 94 98 Q78 92 62 98Z\" fill=\"#e8642a\"/>\n<path d=\"M108 98 Q108 80 124 82 Q140 80 140 98 Q124 92 108 98Z\" fill=\"#e8642a\"/>\n<path d=\"M62 98 Q78 92 94 98 M108 98 Q124 92 140 98\" stroke=\"#7a2a08\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/>\n</g>\n<path d=\"M60 80 Q72 74 88 78\" stroke=\"#7a2a08\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M114 72 Q128 62 144 70\" stroke=\"#7a2a08\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M92 120 Q101 112 112 119 Q103 130 92 120Z\" fill=\"url(#a_beak)\"/>\n<path d=\"M92 120 Q102 123 112 119\" stroke=\"#c97a00\" stroke-width=\"1.5\" fill=\"none\"/>\n<path d=\"M100 132 Q110 137 118 130\" stroke=\"#7a2a08\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/>\n<ellipse cx=\"62\" cy=\"122\" rx=\"9\" ry=\"5\" fill=\"#ff4f6d\" opacity=\".4\"/><ellipse cx=\"142\" cy=\"122\" rx=\"9\" ry=\"5\" fill=\"#ff4f6d\" opacity=\".4\"/>\n<path d=\"M44 124 Q20 112 30 86 Q38 78 50 86 Q60 100 62 116Z\" fill=\"url(#a_wing)\"/>\n<path d=\"M34 92 Q42 90 48 96 M30 102 Q40 100 46 106\" stroke=\"#9fbaff\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\" opacity=\".7\"/>\n<text x=\"150\" y=\"50\" font-size=\"26\" font-weight=\"700\" fill=\"#f15a22\" font-family=\"sans-serif\">!</text>\n<path d=\"M162 62 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z\" fill=\"#9db6ff\"/>\n</svg>", "b": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\">\n<defs>\n<radialGradient id=\"b_body\" cx=\"36%\" cy=\"28%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#b9cbff\"/><stop offset=\".4\" stop-color=\"#5b82ee\"/><stop offset=\".85\" stop-color=\"#1f47b8\"/><stop offset=\"1\" stop-color=\"#0f369d\"/></radialGradient>\n<radialGradient id=\"b_belly\" cx=\"45%\" cy=\"28%\" r=\"78%\"><stop offset=\"0\" stop-color=\"#ffe6d6\"/><stop offset=\".6\" stop-color=\"#ffab7c\"/><stop offset=\"1\" stop-color=\"#f15a22\"/></radialGradient>\n<radialGradient id=\"b_wing\" cx=\"35%\" cy=\"25%\" r=\"85%\"><stop offset=\"0\" stop-color=\"#ffc39e\"/><stop offset=\".55\" stop-color=\"#f47a3e\"/><stop offset=\"1\" stop-color=\"#c9420f\"/></radialGradient>\n<radialGradient id=\"b_eye\" cx=\"40%\" cy=\"35%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#3a2a5a\"/><stop offset=\"1\" stop-color=\"#0b0a1f\"/></radialGradient>\n<linearGradient id=\"b_beak\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffd85e\"/><stop offset=\"1\" stop-color=\"#f09a10\"/></linearGradient>\n</defs>\n<ellipse cx=\"100\" cy=\"188\" rx=\"44\" ry=\"7\" fill=\"#000\" opacity=\".25\"/>\n<path d=\"M84 170 q-3 10 -10 14 M84 170 q2 10 -2 15 M116 170 q3 10 10 14 M116 170 q-2 10 2 15\" stroke=\"#f29a0c\" stroke-width=\"4.5\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M152 124 Q188 120 192 96 Q176 112 156 110Z\" fill=\"#0f369d\"/>\n<path d=\"M154 132 Q186 140 190 120 Q174 130 156 124Z\" fill=\"#1f47b8\"/>\n<ellipse cx=\"100\" cy=\"110\" rx=\"64\" ry=\"64\" fill=\"url(#b_body)\"/>\n<ellipse cx=\"100\" cy=\"138\" rx=\"42\" ry=\"34\" fill=\"url(#b_belly)\"/>\n<path d=\"M90 50 Q80 30 92 20 Q94 34 104 28 Q104 40 112 38 Q106 50 96 52Z\" fill=\"url(#b_body)\"/>\n<ellipse cx=\"74\" cy=\"70\" rx=\"22\" ry=\"11\" fill=\"#fff\" opacity=\".38\" transform=\"rotate(-25 74 70)\"/>\n<ellipse cx=\"78\" cy=\"98\" rx=\"15\" ry=\"17\" fill=\"#fff\"/>\n<ellipse cx=\"81\" cy=\"101\" rx=\"10\" ry=\"12\" fill=\"url(#b_eye)\"/>\n<circle cx=\"85\" cy=\"95\" r=\"4.3\" fill=\"#fff\"/><circle cx=\"78\" cy=\"106\" r=\"1.9\" fill=\"#fff\" opacity=\".8\"/>\n<path d=\"M110 100 Q124 90 138 100\" stroke=\"#0b0a1f\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M136 96 l6 -4 M136 102 l7 0\" stroke=\"#0b0a1f\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n<path d=\"M62 80 Q76 72 92 78\" stroke=\"#0b1f5c\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M110 82 Q124 76 140 84\" stroke=\"#0b1f5c\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M92 118 Q101 110 112 117 Q103 128 92 118Z\" fill=\"url(#b_beak)\"/>\n<path d=\"M92 118 Q102 121 112 117\" stroke=\"#c97a00\" stroke-width=\"1.5\" fill=\"none\"/>\n<path d=\"M96 130 Q106 138 118 128\" stroke=\"#7a2a08\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/>\n<ellipse cx=\"60\" cy=\"120\" rx=\"9\" ry=\"5\" fill=\"#ff4f6d\" opacity=\".45\"/><ellipse cx=\"142\" cy=\"120\" rx=\"9\" ry=\"5\" fill=\"#ff4f6d\" opacity=\".45\"/>\n<path d=\"M40 128 Q16 120 22 96 Q30 86 44 94 Q56 106 60 122Z\" fill=\"url(#b_wing)\"/>\n<path d=\"M28 100 Q36 98 42 104 M26 110 Q34 108 40 114\" stroke=\"#ffe0cc\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\" opacity=\".8\"/>\n<text x=\"148\" y=\"54\" font-size=\"26\" font-weight=\"700\" fill=\"#f15a22\" font-family=\"sans-serif\">!</text>\n<path d=\"M164 66 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z\" fill=\"#ffd25a\"/>\n</svg>", "c": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\">\n<defs>\n<radialGradient id=\"c_body\" cx=\"40%\" cy=\"30%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#ffd9bf\"/><stop offset=\".45\" stop-color=\"#ff9258\"/><stop offset=\"1\" stop-color=\"#d1420f\"/></radialGradient>\n<radialGradient id=\"c_head\" cx=\"40%\" cy=\"30%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#ffe2cc\"/><stop offset=\".5\" stop-color=\"#ff9a62\"/><stop offset=\"1\" stop-color=\"#e0541a\"/></radialGradient>\n<radialGradient id=\"c_belly\" cx=\"45%\" cy=\"30%\" r=\"75%\"><stop offset=\"0\" stop-color=\"#fffaf4\"/><stop offset=\"1\" stop-color=\"#ffd8bd\"/></radialGradient>\n<radialGradient id=\"c_wing\" cx=\"35%\" cy=\"25%\" r=\"85%\"><stop offset=\"0\" stop-color=\"#8fb0ff\"/><stop offset=\".55\" stop-color=\"#3b62d6\"/><stop offset=\"1\" stop-color=\"#0f369d\"/></radialGradient>\n<radialGradient id=\"c_eye\" cx=\"40%\" cy=\"35%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#2c3f86\"/><stop offset=\"1\" stop-color=\"#070f33\"/></radialGradient>\n<linearGradient id=\"c_beak\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffd85e\"/><stop offset=\"1\" stop-color=\"#ef940a\"/></linearGradient>\n<linearGradient id=\"c_env\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#dfe6ff\"/></linearGradient>\n</defs>\n<ellipse cx=\"96\" cy=\"188\" rx=\"48\" ry=\"7\" fill=\"#000\" opacity=\".25\"/>\n<path d=\"M84 168 q-2 12 -9 16 M84 168 q3 11 0 17 M106 168 q2 12 9 16 M106 168 q-1 11 3 17\" stroke=\"#f29a0c\" stroke-width=\"4.5\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M40 140 Q8 150 4 128 Q22 136 40 126Z\" fill=\"#0f369d\"/>\n<path d=\"M42 150 Q12 166 8 146 Q26 150 44 138Z\" fill=\"url(#c_wing)\"/>\n<ellipse cx=\"94\" cy=\"132\" rx=\"58\" ry=\"44\" fill=\"url(#c_body)\"/>\n<ellipse cx=\"104\" cy=\"146\" rx=\"36\" ry=\"26\" fill=\"url(#c_belly)\"/>\n<circle cx=\"112\" cy=\"82\" r=\"44\" fill=\"url(#c_head)\"/>\n<path d=\"M104 40 Q96 18 110 14 Q108 28 120 24 Q118 38 110 42Z\" fill=\"url(#c_wing)\"/>\n<ellipse cx=\"96\" cy=\"58\" rx=\"18\" ry=\"9\" fill=\"#fff\" opacity=\".4\" transform=\"rotate(-25 96 58)\"/>\n<ellipse cx=\"102\" cy=\"84\" rx=\"13\" ry=\"15\" fill=\"#fff\"/>\n<ellipse cx=\"130\" cy=\"84\" rx=\"11\" ry=\"13\" fill=\"#fff\"/>\n<ellipse cx=\"107\" cy=\"87\" rx=\"8.5\" ry=\"10.5\" fill=\"url(#c_eye)\"/>\n<ellipse cx=\"134\" cy=\"87\" rx=\"7.5\" ry=\"9.5\" fill=\"url(#c_eye)\"/>\n<circle cx=\"110\" cy=\"82\" r=\"3.6\" fill=\"#fff\"/><circle cx=\"137\" cy=\"82\" r=\"3.2\" fill=\"#fff\"/>\n<path d=\"M88 72 Q100 64 114 70\" stroke=\"#7a2a08\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>\n<path d=\"M120 66 Q132 58 144 66\" stroke=\"#7a2a08\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>\n<ellipse cx=\"94\" cy=\"104\" rx=\"8\" ry=\"4.5\" fill=\"#ff4f6d\" opacity=\".42\"/><ellipse cx=\"148\" cy=\"102\" rx=\"7\" ry=\"4\" fill=\"#ff4f6d\" opacity=\".42\"/>\n<g transform=\"rotate(-12 158 108)\">\n<rect x=\"146\" y=\"96\" width=\"34\" height=\"24\" rx=\"4\" fill=\"url(#c_env)\" stroke=\"#9db6ff\" stroke-width=\"1.5\"/>\n<path d=\"M147 98 L163 110 L179 98\" stroke=\"#9db6ff\" stroke-width=\"1.8\" fill=\"none\" stroke-linejoin=\"round\"/>\n<path d=\"M163 112 c-3 -4 -8 -1 -5 3 l5 4 5 -4 c3 -4 -2 -7 -5 -3Z\" fill=\"#f15a22\"/>\n</g>\n<path d=\"M126 100 Q144 96 154 104 Q142 112 126 108Z\" fill=\"url(#c_beak)\"/>\n<path d=\"M126 104 Q140 104 152 105\" stroke=\"#c97a00\" stroke-width=\"1.4\" fill=\"none\"/>\n<path d=\"M64 122 Q60 146 82 160 Q96 150 98 132 Q86 118 64 122Z\" fill=\"url(#c_wing)\"/>\n<path d=\"M72 132 Q80 134 86 142 M70 142 Q78 144 82 152\" stroke=\"#9fbaff\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\" opacity=\".7\"/>\n<path d=\"M170 60 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z\" fill=\"#9db6ff\"/>\n<path d=\"M60 58 l1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5Z\" fill=\"#ffd25a\"/>\n</svg>"},BNAMES={"a": "1. البرتقالي الخبيث", "b": "2. الأزرق اللي بيغمز", "c": "3. أم الجوابات"};let bsel='a';
+function setBird(k){bsel=k;document.getElementById('birdslot').innerHTML=BIRDS[k];document.querySelectorAll('#bpick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bk===k))}
+document.getElementById('bpick').innerHTML=Object.keys(BIRDS).map(k=>`<button data-bk="${k}" aria-pressed="${k===bsel}"><span class="bimg">${BIRDS[k]}</span>${BNAMES[k]}</button>`).join('');
+document.getElementById('bpick').onclick=e=>{const b=e.target.closest('[data-bk]');if(!b)return;setBird(b.dataset.bk);if(mood!=='w')document.querySelector('#mood [data-m="w"]').click();document.getElementById('dev').scrollIntoView({behavior:'smooth',block:'start'})};
+setBird('a');
+if(location.hash==='#owner'){document.querySelector('#roles [data-r="own"]').click();setTimeout(()=>{otab='fu';owner();document.getElementById('dev').scrollIntoView({block:'start'})},400)}
+</script>
+</body>
+</html>

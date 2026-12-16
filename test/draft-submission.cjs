@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs');
 (async()=>{
  const dom=new JSDOM('<main></main>',{runScripts:'outside-only'}),w=dom.window;
  w.SSMPDRoles={hasAnyRole:(me,roles)=>roles.includes(me.role)};

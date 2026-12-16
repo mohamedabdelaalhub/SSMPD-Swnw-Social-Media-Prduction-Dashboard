@@ -5,7 +5,7 @@
 // window (✕, mandatory note, «اللي هيحصل») and send EACH KIND to its EXISTING review RPC with that RPC's arguments; the decided item
 // leaves the list and the count goes down; the requester's own request shows «طلبك» without buttons; nothing overflows sideways.
 // AR_SHOTS=<dir> saves phone screenshots (2x) for the guide.
-const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs');
 const ROOT = path.resolve(__dirname, '..'), MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 const SHOTS = process.env.AR_SHOTS || '', WS = '11111111-1111-4111-8111-111111111111';
 const EXPECT = {
@@ -95,7 +95,9 @@ const EXPECT = {
         assert.equal(await win.locator('[data-tri-key="' + k + ':' + id + '"]').count(), 0, k + ' gone from the list');
       }
       // «في غلطة» report: «افتح وعدّل» → the accounts' «تعديل» window → «مصدر الحجز» impact for the report booking → «ابعت للاعتماد» → prepare
-      const rb = win.locator('[data-tri-report="er1"]'); await rb.scrollIntoViewIfNeeded(); assert.equal(await win.locator('[data-tri-key^="error_report:"][data-tri-do]').count(), 0, 'no approve / reject on a report');
+      const rb = win.locator('[data-tri-report="er1"]'); await rb.scrollIntoViewIfNeeded(); assert.equal(await win.locator('[data-tri-key^="error_report:"][data-tri-do="approve"]').count(), 0, 'no approve on a report');
+      assert.equal(await win.locator('[data-tri-key^="error_report:"][data-tri-do="reject"]').count(), 1, '«رفض» on a report (owner 2026-12-11)');
+      assert.equal(await win.locator('[data-apb-item]:has([data-tri-report="er1"]) [data-tri-details]').count(), 1, 'one «تفاصيل» on a report');
       await rb.click(); const cw = page.locator('[data-cr-win]'); await cw.waitFor();
       assert.equal(await page.locator('[data-apb-modal]').count(), 0, 'the list window closes so «تعديل» is on top');
       assert.match(await cw.innerText(), /تعديل: مصدر غلط/); assert.ok(await cw.locator('[data-cr-x]').isVisible(), '✕ on «تعديل»');

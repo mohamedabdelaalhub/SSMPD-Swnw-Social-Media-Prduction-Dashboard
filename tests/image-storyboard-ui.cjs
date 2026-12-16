@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert/strict'),path=require('path'),{webcrypto}=require('crypto');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('assert/strict'),path=require('path'),{webcrypto}=require('crypto');
 const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  const dom=new JSDOM('<div id="host"></div>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;

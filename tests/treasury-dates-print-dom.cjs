@@ -1,7 +1,7 @@
 // Owner 2026-11-24 «محتاج التواريخ هنا، وليه تقرير ال pdf بيطلع بالشكل دا»: (1) the «تسليم التحصيل للخزينة الرئيسية» table shows the
 // request date+time and the receipt/decision date+time (Latin digits); (2) the treasury-movements PDF is one table on the letterhead,
 // grouped by day with subtotals, a grand total and a by-method summary, period «من … إلى …», no centre name in the title.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const w=new JSDOM('',{runScripts:'outside-only',url:'https://x.test/'}).window;
 w.eval(fs.readFileSync('assets/js/swnw-print.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-shift-movements.js','utf8'));
 // (1) transfers table

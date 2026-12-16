@@ -1,5 +1,5 @@
 // Owner 2026-11-22: requests table shows who submitted (name + time), who approved/rejected (name + note) and the status in Arabic.
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 const w=new JSDOM('<body></body>',{runScripts:'outside-only'}).window;
 w.SSMPDReceptionModules={sections:()=>[],panel:()=>'',act:()=>false};
 w.eval(fs.readFileSync('assets/js/reception/reception-controls.js','utf8'));

@@ -4,7 +4,7 @@
 // «اعتماد» / «رفض» go to the EXISTING RPCs with a mandatory note and the item disappears; own requests show without «اعتماد»;
 // a new request (count goes up) plays «notify» once + a toast, a refresh with the same count is silent; reception and customer
 // service see nothing. Sample data only.
-const fs=require('fs'),assert=require('node:assert/strict');const {JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict');const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const inbox=fs.readFileSync('assets/js/today/today-review-inbox.js','utf8'),banner=fs.readFileSync('assets/js/approvals-banner.js','utf8');
 const WS='11111111-1111-4111-8111-111111111111',ago=m=>new Date(Date.now()-m*60000).toISOString();
 const fixture=()=>({visible:true,can_review:true,treasury:{configured:false},shifts:[],open_shifts:[],handovers:[],

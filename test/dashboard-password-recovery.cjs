@@ -2,7 +2,7 @@
 // password is saved (live bug 2026-11-16: boot failure signed it out -> 'Auth session missing!').
 // Harness copied from test/smoke.js (fake Supabase, real dashboard scripts).
 /* اختبار دخان بـ jsdom — بدون متصفح حقيقي، Supabase مموّه بالكامل */
-const { JSDOM } = require("jsdom");
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const fs = require("fs");
 const path = require("path");
 

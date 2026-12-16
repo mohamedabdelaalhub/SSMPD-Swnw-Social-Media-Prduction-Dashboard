@@ -5,7 +5,7 @@
 // «يوم الشغل: النهارده / امبارح / من … لـ …» (each sends work_from / work_to), «اصرف حالات يوم فات» (pick a day, tick cases → the request
 // keeps them; unticked ones go in «remove» with the filled reason), #1260 case-name link kept, ✕ closes; a long day list gets the
 // type-to-search box (rule 12). ACCOUNTANT: the selector works (detail only — no request button for a role the server refuses).
-const { JSDOM } = require('jsdom'), fs = require('node:fs'), assert = require('node:assert/strict'), { webcrypto } = require('node:crypto');
+const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('node:fs'), assert = require('node:assert/strict'), { webcrypto } = require('node:crypto');
 const { install } = require('./helpers/doctor-workday-mock.cjs');
 const tick = ms => new Promise(r => setTimeout(r, ms || 30));
 const ARABIC_DIGITS = /[٠-٩۰-۹]/;

@@ -105,12 +105,24 @@
       (row.void_pending ? '<p class="sf-warn">على الزيارة دي طلب إلغاء مفتوح. لو السبب إن المريض جه من منصة، صحّح المصدر هنا واطلب من المدير المالي يرفض طلب الإلغاء.</p>' : '') +
       '<fieldset class="sf-src"><legend>المصدر الصح <b class="sf-req-star">*</b></legend><input type="hidden" name="source" value="' + esc(suggest) + '"><div class="sf-grid">' +
       SOURCES.map(function (o) { return '<button type="button" class="sf-sb' + (o[2] ? ' is-plat' : '') + '" data-sf-src="' + o[0] + '" aria-pressed="false">' + esc(o[1]) + '</button>'; }).join('') + '</div></fieldset>' +
+      /* owner 2026-12-10 «نضيف في تصحيح المصدر خانة حالة الطبيب» (mig 20261210900000): «تحويل من دكتور» needs the doctor whose case it is */
+      '<label class="sf-lab" data-sf-case hidden><span>الدكتور صاحب الحالة <b class="sf-req-star">*</b></span><select name="case_provider_id" data-sf-case-doc data-searchable aria-label="الدكتور صاحب الحالة"><option value="">اختار الدكتور</option></select>' +
+      '<small class="sf-case-hint">لو هو نفس الدكتور اللي عمل الخدمة، أتعابه بتتحسب بنسبة «مريض الدكتور نفسه» اللي في عقده.</small></label>' +
       '<label class="sf-lab"><span>السبب <b class="sf-req-star">*</b></span><textarea name="reason" rows="2" maxlength="300" placeholder="مثلاً: المريض قال إنه حجز من كلينيدو، والحجز اتسجل غلط"></textarea></label>' +
       '<p class="sf-safe">✓ الفاتورة والتحصيل زي ما هم — مش محتاج تلغي الزيارة. لو الخدمة اتنفذت، أتعاب الدكتور هتتحسب تاني على المصدر الجديد لما المدير المالي يعتمد (قيد تصحيح لوحده، من غير تعديل بالإيد).</p>' +
       '<p class="sf-err" data-sf-req-err role="alert" hidden></p>' +
       '<div class="sf-acts"><button type="button" class="btn" data-sf-req-back>رجوع</button><button type="submit" class="btn btn-primary" data-sf-send>ابعت للمدير المالي</button></div></form>';
     var f = el.querySelector('form'), src = f.elements.source, err = el.querySelector('[data-sf-req-err]');
-    function paint() { f.querySelectorAll('[data-sf-src]').forEach(function (b) { var on = b.getAttribute('data-sf-src') === src.value; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }); }
+    var caseBox = f.querySelector('[data-sf-case]'), caseSel = f.querySelector('[data-sf-case-doc]'), docsLoaded = false;
+    function loadDocs() {
+      if (docsLoaded) return; docsLoaded = true;
+      rpc('case_doctors', {}).then(function (x) {
+        caseSel.innerHTML = '<option value="">اختار الدكتور</option>' + ((x && x.doctors) || []).map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + (o.department ? ' — ' + esc(o.department) : '') + '</option>'; }).join('');
+        if (w.SSMPDSelectSearch && w.SSMPDSelectSearch.scan) try { w.SSMPDSelectSearch.scan(caseBox); } catch (_) {}
+      }, function (x) { docsLoaded = false; err.textContent = x && x.message || 'تعذر تحميل الدكاترة'; err.hidden = false; });
+    }
+    function paint() { f.querySelectorAll('[data-sf-src]').forEach(function (b) { var on = b.getAttribute('data-sf-src') === src.value; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+      caseBox.hidden = src.value !== 'doctor_referral'; if (!caseBox.hidden) loadDocs(); }
     f.querySelectorAll('[data-sf-src]').forEach(function (b) { b.onclick = function () { src.value = b.getAttribute('data-sf-src'); paint(); }; });
     paint();
     el.querySelector('[data-sf-req-close]').onclick = closeReq; el.querySelector('[data-sf-req-back]').onclick = closeReq;
@@ -120,8 +132,11 @@
       var reason = String(f.elements.reason.value || '').trim();
       if (!src.value) { err.textContent = 'اختار المصدر الصح'; err.hidden = false; return; }
       if (reason.length < 3) { err.textContent = 'اكتب السبب (٣ حروف على الأقل)'; err.hidden = false; return; }
+      if (src.value === 'doctor_referral' && !caseSel.value) { err.textContent = 'اختار الدكتور صاحب الحالة'; err.hidden = false; return; }
       var sb = f.querySelector('[data-sf-send]'); sb.disabled = true;
-      rpc('request', { appointment_id: appointmentId, source: src.value, reason: reason, token: uuid() })
+      var pl = { appointment_id: appointmentId, source: src.value, reason: reason, token: uuid() };
+      if (src.value === 'doctor_referral') pl.case_provider_id = caseSel.value;
+      rpc('request', pl)
         .then(function () { closeReq(); toast('اتبعت طلب التصحيح للمدير المالي'); return load(); },
           function (x) { err.textContent = x && x.message || 'حصل خطأ'; err.hidden = false; sb.disabled = false; });
     };

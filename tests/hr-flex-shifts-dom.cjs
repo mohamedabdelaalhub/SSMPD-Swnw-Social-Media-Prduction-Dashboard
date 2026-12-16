@@ -6,7 +6,7 @@
 //     table, «احفظ» → flex_save payload, «ثابتة كل أسبوع» → flex_stop.  C) not allowed → no «+», no «نوع الوردية» button.
 //  D) nursing board: «حاضر من … — مفيش وردية النهارده» + «اعمل وردية النهارده» only with can_quick; window ✕ / Esc / save → hr_day_shift quick_save today.
 const assert = require('node:assert/strict'), fs = require('fs');
-const { JSDOM } = require(require.resolve('jsdom', { paths: [process.env.SSMPD_TEST_MODULES || process.cwd()] }));
+const { JSDOM } = require('./helpers/page-jsdom.cjs');
 const tick = () => new Promise(r => setTimeout(r, 30));
 // Fixed clock (Tue 10 Nov 2026, 12:00 Cairo): the fixture needs several future non-Friday days in the same month. On the real
 // last day of a month the old version built a preview row with day = undefined (a test-only bug; the server always returns 7 real days).

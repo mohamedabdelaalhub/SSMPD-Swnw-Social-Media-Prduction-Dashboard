@@ -48,7 +48,7 @@ async function openPerformance(browser, width, height, opts = {}) {
 module.exports = { openPerformance };
 
 if (require.main === module) (async () => {
-  const { chromium } = require('playwright'), out = process.argv[2] || '/tmp/claude-0/qa-pf';
+  const { chromium } = require('./helpers/page-playwright.cjs'), out = process.argv[2] || '/tmp/claude-0/qa-pf';
   const b = await chromium.launch();
   for (const [w, h, name] of [[1440, 900, 'desktop'], [390, 844, 'mobile']]) {
     const { page, errors } = await openPerformance(b, w, h, { dpr: 2, role: 'super_admin' });

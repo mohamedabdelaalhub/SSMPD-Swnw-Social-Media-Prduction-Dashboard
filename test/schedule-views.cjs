@@ -1,5 +1,5 @@
 /* اختبار دخان بـ jsdom — بدون متصفح حقيقي، Supabase مموّه بالكامل */
-const { JSDOM } = require("jsdom");
+const { JSDOM } = require('../tests/helpers/page-jsdom.cjs');
 const fs = require("fs");
 const path = require("path");
 

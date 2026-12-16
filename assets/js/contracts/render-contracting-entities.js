@@ -13,7 +13,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;"); }
   function date(v) { return v ? new Date(v).toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "short", day: "numeric" }) : "—"; }
   // «فصل الأرقام المالية» (2026-12-01): the server sends NULL money to a role outside the finance roles (contract manager: percentages only) → «—».
-  function money(v) { if (v === null || v === undefined) return "—"; return Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م"; }
+  function money(v) { if (v === null || v === undefined) return "—"; return window.SSMPDMoney.format(v, { unit: "ج.م" }); }
   function moneyHidden(rows, k) { return !!(rows && rows.length) && rows.every(function (r) { return r[k] === null || r[k] === undefined; }); }
   function today() { return new Date().toISOString().slice(0, 10); }
   function statusPill(s) { var c = s === "active" ? "approved" : s === "negotiating" ? "approval" : s === "rejected" ? "revision" : "draft"; return '<span class="status-pill ' + c + '">' + (STATUSES[s] || s || "بدون عقد") + "</span>"; }

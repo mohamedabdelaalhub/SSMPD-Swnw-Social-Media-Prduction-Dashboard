@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/content/content-ads-fresh.js",
+  "after": "content-ads-daily-report.js"
+}

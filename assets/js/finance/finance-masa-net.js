@@ -6,7 +6,7 @@
   var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var state={from:'',to:'',group:'month',source:'',preset:'year',data:null,view:'pay',month:''};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function money(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});}
+  function money(n){return window.SSMPDMoney.format(n,{max:0});}
   function signed(n){var v=Number(n||0);return (v<0?'−':'')+money(Math.abs(v));}
   function today(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());}catch(e){return new Date().toISOString().slice(0,10);}}
   function pad(n){return (n<10?'0':'')+n;}

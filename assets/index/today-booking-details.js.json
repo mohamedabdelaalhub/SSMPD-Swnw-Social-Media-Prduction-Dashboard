@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/today/today-booking-details.js",
+  "after": "fix-visit.js"
+}

@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<main id="view-container"></main>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;
 const rows=[{id:'one',name:'بدون قسم',category:null,base_price:20,supplies_used:[]},{id:'two',name:'قسم مسافات',category:'  ',base_price:30,supplies_used:[]},{id:'three',name:'لها قسم',category:'التحاليل',base_price:40,supplies_used:[]}],saves=[];
 w.SSMPDAuth={currentAdmin:{id:'owner'}};w.SSMPDRoles={canSeeTab:()=>true,canModuleAction:()=>true};w.SSMPDDb={listPricingSupplies:async()=>[],listPricingServices:async()=>rows.map(x=>({...x})),listPricingPackages:async()=>[],pricingDoctorContracts:async()=>[],savePricingService:async p=>{saves.push(p);Object.assign(rows.find(x=>x.id===p.id),p);return p;}};

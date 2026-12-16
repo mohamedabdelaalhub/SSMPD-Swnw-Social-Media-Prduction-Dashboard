@@ -18,7 +18,8 @@ function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function getInfo(ws){if(info[ws])return info[ws];var c=client();
  var p=c?Promise.resolve(c.rpc('clinic_reception_execute_all_info',{p_workspace:ws})).then(function(r){if(r&&r.error)throw r.error;return (r&&r.data)||{};}):Promise.resolve({});
  info[ws]=p.catch(function(){delete info[ws];return {can_execute:false,pulse_codes:[]};});return info[ws];}
-function waiting(c,visitId){return ((c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered';});}
+/* a service whose «تنفيذ» is already kept until «إنهاء» (mig 20261214210000) is not offered again */
+function waiting(c,visitId){var kept={};((c.data&&c.data.orders_done)||[]).forEach(function(x){kept[x.order_id]=1;});return ((c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered'&&!kept[o.id];});}
 function nameOf(o){return (o.snapshot&&o.snapshot.name)||'خدمة';}
 function deviceOf(c,id){return ((c.data&&c.data.devices)||[]).filter(function(x){return x.id===id;})[0]||null;}
 /* «آخر قراءة» on THIS device by anyone — always fresh from the server when a window opens / the device changes */
@@ -112,7 +113,7 @@ function open(c,visitId){var v=((c.data&&c.data.visits)||[]).filter(function(x){
 function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointments||[]).filter(function(a){return a.id===v.appointment_id;})[0]||{};
  var isPulse=function(o){return pulseCodes.indexOf(o.snapshot&&o.snapshot.code)>=0;};
  var depts=[];list.forEach(function(o){var dp=o.snapshot&&o.snapshot.department||'';if(depts.indexOf(dp)<0)depts.push(dp);});
- var provs=function(dp){return (data.providers||[]).filter(function(p){return p.active!==false&&(!dp||p.department===dp);});};
+ var provs=function(dp){return (data.providers||[]).filter(function(p){return p.active!==false&&(!dp||p.department===dp||((data.provider_departments||{})[p.id]||[]).indexOf(dp)>=0);});};/* + extra departments (provider_departments) */
  var pick='<input type="search" class="xall-q" data-xall-q placeholder="دوّر في الخدمات" aria-label="دوّر في الخدمات"'+(list.length<9?' hidden':'')+'><div class="xall-list" data-xall-list>'+list.map(function(o){
    return '<label class="xall-pick" data-xall-row="'+e(o.id)+'"><input type="checkbox" data-xall-on value="'+e(o.id)+'" checked><span><b>'+e(nameOf(o))+'</b><small>'+e((o.snapshot&&o.snapshot.minutes||'')+(o.snapshot&&o.snapshot.minutes?' د':''))+(isPulse(o)?' · بالنبضة':'')+'</small></span><span>'+num(netOf(o))+'</span></label>';}).join('')+'</div>'+
    '<p class="rbm-hint">شيل العلامة من أي خدمة مش هتتعمل دلوقتي، وهتفضل «مستنية تنفيذ».</p>';
@@ -212,6 +213,8 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
  form.elements.device_id.addEventListener('change',syncDev);
  var add=root.querySelector('[data-xall-additem]');add.onchange=function(){var k=add.value;if(!k)return;if(!mats[k])mats[k]={name:itemOf(k).name||'مستلزم',unit:itemOf(k).unit||'',qty:1,bom:{},added:true,touched:true};else{mats[k].qty+=1;mats[k].touched=true;}add.value='';paintMats();};
  form.addEventListener('input',function(e){var t=e.target,lab=t&&t.closest&&t.closest('label');if(t&&t.classList)t.classList.remove('rx-bad');var n=lab&&lab.nextSibling;if(n&&n.hasAttribute&&n.hasAttribute('data-field-err'))n.remove();});
- rebuildMats();paint();syncDev();return root;}
+ rebuildMats();paint();syncDev();
+ /* «مخزن الصرف» shows if the session supplies are there (owner 2026-12-11, mig 20261212960000) */
+ if(w.SSMPDStoreStock)w.SSMPDStoreStock.executeAll(root,c);return root;}
 w.SSMPDExecuteAll={guard:guard,reveal:reveal,open:open,_t:{splitInt:splitInt,chain:chain,checks:checks,reset:function(){info={};}}};
 })(window,document);

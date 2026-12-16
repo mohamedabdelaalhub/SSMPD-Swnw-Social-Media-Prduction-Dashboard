@@ -10,7 +10,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function fmtNum(n) { return n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
-  function fmtMoney(n, d) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d == null ? 2 : d }) + " ج.م"; }
+  function fmtMoney(n, d) { return window.SSMPDAdsMoneyHidden || n == null || isNaN(n) ? "—" : window.SSMPDMoney.format(n, { max: d == null ? undefined : d, unit: "ج.م" }); }
   function fmtPct(n) { return n == null || isNaN(n) ? "—" : (Number(n) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%"; }
   function fmtDate(d) { if (!d) return "—"; try { return new Date(d).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "numeric" }); } catch (e) { return d; } }
   function arDate(iso) { try { return new Date(iso + "T00:00:00").toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } }
@@ -35,7 +35,13 @@
   function objLabel(v) { return v ? (OBJECTIVES[String(v).toUpperCase()] || v) : "—"; }
   var STATUSES = { ACTIVE: "شغال", PAUSED: "متوقف", ARCHIVED: "مؤرشف", DELETED: "ممسوح", CAMPAIGN_PAUSED: "الحملة متوقفة", ADSET_PAUSED: "المجموعة متوقفة", IN_PROCESS: "بيتراجع", WITH_ISSUES: "فيه مشكلة" };
   function stLabel(v) { return v ? (STATUSES[String(v).toUpperCase()] || v) : "—"; }
-  function statusChip(st) { return '<span class="mxc-pill st' + (/^ACTIVE$/i.test(st || "") ? " on" : "") + '">' + escapeHtml(stLabel(st)) + "</span>"; }
+  // owner 2026-12-13: «شغال» only when Meta says ACTIVE **and** the ad really spent in the last days (ads_live_state, content-ads-fresh.js)
+  function statusChip(st, row) {
+    var F = window.SSMPDAdsFresh, f = F && row ? F.liveOf(row) : { known: false, live: true };
+    if (/^ACTIVE$/i.test(st || "") && f.known && !f.live) return '<span class="mxc-pill st idle">شغّال في Meta بس ' + escapeHtml(F.idleLabel(f)) + "</span>";
+    return '<span class="mxc-pill st' + (/^ACTIVE$/i.test(st || "") ? " on" : "") + '">' + escapeHtml(stLabel(st)) + "</span>";
+  }
+  function isLiveAd(r) { var F = window.SSMPDAdsFresh; return !F || F.liveOf(r).live; }
   var ATTENTION_SPEND = 500; // إعلان صرف أكتر من كده ومجابش ولا ليد = «محتاج انتباه» (المالك 2026-12-06)
   var PAGE = 10;
 
@@ -150,7 +156,7 @@
   function rankLists(idx) {
     var withLead = idx.filter(function (i) { return cplOf(adRows[i]) != null; });
     var best = withLead.slice().sort(function (a, b) { return cplOf(adRows[a]) - cplOf(adRows[b]); }).slice(0, 3);
-    var noLead = idx.filter(function (i) { var r = adRows[i]; return !(Number(r.leads) > 0) && Number(r.spend || 0) > ATTENTION_SPEND; })
+    var noLead = idx.filter(function (i) { var r = adRows[i]; return isLiveAd(r) && !(Number(r.leads) > 0) && Number(r.spend || 0) > ATTENTION_SPEND; })
       .sort(function (a, b) { return Number(adRows[b].spend || 0) - Number(adRows[a].spend || 0); });
     var worst = withLead.filter(function (i) { return best.indexOf(i) < 0; }).sort(function (a, b) { return cplOf(adRows[b]) - cplOf(adRows[a]); });
     return { best: best, attention: noLead.concat(worst).slice(0, 3) };
@@ -167,7 +173,7 @@
     return '<div class="mxc-two">' +
       '<section class="mxc-card mxc-list" aria-label="أفضل 3" id="ma-best"><div class="mxc-lc-h"><span class="mxc-halo green">' + SVG.trophy + '</span><div><h3>أفضل 3</h3><p>أقل تكلفة لكل ليد</p></div></div>' +
       (l.best.length ? l.best.map(function (i, k) { return rankRow(i, k + 1); }).join("") : none) + "</section>" +
-      '<section class="mxc-card mxc-list" aria-label="محتاج انتباه" id="ma-worst"><div class="mxc-lc-h"><span class="mxc-halo orange">' + SVG.warn + '</span><div><h3>محتاج انتباه</h3><p>أعلى تكلفة ليد، أو صرف أكتر من ' + fmtNum(ATTENTION_SPEND) + " ج ومجابش ليدز</p></div></div>" +
+      '<section class="mxc-card mxc-list" aria-label="محتاج انتباه" id="ma-worst"><div class="mxc-lc-h"><span class="mxc-halo orange">' + SVG.warn + '</span><div><h3>محتاج انتباه</h3><p>أعلى تكلفة ليد، أو صرف أكتر من ' + fmtNum(ATTENTION_SPEND) + " ج.م ومجابش ليدز</p></div></div>" +
       (l.attention.length ? l.attention.map(function (i, k) { return rankRow(i, k + 1); }).join("") : none) + "</section></div>" +
       '<button type="button" class="mxc-card mxc-open-all" data-ma-all><span class="mxc-halo">' + SVG.list + '</span><span class="grow"><b>كل الإعلانات (' + fmtNum(idx.length) + ')</b><p>دوّر بالاسم، رتّب، وافتح أي إعلان تشوف كل أرقامه</p></span><span class="mxc-btn soft">افتح ' + SVG.open + "</span></button>";
   }
@@ -249,7 +255,7 @@
         '<span class="spc">' + (r.specialty ? '<span class="mxc-pill sp">' + escapeHtml(r.specialty) + "</span>" : "—") + "</span>" +
         '<span class="n s1"><span class="lbl">الصرف</span><b>' + fmtMoney(r.spend) + "</b></span>" +
         '<span class="n s2"><span class="lbl">تكلفة الليد</span><b>' + (c == null ? "—" : fmtMoney(c)) + "</b></span>" +
-        '<span class="stc">' + statusChip(r.status) + "</span></button>";
+        '<span class="stc">' + statusChip(r.status, r) + "</span></button>";
     }).join("");
     var from = phone ? 1 : (allPage - 1) * PAGE + 1, to = phone ? shown.length : Math.min(total, allPage * PAGE);
     var pager = '<div class="mxc-pager"><span class="info">عرض ' + fmtNum(from) + "–" + fmtNum(to) + " من " + fmtNum(total) + "</span>";
@@ -284,7 +290,7 @@
       '<div class="mxc-sh-b"><p class="mxc-sh-title">تفاصيل الإعلان</p>' +
       '<dl class="mxc-mini"><div><dt>الإنفاق</dt><dd>' + fmtMoney(r.spend) + "</dd></div><div><dt>محادثات</dt><dd>" + fmtNum(r.msg_conv) + "</dd></div><div><dt>ليدز</dt><dd>" + fmtNum(r.leads) + "</dd></div></dl>" +
       grp("الإعلان", [["الحملة", escapeHtml(r.campaign_name || "—")], ["المجموعة الإعلانية", escapeHtml(r.adset_name || "—")], ["الإعلان", escapeHtml(r.ad_name || "—")], ["الكرييتف", escapeHtml(r.creative_title || "—")],
-        ["التخصص", escapeHtml(r.specialty || "—")], ["الهدف", escapeHtml(objLabel(r.objective))], ["الحالة", statusChip(r.status)]]) +
+        ["التخصص", escapeHtml(r.specialty || "—")], ["الهدف", escapeHtml(objLabel(r.objective))], ["الحالة", statusChip(r.status, r)]]) +
       grp("الصرف والتكلفة", [["الإنفاق", fmtMoney(r.spend)], ["تكلفة المحادثة", money(r.cost_per_msg_conv)], ["تكلفة الليد (CPL)", money(r.cost_per_lead)], ["تكلفة النقرة (CPC)", money(r.cpc, 2)], ["تكلفة الألف ظهور (CPM)", money(r.cpm, 2)]]) +
       grp("الوصول والنتائج", [["الوصول", fmtNum(r.reach)], ["الظهور", fmtNum(r.impressions)], ["النقرات", fmtNum(r.clicks)], ["نسبة النقر (CTR)", fmtPct(r.ctr)], ["محادثات", fmtNum(r.msg_conv)], ["ليدز (Leads)", fmtNum(r.leads)]]) +
       '<div class="mxc-grp"><h4>المحتوى المرتبط</h4><dl class="mxc-facts mx-facts link"><div><dt>المحتوى المرتبط</dt><dd>' +
@@ -663,6 +669,7 @@
       '<header class="mxc-card mxc-head"><button type="button" class="mxc-icon-btn" data-ma-page-back aria-label="رجوع" title="رجوع">' + SVG.back + "</button>" +
       '<div class="grow"><h2 id="ma-head-title">إعلانات Meta Ads</h2><p id="ma-head-sub"></p></div></header>' +
       // «التقرير اليومي للإعلانات» (المالك 2026-12-09): كارت فوق بيفتح نفس التقرير اللي في «وكيل الإعلانات» (content-ads-daily-report.js)
+      '<div class="mxc-main-only" id="ma-fresh"></div>' +
       '<div class="mxc-main-only" id="ma-daily"></div>' +
       '<section class="mxc-card mxc-roi mxc-main-only" id="ma-roi-strip" aria-label="العائد على الصرف"' + (tab === "roi" ? " hidden" : "") + '></section>' +
       '<section class="mxc-card mxc-nav mxc-main-only" aria-label="الأقسام"><div class="mxc-tabs-wrap"><div class="mxc-tabs" role="tablist" aria-label="أقسام الإعلانات">' + tabsList(filtered.length).map(function (t) {
@@ -670,7 +677,7 @@
       }).join("") + '</div><span class="mxc-fade" aria-hidden="true">' + SVG.left + "</span></div>" +
       '<div class="mxc-tools" id="ma-tools"' + (tab === "ads" ? "" : " hidden") + "></div></section>" +
       '<div class="mxc-main-only mxc-panes">' +
-      pane("ads", '<section class="mxc-card mxc-kpis" id="ma-kpis" aria-label="الأرقام"></section><div id="ma-ranks" class="mxc-stack"></div>') +
+      pane("ads", (window.SSMPDAdsFresh ? window.SSMPDAdsFresh.liveCampaignsHtml(adRows) : "") + '<section class="mxc-card mxc-kpis" id="ma-kpis" aria-label="الأرقام"></section><div id="ma-ranks" class="mxc-stack"></div>') +
       pane("specialty", sec("الأداء حسب التخصص", specialtyHtml())) +
       pane("creative", sec("أداء الكرييتف (حسب Creative Group)", creativeMainHtml())) +
       pane("leads", sec("إسناد الليدز لإعلانات Meta", '<div class="mxc-stack" id="ma-leads">' + leadAttributionHtml() + "</div>")) +
@@ -687,6 +694,7 @@
       "</div>";
     // بعد كل رسم للعائد: السطر اللي فوق + أزرار التاب («كل الحملات» وصفوف الحملات) + الشاشة الكاملة لو مفتوحة.
     if (window.SSMPDAdsDaily) window.SSMPDAdsDaily.mountCard(document.getElementById("ma-daily"), "metaads");
+    if (window.SSMPDAdsFresh) window.SSMPDAdsFresh.mountBar(document.getElementById("ma-fresh"), function () { if (rootEl && rootEl.isConnected) render(rootEl); });
     if (window.SSMPDAdsRoi) { window.SSMPDAdsRoi.onPaint = function () { paintStrip(); if (rootEl && view === "roi-all") paint(); else if (rootEl) wire(); }; window.SSMPDAdsRoi.mount(document.getElementById("ma-roi")); }
     paintStrip();
     el.querySelectorAll("[data-ma-tab]").forEach(function (b) { b.onclick = function () { showTab(el, b.getAttribute("data-ma-tab")); }; });
@@ -707,8 +715,10 @@
       window.SSMPDDb.listMetaSpecialtyPerformance(),
       window.SSMPDDb.listMetaCreativePerformance(),
       window.SSMPDDb.listMetaLeadAttribution(),
-      window.SSMPDDb.listContentMetaPerformance()
+      window.SSMPDDb.listContentMetaPerformance(),
+      window.SSMPDAdsFresh ? window.SSMPDAdsFresh.load() : Promise.resolve(null)
     ]).then(function (res) {
+      if (window.SSMPDAdsFresh) window.SSMPDAdsFresh.calibrate(res[0] || []);
       adRows = res[0] || []; specialtyRows = res[1] || []; creativeRows = res[2] || []; leadRows = res[3] || [];
       contentLinkRows = res[4] || []; buildContentLinkMaps();
       renderAll(el);

@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/personal-home.css"></head><body><div id="app-root"></div><script>
 window.calls=[];window.toasts=[];window.beeps=0;window.rpcFail=false;window.notices=[{key:'task:n1',id:'t1',type:'task',message:'تم تعيين مهمة جديدة لك',at:'2026-10-16T15:00:00Z',read:false}];
 window.SSMPDToast={show:m=>toasts.push(m),error:m=>toasts.push(m)};window.SSMPDI18n={textHtml:s=>s,buttonHtml:()=>'<button>English</button>'};window.SSMPD_CONFIG={centerName:'سونو'};

@@ -1,5 +1,5 @@
 // Browser check (mock data): «استهلاك أمس» sheet and «فاتورة مورد مباشرة» at 1280 and 390, payloads sent to the RPCs.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
+const {chromium}=require('./helpers/page-playwright.cjs'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs');
 const root=path.resolve(__dirname,'..'),out=process.env.SHOTS||'';
 const L={central:'00000000-0000-4000-8000-000000000001',dental:'d0000000-0000-4000-8000-000000000002',sub:'s0000000-0000-4000-8000-000000000003',meds:'m0000000-0000-4000-8000-000000000004'};
 const list={day:'2026-11-21',can_save:true,counts:{all:2,done:1,missing:1,cost:32.85},
@@ -21,6 +21,8 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
  await p.evaluate(()=>window.SSMPDVisitUsage.decorate({host:document.getElementById('host'),data:{workspace:{id:'w1',mode:'live'}}},'operations'));
  await p.waitForSelector('[data-mini="rvu"] .nums');assert.match(await p.textContent('[data-mini="rvu"]'),/1 ناقص/);
  await p.click('[data-mini="rvu"]');await p.waitForSelector('[data-rvu-sheet]');
+ /* owner 2026-12-15: tapping the visit opens its details in a pop-up over the list (reception-visit-usage.js) */
+ await p.click('[data-rvu-visit="v1"]');await p.waitForSelector('[data-rvu-pop] [data-rvu-order="o1"]');
  const first=p.locator('[data-rvu-order="o1"]'),dent=p.locator('[data-rvu-order="o2"]');
  assert.equal(await first.locator('[data-rvu-loc]').inputValue(),L.sub,'skin → nursing sub');
  assert.equal(await dent.locator('[data-rvu-loc]').inputValue(),L.dental,'dental → main dental');
@@ -34,17 +36,17 @@ for(const width of [1280,390]){const p=await b.newPage({viewport:{width,height:9
  await p.click('[data-rvu-order="o2"] [data-rvu-none]');await p.waitForTimeout(100);
  const none=(await p.evaluate(()=>window.__calls)).filter(c=>c[0]==='clinic_reception_visit_usage'&&c[1].p_action==='save')[1];assert.equal(none[1].p_payload.none,true);assert.deepEqual(none[1].p_payload.lines,[]);
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert(overflow<=0,'no horizontal overflow at '+width);
- await p.click('[data-rx-sheet-close]');
+ await p.click('[data-rvu-pop-x]');await p.click('[data-rx-sheet-close]');
  // button rule: a view-only user (no «collect») gets no save/none/add buttons
  await p.evaluate(()=>{const C=window.SSMPDDb.client.rpc;window.SSMPDDb.client.rpc=(n,a)=>C(n,a).then(r=>{if(n==='clinic_reception_visit_usage'&&a.p_action==='list')r={data:Object.assign({},r.data,{can_save:false})};return r;});window.SSMPDVisitUsage.state.open=true;return window.SSMPDVisitUsage.load();});
- await p.waitForSelector('[data-rvu-sheet]');assert.equal(await p.locator('[data-rvu-save],[data-rvu-none],[data-rvu-addline]').count(),0);assert.match(await p.textContent('[data-rvu-sheet]'),/تشوف بس/);
+ await p.waitForSelector('[data-rvu-sheet]');await p.click('[data-rvu-visit="v1"]');await p.waitForSelector('[data-rvu-pop] .rvu-detail');assert.equal(await p.locator('[data-rvu-save],[data-rvu-none],[data-rvu-addline],[data-rvu-pop-save]').count(),0);assert.match(await p.textContent('[data-rvu-pop]'),/تشوف بس/);await p.click('[data-rvu-pop-cancel]');
  await p.evaluate(()=>{window.SSMPDVisitUsage.state.open=false;});await p.click('[data-rx-sheet-close]');
  // direct supplier invoice
  await p.evaluate(()=>window.SSMPDInventoryDirectInvoice.open());await p.waitForSelector('[data-idi]');
  await p.selectOption('[data-idi] [name="supplier"]','s1');await p.fill('[data-idi] [name="reference"]','INV-1');
  await p.selectOption('[data-idi-item]','i1');assert.match(await p.textContent('[data-idi-hint]'),/100/);
  await p.fill('[data-idi-packs]','10');await p.fill('[data-idi-cost]','180');await p.fill('[data-idi-lot]','G-1');await p.click('[data-idi-addline]');
- assert.equal((await p.textContent('[data-idi-total]')).trim(),'1,800.00 ج');
+ assert.equal((await p.textContent('[data-idi-total]')).trim(),'1,800 ج.م');
  if(out)await p.screenshot({path:path.join(out,'invoice-'+width+'.png'),fullPage:true});
  await p.click('[data-idi-save]');await p.waitForTimeout(100);
  const inv=(await p.evaluate(()=>window.__calls)).find(c=>c[0]==='inventory_direct_invoice'&&c[1].p_action==='save')[1].p_payload;

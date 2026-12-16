@@ -74,3 +74,6 @@ html[lang="en"] .app-shell .user-dropdown.nav2 .ud-group>summary em::after{conte
 .app-shell .user-dropdown.nav2>.mm-logout::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10'/%3E%3C/svg%3E") center/contain no-repeat}
 .app-shell .user-dropdown.nav2 a.ud-item{display:flex!important;align-items:center;gap:12px;text-decoration:none}
 .app-shell .user-dropdown.nav2 .ud-items{padding-top:10px}
+/* «الأكثر استخدامًا»: a section's counter as a small badge on its tile, never glued to the name (owner 2026-12-13 «الحسابات2») */
+.nav2 .nav-recent-btn{position:relative}
+.nav2 .nav-recent-badge{position:absolute;top:6px;inset-inline-end:6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#D0402A;color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:18px;text-align:center}

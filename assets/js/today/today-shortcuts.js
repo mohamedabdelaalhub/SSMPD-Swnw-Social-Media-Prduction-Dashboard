@@ -35,6 +35,11 @@
     if (key === 'admin') { var part = p.querySelector('[data-qr-part="admin"]'); if (!part || !part.innerHTML.trim()) return null; return Number(p.dataset.tdsRooms || 0); }
     return Number(p.dataset.tdsCount || 0);
   }
+  /* owner 2026-12-11 «بيع مستلزمات»: an action tile (not a panel) — today-operations.js handles data-journey-action="supply_sale" */
+  function saleTile() {
+    var S = window.SSMPDSupplySale;
+    return S && typeof S.open === 'function' && typeof S.can === 'function' && S.can() ? '<button type="button" class="tds-tile tds-act" data-journey-action="supply_sale" data-id=""><span class="tds-n" aria-hidden="true">+</span><span class="tds-l">بيع مستلزمات</span></button>' : '';
+  }
   function tilesHtml(r) {
     var open = r.dataset.tdsOpen || '';
     return TILES.map(function (t) {
@@ -42,7 +47,7 @@
       var att = ATTENTION[t[0]] && n > 0, p = panel(r, t[0]), extra = t[0] === 'auto' && p && Number(p.dataset.tdsAttention || 0) > 0;
       return '<button type="button" class="tds-tile' + (att ? ' is-att' : '') + (open === t[0] ? ' is-on' : '') + '" data-tds-tile="' + t[0] + '" aria-pressed="' + (open === t[0]) + '">' +
         (extra ? '<i class="tds-dot" aria-hidden="true"></i>' : '') + '<span class="tds-n">' + Number(n).toLocaleString('en-US') + '</span><span class="tds-l">' + esc(t[1]) + (t[2] ? ' <small>' + esc(t[2]) + '</small>' : '') + '</span></button>';
-    }).join('');
+    }).join('') + saleTile();
   }
   function paint() {
     var r = root(); if (!r) return;

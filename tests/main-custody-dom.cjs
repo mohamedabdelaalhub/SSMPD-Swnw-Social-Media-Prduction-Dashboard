@@ -3,7 +3,7 @@
 // live total + difference vs the book, reason required, submit sends clinic_finance_main_custody('take') with counts / reason / note / token;
 // then, holding it, «استلم» on a reception handover sends clinic_finance_treasury_command('transfer_review'); the previous holder (FM) sees
 // the banner and «تمام» sends 'seen'; an accountant (no custodian) sees no take button; the custody log shows both directions.
-const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const dom=new JSDOM('<div id="b"></div>',{runScripts:'outside-only',url:'https://x.test/'}),w=dom.window,doc=w.document,errors=[];w.addEventListener('error',e=>errors.push(e.message));
 let calls=[],answer={};w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a||{}))]);let v=answer[n];if(typeof v==='function')v=v(a);return Promise.resolve(v instanceof Error?{error:v}:{data:v});}}};
 w.eval(fs.readFileSync('assets/js/finance/main-treasury-count.js','utf8'));const M=w.SSMPDMainCount;
@@ -28,7 +28,7 @@ const log=[{at:now,counted:18320,difference:-130,reason:'vacation',note:'أجا�
  // count + reason + note → take
  take.click();const f=box.querySelector('[data-mcu-take-form]');assert.equal(f.querySelectorAll('.mc-den input').length,9);
  f.elements.c_200.value='60';f.elements.c_100.value='48';f.elements.c_50.value='22';f.elements.c_20.value='15';f.elements.c_10.value='12';
- f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(box.querySelector('[data-mc-total]').textContent,'18,320.00');assert.match(box.querySelector('[data-mcu-diff]').textContent,/−130\.00/);
+ f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(box.querySelector('[data-mc-total]').textContent,'18,320');assert.match(box.querySelector('[data-mcu-diff]').textContent,/−130/);
  f.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert.match(box.querySelector('[data-mc-status]').textContent,/اختار سبب/,'reason required');
  assert.equal(calls.filter(c=>c[0]==='clinic_finance_main_custody'&&c[1].p_action==='take').length,0);
  f.querySelector('[name=reason][value=vacation]').checked=true;f.elements.note.value='أجازة لحد الخميس';

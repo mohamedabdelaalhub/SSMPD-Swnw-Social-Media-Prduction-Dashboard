@@ -10,7 +10,7 @@
   'use strict';
   var DEN = ['200', '100', '50', '20', '10', '5', '1', '0.5', '0.25'];
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v){return window.SSMPDMoney.format(v);}
   function stamp(v) { var t = new Date(v); return isNaN(t) ? '—' : t.toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); }
   function rpc(name, args) { var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(Error('تعذر الاتصال')); return Promise.resolve().then(function () { return c.rpc(name, args); }).then(function (r) { if (r && r.error) throw r.error; return r && r.data; }); }
   function errText(e) { var m = e && (e.message || e.details) || ''; return /[؀-ۿ]/.test(m) ? m : 'حصلت مشكلة ومقدرناش نكمل — جرّب تاني'; }
@@ -18,8 +18,13 @@
 
   function dialog(title, html) {
     var box = d.createElement('div'); box.className = 'modal-backdrop fc-modal cc-modal';
-    box.innerHTML = '<section class="modal" role="dialog" aria-modal="true" dir="rtl"><div class="modal-head"><h3>' + esc(title) + '</h3></div><div class="cc-body">' + html + '</div></section>';
-    d.body.appendChild(box); var first = box.querySelector('button'); if (first && first.focus) first.focus(); return box;
+    box.innerHTML = '<section class="modal" role="dialog" aria-modal="true" dir="rtl"><div class="modal-head"><h3>' + esc(title) + '</h3><button type="button" class="modal-close" aria-label="إغلاق" data-cc-x>×</button></div><div class="cc-body">' + html + '</div></section>';
+    /* ✕ (owner rule 10, 2026-12-10 shift-guide gaps): closes exactly like the window's own back button («رجوع أعدّل» / «أعدّ تاني» /
+       «هعدّ تاني») — back to the count form, nothing is sent. Esc does the same. */
+    function back() { var b = box.querySelector('[data-cc-back],[data-cc-recount]'); if (b) b.click(); }
+    box.querySelector('[data-cc-x]').onclick = back;
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); back(); } });
+    d.body.appendChild(box); var first = box.querySelector('.cc-body button'); if (first && first.focus) first.focus(); return box;
   }
   function review(counts) {
     return new Promise(function (resolve) {

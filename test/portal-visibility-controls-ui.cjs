@@ -1,5 +1,5 @@
 // Dashboard control: one select per record, shows stored status, writes via RPC, reverts on refusal.
-const {JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {JSDOM}=require('../tests/helpers/page-jsdom.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const V='11111111-1111-4111-8111-111111111111',R='22222222-2222-4222-8222-222222222222',F='33333333-3333-4333-8333-333333333333';
 const dom=new JSDOM(`<div id="row1"><button data-edit-visit="${V}">تعديل</button><button data-view-visit="${V}">عرض</button></div>
 <div id="row2"><button data-print-medical-report="${R}">طباعة</button></div><div id="row3"><button data-del-file="${F}">حذف</button></div>`,{runScripts:'outside-only'});
