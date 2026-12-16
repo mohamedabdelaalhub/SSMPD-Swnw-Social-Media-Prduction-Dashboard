@@ -30,11 +30,19 @@ select 'offer list' part, l.id, l.name, l.status, l.valid_from, l.valid_to,
          join clinic_reception.laser_pulse_services lp on lp.service_code = s.booking_code where i.list_id = l.id) pulse_items
   from clinic_prices.lists l where l.list_kind = 'offer' and l.deleted_at is null order by l.valid_from;
 -- 5. packages sold so far on these (count / last sale) — no patient data
-select 'sold' part, t.name, count(*) sold, max(k.created_at)::date last_sale, min(k.contract_price) min_price, max(k.contract_price) max_price
+select 'sold' part, t.name, count(*) sold, max(k.purchased_at)::date last_sale, min(k.contract_price) min_price, max(k.contract_price) max_price
   from clinic_reception.packages k join clinic_reception.package_templates t on t.id = k.template_id
  where t.pricing_package_id in (select p.id from public.pricing_packages p where p.name ~ '(نبض|كانديلا|candela)')
  group by t.name order by t.name;
 -- 6. laser 3-session packages: any offer-like data (to confirm «العروض علي الباقات» = pulse packages only)
 select 'laser package' part, p.name, p.booking_fixed_price, p.booking_sell_from, p.booking_sell_until
   from public.pricing_packages p where p.active and p.name ~ 'ليزر' and p.name !~ '(نبض|كانديلا|candela)' order by p.name;
+-- 7. laser single-session services (per area) with today's price — to compare with the staff sheet (موستاج 50, وجه 150, …, جسم كامل 2400)
+select 'laser session' part, s.booking_code, s.name, s.category, s.base_price, s.active,
+       clinic_prices.resolve(s.id, s.base_price, (now() at time zone 'Africa/Cairo')::date)->>'price' price_today,
+       clinic_prices.resolve(s.id, s.base_price, (now() at time zone 'Africa/Cairo')::date)->>'source' source_today
+  from public.pricing_services s
+ where s.active and (s.name ~ '(ليزر|كانديلا|candela|laser)' or s.category ~ '(ليزر|جلدية)')
+   and s.booking_code not in (select service_code from clinic_reception.laser_pulse_services)
+ order by s.category, s.name;
 rollback;
