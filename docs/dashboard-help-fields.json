@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2648,
-    "labels": 1952,
-    "files": 242,
-    "groups": 2052
+    "definitions": 2650,
+    "labels": 1954,
+    "files": 243,
+    "groups": 2054
   },
   "fields": [
     {
@@ -13457,6 +13457,26 @@
       "tab": "production",
       "article": "nursing-home",
       "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
+    },
+    {
+      "file": "owner-secret-drop.js",
+      "label": "نوع المفتاح",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "owner-secret-drop",
+      "text_sha256": "6c6ecc173d98cf948d884a25cbf98c7c0fefd8eeaaeea17d8ce7da9b5b787037"
+    },
+    {
+      "file": "owner-secret-drop.js",
+      "label": "المفتاح",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "owner-secret-drop",
+      "text_sha256": "efc4ac58da3e56fc38f3a4bc3f16349bc7405721f3578cc4215a15d16d606ba5"
     },
     {
       "file": "partner-accounts.js",

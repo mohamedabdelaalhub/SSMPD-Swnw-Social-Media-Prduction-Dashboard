@@ -408,6 +408,7 @@ assets/js/nav-state.js
 assets/js/navigation-ui.js
 assets/js/nutrition-view.js
 assets/js/observer-throttle.js
+assets/js/owner-secret-drop.js
 assets/js/pages-redirect.js
 assets/js/patients/child-assessment-forms.js
 assets/js/patients/doctor-grades.js

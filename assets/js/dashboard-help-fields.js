@@ -15307,6 +15307,32 @@
       "reviewed": true
     },
     {
+      "title": "نوع المفتاح",
+      "labels": [
+        "نوع المفتاح"
+      ],
+      "text": "اختار المفتاح اللي هتحطه. دلوقتي فيه اختيار واحد بس: «مفتاح Anthropic (الذكاء الاصطناعي)».",
+      "article": "owner-secret-drop",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المفتاح",
+      "labels": [
+        "المفتاح"
+      ],
+      "text": "الصق المفتاح الجديد كامل كما هو من صفحة Anthropic. لازم يبدأ بـ sk-ant- ومن غير مسافات. الخانة بتخفي المكتوب وبتتفضّى لوحدها بعد «حفظ». بعد الحفظ بلّغ البصمة بس، عمرك ما تبعت المفتاح نفسه في شات.",
+      "article": "owner-secret-drop",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "كاش ولا بنك؟",
       "labels": [
         "كاش ولا بنك؟"
@@ -29726,9 +29752,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2648,
-    "labels": 1952,
-    "files": 242,
-    "groups": 2052
+    "definitions": 2650,
+    "labels": 1954,
+    "files": 243,
+    "groups": 2054
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
