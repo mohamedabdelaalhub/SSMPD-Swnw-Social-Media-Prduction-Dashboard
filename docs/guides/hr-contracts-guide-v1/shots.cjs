@@ -35,6 +35,11 @@ async function shot(page, name, marks, fn) {
   } catch (e) { failed.push(name + ': ' + e.message.split('\n')[0]); console.log('FAIL', name, e.message.split('\n')[0]); await clear(page).catch(() => {}); }
 }
 const center = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIntoView({ block: 'center' }));
+// a field inside a scrolling modal: reset the modal's scroller first (a sticky header otherwise covers the mark), then bring the field in
+const inModal = (page, sel, block) => page.locator(sel).first().evaluate((e, block) => { let p = e.parentElement; while (p && p !== document.body) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) p.scrollTop = 0; p = p.parentElement; }
+  e.scrollIntoView({ block: block || 'center', inline: 'center' }); }, block);
+// a taller phone screen for one picture — NEVER above 1150 px: a taller 88 mm picture splits across two A4 pages
+async function tall(page, h, fn) { await page.setViewportSize({ width: W, height: Math.min(h, 1150) }); try { await fn(); } finally { await page.setViewportSize({ width: W, height: H }); } }
 const top = page => page.evaluate(() => { scrollTo(0, 0); document.querySelectorAll('.fc-modal form,.modal form,.wp-modal form,.wp-modal,.rx-modal form,.modal-body').forEach(f => { f.scrollTop = 0; }); });
 // set a <select>/<input> and fire change, like a person picking it
 const setVal = (page, sel, v) => page.locator(sel).first().evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
@@ -89,7 +94,7 @@ async function hr(browser) {
     people: [{ id: 'p4', full_name: 'موظف تجربة 4', code: 'EMP-000104', job_title: 'موظف استقبال', days: {} }] };
   await page.addScriptTag({ content: `window.SSMPDAuth={currentAdmin:{id:'hr',name:'مدير موارد بشرية تجربة',role:'super_admin',has_hr_access:true}};window.SSMPDToast={show(){}};window.SSMPD_CONFIG={};
     window.HRD=${JSON.stringify(HRD)};window.SHIFTS=${JSON.stringify(SHIFTS)};window.OFFB=${JSON.stringify(OFFB.hr)};window.NB=${JSON.stringify({ can_pick: true, branches: BR, default_branch_id: SONO })};
-    window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},hrAccountStatus:async()=>({status:'pending',job_id:'j1'}),staffAccountInvite:async()=>({}),
+    window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},hrAccountStatus:async()=>({status:'pending',job_id:'j1'}),staffProfilePhoto:async()=>({photo:null}),staffAccountInvite:async()=>({}),
       client:{rpc:async(fn,a)=>{
         if(fn==='hr_workspace')return {data:HRD};if(fn==='hr_new_employee_branches')return {data:NB};
         if(fn==='hr_payroll_workspace')return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};
@@ -113,18 +118,20 @@ async function hr(browser) {
   await page.fill(`${M} [name=full_name]`, 'موظف تجربة 5');
   await setVal(page, `${M} [name=kind]`, 'employee');
   await setVal(page, `${M} [name=account_mode]`, 'new');
-  await page.fill(`${M} [name=phone]`, '01000000005'); await page.fill(`${M} [name=email]`, 'user5@example.invalid');
-  await shot(page, 'hr-step1', [{ sel: L('full_name'), n: 1 }, { sel: L('kind'), n: 2 }, { sel: L('account_mode'), n: 3 }, { sel: L('phone'), n: 4 }, { sel: L('email'), n: 5 }], async () => { await top(page); });
+  await page.fill(`${M} [name=phone]`, '01000000099'); await page.fill(`${M} [name=email]`, 'user5@example.invalid');
+  await tall(page, 1150, () => shot(page, 'hr-step1', [{ sel: L('full_name'), n: 1 }, { sel: L('kind'), n: 2 }, { sel: L('account_mode'), n: 3 }, { sel: L('phone'), n: 4 }, { sel: L('email'), n: 5 }],
+    async () => { await inModal(page, L('kind')); }));
   await page.click(`${M} [data-step="1"]`); await page.waitForTimeout(250);
   await page.fill(`${M} [name=department]`, 'الاستقبال'); await page.fill(`${M} [name=job_title]`, 'موظف استقبال');
   await page.fill(`${M} [name=start_date]`, '2026-12-20'); await setVal(page, `${M} [name=status]`, 'active');
-  await shot(page, 'hr-step2', [{ sel: L('job_title'), n: 1 }, { sel: `${M} [data-hr-newbranch]`, n: 2 }, { sel: L('start_date'), n: 3 }, { sel: L('status'), n: 4 }],
-    async () => { await center(page, `${M} [data-hr-newbranch]`); });
+  await tall(page, 1000, () => shot(page, 'hr-step2', [{ sel: L('job_title'), n: 1 }, { sel: `${M} [data-hr-newbranch]`, n: 2 }, { sel: L('start_date'), n: 3 }, { sel: L('status'), n: 4 }],
+    async () => { await inModal(page, `${M} [data-hr-newbranch]`); }));
   await page.click(`${M} [data-step="2"]`); await page.waitForTimeout(250);
   await setVal(page, `${M} [name=account_role]`, 'reception');
   await page.click(`${M} [data-step="3"]`); await page.waitForTimeout(250);
   await page.fill(`${M} [name=emergency_name]`, 'جهة تجربة 1');
-  await shot(page, 'hr-step4', [{ sel: L('doctor_key'), n: 1 }, { sel: L('finance_subject'), n: 2 }, { sel: L('emergency_name'), n: 3 }, { sel: `${M} [type=submit]`, n: 4 }], async () => { await top(page); });
+  await tall(page, 1150, () => shot(page, 'hr-step4', [{ sel: L('doctor_key'), n: 1 }, { sel: L('finance_subject'), n: 2 }, { sel: L('emergency_name'), n: 3 }, { sel: `${M} [type=submit]`, n: 4 }],
+    async () => { await inModal(page, `${M} [type=submit]`, 'end'); }));
   await closeModal();
 
   // 3) link the file to the approved salary contract (edit → step 4)
@@ -133,7 +140,7 @@ async function hr(browser) {
   await page.locator('[data-wp=edit][data-id="p4"]').first().evaluate(b => b.click()); await page.waitForSelector(`${M} form`); await page.waitForTimeout(300);
   await page.click(`${M} [data-step="3"]`); await page.waitForTimeout(250);
   await setVal(page, `${M} [name=finance_subject]`, 'EMP-000104');
-  await shot(page, 'hr-link-salary', [{ sel: L('finance_subject'), n: 1 }, { sel: `${M} [type=submit]`, n: 2 }], async () => { await top(page); });
+  await tall(page, 1000, () => shot(page, 'hr-link-salary', [{ sel: L('finance_subject'), n: 1 }, { sel: `${M} [type=submit]`, n: 2 }], async () => { await inModal(page, `${M} [type=submit]`, 'end'); }));
   await closeModal();
 
   // 4) the file's «حساب الدخول» tab: invite status + «⋯»
@@ -146,8 +153,8 @@ async function hr(browser) {
   await page.locator('[data-hra="p4"]').first().click(); await page.waitForSelector('.hra-sheet [data-hra-act="sched"]');
   await page.locator('.hra-sheet [data-hra-act="sched"]').click(); await page.waitForSelector('.wp-overlay [name=fill]');
   await setVal(page, '.wp-overlay [name=fill]', 't1'); await page.waitForTimeout(200);
-  await shot(page, 'hr-schedule', [{ sel: '.wp-overlay label:has([name=fill])', n: 1 }, { sel: '.wp-overlay label:has([name=d5])', n: 2 }, { sel: '.wp-overlay label:has([name=valid_from])', n: 3 }],
-    async () => { await center(page, '.wp-overlay [name=d2]'); });
+  await tall(page, 1150, () => shot(page, 'hr-schedule', [{ sel: '.wp-overlay label:has([name=fill])', n: 1 }, { sel: '.wp-overlay label:has([name=d5])', n: 2 }, { sel: '.wp-overlay label:has([name=valid_from])', n: 3 }],
+    async () => { await inModal(page, '.wp-overlay [name=fill]', 'nearest'); }));
   await closeModal();
 
   // 6) end of service from HR: «بدء إنهاء خدمة», then the approved case (print + upload)
@@ -191,7 +198,7 @@ async function openFinance(browser) {
     window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},searchContentItems:async()=>[],listLeads:async()=>({leads:[]}),listPatientsArchive:async()=>({patients:[]}),
       financeSnapshot:async()=>JSON.parse(JSON.stringify(FX.snap)),financeInsuranceMonth:async()=>({}),financeTaxMonth:async()=>({}),listPricingSupplies:async()=>({data:[]}),listPricingServices:async()=>({data:[]}),listPricingPackages:async()=>({data:[]}),receptionCatalogIssues:async()=>({data:[]}),
       financeDoctorContractsAll:async()=>JSON.parse(JSON.stringify(FX.all)),financeDoctorAccounts:async()=>({doctors:[]}),financeHrStaff:async()=>JSON.parse(JSON.stringify(FX.hrStaff)),
-      financeContractServices:async()=>[{code:'كشف جلدية',name:'كشف جلدية'},{code:'كشف عظام',name:'كشف عظام'}],financeContractDepartments:async()=>[],financeFixedFeeEnabled:async()=>false,financeLinesEnabled:async()=>true,
+      financeContractServices:async()=>[{code:'كشف جلدية',name:'كشف جلدية'},{code:'كشف عظام',name:'كشف عظام'}],financeContractDepartments:async()=>[],financeFixedFeeEnabled:async()=>true,financeLinesEnabled:async()=>true,
       financeDoctorCommand:async()=>({}),financeDoctorStatement:async()=>({summary:{},invoices:[]}),financeExternalServiceEnabled:async()=>false,financeBusinessCommand:async()=>({}),
       client:{rpc:async(n,a)=>{rpcCalls.push(n+':'+(a&&a.p_action||''));
         if(n==='clinic_finance_contract_signature_status')return {data:FX.sig};if(n==='clinic_finance_owner_override')return {data:false};
@@ -234,7 +241,7 @@ async function finance(browser) {
   await page.fill(`${M} [name=subject]`, 'EMP-000104'); await page.fill(`${M} [name=note]`, 'تعيين جديد');
   await page.fill(`${M} [name=employee_name]`, 'موظف تجربة 4'); await page.fill(`${M} [name=base]`, '7000');
   await page.fill(`${M} [name=from]`, '2026-12-20'); await page.fill(`${M} [name=to]`, '2027-12-19');
-  await shot(page, 'emp-contract-1', [{ sel: L('kind'), n: 1 }, { sel: L('subject'), n: 2 }, { sel: L('reference'), n: 3 }, { sel: L('note'), n: 4 }], async () => { await top(page); });
+  await shot(page, 'emp-contract-1', [{ sel: L('kind'), n: 1 }, { sel: L('subject'), n: 2 }, { sel: L('reference'), n: 3 }, { sel: L('note'), n: 4 }], async () => { await inModal(page, L('subject')); });
   await shot(page, 'emp-contract-2', [{ sel: L('employee_name'), n: 5 }, { sel: L('base'), n: 6 }, { sel: L('from'), n: 7 }, { sel: L('to'), n: 8 }, { sel: `${M} [type=submit]`, n: 9 }], async () => { await center(page, L('base')); });
   // the second person: «محتاج منك» → «راجع»
   await go(page, 'payroll');
@@ -250,10 +257,13 @@ async function finance(browser) {
   await setVal(page, `${M} [name=scope_kind]`, 'service'); await page.fill(`${M} [name=scope]`, 'كشف جلدية');
   await page.fill(`${M} [name=from]`, '2026-12-20'); await page.fill(`${M} [name=to]`, '2027-12-19');
   await page.fill(`${M} [name=rate]`, '30'); await page.fill(`${M} [name=reference]`, 'DC-2026-201');
+  await page.waitForTimeout(300); await setVal(page, `${M} [name=fee_kind]`, 'percent'); await setVal(page, `${M} [name=basis]`, 'performed');
+  for (const n of ['base_scope', 'deduction']) await page.locator(`${M} [name=${n}]`).first().evaluate(el => { if (!el.value) { const o = Array.from(el.options).find(x => x.value); if (o) { el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true })); } } });
+  await page.locator(`${M} label.fc-check:has(input[required]) input`).first().evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
   await shot(page, 'dc-form-1', [{ sel: `${M} label:has([data-hr-picker])`, n: 1 }, { sel: L('scope_kind'), n: 2 }, { sel: L('scope'), n: 3 }, { sel: L('from'), n: 4 }, { sel: L('to'), n: 5 }],
     async () => { await center(page, `${M} [name=scope_kind]`); });
-  await shot(page, 'dc-form-2', [{ sel: L('fee_kind'), n: 6 }, { sel: L('rate'), n: 7 }, { sel: L('basis'), n: 8 }, { sel: L('reference'), n: 9 }, { sel: `${M} label.fc-check:has(input[required])`, n: 10 }, { sel: `${M} [type=submit]`, n: 11 }],
-    async () => { await center(page, L('basis')); });
+  await tall(page, 1150, () => shot(page, 'dc-form-2', [{ sel: L('fee_kind'), n: 6 }, { sel: L('rate'), n: 7 }, { sel: L('basis'), n: 8 }, { sel: L('reference'), n: 9 }, { sel: `${M} label.fc-check:has(input[required])`, n: 10 }, { sel: `${M} [type=submit]`, n: 11 }],
+    async () => { await inModal(page, `${M} [type=submit]`, 'end'); }));
   await page.evaluate(() => document.querySelectorAll('.fc-modal,.modal-backdrop').forEach(x => x.remove()));
   // the reviewer: «مستني اعتمادي» → «اعتماد العقد»
   const rv = page.locator('[data-dcv2-filter="review"]'); if (await rv.count()) { await rv.first().click(); await page.waitForTimeout(250); }
@@ -267,8 +277,11 @@ async function finance(browser) {
   // «مخالصات الموظفين»: the accountant prepares the sheet
   await go(page, 'staff-settlement'); await page.waitForSelector('[data-offb="open"]', { state: 'attached' }); await page.waitForTimeout(400);
   await clickVisible(page, '[data-offb="open"][data-id="c1"]'); await page.waitForTimeout(500);
-  await shot(page, 'offb-sheet', [{ sel: '[data-offb="defaults"]', n: 1 }, { sel: '[data-offb="addline"]', n: 2 }, { sel: '[data-offb="resolve"]', n: 3 }, { sel: '[data-offb="submit"]', n: 4 }],
-    async () => { await center(page, '[data-offb="defaults"]'); });
+  // the custody row's own «معالجة» sits ~1460 px above the buttons (the lines are listed twice on a phone, see the PR), more than one
+  // 88 mm picture can hold — mark the custody row «لم تُعالج» of the list right above the buttons instead; the page text says where «معالجة» is
+  const CUS = '[data-offb-detail] table tbody tr:nth-child(3)';
+  await tall(page, 1000, () => shot(page, 'offb-sheet', [{ sel: '[data-offb="defaults"]', n: 1 }, { sel: '[data-offb="addline"]', n: 2 }, { sel: CUS, n: 3 }, { sel: '[data-offb="submit"]', n: 4 }],
+    async () => { await page.locator(CUS).first().evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -130); }); }));
   // the financial manager approves (another person)
   await page.evaluate(o => { FX.offb = o; }, OFFB.fm);
   await go(page, 'payroll'); await go(page, 'staff-settlement'); await page.waitForSelector('[data-offb="open"]', { state: 'attached' }); await page.waitForTimeout(400);
@@ -282,7 +295,7 @@ async function finance(browser) {
 async function users(browser) {
   const page = await open(browser, 'gusr.test', '<main id="view-container" style="padding:12px"></main>');
   const admins = [['a-o', 'مالك تجربة', 'super_admin', 'u0'], ['a-f', 'مدير مالي تجربة', 'financial_manager', 'u1'], ['a1', 'موظف تجربة 1', 'reception', 'u2'], ['a2', 'موظف تجربة 2', 'reception', 'u3'], ['a4', 'موظف تجربة 4', 'reception', null]]
-    .map(([id, name, role, uid], i) => ({ id, name, email: 'user' + (i + 1) + '@example.invalid', role, active: true, user_id: uid, extra_roles: [] }));
+    .map(([id, name, role, uid], i) => ({ id, name, email: 'user-' + id + '@example.invalid', role, active: true, user_id: uid, extra_roles: [] }));
   const ans = { default_branch_id: SONO, branches: BR, rows: admins.map(a => ({ admin_id: a.id, branch_ids: [SONO], sees_all: a.role === 'super_admin' || a.role === 'financial_manager', person_branch_id: SONO })) };
   await page.addScriptTag({ content: `window.SSMPDAuth={currentAdmin:{id:'a-o',name:'مالك تجربة',role:'super_admin'}};window.SSMPDToast={show(){}};window.SSMPD_CONFIG={};window.ADM=${JSON.stringify(admins)};window.ANS=${JSON.stringify(ans)};
     window.SSMPDDb={listAdmins:async()=>ADM.map(a=>Object.assign({},a)),getAppSettings:async()=>({}),listBrandLogos:async()=>[],client:{rpc:async(fn)=>fn==='admin_users_branches'?{data:ANS}:{data:null}}};` });
