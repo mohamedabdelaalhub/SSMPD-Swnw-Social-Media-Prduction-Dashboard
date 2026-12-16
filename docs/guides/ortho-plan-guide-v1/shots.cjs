@@ -71,7 +71,10 @@ async function shot(page, name, marks, fn) {
     const hidden = await page.evaluate(ms => ms.filter(m => { const el = Array.from(document.querySelectorAll(m.sel)).filter(e => e.getClientRects().length)[m.nth || 0];
       if (!el) return true;
       const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return true;
-      const pts = [[r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]];
+      // an inline element that wraps (the schedule's <output>) is several line boxes, and the next inline thing (the «إنشاء جدول الدفعات»
+      // button) can sit on its last line inside the overall rect — so test the middle of its FIRST line box and of its LAST one
+      const lr = el.getClientRects(), a = lr[0], z = lr[lr.length - 1];
+      const pts = [[a.left + a.width / 2, a.top + 3], [z.left + z.width / 2, z.bottom - 3]];
       return pts.some(([x, y]) => { const h = document.elementsFromPoint(x, y).find(e => !e.hasAttribute('data-gk')); return !h || !(h === el || el.contains(h) || h.contains(el) || (el.labels && [...el.labels].includes(h))); });
     }).map(m => m.n), marks || []);
     if (hidden.length) {
@@ -173,7 +176,8 @@ async function desk(browser) {
   await shut(page);
   // collecting the visit's installment from the card
   await click(page, '.rv-pk [data-rx-action="collect-package"][data-id="pk1"]'); await page.waitForSelector('.rx-modal [data-rx-package-balance]');
-  await set(page, '.rx-modal [name="shift_id"]', 'sh1');
+  // the method starts on «اختر», and the shift box only shows once cash or card is picked (SSMPDFinanceCash bindPaymentFields)
+  await set(page, '.rx-modal [name="method"]', 'cash'); await set(page, '.rx-modal [name="shift_id"]', 'sh1');
   await fitShot(page, 'collect', [{ sel: '.rx-modal [data-rx-package-balance]', n: 1 }, { sel: '.rx-modal [name="amount"]', n: 2 }, { sel: '.rx-modal [name="method"]', n: 3 },
     { sel: '.rx-modal [name="shift_id"]', n: 4 }, { sel: '.rx-modal .rx-form > footer [type="submit"]', n: 5 }]);
   if (page.errors.length) console.log('desk errors', page.errors.slice(0, 5));
