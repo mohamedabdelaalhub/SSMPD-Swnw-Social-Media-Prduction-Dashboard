@@ -5,7 +5,7 @@ var P=w.SSMPDContractPrices;if(!P||!P.render||P._quickPrice)return;
 var orig=P.render;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function rpc(name,args){var U=w.SSMPDWorkforceUtils;if(U&&U.rpc)return U.rpc(name,args||{});return w.SSMPDDb.client.rpc(name,args||{}).then(function(r){if(r.error)throw r.error;return r.data;});}
-function money(n){return n==null||n===''?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';}
+function money(n){return w.SSMPDMoney.format(n,{dash:true,unit:'ج'});}
 function when(t){if(!t)return '';try{return new Date(t).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(_e){return String(t).slice(0,16);}}
 function history(ctx){var h=ctx.history||[];if(!h.length)return '<p class="muted" data-qp-empty>لسه مفيش تعديلات سريعة.</p>';
   return '<ul class="qp-history" data-qp-history>'+h.slice(0,10).map(function(x){return '<li><b>'+esc(x.service)+'</b>: '+money(x.old)+' ← '+money(x.new)+' <small>'+esc(when(x.at))+' · '+esc(x.by||'')+(x.reason?' · '+esc(x.reason):'')+'</small></li>';}).join('')+'</ul>';}

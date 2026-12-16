@@ -9,6 +9,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
 // pick through the select's value + change, as select-search does after a typed choice
 const pick=(p,v)=>p.evaluate(v=>{const s=document.querySelector('[data-qp-service]');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));},v);
 const SRC=fs.readFileSync('assets/js/contracts/price-quick-set.js','utf8');
+const MONEY=fs.readFileSync('assets/js/money-format.js','utf8');
 const SEL=fs.existsSync('assets/js/select-search.js')?fs.readFileSync('assets/js/select-search.js','utf8'):'';
 const services=Array.from({length:12},(_,i)=>({id:'s'+i,name:i===3?'إزالة زوائد جلدية كبيرة':'خدمة رقم '+i,code:'00000'+(10+i),category:'جلدية',price:100+i,discounted:i===5}));
 function page(role){return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body><main><div id="wrap"><div id="host"></div></div></main>
@@ -26,7 +27,7 @@ window.SSMPDContractPrices={render:function(el,scope){el.innerHTML='<p>قوائ�
   try{
     // super admin
     let p=await b.newPage();await p.setContent(page('super_admin'));
-    if(SEL)await p.addScriptTag({content:SEL});await p.addScriptTag({content:SRC});
+    if(SEL)await p.addScriptTag({content:SEL});await p.addScriptTag({content:MONEY});await p.addScriptTag({content:SRC});
     await p.evaluate(()=>window.SSMPDContractPrices.render(document.getElementById('host'),'center'));
     await p.waitForSelector('[data-qp-open]');
     assert.equal(await p.textContent('[data-qp-open]'),'تعديل سعر سريع','super admin sees the button');
@@ -64,7 +65,7 @@ window.SSMPDContractPrices={render:function(el,scope){el.innerHTML='<p>قوائ�
     await p.close();
     // other roles: no button
     for(const role of ['reception','financial_manager','general_manager']){p=await b.newPage();await p.setContent(page(role));
-      if(SEL)await p.addScriptTag({content:SEL});await p.addScriptTag({content:SRC});
+      if(SEL)await p.addScriptTag({content:SEL});await p.addScriptTag({content:MONEY});await p.addScriptTag({content:SRC});
       await p.evaluate(()=>window.SSMPDContractPrices.render(document.getElementById('host'),'all'));await p.waitForTimeout(150);
       assert.equal(await p.$('[data-qp-open]'),null,role+' sees no button');
       assert.ok(await p.evaluate(()=>window.__calls.some(c=>c[0]==='price_quick_context')),role+': the server was asked');await p.close();}
