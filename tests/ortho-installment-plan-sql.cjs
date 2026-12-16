@@ -131,6 +131,18 @@ const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB 
   assert.equal(Number(o3.net_revenue), 5000); assert.equal(Number(o3.doctor_fee), 1335);
   await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'تاني مرة بعد التنفيذ' }), /مفيش زيارات/);
 
+  // regression (live dry-run 2026-12-16): a take on an order with no service invoice must count fully, not scale to 0
+  { const r = await q(`with o as (select id from clinic_reception.orders where entitlement_id is null and status='completed' limit 1),
+      ins as (insert into clinic_reception.ortho_lab_takes(order_id, package_id, amount) select o.id, $1, 100 from o
+              where not exists (select 1 from clinic_reception.invoices i where i.order_id = o.id and i.kind='service') returning order_id)
+      select (select count(*) from ins)::int n`, [old]);
+    if (r[0].n) { assert.equal(Number((await q('select clinic_reception.ortho_lab_used($1) u', [old]))[0].u), 100, 'no invoice → whole take');
+      await q('delete from clinic_reception.ortho_lab_takes where package_id=$1', [old]); }
+    else { await q("insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by) select workspace_id, visit_id, service_id, provider_id, 0, '{}', 'completed', created_by from clinic_reception.orders limit 1");
+      await q("insert into clinic_reception.ortho_lab_takes(order_id, package_id, amount) select id, $1, 100 from clinic_reception.orders o where price=0 and not exists (select 1 from clinic_reception.invoices i where i.order_id=o.id) limit 1", [old]);
+      assert.equal(Number((await q('select clinic_reception.ortho_lab_used($1) u', [old]))[0].u), 100, 'no invoice → whole take');
+      await q('delete from clinic_reception.ortho_lab_takes where package_id=$1', [old]); } }
+  await as(1);
   // 6) a non-ortho order is untouched (no lab take)
   assert.equal(Number((await q('select coalesce(sum(amount),0) s from clinic_reception.ortho_lab_takes where package_id=$1', [old]))[0].s), 0);
 

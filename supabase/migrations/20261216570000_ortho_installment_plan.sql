@@ -93,7 +93,8 @@ begin
     return used_;
   end if;
   execute $q$
-    select coalesce(sum(round(t.amount * greatest(0, 1 - coalesce(c.credited,0) / nullif(i.amount,0)), 2)),0)
+    -- no service invoice (or a zero one) → nothing credited → the whole take counts (NULL must not scale it to 0)
+    select coalesce(sum(round(t.amount * greatest(0, coalesce(1 - coalesce(c.credited,0) / nullif(i.amount,0), 1)), 2)),0)
       from clinic_reception.ortho_lab_takes t
       join clinic_reception.orders o on o.id = t.order_id and o.status = 'completed'
       left join clinic_reception.invoices i on i.order_id = o.id and i.kind = 'service'
