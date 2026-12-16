@@ -14999,6 +14999,46 @@
       "reviewed": true
     },
     {
+      "title": "إيه المشكلة أو التعديل المطلوب؟",
+      "labels": [
+        "إيه المشكلة أو التعديل المطلوب؟"
+      ],
+      "text": "اوصف المشكلة اللي في الشاشة أو التعديل اللي عايزه (من 10 لـ 2000 حرف). ممنوع أي بيانات مرضى: لا أسماء ولا تليفونات ولا أرقام قومية.",
+      "article": "modification-request",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)",
+      "labels": [
+        "سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)"
+      ],
+      "text": "صورة للشاشة توضّح المشكلة، PNG أو JPG لحد 2 ميجا. اتأكد إن مفيهاش بيانات مريض. الصورة بتفضل على الداشبورد بس ومش بتتبعت في الإيميل.",
+      "article": "modification-request",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث في طلبات التعديل",
+      "labels": [
+        "بحث في طلبات التعديل",
+        "دوّر بالرقم أو الاسم أو الشاشة أو الكلام…"
+      ],
+      "text": "اكتب رقم الطلب أو اسم الموظف أو الشاشة أو كلمة من الطلب، والقايمة بتصغر وإنت بتكتب.",
+      "article": "modification-request",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "شهر الحسابات",
       "labels": [
         "شهر الحسابات"
@@ -29598,9 +29638,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2635,
-    "labels": 1943,
-    "files": 239,
-    "groups": 2043
+    "definitions": 2639,
+    "labels": 1947,
+    "files": 240,
+    "groups": 2046
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

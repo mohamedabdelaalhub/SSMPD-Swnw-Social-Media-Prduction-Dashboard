@@ -89,6 +89,7 @@ assets/css/metaads-expert.css
 assets/css/mobile-header-b.css
 assets/css/mobile-layers.css
 assets/css/mobile-no-sideways.css
+assets/css/modification-request.css
 assets/css/month-end-accounts.css
 assets/css/multi-service-pick.css
 assets/css/nurse-performer.css
@@ -400,6 +401,7 @@ assets/js/management/indicator-reports.js
 assets/js/management/render-reports.js
 assets/js/management/staff-targets.js
 assets/js/modal-layers.js
+assets/js/modification-request.js
 assets/js/money-format.js
 assets/js/nav-state.js
 assets/js/navigation-ui.js

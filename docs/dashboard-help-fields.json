@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2635,
-    "labels": 1943,
-    "files": 239,
-    "groups": 2043
+    "definitions": 2639,
+    "labels": 1947,
+    "files": 240,
+    "groups": 2046
   },
   "fields": [
     {
@@ -13135,6 +13135,46 @@
       "tab": "production",
       "article": "patient-records",
       "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
+      "file": "modification-request.js",
+      "label": "إيه المشكلة أو التعديل المطلوب؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "modification-request",
+      "text_sha256": "c5501c019e222a382f339f1932a505ce935ac0d5f7d7aad0d3ac91f7de80981f"
+    },
+    {
+      "file": "modification-request.js",
+      "label": "سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "modification-request",
+      "text_sha256": "a23970e13778811eee9aeb10630d618e5d3eff4ae8164f5180b5263bf38f7247"
+    },
+    {
+      "file": "modification-request.js",
+      "label": "بحث في طلبات التعديل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "modification-request",
+      "text_sha256": "fb3ecb5ceaa3153eb6f6a74519ae63f2d0754446866301f6d463a65f22237268"
+    },
+    {
+      "file": "modification-request.js",
+      "label": "دوّر بالرقم أو الاسم أو الشاشة أو الكلام…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "modification-request",
+      "text_sha256": "fb3ecb5ceaa3153eb6f6a74519ae63f2d0754446866301f6d463a65f22237268"
     },
     {
       "file": "month-end-accounts.js",
