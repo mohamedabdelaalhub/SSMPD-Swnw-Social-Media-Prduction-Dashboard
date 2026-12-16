@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-ortho-plan.js",
+  "after": "reception-home-transport.js"
+}
