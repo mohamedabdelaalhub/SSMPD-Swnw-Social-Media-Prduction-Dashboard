@@ -8,6 +8,13 @@ do $$
 declare ws uuid; cu uuid; su uuid; r jsonb; tl jsonb; d text;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
+  insert into ov_res(chk, ok, detail) values ('00 info: live workspaces (id prefix, branch) and the one picked', true,
+    (select string_agg(left(w.id::text, 8) || ' br ' || left(coalesce(w.branch_id::text, '-'), 8), ', ') from clinic_reception.workspaces w where w.mode = 'live')
+    || ' | picked ' || left(coalesce(ws::text, '-'), 8) || ' | default_branch ' || left(coalesce(public.default_branch_id()::text, 'null'), 8));
+  insert into ov_res(chk, ok, detail) values ('00b info: every ORTHO-% template (ws, active, orthodontic, lines)', true,
+    coalesce((select string_agg(t.code || ' ws ' || left(t.workspace_id::text, 8) || ' act ' || t.active || ' ortho ' || coalesce(to_jsonb(t)->>'orthodontic', '-')
+      || ' lines ' || (select count(*) from clinic_reception.template_lines l where l.template_id = t.id), '; ' order by t.code)
+      from clinic_reception.package_templates t where t.code like 'ORTHO-%'), 'none'));
   d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
   insert into ov_res(chk, ok, detail) values ('01 applied: lab_cost column, takes table, fee line + sale lines patched, command + snapshot wrappers',
     to_regclass('clinic_reception.ortho_lab_takes') is not null
@@ -18,8 +25,8 @@ begin
   insert into ov_res(chk, ok, detail) values ('02 the 4 ortho templates are active, one line each, flagged orthodontic',
     (select count(*) from clinic_reception.package_templates t where t.workspace_id = ws and t.active and t.code in ('ORTHO-0000131','ORTHO-0000132','ORTHO-0000133','ORTHO-0000134')
        and to_jsonb(t)->>'orthodontic' = 'true' and (select count(*) from clinic_reception.template_lines l where l.template_id = t.id) = 1) = 4,
-    (select string_agg(t.code || ' ' || t.price || ' / ' || t.visits || 'v', ', ' order by t.code) from clinic_reception.package_templates t
-      where t.workspace_id = ws and t.active and t.code like 'ORTHO-%'));
+    coalesce((select string_agg(t.code || ' ' || t.price || ' / ' || t.visits || 'v', ', ' order by t.code) from clinic_reception.package_templates t
+      where t.workspace_id = ws and t.active and t.code like 'ORTHO-%'), 'none in the picked workspace'));
   select xr_a.user_id into cu from public.admins xr_a
    where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
@@ -38,7 +45,7 @@ begin
     into tl from jsonb_array_elements(coalesce(r->'templates', '[]'::jsonb)) x where x->>'code' like 'ORTHO-%';
   insert into ov_res(chk, ok, detail) values ('03 reception snapshot: ortho templates visible + flagged (the sale form needs orthodontic=true)',
     r->>'error' is null and jsonb_array_length(coalesce(tl, '[]')) = 4 and not exists (select 1 from jsonb_array_elements(tl) y where y->>'ortho' is distinct from 'true'),
-    left(coalesce(r->>'error', tl::text), 150));
+    left(coalesce(r->>'error', tl::text, 'templates ' || jsonb_array_length(coalesce(r->'templates', '[]'::jsonb)) || ', none ORTHO'), 150));
   insert into ov_res(chk, ok, detail) values ('04 reception snapshot: ortho_finish_enabled true, can_manage false (button hidden), money_hidden ' || coalesce(r->>'money_hidden', '-'),
     coalesce((r->>'ortho_finish_enabled')::boolean, false) and coalesce((r->>'can_manage')::boolean, false) = false and r ? 'ortho_lab_taken',
     'can_manage ' || coalesce(r->>'can_manage', '-'));
@@ -55,8 +62,10 @@ begin
   insert into ov_res(chk, ok, detail) values ('06 manager snapshot: can_manage true, ortho_finish_enabled, templates priced',
     r->>'error' is null and coalesce((r->>'can_manage')::boolean, false) and coalesce((r->>'ortho_finish_enabled')::boolean, false)
     and (select count(*) from jsonb_array_elements(coalesce(r->'templates', '[]'::jsonb)) x where x->>'code' like 'ORTHO-%' and (x->>'price')::numeric > 0) = 4,
-    left(coalesce(r->>'error', 'ok'), 150));
+    left(coalesce(r->>'error', 'can_manage ' || coalesce(r->>'can_manage', '-') || ' finish ' || coalesce(r->>'ortho_finish_enabled', '-')
+      || ' ortho priced ' || (select count(*) from jsonb_array_elements(coalesce(r->'templates', '[]'::jsonb)) x where x->>'code' like 'ORTHO-%' and (x->>'price')::numeric > 0)
+      || ' / templates ' || jsonb_array_length(coalesce(r->'templates', '[]'::jsonb))), 150));
 end $$;
-insert into ov_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 6, count(*) filter (where ok) || '/' || count(*) from ov_res;
+insert into ov_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 8, count(*) filter (where ok) || '/' || count(*) from ov_res;
 select n, chk, ok, detail from ov_res order by n;
 rollback;
