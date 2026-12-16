@@ -114,7 +114,7 @@ begin
     begin
       execute 'set local role authenticated';
       res := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pt, 'provider_id', prov, 'service_id', s->>'id',
-               'payer_kind', 'cash', 'confirm_duplicate', true, 'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
+               'payer_kind', 'cash', 'confirm_duplicate', true, 'same_day_ok', true, 'source', 'walk_in', 'source_evidence', 'unknown'), gen_random_uuid());
       execute 'reset role';
       -- walk_in books the visit for that service under the unit provider; when it also creates the order, its price must be the list price
       ok := exists (select 1 from clinic_reception.appointments ap where ap.patient_id = pt and ap.provider_id = prov)
