@@ -483,6 +483,7 @@ assets/js/reception/reception-minicards.js
 assets/js/reception/reception-new-booking.js
 assets/js/reception/reception-no-meter.js
 assets/js/reception/reception-ops-approval.js
+assets/js/reception/reception-ortho-plan.js
 assets/js/reception/reception-outbox-more.js
 assets/js/reception/reception-overbook.js
 assets/js/reception/reception-owed.js

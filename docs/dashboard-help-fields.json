@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2643,
-    "labels": 1948,
-    "files": 241,
-    "groups": 2047
+    "definitions": 2648,
+    "labels": 1952,
+    "files": 242,
+    "groups": 2052
   },
   "fields": [
     {
@@ -16617,6 +16617,40 @@
       "text_sha256": "634417d8ce9b0118f53fbccc8749757f52a92bdb333a6fd565762132b4b56a65"
     },
     {
+      "file": "reception-ortho-plan.js",
+      "label": "فهّمت المريض إن الباقي هيتسجل عليه",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "70cc896d287b10a38b06424a5acfea876860c95527ef367c6f28bee420f6a385"
+    },
+    {
+      "file": "reception-ortho-plan.js",
+      "label": "الدكتور اللي أكّد إن التقويم خلص",
+      "name": "provider_id",
+      "kind": "helper",
+      "forms": [
+        "التقويم خلص بدري"
+      ],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "acb6bf7facb7bf07ea5d9805f7cde1f0ec5f735f6bdb7ea6a4109c7c2ee8ae21"
+    },
+    {
+      "file": "reception-ortho-plan.js",
+      "label": "السبب",
+      "name": "reason",
+      "kind": "helper",
+      "forms": [
+        "التقويم خلص بدري"
+      ],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
       "file": "reception-overbook.js",
       "label": "المريض",
       "name": "patient_id",
@@ -18106,15 +18140,15 @@
     },
     {
       "file": "reception-services.js",
-      "label": "احتساب مقدم ٢٥٪ والأقساط على عدد زيارات الباكج",
+      "label": "احتساب المقدم والأقساط على عدد زيارات الباكج",
       "name": "",
       "kind": "label",
       "forms": [
         "تعاقد باكج — الأقساط تذكير حتى اعتماد استحقاقها"
       ],
       "tab": "reception_services",
-      "article": "package",
-      "text_sha256": "138a7df28021b1aa5d91359c7dff4d34e0cef37ecfacd8d41e4ba5199a1f6eed"
+      "article": "ortho-installment-plan",
+      "text_sha256": "c8a5988e06eb156fae4d3348c68fd8169dd7251144f739625531f2631d2382df"
     },
     {
       "file": "reception-services.js",
@@ -18151,6 +18185,30 @@
       "tab": "reception_services",
       "article": "package",
       "text_sha256": "3cfafac04a3d029875ebe12494e2d18b38b140f3b96720e48c6741648d38891c"
+    },
+    {
+      "file": "reception-services.js",
+      "label": "المقدم (المقترح 25% — اكتب المتفق عليه)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "تعاقد باكج — الأقساط تذكير حتى اعتماد استحقاقها"
+      ],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "56ff4343432eb21f4258c04bffa097a0d8849e17a1f856e963497bf0005d2fff"
+    },
+    {
+      "file": "reception-services.js",
+      "label": "تكلفة التقويم من المعمل (بتتخصم من نصيب الدكتور)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "تعاقد باكج — الأقساط تذكير حتى اعتماد استحقاقها"
+      ],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "6b05a47476737768ea0d01824231fe5953fedf77e225416075f8e7833ae02179"
     },
     {
       "file": "reception-services.js",
