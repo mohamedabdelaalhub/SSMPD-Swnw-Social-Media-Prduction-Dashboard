@@ -35,9 +35,9 @@ const fs = require("fs"), assert = require("node:assert/strict");
 
   const idx = fs.readFileSync("supabase/functions/meta-comments/index.ts", "utf8"), msg = fs.readFileSync("supabase/functions/meta-comments/messages.ts", "utf8");
   assert.match(idx, /eq\("key", "agent_owns"\)/, "since 20261209100000 the switch is agent_owns (the key the agent reads)");
-  assert.match(idx, /syncMessages\(db, brand, cfg, token, report, messagesAutopilot\(auto\.messages, agent, brand\), agentOn\(agent, brand\)\)/);
+  assert.match(idx, /syncMessages\(db, brand, cfg, token, report, messagesAutopilot\(auto\.messages, agent, brand\), agentOn\(agent, brand\), deadline\)/);
   assert.match(idx, /agentOn\(agent, c\.brand\) \? agentCommentDecision\(d0\) : d0/);
-  assert.match(msg, /autopilot: boolean, agent = false\) \{[\s\S]{0,80}if \(agent\) \{ autopilot = false;/);
+  assert.match(msg, /autopilot: boolean, agent = false, deadline = Infinity\) \{[\s\S]{0,80}if \(agent\) \{ autopilot = false;/);
   assert(msg.indexOf("if (agent) return;") > 0 && msg.indexOf("if (agent) return;") < msg.indexOf("await sendFlowReminders(db, brand"), "no reminders / handoff review for a handed-over page");
   assert.match(msg, /export async function sendManualMessage/, "manual reply untouched");
   console.log("PASS social agent_messages: per-page handover logic, seed false + no overwrite, live file verbatim, wiring");

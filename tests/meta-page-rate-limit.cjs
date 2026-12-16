@@ -168,7 +168,7 @@ function makeDb(){
  assert.match(comments,/const gget = pageGet\(db, brand\);/,'every page read in syncBrand goes through pageGet');
  assert.match(comments,/filter\(\(j\) => fbListOk && stale\(j\.facebook_post_id\)\)/);assert.match(comments,/filter\(\(j\) => igListOk && stale\(j\.instagram_media_id\)\)/);
  assert.match(comments,/if \(c === undefined \|\| c < 0\) return age > 2 \* 3600e3;/,'posts outside the page list: every 2 hours, not every run');
- assert.match(comments,/await cooldownUntil\(db, brand\)\) \{ report\.errors\.push\(`\$\{brand\} syncMessages: paused/);
+ assert.match(comments,/pausedBrands\.has\(brand\)\) \{ report\.errors\.push\(`\$\{brand\} syncMessages: paused/);
  assert.match(read('supabase/functions/meta-engagement-sync/index.ts'),/isMetaRateLimit\(result\.error\)[\s\S]*setCooldown\(admin, job\.brand, \{ hard: true/);
  assert.match(read('supabase/functions/meta-insights/index.ts'),/if \(paused\.get\(job\.brand\)\) continue;[\s\S]*errs\.find\(\(e\) => isMetaRateLimit\(e\)\)/);
  assert.match(read('supabase/functions/meta-leadgen-sync/index.ts'),/if \(await cooldownUntil\(admin, b\.brand\)\)[\s\S]*if \(err && isMetaRateLimit\(err\)\)/);
