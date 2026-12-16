@@ -1,10 +1,11 @@
 /* Load a screen's own files when the screen opens (owner 2026-12-16 «موافق على القاعدة»: a new feature's JS loads with its
    screen, not on the first open of the dashboard — docs/owner-decisions/01-look-and-use/2026-12-16-new-feature-js-lazy.md).
    Usage, in the code that opens the new screen:
-     SSMPDLazy.script(['assets/js/my-feature/helpers.js?v=1', 'assets/js/my-feature/screen.js?v=1'])
+     SSMPDLazy.script(['assets/js/<feature>-helpers.js' + V1, 'assets/js/<feature>.js' + V1])
        .then(function () { window.SSMPDMyFeature.render(host); });
-     SSMPDLazy.css('assets/css/my-feature.css?v=1');
-   Write the path with ?v= exactly like that: after every merge scripts/stamp-versions.py replaces the token with the file's content
+     SSMPDLazy.css('assets/css/<feature>.css' + V1);
+   where V1 stands for the literal text "?v=1" written right after the real file name, inside the same string
+   (spelled out here only so the stamper doesn't read this comment as a reference to a real file): after every merge scripts/stamp-versions.py replaces the token with the file's content
    hash, so a changed file is downloaded again and an unchanged one comes from the browser cache.
    - files in the list load one after the other (later ones may use earlier ones); each file is fetched once per page, a second
      call for the same file (any ?v=) gets the same promise;
