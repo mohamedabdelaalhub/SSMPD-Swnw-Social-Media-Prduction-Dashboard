@@ -399,7 +399,9 @@
       return { html: box(BIZ_SAY[br.kind] ? 'الموظف — ' + BIZ_SAY[br.kind] : 'الطلب', out, 'data-rvd-employee') + (own ? box('تفاصيل الطلب', own, 'data-rvd-req') : '') + cash };
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الطلب مش ظاهرة هنا (' + e.message + ').') }; });
   }
-  var SUP_SAY = { supplier_payment: 'سداد', supplier_refund: 'استرداد من المورد', supplier_return: 'مرتجع للمورد', patient_return: 'مرتجع من مريض' };
+  var SUP_SAY = { supplier_payment: 'سداد', supplier_refund: 'استرداد من المورد', supplier_return: 'مرتجع للمورد', patient_return: 'مرتجع من مريض', supplier_opening: 'رصيد افتتاحي' };
+  /* owner 2026-12-16 اعمله زي العينة (رصيد افتتاحي لمورد): its direction and date, and the balance after approval */
+  var OPEN_DIR = { payable: 'علينا للمورد', receivable: 'لينا عند المورد' };
   function supplier(it, ctx) {
     return finSnap(it.at).then(function (s) {
       s = obj(s) || {};
@@ -408,9 +410,11 @@
       var sup = by(s.suppliers, a.supplier_id), amount = n2(a.amount), name = (sup && sup.name) || it.supplier || 'المورد';
       var out = kv('المورد', esc(name)) + kv('النوع', esc(SUP_SAY[a.kind] || a.kind)) + (a.reference ? kv('المرجع / رقم الفاتورة', esc(a.reference)) : '') + (a.method ? kv('الطريقة', esc(METHOD[a.method] || a.method)) : '') +
         (a.quantity != null ? kv('الكمية', esc(String(a.quantity))) : '') + (a.created_at ? kv('التاريخ', esc(when(a.created_at))) : '');
+      var op = a.kind === 'supplier_opening' ? (obj(a.payload) || {}) : null;
+      if (op) out += kv('الرصيد ده', esc(OPEN_DIR[op.direction] || '—')) + (op.as_of ? kv('لحد تاريخ', esc(op.as_of)) : '') + (op.note ? kv('ملاحظة', esc(op.note)) : '');
       var own = payloadKv(a.payload, ['reference', 'method', 'note']);
       if (sup && sup.balance != null) {
-        var bal = n2(sup.balance), after = a.kind === 'supplier_payment' ? bal - amount : a.kind === 'supplier_refund' ? bal + amount : null;
+        var bal = n2(sup.balance), after = a.kind === 'supplier_payment' ? bal - amount : a.kind === 'supplier_refund' ? bal + amount : op ? (op.direction === 'receivable' ? bal - amount : bal + amount) : null;
         out += kv('رصيد المورد دلوقتي', num(bal, bal >= 0 ? 'المركز عليه لـ«' + name + '» ' + money(bal) + ' حسب الحسابات.' : '«' + name + '» عليه للمركز ' + money(-bal) + ' حسب الحسابات.'), 'data-rvd-supplier-balance');
         if (after != null) out += kv('بعد ما تعتمد', num(after, 'بعد الحركة دي رصيد «' + name + '» هيبقى ' + money(after) + '.', after < 0 ? 'is-warn' : ''));
       }

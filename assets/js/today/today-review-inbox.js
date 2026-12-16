@@ -22,7 +22,7 @@
   var FIN_KIND = { refund: 'استرداد', expense: 'مصروف', general_expense: 'مصروف عام', fund: 'تغذية خزينة', deposit: 'إيداع', opening: 'رصيد افتتاحي', void: 'إلغاء إيصال' };
   var BIZ_KIND = { employment: 'تعيين', payroll: 'مرتبات', salary_payment: 'صرف مرتبات', advance: 'سلفة', asset: 'أصل', depreciation: 'إهلاك',
     tax: 'ضريبة', tax_payment: 'سداد ضريبة', statutory_payment: 'سداد تأمينات' };
-  var SUP_KIND = { supplier_payment: 'سداد مورد', supplier_refund: 'استرداد من مورد', supplier_return: 'مرتجع لمورد', patient_return: 'مرتجع من مريض' };
+  var SUP_KIND = { supplier_payment: 'سداد مورد', supplier_refund: 'استرداد من مورد', supplier_return: 'مرتجع لمورد', patient_return: 'مرتجع من مريض', supplier_opening: 'رصيد افتتاحي لمورد' };  // supplier_opening: owner 2026-12-16 اعمله زي العينة (رصيد افتتاحي لمورد)
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(v) { return window.SSMPDMoney.format(v, { locale: LOCALE }); }
