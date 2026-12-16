@@ -8,14 +8,25 @@
 --      on with no permissive policy, so clients already read nothing; access is through SECURITY DEFINER RPCs and the service-role Edge Function
 --      (patients-create). Everything is revoked from public / anon / authenticated; service_role keeps what it has.
 -- Nothing removed: no table, row, policy, function or column is dropped or changed — grants only. Idempotent (safe to run twice).
+-- APPLY AS supabase_admin (psql -U supabase_admin): the net / hooks grants were made by their owner (the extension owner), and only the owner
+-- or a superuser can revoke them — run as plain postgres the revokes only warn «no privileges could be revoked». The guard below refuses
+-- (nothing applied) when the current role cannot revoke them. The saved-grant table is handed to postgres so later files can use it.
 -- Rollback: supabase/rollbacks/20261216100000_lock_exposed_queue_grants.rollback.sql (restores the grants exactly as before, saved below).
 -- Live dry-run (rolled back): tests/lock-exposed-queue-grants-live-rollback.sql   PGlite: tests/lock-exposed-queue-grants-sql.cjs
 begin;
 set local lock_timeout = '5s';
 
-do $$ begin
+do $$
+declare t text; o regrole;
+begin
   if to_regclass('public.insurance_plans') is null or to_regclass('public.insurance_plan_service_rules') is null then
     raise exception 'insurance plan tables missing — check the order'; end if;
+  foreach t in array array['net.http_request_queue', 'net._http_response', 'supabase_functions.hooks', 'public.insurance_plans', 'public.insurance_plan_service_rules'] loop
+    continue when to_regclass(t) is null;
+    select c.relowner::regrole into o from pg_class c where c.oid = t::regclass;
+    if not (select r.rolsuper from pg_roles r where r.rolname = current_user) and not pg_has_role(current_user, o, 'USAGE') then
+      raise exception '% is owned by %: apply this file as that role or a superuser (psql -U supabase_admin) — nothing applied', t, o; end if;
+  end loop;
 end $$;
 
 -- the grants as they were, once (the rollback re-grants exactly these)
@@ -24,6 +35,10 @@ create table if not exists public.security_grant_saved(
   saved_at timestamptz not null default now(), primary key (migration, obj, grantee, privilege, col));
 alter table public.security_grant_saved enable row level security;
 revoke all on public.security_grant_saved from public, anon, authenticated;
+do $$ begin
+  if (select c.relowner from pg_class c where c.oid = 'public.security_grant_saved'::regclass) <> 'postgres'::regrole then
+    alter table public.security_grant_saved owner to postgres; end if;
+end $$;
 
 do $$
 declare t text; r record;

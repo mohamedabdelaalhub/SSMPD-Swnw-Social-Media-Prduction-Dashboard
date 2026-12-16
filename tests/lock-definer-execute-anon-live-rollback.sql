@@ -2,7 +2,7 @@
 -- public token pages and what anon really needs). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. Output: ONE table,
 -- FAILURES FIRST, result PASS / FAIL in the first column, 'actual' cut at 70 characters.
 --   D1 anon-executable definer functions: before → after (info + must go down)   D2 no function lost authenticated / service_role access
---   D3 every public token page still open to anon   D4 every definer named in an anon / PUBLIC RLS policy still open to anon
+--   D3 every public token page still open to anon   D4 every definer named in an anon / PUBLIC RLS policy that anon could run before is still open
 --   D5 anon calls a public page with a random token → its own answer, not «permission denied»
 --   D6 every revoked function is really closed for anon   D7 a plain reception account still runs a dashboard RPC (its own error, not permission)
 --   D8 a NEW function: anon ✗, authenticated ✓, service_role ✓   D9 every revoked grant is saved for the rollback
@@ -162,11 +162,12 @@ begin
   insert into dry values ('D2 staff / service access unchanged', 'no function lost authenticated / service_role', coalesce(bad, 'none lost'), bad is null);
   select string_agg(x, ', ') into bad from unnest(v_public) x where to_regprocedure(x) is not null and not has_function_privilege('anon', x, 'EXECUTE');
   insert into dry values ('D3 public pages open', 'anon ✓ on every class-C page', coalesce(bad, 'all open'), bad is null);
-  select string_agg(distinct p.oid::regprocedure::text, ', ') into bad
+  select count(distinct p.oid) || ': ' || string_agg(distinct p.oid::regprocedure::text, ', ') into bad
     from pg_policies pol, regexp_matches(coalesce(pol.qual, '') || ' ' || coalesce(pol.with_check, ''), '([a-z_][a-z0-9_]*)\s*\(', 'g') m
     join pg_proc p on p.proname = m[1]
+    join pre on pre.oid = p.oid and pre.anon_x
    where ('anon' = any(pol.roles) or 'public' = any(pol.roles)) and p.prosecdef and not has_function_privilege('anon', p.oid, 'EXECUTE');
-  insert into dry values ('D4 anon policy functions open', 'none closed', coalesce(bad, 'none closed'), bad is null);
+  insert into dry values ('D4 anon policy functions open', 'none of those open before got closed', coalesce(bad, 'none closed'), bad is null);
   begin
     execute 'set local role anon';
     perform public.clinic_reception_my_turn(gen_random_uuid());
@@ -220,5 +221,5 @@ begin
   select count(distinct obj) into n from public.security_grant_saved where migration = '20261216120000' and obj not like 'default:%';
   insert into dry values ('D9 revoked grants saved', '= functions closed (D1 drop)', n || ' saved, ' || (n0 - n1) || ' closed', n = n0 - n1);
 end $t$;
-select case when ok then 'PASS' else 'FAIL' end result, step, left(actual, 70) actual, left(expected, 50) expected from dry order by ok, step;
+select case when ok then 'PASS' else 'FAIL' end result, step, left(actual, 150) actual, left(expected, 50) expected from dry order by ok, step;
 rollback;

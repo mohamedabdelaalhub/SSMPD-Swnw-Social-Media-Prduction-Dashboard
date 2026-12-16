@@ -1,4 +1,5 @@
 -- Rollback of 20261216100000_lock_exposed_queue_grants.sql: re-grants exactly the privileges saved before the revoke (grants only; no data changes).
+-- Run as supabase_admin, like the migration (the net / hooks grants belong to their owner).
 begin;
 do $$
 declare r record;

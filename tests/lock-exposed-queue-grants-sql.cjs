@@ -3,7 +3,8 @@
 // (live ACL check 2026-12-15). PGlite with stub tables in the live shape (no RLS on the net / hooks tables, ALL granted to anon + authenticated):
 //   queue / responses / hooks → anon + authenticated keep INSERT only (+ SELECT(id) on the queue when net.http_post is not security definer);
 //   insurance tables → nothing for public / anon / authenticated, service_role unchanged; a second run changes nothing; the rollback restores
-//   every saved grant exactly; the live dry-run body is the migration body.
+//   every saved grant exactly; a role that cannot revoke the owner's grants is refused before anything changes; the live dry-run body
+//   is the migration body.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const M = path.join(__dirname, '..', 'supabase', 'migrations', '20261216100000_lock_exposed_queue_grants.sql');
 const R = path.join(__dirname, '..', 'supabase', 'rollbacks', '20261216100000_lock_exposed_queue_grants.rollback.sql');
@@ -37,6 +38,12 @@ const MIG = fs.readFileSync(M, 'utf8');
       where c.oid in ('net.http_request_queue'::regclass, 'net._http_response'::regclass, 'supabase_functions.hooks'::regclass,
                       'public.insurance_plans'::regclass, 'public.insurance_plan_service_rules'::regclass) order by 1, 2, 3`)).rows;
     const before = await snapshot();
+    // a role that neither owns the tables nor is superuser is refused before anything changes (the net grants belong to their owner)
+    await db.exec('create role plain_migrator; grant usage, create on schema public to plain_migrator; grant usage on schema net, supabase_functions to plain_migrator');
+    await db.exec('set role plain_migrator');
+    await assert.rejects(() => db.exec(MIG), /apply this file as that role or a superuser/, 'non-owner refused');
+    await db.exec('rollback'); await db.exec('reset role');
+    assert.deepEqual(await snapshot(), before, 'refusal changed nothing');
     await db.exec(MIG);
     const after1 = await snapshot();
     await db.exec(MIG);   // idempotent

@@ -1,10 +1,10 @@
 -- Live dry-run of 20261216100000_lock_exposed_queue_grants.sql (security (ii): pg_net queue / responses, webhooks hooks, insurance-plan tables).
--- ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. No request is ever sent: a row enqueued inside this transaction is never
+-- ONE transaction ending in ROLLBACK, run as supabase_admin (psql -U supabase_admin, like the migration); nothing is kept. No request is ever sent: a row enqueued inside this transaction is never
 -- committed, so pg_net never sees it. Output: ONE table, FAILURES FIRST, result PASS / FAIL in the first column, 'actual' cut at 70 characters.
 --   Q1 queue / responses / hooks: anon + authenticated read / change nothing   Q2 INSERT kept where it was granted before
 --   Q3 a signed-in user can still enqueue through net.http_post (database triggers keep working)   Q4 the headers column is not readable
 --   I1 insurance tables: nothing for public / anon / authenticated   I2 service_role unchanged   I3 no invoker function / view reads them
---   S1 the saved-grant table is internal   S2 every grant was saved (rollback has what it needs)
+--   S1 the saved-grant table is internal and owned by postgres   S2 every grant was saved (rollback has what it needs)
 begin;
 savepoint lq_live_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
 -- >>> BEGIN migration body <<<
@@ -18,13 +18,24 @@ savepoint lq_live_guard;   -- fails outside an explicit transaction: then nothin
 --      on with no permissive policy, so clients already read nothing; access is through SECURITY DEFINER RPCs and the service-role Edge Function
 --      (patients-create). Everything is revoked from public / anon / authenticated; service_role keeps what it has.
 -- Nothing removed: no table, row, policy, function or column is dropped or changed — grants only. Idempotent (safe to run twice).
+-- APPLY AS supabase_admin (psql -U supabase_admin): the net / hooks grants were made by their owner (the extension owner), and only the owner
+-- or a superuser can revoke them — run as plain postgres the revokes only warn «no privileges could be revoked». The guard below refuses
+-- (nothing applied) when the current role cannot revoke them. The saved-grant table is handed to postgres so later files can use it.
 -- Rollback: supabase/rollbacks/20261216100000_lock_exposed_queue_grants.rollback.sql (restores the grants exactly as before, saved below).
 -- Live dry-run (rolled back): tests/lock-exposed-queue-grants-live-rollback.sql   PGlite: tests/lock-exposed-queue-grants-sql.cjs
 set local lock_timeout = '5s';
 
-do $$ begin
+do $$
+declare t text; o regrole;
+begin
   if to_regclass('public.insurance_plans') is null or to_regclass('public.insurance_plan_service_rules') is null then
     raise exception 'insurance plan tables missing — check the order'; end if;
+  foreach t in array array['net.http_request_queue', 'net._http_response', 'supabase_functions.hooks', 'public.insurance_plans', 'public.insurance_plan_service_rules'] loop
+    continue when to_regclass(t) is null;
+    select c.relowner::regrole into o from pg_class c where c.oid = t::regclass;
+    if not (select r.rolsuper from pg_roles r where r.rolname = current_user) and not pg_has_role(current_user, o, 'USAGE') then
+      raise exception '% is owned by %: apply this file as that role or a superuser (psql -U supabase_admin) — nothing applied', t, o; end if;
+  end loop;
 end $$;
 
 -- the grants as they were, once (the rollback re-grants exactly these)
@@ -33,6 +44,10 @@ create table if not exists public.security_grant_saved(
   saved_at timestamptz not null default now(), primary key (migration, obj, grantee, privilege, col));
 alter table public.security_grant_saved enable row level security;
 revoke all on public.security_grant_saved from public, anon, authenticated;
+do $$ begin
+  if (select c.relowner from pg_class c where c.oid = 'public.security_grant_saved'::regclass) <> 'postgres'::regrole then
+    alter table public.security_grant_saved owner to postgres; end if;
+end $$;
 
 do $$
 declare t text; r record;
@@ -68,7 +83,7 @@ grant all on dry to public;
 do $t$
 declare bad text; n int; err text; v_id bigint;
 begin
-  select string_agg(y.t || ':' || y.r || ':' || y.p, ', ') into bad
+  select count(*) || ': ' || string_agg(y.t || ':' || y.r || ':' || y.p, ', ') into bad
     from unnest(array['net.http_request_queue', 'net._http_response', 'supabase_functions.hooks']) x(t)
     cross join unnest(array['anon', 'authenticated']) x2(r) cross join unnest(array['SELECT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) x3(p)
     cross join lateral (select x.t, x2.r, x3.p) y(t, r, p)
@@ -94,7 +109,7 @@ begin
     execute 'reset role'; err := 'READABLE';
   exception when others then execute 'reset role'; err := sqlerrm; end;
   insert into dry values ('Q4 queue headers not readable', 'permission denied', err, err like '%permission denied%');
-  select string_agg(y.t || ':' || y.r || ':' || y.p, ', ') into bad
+  select count(*) || ': ' || string_agg(y.t || ':' || y.r || ':' || y.p, ', ') into bad
     from unnest(array['public.insurance_plans', 'public.insurance_plan_service_rules']) x(t)
     cross join unnest(array['public', 'anon', 'authenticated']) x2(r) cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) x3(p)
     cross join lateral (select x.t, x2.r, x3.p) y(t, r, p)
@@ -110,10 +125,12 @@ begin
     union all
     select schemaname || '.' || viewname from pg_views where definition ~ 'insurance_plan(s|_service_rules)') z;
   insert into dry values ('I3 no invoker reader', '0 invoker functions / views read the tables', n || coalesce(' ' || bad, ''), n = 0);
-  insert into dry values ('S1 saved grants internal', 'authenticated cannot read', has_table_privilege('authenticated', 'public.security_grant_saved', 'SELECT')::text,
-    not has_table_privilege('authenticated', 'public.security_grant_saved', 'SELECT'));
+  insert into dry values ('S1 saved grants internal', 'authenticated cannot read; owner postgres',
+    has_table_privilege('authenticated', 'public.security_grant_saved', 'SELECT')::text || ' / owner ' || (select c.relowner::regrole::text from pg_class c where c.oid = 'public.security_grant_saved'::regclass),
+    not has_table_privilege('authenticated', 'public.security_grant_saved', 'SELECT')
+    and (select c.relowner from pg_class c where c.oid = 'public.security_grant_saved'::regclass) = 'postgres'::regrole);
   select count(*) into n from public.security_grant_saved where migration = '20261216100000';
   insert into dry values ('S2 grants saved for rollback', '> 0 rows', n::text, n > 0);
 end $t$;
-select case when ok then 'PASS' else 'FAIL' end result, step, left(actual, 70) actual, left(expected, 50) expected from dry order by ok, step;
+select case when ok then 'PASS' else 'FAIL' end result, step, left(actual, 150) actual, left(expected, 50) expected from dry order by ok, step;
 rollback;
