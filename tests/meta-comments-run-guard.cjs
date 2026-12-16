@@ -46,15 +46,33 @@ function fakeDb() {
 
   // ---- 3) index.ts wiring (Deno file: read as text, like the other meta-comments tests) ----
   const idx = read("supabase/functions/meta-comments/index.ts");
-  assert.match(idx, /MAX_READS_PER_RUN = Number\(Deno\.env\.get\("META_COMMENTS_MAX_READS"\)\) \|\| 30/);
+  assert.match(idx, /MAX_READS_PER_RUN = Number\(Deno\.env\.get\("META_COMMENTS_MAX_READS"\)\) \|\| 15/);
   assert.match(idx, /jobs = jobs\.slice\(\)\.sort\(\(a, b\) => readAt\(a\) - readAt\(b\)\);\s*\n\s*if \(jobs\.length > MAX_READS_PER_RUN\)[\s\S]{0,160}jobs = jobs\.slice\(0, MAX_READS_PER_RUN\)/, "oldest-read first, then capped");
   assert.match(idx, /if \(Date\.now\(\) > deadline\) \{ out\.failedRef = /, "deadline checked inside the post pool; the post is not stamped");
   assert.match(idx, /\.order\("published_at", \{ ascending: false \}\)\.limit\(60\)/, "ordered jobs query");
   assert.match(idx, /const pausedBrands = new Set<string>\(\);\s*\n\s*for \(const \[b\] of Object\.entries\(byBrand\)\) if \(await cooldownUntil\(db, b\)\) pausedBrands\.add\(b\)/);
   assert.match(idx, /if \(pausedBrands\.has\(brand\)\) \{ report\.errors\.push\(`\$\{brand\}: paused[\s\S]{0,40}continue; \}/, "paused brand: no syncBrand");
   assert.match(idx, /syncBrand\(db, brand, cfg, list, report, deadline\)/); assert.match(idx, /syncMessages\(db, brand, cfg, token, report, [^)]*\), agentOn\(agent, brand\), deadline\)/);
-  assert.match(idx, /autopilotComments\(db, report, agent, pausedBrands\)/); assert.equal((idx.match(/sendApproved\(db, report, undefined, pausedBrands\)/g) || []).length, 2 + 0, "both background sendApproved calls skip paused brands");
+  assert.match(idx, /autopilotComments\(db, report, agent, pausedBrands, deadline\)/); assert.equal((idx.match(/sendApproved\(db, report, undefined, pausedBrands\)/g) || []).length, 2 + 0, "both background sendApproved calls skip paused brands");
   assert.match(idx, /q = q\.not\("brand", "in", /, "autopilot does not queue replies for a paused page");
+  // ---- 4) the run is split in two halves that alternate by themselves (no cron change): «read» and «reply» ----
+  assert.match(idx, /const RUN_BUDGET_MS = Number\(Deno\.env\.get\("META_COMMENTS_BUDGET_MS"\)\) \|\| 25000/);
+  assert.match(idx, /async function nextRunMode[\s\S]*?upsert\(\{ key: "comments_run_mode", value: \{ next: cur === "read" \? "reply" : "read"[\s\S]*?return cur;/, "alternates read/reply, flipped before the work");
+  assert.match(idx, /\["all", "read", "reply"\]\.includes\(body\.mode\) \? body\.mode : await nextRunMode\(db\)/, "a cron body {mode} overrides the alternation");
+  const run = idx.slice(idx.indexOf("async function runSync"), idx.indexOf("async function sendApproved"));
+  assert.match(run, /if \(mode !== "reply"\) for \(const \[brand, list\] of brands\)[\s\S]*syncBrand/, "reading comments only in read/all");
+  assert.match(run, /if \(mode !== "reply"\) await budgeted\("autoReply"/);
+  assert.match(run, /if \(mode !== "read" && auto\.comments\) \{[\s\S]*autopilotComments[\s\S]*sendApproved \(autopilot\)/, "autopilot only in reply/all");
+  assert.match(run, /if \(mode !== "read"\) for \(const \[brand\] of brands\)[\s\S]*syncMessages/, "messages only in reply/all");
+  assert.match(idx, /if \(Date\.now\(\) > deadline\) \{ report\.deadline = true; break; \}[\s\S]{0,160}await tick\(\);/, "autopilot stops at the deadline and yields between comments");
+  assert.match(idx, /if \(\+\+n % 10 === 0\) await tick\(\);/, "autoReply yields every 10 rows");
+  // the mode logic itself, run for real on a tiny store: strict alternation, and a broken store falls back to «read»
+  const modeSrc = idx.slice(idx.indexOf("async function nextRunMode"), idx.indexOf("const tick"));
+  const nm = new Function("return (" + ts.transpileModule(modeSrc, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^"use strict";/, "").trim() + ")")();
+  const store = new Map(), sdb = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: store.has("m") ? { value: store.get("m") } : null }) }) }), upsert: async (r) => { store.set("m", r.value); return {}; } }) };
+  const seq = []; for (let i = 0; i < 5; i++) seq.push(await nm(sdb));
+  assert.deepEqual(seq, ["read", "reply", "read", "reply", "read"], "strict alternation");
+  assert.equal(await nm({ from() { throw new Error("db down"); } }), "read", "store down → read");
   // the sync stays inside the owner's rules: nothing removed — the earlier guards are still there
   assert.match(idx, /RUN_BUDGET_MS/); assert.match(idx, /mapPool\(jobs, 5,/); assert.match(idx, /isPermanentGraphError/);
   console.log("PASS meta-comments run guard: paused page untouched (read/queue/send), per-run read cap oldest-first, deadline inside loops, ordered jobs");
