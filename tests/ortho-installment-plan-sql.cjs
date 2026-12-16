@@ -1,0 +1,106 @@
+// Orthodontic installment plan (owner 2026-12-16): SQL behaviour of 20261216570000_ortho_installment_plan.
+// Synthetic data only. Plan 10000 over 4 visits, deposit typed 1000, lab cost 3000, doctor 30%:
+//   visit 1 (2500): lab take 2500 → fee 0; visit 2 (2500): take 500 → fee 600; then «التقويم خلص بدري» merges 3+4 → visit 3 (5000) fee 1500.
+const assert = require('node:assert/strict'), fs = require('node:fs'), boot = require('./helpers/reception.cjs'), { randomUUID } = require('crypto');
+const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB = 'supabase/rollbacks/20261216570000_ortho_installment_plan.rollback.sql';
+(async () => {
+  { const L = fs.readFileSync('tests/ortho-installment-plan-live-rollback.sql', 'utf8'), M = fs.readFileSync(MIG, 'utf8');
+    assert.equal(L.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0], M.split('\nbegin;\n')[1].split('\ncommit;')[0], 'live dry-run body == migration body'); }
+  const { db, as, rpc, id } = await boot(['reception_services_packages']);
+  const w = await rpc('clinic_reception_bootstrap');
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const snap = () => rpc('clinic_reception_snapshot', { p_workspace: w, p_from: date, p_to: date });
+  const cmd = (p_action, p_payload, p_token = randomUUID()) => rpc('clinic_reception_command', { p_workspace: w, p_action, p_payload, p_token });
+  const q = async (sql, args = []) => { await db.exec('reset role'); const r = (await db.query(sql, args)).rows; return r; };
+  const s0 = await snap();
+  const patient = s0.patients[0].id, provider = s0.providers[0].id;
+
+  await db.exec('reset role');
+  for (const f of ['20261114170000_reception_orthodontic_terms', '20261114171500_reception_split_receipt', '20261114174500_reception_plan_amendments'])
+    await db.exec(fs.readFileSync('supabase/migrations/' + f + '.sql', 'utf8'));
+  const before = (await db.query("select md5(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure)) m")).rows[0].m;
+  await db.exec(fs.readFileSync(MIG, 'utf8'));
+  await assert.rejects(() => db.exec(fs.readFileSync(MIG, 'utf8')), /من قبل/, 'double apply refused');
+  await db.exec('rollback');
+  await as(1);
+
+  await cmd('member', { admin_id: id(2), capabilities: ['view', 'manage', 'review', 'warehouse', 'execute', 'collect', 'book'] });
+  const service = (await cmd('service', { code: 'ORTHO-T', name: 'تقويم تجربة', department: 'عيادة تجربة', price: 10000, minutes: 30, bom: [] })).id;
+  const ag = (await cmd('agreement', { provider_id: provider, service_code: 'ORTHO-T', rate: 30, deduct_material_cost: false, from: new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10), to: '2030-01-01', reference: 'AG-ORTHO' })).id;
+  await as(2); await cmd('agreement_review', { id: ag, approve: true }); await as(1);
+  const tpl = (await cmd('template', { code: 'ORTHO-PLAN', name: 'خطة تقويم', price: 10000, visits: 1, validity_days: 730, terms: 'تقويم بالأقساط', lines: [{ visit_no: 1, service_id: service, quantity: 1 }] })).id;
+  await q('update clinic_reception.package_templates set orthodontic=true where id=$1', [tpl]); await as(1);
+  await cmd('availability', { provider_id: provider, starts_at: date + 'T06:00:00Z', ends_at: date + 'T20:00:00Z' });
+  const register = (await cmd('register', { name: 'خزينة', direction: 'both' })).id;
+  const shift = (await cmd('shift_open', { register_id: register })).id;
+
+  const lines = (dep, n, rest) => [{ due_on: date, amount: dep }, ...Array.from({ length: n }, (_, i) => ({ due_on: date, amount: rest[i] }))];
+  const terms = extra => ({ price: '10000', visits: '4', days: '730', schedule: 'visit', ...extra });
+
+  // 1) deposit typed by reception (1000, not the old 2500) + lab cost stored
+  const pkg = (await cmd('package_sell', { patient_id: patient, template_id: tpl, orthodontic_terms: terms({ deposit: '1000', lab_cost: '3000' }), installments: lines(1000, 4, [2250, 2250, 2250, 2250]) })).id;
+  let row = (await q('select lab_cost, payment_schedule, contract_price from clinic_reception.packages where id=$1', [pkg]))[0];
+  assert.equal(Number(row.lab_cost), 3000); assert.equal(row.payment_schedule, 'visit'); assert.equal(Number(row.contract_price), 10000);
+  await as(1);
+  // old clients (no deposit) still need the quarter; a wrong deposit / lab cost is refused
+  const old = (await cmd('package_sell', { patient_id: patient, template_id: tpl, orthodontic_terms: terms({}), installments: lines(2500, 4, [1875, 1875, 1875, 1875]) })).id;
+  assert.equal(Number((await q('select lab_cost from clinic_reception.packages where id=$1', [old]))[0].lab_cost), 0); await as(1);
+  await assert.rejects(() => cmd('package_sell', { patient_id: patient, template_id: tpl, orthodontic_terms: terms({}), installments: lines(1000, 4, [2250, 2250, 2250, 2250]) }), /المقدم/);
+  await assert.rejects(() => cmd('package_sell', { patient_id: patient, template_id: tpl, orthodontic_terms: terms({ deposit: '20000' }), installments: lines(1000, 4, [2250, 2250, 2250, 2250]) }), /المقدم/);
+  await assert.rejects(() => cmd('package_sell', { patient_id: patient, template_id: tpl, orthodontic_terms: terms({ deposit: '1000', lab_cost: '99999' }), installments: lines(1000, 4, [2250, 2250, 2250, 2250]) }), /تكلفة التقويم/);
+
+  // 2) deposit collected; visit 1 executed: lab 3000 > 2500 → fee 0, take 2500
+  await cmd('collect', { patient_id: patient, package_id: pkg, amount: '1000', method: 'cash', reference: 'DEP-1', shift_id: shift });
+  const visit = async (n, hour) => {
+    const a = (await cmd('book', { patient_id: patient, provider_id: provider, service_id: service, starts_at: date + 'T' + hour + ':00:00Z', package_id: pkg, package_visit_no: n })).id;
+    const v = (await cmd('arrive', { id: a })).id;
+    const o = (await snap()).orders.find(x => x.visit_id === v);
+    await cmd('execute', { id: o.id });
+    return (await q('select doctor_fee, net_revenue from clinic_reception.orders where id=$1', [o.id]))[0];
+  };
+  let o1 = await visit(1, '07'); await as(1);
+  assert.equal(Number(o1.net_revenue), 2500); assert.equal(Number(o1.doctor_fee), 0, 'visit 1: lab absorbs the whole base');
+  // 3) visit 2: remaining lab 500 → fee (2500-500)*30% = 600; unfunded part stays on the patient
+  let o2 = await visit(2, '09'); await as(1);
+  assert.equal(Number(o2.doctor_fee), 600, 'visit 2: carried lab 500');
+  let s = await snap();
+  assert.equal(Number(s.ortho_lab_taken[pkg]), 3000, 'whole lab cost absorbed');
+  assert.equal(s.ortho_finish_enabled, true);
+  const p = s.packages.find(x => x.id === pkg);
+  assert.equal(Number(p.due), 4000, 'unpaid visits stay on the patient (5000 recognized − 1000 deposit)');
+  // FIFO: a 3000 payment settles the oldest visit invoice first
+  await cmd('collect', { patient_id: patient, package_id: pkg, amount: '3000', method: 'cash', reference: 'INST-2', shift_id: shift });
+  const inv = await q("select i.created_at, clinic_reception.due(i.id) d from clinic_reception.invoices i where package_id=$1 order by created_at, id", [pkg]); await as(1);
+  assert.deepEqual(inv.map(r => Number(r.d)), [0, 1000], 'oldest invoice settled first');
+
+  // 4) «التقويم خلص بدري» — refused for reception (no manage), short reason, unknown doctor
+  await as(3);
+  await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'الدكتور أكد إن التقويم خلص' }));
+  await as(1);
+  await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'خلص' }), /سبب/);
+  await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: randomUUID(), reason: 'الدكتور أكد إن التقويم خلص' }), /الدكتور/);
+  const tok = randomUUID(), payload = { package_id: pkg, provider_id: provider, reason: 'الدكتور أكد إن التقويم خلص بدري' };
+  const fin = await cmd('ortho_finish_early', payload, tok);
+  assert.equal(fin.final_visit, 3); assert.equal(Number(fin.final_value), 5000);
+  assert.deepEqual(await cmd('ortho_finish_early', payload, tok), { id: pkg }, 'idempotent retry');
+  const ents = await q('select visit_no, allocated_value from clinic_reception.entitlements where package_id=$1 order by visit_no', [pkg]);
+  assert.deepEqual(ents.map(e => [e.visit_no, Number(e.allocated_value)]), [[1, 2500], [2, 2500], [3, 5000]]);
+  assert.equal((await q('select visits from clinic_reception.packages where id=$1', [pkg]))[0].visits, 3);
+  assert.equal(ents.reduce((a, e) => a + Number(e.allocated_value), 0), 10000, 'price unchanged');
+  await as(1);
+  // 5) the final visit recognizes the remainder through the normal execute path: fee 5000 × 30% = 1500
+  const o3 = await visit(3, '11'); await as(1);
+  assert.equal(Number(o3.net_revenue), 5000); assert.equal(Number(o3.doctor_fee), 1500);
+  await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'تاني مرة بعد التنفيذ' }), /مفيش زيارات/);
+
+  // 6) a non-ortho order is untouched (no lab take)
+  assert.equal(Number((await q('select coalesce(sum(amount),0) s from clinic_reception.ortho_lab_takes where package_id=$1', [old]))[0].s), 0);
+
+  // 7) rollback restores service_operation byte-for-byte and keeps the data in a backup table; re-apply works
+  await db.exec(fs.readFileSync(RB, 'utf8'));
+  assert.equal((await db.query("select md5(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure)) m")).rows[0].m, before);
+  assert.equal(Number((await db.query('select sum(amount) s from clinic_reception.ortho_lab_backup')).rows[0].s), 3000);
+  await db.exec('drop table clinic_reception.ortho_lab_backup');
+  await db.exec(fs.readFileSync(MIG, 'utf8'));
+  console.log('ortho-installment-plan-sql: ok');
+})().catch(e => { console.error(e); process.exit(1); });

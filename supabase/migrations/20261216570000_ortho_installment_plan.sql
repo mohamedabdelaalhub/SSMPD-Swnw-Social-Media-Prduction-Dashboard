@@ -1,0 +1,192 @@
+-- Orthodontic installment plan (owner 2026-12-16, relayed by main chat 9 and answered in the reception chat):
+--   «زيارات المريض زي القسط بالظبط كل مرة يدفع وينقص من الفلوس اللي عليه» — revenue and the doctor's share per executed visit
+--   (unchanged: the entitlement execute path), unpaid remainder stays on the patient (package AR invoice), the next payment settles
+--   the oldest first (unchanged: collect walks the package invoices by created_at).
+--   «اول زيارة بيتخصم منها في حساب الدكتور تكلفة التقويم» + answers «حساب الدكتور ... بيتحاسب بعد خصم المستلزم»,
+--   «لو التكلفة كبيرة ... لغاية ما يخلص كامل التكلفة», «الجهاز بيتجاب من المعمل».
+-- What this file adds (Finance 5 design: reuse the included-material slot of the existing fee formula, NO new GL leg — the lab bill
+-- goes through the normal supplier path):
+--   1. packages.lab_cost: optional «تكلفة التقويم (المعمل)» typed at sale (orthodontic_terms.lab_cost, 0..price).
+--   2. clinic_reception.ortho_lab_takes(order_id, package_id, amount): on every executed visit of an ortho plan the doctor's fee base
+--      loses least(lab cost not yet absorbed, that visit's base) — visit 1 first, the excess carries to the next visits until the
+--      whole cost is absorbed. Remaining = lab_cost − takes of orders still 'completed' (a cancelled order frees its take).
+--      Patched in ONE place of clinic_reception.service_operation 'execute' (exact anchor counted once, previous definition saved).
+--   3. Deposit entered by reception: orthodontic_terms.deposit (0.01..price); the old fixed «price / 4» stays the default when
+--      deposit is not sent (old clients unchanged). Patched in ONE place of the ortho sale check.
+--   4. «التقويم خلص بدري» — public.clinic_reception_command 'ortho_finish_early' → clinic_reception.ortho_finish_early: the doctor who
+--      confirms + a reason; the remaining planned visits are merged into the NEXT unused visit (its value = the sum), so executing that
+--      visit through the normal execute path recognizes the remainder (revenue, doctor fee, lab take, 2151 use, AR for the unfunded
+--      part). Price unchanged. Waiving any unpaid remainder = the existing four-eyes credit note. Logged in plan_amendments.
+--      «المريض وقّف العلاج» = the existing package_cancel request (not touched).
+--   5. Snapshot: ortho_lab_taken {package_id: amount} and ortho_finish_enabled.
+-- Rollback: supabase/rollbacks/20261216570000_ortho_installment_plan.rollback.sql
+begin;
+
+do $$ declare d text; begin
+  if to_regclass('clinic_reception.ortho_lab_takes') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('clinic_reception.amend_plan(uuid,jsonb,uuid)') is null then raise exception 'طبّق تعديلات خطة التقويم أولًا'; end if;
+  d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
+  if (length(d)-length(replace(d,'is distinct from round(tp.price/4,2)','')))/length('is distinct from round(tp.price/4,2)') <> 1 then
+    raise exception 'شرط مقدم التقويم في service_operation اتغيّر (md5 %)', md5(d); end if;
+  if (length(d)-length(replace(d,'then included_cost else 0 end)*','')))/length('then included_cost else 0 end)*') <> 1
+     or (length(d)-length(replace(d,'fee:=round(','')))/length('fee:=round(') <> 1 then
+    raise exception 'سطر أتعاب الطبيب في service_operation اتغيّر (md5 %)', md5(d); end if;
+  if (length(d)-length(replace(d,$a$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}' where id=v;$a$,'')))
+     / length($a$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}' where id=v;$a$) <> 1 then
+    raise exception 'سطر حفظ جدول التقويم في service_operation اتغيّر (md5 %)', md5(d); end if;
+end $$;
+
+create table clinic_reception.ortho_saved_defs(name text primary key, def text not null);
+alter table clinic_reception.ortho_saved_defs enable row level security;
+revoke all on clinic_reception.ortho_saved_defs from public, anon, authenticated;
+insert into clinic_reception.ortho_saved_defs values
+  ('service_operation', pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure));
+
+alter table clinic_reception.packages add column lab_cost numeric(14,2) not null default 0 check (lab_cost >= 0);
+
+create table clinic_reception.ortho_lab_takes(
+  order_id uuid primary key references clinic_reception.orders(id),
+  package_id uuid not null references clinic_reception.packages(id),
+  amount numeric(14,2) not null check (amount > 0),
+  created_at timestamptz not null default now());
+create index ortho_lab_takes_package on clinic_reception.ortho_lab_takes(package_id);
+alter table clinic_reception.ortho_lab_takes enable row level security;
+revoke all on clinic_reception.ortho_lab_takes from public, anon, authenticated;
+
+-- deposit typed by reception (default: the old quarter)
+create function clinic_reception.ortho_deposit(p jsonb, price numeric) returns numeric
+language sql immutable set search_path = pg_catalog, public as $$
+  select case
+    when coalesce(p#>>'{orthodontic_terms,deposit}','') = '' then round(price/4,2)
+    when (p#>>'{orthodontic_terms,deposit}') !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' then null
+    when (p#>>'{orthodontic_terms,deposit}')::numeric between 0.01 and price then (p#>>'{orthodontic_terms,deposit}')::numeric
+  end $$;
+revoke all on function clinic_reception.ortho_deposit(jsonb, numeric) from public, anon, authenticated;
+
+create function clinic_reception.ortho_lab_cost(p jsonb, price numeric) returns numeric
+language plpgsql immutable set search_path = pg_catalog, public as $$
+declare s text := coalesce(p#>>'{orthodontic_terms,lab_cost}','');
+begin
+  if s = '' then return 0; end if;
+  if s !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' or s::numeric > price then
+    raise exception 'تكلفة التقويم (المعمل) لازم تكون رقم من 0 لحد سعر الخطة'; end if;
+  return s::numeric;
+end $$;
+revoke all on function clinic_reception.ortho_lab_cost(jsonb, numeric) from public, anon, authenticated;
+
+-- the part of the plan's lab cost taken off THIS order's fee base (visit 1 first, carried until absorbed)
+create function clinic_reception.ortho_lab_take(p_order uuid, p_base numeric) returns numeric
+language plpgsql set search_path = pg_catalog, public as $$
+declare pkg clinic_reception.packages%rowtype; left_ numeric; take numeric;
+begin
+  select b.* into pkg from clinic_reception.orders o
+    join clinic_reception.entitlements e on e.id = o.entitlement_id
+    join clinic_reception.packages b on b.id = e.package_id
+   where o.id = p_order and b.payment_schedule is not null and b.lab_cost > 0;
+  if not found then return 0; end if;
+  select pkg.lab_cost - coalesce(sum(t.amount),0) into left_
+    from clinic_reception.ortho_lab_takes t join clinic_reception.orders o on o.id = t.order_id
+   where t.package_id = pkg.id and t.order_id <> p_order and o.status = 'completed';
+  take := round(greatest(0, least(left_, coalesce(p_base,0))), 2);
+  delete from clinic_reception.ortho_lab_takes where order_id = p_order;
+  if take > 0 then
+    insert into clinic_reception.ortho_lab_takes(order_id, package_id, amount) values (p_order, pkg.id, take);
+  end if;
+  return take;
+end $$;
+revoke all on function clinic_reception.ortho_lab_take(uuid, numeric) from public, anon, authenticated;
+
+do $$ declare d text; begin
+  d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
+  d := replace(d, 'is distinct from round(tp.price/4,2)', 'is distinct from clinic_reception.ortho_deposit(p_payload,tp.price)');
+  d := replace(d, $a$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}' where id=v;$a$,
+    $b$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}',lab_cost=clinic_reception.ortho_lab_cost(p_payload,tp.price) where id=v;$b$);
+  d := replace(d, 'then included_cost else 0 end)*',
+    'then included_cost else 0 end-clinic_reception.ortho_lab_take(o.id,net-case when agreement.deduct_material_cost then included_cost else 0 end))*');
+  execute d;
+end $$;
+
+-- «التقويم خلص بدري»: merge every remaining planned visit into the next unused one
+create function clinic_reception.ortho_finish_early(w uuid, p jsonb, t uuid) returns jsonb
+language plpgsql set search_path = pg_catalog, public as $$
+declare
+  actor uuid := clinic_reception.access(w, 'manage');
+  pkg clinic_reception.packages%rowtype;
+  previous clinic_reception.plan_amendments%rowtype;
+  target clinic_reception.entitlements%rowtype;
+  merged numeric; merged_inst numeric; old_terms jsonb; doc clinic_reception.providers%rowtype;
+begin
+  if t is null or jsonb_typeof(p) is distinct from 'object' or octet_length(p::text) > 4000
+     or length(trim(coalesce(p->>'reason',''))) not between 5 and 500 then
+    raise exception 'اكتب سبب إنهاء التقويم بدري (5 حروف على الأقل)'; end if;
+  perform 1 from clinic_reception.workspaces where id = w for update;
+  select * into previous from clinic_reception.plan_amendments where workspace_id = w and actor_id = actor and token = t;
+  if found then
+    if previous.request is distinct from p then raise exception 'مفتاح الإعادة مرتبط بتعديل آخر'; end if;
+    return jsonb_build_object('id', previous.package_id);
+  end if;
+  select * into pkg from clinic_reception.packages
+   where id = (p->>'package_id')::uuid and workspace_id = w and status = 'active' and payment_schedule is not null for update;
+  if not found then raise exception 'اختر خطة تقويم نشطة'; end if;
+  select * into doc from clinic_reception.providers where id = (p->>'provider_id')::uuid and workspace_id = w and active;
+  if not found then raise exception 'اختار الدكتور اللي أكّد إن التقويم خلص'; end if;
+  select * into target from clinic_reception.entitlements
+   where package_id = pkg.id and used = 0 and recognized = 0 order by visit_no limit 1 for update;
+  if not found then raise exception 'مفيش زيارات متبقية في الخطة'; end if;
+  if not exists (select 1 from clinic_reception.entitlements where package_id = pkg.id and visit_no > target.visit_no) then
+    raise exception 'دي آخر زيارة في الخطة أصلًا — نفّذها عادي'; end if;
+  if exists (select 1 from clinic_reception.entitlements where package_id = pkg.id and visit_no > target.visit_no and (used > 0 or recognized > 0))
+     or exists (select 1 from clinic_reception.appointments where package_id = pkg.id and package_visit_no > target.visit_no
+                and status in ('booked','arrived','completed'))
+     or exists (select 1 from clinic_reception.orders o join clinic_reception.entitlements e on e.id = o.entitlement_id
+                where e.package_id = pkg.id and e.visit_no > target.visit_no and o.status <> 'cancelled') then
+    raise exception 'فيه زيارة بعد زيارة % محجوزة أو متنفذة — راجعها الأول', target.visit_no; end if;
+  select jsonb_build_object('price', pkg.contract_price, 'visits', pkg.visits, 'kind', 'ortho_finish_early',
+    'doctor', doc.id, 'target_visit', target.visit_no,
+    'lines', (select jsonb_agg(to_jsonb(e) order by e.visit_no) from clinic_reception.entitlements e where package_id = pkg.id and visit_no >= target.visit_no),
+    'installments', (select jsonb_agg(to_jsonb(i) order by i.plan_visit_no) from clinic_reception.installments i where package_id = pkg.id))
+    into old_terms;
+  select sum(allocated_value) into merged from clinic_reception.entitlements where package_id = pkg.id and visit_no >= target.visit_no;
+  update clinic_reception.entitlements set allocated_value = merged where id = target.id;
+  delete from clinic_reception.entitlements where package_id = pkg.id and visit_no > target.visit_no;
+  select coalesce(sum(amount),0) into merged_inst from clinic_reception.installments
+   where package_id = pkg.id and plan_visit_no >= target.visit_no and invoice_id is null;
+  delete from clinic_reception.installments where package_id = pkg.id and plan_visit_no > target.visit_no and invoice_id is null;
+  update clinic_reception.installments set amount = merged_inst
+   where package_id = pkg.id and plan_visit_no = target.visit_no and invoice_id is null;
+  update clinic_reception.packages set visits = target.visit_no where id = pkg.id;
+  insert into clinic_reception.plan_amendments(workspace_id, actor_id, token, package_id, request, previous_terms)
+  values (w, actor, t, pkg.id, p, old_terms);
+  return jsonb_build_object('id', pkg.id, 'final_visit', target.visit_no, 'final_value', merged);
+end $$;
+revoke all on function clinic_reception.ortho_finish_early(uuid, jsonb, uuid) from public, anon, authenticated;
+
+alter function public.clinic_reception_command(uuid,text,jsonb,uuid) rename to command_before_ortho_finish;
+alter function public.command_before_ortho_finish(uuid,text,jsonb,uuid) set schema clinic_reception;
+revoke all on function clinic_reception.command_before_ortho_finish(uuid,text,jsonb,uuid) from public, anon, authenticated;
+create function public.clinic_reception_command(p_workspace uuid, p_action text, p_payload jsonb, p_token uuid)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if p_action = 'ortho_finish_early' then return clinic_reception.ortho_finish_early(p_workspace, p_payload, p_token); end if;
+  return clinic_reception.command_before_ortho_finish(p_workspace, p_action, p_payload, p_token);
+end $$;
+revoke all on function public.clinic_reception_command(uuid,text,jsonb,uuid) from public, anon, authenticated;
+grant execute on function public.clinic_reception_command(uuid,text,jsonb,uuid) to authenticated;
+
+alter function public.clinic_reception_snapshot(uuid,date,date) rename to snapshot_before_ortho_plan;
+alter function public.snapshot_before_ortho_plan(uuid,date,date) set schema clinic_reception;
+revoke all on function clinic_reception.snapshot_before_ortho_plan(uuid,date,date) from public, anon, authenticated;
+create function public.clinic_reception_snapshot(p_workspace uuid, p_from date default current_date, p_to date default current_date)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  return clinic_reception.snapshot_before_ortho_plan(p_workspace, p_from, p_to) || jsonb_build_object(
+    'ortho_finish_enabled', true,
+    'ortho_lab_taken', (select coalesce(jsonb_object_agg(package_id, amt), '{}'::jsonb) from (
+       select t.package_id, sum(t.amount) amt from clinic_reception.ortho_lab_takes t
+         join clinic_reception.orders o on o.id = t.order_id and o.status = 'completed'
+         join clinic_reception.packages b on b.id = t.package_id and b.workspace_id = p_workspace
+        group by t.package_id) z));
+end $$;
+revoke all on function public.clinic_reception_snapshot(uuid,date,date) from public, anon, authenticated;
+grant execute on function public.clinic_reception_snapshot(uuid,date,date) to authenticated;
+commit;
