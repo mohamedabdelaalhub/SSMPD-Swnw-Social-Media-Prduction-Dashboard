@@ -70,7 +70,7 @@ const pick = (src, start, end) => { const i = src.indexOf(start); assert.ok(i >=
     await q("insert into inventory_suppliers(id,name,active) values ($1,'مورد تجربة موقوف',false)", [OFF]);
 
     await db.exec(fs.readFileSync(M, 'utf8'));
-    await assert.rejects(() => db.exec(fs.readFileSync(M, 'utf8')), /تم تطبيق هذا الملف من قبل/, 'applied twice is refused');
+    await assert.rejects(() => db.exec(fs.readFileSync(M, 'utf8')), /تم تطبيق هذا الملف من قبل/, 'applied twice is refused'); await db.exec('rollback'); // the file opens its own transaction: PGlite keeps one session
 
     const as = k => db.exec(`select set_config('request.jwt.claim.sub','${P[k][1]}',false)`);
     const cmd = async (action, payload, token) => (await one('select public.clinic_finance_supplier_command($1,$2::jsonb,$3) v', [action, JSON.stringify(payload), token || id()])).v;
@@ -173,7 +173,7 @@ const pick = (src, start, end) => { const i = src.indexOf(start); assert.ok(i >=
     await db.exec("select set_config('request.jwt.claim.sub','',false)");
     const snapDef = async () => (await one("select pg_get_functiondef('clinic_finance.bank_snapshot_base(date,date,integer)'::regprocedure) d")).d;
     assert.match(await snapDef(), /case when reviewer or clinic_finance\.allowed\('create'\) then\(/);
-    await assert.rejects(() => db.exec(fs.readFileSync(R, 'utf8')), /أرصدة افتتاحية لموردين متسجلة/);
+    await assert.rejects(() => db.exec(fs.readFileSync(R, 'utf8')), /أرصدة افتتاحية لموردين متسجلة/); await db.exec('rollback');
     await db.exec("delete from clinic_finance.lines; delete from clinic_finance.entries; delete from clinic_finance.supplier_events; delete from clinic_finance.supplier_actions where kind='supplier_opening'");
     await db.exec(fs.readFileSync(R, 'utf8'));
     assert.match(await snapDef(), /'suppliers',case when reviewer then\(/); assert.doesNotMatch(await snapDef(), /allowed\('create'\)/);
